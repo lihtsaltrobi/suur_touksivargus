@@ -367,16 +367,20 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,ways:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,ways:[],traffic:[],cars:[],walkers:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
-    tiles.set(key,t);rebuild(t)
+    tiles.set(key,t)
+    // Nothing is built until the elevation grid has arrived, or 1.5 s have
+    // passed without it, so a new tile does not appear flat and then jump.
+    const settled=()=>{clearTimeout(t.settle);t.ready=true;rebuild(t)}
+    t.settle=setTimeout(settled,1500)
     // Queue every fast local tile before any slower upstream work.
     for(const layer of ['tile','photo','live','houses'])queueMicrotask(()=>{
       if(t.controller.signal.aborted)return
       async function request(){
       fetch('/'+layer+'/'+i+'/'+j,{signal:t.controller.signal}).then(async r=>{
-        if(!r.ok)return
+        if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
         if(layer==='tile'&&!t.osm){
@@ -389,9 +393,14 @@ export function city(root,plugins){
           if(d.ways){t.ways=d.ways;t.osm=true}
           if(!t.lod&&d.blocks)t.blocks=d.blocks.filter(b=>Math.round(b.line[0][0]/300)===i&&Math.round(b.line[0][1]/300)===j)
           t.grid=d.grid
+          if(!t.ready)return settled()
         }
-        rebuild(t)
-      }).catch(e=>{if(e.name!=='AbortError')console.warn(layer,e.message)})
+        if(t.ready)rebuild(t)
+      }).catch(e=>{
+        if(e.name==='AbortError')return
+        console.warn(layer,e.message)
+        if(layer==='live'&&!t.ready)settled()
+      })
     }
       if(layer==='tile')request();else setTimeout(()=>{if(!t.controller.signal.aborted)request()},layer==='houses'?350:60)
     })
@@ -412,7 +421,7 @@ export function city(root,plugins){
       const i=Math.round(x/300),j=Math.round(z/300)
       for(const [key,t] of tiles){
         if(Math.abs(t.x-300*i)>300||Math.abs(t.z-300*j)>300){
-          t.controller.abort();dispose(t.g);dispose(t.dynamic);t.img?.close();tiles.delete(key)
+          t.controller.abort();clearTimeout(t.settle);t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);t.img?.close();tiles.delete(key)
         }
       }
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
