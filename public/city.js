@@ -16,6 +16,7 @@ import {spot,owns} from './venues.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {monument} from './dish.js'
+import {market} from './market.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
 
@@ -531,7 +532,7 @@ export function city(root,plugins){
     markers(t,plugins)
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
-    monument(t,solid)
+    monument(t,solid);market(t,solid)
     balta(t)
     pistes(t,solid)
     t.blocks?.forEach(b=>footprint(t,b))

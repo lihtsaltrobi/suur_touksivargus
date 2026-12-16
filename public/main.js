@@ -47,6 +47,7 @@ import {passengers,seatOf,together,sit} from './seats.js'
 import {talker} from './talk.js'
 import {witnesses} from './witness.js'
 import {covers} from './cover.js'
+import {shopping} from './market.js'
 import {covered} from './cover-rules.js'
 import {load,restore,watch,holding} from './resume.js'
 import {touchControls} from './touch.js'
@@ -209,6 +210,7 @@ function receive(e,by){
   if(e.witness&&!w.game)witness.receive(e.witness)
   if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,elapsed)}
   if(e.act==='spray'&&!w.game)acts.spray(actors.get(by),elapsed)
+  if(e.market&&!w.game)market.receive(e.market,by)
   if(e.eat===1)toast(w.name(by)+' sööb seapraadi')
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
   // Another player shot one of this client's officers through its mirror.
@@ -927,6 +929,7 @@ function interact(){
     const metres=Math.ceil(roof(wall,p.x,p.z)-p.y)
     if(keys.has('Space')||!grounded)return w.prompt('Space','Ronin · '+metres+' m katuseni',()=>{})
   }
+  if(market.prompt())return
   const spot=grounded&&net.online&&wallSpot(p,walls)
   if(spot)return w.prompt('T',wall?'Graffiti · hoia Space, et ronida':'Graffiti',()=>{
     releaseMouse()
@@ -950,6 +953,7 @@ function interact(){
     if(distance(local(x,z))<2.7)return w.prompt('E','Inspect',()=>toast(msg))
   }
 }
+const market=shopping({w,net,toast,stats,ui,world:outside,height:town.height,release:releaseMouse,offend:()=>offend(crimes.shoplifting),show(id,i){acts.treat(actors.get(id),i,elapsed);if(id==='me')sound.munch()}})
 let push=null,vehicleLook=0,nextReport=0
 const reactions=new Map()
 // Street conversations hold a pedestrian locally, like reactions do after a hit.
@@ -1639,7 +1643,7 @@ function loop(now){
   else{if(!copter.flying)interact();objective=jobs.tick()||fare;if(copter.flying)objective=copter.status();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out';objective=witness.status()||cover.status()||objective}
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();copter.update(dt);seats.update();view(minutes,dt)
-  talk.update(dt);witness.update(dt);cover.update()
+  talk.update(dt);witness.update(dt);cover.update();market.update()
   if(elapsed>=nextUI){
     if(!w.game){
       drawTags(p,walls);damageMarks.trim(elapsed,walls)
@@ -1658,5 +1662,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,witness,cover,walls:()=>walls}
+if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,witness,cover,market,walls:()=>walls}
 requestAnimationFrame(loop)

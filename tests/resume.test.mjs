@@ -4,13 +4,13 @@ import {snapshot,validate,encode,decode} from '../public/resume.js'
 
 const now=1760000000000
 const p={x:-905.5,y:3.2,z:24,a:7,room:'city',fall:now-100,swimming:true,act:{k:'kick'}}
-const stats={health:80,money:321,ammo:7,owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2}
+const stats={health:80,money:321,ammo:7,owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8}
 const save=(o={},w={wanted:12,crime:'Shooting',fists:true})=>({...snapshot({p,stats,w,pitch:.3,selected:2},now-5000),...o})
 
 test('a fresh snapshot round-trips with position, heading, pitch, stats and wanted level',()=>{
   const s=decode(encode(save()),now)
   assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,money:321,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
-    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,selected:2})
+    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8,selected:2})
   assert.ok(Math.abs(s.a-(7-2*Math.PI))<1e-9)
 })
 

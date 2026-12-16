@@ -1,5 +1,6 @@
 import {weapons,grenade,drone} from './weapons.js'
 import {crimes,maxWanted} from './chase.js'
+import {mostDebt} from './market-rules.js'
 // Session resume: a reload of the same tab, above all through the update button, puts the player back where they were.
 // sessionStorage, not localStorage: it is per tab (two tabs are two players, so one tab never resumes another tab's
 // money), it survives location.reload() and F5, and it is gone once the tab closes, so a later visit starts normally.
@@ -10,7 +11,7 @@ const count=v=>real(v,0,1e9)?Math.floor(v):null
 export function snapshot({p,stats,w,pitch=.126,selected=0},now=Date.now(),update=false){
   const at=w.game&&w.back||p
   return {v:1,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,money:stats.money,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
-    owned:stats.owned,rounds:stats.rounds,grenades:stats.grenades,drone:stats.drone===true,bombs:stats.bombs||0,selected}
+    owned:stats.owned,rounds:stats.rounds,grenades:stats.grenades,drone:stats.drone===true,bombs:stats.bombs||0,debt:stats.debt||0,selected}
 }
 // A plain reload resumes within 30 minutes. The update button's reload is honoured for six hours, as long as a tab can
 // plausibly wait on a slow reload. Anything else, or any value out of range, is null: the normal join flow.
@@ -30,7 +31,8 @@ export function validate(s,now=Date.now()){
   const grenades=Number.isInteger(s.grenades)&&s.grenades>=0&&s.grenades<=grenade.max?s.grenades:0
   out.crime=out.wanted&&Object.values(crimes).includes(s.crime)?s.crime:''
   const bombs=Number.isInteger(s.bombs)&&s.bombs>=0&&s.bombs<=drone.max?s.bombs:0
-  Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,selected:owned.includes(s.selected)?s.selected:0})
+  const debt=Number.isInteger(s.debt)&&s.debt>0&&s.debt<=mostDebt?s.debt:0
+  Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,debt,selected:owned.includes(s.selected)?s.selected:0})
   // A knockout already respawns at once in main.js, so 0 health is a save that raced it: apply the same respawn rules.
   if(out.health<1)Object.assign(out,{health:100,money:Math.max(0,money-15),wanted:0,crime:'',spawn:true})
   return out
@@ -69,7 +71,7 @@ export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
     net.spread=false
     if(s.spawn)Object.assign(p,spawn)
     else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold=performance.now()}
-    Object.assign(stats,{health:s.health,money:s.money,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs})
+    Object.assign(stats,{health:s.health,money:s.money,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,debt:s.debt})
     w.wanted=s.wanted;w.crime=s.crime;w.fists=false;weapon.set(s.selected)
     toast(s.spawn?'Back at Industry62 · −€15':'Continuing where you left off')
   }catch{Object.assign(p,spawn)}
