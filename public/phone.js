@@ -94,11 +94,15 @@ export function phone(w){
     if(e.code==='Escape'){e.preventDefault();close()}
     else if(e.code==='KeyO'&&e.target!==input){e.preventDefault();close()}
   })
-  document.addEventListener('keydown',e=>{
-    if(e.code!=='KeyO'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return
-    // preventDefault keeps the P out of the input that takes focus. The game's handler then sees ui.modal and frees the mouse.
-    if(!box.open&&!document.querySelector('dialog[open]')){e.preventDefault();open()}
-  })
+  // O opens the phone through the game's key handler, after the typed cheat code has had its say:
+  // HESOYAM has an O in it, and a listener of its own would open the phone halfway through the word.
+  function key(e){
+    if(e.code!=='KeyO'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return false
+    if(box.open||document.querySelector('dialog[open]'))return false
+    // preventDefault keeps the O out of the input that takes focus.
+    e.preventDefault();open()
+    return true
+  }
   form.onsubmit=e=>{
     e.preventDefault()
     const text=messageText(input.value)
@@ -129,5 +133,5 @@ export function phone(w){
   setInterval(()=>{if(box.open)render()},1000)
   for(const q of net.players)names.set(q.id,q.name)
   badges()
-  return {get open(){return box.open},toggle,threads,unread}
+  return {get open(){return box.open},toggle,key,threads,unread}
 }

@@ -149,7 +149,7 @@ function visitHome(game){
     enter(game)
   })
 }
-phone(w)
+const phoneApp=phone(w)
 const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,
   blocked:(x,z,y)=>walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{vehicleLook=vy=0}})
 // Ski slopes (slopes.js): the hut, lifts and bus stop, and gliding on skis or a snowboard.
@@ -1231,6 +1231,7 @@ window.onkeydown=e=>{
   pressKey(e)
 }
 function pressKey(e){
+  if(phoneApp.key(e))return
   ui.key(e.code)
   if(ui.modal){releaseMouse();return}
   if(down())return
