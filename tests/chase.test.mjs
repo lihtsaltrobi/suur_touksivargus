@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pursuit,grabbed,grabTime,crimes,threatAngle} from '../public/chase.js'
+import {pursuit,grabbed,grabTime,crimes,threatAngle,response,maxWanted} from '../public/chase.js'
+
+test('the response grows with the stars: patrol, K-komando in a van, then KAPO',()=>{
+  assert.deepEqual([response(5).label,response(5).officers,response(5).van],['POLITSEI',1,false])
+  assert.equal(response(15).officers,2)
+  const squad=response(25)
+  assert.ok(squad.label==='K-KOMANDO'&&squad.officers===3&&squad.van&&squad.hp>response(5).hp)
+  const top=response(maxWanted)
+  assert.ok(top.label==='KAPO'&&top.officers===4&&top.hp>squad.hp)
+})
 
 // A player with a=0 faces -z and has +x on the right.
 test('the threat arrow points ahead, right or behind according to where the shooter stands',()=>{
