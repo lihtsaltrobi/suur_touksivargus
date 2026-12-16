@@ -124,7 +124,7 @@ export function hud(w,city,plugins){
     '<p>Click the game to capture the mouse. Move to look and click again to fire. Hold the right button to aim. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat)</p>'+
-    '<p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
+    '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
     content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;panel.close();try{localStorage.look=i}catch{}})
@@ -202,6 +202,7 @@ export function hud(w,city,plugins){
         c.strokeText(stop.label,u+18,v+5);c.fillText(stop.label,u+18,v+5)
       }
     }
+    for(const t of city.tiles.values())for(const school of t.schools)dot(school.x,school.z,'#8bdcfb',large?'Kool':'',large?7:9)
     if(large||p.ride)dot(workshop.x,workshop.z,'#5dffbd','Turbo 62',large?8:11)
     if(w.destination&&!w.game){
       const vx=X(w.destination.x)-W/2,vz=Z(w.destination.z)-H/2
@@ -261,6 +262,35 @@ export function hud(w,city,plugins){
   }
   return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle()},
     get modal(){return panel.open||atlas.open},
+    school(success){
+      const tasks=[
+        ['Mis on Eesti pealinn?',['Tartu','Tallinn','Narva'],1],
+        ['Kust väljub mängus rong Tallinnast?',['Balti jaam','Viru väljak','Raekoja plats'],0],
+        ['Mis jõgi voolab läbi Tartu?',['Pirita','Pärnu','Emajõgi'],2],
+        ['Mis värv on Eesti lipu keskel?',['Sinine','Must','Valge'],1],
+        ['Milline neist on Eesti saar?',['Saaremaa','Rapla','Tapa'],0]
+      ]
+      let step=0,score=0
+      show('Kool · viktoriin','<div id="school"></div>')
+      const body=$('school')
+      function next(){
+        body.replaceChildren()
+        if(step===tasks.length){
+          if(score===step){panel.close();success();return}
+          body.textContent=score+' / '+step+' · Kõik õigesti annab jooksule +10%. '
+          const retry=document.createElement('button')
+          retry.textContent='Proovi uuesti';retry.onclick=()=>{step=score=0;next()};body.append(retry);return
+        }
+        const [title,options,correct]=tasks[step]
+        const question=document.createElement('p');question.textContent=(step+1)+' / 5 · '+title
+        body.append(question)
+        options.forEach((text,i)=>{
+          const b=document.createElement('button')
+          b.textContent=text;b.onclick=()=>{if(i===correct)score++;step++;next()};body.append(b)
+        })
+      }
+      next()
+    },
     train(from,travel){
       const choices=stops.filter(s=>s!==from)
       show(from.label,`<div id="train" lang="et">
@@ -342,7 +372,7 @@ export function hud(w,city,plugins){
       draw($('mini'),false)
       if(atlas.open){
         draw($('big'),true)
-        $('sources').textContent='© OpenStreetMap contributors · '+(tile?.osm?'Live streets':tile?.blocks?'Bundled city streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.blocks?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
+        $('sources').textContent='Tallinna linn HHHIS · © OpenStreetMap contributors · '+(tile?.osm?'Live streets':tile?.blocks?'Bundled city streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.blocks?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
       }
     }}
 }

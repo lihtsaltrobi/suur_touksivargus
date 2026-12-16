@@ -91,6 +91,13 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,net,toast,keys,
   damage,shoot,events:new EventTarget()}
 const ui=hud(w,town,plugins)
 const jobs=courier(w)
+const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
+let trained=false,student
+function learnSprint(){
+  trained=true
+  try{localStorage.setItem(skillKey(),'1')}catch{}
+  toast('Kool läbitud · jooks +10%')
+}
 function enter(game){
   if(p.ride||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
@@ -430,6 +437,10 @@ function interact(){
   }
   if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount())
   if(p.carry)return w.prompt('F','Place crate',pickup)
+  const school=Array.from(town.tiles.values()).find(t=>t.schools.some(d=>distance(d)<2.4&&Math.abs(d.y-p.y)<2))
+  if(school)return w.prompt('E',trained?'Kool · harjuta':'Sisene kooli · viktoriin',()=>{
+    releaseMouse();ui.school(learnSprint)
+  })
   const stop=nearby(p.x,p.z,5)
   if(stop&&grounded&&!rescue)return w.prompt('E','Rong · '+stop.label,()=>{
     releaseMouse()
@@ -615,7 +626,12 @@ function move(dt){
   if(!p.ride)p.a+=arrow*dt*2
   pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
   if(p.ride)ride(dt,forward,arrow-side,key('Space')||ui.modal)
-  const speed=p.ride?0:moveSpeed(!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')),w.boostUntil,performance.now())*(aiming()?zoomed.walk:1)
+  if(student!==p.name){
+    student=p.name;trained=false
+    try{trained=localStorage.getItem(skillKey())==='1'}catch{}
+  }
+  const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight'))
+  const speed=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:1)
   const [ahead,across]=stride(forward,side)
   const f=(ahead*speed-kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)

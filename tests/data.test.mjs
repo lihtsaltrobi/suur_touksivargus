@@ -18,6 +18,19 @@ test('bundled OSM tiles cover the office and Pelgulinn',async()=>{
   assert.ok(ways.some(w=>w.width===5.5&&w.name))
   assert.equal(await data('tile',9000,9000),null)
 })
+test('mapped vegetation, trolley segments and school entrances have local tile data',async()=>{
+  const keys=new Set()
+  for(let i=-2;i<=0;i++)for(let j=0;j<=2;j++){
+    const {details=[]}=await data('tile',i,j)
+    for(const [kind,x,z,...tail] of details){
+      keys.add(kind)
+      assert.ok(Math.abs(x-i*300)<=150&&Math.abs(z-j*300)<=150)
+      assert.ok(tail.every(Number.isFinite))
+      assert.equal(tail.length,kind==='wire'?2:0)
+    }
+  }
+  for(const name of ['school','wire','tree','shrub'])assert.ok(keys.has(name))
+})
 test('CityGML import selects the bottom face and keeps measured height',async()=>{
   const face=h=>'<gml:posList>'+[[0,0],[1,0],[1,1],[0,0]].map(([x,z])=>[N-z,E+x,h].join(' ')).join(' ')+'</gml:posList>'
   const doc='<core:cityObjectMember><bldg:measuredHeight uom="m">12</bldg:measuredHeight>'+face(20)+face(8)+'</core:cityObjectMember>'

@@ -1,3 +1,4 @@
+import {vergeDetails} from './verges.js'
 import {clearance,travelSpeed} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
@@ -238,26 +239,6 @@ export function clearVerge(t,x,z){
     !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) &&
     !t.ways.some(w=>distance(w.line,x,z)<w.width/2+(w.width>=6?2:0)+1.35)
 }
-function greenery(t,sites){
-  const used=new Set()
-  for(const [x,z,a] of sites){
-    const key=Math.round(x/4)+','+Math.round(z/4)
-    if(used.has(key)||!clearVerge(t,x,z))continue
-    used.add(key)
-    const seed=Math.floor(Math.abs(13*x+29*z))
-    const g=group(t.g,x,terrain(t,x,z),z,a)
-    if(seed%3){
-      orb(g,0x458548,0,.33,0,1.14,.91,1.44)
-      orb(g,0x79ae45,.12,.43,-.46,.84,.83,.97)
-      orb(g,0x9aca4b,-.15,.59,.22,.85,.66,.92)
-    }
-    for(let i=0;i<5;i++){
-      const blade=spire(g,i%2?0xaac849:0x639539,.52,.11,(i-2)*.34,.16,.32+(seed+i)%3*.12,.18)
-      blade.rotation.z=(i-2)*.24
-    }
-    if(used.size>=80)break
-  }
-}
 function roads(t,heightAt,stolen){
   const surface=pavement(t),sites=[],streets=network(t.ways)
   let index=0
@@ -294,7 +275,6 @@ function roads(t,heightAt,stolen){
           const [tx,tz]=point(d,width/2+3.1)
           if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz)<3)||t.ways.some(w=>distance(w.line,tx,tz)<w.width/2+2.6))continue
           if(t.solids.some(b=>inside(b,tx,tz,1.3)))continue
-          tree(t.g,tx,terrain(t,tx,tz),tz,1+Math.abs(tx%5)/10)
           if(j%8===0)t.rides.push({x:tx+1,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
         }
       }
@@ -374,7 +354,8 @@ function roads(t,heightAt,stolen){
   }
   surface.finish()
   // Procedural houses are placed during the loop above.
-  greenery(t,sites)
+  streetSigns(t,inside,distance)
+  vergeDetails(t,sites,inside,distance,clearVerge)
 }
 export function distance(line,x,z){
   let best=Infinity
@@ -412,12 +393,12 @@ export function city(root,plugins){
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
     t.blocks?.forEach(b=>footprint(t,b))
-    roads(t,heightAt,stolen);t.faces.finish(t.g);delete t.faces;streetSigns(t,inside,distance);batch(t.g)
+    roads(t,heightAt,stolen);t.faces.finish(t.g);delete t.faces;batch(t.g)
     t.built=performance.now();t.buildMs=t.built-start
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],labels:[],names:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],labels:[],names:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -433,7 +414,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'){t.rails=d.rails||[];t.labels=d.labels||[]}
+        if(layer==='tile'){t.rails=d.rails||[];t.labels=d.labels||[];t.details=d.details||[]}
         if(layer==='tile'&&!t.osm){
           t.ways=d.ways
           if(d.blocks&&!t.lod)t.blocks=d.blocks

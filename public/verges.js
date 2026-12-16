@@ -1,0 +1,102 @@
+import {box,cyl,orb,group,sign} from './art.js'
+
+function furnish(g,kind){
+  const frame=0x304353
+  if(kind===0){
+    cyl(g,frame,0,2.7,0,.115,5.4,.115)
+    box(g,frame,0,5.4,.42,.13,.14,.95)
+    box(g,0xffefa8,0,5.3,.81,.41,.13,.72)
+  }else if(kind===1){
+    for(const z of [-.68,.68]){
+      box(g,frame,0,.26,z,.51,.5,.09)
+      box(g,frame,.24,.63,z,.08,.68,.09)
+    }
+    for(let i=0;i<3;i++)box(g,0xd18c52,i*.18-.18,.51,0,.16,.09,1.82)
+    for(let i=0;i<2;i++)box(g,0xc17a42,.24,.75+i*.17,0,.09,.15,1.82)
+  }else{
+    cyl(g,0x21736d,0,.44,0,.56,.88,.56)
+    cyl(g,frame,0,.92,0,.62,.12,.62)
+    cyl(g,0x18202d,0,.99,0,.41,.03,.41)
+  }
+}
+
+export function vergeDetails(t,sites,inside,distance,clearVerge){
+  const used=[],posts=t.posts||[],ground=(x,z)=>t.height(x,z)
+  t.schools=[]
+  for(const [kind,x,z,u,v] of t.details){
+    if(kind==='school'){
+      // Map a school or campus boundary to an accessible wall in this tile.
+      let nearest=45,door
+      for(const b of t.solids)if(b.line&&b.h>ground(x,z)+3){
+        const line=b.line
+        for(let i=1;i<line.length;i++){
+          const [a,c]=line[i-1],[d,e]=line[i],len=Math.hypot(d-a,e-c)
+          if(len<3)continue
+          const X=(a+d)/2,Z=(c+e)/2,range=Math.hypot(X-x,Z-z)
+          if(range>nearest)continue
+          for(const side of [1,-1]){
+            const nx=side*(e-c)/len,nz=side*(a-d)/len
+            const px=X+nx,pz=Z+nz
+            if(t.solids.some(o=>inside(o,px,pz,.52)))continue
+            if(t.ways.some(w=>w.width>=4&&distance(w.line,px,pz)<w.width/2))continue
+            door={x:px,z:pz,y:ground(px,pz),a:Math.atan2(nx,nz)};nearest=range
+            break
+          }
+        }
+      }
+      if(!door||t.schools.some(p=>Math.hypot(p.x-door.x,p.z-door.z)<24))continue
+      const g=group(t.g,door.x,door.y,door.z,door.a)
+      box(g,0x156676,0,1.26,-.8,1.8,2.52,.36)
+      box(g,0x99dbdb,0,1.73,-.59,1.52,1.14,.08)
+      box(g,0xfbd342,.53,1.06,-.53,.28,.1,.12)
+      sign(g,'KOOL',0,2.85,-.6,2.3,.62,'#125361','#ffe588')
+      t.schools.push(door)
+    }
+    if(kind==='wire'){
+      const len=Math.hypot(u-x,v-z)
+      if(len<.1)continue
+      const h=ground(x,z),end=ground(u,v)
+      const g=group(t.g,(x+u)/2,(h+end)/2+5.9,(z+v)/2,Math.atan2(u-x,v-z))
+      for(const side of [-.32,.32]){
+        const wire=box(g,0x232e39,side,0,0,.048,.048,Math.hypot(len,end-h)+.06)
+        wire.rotation.x=-Math.atan2(end-h,len);wire.castShadow=false
+      }
+      if(len>=10)for(const d of [5.3,-5.3,6.6,-6.6]){
+        const X=x+d*(v-z)/len,Z=z-d*(u-x)/len
+        if(t.solids.some(o=>inside(o,X,Z,.4))||t.ways.some(w=>w.width>=3&&distance(w.line,X,Z)<w.width/2+.7))continue
+        const pole=group(t.g,X,h,Z,g.rotation.y)
+        cyl(pole,0x47535d,0,3.05,0,.16,6.1,.16)
+        box(pole,0x47535d,-d/2,5.98,0,Math.abs(d)+1,.09,.085)
+        break
+      }
+    }
+  }
+  for(const [x,z,a] of sites){
+    if(used.length>=24)break
+    if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
+    if(!clearVerge(t,x,z)||t.rails.some(l=>distance(l,x,z)<3))continue
+    furnish(group(t.g,x,ground(x,z),z,a),used.length%3);used.push([x,z])
+  }
+  t.furniture=used.length
+  let trees=0,bushes=0
+  for(const [kind,x,z] of t.details){
+    if(kind!=='tree'&&kind!=='shrub')continue
+    if(kind==='tree'?trees>=100:bushes>=50)continue
+    if(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9))continue
+    if(t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z)<w.width/2+.25))continue
+    if(t.rails.some(l=>distance(l,x,z)<2.6))continue
+    const y=ground(x,z)
+    if(kind==='tree'){
+      const h=3+Math.abs(x*1.7+z)%2
+      box(t.g,0x694437,x,y+h*.35,z,.29,h*.7,.29)
+      orb(t.g,trees%2?0x4d873a:0x619c48,x,y+h,z,3.4,3.75,3.4)
+      orb(t.g,0x86b54e,x-.32,y+h+.76,z,2.65,2.44,2.66)
+      trees++
+    }else{
+      orb(t.g,0x53913e,x,y+.51,z,1.87,1.33,1.88)
+      orb(t.g,0x89b949,x+.54,y+.64,z-.15,1.1,.96,1.2)
+      bushes++
+    }
+  }
+  t.greens={trees,bushes}
+}
