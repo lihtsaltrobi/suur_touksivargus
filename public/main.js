@@ -13,6 +13,7 @@ import {grenades} from './grenade.js'
 import {holdGun,raiseArms} from './guns.js'
 import {watchCheat,applyCheat} from './cheat.js'
 import {acting} from './acts.js'
+import {dish,serve,statue,quips} from './dish.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {entrances,visit} from './places.js'
@@ -82,7 +83,7 @@ await document.fonts.load('900 18px DM')
 const plugins=await Promise.all((await (await fetch('/plugins')).json()).map(async id=>({id,...await import('./plugins/'+id+'/index.js')})))
 const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
 const stats=arm({health:100,money:250,ammo:90})
-const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
+const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,meal:0,get health(){return stats.health}}
 const outside=group(scene),town=city(outside,plugins)
 const wreck=wrecks(outside,sound.thud,sound.boom)
 const saved=load()
@@ -185,6 +186,7 @@ function receive(e,by){
   if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)
   if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,elapsed)}
   if(e.act==='spray'&&!w.game)acts.spray(actors.get(by),elapsed)
+  if(e.eat===1)toast(w.name(by)+' sööb seapraadi')
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
   // Another player shot one of this client's officers through its mirror.
   if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)))
@@ -565,6 +567,15 @@ function updateBar(o,hp){
   map.needsUpdate=true
 }
 const acts=acting(outside)
+// B848: order Seapraad hapukapsaga at an eatery, Triinu baar or a venue room. The plate and
+// the fork show on this player for everyone in the room, through the eat event.
+let lastMeal=-9
+w.eat=()=>{
+  if(elapsed-lastMeal<dish.seconds||p.ride||p.seat||p.carry)return
+  const r=serve(stats);toast(r.text)
+  if(!r.ok)return
+  lastMeal=elapsed;p.meal=net.now();sound.munch();net.update();net.emit({eat:1})
+}
 function syncActors(){
   const online=new Set()
   for(const q of [p,...w.others]){
@@ -612,6 +623,9 @@ function syncActors(){
       o.gun.visible=!!q.aim||q.weapon>0
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
+    // A meal in the snapshot starts the eating act, also on an actor that was just rebuilt.
+    const meal=(net.now()-q.meal)/1000
+    if(meal>=0&&meal<dish.seconds&&!o.act&&o.body&&!q.ride)acts.eat(o,elapsed-meal)
     acts.play(o,q,elapsed)
     slope.pose(o,q)
   }
@@ -839,6 +853,7 @@ function interact(){
       toast((msg?msg+' ':'')+'Faster sprint with Shift for '+d.seconds+' s')
     })
   }
+  if(!w.game&&distance(statue)<statue.r+2.6)return w.prompt('E','Legendaarne seapraad',()=>toast(quips[Math.floor(Math.random()*quips.length)]+' Tellimiseks astu söögikohta.'))
   for(const [x,z,msg] of [[-14,-2,'KHB has eyes only for the Škoda.'],[0,17,'The last train left at 06:02.']]){
     if(distance(local(x,z))<2.7)return w.prompt('E','Inspect',()=>toast(msg))
   }

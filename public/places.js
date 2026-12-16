@@ -1,4 +1,5 @@
 import {box,orb,group,sign,batch,dispose,ink,white} from './art.js'
+import {plate,dish} from './dish.js'
 
 // Choose an exterior edge of the containing building, or the nearest
 // footprint when the registry point is on the pavement.
@@ -114,7 +115,12 @@ function furnish(w,place){
     }
   }else{
     w.wall(0,-4.8,8,1.3,1.1,trim)
-    sign(g,kind==='majutus'?'VASTUVÕTT':'KOHV',0,1.6,-4.82,2.4,.58)
+    sign(g,kind==='majutus'?'VASTUVÕTT':kind==='toitlustus'?'KÖÖK':'KOHV',0,1.6,-4.82,2.4,.58)
+    // B848: every eatery serves the legendary dish, with a plate on show at the counter.
+    if(kind==='toitlustus'){
+      plate(g,.4,2.4,1.1,-4.7,.3)
+      sign(g,'PÄEVAPRAAD · '+dish.name.toUpperCase()+' · €'+dish.price,0,2.75,-7.1,7.4,.5,'#1d1a17','#ffd88a')
+    }
     for(const side of [-1,1])for(const z of [-1,3]){
       const x=side*3.7
       w.wall(x,z,1.9,1.2,.87,0x78472f)
@@ -130,7 +136,12 @@ export function visit(place){
   let animate,world
   return {id:'place-'+place.id,manifest:{name:place.name,peaceful:true},
     enter(w){world=w;w.warp((w.net.id%5-2)*.7,5.5);animate=furnish(w,place)},
-    tick(){animate?.(world.now()/1000);return place.type+' · X tänavale'},
+    tick(){
+      animate?.(world.now()/1000)
+      const {x,z}=world.p,food=place.kind==='toitlustus'
+      if(food&&Math.abs(x)<4.6&&z>-4.2&&z<-2.4)world.prompt('E',dish.name+' · €'+dish.price,()=>world.eat?.())
+      return place.type+(food?' · letis E '+dish.name.toLowerCase():'')+' · X tänavale'
+    },
     exit(){world=animate=null}
   }
 }

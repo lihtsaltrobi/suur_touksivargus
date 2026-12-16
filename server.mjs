@@ -122,7 +122,9 @@ sockets.on('connection',s=>{
         speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
         seat:ride?undefined:seatOf(m.pos)||undefined,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
-        fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
+        fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
+        // B848: when this player started eating, so the plate shows for everyone in the room.
+        meal:!ride&&Number.isFinite(m.pos.meal)&&Math.abs(now-m.pos.meal)<4000?m.pos.meal:0,carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
       if(r!=='city')s.tx=undefined
       else sendTags(s,p,now)
     }

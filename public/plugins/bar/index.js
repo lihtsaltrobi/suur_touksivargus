@@ -3,6 +3,7 @@ import {solid} from '../../city.js'
 import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
 import {audio} from '../../sound.js'
+import {plate,dish} from '../../dish.js'
 import {hush,makeNoise} from '../../music.js'
 import {door,normal,marker,bpm,beatAt,price,drinks,wobble,moves,dance,beat} from './party.js'
 // Triinu baar (B846): a fictional bar on Rüütli tn in Tartu where the party never stops.
@@ -70,6 +71,9 @@ function room(){
   neonSign(w.root,'Triinu baar',2,3.6,-9.95,5,1,'#ff4fd8')
   neonSign(w.root,'24/7 PIDU',2,2.75,-9.95,2.2,.42,'#3ff6ff')
   neonSign(w.root,'BAAR',-8.95,3.2,1,2.4,.6,'#ffe23f').rotation.y=Math.PI/2
+  // B848: the south end of the counter serves the legendary dish, one plate on show.
+  plate(w.root,.42,-6.45,1.16,-2.4,1.2)
+  neonSign(w.root,'SEAPRAAD €'+dish.price,-8.95,3.2,-2.4,2.2,.42,'#ffa64a').rotation.y=Math.PI/2
   // Dance floor tiles light up in turn with the beat.
   tiles=[]
   for(let i=0;i<6;i++)for(let j=0;j<5;j++){
@@ -186,8 +190,9 @@ export function tick(){
   dance(dj,0,b);dj.body.rotation.x=.12*Math.abs(Math.sin(b*Math.PI));dj.arms[0].rotation.x=1.2;dj.arms[1].rotation.x=b%8<1?2.8:1.1
   dance(bt,0,b);bt.arms[0].rotation.x=1.3+.15*Math.sin(t*6);bt.arms[1].rotation.x=1.3+.15*Math.cos(t*6)
   const {x,z}=w.p
-  if(x<-4.2&&x>-6.3&&z>-3.6&&z<5.6)w.prompt('E','Jook · €'+price,buy)
-  return (want?'Tantsid · '+moves[want]+' · G lõpeta':'G tantsi · 1–3 liigutused')+' · baarist E jook · X välja'
+  if(x<-4.2&&x>-6.3&&z>-3.6&&z<-.8)w.prompt('E',dish.name+' · €'+dish.price,()=>w.eat?.())
+  else if(x<-4.2&&x>-6.3&&z>-3.6&&z<5.6)w.prompt('E','Jook · €'+price,buy)
+  return (want?'Tantsid · '+moves[want]+' · G lõpeta':'G tantsi · 1–3 liigutused')+' · baarist E jook või seapraad · X välja'
 }
 // After a drink the camera sways gently for a few seconds.
 export function view(camera){

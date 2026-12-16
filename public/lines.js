@@ -1,7 +1,7 @@
 // What the people of Tallinn say on the street. Most speak Estonian, a few answer in
 // Russian or English as the city does. {time}, {street}, {place}, {dist} and {dir} are filled in.
 
-export const topics=['ilm','tramm','touks','kohv','turistid','kontor','saun','tuul']
+export const topics=['ilm','tramm','touks','kohv','turistid','kontor','saun','tuul','seapraad']
 export const moods=['rõõmus','tusane','kiirustav','jutukas']
 export const names={
   et:['Mari','Kati','Liis','Kadri','Triin','Piret','Tiina','Anu','Maarja','Kristi','Ülle','Helle','Jaan','Mart','Tõnu','Peeter','Andres','Rein','Toomas','Margus','Priit','Siim','Kalle','Urmas'],
@@ -18,6 +18,7 @@ export const player={
   kontor:{friendly:'Nad on toredad, ainult kiire on.',cheeky:'Nad mängivad seal terve päev mänge.'},
   saun:{friendly:'Kõlab hästi. Mõnusat leili!',cheeky:'Ma pole kunagi saunas käinud.'},
   tuul:{friendly:'Vähemalt on õhk värske.',cheeky:'Ma lasen tuulel end koju lükata.'},
+  seapraad:{friendly:'Viis kartulit ja tilli peale. Klassika.',cheeky:'Mina sõin seda täna juba kaks korda.'},
   time:'Vabandust, mis kell on?',
   way:'Mis tänav see siin on?',
   scooter:'Kas sul tõuksi on?',
@@ -34,7 +35,8 @@ export const lines={
       turistid:['Toompeal oli jälle sada turisti ja üks kass.','Turist küsis, kus on vanalinn. Me seisime vanalinnas.','Kõik pildistavad Pikka Hermannit. Mind ei pildista keegi.','Täna küsiti, kas Eestis on jääkarusid. Ütlesin, et talvel.','Kruiisilaev tõi jälle terve väikelinna Toompeale.','Käisin Toompeal. Vaade on hea, trepid on vaenlased.'],
       kontor:['Need Industry62 inimesed jooksevad alati sülearvutiga kuhugi.','Toompuiestee kontoris istutakse terve päev. Mida nad teevad?','Nägin, kuidas kontoriinimene sõi lõunat seistes. Agiilne.','Kontoriaknas põleb tuli ka südaööl. Kas nad elavad seal?','Üks kontoritüüp seletas mulle pilvest. Taevas oli selge.','Kas sa töötad ka seal kontoris? Sul on selline ilme.'],
       saun:['Täna õhtul lähen sauna. Kõik muu võib oodata.','Mu sõber ehitas rõdule sauna. Naabrid on segaduses.','Ilma saunata ma seda talve üle ei ela.','Laupäeval on saun ja pärast meri. Kui julgen.','Kas sa vihtled ka? Kask või kadakas?','Leiliruumis on kõik inimesed võrdsed. Ja punased.'],
-      tuul:['Mere poolt puhub nii, et kõrvad lähevad lendu.','Tuul viis mu mütsi. Kui näed, see on sinine.','Sadamas on täna tuul nagu tasuta föön.','Kõndisin vastutuult. Kolm sammu edasi, kaks tagasi.','Mereõhk on tervislik. Vahel liiga tervislik.','Täna on õhk nii värske, et hambad külmetavad.']
+      tuul:['Mere poolt puhub nii, et kõrvad lähevad lendu.','Tuul viis mu mütsi. Kui näed, see on sinine.','Sadamas on täna tuul nagu tasuta föön.','Kõndisin vastutuult. Kolm sammu edasi, kaks tagasi.','Mereõhk on tervislik. Vahel liiga tervislik.','Täna on õhk nii värske, et hambad külmetavad.'],
+      seapraad:['Kas oled seapraadi hapukapsaga proovinud? See on legendaarne.','Vabaduse väljakul on nüüd hiiglaslik taldrik seapraadi. Lõpuks õige monument.','Igas söögikohas on päevapraad seapraad. Mitte keegi ei kurda.','Mu vanaema ütles, et krõmpsuv koorik on elu mõte.','Ma tellisin salati. Tõid seapraadi. Ma ei vaielnud.','Oranž kaste, viis kartulit ja till. Ma näen seda unes.']
     },
     friendly:{
       ilm:['Vihmavari on kotis. Kott jäi koju.','Õige jutt. Halba ilma pole, on vale jope.','Aitäh. Sa oled täna esimene, kes ei kurda.'],
@@ -44,7 +46,8 @@ export const lines={
       turistid:['Jah. Eriti kui päike korraks välja tuleb.','Ilus jah. Munakivid ainult loksutavad.','Õige. Ja kohvikud saavad ka elatud.'],
       kontor:['Toredad jah. Üks hoidis mulle ust lahti.','Kiire neil on. Kohvimasin ei jõua järele.','Andku neile jõudu. Ja vahel päikest ka.'],
       saun:['Aitäh. Viskan sinu eest ühe kulbitäie lisaks.','Mõnus jah. Pärast sauna on mured väiksemad.','Tule ka. Leili jätkub kõigile.'],
-      tuul:['Värske jah. Isegi liiga värske.','Õige. Kes tuult kardab, kolib sisemaale.','Jah. Tuul puhub mõtted ka puhtaks.']
+      tuul:['Värske jah. Isegi liiga värske.','Õige. Kes tuult kardab, kolib sisemaale.','Jah. Tuul puhub mõtted ka puhtaks.'],
+      seapraad:['Just! Ja hapukapsas all, mitte kõrval.','Täpselt nii. Ära neljaga lepi.','Sina tead. Sulle võib menüü usaldada.']
     },
     cheeky:{
       ilm:['Hall on Tallinna ametlik värv. Sobib kõigega.','Siis oled õiges linnas. Halli jagub.','Oota novembrit. Siis meeldib eriti.'],
@@ -54,7 +57,8 @@ export const lines={
       turistid:['Mine mäest üles, kus on kõige rohkem selfie-pulki.','Siis oled ametlikult turist. Tere tulemast!','Toompea poole, ülesmäge. Ära unusta pildistada.'],
       kontor:['Ma teadsin! Nad nimetavad seda testimiseks.','No muidugi. Sealt kostab vahel „gooool!”.','Kas selle eest makstakse ka? Ma tahan ka.'],
       saun:['Mitte kunagi? Kas sa ikka oled siit?','See on mure. Me peame selle kohe parandama.','Siis on elu parim asi alles ees.'],
-      tuul:['Tasuta transport. Ainult suund on üllatus.','Hea plaan. Kui sa elad Soome pool.','Pane seljakott selga. Purjeks.']
+      tuul:['Tasuta transport. Ainult suund on üllatus.','Hea plaan. Kui sa elad Soome pool.','Pane seljakott selga. Purjeks.'],
+      seapraad:['Ainult kaks? Mina olen kolmandal ringil.','Siis sa tead, miks püksid kitsaks jäävad.','Ja ikka ei jaga? Ahne.']
     },
     time:['Kell on {time}. Täpselt nagu eile samal ajal.','{time}. Ja tramm hilineb ikka.','Telefon ütleb {time}. Ma usun teda.','{time}. Kohvi aeg, nagu alati.'],
     way:['See on {street}. Kaardi järgi vähemalt.','{street}. Elan siin terve elu, usu mind.','Siin on {street}. Edasi küsi trammi käest.','{street}, kui ma ei eksi. Ma ei eksi kunagi.'],
@@ -77,7 +81,8 @@ export const lines={
       turistid:['На Вышгороде опять толпа туристов. И одна кошка.'],
       kontor:['Эти из Industry62 всё время бегают с ноутбуками.'],
       saun:['Вечером в сауну. Всё остальное подождёт.'],
-      tuul:['С моря так дует, что шапку уносит.']
+      tuul:['С моря так дует, что шапку уносит.'],
+      seapraad:['Свинина с квашеной капустой тут легендарная. Все о ней говорят.']
     },
     friendly:['Вот и я так думаю.','Хорошо сказано! Хорошего дня.','Спасибо, приятно поговорить.'],
     cheeky:['Ну ты шутник.','Ха. Ладно, ладно.','Смешно. Почти.'],
@@ -102,7 +107,8 @@ export const lines={
       turistid:['I climbed Toompea for the view. My legs are still up there.'],
       kontor:['Those Industry62 people always run around with laptops.'],
       saun:['Someone invited me to a sauna. Then into the sea?'],
-      tuul:['This sea wind is no joke. It took my hat to Finland.']
+      tuul:['This sea wind is no joke. It took my hat to Finland.'],
+      seapraad:['Everyone says try the roast pork with sauerkraut. Is it that legendary?']
     },
     friendly:['Ha, fair enough!','You are nice. Tallinn is lucky.','Right? I am getting used to it.'],
     cheeky:['Ha. Very funny.','Cheeky. I like it.','Okay, okay, you win.'],

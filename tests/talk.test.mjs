@@ -23,7 +23,7 @@ test('a pedestrian has the same personality every time and on every client',()=>
 
 test('the street has enough to say, in every topic and language',()=>{
   const et=lines.et
-  assert.equal(topics.length,8)
+  assert.equal(topics.length,9)
   assert.ok(Object.values(et.open).flat().length>=40)
   assert.ok([...Object.values(et.friendly),...Object.values(et.cheeky)].flat().length>=40)
   for(const L of Object.values(lines)){
