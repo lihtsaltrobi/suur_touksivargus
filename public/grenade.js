@@ -1,4 +1,4 @@
-import {group,orb,box,dispose} from './art.js'
+import {group,orb,box,cyl,ink,dispose} from './art.js'
 import {grenade} from './weapons.js'
 
 // One step of a thrown grenade: gravity, a bounce off the ground and off walls.
@@ -19,21 +19,47 @@ export function stepGrenade(g,dt,ground,blocked){
   }
 }
 
+// One step of a drone's bomb: it falls with the drone's speed and bursts on
+// the first thing it touches. Returns whether it has landed.
+export function stepBomb(g,dt,ground,blocked){
+  g.vy-=14*dt
+  const x=g.x+g.vx*dt,y=g.y+g.vy*dt,z=g.z+g.vz*dt,floor=ground(x,z)+.1
+  if(y>floor&&blocked(x,y,z))return true
+  Object.assign(g,{x,y:Math.max(y,floor),z})
+  return y<=floor
+}
+// Where a bomb dropped now would land, for the pilot's marker.
+export function landing(flight,ground,blocked,step=1/20){
+  const [x,y,z,vx,vy,vz]=flight,g={x,y,z,vx,vy,vz}
+  for(let t=0;t<4;t+=step)if(stepBomb(g,step,ground,blocked))break
+  return g
+}
+
 // Every client flies its own copy. Only the thrower's copy decides where it bursts.
 export function grenades(root,ground,blocked){
   const live=[]
   const remove=g=>{dispose(g.o);live.splice(live.indexOf(g),1)}
   return {
     live,
-    add([x,y,z,vx,vy,vz],owner,own){
+    add([x,y,z,vx,vy,vz],owner,own,bomb=false){
       if(live.length>=24)return
       const o=group(root,x,y,z)
-      orb(o,0x3f5a34,0,0,0,.2,.25,.2);box(o,0xd8c25a,0,.14,0,.08,.07,.08)
-      live.push({o,x,y,z,vx,vy,vz,owner,own,age:0})
+      if(bomb){
+        orb(o,ink,0,-.08,0,.24,.36,.24);cyl(o,0xd5262b,0,.04,0,.2,.06,.2)
+        box(o,ink,0,.2,0,.3,.16,.03);box(o,ink,0,.2,0,.03,.16,.3)
+      }else{orb(o,0x3f5a34,0,0,0,.2,.25,.2);box(o,0xd8c25a,0,.14,0,.08,.07,.08)}
+      live.push({o,x,y,z,vx,vy,vz,owner,own,bomb,age:0})
     },
     update(dt,burst){
       for(const g of [...live]){
         g.age+=dt
+        if(g.bomb){
+          for(let left=dt;left>0&&!g.landed;left-=1/60)g.landed=stepBomb(g,Math.min(left,1/60),ground,blocked)
+          g.o.position.set(g.x,g.y,g.z)
+          if(g.landed&&g.own){remove(g);burst(g)}
+          else if(g.age>6)remove(g)
+          continue
+        }
         for(let left=dt;left>0;left-=1/60)stepGrenade(g,Math.min(left,1/60),ground,blocked)
         g.o.position.set(g.x,g.y,g.z);g.o.rotation.x+=dt*7*Math.hypot(g.vx,g.vz)/13
         if(g.own&&g.age>=grenade.fuse){remove(g);burst(g)}

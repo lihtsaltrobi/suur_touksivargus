@@ -1,5 +1,5 @@
 import {vehicles} from '../public/motion.js'
-import {weapons,grenade as bomb} from '../public/weapons.js'
+import {weapons,drone,grenade as bomb} from '../public/weapons.js'
 import {validTable} from '../public/plugins/poker/rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.
@@ -15,21 +15,33 @@ export const playerName=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,'').repla
 const point=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.max(Math.abs(o.x),Math.abs(o.z))<500000
 // Shots and grenades are drawn by every client: fixed-length lists of finite numbers only.
 const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite)
-export const validShots=({trace,traces,grenade,boom,w})=>(!trace||numbers(trace,6))&&
+export const validShots=({trace,traces,grenade,bomb,boom,w})=>(!trace||numbers(trace,6))&&
   (w===undefined||Number.isInteger(w)&&w>=0&&w<weapons.length)&&
   (traces===undefined||!!trace&&Array.isArray(traces)&&traces.length<=8&&traces.every(ray=>numbers(ray,6)))&&
-  (!grenade||numbers(grenade,6))&&(!boom||numbers(boom,3))
+  (!grenade||numbers(grenade,6))&&(!bomb||numbers(bomb,6))&&(!boom||numbers(boom,3))
+// A pilot's drone in a player snapshot: on foot in the city and within radio range.
+export function droneOf({room,ride,seat,x,y,z,drone:d}){
+  if(room!=='city'||ride||seat||!d||!numbers([d.x,d.y,d.z,d.a],4))return undefined
+  if(Math.hypot(d.x-x,d.z-z)>drone.range+12||Math.abs(d.y-y)>150)return undefined
+  return {x:d.x,y:d.y,z:d.z,a:d.a}
+}
 // A blast counts only for a grenade the same player threw before: after the
 // fuse, once, and no further than a throw can carry. thrown is that player's list.
-export function allowGrenade(thrown,{grenade,boom},player,now){
+export function allowGrenade(thrown,{grenade,bomb:dropped,boom},player,now){
   const fuse=bomb.fuse*1000
   while(thrown.length&&now-thrown[0].at>fuse+4000)thrown.shift()
   if(grenade){
     if(now-(thrown.at(-1)?.at??-Infinity)<bomb.delay*750||Math.hypot(grenade[0]-player.x,grenade[2]-player.z)>6)return false
     thrown.push({at:now,x:grenade[0],z:grenade[2]})
   }
+  // A bomb leaves the player's own drone and bursts on impact, so it has no fuse.
+  if(dropped){
+    const d=player.drone
+    if(!d||now-(thrown.at(-1)?.at??-Infinity)<drone.delay*750||Math.hypot(dropped[0]-d.x,dropped[1]-d.y,dropped[2]-d.z)>8)return false
+    thrown.push({at:now,x:dropped[0],z:dropped[2],wait:0,reach:36})
+  }
   if(boom){
-    const i=thrown.findIndex(g=>now-g.at>=fuse*.8&&Math.hypot(boom[0]-g.x,boom[2]-g.z)<45)
+    const i=thrown.findIndex(g=>now-g.at>=(g.wait??fuse*.8)&&Math.hypot(boom[0]-g.x,boom[2]-g.z)<(g.reach??45))
     if(i<0)return false
     thrown.splice(i,1)
   }

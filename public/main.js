@@ -8,8 +8,9 @@ import {contact,offRoad} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {frameShoulder,measureRoom,missDistance,traceShot} from './shoulder.js'
 import {zoomed,heatUp,coolDown,shotSpread,recoil,settle,hitsBody} from './aim.js'
-import {weapons,grenade,armory,arm,roundsOf,addRounds,buyRounds,buyWeapon,buyGrenade,cycle,confiscate,hitDamage,blastDamage} from './weapons.js'
+import {weapons,grenade,armory,arm,roundsOf,addRounds,buyRounds,buyWeapon,buyGrenade,buyDrone,buyBomb,cycle,confiscate,hitDamage,blastDamage} from './weapons.js'
 import {grenades} from './grenade.js'
+import {drones} from './drone.js'
 import {holdGun,raiseArms} from './guns.js'
 import {watchCheats,applyCheat,applyMotherlode} from './cheat.js'
 import {acting} from './acts.js'
@@ -104,8 +105,10 @@ let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pit
 let shoulder=.135,aimSide=0
 // Holding the right button: zoom eases between 0 and 1, sight is the line under the crosshair.
 let aimHeld=false,zoom=0,heat=0,kicked=0,sight={y:0,drop:0},shake=0
-const aiming=()=>aimHeld&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!rescue&&!w.game?.manifest.peaceful
+const aiming=()=>aimHeld&&!copter.flying&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!rescue&&!w.game?.manifest.peaceful
 const steady=()=>aiming()&&zoom>.5
+// How far up the view tilts. Aiming allows more, so a drone overhead can be shot down.
+const highest=()=>-.48-.6*zoom
 // The chosen weapon counts in the city. Minigames always use the pistol.
 let selected=0,fireHeld=false,lastThrow=-9
 const armed=()=>w.game?0:selected
@@ -121,8 +124,8 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:false,net
   change:(...args)=>net.change(...args),emit:e=>net.emit(e),now:net.now,
   prompt(key,label,fn){action={key,label,fn}},
   wall(x,z,width,depth,h,c){box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
-  get rounds(){return roundsOf(stats,armed())},
-  get weapon(){return w.game?.manifest.peaceful?'':w.fists&&!w.game?'0 · Fists':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)},
+  get rounds(){return copter.flying?stats.bombs:roundsOf(stats,armed())},
+  get weapon(){return copter.flying?'Droon · pommid':w.game?.manifest.peaceful?'':w.fists&&!w.game?'0 · Fists':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)+(w.game||!stats.drone?'':' · 6 droon')},
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});vy=kick=0;pitch=.126},
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}
@@ -183,6 +186,8 @@ function receive(e,by){
   if(by===null&&e.pop){bubbles.add(e.pop);return}
   if(e.hit===net.id&&(w.game||!p.chill))damage(hitDamage(w.game?0:e.w,e.n,e.head===true),by,'Environment',e.head===true)
   if(!w.game&&Array.isArray(e.grenade))thrown.add(e.grenade,by,false)
+  if(!w.game&&Array.isArray(e.bomb))thrown.add(e.bomb,by,false,true)
+  if(e.droneHit?.id===net.id&&!w.game){const at=copter.hit(e.droneHit.power,w.name(by));if(at){wreck.burst(at,p,elapsed);net.emit({wreck:at})}}
   if(!w.game&&Array.isArray(e.boom)){thrown.clear(by);blast(e.boom,by)}
   if(e.feed){
     feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
@@ -384,7 +389,7 @@ function shoot(){
   if(!w.game)offend(crimes.shooting)
   const targets=w.others.filter(q=>(w.game?(w.game.enemy?.(q.id)??true):!q.chill)&&!together(q,p,net.id))
   if(!w.game){
-    targets.push(...officers.map(o=>o.position))
+    targets.push(...copter.targets(),...officers.map(o=>o.position))
     for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
     for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<g.range+2)targets.push(actor.position)
   }
@@ -413,6 +418,7 @@ function shoot(){
 // What the shooter's own client does about a hit. Power 1 is one pistol bullet.
 function strike(target,head,power){
   if(target.id)return toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
+  if(target.pilot!=null){net.emit({droneHit:{id:target.pilot,power}});return toast('Hit · Droon')}
   if(w.game)return w.game.hitBot?.()
   // A mirror of another player's officer: the hit goes to the client that
   // runs that chase, and the next chase report shows the result to everyone.
@@ -425,6 +431,11 @@ function strike(target,head,power){
   for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker)
 }
 const thrown=grenades(outside,(x,z)=>floor(x,z),(x,y,z)=>walls.some(b=>b.h>y&&!(b.base>y)&&inside(b,x,z,.1)))
+// B841: the bomb drone (drone.js). The body stays where it stood while flying.
+const copter=drones({p,stats,net,root:outside,toast,floor,buzz:sound.buzz,others:()=>w.game?[]:w.others,
+  walls:()=>walls,hits:(list,x,y,z,r)=>list.some(b=>!(b.base>y+.3)&&b.h>y-r&&inside(b,x,z,r)&&roof(b,x,z)>y-r),
+  refuse:flying=>p.chill?'Rahulik režiim · P':w.game||p.ride||p.seat||p.carry||passenger||cab.riding||p.swimming||down()||rescue?flying?'Droon tuli tagasi':'Drooni lennutad jalgsi':!flying&&!grounded?'Drooni lennutad maa pealt':'',
+  throwBomb(flight){thrown.add(flight,net.id,true,true);net.emit({bomb:flight})}})
 function throwGrenade(){
   if(p.chill)return toast('Rahulik režiim · P')
   if(p.ride||p.carry||down()||rescue||elapsed-lastThrow<grenade.delay)return
@@ -518,8 +529,9 @@ function hitOfficer(hit,mine,knock,power=1){
 // B794: fists in the city. A strike shows at once, lands after its wind-up,
 // and the server judges hits on players from its own copy of the positions.
 let lastStrike=-1e9,lastHand=0,pending=null
-const guarding=()=>!w.game&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&!down()&&!rescue
+const guarding=()=>!w.game&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&!down()&&!rescue&&!copter.flying
 function attack(){
+  if(copter.flying)return copter.drop()
   if(w.fists&&!w.game)blow('punch')
   else shoot()
 }
@@ -634,6 +646,7 @@ function syncActors(){
       o.gun.visible=!!q.aim||q.weapon>0
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
+    copter.hold(o,q)
     // A meal in the snapshot starts the eating act, also on an actor that was just rebuilt.
     const meal=(net.now()-q.meal)/1000
     if(meal>=0&&meal<dish.seconds&&!o.act&&o.body&&!q.ride)acts.eat(o,elapsed-meal)
@@ -805,8 +818,8 @@ function interact(){
   if(p.y<2&&distance(armory)<2.4)return w.prompt('E','Relvapood',()=>{
     releaseMouse()
     ui.arms(i=>{
-      const ok=i==='grenade'?buyGrenade(stats):stats.owned.includes(i)?buyRounds(stats,i):buyWeapon(stats,i)
-      if(ok&&i!=='grenade')selected=i
+      const ok=i==='grenade'?buyGrenade(stats):i==='drone'?buyDrone(stats):i==='bomb'?buyBomb(stats):stats.owned.includes(i)?buyRounds(stats,i):buyWeapon(stats,i)
+      if(ok&&Number.isInteger(i))selected=i
       return ok
     })
   })
@@ -1020,8 +1033,13 @@ function move(dt){
   const stick=!ui.modal&&pad.on
   const forward=stick?pad.forward:key('KeyW')-key('KeyS'),side=stick?pad.side:key('KeyD')-key('KeyA')
   const arrow=key('ArrowLeft')-key('ArrowRight')
+  if(copter.flying){
+    p.moving=false
+    copter.look(arrow*dt*2,(key('ArrowDown')-key('ArrowUp'))*dt)
+    return copter.steer(dt,{forward,side,rise:key('Space')-(key('ShiftLeft')||key('ShiftRight')||key('KeyZ'))})
+  }
   if(!p.ride)p.a+=arrow*dt*2
-  pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
+  pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,highest(),.84)
   const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}
@@ -1155,7 +1173,7 @@ function offend(crime){
 function arrest(){
   retire();policeReturn=elapsed+6;releasePatrol()
   const fine=Math.min(bail,stats.money)
-  stats.money-=fine;confiscate(stats)
+  stats.money-=fine;confiscate(stats);copter.stop()
   busted(fine)
   if(p.ride)dismount()
   seats.out()
@@ -1284,6 +1302,13 @@ function pressKey(e){
   ui.key(e.code)
   if(ui.modal){releaseMouse();return}
   if(down())return
+  if(copter.flying){
+    if(e.code==='Digit6'||e.code==='KeyX')return copter.stop('Droon tuli tagasi')
+    if(e.code==='KeyQ')return copter.drop()
+    if(e.code==='Space')e.preventDefault()
+    keys.add(e.code)
+    return
+  }
   if(!w.game&&!rescue){
     if(e.code==='KeyX'&&skiing(p.ride))return void slope.off()
     if(e.code==='KeyJ')return jobs.press()
@@ -1320,6 +1345,10 @@ function pressKey(e){
     net.send({pos:p,pop:true});toast('Mullibazooka!');return
   }
   if(!w.game&&e.code==='KeyQ')throwGrenade()
+  if(!w.game&&e.code==='Digit6'){
+    // Movement keys held at launch belong to the walk, not to the drone.
+    if(copter.launch()){keys.clear();aimHeld=fireHeld=false}
+  }
   if((e.code==='KeyB'||e.code==='Digit0')&&!w.game){
     w.fists=e.code==='Digit0'||!w.fists;aimHeld=fireHeld=false
     toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard':gun().name)
@@ -1349,11 +1378,12 @@ function releaseMouse(){
   if(locked())document.exitPointerLock()
 }
 function look(dx,dy){
+  if(copter.flying)return copter.look(-dx*.004,dy*.004)
   const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*zoom
   dx*=slow;dy*=slow
   if(p.ride||p.seat)vehicleLook=T.MathUtils.clamp(vehicleLook-dx*.005,-2.8,2.8)
   else p.a-=dx*.005
-  pitch=T.MathUtils.clamp(pitch+dy*.004,-.48,.84)
+  pitch=T.MathUtils.clamp(pitch+dy*.004,highest(),.84)
 }
 function useDrag(){
   fallback=true
@@ -1375,14 +1405,16 @@ document.addEventListener('mousemove',e=>{
 // punches and the aim button kicks.
 function trigger(on){
   if(!on){fireHeld=false;return}
+  if(copter.flying)return copter.drop()
   if(w.fists&&!w.game)blow('punch')
   else{fireHeld=true;shoot()}
 }
 function aim(on){
+  if(copter.flying)return
   if(w.fists&&!w.game){if(on)blow('kick')}
   else aimHeld=on
 }
-function nextWeapon(step){selected=cycle(stats,selected,step);w.fists=false}
+function nextWeapon(step){if(copter.flying)return;selected=cycle(stats,selected,step);w.fists=false}
 canvas.onmousedown=e=>{
   if(e.button===2&&(locked()||fallback))aim(true)
   if(e.button===0&&(locked()||fallback&&aimHeld))trigger(true)
@@ -1434,14 +1466,15 @@ function stickToKeys(){
 const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],poker:[]}
 function touchState(objective){
   const city=!w.game,foot=!p.ride&&!p.seat&&!passenger,fists=w.fists&&city
-  const extras=w.game?roomKeys[p.room]||['E','F']:['J']
+  const extras=w.game?roomKeys[p.room]||['E','F']:copter.flying?['Z']:['J']
   if(city&&p.cab&&p.ride==='Car'&&!cab.riding)extras.push('L')
-  if(city&&foot&&stats.grenades)extras.push('Q')
-  if(city&&!fists&&!roundsOf(stats,armed()))extras.push('R')
-  if(fists&&foot)extras.push('Z')
+  if(city&&foot&&stats.grenades&&!copter.flying)extras.push('Q')
+  if(city&&foot&&stats.drone&&!copter.flying)extras.push('6')
+  if(city&&!fists&&!copter.flying&&!roundsOf(stats,armed()))extras.push('R')
+  if(fists&&foot&&!copter.flying)extras.push('Z')
   return {prompt:action?[action.key,action.label]:null,mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
-    exit:p.ride||p.seat?'KeyE':w.game||cab.riding||/^J · /.test(objective||'')?'KeyX':null,
+    exit:p.ride||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^J · /.test(objective||'')?'KeyX':null,
     extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyV']}
 }
 canvas.oncontextmenu=e=>e.preventDefault()
@@ -1453,6 +1486,7 @@ const cross=document.querySelector('#cross')
 let ring=-1
 function drawCross(){
   const exact=steady(),spread=w.game?.manifest.peaceful?0:strayNow(exact)+coneNow(exact)
+  document.body.classList.toggle('flying',copter.flying)
   document.body.classList.toggle('scoped',exact&&!!gun().scope)
   const size=Math.round(spread/Math.tan(camera.fov*Math.PI/360)*innerHeight/2)
   if(size===ring)return
@@ -1466,18 +1500,21 @@ function view(minutes,dt){
   sky.intensity=.43+light*1.55;sun.intensity=.22+light*2.48
   sun.color.set(0xfff0cc).lerp(twilightSun,twilight)
   dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
-  dome.position.set(p.x,p.y,p.z)
+  const eye=copter.at||p
+  dome.position.set(eye.x,eye.y,eye.z)
   scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
   const time=net.now(),seconds=Math.max(0,time-(net.epoch??time))/1000
   const sheltered=walls.some(b=>b.base&&b.base>p.y+1.6&&inside(b,p.x,p.z,0))
   w.weather=updateWeather(seconds,p,!!w.game,sheltered)
-  sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
+  // Shadows fall where the camera is, and on the ground below a flying drone.
+  const low=copter.flying?floor(eye.x,eye.z):p.y
+  sun.target.position.set(eye.x,low,eye.z);sun.position.set(eye.x+48,low+65,eye.z+18)
   const kind=p.ride||p.seat?.type
   const yaw=p.a+(kind?vehicleLook:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   zoom+=((aiming()?1:0)-zoom)*(1-Math.exp(-dt*12))
   if(zoom<.001)zoom=0
-  const fov=59+((gun().fov||zoomed.fov)-59)*zoom
+  const fov=copter.flying?68:59+((gun().fov||zoomed.fov)-59)*zoom
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=passenger?13+passenger.k.length*(passenger.k.sections-1)/2:enclosed(kind)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*zoom
@@ -1495,6 +1532,7 @@ function view(minutes,dt){
   if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,3.8)
   camera.position.set(p.x+vx*d,y,p.z+vz*d)
   camera.rotation.set(-pitch,yaw,0,'YXZ')
+  if(copter.flying){copter.view(camera);d=2}
   if(shake>.01){
     camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake*.6
     shake*=Math.exp(-dt*2.4)
@@ -1518,7 +1556,7 @@ function loop(now){
   if(fireHeld&&gun().auto)shoot()
   if(!w.game)thrown.update(dt,g=>{const at=[g.x,g.y,g.z].map(n=>Math.round(n*100)/100);net.emit({boom:at});blast(at,net.id)})
   const fisted=w.fists&&!w.game
-  p.weapon=fisted?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&elapsed-lastShot<.5)
+  p.weapon=fisted||copter.flying?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&elapsed-lastShot<.5)
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
   bubbles.tick(net.now());help.tick(net.now())
@@ -1529,9 +1567,9 @@ function loop(now){
   skids.update(p,!w.game&&enclosed(p.ride))
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else{interact();objective=jobs.tick()||fare;if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out'}
+  else{if(!copter.flying)interact();objective=jobs.tick()||fare;if(copter.flying)objective=copter.status();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out'}
   const minutes=cityMinutes(net.now(),net.epoch)
-  police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();seats.update();view(minutes,dt)
+  police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();copter.update(dt);seats.update();view(minutes,dt)
   talk.update(dt)
   if(elapsed>=nextUI){
     if(!w.game){
@@ -1551,5 +1589,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,walls:()=>walls}
+if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,walls:()=>walls}
 requestAnimationFrame(loop)

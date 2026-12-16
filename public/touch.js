@@ -15,8 +15,8 @@ export function stickVector(dx,dy,radius,dead=.18){
   if(Math.abs(side)<.22*amount)side=0
   return {forward:forward||0,side:side||0,amount,sprint:reach>=.92}
 }
-// The prompt's key letter as a key code: 'E' is KeyE, 'Space' stays Space.
-export const keyCode=k=>k.length===1?'Key'+k:k
+// The prompt's key letter as a key code: 'E' is KeyE, '6' is Digit6, 'Space' stays Space.
+export const keyCode=k=>/^\d$/.test(k)?'Digit'+k:k.length===1?'Key'+k:k
 // Clamp a knob offset to the rim.
 export function knob(dx,dy,radius){
   const d=Math.hypot(dx,dy)

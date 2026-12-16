@@ -18,7 +18,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
-import {bounded,validShots,allowGrenade,validState,validColor,playerName} from './server/state.mjs'
+import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {skiing} from './public/ski.js'
@@ -124,6 +124,7 @@ sockets.on('connection',s=>{
         // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
         speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
         seat:ride?undefined:seatOf(m.pos)||undefined,
+        drone:p.chill?undefined:droneOf(m.pos),
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
         // B848: when this player started eating, so the plate shows for everyone in the room.
@@ -228,8 +229,9 @@ sockets.on('connection',s=>{
       send(s,{apartment:{op,flat:p.flat,error,layout:buy?layout:undefined}})
       return
     }
-    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.boom)){
-      const target=m.event.hit&&[...peers.values()].find(q=>q.id===m.event.hit&&q.room==='city')
+    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.boom)){
+      const victim=m.event.hit||m.event.droneHit?.id
+      const target=victim&&[...peers.values()].find(q=>q.id===victim&&q.room==='city')
       if(p.chill||target?.chill)return
       if(p.changing)p.changing=0
       if(target?.changing)target.changing=0

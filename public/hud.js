@@ -1,5 +1,5 @@
 import {workshop} from './jobs.js'
-import {weapons,grenade,armory} from './weapons.js'
+import {weapons,grenade,drone,armory} from './weapons.js'
 import {statue} from './dish.js'
 import {halls} from './mayors.js'
 import {mapNames} from './addresses.js'
@@ -159,7 +159,7 @@ export function hud(w,city,plugins){
   $('keys').onclick=()=>show('Controls',
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. Hold the right button to aim. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
-    '<p><kbd>E</kbd> Ride, dismount or enter a marker. Beside another player&rsquo;s vehicle: ride with them<br><kbd>E</kbd> Talk to a pedestrian · <kbd>1</kbd>–<kbd>3</kbd> Reply<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>5</kbd> Mullibazooka · confetti tumble (8 s recharge)<br><kbd>0</kbd> or <kbd>B</kbd> Fists in the city. Click to punch, right click or <kbd>K</kbd> to kick. Hold <kbd>Z</kbd> on foot to guard and step back to dodge.<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>X</kbd> Leave the current game</p>'+
+    '<p><kbd>E</kbd> Ride, dismount or enter a marker. Beside another player&rsquo;s vehicle: ride with them<br><kbd>E</kbd> Talk to a pedestrian · <kbd>1</kbd>–<kbd>3</kbd> Reply<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>5</kbd> Mullibazooka · confetti tumble (8 s recharge)<br><kbd>0</kbd> or <kbd>B</kbd> Fists in the city. Click to punch, right click or <kbd>K</kbd> to kick. Hold <kbd>Z</kbd> on foot to guard and step back to dodge.<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>6</kbd> Launch your drone from the same shop: <kbd>WASD</kbd> fly, <kbd>Space</kbd> up, <kbd>Shift</kbd> down, click or <kbd>Q</kbd> drop a bomb on the red ring, <kbd>X</kbd> call it back. Others can shoot it down.<br><kbd>X</kbd> Leave the current game</p>'+
     '<p>Korter: the purple KORTER door in the office sells a €75 key once, then opens your own private flat. <kbd>B</kbd> Design view · click to place, drag to move · <kbd>R</kbd> Rotate · <kbd>Del</kbd> Delete · <kbd>Z</kbd> Undo · <kbd>Q</kbd>/<kbd>E</kbd> Turn the view · <kbd>Esc</kbd> Back to walking</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom. Tap the map to drop a pin and press <kbd>T</kbd> to order a taxi there. <kbd>E</kbd> or <kbd>X</kbd> gets out early<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off<br><kbd>O</kbd> Phone · Message other players for free. <kbd>Esc</kbd> closes</p>'+
     '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. <kbd>L</kbd> In a stolen Takso: take fares, stop beside the waving walker and drive them to the yellow pin. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Triinu baar in Tartu, on Rüütli by Raekoja plats, has a party around the clock. <kbd>G</kbd> Dance · <kbd>1</kbd>–<kbd>3</kbd> Dance moves · <kbd>E</kbd> at the counter buys a drink · <kbd>X</kbd> Back to the street</p><p>Hungry? <b>Seapraad hapukapsaga</b> costs €9 and restores 35 health: press <kbd>E</kbd> at the counter of any café, restaurant or pub you enter, or at the plate end of the Triinu baar counter. Everyone in the room sees you eat. Its giant plate stands on Vabaduse väljak.</p><p>Meet friends by opening the same server address. Minigames wait at coloured markers around the city. Press M for the map: its list shows each one, and a click centres the map on it.</p>')
@@ -496,7 +496,7 @@ export function hud(w,city,plugins){
       if(preview&&panel.open)preview(renderer)
       preview=null
     },
-    // buy(i) takes a weapon number or 'grenade' and tells whether it went through.
+    // buy(i) takes a weapon number, 'grenade', 'drone' or 'bomb' and tells whether it went through.
     arms(buy){
       show('Relvapood','<p>Relvad töötavad linnas, minimängudes jääb püstol.</p><div id="arms"></div>')
       const list=$('arms')
@@ -505,11 +505,13 @@ export function hud(w,city,plugins){
         list.innerHTML=weapons.map((g,i)=>{
           const own=stats.owned.includes(i),left=i?stats.rounds[i]:stats.ammo
           return row(i,(i+1)+' · '+g.name,own?left+' lasku':'koos '+g.pack+' lasuga',own?g.packPrice:g.price,own?'+'+g.pack+' lasku':'Osta')
-        }).join('')+row('grenade','Q · Granaat',stats.grenades+'/'+grenade.max,grenade.price,'Osta',stats.grenades>=grenade.max)
+        }).join('')+row('grenade','Q · Granaat',stats.grenades+'/'+grenade.max,grenade.price,'Osta',stats.grenades>=grenade.max)+
+          row('drone','6 · Droon',stats.drone?'sul on olemas':'koos '+drone.bombs+' pommiga',drone.price,'Osta',stats.drone)+
+          row('bomb','Drooni pomm',stats.bombs+'/'+drone.max,drone.bombPrice,'Osta',!stats.drone||stats.bombs>=drone.max)
       }
       list.onclick=e=>{
         const id=e.target.dataset.buy
-        if(id&&buy(id==='grenade'?id:Number(id)))draw()
+        if(id&&buy(/^\d$/.test(id)?Number(id):id))draw()
       }
       draw()
     },

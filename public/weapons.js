@@ -7,11 +7,15 @@ export const weapons=[
   {name:'Snaiper',price:900,damage:80,head:100,delay:1.5,range:200,spread:1,hip:.07,heat:1,kick:3,fov:14,scope:true,pack:10,packPrice:30,tone:.45}
 ]
 export const grenade={price:40,max:5,radius:7,damage:90,fuse:2.2,delay:.8}
+// The drone is bought once with a few bombs, and again only after it was shot
+// down. range and ceiling are metres from the pilot and above the ground,
+// battery is seconds of flight.
+export const drone={price:350,bombs:3,max:5,bombPrice:50,delay:1.2,health:50,range:120,ceiling:35,battery:60}
 // The door of the shop between Ringrada and the hospital, local (13.3, 29).
 export const armory={x:(13.3-29)/Math.SQRT2,z:(13.3+29)/Math.SQRT2}
 
 // The pistol's rounds stay in stats.ammo, which the minigames and the HUD share.
-export const arm=stats=>Object.assign(stats,{owned:[0],rounds:[0,0,0,0],grenades:0})
+export const arm=stats=>Object.assign(stats,{owned:[0],rounds:[0,0,0,0],grenades:0,drone:false,bombs:0})
 export const roundsOf=(stats,i)=>i?stats.rounds[i]:stats.ammo
 export function addRounds(stats,i,n){if(i)stats.rounds[i]+=n;else stats.ammo+=n}
 function pay(stats,price){
@@ -37,11 +41,21 @@ export function buyGrenade(stats){
   stats.grenades++
   return true
 }
+export function buyDrone(stats){
+  if(stats.drone||!pay(stats,drone.price))return false
+  stats.drone=true;stats.bombs=Math.max(stats.bombs,drone.bombs)
+  return true
+}
+export function buyBomb(stats){
+  if(!stats.drone||stats.bombs>=drone.max||!pay(stats,drone.bombPrice))return false
+  stats.bombs++
+  return true
+}
 export function cycle(stats,selected,step){
   const {owned}=stats,n=owned.length
   return owned[(owned.indexOf(selected)+step+n)%n]
 }
-export function confiscate(stats){stats.ammo=0;stats.rounds.fill(0);stats.grenades=0}
+export function confiscate(stats){stats.ammo=0;stats.rounds.fill(0);stats.grenades=stats.bombs=0}
 
 // The victim works out the damage from the table, so a message cannot ask for more.
 export function hitDamage(index,count,head){

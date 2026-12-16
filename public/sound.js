@@ -39,7 +39,7 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,blips:0,munches:0,ride:'',engine:0,pitch:0,screech:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,blips:0,munches:0,buzz:0,ride:'',engine:0,pitch:0,screech:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,stepFilter,stepGain,button,next=0
@@ -220,6 +220,20 @@ export function update(dt,p,grounded){
   engine.gain.gain.setTargetAtTime(state.engine,t,spec?.1:.25)
   screech.gain.gain.setTargetAtTime(state.screech,t,.04)
   screech.filter.frequency.setTargetAtTime(1100+500*(p.skid||0),t,.08)
+}
+// A drone's rotors, level 0 (out of earshot) to 1 (right here).
+let rotor=null,nextBuzz=0
+export function buzz(level){
+  state.buzz=level
+  if(!live()||!rotor&&!level||ctx.currentTime<nextBuzz)return
+  const t=ctx.currentTime;nextBuzz=t+.05
+  if(!rotor){
+    const filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+    filter.type='bandpass';filter.frequency.value=900;filter.Q.value=.8;gain.gain.value=0
+    for(const hz of [187,194,281]){const osc=ctx.createOscillator();osc.type='sawtooth';osc.frequency.value=hz;osc.connect(filter);osc.start()}
+    filter.connect(gain);gain.connect(master);rotor=gain
+  }
+  rotor.gain.setTargetAtTime(.16*level*level,t,.08)
 }
 function render(){
   if(!button)return

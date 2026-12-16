@@ -4,13 +4,13 @@ import {snapshot,validate,encode,decode} from '../public/resume.js'
 
 const now=1760000000000
 const p={x:-905.5,y:3.2,z:24,a:7,room:'city',fall:now-100,swimming:true,act:{k:'kick'}}
-const stats={health:80,money:321,ammo:7,owned:[0,2],rounds:[0,0,9,0],grenades:3}
+const stats={health:80,money:321,ammo:7,owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2}
 const save=(o={},w={wanted:12,crime:'Shooting',fists:true})=>({...snapshot({p,stats,w,pitch:.3,selected:2},now-5000),...o})
 
 test('a fresh snapshot round-trips with position, heading, pitch, stats and wanted level',()=>{
   const s=decode(encode(save()),now)
   assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,money:321,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
-    owned:[0,2],rounds:[0,0,9,0],grenades:3,selected:2})
+    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,selected:2})
   assert.ok(Math.abs(s.a-(7-2*Math.PI))<1e-9)
 })
 
@@ -48,8 +48,10 @@ test('falls, swimming, fists and animations are not saved, so the reload starts 
 test('the arsenal keeps the pistol and drops unknown guns, stray rounds and a selection not owned',()=>{
   const s=validate(save({owned:[3,9,'1',-1,3],rounds:[50,5,6,'7'],grenades:99,selected:2}),now)
   assert.deepEqual([s.owned,s.rounds,s.grenades,s.selected],[[0,3],[0,0,0,0],0,0])
-  const old=validate(save({owned:undefined,rounds:undefined,grenades:undefined,selected:undefined}),now)
-  assert.deepEqual([old.owned,old.rounds,old.grenades,old.selected],[[0],[0,0,0,0],0,0])
+  const old=validate(save({owned:undefined,rounds:undefined,grenades:undefined,selected:undefined,drone:undefined,bombs:undefined}),now)
+  assert.deepEqual([old.owned,old.rounds,old.grenades,old.drone,old.bombs,old.selected],[[0],[0,0,0,0],0,false,0,0])
+  const odd=validate(save({drone:'yes',bombs:99}),now)
+  assert.deepEqual([odd.drone,odd.bombs],[false,0])
 })
 
 test('a wanted level up to five stars and its crime survive; an unknown crime is dropped',()=>{
