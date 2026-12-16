@@ -44,6 +44,7 @@ The city clock next to the player count starts at noon when the first player con
 | G | Tumble and get up on foot in the city. Hard landings and two-wheeler crashes can also knock you down. |
 | C, M, H | Jacket picker, map, controls. Drag or swipe the map, or use the arrow keys, to pan. Scroll, pinch, press + or − or use the map buttons to zoom. |
 | hesoyam | Typed during play: full health, €250,000 and a repaired vehicle if you are in one. |
+| motherlode | Typed during play: €100,000 and nothing else. |
 | Tap the map, T | Drop a taxi pin on the map, then order a taxi there. E or X gets out early. |
 | V | Sound on or off, also the speaker button next to Controls. This browser remembers the choice. |
 | N | Next music style: chill house, hard rock, classical (Klassika) or off, also the music button next to the speaker. This browser remembers the choice. |

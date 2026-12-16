@@ -11,7 +11,7 @@ import {zoomed,heatUp,coolDown,shotSpread,recoil,settle,hitsBody} from './aim.js
 import {weapons,grenade,armory,arm,roundsOf,addRounds,buyRounds,buyWeapon,buyGrenade,cycle,confiscate,hitDamage,blastDamage} from './weapons.js'
 import {grenades} from './grenade.js'
 import {holdGun,raiseArms} from './guns.js'
-import {watchCheat,applyCheat} from './cheat.js'
+import {watchCheats,applyCheat,applyMotherlode} from './cheat.js'
 import {acting} from './acts.js'
 import {dish,serve,statue,quips} from './dish.js'
 import {join} from './join.js'
@@ -1246,7 +1246,10 @@ function police(dt){
   grab=held.grab
   if(held.busted)arrest()
 }
-const takeCheat=watchCheat(()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000')})
+const takeCheat=watchCheats({
+  hesoyam:()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000')},
+  motherlode:()=>{applyMotherlode(stats);toast('MOTHERLODE · +€100 000')}
+})
 function spacePeople(){
   if(w.game)return
   const others=w.others.filter(q=>!q.ride&&!seatOf(q)&&distance(q)<65)
