@@ -18,8 +18,8 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
-import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
-import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf} from './server/state.mjs'
+import {moves,judge,reach,validAct,lagSlack,parry} from './public/fists.js'
+import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf,validParry} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
@@ -231,13 +231,14 @@ sockets.on('connection',s=>{
         return all({contact:{id,angle:p.a,strength:moves[k].strength,at:now,x:m.strike.x,z:m.strike.z}})
       }
       const target=[...peers.values()].find(q=>q.id===id&&q!==p)
-      if(target?.chill)return
+      // B907: a parried fighter reels and cannot strike for a moment.
+      if(target?.chill||now<(p.reel||0))return
       p.changing=0
       if(target)target.changing=0
       const ruling=judge(p,target,k,now,lastStrike)
       if(ruling==='cooldown'||ruling==='invalid')return
       lastStrike=now
-      if(ruling==='hit')all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a}})
+      if(ruling==='hit'){target.struck={by:p.id,at:now};all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a}})}
     }
     if(m.change && typeof m.change==='object'){
       const state=room(p.room)
@@ -279,6 +280,11 @@ sockets.on('connection',s=>{
       if(p.chill||target?.chill)return
       if(p.changing)p.changing=0
       if(target?.changing)target.changing=0
+    }
+    if(m.event?.parry!==undefined){
+      const attacker=[...peers.values()].find(q=>q.id===m.event.parry?.to&&q!==p)
+      if(!attacker||!validParry(m.event.parry,p.struck,now))return
+      p.struck=null;attacker.reel=now+parry.stagger
     }
     if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(thrown,m.event,p,now))all({event:m.event,by:id,key:p.room})
   })

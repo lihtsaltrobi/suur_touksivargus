@@ -139,3 +139,22 @@ test('server relays a punch in reach once and drops spam and far strikes',{timeo
   assert.equal(hits[0].strike.k,'punch')
   assert.ok(b.seen.some(m=>m.players?.some(q=>q.id===a.id&&q.act?.k==='punch')))
 })
+test('B907: a guard raised just before a blow parries it once, and mashing the key never does',async()=>{
+  const {parry,parryTimer}=await import('../public/fists.js')
+  const {validParry}=await import('../server/state.mjs')
+  let t=parryTimer();t.raise(1000)
+  assert.deepEqual([t.take(1000+parry.window),t.take(1000+parry.window)],[true,false])
+  t=parryTimer();t.raise(1000)
+  assert.equal(t.take(1001+parry.window),false,'too late is a plain block')
+  t=parryTimer();t.raise(1000);assert.equal(t.take(990),false,'a blow before the press')
+  t=parryTimer();t.raise(1000);t.raise(1000+parry.cooldown-1)
+  assert.equal(t.take(1000+parry.cooldown+50),false,'a second press inside the cooldown is disarmed')
+  t.raise(1000+2*parry.cooldown+10);assert.equal(t.take(1000+2*parry.cooldown+100),true)
+  assert.ok(parry.stagger>=moves.punch.cooldown&&parry.window<parry.cooldown)
+  const struck={by:7,at:1000}
+  assert.equal(validParry({to:7,k:'punch'},struck,1200),true)
+  assert.deepEqual([validParry({to:8,k:'punch'},struck,1200),validParry({to:7,k:'slap'},struck,1200),validParry({to:7,k:'kick'},struck,1000+parry.after),
+    validParry({to:7,k:'kick'},null,1200),validParry(7,struck,1200),validParry({to:'7',k:'kick'},struck,1200)],[false,false,false,false,false,false])
+  const now=1e12
+  assert.deepEqual(validAct({k:'stagger',t:now-10},now),{k:'stagger',t:now-10})
+})

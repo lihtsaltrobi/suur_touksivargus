@@ -25,7 +25,19 @@ export function doubleTap(){
   }
 }
 export const evading=(act,now)=>act?.k==='dodge'&&now-act.t>=0&&now-act.t<dodge.safe
-const kinds=['punch','kick','block','dodge']
+// B907: a guard raised just before a blow lands parries it: no damage, and the
+// attacker reels and cannot strike for a moment. Raising the guard again within
+// the cooldown disarms it, so mashing the key never parries.
+export const parry={window:200,cooldown:900,stagger:600,after:1500}
+export function parryTimer(){
+  let armed=-Infinity,last=-Infinity
+  return {
+    raise(now){armed=now-last>=parry.cooldown?now:-Infinity;last=now},
+    // Whether a blow landing now is parried; one raise parries one blow.
+    take(now){const ok=now-armed>=0&&now-armed<=parry.window;if(ok)armed=-Infinity;return ok}
+  }
+}
+const kinds=['punch','kick','block','dodge','stagger']
 
 // Whether a strike from the attacker (x,y,z, facing a) lands on the target.
 export function reach(from,to,kind,slack=0){
@@ -102,6 +114,14 @@ export function fightPose(joints,act,age){
     raise(arms[i],forearms[i],i,f)
     raise(arms[1-i],forearms[1-i],1-i)
     body.rotation.y=(i?1:-1)*.38*f
+    return true
+  }
+  if(act.k==='stagger'){
+    // Knocked back off the guard: arms flung wide, leaning back, one foot back.
+    if(!(age>=0)||age>parry.stagger/1000)return false
+    const f=swing(age,.06,.3,parry.stagger/1000)
+    arms.forEach((arm,i)=>{arm.rotation.set(-.5*f,0,(i?1:-1)*1.1*f);if(forearms[i])forearms[i].rotation.set(.6*f,0,0)})
+    body.rotation.x=-.3*f;legs[1].rotation.x=-.45*f;shins[1].rotation.x=-.3*f
     return true
   }
   // A front kick: chamber the knee, snap the shin out, pull back.

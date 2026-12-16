@@ -39,7 +39,7 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,blips:0,munches:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,stepFilter,stepGain,button,next=0
@@ -174,6 +174,24 @@ export function pop(metres){
     filter.type='highpass';filter.frequency.setValueAtTime(3200,t);filter.frequency.exponentialRampToValueAtTime(900,t+.7)
     envelope(gain.gain,t,.5*level,.75,.002)
     filter.connect(gain);gain.connect(master);burst(.8,filter)
+  }catch{}
+}
+// B907: a parry rings like struck metal: inharmonic partials over a short noise tick, quieter with distance.
+export function clang(metres=0){
+  const level=shotLevel(metres)*2.5
+  if(!(level>0))return
+  state.clangs++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+    filter.type='highpass';filter.frequency.value=2500
+    envelope(gain.gain,t,Math.min(.5,.35*level),.55,.002)
+    filter.connect(gain);gain.connect(master);burst(.04,filter)
+    for(const [f,share] of [[620,1],[1490,.6],[2370,.4],[3310,.25]]){
+      const osc=ctx.createOscillator(),g=ctx.createGain()
+      osc.frequency.setValueAtTime(f,t);g.gain.value=share*.3
+      osc.connect(g);g.connect(gain);osc.start(t);osc.stop(t+.6)
+    }
   }catch{}
 }
 // A rising two-note chime for an incoming phone message.

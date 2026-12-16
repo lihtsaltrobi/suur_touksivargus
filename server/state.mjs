@@ -7,6 +7,11 @@ import {validRep} from '../public/stats-rules.js'
 export {validRep}
 import {validWealth,ranking} from '../public/bank-rules.js'
 export {validWealth}
+import {moves,parry} from '../public/fists.js'
+// B907: a parry event names the attacker (to) and the move. It is relayed only
+// from a player that attacker hit moments ago, so nobody can stagger others at will.
+export const validParry=(v,struck,now)=>!!v&&typeof v==='object'&&Number.isSafeInteger(v.to)&&Object.hasOwn(moves,v.k)&&
+  struck?.by===v.to&&now-struck.at>=0&&now-struck.at<parry.after
 import {syncedPet} from '../public/pet-rules.js'
 // B855: a walked pet, on foot in the city near its owner; the name is cleaned like player names.
 export const petOf=(v,q,seated)=>seated?undefined:syncedPet(v,q)

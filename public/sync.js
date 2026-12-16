@@ -5,6 +5,7 @@ import {holdGun,raiseArms} from './guns.js'
 import {dish} from './dish.js'
 import {swim} from './sea.js'
 import {fightPose} from './fists.js'
+import {buckler} from './melee.js'
 import {cab as taxiCar} from './taxi.js'
 import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
@@ -85,6 +86,7 @@ export function syncActors(dt){
       if(!w.game&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving)
       else if(!q.ride){o.body.position.y=0;o.body.rotation.x=0}
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
+      buckler(o.body,q.act?.k==='block'&&!q.ride)
       // A room may pose its characters after the walk cycle, as Triinu baar does for dancing.
       if(w.game?.pose&&!q.ride)w.game.pose(o.body,q===p?net.id:q.id,q,G.elapsed)
     }
