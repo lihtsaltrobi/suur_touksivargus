@@ -5,8 +5,8 @@ import {vehicles} from '../public/motion.js'
 
 const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-9)
 
-test('a car and a van seat three passengers, a motorbike and a scooter one',()=>{
-  assert.deepEqual(['Car','Van','Moto','Bolt','Tram'].map(capacity),[3,3,1,1,0])
+test('cars, SUVs, estates and vans seat three passengers, the sports car, motorbike and scooter one',()=>{
+  assert.deepEqual(['Car','SUV','Estate','Van','Sport','Moto','Bolt','Tram'].map(capacity),[3,3,3,3,1,1,1,0])
   for(const type in layouts){
     const {seats}=layouts[type],{r,length}=vehicles[type]
     // Seats stay within the body, the front passenger first, and no two share a spot.

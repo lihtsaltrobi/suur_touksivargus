@@ -1,22 +1,28 @@
-// Passengers ride along in a car, van or motorbike that another player drives.
+// Passengers ride along in a car, van, motorbike or scooter that another player drives.
 // The rules are pure so they can be tested without a browser.
 
 // Seats are [x, z] in metres in the vehicle's frame: +x is the right-hand side,
 // +z is towards the back, and the driver sits front left. The front passenger
 // comes first, then the rear seats. y and scale fit the seated body under the
 // roof; side and back say how far beside or behind the vehicle a passenger steps out.
-// Cars and vans seat four with the driver, the motorbike and the scooter two.
+// Cars, SUVs, estates and vans seat four with the driver, the sports car,
+// the motorbike and the scooter two.
 // The scooter's pillion stands on the deck behind the rider; everyone else sits.
 export const layouts={
   Car:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.75},
   Van:{seats:[[.52,-1.1],[0,-1.1],[.52,-.25]],y:.03,scale:.9,side:1.55,back:2.95},
   Moto:{seats:[[0,.45]],y:.02,scale:1,side:1,back:1.4},
-  Bolt:{seats:[[0,.38]],y:.23,scale:1,side:.9,back:1.1,pose:'Bolt'}
+  Bolt:{seats:[[0,.38]],y:.23,scale:1,side:.9,back:1.1,pose:'Bolt'},
+  // The traffic's car types: SUVs and estates seat four like the car; the low
+  // sports car is a two-seater with one passenger beside the driver.
+  SUV:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:.08,scale:.85,side:1.55,back:2.9},
+  Estate:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.14,scale:.8,side:1.5,back:2.85},
+  Sport:{seats:[[.42,.1]],y:-.32,scale:.75,side:1.5,back:2.75}
 }
 export const capacity=type=>layouts[type]?.seats.length||0
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.
 export const walkPace=2.5
-const reach=type=>type==='Car'||type==='Van'?3:2.55
+const reach=type=>type==='Moto'||type==='Bolt'?2.55:3
 
 // The broadcast seat field is {with: driver id, at: seat number from 1}.
 // Anything else, including a missing field from an older client, means on foot.
