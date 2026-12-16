@@ -43,13 +43,26 @@ export function nearestPatrol(cars,player){
 }
 
 // True when no wall stands between two people at chest height.
+// B849: only walls whose bounds touch the segment are stepped through; the
+// city has thousands, and a far-away check used to walk all of them.
 export function lineOfSight(from,to,walls){
   const dx=to.x-from.x,dz=to.z-from.z,steps=Math.ceil(Math.hypot(dx,dz)/.2)
-  for(let i=1;i<steps;i++){
+  const near=crossing(walls,from,to,from.y+1)
+  for(let i=1;i<steps&&near.length;i++){
     const f=i/steps,x=from.x+dx*f,z=from.z+dz*f
-    if(walls.some(b=>b.h>from.y+1&&inside(b,x,z,.01)))return false
+    if(near.some(b=>inside(b,x,z,.01)))return false
   }
   return true
+}
+// The walls taller than y whose bounding box overlaps the box around a and b.
+export function crossing(walls,a,b,y=-Infinity){
+  const x0=Math.min(a.x,b.x)-.05,x1=Math.max(a.x,b.x)+.05,z0=Math.min(a.z,b.z)-.05,z1=Math.max(a.z,b.z)+.05
+  return walls.filter(w=>{
+    if(!(w.h>y))return false
+    if(w.line)return w.maxX>=x0&&w.minX<=x1&&w.maxZ>=z0&&w.minZ<=z1
+    const r=Math.hypot(w.w,w.d)/2
+    return w.x+r>=x0&&w.x-r<=x1&&w.z+r>=z0&&w.z-r<=z1
+  })
 }
 
 // One step towards the player that respects walls: straight ahead when

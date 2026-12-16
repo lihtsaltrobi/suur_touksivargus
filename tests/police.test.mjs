@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {solid,inside} from '../public/city.js'
-import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation} from '../public/police.js'
+import {arrivalSpot,lineOfSight,crossing,approach,nearestPatrol,nearestStation} from '../public/police.js'
 
 test('the nearest station wins, and the fallback serves while the list is empty',()=>{
   const office={x:0,z:0,name:'Office'}
@@ -45,6 +45,20 @@ test('a wall between two people blocks the line of sight',()=>{
   assert.equal(lineOfSight({x:0,y:0,z:0},{x:0,y:0,z:2},[wall]),false)
   assert.equal(lineOfSight({x:0,y:0,z:0},{x:0,y:0,z:2},[]),true)
   assert.equal(lineOfSight({x:0,y:0,z:0},{x:0,y:0,z:2},[solid(0,1,6,.3,.5)]),true)
+})
+
+test('only walls near the segment are checked, rotated and outlined ones included (B849)',()=>{
+  const tilted=solid(2,5,8,.3,4,Math.PI/4),outline={line:[[-2,9],[2,9],[2,11],[-2,11],[-2,9]],h:6,minX:-2,maxX:2,minZ:9,maxZ:11}
+  const far=Array.from({length:5000},(_,i)=>solid(400+i,400,2,2,9))
+  const walls=[...far,tilted,outline,solid(0,1,6,.3,.5)]
+  assert.deepEqual(crossing(walls,{x:0,z:0},{x:0,z:20},1),[tilted,outline])
+  assert.deepEqual(crossing(walls,{x:-50,z:-50},{x:-40,z:-40}),[])
+  // The tilted wall crosses x=0 well away from its centre.
+  assert.equal(lineOfSight({x:0,y:0,z:0},{x:0,y:0,z:20},walls),false)
+  assert.equal(lineOfSight({x:0,y:0,z:0},{x:9,y:0,z:0},walls),true)
+  const start=performance.now()
+  for(let i=0;i<200;i++)lineOfSight({x:0,y:0,z:0},{x:-30,y:0,z:-30},walls)
+  assert.ok(performance.now()-start<500,'far walls are skipped')
 })
 
 test('the approach goes around a wall instead of through it',()=>{

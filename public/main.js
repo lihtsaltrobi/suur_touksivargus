@@ -430,16 +430,18 @@ function throwGrenade(){
 // handles the officers and walkers around it.
 function blast([x,y,z],by){
   if(![x,y,z].every(Number.isFinite))return
+  // B849: the range check comes first, so only the few people within the
+  // radius pay for a line-of-sight walk, not every walker in nine tiles.
   const at={x,y,z},reach=q=>{
-    const d=Math.hypot(q.x-x,q.y-y,q.z-z)
-    return lineOfSight(at,q,walls)?blastDamage(d):0
+    const hurt=blastDamage(Math.hypot(q.x-x,q.y-y,q.z-z))
+    return hurt&&lineOfSight(at,q,walls)?hurt:0
   }
   wreck.burst(at,p,elapsed)
   const own=by===net.id,hurtBy=p.chill||down()||rescue?0:reach(p)
   if(own){
     offend(crimes.explosion)
-    for(const o of allOfficers())if(reach(o.position))hitOfficer(o,true,null,reach(o.position)/25)
-    for(const [owner,mirror] of chases)for(const o of mirror.officers)if(reach(o.position))net.emit({officerHit:{owner,id:o.userData.target.id,power:reach(o.position)/25}})
+    for(const o of allOfficers()){const hurt=reach(o.position);if(hurt)hitOfficer(o,true,null,hurt/25)}
+    for(const [owner,mirror] of chases)for(const o of mirror.officers){const hurt=reach(o.position);if(hurt)net.emit({officerHit:{owner,id:o.userData.target.id,power:hurt/25}})}
     for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker)
   }
   if(!hurtBy)return
