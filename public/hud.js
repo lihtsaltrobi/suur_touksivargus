@@ -1,5 +1,6 @@
 import {workshop} from './jobs.js'
 import {weapons,grenade,armory} from './weapons.js'
+import {halls} from './mayors.js'
 import {mapNames} from './addresses.js'
 import {nearby,stops} from './rail.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
@@ -206,6 +207,10 @@ export function hud(w,city,plugins){
     }
     for(const t of city.tiles.values())for(const school of t.schools)dot(school.x,school.z,'#8bdcfb',large?'Kool':'',large?7:9)
     dot(armory.x,armory.z,'#ff6a4d',large?'Relvapood':'',large?8:11)
+    for(const hall of halls){
+      const o=city.current(hall.x,hall.z)?.mayor||hall
+      if(large||Math.hypot(o.x-x,o.z-z)<180)dot(o.x,o.z,'#c89aff','Linnapea · '+o.name,large?7:9)
+    }
     if(large||p.ride)dot(workshop.x,workshop.z,'#5dffbd','Turbo 62',large?8:11)
     if(w.destination&&!w.game){
       const vx=X(w.destination.x)-W/2,vz=Z(w.destination.z)-H/2
@@ -305,7 +310,19 @@ export function hud(w,city,plugins){
         travel(choices[i])
       })
     },
-    barber(){
+    mayor(o){
+      show(o.actor.name,'<div id="mayor"><p>Tere tulemast! Mida soovid teada?</p><button>Mis siin erilist on?</button><button>Kus on jaam?</button><button>Head päeva!</button></div>')
+      const body=$('mayor'),line=body.querySelector('p')
+      const [about,station,bye]=body.querySelectorAll('button')
+      about.onclick=()=>{line.textContent=o.line}
+      station.onclick=()=>{
+        const x=o.station.x-o.x,z=o.station.z-o.z
+        const dir=['põhja','kirde','ida','kagu','lõuna','edela','lääne','loode'][(Math.round(Math.atan2(x,-z)*4/Math.PI)+8)%8]
+        line.textContent='Jaam jääb siit '+dir+' poole, linnulennult '+Math.round(Math.hypot(x,z))+' m. Otsi kaardilt oranži rongi.'
+      }
+      bye.onclick=()=>panel.close()
+    },
+    barber(changed){
       show('Juuksur 62',`<form id="salon" lang="et">
         <canvas width="700" height="400" aria-label="Eest ja tagant"></canvas>
         <div class="appearance"><label>Soeng<select name="hair"></select></label>
@@ -316,7 +333,9 @@ export function hud(w,city,plugins){
       form.onchange=()=>{preview=renderer=>mirror(form.querySelector('canvas'),p.look,{...p.profile,...hair()},renderer)}
       form.onsubmit=e=>{
         e.preventDefault()
-        Object.assign(p.profile,hair())
+        const style=hair()
+        if(Object.keys(style).some(k=>style[k]!==p.profile[k]))changed?.()
+        Object.assign(p.profile,style)
         saveProfile(p.profile)
         panel.close()
       }

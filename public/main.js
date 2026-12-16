@@ -1,5 +1,5 @@
 import {T,box,cyl,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
-import {city,inside,solid,local,station,hospital,barber} from './city.js'
+import {city,inside,distance as lineDistance,solid,local,station,hospital,barber} from './city.js'
 import {crimes,grabbed,bail,threatAngle,response,escalate} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {nearby,arrival} from './rail.js'
@@ -14,6 +14,9 @@ import {holdGun,raiseArms} from './guns.js'
 import {watchCheat,applyCheat} from './cheat.js'
 import {join} from './join.js'
 import {connect} from './net.js'
+import {mayor} from './mayors.js'
+import {salonReactions} from './reactions.js'
+import {scars} from './cracks.js'
 import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt} from './hud.js'
 import {headshot} from './feed.js'
@@ -70,6 +73,8 @@ const wreck=wrecks(outside,sound.thud)
 await join({p,scene,town,renderer,camera,sun})
 const net=connect(p,receive,receiveContact,toast)
 const drawTags=paintWalls(outside,net)
+const damageMarks=scars(outside),comments=salonReactions()
+let leader
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 // Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
@@ -275,6 +280,7 @@ function ambulance(dt){
   Object.assign(p,hospital);vy=0;net.update();toast('Hospital · −€15')
 }
 function trace(rays,tone){
+  if(!w.game)for(const [x,,z,X,Y,Z] of rays)damageMarks.add(elapsed,walls,x,z,X,Y,Z)
   sound.shot(Math.hypot(rays[0][0]-p.x,rays[0][2]-p.z),tone)
   const geom=new T.BufferGeometry().setFromPoints(rays.flatMap(([x,y,z,X,Y,Z])=>[new T.Vector3(x,y,z),new T.Vector3(X,Y,Z)]))
   const o=new T.LineSegments(geom,new T.LineBasicMaterial({color:0xffe26b}));scene.add(o)
@@ -556,6 +562,10 @@ function interact(){
   }
   if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount())
   if(p.carry)return w.prompt('F','Place crate',pickup)
+  if(leader&&distance(leader)<3&&Math.abs(leader.y-p.y)<2)return w.prompt('E','Räägi · '+leader.actor.name,()=>{
+    releaseMouse()
+    ui.mayor(leader)
+  })
   const school=Array.from(town.tiles.values()).find(t=>t.schools.some(d=>distance(d)<2.4&&Math.abs(d.y-p.y)<2))
   if(school)return w.prompt('E',trained?'Kool · harjuta':'Sisene kooli · viktoriin',()=>{
     releaseMouse();ui.school(learnSprint)
@@ -578,7 +588,7 @@ function interact(){
   })
   if(p.y<1&&distance(barber)<2.1)return w.prompt('E','Juuksur 62',()=>{
     releaseMouse()
-    ui.barber()
+    ui.barber(()=>comments.changed(elapsed))
   })
   if(p.y<2&&distance(armory)<2.4)return w.prompt('E','Relvapood',()=>{
     releaseMouse()
@@ -1165,7 +1175,12 @@ function loop(now){
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();view(minutes,dt)
   if(elapsed>=nextUI){
-    if(!w.game)drawTags(p,walls)
+    if(!w.game){
+      drawTags(p,walls);damageMarks.trim(elapsed,walls)
+      leader=mayor(town,p,inside,lineDistance)
+      if(leader&&distance(leader)<9)leader.actor.rotation.y=Math.atan2(leader.x-p.x,leader.z-p.z)
+    }
+    comments.tick(elapsed,w,town)
     ui.update(action?[action.key,action.label]:null,objective,minutes)
     nextUI=elapsed+.09
   }
