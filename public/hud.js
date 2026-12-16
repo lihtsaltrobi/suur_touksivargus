@@ -112,7 +112,7 @@ export function hud(w,city,plugins){
           c.strokeText(way.name,X(a),Z(b));c.fillText(way.name,X(a),Z(b));names.add(way.name)
         }
       }
-      c.fillStyle='#172233';c.fillRect(15,15,230,142);c.fillStyle='white';c.font='900 19px DM';c.fillText('Toompuiestee 35',30,44)
+      c.fillStyle='#172233';c.fillRect(15,15,230,61+plugins.length*27);c.fillStyle='white';c.font='900 19px DM';c.fillText('Toompuiestee 35',30,44)
       for(const [i,g] of plugins.entries()){
         c.fillStyle=color(g.manifest.color);c.fillRect(30,65+i*27,13,13)
         c.fillStyle='white';c.font='700 16px DM';c.fillText(g.manifest.name,56,77+i*27)
