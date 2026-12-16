@@ -34,3 +34,11 @@ export function gymFields(profile){
   const gym=choice(profile?.gym,10000),kit=choice(profile?.kit,kits.length)
   return {...gym&&{gym},...kit&&{kit}}
 }
+// B858: the apartment wardrobe changes the clothes and the gym kit, nothing else of the look.
+export const clothes=['outfit','gear','bag','jewel']
+// A new profile object (so every client rebuilds the model) with the picked clothes and kit.
+export function dressed(profile,pick){
+  const {gym,kit,...rest}=profile||{}
+  for(const k of clothes)if(Number.isInteger(pick?.[k]))rest[k]=pick[k]
+  return {...rest,...gymFields({gym,kit:pick&&'kit' in pick?pick.kit:kit})}
+}

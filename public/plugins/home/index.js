@@ -2,13 +2,14 @@ import {T,box,cyl,orb,group,batch,dispose,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {catalog,room,maxItems,fresh,snap,rotate,bounds,canPlace} from './layout.js'
 import {panel} from './panel.js'
+import {wardrobe} from './wardrobe.js'
 
 // Your own flat behind the KORTER door in the office. main.js sells the key
 // (the only payment); the first entry with it claims an empty flat on the
 // server. The server keeps one layout per browser key. Everyone in the room
 // sees only their own flat, so other players' flats stay private.
 export const manifest={name:'Korter',at:[-5.3,7],door:true,price:75,icon:'⌂',color:0xbb7eff,peaceful:true}
-let w,layout,status,flat,shell,things,plate,ghost,ui,design,holding,turn,selected,drag,undo,timer,dirty,asked,seen,netId,yaw,turned,distance,stand,cam,buying
+let w,layout,status,flat,shell,things,plate,ghost,ui,design,holding,turn,selected,drag,undo,timer,dirty,asked,seen,netId,yaw,turned,distance,stand,cam,buying,robe
 const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pointer=new T.Vector2()
 let sessionKey
 // A random key made once and kept in this browser. It never leaves it except to this server.
@@ -178,6 +179,7 @@ function setGhost(t){
   if(t){ghost=group(w.root);ghost.visible=false;furniture(ghost,t);ghost.userData.item=null}
 }
 function setDesign(on){
+  if(on&&robe.on)return
   if(on&&status!=='ready')return w.toast('Opening your flat')
   if(on===design)return
   design=on;selected=null;drag=null
@@ -306,6 +308,7 @@ export function enter(world){
   ui.pad.addEventListener('pointerup',up)
   ui.pad.addEventListener('pointercancel',up)
   ui.pad.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(8,Math.min(22,distance+e.deltaY*.01))},{passive:false})
+  robe=wardrobe(w)
   asked=performance.now();send({})
 }
 // Players in other flats share the room ID but not the flat.
@@ -314,7 +317,7 @@ export function key(k){if(k==='KeyB')setDesign(!design)}
 // The design view looks down at the floor plan from one of four corners.
 export function view(camera){
   cam=camera
-  if(!design)return false
+  if(!design)return robe.view(camera)
   const pitch=1.02,a=turned+Math.PI/4
   camera.position.set(Math.sin(a)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(a)*Math.cos(pitch)*distance)
   camera.lookAt(0,0,0)
@@ -358,17 +361,23 @@ export function tick(dt){
     return 'Design · pick furniture, click the floor to place · drag to move · R rotate · Del delete · Z undo · Q/E turn · B done'
   }
   plate.visible=false
+  robe.tick()
+  if(robe.on)return 'Riidekapp · vali riided · Enter kinnita · Esc loobu'
   if(status==='none'){
     w.prompt('E','Try again',claim)
     return 'Your flat could not be opened · X leave'
   }
   if(status==='loading')return 'Opening your flat · X leave'
   const rest=layout.items.find(o=>['sofa','armchair','bed'].includes(o.t)&&w.distance(o)<1.7)
-  if(rest)w.prompt('E',rest.t==='bed'?'Nap':'Sit down',()=>{w.stats.health=Math.min(100,w.stats.health+10);w.toast(rest.t==='bed'?'Rested':'Comfy')})
+  // B858: the wardrobe opens the clothes panel; its centre is a metre from the front of it.
+  const robeAt=layout.items.find(o=>o.t==='wardrobe'&&w.distance(o)<1.6)
+  if(robeAt)w.prompt('E','Riidekapp',()=>robe.open(robeAt))
+  else if(rest)w.prompt('E',rest.t==='bed'?'Nap':'Sit down',()=>{w.stats.health=Math.min(100,w.stats.health+10);w.toast(rest.t==='bed'?'Rested':'Comfy')})
   return 'Your flat · '+layout.items.length+' items · B design · X leave'
 }
 export function exit(){
   if(design){removeEventListener('keydown',designKey,true);design=false}
+  robe.close(false)
   save();ui.remove();clearTimeout(timer)
-  w=layout=shell=things=plate=ghost=ui=cam=stand=drag=null
+  w=layout=shell=things=plate=ghost=ui=cam=stand=drag=robe=null
 }
