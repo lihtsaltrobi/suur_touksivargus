@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rank,pots,split,sit,start,act,leave,timeout,legal,hole,board,free,botMove,shuffle,empty,BB,SB,TURN} from '../public/plugins/poker/rules.js'
+import {rank,pots,split,sit,start,act,leave,timeout,legal,hole,board,free,botMove,shuffle,empty,blinds,handName,draws,BB,SB,TURN} from '../public/plugins/poker/rules.js'
+import {sidePots} from '../public/plugins/poker/panel.js'
 
 const r=s=>rank(s.split(' '))
 // A deck string that deals the given hole cards in seat order, then the board, then the rest.
@@ -158,4 +159,41 @@ test('a short big blind and bots always make legal moves',()=>{
     assert.equal(g.h.st,4)
     assert.equal(chips(g),300)
   }
+})
+
+test('hand names, draws and blind seats for the HUD',()=>{
+  const n=s=>handName(s.split(' ')),d=s=>draws(s.split(' '))
+  assert.equal(n('5h 5c'),'Pocket fives')
+  assert.equal(n('Kd As'),'Ace-king')
+  assert.equal(n('Ts 9s'),'Ten-nine suited')
+  assert.equal(n('Ah Kd 7c 5s 2h'),'Ace high')
+  assert.equal(n('5h 5c Kd 9s 2h'),'Pair of fives')
+  assert.equal(n('6h 6c Kd 9s 2h'),'Pair of sixes')
+  assert.equal(n('Kh Kd 4c 4s Ah 2c'),'Two pair, kings and fours')
+  assert.equal(n('7h 7c 7d 2s Ah'),'Three sevens')
+  assert.equal(n('Ah 2c 3d 4s 5h 9c Kd'),'Straight, five high')
+  assert.equal(n('Ah Qh 9h 7h 3h 2c'),'Flush, ace high')
+  assert.equal(n('Kh Kc Kd 2s 2h 9h 7h'),'Full house, kings over twos')
+  assert.equal(n('Jh Jc Jd Js 2h'),'Four jacks')
+  assert.equal(n('Ts Js Qs Ks As 9s 8s'),'Royal flush')
+  assert.equal(n('9h 8h 7h 6h 5h'),'Straight flush, nine high')
+  assert.equal(d('Ah 9h 2h 5h Kc'),'Flush draw')
+  assert.equal(d('8c 9d Tc Jh 2s'),'Straight draw')
+  assert.equal(d('Ah 2h 3c 4h 9h'),'Flush and straight draw','the wheel counts')
+  assert.equal(d('8c 9d Kc 3h 2s'),'')
+  assert.equal(d('Ah 9h 2h 5h Kh'),'','a made flush is no draw')
+  assert.equal(d('Ah 9h 2h 5h Kc 3d 7s'),'','no draws once the river is out')
+  assert.deepEqual(blinds([1,4],4),[4,1],'heads-up the button posts the small blind')
+  assert.deepEqual(blinds([0,2,5],5),[0,2])
+})
+
+test('the HUD splits side pots only at all-in stakes',()=>{
+  let g=table([100,100,100])
+  g=start(g,shuffle(),0)
+  assert.deepEqual(sidePots(g.h),[15],'uneven blinds are one pot')
+  g=table([30,100,100])
+  g=start(g,shuffle(),0)
+  g=act(g,0,'raise',30,1)
+  g=act(g,1,'raise',60,2)
+  assert.deepEqual(sidePots(g.h),[70,30],'main pot up to the all-in, the rest on the side')
 })

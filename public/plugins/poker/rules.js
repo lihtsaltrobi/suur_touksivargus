@@ -68,6 +68,31 @@ export function split(list,scores,order){
   }
   return win
 }
+// Small and big blind seats for a hand: heads-up the button posts the small blind.
+export function blinds(order,btn){const sb=order.length===2?btn:after(order,btn);return [sb,after(order,sb)]}
+// Words for a player's best hand, for the HUD: "Pair of fives", "Full house, kings over fours", preflop "Ace-king suited".
+const WORD=['two','three','four','five','six','seven','eight','nine','ten','jack','queen','king','ace']
+const many=i=>WORD[i]+(i===4?'es':'s'),cap=t=>t[0].toUpperCase()+t.slice(1)
+export function handName(cards){
+  if(cards.length<2)return ''
+  if(cards.length<5){
+    const [a,b]=cards.map(c=>RANKS.indexOf(c[0])).sort((x,y)=>y-x)
+    return a===b?'Pocket '+many(a):cap(WORD[a])+'-'+WORD[b]+(cards[0][1]===cards[1][1]?' suited':'')
+  }
+  const {score,cat}=rank(cards),k=[4,3].map(i=>Math.floor(score/13**i)%13)
+  return [cap(WORD[k[0]])+' high','Pair of '+many(k[0]),'Two pair, '+many(k[0])+' and '+many(k[1]),'Three '+many(k[0]),
+    'Straight, '+WORD[k[0]]+' high','Flush, '+WORD[k[0]]+' high','Full house, '+many(k[0])+' over '+many(k[1]),'Four '+many(k[0]),
+    k[0]===12?'Royal flush':'Straight flush, '+WORD[k[0]]+' high'][cat]
+}
+// Draws still open with five or six cards known: four to a flush, or four ranks inside any five-rank straight window.
+export function draws(cards){
+  if(cards.length<5||cards.length>6)return ''
+  const cat=rank(cards).cat,suits=[...SUITS].some(s=>cards.filter(c=>c[1]===s).length===4)
+  const r=new Set(cards.map(c=>RANKS.indexOf(c[0])));if(r.has(12))r.add(-1)
+  const straight=Array.from({length:10},(_,i)=>i-1).some(lo=>[0,1,2,3,4].filter(d=>r.has(lo+d)).length===4)
+  const out=[cat<5&&suits&&'flush',cat<4&&straight&&'straight'].filter(Boolean)
+  return out.length?cap(out.join(' and '))+' draw':''
+}
 export function sit(g,seat,id,chips,now){
   g=copy(g||empty())
   if(g.seats[seat]||!(seat>=0&&seat<SEATS)||g.h&&g.h.st<4&&g.h.order.includes(seat))return null
@@ -86,7 +111,7 @@ export function start(g,deck,now){
   g=copy(g)
   const order=seatList(g).filter(s=>g.seats[s].s>0)
   if(order.length<2)return null
-  const btn=after(order,g.btn),sb=order.length===2?btn:after(order,btn),bb=after(order,sb)
+  const btn=after(order,g.btn),[sb,bb]=blinds(order,btn)
   const h=g.h={n:g.n+1,deck,order,btn,b:0,st:0,cur:0,min:BB,turn:-1,at:now,p:{}}
   for(const s of order)h.p[s]={id:g.seats[s].id,in:0,bet:0,f:0,a:0,ok:0}
   pay(g,sb,SB);pay(g,bb,BB)

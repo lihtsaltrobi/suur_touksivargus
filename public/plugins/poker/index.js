@@ -1,17 +1,45 @@
 import {T,box,cyl,sign,person,group,dispose,ink} from '../../art.js'
 import {solid} from '../../city.js'
-import {BB,BUY,TURN,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove} from './rules.js'
+import {SB,BB,BUY,TURN,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName} from './rules.js'
+import {mount,render,label} from './panel.js'
 export const manifest={name:'Pokker',at:[10.5,-22],color:0x1fa35a,peaceful:true}
 // Seats ring the table. A seated player stands at the ring facing the centre, so p.a is the seat angle.
-const RING=2.65,BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'♠',h:'♥',d:'♦',c:'♣'}
+const RING=2.65,BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREETS=['','','','Flop','Turn','River']
 const angle=s=>s*Math.PI/3
 const spot=(s,r=RING)=>[Math.sin(angle(s))*r,Math.cos(angle(s))*r]
-const label=c=>(c[0]==='T'?'10':c[0])+SUIT[c[1]]
-let w,view,shown,bots,seated,busy,pending,size,turnKey,seen,lastSeen,nextDrive,auto,myId
+let w,view,shown,bots,seated,busy,pending,size,turnKey,seen,lastSeen,nextDrive,auto,myId,ui,log,prev,intro,buy
 const mySeat=g=>seatList(g).find(s=>g.seats[s].id===w.net.id)??-1
-const nameOf=(g,s)=>{const id=g.seats[s]?.id??g.h?.p[s]?.id;return typeof id==='string'?BOTS[s]+' (bot)':id==null?'Seat '+(s+1):w.name(id)}
+const nameOf=(g,s)=>{const id=g.seats[s]?.id??g.h?.p[s]?.id;return typeof id==='string'?BOTS[s]:id==null?'Seat '+(s+1):w.name(id)}
+// "You" for this player in the HUD, the name otherwise.
+const you=(g,s)=>s===mySeat(g)||g.h?.p[s]?.id===w.net.id?'You':nameOf(g,s)
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const say=(g,s,verb,more='')=>{const n=you(g,s);return '<b>'+esc(n)+'</b> '+verb+(n==='You'?'':'s')+more}
+function note(t){log.push(t);if(log.length>8)log.shift()}
+// The log line for each change between two tables: actions, new streets, results. Missed in-between states are skipped.
+function events(a,b){
+  const x=a?.h,y=b.h
+  if(!y)return
+  if(!x||x.n!==y.n){
+    if(y.st<4){const [sb,bb]=blinds(y.order,y.btn);note('<span class="gold">Hand '+y.n+'</span> · blinds '+esc(you(b,sb))+' €'+SB+', '+esc(you(b,bb))+' €'+BB)}
+    if(y.st<4||!x)return
+  }
+  for(const s of y.order){
+    const p=x.p[s],q=y.p[s]
+    if(!p||!q||x.st>3)continue
+    if(q.f&&!p.f)note(say(b,s,a.seats[s]&&!b.seats[s]?'leave':'fold'))
+    else if(s===x.turn&&!q.f&&(y.turn!==x.turn||y.st!==x.st)){
+      const d=q.in-p.in,to=p.bet+d,all=q.a&&!p.a?' · all-in':''
+      note(!d?say(b,s,'check'):to>x.cur?x.cur?say(b,s,'raise',' to €'+to+all):say(b,s,'bet',' €'+to+all):say(b,s,'call',' €'+d+all))
+    }
+  }
+  if(y.b>x.b)note('<span class="gold">'+(y.b-x.b>1&&y.b>3?'Board runs out':STREETS[y.b])+'</span> '+board(y).slice(x.b).map(label).join(' '))
+  if(y.st===4&&x.st<4){
+    for(const [s,n] of Object.entries(y.end.win))note(say(b,+s,'win',' <span class="gold">€'+n+'</span>'+(y.end.show.length?' with '+handName([...hole(y,+s),...board(y)]).toLowerCase():'')))
+  }
+}
 export function enter(world){
   w=world;shown='';bots=new Map();seated=busy=false;pending=0;size=0;turnKey='';seen=w.state.g?.h?.n;lastSeen=new Map();nextDrive=0;auto=4
+  log=[];prev=w.state.g;intro=true;buy=0;ui=mount(command)
   box(w.root,0x4b3328,0,-.12,0,17,.24,17)
   cyl(w.root,0x7b2a36,0,.01,0,9.6,.02,9.6)
   for(const d of [-1,1]){w.wall(0,d*8.25,17,.5,4.5,0x2b4a3d);w.wall(d*8.25,0,.5,17,4.5,0x2b4a3d)}
@@ -37,7 +65,7 @@ function sitDown(quiet){
   w.change({g:sit(g,seat,w.net.id,chips,w.now())},()=>{
     done();seated=true;auto=0;myId=w.net.id;w.stats.money-=chips
     const [x,z]=spot(seat);w.warp(x,z,angle(seat))
-    w.toast('Bought in · €'+chips)
+    buy=chips;note('<b>You</b> buy in for €'+chips)
   },done)
 }
 // Retry against the newest table after a revision conflict, as long as it is still this player's turn.
@@ -48,7 +76,7 @@ function play(kind,tries=4){
   if(kind==='raise'&&!L.sizes.length)return w.toast('Cannot raise')
   const next=act(g,mine,kind,L.sizes[Math.min(size,L.sizes.length-1)],w.now())
   if(!next)return
-  busy=true;pending=Math.max(0,g.seats[mine].s-(next.seats[mine]?.s||0))
+  intro=false;busy=true;pending=Math.max(0,g.seats[mine].s-(next.seats[mine]?.s||0))
   w.change({g:next},done,()=>{done();if(tries)setTimeout(()=>w&&play(kind,tries-1),60)})
 }
 // The lowest-id member deals, runs bots and timeouts and frees seats of players who left.
@@ -82,6 +110,12 @@ function deal(g,now){
     for(const s of free(t).slice(0,2-robots.length))t.seats[s]={id:'b'+s,s:BUY,t:now}
   }
   return start(t,shuffle(),now)||(JSON.stringify(t)===JSON.stringify(g)?null:t)
+}
+// HUD buttons run the same actions as the keys. Leaving goes through the game's own X handler.
+function command(c){
+  if(c==='leave'){for(const type of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(type,{code:'KeyX',key:'x'}));return}
+  if(c.startsWith('size')){size=+c.slice(4);return}
+  ({call:()=>play('call'),fold:()=>play('fold'),raise:()=>play('raise'),sit:()=>sitDown()})[c]?.()
 }
 export function key(k){
   if(k==='KeyF')play('call')
@@ -129,13 +163,17 @@ function cards(list,text,{slots=list.length,bg='#00000000',fg='#fff'}={}){
     if(text){ctx.fillStyle=fg;ctx.font='900 58px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,ctx.canvas.width/2,258,ctx.canvas.width-30)}
   })
 }
+function flat(c,x,z,a,width=.26){
+  const m=new T.Mesh(new T.PlaneGeometry(width,width*1.42),new T.MeshBasicMaterial({map:canvas(138,196,ctx=>card(ctx,c,0,0,138,196))}))
+  m.userData.own=true;m.position.set(x,.965,z);m.rotation.set(-Math.PI/2,0,a);view.add(m)
+}
 function draw(g,mine){
   const h=g.h,key=JSON.stringify([g,mine])
   if(key===shown)return
   shown=key;dispose(view);view=group(w.root)
-  const pot=h&&h.st<4?h.order.reduce((n,s)=>n+h.p[s].in,0):0
-  // The board floats above head height so the player's own character never hides it.
-  if(h)sprite(cards(board(h),h.st<4?'Pot €'+pot:'Hand '+h.n,{slots:5,bg:'#0d2a1fdd'}),0,2.75,0,2.5,.93)
+  // The board lies on the felt, upright for this player. The HUD shows it large, so it no longer floats over the table.
+  const a=angle(Math.max(0,mine))
+  if(h)board(h).forEach((c,i)=>flat(c,(i-2)*.5*Math.cos(a),-(i-2)*.5*Math.sin(a),a,.44))
   for(let s=0;s<6;s++){
     const st=g.seats[s],p=h?.p[s],[x,z]=spot(s,1.45)
     if(!st&&!p)continue
@@ -150,17 +188,13 @@ function draw(g,mine){
       sign(view,'D',bx,.97,bz,.26,.26,'#ffffff','#111a28').rotation.x=-Math.PI/2
     }
     if(!p||p.f)continue
-    if(h.st===4&&h.end.show.includes(s)){
-      const [cx,cz]=spot(s,s===mine?1.7:1.2)
-      sprite(cards(hole(h,s),rank([...hole(h,s),...board(h)]).name,{bg:'#132233e6'}),cx,s===mine?1.3:1.75,cz,.95,.86,s===mine)
-    }else if(s===mine){
-      const [cx,cz]=spot(s,1.7)
-      sprite(cards(hole(h,s)),cx,1.3,cz,.95,.66,true)
+    if(h.st===4&&h.end.show.includes(s)&&s!==mine){
+      const [cx,cz]=spot(s,1.2)
+      sprite(cards(hole(h,s),rank([...hole(h,s),...board(h)]).name,{bg:'#132233e6'}),cx,1.75,cz,.95,.86)
     }else for(const d of [-1,1]){
-      // Other players' cards stay face down on the felt until showdown.
+      // Other players' cards stay face down on the felt until showdown. This player's lie face up in front of them.
       const [cx,cz]=spot(s+d*.07,1.25)
-      const m=new T.Mesh(new T.PlaneGeometry(.26,.37),new T.MeshBasicMaterial({map:canvas(138,196,ctx=>card(ctx,null,0,0,138,196))}))
-      m.userData.own=true;m.position.set(cx,.965,cz);m.rotation.set(-Math.PI/2,0,angle(s));view.add(m)
+      flat(s===mine?hole(h,s)[(d+1)/2]:null,cx,cz,angle(s))
     }
   }
 }
@@ -193,33 +227,21 @@ export function tick(){
   if(auto&&mine<0&&!busy){auto--;sitDown(true)}
   if(seated&&mine>=0){const [x,z]=spot(mine);w.p.x=x;w.p.z=z}
   if(w.net.online&&!busy&&now>nextDrive)drive(g,now,w.members.indexOf(w.net.id)*2500)
-  if(h?.end&&h.n!==seen){
-    seen=h.n
-    w.toast(Object.entries(h.end.win).map(([s,x])=>nameOf(g,+s)+' wins €'+x+(h.end.show.length?' · '+rank([...hole(h,+s),...board(h)]).name:'')).join(' · ')||'Hand over')
-  }
+  if(g!==prev){if(JSON.stringify(g)!==JSON.stringify(prev))events(prev,g);prev=g}
+  if(h?.end&&h.n!==seen){seen=h.n;if(h.order.includes(mine))intro=false}
   syncBots(g);draw(g,mine)
-  const parts=[],p=h?.p[mine],live=h&&h.st<4
-  if(live){
-    const left=Math.max(0,Math.ceil((h.at+TURN-now)/1000))
-    parts.push((h.turn===mine?'Your turn':nameOf(g,h.turn)+' to act')+' '+left+'s','Pot €'+h.order.reduce((n,s)=>n+h.p[s].in,0))
-  }else parts.push(mine>=0?'Next hand soon':'Pokker')
-  if(mine>=0){
-    parts.push('Stack €'+g.seats[mine].s)
-    if(p&&h.st<4&&!p.f)parts.push('Cards '+hole(h,mine).map(label).join(' '))
-  }
-  if(live&&h.turn===mine){
-    const L=legal(g,mine),tk=[h.n,h.st,h.cur].join()
-    if(tk!==turnKey){turnKey=tk;size=0}
-    const raise=L.sizes[Math.min(size,L.sizes.length-1)]
-    parts.push(L.toCall?'To call €'+L.toCall:'Nothing to call')
-    w.prompt('F',L.toCall?'Call €'+L.toCall:'Check',()=>play('call'))
-    parts.push('F '+(L.toCall?'call':'check'),...L.sizes.length?['E raise to €'+raise+(L.sizes.length>1?' (T size)':'')]:[],'Q fold')
-  }else if(mine>=0&&live&&!h.order.includes(mine))parts.push('Waiting for the next hand')
-  else if(mine<0&&!busy){
-    w.prompt('E','Sit down · €'+Math.min(BUY,w.stats.money),sitDown)
-  }
-  parts.push('X leave')
-  return parts.join(' · ')
+  const p=h?.p[mine],live=h&&h.st<4,st=g.seats[mine]
+  if(live&&h.turn===mine){const tk=[h.n,h.st,h.cur].join();if(tk!==turnKey){turnKey=tk;size=0}}
+  // When the next deal is due: after the result pause, or when bots join a lone player.
+  const humans=seatList(g).filter(s=>typeof g.seats[s].id==='number'),robots=seatList(g).length-humans.length,pause=h?.end?.show.length?6000:3500
+  const lone=st&&humans.length===1&&robots<2,wait=h?.end?Math.max(h.end.t+pause,lone?st.t+4000:0):!h&&lone?st.t+4000:0
+  render(ui,{g,mine,now,size,name:s=>you(g,s),you:s=>you(g,s),money:w.stats.money,locked:!!document.pointerLockElement,intro,log,buy,wait,span:pause,bots:lone})
+  ui.tick(now)
+  if(live&&h.turn===mine)return 'Your turn · '+(legal(g,mine).toCall?'call, raise or fold':'check, bet or fold')
+  if(live&&p)return p.f?'Folded · waiting for the hand to end':nameOf(g,h.turn)+' to act'
+  if(live)return 'Hand in progress · '+nameOf(g,h.turn)+' to act'
+  if(st)return h?.end?'Hand over':'Waiting for players'
+  return mine<0&&w.stats.money>=BB?'Pokker · E to sit down':'Pokker'
 }
 // Leaving cashes out the chips behind. Chips already bet stay in the pot. Pending action chips are held back in case it lands.
 export function exit(){
@@ -228,5 +250,5 @@ export function exit(){
     w.stats.money+=Math.max(0,g.seats[mine].s-pending)
     w.change({g:leave(g,mine,w.now())})
   }
-  w=view=bots=lastSeen=null
+  ui?.remove();w=view=bots=lastSeen=ui=prev=null
 }
