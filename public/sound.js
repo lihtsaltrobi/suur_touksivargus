@@ -68,6 +68,8 @@ function start(){
   if(ctx?.state==='suspended')ctx.resume().catch(()=>{})
 }
 const live=()=>ctx&&!state.muted&&ctx.state==='running'
+// The running context and master gain for music.js, or null while muted, suspended or before the first gesture.
+export const audio=()=>live()?{ctx,master}:null
 function burst(seconds,into){
   const src=ctx.createBufferSource()
   src.buffer=noise;src.connect(into);src.start(ctx.currentTime,Math.random()*.7,seconds)
