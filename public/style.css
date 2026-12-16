@@ -133,3 +133,9 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 #busted{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,transparent 48%,#1851a94d)}
 #busted div{position:absolute;top:31%;left:50%;transform:translateX(-50%) rotate(2deg);width:max-content;max-width:90vw;padding:9px 24px;border-radius:16px;background:var(--ink);box-shadow:0 5px #3d8bff;text-align:center;font-size:14px}
 #busted b{display:block;color:#3d8bff;font-size:clamp(26px,4vw,44px);letter-spacing:.08em;line-height:1.1}
+#hurt{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,transparent 52%,#ff244a99)}
+#hurt.flash{animation:hurtFlash .5s ease-out forwards}
+@keyframes hurtFlash{from{opacity:1}to{opacity:0}}
+#hurtDir{position:absolute;left:50%;top:50%;width:0;height:0;margin:-20px 0 0 -14px;border:14px solid transparent;border-bottom:28px solid #ff5268;filter:drop-shadow(0 2px 2px #17223388);transform:rotate(var(--dir,0rad)) translateY(-36vmin)}
+#life.blink{animation:lifeBlink .5s steps(2,end) 2}
+@keyframes lifeBlink{50%{--hp:#ffffff}}

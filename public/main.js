@@ -1,13 +1,13 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
 import {city,inside,solid,local,station,hospital} from './city.js'
-import {crimes,grabbed,bail} from './chase.js'
+import {crimes,grabbed,bail,threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {contact} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {wallSpot,paintWalls} from './graffiti.js'
-import {hud,toast,knockout,feed,busted} from './hud.js'
+import {hud,toast,knockout,feed,busted,hurt} from './hud.js'
 import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach} from './police.js'
 import {cityMinutes,daylightAt} from './clock.js'
@@ -38,10 +38,12 @@ for(let i=0;i<domeGeo.attributes.position.count;i++){
 domeGeo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
 const dome=new T.Mesh(domeGeo,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false}))
 dome.renderOrder=-1;scene.add(dome)
+// Clouds stand still over the whole playable area and drift with the wind,
+// so moving players pass under them instead of carrying them along.
 const clouds=group(scene)
-for(let i=0;i<32;i++){
-  const a=i*2.4,r=130+i%4*10
-  for(let n=-2;n<=2;n++)orb(clouds,white,Math.sin(a)*r+n*6,26+i%7*7-Math.abs(n)*2,Math.cos(a)*r,17,14-Math.abs(n)*3,14)
+for(let i=0;i<10;i++)for(let j=0;j<10;j++){
+  const x=-2300+i*340+(i*7+j*13)%97,z=-1500+j*340+(i*11+j*5)%83,k=i+j*10
+  for(let n=-2;n<=2;n++)orb(clouds,white,x+n*6,26+k%7*7-Math.abs(n)*2,z,17,14-Math.abs(n)*3,14)
 }
 batch(clouds)
 await document.fonts.load('900 18px DM')
@@ -90,6 +92,8 @@ function receive(e,by){
   w.game?.receive?.(e,by)
 }
 function damage(amount,by,source='Environment',head=false){
+  const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?officer?.position:null
+  hurt(from?threatAngle(p,from):NaN)
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
   knockout(by==null?source:w.name(by))
@@ -574,7 +578,7 @@ function view(minutes){
   dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
   dome.position.set(p.x,p.y,p.z)
   scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
-  clouds.position.set(p.x,0,p.z)
+  clouds.position.set(elapsed*.4,0,elapsed*.15)
   sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
   const yaw=p.a+(p.ride?vehicleLook:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)

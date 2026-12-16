@@ -15,3 +15,11 @@ export function grabbed(grab,dt,inReach){
 }
 
 export const bail=30
+
+// Where a hit came from, as the screen rotation of the warning arrow:
+// 0 is straight ahead and a positive angle is clockwise, towards the right.
+export function threatAngle(player,from){
+  const heading=Math.atan2(player.x-from.x,player.z-from.z)
+  const turn=player.a-heading
+  return Math.atan2(Math.sin(turn),Math.cos(turn))
+}
