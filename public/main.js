@@ -1,6 +1,6 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
 import {city,inside,solid,local,station,hospital,barber} from './city.js'
-import {crimes,grabbed,bail,threatAngle,response,maxWanted} from './chase.js'
+import {crimes,grabbed,bail,threatAngle,response,escalate} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {nearby,arrival} from './rail.js'
 import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
@@ -178,7 +178,7 @@ let chaseReport=0,chaseSent=false
 function reportChase(){
   if(elapsed<chaseReport||!net.online)return
   chaseReport=elapsed+.2
-  const units=officers.map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3}))
+  const units=[...officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3}))
   const van=squadVan?{x:squadVan.van.position.x,y:squadVan.van.position.y,z:squadVan.van.position.z,a:squadVan.van.rotation.y,label:response(w.wanted).label}:null
   const active=units.length>0||!!van
   if(!active&&!chaseSent)return
@@ -426,7 +426,7 @@ function interact(){
       town.update(p.x,p.z,net.now()/1000)
       p.y=floor(p.x,p.z)+.13
       grounded=true;wall=null;air=0;push=null;action=null
-      clearOfficers()
+      retire()
       releasePatrol()
       net.update()
       toast(stop.label+' → '+dest.label)
@@ -658,9 +658,22 @@ function move(dt){
 }
 let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null
 const nearestOfficer=()=>officers.reduce((best,o)=>!best||distance(o.position)<distance(best.position)?o:best,null)
-function clearOfficers(){
-  for(const o of officers)dispose(o)
+// After a chase the officers calm down and walk back to the station and the
+// squad van drives there. They vanish at the station or once out of sight.
+let leaving=[]
+function retire(){
+  for(const o of officers)leaving.push({o,speed:o.userData.speed*.6,walk:true})
   officers=[];grab=0
+  if(squadVan){leaving.push({o:squadVan.van,speed:9,walk:false});squadVan=null}
+}
+function walkHome(dt){
+  leaving=leaving.filter(({o,speed,walk})=>{
+    const q=o.position,left=Math.hypot(station.x-q.x,station.z-q.z),a=Math.atan2(q.x-station.x,q.z-station.z)
+    o.rotation.y=a;if(walk)o.userData.animate(elapsed,true)
+    approach(q,a,Math.min(left,dt*speed),walls);q.y=floor(q.x,q.z)+(walk?.1:.08)
+    if(left>2.5&&distance(q)<90)return true
+    dispose(o);return false
+  })
 }
 // Fills the squad up to the size the wanted level calls for, beside (x,z).
 // K-komando and KAPO wear body armour and a dark label.
@@ -675,11 +688,6 @@ function spawnSquad(x,z){
     officers.push(o)
   }
 }
-// The dark van that brings a K-komando or KAPO squad, local like the police.
-function releaseVan(){
-  if(squadVan)dispose(squadVan.van)
-  squadVan=null
-}
 // The patrol car goes back to its route once the chase is over.
 function releasePatrol(){
   if(patrol)patrol.car.pursuit=false
@@ -687,11 +695,11 @@ function releasePatrol(){
 }
 // Shooting in the city or running someone over draws the police for a while.
 function offend(crime){
-  w.wanted=Math.min(maxWanted,w.wanted+10);w.crime=crime
+  w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
 }
 // Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
 function arrest(){
-  clearOfficers();policeReturn=elapsed+6;releasePatrol();releaseVan()
+  retire();policeReturn=elapsed+6;releasePatrol()
   const fine=Math.min(bail,stats.money)
   stats.money-=fine;stats.ammo=0
   busted(fine)
@@ -700,11 +708,12 @@ function arrest(){
 }
 function police(dt){
   if(w.game)return
+  walkHome(dt)
   const chasing=w.wanted>0
   w.wanted=Math.max(0,w.wanted-dt)
   if(w.wanted<=0){
-    if(chasing)toast('The police gave up')
-    clearOfficers();releasePatrol();releaseVan();return
+    if(chasing&&!down())toast('The police gave up')
+    retire();releasePatrol();return
   }
   const unit=response(w.wanted)
   if(officers.length<unit.officers){

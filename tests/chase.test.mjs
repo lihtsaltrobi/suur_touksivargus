@@ -1,14 +1,31 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pursuit,grabbed,grabTime,crimes,threatAngle,response,maxWanted} from '../public/chase.js'
+import {pursuit,grabbed,grabTime,crimes,threatAngle,response,escalate,maxWanted} from '../public/chase.js'
 
-test('the response grows with the stars: patrol, K-komando in a van, then KAPO',()=>{
+test('the response grows with the stars: patrol up to three, K-komando in a van at four, KAPO at five',()=>{
   assert.deepEqual([response(5).label,response(5).officers,response(5).van],['POLITSEI',1,false])
   assert.equal(response(15).officers,2)
-  const squad=response(25)
+  assert.deepEqual([response(25).label,response(25).officers,response(25).van],['POLITSEI',3,false])
+  const squad=response(35)
   assert.ok(squad.label==='K-KOMANDO'&&squad.officers===3&&squad.van&&squad.hp>response(5).hp)
   const top=response(maxWanted)
   assert.ok(top.label==='KAPO'&&top.officers===4&&top.hp>squad.hp)
+})
+
+test('the first crime is a full star and repeating it adds less than a new kind of crime',()=>{
+  assert.equal(escalate(0,crimes.shooting,''),10)
+  const repeated=escalate(10,crimes.shooting,crimes.shooting)
+  const switched=escalate(10,crimes.theft,crimes.shooting)
+  assert.ok(repeated<switched&&switched<20)
+  assert.equal(escalate(maxWanted-1,crimes.theft,crimes.shooting),maxWanted)
+})
+
+test('it takes a long run of shooting before K-komando and KAPO answer',()=>{
+  let wanted=0,shots=0
+  while(response(wanted).label==='POLITSEI'){wanted=escalate(wanted,crimes.shooting,shots?crimes.shooting:'');shots++}
+  assert.ok(shots>=6,'K-komando came after '+shots+' shots')
+  while(response(wanted).label!=='KAPO'){wanted=escalate(wanted,crimes.shooting,crimes.shooting);shots++}
+  assert.ok(shots>=9,'KAPO came after '+shots+' shots')
 })
 
 // A player with a=0 faces -z and has +x on the right.
