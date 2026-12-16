@@ -34,11 +34,12 @@ The office has a blue car, orange van and red motorcycle. Use W to accelerate, S
 
 Opening the map, jacket picker or controls releases the mouse. Click the game again to resume mouse look. Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
 
-## Four plugins
+## Five plugins
 
 - **Depot 62** has red and blue teams, 60-second rounds, cover and a solo bot. A knockout ends the round.
 - **Korter** is a shared apartment. Q cycles through a bed, table, sofa, partition, bookshelf and plant. T rotates and F places on the half-metre grid. Green means the position is free. Face a nearby object and press B to select it, then F to move it for free, B to cancel or Delete to remove it. E uses a bed, table or sofa. U spends €40 to expand the apartment, up to three times. The layout lasts until the server restarts or the last player disconnects.
 - **Viis miinust** starts at the orange marker. E picks up the ball. Face the hoop and release F when the power reaches the displayed distance. The next player must repeat a successful shot from the gold spot. Five misses under challenge reset the game. Solo practice counts every miss.
+- **Rulahoov** starts at the turquoise marker. W pushes, S brakes or reverses and A/D steer. Jump with Space or ride fast over the striped ramp. In the air, Q kickflips and F spins the board. Chain both early for double points. Land before a trick finishes or hit a wall midair and you lose the combo. The first skater to 2,000 points wins the round.
 - **Klotsisõda** is a 1v1 arena with ten yellow blocks. F grabs a block and drags it in front of you, and F again lets go. E shoves it across the floor. A shove with a run-up that stops against an enemy costs them 25 health. Blocks stop shots and movement, and you can climb onto them. A knockout scores a point and resets the arena. The first team to five wins €40. Solo play adds a patrolling bot.
 
 ## World data and limits
@@ -73,6 +74,6 @@ The engine owns the return position and disposes the room root. Use art.js helpe
 
 ## Verification
 
-Run `node --test tests/*.test.mjs` for coordinates, extracts, map proxies, terrain seams and multiplayer. The two-browser check is `node tests/check.mjs` with Playwright and its Chromium available to the test environment. PLAYWRIGHT can point to an existing package. It starts and stops an isolated loopback server and uses offline data unless LIVE=1. It checks friends, scooter and car use, all four rooms, shared resources, office access, crate placement, the map and tile eviction. It uses test-only positioning to move between checkpoints.
+Run `node --test tests/*.test.mjs` for coordinates, extracts, map proxies, terrain seams and multiplayer. The two-browser check is `node tests/check.mjs` with Playwright and its Chromium available to the test environment. PLAYWRIGHT can point to an existing package. It starts and stops an isolated loopback server and uses offline data unless LIVE=1. It checks friends, scooter and car use, all five rooms, shared resources, office access, crate placement, the map and tile eviction. It uses test-only positioning to move between checkpoints.
 
 Three.js r182 and ws 8.22.2 are vendored under their MIT licences. DM Sans is bundled under the SIL Open Font License. Notices are in public/vendor and server/ws.

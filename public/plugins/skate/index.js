@@ -1,0 +1,118 @@
+import {T,box,cyl,group,tree,sign,ink,white,yellow,batch,dispose} from '../../art.js'
+import {rider,ride,jump,trick,tricks,slope,floor} from './run.js'
+
+const aqua=0x22dbd4,coral=0xff6067
+export const manifest={name:'Rulahoov',at:[10.5,19],color:aqua,peaceful:true}
+let w,s,round,boards
+
+function park(g){
+  box(g,0x8293ad,0,-.2,0,30,.4,44)
+  for(const d of [-1,1]){
+    const bank=group(g,0,2*slope,2*d)
+    bank.rotation.x=d*Math.atan(slope)
+    box(bank,0x506387,0,-.1,0,30,.2,4*Math.hypot(1,slope))
+    for(let i=-12;i<=12;i+=4){
+      for(const side of [-1,1])box(bank,aqua,i+side*.4,.015,0,1.12,.025,.21).rotation.y=-d*side*.68
+      box(g,white,i,.01,d*13,.068,.018,16)
+    }
+    box(g,ink,0,1,d*22,30,2,.32)
+    box(g,ink,15*d,1,0,.32,2,44)
+    box(g,coral,0,2,d*22,30,.16,.4)
+    box(g,aqua,15*d,2,0,.4,.16,44)
+    sign(g,'RULA  /  62',0,2.4,d*21.78,8,1.68,'#202838','#ffce42').rotation.y=d>0?Math.PI:0
+    for(let i=-4;i<=4;i++){
+      const h=7+(i*i+4*i+8)%6
+      box(g,i%2?0xa2b9cb:0xd9bfa6,i*8,h/2-2,d*40,7,h,8)
+      for(let j=0;j<4;j++)box(g,0x4d637d,i*8,1+j*1.35,d*35.94,5,.72,.1)
+      tree(g,d*19,0,i*6,1.2)
+      if(i)tree(g,i*6,0,d*26)
+    }
+  }
+  box(g,yellow,0,4*slope,0,30,.04,.16)
+  batch(g)
+}
+
+function deck(){
+  const o=group(w.root),board=group(o)
+  box(board,coral,0,-.03,0,.46,.072,1.1)
+  box(board,ink,0,.011,0,.45,.022,1.09)
+  for(const d of [-1,1]){
+    box(board,d>0?aqua:yellow,0,.027,d*.57,.46,.07,.17).rotation.x=-d*.35
+    for(const side of [-1,1])
+      cyl(board,white,side*.18,-.099,d*.36,.12,.08,.12).rotation.z=Math.PI/2
+  }
+  batch(board)
+  return {o,board,queue:[]}
+}
+
+const axis=new T.Vector3(1,0,0),tilt=new T.Quaternion()
+function draw(q,id,dt){
+  if(!boards.has(id))boards.set(id,deck())
+  const {o,board,queue}=boards.get(id)
+  if(id===w.net.id||!o.userData.ready)o.position.set(q.x,q.y,q.z)
+  else o.position.lerp(q,.45)
+  o.userData.ready=true
+  o.rotation.set(0,q.a,0)
+  const onBank=Math.abs(q.z)<4&&q.y<=floor(q.z)+.03
+  if(onBank)o.quaternion.premultiply(tilt.setFromAxisAngle(axis,Math.sign(q.z)*Math.atan(slope)))
+  board.rotation.set(0,0,0);board.position.y=0
+  if(queue.length){
+    const move=queue[0],t=Math.min(1,(move.age+=dt)/.32)
+    board.rotation[move.key==='KeyQ'?'z':'y']=2*Math.PI*t
+    board.position.y=-.28*Math.sin(Math.PI*t)
+    if(t===1)queue.shift()
+  }
+}
+
+export function enter(world){
+  w=world;boards=new Map();round=w.state.round||0
+  s=rider((w.members.indexOf(w.net.id)%5-2)*2)
+  w.warp(s.x,s.z);w.p.y=s.y
+  park(w.root)
+}
+export function receive(e,id){
+  const q=boards.get(id)?.queue
+  if(q&&q.length<2&&Object.hasOwn(tricks,e.move))q.push({key:e.move,age:0})
+}
+export function key(k){
+  if(k==='Space')jump(s)
+  if(trick(s.flight,k)){
+    receive({move:k},w.net.id)
+    w.emit({move:k})
+  }
+}
+
+function award(points,current,attempt=0){
+  if(!w||!w.net.online||current!==(w.state.round||0))return
+  const scores=Object.fromEntries(w.members.map(id=>[id,Number(w.state.scores?.[id])||0]))
+  const win=(scores[w.net.id]+=points)>=2000
+  const patch=win?{scores:{},winner:w.net.id,round:current+1}:{scores}
+  const run=s
+  w.change(patch,null,()=>{if(run===s&&attempt<5)award(points,current,attempt+1)})
+}
+
+export function tick(dt){
+  const held=k=>+w.keys.has('Key'+k)
+  const p=w.p
+  p.a+=(held('A')-held('D'))*dt*(s.flight ? .85 : 2.55)
+  const result=ride(s,dt,p.a,held('W')-held('S'))
+  Object.assign(p,{x:s.x,y:s.y,z:s.z,moving:false})
+  if(result){
+    if(result.points)award(result.points,round)
+    w.toast(result.label+(result.points?' · +'+result.points:' · Combo lost'))
+  }
+  if(round!==(w.state.round||0)){
+    round=w.state.round||0
+    w.toast(w.name(w.state.winner)+' wins! · New round')
+  }
+  const members=w.members
+  for(const [id,b] of boards)if(!members.includes(id)){dispose(b.o);boards.delete(id)}
+  draw(p,w.net.id,dt)
+  for(const q of w.others)draw(q,q.id,dt)
+  const leaders=members.sort((a,b)=>(w.state.scores?.[b]||0)-(w.state.scores?.[a]||0))
+  const top=leaders.filter(id=>id!==w.net.id).slice(0,2)
+  const scores=[w.net.id,...top].map(id=>w.name(id)+' '+(w.state.scores?.[id]||0)).join('  ·  ')
+  const moves=s.flight?.moves.map(k=>tricks[k]).join(' + ')
+  return scores+' / 2000 · '+(moves||'WASD ride · Space jump · Q / F tricks')+' · X leave'
+}
+export function exit(){w=s=boards=null}

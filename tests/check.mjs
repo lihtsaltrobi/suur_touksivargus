@@ -109,7 +109,7 @@ await a.keyboard.press('e')
 await a.waitForFunction(()=>!test.w.p.ride)
 await b.waitForFunction(()=>[...test.parked.values()].some(o=>o.wear>0))
 console.log('Crashed, parked and shared damaged car')
-for(const id of ['arena','home','horse','blocks']){
+for(const id of ['arena','home','horse','blocks','skate']){
   for(const page of [a,b]){
     await page.evaluate(id=>{
       const [x,z]=test.plugins.find(g=>g.id===id).manifest.at
@@ -128,6 +128,11 @@ for(const id of ['arena','home','horse','blocks']){
   }else if(id==='home'){
     await a.keyboard.press('f')
     await b.waitForFunction(()=>test.w.state.items?.length===1)
+  }else if(id==='skate'){
+    await a.keyboard.press('Space')
+    await a.keyboard.press('q')
+    await a.keyboard.press('f')
+    await b.waitForFunction(()=>test.w.state.scores?.[test.w.others[0]?.id]===500)
   }else if(id==='blocks'){
     // A grabs the block ahead of the blue spawn, B sees the claim, then the shove slides it on both clients.
     await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2&&test.w.state.teams[test.w.net.id]===0)
