@@ -13,6 +13,9 @@ test('EPSG:3301 projection and inverse across Estonia',()=>{
 })
 test('bundled OSM tiles cover the office and Pelgulinn',async()=>{
   for(const i of [0,-3])assert.ok((await data('tile',i,0)).ways.length>0)
+  const {ways}=await data('tile',-3,0)
+  assert.ok(ways.some(w=>w.width===4))
+  assert.ok(ways.some(w=>w.width===5.5&&w.name))
   assert.equal(await data('tile',9000,9000),null)
 })
 test('CityGML import selects the bottom face and keeps measured height',async()=>{

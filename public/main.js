@@ -950,6 +950,7 @@ function view(minutes,dt){
 }
 let last=performance.now(),nextUI=0
 function loop(now){
+  const sample=window.test?.sample,start=sample&&performance.now()
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
   if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...officers.map(o=>o.position)],sound.horn)
   vehicleLook*=Math.exp(-dt*3)
@@ -969,7 +970,10 @@ function loop(now){
     nextUI=elapsed+.09
   }
   ui.preview(renderer)
-  renderer.render(scene,camera);requestAnimationFrame(loop)
+  const before=sample&&performance.now()
+  renderer.render(scene,camera)
+  if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
+  requestAnimationFrame(loop)
 }
 if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked}
 requestAnimationFrame(loop)

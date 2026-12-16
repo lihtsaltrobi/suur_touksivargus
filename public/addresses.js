@@ -50,18 +50,32 @@ export function frontage(line,[cx,cz,street,number],names,y){
 
 // One atlas and one draw call per tile. Front and back of a street sign
 // use opposite tangents so text reads correctly from both pavements.
-export function streetSigns(t,inside){
+export function safePost(t,x,z,inside,distance){
+  if(Math.abs(x-t.x)>145||Math.abs(z-t.z)>145||Math.hypot(x,z)<35)return false
+  if(t.solids.some(o=>inside(o,x,z,1.3))||t.rails.some(line=>distance(line,x,z)<3))return false
+  let curb=false
+  for(const {line,width} of t.ways){
+    if(width<3)continue
+    const clearance=distance(line,x,z)-width/2
+    if(clearance<1.05)return false
+    if(clearance<=2.25)curb=true
+  }
+  return curb
+}
+
+export function streetSigns(t,inside,distance){
   const signs=[],posts=[]
-  for(const [a,b,text,angle] of t.names){
+  t.posts=posts
+  next:for(const [a,b,text,angle] of t.names){
     if(signs.length>=24||posts.some(([x,z])=>Math.hypot(a-x,b-z)<39))continue
     const nx=Math.sin(angle),nz=Math.cos(angle)
-    for(const side of [1,-1]){
-      const x=a+side*nx*5,z=b+side*nz*5
-      if(Math.hypot(x,z)<28||t.solids.some(o=>inside(o,x,z,1.3)))continue
+    for(const offset of [5,4,6,7,8,9])for(const side of [1,-1]){
+      const x=a+side*nx*offset,z=b+side*nz*offset
+      if(!safePost(t,x,z,inside,distance))continue
       const y=t.height(x,z)
       cyl(t.g,0x38435a,x,y+1.36,z,.088,2.85,.088)
       signs.push({x,z,y:y+2.64,text,nx,nz,w:Math.min(4,1+text.length*.16),h:.57,post:true})
-      posts.push([a,b]);break
+      posts.push([x,z]);continue next
     }
   }
   signs.push(...t.plates)

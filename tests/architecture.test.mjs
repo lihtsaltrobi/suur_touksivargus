@@ -2,9 +2,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector2} from '../public/vendor/three.module.min.js'
 import {architecture,pitchedRoof} from '../public/facades.js'
-import {frontage,mapNames} from '../public/addresses.js'
+import {distance} from '../public/city.js'
+import {frontage,mapNames,safePost} from '../public/addresses.js'
 
 const line=[[0,0],[10,0],[10,20],[0,20],[0,0]]
+test('street signs stay on the verge and off all crossing roads',()=>{
+  const t={x:0,z:0,solids:[],rails:[],ways:[{line:[[0,50],[100,50]],width:7},{line:[[50,0],[50,100]],width:7}]}
+  const place=(x,z)=>safePost(t,x,z,()=>false,distance)
+  assert.ok(place(70,55))
+  assert.ok(!place(50,55))
+  assert.ok(!place(50,50))
+  assert.ok(!place(70,75))
+  assert.ok(!place(70,54))
+})
 test('plate faces its own street regardless of footprint winding',()=>{
   for(const path of [line,line.slice().reverse()]){
     const sign=frontage(path,[5,10,'Pikk','32a'],[[18,9,'Lai'],[5,-8,'Pikk']],1)

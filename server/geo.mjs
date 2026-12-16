@@ -72,7 +72,7 @@ function streets(i,j){
       for(const {tags,geometry} of json.elements){
         if(!geometry?.length||!tags)continue
         const line=geometry.map(p=>project([p.lon,p.lat]))
-        if(tags.highway)ways.push({line,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:tags.highway==='service'?4:7})
+        if(tags.highway)ways.push({line,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7})
         else blocks.push({line,h:parseFloat(tags.height)||Number(tags['building:levels'])*3.2||10})
       }
       return {ways,blocks}
@@ -91,9 +91,9 @@ export async function data(type,i,j){
     return buf[0]===255&&buf[1]===216?buf:null
   })
   if(type==='houses')return houses(i,j,E,N,get)
-  const near=({line})=>line.some(([u,v],k)=>{
-    const [s,t]=line[k+1]||[u,v]
-    return Math.max(u,s)>=x-150&&Math.min(u,s)<=x+150&&Math.max(v,t)>=z-150&&Math.min(v,t)<=z+150
+  const near=({line,width})=>line.some(([u,v],k)=>{
+    const [s,t]=line[k+1]||[u,v],r=width?152+width/2:150
+    return Math.max(u,s)>=x-r&&Math.min(u,s)<=x+r&&Math.max(v,t)>=z-r&&Math.min(v,t)<=z+r
   })
   if(type==='tile'){
     const entry=index[i+','+j]

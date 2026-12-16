@@ -20,11 +20,11 @@ for(const {ways,blocks} of Object.values(areas)){
     for(let start=0;start<path.length-1;start+=48){
       const road={line:path.slice(start,start+49),width,name}
       if(bridge)road.bridge=true
-      const seen=new Set()
+      const seen=new Set(),pad=width/2+2
       for(let k=1;k<road.line.length;k++){
         const [x,z]=road.line[k-1], [u,v]=road.line[k]
-        for(let i=Math.round(Math.min(x,u)/300);i<=Math.round(Math.max(x,u)/300);i++){
-          for(let j=Math.round(Math.min(z,v)/300);j<=Math.round(Math.max(z,v)/300);j++){
+        for(let i=Math.round((Math.min(x,u)-pad)/300);i<=Math.round((Math.max(x,u)+pad)/300);i++){
+          for(let j=Math.round((Math.min(z,v)-pad)/300);j<=Math.round((Math.max(z,v)+pad)/300);j++){
             const t=tile(i,j)
             if(!seen.has(t))t.ways.push(road)
             seen.add(t)

@@ -4,7 +4,6 @@ from pathlib import Path
 import osmium as osm
 stations={}
 for name,lon,lat in re.findall(r"\['([^']+)',([0-9.]+),([0-9.]+),[-0-9.]+\]",Path('public/rail.js').read_text(encoding='utf8')):
-    if name=='Tallinn':continue
     for i in range(-12,13):
         for j in range(-12,13):
             stations.setdefault((int(float(lon)*100)+i,int(float(lat)*100)+j),[]).append((name,float(lon),float(lat)))
@@ -16,7 +15,7 @@ for w in osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(o
     s=stations.get((int(x*100),int(y*100)))
     if not s:continue
     name,lon,lat=min(s,key=lambda t:(x-t[1])**2+4*(y-t[2])**2)
-    radius=6600 if name in ('Tartu','Narva') else 4600 if name in ('Viljandi','Rakvere','Valga','Jõhvi','Põlva','Paldiski','Keila') else 3400
+    radius=5000 if name=='Tallinn' else 6600 if name in ('Tartu','Narva') else 4600 if name in ('Viljandi','Rakvere','Valga','Jõhvi','Põlva','Paldiski','Keila') else 3400
     def dist(node):return math.hypot((node.lon-lon)*57600,(node.lat-lat)*111000)
     if dist(w.nodes[0])>radius+2500 or not all(n.location.valid() for n in w.nodes):continue
     if not any(dist(n)<radius for n in w.nodes):continue
@@ -25,7 +24,7 @@ for w in osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(o
     points=[[round(n.lon,5),round(n.lat,5)] for n in w.nodes]
     if highway:
         if highway in ['proposed','construction','raceway']:continue
-        width=2 if highway in ['cycleway','footway','steps','path','pedestrian','bridleway'] else 4 if highway in ['service','track','living_street'] else 7
+        width=2 if highway in ['cycleway','footway','steps','path','pedestrian','bridleway'] else 4 if highway in ['service','track','living_street'] else 5.5 if highway=='residential' else 7
         out['ways'].append([points,width,w.tags.get('name',''),w.tags.get('bridge','no')!='no'])
     elif len(points)>=4 and points[0]==points[-1] and w.tags.get('building') not in ('no','roof'):
         try:height=round(float(w.tags.get('height') or float(w.tags.get('building:levels','2'))*3.2),1)

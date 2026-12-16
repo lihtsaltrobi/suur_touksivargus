@@ -50,7 +50,7 @@ function house(tile,x,z,a,w,d,h,seed){
 function footprint(tile,{line,h}){
   if(line.length<4||h<=0)return
   let [x,z]=line[0]
-  if(Math.hypot(x,z)<35)return
+  if(Math.hypot(x,z)<35||inside({line},0,0,23))return
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
   const y=terrain(tile,x,z)
@@ -156,7 +156,7 @@ function office(tile,plugins){
   // Small street details follow the office frontage and leave the entry clear.
   sign(g,'KOHV',8.39,2.79,3.77,1.28,.6,'#a82639','#fff1d2')
   box(g,ink,8.39,3.19,3.76,.05,.39,.052)
-  sign(g,'Toompuiestee',14.81,3.21,-.403,2.19,.435,'#14549b').rotation.y=-.3
+  sign(g,'Toompuiestee',7.4,2.92,5.25,2.19,.435,'#14549b').rotation.y=Math.PI/2
   for(const z of [-17,-8,8,16]){
     box(g,0x555666,8.15,.36,z,.91,.72,1.57)
     box(g,0x323441,8.15,.719,z,.99,.102,1.66)
@@ -376,20 +376,21 @@ function roads(t,heightAt,stolen){
   // Procedural houses are placed during the loop above.
   greenery(t,sites)
 }
-function distance(line,x,z){
+export function distance(line,x,z){
   let best=Infinity
   for(let i=1;i<line.length;i++){
     const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b
     const f=T.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1)
-    best=Math.min(best,Math.hypot(x-a-dx*f,z-b-dz*f))
+    best=Math.min(best,(x-a-dx*f)**2+(z-b-dz*f)**2)
   }
-  return best
+  return Math.sqrt(best)
 }
 export function city(root,plugins){
   const tiles=new Map()
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
   const heightAt=(x,z)=>current(x,z)?.height(x,z)||0
   function rebuild(t){
+    const start=performance.now()
     if(t.g){dispose(t.g);dispose(t.dynamic)}
     Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[],animals:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
@@ -411,11 +412,12 @@ export function city(root,plugins){
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
     t.blocks?.forEach(b=>footprint(t,b))
-    roads(t,heightAt,stolen);t.faces.finish(t.g);delete t.faces;streetSigns(t,inside);batch(t.g)
+    roads(t,heightAt,stolen);t.faces.finish(t.g);delete t.faces;streetSigns(t,inside,distance);batch(t.g)
+    t.built=performance.now();t.buildMs=t.built-start
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,ways:[],rails:[],labels:[],names:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],labels:[],names:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
