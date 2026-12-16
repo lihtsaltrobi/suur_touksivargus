@@ -127,7 +127,8 @@ await b.waitForFunction(()=>[...test.actors.values()].some(o=>o.pose))
 await b.waitForFunction(()=>![...test.actors.values()].some(o=>o.pose))
 console.log('Motorbike, van, fall and recovery shared')
 
-await a.evaluate(()=>test.w.warp(22.45/Math.SQRT2,12.45/Math.SQRT2))
+// Stand on the kerb side of the parked car, away from the traffic that could be stolen instead.
+await a.evaluate(()=>test.w.warp((15.2+2.7)/Math.SQRT2,(15.2-2.7)/Math.SQRT2))
 await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Drive'))
 await a.keyboard.press('e')
 await a.waitForFunction(()=>test.w.p.ride==='Car')
@@ -162,7 +163,8 @@ for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
   }
   await a.waitForFunction(()=>test.w.others.length===1)
   if(id==='arena'){
-    await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2)
+    // The other player starts on the far side once the teams are known. Wait until A sees that.
+    await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2&&test.w.others[0]?.z*test.w.p.z<0)
     await capture()
     await a.mouse.click(640,400)
     await b.waitForFunction(()=>test.w.stats.health===75&&document.querySelector('#life').value===75)
@@ -200,7 +202,8 @@ for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
     await b.waitForFunction(id=>!Object.values(test.w.state.g.seats).some(s=>s.id===id)&&test.w.state.g.h.st===4,ids[0])
   }else if(id==='ctf'){
     // A takes the enemy flag at the far stand, B sees the carrier, then A scores at the home stand.
-    await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2)
+    // Learning the teams sends both players to their own ends, so warp only after that.
+    await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2&&test.w.others[0]?.z*test.w.p.z<0)
     await a.evaluate(()=>test.w.warp(0,test.w.state.teams[test.w.net.id]?22.5:-22.5))
     await b.waitForFunction(()=>{const s=test.w.state,id=test.w.others[0].id;return s['f'+(1-s.teams[id])]?.by===id})
     await a.evaluate(()=>test.w.warp(0,test.w.state.teams[test.w.net.id]?-22.5:22.5))
