@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {T,vehicle} from '../public/art.js'
 import {vehicles,controls,offRoad} from '../public/motion.js'
 import {enclosed} from '../public/physics.js'
 import {profiles} from '../public/sound.js'
@@ -45,4 +46,10 @@ test('the server accepts the new types and nothing else',()=>{
   assert.ok(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:0xe01f26}}))
   assert.equal(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:'red'}}),false)
   for(const type of ['Tank','toString',undefined])assert.equal(validState('city',ride(type)),false)
+})
+test('endless paints from other players do not pile up models in memory',()=>{
+  const scene=new T.Group(),shapes=new Set()
+  for(let color=0;color<400;color++)vehicle(scene,['Car','Sport'][color%2],color)
+  scene.traverse(o=>{if(o.isMesh)shapes.add(o.geometry)})
+  assert.ok(shapes.size>50&&shapes.size<=98,String(shapes.size))
 })

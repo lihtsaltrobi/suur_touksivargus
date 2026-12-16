@@ -269,8 +269,18 @@ export function person(g,look=0,profile={}){
   }
   return o
 }
-export function vehicle(g,type,color=0x3458ee,wear=0){
-  const o=model(g,type,color)
+// Every paint keeps its own baked model for good, and other players choose the
+// paint. Past the limit new paints get the default one, so memory stays bounded.
+const paintLimit=96,usedPaints=new Set(),defaultPaint=0x3458ee
+function limitPaint(type,color){
+  const key=type+color
+  if(color===defaultPaint||usedPaints.has(key))return color
+  if(usedPaints.size>=paintLimit)return defaultPaint
+  usedPaints.add(key)
+  return color
+}
+export function vehicle(g,type,color=defaultPaint,wear=0){
+  const o=model(g,type,limitPaint(type,color))
   if(wear>0){
     const crushed=group(o,0,0,-1.69)
     for(let i=0;i<wear;i++){
