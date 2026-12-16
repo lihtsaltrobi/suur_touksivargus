@@ -373,6 +373,8 @@ export function limitPaint(type,color){
   usedPaints.add(key)
   return color
 }
+// Car-shaped bodies in the world; guns.js drops the ones no longer on stage.
+export const shells=new Set()
 export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0){
   const o=model(g,type,limitPaint(type,color))
   if(tyres)flats(o,type,tyres)
@@ -388,6 +390,8 @@ export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0){
     if(dents>=2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
     if(wear===3){o.scale.y=.68;o.rotation.z=.103}
   }
+  // B929: shot rays look these up to spark on the bodywork.
+  if(wheelSpots[type]){o.userData.shell=type;shells.add(o)}
   return o
 }
 // B872: flat tyres. The baked body leans into the flat corners and each flat

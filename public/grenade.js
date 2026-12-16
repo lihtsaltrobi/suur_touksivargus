@@ -1,5 +1,9 @@
 import {group,orb,box,cyl,ink,dispose} from './art.js'
 import {grenade} from './weapons.js'
+import {handNear} from './guns.js'
+
+// B929: a thrown grenade leaves the thrower's hand and eases onto its real path.
+export const handLead=age=>Math.max(0,1-age/.3)**2
 
 // One step of a thrown grenade: gravity, a bounce off the ground and off walls.
 // ground(x,z) is the floor height, blocked(x,y,z) tells whether a wall is there.
@@ -48,7 +52,9 @@ export function grenades(root,ground,blocked){
         orb(o,ink,0,-.08,0,.24,.36,.24);cyl(o,0xd5262b,0,.04,0,.2,.06,.2)
         box(o,ink,0,.2,0,.3,.16,.03);box(o,ink,0,.2,0,.03,.16,.3)
       }else{orb(o,0x3f5a34,0,0,0,.2,.25,.2);box(o,0xd8c25a,0,.14,0,.08,.07,.08)}
-      live.push({o,x,y,z,vx,vy,vz,owner,own,bomb,age:0})
+      const h=!bomb&&handNear(x,y,z),lead=h?{x:h.x-x,y:h.y-y,z:h.z-z}:{x:0,y:0,z:0}
+      o.position.add(lead)
+      live.push({o,x,y,z,vx,vy,vz,owner,own,bomb,age:0,lead})
     },
     update(dt,burst){
       for(const g of [...live]){
@@ -61,7 +67,8 @@ export function grenades(root,ground,blocked){
           continue
         }
         for(let left=dt;left>0;left-=1/60)stepGrenade(g,Math.min(left,1/60),ground,blocked)
-        g.o.position.set(g.x,g.y,g.z);g.o.rotation.x+=dt*7*Math.hypot(g.vx,g.vz)/13
+        const k=handLead(g.age)
+        g.o.position.set(g.x+g.lead.x*k,g.y+g.lead.y*k,g.z+g.lead.z*k);g.o.rotation.x+=dt*7*Math.hypot(g.vx,g.vz)/13
         if(g.own&&g.age>=grenade.fuse){remove(g);burst(g)}
         else if(g.age>grenade.fuse+1.5)remove(g)
       }

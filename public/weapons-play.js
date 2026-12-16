@@ -1,4 +1,5 @@
 // Guns, grenades, the bomb drone and the blasts they cause, as the player uses them.
+import {tracer} from './guns.js'
 import {T,flats} from './art.js'
 import {wheelSpots,wheelHit} from './tyres.js'
 import {inside} from './city.js'
@@ -36,7 +37,7 @@ export const restless=()=>p.ride?Math.abs(p.speed||0)>1:p.moving
 export function trace(rays,tone){
   if(!w.game)for(const [x,,z,X,Y,Z] of rays)damageMarks.add(G.elapsed,G.walls,x,z,X,Y,Z)
   sound.shot(Math.hypot(rays[0][0]-p.x,rays[0][2]-p.z),tone)
-  const geom=new T.BufferGeometry().setFromPoints(rays.flatMap(([x,y,z,X,Y,Z])=>[new T.Vector3(x,y,z),new T.Vector3(X,Y,Z)]))
+  const geom=new T.BufferGeometry().setFromPoints(rays.flatMap(tracer))
   const o=new T.LineSegments(geom,new T.LineBasicMaterial({color:0xffe26b}));scene.add(o)
   setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
 }

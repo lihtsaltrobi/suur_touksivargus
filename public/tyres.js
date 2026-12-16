@@ -34,7 +34,7 @@ export function wheelHit(v,ray,slack=.1){
 }
 // Where along the ray (0 to 1) it first enters the body box between the
 // wheels, from the sills to the roof, or Infinity.
-function body(v,[x,y,z,X,Y,Z]){
+export function body(v,[x,y,z,X,Y,Z]){
   const [track,front,rear,size,roof]=wheelSpots[v.type],c=Math.cos(v.a),s=Math.sin(v.a),base=v.y||0
   const local=(u,w)=>[(u-v.x)*c-(w-v.z)*s,(u-v.x)*s+(w-v.z)*c]
   const [ax,az]=local(x,z),[bx,bz]=local(X,Z)
