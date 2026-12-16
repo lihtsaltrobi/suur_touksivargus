@@ -1,7 +1,7 @@
 import {T,box,cyl,sign,person,group,dispose,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {SB,BB,BUY,TURN,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
-import {mount,render,label,esc,num} from './panel.js'
+import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
 import {along} from '../../venues.js'
 // The Olympic casino on Vana-Viru, a block from Viru väljak.
 export const manifest={name:'Pokker',at:along(1021,125),icon:'♠',color:0x1fa35a,peaceful:true}
@@ -10,6 +10,7 @@ const RING=2.65,BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'�
 const angle=s=>s*Math.PI/3
 const spot=(s,r=RING)=>[Math.sin(angle(s))*r,Math.cos(angle(s))*r]
 let w,view,shown,bots,seated,busy,pending,size,turnKey,seen,lastSeen,nextDrive,auto,myId,ui,log,prev,intro,buy
+let buyIns
 const mySeat=g=>seatList(g).find(s=>g.seats[s].id===w.net.id)??-1
 const nameOf=(g,s)=>{const id=g.seats[s]?.id??g.h?.p[s]?.id;return typeof id==='string'?BOTS[s]:id==null?'Seat '+(s+1):w.name(id)}
 // "You" for this player in the HUD, the name otherwise.
@@ -35,12 +36,14 @@ function events(a,b){
   }
   if(y.b>x.b)note('<span class="gold">'+(y.b-x.b>1&&y.b>3?'Board runs out':STREETS[y.b])+'</span> '+board(y).slice(x.b).map(label).join(' '))
   if(y.st===4&&x.st<4){
+    const net=handResult(y,w.net.id)
+    if(net)note(net)
     for(const [s,n] of Object.entries(y.end.win))note(say(b,+s,'win',' <span class="gold">€'+num(n)+'</span>'+(y.end.show.length?' with '+handName([...hole(y,+s),...board(y)]).toLowerCase():'')))
   }
 }
 export function enter(world){
   w=world;shown='';bots=new Map();seated=busy=false;pending=0;size=0;turnKey='';seen=w.state.g?.h?.n;lastSeen=new Map();nextDrive=0;auto=4
-  log=[];prev=w.state.g;intro=true;buy=0;ui=mount(command)
+  log=[];prev=w.state.g;intro=true;buy=buyIns=0;ui=mount(command)
   box(w.root,0x4b3328,0,-.12,0,17,.24,17)
   cyl(w.root,0x7b2a36,0,.01,0,9.6,.02,9.6)
   for(const d of [-1,1]){w.wall(0,d*8.25,17,.5,4.5,0x2b4a3d);w.wall(d*8.25,0,.5,17,4.5,0x2b4a3d)}
@@ -66,7 +69,7 @@ function sitDown(quiet){
   w.change({g:sit(g,seat,w.net.id,chips,w.now())},()=>{
     done();seated=true;auto=0;myId=w.net.id;w.stats.money-=chips
     const [x,z]=spot(seat);w.warp(x,z,angle(seat))
-    buy=chips;note('<b>You</b> buy in for €'+num(chips))
+    buy=chips;buyIns+=chips;note('<b>You</b> buy in for €'+num(chips))
   },done)
 }
 // Retry against the newest table after a revision conflict, as long as it is still this player's turn.
@@ -237,7 +240,7 @@ export function tick(){
   // When the next deal is due: after the result pause, or when bots join a lone player.
   const humans=seatList(g).filter(s=>typeof g.seats[s].id==='number'),robots=seatList(g).length-humans.length,pause=h?.end?.show.length?6000:3500
   const lone=st&&humans.length===1&&robots<2,wait=h?.end?Math.max(h.end.t+pause,lone?st.t+4000:0):!h&&lone?st.t+4000:0
-  render(ui,{g,mine,now,size,name:s=>you(g,s),you:s=>you(g,s),money:w.stats.money,locked:!!document.pointerLockElement,intro,log,buy,wait,span:pause,bots:lone})
+  render(ui,{g,mine,playerId:w.net.id,now,size,name:s=>you(g,s),you:s=>you(g,s),money:w.stats.money,locked:!!document.pointerLockElement,intro,log,buy,wait,span:pause,bots:lone})
   ui.tick(now)
   if(live&&h.turn===mine)return 'Your turn · '+(legal(g,mine).toCall?'call, raise or fold':'check, bet or fold')
   if(live&&p)return p.f?'Folded · waiting for the hand to end':nameOf(g,h.turn)+' to act'
@@ -248,9 +251,12 @@ export function tick(){
 // Leaving cashes out the chips behind. Chips already bet stay in the pot. Pending action chips are held back in case it lands.
 export function exit(){
   const g=w.state.g,mine=g?mySeat(g):-1
+  let cash=0
   if(seated&&mine>=0){
-    w.stats.money+=Math.max(0,g.seats[mine].s-pending)
+    cash=Math.max(0,g.seats[mine].s-pending)
+    w.stats.money+=cash
     w.change({g:leave(g,mine,w.now())})
   }
+  if(buyIns)w.toast('Pokker · Net '+netResult(cash,buyIns)+' · In €'+buyIns+' · Out €'+cash)
   ui?.remove();w=view=bots=lastSeen=ui=prev=null
 }

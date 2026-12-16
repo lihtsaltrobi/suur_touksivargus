@@ -1,10 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {rank,pots,split,sit,start,act,leave,timeout,legal,hole,board,free,botMove,shuffle,empty,blinds,handName,draws,BB,SB,TURN} from '../public/plugins/poker/rules.js'
-import {sidePots,label,num,esc} from '../public/plugins/poker/panel.js'
+import {sidePots,label,num,esc,handResult,netResult} from '../public/plugins/poker/panel.js'
 import {validState} from '../server/state.mjs'
 
 const r=s=>rank(s.split(' '))
+test('personal result subtracts stakes including folded hands and counts every buy-in',()=>{
+  const h={order:[2,4,5],p:{2:{id:42,in:30},4:{id:12,in:20,f:true},5:{id:9,in:10}}}
+  assert.equal(handResult(h,42),'')
+  h.end={win:{2:50,5:10}}
+  assert.equal(handResult(h,42),'Your net this hand: +€20')
+  assert.equal(handResult(h,12),'Your net this hand: −€20')
+  assert.equal(handResult(h,9),'Your net this hand: €0')
+  assert.equal(handResult(h,2),'')
+  assert.equal(netResult(80,100),'−€20')
+  assert.equal(netResult(120,100+80),'−€60')
+})
 // A deck string that deals the given hole cards in seat order, then the board, then the rest.
 function rig(holes,flop){
   const fixed=[...holes.flatMap(h=>h.split(' '))]

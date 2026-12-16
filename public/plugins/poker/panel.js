@@ -5,6 +5,16 @@ const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREET=['Pre-flop','Flop','Turn','R
 // Shared table values never reach innerHTML as given: text is escaped, numbers pass num, cards come from a fixed lookup.
 export const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 export const num=x=>Number.isFinite(Number(x))?Math.floor(Number(x)):0
+export function netResult(received,paid){
+  const delta=num(received)-num(paid)
+  return (delta>0?'+':delta<0?'−':'')+'€'+Math.abs(delta)
+}
+export function handResult(h,id){
+  if(!h?.end||id==null)return ''
+  const seat=h.order.find(s=>h.p[s].id===id)
+  if(seat==null)return ''
+  return 'Your net this hand: '+netResult(h.end.win[seat],h.p[seat].in)
+}
 const RANK={2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',T:'10',J:'J',Q:'Q',K:'K',A:'A'}
 const known=c=>typeof c==='string'&&c.length===2&&Object.hasOwn(RANK,c[0])&&Object.hasOwn(SUIT,c[1])
 const card=c=>known(c)?'<i class="c'+('hd'.includes(c[1])?' red':'')+'"><span>'+RANK[c[0]]+'</span><b>'+SUIT[c[1]]+'</b></i>':'<i class="c none"></i>'
@@ -173,7 +183,8 @@ export function render(ui,v){
   if(h?.end){
     const shown=h.end.show.map(s=>{const cs=[...hole(h,s),...board(h)];return '<div class="'+(h.end.win[s]?'won':'')+'"><b>'+esc(v.you(s))+'</b><span class="cards">'+hole(h,s).map(card).join('')+'</span>'+handName(cs)+'</div>'}).join('')
     const lines=Object.entries(h.end.win).map(([s,x])=>esc(v.you(+s))+(+s===mine?' win':' wins')+' <span class="gold">€'+num(x)+'</span>'+(h.end.show.length?' with '+handName([...hole(h,+s),...board(h)]).toLowerCase():''))
-    ui.set('note','<h3>'+(lines.join(' · ')||'Hand over')+'</h3>'+(h.end.show.length?'<div class="shown">'+shown+'</div>':'<div class="dim">Everyone else folded</div>'),'note panel'+(h.end.win[mine]?' win':''))
+    const net=handResult(h,v.playerId)
+    ui.set('note','<h3>'+(net||'Hand over')+'</h3>'+lines.join(' · ')+(h.end.show.length?'<div class="shown">'+shown+'</div>':'<div class="dim">Everyone else folded</div>'),'note panel'+(h.end.win[mine]?' win':''))
   }else if(v.intro&&st)ui.set('note','<h3>Welcome to Pokker</h3>You bought in for €'+num(v.buy||BUY)+' · blinds €'+SB+'/€'+BB+' · '+TURN/1000+' s per turn.<br>Use the buttons or keys on your turn. '+key('X','')+' leaves and cashes out your chips.','note panel')
   else if(!st&&!live)ui.set('note','<h3>Pokker · no-limit hold\'em</h3>Buy-in €'+BUY+' (or all your money if less) · blinds €'+SB+'/€'+BB+'.<br>'+key('X','')+' leaves the table and cashes out the chips in front of you.','note panel')
   else ui.set('note','')
