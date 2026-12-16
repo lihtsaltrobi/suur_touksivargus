@@ -30,6 +30,10 @@ The city clock next to the player count starts at noon when the first player con
 | P | Toggle peaceful city play. A five-second countdown is cancelled by exchanging shots. Minigames keep their own rules. |
 | J / X | Accept a courier job, collect or deliver at the yellow diamond with J. X cancels in town. Train travel is allowed. |
 | U | Stop in the green Turbo 62 bay by the office and buy 35% more acceleration for €75. The upgrade stays with the car in this session. |
+| 2, 1 | Fists instead of the gun in the city, back to the gun. Not in peaceful mode. |
+| Click, Q with fists | Punch, kick |
+| Z or right mouse button with fists | Hold to block |
+| A, D or S twice with fists | Dodge |
 | E | Interact, mount, dismount, take the train or join a marker |
 | F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
 | T | Face a nearby wall on foot, edit the graffiti text and colour, then press Enter or Spray. Esc cancels. |
@@ -46,7 +50,7 @@ The office has a blue car, orange van and red motorcycle, and a red sports car i
 
 Footsteps, engines that rise in pitch with speed, collisions and shots are synthesised in the browser with Web Audio, without sound files. Sound starts after your first click or key press. Background music is generated the same way from original patterns: a 120 BPM house loop with pads, a 140 BPM distorted power-chord riff and a gentle 84 BPM piano piece with strings. Each loops with small variations, plays quieter than the effects and stops while sound is off.
 
-Opening the map, jacket picker or controls releases the mouse. Click the game again to resume mouse look. Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
+Opening the map, jacket picker or controls releases the mouse. Click the game again to resume mouse look. Shooting in the city draws police. Keep moving until the stars fade. Fist fights do not. Press 2 to fight with your hands and feet instead. A punch costs the other player 8 health, a second one right after it 11 and a kick 19. Kicks are slower, reach further and push them back. Blocking from the front stops four fifths of the damage but slows you down. A dodge is a quick step that nothing can hit, about once a second. At zero health you are knocked out. Fists work on foot in the city, not inside the minigames. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
 
 Graffiti is public. Each inscription stays up for seven game days (56 minutes, even when nobody is online). Up to 256 marks can coexist. Each is limited to 32 characters and the spray recharges in ten seconds. Locally, the server stores marks in memory by default. To keep them across restarts, set GRAFFITI_DB to a writable SQLite file outside the public directory.
 

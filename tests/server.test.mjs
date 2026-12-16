@@ -50,6 +50,15 @@ test('public server accepts two same-origin players and broadcasts shared positi
   await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.changing>msg.time))
   b.send(JSON.stringify({event:{hit:first.id}}))
   await until(a,msg=>msg.players?.some(p=>p.id===first.id&&!p.changing&&!p.chill))
+  // A landed punch cancels the countdown too, and the fighting stance is limited to known values.
+  a.send(JSON.stringify({toggleChill:true}))
+  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.changing>msg.time))
+  b.send(JSON.stringify({event:{strike:{id:first.id,move:'jab'}}}))
+  await until(a,msg=>msg.players?.some(p=>p.id===first.id&&!p.changing&&!p.chill))
+  for(const [stance,expected] of [[2,2],[7,0],[1,1],['x',0]]){
+    a.send(JSON.stringify({pos:{x:12,y:0,z:30,a:0,look:1,room:'city',stance}}))
+    await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.stance===expected))
+  }
   b.send(JSON.stringify({seq:1,rev:0,change:{crate0:{x:3,y:0,z:5}}}))
   await until(a,msg=>msg.state?.values.crate0?.x===3)
 })

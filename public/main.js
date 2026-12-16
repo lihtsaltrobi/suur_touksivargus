@@ -9,6 +9,7 @@ import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {frameShoulder,measureRoom,missDistance,traceShot} from './shoulder.js'
 import {zoomed,heatUp,coolDown,shotSpread,recoil,settle,hitsBody} from './aim.js'
 import {watchCheat,applyCheat} from './cheat.js'
+import {fists} from './melee.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {wallSpot,paintWalls} from './graffiti.js'
@@ -73,7 +74,8 @@ let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pit
 let shoulder=.135,aimSide=0
 // Holding the right button: zoom eases between 0 and 1, sight is the line under the crosshair.
 let aimHeld=false,zoom=0,heat=0,kicked=0,sight={y:0,drop:0}
-const aiming=()=>aimHeld&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!rescue&&!w.game?.manifest.peaceful
+// With fists in the city the same button raises the guard instead.
+const aiming=()=>aimHeld&&!(brawl.on&&!w.game)&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!rescue&&!w.game?.manifest.peaceful
 const steady=()=>aiming()&&zoom>.5
 const restless=()=>p.ride?Math.abs(p.speed||0)>1:p.moving
 const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
@@ -89,6 +91,14 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,net,toast,keys,
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});vy=kick=0;pitch=.126},
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}
+const brawl=fists({p,net,toast,now:()=>elapsed,thud:sound.thud,damage,name:w.name,
+  free:()=>!w.game&&!p.chill&&!p.ride&&!p.carry&&!down()&&!rescue,
+  exposed:()=>!w.game&&!p.chill&&!p.ride&&!down()&&!rescue,
+  player:id=>w.others.find(q=>q.id===id),
+  targets:()=>[...w.others.filter(q=>!q.chill&&!q.ride&&!(net.now()-q.fall<1650)),...officerTargets()].filter(q=>lineOfSight(p,q,walls)),
+  hitOfficer:strikeOfficer,
+  shove(angle,distance,duration){push={at:net.now(),angle,distance,duration,used:0}}})
+Object.defineProperty(w,'fists',{get:()=>brawl.on})
 const ui=hud(w,town,plugins)
 const jobs=courier(w)
 const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
@@ -117,6 +127,7 @@ function receive(e,by){
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
+  if(!w.game)brawl.receive(e,by)
   if(typeof e.stolen==='string')town.steal(e.stolen)
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
   // Another player shot one of this client's officers through its mirror.
@@ -242,8 +253,22 @@ function trace(x,y,z,X,Y,Z){
   const o=new T.Line(geom,new T.LineBasicMaterial({color:0xffe26b}));scene.add(o)
   setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
 }
+const officerTargets=()=>[officers,...[...chases.values()].map(mirror=>mirror.officers)].flat().map(o=>o.position)
+// Returns whether the target was an officer at all.
+function strikeOfficer(target){
+  // A mirror of another player's officer: the hit goes to the client that
+  // runs that chase, and the next chase report shows the result to everyone.
+  for(const [owner,mirror] of chases){
+    const o=mirror.officers.find(o=>o.position===target)
+    if(o){net.emit({officerHit:{owner,id:o.userData.target.id}});toast('Hit · '+o.userData.label);return true}
+  }
+  const officer=allOfficers().find(o=>o.position===target)
+  hitOfficer(officer,true)
+  return !!officer
+}
 function shoot(){
   if(!w.game&&p.chill)return toast("Rahulik režiim · P")
+  if(brawl.on&&!w.game)return ui.modal||brawl.strike()
   if(ui.modal||down()||rescue||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
   if(!stats.ammo)return toast('R · Buy ammo')
   stats.ammo--;lastShot=elapsed
@@ -257,8 +282,7 @@ function shoot(){
   heat=heatUp(heat)
   let length=68,target
   const targets=w.others.filter(q=>w.game?(w.game.enemy?.(q.id)??true):!q.chill)
-  if(!w.game)targets.push(...officers.map(o=>o.position))
-  if(!w.game)for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
+  if(!w.game)targets.push(...officerTargets())
   if(!w.game)for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<70)targets.push(actor.position)
   if(w.game?.bot)targets.push(w.game.bot())
   for(const q of targets){
@@ -281,17 +305,7 @@ function shoot(){
   pitch-=kick;kicked+=kick*.75
   if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
-  else if(target){
-    // A mirror of another player's officer: the hit goes to the client that
-    // runs that chase, and the next chase report shows the result to everyone.
-    for(const [owner,mirror] of chases){
-      const o=mirror.officers.find(o=>o.position===target)
-      if(o){net.emit({officerHit:{owner,id:o.userData.target.id}});toast('Hit · '+o.userData.label);return}
-    }
-    const officer=allOfficers().find(o=>o.position===target)
-    if(officer)return hitOfficer(officer,true)
-    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker)
-  }
+  else if(target&&!strikeOfficer(target))for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker)
 }
 // A shot walker goes down where they stand: everyone gets the body and the
 // walker stays off the street for a while.
@@ -364,7 +378,10 @@ function syncActors(){
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
     if(o.pose)o.pose(o.body,age)
-    else o.body?.userData.animate(elapsed,q.moving,q.ride,q.carry)
+    else if(o.body){
+      o.body.userData.animate(elapsed,q.moving,q.ride,q.carry)
+      if(!q.ride)brawl.pose(o.body,q)
+    }
   }
   for(const [id,o] of actors)if(!online.has(id)){dispose(o);actors.delete(id)}
 }
@@ -662,7 +679,7 @@ function move(dt){
     try{trained=localStorage.getItem(skillKey())==='1'}catch{}
   }
   const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight'))
-  const speed=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:1)
+  const speed=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:p.stance===2?.45:1)
   const [ahead,across]=stride(forward,side)
   const f=(ahead*speed-kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
@@ -890,6 +907,12 @@ function pressKey(e){
   if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&grounded){p.fall=net.now();return}
   keys.add(e.code)
   if(e.code==='KeyX')exit()
+  if(!w.game){
+    if(e.code==='Digit1'&&brawl.on){brawl.arm(false);toast('Gun')}
+    if(e.code==='Digit2'&&!brawl.on){brawl.arm(true);toast('Fists · click punches · Q kicks · Z blocks · 1 gun')}
+    if(e.code==='KeyQ')brawl.strike(true)
+    brawl.tap(e.code)
+  }
   if(e.code==='Space'&&!p.ride){
     e.preventDefault()
     if(grounded||air<.1&&vy<=0)vy=7.6
@@ -978,7 +1001,7 @@ const twilightSun=new T.Color(0xffad74)
 const cross=document.querySelector('#cross')
 let ring=-1
 function drawCross(){
-  const spread=w.game?.manifest.peaceful?0:shotSpread(restless(),heat,steady())
+  const spread=w.game?.manifest.peaceful||brawl.on&&!w.game?0:shotSpread(restless(),heat,steady())
   const size=Math.round(spread/Math.tan(camera.fov*Math.PI/360)*innerHeight/2)
   if(size===ring)return
   ring=size
@@ -1034,7 +1057,7 @@ function loop(now){
   heat=coolDown(heat,dt)
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
-  objects();move(dt);wreck.update(elapsed);action=null
+  objects();move(dt);brawl.update(!ui.modal&&(aimHeld||keys.has('KeyZ')));wreck.update(elapsed);action=null
   sound.update(dt,p,grounded)
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'

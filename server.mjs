@@ -97,7 +97,7 @@ sockets.on('connection',s=>{
         lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
-        fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name)})
+        fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,stance:[1,2].includes(m.pos.stance)?m.pos.stance:0,name:playerName(name)})
       if(r!=='city')s.tx=undefined
       else sendTags(s,p,now)
     }
@@ -135,8 +135,9 @@ sockets.on('connection',s=>{
         all({key:p.room,state,by:id,seq:m.seq})
       }else send(s,{key:p.room,state,retry:m.seq})
     }
-    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit)){
-      const target=m.event.hit&&[...peers.values()].find(q=>q.id===m.event.hit&&q.room==='city')
+    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.strike)){
+      const aimed=m.event.hit||m.event.strike?.id
+      const target=aimed&&[...peers.values()].find(q=>q.id===aimed&&q.room==='city')
       if(p.chill||target?.chill)return
       if(p.changing)p.changing=0
       if(target?.changing)target.changing=0

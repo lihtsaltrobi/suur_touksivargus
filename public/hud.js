@@ -124,6 +124,7 @@ export function hud(w,city,plugins){
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. Hold the right button to aim. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
+    '<p><kbd>2</kbd> Fists instead of the gun in the city, <kbd>1</kbd> gun · Click to punch · <kbd>Q</kbd> Kick · Hold <kbd>Z</kbd> or the right mouse button to block · Tap <kbd>A</kbd>, <kbd>D</kbd> or <kbd>S</kbd> twice to dodge</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off</p>'+
     '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
@@ -356,7 +357,7 @@ export function hud(w,city,plugins){
         $('life').value=stats.health
         $('life').style.setProperty('--hp',stats.health>50?'#72f6ad':stats.health>25?'#ffca28':'#ff5268')
       }
-      $('ammo').textContent=stats.ammo
+      $('ammo').textContent=w.fists&&!w.game?'Fists':stats.ammo
       $('wanted').textContent='★'.repeat(Math.ceil(w.wanted/10))
       $('reason').textContent=pursuit(w.wanted,w.crime)
       const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''
