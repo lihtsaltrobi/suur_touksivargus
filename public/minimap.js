@@ -1,0 +1,24 @@
+// Pure geometry for the round minimap, so node tests can import it (hud.js touches the DOM).
+// The minimap is north-up: canvas x grows east with world x, canvas y grows south with world z.
+export const short=(s,n=10)=>s.length>n?s.slice(0,n-1)+'…':s
+export const metres=d=>d<995?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
+// Unit direction from the centre towards a world offset, written into out to avoid allocations.
+export function bearing(dx,dz,out){const d=Math.hypot(dx,dz)||1;out.ux=dx/d;out.uz=dz/d;return out}
+// Centre of a w×h label for a rim marker at radius r0 on the bearing: one row inside the marker and shifted
+// sideways (and near the poles further down) only as far as needed for the whole box to fit in radius r.
+export function beside(ux,uz,r0,r,w,h,out){
+  const y=Math.sign(uz)*Math.min(Math.abs(uz)*(r0-h/2-16),Math.sqrt(Math.max(0,r*r-w*w/4))-h/2)
+  const c=Math.sqrt(Math.max(0,r*r-(Math.abs(y)+h/2)**2))
+  out.x=Math.max(w/2-c,Math.min(c-w/2,ux*r0));out.y=y;return out
+}
+// Boxes are [x,y,w,h] centres in a flat reusable array of n boxes. Returns the y nearest to y whose box
+// overlaps none of them (one row up or down at a time), or y itself when nothing fits.
+export function fit(boxes,n,x,y,w,h){
+  for(let k=0;k<7;k++){
+    const yy=y+(k&1?1:-1)*Math.ceil(k/2)*(h+2)
+    let free=true
+    for(let i=0;i<n*4&&free;i+=4)free=Math.abs(boxes[i]-x)*2>=boxes[i+2]+w||Math.abs(boxes[i+1]-yy)*2>=boxes[i+3]+h
+    if(free)return yy
+  }
+  return y
+}

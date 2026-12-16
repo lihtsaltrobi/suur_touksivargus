@@ -5,9 +5,12 @@ import {clockText} from './clock.js'
 import {feedLength} from './feed.js'
 import {pursuit} from './chase.js'
 import {bind,toggle} from './sound.js'
+import {short,metres,bearing,beside,fit} from './minimap.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
+// Reused every minimap frame: other players by distance, placed label boxes and scratch vectors.
+const near=[],boxes=[],dir={},box={},nearest=(a,b)=>a.d-b.d
 let timer,knockoutTimer
 export function knockout(name){
   $('opponent').textContent=name
@@ -149,10 +152,43 @@ export function hud(w,city,plugins){
     for(const {manifest:m} of plugins){
       const pos=local(...m.at);dot(pos.x,pos.z,color(m.color),zoom>=3?m.name:'',large?7:13)
     }
+    // Other players in their jacket colour. The minimap labels the nearest few and puts far ones on the rim.
+    let n=0,labels=0
     for(const q of net.players)if(q.id!==net.id){
       const marker=plugins.find(g=>g.id===q.room)
-      const pos=marker?local(...marker.manifest.at):q
-      dot(pos.x,pos.z,'#5cf5ff',w.name(q.id)+(marker?' · '+marker.manifest.name:''),large?9:14)
+      const pos=marker?local(...marker.manifest.at):q,fill=colors[q.look]==null?'#5cf5ff':color(colors[q.look])
+      if(large){dot(pos.x,pos.z,fill,w.name(q.id)+(marker?' · '+marker.manifest.name:''),9);continue}
+      const s=near[n]||(near[n]={});n++
+      s.id=q.id;s.x=pos.x;s.z=pos.z;s.d=Math.hypot(pos.x-x,pos.z-z);s.fill=fill
+    }
+    if(!large){
+      near.length=n;near.sort(nearest)
+      const R=W/2,edge=R-22,th=30
+      c.font='800 22px DM';c.textBaseline='middle'
+      for(const s of near){
+        let text=short(w.name(s.id)),lx,ly,tw
+        if(s.d*scale<=edge-14){
+          dot(s.x,s.z,s.fill,'',14);c.lineWidth=8;c.stroke();c.strokeStyle='#fff';c.lineWidth=3;c.stroke()
+          const u=X(s.x),v=Z(s.z);tw=c.measureText(text).width+16
+          lx=Math.hypot(u+22+tw-R,v-R)>R-8?u-22-tw/2:u+22+tw/2;ly=v
+        }else{
+          // Straight north pulls in below the N badge.
+          bearing(s.x-x,s.z-z,dir);const r0=dir.uz<0&&Math.abs(dir.ux)<.2?edge-26:edge
+          c.save();c.translate(R+dir.ux*r0,R+dir.uz*r0);c.rotate(Math.atan2(dir.uz,dir.ux))
+          c.fillStyle=s.fill;c.strokeStyle='#152033';c.lineWidth=4
+          c.beginPath();c.moveTo(15,0);c.lineTo(-9,-12);c.lineTo(-4,0);c.lineTo(-9,12);c.closePath();c.stroke();c.fill();c.restore()
+          text+=' '+metres(s.d);tw=c.measureText(text).width+16
+          beside(dir.ux,dir.uz,r0,edge-14,tw,th,box);lx=R+box.x;ly=R+box.y
+        }
+        if(labels<6)tag(text,lx,fit(boxes,labels,lx,ly,tw,th),tw,th,s.fill)
+      }
+      c.textBaseline='alphabetic'
+    }
+    function tag(text,u,v,tw,th,fill){
+      boxes[labels*4]=u;boxes[labels*4+1]=v;boxes[labels*4+2]=tw;boxes[labels*4+3]=th;labels++
+      c.fillStyle='#152033e0';c.strokeStyle=fill;c.lineWidth=2
+      c.beginPath();c.roundRect(u-tw/2,v-th/2,tw,th,th/2);c.fill();c.stroke()
+      c.fillStyle=fill;c.textAlign='center';c.fillText(text,u,v+1);c.textAlign='start'
     }
     if(large){
       for(const t of city.tiles.values()){
