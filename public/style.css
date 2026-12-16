@@ -39,10 +39,19 @@
 #salon button{background:var(--gold);color:var(--ink);margin:0;padding:10px 18px}
 #salon .appearance{margin-top:12px}
 #salon .appearance label{grid-column:1/-1}
-@media(max-height:700px),(max-width:699px){
+@media(max-height:860px),(max-width:699px){
   .appearance{gap:5px 8px;margin-bottom:12px}
   .appearance select{font-size:13px;padding:5px 28px 5px 5px;background-position:right 9px center}
   #join .logo{margin-bottom:16px}
+  #nickname{padding:9px 13px;margin-bottom:12px}
+  #join legend{padding-bottom:5px}
+  #join fieldset span{grid-auto-flow:column;padding:7px 0}
+  #join fieldset span:before{width:18px;height:18px}
+  #join .appearance label{font-size:13px}
+}
+@media(max-height:640px){
+  #join{padding:10px 6px}
+  #join .logo{font-size:min(3.55vw,30px);margin-bottom:10px}
 }
 #join button{width:100%;background:var(--gold);color:var(--ink);font:1000 21px DM,Arial;padding:14px 0;border-radius:12px;box-shadow:0 4px #bf7911}
 #join button span{margin-left:8px}

@@ -1,5 +1,5 @@
 import {colors,person,vehicle,dispose,group} from './art.js'
-import {appearance} from './appearance.js'
+import {appearance,wear,jewelFor} from './appearance.js'
 import {hairFields,saveProfile} from './hair.js'
 import {local} from './city.js'
 
@@ -18,6 +18,7 @@ export async function join({p,scene,town,renderer,camera,sun}){
   let profile
   try{profile=JSON.parse(localStorage.getItem('appearance'))}catch{}
   profile=appearance(profile,p.look)
+  for(const field of fields)for(const name of wear[field.name]||[])field.add(new Option(name))
   const hair=hairFields(form,profile)
   for(const field of fields)field.selectedIndex=profile[field.name]
   const stage=group(scene)
@@ -41,16 +42,21 @@ export async function join({p,scene,town,renderer,camera,sun}){
     actor.userData.outline()
   }
   select()
-  form.onchange=select
+  form.onchange=e=>{
+    // Switching between man and woman swaps the default jewellery too.
+    const {model,jewel}=form.elements
+    if(e.target===model&&jewel.selectedIndex===jewelFor(1-model.selectedIndex))jewel.selectedIndex=jewelFor(model.selectedIndex)
+    select()
+  }
   sun.position.set(p.x+5,35,p.z+55)
   sun.target.position.copy(actor.position)
   const preview=now=>{
     const portrait=innerWidth<700&&innerHeight>innerWidth
-    const d=portrait?4.38:2.79,a=p.a
+    const d=portrait?6:2.79,a=p.a
     const dx=Math.sin(a),dz=Math.cos(a)
     camera.position.set(p.x+d*dx,1.31,p.z+d*dz)
     camera.rotation.set(-.065,a,0,'YXZ')
-    camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.177,portrait?innerHeight*.23:0,innerWidth,innerHeight)
+    camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.177,portrait?innerHeight*.27:0,innerWidth,innerHeight)
     actor.rotation.y=a+Math.PI-.29+turn+.055*Math.sin(now*.001)
     actor.userData.animate(now*.001,false,false,false)
     town.update(p.x,p.z,now/1000)

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {wardrobe,gait} from '../public/crowd.js'
+import {appearance} from '../public/appearance.js'
 
 test('twenty walkers in a row do not share a wardrobe',()=>{
   const seen=new Set()
@@ -11,7 +12,7 @@ test('twenty walkers in a row do not share a wardrobe',()=>{
 test('wardrobe fields stay inside the ranges the models know',()=>{
   for(let seed=0;seed<200;seed++){
     const w=wardrobe(seed)
-    assert.ok(w.model<2&&w.hair<8&&w.hairColor<10&&w.skin<4&&w.gear<4,JSON.stringify(w))
+    assert.deepEqual(appearance(w),w)
   }
 })
 

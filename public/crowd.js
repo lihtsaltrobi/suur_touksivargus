@@ -2,9 +2,11 @@
 // every client dresses the same walker the same way.
 
 // The join screen's profile fields: model (man or woman), hair style, hair
-// colour, skin tone and accessory, each picked from the ranges the models know.
+// colour, skin tone, outfit and accessories, each picked from the ranges the models know.
 export function wardrobe(seed){
-  return {model:seed%2,hair:(seed*7+3)%8,hairColor:(seed*3+1)%10,skin:(seed*5)%4,gear:(seed*11)%4}
+  const model=seed%2
+  return {model,hair:(seed*7+3)%8,hairColor:(seed*3+1)%10,skin:(seed*5)%4,gear:(seed*11)%7,
+    outfit:model?(seed*13>>1)%5:[0,0,3,4][(seed*13>>1)%4],bag:(seed*5>>1)%4,jewel:model?1+(seed>>1)%3:(seed>>1)%3&2}
 }
 
 // How a walker moves: a pace between a stroll and a brisk walk, and a build

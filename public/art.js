@@ -1,4 +1,4 @@
-import {dyes} from './appearance.js'
+import {dyes,hats,jewelFor} from './appearance.js'
 import * as T from './vendor/three.module.min.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
@@ -140,38 +140,69 @@ export function pedestrian(g,look,profile={}){
 }
 export function person(g,look=0,profile={}){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
+  const outfit=profile.outfit??0,bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
   // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
   const o=group(g),coat=colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??look]
   o.scale.setScalar(.9)
   const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],denim=0x38354b,trim=0x282639
   if(woman)o.scale.set(.93,.95,.97)
+  // Outfits: 0 hoodie and jeans, 1 dress, 2 skirt and top, 3 long coat, 4 jumpsuit.
+  // The jacket colour stays the main colour so players still tell each other apart.
+  const hoodie=!outfit,bare=outfit===1||outfit===2,leggy=[denim,skin,0x2b2433,denim,coat][outfit]
+  const shoe=bare?0x2b2433:0xd13637
   const legs=[],arms=[],shins=[],body=group(o)
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0);legs.push(leg)
-    form(leg,denim,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
-    const pocket=box(leg,0x474158,d*.115,-.24,.006,.062,.187,.18)
-    pocket.rotation.z=d*.075
-    box(leg,trim,d*.124,-.18,.006,.063,.05,.19)
+    form(leg,leggy,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
+    if(hoodie||outfit===4){
+      const pocket=box(leg,hoodie?0x474158:trim,d*.115,-.24,.006,.062,.187,.18)
+      pocket.rotation.z=d*.075
+      box(leg,hoodie?trim:coat,d*.124,-.18,.006,.063,.05,.19)
+    }
     const shin=group(leg,0,-.415,0);shins.push(shin)
-    form(shin,denim,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
-    cyl(shin,trim,0,-.342,0,.171,.075,.174)
-    form(shin,0xd13637,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
-    form(shin,white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
-    box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
+    form(shin,leggy,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
+    if(!bare)cyl(shin,outfit===4?coat:trim,0,-.342,0,.171,.075,.174)
+    form(shin,shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
+    form(shin,bare?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
+    if(!bare)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
     const arm=group(body,d*.268,1.455,0);arms.push(arm)
-    form(arm,coat,[[-.565,.13,.14,-.045],[-.522,.205,.211,-.025],[-.39,.175,.21,.012],[-.31,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
-    cyl(arm,trim,0,-.565,-.046,.129,.054,.143)
+    // The dress and the top have short sleeves.
+    if(bare){
+      form(arm,skin,[[-.565,.13,.14,-.045],[-.522,.17,.18,-.025],[-.39,.15,.17,.012],[-.25,.17,.17,.03]])
+      form(arm,coat,[[-.3,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+    }else form(arm,coat,[[-.565,.13,.14,-.045],[-.522,.205,.211,-.025],[-.39,.175,.21,.012],[-.31,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+    if(!bare)cyl(arm,trim,0,-.565,-.046,.129,.054,.143)
     orb(arm,skin,0,-.652,-.065,.125,.196,.137)
     orb(arm,skin,-d*.04,-.638,-.119,.062,.105,.067)
     orb(body,skin,d*.156,1.733,0,.07,.111,.084)
   }
-  form(body,coat,woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]],10)
+  const torso=woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]]
+  if(outfit===1){
+    form(body,coat,[[.47,.84,.66],[.6,.74,.58],[.8,.6,.43],...torso.slice(1)],10)
+    form(body,white,[[.45,.86,.68],[.48,.85,.67]],10)
+  }else if(outfit===2){
+    form(body,coat,[[.9,.6,.4],...torso.slice(2)],10)
+    form(body,0x31375a,[[.62,.72,.58],[.76,.64,.5],[.96,.6,.43]],10)
+    for(let i=0;i<7;i++){
+      const a=i*.5-1.5,pleat=box(body,0x252a45,.33*Math.sin(a),.69,-.28*Math.cos(a),.02,.15,.02)
+      pleat.rotation.y=a
+    }
+  }else if(outfit===3){
+    form(body,coat,[[.36,.7,.56],[.6,.66,.5],...torso],10)
+    for(const d of [-1,1]){
+      const lapel=box(body,trim,d*.1,1.43,-.19,.06,.2,.02);lapel.rotation.z=-d*.5
+      for(const y of [.82,1.05])orb(body,ink,d*.07,y,-.205,.035,.035,.02)
+    }
+    form(body,0xe7dccb,[[1.47,.16,.04,-.18],[1.56,.2,.04,-.17]])
+  }else form(body,coat,torso,10)
+  if(outfit>=1&&outfit!==2)box(body,outfit===4?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
+  if(outfit===4)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
   cyl(body,skin,0,1.58,0,.2,.19,.19)
   form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
   for(const d of [-1,1]){
     orb(body,ink,d*.072,1.733,-.166,.029,.045,.02)
     box(body,hair,d*.072,1.781,-.162,.063,.014,.017).rotation.z=d*.09
-    cyl(body,white,d*.087,1.357,-.188,.013,.23,.013)
+    if(hoodie)cyl(body,white,d*.087,1.357,-.188,.013,.23,.013)
   }
   form(body,hair,[[1.69,.258,.224,.069],[1.81,.396,.411,.013],[1.944,.398,.401],[1.99,.186,.166]],10)
   orb(body,hair,0,1.948,.029,.374,.193,.349)
@@ -183,7 +214,7 @@ export function person(g,look=0,profile={}){
     orb(body,hair,0,1.737,.292,.242,.455,.196).rotation.x=-.37
     orb(body,hair,0,1.525,.371,.186,.244,.157).rotation.x=-.4
   }else if(style===3){
-    const bun=group(body,0,gear===1||gear===3?1.83:1.975,(gear===1||gear===3) ? .24 : .12)
+    const bun=group(body,0,hat?1.83:1.975,hat ? .24 : .12)
     cyl(bun,coat,0,0,0,.241,.077,.221)
     orb(bun,hair,0,.104,.024,.316,.291,.328)
   }else if(style===4){
@@ -212,11 +243,16 @@ export function person(g,look=0,profile={}){
     }
   }
   if(woman){
-    for(const d of [-1,1]){
-      orb(body,yellow,d*.177,1.696,0,.048,.067,.046)
-      box(body,hair,d*.082,1.751,-.163,.056,.012,.014).rotation.z=d*.18
-    }
+    for(const d of [-1,1])box(body,hair,d*.082,1.751,-.163,.056,.012,.014).rotation.z=d*.18
     box(body,0x9e4947,0,1.661,-.16,.062,.015,.013)
+  }
+  if(jewel&1)for(const d of [-1,1]){
+    orb(body,yellow,d*.177,1.696,0,.048,.067,.046)
+    if(woman)orb(body,yellow,d*.18,1.63,0,.04,.05,.04)
+  }
+  if(jewel&2){
+    for(let i=-3;i<=3;i++)orb(body,yellow,.17*Math.sin(i*.42),1.535-.012*Math.abs(i),-.15*Math.cos(i*.42)-.02,.036,.036,.036)
+    orb(body,0xd8f3ff,0,1.47,-.19,.06,.07,.04)
   }
   for(let i=0;!style&&i<11;i++){
     const a=2.4*i
@@ -235,16 +271,51 @@ export function person(g,look=0,profile={}){
     cyl(body,ink,0,1.922,0,.452,.167,.437)
     orb(body,coat,0,1.999,0,.448,.201,.445)
     orb(body,ink,0,1.86,-.188,.387,.054,.336)
+  }else if(gear===4){
+    for(const side of [-1,1]){
+      orb(body,0xcfe9f2,.079*side,1.738,-.172,.12,.08,.03)
+      box(body,ink,.079*side,1.779,-.18,.13,.018,.016)
+      box(body,ink,.079*side,1.699,-.18,.11,.014,.016)
+      box(body,ink,.172*side,1.765,-.09,.012,.018,.18)
+    }
+    box(body,ink,0,1.745,-.182,.05,.016,.016)
+  }else if(gear===5){
+    const beret=orb(body,0x7a2335,.04,2.03,.01,.5,.16,.48)
+    beret.rotation.z=-.2
+    cyl(body,0x7a2335,0,1.95,0,.41,.06,.4)
+    cyl(body,ink,-.01,2.11,.01,.03,.05,.03)
+  }else if(gear===6){
+    cyl(body,0xe7cf8f,0,1.93,0,.92,.025,.9)
+    cyl(body,0xe7cf8f,0,2.02,0,.43,.2,.43)
+    orb(body,0xe7cf8f,0,2.11,0,.43,.08,.43)
+    cyl(body,coat,0,1.97,0,.445,.06,.445)
   }
-  // Folded hood and a diagonal canvas satchel.
-  form(body,coat,[[1.246,.155,.095,.205],[1.386,.419,.205,.204],[1.524,.563,.291,.137],[1.584,.441,.246,.13]])
-  orb(body,0x885317,0,1.567,.191,.321,.082,.141)
-  const bag=group(body,-.042,1.154,.218);bag.rotation.z=.62
-  box(body,trim,0,1.216,.201,.079,.767,.044).rotation.z=-.612
-  box(body,trim,.171,1.449,.23,.089,.059,.042).rotation.z=-.612
-  form(bag,trim,[[-.097,.31,.095],[-.06,.388,.149],[.078,.387,.154],[.116,.319,.113]])
-  box(bag,0x5c4a4b,0,.039,.076,.304,.015,.013)
-  box(bag,white,.082,-.029,.076,.073,.034,.014)
+  // Folded hood, then the bag: 0 canvas satchel, 1 handbag, 2 shoulder bag, 3 none.
+  if(hoodie){
+    form(body,coat,[[1.246,.155,.095,.205],[1.386,.419,.205,.204],[1.524,.563,.291,.137],[1.584,.441,.246,.13]])
+    orb(body,0x885317,0,1.567,.191,.321,.082,.141)
+  }
+  if(bagType===0){
+    const bag=group(body,-.042,1.154,.218);bag.rotation.z=.62
+    box(body,trim,0,1.216,.201,.079,.767,.044).rotation.z=-.612
+    box(body,trim,.171,1.449,.23,.089,.059,.042).rotation.z=-.612
+    form(bag,trim,[[-.097,.31,.095],[-.06,.388,.149],[.078,.387,.154],[.116,.319,.113]])
+    box(bag,0x5c4a4b,0,.039,.076,.304,.015,.013)
+    box(bag,white,.082,-.029,.076,.073,.034,.014)
+  }else if(bagType===1){
+    // A small handbag hanging from the right hand.
+    const purse=group(arms[1],.02,-.74,-.08)
+    box(purse,0x8c2f3c,0,-.1,0,.11,.2,.27)
+    box(purse,0x6a2230,0,-.03,0,.115,.05,.275)
+    box(purse,yellow,-.06,-.04,0,.012,.03,.05)
+    for(const z of [-.08,.08])box(purse,0x6a2230,0,.05,z,.02,.14,.02)
+  }else if(bagType===2){
+    // A tote over the left shoulder, hanging at the hip.
+    const tote=group(arms[0],-.17,-.42,.02)
+    form(tote,0xc98a4e,[[-.17,.1,.36],[.15,.09,.4]])
+    box(tote,0x5a3a2a,-.05,.06,0,.004,.05,.4)
+    for(const z of [-.1,.1])box(tote,0x5a3a2a,.06,.3,z,.03,.32,.04).rotation.z=-.35
+  }
   o.userData.outline=()=>{
     const parts=[]
     o.traverse(m=>{if(m.isMesh&&m.scale.y>.12)parts.push(m)})
