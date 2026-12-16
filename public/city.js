@@ -5,6 +5,7 @@ import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
 import {pistes} from './slopes.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler,bodywork} from './traffic.js'
+import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
@@ -430,6 +431,8 @@ function roads(t,heightAt,stolen,fallen){
               const dt=Math.max(0,time-last)
               const gap=clearance(actor.position,actor.rotation.y,type==='Van',obstacles)
               car.speed=travelSpeed(car.speed,dt,gap)
+              // Shot tyres (B872) hold the car to a limp.
+              if(car.tyres)car.speed=Math.min(car.speed,speed*tyreEffect(car.tyres).speed)
               held+=dt*(1-car.speed/speed)
               if(gap<.15){
                 if(!honkAt)honkAt=time+1.6

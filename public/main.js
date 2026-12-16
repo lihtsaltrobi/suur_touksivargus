@@ -1,4 +1,5 @@
-import {T,box,cyl,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
+import {T,box,cyl,orb,group,person,vehicle,flats,crate,sign,dispose,batch,ink,white,mint} from './art.js'
+import {wheelSpots,wheelHit} from './tyres.js'
 import {city,inside,distance as lineDistance,solid,local,station,hospital,barber} from './city.js'
 import {crimes,grabbed,bail,threatAngle,response,escalate} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
@@ -194,6 +195,10 @@ function receive(e,by){
     if(e.feed.fists===true&&e.feed.by===net.id){ko();toast('KO · '+w.name(by))}
   }
   if(e.dodged===net.id)toast(w.name(by)+' dodged')
+  if(e.tyre?.to===net.id&&!w.game&&wheelSpots[p.ride]&&!cab.riding&&[0,1,2,3].includes(e.tyre.wheel)&&!(p.tyres>>e.tyre.wheel&1)){
+    p.tyres=(p.tyres||0)|1<<e.tyre.wheel;sound.pop(0);net.update()
+    toast('Flat tyre · '+w.name(by))
+  }
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
   if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)
@@ -405,6 +410,7 @@ function shoot(){
   }
   heat+=(heatUp(heat)-heat)*g.heat
   trace(rays,g.tone)
+  if(!w.game)for(const ray of rays)shootTyre(ray)
   // One message per player hit. The first one also carries the traces.
   const struck=[...hits].filter(([q])=>q.id!=null),shot={trace:rays[0],w:index}
   if(rays.length>1)shot.traces=rays.slice(1)
@@ -414,6 +420,39 @@ function shoot(){
   const kick=recoil(exact)*g.kick
   pitch-=kick;kicked+=kick*.75
   for(const [target,{n,head}] of hits)strike(target,head,hitDamage(index,n,head)/25)
+}
+// B872: a bullet passing through a tyre flattens it. The first tyre along the
+// ray counts: another player's ride (that player's client owns its state), a
+// parked ride in the shared room state, a traffic car or a bus (both local).
+function tyreTargets(){
+  const list=[]
+  for(const q of w.others)if(wheelSpots[q.ride]&&!q.chill&&!together(q,p,net.id))list.push({v:{type:q.ride,x:q.x,y:q.y,z:q.z,a:q.a},player:q})
+  for(const v of rides)if(wheelSpots[v.type]&&distance(v)<90)list.push({v:{...v,y:floor(v.x,v.z)+.09},ride:v})
+  for(const t of town.tiles.values())for(const car of t.cars)if(!car.stolen&&distance(car.actor.position)<90)
+    list.push({v:{type:car.type,...car.actor.position,a:car.actor.rotation.y},car})
+  for(const bus of town.transit.live)if(bus.kind!==4&&distance(bus)<90)
+    list.push({v:{type:'Bus',...bus.parts[0].position,a:bus.parts[0].rotation.y},bus})
+  return list
+}
+function shootTyre(ray){
+  let best=null
+  for(const target of tyreTargets()){
+    const hit=wheelHit(target.v,ray)
+    if(hit&&!(best?.t<=hit.t))best={...target,...hit}
+  }
+  if(!best)return
+  const {wheel,player,ride,car,bus}=best,bit=1<<wheel
+  sound.pop(distance(best.v))
+  if(player){net.emit({tyre:{to:player.id,wheel}});return toast('Tyre · '+w.name(player.id))}
+  if(ride){
+    if(!(ride.tyres&bit))net.change({['ride:'+ride.id]:{...ride,tyres:(ride.tyres||0)|bit}})
+    return toast('Tyre shot flat')
+  }
+  const held=car||bus
+  if(held.tyres&bit)return
+  held.tyres=(held.tyres||0)|bit
+  flats(car?car.actor:bus.parts[0],car?car.type:'Bus',held.tyres)
+  toast('Tyre shot flat')
 }
 // What the shooter's own client does about a hit. Power 1 is one pistol bullet.
 function strike(target,head,power){
@@ -605,13 +644,13 @@ function syncActors(){
     online.add(id)
     let o=actors.get(id)
     const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,falling?q.fall:0,q.weapon||0,seatOf(q)?.with||0,label].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,q.tyres||0,falling?q.fall:0,q.weapon||0,seatOf(q)?.with||0,label].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
       if(q.ride==='Moto')o.bike=group(o)
-      if(q.ride)q.cab?taxiCar(o,q.wear):vehicle(o.bike||o,q.ride,q.color,q.wear)
+      if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres)
       if(falling)o.pose=tumble()
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
@@ -681,10 +720,10 @@ function objects(){
       if(depth>3)continue
       if(!v.sank)rides.push(v)
       live.add(v.id)
-      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi){
+      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi){
         if(parked.has(v.id))dispose(parked.get(v.id))
-        const ride=v.taxi?taxiCar(outside,v.wear):vehicle(outside,v.type,v.color,v.wear)
-        ride.wear=v.wear||0;ride.color=v.color;ride.taxi=!!v.taxi;parked.set(v.id,ride)
+        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):vehicle(outside,v.type,v.color,v.wear,v.tyres)
+        ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;parked.set(v.id,ride)
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z);o.rotation.y=v.a;o.rotation.x=depth*.24
     }
@@ -719,13 +758,13 @@ function dismount(crash=false,water=false){
   if(skiing(p.ride))return slope.off(crash)
   if(sinking)return
   sinking=water
-  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true}}
+  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true}}
   const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
   if(water)v.sank=net.now()
   const leave=()=>{
     sinking=false;trip=null
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
-    p.ride='';rideId='';p.turbo=p.cab=false;p.speed=p.wear=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=vehicleLook=0;delete p.gear;delete p.move;delete p.color
+    p.ride='';rideId='';p.turbo=p.cab=false;p.speed=p.wear=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=vehicleLook=0;delete p.gear;delete p.move;delete p.color
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
@@ -773,11 +812,11 @@ function pickup(){
 // the police take notice, twice over for a patrol car.
 function steal(car){
   const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
-  const ride={type:car.type,id,x,z,a,wear:0,color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true}}
+  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true}}
   net.change({['ride:'+id]:ride},()=>{
     if(patrol?.car===car)releasePatrol()
     town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,elapsed)
-    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0,turbo:false,color:ride.color,cab:!!car.taxi})
+    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,speed:0,turbo:false,color:ride.color,cab:!!car.taxi})
     offend(crimes.theft);if(car.police)offend(crimes.theft)
     toast(car.taxi?'Driver thrown out · L for taxi fares':'Driver thrown out')
   },()=>toast('Could not take the car'))
@@ -844,12 +883,12 @@ function interact(){
   if(passing&&(!v||gap(passing)<distance(v)))return w.prompt('E','Steal car',()=>steal(passing))
   if(v?.wear===3)return w.prompt('E','Repair · €15',()=>{
     if(stats.money<15)return toast('Need €15')
-    net.change({['ride:'+v.id]:{...v,wear:0}},()=>{stats.money-=15})
+    net.change({['ride:'+v.id]:{...v,wear:0,tyres:0}},()=>{stats.money-=15})
   })
   if(v)return w.prompt('E',vehicles[v.type].label,()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
-      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi})
+      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi})
     },()=>toast('Ride unavailable'))
   })
   // Pet an animal only when no vehicle action applies.

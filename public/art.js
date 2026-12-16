@@ -1,5 +1,6 @@
 import {dyes,hats,jewelFor} from './appearance.js'
 import * as T from './vendor/three.module.min.js'
+import {wheelSpots} from './tyres.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -367,8 +368,9 @@ export function limitPaint(type,color){
   usedPaints.add(key)
   return color
 }
-export function vehicle(g,type,color=defaultPaint,wear=0){
+export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0){
   const o=model(g,type,limitPaint(type,color))
+  if(tyres)flats(o,type,tyres)
   if(wear>0){
     const crushed=group(o,0,0,-1.69)
     for(let i=0;i<wear;i++){
@@ -378,6 +380,26 @@ export function vehicle(g,type,color=defaultPaint,wear=0){
     }
     if(wear>=2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
     if(wear===3){o.scale.y=.68;o.rotation.z=.103}
+  }
+  return o
+}
+// B872: flat tyres. The baked body leans into the flat corners and each flat
+// gets a squashed tyre bulging on the road with its rim sunk low. Calling it
+// again (a traffic car shot twice) replaces the previous look.
+export function flats(o,type,mask){
+  const spot=wheelSpots[type]
+  if(!spot)return o
+  let {tilt,flat}=o.userData
+  flat?.removeFromParent()
+  if(!tilt){tilt=new T.Group();tilt.add(...o.children);o.add(tilt);o.userData.tilt=tilt}
+  const [track,front,rear,size]=spot,on=[0,1,2,3].filter(i=>mask>>i&1),count=f=>on.filter(f).length
+  const l=count(i=>!(i&1)),r=on.length-l,back=count(i=>i>1),ahead=on.length-back
+  tilt.rotation.z=(l-r)*.06/track;tilt.rotation.x=(back-ahead)*.06/(rear-front);tilt.position.y=-.03*on.length
+  flat=o.userData.flat=group(o)
+  for(const i of on){
+    const x=(i&1?1:-1)*(track+.02),z=i<2?front:rear
+    cyl(flat,ink,x,size*.2,z,size*.4,.34,size*1.14).rotation.z=1.57
+    cyl(flat,0x9aa3ad,x*1.02,size*.36,z,size*.56,.3,size*.56).rotation.z=1.57
   }
   return o
 }

@@ -1,6 +1,7 @@
 import {T,box,cyl,group,sign,batch,dispose,ink,white} from './art.js'
 import {route,point,pose,nearest,advance,nextStop} from './transit.js'
 import {clearance} from './spacing.js'
+import {tyreEffect} from './tyres.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset, top speed.
@@ -110,7 +111,8 @@ export function fleet(root,heightAt,wires){
         const f=point(v.r,v.d-2.55,v.k.side)
         const own=new Set(v.pieces)
         const gap=clearance({x:f.x,y:v.y,z:f.z},Math.atan2(-f.dx,-f.dz),true,obstacles.filter(o=>!own.has(o)))
-        v.state=advance(v,v.r,dt,gap,v.k.top)
+        // A bus with shot tyres (B872) limps along.
+        v.state=advance(v,v.r,dt,gap,v.k.top*tyreEffect(v.tyres).speed)
         place(v)
         if(v.state==='end'||!v.rider&&Math.hypot(v.x-px,v.z-pz)>460){dispose(v.g);live.splice(i,1)}
       }

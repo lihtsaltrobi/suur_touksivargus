@@ -39,7 +39,7 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,blips:0,munches:0,buzz:0,ride:'',engine:0,pitch:0,screech:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,blips:0,munches:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,stepFilter,stepGain,button,next=0
@@ -161,6 +161,19 @@ export function shot(metres,tone=1){
     envelope(gain.gain,t,.55*level,.14,.001)
     filter.connect(gain);osc.connect(gain);gain.connect(master)
     burst(.15,filter);osc.start(t);osc.stop(t+.12)
+  }catch{}
+}
+// B872: a tyre shot flat is a sharp crack and a short falling hiss of air.
+export function pop(metres){
+  const level=shotLevel(metres)
+  if(!level)return
+  state.pops++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+    filter.type='highpass';filter.frequency.setValueAtTime(3200,t);filter.frequency.exponentialRampToValueAtTime(900,t+.7)
+    envelope(gain.gain,t,.5*level,.75,.002)
+    filter.connect(gain);gain.connect(master);burst(.8,filter)
   }catch{}
 }
 // A rising two-note chime for an incoming phone message.

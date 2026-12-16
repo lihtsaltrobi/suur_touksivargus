@@ -1,6 +1,6 @@
 // Takso: green taxis in traffic, and one the player can order to a map pin.
 // The route search and the fare are pure so node tests can check them.
-import {T,box,vehicle,dispose} from './art.js'
+import {T,box,vehicle,flats,dispose} from './art.js'
 
 export const green=0x27c46f,lane=1.52,cruise=15
 // €3 to get in and €1 for every full 100 m driven.
@@ -151,14 +151,14 @@ function roofSign(){
   return roof={geo:new T.PlaneGeometry(.78,.22),mat:new T.MeshBasicMaterial({map})}
 }
 // A green car with a TAKSO roof light, facing -z like every vehicle.
-export function cab(g,wear=0){
+export function cab(g,wear=0,tyres=0){
   const o=vehicle(g,'Car',green,wear)
   box(o,0xfafff6,0,1.6,.1,.82,.2,.3)
   const {geo,mat}=roofSign()
   for(const side of [-1,1]){
     const m=new T.Mesh(geo,mat);m.position.set(0,1.62,.1+side*.16);m.rotation.y=side<0?Math.PI:0;o.add(m)
   }
-  return o
+  return tyres?flats(o,'Car',tyres):o
 }
 
 // The ordered taxi for one player. It is local to this session; others see
@@ -227,7 +227,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       if(!drive({x:q.x,z:q.z},pin)){clear();return toast('The taxi finds no way there')}
       phase='ride';ridden=0;tries=0;timer=0
       dispose(car);car=null
-      Object.assign(p,{ride:'Car',cab:true,wear:0,speed:0,x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)})
+      Object.assign(p,{ride:'Car',cab:true,wear:0,tyres:0,speed:0,x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)})
       toast('Takso · to the pin · up to €'+quote)
     },
     leave(){if(phase==='ride')getOut('Got out early')},

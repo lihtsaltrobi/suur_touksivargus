@@ -33,7 +33,8 @@ export function watchCheats(codes,later=setTimeout,cancel=clearTimeout){
 export function applyCheat(stats,p){
   stats.health=100
   stats.money+=250000
-  if(p.ride)p.wear=0
+  // B872: the repair also pumps up shot tyres.
+  if(p.ride)p.wear=p.tyres=0
 }
 // MOTHERLODE: money only.
 export function applyMotherlode(stats){stats.money+=100000}

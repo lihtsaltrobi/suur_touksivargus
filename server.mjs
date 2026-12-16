@@ -2,6 +2,7 @@ import {pickupAllowed,inReach} from './public/air-rules.js'
 import {popPoint,caught,recharge} from './public/pop-rules.js'
 import {appearance} from './public/appearance.js'
 import {contact,vehicles} from './public/motion.js'
+import {wheelSpots,validTyres} from './public/tyres.js'
 import http from 'node:http'
 import {gunzipSync} from 'node:zlib'
 import {readFile,readdir} from 'node:fs/promises'
@@ -119,6 +120,8 @@ sockets.on('connection',s=>{
         lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
         swimming:r==='city'&&!ride&&!!m.pos.swimming,
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
+        // B872: flat tyres, one bit a wheel, only on a four-wheeled ride (not p.flat: that is the apartment).
+        tyres:ride&&wheelSpots[ride]&&validTyres(m.pos.tyres)?m.pos.tyres:0,
         weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
         cab:ride==='Car'&&m.pos.cab===true,
         // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
@@ -229,9 +232,9 @@ sockets.on('connection',s=>{
       send(s,{apartment:{op,flat:p.flat,error,layout:buy?layout:undefined}})
       return
     }
-    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.boom)){
-      const victim=m.event.hit||m.event.droneHit?.id
-      const target=victim&&[...peers.values()].find(q=>q.id===victim&&q.room==='city')
+    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.boom||m.event.tyre)){
+      const victim=m.event.hit??m.event.droneHit?.id??m.event.tyre?.to
+      const target=victim!==undefined&&victim!==null&&[...peers.values()].find(q=>q.id===victim&&q.room==='city')
       if(p.chill||target?.chill)return
       if(p.changing)p.changing=0
       if(target?.changing)target.changing=0

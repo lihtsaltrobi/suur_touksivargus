@@ -12,6 +12,7 @@ export const vehicles={
   SUV:{speed:22,r:1,length:1.35,wheelbase:2.9,mass:2000,power:120,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
   Estate:{speed:23,r:.95,length:1.4,wheelbase:2.85,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'}
 }
+import {tyreEffect} from './tyres.js'
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const G=9.81
 // surface is 1 on a road; off it (grass, sand, verges) the top speed and
@@ -49,8 +50,10 @@ function car(p,throttle,steer,brake,dt,grade,surface){
   const spec=vehicles[p.ride],m=spec.mass,L=spec.wheelbase
   const a=L*(1-spec.front),b=L*spec.front,Iz=m*a*b*1.1
   const mu=spec.grip*(.3+.7*surface)
-  const limit=spec.speed*(1-(p.wear||0)*.24)*surface
-  const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)
+  // B872: flat tyres cut speed and power, drag, and grip on their corner.
+  const flat=tyreEffect(p.tyres||0),muF=mu*(flat.grip[0]+flat.grip[1])/2,muR=mu*(flat.grip[2]+flat.grip[3])/2
+  const limit=spec.speed*(1-(p.wear||0)*.24)*surface*flat.speed
+  const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)*flat.power
   const input=clamp(steer,-1,1),hand=!!brake
   let vx=p.speed||0,vy=p.side||0,r=p.yaw||0,ax=p.ax||0,turn=0,skid=0,X=0,Y=0
   let gear=p.gear?clamp(p.gear,-1,spec.gears):1,shift=p.shift||0
@@ -69,7 +72,14 @@ function car(p,throttle,steer,brake,dt,grade,surface){
     // A little automatic countersteer catches a slide unless the handbrake is on.
     const rearSlip=Math.atan2(-(vy-b*r),Math.max(u,1))
     const assist=hand?0:clamp(rearSlip*.5,-.25,.25)*(u>5?1:0)
-    const delta=clamp(p.steer*lock-assist*dir,-.6,.6)
+    // A flat tyre drags its corner back, which pulls the car to that side, and
+    // its flattened tread wobbles the nose once per wheel turn.
+    let bias=0
+    if(flat.n){
+      p.wobble=((p.wobble||0)+u*h/.36)%(2*Math.PI)
+      bias=(flat.pull+flat.wobble*Math.sin(p.wobble))*Math.min(1,u/4)*dir
+    }
+    const delta=clamp(p.steer*lock-assist*dir+bias,-.6,.6)
     // Gearbox: shift up near the limiter, down when the engine would lug.
     const reverse=throttle<0&&vx<.5||vx<-.5&&throttle<=0
     if(reverse)gear=-1
@@ -98,7 +108,7 @@ function car(p,throttle,steer,brake,dt,grade,surface){
       brakeF=-dir*spec.brake*m*.65*Math.max(0,1-Math.abs(input)*1.5);drive=0
     }
     // Resistance: rolling, air, engine braking off the throttle, more off the road.
-    const roll=(.015+(1-surface)*.12)*m*G+.45*u*u+(want||gear<0?0:m*(.35+.5*Math.min(1,rev)))
+    const roll=(.015+(1-surface)*.12+flat.drag)*m*G+.45*u*u+(want||gear<0?0:m*(.35+.5*Math.min(1,rev)))
     let resist=-dir*roll
     if(u>cap+.05)resist-=dir*m*Math.min(6,(u-cap)/h)
     if(!stopping&&!locked&&u>.2)resist-=m*G*clamp(grade,-.4,.4)
@@ -109,26 +119,26 @@ function car(p,throttle,steer,brake,dt,grade,surface){
     // Traction control keeps the driven wheels just below wheelspin, except
     // in the sports car, which can spin its rear wheels a little and slide.
     const tc=spec.spin&&gear>0?1.12:.95
-    driveF=clamp(driveF,-tc*mu*Ff,tc*mu*Ff);driveR=clamp(driveR,-tc*mu*Fr*rearGrip,tc*mu*Fr*rearGrip)
+    driveF=clamp(driveF,-tc*muF*Ff,tc*muF*Ff);driveR=clamp(driveR,-tc*muR*Fr*rearGrip,tc*muR*Fr*rearGrip)
     // Wheel-plane velocities and slip angles.
     const cos=Math.cos(delta),sin=Math.sin(delta),vyf=vy+a*r,vyr=vy-b*r
     const longF=vx*cos+vyf*sin,latF=-vx*sin+vyf*cos
     const slipF=Math.atan2(latF,Math.max(Math.abs(longF),1)),slipR=Math.atan2(vyr,Math.max(u,1))
     // Friction circle: longitudinal force first, the side force gets what is left.
-    function axle(load,fx,slip){
+    function axle(load,fx,slip,mu){
       const max=mu*load
       let fy=-max*tyre(slip),spin=0
       if(Math.abs(fx)>max){const over=Math.abs(fx)/max-1;spin=Math.min(1,over*4);fx=Math.sign(fx)*max*.9;fy*=Math.max(.35,1-3*over)}
       else fy=Math.sign(fy)*Math.min(Math.abs(fy),Math.sqrt(max*max-fx*fx))
       return [fx,fy,Math.max(spin,clamp(Math.abs(slip)/peakSlip-1,0,1))]
     }
-    const [fxf,fyf,sf]=axle(Ff,driveF+brakeF,slipF)
+    const [fxf,fyf,sf]=axle(Ff,driveF+brakeF,slipF,muF)
     let fxr,fyr,sr
     if(locked){
       // A locked rear axle slides: its whole friction force opposes its sliding velocity.
-      const v=Math.hypot(vx,vyr),k=mu*.55*Fr/Math.max(v,.5)
+      const v=Math.hypot(vx,vyr),k=muR*.55*Fr/Math.max(v,.5)
       fxr=-vx*k;fyr=-vyr*k;sr=clamp(v/6,0,1)
-    }else[fxr,fyr,sr]=axle(Fr*rearGrip,driveR+brakeR,slipR)
+    }else[fxr,fyr,sr]=axle(Fr*rearGrip,driveR+brakeR,slipR,muR)
     const Fx=fxf*cos-fyf*sin+fxr+resist,Fy=fxf*sin+fyf*cos+fyr
     const before=vx
     // Below walking pace, and when reversing, the tyres just roll where they

@@ -1,4 +1,5 @@
 import {vehicles} from '../public/motion.js'
+import {validTyres} from '../public/tyres.js'
 import {weapons,drone,grenade as bomb} from '../public/weapons.js'
 import {validTable} from '../public/plugins/poker/rules.js'
 
@@ -15,7 +16,8 @@ export const playerName=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,'').repla
 const point=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.max(Math.abs(o.x),Math.abs(o.z))<500000
 // Shots and grenades are drawn by every client: fixed-length lists of finite numbers only.
 const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite)
-export const validShots=({trace,traces,grenade,bomb,boom,w})=>(!trace||numbers(trace,6))&&
+export const validShots=({trace,traces,grenade,bomb,boom,w,tyre})=>(!trace||numbers(trace,6))&&
+  (tyre===undefined||!!tyre&&typeof tyre==='object'&&[0,1,2,3].includes(tyre.wheel)&&Number.isSafeInteger(tyre.to))&&
   (w===undefined||Number.isInteger(w)&&w>=0&&w<weapons.length)&&
   (traces===undefined||!!trace&&Array.isArray(traces)&&traces.length<=8&&traces.every(ray=>numbers(ray,6)))&&
   (!grenade||numbers(grenade,6))&&(!bomb||numbers(bomb,6))&&(!boom||numbers(boom,3))
@@ -53,7 +55,7 @@ export function validState(room,v){
   if(room==='city')return Object.entries(v).every(([key,o])=>point(o)&&(
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&Object.hasOwn(vehicles,o.type)&&
-      (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.wear===undefined||[0,1,2,3].includes(o.wear))&&(o.color===undefined||validColor(o.color))&&Number.isFinite(o.a)))
+      (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.wear===undefined||[0,1,2,3].includes(o.wear))&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&Number.isFinite(o.a)))
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&
     (v.teams===undefined||v.teams&&Object.values(v.teams).every(t=>t===0||t===1))&&Number.isFinite(v.end)&&
     (v.round===undefined||Number.isSafeInteger(v.round))
