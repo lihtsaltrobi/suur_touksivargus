@@ -215,12 +215,12 @@ function syncActors(){
     online.add(id)
     let o=actors.get(id)
     const label=q===p?'':q.name||'P'+id,age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
-    const style=[q.look,q.profile?.model,q.profile?.skin,q.profile?.hair,q.profile?.hairColor,q.profile?.gear,q.ride,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
+    const style=[q.look,q.profile?.model,q.profile?.skin,q.profile?.hair,q.profile?.hairColor,q.profile?.gear,q.ride,q.color,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
     if(o?.style!==style){
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
       if(q.ride==='Moto')o.bike=group(o)
-      if(q.ride)vehicle(o.bike||o,q.ride,undefined,q.wear)
+      if(q.ride)vehicle(o.bike||o,q.ride,q.color,q.wear)
       if(falling)o.pose=tumble()
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
@@ -256,10 +256,10 @@ function objects(){
     for(const v of vehicles.values()){
       if(distance(v)>120||net.players.some(q=>q.id===v.owner)||rideId===v.id)continue
       rides.push(v);live.add(v.id)
-      if(parked.get(v.id)?.wear!==(v.wear||0)){
+      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.color!==v.color){
         if(parked.has(v.id))dispose(parked.get(v.id))
-        const ride=vehicle(outside,v.type,undefined,v.wear)
-        ride.wear=v.wear||0;parked.set(v.id,ride)
+        const ride=vehicle(outside,v.type,v.color,v.wear)
+        ride.wear=v.wear||0;ride.color=v.color;parked.set(v.id,ride)
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09,v.z);o.rotation.y=v.a
     }
@@ -277,9 +277,9 @@ function objects(){
 }
 const down=()=>p.fall&&net.now()-p.fall<1650
 function dismount(crash=false){
-  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0}
+  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color}
   const leave=()=>{
-    p.ride='';rideId='';p.speed=p.wear=p.steer=p.lean=vehicleLook=0
+    p.ride='';rideId='';p.speed=p.wear=p.steer=p.lean=vehicleLook=0;delete p.color
     for(const dir of [1,-1]){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
@@ -309,14 +309,14 @@ function pickup(){
 // the police take notice, twice over for a patrol car.
 function steal(car){
   const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
-  const ride={type:car.type,id,x,z,a,wear:0,owner:net.id}
+  const ride={type:car.type,id,x,z,a,wear:0,color:car.color,owner:net.id}
   net.change({['ride:'+id]:ride},()=>{
     if(patrol?.car===car)releasePatrol()
     town.steal(car.id);net.emit({stolen:car.id})
     const driver=person(outside,car.id.length%4)
     driver.position.set(x+Math.cos(a)*1.7,floor(x,z),z-Math.sin(a)*1.7);driver.rotation.y=a
     tumble()(driver,1.1);setTimeout(()=>dispose(driver),4000)
-    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0})
+    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0,color:car.color})
     offend(crimes.theft);if(car.police)offend(crimes.theft)
     toast('Driver thrown out')
   },()=>toast('Could not take the car'))
@@ -357,7 +357,7 @@ function interact(){
   })
   if(v)return w.prompt('E',vehicles[v.type].label,()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
-      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0})
+      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0,color:v.color})
     },()=>toast('Ride unavailable'))
   })
   if([...blocks.values()].some(o=>distance(o.position)<2.7))return w.prompt('F','Pick up crate',pickup)
@@ -450,7 +450,8 @@ function ride(dt,forward,steer,brake){
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
-    steer,brake,grade,surface:w.game||town.onRoad(p.x,p.z)?1:offRoad,walkers:elapsed>=nextReport?walkers:[],
+    // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
+    steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:offRoad,walkers:elapsed>=nextReport?walkers:[],
     onContact({id,x,y,z},hit){
       nextReport=elapsed+.42
       sound.thud(hit.strength)

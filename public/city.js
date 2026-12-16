@@ -287,7 +287,7 @@ function roads(t,heightAt,stolen){
           if(walk)actor.scale.set(step.width,step.height,step.width)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
-          const car={actor,type,police,pursuit:false,stolen:false,id:[t.x,t.z,seed].join(',')}
+          const car={actor,type,police,color:police?0xf2f4f8:paint[seed%6],pursuit:false,stolen:false,id:[t.x,t.z,seed].join(',')}
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(police){
@@ -420,7 +420,7 @@ export function city(root,plugins){
     // True on a street or within a metre of its edge; the office plaza counts too.
     onRoad(x,z){
       if(Math.hypot(x,z)<36)return true
-      return (current(x,z)?.ways||[]).some(w=>distance(w.line,x,z)<w.width/2+1)
+      return (current(x,z)?.ways||[]).some(w=>distance(w.line,x,z)<w.width/2+3.5)
     },
     street(x,z){
       const stop=nearby(x,z,24)
