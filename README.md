@@ -2,6 +2,8 @@
 
 [Play on the shared server](https://touks.tammeristi.ee/) or host your own game. Pushes to main deploy automatically. Run tests locally as described below. See [production operations](deploy/README.md).
 
+For contributors, see the [board workflow and feature dependencies](docs/contributing.md).
+
 From this directory on a host with Node.js 22.13 or newer (built-in SQLite), run
 
 ```sh
