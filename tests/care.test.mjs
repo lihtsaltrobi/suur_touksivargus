@@ -1,0 +1,72 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {needs,needFor,begin,accept,cancel,follow,step,abandoned,reward,status,place,keep,lead,lost} from '../public/care-rules.js'
+
+const need=k=>needs.find(q=>q.kind===k)
+// One straight road along x at z=0, 10 m wide, and a short street across it.
+const ways=[{line:[[-200,0],[200,0]],width:10},{line:[[0,-200],[0,200]],width:4}]
+// The player walks a few metres ahead of the resident towards the goal.
+function lead3(t){
+  for(let i=0;i<4000&&t.phase==='help';i++){
+    const dx=t.goal.x-t.at.x,dz=t.goal.z-t.at.z,g=Math.hypot(dx,dz)||1
+    t=step(t,{x:t.at.x+dx/g*3,z:t.at.z+dz/g*3},.1)
+  }
+  return t
+}
+
+test('every need has a short talk, a thank-you, a neutral no and a pay',()=>{
+  assert.deepEqual(needs.map(q=>q.kind),['cross','home','bags','cat'])
+  for(const q of needs)assert.ok(q.lines.length>=2&&q.lines.length<=3&&q.thanks&&q.later&&q.pay>0&&q.who)
+  assert.equal(needFor(5),needs[1]);assert.equal(needFor(-1),needs[3])
+})
+test('a follower keeps its distance, stops when left behind and never outruns its pace',()=>{
+  assert.deepEqual(follow({x:0,z:0},{x:1,z:0},1),{x:0,z:0})
+  assert.deepEqual(follow({x:0,z:0},{x:lead+1,z:0},1),{x:0,z:0})
+  const a=follow({x:0,z:0},{x:5,z:0},1,1.3);assert.ok(Math.abs(a.x-1.3)<1e-9&&a.z===0)
+  const b=follow({x:0,z:0},{x:2,z:0},1,1.3);assert.ok(Math.abs(b.x-(2-keep))<1e-9)
+})
+test('walking someone across the road: only after accepting, done at the far verge',()=>{
+  const spot=place(need('cross'),ways,30,0,()=>0,()=>true,5,20)
+  assert.ok(spot&&Math.abs(spot.at.z)>5&&Math.sign(spot.goal.z)===-Math.sign(spot.at.z))
+  let t=begin(need('cross'),spot.at,spot)
+  assert.equal(step(t,spot.goal,1),t);assert.equal(status(t,spot.at),'')
+  t=accept(t);assert.equal(t.phase,'help');assert.match(status(t,spot.at),/üle tee/)
+  // Waiting on the far side, more than lead metres off, nobody follows.
+  assert.deepEqual(step(t,{x:spot.goal.x,z:spot.goal.z*2},1).at,t.at)
+  t=lead3(t)
+  assert.equal(t.phase,'done');assert.equal(reward(t),6)
+})
+test('walking someone home pays more for a longer walk and gives up when left far behind',()=>{
+  const spot=place(need('home'),ways,30,0,()=>.5,()=>true)
+  const d=Math.hypot(spot.goal.x-spot.at.x,spot.goal.z-spot.at.z)
+  assert.ok(d>=50&&d<=160,String(d))
+  let t=accept(begin(need('home'),spot.at,spot))
+  assert.equal(reward(t),10+Math.floor(d/40))
+  t=lead3(t)
+  assert.equal(t.phase,'done')
+  const u=accept(begin(need('home'),spot.at,spot))
+  assert.ok(!abandoned(u,{x:spot.at.x+10,z:spot.at.z})&&abandoned(u,{x:spot.at.x+lost+1,z:spot.at.z}))
+})
+test('dropped things and the lost cat are found, then handed back beside the resident',()=>{
+  const bags=place(need('bags'),ways,30,0,()=>0,()=>true,5,20)
+  assert.equal(bags.spots.length,3)
+  let t=accept(begin(need('bags'),bags.at,bags))
+  assert.match(status(t,bags.at),/korja kokku 3 asja/)
+  t=step(t,bags.spots[0],.1);assert.equal(t.carry,1)
+  for(const s of bags.spots)t=step(t,s,.1)
+  assert.equal(t.phase,'help');assert.match(status(t,{x:bags.at.x+20,z:bags.at.z}),/vii asjad/)
+  t=step(t,bags.at,.1);assert.equal(t.phase,'done')
+  const cat=place(need('cat'),ways,30,0,()=>0,()=>true,5,20)
+  let c=accept(begin(need('cat'),cat.at,cat))
+  const far=Math.hypot(cat.spots[0].x-cat.at.x,cat.spots[0].z-cat.at.z);assert.ok(far>=20&&far<=65)
+  assert.equal(step(c,cat.at,.1).phase,'help')
+  c=step(step(c,cat.spots[0],.1),cat.at,.1);assert.equal(c.phase,'done');assert.equal(reward(c),8)
+})
+test('giving up clears the task, and no spot is found inside buildings',()=>{
+  const spot=place(need('bags'),ways,30,0,()=>0,()=>true,5,20)
+  const t=cancel(accept(begin(need('bags'),spot.at,spot)))
+  assert.equal(t.phase,'off');assert.equal(status(t,spot.at),'');assert.equal(step(t,spot.at,.1),t)
+  assert.equal(place(need('cross'),ways,30,0,()=>0,()=>false),null)
+  // The narrow street alone is no road to walk someone across.
+  assert.equal(place(need('cross'),[ways[1]],0,30,()=>0,()=>true),null)
+})

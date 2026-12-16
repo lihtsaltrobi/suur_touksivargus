@@ -265,3 +265,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
   .touch #objective{top:104px;max-width:44vw}
   .touch #talkMenu{bottom:72px;max-width:44vw}
 }
+/* B928: the care task's own line under the objective, with a button to give it up. */
+#care{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(5% + 46px);max-width:45%;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 15px;border-radius:22px;background:#4a1f35ed;box-shadow:0 3px 9px #10253632;font-size:14px}
+#care[hidden]{display:none}#care button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}#care kbd{font-size:12px;min-width:18px}
+.touch #care{top:214px;max-width:calc(100vw - 150px);font-size:12px}
