@@ -211,7 +211,7 @@ export function render(ctx,style,seconds,out=ctx.destination){
 const browser=typeof window!=='undefined'
 const state={style:'off',bar:0,step:0,at:0,tick:0,skipped:0}
 try{state.style=browser?known(localStorage.getItem('music')):'off'}catch{}
-let gain=null,current=null,timer=0,button=null,noiseBuffer=null,owner=null
+let gain=null,current=null,timer=0,button=null,noiseBuffer=null,owner=null,hushed=false
 export const status=()=>({style:state.style,live:counts.live,started:counts.started,bar:state.bar,skipped:state.skipped})
 function retire(){
   if(!current)return
@@ -222,7 +222,7 @@ function retire(){
 }
 function tick(){
   const a=audio()
-  if(!a||state.style==='off')return
+  if(!a||state.style==='off'||hushed)return
   const {ctx,master}=a
   if(owner!==ctx){owner=ctx;gain=ctx.createGain();gain.gain.value=.35;gain.connect(master);noiseBuffer=makeNoise(ctx);current=null}
   const now=ctx.currentTime
@@ -255,6 +255,8 @@ export function choose(style){
   }
   show()
 }
+// A room with its own music (Triinu baar) hushes the chosen style without changing it.
+export function hush(on){hushed=!!on;if(hushed)retire()}
 export const cycle=()=>choose(nextStyle(state.style))
 // The HUD music button shows the style and cycles it on click.
 export function bind(el){

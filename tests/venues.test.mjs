@@ -33,7 +33,8 @@ test('the big map pulls far venues onto its rim',()=>{
 })
 test('venues are spread over the play area with names and icons',()=>{
   for(const g of games)assert.ok(g.manifest.icon,g.id)
-  const at=outdoor.map(g=>({...spot(g.manifest.at),g}))
+  // Venues in other rail cities (manifest.city) stand far from the office on purpose.
+  const at=outdoor.filter(g=>!g.manifest.city).map(g=>({...spot(g.manifest.at),g}))
   for(const a of at){
     const d=Math.hypot(a.x,a.z)
     assert.ok(d>150&&d<2500,a.g.id+' '+d)
