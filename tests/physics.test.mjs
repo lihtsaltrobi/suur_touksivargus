@@ -60,6 +60,22 @@ test('steering, coasting, braking and reverse depend on wheel speed',()=>{
   assert.ok(car.a<heading)
 })
 
+test('a motorbike banks smoothly into its turn, then straightens',()=>{
+  for(const steer of [-1,1]){
+    const p={ride:'Moto',x:0,y:0,z:0,a:0,speed:0}
+    const step=k=>drive(p,0,.02,[],[],{steer:k})
+    step(steer)
+    assert.equal(p.lean,0)
+    p.speed=12
+    step(steer)
+    assert.ok(steer*p.lean>0&&Math.abs(p.lean)<.15)
+    for(let i=0;i<30;i++)step(steer)
+    assert.ok(steer*p.a>0&&steer*p.lean>.6&&Math.abs(p.lean)<.69)
+    for(let i=0;i<75;i++)step(0)
+    assert.ok(Math.abs(p.lean)<.002)
+  }
+})
+
 test('pedestrian contact accounts for speed, side, height and travel direction',()=>{
   const car={ride:'Car',x:0,y:0,z:0,a:0,speed:14}
   const target={x:0,y:0,z:-2.3}

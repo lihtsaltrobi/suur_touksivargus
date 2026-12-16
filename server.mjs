@@ -89,6 +89,7 @@ sockets.on('connection',s=>{
       if(!['city',...plugins].includes(r)||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
       Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:['Bolt','Car','Van','Moto'].includes(ride)?ride:'',
         health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
+        lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name)})

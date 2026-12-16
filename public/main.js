@@ -147,10 +147,11 @@ function syncActors(){
     if(o?.style!==style){
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
-      if(q.ride)vehicle(o,q.ride,undefined,q.wear)
+      if(q.ride==='Moto')o.bike=group(o)
+      if(q.ride)vehicle(o.bike||o,q.ride,undefined,q.wear)
       if(falling)o.pose=tumble()
       if(!enclosed(q.ride)){
-        o.body=person(o,q.look);o.body.userData.outline()
+        o.body=person(o.bike||o,q.look);o.body.userData.outline()
         o.body.position.y=q.ride==='Moto'?-.016:q.ride?.23:0
       }
       if(q.carry)crate(o).position.set(0,.76,-.88)
@@ -162,6 +163,7 @@ function syncActors(){
       o.position.set(q.x,q.y,q.z)
     }
     if(o.bar)updateBar(o,q.health??100)
+    if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p?1:.45)
     if(o.pose)o.pose(o.body,age)
@@ -205,7 +207,7 @@ const down=()=>p.fall&&net.now()-p.fall<1650
 function dismount(crash=false){
   const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0}
   const leave=()=>{
-    p.ride='';rideId='';p.speed=p.wear=p.steer=vehicleLook=0
+    p.ride='';rideId='';p.speed=p.wear=p.steer=p.lean=vehicleLook=0
     for(const dir of [1,-1]){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}

@@ -23,6 +23,14 @@ export function controls(p,throttle,steer,brake,dt,grade=0){
   p.steer=(p.steer||0)+(clamp(steer,-1,1)-(p.steer||0))*(1-Math.exp(-9*dt))
   const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase
   const grip=8/Math.max(1,Math.abs(p.speed))
+  if(p.ride==='Moto'){
+    // Bank into the turn, then derive curvature from the lateral acceleration.
+    const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)
+    p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-8*dt))
+    if(Math.abs(p.speed)<.1)return 0
+    const limit=Math.min(grip,Math.abs(p.speed)*Math.tan(.57)/spec.wheelbase)
+    return clamp(9.81*Math.tan(p.lean)/p.speed,-limit,limit)*dt
+  }
   return clamp(yaw,-grip,grip)*dt
 }
 
