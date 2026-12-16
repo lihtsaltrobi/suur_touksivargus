@@ -15,6 +15,26 @@ export function terrain(tile,x,z){
     : h(1,1)*(a+b-1)+h(1,0)*(1-b)+h(0,1)*(1-a)
 }
 
+// The height of a bridge deck at a point, or null off every bridge. A deck
+// runs level from one end of its OpenStreetMap way to the other, so a road
+// over a railway cutting or a river stays up where the ground model dips.
+export function deck(tile,x,z){
+  for(const {line,width,bridge} of tile.ways){
+    if(!bridge)continue
+    const reach=width/2+.8
+    for(let i=1;i<line.length;i++){
+      const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
+      if(len2<.01)continue
+      const f=T.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1)
+      if(Math.hypot(x-ax-dx*f,z-az-dz*f)>reach)continue
+      const start=terrain(tile,...line[0]),end=terrain(tile,...line.at(-1))
+      const along=(i-1+f)/(line.length-1)
+      return start+(end-start)*along
+    }
+  }
+  return null
+}
+
 // Cut a strip at the same grid edges as the terrain. No flat highway slabs
 // floating above steep streets or disappearing inside a hill.
 function clip(poly,distance){

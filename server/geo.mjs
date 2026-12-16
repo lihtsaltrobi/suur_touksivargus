@@ -37,7 +37,7 @@ function streets(i,j){
       for(const {tags,geometry} of json.elements){
         if(!geometry?.length||!tags)continue
         const line=geometry.map(p=>project([p.lon,p.lat]))
-        if(tags.highway)ways.push({line,name:tags.name,width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:tags.highway==='service'?4:7})
+        if(tags.highway)ways.push({line,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:tags.highway==='service'?4:7})
         else blocks.push({line,h:parseFloat(tags.height)||Number(tags['building:levels'])*3.2||10})
       }
       return {ways,blocks}
