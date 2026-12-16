@@ -1,10 +1,42 @@
 import {T} from './art.js'
 
+export function architecture(line,h,address){
+  const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
+  const kind=address?.[4],material=address?.[5]
+  const oldTown=Math.hypot((x-640)*1.3,z+90)<535
+  let style=[0,1,2,3,5,8,9,10,11][seed%9]
+  if(kind==='industrial'||kind==='warehouse'||kind==='garage')style=12
+  else if(kind==='office'||material==='glass'||h>30)style=4
+  else if(material==='wood')style=8+seed%2
+  else if(material==='brick')style=0
+  else if(oldTown)style=10+seed%2
+  else if(kind==='apartments'||material==='concrete'||h>=15)style=seed%2?5:13
+  else if(kind==='house'||kind==='detached')style=[0,1,3,8,9][seed%5]
+  const shop=kind==='retail'||kind==='commercial'||(!kind&&h>8&&seed%5===0)
+  return {style,shop,roof:oldTown?14:[14,15,7][seed%3],pitched:h>=4&&h<15&&![4,5,12,13].includes(style)&&seed%5!==0}
+}
+
+// Use a ridge only on a near-rectangular plan. Sample the same two
+// slopes for the character's feet; complex footprints keep their flat roof.
+export function pitchedRoof(points,h,top){
+  if(points.length!==4)return
+  let [a,b,c,d]=points
+  if(a.distanceTo(b)>a.distanceTo(d))[a,b,c,d]=[b,c,d,a]
+  const width=a.distanceTo(b),length=a.distanceTo(d)
+  if(width<4||length>50||a.clone().add(c).sub(b).sub(d).length()>.24)return
+  const dx=(b.x-a.x)/width,dz=(b.y-a.y)/width
+  if(Math.abs((d.x-a.x)*dx+(d.y-a.y)*dz)>.2)return
+  const rise=Math.min(width*.17,2.7,h*.29)
+  const left=a.clone().lerp(b,.5),right=c.clone().lerp(d,.5)
+  const height=(x,z)=>top-rise*Math.min(1,Math.abs((x-left.x)*dx+(z-left.y)*dz)*2/width)
+  return {height,eaves:top-rise,triangles:[[a,b,left],[d,c,right],[a,left,d],[left,right,d],[b,c,left],[left,c,right]]}
+}
+
 // Each strip repeats horizontally. The window count follows the wall length,
 // so a corner always lands between two windows. One shared atlas for all tiles.
 function streetAtlas(){
   const c=document.createElement('canvas')
-  c.width=512;c.height=1024
+  c.width=512;c.height=2048
   const ctx=c.getContext('2d')
   function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
   function glass(x,y,w,h,warm){
@@ -20,21 +52,37 @@ function streetAtlas(){
     rect('#252538',x+w*.48,y,5,h)
     rect('#0004',x,y,w,9)
   }
-  for(let strip=0;strip<8;strip++){
+  for(let strip=0;strip<16;strip++){
     ctx.save();ctx.translate(0,strip*128)
-    const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e'][strip]
+    const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e',
+      '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b34433','#397a76'][strip]
     rect(color,0,0,512,128)
-    if(strip<6)for(let y=0;y<128;y+=8){
+    if(strip===8||strip===9||strip===0)for(let y=0;y<128;y+=8){
       rect('#311f3421',0,y,512,1)
       if(!strip)for(let x=y%16?0:12;x<512;x+=24)rect('#ffe7c344',x,y,1,8)
     }
-    if(strip<7)for(let i=0;i<4;i++){
-      const x=i*128,w=strip===4?113:strip===6?104:54
-      const shop=strip===6,y=shop?22:24,h=shop?90:72
+    if(strip===12)for(let x=0;x<512;x+=13)rect('#19293c42',x,0,3,128)
+    if(strip===4||strip===13||strip===5)for(let x=0;x<512;x+=128)rect('#2837517a',x,0,4,128)
+    if(strip===10||strip===11)rect('#fff4cf',0,10,512,7)
+    if(strip!==7&&strip<14)for(let i=0;i<4;i++){
+      const x=i*128,w=[64,54,76,45,115,84,104,0,51,59,38,47,94,83][strip]
+      const shop=strip===6,y=shop?22:strip===12?30:strip===4?9:25,h=shop?90:strip===12?32:strip===4?107:strip>=10?81:69
       const left=x+64-w/2
       rect('#38213e44',left-7,y-7,w+20,h+20)
       glass(left,y,w,h,shop?i%2:i===2&&strip%2)
       rect('#eadfd2',left-9,y+h+5,w+18,5)
+      if(strip===8||strip===9)for(const edge of [x+9,x+100]){
+        rect('#f6e5bb',edge,y-5,19,h+10)
+        for(let l=0;l<h;l+=7)rect('#8d534e',edge+3,y+l,13,4)
+      }
+      if(strip===10||strip===11){
+        rect('#fff4cf',left-13,y-8,w+26,7);rect('#fff4cf',x+57,y-14,14,18)
+      }
+      if((strip===5||strip===13)&&i%2){
+        rect('#393c51',x+6,76,116,39)
+        rect(strip===5?'#ebbb7b':'#7ba1ae',x+8,80,112,30)
+        for(let j=12;j<118;j+=11)rect('#383048',x+j,78,3,34)
+      }
       if(shop){
         rect('#32283b',x,0,128,19)
         rect(i<2?'#b62d3e':'#247163',x,4,128,12)
@@ -52,20 +100,23 @@ let material
 export function facades(){
   const xyz=[],uv=[],indices=[]
   function wall(a,b,low,high,strip,bays){
-    const n=xyz.length/3,top=1-(strip+.02)/8,bottom=1-(strip+.98)/8
+    const n=xyz.length/3,top=1-(strip+.02)/16,bottom=1-(strip+.98)/16
     xyz.push(a[0],low,a[1],b[0],low,b[1],a[0],high,a[1],b[0],high,b[1])
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
   }
   return {
-    add(line,y,h,seed){
-      const floors=T.MathUtils.clamp(Math.round(h/3.35),1,60),rise=h/floors
-      const style=h>28?4:seed%6,roof=y+h
+    add(line,y,h,address){
+      const {style,shop,roof:color,pitched}=architecture(line,h,address)
       const points=line.map(([x,z])=>new T.Vector2(x,z))
       if(points[0].equals(points.at(-1)))points.pop()
-      const start=xyz.length/3
-      for(const tri of T.ShapeUtils.triangulateShape(points,[]))indices.push(...tri.map(i=>start+i))
-      for(const {x,y:z} of points){xyz.push(x,roof,z);uv.push(0,.0625)}
+      const slope=pitched&&pitchedRoof(points,h,y+h),roof=slope?.eaves??y+h
+      const floors=T.MathUtils.clamp(Math.round((roof-y)/3.35),1,60),rise=(roof-y)/floors
+      const triangles=slope?slope.triangles:T.ShapeUtils.triangulateShape(points,[]).map(t=>t.map(i=>points[i]))
+      for(const tri of triangles)for(const p of tri){
+        indices.push(xyz.length/3)
+        xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/16)
+      }
       for(let i=0;i<points.length;i++){
         const a=line[i],b=line[(i+1)%points.length]
         const width=points[i].distanceTo(points[(i+1)%points.length])
@@ -75,10 +126,11 @@ export function facades(){
         if(width<1.6||h<2.6){wall(a,b,y,roof,7,1);continue}
         for(let j=0;j<floors;j++){
           const bottom=y+j*rise
-          wall(a,b,bottom,bottom+rise,j===0&&h>8?6:style,bays)
+          wall(a,b,bottom,bottom+rise,j===0&&shop?6:style,bays)
         }
-        wall(a,b,roof,roof+.21,7,1)
+        wall(a,b,roof,roof+(slope?.09:.21),color,1)
       }
+      return slope?.height
     },
     finish(root){
       if(!xyz.length)return

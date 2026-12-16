@@ -1,3 +1,4 @@
+import {mapNames} from './addresses.js'
 import {nearby,stops} from './rail.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
 import {paintTag} from './graffiti.js'
@@ -119,7 +120,7 @@ export function hud(w,city,plugins){
   }
   $('keys').onclick=()=>show('Controls',
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
-    '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Hold <kbd>Space</kbd> at a wall to climb. Tap again to wall jump.</p>'+
+    '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off</p>'+
     '<p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
@@ -168,6 +169,7 @@ export function hud(w,city,plugins){
       c.restore()
     }
     c.restore()
+    mapNames(c,city.tiles,X,Z,large)
     function dot(u,v,fill,name,r=10){
       c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=3
       c.beginPath();c.arc(X(u),Z(v),r,0,Math.PI*2);c.fill();c.stroke()
@@ -238,16 +240,6 @@ export function hud(w,city,plugins){
       c.fillStyle=fill;c.textAlign='center';c.fillText(text,u,v+1);c.textAlign='start'
     }
     if(large){
-      for(const t of city.tiles.values()){
-        const names=new Set()
-        c.font='700 13px DM';c.lineWidth=3;c.strokeStyle='#253445';c.fillStyle='white'
-        for(const way of t.ways){
-          if(!way.name||names.has(way.name)||names.size>=7)continue
-          const [a,b]=way.line[0]
-          if(Math.hypot(a-base.x,b-base.z)<45)continue
-          c.strokeText(way.name,X(a),Z(b));c.fillText(way.name,X(a),Z(b));names.add(way.name)
-        }
-      }
       c.fillStyle='#172233';c.fillRect(15,15,230,61+plugins.length*27);c.fillStyle='white';c.font='900 19px DM';c.fillText('Toompuiestee 35',30,44)
       for(const [i,g] of plugins.entries()){
         c.fillStyle=color(g.manifest.color);c.fillRect(30,65+i*27,13,13)

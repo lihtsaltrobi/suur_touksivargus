@@ -63,6 +63,7 @@ const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 // Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
 let shoulder=.135,aimSide=0
+const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 const w={outside,p,stats,boostUntil:0,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
@@ -361,8 +362,12 @@ function interact(){
     },()=>toast('Ride unavailable'))
   })
   if([...blocks.values()].some(o=>distance(o.position)<2.7))return w.prompt('F','Pick up crate',pickup)
+  if(wall&&wall.h-p.y>1.3&&!keys.has('KeyT')){
+    const metres=Math.ceil(roof(wall,p.x,p.z)-p.y)
+    if(keys.has('Space')||!grounded)return w.prompt('Space','Ronin · '+metres+' m katuseni',()=>{})
+  }
   const spot=grounded&&net.online&&wallSpot(p,walls)
-  if(spot)return w.prompt('T','Graffiti',()=>{
+  if(spot)return w.prompt('T',wall?'Graffiti · hoia Space, et ronida':'Graffiti',()=>{
     releaseMouse()
     ui.graffiti((text,color)=>net.send({pos:p,spray:{...spot,text,color}}))
   })
@@ -502,15 +507,43 @@ function move(dt){
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   wall=null
   const cars=p.ride?[]:vehicleSolids()
+  // Probe directly ahead before axis separation can slide us sideways
+  // along a diagonal facade. Let go of W once attached to the wall.
+  if(!w.game&&!p.ride&&kick===0&&forward>=0&&!side){
+    const x=p.x-.75*sin,z=p.z-.75*cos
+    wall=walls.find(b=>!b.key&&b.h>p.y-.05&&inside(b,x,z,.05)&&!inside(b,p.x,p.z,0))
+    if(wall&&key('Space')){
+      const top=roof(wall,x,z)
+      if(top<=p.y+.62){
+        // Narrow facade colliders may share an edge with a separate roof.
+        for(const depth of [1.08,.75]){
+          const u=p.x-depth*sin,v=p.z-depth*cos
+          const landing=walls.find(b=>inside(b,u,v,0)&&Math.abs(roof(b,u,v)-top)<.42)
+          if(!landing)continue
+          const h=roof(landing,u,v)
+          if(walls.some(b=>b!==landing&&inside(b,u,v)&&roof(b,u,v)>h+.32))continue
+          Object.assign(p,{x:u,z:v,y:h});vy=0;air=0;grounded=true;wall=null
+          return
+        }
+      }else{
+        p.moving=true;grounded=false;air+=dt
+        vy=5.6;p.y=Math.min(top,p.y+vy*dt)
+        return
+      }
+    }
+  }
   for(const [axis,delta] of [['x',l*cos-f*sin],['z',-l*sin-f*cos]]){
     if(!delta)continue
     p[axis]+=delta
-    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))||cars.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
+    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32)&&roof(b,p.x,p.z)>p.y+.32)||cars.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
     if(b){wall=b;p[axis]-=delta}
   }
   let y=floor(p.x,p.z)+.09
-  for(const b of walls)if(b.h<=p.y+.32&&inside(b,p.x,p.z))y=Math.max(y,b.h)
-  if(wall&&key('Space')&&!p.ride)vy=4.8
+  for(const b of walls)if((b.roofAt||b.h<=p.y+.32)&&inside(b,p.x,p.z)){
+    const top=roof(b,p.x,p.z)
+    if(top<=p.y+.32)y=Math.max(y,top)
+  }
+  if(wall&&key('Space')&&!p.ride&&kick===0)vy=4.8
   vy-=dt*19;p.y+=vy*dt
   // Stick to floors that drop away faster than one frame of gravity (slopes, kerbs), so sprint+jump works downhill.
   grounded=p.y<=y||grounded&&vy<=0&&p.y<y+.25
@@ -735,7 +768,7 @@ function view(minutes,dt){
   shoulder=Math.min(shoulder,measureRoom(p,yaw,shoulder*d,height,walls)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   for(let u=.25;u<d;u+=.16){
-    if(walls.some(b=>b.h>height+u*Math.tan(pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16))){d=Math.max(.24,u-.18);break}
+    if(walls.some(b=>b.h>height+u*Math.tan(pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16)&&roof(b,p.x+vx*u,p.z+vz*u)>height+u*Math.tan(pitch))){d=Math.max(.24,u-.18);break}
   }
   let y=Math.max(p.y+.44,height+d*Math.tan(pitch))
   if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,3.8)

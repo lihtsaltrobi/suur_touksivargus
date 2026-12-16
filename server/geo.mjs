@@ -28,11 +28,13 @@ for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',im
 // Only the index stays in memory. Inflate one 300 m tile on demand.
 const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
 const cities=await open(new URL('./cities.bin',import.meta.url))
-async function cityTile([offset,size]){
+const addressIndex=JSON.parse(readFileSync(new URL('./addresses.json',import.meta.url)))
+const addresses=await open(new URL('./addresses.bin',import.meta.url))
+async function cityTile([offset,size],file=cities){
   const buffer=Buffer.alloc(size)
   let pos=0
   while(pos<size){
-    const {bytesRead}=await cities.read(buffer,pos,size-pos,offset+pos)
+    const {bytesRead}=await file.read(buffer,pos,size-pos,offset+pos)
     if(!bytesRead)throw Error('Incomplete city tile')
     pos+=bytesRead
   }
@@ -96,6 +98,8 @@ export async function data(type,i,j){
   if(type==='tile'){
     const entry=index[i+','+j]
     const tile=entry?await cityTile(entry):{ways:roads.filter(near)}
+    const labels=addressIndex[i+','+j]
+    if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
     return tile
   }

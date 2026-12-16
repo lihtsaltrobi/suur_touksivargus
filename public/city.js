@@ -2,6 +2,7 @@ import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler} from './traffic.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
+import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
@@ -33,25 +34,34 @@ const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
   const y=terrain(tile,x,z)
   const g=group(tile.g,x,y,z,a)
-  tile.solids.push(solid(x,z,w,d,y+h,a))
+  const building=solid(x,z,w,d,y+h,a)
+  tile.solids.push(building)
   const line=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[
     x+(u*w*Math.cos(a)+v*d*Math.sin(a))/2,z+(v*d*Math.cos(a)-u*w*Math.sin(a))/2])
-  tile.faces.add(line,y,h,seed)
-  box(g,seed%3?0xba5943:0x465668,0,h,0,w+.55,.38,d+.55)
-  box(g,white,0,h-.3,0,w+.25,.22,d+.25)
+  building.roofAt=tile.faces.add(line,y,h)
+  if(!building.roofAt){
+    box(g,seed%3?0xba5943:0x465668,0,h,0,w+.55,.38,d+.55)
+    box(g,white,0,h-.3,0,w+.25,.22,d+.25)
+  }else h=building.roofAt(...line[0])-y+.75
   box(g,0x964f42,w*.32,h+.92,d*.26,1,1.8,1)
   box(g,ink,w*.32,h+1.79,d*.26,1.27,.14,1.32)
 }
-function footprint(tile,{line,h},index){
+function footprint(tile,{line,h}){
   if(line.length<4||h<=0)return
   let [x,z]=line[0]
   if(Math.hypot(x,z)<35)return
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
   const y=terrain(tile,x,z)
-  tile.faces.add(line,y,h,index)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
-  tile.solids.push({line,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)})
+  const building={line,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
+  const address=tile.addresses.find(([u,v])=>inside(building,u,v,0))
+  building.roofAt=tile.faces.add(line,y,h,address)
+  tile.solids.push(building)
+  if(address?.[3]&&h>2.6){
+    const plate=frontage(line,address,tile.names,y)
+    if(plate)tile.plates.push(plate)
+  }
 }
 
 function office(tile,plugins){
@@ -361,16 +371,19 @@ export function city(root,plugins){
       const map=new T.Texture(t.img);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
       ground.material.map=map;ground.material.color.set(0xfff8d8)
     }
+    t.names=t.labels.filter(r=>r.length===4)
+    t.addresses=t.labels.filter(r=>r.length===6)
+    t.plates=[]
     platform(t,solid,heightAt)
     if(!t.x&&!t.z)office(t,plugins)
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
-    t.blocks?.forEach((b,i)=>footprint(t,b,i))
-    roads(t,heightAt,stolen);t.faces.finish(t.g);delete t.faces;batch(t.g)
+    t.blocks?.forEach(b=>footprint(t,b))
+    roads(t,heightAt,stolen);t.faces.finish(t.g);delete t.faces;streetSigns(t,inside);batch(t.g)
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,ways:[],rails:[],traffic:[],cars:[],walkers:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,ways:[],rails:[],labels:[],names:[],traffic:[],cars:[],walkers:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -386,7 +399,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile')t.rails=d.rails||[]
+        if(layer==='tile'){t.rails=d.rails||[];t.labels=d.labels||[]}
         if(layer==='tile'&&!t.osm){
           t.ways=d.ways
           if(d.blocks&&!t.lod)t.blocks=d.blocks
