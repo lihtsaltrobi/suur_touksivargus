@@ -17,6 +17,7 @@ import {dish,serve,statue,quips} from './dish.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {entrances,visit} from './places.js'
+import {airlift} from './airlift.js'
 import {pops} from './pop.js'
 import {recharge} from './pop-rules.js'
 import {carefulTrip,parkedAside} from './courtesy.js'
@@ -128,6 +129,7 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:false,net
 const cab=w.taxi=taxis({p,stats,town,floor,root:outside,toast,
   ready:()=>w.game?'Taxis drive only in the city':p.ride||p.seat?'Get out of the vehicle first':p.carry?'Place your crate first':down()||rescue?'Not now':''})
 const ui=hud(w,town,plugins)
+const help=airlift(w)
 const jobs=courier(w)
 // A stolen Takso can take fares (fares.js). p.cab draws it green for everyone.
 const fares=w.fares=taxiJob({p,stats,town,root:outside,toast,street:town.street,
@@ -784,6 +786,7 @@ function interact(){
   if(slope.prompt())return
   if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount())
   if(p.carry)return talk.prompt()||w.prompt('F','Place crate',pickup)
+  if(help.prompt())return
   if(leader&&distance(leader)<3&&Math.abs(leader.y-p.y)<2)return w.prompt('E','Räägi · '+leader.actor.name,()=>{
     releaseMouse()
     ui.mayor(leader)
@@ -1253,6 +1256,7 @@ function pressKey(e){
     if(e.code==='KeyX'&&skiing(p.ride))return void slope.off()
     if(e.code==='KeyJ')return jobs.press()
     if(e.code==='KeyL')return fares.press()
+    if(e.code==='KeyY'&&!p.ride&&!p.seat&&!p.carry&&!passenger&&!p.swimming)return help.call()
     if(e.code==='KeyX'&&!cab.riding)jobs.cancel()
     if(e.code==='KeyE'&&p.ride&&action?.key==='U')return dismount()
   }
@@ -1275,7 +1279,7 @@ function pressKey(e){
     if(stats.owned.includes(i)){selected=i;w.fists=false}
     else toast(weapons[i].name+' · osta relvapoest')
   }
-  if(!w.game&&e.code==='Digit5'&&!e.repeat&&!p.ride&&!p.carry&&!rescue){
+  if(!w.game&&e.code==='Digit5'&&!e.repeat&&!p.ride&&!p.seat&&!passenger&&!p.carry&&!rescue&&!talk.busy){
     if(p.chill)return toast('Rahulik režiim · P')
     if(!net.online)return toast('Ühendus puudub')
     const left=popReady-net.now()
@@ -1485,7 +1489,7 @@ function loop(now){
   p.weapon=fisted?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&elapsed-lastShot<.5)
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
-  bubbles.tick(net.now())
+  bubbles.tick(net.now());help.tick(net.now())
   stickToKeys()
   objects();fight();if(!cab.tick(dt,acts.boarding(actors.get('me'),elapsed)))move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
   const fare=fares.tick(dt)

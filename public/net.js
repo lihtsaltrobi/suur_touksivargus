@@ -19,7 +19,7 @@ export function connect(player,event,onContact,notice){
   function open(){
     socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)
     socket.onclose=()=>{
-      net.online=false;net.players=[]
+      net.online=false;net.players=[];net.air?.({reset:true})
       for(const q of queue.values())q.fail?.()
       queue.clear();setTimeout(open,1200)
     }
@@ -39,8 +39,9 @@ export function connect(player,event,onContact,notice){
       }
       if(player.room==='city'){
         if(m.pop)event({pop:m.pop},null)
-        if(m.tumble&&!player.chill&&!player.ride)player.fall=net.now()
+        if(m.tumble&&!player.chill&&!player.ride&&!player.seat)player.fall=net.now()
       }
+      if(m.air)net.air?.(m.air)
       if(m.tags)net.tags=m.tags
       if(m.sprayResult)notice(m.sprayResult)
       if(m.apartment)net.apartment=m.apartment

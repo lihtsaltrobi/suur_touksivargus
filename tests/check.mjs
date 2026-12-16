@@ -3,10 +3,17 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT||'playwright')
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
-const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',PORT:'0',HOST:'127.0.0.1',OFFLINE:process.env.LIVE?'':'1'}})
+const browser=await chromium.launch({args:['--mute-audio','--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',PORT:'0',HOST:'127.0.0.1',OFFLINE:process.env.LIVE?'':'1'}})
 const url=(await once(server.stdout,'data'))[0].toString().trim().replace(/.*localhost/,'http://127.0.0.1')
 const errors=[]
+async function lightweight(page){
+  // Keep the viewport, reduce the backing buffer for two software renderers.
+  await page.evaluate(()=>{
+    test.renderer.setSize(420,272,false)
+    test.renderer.shadowMap.enabled=false
+  })
+}
 async function open(name='Test Õun',look=0){
   const page=await browser.newPage({viewport:{width:910,height:590}})
   page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
@@ -24,6 +31,7 @@ async function open(name='Test Õun',look=0){
   }
   await page.locator('#join button').click()
   await page.waitForFunction(()=>window.test?.w.net.online&&test.town.tiles.get('0,0')?.ways.length&&test.actors.size,null,{timeout:15000})
+  if(!process.env.PREVIEW)await lightweight(page)
   return page
 }
 try{
@@ -78,12 +86,7 @@ await a.waitForFunction(()=>test.actors.size===2)
 for(const page of [a,b])await page.waitForFunction(()=>test.w.net.players.length===2)
 assert.ok(await a.evaluate(()=>test.w.distance(test.w.others[0])>1))
 console.log('Two players online')
-// Two software-rendered windows can take longer than a fall animation to
-// draw one frame. Keep the viewport, reduce the backing buffer for gameplay.
-for(const page of [a,b])await page.evaluate(()=>{
-  test.renderer.setSize(420,272,false)
-  test.renderer.shadowMap.enabled=false
-})
+await lightweight(b)
 const entry=await b.evaluate(async()=>{
   const {barber}=await import('./city.js'),p=test.w.p
   const old={x:p.x,z:p.z}

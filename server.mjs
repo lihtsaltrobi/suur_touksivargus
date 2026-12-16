@@ -1,3 +1,4 @@
+import {pickupAllowed,inReach} from './public/air-rules.js'
 import {popPoint,caught,recharge} from './public/pop-rules.js'
 import {appearance} from './public/appearance.js'
 import {contact,vehicles} from './public/motion.js'
@@ -91,7 +92,7 @@ sockets.on('connection',s=>{
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   const thrown=[]
-  let nextPop=0
+  let nextPop=0,nextAir=0,hasRadio=false
   let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
@@ -130,7 +131,18 @@ sockets.on('connection',s=>{
       if(r!=='city')s.tx=undefined
       else sendTags(s,p,now)
     }
-    if(m.pop===true&&p.room==='city'&&!p.chill&&!p.ride&&!p.carry&&now>=nextPop){
+    if(m.air==='take'&&!hasRadio&&pickupAllowed(p,now,nextAir)){
+      hasRadio=true;send(s,{air:{ready:true}})
+    }
+    if(m.air==='call'&&hasRadio&&p.room==='city'&&!p.ride&&!p.seat&&!p.swimming&&!p.carry){
+      hasRadio=false;nextAir=now+60000
+      const flight={x:p.x,y:p.y,z:p.z,start:now,owner:p.id}
+      all({air:{flight}})
+      setTimeout(()=>{
+        for(const [client,q] of peers)if(inReach(q,flight))send(client,{air:{heal:50}})
+      },5000).unref()
+    }
+    if(m.pop===true&&p.room==='city'&&!p.chill&&!p.ride&&!p.seat&&!p.carry&&now>=nextPop){
       nextPop=now+recharge;p.changing=0
       const at=popPoint(p)
       all({pop:{at,from:{x:p.x,z:p.z},start:now}})
