@@ -13,7 +13,9 @@ test('public server accepts two same-origin players and broadcasts shared positi
   const output=String((await once(server.stdout,'data'))[0])
   const url='http://127.0.0.1:'+output.match(/localhost:(\d+)/)[1]
   assert.equal(await (await fetch(url+'/healthz')).text(),'test-revision')
-  assert.match(await (await fetch(url)).text(),/Suur Tõuksivargus/)
+  const html=await (await fetch(url)).text()
+  assert.match(html,/Suur Tõuksivargus/)
+  assert.match(html,/data-build="test-revision"/)
   assert.ok((await (await fetch(url+'/plugins')).json()).includes('arena'))
   assert.ok((await (await fetch(url+'/tile/0/0')).json()).ways.length)
 

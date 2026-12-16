@@ -34,6 +34,11 @@ const server=http.createServer(async(req,res)=>{
     const file=path==='/'?'/index.html':path
     if(!/^\/[\w./-]+$/.test(file)||file.includes('..'))throw Error()
     res.setHeader('Content-Type',mime[file.split('.').pop()]||'text/plain')
+    if(file==='/index.html'){
+      const revision=process.env.REVISION||'local'
+      const html=await readFile('public/index.html','utf8')
+      return res.end(html.replace('__BUILD__',/^[\w.-]{1,64}$/.test(revision)?revision:'local'))
+    }
     res.end(await readFile('public'+file))
   }catch{res.writeHead(404).end()}
 })

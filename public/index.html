@@ -1,7 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suur Tõuksivargus</title><link rel="stylesheet" href="/style.css"></head>
-<body class="joining">
+<body class="joining" data-build="__BUILD__">
+<div id="update" role="status" lang="et" hidden>
+  Mäng on uuenenud
+  <button id="refresh">Laadi uuesti</button>
+  <button id="later" aria-label="Hiljem">×</button>
+</div>
+<script type="module" src="/updates.js"></script>
 <form id="join" lang="et" hidden>
   <div class="logo" aria-label="Suur Tõuksivargus"><span>SUUR</span><i></i><br>TÕUKSIVARGUS</div>
   <label for="nickname">Mängijanimi</label>

@@ -1,4 +1,8 @@
-.joining>:not(#game,#join,noscript){display:none}
+#update{position:fixed;z-index:5;right:var(--pad);top:clamp(146px,22vh,215px);max-width:92vw;background:var(--ink);border-radius:14px;padding:12px 14px;box-shadow:0 6px 20px #0004;font-size:14px}
+#refresh{margin-left:7px;border-radius:8px;padding:7px 10px;background:var(--gold);color:var(--ink)}
+#later{margin-left:8px;font-size:21px;vertical-align:middle}
+.joining #update{top:12px}
+.joining>:not(#game,#join,#update,noscript){display:none}
 .joining #game{cursor:default}
 .joining::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0d182bf7,#12203de3 28%,#12203d00 63%)}
 #join{position:absolute;z-index:2;left:8vw;top:50%;transform:translateY(-50%);width:min(380px,38vw);max-height:100dvh;padding:24px 6px;overflow-y:auto;overflow-x:hidden}
