@@ -1,0 +1,15 @@
+# Production
+
+https://touks.tammeristi.ee fronts one shared WebSocket process. The reverse proxy terminates TLS. The application has no host ports, Docker socket, SSH keys, secrets or writable filesystem. It shares a Docker overlay with Caddy. WebSocket connections are limited to 48 simultaneous players. Replacing the process disconnects players and resets in-memory rooms. Browsers automatically reconnect.
+
+## Releases
+
+A push to main runs Node 22 tests on GitHub Actions. Pull requests run only tests. After tests pass, the deploy job records a production deployment for the exact commit via the GitHub Deployments API. The deployment job has no checkout and uses the built-in GitHub token. The host checks for requests every 70–75 seconds and requires both the current main SHA and a matching GitHub Actions deployment. It builds from a Git archive of the runtime files with its separately installed Dockerfile. The runner verifies the revision at /healthz over HTTPS and records success or failure.
+
+The host uses read-only public access to GitHub. Making the repository private requires configuring authenticated reads first. No hosted runner has access to the SSH key. The server-side script and unit files are installed separately. Changes to deploy/ need server operator review and manual installation. They do not execute from the checkout.
+
+## Operations
+
+The Swarm service is named touks. The timer is touks.timer. Inspect systemctl status touks.timer, journalctl -u touks.service and docker service ps touks. The service uses a start-first update with automatic rollback for failed startup checks. The host keeps the previous image. If a release is bad, stop the timer, run docker service rollback touks, revert the change in main and restart the timer. Run the workflow manually on main to retry a failed deployment. The Caddyfile here is a site fragment for the shared proxy, never replace the whole shared configuration with it.
+
+The deploy user has a touks directory with a bare repo named repo (origin points to the public game repository), build/Dockerfile and release.sh. The initial service has one replica on touks_edge with a touks:<commit> image, REVISION set to the commit, read-only root, all capabilities dropped, and CPU, memory and PID limits. Caddy is attached to the same network. Only the game service updates during ordinary releases.

@@ -1,12 +1,14 @@
 # Suur Tõuksivargus
 
+[Play on the shared server](https://touks.tammeristi.ee/) or host your own game. Pushes to main run tests and deploy automatically. See [production operations](deploy/README.md).
+
 From this directory on a host with Node.js 22 or newer, run
 
 ```sh
 node server.mjs
 ```
 
-Open [localhost:8080](http://localhost:8080) in a WebGL 2 browser. Friends on the same trusted network open the **host's LAN address** on port 8080. Two tabs also work. There is no npm install, build step, account, API key or browser extension. The host can set PORT, HOST (default 0.0.0.0) or OFFLINE=1 in its environment. This is a cooperative prototype with client-reported movement and hits. Use a private network. There is no public matchmaking, authentication or anti-cheat.
+Open [localhost:8080](http://localhost:8080) in a WebGL 2 browser. Friends on the same trusted network open the **host's LAN address** on port 8080. Two tabs also work. There is no npm install, build step, account, API key or browser extension. The host can set PORT, HOST (default 0.0.0.0) or OFFLINE=1 in its environment. This is a cooperative prototype with client-reported movement and hits. The public game is an open lobby. There is no matchmaking, authentication or anti-cheat. Use a private network for a friends-only session.
 
 ## First minute
 
@@ -39,7 +41,7 @@ The server projects geographic coordinates to EPSG:3301. The client keeps a 3 ×
 * The bundled [OpenStreetMap](https://www.openstreetmap.org/copyright) extract contains Tallinn main roads, simplified for a small download, including the centre and Pelgulinn. © OpenStreetMap contributors, ODbL 1.0, retrieved 2026-12-08. The database, query, date and attribution are in server/osm-tallinn.json. [Overpass](https://overpass-api.de/) supplies detailed streets, names, paths and secondary building footprints on demand. Traffic follows street segments and reverses at endpoints.
 * [Maa- ja Ruumiamet](https://geoportaal.maaruum.ee/) supplies EESTIFOTO imagery, WCS terrain and [LoD2 building models](https://geoportaal.maaruum.ee/eng/spatial-data/geo3d/download-3d-data-p837.html). Attribution uses the retrieval year, 2026 for this build. The server downloads the Tallinn CityGML zip on first use (about 32 MB), indexes ground polygons in memory and sends nearby footprints and heights. A local unzipped buildings.gml at the project root overrides that download and can cover another municipality. Other areas use OSM buildings by default. The terrain decoder supports single-band uncompressed or deflate TIFF strips.
 * The address and landmark positions anchor stylised procedural structures. The office layout, parking, skyline accents and game spaces are interpretations. The terrain eases flat around the plaza. Traffic and police are lightweight simulations. Police are local to the pursuing player's session.
-* National coordinates are supported. Terrain, imagery and detailed streets require working upstream services. The build environment blocked external downloads, so end-to-end live coverage is unverified. When services are unavailable, expect flat ground, a schematic map and procedurally generated buildings along the bundled roads. Outside the bundled area the offline world can be empty. The bundled roads are the only offline geographic layer used in gameplay.
+* National coordinates are supported. Terrain, imagery and detailed streets require working upstream services. The Tallinn server has returned orthophotos, elevation grids and LoD2 footprints. Detailed OSM roads depend on Overpass availability. Nationwide coverage is unverified. When services are unavailable, expect flat ground, a schematic map and procedurally generated buildings along the bundled roads. Outside the bundled area the offline world can be empty. The bundled roads are the only offline geographic layer used in gameplay.
 
 ## Extend
 

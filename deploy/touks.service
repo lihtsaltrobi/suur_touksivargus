@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply the approved Suur Touksivargus release
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=rob
+ExecStart=/bin/bash /home/rob/touks/release.sh
+TimeoutStartSec=240
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077

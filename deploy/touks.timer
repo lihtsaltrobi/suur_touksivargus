@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a new Suur Touksivargus deployment
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=70s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

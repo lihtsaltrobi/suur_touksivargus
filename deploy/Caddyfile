@@ -1,0 +1,9 @@
+touks.tammeristi.ee {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy same-origin
+        Content-Security-Policy "default-src 'self'; connect-src 'self' wss://touks.tammeristi.ee; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+    }
+    reverse_proxy touks:8080
+}
