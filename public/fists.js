@@ -10,7 +10,22 @@ export const guard={share:.3,speed:.45,arc:1.75}
 // How far the target may have stepped away since the server judged the strike
 // (a step back is a dodge) and how much lag the server forgives the attacker.
 export const dodgeSlack=.45,lagSlack=.6
-const kinds=['punch','kick','block']
+// B852: a double tap of A, D or S is a quick step to the left, right or back.
+// No strike lands during the first safe milliseconds, then it needs a breather.
+export const dodge={safe:340,show:380,cooldown:900,step:1.5,tap:280}
+const turns={KeyA:Math.PI/2,KeyD:-Math.PI/2,KeyS:Math.PI}
+export const dodgeTurn=code=>turns[code]
+// Tells the second of two quick taps of the same key. now in milliseconds.
+export function doubleTap(){
+  let code='',at=-Infinity
+  return (next,now)=>{
+    const again=next===code&&now-at<dodge.tap
+    code=again?'':next;at=now
+    return again
+  }
+}
+export const evading=(act,now)=>act?.k==='dodge'&&now-act.t>=0&&now-act.t<dodge.safe
+const kinds=['punch','kick','block','dodge']
 
 // Whether a strike from the attacker (x,y,z, facing a) lands on the target.
 export function reach(from,to,kind,slack=0){
@@ -35,7 +50,9 @@ export function strikeDamage(kind,blocked){
 export function validAct(act,now){
   if(!act||typeof act!=='object'||!kinds.includes(act.k))return undefined
   if(act.k==='block')return {k:'block'}
-  return Number.isFinite(act.t)&&Math.abs(now-act.t)<2000?{k:act.k,t:Math.round(act.t)}:undefined
+  if(!Number.isFinite(act.t)||Math.abs(now-act.t)>=2000)return undefined
+  if(act.k==='dodge')return [-1,0,1].includes(act.d)?{k:'dodge',t:Math.round(act.t),d:act.d}:undefined
+  return {k:act.k,t:Math.round(act.t)}
 }
 // The server's ruling on a strike. last is when this socket last struck.
 export function judge(attacker,target,kind,now,last){
@@ -65,6 +82,16 @@ export function fightPose(joints,act,age){
   if(act.k==='block'){
     arms.forEach((arm,i)=>raise(arm,forearms[i],i))
     body.rotation.x=-.07
+    return true
+  }
+  if(act.k==='dodge'){
+    // Duck and lean into the step with the guard up: d is -1 left, 1 right, 0 back.
+    if(!(age>=0)||age>dodge.show/1000)return false
+    const f=swing(age,.07,.2,dodge.show/1000)
+    arms.forEach((arm,i)=>raise(arm,forearms[i],i))
+    body.rotation.z=-act.d*.5*f
+    body.rotation.x=act.d?-.16*f:.34*f
+    legs.forEach((leg,i)=>{leg.rotation.x=(i?.5:-.2)*f;leg.rotation.z=act.d*(i?.22:.1)*f;shins[i].rotation.x=-.7*f})
     return true
   }
   const m=moves[act.k]

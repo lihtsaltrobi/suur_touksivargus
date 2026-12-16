@@ -4,7 +4,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import WebSocket from '../server/ws/wrapper.mjs'
 import * as T from '../public/vendor/three.core.min.js'
-import {moves,reach,guarded,strikeDamage,validAct,judge,fightPose,lagSlack} from '../public/fists.js'
+import {moves,reach,guarded,strikeDamage,validAct,judge,fightPose,lagSlack,dodge,dodgeTurn,doubleTap,evading} from '../public/fists.js'
 
 // Facing a=0 looks along -z.
 const me={x:0,y:0,z:0,a:0}
@@ -42,6 +42,21 @@ test('the act snapshot field is bounded',()=>{
   assert.equal(validAct({k:'fireball',t:now},now),undefined)
   assert.equal(validAct('punch',now),undefined)
   assert.equal(validAct(null,now),undefined)
+})
+test('a dodge needs two quick taps of the same key, and three taps are one dodge',()=>{
+  const tap=doubleTap()
+  assert.deepEqual([tap('KeyA',0),tap('KeyA',200),tap('KeyA',350)],[false,true,false])
+  assert.deepEqual([tap('KeyD',1000),tap('KeyA',1100),tap('KeyA',1100+dodge.tap)],[false,false,false])
+  assert.equal(dodgeTurn('KeyW'),undefined)
+  // Turned left of a=0 (along -z) is -x.
+  assert.ok(-Math.sin(dodgeTurn('KeyA'))<-.99&&-Math.sin(dodgeTurn('KeyD'))>.99&&-Math.cos(dodgeTurn('KeyS'))>.99)
+})
+test('a dodge protects for a moment only and reaches others with its direction',()=>{
+  const act={k:'dodge',t:1000,d:-1}
+  assert.deepEqual([evading(act,1000),evading(act,1000+dodge.safe),evading(act,900),evading({k:'block'},1000),evading(undefined,1000)],[true,false,false,false,false])
+  assert.deepEqual(validAct({...act,x:'y'},1100),act)
+  assert.equal(validAct({...act,d:7},1100),undefined);assert.equal(validAct({...act,t:'1'},1100),undefined)
+  assert.ok(dodge.safe<dodge.cooldown/2)
 })
 test('the server rules out strikes from afar, too soon, on riders and on fallen players',()=>{
   const now=1e6,a={...me,room:'city'},b={x:0,y:0,z:-1.4,room:'city',health:100}

@@ -30,7 +30,7 @@ import {scars} from './cracks.js'
 import {phone} from './phone.js'
 import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt,ko} from './hud.js'
-import {moves,guard,reach,guarded,strikeDamage,fightPose,dodgeSlack} from './fists.js'
+import {moves,guard,dodge,dodgeTurn,doubleTap,evading,reach,guarded,strikeDamage,fightPose,dodgeSlack} from './fists.js'
 import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
 import {courier,workshop} from './jobs.js'
@@ -578,11 +578,22 @@ function blow(kind){
   if(ui.modal||down()||rescue||p.ride||p.seat||p.carry||w.game||pending)return
   if(p.chill)return toast('Rahulik režiim · P')
   const m=moves[kind],now=net.now()
-  if(now-lastStrike<m.cooldown)return
+  if(now-lastStrike<m.cooldown||evading(p.act,now))return
   let t=Math.round(now)
   if(kind==='punch'&&t%2===lastHand)t++
   if(kind==='punch')lastHand=t%2
   lastStrike=now;p.act={k:kind,t};pending={kind,at:elapsed+m.windup/1000}
+  net.update()
+}
+// B852: A, D or S tapped twice with fists up steps out of the way of a blow.
+const tapped=doubleTap()
+let lastDodge=-1e9
+function evade(code){
+  const turn=dodgeTurn(code),now=net.now()
+  if(turn===undefined||!tapped(code,now))return
+  if(!grounded||p.swimming||p.seat||p.carry||p.chill||rescue||pending||push||now-lastDodge<dodge.cooldown)return
+  lastDodge=now;p.act={k:'dodge',t:Math.round(now),d:code==='KeyA'?-1:code==='KeyD'?1:0}
+  push={angle:p.a+turn,at:now,duration:.24,distance:dodge.step,used:0}
   net.update()
 }
 function land(kind){
@@ -603,15 +614,15 @@ function fight(){
   if(pending&&elapsed>=pending.at){land(pending.kind);pending=null}
   if(w.game||p.ride||p.seat)pending=null
   const k=p.act?.k
-  if(moves[k]&&net.now()-p.act.t<moves[k].show)return
+  if((moves[k]||k==='dodge')&&net.now()-p.act.t<(moves[k]||dodge).show)return
   p.act=guarding()?{k:'block'}:undefined
 }
 net.onStrike=s=>{
   if(w.game||!moves[s.k]||net.now()-s.at>1000)return
   if(distance(s)<40)sound.thud(moves[s.k].strength*1.5)
   if(s.id!==net.id||p.chill||p.ride||down()||rescue)return
-  // A step back during the wind-up, or a turn of the attacker, is a dodge.
-  if(!reach(s,p,s.k,dodgeSlack)){toast('Dodged');return net.emit({dodged:s.by})}
+  // A quick step, a step back during the wind-up, or a turn of the attacker is a dodge.
+  if(evading(p.act,net.now())||!reach(s,p,s.k,dodgeSlack)){toast('Dodged');return net.emit({dodged:s.by})}
   const blocked=guarded(p,s)
   if(blocked)toast('Blocked')
   push={angle:s.a,at:s.at,duration:.25,distance:moves[s.k].push*(blocked?.4:1),used:0}
@@ -955,7 +966,10 @@ function contacts(){
     const age=(now-push.at)/1000
     const d=progress(age,push.duration)*push.distance
     slide(p,push.angle,d-push.used,walls)
-    p.y=floor(p.x,p.z)+.09;push.used=d
+    // On the ground the player stays on it; on a roof they stay up there.
+    const y=floor(p.x,p.z)+.09
+    if(p.y<y+.6)p.y=y
+    push.used=d
     if(age>=push.duration)push=null
   }
   for(const [id,hit] of reactions){
@@ -1393,6 +1407,7 @@ function pressKey(e){
     toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard':gun().name)
   }
   if(e.code==='KeyK'&&w.fists)blow('kick')
+  if(w.fists&&!w.game&&!p.ride)evade(e.code)
   if(action&&e.code==='Key'+action.key){e.preventDefault();action.fn()}
   else if(!w.game&&e.code==='KeyF')pickup()
   else w.game?.key?.(e.code)

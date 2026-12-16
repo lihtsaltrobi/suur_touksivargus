@@ -337,6 +337,16 @@ await b.waitForFunction(()=>!test.w.others[0]?.drone)
 await a.evaluate(h=>{test.w.wanted=0;test.w.stats.health=h},before)
 await b.evaluate(h=>{test.w.stats.health=h},hurt)
 console.log('Drone flown, bomb dropped and shot down')
+// B852: two quick taps with fists up step aside, and the other player sees it.
+await a.evaluate(()=>test.w.warp(-4,30,Math.PI))
+await a.keyboard.press('0')
+await a.waitForTimeout(200)
+await Promise.all([
+  b.waitForFunction(()=>test.w.others[0]?.act?.k==='dodge',null,{polling:'raf'}),
+  a.keyboard.press('d').then(()=>a.keyboard.press('d'))])
+await a.waitForFunction(()=>!test.w.p.act&&test.w.p.x< -5)
+await a.keyboard.press('1')
+console.log('Dodged to the side with fists')
 const stops=await a.evaluate(async()=>(await import('./rail.js')).stops)
 const [tallinn,tartu,narva]=stops
 const approach=async page=>{
