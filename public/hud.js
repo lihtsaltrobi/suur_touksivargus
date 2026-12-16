@@ -69,6 +69,17 @@ export function feed(shooter,victim,head){
   while(list.children.length>feedLength)list.lastElementChild.remove()
   setTimeout(()=>{li.classList.add('gone');setTimeout(()=>li.remove(),700)},7000)
 }
+// Longitudinal and lateral velocity are both in metres per second.
+export function updateSpeed(p){
+  const dial=$('speed')
+  if(!p.ride){
+    if(!dial.hidden)dial.hidden=true
+    return
+  }
+  if(dial.hidden)dial.hidden=false
+  const value=String(Math.round(Math.hypot(p.speed||0,p.side||0)*3.6))
+  if(dial.firstChild.textContent!==value)dial.firstChild.textContent=value
+}
 export function hud(w,city,plugins){
   const {p,net,stats}=w
   const content=panel.querySelector('section')
@@ -547,6 +558,7 @@ export function hud(w,city,plugins){
         $('life').style.setProperty('--hp',stats.health>50?'#72f6ad':stats.health>25?'#ffca28':'#ff5268')
       }
       $('ammo').textContent=w.rounds
+      updateSpeed(p)
       if($('weapon').textContent!==w.weapon)$('weapon').textContent=w.weapon
       $('wanted').textContent='★'.repeat(Math.ceil(w.wanted/10))
       $('reason').textContent=pursuit(w.wanted,w.crime)

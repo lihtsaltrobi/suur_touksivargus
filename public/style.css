@@ -103,6 +103,9 @@ aside{top:var(--pad);right:var(--pad);text-align:right;pointer-events:none}
 @media(max-width:440px){#life{width:32px}}
 #wanted{font-size:26px;letter-spacing:4px;color:var(--gold);text-shadow:1px 2px var(--ink)}
 #weapon{font-size:15px;font-weight:800;color:#fff;text-shadow:1px 2px var(--ink)}
+#speed{margin:5px 0 0 auto;width:fit-content;padding:3px 10px;border-radius:9px;background:var(--ink);color:#fff;font-size:12px;font-weight:700}
+#speed strong{color:var(--gold);font-size:20px;font-variant-numeric:tabular-nums}
+.touch #speed strong{font-size:16px}
 #scope{display:none;position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#000c,#000c) center/1px 76vmin no-repeat,linear-gradient(#000c,#000c) center/76vmin 1px no-repeat,radial-gradient(circle,transparent 37.5vmin,#05080d 38vmin)}
 .scoped #scope{display:block}
 #arms{display:grid;gap:8px}#arms div{display:grid;grid-template-columns:1fr auto;align-items:center}#arms small{grid-row:2;opacity:.75}#arms button{grid-row:1/3;grid-column:2;margin:0;min-width:150px}#arms button:disabled{opacity:.4;cursor:default}
