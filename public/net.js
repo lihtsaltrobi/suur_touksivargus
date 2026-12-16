@@ -39,6 +39,7 @@ export function connect(player,event,onContact,notice){
       }
       if(m.tags)net.tags=m.tags
       if(m.sprayResult)notice(m.sprayResult)
+      if(m.apartment)net.apartment=m.apartment
       if(m.state){
         net.rooms[m.key]=m.state
         if(m.retry||m.by===net.id){

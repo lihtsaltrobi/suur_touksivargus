@@ -165,7 +165,8 @@ for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
     if(id==='home')await page.locator('#buyFlat').click()
     await page.waitForFunction(id=>test.w.game?.id===id,id)
   }
-  await a.waitForFunction(()=>test.w.others.length===1)
+  // Each player sees only their own flat, so the home room hides the other player.
+  await a.waitForFunction(id=>test.w.others.length===(id==='home'?0:1),id)
   if(id==='arena'){
     // The other player starts on the far side once the teams are known. Wait until A sees that.
     await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2&&test.w.others[0]?.z*test.w.p.z<0)
@@ -174,8 +175,14 @@ for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
     await b.waitForFunction(()=>test.w.stats.health===75&&document.querySelector('#life').value===75)
     await a.waitForFunction(()=>test.actors.get(test.w.others[0]?.id)?.hp===75)
   }else if(id==='home'){
-    await a.keyboard.press('f')
-    await b.waitForFunction(()=>test.w.state.items?.length===1)
+    // The key bought at the door opens A's own flat. A places a sofa in the design view and the server keeps it.
+    await a.waitForFunction(()=>test.w.net.apartment?.op==='buy'&&test.w.net.apartment.layout)
+    await a.keyboard.press('b')
+    await a.locator('#apt [data-t=sofa]').click()
+    await a.mouse.move(640,330);await a.mouse.click(640,330)
+    await a.waitForFunction(()=>test.w.net.apartment?.op==='save'&&!test.w.net.apartment.error)
+    await a.keyboard.press('b')
+    await b.waitForFunction(()=>test.w.others.length===0&&test.w.net.apartment?.layout)
   }else if(id==='skate'){
     await a.keyboard.press('Space')
     await a.keyboard.press('q')

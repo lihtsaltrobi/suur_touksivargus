@@ -99,7 +99,7 @@ const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:false,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
-  get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room)},
+  get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room&&!this.game?.hidden?.(q))},
   get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
   get state(){return net.state},
   change:(...args)=>net.change(...args),emit:e=>net.emit(e),now:net.now,
@@ -1334,6 +1334,8 @@ function view(minutes,dt){
   }else shake=0
   // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.
   if(w.game?.manifest.firstPerson&&!p.ride){d=0;camera.position.set(p.x,p.y+1.6,p.z);camera.rotation.set(-Math.atan(pitch-.126)-.029,yaw,0,'YXZ')}
+  // A room may take over the camera, as the apartment's design view does.
+  if(w.game?.view?.(camera))d=2
   aimSide=p.ride?0:shoulder*d
   sight.drop=Math.tan(-camera.rotation.x);sight.y=camera.position.y-sight.drop*d
   drawCross()

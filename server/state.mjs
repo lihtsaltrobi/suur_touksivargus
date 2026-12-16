@@ -1,4 +1,3 @@
-import {validLayout} from '../public/plugins/home/layout.js'
 import {vehicles} from '../public/motion.js'
 import {weapons,grenade as bomb} from '../public/weapons.js'
 import {validTable} from '../public/plugins/poker/rules.js'
@@ -43,7 +42,6 @@ export function validState(room,v){
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&Object.hasOwn(vehicles,o.type)&&
       (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.wear===undefined||[0,1,2,3].includes(o.wear))&&(o.color===undefined||validColor(o.color))&&Number.isFinite(o.a)))
-  if(room==='home')return validLayout(v)
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&
     (v.teams===undefined||v.teams&&Object.values(v.teams).every(t=>t===0||t===1))&&Number.isFinite(v.end)&&
     (v.round===undefined||Number.isSafeInteger(v.round))

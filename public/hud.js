@@ -137,6 +137,7 @@ export function hud(w,city,plugins){
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. Hold the right button to aim. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>0</kbd> or <kbd>B</kbd> Fists in the city. Click to punch, right click or <kbd>K</kbd> to kick. Hold <kbd>Z</kbd> on foot to guard and step back to dodge.<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>X</kbd> Leave the current game</p>'+
+    '<p>Korter: the purple KORTER door in the office sells a €75 key once, then opens your own private flat. <kbd>B</kbd> Design view · click to place, drag to move · <kbd>R</kbd> Rotate · <kbd>Del</kbd> Delete · <kbd>Z</kbd> Undo · <kbd>Q</kbd>/<kbd>E</kbd> Turn the view · <kbd>Esc</kbd> Back to walking</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off<br><kbd>O</kbd> Phone · Message other players for free. <kbd>Esc</kbd> closes</p>'+
     '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
@@ -366,7 +367,7 @@ export function hud(w,city,plugins){
       }
     },
     purchase(price,buy){
-      show('Korter 62','<p>Toompuiestee 35 · Sisustusruumi võti jääb selles brauseris sinu mängijanimele. Korterit saad sisustada koos sõpradega.</p><button id="buyFlat">Osta korter · €'+price+'</button><button id="leaveFlat">Loobu</button>')
+      show('Korter 62','<p>Toompuiestee 35 · Võti jääb selles brauseris sinu mängijanimele ja avab sinu oma korteri. Seda näed ja sisustad ainult sina.</p><button id="buyFlat">Osta korter · €'+price+'</button><button id="leaveFlat">Loobu</button>')
       $('leaveFlat').onclick=()=>panel.close()
       $('buyFlat').onclick=()=>{panel.close();buy()}
     },

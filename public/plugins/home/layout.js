@@ -1,38 +1,66 @@
-// Pure layout rules are shared by the client preview and the room validator.
-export const catalog=[
-  {name:'Bed',price:25,w:2,d:1,h:.75},
-  {name:'Table',price:15,w:2,d:1,h:.8},
-  {name:'Sofa',price:20,w:2,d:1,h:1.15},
-  {name:'Wall',price:5,w:2,d:.2,h:3.3},
-  {name:'Shelf',price:12,w:1,d:.5,h:1.85},
-  {name:'Plant',price:8,w:1,d:1,h:1.2}
-]
-export const dimensions=level=>({width:14+4*level,depth:12+2*level})
-export function bounds({type,turn=0}){
-  const {w,d}=catalog[type]
-  return turn%2?{w:d,d:w}:{w,d}
+// Pure apartment rules, shared by the design view and the server's validator.
+// Sizes are footprints in metres on the half-metre grid, h is the walk-blocking height.
+export const catalog={
+  sofa:{name:'Sofa',w:2,d:1,h:.9},
+  armchair:{name:'Armchair',w:1,d:1,h:.9},
+  bed:{name:'Bed',w:1.5,d:2,h:.6},
+  table:{name:'Table',w:1.5,d:1,h:.75},
+  chair:{name:'Chair',w:.5,d:.5,h:.9},
+  counter:{name:'Kitchen counter',w:1,d:.5,h:.92},
+  stove:{name:'Stove',w:.5,d:.5,h:.92},
+  fridge:{name:'Fridge',w:1,d:.5,h:1.85},
+  tv:{name:'TV',w:1.5,d:.5,h:1.1},
+  lamp:{name:'Lamp',w:.5,d:.5,h:1.6},
+  plant:{name:'Plant',w:.5,d:.5,h:1.1},
+  rug:{name:'Rug',w:2,d:1.5,h:0,flat:true},
+  shelf:{name:'Shelf',w:1,d:.5,h:1.85},
+  desk:{name:'Desk',w:1.5,d:.5,h:.76},
+  wardrobe:{name:'Wardrobe',w:1.5,d:.5,h:2}
+}
+export const floors={wood:'Wood',tile:'Tiles',carpet:'Carpet',concrete:'Concrete'}
+export const room={width:12,depth:10,spawn:{x:0,z:3.5}}
+export const maxItems=60
+export const fresh=()=>({wall:'#e9dcc6',floor:'wood',tint:'#b98457',items:[]})
+export const hex=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s)
+export const half=n=>Math.round(n*2)/2
+// The footprint swaps width and depth on a quarter turn.
+export function bounds({t,r=0}){
+  const {w,d}=catalog[t]
+  return r%2?{w:d,d:w}:{w,d}
+}
+// Snap so the item's edges, not its centre, land on grid lines, then keep it inside the walls.
+export function snap(t,r,x,z){
+  const {w,d}=bounds({t,r}),W=room.width/2,D=room.depth/2
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
+  return {t,r,x:clamp(half(x-w/2),-W,W-w)+w/2,z:clamp(half(z-d/2),-D,D-d)+d/2}
+}
+export const rotate=item=>snap(item.t,((item.r||0)+1)%4,item.x,item.z)
+export const onGrid=item=>{
+  const {w,d}=bounds(item)
+  return Number.isInteger((item.x-w/2)*2)&&Number.isInteger((item.z-d/2)*2)
 }
 export function overlaps(a,b){
+  if(catalog[a.t].flat!==catalog[b.t].flat)return false
   const first=bounds(a),second=bounds(b)
-  // Perpendicular partitions may meet at their ends.
-  const trim=a.type===3&&b.type===3?.101:0
-  return Math.abs(a.x-b.x)<(first.w+second.w)/2-trim&&Math.abs(a.z-b.z)<(first.d+second.d)/2-trim
+  return Math.abs(a.x-b.x)<(first.w+second.w)/2-1e-6&&Math.abs(a.z-b.z)<(first.d+second.d)/2-1e-6
 }
-export function canPlace(item,items,level){
-  const {width,depth}=dimensions(level),{w,d}=bounds(item)
-  const {x,z}=item
-  if(Math.abs(x)+w/2>width/2||Math.abs(z)+d/2>depth/2)return false
-  if(Math.abs(x)<w/2+.5&&Math.abs(z-3)<d/2+.5)return false
-  return !items.some(other=>overlaps(item,other))
+// Inside the walls, clear of the spawn point by the door and of every other item.
+export function canPlace(item,items){
+  const {w,d}=bounds(item),{x,z}=item
+  if(Math.abs(x)+w/2>room.width/2+1e-6||Math.abs(z)+d/2>room.depth/2+1e-6||!onGrid(item))return false
+  if(!catalog[item.t].flat&&Math.abs(x-room.spawn.x)<w/2+.5&&Math.abs(z-room.spawn.z)<d/2+.5)return false
+  return !items.some(other=>other!==item&&overlaps(item,other))
 }
-export function validLayout({items,level=0}){
-  if(![0,1,2,3].includes(level)||!Array.isArray(items)||items.length>100)return false
-  const checked=[]
-  for(const item of items){
-    if(!item||!Number.isInteger(item.type)||!catalog[item.type]||
-       ![0,1,2,3].includes(item.turn??0)||![item.x,item.z].every(n=>Number.isFinite(n)&&Number.isInteger(2*n))||
-       !canPlace(item,checked,level))return false
-    checked.push(item)
+// Returns a clean copy of a layout from the network, or null. Unknown fields are dropped.
+export function validLayout(v){
+  if(!v||typeof v!=='object'||!hex(v.wall)||!hex(v.tint)||!Object.hasOwn(floors,v.floor)||!Array.isArray(v.items)||v.items.length>maxItems)return null
+  const items=[]
+  for(const o of v.items){
+    if(!o||typeof o!=='object'||!Object.hasOwn(catalog,o.t)||![0,1,2,3].includes(o.r??0)||
+      ![o.x,o.z].every(n=>Number.isFinite(n)&&Math.abs(n)<20))return null
+    const item={t:o.t,r:o.r??0,x:o.x,z:o.z}
+    if(!canPlace(item,items))return null
+    items.push(item)
   }
-  return true
+  return {wall:v.wall.toLowerCase(),floor:v.floor,tint:v.tint.toLowerCase(),items}
 }

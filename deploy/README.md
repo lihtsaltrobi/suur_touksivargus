@@ -2,7 +2,7 @@
 
 https://touks.tammeristi.ee fronts one shared WebSocket process. The reverse proxy terminates TLS. The application has no host ports, Docker socket, SSH keys, secrets or writable root filesystem. It shares a Docker overlay with Caddy. WebSocket connections are limited to 48 simultaneous players. Replacing the process disconnects players and resets in-memory rooms. Browsers automatically reconnect.
 
-The service mounts the dedicated Docker volume `touks_graffiti` at `/var/lib/touks`, owned by the Node user (1000:1000). Set `GRAFFITI_DB=/var/lib/touks/graffiti.sqlite` on the service. This local volume stays on the single Swarm node across deployments. A mark stores only the submitted text, colour, placement, expiry and a generated ID. Marks disappear after 56 minutes and expired rows are pruned on startup, on write and every 30 seconds.
+The service mounts the dedicated Docker volume `touks_graffiti` at `/var/lib/touks`, owned by the Node user (1000:1000). Set `GRAFFITI_DB=/var/lib/touks/graffiti.sqlite` and `APARTMENT_DB=/var/lib/touks/apartments.sqlite` on the service. This local volume stays on the single Swarm node across deployments. A mark stores only the submitted text, colour, placement, expiry and a generated ID. Marks disappear after 56 minutes and expired rows are pruned on startup, on write and every 30 seconds. A flat stores a SHA-256 hash of the browser's random key, the validated layout and the last update time.
 
 ## Releases
 

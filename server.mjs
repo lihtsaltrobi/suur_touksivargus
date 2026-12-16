@@ -8,6 +8,7 @@ import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {data,venues,transit} from './server/geo.mjs'
 import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
+import {apartments,validKey,hashKey,flatId} from './server/apartment.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
@@ -64,6 +65,7 @@ const sockets=new WebSocketServer({server,path:'/',maxPayload:16384,verifyClient
 const paint=graffiti(process.env.GRAFFITI_DB)
 paint.prune(Date.now())
 setInterval(()=>paint.prune(Date.now()),30000).unref()
+const flats=apartments(process.env.APARTMENT_DB)
 function sendTags(s,p,now,force=false){
   if(p.room!=='city')return
   const tx=Math.round(p.x/300),tz=Math.round(p.z/300)
@@ -86,7 +88,7 @@ sockets.on('connection',s=>{
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   const thrown=[]
-  let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0,nextText=0
+  let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -181,6 +183,20 @@ sockets.on('connection',s=>{
       const target=[...peers].find(([,q])=>q.id===to)?.[0]
       if(!target)return send(s,{dmFail:to})
       return send(target,{dm:{from:id,name:p.name,text}})
+    }
+    // Own flats: open with the browser's secret key, then buy once and save layouts.
+    if(m.apartment&&typeof m.apartment==='object'){
+      const {open,buy,save}=m.apartment
+      credits-=3
+      if(open!==undefined&&!validKey(open))return send(s,{apartment:{op:'error',error:'No key'}})
+      if(open){owner=hashKey(open);p.flat=flatId(owner)}
+      if(!owner)return send(s,{apartment:{op:'error',error:'No key'}})
+      if(!buy&&!save)return send(s,{apartment:{op:'open',flat:p.flat,layout:flats.get(owner)}})
+      const op=buy?'buy':'save'
+      if(p.room!=='home')return send(s,{apartment:{op,error:'Enter your flat first'}})
+      const {layout,error}=buy?flats.buy(owner,now):flats.save(owner,save,now)
+      send(s,{apartment:{op,flat:p.flat,error,layout:buy?layout:undefined}})
+      return
     }
     if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.boom)){
       const target=m.event.hit&&[...peers.values()].find(q=>q.id===m.event.hit&&q.room==='city')
