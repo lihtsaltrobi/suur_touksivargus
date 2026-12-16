@@ -5,15 +5,18 @@
 // +z is towards the back, and the driver sits front left. The front passenger
 // comes first, then the rear seats. y and scale fit the seated body under the
 // roof; side and back say how far beside or behind the vehicle a passenger steps out.
+// Cars and vans seat four with the driver, the motorbike and the scooter two.
+// The scooter's pillion stands on the deck behind the rider; everyone else sits.
 export const layouts={
   Car:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.75},
-  Van:{seats:[[.52,-1.1],[0,-1.1]],y:.03,scale:.9,side:1.55,back:2.95},
-  Moto:{seats:[[0,.45]],y:.02,scale:1,side:1,back:1.4}
+  Van:{seats:[[.52,-1.1],[0,-1.1],[.52,-.25]],y:.03,scale:.9,side:1.55,back:2.95},
+  Moto:{seats:[[0,.45]],y:.02,scale:1,side:1,back:1.4},
+  Bolt:{seats:[[0,.38]],y:.23,scale:1,side:.9,back:1.1,pose:'Bolt'}
 }
 export const capacity=type=>layouts[type]?.seats.length||0
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.
 export const walkPace=2.5
-const reach=type=>type==='Moto'?2.55:3
+const reach=type=>type==='Car'||type==='Van'?3:2.55
 
 // The broadcast seat field is {with: driver id, at: seat number from 1}.
 // Anything else, including a missing field from an older client, means on foot.
@@ -74,8 +77,10 @@ export function sit(o,car,type,n,t){
   const v=seatPose(poseOf(car),type,n),L=layouts[type]
   o.position.set(v.x,v.y,v.z);o.rotation.set(0,v.a,car.bike?.rotation.z||0)
   if(!o.body)return
-  o.body.position.y=L.y;o.body.scale.setScalar(L.scale)
-  o.body.userData.animate(t,false,'Moto')
+  // Relative to the body's own scale (people are 1.8 m), so a seat never resizes the person.
+  const base=o.body.userData.base??=o.body.scale.clone()
+  o.body.position.y=L.y;o.body.scale.copy(base).multiplyScalar(L.scale)
+  o.body.userData.animate(t,false,L.pose||'Moto')
 }
 
 // The local passenger: boarding, following the driver's vehicle, getting out,
