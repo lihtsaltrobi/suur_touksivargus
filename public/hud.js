@@ -50,7 +50,7 @@ export function hud(w,city,plugins){
   $('keys').onclick=()=>show('Controls',
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Hold <kbd>Space</kbd> at a wall to climb. Tap again to wall jump.</p>'+
-    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
+    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
     '<p><kbd>M</kbd> Map · Drag to pan, scroll to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls</p>'+
     '<p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{

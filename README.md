@@ -23,8 +23,11 @@ Enter a player name (up to 16 characters), pick a character in the live preview,
 | Space | Jump. Hold against a wall while moving into it to climb. Release and tap again for a wall jump. |
 | E | Interact, mount, dismount or join a marker |
 | F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
+| G | Tumble and get up on foot in the city. Hard landings and two-wheeler crashes can also knock you down. |
 | C, M, H | Jacket picker, map, controls. Drag the map to pan and scroll to zoom. |
 | X | Leave a minigame |
+
+The office has a blue car, orange van and red motorcycle. A fast collision damages a car or van. Three damage points disable it. Dismount and use E beside the wreck to pay €15 for repairs. Damage stays with a parked vehicle in the shared room.
 
 Opening the map, jacket picker or controls releases the mouse. Click the game again to resume mouse look. Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
 

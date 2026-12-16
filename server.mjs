@@ -75,7 +75,9 @@ sockets.on('connection',s=>{
     if(m.pos){
       const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
       if(!['city',...plugins].includes(r)||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
-      Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:['Bolt','Car'].includes(ride)?ride:'',carry:!!carry,moving:!!moving,name:playerName(name)})
+      Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:['Bolt','Car','Van','Moto'].includes(ride)?ride:'',
+        wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
+        fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name)})
     }
     if(m.change && typeof m.change==='object'){
       const state=room(p.room)

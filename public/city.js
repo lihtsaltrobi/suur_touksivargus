@@ -128,7 +128,7 @@ function office(tile,plugins){
   }
   box(g,ink,15,4.521,-.407,.426,1.182,.367)
   for(let i=0;i<3;i++)cyl(g,[0x823737,0x976333,0x18f5a1][i],15,4.86-i*.331,-.192,.249,.078,.249).rotation.x=Math.PI/2
-  for(const [x,z,a,type] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car']]){
+  for(const [x,z,a,type] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car'],[13.1,10.5,1.2,'Moto'],[16.7,8.35,0,'Van']]){
     const p=local(x,z)
     tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z})
   }
@@ -192,7 +192,9 @@ function roads(t){
       if(len>18&&own(point(len/2))&&t.traffic.length<18){
         for(const walk of [false,true]){
           if(width<5&&!walk)continue
-          const actor=walk?pedestrian(t.dynamic,index%4):vehicle(t.dynamic,'Car',paint[index%6])
+          const type=index%8===2?'Van':'Car'
+          const actor=walk?pedestrian(t.dynamic,index%4):vehicle(t.dynamic,type,paint[index%6])
+          if(!walk)t.cars.push({actor,type})
           const offset=index++*29
           t.traffic.push(time=>{
             const p=(time*(walk?1.5:7)+offset)%(2*len),dir=p<len?1:-1
@@ -218,7 +220,7 @@ export function city(root,plugins){
   const tiles=new Map()
   function rebuild(t){
     if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[]})
+    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     for(let i=0;i<pos.count;i++)pos.setY(i,t.height(t.x+pos.getX(i),t.z+pos.getZ(i)))

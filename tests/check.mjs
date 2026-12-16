@@ -74,6 +74,21 @@ await b.waitForFunction(()=>test.w.others[0]?.ride==='Bolt')
 await a.keyboard.press('e')
 await a.waitForFunction(()=>!test.w.p.ride)
 console.log('Shared scooter')
+for(const [type,u,v] of [['Moto',13.1,10.5],['Van',16.7,8.35]]){
+  await a.evaluate(([u,v])=>test.w.warp((u-v)/Math.SQRT2,(u+v)/Math.SQRT2),[u,v])
+  await a.waitForFunction(type=>document.querySelector('#prompt').textContent.includes(type==='Van'?'van':'motorbike'),type)
+  await a.keyboard.press('e')
+  await b.waitForFunction(type=>test.w.others[0]?.ride===type,type)
+  await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Dismount'))
+  await a.keyboard.press('e')
+  await a.waitForFunction(()=>!test.w.p.ride)
+}
+await a.waitForTimeout(500)
+await a.keyboard.press('g')
+await b.waitForFunction(()=>[...test.actors.values()].some(o=>o.pose))
+await b.waitForFunction(()=>![...test.actors.values()].some(o=>o.pose))
+console.log('Motorbike, van, fall and recovery shared')
+
 await a.evaluate(()=>test.w.warp(22.45/Math.SQRT2,12.45/Math.SQRT2))
 await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Drive'))
 await a.keyboard.press('e')
@@ -81,9 +96,19 @@ await a.waitForFunction(()=>test.w.p.ride==='Car')
 await a.keyboard.down('w')
 await a.waitForFunction(()=>test.w.p.z<5)
 await a.keyboard.up('w')
+// Face the solid office facade with a clear approach.
+await a.evaluate(()=>{
+  test.w.warp(9/Math.SQRT2,23/Math.SQRT2,Math.PI/4)
+  test.w.p.speed=14
+})
+await a.keyboard.down('w')
+await b.waitForFunction(()=>test.w.others[0]?.wear>0)
+await a.keyboard.up('w')
+await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('damage'))
 await a.keyboard.press('e')
 await a.waitForFunction(()=>!test.w.p.ride)
-console.log('Drove and parked car')
+await b.waitForFunction(()=>[...test.parked.values()].some(o=>o.wear>0))
+console.log('Crashed, parked and shared damaged car')
 for(const id of ['arena','home','horse']){
   for(const page of [a,b]){
     await page.evaluate(id=>{

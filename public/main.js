@@ -1,5 +1,6 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
 import {city,inside,solid,local} from './city.js'
+import {drive,enclosed,tumble,vehicles} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {hud,toast} from './hud.js'
@@ -89,7 +90,7 @@ function trace(x,y,z,X,Y,Z){
   setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
 }
 function shoot(){
-  if(ui.modal||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
+  if(ui.modal||down()||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
   if(!stats.ammo)return toast('R · Buy ammo')
   stats.ammo--;lastShot=elapsed
   if(!w.game)w.wanted=Math.min(30,w.wanted+10)
@@ -120,14 +121,16 @@ function syncActors(){
     const id=q===p?'me':q.id
     online.add(id)
     let o=actors.get(id)
-    const label=q===p?'':q.name||'P'+id,style=[q.look,q.ride,q.carry,label].join(',')
+    const label=q===p?'':q.name||'P'+id,age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
+    const style=[q.look,q.ride,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
     if(o?.style!==style){
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
-      if(q.ride)vehicle(o,q.ride)
-      if(q.ride!=='Car'){
+      if(q.ride)vehicle(o,q.ride,undefined,q.wear)
+      if(falling)o.pose=tumble()
+      if(!enclosed(q.ride)){
         o.body=person(o,q.look);o.body.userData.outline()
-        o.body.position.y=q.ride?.23:0
+        o.body.position.y=q.ride==='Moto'?-.016:q.ride?.23:0
       }
       if(q.carry)crate(o).position.set(0,.76,-.88)
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
@@ -136,7 +139,8 @@ function syncActors(){
     }
     o.rotation.y=q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p?1:.45)
-    o.body?.userData.animate(elapsed,q.moving,q.ride,q.carry)
+    if(o.pose)o.pose(o.body,age)
+    else o.body?.userData.animate(elapsed,q.moving,q.ride,q.carry)
   }
   for(const [id,o] of actors)if(!online.has(id)){dispose(o);actors.delete(id)}
 }
@@ -153,7 +157,11 @@ function objects(){
     for(const v of vehicles.values()){
       if(distance(v)>120||net.players.some(q=>q.id===v.owner)||rideId===v.id)continue
       rides.push(v);live.add(v.id)
-      if(!parked.has(v.id))parked.set(v.id,vehicle(outside,v.type))
+      if(parked.get(v.id)?.wear!==(v.wear||0)){
+        if(parked.has(v.id))dispose(parked.get(v.id))
+        const ride=vehicle(outside,v.type,undefined,v.wear)
+        ride.wear=v.wear||0;parked.set(v.id,ride)
+      }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09,v.z);o.rotation.y=v.a
     }
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
@@ -168,9 +176,17 @@ function objects(){
     for(const [id,o] of blocks)if(!live.has(id)){dispose(o);blocks.delete(id)}
   }
 }
-function dismount(){
-  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a}
-  const leave=()=>{p.ride='';rideId='';p.x+=Math.cos(p.a)*1.3;p.z-=Math.sin(p.a)*1.3}
+const down=()=>p.fall&&net.now()-p.fall<1650
+function dismount(crash=false){
+  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0}
+  const leave=()=>{
+    p.ride='';rideId='';p.speed=p.wear=0
+    for(const dir of [1,-1]){
+      const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
+      if(!walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
+    }
+    if(crash)p.fall=net.now()
+  }
   net.change({['ride:'+rideId]:v},leave,()=>toast('Try dismounting again'))
 }
 function pickup(){
@@ -190,14 +206,20 @@ function pickup(){
   }
 }
 function interact(){
-  if(p.ride)return w.prompt('E','Dismount',dismount)
+  if(down())return
+  if(p.ride&&p.wear===3)return w.prompt('E','Wrecked · get out',()=>dismount())
+  if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':'Dismount',()=>dismount())
   if(p.carry)return w.prompt('F','Place crate',pickup)
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
   if(game)return w.prompt('E',game.manifest.name,()=>enter(game))
-  const v=rides.filter(v=>distance(v)<(v.type==='Car'?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
-  if(v)return w.prompt('E',v.type==='Bolt'?'Ride Bolt':'Drive car',()=>{
+  const v=rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
+  if(v?.wear===3)return w.prompt('E','Repair · €15',()=>{
+    if(stats.money<15)return toast('Need €15')
+    net.change({['ride:'+v.id]:{...v,wear:0}},()=>{stats.money-=15})
+  })
+  if(v)return w.prompt('E',vehicles[v.type].label,()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
-      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a})
+      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0})
     },()=>toast('Ride unavailable'))
   })
   if([...blocks.values()].some(o=>distance(o.position)<2.7))return w.prompt('F','Pick up crate',pickup)
@@ -206,19 +228,35 @@ function interact(){
   }
 }
 function move(dt){
+  if(down()){p.moving=false;return}
   const key=k=>!ui.modal&&keys.has(k)?1:0
   const forward=key('KeyW')-key('KeyS'),side=key('KeyD')-key('KeyA')
   p.a+=(key('ArrowLeft')-key('ArrowRight')-(p.ride?side:0))*dt*2
   pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
-  const speed=p.ride==='Car'?25:p.ride?11:key('ShiftLeft')||key('ShiftRight')?8:4.7
+  if(p.ride){
+    const traffic=[]
+    for(const t of town.tiles.values())for(const {actor,type} of t.cars){
+      if(distance(actor.position)<10)traffic.push({type,x:actor.position.x,z:actor.position.z,a:actor.rotation.y})
+    }
+    for(const q of w.others)if(q.ride)traffic.push({...q,type:q.ride})
+    const impact=drive(p,forward,dt,walls,rides.concat(traffic))
+    if(impact>6){
+      if(!enclosed(p.ride))dismount(true)
+      else{
+        p.wear=Math.min(3,(p.wear||0)+(impact>19?2:1))
+        toast(p.wear===3?'Wrecked · E to get out':'Crash · damage '+p.wear+'/3')
+      }
+    }
+  }
+  const speed=p.ride?0:key('ShiftLeft')||key('ShiftRight')?8:4.7
   const f=(forward*speed-kick)*dt,l=p.ride?0:side*speed*dt
-  p.moving=!!(f||l);kick=Math.max(0,kick-dt*21)
+  p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   wall=null
   for(const [axis,delta] of [['x',l*cos-f*sin],['z',-l*sin-f*cos]]){
     if(!delta)continue
     p[axis]+=delta
-    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,p.ride==='Car'?.95:.32))
+    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
     if(b){wall=b;p[axis]-=delta}
   }
   let y=floor(p.x,p.z)+.09
@@ -226,7 +264,10 @@ function move(dt){
   if(wall&&key('Space')&&!p.ride)vy=4.8
   vy-=dt*19;p.y+=vy*dt
   grounded=p.y<=y
-  if(grounded){vy=0;p.y=y}
+  if(grounded){
+    if(vy< -12&&!w.game&&!p.ride&&!p.carry)p.fall=net.now()
+    vy=0;p.y=y
+  }
   if(!w.game&&p.y<4&&inside(solid(0,0,14,36, -1,-Math.PI/4),p.x,p.z,0)&&p.y>2){
     p.y=2;vy=Math.min(0,vy)
   }
@@ -251,6 +292,8 @@ window.onkeydown=e=>{
   if(e.code==='Escape'&&locked()){releaseMouse();return}
   ui.key(e.code)
   if(ui.modal){releaseMouse();return}
+  if(down())return
+  if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&grounded){p.fall=net.now();return}
   keys.add(e.code)
   if(e.code==='KeyX')exit()
   if(e.code==='Space'&&!p.ride){
@@ -330,9 +373,9 @@ function view(){
   clouds.position.set(p.x,0,p.z)
   sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
   const dx=Math.sin(p.a),dz=Math.cos(p.a)
-  let d=p.ride==='Car'?7.7:3.79
-  const height=p.y+(p.ride==='Car'?1.65:1.63)
-  const shoulder=p.ride==='Car'?0:.135
+  let d=enclosed(p.ride)?7.7:3.79
+  const height=p.y+(enclosed(p.ride)?1.65:1.63)
+  const shoulder=enclosed(p.ride)?0:.135
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   for(let u=.25;u<d;u+=.16){
     if(walls.some(b=>b.h>height+u*Math.tan(pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16))){d=Math.max(.24,u-.18);break}

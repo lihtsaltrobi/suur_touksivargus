@@ -195,6 +195,7 @@ export function person(g,look=0){
     o.traverse(m=>{if(m.isMesh&&m.scale.y>.12)parts.push(m)})
     parts.forEach(edge)
   }
+  o.userData.joints={body,legs,shins,arms}
   o.userData.animate=(t,moving,ride,carry)=>{
     const phase=t*11,walking=moving&&!ride
     body.position.y=walking?.019*Math.cos(phase*2):.004*Math.sin(t*3)
@@ -204,13 +205,30 @@ export function person(g,look=0){
       l.rotation.z=side*.067
       l.rotation.x=walking?.52*Math.sin(stride)+.1:ride?side*.25:side*.055
       shins[i].rotation.x=walking?-.67*Math.max(0,Math.cos(stride)):-.055
+      if(ride==='Moto'){
+        l.rotation.x=1.16;shins[i].rotation.x=-1.52;l.rotation.z=side*.37
+      }
       arms[i].rotation.z=side*(ride?.035:.129)
-      arms[i].rotation.x=ride||carry?1.32:walking?-.52*Math.sin(stride):.03
+      arms[i].rotation.x=ride==='Moto'?1.16:ride||carry?1.32:walking?-.52*Math.sin(stride):.03
     })
   }
   return o
 }
-export function vehicle(g,type,color=0x3458ee){
+export function vehicle(g,type,color=0x3458ee,wear=0){
+  const o=model(g,type,color)
+  if(wear>0){
+    const crushed=group(o,0,0,-1.69)
+    for(let i=0;i<wear;i++){
+      const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)
+      dent.rotation.z=.31*i
+      orb(crushed,0x534b55,i*.11-.26,1.1+i*.36,-.09,.45+i*.14,.55,.55)
+    }
+    if(wear>=2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
+    if(wear===3){o.scale.y=.68;o.rotation.z=.103}
+  }
+  return o
+}
+function model(g,type,color){
   const o=group(g)
   if(type==='Bolt'){
     box(o,ink,0,.15,0,.23,.09,1.27);box(o,mint,0,.205,0,.24,.055,.96)
@@ -223,6 +241,38 @@ export function vehicle(g,type,color=0x3458ee){
     }
     sign(o,'Bolt',0,1.15,-.44,.36,.17,'#00b576')
     box(o,0xff3434,0,.3,.57,.14,.08,.12)
+  }else if(type==='Moto'){
+    for(const z of [-.77,.77]){
+      cyl(o,ink,0,.323,z,.661,.226,.661).rotation.z=1.57
+      cyl(o,white,0,.323,z,.436,.234,.436).rotation.z=1.57
+      cyl(o,ink,0,.323,z,.31,.248,.31).rotation.z=1.57
+      for(const d of [-1,1])cyl(o,0x596378,d*.139,.573,z*.787,.083,.695,.083).rotation.x=-Math.sign(z)*.595
+    }
+    form(o,ink,[[.223,.351,.638],[.62,.49,1.126],[.765,.429,1.181]],-8)
+    orb(o,0xf44422,0,.821,-.28,.573,.455,.78)
+    box(o,ink,0,.78,.26,.465,.126,.759)
+    box(o,0xf44422,0,.763,.672,.42,.18,.35).rotation.x=-.16
+    box(o,ink,0,1.117,-.56,.908,.067,.068)
+    cyl(o,white,0,1.012,-.713,.315,.21,.315).rotation.x=1.57
+    box(o,0xff283a,0,.831,.84,.285,.085,.062)
+    return bake(o,'Moto')
+  }else if(type==='Van'){
+    form(o,0xf79927,[[.253,1.96,4.76],[.943,2.01,4.74],[1.113,1.97,4.5]],-8)
+    form(o,0x324766,[[1.088,1.96,4.48],[1.89,1.872,3.892,.263]],-8)
+    box(o,0xf79927,0,1.564,.783,1.969,1.027,3.023)
+    box(o,white,0,2.017,.291,1.99,.186,4.027)
+    box(o,ink,0,1.592,2.311,1.661,.659,.055)
+    box(o,ink,0,.364,0,1.894,.153,4.91)
+    for(const side of [-1,1]){
+      box(o,white,side*.664,.786,-2.36,.41,.207,.081)
+      box(o,0xfa3537,side*.822,.818,2.365,.218,.44,.075)
+      box(o,white,side*.986,1.357,.725,.025,.219,2.97)
+      for(const z of [-1.52,1.52]){
+        cyl(o,ink,side*.958,.381,z,.76,.237,.76).rotation.z=1.57
+        cyl(o,white,side*.958,.381,z,.383,.252,.383).rotation.z=1.57
+      }
+    }
+    return bake(o,'Van')
   }else{
     const key='car'+color
     if(models.has(key))return bake(o,key)
