@@ -30,6 +30,7 @@ The city clock next to the player count starts at noon when the first player con
 | T | Face a nearby wall on foot, edit the graffiti text and colour, then press Enter or Spray. Esc cancels. |
 | G | Tumble and get up on foot in the city. Hard landings and two-wheeler crashes can also knock you down. |
 | C, M, H | Jacket picker, map, controls. Drag or swipe the map, or use the arrow keys, to pan. Scroll, pinch, press + or − or use the map buttons to zoom. |
+| hesoyam | Typed during play: full health, €250,000 and a repaired vehicle if you are in one. |
 | V | Sound on or off, also the speaker button next to Controls. This browser remembers the choice. |
 | F, E in Klotsisõda | Grab or release a block, shove the held block |
 | F, E, T, Q in Pokker | Check or call, raise, change the raise size, fold |

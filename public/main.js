@@ -7,6 +7,7 @@ import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
 import {contact,offRoad} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {frameShoulder,measureRoom,missDistance,traceShot} from './shoulder.js'
+import {watchCheat,applyCheat} from './cheat.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {wallSpot,paintWalls} from './graffiti.js'
@@ -712,9 +713,15 @@ function police(dt){
   grab=held.grab
   if(held.busted)arrest()
 }
+const takeCheat=watchCheat(()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000')})
 window.onkeydown=e=>{
   if(e.repeat)return
   if(e.code==='Escape'&&locked()){releaseMouse();return}
+  const plain=!ui.modal&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches?.('input,textarea,select')
+  if(plain&&takeCheat(e.key.toLowerCase(),()=>pressKey(e)))return
+  pressKey(e)
+}
+function pressKey(e){
   ui.key(e.code)
   if(ui.modal){releaseMouse();return}
   if(down())return
