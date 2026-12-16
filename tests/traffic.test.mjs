@@ -1,50 +1,82 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {lap} from '../public/traffic.js'
+import {network,edgeBetween,walk,carPath,walkerPath,sampler} from '../public/traffic.js'
 
-const length=60,lane=1.52,speed=7,step=1/60
+// A main street with a side street leaving its middle and a footpath beyond its end.
+const mainStreet={line:[[0,0],[60,0],[120,0]],width:7}
+const sideStreet={line:[[60,0],[60,50]],width:7}
+const footpath={line:[[120,0],[150,20]],width:2}
+const ways=[mainStreet,sideStreet,footpath]
+const lane=1.52,speed=7,step=1/60
+const carFits=edge=>edge.width>=5
 
-function heading({dir:[along,side]}){return Math.atan2(side,along)}
 function turnOf(a,b){
   const d=Math.abs(a-b)%(2*Math.PI)
   return Math.min(d,2*Math.PI-d)
 }
-
-test('a car moves and turns continuously through a whole lap',()=>{
-  const car=lap(length,lane,speed)
-  const total=2*(length/speed+Math.PI*lane/(speed*.45))
-  let previous=car(0)
-  for(let t=step;t<=total+step;t+=step){
-    const current=car(t)
-    const moved=Math.hypot(current.d-previous.d,current.side-previous.side)
+function assertSmooth(path){
+  let previous=path.at(0)
+  for(let t=step;t<=path.seconds+step;t+=step){
+    const current=path.at(t)
+    const moved=Math.hypot(current.x-previous.x,current.z-previous.z)
     assert.ok(moved<speed*step*1.05,'jumped '+moved+' at '+t)
-    assert.ok(turnOf(heading(current),heading(previous))<.1,'spun at '+t)
+    assert.ok(turnOf(current.heading,previous.heading)<.35,'spun at '+t)
     previous=current
   }
+}
+
+test('streets that share a vertex are joined in the network',()=>{
+  const nodes=network(ways)
+  assert.equal(nodes.get('60,0').length,3)
+  assert.equal(nodes.get('0,0').length,1)
+  assert.equal(edgeBetween(nodes,[60,0],[60,50]).width,7)
+  assert.equal(edgeBetween(nodes,[0,0],[60,50]),undefined)
 })
 
-test('the lanes are driven in opposite directions and the turns stay at the ends',()=>{
-  const car=lap(length,lane,speed)
-  const out=car(length/speed/2),back=car(length/speed*1.5+Math.PI*lane/(speed*.45))
-  assert.equal(out.side,lane);assert.deepEqual(out.dir,[1,0])
-  assert.equal(back.side,-lane);assert.deepEqual(back.dir,[-1,0])
-  const total=2*(length/speed+Math.PI*lane/(speed*.45))
-  for(let t=0;t<total;t+=step){
-    const {d,side}=car(t)
-    assert.ok(d>=-lane-1e-9&&d<=length+lane+1e-9,'left the segment at '+t)
-    assert.ok(Math.abs(side)<=lane+1e-9,'left the lanes at '+t)
+test('a route turns at a junction instead of coming straight back',()=>{
+  const nodes=network(ways)
+  const first=edgeBetween(nodes,[0,0],[60,0])
+  for(let seed=0;seed<4;seed++){
+    const legs=walk(nodes,first,[0,0],seed,carFits,500)
+    assert.ok(legs.length>=2,'route of seed '+seed+' stopped at the first junction')
+    assert.notDeepEqual(legs[1].to,[0,0])
+    for(let i=1;i<legs.length;i++)assert.deepEqual(legs[i].from,legs[i-1].to)
   }
 })
 
-function assertSamePlace(actual,expected){
-  assert.ok(Math.abs(actual.d-expected.d)<1e-9,'d '+actual.d+' vs '+expected.d)
-  assert.ok(Math.abs(actual.side-expected.side)<1e-9,'side '+actual.side+' vs '+expected.side)
-  assert.ok(turnOf(heading(actual),heading(expected))<1e-9,'heading differs')
-}
+test('a car route never uses a footpath and stops at a dead end',()=>{
+  const nodes=network(ways)
+  const legs=walk(nodes,edgeBetween(nodes,[60,0],[120,0]),[60,0],0,carFits,500)
+  assert.deepEqual(legs.map(l=>l.to),[[120,0]])
+})
 
-test('a negative or late time wraps onto the same lap',()=>{
-  const car=lap(length,lane,speed)
-  const total=2*(length/speed+Math.PI*lane/(speed*.45))
-  assertSamePlace(car(-step),car(total-step))
-  assertSamePlace(car(3*total+1),car(1))
+test('a route stops once it is long enough',()=>{
+  const nodes=network(ways)
+  const legs=walk(nodes,edgeBetween(nodes,[0,0],[60,0]),[0,0],1,carFits,70)
+  assert.equal(legs.length,2)
+})
+
+test('a car drives its closed route smoothly, including both turns',()=>{
+  const nodes=network(ways)
+  const legs=walk(nodes,edgeBetween(nodes,[0,0],[60,0]),[0,0],1,carFits,500)
+  const path=sampler(carPath(legs,lane),speed)
+  assertSmooth(path)
+  const start=path.at(0),end=path.at(path.seconds)
+  assert.ok(Math.hypot(start.x-end.x,start.z-end.z)<1e-6)
+})
+
+test('a car keeps to the right lane out and back',()=>{
+  const legs=[{from:[0,0],to:[60,0],width:7,len:60}]
+  const path=sampler(carPath(legs,lane),speed)
+  const out=path.at(30/speed),home=path.at(path.seconds-30/speed)
+  assert.ok(Math.abs(out.z+lane)<1e-6,'out lane z '+out.z)
+  assert.ok(Math.abs(home.z-lane)<1e-6,'home lane z '+home.z)
+})
+
+test('a walker stays on the same pavement in both directions',()=>{
+  const legs=[{from:[0,0],to:[60,0],width:7,len:60}]
+  const path=sampler(walkerPath(legs),1.5)
+  const out=path.at(30/1.5),home=path.at(path.seconds-30/1.5)
+  assert.ok(Math.abs(out.z-home.z)<1e-6)
+  assert.ok(Math.abs(Math.abs(out.z)-(3.5+.65))<1e-6)
 })

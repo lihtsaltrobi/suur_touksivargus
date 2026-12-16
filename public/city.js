@@ -1,5 +1,5 @@
 import {terrain,pavement} from './streets.js'
-import {lap} from './traffic.js'
+import {network,edgeBetween,walk as route,carPath,walkerPath,sampler} from './traffic.js'
 import {facades} from './facades.js'
 import {T,group,box,cyl,orb,spire,vehicle,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 
@@ -184,8 +184,8 @@ function greenery(t,sites){
     if(used.size>=80)break
   }
 }
-function roads(t){
-  const surface=pavement(t),sites=[]
+function roads(t,heightAt){
+  const surface=pavement(t),sites=[],streets=network(t.ways)
   let index=0
   for(const way of t.ways){
     const {line,width}=way
@@ -230,21 +230,14 @@ function roads(t){
           const actor=walk?pedestrian(t.dynamic,index%4):vehicle(t.dynamic,type,paint[index%6])
           if(walk)t.walkers.push({actor,look:index%4,id:[t.x,t.z,index].join(',')})
           else t.cars.push({actor,type})
-          const offset=index++*29
-          const drive=lap(len,1.52,7)
+          const seed=index++,offset=seed*29,speed=walk?1.5:7
+          // Each actor follows its own route through the junctions, out and back.
+          const legs=route(streets,edgeBetween(streets,[x,z],[u,v]),[x,z],seed,e=>walk||e.width>=5,walk?120:320)
+          const path=sampler(walk?walkerPath(legs):carPath(legs,1.52),speed)
           t.traffic.push(time=>{
-            if(walk){
-              const p=(time*1.5+offset)%(2*len),dir=p<len?1:-1
-              const [X,Z]=point(dir===1?p:2*len-p,-width/2-.65)
-              actor.position.set(X,t.height(X,Z)+.08,Z);actor.rotation.y=a+(dir===1?Math.PI:0)
-              actor.userData.animate(((time*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
-              return
-            }
-            // Cars turn around at each end of the segment instead of flipping.
-            const {d,side,dir:[along,across]}=drive(time+offset/7)
-            const [X,Z]=point(d,side)
-            actor.position.set(X,t.height(X,Z)+.08,Z)
-            actor.rotation.y=Math.atan2(along*dx+across*dz,along*dz-across*dx)+Math.PI
+            const {x:X,z:Z,heading}=path.at(time+offset/speed)
+            actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI
+            if(walk)actor.userData.animate(((time*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
           })
         }
       }
@@ -265,6 +258,8 @@ function distance(line,x,z){
 }
 export function city(root,plugins){
   const tiles=new Map()
+  // Routes may leave their own tile, so traffic asks whichever tile is under it.
+  const heightAt=(x,z)=>current(x,z)?.height(x,z)||0
   function rebuild(t){
     if(t.g){dispose(t.g);dispose(t.dynamic)}
     Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[]})
@@ -282,7 +277,7 @@ export function city(root,plugins){
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
     t.blocks?.forEach((b,i)=>footprint(t,b,i))
-    roads(t);t.faces.finish(t.g);delete t.faces;batch(t.g)
+    roads(t,heightAt);t.faces.finish(t.g);delete t.faces;batch(t.g)
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300

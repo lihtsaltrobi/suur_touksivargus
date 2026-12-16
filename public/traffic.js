@@ -1,23 +1,111 @@
-// A traffic car's lap on one street segment: out on one lane, back on the
-// other, joined at each end by a half circle so the car turns around
-// instead of flipping in place.
-//
-// Positions are in the segment's own frame: d runs along the segment from 0
-// to len and side is the offset to the right of the centre line. dir is the
-// unit travel direction in the same frame.
-export function lap(len,lane,speed,turnSpeed=speed*.45){
-  const bend=Math.PI*lane/turnSpeed,leg=len/speed,total=2*(leg+bend)
-  const turn=(t,d,sign)=>{
-    const q=Math.PI*t/bend
-    return {d:d+sign*lane*Math.sin(q),side:sign*lane*Math.cos(q),dir:[sign*Math.cos(q),-sign*Math.sin(q)]}
+// Ambient traffic routes. Everything here is a pure function of the street
+// data and time, so every client computes the same cars and walkers.
+
+const key=([x,z])=>x+','+z
+const unit=(a,b)=>{
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1])
+  return {len,dx:(b[0]-a[0])/len,dz:(b[1]-a[1])/len}
+}
+
+// Street segments joined wherever two polylines share a vertex.
+export function network(ways){
+  const nodes=new Map()
+  const join=(k,edge)=>{if(!nodes.has(k))nodes.set(k,[]);nodes.get(k).push(edge)}
+  for(const {line,width} of ways){
+    for(let i=1;i<line.length;i++){
+      const a=line[i-1],b=line[i],len=Math.hypot(b[0]-a[0],b[1]-a[1])
+      if(len<.1)continue
+      const edge={a,b,width,len}
+      join(key(a),edge);join(key(b),edge)
+    }
   }
-  return function(time){
-    let t=((time%total)+total)%total
-    if(t<leg)return {d:t*speed,side:lane,dir:[1,0]}
-    t-=leg
-    if(t<bend)return turn(t,len,1)
-    t-=bend
-    if(t<leg)return {d:len-t*speed,side:-lane,dir:[-1,0]}
-    return turn(t-leg,0,-1)
+  return nodes
+}
+export function edgeBetween(nodes,a,b){
+  return (nodes.get(key(a))||[]).find(e=>key(e.b)===key(b)||key(e.a)===key(b))
+}
+
+// A route out from one segment: at every junction take some other street
+// that fits, chosen by the seed so that every client picks the same one.
+// The route ends at a dead end or once it is long enough.
+export function walk(nodes,first,from,seed,fit,maxLength){
+  const to=key(first.a)===key(from)?first.b:first.a
+  const legs=[{from,to,width:first.width,len:first.len}]
+  let edge=first,total=first.len
+  while(total<maxLength){
+    const at=legs.at(-1).to
+    const options=(nodes.get(key(at))||[]).filter(e=>e!==edge&&fit(e))
+    if(!options.length)break
+    edge=options[(seed+legs.length*31)%options.length]
+    const next=key(edge.a)===key(at)?edge.b:edge.a
+    legs.push({from:at,to:next,width:edge.width,len:edge.len});total+=edge.len
   }
+  return legs
+}
+
+// A point beside a leg: d metres along it, side metres to its right.
+function beside(leg,d,side){
+  const {dx,dz}=unit(leg.from,leg.to)
+  return [leg.from[0]+dx*d+dz*side,leg.from[1]+dz*d-dx*side]
+}
+const reverse=leg=>({...leg,from:leg.to,to:leg.from})
+// Half circle around the end of a leg from its right lane to its left lane.
+// The third element marks a turning point, which the sampler drives slowly.
+function uturn(leg,lane){
+  const {dx,dz}=unit(leg.from,leg.to),points=[]
+  for(let i=1;i<8;i++){
+    const q=Math.PI*i/8,s=lane*Math.cos(q),f=lane*Math.sin(q)
+    points.push([leg.to[0]+dz*s+dx*f,leg.to[1]-dx*s+dz*f,1])
+  }
+  return points
+}
+
+// The closed path of one car: out on the right lane, a half circle at the far
+// end, back on the other lane and a half circle home.
+export function carPath(legs,lane){
+  const back=legs.map(reverse).reverse(),points=[]
+  for(const leg of legs)points.push(beside(leg,0,lane),beside(leg,leg.len,lane))
+  points.push(...uturn(legs.at(-1),lane))
+  for(const leg of back)points.push(beside(leg,0,lane),beside(leg,leg.len,lane))
+  points.push(...uturn(back.at(-1),lane))
+  points.push(points[0])
+  return points
+}
+// A walker keeps to one pavement and simply turns around at both ends.
+export function walkerPath(legs){
+  const side=leg=>-(leg.width/2+.65),points=[]
+  for(const leg of legs)points.push(beside(leg,0,side(leg)),beside(leg,leg.len,side(leg)))
+  for(const leg of legs.map(reverse).reverse())points.push(beside(leg,0,-side(leg)),beside(leg,leg.len,-side(leg)))
+  points.push(points[0])
+  return points
+}
+
+// Where something is on a closed path at a time, with the heading eased
+// across corners. Turning points are driven at the slower speed.
+export function sampler(points,speed,turnSpeed=speed*.45){
+  const edges=[];let total=0
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],{len,dx,dz}=unit(a,b)
+    if(len<1e-6)continue
+    const secs=len/((a[2]||b[2])?turnSpeed:speed)
+    edges.push({a,len,dx,dz,secs,at:total});total+=secs
+  }
+  const count=edges.length,blend=2.2
+  return {seconds:total,at(time){
+    const t=((time%total)+total)%total
+    let i=0
+    while(i<count-1&&t>=edges[i].at+edges[i].secs)i++
+    const e=edges[i],d=Math.min(e.len,(t-e.at)/e.secs*e.len)
+    // Near a vertex the heading is halfway between the two edges and eases
+    // to this edge's own direction over the blend distance or half the edge.
+    const half=Math.min(blend,e.len/2)
+    let hx=e.dx,hz=e.dz
+    const toward=(other,f)=>{
+      const mx=hx+(other.dx-hx)*f,mz=hz+(other.dz-hz)*f
+      if(Math.hypot(mx,mz)>.3){hx=mx;hz=mz}
+    }
+    if(d<half)toward(edges[(i-1+count)%count],.5*(1-d/half))
+    else if(e.len-d<half)toward(edges[(i+1)%count],.5*(1-(e.len-d)/half))
+    return {x:e.a[0]+e.dx*d,z:e.a[1]+e.dz*d,heading:Math.atan2(hx,hz)}
+  }}
 }
