@@ -91,6 +91,8 @@ The engine owns the return position and disposes the room root. Use art.js helpe
 
 ## Verification
 
+For optional local timing, run `node tools/timing.mjs B123 requested 2026-12-16T13:32:20+02:00` with the request time. At each change run `node tools/timing.mjs B123 code` with the current phase in place of `code`. Use `taken`, `code`, `test`, `sync`, `push`, `deploy`, `verified`, then `done`. Repeat phases for fixes. Use the Actions start and finish timestamps for deploy and verified once the public version matches. Run `node tools/timing.mjs B123` to see totals up to the last recorded event. Each interval belongs to its starting phase. Elapsed times can overlap across tasks. Receipts stay in the ignored `.test` folder.
+
 Run `node --test tests/*.test.mjs` for coordinates, extracts, map proxies, terrain seams and multiplayer. The two-browser check is `node tests/check.mjs` with Playwright and its Chromium available to the test environment. PLAYWRIGHT can point to an existing package. It starts and stops an isolated loopback server and uses offline data unless LIVE=1. It checks friends, scooter and car use, all seven rooms, shared resources, office access, crate placement, the map and tile eviction. It uses test-only positioning to move between checkpoints.
 
 Three.js r182 and ws 8.22.2 are vendored under their MIT licences. DM Sans is bundled under the SIL Open Font License. Notices are in public/vendor and server/ws.
