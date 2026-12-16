@@ -5,6 +5,7 @@ import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {hud,toast,knockout} from './hud.js'
+import {wallSpot,paintWalls} from './graffiti.js'
 import {cityMinutes,daylightAt} from './clock.js'
 
 const canvas=document.querySelector('#game')
@@ -45,7 +46,8 @@ const stats={health:100,money:250,ammo:90}
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 const outside=group(scene),town=city(outside,plugins)
 await join({p,scene,town,renderer,camera,sun})
-const net=connect(p,receive,receiveContact)
+const net=connect(p,receive,receiveContact,toast)
+const drawTags=paintWalls(outside,net)
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
@@ -240,6 +242,11 @@ function interact(){
     },()=>toast('Ride unavailable'))
   })
   if([...blocks.values()].some(o=>distance(o.position)<2.7))return w.prompt('F','Pick up crate',pickup)
+  const spot=grounded&&net.online&&wallSpot(p,walls)
+  if(spot)return w.prompt('T','Graffiti',()=>{
+    releaseMouse()
+    ui.graffiti((text,color)=>net.send({pos:p,spray:{...spot,text,color}}))
+  })
   for(const [x,z,msg] of [[-14,-2,'KHB has eyes only for the Škoda.'],[-6,0,'The coffee machine accepts pull requests.'],[0,17,'The last train left at 06:02.']]){
     if(distance(local(x,z))<2.7)return w.prompt('E','Inspect',()=>toast(msg))
   }
@@ -393,7 +400,7 @@ window.onkeydown=e=>{
     else if(wall){vy=8;kick=9}
   }
   if(e.code==='KeyR'&&stats.money>=10){stats.money-=10;stats.ammo+=30}
-  if(action&&e.code==='Key'+action.key)action.fn()
+  if(action&&e.code==='Key'+action.key){e.preventDefault();action.fn()}
   else if(!w.game&&e.code==='KeyF')pickup()
   else w.game?.key?.(e.code)
 }
@@ -496,7 +503,11 @@ function loop(now){
   else interact()
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);syncActors();view(minutes)
-  if(elapsed>=nextUI){ui.update(action?[action.key,action.label]:null,objective,minutes);nextUI=elapsed+.09}
+  if(elapsed>=nextUI){
+    if(!w.game)drawTags(p,walls)
+    ui.update(action?[action.key,action.label]:null,objective,minutes)
+    nextUI=elapsed+.09
+  }
   renderer.render(scene,camera);requestAnimationFrame(loop)
 }
 if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked}

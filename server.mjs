@@ -4,6 +4,7 @@ import {readFile,readdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {data} from './server/geo.mjs'
+import {graffiti} from './server/graffiti.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
@@ -47,6 +48,16 @@ const sockets=new WebSocketServer({server,path:'/',maxPayload:16384,verifyClient
   if(peers.size>=48)return false
   return origin?from===origin:!from||from==='http://'+req.headers.host||from==='https://'+req.headers.host
 }})
+const paint=graffiti(process.env.GRAFFITI_DB)
+paint.prune(Date.now())
+setInterval(()=>paint.prune(Date.now()),30000).unref()
+function sendTags(s,p,now,force=false){
+  if(p.room!=='city')return
+  const tx=Math.round(p.x/300),tz=Math.round(p.z/300)
+  if(!force&&s.tx===tx&&s.tz===tz)return
+  s.tx=tx;s.tz=tz
+  send(s,{tags:paint.list(tx,tz,now)})
+}
 let serial=0,epoch=0
 const peers=new Map(), rooms=new Map()
 const send=(s,obj)=>{if(s.readyState===1 && s.bufferedAmount<100000)s.send(JSON.stringify(obj))}
@@ -61,7 +72,7 @@ sockets.on('connection',s=>{
   if(!peers.size)epoch=Date.now()
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
-  let credits=100,updated=Date.now(),nextContact=0
+  let credits=100,updated=Date.now(),nextContact=0,nextSpray=0
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -81,6 +92,17 @@ sockets.on('connection',s=>{
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name)})
+      if(r!=='city')s.tx=undefined
+      else sendTags(s,p,now)
+    }
+    if(m.spray&&m.pos){
+      if(now<nextSpray)return send(s,{sprayResult:'Spray recharging'})
+      nextSpray=now+1000
+      const error=paint.spray(p,m.spray,now)
+      if(error)return send(s,{sprayResult:error})
+      nextSpray=now+10000
+      for(const [client,q] of peers)if(Math.hypot(q.x-p.x,q.z-p.z)<860)sendTags(client,q,now,true)
+      send(s,{sprayResult:'Graffiti · 7 game days'})
     }
     // Derive direction and force from the same position snapshot used for
     // movement. A report cannot select a distant player or override the impulse.

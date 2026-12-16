@@ -7,7 +7,7 @@ import WebSocket from '../server/ws/wrapper.mjs'
 test('public server accepts two same-origin players and broadcasts shared positions', {timeout:15000}, async t=>{
   const origin='https://touks.tammeristi.ee'
   const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{
-    ...process.env, HOST:'127.0.0.1', PORT:'0', OFFLINE:'1', REVISION:'test-revision', PUBLIC_ORIGIN:origin
+    ...process.env, GRAFFITI_DB:':memory:', HOST:'127.0.0.1', PORT:'0', OFFLINE:'1', REVISION:'test-revision', PUBLIC_ORIGIN:origin
   }})
   t.after(()=>server.kill())
   const output=String((await once(server.stdout,'data'))[0])

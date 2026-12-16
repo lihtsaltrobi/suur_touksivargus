@@ -3,3 +3,5 @@ debug.log
 node_modules/
 buildings.gml
 *.zip
+*.sqlite
+*.sqlite-*

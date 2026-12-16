@@ -1,7 +1,7 @@
-export function connect(player,event,onContact){
+export function connect(player,event,onContact,notice){
   let socket,next=0,offset=0
   const queue=new Map()
-  const net={id:0,players:[],rooms:{},online:false,
+  const net={id:0,tags:[],players:[],rooms:{},online:false,
     now:()=>Date.now()+offset,
     get state(){return net.rooms[player.room]?.values||{}},
     send(data){if(socket.readyState===1)socket.send(JSON.stringify(data))},
@@ -30,6 +30,8 @@ export function connect(player,event,onContact){
       }
       net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;net.update()}
       if(m.players)net.players=m.players
+      if(m.tags)net.tags=m.tags
+      if(m.sprayResult)notice(m.sprayResult)
       if(m.state){
         net.rooms[m.key]=m.state
         if(m.retry||m.by===net.id){

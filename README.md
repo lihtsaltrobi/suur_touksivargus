@@ -2,7 +2,7 @@
 
 [Play on the shared server](https://touks.tammeristi.ee/) or host your own game. Pushes to main run tests and deploy automatically. See [production operations](deploy/README.md).
 
-From this directory on a host with Node.js 22 or newer, run
+From this directory on a host with Node.js 22.13 or newer (built-in SQLite), run
 
 ```sh
 node server.mjs
@@ -25,6 +25,7 @@ The city clock next to the player count starts at noon when the first player con
 | Space | Jump. Hold against a wall while moving into it to climb. Release and tap again for a wall jump. |
 | E | Interact, mount, dismount or join a marker |
 | F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
+| T | Face a nearby wall on foot, edit the graffiti text and colour, then press Enter or Spray. Esc cancels. |
 | G | Tumble and get up on foot in the city. Hard landings and two-wheeler crashes can also knock you down. |
 | C, M, H | Jacket picker, map, controls. Drag the map to pan and scroll to zoom. |
 | F, E in Klotsisõda | Grab or release a block, shove the held block |
@@ -33,6 +34,8 @@ The city clock next to the player count starts at noon when the first player con
 The office has a blue car, orange van and red motorcycle. Use W to accelerate, S to slow down and reverse, A/D to steer and Space to brake. The mouse looks around the vehicle. Steering responds to speed, and coasting depends on the slope. A slow contact nudges a walker, while a faster impact can knock them over. This is a simplified game simulation. Street traffic and pedestrians are simulated locally, with impact events relayed to nearby players. A fast collision damages a car or van. Three damage points disable it. Dismount and use E beside the wreck to pay €15 for repairs. Damage stays with a parked vehicle in the shared room.
 
 Opening the map, jacket picker or controls releases the mouse. Click the game again to resume mouse look. Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
+
+Graffiti is public. Each inscription stays up for seven game days (56 minutes, even when nobody is online). Up to 256 marks can coexist. Each is limited to 32 characters and the spray recharges in ten seconds. Locally, the server stores marks in memory by default. To keep them across restarts, set GRAFFITI_DB to a writable SQLite file outside the public directory.
 
 ## Five plugins
 

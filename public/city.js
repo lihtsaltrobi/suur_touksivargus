@@ -48,7 +48,9 @@ function office(tile,plugins){
   const g=group(tile.g,0,0,0,angle)
   function wall(x,z,w,d,h,color){
     box(g,color,x,h/2,z,w,h,d)
-    const p=local(x,z);tile.solids.push(solid(p.x,p.z,w,d,h,angle))
+    const p=local(x,z),b=solid(p.x,p.z,w,d,h,angle)
+    if(x===6.9)b.trim=.27 // Front windows protrude beyond the wall collider.
+    tile.solids.push(b)
   }
   const ivory=0xe9cebb,glass=0x364058
   // Ground floor stays open from the plaza, with clearance for the camera.

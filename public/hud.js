@@ -1,3 +1,4 @@
+import {paintTag} from './graffiti.js'
 import {local} from './city.js'
 import {colors} from './art.js'
 import {clockText} from './clock.js'
@@ -57,7 +58,7 @@ export function hud(w,city,plugins){
   $('keys').onclick=()=>show('Controls',
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Hold <kbd>Space</kbd> at a wall to climb. Tap again to wall jump.</p>'+
-    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
+    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
     '<p><kbd>M</kbd> Map · Drag to pan, scroll to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls</p>'+
     '<p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
@@ -131,6 +132,27 @@ export function hud(w,city,plugins){
   }
   return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click()},
     get modal(){return panel.open||atlas.open},
+    graffiti(send){
+      show('Graffiti',`<form id="paint">
+        <canvas aria-label="Preview"></canvas>
+        <input aria-label="Message" maxlength="32" autocomplete="off" required>
+        <div>${colors.map((c,i)=>'<label><input type="radio" name="color" value="'+i+'" aria-label="'+['Gold','Rose','Mint','Blue'][i]+'"><i style="background:'+color(c)+'"></i></label>').join('')}
+        <button>Spray</button></div>
+        <small>Public for 7 game days · 56 minutes</small></form>`)
+      const form=$('paint'),input=form.querySelector('input')
+      const chosen=()=>Number(form.elements.color.value)
+      input.value=p.name+' oli siin'
+      form.elements.color.value=String(p.look)
+      form.onkeydown=e=>e.stopPropagation()
+      form.oninput=()=>paintTag(form.querySelector('canvas'),{text:input.value,color:chosen()})
+      form.onsubmit=e=>{
+        e.preventDefault()
+        if(!input.value.trim())return
+        send(input.value,chosen())
+        panel.close()
+      }
+      form.oninput();input.select()
+    },
     update(prompt,objective,minutes){
       const time=clockText(minutes)
       if($('clock').textContent!==time)$('clock').textContent=time

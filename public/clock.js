@@ -1,6 +1,8 @@
+export const dayMs=8*60*1000
+
 // The first player opens the shared world at noon. Each real second advances three city minutes.
 export function cityMinutes(now,epoch){
-  return (720+Math.max(0,now-(epoch??now))*3/1000)%1440
+  return (720+Math.max(0,now-(epoch??now))*1440/dayMs)%1440
 }
 
 export function daylightAt(minutes){
