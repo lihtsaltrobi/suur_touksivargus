@@ -1,5 +1,7 @@
 import {box,sign,person,ink,white} from '../../art.js'
-export const manifest={name:'Depot 62',at:[10.3,-2.5],color:0xff584b}
+import {along} from '../../venues.js'
+// Telliskivi Loomelinnak, the old railway depot yard off Telliskivi tänav.
+export const manifest={name:'Depot 62',at:along(-305,-169),icon:'✛',color:0xff584b}
 let w,dummy,hp,next,round,team
 function respawn(){
   const teams=w.state.teams||{}

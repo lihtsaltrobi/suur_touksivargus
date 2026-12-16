@@ -1,7 +1,9 @@
 import {T,box,cyl,orb,group,sign,person,batch,ink,white} from '../../art.js'
 import {solid,inside} from '../../city.js'
 import {GOAL,side,stand,assign,flag,touch,drop,news} from './rules.js'
-export const manifest={name:'Lipuvargus',at:[10.5,-27],color:0x5a6dff,firstPerson:true}
+import {along} from '../../venues.js'
+// Lennusadam, outside the big seaplane hangar on Vesilennuki tänav.
+export const manifest={name:'Lipuvargus',at:along(186,-1476),icon:'⚑',color:0x5a6dff,firstPerson:true}
 const COLORS=[0x3f8cff,0xff4f4f],NAMES=['Blue','Red'],WAIT=3000
 let w,team,round,busy,flags,seen,seenCapture,seenWin,waitUntil,fresh,dummy,hp,botDown,nextShot
 const teamOf=id=>w.state.teams?.[id]??w.members.indexOf(id)%2

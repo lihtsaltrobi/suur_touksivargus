@@ -22,3 +22,9 @@ export function fit(boxes,n,x,y,w,h){
   }
   return y
 }
+// Offset (x,y) from the centre of a rectangle with half sizes a and b, pulled in onto its rim
+// when it lies outside. inside reports whether it was already within.
+export function rim(x,y,a,b,out){
+  const f=Math.min(1,a/(Math.abs(x)||1e-9),b/(Math.abs(y)||1e-9))
+  out.x=x*f;out.y=y*f;out.inside=f===1;return out
+}

@@ -1,10 +1,12 @@
 import {box,cyl,sign,group,batch,ink,white,yellow,tree} from '../../art.js'
 import {solid} from '../../city.js'
 import {R,L,width,lapsToWin,gates,grid,progress,centreLine} from './laps.js'
+import {along} from '../../venues.js'
 
 // Ringrada: an oval race track. Everyone who enters gets a sports car on the
-// grid, a countdown starts, and the first to three laps wins the round.
-export const manifest={name:'Ringrada',at:[10.5,24],color:0xff3b30,peaceful:true}
+// grid, a countdown starts, and the first to three laps wins the round. The marker
+// stands at Linnahall, on the Logi tänav side of the concrete arena.
+export const manifest={name:'Ringrada',at:along(1342,-705),icon:'⚐',color:0xff3b30,peaceful:true}
 const paints=[0xff3b30,0x2f80ff,0xffc400,0x19c37d,0xff8c1a,0xb34dff]
 let w,run,round,seat
 

@@ -7,7 +7,7 @@ import {panel} from './panel.js'
 // (the only payment); the first entry with it claims an empty flat on the
 // server. The server keeps one layout per browser key. Everyone in the room
 // sees only their own flat, so other players' flats stay private.
-export const manifest={name:'Korter',at:[-5.3,7],door:true,price:75,color:0xbb7eff,peaceful:true}
+export const manifest={name:'Korter',at:[-5.3,7],door:true,price:75,icon:'⌂',color:0xbb7eff,peaceful:true}
 let w,layout,status,flat,shell,things,plate,ghost,ui,design,holding,turn,selected,drag,undo,timer,dirty,asked,seen,netId,yaw,turned,distance,stand,cam,buying
 const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pointer=new T.Vector2()
 let sessionKey

@@ -10,13 +10,14 @@ import {facades} from './facades.js'
 import {station as fuelStation,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
 import {cab} from './taxi.js'
+import {spot,owns} from './venues.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
 
 const angle=-Math.PI/4, s=Math.SQRT1_2
-export const local=(u,v)=>({x:(u-v)*s,z:(u+v)*s})
+export const local=(u,v)=>spot([u,v])
 const chair=[-5.3,-6]
 export const barber=local(...chair)
 export const station={...local(13.6,-36),a:-3*Math.PI/4,y:.1}
@@ -79,6 +80,22 @@ function footprint(tile,{line,h}){
   }
 }
 
+// Each minigame marker is drawn by the tile it stands in, with any scenery its plugin adds there.
+function markers(t,plugins){
+  for(const game of plugins){
+    const m=game.manifest,{x,z}=spot(m.at)
+    if(m.door||!owns(t.x,t.z,x,z))continue
+    t.keep.push([x,z,2.5])
+    game.scenery?.(t)
+    const g=group(t.g,x,t.height(x,z),z)
+    cyl(g,m.color,0,.12,0,2.1,.08,2.1)
+    cyl(g,ink,0,.17,0,1.76,.05,1.76)
+    const gem=orb(g,m.color,0,1.82,0,.74,1.24,.74)
+    gem.rotation.z=.35
+    const label=sign(g,m.name,0,2.94,0,2.65,.53,'#182435','#ffffff',true)
+    label.userData.marker=true
+  }
+}
 function office(tile,plugins){
   const g=group(tile.g,0,0,0,angle)
   function wall(x,z,w,d,h,color){
@@ -213,6 +230,7 @@ function office(tile,plugins){
     box(g,ink,12.1,1.6,29+d*1.4,.05,.09,.85);box(g,ink,12.1,1.47,29+d*1.4-.25,.05,.22,.12)
   }
   for(const {manifest:m} of plugins){
+    // A door marker opens off the office's own walls; markers() draws the rest.
     const [x,z]=m.at
     if(m.door){
       const door=group(g,x-1.42,0,z,Math.PI/2)
@@ -222,14 +240,7 @@ function office(tile,plugins){
       orb(door,yellow,.56,1.1,.19,.16,.16,.16)
       sign(door,m.name.toUpperCase(),0,3.05,.08,2.75,.55,'#46276e','#fff4ba')
       sign(door,'62',0,1.8,.18,.62,.44,'#46276e','#fff4ba')
-      continue
     }
-    cyl(g,m.color,x,.12,z,2.1,.08,2.1)
-    cyl(g,ink,x,.17,z,1.76,.05,1.76)
-    const gem=orb(g,m.color,x,1.82,z,.74,1.24,.74)
-    gem.rotation.z=.35
-    const label=sign(g,m.name,x,2.94,z,2.65,.53,'#182435','#ffffff',true)
-    label.userData.marker=true
   }
   // Open workshop bay off the office drive, centred on local (20,-24).
   box(g,0x344452,20,.05,-24,5.8,.11,7)
@@ -265,10 +276,12 @@ function landmark(t,x,z,h,name){
   sign(g,name,0,h+4,0,26,5,'#202838','#ffffff',true)
 }
 // Leave space for the whole clump, including on the far side of a junction.
+// Markers and their scenery keep street furniture and trees off their ground.
+export const kept=(t,x,z)=>t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !t.solids.some(b=>inside(b,x,z,1.35)) &&
-    !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) &&
+    !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) && !kept(t,x,z) &&
     !t.ways.some(w=>distance(w.line,x,z)<w.width/2+(w.width>=6?2:0)+1.35)
 }
 // Close the joints where a road changes direction: at the corners of its
@@ -361,7 +374,7 @@ function roads(t,heightAt,stolen,fallen){
           const [tx,tz]=point(d,width/2+1.6)
           if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz)<3))continue
           if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
-          if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3)))continue
+          if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3))||kept(t,tx,tz))continue
           t.rides.push({x:tx,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
           nextBolt=along+d+45
         }
@@ -492,7 +505,7 @@ export function city(root,plugins){
   function rebuild(t){
     const start=performance.now()
     if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[]})
+    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     // The ground follows the elevation model alone; bridge decks only lift what stands on them.
@@ -510,6 +523,7 @@ export function city(root,plugins){
     bay(t)
     platform(t,solid,heightAt)
     if(!t.x&&!t.z)office(t,plugins)
+    markers(t,plugins)
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
     balta(t)

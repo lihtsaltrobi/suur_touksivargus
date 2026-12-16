@@ -2,7 +2,9 @@ import {T,box,cyl,sign,person,group,dispose,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {SB,BB,BUY,TURN,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
 import {mount,render,label,esc,num} from './panel.js'
-export const manifest={name:'Pokker',at:[10.5,-22],color:0x1fa35a,peaceful:true}
+import {along} from '../../venues.js'
+// The Olympic casino on Vana-Viru, a block from Viru väljak.
+export const manifest={name:'Pokker',at:along(1021,125),icon:'♠',color:0x1fa35a,peaceful:true}
 // Seats ring the table. A seated player stands at the ring facing the centre, so p.a is the seat angle.
 const RING=2.65,BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREETS=['','','','Flop','Turn','River']
 const angle=s=>s*Math.PI/3

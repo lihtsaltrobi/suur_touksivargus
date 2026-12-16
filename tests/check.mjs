@@ -264,6 +264,9 @@ for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
   if(id==='poker')assert.equal(await cash(),before,'poker chips go back to the players')
   console.log(id+' joined, interacted, returned')
 }
+// The venues are spread across the city. Bring both players back to the office for the steps below.
+for(const page of [a,b])await page.evaluate(side=>test.w.warp(10/Math.SQRT2+side,10/Math.SQRT2+side+4),page===a?1:-1)
+for(const page of [a,b])await page.waitForFunction(()=>test.town.current(test.w.p.x,test.w.p.z)?.built)
 assert.equal(await a.evaluate(()=>test.w.stats.ammo),89)
 assert.equal(await b.evaluate(()=>test.w.stats.health),75)
 await a.keyboard.press('m')

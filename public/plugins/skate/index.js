@@ -1,8 +1,10 @@
 import {T,box,cyl,group,tree,sign,ink,white,yellow,batch,dispose} from '../../art.js'
 import {rider,ride,jump,trick,tricks,slope,floor} from './run.js'
+import {along} from '../../venues.js'
 
 const aqua=0x22dbd4,coral=0xff6067
-export const manifest={name:'Rulahoov',at:[10.5,19],color:aqua,peaceful:true}
+// The skatepark off Rannamäe tee by Kalaranna.
+export const manifest={name:'Rulahoov',at:along(689,-503),icon:'▲',color:aqua,peaceful:true}
 let w,s,round,boards
 
 function park(g){

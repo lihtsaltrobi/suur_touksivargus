@@ -1,6 +1,8 @@
 import {T,box,sign,person,yellow} from '../../art.js'
 import {solid} from '../../city.js'
-export const manifest={name:'Klotsisõda',at:[10.5,-7.5],color:0xffbc18}
+import {along} from '../../venues.js'
+// Balti Jaama Turg, in the courtyard in front of the market stalls.
+export const manifest={name:'Klotsisõda',at:along(-3.3,-253.5),icon:'■',color:0xffbc18}
 // Blocks are 1.5 m cubes: tall enough to stop a shot fired from the floor, low enough to jump onto.
 const S=1.5,HALF=S/2,REACH=1.7,EDGE=13,GOAL=5
 const START=[[0,4.5],[-3.5,5],[3.5,5.5],[9.5,1],[6,10]].flatMap(([x,z])=>[[x,z],[-x,-z]])

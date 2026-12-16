@@ -13,7 +13,7 @@ import {feedLength} from './feed.js'
 import {pursuit} from './chase.js'
 import {bind,toggle} from './sound.js'
 import * as music from './music.js'
-import {short,metres,bearing,beside,fit} from './minimap.js'
+import {short,metres,bearing,beside,fit,rim} from './minimap.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
@@ -105,7 +105,12 @@ export function hud(w,city,plugins){
   $('zoomIn').onclick=()=>scaleBy(1.5)
   $('zoomOut').onclick=()=>scaleBy(1/1.5)
   // Pointer events drag with a mouse or one finger and pinch with two.
-  big.onpointerdown=e=>{if(e.button===0){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});big.setPointerCapture(e.pointerId)}}
+  big.onpointerdown=e=>{
+    const f=big.width/big.clientWidth,i=Math.floor((e.offsetY*f-58)/27),g=plugins[i]
+    if(e.button===0&&e.offsetX*f>15&&e.offsetX*f<285&&e.offsetY*f>58&&g){
+      const pos=local(...g.manifest.at),c=center();dx=pos.x-c.x;dz=pos.z-c.z;return
+    }
+    if(e.button===0){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});big.setPointerCapture(e.pointerId)}}
   big.onpointermove=e=>{
     const t=touches.get(e.pointerId)
     if(!t)return
@@ -155,10 +160,21 @@ export function hud(w,city,plugins){
     '<p><kbd>E</kbd> Ride, dismount or enter a marker. Beside another player&rsquo;s vehicle: ride with them<br><kbd>E</kbd> Talk to a pedestrian · <kbd>1</kbd>–<kbd>3</kbd> Reply<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>0</kbd> or <kbd>B</kbd> Fists in the city. Click to punch, right click or <kbd>K</kbd> to kick. Hold <kbd>Z</kbd> on foot to guard and step back to dodge.<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>X</kbd> Leave the current game</p>'+
     '<p>Korter: the purple KORTER door in the office sells a €75 key once, then opens your own private flat. <kbd>B</kbd> Design view · click to place, drag to move · <kbd>R</kbd> Rotate · <kbd>Del</kbd> Delete · <kbd>Z</kbd> Undo · <kbd>Q</kbd>/<kbd>E</kbd> Turn the view · <kbd>Esc</kbd> Back to walking</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom. Tap the map to drop a pin and press <kbd>T</kbd> to order a taxi there. <kbd>E</kbd> or <kbd>X</kbd> gets out early<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off<br><kbd>O</kbd> Phone · Message other players for free. <kbd>Esc</kbd> closes</p>'+
-    '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. <kbd>L</kbd> In a stolen Takso: take fares, stop beside the waving walker and drive them to the yellow pin. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
+    '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. <kbd>L</kbd> In a stolen Takso: take fares, stop beside the waving walker and drive them to the yellow pin. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Minigames wait at coloured markers around the city. Press M for the map: its list shows each one, and a click centres the map on it.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
     content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;panel.close();try{localStorage.look=i}catch{}})
+  }
+  function pin(c,u,v,m,name,r,left=false,dy=0){
+    c.fillStyle=color(m.color);c.strokeStyle='#152033';c.lineWidth=3
+    c.beginPath();c.arc(u,v,r,0,Math.PI*2);c.fill();c.stroke()
+    c.fillStyle='white';c.font='900 '+Math.round(r*1.2)+'px DM, sans-serif';c.textAlign='center';c.textBaseline='middle'
+    c.fillText(m.icon||'',u,v+1);c.textBaseline='alphabetic'
+    if(name){
+      c.font='900 16px DM';c.lineWidth=4;c.textAlign=left?'right':'left'
+      const t=u+(left?-r-6:r+6);c.strokeText(name,t,v+dy+6);c.fillText(name,t,v+dy+6)
+    }
+    c.textAlign='start'
   }
   function draw(canvas,large){
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:2.55
@@ -217,8 +233,26 @@ export function hud(w,city,plugins){
         c.strokeText(name,X(u)+14,Z(v)+5);c.fillText(name,X(u)+14,Z(v)+5)
       }
     }
+    // On the big map each venue on screen gets its name. Those off screen sit on the edge with an
+    // arrow and their icon, slid apart along the edge; the list in the corner names them.
+    let tags=0;const edge=[]
     for(const {manifest:m} of plugins){
-      const pos=local(...m.at);dot(pos.x,pos.z,color(m.color),zoom>=3?m.name:'',large?7:13)
+      const pos=local(...m.at),u=X(pos.x),v=Z(pos.z)
+      if(!large){pin(c,u,v,m,'',13);continue}
+      const e=rim(u-W/2,v-H/2,W/2-34,H/2-34,box)
+      if(e.inside){
+        c.font='900 16px DM';const tw=c.measureText(m.name).width+8,left=u>W*.75,lx=left?u-20-tw/2:u+20+tw/2
+        const ly=fit(boxes,tags,lx,v,tw,22)
+        boxes[tags*4]=lx;boxes[tags*4+1]=ly;boxes[tags*4+2]=tw;boxes[tags*4+3]=22;tags++
+        pin(c,u,v,m,m.name,14,left,ly-v);continue
+      }
+      let U=W/2+e.x,V=H/2+e.y
+      const side=Math.abs(Math.abs(e.x)-(W/2-34))<.5
+      while(edge.some(([a,b])=>Math.hypot(a-U,b-V)<30))side?V+=30:U+=30
+      edge.push([U,V])
+      c.save();c.translate(U,V);c.rotate(Math.atan2(v-V,u-U));c.fillStyle=color(m.color);c.strokeStyle='#152033';c.lineWidth=3
+      c.beginPath();c.moveTo(25,0);c.lineTo(14,-8);c.lineTo(14,8);c.closePath();c.fill();c.stroke();c.restore()
+      pin(c,U,V,m,'',12)
     }
     // Keep an orange station sign on the minimap rim on approach.
     const stop=nearby(x,z,large?2400:850)
@@ -312,10 +346,13 @@ export function hud(w,city,plugins){
       c.fillStyle=fill;c.textAlign='center';c.fillText(text,u,v+1);c.textAlign='start'
     }
     if(large){
-      c.fillStyle='#172233';c.fillRect(15,15,230,61+plugins.length*27);c.fillStyle='white';c.font='900 19px DM';c.fillText('Toompuiestee 35',30,44)
+      // The legend lists every venue with its distance. Click a row to centre the map on it.
+      c.fillStyle='#172233e8';c.fillRect(15,15,270,61+plugins.length*27);c.fillStyle='white';c.font='900 19px DM';c.fillText('Mängud linnas',30,44)
       for(const [i,g] of plugins.entries()){
-        c.fillStyle=color(g.manifest.color);c.fillRect(30,65+i*27,13,13)
+        const pos=local(...g.manifest.at)
+        pin(c,37,71+i*27,g.manifest,'',10)
         c.fillStyle='white';c.font='700 16px DM';c.fillText(g.manifest.name,56,77+i*27)
+        c.fillStyle='#9fb3c8';c.textAlign='right';c.fillText(metres(Math.hypot(pos.x-base.x,pos.z-base.z)),272,77+i*27);c.textAlign='start'
       }
     }
     // The ordered taxi's pin is green, a taxi job's fare or destination yellow.

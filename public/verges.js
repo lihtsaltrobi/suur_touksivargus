@@ -83,6 +83,7 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
     if(kind!=='tree'&&kind!=='shrub')continue
     if(kind==='tree'?trees>=100:bushes>=50)continue
     if(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9))continue
+    if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r))continue
     if(t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z)<w.width/2+.25))continue
     if(t.rails.some(l=>distance(l,x,z)<2.6))continue
     const y=ground(x,z)
