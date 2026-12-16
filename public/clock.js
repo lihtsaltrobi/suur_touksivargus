@@ -14,6 +14,14 @@ export function daylightAt(minutes){
   return t*t*(3-2*t)
 }
 
+// Where the light comes from, as a unit vector with north at -z and east at +x.
+// The sun rises in the east, stands highest in the south at 13:00 and sets in
+// the west. At night the same slow circle goes on as moonlight from the north.
+export function sunWay(minutes){
+  const h=(minutes-780)/1440*2*Math.PI,up=.42+.55*(1+Math.cos(h))/2
+  return {x:-Math.sin(h)*Math.cos(up),y:Math.sin(up),z:Math.cos(h)*Math.cos(up)}
+}
+
 export function clockText(minutes){
   const pair=n=>String(Math.floor(n)).padStart(2,'0')
   return pair(minutes/60)+':'+pair(minutes%60)

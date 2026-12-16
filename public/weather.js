@@ -1,13 +1,18 @@
 import {T} from './art.js'
 
-// Shared six minute cycle. Fade between forecasts over twelve seconds.
+// Shared six minute cycle. B927: the sky changes over half a minute. Rain stops
+// well before the clouds have thinned out and starts only under a dark sky.
+export const change=32
+// The clouds repeat every five cells of 340 m, so moving them by this much is invisible.
+export const cloudPeriod=1700
 const cycle=[['Selge',0,0],['Pilves',.65,0],['Vihm',.8,.66],['Äike',1,1],['Vihm',.75,.5],['Selgineb',.28,0]]
 export function forecast(seconds){
   const minute=Math.floor(seconds/60),phase=seconds%60
   const i=minute%cycle.length,[name,cloud,rain]=cycle[i],next=cycle[(i+1)%cycle.length]
-  const mix=T.MathUtils.smoothstep(phase,48,60)
+  const t=Math.max(0,(phase-60+change)/change),mix=T.MathUtils.smootherstep(t,0,1)
+  const wet=next[2]<rain?T.MathUtils.smoothstep(t,0,.6):T.MathUtils.smoothstep(t,.4,1)
   const age=i===3?(phase+8)%13:Infinity
-  return {name,cloud:cloud+(next[1]-cloud)*mix,rain:rain+(next[2]-rain)*mix,
+  return {name,cloud:cloud+(next[1]-cloud)*mix,rain:rain+(next[2]-rain)*wet,
     flash:Math.max(0,1-age/.48),thunder:age>=1&&age<2.8?Math.floor((seconds-age)/13):null}
 }
 
@@ -21,9 +26,9 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
   let last
   return (time,p,indoors,sheltered)=>{
     const f=forecast(indoors?0:time)
-    // Re-centre by a cloud-grid period on long journeys.
-    const drift=time*.55%340
-    clouds.position.set(680+340*Math.round((p.x-drift)/340)+drift,0,340*Math.round(p.z/340))
+    // Re-centre by a whole period on long journeys, so no cloud jumps.
+    const drift=time*.55%cloudPeriod,near=v=>cloudPeriod*Math.round(v/cloudPeriod)
+    clouds.position.set(680+near(p.x-drift)+drift,0,near(p.z))
     clouds.visible=!indoors
     sun.intensity*=1-.76*f.cloud
     sky.intensity=sky.intensity*(1-.23*f.cloud)+f.flash*1.6
