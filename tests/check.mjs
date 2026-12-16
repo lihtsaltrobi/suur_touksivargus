@@ -109,7 +109,7 @@ await a.keyboard.press('e')
 await a.waitForFunction(()=>!test.w.p.ride)
 await b.waitForFunction(()=>[...test.parked.values()].some(o=>o.wear>0))
 console.log('Crashed, parked and shared damaged car')
-for(const id of ['arena','home','horse']){
+for(const id of ['arena','home','horse','blocks']){
   for(const page of [a,b]){
     await page.evaluate(id=>{
       const [x,z]=test.plugins.find(g=>g.id===id).manifest.at
@@ -128,6 +128,18 @@ for(const id of ['arena','home','horse']){
   }else if(id==='home'){
     await a.keyboard.press('f')
     await b.waitForFunction(()=>test.w.state.items?.length===1)
+  }else if(id==='blocks'){
+    // A grabs the block ahead of the blue spawn, B sees the claim, then the shove slides it on both clients.
+    await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2&&test.w.state.teams[test.w.net.id]===0)
+    await a.evaluate(()=>test.w.warp(0,6.4,0))
+    await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Grab'))
+    await a.keyboard.press('f')
+    await b.waitForFunction(()=>test.w.state.b0?.o===test.w.others[0].id)
+    await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Shove'))
+    await a.keyboard.press('e')
+    await b.waitForFunction(()=>test.w.state.b0?.t&&!test.w.state.b0.o&&test.w.solids.at(-10).z<3)
+    const z=await b.evaluate(()=>test.w.state.b0.z)
+    await a.waitForFunction(z=>test.w.solids.at(-10).z===z,z)
   }else{
     await a.keyboard.press('e')
     await a.waitForFunction(()=>test.w.state.owner===test.w.net.id)
