@@ -7,6 +7,7 @@ import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
 import {contact,offRoad} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {frameShoulder,measureRoom,missDistance,traceShot} from './shoulder.js'
+import {zoomed,heatUp,coolDown,shotSpread,recoil,settle,hitsBody} from './aim.js'
 import {watchCheat,applyCheat} from './cheat.js'
 import {join} from './join.js'
 import {connect} from './net.js'
@@ -70,6 +71,11 @@ const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 // Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
 let shoulder=.135,aimSide=0
+// Holding the right button: zoom eases between 0 and 1, sight is the line under the crosshair.
+let aimHeld=false,zoom=0,heat=0,kicked=0,sight={y:0,drop:0}
+const aiming=()=>aimHeld&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!rescue&&!w.game?.manifest.peaceful
+const steady=()=>aiming()&&zoom>.5
+const restless=()=>p.ride?Math.abs(p.speed||0)>1:p.moving
 const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
@@ -232,7 +238,13 @@ function shoot(){
   if(!stats.ammo)return toast('R · Buy ammo')
   stats.ammo--;lastShot=elapsed
   if(!w.game)offend(crimes.shooting)
-  const dx=-Math.sin(p.a),dz=-Math.cos(p.a)
+  // From the hip the shot strays a little and is levelled towards a target. An
+  // aimed shot goes exactly where the crosshair points.
+  const exact=steady(),spread=shotSpread(restless(),heat,exact),stray=()=>(Math.random()*2-1)*spread
+  const angle=p.a+stray(),rise=stray()*.6
+  const dx=-Math.sin(angle),dz=-Math.cos(angle)
+  const heightAt=exact?d=>sight.y-sight.drop*d:d=>p.y+1.25-(pitch-.126-rise)*d
+  heat=heatUp(heat)
   let length=68,target
   const targets=w.others.filter(q=>w.game?(w.game.enemy?.(q.id)??true):!q.chill)
   if(!w.game)targets.push(...officers.map(o=>o.position))
@@ -240,16 +252,21 @@ function shoot(){
   for(const q of targets){
     if(!q)continue
     const u=q.x-p.x,v=q.z-p.z,d=u*dx+v*dz
-    if(d>0&&d<length&&missDistance(u,v,dx,dz,aimSide)<.76+d*.035&&Math.abs(q.y-p.y+(pitch-.126)*d)<3.2){target=q;length=d}
+    if(d<=0||d>=length)continue
+    const miss=missDistance(u,v,dx,dz,aimSide),height=heightAt(d)-q.y
+    if(exact?hitsBody(miss,d,height):miss<.76+d*.035&&Math.abs(height-1.25)<3.2){target=q;length=d}
   }
-  const aim=p.y+1.25-(pitch-.126)*length
+  if(exact&&!target&&sight.drop>0)length=Math.min(length,Math.max(1,(sight.y-p.y)/sight.drop))
+  const aim=heightAt(length)
   const head=target?.id!=null&&headshot(aim-target.y)
-  const endY=target?target.y+(head?1.72:1):aim
+  const endY=target&&!exact?target.y+(head?1.72:1):aim
   const slope=(endY-p.y-1.25)/length
   const end=traceShot(p,dx,dz,aimSide,length,slope,walls,target)
   if(!end.hit)target=null
   const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,end.x,end.y,end.z]
   trace(...ray);net.emit({trace:ray,hit:target?.id,head})
+  const kick=recoil(exact)
+  pitch-=kick;kicked+=kick*.75
   if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
   else if(target){
@@ -582,7 +599,7 @@ function move(dt){
   if(!p.ride)p.a+=arrow*dt*2
   pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
   if(p.ride)ride(dt,forward,arrow-side,key('Space')||ui.modal)
-  const speed=p.ride?0:moveSpeed(!!(key('ShiftLeft')||key('ShiftRight')),w.boostUntil,performance.now())
+  const speed=p.ride?0:moveSpeed(!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')),w.boostUntil,performance.now())*(aiming()?zoomed.walk:1)
   const [ahead,across]=stride(forward,side)
   const f=(ahead*speed-kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
@@ -810,11 +827,13 @@ function lockFailed(){
   else useDrag()
 }
 function releaseMouse(){
-  drag=null
+  drag=null;aimHeld=false
   keys.clear()
   if(locked())document.exitPointerLock()
 }
 function look(dx,dy){
+  const slow=1-(1-zoomed.look)*zoom
+  dx*=slow;dy*=slow
   if(p.ride)vehicleLook=T.MathUtils.clamp(vehicleLook-dx*.005,-2.8,2.8)
   else p.a-=dx*.005
   pitch=T.MathUtils.clamp(pitch+dy*.004,-.48,.84)
@@ -836,8 +855,10 @@ document.addEventListener('mousemove',e=>{
   if(locked()&&!ui.modal)look(e.movementX,e.movementY)
 })
 canvas.onmousedown=e=>{
-  if(locked()&&e.button===0)shoot()
+  if(e.button===2&&(locked()||fallback))aimHeld=true
+  if(e.button===0&&(locked()||fallback&&aimHeld))shoot()
 }
+window.addEventListener('mouseup',e=>{if(e.button===2)aimHeld=false})
 // Unlocked clicks capture the mouse. Dragging remains available on touch and without Pointer Lock.
 canvas.onpointerdown=e=>{
   if(locked()||ui.modal||!e.isPrimary)return
@@ -865,6 +886,16 @@ canvas.oncontextmenu=e=>e.preventDefault()
 const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
 const dayFog=new T.Color(0xceebf6),twilightFog=new T.Color(0xd69591)
 const twilightSun=new T.Color(0xffad74)
+// The ring around the crosshair shows how far a shot may stray. It closes while aiming.
+const cross=document.querySelector('#cross')
+let ring=-1
+function drawCross(){
+  const spread=w.game?.manifest.peaceful?0:shotSpread(restless(),heat,steady())
+  const size=Math.round(spread/Math.tan(camera.fov*Math.PI/360)*innerHeight/2)
+  if(size===ring)return
+  ring=size
+  cross.style.setProperty('--ring',size+'px');cross.classList.toggle('spread',size>0)
+}
 function view(minutes,dt){
   const day=w.game?1:daylightAt(minutes)
   const twilight=4*day*(1-day)
@@ -880,7 +911,11 @@ function view(minutes,dt){
   sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
   const yaw=p.a+(p.ride?vehicleLook:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
-  let d=enclosed(p.ride)?7.7:3.79
+  zoom+=((aiming()?1:0)-zoom)*(1-Math.exp(-dt*12))
+  if(zoom<.001)zoom=0
+  const fov=59+(zoomed.fov-59)*zoom
+  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+  let d=enclosed(p.ride)?7.7:3.79+(zoomed.distance-3.79)*zoom
   const height=p.y+(enclosed(p.ride)?1.65:1.63)
   // On foot the character stands on the left third and the crosshair stays clear.
   // A wall on the right holds the camera in at once. It eases back out.
@@ -898,6 +933,8 @@ function view(minutes,dt){
   // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.
   if(w.game?.manifest.firstPerson&&!p.ride){d=0;camera.position.set(p.x,p.y+1.6,p.z);camera.rotation.set(-Math.atan(pitch-.126)-.029,yaw,0,'YXZ')}
   aimSide=p.ride?0:shoulder*d
+  sight.drop=Math.tan(-camera.rotation.x);sight.y=camera.position.y-sight.drop*d
+  drawCross()
   actors.get('me').visible=d>1.03
 }
 let last=performance.now(),nextUI=0
@@ -905,6 +942,9 @@ function loop(now){
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
   if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...officers.map(o=>o.position)],sound.horn)
   vehicleLook*=Math.exp(-dt*3)
+  heat=coolDown(heat,dt)
+  const [left,back]=settle(kicked,dt)
+  kicked=left;pitch+=back
   objects();move(dt);wreck.update(elapsed);action=null
   sound.update(dt,p,grounded)
   let objective

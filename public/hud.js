@@ -121,7 +121,7 @@ export function hud(w,city,plugins){
   }
   $('keys').onclick=()=>show('Controls',
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
-    '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
+    '<p>Click the game to capture the mouse. Move to look and click again to fire. Hold the right button to aim. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat)</p>'+
     '<p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')

@@ -24,6 +24,7 @@ The city clock next to the player count starts at noon when the first player con
 | Mouse | Click the game once to capture the cursor. Move to turn and look without holding a button. Press Esc to release. |
 | Drag, arrow keys | Turn and look without capturing the cursor. Drag also works on touchscreens. |
 | Click while captured, R | Fire a game shot, buy 30 rounds for €10. If capture is unavailable, click to fire after the first attempt. |
+| Hold the right mouse button | Aim on foot: the camera moves in, you walk slower and the shot goes exactly where the crosshair points. Shots from the hip stray within the ring, more on the move and in a quick burst, but are levelled towards a nearby target. Every shot kicks the view up a little. |
 | Space | Jump. Face a wall and hold Space to climb and step onto the roof. Release and tap again for a wall jump. |
 | P | Toggle peaceful city play. A five-second countdown is cancelled by exchanging shots. Minigames keep their own rules. |
 | J / X | Accept a courier job, collect or deliver at the yellow diamond with J. X cancels in town. Train travel is allowed. |
