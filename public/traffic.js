@@ -43,10 +43,12 @@ export function walk(nodes,first,from,seed,fit,maxLength){
   return legs
 }
 
-// A point beside a leg: d metres along it, side metres to its right.
+// A point beside a leg: d metres along it, side metres to its right. Facing
+// along (dx,dz) with y up, the right-hand side is (-dz,dx), as in Estonia's
+// right-hand traffic.
 function beside(leg,d,side){
   const {dx,dz}=unit(leg.from,leg.to)
-  return [leg.from[0]+dx*d+dz*side,leg.from[1]+dz*d-dx*side]
+  return [leg.from[0]+dx*d-dz*side,leg.from[1]+dz*d+dx*side]
 }
 const reverse=leg=>({...leg,from:leg.to,to:leg.from})
 // Half circle around the end of a leg from its right lane to its left lane.
@@ -55,7 +57,7 @@ function uturn(leg,lane){
   const {dx,dz}=unit(leg.from,leg.to),points=[]
   for(let i=1;i<8;i++){
     const q=Math.PI*i/8,s=lane*Math.cos(q),f=lane*Math.sin(q)
-    points.push([leg.to[0]+dz*s+dx*f,leg.to[1]-dx*s+dz*f,1])
+    points.push([leg.to[0]-dz*s+dx*f,leg.to[1]+dx*s+dz*f,1])
   }
   return points
 }
