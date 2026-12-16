@@ -336,6 +336,11 @@ export function person(g,look=0,profile={}){
       }
       arms[i].rotation.z=side*(ride?.035:.129)
       arms[i].rotation.x=ride==='Moto'?1.16:ride||carry?1.32:walking?-.52*Math.sin(stride):.03
+      // Knees bent over skis or a board: poles forward on skis, arms out for balance on a board.
+      if(ride==='Ski'||ride==='Board'){
+        l.rotation.x=.45;shins[i].rotation.x=-.85
+        arms[i].rotation.x=ride==='Ski'?.5:.25;arms[i].rotation.z=side*(ride==='Ski'?.2:.75)
+      }
     })
   }
   return o
@@ -375,6 +380,19 @@ function wheels(o,track,axle,size,spokes){
 }
 const glass=0x323d61
 const bodies={
+  // Skis with poles at the sides, and a snowboard, under a rider standing on them (B845).
+  Ski(o){
+    for(const d of [-1,1]){
+      box(o,0xd8342c,d*.12,.03,.05,.09,.03,1.7);box(o,0xd8342c,d*.12,.07,-.84,.09,.03,.14).rotation.x=.5
+      cyl(o,0x2a3340,d*.46,.62,-.12,.025,1.2,.025).rotation.x=.28
+      cyl(o,0x2a3340,d*.46,.08,.04,.1,.02,.1)
+    }
+  },
+  Board(o){
+    box(o,0x2c8ae8,0,.035,0,.32,.035,1.5)
+    for(const d of [-1,1])box(o,0x2c8ae8,0,.08,d*.77,.3,.03,.1).rotation.x=d*-.5
+    for(const d of [-1,1])box(o,ink,0,.07,d*.25,.26,.06,.14)
+  },
   // A low mid-engined wedge with a rear wing.
   Sport(o,color){
     form(o,color,[[.15,1.8,4.3],[.32,1.98,4.5],[.56,1.96,4.34],[.76,1.8,3.5,.3]],-8)

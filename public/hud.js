@@ -3,6 +3,7 @@ import {weapons,grenade,armory} from './weapons.js'
 import {halls} from './mayors.js'
 import {mapNames} from './addresses.js'
 import {nearby,stops} from './rail.js'
+import {areas as skiAreas} from './ski.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
 import {paintTag} from './graffiti.js'
 import {local} from './city.js'
@@ -218,6 +219,13 @@ export function hud(w,city,plugins){
       c.setLineDash([4,3]);c.lineWidth=Math.max(1.05,1.1/scale);c.strokeStyle='#fff4db';c.stroke()
       c.restore()
     }
+    // Pistes in snow white, lifts as dark lines.
+    for(const a of skiAreas)if(Math.abs(a.x-x)<3000&&Math.abs(a.z-z)<3000){
+      c.lineCap='round'
+      for(const q of a.pistes){c.beginPath();for(const [u,v] of q.line)c.lineTo(u,v);c.strokeStyle='#f3f7ffd8';c.lineWidth=q.width;c.stroke()}
+      for(const q of a.lifts){c.beginPath();for(const [u,v] of q.line)c.lineTo(u,v);c.strokeStyle='#172233';c.lineWidth=Math.max(1.5,2/scale);c.stroke()}
+      c.lineCap='butt'
+    }
     const route=w.taxi?.route
     if(route){
       c.beginPath();for(const [a,b] of route)c.lineTo(a,b)
@@ -253,6 +261,11 @@ export function hud(w,city,plugins){
       c.save();c.translate(U,V);c.rotate(Math.atan2(v-V,u-U));c.fillStyle=color(m.color);c.strokeStyle='#152033';c.lineWidth=3
       c.beginPath();c.moveTo(25,0);c.lineTo(14,-8);c.lineTo(14,8);c.closePath();c.fill();c.stroke();c.restore()
       pin(c,U,V,m,'',12)
+    }
+    // Ski slopes: a pin at each, named on the big map.
+    for(const a of skiAreas){
+      const u=X(a.x),v=Z(a.z)
+      if(u>-20&&u<W+20&&v>-20&&v<H+20)pin(c,u,v,{color:0x2f7fd0,icon:'⛷'},large?a.name:'',large?13:12)
     }
     // Keep an orange station sign on the minimap rim on approach.
     const stop=nearby(x,z,large?2400:850)
@@ -402,12 +415,16 @@ export function hud(w,city,plugins){
       }
       next()
     },
+    // Stations, then the ski slopes, which the free ski bus serves.
     train(from,travel){
-      const choices=stops.filter(s=>s!==from)
+      const choices=stops.filter(s=>s!==from),slopes=skiAreas.map(a=>a.stop).filter(s=>s!==from)
       show(from.label,`<div id="train" lang="et">
         <p>Vali sihtjaam · Kiirreis on tasuta</p>
         <div>${choices.map(s=>'<button>'+s.name+'</button>').join('')}</div>
+        <p>⛷ Suusamäed · suusabussiga</p>
+        <div>${slopes.map(s=>'<button>'+s.name+'</button>').join('')}</div>
         <small>Elroni sihtkohad · Mängus on ümberistumised automaatsed</small></div>`)
+      choices.push(...slopes)
       $('train').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
         panel.close()
         travel(choices[i])

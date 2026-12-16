@@ -8,6 +8,8 @@ import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
 const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
+// Elevation grids around the ski slopes (tools/fetch-slopes.mjs), used when the WCS is out of reach.
+const slopeGrids=JSON.parse(gunzipSync(readFileSync(new URL('./slopes.json.gz',import.meta.url)))).grids
 export const venues=new Map()
 const placeTiles=new Map()
 for(const place of JSON.parse(gunzipSync(readFileSync(new URL('./places.json.gz',import.meta.url))))){
@@ -146,7 +148,7 @@ export async function data(type,i,j){
     return tile
   }
   return once('l'+[i,j],async()=>{
-    const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),heights(bbox,get).catch(()=>null)])
+    const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),heights(bbox,get).catch(()=>slopeGrids[i+','+j]||null)])
     if(!osm&&grid)setTimeout(()=>cache.delete('l'+[i,j]),90000).unref()
     return osm||grid?{ways:osm?.ways.filter(near),blocks:osm?.blocks.filter(near),grid}:null
   })

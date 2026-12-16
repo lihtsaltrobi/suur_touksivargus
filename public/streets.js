@@ -119,6 +119,19 @@ export function pavement(t){
         for(const side of [-.56,.56])strip(point,len/2,len+.02,side,.08,.091,0xc9cfd3)
       }
     },
+    // A wide band on the bare terrain, such as a ski piste, with its bends closed.
+    band(line,width,h,color){
+      for(let i=1;i<line.length;i++){
+        const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
+        if(len<.1||Math.max(Math.abs((x+u)/2-t.x),Math.abs((z+v)/2-t.z))>150+len/2+width)continue
+        const dx=(u-x)/len,dz=(v-z)/len
+        strip((d,side)=>[x+dx*d+dz*side,z+dz*d-dx*side],len/2,len+.05,0,width,h,color,true)
+        const next=line[i+1]
+        if(!next)continue
+        const n=Math.hypot(next[0]-u,next[1]-v)
+        if(n>.1)for(const p of mitre([u,v],[dx,dz],[(next[0]-u)/n,(next[1]-v)/n],0,width/2))area(p,h,color,true)
+      }
+    },
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
     add(point,d,len,width,from=-Infinity,to=Infinity){

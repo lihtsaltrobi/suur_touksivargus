@@ -40,6 +40,8 @@ import {passengers,seatOf,together,sit} from './seats.js'
 import {talker} from './talk.js'
 import {load,restore,watch,holding} from './resume.js'
 import {touchControls} from './touch.js'
+import {slopes} from './slopes.js'
+import {skiing} from './ski.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -149,6 +151,8 @@ function visitHome(game){
 phone(w)
 const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,
   blocked:(x,z,y)=>walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{vehicleLook=vy=0}})
+// Ski slopes (slopes.js): the hut, lifts and bus stop, and gliding on skis or a snowboard.
+const slope=slopes({p,w,net,toast,floor,solids:()=>walls,inside,travel})
 // Session resume (resume.js): a reload of this tab continues from the saved spot and stats.
 const tilt={get:()=>pitch,set:v=>{pitch=v}},weapon={get:()=>selected,set:v=>{selected=v}}
 if(skipped)restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast})
@@ -578,7 +582,7 @@ function syncActors(){
       if(falling)o.pose=tumble()
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
-        o.body.position.y=q.ride==='Moto'?-.016:q.ride?.23:0
+        o.body.position.y=q.ride==='Moto'?-.016:skiing(q.ride)?.05:q.ride?.23:0
       }
       if(o.body&&!q.ride&&!q.carry)o.gun=holdGun(o.body,q.weapon||0)
       if(q.carry){o.load=crate(o);o.load.position.set(0,.76,-.88)}
@@ -609,6 +613,7 @@ function syncActors(){
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
     acts.play(o,q,elapsed)
+    slope.pose(o,q)
   }
   for(const [id,o] of actors)if(!online.has(id)){
     // Someone who is still online has stepped into a minigame's marker.
@@ -673,6 +678,7 @@ function carry(v){
 let sinking=false
 function dismount(crash=false,water=false){
   if(cab.riding)return cab.leave()
+  if(skiing(p.ride))return slope.off(crash)
   if(sinking)return
   sinking=water
   const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true}}
@@ -689,6 +695,22 @@ function dismount(crash=false,water=false){
     if(crash)p.fall=net.now()
   }
   net.change({['ride:'+rideId]:v},leave,()=>{sinking=false;toast('Try dismounting again')})
+}
+// The train, or the ski bus from a slope, to any station or ski slope (ui.train lists both).
+function travel(stop){
+  releaseMouse()
+  ui.train(stop,dest=>{
+    if(down()||rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)return
+    const {x,z,a}=arrival(dest,net.id)
+    w.warp(x,z,a)
+    town.update(p.x,p.z,net.now()/1000)
+    p.y=floor(p.x,p.z)+.13
+    grounded=true;wall=null;air=0;push=null;action=null
+    retire()
+    releasePatrol()
+    net.update()
+    toast(stop.label+' → '+dest.label)
+  })
 }
 function pickup(){
   if(w.game||p.ride||p.seat)return
@@ -735,6 +757,7 @@ function interact(){
   if(passenger)return w.prompt('E','Passenger · '+passenger.r.ref+' to the next stop',()=>{})
   const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
   if(bus)return w.prompt('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to,()=>{passenger=bus;bus.rider=true;bus.boarded=bus.next})
+  if(slope.prompt())return
   if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount())
   if(p.carry)return talk.prompt()||w.prompt('F','Place crate',pickup)
   if(leader&&distance(leader)<3&&Math.abs(leader.y-p.y)<2)return w.prompt('E','Räägi · '+leader.actor.name,()=>{
@@ -746,21 +769,7 @@ function interact(){
     releaseMouse();ui.school(learnSprint)
   })
   const stop=nearby(p.x,p.z,5)
-  if(stop&&grounded&&!rescue)return w.prompt('E','Rong · '+stop.label,()=>{
-    releaseMouse()
-    ui.train(stop,dest=>{
-      if(down()||rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)return
-      const {x,z,a}=arrival(dest,net.id)
-      w.warp(x,z,a)
-      town.update(p.x,p.z,net.now()/1000)
-      p.y=floor(p.x,p.z)+.13
-      grounded=true;wall=null;air=0;push=null;action=null
-      retire()
-      releasePatrol()
-      net.update()
-      toast(stop.label+' → '+dest.label)
-    })
-  })
+  if(stop&&grounded&&!rescue)return w.prompt('E','Rong · '+stop.label,()=>travel(stop))
   if(p.y<1&&distance(barber)<2.1)return w.prompt('E','Juuksur 62',()=>{
     releaseMouse()
     ui.barber(()=>comments.changed(elapsed))
@@ -912,8 +921,8 @@ function ride(dt,forward,steer,brake){
   for(const o of allOfficers())if(distance(o.position)<9&&!o.userData.knock)walkers.push({officer:o,...o.position})
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
-    if(q.ride)traffic.push({...q,type:q.ride})
-    else if(!p.chill&&!q.chill&&!seatOf(q)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
+    if(vehicles[q.ride])traffic.push({...q,type:q.ride})
+    else if(!q.ride&&!p.chill&&!q.chill&&!seatOf(q)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
@@ -983,6 +992,7 @@ function move(dt){
   const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}
+  if(slope.move(dt,{steer:arrow-side,push:forward>0,brake:forward<0,jump:!!key('Space')},acts.boarding(actors.get('me'),elapsed)))return
   // The vehicle waits until the player has got in.
   if(p.ride&&!water)acts.boarding(actors.get('me'),elapsed)?ride(dt,0,0,1):ride(dt,forward,arrow-side,key('Space')||ui.modal)
   if(student!==p.name){
@@ -1210,6 +1220,7 @@ function pressKey(e){
   if(ui.modal){releaseMouse();return}
   if(down())return
   if(!w.game&&!rescue){
+    if(e.code==='KeyX'&&skiing(p.ride))return void slope.off()
     if(e.code==='KeyJ')return jobs.press()
     if(e.code==='KeyL')return fares.press()
     if(e.code==='KeyX'&&!cab.riding)jobs.cancel()
@@ -1465,5 +1476,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares}
+if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope}
 requestAnimationFrame(loop)

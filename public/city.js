@@ -3,6 +3,7 @@ import {vergeDetails} from './verges.js'
 import {clearance,travelSpeed} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
+import {pistes} from './slopes.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler,bodywork} from './traffic.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
@@ -527,6 +528,7 @@ export function city(root,plugins){
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
     balta(t)
+    pistes(t,solid)
     t.blocks?.forEach(b=>footprint(t,b))
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)

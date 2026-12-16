@@ -19,6 +19,7 @@ import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
 import {bounded,validShots,allowGrenade,validState,validColor,playerName} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
+import {skiing} from './public/ski.js'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -109,7 +110,7 @@ sockets.on('connection',s=>{
       p.venue=venue?{x:venue.x,z:venue.z}:undefined
       const profile=m.pos.profile
       p.profile=profile?appearance(profile):undefined
-      Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:typeof ride==='string'&&Object.hasOwn(vehicles,ride)?ride:'',
+      Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:'',
         health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
         color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
         lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
