@@ -127,13 +127,13 @@ function bake(o,key){
   const mesh=new T.Mesh(models.get(key),painted)
   mesh.castShadow=mesh.receiveShadow=true;o.add(mesh);return o
 }
-export function pedestrian(g,look){
+export function pedestrian(g,look,profile={}){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
-  const actor=person(g,look)
+  const actor=person(g,look,profile)
   const {body,arms,legs,shins}=actor.userData.joints
   body.remove(...arms)
   legs.forEach((leg,i)=>leg.remove(shins[i]))
-  ;[body,...arms,...legs,...shins].forEach((part,i)=>bake(part,'walker'+look+'-'+i))
+  ;[body,...arms,...legs,...shins].forEach((part,i)=>bake(part,'walker'+look+JSON.stringify(profile)+'-'+i))
   body.add(...arms)
   legs.forEach((leg,i)=>leg.add(shins[i]))
   return actor
@@ -372,5 +372,35 @@ export function crate(g){
     }
     box(o,0xffc779,0,.55,v*.54,.12,1.2,.04).rotation.z=.785
   }
+  batch(o);return o
+}
+// KHB's black Škoda Octavia: a long liftback with the plate 999 FSB. It is a
+// single car in the office scene, so it keeps its plate textures and is
+// batched with the tile instead of baked.
+export function octavia(g){
+  const o=group(g),paint=0x141619,glass=0x323d61,silver=0xdce9f6
+  form(o,paint,[[.22,1.83,4.69],[.4,1.97,4.75],[.78,1.98,4.6],[.93,1.86,4.3]],-8)
+  form(o,glass,[[.9,1.82,3.05,.18],[1.4,1.56,1.95,.12],[1.47,1.46,1.75,.1]],-8)
+  form(o,paint,[[1.38,1.56,1.95,.12],[1.49,1.45,1.6,.1]],-8)
+  form(o,paint,[[1.46,1.42,.3,1.1],[1.22,1.76,.5,1.62],[1,1.86,.4,2.12]],-8)
+  form(o,glass,[[1.44,1.36,.28,1.12],[1.26,1.66,.42,1.58]],-8)
+  box(o,ink,0,.62,-2.34,.8,.28,.05)
+  for(let i=-1;i<=1;i++)box(o,silver,i*.26,.62,-2.36,.05,.26,.02)
+  box(o,silver,0,.76,-2.35,1.74,.03,.02)
+  for(const d of [-1,1]){
+    box(o,ink,d*.975,.31,0,.065,.114,2.6)
+    box(o,paint,d*.94,.96,-.75,.243,.133,.178)
+    box(o,white,d*.63,.7,-2.33,.5,.15,.06)
+    box(o,0xc4202a,d*.64,.8,2.33,.52,.17,.06)
+    for(const q of [-1,1]){
+      cyl(o,ink,d*.93,.363,q*1.42,.733,.258,.733).rotation.z=1.57
+      cyl(o,silver,d*.93,.363,q*1.42,.49,.272,.49).rotation.z=1.57
+      cyl(o,0x444253,d*.93,.363,q*1.42,.42,.282,.42).rotation.z=1.57
+      for(let i=0;i<5;i++)box(o,silver,d*1.08,.363,q*1.42,.024,.43,.04).rotation.x=i*Math.PI/5
+    }
+  }
+  sign(o,'999 FSB',0,.52,2.36,.52,.12,'#ffffff','#111111')
+  sign(o,'999 FSB',0,.52,-2.36,.52,.12,'#ffffff','#111111').rotation.y=Math.PI
+  sign(o,'ŠKODA',0,1.02,2.33,.3,.08,'#141619','#dce9f6')
   batch(o);return o
 }
