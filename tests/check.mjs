@@ -317,7 +317,7 @@ await a.waitForFunction(()=>test.w.outside.getObjectsByProperty('name','balti-tr
 assert.equal(await a.evaluate(()=>test.w.outside.getObjectsByProperty('name','station-chat').length),4)
 await a.keyboard.press('e')
 await a.locator('#train button').first().waitFor()
-assert.equal(await a.locator('#train button').count(),stops.length-1)
+assert.equal(await a.locator('#train>div:first-of-type button').count(),stops.length-1)
 await a.keyboard.press('Escape')
 await a.waitForFunction(()=>!document.querySelector('#panel').open)
 assert.ok(await a.evaluate(s=>test.w.distance(s)<4,tallinn))
