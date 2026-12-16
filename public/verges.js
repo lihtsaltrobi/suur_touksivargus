@@ -1,4 +1,8 @@
 import {box,cyl,orb,group,sign} from './art.js'
+import {inWater} from './sea.js'
+
+// An even share of a list, so a full tile thins out instead of leaving its last areas bare.
+export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
 
 function furnish(g,kind){
   const frame=0x304353
@@ -78,26 +82,28 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
     furnish(group(t.g,x,ground(x,z),z,a),used.length%3);used.push([x,z])
   }
   t.furniture=used.length
-  let trees=0,bushes=0
+  // B931: verges.bin and greenery.json.gz (parks, woods) can map the same tree; keep one a 3 m cell.
+  const cells=new Set(),plants={tree:[],shrub:[]}
   for(const [kind,x,z] of t.details){
     if(kind!=='tree'&&kind!=='shrub')continue
-    if(kind==='tree'?trees>=100:bushes>=50)continue
-    if(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9))continue
-    if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r))continue
+    const cell=Math.floor(x/3)+','+Math.floor(z/3)
+    if(cells.has(cell)||Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9))continue
+    if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||inWater(t,x,z))continue
     if(t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z)<w.width/2+.25))continue
     if(t.rails.some(l=>distance(l,x,z)<2.6))continue
-    const y=ground(x,z)
-    if(kind==='tree'){
-      const h=3+Math.abs(x*1.7+z)%2
-      box(t.g,0x694437,x,y+h*.35,z,.29,h*.7,.29)
-      orb(t.g,trees%2?0x4d873a:0x619c48,x,y+h,z,3.4,3.75,3.4)
-      orb(t.g,0x86b54e,x-.32,y+h+.76,z,2.65,2.44,2.66)
-      trees++
-    }else{
-      orb(t.g,0x53913e,x,y+.51,z,1.87,1.33,1.88)
-      orb(t.g,0x89b949,x+.54,y+.64,z-.15,1.1,.96,1.2)
-      bushes++
-    }
+    cells.add(cell);plants[kind].push([x,z])
   }
-  t.greens={trees,bushes}
+  const trees=thin(plants.tree,450),bushes=thin(plants.shrub,60)
+  trees.forEach(([x,z],i)=>{
+    const y=ground(x,z),h=3+Math.abs(x*1.7+z)%2
+    box(t.g,0x694437,x,y+h*.35,z,.29,h*.7,.29)
+    orb(t.g,i%2?0x4d873a:0x619c48,x,y+h,z,3.4,3.75,3.4)
+    orb(t.g,0x86b54e,x-.32,y+h+.76,z,2.65,2.44,2.66)
+  })
+  for(const [x,z] of bushes){
+    const y=ground(x,z)
+    orb(t.g,0x53913e,x,y+.51,z,1.87,1.33,1.88)
+    orb(t.g,0x89b949,x+.54,y+.64,z-.15,1.1,.96,1.2)
+  }
+  t.greens={trees:trees.length,bushes:bushes.length,at:trees}
 }

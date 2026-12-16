@@ -10,6 +10,8 @@ const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)
 const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
 // Ponds, lakes and river areas clipped to tiles (tools/fetch-water.mjs).
 const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.meta.url)))).tiles
+// Mapped trees and filled parks and woods per tile as flat [dx,dz,...] from its centre (tools/fetch-greenery.mjs).
+const greenery=JSON.parse(gunzipSync(readFileSync(new URL('./greenery.json.gz',import.meta.url)))).tiles
 // Elevation grids around the ski slopes (tools/fetch-slopes.mjs), used when the WCS is out of reach.
 const slopeGrids=JSON.parse(gunzipSync(readFileSync(new URL('./slopes.json.gz',import.meta.url)))).grids
 export const venues=new Map()
@@ -141,7 +143,9 @@ export async function data(type,i,j){
     tile.sea=coast[i+','+j]||[]
     tile.ponds=water[i+','+j]||[]
     const details=vergeIndex[i+','+j]
-    if(details)tile.details=await cityTile(details,verges)
+    tile.details=details?await cityTile(details,verges):[]
+    const green=greenery[i+','+j]||[]
+    for(let k=0;k<green.length;k+=2)tile.details.push(['tree',x+green[k],z+green[k+1]])
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]

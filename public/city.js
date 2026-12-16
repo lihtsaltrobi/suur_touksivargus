@@ -288,7 +288,7 @@ export const kept=(t,x,z)=>t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !t.solids.some(b=>inside(b,x,z,1.35)) &&
-    !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) && !kept(t,x,z) &&
+    !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) && !kept(t,x,z) && !inWater(t,x,z) &&
     !t.ways.some(w=>distance(w.line,x,z)<w.width/2+(w.width>=6?2:0)+1.35)
 }
 // Close the joints where a road changes direction: at the corners of its
@@ -371,7 +371,7 @@ function roads(t,heightAt,stolen,fallen){
         if(!t.blocks && width>3 && j%3===0){
           for(let side of [-1,1]){
             const [bx,bz]=point(d,side*18)
-            if(Math.hypot(bx,bz)<44||nearby(bx,bz,21)||covered(bx,bz,7)||!own([bx,bz])||t.solids.some(b=>inside(b,bx,bz,7)))continue
+            if(Math.hypot(bx,bz)<44||nearby(bx,bz,21)||covered(bx,bz,7)||!own([bx,bz])||inWater(t,bx,bz)||t.solids.some(b=>inside(b,bx,bz,7)))continue
             if(t.ways.some(w=>distance(w.line,bx,bz)<11)||t.rails.some(line=>distance(line,bx,bz)<13))continue
             const seed=Math.floor(Math.abs(bx*7+bz*3))
             house(t,bx,bz,a+Math.PI/2,18,12,7+seed%5*3.2,seed)
@@ -381,7 +381,8 @@ function roads(t,heightAt,stolen,fallen){
           const [tx,tz]=point(d,width/2+1.6)
           if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz)<3))continue
           if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
-          if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3))||kept(t,tx,tz))continue
+          // B931: no props in ponds or the bay.
+          if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3))||kept(t,tx,tz)||inWater(t,tx,tz))continue
           t.rides.push({x:tx,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
           nextBolt=along+d+45
         }
