@@ -3,7 +3,8 @@ import {terrain,deck,pavement} from './streets.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler} from './traffic.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {facades} from './facades.js'
-import {T,group,box,cyl,orb,spire,vehicle,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
+import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
+import {wardrobe,gait} from './crowd.js'
 
 const angle=-Math.PI/4, s=Math.SQRT1_2
 export const local=(u,v)=>({x:(u-v)*s,z:(u+v)*s})
@@ -160,7 +161,7 @@ function office(tile,plugins){
     const p=local(x,z)
     tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z})
   }
-  const skoda=vehicle(g,'Car',0x91c745);skoda.position.set(-14,0,-6)
+  const skoda=octavia(g);skoda.position.set(-14,0,-6)
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
   const khb=person(g,3);khb.position.set(-14,0,-1)
   sign(g,'KHB',-14,2.46,-1,1.1,.42,'#202838','#fff',true)
@@ -279,8 +280,10 @@ function roads(t,heightAt){
       if(len>18&&own(point(len/2))&&t.traffic.length<18){
         for(const walk of [false,true]){
           if(width<5&&!walk)continue
-          const type=index%8===2?'Van':'Car',police=!walk&&index%8===5
-          const actor=walk?pedestrian(t.dynamic,index%4):vehicle(t.dynamic,type,police?0xf2f4f8:paint[index%6])
+          const seed=index,type=seed%8===2?'Van':'Car',police=!walk&&seed%8===5,step=gait(seed)
+          // Each walker gets their own look, build and pace from the seed.
+          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):vehicle(t.dynamic,type,police?0xf2f4f8:paint[seed%6])
+          if(walk)actor.scale.set(step.width,step.height,step.width)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
           const car={actor,type,police,pursuit:false}
@@ -290,7 +293,7 @@ function roads(t,heightAt){
           }
           if(walk)t.walkers.push({actor,look:index%4,id:[t.x,t.z,index].join(',')})
           else t.cars.push(car)
-          const seed=index++,offset=seed*29,speed=walk?1.5:7
+          const offset=index++*29,speed=walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
           const legs=route(streets,edgeBetween(streets,[x,z],[u,v]),[x,z],seed,e=>walk||e.width>=5,walk?120:320)
           const path=sampler(walk?walkerPath(legs):carPath(legs,1.52),speed)
@@ -307,7 +310,7 @@ function roads(t,heightAt){
             const clock=time-held
             const {x:X,z:Z,heading}=path.at(clock+offset/speed)
             actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI
-            if(walk)actor.userData.animate(((clock*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
+            if(walk)actor.userData.animate(((clock*speed+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
           })
           // Every other walker shares its pavement with an animal closer to the walls.
           if(walk&&seed%2===0){
