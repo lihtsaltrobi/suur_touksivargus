@@ -239,7 +239,7 @@ export function clearVerge(t,x,z){
     !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) &&
     !t.ways.some(w=>distance(w.line,x,z)<w.width/2+(w.width>=6?2:0)+1.35)
 }
-function roads(t,heightAt,stolen){
+function roads(t,heightAt,stolen,fallen){
   const surface=pavement(t),sites=[],streets=network(t.ways)
   let index=0
   for(const line of t.rails)surface.rail(line)
@@ -398,7 +398,7 @@ export function city(root,plugins){
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
     t.blocks?.forEach(b=>footprint(t,b))
-    roads(t,heightAt,stolen);t.faces.finish(t.g);delete t.faces;batch(t.g)
+    roads(t,heightAt,stolen,fallen);t.faces.finish(t.g);delete t.faces;batch(t.g)
     t.built=performance.now();t.buildMs=t.built-start
   }
   function load(i,j){
