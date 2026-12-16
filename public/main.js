@@ -152,7 +152,7 @@ function receive(e,by){
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
-  if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))blast(e.fuel,by)
+  if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)
   if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,elapsed)}
   if(e.act==='spray'&&!w.game)acts.spray(actors.get(by),elapsed)
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
@@ -424,7 +424,7 @@ function shootWalker({actor,look,profile,id},quiet){
 // A petrol pump rammed at speed goes up. Every client draws the fireball and
 // burns the island, and hurts its own player if close. The driver's client
 // knocks down its walkers and officers, wrecks the ride and draws the police.
-function blast({x,y,z,id},by){
+function fuelBlast({x,y,z,id},by){
   const mine=by===net.id,d=Math.hypot(p.x-x,p.z-z)
   town.burn(id,net.now()/1000+burnSeconds)
   wreck.burst({x,y,z},p,elapsed,true)
@@ -816,7 +816,7 @@ function ride(dt,forward,steer,brake){
   })
   sound.thud(impact)
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
-  if(pump)return blast(pump,net.id)
+  if(pump)return fuelBlast(pump,net.id)
   if(impact>6){
     if(!enclosed(p.ride))dismount(true)
     else{
