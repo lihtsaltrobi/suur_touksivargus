@@ -23,6 +23,7 @@ import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {skiing} from './public/ski.js'
+import {attacks,validCover} from './public/cover-rules.js'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -93,6 +94,7 @@ sockets.on('connection',s=>{
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   const thrown=[]
+  let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false
   let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
@@ -106,6 +108,8 @@ sockets.on('connection',s=>{
     let m
     try{m=JSON.parse(raw)}catch{return}
     if(!m || typeof m!=='object')return
+    // B878: an attack ends the attacker's own protection.
+    if(p.room==='city'&&attacks(m)){attacked=now;p.safe=undefined}
     if(m.toggleChill===true&&p.room==='city'&&!p.changing)p.changing=now+5000
     if(m.pos){
       const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
@@ -128,6 +132,7 @@ sockets.on('connection',s=>{
         speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
         seat:ride?undefined:seatOf(m.pos)||undefined,
         drone:p.chill?undefined:droneOf(m.pos),
+        safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
         // B848: when this player started eating, so the plate shows for everyone in the room.

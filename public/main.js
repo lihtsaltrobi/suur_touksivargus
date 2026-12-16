@@ -46,6 +46,8 @@ import {fares as taxiJob} from './fares.js'
 import {passengers,seatOf,together,sit} from './seats.js'
 import {talker} from './talk.js'
 import {witnesses} from './witness.js'
+import {covers} from './cover.js'
+import {covered} from './cover-rules.js'
 import {load,restore,watch,holding} from './resume.js'
 import {touchControls} from './touch.js'
 import {slopes} from './slopes.js'
@@ -214,8 +216,11 @@ function receive(e,by){
   if(Array.isArray(e.trace))trace([e.trace,...e.traces||[]],weapons[e.w]?.tone)
   w.game?.receive?.(e,by)
 }
+// B878: no player can hurt another who has just joined or woken up, or who is
+// still waiting for the ambulance.
+const cover=covers({p,net,toast,w,resumed:skipped})
 function damage(amount,by,source='Environment',head=false){
-  if(!(amount>0))return
+  if(!(amount>0)||by!=null&&!w.game&&(cover.on||rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN)
   stats.health=Math.max(0,stats.health-amount)
@@ -353,7 +358,7 @@ function ambulance(dt){
   if(distance(q)>4&&elapsed-rescue.since<5)return
   dispose(rescue.van);rescue=null
   leaveBody()
-  Object.assign(p,hospital);vy=0;net.update();toast('Hospital · −€15')
+  Object.assign(p,hospital);vy=0;cover.start(true);toast('Hospital · −€15')
 }
 function trace(rays,tone){
   if(!w.game)for(const [x,,z,X,Y,Z] of rays)damageMarks.add(elapsed,walls,x,z,X,Y,Z)
@@ -458,6 +463,7 @@ function shootTyre(ray){
 }
 // What the shooter's own client does about a hit. Power 1 is one pistol bullet.
 function strike(target,head,power){
+  if(!w.game&&covered(target,net.now()))return toast(w.name(target.id)+' on kaitse all · '+Math.ceil((target.safe-net.now())/1000)+' s')
   if(target.id)return toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   if(target.pilot!=null){net.emit({droneHit:{id:target.pilot,power}});return toast('Hit · Droon')}
   if(w.game)return w.game.hitBot?.()
@@ -622,7 +628,7 @@ function fight(){
 net.onStrike=s=>{
   if(w.game||!moves[s.k]||net.now()-s.at>1000)return
   if(distance(s)<40)sound.thud(moves[s.k].strength*1.5)
-  if(s.id!==net.id||p.chill||p.ride||down()||rescue)return
+  if(s.id!==net.id||p.chill||cover.on||p.ride||down()||rescue)return
   // A quick step, a step back during the wind-up, or a turn of the attacker is a dodge.
   if(evading(p.act,net.now())||!reach(s,p,s.k,dodgeSlack)){toast('Dodged');return net.emit({dodged:s.by})}
   const blocked=guarded(p,s)
@@ -698,7 +704,7 @@ function syncActors(){
       o.gun.visible=!!q.aim||q.weapon>0
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
-    copter.hold(o,q)
+    copter.hold(o,q);cover.draw(o,q)
     // A meal in the snapshot starts the eating act, also on an actor that was just rebuilt.
     const meal=(net.now()-q.meal)/1000
     if(meal>=0&&meal<dish.seconds&&!o.act&&o.body&&!q.ride)acts.eat(o,elapsed-meal)
@@ -948,7 +954,7 @@ function receiveContact(hit){
   const hard=hit.strength>=3
   const duration=hard?.62:.35
   const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
-  if(hit.id===net.id&&!p.chill&&!p.ride&&!p.seat&&!down()&&distance(hit)<2){
+  if(hit.id===net.id&&!p.chill&&!cover.on&&!p.ride&&!p.seat&&!down()&&distance(hit)<2){
     push={...reaction,used:0}
     sound.thud(hit.strength)
     if(hard){p.fall=hit.at;p.fallAngle=hit.angle;vy=0}
@@ -1236,7 +1242,7 @@ function arrest(){
   const home=nearestHome(p.x,p.z)
   w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
   release={home,until:elapsed+12,out:false};stepOut()
-  toast(home.name);w.wanted=0;w.crime='';vy=0;net.update()
+  toast(home.name);w.wanted=0;w.crime='';vy=0;cover.start()
 }
 // B850: the station point lies inside the building, so the released player is
 // put on the pavement in front of it once the tile's walls are there, and again
@@ -1624,10 +1630,10 @@ function loop(now){
   skids.update(p,!w.game&&enclosed(p.ride))
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else{if(!copter.flying)interact();objective=jobs.tick()||fare;if(copter.flying)objective=copter.status();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out';objective=witness.status()||objective}
+  else{if(!copter.flying)interact();objective=jobs.tick()||fare;if(copter.flying)objective=copter.status();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out';objective=witness.status()||cover.status()||objective}
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();copter.update(dt);seats.update();view(minutes,dt)
-  talk.update(dt);witness.update(dt)
+  talk.update(dt);witness.update(dt);cover.update()
   if(elapsed>=nextUI){
     if(!w.game){
       drawTags(p,walls);damageMarks.trim(elapsed,walls)
@@ -1646,5 +1652,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,witness,walls:()=>walls}
+if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,witness,cover,walls:()=>walls}
 requestAnimationFrame(loop)
