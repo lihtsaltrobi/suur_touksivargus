@@ -6,19 +6,23 @@ export const vehicles={
   Car:{speed:25,r:.95,length:1.27,accel:5.8,wheelbase:2.7,label:'Drive car'}
 }
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
-export function controls(p,throttle,steer,brake,dt,grade=0){
+// surface is 1 on a road; off it (grass, sand, verges) the top speed and
+// the acceleration drop and rolling drag grows.
+export const offRoad=.55
+export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   const spec=vehicles[p.ride]
   let v=p.speed||0
-  const limit=spec.speed*(1-(p.wear||0)*.24)
+  const limit=spec.speed*(1-(p.wear||0)*.24)*surface
   const braking=brake||throttle*v<0
   if(braking||!throttle){
-    const drag=braking?10:1.1+.003*v*v
+    const drag=(braking?10:1.1+.003*v*v)*(2-surface)
     v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*drag)
   }else{
-    v+=throttle*spec.accel*dt*(1-.48*Math.abs(v)/limit)
+    v+=throttle*spec.accel*surface*dt*(1-.48*Math.abs(v)/limit)
+    if(Math.abs(v)>limit)v=Math.sign(v)*Math.max(limit,Math.abs(v)-dt*6)
   }
   if(!braking&&Math.abs(v)>.2)v-=9.81*dt*clamp(grade,-.4,.4)
-  p.speed=p.wear>=3?0:clamp(v,-Math.min(6,limit*.42),limit)
+  p.speed=p.wear>=3?0:clamp(v,-Math.min(6,limit*.42),Math.max(limit,Math.abs(v)))
   // Smooth the front wheel, then limit lateral acceleration in tight turns.
   p.steer=(p.steer||0)+(clamp(steer,-1,1)-(p.steer||0))*(1-Math.exp(-9*dt))
   const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase

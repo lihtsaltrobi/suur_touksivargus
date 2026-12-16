@@ -4,7 +4,7 @@ import {crimes,grabbed,bail,threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {nearby} from './rail.js'
 import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
-import {contact} from './motion.js'
+import {contact,offRoad} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
@@ -422,7 +422,7 @@ function ride(dt,forward,steer,brake){
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
-    steer,brake,grade,walkers:elapsed>=nextReport?walkers:[],
+    steer,brake,grade,surface:w.game||town.onRoad(p.x,p.z)?1:offRoad,walkers:elapsed>=nextReport?walkers:[],
     onContact({id,x,y,z},hit){
       nextReport=elapsed+.42
       sound.thud(hit.strength)
