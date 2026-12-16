@@ -1,5 +1,6 @@
 import {validLayout} from '../public/plugins/home/layout.js'
 import {vehicles} from '../public/motion.js'
+import {weapons,grenade as bomb} from '../public/weapons.js'
 import {validTable} from '../public/plugins/poker/rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.
@@ -15,9 +16,26 @@ export const playerName=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,'').repla
 const point=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.max(Math.abs(o.x),Math.abs(o.z))<500000
 // Shots and grenades are drawn by every client: fixed-length lists of finite numbers only.
 const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite)
-export const validShots=({trace,traces,grenade,boom})=>(!trace||numbers(trace,6))&&
+export const validShots=({trace,traces,grenade,boom,w})=>(!trace||numbers(trace,6))&&
+  (w===undefined||Number.isInteger(w)&&w>=0&&w<weapons.length)&&
   (traces===undefined||!!trace&&Array.isArray(traces)&&traces.length<=8&&traces.every(ray=>numbers(ray,6)))&&
   (!grenade||numbers(grenade,6))&&(!boom||numbers(boom,3))
+// A blast counts only for a grenade the same player threw before: after the
+// fuse, once, and no further than a throw can carry. thrown is that player's list.
+export function allowGrenade(thrown,{grenade,boom},player,now){
+  const fuse=bomb.fuse*1000
+  while(thrown.length&&now-thrown[0].at>fuse+4000)thrown.shift()
+  if(grenade){
+    if(now-(thrown.at(-1)?.at??-Infinity)<bomb.delay*750||Math.hypot(grenade[0]-player.x,grenade[2]-player.z)>6)return false
+    thrown.push({at:now,x:grenade[0],z:grenade[2]})
+  }
+  if(boom){
+    const i=thrown.findIndex(g=>now-g.at>=fuse*.8&&Math.hypot(boom[0]-g.x,boom[2]-g.z)<45)
+    if(i<0)return false
+    thrown.splice(i,1)
+  }
+  return true
+}
 export const validColor=c=>Number.isInteger(c)&&c>=0&&c<=0xffffff
 export function validState(room,v){
   if(!bounded(v)||JSON.stringify(v).length>24000)return false

@@ -45,7 +45,7 @@ export function confiscate(stats){stats.ammo=0;stats.rounds.fill(0);stats.grenad
 
 // The victim works out the damage from the table, so a message cannot ask for more.
 export function hitDamage(index,count,head){
-  const g=weapons[index]??weapons[0]
+  const g=Number.isInteger(index)&&weapons[index]||weapons[0]
   const n=Number.isInteger(count)?Math.max(1,Math.min(g.pellets||1,count)):1
   return Math.min(100,(head&&g.head||g.damage)*n)
 }

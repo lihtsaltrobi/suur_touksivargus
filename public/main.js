@@ -142,6 +142,7 @@ function receive(e,by){
   w.game?.receive?.(e,by)
 }
 function damage(amount,by,source='Environment',head=false){
+  if(!(amount>0))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN)
   stats.health=Math.max(0,stats.health-amount)

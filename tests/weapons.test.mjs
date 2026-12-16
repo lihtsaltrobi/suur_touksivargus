@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {weapons,grenade,armory,arm,roundsOf,buyRounds,buyWeapon,buyGrenade,cycle,confiscate,hitDamage,blastDamage} from '../public/weapons.js'
 import {stepGrenade} from '../public/grenade.js'
 import {local} from '../public/city.js'
-import {validShots} from '../server/state.mjs'
+import {validShots,allowGrenade} from '../server/state.mjs'
 
 const fresh=money=>arm({health:100,money,ammo:90})
 test('a weapon is bought once, comes with rounds and needs the money',()=>{
@@ -31,6 +31,7 @@ test('damage comes from the table whatever a message claims',()=>{
   assert.equal(hitDamage(0,1,true),25)
   assert.equal(hitDamage(undefined,undefined,false),25)
   assert.equal(hitDamage('x',999,false),25)
+  for(const index of ['map','length','1',-1,9,1.5,null])assert.equal(hitDamage(index,1,false),25)
   assert.equal(hitDamage(1,50,false),12)
   assert.equal(hitDamage(2,8,false),88);assert.equal(hitDamage(2,500,false),88)
   assert.equal(hitDamage(3,1,false),80);assert.equal(hitDamage(3,1,true),100)
@@ -45,10 +46,22 @@ test('a grenade lands some metres ahead, stays above ground and bounces off a wa
 test('the server passes on well-formed shots and grenades only',()=>{
   const six=[1,2,3,4,5,6]
   for(const e of [{},{trace:six},{trace:six,traces:Array(7).fill(six)},{grenade:six},{boom:[1,2,3]}])assert.ok(validShots(e))
-  for(const e of [{trace:[1]},{traces:[six]},{trace:six,traces:Array(9).fill(six)},{trace:six,traces:[[1]]},{trace:six,traces:'x'},{grenade:[1,2]},{boom:[1,2,'3']}])assert.equal(validShots(e),false)
+  for(const e of [{trace:[1]},{traces:[six]},{trace:six,traces:Array(9).fill(six)},{trace:six,traces:[[1]]},{trace:six,traces:'x'},{grenade:[1,2]},{boom:[1,2,'3']},{trace:six,w:'map'},{hit:2,w:4},{hit:2,w:-1}])assert.equal(validShots(e),false)
 })
 test('the shop door is where the marker says',()=>{
   const at=local(13.3,29)
   assert.ok(Math.hypot(at.x-armory.x,at.z-armory.z)<1e-6)
   assert.equal(weapons.length,4)
+})
+test('a blast needs an earlier throw by the same player',()=>{
+  const me={x:0,z:0},list=[],toss={grenade:[0,1.5,0,0,5,-13]},boom={boom:[0,.1,-16]}
+  assert.equal(allowGrenade(list,boom,me,0),false)
+  assert.ok(allowGrenade(list,toss,me,1000))
+  assert.equal(allowGrenade(list,toss,me,1100),false)
+  assert.equal(allowGrenade(list,boom,me,1500),false)
+  assert.equal(allowGrenade(list,{boom:[0,.1,-90]},me,3300),false)
+  assert.ok(allowGrenade(list,boom,me,3300))
+  assert.equal(allowGrenade(list,boom,me,3400),false)
+  assert.equal(allowGrenade(list,{grenade:[500,1,0,0,0,0]},me,9000),false)
+  assert.ok(allowGrenade(list,{trace:[1,2,3,4,5,6]},me,9000))
 })

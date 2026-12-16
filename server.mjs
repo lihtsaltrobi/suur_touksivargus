@@ -13,7 +13,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
-import {bounded,validShots,validState,validColor,playerName} from './server/state.mjs'
+import {bounded,validShots,allowGrenade,validState,validColor,playerName} from './server/state.mjs'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -77,6 +77,7 @@ sockets.on('connection',s=>{
   if(!peers.size)epoch=Date.now()
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
+  const thrown=[]
   let credits=100,updated=Date.now(),nextContact=0,nextSpray=0
   s.on('error',()=>s.terminate())
   s.alive=true
@@ -146,7 +147,7 @@ sockets.on('connection',s=>{
       if(p.changing)p.changing=0
       if(target?.changing)target.changing=0
     }
-    if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event))all({event:m.event,by:id,key:p.room})
+    if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(thrown,m.event,p,now))all({event:m.event,by:id,key:p.room})
   })
   s.on('close',()=>{peers.delete(s);if(!peers.size)rooms.clear()})
 })
