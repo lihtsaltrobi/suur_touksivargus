@@ -12,6 +12,14 @@ export const vehicles={
   SUV:{speed:22,r:1,length:1.35,wheelbase:2.9,mass:2000,power:120,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
   Estate:{speed:23,r:.95,length:1.4,wheelbase:2.85,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'}
 }
+// Vehicles face local -Z. Limit the visual pitch at cliffs and unloaded tile seams.
+export function roadPitch(type,x,z,yaw,height){
+  const span=vehicles[type]?.wheelbase
+  if(!span)return 0
+  const dx=Math.sin(yaw)*span/2,dz=Math.cos(yaw)*span/2
+  const rise=height(x-dx,z-dz)-height(x+dx,z+dz)
+  return Number.isFinite(rise)?Math.max(-.5,Math.min(.5,Math.atan2(rise,span))):0
+}
 import {tyreEffect} from './tyres.js'
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const G=9.81

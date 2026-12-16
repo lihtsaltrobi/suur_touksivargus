@@ -81,7 +81,9 @@ export const poseOf=o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotati
 export function sit(o,car,type,n,t){
   if(!o||!car||!(n<=capacity(type)))return
   const v=seatPose(poseOf(car),type,n),L=layouts[type]
-  o.position.set(v.x,v.y,v.z);o.rotation.set(0,v.a,car.bike?.rotation.z||0)
+  const pitch=car.rotation.x||0
+  o.position.set(v.x,v.y-L.seats[n-1][1]*Math.sin(pitch),v.z)
+  o.rotation.set(pitch,v.a,car.bike?.rotation.z||0,'YXZ')
   if(!o.body)return
   // Relative to the body's own scale (people are 1.8 m), so a seat never resizes the person.
   const base=o.body.userData.base??=o.body.scale.clone()

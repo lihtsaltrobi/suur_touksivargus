@@ -1,10 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,vehicle} from '../public/art.js'
-import {vehicles,controls,offRoad} from '../public/motion.js'
+import {vehicles,controls,offRoad,roadPitch} from '../public/motion.js'
 import {enclosed} from '../public/physics.js'
 import {profiles} from '../public/sound.js'
 import {bodywork} from '../public/traffic.js'
+
+test('front and rear axles agree on slopes in either direction and at a crest',()=>{
+  const hill=(x,z)=>-z/5
+  for(const type of Object.keys(vehicles)){
+    const pitch=a=>roadPitch(type,0,0,a,hill)
+    assert.ok(Math.abs(pitch(0)-Math.atan(.2))<1e-8)
+    assert.ok(Math.abs(pitch(Math.PI)+Math.atan(.2))<1e-8)
+    assert.ok(Math.abs(pitch(Math.PI/2))<1e-8)
+    assert.equal(roadPitch(type,0,0,0,(x,z)=>-Math.abs(z)),0)
+    assert.equal(roadPitch(type,0,0,0,()=>NaN),0)
+  }
+})
 import {validState} from '../server/state.mjs'
 
 function topSpeed(ride,surface=1){

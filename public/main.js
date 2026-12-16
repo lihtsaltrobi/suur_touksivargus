@@ -5,7 +5,7 @@ import {crimes,grabbed,bail,threatAngle,response,escalate} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {nearby,arrival} from './rail.js'
 import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
-import {contact,offRoad} from './motion.js'
+import {contact,offRoad,roadPitch} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {frameShoulder,measureRoom,missDistance,traceShot} from './shoulder.js'
 import {zoomed,heatUp,coolDown,shotSpread,recoil,settle,hitsBody} from './aim.js'
@@ -690,6 +690,10 @@ function syncActors(){
     if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
+    if(q.ride&&q.room==='city'&&!skiing(q.ride)){
+      const pitch=roadPitch(q.ride,o.position.x,o.position.z,q.a,floor)
+      o.rotation.set(pitch,q.a,0,'YXZ')
+    }
     // A fall or a stunt starts from straight forearms, even straight out of a guard.
     if(o.pose){o.body?.userData.joints.forearms.forEach(f=>f.rotation.set(0,0,0));o.pose(o.body,age)}
     else if(o.body){
@@ -745,7 +749,8 @@ function objects(){
         const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):vehicle(outside,v.type,v.color,v.wear,v.tyres)
         ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;parked.set(v.id,ride)
       }
-      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z);o.rotation.y=v.a;o.rotation.x=depth*.24
+      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)
+      o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,o.rotation.z,'YXZ')
     }
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
     for(const [key,base] of Object.entries(starter)){
