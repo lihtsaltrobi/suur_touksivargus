@@ -5,10 +5,13 @@ import {readFile,readdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {data} from './server/geo.mjs'
+import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
+// Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
+const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {bounded,validState,validColor,playerName} from './server/state.mjs'
 let activeTiles=0
@@ -33,6 +36,7 @@ const server=http.createServer(async(req,res)=>{
       return res.end((type==='photo'||type==='atlas')?value:JSON.stringify(value))
     }
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
+    if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
     const file=path==='/'?'/index.html':path
     if(!/^\/[\w./-]+$/.test(file)||file.includes('..'))throw Error()

@@ -1,4 +1,4 @@
-import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
+import {T,box,cyl,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
 import {city,inside,solid,local,station,hospital,barber} from './city.js'
 import {crimes,grabbed,bail,threatAngle,response,escalate} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
@@ -14,7 +14,7 @@ import {connect} from './net.js'
 import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt} from './hud.js'
 import {headshot} from './feed.js'
-import {arrivalSpot,lineOfSight,approach,nearestPatrol} from './police.js'
+import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation} from './police.js'
 import {courier,workshop} from './jobs.js'
 import {wrecks} from './wreck.js'
 import {weather} from './weather.js'
@@ -145,6 +145,33 @@ let bodies=[],rescue=null
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
 const chases=new Map()
+// Real police stations from the server's list. The nearest one is where an
+// arrested player wakes up and where officers come from and go back to; until
+// the list has arrived the office station serves.
+let stations=[]
+fetch('/stations').then(r=>r.json()).then(list=>{stations=list.map(([x,z,name])=>({x,z,name,marker:null}))}).catch(()=>{})
+function nearestHome(x,z){return nearestStation(stations,x,z,station)}
+// A blue light and a sign mark each station near the player.
+function showStations(){
+  for(const s of stations){
+    const near=distance(s)<700
+    if(near&&!s.marker){
+      s.marker=group(outside,s.x,0,s.z)
+      cyl(s.marker,0x2b3140,0,2,0,.09,4,.09)
+      orb(s.marker,0x3d8bff,0,4.5,0,.5,.6,.5)
+      sign(s.marker,'POLITSEI',0,3.6,0,3,.66,'#1851a9','#ffffff',true)
+    }
+    if(!near&&s.marker){dispose(s.marker);s.marker=null}
+    if(s.marker)s.marker.position.y=floor(s.x,s.z)
+  }
+}
+// Officers come out of the nearest station when it is close by, otherwise
+// from a street point near the player.
+function fromStation(){
+  const home=nearestHome(p.x,p.z)
+  if(distance(home)<260&&distance(home)>14)return [home.x,home.z]
+  return arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
+}
 function showChase(by,units,van){
   let mirror=chases.get(by)
   if(!mirror){mirror={officers:[],van:null,until:0};chases.set(by,mirror)}
@@ -723,13 +750,13 @@ const nearestOfficer=()=>officers.reduce((best,o)=>!best||distance(o.position)<d
 // squad van drives there. They vanish at the station or once out of sight.
 let leaving=[]
 function retire(){
-  for(const o of officers)leaving.push({o,speed:o.userData.speed*.6,walk:true})
+  for(const o of officers)leaving.push({o,speed:o.userData.speed*.6,walk:true,home:nearestHome(o.position.x,o.position.z)})
   officers=[];grab=0
-  if(squadVan){leaving.push({o:squadVan.van,speed:9,walk:false});squadVan=null}
+  if(squadVan){leaving.push({o:squadVan.van,speed:9,walk:false,home:nearestHome(squadVan.van.position.x,squadVan.van.position.z)});squadVan=null}
 }
 function walkHome(dt){
-  leaving=leaving.filter(({o,speed,walk})=>{
-    const q=o.position,left=Math.hypot(station.x-q.x,station.z-q.z),a=Math.atan2(q.x-station.x,q.z-station.z)
+  leaving=leaving.filter(({o,speed,walk,home})=>{
+    const q=o.position,left=Math.hypot(home.x-q.x,home.z-q.z),a=Math.atan2(q.x-home.x,q.z-home.z)
     const knock=o.userData.knock
     if(knock&&elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,elapsed-knock.at);return true}
     o.userData.knock=null
@@ -776,7 +803,9 @@ function arrest(){
   stats.money-=fine;stats.ammo=0
   busted(fine)
   if(p.ride)dismount()
-  Object.assign(p,station);w.wanted=0;w.crime='';vy=0;net.update()
+  const home=nearestHome(p.x,p.z)
+  w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
+  toast(home.name);w.wanted=0;w.crime='';vy=0;net.update()
 }
 function police(dt){
   if(w.game)return
@@ -796,7 +825,7 @@ function police(dt){
     if(elapsed<policeReturn)return
     if(unit.van){
       if(!squadVan){
-        const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
+        const [x,z]=fromStation()
         const van=group(outside);vehicle(van,'Van',0x15171c)
         sign(van,unit.label,0,2.6,0,2,.45,'#15171c','#ffffff',true)
         van.position.set(x,floor(x,z),z);squadVan={van,since:elapsed}
@@ -819,7 +848,7 @@ function police(dt){
         if(distance(c)>9&&elapsed-patrol.since<10)return
         spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7)
       }else{
-        const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
+        const [x,z]=fromStation()
         spawnSquad(x,z)
       }
     }
@@ -1040,7 +1069,7 @@ function loop(now){
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else{interact();objective=jobs.tick()}
   const minutes=cityMinutes(net.now(),net.epoch)
-  police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();syncActors();view(minutes,dt)
+  police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();view(minutes,dt)
   if(elapsed>=nextUI){
     if(!w.game)drawTags(p,walls)
     ui.update(action?[action.key,action.label]:null,objective,minutes)
