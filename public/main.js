@@ -443,9 +443,11 @@ function interact(){
     friend.until=net.now()/1000+3
     toast(friend.kind==='cat'?'Purr':'Woof')
   })
-  const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&distance(c.actor.position)<3)
-  if(passing.length)return w.prompt('E','Steal car',()=>steal(passing[0]))
   const v=rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
+  // The nearest vehicle counts, so traffic driving past does not replace the parked one beside the player.
+  const gap=c=>distance(c.actor.position)
+  const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&gap(c)<3).sort((a,b)=>gap(a)-gap(b))[0]
+  if(passing&&(!v||gap(passing)<distance(v)))return w.prompt('E','Steal car',()=>steal(passing))
   if(v?.wear===3)return w.prompt('E','Repair · €15',()=>{
     if(stats.money<15)return toast('Need €15')
     net.change({['ride:'+v.id]:{...v,wear:0}},()=>{stats.money-=15})
