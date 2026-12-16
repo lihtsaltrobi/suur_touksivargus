@@ -34,7 +34,7 @@ Opening the map, jacket picker or controls releases the mouse. Click the game ag
 ## Three plugins
 
 - **Depot 62** has red and blue teams, 60-second rounds, cover and a solo bot. A knockout ends the round.
-- **Korter** has a shared apartment. Q selects furniture, F pays and places it, and E uses a nearby item to restore a need.
+- **Korter** is a shared apartment. Q cycles through a bed, table, sofa, partition, bookshelf and plant. T rotates and F places on the half-metre grid. Green means the position is free. Face a nearby object and press B to select it, then F to move it for free, B to cancel or Delete to remove it. E uses a bed, table or sofa. U spends €40 to expand the apartment, up to three times. The layout lasts until the server restarts or the last player disconnects.
 - **Viis miinust** starts at the orange marker. E picks up the ball. Face the hoop and release F when the power reaches the displayed distance. The next player must repeat a successful shot from the gold spot. Five misses under challenge reset the game. Solo practice counts every miss.
 
 ## World data and limits
