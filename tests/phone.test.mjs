@@ -1,6 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {messageText,messageLength,preview,record,threadLength,contacts,unreadTotal} from '../public/phone.js'
+import {messageText,messageLength,preview,record,forget,threadLength,contacts,unreadTotal} from '../public/phone.js'
+
+test('delete only the selected local copy, even with repeated messages',()=>{
+  const threads=new Map(),a={text:'hi',at:10},b={...a}
+  record(threads,2,a);record(threads,2,b);record(threads,3,b)
+  forget(threads,2,a);forget(threads,2,a)
+  assert.equal(threads.get(2).length,1)
+  assert.equal(threads.get(2)[0],b)
+  forget(threads,2,b)
+  assert.equal(threads.has(2),false)
+  assert.deepEqual(threads.get(3),[b])
+})
 
 test('phone messages drop control and format characters and keep 200 code points', ()=>{
   assert.equal(messageText('  hi\n\tthere‮  '),'hi there')

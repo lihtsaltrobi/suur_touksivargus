@@ -197,6 +197,8 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 #thread{display:flex;flex-direction:column;gap:6px}
 #thread li{max-width:80%;padding:7px 11px;border-radius:16px 16px 16px 4px;background:#2b3d5c;font-size:13px;line-height:1.35;overflow-wrap:anywhere;align-self:start}
 #thread li.me{align-self:end;border-radius:16px 16px 4px 16px;background:#59f7ac;color:var(--ink)}
+#thread .remove{float:right;width:28px;height:28px;margin:-5px -7px -5px 6px;padding:0;border-radius:50%;background:transparent;color:inherit;font:18px/1 sans-serif}
+#thread .remove:is(:hover,:focus-visible){background:#0002;outline:1px solid currentColor}
 #phone .sys{align-self:center;max-width:none;background:none;color:#9fb0c8;font-size:12px;text-align:center;padding:8px}
 #compose{display:flex;gap:6px;padding:8px}
 #compose input{flex:1;min-width:0;padding:9px 12px;border:0;border-radius:18px;font:inherit;font-size:13px}

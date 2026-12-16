@@ -15,6 +15,13 @@ export function record(threads,id,message){
   threads.set(id,t)
   return t
 }
+// Remove this exact copy, even when two texts and their timestamps match.
+export function forget(threads,id,message){
+  const t=threads.get(id),index=t?.indexOf(message)??-1
+  if(index<0)return
+  t.splice(index,1)
+  if(!t.length)threads.delete(id)
+}
 // Online players except yourself, plus offline people you have talked to.
 // Unread first, then online, then the latest conversation, then by name.
 export function contacts(players,self,threads,unread,names){
@@ -49,7 +56,22 @@ export function phone(w){
       const t=threads.get(current)||[],key='t'+current+':'+t.length+':'+person.online
       if(!force&&key===shown)return
       shown=key
-      thread.replaceChildren(...t.map(m=>item('li',m.sys?'sys':m.me?'me':'',m.text)))
+      thread.replaceChildren(...t.map(m=>{
+        const li=item('li',m.sys?'sys':m.me?'me':'',m.text)
+        const remove=item('button','remove','×')
+        remove.type='button'
+        remove.title='Delete for me'
+        remove.setAttribute('aria-label',remove.title)
+        remove.onclick=()=>{
+          const offset=thread.scrollTop
+          forget(threads,person.id,m)
+          if(!threads.has(person.id)&&!net.players.some(q=>q.id===person.id))return select(null)
+          render(true)
+          thread.scrollTop=offset
+        }
+        li.prepend(remove)
+        return li
+      }))
       if(!t.length)thread.append(item('li','sys','No messages yet. Say hi!'))
       if(!person.online)thread.append(item('li','sys','Offline · messages will not arrive'))
       thread.scrollTop=thread.scrollHeight
@@ -110,12 +132,12 @@ export function phone(w){
     if(!net.online)return w.toast('No signal · reconnecting')
     net.direct(current,text);names.set(current,$('phoneTitle').textContent)
     record(threads,current,{me:true,text,at:Date.now()})
-    input.value='';render()
+    input.value='';render(true)
   }
   net.onDirect=m=>{
     if(m.dmFail!=null){
       if(threads.has(m.dmFail))record(threads,m.dmFail,{sys:true,text:'Not delivered · player offline',at:Date.now()})
-      return box.open&&render()
+      return box.open&&render(true)
     }
     const {from}=m.dm,text=messageText(m.dm.text)
     if(!Number.isSafeInteger(from)||!text)return
@@ -123,7 +145,7 @@ export function phone(w){
     names.set(from,name)
     record(threads,from,{text,at:Date.now()})
     ping()
-    if(box.open)render()
+    if(box.open)render(true)
     // The open conversation shows it already; anything else gets a toast and a badge.
     if(box.open&&current===from)return
     unread.set(from,(unread.get(from)||0)+1);badges()
