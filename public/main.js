@@ -223,8 +223,8 @@ function syncActors(){
       if(q.carry)crate(o).position.set(0,.76,-.88)
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
       if(label){
-        sign(o,label,0,2.76,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
-        o.bar=sign(o,'',0,2.39,0,1.35,.126,'#122c43','#fff',true)
+        sign(o,label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
+        o.bar=sign(o,'',0,2.17,0,1.35,.126,'#122c43','#fff',true)
       }
       o.position.set(q.x,q.y,q.z)
     }
@@ -440,6 +440,20 @@ function ride(dt,forward,steer,brake){
     }
   }
 }
+// Footprints of the vehicles, width by length in metres, for a walker to bump into.
+const footprint={Bolt:[.6,1.3],Moto:[.8,2.1],Van:[2,4.9],Car:[1.95,4.5]}
+// Boxes of the vehicles a walking player can bump into: parked rides, nearby
+// traffic and whatever other players are driving.
+function vehicleSolids(){
+  const boxes=[]
+  const add=(x,z,type,a)=>{const f=footprint[type];if(f)boxes.push(solid(x,z,f[0],f[1],1.5,a))}
+  for(const v of rides)add(v.x,v.z,v.type,v.a)
+  for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.z,q.ride,q.a)
+  for(const t of town.tiles.values())for(const {actor,type} of t.cars){
+    if(distance(actor.position)<16)add(actor.position.x,actor.position.z,type,actor.rotation.y)
+  }
+  return boxes
+}
 function move(dt){
   if(!w.game)contacts()
   else{push=null;reactions.clear()}
@@ -457,10 +471,11 @@ function move(dt){
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   wall=null
+  const cars=p.ride?[]:vehicleSolids()
   for(const [axis,delta] of [['x',l*cos-f*sin],['z',-l*sin-f*cos]]){
     if(!delta)continue
     p[axis]+=delta
-    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
+    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))||cars.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
     if(b){wall=b;p[axis]-=delta}
   }
   let y=floor(p.x,p.z)+.09
