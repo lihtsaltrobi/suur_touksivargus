@@ -11,7 +11,7 @@ import {separate} from './spacing.js'
 import * as sound from './sound.js'
 import {seatOf} from './seats.js'
 import {holding} from './resume.js'
-import {G,onFrame,onKey,ask,onPrompt,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab} from './game.js'
+import {G,onFrame,onKey,ask,onPrompt,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
 import {aiming,highest} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
 const {keys,actors,chases,reactions}=G
@@ -28,7 +28,7 @@ export function receiveContact(hit){
   const hard=hit.strength>=3
   const duration=hard?.62:.35
   const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
-  if(hit.id===net.id&&!p.chill&&!p.ride&&!p.seat&&!down()&&distance(hit)<2){
+  if(hit.id===net.id&&!p.chill&&!cover.on&&!p.ride&&!p.seat&&!down()&&distance(hit)<2){
     G.push={...reaction,used:0}
     sound.thud(hit.strength)
     if(hard){p.fall=hit.at;p.fallAngle=hit.angle;G.vy=0}
@@ -49,7 +49,10 @@ export function contacts(){
     const age=(now-G.push.at)/1000
     const d=progress(age,G.push.duration)*G.push.distance
     slide(p,G.push.angle,d-G.push.used,G.walls)
-    p.y=floor(p.x,p.z)+.09;G.push.used=d
+    // On the ground the player stays on it; on a roof they stay up there.
+    const y=floor(p.x,p.z)+.09
+    if(p.y<y+.6)p.y=y
+    G.push.used=d
     if(age>=G.push.duration)G.push=null
   }
   for(const [id,hit] of reactions){

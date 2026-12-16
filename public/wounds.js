@@ -6,12 +6,12 @@ import {keepRecent,sweep} from './bodies.js'
 import {tumble} from './physics.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
-import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor} from './game.js'
+import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor,cover} from './game.js'
 import {dismount} from './rides.js'
 import {nearestOfficer} from './police-play.js'
 
 export function damage(amount,by,source='Environment',head=false){
-  if(!(amount>0))return
+  if(!(amount>0)||by!=null&&!w.game&&(cover.on||G.rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN)
   stats.health=Math.max(0,stats.health-amount)
@@ -67,7 +67,7 @@ export function ambulance(dt){
   if(distance(q)>4&&G.elapsed-G.rescue.since<5)return
   dispose(G.rescue.van);G.rescue=null
   leaveBody()
-  Object.assign(p,hospital);G.vy=0;net.update();toast('Hospital · −€15')
+  Object.assign(p,hospital);G.vy=0;cover.start(true);toast('Hospital · −€15')
 }
 // Knockouts reported by the fallen player, and bodies left by others.
 onEvent(70,(e,by)=>{

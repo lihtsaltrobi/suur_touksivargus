@@ -8,7 +8,8 @@ import {fightPose} from './fists.js'
 import {cab as taxiCar} from './taxi.js'
 import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
-import {G,onFrame,p,w,net,scene,slope,acts,copter,distance} from './game.js'
+import {G,onFrame,p,w,net,scene,slope,acts,copter,distance,cover,floor} from './game.js'
+import {roadPitch} from './motion.js'
 
 const {actors}=G
 
@@ -55,6 +56,10 @@ export function syncActors(){
     if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
+    if(q.ride&&q.room==='city'&&!skiing(q.ride)){
+      const pitch=roadPitch(q.ride,o.position.x,o.position.z,q.a,floor)
+      o.rotation.set(pitch,q.a,0,'YXZ')
+    }
     // A fall or a stunt starts from straight forearms, even straight out of a guard.
     if(o.pose){o.body?.userData.joints.forearms.forEach(f=>f.rotation.set(0,0,0));o.pose(o.body,age)}
     else if(o.body){
@@ -70,7 +75,7 @@ export function syncActors(){
       o.gun.visible=!!q.aim||q.weapon>0
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
-    copter.hold(o,q)
+    copter.hold(o,q);cover.draw(o,q)
     // A meal in the snapshot starts the eating act, also on an actor that was just rebuilt.
     const meal=(net.now()-q.meal)/1000
     if(meal>=0&&meal<dish.seconds&&!o.act&&o.body&&!q.ride)acts.eat(o,G.elapsed-meal)

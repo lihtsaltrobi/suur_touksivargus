@@ -5,7 +5,7 @@ import {enclosed} from './physics.js'
 import {frameShoulder,measureRoom} from './shoulder.js'
 import {zoomed} from './aim.js'
 import {weather} from './weather.js'
-import {daylightAt} from './clock.js'
+import {daylightAt,sunWay} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,p,w,net,scene,camera,copter,floor,roof} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow} from './weapons-play.js'
@@ -32,7 +32,8 @@ export function lights(){
   // so moving players pass under them instead of carrying them along.
   const clouds=group(scene)
   for(let i=0;i<10;i++)for(let j=0;j<10;j++){
-    const x=-2300+i*340+(i*7+j*13)%97,z=-1500+j*340+(i*11+j*5)%83,k=i+j*10
+    // The pattern repeats every five cells (cloudPeriod in weather.js).
+    const u=i%5,v=j%5,x=-2300+i*340+(u*37+v*13)%97,z=-1500+j*340+(u*11+v*29)%83,k=u+v*3
     // Above the tallest landmark, Oleviste at 124 m, so no tower pokes through a cloud.
     for(let n=-2;n<=2;n++)orb(clouds,white,x+n*9,150+k%7*12-Math.abs(n)*3,z,26,20-Math.abs(n)*4,21)
   }
@@ -72,7 +73,7 @@ export function view(minutes,dt){
   w.weather=updateWeather(seconds,p,!!w.game,sheltered)
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
-  sun.target.position.set(eye.x,low,eye.z);sun.position.set(eye.x+48,low+65,eye.z+18)
+  sun.target.position.set(eye.x,low,eye.z);const way=sunWay(minutes);sun.position.set(eye.x+83*way.x,low+83*way.y,eye.z+83*way.z)
   const kind=p.ride||p.seat?.type
   const yaw=p.a+(kind?G.vehicleLook:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)

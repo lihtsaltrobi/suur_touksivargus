@@ -3,7 +3,7 @@ import {vehicle,crate,dispose} from './art.js'
 import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
 import {arrival} from './rail.js'
-import {offRoad} from './motion.js'
+import {offRoad,roadPitch} from './motion.js'
 import {drive,enclosed,vehicles} from './physics.js'
 import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
@@ -41,7 +41,8 @@ export function objects(){
         const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):vehicle(outside,v.type,v.color,v.wear,v.tyres)
         ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;parked.set(v.id,ride)
       }
-      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z);o.rotation.y=v.a;o.rotation.x=depth*.24
+      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)
+      o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,o.rotation.z,'YXZ')
     }
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
     for(const [key,base] of Object.entries(starter)){

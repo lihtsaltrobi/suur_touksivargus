@@ -6,7 +6,7 @@ import {enclosed,tumble,slide} from './physics.js'
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
-import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down} from './game.js'
+import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness} from './game.js'
 import {dismount} from './rides.js'
 import {damage,placeBody} from './wounds.js'
 // Other players' chases, as the chased client reports them a few times a
@@ -174,9 +174,9 @@ export function watchers(){
   return list
 }
 // Shooting in the city or running someone over draws the police for a while,
-// B851: but only when police nearby see it happen.
+// B851: but only when police nearby see it happen. B875: pedestrians who see it call them.
 export function offend(crime){
-  if(!witnessed(p,watchers(),G.walls))return
+  if(!witnessed(p,watchers(),G.walls))return witness.crime(crime)
   w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
 }
 // Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
@@ -190,7 +190,7 @@ export function arrest(){
   const home=nearestHome(p.x,p.z)
   w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
   release={home,until:G.elapsed+12,out:false};stepOut()
-  toast(home.name);w.wanted=0;w.crime='';G.vy=0;net.update()
+  toast(home.name);w.wanted=0;w.crime='';G.vy=0;cover.start()
 }
 // B850: the station point lies inside the building, so the released player is
 // put on the pavement in front of it once the tile's walls are there, and again
@@ -283,3 +283,4 @@ onFrame(410,dt=>tidyChases(dt))
 onFrame(430,()=>reportChase())
 onFrame(460,()=>showStations())
 testApi({arrest,offend,watchers})
+onEvent(125,e=>{if(e.witness&&!w.game)witness.receive(e.witness)})

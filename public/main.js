@@ -25,8 +25,10 @@ import {passengers} from './seats.js'
 import {talker} from './talk.js'
 import {load,restore,watch} from './resume.js'
 import {slopes} from './slopes.js'
+import {witnesses} from './witness.js'
+import {covers} from './cover.js'
 import './features.js'
-import {G,onFrame,onUi,runFrame,runUi,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
+import {G,witness,cover,onFrame,onUi,runFrame,runUi,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
 import {armed,gun,shoot,makeArms} from './weapons-play.js'
 import {exit,eat} from './rooms.js'
@@ -98,11 +100,15 @@ share({slope})
 const tilt={get:()=>G.pitch,set:v=>{G.pitch=v}},weapon={get:()=>G.selected,set:v=>{G.selected=v}}
 if(skipped)restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast})
 watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>p.seat?seats.out():dismount()})
+// B878: no player can hurt another who has just joined or woken up, or who is
+// still waiting for the ambulance.
+share({cover:covers({p,net,toast,w,resumed:skipped})})
 makeArms()
 share({acts:acting(outside)})
 w.eat=eat
 // Street conversations hold a pedestrian locally, like reactions do after a hit.
 share({talk:talker({w,town,camera,reactions,ui,markers:plugins.map(g=>({name:g.manifest.name,...local(...g.manifest.at)}))})})
+share({witness:witnesses({w,town,net,toast,held:talk.held,reactions,walls:()=>G.walls,away:()=>down()||!!G.rescue})})
 // Feature modules finish their setup (keyboard, mouse, touch, net handlers).
 runSetup()
 // The engine's own frame steps. Features register theirs with onFrame/onUi
@@ -119,9 +125,13 @@ onFrame(300,dt=>{
   if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else{if(!copter.flying)runPrompt();G.objective=jobs.tick()||fare;if(copter.flying)G.objective=copter.status();if(p.seat)G.objective='Riding with '+w.name(p.seat.with)+' · E get out'}
 })
+// B875, B878: a witness's call and the protection override the objective line.
+onFrame(305,()=>{if(!w.game)G.objective=witness.status()||cover.status()||G.objective})
 onFrame(310,()=>{G.minutes=cityMinutes(net.now(),net.epoch)})
 onFrame(490,()=>{seats.update()})
 onFrame(510,dt=>{talk.update(dt)})
+onFrame(512,dt=>{witness.update(dt)})
+onFrame(514,()=>{cover.update()})
 onUi(100,()=>{
   if(w.game)return
   drawTags(p,G.walls);damageMarks.trim(G.elapsed,G.walls)
@@ -143,5 +153,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,copter,town,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,walls:()=>G.walls,...testObject()}
+if(location.search==='?test')window.test={w,copter,town,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,witness,cover,walls:()=>G.walls,...testObject()}
 requestAnimationFrame(loop)
