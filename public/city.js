@@ -243,15 +243,23 @@ function roads(t,heightAt){
       if(len>18&&own(point(len/2))&&t.traffic.length<18){
         for(const walk of [false,true]){
           if(width<5&&!walk)continue
-          const type=index%8===2?'Van':'Car'
-          const actor=walk?pedestrian(t.dynamic,index%4):vehicle(t.dynamic,type,paint[index%6])
+          const type=index%8===2?'Van':'Car',police=!walk&&index%8===5
+          const actor=walk?pedestrian(t.dynamic,index%4):vehicle(t.dynamic,type,police?0xf2f4f8:paint[index%6])
+          // One car in eight is a patrol car. During a chase the game takes it
+          // off its route and drives it to the player itself.
+          const car={actor,type,police,pursuit:false}
+          if(police){
+            orb(actor,0x3d8bff,0,1.78,.2,.5,.22,.42)
+            sign(actor,'POLITSEI',0,2.45,0,1.7,.4,'#1851a9','#ffffff',true)
+          }
           if(walk)t.walkers.push({actor,look:index%4,id:[t.x,t.z,index].join(',')})
-          else t.cars.push({actor,type})
+          else t.cars.push(car)
           const seed=index++,offset=seed*29,speed=walk?1.5:7
           // Each actor follows its own route through the junctions, out and back.
           const legs=route(streets,edgeBetween(streets,[x,z],[u,v]),[x,z],seed,e=>walk||e.width>=5,walk?120:320)
           const path=sampler(walk?walkerPath(legs):carPath(legs,1.52),speed)
           t.traffic.push(time=>{
+            if(car.pursuit)return
             const {x:X,z:Z,heading}=path.at(time+offset/speed)
             actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI
             if(walk)actor.userData.animate(((time*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)

@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {solid,inside} from '../public/city.js'
-import {arrivalSpot,lineOfSight,approach} from '../public/police.js'
+import {arrivalSpot,lineOfSight,approach,nearestPatrol} from '../public/police.js'
+
+const car=(x,z,police,parent={})=>({police,actor:{parent,position:{x,z}}})
+
+test('the nearest patrol car is chosen, ignoring ordinary cars and disposed ones',()=>{
+  const far=car(80,0,true),near=car(20,0,true),civilian=car(5,0,false),gone=car(1,0,true,null)
+  assert.equal(nearestPatrol([far,civilian,gone,near],{x:0,z:0}),near)
+  assert.equal(nearestPatrol([civilian],{x:0,z:0}),null)
+})
 
 const player={x:0,y:0,z:0}
 const street={line:[[-100,30],[100,30]],width:7}

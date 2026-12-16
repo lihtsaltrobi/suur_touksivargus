@@ -3,13 +3,13 @@ import {city,inside,solid,local,station,hospital} from './city.js'
 import {crimes,grabbed,bail,threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {contact} from './motion.js'
-import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
+import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt} from './hud.js'
 import {headshot} from './feed.js'
-import {arrivalSpot,lineOfSight,approach} from './police.js'
+import {arrivalSpot,lineOfSight,approach,nearestPatrol} from './police.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import * as sound from './sound.js'
 
@@ -180,7 +180,14 @@ function shoot(){
   trace(...ray);net.emit({trace:ray,hit:target?.id,head})
   if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
-  else if(target&&officer){dispose(officer);officer=null;stats.money+=3;policeReturn=elapsed+6}
+  else if(target&&officer){
+    // An officer takes three hits. The fallen one stays on the ground for a while.
+    officer.userData.hp=(officer.userData.hp??3)-1
+    if(officer.userData.hp>0)return toast('Hit · Police '+officer.userData.hp+'/3')
+    const q=officer.position
+    placeBody({x:q.x,y:q.y,z:q.z,a:officer.rotation.y,look:3})
+    dispose(officer);officer=null;stats.money+=3;policeReturn=elapsed+6
+  }
 }
 function updateBar(o,hp){
   if(o.hp===hp)return
@@ -414,7 +421,8 @@ function move(dt){
   pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
   if(p.ride)ride(dt,forward,arrow-side,key('Space')||ui.modal)
   const speed=p.ride?0:key('ShiftLeft')||key('ShiftRight')?8:4.7
-  const f=(forward*speed-kick)*dt,l=p.ride?0:side*speed*dt
+  const [ahead,across]=stride(forward,side)
+  const f=(ahead*speed-kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   wall=null
@@ -438,14 +446,23 @@ function move(dt){
     p.y=2;vy=Math.min(0,vy)
   }
 }
-let nextHit=0,policeReturn=0,grab=0
+let nextHit=0,policeReturn=0,grab=0,patrol=null
+function spawnOfficer(x,z){
+  officer=person(outside,3);officer.position.set(x,floor(x,z),z)
+  sign(officer,'POLITSEI',0,2.5,0,1.85,.45,'#1851a9','#fff',true)
+}
+// The patrol car goes back to its route once the chase is over.
+function releasePatrol(){
+  if(patrol)patrol.car.pursuit=false
+  patrol=null
+}
 // Shooting in the city or running someone over draws the police for a while.
 function offend(crime){
   w.wanted=Math.min(30,w.wanted+10);w.crime=crime
 }
 // Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
 function arrest(){
-  grab=0;dispose(officer);officer=null;policeReturn=elapsed+6
+  grab=0;dispose(officer);officer=null;policeReturn=elapsed+6;releasePatrol()
   const fine=Math.min(bail,stats.money)
   stats.money-=fine;stats.ammo=0
   busted(fine)
@@ -458,15 +475,29 @@ function police(dt){
   w.wanted=Math.max(0,w.wanted-dt)
   if(w.wanted<=0){
     if(chasing)toast('The police gave up')
-    if(officer)dispose(officer);officer=null;grab=0;return
+    if(officer)dispose(officer);officer=null;grab=0;releasePatrol();return
   }
   if(!officer){
-    // A fallen officer is replaced only after a pause, and the next one
-    // arrives from a nearby street rather than appearing beside the player.
+    // A fallen officer is replaced only after a pause. The nearest patrol car
+    // leaves its route and drives over, and the officer steps out beside the
+    // player. Without a patrol car on the streets he arrives on foot from a
+    // nearby street point.
     if(elapsed<policeReturn)return
-    const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
-    officer=person(outside,3);officer.position.set(x,floor(x,z),z)
-    sign(officer,'POLITSEI',0,2.5,0,1.85,.45,'#1851a9','#fff',true)
+    if(patrol&&!patrol.car.actor.parent)releasePatrol()
+    if(!patrol){
+      const car=nearestPatrol([...town.tiles.values()].flatMap(t=>t.cars),p)
+      if(car){car.pursuit=true;patrol={car,since:elapsed}}
+    }
+    if(patrol){
+      const c=patrol.car.actor.position,a=Math.atan2(c.x-p.x,c.z-p.z)
+      patrol.car.actor.rotation.y=a
+      approach(c,a,Math.min(distance(c),dt*13),walls);c.y=floor(c.x,c.z)+.08
+      if(distance(c)>9&&elapsed-patrol.since<10)return
+      spawnOfficer(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7)
+    }else{
+      const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
+      spawnOfficer(x,z)
+    }
   }
   const q=officer.position,a=Math.atan2(q.x-p.x,q.z-p.z)
   officer.rotation.y=a;officer.userData.animate(elapsed,true)
