@@ -316,7 +316,7 @@ function roads(t,heightAt,stolen){
             orb(actor,0x3d8bff,0,1.78,.2,.5,.22,.42)
             sign(actor,'POLITSEI',0,2.45,0,1.7,.4,'#1851a9','#ffffff',true)
           }
-          if(walk)t.walkers.push({actor,look:index%4,id:[t.x,t.z,index].join(',')})
+          if(walk)t.walkers.push({actor,look:seed%4,profile:wardrobe(seed),id})
           else t.cars.push(car)
           const offset=index++*29,speed=walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
@@ -325,6 +325,11 @@ function roads(t,heightAt,stolen){
           let held=0,last=null,honkAt=0
           t.traffic.push((time,px,pz,obstacles,horn)=>{
             if(car.pursuit||car.stolen)return
+            // A shot walker lies as a body for a while and is hidden here meanwhile.
+            if(walk&&fallen.has(id)){
+              if(time<fallen.get(id)){actor.visible=false;return}
+              fallen.delete(id);actor.visible=true
+            }
             // A walker waits while a player stands in its way, then carries on.
             if(walk&&last!==null&&px!==undefined){
               const {x:ax,z:az}=actor.position,r=actor.rotation.y
@@ -459,10 +464,16 @@ export function city(root,plugins){
   function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
   // Traffic cars taken by a player, by id, so they stay gone across tile rebuilds.
   const stolen=new Set()
+  // Walkers shot down, by id, with the time they get back on the streets.
+  const fallen=new Map()
   return {tiles,current,height:(x,z)=>current(x,z)?.height(x,z)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
+    },
+    fell(id,until){
+      fallen.set(id,until)
+      for(const t of tiles.values())for(const walker of t.walkers)if(walker.id===id)walker.actor.visible=false
     },
     // True on a street or within a metre of its edge; the office plaza counts too.
     onRoad(x,z){
