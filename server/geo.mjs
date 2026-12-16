@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs'
 import {open} from 'node:fs/promises'
 import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
+import {widen} from './widths.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -108,7 +109,7 @@ function streets(i,j){
         if(tags.highway)ways.push({line,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7})
         else blocks.push({line,h:parseFloat(tags.height)||Number(tags['building:levels'])*3.2||10})
       }
-      return {ways,blocks}
+      return {ways:widen(ways),blocks}
     })
     return queue.finally(()=>{pending--})
   })
@@ -130,7 +131,8 @@ export async function data(type,i,j){
   })
   if(type==='tile'){
     const entry=index[i+','+j]
-    const tile=entry?await cityTile(entry):{ways:roads.filter(near)}
+    const tile=entry?await cityTile(entry):{ways:roads.filter(near).map(r=>({...r}))}
+    widen(tile.ways)
     tile.places=placeTiles.get(i+','+j)||[]
     tile.sea=coast[i+','+j]||[]
     const details=vergeIndex[i+','+j]
