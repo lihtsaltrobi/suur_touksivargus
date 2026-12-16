@@ -19,6 +19,7 @@ import {monument} from './dish.js'
 import {market} from './market.js'
 import {hermann} from './flag.js'
 import {arch} from './run.js'
+import {grocery,kitchen} from './errand.js'
 import {castleHeight} from './flag-rules.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
@@ -172,6 +173,7 @@ function office(tile,plugins){
   tile.solids.push(solid(barber.x,barber.z,.85,.96,1.52,angle))
   box(g,red,u+.36,1.11,v,.17,.82,.92).rotation.z=-.12
   for(const d of [-1,1])box(g,ink,u,.93,v+d*.46,.74,.15,.12)
+  kitchen(g,wall)
   sign(g,'Tere, Tallinn!',-6.75,2,0,6,1.1,'#117468').rotation.y=Math.PI/2
   for(const [i,c] of [0x1183de,ink,white].entries())box(g,c,8.35,7.8-i*.44,-5,2.35,.44,.07)
   cyl(g,ink,7.4,6,-5,.085,4.2,.085)
@@ -537,7 +539,7 @@ export function city(root,plugins){
     markers(t,plugins)
     hermann(t)
     landmark(t,738,-565,124,'Oleviste')
-    monument(t,solid);market(t,solid);arch(t)
+    monument(t,solid);market(t,solid);arch(t);grocery(t,solid)
     balta(t)
     pistes(t,solid)
     t.blocks?.forEach(b=>footprint(t,b))
