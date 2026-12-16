@@ -65,12 +65,13 @@ test('a car drives its closed route smoothly, including both turns',()=>{
   assert.ok(Math.hypot(start.x-end.x,start.z-end.z)<1e-6)
 })
 
-test('a car keeps to the right lane out and back',()=>{
+// A model facing -z has +x on its right, so facing +x the right-hand side is +z.
+test('a car keeps to the right-hand lane out and back',()=>{
   const legs=[{from:[0,0],to:[60,0],width:7,len:60}]
   const path=sampler(carPath(legs,lane),speed)
   const out=path.at(30/speed),home=path.at(path.seconds-30/speed)
-  assert.ok(Math.abs(out.z+lane)<1e-6,'out lane z '+out.z)
-  assert.ok(Math.abs(home.z-lane)<1e-6,'home lane z '+home.z)
+  assert.ok(Math.abs(out.z-lane)<1e-6,'out lane z '+out.z)
+  assert.ok(Math.abs(home.z+lane)<1e-6,'home lane z '+home.z)
 })
 
 test('a walker stays on the same pavement in both directions',()=>{
