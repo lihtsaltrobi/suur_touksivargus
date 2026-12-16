@@ -1,6 +1,7 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
-import {city,inside,solid,local,station} from './city.js'
+import {city,inside,solid,local,station,hospital} from './city.js'
 import {crimes,grabbed,bail} from './chase.js'
+import {keepRecent,sweep} from './bodies.js'
 import {contact} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
 import {join} from './join.js'
@@ -76,12 +77,15 @@ function enter(game){
 function exit(){
   if(!w.game)return
   w.game.exit();dispose(w.root);w.root=outside;outside.visible=true
+  // The room's fallen bodies went with its root; the city ones stay.
+  bodies=bodies.filter(b=>b.room==='city')
   Object.assign(p,w.back,{room:'city'});w.game=null;w.solids=[];vy=kick=0;pitch=.126
   net.update();w.events.dispatchEvent(new Event('exit'))
 }
 function receive(e,by){
   if(e.hit===net.id)damage(25,by,'Environment',e.head===true)
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
+  if(e.body)placeBody(e.body)
   if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
   w.game?.receive?.(e,by)
 }
@@ -92,9 +96,53 @@ function damage(amount,by,source='Environment',head=false){
   // The knocked-out player tells the room, so everyone's feed shows the same line.
   if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head}})}
   stats.health=100;stats.money=Math.max(0,stats.money-15)
-  if(w.game){w.game.defeat?.(by);return}
+  if(w.game){leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
-  Object.assign(p,spawn);w.wanted=0;vy=0;toast('Back at Industry62 · −€15')
+  // In the city the player lies where they fell until the ambulance arrives.
+  p.fall=net.now();w.wanted=0;w.crime='';vy=0
+  callAmbulance()
+}
+let bodies=[],rescue=null
+// A fallen copy of a character stays where they went down, newest few only.
+function placeBody({x,y,z,a,look,profile}){
+  const o=group(w.root),body=person(o,look,profile)
+  body.userData.outline?.()
+  o.position.set(x,y,z);o.rotation.y=a
+  tumble()(body,1.1)
+  const {kept,dropped}=keepRecent(bodies,{o,at:elapsed,room:p.room})
+  bodies=kept
+  for(const b of dropped)dispose(b.o)
+}
+function leaveBody(){
+  const body={x:p.x,y:p.y,z:p.z,a:p.a,look:p.look,profile:p.profile}
+  placeBody(body);net.emit({body})
+}
+function tidyBodies(){
+  const {kept,gone}=sweep(bodies,elapsed)
+  bodies=kept
+  for(const b of gone)dispose(b.o)
+}
+// The ambulance is local to this player's session, like the police.
+function callAmbulance(){
+  const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
+  const van=group(outside)
+  vehicle(van,'Van',0xf4f4f4)
+  box(van,0xd5262b,0,1.55,-.3,.9,.22,.08);box(van,0xd5262b,0,1.55,-.3,.22,.9,.08)
+  orb(van,0x3d8bff,0,2.12,.3,.3,.22,.3)
+  sign(van,'KIIRABI',0,2.6,0,1.9,.45,'#ffffff','#d5262b',true)
+  van.position.set(x,floor(x,z),z)
+  rescue={van,since:elapsed}
+  toast('Ambulance on its way')
+}
+function ambulance(dt){
+  if(!rescue)return
+  const q=rescue.van.position,a=Math.atan2(q.x-p.x,q.z-p.z)
+  rescue.van.rotation.y=a
+  approach(q,a,Math.min(distance(q),dt*12),walls);q.y=floor(q.x,q.z)
+  if(distance(q)>4&&elapsed-rescue.since<5)return
+  dispose(rescue.van);rescue=null
+  leaveBody()
+  Object.assign(p,hospital);vy=0;net.update();toast('Hospital · −€15')
 }
 function trace(x,y,z,X,Y,Z){
   sound.shot(Math.hypot(x-p.x,z-p.z))
@@ -103,7 +151,7 @@ function trace(x,y,z,X,Y,Z){
   setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
 }
 function shoot(){
-  if(ui.modal||down()||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
+  if(ui.modal||down()||rescue||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
   if(!stats.ammo)return toast('R · Buy ammo')
   stats.ammo--;lastShot=elapsed
   if(!w.game)offend(crimes.shooting)
@@ -353,7 +401,7 @@ function ride(dt,forward,steer,brake){
 function move(dt){
   if(!w.game)contacts()
   else{push=null;reactions.clear()}
-  if(down()){p.moving=false;return}
+  if(down()||rescue){p.moving=false;return}
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0
   const forward=key('KeyW')-key('KeyS'),side=key('KeyD')-key('KeyA')
@@ -556,7 +604,7 @@ function loop(now){
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else interact()
   const minutes=cityMinutes(net.now(),net.epoch)
-  police(dt);syncActors();view(minutes)
+  police(dt);ambulance(dt);tidyBodies();syncActors();view(minutes)
   if(elapsed>=nextUI){
     if(!w.game)drawTags(p,walls)
     ui.update(action?[action.key,action.label]:null,objective,minutes)

@@ -7,6 +7,8 @@ const angle=-Math.PI/4, s=Math.SQRT1_2
 export const local=(u,v)=>({x:(u-v)*s,z:(u+v)*s})
 // Where an arrested player wakes up: in front of the police station door, facing the street.
 export const station={...local(13.6,-36),a:-3*Math.PI/4,y:.1}
+// Where the ambulance brings a knocked-out player: in front of the hospital door.
+export const hospital={...local(13.6,36),a:-3*Math.PI/4,y:.1}
 export function solid(x,z,w,d,h,a=0){
   return {x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a)}
 }
@@ -147,6 +149,13 @@ function office(tile,plugins){
   orb(g,0x3d8bff,9,4.8,-36,.5,.6,.5)
   sign(g,'POLITSEI',12.05,2.6,-36,3.4,.7,'#1851a9','#ffffff').rotation.y=Math.PI/2
   box(g,0x1d2436,12.05,.95,-36,.1,1.9,1.1)
+  // The hospital at the other end of the frontage, with a red cross over its door.
+  wall(9,36,6,8,4.2,0xf1efe8)
+  box(g,0xd9d4ca,9,4.35,36,6.6,.3,8.6)
+  box(g,0xd5262b,12.08,3.3,36,.08,1.1,.3)
+  box(g,0xd5262b,12.08,3.3,36,.08,.3,1.1)
+  sign(g,'HAIGLA',12.05,2.3,36,2.6,.6,'#ffffff','#d5262b').rotation.y=Math.PI/2
+  box(g,0x4a5668,12.05,.95,36,.1,1.9,1.1)
   for(const {manifest:m} of plugins){
     const [x,z]=m.at
     cyl(g,m.color,x,.12,z,2.1,.08,2.1)
