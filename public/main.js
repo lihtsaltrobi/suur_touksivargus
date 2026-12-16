@@ -7,6 +7,7 @@ import {connect} from './net.js'
 import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed} from './hud.js'
 import {headshot} from './feed.js'
+import {arrivalSpot,lineOfSight,approach} from './police.js'
 import {cityMinutes,daylightAt} from './clock.js'
 
 const canvas=document.querySelector('#game')
@@ -124,7 +125,7 @@ function shoot(){
   trace(...ray);net.emit({trace:ray,hit:target?.id,head})
   if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
-  else if(target&&officer){dispose(officer);officer=null;stats.money+=3}
+  else if(target&&officer){dispose(officer);officer=null;stats.money+=3;policeReturn=elapsed+6}
 }
 function updateBar(o,hp){
   if(o.hp===hp)return
@@ -378,20 +379,24 @@ function move(dt){
     p.y=2;vy=Math.min(0,vy)
   }
 }
-let nextHit=0
+let nextHit=0,policeReturn=0
 function police(dt){
   if(w.game)return
   w.wanted=Math.max(0,w.wanted-dt)
   if(w.wanted<=0){if(officer)dispose(officer);officer=null;return}
   if(!officer){
-    officer=person(outside,3);officer.position.set(p.x+12,p.y,p.z+8)
+    // A fallen officer is replaced only after a pause, and the next one
+    // arrives from a nearby street rather than appearing beside the player.
+    if(elapsed<policeReturn)return
+    const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
+    officer=person(outside,3);officer.position.set(x,floor(x,z),z)
     sign(officer,'POLITSEI',0,2.5,0,1.85,.45,'#1851a9','#fff',true)
   }
   const q=officer.position,a=Math.atan2(q.x-p.x,q.z-p.z)
   officer.rotation.y=a;officer.userData.animate(elapsed,true)
   const step=Math.min(distance(q),dt*(4+w.wanted*.07))
-  q.x-=Math.sin(a)*step;q.z-=Math.cos(a)*step;q.y=floor(q.x,q.z)+.1
-  if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&elapsed>nextHit){damage(12,null,'Police');nextHit=elapsed+.9}
+  approach(q,a,step,walls);q.y=floor(q.x,q.z)+.1
+  if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&elapsed>nextHit&&lineOfSight(q,p,walls)){damage(12,null,'Police');nextHit=elapsed+.9}
 }
 window.onkeydown=e=>{
   if(e.repeat)return
