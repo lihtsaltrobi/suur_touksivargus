@@ -39,10 +39,12 @@ export async function get(url,timeout=9000){
   if(!response.ok)throw Error('upstream '+response.status)
   return response
 }
-let queue=Promise.resolve()
+let queue=Promise.resolve(),pending=0
 function streets(i,j){
   const X=i*900,Z=j*900
   return once('osm'+[i,j],()=>{
+    if(pending>=5)return null
+    pending++
     queue=queue.catch(()=>{}).then(async()=>{
       const corners=[-480,480].flatMap(x=>[-480,480].map(z=>inverse(X+x,Z+z)))
       const lon=corners.map(p=>p[0]),lat=corners.map(p=>p[1])
@@ -58,7 +60,7 @@ function streets(i,j){
       }
       return {ways,blocks}
     })
-    return queue
+    return queue.finally(()=>{pending--})
   })
 }
 export async function data(type,i,j){
@@ -67,7 +69,7 @@ export async function data(type,i,j){
   if(x < -220000 || x>165000 || z< -40000 || z>220000)return null
   const bbox=[E+x-span/2,N-z-span/2,E+x+span/2,N-z+span/2]
   if(type==='photo'||type==='atlas')return once(type+[i,j],async()=>{
-    const r=await get('https://kaart.maaamet.ee/wms/alus-geo?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=EESTIFOTO&STYLES=&SRS=EPSG:3301&FORMAT=image/jpeg&WIDTH=512&HEIGHT=512&BBOX='+bbox)
+    const r=await get('https://kaart.maaamet.ee/wms/fotokaart?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=EESTIFOTO&STYLES=&SRS=EPSG:3301&FORMAT=image/jpeg&WIDTH=512&HEIGHT=512&BBOX='+bbox)
     const buf=Buffer.from(await r.arrayBuffer())
     return buf[0]===255&&buf[1]===216?buf:null
   })
@@ -79,6 +81,7 @@ export async function data(type,i,j){
   if(type==='tile')return {ways:roads.filter(near)}
   return once('l'+[i,j],async()=>{
     const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),heights(bbox,get).catch(()=>null)])
+    if(!osm&&grid)setTimeout(()=>cache.delete('l'+[i,j]),90000).unref()
     return osm||grid?{ways:osm?.ways.filter(near),blocks:osm?.blocks.filter(near),grid}:null
   })
 }

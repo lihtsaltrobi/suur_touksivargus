@@ -37,8 +37,8 @@ test('WCS elevation, street names and WMS image forwarding with local fixtures',
   t.after(()=>{if(prev)process.env.OFFLINE=prev})
   t.mock.method(globalThis,'fetch',async url=>{
     if(url.includes('Capabilities'))return new Response('<CoverageOfferingBrief><name>dtm-5m</name></CoverageOfferingBrief>')
-    if(url.includes('GetCoverage'))return new Response(buf)
-    if(url.includes('GetMap'))return new Response(Buffer.from([255,216,255,217]))
+    if(url.includes('GetCoverage')&&new URL(url).searchParams.get('FORMAT')==='GTiff')return new Response(buf)
+    if(url.includes('/wms/fotokaart?')&&url.includes('GetMap'))return new Response(Buffer.from([255,216,255,217]))
     return Response.json({elements:[{tags:{highway:'footway',name:'Test path'},geometry:[{lon:24.734286,lat:59.43847},{lon:24.7344,lat:59.43847}]}]})
   })
   const live=await data('live',0,0)

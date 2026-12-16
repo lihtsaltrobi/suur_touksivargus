@@ -51,7 +51,7 @@ async function load(E,N,get){
 }
 export async function houses(i,j,E,N,get){
   if(!existsSync('buildings.gml')&&(Math.abs(i)>60||Math.abs(j)>40))return null
-  index??=load(E,N,get).catch(()=>null)
+  index??=load(E,N,get).catch(()=>{setTimeout(()=>{index=null},120000).unref();return null})
   return (await index)?.get([i,j].join(','))||null
 }
 
@@ -85,12 +85,12 @@ let coverage
 export async function heights(bbox,get){
   coverage??=get(wcs+'GetCapabilities').then(r=>r.text()).then(xml=>{
     const names=[...xml.matchAll(/<(?:\w+:)?CoverageOfferingBrief\b[\s\S]*?<(?:\w+:)?name>([^<]+)/gi)].map(m=>m[1])
-    return names.find(s=>/dtm.*5m/i.test(s))||names[0]
+    return names.find(s=>/dtm-10$/i.test(s))||names[0]
   })
   const name=await coverage.catch(()=>null)
   const box=bbox.map((n,i)=>n+(i<2?-1:1)*300/32)
   if(name)try{
-    const response=await get(wcs+'GetCoverage&COVERAGE='+encodeURIComponent(name)+'&CRS=EPSG:3301&BBOX='+box+'&WIDTH=17&HEIGHT=17&FORMAT=GeoTIFF')
+    const response=await get(wcs+'GetCoverage&COVERAGE='+encodeURIComponent(name)+'&CRS=EPSG:3301&BBOX='+box+'&WIDTH=17&HEIGHT=17&FORMAT=GTiff')
     return decode(Buffer.from(await response.arrayBuffer()))
   }catch{}
   const query='https://teenus.maaamet.ee/ows/wcs-dtm?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=dtm-25&FORMAT=image/tiff'

@@ -7,13 +7,23 @@ import {data} from './server/geo.mjs'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
+import {bounded,validState} from './server/state.mjs'
+let activeTiles=0
+const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
   try{
+    if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end()
+    if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end(process.env.REVISION||'local')
+    res.setHeader('X-Content-Type-Options','nosniff')
+    res.setHeader('Cache-Control','no-cache')
     const path=new URL(req.url,'http://localhost').pathname
     const match=/^\/(tile|photo|atlas|live|houses)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(match){
       const [,type,i,j]=match
-      const value=await data(type,+i,+j)
+      if(activeTiles>=160)return res.writeHead(503).end()
+      activeTiles++
+      let value
+      try{value=await data(type,+i,+j)}finally{activeTiles--}
       if(!value)throw Error()
       res.setHeader('Content-Type',(type==='photo'||type==='atlas')?'image/jpeg':'application/json')
       if((type==='photo'||type==='atlas'))res.setHeader('Cache-Control','public,max-age=86400')
@@ -27,7 +37,10 @@ const server=http.createServer(async(req,res)=>{
     res.end(await readFile('public'+file))
   }catch{res.writeHead(404).end()}
 })
-const sockets=new WebSocketServer({server,maxPayload:16384,verifyClient:({origin,req})=>!origin||origin==='http://'+req.headers.host||origin==='https://'+req.headers.host})
+const sockets=new WebSocketServer({server,path:'/',maxPayload:16384,verifyClient:({origin:from,req})=>{
+  if(peers.size>=48)return false
+  return origin?from===origin:!from||from==='http://'+req.headers.host||from==='https://'+req.headers.host
+}})
 let serial=0,epoch=0
 const peers=new Map(), rooms=new Map()
 const send=(s,obj)=>{if(s.readyState===1 && s.bufferedAmount<100000)s.send(JSON.stringify(obj))}
@@ -42,7 +55,15 @@ sockets.on('connection',s=>{
   if(!peers.size)epoch=Date.now()
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
+  let credits=100,updated=Date.now()
+  s.on('error',()=>s.terminate())
+  s.alive=true
+  s.on('pong',()=>{s.alive=true})
   s.on('message',raw=>{
+    const now=Date.now()
+    credits=Math.min(100,credits+(now-updated)*.05)-1
+    updated=now
+    if(credits<0)return s.close(1008)
     let m
     try{m=JSON.parse(raw)}catch{return}
     if(!m || typeof m!=='object')return
@@ -53,15 +74,24 @@ sockets.on('connection',s=>{
     }
     if(m.change && typeof m.change==='object'){
       const state=room(p.room)
-      if(state.rev===m.rev && JSON.stringify(m.change).length<12000){
-        state.values={...state.values,...m.change}
+      credits-=2
+      if(!Number.isSafeInteger(m.seq))return
+      const values={...state.values,...m.change}
+      if(state.rev===m.rev && validState(p.room,values)){
+        state.values=values
         state.rev++
         all({key:p.room,state,by:id,seq:m.seq})
       }else send(s,{key:p.room,state,retry:m.seq})
     }
-    if(m.event && typeof m.event==="object" && (!m.event.trace||Array.isArray(m.event.trace)&&m.event.trace.length===6&&m.event.trace.every(Number.isFinite)))all({event:m.event,by:id,key:p.room})
+    if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && (!m.event.trace||Array.isArray(m.event.trace)&&m.event.trace.length===6&&m.event.trace.every(Number.isFinite)))all({event:m.event,by:id,key:p.room})
   })
   s.on('close',()=>{peers.delete(s);if(!peers.size)rooms.clear()})
 })
+setInterval(()=>{
+  for(const s of peers.keys()){
+    if(!s.alive)s.terminate()
+    else{s.alive=false;s.ping()}
+  }
+},30000).unref()
 setInterval(()=>{if(peers.size)all({players:[...peers.values()],time:Date.now()})},66).unref()
 server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>console.log('Suur Tõuksivargus • http://localhost:'+server.address().port))
