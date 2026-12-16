@@ -91,6 +91,7 @@ function receive(e,by){
   if(e.hit===net.id)damage(25,by,'Environment',e.head===true)
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
+  if(typeof e.stolen==='string')town.steal(e.stolen)
   if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
   w.game?.receive?.(e,by)
 }
@@ -301,6 +302,23 @@ function pickup(){
     net.change({[b[0]]:{...b[1].position,owner:net.id}},()=>{held=b[0];p.carry=true})
   }
 }
+// Taking a car out of the traffic: the driver is thrown out, the car becomes a
+// shared ride the player sits in, every client drops it from the traffic, and
+// the police take notice, twice over for a patrol car.
+function steal(car){
+  const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
+  const ride={type:car.type,id,x,z,a,wear:0,owner:net.id}
+  net.change({['ride:'+id]:ride},()=>{
+    if(patrol?.car===car)releasePatrol()
+    town.steal(car.id);net.emit({stolen:car.id})
+    const driver=person(outside,car.id.length%4)
+    driver.position.set(x+Math.cos(a)*1.7,floor(x,z),z-Math.sin(a)*1.7);driver.rotation.y=a
+    tumble()(driver,1.1);setTimeout(()=>dispose(driver),4000)
+    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0})
+    offend(crimes.theft);if(car.police)offend(crimes.theft)
+    toast('Driver thrown out')
+  },()=>toast('Could not take the car'))
+}
 function interact(){
   if(down())return
   if(p.ride&&p.wear===3)return w.prompt('E','Wrecked · get out',()=>dismount())
@@ -328,6 +346,8 @@ function interact(){
   })
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
   if(game)return w.prompt('E',game.manifest.name,()=>enter(game))
+  const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&distance(c.actor.position)<3)
+  if(passing.length)return w.prompt('E','Steal car',()=>steal(passing[0]))
   const v=rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
   if(v?.wear===3)return w.prompt('E','Repair · €15',()=>{
     if(stats.money<15)return toast('Need €15')
@@ -404,7 +424,8 @@ function contacts(){
   if(p.ride||down()||push)return
   // Ambient traffic is simulated locally. The player's fall then travels
   // through the normal player snapshot, just like a fall from a roof.
-  for(const t of town.tiles.values())for(const {actor,type} of t.cars){
+  for(const t of town.tiles.values())for(const {actor,type,stolen} of t.cars){
+    if(stolen)continue
     if(distance(actor.position)>3)continue
     const impact=contact({...actor.position,a:actor.rotation.y,ride:type,speed:7},p)
     if(impact){receiveContact({id:net.id,at:now,x:p.x,z:p.z,...impact});return}
@@ -413,7 +434,8 @@ function contacts(){
 function ride(dt,forward,steer,brake){
   const traffic=[],walkers=[]
   for(const t of town.tiles.values()){
-    for(const {actor,type} of t.cars){
+    for(const {actor,type,stolen} of t.cars){
+      if(stolen)continue
       if(distance(actor.position)<10)traffic.push({type,...actor.position,a:actor.rotation.y})
     }
     for(const {actor,id} of t.walkers){
@@ -453,7 +475,8 @@ function vehicleSolids(){
   const add=(x,z,type,a)=>{const f=footprint[type];if(f)boxes.push(solid(x,z,f[0],f[1],1.5,a))}
   for(const v of rides)add(v.x,v.z,v.type,v.a)
   for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.z,q.ride,q.a)
-  for(const t of town.tiles.values())for(const {actor,type} of t.cars){
+  for(const t of town.tiles.values())for(const {actor,type,stolen} of t.cars){
+    if(stolen)continue
     if(distance(actor.position)<16)add(actor.position.x,actor.position.z,type,actor.rotation.y)
   }
   return boxes
