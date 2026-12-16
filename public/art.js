@@ -137,9 +137,11 @@ export function pedestrian(g,look){
   legs.forEach((leg,i)=>leg.add(shins[i]))
   return actor
 }
-export function person(g,look=0){
-  const o=group(g),coat=colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][look]
-  const hair=[0x4b3130,0x241d2c,0x994836,0x4c3434][look],denim=0x38354b,trim=0x282639
+export function person(g,look=0,profile={}){
+  const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
+  const o=group(g),coat=colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??look]
+  const hair=[0x4b3130,0x241d2c,0x994836,0x4c3434][profile.skin??look],denim=0x38354b,trim=0x282639
+  if(woman)o.scale.set(.93,.95,.97)
   const legs=[],arms=[],shins=[],body=group(o)
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0);legs.push(leg)
@@ -160,7 +162,7 @@ export function person(g,look=0){
     orb(arm,skin,-d*.04,-.638,-.119,.062,.105,.067)
     orb(body,skin,d*.156,1.733,0,.07,.111,.084)
   }
-  form(body,coat,[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]],10)
+  form(body,coat,woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]],10)
   cyl(body,skin,0,1.58,0,.2,.19,.19)
   form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
   for(const d of [-1,1]){
@@ -170,20 +172,39 @@ export function person(g,look=0){
   }
   form(body,hair,[[1.69,.258,.224,.069],[1.81,.396,.411,.013],[1.944,.398,.401],[1.99,.186,.166]],10)
   orb(body,hair,0,1.948,.029,.374,.193,.349)
-  for(let i=0;i<11;i++){
+  if(style===1){
+    form(body,hair,[[1.54,.445,.299,.105],[1.73,.46,.346,.082],[1.922,.398,.333,.053]])
+    for(const d of [-1,1])orb(body,hair,d*.175,1.743,-.039,.111,.403,.217)
+  }else if(style===2){
+    orb(body,coat,0,1.89,.216,.2,.17,.157)
+    orb(body,hair,0,1.737,.292,.242,.455,.196).rotation.x=-.37
+    orb(body,hair,0,1.525,.371,.186,.244,.157).rotation.x=-.4
+  }else if(style===3){
+    const bun=group(body,0,gear===1||gear===3?1.83:1.975,(gear===1||gear===3) ? .24 : .12)
+    cyl(bun,coat,0,0,0,.241,.077,.221)
+    orb(bun,hair,0,.104,.024,.316,.291,.328)
+  }
+  if(woman){
+    for(const d of [-1,1]){
+      orb(body,yellow,d*.177,1.696,0,.048,.067,.046)
+      box(body,hair,d*.082,1.751,-.163,.056,.012,.014).rotation.z=d*.18
+    }
+    box(body,0x9e4947,0,1.661,-.16,.062,.015,.013)
+  }
+  for(let i=0;!style&&i<11;i++){
     const a=2.4*i
     const lock=spire(body,i%3?hair:0x503437,.144*Math.sin(a),1.931+.024*(i%4),.15*Math.cos(a),.16,.157,.15)
     lock.rotation.set(.85*Math.cos(a),.15*i,-.88*Math.sin(a))
   }
-  if(look===1){
+  if(gear===1){
     cyl(body,coat,0,1.926,.004,.444,.133,.443)
     orb(body,coat,0,1.998,.004,.46,.231,.46)
     orb(body,white,0,2.112,0,.129,.117,.124)
-  }else if(look===2){
+  }else if(gear===2){
     for(const side of [-1,1])orb(body,ink,.079*side,1.738,-.175,.152,.093,.041)
     box(body,ink,0,1.756,-.175,.316,.019,.016)
-    orb(body,hair,0,1.95,.208,.252,.24,.247)
-  }else if(look===3){
+    if(profile.gear===undefined)orb(body,hair,0,1.95,.208,.252,.24,.247)
+  }else if(gear===3){
     cyl(body,ink,0,1.922,0,.452,.167,.437)
     orb(body,coat,0,1.999,0,.448,.201,.445)
     orb(body,ink,0,1.86,-.188,.387,.054,.336)

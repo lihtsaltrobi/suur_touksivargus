@@ -13,12 +13,18 @@
   <label for="nickname">Mängijanimi</label>
   <input id="nickname" name="nickname" maxlength="16" placeholder="Sinu nimi" autocomplete="off" spellcheck="false" required>
   <fieldset>
-    <legend>Tegelane</legend>
+    <legend>Jaki värv</legend>
     <label><input type="radio" name="character" value="0"><span>Päike</span></label>
     <label><input type="radio" name="character" value="1"><span>Roos</span></label>
     <label><input type="radio" name="character" value="2"><span>Münt</span></label>
     <label><input type="radio" name="character" value="3"><span>Meri</span></label>
   </fieldset>
+  <div id="appearance">
+    <label>Tegelane<select name="model"><option>Mees</option><option>Naine</option></select></label>
+    <label>Nahatoon<select name="skin"><option>Hele</option><option>Pruun</option><option>Kuldne</option><option>Vaskne</option></select></label>
+    <label>Soeng<select name="hair"><option>Lühike</option><option>Bob</option><option>Hobusesaba</option><option>Krunn</option></select></label>
+    <label>Aksessuaar<select name="gear"><option>Puudub</option><option>Tutimüts</option><option>Päikeseprillid</option><option>Nokamüts</option></select></label>
+  </div>
   <button type="submit">Liitu mänguga <span aria-hidden="true">→</span></button>
 </form>
 <canvas id="game"></canvas>

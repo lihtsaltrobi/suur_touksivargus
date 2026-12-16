@@ -143,7 +143,7 @@ function syncActors(){
     online.add(id)
     let o=actors.get(id)
     const label=q===p?'':q.name||'P'+id,age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
-    const style=[q.look,q.ride,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
+    const style=[q.look,q.profile?.model,q.profile?.skin,q.profile?.hair,q.profile?.gear,q.ride,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
     if(o?.style!==style){
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
@@ -151,7 +151,7 @@ function syncActors(){
       if(q.ride)vehicle(o.bike||o,q.ride,undefined,q.wear)
       if(falling)o.pose=tumble()
       if(!enclosed(q.ride)){
-        o.body=person(o.bike||o,q.look);o.body.userData.outline()
+        o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
         o.body.position.y=q.ride==='Moto'?-.016:q.ride?.23:0
       }
       if(q.carry)crate(o).position.set(0,.76,-.88)

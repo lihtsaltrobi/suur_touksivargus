@@ -15,6 +15,12 @@ async function open(name='Test Õun',look=0){
   await page.locator('#nickname').fill(name)
   assert.equal(await page.evaluate(()=>!!window.test),false)
   await page.locator('#join fieldset label').nth(look).click()
+  if(look===2){
+    await page.selectOption('#appearance select[name=model]',{index:1})
+    await page.selectOption('#appearance select[name=skin]',{index:3})
+    await page.selectOption('#appearance select[name=hair]',{index:2})
+    await page.selectOption('#appearance select[name=gear]',{index:1})
+  }
   await page.locator('#join button').click()
   await page.waitForFunction(()=>window.test?.w.net.online&&test.town.tiles.get('0,0')?.ways.length&&test.actors.size,null,{timeout:15000})
   return page
@@ -55,10 +61,12 @@ const b=await open('Test Kask',2)
 await b.reload()
 await b.waitForSelector('#nickname')
 assert.equal(await b.locator('#nickname').inputValue(),'Test Kask')
-assert.equal(await b.locator('#join :checked').inputValue(),'2')
+assert.equal(await b.locator('#join input[name=character]:checked').inputValue(),'2')
+assert.deepEqual(await b.locator('#appearance select').evaluateAll(fields=>fields.map(f=>f.selectedIndex)),[1,3,2,1])
 await b.locator('#nickname').press('Enter')
 await b.waitForFunction(()=>window.test?.w.net.online)
-await a.waitForFunction(()=>test.w.others.some(q=>q.look===2))
+await a.waitForFunction(()=>test.w.others.some(q=>q.look===2&&q.profile?.model===1&&q.profile.hair===2&&
+  q.profile.skin===3&&q.profile.gear===1&&test.actors.get(q.id)?.body?.scale.y===.95))
 console.log('Joined with character and restored profile after reload')
 await b.waitForFunction(()=>test.w.others[0]?.name==='Test Õun'&&[...test.actors.values()].some(o=>o.style?.endsWith(',Test Õun')))
 await a.evaluate(()=>{test.w.p.name=' Anu\u0007 '+'x'.repeat(30)})

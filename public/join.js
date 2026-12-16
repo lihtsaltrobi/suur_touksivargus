@@ -12,20 +12,36 @@ export async function join({p,scene,town,renderer,camera,sun}){
   }catch{}
   options.forEach((o,i)=>o.parentElement.style.setProperty('--swatch','#'+colors[i].toString(16).padStart(6,'0')))
   options[p.look].checked=true
+  const fields=[...form.querySelectorAll('select')]
+  let profile
+  try{profile=JSON.parse(localStorage.getItem('appearance'))}catch{}
+  for(const field of fields){
+    const value=profile?.[field.name]
+    field.selectedIndex=Number.isInteger(value)&&field.options[value]?value:
+      ['gear','skin'].includes(field.name)?p.look:0
+  }
   const stage=group(scene)
   const bolt=vehicle(stage,'Bolt')
   const park=local(11.62,6.12)
   bolt.position.set(park.x,.09,park.z);bolt.rotation.y=-1.24
-  let actor,frame
+  let actor,frame,turn=0
+  const canvas=renderer.domElement,previewEvents=new AbortController()
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.isPrimary&&e.button===0)canvas.setPointerCapture(e.pointerId)
+  },{signal:previewEvents.signal})
+  canvas.addEventListener('pointermove',e=>{
+    if(canvas.hasPointerCapture(e.pointerId))turn+=e.movementX*.015
+  },{signal:previewEvents.signal})
   function select(){
     if(actor)dispose(actor)
     p.look=options.findIndex(o=>o.checked)
-    actor=person(stage,p.look)
+    p.profile=Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex]))
+    actor=person(stage,p.look,p.profile)
     actor.position.set(p.x,p.y,p.z)
     actor.userData.outline()
   }
   select()
-  for(const o of options)o.onchange=select
+  form.onchange=select
   sun.position.set(p.x+5,35,p.z+55)
   sun.target.position.copy(actor.position)
   const preview=now=>{
@@ -35,7 +51,7 @@ export async function join({p,scene,town,renderer,camera,sun}){
     camera.position.set(p.x+d*dx,1.31,p.z+d*dz)
     camera.rotation.set(-.065,a,0,'YXZ')
     camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.177,portrait?innerHeight*.23:0,innerWidth,innerHeight)
-    actor.rotation.y=a+Math.PI-.29+.055*Math.sin(now*.001)
+    actor.rotation.y=a+Math.PI-.29+turn+.055*Math.sin(now*.001)
     actor.userData.animate(now*.001,false,false,false)
     town.update(p.x,p.z,now/1000)
     const labels=town.tiles.get('0,0')?.g.getObjectsByProperty('isSprite',true).filter(o=>o.userData.marker)||[]
@@ -60,10 +76,12 @@ export async function join({p,scene,town,renderer,camera,sun}){
       try{
         localStorage.setItem('name',name)
         localStorage.setItem('look',String(p.look))
+        localStorage.setItem('appearance',JSON.stringify(p.profile))
       }catch{}
       resolve()
     }
   })
+  previewEvents.abort()
   cancelAnimationFrame(frame)
   dispose(stage);camera.clearViewOffset()
   form.remove();document.body.classList.remove('joining')

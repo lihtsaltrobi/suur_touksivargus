@@ -87,6 +87,9 @@ sockets.on('connection',s=>{
     if(m.pos){
       const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
       if(!['city',...plugins].includes(r)||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
+      const profile=m.pos.profile
+      const choice=n=>Number.isInteger(n)&&n>=0&&n<=3?n:0
+      p.profile=profile?{model:profile.model===1?1:0,skin:choice(profile.skin),hair:choice(profile.hair),gear:choice(profile.gear)}:undefined
       Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:['Bolt','Car','Van','Moto'].includes(ride)?ride:'',
         health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
         lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
