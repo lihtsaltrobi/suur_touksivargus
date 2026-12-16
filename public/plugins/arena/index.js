@@ -45,7 +45,7 @@ export function tick(){
     dummy.position.z=team?8:-8
     dummy.position.x=Math.sin(w.now()/1400)*1.6
     dummy.rotation.y=team?0:Math.PI
-    if(w.now()>next){w.damage(10);next=w.now()+2800}
+    if(w.now()>next){w.damage(10,null,'Bot');next=w.now()+2800}
   }
   if(s.end&&w.now()>s.end&&players[0]===w.net.id)w.change({round:round+1,end:w.now()+60000})
   return (team?'Red':'Blue')+' · Round '+(round+1)+' · '+(s.scores||[0,0]).join(' – ')+' · '+Math.max(0,Math.ceil(((s.end||w.now())-w.now())/1000))+'s · Click to fire · X leave'

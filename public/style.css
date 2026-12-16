@@ -73,6 +73,9 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 #prompt{bottom:12%;color:var(--ink);border-radius:30px;background:var(--gold);padding:10px 20px 11px 12px;border:3px solid var(--ink);box-shadow:0 4px var(--ink);font-size:17px;font-weight:1000}
 #prompt kbd{background:var(--ink);color:white;padding:4px 9px;box-shadow:none}
 #toast{bottom:24%}#objective{top:5%;max-width:45%;display:block}
+#knockout{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,transparent 48%,#b025394d)}
+#knockout div{position:absolute;top:31%;left:50%;transform:translateX(-50%) rotate(-2deg);width:max-content;max-width:90vw;padding:9px 24px;border-radius:16px;background:var(--ink);box-shadow:0 5px #ff5268;text-align:center;font-size:14px}
+#opponent{display:block;color:var(--gold);font-size:clamp(20px,3vw,34px);line-height:1.15;overflow-wrap:anywhere}
 #cross{top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;width:7px;height:7px;background:white;box-shadow:0 0 0 1.5px #17223388;pointer-events:none}
 #prompt:empty,[hidden]{display:none!important}
 dialog{background:var(--ink);border:0;border-radius:24px;padding:28px;color:white;width:min(460px,94vw);box-shadow:0 15px 70px #09173260}

@@ -4,7 +4,13 @@ import {clockText} from './clock.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
-let timer
+let timer,knockoutTimer
+export function knockout(name){
+  $('opponent').textContent=name
+  $('knockout').hidden=false
+  clearTimeout(knockoutTimer)
+  knockoutTimer=setTimeout(()=>{$('knockout').hidden=true},2400)
+}
 export function toast(msg){
   $('toast').textContent=msg;$('toast').hidden=false
   clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)

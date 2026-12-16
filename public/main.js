@@ -4,7 +4,7 @@ import {contact} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
-import {hud,toast} from './hud.js'
+import {hud,toast,knockout} from './hud.js'
 import {cityMinutes,daylightAt} from './clock.js'
 
 const canvas=document.querySelector('#game')
@@ -78,9 +78,10 @@ function receive(e,by){
   if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
   w.game?.receive?.(e,by)
 }
-function damage(amount,by){
+function damage(amount,by,source='Environment'){
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
+  knockout(by==null?source:w.name(by))
   stats.health=100;stats.money=Math.max(0,stats.money-15)
   if(w.game){w.game.defeat?.(by);return}
   if(p.ride)dismount()
@@ -361,7 +362,7 @@ function police(dt){
   officer.rotation.y=a;officer.userData.animate(elapsed,true)
   const step=Math.min(distance(q),dt*(4+w.wanted*.07))
   q.x-=Math.sin(a)*step;q.z-=Math.cos(a)*step;q.y=floor(q.x,q.z)+.1
-  if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&elapsed>nextHit){damage(12);nextHit=elapsed+.9}
+  if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&elapsed>nextHit){damage(12,null,'Police');nextHit=elapsed+.9}
 }
 window.onkeydown=e=>{
   if(e.repeat)return

@@ -195,7 +195,7 @@ export function tick(dt){
     dummy.userData.animate(w.now()/1000,true)
     if(w.now()>nextShot){
       nextShot=w.now()+1500
-      if(sight(q,p)){tracer(q,p);w.damage(10)}
+      if(sight(q,p)){tracer(q,p);w.damage(10,null,'Bot')}
     }
   }
   const score=(s.scores||[0,0]).join(' – ')
