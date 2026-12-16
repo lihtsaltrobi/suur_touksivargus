@@ -42,6 +42,7 @@ The city clock next to the player count starts at noon when the first player con
 | hesoyam | Typed during play: full health, €250,000 and a repaired vehicle if you are in one. |
 | V | Sound on or off, also the speaker button next to Controls. This browser remembers the choice. |
 | N | Next music style: chill house, hard rock, classical (Klassika) or off, also the music button next to the speaker. This browser remembers the choice. |
+| O | Phone. Pick a player from the contacts and text them for free, up to 200 characters. Enter sends, Esc closes. |
 | F, E in Klotsisõda | Grab or release a block, shove the held block |
 | F, E, T, Q in Pokker | Check or call, raise, change the raise size, fold |
 | X | Leave a minigame |
@@ -55,6 +56,8 @@ Footsteps, engines that rise in pitch with speed, collisions and shots are synth
 Opening the map, jacket picker or controls releases the mouse. Click the game again to resume mouse look. Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
 
 Fists (B toggles, 0 selects them) trade the gun for hand-to-hand fighting in the city. A punch reaches 1.6 m and lands fast for 12 damage, alternating hands. A kick reaches 2.1 m with a slower wind-up for 22 damage. Holding Z on foot raises a guard, in either mode, that takes 70% off strikes from the front and slows you down. Stepping out of reach during the wind-up dodges the blow. The server checks each strike's range, angle and cooldown against its own copy of the positions before passing it on. Fists also work on police officers (a kick counts double) and shove pedestrians, and each blow that lands raises your wanted level like a shot. Peaceful mode (P) rules fists out both ways. A knockout by fists shows KO and follows the usual knockout, body and ambulance flow.
+
+The phone slides up in the corner and frees the mouse while you type. Contacts are the players online in any room, plus anyone you have already texted. A message goes only to the chosen player through the server, which strips control characters, keeps 200 characters and passes on at most two a second. An incoming message chimes, shows a 📱 toast and adds a red count to the Phone button. Conversations are kept in memory until you reload, and a player who reconnects appears as a new contact.
 
 Graffiti is public. Each inscription stays up for seven game days (56 minutes, even when nobody is online). Up to 256 marks can coexist. Each is limited to 32 characters and the spray recharges in ten seconds. Locally, the server stores marks in memory by default. To keep them across restarts, set GRAFFITI_DB to a writable SQLite file outside the public directory.
 

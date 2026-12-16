@@ -12,7 +12,9 @@ export function connect(player,event,onContact,notice){
       queue.set(seq,{ok,fail})
       net.send({rev:net.rooms[player.room]?.rev||0,change,seq})
     },
-    emit(data){net.send({event:data})}
+    emit(data){net.send({event:data})},
+    // A phone message goes to one player only; phone.js sets onDirect.
+    direct(to,text){net.send({dm:{to,text}})}
   }
   function open(){
     socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)
@@ -45,6 +47,7 @@ export function connect(player,event,onContact,notice){
           if(m.key===player.room)(m.retry?q?.fail:q?.ok)?.()
         }
       }
+      if(m.dm||m.dmFail!=null)net.onDirect?.(m)
       if(m.contact&&player.room==='city')onContact?.(m.contact)
       if(m.strike&&player.room==='city')net.onStrike?.(m.strike)
       if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)

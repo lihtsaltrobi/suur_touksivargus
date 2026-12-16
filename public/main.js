@@ -20,6 +20,7 @@ import {swim} from './sea.js'
 import {mayor} from './mayors.js'
 import {salonReactions} from './reactions.js'
 import {scars} from './cracks.js'
+import {phone} from './phone.js'
 import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt,ko} from './hud.js'
 import {moves,guard,reach,guarded,strikeDamage,fightPose,dodgeSlack} from './fists.js'
@@ -133,6 +134,7 @@ function visitHome(game){
     enter(game)
   })
 }
+phone(w)
 function enter(game){
   if(p.ride||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}

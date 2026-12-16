@@ -56,3 +56,32 @@ test('public server accepts two same-origin players and broadcasts shared positi
   b.send(JSON.stringify({seq:1,rev:0,change:{crate0:{x:3,y:0,z:5}}}))
   await until(a,msg=>msg.state?.values.crate0?.x===3)
 })
+test('phone messages reach only the addressed player, cleaned and rate limited', {timeout:15000}, async t=>{
+  const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
+  t.after(()=>server.kill())
+  const port=String((await once(server.stdout,'data'))[0]).match(/localhost:(\d+)/)[1]
+  const join=async()=>{
+    const socket=new WebSocket('ws://127.0.0.1:'+port),seen=[]
+    t.after(()=>socket.terminate())
+    const hello=JSON.parse((await once(socket,'message'))[0])
+    socket.on('message',raw=>{const m=JSON.parse(raw);if(m.dm||m.dmFail!=null)seen.push(m)})
+    return {socket,id:hello.id,seen}
+  }
+  const a=await join(),b=await join(),c=await join()
+  a.socket.send(JSON.stringify({pos:{x:0,y:0,z:0,a:0,look:0,room:'city',name:'Ann'}}))
+  const wait=ms=>new Promise(r=>setTimeout(r,ms))
+  await wait(100)
+  a.socket.send(JSON.stringify({dm:{to:b.id,text:' hello‮\n  there '}}))
+  a.socket.send(JSON.stringify({dm:{to:b.id,text:'too soon'}}))
+  await wait(600)
+  a.socket.send(JSON.stringify({dm:{to:b.id,text:'x'.repeat(500)}}))
+  await wait(600)
+  a.socket.send(JSON.stringify({dm:{to:999,text:'nobody'}}))
+  await wait(600)
+  // Rejected messages do not start the cooldown, so they need no pause.
+  for(const bad of [{to:a.id,text:'self'},{to:b.id,text:'  '},{to:String(b.id),text:'string id'},{to:b.id,text:{x:1}}])a.socket.send(JSON.stringify({dm:bad}))
+  await wait(300)
+  assert.deepEqual(b.seen,[{dm:{from:a.id,name:'Ann',text:'hello there'}},{dm:{from:a.id,name:'Ann',text:'x'.repeat(200)}}])
+  assert.deepEqual(a.seen,[{dmFail:999}])
+  assert.deepEqual(c.seen,[])
+})

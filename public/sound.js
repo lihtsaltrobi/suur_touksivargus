@@ -39,7 +39,7 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,ride:'',engine:0,pitch:0,screech:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,ride:'',engine:0,pitch:0,screech:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,stepFilter,stepGain,button,next=0
@@ -161,6 +161,17 @@ export function shot(metres,tone=1){
     envelope(gain.gain,t,.55*level,.14,.001)
     filter.connect(gain);osc.connect(gain);gain.connect(master)
     burst(.15,filter);osc.start(t);osc.stop(t+.12)
+  }catch{}
+}
+// A rising two-note chime for an incoming phone message.
+export function ping(){
+  state.pings++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,gain=ctx.createGain(),osc=ctx.createOscillator()
+    osc.frequency.setValueAtTime(1320,t);osc.frequency.setValueAtTime(1760,t+.1)
+    envelope(gain.gain,t,.22,.32,.004)
+    osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.35)
   }catch{}
 }
 // Called once a frame with the local player and whether they stand on a floor.

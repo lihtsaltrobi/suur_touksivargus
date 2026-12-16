@@ -1,0 +1,37 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {messageText,messageLength,preview,record,threadLength,contacts,unreadTotal} from '../public/phone.js'
+
+test('phone messages drop control and format characters and keep 200 code points', ()=>{
+  assert.equal(messageText('  hi\n\tthere‮  '),'hi there')
+  assert.equal(messageText('a​b'),'a b')
+  assert.equal(messageText(42),'')
+  assert.equal(messageText('   '),'')
+  assert.equal([...messageText('😀'.repeat(300))].length,messageLength)
+  assert.equal(messageText('x'.repeat(199)+' y'),'x'.repeat(199))
+})
+
+test('previews cut long text with an ellipsis', ()=>{
+  assert.equal(preview('short',10),'short')
+  assert.equal(preview('abcdefghijkl',6),'abcde…')
+  assert.equal(preview('😀'.repeat(8),4),'😀😀😀…')
+})
+
+test('threads keep the newest messages', ()=>{
+  const threads=new Map()
+  for(let i=0;i<threadLength+5;i++)record(threads,7,{text:'m'+i,at:i})
+  const t=threads.get(7)
+  assert.equal(t.length,threadLength)
+  assert.equal(t[0].text,'m5');assert.equal(t.at(-1).text,'m'+(threadLength+4))
+})
+
+test('contacts list online players and past conversations, unread first', ()=>{
+  const players=[{id:1,name:'Me'},{id:2,name:'Bea',room:'city'},{id:3,name:'Ats',room:'arena'},{id:4,name:'',room:'city'}]
+  const threads=new Map([[3,[{text:'hey',at:5}]],[9,[{text:'bye',at:2}]]]),unread=new Map([[2,2]])
+  const list=contacts(players,1,threads,unread,new Map([[9,'Gone']]))
+  assert.deepEqual(list.map(c=>c.id),[2,3,4,9])
+  assert.deepEqual(list.map(c=>c.name),['Bea','Ats','P4','Gone'])
+  assert.equal(list[0].unread,2);assert.equal(list[1].last,'hey');assert.equal(list[3].online,false)
+  assert.ok(!list.some(c=>c.id===1))
+  assert.equal(unreadTotal(new Map([[2,2],[5,1]])),3)
+})

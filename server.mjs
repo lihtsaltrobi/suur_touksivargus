@@ -16,6 +16,7 @@ const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
 import {bounded,validShots,allowGrenade,validState,validColor,playerName} from './server/state.mjs'
+import {messageText} from './public/phone.js'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -85,7 +86,7 @@ sockets.on('connection',s=>{
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   const thrown=[]
-  let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0
+  let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0,nextText=0
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -171,6 +172,15 @@ sockets.on('connection',s=>{
         state.rev++
         all({key:p.room,state,by:id,seq:m.seq})
       }else send(s,{key:p.room,state,retry:m.seq})
+    }
+    // A phone message goes to one connected player, never to the room. At most two a second.
+    if(m.dm&&typeof m.dm==='object'){
+      const text=messageText(m.dm.text),to=m.dm.to
+      if(!text||!Number.isSafeInteger(to)||to===id||now<nextText)return
+      nextText=now+500;credits-=2
+      const target=[...peers].find(([,q])=>q.id===to)?.[0]
+      if(!target)return send(s,{dmFail:to})
+      return send(target,{dm:{from:id,name:p.name,text}})
     }
     if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.boom)){
       const target=m.event.hit&&[...peers.values()].find(q=>q.id===m.event.hit&&q.room==='city')
