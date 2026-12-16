@@ -38,6 +38,7 @@ import {taxis,cab as taxiCar,green} from './taxi.js'
 import {fares as taxiJob} from './fares.js'
 import {passengers,seatOf,together,sit} from './seats.js'
 import {talker} from './talk.js'
+import {load,restore,watch,holding} from './resume.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -81,7 +82,8 @@ const stats=arm({health:100,money:250,ammo:90})
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 const outside=group(scene),town=city(outside,plugins)
 const wreck=wrecks(outside,sound.thud,sound.boom)
-await join({p,scene,town,renderer,camera,sun})
+const saved=load()
+const skipped=await join({p,scene,town,renderer,camera,sun,skip:!!saved})
 const net=connect(p,receive,receiveContact,toast)
 const drawTags=paintWalls(outside,net)
 const damageMarks=scars(outside),comments=salonReactions(),skids=skidMarks(outside)
@@ -146,6 +148,10 @@ function visitHome(game){
 phone(w)
 const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,
   blocked:(x,z,y)=>walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{vehicleLook=vy=0}})
+// Session resume (resume.js): a reload of this tab continues from the saved spot and stats.
+const tilt={get:()=>pitch,set:v=>{pitch=v}},weapon={get:()=>selected,set:v=>{selected=v}}
+if(skipped)restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast})
+watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>p.seat?seats.out():dismount()})
 function enter(game){
   if(p.ride||p.seat||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
@@ -961,7 +967,7 @@ function move(dt){
   p.climb=false
   if(!w.game)contacts()
   else{push=null;reactions.clear()}
-  if(down()||rescue||p.seat){p.moving=false;return}
+  if(down()||rescue||p.seat||holding(town,p)){p.moving=false;return}
   if(passenger)return carry(passenger)
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0

@@ -331,6 +331,23 @@ console.log('Tallinn to Tartu with a friend, Narva and back OK')
 await a.evaluate(()=>test.w.warp(-912,18))
 await a.waitForFunction(()=>test.town.tiles.size===9&&!test.town.tiles.has('0,0')&&test.town.tiles.has('-3,0'))
 console.log('Inventory, map and tile eviction OK')
+// Session resume: opt in, change stats far from the office, reload through the update button's path.
+const kept=await a.evaluate(()=>{
+  sessionStorage.setItem('resume-test','1')
+  const kept={...test.w.stats,name:test.w.p.name}
+  Object.assign(test.w.stats,{money:321,ammo:7});test.w.warp(-905,24,1)
+  return kept
+})
+await a.waitForTimeout(300)
+const spot=await a.evaluate(()=>[test.w.p.x,test.w.p.y,test.w.p.z,test.w.p.a])
+await Promise.all([a.waitForEvent('load'),a.evaluate(()=>document.querySelector('#refresh').click())])
+await a.waitForFunction(()=>window.test?.w.net.online&&test.actors.size,null,{timeout:15000})
+assert.equal(await a.locator('#join').count(),0)
+const resumed=await a.evaluate(()=>[test.w.p.x,test.w.p.y,test.w.p.z,test.w.p.a,test.w.stats.money,test.w.stats.ammo,document.querySelector('#toast').textContent])
+spot.forEach((v,i)=>assert.ok(Math.abs(v-resumed[i])<.05,'resumed '+resumed))
+assert.deepEqual(resumed.slice(4),[321,7,'Continuing where you left off'])
+await a.evaluate(k=>{sessionStorage.removeItem('resume-test');Object.assign(test.w.stats,{health:k.health,money:k.money,ammo:k.ammo});test.w.p.name=k.name},kept)
+console.log('Update reload resumed at the same spot with the same stats')
 await a.waitForFunction(()=>test.w.others.length===1)
 await a.evaluate(()=>test.w.emit({hit:test.w.others[0].id}))
 await b.waitForFunction(()=>test.w.stats.health===50)

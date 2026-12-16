@@ -26,7 +26,7 @@ export function connect(player,event,onContact,notice){
     socket.onmessage=({data})=>{
       const m=JSON.parse(data)
       if(m.time)offset=m.time-Date.now()
-      if(m.id){if(!net.id&&m.slot){
+      if(m.id){if(!net.id&&m.slot&&net.spread!==false){
         const offset=(m.slot%4)*1.45
         player.x+=offset;player.z-=offset
       }

@@ -1,3 +1,4 @@
+import {beforeReload} from './resume.js'
 const build=document.body.dataset.build
 const banner=document.getElementById('update')
 let dismissed='',pending=false
@@ -15,7 +16,8 @@ async function check(){
     // A disconnected tab should not mistake a network failure for an update.
   }finally{pending=false}
 }
-document.getElementById('refresh').onclick=()=>location.reload()
+// Save the session first so the reloaded game continues from the same spot (resume.js).
+document.getElementById('refresh').onclick=async()=>{await beforeReload();location.reload()}
 document.getElementById('later').onclick=()=>{dismissed=banner.dataset.revision;banner.hidden=true}
 document.addEventListener('visibilitychange',check)
 window.addEventListener('online',check)

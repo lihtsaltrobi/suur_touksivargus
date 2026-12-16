@@ -5,7 +5,7 @@ import {local} from './city.js'
 
 // The actual world and models double as the character preview. Only connect
 // the WebSocket once the player confirms, so previews never occupy a slot.
-export async function join({p,scene,town,renderer,camera,sun}){
+export async function join({p,scene,town,renderer,camera,sun,skip}){
   const form=document.querySelector('#join'),input=form.elements.nickname
   const options=[...form.querySelectorAll('input[name=character]')]
   try{
@@ -21,6 +21,12 @@ export async function join({p,scene,town,renderer,camera,sun}){
   for(const field of fields)for(const name of wear[field.name]||[])field.add(new Option(name))
   const hair=hairFields(form,profile)
   for(const field of fields)field.selectedIndex=profile[field.name]
+  // A session resume (resume.js) with a saved name skips the screen and keeps the saved profile. True means skipped.
+  const saved=input.value.trim().replace(/\s+/g,' ')
+  if(skip&&saved){
+    p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex]))}
+    form.remove();document.body.classList.remove('joining');return true
+  }
   const stage=group(scene)
   const bolt=vehicle(stage,'Bolt')
   const park=local(11.62,6.12)

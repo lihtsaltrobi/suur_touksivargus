@@ -1,0 +1,93 @@
+import {weapons,grenade} from './weapons.js'
+import {crimes,maxWanted} from './chase.js'
+// Session resume: a reload of the same tab, above all through the update button, puts the player back where they were.
+// sessionStorage, not localStorage: it is per tab (two tabs are two players, so one tab never resumes another tab's
+// money), it survives location.reload() and F5, and it is gone once the tab closes, so a later visit starts normally.
+const GUNS=weapons.length,KEY='resume',PLAIN=30*60e3,UPDATE=6*3600e3
+const real=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi
+const count=v=>real(v,0,1e9)?Math.floor(v):null
+// Inside a minigame room the snapshot keeps the city return position the engine restores on exit.
+export function snapshot({p,stats,w,pitch=.126,selected=0},now=Date.now(),update=false){
+  const at=w.game&&w.back||p
+  return {v:1,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,money:stats.money,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
+    owned:stats.owned,rounds:stats.rounds,grenades:stats.grenades,selected}
+}
+// A plain reload resumes within 30 minutes. The update button's reload is honoured for six hours, as long as a tab can
+// plausibly wait on a slow reload. Anything else, or any value out of range, is null: the normal join flow.
+export function validate(s,now=Date.now()){
+  if(!s||typeof s!=='object'||s.v!==1||!real(s.t,0,Infinity))return null
+  const age=now-s.t
+  if(age< -60e3||age>(s.update===true?UPDATE:PLAIN))return null
+  if(!real(s.x,-5e5,5e5)||!real(s.z,-5e5,5e5)||!real(s.y,-100,1000)||!real(s.a,-1e6,1e6)||!real(s.health,0,100))return null
+  const money=count(s.money),ammo=count(s.ammo)
+  if(money==null||ammo==null)return null
+  const out={x:s.x,y:s.y,z:s.z,a:Math.atan2(Math.sin(s.a),Math.cos(s.a)),pitch:real(s.pitch,-.48,.84)?s.pitch:.126,
+    health:Math.round(s.health),money,ammo,wanted:real(s.wanted,0,maxWanted)?s.wanted:0,update:s.update===true,spawn:false}
+  // The arsenal (weapons.js): owned guns with the pistol always kept, their rounds, grenades and the selected gun.
+  // Saves from before the arsenal keep only the pistol. Fists, swimming, falls and animations are not saved.
+  const owned=Array.isArray(s.owned)?[...new Set([0,...s.owned.filter(i=>Number.isInteger(i)&&i>=0&&i<GUNS)])].sort():[0]
+  const rounds=Array.from({length:GUNS},(_,i)=>i&&owned.includes(i)&&count(s.rounds?.[i])||0)
+  const grenades=Number.isInteger(s.grenades)&&s.grenades>=0&&s.grenades<=grenade.max?s.grenades:0
+  out.crime=out.wanted&&Object.values(crimes).includes(s.crime)?s.crime:''
+  Object.assign(out,{owned,rounds,grenades,selected:owned.includes(s.selected)?s.selected:0})
+  // A knockout already respawns at once in main.js, so 0 health is a save that raced it: apply the same respawn rules.
+  if(out.health<1)Object.assign(out,{health:100,money:Math.max(0,money-15),wanted:0,crime:'',spawn:true})
+  return out
+}
+export const encode=s=>JSON.stringify(s)
+export function decode(text,now=Date.now()){
+  try{return validate(JSON.parse(text),now)}catch{return null}
+}
+
+// Browser side. Tests under ?test start at the spawn unless a page opts in with sessionStorage 'resume-test'.
+let settle=null,updating=false,hold=null
+const store=()=>{try{return sessionStorage}catch{return null}}
+const enabled=()=>location.search!=='?test'||store()?.getItem('resume-test')==='1'
+function reloaded(){
+  const nav=performance.getEntriesByType?.('navigation')[0]
+  return !nav||nav.type==='reload'
+}
+// The saved snapshot, or null. Only a reload of this tab resumes: a link, a typed address or a new tab joins normally.
+export function load(){
+  try{return enabled()&&reloaded()&&decode(store()?.getItem(KEY))||null}catch{return null}
+}
+// The update button waits for this before it reloads: leave the room, park the ride, then save.
+export async function beforeReload(){
+  updating=true
+  try{await Promise.race([settle?.(),new Promise(r=>setTimeout(r,2000))])}catch{}
+}
+// Ground under a far resume can arrive after the player: hold them still until the tile's terrain is in (at most 5 s).
+export function holding(town,p){
+  if(!hold)return false
+  const age=performance.now()-hold,t=town.current(p.x,p.z),gap=Math.abs(p.y-town.height(p.x,p.z))
+  if(age<5000&&gap>.6&&!(t&&'grid' in t&&(t.lod||age>2000)))return true
+  hold=null;return false
+}
+export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
+  try{
+    net.spread=false
+    if(s.spawn)Object.assign(p,spawn)
+    else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold=performance.now()}
+    Object.assign(stats,{health:s.health,money:s.money,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades})
+    w.wanted=s.wanted;w.crime=s.crime;w.fists=false;weapon.set(s.selected)
+    toast(s.spawn?'Back at Industry62 · −€15':'Continuing where you left off')
+  }catch{Object.assign(p,spawn)}
+}
+// Save every 1.5 s, when the tab is hidden and when the page goes away. Riders resume on foot where they were: the
+// ride is parked through the normal shared dismount (awaited by the update button, best effort on a plain reload).
+export function watch({p,stats,w,pitch,weapon,exit,dismount}){
+  const save=()=>{try{if(enabled())store()?.setItem(KEY,encode(snapshot({p,stats,w,pitch:pitch.get(),selected:weapon.get()},Date.now(),updating)))}catch{}}
+  const leave=()=>{
+    if(!enabled())return
+    try{exit()}catch{}
+    try{if(p.ride||p.seat)dismount()}catch{}
+  }
+  settle=async()=>{
+    leave()
+    for(let i=0;i<30&&p.ride;i++)await new Promise(r=>setTimeout(r,50))
+    save()
+  }
+  setInterval(save,1500)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
+  addEventListener('pagehide',e=>{if(!e.persisted)leave();save()})
+}
