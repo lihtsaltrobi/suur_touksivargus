@@ -95,6 +95,7 @@ function receive(e,by){
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
   if(typeof e.stolen==='string')town.steal(e.stolen)
+  if(Array.isArray(e.police))showChase(by,e.police,e.van)
   if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
   w.game?.receive?.(e,by)
 }
@@ -114,6 +115,60 @@ function damage(amount,by,source='Environment',head=false){
   callAmbulance()
 }
 let bodies=[],rescue=null
+// Other players' chases, as the chased client reports them a few times a
+// second: their officers and van are drawn here as mirrors that expire when
+// the reports stop.
+const chases=new Map()
+function showChase(by,units,van){
+  let mirror=chases.get(by)
+  if(!mirror){mirror={officers:[],van:null,until:0};chases.set(by,mirror)}
+  mirror.until=elapsed+1.5
+  while(mirror.officers.length>units.length)dispose(mirror.officers.pop())
+  units.forEach((u,i)=>{
+    let o=mirror.officers[i]
+    if(!o||o.userData.label!==u.label){
+      if(o)dispose(o)
+      o=person(outside,3);o.userData.label=u.label
+      if(u.armour)box(o,0x1a1c22,0,1.32,0,.56,.5,.36)
+      sign(o,u.label,0,2.5,0,1.85,.45,u.armour?'#15171c':'#1851a9','#fff',true)
+      o.position.set(u.x,u.y,u.z);mirror.officers[i]=o
+    }
+    o.userData.target=u
+  })
+  if(van&&!mirror.van){
+    const o=group(outside);vehicle(o,'Van',0x15171c)
+    sign(o,van.label,0,2.6,0,2,.45,'#15171c','#ffffff',true)
+    o.position.set(van.x,van.y,van.z);mirror.van=o
+  }
+  if(!van&&mirror.van){dispose(mirror.van);mirror.van=null}
+  if(mirror.van)mirror.van.userData.target=van
+}
+function tidyChases(dt){
+  for(const [by,mirror] of chases){
+    if(elapsed>mirror.until||!w.others.some(q=>q.id===by)){
+      mirror.officers.forEach(dispose);if(mirror.van)dispose(mirror.van);chases.delete(by);continue
+    }
+    const f=1-Math.exp(-8*dt)
+    for(const o of mirror.officers){
+      const u=o.userData.target
+      o.position.lerp(new T.Vector3(u.x,u.y,u.z),f);o.rotation.y=u.a;o.userData.animate(elapsed,true)
+    }
+    if(mirror.van){const v=mirror.van.userData.target;mirror.van.position.lerp(new T.Vector3(v.x,v.y,v.z),f);mirror.van.rotation.y=v.a}
+  }
+}
+let chaseReport=0,chaseSent=false
+// The chased client tells the room where its officers and van are, five times
+// a second, and once more when they are gone so the mirrors clear at once.
+function reportChase(){
+  if(elapsed<chaseReport||!net.online)return
+  chaseReport=elapsed+.2
+  const units=officers.map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3}))
+  const van=squadVan?{x:squadVan.van.position.x,y:squadVan.van.position.y,z:squadVan.van.position.z,a:squadVan.van.rotation.y,label:response(w.wanted).label}:null
+  const active=units.length>0||!!van
+  if(!active&&!chaseSent)return
+  chaseSent=active
+  net.emit({police:units,van})
+}
 // A fallen copy of a character stays where they went down, newest few only.
 function placeBody({x,y,z,a,look,profile}){
   const o=group(w.root),body=person(o,look,profile)
@@ -757,7 +812,7 @@ function loop(now){
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else interact()
   const minutes=cityMinutes(net.now(),net.epoch)
-  police(dt);ambulance(dt);tidyBodies();syncActors();view(minutes,dt)
+  police(dt);reportChase();tidyChases(dt);ambulance(dt);tidyBodies();syncActors();view(minutes,dt)
   if(elapsed>=nextUI){
     if(!w.game)drawTags(p,walls)
     ui.update(action?[action.key,action.label]:null,objective,minutes)
