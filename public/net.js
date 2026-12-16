@@ -37,6 +37,10 @@ export function connect(player,event,onContact,notice){
         player.chill=!!me?.chill
         player.changing=me?.changing||0
       }
+      if(player.room==='city'){
+        if(m.pop)event({pop:m.pop},null)
+        if(m.tumble&&!player.chill&&!player.ride)player.fall=net.now()
+      }
       if(m.tags)net.tags=m.tags
       if(m.sprayResult)notice(m.sprayResult)
       if(m.apartment)net.apartment=m.apartment

@@ -78,6 +78,12 @@ await a.waitForFunction(()=>test.actors.size===2)
 for(const page of [a,b])await page.waitForFunction(()=>test.w.net.players.length===2)
 assert.ok(await a.evaluate(()=>test.w.distance(test.w.others[0])>1))
 console.log('Two players online')
+// Two software-rendered windows can take longer than a fall animation to
+// draw one frame. Keep the viewport, reduce the backing buffer for gameplay.
+for(const page of [a,b])await page.evaluate(()=>{
+  test.renderer.setSize(420,272,false)
+  test.renderer.shadowMap.enabled=false
+})
 const entry=await b.evaluate(async()=>{
   const {barber}=await import('./city.js'),p=test.w.p
   const old={x:p.x,z:p.z}
@@ -120,11 +126,15 @@ for(const [type,u,v] of [['Moto',13.1,10.5],['Van',16.7,8.35]]){
   await a.keyboard.press('e')
   await a.waitForFunction(()=>!test.w.p.ride)
 }
-await a.waitForFunction(()=>!test.w.p.ride&&test.w.p.y<=.15&&!test.actors.get('me')?.pose)
-await b.waitForFunction(()=>!test.w.others[0]?.ride)
+// Move clear of the van door and traffic. Observe the short pose before
+// dispatching G so a slow software renderer cannot miss the whole fall.
+await a.evaluate(()=>test.w.warp(0,0))
+await a.waitForFunction(()=>!test.w.p.ride&&test.w.p.y>0&&!test.actors.get('me')?.pose)
+await b.waitForFunction(()=>test.w.others.some(q=>!q.ride&&Math.hypot(q.x,q.z)<1))
+const falling=b.waitForFunction(()=>test.actors.get(test.w.others[0]?.id)?.pose!=null)
 await a.keyboard.press('g')
-await b.waitForFunction(()=>[...test.actors.values()].some(o=>o.pose))
-await b.waitForFunction(()=>![...test.actors.values()].some(o=>o.pose))
+await falling
+await b.waitForFunction(()=>!test.actors.get(test.w.others[0]?.id)?.pose)
 console.log('Motorbike, van, fall and recovery shared')
 
 // Stand on the kerb side of the parked car, away from the traffic that could be stolen instead.

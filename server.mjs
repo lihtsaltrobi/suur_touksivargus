@@ -1,3 +1,4 @@
+import {popPoint,caught,recharge} from './public/pop-rules.js'
 import {appearance} from './public/appearance.js'
 import {contact,vehicles} from './public/motion.js'
 import http from 'node:http'
@@ -90,6 +91,7 @@ sockets.on('connection',s=>{
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   const thrown=[]
+  let nextPop=0
   let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
@@ -127,6 +129,14 @@ sockets.on('connection',s=>{
         meal:!ride&&Number.isFinite(m.pos.meal)&&Math.abs(now-m.pos.meal)<4000?m.pos.meal:0,carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
       if(r!=='city')s.tx=undefined
       else sendTags(s,p,now)
+    }
+    if(m.pop===true&&p.room==='city'&&!p.chill&&!p.ride&&!p.carry&&now>=nextPop){
+      nextPop=now+recharge;p.changing=0
+      const at=popPoint(p)
+      all({pop:{at,from:{x:p.x,z:p.z},start:now}})
+      setTimeout(()=>{
+        for(const [client,q] of peers)if(q!==p&&caught(q,at))send(client,{tumble:true})
+      },500).unref()
     }
     if(p.venue)return // Visits share movement only.
     if(m.spray&&m.pos){

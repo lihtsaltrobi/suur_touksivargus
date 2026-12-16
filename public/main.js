@@ -17,6 +17,9 @@ import {dish,serve,statue,quips} from './dish.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {entrances,visit} from './places.js'
+import {pops} from './pop.js'
+import {recharge} from './pop-rules.js'
+import {carefulTrip,parkedAside} from './courtesy.js'
 import {swim} from './sea.js'
 import {mayor} from './mayors.js'
 import {salonReactions} from './reactions.js'
@@ -89,6 +92,8 @@ const wreck=wrecks(outside,sound.thud,sound.boom)
 const saved=load()
 const skipped=await join({p,scene,town,renderer,camera,sun,skip:!!saved})
 const net=connect(p,receive,receiveContact,toast)
+const bubbles=pops(outside)
+let popReady=0
 const drawTags=paintWalls(outside,net)
 const damageMarks=scars(outside),comments=salonReactions(),skids=skidMarks(outside)
 let leader,venueDoor
@@ -173,6 +178,7 @@ function exit(){
   net.update();w.events.dispatchEvent(new Event('exit'))
 }
 function receive(e,by){
+  if(by===null&&e.pop){bubbles.add(e.pop);return}
   if(e.hit===net.id&&(w.game||!p.chill))damage(hitDamage(w.game?0:e.w,e.n,e.head===true),by,'Environment',e.head===true)
   if(!w.game&&Array.isArray(e.grenade))thrown.add(e.grenade,by,false)
   if(!w.game&&Array.isArray(e.boom)){thrown.clear(by);blast(e.boom,by)}
@@ -691,16 +697,18 @@ function carry(v){
   }
   p.x=v.x;p.z=v.z;p.y=v.y+.35;p.a=v.a
 }
-let sinking=false
+let sinking=false,trip
 function dismount(crash=false,water=false){
   if(cab.riding)return cab.leave()
   if(skiing(p.ride))return slope.off(crash)
   if(sinking)return
   sinking=water
   const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true}}
+  const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
   if(water)v.sank=net.now()
   const leave=()=>{
-    sinking=false
+    sinking=false;trip=null
+    if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
     p.ride='';rideId='';p.turbo=p.cab=false;p.speed=p.wear=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=vehicleLook=0;delete p.gear;delete p.move;delete p.color
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
@@ -823,6 +831,7 @@ function interact(){
   })
   if(v)return w.prompt('E',vehicles[v.type].label,()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
+      trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi})
     },()=>toast('Ride unavailable'))
   })
@@ -942,10 +951,12 @@ function ride(dt,forward,steer,brake){
     else if(!q.ride&&!p.chill&&!q.chill&&!seatOf(q)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
+  const oldX=p.x,oldZ=p.z
   const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:vehicles[p.ride].offRoad||offRoad,walkers:elapsed>=nextReport?walkers:[],
     onContact({id,x,y,z,officer,mirror},hit){
+      trip?.contact()
       nextReport=elapsed+.42
       sound.thud(hit.strength)
       if(officer||mirror){
@@ -960,6 +971,7 @@ function ride(dt,forward,steer,brake){
       if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
     }
   })
+  trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
   sound.thud(impact)
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
   if(pump)return fuelBlast(pump,net.id)
@@ -1249,7 +1261,7 @@ function pressKey(e){
     if(!p.changing)net.send({toggleChill:true})
     return
   }
-  if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&!p.seat&&grounded){p.fall=net.now();return}
+  if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&!p.seat&&grounded){p.fall=net.now();net.update();return}
   keys.add(e.code)
   if(e.code==='KeyX')cab.riding?cab.leave():exit()
   if(e.code==='Space'&&!p.ride&&!p.swimming){
@@ -1262,6 +1274,14 @@ function pressKey(e){
     const i=e.code[5]-1
     if(stats.owned.includes(i)){selected=i;w.fists=false}
     else toast(weapons[i].name+' · osta relvapoest')
+  }
+  if(!w.game&&e.code==='Digit5'&&!e.repeat&&!p.ride&&!p.carry&&!rescue){
+    if(p.chill)return toast('Rahulik režiim · P')
+    if(!net.online)return toast('Ühendus puudub')
+    const left=popReady-net.now()
+    if(left>0)return toast('Mullibazooka · '+Math.ceil(left/1000)+' s')
+    popReady=net.now()+recharge
+    net.send({pos:p,pop:true});toast('Mullibazooka!');return
   }
   if(!w.game&&e.code==='KeyQ')throwGrenade()
   if((e.code==='KeyB'||e.code==='Digit0')&&!w.game){
@@ -1465,6 +1485,7 @@ function loop(now){
   p.weapon=fisted?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&elapsed-lastShot<.5)
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
+  bubbles.tick(net.now())
   stickToKeys()
   objects();fight();if(!cab.tick(dt,acts.boarding(actors.get('me'),elapsed)))move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
   const fare=fares.tick(dt)
