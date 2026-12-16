@@ -14,6 +14,7 @@ import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt} from './hud.js'
 import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol} from './police.js'
+import {wrecks} from './wreck.js'
 import {weather} from './weather.js'
 import {separate} from './spacing.js'
 import {cityMinutes,daylightAt} from './clock.js'
@@ -60,6 +61,7 @@ const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
 const stats={health:100,money:250,ammo:90}
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 const outside=group(scene),town=city(outside,plugins)
+const wreck=wrecks(outside,sound.thud)
 await join({p,scene,town,renderer,camera,sun})
 const net=connect(p,receive,receiveContact,toast)
 const drawTags=paintWalls(outside,net)
@@ -99,6 +101,7 @@ function receive(e,by){
   if(e.hit===net.id)damage(25,by,'Environment',e.head===true)
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
+  if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
   if(typeof e.stolen==='string')town.steal(e.stolen)
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
   if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
@@ -533,7 +536,12 @@ function ride(dt,forward,steer,brake){
   if(impact>6){
     if(!enclosed(p.ride))dismount(true)
     else{
-      p.wear=Math.min(3,(p.wear||0)+(impact>19?2:1))
+      const previous=p.wear||0
+      p.wear=Math.min(3,previous+(impact>19?2:1))
+      if(!w.game&&previous<3&&p.wear===3){
+        const {x,y,z}=p
+        wreck.burst(p,p,elapsed);net.emit({wreck:{x,y,z}})
+      }
       toast(p.wear===3?'Wrecked · E to get out':'Crash · damage '+p.wear+'/3')
     }
   }
@@ -877,7 +885,7 @@ function loop(now){
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
   if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...officers.map(o=>o.position)],sound.horn)
   vehicleLook*=Math.exp(-dt*3)
-  objects();move(dt);action=null
+  objects();move(dt);wreck.update(elapsed);action=null
   sound.update(dt,p,grounded)
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'

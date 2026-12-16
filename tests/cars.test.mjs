@@ -40,6 +40,20 @@ test('traffic mixes body styles the same way for everyone, sports cars rarely',(
   assert.ok(share('Sport')>.03&&share('Sport')<.1)
   for(const type of ['SUV','Estate','Car'])assert.ok(share(type)>.12,type)
 })
+test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
+  function sample(x,z){
+    let premium=0,estates=0
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let n=0;n<18;n++){
+      const {type}=bodywork([x+i*300,z+j*300,n].join(','))
+      if(type==='Sport'||type==='SUV')premium++
+      if(type==='Estate')estates++
+    }
+    return {premium,estates}
+  }
+  const tallinn=sample(600,0),rapla=sample(6000,49500)
+  assert.ok(tallinn.premium>rapla.premium*2)
+  assert.ok(rapla.estates>tallinn.estates*3)
+})
 test('the server accepts the new types and nothing else',()=>{
   const ride=type=>({'ride:a':{id:'a',type,x:0,z:0,a:0}})
   for(const type of ['Sport','SUV','Estate'])assert.ok(validState('city',ride(type)))

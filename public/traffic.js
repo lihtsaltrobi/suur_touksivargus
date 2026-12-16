@@ -1,5 +1,14 @@
-// Ambient traffic routes. Everything here is a pure function of the street
-// data and time, so every client computes the same cars and walkers.
+import {project} from './projection.js'
+
+// Choose the mix from the route's home tile, not the viewer's location.
+// A car keeps the same body and paint when passing between districts.
+const centres=[[24.734286,59.43847],[26.7066249,58.3736865],[28.1990496,59.3684526]].map(project)
+function mix(id){
+  const [x,z]=id.split(',',2).map(Number)
+  if(Math.hypot(x-600,z)<1500)return [3,9,10]
+  if(centres.some(([u,v])=>Math.hypot(x-u,z-v)<6500))return [1,4,8]
+  return [1,2,12]
+}
 
 // Body style and paint of a traffic car, picked from its id. Sports cars are rare.
 const paints={
@@ -11,7 +20,8 @@ export function bodywork(id){
   let h=7
   for(const c of id)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0
   h=Math.imul(h^h>>>15,0x2c1b3c6d)>>>0;h^=h>>>13
-  const n=(h>>>0)%16,type=n===0?'Sport':n<4?'SUV':n<8?'Estate':'Car'
+  const [sport,suv,estate]=mix(id)
+  const n=(h>>>0)%16,type=n<sport?'Sport':n<suv?'SUV':n<estate?'Estate':'Car'
   return {type,color:paints[type]?.[(h>>>8)%4]}
 }
 
