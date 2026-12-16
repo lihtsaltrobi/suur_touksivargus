@@ -155,8 +155,7 @@ function showChase(by,units,van){
     if(!o||o.userData.label!==u.label){
       if(o)dispose(o)
       o=person(outside,3);o.userData.label=u.label
-      if(u.armour)box(o,0x1a1c22,0,1.32,0,.56,.5,.36)
-      sign(o,u.label,0,2.5,0,1.85,.45,u.armour?'#15171c':'#1851a9','#fff',true)
+      dress(o,u.label,u.armour)
       o.position.set(u.x,u.y,u.z);mirror.officers[i]=o
     }
     o.userData.target=u
@@ -740,6 +739,15 @@ function walkHome(dt){
     dispose(o);return false
   })
 }
+// Officers are known by their gear, not by a floating label: a hi-vis vest for
+// the patrol, dark body armour for the squads, the unit's name on chest and back.
+function dress(o,label,armour){
+  box(o,armour?0x1a1c22:0xd9f24a,0,1.32,0,.56,.5,.36)
+  for(const side of [-1,1]){
+    const patch=sign(o,label,0,1.36,side*.19,.44,.12,armour?'#15171c':'#1851a9','#fff')
+    patch.rotation.y=side<0?Math.PI:0
+  }
+}
 // Fills the squad up to the size the wanted level calls for, beside (x,z).
 // K-komando and KAPO wear body armour and a dark label.
 function spawnSquad(x,z){
@@ -748,8 +756,7 @@ function spawnSquad(x,z){
     const o=person(outside,3),a=i*2.1,spread=i?1.4:0
     o.position.set(x+Math.sin(a)*spread,floor(x,z),z+Math.cos(a)*spread)
     Object.assign(o.userData,{id:++officerSerial,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
-    if(unit.van)box(o,0x1a1c22,0,1.32,0,.56,.5,.36)
-    sign(o,unit.label,0,2.5,0,1.85,.45,unit.van?'#15171c':'#1851a9','#fff',true)
+    dress(o,unit.label,unit.van)
     officers.push(o)
   }
 }
