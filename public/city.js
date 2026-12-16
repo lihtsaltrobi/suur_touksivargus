@@ -1,5 +1,5 @@
 import {nearby,stops,platform} from './rail.js'
-import {terrain,pavement} from './streets.js'
+import {terrain,deck,pavement} from './streets.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler} from './traffic.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {facades} from './facades.js'
@@ -346,7 +346,8 @@ export function city(root,plugins){
     Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
-    for(let i=0;i<pos.count;i++)pos.setY(i,t.height(t.x+pos.getX(i),t.z+pos.getZ(i)))
+    // The ground follows the elevation model alone; bridge decks only lift what stands on them.
+    for(let i=0;i<pos.count;i++)pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))
     plane.computeVertexNormals()
     const ground=new T.Mesh(plane,new T.MeshStandardMaterial({color:0x94bb66}))
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
@@ -364,7 +365,7 @@ export function city(root,plugins){
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
     const t={x,z,ways:[],controller:new AbortController(),height(X,Z){
-      return terrain(t,X,Z)
+      return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t);rebuild(t)
     // Queue every fast local tile before any slower upstream work.
