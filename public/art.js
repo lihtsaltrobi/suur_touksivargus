@@ -1,4 +1,4 @@
-import {dyes,hats,jewelFor,kits,brawn} from './appearance.js'
+import {dyes,hats,jewelFor,kits,brawn,fitOf,shades} from './appearance.js'
 import * as T from './vendor/three.module.min.js'
 import {wheelSpots} from './tyres.js'
 export {T}
@@ -145,45 +145,52 @@ export function person(g,look=0,profile={}){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
-  const outfit=kit?0:profile.outfit??0,bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
+  const bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
   // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
   const o=group(g),coat=kit?kit[1]:colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??look]
   o.scale.setScalar(.9)
-  const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],denim=0x38354b,trim=0x282639
+  const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],trim=0x282639
   if(woman)o.scale.set(.93,.95,.97)
-  // Outfits: 0 hoodie and jeans, 1 dress, 2 skirt and top, 3 long coat, 4 jumpsuit.
-  // The jacket colour stays the main colour so players still tell each other apart.
-  const hoodie=!outfit&&!kit,bare=outfit===1||outfit===2,leggy=kit?kit[2]:[denim,skin,0x2b2433,denim,coat][outfit]
-  const shoe=bare?0x2b2433:0xd13637
+  // B857: top, bottom and shoes are separate slots (see appearance.js); gym clothes are a tee or tank with leggings.
+  // Colour 0 is the jacket colour, so players still tell each other apart.
+  const [top,tc,bottom,bc,feet,sc]=kit?[tank?3:1,0,1,0,0,6]:fitOf(profile)
+  const paint=i=>shades[i]?.[1]??coat,dark=c=>new T.Color(c).multiplyScalar(.72).getHex()
+  const topColor=paint(tc),low=kit?kit[2]:paint(bc),shoe=paint(sc)
+  const hoodie=top===0,dress=top===8,suit=top===10,skirt=bottom>2,shorts=bottom===2,trousers=bottom<2||suit
+  const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
   const legs=[],arms=[],forearms=[],shins=[],body=group(o)
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0);legs.push(leg)
-    form(leg,leggy,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
-    if(hoodie||outfit===4){
-      const pocket=box(leg,hoodie?0x474158:trim,d*.115,-.24,.006,.062,.187,.18)
+    form(leg,thigh,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
+    if(bottom===0||suit){
+      const pocket=box(leg,suit?trim:0x474158,d*.115,-.24,.006,.062,.187,.18)
       pocket.rotation.z=d*.075
-      box(leg,hoodie?trim:coat,d*.124,-.18,.006,.063,.05,.19)
+      box(leg,suit?topColor:trim,d*.124,-.18,.006,.063,.05,.19)
     }
     const shin=group(leg,0,-.415,0);shins.push(shin)
-    form(shin,leggy,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
-    if(!bare)cyl(shin,outfit===4?coat:trim,0,-.342,0,.171,.075,.174)
-    form(shin,shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
-    form(shin,bare?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
-    if(!bare)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
+    form(shin,calf,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
+    if(trousers&&feet!==2)cyl(shin,suit?topColor:trim,0,-.342,0,.171,.075,.174)
+    // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot with a sole and straps).
+    form(shin,feet===4?skin:shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
+    form(shin,feet?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
+    if(!feet)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
+    else if(feet===2)cyl(shin,shoe,0,-.29,0,.205,.26,.21)
+    else if(feet===3)box(shin,dark(shoe),0,-.47,.13,.05,.07,.05)
+    else if(feet===4)for(const z of [-.13,0])box(shin,shoe,0,-.43,z,.215,.02,.035)
     // B854: the elbow sits halfway down the arm so a guard can bring the fists up to the face.
     const arm=group(body,d*.268*(1+(bulk-1)*.5),1.455,0);arms.push(arm)
     const fore=group(arm,0,-.31,0);forearms.push(fore)
-    // The dress and the top have short sleeves.
-    if(bare||tank){
+    // The tee, the top and the dress have short sleeves, the tank none.
+    if(top===1||top===2||top===3||dress){
       form(arm,skin,[[-.33,.16,.17,.02],[-.25,.17,.17,.03]])
       form(fore,skin,[[-.255,.13,.14,-.045],[-.212,.17,.18,-.025],[-.08,.15,.17,.012],[.03,.16,.17,.02]])
-      form(arm,tank?skin:coat,[[-.3,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+      form(arm,top===3?skin:topColor,[[-.3,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
       orb(fore,skin,0,0,.02,.15,.15,.16)
     }else{
-      form(arm,coat,[[-.33,.222,.21,.04],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
-      form(fore,coat,[[-.255,.13,.14,-.045],[-.212,.205,.211,-.025],[-.08,.175,.21,.012],[.03,.215,.21,.04]])
-      orb(fore,coat,0,0,.035,.205,.2,.2)
-      cyl(fore,trim,0,-.255,-.046,.129,.054,.143)
+      form(arm,topColor,[[-.33,.222,.21,.04],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+      form(fore,topColor,[[-.255,.13,.14,-.045],[-.212,.205,.211,-.025],[-.08,.175,.21,.012],[.03,.215,.21,.04]])
+      orb(fore,topColor,0,0,.035,.205,.2,.2)
+      cyl(fore,top===4?white:top===5?topColor:trim,0,-.255,-.046,.129,.054,.143)
     }
     orb(fore,skin,0,-.342,-.065,.125,.196,.137)
     orb(fore,skin,-d*.04,-.328,-.119,.062,.105,.067)
@@ -193,26 +200,44 @@ export function person(g,look=0,profile={}){
   }
   const torso=(woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]])
     .map(([y,w,d])=>y>1.2?[y,w*bulk,d*(1+(bulk-1)*.7)]:[y,w,d])
-  if(outfit===1){
-    form(body,coat,[[.47,.84,.66],[.6,.74,.58],[.8,.6,.43],...torso.slice(1)],10)
+  if(dress){
+    form(body,topColor,[[.47,.84,.66],[.6,.74,.58],[.8,.6,.43],...torso.slice(1)],10)
     form(body,white,[[.45,.86,.68],[.48,.85,.67]],10)
-  }else if(outfit===2){
-    form(body,coat,[[.9,.6,.4],...torso.slice(2)],10)
-    form(body,0x31375a,[[.62,.72,.58],[.76,.64,.5],[.96,.6,.43]],10)
-    for(let i=0;i<7;i++){
-      const a=i*.5-1.5,pleat=box(body,0x252a45,.33*Math.sin(a),.69,-.28*Math.cos(a),.02,.15,.02)
-      pleat.rotation.y=a
-    }
-  }else if(outfit===3){
-    form(body,coat,[[.36,.7,.56],[.6,.66,.5],...torso],10)
+  }else if(top===2)form(body,topColor,[[.9,.6,.4],...torso.slice(2)],10)
+  else if(top===9){
+    form(body,topColor,[[.36,.7,.56],[.6,.66,.5],...torso],10)
     for(const d of [-1,1]){
       const lapel=box(body,trim,d*.1,1.43,-.19,.06,.2,.02);lapel.rotation.z=-d*.5
       for(const y of [.82,1.05])orb(body,ink,d*.07,y,-.205,.035,.035,.02)
     }
     form(body,0xe7dccb,[[1.47,.16,.04,-.18],[1.56,.2,.04,-.17]])
-  }else form(body,coat,torso,10)
-  if(outfit>=1&&outfit!==2)box(body,outfit===4?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
-  if(outfit===4)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
+  }else form(body,topColor,torso,10)
+  // Short tops show the trousers' waistband (the cropped top needs it to close the gap).
+  const [y0,w0,d0]=torso[0]
+  if(!skirt&&!suit&&top>0&&top<7&&!dress)form(body,low,[[y0-.01,w0*1.03,d0*1.03],[top===2?.93:.88,w0*1.03,d0*1.03]],10)
+  if(top===4)for(const d of [-1,1]){
+    box(body,topColor,d*.085,1.535,-.165,.11,.05,.035).rotation.z=d*.6
+    orb(body,ink,0,1.05+d*.12+.12,-.19,.025,.025,.02)
+  }else if(top===5){
+    box(body,white,0,1.39,-.19,.13,.24,.02)
+    for(const d of [-1,1]){
+      const lapel=box(body,dark(topColor),d*.09,1.4,-.195,.06,.24,.02);lapel.rotation.z=-d*.35
+      orb(body,ink,0,1.02+d*.07,-.2,.03,.03,.02)
+    }
+  }else if(top===6){
+    box(body,0xb8bec8,0,1.17,-.193,.022,.66,.02)
+    cyl(body,dark(topColor),0,1.52,0,.34,.07,.32)
+  }else if(top===7)form(body,white,[1.27,1.33].map(y=>[y,(woman?.56:.57)*bulk,woman?.39:.38]),10)
+  // Skirts: short and pleated, or down to the ankles. The dress already covers a short one.
+  if(bottom===3&&!dress){
+    form(body,low,[[.62,.72,.58],[.76,.64,.5],[.96,.6,.43]],10)
+    for(let i=0;i<7;i++){
+      const a=i*.5-1.5,pleat=box(body,dark(low),.33*Math.sin(a),.69,-.28*Math.cos(a),.02,.15,.02)
+      pleat.rotation.y=a
+    }
+  }else if(bottom===4)form(body,low,[[.1,.84,.7],[.4,.76,.62],[.7,.66,.5],[.96,.6,.43]],10)
+  if(dress||top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
+  if(suit)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
   cyl(body,skin,0,1.58,0,.2,.19,.19)
   form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
   for(const d of [-1,1]){

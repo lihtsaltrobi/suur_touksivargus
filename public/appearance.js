@@ -7,11 +7,25 @@ export const dyes=[
   ['Lilla',0x8955e1],['Sinine',0x217cd3]
 ]
 export const wear={
-  outfit:['Pusa ja teksad','Kleit','Seelik ja topp','Pikk mantel','Kombinesoon'],
+  // B857: ready-made sets, now presets that fill the clothing slots below.
+  outfit:['Pusa ja teksad','Kleit','Seelik ja topp','Pikk mantel','Kombinesoon','Pintsak ja püksid','Pintsak ja seelik','Särk ja lühikesed'],
   gear:['Puudub','Tutimüts','Päikeseprillid','Nokamüts','Prillid','Barett','Päikesekübar'],
   bag:['Rinnakott','Käekott','Õlakott','Puudub'],
   jewel:['Puuduvad','Kõrvarõngad','Kaelakee','Kõrvarõngad ja kee']
 }
+// B857: separate slots, each with a colour. Synced as fit=[top,topColor,bottom,bottomColor,shoes,shoeColor].
+export const tops=['Pusa','T-särk','Topp','Maika','Särk','Pintsak','Jakk','Kampsun','Kleit','Pikk mantel','Kombinesoon']
+export const bottoms=['Teksad','Püksid','Lühikesed püksid','Seelik','Pikk seelik']
+export const shoes=['Tossud','Kingad','Saapad','Kontsad','Sandaalid']
+// Colour 0 is the player's jacket colour, so friends still tell each other apart.
+export const shades=[['Jaki värv'],['Teksas',0x38354b],['Must',0x2b2433],['Tumesinine',0x31375a],['Valge',0xeeeae2],['Hall',0x8a8d96],
+  ['Punane',0xd13637],['Beež',0xd8c3a0],['Roheline',0x3f7a4a],['Roosa',0xe58fb0],['Pruun',0x6b4630],['Kollane',0xf2c14e]]
+export const slots=[tops,shades,bottoms,shades,shoes,shades]
+// The old outfit values, in order, as slot values; saved profiles with only outfit load as these.
+export const presets=[[0,0,0,1,0,6],[8,0,3,3,1,2],[2,0,3,3,1,2],[9,0,0,1,0,6],[10,0,1,0,0,6],[5,2,1,2,1,2],[5,3,3,3,3,2],[4,4,2,7,4,10]]
+const validFit=f=>Array.isArray(f)&&f.length===6&&f.every((v,i)=>Number.isInteger(v)&&v>=0&&v<slots[i].length)
+export const fitOf=profile=>validFit(profile?.fit)?[...profile.fit]:[...presets[choice(profile?.outfit,presets.length)]]
+export const presetOf=fit=>presets.findIndex(p=>p.every((v,i)=>v===fit[i]))
 export const hats=[1,3,5,6]
 // Women keep the earrings they always had unless they take them off.
 export const jewelFor=model=>model===1?1:0
@@ -25,7 +39,7 @@ export function appearance(profile,look=0){
   const skin=choice(profile?.skin,4,look),model=choice(profile?.model,2)
   return {model,skin,hair:choice(profile?.hair,cuts.length),
     gear:choice(profile?.gear,wear.gear.length,look),hairColor:choice(profile?.hairColor,dyes.length,skin===3?0:skin),
-    outfit:choice(profile?.outfit,wear.outfit.length),bag:choice(profile?.bag,wear.bag.length),
+    fit:fitOf(profile),bag:choice(profile?.bag,wear.bag.length),
     jewel:choice(profile?.jewel,wear.jewel.length,jewelFor(model)),
     // Only set when non-zero, so untrained players keep their old profile (and cached models).
     ...gymFields(profile)}
@@ -35,10 +49,11 @@ export function gymFields(profile){
   return {...gym&&{gym},...kit&&{kit}}
 }
 // B858: the apartment wardrobe changes the clothes and the gym kit, nothing else of the look.
-export const clothes=['outfit','gear','bag','jewel']
+export const clothes=['fit','gear','bag','jewel']
 // A new profile object (so every client rebuilds the model) with the picked clothes and kit.
 export function dressed(profile,pick){
-  const {gym,kit,...rest}=profile||{}
-  for(const k of clothes)if(Number.isInteger(pick?.[k]))rest[k]=pick[k]
+  const {gym,kit,outfit,...rest}=profile||{}
+  rest.fit=fitOf(profile)
+  for(const k of clothes)if(k==='fit'?validFit(pick?.fit):Number.isInteger(pick?.[k]))rest[k]=k==='fit'?[...pick.fit]:pick[k]
   return {...rest,...gymFields({gym,kit:pick&&'kit' in pick?pick.kit:kit})}
 }

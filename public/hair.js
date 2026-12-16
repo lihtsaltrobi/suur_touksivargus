@@ -1,5 +1,5 @@
 import {T,person,dispose} from './art.js'
-import {cuts,dyes,gymFields} from './appearance.js'
+import {cuts,dyes,gymFields,wear,slots,presetOf,presets} from './appearance.js'
 
 export function hairFields(form,profile){
   const {hair}=form.elements
@@ -15,6 +15,24 @@ export function hairFields(form,profile){
     palette.append(input)
   }
   return ()=>({hair:hair.selectedIndex,hairColor:Number(form.elements.hairColor.value)})
+}
+// B857: a preset row and three slot rows (garment, colour), after the given element.
+// Shared by the join screen and the wardrobe; returns a reader for the fit array.
+const fitNames=[['top','Ülaosa'],['topColor','Värv'],['bottom','Alaosa'],['bottomColor','Värv'],['shoes','Jalanõud'],['shoeColor','Värv']]
+export function fitFields(after,fit){
+  const field=(name,text,list,at)=>{
+    const label=document.createElement('label'),select=document.createElement('select')
+    select.name=name;list.forEach((o,i)=>select.add(new Option(Array.isArray(o)?o[0]:o,i,false,i===at)))
+    label.append(text,select);return label
+  }
+  const preset=field('preset','Komplekt',['Oma valik',...wear.outfit],presetOf(fit)+1)
+  preset.className='wide'
+  const rows=fitNames.map(([name,text],i)=>field(name,text,slots[i],fit[i]))
+  const picks=rows.map(r=>r.lastChild),read=()=>picks.map(s=>Number(s.value))
+  preset.lastChild.onchange=()=>{const v=presets[preset.lastChild.value-1];if(v)picks.forEach((s,i)=>s.value=v[i])}
+  for(const s of picks)s.addEventListener('change',()=>preset.lastChild.value=presetOf(read())+1)
+  after.after(preset,...rows)
+  return read
 }
 export function saveProfile(profile){
   try{localStorage.setItem('appearance',JSON.stringify(profile))}catch{}

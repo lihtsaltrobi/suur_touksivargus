@@ -1,6 +1,6 @@
 import {colors,person,vehicle,dispose,group} from './art.js'
 import {appearance,wear,jewelFor} from './appearance.js'
-import {hairFields,saveProfile,gymLook} from './hair.js'
+import {hairFields,saveProfile,gymLook,fitFields} from './hair.js'
 import {local} from './city.js'
 
 // The actual world and models double as the character preview. Only connect
@@ -21,10 +21,11 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   for(const field of fields)for(const name of wear[field.name]||[])field.add(new Option(name))
   const hair=hairFields(form,profile)
   for(const field of fields)field.selectedIndex=profile[field.name]
+  const fit=fitFields(form.elements.jewel.parentElement,profile.fit)
   // A session resume (resume.js) with a saved name skips the screen and keeps the saved profile. True means skipped.
   const saved=input.value.trim().replace(/\s+/g,' ')
   if(skip&&saved){
-    p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex])),...gymLook(saved)}
+    p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex])),fit:fit(),...gymLook(saved)}
     form.remove();document.body.classList.remove('joining');return true
   }
   const stage=group(scene)
@@ -42,7 +43,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   function select(){
     if(actor)dispose(actor)
     p.look=options.findIndex(o=>o.checked)
-    p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex]))}
+    p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex])),fit:fit()}
     actor=person(stage,p.look,p.profile)
     actor.position.set(p.x,p.y,p.z)
     actor.userData.outline()

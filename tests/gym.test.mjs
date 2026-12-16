@@ -41,7 +41,7 @@ test('the body fills out gradually and stops at +15 % after 20 workouts',()=>{
   for(let n=1;n<=FULL;n++){assert.ok(brawn(n)>brawn(n-1));assert.ok(brawn(n)-brawn(n-1)<=brawn(1)-brawn(0)+1e-12)}
 })
 test('the server keeps a valid workout count and gym clothes and drops anything else',()=>{
-  const base={model:0,skin:1,hair:0,gear:1,hairColor:1,outfit:0,bag:0,jewel:0}
+  const base={model:0,skin:1,hair:0,gear:1,hairColor:1,fit:[0,0,0,1,0,6],bag:0,jewel:0}
   assert.deepEqual(appearance({...base,gym:12,kit:2}),{...base,gym:12,kit:2})
   assert.deepEqual(appearance({...base,gym:0,kit:0}),base)
   for(const bad of [-1,1.5,'3',1e9,NaN,null,{}])assert.deepEqual(appearance({...base,gym:bad,kit:bad}),base,String(bad))

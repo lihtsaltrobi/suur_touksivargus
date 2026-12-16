@@ -1,5 +1,5 @@
-import {wear,kits,clothes,dressed} from '../../appearance.js'
-import {saveProfile,gymRecord,saveGym} from '../../hair.js'
+import {wear,kits,clothes,dressed,fitOf} from '../../appearance.js'
+import {saveProfile,gymRecord,saveGym,fitFields} from '../../hair.js'
 import {room} from './layout.js'
 
 // B858: the wardrobe in the flat. The player steps out facing the room, the camera
@@ -9,7 +9,7 @@ import {room} from './layout.js'
 const CSS=`
 #robe{position:fixed;z-index:3;right:var(--pad);top:clamp(150px,21vh,190px);width:min(270px,44vw);background:#152032ed;border-radius:18px;padding:12px;box-shadow:0 3px 9px #10253632;display:grid;gap:8px;font-size:13px}
 #robe h3{margin:0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9fb3c8}
-#robe .appearance{grid-template-columns:1fr;gap:6px;margin:0}
+#robe{max-height:calc(100vh - 170px);overflow:auto}#robe .appearance{grid-template-columns:1fr 1fr;gap:6px;margin:0}#robe .appearance label:first-child{grid-column:1/-1}
 #robe .row{display:flex;gap:6px}#robe .row button{flex:1;margin:0;padding:9px 10px}
 #robe .ok{background:var(--gold);color:var(--ink)}#robe .no{background:#ffffff1f}
 #robe small{color:#9fb3c8}
@@ -20,11 +20,11 @@ const jackets=['Päike','Roos','Münt','Meri']
 const select=(name,label,list,at)=>'<label>'+label+'<select name='+name+'>'+list.map((o,i)=>'<option value='+i+(i===at?' selected':'')+'>'+o+'</option>').join('')+'</select></label>'
 
 export function wardrobe(w){
-  let root,pad,style,before,stand,rec,spin=0,distance=2.7
+  let root,pad,style,before,stand,rec,fit,spin=0,distance=2.7
   const p=w.p
   function tryOn(form){
     const n=k=>Number(form.elements[k]?.value??-1)
-    const pick=Object.fromEntries(clothes.map(k=>[k,n(k)]))
+    const pick=Object.fromEntries(clothes.map(k=>[k,k==='fit'?fit():n(k)]))
     if(form.elements.kit)pick.kit=n('kit')
     p.look=n('look');p.profile=dressed(before.profile,pick);w.net.update()
   }
@@ -41,7 +41,7 @@ export function wardrobe(w){
     w.net.update()
     removeEventListener('keydown',key,true)
     root.remove();pad.remove();style.remove();document.body.classList.remove('robe-on')
-    root=pad=style=before=null
+    root=pad=style=before=fit=null
   }
   function key(e){
     if(document.querySelector('dialog[open]'))return
@@ -64,10 +64,11 @@ export function wardrobe(w){
     // Gym clothes once the player has trained or picked one in the gym.
     const gym=rec.n>0||rec.kit>0
     root.innerHTML='<h3>Riidekapp</h3><div class=appearance>'+
-      select('look','Jaki värv',jackets,p.look)+select('outfit','Riietus',wear.outfit,prof.outfit)+select('gear','Peas',wear.gear,prof.gear)+
+      select('look','Jaki värv',jackets,p.look)+select('gear','Peas',wear.gear,prof.gear)+
       select('bag','Kott',wear.bag,prof.bag)+select('jewel','Ehted',wear.jewel,prof.jewel)+
       (gym?select('kit','Trenniriided',kits.map(k=>k[0]),prof.kit||0):'')+
       '</div><small>Lohista pööramiseks · ratas suumib</small><div class=row><button type=submit class=ok>Kinnita</button><button type=button class=no>Loobu</button></div>'
+    fit=fitFields(root.querySelector('[name=look]').parentElement,fitOf(prof))
     root.onchange=()=>tryOn(root)
     root.onsubmit=e=>{e.preventDefault();close(true)}
     root.querySelector('.no').onclick=()=>close(false)

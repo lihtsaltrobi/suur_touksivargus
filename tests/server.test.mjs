@@ -46,9 +46,9 @@ test('public server accepts two same-origin players and broadcasts shared positi
     a.send(JSON.stringify({pos:{x:health===150?11:12,y:0,z:30,a:0,look:1,room:'city',health}}))
     await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.health===expected&&p.x===(health===150?11:12)))
   }
-  const profile={model:1,skin:1,hair:2,gear:6,hairColor:4,outfit:1,bag:1,jewel:3}
+  const profile={model:1,skin:1,hair:2,gear:6,hairColor:4,fit:[5,2,3,9,3,6],bag:1,jewel:3}
   a.send(JSON.stringify({pos:{x:13,y:0,z:30,a:0,look:1,room:'city',profile:{...profile,outfit:99,bag:'x',spam:1}}}))
-  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===13&&JSON.stringify(p.profile)===JSON.stringify({...profile,outfit:0,bag:0})))
+  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===13&&JSON.stringify(p.profile)===JSON.stringify({...profile,bag:0})))
   a.send(JSON.stringify({toggleChill:true}))
   await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.changing>msg.time))
   b.send(JSON.stringify({event:{hit:first.id}}))
