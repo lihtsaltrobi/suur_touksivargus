@@ -1,5 +1,6 @@
 import {terrain,pavement} from './streets.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler} from './traffic.js'
+import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {facades} from './facades.js'
 import {T,group,box,cyl,orb,spire,vehicle,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 
@@ -165,6 +166,21 @@ function office(tile,plugins){
     const label=sign(g,m.name,x,2.94,z,2.65,.53,'#182435','#ffffff',true)
     label.userData.marker=true
   }
+  // A flock of pigeons on the plaza that scatters when a player walks up.
+  const birds=[]
+  for(let i=0;i<7;i++){
+    const spot=local(8.5+(i*5)%4,5+(i*7)%6)
+    birds.push({o:pigeon(tile.dynamic),state:{x:spot.x,z:spot.z},bob:i*.9})
+  }
+  tile.traffic.push((time,px,pz)=>{
+    for(const bird of birds){
+      bird.state=flee(bird.state,{x:px,z:pz},time)
+      const at=perch(bird.state,time)
+      const peck=at.flying?0:Math.abs(Math.sin(time*6+bird.bob))*.02
+      bird.o.position.set(at.x,tile.height(at.x,at.z)+at.y+peck,at.z)
+      if(at.flying)bird.o.rotation.y=Math.atan2(bird.state.x-bird.state.from[0],bird.state.z-bird.state.from[1])+Math.PI
+    }
+  })
 }
 function landmark(t,x,z,h,name){
   if(Math.round(x/300)*300!==t.x||Math.round(z/300)*300!==t.z)return
@@ -264,6 +280,17 @@ function roads(t,heightAt){
             actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI
             if(walk)actor.userData.animate(((time*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
           })
+          // Every other walker shares its pavement with an animal closer to the walls.
+          if(walk&&seed%2===0){
+            const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
+            const trail=sampler(walkerPath(legs,1.1),pace)
+            t.traffic.push(time=>{
+              const {x:X,z:Z,heading}=trail.at(time+offset/pace+40)
+              pet.userData.ground=heightAt(X,Z)+.02
+              pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+Math.PI
+              pet.userData.animate(time*pace*6)
+            })
+          }
         }
       }
     }
@@ -352,6 +379,6 @@ export function city(root,plugins){
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
         if(!current((u+i)*300,(v+j)*300))load(u+i,v+j)
       }
-      for(const t of tiles.values())for(const fn of t.traffic)fn(time)
+      for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z)
     }}
 }
