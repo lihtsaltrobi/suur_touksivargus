@@ -45,6 +45,7 @@ import {taxis,cab as taxiCar,green} from './taxi.js'
 import {fares as taxiJob} from './fares.js'
 import {passengers,seatOf,together,sit} from './seats.js'
 import {talker} from './talk.js'
+import {witnesses} from './witness.js'
 import {load,restore,watch,holding} from './resume.js'
 import {touchControls} from './touch.js'
 import {slopes} from './slopes.js'
@@ -202,6 +203,7 @@ function receive(e,by){
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
   if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)
+  if(e.witness&&!w.game)witness.receive(e.witness)
   if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,elapsed)}
   if(e.act==='spray'&&!w.game)acts.spray(actors.get(by),elapsed)
   if(e.eat===1)toast(w.name(by)+' sööb seapraadi')
@@ -940,6 +942,7 @@ let push=null,vehicleLook=0,nextReport=0
 const reactions=new Map()
 // Street conversations hold a pedestrian locally, like reactions do after a hit.
 const talk=talker({w,town,camera,reactions,ui,markers:plugins.map(g=>({name:g.manifest.name,...local(...g.manifest.at)}))})
+const witness=witnesses({w,town,net,toast,held:talk.held,reactions,walls:()=>walls,away:()=>down()||!!rescue})
 function receiveContact(hit){
   if(w.game||net.now()-hit.at>1000)return
   const hard=hit.strength>=3
@@ -1217,9 +1220,9 @@ function watchers(){
   return list
 }
 // Shooting in the city or running someone over draws the police for a while,
-// B851: but only when police nearby see it happen.
+// B851: but only when police nearby see it happen. B875: pedestrians who see it call them.
 function offend(crime){
-  if(!witnessed(p,watchers(),walls))return
+  if(!witnessed(p,watchers(),walls))return witness.crime(crime)
   w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
 }
 // Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
@@ -1621,10 +1624,10 @@ function loop(now){
   skids.update(p,!w.game&&enclosed(p.ride))
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else{if(!copter.flying)interact();objective=jobs.tick()||fare;if(copter.flying)objective=copter.status();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out'}
+  else{if(!copter.flying)interact();objective=jobs.tick()||fare;if(copter.flying)objective=copter.status();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out';objective=witness.status()||objective}
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();copter.update(dt);seats.update();view(minutes,dt)
-  talk.update(dt)
+  talk.update(dt);witness.update(dt)
   if(elapsed>=nextUI){
     if(!w.game){
       drawTags(p,walls);damageMarks.trim(elapsed,walls)
@@ -1643,5 +1646,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,walls:()=>walls}
+if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,witness,walls:()=>walls}
 requestAnimationFrame(loop)

@@ -197,7 +197,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
         if(walking&&!h.lag){o.talking=false;held.delete(id);continue}
         const t=now-h.lag,q=o.route(t),a=o.actor
         a.position.set(q.x,town.height(q.x,q.z)+.08,q.z)
-        h.angle=turn(h.angle,walking?q.heading+Math.PI:Math.atan2(q.x-p.x,q.z-p.z),dt*7)
+        h.angle=turn(h.angle,walking?q.heading+Math.PI:Math.atan2(q.x-(h.face||p).x,q.z-(h.face||p).z),dt*7)
         a.rotation.y=h.angle
         a.userData.animate(walking?((t*(o.speed||1.5)+(o.offset||0))%1.65)*2*Math.PI/(1.65*11):clock,walking,false,false)
       }
