@@ -34,7 +34,8 @@ import {separate} from './spacing.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import * as sound from './sound.js'
 import {skidMarks} from './skids.js'
-import {taxis,cab as taxiCar} from './taxi.js'
+import {taxis,cab as taxiCar,green} from './taxi.js'
+import {fares as taxiJob} from './fares.js'
 import {passengers,seatOf,together,sit} from './seats.js'
 import {talker} from './talk.js'
 
@@ -117,6 +118,9 @@ const cab=w.taxi=taxis({p,stats,town,floor,root:outside,toast,
   ready:()=>w.game?'Taxis drive only in the city':p.ride||p.seat?'Get out of the vehicle first':p.carry?'Place your crate first':down()||rescue?'Not now':''})
 const ui=hud(w,town,plugins)
 const jobs=courier(w)
+// A stolen Takso can take fares (fares.js). p.cab draws it green for everyone.
+const fares=w.fares=taxiJob({p,stats,town,root:outside,toast,street:town.street,
+  driving:()=>!w.game&&p.ride==='Car'&&!!p.cab&&!cab.riding&&!p.seat})
 const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
 let trained=false,student
 function learnSprint(){
@@ -625,10 +629,10 @@ function objects(){
       if(depth>3)continue
       if(!v.sank)rides.push(v)
       live.add(v.id)
-      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.color!==v.color){
+      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi){
         if(parked.has(v.id))dispose(parked.get(v.id))
-        const ride=vehicle(outside,v.type,v.color,v.wear)
-        ride.wear=v.wear||0;ride.color=v.color;parked.set(v.id,ride)
+        const ride=v.taxi?taxiCar(outside,v.wear):vehicle(outside,v.type,v.color,v.wear)
+        ride.wear=v.wear||0;ride.color=v.color;ride.taxi=!!v.taxi;parked.set(v.id,ride)
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z);o.rotation.y=v.a;o.rotation.x=depth*.24
     }
@@ -662,11 +666,11 @@ function dismount(crash=false,water=false){
   if(cab.riding)return cab.leave()
   if(sinking)return
   sinking=water
-  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo}
+  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true}}
   if(water)v.sank=net.now()
   const leave=()=>{
     sinking=false
-    p.ride='';rideId='';p.turbo=false;p.speed=p.wear=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=vehicleLook=0;delete p.gear;delete p.move;delete p.color
+    p.ride='';rideId='';p.turbo=p.cab=false;p.speed=p.wear=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=vehicleLook=0;delete p.gear;delete p.move;delete p.color
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
@@ -698,13 +702,13 @@ function pickup(){
 // the police take notice, twice over for a patrol car.
 function steal(car){
   const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
-  const ride={type:car.type,id,x,z,a,wear:0,color:car.color,owner:net.id}
+  const ride={type:car.type,id,x,z,a,wear:0,color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true}}
   net.change({['ride:'+id]:ride},()=>{
     if(patrol?.car===car)releasePatrol()
     town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,elapsed)
-    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0,turbo:false,color:car.color})
+    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0,turbo:false,color:ride.color,cab:!!car.taxi})
     offend(crimes.theft);if(car.police)offend(crimes.theft)
-    toast('Driver thrown out')
+    toast(car.taxi?'Driver thrown out · L for taxi fares':'Driver thrown out')
   },()=>toast('Could not take the car'))
 }
 function interact(){
@@ -785,7 +789,7 @@ function interact(){
   })
   if(v)return w.prompt('E',vehicles[v.type].label,()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
-      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0,turbo:!!v.turbo,color:v.color})
+      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi})
     },()=>toast('Ride unavailable'))
   })
   // Pet an animal only when no vehicle action applies.
@@ -1196,6 +1200,7 @@ function pressKey(e){
   if(down())return
   if(!w.game&&!rescue){
     if(e.code==='KeyJ')return jobs.press()
+    if(e.code==='KeyL')return fares.press()
     if(e.code==='KeyX'&&!cab.riding)jobs.cancel()
     if(e.code==='KeyE'&&p.ride&&action?.key==='U')return dismount()
   }
@@ -1382,11 +1387,12 @@ function loop(now){
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
   objects();fight();if(!cab.tick(dt,acts.boarding(actors.get('me'),elapsed)))move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
+  const fare=fares.tick(dt)
   sound.update(dt,seats.heard(),grounded)
   skids.update(p,!w.game&&enclosed(p.ride))
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else{interact();objective=jobs.tick();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out'}
+  else{interact();objective=jobs.tick()||fare;if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out'}
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();seats.update();view(minutes,dt)
   talk.update(dt)
@@ -1407,5 +1413,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab}
+if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares}
 requestAnimationFrame(loop)

@@ -375,12 +375,12 @@ function roads(t,heightAt,stolen,fallen){
           const type=style.type,color=police?0xf2f4f8:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
           // Every fifth plain car is a green Takso, never a patrol car.
-          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):!police&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
+          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):!walk&&!police&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
           // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
           if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
-          const car={actor,type,police,speed:7,color,pursuit:false,stolen:false,id}
+          const car={actor,type,police,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&type==='Car'&&seed%5===3}
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(police){

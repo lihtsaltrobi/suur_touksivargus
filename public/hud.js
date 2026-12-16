@@ -155,7 +155,7 @@ export function hud(w,city,plugins){
     '<p><kbd>E</kbd> Ride, dismount or enter a marker. Beside another player&rsquo;s vehicle: ride with them<br><kbd>E</kbd> Talk to a pedestrian · <kbd>1</kbd>–<kbd>3</kbd> Reply<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>0</kbd> or <kbd>B</kbd> Fists in the city. Click to punch, right click or <kbd>K</kbd> to kick. Hold <kbd>Z</kbd> on foot to guard and step back to dodge.<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>X</kbd> Leave the current game</p>'+
     '<p>Korter: the purple KORTER door in the office sells a €75 key once, then opens your own private flat. <kbd>B</kbd> Design view · click to place, drag to move · <kbd>R</kbd> Rotate · <kbd>Del</kbd> Delete · <kbd>Z</kbd> Undo · <kbd>Q</kbd>/<kbd>E</kbd> Turn the view · <kbd>Esc</kbd> Back to walking</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom. Tap the map to drop a pin and press <kbd>T</kbd> to order a taxi there. <kbd>E</kbd> or <kbd>X</kbd> gets out early<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off<br><kbd>O</kbd> Phone · Message other players for free. <kbd>Esc</kbd> closes</p>'+
-    '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
+    '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. <kbd>L</kbd> In a stolen Takso: take fares, stop beside the waving walker and drive them to the yellow pin. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
     content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;panel.close();try{localStorage.look=i}catch{}})
@@ -318,15 +318,15 @@ export function hud(w,city,plugins){
         c.fillStyle='white';c.font='700 16px DM';c.fillText(g.manifest.name,56,77+i*27)
       }
     }
-    const pin=w.taxi?.pin
-    if(pin){
+    // The ordered taxi's pin is green, a taxi job's fare or destination yellow.
+    for(const [pin,fill] of [[w.taxi?.pin,'#27c46f'],[!w.game&&w.fares?.pin,'#ffcf21']])if(pin){
       // Off the minimap the pin waits on its rim, in the direction to go.
       let u=X(pin.x),v=Z(pin.z)
       const R=W/2-22,off=Math.hypot(u-W/2,v-H/2)
       const r=large?11:15
       if(!large&&off>R){u=W/2+(u-W/2)*R/off;v=H/2+(v-H/2)*R/off}
       if(large){u=Math.max(r+4,Math.min(W-r-4,u));v=Math.max(r*3+4,Math.min(H-4,v))}
-      c.fillStyle='#27c46f';c.strokeStyle='#152033';c.lineWidth=4
+      c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=4
       c.beginPath();c.moveTo(u,v);c.arc(u,v-r*2,r,Math.PI*.8,Math.PI*.2);c.closePath();c.stroke();c.fill()
       c.fillStyle='#fff';c.beginPath();c.arc(u,v-r*2,r*.4,0,Math.PI*2);c.fill()
     }
