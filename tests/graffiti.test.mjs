@@ -6,6 +6,7 @@ import {join} from 'node:path'
 import {graffiti} from '../server/graffiti.mjs'
 import {solid,local} from '../public/city.js'
 import {wallSpot} from '../public/graffiti.js'
+import {dayMs} from '../public/clock.js'
 
 const p={room:'city',x:0,z:2,y:0,a:0,name:'Andres',look:1}
 const wall=solid(0,-1,8,2,6)
@@ -25,7 +26,7 @@ test('spray meets the near wall, not furniture, windows behind corners or distan
   const hit=wallSpot({...local(9,9.9),y:0,a:Math.PI/4},[window])
   assert.ok(Math.abs((hit.x+hit.z)/Math.SQRT2-7.395)<.001)
 })
-test('tag survives reopening and expires after seven eight-minute days',()=>{
+test('tag survives reopening and expires after seven city days',()=>{
   const tmp=mkdtempSync(join(tmpdir(),'touks-test-')),path=join(tmp,'marks.sqlite')
   let store=graffiti(path)
   try{
@@ -37,7 +38,7 @@ test('tag survives reopening and expires after seven eight-minute days',()=>{
     assert.ok(store.spray(p,tag,1))
     store.close()
     store=graffiti(path)
-    const week=56*60*1000
+    const week=7*dayMs
     assert.equal(store.list(0,0,week-1)[0].text,'Tere Tallinn!')
     assert.equal(store.list(0,0,week-1)[0].color,3)
     assert.deepEqual(store.list(4,0,1),[])
