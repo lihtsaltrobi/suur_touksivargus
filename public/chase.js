@@ -18,13 +18,21 @@ export const bail=30
 
 // The wanted level runs to five stars, ten seconds each.
 export const maxWanted=50
-// Who answers a chase at a given wanted level: patrol officers, then a
-// K-komando squad in a dark van, then KAPO.
+// Who answers a chase at a given wanted level: patrol officers up to three
+// stars, a K-komando squad in a dark van at four, KAPO at five.
 export function response(wanted){
   const stars=Math.ceil(wanted/10)
   if(stars>=5)return {label:'KAPO',officers:4,hp:6,speed:5.5,van:true}
-  if(stars>=3)return {label:'K-KOMANDO',officers:3,hp:5,speed:5,van:true}
+  if(stars>=4)return {label:'K-KOMANDO',officers:3,hp:5,speed:5,van:true}
   return {label:'POLITSEI',officers:Math.max(1,stars),hp:3,speed:4,van:false}
+}
+
+// The wanted level after one more crime. The first crime of a chase is worth
+// a full star; repeating the same crime adds less than switching to another,
+// so the heavy units come only after a long or varied crime spree.
+export function escalate(wanted,crime,lastCrime){
+  const step=wanted<=0?10:crime===lastCrime?4:7
+  return Math.min(maxWanted,wanted+step)
 }
 
 // Where a hit came from, as the screen rotation of the warning arrow:
