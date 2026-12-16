@@ -12,7 +12,7 @@ Open [localhost:8080](http://localhost:8080) in a WebGL 2 browser. Friends on th
 
 ## First minute
 
-You start on the pavement outside Industry62 at Toompuiestee 35. Ride the green Bolt with E, or walk to the red marker a few metres ahead. Both players press E on that marker to join Depot 62. X takes each player back to their own entry position. Walk through the gap under the Industry62 sign for the office. Look for KHB around the back.
+Enter a player name (up to 16 characters), pick a character in the live preview, and press Enter or **Liitu mänguga**. This browser remembers your selection. You start on the pavement outside Industry62 at Toompuiestee 35. Ride the green Bolt with E, or walk to the red marker a few metres ahead. Both players press E on that marker to join Depot 62. X takes each player back to their own entry position. Walk through the gap under the Industry62 sign for the office. Look for KHB around the back.
 
 | Input | Action |
 | --- | --- |

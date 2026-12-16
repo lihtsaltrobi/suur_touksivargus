@@ -142,7 +142,8 @@ function office(tile,plugins){
     cyl(g,ink,x,.17,z,1.76,.05,1.76)
     const gem=orb(g,m.color,x,1.82,z,.74,1.24,.74)
     gem.rotation.z=.35
-    sign(g,m.name,x,2.94,z,2.65,.53,'#182435','#ffffff',true)
+    const label=sign(g,m.name,x,2.94,z,2.65,.53,'#182435','#ffffff',true)
+    label.userData.marker=true
   }
 }
 function landmark(t,x,z,h,name){

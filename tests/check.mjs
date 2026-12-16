@@ -7,11 +7,15 @@ const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--disa
 const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,PORT:'0',HOST:'127.0.0.1',OFFLINE:process.env.LIVE?'':'1'}})
 const url=(await once(server.stdout,'data'))[0].toString().trim().replace(/.*localhost/,'http://127.0.0.1')
 const errors=[]
-async function open(){
+async function open(name='Test Õun',look=0){
   const page=await browser.newPage({viewport:{width:1280,height:800}})
   page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
   page.on('console',m=>{if(!m.text().includes('404')&&!m.text().includes('GL Driver'))console.log(m.text().slice(0,200))})
   await page.goto(url+'/?test')
+  await page.locator('#nickname').fill(name)
+  assert.equal(await page.evaluate(()=>!!window.test),false)
+  await page.locator('#join fieldset label').nth(look).click()
+  await page.locator('#join button').click()
   await page.waitForFunction(()=>window.test?.w.net.online&&test.town.tiles.get('0,0')?.ways.length&&test.actors.size,null,{timeout:15000})
   return page
 }
@@ -47,7 +51,15 @@ console.log(await a.evaluate(()=>[test.w.p,test.renderer.info.render,document.qu
 if(process.env.PREVIEW)await a.screenshot({path:'.test/preview.png'})
 if(process.env.QUICK)process.exitCode=0
 else{
-const b=await open()
+const b=await open('Test Kask',2)
+await b.reload()
+await b.waitForSelector('#nickname')
+assert.equal(await b.locator('#nickname').inputValue(),'Test Kask')
+assert.equal(await b.locator('#join :checked').inputValue(),'2')
+await b.locator('#nickname').press('Enter')
+await b.waitForFunction(()=>window.test?.w.net.online)
+await a.waitForFunction(()=>test.w.others.some(q=>q.look===2))
+console.log('Joined with character and restored profile after reload')
 await a.waitForFunction(()=>test.actors.size===2)
 for(const page of [a,b])await page.waitForFunction(()=>test.w.net.players.length===2)
 assert.ok(await a.evaluate(()=>test.w.distance(test.w.others[0])>1))

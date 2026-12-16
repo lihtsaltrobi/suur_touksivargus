@@ -1,3 +1,42 @@
+.joining>:not(#game,#join,noscript){display:none}
+.joining #game{cursor:default}
+.joining::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0d182bf7,#12203de3 28%,#12203d00 63%)}
+#join{position:absolute;z-index:2;left:8vw;top:50%;transform:translateY(-50%);width:min(380px,38vw);max-height:100dvh;padding:24px 6px;overflow-y:auto;overflow-x:hidden}
+#join .logo{margin:0 0 clamp(28px,6vh,60px) 12px;font-size:min(3.55vw,45px)}
+#join label,#join legend{font-size:15px;letter-spacing:.01em}
+#nickname{width:100%;margin:8px 0 22px;padding:13px 15px;border:2px solid #ffffff47;background:#142039;color:white;font:700 19px DM,Arial;border-radius:12px}
+#nickname::placeholder{color:#acb9ce}
+#join fieldset{margin:0 0 28px;padding:0;border:0;display:flex;gap:8px;min-width:0}
+#join legend{padding:0 0 9px}
+#join fieldset label{flex:1;cursor:pointer;position:relative}
+#join fieldset span{display:grid;place-items:center;gap:7px;padding:13px 0 10px;background:#1a2841;border:2px solid #ffffff30;border-radius:12px;font-size:13px}
+#join fieldset span:before{content:"";width:25px;height:25px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 -4px #17223326}
+#join fieldset input{position:absolute;opacity:0}
+#join fieldset :checked+span{border-color:var(--gold);background:#354054}
+#join fieldset :focus-visible+span,#nickname:focus-visible,#join button:focus-visible{outline:3px solid white;outline-offset:3px}
+#join button{width:100%;background:var(--gold);color:var(--ink);font:1000 21px DM,Arial;padding:14px 0;border-radius:12px;box-shadow:0 4px #bf7911}
+#join button span{margin-left:8px}
+#join button:hover{background:#ffdf60}
+@media(max-width:699px) and (orientation:portrait){
+  .joining::after{background:linear-gradient(0deg,#101d36 25%,#101d36de 40%,transparent 62%)}
+  #join{top:auto;bottom:0;left:5vw;width:90vw;transform:none;padding:15px 6px 24px}
+  #join .logo{font-size:24px;margin:0 0 15px 5px}
+  #join fieldset{margin-bottom:16px}
+  #nickname{padding:8px 12px;margin-bottom:12px}
+  #join fieldset span{padding:8px 0}
+}
+@media(max-width:840px) and (orientation:landscape){
+  #join{left:4vw;width:max(255px,41vw)}
+  #join fieldset{gap:4px}
+}
+@media(max-height:500px),(max-width:699px) and (max-height:700px){
+  #join .logo{display:none}
+  #join{padding-block:12px}
+  #join fieldset{margin-bottom:12px}
+  #join fieldset span{padding:5px 0;gap:3px}
+  #nickname{padding:7px 10px;margin-bottom:10px}
+  #join button{padding:9px 0}
+}
 @font-face{font-family:DM;src:url(vendor/dmsans.ttf)}
 *{box-sizing:border-box}
 :root{--ink:#172233;--gold:#ffca28;--pad:clamp(16px,2.4vw,36px);color:white;font:800 16px DM,Arial}

@@ -168,6 +168,19 @@ export function person(g,look=0){
     const lock=spire(body,i%3?hair:0x503437,.144*Math.sin(a),1.931+.024*(i%4),.15*Math.cos(a),.16,.157,.15)
     lock.rotation.set(.85*Math.cos(a),.15*i,-.88*Math.sin(a))
   }
+  if(look===1){
+    cyl(body,coat,0,1.926,.004,.444,.133,.443)
+    orb(body,coat,0,1.998,.004,.46,.231,.46)
+    orb(body,white,0,2.112,0,.129,.117,.124)
+  }else if(look===2){
+    for(const side of [-1,1])orb(body,ink,.079*side,1.738,-.175,.152,.093,.041)
+    box(body,ink,0,1.756,-.175,.316,.019,.016)
+    orb(body,hair,0,1.95,.208,.252,.24,.247)
+  }else if(look===3){
+    cyl(body,ink,0,1.922,0,.452,.167,.437)
+    orb(body,coat,0,1.999,0,.448,.201,.445)
+    orb(body,ink,0,1.86,-.188,.387,.054,.336)
+  }
   // Folded hood and a diagonal canvas satchel.
   form(body,coat,[[1.246,.155,.095,.205],[1.386,.419,.205,.204],[1.524,.563,.291,.137],[1.584,.441,.246,.13]])
   orb(body,0x885317,0,1.567,.191,.321,.082,.141)

@@ -1,7 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suur Tõuksivargus</title><link rel="stylesheet" href="/style.css"></head>
-<body>
+<body class="joining">
+<form id="join" lang="et" hidden>
+  <div class="logo" aria-label="Suur Tõuksivargus"><span>SUUR</span><i></i><br>TÕUKSIVARGUS</div>
+  <label for="nickname">Mängijanimi</label>
+  <input id="nickname" name="nickname" maxlength="16" placeholder="Sinu nimi" autocomplete="off" spellcheck="false" required>
+  <fieldset>
+    <legend>Tegelane</legend>
+    <label><input type="radio" name="character" value="0"><span>Päike</span></label>
+    <label><input type="radio" name="character" value="1"><span>Roos</span></label>
+    <label><input type="radio" name="character" value="2"><span>Münt</span></label>
+    <label><input type="radio" name="character" value="3"><span>Meri</span></label>
+  </fieldset>
+  <button type="submit">Liitu mänguga <span aria-hidden="true">→</span></button>
+</form>
 <canvas id="game"></canvas>
 <header><div class="logo"><span>SUUR</span><i></i><br>TÕUKSIVARGUS</div>
 <div class="session"><b id="light"></b><span id="online">Connecting</span><em></em><span id="mode">Tallinn</span></div></header>

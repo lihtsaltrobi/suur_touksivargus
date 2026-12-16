@@ -55,7 +55,7 @@ export function hud(w,city,plugins){
     '<p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
-    content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;localStorage.look=i;panel.close()})
+    content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;panel.close();try{localStorage.look=i}catch{}})
   }
   function draw(canvas,large){
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:2.55

@@ -1,5 +1,6 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
 import {city,inside,solid,local} from './city.js'
+import {join} from './join.js'
 import {connect} from './net.js'
 import {hud,toast} from './hud.js'
 
@@ -37,9 +38,11 @@ batch(clouds)
 await document.fonts.load('900 18px DM')
 const plugins=await Promise.all((await (await fetch('/plugins')).json()).map(async id=>({id,...await import('./plugins/'+id+'/index.js')})))
 const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
-const p={...spawn,room:'city',look:Number(localStorage.look||0)&3,ride:'',carry:false,moving:false}
+const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false}
 const stats={health:100,money:250,ammo:90}
-const net=connect(p,receive),outside=group(scene),town=city(outside,plugins)
+const outside=group(scene),town=city(outside,plugins)
+await join({p,scene,town,renderer,camera,sun})
+const net=connect(p,receive)
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
