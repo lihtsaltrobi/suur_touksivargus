@@ -15,10 +15,10 @@ onSetup(()=>{
     motherlode:()=>{applyMotherlode(stats);toast('MOTHERLODE · +€100 000')}
   })
   window.onkeydown=e=>{
-    if(e.repeat)return
+    if(e.repeat||e.target.matches?.('input,textarea,select'))return
     if(e.code==='Escape'&&locked()){releaseMouse();return}
     const plain=!ui.modal&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches?.('input,textarea,select')
-    if(plain&&takeCheat(e.key.toLowerCase(),()=>runKey(e)))return
+    if(plain&&takeCheat(e.key.toLowerCase(),()=>runKey(e),e.timeStamp))return
     runKey(e)
   }
   window.onkeyup=e=>{keys.delete(e.code);w.game?.release?.(e.code)}
