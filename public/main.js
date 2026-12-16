@@ -10,6 +10,7 @@ import {hud,toast,knockout,feed,busted} from './hud.js'
 import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach} from './police.js'
 import {cityMinutes,daylightAt} from './clock.js'
+import * as sound from './sound.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -96,6 +97,7 @@ function damage(amount,by,source='Environment',head=false){
   Object.assign(p,spawn);w.wanted=0;vy=0;toast('Back at Industry62 · −€15')
 }
 function trace(x,y,z,X,Y,Z){
+  sound.shot(Math.hypot(x-p.x,z-p.z))
   const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(x,y,z),new T.Vector3(X,Y,Z)])
   const o=new T.Line(geom,new T.LineBasicMaterial({color:0xffe26b}));scene.add(o)
   setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
@@ -270,6 +272,7 @@ function receiveContact(hit){
   const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
   if(hit.id===net.id&&!p.ride&&!down()&&distance(hit)<2){
     push={...reaction,used:0}
+    sound.thud(hit.strength)
     if(hard){p.fall=hit.at;p.fallAngle=hit.angle;vy=0}
   }else if(typeof hit.id==='string'&&distance(hit)<150){
     const actor=[...town.tiles.values()].flatMap(t=>t.walkers).find(o=>o.id===hit.id)?.actor
@@ -332,11 +335,13 @@ function ride(dt,forward,steer,brake){
     steer,brake,grade,walkers:elapsed>=nextReport?walkers:[],
     onContact({id,x,y,z},hit){
       nextReport=elapsed+.42
+      sound.thud(hit.strength)
       net.send({pos:p,contact:{id,x,y,z}})
       if(typeof id==='string'&&hit.strength>=3)offend(crimes.pedestrian)
       if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
     }
   })
+  sound.thud(impact)
   if(impact>6){
     if(!enclosed(p.ride))dismount(true)
     else{
@@ -546,6 +551,7 @@ function loop(now){
   if(!w.game)town.update(p.x,p.z,net.now()/1000)
   vehicleLook*=Math.exp(-dt*3)
   objects();move(dt);action=null
+  sound.update(dt,p,grounded)
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else interact()

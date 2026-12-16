@@ -87,6 +87,7 @@ button:hover{color:var(--gold)}
 #mini{display:block;width:100%;border-radius:50%}
 #street{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);white-space:nowrap;font-size:14px;padding:6px 16px}
 footer{bottom:var(--pad);right:var(--pad);gap:17px;font-size:14px;padding:10px 15px}
+#sound{display:flex;align-items:center}#sound svg{width:20px;height:20px}#sound[aria-pressed=true] .on,#sound[aria-pressed=false] .off{display:none}
 kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;background:white;color:var(--ink);font:1000 14px DM,Arial;text-align:center;box-shadow:0 2px #acb6bd;margin-right:4px}
 #prompt,#toast,#objective{left:50%;transform:translateX(-50%);pointer-events:none;text-align:center}
 #prompt{bottom:12%;color:var(--ink);border-radius:30px;background:var(--gold);padding:10px 20px 11px 12px;border:3px solid var(--ink);box-shadow:0 4px var(--ink);font-size:17px;font-weight:1000}

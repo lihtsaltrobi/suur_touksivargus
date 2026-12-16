@@ -4,6 +4,7 @@ import {colors} from './art.js'
 import {clockText} from './clock.js'
 import {feedLength} from './feed.js'
 import {pursuit} from './chase.js'
+import {bind,toggle} from './sound.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
@@ -66,6 +67,7 @@ export function hud(w,city,plugins){
     panel.close();dx=dz=0;scaleBy(0);atlas.showModal()
   }
   $('openMap').onclick=$('mapButton').onclick=map
+  bind($('sound'))
   // Zoom stays between .32 and 11 for the wheel, buttons, keys and pinch. Factor 0 resets it.
   const big=$('big'),touches=new Map()
   function scaleBy(f){zoom=f?Math.max(.32,Math.min(11,zoom*f)):4;big.dataset.zoom=zoom}
@@ -102,7 +104,7 @@ export function hud(w,city,plugins){
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Hold <kbd>Space</kbd> at a wall to climb. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
-    '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls</p>'+
+    '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off</p>'+
     '<p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
@@ -173,7 +175,7 @@ export function hud(w,city,plugins){
     c.fillStyle='#fff';c.strokeStyle='#152033';c.lineWidth=4
     c.beginPath();c.moveTo(0,-21);c.lineTo(15,15);c.lineTo(0,9);c.lineTo(-15,15);c.closePath();c.fill();c.stroke();c.restore()
   }
-  return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click()},
+  return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle()},
     get modal(){return panel.open||atlas.open},
     graffiti(send){
       show('Graffiti',`<form id="paint">
