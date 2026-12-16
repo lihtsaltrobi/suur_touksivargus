@@ -154,7 +154,7 @@ export function ride(dt,forward,steer,brake){
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
     if(vehicles[q.ride])traffic.push({...q,type:q.ride})
-    else if(!q.ride&&!p.chill&&!q.chill&&!seatOf(q)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
+    else if(!q.ride&&!q.heli&&!p.chill&&!q.chill&&!seatOf(q)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const oldX=p.x,oldZ=p.z

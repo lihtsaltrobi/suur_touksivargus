@@ -1,0 +1,68 @@
+// B933: the player-flown helicopter "Kiil K-2" (a fictional make). Pure flight
+// and landing rules, shared by the game, the server and the tests.
+import {project} from './projection.js'
+
+// The pad stands at the real Linnahall heliport by the harbour, on open land.
+const [x,z]=project([24.7594,59.4475])
+export const helipad={x,z,a:-Math.PI/4}
+export const heli={speed:22,back:8,climb:6,sink:5,turn:1.1,spinUp:2.6,ceiling:150,
+  land:3,skid:6,bump:9,crash:12,flare:6}
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
+
+export const craft=(at)=>({x:at.x,y:at.y??0,z:at.z,a:at.a??0,vx:0,vy:0,vz:0,spin:0,landed:true,turnRate:0})
+
+// One step. input {forward,turn,rise} in -1…1, ground(x,z) the floor or roof
+// under the craft, blocked(x,y,z) whether a building fills that point.
+// Returns 'crash', 'bump' (too hard a touchdown or a wall), 'land' or ''.
+export function stepHeli(h,{forward=0,turn=0,rise=0},dt,ground,blocked){
+  // The rotor spins up on the ground before it lifts; no lift below full speed.
+  h.spin=Math.min(1,h.spin+dt/heli.spinUp)
+  const floor=ground(h.x,h.z)
+  if(h.landed){
+    h.vx=h.vz=h.vy=0;h.y=floor;h.turnRate=0
+    if(rise>0&&h.spin>=1){h.landed=false;h.vy=1}
+    return ''
+  }
+  h.turnRate+=(turn*heli.turn-h.turnRate)*(1-Math.exp(-dt*3))
+  h.a+=h.turnRate*dt
+  // Gentle arcade: velocity eases towards what the stick asks for.
+  const sin=Math.sin(h.a),cos=Math.cos(h.a),want=forward>0?forward*heli.speed:forward*heli.back,ease=1-Math.exp(-dt*1.1)
+  h.vx+=(-sin*want-h.vx)*ease;h.vz+=(-cos*want-h.vz)*ease
+  // Near the ground the descent eases off, so holding Shift sets it down softly.
+  const high=h.y-floor,sink=high<heli.flare?heli.land*.8:heli.sink
+  h.vy+=((rise>0?rise*heli.climb:rise*sink)-h.vy)*(1-Math.exp(-dt*2.5))
+  let event=''
+  for(const [axis,v] of [['x','vx'],['z','vz']]){
+    const next={x:h.x,z:h.z,[axis]:h[axis]+h[v]*dt}
+    if(!blocked(next.x,h.y,next.z)){h[axis]=next[axis];continue}
+    if(Math.abs(h[v])>=heli.crash)return 'crash'
+    h[v]*=-.3;event='bump'
+  }
+  h.y+=h.vy*dt
+  if(h.y>floor+heli.ceiling){h.y=floor+heli.ceiling;h.vy=Math.min(0,h.vy)}
+  const ground2=ground(h.x,h.z)
+  if(h.y<=ground2)return touchdown(h,ground2)||event
+  return event
+}
+// Landing only at low vertical and ground speed; harder bounces, hardest wrecks.
+export function touchdown(h,floor){
+  const down=Math.max(0,-h.vy),across=Math.hypot(h.vx,h.vz)
+  h.y=floor
+  if(down>heli.bump||across>heli.crash*1.5)return 'crash'
+  if(down<=heli.land&&across<=heli.skid){Object.assign(h,{vx:0,vy:0,vz:0,landed:true,turnRate:0});return 'land'}
+  h.vy=down*.35+1;h.vx*=.5;h.vz*=.5
+  return 'bump'
+}
+export const canLeave=h=>!!h?.landed
+// Visual tilt: nose down when flying forward, a bank into the turn.
+export function tilt(h){
+  const sin=Math.sin(h.a),cos=Math.cos(h.a),ahead=-(h.vx*sin+h.vz*cos)
+  return {p:clamp(-ahead/heli.speed*.3,-.3,.3),r:clamp(h.turnRate*.25,-.3,.3)}
+}
+// The snapshot field others draw: rotor speed and tilt, finite and bounded.
+export function validHeli(o){
+  if(!o||typeof o!=='object'||![o.s,o.p,o.r].every(Number.isFinite))return undefined
+  return {s:clamp(o.s,0,1),p:clamp(o.p,-.5,.5),r:clamp(o.r,-.5,.5)}
+}
+// The shared parked craft in the city state: where it stands and who flies it.
+export const validCraft=o=>!!o&&[o.x,o.y,o.z,o.a].every(Number.isFinite)&&(o.owner===undefined||Number.isSafeInteger(o.owner))&&Object.keys(o).every(k=>['x','y','z','a','owner'].includes(k))

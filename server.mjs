@@ -25,6 +25,7 @@ import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
 import {skiing} from './public/ski.js'
 import {attacks,validCover} from './public/cover-rules.js'
+import {validHeli} from './public/heli-rules.js'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -139,6 +140,8 @@ sockets.on('connection',s=>{
         // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
         hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
         drone:p.chill?undefined:droneOf(m.pos),
+        // B933: a helicopter pilot's rotor and tilt, only on foot in the city.
+        heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
         safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
         // B916: when the sender took this snapshot, in synced server time, for interpolation.
         t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
@@ -197,7 +200,7 @@ sockets.on('connection',s=>{
     if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=nextContact){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
-      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.ride&&!q.seat&&now-(q.fall||0)>=1650)
+      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.ride&&!q.seat&&!q.heli&&now-(q.fall||0)>=1650)
       if(target&&[target.x,target.y,target.z].every(Number.isFinite)){
         const hit=contact({...p,speed:m.pos.speed},target,.4)
         if(hit){

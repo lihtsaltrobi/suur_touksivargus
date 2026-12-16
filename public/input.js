@@ -30,7 +30,7 @@ export function look(dx,dy){
   if(copter.flying)return copter.look(-dx*.004,dy*.004)
   const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow
-  if(p.ride||p.seat)G.vehicleLook=T.MathUtils.clamp(G.vehicleLook-dx*.005,-2.8,2.8)
+  if(p.ride||p.seat||G.heli)G.vehicleLook=T.MathUtils.clamp(G.vehicleLook-dx*.005,-2.8,2.8)
   else p.a-=dx*.005
   G.pitch=T.MathUtils.clamp(G.pitch+dy*.004,highest(),.84)
 }
@@ -97,11 +97,12 @@ onSetup(()=>{
 export function trigger(on){
   if(!on){G.fireHeld=false;return}
   if(copter.flying)return copter.drop()
+  if(G.heli)return
   if(w.fists&&!w.game)blow('punch')
   else{G.fireHeld=true;shoot()}
 }
 export function aim(on){
-  if(copter.flying)return
+  if(copter.flying||G.heli)return
   if(w.fists&&!w.game){if(on)blow('kick')}
   else G.aimHeld=on
 }

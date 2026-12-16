@@ -86,6 +86,7 @@ export function contacts(){
 }
 export function move(dt){
   p.climb=false
+  if(G.heli){p.moving=false;return} // B933: heli.js flies the player
   if(!w.game)contacts()
   else{G.push=null;reactions.clear()}
   if(down()||G.rescue||p.seat||holding(town,p)){p.moving=false;return}
@@ -171,7 +172,7 @@ export function move(dt){
 }
 export function spacePeople(){
   if(w.game)return
-  const others=w.others.filter(q=>!q.ride&&!seatOf(q)&&distance(q)<65)
+  const others=w.others.filter(q=>!q.ride&&!q.heli&&!seatOf(q)&&distance(q)<65)
   for(const chase of chases.values())for(const o of chase.officers)if(distance(o.position)<65)others.push(o.position)
   const people=[]
   for(const o of G.officers)if(distance(o.position)<65)people.push(o.position)

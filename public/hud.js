@@ -2,6 +2,7 @@ import {workshop} from './jobs.js'
 import {weapons,grenade,drone,armory} from './weapons.js'
 import {statue} from './dish.js'
 import {open as marketOpen,square} from './market-rules.js'
+import {helipad} from './heli-rules.js'
 import {start as runStart} from './run-rules.js'
 import {shop} from './errand-rules.js'
 import {halls} from './mayors.js'
@@ -328,6 +329,7 @@ export function hud(w,city,plugins){
       if(large||Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
     }
     dot(armory.x,armory.z,'#ff6a4d',large?'Relvapood':'',large?8:11)
+    dot(helipad.x,helipad.z,'#ffb400',large?'Kopteriplats':'',large?8:10) // B933
     if(marketOpen(Date.now()))dot(square.x,square.z,'#e5484d',large?'Jõuluturg':'',large?9:11)
     if(large||Math.hypot(shop.x-x,shop.z-z)<70)dot(shop.x,shop.z,'#3ddc97',large?'Toidupood':'',8)
     if(large||Math.hypot(runStart.x-x,runStart.z-z)<70)dot(runStart.x,runStart.z,'#ff5fa2',large?'Linnajooks':'',8)
