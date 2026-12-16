@@ -9,6 +9,7 @@ import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,w
 import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness} from './game.js'
 import {dismount} from './rides.js'
 import {damage,placeBody} from './wounds.js'
+import {track,remote} from './interp.js'
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -43,7 +44,19 @@ export function fromStation(){
   if(distance(home)<260&&distance(home)>30)return exitSpot(home,town.current(home.x,home.z)?.ways||[],G.walls)
   return arrivalSpot(town.current(p.x,p.z)?.ways||[],p,G.walls)
 }
-export function showChase(by,units,van){
+// B916: officers and the van from a chase report stamped with the sender's clock
+// go through a snapshot track like players do; unstamped ones chase the report.
+const follow=(o,u,t)=>{
+  if(!Number.isFinite(t))return
+  if(o.userData.track&&o.userData.unit!==u.id)o.userData.track=null
+  o.userData.unit=u.id;(o.userData.track??=track({behind:150})).push({...u,t})
+}
+const place=(o,u,f,dt)=>{
+  const at=remote.on&&o.userData.track?.step(net.clock()-o.userData.track.behind,dt)
+  if(at){o.position.set(at.x,at.y,at.z);o.rotation.y=at.a}
+  else{o.position.lerp(new T.Vector3(u.x,u.y,u.z),f);o.rotation.y=u.a}
+}
+export function showChase(by,units,van,t){
   let mirror=chases.get(by)
   if(!mirror){mirror={officers:[],van:null,until:0};chases.set(by,mirror)}
   mirror.until=G.elapsed+1.5
@@ -56,7 +69,7 @@ export function showChase(by,units,van){
       dress(o,u.label,u.armour)
       o.position.set(u.x,u.y,u.z);mirror.officers[i]=o
     }
-    o.userData.target=u
+    o.userData.target=u;follow(o,u,t)
   })
   if(van&&!mirror.van){
     const o=group(outside);vehicle(o,'Van',0x15171c)
@@ -64,7 +77,7 @@ export function showChase(by,units,van){
     o.position.set(van.x,van.y,van.z);mirror.van=o
   }
   if(!van&&mirror.van){dispose(mirror.van);mirror.van=null}
-  if(mirror.van)mirror.van.userData.target=van
+  if(mirror.van){mirror.van.userData.target=van;follow(mirror.van,{...van,id:'van'},t)}
 }
 export function tidyChases(dt){
   for(const [by,mirror] of chases){
@@ -74,10 +87,10 @@ export function tidyChases(dt){
     const f=1-Math.exp(-8*dt)
     for(const o of mirror.officers){
       const u=o.userData.target
-      o.position.lerp(new T.Vector3(u.x,u.y,u.z),f);o.rotation.y=u.a
+      place(o,u,f,dt)
       if(u.down!=null)(o.userData.fall??=tumble())(o,u.down);else o.userData.animate(G.elapsed,true)
     }
-    if(mirror.van){const v=mirror.van.userData.target;mirror.van.position.lerp(new T.Vector3(v.x,v.y,v.z),f);mirror.van.rotation.y=v.a}
+    if(mirror.van)place(mirror.van,mirror.van.userData.target,f,dt)
   }
 }
 let chaseReport=0,chaseSent=false
@@ -91,7 +104,7 @@ export function reportChase(){
   const active=units.length>0||!!van
   if(!active&&!chaseSent)return
   chaseSent=active
-  net.emit({police:units,van})
+  net.emit({police:units,van,t:net.clock()})
 }
 export const allOfficers=()=>G.officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
 // One hit on an officer of this client's chase. An officer takes several
@@ -276,7 +289,7 @@ export function police(dt){
   if(held.busted)arrest()
 }
 // Other players' chase reports, and their hits on this client's officers through its mirrors.
-onEvent(160,(e,by)=>{if(Array.isArray(e.police))showChase(by,e.police,e.van)})
+onEvent(160,(e,by)=>{if(Array.isArray(e.police))showChase(by,e.police,e.van,e.t)})
 onEvent(170,e=>{if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)))})
 onFrame(400,dt=>police(dt))
 onFrame(410,dt=>tidyChases(dt))

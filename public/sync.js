@@ -8,10 +8,21 @@ import {fightPose} from './fists.js'
 import {cab as taxiCar} from './taxi.js'
 import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
-import {G,onFrame,p,w,net,scene,slope,acts,copter,distance,cover,floor} from './game.js'
+import {G,onFrame,testApi,p,w,net,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
+import {track,remote} from './interp.js'
 
 const {actors}=G
+// B916: each other player's snapshot track, drawn ~100 ms behind the synced clock.
+export const tracks=new Map()
+let frame=0
+// Where to draw another player this frame, or null to fall back to the newest packet.
+function smoothed(q){
+  let k=tracks.get(q.id)
+  if(!k)tracks.set(q.id,k=track())
+  if(Number.isFinite(q.t))k.push(q)
+  return remote.on&&k.list.length?k.step(net.clock()-k.behind,frame):null
+}
 
 export function updateBar(o,hp){
   if(o.hp===hp)return
@@ -23,8 +34,9 @@ export function updateBar(o,hp){
   ctx.fillRect(12,10,(canvas.width-24)*hp/100,canvas.height-20)
   map.needsUpdate=true
 }
-export function syncActors(){
+export function syncActors(dt){
   const online=new Set()
+  frame=dt
   for(const q of [p,...w.others]){
     const id=q===p?'me':q.id
     online.add(id)
@@ -54,11 +66,13 @@ export function syncActors(){
     }
     if(o.bar)updateBar(o,q.health??100)
     if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
-    o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
-    o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
+    const at=q===p?null:smoothed(q),a=at?at.a:q.a
+    o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:a
+    if(at)o.position.set(at.x,at.y,at.z)
+    else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
     if(q.ride&&q.room==='city'&&!skiing(q.ride)){
-      const pitch=roadPitch(q.ride,o.position.x,o.position.z,q.a,floor)
-      o.rotation.set(pitch,q.a,0,'YXZ')
+      const pitch=roadPitch(q.ride,o.position.x,o.position.z,a,floor)
+      o.rotation.set(pitch,a,0,'YXZ')
     }
     // A fall or a stunt starts from straight forearms, even straight out of a guard.
     if(o.pose){o.body?.userData.joints.forearms.forEach(f=>f.rotation.set(0,0,0));o.pose(o.body,age)}
@@ -82,6 +96,7 @@ export function syncActors(){
     acts.play(o,q,G.elapsed)
     slope.pose(o,q)
   }
+  for(const id of tracks.keys())if(!online.has(id))tracks.delete(id)
   for(const [id,o] of actors)if(!online.has(id)){
     // Someone who is still online has stepped into a minigame's marker.
     if(!w.game&&o.snap?.room==='city'&&net.players.some(q=>q.id===id))acts.depart(o,G.elapsed)
@@ -94,4 +109,5 @@ export function syncActors(){
     if(d?.ride)sit(actors.get(q===p?'me':q.id),actors.get(d===p?'me':d.id),d.ride,s.at,G.elapsed)
   }
 }
-onFrame(470,()=>syncActors())
+onFrame(470,dt=>syncActors(dt))
+testApi({remote,tracks})

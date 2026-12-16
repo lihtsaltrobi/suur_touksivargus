@@ -111,6 +111,8 @@ sockets.on('connection',s=>{
     if(!m || typeof m!=='object')return
     // B878: an attack ends the attacker's own protection.
     if(p.room==='city'&&attacks(m)){attacked=now;p.safe=undefined}
+    // B916: clock sync for snapshot stamps.
+    if(Number.isFinite(m.ping))send(s,{pong:m.ping,time:now})
     if(m.toggleChill===true&&p.room==='city'&&!p.changing)p.changing=now+5000
     if(m.pos){
       const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
@@ -136,6 +138,8 @@ sockets.on('connection',s=>{
         hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
         drone:p.chill?undefined:droneOf(m.pos),
         safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
+        // B916: when the sender took this snapshot, in synced server time, for interpolation.
+        t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
         // B848: when this player started eating, so the plate shows for everyone in the room.

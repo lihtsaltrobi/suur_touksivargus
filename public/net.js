@@ -1,11 +1,19 @@
 export function connect(player,event,onContact,notice){
-  let socket,next=0,offset=0
-  const queue=new Map()
+  let socket,next=0,offset=0,synced=null
+  const queue=new Map(),pongs=[],out={at:0},inbox={at:0}
+  // B916: test hook. net.lag={ms,jitter} delays every message both ways, in order like TCP.
+  const later=(q,fn)=>{
+    if(!net.lag)return fn()
+    q.at=Math.max(q.at,Date.now()+net.lag.ms+(Math.random()*2-1)*(net.lag.jitter||0))
+    setTimeout(fn,q.at-Date.now())
+  }
   const net={id:0,tags:[],players:[],rooms:{},online:false,
     now:()=>Date.now()+offset,
+    // B916: server time from the fastest recent ping, steadier than now() for snapshot stamps.
+    clock:()=>Date.now()+(synced??offset),
     get state(){return net.rooms[player.room]?.values||{}},
-    send(data){if(socket.readyState===1)socket.send(JSON.stringify(data))},
-    update(){net.send({pos:player})},
+    send(data){const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1)socket.send(text)})},
+    update(){net.send({pos:{...player,t:net.clock()}})},
     change(change,ok,fail){
       const seq=++next
       if(!net.online)return fail?.()
@@ -23,41 +31,48 @@ export function connect(player,event,onContact,notice){
       for(const q of queue.values())q.fail?.()
       queue.clear();setTimeout(open,1200)
     }
-    socket.onmessage=({data})=>{
-      const m=JSON.parse(data)
-      if(m.time)offset=m.time-Date.now()
-      if(m.id){if(!net.id&&m.slot&&net.spread!==false){
-        const offset=(m.slot%4)*1.45
-        player.x+=offset;player.z-=offset
-      }
-      net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;net.update()}
-      if(m.players){
-        net.players=m.players
-        const me=m.players.find(q=>q.id===net.id)
-        player.chill=!!me?.chill
-        player.changing=me?.changing||0
-      }
-      if(player.room==='city'){
-        if(m.pop)event({pop:m.pop},null)
-        if(m.tumble&&!player.chill&&!player.ride&&!player.seat)player.fall=net.now()
-      }
-      if(m.air)net.air?.(m.air)
-      if(m.tags)net.tags=m.tags
-      if(m.sprayResult)notice(m.sprayResult)
-      if(m.apartment)net.apartment=m.apartment
-      if(m.state){
-        net.rooms[m.key]=m.state
-        if(m.retry||m.by===net.id){
-          const seq=m.retry||m.seq,q=queue.get(seq)
-          queue.delete(seq)
-          if(m.key===player.room)(m.retry?q?.fail:q?.ok)?.()
-        }
-      }
-      if(m.dm||m.dmFail!=null)net.onDirect?.(m)
-      if(m.contact&&player.room==='city')onContact?.(m.contact)
-      if(m.strike&&player.room==='city')net.onStrike?.(m.strike)
-      if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
-    }
+    socket.onmessage=({data})=>later(inbox,()=>receive(data))
   }
-  open();setInterval(net.update,60);return net
+  function receive(data){
+    const m=JSON.parse(data)
+    if(m.time)offset=m.time-Date.now()
+    if(m.pong){
+      const rtt=Date.now()-m.pong
+      pongs.push({rtt,offset:m.time+rtt/2-Date.now()});if(pongs.length>6)pongs.shift()
+      synced=pongs.reduce((u,v)=>v.rtt<u.rtt?v:u).offset
+    }
+    if(m.id){if(!net.id&&m.slot&&net.spread!==false){
+      const offset=(m.slot%4)*1.45
+      player.x+=offset;player.z-=offset
+    }
+    net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;net.update()}
+    if(m.players){
+      net.players=m.players
+      const me=m.players.find(q=>q.id===net.id)
+      player.chill=!!me?.chill
+      player.changing=me?.changing||0
+    }
+    if(player.room==='city'){
+      if(m.pop)event({pop:m.pop},null)
+      if(m.tumble&&!player.chill&&!player.ride&&!player.seat)player.fall=net.now()
+    }
+    if(m.air)net.air?.(m.air)
+    if(m.tags)net.tags=m.tags
+    if(m.sprayResult)notice(m.sprayResult)
+    if(m.apartment)net.apartment=m.apartment
+    if(m.state){
+      net.rooms[m.key]=m.state
+      if(m.retry||m.by===net.id){
+        const seq=m.retry||m.seq,q=queue.get(seq)
+        queue.delete(seq)
+        if(m.key===player.room)(m.retry?q?.fail:q?.ok)?.()
+      }
+    }
+    if(m.dm||m.dmFail!=null)net.onDirect?.(m)
+    if(m.contact&&player.room==='city')onContact?.(m.contact)
+    if(m.strike&&player.room==='city')net.onStrike?.(m.strike)
+    if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
+  }
+  const ping=()=>net.send({ping:Date.now()})
+  open();setInterval(net.update,60);setInterval(ping,2000);setTimeout(ping,300);return net
 }
