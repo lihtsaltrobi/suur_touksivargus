@@ -575,7 +575,7 @@ export function city(root,plugins){
         if(tiles.get(key)!==t){d.close?.();return}
         if(layer==='tile'){t.rails=d.rails||[];t.trams=d.trams||[];t.stops=d.stops||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.ponds=d.ponds||[];t.places=d.places||[]}
         if(layer==='tile'&&!t.osm)t.ways=d.ways
-        if(layer==='tile')t.sources.tile=d.blocks
+        if(layer==='tile'){t.sources.tile=d.blocks;t.sources.ways=d.ways}
         if(layer==='photo')t.img=d
         if(layer==='houses'){t.sources.houses=d;t.lod=true}
         if(layer==='live'){
