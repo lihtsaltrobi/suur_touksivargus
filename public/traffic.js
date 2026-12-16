@@ -1,6 +1,20 @@
 // Ambient traffic routes. Everything here is a pure function of the street
 // data and time, so every client computes the same cars and walkers.
 
+// Body style and paint of a traffic car, picked from its id. Sports cars are rare.
+const paints={
+  Sport:[0xe01f26,0xffc800,0xf26a1b,0x1d1f24],
+  SUV:[0x2f4a3c,0x3a3f47,0xd9dde0,0x6b2230],
+  Estate:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468]
+}
+export function bodywork(id){
+  let h=7
+  for(const c of id)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0
+  h=Math.imul(h^h>>>15,0x2c1b3c6d)>>>0;h^=h>>>13
+  const n=(h>>>0)%16,type=n===0?'Sport':n<4?'SUV':n<8?'Estate':'Car'
+  return {type,color:paints[type]?.[(h>>>8)%4]}
+}
+
 const key=([x,z])=>x+','+z
 const unit=(a,b)=>{
   const len=Math.hypot(b[0]-a[0],b[1]-a[1])

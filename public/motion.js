@@ -3,7 +3,10 @@ export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
   Moto:{speed:31,r:.42,length:.74,accel:8,wheelbase:1.5,label:'Ride motorbike'},
   Van:{speed:18,r:1,length:1.41,accel:3.6,wheelbase:3,label:'Drive van'},
-  Car:{speed:25,r:.95,length:1.27,accel:5.8,wheelbase:2.7,label:'Drive car'}
+  Car:{speed:25,r:.95,length:1.27,accel:5.8,wheelbase:2.7,label:'Drive car'},
+  Sport:{speed:50,r:.95,length:1.3,accel:11,wheelbase:2.6,brake:14,grip:11,label:'Drive sports car'},
+  SUV:{speed:22,r:1,length:1.35,accel:4.8,wheelbase:2.9,offRoad:.85,label:'Drive SUV'},
+  Estate:{speed:23,r:.95,length:1.4,accel:4.6,wheelbase:2.85,label:'Drive estate'}
 }
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 // surface is 1 on a road; off it (grass, sand, verges) the top speed and
@@ -15,7 +18,7 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface
   const braking=brake||throttle*v<0
   if(braking||!throttle){
-    const drag=(braking?10:1.1+.003*v*v)*(2-surface)
+    const drag=(braking?spec.brake||10:1.1+.003*v*v)*(2-surface)
     v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*drag)
   }else{
     v+=throttle*spec.accel*surface*dt*(1-.48*Math.abs(v)/limit)
@@ -26,7 +29,7 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   // Smooth the front wheel, then limit lateral acceleration in tight turns.
   p.steer=(p.steer||0)+(clamp(steer,-1,1)-(p.steer||0))*(1-Math.exp(-9*dt))
   const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase
-  const grip=8/Math.max(1,Math.abs(p.speed))
+  const grip=(spec.grip||8)/Math.max(1,Math.abs(p.speed))
   if(p.ride==='Moto'){
     // Bank into the turn, then derive curvature from the lateral acceleration.
     const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)

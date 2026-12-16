@@ -283,6 +283,69 @@ export function vehicle(g,type,color=0x3458ee,wear=0){
   }
   return o
 }
+function wheels(o,track,axle,size,spokes){
+  for(const d of [-1,1])for(const q of [-1,1]){
+    cyl(o,ink,d*track,size/2,q*axle,size,.26,size).rotation.z=1.57
+    cyl(o,0xdce9f6,d*track,size/2,q*axle,size*.67,.274,size*.67).rotation.z=1.57
+    cyl(o,0x444253,d*track,size/2,q*axle,size*.57,.284,size*.57).rotation.z=1.57
+    for(let i=0;i<spokes;i++)box(o,0xdce9f6,d*(track+.14),size/2,q*axle,.024,size*.59,.05).rotation.x=i*Math.PI/spokes
+  }
+}
+const glass=0x323d61
+const bodies={
+  // A low mid-engined wedge with a rear wing.
+  Sport(o,color){
+    form(o,color,[[.15,1.8,4.3],[.32,1.98,4.5],[.56,1.96,4.34],[.76,1.8,3.5,.3]],-8)
+    form(o,glass,[[.7,1.62,2.5,.25],[1.1,1.2,1.05,.35]],-8)
+    form(o,color,[[1.08,1.24,1.1,.36],[1.15,1.1,.85,.36]],-8)
+    box(o,ink,0,.2,-2.2,1.7,.1,.12);box(o,ink,0,.3,2.2,1.5,.2,.12)
+    box(o,color,0,1.04,2,1.84,.05,.34)
+    for(const d of [-1,1]){
+      box(o,ink,d*.7,.88,1.98,.06,.3,.2)
+      box(o,ink,d*.97,.5,.62,.06,.24,.62)
+      box(o,ink,d*.97,.2,0,.06,.1,2)
+      box(o,color,d*.95,.84,-.6,.2,.11,.16)
+      box(o,white,d*.66,.56,-2.14,.46,.07,.12).rotation.y=d*-.2
+      for(const x of [.48,.74])cyl(o,0xff3638,d*x,.58,2.16,.17,.06,.17).rotation.x=1.57
+      cyl(o,0xdce9f6,d*.2,.3,2.27,.11,.08,.11).rotation.x=1.57
+    }
+    wheels(o,.91,1.34,.69,5)
+  },
+  // Tall and upright on big wheels, with roof rails and a spare wheel.
+  SUV(o,color){
+    form(o,color,[[.4,1.88,4.4],[.56,2,4.55],[1.02,2,4.5],[1.16,1.9,4.3]],-8)
+    form(o,glass,[[1.12,1.86,3.3,.42],[1.74,1.64,2.75,.5]],-8)
+    form(o,color,[[1.7,1.68,2.85,.5],[1.82,1.56,2.65,.5]],-8)
+    box(o,ink,0,.47,0,2.02,.16,4.3)
+    box(o,ink,0,.86,-2.26,.95,.26,.06)
+    for(const d of [-1,1]){
+      box(o,ink,d*.7,1.9,.5,.06,.06,2.2)
+      box(o,color,d*.9,1.43,.95,.1,.62,.16)
+      box(o,color,d*1.02,1.24,-.75,.2,.18,.16)
+      box(o,white,d*.74,.88,-2.25,.36,.24,.07)
+      box(o,0xff3638,d*.84,.98,2.25,.22,.36,.07)
+    }
+    cyl(o,ink,0,1.02,2.34,.72,.2,.72).rotation.x=1.57
+    cyl(o,0xdce9f6,0,1.02,2.36,.38,.2,.38).rotation.x=1.57
+    wheels(o,.93,1.42,.84,4)
+  },
+  // A long, plain estate with the roof carried to the tailgate.
+  Estate(o,color){
+    form(o,color,[[.22,1.78,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],-8)
+    form(o,glass,[[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6]],-8)
+    form(o,color,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],-8)
+    box(o,ink,0,.6,-2.33,.8,.18,.05);box(o,ink,0,.36,0,1.93,.09,4.6)
+    for(const d of [-1,1]){
+      for(const z of [.5,1.5])box(o,color,d*.82,1.15,z,.08,.52,.11).rotation.z=d*.26
+      box(o,ink,d*.62,1.5,.6,.05,.05,2.1)
+      box(o,color,d*.92,.98,-.72,.22,.13,.17)
+      box(o,white,d*.64,.64,-2.32,.42,.18,.06)
+      box(o,0xd2262c,d*.82,.78,2.32,.2,.34,.06)
+    }
+    box(o,white,0,.6,2.34,.5,.12,.03)
+    wheels(o,.88,1.42,.68,4)
+  }
+}
 function model(g,type,color){
   const o=group(g)
   if(type==='Bolt'){
@@ -328,6 +391,10 @@ function model(g,type,color){
       }
     }
     return bake(o,'Van')
+  }else if(bodies[type]){
+    const key=type+color
+    if(!models.has(key))bodies[type](o,color)
+    return bake(o,key)
   }else{
     const key='car'+color
     if(models.has(key))return bake(o,key)

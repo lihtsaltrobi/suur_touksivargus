@@ -1,4 +1,5 @@
 import {validLayout} from '../public/plugins/home/layout.js'
+import {vehicles} from '../public/motion.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.
 export function bounded(value,depth=0){
@@ -11,12 +12,13 @@ export function bounded(value,depth=0){
 // Player names are drawn by other clients: drop control and format characters (bidi, zero-width), collapse spaces, keep 16 code points.
 export const playerName=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,'').replace(/\s+/g,' ').trim()].slice(0,16).join('').trim():''
 const point=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.max(Math.abs(o.x),Math.abs(o.z))<500000
+export const validColor=c=>Number.isInteger(c)&&c>=0&&c<=0xffffff
 export function validState(room,v){
   if(!bounded(v)||JSON.stringify(v).length>24000)return false
   if(room==='city')return Object.entries(v).every(([key,o])=>point(o)&&(
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
-    key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&['Car','Bolt','Van','Moto'].includes(o.type)&&
-      (o.wear===undefined||[0,1,2,3].includes(o.wear))&&Number.isFinite(o.a)))
+    key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&Object.hasOwn(vehicles,o.type)&&
+      (o.wear===undefined||[0,1,2,3].includes(o.wear))&&(o.color===undefined||validColor(o.color))&&Number.isFinite(o.a)))
   if(room==='home')return validLayout(v)
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&
     (v.teams===undefined||v.teams&&Object.values(v.teams).every(t=>t===0||t===1))&&Number.isFinite(v.end)&&

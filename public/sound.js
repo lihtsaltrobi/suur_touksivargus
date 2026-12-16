@@ -7,7 +7,10 @@ export const profiles={
   Bolt:{wave:'triangle',twin:1.5,idle:190,top:880,gears:1,cutoff:2600,quiet:.025,loud:.1},
   Moto:{wave:'square',twin:1.01,idle:58,top:235,gears:5,cutoff:1400,quiet:.05,loud:.15},
   Car:{wave:'sawtooth',twin:.5,idle:44,top:150,gears:4,cutoff:650,quiet:.08,loud:.2},
-  Van:{wave:'sawtooth',twin:.5,idle:36,top:118,gears:4,cutoff:480,quiet:.09,loud:.2}
+  Van:{wave:'sawtooth',twin:.5,idle:36,top:118,gears:4,cutoff:480,quiet:.09,loud:.2},
+  Sport:{wave:'sawtooth',twin:1.01,idle:55,top:260,gears:6,cutoff:1500,quiet:.09,loud:.24},
+  SUV:{wave:'sawtooth',twin:.5,idle:38,top:130,gears:4,cutoff:540,quiet:.09,loud:.21},
+  Estate:{wave:'square',twin:.5,idle:40,top:132,gears:5,cutoff:420,quiet:.08,loud:.18}
 }
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const share=(type,speed)=>clamp(Math.abs(speed||0)/vehicles[type].speed,0,1)

@@ -1,5 +1,5 @@
 import {appearance} from './public/appearance.js'
-import {contact} from './public/motion.js'
+import {contact,vehicles} from './public/motion.js'
 import http from 'node:http'
 import {readFile,readdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
@@ -10,7 +10,7 @@ import {graffiti} from './server/graffiti.mjs'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
-import {bounded,validState,playerName} from './server/state.mjs'
+import {bounded,validState,validColor,playerName} from './server/state.mjs'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -90,8 +90,9 @@ sockets.on('connection',s=>{
       if(!['city',...plugins].includes(r)||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
       const profile=m.pos.profile
       p.profile=profile?appearance(profile):undefined
-      Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:['Bolt','Car','Van','Moto'].includes(ride)?ride:'',
+      Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:typeof ride==='string'&&Object.hasOwn(vehicles,ride)?ride:'',
         health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
+        color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
         lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,

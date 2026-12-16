@@ -1,0 +1,48 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {vehicles,controls,offRoad} from '../public/motion.js'
+import {enclosed} from '../public/physics.js'
+import {profiles} from '../public/sound.js'
+import {bodywork} from '../public/traffic.js'
+import {validState} from '../server/state.mjs'
+
+function topSpeed(ride,surface=1){
+  const p={ride,speed:0}
+  for(let i=0;i<2400;i++)controls(p,1,0,false,1/60,0,surface)
+  return p.speed
+}
+test('the sports car is twice as fast as the car and the fastest vehicle',()=>{
+  assert.ok(Math.abs(topSpeed('Sport')/topSpeed('Car')-2)<.05)
+  for(const type in vehicles)if(type!=='Sport')assert.ok(vehicles.Sport.speed>vehicles[type].speed)
+})
+test('the SUV keeps more of its speed off the road than the car',()=>{
+  const grass=type=>topSpeed(type,vehicles[type].offRoad||offRoad)
+  assert.ok(grass('SUV')>grass('Car'))
+  assert.ok(topSpeed('SUV')<topSpeed('Car'))
+})
+test('every vehicle has a sound, and only two-wheelers are open',()=>{
+  for(const type in vehicles){
+    assert.ok(profiles[type],type)
+    assert.equal(enclosed(type),type!=='Bolt'&&type!=='Moto')
+  }
+  assert.equal(enclosed(''),false)
+  assert.equal(enclosed('toString'),false)
+})
+test('traffic mixes body styles the same way for everyone, sports cars rarely',()=>{
+  const count={}
+  for(let x=-10;x<10;x++)for(let z=-10;z<10;z++)for(let seed=0;seed<18;seed++){
+    const id=[x*300,z*300,seed].join(','),car=bodywork(id)
+    assert.deepEqual(car,bodywork(id))
+    count[car.type]=(count[car.type]||0)+1
+  }
+  const share=type=>count[type]/7200
+  assert.ok(share('Sport')>.03&&share('Sport')<.1)
+  for(const type of ['SUV','Estate','Car'])assert.ok(share(type)>.12,type)
+})
+test('the server accepts the new types and nothing else',()=>{
+  const ride=type=>({'ride:a':{id:'a',type,x:0,z:0,a:0}})
+  for(const type of ['Sport','SUV','Estate'])assert.ok(validState('city',ride(type)))
+  assert.ok(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:0xe01f26}}))
+  assert.equal(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:'red'}}),false)
+  for(const type of ['Tank','toString',undefined])assert.equal(validState('city',ride(type)),false)
+})

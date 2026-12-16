@@ -456,7 +456,7 @@ function ride(dt,forward,steer,brake){
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
-    steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:offRoad,walkers:elapsed>=nextReport?walkers:[],
+    steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:vehicles[p.ride].offRoad||offRoad,walkers:elapsed>=nextReport?walkers:[],
     onContact({id,x,y,z},hit){
       nextReport=elapsed+.42
       sound.thud(hit.strength)
@@ -475,7 +475,7 @@ function ride(dt,forward,steer,brake){
   }
 }
 // Footprints of the vehicles, width by length in metres, for a walker to bump into.
-const footprint={Bolt:[.6,1.3],Moto:[.8,2.1],Van:[2,4.9],Car:[1.95,4.5]}
+const footprint={Bolt:[.6,1.3],Moto:[.8,2.1],Van:[2,4.9],Car:[1.95,4.5],Sport:[1.98,4.5],SUV:[2,4.7],Estate:[1.9,4.7]}
 // Boxes of the vehicles a walking player can bump into: parked rides, nearby
 // traffic and whatever other players are driving.
 function vehicleSolids(){

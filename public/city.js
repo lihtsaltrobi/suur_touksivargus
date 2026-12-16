@@ -1,6 +1,6 @@
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
-import {network,edgeBetween,walk as route,carPath,walkerPath,sampler} from './traffic.js'
+import {network,edgeBetween,walk as route,carPath,walkerPath,sampler,bodywork} from './traffic.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
@@ -167,9 +167,9 @@ function office(tile,plugins){
   }
   box(g,ink,15,4.521,-.407,.426,1.182,.367)
   for(let i=0;i<3;i++)cyl(g,[0x823737,0x976333,0x18f5a1][i],15,4.86-i*.331,-.192,.249,.078,.249).rotation.x=Math.PI/2
-  for(const [x,z,a,type] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car'],[13.1,10.5,1.2,'Moto'],[16.7,8.35,0,'Van']]){
+  for(const [x,z,a,type,color] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car'],[13.1,10.5,1.2,'Moto'],[16.7,8.35,0,'Van'],[16.71,-14.5,0,'Sport',0xe01f26]]){
     const p=local(x,z)
-    tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z})
+    tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z,color})
   }
   const skoda=octavia(g);skoda.position.set(-14,0,-6)
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
@@ -291,13 +291,15 @@ function roads(t,heightAt,stolen){
       if(len>18&&own(point(len/2))&&t.traffic.length<18){
         for(const walk of [false,true]){
           if(width<5&&!walk)continue
-          const seed=index,type=seed%8===2?'Van':'Car',police=!walk&&seed%8===5,step=gait(seed)
+          const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
+          const style=police||seed%8===2?{type:police?'Car':'Van'}:bodywork(id)
+          const type=style.type,color=police?0xf2f4f8:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
-          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):vehicle(t.dynamic,type,police?0xf2f4f8:paint[seed%6])
+          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):vehicle(t.dynamic,type,color)
           if(walk)actor.scale.set(step.width,step.height,step.width)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
-          const car={actor,type,police,color:police?0xf2f4f8:paint[seed%6],pursuit:false,stolen:false,id:[t.x,t.z,seed].join(',')}
+          const car={actor,type,police,color,pursuit:false,stolen:false,id}
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(police){

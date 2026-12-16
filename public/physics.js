@@ -1,7 +1,7 @@
 import {T} from './art.js'
 import {inside,solid} from './city.js'
 
-export const enclosed=type=>type==='Car'||type==='Van'
+export const enclosed=type=>Object.hasOwn(vehicles,type)&&type!=='Bolt'&&type!=='Moto'
 export {vehicles} from './motion.js'
 import {vehicles,controls,contact} from './motion.js'
 
