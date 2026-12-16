@@ -1,16 +1,19 @@
 // Kahevõitlus rules, kept free of the browser so they can be tested.
 // One match lives in room state as duel={pair,wins,round,start,winner,done}.
-export const WINS=2,PAUSE=2500,AFTER=3500,HALF=3.5
+export const WINS=2,PAUSE=2500,AFTER=3500,HALF=3.5,GRACE=2000
 // The two fighters stand in opposite corners of the ring and face each other.
 export const corner=i=>({x:i?1.6:-1.6,z:i?-1.6:1.6,a:i?Math.PI*.75:-Math.PI*.25})
 // The gate side of the ring faces the marker; everyone comes out there, side by side.
 export const GATE={x:0,z:5.5}
 export function out(i){return {x:GATE.x+(i===1?1:i===0?-1:0),z:GATE.z+.8,a:0}}
 // The patch the lowest member sends, or null: a new match once two wait, a forfeit when a
-// fighter leaves, and a clean slate when a finished match has been left behind.
-export function next(d,members,now){
+// fighter leaves, and a clean slate when a finished match has been left behind. `absent` is how long
+// a fighter has been missing here: a newcomer's room arrives a moment after the room state, so a
+// short gap is no forfeit.
+export function next(d,members,now,absent=GRACE){
   const live=d&&!d.winner
   if(live&&!d.pair.every(id=>members.includes(id))){
+    if(absent<GRACE)return null
     const stay=d.pair.find(id=>members.includes(id))
     return {duel:stay==null?null:{...d,winner:stay,done:now+AFTER,forfeit:true}}
   }

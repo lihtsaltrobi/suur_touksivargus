@@ -24,7 +24,9 @@ test('two knockouts win the match, and a leaver forfeits',()=>{
   // A finished match stays until both have stepped out, then the next pair can start.
   assert.equal(next(d,[1,2],7000+AFTER),null)
   assert.equal(next(d,[2,3],7000+2*AFTER+1).duel.pair.join(),'2,3')
-  const left=next(next(null,[1,2],0).duel,[2],10).duel
+  const fresh=next(null,[1,2],0).duel
+  assert.equal(next(fresh,[2],10,500),null)
+  const left=next(fresh,[2],10).duel
   assert.deepEqual([left.winner,left.forfeit],[2,true])
 })
 test('both fighters come back out at the marker, apart from each other',()=>{
