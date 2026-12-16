@@ -1,16 +1,25 @@
 import {readFileSync} from 'node:fs'
+import {open} from 'node:fs/promises'
+import {inflateRawSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
 const roads=seed.roads.map(r=>({line:r.line.map(project),width:7}))
-// A small OSM extract keeps arrivals playable even when Overpass is busy.
-const bundled=JSON.parse(readFileSync(new URL('./osm-stations.json',import.meta.url)))
-const stations=Object.values(bundled.areas).map(area=>({
-  ways:area.ways.map(([line,width,name])=>({line:line.map(project),width,name})),
-  blocks:area.blocks.map(([line,h])=>({line:line.map(project),h}))
-}))
+// Only the index stays in memory. Inflate one 300 m tile on demand.
+const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
+const cities=await open(new URL('./cities.bin',import.meta.url))
+async function cityTile([offset,size]){
+  const buffer=Buffer.alloc(size)
+  let pos=0
+  while(pos<size){
+    const {bytesRead}=await cities.read(buffer,pos,size-pos,offset+pos)
+    if(!bytesRead)throw Error('Incomplete city tile')
+    pos+=bytesRead
+  }
+  return JSON.parse(inflateRawSync(buffer))
+}
 const cache=new Map()
 function once(key,fn){
   if(!cache.has(key)){
@@ -67,14 +76,8 @@ export async function data(type,i,j){
     return Math.max(u,s)>=x-150&&Math.min(u,s)<=x+150&&Math.max(v,t)>=z-150&&Math.min(v,t)<=z+150
   })
   if(type==='tile'){
-    for(const area of stations){
-      const [u,v]=area.ways[0].line[0]
-      if(Math.abs(x-u)>1600||Math.abs(z-v)>1600)continue
-      const ways=area.ways.filter(near)
-      const blocks=area.blocks.filter(({line})=>Math.round(line[0][0]/300)===i&&Math.round(line[0][1]/300)===j)
-      if(ways.length||blocks.length)return {ways,blocks}
-    }
-    return {ways:roads.filter(near)}
+    const entry=index[i+','+j]
+    return entry?cityTile(entry):{ways:roads.filter(near)}
   }
   return once('l'+[i,j],async()=>{
     const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),heights(bbox,get).catch(()=>null)])

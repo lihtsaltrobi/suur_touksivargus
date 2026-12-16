@@ -1,7 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {data,inverse} from '../server/geo.mjs'
+import {data,inverse,project} from '../server/geo.mjs'
 import {nearby,stops} from '../public/rail.js'
+
+test('city streets and footprints load beyond the station without external services',async()=>{
+  for(const coords of [[26.7237,58.3801],[26.768,58.375],[28.191,59.379],[25.595,58.363]]){
+    const [x,z]=project(coords)
+    const area=await data('tile',Math.round(x/300),Math.round(z/300))
+    assert.ok(area.ways.some(w=>w.name),'street names near '+coords)
+    assert.ok(area.blocks.length,'buildings near '+coords)
+  }
+})
 
 test('all stations stream their surrounding tiles and allow return from each arrival slot',async()=>{
   assert.equal(new Set(stops.map(s=>s.name)).size,18)
