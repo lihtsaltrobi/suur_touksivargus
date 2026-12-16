@@ -12,6 +12,7 @@ import {desks} from './desk-rules.js'
 import {helipad} from './heli-rules.js'
 import {stops} from './rail.js'
 import {areas} from './ski.js'
+import {arms,jaam,outside} from './plugins/tunnel/rules.js'
 
 // [badge, colour, name of the kind]
 export const kinds={
@@ -31,6 +32,7 @@ export function spots(plugins,now=Date.now()){
     ...marketOpen(now)?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
     {kind:'sight',name:'Legendaarne seapraad',x:statue.x,z:statue.z,always:true},
     {kind:'game',name:'Kopteriplats',x:helipad.x,z:helipad.z,always:true},
+    ...arms.filter(a=>a!==jaam).map(a=>({kind:'sight',name:'Tunnel · '+a.name,...outside(a)})),
     ...plugins.map(({id,manifest:m})=>({kind:id==='home'?'home':'game',name:m.name+(m.city?' · '+m.city:''),...local(...m.at),badge:false})),
     ...stops.map(s=>({kind:'station',name:s.name==='Tallinn'?s.label:s.label+' jaam',x:s.x,z:s.z,badge:false})),
     ...areas.map(a=>({kind:'sight',name:a.name+' suusanõlv',x:a.x,z:a.z,badge:false})),
