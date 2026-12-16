@@ -7,7 +7,7 @@ import {zoomed} from './aim.js'
 import {weather} from './weather.js'
 import {daylightAt} from './clock.js'
 import * as sound from './sound.js'
-import {G,p,w,net,scene,camera,copter,floor,roof} from './game.js'
+import {G,onFrame,p,w,net,scene,camera,copter,floor,roof} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow} from './weapons-play.js'
 const {actors}=G
 
@@ -110,3 +110,5 @@ export function view(minutes,dt){
   drawCross()
   actors.get('me').visible=d>1.03&&!G.passenger
 }
+onFrame(110,dt=>{G.vehicleLook*=Math.exp(-dt*3)})
+onFrame(500,dt=>view(G.minutes,dt))

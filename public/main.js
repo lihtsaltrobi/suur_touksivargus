@@ -1,7 +1,6 @@
 import {T,box,group} from './art.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
 import {enclosed} from './physics.js'
-import {coolDown,settle} from './aim.js'
 import {arm,roundsOf} from './weapons.js'
 import {acting} from './acts.js'
 import {join} from './join.js'
@@ -26,19 +25,16 @@ import {passengers} from './seats.js'
 import {talker} from './talk.js'
 import {load,restore,watch} from './resume.js'
 import {slopes} from './slopes.js'
-import {G,distance,floor,down,share,runSetup,copter,thrown,acts,talk,touch} from './game.js'
-import {lights,view} from './view.js'
-import {aiming,armed,gun,shoot,makeArms,blast} from './weapons-play.js'
-import {enter,exit,eat} from './rooms.js'
-import {receiveContact,move,spacePeople} from './movement.js'
-import {objects,dismount,travel} from './rides.js'
-import {showStations,tidyChases,reportChase,watchers,offend,arrest,police} from './police-play.js'
-import {damage,tidyBodies,ambulance} from './wounds.js'
-import {fight} from './melee.js'
-import {receive,syncActors} from './sync.js'
-import {interact} from './prompts.js'
+import './features.js'
+import {G,onFrame,onUi,runFrame,runUi,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
+import {lights} from './view.js'
+import {armed,gun,shoot,makeArms} from './weapons-play.js'
+import {exit,eat} from './rooms.js'
+import {receiveContact} from './movement.js'
+import {dismount,travel} from './rides.js'
+import {damage} from './wounds.js'
 import {setupKeys} from './keys.js'
-import {setupInput,stickToKeys,touchState} from './input.js'
+import {setupInput} from './input.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -63,7 +59,7 @@ const wreck=wrecks(outside,sound.thud,sound.boom)
 share({outside,town,wreck})
 const saved=load()
 const skipped=await join({p,scene,town,renderer,camera,sun,skip:!!saved})
-const net=connect(p,receive,receiveContact,toast)
+const net=connect(p,runEvent,receiveContact,toast)
 const bubbles=pops(outside)
 const drawTags=paintWalls(outside,net)
 const damageMarks=scars(outside),comments=salonReactions(),skids=skidMarks(outside)
@@ -112,48 +108,43 @@ share({talk:talker({w,town,camera,reactions,ui,markers:plugins.map(g=>({name:g.m
 setupKeys()
 setupInput()
 runSetup()
+// The engine's own frame steps. Features register theirs with onFrame/onUi
+// (game.js) in their own module; the numbers give the order of the frame.
+onFrame(100,()=>{if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...G.officers.map(o=>o.position)],sound.horn)})
+onFrame(175,()=>{help.tick(net.now())})
+onFrame(230,()=>{wreck.update(G.elapsed);acts.update(G.elapsed);G.action=null})
+let fare
+onFrame(240,dt=>{fare=fares.tick(dt)})
+onFrame(250,dt=>{sound.update(dt,seats.heard(),G.grounded)})
+onFrame(260,()=>{skids.update(p,!w.game&&enclosed(p.ride))})
+// The HUD's objective line. In the city the prompt hooks run here first.
+onFrame(300,dt=>{
+  if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'
+  else{if(!copter.flying)runPrompt();G.objective=jobs.tick()||fare;if(copter.flying)G.objective=copter.status();if(p.seat)G.objective='Riding with '+w.name(p.seat.with)+' · E get out'}
+})
+onFrame(310,()=>{G.minutes=cityMinutes(net.now(),net.epoch)})
+onFrame(490,()=>{seats.update()})
+onFrame(510,dt=>{talk.update(dt)})
+onUi(100,()=>{
+  if(w.game)return
+  drawTags(p,G.walls);damageMarks.trim(G.elapsed,G.walls)
+  G.venueDoor=entrances(town,p,inside)
+  G.leader=mayor(town,p,inside,lineDistance)
+  if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=Math.atan2(G.leader.x-p.x,G.leader.z-p.z)
+})
+onUi(200,()=>{comments.tick(G.elapsed,w,town)})
+onUi(300,()=>{ui.update(G.action?[G.action.key,G.action.label]:null,G.objective,G.minutes)})
 let last=performance.now(),nextUI=0
 function loop(now){
   const sample=window.test?.sample,start=sample&&performance.now()
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;G.elapsed+=dt
-  if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...G.officers.map(o=>o.position)],sound.horn)
-  G.vehicleLook*=Math.exp(-dt*3)
-  G.heat=coolDown(G.heat,dt)
-  if(G.fireHeld&&gun().auto)shoot()
-  if(!w.game)thrown.update(dt,g=>{const at=[g.x,g.y,g.z].map(n=>Math.round(n*100)/100);net.emit({boom:at});blast(at,net.id)})
-  const fisted=w.fists&&!w.game
-  p.weapon=fisted||copter.flying?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&G.elapsed-G.lastShot<.5)
-  const [left,back]=settle(G.kicked,dt)
-  G.kicked=left;G.pitch+=back
-  bubbles.tick(net.now());help.tick(net.now())
-  stickToKeys()
-  objects();fight();if(!cab.tick(dt,acts.boarding(actors.get('me'),G.elapsed)))move(dt);wreck.update(G.elapsed);acts.update(G.elapsed);G.action=null
-  const fare=fares.tick(dt)
-  sound.update(dt,seats.heard(),G.grounded)
-  skids.update(p,!w.game&&enclosed(p.ride))
-  let objective
-  if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else{if(!copter.flying)interact();objective=jobs.tick()||fare;if(copter.flying)objective=copter.status();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out'}
-  const minutes=cityMinutes(net.now(),net.epoch)
-  police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();copter.update(dt);seats.update();view(minutes,dt)
-  talk.update(dt)
-  if(G.elapsed>=nextUI){
-    if(!w.game){
-      drawTags(p,G.walls);damageMarks.trim(G.elapsed,G.walls)
-      G.venueDoor=entrances(town,p,inside)
-      G.leader=mayor(town,p,inside,lineDistance)
-      if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=Math.atan2(G.leader.x-p.x,G.leader.z-p.z)
-    }
-    comments.tick(G.elapsed,w,town)
-    ui.update(G.action?[G.action.key,G.action.label]:null,objective,minutes)
-    touch.update(touchState(objective))
-    nextUI=G.elapsed+.09
-  }
+  runFrame(dt)
+  if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
   renderer.render(scene,camera)
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,walls:()=>G.walls}
+if(location.search==='?test')window.test={w,copter,town,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,walls:()=>G.walls,...testObject()}
 requestAnimationFrame(loop)

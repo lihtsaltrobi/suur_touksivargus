@@ -4,8 +4,8 @@ import {crimes} from './chase.js'
 import {toast} from './hud.js'
 import {moves,reach,guarded,strikeDamage,dodgeSlack} from './fists.js'
 import * as sound from './sound.js'
-import {G,p,w,net,town,ui,copter,onSetup,distance,down} from './game.js'
-import {shoot} from './weapons-play.js'
+import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down} from './game.js'
+import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
 import {damage} from './wounds.js'
 const {keys,reactions}=G
@@ -64,3 +64,12 @@ onSetup(()=>{
     damage(strikeDamage(s.k,blocked),s.by,'Fists')
   }
 })
+onEvent(80,(e,by)=>{if(e.dodged===net.id)toast(w.name(by)+' dodged')})
+onKey(160,e=>{
+  if((e.code==='KeyB'||e.code==='Digit0')&&!w.game){
+    w.fists=e.code==='Digit0'||!w.fists;G.aimHeld=G.fireHeld=false
+    toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard':gun().name)
+  }
+})
+onKey(170,e=>{if(e.code==='KeyK'&&w.fists)blow('kick')})
+onFrame(210,()=>fight())

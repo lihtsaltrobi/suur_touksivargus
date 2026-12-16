@@ -3,7 +3,7 @@ import {T} from './art.js'
 import {zoomed} from './aim.js'
 import {roundsOf,cycle} from './weapons.js'
 import {touchControls} from './touch.js'
-import {G,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
+import {G,onFrame,onUi,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {highest,armed,gun,shoot} from './weapons-play.js'
 import {attack,blow} from './melee.js'
 const {keys}=G
@@ -130,3 +130,5 @@ export function touchState(objective){
     exit:p.ride||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^J · /.test(objective||'')?'KeyX':null,
     extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyV']}
 }
+onFrame(180,()=>stickToKeys())
+onUi(400,()=>{touch.update(touchState(G.objective))})

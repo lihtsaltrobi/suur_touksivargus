@@ -6,7 +6,7 @@ import {keepRecent,sweep} from './bodies.js'
 import {tumble} from './physics.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
-import {G,p,stats,w,net,town,outside,seats,distance,floor} from './game.js'
+import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor} from './game.js'
 import {dismount} from './rides.js'
 import {nearestOfficer} from './police-play.js'
 
@@ -69,3 +69,13 @@ export function ambulance(dt){
   leaveBody()
   Object.assign(p,hospital);G.vy=0;net.update();toast('Hospital · −€15')
 }
+// Knockouts reported by the fallen player, and bodies left by others.
+onEvent(70,(e,by)=>{
+  if(e.feed){
+    feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
+    if(e.feed.fists===true&&e.feed.by===net.id){ko();toast('KO · '+w.name(by))}
+  }
+})
+onEvent(100,e=>{if(e.body)placeBody(e.body)})
+onFrame(440,dt=>ambulance(dt))
+onFrame(450,()=>tidyBodies())

@@ -1,52 +1,17 @@
-// Room events from other players and the actors drawn for every player.
+// The actors drawn for every player in the room, from their snapshots.
 import {T,group,person,vehicle,crate,sign,dispose} from './art.js'
-import {wheelSpots} from './tyres.js'
 import {enclosed,tumble} from './physics.js'
-import {weapons,hitDamage} from './weapons.js'
 import {holdGun,raiseArms} from './guns.js'
 import {dish} from './dish.js'
 import {swim} from './sea.js'
-import {toast,feed,ko} from './hud.js'
 import {fightPose} from './fists.js'
-import * as sound from './sound.js'
 import {cab as taxiCar} from './taxi.js'
 import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
-import {G,p,w,net,town,scene,wreck,bubbles,cab,slope,acts,thrown,copter,distance} from './game.js'
-import {trace,blast,fuelBlast} from './weapons-play.js'
-import {showChase,allOfficers,hitOfficer} from './police-play.js'
-import {damage,placeBody} from './wounds.js'
+import {G,onFrame,p,w,net,scene,slope,acts,copter,distance} from './game.js'
+
 const {actors}=G
 
-export function receive(e,by){
-  if(by===null&&e.pop){bubbles.add(e.pop);return}
-  if(e.hit===net.id&&(w.game||!p.chill))damage(hitDamage(w.game?0:e.w,e.n,e.head===true),by,'Environment',e.head===true)
-  if(!w.game&&Array.isArray(e.grenade))thrown.add(e.grenade,by,false)
-  if(!w.game&&Array.isArray(e.bomb))thrown.add(e.bomb,by,false,true)
-  if(e.droneHit?.id===net.id&&!w.game){const at=copter.hit(e.droneHit.power,w.name(by));if(at){wreck.burst(at,p,G.elapsed);net.emit({wreck:at})}}
-  if(!w.game&&Array.isArray(e.boom)){thrown.clear(by);blast(e.boom,by)}
-  if(e.feed){
-    feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
-    if(e.feed.fists===true&&e.feed.by===net.id){ko();toast('KO · '+w.name(by))}
-  }
-  if(e.dodged===net.id)toast(w.name(by)+' dodged')
-  if(e.tyre?.to===net.id&&!w.game&&wheelSpots[p.ride]&&!cab.riding&&[0,1,2,3].includes(e.tyre.wheel)&&!(p.tyres>>e.tyre.wheel&1)){
-    p.tyres=(p.tyres||0)|1<<e.tyre.wheel;sound.pop(0);net.update()
-    toast('Flat tyre · '+w.name(by))
-  }
-  if(e.body)placeBody(e.body)
-  if(!w.game&&e.wreck)wreck.burst(e.wreck,p,G.elapsed)
-  if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)
-  if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,G.elapsed)}
-  if(e.act==='spray'&&!w.game)acts.spray(actors.get(by),G.elapsed)
-  if(e.eat===1)toast(w.name(by)+' sööb seapraadi')
-  if(Array.isArray(e.police))showChase(by,e.police,e.van)
-  // Another player shot one of this client's officers through its mirror.
-  if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)))
-  if(e.npc&&!w.game){placeBody(e.npc.body);town.fell(e.npc.id,e.npc.until)}
-  if(Array.isArray(e.trace))trace([e.trace,...e.traces||[]],weapons[e.w]?.tone)
-  w.game?.receive?.(e,by)
-}
 export function updateBar(o,hp){
   if(o.hp===hp)return
   o.hp=hp
@@ -124,3 +89,4 @@ export function syncActors(){
     if(d?.ride)sit(actors.get(q===p?'me':q.id),actors.get(d===p?'me':d.id),d.ride,s.at,G.elapsed)
   }
 }
+onFrame(470,()=>syncActors())

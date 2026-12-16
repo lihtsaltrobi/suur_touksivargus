@@ -5,8 +5,8 @@ import {inside} from './city.js'
 import {crimes} from './chase.js'
 import {enclosed} from './physics.js'
 import {missDistance,traceShot} from './shoulder.js'
-import {heatUp,shotSpread,recoil,hitsBody} from './aim.js'
-import {weapons,grenade,roundsOf,addRounds,hitDamage,blastDamage} from './weapons.js'
+import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle} from './aim.js'
+import {weapons,grenade,roundsOf,addRounds,hitDamage,blastDamage,buyRounds} from './weapons.js'
 import {grenades} from './grenade.js'
 import {drones} from './drone.js'
 import {toast} from './hud.js'
@@ -15,11 +15,12 @@ import {lineOfSight} from './police.js'
 import {harm,reach as blastReach,burnSeconds} from './fuel.js'
 import * as sound from './sound.js'
 import {together} from './seats.js'
-import {G,share,p,stats,w,net,town,scene,outside,ui,wreck,damageMarks,cab,thrown,copter,distance,floor,roof,down} from './game.js'
+import {G,onFrame,onKey,onEvent,share,p,stats,w,net,town,scene,outside,ui,wreck,damageMarks,cab,thrown,copter,distance,floor,roof,down,bubbles,talk} from './game.js'
 import {dismount} from './rides.js'
 import {allOfficers,hitOfficer,offend} from './police-play.js'
 import {damage,placeBody} from './wounds.js'
-const {chases}=G
+import {recharge} from './pop-rules.js'
+const {keys,chases}=G
 
 // Holding the right button: zoom eases between 0 and 1, sight is the line under the crosshair.
 export const aiming=()=>G.aimHeld&&!copter.flying&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!G.rescue&&!w.game?.manifest.peaceful
@@ -223,3 +224,71 @@ export function fuelBlast({x,y,z,id},by){
   }
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(near(o.position))net.emit({officerHit:{owner,id:o.userData.target.id,knock:Math.atan2(x-o.position.x,z-o.position.z)}})
 }
+// Room events about shots, blasts, the drone and the bubble bazooka.
+onEvent(10,(e,by)=>{if(by===null&&e.pop){bubbles.add(e.pop);return true}})
+onEvent(20,(e,by)=>{if(e.hit===net.id&&(w.game||!p.chill))damage(hitDamage(w.game?0:e.w,e.n,e.head===true),by,'Environment',e.head===true)})
+onEvent(30,(e,by)=>{if(!w.game&&Array.isArray(e.grenade))thrown.add(e.grenade,by,false)})
+onEvent(40,(e,by)=>{if(!w.game&&Array.isArray(e.bomb))thrown.add(e.bomb,by,false,true)})
+onEvent(50,(e,by)=>{if(e.droneHit?.id===net.id&&!w.game){const at=copter.hit(e.droneHit.power,w.name(by));if(at){wreck.burst(at,p,G.elapsed);net.emit({wreck:at})}}})
+onEvent(60,(e,by)=>{if(!w.game&&Array.isArray(e.boom)){thrown.clear(by);blast(e.boom,by)}})
+onEvent(90,(e,by)=>{
+  if(e.tyre?.to===net.id&&!w.game&&wheelSpots[p.ride]&&!cab.riding&&[0,1,2,3].includes(e.tyre.wheel)&&!(p.tyres>>e.tyre.wheel&1)){
+    p.tyres=(p.tyres||0)|1<<e.tyre.wheel;sound.pop(0);net.update()
+    toast('Flat tyre · '+w.name(by))
+  }
+})
+onEvent(120,(e,by)=>{if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)})
+onEvent(180,e=>{if(e.npc&&!w.game){placeBody(e.npc.body);town.fell(e.npc.id,e.npc.until)}})
+onEvent(190,e=>{if(Array.isArray(e.trace))trace([e.trace,...e.traces||[]],weapons[e.w]?.tone)})
+// Keys while the drone flies: 6 or X lands it, Q drops a bomb, the rest steer it.
+onKey(40,e=>{
+  if(!copter.flying)return
+  if(e.code==='Digit6'||e.code==='KeyX')copter.stop('Droon tuli tagasi')
+  else if(e.code==='KeyQ')copter.drop()
+  else{
+    if(e.code==='Space')e.preventDefault()
+    keys.add(e.code)
+  }
+  return true
+})
+onKey(110,e=>{if(e.code==='KeyR'&&!w.game?.manifest.peaceful)buyRounds(stats,armed())})
+onKey(120,e=>{
+  if(!w.game&&!talk.busy&&/^Digit[1-4]$/.test(e.code)){
+    const i=e.code[5]-1
+    if(stats.owned.includes(i)){G.selected=i;w.fists=false}
+    else toast(weapons[i].name+' · osta relvapoest')
+  }
+})
+let popReady=0
+onKey(130,e=>{
+  if(!w.game&&e.code==='Digit5'&&!e.repeat&&!p.ride&&!p.seat&&!G.passenger&&!p.carry&&!G.rescue&&!talk.busy){
+    const left=popReady-net.now()
+    if(p.chill)toast('Rahulik režiim · P')
+    else if(!net.online)toast('Ühendus puudub')
+    else if(left>0)toast('Mullibazooka · '+Math.ceil(left/1000)+' s')
+    else{popReady=net.now()+recharge;net.send({pos:p,pop:true});toast('Mullibazooka!')}
+    return true
+  }
+})
+onKey(140,e=>{if(!w.game&&e.code==='KeyQ')throwGrenade()})
+onKey(150,e=>{
+  if(!w.game&&e.code==='Digit6'){
+    // Movement keys held at launch belong to the walk, not to the drone.
+    if(copter.launch()){keys.clear();G.aimHeld=G.fireHeld=false}
+  }
+})
+// Each frame: the barrel cools, automatic fire repeats, grenades fly, the
+// snapshot shows the weapon in hand, the recoil settles, bubbles drift.
+onFrame(120,dt=>{G.heat=coolDown(G.heat,dt)})
+onFrame(130,()=>{if(G.fireHeld&&gun().auto)shoot()})
+onFrame(140,dt=>{if(!w.game)thrown.update(dt,g=>{const at=[g.x,g.y,g.z].map(n=>Math.round(n*100)/100);net.emit({boom:at});blast(at,net.id)})})
+onFrame(150,()=>{
+  const fisted=w.fists&&!w.game
+  p.weapon=fisted||copter.flying?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&G.elapsed-G.lastShot<.5)
+})
+onFrame(160,dt=>{
+  const [left,back]=settle(G.kicked,dt)
+  G.kicked=left;G.pitch+=back
+})
+onFrame(170,()=>{bubbles.tick(net.now())})
+onFrame(480,dt=>{copter.update(dt)})

@@ -11,7 +11,7 @@ import {separate} from './spacing.js'
 import * as sound from './sound.js'
 import {seatOf} from './seats.js'
 import {holding} from './resume.js'
-import {G,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down} from './game.js'
+import {G,onFrame,onKey,ask,onPrompt,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab} from './game.js'
 import {aiming,highest} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
 const {keys,actors,chases,reactions}=G
@@ -187,3 +187,20 @@ export function spacePeople(){
     others.push(q)
   }
 }
+onPrompt(210,()=>{
+  if(G.wall&&G.wall.h-p.y>1.3&&!keys.has('KeyT')){
+    const metres=Math.ceil(roof(G.wall,p.x,p.z)-p.y)
+    if(keys.has('Space')||!G.grounded)return ask('Space','Ronin · '+metres+' m katuseni',()=>{})
+  }
+})
+onKey(70,e=>{if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&!p.seat&&G.grounded){p.fall=net.now();net.update();return true}})
+onKey(100,e=>{
+  if(e.code==='Space'&&!p.ride&&!p.swimming){
+    e.preventDefault()
+    if(G.grounded||G.air<.1&&G.vy<=0)G.vy=7.6
+    else if(G.wall){G.vy=8;G.kick=9}
+  }
+})
+// The taxi ride moves the player itself; otherwise walking, driving or skiing does.
+onFrame(220,dt=>{if(!cab.tick(dt,acts.boarding(actors.get('me'),G.elapsed)))move(dt)})
+onFrame(420,()=>spacePeople())

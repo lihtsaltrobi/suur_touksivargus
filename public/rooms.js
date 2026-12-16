@@ -4,7 +4,7 @@ import {local} from './city.js'
 import {dish,serve} from './dish.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,p,stats,w,net,scene,outside,ui,distance} from './game.js'
+import {G,testApi,onEvent,p,stats,w,net,scene,outside,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
 
 export const deeds=new Set()
@@ -45,3 +45,7 @@ export function eat(){
   if(!r.ok)return
   lastMeal=G.elapsed;p.meal=net.now();sound.munch();net.update();net.emit({eat:1})
 }
+onEvent(150,(e,by)=>{if(e.eat===1)toast(w.name(by)+' sööb seapraadi')})
+// The room's own handler sees every event last.
+onEvent(1000,(e,by)=>{w.game?.receive?.(e,by)})
+testApi({enter,exit})

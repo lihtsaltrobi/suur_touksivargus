@@ -19,7 +19,7 @@ export const G={
   pitch:.126,vehicleLook:0,aimSide:0,shake:0,
   // Weapon: chosen slot, trigger and aim buttons, zoom 0…1, heat, recoil still to settle, sight line.
   selected:0,fireHeld:false,aimHeld:false,zoom:0,heat:0,kicked:0,lastShot:-1,sight:{y:0,drop:0},
-  elapsed:0,action:undefined,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,
+  elapsed:0,action:undefined,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,minutes:0,
   keys:new Set(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
 }
 // Each list runs in ascending order; equal orders keep registration order.
@@ -43,6 +43,8 @@ const chain=(list,...args)=>{for(const h of list)if(h.fn(...args))return true;re
 export const runKey=e=>chain(hooks.key,e)
 export const runEvent=(e,by)=>chain(hooks.event,e,by)
 export const runPrompt=()=>chain(hooks.prompt)
+// Shows a prompt from an onPrompt hook and stops the chain.
+export const ask=(key,label,fn)=>{w.prompt(key,label,fn);return true}
 export const runFrame=dt=>{for(const h of hooks.frame)h.fn(dt)}
 export const runUi=()=>{for(const h of hooks.ui)h.fn()}
 export const runSetup=()=>{for(const h of hooks.setup)h.fn()}

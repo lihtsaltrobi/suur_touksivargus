@@ -6,7 +6,7 @@ import {enclosed,tumble,slide} from './physics.js'
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
-import {G,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down} from './game.js'
+import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down} from './game.js'
 import {dismount} from './rides.js'
 import {damage,placeBody} from './wounds.js'
 // Other players' chases, as the chased client reports them a few times a
@@ -275,3 +275,11 @@ export function police(dt){
   grab=held.grab
   if(held.busted)arrest()
 }
+// Other players' chase reports, and their hits on this client's officers through its mirrors.
+onEvent(160,(e,by)=>{if(Array.isArray(e.police))showChase(by,e.police,e.van)})
+onEvent(170,e=>{if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)))})
+onFrame(400,dt=>police(dt))
+onFrame(410,dt=>tidyChases(dt))
+onFrame(430,()=>reportChase())
+onFrame(460,()=>showStations())
+testApi({arrest,offend,watchers})

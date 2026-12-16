@@ -5,17 +5,18 @@ import {crimes} from './chase.js'
 import {arrival} from './rail.js'
 import {offRoad} from './motion.js'
 import {drive,enclosed,vehicles} from './physics.js'
-import {parkedAside} from './courtesy.js'
+import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
 import {rammed} from './fuel.js'
 import * as sound from './sound.js'
 import {cab as taxiCar,green} from './taxi.js'
 import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
-import {G,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down} from './game.js'
+import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend} from './police-play.js'
 import {releaseMouse} from './input.js'
+import {workshop} from './jobs.js'
 const {parked,blocks,chases,reactions}=G
 
 let held=''
@@ -66,7 +67,6 @@ export function carry(v){
   p.x=v.x;p.z=v.z;p.y=v.y+.35;p.a=v.a
 }
 let sinking=false,trip
-export const setTrip=t=>{trip=t}
 export function dismount(crash=false,water=false){
   if(cab.riding)return cab.leave()
   if(skiing(p.ride))return slope.off(crash)
@@ -209,3 +209,47 @@ export function vehicleSolids(){
   for(const piece of town.transit.pieces())if(distance(piece)<16)add(piece.x,piece.z,'Van',piece.a)
   return boxes
 }
+// Prompts for vehicles, buses and crates, in the order prompts.js describes.
+onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Wrecked · get out',()=>dismount()))
+onPrompt(40,()=>{
+  if(enclosed(p.ride)&&!p.turbo&&distance(workshop)<5&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
+    return ask('U','Turbo · €75 · E välju',()=>{
+      if(stats.money<75)return toast('Turbo maksab €75')
+      if(!p.ride||p.turbo)return
+      p.turbo=true;stats.money-=75;toast('Turbo paigaldatud · kiirendus +35%')
+    })
+  }
+})
+onPrompt(50,()=>G.passenger&&ask('E','Passenger · '+G.passenger.r.ref+' to the next stop',()=>{}))
+onPrompt(60,()=>{
+  const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
+  if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to,()=>{G.passenger=bus;bus.rider=true;bus.boarded=bus.next})
+})
+onPrompt(80,()=>p.ride&&ask('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount()))
+onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
+onPrompt(180,()=>{
+  const v=G.rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
+  // E on a free vehicle drives it; a passenger seat is offered when the occupied one is nearer.
+  // Beside another player's vehicle, riding along wins over stealing a traffic car.
+  const lift=seats.offer()
+  if(lift&&!(v&&distance(v)<lift.d))return ask('E','Ride with '+w.name(lift.with),()=>seats.board(lift))
+  // The nearest vehicle counts, so traffic driving past does not replace the parked one beside the player.
+  const gap=c=>distance(c.actor.position)
+  const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&gap(c)<3).sort((a,b)=>gap(a)-gap(b))[0]
+  if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Steal car',()=>steal(passing))
+  if(v?.wear===3)return ask('E','Repair · €15',()=>{
+    if(stats.money<15)return toast('Need €15')
+    net.change({['ride:'+v.id]:{...v,wear:0,tyres:0}},()=>{stats.money-=15})
+  })
+  if(v)return ask('E',vehicles[v.type].label,()=>{
+    net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
+      trip=v.type==='Bolt'?carefulTrip():null
+      p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi})
+    },()=>toast('Ride unavailable'))
+  })
+})
+onPrompt(200,()=>[...blocks.values()].some(o=>distance(o.position)<2.7)&&ask('F','Pick up crate',pickup))
+// A crashed vehicle and a car taken out of the traffic, as other clients report them.
+onEvent(110,e=>{if(!w.game&&e.wreck)wreck.burst(e.wreck,p,G.elapsed)})
+onEvent(130,(e,by)=>{if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,G.elapsed)}})
+onFrame(200,()=>objects())
