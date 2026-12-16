@@ -93,6 +93,7 @@ aside{top:var(--pad);right:var(--pad);text-align:right;pointer-events:none}
 #life::-moz-progress-bar{background:var(--hp)}
 @media(max-width:440px){#life{width:32px}}
 #wanted{font-size:26px;letter-spacing:4px;color:var(--gold);text-shadow:1px 2px var(--ink)}
+#boost{font-size:18px;font-weight:700;color:var(--gold);text-shadow:1px 2px var(--ink)}
 button{cursor:pointer;border:none;background:none;color:inherit;font:inherit;padding:0}
 button:hover{color:var(--gold)}
 #mapButton{bottom:calc(var(--pad) + 10px);left:var(--pad);width:clamp(145px,15vw,218px);aspect-ratio:1;border:5px solid var(--ink);border-radius:50%;background:#729978;box-shadow:0 5px 15px #17223355}

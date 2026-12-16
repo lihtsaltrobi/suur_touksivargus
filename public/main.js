@@ -3,6 +3,7 @@ import {city,inside,solid,local,station,hospital,barber} from './city.js'
 import {crimes,grabbed,bail,threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {nearby} from './rail.js'
+import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
 import {contact} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {join} from './join.js'
@@ -61,7 +62,7 @@ const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
-const w={outside,p,stats,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
+const w={outside,p,stats,boostUntil:0,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
   get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room)},
   get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
   get state(){return net.state},
@@ -101,7 +102,7 @@ function damage(amount,by,source='Environment',head=false){
   knockout(by==null?source:w.name(by))
   // The knocked-out player tells the room, so everyone's feed shows the same line.
   if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head}})}
-  stats.health=100;stats.money=Math.max(0,stats.money-15)
+  stats.health=100;stats.money=Math.max(0,stats.money-15);w.boostUntil=0
   if(w.game){leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
   // In the city the player lies where they fell until the ambulance arrives.
@@ -339,7 +340,16 @@ function interact(){
     releaseMouse()
     ui.graffiti((text,color)=>net.send({pos:p,spray:{...spot,text,color}}))
   })
-  for(const [x,z,msg] of [[-14,-2,'KHB has eyes only for the Škoda.'],[-6,0,'The coffee machine accepts pull requests.'],[0,17,'The last train left at 06:02.']]){
+  // B746: the office coffee machine and the KOHV kiosk on the street make sprinting faster for a while
+  for(const [kind,x,z,msg] of [['coffee',-6,0,'The coffee machine accepts pull requests.'],['energy',9.3,3.77,'']]){
+    const d=DRINKS[kind]
+    if(distance(local(x,z))<2.7)return w.prompt('E',d.label+(d.price?' · €'+d.price:''),()=>{
+      if(stats.money<d.price)return toast('Need €'+d.price)
+      stats.money-=d.price;w.boostUntil=drinkUntil(w.boostUntil,performance.now(),kind)
+      toast((msg?msg+' ':'')+'Faster sprint with Shift for '+d.seconds+' s')
+    })
+  }
+  for(const [x,z,msg] of [[-14,-2,'KHB has eyes only for the Škoda.'],[0,17,'The last train left at 06:02.']]){
     if(distance(local(x,z))<2.7)return w.prompt('E','Inspect',()=>toast(msg))
   }
 }
@@ -441,7 +451,7 @@ function move(dt){
   if(!p.ride)p.a+=arrow*dt*2
   pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
   if(p.ride)ride(dt,forward,arrow-side,key('Space')||ui.modal)
-  const speed=p.ride?0:key('ShiftLeft')||key('ShiftRight')?8:4.7
+  const speed=p.ride?0:moveSpeed(!!(key('ShiftLeft')||key('ShiftRight')),w.boostUntil,performance.now())
   const [ahead,across]=stride(forward,side)
   const f=(ahead*speed-kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)

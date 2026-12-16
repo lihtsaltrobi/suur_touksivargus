@@ -2,6 +2,7 @@ import {nearby,stops} from './rail.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
 import {paintTag} from './graffiti.js'
 import {local} from './city.js'
+import {boostLeft} from './boost.js'
 import {colors} from './art.js'
 import {clockText} from './clock.js'
 import {feedLength} from './feed.js'
@@ -312,6 +313,8 @@ export function hud(w,city,plugins){
       $('ammo').textContent=stats.ammo
       $('wanted').textContent='★'.repeat(Math.ceil(w.wanted/10))
       $('reason').textContent=pursuit(w.wanted,w.crime)
+      const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''
+      if($('boost').textContent!==boostText){$('boost').textContent=boostText;$('boost').hidden=!boost}
       $('mode').textContent=w.game?.manifest.name||'Free roam'
       $('light').style.background=net.online?'#59f7ac':'#ff7166'
       $('online').textContent=net.online?(net.players.length||1)+' online':'Reconnecting'
