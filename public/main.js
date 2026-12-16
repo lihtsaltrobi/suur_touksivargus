@@ -410,6 +410,13 @@ function releaseMouse(){
   if(locked())document.exitPointerLock()
 }
 function look(dx,dy){
+// Browsers refuse a lock request for a moment after Esc. That is not a reason to
+// switch to dragging for good, where a click fires a shot. Only a browser that
+// has never locked the pointer falls back.
+function lockFailed(){
+  if(everLocked)updateHint()
+  else useDrag()
+}
   if(p.ride)vehicleLook=T.MathUtils.clamp(vehicleLook-dx*.005,-2.8,2.8)
   else p.a-=dx*.005
   pitch=T.MathUtils.clamp(pitch+dy*.004,-.48,.84)
