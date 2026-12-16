@@ -11,6 +11,7 @@ import {station as fuelStation,covers,show} from './fuel.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {balta,covered,excluded} from './balta.js'
+import {rings,parkable} from './parking.js'
 
 const angle=-Math.PI/4, s=Math.SQRT1_2
 export const local=(u,v)=>({x:(u-v)*s,z:(u+v)*s})
@@ -268,12 +269,65 @@ export function clearVerge(t,x,z){
     !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) &&
     !t.ways.some(w=>distance(w.line,x,z)<w.width/2+(w.width>=6?2:0)+1.35)
 }
-function roads(t,heightAt,stolen,fallen){
-  const surface=pavement(t),sites=[],streets=network(t.ways)
-  let index=0
-  for(const line of t.rails)surface.rail(line)
+// Close the joints where a road changes direction: at the corners of its
+// own line, and where it carries on as the next way, as the pieces of a
+// roundabout do. Otherwise the gaps show the pavement or grass underneath
+// as spikes across the carriageway.
+function bends(t,surface){
+  const away=([x,z],[u,v])=>{const len=Math.hypot(u-x,v-z);return len<.1?null:[(u-x)/len,(v-z)/len]}
+  const here=([x,z])=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<165
+  const ends=new Map()
   for(const way of t.ways){
     const {line,width}=way
+    for(let k=1;k<line.length-1;k++){
+      const from=away(line[k-1],line[k]),to=away(line[k],line[k+1])
+      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width)
+    }
+    for(const [a,b] of [[0,1],[line.length-1,line.length-2]]){
+      const out=line.length>1&&away(line[a],line[b])
+      if(!out||!here(line[a]))continue
+      const key=line[a].map(v=>v.toFixed(1))+','+width
+      if(!ends.has(key))ends.set(key,[])
+      ends.get(key).push({out,way,start:a===0})
+    }
+  }
+  // Pair the ends at a node that run on most nearly straight. A way that
+  // ends there without a partner joins another road, and its lane markings
+  // stop at that road's edge.
+  const trims=new Map()
+  for(const [key,list] of ends){
+    const [x,z,width]=key.split(',').map(Number)
+    const open=[...list]
+    for(;;){
+      let best=null,straight=-.05
+      for(let i=0;i<open.length;i++)for(let j=i+1;j<open.length;j++){
+        const dot=open[i].out[0]*open[j].out[0]+open[i].out[1]*open[j].out[1]
+        if(dot<straight){straight=dot;best=[i,j]}
+      }
+      if(!best)break
+      const [a,b]=[open[best[0]],open[best[1]]]
+      surface.bend([x,z],a.out.map(v=>-v),b.out,width)
+      open.splice(best[1],1);open.splice(best[0],1)
+    }
+    for(const {way,start} of open){
+      let reach=0
+      for(const w of t.ways)if(w!==way&&distance(w.line,x,z)<.5)reach=Math.max(reach,w.width/2+.3)
+      if(!trims.has(way))trims.set(way,[0,0])
+      trims.get(way)[start?0:1]=reach
+    }
+  }
+  return trims
+}
+function roads(t,heightAt,stolen,fallen){
+  const surface=pavement(t),sites=[],streets=network(t.ways),loops=rings(t.ways)
+  let index=0
+  for(const line of t.rails)surface.rail(line)
+  const trims=bends(t,surface)
+  for(const way of t.ways){
+    const {line,width}=way
+    // Scooters stand every 45 m or so along a street, however its line is cut up.
+    let along=0,nextBolt=20
+    const [trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
     for(let k=1;k<line.length;k++){
       const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
@@ -285,7 +339,7 @@ function roads(t,heightAt,stolen,fallen){
         const d=len/count*(j+.5),p=point(d)
         const [X,Z]=p
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
-        surface.add(point,d,len/count,width)
+        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along)
         if(!own(p))continue
         if(width>=3&&sites.length<240){
           const side=(Math.floor(X+Z)&1)?1:-1
@@ -300,13 +354,16 @@ function roads(t,heightAt,stolen,fallen){
             house(t,bx,bz,a+Math.PI/2,18,12,7+seed%5*3.2,seed)
           }
         }
-        if(Math.hypot(X,Z)>29 && j%2===0 && width>=6){
-          const [tx,tz]=point(d,width/2+3.1)
-          if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz)<3)||t.ways.some(w=>distance(w.line,tx,tz)<w.width/2+2.6))continue
+        if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6){
+          const [tx,tz]=point(d,width/2+1.6)
+          if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz)<3))continue
+          if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
           if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3)))continue
-          if(j%8===0)t.rides.push({x:tx+1,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
+          t.rides.push({x:tx,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
+          nextBolt=along+d+45
         }
       }
+      along+=len
       if(len>18&&own(point(len/2))&&t.traffic.length<18){
         for(const walk of [false,true]){
           if(width<5&&!walk)continue

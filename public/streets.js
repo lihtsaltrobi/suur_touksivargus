@@ -48,11 +48,27 @@ function clip(poly,distance){
   }
   return out
 }
+// The convex pieces that close the gap on the outer side of a bend at
+// `at`, from direction `from` into `to` (unit vectors), between offsets
+// r1 and r2 from the centre line. Mitred, but never more than twice r2 out.
+export function mitre([x,z],from,to,r1,r2){
+  const normal=([u,v])=>[v,-u],n1=normal(from),n2=normal(to)
+  const turn=n1[0]*to[0]+n1[1]*to[1]
+  if(Math.abs(turn)<1e-3||from[0]*to[0]+from[1]*to[1]<-.5)return []
+  const s=turn>0?-1:1,len=Math.hypot(n1[0]+n2[0],n1[1]+n2[1]),nb=[(n1[0]+n2[0])/len,(n1[1]+n2[1])/len]
+  const m=Math.min(2,1/(nb[0]*n1[0]+nb[1]*n1[1]))
+  const at=(n,r)=>[x+s*n[0]*r,z+s*n[1]*r]
+  if(!r1)return [[[x,z],at(n1,r2),at(nb,r2*m),at(n2,r2)]]
+  return [[at(n1,r1),at(n1,r2),at(nb,r2*m),at(nb,r1*m)],[at(nb,r1*m),at(nb,r2*m),at(n2,r2),at(n2,r1)]]
+}
 const roadPaint=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
 export function pavement(t){
   const points=[],colors=[],faces=[]
   function strip(point,d,length,offset,width,h,color,ground=false){
-    const poly=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2))
+    area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground)
+  }
+  // Any convex polygon, cut along the terrain grid like the strips.
+  function area(poly,h,color,ground=false){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
     const start=v=>Math.floor((v+150)/step)*step-150
     for(let x=Math.max(t.x-150,start(Math.min(...xs)));x<Math.min(t.x+150,Math.max(...xs));x+=step){
@@ -91,14 +107,23 @@ export function pavement(t){
         for(const side of [-.76,.76])strip(point,(a+b)/2,b-a,side,.16,.069,0xd3d9db,true)
       }
     },
-    add(point,d,len,width){
+    // Lane markings only run between `from` and `to`, so a side street's
+    // lines stop at the edge of the road it joins.
+    add(point,d,len,width,from=-Infinity,to=Infinity){
       strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6)
       if(width<6)return
-      strip(point,d,Math.min(3,len*.65),0,.119,.092,0xfff7df)
+      const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
+      if(d-dash/2>=from&&d+dash/2<=to)strip(point,d,dash,0,.119,.092,0xfff7df)
       for(const side of [-1,1]){
         strip(point,d,len+.04,side*(width/2+1),2,.061,0xbfb9b4)
-        strip(point,d,len,side*(width/2-.24),.09,.089,0xf5ebca)
+        if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xf5ebca)
       }
+    },
+    // Fill the wedge a bend leaves open on its outer side between the
+    // rectangles of two straight pieces, for the carriageway and pavement.
+    bend(at,from,to,width){
+      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x565569:0xd9cdb6)
+      if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xbfb9b4)
     },
     finish(){
       if(!faces.length)return
