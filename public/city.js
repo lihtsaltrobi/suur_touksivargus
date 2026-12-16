@@ -205,6 +205,16 @@ function office(tile,plugins){
   }
   for(const {manifest:m} of plugins){
     const [x,z]=m.at
+    if(m.door){
+      const door=group(g,x-1.42,0,z,Math.PI/2)
+      box(door,ink,0,1.35,0,1.85,2.7,.1)
+      box(door,0x714587,0,1.29,.07,1.57,2.58,.1)
+      box(door,0x9d73bf,0,1.8,.14,1.29,1.17,.045)
+      orb(door,yellow,.56,1.1,.19,.16,.16,.16)
+      sign(door,m.name.toUpperCase(),0,3.05,.08,2.75,.55,'#46276e','#fff4ba')
+      sign(door,'62',0,1.8,.18,.62,.44,'#46276e','#fff4ba')
+      continue
+    }
     cyl(g,m.color,x,.12,z,2.1,.08,2.1)
     cyl(g,ink,x,.17,z,1.76,.05,1.76)
     const gem=orb(g,m.color,x,1.82,z,.74,1.24,.74)
@@ -418,7 +428,7 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],labels:[],names:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],labels:[],names:[],places:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -434,7 +444,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'){t.rails=d.rails||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[]}
+        if(layer==='tile'){t.rails=d.rails||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.places=d.places||[]}
         if(layer==='tile'&&!t.osm){
           t.ways=d.ways
           if(d.blocks&&!t.lod)t.blocks=d.blocks

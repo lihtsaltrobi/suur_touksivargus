@@ -7,6 +7,14 @@ import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
 const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
+export const venues=new Map()
+const placeTiles=new Map()
+for(const place of JSON.parse(gunzipSync(readFileSync(new URL('./places.json.gz',import.meta.url))))){
+  venues.set('place-'+place.id,place)
+  const key=Math.round(place.x/300)+','+Math.round(place.z/300)
+  if(!placeTiles.has(key))placeTiles.set(key,[])
+  placeTiles.get(key).push(place)
+}
 const roads=seed.roads.map(r=>({line:r.line.map(project),width:7}))
 // Bucket short runs of rail by the tiles their segments touch. Include the
 // ballast margin at seams. Clients clip each run to the terrain grid.
@@ -101,6 +109,7 @@ export async function data(type,i,j){
   if(type==='tile'){
     const entry=index[i+','+j]
     const tile=entry?await cityTile(entry):{ways:roads.filter(near)}
+    tile.places=placeTiles.get(i+','+j)||[]
     tile.sea=coast[i+','+j]||[]
     const details=vergeIndex[i+','+j]
     if(details)tile.details=await cityTile(details,verges)

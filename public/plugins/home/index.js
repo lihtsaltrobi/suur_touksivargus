@@ -2,7 +2,7 @@ import {T,box,cyl,orb,group,batch,dispose,tree,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {bounds,catalog,canPlace,dimensions} from './layout.js'
 
-export const manifest={name:'Korter',at:[10.5,14],color:0xbb7eff,peaceful:true}
+export const manifest={name:'Korter',at:[-5.3,7],door:true,price:75,color:0xbb7eff,peaceful:true}
 const needs=[75,65,50],cost=40
 let w,index,turn,room,last,preview,selection,pending,session
 const items=()=>w.state.items||[]

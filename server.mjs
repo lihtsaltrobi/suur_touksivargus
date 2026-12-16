@@ -4,7 +4,7 @@ import http from 'node:http'
 import {readFile,readdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
-import {data} from './server/geo.mjs'
+import {data,venues} from './server/geo.mjs'
 import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
 
@@ -93,7 +93,9 @@ sockets.on('connection',s=>{
     if(m.toggleChill===true&&p.room==='city'&&!p.changing)p.changing=now+5000
     if(m.pos){
       const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
-      if(!['city',...plugins].includes(r)||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
+      const venue=venues.get(r)
+      if((!venue&&!['city',...plugins].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
+      p.venue=venue?{x:venue.x,z:venue.z}:undefined
       const profile=m.pos.profile
       p.profile=profile?appearance(profile):undefined
       Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:typeof ride==='string'&&Object.hasOwn(vehicles,ride)?ride:'',
@@ -108,6 +110,7 @@ sockets.on('connection',s=>{
       if(r!=='city')s.tx=undefined
       else sendTags(s,p,now)
     }
+    if(p.venue)return // Visits share movement only.
     if(m.spray&&m.pos){
       if(now<nextSpray)return send(s,{sprayResult:'Spray recharging'})
       nextSpray=now+1000

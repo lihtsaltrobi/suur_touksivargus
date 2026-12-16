@@ -162,6 +162,7 @@ for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
     },[id,page===a?1:-1])
     await page.waitForFunction(id=>document.querySelector('#prompt').textContent.includes(test.plugins.find(g=>g.id===id).manifest.name),id)
     await page.keyboard.press('e')
+    if(id==='home')await page.locator('#buyFlat').click()
     await page.waitForFunction(id=>test.w.game?.id===id,id)
   }
   await a.waitForFunction(()=>test.w.others.length===1)

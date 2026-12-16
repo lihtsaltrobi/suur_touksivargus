@@ -208,6 +208,9 @@ export function hud(w,city,plugins){
       }
     }
     for(const t of city.tiles.values())for(const school of t.schools)dot(school.x,school.z,'#8bdcfb',large?'Kool':'',large?7:9)
+    for(const t of city.tiles.values())for(const d of t.doors||[]){
+      if(large||Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
+    }
     dot(armory.x,armory.z,'#ff6a4d',large?'Relvapood':'',large?8:11)
     for(const hall of halls){
       const o=city.current(hall.x,hall.z)?.mayor||hall
@@ -225,7 +228,7 @@ export function hud(w,city,plugins){
     let n=0,labels=0
     for(const q of net.players)if(q.id!==net.id){
       const marker=plugins.find(g=>g.id===q.room)
-      const pos=marker?local(...marker.manifest.at):q,fill=colors[q.look]==null?'#5cf5ff':color(colors[q.look])
+      const pos=marker?local(...marker.manifest.at):q.venue||q,fill=colors[q.look]==null?'#5cf5ff':color(colors[q.look])
       if(large){dot(pos.x,pos.z,fill,w.name(q.id)+(marker?' · '+marker.manifest.name:''),9);continue}
       const s=near[n]||(near[n]={});n++
       s.id=q.id;s.x=pos.x;s.z=pos.z;s.d=Math.hypot(pos.x-x,pos.z-z);s.fill=fill
@@ -311,6 +314,34 @@ export function hud(w,city,plugins){
         panel.close()
         travel(choices[i])
       })
+    },
+    place(places,enter){
+      show('Huvipunkt','<section id="venue" lang="et"></section>')
+      const section=$('venue')
+      for(const place of places){
+        const title=document.createElement('h3'),info=document.createElement('p'),credit=document.createElement('p')
+        title.textContent=place.name
+        info.textContent=[place.type,place.address].filter(Boolean).join(' · ')
+        credit.textContent=['Maa- ja Ruumiamet 2026',place.source,place.date].filter(Boolean).join(' · ')
+        section.append(title,info,credit)
+        for(const [label,url] of [['Koduleht',place.site],['Allikas',place.url]]){
+          if(!url||!/^https?:\/\//i.test(url))continue
+          const a=document.createElement('a')
+          a.href=url;a.rel='noopener noreferrer';a.target='_blank';a.textContent=label+' ↗'
+          a.style.color='#66edcb'
+          section.append(a,' ')
+        }
+        if(!enter)continue
+        const button=document.createElement('button')
+        button.textContent='Sisene'
+        button.onclick=()=>{panel.close();enter(place)}
+        section.append(button)
+      }
+    },
+    purchase(price,buy){
+      show('Korter 62','<p>Toompuiestee 35 · Sisustusruumi võti jääb selles brauseris sinu mängijanimele. Korterit saad sisustada koos sõpradega.</p><button id="buyFlat">Osta korter · €'+price+'</button><button id="leaveFlat">Loobu</button>')
+      $('leaveFlat').onclick=()=>panel.close()
+      $('buyFlat').onclick=()=>{panel.close();buy()}
     },
     mayor(o){
       show(o.actor.name,'<div id="mayor"><p>Tere tulemast! Mida soovid teada?</p><button>Mis siin erilist on?</button><button>Kus on jaam?</button><button>Head päeva!</button></div>')

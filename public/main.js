@@ -15,6 +15,7 @@ import {watchCheat,applyCheat} from './cheat.js'
 import {acting} from './acts.js'
 import {join} from './join.js'
 import {connect} from './net.js'
+import {entrances,visit} from './places.js'
 import {swim} from './sea.js'
 import {mayor} from './mayors.js'
 import {salonReactions} from './reactions.js'
@@ -76,7 +77,7 @@ await join({p,scene,town,renderer,camera,sun})
 const net=connect(p,receive,receiveContact,toast)
 const drawTags=paintWalls(outside,net)
 const damageMarks=scars(outside),comments=salonReactions()
-let leader
+let leader,venueDoor
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 // Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
@@ -113,6 +114,21 @@ function learnSprint(){
   trained=true
   try{localStorage.setItem(skillKey(),'1')}catch{}
   toast('Kool läbitud · jooks +10%')
+}
+const deeds=new Set()
+function visitHome(game){
+  const key='apartment:'+p.name.trim().toLowerCase()
+  try{if(localStorage.getItem(key)==='1')deeds.add(key)}catch{}
+  if(deeds.has(key))return enter(game)
+  releaseMouse()
+  const price=game.manifest.price
+  ui.purchase(price,()=>{
+    if(w.game||p.ride||p.carry||distance(local(...game.manifest.at))>=2.1||deeds.has(key))return
+    if(stats.money<price)return toast('Korteri jaoks on vaja €'+price)
+    stats.money-=price;deeds.add(key)
+    try{localStorage.setItem(key,'1')}catch{toast('Võti kehtib selle mängukorra lõpuni')}
+    enter(game)
+  })
 }
 function enter(game){
   if(p.ride||p.carry)return toast('Dismount or place your crate first')
@@ -623,7 +639,15 @@ function interact(){
     })
   })
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
-  if(game)return w.prompt('E',game.manifest.name,()=>enter(game))
+  if(game&&(!game.manifest.door||p.y<1))return w.prompt('E',game.manifest.name,()=>game.manifest.door?visitHome(game):enter(game))
+  if(venueDoor&&distance(venueDoor)<2.4)return w.prompt('E',venueDoor.places[0].name,()=>{
+    const door=venueDoor
+    if(!door)return
+    releaseMouse()
+    ui.place(door.places,door.info?null:place=>{
+      if(!w.game&&distance(door)<2.4)enter(visit(place))
+    })
+  })
   const friend=[...town.tiles.values()].flatMap(t=>t.animals).find(a=>(a.kind==='cat'||a.kind==='dog')&&distance(a.actor.position)<1.6)
   if(friend)return w.prompt('E','Pet the '+friend.kind,()=>{
     friend.until=net.now()/1000+3
@@ -1209,6 +1233,7 @@ function loop(now){
   if(elapsed>=nextUI){
     if(!w.game){
       drawTags(p,walls);damageMarks.trim(elapsed,walls)
+      venueDoor=entrances(town,p,inside)
       leader=mayor(town,p,inside,lineDistance)
       if(leader&&distance(leader)<9)leader.actor.rotation.y=Math.atan2(leader.x-p.x,leader.z-p.z)
     }
