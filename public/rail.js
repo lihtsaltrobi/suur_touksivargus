@@ -130,8 +130,11 @@ export function platform(t,solid,heightAt){
     t.solids.push(solid(tx,tz,13.8,2.85,y+3.65,a))
   }
   if(stop===stops[0])locals(t,g)
-  box(g,0xb7b2aa,0,-.21,0,16,.68,4.2)
-  box(g,0xffbd22,0,.14,-1.7,16,.03,.19)
+  // At Balti jaam the full platforms come from balta.js.
+  if(stop!==stops[0]){
+    box(g,0xb7b2aa,0,-.21,0,16,.68,4.2)
+    box(g,0xffbd22,0,.14,-1.7,16,.03,.19)
+  }
   t.solids.push(solid(x,z,16,4.2,y+.13,a))
   sign(g,label,0,3.97,-2.14,4.1,.78,'#172233','#fff',true)
   sign(g,'RONG',0,4.65,-2.14,2.27,.64,'#ff681e','#172233',true)

@@ -8,6 +8,7 @@ import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
+import {balta,covered,excluded} from './balta.js'
 
 const angle=-Math.PI/4, s=Math.SQRT1_2
 export const local=(u,v)=>({x:(u-v)*s,z:(u+v)*s})
@@ -54,6 +55,8 @@ function footprint(tile,{line,h}){
   if(Math.hypot(x,z)<35||inside({line},0,0,23))return
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
+  // Hand-built models stand in for the generic blocks around Balti jaam.
+  if(excluded(line))return
   const y=terrain(tile,x,z)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   const building={line,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
@@ -243,7 +246,7 @@ function landmark(t,x,z,h,name){
 }
 // Leave space for the whole clump, including on the far side of a junction.
 export function clearVerge(t,x,z){
-  return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 &&
+  return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !t.solids.some(b=>inside(b,x,z,1.35)) &&
     !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) &&
     !t.ways.some(w=>distance(w.line,x,z)<w.width/2+(w.width>=6?2:0)+1.35)
@@ -274,7 +277,7 @@ function roads(t,heightAt,stolen,fallen){
         if(!t.blocks && width>3 && j%3===0){
           for(let side of [-1,1]){
             const [bx,bz]=point(d,side*18)
-            if(Math.hypot(bx,bz)<44||nearby(bx,bz,21)||!own([bx,bz])||t.solids.some(b=>inside(b,bx,bz,7)))continue
+            if(Math.hypot(bx,bz)<44||nearby(bx,bz,21)||covered(bx,bz,7)||!own([bx,bz])||t.solids.some(b=>inside(b,bx,bz,7)))continue
             if(t.ways.some(w=>distance(w.line,bx,bz)<11)||t.rails.some(line=>distance(line,bx,bz)<13))continue
             const seed=Math.floor(Math.abs(bx*7+bz*3))
             house(t,bx,bz,a+Math.PI/2,18,12,7+seed%5*3.2,seed)
@@ -283,7 +286,7 @@ function roads(t,heightAt,stolen,fallen){
         if(Math.hypot(X,Z)>29 && j%2===0 && width>=6){
           const [tx,tz]=point(d,width/2+3.1)
           if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz)<3)||t.ways.some(w=>distance(w.line,tx,tz)<w.width/2+2.6))continue
-          if(t.solids.some(b=>inside(b,tx,tz,1.3)))continue
+          if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3)))continue
           if(j%8===0)t.rides.push({x:tx+1,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
         }
       }
@@ -406,6 +409,7 @@ export function city(root,plugins){
     if(!t.x&&!t.z)office(t,plugins)
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
+    balta(t)
     t.blocks?.forEach(b=>footprint(t,b))
     roads(t,heightAt,stolen,fallen);t.faces.finish(t.g);delete t.faces;batch(t.g)
     t.built=performance.now();t.buildMs=t.built-start

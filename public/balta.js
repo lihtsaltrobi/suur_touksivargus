@@ -1,0 +1,298 @@
+import {group,box,cyl,orb,sign,ink,white,yellow} from './art.js'
+import {terrain} from './streets.js'
+
+// Balti jaam, its market and the Kopli tram stop, built by hand after the real
+// place. Each frame is a site origin and heading fitted to the OpenStreetMap
+// footprints: local x runs along the building, local z across it.
+export const frames={
+  jaam:{x:157,z:-166,a:.5795}, // Station building, x along the tracks to the buffers, z to Toompuiestee
+  turg:{x:57,z:-297,a:-.53}, // Market hall, x towards the station, z away from Kopli
+  aida:{x:-17,z:-346,a:.093}, // Old limestone storehouse wing along Kopli
+  tram:{x:217,z:-292.5,a:.087}, // Kopli tram stop
+  tell:{x:-100,z:-224,a:0} // Telliskivi creative city sign on Reisijate
+}
+export function world({x,z,a},u,v){
+  return [x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)]
+}
+export function local({x,z,a},X,Z){
+  const dx=X-x,dz=Z-z
+  return [dx*Math.cos(a)-dz*Math.sin(a),dx*Math.sin(a)+dz*Math.cos(a)]
+}
+// Generic LoD2 or OSM footprints whose centre falls here are replaced.
+export const footprints=[
+  ['jaam',-52,62,-19,21], // Station building with its northeast wing
+  ['jaam',71,102,-48,-1], // Former suburban waiting pavilion
+  ['turg',-84,76,-36,49], // Market hall
+  ['aida',-43,44,-7,10] // Storehouse wing
+]
+export function covered(X,Z,r=0){
+  return footprints.some(([f,u0,u1,v0,v1])=>{
+    const [u,v]=local(frames[f],X,Z)
+    return u>u0-r&&u<u1+r&&v>v0-r&&v<v1+r
+  })
+}
+export function excluded(line){
+  const ring=line.filter((p,i)=>i===0||p[0]!==line[i-1][0]||p[1]!==line[i-1][1])
+  if(ring.length>1&&ring[0][0]===ring.at(-1)[0]&&ring[0][1]===ring.at(-1)[1])ring.pop()
+  const x=ring.reduce((s,p)=>s+p[0],0)/ring.length,z=ring.reduce((s,p)=>s+p[1],0)/ring.length
+  return covered(x,z)
+}
+export const owns=(t,x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+
+const stone=0xc4bca9,trim=0xe9e2d1,dolo=0x8a8375,slate=0x585c63,glass=0x33465d,steel=0x3d434b
+const limestone=0xd2cdc1,roof=0x4b4f56,wood=0xb88a5c,concrete=0xaeaaa2
+function rect(t,f,u,v,w,d,h){
+  const o=frames[f],[x,z]=world(o,u,v)
+  t.solids.push({x,z,w,d,h,a:o.a,c:Math.cos(o.a),s:Math.sin(o.a)})
+}
+// A group at a frame point, standing on the ground model, if this tile owns it.
+function anchor(t,f,u,v){
+  const o=frames[f],[x,z]=world(o,u,v)
+  if(owns(t,x,z))return group(t.g,x,terrain(t,x,z),z,o.a)
+}
+// Faces turn so that local +z points out of the wall.
+const face=(g,x,z,a,y=0)=>group(g,x,y,z,a)
+function opening(f,x,y,w,h,arch,door){
+  box(f,trim,x,y+h/2,.05,w+.5,h+.4,.12)
+  box(f,glass,x,y+h/2,.12,w,h,.1)
+  if(arch){
+    cyl(f,trim,x,y+h,.05,w+.5,.12,w+.5).rotation.x=Math.PI/2
+    cyl(f,glass,x,y+h,.12,w,.1,w).rotation.x=Math.PI/2
+    box(f,trim,x,y+h+w/2+.1,.1,.5,.6,.2)
+  }
+  if(door)box(f,0x3b2f2b,x,y+1.4,.2,w*.8,2.8,.08)
+  else box(f,trim,x,y-.12,.2,w+.4,.18,.32)
+}
+// A pitched roof: a box turned 45° and squashed into a rhombus. Its lower half
+// stays inside the walls, its ends form the gables.
+function gable(g,c,x,y,z,len,w,rise){
+  const r=group(g,x,y,z);r.scale.y=2*rise/w
+  box(r,c,0,0,0,len,w/Math.SQRT2,w/Math.SQRT2).rotation.x=Math.PI/4
+}
+function clock(f,y){
+  cyl(f,ink,0,y,.1,2.3,.12,2.3).rotation.x=Math.PI/2
+  cyl(f,white,0,y,.18,2,.1,2).rotation.x=Math.PI/2
+  box(f,ink,0,y+.3,.25,.12,.65,.04)
+  box(f,ink,.22,y,.25,.5,.1,.04)
+}
+
+// Toompuiestee 37: two-storey limestone station of 1870, rebuilt in the 1960s
+// with a flat roof and renovated in 2004. Risalits, pilasters, arched windows.
+function station(t){
+  const g=anchor(t,'jaam',0,0);if(!g)return
+  const L=73,D=36,H=11.5,c=.5,y=g.position.y
+  box(g,dolo,0,-.6,c,L+.5,2.8,D+.5)
+  box(g,stone,0,H/2,c,L,H,D)
+  box(g,trim,0,5.6,c,L+.25,.3,D+.25)
+  box(g,trim,0,H-.2,c,L+.5,.45,D+.5)
+  box(g,slate,0,H+.15,c,L-.6,.3,D-.6)
+  for(const s of [-1,1]){
+    box(g,stone,0,H+.5,c+s*(D/2-.25),L,1,.5)
+    box(g,stone,s*(L/2-.25),H+.5,c,.5,1,D)
+  }
+  // Long facades: Toompuiestee (+z) with the main entrance, platforms (-z).
+  for(const s of [-1,1]){
+    const wall=c+s*D/2,a=s>0?0:Math.PI
+    const f=face(g,0,wall,a)
+    for(const u of [14,18,22,26])for(const d of [-1,1]){
+      opening(f,u*d,1.2,2.2,2.7,true);opening(f,u*d,6.6,2.2,3.2)
+    }
+    // Central risalit, raised above the parapet with a clock attic.
+    const p=s>0?1.6:.3,r=face(g,0,wall+s*p,a)
+    box(g,stone,0,7.5,wall+s*p/2,22,15,p)
+    box(g,trim,0,14.8,wall+s*p/2,22.5,.45,p+.4)
+    for(const d of [-1,1])box(r,trim,d*11,7.5,0,.7,15,.2)
+    for(const u of [-7,0,7]){opening(r,u,.3,3.2,6.6,true,s>0);opening(r,u,9.4,2.6,1.6)}
+    box(g,stone,0,16.2,wall+s*p/2,7.5,2.8,p)
+    box(g,trim,0,17.7,wall+s*p/2,8,.35,p+.3)
+    clock(r,16.2)
+    const label=sign(g,'BALTI JAAM',0,12.4,wall+s*(p+.06),13,1.9,'#1d2a3a','#f6efe0')
+    if(s<0)label.rotation.y=Math.PI
+    // Corner risalits at both ends.
+    const q=s>0?1:.3
+    for(const d of [-1,1]){
+      const u=d*(L/2-4.5),e=face(g,u,wall+s*q,a)
+      box(g,stone,u,6.6,wall+s*q/2,9,13.2,q)
+      box(g,trim,u,13,wall+s*q/2,9.4,.4,q+.3)
+      for(const k of [-1,1])box(e,trim,k*4.5,6.6,0,.6,13.2,.2)
+      opening(e,0,1.2,2.6,2.7,true);opening(e,0,6.6,2.6,3.2)
+    }
+  }
+  // Short ends.
+  for(const d of [-1,1]){
+    const f=face(g,d*L/2,c,d*Math.PI/2)
+    for(const v of [-13,-8.5,-4,4,8.5,13]){opening(f,v,1.2,2.2,2.7,true);opening(f,v,6.6,2.2,3.2)}
+    opening(f,0,.3,3,3.6,true,true)
+  }
+  // Steel canopy over the platform-side doors.
+  box(g,steel,0,4.6,c-D/2-1.1,40,.25,2.2)
+  for(const u of [-19,-6.5,6.5,19])box(g,steel,u,5.2,c-D/2-.9,.15,1.3,.12).rotation.x=-.9
+  // Northeast wing towards the buffers, with a glazed ground floor.
+  box(g,dolo,48,-.6,-4.35,23.4,2.8,7.5)
+  box(g,stone,48,3.8,-4.35,23,7.6,7.1)
+  box(g,glass,48,2,-4.35,23.1,2.8,7.2)
+  box(g,trim,48,7.75,-4.35,23.4,.3,7.4)
+  for(let u=38;u<59;u+=3.4)box(g,trim,u,2,-4.35,.2,2.8,7.25)
+  rect(t,'jaam',0,c,L,D,y+H+1)
+  rect(t,'jaam',48,-4.35,23,7.1,y+7.6)
+}
+
+// The former suburban waiting pavilion, lit from above by arched skylights.
+function pavilion(t){
+  const g=anchor(t,'jaam',86.7,-24.4);if(!g)return
+  box(g,dolo,0,-.6,0,29.8,2.8,46)
+  box(g,0xe5e1d7,0,3.4,0,29.5,6.8,45.5)
+  for(const s of [-1,1]){
+    box(g,glass,0,2.2,s*22.8,26,3,.12)
+    box(g,glass,s*14.8,2.2,0,.12,3,42)
+  }
+  box(g,0xcfd2d4,0,6.9,0,30.2,.3,46.2)
+  for(const u of [-10.5,-3.5,3.5,10.5]){
+    cyl(g,0xa9c8d8,u,7,0,4.6,40,4.6).rotation.x=Math.PI/2
+    for(let v=-18;v<=18;v+=4)cyl(g,0x6f7b86,u,7,v,4.7,.15,4.7).rotation.x=Math.PI/2
+  }
+  sign(g,'OOTEPAVILJON',-14.85,5.2,0,8,1.2,'#1d2a3a','#f6efe0').rotation.y=-Math.PI/2
+  rect(t,'jaam',86.7,-24.4,29.5,45.5,g.position.y+7)
+}
+
+// Platforms of tracks 3 to 9 between the rails, as in OpenStreetMap. Their top
+// sits 1 cm above the boarding platform in rail.js and hides it in one slab.
+const platforms=[[-110,40,-27.5,-21.1],[-110,40,-37.6,-31],[-110,40,-47.1,-40.4],[-110,40,-57,-48.6],[-110,46,-66.2,-58.2],[-74,1,-76,-70]]
+const rails=[-19.1,-29.2,-39,-48.7,-58.5,-67.8]
+function tracks(t){
+  for(const [u0,u1,v0,v1] of platforms){
+    const w=v1-v0,v=(v0+v1)/2,n=Math.ceil((u1-u0)/25),len=(u1-u0)/n
+    for(let i=0;i<n;i++){
+      const u=u0+len*(i+.5),g=anchor(t,'jaam',u,v);if(!g)continue
+      box(g,concrete,0,-.38,0,len,1.04,w)
+      for(const s of [-1,1]){
+        box(g,0xd7d3c9,0,.145,s*(w/2-.2),len,.02,.4)
+        box(g,yellow,0,.15,s*(w/2-.6),len,.02,.12)
+      }
+      rect(t,'jaam',u,v,len,w,g.position.y+.14)
+      // Modern platform canopies on a central row of columns.
+      for(let c=-34;c<=38;c+=12){
+        if(c<u-len/2||c>=u+len/2||c<u0+2||u1<30)continue
+        const x=c-u
+        cyl(g,steel,x,2.1,0,.32,4.2,.32)
+        box(g,steel,x,4.1,0,.3,.3,4.2)
+      }
+      const a=Math.max(u-len/2,-36),b=Math.min(u+len/2,40)
+      if(b>a&&u1>=30){
+        for(const s of [-1,1])box(g,0x5d646c,(a+b)/2-u,4.3+.12,s*1.15,b-a,.14,2.4).rotation.x=s*.1
+        box(g,0xffe9b0,(a+b)/2-u,4.18,0,b-a,.06,.25)
+      }
+    }
+  }
+  // The head concourse beyond the buffers, under a light steel and glass roof.
+  const g=anchor(t,'jaam',56,-48.5);if(!g)return
+  for(const v of rails){
+    const b=group(g,-8.7,0,v+48.5)
+    box(b,0xc13a2c,0,.6,0,.8,1.2,2.4)
+    box(b,white,-.41,.75,0,.02,.25,2)
+    for(const s of [-1,1])cyl(b,ink,-.45,.75,s*.75,.35,.2,.35).rotation.z=Math.PI/2
+  }
+  box(g,0xbcb7ad,3.5,-.42,0,23,1,63)
+  box(g,0xe6e8e6,0,6.4,0,30,.35,63)
+  box(g,0x9fbfd0,0,6.6,0,24,.08,58)
+  for(let v=-27;v<=27;v+=6)box(g,0xe6e8e6,0,6.62,v,24.2,.1,.5)
+  for(const u of [-12,0,12])for(const v of [24.2,14.3,4.7,-4.3,-13.7,-24.5]){
+    cyl(g,steel,u,3.2,v,.4,6.4,.4)
+    if(u>-12)rect(t,'jaam',56+u,-48.5+v,.4,.4,g.position.y+6.4)
+  }
+  sign(g,'BALTI JAAM',-14.9,5.4,0,12,1.6,'#1d2a3a','#f6efe0').rotation.y=-Math.PI/2
+}
+
+// Balti Jaama Turg (2017): three 1870s limestone storehouses joined by a
+// saw-tooth row of dark grey steel gables. Bays: centre z, start and end x.
+const bays=[[-24.75,-57,71],[-4.25,-68,60],[16.25,-78,45],[36.75,-72,38]]
+function market(t){
+  const g=anchor(t,'turg',0,0),y=g?.position.y
+  if(g){
+    const E=7.5,R=5.5,W=20.5
+    bays.forEach(([z,x0,x1],i)=>{
+      const len=x1-x0,x=(x0+x1)/2
+      box(g,dolo,x,-.7,z,len+.4,2.6,W+.4)
+      box(g,i?0xbfb9ad:limestone,x,(E-2)/2,z,len,E+2,W)
+      gable(g,roof,x,E,z,len+.2,W+1.2,R)
+      box(g,0x3a3d42,x,E+.02,z,len+.4,.15,W+1.4)
+      // Glazed gable end towards the station, wood ceiling showing through.
+      const f=face(g,x1,z,Math.PI/2)
+      box(f,glass,0,2.6,.08,W-3,4.6,.1)
+      box(f,wood,0,5.6,.07,W-3,1.2,.08)
+      for(let k=-3;k<=3;k++)box(f,ink,k*(W-3)/6,2.6,.15,.15,4.6,.06)
+      const back=face(g,x0,z,-Math.PI/2)
+      box(back,glass,0,2.4,.08,W-6,3.8,.1)
+    })
+    // The storehouse front along Kopli: small windows in light limestone.
+    const f=face(g,7,-35,Math.PI)
+    for(let x=-60;x<=60;x+=4){
+      if(Math.abs(x+20)<2||Math.abs(x-20)<2)continue
+      opening(f,x,1.4,1.3,1.8,true,Math.abs(x)%40===0);opening(f,x,4.9,1.3,1.5)
+    }
+    for(const x of [-21,19])box(f,dolo,x,3.5,.2,1.4,9,.4)
+    // The courtyard side: wooden posts under the roof edge and shopfronts.
+    const s=face(g,-17,47,0)
+    for(let x=-50;x<=52;x+=6.5)box(s,wood,x,3.75,.4,.5,7.5,.5)
+    box(s,glass,0,2.2,.08,100,3.4,.1)
+    sign(g,'BALTI JAAMA TURG',60.35,5.7,-4.25,15,1.7,'#2d3138','#f3eee3').rotation.y=Math.PI/2
+    sign(g,'TURG',7,6.3,-35.4,8,1.6,'#2d3138','#f3eee3').rotation.y=Math.PI
+    bays.forEach(([z,x0,x1])=>rect(t,'turg',(x0+x1)/2,z,x1-x0,20.5,y+E))
+    // Market stalls in the courtyard.
+    const awning=[[0xc8443a,white],[0x2f7d5b,white],[0xe0a231,0x6b3d2a]]
+    for(let i=0;i<6;i++){
+      const x=-44+i*12,z=53,[c1,c2]=awning[i%3],stall=group(g,x,0,z)
+      box(stall,wood,0,.5,0,3,1,1.4)
+      for(let k=0;k<6;k++)box(stall,k%2?c2:c1,-1.25+k*.5,2.45,.2,.5,.12,1.9).rotation.x=.25
+      for(const d of [-1,1])box(stall,ink,d*1.45,1.2,.9,.1,2.4,.1)
+      for(let k=0;k<5;k++)orb(stall,[0xd94a30,0xf0c330,0x6fa83a,0xe4842b,0x8a3b6c][(i+k)%5],-1.1+k*.55,1.12,-.1,.42,.36,.42)
+      rect(t,'turg',x,z,3,1.4,y+1)
+    }
+  }
+  const h=anchor(t,'aida',.5,-.3)
+  if(h){
+    box(h,dolo,0,-.7,0,85.4,2.6,11)
+    box(h,limestone,0,2.5,0,85,9,10.6)
+    gable(h,roof,0,7,0,85.2,11.6,3.8)
+    const f=face(h,0,-5.3,Math.PI)
+    for(let x=-39;x<=39;x+=4.4){opening(f,x,1.3,1.3,1.8,true,Math.abs(x)<3);opening(f,x,4.6,1.2,1.4)}
+    rect(t,'aida',.5,-.3,85,10.6,h.position.y+7)
+  }
+}
+
+// Kopli tram stop: two island platforms with glass shelters either side of the line.
+function tramStop(t){
+  const g=anchor(t,'tram',0,0);if(!g)return
+  for(const s of [-1,1]){
+    box(g,0xb9b6ae,0,.05,s*4.5,40,.3,2.8)
+    box(g,0xffbd22,0,.21,s*3.25,40,.02,.15)
+    const f=group(g,-4,0,s*5.4,s>0?0:Math.PI)
+    for(const x of [-3,3])for(const z of [-.7,.7])box(f,steel,x,1.3,z,.12,2.6,.12)
+    box(f,0x2c3440,0,2.66,0,6.6,.14,1.9)
+    box(f,0xa6c7d6,0,1.45,.68,6,2.1,.05)
+    box(f,wood,0,.5,.45,5,.1,.45)
+    sign(f,'Balti jaam',0,2.86,-.96,3.6,.5,'#163c78','#ffffff').rotation.y=Math.PI
+    cyl(g,steel,9,1.6,s*5.2,.12,3.2,.12)
+    box(g,0x163c78,9,3,s*5.2,.6,.6,.06)
+  }
+  sign(g,'TRAMM 1 · 2',9,3.65,-5.2,1.7,.45,'#163c78','#ffffff').rotation.y=Math.PI
+}
+
+// The way into Telliskivi creative city: a painted sign on Reisijate.
+function telliskivi(t){
+  const g=anchor(t,'tell',0,0);if(!g)return
+  for(const d of [-1,1]){
+    box(g,0x2b2b31,d*3.5,2.6,0,.4,5.2,.4)
+    rect(t,'tell',d*3.5,0,.4,.4,g.position.y+5.2)
+  }
+  box(g,0x2b2b31,0,4.7,0,7.6,1.4,.3)
+  for(const [i,c] of [0xe94f37,0xf5c33b,0x3fa7d6,0x59c38f,0xa960c9].entries())box(g,c,-3+i*1.5,5.55,0,1.5,.3,.32)
+  for(const s of [-1,1]){
+    sign(g,'TELLISKIVI',0,4.75,s*.17,7,1.1,'#1f1f25','#ffe35c').rotation.y=s>0?0:Math.PI
+  }
+  sign(g,'LOOMELINNAK',0,3.9,.17,4.6,.55,'#e94f37','#ffffff')
+}
+
+export function balta(t){
+  station(t);pavilion(t);tracks(t);market(t);tramStop(t);telliskivi(t)
+}

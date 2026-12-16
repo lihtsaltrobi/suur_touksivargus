@@ -1,0 +1,37 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {frames,world,local,covered,excluded,owns} from '../public/balta.js'
+import {stops} from '../public/rail.js'
+import {project} from '../public/projection.js'
+
+test('site frames convert both ways',()=>{
+  for(const f of Object.values(frames))for(const [u,v] of [[0,0],[12.5,-3],[-40,22]]){
+    const [x,z]=world(f,u,v),[a,b]=local(f,x,z)
+    assert.ok(Math.abs(a-u)<1e-9&&Math.abs(b-v)<1e-9)
+  }
+  // The station's long axis follows the tracks towards the buffers (northeast).
+  const [x,z]=world(frames.jaam,10,0)
+  assert.ok(x>frames.jaam.x&&z<frames.jaam.z)
+})
+
+test('the station and market footprints replace generic blocks there only',()=>{
+  // OpenStreetMap: Toompuiestee 37 and Balti jaama turg (Kopli 1).
+  assert.ok(covered(...project([24.73721,59.43996])))
+  assert.ok(covered(...project([24.73508,59.44118])))
+  const station=[[140,-139],[126,-160],[180,-196],[202,-206],[210,-202],[186,-187],[196,-171],[142,-135],[140,-139]]
+  const market=[[-59,-347],[25,-356],[139,-288],[67,-239],[-24,-290],[-59,-347]]
+  const hotel=[[123,-125],[121,-121],[125,-115],[92,-94],[84,-107],[120,-130],[123,-125]]
+  assert.ok(excluded(station))
+  assert.ok(excluded(market))
+  assert.equal(excluded(hotel),false)
+  // Boarding at Balti jaam, the office and the tram stop stay open.
+  assert.equal(covered(stops[0].x,stops[0].z,2),false)
+  assert.equal(covered(0,0,30),false)
+  assert.equal(covered(frames.tram.x,frames.tram.z,3),false)
+})
+
+test('tile ownership matches the 300 m streaming grid',()=>{
+  assert.ok(owns({x:0,z:-300},-149,-160))
+  assert.ok(owns({x:300,z:-300},157,-166))
+  assert.equal(owns({x:0,z:-300},157,-166),false)
+})
