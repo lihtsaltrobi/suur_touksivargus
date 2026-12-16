@@ -1,6 +1,7 @@
 import {local} from './city.js'
 import {colors} from './art.js'
 import {clockText} from './clock.js'
+import {feedLength} from './feed.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
@@ -14,6 +15,18 @@ export function knockout(name){
 export function toast(msg){
   $('toast').textContent=msg;$('toast').hidden=false
   clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)
+}
+const skull='<svg viewBox="0 0 24 24" role="img" aria-label="Headshot"><path fill="#ff5268" d="M12 2a9 9 0 0 0-9 9c0 3 1.6 5.4 4 6.8V21a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3.2c2.4-1.4 4-3.8 4-6.8a9 9 0 0 0-9-9Zm-3.5 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm-4.5 3 1-2.2 1 2.2Z"/></svg>'
+const mark='<svg viewBox="0 0 24 24" role="img" aria-label="Knocked out"><circle cx="12" cy="12" r="4" fill="#ffca28"/><path fill="none" stroke="#ffca28" stroke-width="2" d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>'
+// One line in the corner feed: shooter, a marker (a skull for a headshot), victim.
+export function feed(shooter,victim,head){
+  const list=$('feed'),li=document.createElement('li')
+  if(head)li.className='head'
+  const name=text=>{const b=document.createElement('b');b.textContent=text;return b}
+  li.append(name(shooter));li.insertAdjacentHTML('beforeend',head?skull:mark);li.append(name(victim))
+  list.prepend(li)
+  while(list.children.length>feedLength)list.lastElementChild.remove()
+  setTimeout(()=>{li.classList.add('gone');setTimeout(()=>li.remove(),700)},7000)
 }
 export function hud(w,city,plugins){
   const {p,net,stats}=w
