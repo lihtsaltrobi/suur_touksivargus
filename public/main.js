@@ -400,7 +400,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>{keys.delete(e.code);w.game?.release?.(e.code)}
 const locked=()=>document.pointerLockElement===canvas
 const mouseHint=document.querySelector('#mouseHint')
-let drag=null, fallback=!canvas.requestPointerLock
+let drag=null, fallback=!canvas.requestPointerLock, everLocked=false
 function updateHint(){
   mouseHint.textContent=locked()?'Esc · Release mouse':fallback?'Drag to look':'Click to look around'
 }
@@ -418,7 +418,7 @@ function useDrag(){
   fallback=true
   updateHint()
 }
-document.addEventListener('pointerlockerror',useDrag)
+document.addEventListener('pointerlockerror',lockFailed)
 document.addEventListener('pointerlockchange',()=>{
   drag=null
   if(locked()&&(ui.modal||document.hidden))releaseMouse()
@@ -452,7 +452,7 @@ canvas.onpointerup=async e=>{
   drag=null
   if(!tap||ui.modal||locked())return
   if(e.pointerType!=='mouse'||fallback)return shoot()
-  try{await canvas.requestPointerLock()}catch{useDrag()}
+  try{await canvas.requestPointerLock()}catch{lockFailed()}
 }
 updateHint()
 canvas.oncontextmenu=e=>e.preventDefault()
