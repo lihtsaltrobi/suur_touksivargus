@@ -1,0 +1,99 @@
+import {createRequire} from 'node:module'
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT||'playwright')
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,PORT:'0',HOST:'127.0.0.1',OFFLINE:process.env.LIVE?'':'1'}})
+const url=(await once(server.stdout,'data'))[0].toString().trim().replace(/.*localhost/,'http://127.0.0.1')
+const errors=[]
+async function open(){
+  const page=await browser.newPage({viewport:{width:1280,height:800}})
+  page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
+  page.on('console',m=>{if(!m.text().includes('404')&&!m.text().includes('GL Driver'))console.log(m.text().slice(0,200))})
+  await page.goto(url+'/?test')
+  await page.waitForFunction(()=>window.test?.w.net.online&&test.town.tiles.get('0,0')?.ways.length&&test.actors.size,null,{timeout:15000})
+  return page
+}
+try{
+const a=await open()
+await a.waitForTimeout(1000)
+console.log(await a.evaluate(()=>[test.w.p,test.renderer.info.render,document.querySelector('#prompt').textContent]))
+if(process.env.PREVIEW)await a.screenshot({path:'.test/preview.png'})
+if(process.env.QUICK)process.exitCode=0
+else{
+const b=await open()
+await a.waitForFunction(()=>test.actors.size===2)
+for(const page of [a,b])await page.waitForFunction(()=>test.w.net.players.length===2)
+assert.ok(await a.evaluate(()=>test.w.distance(test.w.others[0])>1))
+console.log('Two players online')
+await a.keyboard.press('e')
+await a.waitForFunction(()=>test.w.p.ride==='Bolt')
+await b.waitForFunction(()=>test.w.others[0]?.ride==='Bolt')
+await a.keyboard.press('e')
+await a.waitForFunction(()=>!test.w.p.ride)
+console.log('Shared scooter')
+await a.evaluate(()=>test.w.warp(22.45/Math.SQRT2,12.45/Math.SQRT2))
+await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Drive'))
+await a.keyboard.press('e')
+await a.waitForFunction(()=>test.w.p.ride==='Car')
+await a.keyboard.down('w')
+await a.waitForFunction(()=>test.w.p.z<5)
+await a.keyboard.up('w')
+await a.keyboard.press('e')
+await a.waitForFunction(()=>!test.w.p.ride)
+console.log('Drove and parked car')
+for(const id of ['arena','home','horse']){
+  for(const page of [a,b]){
+    await page.evaluate(id=>{
+      const [x,z]=test.plugins.find(g=>g.id===id).manifest.at
+      test.w.warp((x-z)/Math.SQRT2,(x+z)/Math.SQRT2)
+    },id)
+    await page.waitForFunction(id=>document.querySelector('#prompt').textContent.includes(test.plugins.find(g=>g.id===id).manifest.name),id)
+    await page.keyboard.press('e')
+    await page.waitForFunction(id=>test.w.game?.id===id,id)
+  }
+  await a.waitForFunction(()=>test.w.others.length===1)
+  if(id==='arena'){
+    await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2)
+    await a.mouse.click(640,400)
+    await b.waitForFunction(()=>test.w.stats.health===75)
+  }else if(id==='home'){
+    await a.keyboard.press('f')
+    await b.waitForFunction(()=>test.w.state.items?.length===1)
+  }else{
+    await a.keyboard.press('e')
+    await a.waitForFunction(()=>test.w.state.owner===test.w.net.id)
+    await a.keyboard.down('f');await a.waitForTimeout(850);await a.keyboard.up('f')
+    await b.waitForFunction(()=>test.w.state.turn===test.w.net.id)
+  }
+  for(const page of [a,b]){
+    await page.keyboard.press('x')
+    await page.waitForFunction(()=>test.w.p.room==='city'&&test.w.distance(test.w.back)<.01)
+  }
+  console.log(id+' joined, interacted, returned')
+}
+assert.equal(await a.evaluate(()=>test.w.stats.ammo),89)
+assert.equal(await b.evaluate(()=>test.w.stats.health),75)
+await a.keyboard.press('m')
+await a.waitForFunction(()=>document.querySelector('#atlas').open)
+await a.keyboard.press('m')
+// Walk through the physical entrance using normal motion.
+await a.evaluate(()=>test.w.warp(10/Math.SQRT2,10/Math.SQRT2,Math.PI/4))
+await a.keyboard.down('w')
+await a.waitForFunction(()=>test.w.p.x+test.w.p.z<5)
+await a.keyboard.up('w')
+console.log('Walked into Industry62')
+await a.evaluate(()=>test.w.warp(-1.9/Math.SQRT2,18.1/Math.SQRT2,Math.PI*3/4))
+await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('crate'))
+await a.keyboard.press('f')
+await b.waitForFunction(()=>test.w.others[0]?.carry)
+await a.keyboard.press('f')
+await b.waitForFunction(()=>!test.w.others[0]?.carry)
+console.log('Shared crate pickup and placement')
+await a.evaluate(()=>test.w.warp(-912,18))
+await a.waitForFunction(()=>test.town.tiles.size===9&&!test.town.tiles.has('0,0')&&test.town.tiles.has('-3,0'))
+console.log('Inventory, map and tile eviction OK')
+}
+assert.deepEqual(errors,[])
+}finally{server.kill();await browser.close()}

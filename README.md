@@ -1,0 +1,68 @@
+# Suur Tõuksivargus
+
+From this directory on a host with Node.js 22 or newer, run
+
+```sh
+node server.mjs
+```
+
+Open [localhost:8080](http://localhost:8080) in a WebGL 2 browser. Friends on the same trusted network open the **host's LAN address** on port 8080. Two tabs also work. There is no npm install, build step, account, API key or browser extension. The host can set PORT, HOST (default 0.0.0.0) or OFFLINE=1 in its environment. This is a cooperative prototype with client-reported movement and hits. Use a private network. There is no public matchmaking, authentication or anti-cheat.
+
+## First minute
+
+You start on the pavement outside Industry62 at Toompuiestee 35. Ride the green Bolt with E, or walk to the red marker a few metres ahead. Both players press E on that marker to join Depot 62. X takes each player back to their own entry position. Walk through the gap under the Industry62 sign for the office. Look for KHB around the back.
+
+| Input | Action |
+| --- | --- |
+| WASD, Shift | Walk, run or steer a vehicle |
+| Mouse drag, arrow keys | Turn and look |
+| Click, R | Fire a game shot, buy 30 rounds for €10 |
+| Space | Jump. Hold against a wall while moving into it to climb. Release and tap again for a wall jump. |
+| E | Interact, mount, dismount or join a marker |
+| F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
+| C, M, H | Jacket picker, map, controls. Drag the map to pan and scroll to zoom. |
+| X | Leave a minigame |
+
+Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
+
+## Three plugins
+
+- **Depot 62** has red and blue teams, 60-second rounds, cover and a solo bot. A knockout ends the round.
+- **Korter** has a shared apartment. Q selects furniture, F pays and places it, and E uses a nearby item to restore a need.
+- **Viis miinust** starts at the orange marker. E picks up the ball. Face the hoop and release F when the power reaches the displayed distance. The next player must repeat a successful shot from the gold spot. Five misses under challenge reset the game. Solo practice counts every miss.
+
+## World data and limits
+
+The server projects geographic coordinates to EPSG:3301. The client keeps a 3 × 3 window of 300 m tiles, drops old geometry and aborts stale requests. The larger map requests coarser imagery as you pan. The map footer reports the current tile's sources.
+
+* The bundled [OpenStreetMap](https://www.openstreetmap.org/copyright) extract contains Tallinn main roads, simplified for a small download, including the centre and Pelgulinn. © OpenStreetMap contributors, ODbL 1.0, retrieved 2026-12-08. The database, query, date and attribution are in server/osm-tallinn.json. [Overpass](https://overpass-api.de/) supplies detailed streets, names, paths and secondary building footprints on demand. Traffic follows street segments and reverses at endpoints.
+* [Maa- ja Ruumiamet](https://geoportaal.maaruum.ee/) supplies EESTIFOTO imagery, WCS terrain and [LoD2 building models](https://geoportaal.maaruum.ee/eng/spatial-data/geo3d/download-3d-data-p837.html). Attribution uses the retrieval year, 2026 for this build. The server downloads the Tallinn CityGML zip on first use (about 32 MB), indexes ground polygons in memory and sends nearby footprints and heights. A local unzipped buildings.gml at the project root overrides that download and can cover another municipality. Other areas use OSM buildings by default. The terrain decoder supports single-band uncompressed or deflate TIFF strips.
+* The address and landmark positions anchor stylised procedural structures. The office layout, parking, skyline accents and game spaces are interpretations. The terrain eases flat around the plaza. Traffic and police are lightweight simulations. Police are local to the pursuing player's session.
+* National coordinates are supported. Terrain, imagery and detailed streets require working upstream services. The build environment blocked external downloads, so end-to-end live coverage is unverified. When services are unavailable, expect flat ground, a schematic map and procedurally generated buildings along the bundled roads. Outside the bundled area the offline world can be empty. The bundled roads are the only offline geographic layer used in gameplay.
+
+## Extend
+
+Add public/plugins/<folder>/index.js and restart the host. The server discovers directories at startup. The browser imports each module once. The folder name is the network room ID. Place the marker in metres along the office frontage, clear of other markers.
+
+```js
+export const manifest = { name: 'Example', at: [10, 19], color: 0x42db90, peaceful: true }
+let world
+export function enter(w) {
+  world = w
+  w.warp(0, 3)
+  w.wall(0, -4, 8, 1, 3, 0x4288bf)
+}
+export function tick(dt) {
+  world.prompt('E', 'Ring bell', () => world.change({ bells: (world.state.bells || 0) + 1 }))
+  return 'Bells ' + (world.state.bells || 0) + ' · X leave'
+}
+export function exit() { world = null }
+```
+
+The engine owns the return position and disposes the room root. Use art.js helpers for the shared look. Optional exports include key(code), release(code), receive(event, sender), enemy(id), defeat(id), bot() and hitBot(). The world exposes p, stats, keys, root, outside, members, others, now(), events, emit() and room-scoped state. change(patch, onAccepted, onConflict) uses a revision check. Keep durable room changes small. The enter and exit events, appearance index, vehicle factory, scene lights and tile update are extension points for later modes and systems.
+
+## Verification
+
+Run `node --test tests/data.test.mjs` for coordinate, extract and proxy fixtures. The two-browser check is `node tests/check.mjs` with Playwright and its Chromium available to the test environment. PLAYWRIGHT can point to an existing package. It starts and stops an isolated loopback server and uses offline data unless LIVE=1. It checks friends, scooter and car use, all three rooms, shared resources, office access, crate placement, the map and tile eviction. It uses test-only positioning to move between checkpoints.
+
+Three.js r182 and ws 8.22.2 are vendored under their MIT licences. DM Sans is bundled under the SIL Open Font License. Notices are in public/vendor and server/ws.

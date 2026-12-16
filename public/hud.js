@@ -1,0 +1,145 @@
+import {local} from './city.js'
+import {colors} from './art.js'
+const $=id=>document.getElementById(id)
+const panel=$('panel'),atlas=$('atlas')
+const color=c=>'#'+c.toString(16).padStart(6,'0')
+let timer
+export function toast(msg){
+  $('toast').textContent=msg;$('toast').hidden=false
+  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)
+}
+export function hud(w,city,plugins){
+  const {p,net,stats}=w
+  const content=panel.querySelector('section')
+  let zoom=4,dx=0,dz=0
+  const center=()=>p.room==='city'?p:w.back
+  const photos=new Map()
+  function background(c,x,z,width,height){
+    const keep=new Set()
+    for(let i=Math.round((x-width/2)/1500);i<=Math.round((x+width/2)/1500);i++){
+      for(let j=Math.round((z-height/2)/1500);j<=Math.round((z+height/2)/1500);j++){
+        const key=i+','+j
+        keep.add(key)
+        if(!photos.has(key)){
+          const img=new Image()
+          img.src='/atlas/'+i+'/'+j
+          photos.set(key,img)
+        }
+        const img=photos.get(key)
+        if(img.naturalWidth)c.drawImage(img,i*1500-750,j*1500-750,1500,1500)
+      }
+    }
+    for(const key of photos.keys())if(!keep.has(key))photos.delete(key)
+  }
+  atlas.onclose=()=>photos.clear()
+  function map(){
+    if(atlas.open)return atlas.close()
+    panel.close();dx=dz=0;zoom=4;atlas.showModal()
+  }
+  $('openMap').onclick=$('mapButton').onclick=map
+  $('big').onwheel=e=>{e.preventDefault();zoom=Math.max(.32,Math.min(11,zoom*Math.exp(-e.deltaY*.002)))}
+  $('big').onpointermove=e=>{
+    if(e.buttons===1){const f=960/$('big').clientWidth/zoom;dx-=e.movementX*f;dz-=e.movementY*f}
+  }
+  for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.parentElement.close()
+  function show(title,body){
+    atlas.close()
+    if(panel.open&&content.firstChild?.textContent===title)return panel.close()
+    content.innerHTML='<h2>'+title+'</h2>'+body;panel.showModal()
+  }
+  $('keys').onclick=()=>show('Controls',
+    '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run</p>'+
+    '<p>Drag to look or use the arrow keys. Click to fire. Hold <kbd>Space</kbd> at a wall to climb. Tap again to wall jump.</p>'+
+    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
+    '<p><kbd>M</kbd> Map · Drag to pan, scroll to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls</p>'+
+    '<p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
+  $('looks').onclick=()=>{
+    show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
+    content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;localStorage.look=i;panel.close()})
+  }
+  function draw(canvas,large){
+    const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:2.55
+    const base=center(),x=base.x+(large?dx:0),z=base.z+(large?dz:0)
+    const X=a=>W/2+(a-x)*scale,Z=b=>H/2+(b-z)*scale
+    c.fillStyle='#729a76';c.fillRect(0,0,W,H)
+    c.save();c.translate(W/2-x*scale,H/2-z*scale);c.scale(scale,scale)
+    if(large&&(scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200))background(c,x,z,W/scale,H/scale)
+    for(const t of city.tiles.values()){
+      if(t.img){
+        c.save();c.translate(t.x,t.z);c.scale(1,-1);c.drawImage(t.img,-150,-150,300,300);c.restore()
+      }else{
+        for(const b of t.solids){
+          if(b.line){
+            c.fillStyle='#e2d3b9';c.beginPath()
+            for(const [x,z] of b.line)c.lineTo(x,z)
+            c.fill();continue
+          }
+          c.save();c.translate(b.x,b.z);c.rotate(-b.a);c.fillStyle='#e2d3b9'
+          c.fillRect(-b.w/2,-b.d/2,b.w,b.d);c.restore()
+        }
+      }
+    }
+    for(const t of city.tiles.values())for(const way of t.ways){
+      c.beginPath();for(const [a,b] of way.line)c.lineTo(a,b)
+      c.strokeStyle=t.img?'#fff7':'#435766';c.lineWidth=way.width+2;c.stroke()
+      if(!t.img){c.strokeStyle='#c8c8bc';c.lineWidth=way.width;c.stroke()}
+    }
+    c.restore()
+    function dot(u,v,fill,name,r=10){
+      c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=3
+      c.beginPath();c.arc(X(u),Z(v),r,0,Math.PI*2);c.fill();c.stroke()
+      if(large&&name){
+        c.font='900 16px DM';c.fillStyle='white';c.lineWidth=4
+        c.strokeText(name,X(u)+14,Z(v)+5);c.fillText(name,X(u)+14,Z(v)+5)
+      }
+    }
+    for(const {manifest:m} of plugins){
+      const pos=local(...m.at);dot(pos.x,pos.z,color(m.color),zoom>=3?m.name:'',large?7:13)
+    }
+    for(const q of net.players)if(q.id!==net.id){
+      const marker=plugins.find(g=>g.id===q.room)
+      const pos=marker?local(...marker.manifest.at):q
+      dot(pos.x,pos.z,'#5cf5ff','P'+q.id+(marker?' · '+marker.manifest.name:''),large?9:14)
+    }
+    if(large){
+      for(const t of city.tiles.values()){
+        const names=new Set()
+        c.font='700 13px DM';c.lineWidth=3;c.strokeStyle='#253445';c.fillStyle='white'
+        for(const way of t.ways){
+          if(!way.name||names.has(way.name)||names.size>=7)continue
+          const [a,b]=way.line[0]
+          if(Math.hypot(a-base.x,b-base.z)<45)continue
+          c.strokeText(way.name,X(a),Z(b));c.fillText(way.name,X(a),Z(b));names.add(way.name)
+        }
+      }
+      c.fillStyle='#172233';c.fillRect(15,15,230,142);c.fillStyle='white';c.font='900 19px DM';c.fillText('Toompuiestee 35',30,44)
+      for(const [i,g] of plugins.entries()){
+        c.fillStyle=color(g.manifest.color);c.fillRect(30,65+i*27,13,13)
+        c.fillStyle='white';c.font='700 16px DM';c.fillText(g.manifest.name,56,77+i*27)
+      }
+    }
+    c.save();c.translate(X(base.x),Z(base.z));c.rotate(-base.a)
+    c.fillStyle='#fff';c.strokeStyle='#152033';c.lineWidth=4
+    c.beginPath();c.moveTo(0,-21);c.lineTo(15,15);c.lineTo(0,9);c.lineTo(-15,15);c.closePath();c.fill();c.stroke();c.restore()
+  }
+  return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click()},
+    get modal(){return panel.open||atlas.open},
+    update(prompt,objective){
+      $('cash').textContent='€ '+stats.money
+      $('health').textContent=stats.health
+      $('ammo').textContent=stats.ammo
+      $('wanted').textContent='★'.repeat(Math.ceil(w.wanted/10))
+      $('mode').textContent=w.game?.manifest.name||'Free roam'
+      $('light').style.background=net.online?'#59f7ac':'#ff7166'
+      $('online').textContent=net.online?(net.players.length||1)+' online':'Reconnecting'
+      const pos=center(),tile=city.current(pos.x,pos.z)
+      $('street').textContent=city.street(pos.x,pos.z)
+      $('prompt').innerHTML=prompt?'<kbd>'+prompt[0]+'</kbd> '+prompt[1]:''
+      $('objective').textContent=objective||'';$('objective').hidden=!objective
+      draw($('mini'),false)
+      if(atlas.open){
+        draw($('big'),true)
+        $('sources').textContent='© OpenStreetMap contributors · '+(tile?.osm?'Live streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.osm?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
+      }
+    }}
+}

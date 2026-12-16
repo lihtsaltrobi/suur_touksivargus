@@ -1,0 +1,43 @@
+@font-face{font-family:DM;src:url(vendor/dmsans.ttf)}
+*{box-sizing:border-box}
+:root{--ink:#172233;--gold:#ffca28;--pad:clamp(16px,2.4vw,36px);color:white;font:800 16px DM,Arial}
+body{margin:0;overflow:hidden;background:#91d9ff;user-select:none}
+#game{display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair}
+header,aside,footer,#mapButton,#prompt,#toast,#objective,#cross{position:absolute;z-index:1}
+header{left:var(--pad);top:var(--pad);pointer-events:none}
+.logo{font:1000 clamp(20px,2.5vw,39px)/.93 DM,Arial;letter-spacing:-.055em;transform:skew(-10deg) rotate(-3deg);paint-order:stroke fill;-webkit-text-stroke:.18em var(--ink);filter:drop-shadow(0 .11em var(--ink)) drop-shadow(0 3px 4px #17223338)}
+.logo span{color:var(--gold);font-size:.84em}
+.logo i{display:inline-block;width:1em;height:.56em;margin:0 0 .04em .38em;background:linear-gradient(#249cfd 33%,#171e2b 33% 66%,white 66%);box-shadow:0 0 0 .07em var(--ink)}
+.session,.stats,footer,#objective,#toast,#street{background:#152032ed;border-radius:22px;display:flex;align-items:center;gap:10px;padding:8px 15px;box-shadow:0 3px 9px #10253632}
+.session{width:fit-content;font-size:13px;margin-top:22px}
+#light{width:9px;height:9px;border-radius:50%;background:#ff7166}
+em{display:inline-block;width:1px;height:1.05em;background:#ffffff42}
+aside{top:var(--pad);right:var(--pad);text-align:right;pointer-events:none}
+#cash{font-size:clamp(27px,2.6vw,43px);line-height:1.15;letter-spacing:-.045em;color:#72f6ad;font-weight:1000;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 3px var(--ink))}
+.stats{margin-top:11px;font-size:18px;gap:7px}.stats em{margin:0 6px}.stats svg{width:21px}
+#wanted{font-size:26px;letter-spacing:4px;color:var(--gold);text-shadow:1px 2px var(--ink)}
+button{cursor:pointer;border:none;background:none;color:inherit;font:inherit;padding:0}
+button:hover{color:var(--gold)}
+#mapButton{bottom:calc(var(--pad) + 10px);left:var(--pad);width:clamp(145px,15vw,218px);aspect-ratio:1;border:5px solid var(--ink);border-radius:50%;background:#729978;box-shadow:0 5px 15px #17223355}
+#mapButton span{position:absolute;top:-12px;left:50%;transform:translateX(-50%);border-radius:50%;background:var(--ink);font-size:12px;width:24px;line-height:24px}
+#mini{display:block;width:100%;border-radius:50%}
+#street{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);white-space:nowrap;font-size:14px;padding:6px 16px}
+footer{bottom:var(--pad);right:var(--pad);gap:17px;font-size:14px;padding:10px 15px}
+kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;background:white;color:var(--ink);font:1000 14px DM,Arial;text-align:center;box-shadow:0 2px #acb6bd;margin-right:4px}
+#prompt,#toast,#objective{left:50%;transform:translateX(-50%);pointer-events:none;text-align:center}
+#prompt{bottom:12%;color:var(--ink);border-radius:30px;background:var(--gold);padding:10px 20px 11px 12px;border:3px solid var(--ink);box-shadow:0 4px var(--ink);font-size:17px;font-weight:1000}
+#prompt kbd{background:var(--ink);color:white;padding:4px 9px;box-shadow:none}
+#toast{bottom:24%}#objective{top:5%;max-width:45%;display:block}
+#cross{top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;width:7px;height:7px;background:white;box-shadow:0 0 0 1.5px #17223388;pointer-events:none}
+#prompt:empty,[hidden]{display:none!important}
+dialog{background:var(--ink);border:0;border-radius:24px;padding:28px;color:white;width:min(460px,94vw);box-shadow:0 15px 70px #09173260}
+dialog::backdrop{background:#0b15297a;backdrop-filter:blur(4px)}
+.close{position:absolute;top:10px;right:13px;background:var(--ink);border-radius:50%;font-size:26px;width:38px;height:38px}
+h2{font-size:27px;margin:0 0 17px;color:var(--gold)}
+p{font-size:14px;line-height:1.6;font-weight:600}
+section button{padding:9px;background:#ffffff14;border-radius:12px;margin:5px}
+section i{display:block;width:58px;height:56px;border-radius:8px}
+#atlas{padding:0;width:min(90vw,110vh);overflow:hidden}
+#big{display:block;width:100%;cursor:grab}
+#sources{padding:10px 18px;font-size:12px}
+@media(max-width:760px){footer{flex-direction:column;align-items:start;gap:9px}#prompt{bottom:31%;white-space:nowrap;font-size:14px}#objective{top:23%;max-width:92%;width:fit-content;font-size:12px}#toast{bottom:42%}.session{font-size:11px}.stats{font-size:14px}#mapButton{width:122px}}

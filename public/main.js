@@ -1,0 +1,293 @@
+import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
+import {city,inside,solid,local} from './city.js'
+import {connect} from './net.js'
+import {hud,toast} from './hud.js'
+
+const canvas=document.querySelector('#game')
+const renderer=new T.WebGLRenderer({canvas,antialias:true})
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.05,1100)
+scene.background=new T.Color(0x86d6ff);scene.fog=new T.Fog(0xcce6eb,58,365)
+const sky=new T.HemisphereLight(0xfffaff,0xfff2ee,1.85)
+const sun=new T.DirectionalLight(0xfff0cc,2.1)
+sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
+Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:160})
+sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035
+scene.add(sky,sun,sun.target)
+function size(){
+  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+  renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+}
+window.onresize=size;size()
+const clouds=group(scene)
+for(let i=0;i<32;i++){
+  const a=i*2.4,r=130+i%4*10
+  for(let n=-2;n<=2;n++)orb(clouds,white,Math.sin(a)*r+n*6,26+i%7*7-Math.abs(n)*2,Math.cos(a)*r,17,14-Math.abs(n)*3,14)
+}
+batch(clouds)
+await document.fonts.load('900 18px DM')
+const plugins=await Promise.all((await (await fetch('/plugins')).json()).map(async id=>({id,...await import('./plugins/'+id+'/index.js')})))
+const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
+const p={...spawn,room:'city',look:Number(localStorage.look||0)&3,ride:'',carry:false,moving:false}
+const stats={health:100,money:250,ammo:90}
+const net=connect(p,receive),outside=group(scene),town=city(outside,plugins)
+const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
+let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
+const floor=(x,z)=>p.room==='city'?town.height(x,z):0
+const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
+const w={outside,p,stats,net,toast,keys,scene,root:outside,game:null,wanted:0,back:null,solids:[],distance,
+  get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room)},
+  get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
+  get state(){return net.state},
+  change:(...args)=>net.change(...args),emit:e=>net.emit(e),now:net.now,
+  prompt(key,label,fn){action={key,label,fn}},
+  wall(x,z,width,depth,h,c){box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
+  warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});vy=kick=0;pitch=.126},
+  damage,shoot,events:new EventTarget()}
+const ui=hud(w,town,plugins)
+function enter(game){
+  if(p.ride||p.carry)return toast('Dismount or place your crate first')
+  w.back={x:p.x,y:p.y,z:p.z,a:p.a}
+  w.game=game;outside.visible=false;w.root=group(scene);w.solids=[];p.room=game.id
+  net.update();game.enter(w);net.update();w.events.dispatchEvent(new Event('enter'))
+}
+function exit(){
+  if(!w.game)return
+  w.game.exit();dispose(w.root);w.root=outside;outside.visible=true
+  Object.assign(p,w.back,{room:'city'});w.game=null;w.solids=[];vy=kick=0;pitch=.126
+  net.update();w.events.dispatchEvent(new Event('exit'))
+}
+function receive(e,by){
+  if(e.hit===net.id)damage(25,by)
+  if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
+  w.game?.receive?.(e,by)
+}
+function damage(amount,by){
+  stats.health=Math.max(0,stats.health-amount)
+  if(stats.health)return
+  stats.health=100;stats.money=Math.max(0,stats.money-15)
+  if(w.game){w.game.defeat?.(by);return}
+  if(p.ride)dismount()
+  Object.assign(p,spawn);w.wanted=0;vy=0;toast('Back at Industry62 · −€15')
+}
+function trace(x,y,z,X,Y,Z){
+  const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(x,y,z),new T.Vector3(X,Y,Z)])
+  const o=new T.Line(geom,new T.LineBasicMaterial({color:0xffe26b}));scene.add(o)
+  setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
+}
+function shoot(){
+  if(ui.modal||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
+  if(!stats.ammo)return toast('R · Buy ammo')
+  stats.ammo--;lastShot=elapsed
+  if(!w.game)w.wanted=Math.min(30,w.wanted+10)
+  const dx=-Math.sin(p.a),dz=-Math.cos(p.a)
+  let length=68,target
+  const targets=w.others.filter(q=>w.game?.enemy?.(q.id)??true)
+  if(officer&&!w.game)targets.push(officer.position)
+  if(w.game?.bot)targets.push(w.game.bot())
+  for(const q of targets){
+    if(!q)continue
+    const u=q.x-p.x,v=q.z-p.z,d=u*dx+v*dz
+    if(d>0&&d<length&&Math.abs(u*dz-v*dx)<.76+d*.035&&Math.abs(q.y-p.y+(pitch-.126)*d)<3.2){target=q;length=d}
+  }
+  const endY=target?target.y+1:p.y+1.25-(pitch-.126)*length
+  const slope=(endY-p.y-1.25)/length
+  for(let d=.4;d<length;d+=.22){
+    if(walls.some(b=>b.h>p.y+1.25+d*slope&&inside(b,p.x+d*dx,p.z+d*dz,.01))){length=d;target=null;break}
+  }
+  const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,p.x+dx*length,p.y+1.25+slope*length,p.z+dz*length]
+  trace(...ray);net.emit({trace:ray,hit:target?.id})
+  if(target?.id)toast('Hit · P'+target.id)
+  else if(target&&w.game)w.game.hitBot?.()
+  else if(target&&officer){dispose(officer);officer=null;stats.money+=3}
+}
+function syncActors(){
+  const online=new Set()
+  for(const q of [p,...w.others]){
+    const id=q===p?'me':q.id
+    online.add(id)
+    let o=actors.get(id)
+    const style=[q.look,q.ride,q.carry].join(',')
+    if(o?.style!==style){
+      if(o)dispose(o)
+      o=group(scene);o.style=style;actors.set(id,o)
+      if(q.ride)vehicle(o,q.ride)
+      if(q.ride!=='Car'){
+        o.body=person(o,q.look);o.body.userData.outline()
+        o.body.position.y=q.ride?.23:0
+      }
+      if(q.carry)crate(o).position.set(0,.76,-.88)
+      if(q!==p)sign(o,'P'+id,0,2.62,0,1.1,.5,'#122c43','#75ffec',true)
+      o.position.set(q.x,q.y,q.z)
+    }
+    o.rotation.y=q.a
+    o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p?1:.45)
+    o.body?.userData.animate(elapsed,q.moving,q.ride,q.carry)
+  }
+  for(const [id,o] of actors)if(!online.has(id)){dispose(o);actors.delete(id)}
+}
+const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
+function objects(){
+  const tiles=[...town.tiles.values()]
+  walls=w.game?[...w.solids]:tiles.flatMap(t=>t.solids)
+  walls=walls.filter(b=>!b.base||p.y+1.9>b.base)
+  const live=new Set()
+  rides=[]
+  if(!w.game){
+    const vehicles=new Map(tiles.flatMap(t=>t.rides).map(v=>[v.id,v]))
+    for(const [key,v] of Object.entries(net.state))if(key.startsWith('ride:')&&v)vehicles.set(v.id,v)
+    for(const v of vehicles.values()){
+      if(distance(v)>120||net.players.some(q=>q.id===v.owner)||rideId===v.id)continue
+      rides.push(v);live.add(v.id)
+      if(!parked.has(v.id))parked.set(v.id,vehicle(outside,v.type))
+      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09,v.z);o.rotation.y=v.a
+    }
+    for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
+    for(const [key,base] of Object.entries(starter)){
+      const b=net.state[key]||base
+      if(b.owner&&net.players.some(q=>q.id===b.owner)||held===key||distance(b)>150)continue
+      live.add(key)
+      if(!blocks.has(key))blocks.set(key,crate(outside))
+      const o=blocks.get(key);o.position.set(b.x,b.y,b.z)
+      walls.push({...solid(b.x,b.z,1.1,1.1,b.y+1.1),key})
+    }
+    for(const [id,o] of blocks)if(!live.has(id)){dispose(o);blocks.delete(id)}
+  }
+}
+function dismount(){
+  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a}
+  const leave=()=>{p.ride='';rideId='';p.x+=Math.cos(p.a)*1.3;p.z-=Math.sin(p.a)*1.3}
+  net.change({['ride:'+rideId]:v},leave,()=>toast('Try dismounting again'))
+}
+function pickup(){
+  if(w.game||p.ride)return
+  if(held){
+    const x=p.x-Math.sin(p.a)*1.7,z=p.z-Math.cos(p.a)*1.7
+    let y=floor(x,z)+.1
+    for(const b of walls)if(inside(b,x,z,.52)){
+      if(!b.key||b.h>p.y+2.35)return toast('No room here')
+      y=Math.max(y,b.h)
+    }
+    net.change({[held]:{x,y,z}},()=>{held='';p.carry=false})
+  }else{
+    const b=[...blocks].filter(([,o])=>distance(o.position)<2.7&&Math.abs(o.position.y-p.y)<2).sort((a,b)=>distance(a[1].position)-distance(b[1].position))[0]
+    if(!b)return toast('Move closer to a crate')
+    net.change({[b[0]]:{...b[1].position,owner:net.id}},()=>{held=b[0];p.carry=true})
+  }
+}
+function interact(){
+  if(p.ride)return w.prompt('E','Dismount',dismount)
+  if(p.carry)return w.prompt('F','Place crate',pickup)
+  const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
+  if(game)return w.prompt('E',game.manifest.name,()=>enter(game))
+  const v=rides.filter(v=>distance(v)<(v.type==='Car'?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
+  if(v)return w.prompt('E',v.type==='Bolt'?'Ride Bolt':'Drive car',()=>{
+    net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
+      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a})
+    },()=>toast('Ride unavailable'))
+  })
+  if([...blocks.values()].some(o=>distance(o.position)<2.7))return w.prompt('F','Pick up crate',pickup)
+  for(const [x,z,msg] of [[-14,-2,'KHB has eyes only for the Škoda.'],[-6,0,'The coffee machine accepts pull requests.'],[0,17,'The last train left at 06:02.']]){
+    if(distance(local(x,z))<2.7)return w.prompt('E','Inspect',()=>toast(msg))
+  }
+}
+function move(dt){
+  const key=k=>!ui.modal&&keys.has(k)?1:0
+  const forward=key('KeyW')-key('KeyS'),side=key('KeyD')-key('KeyA')
+  p.a+=(key('ArrowLeft')-key('ArrowRight')-(p.ride?side:0))*dt*2
+  pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
+  const speed=p.ride==='Car'?25:p.ride?11:key('ShiftLeft')||key('ShiftRight')?8:4.7
+  const f=(forward*speed-kick)*dt,l=p.ride?0:side*speed*dt
+  p.moving=!!(f||l);kick=Math.max(0,kick-dt*21)
+  const sin=Math.sin(p.a),cos=Math.cos(p.a)
+  wall=null
+  for(const [axis,delta] of [['x',l*cos-f*sin],['z',-l*sin-f*cos]]){
+    if(!delta)continue
+    p[axis]+=delta
+    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,p.ride==='Car'?.95:.32))
+    if(b){wall=b;p[axis]-=delta}
+  }
+  let y=floor(p.x,p.z)+.09
+  for(const b of walls)if(b.h<=p.y+.32&&inside(b,p.x,p.z))y=Math.max(y,b.h)
+  if(wall&&key('Space')&&!p.ride)vy=4.8
+  vy-=dt*19;p.y+=vy*dt
+  grounded=p.y<=y
+  if(grounded){vy=0;p.y=y}
+  if(!w.game&&p.y<4&&inside(solid(0,0,14,36, -1,-Math.PI/4),p.x,p.z,0)&&p.y>2){
+    p.y=2;vy=Math.min(0,vy)
+  }
+}
+let nextHit=0
+function police(dt){
+  if(w.game)return
+  w.wanted=Math.max(0,w.wanted-dt)
+  if(w.wanted<=0){if(officer)dispose(officer);officer=null;return}
+  if(!officer){
+    officer=person(outside,3);officer.position.set(p.x+12,p.y,p.z+8)
+    sign(officer,'POLITSEI',0,2.5,0,1.85,.45,'#1851a9','#fff',true)
+  }
+  const q=officer.position,a=Math.atan2(q.x-p.x,q.z-p.z)
+  officer.rotation.y=a;officer.userData.animate(elapsed,true)
+  const step=Math.min(distance(q),dt*(4+w.wanted*.07))
+  q.x-=Math.sin(a)*step;q.z-=Math.cos(a)*step;q.y=floor(q.x,q.z)+.1
+  if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&elapsed>nextHit){damage(12);nextHit=elapsed+.9}
+}
+window.onkeydown=e=>{
+  if(e.repeat)return
+  ui.key(e.code);if(ui.modal)return
+  keys.add(e.code)
+  if(e.code==='KeyX')exit()
+  if(e.code==='Space'&&!p.ride){
+    e.preventDefault()
+    if(grounded)vy=7.6
+    else if(wall){vy=8;kick=9}
+  }
+  if(e.code==='KeyR'&&stats.money>=10){stats.money-=10;stats.ammo+=30}
+  if(action&&e.code==='Key'+action.key)action.fn()
+  else if(!w.game&&e.code==='KeyF')pickup()
+  else w.game?.key?.(e.code)
+}
+window.onkeyup=e=>{keys.delete(e.code);w.game?.release?.(e.code)}
+window.onblur=()=>keys.clear()
+let dragging=0
+canvas.onpointerdown=e=>{dragging=0;canvas.setPointerCapture(e.pointerId)}
+canvas.onpointermove=e=>{
+  if(!e.buttons)return
+  dragging+=Math.abs(e.movementX)+Math.abs(e.movementY)
+  p.a-=e.movementX*.005;pitch=T.MathUtils.clamp(pitch+e.movementY*.004,-.48,.84)
+}
+canvas.onpointerup=e=>{if(dragging<5&&e.button===0)shoot()}
+canvas.oncontextmenu=e=>e.preventDefault()
+function view(){
+  const daylight=w.game?1:Math.max(.05,Math.min(1,1.8*Math.cos((net.now()-(net.epoch||net.now()))/90000)))
+  sky.intensity=.42+daylight*1.9;sun.intensity=.22+daylight*2
+  scene.background.set(0x101d44).lerp(new T.Color(0x71c8fc),daylight)
+  scene.fog.color.set(0x12244c).lerp(new T.Color(0xceebf6),daylight)
+  clouds.position.set(p.x,0,p.z)
+  sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
+  const dx=Math.sin(p.a),dz=Math.cos(p.a)
+  let d=p.ride==='Car'?7.7:5.85
+  const height=p.y+(p.ride==='Car'?1.65:1.92)
+  for(let u=.25;u<d;u+=.16){
+    if(walls.some(b=>b.h>height+u*Math.tan(pitch)&&inside(b,p.x+dx*u,p.z+dz*u,.16))){d=Math.max(.24,u-.18);break}
+  }
+  let y=Math.max(p.y+.44,height+d*Math.tan(pitch))
+  if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+dx*d,p.z+dz*d))y=Math.min(y,3.8)
+  camera.position.set(p.x+dx*d,y,p.z+dz*d)
+  camera.rotation.set(-pitch,p.a,0,'YXZ')
+  actors.get('me').visible=d>1.03
+}
+let last=performance.now(),nextUI=0
+function loop(now){
+  const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
+  if(!w.game)town.update(p.x,p.z,net.now()/1000)
+  objects();move(dt);action=null
+  let objective
+  if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
+  else interact()
+  police(dt);syncActors();view()
+  if(elapsed>=nextUI){ui.update(action?[action.key,action.label]:null,objective);nextUI=elapsed+.09}
+  renderer.render(scene,camera);requestAnimationFrame(loop)
+}
+if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,blocks,parked}
+requestAnimationFrame(loop)
