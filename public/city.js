@@ -1,3 +1,4 @@
+import {clearance,travelSpeed} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler,bodywork} from './traffic.js'
@@ -299,7 +300,7 @@ function roads(t,heightAt,stolen){
           if(walk)actor.scale.set(step.width,step.height,step.width)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
-          const car={actor,type,police,color,pursuit:false,stolen:false,id}
+          const car={actor,type,police,speed:7,color,pursuit:false,stolen:false,id}
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(police){
@@ -312,14 +313,28 @@ function roads(t,heightAt,stolen){
           // Each actor follows its own route through the junctions, out and back.
           const legs=route(streets,edgeBetween(streets,[x,z],[u,v]),[x,z],seed,e=>walk||e.width>=5,walk?120:320)
           const path=sampler(walk?walkerPath(legs):carPath(legs,1.52),speed)
-          let held=0,last=null
-          t.traffic.push((time,px,pz)=>{
+          let held=0,last=null,honkAt=0
+          t.traffic.push((time,px,pz,obstacles,horn)=>{
             if(car.pursuit||car.stolen)return
             // A walker waits while a player stands in its way, then carries on.
             if(walk&&last!==null&&px!==undefined){
               const {x:ax,z:az}=actor.position,r=actor.rotation.y
               const ahead=(px-ax)*-Math.sin(r)+(pz-az)*-Math.cos(r)>0
               if(ahead&&Math.hypot(px-ax,pz-az)<1.4)held+=time-last
+            }
+            if(!walk&&last!==null){
+              const dt=Math.max(0,time-last)
+              const gap=clearance(actor.position,actor.rotation.y,type==='Van',obstacles)
+              car.speed=travelSpeed(car.speed,dt,gap)
+              held+=dt*(1-car.speed/speed)
+              if(gap<.15){
+                if(!honkAt)honkAt=time+1.6
+                if(time>=honkAt){
+                  const d=Math.hypot(px-actor.position.x,pz-actor.position.z)
+                  if(d<22)horn?.(d)
+                  honkAt=time+11
+                }
+              }else honkAt=0
             }
             last=time
             const clock=time-held
@@ -447,7 +462,7 @@ export function city(root,plugins){
       }
       return name
     },
-    update(x,z,time){
+    update(x,z,time,players=[],horn){
       const i=Math.round(x/300),j=Math.round(z/300)
       for(const [key,t] of tiles){
         if(Math.abs(t.x-300*i)>300||Math.abs(t.z-300*j)>300){
@@ -457,6 +472,11 @@ export function city(root,plugins){
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
         if(!current((u+i)*300,(v+j)*300))load(u+i,v+j)
       }
-      for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z)
+      const obstacles=players.slice()
+      for(const t of tiles.values()){
+        for(const {actor} of t.walkers)obstacles.push(actor.position)
+        for(const {actor,stolen} of t.cars)if(!stolen)obstacles.push({...actor.position,ride:true})
+      }
+      for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn)
     }}
 }

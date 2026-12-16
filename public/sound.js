@@ -77,6 +77,26 @@ function envelope(param,t,peak,length,attack=.005){
   param.cancelScheduledValues(t);param.setValueAtTime(0,t)
   param.linearRampToValueAtTime(peak,t+attack);param.exponentialRampToValueAtTime(.0001,t+length)
 }
+export function thunder(){
+  if(!live())return
+  const t=ctx.currentTime,filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+  filter.type='lowpass';filter.frequency.value=185
+  envelope(gain.gain,t,.72,2.1,.12)
+  filter.connect(gain);gain.connect(master)
+  const src=ctx.createBufferSource()
+  src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+2.2)
+}
+let lastHorn=-Infinity
+export function horn(distance){
+  if(!live()||ctx.currentTime-lastHorn<2)return
+  const t=lastHorn=ctx.currentTime
+  for(const hz of [365,438]){
+    const gain=ctx.createGain(),osc=ctx.createOscillator()
+    osc.type='triangle';osc.frequency.value=hz
+    envelope(gain.gain,t,.14*(1-distance/24),.4,.04)
+    osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.42)
+  }
+}
 function step(fast){
   state.steps++
   if(!live())return

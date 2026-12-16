@@ -8,7 +8,7 @@ const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...pro
 const url=(await once(server.stdout,'data'))[0].toString().trim().replace(/.*localhost/,'http://127.0.0.1')
 const errors=[]
 async function open(name='Test Õun',look=0){
-  const page=await browser.newPage({viewport:{width:1280,height:800}})
+  const page=await browser.newPage({viewport:{width:910,height:590}})
   page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
   page.on('console',m=>{if(!m.text().includes('404')&&!m.text().includes('GL Driver'))console.log(m.text().slice(0,200))})
   await page.goto(url+'/?test')
@@ -151,10 +151,11 @@ const cash=()=>Promise.all([a,b].map(page=>page.evaluate(()=>test.w.stats.money)
 for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
   const before=await cash()
   for(const page of [a,b]){
-    await page.evaluate(id=>{
+    // Both players need an unoccupied return point at the same marker.
+    await page.evaluate(([id,side])=>{
       const [x,z]=test.plugins.find(g=>g.id===id).manifest.at
-      test.w.warp((x-z)/Math.SQRT2,(x+z)/Math.SQRT2)
-    },id)
+      test.w.warp((x-z)/Math.SQRT2+side*.55,(x+z)/Math.SQRT2)
+    },[id,page===a?1:-1])
     await page.waitForFunction(id=>document.querySelector('#prompt').textContent.includes(test.plugins.find(g=>g.id===id).manifest.name),id)
     await page.keyboard.press('e')
     await page.waitForFunction(id=>test.w.game?.id===id,id)

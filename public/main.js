@@ -14,6 +14,8 @@ import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt} from './hud.js'
 import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol} from './police.js'
+import {weather} from './weather.js'
+import {separate} from './spacing.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import * as sound from './sound.js'
 
@@ -51,6 +53,7 @@ for(let i=0;i<10;i++)for(let j=0;j<10;j++){
   for(let n=-2;n<=2;n++)orb(clouds,white,x+n*9,150+k%7*12-Math.abs(n)*3,z,26,20-Math.abs(n)*4,21)
 }
 batch(clouds)
+const updateWeather=weather(scene,sky,sun,dome,clouds,sound.thunder)
 await document.fonts.load('900 18px DM')
 const plugins=await Promise.all((await (await fetch('/plugins')).json()).map(async id=>({id,...await import('./plugins/'+id+'/index.js')})))
 const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
@@ -487,10 +490,10 @@ function contacts(){
   if(p.ride||down()||push)return
   // Ambient traffic is simulated locally. The player's fall then travels
   // through the normal player snapshot, just like a fall from a roof.
-  for(const t of town.tiles.values())for(const {actor,type,stolen} of t.cars){
+  for(const t of town.tiles.values())for(const {actor,type,stolen,speed,pursuit} of t.cars){
     if(stolen)continue
     if(distance(actor.position)>3)continue
-    const impact=contact({...actor.position,a:actor.rotation.y,ride:type,speed:7},p)
+    const impact=contact({...actor.position,a:actor.rotation.y,ride:type,speed:pursuit?7:speed},p)
     if(impact){receiveContact({id:net.id,at:now,x:p.x,z:p.z,...impact});return}
   }
 }
@@ -714,6 +717,27 @@ function police(dt){
   if(held.busted)arrest()
 }
 const takeCheat=watchCheat(()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000')})
+function spacePeople(){
+  if(w.game)return
+  const others=w.others.filter(q=>!q.ride&&distance(q)<65)
+  for(const chase of chases.values())for(const o of chase.officers)if(distance(o.position)<65)others.push(o.position)
+  const people=[]
+  for(const o of officers)if(distance(o.position)<65)people.push(o.position)
+  for(const t of town.tiles.values())for(const {actor,id} of t.walkers){
+    if(!reactions.has(id)&&distance(actor.position)<65)people.push(actor.position)
+  }
+  const free=q=>(x,z)=>walls.some(b=>b.h>q.y+.32&&inside(b,x,z,.3)&&roof(b,x,z)>q.y+.32)
+  if(!p.ride&&!down()){
+    const blocked=free(p)
+    for(const q of others)separate(p,q,blocked,net.id<q.id?-1:1)
+    others.push(p)
+  }
+  for(const q of people){
+    const blocked=free(q)
+    for(const other of others)separate(q,other,blocked)
+    others.push(q)
+  }
+}
 window.onkeydown=e=>{
   if(e.repeat)return
   if(e.code==='Escape'&&locked()){releaseMouse();return}
@@ -817,7 +841,9 @@ function view(minutes,dt){
   dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
   dome.position.set(p.x,p.y,p.z)
   scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
-  clouds.position.set(elapsed*.4,0,elapsed*.15)
+  const time=net.now(),seconds=Math.max(0,time-(net.epoch??time))/1000
+  const sheltered=walls.some(b=>b.base&&b.base>p.y+1.6&&inside(b,p.x,p.z,0))
+  w.weather=updateWeather(seconds,p,!!w.game,sheltered)
   sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
   const yaw=p.a+(p.ride?vehicleLook:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
@@ -844,7 +870,7 @@ function view(minutes,dt){
 let last=performance.now(),nextUI=0
 function loop(now){
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
-  if(!w.game)town.update(p.x,p.z,net.now()/1000)
+  if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...officers.map(o=>o.position)],sound.horn)
   vehicleLook*=Math.exp(-dt*3)
   objects();move(dt);action=null
   sound.update(dt,p,grounded)
@@ -852,7 +878,7 @@ function loop(now){
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else interact()
   const minutes=cityMinutes(net.now(),net.epoch)
-  police(dt);reportChase();tidyChases(dt);ambulance(dt);tidyBodies();syncActors();view(minutes,dt)
+  police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();syncActors();view(minutes,dt)
   if(elapsed>=nextUI){
     if(!w.game)drawTags(p,walls)
     ui.update(action?[action.key,action.label]:null,objective,minutes)

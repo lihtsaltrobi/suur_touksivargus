@@ -308,6 +308,7 @@ export function hud(w,city,plugins){
     },
     update(prompt,objective,minutes){
       const time=clockText(minutes)
+      $('clock').title=w.game?'City time':w.weather
       if($('clock').textContent!==time)$('clock').textContent=time
       $('cash').textContent='€ '+stats.money
       $('health').textContent=stats.health
