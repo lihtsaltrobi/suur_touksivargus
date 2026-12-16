@@ -161,6 +161,19 @@ console.log('Shared crate pickup and placement')
 await a.evaluate(()=>test.w.warp(-912,18))
 await a.waitForFunction(()=>test.town.tiles.size===9&&!test.town.tiles.has('0,0')&&test.town.tiles.has('-3,0'))
 console.log('Inventory, map and tile eviction OK')
+// Sprint + jump down a 20% slope: the floor drops faster than one frame of gravity, jump must still fire.
+const base=await a.evaluateHandle(()=>test.town.height)
+await a.evaluate(()=>{const a=Math.PI*.6;test.town.height=(x,z)=>.2*(Math.sin(a)*x+Math.cos(a)*z)})
+for(let i=0;i<3;i++){
+  await a.evaluate(()=>test.w.warp(300,-300,Math.PI*.6))
+  await a.keyboard.down('Shift');await a.keyboard.down('w')
+  await a.waitForTimeout(400)
+  await a.keyboard.press('Space')
+  await a.waitForFunction(()=>test.w.p.y-test.town.height(test.w.p.x,test.w.p.z)>.4,null,{timeout:3000})
+  await a.keyboard.up('w');await a.keyboard.up('Shift')
+}
+await a.evaluate(h=>{test.town.height=h},base)
+console.log('Sprint jump downhill OK')
 }
 assert.deepEqual(errors,[])
 }finally{server.kill();await browser.close()}
