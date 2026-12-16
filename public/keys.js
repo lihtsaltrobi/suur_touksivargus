@@ -1,18 +1,16 @@
 // The keyboard: cheat codes, then the onKey hooks in order (game.js). Each
 // feature registers its own keys; the ones here are shared by many of them.
-
 import {watchCheats,applyCheat,applyMotherlode} from './cheat.js'
 import {toast} from './hud.js'
 import {skiing} from './ski.js'
-import {G,onKey,runKey,p,stats,w,net,ui,cab,help,jobs,fares,phoneApp,slope,down} from './game.js'
+import {G,onSetup,onKey,runKey,p,stats,w,net,ui,cab,help,jobs,fares,phoneApp,slope,down} from './game.js'
 import {exit} from './rooms.js'
 import {dismount,pickup} from './rides.js'
 import {locked,releaseMouse} from './input.js'
 const {keys}=G
 
-let takeCheat
-export function setupKeys(){
-  takeCheat=watchCheats({
+onSetup(()=>{
+  const takeCheat=watchCheats({
     hesoyam:()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000')},
     motherlode:()=>{applyMotherlode(stats);toast('MOTHERLODE · +€100 000')}
   })
@@ -24,7 +22,7 @@ export function setupKeys(){
     runKey(e)
   }
   window.onkeyup=e=>{keys.delete(e.code);w.game?.release?.(e.code)}
-}
+})
 onKey(10,e=>phoneApp.key(e))
 onKey(20,e=>{ui.key(e.code);if(ui.modal){releaseMouse();return true}})
 onKey(30,()=>down())

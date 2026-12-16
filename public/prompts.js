@@ -1,5 +1,4 @@
 // The E/F prompts the player sees in the city, and graffiti.
-
 import {local,barber} from './city.js'
 import {nearby} from './rail.js'
 import {DRINKS,drinkUntil} from './boost.js'

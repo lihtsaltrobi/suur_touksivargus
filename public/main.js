@@ -33,8 +33,6 @@ import {exit,eat} from './rooms.js'
 import {receiveContact} from './movement.js'
 import {dismount,travel} from './rides.js'
 import {damage} from './wounds.js'
-import {setupKeys} from './keys.js'
-import {setupInput} from './input.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -105,8 +103,7 @@ share({acts:acting(outside)})
 w.eat=eat
 // Street conversations hold a pedestrian locally, like reactions do after a hit.
 share({talk:talker({w,town,camera,reactions,ui,markers:plugins.map(g=>({name:g.manifest.name,...local(...g.manifest.at)}))})})
-setupKeys()
-setupInput()
+// Feature modules finish their setup (keyboard, mouse, touch, net handlers).
 runSetup()
 // The engine's own frame steps. Features register theirs with onFrame/onUi
 // (game.js) in their own module; the numbers give the order of the frame.

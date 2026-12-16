@@ -158,6 +158,23 @@ export function exit() { world = null }
 
 The engine owns the return position and disposes the room root. Use art.js helpers for the shared look. The manifest flag firstPerson: true moves the camera to eye height and hides the player's own model. Optional exports include key(code), release(code), receive(event, sender), enemy(id), defeat(id), bot(), hitBot(), view(camera), which may place the camera itself and return true, pose(body,id,player,t), which poses each character after its walk cycle, and hidden(player), which hides another player in the same room. The world exposes p, stats, keys, root, outside, members, others, now(), events, emit(), name(id) and room-scoped state. Use name(id) wherever a plugin shows a player. It returns the chosen name or P and the ID. change(patch, onAccepted, onConflict) uses a revision check. Keep durable room changes small. The enter and exit events, appearance index, vehicle factory, scene lights and tile update are extension points for later modes and systems.
 
+## Where code goes
+
+`public/main.js` only builds the world (renderer, town, net, HUD, the shared subsystems) and runs the frame loop. Do not add features there. A feature lives in its own module, or in the topic module it belongs to, and registers hooks from `public/game.js`:
+
+* `view.js` sky and camera, `input.js` mouse, pointer lock and touch, `keys.js` keyboard and cheat codes, `movement.js` walking, climbing and pushes, `rides.js` vehicles, crates, buses and the train, `weapons-play.js` guns, grenades, the drone and blasts, `melee.js` fists, `police-play.js` wanted level, officers and arrest, `wounds.js` damage, bodies and the ambulance, `rooms.js` entering rooms and eating, `prompts.js` the other E prompts and graffiti, `sync.js` drawing every player. Files without `-play` such as `police.js` and `weapons.js` hold pure helpers with tests.
+* A new module is one `import './name.js'` line in `public/features.js`.
+* Shared objects (`p`, `stats`, `w`, `net`, `town`, `scene`, `camera`, `ui`, `copter`, `seats`…) are live imports from `game.js`. They are set at startup, so use them inside functions and hooks, never at the module's top level. State that several features change (`G.walls`, `G.rides`, `G.officers`, `G.vy`, `G.pitch`, `G.elapsed`, `G.action`…) is on `G`.
+* Hooks take an order number; lower runs first, and the existing numbers show where a step fits. `onFrame(n, dt => …)` runs every frame (100 town update … 220 movement … 300 prompts and objective … 400 police … 500 camera). `onUi(n, () => …)` runs about 11 times a second for the HUD. `onKey(n, e => …)` gets each keydown after the cheat watcher; return true to stop later keys (10 phone, 20 menus, 80 key held, 1000 prompt key). `onEvent(n, (e, by) => …)` gets each room event; 1000 hands it to the room. `onPrompt(n, () => …)` builds the city's E prompt: show one with `ask(key, label, fn)`, which returns true and ends the chain. `onSetup(fn)` runs once before the first frame. `testApi({…})` adds entries to `window.test` under `?test`.
+
+```js
+// public/horn.js, plus import './horn.js' in features.js
+import {onKey,onPrompt,ask,p,w,distance} from './game.js'
+import {toast} from './hud.js'
+onKey(115,e=>{if(e.code==='KeyI'&&p.ride&&!w.game)toast('Tuut!')})
+onPrompt(195,()=>distance({x:0,z:0})<2&&ask('E','Read the plaque',()=>toast('Founded 2026')))
+```
+
 ## Verification
 
 Run `node tests/benchmark.mjs` with the same Playwright setup as the browser check. It uses a local offline server, an 800 × 500 viewport and seven fixed positions from the office via Balti jaam to Pelgulinn. The JSON report in `.test/benchmark.json` includes frame intervals, main loop logic and render call times in milliseconds, draw calls, triangles, tile rebuilds and the elapsed time from request through rebuild. Render calls include any waiting on the graphics driver. They do not measure GPU execution time. Compare runs on the same renderer. No frames are captured.

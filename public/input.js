@@ -3,7 +3,7 @@ import {T} from './art.js'
 import {zoomed} from './aim.js'
 import {roundsOf,cycle} from './weapons.js'
 import {touchControls} from './touch.js'
-import {G,onFrame,onUi,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
+import {G,onSetup,onFrame,onUi,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {highest,armed,gun,shoot} from './weapons-play.js'
 import {attack,blow} from './melee.js'
 const {keys}=G
@@ -38,7 +38,7 @@ export function useDrag(){
   fallback=true
   updateHint()
 }
-export function setupInput(){
+onSetup(()=>{
   fallback=!canvas.requestPointerLock
   document.addEventListener('pointerlockerror',lockFailed)
   document.addEventListener('pointerlockchange',()=>{
@@ -91,7 +91,7 @@ export function setupInput(){
   share({pad:{on:false,forward:0,side:0,amount:0,sprint:false}})
   share({touch:touchControls({pad,fire:trigger,aim:()=>aim(!G.aimHeld),next:()=>{if(!w.game)nextWeapon(1)}})})
   canvas.oncontextmenu=e=>e.preventDefault()
-}
+})
 // The mouse buttons and the touch buttons share these. With fists the trigger
 // punches and the aim button kicks.
 export function trigger(on){
