@@ -1,0 +1,277 @@
+// The police in the city: wanted level, officers, squad vans, chases and arrest.
+import {T,box,cyl,orb,group,person,vehicle,sign,dispose} from './art.js'
+import {inside,station} from './city.js'
+import {grabbed,bail,response,escalate} from './chase.js'
+import {enclosed,tumble,slide} from './physics.js'
+import {confiscate} from './weapons.js'
+import {toast,busted} from './hud.js'
+import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
+import {G,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down} from './game.js'
+import {dismount} from './rides.js'
+import {damage,placeBody} from './wounds.js'
+// Other players' chases, as the chased client reports them a few times a
+// second: their officers and van are drawn here as mirrors that expire when
+// the reports stop.
+const {chases}=G
+
+// Real police stations from the server's list. The nearest one is where an
+// arrested player wakes up and where officers come from and go back to; until
+// the list has arrived the office station serves.
+let stations=[]
+onSetup(()=>{
+  fetch('/stations').then(r=>r.json()).then(list=>{stations=list.map(([x,z,name])=>({x,z,name,marker:null}))}).catch(()=>{})
+})
+export function nearestHome(x,z){return nearestStation(stations,x,z,station)}
+// A blue light and a sign mark each station near the player.
+export function showStations(){
+  for(const s of stations){
+    const near=distance(s)<700
+    if(near&&!s.marker){
+      s.marker=group(outside,s.x,0,s.z)
+      cyl(s.marker,0x2b3140,0,2,0,.09,4,.09)
+      orb(s.marker,0x3d8bff,0,4.5,0,.5,.6,.5)
+      sign(s.marker,'POLITSEI',0,3.6,0,3,.66,'#1851a9','#ffffff',true)
+    }
+    if(!near&&s.marker){dispose(s.marker);s.marker=null}
+    if(s.marker)s.marker.position.y=floor(s.x,s.z)
+  }
+}
+// Officers come out of the nearest station's door when it is close by,
+// otherwise from a street point out of the player's sight.
+export function fromStation(){
+  const home=nearestHome(p.x,p.z)
+  if(distance(home)<260&&distance(home)>30)return exitSpot(home,town.current(home.x,home.z)?.ways||[],G.walls)
+  return arrivalSpot(town.current(p.x,p.z)?.ways||[],p,G.walls)
+}
+export function showChase(by,units,van){
+  let mirror=chases.get(by)
+  if(!mirror){mirror={officers:[],van:null,until:0};chases.set(by,mirror)}
+  mirror.until=G.elapsed+1.5
+  while(mirror.officers.length>units.length)dispose(mirror.officers.pop())
+  units.forEach((u,i)=>{
+    let o=mirror.officers[i]
+    if(!o||o.userData.label!==u.label){
+      if(o)dispose(o)
+      o=person(outside,3);o.userData.label=u.label
+      dress(o,u.label,u.armour)
+      o.position.set(u.x,u.y,u.z);mirror.officers[i]=o
+    }
+    o.userData.target=u
+  })
+  if(van&&!mirror.van){
+    const o=group(outside);vehicle(o,'Van',0x15171c)
+    sign(o,van.label,0,2.6,0,2,.45,'#15171c','#ffffff',true)
+    o.position.set(van.x,van.y,van.z);mirror.van=o
+  }
+  if(!van&&mirror.van){dispose(mirror.van);mirror.van=null}
+  if(mirror.van)mirror.van.userData.target=van
+}
+export function tidyChases(dt){
+  for(const [by,mirror] of chases){
+    if(G.elapsed>mirror.until||!w.others.some(q=>q.id===by)){
+      mirror.officers.forEach(dispose);if(mirror.van)dispose(mirror.van);chases.delete(by);continue
+    }
+    const f=1-Math.exp(-8*dt)
+    for(const o of mirror.officers){
+      const u=o.userData.target
+      o.position.lerp(new T.Vector3(u.x,u.y,u.z),f);o.rotation.y=u.a
+      if(u.down!=null)(o.userData.fall??=tumble())(o,u.down);else o.userData.animate(G.elapsed,true)
+    }
+    if(mirror.van){const v=mirror.van.userData.target;mirror.van.position.lerp(new T.Vector3(v.x,v.y,v.z),f);mirror.van.rotation.y=v.a}
+  }
+}
+let chaseReport=0,chaseSent=false
+// The chased client tells the room where its officers and van are, five times
+// a second, and once more when they are gone so the mirrors clear at once.
+export function reportChase(){
+  if(G.elapsed<chaseReport||!net.online)return
+  chaseReport=G.elapsed+.2
+  const units=[...G.officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?G.elapsed-o.userData.knock.at:undefined}))
+  const van=squadVan?{x:squadVan.van.position.x,y:squadVan.van.position.y,z:squadVan.van.position.z,a:squadVan.van.rotation.y,label:response(w.wanted).label}:null
+  const active=units.length>0||!!van
+  if(!active&&!chaseSent)return
+  chaseSent=active
+  net.emit({police:units,van})
+}
+export const allOfficers=()=>G.officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
+// One hit on an officer of this client's chase. An officer takes several
+// hits; the fallen one stays on the ground for a while.
+export function hitOfficer(hit,mine,knock,power=1){
+  if(!hit)return
+  hit.userData.hp-=power
+  if(hit.userData.hp>0){
+    // Run over, the officer is thrown a little and lies down before getting up.
+    if(knock!=null){
+      const end=slide({x:hit.position.x,y:hit.position.y,z:hit.position.z},knock,2.2,G.walls)
+      hit.position.x=end.x;hit.position.z=end.z
+      hit.userData.knock={at:G.elapsed,angle:knock,pose:tumble()}
+    }
+    if(mine)toast('Hit · '+hit.userData.label+' '+Math.ceil(hit.userData.hp)+'/'+hit.userData.lives)
+    return
+  }
+  const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3}
+  placeBody(body);net.emit({body})
+  dispose(hit);G.officers=G.officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
+  if(mine)stats.money+=3
+  if(!G.officers.length)policeReturn=G.elapsed+6
+}
+let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0
+export const nearestOfficer=()=>G.officers.reduce((best,o)=>!best||distance(o.position)<distance(best.position)?o:best,null)
+// After a chase the officers calm down and walk back to the station and the
+// squad van drives there. They vanish at the station or once out of sight.
+let leaving=[]
+export function retire(){
+  for(const o of G.officers)leaving.push({o,speed:o.userData.speed*.6,walk:true,home:nearestHome(o.position.x,o.position.z)})
+  G.officers=[];grab=0
+  if(squadVan){leaving.push({o:squadVan.van,speed:9,walk:false,home:nearestHome(squadVan.van.position.x,squadVan.van.position.z)});squadVan=null}
+}
+export function walkHome(dt){
+  leaving=leaving.filter(({o,speed,walk,home})=>{
+    const q=o.position,left=Math.hypot(home.x-q.x,home.z-q.z),a=Math.atan2(q.x-home.x,q.z-home.z)
+    const knock=o.userData.knock
+    if(knock&&G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);return true}
+    o.userData.knock=null
+    o.rotation.y=a;if(walk)o.userData.animate(G.elapsed,true)
+    approach(q,a,Math.min(left,dt*speed),G.walls);q.y=floor(q.x,q.z)+(walk?.1:.08)
+    if(left>2.5&&distance(q)<90)return true
+    dispose(o);return false
+  })
+}
+// Officers are known by their gear, not by a floating label: a hi-vis vest for
+// the patrol, dark body armour for the squads, the unit's name on chest and back.
+export function dress(o,label,armour){
+  box(o,armour?0x1a1c22:0xd9f24a,0,1.32,0,.56,.5,.36)
+  for(const side of [-1,1]){
+    const patch=sign(o,label,0,1.36,side*.19,.44,.12,armour?'#15171c':'#1851a9','#fff')
+    patch.rotation.y=side<0?Math.PI:0
+  }
+}
+// Fills the squad up to the size the wanted level calls for, beside (x,z).
+// K-komando and KAPO wear body armour and a dark label.
+export function spawnSquad(x,z){
+  const unit=response(w.wanted)
+  for(let i=G.officers.length;i<unit.officers;i++){
+    const o=person(outside,3),a=i*2.1,spread=i?1.4:0
+    o.position.set(x+Math.sin(a)*spread,floor(x,z),z+Math.cos(a)*spread)
+    Object.assign(o.userData,{id:++officerSerial,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
+    dress(o,unit.label,unit.van)
+    G.officers.push(o)
+  }
+}
+// The patrol car goes back to its route once the chase is over.
+export const dropPatrol=car=>{if(patrol?.car===car)releasePatrol()}
+export function releasePatrol(){
+  if(patrol)patrol.car.pursuit=false
+  patrol=null
+}
+// Every officer, police van and patrol car that could see the player,
+// including those chasing other players.
+export function watchers(){
+  const list=[...G.officers,...leaving.map(l=>l.o)].map(o=>o.position)
+  if(squadVan)list.push(squadVan.van.position)
+  for(const mirror of chases.values())list.push(...mirror.officers.map(o=>o.position),...mirror.van?[mirror.van.position]:[])
+  for(const t of town.tiles.values())for(const car of t.cars)if(car.police&&car.actor.parent)list.push(car.actor.position)
+  return list
+}
+// Shooting in the city or running someone over draws the police for a while,
+// B851: but only when police nearby see it happen.
+export function offend(crime){
+  if(!witnessed(p,watchers(),G.walls))return
+  w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
+}
+// Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
+export function arrest(){
+  retire();policeReturn=G.elapsed+6;releasePatrol()
+  const fine=Math.min(bail,stats.money)
+  stats.money-=fine;confiscate(stats);copter.stop()
+  busted(fine)
+  if(p.ride)dismount()
+  seats.out()
+  const home=nearestHome(p.x,p.z)
+  w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
+  release={home,until:G.elapsed+12,out:false};stepOut()
+  toast(home.name);w.wanted=0;w.crime='';G.vy=0;net.update()
+}
+// B850: the station point lies inside the building, so the released player is
+// put on the pavement in front of it once the tile's walls are there, and again
+// if a late rebuild still traps them, for a few seconds after the arrest.
+let release=null
+export function stepOut(){
+  if(!release||w.game)return
+  if(G.elapsed>release.until){release=null;return}
+  const {home}=release,t=town.current(home.x,home.z)
+  if(!t?.ready)return
+  const stuck=G.walls.some(b=>!(b.base>2)&&inside(b,p.x,p.z,.1)&&roof(b,p.x,p.z)>p.y+.32)
+  if(release.out&&!stuck)return
+  const solids=[...town.tiles.values()].flatMap(t=>t.solids),[x,z]=exitSpot(home,t.ways,solids)
+  const a=Math.hypot(x-home.x,z-home.z)>.5?Math.atan2(home.x-x,home.z-z):p.a
+  w.warp(x,z,a);p.y=floor(x,z)+.1;G.vy=0;release.out=true;net.update()
+}
+export function police(dt){
+  if(w.game)return
+  stepOut()
+  walkHome(dt)
+  const chasing=w.wanted>0
+  w.wanted=Math.max(0,w.wanted-dt)
+  if(w.wanted<=0){
+    if(chasing&&!down())toast('The police gave up')
+    retire();releasePatrol();return
+  }
+  const unit=response(w.wanted)
+  if(G.officers.length<unit.officers){
+    // Fallen officers are replaced only after a pause. Patrol officers step
+    // out of the nearest patrol car; a K-komando or KAPO squad arrives in a
+    // dark van. Without a patrol car on the streets an officer arrives on
+    // foot from a nearby street point.
+    if(G.elapsed<policeReturn)return
+    if(unit.van){
+      if(!squadVan){
+        const [x,z]=fromStation()
+        const van=group(outside);vehicle(van,'Van',0x15171c)
+        sign(van,unit.label,0,2.6,0,2,.45,'#15171c','#ffffff',true)
+        van.position.set(x,floor(x,z),z);squadVan={van,since:G.elapsed}
+      }
+      const c=squadVan.van.position,a=Math.atan2(c.x-p.x,c.z-p.z)
+      squadVan.van.rotation.y=a
+      approach(c,a,Math.min(distance(c),dt*14),G.walls);c.y=floor(c.x,c.z)+.08
+      if(distance(c)>9&&G.elapsed-squadVan.since<10)return
+      spawnSquad(c.x+Math.cos(a)*2.2,c.z-Math.sin(a)*2.2)
+    }else{
+      if(patrol&&!patrol.car.actor.parent)releasePatrol()
+      if(!patrol){
+        const car=nearestPatrol([...town.tiles.values()].flatMap(t=>t.cars),p)
+        if(car){car.pursuit=true;patrol={car,since:G.elapsed}}
+      }
+      if(patrol){
+        const c=patrol.car.actor.position,a=Math.atan2(c.x-p.x,c.z-p.z)
+        patrol.car.actor.rotation.y=a
+        approach(c,a,Math.min(distance(c),dt*13),G.walls);c.y=floor(c.x,c.z)+.08
+        if(distance(c)>9&&G.elapsed-patrol.since<10)return
+        spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7)
+      }else{
+        const [x,z]=fromStation()
+        spawnSquad(x,z)
+      }
+    }
+  }
+  let reach=false
+  for(const o of G.officers){
+    const knock=o.userData.knock
+    if(knock){
+      if(G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);continue}
+      o.userData.knock=null
+    }
+    const q=o.position,a=Math.atan2(q.x-p.x,q.z-p.z)
+    o.rotation.y=a;o.userData.animate(G.elapsed,true)
+    const step=Math.min(distance(q),dt*(o.userData.speed+w.wanted*.05))
+    approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
+    if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,G.walls))reach=true
+  }
+  // In a car the officers only get hits in; on a bike or scooter they pull the rider off.
+  if(reach&&enclosed(p.ride||p.seat?.type)&&G.elapsed>nextHit){damage(12,null,'Police');nextHit=G.elapsed+.9}
+  else if(reach&&p.ride)dismount(true)
+  else if(reach&&p.seat&&!enclosed(p.seat.type))seats.out(true)
+  const held=grabbed(grab,dt,reach&&!p.ride&&!p.seat&&!down())
+  grab=held.grab
+  if(held.busted)arrest()
+}

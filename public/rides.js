@@ -1,0 +1,211 @@
+// Vehicles and crates: parked rides, getting in and out, driving, stealing, the train.
+import {vehicle,crate,dispose} from './art.js'
+import {inside,distance as lineDistance,solid,local} from './city.js'
+import {crimes} from './chase.js'
+import {arrival} from './rail.js'
+import {offRoad} from './motion.js'
+import {drive,enclosed,vehicles} from './physics.js'
+import {parkedAside} from './courtesy.js'
+import {toast} from './hud.js'
+import {rammed} from './fuel.js'
+import * as sound from './sound.js'
+import {cab as taxiCar,green} from './taxi.js'
+import {seatOf} from './seats.js'
+import {skiing} from './ski.js'
+import {G,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down} from './game.js'
+import {fuelBlast} from './weapons-play.js'
+import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend} from './police-play.js'
+import {releaseMouse} from './input.js'
+const {parked,blocks,chases,reactions}=G
+
+let held=''
+export const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
+export function objects(){
+  const tiles=[...town.tiles.values()]
+  G.walls=w.game?[...w.solids]:tiles.flatMap(t=>t.solids)
+  G.walls=G.walls.filter(b=>!b.base||p.y+1.9>b.base)
+  const live=new Set()
+  G.rides=[]
+  if(!w.game){
+    const vehicles=new Map(tiles.flatMap(t=>t.rides).map(v=>[v.id,v]))
+    for(const [key,v] of Object.entries(net.state))if(key.startsWith('ride:')&&v)vehicles.set(v.id,v)
+    for(const v of vehicles.values()){
+      if(distance(v)>120||net.players.some(q=>q.id===v.owner)||G.rideId===v.id)continue
+      const depth=v.sank?Math.max(0,(net.now()-v.sank)/700):0
+      if(depth>3)continue
+      if(!v.sank)G.rides.push(v)
+      live.add(v.id)
+      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi){
+        if(parked.has(v.id))dispose(parked.get(v.id))
+        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):vehicle(outside,v.type,v.color,v.wear,v.tyres)
+        ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;parked.set(v.id,ride)
+      }
+      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z);o.rotation.y=v.a;o.rotation.x=depth*.24
+    }
+    for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
+    for(const [key,base] of Object.entries(starter)){
+      const b=net.state[key]||base
+      if(b.owner&&net.players.some(q=>q.id===b.owner)||held===key||distance(b)>150)continue
+      live.add(key)
+      if(!blocks.has(key))blocks.set(key,crate(outside))
+      const o=blocks.get(key);o.position.set(b.x,b.y,b.z)
+      G.walls.push({...solid(b.x,b.z,1.1,1.1,b.y+1.1),key})
+    }
+    for(const [id,o] of blocks)if(!live.has(id)){dispose(o);blocks.delete(id)}
+  }
+}
+// Riding along in a bus or tram: stand in the middle until the next stop, then step out of the doors.
+export function carry(v){
+  p.moving=false
+  const out=!town.transit.live.includes(v)||v.state==='end'||v.wait>0&&v.next>v.boarded
+  if(out){
+    G.passenger=null;v.rider=false
+    p.x=v.x+Math.cos(v.a)*2.3;p.z=v.z-Math.sin(v.a)*2.3;p.y=floor(p.x,p.z)
+    return toast(v.state==='end'?'End of the line':'Your stop')
+  }
+  p.x=v.x;p.z=v.z;p.y=v.y+.35;p.a=v.a
+}
+let sinking=false,trip
+export const setTrip=t=>{trip=t}
+export function dismount(crash=false,water=false){
+  if(cab.riding)return cab.leave()
+  if(skiing(p.ride))return slope.off(crash)
+  if(sinking)return
+  sinking=water
+  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true}}
+  const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
+  if(water)v.sank=net.now()
+  const leave=()=>{
+    sinking=false;trip=null
+    if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
+    p.ride='';G.rideId='';p.turbo=p.cab=false;p.speed=p.wear=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color
+    if(water){toast('Sõiduk uppus · uju kaldale');return}
+    // The driver's door is on the left.
+    for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
+      const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
+      if(!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
+    }
+    if(crash)p.fall=net.now()
+  }
+  net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Try dismounting again')})
+}
+// The train, or the ski bus from a slope, to any station or ski slope (ui.train lists both).
+export function travel(stop){
+  releaseMouse()
+  ui.train(stop,dest=>{
+    if(down()||G.rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)return
+    const {x,z,a}=arrival(dest,net.id)
+    w.warp(x,z,a)
+    town.update(p.x,p.z,net.now()/1000)
+    p.y=floor(p.x,p.z)+.13
+    G.grounded=true;G.wall=null;G.air=0;G.push=null;G.action=null
+    retire()
+    releasePatrol()
+    net.update()
+    toast(stop.label+' → '+dest.label)
+  })
+}
+export function pickup(){
+  if(w.game||p.ride||p.seat)return
+  if(held){
+    const x=p.x-Math.sin(p.a)*1.7,z=p.z-Math.cos(p.a)*1.7
+    let y=floor(x,z)+.1
+    for(const b of G.walls)if(inside(b,x,z,.52)){
+      if(!b.key||b.h>p.y+2.35)return toast('No room here')
+      y=Math.max(y,b.h)
+    }
+    net.change({[held]:{x,y,z}},()=>{held='';p.carry=false})
+  }else{
+    const b=[...blocks].filter(([,o])=>distance(o.position)<2.7&&Math.abs(o.position.y-p.y)<2).sort((a,b)=>distance(a[1].position)-distance(b[1].position))[0]
+    if(!b)return toast('Move closer to a crate')
+    net.change({[b[0]]:{...b[1].position,owner:net.id}},()=>{held=b[0];p.carry=true})
+  }
+}
+// Taking a car out of the traffic: the driver is thrown out, the car becomes a
+// shared ride the player sits in, every client drops it from the traffic, and
+// the police take notice, twice over for a patrol car.
+export function steal(car){
+  const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
+  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true}}
+  net.change({['ride:'+id]:ride},()=>{
+    dropPatrol(car)
+    town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,G.elapsed)
+    p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,speed:0,turbo:false,color:ride.color,cab:!!car.taxi})
+    offend(crimes.theft);if(car.police)offend(crimes.theft)
+    toast(car.taxi?'Driver thrown out · L for taxi fares':'Driver thrown out')
+  },()=>toast('Could not take the car'))
+}
+let nextReport=0
+export function ride(dt,forward,steer,brake){
+  const traffic=[],walkers=[]
+  for(const t of town.tiles.values()){
+    for(const {actor,type,stolen} of t.cars){
+      if(stolen)continue
+      if(distance(actor.position)<10)traffic.push({type,...actor.position,a:actor.rotation.y})
+    }
+    for(const {actor,id} of t.walkers){
+      if(distance(actor.position)<9&&!reactions.has(id)&&actor.visible)walkers.push({id,...actor.position})
+    }
+  }
+  for(const piece of town.transit.pieces())if(distance(piece)<10)traffic.push(piece)
+  // Officers of this chase and the mirrors of other players' chases can be run over too.
+  for(const o of allOfficers())if(distance(o.position)<9&&!o.userData.knock)walkers.push({officer:o,...o.position})
+  for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
+  for(const q of w.others){
+    if(vehicles[q.ride])traffic.push({...q,type:q.ride})
+    else if(!q.ride&&!p.chill&&!q.chill&&!seatOf(q)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
+  }
+  const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
+  const oldX=p.x,oldZ=p.z
+  const impact=drive(p,forward,dt,G.walls,G.rides.concat(traffic),{
+    // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
+    steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:vehicles[p.ride].offRoad||offRoad,walkers:G.elapsed>=nextReport?walkers:[],
+    onContact({id,x,y,z,officer,mirror},hit){
+      trip?.contact()
+      nextReport=G.elapsed+.42
+      sound.thud(hit.strength)
+      if(officer||mirror){
+        if(hit.strength<3)return
+        offend(crimes.pedestrian)
+        if(officer)hitOfficer(officer,true,hit.angle)
+        else net.emit({officerHit:{...mirror,knock:hit.angle}})
+        return
+      }
+      net.send({pos:p,contact:{id,x,y,z}})
+      if(typeof id==='string'&&hit.strength>=3)offend(crimes.pedestrian)
+      if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
+    }
+  })
+  trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
+  sound.thud(impact)
+  const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
+  if(pump)return fuelBlast(pump,net.id)
+  if(impact>6){
+    if(!enclosed(p.ride))dismount(true)
+    else{
+      const previous=p.wear||0
+      p.wear=Math.min(3,previous+(impact>19?2:1))
+      if(!w.game&&previous<3&&p.wear===3){
+        const {x,y,z}=p
+        wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}})
+      }
+      toast(p.wear===3?'Wrecked · E to get out':'Crash · damage '+p.wear+'/3')
+    }
+  }
+}
+// Footprints of the vehicles, width by length in metres, for a walker to bump into.
+export const footprint={Bolt:[.6,1.3],Moto:[.8,2.1],Van:[2,4.9],Car:[1.95,4.5],Sport:[1.98,4.5],SUV:[2,4.7],Estate:[1.9,4.7]}
+// Boxes of the vehicles a walking player can bump into: parked rides, nearby
+// traffic and whatever other players are driving.
+export function vehicleSolids(){
+  const boxes=[]
+  const add=(x,z,type,a)=>{const f=footprint[type];if(f)boxes.push(solid(x,z,f[0],f[1],1.5,a))}
+  for(const v of G.rides)add(v.x,v.z,v.type,v.a)
+  for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.z,q.ride,q.a)
+  for(const t of town.tiles.values())for(const {actor,type,stolen} of t.cars){
+    if(stolen)continue
+    if(distance(actor.position)<16)add(actor.position.x,actor.position.z,type,actor.rotation.y)
+  }
+  for(const piece of town.transit.pieces())if(distance(piece)<16)add(piece.x,piece.z,'Van',piece.a)
+  return boxes
+}

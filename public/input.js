@@ -1,0 +1,132 @@
+// Mouse, pointer lock, touch controls and looking around.
+import {T} from './art.js'
+import {zoomed} from './aim.js'
+import {roundsOf,cycle} from './weapons.js'
+import {touchControls} from './touch.js'
+import {G,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
+import {highest,armed,gun,shoot} from './weapons-play.js'
+import {attack,blow} from './melee.js'
+const {keys}=G
+
+export const locked=()=>document.pointerLockElement===canvas
+export const mouseHint=document.querySelector('#mouseHint')
+let drag=null,fallback,everLocked=false
+export function updateHint(){
+  mouseHint.textContent=locked()?'Esc · Release mouse':fallback?'Drag to look':'Click to look around'
+}
+// Browsers refuse a lock request for a moment after Esc. That is not a reason to
+// switch to dragging for good, where a click fires a shot. Only a browser that
+// has never locked the pointer falls back.
+export function lockFailed(){
+  if(everLocked)updateHint()
+  else useDrag()
+}
+export function releaseMouse(){
+  drag=null;G.aimHeld=G.fireHeld=false
+  keys.clear()
+  if(locked())document.exitPointerLock()
+}
+export function look(dx,dy){
+  if(copter.flying)return copter.look(-dx*.004,dy*.004)
+  const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*G.zoom
+  dx*=slow;dy*=slow
+  if(p.ride||p.seat)G.vehicleLook=T.MathUtils.clamp(G.vehicleLook-dx*.005,-2.8,2.8)
+  else p.a-=dx*.005
+  G.pitch=T.MathUtils.clamp(G.pitch+dy*.004,highest(),.84)
+}
+export function useDrag(){
+  fallback=true
+  updateHint()
+}
+export function setupInput(){
+  fallback=!canvas.requestPointerLock
+  document.addEventListener('pointerlockerror',lockFailed)
+  document.addEventListener('pointerlockchange',()=>{
+    drag=null
+    if(locked())everLocked=true
+    if(locked()&&(ui.modal||document.hidden))releaseMouse()
+    updateHint()
+  })
+  window.addEventListener('blur',releaseMouse)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMouse()})
+  document.addEventListener('mousemove',e=>{
+    if(locked()&&!ui.modal)look(e.movementX,e.movementY)
+  })
+  canvas.onmousedown=e=>{
+    if(e.button===2&&(locked()||fallback))aim(true)
+    if(e.button===0&&(locked()||fallback&&G.aimHeld))trigger(true)
+  }
+  canvas.addEventListener('wheel',e=>{
+    if(!locked()||w.game||ui.modal||!e.deltaY||G.elapsed<nextWheel)return
+    nextWheel=G.elapsed+.15;nextWeapon(Math.sign(e.deltaY))
+  },{passive:true})
+  window.addEventListener('mouseup',e=>{if(e.button===2)G.aimHeld=false;if(e.button===0)G.fireHeld=false})
+  // Unlocked clicks capture the mouse. Dragging remains available on touch and without Pointer Lock.
+  // A finger on the touch stick or a button is not on the canvas, so any free
+  // finger may look; one look drag at a time.
+  canvas.onpointerdown=e=>{
+    if(locked()||ui.modal||drag||e.pointerType==='mouse'&&!e.isPrimary)return
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0}
+    canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove=e=>{
+    if(locked()||ui.modal||drag?.id!==e.pointerId)return
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+    drag.x=e.clientX;drag.y=e.clientY
+    drag.distance+=Math.abs(dx)+Math.abs(dy)
+    look(dx,dy)
+  }
+  canvas.onpointercancel=()=>{drag=null}
+  canvas.onpointerup=async e=>{
+    if(drag?.id!==e.pointerId)return
+    const tap=drag.distance<5&&e.button===0
+    drag=null
+    if(!tap||ui.modal||locked())return
+    // The touch controls have a fire button, so a tap to look around does not shoot.
+    if(e.pointerType!=='mouse'&&touch.on)return
+    if(e.pointerType!=='mouse'||fallback)return attack()
+    try{await canvas.requestPointerLock()}catch{lockFailed()}
+  }
+  updateHint()
+  share({pad:{on:false,forward:0,side:0,amount:0,sprint:false}})
+  share({touch:touchControls({pad,fire:trigger,aim:()=>aim(!G.aimHeld),next:()=>{if(!w.game)nextWeapon(1)}})})
+  canvas.oncontextmenu=e=>e.preventDefault()
+}
+// The mouse buttons and the touch buttons share these. With fists the trigger
+// punches and the aim button kicks.
+export function trigger(on){
+  if(!on){G.fireHeld=false;return}
+  if(copter.flying)return copter.drop()
+  if(w.fists&&!w.game)blow('punch')
+  else{G.fireHeld=true;shoot()}
+}
+export function aim(on){
+  if(copter.flying)return
+  if(w.fists&&!w.game){if(on)blow('kick')}
+  else G.aimHeld=on
+}
+export function nextWeapon(step){if(copter.flying)return;G.selected=cycle(stats,G.selected,step);w.fists=false}
+let nextWheel=0
+// Rooms read WASD from w.keys themselves (the skateboard), so the stick holds those keys too.
+export const stickKeys=new Set()
+export function stickToKeys(){
+  for(const [code,on] of [['KeyW',pad.forward>.35],['KeyS',pad.forward<-.35],['KeyD',pad.side>.35],['KeyA',pad.side<-.35]]){
+    if(on&&pad.on){if(!stickKeys.has(code)){stickKeys.add(code);keys.add(code)}}
+    else if(stickKeys.delete(code))keys.delete(code)
+  }
+}
+// Extra keys a room needs on a phone. Poker brings its own buttons.
+export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],poker:[]}
+export function touchState(objective){
+  const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger,fists=w.fists&&city
+  const extras=w.game?roomKeys[p.room]||['E','F']:copter.flying?['Z']:['J']
+  if(city&&p.cab&&p.ride==='Car'&&!cab.riding)extras.push('L')
+  if(city&&foot&&stats.grenades&&!copter.flying)extras.push('Q')
+  if(city&&foot&&stats.drone&&!copter.flying)extras.push('6')
+  if(city&&!fists&&!copter.flying&&!roundsOf(stats,armed()))extras.push('R')
+  if(fists&&foot&&!copter.flying)extras.push('Z')
+  return {prompt:G.action?[G.action.key,G.action.label]:null,mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
+    armed:!w.game?.manifest.peaceful&&!p.carry,
+    exit:p.ride||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^J · /.test(objective||'')?'KeyX':null,
+    extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyV']}
+}

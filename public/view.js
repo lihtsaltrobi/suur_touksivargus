@@ -1,0 +1,112 @@
+// The sky, the daylight and the third-person camera behind the player.
+import {T,orb,group,batch,white} from './art.js'
+import {inside,solid} from './city.js'
+import {enclosed} from './physics.js'
+import {frameShoulder,measureRoom} from './shoulder.js'
+import {zoomed} from './aim.js'
+import {weather} from './weather.js'
+import {daylightAt} from './clock.js'
+import * as sound from './sound.js'
+import {G,p,w,net,scene,camera,copter,floor,roof} from './game.js'
+import {aiming,steady,gun,strayNow,coneNow} from './weapons-play.js'
+const {actors}=G
+
+let sky,sun,dome,updateWeather
+export function lights(){
+  sky=new T.HemisphereLight(0xfffaff,0xcac9ff,1.85)
+  sun=new T.DirectionalLight(0xfff0cc,2.1)
+  sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
+  Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:160})
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035
+  scene.add(sky,sun,sun.target)
+  const domeGeo=new T.SphereGeometry(680,32,36)
+  const tints=[],horizon=new T.Color(0xd0eeff),blue=new T.Color(0x219eff)
+  for(let i=0;i<domeGeo.attributes.position.count;i++){
+    const y=domeGeo.attributes.position.getY(i)
+    horizon.clone().lerp(blue,T.MathUtils.smoothstep(y,-42,305)).toArray(tints,tints.length)
+  }
+  domeGeo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+  dome=new T.Mesh(domeGeo,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false}))
+  dome.renderOrder=-1;scene.add(dome)
+  // Clouds stand still over the whole playable area and drift with the wind,
+  // so moving players pass under them instead of carrying them along.
+  const clouds=group(scene)
+  for(let i=0;i<10;i++)for(let j=0;j<10;j++){
+    const x=-2300+i*340+(i*7+j*13)%97,z=-1500+j*340+(i*11+j*5)%83,k=i+j*10
+    // Above the tallest landmark, Oleviste at 124 m, so no tower pokes through a cloud.
+    for(let n=-2;n<=2;n++)orb(clouds,white,x+n*9,150+k%7*12-Math.abs(n)*3,z,26,20-Math.abs(n)*4,21)
+  }
+  batch(clouds)
+  updateWeather=weather(scene,sky,sun,dome,clouds,sound.thunder)
+  return sun
+}
+// Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
+let shoulder=.135
+export const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
+export const dayFog=new T.Color(0xceebf6),twilightFog=new T.Color(0xd69591)
+export const twilightSun=new T.Color(0xffad74)
+// The ring around the crosshair shows how far a shot may stray. It closes while aiming.
+export const cross=document.querySelector('#cross')
+let ring=-1
+export function drawCross(){
+  const exact=steady(),spread=w.game?.manifest.peaceful?0:strayNow(exact)+coneNow(exact)
+  document.body.classList.toggle('flying',copter.flying)
+  document.body.classList.toggle('scoped',exact&&!!gun().scope)
+  const size=Math.round(spread/Math.tan(camera.fov*Math.PI/360)*innerHeight/2)
+  if(size===ring)return
+  ring=size
+  cross.style.setProperty('--ring',size+'px');cross.classList.toggle('spread',size>0)
+}
+export function view(minutes,dt){
+  const day=w.game?1:daylightAt(minutes)
+  const twilight=4*day*(1-day)
+  const light=.05+.95*day
+  sky.intensity=.43+light*1.55;sun.intensity=.22+light*2.48
+  sun.color.set(0xfff0cc).lerp(twilightSun,twilight)
+  dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
+  const eye=copter.at||p
+  dome.position.set(eye.x,eye.y,eye.z)
+  scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
+  const time=net.now(),seconds=Math.max(0,time-(net.epoch??time))/1000
+  const sheltered=G.walls.some(b=>b.base&&b.base>p.y+1.6&&inside(b,p.x,p.z,0))
+  w.weather=updateWeather(seconds,p,!!w.game,sheltered)
+  // Shadows fall where the camera is, and on the ground below a flying drone.
+  const low=copter.flying?floor(eye.x,eye.z):p.y
+  sun.target.position.set(eye.x,low,eye.z);sun.position.set(eye.x+48,low+65,eye.z+18)
+  const kind=p.ride||p.seat?.type
+  const yaw=p.a+(kind?G.vehicleLook:0)
+  const dx=Math.sin(yaw),dz=Math.cos(yaw)
+  G.zoom+=((aiming()?1:0)-G.zoom)*(1-Math.exp(-dt*12))
+  if(G.zoom<.001)G.zoom=0
+  const fov=copter.flying?68:59+((gun().fov||zoomed.fov)-59)*G.zoom
+  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+  // A passenger watches the bus or tram from behind and above, outside the body.
+  let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
+  const height=p.y+(G.passenger?3.6:enclosed(kind)?1.65:1.63)
+  // On foot the character stands on the left third and the crosshair stays clear.
+  // A wall on the right holds the camera in at once. It eases back out.
+  const full=G.passenger||enclosed(kind)?0:kind?.135:frameShoulder(camera.fov,camera.aspect)
+  shoulder+=(full-shoulder)*(1-Math.exp(-dt*6))
+  shoulder=Math.min(shoulder,measureRoom(p,yaw,shoulder*d,height,G.walls)/d)
+  const vx=dx+dz*shoulder,vz=dz-dx*shoulder
+  for(let u=.25;u<d;u+=.16){
+    if(G.walls.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16)&&roof(b,p.x+vx*u,p.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
+  }
+  let y=Math.max(p.y+.44,height+d*Math.tan(G.pitch))
+  if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,3.8)
+  camera.position.set(p.x+vx*d,y,p.z+vz*d)
+  camera.rotation.set(-G.pitch,yaw,0,'YXZ')
+  if(copter.flying){copter.view(camera);d=2}
+  if(G.shake>.01){
+    camera.position.x+=(Math.random()-.5)*G.shake;camera.position.y+=(Math.random()-.5)*G.shake*.6
+    G.shake*=Math.exp(-dt*2.4)
+  }else G.shake=0
+  // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.
+  if(w.game?.manifest.firstPerson&&!p.ride){d=0;camera.position.set(p.x,p.y+1.6,p.z);camera.rotation.set(-Math.atan(G.pitch-.126)-.029,yaw,0,'YXZ')}
+  // A room may take over the camera, as the apartment's design view does.
+  if(w.game?.view?.(camera))d=2
+  G.aimSide=kind?0:shoulder*d
+  G.sight.drop=Math.tan(-camera.rotation.x);G.sight.y=camera.position.y-G.sight.drop*d
+  drawCross()
+  actors.get('me').visible=d>1.03&&!G.passenger
+}

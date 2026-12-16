@@ -1,0 +1,47 @@
+// Entering and leaving rooms (plugins, venues, the apartment) and eating there.
+import {group,dispose} from './art.js'
+import {local} from './city.js'
+import {dish,serve} from './dish.js'
+import {toast} from './hud.js'
+import * as sound from './sound.js'
+import {G,p,stats,w,net,scene,outside,ui,distance} from './game.js'
+import {releaseMouse} from './input.js'
+
+export const deeds=new Set()
+export function visitHome(game){
+  const key='apartment:'+p.name.trim().toLowerCase()
+  try{if(localStorage.getItem(key)==='1')deeds.add(key)}catch{}
+  if(deeds.has(key))return enter(game)
+  releaseMouse()
+  const price=game.manifest.price
+  ui.purchase(price,()=>{
+    if(w.game||p.ride||p.seat||p.carry||distance(local(...game.manifest.at))>=2.1||deeds.has(key))return
+    if(stats.money<price)return toast('Korteri jaoks on vaja €'+price)
+    stats.money-=price;deeds.add(key)
+    try{localStorage.setItem(key,'1')}catch{toast('Võti kehtib selle mängukorra lõpuni')}
+    enter(game)
+  })
+}
+export function enter(game){
+  if(p.ride||p.seat||p.carry)return toast('Dismount or place your crate first')
+  w.back={x:p.x,y:p.y,z:p.z,a:p.a}
+  w.game=game;outside.visible=false;w.root=group(scene);w.solids=[];p.room=game.id
+  net.update();game.enter(w);net.update();w.events.dispatchEvent(new Event('enter'))
+}
+export function exit(){
+  if(!w.game)return
+  w.game.exit();dispose(w.root);w.root=outside;outside.visible=true
+  // The room's fallen bodies went with its root; the city ones stay.
+  G.bodies=G.bodies.filter(b=>b.room==='city')
+  Object.assign(p,w.back,{room:'city'});w.game=null;w.solids=[];G.vy=G.kick=0;G.pitch=.126
+  net.update();w.events.dispatchEvent(new Event('exit'))
+}
+// B848: order Seapraad hapukapsaga at an eatery, Triinu baar or a venue room. The plate and
+// the fork show on this player for everyone in the room, through the eat event.
+let lastMeal=-9
+export function eat(){
+  if(G.elapsed-lastMeal<dish.seconds||p.ride||p.seat||p.carry)return
+  const r=serve(stats);toast(r.text)
+  if(!r.ok)return
+  lastMeal=G.elapsed;p.meal=net.now();sound.munch();net.update();net.emit({eat:1})
+}

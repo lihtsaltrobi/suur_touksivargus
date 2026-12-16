@@ -1,0 +1,71 @@
+// Damage to the player, knockouts, fallen bodies and the ambulance.
+import {box,orb,group,person,vehicle,sign,dispose} from './art.js'
+import {hospital} from './city.js'
+import {threatAngle} from './chase.js'
+import {keepRecent,sweep} from './bodies.js'
+import {tumble} from './physics.js'
+import {toast,knockout,feed,hurt,ko} from './hud.js'
+import {arrivalSpot,approach} from './police.js'
+import {G,p,stats,w,net,town,outside,seats,distance,floor} from './game.js'
+import {dismount} from './rides.js'
+import {nearestOfficer} from './police-play.js'
+
+export function damage(amount,by,source='Environment',head=false){
+  if(!(amount>0))return
+  const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
+  hurt(from?threatAngle(p,from):NaN)
+  stats.health=Math.max(0,stats.health-amount)
+  if(stats.health)return
+  knockout(by==null?source:w.name(by))
+  if(source==='Fists')ko()
+  // The knocked-out player tells the room, so everyone's feed shows the same line.
+  if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head,fists:source==='Fists'}})}
+  stats.health=100;stats.money=Math.max(0,stats.money-15);w.boostUntil=0
+  if(w.game){leaveBody();w.game.defeat?.(by);return}
+  if(p.ride)dismount()
+  seats.out()
+  // In the city the player lies where they fell until the ambulance arrives.
+  p.fall=net.now();w.wanted=0;w.crime='';G.vy=0
+  callAmbulance()
+}
+// A fallen copy of a character stays where they went down, newest few only.
+export function placeBody({x,y,z,a,look,profile}){
+  const o=group(w.root),body=person(o,look,profile)
+  body.userData.outline?.()
+  o.position.set(x,y,z);o.rotation.y=a
+  tumble()(body,1.1)
+  const {kept,dropped}=keepRecent(G.bodies,{o,at:G.elapsed,room:p.room})
+  G.bodies=kept
+  for(const b of dropped)dispose(b.o)
+}
+export function leaveBody(){
+  const body={x:p.x,y:p.y,z:p.z,a:p.a,look:p.look,profile:p.profile}
+  placeBody(body);net.emit({body})
+}
+export function tidyBodies(){
+  const {kept,gone}=sweep(G.bodies,G.elapsed)
+  G.bodies=kept
+  for(const b of gone)dispose(b.o)
+}
+// The ambulance is local to this player's session, like the police.
+export function callAmbulance(){
+  const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,G.walls)
+  const van=group(outside)
+  vehicle(van,'Van',0xf4f4f4)
+  box(van,0xd5262b,0,1.55,-.3,.9,.22,.08);box(van,0xd5262b,0,1.55,-.3,.22,.9,.08)
+  orb(van,0x3d8bff,0,2.12,.3,.3,.22,.3)
+  sign(van,'KIIRABI',0,2.6,0,1.9,.45,'#ffffff','#d5262b',true)
+  van.position.set(x,floor(x,z),z)
+  G.rescue={van,since:G.elapsed}
+  toast('Ambulance on its way')
+}
+export function ambulance(dt){
+  if(!G.rescue)return
+  const q=G.rescue.van.position,a=Math.atan2(q.x-p.x,q.z-p.z)
+  G.rescue.van.rotation.y=a
+  approach(q,a,Math.min(distance(q),dt*12),G.walls);q.y=floor(q.x,q.z)
+  if(distance(q)>4&&G.elapsed-G.rescue.since<5)return
+  dispose(G.rescue.van);G.rescue=null
+  leaveBody()
+  Object.assign(p,hospital);G.vy=0;net.update();toast('Hospital · −€15')
+}

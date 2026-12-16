@@ -1,7 +1,16 @@
 // B876: the shared state of the running game and the hooks feature modules
 // register, so a new feature lives in its own module instead of in main.js.
-// main.js fills in the objects (p, stats, w, net, town, scene, camera, ui…) at
-// startup; modules read them through G at call time, never at import time.
+// The objects main.js builds at startup (p, stats, w, net, town, scene, ui…)
+// are live exports: share() fills them in, modules use them at call time,
+// never at import time. Mutable state the features pass around lives on G.
+export let p,stats,w,net,town,spawn,scene,camera,renderer,canvas,outside,plugins,ui,wreck,
+  bubbles,drawTags,damageMarks,comments,skids,cab,help,jobs,fares,phoneApp,seats,slope,acts,talk,thrown,copter,pad,touch
+export function share(o){
+  ({p=p,stats=stats,w=w,net=net,town=town,spawn=spawn,scene=scene,camera=camera,renderer=renderer,canvas=canvas,
+    outside=outside,plugins=plugins,ui=ui,wreck=wreck,bubbles=bubbles,drawTags=drawTags,damageMarks=damageMarks,
+    comments=comments,skids=skids,cab=cab,help=help,jobs=jobs,fares=fares,phoneApp=phoneApp,seats=seats,slope=slope,
+    acts=acts,talk=talk,thrown=thrown,copter=copter,pad=pad,touch=touch}=o)
+}
 export const G={
   walls:[],rides:[],officers:[],rideId:'',bodies:[],rescue:null,passenger:null,
   // Body: vertical speed, footing, time in the air, the wall ahead, the wall-jump kick, a shove.
@@ -40,8 +49,8 @@ export const runSetup=()=>{for(const h of hooks.setup)h.fn()}
 export const testObject=()=>api
 
 // Small helpers nearly every feature needs.
-export const distance=(q,u=G.p)=>Math.hypot(q.x-u.x,q.z-u.z)
-export const floor=(x,z)=>G.p.room==='city'?G.town.height(x,z):0
+export const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
+export const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 export const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 // Knocked down: the fall lasts 1.65 s.
-export const down=()=>G.p.fall&&G.net.now()-G.p.fall<1650
+export const down=()=>p.fall&&net.now()-p.fall<1650
