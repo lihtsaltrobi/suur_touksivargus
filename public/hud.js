@@ -114,6 +114,10 @@ export function hud(w,city,plugins){
     pan(other?x/2:x,other?y/2:y);t.x=e.clientX;t.y=e.clientY
   }
   big.onlostpointercapture=e=>touches.delete(e.pointerId)
+  // The pointer over the big map in canvas pixels names the stop under it.
+  let hover=null
+  big.addEventListener('pointermove',e=>{const r=big.getBoundingClientRect();hover={x:(e.clientX-r.left)*big.width/r.width,y:(e.clientY-r.top)*big.height/r.height}})
+  big.addEventListener('pointerleave',()=>{hover=null})
   // Map keys run before the game's window handler and stop there, so they never move the player.
   document.addEventListener('keydown',e=>{
     if(!atlas.open)return
@@ -214,6 +218,22 @@ export function hud(w,city,plugins){
         c.strokeText(stop.label,u+18,v+5);c.fillText(stop.label,u+18,v+5)
       }
     }
+    // Bus, trolleybus and tram stops from the bundled OSM network, named on hover or when close by.
+    const stopFill={1:'#1f9e89',2:'#2d6fc8',3:'#2a7fa8',4:'#d8432b',5:'#a8582b'}
+    const reach=W/2/scale+20,size=large?Math.min(9,2+scale*1.6):4,named=[]
+    for(const [u,v,name,mode] of city.transit.network.stops){
+      if(Math.abs(u-x)>reach||Math.abs(v-z)>reach)continue
+      const cx=X(u),cy=Z(v)
+      c.fillStyle=stopFill[mode]||stopFill[1];c.strokeStyle='#fff';c.lineWidth=size>5?2:1.5
+      c.beginPath();c.roundRect(cx-size,cy-size,size*2,size*2,size*.4);c.fill();c.stroke()
+      if(size>5){
+        c.fillStyle='#fff';c.fillRect(cx-size*.55,cy-size*.45,size*1.1,size*.6)
+        if(mode&6){c.fillRect(cx-size*.4,cy-size*.85,size*.12,size*.4);c.fillRect(cx+size*.28,cy-size*.85,size*.12,size*.4)}
+      }
+      if(large&&(hover&&Math.hypot(hover.x-cx,hover.y-cy)<size+6||Math.hypot(u-p.x,v-p.z)<40&&scale>=2))named.push([name,cx,cy])
+    }
+    c.font='800 15px DM';c.lineWidth=4;c.strokeStyle='#152033';c.fillStyle='#fff'
+    for(const [name,cx,cy] of named){c.strokeText(name,cx+size+5,cy+5);c.fillText(name,cx+size+5,cy+5)}
     for(const t of city.tiles.values())for(const school of t.schools)dot(school.x,school.z,'#8bdcfb',large?'Kool':'',large?7:9)
     for(const t of city.tiles.values())for(const d of t.doors||[]){
       if(large||Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)

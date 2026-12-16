@@ -1,0 +1,176 @@
+import {T,box,cyl,group,sign,batch,dispose,ink,white} from './art.js'
+import {route,point,pose,nearest,advance,nextStop} from './transit.js'
+import {clearance} from './spacing.js'
+
+// Bus, trolleybus and tram models face -z with the body centred on the origin.
+// Each kind: body colour, section length, sections, lane offset, top speed.
+const kinds={
+  1:{name:'Buss',title:'bus',color:0x1f9e89,trim:0xf3efe2,length:12,sections:1,side:1.75,top:8.5},
+  2:{name:'Troll',title:'trolleybus',color:0x2d6fc8,trim:0xf3efe2,length:12,sections:1,side:1.75,top:8},
+  4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0,top:9}
+}
+const caps={1:3,2:2,4:2},limit=6
+function coach(root,kind,ref,to,first,last){
+  const k=kinds[kind],L=k.length,g=group(root),body=group(g)
+  box(body,k.color,0,1.55,0,2.5,2.5,L)
+  box(body,k.trim,0,2.88,0,2.42,.16,L-.1)
+  box(body,0x1c2a3c,0,1.95,0,2.53,1.05,L-1.4)
+  box(body,k.trim,0,.55,0,2.53,.24,L-.2)
+  for(const d of [-1,1])for(const z of kind===4?[0]:[-L/2+1.4,L/2-1.2])cyl(body,ink,d*1.06,.48,z,.96,.3,.96).rotation.z=Math.PI/2
+  // Doors on the right-hand side, which is +x for a model facing -z.
+  for(const z of kind===4?[-1.6,2.2]:[-L/2+1.6,0,L/2-2.2])box(body,0x2b3a4e,1.27,1.35,z,.05,2.1,1.25)
+  if(first){
+    box(body,0x23314a,0,1.95,-L/2-.02,2.3,1.5,.06)
+    box(body,0xfff3c4,-.85,.85,-L/2-.03,.36,.18,.04);box(body,0xfff3c4,.85,.85,-L/2-.03,.36,.18,.04)
+  }
+  if(last)box(body,0xe33b3b,0,.9,L/2+.03,2,.16,.04)
+  if(kind===2)box(body,0x5d6873,0,3.05,-1,1.4,.2,1.8)
+  if(kind===4&&!first&&!last){
+    box(body,0x5d6873,0,3.08,0,1.4,.12,2)
+    const arm=box(body,0x39424b,0,3.55,.2,.08,1,.08);arm.rotation.x=.55
+    box(body,0x39424b,0,4,-.1,1.5,.06,.12)
+  }
+  batch(body)
+  if(first){
+    const front=sign(g,ref+'  '+to,0,2.6,-L/2-.06,2.1,.34,'#151b22','#ffb21e');front.rotation.y=Math.PI
+    sign(g,ref,1.28,2.6,-L/2+2.6,.7,.34,'#151b22','#ffb21e').rotation.y=Math.PI/2
+  }
+  return g
+}
+// Two trolley poles from the roof back up to the wire, or lowered to the roof without one.
+function poles(g){
+  const list=[0,1].map(()=>cyl(g,0x2c3339,0,0,0,.07,1,.07))
+  const up=new T.Vector3(0,1,0),dir=new T.Vector3()
+  return (wire,lift)=>{
+    for(const [i,pole] of list.entries()){
+      const x0=(i-.5)*.5,y0=3.15,z0=-1.6
+      const [x,y,z]=wire?[wire+(i-.5)*.64,lift,4.4]:[x0,3.3,4.6]
+      dir.set(x-x0,y-y0,z-z0)
+      const len=dir.length()
+      pole.scale.set(.07,len,.07);pole.position.set((x+x0)/2,(y+y0)/2,(z+z0)/2)
+      pole.quaternion.setFromUnitVectors(up,dir.normalize())
+    }
+  }
+}
+// The fleet near the player. Routes come once from /transit. Vehicles start some way back along a
+// route passing nearby, drive it stop by stop and leave once far away. Nothing is shared over the network.
+export function fleet(root,heightAt,wires){
+  const net={stops:[],routes:[]},live=[]
+  fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=d.routes.map(route)}).catch(()=>{})
+  let last=null,nextSpawn=0,serial=0
+  function spawn(px,pz){
+    const near=[]
+    for(const r of net.routes){
+      if(live.filter(v=>v.kind===r.mode).length>=caps[r.mode])continue
+      const n=nearest(r,px,pz)
+      if(n.off<200)near.push({r,...n})
+    }
+    if(!near.length)return
+    // Prefer the scarcest kind so the street sees a mix.
+    near.sort((a,b)=>live.filter(v=>v.kind===a.r.mode).length/caps[a.r.mode]-live.filter(v=>v.kind===b.r.mode).length/caps[b.r.mode]||Math.random()-.5)
+    const {r,d}=near[0],k=kinds[r.mode]
+    const start=Math.max(k.length*k.sections,d-110-Math.random()*90)
+    const at=point(r,start,k.side)
+    if(Math.hypot(at.x-px,at.z-pz)<70&&start>k.length*k.sections)return
+    if(live.some(v=>Math.hypot(v.x-at.x,v.z-at.z)<45))return
+    const g=group(root),parts=[]
+    for(let i=0;i<k.sections;i++)parts.push(coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
+    const v={id:'transit'+serial++,kind:r.mode,r,k,g,parts,d:start,speed:0,wait:0,next:nextStop(r,start),x:at.x,z:at.z,a:0,y:0,pieces:[]}
+    if(r.mode===2)v.poles=poles(parts[0])
+    live.push(v)
+  }
+  function place(v){
+    const {r,k}=v
+    v.pieces.length=0
+    for(let i=0;i<k.sections;i++){
+      const front=v.d-i*(k.length+.4),c=pose(r,front-k.length/2+3.5,7,k.side),o=v.parts[i]
+      const y=heightAt(c.x,c.z)
+      o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
+      if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
+      // Van sized pieces along the body for the existing car collision paths.
+      for(const s of k.length>10?[-3.6,0,3.6]:[-2.4,2.4])v.pieces.push({x:c.x+Math.sin(c.a)*s,y,z:c.z+Math.cos(c.a)*s,a:c.a,ride:true,type:'Van'})
+    }
+    if(v.poles&&v.checked!==Math.round(v.d/6)){
+      v.checked=Math.round(v.d/6)
+      const wire=wires(v.x,v.z,k.side+1.2)
+      // Height of the wire over the road, minus the 2 cm the body is raised.
+      v.poles(wire?-k.side:0,5.86)
+    }
+  }
+  return {live,network:net,
+    // Pieces of every vehicle, for traffic, player cars and walkers to treat as cars.
+    pieces(){return live.flatMap(v=>v.pieces)},
+    // The front of each moving vehicle, in the shape contact() expects of a van.
+    bumpers(){return live.map(v=>({x:v.x-Math.sin(v.a)*(v.k.length/2-1.5),y:v.y,z:v.z-Math.cos(v.a)*(v.k.length/2-1.5),a:v.a,ride:'Van',speed:v.speed}))},
+    update(px,pz,time,obstacles){
+      const dt=last===null?0:Math.max(0,Math.min(.1,time-last));last=time
+      if(time>=nextSpawn&&net.routes.length){nextSpawn=time+1.5;if(live.length<limit)spawn(px,pz)}
+      for(let i=live.length-1;i>=0;i--){
+        const v=live[i]
+        const f=point(v.r,v.d-2.55,v.k.side)
+        const own=new Set(v.pieces)
+        const gap=clearance({x:f.x,y:v.y,z:f.z},Math.atan2(-f.dx,-f.dz),true,obstacles.filter(o=>!own.has(o)))
+        v.state=advance(v,v.r,dt,gap,v.k.top)
+        place(v)
+        if(v.state==='end'||!v.rider&&Math.hypot(v.x-px,v.z-pz)>460){dispose(v.g);live.splice(i,1)}
+      }
+    }}
+}
+// A small two-sided name board. Its own 256 px canvas keeps many stops cheap.
+function board(g,text,x,y,z,w,h,bg,fg){
+  const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w)
+  const ctx=c.getContext('2d')
+  ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height)
+  ctx.fillStyle=fg;ctx.font='900 '+Math.round(c.height*.58)+'px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.fillText(text,c.width/2,c.height*.54,c.width*.92)
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  const material=new T.MeshBasicMaterial({map})
+  for(const a of [0,Math.PI]){
+    const m=new T.Mesh(new T.PlaneGeometry(),material)
+    m.userData.own=true;m.position.set(x,y,z);m.rotation.y=a;m.scale.set(w,h,1);g.add(m)
+  }
+}
+const badge={1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8'],4:['TRAMM','#d8432b'],3:['BUSS · TROLL','#2a7fa8'],5:['BUSS · TRAMM','#a8582b']}
+// Stops of a tile: a pole with the mode plate and stop name, and a glass shelter where OSM maps one.
+// Each turns its sign to the nearest street and steps off the carriageway onto the pavement.
+export function platforms(t,distance){
+  t.platforms=[]
+  for(const [sx,sz,name,mode,shelter] of t.stops){
+    let x=sx,z=sz,best=24,dir=null
+    for(const w of t.ways){
+      if(w.width<4)continue
+      const {line}=w
+      for(let i=1;i<line.length;i++){
+        const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,len=Math.hypot(dx,dz)
+        if(len<.5)continue
+        const f=Math.max(0,Math.min(1,((sx-a)*dx+(sz-b)*dz)/len/len)),px=a+dx*f,pz=b+dz*f,d=Math.hypot(sx-px,sz-pz)
+        if(d<best){best=d;dir={dx:dx/len,dz:dz/len,px,pz,width:w.width}}
+      }
+    }
+    let a=0
+    if(dir){
+      // Away from the road centre, at least to the kerb plus a metre.
+      let nx=-dir.dz,nz=dir.dx
+      if((sx-dir.px)*nx+(sz-dir.pz)*nz<0){nx=-nx;nz=-nz}
+      const out=Math.max(best,dir.width/2+1.3)
+      x=dir.px+nx*out;z=dir.pz+nz*out
+      a=Math.atan2(-nx,-nz)
+    }
+    if(t.platforms.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue
+    const g=group(t.g,x,t.height(x,z),z,a),[label,colour]=badge[mode]||badge[1]
+    // The local +z points to the road.
+    cyl(g,0x59636b,0,1.5,.2,.09,3,.09)
+    box(g,0xf7f4ea,0,2.78,.2,.5,.5,.06)
+    board(g,label,0,2.78,.235,.46,.2,colour,'#ffffff')
+    board(g,name,0,2.3,.2,1.5,.32,'#f7f4ea','#18324a')
+    if(shelter){
+      box(g,0x3d4a55,0,2.52,-1.1,3.3,.1,1.6)
+      for(const d of [-1.55,1.55])box(g,0x3d4a55,d,1.25,-1.8,.08,2.5,.08)
+      const glass=box(g,0xa9d4e4,0,1.35,-1.82,3,1.8,.05);glass.castShadow=false
+      box(g,0xa9d4e4,-1.55,1.35,-1.2,.05,1.8,1.1).castShadow=false
+      box(g,0x8b5a3c,0,.48,-1.55,2.2,.08,.4)
+      box(g,0x3d4a55,0,.24,-1.55,.08,.48,.3)
+    }
+    t.platforms.push({x,z,name,mode})
+  }
+}

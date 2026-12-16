@@ -107,6 +107,18 @@ export function pavement(t){
         for(const side of [-.76,.76])strip(point,(a+b)/2,b-a,side,.16,.069,0xd3d9db,true)
       }
     },
+    // A street tram track: a darker paved band with two rails, 1067 mm gauge as in Tallinn.
+    tram(line){
+      for(let i=1;i<line.length;i++){
+        const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
+        if(len<.1)continue
+        const dx=(u-x)/len,dz=(v-z)/len
+        const point=(d,side)=>[x+dx*d+dz*side,z+dz*d-dx*side]
+        if(Math.max(Math.abs((x+u)/2-t.x),Math.abs((z+v)/2-t.z))>150+len/2)continue
+        strip(point,len/2,len+.05,0,1.9,.079,0x6b676c)
+        for(const side of [-.56,.56])strip(point,len/2,len+.02,side,.08,.091,0xc9cfd3)
+      }
+    },
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
     add(point,d,len,width,from=-Infinity,to=Infinity){

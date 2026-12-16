@@ -629,6 +629,18 @@ function objects(){
   }
 }
 const down=()=>p.fall&&net.now()-p.fall<1650
+// Riding along in a bus or tram: stand in the middle until the next stop, then step out of the doors.
+let passenger=null
+function carry(v){
+  p.moving=false
+  const out=!town.transit.live.includes(v)||v.state==='end'||v.wait>0&&v.next>v.boarded
+  if(out){
+    passenger=null;v.rider=false
+    p.x=v.x+Math.cos(v.a)*2.3;p.z=v.z-Math.sin(v.a)*2.3;p.y=floor(p.x,p.z)
+    return toast(v.state==='end'?'End of the line':'Your stop')
+  }
+  p.x=v.x;p.z=v.z;p.y=v.y+.35;p.a=v.a
+}
 let sinking=false
 function dismount(crash=false,water=false){
   if(sinking)return
@@ -688,6 +700,9 @@ function interact(){
       p.turbo=true;stats.money-=75;toast('Turbo paigaldatud · kiirendus +35%')
     })
   }
+  if(passenger)return w.prompt('E','Passenger · '+passenger.r.ref+' to the next stop',()=>{})
+  const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
+  if(bus)return w.prompt('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to,()=>{passenger=bus;bus.rider=true;bus.boarded=bus.next})
   if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount())
   if(p.carry)return w.prompt('F','Place crate',pickup)
   if(leader&&distance(leader)<3&&Math.abs(leader.y-p.y)<2)return w.prompt('E','Räägi · '+leader.actor.name,()=>{
@@ -834,6 +849,12 @@ function contacts(){
     const impact=contact({...actor.position,a:actor.rotation.y,ride:type,speed:pursuit?7:speed},p)
     if(impact){receiveContact({id:net.id,at:now,x:p.x,z:p.z,...impact});return}
   }
+  // Buses and trams hit with their front like a van.
+  for(const bumper of town.transit.bumpers()){
+    if(distance(bumper)>4)continue
+    const impact=contact(bumper,p)
+    if(impact){receiveContact({id:net.id,at:now,x:p.x,z:p.z,...impact});return}
+  }
 }
 function ride(dt,forward,steer,brake){
   const traffic=[],walkers=[]
@@ -846,6 +867,7 @@ function ride(dt,forward,steer,brake){
       if(distance(actor.position)<9&&!reactions.has(id)&&actor.visible)walkers.push({id,...actor.position})
     }
   }
+  for(const piece of town.transit.pieces())if(distance(piece)<10)traffic.push(piece)
   // Officers of this chase and the mirrors of other players' chases can be run over too.
   for(const o of allOfficers())if(distance(o.position)<9&&!o.userData.knock)walkers.push({officer:o,...o.position})
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
@@ -901,6 +923,7 @@ function vehicleSolids(){
     if(stolen)continue
     if(distance(actor.position)<16)add(actor.position.x,actor.position.z,type,actor.rotation.y)
   }
+  for(const piece of town.transit.pieces())if(distance(piece)<16)add(piece.x,piece.z,'Van',piece.a)
   return boxes
 }
 function move(dt){
@@ -908,6 +931,7 @@ function move(dt){
   if(!w.game)contacts()
   else{push=null;reactions.clear()}
   if(down()||rescue){p.moving=false;return}
+  if(passenger)return carry(passenger)
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0
   const forward=key('KeyW')-key('KeyS'),side=key('KeyD')-key('KeyA')
@@ -1285,11 +1309,12 @@ function view(minutes,dt){
   if(zoom<.001)zoom=0
   const fov=59+((gun().fov||zoomed.fov)-59)*zoom
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
-  let d=enclosed(p.ride)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*zoom
-  const height=p.y+(enclosed(p.ride)?1.65:1.63)
+  // A passenger watches the bus or tram from behind and above, outside the body.
+  let d=passenger?13+passenger.k.length*(passenger.k.sections-1)/2:enclosed(p.ride)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*zoom
+  const height=p.y+(passenger?3.6:enclosed(p.ride)?1.65:1.63)
   // On foot the character stands on the left third and the crosshair stays clear.
   // A wall on the right holds the camera in at once. It eases back out.
-  const full=enclosed(p.ride)?0:p.ride?.135:frameShoulder(camera.fov,camera.aspect)
+  const full=passenger||enclosed(p.ride)?0:p.ride?.135:frameShoulder(camera.fov,camera.aspect)
   shoulder+=(full-shoulder)*(1-Math.exp(-dt*6))
   shoulder=Math.min(shoulder,measureRoom(p,yaw,shoulder*d,height,walls)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
@@ -1309,7 +1334,7 @@ function view(minutes,dt){
   aimSide=p.ride?0:shoulder*d
   sight.drop=Math.tan(-camera.rotation.x);sight.y=camera.position.y-sight.drop*d
   drawCross()
-  actors.get('me').visible=d>1.03
+  actors.get('me').visible=d>1.03&&!passenger
 }
 let last=performance.now(),nextUI=0
 function loop(now){

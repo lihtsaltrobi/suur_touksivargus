@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {open} from 'node:fs/promises'
-import {inflateRawSync,gunzipSync} from 'node:zlib'
+import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
@@ -18,9 +18,7 @@ for(const place of JSON.parse(gunzipSync(readFileSync(new URL('./places.json.gz'
 const roads=seed.roads.map(r=>({line:r.line.map(project),width:7}))
 // Bucket short runs of rail by the tiles their segments touch. Include the
 // ballast margin at seams. Clients clip each run to the terrain grid.
-const tracks=new Map()
-for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))){
-  const line=way.map(project)
+function bucket(tracks,line){
   for(let k=0;k<line.length-1;k+=24){
     const run=line.slice(k,k+25),keys=new Set()
     for(let n=1;n<run.length;n++){
@@ -45,6 +43,19 @@ for(const [lon,lat,deg,islands] of JSON.parse(readFileSync(new URL('./fuel.json'
     pumps.get(key).push([Math.round(x*10)/10,Math.round(z*10)/10,Math.round(-deg*Math.PI/.18)/1000,islands])
   }
 }
+const tracks=new Map()
+for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url)))))bucket(tracks,way.map(project))
+// Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
+const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
+const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
+const trams=new Map(),platforms=new Map()
+for(const flat of network.tracks)bucket(trams,unpack(flat))
+for(const stop of network.stops){
+  const key=Math.round(stop[0]/300)+','+Math.round(stop[1]/300)
+  if(!platforms.has(key))platforms.set(key,[])
+  platforms.get(key).push(stop)
+}
+export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes}))
 // Only the index stays in memory. Inflate one 300 m tile on demand.
 const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
 const cities=await open(new URL('./cities.bin',import.meta.url))
@@ -128,6 +139,8 @@ export async function data(type,i,j){
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
     tile.fuel=pumps.get(i+','+j)||[]
+    tile.trams=trams.get(i+','+j)||[]
+    tile.stops=platforms.get(i+','+j)||[]
     return tile
   }
   return once('l'+[i,j],async()=>{

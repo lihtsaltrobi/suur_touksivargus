@@ -8,6 +8,7 @@ import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
 import {station as fuelStation,covers,show} from './fuel.js'
+import {fleet,platforms} from './buses.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {balta,covered,excluded} from './balta.js'
@@ -322,6 +323,7 @@ function roads(t,heightAt,stolen,fallen){
   const surface=pavement(t),sites=[],streets=network(t.ways),loops=rings(t.ways)
   let index=0
   for(const line of t.rails)surface.rail(line)
+  for(const line of t.trams)surface.tram(line)
   const trims=bends(t,surface)
   for(const way of t.ways){
     const {line,width}=way
@@ -447,6 +449,7 @@ function roads(t,heightAt,stolen,fallen){
   // Procedural houses are placed during the loop above.
   streetSigns(t,inside,distance)
   vergeDetails(t,sites,inside,distance,clearVerge)
+  platforms(t,distance)
 }
 export function distance(line,x,z){
   let best=Infinity
@@ -511,7 +514,7 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -527,7 +530,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'){t.rails=d.rails||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.places=d.places||[]}
+        if(layer==='tile'){t.rails=d.rails||[];t.trams=d.trams||[];t.stops=d.stops||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.places=d.places||[]}
         if(layer==='tile'&&!t.osm)t.ways=d.ways
         if(layer==='tile')t.sources.tile=d.blocks
         if(layer==='photo')t.img=d
@@ -562,7 +565,10 @@ export function city(root,plugins){
   const burned=new Map()
   let clock=0
   const pumps=id=>[...tiles.values()].flatMap(t=>t.pumps).filter(q=>q.id===id)
-  return {tiles,current,water:(x,z)=>inBay(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
+  // Whether a trolley wire runs within r metres of a point.
+  const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
+  const transit=fleet(root,heightAt,wires)
+  return {tiles,current,transit,water:(x,z)=>inBay(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -609,6 +615,8 @@ export function city(root,plugins){
         for(const {actor} of t.walkers)obstacles.push(actor.position)
         for(const {actor,stolen} of t.cars)if(!stolen)obstacles.push({...actor.position,ride:true})
       }
+      obstacles.push(...transit.pieces())
       for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn)
+      transit.update(x,z,time,obstacles)
     }}
 }
