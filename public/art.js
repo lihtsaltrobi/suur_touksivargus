@@ -1,3 +1,4 @@
+import {dyes} from './appearance.js'
 import * as T from './vendor/three.module.min.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
@@ -140,7 +141,7 @@ export function pedestrian(g,look){
 export function person(g,look=0,profile={}){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   const o=group(g),coat=colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??look]
-  const hair=[0x4b3130,0x241d2c,0x994836,0x4c3434][profile.skin??look],denim=0x38354b,trim=0x282639
+  const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],denim=0x38354b,trim=0x282639
   if(woman)o.scale.set(.93,.95,.97)
   const legs=[],arms=[],shins=[],body=group(o)
   for(const d of [-1,1]){
@@ -183,6 +184,30 @@ export function person(g,look=0,profile={}){
     const bun=group(body,0,gear===1||gear===3?1.83:1.975,(gear===1||gear===3) ? .24 : .12)
     cyl(bun,coat,0,0,0,.241,.077,.221)
     orb(bun,hair,0,.104,.024,.316,.291,.328)
+  }else if(style===4){
+    form(body,hair,[[1.19,.41,.09,.334],[1.28,.51,.144,.303],[1.53,.48,.187,.219],[1.81,.429,.273,.096],[1.95,.35,.292,.036]],10)
+    for(const d of [-1,1]){
+      const strand=group(body,d*.169,0,0)
+      form(strand,hair,[[1.32,.081,.048,-.218],[1.43,.115,.096,-.194],[1.64,.113,.156,-.105],[1.85,.108,.216,-.032],[1.947,.064,.125,-.018]])
+    }
+  }else if(style===5){
+    for(let i=0;i<9;i++){
+      const a=i*2.4
+      orb(body,hair,.164*Math.sin(a),1.925+.04*(i%3),.15*Math.cos(a),.22,.212,.226)
+      if(Math.cos(a)>-.45)orb(body,hair,.202*Math.sin(a),1.74,.19*Math.cos(a),.22,.32,.233)
+    }
+  }else if(style===6){
+    for(const d of [-1,1]){
+      for(let i=0;i<6;i++)orb(body,hair,d*(.154+i*.013),1.822-i*.081,.112+i*.037,.174-i*.01,.164,.16)
+      cyl(body,coat,d*.222,1.35,.309,.118,.058,.118)
+      spire(body,hair,d*.226,1.26,.322,.127,.158,.13)
+    }
+  }else if(style===7){
+    for(const d of [-1,1]){
+      orb(body,coat,d*.166,1.986,.046,.169,.16,.17)
+      orb(body,hair,d*.231,2.033,.062,.27,.249,.255)
+      orb(body,hair,d*.162,1.764,-.088,.065,.247,.086)
+    }
   }
   if(woman){
     for(const d of [-1,1]){
@@ -193,7 +218,7 @@ export function person(g,look=0,profile={}){
   }
   for(let i=0;!style&&i<11;i++){
     const a=2.4*i
-    const lock=spire(body,i%3?hair:0x503437,.144*Math.sin(a),1.931+.024*(i%4),.15*Math.cos(a),.16,.157,.15)
+    const lock=spire(body,hair,.144*Math.sin(a),1.931+.024*(i%4),.15*Math.cos(a),.16,.157,.15)
     lock.rotation.set(.85*Math.cos(a),.15*i,-.88*Math.sin(a))
   }
   if(gear===1){

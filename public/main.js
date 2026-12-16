@@ -1,5 +1,5 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
-import {city,inside,solid,local,station,hospital} from './city.js'
+import {city,inside,solid,local,station,hospital,barber} from './city.js'
 import {crimes,grabbed,bail,threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {contact} from './motion.js'
@@ -207,7 +207,7 @@ function syncActors(){
     online.add(id)
     let o=actors.get(id)
     const label=q===p?'':q.name||'P'+id,age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
-    const style=[q.look,q.profile?.model,q.profile?.skin,q.profile?.hair,q.profile?.gear,q.ride,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
+    const style=[q.look,q.profile?.model,q.profile?.skin,q.profile?.hair,q.profile?.hairColor,q.profile?.gear,q.ride,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
     if(o?.style!==style){
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
@@ -301,6 +301,10 @@ function interact(){
   if(p.ride&&p.wear===3)return w.prompt('E','Wrecked · get out',()=>dismount())
   if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':'Dismount',()=>dismount())
   if(p.carry)return w.prompt('F','Place crate',pickup)
+  if(p.y<1&&distance(barber)<2.1)return w.prompt('E','Juuksur 62',()=>{
+    releaseMouse()
+    ui.barber()
+  })
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
   if(game)return w.prompt('E',game.manifest.name,()=>enter(game))
   const v=rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
@@ -646,6 +650,7 @@ function loop(now){
     ui.update(action?[action.key,action.label]:null,objective,minutes)
     nextUI=elapsed+.09
   }
+  ui.preview(renderer)
   renderer.render(scene,camera);requestAnimationFrame(loop)
 }
 if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked}

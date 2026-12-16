@@ -22,13 +22,22 @@
 #join fieldset :checked+span{border-color:var(--gold);background:#354054}
 #join fieldset :focus-visible+span,#nickname:focus-visible,#join button:focus-visible{outline:3px solid white;outline-offset:3px}
 #join fieldset{margin-bottom:14px}
-#appearance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-bottom:20px}
-#appearance label{font-size:13px;color:#dae6ef;min-width:0}
-#appearance select{display:block;width:100%;border:1px solid #ffffff47;border-radius:10px;padding:8px;margin-top:3px;background:#1a2841;color:white;font:700 14px DM,Arial}
-#appearance select:focus-visible{outline:2px solid var(--gold)}
+.appearance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-bottom:20px}
+.appearance label{font-size:13px;color:#dae6ef;min-width:0}
+.appearance select{display:block;width:100%;border:1px solid #ffffff47;border-radius:10px;padding:8px;margin-top:3px;background:#1a2841;color:white;font:700 14px DM,Arial}
+.appearance select:focus-visible{outline:2px solid var(--gold)}
+.dyes{grid-column:1/-1;display:grid;grid-template-columns:repeat(10,1fr);align-items:center;gap:6px 4px;color:#dae6ef;font-size:13px;padding:0 2px 3px}
+.dyes span{grid-column:1/-1}
+.dyes input{appearance:none;cursor:pointer;margin:0 auto;width:min(28px,90%);aspect-ratio:1;border:2px solid #ffffff47;border-radius:50%;box-shadow:inset 0 -3px #17223326}
+.dyes input:checked{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--ink)}
+.dyes input:focus-visible{outline:3px solid white;outline-offset:1px}
+#salon canvas{width:100%;border-radius:14px}
+#salon button{background:var(--gold);color:var(--ink);margin:0;padding:10px 18px}
+#salon .appearance{margin-top:12px}
+#salon .appearance label{grid-column:1/-1}
 @media(max-height:700px),(max-width:699px){
-  #appearance{gap:5px 8px;margin-bottom:12px}
-  #appearance select{font-size:13px;padding:5px}
+  .appearance{gap:5px 8px;margin-bottom:12px}
+  .appearance select{font-size:13px;padding:5px}
   #join .logo{margin-bottom:16px}
 }
 #join button{width:100%;background:var(--gold);color:var(--ink);font:1000 21px DM,Arial;padding:14px 0;border-radius:12px;box-shadow:0 4px #bf7911}

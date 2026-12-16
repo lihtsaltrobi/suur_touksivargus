@@ -5,7 +5,8 @@ import {T,group,box,cyl,orb,spire,vehicle,tree,sign,ink,white,mint,yellow,batch,
 
 const angle=-Math.PI/4, s=Math.SQRT1_2
 export const local=(u,v)=>({x:(u-v)*s,z:(u+v)*s})
-// Where an arrested player wakes up: in front of the police station door, facing the street.
+const chair=[-5.3,-6]
+export const barber=local(...chair)
 export const station={...local(13.6,-36),a:-3*Math.PI/4,y:.1}
 // Where the ambulance brings a knocked-out player: in front of the hospital door.
 export const hospital={...local(13.6,36),a:-3*Math.PI/4,y:.1}
@@ -100,6 +101,22 @@ function office(tile,plugins){
   sign(g,'INDUSTRY62',7.95,3.8,3.77,2.58,.385,'#151e2f')
   sign(g,'INDUSTRY62',9.27,3.85,0,7.4,1.16).rotation.y=Math.PI/2
   sign(g,'35',7.4,2,2, .78,.78).rotation.y=Math.PI/2
+  // Salon just inside the office, marked by the striped pole and red chair.
+  const [u,v]=chair,red=0xc33548
+  sign(g,'JUUKSUR 62',-6.73,3.04,v,3.55,.69,'#922336').rotation.y=Math.PI/2
+  sign(g,'JUUKSUR 62  →',-6.72,1.08,0,2.7,.42,'#922336').rotation.y=Math.PI/2
+  box(g,ink,-6.69,1.86,v,.13,1.95,1.85)
+  box(g,0x88cede,-6.61,1.86,v,.05,1.8,1.69)
+  box(g,ink,-6.48,.93,v,.54,.11,2.2)
+  for(const d of [-1,1])for(let i=0;i<5;i++)orb(g,white,-6.57,1.22+i*.32,v+d*.87,.13,.13,.13)
+  for(let i=0;i<12;i++)cyl(g,[red,white,0x386ccd,white][i%4],-6.35,1.24+i*.13,v+1.55,.31,.132,.31)
+  for(const y of [1.1,2.81])orb(g,ink,-6.35,y,v+1.55,.43,.24,.43)
+  cyl(g,ink,u,.17,v,.95,.15,.95)
+  cyl(g,white,u,.46,v,.24,.58,.24)
+  box(g,red,u,.71,v,.85,.21,.96)
+  tile.solids.push(solid(barber.x,barber.z,.85,.96,1.52,angle))
+  box(g,red,u+.36,1.11,v,.17,.82,.92).rotation.z=-.12
+  for(const d of [-1,1])box(g,ink,u,.93,v+d*.46,.74,.15,.12)
   sign(g,'Tere, Tallinn!',-6.75,2,0,6,1.1,'#117468').rotation.y=Math.PI/2
   for(const [i,c] of [0x1183de,ink,white].entries())box(g,c,8.35,7.8-i*.44,-5,2.35,.44,.07)
   cyl(g,ink,7.4,6,-5,.085,4.2,.085)

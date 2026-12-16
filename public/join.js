@@ -1,4 +1,6 @@
 import {colors,person,vehicle,dispose,group} from './art.js'
+import {appearance} from './appearance.js'
+import {hairFields,saveProfile} from './hair.js'
 import {local} from './city.js'
 
 // The actual world and models double as the character preview. Only connect
@@ -15,11 +17,9 @@ export async function join({p,scene,town,renderer,camera,sun}){
   const fields=[...form.querySelectorAll('select')]
   let profile
   try{profile=JSON.parse(localStorage.getItem('appearance'))}catch{}
-  for(const field of fields){
-    const value=profile?.[field.name]
-    field.selectedIndex=Number.isInteger(value)&&field.options[value]?value:
-      ['gear','skin'].includes(field.name)?p.look:0
-  }
+  profile=appearance(profile,p.look)
+  const hair=hairFields(form,profile)
+  for(const field of fields)field.selectedIndex=profile[field.name]
   const stage=group(scene)
   const bolt=vehicle(stage,'Bolt')
   const park=local(11.62,6.12)
@@ -35,7 +35,7 @@ export async function join({p,scene,town,renderer,camera,sun}){
   function select(){
     if(actor)dispose(actor)
     p.look=options.findIndex(o=>o.checked)
-    p.profile=Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex]))
+    p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex]))}
     actor=person(stage,p.look,p.profile)
     actor.position.set(p.x,p.y,p.z)
     actor.userData.outline()
@@ -76,8 +76,8 @@ export async function join({p,scene,town,renderer,camera,sun}){
       try{
         localStorage.setItem('name',name)
         localStorage.setItem('look',String(p.look))
-        localStorage.setItem('appearance',JSON.stringify(p.profile))
       }catch{}
+      saveProfile(p.profile)
       resolve()
     }
   })

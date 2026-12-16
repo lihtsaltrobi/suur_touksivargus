@@ -18,7 +18,8 @@ async function open(name='Test Õun',look=0){
   if(look===2){
     await page.selectOption('#appearance select[name=model]',{index:1})
     await page.selectOption('#appearance select[name=skin]',{index:3})
-    await page.selectOption('#appearance select[name=hair]',{index:2})
+    await page.selectOption('#appearance select[name=hair]',{index:4})
+    await page.locator('#appearance input[aria-label="Blond"]').check()
     await page.selectOption('#appearance select[name=gear]',{index:1})
   }
   await page.locator('#join button').click()
@@ -62,10 +63,11 @@ await b.reload()
 await b.waitForSelector('#nickname')
 assert.equal(await b.locator('#nickname').inputValue(),'Test Kask')
 assert.equal(await b.locator('#join input[name=character]:checked').inputValue(),'2')
-assert.deepEqual(await b.locator('#appearance select').evaluateAll(fields=>fields.map(f=>f.selectedIndex)),[1,3,2,1])
+assert.deepEqual(await b.locator('#appearance select').evaluateAll(fields=>fields.map(f=>f.selectedIndex)),[1,3,4,1])
+assert.equal(await b.locator('#appearance input:checked').inputValue(),'4')
 await b.locator('#nickname').press('Enter')
 await b.waitForFunction(()=>window.test?.w.net.online)
-await a.waitForFunction(()=>test.w.others.some(q=>q.look===2&&q.profile?.model===1&&q.profile.hair===2&&
+await a.waitForFunction(()=>test.w.others.some(q=>q.look===2&&q.profile?.model===1&&q.profile.hair===4&&q.profile.hairColor===4&&
   q.profile.skin===3&&q.profile.gear===1&&test.actors.get(q.id)?.body?.scale.y===.95))
 console.log('Joined with character and restored profile after reload')
 await b.waitForFunction(()=>test.w.others[0]?.name==='Test Õun'&&[...test.actors.values()].some(o=>o.style?.endsWith(',Test Õun')))
@@ -76,6 +78,33 @@ await a.waitForFunction(()=>test.actors.size===2)
 for(const page of [a,b])await page.waitForFunction(()=>test.w.net.players.length===2)
 assert.ok(await a.evaluate(()=>test.w.distance(test.w.others[0])>1))
 console.log('Two players online')
+const entry=await b.evaluate(async()=>{
+  const {barber}=await import('./city.js'),p=test.w.p
+  const old={x:p.x,z:p.z}
+  Object.assign(p,{x:barber.x+1,z:barber.z+1})
+  return old
+})
+const salon=async()=>{
+  await b.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Juuksur'))
+  await b.keyboard.press('e')
+  await b.waitForFunction(()=>document.querySelector('#salon canvas')?.getContext('2d').getImageData(0,0,1,1).data[3])
+}
+await salon()
+await b.selectOption('#salon select',{index:7})
+await b.keyboard.press('Escape')
+await b.waitForFunction(()=>!document.querySelector('#panel').open)
+assert.equal(await b.evaluate(()=>test.w.p.profile.hair),4)
+await salon()
+await b.locator('#salon input[aria-label="Roosa"]').check()
+await b.click('#salon button')
+await a.waitForFunction(()=>test.w.others.some(q=>q.profile?.hairColor===7&&test.actors.get(q.id)?.body?.getObjectsByProperty('isMesh',true).some(m=>m.material.color.getHex()===0xff5494)))
+await salon()
+await b.selectOption('#salon select',{index:6})
+await b.click('#salon button')
+await a.waitForFunction(()=>test.w.others.some(q=>q.profile?.hair===6))
+assert.equal(await b.evaluate(()=>JSON.parse(localStorage.appearance).hair),6)
+await b.evaluate(old=>Object.assign(test.w.p,old),entry)
+console.log('Salon preview, cancel, dye sync and saved haircut OK')
 await a.keyboard.press('e')
 await a.waitForFunction(()=>test.w.p.ride==='Bolt')
 await b.waitForFunction(()=>test.w.others[0]?.ride==='Bolt')
@@ -180,10 +209,9 @@ for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
     await a.keyboard.down('f');await a.waitForTimeout(850);await a.keyboard.up('f')
     await b.waitForFunction(()=>test.w.state.turn===test.w.net.id)
   }
-  for(const page of [a,b]){
-    await page.keyboard.press('x')
-    await page.waitForFunction(()=>test.w.p.room==='city'&&test.w.distance(test.w.back)<.01)
-  }
+  // Exit together so a solo bot cannot fire while the other browser is rendering its return.
+  await Promise.all([a,b].map(page=>page.keyboard.press('x')))
+  for(const page of [a,b])await page.waitForFunction(()=>test.w.p.room==='city'&&test.w.distance(test.w.back)<.01)
   if(id==='poker')assert.equal(await cash(),before,'poker chips go back to the players')
   console.log(id+' joined, interacted, returned')
 }

@@ -19,11 +19,12 @@
     <label><input type="radio" name="character" value="2"><span>Münt</span></label>
     <label><input type="radio" name="character" value="3"><span>Meri</span></label>
   </fieldset>
-  <div id="appearance">
+  <div id="appearance" class="appearance">
     <label>Tegelane<select name="model"><option>Mees</option><option>Naine</option></select></label>
     <label>Nahatoon<select name="skin"><option>Hele</option><option>Pruun</option><option>Kuldne</option><option>Vaskne</option></select></label>
-    <label>Soeng<select name="hair"><option>Lühike</option><option>Bob</option><option>Hobusesaba</option><option>Krunn</option></select></label>
+    <label>Soeng<select name="hair"></select></label>
     <label>Aksessuaar<select name="gear"><option>Puudub</option><option>Tutimüts</option><option>Päikeseprillid</option><option>Nokamüts</option></select></label>
+    <div class="dyes" role="radiogroup" aria-label="Juuksevärv"><span>Juuksevärv</span></div>
   </div>
   <button type="submit">Liitu mänguga <span aria-hidden="true">→</span></button>
 </form>

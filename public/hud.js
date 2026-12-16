@@ -1,3 +1,4 @@
+import {hairFields,saveProfile,mirror} from './hair.js'
 import {paintTag} from './graffiti.js'
 import {local} from './city.js'
 import {colors} from './art.js'
@@ -55,7 +56,7 @@ export function feed(shooter,victim,head){
 export function hud(w,city,plugins){
   const {p,net,stats}=w
   const content=panel.querySelector('section')
-  let zoom=4,dx=0,dz=0
+  let zoom=4,dx=0,dz=0,preview
   const center=()=>p.room==='city'?p:w.back
   const photos=new Map()
   function background(c,x,z,width,height){
@@ -224,6 +225,28 @@ export function hud(w,city,plugins){
   }
   return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle()},
     get modal(){return panel.open||atlas.open},
+    barber(){
+      show('Juuksur 62',`<form id="salon" lang="et">
+        <canvas width="700" height="400" aria-label="Eest ja tagant"></canvas>
+        <div class="appearance"><label>Soeng<select name="hair"></select></label>
+        <div class="dyes" role="radiogroup" aria-label="Juuksevärv"><span>Juuksevärv</span></div></div>
+        <button>Salvesta soeng</button></form>`)
+      const form=$('salon'),hair=hairFields(form,p.profile)
+      form.onkeydown=e=>e.stopPropagation()
+      form.onchange=()=>{preview=renderer=>mirror(form.querySelector('canvas'),p.look,{...p.profile,...hair()},renderer)}
+      form.onsubmit=e=>{
+        e.preventDefault()
+        Object.assign(p.profile,hair())
+        saveProfile(p.profile)
+        panel.close()
+      }
+      form.onchange()
+      form.elements.hair.focus()
+    },
+    preview(renderer){
+      if(preview&&panel.open)preview(renderer)
+      preview=null
+    },
     graffiti(send){
       show('Graffiti',`<form id="paint">
         <canvas aria-label="Preview"></canvas>
