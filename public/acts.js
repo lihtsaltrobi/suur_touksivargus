@@ -50,6 +50,8 @@ const doors={
   Van:{half:1.01,hinge:-1.72,length:1,sill:.36,waist:1.1,top:1.78,inset:.07}
 }
 const doorOf=type=>doors[type]||doors.Car
+// A taxi (B744) is a green Car whatever its paint.
+const paintOf=q=>q.cab?0x27c46f:q.color
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 function door(parent,type,color,side){
   const d=doorOf(type),g=group(parent)
@@ -86,7 +88,7 @@ export function acting(world){
   }
   // The shut door of a car that someone has just left.
   function closeDoor(car,side,now){
-    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,car.color,side)
+    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side)
     extra(g,now,now+lengths.exit,age=>leaf.swing(1-smooth(age,.3,.62)))
   }
   function finish(o){
@@ -103,7 +105,7 @@ export function acting(world){
     if(kind==='enter'||kind==='steal'){
       const from=toLocal(q,before),side=from.x>0?1:-1
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o)})
-      act.door=door(act.props,q.ride,q.color,side)
+      act.door=door(act.props,q.ride,paintOf(q),side)
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
       if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now)
     }else if(kind==='mount')act.from=toLocal(q,before)
@@ -187,7 +189,7 @@ export function acting(world){
     boarding:(o,now)=>!!o?.act&&['enter','steal','mount'].includes(o.act.kind)&&now-o.act.at<lengths[o.act.kind],
     // Every frame, after the walking animation.
     play(o,q,now){
-      o.snap={x:q.x,y:q.y,z:q.z,a:q.a,ride:q.ride,color:q.color,carry:q.carry,room:q.room}
+      o.snap={x:q.x,y:q.y,z:q.z,a:q.a,ride:q.ride,color:q.color,cab:q.cab,carry:q.carry,room:q.room}
       if(o.act){
         const age=now-o.act.at
         if(age<lengths[o.act.kind])perform(o,q,age)

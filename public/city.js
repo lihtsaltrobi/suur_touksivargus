@@ -9,6 +9,7 @@ import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
 import {station as fuelStation,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
+import {cab} from './taxi.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {balta,covered,excluded} from './balta.js'
@@ -373,7 +374,8 @@ function roads(t,heightAt,stolen,fallen){
           const style=police||seed%8===2?{type:police?'Car':'Van'}:bodywork(id)
           const type=style.type,color=police?0xf2f4f8:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
-          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):vehicle(t.dynamic,type,color)
+          // Every fifth plain car is a green Takso, never a patrol car.
+          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):!police&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
           if(walk)actor.scale.set(step.width,step.height,step.width)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.

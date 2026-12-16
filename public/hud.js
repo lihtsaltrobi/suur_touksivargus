@@ -70,7 +70,7 @@ export function feed(shooter,victim,head){
 export function hud(w,city,plugins){
   const {p,net,stats}=w
   const content=panel.querySelector('section')
-  let zoom=4,dx=0,dz=0,preview
+  let zoom=4,dx=0,dz=0,preview,note=''
   const center=()=>p.room==='city'?p:w.back
   const photos=new Map()
   function background(c,x,z,width,height){
@@ -93,7 +93,7 @@ export function hud(w,city,plugins){
   atlas.onclose=()=>{photos.clear();touches.clear()}
   function map(){
     if(atlas.open)return atlas.close()
-    panel.close();dx=dz=0;scaleBy(0);atlas.showModal()
+    panel.close();dx=dz=0;note='';scaleBy(0);atlas.showModal()
   }
   $('openMap').onclick=$('mapButton').onclick=map
   bind($('sound'));music.bind($('music'))
@@ -111,8 +111,23 @@ export function hud(w,city,plugins){
     if(!t)return
     const other=[...touches].find(([id])=>id!==e.pointerId)?.[1],x=e.clientX-t.x,y=e.clientY-t.y
     if(other)scaleBy(Math.hypot(e.clientX-other.x,e.clientY-other.y)/(Math.hypot(t.x-other.x,t.y-other.y)||1))
-    pan(other?x/2:x,other?y/2:y);t.x=e.clientX;t.y=e.clientY
+    pan(other?x/2:x,other?y/2:y);t.x=e.clientX;t.y=e.clientY;t.moved=(t.moved||0)+Math.abs(x)+Math.abs(y)
   }
+  // A tap without dragging drops the taxi pin where it lands on the map.
+  big.onpointerup=e=>{
+    const t=touches.get(e.pointerId)
+    if(!t||touches.size>1||t.moved>6||!w.taxi)return
+    note=''
+    const r=big.getBoundingClientRect(),base=center()
+    w.taxi.set(base.x+dx+((e.clientX-r.left)*big.width/r.width-big.width/2)/zoom,base.z+dz+((e.clientY-r.top)*big.height/r.height-big.height/2)/zoom,base)
+  }
+  function order(){
+    const why=w.taxi?.order()
+    if(why==null)return
+    if(why&&why!=='Taxi cancelled'){note=why;return}
+    atlas.close();toast(why||'Taxi ordered · it is on its way')
+  }
+  $('taxi').onclick=order
   big.onlostpointercapture=e=>touches.delete(e.pointerId)
   // The pointer over the big map in canvas pixels names the stop under it.
   let hover=null
@@ -123,6 +138,7 @@ export function hud(w,city,plugins){
     if(!atlas.open)return
     const step=big.clientWidth/8,zoomKey={'+':1.5,'=':1.5,'-':1/1.5,'_':1/1.5}[e.key]||{NumpadAdd:1.5,NumpadSubtract:1/1.5}[e.code]
     const arrow={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.code]
+    if(e.code==='KeyT'){e.preventDefault();e.stopPropagation();return order()}
     if(!zoomKey&&!arrow)return
     e.preventDefault();e.stopPropagation()
     if(zoomKey)scaleBy(zoomKey);else pan(...arrow)
@@ -138,7 +154,7 @@ export function hud(w,city,plugins){
     '<p>Click the game to capture the mouse. Move to look and click again to fire. Hold the right button to aim. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>0</kbd> or <kbd>B</kbd> Fists in the city. Click to punch, right click or <kbd>K</kbd> to kick. Hold <kbd>Z</kbd> on foot to guard and step back to dodge.<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>X</kbd> Leave the current game</p>'+
     '<p>Korter: the purple KORTER door in the office sells a €75 key once, then opens your own private flat. <kbd>B</kbd> Design view · click to place, drag to move · <kbd>R</kbd> Rotate · <kbd>Del</kbd> Delete · <kbd>Z</kbd> Undo · <kbd>Q</kbd>/<kbd>E</kbd> Turn the view · <kbd>Esc</kbd> Back to walking</p>'+
-    '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off<br><kbd>O</kbd> Phone · Message other players for free. <kbd>Esc</kbd> closes</p>'+
+    '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom. Tap the map to drop a pin and press <kbd>T</kbd> to order a taxi there. <kbd>E</kbd> or <kbd>X</kbd> gets out early<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off<br><kbd>O</kbd> Phone · Message other players for free. <kbd>Esc</kbd> closes</p>'+
     '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
@@ -185,6 +201,11 @@ export function hud(w,city,plugins){
       c.lineWidth=Math.max(2.4,2.4/scale);c.strokeStyle='#262437';c.stroke()
       c.setLineDash([4,3]);c.lineWidth=Math.max(1.05,1.1/scale);c.strokeStyle='#fff4db';c.stroke()
       c.restore()
+    }
+    const route=w.taxi?.route
+    if(route){
+      c.beginPath();for(const [a,b] of route)c.lineTo(a,b)
+      c.strokeStyle='#27c46f';c.lineWidth=Math.max(3,(large?6:9)/scale);c.lineJoin='round';c.stroke()
     }
     c.restore()
     mapNames(c,city.tiles,X,Z,large)
@@ -296,6 +317,18 @@ export function hud(w,city,plugins){
         c.fillStyle=color(g.manifest.color);c.fillRect(30,65+i*27,13,13)
         c.fillStyle='white';c.font='700 16px DM';c.fillText(g.manifest.name,56,77+i*27)
       }
+    }
+    const pin=w.taxi?.pin
+    if(pin){
+      // Off the minimap the pin waits on its rim, in the direction to go.
+      let u=X(pin.x),v=Z(pin.z)
+      const R=W/2-22,off=Math.hypot(u-W/2,v-H/2)
+      const r=large?11:15
+      if(!large&&off>R){u=W/2+(u-W/2)*R/off;v=H/2+(v-H/2)*R/off}
+      if(large){u=Math.max(r+4,Math.min(W-r-4,u));v=Math.max(r*3+4,Math.min(H-4,v))}
+      c.fillStyle='#27c46f';c.strokeStyle='#152033';c.lineWidth=4
+      c.beginPath();c.moveTo(u,v);c.arc(u,v-r*2,r,Math.PI*.8,Math.PI*.2);c.closePath();c.stroke();c.fill()
+      c.fillStyle='#fff';c.beginPath();c.arc(u,v-r*2,r*.4,0,Math.PI*2);c.fill()
     }
     c.save();c.translate(X(base.x),Z(base.z));c.rotate(-base.a)
     c.fillStyle='#fff';c.strokeStyle='#152033';c.lineWidth=4
@@ -473,6 +506,10 @@ export function hud(w,city,plugins){
       draw($('mini'),false)
       if(atlas.open){
         draw($('big'),true)
+        const cab=w.taxi,away=cab?.pin&&Math.hypot(cab.pin.x-center().x,cab.pin.z-center().z)
+        $('taxi').lastChild.textContent=cab?.phase?' Cancel taxi':' Order taxi'
+        $('taxi').disabled=cab?.riding
+        $('taxiInfo').textContent=note||(cab?.riding?'Riding to the pin':cab?.phase?'Your taxi is on its way':cab?.pin?'Takso to the pin · '+metres(away)+' · about €'+cab.quote:'Tap the map to drop a taxi pin')
         $('sources').textContent='Tallinna linn HHHIS · © OpenStreetMap contributors · '+(tile?.osm?'Live streets':tile?.blocks?'Bundled city streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.blocks?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
       }
     }}

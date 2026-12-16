@@ -1,0 +1,274 @@
+// Takso: green taxis in traffic, and one the player can order to a map pin.
+// The route search and the fare are pure so node tests can check them.
+import {T,box,vehicle,dispose} from './art.js'
+
+export const green=0x27c46f,lane=1.52,cruise=15
+// €3 to get in and €1 for every full 100 m driven.
+export const fare=metres=>3+Math.floor(Math.max(0,metres)/100)
+
+// Car-worthy streets as a graph. Vertices closer than a few centimetres are
+// one node, so the same street sent with two neighbouring tiles joins up.
+const snap=v=>Math.round(v*4)/4
+export function graph(ways,minWidth=4){
+  const nodes=new Map(),segments=[],seen=new Set()
+  const node=([x,z])=>{
+    const k=snap(x)+','+snap(z)
+    if(!nodes.has(k))nodes.set(k,{k,x,z,links:[]})
+    return nodes.get(k)
+  }
+  for(const {line,width} of ways){
+    if(!(width>=minWidth))continue
+    for(let i=1;i<line.length;i++){
+      const a=node(line[i-1]),b=node(line[i])
+      if(a===b||seen.has(a.k+'|'+b.k)||seen.has(b.k+'|'+a.k))continue
+      seen.add(a.k+'|'+b.k)
+      const len=Math.hypot(b.x-a.x,b.z-a.z)
+      a.links.push({to:b,len});b.links.push({to:a,len});segments.push({a,b,len})
+    }
+  }
+  return {nodes,segments}
+}
+// The closest point on any street, with how far along its segment it lies.
+export function nearest({segments},x,z){
+  let best=null
+  for(const s of segments){
+    const dx=s.b.x-s.a.x,dz=s.b.z-s.a.z
+    const f=Math.max(0,Math.min(1,((x-s.a.x)*dx+(z-s.a.z)*dz)/(s.len*s.len)))
+    const X=s.a.x+dx*f,Z=s.a.z+dz*f,d=Math.hypot(x-X,z-Z)
+    if(!best||d<best.d)best={s,f,x:X,z:Z,d}
+  }
+  return best
+}
+// Shortest drive along the streets between the street points nearest to two
+// positions. Returns the centre line as [x,z] points and its length, or null
+// when there are no streets or the two points are not connected.
+export function plan(ways,from,to){
+  const g=ways.segments?ways:graph(ways)
+  const s=nearest(g,from.x,from.z),e=nearest(g,to.x,to.z)
+  if(!s||!e)return null
+  const end=[e.x,e.z]
+  if(s.s===e.s)return {points:[[s.x,s.z],end],length:Math.hypot(e.x-s.x,e.z-s.z),end:e}
+  const dist=new Map(),prev=new Map(),heap=[]
+  const push=(n,d,from)=>{
+    if(d>=(dist.get(n)??Infinity))return
+    dist.set(n,d);prev.set(n,from);heap.push([d,n])
+    for(let i=heap.length-1;i>0;){
+      const up=(i-1)>>1
+      if(heap[up][0]<=heap[i][0])break
+      [heap[up],heap[i]]=[heap[i],heap[up]];i=up
+    }
+  }
+  const pop=()=>{
+    const top=heap[0],last=heap.pop()
+    if(heap.length){
+      heap[0]=last
+      for(let i=0;;){
+        const l=i*2+1,r=l+1;let m=i
+        if(l<heap.length&&heap[l][0]<heap[m][0])m=l
+        if(r<heap.length&&heap[r][0]<heap[m][0])m=r
+        if(m===i)break
+        [heap[m],heap[i]]=[heap[i],heap[m]];i=m
+      }
+    }
+    return top
+  }
+  push(s.s.a,s.f*s.s.len,null);push(s.s.b,(1-s.f)*s.s.len,null)
+  // The goal sits partway along its segment, reached from either end.
+  const goal=new Map([[e.s.a,e.f*e.s.len],[e.s.b,(1-e.f)*e.s.len]])
+  let best=Infinity,last=null
+  while(heap.length){
+    const [d,n]=pop()
+    if(d>dist.get(n)||d>=best)continue
+    if(goal.has(n)&&d+goal.get(n)<best){best=d+goal.get(n);last=n}
+    for(const {to,len} of n.links)push(to,d+len,n)
+  }
+  if(!last)return null
+  const points=[end]
+  for(let n=last;n;n=prev.get(n))points.unshift([n.x,n.z])
+  points.unshift([s.x,s.z])
+  return {points:points.filter((q,i)=>!i||Math.hypot(q[0]-points[i-1][0],q[1]-points[i-1][1])>.05),length:best,end:e}
+}
+// The same line moved to the right-hand lane. Corners are mitred, and a
+// dead-end turnaround keeps the lane of the street it came from.
+export function offset(points,side=lane){
+  const normal=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [-(b[1]-a[1])/l,(b[0]-a[0])/l]}
+  return points.map((q,i)=>{
+    const n1=i>0?normal(points[i-1],q):null,n2=i<points.length-1?normal(q,points[i+1]):null
+    if(!n1||!n2)return [q[0]+(n1||n2)[0]*side,q[1]+(n1||n2)[1]*side]
+    const nx=n1[0]+n2[0],nz=n1[1]+n2[1],l=Math.hypot(nx,nz)
+    if(l<.2)return [q[0]+n1[0]*side,q[1]+n1[1]*side]
+    // The mitre is 2/l long; sharp corners are capped at twice the lane.
+    const k=Math.min(2/l,2)/l*side
+    return [q[0]+nx*k,q[1]+nz*k]
+  })
+}
+// Position and heading at distance d along an open polyline. The heading
+// eases across each corner over a couple of metres.
+export function follower(points){
+  const edges=[];let length=0
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],len=Math.hypot(b[0]-a[0],b[1]-a[1])
+    if(len<1e-6)continue
+    edges.push({a,len,dx:(b[0]-a[0])/len,dz:(b[1]-a[1])/len,at:length});length+=len
+  }
+  return {length,at(d){
+    if(!edges.length){const q=points[0]||[0,0];return {x:q[0],z:q[1],dx:0,dz:-1}}
+    d=Math.max(0,Math.min(length,d))
+    let i=0
+    while(i<edges.length-1&&d>edges[i].at+edges[i].len)i++
+    const e=edges[i],u=d-e.at,blend=Math.min(2.5,e.len/2)
+    let dx=e.dx,dz=e.dz
+    const mix=(o,f)=>{const x=dx+(o.dx-dx)*f,z=dz+(o.dz-dz)*f,l=Math.hypot(x,z);if(l>.3){dx=x/l;dz=z/l}}
+    if(u<blend&&i>0)mix(edges[i-1],.5*(1-u/blend))
+    else if(e.len-u<blend&&i<edges.length-1)mix(edges[i+1],.5*(1-(e.len-u)/blend))
+    return {x:e.a[0]+e.dx*u,z:e.a[1]+e.dz*u,dx,dz}
+  }}
+}
+// Speed for the distance driven and the distance left: pull away, cruise,
+// then brake to a stop at the end.
+export const pace=(done,left)=>Math.max(1.2,Math.min(cruise,3+Math.sqrt(9*Math.max(0,done)),Math.sqrt(10*Math.max(0,left))))
+// Where an ordered taxi sets off: a street corner some way from the pickup,
+// so it is seen arriving through traffic. Falls back to the pickup itself.
+export function depot(g,x,z){
+  let best=null,score=Infinity
+  for(const n of g.nodes.values()){
+    const d=Math.hypot(n.x-x,n.z-z),s=Math.abs(d-110)
+    if(d>50&&d<220&&s<score){best=n;score=s}
+  }
+  return best
+}
+
+// The roof light. One texture is shared by every taxi in the city.
+let roof
+function roofSign(){
+  if(roof)return roof
+  const c=document.createElement('canvas');c.width=256;c.height=72
+  const ctx=c.getContext('2d')
+  ctx.fillStyle='#10351f';ctx.beginPath();ctx.roundRect(0,0,256,72,10);ctx.fill()
+  ctx.fillStyle='#ffffff';ctx.font='1000 50px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.fillText('TAKSO',128,39,236)
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+  return roof={geo:new T.PlaneGeometry(.78,.22),mat:new T.MeshBasicMaterial({map})}
+}
+// A green car with a TAKSO roof light, facing -z like every vehicle.
+export function cab(g,wear=0){
+  const o=vehicle(g,'Car',green,wear)
+  box(o,0xfafff6,0,1.6,.1,.82,.2,.3)
+  const {geo,mat}=roofSign()
+  for(const side of [-1,1]){
+    const m=new T.Mesh(geo,mat);m.position.set(0,1.62,.1+side*.16);m.rotation.y=side<0?Math.PI:0;o.add(m)
+  }
+  return o
+}
+
+// The ordered taxi for one player. It is local to this session; others see
+// the player inside it through the normal player snapshot (ride Car, cab).
+export function taxis({p,stats,town,floor,root,toast,ready}){
+  let pin=null,quote=0,phase='',car=null,path=null,route=null,done=0,ridden=0,timer=0,tries=0,leaving=null
+  const ways=()=>[...town.tiles.values()].flatMap(t=>t.ways)
+  const away=q=>Math.hypot(q.x-p.x,q.z-p.z)
+  function drive(from,to){
+    const r=plan(ways(),from,to)
+    if(!r||r.points.length<2)return false
+    route=r;path=follower(offset(r.points));done=0;return true
+  }
+  function clear(){
+    if(car)dispose(car)
+    car=null;phase='';path=route=null;done=0
+  }
+  function payFor(metres){
+    const price=Math.min(quote,fare(metres),stats.money)
+    stats.money-=price;return price
+  }
+  function getOut(note){
+    const q=path?.at(done)||{x:p.x,z:p.z,dx:0,dz:-1},price=payFor(ridden)
+    // Out on the kerb side, to the right of the taxi.
+    Object.assign(p,{ride:'',cab:false,speed:0,x:q.x-q.dz*1.9,z:q.z+q.dx*1.9})
+    p.y=floor(p.x,p.z)+.09
+    if(leaving)dispose(leaving.o)
+    leaving={o:cab(root),t:3.5};leaving.o.position.set(q.x,floor(q.x,q.z)+.08,q.z);leaving.o.rotation.y=Math.atan2(-q.dx,-q.dz)
+    clear();pin=null
+    toast((note?note+' · ':'')+'Taxi fare €'+price)
+  }
+  const api={
+    get pin(){return pin},
+    get quote(){return quote},
+    get phase(){return phase},
+    get riding(){return phase==='ride'},
+    get route(){return route?.points},
+    get car(){return car},
+    set(x,z,from=p){
+      if(phase)return
+      pin={x,z}
+      const r=plan(ways(),from,pin)
+      // Past the loaded streets the rest of the way is estimated from the straight line.
+      quote=fare(r?r.length+Math.hypot(r.end.x-x,r.end.z-z)*1.3:Math.hypot(x-from.x,z-from.z)*1.3)
+    },
+    order(){
+      if(phase){api.cancel();return 'Taxi cancelled'}
+      if(!pin)return 'Tap the map to drop a pin first'
+      const busy=ready()
+      if(busy)return busy
+      if(stats.money<quote)return 'Need €'+quote+' for the taxi'
+      const g=graph(ways()),stop=nearest(g,p.x,p.z)
+      if(!stop||stop.d>60)return 'No street nearby for a taxi'
+      if(Math.hypot(pin.x-p.x,pin.z-p.z)<25)return 'The pin is right here'
+      const start=depot(g,p.x,p.z)
+      car=cab(root);phase='come';timer=0
+      if(!start||!drive(start,stop)){route=null;path=follower([[stop.x,stop.z+.01],[stop.x,stop.z]]);done=path.length;phase='wait'}
+      return ''
+    },
+    cancel(){if(phase!=='ride'){clear();timer=0}},
+    board(){
+      if(phase!=='wait')return
+      const busy=ready()
+      if(busy)return toast(busy)
+      const q=path.at(path.length)
+      if(!drive({x:q.x,z:q.z},pin)){clear();return toast('The taxi finds no way there')}
+      phase='ride';ridden=0;tries=0;timer=0
+      dispose(car);car=null
+      Object.assign(p,{ride:'Car',cab:true,wear:0,speed:0,x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)})
+      toast('Takso · to the pin · up to €'+quote)
+    },
+    leave(){if(phase==='ride')getOut('Got out early')},
+    // Interaction prompts, called by the game's interact step.
+    prompt(w){
+      if(phase==='ride'){w.prompt('E','Get out · €'+Math.min(quote,fare(ridden)),api.leave);return true}
+      if(phase==='wait'&&car&&away(car.position)<20){w.prompt('E','Get in taxi',api.board);return true}
+      return false
+    },
+    // Moves the taxi. Returns true while the player rides, so the game skips
+    // its own movement. hold keeps the taxi still while the player gets in.
+    tick(dt,hold=false){
+      if(leaving&&(leaving.t-=dt)<=0){dispose(leaving.o);leaving=null}
+      if(!phase)return false
+      if(hold&&phase==='ride'){p.moving=false;p.speed=0;return true}
+      timer+=dt
+      if(phase==='come'||phase==='ride'){
+        const before=done
+        done=Math.min(path.length,done+pace(done,path.length-done)*dt)
+        if(phase==='ride')ridden+=done-before
+      }
+      const q=path.at(done)
+      if(phase==='ride'){
+        Object.assign(p,{x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz),moving:true,speed:pace(done,path.length-done)});p.y=floor(q.x,q.z)+.09
+        if(done<path.length)return true
+        // The pin may lie beyond the streets loaded when the ride began.
+        if(Math.hypot(pin.x-p.x,pin.z-p.z)>40&&tries<12){
+          if(timer>1){tries++;timer=0;drive(p,pin)}
+          return true
+        }
+        getOut(tries>=12?'The taxi can go no further':'Arrived')
+        return false
+      }
+      car.position.set(q.x,floor(q.x,q.z)+.08,q.z);car.rotation.y=Math.atan2(-q.dx,-q.dz)
+      if(phase==='come'&&done>=path.length){phase='wait';timer=0;toast('Your taxi is here · E to get in')}
+      if(phase==='wait'){
+        if(away(car.position)<4)api.board()
+        else if(timer>60||away(car.position)>200){clear();toast('The taxi left without you')}
+      }
+      return false
+    }
+  }
+  return api
+}

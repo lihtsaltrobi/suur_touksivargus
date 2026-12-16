@@ -34,6 +34,7 @@ import {separate} from './spacing.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import * as sound from './sound.js'
 import {skidMarks} from './skids.js'
+import {taxis,cab as taxiCar} from './taxi.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -110,6 +111,8 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:false,net
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});vy=kick=0;pitch=.126},
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}
+const cab=w.taxi=taxis({p,stats,town,floor,root:outside,toast,
+  ready:()=>w.game?'Taxis drive only in the city':p.ride?'Get out of the vehicle first':p.carry?'Place your crate first':down()||rescue?'Not now':''})
 const ui=hud(w,town,plugins)
 const jobs=courier(w)
 const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
@@ -549,13 +552,13 @@ function syncActors(){
     online.add(id)
     let o=actors.get(id)
     const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.carry,q.wear||0,falling?q.fall:0,q.weapon||0,label].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,falling?q.fall:0,q.weapon||0,label].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
       if(q.ride==='Moto')o.bike=group(o)
-      if(q.ride)vehicle(o.bike||o,q.ride,q.color,q.wear)
+      if(q.ride)q.cab?taxiCar(o,q.wear):vehicle(o.bike||o,q.ride,q.color,q.wear)
       if(falling)o.pose=tumble()
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
@@ -648,6 +651,7 @@ let sinking=false
 function dismount(crash=false,water=false){
   if(sinking)return
   sinking=water
+  if(cab.riding)return cab.leave()
   const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo}
   if(water)v.sank=net.now()
   const leave=()=>{
@@ -694,7 +698,7 @@ function steal(car){
   },()=>toast('Could not take the car'))
 }
 function interact(){
-  if(down())return
+  if(down()||cab.prompt(w))return
   if(p.ride&&p.wear===3)return w.prompt('E','Wrecked · get out',()=>dismount())
   if(enclosed(p.ride)&&!p.turbo&&distance(workshop)<5&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
     return w.prompt('U','Turbo · €75 · E välju',()=>{
@@ -1170,7 +1174,7 @@ function pressKey(e){
   if(down())return
   if(!w.game&&!rescue){
     if(e.code==='KeyJ')return jobs.press()
-    if(e.code==='KeyX')jobs.cancel()
+    if(e.code==='KeyX'&&!cab.riding)jobs.cancel()
     if(e.code==='KeyE'&&p.ride&&action?.key==='U')return dismount()
   }
   if(e.code==='KeyP'&&!w.game){
@@ -1180,7 +1184,7 @@ function pressKey(e){
   }
   if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&grounded){p.fall=net.now();return}
   keys.add(e.code)
-  if(e.code==='KeyX')exit()
+  if(e.code==='KeyX')cab.riding?cab.leave():exit()
   if(e.code==='Space'&&!p.ride&&!p.swimming){
     e.preventDefault()
     if(grounded||air<.1&&vy<=0)vy=7.6
@@ -1354,7 +1358,7 @@ function loop(now){
   p.weapon=fisted?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&elapsed-lastShot<.5)
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
-  objects();fight();move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
+  objects();fight();if(!cab.tick(dt,acts.boarding(actors.get('me'),elapsed)))move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
   sound.update(dt,p,grounded)
   skids.update(p,!w.game&&enclosed(p.ride))
   let objective
@@ -1379,5 +1383,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound}
+if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab}
 requestAnimationFrame(loop)

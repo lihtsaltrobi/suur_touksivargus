@@ -115,6 +115,7 @@ sockets.on('connection',s=>{
         swimming:r==='city'&&!ride&&!!m.pos.swimming,
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
         weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
+        cab:ride==='Car'&&m.pos.cab===true,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
       if(r!=='city')s.tx=undefined
