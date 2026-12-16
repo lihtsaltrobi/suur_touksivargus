@@ -400,6 +400,24 @@ export function distance(line,x,z){
   }
   return Math.sqrt(best)
 }
+// Footprints from a better source replace only the ones they overlap. A
+// sparse or empty later response must not wipe the buildings already there.
+function bounds(line){
+  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
+  return {line,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
+}
+function centre({minX,maxX,minZ,maxZ}){return [(minX+maxX)/2,(minZ+maxZ)/2]}
+export function mergeBlocks(base,top){
+  if(!top)return base
+  if(!base)return top
+  const boxes=top.map(b=>bounds(b.line))
+  const covered=b=>{
+    const own=bounds(b.line)
+    return boxes.some(o=>o.minX<own.maxX&&o.maxX>own.minX&&o.minZ<own.maxZ&&o.maxZ>own.minZ&&
+      (inside(o,...centre(own),0)||inside(own,...centre(o),0)))
+  }
+  return [...top,...base.filter(b=>!covered(b))]
+}
 export function city(root,plugins){
   const tiles=new Map()
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
@@ -436,7 +454,7 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -453,18 +471,21 @@ export function city(root,plugins){
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
         if(layer==='tile'){t.rails=d.rails||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.places=d.places||[]}
-        if(layer==='tile'&&!t.osm){
-          t.ways=d.ways
-          if(d.blocks&&!t.lod)t.blocks=d.blocks
-        }
+        if(layer==='tile'&&!t.osm)t.ways=d.ways
+        if(layer==='tile')t.sources.tile=d.blocks
         if(layer==='photo')t.img=d
-        if(layer==='houses'){t.blocks=d;t.lod=true}
+        if(layer==='houses'){t.sources.houses=d;t.lod=true}
         if(layer==='live'){
           if(d.ways){t.ways=d.ways;t.osm=true}
-          if(!t.lod&&d.blocks)t.blocks=d.blocks.filter(b=>Math.round(b.line[0][0]/300)===i&&Math.round(b.line[0][1]/300)===j)
+          if(d.blocks)t.sources.live=d.blocks.filter(b=>Math.round(b.line[0][0]/300)===i&&Math.round(b.line[0][1]/300)===j)
           t.grid=d.grid
-          if(!t.ready)return settled()
         }
+        if(layer!=='photo'){
+          // LoD2 over live OSM over the bundled extract, each replacing only what it overlaps.
+          const {tile,live,houses}=t.sources
+          t.blocks=mergeBlocks(mergeBlocks(tile,live),houses)
+        }
+        if(layer==='live'&&!t.ready)return settled()
         if(t.ready)rebuild(t)
       }).catch(e=>{
         if(e.name==='AbortError')return
