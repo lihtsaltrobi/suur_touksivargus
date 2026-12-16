@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {pursuit,grabbed,grabTime,crimes} from '../public/chase.js'
+import {pursuit,grabbed,grabTime,crimes,threatAngle} from '../public/chase.js'
+
+// A player with a=0 faces -z and has +x on the right.
+test('the threat arrow points ahead, right or behind according to where the shooter stands',()=>{
+  const player={x:0,z:0,a:0}
+  assert.ok(Math.abs(threatAngle(player,{x:0,z:-5}))<1e-9)
+  assert.ok(Math.abs(threatAngle(player,{x:5,z:0})-Math.PI/2)<1e-9)
+  assert.ok(Math.abs(Math.abs(threatAngle(player,{x:0,z:5}))-Math.PI)<1e-9)
+  assert.ok(Math.abs(threatAngle({x:0,z:0,a:Math.PI/2},{x:-5,z:0}))<1e-9)
+})
 
 test('the pursuit line names the crime and the seconds left, and clears when the chase is over',()=>{
   assert.equal(pursuit(17.2,crimes.shooting),'Shooting · 18 s')
