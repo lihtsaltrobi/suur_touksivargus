@@ -7,6 +7,9 @@ test('all stations stream their surrounding tiles and allow return from each arr
   assert.equal(new Set(stops.map(s=>s.name)).size,18)
   for(const stop of stops){
     const {x,z}=stop
+    const area=await data('tile',Math.round(x/300),Math.round(z/300))
+    assert.ok(area.ways.length,stop.name+' roads')
+    if(stop.name!=='Tallinn')assert.ok(area.blocks,stop.name+' buildings')
     for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
       assert.ok(await data('tile',Math.round(x/300)+i,Math.round(z/300)+j),stop.name)
     }

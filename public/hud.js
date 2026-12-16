@@ -327,7 +327,7 @@ export function hud(w,city,plugins){
       draw($('mini'),false)
       if(atlas.open){
         draw($('big'),true)
-        $('sources').textContent='© OpenStreetMap contributors · '+(tile?.osm?'Live streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.osm?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
+        $('sources').textContent='© OpenStreetMap contributors · '+(tile?.osm?'Live streets':tile?.blocks?'Station streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.blocks?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
       }
     }}
 }

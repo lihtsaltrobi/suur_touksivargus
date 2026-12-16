@@ -120,7 +120,8 @@ for(const [type,u,v] of [['Moto',13.1,10.5],['Van',16.7,8.35]]){
   await a.keyboard.press('e')
   await a.waitForFunction(()=>!test.w.p.ride)
 }
-await a.waitForTimeout(500)
+await a.waitForFunction(()=>!test.w.p.ride&&test.w.p.y<=.15&&!test.actors.get('me')?.pose)
+await b.waitForFunction(()=>!test.w.others[0]?.ride)
 await a.keyboard.press('g')
 await b.waitForFunction(()=>[...test.actors.values()].some(o=>o.pose))
 await b.waitForFunction(()=>![...test.actors.values()].some(o=>o.pose))
@@ -257,7 +258,7 @@ const board=async(page,stop)=>{
   await page.keyboard.press('e')
   await page.locator('#train').getByText(stop.name,{exact:true}).click()
   await page.waitForFunction(s=>test.w.distance(s)<3&&test.town.tiles.size===9&&
-    test.town.current(s.x,s.z)&&document.querySelector('#prompt').textContent.includes(s.label),stop)
+    test.town.current(s.x,s.z)?.ways.length&&document.querySelector('#prompt').textContent.includes(s.label),stop)
 }
 const belongings=await a.evaluate(()=>({...test.w.stats}))
 await approach(a)

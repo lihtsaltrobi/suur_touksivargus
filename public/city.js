@@ -375,7 +375,10 @@ export function city(root,plugins){
         if(!r.ok)return
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'&&!t.osm)t.ways=d.ways
+        if(layer==='tile'&&!t.osm){
+          t.ways=d.ways
+          if(d.blocks&&!t.lod)t.blocks=d.blocks
+        }
         if(layer==='photo')t.img=d
         if(layer==='houses'){t.blocks=d;t.lod=true}
         if(layer==='live'){
