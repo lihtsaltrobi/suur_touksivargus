@@ -127,7 +127,7 @@ export function touchState(objective){
   if(fists&&foot&&!copter.flying)extras.push('Z')
   return {prompt:G.action?[G.action.key,G.action.label]:null,mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
-    exit:p.ride||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^J · /.test(objective||'')?'KeyX':null,
+    exit:p.ride||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks)/.test(objective||'')?'KeyX':null,
     extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyV']}
 }
 onFrame(180,()=>stickToKeys())

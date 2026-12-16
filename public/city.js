@@ -18,6 +18,7 @@ import {wardrobe,gait} from './crowd.js'
 import {monument} from './dish.js'
 import {market} from './market.js'
 import {hermann} from './flag.js'
+import {arch} from './run.js'
 import {castleHeight} from './flag-rules.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
@@ -536,7 +537,7 @@ export function city(root,plugins){
     markers(t,plugins)
     hermann(t)
     landmark(t,738,-565,124,'Oleviste')
-    monument(t,solid);market(t,solid)
+    monument(t,solid);market(t,solid);arch(t)
     balta(t)
     pistes(t,solid)
     t.blocks?.forEach(b=>footprint(t,b))
