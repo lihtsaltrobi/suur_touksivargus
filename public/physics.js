@@ -37,8 +37,9 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
       const impact=contact(p,walker)
       if(!impact)continue
       options.onContact?.(walker,impact)
-      // Yield at walking speed, otherwise lose speed with the impact.
-      p.speed=impact.strength<3?0:p.speed*(p.ride==='Bolt'||p.ride==='Moto'?0:.72)
+      // At walking pace the car keeps rolling and nudges the person along;
+      // a harder hit costs speed.
+      p.speed=impact.strength<3?Math.sign(p.speed)*Math.min(Math.abs(p.speed),2.5):p.speed*(p.ride==='Bolt'||p.ride==='Moto'?0:.72)
       return 0
     }
   }

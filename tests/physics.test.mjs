@@ -87,9 +87,6 @@ test('pedestrian contact accounts for speed, side, height and travel direction',
   assert.equal(contact(car,{...target,y:4}),undefined)
   assert.equal(contact(car,{...target,z:2}),undefined)
   assert.equal(contact({...car,speed:-4},{...target,z:2}).strength,4)
-  const slow={...car,speed:1}
-  drive(slow,0,.05,[],[],{walkers:[target]})
-  assert.equal(slow.speed,0)
   const pushed=slide({...target},0,3,[solid(0,-3.3,4,.1,2)])
   assert.ok(pushed.z> -3&&pushed.z<target.z)
 })
@@ -103,4 +100,11 @@ test('a pedestrian swings opposite legs, and a fall recovers without breaking it
   const pose=tumble()
   pose(npc,1.65)
   assert.ok(legs[0].quaternion.angleTo(new T.Quaternion())<1e-5)
+})
+test('a car at walking pace nudges a pedestrian along instead of stopping',()=>{
+  const car={ride:'Car',x:0,y:0,z:0,a:0,speed:2}
+  let hits=0
+  drive(car,0,.05,[],[],{walkers:[{id:'walker',x:0,y:0,z:-1.5}],onContact(){hits++}})
+  assert.equal(hits,1)
+  assert.ok(car.speed>1.5,'the car stopped at '+car.speed)
 })
