@@ -12,6 +12,8 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 // surface is 1 on a road; off it (grass, sand, verges) the top speed and
 // the acceleration drop and rolling drag grows.
 export const offRoad=.55
+// How far the rear swings out in a full handbrake drift, in radians.
+export const driftAngle=.65
 export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   const spec=vehicles[p.ride]
   let v=p.speed||0
@@ -28,8 +30,14 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   p.speed=p.wear>=3?0:clamp(v,-Math.min(6,limit*.42),Math.max(limit,Math.abs(v)))
   // Smooth the front wheel, then limit lateral acceleration in tight turns.
   p.steer=(p.steer||0)+(clamp(steer,-1,1)-(p.steer||0))*(1-Math.exp(-9*dt))
-  const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase
-  const grip=(spec.grip||8)/Math.max(1,Math.abs(p.speed))
+  // The handbrake in a car at speed lets the rear slide: the nose swings
+  // further into the turn while the car keeps travelling where it was going,
+  // which is the drift. Letting go straightens it out again.
+  const sliding=brake&&p.ride!=='Moto'&&p.ride!=='Bolt'&&Math.abs(p.speed)>5
+  const slip=sliding?clamp(p.steer,-1,1)*driftAngle:0
+  p.drift=(p.drift||0)+(slip-(p.drift||0))*(1-Math.exp(-(sliding?4:3.5)*dt))
+  const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase*(sliding?1.8:1)
+  const grip=(spec.grip||8)/Math.max(1,Math.abs(p.speed))*(sliding?2.2:1)
   if(p.ride==='Moto'){
     // Bank into the turn, then derive curvature from the lateral acceleration.
     const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)

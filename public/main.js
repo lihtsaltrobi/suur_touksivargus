@@ -339,7 +339,7 @@ const down=()=>p.fall&&net.now()-p.fall<1650
 function dismount(crash=false){
   const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color}
   const leave=()=>{
-    p.ride='';rideId='';p.speed=p.wear=p.steer=p.lean=vehicleLook=0;delete p.color
+    p.ride='';rideId='';p.speed=p.wear=p.steer=p.lean=p.drift=vehicleLook=0;delete p.color
     for(const dir of [1,-1]){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
