@@ -5,6 +5,7 @@ import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {hud,toast} from './hud.js'
+import {cityMinutes,daylightAt} from './clock.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -440,8 +441,8 @@ canvas.onpointerup=async e=>{
 }
 updateHint()
 canvas.oncontextmenu=e=>e.preventDefault()
-function view(){
-  const daylight=w.game?1:Math.max(.05,Math.min(1,1.8*Math.cos((net.now()-(net.epoch||net.now()))/90000)))
+function view(minutes){
+  const daylight=w.game?1:daylightAt(minutes)
   sky.intensity=.43+daylight*1.55;sun.intensity=.22+daylight*2.48
   dome.material.color.set(0x132452).lerp(new T.Color(0xffffff),daylight)
   dome.position.set(p.x,p.y,p.z)
@@ -472,8 +473,9 @@ function loop(now){
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else interact()
-  police(dt);syncActors();view()
-  if(elapsed>=nextUI){ui.update(action?[action.key,action.label]:null,objective);nextUI=elapsed+.09}
+  const minutes=cityMinutes(net.now(),net.epoch)
+  police(dt);syncActors();view(minutes)
+  if(elapsed>=nextUI){ui.update(action?[action.key,action.label]:null,objective,minutes);nextUI=elapsed+.09}
   renderer.render(scene,camera);requestAnimationFrame(loop)
 }
 if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked}

@@ -14,6 +14,8 @@ Open [localhost:8080](http://localhost:8080) in a WebGL 2 browser. Friends on th
 
 Enter a player name (up to 16 characters), pick a character in the live preview, and press Enter or **Liitu mänguga**. This browser remembers your selection. Other players see your name above your head, on the map and in game messages. You start on the pavement outside Industry62 at Toompuiestee 35. Ride the green Bolt with E, or walk to the red marker a few metres ahead. Both players press E on that marker to join Depot 62. X takes each player back to their own entry position. Walk through the gap under the Industry62 sign for the office. Look for KHB around the back.
 
+The city clock next to the player count starts at noon when the first player connects. A full day takes six real minutes. The clock keeps running during minigames, which retain their own lighting and timers.
+
 | Input | Action |
 | --- | --- |
 | WASD, Shift | Walk, run or steer a vehicle |

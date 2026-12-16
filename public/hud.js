@@ -1,5 +1,6 @@
 import {local} from './city.js'
 import {colors} from './art.js'
+import {clockText} from './clock.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
@@ -124,7 +125,9 @@ export function hud(w,city,plugins){
   }
   return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click()},
     get modal(){return panel.open||atlas.open},
-    update(prompt,objective){
+    update(prompt,objective,minutes){
+      const time=clockText(minutes)
+      if($('clock').textContent!==time)$('clock').textContent=time
       $('cash').textContent='€ '+stats.money
       $('health').textContent=stats.health
       $('ammo').textContent=stats.ammo

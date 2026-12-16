@@ -53,6 +53,8 @@ header{left:var(--pad);top:var(--pad);pointer-events:none}
 .logo i{display:inline-block;width:1em;height:.56em;margin:0 0 .04em .38em;background:linear-gradient(#249cfd 33%,#171e2b 33% 66%,white 66%);box-shadow:0 0 0 .07em var(--ink)}
 .session,.stats,footer,#objective,#toast,#street{background:#152032ed;border-radius:22px;display:flex;align-items:center;gap:10px;padding:8px 15px;box-shadow:0 3px 9px #10253632}
 .session{width:fit-content;font-size:13px;margin-top:22px}
+#clock{color:var(--gold);font-variant-numeric:tabular-nums;min-width:3em;text-align:center}
+@media(max-width:540px){.session{margin-top:48px;gap:7px}}
 #light{width:9px;height:9px;border-radius:50%;background:#ff7166}
 em{display:inline-block;width:1px;height:1.05em;background:#ffffff42}
 aside{top:var(--pad);right:var(--pad);text-align:right;pointer-events:none}
