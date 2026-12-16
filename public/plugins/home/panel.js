@@ -9,6 +9,7 @@ const CSS=`
 #apt .tools{right:var(--pad);top:clamp(160px,23vh,210px);width:min(236px,40vw);flex-direction:column;gap:8px;max-height:calc(100dvh - 300px);overflow:auto}
 #apt h3{grid-column:1/-1;margin:2px 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9fb3c8}
 #apt button{background:#ffffff14;border-radius:10px;padding:7px 9px;text-align:left}
+#apt button svg{display:block;margin-bottom:3px;opacity:.85}
 #apt button.on{background:var(--gold);color:var(--ink)}
 #apt .row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 #apt .row button{flex:1 1 40%}
@@ -19,6 +20,18 @@ const CSS=`
 .apt-on #apt .pad,.apt-on #apt .tools{display:flex}.apt-on #apt .cat{display:grid}
 .apt-on #apt .open,.apt-on #mapButton,.apt-on #prompt,.apt-on #cross{display:none!important}
 `
+// B859: side-view silhouettes so each table is recognisable in the picker before it is placed.
+const icons={
+  table:'<path d="M3 6h22v2H3zM5 8h2v9H5zM21 8h2v9h-2z"/>',
+  cafe:'<path d="M5 5h18v2H5zM13 7h2v9h-2zM8 16h12v2H8z"/>',
+  dining:'<path d="M1 6h26v3H1zM3 9h3v9H3zM22 9h3v9h-3zM5 9h18v1H5z"/>',
+  glass:'<path d="M2 8h24v2H2z" opacity=.45/><path d="M3 10h2v8H3zM23 10h2v8h-2zM5 15h18v1H5z"/>',
+  low:'<path d="M3 11h22v2H3zM5 13h3v5H5zM20 13h3v5h-3z"/><path d="M1 16h4v2H1zM23 16h4v2h-4z" opacity=.6/>',
+  trestle:'<path d="M1 4h26v2H1zM5 6l2 0-3 12h-2zM7 6h2l3 12h-2zM19 6h2l-3 12h-2zM21 6h2l3 12h-2z"/>',
+  side:'<path d="M9 8h10v2H9zM13 10h2l-4 8h-2zM13 10h2l4 8h-2z"/>'
+}
+const icon=t=>icons[t]?'<svg viewBox="0 0 28 18" width=28 height=18 fill=currentColor aria-hidden=true>'+icons[t]+'</svg>':''
+const pick=([t,c])=>'<button data-t='+t+'>'+icon(t)+c.name+'</button>'
 const walls=['#e9dcc6','#f6f3ec','#c9dfe8','#d6e6cc','#f2c4b4','#3d4a5c']
 const tints=['#b98457','#7f5236','#dcc7a3','#a3abb0','#5f6f86','#b5524a']
 export function panel(on){
@@ -26,7 +39,8 @@ export function panel(on){
   style.textContent=CSS;root.id='apt'
   const swatches=(list,kind)=>list.map(c=>'<button class=sw data-'+kind+'="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>').join('')
   root.innerHTML='<button class=open><kbd>B</kbd> Design flat</button><div class=pad></div>'+
-    '<nav class=cat><h3>Furniture</h3>'+Object.entries(catalog).map(([t,c])=>'<button data-t='+t+'>'+c.name+'</button>').join('')+'</nav>'+
+    '<nav class=cat><h3>Furniture</h3>'+Object.entries(catalog).filter(([,c])=>c.kind!=='table').map(pick).join('')+
+    '<h3>Tables</h3>'+Object.entries(catalog).filter(([,c])=>c.kind==='table').map(pick).join('')+'</nav>'+
     '<div class=tools><h3>Tools</h3><div class=row>'+
     '<button data-do=rotate><kbd>R</kbd>Rotate</button><button data-do=remove><kbd>Del</kbd>Delete</button>'+
     '<button data-do=undo><kbd>Z</kbd>Undo</button><button data-do=turn><kbd>Q</kbd>Turn view</button></div>'+

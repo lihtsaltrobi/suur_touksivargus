@@ -38,6 +38,45 @@ function furniture(g,t){
     box(g,0x8a5a3c,0,.5,-.93,1.42,1,.08)
   }else if(t==='table'){
     box(g,0xa8754a,0,.72,0,1.42,.06,.9);legs(0x8a5a3c,.62,.36,.7,.07)
+  }else if(t==='cafe'){
+    // Marble disc on one black iron column with a cross foot.
+    cyl(g,0xeeeae2,0,.73,0,.8,.04,.8);cyl(g,0xb9b4ac,0,.705,0,.78,.01,.78)
+    cyl(g,ink,0,.37,0,.06,.66,.06);cyl(g,ink,0,.68,0,.2,.04,.2)
+    for(const a of [0,1])box(g,ink,0,.03,0,a?.06:.6,.04,a?.6:.06)
+  }else if(t==='dining'){
+    // Thick oak top, apron and heavy turned legs: long enough for six.
+    box(g,0xc08a4e,0,.725,0,2.4,.07,.94);box(g,0x9a6a3a,0,.64,0,2.2,.1,.78)
+    for(const i of [-1,1])for(const j of [-1,1]){
+      box(g,0x86592f,i*1.08,.33,j*.38,.1,.62,.1);cyl(g,0x9a6a3a,i*1.08,.42,j*.38,.12,.1,.12)
+    }
+  }else if(t==='glass'){
+    // Chrome frame under a see-through pane, with a magazine shelf.
+    legs(0xc8ced6,.68,.2,.4,.03)
+    for(const s of [-1,1]){box(g,0xc8ced6,0,.39,s*.2,1.36,.02,.02);box(g,0xc8ced6,s*.68,.39,0,.02,.02,.4)}
+    box(g,0x6d747c,0,.1,0,1.3,.02,.38);box(g,0xd04a3a,-.3,.13,0,.3,.04,.22)
+    const pane=new T.Mesh(new T.BoxGeometry(1.46,.02,.48),new T.MeshStandardMaterial({color:0x9fe0e8,transparent:true,opacity:.4,roughness:.05}))
+    pane.position.y=.41;pane.userData.own=true;g.add(pane)
+  }else if(t==='low'){
+    // Black lacquer chabudai with red edging and two floor cushions.
+    box(g,0x1e1b1b,0,.31,0,.92,.05,.92);box(g,0xa8322a,0,.285,0,.94,.02,.94)
+    for(const i of [-1,1])for(const j of [-1,1])box(g,0x2a2424,i*.36,.14,j*.36,.1,.28,.1)
+    for(const s of [-1,1])box(g,0x5b7f9e,0,.04,s*.44,.4,.08,.14)
+  }else if(t==='trestle'){
+    // Plywood board on two splayed A-frame trestles, with a vice and a few tools.
+    box(g,0xd8b77c,0,.87,0,1.96,.05,.92)
+    for(const x of [-.75,.75]){
+      for(const s of [-1,1])box(g,0x8f6a3e,x,.42,s*.19,.07,.88,.07).rotation.x=-s*.42
+      box(g,0x8f6a3e,x,.8,0,.08,.06,.86);box(g,0x8f6a3e,x,.3,0,.04,.04,.6)
+    }
+    box(g,0x3f5a6e,.8,.94,.4,.16,.1,.12);box(g,0x7f8a93,.8,.92,.48,.04,.04,.1)
+    box(g,0xd43a2c,-.3,.9,-.15,.3,.02,.06);box(g,0x4a4f58,-.48,.91,-.15,.08,.04,.08)
+  }else if(t==='side'){
+    // Painted round top on three thin splayed legs.
+    cyl(g,0x3f8f6a,0,.53,0,.44,.04,.44)
+    for(let i=0;i<3;i++){
+      const a=i*Math.PI*2/3,leg=box(g,0xe9dcc6,Math.sin(a)*.13,.26,Math.cos(a)*.13,.03,.52,.03)
+      leg.rotation.set(-Math.cos(a)*.18,0,Math.sin(a)*.18)
+    }
   }else if(t==='chair'){
     box(g,0x7d5236,0,.45,0,.42,.05,.42);legs(0x6a432b,.18,.18,.45,.04)
     box(g,0x7d5236,0,.7,-.19,.42,.45,.05)

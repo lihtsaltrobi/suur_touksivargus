@@ -110,3 +110,17 @@ test('server keeps a flat across a restart and only for the same key',{timeout:2
   assert.equal((await s.ask({apartment:{open:'Y'.repeat(32)}})).layout,null)
   await s.stop()
 })
+test('B859: at least five new tables with distinct names and footprints save and reload',()=>{
+  const tables=Object.entries(catalog).filter(([,c])=>c.kind==='table')
+  assert.ok(tables.length>=6&&catalog.table.kind==='table','the old table stays')
+  assert.equal(new Set(tables.map(([,c])=>c.name)).size,tables.length)
+  assert.ok(new Set(tables.map(([,c])=>c.w+'x'+c.d+'x'+c.h)).size>=5,'different shapes')
+  for(const [,c] of tables)assert.ok(Number.isInteger(c.w*2)&&Number.isInteger(c.d*2)&&c.h>.2&&c.h<1&&!c.flat)
+  // Placed in a row along the back wall, all at once, with the old layout format.
+  let x=-room.width/2
+  const items=tables.map(([t,c])=>{const item={t,r:0,x:x+c.w/2,z:-room.depth/2+c.d/2};x+=c.w;return item})
+  const layout={...fresh(),items}
+  assert.deepEqual(validLayout(JSON.parse(JSON.stringify(layout))),layout)
+  assert.deepEqual(validLayout({...fresh(),items:[{t:'table',x:.25,z:0}]}).items,[{t:'table',r:0,x:.25,z:0}],'old saves still load')
+  assert.equal(validLayout({...fresh(),items:[{t:'cafe',x:0,z:0},{t:'side',x:.25,z:.25}]}),null,'tables collide like other furniture')
+})
