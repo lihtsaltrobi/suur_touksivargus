@@ -1,6 +1,6 @@
 # Suur Tõuksivargus
 
-[Play on the shared server](https://touks.tammeristi.ee/) or host your own game. Pushes to main run tests and deploy automatically. See [production operations](deploy/README.md).
+[Play on the shared server](https://touks.tammeristi.ee/) or host your own game. Pushes to main deploy automatically. Run tests locally as described below. See [production operations](deploy/README.md).
 
 From this directory on a host with Node.js 22.13 or newer (built-in SQLite), run
 

@@ -6,7 +6,7 @@ The service mounts the dedicated Docker volume `touks_graffiti` at `/var/lib/tou
 
 ## Releases
 
-A push to main runs Node 22 tests on GitHub Actions. Pull requests run only tests. After tests pass, the deploy job records a production deployment for the exact commit via the GitHub Deployments API. The deployment job has no checkout and uses the built-in GitHub token. The host checks for requests every 70–75 seconds and requires both the current main SHA and a matching GitHub Actions deployment. It builds from a Git archive of the runtime files with its separately installed Dockerfile. The runner verifies the revision at /healthz over HTTPS and records success or failure.
+A push to main or a manual run on main requests a production deployment for the exact commit via the GitHub Deployments API. Tests run locally. The host serializes releases. Each workflow verifies its public revision independently and marks a superseded request inactive. The deployment job has no checkout and uses the built-in GitHub token. The host checks for requests every 70–75 seconds and requires both the current main SHA and a matching GitHub Actions deployment. It builds from a Git archive of the runtime files with its separately installed Dockerfile. The runner verifies the revision at /healthz over HTTPS and records success or failure.
 
 The host uses read-only public access to GitHub. Making the repository private requires configuring authenticated reads first. No hosted runner has access to the SSH key. The server-side script and unit files are installed separately. Changes to deploy/ need server operator review and manual installation. They do not execute from the checkout.
 

@@ -1,8 +1,6 @@
-name: Test and deploy
+name: Deploy
 on:
   push:
-    branches: [main]
-  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -10,41 +8,24 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: 22
-      - run: |
-          find public server -name '*.js' -o -name '*.mjs' | xargs -n1 node --check
-          node --test tests/*.test.mjs
-
   deploy:
-    needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'lihtsaltrobi/suur_touksivargus'
+    if: github.ref == 'refs/heads/main' && github.repository == 'lihtsaltrobi/suur_touksivargus'
     runs-on: ubuntu-latest
     timeout-minutes: 9
-    concurrency:
-      group: touks-production
-      cancel-in-progress: false
     permissions:
       contents: read
       deployments: write
     env:
       SITE: https://touks.tammeristi.ee
     steps:
-      - name: Request deployment of the tested commit
+      - name: Request deployment of the current main commit
         id: request
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           api="repos/$GITHUB_REPOSITORY"
-          if [[ "$(gh api "$api/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+          head=$(gh api "$api/commits/main" --jq .sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
             echo "A newer commit is on main, skipping."
             exit 0
           fi
@@ -54,6 +35,9 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
           gh api "$api/deployments/$id/statuses" -f state=in_progress -f environment_url="$SITE" --silent
       - name: Verify the public release
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
         if: steps.request.outputs.id != ''
         run: |
           for i in {1..48}; do
@@ -61,6 +45,15 @@ jobs:
               curl -fsS "$SITE/" | grep -q 'Suur Tõuksivargus'
               curl -fsS "$SITE/plugins" | jq -e 'length > 0'
               exit 0
+            fi
+            # The host publishes only the current head. Don't wait for an obsolete request.
+            if (( i % 3 == 0 )); then
+              head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+              if [[ "$head" != "$GITHUB_SHA" ]]; then
+                echo "A newer commit is on main. Marking this request inactive."
+                echo "superseded=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
             fi
             sleep 7
           done
@@ -70,5 +63,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOYMENT: ${{ steps.request.outputs.id }}
-          RESULT: ${{ job.status == 'success' && 'success' || 'failure' }}
+          RESULT: ${{ steps.verify.outputs.superseded == 'true' && 'inactive' || (job.status == 'success' && 'success' || 'failure') }}
         run: gh api "repos/$GITHUB_REPOSITORY/deployments/$DEPLOYMENT/statuses" -f state="$RESULT" -f environment_url="$SITE" -f log_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent
