@@ -376,14 +376,16 @@ export function limitPaint(type,color){
 export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0){
   const o=model(g,type,limitPaint(type,color))
   if(tyres)flats(o,type,tyres)
-  if(wear>0){
+  // B920: wear is smooth (0..3, 3 a wreck); the body shows the nearest whole dent count.
+  const dents=Math.min(3,Math.round(wear))
+  if(dents>0){
     const crushed=group(o,0,0,-1.69)
-    for(let i=0;i<wear;i++){
+    for(let i=0;i<dents;i++){
       const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)
       dent.rotation.z=.31*i
       orb(crushed,0x534b55,i*.11-.26,1.1+i*.36,-.09,.45+i*.14,.55,.55)
     }
-    if(wear>=2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
+    if(dents>=2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
     if(wear===3){o.scale.y=.68;o.rotation.z=.103}
   }
   return o

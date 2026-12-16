@@ -4,7 +4,7 @@ import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
 import {arrival} from './rail.js'
 import {offRoad,roadPitch} from './motion.js'
-import {drive,enclosed,vehicles} from './physics.js'
+import {drive,enclosed,vehicles,crashWear,fling} from './physics.js'
 import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
 import {rammed} from './fuel.js'
@@ -86,7 +86,7 @@ export function dismount(crash=false,water=false){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
     }
-    if(crash)p.fall=net.now()
+    if(crash)G.push=fling(p,p.fall=net.now(),G.walls)||G.push
   }
   net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Try dismounting again')})
 }
@@ -185,7 +185,7 @@ export function ride(dt,forward,steer,brake){
     if(!enclosed(p.ride))dismount(true)
     else{
       const previous=p.wear||0
-      p.wear=Math.min(3,previous+(impact>19?2:1))
+      p.wear=crashWear(previous,impact)
       if(!w.game&&previous<3&&p.wear===3){
         const {x,y,z}=p
         wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}})

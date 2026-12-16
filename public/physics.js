@@ -4,6 +4,9 @@ import {inside,solid} from './city.js'
 export const enclosed=type=>Object.hasOwn(vehicles,type)&&type!=='Bolt'&&type!=='Moto'
 export {vehicles} from './motion.js'
 import {vehicles,controls,contact} from './motion.js'
+import {normalAt,split,throwDistance} from './crash.js'
+export {crashWear} from './crash.js'
+const twoWheels=type=>type==='Bolt'||type==='Moto'
 
 // Sweep the body in small steps so a fast car cannot cross a thin wall.
 // Sample the turn as well as the translation, including the rear overhang.
@@ -29,10 +32,25 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
       const u=x+dx*offset,v=z+dz*offset
       const oldX=p.x-Math.sin(p.a)*offset,oldZ=p.z-Math.cos(p.a)*offset
       const hit=b=>b.h>p.y+.32&&inside(b,u,v,r)&&!inside(b,oldX,oldZ,r)
-      if(walls.some(hit)||obstacles.some(hit)){
-        const impact=Math.hypot(p.speed,p.side||0)
-        p.speed=p.side=p.yaw=0
-        return impact
+      const b=walls.find(hit)||obstacles.find(hit)
+      if(b){
+        // B920: only the speed into the wall counts as impact. A shallow
+        // scrape keeps most of the speed along the wall and turns onto it.
+        const speed=Math.hypot(p.speed,p.side||0),go=Math.hypot(stepX,stepZ),back=p.speed<0?-1:1
+        const ux=go?stepX/go:-Math.sin(p.a)*back,uz=go?stepZ/go:-Math.cos(p.a)*back
+        const n=normalAt(b,oldX,oldZ),{normal,along,into}=split(speed,ux,uz,n)
+        const heading=Math.atan2(-(ux+into*n[0])*back,-(uz+into*n[1])*back)
+        // Turning must not swing the nose or tail into a solid.
+        const clear=[length,0,-length].every(o=>!walls.concat(obstacles).some(s=>s.h>p.y+.32&&inside(s,p.x-Math.sin(heading)*o,p.z-Math.cos(heading)*o,r)))
+        if(into<.5&&along>1&&clear){p.a=heading;p.speed=along*.85*back}
+        else p.speed=0
+        p.side=p.yaw=0;delete p.move
+        // A rider flies on over a vehicle, but off a wall only along it, with a little bounce.
+        if(twoWheels(p.ride)&&normal>0){
+          const wall=walls.includes(b),bounce=.25*normal,k=wall?into+bounce/speed:0
+          p.hurl={speed:wall?Math.hypot(along,bounce):speed,a:Math.atan2(-ux-n[0]*k,-uz-n[1]*k),at:Date.now(),x:p.x,z:p.z}
+        }
+        return normal
       }
     }
     p.x=x;p.z=z;p.a=a
@@ -43,13 +61,27 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
       // At walking pace the car keeps rolling and nudges the person along;
       // a harder hit costs speed.
       if(p.side)p.side*=impact.strength<3?1:.72
-      p.speed=impact.strength<3?Math.sign(p.speed)*Math.min(Math.abs(p.speed),2.5):p.speed*(p.ride==='Bolt'||p.ride==='Moto'?0:.72)
+      if(twoWheels(p.ride)&&impact.strength>=3)p.hurl={speed:Math.abs(p.speed),a:p.a+(p.speed<0?Math.PI:0),at:Date.now(),x:p.x,z:p.z}
+      p.speed=impact.strength<3?Math.sign(p.speed)*Math.min(Math.abs(p.speed),2.5):p.speed*(twoWheels(p.ride)?0:.72)
       return 0
     }
   }
   return 0
 }
 
+// B920: a rider thrown off a two-wheeler flies on along the crash path, as
+// far as the speed carries, but stops at the first wall (slide). Returns the
+// push main.js plays out on the ground; null without a fresh crash.
+export function fling(p,at,walls){
+  const h=p.hurl;delete p.hurl
+  if(!h||Date.now()-h.at>3000)return null
+  // From the saddle, not the side step off the bike, which may be past a thin wall.
+  if(Number.isFinite(h.x)){p.x=h.x;p.z=h.z}
+  const distance=slide({x:p.x,y:p.y,z:p.z},h.a,throwDistance(h.speed),walls)
+  const reach=Math.hypot(distance.x-p.x,distance.z-p.z)
+  p.fallAngle=h.a
+  return reach>.05?{angle:h.a,at,duration:.35+reach*.07,distance:reach,used:0}:null
+}
 export function slide(position,angle,distance,walls){
   const steps=Math.ceil(distance/.12)
   for(let i=0;i<steps;i++){
