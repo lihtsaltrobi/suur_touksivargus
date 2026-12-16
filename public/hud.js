@@ -26,6 +26,13 @@ export function knockout(name){
   clearTimeout(knockoutTimer)
   knockoutTimer=setTimeout(()=>{$('knockout').hidden=true},2400)
 }
+let koTimer
+// B794: a big KO stamp for a knockout by fists, for the winner and the loser.
+export function ko(){
+  const el=$('ko')
+  el.hidden=false;replay(el,'stamp')
+  clearTimeout(koTimer);koTimer=setTimeout(()=>{el.hidden=true},1600)
+}
 let bustedTimer
 export function busted(fine){
   $('bail').textContent='Bail €'+fine+' · ammunition confiscated · woke up at the station'
@@ -38,7 +45,7 @@ export function toast(msg){
   clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)
 }
 let hurtTimer
-const replay=(el,name)=>{el.classList.remove(name);void el.offsetWidth;el.classList.add(name)}
+function replay(el,name){el.classList.remove(name);void el.offsetWidth;el.classList.add(name)}
 // A red flash when hit, the health bar blinks, and an arrow points at the
 // shooter when the direction is known.
 export function hurt(direction){
@@ -125,7 +132,7 @@ export function hud(w,city,plugins){
   $('keys').onclick=()=>show('Controls',
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. Hold the right button to aim. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
-    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>X</kbd> Leave the current game</p>'+
+    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>0</kbd> or <kbd>B</kbd> Fists in the city. Click to punch, right click or <kbd>K</kbd> to kick. Hold <kbd>Z</kbd> on foot to guard and step back to dodge.<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>X</kbd> Leave the current game</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off</p>'+
     '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{

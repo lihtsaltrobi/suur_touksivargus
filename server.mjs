@@ -13,6 +13,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
+import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
 import {bounded,validShots,allowGrenade,validState,validColor,playerName} from './server/state.mjs'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
@@ -78,7 +79,7 @@ sockets.on('connection',s=>{
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   const thrown=[]
-  let credits=100,updated=Date.now(),nextContact=0,nextSpray=0
+  let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -106,7 +107,7 @@ sockets.on('connection',s=>{
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
         weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
-        fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name)})
+        fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
       if(r!=='city')s.tx=undefined
       else sendTags(s,p,now)
     }
@@ -133,6 +134,26 @@ sockets.on('connection',s=>{
           all({contact:{id,...hit,at:now,x:target.x,z:target.z}})
         }
       }
+    }
+    // B794: a punch or kick is judged here from the same snapshot as the
+    // movement, with a cooldown per move, so a client cannot hit from afar or spam.
+    if(m.strike&&m.pos&&Object.hasOwn(moves,m.strike.k)){
+      const {id,k}=m.strike
+      if(p.chill)return
+      if(typeof id==='string'){
+        if(!/^-?\d+,-?\d+,\d{1,2}$/.test(id)||![m.strike.x,m.strike.y,m.strike.z].every(Number.isFinite))return
+        if(p.room!=='city'||p.ride||now-lastStrike<moves[k].cooldown*.85||!reach(p,m.strike,k,lagSlack))return
+        lastStrike=now
+        return all({contact:{id,angle:p.a,strength:moves[k].strength,at:now,x:m.strike.x,z:m.strike.z}})
+      }
+      const target=[...peers.values()].find(q=>q.id===id&&q!==p)
+      if(target?.chill)return
+      p.changing=0
+      if(target)target.changing=0
+      const ruling=judge(p,target,k,now,lastStrike)
+      if(ruling==='cooldown'||ruling==='invalid')return
+      lastStrike=now
+      if(ruling==='hit')all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a}})
     }
     if(m.change && typeof m.change==='object'){
       const state=room(p.room)

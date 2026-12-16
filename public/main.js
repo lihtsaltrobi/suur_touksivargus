@@ -21,12 +21,13 @@ import {mayor} from './mayors.js'
 import {salonReactions} from './reactions.js'
 import {scars} from './cracks.js'
 import {wallSpot,paintWalls} from './graffiti.js'
-import {hud,toast,knockout,feed,busted,hurt} from './hud.js'
+import {hud,toast,knockout,feed,busted,hurt,ko} from './hud.js'
+import {moves,guard,reach,guarded,strikeDamage,fightPose,dodgeSlack} from './fists.js'
 import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation} from './police.js'
 import {courier,workshop} from './jobs.js'
 import {wrecks} from './wreck.js'
-import {rammed,harm,reach,burnSeconds} from './fuel.js'
+import {rammed,harm,reach as blastReach,burnSeconds} from './fuel.js'
 import {weather} from './weather.js'
 import {separate} from './spacing.js'
 import {cityMinutes,daylightAt} from './clock.js'
@@ -95,7 +96,7 @@ const restless=()=>p.ride?Math.abs(p.speed||0)>1:p.moving
 const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
-const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
+const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:false,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
   get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room)},
   get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
   get state(){return net.state},
@@ -103,7 +104,7 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,net,toast,keys,
   prompt(key,label,fn){action={key,label,fn}},
   wall(x,z,width,depth,h,c){box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
   get rounds(){return roundsOf(stats,armed())},
-  get weapon(){return w.game?.manifest.peaceful?'':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)},
+  get weapon(){return w.game?.manifest.peaceful?'':w.fists&&!w.game?'0 · Fists':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)},
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});vy=kick=0;pitch=.126},
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}
@@ -149,7 +150,11 @@ function receive(e,by){
   if(e.hit===net.id&&(w.game||!p.chill))damage(hitDamage(w.game?0:e.w,e.n,e.head===true),by,'Environment',e.head===true)
   if(!w.game&&Array.isArray(e.grenade))thrown.add(e.grenade,by,false)
   if(!w.game&&Array.isArray(e.boom)){thrown.clear(by);blast(e.boom,by)}
-  if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
+  if(e.feed){
+    feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
+    if(e.feed.fists===true&&e.feed.by===net.id){ko();toast('KO · '+w.name(by))}
+  }
+  if(e.dodged===net.id)toast(w.name(by)+' dodged')
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
   if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)
@@ -169,8 +174,9 @@ function damage(amount,by,source='Environment',head=false){
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
   knockout(by==null?source:w.name(by))
+  if(source==='Fists')ko()
   // The knocked-out player tells the room, so everyone's feed shows the same line.
-  if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head}})}
+  if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head,fists:source==='Fists'}})}
   stats.health=100;stats.money=Math.max(0,stats.money-15);w.boostUntil=0
   if(w.game){leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
@@ -441,7 +447,7 @@ function fuelBlast({x,y,z,id},by){
   }
   if(!mine)return
   offend(crimes.arson);offend(crimes.arson)
-  const near=q=>Math.hypot(q.x-x,q.z-z)<reach
+  const near=q=>Math.hypot(q.x-x,q.z-z)<blastReach
   for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&near(walker.actor.position))shootWalker(walker,true)
   for(const o of allOfficers())if(near(o.position)){
     const away=Math.atan2(x-o.position.x,z-o.position.z)
@@ -470,6 +476,57 @@ function hitOfficer(hit,mine,knock,power=1){
   dispose(hit);officers=officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
   if(mine)stats.money+=3
   if(!officers.length)policeReturn=elapsed+6
+}
+// B794: fists in the city. A strike shows at once, lands after its wind-up,
+// and the server judges hits on players from its own copy of the positions.
+let lastStrike=-1e9,lastHand=0,pending=null
+const guarding=()=>!w.game&&!p.ride&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&!down()&&!rescue
+function attack(){
+  if(w.fists&&!w.game)blow('punch')
+  else shoot()
+}
+function blow(kind){
+  if(ui.modal||down()||rescue||p.ride||p.carry||w.game||pending)return
+  if(p.chill)return toast('Rahulik režiim · P')
+  const m=moves[kind],now=net.now()
+  if(now-lastStrike<m.cooldown)return
+  let t=Math.round(now)
+  if(kind==='punch'&&t%2===lastHand)t++
+  if(kind==='punch')lastHand=t%2
+  lastStrike=now;p.act={k:kind,t};pending={kind,at:elapsed+m.windup/1000}
+  net.update()
+}
+function land(kind){
+  if(down()||rescue||p.ride||w.game)return
+  const close=list=>list.sort((a,b)=>distance(a)-distance(b))[0]
+  const fighter=close(w.others.filter(q=>!q.ride&&!q.chill&&!(q.fall&&net.now()-q.fall<1650)&&reach(p,q,kind)))
+  if(fighter){offend(crimes.assault);return net.send({pos:p,strike:{id:fighter.id,k:kind}})}
+  const officer=officers.filter(o=>reach(p,o.position,kind)).sort((a,b)=>distance(a.position)-distance(b.position))[0]
+  if(officer){
+    offend(crimes.assault);sound.thud(moves[kind].strength*1.5);hitOfficer(officer,true)
+    if(kind==='kick'&&officers.includes(officer))hitOfficer(officer,true)
+    return
+  }
+  const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
+  if(walker){offend(crimes.assault);net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
+}
+function fight(){
+  if(pending&&elapsed>=pending.at){land(pending.kind);pending=null}
+  if(w.game||p.ride)pending=null
+  const k=p.act?.k
+  if(moves[k]&&net.now()-p.act.t<moves[k].show)return
+  p.act=guarding()?{k:'block'}:undefined
+}
+net.onStrike=s=>{
+  if(w.game||!moves[s.k]||net.now()-s.at>1000)return
+  if(distance(s)<40)sound.thud(moves[s.k].strength*1.5)
+  if(s.id!==net.id||p.chill||p.ride||down()||rescue)return
+  // A step back during the wind-up, or a turn of the attacker, is a dodge.
+  if(!reach(s,p,s.k,dodgeSlack)){toast('Dodged');return net.emit({dodged:s.by})}
+  const blocked=guarded(p,s)
+  if(blocked)toast('Blocked')
+  push={angle:s.a,at:s.at,duration:.25,distance:moves[s.k].push*(blocked?.4:1),used:0}
+  damage(strikeDamage(s.k,blocked),s.by,'Fists')
 }
 function updateBar(o,hp){
   if(o.hp===hp)return
@@ -520,6 +577,7 @@ function syncActors(){
       o.body.userData.animate(elapsed,q.moving,q.ride,q.carry)
       if(!w.game&&!q.ride&&q.swimming)swim(o.body,elapsed,q.moving)
       else if(!q.ride){o.body.position.y=0;o.body.rotation.x=0}
+      if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
     }
     if(o.gun){
       // The pistol stays away until it is used. Bigger weapons are always in hand.
@@ -866,7 +924,7 @@ function move(dt){
     try{trained=localStorage.getItem(skillKey())==='1'}catch{}
   }
   const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight'))
-  const speed=p.ride?0:p.swimming?2.7:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:1)
+  const speed=p.ride?0:p.swimming?2.7:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)
   const [ahead,across]=stride(forward,side)
   const f=(ahead*speed-kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
@@ -1104,10 +1162,15 @@ function pressKey(e){
   if(e.code==='KeyR'&&!w.game?.manifest.peaceful)buyRounds(stats,armed())
   if(!w.game&&/^Digit[1-4]$/.test(e.code)){
     const i=e.code[5]-1
-    if(stats.owned.includes(i))selected=i
+    if(stats.owned.includes(i)){selected=i;w.fists=false}
     else toast(weapons[i].name+' · osta relvapoest')
   }
   if(!w.game&&e.code==='KeyQ')throwGrenade()
+  if((e.code==='KeyB'||e.code==='Digit0')&&!w.game){
+    w.fists=e.code==='Digit0'||!w.fists;aimHeld=fireHeld=false
+    toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard':gun().name)
+  }
+  if(e.code==='KeyK'&&w.fists)blow('kick')
   if(action&&e.code==='Key'+action.key){e.preventDefault();action.fn()}
   else if(!w.game&&e.code==='KeyF')pickup()
   else w.game?.key?.(e.code)
@@ -1155,13 +1218,14 @@ document.addEventListener('mousemove',e=>{
   if(locked()&&!ui.modal)look(e.movementX,e.movementY)
 })
 canvas.onmousedown=e=>{
-  if(e.button===2&&(locked()||fallback))aimHeld=true
-  if(e.button===0&&(locked()||fallback&&aimHeld)){fireHeld=true;shoot()}
+  const fisted=w.fists&&!w.game
+  if(e.button===2&&(locked()||fallback)){if(fisted)blow('kick');else aimHeld=true}
+  if(e.button===0&&(locked()||fallback&&aimHeld)){if(fisted)blow('punch');else{fireHeld=true;shoot()}}
 }
 let nextWheel=0
 canvas.addEventListener('wheel',e=>{
   if(!locked()||w.game||ui.modal||!e.deltaY||elapsed<nextWheel)return
-  nextWheel=elapsed+.15;selected=cycle(stats,selected,Math.sign(e.deltaY))
+  nextWheel=elapsed+.15;selected=cycle(stats,selected,Math.sign(e.deltaY));w.fists=false
 },{passive:true})
 window.addEventListener('mouseup',e=>{if(e.button===2)aimHeld=false;if(e.button===0)fireHeld=false})
 // Unlocked clicks capture the mouse. Dragging remains available on touch and without Pointer Lock.
@@ -1183,7 +1247,7 @@ canvas.onpointerup=async e=>{
   const tap=drag.distance<5&&e.button===0
   drag=null
   if(!tap||ui.modal||locked())return
-  if(e.pointerType!=='mouse'||fallback)return shoot()
+  if(e.pointerType!=='mouse'||fallback)return attack()
   try{await canvas.requestPointerLock()}catch{lockFailed()}
 }
 updateHint()
@@ -1256,10 +1320,11 @@ function loop(now){
   heat=coolDown(heat,dt)
   if(fireHeld&&gun().auto)shoot()
   if(!w.game)thrown.update(dt,g=>{const at=[g.x,g.y,g.z].map(n=>Math.round(n*100)/100);net.emit({boom:at});blast(at,net.id)})
-  p.weapon=armed();p.aim=aiming()||!p.ride&&elapsed-lastShot<.5
+  const fisted=w.fists&&!w.game
+  p.weapon=fisted?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&elapsed-lastShot<.5)
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
-  objects();move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
+  objects();fight();move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
   sound.update(dt,p,grounded)
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'

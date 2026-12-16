@@ -123,6 +123,9 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 #knockout{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,transparent 48%,#b025394d)}
 #knockout div{position:absolute;top:31%;left:50%;transform:translateX(-50%) rotate(-2deg);width:max-content;max-width:90vw;padding:9px 24px;border-radius:16px;background:var(--ink);box-shadow:0 5px #ff5268;text-align:center;font-size:14px}
 #opponent{display:block;color:var(--gold);font-size:clamp(20px,3vw,34px);line-height:1.15;overflow-wrap:anywhere}
+#ko{position:absolute;top:22%;left:50%;z-index:2;pointer-events:none;font:1000 clamp(64px,11vw,150px)/1 DM,Arial;color:var(--gold);letter-spacing:-.04em;paint-order:stroke fill;-webkit-text-stroke:.09em var(--ink);transform:translateX(-50%) rotate(-6deg)}
+#ko.stamp{animation:stamp .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stamp{from{transform:translateX(-50%) rotate(-6deg) scale(2.4);opacity:0}}
 #cross{top:50%;left:50%;transform:translate(-50%,-50%);border-radius:100%;width:7px;height:7px;background:white;box-shadow:0 0 0 1.5px #17223388;pointer-events:none}
 #cross.spread::after{content:'';position:absolute;inset:calc(3.5px - var(--ring));border:1.5px solid #ffffffd0;border-radius:100%;box-shadow:0 0 0 1px #17223370,inset 0 0 0 1px #17223370}
 #prompt:empty,[hidden]{display:none!important}

@@ -325,7 +325,7 @@ export function person(g,look=0,profile={}){
   o.userData.animate=(t,moving,ride,carry)=>{
     const phase=t*11,walking=moving&&!ride
     body.position.y=walking?.019*Math.cos(phase*2):.004*Math.sin(t*3)
-    body.rotation.y=walking?.105*Math.sin(phase):0
+    body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=0
     legs.forEach((l,i)=>{
       const stride=phase+i*Math.PI,side=i?1:-1
       l.rotation.z=side*.067

@@ -1,0 +1,77 @@
+// B794: hand-to-hand fighting, shared by the game and the server relay.
+// Distances are in metres, times in milliseconds of the shared server clock.
+export const moves={
+  // arc is the half-angle in front of the attacker that a strike can land in.
+  punch:{range:1.6,arc:.8,damage:12,windup:110,cooldown:320,show:420,push:.25,strength:2},
+  kick:{range:2.1,arc:.6,damage:22,windup:290,cooldown:750,show:780,push:.7,strength:4}
+}
+// A guard takes most of a strike from the front and slows the fighter down.
+export const guard={share:.3,speed:.45,arc:1.75}
+// How far the target may have stepped away since the server judged the strike
+// (a step back is a dodge) and how much lag the server forgives the attacker.
+export const dodgeSlack=.45,lagSlack=.6
+const kinds=['punch','kick','block']
+
+// Whether a strike from the attacker (x,y,z, facing a) lands on the target.
+export function reach(from,to,kind,slack=0){
+  const m=moves[kind]
+  if(!m||![from.x,from.y,from.z,from.a,to.x,to.y,to.z].every(Number.isFinite))return false
+  const u=to.x-from.x,v=to.z-from.z,d=Math.hypot(u,v)
+  if(d>m.range+slack||Math.abs(to.y-from.y)>1.2)return false
+  // Standing inside each other: always a hit.
+  return d<.35||-(u*Math.sin(from.a)+v*Math.cos(from.a))/d>=Math.cos(m.arc)
+}
+// A guard only covers strikes from the front.
+export function guarded(victim,from){
+  if(victim.act?.k!=='block')return false
+  const u=from.x-victim.x,v=from.z-victim.z,d=Math.hypot(u,v)
+  return d<.01||-(u*Math.sin(victim.a)+v*Math.cos(victim.a))/d>=Math.cos(guard.arc)
+}
+export function strikeDamage(kind,blocked){
+  const m=moves[kind]
+  return m?Math.round(blocked?m.damage*guard.share:m.damage):0
+}
+// The act field of a player snapshot: a recent punch or kick, or a guard.
+export function validAct(act,now){
+  if(!act||typeof act!=='object'||!kinds.includes(act.k))return undefined
+  if(act.k==='block')return {k:'block'}
+  return Number.isFinite(act.t)&&Math.abs(now-act.t)<2000?{k:act.k,t:Math.round(act.t)}:undefined
+}
+// The server's ruling on a strike. last is when this socket last struck.
+export function judge(attacker,target,kind,now,last){
+  const m=moves[kind]
+  if(!m||!attacker||!target||attacker.ride||target.ride||attacker.room!==target.room||attacker.room!=='city')return 'invalid'
+  if(now-(attacker.fall||0)<1650||now-(target.fall||0)<1650||target.health===0)return 'down'
+  if(now-last<m.cooldown*.85)return 'cooldown'
+  return reach(attacker,target,kind,lagSlack)?'hit':'miss'
+}
+
+const ease=(f)=>f<0?0:f>1?1:f*f*(3-2*f)
+// Out and back: 0 at the start, 1 from peak to hold, 0 again at the end.
+const swing=(age,peak,hold,end)=>age<peak?ease(age/peak):age<hold?1:ease(1-(age-hold)/(end-hold))
+// Poses the joints of an art.js person after its walk animation. age in seconds.
+export function fightPose(joints,act,age){
+  if(!joints||!act)return false
+  const {body,legs,shins,arms}=joints
+  if(act.k==='block'){
+    arms.forEach((arm,i)=>{arm.rotation.x=2.05;arm.rotation.z=(i?-1:1)*.42})
+    body.rotation.x=-.07
+    return true
+  }
+  const m=moves[act.k]
+  if(!m||!(age>=0)||age>m.show/1000)return false
+  if(act.k==='punch'){
+    // Jabs alternate hands by the parity of the timestamp.
+    const i=act.t%2?1:0,f=swing(age,m.windup/1000,.2,m.show/1000)
+    arms[i].rotation.x=.4+1.2*f;arms[i].rotation.z=(i?-1:1)*.15*f
+    arms[1-i].rotation.x=2.05;arms[1-i].rotation.z=(i?1:-1)*.42
+    body.rotation.y=(i?1:-1)*.38*f
+    return true
+  }
+  // A front kick: chamber the knee, snap the shin out, pull back.
+  const f=swing(age,m.windup/1000,.48,m.show/1000),snap=age<m.windup/1000?0:swing(age-m.windup/1000,.08,.16,.36)
+  legs[1].rotation.x=1.35*f;shins[1].rotation.x=-1.5*f*(1-snap)
+  body.rotation.x=.08*f
+  arms.forEach((arm,i)=>{arm.rotation.x=1.5;arm.rotation.z=(i?-1:1)*.3})
+  return true
+}

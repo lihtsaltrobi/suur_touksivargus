@@ -46,6 +46,7 @@ export function connect(player,event,onContact,notice){
         }
       }
       if(m.contact&&player.room==='city')onContact?.(m.contact)
+      if(m.strike&&player.room==='city')net.onStrike?.(m.strike)
       if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
     }
   }
