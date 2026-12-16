@@ -1,9 +1,6 @@
 import {inside} from './city.js'
 import {slide} from './physics.js'
 
-// Where a policeman arrives: a point on a nearby street, about twenty metres
-// from the player and outside every building. Without one he appears off to
-// the player's side as before.
 // The police station closest to a point, or the fallback when the list is
 // still empty. Stations are {x,z,name}.
 export function nearestStation(stations,x,z,fallback){
@@ -14,7 +11,12 @@ export function nearestStation(stations,x,z,fallback){
   }
   return best
 }
+// Where a policeman arrives: a street point 25-80 m away and outside every
+// building, out of the player's sight. B851: hidden behind a building beats
+// off to the side or behind, which beats in plain view ahead; 40 m is ideal.
+// Without a street he comes from 45 m behind the player.
 export function arrivalSpot(ways,player,walls){
+  const fx=-Math.sin(player.a||0),fz=-Math.cos(player.a||0),eye={x:player.x,y:player.y||0,z:player.z}
   let best=null,score=Infinity
   for(const {line,width} of ways){
     if(width<3)continue
@@ -22,13 +24,52 @@ export function arrivalSpot(ways,player,walls){
       const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
       for(let d=0;d<=len;d+=6){
         const X=x+(u-x)*d/len,Z=z+(v-z)*d/len,away=Math.hypot(X-player.x,Z-player.z)
-        if(away<14||away>40||Math.abs(away-20)>=score)continue
+        if(away<25||away>80||Math.abs(away-40)>=score)continue
         if(walls.some(b=>inside(b,X,Z,.6)))continue
-        best=[X,Z];score=Math.abs(away-20)
+        const ahead=((X-player.x)*fx+(Z-player.z)*fz)/away
+        const s=Math.abs(away-40)+(lineOfSight({x:X,y:eye.y,z:Z},eye,walls)?ahead>.3?1000:100:0)
+        if(s<score){best=[X,Z];score=s}
       }
     }
   }
-  return best||[player.x+12,player.z+8]
+  return best||[player.x-fx*45,player.z-fz*45]
+}
+
+// B850: where someone led out of a building stands, the station point being
+// inside its walls. The pavement on the building's side of the nearest street
+// comes first, then any free ground around it, within 60 m.
+export function exitSpot(home,ways,walls){
+  const near=crossing(walls,{x:home.x-62,z:home.z-62},{x:home.x+62,z:home.z+62}).filter(b=>!(b.base>2))
+  const clear=(x,z)=>!near.some(b=>inside(b,x,z,.6))
+  let best=null,score=60
+  for(const {line,width,bridge} of ways){
+    if(bridge)continue
+    for(let i=1;i<line.length;i++){
+      const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
+      for(let d=0;d<=len;d+=1.5){
+        const X=x+(u-x)*d/(len||1),Z=z+(v-z)*d/(len||1),to=Math.hypot(home.x-X,home.z-Z)
+        if(to-width/2-1.2>=score)continue
+        const k=to>.01?Math.min(to,width/2+1.2)/to:0
+        for(const [P,Q] of [[X+(home.x-X)*k,Z+(home.z-Z)*k],[X+(home.x-X)*k/2,Z+(home.z-Z)*k/2],[X,Z]]){
+          const s=Math.hypot(P-home.x,Q-home.z)
+          if(s<score&&clear(P,Q)){best=[P,Q];score=s}
+        }
+      }
+    }
+  }
+  if(best)return best
+  for(let r=0;r<=60;r+=1.5)for(let i=0;i<24;i++){
+    const a=i/24*2*Math.PI,x=home.x+Math.sin(a)*r,z=home.z+Math.cos(a)*r
+    if(clear(x,z))return [x,z]
+  }
+  return [home.x,home.z]
+}
+
+// B851: police notice a crime only from within this many metres, with nothing
+// in the way, so an unseen crime raises no stars.
+export const witnessRange=50
+export function witnessed(at,watchers,walls,range=witnessRange){
+  return watchers.some(q=>Math.hypot(q.x-at.x,q.z-at.z)<=range&&lineOfSight({x:q.x,y:q.y??at.y,z:q.z},at,walls))
 }
 
 // The patrol car closest to the player, if any tile has one on the streets.

@@ -30,7 +30,7 @@ import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt,ko} from './hud.js'
 import {moves,guard,reach,guarded,strikeDamage,fightPose,dodgeSlack} from './fists.js'
 import {headshot} from './feed.js'
-import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation} from './police.js'
+import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
 import {courier,workshop} from './jobs.js'
 import {wrecks} from './wreck.js'
 import {rammed,harm,reach as blastReach,burnSeconds} from './fuel.js'
@@ -245,11 +245,11 @@ function showStations(){
     if(s.marker)s.marker.position.y=floor(s.x,s.z)
   }
 }
-// Officers come out of the nearest station when it is close by, otherwise
-// from a street point near the player.
+// Officers come out of the nearest station's door when it is close by,
+// otherwise from a street point out of the player's sight.
 function fromStation(){
   const home=nearestHome(p.x,p.z)
-  if(distance(home)<260&&distance(home)>14)return [home.x,home.z]
+  if(distance(home)<260&&distance(home)>30)return exitSpot(home,town.current(home.x,home.z)?.ways||[],walls)
   return arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
 }
 function showChase(by,units,van){
@@ -1135,8 +1135,19 @@ function releasePatrol(){
   if(patrol)patrol.car.pursuit=false
   patrol=null
 }
-// Shooting in the city or running someone over draws the police for a while.
+// Every officer, police van and patrol car that could see the player,
+// including those chasing other players.
+function watchers(){
+  const list=[...officers,...leaving.map(l=>l.o)].map(o=>o.position)
+  if(squadVan)list.push(squadVan.van.position)
+  for(const mirror of chases.values())list.push(...mirror.officers.map(o=>o.position),...mirror.van?[mirror.van.position]:[])
+  for(const t of town.tiles.values())for(const car of t.cars)if(car.police&&car.actor.parent)list.push(car.actor.position)
+  return list
+}
+// Shooting in the city or running someone over draws the police for a while,
+// B851: but only when police nearby see it happen.
 function offend(crime){
+  if(!witnessed(p,watchers(),walls))return
   w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
 }
 // Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
@@ -1149,10 +1160,27 @@ function arrest(){
   seats.out()
   const home=nearestHome(p.x,p.z)
   w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
+  release={home,until:elapsed+12,out:false};stepOut()
   toast(home.name);w.wanted=0;w.crime='';vy=0;net.update()
+}
+// B850: the station point lies inside the building, so the released player is
+// put on the pavement in front of it once the tile's walls are there, and again
+// if a late rebuild still traps them, for a few seconds after the arrest.
+let release=null
+function stepOut(){
+  if(!release||w.game)return
+  if(elapsed>release.until){release=null;return}
+  const {home}=release,t=town.current(home.x,home.z)
+  if(!t?.ready)return
+  const stuck=walls.some(b=>!(b.base>2)&&inside(b,p.x,p.z,.1)&&roof(b,p.x,p.z)>p.y+.32)
+  if(release.out&&!stuck)return
+  const solids=[...town.tiles.values()].flatMap(t=>t.solids),[x,z]=exitSpot(home,t.ways,solids)
+  const a=Math.hypot(x-home.x,z-home.z)>.5?Math.atan2(home.x-x,home.z-z):p.a
+  w.warp(x,z,a);p.y=floor(x,z)+.1;vy=0;release.out=true;net.update()
 }
 function police(dt){
   if(w.game)return
+  stepOut()
   walkHome(dt)
   const chasing=w.wanted>0
   w.wanted=Math.max(0,w.wanted-dt)
@@ -1519,5 +1547,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope}
+if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,walls:()=>walls}
 requestAnimationFrame(loop)
