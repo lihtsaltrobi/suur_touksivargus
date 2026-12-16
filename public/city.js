@@ -17,6 +17,8 @@ import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yello
 import {wardrobe,gait} from './crowd.js'
 import {monument} from './dish.js'
 import {market} from './market.js'
+import {hermann} from './flag.js'
+import {castleHeight} from './flag-rules.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
 
@@ -63,6 +65,7 @@ function footprint(tile,{line,h}){
   if(line.length<4||h<=0)return
   let [x,z]=line[0]
   if(Math.hypot(x,z)<35||inside({line},0,0,23))return
+  h=castleHeight(line,h)
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
   // Hand-built models stand in for the generic blocks around Balti jaam.
@@ -530,7 +533,7 @@ export function city(root,plugins){
     platform(t,solid,heightAt)
     if(!t.x&&!t.z)office(t,plugins)
     markers(t,plugins)
-    landmark(t,317,235,65,'Pikk Hermann')
+    hermann(t)
     landmark(t,738,-565,124,'Oleviste')
     monument(t,solid);market(t,solid)
     balta(t)

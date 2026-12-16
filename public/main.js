@@ -48,6 +48,7 @@ import {talker} from './talk.js'
 import {witnesses} from './witness.js'
 import {covers} from './cover.js'
 import {shopping} from './market.js'
+import {hoisting} from './flag.js'
 import {covered} from './cover-rules.js'
 import {load,restore,watch,holding} from './resume.js'
 import {touchControls} from './touch.js'
@@ -954,6 +955,7 @@ function interact(){
   }
 }
 const market=shopping({w,net,toast,stats,ui,world:outside,height:town.height,release:releaseMouse,offend:()=>offend(crimes.shoplifting),show(id,i){acts.treat(actors.get(id),i,elapsed);if(id==='me')sound.munch()}})
+const hermann=hoisting({w,town,toast,world:outside})
 let push=null,vehicleLook=0,nextReport=0
 const reactions=new Map()
 // Street conversations hold a pedestrian locally, like reactions do after a hit.
@@ -1643,7 +1645,7 @@ function loop(now){
   else{if(!copter.flying)interact();objective=jobs.tick()||fare;if(copter.flying)objective=copter.status();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out';objective=witness.status()||cover.status()||objective}
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();copter.update(dt);seats.update();view(minutes,dt)
-  talk.update(dt);witness.update(dt);cover.update();market.update()
+  talk.update(dt);witness.update(dt);cover.update();market.update();hermann.update(minutes,elapsed)
   if(elapsed>=nextUI){
     if(!w.game){
       drawTags(p,walls);damageMarks.trim(elapsed,walls)
@@ -1662,5 +1664,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,witness,cover,market,walls:()=>walls}
+if(location.search==='?test')window.test={w,copter,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,arrest,offend,watchers,witness,cover,market,hermann,walls:()=>walls}
 requestAnimationFrame(loop)

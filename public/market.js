@@ -57,7 +57,7 @@ function stall(t,s,solid){
   seller.position.set(0,.1,-.05)
   const cap=group(seller.userData.joints.body,0,1.8,.02);cap.rotation.x=.1
   cyl(cap,0xfdfdfd,0,0,0,.6,.12,.6);spire(cap,0xcf2730,0,.26,0,.56,.46,.56);orb(cap,0xfdfdfd,0,.5,0,.14,.14,.14)
-  t.solids.push(solid(s.x,s.z,3.3,2.3,3,s.a))
+  t.solids.push(solid(s.x,s.z,3.3,2.3,y+3,s.a))
 }
 
 // Drawn by the tile the square stands in, while the market is open.
@@ -67,7 +67,7 @@ export function market(t,solid,now=Date.now()){
   const base=t.height(square.x,square.z),g=group(t.g,square.x,base,square.z),lamps=[]
   g.name='Jõuluturg'
   tree(g,lamps)
-  t.solids.push(solid(square.x,square.z,2.2,2.2,8,0))
+  t.solids.push(solid(square.x,square.z,2.2,2.2,base+8,0))
   for(const s of stalls){
     stall(t,s,solid)
     // A sagging string of lamps from the tree to the front of every roof.
