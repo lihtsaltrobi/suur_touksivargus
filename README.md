@@ -15,15 +15,16 @@ You start on the pavement outside Industry62 at Toompuiestee 35. Ride the green 
 | Input | Action |
 | --- | --- |
 | WASD, Shift | Walk, run or steer a vehicle |
-| Mouse drag, arrow keys | Turn and look |
-| Click, R | Fire a game shot, buy 30 rounds for €10 |
+| Mouse | Click the game once to capture the cursor. Move to turn and look without holding a button. Press Esc to release. |
+| Drag, arrow keys | Turn and look without capturing the cursor. Drag also works on touchscreens. |
+| Click while captured, R | Fire a game shot, buy 30 rounds for €10. If capture is unavailable, click to fire after the first attempt. |
 | Space | Jump. Hold against a wall while moving into it to climb. Release and tap again for a wall jump. |
 | E | Interact, mount, dismount or join a marker |
 | F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
 | C, M, H | Jacket picker, map, controls. Drag the map to pan and scroll to zoom. |
 | X | Leave a minigame |
 
-Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
+Opening the map, jacket picker or controls releases the mouse. Click the game again to resume mouse look. Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
 
 ## Three plugins
 

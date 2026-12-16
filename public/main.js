@@ -234,7 +234,9 @@ function police(dt){
 }
 window.onkeydown=e=>{
   if(e.repeat)return
-  ui.key(e.code);if(ui.modal)return
+  if(e.code==='Escape'&&locked()){releaseMouse();return}
+  ui.key(e.code)
+  if(ui.modal){releaseMouse();return}
   keys.add(e.code)
   if(e.code==='KeyX')exit()
   if(e.code==='Space'&&!p.ride){
@@ -248,15 +250,62 @@ window.onkeydown=e=>{
   else w.game?.key?.(e.code)
 }
 window.onkeyup=e=>{keys.delete(e.code);w.game?.release?.(e.code)}
-window.onblur=()=>keys.clear()
-let dragging=0
-canvas.onpointerdown=e=>{dragging=0;canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{
-  if(!e.buttons)return
-  dragging+=Math.abs(e.movementX)+Math.abs(e.movementY)
-  p.a-=e.movementX*.005;pitch=T.MathUtils.clamp(pitch+e.movementY*.004,-.48,.84)
+const locked=()=>document.pointerLockElement===canvas
+const mouseHint=document.querySelector('#mouseHint')
+let drag=null, fallback=!canvas.requestPointerLock
+function updateHint(){
+  mouseHint.textContent=locked()?'Esc · Release mouse':fallback?'Drag to look':'Click to look around'
 }
-canvas.onpointerup=e=>{if(dragging<5&&e.button===0)shoot()}
+function releaseMouse(){
+  drag=null
+  keys.clear()
+  if(locked())document.exitPointerLock()
+}
+function look(dx,dy){
+  p.a-=dx*.005
+  pitch=T.MathUtils.clamp(pitch+dy*.004,-.48,.84)
+}
+function useDrag(){
+  fallback=true
+  updateHint()
+}
+document.addEventListener('pointerlockerror',useDrag)
+document.addEventListener('pointerlockchange',()=>{
+  drag=null
+  if(locked()&&(ui.modal||document.hidden))releaseMouse()
+  updateHint()
+})
+window.addEventListener('blur',releaseMouse)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMouse()})
+document.addEventListener('mousemove',e=>{
+  if(locked()&&!ui.modal)look(e.movementX,e.movementY)
+})
+canvas.onmousedown=e=>{
+  if(locked()&&e.button===0)shoot()
+}
+// Unlocked clicks capture the mouse. Dragging remains available on touch and without Pointer Lock.
+canvas.onpointerdown=e=>{
+  if(locked()||ui.modal||!e.isPrimary)return
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0}
+  canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{
+  if(locked()||ui.modal||drag?.id!==e.pointerId)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  drag.x=e.clientX;drag.y=e.clientY
+  drag.distance+=Math.abs(dx)+Math.abs(dy)
+  look(dx,dy)
+}
+canvas.onpointercancel=()=>{drag=null}
+canvas.onpointerup=async e=>{
+  if(drag?.id!==e.pointerId)return
+  const tap=drag.distance<5&&e.button===0
+  drag=null
+  if(!tap||ui.modal||locked())return
+  if(e.pointerType!=='mouse'||fallback)return shoot()
+  try{await canvas.requestPointerLock()}catch{useDrag()}
+}
+updateHint()
 canvas.oncontextmenu=e=>e.preventDefault()
 function view(){
   const daylight=w.game?1:Math.max(.05,Math.min(1,1.8*Math.cos((net.now()-(net.epoch||net.now()))/90000)))
@@ -289,5 +338,5 @@ function loop(now){
   if(elapsed>=nextUI){ui.update(action?[action.key,action.label]:null,objective);nextUI=elapsed+.09}
   renderer.render(scene,camera);requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,blocks,parked}
+if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked}
 requestAnimationFrame(loop)

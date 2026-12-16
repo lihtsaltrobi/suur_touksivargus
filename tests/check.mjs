@@ -17,6 +17,31 @@ async function open(){
 }
 try{
 const a=await open()
+const capture=async()=>{
+  await a.mouse.click(640,400)
+  await a.waitForFunction(()=>document.pointerLockElement===document.querySelector('#game'),null,{timeout:5000})
+}
+const released=()=>a.waitForFunction(()=>!document.pointerLockElement,null,{timeout:5000})
+const pose=()=>a.evaluate(()=>[test.w.p.a,test.camera.rotation.x])
+const [yaw,pitch]=await pose()
+await capture()
+await a.mouse.move(680,420)
+await a.waitForFunction(([yaw,pitch])=>test.w.p.a<yaw&&test.camera.rotation.x<pitch&&test.camera.rotation.y===test.w.p.a&&test.actors.get('me').rotation.y===test.w.p.a,[yaw,pitch],{timeout:5000})
+await a.keyboard.press('Escape')
+await released()
+const free=await pose()
+await a.mouse.move(510,370)
+assert.deepEqual(await pose(),free)
+for(const key of ['m','c','h']){
+  await capture()
+  await a.keyboard.press(key)
+  await released()
+  await a.waitForFunction(()=>document.querySelector('dialog[open]'))
+  await a.keyboard.press('Escape')
+  await a.waitForFunction(()=>!document.querySelector('dialog[open]'))
+}
+assert.equal(await a.evaluate(()=>test.w.stats.ammo),90)
+console.log('Pointer lock, free look, Esc, menus and safe first click OK')
 await a.waitForTimeout(1000)
 console.log(await a.evaluate(()=>[test.w.p,test.renderer.info.render,document.querySelector('#prompt').textContent]))
 if(process.env.PREVIEW)await a.screenshot({path:'.test/preview.png'})
@@ -56,6 +81,7 @@ for(const id of ['arena','home','horse']){
   await a.waitForFunction(()=>test.w.others.length===1)
   if(id==='arena'){
     await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2)
+    await capture()
     await a.mouse.click(640,400)
     await b.waitForFunction(()=>test.w.stats.health===75)
   }else if(id==='home'){
