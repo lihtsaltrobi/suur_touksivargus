@@ -67,7 +67,8 @@ onSetup(()=>{
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();quit()}
   document.body.append(line)
 })
-onKey(53,e=>e.code==='KeyU'&&!w.game&&!ui.modal&&quit())
+// Not while riding: U there buys turbo (rides.js).
+onKey(53,e=>e.code==='KeyU'&&!w.game&&!ui.modal&&!p.ride&&quit())
 // After the pickups, before rides, the office and street talk.
 onPrompt(77,()=>t?.phase==='ask'&&!w.game&&!p.ride&&G.elapsed>=later&&distance(t.at)<reach&&ask('E','Räägi · '+t.need.who+' vajab abi',talk))
 onFrame(246,dt=>{
