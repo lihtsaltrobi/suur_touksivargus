@@ -21,6 +21,17 @@ export function arrivalSpot(ways,player,walls){
   return best||[player.x+12,player.z+8]
 }
 
+// The patrol car closest to the player, if any tile has one on the streets.
+export function nearestPatrol(cars,player){
+  let best=null,near=Infinity
+  for(const car of cars){
+    if(!car.police||!car.actor.parent)continue
+    const d=Math.hypot(car.actor.position.x-player.x,car.actor.position.z-player.z)
+    if(d<near){best=car;near=d}
+  }
+  return best
+}
+
 // True when no wall stands between two people at chest height.
 export function lineOfSight(from,to,walls){
   const dx=to.x-from.x,dz=to.z-from.z,steps=Math.ceil(Math.hypot(dx,dz)/.2)

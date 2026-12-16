@@ -109,3 +109,8 @@ export function tumble(){
     })
   }
 }
+// Keyboard movement as a unit vector, so a diagonal is no faster than straight ahead.
+export function stride(forward,side){
+  const run=Math.hypot(forward,side)
+  return run?[forward/run,side/run]:[0,0]
+}
