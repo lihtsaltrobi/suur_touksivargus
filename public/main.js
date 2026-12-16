@@ -1,6 +1,7 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
 import {city,inside,solid,local} from './city.js'
-import {drive,enclosed,tumble,vehicles} from './physics.js'
+import {contact} from './motion.js'
+import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {hud,toast} from './hud.js'
@@ -43,7 +44,7 @@ const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false}
 const stats={health:100,money:250,ammo:90}
 const outside=group(scene),town=city(outside,plugins)
 await join({p,scene,town,renderer,camera,sun})
-const net=connect(p,receive)
+const net=connect(p,receive,receiveContact)
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
@@ -137,7 +138,7 @@ function syncActors(){
       if(label)sign(o,label,0,2.62,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
       o.position.set(q.x,q.y,q.z)
     }
-    o.rotation.y=q.a
+    o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p?1:.45)
     if(o.pose)o.pose(o.body,age)
     else o.body?.userData.animate(elapsed,q.moving,q.ride,q.carry)
@@ -180,7 +181,7 @@ const down=()=>p.fall&&net.now()-p.fall<1650
 function dismount(crash=false){
   const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0}
   const leave=()=>{
-    p.ride='';rideId='';p.speed=p.wear=0
+    p.ride='';rideId='';p.speed=p.wear=p.steer=vehicleLook=0
     for(const dir of [1,-1]){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
@@ -227,27 +228,100 @@ function interact(){
     if(distance(local(x,z))<2.7)return w.prompt('E','Inspect',()=>toast(msg))
   }
 }
-function move(dt){
-  if(down()){p.moving=false;return}
-  const key=k=>!ui.modal&&keys.has(k)?1:0
-  const forward=key('KeyW')-key('KeyS'),side=key('KeyD')-key('KeyA')
-  p.a+=(key('ArrowLeft')-key('ArrowRight')-(p.ride?side:0))*dt*2
-  pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
-  if(p.ride){
-    const traffic=[]
-    for(const t of town.tiles.values())for(const {actor,type} of t.cars){
-      if(distance(actor.position)<10)traffic.push({type,x:actor.position.x,z:actor.position.z,a:actor.rotation.y})
-    }
-    for(const q of w.others)if(q.ride)traffic.push({...q,type:q.ride})
-    const impact=drive(p,forward,dt,walls,rides.concat(traffic))
-    if(impact>6){
-      if(!enclosed(p.ride))dismount(true)
-      else{
-        p.wear=Math.min(3,(p.wear||0)+(impact>19?2:1))
-        toast(p.wear===3?'Wrecked · E to get out':'Crash · damage '+p.wear+'/3')
-      }
+let push=null,vehicleLook=0,nextReport=0
+const reactions=new Map()
+function receiveContact(hit){
+  if(w.game||net.now()-hit.at>1000)return
+  const hard=hit.strength>=3
+  const duration=hard?.62:.35
+  const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
+  if(hit.id===net.id&&!p.ride&&!down()&&distance(hit)<2){
+    push={...reaction,used:0}
+    if(hard){p.fall=hit.at;p.fallAngle=hit.angle;vy=0}
+  }else if(typeof hit.id==='string'&&distance(hit)<150){
+    const actor=[...town.tiles.values()].flatMap(t=>t.walkers).find(o=>o.id===hit.id)?.actor
+    if(!actor||distance(actor.position,hit)>3)return
+    const origin={x:hit.x,z:hit.z,y:floor(hit.x,hit.z)}
+    const end=slide({...origin},hit.angle,reaction.distance,walls)
+    reactions.set(hit.id,{...reaction,origin,end,pose:hard?tumble():null})
+  }
+}
+function progress(age,duration){
+  return 1-(1-T.MathUtils.clamp(age/duration,0,1))**2
+}
+function contacts(){
+  const now=net.now()
+  if(push){
+    const age=(now-push.at)/1000
+    const d=progress(age,push.duration)*push.distance
+    slide(p,push.angle,d-push.used,walls)
+    p.y=floor(p.x,p.z)+.09;push.used=d
+    if(age>=push.duration)push=null
+  }
+  for(const [id,hit] of reactions){
+    const age=(now-hit.at)/1000,recover=hit.hard?1.65:.35
+    const actor=[...town.tiles.values()].flatMap(t=>t.walkers).find(o=>o.id===id)?.actor
+    if(!actor||age>=recover+1.35){reactions.delete(id);continue}
+    const f=progress(age,hit.duration),back=T.MathUtils.smoothstep(age,recover,recover+1.35)
+    const v=actor.position
+    for(const axis of ['x','z'])v[axis]=T.MathUtils.lerp(T.MathUtils.lerp(hit.origin[axis],hit.end[axis],f),v[axis],back)
+    v.y=floor(v.x,v.z)+.08
+    if(age<recover&&hit.pose){
+      actor.rotation.y=hit.angle
+      hit.pose(actor,age)
     }
   }
+  if(p.ride||down()||push)return
+  // Ambient traffic is simulated locally. The player's fall then travels
+  // through the normal player snapshot, just like a fall from a roof.
+  for(const t of town.tiles.values())for(const {actor,type} of t.cars){
+    if(distance(actor.position)>3)continue
+    const impact=contact({...actor.position,a:actor.rotation.y,ride:type,speed:7},p)
+    if(impact){receiveContact({id:net.id,at:now,x:p.x,z:p.z,...impact});return}
+  }
+}
+function ride(dt,forward,steer,brake){
+  const traffic=[],walkers=[]
+  for(const t of town.tiles.values()){
+    for(const {actor,type} of t.cars){
+      if(distance(actor.position)<10)traffic.push({type,...actor.position,a:actor.rotation.y})
+    }
+    for(const {actor,id} of t.walkers){
+      if(distance(actor.position)<9&&!reactions.has(id))walkers.push({id,...actor.position})
+    }
+  }
+  for(const q of w.others){
+    if(q.ride)traffic.push({...q,type:q.ride})
+    else if(!q.fall||net.now()-q.fall>=1650)walkers.push(q)
+  }
+  const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
+  const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
+    steer,brake,grade,walkers:elapsed>=nextReport?walkers:[],
+    onContact({id,x,y,z},hit){
+      nextReport=elapsed+.42
+      net.send({pos:p,contact:{id,x,y,z}})
+      if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
+    }
+  })
+  if(impact>6){
+    if(!enclosed(p.ride))dismount(true)
+    else{
+      p.wear=Math.min(3,(p.wear||0)+(impact>19?2:1))
+      toast(p.wear===3?'Wrecked · E to get out':'Crash · damage '+p.wear+'/3')
+    }
+  }
+}
+function move(dt){
+  if(!w.game)contacts()
+  else{push=null;reactions.clear()}
+  if(down()){p.moving=false;return}
+  delete p.fallAngle
+  const key=k=>!ui.modal&&keys.has(k)?1:0
+  const forward=key('KeyW')-key('KeyS'),side=key('KeyD')-key('KeyA')
+  const arrow=key('ArrowLeft')-key('ArrowRight')
+  if(!p.ride)p.a+=arrow*dt*2
+  pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
+  if(p.ride)ride(dt,forward,arrow-side,key('Space')||ui.modal)
   const speed=p.ride?0:key('ShiftLeft')||key('ShiftRight')?8:4.7
   const f=(forward*speed-kick)*dt,l=p.ride?0:side*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
@@ -320,7 +394,8 @@ function releaseMouse(){
   if(locked())document.exitPointerLock()
 }
 function look(dx,dy){
-  p.a-=dx*.005
+  if(p.ride)vehicleLook=T.MathUtils.clamp(vehicleLook-dx*.005,-2.8,2.8)
+  else p.a-=dx*.005
   pitch=T.MathUtils.clamp(pitch+dy*.004,-.48,.84)
 }
 function useDrag(){
@@ -373,7 +448,8 @@ function view(){
   scene.fog.color.set(0x12244c).lerp(new T.Color(0xceebf6),daylight)
   clouds.position.set(p.x,0,p.z)
   sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
-  const dx=Math.sin(p.a),dz=Math.cos(p.a)
+  const yaw=p.a+(p.ride?vehicleLook:0)
+  const dx=Math.sin(yaw),dz=Math.cos(yaw)
   let d=enclosed(p.ride)?7.7:3.79
   const height=p.y+(enclosed(p.ride)?1.65:1.63)
   const shoulder=enclosed(p.ride)?0:.135
@@ -384,13 +460,14 @@ function view(){
   let y=Math.max(p.y+.44,height+d*Math.tan(pitch))
   if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,3.8)
   camera.position.set(p.x+vx*d,y,p.z+vz*d)
-  camera.rotation.set(-pitch,p.a,0,'YXZ')
+  camera.rotation.set(-pitch,yaw,0,'YXZ')
   actors.get('me').visible=d>1.03
 }
 let last=performance.now(),nextUI=0
 function loop(now){
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;elapsed+=dt
   if(!w.game)town.update(p.x,p.z,net.now()/1000)
+  vehicleLook*=Math.exp(-dt*3)
   objects();move(dt);action=null
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'

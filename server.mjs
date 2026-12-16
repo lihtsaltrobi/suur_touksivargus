@@ -1,3 +1,4 @@
+import {contact} from './public/motion.js'
 import http from 'node:http'
 import {readFile,readdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
@@ -60,7 +61,7 @@ sockets.on('connection',s=>{
   if(!peers.size)epoch=Date.now()
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
-  let credits=100,updated=Date.now()
+  let credits=100,updated=Date.now(),nextContact=0
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -77,7 +78,22 @@ sockets.on('connection',s=>{
       if(!['city',...plugins].includes(r)||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
       Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:['Bolt','Car','Van','Moto'].includes(ride)?ride:'',
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
+        fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name)})
+    }
+    // Derive direction and force from the same position snapshot used for
+    // movement. A report cannot select a distant player or override the impulse.
+    if(m.contact&&m.pos&&p.room==='city'&&p.ride&&now>=nextContact){
+      const {id}=m.contact
+      const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
+      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.ride&&now-(q.fall||0)>=1650)
+      if(target&&[target.x,target.y,target.z].every(Number.isFinite)){
+        const hit=contact({...p,speed:m.pos.speed},target,.4)
+        if(hit){
+          nextContact=now+350
+          all({contact:{id,...hit,at:now,x:target.x,z:target.z}})
+        }
+      }
     }
     if(m.change && typeof m.change==='object'){
       const state=room(p.room)

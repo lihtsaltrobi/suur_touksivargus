@@ -1,0 +1,43 @@
+// Shared by the game and the multiplayer relay. Distances are in metres.
+export const vehicles={
+  Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
+  Moto:{speed:31,r:.42,length:.74,accel:8,wheelbase:1.5,label:'Ride motorbike'},
+  Van:{speed:18,r:1,length:1.41,accel:3.6,wheelbase:3,label:'Drive van'},
+  Car:{speed:25,r:.95,length:1.27,accel:5.8,wheelbase:2.7,label:'Drive car'}
+}
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+export function controls(p,throttle,steer,brake,dt,grade=0){
+  const spec=vehicles[p.ride]
+  let v=p.speed||0
+  const limit=spec.speed*(1-(p.wear||0)*.24)
+  const braking=brake||throttle*v<0
+  if(braking||!throttle){
+    const drag=braking?10:1.1+.003*v*v
+    v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*drag)
+  }else{
+    v+=throttle*spec.accel*dt*(1-.48*Math.abs(v)/limit)
+  }
+  if(!braking&&Math.abs(v)>.2)v-=9.81*dt*clamp(grade,-.4,.4)
+  p.speed=p.wear>=3?0:clamp(v,-Math.min(6,limit*.42),limit)
+  // Smooth the front wheel, then limit lateral acceleration in tight turns.
+  p.steer=(p.steer||0)+(clamp(steer,-1,1)-(p.steer||0))*(1-Math.exp(-9*dt))
+  const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase
+  const grip=8/Math.max(1,Math.abs(p.speed))
+  return clamp(yaw,-grip,grip)*dt
+}
+
+// Test a person against the leading cap of the vehicle. Ignore different
+// floors and contacts moving away. A glancing impact transfers less momentum.
+export function contact(car,person,tolerance=0){
+  if(!Object.hasOwn(vehicles,car.ride)||!Number.isFinite(car.speed)||Math.abs(car.speed)<.2)return
+  if(Math.abs(car.y-person.y)>1.45)return
+  const spec=vehicles[car.ride],dir=Math.sign(car.speed)
+  const dx=-Math.sin(car.a)*dir,dz=-Math.cos(car.a)*dir
+  const x=person.x-car.x,z=person.z-car.z
+  const along=x*dx+z*dz-spec.length,side=x*dz-z*dx
+  const r=spec.r+.32
+  if(along<-.1||Math.abs(side)>r||Math.hypot(along,side)>r+tolerance)return
+  const strength=Math.min(Math.abs(car.speed),spec.speed)*Math.sqrt(1-(side/r)**2)
+  const angle=Math.atan2(-dx,-dz)+.65*side/r
+  return {angle,strength}
+}

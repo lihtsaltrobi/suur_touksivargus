@@ -102,7 +102,7 @@ function form(parent,color,rings,n=8){
   }
   return part(parent,shapes.get(key),color,0,0,0,1,1,1)
 }
-// Bake repeated non-animated models into a single draw per vehicle or pedestrian.
+// Merge rigid parts and reuse their geometry across the city.
 const models=new Map(),painted=new T.MeshStandardMaterial({vertexColors:true,flatShading:true})
 function bake(o,key){
   if(!models.has(key)){
@@ -127,8 +127,15 @@ function bake(o,key){
   mesh.castShadow=mesh.receiveShadow=true;o.add(mesh);return o
 }
 export function pedestrian(g,look){
-  const key='ped'+look
-  return bake(models.has(key)?group(g):person(g,look),key)
+  // Merge each rigid body part separately. Keep the joints for walking and falls.
+  const actor=person(g,look)
+  const {body,arms,legs,shins}=actor.userData.joints
+  body.remove(...arms)
+  legs.forEach((leg,i)=>leg.remove(shins[i]))
+  ;[body,...arms,...legs,...shins].forEach((part,i)=>bake(part,'walker'+look+'-'+i))
+  body.add(...arms)
+  legs.forEach((leg,i)=>leg.add(shins[i]))
+  return actor
 }
 export function person(g,look=0){
   const o=group(g),coat=colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][look]

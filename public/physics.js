@@ -2,41 +2,57 @@ import {T} from './art.js'
 import {inside,solid} from './city.js'
 
 export const enclosed=type=>type==='Car'||type==='Van'
-export const vehicles={
-  Bolt:{speed:11,r:.32,length:.42,label:'Ride Bolt'},
-  Moto:{speed:31,r:.42,length:.74,label:'Ride motorbike'},
-  Van:{speed:18,r:1,length:1.41,label:'Drive van'},
-  Car:{speed:25,r:.95,length:1.27,label:'Drive car'}
-}
-// Sweep three discs along the vehicle. Substeps stop a fast car crossing a thin wall.
-export function drive(p,throttle,dt,walls,nearby){
-  const {speed,r,length}=vehicles[p.ride]
-  const target=p.wear>=3?0:throttle*speed*(1-(p.wear||0)*.24)
-  const accel=dt*(throttle?18:32)
-  p.speed=(p.speed||0)+T.MathUtils.clamp(target-(p.speed||0),-accel,accel)
-  const steps=Math.ceil(Math.abs(p.speed)*dt/.21)
-  const dx=-Math.sin(p.a),dz=-Math.cos(p.a)
-  const obstacles=nearby.filter(v=>Math.hypot(v.x-p.x,v.z-p.z)<10).map(v=>{
+export {vehicles} from './motion.js'
+import {vehicles,controls,contact} from './motion.js'
+
+// Sweep the body in small steps so a fast car cannot cross a thin wall.
+// Sample the turn as well as the translation, including the rear overhang.
+export function drive(p,throttle,dt,walls,nearby,options={}){
+  const {r,length}=vehicles[p.ride]
+  const turn=controls(p,throttle,options.steer||0,options.brake,dt,options.grade)
+  const steps=Math.ceil((Math.abs(p.speed)*dt+length*Math.abs(turn))/.18)
+  if(!steps)return 0
+  const obstacles=nearby.filter(v=>Math.hypot(v.x-p.x,v.z-p.z)<10&&
+    (v.y===undefined||Math.abs(v.y-p.y)<1.6)).map(v=>{
     const spec=vehicles[v.type]
     return solid(v.x,v.z,spec.r*2,(spec.length+spec.r)*2,p.y+2,v.a)
   })
+  const step=p.speed*dt/steps
   for(let i=0;i<steps;i++){
-    const step=p.speed/steps*dt
+    const a=p.a+turn/steps,dx=-Math.sin(a),dz=-Math.cos(a)
     const x=p.x+dx*step,z=p.z+dz*step
-    for(const offset of [Math.sign(step)*length,0,-Math.sign(step)*length]){
+    for(const offset of [length,0,-length]){
       const u=x+dx*offset,v=z+dz*offset
-      const hit=b=>b.h>p.y+.32&&inside(b,u,v,r)&&!inside(b,u-dx*step,v-dz*step,r)
+      const oldX=p.x-Math.sin(p.a)*offset,oldZ=p.z-Math.cos(p.a)*offset
+      const hit=b=>b.h>p.y+.32&&inside(b,u,v,r)&&!inside(b,oldX,oldZ,r)
       if(walls.some(hit)||obstacles.some(hit)){
         const impact=Math.abs(p.speed)
         p.speed=0
         return impact
       }
     }
-    p.x=x;p.z=z
+    p.x=x;p.z=z;p.a=a
+    for(const walker of options.walkers||[]){
+      const impact=contact(p,walker)
+      if(!impact)continue
+      options.onContact?.(walker,impact)
+      // Yield at walking speed, otherwise lose speed with the impact.
+      p.speed=impact.strength<3?0:p.speed*(p.ride==='Bolt'||p.ride==='Moto'?0:.72)
+      return 0
+    }
   }
   return 0
 }
 
+export function slide(position,angle,distance,walls){
+  const steps=Math.ceil(distance/.12)
+  for(let i=0;i<steps;i++){
+    const x=position.x-Math.sin(angle)*distance/steps,z=position.z-Math.cos(angle)*distance/steps
+    if(walls.some(b=>b.h>position.y+.32&&inside(b,x,z,.32)))break
+    position.x=x;position.z=z
+  }
+  return position
+}
 // Simulate a short fall in the actor's local frame at fixed 60 Hz. The rigid
 // torso and each independent limb follow particles joined by length constraints.
 const V=T.Vector3,up=new V(0,1,0),down=new V(0,-1,0)

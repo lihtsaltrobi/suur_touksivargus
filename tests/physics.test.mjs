@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {T,person,vehicle} from '../public/art.js'
+import {T,person,vehicle,pedestrian} from '../public/art.js'
+import {contact} from '../public/motion.js'
 import {solid} from '../public/city.js'
-import {drive,tumble,vehicles} from '../public/physics.js'
+import {drive,tumble,vehicles,slide} from '../public/physics.js'
 import {validState} from '../server/state.mjs'
 
 test('all vehicle models can be parked and approach a thin wall without crossing it',()=>{
@@ -41,4 +42,47 @@ test('fall poses settle near the ground and recover to a standing pose',()=>{
   assert.ok(body.localToWorld(head.clone()).y<.65)
   pose(actor,1.65)
   assert.ok(body.localToWorld(head.clone()).distanceTo(head)<.001)
+})
+
+test('steering, coasting, braking and reverse depend on wheel speed',()=>{
+  const car={ride:'Car',x:0,y:0,z:0,a:0}
+  drive(car,0,.075,[],[],{steer:1})
+  assert.equal(car.a,0)
+  car.speed=9
+  drive(car,0,.075,[],[],{steer:1})
+  assert.ok(car.a>0&&car.speed>8&&car.speed<9)
+  const speed=car.speed
+  drive(car,0,.075,[],[],{brake:true})
+  assert.ok(speed-car.speed>.6)
+  car.speed=-4
+  const heading=car.a
+  drive(car,-1,.075,[],[],{steer:1})
+  assert.ok(car.a<heading)
+})
+
+test('pedestrian contact accounts for speed, side, height and travel direction',()=>{
+  const car={ride:'Car',x:0,y:0,z:0,a:0,speed:14}
+  const target={x:0,y:0,z:-2.3}
+  assert.equal(contact(car,target).strength,14)
+  assert.ok(contact(car,{...target,x:.7}).angle<0)
+  assert.ok(contact(car,{...target,x:.7}).strength<14)
+  assert.equal(contact(car,{...target,y:4}),undefined)
+  assert.equal(contact(car,{...target,z:2}),undefined)
+  assert.equal(contact({...car,speed:-4},{...target,z:2}).strength,4)
+  const slow={...car,speed:1}
+  drive(slow,0,.05,[],[],{walkers:[target]})
+  assert.equal(slow.speed,0)
+  const pushed=slide({...target},0,3,[solid(0,-3.3,4,.1,2)])
+  assert.ok(pushed.z> -3&&pushed.z<target.z)
+})
+
+test('a pedestrian swings opposite legs, and a fall recovers without breaking its walk',()=>{
+  const npc=pedestrian(new T.Group(),2)
+  const {legs,arms}=npc.userData.joints
+  npc.userData.animate(.14,true)
+  assert.ok(legs[0].rotation.x*legs[1].rotation.x<0)
+  assert.ok(legs[0].rotation.x*arms[0].rotation.x<0)
+  const pose=tumble()
+  pose(npc,1.65)
+  assert.ok(legs[0].quaternion.angleTo(new T.Quaternion())<1e-5)
 })

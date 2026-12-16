@@ -27,7 +27,7 @@ Enter a player name (up to 16 characters), pick a character in the live preview,
 | C, M, H | Jacket picker, map, controls. Drag the map to pan and scroll to zoom. |
 | X | Leave a minigame |
 
-The office has a blue car, orange van and red motorcycle. A fast collision damages a car or van. Three damage points disable it. Dismount and use E beside the wreck to pay €15 for repairs. Damage stays with a parked vehicle in the shared room.
+The office has a blue car, orange van and red motorcycle. Use W to accelerate, S to slow down and reverse, A/D to steer and Space to brake. The mouse looks around the vehicle. Steering responds to speed, and coasting depends on the slope. A slow contact nudges a walker, while a faster impact can knock them over. This is a simplified game simulation. Street traffic and pedestrians are simulated locally, with impact events relayed to nearby players. A fast collision damages a car or van. Three damage points disable it. Dismount and use E beside the wreck to pay €15 for repairs. Damage stays with a parked vehicle in the shared room.
 
 Opening the map, jacket picker or controls releases the mouse. Click the game again to resume mouse look. Shooting in the city draws police. Keep moving until the stars fade. You can fire in midair. Health, money and ammunition belong to the same player across rooms. Reloading starts a new player. Jacket colour is saved in this browser. Room changes reset when the last connection closes.
 

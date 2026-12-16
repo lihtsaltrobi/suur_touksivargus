@@ -1,4 +1,4 @@
-export function connect(player,event){
+export function connect(player,event,onContact){
   let socket,next=0,offset=0
   const queue=new Map()
   const net={id:0,players:[],rooms:{},online:false,
@@ -38,6 +38,7 @@ export function connect(player,event){
           if(m.key===player.room)(m.retry?q?.fail:q?.ok)?.()
         }
       }
+      if(m.contact&&player.room==='city')onContact?.(m.contact)
       if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
     }
   }

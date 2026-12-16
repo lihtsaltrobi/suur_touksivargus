@@ -194,12 +194,14 @@ function roads(t){
           if(width<5&&!walk)continue
           const type=index%8===2?'Van':'Car'
           const actor=walk?pedestrian(t.dynamic,index%4):vehicle(t.dynamic,type,paint[index%6])
-          if(!walk)t.cars.push({actor,type})
+          if(walk)t.walkers.push({actor,look:index%4,id:[t.x,t.z,index].join(',')})
+          else t.cars.push({actor,type})
           const offset=index++*29
           t.traffic.push(time=>{
             const p=(time*(walk?1.5:7)+offset)%(2*len),dir=p<len?1:-1
             const [X,Z]=point(dir===1?p:2*len-p,walk?-width/2-.65:dir*1.52)
             actor.position.set(X,t.height(X,Z)+.08,Z);actor.rotation.y=a+(dir===1?Math.PI:0)
+            if(walk)actor.userData.animate(((time*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
           })
         }
       }
@@ -220,7 +222,7 @@ export function city(root,plugins){
   const tiles=new Map()
   function rebuild(t){
     if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[]})
+    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     for(let i=0;i<pos.count;i++)pos.setY(i,t.height(t.x+pos.getX(i),t.z+pos.getZ(i)))
