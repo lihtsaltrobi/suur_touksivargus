@@ -118,7 +118,7 @@ await a.waitForFunction(()=>!test.w.p.ride)
 await b.waitForFunction(()=>[...test.parked.values()].some(o=>o.wear>0))
 console.log('Crashed, parked and shared damaged car')
 const cash=()=>Promise.all([a,b].map(page=>page.evaluate(()=>test.w.stats.money))).then(([x,y])=>x+y)
-for(const id of ['arena','home','horse','blocks','skate','poker']){
+for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
   const before=await cash()
   for(const page of [a,b]){
     await page.evaluate(id=>{
@@ -167,6 +167,13 @@ for(const id of ['arena','home','horse','blocks','skate','poker']){
     await other.waitForFunction(s=>test.w.state.g.h.st>0||test.w.state.g.h.p[s].ok===1,seat)
     await a.keyboard.press('x')
     await b.waitForFunction(id=>!Object.values(test.w.state.g.seats).some(s=>s.id===id)&&test.w.state.g.h.st===4,ids[0])
+  }else if(id==='ctf'){
+    // A takes the enemy flag at the far stand, B sees the carrier, then A scores at the home stand.
+    await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2)
+    await a.evaluate(()=>test.w.warp(0,test.w.state.teams[test.w.net.id]?22.5:-22.5))
+    await b.waitForFunction(()=>{const s=test.w.state,id=test.w.others[0].id;return s['f'+(1-s.teams[id])]?.by===id})
+    await a.evaluate(()=>test.w.warp(0,test.w.state.teams[test.w.net.id]?-22.5:22.5))
+    await b.waitForFunction(()=>{const s=test.w.state;return s.scores?.[s.teams[test.w.others[0].id]]===1&&!s.f0&&!s.f1})
   }else{
     await a.keyboard.press('e')
     await a.waitForFunction(()=>test.w.state.owner===test.w.net.id)

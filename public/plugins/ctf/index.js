@@ -1,0 +1,181 @@
+import {T,box,cyl,orb,group,sign,person,batch,ink,white} from '../../art.js'
+import {solid,inside} from '../../city.js'
+import {GOAL,side,stand,assign,flag,touch,drop,news} from './rules.js'
+export const manifest={name:'Lipuvargus',at:[10.5,-27],color:0x5a6dff,firstPerson:true}
+const COLORS=[0x3f8cff,0xff4f4f],NAMES=['Blue','Red'],WAIT=3000
+let w,team,round,busy,flags,seen,seenCapture,seenWin,waitUntil,fresh,dummy,hp,botDown,nextShot
+const teamOf=id=>w.state.teams?.[id]??w.members.indexOf(id)%2
+const spawn=()=>({x:[-5.5,5.5,-4.5,4.5][(w.members.indexOf(w.net.id)>>1)%4],z:side(team)*24.5,a:team?Math.PI:0})
+function respawn(){
+  team=teamOf(w.net.id)
+  const at=spawn();w.warp(at.x,at.z,at.a)
+}
+// One rectangle drawn and solid. Interior walls stop at 3.2 m so the engine's climbing reaches their tops.
+function block(g,x,z,width,depth,h,c){box(g,c,x,h/2,z,width,h,depth);w.solids.push(solid(x,z,width,depth,h))}
+function house(){
+  const g=group(w.root),stone=0xc9c1b4,trim=0x5d6872,crate=0xb98a52
+  box(g,0x8d9499,0,-.12,0,24,.24,52)
+  for(let i=-24;i<=24;i+=4)box(g,0x7d8489,0,.004,i,24,.01,.06)
+  for(const s of [-1,1]){
+    const t=s>0?0:1,c=COLORS[t]
+    box(g,c,0,.008,s*21.5,24,.012,9)
+    block(g,0,s*26.25,25,.5,6,c)
+    block(g,s*12.25,0,.5,53,6,stone)
+    // Base divider with two hall doors and two corridor doors.
+    for(const [a,b] of [[-12,-11],[-9,-6.5],[-3.5,3.5],[6.5,9],[11,12]])block(g,(a+b)/2,s*17,b-a,.5,3.2,stone)
+    for(const x of [-10,-5,5,10])box(g,trim,x,2.9,s*17,x%10?3:2,.6,.6)
+    // Corridor walls with doors at |z| 5 to 8.5.
+    for(const z of [-12.75,0,12.75])block(g,s*7.5,z,.5,z?8.5:10,3.2,stone)
+    for(const z of [-1,1]){
+      block(g,s*10.2,z*3,1.6,1,1.1,crate)
+      block(g,s*9.6,z*12.5,.9,.9,3.2,trim)
+      block(g,s*3,z*9,2.2,.6,1.1,trim)
+      block(g,s*3.5,z*13.5,1,1,3.2,trim)
+      block(g,z*3,s*20.5,2,1,1.1,crate)
+      // A raised ledge in each base corner, reached by three steps.
+      block(g,z*9.75,s*23.5,4.5,5,1.2,0x9aa3ab)
+      for(let k=1;k<4;k++)block(g,z*9.75,s*(21-.3-.6*(3-k)),2.4,.6,.3*k,0xaab3ba)
+    }
+    // Steps up to the middle stage.
+    for(let k=1;k<4;k++)block(g,0,s*(2.8+.6*(3-k)),2.4,.6,.3*k,0xaab3ba)
+    cyl(g,c,0,.04,s*22.5,2.8,.08,2.8)
+    cyl(g,ink,0,.07,s*22.5,2.2,.04,2.2)
+    sign(w.root,s>0?'SININE':'PUNANE',0,4.4,s*25.95,7,1.3).rotation.y=s>0?Math.PI:0
+  }
+  block(g,0,0,5,5,1.2,0x6f7d87)
+  batch(g)
+  // A ceiling without shadows keeps the house lit by the sky.
+  box(w.root,0xfff3e0,0,6.1,0,25,.2,53).castShadow=false
+  for(let z=-24;z<=24;z+=4)box(w.root,z%8?0x6b5a4c:0xfff8e4,0,5.9,z,24,z%8?.3:.06,z%8?.25:1.2).castShadow=false
+}
+function banner(t){
+  const o=group(w.root)
+  cyl(o,ink,0,1.3,0,.07,2.6,.07)
+  box(o,COLORS[t],.38,2.25,0,.72,.48,.08)
+  orb(o,white,0,2.65,0,.16,.16,.16)
+  return o
+}
+export function enter(world){
+  w=world;round=-1;busy=false;fresh=true;waitUntil=0;hp=100;botDown=0
+  house()
+  flags=[banner(0),banner(1)]
+  seen=[0,1].map(t=>flag(w.state['f'+t],w.members,w.now()))
+  seenCapture=w.state.last?.t;seenWin=w.state.won?.t
+  dummy=person(w.root,1);dummy.position.set(5,.1,-15)
+  sign(dummy,'BOT',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
+  nextShot=w.now()+3000
+  respawn()
+}
+export function enemy(id){return teamOf(id)!==team}
+export function bot(){return dummy.visible?dummy.position:null}
+export function hitBot(){
+  hp-=25;w.toast('Bot · '+Math.max(0,hp)+' HP')
+  if(hp<=0){dummy.visible=false;botDown=w.now()+5000;hp=100;w.toast('Bot down · back in 5 s')}
+}
+// Retries rebuild the patch from fresh state, so a stale revision never resends old data.
+function commit(make,tries=4){
+  if(!w)return
+  if(busy)return tries&&setTimeout(()=>commit(make,tries-1),120)
+  const patch=make()
+  if(!patch)return
+  busy=true
+  w.change(patch,()=>{busy=false},()=>{busy=false;tries&&setTimeout(()=>commit(make,tries-1),80)})
+}
+export function defeat(){
+  const p=w.p,at={x:p.x,y:p.y,z:p.z},t=team
+  commit(()=>drop(w.state,t,w.net.id,at,w.members,w.now()))
+  respawn();waitUntil=w.now()+WAIT
+}
+function sight(from,to){
+  const n=Math.ceil(Math.hypot(to.x-from.x,to.z-from.z)/.25)
+  for(let k=1;k<n;k++){
+    const f=k/n,x=from.x+(to.x-from.x)*f,z=from.z+(to.z-from.z)*f,y=1.25+from.y+(to.y-from.y)*f
+    if(w.solids.some(b=>b.h>y&&inside(b,x,z,0)))return false
+  }
+  return true
+}
+function tracer(from,to){
+  const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(from.x,from.y+1.25,from.z),new T.Vector3(to.x,to.y+1,to.z)])
+  const line=new T.Line(geom,new T.LineBasicMaterial({color:0xff6a5c}))
+  line.userData.own=true;w.root.add(line)
+  setTimeout(()=>{line.removeFromParent();geom.dispose();line.material.dispose()},110)
+}
+// The solo bot guards the enemy flag, walking between its stand and the hall.
+function guard(){
+  const q=dummy.position,now=w.now()
+  if(!dummy.visible&&now>botDown){dummy.visible=true;nextShot=now+1500}
+  if(!dummy.visible)return
+  q.x=5;q.z=side(1-team)*(15+6*Math.sin(now/2600));q.y=.1
+  dummy.rotation.y=Math.atan2(q.x-w.p.x,q.z-w.p.z)
+  dummy.userData.animate(now/1000,true)
+  if(now>nextShot&&now>waitUntil){
+    nextShot=now+1400
+    if(w.distance(q)<28&&sight(q,w.p)){tracer(q,w.p);w.damage(10,null,'Bot')}
+  }
+}
+function place(o,f,t,me){
+  if(f.by!==undefined){
+    const q=f.by===me?w.p:w.others.find(q=>q.id===f.by)
+    o.visible=f.by!==me&&!!q
+    if(!q)return
+    o.position.lerp(new T.Vector3(q.x+Math.sin(q.a)*.32,q.y+.25,q.z+Math.cos(q.a)*.32),.45);o.rotation.y=q.a
+  }else{
+    const at=f.home?stand(t):f
+    o.visible=true;o.position.set(at.x,at.y+(f.home?.08:0),at.z)
+    o.rotation.y+=.02
+  }
+}
+export function tick(){
+  const s=w.state,members=w.members,me=w.net.id,p=w.p,now=w.now()
+  if(members[0]===me&&!busy&&assign(s.teams,members))commit(()=>{const teams=assign(w.state.teams,w.members);return teams&&{teams}},0)
+  if(round!==(s.round||0)||s.teams?.[me]!==undefined&&team!==s.teams[me]){
+    if(round>=0)waitUntil=0
+    round=s.round||0;respawn()
+  }
+  const fl=[0,1].map(t=>flag(s['f'+t],members,now))
+  const captured=s.last?.t!==seenCapture
+  for(const t of [0,1]){
+    const msg=news(seen[t],fl[t],NAMES[t],w.name,captured&&s.last.team!==t)
+    if(msg)w.toast(msg)
+    place(flags[t],fl[t],t,me)
+  }
+  seen=fl
+  if(captured){
+    seenCapture=s.last?.t
+    if(s.last){
+      const ours=s.last.team===team
+      if(ours)w.stats.money+=10
+      w.toast(w.name(s.last.by)+' captured the '+NAMES[1-s.last.team]+' flag'+(ours?' · +€10':''))
+    }
+  }
+  if(s.won&&s.won.t!==seenWin){
+    seenWin=s.won.t
+    if(s.won.team===team)w.stats.money+=40
+    w.toast(NAMES[s.won.team]+' wins the round'+(s.won.team===team?' · +€40':''))
+  }
+  // A claim left over from an earlier visit is handed back instead of teleporting the flag.
+  if(fresh&&!busy){
+    fresh=false
+    const mine=[0,1].find(t=>fl[t].by===me)
+    if(mine!==undefined)commit(()=>({['f'+mine]:null}))
+  }
+  const waiting=now<waitUntil
+  if(waiting){const at=spawn();p.x=at.x;p.z=at.z}
+  if(Math.abs(p.x)>12||Math.abs(p.z)>26||p.y>5.2)respawn()
+  if(!waiting&&!busy&&touch(s,team,me,p,members,now))commit(()=>touch(w.state,team,me,w.p,w.members,w.now()),0)
+  dummy.visible=dummy.visible&&members.length===1
+  if(members.length===1)guard()
+  const own=fl[team],theirs=fl[1-team],enemyName=NAMES[1-team]
+  const goal=waiting?'Respawning in '+Math.ceil((waitUntil-now)/1000)+' s':
+    theirs.by===me?(own.home?'Bring the '+enemyName+' flag to your stand':'Your flag is gone · hold on or win it back'):
+    own.t?'Return your dropped flag':
+    own.by!==undefined?w.name(own.by)+' has your flag':
+    theirs.by!==undefined?'Cover '+w.name(theirs.by):
+    'Take the '+enemyName+' flag'
+  return NAMES[team]+' · '+(s.scores||[0,0]).join(' – ')+' · First to '+GOAL+' · '+goal+' · Click to fire · X leave'
+}
+export function exit(){
+  const patch=drop(w.state,team,w.net.id,w.p,w.members,w.now())
+  if(patch)w.change(patch)
+  w=flags=dummy=seen=null
+}

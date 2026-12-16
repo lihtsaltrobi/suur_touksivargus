@@ -506,6 +506,8 @@ function view(minutes){
   if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,3.8)
   camera.position.set(p.x+vx*d,y,p.z+vz*d)
   camera.rotation.set(-pitch,yaw,0,'YXZ')
+  // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.
+  if(w.game?.manifest.firstPerson&&!p.ride){d=0;camera.position.set(p.x,p.y+1.6,p.z);camera.rotation.set(-Math.atan(pitch-.126)-.029,yaw,0,'YXZ')}
   actors.get('me').visible=d>1.03
 }
 let last=performance.now(),nextUI=0
