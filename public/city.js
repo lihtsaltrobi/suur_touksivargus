@@ -376,7 +376,8 @@ function roads(t,heightAt,stolen,fallen){
           // Each walker gets their own look, build and pace from the seed.
           // Every fifth plain car is a green Takso, never a patrol car.
           const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):!police&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
-          if(walk)actor.scale.set(step.width,step.height,step.width)
+          // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
+          if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
           const car={actor,type,police,speed:7,color,pursuit:false,stolen:false,id}
