@@ -41,8 +41,8 @@ batch(clouds)
 await document.fonts.load('900 18px DM')
 const plugins=await Promise.all((await (await fetch('/plugins')).json()).map(async id=>({id,...await import('./plugins/'+id+'/index.js')})))
 const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
-const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false}
 const stats={health:100,money:250,ammo:90}
+const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 const outside=group(scene),town=city(outside,plugins)
 await join({p,scene,town,renderer,camera,sun})
 const net=connect(p,receive,receiveContact)
@@ -118,6 +118,16 @@ function shoot(){
   else if(target&&w.game)w.game.hitBot?.()
   else if(target&&officer){dispose(officer);officer=null;stats.money+=3}
 }
+function updateBar(o,hp){
+  if(o.hp===hp)return
+  o.hp=hp
+  const map=o.bar.material.map,canvas=map.image,ctx=canvas.getContext('2d')
+  ctx.fillStyle='#122c43'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.fillStyle=hp>50?'#72f6ad':hp>25?'#ffca28':'#ff5268'
+  ctx.fillRect(12,10,(canvas.width-24)*hp/100,canvas.height-20)
+  map.needsUpdate=true
+}
 function syncActors(){
   const online=new Set()
   for(const q of [p,...w.others]){
@@ -137,9 +147,13 @@ function syncActors(){
       }
       if(q.carry)crate(o).position.set(0,.76,-.88)
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
-      if(label)sign(o,label,0,2.62,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
+      if(label){
+        sign(o,label,0,2.76,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
+        o.bar=sign(o,'',0,2.39,0,1.35,.126,'#122c43','#fff',true)
+      }
       o.position.set(q.x,q.y,q.z)
     }
+    if(o.bar)updateBar(o,q.health??100)
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p?1:.45)
     if(o.pose)o.pose(o.body,age)

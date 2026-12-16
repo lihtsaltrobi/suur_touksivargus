@@ -154,8 +154,35 @@ function landmark(t,x,z,h,name){
   orb(g,yellow,0,h,0,1.4,1.4,1.4)
   sign(g,name,0,h+4,0,26,5,'#202838','#ffffff',true)
 }
+// Leave space for the whole clump, including on the far side of a junction.
+export function clearVerge(t,x,z){
+  return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 &&
+    !t.solids.some(b=>inside(b,x,z,1.35)) &&
+    !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) &&
+    !t.ways.some(w=>distance(w.line,x,z)<w.width/2+(w.width>=6?2:0)+1.35)
+}
+function greenery(t,sites){
+  const used=new Set()
+  for(const [x,z,a] of sites){
+    const key=Math.round(x/4)+','+Math.round(z/4)
+    if(used.has(key)||!clearVerge(t,x,z))continue
+    used.add(key)
+    const seed=Math.floor(Math.abs(13*x+29*z))
+    const g=group(t.g,x,t.height(x,z),z,a)
+    if(seed%3){
+      orb(g,0x458548,0,.33,0,1.14,.91,1.44)
+      orb(g,0x79ae45,.12,.43,-.46,.84,.83,.97)
+      orb(g,0x9aca4b,-.15,.59,.22,.85,.66,.92)
+    }
+    for(let i=0;i<5;i++){
+      const blade=spire(g,i%2?0xaac849:0x639539,.52,.11,(i-2)*.34,.16,.32+(seed+i)%3*.12,.18)
+      blade.rotation.z=(i-2)*.24
+    }
+    if(used.size>=80)break
+  }
+}
 function roads(t){
-  const surface=pavement(t)
+  const surface=pavement(t),sites=[]
   let index=0
   for(const way of t.ways){
     const {line,width}=way
@@ -172,6 +199,10 @@ function roads(t){
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
         surface.add(point,d,len/count,width)
         if(!own(p))continue
+        if(width>=3&&sites.length<240){
+          const side=(Math.floor(X+Z)&1)?1:-1
+          sites.push([...point(d,side*(width/2+(width>=6?4.25:2.4))),a])
+        }
         if(!t.blocks && width>3 && j%3===0){
           for(let side of [-1,1]){
             const [bx,bz]=point(d,side*18)
@@ -208,6 +239,8 @@ function roads(t){
     }
   }
   surface.finish()
+  // Procedural houses are placed during the loop above.
+  greenery(t,sites)
 }
 function distance(line,x,z){
   let best=Infinity

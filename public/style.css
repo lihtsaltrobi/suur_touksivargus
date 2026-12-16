@@ -60,6 +60,12 @@ em{display:inline-block;width:1px;height:1.05em;background:#ffffff42}
 aside{top:var(--pad);right:var(--pad);text-align:right;pointer-events:none}
 #cash{font-size:clamp(27px,2.6vw,43px);line-height:1.15;letter-spacing:-.045em;color:#72f6ad;font-weight:1000;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 3px var(--ink))}
 .stats{margin-top:11px;font-size:18px;gap:7px}.stats em{margin:0 6px}.stats svg{width:21px}
+.vital{text-align:left;line-height:1}
+#life{display:block;width:52px;height:5px;margin-top:3px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:#445369;--hp:#72f6ad}
+#life::-webkit-progress-bar{background:#445369}
+#life::-webkit-progress-value{background:var(--hp)}
+#life::-moz-progress-bar{background:var(--hp)}
+@media(max-width:440px){#life{width:32px}}
 #wanted{font-size:26px;letter-spacing:4px;color:var(--gold);text-shadow:1px 2px var(--ink)}
 button{cursor:pointer;border:none;background:none;color:inherit;font:inherit;padding:0}
 button:hover{color:var(--gold)}

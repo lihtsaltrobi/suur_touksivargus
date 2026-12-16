@@ -124,7 +124,8 @@ for(const id of ['arena','home','horse','blocks','skate']){
     await a.waitForFunction(()=>Object.keys(test.w.state.teams||{}).length===2)
     await capture()
     await a.mouse.click(640,400)
-    await b.waitForFunction(()=>test.w.stats.health===75)
+    await b.waitForFunction(()=>test.w.stats.health===75&&document.querySelector('#life').value===75)
+    await a.waitForFunction(()=>test.actors.get(test.w.others[0]?.id)?.hp===75)
   }else if(id==='home'){
     await a.keyboard.press('f')
     await b.waitForFunction(()=>test.w.state.items?.length===1)

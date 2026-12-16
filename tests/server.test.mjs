@@ -37,7 +37,11 @@ test('public server accepts two same-origin players and broadcasts shared positi
     assert.fail('Expected multiplayer update')
   }
   a.send(JSON.stringify({pos:{x:10,y:0,z:30,a:0,look:1,room:'city'}}))
-  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===10))
+  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===10&&p.health===100))
+  for(const [health,expected] of [[73,73],[-20,0],[150,100],['bad',100]]){
+    a.send(JSON.stringify({pos:{x:health===150?11:12,y:0,z:30,a:0,look:1,room:'city',health}}))
+    await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.health===expected&&p.x===(health===150?11:12)))
+  }
   b.send(JSON.stringify({seq:1,rev:0,change:{crate0:{x:3,y:0,z:5}}}))
   await until(a,msg=>msg.state?.values.crate0?.x===3)
 })

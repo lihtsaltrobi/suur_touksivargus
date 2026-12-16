@@ -136,6 +136,10 @@ export function hud(w,city,plugins){
       if($('clock').textContent!==time)$('clock').textContent=time
       $('cash').textContent='€ '+stats.money
       $('health').textContent=stats.health
+      if($('life').value!==stats.health){
+        $('life').value=stats.health
+        $('life').style.setProperty('--hp',stats.health>50?'#72f6ad':stats.health>25?'#ffca28':'#ff5268')
+      }
       $('ammo').textContent=stats.ammo
       $('wanted').textContent='★'.repeat(Math.ceil(w.wanted/10))
       $('mode').textContent=w.game?.manifest.name||'Free roam'

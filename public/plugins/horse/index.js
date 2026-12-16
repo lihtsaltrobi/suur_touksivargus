@@ -1,6 +1,27 @@
-import {T,box,cyl,orb,ink,white} from '../../art.js'
+import {T,box,cyl,ink,white} from '../../art.js'
 export const manifest={name:'Viis miinust',at:[11,-17],color:0xff993a,peaceful:true}
 let w,ball,charging,shot,seen,spot
+function basketball(root){
+  const ball=new T.Mesh(new T.SphereGeometry(.28,32,24),new T.MeshStandardMaterial({color:0xff7923}))
+  ball.userData.own=true
+  root.add(ball)
+  function seam(point){
+    const points=Array.from({length:48},(_,i)=>point(i*Math.PI/24).multiplyScalar(.28))
+    const path=new T.CatmullRomCurve3(points,true)
+    const line=new T.Mesh(new T.TubeGeometry(path,64,.006,5,true),new T.MeshStandardMaterial({color:ink}))
+    line.userData.own=true
+    ball.add(line)
+  }
+  seam(a=>new T.Vector3(0,Math.sin(a),Math.cos(a)))
+  seam(a=>new T.Vector3(Math.sin(a),0,Math.cos(a)))
+  for(const d of [-1,1])seam(a=>{
+    const x=.26+.43*Math.cos(a)**2,r=Math.sqrt(1-x*x)
+    return new T.Vector3(d*x,r*Math.sin(a),r*Math.cos(a))
+  })
+  ball.position.set(0,.37,3)
+  ball.rotation.z=.38
+  return ball
+}
 export function enter(world){
   w=world;charging=shot=seen=null;w.warp(0,4)
   // Look back at the shared city from the other side of the office.
@@ -20,7 +41,7 @@ export function enter(world){
   cyl(w.root,ink,0,1.85,-7,.16,3.7,.16)
   box(w.root,white,0,3.65,-6.52,2.2,1.4,.1)
   box(w.root,ink,0,3.49,-6.45,.94,.6,.05)
-  ball=orb(w.root,0xff7923,0,.39,3,.56,.56,.56)
+  ball=basketball(w.root)
 }
 function turn(){return w.members.includes(w.state.turn)?w.state.turn:w.members[0]}
 function take(){
@@ -55,6 +76,7 @@ export function tick(){
   const f=shot?(w.now()-shot.t)/1100:2
   if(f<1){
     const u=Math.max(0,f)
+    ball.rotation.x=u*Math.PI*4
     ball.position.set(shot.x+(shot.X-shot.x)*u,1.6+1.45*u+11*u*(1-u),shot.z+(shot.Z-shot.z)*u)
   }else if(held){
     const owner=mine?w.p:w.others.find(p=>p.id===t)
