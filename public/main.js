@@ -442,7 +442,7 @@ function fuelBlast({x,y,z,id},by){
   }
   const amount=harm(d)
   if(amount&&(mine||!p.chill)&&!down()){
-    if(!p.ride&&d<reach*.7)p.fall=net.now()
+    if(!p.ride&&d<blastReach*.7)p.fall=net.now()
     damage(Math.round(amount*(enclosed(p.ride)?.5:1)),mine?null:by,'Explosion')
   }
   if(!mine)return
