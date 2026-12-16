@@ -1,13 +1,16 @@
-export const dayMs=8*60*1000
+// A city day lasts 45 real minutes and is the same for everyone, because it
+// counts from the moment the server opened the shared world.
+export const dayMs=45*60*1000
 
-// The first player opens the shared world at noon. Each real second advances three city minutes.
+// The first player opens the shared world at noon. Each real second advances 0.53 city minutes.
 export function cityMinutes(now,epoch){
   return (720+Math.max(0,now-(epoch??now))*1440/dayMs)%1440
 }
 
 export function daylightAt(minutes){
-  // Smoothstep from 04:00 to 08:00 and back from 16:00 to 20:00.
-  const t=Math.max(0,Math.min(1,(480-Math.abs(minutes-720))/240))
+  // Full daylight from 06:00 to 20:00, dawn from 04:00 and dusk until 22:00,
+  // so the night is a quarter of the day: about eleven real minutes.
+  const t=Math.max(0,Math.min(1,(540-Math.abs(minutes-780))/120))
   return t*t*(3-2*t)
 }
 
