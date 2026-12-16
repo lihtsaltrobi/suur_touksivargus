@@ -208,3 +208,53 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 #talkMenu button:hover{background:#ffffff14}
 #talkMenu small{display:block;text-align:center;font-size:12px;color:#acb9ce;margin-top:3px}
 .talking #prompt{display:none}
+/* B844 touch controls. No double-tap zoom, callouts or text selection while playing. */
+html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#pad{position:fixed;inset:0;z-index:1;pointer-events:none;--b:58px;--edge:max(10px,env(safe-area-inset-right));font-size:13px}
+#pad button{pointer-events:auto;touch-action:none;position:absolute;display:grid;place-items:center;width:var(--b);height:var(--b);border-radius:50%;background:#152032a8;border:2px solid #ffffff40;color:white;font-weight:900;box-shadow:0 3px 9px #10253640}
+#pad button.on,#pad button.held{background:var(--gold);color:var(--ink);border-color:var(--ink)}
+#pad .stick{pointer-events:auto;touch-action:none;position:absolute;left:0;bottom:0;width:46vw;height:56vh;--r:56px;--x:calc(max(10px,env(safe-area-inset-left)) + 24px + var(--r));--y:calc(100dvh - 26px - var(--r))}
+#pad .stick::before,#pad .stick i{content:"";position:fixed;left:calc(var(--x) - var(--r));top:calc(var(--y) - var(--r));width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:#15203250;border:2px solid #ffffff50;pointer-events:none}
+#pad .stick i{left:calc(var(--x) - 26px);top:calc(var(--y) - 26px);width:52px;height:52px;background:#ffffffb0;border:2px solid var(--ink)}
+#pad .stick.on::before{background:#15203280}
+#pad .cluster{position:absolute;right:var(--edge);bottom:10px;width:230px;height:250px}
+#pad .cluster button{right:auto;bottom:auto}
+#pad .fire{width:82px!important;height:82px!important;right:8px!important;bottom:14px!important;background:#ff5268c0!important;font-size:15px}
+#pad .fire.on{background:#ffca28!important}
+#pad .jump{right:100px!important;bottom:6px!important}
+#pad .aim{right:12px!important;bottom:110px!important}
+#pad .gun{--b:46px;right:94px!important;bottom:86px!important;font-size:20px}
+#pad .fist{--b:46px;right:150px!important;bottom:70px!important;font-size:19px}
+#pad .extra{position:absolute;right:0;bottom:180px;display:flex;flex-direction:row-reverse;gap:8px}
+#pad .extra button,#pad .util button{position:static;--b:46px;font-size:16px}
+#pad .util{position:absolute;left:max(10px,env(safe-area-inset-left));top:166px;display:flex;flex-direction:column;gap:7px}
+#pad .util button{font-size:11px}
+#pad .util .exit{background:#ff5268d0;font-size:12px}
+#pad .act{left:50%;right:auto;bottom:268px;transform:translateX(-50%);width:auto;max-width:calc(100vw - 20px);height:auto;padding:10px 18px 11px 10px;border-radius:30px;background:var(--gold);color:var(--ink);border:3px solid var(--ink);box-shadow:0 4px var(--ink);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#pad .act.on{background:#ffdf60}
+#pad .act kbd{background:var(--ink);color:white;box-shadow:none}
+#pad:not(.armed) :is(.fire,.aim),#pad[data-mode=drive] :is(.aim,.fist,.gun),#pad[data-mode=seat] :is(.jump,.aim,.fist,.gun),#pad:not([data-game=""]) :is(.gun,.fist){display:none}
+.apt-on #pad>:not(.util),.pk-on #pad :is(.stick,.cluster){display:none}
+.touch footer,.touch #prompt,.touch header .logo{display:none}
+.touch header{left:max(10px,env(safe-area-inset-left));top:8px}
+.touch .session{margin-top:0;font-size:11px;gap:6px;padding:6px 11px}
+.touch #mapButton{top:46px;bottom:auto;left:max(10px,env(safe-area-inset-left));width:104px;border-width:3px}
+.touch #street{font-size:11px;padding:4px 10px;bottom:-12px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.touch aside{top:8px;right:max(10px,env(safe-area-inset-right))}
+.touch #cash{font-size:24px;-webkit-text-stroke:4px var(--ink)}
+.touch .stats{margin-top:5px;font-size:14px;padding:5px 11px}
+.touch #weapon,.touch #feed{font-size:12px}
+.touch #wanted{font-size:20px}
+.touch #objective{top:172px;max-width:calc(100vw - 150px);font-size:12px}
+.touch #toast{bottom:auto;top:40%;max-width:90vw}
+.touch #talkMenu{bottom:330px}
+@media(orientation:landscape){
+  #pad{--b:54px}
+  #pad .stick{width:40vw;height:60vh}
+  #pad .util{left:124px;top:46px;flex-direction:row}
+  #pad .act{bottom:14px;max-width:calc(100vw - 2*250px)}
+  #pad .extra{right:236px;bottom:0;flex-direction:column-reverse}
+  .touch #mapButton{width:100px}
+  .touch #objective{top:104px;max-width:44vw}
+  .touch #talkMenu{bottom:72px;max-width:44vw}
+}

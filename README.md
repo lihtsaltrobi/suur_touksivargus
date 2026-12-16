@@ -22,7 +22,7 @@ The city clock next to the player count starts at noon when the first player con
 | --- | --- |
 | WASD, Shift | Walk, run or steer a vehicle |
 | Mouse | Click the game once to capture the cursor. Move to turn and look without holding a button. Press Esc to release. |
-| Drag, arrow keys | Turn and look without capturing the cursor. Drag also works on touchscreens. |
+| Drag, arrow keys | Turn and look without capturing the cursor. On a touchscreen, drag on the right side of the screen. |
 | Click while captured, R | Fire a game shot, buy 30 rounds for €10. If capture is unavailable, click to fire after the first attempt. |
 | Hold the right mouse button | Aim on foot: the camera moves in, you walk slower and the shot goes exactly where the crosshair points. Shots from the hip stray within the ring, more on the move and in a quick burst, but are levelled towards a nearby target. Every shot kicks the view up a little. |
 | 1–4, mouse wheel | Choose the pistol, automatic, shotgun or sniper rifle in the city. Minigames use the pistol. Buy the others in the gun shop between Ringrada and the hospital. R buys rounds for the weapon in hand. |
@@ -70,6 +70,12 @@ The phone slides up in the corner and frees the mouse while you type. Contacts a
 This browser keeps a random flat key in local storage and sends it only to the game server. The server stores a hash of the key with the validated layout, up to 60 items, known item types, grid positions inside the walls and hex colours. Another browser or cleared site data starts with a new flat and needs a new key. Locally, flats live in memory by default. To keep them across restarts, set APARTMENT_DB to a writable SQLite file outside the public directory.
 
 Graffiti is public. Each inscription stays up for seven game days (56 minutes, even when nobody is online). Up to 256 marks can coexist. Each is limited to 32 characters and the spray recharges in ten seconds. Locally, the server stores marks in memory by default. To keep them across restarts, set GRAFFITI_DB to a writable SQLite file outside the public directory.
+
+## Touch controls
+
+Phones and tablets get on-screen controls instead of the key bar. They appear on a touch-first device or after the first touch, never on a desktop with a mouse. The left thumb holds a stick that appears where it lands: a light push walks slowly, a full push walks and the rim sprints. In a vehicle up is throttle, down brakes and reverses, and left and right steer, as with W, S, A and D. Another finger drags anywhere on the right side to look, while the stick is held. Tapping the view does not shoot.
+
+The right thumb has **Fire** (hold for automatic fire, **Punch** with fists), **Jump** (hold to climb a wall, **Brake** for the handbrake in a vehicle), **Aim** (tap to aim and again to stop, **Kick** with fists), the weapon switch and the fists button. The yellow button above them shows the current prompt, such as E Ride Bolt, and taps that key. Small buttons appear when they apply: J for the courier job, L in a stolen Takso, Q with grenades, R with no rounds, Z to guard with fists, and the room keys in minigames (E and F in Klotsisõda and Viis miinust, Q and F on the skateboard, E in Korter). **Exit** gets out of a vehicle and **Leave** leaves a minigame, a taxi ride or a courier job. Map, Look, Help, Phone and Sound sit under the minimap. Pokker and the Korter design view use their own buttons. Peaceful mode (P), tumbling (G), the music style (N), the arrow keys and typed cheat codes are keyboard-only. Talk replies, the map, the phone and the menus take taps.
 
 ## Seven plugins
 

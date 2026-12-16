@@ -39,6 +39,7 @@ import {fares as taxiJob} from './fares.js'
 import {passengers,seatOf,together,sit} from './seats.js'
 import {talker} from './talk.js'
 import {load,restore,watch,holding} from './resume.js'
+import {touchControls} from './touch.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -971,7 +972,9 @@ function move(dt){
   if(passenger)return carry(passenger)
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0
-  const forward=key('KeyW')-key('KeyS'),side=key('KeyD')-key('KeyA')
+  // The touch stick is analog: a light push walks slower, the rim sprints.
+  const stick=!ui.modal&&pad.on
+  const forward=stick?pad.forward:key('KeyW')-key('KeyS'),side=stick?pad.side:key('KeyD')-key('KeyA')
   const arrow=key('ArrowLeft')-key('ArrowRight')
   if(!p.ride)p.a+=arrow*dt*2
   pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
@@ -984,8 +987,8 @@ function move(dt){
     student=p.name;trained=false
     try{trained=localStorage.getItem(skillKey())==='1'}catch{}
   }
-  const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight'))
-  const speed=p.ride?0:p.swimming?2.7:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)
+  const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint)
+  const speed=p.ride?0:(p.swimming?2.7:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1))*(stick?Math.max(.35,pad.amount):1)
   const [ahead,across]=stride(forward,side)
   const f=(ahead*speed-kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
@@ -1281,20 +1284,33 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMous
 document.addEventListener('mousemove',e=>{
   if(locked()&&!ui.modal)look(e.movementX,e.movementY)
 })
+// The mouse buttons and the touch buttons share these. With fists the trigger
+// punches and the aim button kicks.
+function trigger(on){
+  if(!on){fireHeld=false;return}
+  if(w.fists&&!w.game)blow('punch')
+  else{fireHeld=true;shoot()}
+}
+function aim(on){
+  if(w.fists&&!w.game){if(on)blow('kick')}
+  else aimHeld=on
+}
+function nextWeapon(step){selected=cycle(stats,selected,step);w.fists=false}
 canvas.onmousedown=e=>{
-  const fisted=w.fists&&!w.game
-  if(e.button===2&&(locked()||fallback)){if(fisted)blow('kick');else aimHeld=true}
-  if(e.button===0&&(locked()||fallback&&aimHeld)){if(fisted)blow('punch');else{fireHeld=true;shoot()}}
+  if(e.button===2&&(locked()||fallback))aim(true)
+  if(e.button===0&&(locked()||fallback&&aimHeld))trigger(true)
 }
 let nextWheel=0
 canvas.addEventListener('wheel',e=>{
   if(!locked()||w.game||ui.modal||!e.deltaY||elapsed<nextWheel)return
-  nextWheel=elapsed+.15;selected=cycle(stats,selected,Math.sign(e.deltaY));w.fists=false
+  nextWheel=elapsed+.15;nextWeapon(Math.sign(e.deltaY))
 },{passive:true})
 window.addEventListener('mouseup',e=>{if(e.button===2)aimHeld=false;if(e.button===0)fireHeld=false})
 // Unlocked clicks capture the mouse. Dragging remains available on touch and without Pointer Lock.
+// A finger on the touch stick or a button is not on the canvas, so any free
+// finger may look; one look drag at a time.
 canvas.onpointerdown=e=>{
-  if(locked()||ui.modal||!e.isPrimary)return
+  if(locked()||ui.modal||drag||e.pointerType==='mouse'&&!e.isPrimary)return
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0}
   canvas.setPointerCapture(e.pointerId)
 }
@@ -1311,10 +1327,36 @@ canvas.onpointerup=async e=>{
   const tap=drag.distance<5&&e.button===0
   drag=null
   if(!tap||ui.modal||locked())return
+  // The touch controls have a fire button, so a tap to look around does not shoot.
+  if(e.pointerType!=='mouse'&&touch.on)return
   if(e.pointerType!=='mouse'||fallback)return attack()
   try{await canvas.requestPointerLock()}catch{lockFailed()}
 }
 updateHint()
+const pad={on:false,forward:0,side:0,amount:0,sprint:false}
+const touch=touchControls({pad,fire:trigger,aim:()=>aim(!aimHeld),next:()=>{if(!w.game)nextWeapon(1)}})
+// Rooms read WASD from w.keys themselves (the skateboard), so the stick holds those keys too.
+const stickKeys=new Set()
+function stickToKeys(){
+  for(const [code,on] of [['KeyW',pad.forward>.35],['KeyS',pad.forward<-.35],['KeyD',pad.side>.35],['KeyA',pad.side<-.35]]){
+    if(on&&pad.on){if(!stickKeys.has(code)){stickKeys.add(code);keys.add(code)}}
+    else if(stickKeys.delete(code))keys.delete(code)
+  }
+}
+// Extra keys a room needs on a phone. Poker brings its own buttons.
+const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],poker:[]}
+function touchState(objective){
+  const city=!w.game,foot=!p.ride&&!p.seat&&!passenger,fists=w.fists&&city
+  const extras=w.game?roomKeys[p.room]||['E','F']:['J']
+  if(city&&p.cab&&p.ride==='Car'&&!cab.riding)extras.push('L')
+  if(city&&foot&&stats.grenades)extras.push('Q')
+  if(city&&!fists&&!roundsOf(stats,armed()))extras.push('R')
+  if(fists&&foot)extras.push('Z')
+  return {prompt:action?[action.key,action.label]:null,mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:aimHeld,
+    armed:!w.game?.manifest.peaceful&&!p.carry,
+    exit:p.ride||p.seat?'KeyE':w.game||cab.riding||/^J · /.test(objective||'')?'KeyX':null,
+    extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyV']}
+}
 canvas.oncontextmenu=e=>e.preventDefault()
 const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
 const dayFog=new T.Color(0xceebf6),twilightFog=new T.Color(0xd69591)
@@ -1392,6 +1434,7 @@ function loop(now){
   p.weapon=fisted?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&elapsed-lastShot<.5)
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
+  stickToKeys()
   objects();fight();if(!cab.tick(dt,acts.boarding(actors.get('me'),elapsed)))move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
   const fare=fares.tick(dt)
   sound.update(dt,seats.heard(),grounded)
@@ -1411,6 +1454,7 @@ function loop(now){
     }
     comments.tick(elapsed,w,town)
     ui.update(action?[action.key,action.label]:null,objective,minutes)
+    touch.update(touchState(objective))
     nextUI=elapsed+.09
   }
   ui.preview(renderer)
