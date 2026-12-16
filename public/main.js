@@ -112,6 +112,8 @@ function receive(e,by){
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
   if(typeof e.stolen==='string')town.steal(e.stolen)
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
+  // Another player shot one of this client's officers through its mirror.
+  if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false)
   if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
   w.game?.receive?.(e,by)
 }
@@ -178,7 +180,7 @@ let chaseReport=0,chaseSent=false
 function reportChase(){
   if(elapsed<chaseReport||!net.online)return
   chaseReport=elapsed+.2
-  const units=[...officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3}))
+  const units=[...officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id}))
   const van=squadVan?{x:squadVan.van.position.x,y:squadVan.van.position.y,z:squadVan.van.position.z,a:squadVan.van.rotation.y,label:response(w.wanted).label}:null
   const active=units.length>0||!!van
   if(!active&&!chaseSent)return
@@ -248,6 +250,7 @@ function shoot(){
   let length=68,target
   const targets=w.others.filter(q=>w.game?(w.game.enemy?.(q.id)??true):!q.chill)
   if(!w.game)targets.push(...officers.map(o=>o.position))
+  if(!w.game)for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
   if(w.game?.bot)targets.push(w.game.bot())
   for(const q of targets){
     if(!q)continue
@@ -270,16 +273,27 @@ function shoot(){
   if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
   else if(target){
-    const hit=officers.find(o=>o.position===target)
-    if(!hit)return
-    // An officer takes several hits. The fallen one stays on the ground for a while.
-    hit.userData.hp--
-    if(hit.userData.hp>0)return toast('Hit · '+hit.userData.label+' '+hit.userData.hp+'/'+hit.userData.lives)
-    const q=hit.position
-    placeBody({x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3})
-    dispose(hit);officers=officers.filter(o=>o!==hit);stats.money+=3
-    if(!officers.length)policeReturn=elapsed+6
+    // A mirror of another player's officer: the hit goes to the client that
+    // runs that chase, and the next chase report shows the result to everyone.
+    for(const [owner,mirror] of chases){
+      const o=mirror.officers.find(o=>o.position===target)
+      if(o){net.emit({officerHit:{owner,id:o.userData.target.id}});toast('Hit · '+o.userData.label);return}
+    }
+    hitOfficer(allOfficers().find(o=>o.position===target),true)
   }
+}
+const allOfficers=()=>officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
+// One hit on an officer of this client's chase. An officer takes several
+// hits; the fallen one stays on the ground for a while.
+function hitOfficer(hit,mine){
+  if(!hit)return
+  hit.userData.hp--
+  if(hit.userData.hp>0){if(mine)toast('Hit · '+hit.userData.label+' '+hit.userData.hp+'/'+hit.userData.lives);return}
+  const q=hit.position
+  placeBody({x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3})
+  dispose(hit);officers=officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
+  if(mine)stats.money+=3
+  if(!officers.length)policeReturn=elapsed+6
 }
 function updateBar(o,hp){
   if(o.hp===hp)return
@@ -656,7 +670,7 @@ function move(dt){
     p.y=2;vy=Math.min(0,vy)
   }
 }
-let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null
+let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0
 const nearestOfficer=()=>officers.reduce((best,o)=>!best||distance(o.position)<distance(best.position)?o:best,null)
 // After a chase the officers calm down and walk back to the station and the
 // squad van drives there. They vanish at the station or once out of sight.
@@ -682,7 +696,7 @@ function spawnSquad(x,z){
   for(let i=officers.length;i<unit.officers;i++){
     const o=person(outside,3),a=i*2.1,spread=i?1.4:0
     o.position.set(x+Math.sin(a)*spread,floor(x,z),z+Math.cos(a)*spread)
-    Object.assign(o.userData,{hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
+    Object.assign(o.userData,{id:++officerSerial,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
     if(unit.van)box(o,0x1a1c22,0,1.32,0,.56,.5,.36)
     sign(o,unit.label,0,2.5,0,1.85,.45,unit.van?'#15171c':'#1851a9','#fff',true)
     officers.push(o)
