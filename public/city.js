@@ -331,11 +331,17 @@ function roads(t,heightAt,stolen){
           if(walk&&seed%2===0){
             const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
             const trail=sampler(walkerPath(legs,1.1),pace)
+            // A petted animal stops until `until` and wriggles instead of walking.
+            const friend={actor:pet,kind,until:0,held:0,last:null}
+            t.animals.push(friend)
             t.traffic.push(time=>{
-              const {x:X,z:Z,heading}=trail.at(time+offset/pace+40)
+              if(friend.last!==null&&time<friend.until)friend.held+=time-friend.last
+              friend.last=time
+              const clock=time-friend.held
+              const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               pet.userData.ground=heightAt(X,Z)+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+Math.PI
-              pet.userData.animate(time*pace*6)
+              pet.userData.animate(time<friend.until?Math.sin(time*14)*.5:clock*pace*6)
             })
           }
         }
@@ -361,7 +367,7 @@ export function city(root,plugins){
   const heightAt=(x,z)=>current(x,z)?.height(x,z)||0
   function rebuild(t){
     if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[]})
+    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[],animals:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     // The ground follows the elevation model alone; bridge decks only lift what stands on them.
@@ -385,7 +391,7 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,ways:[],rails:[],labels:[],names:[],traffic:[],cars:[],walkers:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,ways:[],rails:[],labels:[],names:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)

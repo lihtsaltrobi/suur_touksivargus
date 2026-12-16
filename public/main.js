@@ -404,6 +404,11 @@ function interact(){
   })
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
   if(game)return w.prompt('E',game.manifest.name,()=>enter(game))
+  const friend=[...town.tiles.values()].flatMap(t=>t.animals).find(a=>(a.kind==='cat'||a.kind==='dog')&&distance(a.actor.position)<1.6)
+  if(friend)return w.prompt('E','Pet the '+friend.kind,()=>{
+    friend.until=net.now()/1000+3
+    toast(friend.kind==='cat'?'Purr':'Woof')
+  })
   const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&distance(c.actor.position)<3)
   if(passing.length)return w.prompt('E','Steal car',()=>steal(passing[0]))
   const v=rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
