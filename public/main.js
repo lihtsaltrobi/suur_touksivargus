@@ -26,6 +26,7 @@ import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation} from './police.js'
 import {courier,workshop} from './jobs.js'
 import {wrecks} from './wreck.js'
+import {rammed,harm,reach,burnSeconds} from './fuel.js'
 import {weather} from './weather.js'
 import {separate} from './spacing.js'
 import {cityMinutes,daylightAt} from './clock.js'
@@ -72,7 +73,7 @@ const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
 const stats=arm({health:100,money:250,ammo:90})
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 const outside=group(scene),town=city(outside,plugins)
-const wreck=wrecks(outside,sound.thud)
+const wreck=wrecks(outside,sound.thud,sound.boom)
 await join({p,scene,town,renderer,camera,sun})
 const net=connect(p,receive,receiveContact,toast)
 const drawTags=paintWalls(outside,net)
@@ -83,7 +84,7 @@ let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pit
 // Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
 let shoulder=.135,aimSide=0
 // Holding the right button: zoom eases between 0 and 1, sight is the line under the crosshair.
-let aimHeld=false,zoom=0,heat=0,kicked=0,sight={y:0,drop:0}
+let aimHeld=false,zoom=0,heat=0,kicked=0,sight={y:0,drop:0},shake=0
 const aiming=()=>aimHeld&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!rescue&&!w.game?.manifest.peaceful
 const steady=()=>aiming()&&zoom>.5
 // The chosen weapon counts in the city. Minigames always use the pistol.
@@ -151,6 +152,7 @@ function receive(e,by){
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
+  if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))blast(e.fuel,by)
   if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,elapsed)}
   if(e.act==='spray'&&!w.game)acts.spray(actors.get(by),elapsed)
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
@@ -413,11 +415,39 @@ function blast([x,y,z],by){
 }
 // A shot walker goes down where they stand: everyone gets the body and the
 // walker stays off the street for a while.
-function shootWalker({actor,look,profile,id}){
+function shootWalker({actor,look,profile,id},quiet){
   const q=actor.position,body={x:q.x,y:q.y,z:q.z,a:actor.rotation.y,look,profile},until=net.now()/1000+25
   placeBody(body);town.fell(id,until)
   net.emit({npc:{id,body,until}})
-  toast('Hit · Pedestrian')
+  if(!quiet)toast('Hit · Pedestrian')
+}
+// A petrol pump rammed at speed goes up. Every client draws the fireball and
+// burns the island, and hurts its own player if close. The driver's client
+// knocks down its walkers and officers, wrecks the ride and draws the police.
+function blast({x,y,z,id},by){
+  const mine=by===net.id,d=Math.hypot(p.x-x,p.z-z)
+  town.burn(id,net.now()/1000+burnSeconds)
+  wreck.burst({x,y,z},p,elapsed,true)
+  shake=Math.max(shake,1.1*(1-d/70))
+  if(mine){
+    net.emit({fuel:{x,y,z,id}})
+    if(enclosed(p.ride)){p.wear=3;p.speed=0;toast('Wrecked · E to get out')}
+    else if(p.ride)dismount(true)
+  }
+  const amount=harm(d)
+  if(amount&&(mine||!p.chill)&&!down()){
+    if(!p.ride&&d<reach*.7)p.fall=net.now()
+    damage(Math.round(amount*(enclosed(p.ride)?.5:1)),mine?null:by,'Explosion')
+  }
+  if(!mine)return
+  offend(crimes.arson);offend(crimes.arson)
+  const near=q=>Math.hypot(q.x-x,q.z-z)<reach
+  for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&near(walker.actor.position))shootWalker(walker,true)
+  for(const o of allOfficers())if(near(o.position)){
+    const away=Math.atan2(x-o.position.x,z-o.position.z)
+    for(let k=0;k<2&&o.userData.hp>0;k++)hitOfficer(o,false,k?null:away)
+  }
+  for(const [owner,mirror] of chases)for(const o of mirror.officers)if(near(o.position))net.emit({officerHit:{owner,id:o.userData.target.id,knock:Math.atan2(x-o.position.x,z-o.position.z)}})
 }
 const allOfficers=()=>officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
 // One hit on an officer of this client's chase. An officer takes several
@@ -785,6 +815,8 @@ function ride(dt,forward,steer,brake){
     }
   })
   sound.thud(impact)
+  const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
+  if(pump)return blast(pump,net.id)
   if(impact>6){
     if(!enclosed(p.ride))dismount(true)
     else{
@@ -1204,6 +1236,10 @@ function view(minutes,dt){
   if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,3.8)
   camera.position.set(p.x+vx*d,y,p.z+vz*d)
   camera.rotation.set(-pitch,yaw,0,'YXZ')
+  if(shake>.01){
+    camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake*.6
+    shake*=Math.exp(-dt*2.4)
+  }else shake=0
   // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.
   if(w.game?.manifest.firstPerson&&!p.ride){d=0;camera.position.set(p.x,p.y+1.6,p.z);camera.rotation.set(-Math.atan(pitch-.126)-.029,yaw,0,'YXZ')}
   aimSide=p.ride?0:shoulder*d

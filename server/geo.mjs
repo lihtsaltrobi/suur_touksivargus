@@ -34,6 +34,17 @@ for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',im
     }
   }
 }
+// Petrol stations from OSM amenity=fuel, as [x,z,angle,islands] in every tile
+// within reach of the forecourt, so footprints at a seam make way too.
+const pumps=new Map()
+for(const [lon,lat,deg,islands] of JSON.parse(readFileSync(new URL('./fuel.json',import.meta.url))).stations){
+  const [x,z]=project([lon,lat]),keys=new Set()
+  for(const dx of [-40,40])for(const dz of [-40,40])keys.add(Math.round((x+dx)/300)+','+Math.round((z+dz)/300))
+  for(const key of keys){
+    if(!pumps.has(key))pumps.set(key,[])
+    pumps.get(key).push([Math.round(x*10)/10,Math.round(z*10)/10,Math.round(-deg*Math.PI/.18)/1000,islands])
+  }
+}
 // Only the index stays in memory. Inflate one 300 m tile on demand.
 const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
 const cities=await open(new URL('./cities.bin',import.meta.url))
@@ -116,6 +127,7 @@ export async function data(type,i,j){
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
+    tile.fuel=pumps.get(i+','+j)||[]
     return tile
   }
   return once('l'+[i,j],async()=>{

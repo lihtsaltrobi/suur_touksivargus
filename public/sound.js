@@ -122,6 +122,23 @@ export function thud(strength){
     burst(length,filter);osc.start(t);osc.stop(t+length+.05)
   }catch{}
 }
+// An explosion is a long low roar of noise over a sine that sinks from 90 to 28 Hz, fading with distance.
+export const boomLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/220)/(1+Math.abs(metres)/40):0
+export function boom(metres){
+  const level=boomLevel(metres)
+  if(!level)return
+  state.thuds++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator()
+    filter.type='lowpass';filter.frequency.setValueAtTime(900,t);filter.frequency.exponentialRampToValueAtTime(120,t+1.6)
+    osc.frequency.setValueAtTime(90,t);osc.frequency.exponentialRampToValueAtTime(28,t+1.2)
+    envelope(gain.gain,t,1.1*level,2.2,.01)
+    filter.connect(gain);osc.connect(gain);gain.connect(master)
+    const src=ctx.createBufferSource()
+    src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+2.3);osc.start(t);osc.stop(t+1.3)
+  }catch{}
+}
 // A shot is band-passed noise at 1.8 kHz for 140 ms with a 160 to 60 Hz body, fading with distance.
 export function shot(metres,tone=1){
   const level=shotLevel(metres)

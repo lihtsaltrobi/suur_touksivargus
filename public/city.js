@@ -7,6 +7,7 @@ import {network,edgeBetween,walk as route,carPath,walkerPath,sampler,bodywork} f
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
+import {station as fuelStation,covers,show} from './fuel.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {balta,covered,excluded} from './balta.js'
@@ -58,6 +59,11 @@ function footprint(tile,{line,h}){
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
   // Hand-built models stand in for the generic blocks around Balti jaam.
   if(excluded(line))return
+  // A low canopy or kiosk on a mapped forecourt gives way to the drawn petrol station.
+  if(h<12&&tile.fuel?.length){
+    const u=line.reduce((a,p)=>a+p[0],0)/line.length,v=line.reduce((a,p)=>a+p[1],0)/line.length
+    if(tile.fuel.some(f=>covers(f,u,v)))return
+  }
   const y=terrain(tile,x,z)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   const building={line,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
@@ -401,7 +407,7 @@ export function city(root,plugins){
   function rebuild(t){
     const start=performance.now()
     if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[],animals:[]})
+    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     // The ground follows the elevation model alone; bridge decks only lift what stands on them.
@@ -423,12 +429,14 @@ export function city(root,plugins){
     landmark(t,738,-565,124,'Oleviste')
     balta(t)
     t.blocks?.forEach(b=>footprint(t,b))
+    // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
+    for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
     roads(t,heightAt,stolen,fallen);t.faces.finish(t.g);delete t.faces;batch(t.g)
     t.built=performance.now();t.buildMs=t.built-start
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],labels:[],names:[],places:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -444,7 +452,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'){t.rails=d.rails||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.places=d.places||[]}
+        if(layer==='tile'){t.rails=d.rails||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.places=d.places||[]}
         if(layer==='tile'&&!t.osm){
           t.ways=d.ways
           if(d.blocks&&!t.lod)t.blocks=d.blocks
@@ -472,10 +480,19 @@ export function city(root,plugins){
   const stolen=new Set()
   // Walkers shot down, by id, with the time they get back on the streets.
   const fallen=new Map()
+  // Burned pump islands, by id, with the time they are back in service.
+  const burned=new Map()
+  let clock=0
+  const pumps=id=>[...tiles.values()].flatMap(t=>t.pumps).filter(q=>q.id===id)
   return {tiles,current,water:(x,z)=>inBay(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
+    },
+    burned,
+    burn(id,until){
+      burned.set(id,until)
+      for(const q of pumps(id))show(q,true)
     },
     fell(id,until){
       fallen.set(id,until)
@@ -499,6 +516,8 @@ export function city(root,plugins){
     update(x,z,time,players=[],horn){
       tide.value=time%4096
       const i=Math.round(x/300),j=Math.round(z/300)
+      clock=time
+      for(const [id,until] of burned)if(time>=until){burned.delete(id);for(const q of pumps(id))show(q,false)}
       for(const [key,t] of tiles){
         if(Math.abs(t.x-300*i)>300||Math.abs(t.z-300*j)>300){
           t.controller.abort();clearTimeout(t.settle);t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);t.img?.close();tiles.delete(key)
