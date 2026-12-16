@@ -37,11 +37,13 @@ test('vehicles collide with each other and wrecks cannot drive',()=>{
 test('fall poses settle near the ground and recover to a standing pose',()=>{
   const actor=person(new T.Group())
   const pose=tumble(),head=new T.Vector3(0,1.8,0)
+  actor.updateMatrixWorld(true)
+  const standing=actor.userData.joints.body.localToWorld(head.clone())
   const {body}=actor.userData.joints
   pose(actor,.87)
   assert.ok(body.localToWorld(head.clone()).y<.65)
   pose(actor,1.65)
-  assert.ok(body.localToWorld(head.clone()).distanceTo(head)<.001)
+  assert.ok(body.localToWorld(head.clone()).distanceTo(standing)<.001)
 })
 
 test('steering, coasting, braking and reverse depend on wheel speed',()=>{

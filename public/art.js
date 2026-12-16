@@ -140,7 +140,9 @@ export function pedestrian(g,look,profile={}){
 }
 export function person(g,look=0,profile={}){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
+  // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
   const o=group(g),coat=colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??look]
+  o.scale.setScalar(.9)
   const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],denim=0x38354b,trim=0x282639
   if(woman)o.scale.set(.93,.95,.97)
   const legs=[],arms=[],shins=[],body=group(o)
