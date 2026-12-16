@@ -1,4 +1,4 @@
-import {dyes,hats,jewelFor} from './appearance.js'
+import {dyes,hats,jewelFor,kits,brawn} from './appearance.js'
 import * as T from './vendor/three.module.min.js'
 import {wheelSpots} from './tyres.js'
 export {T}
@@ -143,15 +143,17 @@ export function pedestrian(g,look,profile={}){
 }
 export function person(g,look=0,profile={}){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
-  const outfit=profile.outfit??0,bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
+  // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
+  const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
+  const outfit=kit?0:profile.outfit??0,bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
   // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
-  const o=group(g),coat=colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??look]
+  const o=group(g),coat=kit?kit[1]:colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??look]
   o.scale.setScalar(.9)
   const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],denim=0x38354b,trim=0x282639
   if(woman)o.scale.set(.93,.95,.97)
   // Outfits: 0 hoodie and jeans, 1 dress, 2 skirt and top, 3 long coat, 4 jumpsuit.
   // The jacket colour stays the main colour so players still tell each other apart.
-  const hoodie=!outfit,bare=outfit===1||outfit===2,leggy=[denim,skin,0x2b2433,denim,coat][outfit]
+  const hoodie=!outfit&&!kit,bare=outfit===1||outfit===2,leggy=kit?kit[2]:[denim,skin,0x2b2433,denim,coat][outfit]
   const shoe=bare?0x2b2433:0xd13637
   const legs=[],arms=[],forearms=[],shins=[],body=group(o)
   for(const d of [-1,1]){
@@ -169,13 +171,13 @@ export function person(g,look=0,profile={}){
     form(shin,bare?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
     if(!bare)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
     // B854: the elbow sits halfway down the arm so a guard can bring the fists up to the face.
-    const arm=group(body,d*.268,1.455,0);arms.push(arm)
+    const arm=group(body,d*.268*(1+(bulk-1)*.5),1.455,0);arms.push(arm)
     const fore=group(arm,0,-.31,0);forearms.push(fore)
     // The dress and the top have short sleeves.
-    if(bare){
+    if(bare||tank){
       form(arm,skin,[[-.33,.16,.17,.02],[-.25,.17,.17,.03]])
       form(fore,skin,[[-.255,.13,.14,-.045],[-.212,.17,.18,-.025],[-.08,.15,.17,.012],[.03,.16,.17,.02]])
-      form(arm,coat,[[-.3,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+      form(arm,tank?skin:coat,[[-.3,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
       orb(fore,skin,0,0,.02,.15,.15,.16)
     }else{
       form(arm,coat,[[-.33,.222,.21,.04],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
@@ -185,9 +187,12 @@ export function person(g,look=0,profile={}){
     }
     orb(fore,skin,0,-.342,-.065,.125,.196,.137)
     orb(fore,skin,-d*.04,-.328,-.119,.062,.105,.067)
+    // Thicker about the bone only (x and z), so the arm keeps its length and its joints.
+    if(bulk>1)for(const m of [...arm.children,...fore.children])if(m.isMesh){m.scale.x*=bulk;m.scale.z*=bulk}
     orb(body,skin,d*.156,1.733,0,.07,.111,.084)
   }
-  const torso=woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]]
+  const torso=(woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]])
+    .map(([y,w,d])=>y>1.2?[y,w*bulk,d*(1+(bulk-1)*.7)]:[y,w,d])
   if(outfit===1){
     form(body,coat,[[.47,.84,.66],[.6,.74,.58],[.8,.6,.43],...torso.slice(1)],10)
     form(body,white,[[.45,.86,.68],[.48,.85,.67]],10)

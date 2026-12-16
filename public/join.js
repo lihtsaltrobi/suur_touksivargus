@@ -1,6 +1,6 @@
 import {colors,person,vehicle,dispose,group} from './art.js'
 import {appearance,wear,jewelFor} from './appearance.js'
-import {hairFields,saveProfile} from './hair.js'
+import {hairFields,saveProfile,gymLook} from './hair.js'
 import {local} from './city.js'
 
 // The actual world and models double as the character preview. Only connect
@@ -24,7 +24,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   // A session resume (resume.js) with a saved name skips the screen and keeps the saved profile. True means skipped.
   const saved=input.value.trim().replace(/\s+/g,' ')
   if(skip&&saved){
-    p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex]))}
+    p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex])),...gymLook(saved)}
     form.remove();document.body.classList.remove('joining');return true
   }
   const stage=group(scene)
@@ -90,6 +90,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
         localStorage.setItem('look',String(p.look))
       }catch{}
       saveProfile(p.profile)
+      Object.assign(p.profile,gymLook(name))
       resolve()
     }
   })

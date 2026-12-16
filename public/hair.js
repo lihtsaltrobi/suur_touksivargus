@@ -1,5 +1,5 @@
 import {T,person,dispose} from './art.js'
-import {cuts,dyes} from './appearance.js'
+import {cuts,dyes,gymFields} from './appearance.js'
 
 export function hairFields(form,profile){
   const {hair}=form.elements
@@ -19,6 +19,15 @@ export function hairFields(form,profile){
 export function saveProfile(profile){
   try{localStorage.setItem('appearance',JSON.stringify(profile))}catch{}
 }
+// B863: workouts and gym clothes, kept per player name in this browser: {[name]:{n,kit,keep}}.
+export function gymRecord(name){
+  try{return JSON.parse(localStorage.getItem('gym'))?.[name]||{n:0,kit:0,keep:false}}catch{return {n:0,kit:0,keep:false}}
+}
+export function saveGym(name,rec){
+  try{const all=JSON.parse(localStorage.getItem('gym'))||{};all[name]=rec;localStorage.setItem('gym',JSON.stringify(all))}catch{}
+}
+// The look the city sees: the workout count always, the clothes only if the player kept them on.
+export const gymLook=name=>{const r=gymRecord(name);return gymFields({gym:r.n,kit:r.keep?r.kit:0})}
 
 // Draw the two views only when the selection changes. The world renders
 // immediately afterwards using the same WebGL context.
