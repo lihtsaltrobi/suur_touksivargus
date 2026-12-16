@@ -1,5 +1,6 @@
 import {validLayout} from '../public/plugins/home/layout.js'
 import {vehicles} from '../public/motion.js'
+import {validTable} from '../public/plugins/poker/rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.
 export function bounded(value,depth=0){
@@ -26,5 +27,7 @@ export function validState(room,v){
   if(room==='horse')return Number.isSafeInteger(v.turn)&&(!v.challenge||v.attempt)&&
     (!v.attempt||point(v.attempt)&&[v.attempt.X,v.attempt.Z,v.attempt.t,v.attempt.by].every(Number.isFinite))&&
     (!v.scores||Object.values(v.scores).every(Number.isSafeInteger))
+  // Poker: one table under g, every field whitelisted and typed (rules.js), since the table HUD shows it to everyone seated.
+  if(room==='poker')return Object.keys(v).every(k=>k==='g')&&(v.g===undefined||validTable(v.g))
   return true
 }

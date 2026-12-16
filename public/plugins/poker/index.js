@@ -1,7 +1,7 @@
 import {T,box,cyl,sign,person,group,dispose,ink} from '../../art.js'
 import {solid} from '../../city.js'
-import {SB,BB,BUY,TURN,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName} from './rules.js'
-import {mount,render,label} from './panel.js'
+import {SB,BB,BUY,TURN,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
+import {mount,render,label,esc,num} from './panel.js'
 export const manifest={name:'Pokker',at:[10.5,-22],color:0x1fa35a,peaceful:true}
 // Seats ring the table. A seated player stands at the ring facing the centre, so p.a is the seat angle.
 const RING=2.65,BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREETS=['','','','Flop','Turn','River']
@@ -12,7 +12,6 @@ const mySeat=g=>seatList(g).find(s=>g.seats[s].id===w.net.id)??-1
 const nameOf=(g,s)=>{const id=g.seats[s]?.id??g.h?.p[s]?.id;return typeof id==='string'?BOTS[s]:id==null?'Seat '+(s+1):w.name(id)}
 // "You" for this player in the HUD, the name otherwise.
 const you=(g,s)=>s===mySeat(g)||g.h?.p[s]?.id===w.net.id?'You':nameOf(g,s)
-const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const say=(g,s,verb,more='')=>{const n=you(g,s);return '<b>'+esc(n)+'</b> '+verb+(n==='You'?'':'s')+more}
 function note(t){log.push(t);if(log.length>8)log.shift()}
 // The log line for each change between two tables: actions, new streets, results. Missed in-between states are skipped.
@@ -20,7 +19,7 @@ function events(a,b){
   const x=a?.h,y=b.h
   if(!y)return
   if(!x||x.n!==y.n){
-    if(y.st<4){const [sb,bb]=blinds(y.order,y.btn);note('<span class="gold">Hand '+y.n+'</span> · blinds '+esc(you(b,sb))+' €'+SB+', '+esc(you(b,bb))+' €'+BB)}
+    if(y.st<4){const [sb,bb]=blinds(y.order,y.btn);note('<span class="gold">Hand '+num(y.n)+'</span> · blinds '+esc(you(b,sb))+' €'+SB+', '+esc(you(b,bb))+' €'+BB)}
     if(y.st<4||!x)return
   }
   for(const s of y.order){
@@ -28,13 +27,13 @@ function events(a,b){
     if(!p||!q||x.st>3)continue
     if(q.f&&!p.f)note(say(b,s,a.seats[s]&&!b.seats[s]?'leave':'fold'))
     else if(s===x.turn&&!q.f&&(y.turn!==x.turn||y.st!==x.st)){
-      const d=q.in-p.in,to=p.bet+d,all=q.a&&!p.a?' · all-in':''
+      const d=num(q.in-p.in),to=num(p.bet+d),all=q.a&&!p.a?' · all-in':''
       note(!d?say(b,s,'check'):to>x.cur?x.cur?say(b,s,'raise',' to €'+to+all):say(b,s,'bet',' €'+to+all):say(b,s,'call',' €'+d+all))
     }
   }
   if(y.b>x.b)note('<span class="gold">'+(y.b-x.b>1&&y.b>3?'Board runs out':STREETS[y.b])+'</span> '+board(y).slice(x.b).map(label).join(' '))
   if(y.st===4&&x.st<4){
-    for(const [s,n] of Object.entries(y.end.win))note(say(b,+s,'win',' <span class="gold">€'+n+'</span>'+(y.end.show.length?' with '+handName([...hole(y,+s),...board(y)]).toLowerCase():'')))
+    for(const [s,n] of Object.entries(y.end.win))note(say(b,+s,'win',' <span class="gold">€'+num(n)+'</span>'+(y.end.show.length?' with '+handName([...hole(y,+s),...board(y)]).toLowerCase():'')))
   }
 }
 export function enter(world){
@@ -58,14 +57,14 @@ export function enter(world){
 }
 function done(){busy=false;pending=0}
 function sitDown(quiet){
-  const g=w.state.g||empty(),chips=Math.min(BUY,w.stats.money),seat=free(g)[0]
+  const g=w.state.g||empty(),chips=Math.floor(Math.min(BUY,w.stats.money)),seat=free(g)[0]
   if(busy||seated||mySeat(g)>=0)return
   if(chips<BB||seat==null){auto=0;return quiet||w.toast(chips<BB?'Need €'+BB+' to sit down':'The table is full')}
   busy=true
   w.change({g:sit(g,seat,w.net.id,chips,w.now())},()=>{
     done();seated=true;auto=0;myId=w.net.id;w.stats.money-=chips
     const [x,z]=spot(seat);w.warp(x,z,angle(seat))
-    buy=chips;note('<b>You</b> buy in for €'+chips)
+    buy=chips;note('<b>You</b> buy in for €'+num(chips))
   },done)
 }
 // Retry against the newest table after a revision conflict, as long as it is still this player's turn.
@@ -212,7 +211,8 @@ function syncBots(g){
   }
 }
 export function tick(){
-  const now=w.now(),g=w.state.g||empty(),h=g.h,mine=mySeat(g)
+  // A table the server would refuse is never drawn (it validates the same shape before sharing it).
+  const now=w.now(),g=validTable(w.state.g)?w.state.g:empty(),h=g.h,mine=mySeat(g)
   for(const id of w.members)lastSeen.set(id,now)
   // A seat left over from an earlier visit was paid out when that visit ended, so it is freed without paying again.
   if(mine>=0&&!seated&&!busy){busy=true;w.change({g:leave(g,mine,now)},done,done)}

@@ -2,10 +2,14 @@
 // so a button under the mouse survives the frame loop. Countdowns update in place every frame.
 import {SB,BB,BUY,TURN,seatList,legal,hole,board,blinds,handName,draws} from './rules.js'
 const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREET=['Pre-flop','Flop','Turn','River','Showdown']
-const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
-const card=c=>c?'<i class="c'+('hd'.includes(c[1])?' red':'')+'"><span>'+(c[0]==='T'?'10':c[0])+'</span><b>'+SUIT[c[1]]+'</b></i>':'<i class="c none"></i>'
+// Shared table values never reach innerHTML as given: text is escaped, numbers pass num, cards come from a fixed lookup.
+export const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+export const num=x=>Number.isFinite(Number(x))?Math.floor(Number(x)):0
+const RANK={2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',T:'10',J:'J',Q:'Q',K:'K',A:'A'}
+const known=c=>typeof c==='string'&&c.length===2&&Object.hasOwn(RANK,c[0])&&Object.hasOwn(SUIT,c[1])
+const card=c=>known(c)?'<i class="c'+('hd'.includes(c[1])?' red':'')+'"><span>'+RANK[c[0]]+'</span><b>'+SUIT[c[1]]+'</b></i>':'<i class="c none"></i>'
 const key=(k,t)=>'<kbd>'+k+'</kbd>'+t
-export const label=c=>(c[0]==='T'?'10':c[0])+SUIT[c[1]]
+export const label=c=>known(c)?RANK[c[0]]+SUIT[c[1]]:'?'
 const CSS=`
 body.pk-on #toast{bottom:auto;top:44%}
 #pk{position:fixed;inset:0;z-index:1;pointer-events:none;font:800 14px DM,Arial;color:#fff;--cw:46px}
@@ -140,14 +144,14 @@ export function mount(command){
 // v: {g,mine,now,size,name(s),you(s),money,locked,intro,log,wait} where wait is the time the next deal is due, if known.
 export function render(ui,v){
   const {g,mine,now}=v,h=g.h,live=h&&h.st<4,p=h?.p[mine],st=g.seats[mine]
-  const time=(end,span)=>'<i class="bar" data-end="'+end+'"'+(span?' data-span="'+span+'"':'')+'></i>'
-  const secs=end=>'<span data-end="'+end+'"></span>'
+  const time=(end,span)=>'<i class="bar" data-end="'+num(end)+'"'+(span?' data-span="'+num(span)+'"':'')+'></i>'
+  const secs=end=>'<span data-end="'+num(end)+'"></span>'
   // Board: street, five slots, pot with side pots.
   if(h){
-    const total=h.order.reduce((n,s)=>n+h.p[s].in,0),list=sidePots(h)
+    const total=num(h.order.reduce((n,s)=>n+num(h.p[s]?.in),0)),list=sidePots(h).map(num)
     const side=live&&list.length>1?'<small>Main €'+list[0]+list.slice(1).map(x=>' · Side €'+x).join('')+'</small>':''
-    const won=Object.values(h.end?.win||{}).reduce((n,x)=>n+x,0)
-    ui.set('board','<div class="street"><b>'+STREET[h.st]+'</b><span>Hand '+h.n+'</span><span>Blinds €'+SB+'/€'+BB+'</span></div>'+
+    const won=num(Object.values(h.end?.win||{}).reduce((n,x)=>n+num(x),0))
+    ui.set('board','<div class="street"><b>'+(STREET[num(h.st)]||'')+'</b><span>Hand '+num(h.n)+'</span><span>Blinds €'+SB+'/€'+BB+'</span></div>'+
       '<div class="cards">'+Array.from({length:5},(_,i)=>card(board(h)[i])).join('')+'</div>'+
       '<div class="pot">'+(live?'Pot <span class="gold">€'+total+'</span>'+side:'Pot <span class="gold">€'+won+'</span> paid out')+'</div>')
   }else ui.set('board','<div class="street"><b>Pokker</b><span>No-limit hold\'em</span><span>Blinds €'+SB+'/€'+BB+'</span></div>'+
@@ -156,21 +160,21 @@ export function render(ui,v){
   const all=[...new Set([...seatList(g),...(h?h.order:[])])].sort((a,b)=>a-b)
   const [sb,bb]=h?blinds(h.order,h.btn):[]
   ui.set('seats',all.map(s=>{
-    const q=h?.p[s],seat=g.seats[s],turn=live&&h.turn===s,won=h?.end?.win[s]
+    const q=h?.p[s],seat=g.seats[s],turn=live&&h.turn===s,won=num(h?.end?.win[s])
     const state=!seat?'Left':!q&&live?'Next hand':!q?'':live&&q.f?'Folded':q.a&&live?'All-in':turn?secs(h.at+TURN):won?'Won €'+won:h?.end&&q.f?'Folded':''
     const tags=(h&&s===h.btn?'<span class="tag d">D</span>':'')+(h&&s===sb?'<span class="tag sb">SB</span>':'')+(h&&s===bb?'<span class="tag bb">BB</span>':'')
     const cls='seat'+(s===mine?' me':'')+(turn?' turn':'')+(q?.f?' fold':'')+(!seat||!q&&live?' out':'')+(won?' won':'')
     return '<li class="'+cls+'"><div class="n">'+tags+'<b>'+esc(v.name(s))+'</b>'+(typeof (seat||q)?.id==='string'?'<span class="tag">BOT</span>':'')+
-      '</div><div class="s"><span>€'+(seat?.s??0)+'</span>'+(live&&q?.bet?'<span class="bet"><i>bet </i>€'+q.bet+'</span>':'')+'<span class="st">'+state+'</span></div>'+
+      '</div><div class="s"><span>€'+num(seat?.s)+'</span>'+(live&&q?.bet?'<span class="bet"><i>bet </i>€'+num(q.bet)+'</span>':'')+'<span class="st">'+state+'</span></div>'+
       (turn?time(h.at+TURN):'')+'</li>'
   }).join(''))
   ui.set('log',v.log.slice(-4).map(t=>'<li>'+t+'</li>').join(''))
   // Note: hand result, the first-visit explanation or nothing.
   if(h?.end){
     const shown=h.end.show.map(s=>{const cs=[...hole(h,s),...board(h)];return '<div class="'+(h.end.win[s]?'won':'')+'"><b>'+esc(v.you(s))+'</b><span class="cards">'+hole(h,s).map(card).join('')+'</span>'+handName(cs)+'</div>'}).join('')
-    const lines=Object.entries(h.end.win).map(([s,x])=>esc(v.you(+s))+(+s===mine?' win':' wins')+' <span class="gold">€'+x+'</span>'+(h.end.show.length?' with '+handName([...hole(h,+s),...board(h)]).toLowerCase():''))
+    const lines=Object.entries(h.end.win).map(([s,x])=>esc(v.you(+s))+(+s===mine?' win':' wins')+' <span class="gold">€'+num(x)+'</span>'+(h.end.show.length?' with '+handName([...hole(h,+s),...board(h)]).toLowerCase():''))
     ui.set('note','<h3>'+(lines.join(' · ')||'Hand over')+'</h3>'+(h.end.show.length?'<div class="shown">'+shown+'</div>':'<div class="dim">Everyone else folded</div>'),'note panel'+(h.end.win[mine]?' win':''))
-  }else if(v.intro&&st)ui.set('note','<h3>Welcome to Pokker</h3>You bought in for €'+(v.buy||BUY)+' · blinds €'+SB+'/€'+BB+' · '+TURN/1000+' s per turn.<br>Use the buttons or keys on your turn. '+key('X','')+' leaves and cashes out your chips.','note panel')
+  }else if(v.intro&&st)ui.set('note','<h3>Welcome to Pokker</h3>You bought in for €'+num(v.buy||BUY)+' · blinds €'+SB+'/€'+BB+' · '+TURN/1000+' s per turn.<br>Use the buttons or keys on your turn. '+key('X','')+' leaves and cashes out your chips.','note panel')
   else if(!st&&!live)ui.set('note','<h3>Pokker · no-limit hold\'em</h3>Buy-in €'+BUY+' (or all your money if less) · blinds €'+SB+'/€'+BB+'.<br>'+key('X','')+' leaves the table and cashes out the chips in front of you.','note panel')
   else ui.set('note','')
   // Your cards and money.
@@ -178,11 +182,12 @@ export function render(ui,v){
     const mine2=p&&h?hole(h,mine):[],cs=[...mine2,...(h?board(h):[])]
     const hand=p&&!p.f?handName(cs)+(live&&draws(cs)?'<small>'+draws(cs)+'</small>':''):p?.f?'Folded':''
     ui.set('hold',(p?'<div class="cards">'+mine2.map(card).join('')+'</div>':'')+'<div><div class="hand">'+(hand||(live?'Dealt in next hand':'Cards come with the next hand'))+'</div>'+
-      '<div class="money">Stack <b>€'+(st?.s??0)+'</b>'+(live&&p?.bet?' · Bet <b>€'+p.bet+'</b>':'')+(live&&p?.in?' · In pot <b>€'+p.in+'</b>':'')+'</div></div>','hold panel'+(p?.f?' fold':''))
+      '<div class="money">Stack <b>€'+num(st?.s)+'</b>'+(live&&p?.bet?' · Bet <b>€'+num(p.bet)+'</b>':'')+(live&&p?.in?' · In pot <b>€'+num(p.in)+'</b>':'')+'</div></div>','hold panel'+(p?.f?' fold':''))
   }else ui.set('hold','')
   // Actions on your turn, otherwise what the table is waiting for.
   if(live&&p&&h.turn===mine){
-    const L=legal(g,mine),max=p.bet+L.stack,pick=Math.min(v.size,L.sizes.length-1),raise=L.sizes[pick]
+    const L0=legal(g,mine),L={toCall:num(L0.toCall),stack:num(L0.stack),sizes:L0.sizes.map(num)}
+    const max=num(p.bet)+L.stack,pick=Math.max(0,Math.min(num(v.size),L.sizes.length-1)),raise=L.sizes[pick]
     const names=L.sizes.map((x,i)=>x===max?'All-in':i?'Pot':'Min')
     const call=L.toCall?(L.toCall>=L.stack?'All-in €'+L.toCall:'Call €'+L.toCall):'Check'
     ui.set('act',time(h.at+TURN)+'<div class="wait" style="padding:0 0 8px">Your turn · '+secs(h.at+TURN)+(L.toCall?' · <b>€'+L.toCall+'</b> to call':'')+'</div>'+
@@ -194,6 +199,6 @@ export function render(ui,v){
     ui.set('act','<div class="wait">'+(p.f?'You folded · ':p.a?'You are all-in · ':'')+'Waiting for <b>'+esc(who)+'</b> · '+secs(h.at+TURN)+'</div>'+time(h.at+TURN),'act panel')
   }else if(st&&live)ui.set('act','<div class="wait">Hand in progress · you are dealt in from the next hand</div>','act panel')
   else if(st)ui.set('act','<div class="wait">'+(v.wait?(h?.end?'Next hand in ':v.bots?'Waiting for players · bots join in ':'Dealing in ')+'<b>'+secs(v.wait)+'</b>':'Waiting for players')+'</div>'+(v.wait&&h?.end?time(v.wait,v.span):''),'act panel')
-  else ui.set('act',v.money<BB?'<div class="wait">Need €'+BB+' to sit down</div>':'<button data-do="sit" class="sit">'+key('E','Sit down · buy in €'+Math.min(BUY,v.money))+'</button>','act panel')
-  ui.set('foot','<button data-do="leave">'+key('X',st?'Leave table · cash out €'+st.s:'Back to Tallinn')+'</button>'+(v.locked?'<i>Esc frees the mouse to click</i>':''))
+  else ui.set('act',v.money<BB?'<div class="wait">Need €'+BB+' to sit down</div>':'<button data-do="sit" class="sit">'+key('E','Sit down · buy in €'+num(Math.min(BUY,v.money)))+'</button>','act panel')
+  ui.set('foot','<button data-do="leave">'+key('X',st?'Leave table · cash out €'+num(st.s):'Back to Tallinn')+'</button>'+(v.locked?'<i>Esc frees the mouse to click</i>':''))
 }

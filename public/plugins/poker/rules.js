@@ -93,6 +93,31 @@ export function draws(cards){
   const out=[cat<5&&suits&&'flush',cat<4&&straight&&'straight'].filter(Boolean)
   return out.length?cap(out.join(' and '))+' draw':''
 }
+// The exact shape of a table, checked by the server before it is shared and by clients before it is drawn.
+// Anything else (extra keys, strings for numbers, foreign card codes) is refused, so nothing but these values reaches another screen.
+export const CHIPS=1e9
+const only=(o,keys)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>keys.includes(k))
+const int=(x,lo,hi)=>Number.isSafeInteger(x)&&x>=lo&&x<=hi
+const stake=x=>int(x,0,CHIPS),flag=x=>x===0||x===1,time=x=>Number.isFinite(x)&&Math.abs(x)<1e14
+const seatNo=x=>int(x,0,SEATS-1),SEAT_KEYS=['0','1','2','3','4','5']
+const who=id=>int(id,1,CHIPS)||typeof id==='string'&&/^b[0-5]$/.test(id)
+const seatsOf=(a,most)=>Array.isArray(a)&&a.length<=most&&a.every(seatNo)&&new Set(a).size===a.length
+export const validDeck=d=>typeof d==='string'&&/^([2-9TJQKA][shdc]){52}$/.test(d)&&new Set(d.match(/../g)).size===52
+function validHand(h){
+  if(!only(h,['n','deck','order','btn','b','st','cur','min','turn','at','p','end'])||!int(h.n,1,CHIPS)||!validDeck(h.deck)||
+    !seatsOf(h.order,SEATS)||h.order.length<2||!h.order.includes(h.btn)||![0,3,4,5].includes(h.b)||!int(h.st,0,4)||
+    !stake(h.cur)||!stake(h.min)||!(h.turn===-1||h.order.includes(h.turn))||!time(h.at))return false
+  if(!only(h.p,h.order.map(String))||Object.keys(h.p).length!==h.order.length||
+    !Object.values(h.p).every(p=>only(p,['id','in','bet','f','a','ok'])&&who(p.id)&&stake(p.in)&&stake(p.bet)&&flag(p.f)&&flag(p.a)&&flag(p.ok)))return false
+  const e=h.end
+  return e===undefined||only(e,['t','win','show'])&&time(e.t)&&only(e.win,h.order.map(String))&&Object.values(e.win).every(stake)&&
+    seatsOf(e.show,SEATS)&&e.show.every(s=>h.order.includes(s))
+}
+export function validTable(g){
+  return only(g,['seats','btn','n','h'])&&only(g.seats,SEAT_KEYS)&&
+    Object.values(g.seats).every(s=>only(s,['id','s','t'])&&who(s.id)&&stake(s.s)&&time(s.t))&&
+    int(g.btn,-1,SEATS-1)&&int(g.n,0,CHIPS)&&(g.h==null||validHand(g.h))
+}
 export function sit(g,seat,id,chips,now){
   g=copy(g||empty())
   if(g.seats[seat]||!(seat>=0&&seat<SEATS)||g.h&&g.h.st<4&&g.h.order.includes(seat))return null

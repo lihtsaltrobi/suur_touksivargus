@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {rank,pots,split,sit,start,act,leave,timeout,legal,hole,board,free,botMove,shuffle,empty,blinds,handName,draws,BB,SB,TURN} from '../public/plugins/poker/rules.js'
-import {sidePots} from '../public/plugins/poker/panel.js'
+import {sidePots,label,num,esc} from '../public/plugins/poker/panel.js'
+import {validState} from '../server/state.mjs'
 
 const r=s=>rank(s.split(' '))
 // A deck string that deals the given hole cards in seat order, then the board, then the rest.
@@ -196,4 +197,71 @@ test('the HUD splits side pots only at all-in stakes',()=>{
   g=act(g,0,'raise',30,1)
   g=act(g,1,'raise',60,2)
   assert.deepEqual(sidePots(g.h),[70,30],'main pot up to the all-in, the rest on the side')
+})
+
+test('the server accepts every table of real play and refuses forged tables',()=>{
+  const ok=g=>validState('poker',{g})
+  let seed=11
+  const rand=()=>(seed=seed*16807%2147483647)/2147483647
+  assert.ok(validState('poker',{}),'a fresh room')
+  assert.ok(ok(empty()))
+  // Humans and bots through several hands with leaves and timeouts: every intermediate table stays valid.
+  let g=sit(sit(sit(empty(),0,1,100,0),3,'b3',100,0),4,2,37,0),hands=0
+  assert.ok(ok(g))
+  for(let hand=0,t=1;hand<12;hand++,hands++){
+    for(const s of Object.keys(g.seats))if(g.seats[s].s<=0)delete g.seats[s]
+    const next=start(g,shuffle(rand),t)
+    if(!next)break
+    g=next;assert.ok(ok(g),'dealt')
+    let guard=0
+    while(g.h.st<4&&guard++<60){
+      g=guard===3?timeout(g,g.h.at+TURN):hand===5&&guard===2?leave(g,g.h.turn,t):act(g,g.h.turn,...botMove(g,g.h.turn,rand),t)
+      assert.ok(g&&ok(g),'hand '+hand+' step '+guard)
+      t+=10
+    }
+  }
+  assert.ok(ok(g)&&g.h.end&&hands>=3)
+  const h=g.h,s0=String(h.order[0]),forged=f=>{const x=JSON.parse(JSON.stringify(g));f(x);return ok(x)}
+  const xss='<img src=x onerror=alert(1)>'
+  assert.equal(validState('poker',{g,extra:1}),false,'only g')
+  assert.equal(validState('poker',{g:null}),false)
+  assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:xss,t:0}}),false,'stack as markup')
+  assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:'5',t:0}}),false,'stack as a numeric string')
+  assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:1.5,t:0}}),false,'fractional chips')
+  assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:-5,t:0}}),false,'negative chips')
+  assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:1e12,t:0}}),false,'absurd chips')
+  assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:5,t:0,name:xss}}),false,'extra seat field')
+  assert.equal(forged(x=>{x.seats[h.order[0]]={id:xss,s:5,t:0}}),false,'player id as markup')
+  assert.equal(forged(x=>{x.seats[7]={id:9,s:5,t:0}}),false,'seat out of range')
+  assert.equal(forged(x=>{x.n=xss}),false)
+  assert.equal(forged(x=>{x.btn=9}),false)
+  assert.equal(forged(x=>{x.h.n='1<b>'}),false,'hand number as markup')
+  assert.equal(forged(x=>{x.h.at='0" onmouseover="alert(1)'}),false,'timer attribute injection')
+  assert.equal(forged(x=>{x.h.deck='<i'+x.h.deck.slice(2)}),false,'foreign card code')
+  assert.equal(forged(x=>{x.h.deck=x.h.deck.slice(0,102)+x.h.deck.slice(0,2)}),false,'duplicate card')
+  assert.equal(forged(x=>{x.h.p[s0].in=xss}),false)
+  assert.equal(forged(x=>{x.h.p[s0].bet=Infinity}),false)
+  assert.equal(forged(x=>{x.h.p[s0].f=2}),false)
+  assert.equal(forged(x=>{x.h.p[s0].label=xss}),false,'extra player field')
+  assert.equal(forged(x=>{x.h.p[[0,1,2,3,4,5].find(s=>!h.order.includes(s))]=x.h.p[s0]}),false,'player not dealt in')
+  assert.equal(forged(x=>{x.h.order=[...x.h.order,...x.h.order]}),false,'repeated seats')
+  assert.equal(forged(x=>{x.h.st='4'}),false)
+  assert.equal(forged(x=>{x.h.b=2}),false)
+  assert.equal(forged(x=>{x.h.turn=9}),false)
+  assert.equal(forged(x=>{x.h.end.win={[s0]:xss}}),false,'winnings as markup')
+  assert.equal(forged(x=>{x.h.end.win={9:5}}),false,'winnings for a seat not in the hand')
+  assert.equal(forged(x=>{x.h.end.show=[xss]}),false)
+  assert.equal(forged(x=>{x.h.end.note=xss}),false)
+  assert.equal(forged(x=>{x.h.extra=1}),false)
+})
+
+test('the HUD turns table values into plain numbers and known cards only',()=>{
+  assert.equal(num('<b>'),0)
+  assert.equal(num('12'),12)
+  assert.equal(num(7.9),7)
+  assert.equal(num(Infinity),0)
+  assert.equal(label('Th'),'10♥')
+  assert.equal(label('<i'),'?')
+  assert.equal(label({}),'?')
+  assert.equal(esc('<a href="x">'),'&#60;a href=&#34;x&#34;&#62;')
 })
