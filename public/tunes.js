@@ -2,13 +2,15 @@
 // All tunes are written for this game. The score helpers are pure; play() needs Web Audio.
 
 // A score is bars of "note:beats" or "-:beats" for a rest; a chord joins notes with +.
+// Drums are written kick, snare, hat and tom.
+export const drums=['kick','snare','hat','tom']
 const steps={c:0,d:2,e:4,f:5,g:7,a:9,b:11}
 export const midi=name=>{const [,n,sharp,octave]=/^([a-g])(#?)(-?\d)$/.exec(name);return 12*(+octave+1)+steps[n]+(sharp?1:0)}
 export function score(text){
   const notes=[];let at=0
   for(const word of text.replace(/\|/g,' ').trim().split(/\s+/)){
     const [names,beats]=word.split(':'),len=+beats||1
-    if(names!=='-')for(const n of names.split('+'))notes.push({at,len,n:midi(n)})
+    if(names!=='-')for(const n of names.split('+'))notes.push({at,len,n:drums.includes(n)?n:midi(n)})
     at+=len
   }
   return {notes,beats:at}
