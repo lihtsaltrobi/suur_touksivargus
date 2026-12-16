@@ -154,6 +154,19 @@ export function hud(w,city,plugins){
       c.strokeStyle=t.img?'#fff7':'#435766';c.lineWidth=way.width+2;c.stroke()
       if(!t.img){c.strokeStyle='#c8c8bc';c.lineWidth=way.width;c.stroke()}
     }
+    for(const t of city.tiles.values()){
+      if(!t.rails.length)continue
+      c.save()
+      c.beginPath();c.rect(t.x-150,t.z-150,300,300);c.clip()
+      c.beginPath()
+      for(const line of t.rails){
+        c.moveTo(...line[0])
+        for(let i=1;i<line.length;i++)c.lineTo(...line[i])
+      }
+      c.lineWidth=Math.max(2.4,2.4/scale);c.strokeStyle='#262437';c.stroke()
+      c.setLineDash([4,3]);c.lineWidth=Math.max(1.05,1.1/scale);c.strokeStyle='#fff4db';c.stroke()
+      c.restore()
+    }
     c.restore()
     function dot(u,v,fill,name,r=10){
       c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=3

@@ -262,6 +262,8 @@ const board=async(page,stop)=>{
 }
 const belongings=await a.evaluate(()=>({...test.w.stats}))
 await approach(a)
+await a.waitForFunction(()=>test.w.outside.getObjectsByProperty('name','balti-train').length===2)
+assert.equal(await a.evaluate(()=>test.w.outside.getObjectsByProperty('name','station-chat').length),4)
 await a.keyboard.press('e')
 await a.locator('#train button').first().waitFor()
 assert.equal(await a.locator('#train button').count(),stops.length-1)

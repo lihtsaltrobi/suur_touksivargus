@@ -1,12 +1,30 @@
 import {readFileSync} from 'node:fs'
 import {open} from 'node:fs/promises'
-import {inflateRawSync} from 'node:zlib'
+import {inflateRawSync,gunzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
 const roads=seed.roads.map(r=>({line:r.line.map(project),width:7}))
+// Bucket short runs of rail by the tiles their segments touch. Include the
+// ballast margin at seams. Clients clip each run to the terrain grid.
+const tracks=new Map()
+for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))){
+  const line=way.map(project)
+  for(let k=0;k<line.length-1;k+=24){
+    const run=line.slice(k,k+25),keys=new Set()
+    for(let n=1;n<run.length;n++){
+      const [x,z]=run[n-1],[u,v]=run[n]
+      for(let i=Math.round((Math.min(x,u)-2)/300);i<=Math.round((Math.max(x,u)+2)/300);i++)
+        for(let j=Math.round((Math.min(z,v)-2)/300);j<=Math.round((Math.max(z,v)+2)/300);j++)keys.add(i+','+j)
+    }
+    for(const key of keys){
+      if(!tracks.has(key))tracks.set(key,[])
+      tracks.get(key).push(run)
+    }
+  }
+}
 // Only the index stays in memory. Inflate one 300 m tile on demand.
 const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
 const cities=await open(new URL('./cities.bin',import.meta.url))
@@ -77,7 +95,9 @@ export async function data(type,i,j){
   })
   if(type==='tile'){
     const entry=index[i+','+j]
-    return entry?cityTile(entry):{ways:roads.filter(near)}
+    const tile=entry?await cityTile(entry):{ways:roads.filter(near)}
+    tile.rails=tracks.get(i+','+j)||[]
+    return tile
   }
   return once('l'+[i,j],async()=>{
     const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),heights(bbox,get).catch(()=>null)])

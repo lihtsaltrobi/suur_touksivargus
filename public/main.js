@@ -2,7 +2,7 @@ import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} 
 import {city,inside,solid,local,station,hospital,barber} from './city.js'
 import {crimes,grabbed,bail,threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
-import {nearby} from './rail.js'
+import {nearby,arrival} from './rail.js'
 import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
 import {contact,offRoad} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
@@ -308,7 +308,8 @@ function interact(){
     releaseMouse()
     ui.train(stop,dest=>{
       if(down()||rescue||p.ride||p.carry||w.game||distance(stop)>5)return
-      w.warp(dest.x+(net.id%5-2)*.82,dest.z+.5)
+      const {x,z,a}=arrival(dest,net.id)
+      w.warp(x,z,a)
       town.update(p.x,p.z,net.now()/1000)
       p.y=floor(p.x,p.z)+.13
       grounded=true;wall=null;air=0;push=null;action=null

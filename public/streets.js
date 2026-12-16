@@ -51,7 +51,7 @@ function clip(poly,distance){
 const roadPaint=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
 export function pavement(t){
   const points=[],colors=[],faces=[]
-  function strip(point,d,length,offset,width,h,color){
+  function strip(point,d,length,offset,width,h,color,ground=false){
     const poly=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2))
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
     const start=v=>Math.floor((v+150)/step)*step-150
@@ -67,7 +67,7 @@ export function pavement(t){
           const tri=clip(cell,p=>side*(p[0]+p[1]-x-z-step))
           const base=points.length/3
           for(const [u,v] of tri){
-            points.push(u,t.height(u,v)+h,v);paint.toArray(colors,colors.length)
+            points.push(u,(ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
           }
           for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
         }
@@ -75,6 +75,22 @@ export function pavement(t){
     }
   }
   return {
+    rail(line){
+      for(let i=1;i<line.length;i++){
+        const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
+        if(len<.1)continue
+        const dx=(u-x)/len,dz=(v-z)/len
+        const point=(d,side)=>[x+dx*d+dz*side,z+dz*d-dx*side]
+        // Restrict work to the part of the track close to this tile.
+        const mid=(t.x-x)*dx+(t.z-z)*dz
+        const a=Math.max(0,mid-216),b=Math.min(len,mid+216)
+        if(a>=b||Math.abs((t.x-x)*dz-(t.z-z)*dx)>216)continue
+        strip(point,(a+b)/2,b-a,0,3.3,.033,0x776f71,true)
+        for(let d=Math.ceil((a-.6)/1.5)*1.5+.6;d<b;d+=1.5)
+          strip(point,d,.28,0,2.52,.053,0x493e40,true)
+        for(const side of [-.76,.76])strip(point,(a+b)/2,b-a,side,.16,.069,0xd3d9db,true)
+      }
+    },
     add(point,d,len,width){
       strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6)
       if(width<6)return

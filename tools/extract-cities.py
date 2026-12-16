@@ -3,7 +3,7 @@ import sys, re, json, math
 from pathlib import Path
 import osmium as osm
 stations={}
-for name,lon,lat in re.findall(r"\['([^']+)',([0-9.]+),([0-9.]+)\]",Path('public/rail.js').read_text(encoding='utf8')):
+for name,lon,lat in re.findall(r"\['([^']+)',([0-9.]+),([0-9.]+),[-0-9.]+\]",Path('public/rail.js').read_text(encoding='utf8')):
     if name=='Tallinn':continue
     for i in range(-12,13):
         for j in range(-12,13):

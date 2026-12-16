@@ -54,7 +54,7 @@ export async function join({p,scene,town,renderer,camera,sun}){
     actor.rotation.y=a+Math.PI-.29+turn+.055*Math.sin(now*.001)
     actor.userData.animate(now*.001,false,false,false)
     town.update(p.x,p.z,now/1000)
-    const labels=town.tiles.get('0,0')?.g.getObjectsByProperty('isSprite',true).filter(o=>o.userData.marker)||[]
+    const labels=town.tiles.get('0,0')?.g?.getObjectsByProperty('isSprite',true).filter(o=>o.userData.marker)||[]
     for(const label of labels)label.visible=false
     renderer.render(scene,camera)
     for(const label of labels)label.visible=true

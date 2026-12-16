@@ -241,6 +241,7 @@ function greenery(t,sites){
 function roads(t,heightAt){
   const surface=pavement(t),sites=[],streets=network(t.ways)
   let index=0
+  for(const line of t.rails)surface.rail(line)
   for(const way of t.ways){
     const {line,width}=way
     for(let k=1;k<line.length;k++){
@@ -264,14 +265,14 @@ function roads(t,heightAt){
           for(let side of [-1,1]){
             const [bx,bz]=point(d,side*18)
             if(Math.hypot(bx,bz)<44||nearby(bx,bz,21)||!own([bx,bz])||t.solids.some(b=>inside(b,bx,bz,7)))continue
-            if(t.ways.some(w=>distance(w.line,bx,bz)<11))continue
+            if(t.ways.some(w=>distance(w.line,bx,bz)<11)||t.rails.some(line=>distance(line,bx,bz)<13))continue
             const seed=Math.floor(Math.abs(bx*7+bz*3))
             house(t,bx,bz,a+Math.PI/2,18,12,7+seed%5*3.2,seed)
           }
         }
         if(Math.hypot(X,Z)>29 && j%2===0 && width>=6){
           const [tx,tz]=point(d,width/2+3.1)
-          if(!own([tx,tz])||t.ways.some(w=>distance(w.line,tx,tz)<w.width/2+2.6))continue
+          if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz)<3)||t.ways.some(w=>distance(w.line,tx,tz)<w.width/2+2.6))continue
           if(t.solids.some(b=>inside(b,tx,tz,1.3)))continue
           tree(t.g,tx,terrain(t,tx,tz),tz,1+Math.abs(tx%5)/10)
           if(j%8===0)t.rides.push({x:tx+1,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
@@ -358,7 +359,7 @@ export function city(root,plugins){
       const map=new T.Texture(t.img);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
       ground.material.map=map;ground.material.color.set(0xfff8d8)
     }
-    platform(t,solid)
+    platform(t,solid,heightAt)
     if(!t.x&&!t.z)office(t,plugins)
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
@@ -367,7 +368,7 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,ways:[],traffic:[],cars:[],walkers:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,ways:[],rails:[],traffic:[],cars:[],walkers:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -383,6 +384,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
+        if(layer==='tile')t.rails=d.rails||[]
         if(layer==='tile'&&!t.osm){
           t.ways=d.ways
           if(d.blocks&&!t.lod)t.blocks=d.blocks
