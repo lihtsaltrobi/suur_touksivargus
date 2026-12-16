@@ -27,7 +27,7 @@ The city clock next to the player count starts at noon when the first player con
 | F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
 | T | Face a nearby wall on foot, edit the graffiti text and colour, then press Enter or Spray. Esc cancels. |
 | G | Tumble and get up on foot in the city. Hard landings and two-wheeler crashes can also knock you down. |
-| C, M, H | Jacket picker, map, controls. Drag the map to pan and scroll to zoom. |
+| C, M, H | Jacket picker, map, controls. Drag or swipe the map, or use the arrow keys, to pan. Scroll, pinch, press + or − or use the map buttons to zoom. |
 | F, E in Klotsisõda | Grab or release a block, shove the held block |
 | F, E, T, Q in Pokker | Check or call, raise, change the raise size, fold |
 | X | Leave a minigame |

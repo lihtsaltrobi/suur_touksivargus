@@ -52,16 +52,38 @@ export function hud(w,city,plugins){
     }
     for(const key of photos.keys())if(!keep.has(key))photos.delete(key)
   }
-  atlas.onclose=()=>photos.clear()
+  atlas.onclose=()=>{photos.clear();touches.clear()}
   function map(){
     if(atlas.open)return atlas.close()
-    panel.close();dx=dz=0;zoom=4;atlas.showModal()
+    panel.close();dx=dz=0;scaleBy(0);atlas.showModal()
   }
   $('openMap').onclick=$('mapButton').onclick=map
-  $('big').onwheel=e=>{e.preventDefault();zoom=Math.max(.32,Math.min(11,zoom*Math.exp(-e.deltaY*.002)))}
-  $('big').onpointermove=e=>{
-    if(e.buttons===1){const f=960/$('big').clientWidth/zoom;dx-=e.movementX*f;dz-=e.movementY*f}
+  // Zoom stays between .32 and 11 for the wheel, buttons, keys and pinch. Factor 0 resets it.
+  const big=$('big'),touches=new Map()
+  function scaleBy(f){zoom=f?Math.max(.32,Math.min(11,zoom*f)):4;big.dataset.zoom=zoom}
+  function pan(x,y){const f=960/big.clientWidth/zoom;dx-=x*f;dz-=y*f}
+  big.onwheel=e=>{e.preventDefault();scaleBy(Math.exp(-e.deltaY*.002))}
+  $('zoomIn').onclick=()=>scaleBy(1.5)
+  $('zoomOut').onclick=()=>scaleBy(1/1.5)
+  // Pointer events drag with a mouse or one finger and pinch with two.
+  big.onpointerdown=e=>{if(e.button===0){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});big.setPointerCapture(e.pointerId)}}
+  big.onpointermove=e=>{
+    const t=touches.get(e.pointerId)
+    if(!t)return
+    const other=[...touches].find(([id])=>id!==e.pointerId)?.[1],x=e.clientX-t.x,y=e.clientY-t.y
+    if(other)scaleBy(Math.hypot(e.clientX-other.x,e.clientY-other.y)/(Math.hypot(t.x-other.x,t.y-other.y)||1))
+    pan(other?x/2:x,other?y/2:y);t.x=e.clientX;t.y=e.clientY
   }
+  big.onlostpointercapture=e=>touches.delete(e.pointerId)
+  // Map keys run before the game's window handler and stop there, so they never move the player.
+  document.addEventListener('keydown',e=>{
+    if(!atlas.open)return
+    const step=big.clientWidth/8,zoomKey={'+':1.5,'=':1.5,'-':1/1.5,'_':1/1.5}[e.key]||{NumpadAdd:1.5,NumpadSubtract:1/1.5}[e.code]
+    const arrow={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.code]
+    if(!zoomKey&&!arrow)return
+    e.preventDefault();e.stopPropagation()
+    if(zoomKey)scaleBy(zoomKey);else pan(...arrow)
+  })
   for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.parentElement.close()
   function show(title,body){
     atlas.close()
@@ -72,7 +94,7 @@ export function hud(w,city,plugins){
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Hold <kbd>Space</kbd> at a wall to climb. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
-    '<p><kbd>M</kbd> Map · Drag to pan, scroll to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls</p>'+
+    '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls</p>'+
     '<p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
