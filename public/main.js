@@ -441,12 +441,18 @@ canvas.onpointerup=async e=>{
 }
 updateHint()
 canvas.oncontextmenu=e=>e.preventDefault()
+const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
+const dayFog=new T.Color(0xceebf6),twilightFog=new T.Color(0xd69591)
+const twilightSun=new T.Color(0xffad74)
 function view(minutes){
-  const daylight=w.game?1:daylightAt(minutes)
-  sky.intensity=.43+daylight*1.55;sun.intensity=.22+daylight*2.48
-  dome.material.color.set(0x132452).lerp(new T.Color(0xffffff),daylight)
+  const day=w.game?1:daylightAt(minutes)
+  const twilight=4*day*(1-day)
+  const light=.05+.95*day
+  sky.intensity=.43+light*1.55;sun.intensity=.22+light*2.48
+  sun.color.set(0xfff0cc).lerp(twilightSun,twilight)
+  dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
   dome.position.set(p.x,p.y,p.z)
-  scene.fog.color.set(0x12244c).lerp(new T.Color(0xceebf6),daylight)
+  scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
   clouds.position.set(p.x,0,p.z)
   sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
   const yaw=p.a+(p.ride?vehicleLook:0)

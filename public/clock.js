@@ -1,10 +1,12 @@
-// The first player opens the shared world at noon. One game minute lasts 250 ms.
+// The first player opens the shared world at noon. Each real second advances three city minutes.
 export function cityMinutes(now,epoch){
-  return (720+Math.max(0,now-(epoch??now))/250)%1440
+  return (720+Math.max(0,now-(epoch??now))*3/1000)%1440
 }
 
 export function daylightAt(minutes){
-  return Math.max(.05,Math.min(1,1.8*Math.cos((minutes-720)*Math.PI/720)))
+  // Smoothstep from 04:00 to 08:00 and back from 16:00 to 20:00.
+  const t=Math.max(0,Math.min(1,(480-Math.abs(minutes-720))/240))
+  return t*t*(3-2*t)
 }
 
 export function clockText(minutes){
