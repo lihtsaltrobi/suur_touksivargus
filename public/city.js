@@ -294,11 +294,20 @@ function roads(t,heightAt){
           // Each actor follows its own route through the junctions, out and back.
           const legs=route(streets,edgeBetween(streets,[x,z],[u,v]),[x,z],seed,e=>walk||e.width>=5,walk?120:320)
           const path=sampler(walk?walkerPath(legs):carPath(legs,1.52),speed)
-          t.traffic.push(time=>{
+          let held=0,last=null
+          t.traffic.push((time,px,pz)=>{
             if(car.pursuit)return
-            const {x:X,z:Z,heading}=path.at(time+offset/speed)
+            // A walker waits while a player stands in its way, then carries on.
+            if(walk&&last!==null&&px!==undefined){
+              const {x:ax,z:az}=actor.position,r=actor.rotation.y
+              const ahead=(px-ax)*-Math.sin(r)+(pz-az)*-Math.cos(r)>0
+              if(ahead&&Math.hypot(px-ax,pz-az)<1.4)held+=time-last
+            }
+            last=time
+            const clock=time-held
+            const {x:X,z:Z,heading}=path.at(clock+offset/speed)
             actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI
-            if(walk)actor.userData.animate(((time*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
+            if(walk)actor.userData.animate(((clock*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
           })
           // Every other walker shares its pavement with an animal closer to the walls.
           if(walk&&seed%2===0){
