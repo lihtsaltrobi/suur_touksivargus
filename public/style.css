@@ -105,4 +105,11 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 #sources{padding:10px 18px;font-size:12px}
 #mouseHint{color:#ffdc73}
 @media(pointer:coarse),(max-width:760px){#mouseHint{display:none}}
-@media(max-width:760px){footer{flex-direction:column;align-items:start;gap:9px}#prompt{bottom:31%;white-space:nowrap;font-size:14px}#objective{top:23%;max-width:92%;width:fit-content;font-size:12px}#toast{bottom:42%}.session{font-size:11px}.stats{font-size:14px}#mapButton{width:122px}}
+@media(max-width:760px){footer{flex-direction:column;align-items:start;gap:9px}#prompt{bottom:31%;white-space:nowrap;font-size:14px}#objective{top:23%;max-width:92%;width:fit-content;font-size:12px}#toast{bottom:42%}.session{font-size:11px}.stats{font-size:14px}#mapButton{width:122px}}#feed{list-style:none;margin:12px 0 0;padding:0;font-size:14px;display:flex;flex-direction:column;align-items:end;gap:6px}
+#feed li{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:12px;background:#152032ed;box-shadow:0 3px 9px #10253632;animation:feedIn .25s ease-out}
+#feed li.head{box-shadow:0 3px #ff5268}
+#feed li.gone{opacity:0;transition:opacity .6s}
+#feed b{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#feed svg{width:17px;height:17px;flex:none}
+@keyframes feedIn{from{transform:translateX(12px);opacity:0}}
+@media(max-width:760px){#feed{font-size:12px}#feed svg{width:14px;height:14px}}

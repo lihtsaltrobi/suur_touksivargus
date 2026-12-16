@@ -4,8 +4,9 @@ import {contact} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
-import {hud,toast,knockout} from './hud.js'
 import {wallSpot,paintWalls} from './graffiti.js'
+import {hud,toast,knockout,feed} from './hud.js'
+import {headshot} from './feed.js'
 import {cityMinutes,daylightAt} from './clock.js'
 
 const canvas=document.querySelector('#game')
@@ -76,14 +77,17 @@ function exit(){
   net.update();w.events.dispatchEvent(new Event('exit'))
 }
 function receive(e,by){
-  if(e.hit===net.id)damage(25,by)
+  if(e.hit===net.id)damage(25,by,'Environment',e.head===true)
+  if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
   w.game?.receive?.(e,by)
 }
-function damage(amount,by,source='Environment'){
+function damage(amount,by,source='Environment',head=false){
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
   knockout(by==null?source:w.name(by))
+  // The knocked-out player tells the room, so everyone's feed shows the same line.
+  if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head}})}
   stats.health=100;stats.money=Math.max(0,stats.money-15)
   if(w.game){w.game.defeat?.(by);return}
   if(p.ride)dismount()
@@ -109,14 +113,16 @@ function shoot(){
     const u=q.x-p.x,v=q.z-p.z,d=u*dx+v*dz
     if(d>0&&d<length&&Math.abs(u*dz-v*dx)<.76+d*.035&&Math.abs(q.y-p.y+(pitch-.126)*d)<3.2){target=q;length=d}
   }
-  const endY=target?target.y+1:p.y+1.25-(pitch-.126)*length
+  const aim=p.y+1.25-(pitch-.126)*length
+  const head=target?.id!=null&&headshot(aim-target.y)
+  const endY=target?target.y+(head?1.72:1):aim
   const slope=(endY-p.y-1.25)/length
   for(let d=.4;d<length;d+=.22){
     if(walls.some(b=>b.h>p.y+1.25+d*slope&&inside(b,p.x+d*dx,p.z+d*dz,.01))){length=d;target=null;break}
   }
   const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,p.x+dx*length,p.y+1.25+slope*length,p.z+dz*length]
-  trace(...ray);net.emit({trace:ray,hit:target?.id})
-  if(target?.id)toast('Hit · '+w.name(target.id))
+  trace(...ray);net.emit({trace:ray,hit:target?.id,head})
+  if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
   else if(target&&officer){dispose(officer);officer=null;stats.money+=3}
 }
@@ -407,9 +413,16 @@ window.onkeydown=e=>{
 window.onkeyup=e=>{keys.delete(e.code);w.game?.release?.(e.code)}
 const locked=()=>document.pointerLockElement===canvas
 const mouseHint=document.querySelector('#mouseHint')
-let drag=null, fallback=!canvas.requestPointerLock
+let drag=null, fallback=!canvas.requestPointerLock, everLocked=false
 function updateHint(){
   mouseHint.textContent=locked()?'Esc · Release mouse':fallback?'Drag to look':'Click to look around'
+}
+// Browsers refuse a lock request for a moment after Esc. That is not a reason to
+// switch to dragging for good, where a click fires a shot. Only a browser that
+// has never locked the pointer falls back.
+function lockFailed(){
+  if(everLocked)updateHint()
+  else useDrag()
 }
 function releaseMouse(){
   drag=null
@@ -425,9 +438,10 @@ function useDrag(){
   fallback=true
   updateHint()
 }
-document.addEventListener('pointerlockerror',useDrag)
+document.addEventListener('pointerlockerror',lockFailed)
 document.addEventListener('pointerlockchange',()=>{
   drag=null
+  if(locked())everLocked=true
   if(locked()&&(ui.modal||document.hidden))releaseMouse()
   updateHint()
 })
@@ -459,7 +473,7 @@ canvas.onpointerup=async e=>{
   drag=null
   if(!tap||ui.modal||locked())return
   if(e.pointerType!=='mouse'||fallback)return shoot()
-  try{await canvas.requestPointerLock()}catch{useDrag()}
+  try{await canvas.requestPointerLock()}catch{lockFailed()}
 }
 updateHint()
 canvas.oncontextmenu=e=>e.preventDefault()
