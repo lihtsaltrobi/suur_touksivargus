@@ -1,6 +1,6 @@
 // Rules of a police chase, kept free of the browser so they can be tested.
 
-export const crimes={shooting:'Shooting',pedestrian:'Hit a pedestrian'}
+export const crimes={shooting:'Shooting',pedestrian:'Hit a pedestrian',theft:'Car theft'}
 
 // The line under the stars: what the police are after and for how long.
 export function pursuit(wanted,crime){

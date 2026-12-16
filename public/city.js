@@ -238,7 +238,7 @@ function greenery(t,sites){
     if(used.size>=80)break
   }
 }
-function roads(t,heightAt){
+function roads(t,heightAt,stolen){
   const surface=pavement(t),sites=[],streets=network(t.ways)
   let index=0
   for(const line of t.rails)surface.rail(line)
@@ -287,7 +287,9 @@ function roads(t,heightAt){
           if(walk)actor.scale.set(step.width,step.height,step.width)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
-          const car={actor,type,police,pursuit:false}
+          const car={actor,type,police,pursuit:false,stolen:false,id:[t.x,t.z,seed].join(',')}
+          // A car stolen earlier stays off the streets when the tile is rebuilt.
+          if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(police){
             orb(actor,0x3d8bff,0,1.78,.2,.5,.22,.42)
             sign(actor,'POLITSEI',0,2.45,0,1.7,.4,'#1851a9','#ffffff',true)
@@ -300,7 +302,7 @@ function roads(t,heightAt){
           const path=sampler(walk?walkerPath(legs):carPath(legs,1.52),speed)
           let held=0,last=null
           t.traffic.push((time,px,pz)=>{
-            if(car.pursuit)return
+            if(car.pursuit||car.stolen)return
             // A walker waits while a player stands in its way, then carries on.
             if(walk&&last!==null&&px!==undefined){
               const {x:ax,z:az}=actor.position,r=actor.rotation.y
@@ -364,7 +366,7 @@ export function city(root,plugins){
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
     t.blocks?.forEach((b,i)=>footprint(t,b,i))
-    roads(t,heightAt);t.faces.finish(t.g);delete t.faces;batch(t.g)
+    roads(t,heightAt,stolen);t.faces.finish(t.g);delete t.faces;batch(t.g)
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
@@ -408,7 +410,13 @@ export function city(root,plugins){
     })
   }
   function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
+  // Traffic cars taken by a player, by id, so they stay gone across tile rebuilds.
+  const stolen=new Set()
   return {tiles,current,height:(x,z)=>current(x,z)?.height(x,z)||0,
+    steal(id){
+      stolen.add(id)
+      for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
+    },
     // True on a street or within a metre of its edge; the office plaza counts too.
     onRoad(x,z){
       if(Math.hypot(x,z)<36)return true
