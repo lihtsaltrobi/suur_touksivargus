@@ -13,6 +13,11 @@ export function bounded(value,depth=0){
 // Player names are drawn by other clients: drop control and format characters (bidi, zero-width), collapse spaces, keep 16 code points.
 export const playerName=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,'').replace(/\s+/g,' ').trim()].slice(0,16).join('').trim():''
 const point=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.max(Math.abs(o.x),Math.abs(o.z))<500000
+// Shots and grenades are drawn by every client: fixed-length lists of finite numbers only.
+const numbers=(list,n)=>Array.isArray(list)&&list.length===n&&list.every(Number.isFinite)
+export const validShots=({trace,traces,grenade,boom})=>(!trace||numbers(trace,6))&&
+  (traces===undefined||!!trace&&Array.isArray(traces)&&traces.length<=8&&traces.every(ray=>numbers(ray,6)))&&
+  (!grenade||numbers(grenade,6))&&(!boom||numbers(boom,3))
 export const validColor=c=>Number.isInteger(c)&&c>=0&&c<=0xffffff
 export function validState(room,v){
   if(!bounded(v)||JSON.stringify(v).length>24000)return false

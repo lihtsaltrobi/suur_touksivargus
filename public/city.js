@@ -190,6 +190,15 @@ function office(tile,plugins){
   box(g,0xd5262b,12.08,3.3,36,.08,.3,1.1)
   sign(g,'HAIGLA',12.05,2.3,36,2.6,.6,'#ffffff','#d5262b').rotation.y=Math.PI/2
   box(g,0x4a5668,12.05,.95,36,.1,1.9,1.1)
+  // The gun shop between Ringrada and the hospital. Its door is the armory spot in weapons.js.
+  wall(9,29,6,4.4,3.6,0x4a3b36)
+  box(g,0x2a2220,9,3.72,29,6.5,.28,4.9)
+  sign(g,'RELVAPOOD',12.06,2.95,29,3.3,.62,'#b3321f','#ffe9c4').rotation.y=Math.PI/2
+  box(g,0x1a1514,12.05,.95,29,.1,1.9,1)
+  for(const d of [-1,1]){
+    box(g,0xffd98a,12.04,1.45,29+d*1.4,.08,1.1,1.1)
+    box(g,ink,12.1,1.6,29+d*1.4,.05,.09,.85);box(g,ink,12.1,1.47,29+d*1.4-.25,.05,.22,.12)
+  }
   for(const {manifest:m} of plugins){
     const [x,z]=m.at
     cyl(g,m.color,x,.12,z,2.1,.08,2.1)

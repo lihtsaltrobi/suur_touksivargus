@@ -25,6 +25,8 @@ The city clock next to the player count starts at noon when the first player con
 | Drag, arrow keys | Turn and look without capturing the cursor. Drag also works on touchscreens. |
 | Click while captured, R | Fire a game shot, buy 30 rounds for €10. If capture is unavailable, click to fire after the first attempt. |
 | Hold the right mouse button | Aim on foot: the camera moves in, you walk slower and the shot goes exactly where the crosshair points. Shots from the hip stray within the ring, more on the move and in a quick burst, but are levelled towards a nearby target. Every shot kicks the view up a little. |
+| 1–4, mouse wheel | Choose the pistol, automatic, shotgun or sniper rifle in the city. Minigames use the pistol. Buy the others in the gun shop between Ringrada and the hospital. R buys rounds for the weapon in hand. |
+| Q | Throw a grenade in the city, sold in the same shop, up to five. It bursts after 2.2 seconds and walls give cover. |
 | Space | Jump. Face a wall and hold Space to climb and step onto the roof. Release and tap again for a wall jump. |
 | E at a blue school marker | Take a five-question quiz. All five correct unlock a 10% sprint bonus for this player name in this browser. |
 | P | Toggle peaceful city play. A five-second countdown is cancelled by exchanging shots. Minigames keep their own rules. |

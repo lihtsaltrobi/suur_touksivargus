@@ -8,6 +8,9 @@ import {contact,offRoad} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {frameShoulder,measureRoom,missDistance,traceShot} from './shoulder.js'
 import {zoomed,heatUp,coolDown,shotSpread,recoil,settle,hitsBody} from './aim.js'
+import {weapons,grenade,armory,arm,roundsOf,addRounds,buyRounds,buyWeapon,buyGrenade,cycle,confiscate,hitDamage,blastDamage} from './weapons.js'
+import {grenades} from './grenade.js'
+import {holdGun,raiseArms} from './guns.js'
 import {watchCheat,applyCheat} from './cheat.js'
 import {join} from './join.js'
 import {connect} from './net.js'
@@ -60,7 +63,7 @@ const updateWeather=weather(scene,sky,sun,dome,clouds,sound.thunder)
 await document.fonts.load('900 18px DM')
 const plugins=await Promise.all((await (await fetch('/plugins')).json()).map(async id=>({id,...await import('./plugins/'+id+'/index.js')})))
 const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
-const stats={health:100,money:250,ammo:90}
+const stats=arm({health:100,money:250,ammo:90})
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 const outside=group(scene),town=city(outside,plugins)
 const wreck=wrecks(outside,sound.thud)
@@ -75,6 +78,10 @@ let shoulder=.135,aimSide=0
 let aimHeld=false,zoom=0,heat=0,kicked=0,sight={y:0,drop:0}
 const aiming=()=>aimHeld&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!rescue&&!w.game?.manifest.peaceful
 const steady=()=>aiming()&&zoom>.5
+// The chosen weapon counts in the city. Minigames always use the pistol.
+let selected=0,fireHeld=false,lastThrow=-9
+const armed=()=>w.game?0:selected
+const gun=()=>weapons[armed()]
 const restless=()=>p.ride?Math.abs(p.speed||0)>1:p.moving
 const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
@@ -86,6 +93,8 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,net,toast,keys,
   change:(...args)=>net.change(...args),emit:e=>net.emit(e),now:net.now,
   prompt(key,label,fn){action={key,label,fn}},
   wall(x,z,width,depth,h,c){box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
+  get rounds(){return roundsOf(stats,armed())},
+  get weapon(){return w.game?.manifest.peaceful?'':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)},
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});vy=kick=0;pitch=.126},
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}
@@ -113,16 +122,18 @@ function exit(){
   net.update();w.events.dispatchEvent(new Event('exit'))
 }
 function receive(e,by){
-  if(e.hit===net.id&&(w.game||!p.chill))damage(25,by,'Environment',e.head===true)
+  if(e.hit===net.id&&(w.game||!p.chill))damage(hitDamage(w.game?0:e.w,e.n,e.head===true),by,'Environment',e.head===true)
+  if(!w.game&&Array.isArray(e.grenade))thrown.add(e.grenade,by,false)
+  if(!w.game&&Array.isArray(e.boom)){thrown.clear(by);blast(e.boom,by)}
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
   if(typeof e.stolen==='string')town.steal(e.stolen)
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
   // Another player shot one of this client's officers through its mirror.
-  if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock)
+  if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)))
   if(e.npc&&!w.game){placeBody(e.npc.body);town.fell(e.npc.id,e.npc.until)}
-  if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
+  if(Array.isArray(e.trace))trace([e.trace,...e.traces||[]],weapons[e.w]?.tone)
   w.game?.receive?.(e,by)
 }
 function damage(amount,by,source='Environment',head=false){
@@ -263,37 +274,27 @@ function ambulance(dt){
   leaveBody()
   Object.assign(p,hospital);vy=0;net.update();toast('Hospital · −€15')
 }
-function trace(x,y,z,X,Y,Z){
-  sound.shot(Math.hypot(x-p.x,z-p.z))
-  const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(x,y,z),new T.Vector3(X,Y,Z)])
-  const o=new T.Line(geom,new T.LineBasicMaterial({color:0xffe26b}));scene.add(o)
+function trace(rays,tone){
+  sound.shot(Math.hypot(rays[0][0]-p.x,rays[0][2]-p.z),tone)
+  const geom=new T.BufferGeometry().setFromPoints(rays.flatMap(([x,y,z,X,Y,Z])=>[new T.Vector3(x,y,z),new T.Vector3(X,Y,Z)]))
+  const o=new T.LineSegments(geom,new T.LineBasicMaterial({color:0xffe26b}));scene.add(o)
   setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
 }
-function shoot(){
-  if(!w.game&&p.chill)return toast("Rahulik režiim · P")
-  if(ui.modal||down()||rescue||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
-  if(!stats.ammo)return toast('R · Buy ammo')
-  stats.ammo--;lastShot=elapsed
-  if(!w.game)offend(crimes.shooting)
-  // From the hip the shot strays a little and is levelled towards a target. An
-  // aimed shot goes exactly where the crosshair points.
-  const exact=steady(),spread=shotSpread(restless(),heat,exact),stray=()=>(Math.random()*2-1)*spread
-  const angle=p.a+stray(),rise=stray()*.6
-  const dx=-Math.sin(angle),dz=-Math.cos(angle)
-  const heightAt=exact?d=>sight.y-sight.drop*d:d=>p.y+1.25-(pitch-.126-rise)*d
-  heat=heatUp(heat)
-  let length=68,target
-  const targets=w.others.filter(q=>w.game?(w.game.enemy?.(q.id)??true):!q.chill)
-  if(!w.game)targets.push(...officers.map(o=>o.position))
-  if(!w.game)for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
-  if(!w.game)for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<70)targets.push(actor.position)
-  if(w.game?.bot)targets.push(w.game.bot())
+// How far a shot may stray now. The shotgun's pellets spread on top of this.
+const strayNow=exact=>shotSpread(restless(),heat,exact)*gun().spread+(exact?0:gun().hip||0)
+const coneNow=exact=>(gun().cone||0)*(exact?.65:1)
+// One bullet or pellet. From the hip it is levelled towards a target, an aimed
+// one goes exactly where the crosshair points.
+function castShot(targets,exact,turn,rise){
+  const {range,pellets}=gun(),angle=p.a+turn,dx=-Math.sin(angle),dz=-Math.cos(angle)
+  const heightAt=exact?d=>sight.y-(sight.drop-rise)*d:d=>p.y+1.25-(pitch-.126-rise)*d
+  let length=range,target
   for(const q of targets){
     if(!q)continue
     const u=q.x-p.x,v=q.z-p.z,d=u*dx+v*dz
     if(d<=0||d>=length)continue
     const miss=missDistance(u,v,dx,dz,aimSide),height=heightAt(d)-q.y
-    if(exact?hitsBody(miss,d,height):miss<.76+d*.035&&Math.abs(height-1.25)<3.2){target=q;length=d}
+    if(exact?hitsBody(miss,d,height):miss<(pellets?.5:.76+d*.035)&&Math.abs(height-1.25)<3.2){target=q;length=d}
   }
   if(exact&&!target&&sight.drop>0)length=Math.min(length,Math.max(1,(sight.y-p.y)/sight.drop))
   const aim=heightAt(length)
@@ -301,24 +302,88 @@ function shoot(){
   const endY=target&&!exact?target.y+(head?1.72:1):aim
   const slope=(endY-p.y-1.25)/length
   const end=traceShot(p,dx,dz,aimSide,length,slope,walls,target)
-  if(!end.hit)target=null
-  const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,end.x,end.y,end.z]
-  trace(...ray);net.emit({trace:ray,hit:target?.id,head})
-  const kick=recoil(exact)
-  pitch-=kick;kicked+=kick*.75
-  if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
-  else if(target&&w.game)w.game.hitBot?.()
-  else if(target){
-    // A mirror of another player's officer: the hit goes to the client that
-    // runs that chase, and the next chase report shows the result to everyone.
-    for(const [owner,mirror] of chases){
-      const o=mirror.officers.find(o=>o.position===target)
-      if(o){net.emit({officerHit:{owner,id:o.userData.target.id}});toast('Hit · '+o.userData.label);return}
-    }
-    const officer=allOfficers().find(o=>o.position===target)
-    if(officer)return hitOfficer(officer,true)
-    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker)
+  const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,end.x,end.y,end.z].map(n=>Math.round(n*100)/100)
+  return {target:end.hit?target:null,head,ray}
+}
+function shoot(){
+  if(!w.game&&p.chill)return toast("Rahulik režiim · P")
+  const g=gun(),index=armed()
+  if(ui.modal||down()||rescue||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<g.delay)return
+  if(!roundsOf(stats,index)){fireHeld=false;return toast('R · Buy ammo')}
+  addRounds(stats,index,-1);lastShot=elapsed
+  if(!w.game)offend(crimes.shooting)
+  const targets=w.others.filter(q=>w.game?(w.game.enemy?.(q.id)??true):!q.chill)
+  if(!w.game){
+    targets.push(...officers.map(o=>o.position))
+    for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
+    for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<g.range+2)targets.push(actor.position)
   }
+  if(w.game?.bot)targets.push(w.game.bot())
+  const exact=steady(),either=()=>Math.random()*2-1,spread=strayNow(exact),cone=coneNow(exact)
+  const turn=either()*spread,rise=either()*spread*.6,hits=new Map(),rays=[]
+  for(let i=0;i<(g.pellets||1);i++){
+    const {target,head,ray}=castShot(targets,exact,turn+either()*cone,rise+either()*cone*.6)
+    rays.push(ray)
+    if(!target)continue
+    const hit=hits.get(target)||{n:0,head:false}
+    hit.n++;hit.head||=head;hits.set(target,hit)
+  }
+  heat+=(heatUp(heat)-heat)*g.heat
+  trace(rays,g.tone)
+  // One message per player hit. The first one also carries the traces.
+  const struck=[...hits].filter(([q])=>q.id!=null),shot={trace:rays[0],w:index}
+  if(rays.length>1)shot.traces=rays.slice(1)
+  const [first,...rest]=struck.map(([q,{n,head}])=>({hit:q.id,head,n,w:index}))
+  net.emit({...shot,...first})
+  for(const hit of rest)net.emit(hit)
+  const kick=recoil(exact)*g.kick
+  pitch-=kick;kicked+=kick*.75
+  for(const [target,{n,head}] of hits)strike(target,head,hitDamage(index,n,head)/25)
+}
+// What the shooter's own client does about a hit. Power 1 is one pistol bullet.
+function strike(target,head,power){
+  if(target.id)return toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
+  if(w.game)return w.game.hitBot?.()
+  // A mirror of another player's officer: the hit goes to the client that
+  // runs that chase, and the next chase report shows the result to everyone.
+  for(const [owner,mirror] of chases){
+    const o=mirror.officers.find(o=>o.position===target)
+    if(o){net.emit({officerHit:{owner,id:o.userData.target.id,power}});toast('Hit · '+o.userData.label);return}
+  }
+  const officer=allOfficers().find(o=>o.position===target)
+  if(officer)return hitOfficer(officer,true,null,power)
+  for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker)
+}
+const thrown=grenades(outside,(x,z)=>floor(x,z),(x,y,z)=>walls.some(b=>b.h>y&&!(b.base>y)&&inside(b,x,z,.1)))
+function throwGrenade(){
+  if(p.chill)return toast('Rahulik režiim · P')
+  if(p.ride||p.carry||down()||rescue||elapsed-lastThrow<grenade.delay)return
+  if(!stats.grenades)return toast('Granaate müüb relvapood')
+  stats.grenades--;lastThrow=elapsed
+  const dx=-Math.sin(p.a),dz=-Math.cos(p.a),speed=13
+  const flight=[p.x+dx*.5,p.y+1.5,p.z+dz*.5,dx*speed,5-(pitch-.126)*speed,dz*speed].map(n=>Math.round(n*100)/100)
+  thrown.add(flight,net.id,true);net.emit({grenade:flight})
+}
+// Every client applies the blast to its own player. The thrower's client also
+// handles the officers and walkers around it.
+function blast([x,y,z],by){
+  if(![x,y,z].every(Number.isFinite))return
+  const at={x,y,z},reach=q=>{
+    const d=Math.hypot(q.x-x,q.y-y,q.z-z)
+    return lineOfSight(at,q,walls)?blastDamage(d):0
+  }
+  wreck.burst(at,p,elapsed)
+  const own=by===net.id,hurtBy=p.chill||down()||rescue?0:reach(p)
+  if(own){
+    offend(crimes.explosion)
+    for(const o of allOfficers())if(reach(o.position))hitOfficer(o,true,null,reach(o.position)/25)
+    for(const [owner,mirror] of chases)for(const o of mirror.officers)if(reach(o.position))net.emit({officerHit:{owner,id:o.userData.target.id,power:reach(o.position)/25}})
+    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker)
+  }
+  if(!hurtBy)return
+  // Bodywork takes half of the blast and a dent.
+  if(enclosed(p.ride))p.wear=Math.min(3,(p.wear||0)+1)
+  damage(enclosed(p.ride)?Math.ceil(hurtBy/2):hurtBy,own?null:by,'Granaat')
 }
 // A shot walker goes down where they stand: everyone gets the body and the
 // walker stays off the street for a while.
@@ -331,9 +396,9 @@ function shootWalker({actor,look,profile,id}){
 const allOfficers=()=>officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
 // One hit on an officer of this client's chase. An officer takes several
 // hits; the fallen one stays on the ground for a while.
-function hitOfficer(hit,mine,knock){
+function hitOfficer(hit,mine,knock,power=1){
   if(!hit)return
-  hit.userData.hp--
+  hit.userData.hp-=power
   if(hit.userData.hp>0){
     // Run over, the officer is thrown a little and lies down before getting up.
     if(knock!=null){
@@ -341,7 +406,7 @@ function hitOfficer(hit,mine,knock){
       hit.position.x=end.x;hit.position.z=end.z
       hit.userData.knock={at:elapsed,angle:knock,pose:tumble()}
     }
-    if(mine)toast('Hit · '+hit.userData.label+' '+hit.userData.hp+'/'+hit.userData.lives)
+    if(mine)toast('Hit · '+hit.userData.label+' '+Math.ceil(hit.userData.hp)+'/'+hit.userData.lives)
     return
   }
   const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3}
@@ -367,7 +432,7 @@ function syncActors(){
     online.add(id)
     let o=actors.get(id)
     const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
-    const style=[q.look,q.profile?.model,q.profile?.skin,q.profile?.hair,q.profile?.hairColor,q.profile?.gear,q.ride,q.color,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
+    const style=[q.look,q.profile?.model,q.profile?.skin,q.profile?.hair,q.profile?.hairColor,q.profile?.gear,q.ride,q.color,q.carry,q.wear||0,falling?q.fall:0,q.weapon||0,label].join(',')
     if(o?.style!==style){
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
@@ -378,6 +443,7 @@ function syncActors(){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
         o.body.position.y=q.ride==='Moto'?-.016:q.ride?.23:0
       }
+      if(o.body&&!q.ride&&!q.carry)o.gun=holdGun(o.body,q.weapon||0)
       if(q.carry)crate(o).position.set(0,.76,-.88)
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
       if(label){
@@ -392,6 +458,11 @@ function syncActors(){
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
     if(o.pose)o.pose(o.body,age)
     else o.body?.userData.animate(elapsed,q.moving,q.ride,q.carry)
+    if(o.gun){
+      // The pistol stays away until it is used. Bigger weapons are always in hand.
+      o.gun.visible=!!q.aim||q.weapon>0
+      if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
+    }
   }
   for(const [id,o] of actors)if(!online.has(id)){dispose(o);actors.delete(id)}
 }
@@ -508,6 +579,14 @@ function interact(){
   if(p.y<1&&distance(barber)<2.1)return w.prompt('E','Juuksur 62',()=>{
     releaseMouse()
     ui.barber()
+  })
+  if(p.y<2&&distance(armory)<2.4)return w.prompt('E','Relvapood',()=>{
+    releaseMouse()
+    ui.arms(i=>{
+      const ok=i==='grenade'?buyGrenade(stats):stats.owned.includes(i)?buyRounds(stats,i):buyWeapon(stats,i)
+      if(ok&&i!=='grenade')selected=i
+      return ok
+    })
   })
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
   if(game)return w.prompt('E',game.manifest.name,()=>enter(game))
@@ -800,7 +879,7 @@ function offend(crime){
 function arrest(){
   retire();policeReturn=elapsed+6;releasePatrol()
   const fine=Math.min(bail,stats.money)
-  stats.money-=fine;stats.ammo=0
+  stats.money-=fine;confiscate(stats)
   busted(fine)
   if(p.ride)dismount()
   const home=nearestHome(p.x,p.z)
@@ -924,7 +1003,13 @@ function pressKey(e){
     if(grounded||air<.1&&vy<=0)vy=7.6
     else if(wall){vy=8;kick=9}
   }
-  if(e.code==='KeyR'&&stats.money>=10){stats.money-=10;stats.ammo+=30}
+  if(e.code==='KeyR'&&!w.game?.manifest.peaceful)buyRounds(stats,armed())
+  if(!w.game&&/^Digit[1-4]$/.test(e.code)){
+    const i=e.code[5]-1
+    if(stats.owned.includes(i))selected=i
+    else toast(weapons[i].name+' · osta relvapoest')
+  }
+  if(!w.game&&e.code==='KeyQ')throwGrenade()
   if(action&&e.code==='Key'+action.key){e.preventDefault();action.fn()}
   else if(!w.game&&e.code==='KeyF')pickup()
   else w.game?.key?.(e.code)
@@ -944,12 +1029,12 @@ function lockFailed(){
   else useDrag()
 }
 function releaseMouse(){
-  drag=null;aimHeld=false
+  drag=null;aimHeld=fireHeld=false
   keys.clear()
   if(locked())document.exitPointerLock()
 }
 function look(dx,dy){
-  const slow=1-(1-zoomed.look)*zoom
+  const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*zoom
   dx*=slow;dy*=slow
   if(p.ride)vehicleLook=T.MathUtils.clamp(vehicleLook-dx*.005,-2.8,2.8)
   else p.a-=dx*.005
@@ -973,9 +1058,14 @@ document.addEventListener('mousemove',e=>{
 })
 canvas.onmousedown=e=>{
   if(e.button===2&&(locked()||fallback))aimHeld=true
-  if(e.button===0&&(locked()||fallback&&aimHeld))shoot()
+  if(e.button===0&&(locked()||fallback&&aimHeld)){fireHeld=true;shoot()}
 }
-window.addEventListener('mouseup',e=>{if(e.button===2)aimHeld=false})
+let nextWheel=0
+canvas.addEventListener('wheel',e=>{
+  if(!locked()||w.game||ui.modal||!e.deltaY||elapsed<nextWheel)return
+  nextWheel=elapsed+.15;selected=cycle(stats,selected,Math.sign(e.deltaY))
+},{passive:true})
+window.addEventListener('mouseup',e=>{if(e.button===2)aimHeld=false;if(e.button===0)fireHeld=false})
 // Unlocked clicks capture the mouse. Dragging remains available on touch and without Pointer Lock.
 canvas.onpointerdown=e=>{
   if(locked()||ui.modal||!e.isPrimary)return
@@ -1007,7 +1097,8 @@ const twilightSun=new T.Color(0xffad74)
 const cross=document.querySelector('#cross')
 let ring=-1
 function drawCross(){
-  const spread=w.game?.manifest.peaceful?0:shotSpread(restless(),heat,steady())
+  const exact=steady(),spread=w.game?.manifest.peaceful?0:strayNow(exact)+coneNow(exact)
+  document.body.classList.toggle('scoped',exact&&!!gun().scope)
   const size=Math.round(spread/Math.tan(camera.fov*Math.PI/360)*innerHeight/2)
   if(size===ring)return
   ring=size
@@ -1030,9 +1121,9 @@ function view(minutes,dt){
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   zoom+=((aiming()?1:0)-zoom)*(1-Math.exp(-dt*12))
   if(zoom<.001)zoom=0
-  const fov=59+(zoomed.fov-59)*zoom
+  const fov=59+((gun().fov||zoomed.fov)-59)*zoom
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
-  let d=enclosed(p.ride)?7.7:3.79+(zoomed.distance-3.79)*zoom
+  let d=enclosed(p.ride)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*zoom
   const height=p.y+(enclosed(p.ride)?1.65:1.63)
   // On foot the character stands on the left third and the crosshair stays clear.
   // A wall on the right holds the camera in at once. It eases back out.
@@ -1061,6 +1152,9 @@ function loop(now){
   if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...officers.map(o=>o.position)],sound.horn)
   vehicleLook*=Math.exp(-dt*3)
   heat=coolDown(heat,dt)
+  if(fireHeld&&gun().auto)shoot()
+  if(!w.game)thrown.update(dt,g=>{const at=[g.x,g.y,g.z].map(n=>Math.round(n*100)/100);net.emit({boom:at});blast(at,net.id)})
+  p.weapon=armed();p.aim=aiming()||!p.ride&&elapsed-lastShot<.5
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
   objects();move(dt);wreck.update(elapsed);action=null

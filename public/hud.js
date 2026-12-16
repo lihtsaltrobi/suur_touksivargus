@@ -1,4 +1,5 @@
 import {workshop} from './jobs.js'
+import {weapons,grenade,armory} from './weapons.js'
 import {mapNames} from './addresses.js'
 import {nearby,stops} from './rail.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
@@ -123,7 +124,7 @@ export function hud(w,city,plugins){
   $('keys').onclick=()=>show('Controls',
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. Hold the right button to aim. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
-    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
+    '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>X</kbd> Leave the current game</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off</p>'+
     '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
@@ -204,6 +205,7 @@ export function hud(w,city,plugins){
       }
     }
     for(const t of city.tiles.values())for(const school of t.schools)dot(school.x,school.z,'#8bdcfb',large?'Kool':'',large?7:9)
+    dot(armory.x,armory.z,'#ff6a4d',large?'Relvapood':'',large?8:11)
     if(large||p.ride)dot(workshop.x,workshop.z,'#5dffbd','Turbo 62',large?8:11)
     if(w.destination&&!w.game){
       const vx=X(w.destination.x)-W/2,vz=Z(w.destination.z)-H/2
@@ -325,6 +327,23 @@ export function hud(w,city,plugins){
       if(preview&&panel.open)preview(renderer)
       preview=null
     },
+    // buy(i) takes a weapon number or 'grenade' and tells whether it went through.
+    arms(buy){
+      show('Relvapood','<p>Relvad töötavad linnas, minimängudes jääb püstol.</p><div id="arms"></div>')
+      const list=$('arms')
+      const row=(id,name,note,price,label,off)=>'<div><b>'+name+'</b><small>'+note+'</small><button data-buy="'+id+'"'+(off||stats.money<price?' disabled':'')+'>'+label+' · €'+price+'</button></div>'
+      function draw(){
+        list.innerHTML=weapons.map((g,i)=>{
+          const own=stats.owned.includes(i),left=i?stats.rounds[i]:stats.ammo
+          return row(i,(i+1)+' · '+g.name,own?left+' lasku':'koos '+g.pack+' lasuga',own?g.packPrice:g.price,own?'+'+g.pack+' lasku':'Osta')
+        }).join('')+row('grenade','Q · Granaat',stats.grenades+'/'+grenade.max,grenade.price,'Osta',stats.grenades>=grenade.max)
+      }
+      list.onclick=e=>{
+        const id=e.target.dataset.buy
+        if(id&&buy(id==='grenade'?id:Number(id)))draw()
+      }
+      draw()
+    },
     graffiti(send){
       show('Graffiti',`<form id="paint">
         <canvas aria-label="Preview"></canvas>
@@ -356,7 +375,8 @@ export function hud(w,city,plugins){
         $('life').value=stats.health
         $('life').style.setProperty('--hp',stats.health>50?'#72f6ad':stats.health>25?'#ffca28':'#ff5268')
       }
-      $('ammo').textContent=stats.ammo
+      $('ammo').textContent=w.rounds
+      if($('weapon').textContent!==w.weapon)$('weapon').textContent=w.weapon
       $('wanted').textContent='★'.repeat(Math.ceil(w.wanted/10))
       $('reason').textContent=pursuit(w.wanted,w.crime)
       const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''

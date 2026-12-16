@@ -123,15 +123,15 @@ export function thud(strength){
   }catch{}
 }
 // A shot is band-passed noise at 1.8 kHz for 140 ms with a 160 to 60 Hz body, fading with distance.
-export function shot(metres){
+export function shot(metres,tone=1){
   const level=shotLevel(metres)
   if(!level)return
   state.shots++
   if(!live())return
   try{
     const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator()
-    filter.type='bandpass';filter.frequency.value=1800;filter.Q.value=.7
-    osc.frequency.setValueAtTime(160,t);osc.frequency.exponentialRampToValueAtTime(60,t+.08)
+    filter.type='bandpass';filter.frequency.value=1800*tone;filter.Q.value=.7
+    osc.frequency.setValueAtTime(160*tone,t);osc.frequency.exponentialRampToValueAtTime(60*tone,t+.08)
     envelope(gain.gain,t,.55*level,.14,.001)
     filter.connect(gain);osc.connect(gain);gain.connect(master)
     burst(.15,filter);osc.start(t);osc.stop(t+.12)
