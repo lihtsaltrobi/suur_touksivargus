@@ -407,6 +407,11 @@ export function city(root,plugins){
   }
   function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
   return {tiles,current,height:(x,z)=>current(x,z)?.height(x,z)||0,
+    // True on a street or within a metre of its edge; the office plaza counts too.
+    onRoad(x,z){
+      if(Math.hypot(x,z)<36)return true
+      return (current(x,z)?.ways||[]).some(w=>distance(w.line,x,z)<w.width/2+1)
+    },
     street(x,z){
       const stop=nearby(x,z,24)
       if(stop)return stop.label

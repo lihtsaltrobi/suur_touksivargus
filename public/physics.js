@@ -9,7 +9,7 @@ import {vehicles,controls,contact} from './motion.js'
 // Sample the turn as well as the translation, including the rear overhang.
 export function drive(p,throttle,dt,walls,nearby,options={}){
   const {r,length}=vehicles[p.ride]
-  const turn=controls(p,throttle,options.steer||0,options.brake,dt,options.grade)
+  const turn=controls(p,throttle,options.steer||0,options.brake,dt,options.grade,options.surface)
   const steps=Math.ceil((Math.abs(p.speed)*dt+length*Math.abs(turn))/.18)
   if(!steps)return 0
   const obstacles=nearby.filter(v=>Math.hypot(v.x-p.x,v.z-p.z)<10&&
