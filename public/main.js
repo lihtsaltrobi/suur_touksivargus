@@ -45,7 +45,7 @@ const outside=group(scene),town=city(outside,plugins)
 await join({p,scene,town,renderer,camera,sun})
 const net=connect(p,receive)
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
-let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
+let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 const w={outside,p,stats,net,toast,keys,scene,root:outside,game:null,wanted:0,back:null,solids:[],distance,
@@ -263,11 +263,12 @@ function move(dt){
   for(const b of walls)if(b.h<=p.y+.32&&inside(b,p.x,p.z))y=Math.max(y,b.h)
   if(wall&&key('Space')&&!p.ride)vy=4.8
   vy-=dt*19;p.y+=vy*dt
-  grounded=p.y<=y
+  // Stick to floors that drop away faster than one frame of gravity (slopes, kerbs), so sprint+jump works downhill.
+  grounded=p.y<=y||grounded&&vy<=0&&p.y<y+.25
   if(grounded){
     if(vy< -12&&!w.game&&!p.ride&&!p.carry)p.fall=net.now()
-    vy=0;p.y=y
-  }
+    vy=0;p.y=y;air=0
+  }else air+=dt
   if(!w.game&&p.y<4&&inside(solid(0,0,14,36, -1,-Math.PI/4),p.x,p.z,0)&&p.y>2){
     p.y=2;vy=Math.min(0,vy)
   }
@@ -298,7 +299,7 @@ window.onkeydown=e=>{
   if(e.code==='KeyX')exit()
   if(e.code==='Space'&&!p.ride){
     e.preventDefault()
-    if(grounded)vy=7.6
+    if(grounded||air<.1&&vy<=0)vy=7.6
     else if(wall){vy=8;kick=9}
   }
   if(e.code==='KeyR'&&stats.money>=10){stats.money-=10;stats.ammo+=30}
