@@ -16,6 +16,10 @@ test('public server accepts two same-origin players and broadcasts shared positi
   const html=await (await fetch(url)).text()
   assert.match(html,/Suur Tõuksivargus/)
   assert.match(html,/data-build="test-revision"/)
+  assert.match(html,/<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml">/)
+  const icon=await fetch(url+'/favicon.svg')
+  assert.equal(icon.headers.get('content-type'),'image/svg+xml')
+  assert.match(await icon.text(),/^<svg /)
   assert.ok((await (await fetch(url+'/plugins')).json()).includes('arena'))
   assert.ok((await (await fetch(url+'/tile/0/0')).json()).ways.length)
 
