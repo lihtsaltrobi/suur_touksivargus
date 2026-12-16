@@ -1,4 +1,5 @@
 import {terrain,pavement} from './streets.js'
+import {lap} from './traffic.js'
 import {facades} from './facades.js'
 import {T,group,box,cyl,orb,spire,vehicle,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 
@@ -228,11 +229,20 @@ function roads(t){
           if(walk)t.walkers.push({actor,look:index%4,id:[t.x,t.z,index].join(',')})
           else t.cars.push({actor,type})
           const offset=index++*29
+          const drive=lap(len,1.52,7)
           t.traffic.push(time=>{
-            const p=(time*(walk?1.5:7)+offset)%(2*len),dir=p<len?1:-1
-            const [X,Z]=point(dir===1?p:2*len-p,walk?-width/2-.65:dir*1.52)
-            actor.position.set(X,t.height(X,Z)+.08,Z);actor.rotation.y=a+(dir===1?Math.PI:0)
-            if(walk)actor.userData.animate(((time*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
+            if(walk){
+              const p=(time*1.5+offset)%(2*len),dir=p<len?1:-1
+              const [X,Z]=point(dir===1?p:2*len-p,-width/2-.65)
+              actor.position.set(X,t.height(X,Z)+.08,Z);actor.rotation.y=a+(dir===1?Math.PI:0)
+              actor.userData.animate(((time*1.5+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
+              return
+            }
+            // Cars turn around at each end of the segment instead of flipping.
+            const {d,side,dir:[along,across]}=drive(time+offset/7)
+            const [X,Z]=point(d,side)
+            actor.position.set(X,t.height(X,Z)+.08,Z)
+            actor.rotation.y=Math.atan2(along*dx+across*dz,along*dz-across*dx)+Math.PI
           })
         }
       }
