@@ -120,7 +120,8 @@ function receive(e,by){
   if(typeof e.stolen==='string')town.steal(e.stolen)
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
   // Another player shot one of this client's officers through its mirror.
-  if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false)
+  if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock)
+  if(e.npc&&!w.game){placeBody(e.npc.body);town.fell(e.npc.id,e.npc.until)}
   if(e.trace&&Array.isArray(e.trace))trace(...e.trace)
   w.game?.receive?.(e,by)
 }
@@ -176,7 +177,8 @@ function tidyChases(dt){
     const f=1-Math.exp(-8*dt)
     for(const o of mirror.officers){
       const u=o.userData.target
-      o.position.lerp(new T.Vector3(u.x,u.y,u.z),f);o.rotation.y=u.a;o.userData.animate(elapsed,true)
+      o.position.lerp(new T.Vector3(u.x,u.y,u.z),f);o.rotation.y=u.a
+      if(u.down!=null)(o.userData.fall??=tumble())(o,u.down);else o.userData.animate(elapsed,true)
     }
     if(mirror.van){const v=mirror.van.userData.target;mirror.van.position.lerp(new T.Vector3(v.x,v.y,v.z),f);mirror.van.rotation.y=v.a}
   }
@@ -187,7 +189,7 @@ let chaseReport=0,chaseSent=false
 function reportChase(){
   if(elapsed<chaseReport||!net.online)return
   chaseReport=elapsed+.2
-  const units=[...officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id}))
+  const units=[...officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?elapsed-o.userData.knock.at:undefined}))
   const van=squadVan?{x:squadVan.van.position.x,y:squadVan.van.position.y,z:squadVan.van.position.z,a:squadVan.van.rotation.y,label:response(w.wanted).label}:null
   const active=units.length>0||!!van
   if(!active&&!chaseSent)return
@@ -258,6 +260,7 @@ function shoot(){
   const targets=w.others.filter(q=>w.game?(w.game.enemy?.(q.id)??true):!q.chill)
   if(!w.game)targets.push(...officers.map(o=>o.position))
   if(!w.game)for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
+  if(!w.game)for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<70)targets.push(actor.position)
   if(w.game?.bot)targets.push(w.game.bot())
   for(const q of targets){
     if(!q)continue
@@ -286,18 +289,37 @@ function shoot(){
       const o=mirror.officers.find(o=>o.position===target)
       if(o){net.emit({officerHit:{owner,id:o.userData.target.id}});toast('Hit · '+o.userData.label);return}
     }
-    hitOfficer(allOfficers().find(o=>o.position===target),true)
+    const officer=allOfficers().find(o=>o.position===target)
+    if(officer)return hitOfficer(officer,true)
+    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker)
   }
+}
+// A shot walker goes down where they stand: everyone gets the body and the
+// walker stays off the street for a while.
+function shootWalker({actor,look,profile,id}){
+  const q=actor.position,body={x:q.x,y:q.y,z:q.z,a:actor.rotation.y,look,profile},until=net.now()/1000+25
+  placeBody(body);town.fell(id,until)
+  net.emit({npc:{id,body,until}})
+  toast('Hit · Pedestrian')
 }
 const allOfficers=()=>officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
 // One hit on an officer of this client's chase. An officer takes several
 // hits; the fallen one stays on the ground for a while.
-function hitOfficer(hit,mine){
+function hitOfficer(hit,mine,knock){
   if(!hit)return
   hit.userData.hp--
-  if(hit.userData.hp>0){if(mine)toast('Hit · '+hit.userData.label+' '+hit.userData.hp+'/'+hit.userData.lives);return}
-  const q=hit.position
-  placeBody({x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3})
+  if(hit.userData.hp>0){
+    // Run over, the officer is thrown a little and lies down before getting up.
+    if(knock!=null){
+      const end=slide({x:hit.position.x,y:hit.position.y,z:hit.position.z},knock,2.2,walls)
+      hit.position.x=end.x;hit.position.z=end.z
+      hit.userData.knock={at:elapsed,angle:knock,pose:tumble()}
+    }
+    if(mine)toast('Hit · '+hit.userData.label+' '+hit.userData.hp+'/'+hit.userData.lives)
+    return
+  }
+  const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3}
+  placeBody(body);net.emit({body})
   dispose(hit);officers=officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
   if(mine)stats.money+=3
   if(!officers.length)policeReturn=elapsed+6
@@ -567,9 +589,12 @@ function ride(dt,forward,steer,brake){
       if(distance(actor.position)<10)traffic.push({type,...actor.position,a:actor.rotation.y})
     }
     for(const {actor,id} of t.walkers){
-      if(distance(actor.position)<9&&!reactions.has(id))walkers.push({id,...actor.position})
+      if(distance(actor.position)<9&&!reactions.has(id)&&actor.visible)walkers.push({id,...actor.position})
     }
   }
+  // Officers of this chase and the mirrors of other players' chases can be run over too.
+  for(const o of allOfficers())if(distance(o.position)<9&&!o.userData.knock)walkers.push({officer:o,...o.position})
+  for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
     if(q.ride)traffic.push({...q,type:q.ride})
     else if(!p.chill&&!q.chill&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
@@ -578,9 +603,16 @@ function ride(dt,forward,steer,brake){
   const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:vehicles[p.ride].offRoad||offRoad,walkers:elapsed>=nextReport?walkers:[],
-    onContact({id,x,y,z},hit){
+    onContact({id,x,y,z,officer,mirror},hit){
       nextReport=elapsed+.42
       sound.thud(hit.strength)
+      if(officer||mirror){
+        if(hit.strength<3)return
+        offend(crimes.pedestrian)
+        if(officer)hitOfficer(officer,true,hit.angle)
+        else net.emit({officerHit:{...mirror,knock:hit.angle}})
+        return
+      }
       net.send({pos:p,contact:{id,x,y,z}})
       if(typeof id==='string'&&hit.strength>=3)offend(crimes.pedestrian)
       if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
@@ -699,6 +731,9 @@ function retire(){
 function walkHome(dt){
   leaving=leaving.filter(({o,speed,walk})=>{
     const q=o.position,left=Math.hypot(station.x-q.x,station.z-q.z),a=Math.atan2(q.x-station.x,q.z-station.z)
+    const knock=o.userData.knock
+    if(knock&&elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,elapsed-knock.at);return true}
+    o.userData.knock=null
     o.rotation.y=a;if(walk)o.userData.animate(elapsed,true)
     approach(q,a,Math.min(left,dt*speed),walls);q.y=floor(q.x,q.z)+(walk?.1:.08)
     if(left>2.5&&distance(q)<90)return true
@@ -784,6 +819,11 @@ function police(dt){
   }
   let reach=false
   for(const o of officers){
+    const knock=o.userData.knock
+    if(knock){
+      if(elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,elapsed-knock.at);continue}
+      o.userData.knock=null
+    }
     const q=o.position,a=Math.atan2(q.x-p.x,q.z-p.z)
     o.rotation.y=a;o.userData.animate(elapsed,true)
     const step=Math.min(distance(q),dt*(o.userData.speed+w.wanted*.05))
