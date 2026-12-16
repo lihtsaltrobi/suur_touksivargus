@@ -19,7 +19,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
-import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep} from './server/state.mjs'
+import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
@@ -84,6 +84,7 @@ function sendTags(s,p,now,force=false){
   send(s,{tags:paint.list(tx,tz,now)})
 }
 let serial=0,epoch=0
+const wealth=wealthBoard() // B902
 const peers=new Map(), rooms=new Map()
 const send=(s,obj)=>{if(s.readyState===1 && s.bufferedAmount<100000)s.send(JSON.stringify(obj))}
 function all(obj){for(const s of peers.keys())send(s,obj)}
@@ -101,7 +102,7 @@ sockets.on('connection',s=>{
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
+  let credits=100,updated=Date.now(),nextWealth=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -178,6 +179,12 @@ sockets.on('connection',s=>{
         const item=loot.drop(drop,p,now)
         if(item){nextDrop=now+1000;all({pickup:{dropped:item}})}
       }
+    }
+    // B902: a wealth report (cash and account) for the leaderboard; the answer is the top ten.
+    if(m.wealth&&typeof m.wealth==='object'&&p.name&&now>=nextWealth){
+      nextWealth=now+1000
+      wealth.report(p.name,m.wealth,now)
+      send(s,{board:wealth.top(now,new Set([...peers.values()].map(q=>q.name)))})
     }
     if(m.pop===true&&p.room==='city'&&!p.chill&&!p.ride&&!p.seat&&!p.carry&&now>=nextPop){
       nextPop=now+recharge;p.changing=0

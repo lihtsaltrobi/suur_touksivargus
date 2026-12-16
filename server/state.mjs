@@ -5,6 +5,8 @@ import {validTable} from '../public/plugins/poker/rules.js'
 import {validCraft} from '../public/heli-rules.js'
 import {validRep} from '../public/stats-rules.js'
 export {validRep}
+import {validWealth,ranking} from '../public/bank-rules.js'
+export {validWealth}
 import {cityItem,dropKinds,respawn,dropLife,cityReach,dropReach} from '../public/pickup-rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.
@@ -102,5 +104,21 @@ export function pickupLedger(){
       return item
     },
     snapshot(now){tidy(now);return {taken:Object.fromEntries(taken),drops:[...drops.values()]}}
+  }
+}
+// B902: the latest wealth each player name reported. Names online now and those
+// seen within the last hour are ranked; older ones and overflow are dropped.
+export function wealthBoard(keep=3600e3,size=200){
+  const rows=new Map()
+  const tidy=now=>{
+    for(const [name,r] of rows)if(now-r.seen>keep)rows.delete(name)
+    while(rows.size>size)rows.delete([...rows.values()].reduce((u,v)=>v.seen<u.seen?v:u).name)
+  }
+  return {
+    report(name,o,now){const v=name&&validWealth(o);if(v){rows.set(name,{name,...v,seen:now});tidy(now)};return !!v},
+    top(now,online=new Set(),n=10){
+      tidy(now)
+      return ranking([...rows.values()],n).map(({name,cash,bank,at,cheat})=>({name,cash,bank,at,cheat,online:online.has(name)}))
+    }
   }
 }

@@ -10,9 +10,11 @@ import {locked,releaseMouse} from './input.js'
 const {keys}=G
 
 onSetup(()=>{
+  // B902: 'cheat' on w.events marks the leaderboard entry (bank.js).
+  const cheated=code=>w.events.dispatchEvent(new CustomEvent('cheat',{detail:code}))
   const takeCheat=watchCheats({
-    hesoyam:()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000')},
-    motherlode:()=>{applyMotherlode(stats);toast('MOTHERLODE · +€100 000')}
+    hesoyam:()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000');cheated('hesoyam')},
+    motherlode:()=>{applyMotherlode(stats);toast('MOTHERLODE · +€100 000');cheated('motherlode')}
   })
   window.onkeydown=e=>{
     if(e.repeat||e.target.matches?.('input,textarea,select'))return

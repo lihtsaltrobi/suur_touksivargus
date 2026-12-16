@@ -1,4 +1,5 @@
 import {weapons,grenade,drone} from './weapons.js'
+import {banks} from './bank-rules.js'
 import {halls} from './mayors.js'
 import {mapNames} from './addresses.js'
 import {nearby,stops} from './rail.js'
@@ -341,6 +342,7 @@ export function hud(w,city,plugins){
     w.trip?.badges(c,X,Z,large,x,z)
     // B932: local tasks in the settlements (chores.js), as small pins.
     for(const m of mapMarks)if(large?Math.abs(X(m.x)-W/2)<W/2+20&&Math.abs(Z(m.z)-H/2)<H/2+20:Math.hypot(m.x-x,m.z-z)<W/2/scale)pin(c,X(m.x),Z(m.z),m,large&&zoom>=2?m.label:'',large?8:7)
+    for(const b of banks)dot(b.x,b.z,'#f2c94c',large?'€ '+b.name:'',large?8:10) // B902
     for(const hall of halls){
       const o=city.current(hall.x,hall.z)?.mayor||hall
       if(large||Math.hypot(o.x-x,o.z-z)<180)dot(o.x,o.z,'#c89aff','Linnapea · '+o.name,large?7:9)
