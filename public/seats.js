@@ -41,6 +41,9 @@ export const together=(q,p,me)=>{const k=crew(p,me);return !!k&&crew(q,q.id)===k
 // else claims, or 0 when the vehicle is full.
 export function choose(players,me,driver,type,current=0){
   const claims=players.filter(q=>q.id!==me&&seatOf(q)?.with===driver).map(q=>[q.id,seatOf(q).at])
+  // B905: the driver's hitchhiker holds a seat ahead of every player.
+  const h=players.find(q=>q.id===driver)?.hitch?.at
+  if(Number.isSafeInteger(h))claims.push([0,h])
   if(current>=1&&current<=capacity(type)&&!claims.some(([id,at])=>at===current&&id<me))return current
   for(let n=1;n<=capacity(type);n++)if(!claims.some(([,at])=>at===n))return n
   return 0

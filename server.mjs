@@ -22,6 +22,7 @@ import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
 import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
+import {hitchOf} from './public/hitch-rules.js'
 import {skiing} from './public/ski.js'
 import {attacks,validCover} from './public/cover-rules.js'
 let activeTiles=0
@@ -131,6 +132,8 @@ sockets.on('connection',s=>{
         // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
         speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
         seat:ride?undefined:seatOf(m.pos)||undefined,
+        // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
+        hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
         drone:p.chill?undefined:droneOf(m.pos),
         safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
