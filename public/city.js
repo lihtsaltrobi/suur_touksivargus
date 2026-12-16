@@ -1,3 +1,4 @@
+import {nearby,stops,platform} from './rail.js'
 import {terrain,pavement} from './streets.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler} from './traffic.js'
 import {facades} from './facades.js'
@@ -43,6 +44,8 @@ function footprint(tile,{line,h},index){
   if(line.length<4||h<=0)return
   let [x,z]=line[0]
   if(Math.hypot(x,z)<35)return
+  // Replace overlapping footprints with the station, including on adjacent tiles.
+  if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
   const y=tile.height(x,z)
   tile.faces.add(line,y,h,index)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
@@ -243,7 +246,7 @@ function roads(t,heightAt){
         if(!t.blocks && width>3 && j%3===0){
           for(let side of [-1,1]){
             const [bx,bz]=point(d,side*18)
-            if(Math.hypot(bx,bz)<44||!own([bx,bz])||t.solids.some(b=>inside(b,bx,bz,7)))continue
+            if(Math.hypot(bx,bz)<44||nearby(bx,bz,21)||!own([bx,bz])||t.solids.some(b=>inside(b,bx,bz,7)))continue
             if(t.ways.some(w=>distance(w.line,bx,bz)<11))continue
             const seed=Math.floor(Math.abs(bx*7+bz*3))
             house(t,bx,bz,a+Math.PI/2,18,12,7+seed%5*3.2,seed)
@@ -315,6 +318,7 @@ export function city(root,plugins){
       const map=new T.Texture(t.img);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
       ground.material.map=map;ground.material.color.set(0xfff8d8)
     }
+    platform(t,solid)
     if(!t.x&&!t.z)office(t,plugins)
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
@@ -352,6 +356,8 @@ export function city(root,plugins){
   function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
   return {tiles,current,height:(x,z)=>current(x,z)?.height(x,z)||0,
     street(x,z){
+      const stop=nearby(x,z,24)
+      if(stop)return stop.label
       let best=60,name=Math.hypot(x,z)<180?'Toompuiestee':x< -550&&x> -2150&&Math.abs(z)<1300?'Pelgulinn':'Eesti'
       for(const w of current(x,z)?.ways||[]){
         if(!w.name)continue

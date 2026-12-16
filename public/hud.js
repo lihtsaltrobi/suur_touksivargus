@@ -1,3 +1,4 @@
+import {nearby,stops} from './rail.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
 import {paintTag} from './graffiti.js'
 import {local} from './city.js'
@@ -120,7 +121,7 @@ export function hud(w,city,plugins){
     '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Hold <kbd>Space</kbd> at a wall to climb. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off</p>'+
-    '<p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
+    '<p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
     content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;panel.close();try{localStorage.look=i}catch{}})
@@ -163,6 +164,26 @@ export function hud(w,city,plugins){
     }
     for(const {manifest:m} of plugins){
       const pos=local(...m.at);dot(pos.x,pos.z,color(m.color),zoom>=3?m.name:'',large?7:13)
+    }
+    // Keep an orange station sign on the minimap rim on approach.
+    const stop=nearby(x,z,large?2400:850)
+    if(stop){
+      const vx=X(stop.x)-W/2,vz=Z(stop.z)-H/2
+      const f=large?1:Math.min(1,(W/2-34)/(Math.hypot(vx,vz)||1))
+      const u=W/2+vx*f,v=H/2+vz*f
+      c.save();c.translate(u,v);c.scale(large?.8:1,large?.8:1)
+      c.fillStyle='#ff7827';c.strokeStyle='#172233';c.lineWidth=4
+      c.beginPath();c.roundRect(-18,-19,36,35,7);c.fill();c.stroke()
+      c.fillStyle='#172233';c.fillRect(-12,-12,24,12)
+      for(const d of [-1,1]){
+        c.fillRect(d*9-3,5,6,5)
+        c.beginPath();c.moveTo(d*8,16);c.lineTo(d*14,24);c.stroke()
+      }
+      c.restore()
+      if(large){
+        c.font='900 17px DM';c.fillStyle='#ffba6b';c.strokeStyle='#172233';c.lineWidth=4
+        c.strokeText(stop.label,u+18,v+5);c.fillText(stop.label,u+18,v+5)
+      }
     }
     // Other players in their jacket colour. The minimap labels the nearest few and puts far ones on the rim.
     let n=0,labels=0
@@ -225,6 +246,17 @@ export function hud(w,city,plugins){
   }
   return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle()},
     get modal(){return panel.open||atlas.open},
+    train(from,travel){
+      const choices=stops.filter(s=>s!==from)
+      show(from.label,`<div id="train" lang="et">
+        <p>Vali sihtjaam · Kiirreis on tasuta</p>
+        <div>${choices.map(s=>'<button>'+s.name+'</button>').join('')}</div>
+        <small>Elroni sihtkohad · Mängus on ümberistumised automaatsed</small></div>`)
+      $('train').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+        panel.close()
+        travel(choices[i])
+      })
+    },
     barber(){
       show('Juuksur 62',`<form id="salon" lang="et">
         <canvas width="700" height="400" aria-label="Eest ja tagant"></canvas>

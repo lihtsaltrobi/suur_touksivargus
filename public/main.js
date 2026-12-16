@@ -2,6 +2,7 @@ import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} 
 import {city,inside,solid,local,station,hospital,barber} from './city.js'
 import {crimes,grabbed,bail,threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
+import {nearby} from './rail.js'
 import {contact} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
 import {join} from './join.js'
@@ -229,7 +230,7 @@ function syncActors(){
     if(o.bar)updateBar(o,q.health??100)
     if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
-    o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p?1:.45)
+    o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
     if(o.pose)o.pose(o.body,age)
     else o.body?.userData.animate(elapsed,q.moving,q.ride,q.carry)
   }
@@ -301,6 +302,21 @@ function interact(){
   if(p.ride&&p.wear===3)return w.prompt('E','Wrecked · get out',()=>dismount())
   if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':'Dismount',()=>dismount())
   if(p.carry)return w.prompt('F','Place crate',pickup)
+  const stop=nearby(p.x,p.z,5)
+  if(stop&&grounded&&!rescue)return w.prompt('E','Rong · '+stop.label,()=>{
+    releaseMouse()
+    ui.train(stop,dest=>{
+      if(down()||rescue||p.ride||p.carry||w.game||distance(stop)>5)return
+      w.warp(dest.x+(net.id%5-2)*.82,dest.z+.5)
+      town.update(p.x,p.z,net.now()/1000)
+      p.y=floor(p.x,p.z)+.13
+      grounded=true;wall=null;air=0;push=null;action=null
+      if(officer){dispose(officer);officer=null;grab=0}
+      releasePatrol()
+      net.update()
+      toast(stop.label+' → '+dest.label)
+    })
+  })
   if(p.y<1&&distance(barber)<2.1)return w.prompt('E','Juuksur 62',()=>{
     releaseMouse()
     ui.barber()

@@ -1,0 +1,19 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {data,inverse} from '../server/geo.mjs'
+import {nearby,stops} from '../public/rail.js'
+
+test('all stations stream their surrounding tiles and allow return from each arrival slot',async()=>{
+  assert.equal(new Set(stops.map(s=>s.name)).size,18)
+  for(const stop of stops){
+    const {x,z}=stop
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      assert.ok(await data('tile',Math.round(x/300)+i,Math.round(z/300)+j),stop.name)
+    }
+    for(let id=0;id<5;id++)assert.equal(nearby(x+(id-2)*.82,z+.5,5),stop)
+  }
+  assert.equal(nearby(0,0,5),undefined)
+  assert.equal(nearby(0,0,850).label,'Balti jaam')
+  const tartu=stops.find(s=>s.name==='Tartu')
+  assert.deepEqual(inverse(tartu.x,tartu.z).map(x=>x.toFixed(5)),['26.70684','58.37382'])
+})
