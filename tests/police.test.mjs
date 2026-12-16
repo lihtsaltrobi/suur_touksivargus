@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {solid,inside} from '../public/city.js'
-import {arrivalSpot,lineOfSight,approach,nearestPatrol} from '../public/police.js'
+import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation} from '../public/police.js'
+
+test('the nearest station wins, and the fallback serves while the list is empty',()=>{
+  const office={x:0,z:0,name:'Office'}
+  const stations=[{x:-1600,z:-20,name:'Kesklinn'},{x:5900,z:120,name:'Ida-Harju'}]
+  assert.equal(nearestStation([],10,10,office),office)
+  assert.equal(nearestStation(stations,-1000,0,office).name,'Kesklinn')
+  assert.equal(nearestStation(stations,4000,0,office).name,'Ida-Harju')
+})
 
 const car=(x,z,police,parent={})=>({police,actor:{parent,position:{x,z}}})
 

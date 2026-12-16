@@ -4,6 +4,16 @@ import {slide} from './physics.js'
 // Where a policeman arrives: a point on a nearby street, about twenty metres
 // from the player and outside every building. Without one he appears off to
 // the player's side as before.
+// The police station closest to a point, or the fallback when the list is
+// still empty. Stations are {x,z,name}.
+export function nearestStation(stations,x,z,fallback){
+  let best=fallback,score=Infinity
+  for(const s of stations){
+    const d=Math.hypot(s.x-x,s.z-z)
+    if(d<score){best=s;score=d}
+  }
+  return best
+}
 export function arrivalSpot(ways,player,walls){
   let best=null,score=Infinity
   for(const {line,width} of ways){
