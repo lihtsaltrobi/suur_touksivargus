@@ -12,7 +12,7 @@ Open [localhost:8080](http://localhost:8080) in a WebGL 2 browser. Friends on th
 
 ## First minute
 
-Enter a player name (up to 16 characters), pick a character in the live preview, and press Enter or **Liitu mänguga**. This browser remembers your selection. You start on the pavement outside Industry62 at Toompuiestee 35. Ride the green Bolt with E, or walk to the red marker a few metres ahead. Both players press E on that marker to join Depot 62. X takes each player back to their own entry position. Walk through the gap under the Industry62 sign for the office. Look for KHB around the back.
+Enter a player name (up to 16 characters), pick a character in the live preview, and press Enter or **Liitu mänguga**. This browser remembers your selection. Other players see your name above your head, on the map and in game messages. You start on the pavement outside Industry62 at Toompuiestee 35. Ride the green Bolt with E, or walk to the red marker a few metres ahead. Both players press E on that marker to join Depot 62. X takes each player back to their own entry position. Walk through the gap under the Industry62 sign for the office. Look for KHB around the back.
 
 | Input | Action |
 | --- | --- |
@@ -62,7 +62,7 @@ export function tick(dt) {
 export function exit() { world = null }
 ```
 
-The engine owns the return position and disposes the room root. Use art.js helpers for the shared look. Optional exports include key(code), release(code), receive(event, sender), enemy(id), defeat(id), bot() and hitBot(). The world exposes p, stats, keys, root, outside, members, others, now(), events, emit() and room-scoped state. change(patch, onAccepted, onConflict) uses a revision check. Keep durable room changes small. The enter and exit events, appearance index, vehicle factory, scene lights and tile update are extension points for later modes and systems.
+The engine owns the return position and disposes the room root. Use art.js helpers for the shared look. Optional exports include key(code), release(code), receive(event, sender), enemy(id), defeat(id), bot() and hitBot(). The world exposes p, stats, keys, root, outside, members, others, now(), events, emit(), name(id) and room-scoped state. Use name(id) wherever a plugin shows a player. It returns the chosen name or P and the ID. change(patch, onAccepted, onConflict) uses a revision check. Keep durable room changes small. The enter and exit events, appearance index, vehicle factory, scene lights and tile update are extension points for later modes and systems.
 
 ## Verification
 

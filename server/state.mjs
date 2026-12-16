@@ -6,6 +6,8 @@ export function bounded(value,depth=0){
   if(!value||typeof value!=='object')return true
   return Object.entries(value).every(([key,v])=>key.length<96&&!['__proto__','constructor','prototype'].includes(key)&&bounded(v,depth+1))
 }
+// Player names are drawn by other clients: drop control and format characters (bidi, zero-width), collapse spaces, keep 16 code points.
+export const playerName=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,'').replace(/\s+/g,' ').trim()].slice(0,16).join('').trim():''
 const point=o=>o&&Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.max(Math.abs(o.x),Math.abs(o.z))<500000
 export function validState(room,v){
   if(!bounded(v)||JSON.stringify(v).length>24000)return false

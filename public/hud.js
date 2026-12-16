@@ -99,7 +99,7 @@ export function hud(w,city,plugins){
     for(const q of net.players)if(q.id!==net.id){
       const marker=plugins.find(g=>g.id===q.room)
       const pos=marker?local(...marker.manifest.at):q
-      dot(pos.x,pos.z,'#5cf5ff','P'+q.id+(marker?' · '+marker.manifest.name:''),large?9:14)
+      dot(pos.x,pos.z,'#5cf5ff',w.name(q.id)+(marker?' · '+marker.manifest.name:''),large?9:14)
     }
     if(large){
       for(const t of city.tiles.values()){
@@ -134,7 +134,9 @@ export function hud(w,city,plugins){
       $('online').textContent=net.online?(net.players.length||1)+' online':'Reconnecting'
       const pos=center(),tile=city.current(pos.x,pos.z)
       $('street').textContent=city.street(pos.x,pos.z)
-      $('prompt').innerHTML=prompt?'<kbd>'+prompt[0]+'</kbd> '+prompt[1]:''
+      // Plugin labels may contain player names, so build the prompt from text nodes.
+      const kbd=document.createElement('kbd');kbd.textContent=prompt?.[0]
+      $('prompt').replaceChildren(...prompt?[kbd,' '+prompt[1]]:[])
       $('objective').textContent=objective||'';$('objective').hidden=!objective
       draw($('mini'),false)
       if(atlas.open){

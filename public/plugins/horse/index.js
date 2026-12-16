@@ -50,7 +50,7 @@ export function tick(){
   if(s.challenge)spot.position.set(s.attempt.x,.065,s.attempt.z)
   if(s.attempt&&s.attempt.t!==seen){
     seen=s.attempt.t;shot=s.attempt
-    w.toast('P'+shot.by+(shot.out?' · Five misses! New game':shot.hit?' · Basket!':' · Miss'))
+    w.toast(w.name(shot.by)+(shot.out?' · Five misses! New game':shot.hit?' · Basket!':' · Miss'))
   }
   const f=shot?(w.now()-shot.t)/1100:2
   if(f<1){
@@ -65,6 +65,6 @@ export function tick(){
   }
   const d=Math.hypot(w.p.x,w.p.z+6)
   const goal=charging?'Power '+Math.min(18,(w.now()-charging)/85).toFixed(1)+' / '+d.toFixed(1)+' m':held?'Aim at hoop · Hold F for distance':'Collect the ball'
-  return (mine?goal:'P'+t+' shooting')+' · '+(s.challenge?'Match from gold spot · ':'')+w.members.map(id=>'P'+id+' −'+(s.scores?.[id]||0)).join('  ')+' · X leave'
+  return (mine?goal:w.name(t)+' shooting')+' · '+(s.challenge?'Match from gold spot · ':'')+w.members.map(id=>w.name(id)+' −'+(s.scores?.[id]||0)).join('  ')+' · X leave'
 }
 export function exit(){w.outside.position.set(0,0,0);w=ball=spot=null;charging=null}
