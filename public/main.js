@@ -1,6 +1,6 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
 import {city,inside,solid,local,station,hospital,barber} from './city.js'
-import {crimes,grabbed,bail,threatAngle} from './chase.js'
+import {crimes,grabbed,bail,threatAngle,response,maxWanted} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {nearby,arrival} from './rail.js'
 import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
@@ -59,7 +59,7 @@ await join({p,scene,town,renderer,camera,sun})
 const net=connect(p,receive,receiveContact,toast)
 const drawTags=paintWalls(outside,net)
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
-let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
+let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 const w={outside,p,stats,boostUntil:0,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
@@ -95,7 +95,7 @@ function receive(e,by){
   w.game?.receive?.(e,by)
 }
 function damage(amount,by,source='Environment',head=false){
-  const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?officer?.position:null
+  const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN)
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
@@ -165,7 +165,7 @@ function shoot(){
   const dx=-Math.sin(p.a),dz=-Math.cos(p.a)
   let length=68,target
   const targets=w.others.filter(q=>w.game?.enemy?.(q.id)??true)
-  if(officer&&!w.game)targets.push(officer.position)
+  if(!w.game)targets.push(...officers.map(o=>o.position))
   if(w.game?.bot)targets.push(w.game.bot())
   for(const q of targets){
     if(!q)continue
@@ -183,13 +183,16 @@ function shoot(){
   trace(...ray);net.emit({trace:ray,hit:target?.id,head})
   if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
-  else if(target&&officer){
-    // An officer takes three hits. The fallen one stays on the ground for a while.
-    officer.userData.hp=(officer.userData.hp??3)-1
-    if(officer.userData.hp>0)return toast('Hit · Police '+officer.userData.hp+'/3')
-    const q=officer.position
-    placeBody({x:q.x,y:q.y,z:q.z,a:officer.rotation.y,look:3})
-    dispose(officer);officer=null;stats.money+=3;policeReturn=elapsed+6
+  else if(target){
+    const hit=officers.find(o=>o.position===target)
+    if(!hit)return
+    // An officer takes several hits. The fallen one stays on the ground for a while.
+    hit.userData.hp--
+    if(hit.userData.hp>0)return toast('Hit · '+hit.userData.label+' '+hit.userData.hp+'/'+hit.userData.lives)
+    const q=hit.position
+    placeBody({x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3})
+    dispose(hit);officers=officers.filter(o=>o!==hit);stats.money+=3
+    if(!officers.length)policeReturn=elapsed+6
   }
 }
 function updateBar(o,hp){
@@ -313,7 +316,7 @@ function interact(){
       town.update(p.x,p.z,net.now()/1000)
       p.y=floor(p.x,p.z)+.13
       grounded=true;wall=null;air=0;push=null;action=null
-      if(officer){dispose(officer);officer=null;grab=0}
+      clearOfficers()
       releasePatrol()
       net.update()
       toast(stop.label+' → '+dest.label)
@@ -493,10 +496,29 @@ function move(dt){
     p.y=2;vy=Math.min(0,vy)
   }
 }
-let nextHit=0,policeReturn=0,grab=0,patrol=null
-function spawnOfficer(x,z){
-  officer=person(outside,3);officer.position.set(x,floor(x,z),z)
-  sign(officer,'POLITSEI',0,2.5,0,1.85,.45,'#1851a9','#fff',true)
+let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null
+const nearestOfficer=()=>officers.reduce((best,o)=>!best||distance(o.position)<distance(best.position)?o:best,null)
+function clearOfficers(){
+  for(const o of officers)dispose(o)
+  officers=[];grab=0
+}
+// Fills the squad up to the size the wanted level calls for, beside (x,z).
+// K-komando and KAPO wear body armour and a dark label.
+function spawnSquad(x,z){
+  const unit=response(w.wanted)
+  for(let i=officers.length;i<unit.officers;i++){
+    const o=person(outside,3),a=i*2.1,spread=i?1.4:0
+    o.position.set(x+Math.sin(a)*spread,floor(x,z),z+Math.cos(a)*spread)
+    Object.assign(o.userData,{hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
+    if(unit.van)box(o,0x1a1c22,0,1.32,0,.56,.5,.36)
+    sign(o,unit.label,0,2.5,0,1.85,.45,unit.van?'#15171c':'#1851a9','#fff',true)
+    officers.push(o)
+  }
+}
+// The dark van that brings a K-komando or KAPO squad, local like the police.
+function releaseVan(){
+  if(squadVan)dispose(squadVan.van)
+  squadVan=null
 }
 // The patrol car goes back to its route once the chase is over.
 function releasePatrol(){
@@ -505,11 +527,11 @@ function releasePatrol(){
 }
 // Shooting in the city or running someone over draws the police for a while.
 function offend(crime){
-  w.wanted=Math.min(30,w.wanted+10);w.crime=crime
+  w.wanted=Math.min(maxWanted,w.wanted+10);w.crime=crime
 }
 // Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
 function arrest(){
-  grab=0;dispose(officer);officer=null;policeReturn=elapsed+6;releasePatrol()
+  clearOfficers();policeReturn=elapsed+6;releasePatrol();releaseVan()
   const fine=Math.min(bail,stats.money)
   stats.money-=fine;stats.ammo=0
   busted(fine)
@@ -522,36 +544,54 @@ function police(dt){
   w.wanted=Math.max(0,w.wanted-dt)
   if(w.wanted<=0){
     if(chasing)toast('The police gave up')
-    if(officer)dispose(officer);officer=null;grab=0;releasePatrol();return
+    clearOfficers();releasePatrol();releaseVan();return
   }
-  if(!officer){
-    // A fallen officer is replaced only after a pause. The nearest patrol car
-    // leaves its route and drives over, and the officer steps out beside the
-    // player. Without a patrol car on the streets he arrives on foot from a
-    // nearby street point.
+  const unit=response(w.wanted)
+  if(officers.length<unit.officers){
+    // Fallen officers are replaced only after a pause. Patrol officers step
+    // out of the nearest patrol car; a K-komando or KAPO squad arrives in a
+    // dark van. Without a patrol car on the streets an officer arrives on
+    // foot from a nearby street point.
     if(elapsed<policeReturn)return
-    if(patrol&&!patrol.car.actor.parent)releasePatrol()
-    if(!patrol){
-      const car=nearestPatrol([...town.tiles.values()].flatMap(t=>t.cars),p)
-      if(car){car.pursuit=true;patrol={car,since:elapsed}}
-    }
-    if(patrol){
-      const c=patrol.car.actor.position,a=Math.atan2(c.x-p.x,c.z-p.z)
-      patrol.car.actor.rotation.y=a
-      approach(c,a,Math.min(distance(c),dt*13),walls);c.y=floor(c.x,c.z)+.08
-      if(distance(c)>9&&elapsed-patrol.since<10)return
-      spawnOfficer(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7)
+    if(unit.van){
+      if(!squadVan){
+        const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
+        const van=group(outside);vehicle(van,'Van',0x15171c)
+        sign(van,unit.label,0,2.6,0,2,.45,'#15171c','#ffffff',true)
+        van.position.set(x,floor(x,z),z);squadVan={van,since:elapsed}
+      }
+      const c=squadVan.van.position,a=Math.atan2(c.x-p.x,c.z-p.z)
+      squadVan.van.rotation.y=a
+      approach(c,a,Math.min(distance(c),dt*14),walls);c.y=floor(c.x,c.z)+.08
+      if(distance(c)>9&&elapsed-squadVan.since<10)return
+      spawnSquad(c.x+Math.cos(a)*2.2,c.z-Math.sin(a)*2.2)
     }else{
-      const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
-      spawnOfficer(x,z)
+      if(patrol&&!patrol.car.actor.parent)releasePatrol()
+      if(!patrol){
+        const car=nearestPatrol([...town.tiles.values()].flatMap(t=>t.cars),p)
+        if(car){car.pursuit=true;patrol={car,since:elapsed}}
+      }
+      if(patrol){
+        const c=patrol.car.actor.position,a=Math.atan2(c.x-p.x,c.z-p.z)
+        patrol.car.actor.rotation.y=a
+        approach(c,a,Math.min(distance(c),dt*13),walls);c.y=floor(c.x,c.z)+.08
+        if(distance(c)>9&&elapsed-patrol.since<10)return
+        spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7)
+      }else{
+        const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,walls)
+        spawnSquad(x,z)
+      }
     }
   }
-  const q=officer.position,a=Math.atan2(q.x-p.x,q.z-p.z)
-  officer.rotation.y=a;officer.userData.animate(elapsed,true)
-  const step=Math.min(distance(q),dt*(4+w.wanted*.07))
-  approach(q,a,step,walls);q.y=floor(q.x,q.z)+.1
-  const reach=distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,walls)
-  // In a car the officer only gets a hit in; on a bike or scooter he pulls the rider off.
+  let reach=false
+  for(const o of officers){
+    const q=o.position,a=Math.atan2(q.x-p.x,q.z-p.z)
+    o.rotation.y=a;o.userData.animate(elapsed,true)
+    const step=Math.min(distance(q),dt*(o.userData.speed+w.wanted*.05))
+    approach(q,a,step,walls);q.y=floor(q.x,q.z)+.1
+    if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,walls))reach=true
+  }
+  // In a car the officers only get hits in; on a bike or scooter they pull the rider off.
   if(reach&&p.ride&&enclosed(p.ride)&&elapsed>nextHit){damage(12,null,'Police');nextHit=elapsed+.9}
   else if(reach&&p.ride)dismount(true)
   const held=grabbed(grab,dt,reach&&!p.ride&&!down())

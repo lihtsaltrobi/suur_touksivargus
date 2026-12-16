@@ -16,6 +16,17 @@ export function grabbed(grab,dt,inReach){
 
 export const bail=30
 
+// The wanted level runs to five stars, ten seconds each.
+export const maxWanted=50
+// Who answers a chase at a given wanted level: patrol officers, then a
+// K-komando squad in a dark van, then KAPO.
+export function response(wanted){
+  const stars=Math.ceil(wanted/10)
+  if(stars>=5)return {label:'KAPO',officers:4,hp:6,speed:5.5,van:true}
+  if(stars>=3)return {label:'K-KOMANDO',officers:3,hp:5,speed:5,van:true}
+  return {label:'POLITSEI',officers:Math.max(1,stars),hp:3,speed:4,van:false}
+}
+
 // Where a hit came from, as the screen rotation of the warning arrow:
 // 0 is straight ahead and a positive angle is clockwise, towards the right.
 export function threatAngle(player,from){
