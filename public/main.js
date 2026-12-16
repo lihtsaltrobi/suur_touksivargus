@@ -404,12 +404,6 @@ let drag=null, fallback=!canvas.requestPointerLock, everLocked=false
 function updateHint(){
   mouseHint.textContent=locked()?'Esc · Release mouse':fallback?'Drag to look':'Click to look around'
 }
-function releaseMouse(){
-  drag=null
-  keys.clear()
-  if(locked())document.exitPointerLock()
-}
-function look(dx,dy){
 // Browsers refuse a lock request for a moment after Esc. That is not a reason to
 // switch to dragging for good, where a click fires a shot. Only a browser that
 // has never locked the pointer falls back.
@@ -423,6 +417,12 @@ function lockFailed(){
 }
 function useDrag(){
   fallback=true
+function releaseMouse(){
+  drag=null
+  keys.clear()
+  if(locked())document.exitPointerLock()
+}
+function look(dx,dy){
   updateHint()
 }
 document.addEventListener('pointerlockerror',lockFailed)
@@ -434,6 +434,7 @@ document.addEventListener('pointerlockchange',()=>{
 window.addEventListener('blur',releaseMouse)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseMouse()})
 document.addEventListener('mousemove',e=>{
+  if(locked())everLocked=true
   if(locked()&&!ui.modal)look(e.movementX,e.movementY)
 })
 canvas.onmousedown=e=>{
