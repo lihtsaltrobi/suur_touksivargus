@@ -49,22 +49,31 @@ export function judge(attacker,target,kind,now,last){
 const ease=(f)=>f<0?0:f>1?1:f*f*(3-2*f)
 // Out and back: 0 at the start, 1 from peak to hold, 0 again at the end.
 const swing=(age,peak,hold,end)=>age<peak?ease(age/peak):age<hold?1:ease(1-(age-hold)/(end-hold))
+// B854: the guard. Upper arms forward and in, elbows bent, so both fists sit
+// just in front of the chin (checked against art.js proportions in the test).
+export const guardPose={x:1.35,y:.35,z:.3,bend:1.55}
+// Arm i (0 left, 1 right) from the guard (f=0) to a straight jab (f=1).
+function raise(arm,fore,i,f=0){
+  const side=i?1:-1,g=guardPose
+  arm.rotation.set(g.x+.2*f,side*g.y*(1-f),-side*(g.z-.25*f))
+  if(fore)fore.rotation.set(g.bend*(1-f),0,0)
+}
 // Poses the joints of an art.js person after its walk animation. age in seconds.
 export function fightPose(joints,act,age){
   if(!joints||!act)return false
-  const {body,legs,shins,arms}=joints
+  const {body,legs,shins,arms,forearms=[]}=joints
   if(act.k==='block'){
-    arms.forEach((arm,i)=>{arm.rotation.x=2.05;arm.rotation.z=(i?-1:1)*.42})
+    arms.forEach((arm,i)=>raise(arm,forearms[i],i))
     body.rotation.x=-.07
     return true
   }
   const m=moves[act.k]
   if(!m||!(age>=0)||age>m.show/1000)return false
   if(act.k==='punch'){
-    // Jabs alternate hands by the parity of the timestamp.
+    // Jabs alternate hands by the parity of the timestamp and start and end in the guard.
     const i=act.t%2?1:0,f=swing(age,m.windup/1000,.2,m.show/1000)
-    arms[i].rotation.x=.4+1.2*f;arms[i].rotation.z=(i?-1:1)*.15*f
-    arms[1-i].rotation.x=2.05;arms[1-i].rotation.z=(i?1:-1)*.42
+    raise(arms[i],forearms[i],i,f)
+    raise(arms[1-i],forearms[1-i],1-i)
     body.rotation.y=(i?1:-1)*.38*f
     return true
   }
@@ -72,6 +81,6 @@ export function fightPose(joints,act,age){
   const f=swing(age,m.windup/1000,.48,m.show/1000),snap=age<m.windup/1000?0:swing(age-m.windup/1000,.08,.16,.36)
   legs[1].rotation.x=1.35*f;shins[1].rotation.x=-1.5*f*(1-snap)
   body.rotation.x=.08*f
-  arms.forEach((arm,i)=>{arm.rotation.x=1.5;arm.rotation.z=(i?-1:1)*.3})
+  arms.forEach((arm,i)=>raise(arm,forearms[i],i))
   return true
 }

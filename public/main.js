@@ -619,7 +619,8 @@ function syncActors(){
     if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
-    if(o.pose)o.pose(o.body,age)
+    // A fall or a stunt starts from straight forearms, even straight out of a guard.
+    if(o.pose){o.body?.userData.joints.forearms.forEach(f=>f.rotation.set(0,0,0));o.pose(o.body,age)}
     else if(o.body){
       o.body.userData.animate(elapsed,q.moving,q.ride,q.carry)
       if(!w.game&&!q.ride&&q.swimming)swim(o.body,elapsed,q.moving)

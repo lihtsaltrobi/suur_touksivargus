@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import WebSocket from '../server/ws/wrapper.mjs'
+import * as T from '../public/vendor/three.core.min.js'
 import {moves,reach,guarded,strikeDamage,validAct,judge,fightPose,lagSlack} from '../public/fists.js'
 
 // Facing a=0 looks along -z.
@@ -56,11 +57,11 @@ test('the server rules out strikes from afar, too soon, on riders and on fallen 
   assert.equal(judge(a,b,'headbutt',now,0),'invalid')
 })
 test('poses raise the guard, throw a jab and chamber a kick',()=>{
-  const joint=()=>({rotation:{x:0,y:0,z:0}})
-  const make=()=>({body:joint(),legs:[joint(),joint()],shins:[joint(),joint()],arms:[joint(),joint()]})
+  const joint=()=>({rotation:{x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z})}}})
+  const make=()=>({body:joint(),legs:[joint(),joint()],shins:[joint(),joint()],arms:[joint(),joint()],forearms:[joint(),joint()]})
   let j=make()
   assert.equal(fightPose(j,{k:'block'},0),true)
-  assert.ok(j.arms.every(a=>a.rotation.x>1.5))
+  assert.ok(j.arms.every(a=>a.rotation.x>1.2)&&j.forearms.every(f=>f.rotation.x>1.2))
   j=make()
   fightPose(j,{k:'punch',t:1},.15)
   assert.ok(j.arms[1].rotation.x>1.4&&j.arms[0].rotation.x>1)
@@ -68,6 +69,32 @@ test('poses raise the guard, throw a jab and chamber a kick',()=>{
   fightPose(j,{k:'kick',t:0},.25)
   assert.ok(j.legs[1].rotation.x>1&&j.shins[1].rotation.x<-1)
   assert.equal(fightPose(make(),{k:'kick',t:0},2),false)
+})
+// B854: the shoulder, elbow and hand offsets of an art.js person, in its body frame.
+function fists(act,age){
+  const body=new T.Object3D(),arms=[],forearms=[],hands=[]
+  for(const d of [-1,1]){
+    const arm=new T.Object3D(),fore=new T.Object3D(),hand=new T.Object3D()
+    arm.position.set(d*.268,1.455,0);fore.position.set(0,-.31,0);hand.position.set(0,-.342,-.065)
+    body.add(arm);arm.add(fore);fore.add(hand);arms.push(arm);forearms.push(fore);hands.push(hand)
+  }
+  fightPose({body,legs:[new T.Object3D(),new T.Object3D()],shins:[new T.Object3D(),new T.Object3D()],arms,forearms},act,age)
+  body.rotation.x=0;body.rotation.y=0;body.updateMatrixWorld(true)
+  return hands.map(h=>h.getWorldPosition(new T.Vector3()))
+}
+test('the guard holds both fists just in front of the chin, not the belly',()=>{
+  // Chin about 1.62, eyes 1.73; the face's front is at z -.175 and forward is -z.
+  for(const [side,h] of fists({k:'block'},0).entries()){
+    assert.ok(h.y>1.6&&h.y<1.76,'fist height '+h.y)
+    assert.ok(h.z<-.25&&h.z>-.4,'just in front of the face '+h.z)
+    assert.ok(Math.abs(h.x)<.14&&Math.sign(h.x)===(side?1:-1),'each fist on its own side of the face '+h.x)
+  }
+  // A jab leaves the guard, reaches out and comes back to it.
+  const out=fists({k:'punch',t:1},.15)[1],guardFist=fists({k:'block'},0)[1]
+  assert.ok(out.z<-.6,'the jab reaches out '+out.z)
+  assert.ok(fists({k:'punch',t:1},0)[1].distanceTo(guardFist)<.01)
+  assert.ok(fists({k:'punch',t:1},moves.punch.show/1000-.001)[1].distanceTo(guardFist)<.02)
+  assert.ok(fists({k:'punch',t:1},.15)[0].distanceTo(fists({k:'block'},0)[0])<.01,'the other fist stays up')
 })
 
 test('server relays a punch in reach once and drops spam and far strikes',{timeout:15000},async t=>{

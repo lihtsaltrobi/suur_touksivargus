@@ -10,7 +10,7 @@ const shapes=[
   g=>{box(g,0x47543f,0,.15,0,.08,.4,.14);box(g,0x47543f,0,-.18,-.04,.09,.4,.11);box(g,ink,0,-.72,-.06,.045,.75,.045);cyl(g,ink,0,-.12,-.15,.08,.32,.08)}
 ]
 export function holdGun(body,index){
-  const g=group(body.userData.joints.arms[1],0,-.68,-.1)
+  const g=group(body.userData.joints.forearms[1],0,-.37,-.1)
   shapes[index]?.(g)
   return g
 }

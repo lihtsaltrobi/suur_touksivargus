@@ -130,12 +130,14 @@ function bake(o,key){
 export function pedestrian(g,look,profile={}){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
   const actor=person(g,look,profile)
-  const {body,arms,legs,shins}=actor.userData.joints
+  const {body,arms,forearms,legs,shins}=actor.userData.joints
   body.remove(...arms)
   legs.forEach((leg,i)=>leg.remove(shins[i]))
-  ;[body,...arms,...legs,...shins].forEach((part,i)=>bake(part,'walker'+look+JSON.stringify(profile)+'-'+i))
+  arms.forEach((arm,i)=>arm.remove(forearms[i]))
+  ;[body,...arms,...legs,...shins,...forearms].forEach((part,i)=>bake(part,'walker'+look+JSON.stringify(profile)+'-'+i))
   body.add(...arms)
   legs.forEach((leg,i)=>leg.add(shins[i]))
+  arms.forEach((arm,i)=>arm.add(forearms[i]))
   return actor
 }
 export function person(g,look=0,profile={}){
@@ -150,7 +152,7 @@ export function person(g,look=0,profile={}){
   // The jacket colour stays the main colour so players still tell each other apart.
   const hoodie=!outfit,bare=outfit===1||outfit===2,leggy=[denim,skin,0x2b2433,denim,coat][outfit]
   const shoe=bare?0x2b2433:0xd13637
-  const legs=[],arms=[],shins=[],body=group(o)
+  const legs=[],arms=[],forearms=[],shins=[],body=group(o)
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0);legs.push(leg)
     form(leg,leggy,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
@@ -165,15 +167,23 @@ export function person(g,look=0,profile={}){
     form(shin,shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
     form(shin,bare?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
     if(!bare)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
+    // B854: the elbow sits halfway down the arm so a guard can bring the fists up to the face.
     const arm=group(body,d*.268,1.455,0);arms.push(arm)
+    const fore=group(arm,0,-.31,0);forearms.push(fore)
     // The dress and the top have short sleeves.
     if(bare){
-      form(arm,skin,[[-.565,.13,.14,-.045],[-.522,.17,.18,-.025],[-.39,.15,.17,.012],[-.25,.17,.17,.03]])
+      form(arm,skin,[[-.33,.16,.17,.02],[-.25,.17,.17,.03]])
+      form(fore,skin,[[-.255,.13,.14,-.045],[-.212,.17,.18,-.025],[-.08,.15,.17,.012],[.03,.16,.17,.02]])
       form(arm,coat,[[-.3,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
-    }else form(arm,coat,[[-.565,.13,.14,-.045],[-.522,.205,.211,-.025],[-.39,.175,.21,.012],[-.31,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
-    if(!bare)cyl(arm,trim,0,-.565,-.046,.129,.054,.143)
-    orb(arm,skin,0,-.652,-.065,.125,.196,.137)
-    orb(arm,skin,-d*.04,-.638,-.119,.062,.105,.067)
+      orb(fore,skin,0,0,.02,.15,.15,.16)
+    }else{
+      form(arm,coat,[[-.33,.222,.21,.04],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+      form(fore,coat,[[-.255,.13,.14,-.045],[-.212,.205,.211,-.025],[-.08,.175,.21,.012],[.03,.215,.21,.04]])
+      orb(fore,coat,0,0,.035,.205,.2,.2)
+      cyl(fore,trim,0,-.255,-.046,.129,.054,.143)
+    }
+    orb(fore,skin,0,-.342,-.065,.125,.196,.137)
+    orb(fore,skin,-d*.04,-.328,-.119,.062,.105,.067)
     orb(body,skin,d*.156,1.733,0,.07,.111,.084)
   }
   const torso=woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]]
@@ -304,7 +314,7 @@ export function person(g,look=0,profile={}){
     box(bag,white,.082,-.029,.076,.073,.034,.014)
   }else if(bagType===1){
     // A small handbag hanging from the right hand.
-    const purse=group(arms[1],.02,-.74,-.08)
+    const purse=group(forearms[1],.02,-.43,-.08)
     box(purse,0x8c2f3c,0,-.1,0,.11,.2,.27)
     box(purse,0x6a2230,0,-.03,0,.115,.05,.275)
     box(purse,yellow,-.06,-.04,0,.012,.03,.05)
@@ -321,11 +331,12 @@ export function person(g,look=0,profile={}){
     o.traverse(m=>{if(m.isMesh&&m.scale.y>.12)parts.push(m)})
     parts.forEach(edge)
   }
-  o.userData.joints={body,legs,shins,arms}
+  o.userData.joints={body,legs,shins,arms,forearms}
   o.userData.animate=(t,moving,ride,carry)=>{
     const phase=t*11,walking=moving&&!ride
     body.position.y=walking?.019*Math.cos(phase*2):.004*Math.sin(t*3)
     body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=0
+    forearms.forEach(f=>f.rotation.set(0,0,0))
     legs.forEach((l,i)=>{
       const stride=phase+i*Math.PI,side=i?1:-1
       l.rotation.z=side*.067
