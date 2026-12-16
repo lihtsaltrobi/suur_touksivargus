@@ -1,10 +1,4 @@
-import {workshop} from './jobs.js'
-import {weapons,grenade,drone,armory} from './weapons.js'
-import {statue} from './dish.js'
-import {open as marketOpen,square} from './market-rules.js'
-import {helipad} from './heli-rules.js'
-import {start as runStart} from './run-rules.js'
-import {shop} from './errand-rules.js'
+import {weapons,grenade,drone} from './weapons.js'
 import {halls} from './mayors.js'
 import {mapNames} from './addresses.js'
 import {nearby,stops} from './rail.js'
@@ -89,8 +83,9 @@ export function hud(w,city,plugins){
   const content=panel.querySelector('section')
   let zoom=4,dx=0,dz=0,preview,note=''
   const center=()=>p.room==='city'?p:w.back
-  const photos=new Map()
-  function background(c,x,z,width,height){
+  // Aerial photos, kept apart for the big map and the small one.
+  const photos=new Map(),small=new Map()
+  function background(c,x,z,width,height,photos){
     const keep=new Set()
     for(let i=Math.round((x-width/2)/1500);i<=Math.round((x+width/2)/1500);i++){
       for(let j=Math.round((z-height/2)/1500);j<=Math.round((z+height/2)/1500);j++){
@@ -110,21 +105,27 @@ export function hud(w,city,plugins){
   atlas.onclose=()=>{photos.clear();touches.clear()}
   function map(){
     if(atlas.open)return atlas.close()
-    panel.close();dx=dz=0;note='';scaleBy(0);atlas.showModal()
+    panel.close();dx=dz=0;note='';scaleBy(0);w.trip?.open();atlas.showModal()
   }
   $('openMap').onclick=$('mapButton').onclick=map
   bind($('sound'));music.bind($('music'))
-  // Zoom stays between .32 and 11 for the wheel, buttons, keys and pinch. Factor 0 resets it.
+  // Zoom runs from all of Estonia (.0025) to 11 for the wheel, buttons, keys and pinch. Factor 0 resets it.
   const big=$('big'),touches=new Map()
-  function scaleBy(f){zoom=f?Math.max(.32,Math.min(11,zoom*f)):4;big.dataset.zoom=zoom}
+  function scaleBy(f){zoom=f?Math.max(.0025,Math.min(11,zoom*f)):4;big.dataset.zoom=zoom}
   function pan(x,y){const f=960/big.clientWidth/zoom;dx-=x*f;dz-=y*f}
-  big.onwheel=e=>{e.preventDefault();scaleBy(Math.exp(-e.deltaY*.002))}
+  // The wheel keeps the place under the pointer where it is.
+  big.onwheel=e=>{
+    e.preventDefault()
+    const u=e.offsetX*big.width/big.clientWidth-big.width/2,v=e.offsetY*big.height/big.clientHeight-big.height/2,old=zoom
+    scaleBy(Math.exp(-e.deltaY*.002));dx+=u/old-u/zoom;dz+=v/old-v/zoom
+  }
+  w.map={view(x,z,scale){const c=center();dx=x-c.x;dz=z-c.z;zoom=scale;scaleBy(1)}}
   $('zoomIn').onclick=()=>scaleBy(1.5)
   $('zoomOut').onclick=()=>scaleBy(1/1.5)
   // Pointer events drag with a mouse or one finger and pinch with two.
   big.onpointerdown=e=>{
     const f=big.width/big.clientWidth,i=Math.floor((e.offsetY*f-58)/27),g=plugins[i]
-    if(e.button===0&&e.offsetX*f>15&&e.offsetX*f<285&&e.offsetY*f>58&&g){
+    if(zoom>=.2&&e.button===0&&e.offsetX*f>15&&e.offsetX*f<285&&e.offsetY*f>58&&g){
       const pos=local(...g.manifest.at),c=center();dx=pos.x-c.x;dz=pos.z-c.z;return
     }
     if(e.button===0){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});big.setPointerCapture(e.pointerId)}}
@@ -135,13 +136,14 @@ export function hud(w,city,plugins){
     if(other)scaleBy(Math.hypot(e.clientX-other.x,e.clientY-other.y)/(Math.hypot(t.x-other.x,t.y-other.y)||1))
     pan(other?x/2:x,other?y/2:y);t.x=e.clientX;t.y=e.clientY;t.moved=(t.moved||0)+Math.abs(x)+Math.abs(y)
   }
-  // A tap without dragging drops the taxi pin where it lands on the map.
+  // A tap without dragging picks the destination there, for the route and for a taxi.
   big.onpointerup=e=>{
     const t=touches.get(e.pointerId)
     if(!t||touches.size>1||t.moved>6||!w.taxi)return
     note=''
     const r=big.getBoundingClientRect(),base=center()
-    w.taxi.set(base.x+dx+((e.clientX-r.left)*big.width/r.width-big.width/2)/zoom,base.z+dz+((e.clientY-r.top)*big.height/r.height-big.height/2)/zoom,base)
+    const x=base.x+dx+((e.clientX-r.left)*big.width/r.width-big.width/2)/zoom,z=base.z+dz+((e.clientY-r.top)*big.height/r.height-big.height/2)/zoom
+    w.trip?w.trip.tap(x,z,zoom):w.taxi.set(x,z,base)
   }
   function order(){
     const why=w.taxi?.order()
@@ -177,7 +179,7 @@ export function hud(w,city,plugins){
     '<p><kbd>E</kbd> Ride, dismount or enter a marker. Beside another player&rsquo;s vehicle: ride with them<br><kbd>E</kbd> Talk to a pedestrian · <kbd>1</kbd>–<kbd>3</kbd> Reply<br><kbd>F</kbd> Carry or place a crate<br>Pedestrians who see a crime call the police: the ☎ above them counts down, so stop them or get out of sight.<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>5</kbd> Mullibazooka · confetti tumble (8 s recharge)<br><kbd>0</kbd> or <kbd>B</kbd> Fists in the city. Click to punch, right click or <kbd>K</kbd> to kick. Hold <kbd>Z</kbd> on foot to guard. Double-tap <kbd>A</kbd>, <kbd>D</kbd> or <kbd>S</kbd> to dodge to the side or back.<br><kbd>R</kbd> Buy rounds for the weapon in hand<br><kbd>1</kbd>–<kbd>4</kbd> or the wheel: change weapon · <kbd>Q</kbd> Throw a grenade. The shop between Ringrada and the hospital sells both.<br><kbd>6</kbd> Launch your drone from the same shop: <kbd>WASD</kbd> fly, <kbd>Space</kbd> up, <kbd>Shift</kbd> down, click or <kbd>Q</kbd> drop a bomb on the red ring, <kbd>X</kbd> call it back. Others can shoot it down.<br><kbd>X</kbd> Leave the current game</p>'+
     '<p>Korter: the purple KORTER door in the office sells a €75 key once, then opens your own private flat. <kbd>B</kbd> Design view · click to place, drag to move · <kbd>R</kbd> Rotate · <kbd>Del</kbd> Delete · <kbd>Z</kbd> Undo · <kbd>Q</kbd>/<kbd>E</kbd> Turn the view · <kbd>Esc</kbd> Back to walking</p>'+
     '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom. Tap the map to drop a pin and press <kbd>T</kbd> to order a taxi there. <kbd>E</kbd> or <kbd>X</kbd> gets out early<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat) · <kbd>N</kbd> Music: chill house, hard rock, classical or off<br><kbd>O</kbd> Phone · Message other players for free. <kbd>I</kbd> Stats and reputation: what helped or hurt it, and who keeps knocking you down. <kbd>Esc</kbd> closes</p>'+
-    '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. <kbd>L</kbd> In a stolen Takso: take fares, stop beside the waving walker and drive them to the yellow pin. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Programming work: press <kbd>E</kbd> by a computer inside the Industry62 office. Pick the right line, run the tests and hand the ticket in. Each ticket pays once.</p><p>Office errand: press <kbd>E</kbd> at the fridge inside the Industry62 office for a shopping list. Pick the goods from the shelves of Toidupood on Kupee street, pay at the till and bring them back to the fridge. <kbd>X</kbd> gives up.</p><p>City run: press <kbd>E</kbd> at the pink arch on Toompuiestee to sign up. There is a start every full minute. Run or ride a scooter through nine gates and back to the arch. The two classes have separate results. <kbd>X</kbd> leaves the run.</p><p>From 20 November to 7 January the Christmas market is open on Raekoja plats, a red dot on the map. <kbd>E</kbd> at a stall buys glögi and food. If you take something without paying, the seller shouts, witnesses and police may react, and no stall serves you until you pay twice the price.</p><p>Triinu baar in Tartu, on Rüütli by Raekoja plats, has a party around the clock. <kbd>G</kbd> Dance · <kbd>1</kbd>–<kbd>3</kbd> Dance moves · <kbd>E</kbd> at the counter buys a drink · <kbd>X</kbd> Back to the street</p><p>Hungry? <b>Seapraad hapukapsaga</b> costs €9 and restores 35 health: press <kbd>E</kbd> at the counter of any café, restaurant or pub you enter, or at the plate end of the Triinu baar counter. Everyone in the room sees you eat. Its giant plate stands on Vabaduse väljak.</p><p>Meet friends by opening the same server address. Minigames wait at coloured markers around the city. Press M for the map: its list shows each one, and a click centres the map on it.</p>')
+    '<p>Use E at a blue school marker for a quiz. Five correct answers unlock 10% faster running for this name on this browser.</p><p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. <kbd>L</kbd> In a stolen Takso: take fares, stop beside the waving walker and drive them to the yellow pin. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Destination: open the map with <kbd>M</kbd>, search for a town or place, pick a kind or tap the map, also the whole of Estonia. The blue line shows the way on both maps until you arrive or remove it. <kbd>+</kbd> and <kbd>-</kbd> zoom the small map.</p><p>Programming work: press <kbd>E</kbd> by a computer inside the Industry62 office. Pick the right line, run the tests and hand the ticket in. Each ticket pays once.</p><p>Office errand: press <kbd>E</kbd> at the fridge inside the Industry62 office for a shopping list. Pick the goods from the shelves of Toidupood on Kupee street, pay at the till and bring them back to the fridge. <kbd>X</kbd> gives up.</p><p>City run: press <kbd>E</kbd> at the pink arch on Toompuiestee to sign up. There is a start every full minute. Run or ride a scooter through nine gates and back to the arch. The two classes have separate results. <kbd>X</kbd> leaves the run.</p><p>From 20 November to 7 January the Christmas market is open on Raekoja plats, a red dot on the map. <kbd>E</kbd> at a stall buys glögi and food. If you take something without paying, the seller shouts, witnesses and police may react, and no stall serves you until you pay twice the price.</p><p>Triinu baar in Tartu, on Rüütli by Raekoja plats, has a party around the clock. <kbd>G</kbd> Dance · <kbd>1</kbd>–<kbd>3</kbd> Dance moves · <kbd>E</kbd> at the counter buys a drink · <kbd>X</kbd> Back to the street</p><p>Hungry? <b>Seapraad hapukapsaga</b> costs €9 and restores 35 health: press <kbd>E</kbd> at the counter of any café, restaurant or pub you enter, or at the plate end of the Triinu baar counter. Everyone in the room sees you eat. Its giant plate stands on Vabaduse väljak.</p><p>Meet friends by opening the same server address. Minigames wait at coloured markers around the city. Press M for the map: its list shows each one, and a click centres the map on it.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
     content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;panel.close();try{localStorage.look=i}catch{}})
@@ -194,12 +196,17 @@ export function hud(w,city,plugins){
     c.textAlign='start'
   }
   function draw(canvas,large){
-    const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:2.55
+    const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:w.trip?.scale||2.55
     const base=center(),x=base.x+(large?dx:0),z=base.z+(large?dz:0)
     const X=a=>W/2+(a-x)*scale,Z=b=>H/2+(b-z)*scale
+    if(large&&scale<.2&&w.trip){
+      w.trip.country(c,{X,Z,x,z,scale,W,H})
+      for(const q of net.players)if(q.id!==net.id&&!q.venue)dot(q.x,q.z,color(colors[q.look]??0x5cf5ff),w.name(q.id),7)
+      return marks()
+    }
     c.fillStyle='#729a76';c.fillRect(0,0,W,H)
     c.save();c.translate(W/2-x*scale,H/2-z*scale);c.scale(scale,scale)
-    if(large&&(scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200))background(c,x,z,W/scale,H/scale)
+    if(large?scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200:scale<.7)background(c,x,z,W/scale,H/scale,large?photos:small)
     for(const t of city.tiles.values()){
       if(t.img){
         c.save();c.translate(t.x,t.z);c.scale(1,-1);c.drawImage(t.img,-150,-150,300,300);c.restore()
@@ -252,6 +259,7 @@ export function hud(w,city,plugins){
       c.beginPath();for(const [a,b] of route)c.lineTo(a,b)
       c.strokeStyle='#27c46f';c.lineWidth=Math.max(3,(large?6:9)/scale);c.lineJoin='round';c.stroke()
     }
+    w.trip?.line(c,scale,large)
     c.restore()
     mapNames(c,city.tiles,X,Z,large)
     function dot(u,v,fill,name,r=10){
@@ -328,17 +336,11 @@ export function hud(w,city,plugins){
     for(const t of city.tiles.values())for(const d of t.doors||[]){
       if(large||Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
     }
-    dot(armory.x,armory.z,'#ff6a4d',large?'Relvapood':'',large?8:11)
-    dot(helipad.x,helipad.z,'#ffb400',large?'Kopteriplats':'',large?8:10) // B933
-    if(marketOpen(Date.now()))dot(square.x,square.z,'#e5484d',large?'Jõuluturg':'',large?9:11)
-    if(large||Math.hypot(shop.x-x,shop.z-z)<70)dot(shop.x,shop.z,'#3ddc97',large?'Toidupood':'',8)
-    if(large||Math.hypot(runStart.x-x,runStart.z-z)<70)dot(runStart.x,runStart.z,'#ff5fa2',large?'Linnajooks':'',8)
-    dot(statue.x,statue.z,'#ff9a3c',large?'Seapraad':'',large?8:10)
+    w.trip?.badges(c,X,Z,large,x,z)
     for(const hall of halls){
       const o=city.current(hall.x,hall.z)?.mayor||hall
       if(large||Math.hypot(o.x-x,o.z-z)<180)dot(o.x,o.z,'#c89aff','Linnapea · '+o.name,large?7:9)
     }
-    if(large||p.ride)dot(workshop.x,workshop.z,'#5dffbd','Turbo 62',large?8:11)
     if(w.destination&&!w.game){
       const vx=X(w.destination.x)-W/2,vz=Z(w.destination.z)-H/2
       const f=large?1:Math.min(1,(W/2-48)/(Math.hypot(vx,vz)||1))
@@ -394,8 +396,10 @@ export function hud(w,city,plugins){
         c.fillStyle='#9fb3c8';c.textAlign='right';c.fillText(metres(Math.hypot(pos.x-base.x,pos.z-base.z)),272,77+i*27);c.textAlign='start'
       }
     }
-    // The ordered taxi's pin is green, a taxi job's fare or destination yellow.
-    for(const [pin,fill] of [[w.taxi?.pin,'#27c46f'],[!w.game&&w.fares?.pin,'#ffcf21'],[!w.game&&w.run?.pin,'#ff5fa2'],[!w.game&&w.errand?.pin,'#3ddc97']])if(pin){
+    marks()
+    // The chosen destination is blue, an ordered taxi's pin green, a taxi job's fare or destination yellow.
+    function marks(){
+    for(const [pin,fill] of [[w.taxi?.phase&&w.taxi.pin,'#27c46f'],[!w.game&&w.trip?.pin,'#2f8bff'],[!w.game&&w.fares?.pin,'#ffcf21'],[!w.game&&w.run?.pin,'#ff5fa2'],[!w.game&&w.errand?.pin,'#3ddc97']])if(pin){
       // Off the minimap the pin waits on its rim, in the direction to go.
       let u=X(pin.x),v=Z(pin.z)
       const R=W/2-22,off=Math.hypot(u-W/2,v-H/2)
@@ -409,6 +413,7 @@ export function hud(w,city,plugins){
     c.save();c.translate(X(base.x),Z(base.z));c.rotate(-base.a)
     c.fillStyle='#fff';c.strokeStyle='#152033';c.lineWidth=4
     c.beginPath();c.moveTo(0,-21);c.lineTo(15,15);c.lineTo(0,9);c.lineTo(-15,15);c.closePath();c.fill();c.stroke();c.restore()
+    }
   }
   return {key(k){if(k==='KeyM')map();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
     get modal(){return !!document.querySelector('dialog[open]')},
@@ -600,11 +605,11 @@ export function hud(w,city,plugins){
       $('objective').textContent=objective||'';$('objective').hidden=!objective
       draw($('mini'),false)
       if(atlas.open){
-        draw($('big'),true)
+        draw($('big'),true);w.trip?.panel()
         const cab=w.taxi,away=cab?.pin&&Math.hypot(cab.pin.x-center().x,cab.pin.z-center().z)
         $('taxi').lastChild.textContent=cab?.phase?' Cancel taxi':' Order taxi'
         $('taxi').disabled=cab?.riding
-        $('taxiInfo').textContent=note||(cab?.riding?'Riding to the pin':cab?.phase?'Your taxi is on its way':cab?.pin?'Takso to the pin · '+metres(away)+' · about €'+cab.quote:'Tap the map to drop a taxi pin')
+        $('taxiInfo').textContent=note||(cab?.riding?'Riding to the pin':cab?.phase?'Your taxi is on its way':cab?.pin?'Takso to the destination · '+metres(away)+' · about €'+cab.quote:'Pick a destination for the taxi')
         $('sources').textContent='Tallinna linn HHHIS · © OpenStreetMap contributors · '+(tile?.osm?'Live streets':tile?.blocks?'Bundled city streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.blocks?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
       }
     }}

@@ -158,6 +158,31 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 #taxi{background:#27c46f;color:var(--ink);border-radius:12px;padding:8px 14px;font-weight:900}
 #taxi kbd{background:#10351f;color:white}
 #sources{padding:10px 18px;font-size:12px}
+#trip{position:relative;height:0;font-size:14px;font-weight:700}
+#trip>div{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:#172233e8}
+#trip .row{display:flex;align-items:center;gap:8px;min-height:32px}
+#trip .row+.row{margin-top:6px}
+#tripInfo{flex:1}
+#trip button{display:flex;align-items:center;gap:6px;white-space:nowrap;margin:0;padding:6px 10px;border-radius:10px;background:#ffffff1f;color:#fff;font:inherit}
+#trip button[aria-pressed=true]{background:#ffffff4d}
+#trip i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;color:var(--ink);font:900 13px DM}
+#tripSearch{flex:0 1 190px;min-width:120px;padding:7px 11px;border:0;border-radius:10px;background:#fff;color:var(--ink);font:700 15px DM}
+#tripKinds{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#tripResults{display:flex;flex-wrap:wrap;gap:6px;max-height:min(190px,28vh);overflow-y:auto;margin-bottom:8px}
+#tripResults[hidden]{display:none}
+#tripResults small{opacity:.7}
+#tripResults button{max-width:100%;overflow:hidden}
+@media(max-width:700px),(max-height:560px){
+  #atlas{overflow-y:auto}
+  #trip{height:auto}
+  #trip>div{position:static;background:none}
+  #tripResults{max-height:112px}
+  #tripSearch{flex-basis:150px}
+}
+@media(max-height:560px){#big{width:auto;height:52vh;margin:auto}}
+#miniZoom{display:none;position:absolute;z-index:1;top:52px;left:calc(max(10px,env(safe-area-inset-left)) + 112px);flex-direction:column;gap:6px}
+.touch #miniZoom{display:flex}
+#miniZoom button{width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:var(--ink);color:#fff;font-size:22px}
 #mouseHint{color:#ffdc73}
 @media(pointer:coarse),(max-width:760px){#mouseHint{display:none}}
 @media(max-width:760px){footer{flex-direction:column;align-items:start;gap:9px}#prompt{bottom:31%;white-space:nowrap;font-size:14px}#objective{top:23%;max-width:92%;width:fit-content;font-size:12px}#toast{bottom:42%}.session{font-size:11px}.stats{font-size:14px}#mapButton{width:122px}}#feed{list-style:none;margin:12px 0 0;padding:0;font-size:14px;display:flex;flex-direction:column;align-items:end;gap:6px}

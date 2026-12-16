@@ -63,6 +63,9 @@ for(const stop of network.stops){
   platforms.get(key).push(stop)
 }
 export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes}))
+// Main roads, towns and outline of the whole country for the map (tools/pack-country.mjs), with the named places.
+const {query,...nation}=JSON.parse(gunzipSync(readFileSync(new URL('./country.json.gz',import.meta.url))))
+export const country=gzipSync(JSON.stringify({...nation,places:[...venues.values()].map(q=>[q.name,Math.round(q.x),Math.round(q.z)])}))
 // Only the index stays in memory. Inflate one 300 m tile on demand.
 const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
 const cities=await open(new URL('./cities.bin',import.meta.url))

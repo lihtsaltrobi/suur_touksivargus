@@ -1,0 +1,38 @@
+// B904: the places on the map a player may want to go to, by kind. A new job, game, shop or
+// home gets one line here and then has its badge, its search result and its route.
+import {local,barber} from './city.js'
+import {spot} from './venues.js'
+import {workshop} from './jobs.js'
+import {armory} from './weapons.js'
+import {statue} from './dish.js'
+import {open as marketOpen,square} from './market-rules.js'
+import {start} from './run-rules.js'
+import {shop,fridge} from './errand-rules.js'
+import {desks} from './desk-rules.js'
+import {helipad} from './heli-rules.js'
+import {stops} from './rail.js'
+import {areas} from './ski.js'
+
+// [badge, colour, name of the kind]
+export const kinds={
+  job:['!','#ffcf21','Tööd'],game:['◆','#8f7bff','Mängud'],shop:['€','#3ddc97','Poed'],home:['⌂','#bb7eff','Kodud'],
+  station:['R','#ff7827','Jaamad'],sight:['★','#ff9a3c','Vaated'],town:['●','#ffffff','Linnad'],place:['·','#55e1bd','Kohad'],
+}
+// plugins: the loaded games. badge:false leaves drawing to the marker the map already has.
+export function spots(plugins,now=Date.now()){
+  return [
+    {kind:'job',name:'Poeskäik kontorile',...spot([fridge.u+1.2,fridge.v])},
+    {kind:'job',name:'Programmeerimistöö',...spot(desks[0])},
+    {kind:'job',name:'Linnajooks',x:start.x,z:start.z},
+    {kind:'shop',name:'Toidupood 62',x:shop.x,z:shop.z},
+    {kind:'shop',name:'Relvapood',x:armory.x,z:armory.z,always:true},
+    {kind:'shop',name:'Juuksur 62',x:barber.x,z:barber.z},
+    {kind:'shop',name:'Turbo 62',x:workshop.x,z:workshop.z},
+    ...marketOpen(now)?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
+    {kind:'sight',name:'Legendaarne seapraad',x:statue.x,z:statue.z,always:true},
+    {kind:'game',name:'Kopteriplats',x:helipad.x,z:helipad.z,always:true},
+    ...plugins.map(({id,manifest:m})=>({kind:id==='home'?'home':'game',name:m.name+(m.city?' · '+m.city:''),...local(...m.at),badge:false})),
+    ...stops.map(s=>({kind:'station',name:s.name==='Tallinn'?s.label:s.label+' jaam',x:s.x,z:s.z,badge:false})),
+    ...areas.map(a=>({kind:'sight',name:a.name+' suusanõlv',x:a.x,z:a.z,badge:false})),
+  ]
+}

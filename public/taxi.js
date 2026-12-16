@@ -204,6 +204,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       // Past the loaded streets the rest of the way is estimated from the straight line.
       quote=fare(r?r.length+Math.hypot(r.end.x-x,r.end.z-z)*1.3:Math.hypot(x-from.x,z-from.z)*1.3)
     },
+    unset(){if(!phase){pin=null;quote=0}},
     order(){
       if(phase){api.cancel();return 'Taxi cancelled'}
       if(!pin)return 'Tap the map to drop a pin first'

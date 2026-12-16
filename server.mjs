@@ -8,7 +8,7 @@ import {gunzipSync} from 'node:zlib'
 import {readFile,readdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
-import {data,venues,transit} from './server/geo.mjs'
+import {data,venues,transit,country} from './server/geo.mjs'
 import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
 import {apartments,validKey,hashKey,flatId} from './server/apartment.mjs'
@@ -47,10 +47,11 @@ const server=http.createServer(async(req,res)=>{
       if((type==='photo'||type==='atlas'))res.setHeader('Cache-Control','public,max-age=86400')
       return res.end((type==='photo'||type==='atlas')?value:JSON.stringify(value))
     }
-    if(path==='/transit'){
+    const whole={'/transit':transit,'/country':country}[path]
+    if(whole){
       res.setHeader('Content-Type','application/json')
-      if(/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Encoding':'gzip'}).end(transit)
-      return res.end(gunzipSync(transit))
+      if(/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Encoding':'gzip'}).end(whole)
+      return res.end(gunzipSync(whole))
     }
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
