@@ -342,8 +342,9 @@ export function person(g,look=0,profile={}){
 }
 // Every paint keeps its own baked model for good, and other players choose the
 // paint. Past the limit new paints get the default one, so memory stays bounded.
-const paintLimit=96,usedPaints=new Set(),defaultPaint=0x3458ee
-function limitPaint(type,color){
+const paintLimit=96,usedPaints=new Set()
+export const defaultPaint=0x3458ee
+export function limitPaint(type,color){
   const key=type+color
   if(color===defaultPaint||usedPaints.has(key))return color
   if(usedPaints.size>=paintLimit)return defaultPaint

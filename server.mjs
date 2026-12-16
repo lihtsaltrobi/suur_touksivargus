@@ -102,7 +102,7 @@ sockets.on('connection',s=>{
         lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
         swimming:r==='city'&&!ride&&!!m.pos.swimming,
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
-        weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,
+        weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name)})
       if(r!=='city')s.tx=undefined

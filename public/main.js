@@ -12,6 +12,7 @@ import {weapons,grenade,armory,arm,roundsOf,addRounds,buyRounds,buyWeapon,buyGre
 import {grenades} from './grenade.js'
 import {holdGun,raiseArms} from './guns.js'
 import {watchCheat,applyCheat} from './cheat.js'
+import {acting} from './acts.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {swim} from './sea.js'
@@ -134,7 +135,8 @@ function receive(e,by){
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
-  if(typeof e.stolen==='string')town.steal(e.stolen)
+  if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,elapsed)}
+  if(e.act==='spray'&&!w.game)acts.spray(actors.get(by),elapsed)
   if(Array.isArray(e.police))showChase(by,e.police,e.van)
   // Another player shot one of this client's officers through its mirror.
   if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)))
@@ -433,6 +435,7 @@ function updateBar(o,hp){
   ctx.fillRect(12,10,(canvas.width-24)*hp/100,canvas.height-20)
   map.needsUpdate=true
 }
+const acts=acting(outside)
 function syncActors(){
   const online=new Set()
   for(const q of [p,...w.others]){
@@ -442,6 +445,7 @@ function syncActors(){
     const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
     const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.carry,q.wear||0,falling?q.fall:0,q.weapon||0,label].join(',')
     if(o?.style!==style){
+      const before=o
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
       if(q.ride==='Moto')o.bike=group(o)
@@ -452,13 +456,14 @@ function syncActors(){
         o.body.position.y=q.ride==='Moto'?-.016:q.ride?.23:0
       }
       if(o.body&&!q.ride&&!q.carry)o.gun=holdGun(o.body,q.weapon||0)
-      if(q.carry)crate(o).position.set(0,.76,-.88)
+      if(q.carry){o.load=crate(o);o.load.position.set(0,.76,-.88)}
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
       if(label){
         sign(o,label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
         o.bar=sign(o,'',0,2.17,0,1.35,.126,'#122c43','#fff',true)
       }
       o.position.set(q.x,q.y,q.z)
+      acts.change(o,q,q===p?net.id:q.id,before,elapsed)
     }
     if(o.bar)updateBar(o,q.health??100)
     if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
@@ -475,8 +480,14 @@ function syncActors(){
       o.gun.visible=!!q.aim||q.weapon>0
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
+    acts.play(o,q,elapsed)
   }
-  for(const [id,o] of actors)if(!online.has(id)){dispose(o);actors.delete(id)}
+  for(const [id,o] of actors)if(!online.has(id)){
+    // Someone who is still online has stepped into a minigame's marker.
+    if(!w.game&&o.snap?.room==='city'&&net.players.some(q=>q.id===id))acts.depart(o,elapsed)
+    else dispose(o)
+    actors.delete(id)
+  }
 }
 const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
 function objects(){
@@ -524,7 +535,8 @@ function dismount(crash=false,water=false){
     sinking=false
     p.ride='';rideId='';p.turbo=false;p.speed=p.wear=p.steer=p.lean=p.drift=vehicleLook=0;delete p.color
     if(water){toast('Sõiduk uppus · uju kaldale');return}
-    for(const dir of [1,-1]){
+    // The driver's door is on the left.
+    for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
     }
@@ -556,10 +568,7 @@ function steal(car){
   const ride={type:car.type,id,x,z,a,wear:0,color:car.color,owner:net.id}
   net.change({['ride:'+id]:ride},()=>{
     if(patrol?.car===car)releasePatrol()
-    town.steal(car.id);net.emit({stolen:car.id})
-    const driver=person(outside,car.id.length%4)
-    driver.position.set(x+Math.cos(a)*1.7,floor(x,z),z-Math.sin(a)*1.7);driver.rotation.y=a
-    tumble()(driver,1.1);setTimeout(()=>dispose(driver),4000)
+    town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,elapsed)
     p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0,turbo:false,color:car.color})
     offend(crimes.theft);if(car.police)offend(crimes.theft)
     toast('Driver thrown out')
@@ -642,7 +651,10 @@ function interact(){
   const spot=grounded&&net.online&&wallSpot(p,walls)
   if(spot)return w.prompt('T',wall?'Graffiti · hoia Space, et ronida':'Graffiti',()=>{
     releaseMouse()
-    ui.graffiti((text,color)=>net.send({pos:p,spray:{...spot,text,color}}))
+    ui.graffiti((text,color)=>{
+      net.send({pos:p,spray:{...spot,text,color}})
+      acts.spray(actors.get('me'),elapsed);net.emit({act:'spray'})
+    })
   })
   // B746: the office coffee machine and the KOHV kiosk on the street make sprinting faster for a while
   for(const [kind,x,z,msg] of [['coffee',-6,0,'The coffee machine accepts pull requests.'],['energy',9.3,3.77,'']]){
@@ -778,6 +790,7 @@ function vehicleSolids(){
   return boxes
 }
 function move(dt){
+  p.climb=false
   if(!w.game)contacts()
   else{push=null;reactions.clear()}
   if(down()||rescue){p.moving=false;return}
@@ -790,7 +803,8 @@ function move(dt){
   const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}
-  if(p.ride&&!water)ride(dt,forward,arrow-side,key('Space')||ui.modal)
+  // The vehicle waits until the player has got in.
+  if(p.ride&&!water)acts.boarding(actors.get('me'),elapsed)?ride(dt,0,0,1):ride(dt,forward,arrow-side,key('Space')||ui.modal)
   if(student!==p.name){
     student=p.name;trained=false
     try{trained=localStorage.getItem(skillKey())==='1'}catch{}
@@ -822,7 +836,7 @@ function move(dt){
           return
         }
       }else{
-        p.moving=true;grounded=false;air+=dt
+        p.moving=p.climb=true;grounded=false;air+=dt
         vy=5.6;p.y=Math.min(top,p.y+vy*dt)
         return
       }
@@ -839,7 +853,7 @@ function move(dt){
     const top=roof(b,p.x,p.z)
     if(top<=p.y+.32)y=Math.max(y,top)
   }
-  if(wall&&key('Space')&&!p.ride&&kick===0)vy=4.8
+  if(wall&&key('Space')&&!p.ride&&kick===0){vy=4.8;p.climb=!w.game&&!p.carry}
   vy-=dt*19;p.y+=vy*dt
   // Stick to floors that drop away faster than one frame of gravity (slopes, kerbs), so sprint+jump works downhill.
   grounded=p.y<=y||grounded&&vy<=0&&p.y<y+.25
@@ -1185,7 +1199,7 @@ function loop(now){
   p.weapon=armed();p.aim=aiming()||!p.ride&&elapsed-lastShot<.5
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
-  objects();move(dt);wreck.update(elapsed);action=null
+  objects();move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
   sound.update(dt,p,grounded)
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'

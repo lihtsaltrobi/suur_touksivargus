@@ -1,0 +1,211 @@
+import {person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint} from './art.js'
+import {enclosed,tumble} from './physics.js'
+
+// Short acted scenes: getting in and out, throwing a driver out, lifting a
+// crate, spraying, climbing and stepping into a marker. Every client works most
+// of them out from the usual player snapshots, so they need no extra traffic.
+// Times are in seconds, distances in metres.
+export const lengths={enter:.95,steal:1.75,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4}
+const clamp=u=>Math.max(0,Math.min(1,u))
+const smooth=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
+const mix=(a,b,u)=>a+(b-a)*u
+
+// Which scene turns the previous snapshot of a player into the next one.
+export function transition(before,q,theft=false){
+  if(!before||before.room!=='city'||q.room!=='city')return null
+  if(Math.hypot(q.x-before.x,q.z-before.z)>6||!q.ride&&before.ride&&(q.fall||q.swimming))return null
+  if(!before.ride&&q.ride)return !enclosed(q.ride)?'mount':theft?'steal':'enter'
+  if(before.ride&&!q.ride)return enclosed(before.ride)?'exit':'dismount'
+  if(!!before.carry!==!!q.carry)return q.carry?'lift':'drop'
+  return null
+}
+// A world point in the frame of a vehicle that faces -z, and back.
+export function toLocal(car,q){
+  const dx=q.x-car.x,dz=q.z-car.z,c=Math.cos(car.a),s=Math.sin(car.a)
+  return {x:dx*c-dz*s,z:dx*s+dz*c}
+}
+export function toWorld(car,{x,z}){
+  const c=Math.cos(car.a),s=Math.sin(car.a)
+  return {x:car.x+x*c+z*s,z:car.z-x*s+z*c}
+}
+// Where the player is while getting in, in the car's frame: walk to the door,
+// open it, with a theft drag the driver out, climb in and shut it.
+export function boarding(kind,age,start,side,seat){
+  const wait=kind==='steal'?.8:0
+  const walk=smooth(age,0,.3),inside=smooth(age,.45+wait,.8+wait)
+  return {
+    x:mix(mix(start.x,side*1.5,walk),side*.45,inside),z:mix(start.z,seat,walk),y:-.3*inside,
+    turn:side*Math.PI/2*(1-inside),walking:age<.3,visible:age<.8+wait,
+    door:smooth(age,.18,.45)*(1-smooth(age,.75+wait,.95+wait)),
+    pull:wait?smooth(age,.4,.6)*(1-smooth(age,1,1.2)):0
+  }
+}
+
+// Door panels over the bodywork: half width of the car, hinge, length, sill, waist and roof heights.
+const doors={
+  Car:{half:.97,hinge:-.72,length:1.12,sill:.32,waist:.9,top:1.36,inset:.15},
+  Sport:{half:.98,hinge:-.72,length:1.15,sill:.24,waist:.74,top:1.06,inset:.26},
+  SUV:{half:1,hinge:-.72,length:1.1,sill:.58,waist:1.13,top:1.7,inset:.1},
+  Estate:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.9,top:1.36,inset:.14},
+  Van:{half:1.01,hinge:-1.72,length:1,sill:.36,waist:1.1,top:1.78,inset:.07}
+}
+const doorOf=type=>doors[type]||doors.Car
+export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
+function door(parent,type,color,side){
+  const d=doorOf(type),g=group(parent)
+  const paint=type==='Van'?0xf79927:limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
+  box(g,0x17151f,side*(d.half+.004),(d.sill+d.waist)/2,z,.02,d.waist-d.sill,d.length)
+  const leaf=group(g,side*(d.half+.02),0,d.hinge)
+  box(leaf,paint,0,(d.sill+d.waist)/2,d.length/2,.06,d.waist-d.sill,d.length)
+  box(leaf,ink,side*.035,d.waist-.12,d.length*.82,.03,.04,.17)
+  const height=d.top-d.waist,frame=group(leaf,-side*.02,d.waist,d.length/2)
+  frame.rotation.z=side*Math.atan(d.inset/height)
+  for(const end of [-1,1])box(frame,paint,0,height/2,end*(d.length/2-.04),.05,height,.07)
+  box(frame,paint,0,height,0,.05,.06,d.length)
+  return {g,swing(u){leaf.rotation.y=side*1.15*u}}
+}
+// Tilt the torso around the hips, forward when negative. The torso's origin is on the ground.
+function bend(o,lean){
+  const {body}=o.userData.joints
+  body.rotation.x=lean;body.position.z=-.91*Math.sin(lean);body.position.y+=.91*(1-Math.cos(lean))
+}
+
+export function acting(world){
+  const extras=[],thefts=new Map()
+  const extra=(o,at,until,run)=>extras.push({o,at,until,run})
+  // The driver lands beside the car and stays down for a moment.
+  function throwDriver(car,side,seat,look,now){
+    const o=person(world,look),fall=tumble()
+    extra(o,now,now+5,age=>{
+      const out=smooth(age,.5,1),at=toWorld(car,{x:side*mix(.4,2.1,out),z:seat+.55*out})
+      o.visible=age>.45
+      o.position.set(at.x,car.y+.22*(1-out),at.z);o.rotation.y=car.a-side*Math.PI/2
+      if(age<1){o.userData.animate(age,false);bend(o,-.5*(1-out))}
+      else fall(o,Math.min(1.1,age-1))
+    })
+  }
+  // The shut door of a car that someone has just left.
+  function closeDoor(car,side,now){
+    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,car.color,side)
+    extra(g,now,now+lengths.exit,age=>leaf.swing(1-smooth(age,.3,.62)))
+  }
+  function finish(o){
+    const act=o.act
+    if(!act)return
+    if(act.props)dispose(act.props)
+    if(o.body&&act.rest){o.body.position.copy(act.rest);o.body.userData.joints.body.rotation.x=o.body.userData.joints.body.position.z=0}
+    o.act=null
+  }
+  // resumed: the same scene goes on after the actor was rebuilt, so nothing new enters the world.
+  function start(o,q,kind,now,before,resumed){
+    finish(o)
+    const act=o.act={kind,at:now,rest:o.body?.position.clone()}
+    if(kind==='enter'||kind==='steal'){
+      const from=toLocal(q,before),side=from.x>0?1:-1
+      Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o)})
+      act.door=door(act.props,q.ride,q.color,side)
+      act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
+      if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now)
+    }else if(kind==='mount')act.from=toLocal(q,before)
+    else if(kind==='exit'||kind==='dismount'){
+      act.from=toLocal(q,before)
+      if(kind==='exit'&&!resumed)closeDoor(before,toLocal(before,q).x>0?1:-1,now)
+    }else if(kind==='spray'){
+      const {arms}=o.body.userData.joints
+      act.props=group(arms[1],0,-.72,-.06);cyl(act.props,mint,0,0,0,.09,.2,.09)
+      act.puffs=Array.from({length:5},()=>orb(act.props,mint,0,0,0,.1,.1,.1))
+    }
+  }
+  function perform(o,q,age){
+    const {kind,from}=o.act,u=clamp(age/lengths[kind])
+    if(kind==='enter'||kind==='steal'){
+      const {side,seat,figure}=o.act,b=boarding(kind,age,from,side,seat)
+      figure.visible=b.visible;o.act.door.swing(b.door)
+      figure.position.set(b.x,b.y,b.z);figure.rotation.y=b.turn
+      figure.userData.animate(age*1.3,b.walking)
+      const {arms}=figure.userData.joints
+      // Reach for the handle, then both hands on the driver.
+      if(!b.walking)arms[side>0?1:0].rotation.x=1.2*(1-smooth(age,.45,.7))
+      if(b.pull)for(const arm of arms)arm.rotation.x=1.35*b.pull
+      bend(figure,b.pull?.22*b.pull:-.45*smooth(age,lengths[kind]-.5,lengths[kind]-.15))
+      return
+    }
+    if(!o.body)return
+    const {arms,legs,shins}=o.body.userData.joints,arc=Math.sin(Math.PI*u)
+    if(kind==='mount'||kind==='dismount'){
+      // A hop between the ground beside the ride and its deck or saddle.
+      const left=1-smooth(age,0,lengths[kind])
+      o.body.position.set(o.act.rest.x+from.x*left,o.act.rest.y+.28*arc,o.act.rest.z+from.z*left)
+      legs[from.x>0?0:1].rotation.x+=.7*arc
+      shins[from.x>0?0:1].rotation.x-=.8*arc
+    }else if(kind==='exit'){
+      const left=1-smooth(age,0,.5),reach=Math.hypot(from.x,from.z)||1
+      o.body.position.set(from.x/reach*left,o.act.rest.y-.25*left,from.z/reach*left)
+      bend(o.body,-.6*left)
+    }else if(kind==='lift'||kind==='drop'){
+      const down=kind==='lift'?1-smooth(age,.08,lengths.lift):arc
+      bend(o.body,-.85*down)
+      for(const [i,leg] of legs.entries()){leg.rotation.x+=.35*down;shins[i].rotation.x-=.5*down}
+      for(const arm of arms)arm.rotation.x=1.32
+      if(o.load)o.load.position.set(0,mix(.76,.02,down),mix(-.88,-1.1,down))
+    }else if(kind==='spray'){
+      const on=smooth(age,0,.2)*(1-smooth(age,1.2,1.4)),sweep=Math.sin(age*9)
+      arms[1].rotation.x=(1.6+.16*Math.cos(age*6))*on
+      arms[1].rotation.z=-.1-.35*sweep*on
+      o.act.puffs.forEach((puff,i)=>{
+        const f=(age*3+i*.2)%1
+        puff.visible=on>.9
+        puff.position.set(.06*Math.sin(i*5+age*20)*f,-.1-.55*f,0);puff.scale.setScalar(.04+.16*f)
+      })
+    }
+  }
+  function climb(o,now){
+    const {arms,legs,shins}=o.body.userData.joints
+    for(const [i,arm] of arms.entries()){
+      const stride=Math.sin(now*9+i*Math.PI)
+      arm.rotation.x=2.55+.4*stride
+      legs[i].rotation.x=.75-.5*stride;shins[i].rotation.x=-1.05+.45*stride
+    }
+  }
+  return {
+    // A traffic car was taken by a player: the next time they get in, its driver goes out.
+    theft(who,car,now){thefts.set(who,{look:String(car).length%4,at:now})},
+    // Call when an actor has been rebuilt. before is what it looked like until now.
+    change(o,q,who,previous,now){
+      o.who=who
+      const before=previous?.snap,theft=now-thefts.get(who)?.at<2,kind=q.fall&&o.pose?null:transition(before,q,theft)
+      if(kind)start(o,q,kind,now,before)
+      else if(previous?.act&&!o.pose&&now-previous.act.at<lengths[previous.act.kind]&&previous.act.source&&before.ride===q.ride){
+        // Only the look changed, for example a health tag: carry on with the same scene.
+        const {kind,at,source}=previous.act
+        start(o,q,kind,at,source,true)
+      }
+      if(o.act)o.act.source=kind?before:previous.act.source
+    },
+    spray(o,now){if(o?.body&&!o.pose&&!o.act)start(o,null,'spray',now)},
+    // True while the player is still getting in, when the vehicle cannot move yet.
+    boarding:(o,now)=>!!o?.act&&['enter','steal','mount'].includes(o.act.kind)&&now-o.act.at<lengths[o.act.kind],
+    // Every frame, after the walking animation.
+    play(o,q,now){
+      o.snap={x:q.x,y:q.y,z:q.z,a:q.a,ride:q.ride,color:q.color,carry:q.carry,room:q.room}
+      if(o.act){
+        const age=now-o.act.at
+        if(age<lengths[o.act.kind])perform(o,q,age)
+        else finish(o)
+      }else if(q.climb&&o.body&&!o.pose&&!q.ride)climb(o,now)
+    },
+    // The player stepped into a marker: shrink into it instead of vanishing.
+    depart(o,now){
+      const scale=o.scale.x
+      extra(o,now,now+.4,age=>{o.scale.setScalar(Math.max(.001,scale*(1-smooth(age,0,.4))));o.rotation.y+=.2})
+    },
+    update(now){
+      for(let i=extras.length-1;i>=0;i--){
+        const e=extras[i]
+        if(now<e.until)e.run(now-e.at)
+        else{dispose(e.o);extras.splice(i,1)}
+      }
+    },
+    get extras(){return extras.length}
+  }
+}
