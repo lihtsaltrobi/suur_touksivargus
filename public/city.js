@@ -1,4 +1,6 @@
-import {T,group,box,cyl,orb,spire,vehicle,tree,sign,ink,white,mint,yellow,batch,dispose,person} from './art.js'
+import {terrain,pavement} from './streets.js'
+import {facades} from './facades.js'
+import {T,group,box,cyl,orb,spire,vehicle,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 
 const angle=-Math.PI/4, s=Math.SQRT1_2
 export const local=(u,v)=>({x:(u-v)*s,z:(u+v)*s})
@@ -23,27 +25,20 @@ function house(tile,x,z,a,w,d,h,seed){
   const y=tile.height(x,z)
   const g=group(tile.g,x,y,z,a)
   tile.solids.push(solid(x,z,w,d,y+h,a))
-  box(g,paint[seed%6],0,h/2-1,0,w,h+2,d)
-  box(g,seed%3?0xba5943:0x465668,0,h,0,w+.55,.5,d+.55)
-  box(g,white,0,h-.45,0,w+.25,.32,d+.25)
-  if(Math.hypot(x-tile.x,z-tile.z)>230)return
-  for(const side of [-1,1])for(let i=-w/2+1.6;i<w/2-.6;i+=3.1)
-    for(let j=2;j<h-1;j+=3.45){
-      box(g,0x3f6577,i,j,side*(d/2+.03),1.35,1.75,.12)
-      box(g,white,i,j-.9,side*(d/2+.1),1.65,.17,.22)
-    }
+  const line=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[
+    x+(u*w*Math.cos(a)+v*d*Math.sin(a))/2,z+(v*d*Math.cos(a)-u*w*Math.sin(a))/2])
+  tile.faces.add(line,y,h,seed)
+  box(g,seed%3?0xba5943:0x465668,0,h,0,w+.55,.38,d+.55)
+  box(g,white,0,h-.3,0,w+.25,.22,d+.25)
+  box(g,0x964f42,w*.32,h+.92,d*.26,1,1.8,1)
+  box(g,ink,w*.32,h+1.79,d*.26,1.27,.14,1.32)
 }
 function footprint(tile,{line,h},index){
   if(line.length<4||h<=0)return
   let [x,z]=line[0]
   if(Math.hypot(x,z)<35)return
   const y=tile.height(x,z)
-  const shape=new T.Shape(line.map(([u,v])=>new T.Vector2(u-x,z-v)))
-  const geom=new T.ExtrudeGeometry(shape,{depth:h+2,bevelEnabled:false})
-  geom.rotateX(-Math.PI/2)
-  const mesh=new T.Mesh(geom,new T.MeshStandardMaterial({color:paint[index%6],flatShading:true}))
-  mesh.userData.own=true;mesh.position.set(x,y-2,z);mesh.castShadow=mesh.receiveShadow=true
-  tile.g.add(mesh)
+  tile.faces.add(line,y,h,index)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   tile.solids.push({line,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)})
 }
@@ -54,14 +49,28 @@ function office(tile,plugins){
     box(g,color,x,h/2,z,w,h,d)
     const p=local(x,z);tile.solids.push(solid(p.x,p.z,w,d,h,angle))
   }
-  const ivory=0xffebc3,glass=0x33536b
+  const ivory=0xe9cebb,glass=0x364058
   // Ground floor stays open from the plaza, with clearance for the camera.
   wall(-7,0,.4,36,16,ivory)
   for(const d of [-1,1]){
     wall(0,d*18,14,.45,16,ivory);wall(6.9,d*9.9,.45,16.2,16,ivory)
     for(let i=3;i<18;i+=2.9){
-      box(g,glass,7.15,1.95,d*i,.1,2.7,2.35)
-      box(g,ivory,7.22,1.95,d*i,.1,2.7,.1)
+      const z=d*i
+      box(g,ink,7.15,1.95,z,.105,2.77,2.39)
+      box(g,glass,7.22,1.95,z,.055,2.58,2.24)
+      box(g,0x6a839c,7.26,2.96,z,.045,.58,2.2)
+      box(g,0xffd697,7.26,2.28,z,.032,.104,1.13)
+      box(g,0x976048,7.26,1.09,z,.043,.31,2.1)
+      for(let j=0;j<7;j++){
+        const s=z-.86+j*.28
+        box(g,j%2?0xdec299:0xef9063,7.26,1.41,s,.039,.27+j%3*.08,.14)
+        box(g,ink,7.268,1.59+j%3*.04,s,.039,.062,.13)
+      }
+      box(g,ink,7.297,1.95,z,.09,2.71,.085)
+      box(g,white,7.22,.55,z,.31,.16,2.61)
+      if(i<7)continue
+      box(g,0xc53345,7.92,3.54,z,1.58,.129,2.91).rotation.z=-.24
+      box(g,0x9c2735,8.675,3.27,z,.098,.225,2.91)
     }
     for(let i=4;i<17;i+=4){
       wall(-1,d*i,3,1,.86,0xb87f53)
@@ -88,25 +97,43 @@ function office(tile,plugins){
   for(const [i,c] of [0x1183de,ink,white].entries())box(g,c,8.35,7.8-i*.44,-5,2.35,.44,.07)
   cyl(g,ink,7.4,6,-5,.085,4.2,.085)
   // Paving, street furniture and vehicles are aligned to the office frontage.
-  box(g,0xcac5b9,10,.012,0,9,.09,47)
+  box(g,0xccc1ba,10,.012,0,9,.09,47)
   for(let i=-22;i<24;i+=2)box(g,0xb1ada4,11,.06,i,7,.009,.025)
   for(let i=8;i<15;i+=2)box(g,0xb1ada4,i,.061,0,.026,.008,46)
   for(let i=-21;i<23;i+=7){
     box(g,0xe7ded0,14.45,.102,i,.27,.15,6.93)
     if(i===0||i===7)continue
-    box(g,0x7d8178,13.43,.17,i,1.65,.28,1.7)
-    tree(g,13.5,.25,i,.95)
+    box(g,0x555663,13.43,.17,i,1.65,.28,1.7)
+    tree(g,13.5,.25,i,.92)
   }
-  for(let z=-50;z<80;z+=17){
+  for(let z=-51.61;z<80;z+=17){
     cyl(g,ink,15,2.9,z,.14,5.8,.14)
     box(g,ink,15.95,5.8,z,2,.14,.15);box(g,white,16.95,5.7,z,.98,.14,.5)
   }
-  for(const [x,z,a,type] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[17.45,-5,0,'Car'],[-12,6,1.57,'Car']]){
+  box(g,0x535363,16.33,.012,0,3.65,.084,36)
+  for(let i=-16;i<17;i+=6)box(g,0xf5ebca,16.24,.061,i-2,3.32,.014,.089)
+  for(let i=0;i<10;i++)box(g,white,15.1+i*.831,.097,-11,.444,.013,2.25)
+  // Small street details follow the office frontage and leave the entry clear.
+  sign(g,'KOHV',8.39,2.79,3.77,1.28,.6,'#a82639','#fff1d2')
+  box(g,ink,8.39,3.19,3.76,.05,.39,.052)
+  sign(g,'Toompuiestee',14.81,3.21,-.403,2.19,.435,'#14549b').rotation.y=-.3
+  for(const z of [-17,-8,8,16]){
+    box(g,0x555666,8.15,.36,z,.91,.72,1.57)
+    box(g,0x323441,8.15,.719,z,.99,.102,1.66)
+    for(let i=-1;i<=1;i++)orb(g,i?0x80982f:0x9bbd35,8.15,.933,z+.44*i,.91,.737,.726)
+  }
+  for(const z of [-18,-11,-4,3,10,17]){
+    cyl(g,0x383949,14.06,.491,z,.143,.923,.143)
+    cyl(g,white,14.06,.784,z,.151,.117,.151)
+  }
+  box(g,ink,15,4.521,-.407,.426,1.182,.367)
+  for(let i=0;i<3;i++)cyl(g,[0x823737,0x976333,0x18f5a1][i],15,4.86-i*.331,-.192,.249,.078,.249).rotation.x=Math.PI/2
+  for(const [x,z,a,type] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car']]){
     const p=local(x,z)
     tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z})
   }
   const skoda=vehicle(g,'Car',0x91c745);skoda.position.set(-14,0,-6)
-  sign(g,'ŠKODA',-14,.65,-3.96,1,.25,'#eff2ee','#131f26')
+  sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
   const khb=person(g,3);khb.position.set(-14,0,-1)
   sign(g,'KHB',-14,2.46,-1,1.1,.42,'#202838','#fff',true)
   for(const {manifest:m} of plugins){
@@ -127,6 +154,7 @@ function landmark(t,x,z,h,name){
   sign(g,name,0,h+4,0,26,5,'#202838','#ffffff',true)
 }
 function roads(t){
+  const surface=pavement(t)
   let index=0
   for(const way of t.ways){
     const {line,width}=way
@@ -139,16 +167,10 @@ function roads(t){
       const count=Math.ceil(len/10)
       for(let j=0;j<count;j++){
         const d=len/count*(j+.5),p=point(d)
+        const [X,Z]=p
+        if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
+        surface.add(point,d,len/count,width)
         if(!own(p))continue
-        const [X,Z]=p,y=t.height(X,Z)
-        const g=group(t.g,X,y,Z,a)
-        g.rotation.order='YXZ'
-        g.rotation.x=-Math.atan2(t.height(...point(d+len/count/2))-t.height(...point(d-len/count/2)),len/count)
-        box(g,width>3?0x626979:0xd9cdb6,0,.043,0,width,.08,len/count+.08)
-        if(width>=6){
-          box(g,0xf5ebca,0,.091,0,.12,.02,3)
-          for(const side of [-1,1])box(g,0xbfbeb2,side*(width/2+1),.02,0,2,.11,len/count+.05)
-        }
         if(!t.blocks && width>3 && j%3===0){
           for(let side of [-1,1]){
             const [bx,bz]=point(d,side*18)
@@ -159,7 +181,9 @@ function roads(t){
           }
         }
         if(Math.hypot(X,Z)>29 && j%2===0 && width>=6){
-          const [tx,tz]=point(d,width/2+1.6)
+          const [tx,tz]=point(d,width/2+3.1)
+          if(!own([tx,tz])||t.ways.some(w=>distance(w.line,tx,tz)<w.width/2+2.6))continue
+          if(t.solids.some(b=>inside(b,tx,tz,1.3)))continue
           tree(t.g,tx,t.height(tx,tz),tz,1+Math.abs(tx%5)/10)
           if(j%8===0)t.rides.push({x:tx+1,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
         }
@@ -167,8 +191,7 @@ function roads(t){
       if(len>18&&own(point(len/2))&&t.traffic.length<18){
         for(const walk of [false,true]){
           if(width<5&&!walk)continue
-          const actor=walk?person(t.dynamic,index%4):vehicle(t.dynamic,'Car',paint[index%6])
-          if(walk)batch(actor)
+          const actor=walk?pedestrian(t.dynamic,index%4):vehicle(t.dynamic,'Car',paint[index%6])
           const offset=index++*29
           t.traffic.push(time=>{
             const p=(time*(walk?1.5:7)+offset)%(2*len),dir=p<len?1:-1
@@ -179,6 +202,7 @@ function roads(t){
       }
     }
   }
+  surface.finish()
 }
 function distance(line,x,z){
   let best=Infinity
@@ -193,7 +217,7 @@ export function city(root,plugins){
   const tiles=new Map()
   function rebuild(t){
     if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[]})
+    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     for(let i=0;i<pos.count;i++)pos.setY(i,t.height(t.x+pos.getX(i),t.z+pos.getZ(i)))
@@ -208,16 +232,12 @@ export function city(root,plugins){
     landmark(t,317,235,65,'Pikk Hermann')
     landmark(t,738,-565,124,'Oleviste')
     t.blocks?.forEach((b,i)=>footprint(t,b,i))
-    roads(t);batch(t.g)
+    roads(t);t.faces.finish(t.g);delete t.faces;batch(t.g)
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
     const t={x,z,ways:[],controller:new AbortController(),height(X,Z){
-      if(!t.grid)return 0
-      const a=T.MathUtils.clamp((X-x+150)/18.75,0,15.999),b=T.MathUtils.clamp((Z-z+150)/18.75,0,15.999)
-      const p=Math.floor(a)+Math.floor(b)*17
-      const f=k=>T.MathUtils.lerp(t.grid[k],t.grid[k+1],a%1)
-      return T.MathUtils.lerp(f(p),f(p+17),b%1)*T.MathUtils.smoothstep(Math.hypot(X,Z),32,90)
+      return terrain(t,X,Z)
     }}
     tiles.set(key,t);rebuild(t)
     // Queue every fast local tile before any slower upstream work.

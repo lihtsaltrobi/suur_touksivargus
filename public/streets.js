@@ -1,0 +1,77 @@
+import {T} from './art.js'
+
+const step=300/16
+const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
+export function terrain(tile,x,z){
+  if(!tile.grid)return 0
+  const u=T.MathUtils.clamp((x-tile.x+150)/step,0,16),v=T.MathUtils.clamp((z-tile.z+150)/step,0,16)
+  const i=Math.min(15,Math.floor(u)),j=Math.min(15,Math.floor(v)),a=u-i,b=v-j
+  const h=(dx,dz)=>{
+    const r=Math.hypot(tile.x-150+(i+dx)*step,tile.z-150+(j+dz)*step)
+    return (tile.grid[(j+dz)*17+i+dx]-datum)*T.MathUtils.smoothstep(r,32,90)
+  }
+  // Match PlaneGeometry's diagonal exactly, including slopes at the plaza.
+  return a+b<=1 ? h(0,0)*(1-a-b)+h(1,0)*a+h(0,1)*b
+    : h(1,1)*(a+b-1)+h(1,0)*(1-b)+h(0,1)*(1-a)
+}
+
+// Cut a strip at the same grid edges as the terrain. No flat highway slabs
+// floating above steep streets or disappearing inside a hill.
+function clip(poly,distance){
+  const out=[]
+  let prev=poly.at(-1),d=distance(prev)
+  for(const p of poly){
+    const e=distance(p)
+    if(d*e<0)out.push(prev.map((x,i)=>x+(p[i]-x)*d/(d-e)))
+    if(e>=0)out.push(p)
+    prev=p;d=e
+  }
+  return out
+}
+const roadPaint=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
+export function pavement(t){
+  const points=[],colors=[],faces=[]
+  function strip(point,d,length,offset,width,h,color){
+    const poly=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2))
+    const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
+    const start=v=>Math.floor((v+150)/step)*step-150
+    for(let x=Math.max(t.x-150,start(Math.min(...xs)));x<Math.min(t.x+150,Math.max(...xs));x+=step){
+      for(let z=Math.max(t.z-150,start(Math.min(...zs)));z<Math.min(t.z+150,Math.max(...zs));z+=step){
+        let cell=poly
+        for(const plane of [p=>p[0]-x,p=>p[1]-z,p=>x+step-p[0],p=>z+step-p[1]]){
+          cell=clip(cell,plane)
+          if(cell.length<3)break
+        }
+        if(cell.length<3)continue
+        for(const side of [-1,1]){
+          const tri=clip(cell,p=>side*(p[0]+p[1]-x-z-step))
+          const base=points.length/3
+          for(const [u,v] of tri){
+            points.push(u,t.height(u,v)+h,v);paint.toArray(colors,colors.length)
+          }
+          for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
+        }
+      }
+    }
+  }
+  return {
+    add(point,d,len,width){
+      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6)
+      if(width<6)return
+      strip(point,d,Math.min(3,len*.65),0,.119,.092,0xfff7df)
+      for(const side of [-1,1]){
+        strip(point,d,len+.04,side*(width/2+1),2,.061,0xbfb9b4)
+        strip(point,d,len,side*(width/2-.24),.09,.089,0xf5ebca)
+      }
+    },
+    finish(){
+      if(!faces.length)return
+      const geo=new T.BufferGeometry()
+      geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+      geo.setIndex(faces);geo.computeVertexNormals()
+      const m=new T.Mesh(geo,roadPaint)
+      m.receiveShadow=m.userData.tileGeometry=true;t.g.add(m)
+    }
+  }
+}

@@ -8,7 +8,7 @@ const renderer=new T.WebGLRenderer({canvas,antialias:true})
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.05,1100)
 scene.background=new T.Color(0x86d6ff);scene.fog=new T.Fog(0xcce6eb,58,365)
-const sky=new T.HemisphereLight(0xfffaff,0xfff2ee,1.85)
+const sky=new T.HemisphereLight(0xfffaff,0xcac9ff,1.85)
 const sun=new T.DirectionalLight(0xfff0cc,2.1)
 sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
 Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:160})
@@ -19,6 +19,15 @@ function size(){
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 window.onresize=size;size()
+const domeGeo=new T.SphereGeometry(680,32,36)
+const tints=[],horizon=new T.Color(0xd0eeff),blue=new T.Color(0x219eff)
+for(let i=0;i<domeGeo.attributes.position.count;i++){
+  const y=domeGeo.attributes.position.getY(i)
+  horizon.clone().lerp(blue,T.MathUtils.smoothstep(y,-42,305)).toArray(tints,tints.length)
+}
+domeGeo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+const dome=new T.Mesh(domeGeo,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false}))
+dome.renderOrder=-1;scene.add(dome)
 const clouds=group(scene)
 for(let i=0;i<32;i++){
   const a=i*2.4,r=130+i%4*10
@@ -309,20 +318,23 @@ updateHint()
 canvas.oncontextmenu=e=>e.preventDefault()
 function view(){
   const daylight=w.game?1:Math.max(.05,Math.min(1,1.8*Math.cos((net.now()-(net.epoch||net.now()))/90000)))
-  sky.intensity=.42+daylight*1.9;sun.intensity=.22+daylight*2
-  scene.background.set(0x101d44).lerp(new T.Color(0x71c8fc),daylight)
+  sky.intensity=.43+daylight*1.55;sun.intensity=.22+daylight*2.48
+  dome.material.color.set(0x132452).lerp(new T.Color(0xffffff),daylight)
+  dome.position.set(p.x,p.y,p.z)
   scene.fog.color.set(0x12244c).lerp(new T.Color(0xceebf6),daylight)
   clouds.position.set(p.x,0,p.z)
   sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
   const dx=Math.sin(p.a),dz=Math.cos(p.a)
-  let d=p.ride==='Car'?7.7:5.85
-  const height=p.y+(p.ride==='Car'?1.65:1.92)
+  let d=p.ride==='Car'?7.7:3.79
+  const height=p.y+(p.ride==='Car'?1.65:1.63)
+  const shoulder=p.ride==='Car'?0:.135
+  const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   for(let u=.25;u<d;u+=.16){
-    if(walls.some(b=>b.h>height+u*Math.tan(pitch)&&inside(b,p.x+dx*u,p.z+dz*u,.16))){d=Math.max(.24,u-.18);break}
+    if(walls.some(b=>b.h>height+u*Math.tan(pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16))){d=Math.max(.24,u-.18);break}
   }
   let y=Math.max(p.y+.44,height+d*Math.tan(pitch))
-  if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+dx*d,p.z+dz*d))y=Math.min(y,3.8)
-  camera.position.set(p.x+dx*d,y,p.z+dz*d)
+  if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,3.8)
+  camera.position.set(p.x+vx*d,y,p.z+vz*d)
   camera.rotation.set(-pitch,p.a,0,'YXZ')
   actors.get('me').visible=d>1.03
 }

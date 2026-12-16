@@ -40,6 +40,7 @@ export function dispose(g){
   g.removeFromParent()
   g.traverse(o=>{
     if(o.isInstancedMesh)o.dispose()
+    if(o.userData.tileGeometry)o.geometry.dispose()
     if(o.userData.own){o.material.map?.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}
   })
 }
@@ -55,60 +56,148 @@ export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false){
 }
 export function tree(g,x,y,z,s=1){
   const root=group(g,x,y,z);root.scale.setScalar(s)
-  cyl(root,0x704739,0,1.6,0,.39,3.2,.39)
-  orb(root,0x398553,0,3.5,0,3.9,3.9,3.7)
-  orb(root,0x78b948,-.6,4.7,.1,3.9,3.7,3.5)
-  orb(root,0x9acf50,.95,4.1,.4,2.4,2.8,2.6)
+  cyl(root,0x69423a,0,1.71,0,.329,3.42,.329)
+  for(let i=0;i<5;i++){
+    const a=2.4*i,x=Math.sin(a),z=Math.cos(a)
+    const b=cyl(root,0x724636,x*.43,2.88,z*.43,.166,1.86,.166)
+    b.rotation.set(.56*z,0,-.56*x)
+    orb(root,i%2?0x437a38:0x608f31,x*.981,3.81+.13*i,z*.981,2.47,2.37,2.48)
+    orb(root,i%2?0x99be32:0x80ae29,x*.917,4.773+.18*i,z*.871,2.034,1.982,2.183)
+  }
+  orb(root,0xb4cd36,0,5.69,0,2.53,1.981,2.219)
 }
 export const colors=[yellow,0xff5469,0x13d09e,0x4988ff]
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 function edge(o){
   const skin=new T.Mesh(o.geometry,outline)
-  skin.scale.set(1+.021/o.scale.x,1+.021/o.scale.y,1+.021/o.scale.z)
+  const bounds=o.geometry.boundingBox,center=new T.Vector3(),size=new T.Vector3(1,1,1)
+  if(bounds){bounds.getSize(size);bounds.getCenter(center)}
+  const delta=new T.Vector3(.012,.012,.012).divide(size).divide(o.scale)
+  skin.position.copy(center).multiply(delta).negate()
+  skin.scale.add(delta)
   o.add(skin)
+}
+// Each ring gives height, width, depth and optional forward offset in metres.
+// Cache the silhouettes. Animated joints keep their own transforms.
+const shapes=new Map()
+function form(parent,color,rings,n=8){
+  const car=n<0,key=JSON.stringify([rings,n]);n=Math.abs(n)
+  if(!shapes.has(key)){
+    const vertices=[],faces=[]
+    for(const [y,w,d,z=0] of rings){
+      const base=vertices.length/3
+      for(let i=0;i<n;i++){
+        const a=(i+.5)*Math.PI*2/n
+        const corner=t=>car?Math.sign(t)*(Math.abs(t)>.7?1:.87):t
+        vertices.push(w*.5*corner(Math.sin(a)),y,z+d*.5*corner(Math.cos(a)))
+        const j=base+i,k=base+(i+1)%n
+        if(base)faces.push(j-n,k-n,j,k-n,k,j)
+      }
+    }
+    const last=vertices.length/3-n
+    for(let i=1;i<n-1;i++)faces.push(0,i+1,i,last,last+i,last+i+1)
+    const geo=new T.BufferGeometry()
+    geo.setIndex(faces);geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+    geo.computeVertexNormals();geo.computeBoundingBox();shapes.set(key,geo)
+  }
+  return part(parent,shapes.get(key),color,0,0,0,1,1,1)
+}
+// Bake repeated non-animated models into a single draw per vehicle or pedestrian.
+const models=new Map(),painted=new T.MeshStandardMaterial({vertexColors:true,flatShading:true})
+function bake(o,key){
+  if(!models.has(key)){
+    const coords=[],colors=[],v=new T.Vector3()
+    o.updateMatrixWorld()
+    const inv=o.matrixWorld.clone().invert()
+    o.traverse(m=>{
+      if(!m.isMesh)return
+      const {index,attributes:{position}}=m.geometry,mat=inv.clone().multiply(m.matrixWorld)
+      for(let i=0;i<(index||position).count;i++){
+        v.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(mat)
+        coords.push(v.x,v.y,v.z);m.material.color.toArray(colors,colors.length)
+      }
+    })
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+    models.set(key,geo)
+  }
+  o.clear()
+  const mesh=new T.Mesh(models.get(key),painted)
+  mesh.castShadow=mesh.receiveShadow=true;o.add(mesh);return o
+}
+export function pedestrian(g,look){
+  const key='ped'+look
+  return bake(models.has(key)?group(g):person(g,look),key)
 }
 export function person(g,look=0){
   const o=group(g),coat=colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][look]
-  const legs=[],arms=[]
+  const hair=[0x4b3130,0x241d2c,0x994836,0x4c3434][look],denim=0x38354b,trim=0x282639
+  const legs=[],arms=[],shins=[],body=group(o)
   for(const d of [-1,1]){
-    const leg=group(o,d*.15,.74,0);legs.push(leg)
-    box(leg,0x273b58,0,-.3,0,.245,.59,.27)
-    box(leg,ink,0,-.61,-.045,.27,.15,.4)
-    box(leg,white,0,-.69,-.045,.275,.065,.41)
-    const arm=group(o,d*.365,1.24,0);arms.push(arm)
-    box(arm,coat,0,-.19,0,.2,.47,.29)
-    box(arm,skin,0,-.48,0,.165,.19,.2)
-    box(arm,ink,0,-.39,0,.19,.065,.24)
-    box(o,skin,d*.29,1.55,0,.09,.16,.13)
+    const leg=group(o,d*.116,.91,0);legs.push(leg)
+    form(leg,denim,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
+    const pocket=box(leg,0x474158,d*.115,-.24,.006,.062,.187,.18)
+    pocket.rotation.z=d*.075
+    box(leg,trim,d*.124,-.18,.006,.063,.05,.19)
+    const shin=group(leg,0,-.415,0);shins.push(shin)
+    form(shin,denim,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
+    cyl(shin,trim,0,-.342,0,.171,.075,.174)
+    form(shin,0xd13637,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
+    form(shin,white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
+    box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
+    const arm=group(body,d*.268,1.455,0);arms.push(arm)
+    form(arm,coat,[[-.565,.13,.14,-.045],[-.522,.205,.211,-.025],[-.39,.175,.21,.012],[-.31,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+    cyl(arm,trim,0,-.565,-.046,.129,.054,.143)
+    orb(arm,skin,0,-.652,-.065,.125,.196,.137)
+    orb(arm,skin,-d*.04,-.638,-.119,.062,.105,.067)
+    orb(body,skin,d*.156,1.733,0,.07,.111,.084)
   }
-  box(o,coat,0,1,0,.62,.65,.42)
-  orb(o,coat,0,1.27,.1,.79,.38,.59)
-  box(o,skin,0,1.57,0,.54,.49,.5)
-  box(o,0x492c28,0,1.62,.19,.58,.34,.19)
-  for(const d of [-1,1])box(o,ink,d*.14,1.58,-.256,.055,.085,.02)
-  cyl(o,ink,0,1.85,0,.705,.22,.71)
-  orb(o,0x253752,0,1.94,0,.715,.33,.72)
-  box(o,ink,0,1.78,-.34,.59,.055,.36)
-  box(o,coat,0,1.83,.354,.25,.07,.02)
-  for(const d of [-1,1])box(o,ink,.21*d,1.09,0,.075,.49,.475)
-  box(o,ink,0,1,.29,.51,.59,.24)
-  box(o,0x3c5269,0,.91,.43,.42,.25,.08)
-  box(o,white,0,1.17,.42,.2,.08,.025)
-  // Back faces add a narrow silhouette to moving characters.
+  form(body,coat,[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]],10)
+  cyl(body,skin,0,1.58,0,.2,.19,.19)
+  form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
+  for(const d of [-1,1]){
+    orb(body,ink,d*.072,1.733,-.166,.029,.045,.02)
+    box(body,hair,d*.072,1.781,-.162,.063,.014,.017).rotation.z=d*.09
+    cyl(body,white,d*.087,1.357,-.188,.013,.23,.013)
+  }
+  form(body,hair,[[1.69,.258,.224,.069],[1.81,.396,.411,.013],[1.944,.398,.401],[1.99,.186,.166]],10)
+  orb(body,hair,0,1.948,.029,.374,.193,.349)
+  for(let i=0;i<11;i++){
+    const a=2.4*i
+    const lock=spire(body,i%3?hair:0x503437,.144*Math.sin(a),1.931+.024*(i%4),.15*Math.cos(a),.16,.157,.15)
+    lock.rotation.set(.85*Math.cos(a),.15*i,-.88*Math.sin(a))
+  }
+  // Folded hood and a diagonal canvas satchel.
+  form(body,coat,[[1.246,.155,.095,.205],[1.386,.419,.205,.204],[1.524,.563,.291,.137],[1.584,.441,.246,.13]])
+  orb(body,0x885317,0,1.567,.191,.321,.082,.141)
+  const bag=group(body,-.042,1.154,.218);bag.rotation.z=.62
+  box(body,trim,0,1.216,.201,.079,.767,.044).rotation.z=-.612
+  box(body,trim,.171,1.449,.23,.089,.059,.042).rotation.z=-.612
+  form(bag,trim,[[-.097,.31,.095],[-.06,.388,.149],[.078,.387,.154],[.116,.319,.113]])
+  box(bag,0x5c4a4b,0,.039,.076,.304,.015,.013)
+  box(bag,white,.082,-.029,.076,.073,.034,.014)
   o.userData.outline=()=>{
     const parts=[]
     o.traverse(m=>{if(m.isMesh&&m.scale.y>.12)parts.push(m)})
     parts.forEach(edge)
   }
   o.userData.animate=(t,moving,ride,carry)=>{
+    const phase=t*11,walking=moving&&!ride
+    body.position.y=walking?.019*Math.cos(phase*2):.004*Math.sin(t*3)
+    body.rotation.y=walking?.105*Math.sin(phase):0
     legs.forEach((l,i)=>{
-      const swing=moving&&!ride?Math.sin(t*12+i*Math.PI)*.68:0
-      l.rotation.x=swing;arms[i].rotation.x=ride||carry?1.32:-swing
+      const stride=phase+i*Math.PI,side=i?1:-1
+      l.rotation.z=side*.067
+      l.rotation.x=walking?.52*Math.sin(stride)+.1:ride?side*.25:side*.055
+      shins[i].rotation.x=walking?-.67*Math.max(0,Math.cos(stride)):-.055
+      arms[i].rotation.z=side*(ride?.035:.129)
+      arms[i].rotation.x=ride||carry?1.32:walking?-.52*Math.sin(stride):.03
     })
   }
   return o
 }
-export function vehicle(g,type,color=0x4583c5){
+export function vehicle(g,type,color=0x3458ee){
   const o=group(g)
   if(type==='Bolt'){
     box(o,ink,0,.15,0,.23,.09,1.27);box(o,mint,0,.205,0,.24,.055,.96)
@@ -122,18 +211,38 @@ export function vehicle(g,type,color=0x4583c5){
     sign(o,'Bolt',0,1.15,-.44,.36,.17,'#00b576')
     box(o,0xff3434,0,.3,.57,.14,.08,.12)
   }else{
-    box(o,color,0,.63,0,1.93,.74,4)
-    box(o,0x26425a,0,1.25,.16,1.74,.65,2.42)
-    box(o,color,0,1.59,.16,1.8,.12,2.51)
+    const key='car'+color
+    if(models.has(key))return bake(o,key)
+    const glass=0x323d61,silver=0xdce9f6
+    // Chamfered bodywork, sloping windscreen and rear quarter lights.
+    form(o,color,[[.207,1.81,4.27],[.381,1.951,4.49],[.739,1.958,4.42],[.899,1.817,4.17]],-8)
+    form(o,glass,[[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201]],-8)
+    form(o,color,[[1.383,1.533,1.811,.214],[1.464,1.436,1.686,.206]],-8)
     for(const d of [-1,1]){
-      box(o,color,d*.87,1.27,.16,.07,.64,.12)
-      box(o,ink,0,.39,d*2,1.88,.18,.1)
+      box(o,ink,d*.964,.31,0,.065,.114,2.34)
+      box(o,color,d*.931,.961,-.686,.243,.133,.178)
+      const pillar=box(o,ink,d*.819,1.147,.06,.062,.543,.097);pillar.rotation.z=d*.27
+      box(o,ink,0,.354,d*2.224,1.76,.094,.069)
+      box(o,color,d*.761,1.15,1.289,.123,.783,.088).rotation.set(-.84,0,d*.241)
+      box(o,color,d*.768,1.15,-.921,.091,.874,.064).rotation.set(.947,0,d*.209)
       for(const q of [-1,1]){
-        cyl(o,ink,d*.93,.37,q*1.23,.75,.22,.75).rotation.z=1.57
-        cyl(o,0xced5d8,d*.93,.37,q*1.23,.42,.24,.42).rotation.z=1.57
-        box(o,q===1?0xf13339:white,d*.65,.78,q*2,.47,.22,.06)
+        box(o,ink,d*.977,.77,.486+q*.53,.021,.044,.204)
+        cyl(o,ink,d*.921,.363,q*1.35,.733,.258,.733).rotation.z=1.57
+        cyl(o,silver,d*.921,.363,q*1.35,.493,.272,.493).rotation.z=1.57
+        cyl(o,0x444253,d*.921,.363,q*1.35,.424,.282,.424).rotation.z=1.57
+        for(let i=0;i<3;i++)box(o,silver,d*1.069,.363,q*1.35,.024,.435,.048).rotation.x=i*Math.PI/3
       }
+      box(o,white,d*.611,.687,-2.208,.49,.132,.066)
+      box(o,0x311e31,d*.633,.687,2.209,.54,.236,.065)
+      for(const x of [.507,.734])cyl(o,0xff3638,d*x,.692,2.247,.182,.04,.182).rotation.x=1.57
+      box(o,color,d*.583,.949,1.96,.104,.191,.187)
     }
+    box(o,color,0,1.046,1.966,1.831,.084,.218)
+    box(o,ink,0,.59,-2.215,.682,.194,.035)
+    box(o,white,0,.579,2.236,.483,.121,.023)
+    box(o,0x166ce6,-.21,.579,2.252,.057,.12,.021)
+    for(let i=-3;i<=3;i++)box(o,ink,i*.047+.025,.574,2.251,.027,.059,.009)
+    return bake(o,key)
   }
   batch(o);return o
 }
