@@ -18,6 +18,7 @@ const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'applicati
 import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
 import {bounded,validShots,allowGrenade,validState,validColor,playerName} from './server/state.mjs'
 import {messageText} from './public/phone.js'
+import {seatOf} from './public/seats.js'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -116,6 +117,9 @@ sockets.on('connection',s=>{
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
         weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
         cab:ride==='Car'&&m.pos.cab===true,
+        // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
+        speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
+        seat:ride?undefined:seatOf(m.pos)||undefined,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
       if(r!=='city')s.tx=undefined
@@ -136,7 +140,7 @@ sockets.on('connection',s=>{
     if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=nextContact){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
-      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.ride&&now-(q.fall||0)>=1650)
+      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.ride&&!q.seat&&now-(q.fall||0)>=1650)
       if(target&&[target.x,target.y,target.z].every(Number.isFinite)){
         const hit=contact({...p,speed:m.pos.speed},target,.4)
         if(hit){

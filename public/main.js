@@ -35,6 +35,7 @@ import {cityMinutes,daylightAt} from './clock.js'
 import * as sound from './sound.js'
 import {skidMarks} from './skids.js'
 import {taxis,cab as taxiCar} from './taxi.js'
+import {passengers,seatOf,together,sit} from './seats.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -112,7 +113,7 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:false,net
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}
 const cab=w.taxi=taxis({p,stats,town,floor,root:outside,toast,
-  ready:()=>w.game?'Taxis drive only in the city':p.ride?'Get out of the vehicle first':p.carry?'Place your crate first':down()||rescue?'Not now':''})
+  ready:()=>w.game?'Taxis drive only in the city':p.ride||p.seat?'Get out of the vehicle first':p.carry?'Place your crate first':down()||rescue?'Not now':''})
 const ui=hud(w,town,plugins)
 const jobs=courier(w)
 const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
@@ -130,7 +131,7 @@ function visitHome(game){
   releaseMouse()
   const price=game.manifest.price
   ui.purchase(price,()=>{
-    if(w.game||p.ride||p.carry||distance(local(...game.manifest.at))>=2.1||deeds.has(key))return
+    if(w.game||p.ride||p.seat||p.carry||distance(local(...game.manifest.at))>=2.1||deeds.has(key))return
     if(stats.money<price)return toast('Korteri jaoks on vaja €'+price)
     stats.money-=price;deeds.add(key)
     try{localStorage.setItem(key,'1')}catch{toast('Võti kehtib selle mängukorra lõpuni')}
@@ -138,8 +139,10 @@ function visitHome(game){
   })
 }
 phone(w)
+const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,
+  blocked:(x,z,y)=>walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{vehicleLook=vy=0}})
 function enter(game){
-  if(p.ride||p.carry)return toast('Dismount or place your crate first')
+  if(p.ride||p.seat||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
   w.game=game;outside.visible=false;w.root=group(scene);w.solids=[];p.room=game.id
   net.update();game.enter(w);net.update();w.events.dispatchEvent(new Event('enter'))
@@ -186,6 +189,7 @@ function damage(amount,by,source='Environment',head=false){
   stats.health=100;stats.money=Math.max(0,stats.money-15);w.boostUntil=0
   if(w.game){leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
+  seats.out()
   // In the city the player lies where they fell until the ambulance arrives.
   p.fall=net.now();w.wanted=0;w.crime='';vy=0
   callAmbulance()
@@ -352,7 +356,7 @@ function shoot(){
   if(!roundsOf(stats,index)){fireHeld=false;return toast('R · Buy ammo')}
   addRounds(stats,index,-1);lastShot=elapsed
   if(!w.game)offend(crimes.shooting)
-  const targets=w.others.filter(q=>w.game?(w.game.enemy?.(q.id)??true):!q.chill)
+  const targets=w.others.filter(q=>(w.game?(w.game.enemy?.(q.id)??true):!q.chill)&&!together(q,p,net.id))
   if(!w.game){
     targets.push(...officers.map(o=>o.position))
     for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
@@ -486,13 +490,13 @@ function hitOfficer(hit,mine,knock,power=1){
 // B794: fists in the city. A strike shows at once, lands after its wind-up,
 // and the server judges hits on players from its own copy of the positions.
 let lastStrike=-1e9,lastHand=0,pending=null
-const guarding=()=>!w.game&&!p.ride&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&!down()&&!rescue
+const guarding=()=>!w.game&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&!down()&&!rescue
 function attack(){
   if(w.fists&&!w.game)blow('punch')
   else shoot()
 }
 function blow(kind){
-  if(ui.modal||down()||rescue||p.ride||p.carry||w.game||pending)return
+  if(ui.modal||down()||rescue||p.ride||p.seat||p.carry||w.game||pending)return
   if(p.chill)return toast('Rahulik režiim · P')
   const m=moves[kind],now=net.now()
   if(now-lastStrike<m.cooldown)return
@@ -518,7 +522,7 @@ function land(kind){
 }
 function fight(){
   if(pending&&elapsed>=pending.at){land(pending.kind);pending=null}
-  if(w.game||p.ride)pending=null
+  if(w.game||p.ride||p.seat)pending=null
   const k=p.act?.k
   if(moves[k]&&net.now()-p.act.t<moves[k].show)return
   p.act=guarding()?{k:'block'}:undefined
@@ -552,7 +556,7 @@ function syncActors(){
     online.add(id)
     let o=actors.get(id)
     const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,falling?q.fall:0,q.weapon||0,label].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,falling?q.fall:0,q.weapon||0,seatOf(q)?.with||0,label].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
@@ -597,6 +601,11 @@ function syncActors(){
     if(!w.game&&o.snap?.room==='city'&&net.players.some(q=>q.id===id))acts.depart(o,elapsed)
     else dispose(o)
     actors.delete(id)
+  }
+  // Passengers sit in the driver's interpolated vehicle on every client.
+  for(const q of [p,...w.others]){
+    const s=seatOf(q),d=s&&(s.with===net.id?p:w.others.find(u=>u.id===s.with))
+    if(d?.ride)sit(actors.get(q===p?'me':q.id),actors.get(d===p?'me':d.id),d.ride,s.at,elapsed)
   }
 }
 const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
@@ -668,7 +677,7 @@ function dismount(crash=false,water=false){
   net.change({['ride:'+rideId]:v},leave,()=>{sinking=false;toast('Try dismounting again')})
 }
 function pickup(){
-  if(w.game||p.ride)return
+  if(w.game||p.ride||p.seat)return
   if(held){
     const x=p.x-Math.sin(p.a)*1.7,z=p.z-Math.cos(p.a)*1.7
     let y=floor(x,z)+.1
@@ -698,7 +707,9 @@ function steal(car){
   },()=>toast('Could not take the car'))
 }
 function interact(){
-  if(down()||cab.prompt(w))return
+  if(down())return
+  if(p.seat)return w.prompt('E','Get out',()=>seats.out())
+  if(cab.prompt(w))return
   if(p.ride&&p.wear===3)return w.prompt('E','Wrecked · get out',()=>dismount())
   if(enclosed(p.ride)&&!p.turbo&&distance(workshop)<5&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
     return w.prompt('U','Turbo · €75 · E välju',()=>{
@@ -724,7 +735,7 @@ function interact(){
   if(stop&&grounded&&!rescue)return w.prompt('E','Rong · '+stop.label,()=>{
     releaseMouse()
     ui.train(stop,dest=>{
-      if(down()||rescue||p.ride||p.carry||w.game||distance(stop)>5)return
+      if(down()||rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)return
       const {x,z,a}=arrival(dest,net.id)
       w.warp(x,z,a)
       town.update(p.x,p.z,net.now()/1000)
@@ -758,12 +769,11 @@ function interact(){
       if(!w.game&&distance(door)<2.4)enter(visit(place))
     })
   })
-  const friend=[...town.tiles.values()].flatMap(t=>t.animals).find(a=>(a.kind==='cat'||a.kind==='dog')&&distance(a.actor.position)<1.6)
-  if(friend)return w.prompt('E','Pet the '+friend.kind,()=>{
-    friend.until=net.now()/1000+3
-    toast(friend.kind==='cat'?'Purr':'Woof')
-  })
   const v=rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
+  // E on a free vehicle drives it; a passenger seat is offered when the occupied one is nearer.
+  // Beside another player's vehicle, riding along wins over stealing a traffic car.
+  const lift=seats.offer()
+  if(lift&&!(v&&distance(v)<lift.d))return w.prompt('E','Ride with '+w.name(lift.with),()=>seats.board(lift))
   // The nearest vehicle counts, so traffic driving past does not replace the parked one beside the player.
   const gap=c=>distance(c.actor.position)
   const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&gap(c)<3).sort((a,b)=>gap(a)-gap(b))[0]
@@ -776,6 +786,12 @@ function interact(){
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0,turbo:!!v.turbo,color:v.color})
     },()=>toast('Ride unavailable'))
+  })
+  // Pet an animal only when no vehicle action applies.
+  const friend=[...town.tiles.values()].flatMap(t=>t.animals).find(a=>(a.kind==='cat'||a.kind==='dog')&&distance(a.actor.position)<1.6)
+  if(friend)return w.prompt('E','Pet the '+friend.kind,()=>{
+    friend.until=net.now()/1000+3
+    toast(friend.kind==='cat'?'Purr':'Woof')
   })
   if([...blocks.values()].some(o=>distance(o.position)<2.7))return w.prompt('F','Pick up crate',pickup)
   if(wall&&wall.h-p.y>1.3&&!keys.has('KeyT')){
@@ -810,7 +826,7 @@ function receiveContact(hit){
   const hard=hit.strength>=3
   const duration=hard?.62:.35
   const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
-  if(hit.id===net.id&&!p.chill&&!p.ride&&!down()&&distance(hit)<2){
+  if(hit.id===net.id&&!p.chill&&!p.ride&&!p.seat&&!down()&&distance(hit)<2){
     push={...reaction,used:0}
     sound.thud(hit.strength)
     if(hard){p.fall=hit.at;p.fallAngle=hit.angle;vy=0}
@@ -847,7 +863,7 @@ function contacts(){
       hit.pose(actor,age)
     }
   }
-  if(p.ride||down()||push)return
+  if(p.ride||p.seat||down()||push)return
   // Ambient traffic is simulated locally. The player's fall then travels
   // through the normal player snapshot, just like a fall from a roof.
   for(const t of town.tiles.values())for(const {actor,type,stolen,speed,pursuit} of t.cars){
@@ -880,7 +896,7 @@ function ride(dt,forward,steer,brake){
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
     if(q.ride)traffic.push({...q,type:q.ride})
-    else if(!p.chill&&!q.chill&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
+    else if(!p.chill&&!q.chill&&!seatOf(q)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
@@ -937,7 +953,7 @@ function move(dt){
   p.climb=false
   if(!w.game)contacts()
   else{push=null;reactions.clear()}
-  if(down()||rescue){p.moving=false;return}
+  if(down()||rescue||p.seat){p.moving=false;return}
   if(passenger)return carry(passenger)
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0
@@ -1069,6 +1085,7 @@ function arrest(){
   stats.money-=fine;confiscate(stats)
   busted(fine)
   if(p.ride)dismount()
+  seats.out()
   const home=nearestHome(p.x,p.z)
   w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
   toast(home.name);w.wanted=0;w.crime='';vy=0;net.update()
@@ -1133,16 +1150,17 @@ function police(dt){
     if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,walls))reach=true
   }
   // In a car the officers only get hits in; on a bike or scooter they pull the rider off.
-  if(reach&&p.ride&&enclosed(p.ride)&&elapsed>nextHit){damage(12,null,'Police');nextHit=elapsed+.9}
+  if(reach&&enclosed(p.ride||p.seat?.type)&&elapsed>nextHit){damage(12,null,'Police');nextHit=elapsed+.9}
   else if(reach&&p.ride)dismount(true)
-  const held=grabbed(grab,dt,reach&&!p.ride&&!down())
+  else if(reach&&p.seat&&!enclosed(p.seat.type))seats.out(true)
+  const held=grabbed(grab,dt,reach&&!p.ride&&!p.seat&&!down())
   grab=held.grab
   if(held.busted)arrest()
 }
 const takeCheat=watchCheat(()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000')})
 function spacePeople(){
   if(w.game)return
-  const others=w.others.filter(q=>!q.ride&&distance(q)<65)
+  const others=w.others.filter(q=>!q.ride&&!seatOf(q)&&distance(q)<65)
   for(const chase of chases.values())for(const o of chase.officers)if(distance(o.position)<65)others.push(o.position)
   const people=[]
   for(const o of officers)if(distance(o.position)<65)people.push(o.position)
@@ -1150,7 +1168,7 @@ function spacePeople(){
     if(!reactions.has(id)&&distance(actor.position)<65)people.push(actor.position)
   }
   const free=q=>(x,z)=>walls.some(b=>b.h>q.y+.32&&inside(b,x,z,.3)&&roof(b,x,z)>q.y+.32)
-  if(!p.ride&&!down()){
+  if(!p.ride&&!p.seat&&!down()){
     const blocked=free(p)
     for(const q of others)separate(p,q,blocked,net.id<q.id?-1:1)
     others.push(p)
@@ -1182,7 +1200,7 @@ function pressKey(e){
     if(!p.changing)net.send({toggleChill:true})
     return
   }
-  if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&grounded){p.fall=net.now();return}
+  if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&!p.seat&&grounded){p.fall=net.now();return}
   keys.add(e.code)
   if(e.code==='KeyX')cab.riding?cab.leave():exit()
   if(e.code==='Space'&&!p.ride&&!p.swimming){
@@ -1228,7 +1246,7 @@ function releaseMouse(){
 function look(dx,dy){
   const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*zoom
   dx*=slow;dy*=slow
-  if(p.ride)vehicleLook=T.MathUtils.clamp(vehicleLook-dx*.005,-2.8,2.8)
+  if(p.ride||p.seat)vehicleLook=T.MathUtils.clamp(vehicleLook-dx*.005,-2.8,2.8)
   else p.a-=dx*.005
   pitch=T.MathUtils.clamp(pitch+dy*.004,-.48,.84)
 }
@@ -1310,18 +1328,19 @@ function view(minutes,dt){
   const sheltered=walls.some(b=>b.base&&b.base>p.y+1.6&&inside(b,p.x,p.z,0))
   w.weather=updateWeather(seconds,p,!!w.game,sheltered)
   sun.target.position.set(p.x,p.y,p.z);sun.position.set(p.x+48,p.y+65,p.z+18)
-  const yaw=p.a+(p.ride?vehicleLook:0)
+  const kind=p.ride||p.seat?.type
+  const yaw=p.a+(kind?vehicleLook:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   zoom+=((aiming()?1:0)-zoom)*(1-Math.exp(-dt*12))
   if(zoom<.001)zoom=0
   const fov=59+((gun().fov||zoomed.fov)-59)*zoom
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
-  let d=passenger?13+passenger.k.length*(passenger.k.sections-1)/2:enclosed(p.ride)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*zoom
-  const height=p.y+(passenger?3.6:enclosed(p.ride)?1.65:1.63)
+  let d=passenger?13+passenger.k.length*(passenger.k.sections-1)/2:enclosed(kind)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*zoom
+  const height=p.y+(passenger?3.6:enclosed(kind)?1.65:1.63)
   // On foot the character stands on the left third and the crosshair stays clear.
   // A wall on the right holds the camera in at once. It eases back out.
-  const full=passenger||enclosed(p.ride)?0:p.ride?.135:frameShoulder(camera.fov,camera.aspect)
+  const full=passenger||enclosed(kind)?0:kind?.135:frameShoulder(camera.fov,camera.aspect)
   shoulder+=(full-shoulder)*(1-Math.exp(-dt*6))
   shoulder=Math.min(shoulder,measureRoom(p,yaw,shoulder*d,height,walls)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
@@ -1340,7 +1359,7 @@ function view(minutes,dt){
   if(w.game?.manifest.firstPerson&&!p.ride){d=0;camera.position.set(p.x,p.y+1.6,p.z);camera.rotation.set(-Math.atan(pitch-.126)-.029,yaw,0,'YXZ')}
   // A room may take over the camera, as the apartment's design view does.
   if(w.game?.view?.(camera))d=2
-  aimSide=p.ride?0:shoulder*d
+  aimSide=kind?0:shoulder*d
   sight.drop=Math.tan(-camera.rotation.x);sight.y=camera.position.y-sight.drop*d
   drawCross()
   actors.get('me').visible=d>1.03&&!passenger
@@ -1359,13 +1378,13 @@ function loop(now){
   const [left,back]=settle(kicked,dt)
   kicked=left;pitch+=back
   objects();fight();if(!cab.tick(dt,acts.boarding(actors.get('me'),elapsed)))move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
-  sound.update(dt,p,grounded)
+  sound.update(dt,seats.heard(),grounded)
   skids.update(p,!w.game&&enclosed(p.ride))
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else{interact();objective=jobs.tick()}
+  else{interact();objective=jobs.tick();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out'}
   const minutes=cityMinutes(net.now(),net.epoch)
-  police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();view(minutes,dt)
+  police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();seats.update();view(minutes,dt)
   if(elapsed>=nextUI){
     if(!w.game){
       drawTags(p,walls);damageMarks.trim(elapsed,walls)

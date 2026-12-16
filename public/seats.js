@@ -1,0 +1,121 @@
+// Passengers ride along in a car, van or motorbike that another player drives.
+// The rules are pure so they can be tested without a browser.
+
+// Seats are [x, z] in metres in the vehicle's frame: +x is the right-hand side,
+// +z is towards the back, and the driver sits front left. The front passenger
+// comes first, then the rear seats. y and scale fit the seated body under the
+// roof; side and back say how far beside or behind the vehicle a passenger steps out.
+export const layouts={
+  Car:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.75},
+  Van:{seats:[[.52,-1.1],[0,-1.1]],y:.03,scale:.9,side:1.55,back:2.95},
+  Moto:{seats:[[0,.45]],y:.02,scale:1,side:1,back:1.4}
+}
+export const capacity=type=>layouts[type]?.seats.length||0
+// Nobody boards a vehicle that moves faster than a walk, in metres per second.
+export const walkPace=2.5
+const reach=type=>type==='Moto'?2.55:3
+
+// The broadcast seat field is {with: driver id, at: seat number from 1}.
+// Anything else, including a missing field from an older client, means on foot.
+export function seatOf(q){
+  const s=q?.seat
+  return s&&Number.isSafeInteger(s.with)&&s.with>0&&Number.isSafeInteger(s.at)&&s.at>=1&&s.at<=3?{with:s.with,at:s.at}:null
+}
+// The vehicle a player is in, named by its driver's id, or 0 on foot.
+export const crew=(q,id)=>seatOf(q)?.with||(q?.ride?id:0)
+// Whether q shares a vehicle with the local player p, so neither can shoot or run over the other.
+export const together=(q,p,me)=>{const k=crew(p,me);return !!k&&crew(q,q.id)===k}
+
+// Seats are first come, first served, decided from the broadcast player states
+// that every client receives in the same order. A passenger keeps a seat unless
+// a player with a lower id claims it too; then they take the lowest seat nobody
+// else claims, or 0 when the vehicle is full.
+export function choose(players,me,driver,type,current=0){
+  const claims=players.filter(q=>q.id!==me&&seatOf(q)?.with===driver).map(q=>[q.id,seatOf(q).at])
+  if(current>=1&&current<=capacity(type)&&!claims.some(([id,at])=>at===current&&id<me))return current
+  for(let n=1;n<=capacity(type);n++)if(!claims.some(([,at])=>at===n))return n
+  return 0
+}
+// The nearest player who drives slowly enough, close enough, with a free seat.
+export function offer(players,me,p){
+  let best=null
+  for(const q of players){
+    if(q.id===me||!capacity(q.ride)||seatOf(q)||q.wear===3||q.room!==p.room||Math.abs(q.speed||0)>walkPace)continue
+    const d=Math.hypot(q.x-p.x,q.z-p.z)
+    if(d>reach(q.ride)||Math.abs(q.y-p.y)>1.5||best&&d>=best.d)continue
+    const at=choose(players,me,q.id,q.ride)
+    if(at)best={with:q.id,at,type:q.ride,d}
+  }
+  return best
+}
+// Why a passenger has to get out, or '' while the ride goes on.
+export function riding(driver,type,now){
+  if(!driver||driver.room!=='city')return 'gone'
+  if(driver.ride===type&&driver.wear!==3)return ''
+  return driver.wear===3?'wreck':Number.isFinite(driver.fall)&&now-driver.fall<1650?'crash':'out'
+}
+// A seat in world coordinates for a vehicle pose {x, y, z, a}.
+export function seatPose(v,type,n){
+  const [x,z]=layouts[type].seats[n-1],c=Math.cos(v.a),s=Math.sin(v.a)
+  return {x:v.x+x*c+z*s,y:v.y,z:v.z-x*s+z*c,a:v.a}
+}
+// Where a passenger may step out, best first: beside the seat on its own side
+// (the right for a middle seat), the other side, then behind the vehicle.
+export function exits(v,type,n){
+  const L=layouts[type],[x,z]=L.seats[n-1],side=x<0?-1:1,c=Math.cos(v.a),s=Math.sin(v.a)
+  return [[side*L.side,z],[-side*L.side,z],[0,L.back]].map(([x,z])=>[v.x+x*c+z*s,v.z-x*s+z*c])
+}
+export const poseOf=o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y})
+
+// Draw a passenger's actor in its seat of the driver's actor, so it moves with
+// the interpolated vehicle on every client instead of with a second stream.
+export function sit(o,car,type,n,t){
+  if(!o||!car||!(n<=capacity(type)))return
+  const v=seatPose(poseOf(car),type,n),L=layouts[type]
+  o.position.set(v.x,v.y,v.z);o.rotation.set(0,v.a,car.bike?.rotation.z||0)
+  if(!o.body)return
+  o.body.position.y=L.y;o.body.scale.setScalar(L.scale)
+  o.body.userData.animate(t,false,'Moto')
+}
+
+// The local passenger: boarding, following the driver's vehicle, getting out,
+// and the driver's notices when someone gets in or out.
+export function passengers({p,net,others,actors,blocked,toast,name,reset}){
+  let aboard=[]
+  const driver=()=>p.seat&&others().find(q=>q.id===p.seat.with)
+  function out(crash=false,msg=''){
+    const s=p.seat
+    if(!s)return
+    const car=actors.get(s.with),v=car?poseOf(car):p
+    const spot=exits(v,s.type,s.at).find(([x,z])=>!blocked(x,z,v.y))
+    if(spot){p.x=spot[0];p.z=spot[1]}
+    p.a=v.a;p.seat=undefined;reset()
+    if(crash)p.fall=net.now()
+    if(msg)toast(msg)
+    net.update()
+  }
+  return {
+    out,
+    offer:()=>offer(others(),net.id,p),
+    board(lift){p.seat={with:lift.with,at:lift.at,type:lift.type};p.moving=false;reset();net.update()},
+    // A passenger hears the engine of the vehicle they sit in.
+    heard(){const d=driver();return d?{...p,ride:p.seat.type,speed:d.speed||0,wear:d.wear||0,moving:false}:p},
+    // Once a frame, after the actors moved: follow the vehicle or get out.
+    update(){
+      const list=others()
+      const now=p.ride?list.filter(q=>seatOf(q)?.with===net.id).map(q=>q.id):[]
+      for(const id of now)if(!aboard.includes(id))toast(name(id)+' got in')
+      for(const id of aboard)if(p.ride&&!now.includes(id))toast(name(id)+' got out')
+      aboard=now
+      const s=p.seat
+      if(!s)return
+      const why=riding(driver(),s.type,net.now())
+      if(why)return out(why==='crash',why==='gone'?name(s.with)+' left':why==='wreck'?'Wrecked · everyone out':why==='crash'?'Thrown off':name(s.with)+' got out')
+      const at=choose(list,net.id,s.with,s.type,s.at)
+      if(!at)return out(false,'No free seat')
+      s.at=at
+      const car=actors.get(s.with)
+      if(car)Object.assign(p,seatPose(poseOf(car),s.type,s.at))
+    }
+  }
+}

@@ -53,6 +53,17 @@ test('public server accepts two same-origin players and broadcasts shared positi
   await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.changing>msg.time))
   b.send(JSON.stringify({event:{hit:first.id}}))
   await until(a,msg=>msg.players?.some(p=>p.id===first.id&&!p.changing&&!p.chill))
+  // A driver's speed and a passenger's seat reach the others; a malformed seat or one beside a ride is dropped.
+  a.send(JSON.stringify({pos:{x:13,y:0,z:30,a:0,look:1,room:'city',ride:'Car',speed:99,seat:{with:2,at:1}}}))
+  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===13&&p.speed===40&&p.seat===undefined))
+  a.send(JSON.stringify({pos:{x:14,y:0,z:30,a:0,look:1,room:'city',speed:3,seat:{with:second.id,at:2,type:'Car',junk:'x'.repeat(200)}}}))
+  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===14&&p.speed===undefined&&JSON.stringify(p.seat)===JSON.stringify({with:second.id,at:2})))
+  for(const seat of [{with:'2',at:1},{with:2,at:4},{with:-1,at:1},[2,1],'2:1']){
+    a.send(JSON.stringify({pos:{x:15,y:0,z:30,a:0,look:1,room:'city',seat}}))
+    await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===15&&p.seat===undefined))
+    a.send(JSON.stringify({pos:{x:16,y:0,z:30,a:0,look:1,room:'city'}}))
+    await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===16))
+  }
   b.send(JSON.stringify({seq:1,rev:0,change:{crate0:{x:3,y:0,z:5}}}))
   await until(a,msg=>msg.state?.values.crate0?.x===3)
 })
