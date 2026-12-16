@@ -1,6 +1,7 @@
 import {T,box,cyl,group,tree,sign,ink,white,yellow,batch,dispose} from '../../art.js'
 import {rider,ride,jump,trick,tricks,slope,floor} from './run.js'
-import {along} from '../../venues.js'
+import {along,spot} from '../../venues.js'
+import {aside} from '../../city.js'
 
 const aqua=0x22dbd4,coral=0xff6067
 // The skatepark off Rannamäe tee by Kalaranna.
@@ -118,3 +119,11 @@ export function tick(dt){
   return scores+' / 2000 · '+(moves||'WASD ride · Space jump · Q / F tricks')+' · X leave'
 }
 export function exit(){w=s=boards=null}
+
+// B925: a little kicker ramp with a board on it beside the marker.
+export function scenery(t){
+  const g=aside(t,spot(manifest.at))
+  const ramp=group(g,0,.2,0);ramp.rotation.x=-.32
+  box(ramp,0x506387,0,0,0,1.2,.08,1.3);box(g,aqua,0,.42,-.62,1.2,.06,.06)
+  box(g,coral,0,.13,.85,.3,.05,.8)
+}

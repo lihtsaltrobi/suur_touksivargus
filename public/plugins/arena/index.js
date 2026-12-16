@@ -1,5 +1,6 @@
 import {box,sign,person,ink,white} from '../../art.js'
-import {along} from '../../venues.js'
+import {aside} from '../../city.js'
+import {along,spot} from '../../venues.js'
 // Telliskivi Loomelinnak, the old railway depot yard off Telliskivi tänav.
 export const manifest={name:'Depot 62',at:along(-305,-169),icon:'✛',color:0xff584b}
 let w,dummy,hp,next,round,team
@@ -53,3 +54,11 @@ export function tick(){
   return (team?'Red':'Blue')+' · Round '+(round+1)+' · '+(s.scores||[0,0]).join(' – ')+' · '+Math.max(0,Math.ceil(((s.end||w.now())-w.now())/1000))+'s · Click to fire · X leave'
 }
 export function exit(){w=dummy=null}
+
+// B925: sandbags and a red and blue team board beside the marker show the shooting yard before joining.
+export function scenery(t){
+  const g=aside(t,spot(manifest.at))
+  for(const [x,y] of [[-.45,.18],[.45,.18],[0,.5]])box(g,0x9b8a62,x,y,0,.85,.32,.45)
+  for(const d of [-1,1])box(g,ink,d*.9,1.1,-.35,.08,2.2,.08)
+  sign(g,'PUNANE · SININE',0,1.85,-.32,1.9,.5,'#ad3e36','#fff')
+}

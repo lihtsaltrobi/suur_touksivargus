@@ -1,7 +1,7 @@
 import {box,cyl,sign,group,batch,ink,white,yellow,tree} from '../../art.js'
-import {solid} from '../../city.js'
+import {solid,aside} from '../../city.js'
 import {R,L,width,lapsToWin,gates,grid,progress,centreLine} from './laps.js'
-import {along} from '../../venues.js'
+import {along,spot} from '../../venues.js'
 
 // Ringrada: an oval race track. Everyone who enters gets a sports car on the
 // grid, a countdown starts, and the first to three laps wins the round. The marker
@@ -88,4 +88,11 @@ export function tick(dt){
 export function exit(){
   if(w){Object.assign(w.p,{ride:'',speed:0,side:0,yaw:0,steer:0,drift:0,skid:0,gear:0});delete w.p.color}
   w=run=null
+}
+
+// B925: a chequered start arch beside the marker.
+export function scenery(t){
+  const g=aside(t,spot(manifest.at))
+  for(const d of [-1,1])box(g,ink,d*.9,1.1,0,.1,2.2,.1)
+  for(let i=0;i<8;i++)for(let j=0;j<2;j++)box(g,(i+j)%2?ink:white,-.79+i*.225,2.05+j*.2,0,.225,.2,.05)
 }

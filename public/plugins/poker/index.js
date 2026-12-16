@@ -1,8 +1,8 @@
 import {T,box,cyl,sign,person,group,dispose,ink} from '../../art.js'
-import {solid} from '../../city.js'
+import {solid,aside} from '../../city.js'
 import {SB,BB,BUY,TURN,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
 import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
-import {along} from '../../venues.js'
+import {along,spot as marker} from '../../venues.js'
 // The Olympic casino on Vana-Viru, a block from Viru väljak.
 export const manifest={name:'Pokker',at:along(1021,125),icon:'♠',color:0x1fa35a,peaceful:true}
 // Seats ring the table. A seated player stands at the ring facing the centre, so p.a is the seat angle.
@@ -259,4 +259,12 @@ export function exit(){
   }
   if(buyIns)w.toast('Pokker · Net '+netResult(cash,buyIns)+' · In €'+buyIns+' · Out €'+cash)
   ui?.remove();w=view=bots=lastSeen=ui=prev=null
+}
+
+// B925: a green card table with two stools and a spade sign beside the marker.
+export function scenery(t){
+  const g=aside(t,marker(manifest.at))
+  cyl(g,0x5a3a22,0,.4,0,.16,.8,.16);cyl(g,0x1d7a45,0,.82,0,1.3,.06,1.3)
+  for(const d of [-1,1])cyl(g,ink,d*.95,.25,0,.36,.5,.36)
+  sign(g,'♠ ♥ ♣ ♦',0,1.6,-.45,1.3,.42,'#0f5a32','#fff')
 }

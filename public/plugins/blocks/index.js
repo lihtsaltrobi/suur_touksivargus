@@ -1,6 +1,6 @@
 import {T,box,sign,person,yellow} from '../../art.js'
-import {solid} from '../../city.js'
-import {along} from '../../venues.js'
+import {solid,aside} from '../../city.js'
+import {along,spot} from '../../venues.js'
 // Balti Jaama Turg, in the courtyard in front of the market stalls.
 export const manifest={name:'Klotsisõda',at:along(-3.3,-253.5),icon:'■',color:0xffbc18}
 // Blocks are 1.5 m cubes: tall enough to stop a shot fired from the floor, low enough to jump onto.
@@ -206,4 +206,10 @@ export function tick(dt){
 export function exit(){
   if(held>=0)w.change({['b'+held]:{x:blocks[held].x,z:blocks[held].z}})
   w=dummy=blocks=rects=slams=null
+}
+
+// B925: a small stack of the arena's yellow blocks beside the marker.
+export function scenery(t){
+  const g=aside(t,spot(manifest.at))
+  for(const [x,y,z] of [[-.42,.38,0],[.42,.38,.1],[0,1.13,.05]])box(g,yellow,x,y,z,.75,.75,.75).rotation.y=x*.4
 }

@@ -105,6 +105,13 @@ function markers(t,plugins){
     label.userData.marker=true
   }
 }
+// B925: a group beside a marker on the side farthest from streets and buildings, its +z facing the
+// marker, so a plugin's scenery can show what waits there before anyone joins.
+export function aside(t,{x,z},r=2.2){
+  const room=(u,v)=>Math.min(30,...t.ways.map(w=>distance(w.line,u,v)-w.width/2),...(t.blocks||[]).filter(b=>inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},u,v,3)).map(()=>0))
+  const [dx,dz]=[[1,0],[0,1],[-1,0],[0,-1]].map(d=>[d,room(x+d[0]*r,z+d[1]*r)]).sort((a,b)=>b[1]-a[1])[0][0]
+  return group(t.g,x+dx*r,t.height(x+dx*r,z+dz*r),z+dz*r,Math.atan2(-dx,-dz))
+}
 function office(tile,plugins){
   const g=group(tile.g,0,0,0,angle)
   function wall(x,z,w,d,h,color){

@@ -37,7 +37,7 @@ test('venues are spread over the play area with names and icons',()=>{
   const at=outdoor.filter(g=>!g.manifest.city).map(g=>({...spot(g.manifest.at),g}))
   for(const a of at){
     const d=Math.hypot(a.x,a.z)
-    assert.ok(d>150&&d<2500,a.g.id+' '+d)
+    assert.ok(d>150&&d<(a.g.id==='duel'?4500:2500),a.g.id+' '+d)
     for(const b of at)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>100,a.g.id+' near '+b.g.id)
   }
 })

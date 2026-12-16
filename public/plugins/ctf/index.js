@@ -1,7 +1,7 @@
 import {T,box,cyl,orb,group,sign,person,batch,ink,white} from '../../art.js'
-import {solid,inside} from '../../city.js'
+import {solid,inside,aside} from '../../city.js'
 import {GOAL,side,stand,assign,flag,touch,drop,news} from './rules.js'
-import {along} from '../../venues.js'
+import {along,spot} from '../../venues.js'
 // Lennusadam, outside the big seaplane hangar on Vesilennuki tänav.
 export const manifest={name:'Lipuvargus',at:along(186,-1476),icon:'⚑',color:0x5a6dff,firstPerson:true}
 const COLORS=[0x3f8cff,0xff4f4f],NAMES=['Blue','Red'],WAIT=3000
@@ -180,4 +180,13 @@ export function exit(){
   const patch=drop(w.state,team,w.net.id,w.p,w.members,w.now())
   if(patch)w.change(patch)
   w=flags=dummy=seen=null
+}
+
+// B925: a blue and a red flag on poles beside the marker.
+export function scenery(t){
+  const g=aside(t,spot(manifest.at))
+  for(const d of [-1,1]){
+    cyl(g,ink,d*.6,1.25,0,.07,2.5,.07)
+    box(g,d<0?0x3d6cff:0xe0443a,d*.6+d*.38,2.2,0,.72,.46,.04)
+  }
 }
