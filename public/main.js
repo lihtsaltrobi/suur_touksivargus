@@ -1,11 +1,12 @@
 import {T,box,orb,group,person,vehicle,crate,sign,dispose,batch,ink,white,mint} from './art.js'
-import {city,inside,solid,local} from './city.js'
+import {city,inside,solid,local,station} from './city.js'
+import {crimes,grabbed,bail} from './chase.js'
 import {contact} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide} from './physics.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {wallSpot,paintWalls} from './graffiti.js'
-import {hud,toast,knockout,feed} from './hud.js'
+import {hud,toast,knockout,feed,busted} from './hud.js'
 import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach} from './police.js'
 import {cityMinutes,daylightAt} from './clock.js'
@@ -54,7 +55,7 @@ const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officer=null,rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
-const w={outside,p,stats,net,toast,keys,scene,root:outside,game:null,wanted:0,back:null,solids:[],distance,
+const w={outside,p,stats,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
   get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room)},
   get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
   get state(){return net.state},
@@ -103,7 +104,7 @@ function shoot(){
   if(ui.modal||down()||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
   if(!stats.ammo)return toast('R · Buy ammo')
   stats.ammo--;lastShot=elapsed
-  if(!w.game)w.wanted=Math.min(30,w.wanted+10)
+  if(!w.game)offend(crimes.shooting)
   const dx=-Math.sin(p.a),dz=-Math.cos(p.a)
   let length=68,target
   const targets=w.others.filter(q=>w.game?.enemy?.(q.id)??true)
@@ -332,6 +333,7 @@ function ride(dt,forward,steer,brake){
     onContact({id,x,y,z},hit){
       nextReport=elapsed+.42
       net.send({pos:p,contact:{id,x,y,z}})
+      if(typeof id==='string'&&hit.strength>=3)offend(crimes.pedestrian)
       if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
     }
   })
@@ -379,11 +381,28 @@ function move(dt){
     p.y=2;vy=Math.min(0,vy)
   }
 }
-let nextHit=0,policeReturn=0
+let nextHit=0,policeReturn=0,grab=0
+// Shooting in the city or running someone over draws the police for a while.
+function offend(crime){
+  w.wanted=Math.min(30,w.wanted+10);w.crime=crime
+}
+// Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
+function arrest(){
+  grab=0;dispose(officer);officer=null;policeReturn=elapsed+6
+  const fine=Math.min(bail,stats.money)
+  stats.money-=fine;stats.ammo=0
+  busted(fine)
+  if(p.ride)dismount()
+  Object.assign(p,station);w.wanted=0;w.crime='';vy=0;net.update()
+}
 function police(dt){
   if(w.game)return
+  const chasing=w.wanted>0
   w.wanted=Math.max(0,w.wanted-dt)
-  if(w.wanted<=0){if(officer)dispose(officer);officer=null;return}
+  if(w.wanted<=0){
+    if(chasing)toast('The police gave up')
+    if(officer)dispose(officer);officer=null;grab=0;return
+  }
   if(!officer){
     // A fallen officer is replaced only after a pause, and the next one
     // arrives from a nearby street rather than appearing beside the player.
@@ -396,7 +415,13 @@ function police(dt){
   officer.rotation.y=a;officer.userData.animate(elapsed,true)
   const step=Math.min(distance(q),dt*(4+w.wanted*.07))
   approach(q,a,step,walls);q.y=floor(q.x,q.z)+.1
-  if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&elapsed>nextHit&&lineOfSight(q,p,walls)){damage(12,null,'Police');nextHit=elapsed+.9}
+  const reach=distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,walls)
+  // In a car the officer only gets a hit in; on a bike or scooter he pulls the rider off.
+  if(reach&&p.ride&&enclosed(p.ride)&&elapsed>nextHit){damage(12,null,'Police');nextHit=elapsed+.9}
+  else if(reach&&p.ride)dismount(true)
+  const held=grabbed(grab,dt,reach&&!p.ride&&!down())
+  grab=held.grab
+  if(held.busted)arrest()
 }
 window.onkeydown=e=>{
   if(e.repeat)return

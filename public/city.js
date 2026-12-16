@@ -5,6 +5,8 @@ import {T,group,box,cyl,orb,spire,vehicle,tree,sign,ink,white,mint,yellow,batch,
 
 const angle=-Math.PI/4, s=Math.SQRT1_2
 export const local=(u,v)=>({x:(u-v)*s,z:(u+v)*s})
+// Where an arrested player wakes up: in front of the police station door, facing the street.
+export const station={...local(13.6,-36),a:-3*Math.PI/4,y:.1}
 export function solid(x,z,w,d,h,a=0){
   return {x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a)}
 }
@@ -139,6 +141,12 @@ function office(tile,plugins){
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
   const khb=person(g,3);khb.position.set(-14,0,-1)
   sign(g,'KHB',-14,2.46,-1,1.1,.42,'#202838','#fff',true)
+  // The police station past the last marker. An arrested player wakes up at its door.
+  wall(9,-36,6,8,4.2,0x3b4a66)
+  box(g,0x2b3650,9,4.35,-36,6.6,.3,8.6)
+  orb(g,0x3d8bff,9,4.8,-36,.5,.6,.5)
+  sign(g,'POLITSEI',12.05,2.6,-36,3.4,.7,'#1851a9','#ffffff').rotation.y=Math.PI/2
+  box(g,0x1d2436,12.05,.95,-36,.1,1.9,1.1)
   for(const {manifest:m} of plugins){
     const [x,z]=m.at
     cyl(g,m.color,x,.12,z,2.1,.08,2.1)

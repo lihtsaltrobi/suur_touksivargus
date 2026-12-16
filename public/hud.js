@@ -3,6 +3,7 @@ import {local} from './city.js'
 import {colors} from './art.js'
 import {clockText} from './clock.js'
 import {feedLength} from './feed.js'
+import {pursuit} from './chase.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
@@ -12,6 +13,13 @@ export function knockout(name){
   $('knockout').hidden=false
   clearTimeout(knockoutTimer)
   knockoutTimer=setTimeout(()=>{$('knockout').hidden=true},2400)
+}
+let bustedTimer
+export function busted(fine){
+  $('bail').textContent='Bail €'+fine+' · ammunition confiscated · woke up at the station'
+  $('busted').hidden=false
+  clearTimeout(bustedTimer)
+  bustedTimer=setTimeout(()=>{$('busted').hidden=true},3200)
 }
 export function toast(msg){
   $('toast').textContent=msg;$('toast').hidden=false
@@ -199,6 +207,7 @@ export function hud(w,city,plugins){
       }
       $('ammo').textContent=stats.ammo
       $('wanted').textContent='★'.repeat(Math.ceil(w.wanted/10))
+      $('reason').textContent=pursuit(w.wanted,w.crime)
       $('mode').textContent=w.game?.manifest.name||'Free roam'
       $('light').style.background=net.online?'#59f7ac':'#ff7166'
       $('online').textContent=net.online?(net.players.length||1)+' online':'Reconnecting'
