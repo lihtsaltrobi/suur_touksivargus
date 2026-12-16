@@ -10,25 +10,28 @@ import {vehicles,controls,contact} from './motion.js'
 export function drive(p,throttle,dt,walls,nearby,options={}){
   const {r,length}=vehicles[p.ride]
   const turn=controls(p,throttle,options.steer||0,options.brake,dt,options.grade,options.surface)
-  const steps=Math.ceil((Math.abs(p.speed)*dt+length*Math.abs(turn))/.18)
+  // Cars report the path they slid along this frame (forward and sideways
+  // from the heading they started with); two-wheelers go along the nose.
+  const [X,Y]=p.move||[p.speed*dt,0]
+  const steps=Math.ceil((Math.hypot(X,Y)+length*Math.abs(turn))/.18)
   if(!steps)return 0
   const obstacles=nearby.filter(v=>Math.hypot(v.x-p.x,v.z-p.z)<10&&
     (v.y===undefined||Math.abs(v.y-p.y)<1.6)).map(v=>{
     const spec=vehicles[v.type]
     return solid(v.x,v.z,spec.r*2,(spec.length+spec.r)*2,p.y+2,v.a)
   })
-  const step=p.speed*dt/steps
+  const s0=Math.sin(p.a),c0=Math.cos(p.a)
+  const stepX=(-s0*X-c0*Y)/steps,stepZ=(-c0*X+s0*Y)/steps
   for(let i=0;i<steps;i++){
-    // In a drift the car travels a little behind where its nose points.
-    const a=p.a+turn/steps,travel=a-(p.drift||0),dx=-Math.sin(travel),dz=-Math.cos(travel)
-    const x=p.x+dx*step,z=p.z+dz*step
+    const a=p.a+turn/steps,dx=-Math.sin(a),dz=-Math.cos(a)
+    const x=p.x+stepX,z=p.z+stepZ
     for(const offset of [length,0,-length]){
       const u=x+dx*offset,v=z+dz*offset
       const oldX=p.x-Math.sin(p.a)*offset,oldZ=p.z-Math.cos(p.a)*offset
       const hit=b=>b.h>p.y+.32&&inside(b,u,v,r)&&!inside(b,oldX,oldZ,r)
       if(walls.some(hit)||obstacles.some(hit)){
-        const impact=Math.abs(p.speed)
-        p.speed=0
+        const impact=Math.hypot(p.speed,p.side||0)
+        p.speed=p.side=p.yaw=0
         return impact
       }
     }
@@ -39,6 +42,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
       options.onContact?.(walker,impact)
       // At walking pace the car keeps rolling and nudges the person along;
       // a harder hit costs speed.
+      if(p.side)p.side*=impact.strength<3?1:.72
       p.speed=impact.strength<3?Math.sign(p.speed)*Math.min(Math.abs(p.speed),2.5):p.speed*(p.ride==='Bolt'||p.ride==='Moto'?0:.72)
       return 0
     }

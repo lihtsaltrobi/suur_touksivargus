@@ -13,12 +13,14 @@ test('jobs form a repeatable route via Balti jaam and Tartu',()=>{
   }
 })
 test('turbo changes acceleration and persists as a boolean on parked cars',()=>{
-  const speed=turbo=>{
+  // Turbo is more engine power, not more tyre grip: it shows once the wheels stop being the limit.
+  const seconds=turbo=>{
     const p={ride:'Car',turbo,speed:0}
-    controls(p,1,0,false,.05)
-    return p.speed
+    let t=0
+    while(p.speed<20&&t<30){controls(p,1,0,false,.05);t+=.05}
+    return t
   }
-  assert.ok(Math.abs(speed(true)/speed(false)-1.35)<.001)
+  assert.ok(seconds(true)<seconds(false)*.9)
   const parked=turbo=>validState('city',{'ride:t':{id:'t',type:'Car',x:1,z:2,a:1,turbo}})
   assert.equal(parked(true),true)
   assert.equal(parked('yes'),false)

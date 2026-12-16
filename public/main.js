@@ -32,6 +32,7 @@ import {weather} from './weather.js'
 import {separate} from './spacing.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import * as sound from './sound.js'
+import {skidMarks} from './skids.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -78,7 +79,7 @@ const wreck=wrecks(outside,sound.thud,sound.boom)
 await join({p,scene,town,renderer,camera,sun})
 const net=connect(p,receive,receiveContact,toast)
 const drawTags=paintWalls(outside,net)
-const damageMarks=scars(outside),comments=salonReactions()
+const damageMarks=scars(outside),comments=salonReactions(),skids=skidMarks(outside)
 let leader,venueDoor
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
@@ -649,7 +650,7 @@ function dismount(crash=false,water=false){
   if(water)v.sank=net.now()
   const leave=()=>{
     sinking=false
-    p.ride='';rideId='';p.turbo=false;p.speed=p.wear=p.steer=p.lean=p.drift=vehicleLook=0;delete p.color
+    p.ride='';rideId='';p.turbo=false;p.speed=p.wear=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=vehicleLook=0;delete p.gear;delete p.move;delete p.color
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
@@ -1351,6 +1352,7 @@ function loop(now){
   kicked=left;pitch+=back
   objects();fight();move(dt);wreck.update(elapsed);acts.update(elapsed);action=null
   sound.update(dt,p,grounded)
+  skids.update(p,!w.game&&enclosed(p.ride))
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else{interact();objective=jobs.tick()}
@@ -1373,5 +1375,5 @@ function loop(now){
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }
-if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked}
+if(location.search==='?test')window.test={w,town,enter,exit,plugins,actors,renderer,camera,blocks,parked,skids,sound}
 requestAnimationFrame(loop)

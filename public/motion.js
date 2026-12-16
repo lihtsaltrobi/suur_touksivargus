@@ -1,21 +1,177 @@
 // Shared by the game and the multiplayer relay. Distances are in metres.
+// Cars, vans, SUVs and the sports car also carry a simplified driving model:
+// mass in kg, peak engine power in kW, cg the height of the centre of mass,
+// front the share of the weight on the front axle at rest, grip the tyre
+// friction coefficient, drive the driven axle and gears the forward gears.
 export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
   Moto:{speed:31,r:.42,length:.74,accel:8,wheelbase:1.5,label:'Ride motorbike'},
-  Van:{speed:18,r:1,length:1.41,accel:3.6,wheelbase:3,label:'Drive van'},
-  Car:{speed:25,r:.95,length:1.27,accel:5.8,wheelbase:2.7,label:'Drive car'},
-  Sport:{speed:50,r:.95,length:1.3,accel:11,wheelbase:2.6,brake:14,grip:11,label:'Drive sports car'},
-  SUV:{speed:22,r:1,length:1.35,accel:4.8,wheelbase:2.9,offRoad:.85,label:'Drive SUV'},
-  Estate:{speed:23,r:.95,length:1.4,accel:4.6,wheelbase:2.85,label:'Drive estate'}
+  Van:{speed:18,r:1,length:1.41,wheelbase:3,mass:2300,power:65,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
+  Car:{speed:25,r:.95,length:1.27,wheelbase:2.7,mass:1300,power:75,cg:.55,front:.58,grip:1,drive:'front',gears:5,brake:10.5,label:'Drive car'},
+  Sport:{speed:50,r:.95,length:1.3,wheelbase:2.6,mass:1350,power:280,cg:.45,front:.47,grip:1.25,drive:'rear',gears:6,brake:13,spin:true,label:'Drive sports car'},
+  SUV:{speed:22,r:1,length:1.35,wheelbase:2.9,mass:2000,power:120,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
+  Estate:{speed:23,r:.95,length:1.4,wheelbase:2.85,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'}
 }
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+const G=9.81
 // surface is 1 on a road; off it (grass, sand, verges) the top speed and
 // the acceleration drop and rolling drag grows.
 export const offRoad=.55
-// How far the rear swings out in a full handbrake drift, in radians.
-export const driftAngle=.65
+// Tyre slip angle in radians where the side force peaks, and what is left far past it.
+export const peakSlip=.14
+const slideGrip=.72
+// The rear tyres hold a little more than the front so cars understeer gently at the limit.
+const rearGrip=1.08,catchUp=3.5
+// Side force over the load, normalised: linear up to the peak slip, then falling.
+export function tyre(slip){
+  const x=Math.abs(slip)/peakSlip
+  return Math.sign(slip)*(x<=1?x:1-(1-slideGrip)*Math.min(1,(x-1)/3))
+}
+// Normalised engine torque against rpm (0 at rest, 1 at the limiter) and its
+// scale: power is torque times rpm, and peaks at the limiter.
+const torque=x=>.6+.8*x-.5*x*x
+const peakPower=torque(1)
+// Road speed at the limiter in each gear; the top gear ends at the top speed.
+export function gearing(spec){
+  const ratio=spec.gears>5?.72:.68
+  return Array.from({length:spec.gears},(_,i)=>spec.speed*ratio**(spec.gears-1-i))
+}
+const idle=.18,reverseTop=7,shiftTime=.15
+export const step=1/120
+
+// The single-track ("bicycle") model: one tyre per axle, slip angles, a
+// friction circle per axle, load moving between the axles under acceleration,
+// yaw inertia, an engine with an automatic gearbox and a rear handbrake.
+// p.speed stays the forward speed along the nose; p.side is the sideways speed
+// (positive towards increasing heading), p.yaw the yaw rate, p.drift how far
+// the rear axle slides out, p.skid how hard the tyres are sliding (0 to 1).
+function car(p,throttle,steer,brake,dt,grade,surface){
+  const spec=vehicles[p.ride],m=spec.mass,L=spec.wheelbase
+  const a=L*(1-spec.front),b=L*spec.front,Iz=m*a*b*1.1
+  const mu=spec.grip*(.3+.7*surface)
+  const limit=spec.speed*(1-(p.wear||0)*.24)*surface
+  const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)
+  const input=clamp(steer,-1,1),hand=!!brake
+  let vx=p.speed||0,vy=p.side||0,r=p.yaw||0,ax=p.ax||0,turn=0,skid=0,X=0,Y=0
+  let gear=p.gear?clamp(p.gear,-1,spec.gears):1,shift=p.shift||0
+  // Jumping in at speed (a race start, a cheat) picks the right gear at once.
+  if(!p.gear)while(gear<spec.gears&&Math.abs(vx)>gears[gear-1]*.9)gear++
+  if(p.wear>=3){
+    Object.assign(p,{speed:0,side:0,yaw:0,ax:0,drift:0,skid:0,rpm:0,move:[0,0]})
+    return 0
+  }
+  const n=Math.ceil(dt/step-1e-9),h=dt/n
+  for(let i=0;i<n;i++){
+    const u=Math.abs(vx),dir=vx<0?-1:1
+    p.steer=(p.steer||0)+(input-(p.steer||0))*(1-Math.exp(-9*h))
+    // The wheel turns less at speed, to about where the front tyres peak.
+    const lock=Math.min(.57,peakSlip+L*mu*G/Math.max(1,u*u))
+    // A little automatic countersteer catches a slide unless the handbrake is on.
+    const rearSlip=Math.atan2(-(vy-b*r),Math.max(u,1))
+    const assist=hand?0:clamp(rearSlip*.5,-.25,.25)*(u>5?1:0)
+    const delta=clamp(p.steer*lock-assist*dir,-.6,.6)
+    // Gearbox: shift up near the limiter, down when the engine would lug.
+    const reverse=throttle<0&&vx<.5||vx<-.5&&throttle<=0
+    if(reverse)gear=-1
+    else if(gear<1)gear=1
+    if(gear>0&&shift<=0){
+      if(gear<spec.gears&&u/gears[gear-1]>.95){gear++;shift=shiftTime}
+      else if(gear>1&&u/gears[gear-2]<.7){gear--;shift=shiftTime*.5}
+    }
+    shift-=h
+    const top=gear<0?reverseTop:gears[gear-1]
+    const rev=Math.max(idle,u/top)
+    // Engine force at the wheels: power over the gear's speed, cut by the
+    // governor near the speed limit, by the wear and by the surface.
+    const want=gear<0?Math.max(0,-throttle):Math.max(0,throttle)
+    const cap=gear<0?Math.min(6,limit*.42):limit
+    const governor=clamp((cap-u)/(cap*.015),0,1)
+    let drive=shift>0?0:want*power/peakPower*torque(Math.min(1,rev))/top*governor*(gear<0?-1:1)
+    // Foot brake when the throttle opposes the motion, handbrake on the brake key.
+    const footBrake=throttle*vx<0&&u>.2
+    const stopping=footBrake||hand&&u<5
+    const locked=hand&&u>=5
+    let brakeF=0,brakeR=0
+    if(stopping){
+      brakeF=-dir*spec.brake*m*.65;brakeR=-dir*spec.brake*m*.35;drive=0
+    }else if(locked){
+      brakeF=-dir*spec.brake*m*.65*Math.max(0,1-Math.abs(input)*1.5);drive=0
+    }
+    // Resistance: rolling, air, engine braking off the throttle, more off the road.
+    const roll=(.015+(1-surface)*.12)*m*G+.45*u*u+(want||gear<0?0:m*(.35+.5*Math.min(1,rev)))
+    let resist=-dir*roll
+    if(u>cap+.05)resist-=dir*m*Math.min(6,(u-cap)/h)
+    if(!stopping&&!locked&&u>.2)resist-=m*G*clamp(grade,-.4,.4)
+    // Load on each axle, moved towards the rear under acceleration.
+    const transfer=m*ax*spec.cg/L
+    const Ff=clamp(m*G*spec.front-transfer,.15*m*G,.85*m*G),Fr=m*G-Ff
+    let driveF=spec.drive==='rear'?0:spec.drive==='all'?drive*.45:drive,driveR=drive-driveF
+    // Traction control keeps the driven wheels just below wheelspin, except
+    // in the sports car, which can spin its rear wheels a little and slide.
+    const tc=spec.spin&&gear>0?1.12:.95
+    driveF=clamp(driveF,-tc*mu*Ff,tc*mu*Ff);driveR=clamp(driveR,-tc*mu*Fr*rearGrip,tc*mu*Fr*rearGrip)
+    // Wheel-plane velocities and slip angles.
+    const cos=Math.cos(delta),sin=Math.sin(delta),vyf=vy+a*r,vyr=vy-b*r
+    const longF=vx*cos+vyf*sin,latF=-vx*sin+vyf*cos
+    const slipF=Math.atan2(latF,Math.max(Math.abs(longF),1)),slipR=Math.atan2(vyr,Math.max(u,1))
+    // Friction circle: longitudinal force first, the side force gets what is left.
+    function axle(load,fx,slip){
+      const max=mu*load
+      let fy=-max*tyre(slip),spin=0
+      if(Math.abs(fx)>max){const over=Math.abs(fx)/max-1;spin=Math.min(1,over*4);fx=Math.sign(fx)*max*.9;fy*=Math.max(.35,1-3*over)}
+      else fy=Math.sign(fy)*Math.min(Math.abs(fy),Math.sqrt(max*max-fx*fx))
+      return [fx,fy,Math.max(spin,clamp(Math.abs(slip)/peakSlip-1,0,1))]
+    }
+    const [fxf,fyf,sf]=axle(Ff,driveF+brakeF,slipF)
+    let fxr,fyr,sr
+    if(locked){
+      // A locked rear axle slides: its whole friction force opposes its sliding velocity.
+      const v=Math.hypot(vx,vyr),k=mu*.55*Fr/Math.max(v,.5)
+      fxr=-vx*k;fyr=-vyr*k;sr=clamp(v/6,0,1)
+    }else[fxr,fyr,sr]=axle(Fr*rearGrip,driveR+brakeR,slipR)
+    const Fx=fxf*cos-fyf*sin+fxr+resist,Fy=fxf*sin+fyf*cos+fyr
+    const before=vx
+    // Below walking pace, and when reversing, the tyres just roll where they
+    // point; above, the dynamic model takes over smoothly.
+    const k=vx<-.5&&Math.abs(vy)<1.5?0:clamp((Math.hypot(vx,vy)-3)/2,0,1)
+    let nvx=vx+h*(Fx/m+vy*r)
+    let nvy=vy+h*(Fy/m-vx*r),nr=r+h*(a*fyf*cos+a*fxf*sin-b*fyr)/Iz
+    if(k<1){
+      const kr=nvx*Math.tan(delta)/L
+      nr=k*nr+(1-k)*kr;nvy=k*nvy+(1-k)*b*kr
+    }
+    // Once the handbrake is let go, the slide bends the car's path towards
+    // its nose rather than snapping the nose back, so a handbrake turn turns.
+    // Stability control also pulls the yaw rate towards what the wheel asks
+    // for, within grip; the sports car gets a looser one.
+    if(!hand&&Math.abs(rearSlip)>peakSlip){
+      const asked=clamp(vx*Math.tan(delta)/L,-mu*G/Math.max(u,1),mu*G/Math.max(u,1))
+      nvy-=h*k*catchUp*mu*(vy-b*r);nr-=h*k*(spec.spin?2:4)*(r-asked)
+    }
+    // Past about 35 degrees of slide a stabiliser eases the spin, so a
+    // handbrake turn stays a drift unless it is held for long.
+    const over=Math.abs(rearSlip)-.6
+    if(over>0&&nr*rearSlip>0)nr-=Math.sign(nr)*Math.min(Math.abs(nr),h*over*k*25)
+    // Brakes and drag stop the car but never push it backwards.
+    if(!(drive*nvx>0)&&before*nvx<=0||!drive&&Math.abs(nvx)<.05&&!(resist*dir>0))nvx=0
+    if(nvx===0&&!drive&&Math.abs(nvy)<.3){nvy=0;nr=0}
+    ax=clamp((nvx-vx)/h,-15,15)*.2+ax*.8
+    vx=nvx;vy=nvy;r=nr;turn+=r*h
+    // The path over this frame, in the frame of the heading it started with.
+    const c=Math.cos(turn),sn=Math.sin(turn)
+    X+=(vx*c-vy*sn)*h;Y+=(vx*sn+vy*c)*h
+    skid=Math.max(skid,u>4?Math.max(sf,sr):0)
+    p.rpm=Math.min(1.02,gear<0?rev:shift>0?(p.rpm||idle)*.97:u<gears[0]*.25?Math.max(rev,idle+.3*want):rev)
+  }
+  vx=clamp(vx,-Math.min(6,limit*.42)-1,Math.max(limit,Math.abs(vx)))
+  Object.assign(p,{speed:vx,side:vy,yaw:r,ax,gear,shift,skid,move:[X,Y],
+    drift:Math.abs(vx)<.5?0:Math.atan2(-(vy-b*r),Math.abs(vx))})
+  return turn
+}
+
 export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   const spec=vehicles[p.ride]
+  if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface)
   let v=p.speed||0
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface
   const braking=brake||throttle*v<0
@@ -28,16 +184,11 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   }
   if(!braking&&Math.abs(v)>.2)v-=9.81*dt*clamp(grade,-.4,.4)
   p.speed=p.wear>=3?0:clamp(v,-Math.min(6,limit*.42),Math.max(limit,Math.abs(v)))
-  // Smooth the front wheel, then limit lateral acceleration in tight turns.
+  // Smooth the handlebar, then limit lateral acceleration in tight turns.
   p.steer=(p.steer||0)+(clamp(steer,-1,1)-(p.steer||0))*(1-Math.exp(-9*dt))
-  // The handbrake in a car at speed lets the rear slide: the nose swings
-  // further into the turn while the car keeps travelling where it was going,
-  // which is the drift. Letting go straightens it out again.
-  const sliding=brake&&p.ride!=='Moto'&&p.ride!=='Bolt'&&Math.abs(p.speed)>5
-  const slip=sliding?clamp(p.steer,-1,1)*driftAngle:0
-  p.drift=(p.drift||0)+(slip-(p.drift||0))*(1-Math.exp(-(sliding?4:3.5)*dt))
-  const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase*(sliding?1.8:1)
-  const grip=(spec.grip||8)/Math.max(1,Math.abs(p.speed))*(sliding?2.2:1)
+  p.side=p.yaw=p.drift=0;p.move=null
+  const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase
+  const grip=8/Math.max(1,Math.abs(p.speed))
   if(p.ride==='Moto'){
     // Bank into the turn, then derive curvature from the lateral acceleration.
     const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)
@@ -48,7 +199,6 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   }
   return clamp(yaw,-grip,grip)*dt
 }
-
 // Test a person against the leading cap of the vehicle. Ignore different
 // floors and contacts moving away. A glancing impact transfers less momentum.
 export function contact(car,person,tolerance=0){

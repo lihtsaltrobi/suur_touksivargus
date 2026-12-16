@@ -20,7 +20,11 @@ export function rpm(type,speed){
   const n=profiles[type].gears,x=share(type,speed)*n,gear=Math.min(n-1,Math.floor(x)),within=x-gear
   return gear?.45+.55*within:within
 }
-export const enginePitch=(type,speed)=>profiles[type]?profiles[type].idle+(profiles[type].top-profiles[type].idle)*rpm(type,speed):0
+// Cars with the driving model report their own engine revs (p.rpm, 0 to 1) from the gearbox.
+const revs=p=>vehicles[p.ride]?.mass&&Number.isFinite(p.rpm)?clamp(p.rpm,0,1):rpm(p.ride,p.speed)
+export const enginePitch=(type,speed,revs=rpm(type,speed))=>profiles[type]?profiles[type].idle+(profiles[type].top-profiles[type].idle)*revs:0
+// Tyre screech: silent below a light slide or at a crawl, loudest in a fast full slide.
+export const screechLevel=(skid,speed)=>skid>.15?Math.min(1,(skid-.15)/.6)*clamp((Math.abs(speed||0)-3)/8,0,1)*.2:0
 export const engineLevel=(type,speed,wear=0)=>!profiles[type]||wear>=3?0:profiles[type].quiet+(profiles[type].loud-profiles[type].quiet)*share(type,speed)
 // Metres per footstep: about 3.5 steps a second walking at 4.7 m/s, 4.5 sprinting at 8 m/s.
 export const stride=speed=>clamp(.75+.13*speed,.8,1.9)
@@ -35,10 +39,10 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,ride:'',engine:0,pitch:0}
+const state={muted:false,steps:0,thuds:0,shots:0,ride:'',engine:0,pitch:0,screech:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
-let ctx=null,master,noise,engine,stepFilter,stepGain,button,next=0
+let ctx=null,master,noise,engine,screech,stepFilter,stepGain,button,next=0
 const last={x:NaN,z:NaN,walked:.9}
 export const status=()=>({...state,context:ctx?.state||'none'})
 
@@ -57,6 +61,11 @@ function build(){
     a.connect(filter);b.connect(mix);mix.connect(filter);filter.connect(gain);gain.connect(master)
     a.start();b.start()
     engine={a,b,filter,gain,type:''}
+    // Screech: looping noise through a narrow band-pass, silent until the tyres slide.
+    const squeal=ctx.createBiquadFilter(),squealGain=ctx.createGain(),src=ctx.createBufferSource()
+    squeal.type='bandpass';squeal.frequency.value=1250;squeal.Q.value=9;squealGain.gain.value=0
+    src.buffer=noise;src.loop=true;src.connect(squeal);squeal.connect(squealGain);squealGain.connect(master);src.start()
+    screech={filter:squeal,gain:squealGain}
     stepFilter=ctx.createBiquadFilter();stepFilter.type='bandpass';stepFilter.Q.value=1.2
     stepGain=ctx.createGain();stepGain.gain.value=0
     stepFilter.connect(stepGain);stepGain.connect(master)
@@ -159,7 +168,8 @@ export function update(dt,p,grounded){
   const moved=Math.hypot(p.x-last.x,p.z-last.z)||0
   last.x=p.x;last.z=p.z
   if(pace(last,moved,dt,grounded&&p.moving&&!p.ride))step(moved/dt>6)
-  state.ride=p.ride||'';state.engine=p.ride?engineLevel(p.ride,p.speed,p.wear):0;state.pitch=p.ride?enginePitch(p.ride,p.speed):state.pitch
+  state.ride=p.ride||'';state.engine=p.ride?engineLevel(p.ride,p.speed,p.wear):0;state.pitch=p.ride?enginePitch(p.ride,p.speed,revs(p)):state.pitch
+  state.screech=p.ride?screechLevel(p.skid||0,Math.hypot(p.speed||0,p.side||0)):0
   if(!live()||ctx.currentTime<next)return
   // Engine parameters move at 20 Hz with short glides instead of every frame.
   const t=ctx.currentTime,spec=profiles[state.ride];next=t+.05
@@ -169,10 +179,12 @@ export function update(dt,p,grounded){
   }
   if(spec){
     engine.a.frequency.setTargetAtTime(state.pitch,t,.06);engine.b.frequency.setTargetAtTime(state.pitch*spec.twin,t,.06)
-    engine.filter.frequency.setTargetAtTime(spec.cutoff*(.6+.8*rpm(state.ride,p.speed)),t,.06)
+    engine.filter.frequency.setTargetAtTime(spec.cutoff*(.6+.8*revs(p)),t,.06)
   }
   // Mounting fades in over about 0.3 s, dismounting fades out over about 0.75 s.
   engine.gain.gain.setTargetAtTime(state.engine,t,spec?.1:.25)
+  screech.gain.gain.setTargetAtTime(state.screech,t,.04)
+  screech.filter.frequency.setTargetAtTime(1100+500*(p.skid||0),t,.08)
 }
 function render(){
   if(!button)return

@@ -45,7 +45,7 @@ function track(g){
 function seatCar(){
   const spot=grid(seat)
   w.warp(spot.x,spot.z,spot.a)
-  Object.assign(w.p,{ride:'Sport',color:paints[seat%paints.length],speed:0,steer:0,drift:0,wear:0})
+  Object.assign(w.p,{ride:'Sport',color:paints[seat%paints.length],speed:0,side:0,yaw:0,steer:0,drift:0,wear:0,gear:1})
 }
 export function enter(world){
   w=world;round=w.state.round||0
@@ -67,7 +67,7 @@ export function tick(dt){
   }
   if(!p.ride){p.ride='Sport';p.color=paints[seat%paints.length];w.toast('Stay in the car until the finish')}
   const started=s.start&&now>=s.start
-  if(!started){p.speed=0;const spot=grid(seat);p.x=spot.x;p.z=spot.z}
+  if(!started){p.speed=p.side=p.yaw=0;const spot=grid(seat);p.x=spot.x;p.z=spot.z}
   else{
     const before=run
     run=progress(run,p)
@@ -84,6 +84,6 @@ export function tick(dt){
   return countdown+leader+' · WASD drive · Space handbrake · X leave'
 }
 export function exit(){
-  if(w){Object.assign(w.p,{ride:'',speed:0,steer:0,drift:0});delete w.p.color}
+  if(w){Object.assign(w.p,{ride:'',speed:0,side:0,yaw:0,steer:0,drift:0,skid:0,gear:0});delete w.p.color}
   w=run=null
 }
