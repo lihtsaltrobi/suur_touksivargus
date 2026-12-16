@@ -343,7 +343,9 @@ await a.keyboard.press('0')
 await a.waitForTimeout(200)
 await Promise.all([
   b.waitForFunction(()=>test.w.others[0]?.act?.k==='dodge',null,{polling:'raf'}),
-  a.keyboard.press('d').then(()=>a.keyboard.press('d'))])
+  // Both taps in one page task, as the touch buttons send keys: two Playwright
+  // presses can land more than the 280 ms tap window apart on a slow renderer.
+  a.evaluate(()=>{for(const type of ['keydown','keyup','keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(type,{code:'KeyD',key:'d',bubbles:true}))})])
 await a.waitForFunction(()=>!test.w.p.act&&test.w.p.x< -5)
 await a.keyboard.press('1')
 console.log('Dodged to the side with fists')
