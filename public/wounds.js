@@ -7,7 +7,7 @@ import {tumble} from './physics.js'
 import {soak} from './pickup-rules.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
-import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor,cover} from './game.js'
+import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
 import {dismount} from './rides.js'
 import {nearestOfficer} from './police-play.js'
 
@@ -19,6 +19,7 @@ export function damage(amount,by,source='Environment',head=false){
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
   knockout(by==null?source:w.name(by))
+  if(!w.game)deed('down',{by,name:by==null?undefined:w.name(by),source})
   if(source==='Fists')ko()
   // The knocked-out player tells the room, so everyone's feed shows the same line.
   if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head,fists:source==='Fists'}})}
@@ -76,6 +77,7 @@ onEvent(70,(e,by)=>{
   if(e.feed){
     feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
     if(e.feed.fists===true&&e.feed.by===net.id){ko();toast('KO · '+w.name(by))}
+    if(e.feed.by===net.id&&!w.game)deed('floored',{by,name:w.name(by)})
   }
 })
 onEvent(100,e=>{if(e.body)placeBody(e.body)})

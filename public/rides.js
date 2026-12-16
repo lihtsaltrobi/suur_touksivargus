@@ -12,7 +12,7 @@ import * as sound from './sound.js'
 import {cab as taxiCar,green} from './taxi.js'
 import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
-import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk} from './game.js'
+import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend} from './police-play.js'
 import {releaseMouse} from './input.js'
@@ -78,6 +78,7 @@ export function dismount(crash=false,water=false){
   if(water)v.sank=net.now()
   const leave=()=>{
     sinking=false;trip=null
+    if(thanks)deed('careful')
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
     p.ride='';G.rideId='';p.turbo=p.cab=false;p.speed=p.wear=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color
     if(water){toast('Sõiduk uppus · uju kaldale');return}
@@ -173,7 +174,7 @@ export function ride(dt,forward,steer,brake){
         return
       }
       net.send({pos:p,contact:{id,x,y,z}})
-      if(typeof id==='string'&&hit.strength>=3)offend(crimes.pedestrian)
+      if(typeof id==='string'&&hit.strength>=3){offend(crimes.pedestrian);deed('npc')}
       if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
     }
   })
@@ -188,8 +189,9 @@ export function ride(dt,forward,steer,brake){
       p.wear=crashWear(previous,impact)
       if(!w.game&&previous<3&&p.wear===3){
         const {x,y,z}=p
-        wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}})
+        wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}});deed('wreck')
       }
+      if(!w.game)deed('crash')
       toast(p.wear===3?'Wrecked · E to get out':'Crash · damage '+p.wear+'/3')
     }
   }

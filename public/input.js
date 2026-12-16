@@ -129,7 +129,7 @@ export function touchState(objective){
   return {prompt:G.action?[G.action.key,G.action.label]:null,mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
     exit:p.ride||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(objective||'')?'KeyX':null,
-    extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyV']}
+    extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyI','KeyV']}
 }
 onFrame(180,()=>stickToKeys())
 onUi(400,()=>{touch.update(touchState(G.objective))})

@@ -6,7 +6,7 @@ import {group,person,sign,cyl,orb,dispose} from './art.js'
 import {capacity,sit} from './seats.js'
 import {tartu,canPick,arrived,tip,goalFor,roadside,freeSeat,left,hitchOf} from './hitch-rules.js'
 import {toast} from './hud.js'
-import {G,onFrame,onPrompt,ask,testApi,p,w,net,town,scene,stats,outside,distance} from './game.js'
+import {G,onFrame,onPrompt,ask,testApi,deed,p,w,net,town,scene,stats,outside,distance} from './game.js'
 
 const every=18,wait=150
 let phase='',spot=null,goal=null,look=0,type='',metres=0,next=every,standing=null,flag=null,leaving=[]
@@ -56,7 +56,7 @@ function drop(note){
 }
 function pay(){
   const t=tip(metres)
-  stats.money+=t;alight();clear()
+  stats.money+=t;alight();clear();deed('hitch')
   toast('Aitäh, et peale võtsid! +€'+t);net.update()
 }
 

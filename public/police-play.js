@@ -6,7 +6,7 @@ import {enclosed,tumble,slide} from './physics.js'
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
-import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness} from './game.js'
+import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness,deed} from './game.js'
 import {officerDrop} from './pickups.js'
 import {dismount} from './rides.js'
 import {damage,placeBody} from './wounds.js'
@@ -126,7 +126,7 @@ export function hitOfficer(hit,mine,knock,power=1){
   const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3}
   placeBody(body);net.emit({body});officerDrop(hit)
   dispose(hit);G.officers=G.officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
-  if(mine)stats.money+=3
+  if(mine){stats.money+=3;deed('officer')}
   if(!G.officers.length)policeReturn=G.elapsed+6
 }
 let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0
@@ -190,6 +190,7 @@ export function watchers(){
 // Shooting in the city or running someone over draws the police for a while,
 // B851: but only when police nearby see it happen. B875: pedestrians who see it call them.
 export function offend(crime){
+  deed('crime',{crime})
   if(!witnessed(p,watchers(),G.walls))return witness.crime(crime)
   w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
 }
@@ -198,7 +199,7 @@ export function arrest(){
   retire();policeReturn=G.elapsed+6;releasePatrol()
   const fine=Math.min(bail,stats.money)
   stats.money-=fine;confiscate(stats);copter.stop()
-  busted(fine)
+  busted(fine);deed('arrest')
   if(p.ride)dismount()
   seats.out()
   const home=nearestHome(p.x,p.z)

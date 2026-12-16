@@ -3,6 +3,7 @@
 // street point 300–1500 m away. The rules are pure so node tests can check them.
 import {fare,graph,plan} from './taxi.js'
 import {group,orb,cyl,sign,person,dispose} from './art.js'
+import {deed} from './game.js'
 
 export const reach=4,crawl=1.6,arrive=12
 // Boarding needs the taxi nearly stopped right beside the walker.
@@ -74,7 +75,7 @@ export function fares({p,stats,town,root,toast,driving,street}){
   }
   function pay(){
     const {total,bonus,penalty}=payout(metres,clock-started,crashes)
-    stats.money+=total
+    stats.money+=total;deed('fare')
     toast('+€'+total+(bonus?' · fast +€'+bonus:'')+(penalty?' · crash −€'+penalty:''))
     // The passenger gets out on the kerb side and walks off.
     if(who){

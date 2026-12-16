@@ -1,0 +1,71 @@
+// B915: the player's statistics and reputation. Deeds arrive on w.events
+// (deed() in game.js); the book is kept per player name in localStorage and
+// the score travels in the snapshot as p.rep, so others see the label.
+import {fresh,revive,saved,record,rank,counted,signed,fame} from './stats-rules.js'
+import {cover as rules} from './cover-rules.js'
+import {toast} from './hud.js'
+import {G,onSetup,onKey,onUi,testApi,p,w,net,cover} from './game.js'
+import {releaseMouse} from './input.js'
+
+const store='tulemused'
+let book=fresh(),owner
+// Loads the book of the current name once it is known (join sets p.name late).
+function load(){
+  const name=p.name||''
+  if(owner===name)return
+  owner=name
+  try{book=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{book=fresh()}
+  p.rep=book.score
+}
+function save(){
+  try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=saved(book);localStorage.setItem(store,JSON.stringify(all))}catch{}
+}
+export function note(kind,o){
+  load()
+  const r=record(book,kind,o,net.now())
+  p.rep=book.score;save()
+  // B878 tie-in: the same attacker's third knockout gives the longer protection.
+  if(r.repeat&&kind==='down'){cover.repeated=true;toast(o.name+' ründab korduvalt · pikem kaitse '+rules.repeat/1000+' s')}
+  if(r.repeat&&kind==='floored')toast('Korduv rünnak · '+signed(fame.penalty)+' mainet')
+  if(panelOpen())draw()
+  return r
+}
+const labels={npc:'Jalakäijad pikali',police:'Politseinikud pikali',given:'Mängijad pikali',taken:'Sind lõid pikali',crashes:'Avariid',wrecks:'Lõhutud sõidukid',arrests:'Vahistamised',jobs:'Tehtud tööd',careful:'Viisakad sõidud'}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const panel=()=>document.getElementById('panel')
+const panelOpen=()=>panel()?.open&&panel().querySelector('#tulemused')
+function draw(){
+  const [,label,color]=rank(book.score),now=net.now()
+  const rows=counted.map(k=>'<tr><td>'+labels[k]+'</td><td>'+(book.session[k]||0)+'</td><td>'+(book.all[k]||0)+'</td></tr>').join('')
+  const names=[...new Set([...Object.keys(book.lost),...Object.keys(book.beat)])]
+  const recent=key=>(book.times[key]||[]).filter(t=>now-t<fame.window).length
+  const foes=names.map(n=>{
+    const lost=book.lost[n]||[0,0],beat=book.beat[n]||[0,0],hot=recent('lost:'+n)>=fame.repeat
+    return '<tr'+(hot?' class=hot':'')+'><td>'+esc(n)+(hot?' · korduv ründaja':'')+'</td><td>'+lost[0]+' / '+lost[1]+'</td><td>'+beat[0]+' / '+beat[1]+'</td></tr>'
+  }).join('')
+  const log=book.log.map(e=>'<li class='+(e.d<0?'bad':'ok')+'>'+signed(e.d)+' · '+esc(e.why)+(e.n>1?' ×'+e.n:'')+'</li>').join('')||'<li>Muutusi veel pole</li>'
+  panel().querySelector('section').innerHTML='<div id=tulemused><h2>Mängija · '+esc(p.name||'?')+'</h2>'+
+    '<p class=rank><b style="color:'+color+'">'+label+'</b> <span>maine '+signed(book.score)+'</span></p>'+
+    (cover.on?'<p>'+esc(cover.status())+'</p>':'')+
+    '<h3>Mis mainet muutis</h3><ul class=log>'+log+'</ul>'+
+    '<table><tr><th></th><th>Seanss</th><th>Kokku</th></tr>'+rows+'</table>'+
+    (foes?'<h3>Vastased</h3><table class=foes><tr><th></th><th>Lõi sind</th><th>Lõid teda</th></tr>'+foes+'</table>':'')+
+    '<p class=hint>Abi (takso, hääletaja, tööd, viisakas sõit) tõstab mainet, rünnakud, kuriteod ja avariid langetavad. Kui sama mängija lööb sind '+fame.repeat+' korda '+fame.window/60000+' minuti jooksul pikali, saad pikema kaitse ja tema kaotab lisaks mainet.</p></div>'
+}
+export function open(){
+  load()
+  const d=panel()
+  if(panelOpen())return d.close()
+  document.getElementById('atlas')?.close()
+  if(d.open)d.close()
+  draw();d.showModal();releaseMouse()
+}
+onSetup(()=>{
+  w.events.addEventListener('deed',e=>{const {kind,...o}=e.detail;note(kind,o)})
+  document.getElementById('statsButton').onclick=open
+})
+// I: the panel, also from the footer button and the touch Stats button.
+onKey(15,e=>{if(e.code==='KeyI'){open();return true}})
+onUi(450,()=>load())
+// wake(): the ambulance leaves on the next frame, so a slow test browser need not wait 5 s of frames.
+testApi({stats:{get book(){return book},open,note,rank,wake(){if(G.rescue)G.rescue.since=-1e9}}})

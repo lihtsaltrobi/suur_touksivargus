@@ -1,4 +1,5 @@
 import {spot} from './venues.js'
+import {deed} from './game.js'
 import {tickets,check,passed,submit,known,desks} from './desk-rules.js'
 
 // B867: the panel at the office computers. Tickets and rules are in desk-rules.js.
@@ -32,7 +33,7 @@ export function desk({w,toast,stats,ui,sound,release}){
     let ready=false,tries=0
     const handIn=()=>{
       const again=done.includes(t.id),pay=submit(t,choice(),done,stats)
-      if(pay){try{localStorage.setItem(owner,JSON.stringify(done))}catch{}sound.ping()}
+      if(pay){deed('desk');try{localStorage.setItem(owner,JSON.stringify(done))}catch{}sound.ping()}
       toast(pay?t.id+' valmis · +€'+pay:again?t.id+' on juba tasustatud':t.id+' ei läbinud kontrolli')
       board()
     }

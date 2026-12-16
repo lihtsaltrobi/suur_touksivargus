@@ -11,6 +11,7 @@ import {skiing} from './ski.js'
 import {G,onFrame,testApi,p,w,net,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
 import {track,remote} from './interp.js'
+import {rank} from './stats-rules.js'
 
 const {actors}=G
 // B916: each other player's snapshot track, drawn ~100 ms behind the synced clock.
@@ -42,7 +43,9 @@ export function syncActors(dt){
     online.add(id)
     let o=actors.get(id)
     const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,q.tyres||0,falling?q.fall:0,q.weapon||0,seatOf(q)?.with||0,label].join(',')
+    // B915: the reputation label under another player's name tag.
+    const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,q.tyres||0,falling?q.fall:0,q.weapon||0,seatOf(q)?.with||0,label,fame?.[1]].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
@@ -60,6 +63,7 @@ export function syncActors(dt){
       if(label){
         sign(o,label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
         o.bar=sign(o,'',0,2.17,0,1.35,.126,'#122c43','#fff',true)
+        if(fame)o.fame=sign(o,fame[1],0,1.99,0,Math.max(.7,.2+fame[1].length*.1),.17,'#122c43',fame[2],true)
       }
       o.position.set(q.x,q.y,q.z)
       acts.change(o,q,q===p?net.id:q.id,before,G.elapsed)

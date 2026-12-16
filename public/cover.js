@@ -13,11 +13,13 @@ export function covers({p,net,toast,w,resumed}){
   }
   return {
     get on(){return !w.game&&covered(p,net.now())},
+    // B915: stats.js sets repeated when the same player has knocked this one out again and again.
+    repeated:false,
     // knockedOut: woken up after a knockout, which counts towards a longer one.
     start(knockedOut){
       const now=net.now()
       if(knockedOut)knockouts.push(now)
-      p.safe=Math.round(now+coverTime(knockouts,now));net.update()
+      p.safe=Math.round(now+coverTime(knockouts,now,knockedOut&&this.repeated));this.repeated=false;net.update()
     },
     update(){
       if(!joined&&net.online){joined=true;this.start()}

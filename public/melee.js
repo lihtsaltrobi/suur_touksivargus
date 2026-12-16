@@ -3,7 +3,7 @@ import {crimes} from './chase.js'
 import {toast} from './hud.js'
 import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading} from './fists.js'
 import * as sound from './sound.js'
-import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover} from './game.js'
+import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed} from './game.js'
 import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
 import {damage} from './wounds.js'
@@ -52,7 +52,7 @@ export function land(kind){
     return
   }
   const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
-  if(walker){offend(crimes.assault);net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
+  if(walker){offend(crimes.assault);deed('npc');net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
 }
 export function fight(){
   if(pending&&G.elapsed>=pending.at){land(pending.kind);pending=null}

@@ -1,5 +1,6 @@
 import {stops} from './rail.js'
 import {group,orb,cyl,sign} from './art.js'
+import {deed} from './game.js'
 
 export const workshop={x:44/Math.SQRT2,z:-4/Math.SQRT2}
 const office={x:6/Math.SQRT2,z:14/Math.SQRT2,label:'Industry62'}
@@ -32,7 +33,7 @@ export function courier(w){
         return w.toast('Pakk käes · '+job.to.label)
       }
       if(w.now()<=deadline){
-        w.stats.money+=job.pay;w.toast('Kohal! +€'+job.pay);n++
+        w.stats.money+=job.pay;deed('job');w.toast('Kohal! +€'+job.pay);n++
       }else w.toast('Aeg läbi')
       clear()
     },

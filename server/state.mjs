@@ -3,6 +3,8 @@ import {validTyres} from '../public/tyres.js'
 import {weapons,drone,grenade as bomb} from '../public/weapons.js'
 import {validTable} from '../public/plugins/poker/rules.js'
 import {validCraft} from '../public/heli-rules.js'
+import {validRep} from '../public/stats-rules.js'
+export {validRep}
 import {cityItem,dropKinds,respawn,dropLife,cityReach,dropReach} from '../public/pickup-rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.

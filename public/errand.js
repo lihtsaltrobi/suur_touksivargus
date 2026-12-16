@@ -1,5 +1,6 @@
 import {group,box,orb,cyl,sign,pedestrian} from './art.js'
 import {owns,frame,spot} from './venues.js'
+import {deed} from './game.js'
 import {goods,begin,pick,pay,deliver,missing,total,cost,listText,shop,shelves,spotAt,till,tillSpot,fridge} from './errand-rules.js'
 
 // B861: the grocery shop by Kupee street, the office fridge with its shopping list
@@ -74,7 +75,7 @@ export function errands({w,net,toast,stats,ui,release,sound}){
       ready?[['Anna kaubad üle',()=>{
         const sum=e&&deliver(e,stats)
         if(!sum)return
-        toast('Aitäh! '+e.errand.title+' · +€'+sum);sound.ping();e=null;n++
+        toast('Aitäh! '+e.errand.title+' · +€'+sum);deed('errand');sound.ping();e=null;n++
       }]]:[['Loobu',()=>drop()]])
   }
   function checkout(){

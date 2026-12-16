@@ -49,6 +49,9 @@ export const runFrame=dt=>{for(const h of hooks.frame)h.fn(dt)}
 export const runUi=()=>{for(const h of hooks.ui)h.fn()}
 export const runSetup=()=>{for(const h of hooks.setup)h.fn()}
 export const testObject=()=>api
+// B915: a deed for the statistics and reputation (stats.js): deed('hitch') or
+// deed('floored',{name}). It rides w.events, so pure modules may call it too.
+export const deed=(kind,o={})=>w?.events.dispatchEvent(new CustomEvent('deed',{detail:{kind,...o}}))
 
 // Small helpers nearly every feature needs.
 export const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
