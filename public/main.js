@@ -43,7 +43,8 @@ dome.renderOrder=-1;scene.add(dome)
 const clouds=group(scene)
 for(let i=0;i<10;i++)for(let j=0;j<10;j++){
   const x=-2300+i*340+(i*7+j*13)%97,z=-1500+j*340+(i*11+j*5)%83,k=i+j*10
-  for(let n=-2;n<=2;n++)orb(clouds,white,x+n*6,26+k%7*7-Math.abs(n)*2,z,17,14-Math.abs(n)*3,14)
+  // Above the tallest landmark, Oleviste at 124 m, so no tower pokes through a cloud.
+  for(let n=-2;n<=2;n++)orb(clouds,white,x+n*9,150+k%7*12-Math.abs(n)*3,z,26,20-Math.abs(n)*4,21)
 }
 batch(clouds)
 await document.fonts.load('900 18px DM')
