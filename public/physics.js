@@ -19,7 +19,8 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
   })
   const step=p.speed*dt/steps
   for(let i=0;i<steps;i++){
-    const a=p.a+turn/steps,dx=-Math.sin(a),dz=-Math.cos(a)
+    // In a drift the car travels a little behind where its nose points.
+    const a=p.a+turn/steps,travel=a-(p.drift||0),dx=-Math.sin(travel),dz=-Math.cos(travel)
     const x=p.x+dx*step,z=p.z+dz*step
     for(const offset of [length,0,-length]){
       const u=x+dx*offset,v=z+dz*offset
