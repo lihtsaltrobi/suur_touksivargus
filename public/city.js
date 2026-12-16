@@ -1,4 +1,4 @@
-import {bay,tide,inBay} from './sea.js'
+import {bay,ponds,tide,inWater} from './sea.js'
 import {vergeDetails} from './verges.js'
 import {clearance,travelSpeed} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
@@ -525,7 +525,7 @@ export function city(root,plugins){
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
     t.plates=[]
-    bay(t)
+    bay(t);ponds(t)
     platform(t,solid,heightAt)
     if(!t.x&&!t.z)office(t,plugins)
     markers(t,plugins)
@@ -542,7 +542,7 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -558,7 +558,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'){t.rails=d.rails||[];t.trams=d.trams||[];t.stops=d.stops||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.places=d.places||[]}
+        if(layer==='tile'){t.rails=d.rails||[];t.trams=d.trams||[];t.stops=d.stops||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.ponds=d.ponds||[];t.places=d.places||[]}
         if(layer==='tile'&&!t.osm)t.ways=d.ways
         if(layer==='tile')t.sources.tile=d.blocks
         if(layer==='photo')t.img=d
@@ -596,7 +596,7 @@ export function city(root,plugins){
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
   const transit=fleet(root,heightAt,wires)
-  return {tiles,current,transit,water:(x,z)=>inBay(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
+  return {tiles,current,transit,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}

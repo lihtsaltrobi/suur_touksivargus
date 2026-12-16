@@ -8,6 +8,8 @@ import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
 const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
+// Ponds, lakes and river areas clipped to tiles (tools/fetch-water.mjs).
+const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.meta.url)))).tiles
 // Elevation grids around the ski slopes (tools/fetch-slopes.mjs), used when the WCS is out of reach.
 const slopeGrids=JSON.parse(gunzipSync(readFileSync(new URL('./slopes.json.gz',import.meta.url)))).grids
 export const venues=new Map()
@@ -137,6 +139,7 @@ export async function data(type,i,j){
     widen(tile.ways)
     tile.places=placeTiles.get(i+','+j)||[]
     tile.sea=coast[i+','+j]||[]
+    tile.ponds=water[i+','+j]||[]
     const details=vergeIndex[i+','+j]
     if(details)tile.details=await cityTile(details,verges)
     const labels=addressIndex[i+','+j]
