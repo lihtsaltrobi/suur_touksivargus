@@ -19,7 +19,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
-import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName} from './server/state.mjs'
+import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
@@ -73,6 +73,7 @@ const paint=graffiti(process.env.GRAFFITI_DB)
 paint.prune(Date.now())
 setInterval(()=>paint.prune(Date.now()),30000).unref()
 const flats=apartments(process.env.APARTMENT_DB)
+const loot=pickupLedger() // B906
 function sendTags(s,p,now,force=false){
   if(p.room!=='city')return
   const tx=Math.round(p.x/300),tz=Math.round(p.z/300)
@@ -94,9 +95,10 @@ sockets.on('connection',s=>{
   if(!peers.size)epoch=Date.now()
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
+  send(s,{pickup:{state:loot.snapshot(Date.now())}})
   const thrown=[]
   let attacked=0
-  let nextPop=0,nextAir=0,hasRadio=false
+  let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
   let credits=100,updated=Date.now(),nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
@@ -157,6 +159,20 @@ sockets.on('connection',s=>{
       setTimeout(()=>{
         for(const [client,q] of peers)if(inReach(q,flight))send(client,{air:{heal:50}})
       },5000).unref()
+    }
+    // B906: the first claim on a pickup wins; the rest hear it is taken.
+    if(m.pickup&&typeof m.pickup==='object'&&!p.venue){
+      const {take,drop}=m.pickup
+      credits-=1
+      if(typeof take==='string'&&take.length<24){
+        const got=loot.take(take,p,now)
+        if(got.error)send(s,{pickup:{fail:take,error:got.error}})
+        else all({pickup:{taken:take,by:id,until:got.until,item:got.item}})
+      }
+      if(drop&&now>=nextDrop){
+        const item=loot.drop(drop,p,now)
+        if(item){nextDrop=now+1000;all({pickup:{dropped:item}})}
+      }
     }
     if(m.pop===true&&p.room==='city'&&!p.chill&&!p.ride&&!p.seat&&!p.carry&&now>=nextPop){
       nextPop=now+recharge;p.changing=0

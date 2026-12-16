@@ -103,6 +103,7 @@ aside{top:var(--pad);right:var(--pad);text-align:right;pointer-events:none}
 @media(max-width:440px){#life{width:32px}}
 #wanted{font-size:26px;letter-spacing:4px;color:var(--gold);text-shadow:1px 2px var(--ink)}
 #weapon{font-size:15px;font-weight:800;color:#fff;text-shadow:1px 2px var(--ink)}
+#gear{display:flex;flex-wrap:wrap;justify-content:end;gap:4px;margin-top:4px;font-size:12px;font-weight:800}#gear>*{background:#152032c9;color:#9fb0c8;border-radius:9px;padding:2px 7px}#gear b{color:#7fd0ff}#gear .on{color:#ffca31}
 #speed{margin:5px 0 0 auto;width:fit-content;padding:3px 10px;border-radius:9px;background:var(--ink);color:#fff;font-size:12px;font-weight:700}
 #speed strong{color:var(--gold);font-size:20px;font-variant-numeric:tabular-nums}
 .touch #speed strong{font-size:16px}

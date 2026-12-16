@@ -7,6 +7,7 @@ import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
 import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness} from './game.js'
+import {officerDrop} from './pickups.js'
 import {dismount} from './rides.js'
 import {damage,placeBody} from './wounds.js'
 import {track,remote} from './interp.js'
@@ -123,7 +124,7 @@ export function hitOfficer(hit,mine,knock,power=1){
     return
   }
   const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3}
-  placeBody(body);net.emit({body})
+  placeBody(body);net.emit({body});officerDrop(hit)
   dispose(hit);G.officers=G.officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
   if(mine)stats.money+=3
   if(!G.officers.length)policeReturn=G.elapsed+6

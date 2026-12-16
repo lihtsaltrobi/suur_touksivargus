@@ -57,6 +57,8 @@ export function connect(player,event,onContact,notice){
       if(m.tumble&&!player.chill&&!player.ride&&!player.seat)player.fall=net.now()
     }
     if(m.air)net.air?.(m.air)
+    // B906: pickups that arrive before pickups.js listens wait in net.early.
+    if(m.pickup)net.onPickup?net.onPickup(m.pickup):(net.early??=[]).push(m.pickup)
     if(m.tags)net.tags=m.tags
     if(m.sprayResult)notice(m.sprayResult)
     if(m.apartment)net.apartment=m.apartment

@@ -2,6 +2,7 @@ import {vehicles} from '../public/motion.js'
 import {validTyres} from '../public/tyres.js'
 import {weapons,drone,grenade as bomb} from '../public/weapons.js'
 import {validTable} from '../public/plugins/poker/rules.js'
+import {cityItem,dropKinds,respawn,dropLife,cityReach,dropReach} from '../public/pickup-rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.
 export function bounded(value,depth=0){
@@ -65,4 +66,37 @@ export function validState(room,v){
   // Poker: one table under g, every field whitelisted and typed (rules.js), since the table HUD shows it to everyone seated.
   if(room==='poker')return Object.keys(v).every(k=>k==='g')&&(v.g===undefined||validTable(v.g))
   return true
+}
+// B906: who took which pickup. The server is single-threaded, so the first
+// claim wins; taken ids stay listed until the item respawns (or the drop is
+// gone), so a later claim reads "taken" instead of "gone".
+export function pickupLedger(){
+  const taken=new Map(),drops=new Map()
+  let serial=0
+  const tidy=now=>{
+    for(const [id,until] of taken)if(now>=until)taken.delete(id)
+    for(const [id,d] of drops)if(now>=d.until)drops.delete(id)
+  }
+  return {
+    take(id,player,now){
+      tidy(now)
+      if(taken.has(id))return {error:'taken'}
+      const item=drops.get(id)||cityItem(id)
+      if(!item)return {error:'gone'}
+      if(player.room!=='city'||player.ride||!point(player)||Math.hypot(item.x-player.x,item.z-player.z)>(item.drop?dropReach:cityReach))return {error:'far'}
+      drops.delete(id)
+      const until=now+(item.drop?dropLife:respawn)
+      taken.set(id,until)
+      return {item,until}
+    },
+    // A downed officer's gear, reported by the client whose chase it was.
+    drop(d,player,now){
+      tidy(now)
+      if(!d||!dropKinds.includes(d.kind)||!point(d)||!Number.isFinite(d.y)||player.room!=='city'||Math.hypot(d.x-player.x,d.z-player.z)>80||drops.size>=64)return
+      const item={id:'d'+(++serial),kind:d.kind,x:d.x,y:d.y,z:d.z,drop:true,until:now+dropLife}
+      drops.set(item.id,item)
+      return item
+    },
+    snapshot(now){tidy(now);return {taken:Object.fromEntries(taken),drops:[...drops.values()]}}
+  }
 }

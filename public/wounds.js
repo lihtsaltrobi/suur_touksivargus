@@ -4,6 +4,7 @@ import {hospital} from './city.js'
 import {threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {tumble} from './physics.js'
+import {soak} from './pickup-rules.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
 import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor,cover} from './game.js'
@@ -14,13 +15,14 @@ export function damage(amount,by,source='Environment',head=false){
   if(!(amount>0)||by!=null&&!w.game&&(cover.on||G.rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN)
+  if(!w.game)amount=soak(stats,amount) // B906: a vest takes most of a hit
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
   knockout(by==null?source:w.name(by))
   if(source==='Fists')ko()
   // The knocked-out player tells the room, so everyone's feed shows the same line.
   if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head,fists:source==='Fists'}})}
-  stats.health=100;stats.money=Math.max(0,stats.money-15);w.boostUntil=0
+  stats.health=100;stats.money=Math.max(0,stats.money-15);w.boostUntil=0;stats.armour=0
   if(w.game){leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
   seats.out()
