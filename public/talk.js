@@ -1,0 +1,223 @@
+// Street conversations with pedestrians. The rules at the top are pure so node tests can
+// import them. talker() wires them to the city, the camera and two small HUD elements.
+// Conversations are local: other players keep seeing the walker on its shared route.
+import {lines,player,topics,names,moods} from './lines.js'
+import {cityMinutes,clockText} from './clock.js'
+import {blip} from './sound.js'
+
+export const reach=2.2,away=4,idle=12,grudgeTime=90
+const questions=['time','way','scooter']
+
+// A stable number from a walker id, the same on every client.
+export function hash(s){
+  let h=2166136261
+  for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)}
+  h^=h>>>16;h=Math.imul(h,0x45d9f3b);h^=h>>>16
+  return h>>>0
+}
+// Who a pedestrian is: language, first name, mood, two favourite topics and whether they give tips.
+export function personality(id){
+  const seed=hash(id),lang=seed%25<3?'ru':seed%25<5?'en':'et'
+  const mood=moods[(seed>>>9)%moods.length],first=(seed>>>12)%topics.length
+  const second=(first+1+(seed>>>16)%(topics.length-1))%topics.length
+  return {id:String(id),seed,lang,name:names[lang][(seed>>>5)%names[lang].length],mood,
+    topics:[topics[first],topics[second]],helpful:(seed>>>20)%4<({rõõmus:3,jutukas:2}[mood]??1)}
+}
+// A line chosen by the seed, never the one said last time.
+export function pick(pool,seed,last){
+  let i=seed%pool.length
+  if(pool.length>1&&pool[i]===last)i=(i+1)%pool.length
+  return pool[i]
+}
+// Break text into lines of at most width characters, at spaces where possible.
+export function wrap(text,width=28){
+  const out=[];let line=''
+  for(let word of String(text).split(/[ \t\n]+/).filter(Boolean)){
+    while([...word].length>width){
+      if(line){out.push(line);line=''}
+      out.push([...word].slice(0,width).join(''));word=[...word].slice(width).join('')
+    }
+    if(!word)continue
+    if(line&&[...line].length+1+[...word].length>width){out.push(line);line=word}
+    else line=line?line+' '+word:word
+  }
+  if(line)out.push(line)
+  return out
+}
+export const fill=(line,vars)=>line.replace(/\{(\w+)\}/g,(m,k)=>vars[k]??m)
+// Compass point 0..7 from north clockwise. North is -z and east is +x, as on the minimap.
+export function compass(dx,dz){
+  return ((Math.round(Math.atan2(dx,-dz)/(Math.PI/4))%8)+8)%8
+}
+export function distanceText(d,lang){
+  // A no-break space keeps the number and unit on one bubble line.
+  const s=d<995?Math.round(d/10)*10+'\u00a0m':(d/1000).toFixed(1)+'\u00a0km'
+  return lang==='en'?s:s.replace('.',',')
+}
+const pool=(L,kind,topic)=>Array.isArray(L[kind])?L[kind]:L[kind][topic]
+const ask=kind=>({kind,text:player[kind]})
+
+// The first line. ctx: wanted (the player is being chased), grudge (ran this walker over
+// recently), count (earlier conversations with this walker) and last (the line said last).
+export function begin(person,ctx={}){
+  const L=lines[person.lang],count=ctx.count||0,seed=person.seed+count*7
+  const s={person,count,step:0,asked:[],warm:false,choices:[],done:false,hurry:false}
+  if(ctx.wanted)return {...s,say:pick(L.refuse,seed,ctx.last),done:true,hurry:true}
+  if(ctx.grudge)return {...s,say:pick(L.angry,seed,ctx.last),done:true,hurry:true}
+  const topic=person.topics[count%2],q=questions[(person.seed+count)%3]
+  return {...s,topic,say:pick(pool(L,'open',topic),seed,ctx.last),
+    choices:[{kind:'friendly',text:player[topic].friendly},{kind:'cheeky',text:player[topic].cheeky},ask(q)]}
+}
+// The answer to choice i. ctx: time, street and tip ({place,distance,dx,dz} of the nearest marker).
+export function reply(s,i,ctx={}){
+  const c=s.choices[i]
+  if(s.done||!c)return s
+  const {person}=s,L=lines[person.lang],step=s.step+1,salt=person.seed+s.count*7+step*13
+  const asked=[...s.asked,c.kind],warm=s.warm||c.kind==='friendly'
+  let say=fill(pick(pool(L,c.kind,s.topic),salt,s.say),{time:ctx.time||'12:00',street:ctx.street||'Tallinn'})
+  if(c.kind==='bye'&&warm&&person.helpful&&ctx.tip){
+    const {place,distance,dx,dz}=ctx.tip
+    say+=' '+fill(pick(L.tip,salt),{place,dist:distanceText(distance,person.lang),dir:L.dirs[compass(dx,dz)]})
+  }
+  const done=step>=2||c.kind==='bye'||c.kind==='exit'||person.mood==='kiirustav'||c.kind==='cheeky'&&person.mood==='tusane'
+  const next=questions.find(k=>!asked.includes(k))
+  return {...s,step,asked,warm,say,done,hurry:c.kind==='exit'&&person.mood==='tusane',
+    choices:done?[]:[ask('bye'),...next?[ask(next)]:[],ask('exit')]}
+}
+// Ended by the world: the player walked off or mounted (away), waited (timeout),
+// got hurt nearby (hurt) or became wanted (wanted).
+export function end(s,reason){
+  const L=lines[s.person.lang],kind={hurt:'hurt',wanted:'refuse'}[reason]||'leave'
+  return {...s,say:pick(L[kind],s.person.seed+s.count+s.step,s.say),done:true,choices:[],hurry:kind!=='leave'}
+}
+
+const turn=(a,b,f)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*Math.min(1,f)}
+
+// Browser side. markers: [{name,x,z}] for tips. reactions: main.js's map of walkers hit by vehicles.
+export function talker({w,town,camera,reactions,markers=[],ui}){
+  const {p,stats,net}=w
+  const bubble=document.createElement('div'),menu=document.createElement('div')
+  bubble.id='talkBubble';menu.id='talkMenu';bubble.hidden=menu.hidden=true
+  document.body.append(bubble,menu)
+  const memory=new Map(),grudges=new Map(),held=new Map(),v=camera.position.clone()
+  let clock=0,scan=0,near=null,chat=null,shown=null,ended=''
+  const walkers=()=>{const all=[];for(const t of town.tiles.values())all.push(...t.walkers);return all}
+  const find=id=>{for(const t of town.tiles.values())for(const o of t.walkers)if(o.id===id)return o}
+  const gap=q=>Math.hypot(q.x-p.x,q.z-p.z)
+  function nearest(){
+    let best=reach+1,found=null
+    for(const o of walkers()){
+      const d=gap(o.actor.position)
+      if(d<best&&o.route&&Math.abs(o.actor.position.y-p.y)<1.6){best=d;found=o}
+    }
+    return found
+  }
+  function context(){
+    const tip=markers.map(m=>({place:m.name,distance:gap(m),dx:m.x-p.x,dz:m.z-p.z})).sort((a,b)=>a.distance-b.distance)[0]
+    return {time:clockText(cityMinutes(net.now(),net.epoch)),street:town.street(p.x,p.z),tip}
+  }
+  function show(id,state){
+    const m=memory.get(id)
+    m.last=state.say
+    bubble.lang={ru:'ru',en:'en'}[state.person.lang]||'et'
+    const name=document.createElement('b');name.textContent=state.person.name
+    bubble.replaceChildren(name,...wrap(state.say).flatMap((line,i)=>i?[document.createElement('br'),line]:[line]))
+    bubble.hidden=false;shown={id,until:Infinity}
+    blip()
+    if(!state.done){chat.state=state;chat.at=clock;return menuFor(state)}
+    // The last line stays up while the walker turns away and catches up with its route.
+    const h=held.get(id)
+    if(h){h.until=net.now()/1000+(state.hurry?1:2.6);h.rate=state.hurry?1.3:.7}
+    shown.until=clock+(state.hurry?2.8:4.2)
+    chat=null;menuFor(null)
+  }
+  function menuFor(state){
+    document.body.classList.toggle('talking',!!state)
+    menu.hidden=!state
+    if(!state)return menu.replaceChildren()
+    const list=document.createElement('ol')
+    state.choices.forEach((c,i)=>{
+      const li=document.createElement('li'),b=document.createElement('button'),k=document.createElement('kbd')
+      k.textContent=i+1;b.append(k,c.text)
+      b.onclick=()=>{b.blur();choose(i)}
+      li.append(b);list.append(li)
+    })
+    const hint=document.createElement('small');hint.textContent='1–'+state.choices.length+' Reply · walk away to leave'
+    menu.replaceChildren(list,hint)
+  }
+  function start(o){
+    if(chat||held.has(o.id))return
+    const person=personality(o.id),m=memory.get(o.id)||{count:0,last:''}
+    const state=begin(person,{wanted:w.wanted>0,grudge:clock-(grudges.get(o.id)??-1e9)<grudgeTime,count:m.count,last:m.last})
+    m.count++;memory.set(o.id,m)
+    // A walker that has come too close takes a small step along its route to stand apart.
+    const now=net.now()/1000,back=[0,.2,-.2,.4,-.4,.6,-.6,.8,-.8,1,-1].find(k=>gap(o.route(now-k))>=1.4)??0
+    held.set(o.id,{since:now,back,lag:0,rate:.7,until:Infinity,last:now,angle:o.actor.rotation.y})
+    chat={id:o.id,person,health:stats.health,fall:p.fall,at:clock}
+    show(o.id,state)
+  }
+  function choose(i){
+    if(!chat)return
+    const next=reply(chat.state,i,context())
+    if(next!==chat.state)show(chat.id,next)
+  }
+  window.addEventListener('keydown',e=>{
+    const n=/^(Digit|Numpad)([1-3])$/.exec(e.code)
+    if(!n||!chat||e.repeat||ui?.modal)return
+    e.preventDefault();choose(Number(n[2])-1)
+  })
+  const api={
+    // A conversation owns the number keys 1–3 while it is open.
+    get busy(){return !!chat},
+    // Called from the prompt chain on foot. True while a conversation holds the prompt.
+    prompt(){
+      if(chat)return true
+      if(p.ride||w.game)return false
+      if(clock>=scan){scan=clock+.12;near=nearest()}
+      if(!near||held.has(near.id)||reactions.has(near.id)||gap(near.actor.position)>reach)return false
+      const o=near
+      w.prompt('E','Talk',()=>start(o))
+      return true
+    },
+    // After the traffic and the camera have moved this frame.
+    update(dt){
+      clock+=dt
+      for(const [id,hit] of reactions)if(p.ride&&gap(hit)<12)grudges.set(id,clock)
+      const now=net.now()/1000
+      for(const [id,h] of held){
+        const o=find(id)
+        if(!o?.route||w.game||reactions.has(id)){if(o)o.talking=false;held.delete(id);continue}
+        // While held here, city.js leaves the walker's own pause for players in its way alone.
+        o.talking=true
+        const walking=now>=h.until,step=(now-h.last)*h.rate
+        h.last=now
+        // Paused, the walker falls behind its shared route; afterwards it walks faster
+        // (or, a step ahead, slower) along the same route until it is back in step with everyone else.
+        h.lag=walking?h.lag-Math.sign(h.lag)*Math.min(step,Math.abs(h.lag)):now-h.since+h.back*Math.min(1,(now-h.since)/.6)
+        if(walking&&!h.lag){o.talking=false;held.delete(id);continue}
+        const t=now-h.lag,q=o.route(t),a=o.actor
+        a.position.set(q.x,town.height(q.x,q.z)+.08,q.z)
+        h.angle=turn(h.angle,walking?q.heading+Math.PI:Math.atan2(q.x-p.x,q.z-p.z),dt*7)
+        a.rotation.y=h.angle
+        a.userData.animate(walking?((t*(o.speed||1.5)+(o.offset||0))%1.65)*2*Math.PI/(1.65*11):clock,walking,false,false)
+      }
+      // Distances are checked against where the held walker is shown, not its shared route.
+      if(chat){
+        const o=find(chat.id)
+        if(!o||w.game||reactions.has(chat.id)){held.delete(chat.id);chat=null;menuFor(null);bubble.hidden=true;shown=null}
+        else{
+          const why=stats.health<chat.health?'hurt':w.wanted>0?'wanted':p.ride||p.fall!==chat.fall||gap(o.actor.position)>away?'away':clock-chat.at>idle?'timeout':''
+          if(why){ended=why;show(chat.id,end(chat.state,why))}
+        }
+      }
+      const o=shown&&clock<shown.until&&!w.game&&find(shown.id)
+      if(!o){if(shown){shown=null;bubble.hidden=true}return}
+      v.copy(o.actor.position);v.y+=2.25;v.project(camera)
+      bubble.hidden=v.z>1||gap(o.actor.position)>30
+      bubble.style.transform='translate('+((v.x+1)/2*innerWidth).toFixed(1)+'px,'+((1-v.y)/2*innerHeight).toFixed(1)+'px) translate(-50%,-100%)'
+    },
+    get chat(){return chat},get ended(){return ended},choose,held
+  }
+  if(globalThis.location?.search==='?test')globalThis.talk=api
+  return api
+}

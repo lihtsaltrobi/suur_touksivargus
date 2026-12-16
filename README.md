@@ -36,6 +36,7 @@ The city clock next to the player count starts at noon when the first player con
 | E | Interact, mount, dismount, ride with a driver, get out, take the train or join a marker |
 | E at a stop | Board a bus, trolleybus or tram waiting there and ride along to its next stop |
 | F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
+| E beside a pedestrian, then 1–3 | Talk on foot and pick a reply with the number keys or a click. Walk more than 4 m away to leave. |
 | T | Face a nearby wall on foot, edit the graffiti text and colour, then press Enter or Spray. Esc cancels. |
 | G | Tumble and get up on foot in the city. Hard landings and two-wheeler crashes can also knock you down. |
 | C, M, H | Jacket picker, map, controls. Drag or swipe the map, or use the arrow keys, to pan. Scroll, pinch, press + or − or use the map buttons to zoom. |

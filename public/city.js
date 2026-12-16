@@ -393,6 +393,9 @@ function roads(t,heightAt,stolen,fallen){
           const legs=route(streets,edgeBetween(streets,[x,z],[u,v]),[x,z],seed,e=>walk||e.width>=5,walk?120:320)
           const path=sampler(walk?walkerPath(legs):carPath(legs,1.52),speed)
           let held=0,last=null,honkAt=0
+          const rec=walk&&t.walkers.at(-1)
+          // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
+          if(walk)Object.assign(rec,{route:time=>path.at(time-held+offset/speed),offset,speed})
           t.traffic.push((time,px,pz,obstacles,horn)=>{
             if(car.pursuit||car.stolen)return
             // A shot walker lies as a body for a while and is hidden here meanwhile.
@@ -401,7 +404,8 @@ function roads(t,heightAt,stolen,fallen){
               fallen.delete(id);actor.visible=true
             }
             // A walker waits while a player stands in its way, then carries on.
-            if(walk&&last!==null&&px!==undefined){
+            // Not while a conversation holds it: talk.js places it then.
+            if(walk&&!rec.talking&&last!==null&&px!==undefined){
               const {x:ax,z:az}=actor.position,r=actor.rotation.y
               const ahead=(px-ax)*-Math.sin(r)+(pz-az)*-Math.cos(r)>0
               if(ahead&&Math.hypot(px-ax,pz-az)<1.4)held+=time-last

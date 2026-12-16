@@ -36,6 +36,7 @@ import * as sound from './sound.js'
 import {skidMarks} from './skids.js'
 import {taxis,cab as taxiCar} from './taxi.js'
 import {passengers,seatOf,together,sit} from './seats.js'
+import {talker} from './talk.js'
 
 const canvas=document.querySelector('#game')
 const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -658,9 +659,9 @@ function carry(v){
 }
 let sinking=false
 function dismount(crash=false,water=false){
+  if(cab.riding)return cab.leave()
   if(sinking)return
   sinking=water
-  if(cab.riding)return cab.leave()
   const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo}
   if(water)v.sank=net.now()
   const leave=()=>{
@@ -722,7 +723,7 @@ function interact(){
   const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
   if(bus)return w.prompt('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to,()=>{passenger=bus;bus.rider=true;bus.boarded=bus.next})
   if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount())
-  if(p.carry)return w.prompt('F','Place crate',pickup)
+  if(p.carry)return talk.prompt()||w.prompt('F','Place crate',pickup)
   if(leader&&distance(leader)<3&&Math.abs(leader.y-p.y)<2)return w.prompt('E','Räägi · '+leader.actor.name,()=>{
     releaseMouse()
     ui.mayor(leader)
@@ -806,6 +807,7 @@ function interact(){
       acts.spray(actors.get('me'),elapsed);net.emit({act:'spray'})
     })
   })
+  if(talk.prompt())return
   // B746: the office coffee machine and the KOHV kiosk on the street make sprinting faster for a while
   for(const [kind,x,z,msg] of [['coffee',-6,0,'The coffee machine accepts pull requests.'],['energy',9.3,3.77,'']]){
     const d=DRINKS[kind]
@@ -821,6 +823,8 @@ function interact(){
 }
 let push=null,vehicleLook=0,nextReport=0
 const reactions=new Map()
+// Street conversations hold a pedestrian locally, like reactions do after a hit.
+const talk=talker({w,town,camera,reactions,ui,markers:plugins.map(g=>({name:g.manifest.name,...local(...g.manifest.at)}))})
 function receiveContact(hit){
   if(w.game||net.now()-hit.at>1000)return
   const hard=hit.strength>=3
@@ -1209,7 +1213,7 @@ function pressKey(e){
     else if(wall){vy=8;kick=9}
   }
   if(e.code==='KeyR'&&!w.game?.manifest.peaceful)buyRounds(stats,armed())
-  if(!w.game&&/^Digit[1-4]$/.test(e.code)){
+  if(!w.game&&!talk.busy&&/^Digit[1-4]$/.test(e.code)){
     const i=e.code[5]-1
     if(stats.owned.includes(i)){selected=i;w.fists=false}
     else toast(weapons[i].name+' · osta relvapoest')
@@ -1385,6 +1389,7 @@ function loop(now){
   else{interact();objective=jobs.tick();if(p.seat)objective='Riding with '+w.name(p.seat.with)+' · E get out'}
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();showStations();syncActors();seats.update();view(minutes,dt)
+  talk.update(dt)
   if(elapsed>=nextUI){
     if(!w.game){
       drawTags(p,walls);damageMarks.trim(elapsed,walls)

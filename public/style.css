@@ -199,3 +199,12 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 #compose button{width:36px;border-radius:50%;background:var(--gold);color:var(--ink);font-size:15px}
 #phone .free{padding:0 0 10px;text-align:center;font-size:10px;color:#71839e}
 @media(max-width:760px){#phone{bottom:auto;top:12px;right:8px}}
+#talkBubble{position:fixed;left:0;top:0;z-index:1;pointer-events:none;margin-top:-12px;background:#152032f2;border:2px solid #ffffff2e;border-radius:15px;padding:6px 13px 8px;font:700 15px/1.32 DM,Arial;white-space:nowrap;box-shadow:0 4px 12px #10253650}
+#talkBubble b{display:block;color:var(--gold);font-size:12px;letter-spacing:.03em}
+#talkBubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top:11px solid #152032f2}
+#talkMenu{position:absolute;z-index:1;left:50%;bottom:11%;transform:translateX(-50%);background:#152032ed;border-radius:18px;padding:8px;box-shadow:0 3px 9px #10253632;max-width:94vw}
+#talkMenu ol{list-style:none;margin:0;padding:0}
+#talkMenu button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:6px 12px 6px 6px;border-radius:12px;font:700 15px DM,Arial}
+#talkMenu button:hover{background:#ffffff14}
+#talkMenu small{display:block;text-align:center;font-size:12px;color:#acb9ce;margin-top:3px}
+.talking #prompt{display:none}

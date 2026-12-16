@@ -39,7 +39,7 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,ride:'',engine:0,pitch:0,screech:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,blips:0,ride:'',engine:0,pitch:0,screech:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,stepFilter,stepGain,button,next=0
@@ -172,6 +172,17 @@ export function ping(){
     osc.frequency.setValueAtTime(1320,t);osc.frequency.setValueAtTime(1760,t+.1)
     envelope(gain.gain,t,.22,.32,.004)
     osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.35)
+  }catch{}
+}
+// A soft two-note blip when a speech bubble appears over a pedestrian.
+export function blip(){
+  state.blips++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,gain=ctx.createGain(),osc=ctx.createOscillator()
+    osc.frequency.setValueAtTime(620,t);osc.frequency.setValueAtTime(830,t+.05)
+    envelope(gain.gain,t,.1,.14,.01)
+    osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.17)
   }catch{}
 }
 // Called once a frame with the local player and whether they stand on a floor.
