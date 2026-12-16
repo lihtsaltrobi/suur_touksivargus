@@ -100,6 +100,7 @@ sockets.on('connection',s=>{
         health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
         color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
         lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
+        swimming:r==='city'&&!ride&&!!m.pos.swimming,
         wear:[1,2,3].includes(m.pos.wear)?m.pos.wear:0,
         weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,

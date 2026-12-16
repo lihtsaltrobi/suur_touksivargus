@@ -154,6 +154,8 @@ export function hud(w,city,plugins){
         }
       }
     }
+    c.fillStyle='#267b99'
+    for(const t of city.tiles.values())for(const [a,b,u,v] of t.sea)c.fillRect(t.x+a,u,b-a+.15,v-u+.15)
     for(const t of city.tiles.values())for(const way of t.ways){
       c.beginPath();for(const [a,b] of way.line)c.lineTo(a,b)
       c.strokeStyle=t.img?'#fff7':'#435766';c.lineWidth=way.width+2;c.stroke()

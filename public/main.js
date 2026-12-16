@@ -14,6 +14,7 @@ import {holdGun,raiseArms} from './guns.js'
 import {watchCheat,applyCheat} from './cheat.js'
 import {join} from './join.js'
 import {connect} from './net.js'
+import {swim} from './sea.js'
 import {mayor} from './mayors.js'
 import {salonReactions} from './reactions.js'
 import {scars} from './cracks.js'
@@ -464,7 +465,11 @@ function syncActors(){
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:q.a
     o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
     if(o.pose)o.pose(o.body,age)
-    else o.body?.userData.animate(elapsed,q.moving,q.ride,q.carry)
+    else if(o.body){
+      o.body.userData.animate(elapsed,q.moving,q.ride,q.carry)
+      if(!w.game&&!q.ride&&q.swimming)swim(o.body,elapsed,q.moving)
+      else if(!q.ride){o.body.position.y=0;o.body.rotation.x=0}
+    }
     if(o.gun){
       // The pistol stays away until it is used. Bigger weapons are always in hand.
       o.gun.visible=!!q.aim||q.weapon>0
@@ -485,13 +490,16 @@ function objects(){
     for(const [key,v] of Object.entries(net.state))if(key.startsWith('ride:')&&v)vehicles.set(v.id,v)
     for(const v of vehicles.values()){
       if(distance(v)>120||net.players.some(q=>q.id===v.owner)||rideId===v.id)continue
-      rides.push(v);live.add(v.id)
+      const depth=v.sank?Math.max(0,(net.now()-v.sank)/700):0
+      if(depth>3)continue
+      if(!v.sank)rides.push(v)
+      live.add(v.id)
       if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.color!==v.color){
         if(parked.has(v.id))dispose(parked.get(v.id))
         const ride=vehicle(outside,v.type,v.color,v.wear)
         ride.wear=v.wear||0;ride.color=v.color;parked.set(v.id,ride)
       }
-      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09,v.z);o.rotation.y=v.a
+      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z);o.rotation.y=v.a;o.rotation.x=depth*.24
     }
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
     for(const [key,base] of Object.entries(starter)){
@@ -506,17 +514,23 @@ function objects(){
   }
 }
 const down=()=>p.fall&&net.now()-p.fall<1650
-function dismount(crash=false){
+let sinking=false
+function dismount(crash=false,water=false){
+  if(sinking)return
+  sinking=water
   const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo}
+  if(water)v.sank=net.now()
   const leave=()=>{
+    sinking=false
     p.ride='';rideId='';p.turbo=false;p.speed=p.wear=p.steer=p.lean=p.drift=vehicleLook=0;delete p.color
+    if(water){toast('Sõiduk uppus · uju kaldale');return}
     for(const dir of [1,-1]){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
     }
     if(crash)p.fall=net.now()
   }
-  net.change({['ride:'+rideId]:v},leave,()=>toast('Try dismounting again'))
+  net.change({['ride:'+rideId]:v},leave,()=>{sinking=false;toast('Try dismounting again')})
 }
 function pickup(){
   if(w.game||p.ride)return
@@ -773,13 +787,16 @@ function move(dt){
   const arrow=key('ArrowLeft')-key('ArrowRight')
   if(!p.ride)p.a+=arrow*dt*2
   pitch=T.MathUtils.clamp(pitch+(key('ArrowDown')-key('ArrowUp'))*dt,-.48,.84)
-  if(p.ride)ride(dt,forward,arrow-side,key('Space')||ui.modal)
+  const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z)+.65
+  p.swimming=water&&!p.ride
+  if(water&&p.ride){p.speed=0;dismount(false,true)}
+  if(p.ride&&!water)ride(dt,forward,arrow-side,key('Space')||ui.modal)
   if(student!==p.name){
     student=p.name;trained=false
     try{trained=localStorage.getItem(skillKey())==='1'}catch{}
   }
   const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight'))
-  const speed=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:1)
+  const speed=p.ride?0:p.swimming?2.7:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&trained?1.1:1)*(aiming()?zoomed.walk:1)
   const [ahead,across]=stride(forward,side)
   const f=(ahead*speed-kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);kick=Math.max(0,kick-dt*21)
@@ -827,7 +844,7 @@ function move(dt){
   // Stick to floors that drop away faster than one frame of gravity (slopes, kerbs), so sprint+jump works downhill.
   grounded=p.y<=y||grounded&&vy<=0&&p.y<y+.25
   if(grounded){
-    if(vy< -12&&!w.game&&!p.ride&&!p.carry)p.fall=net.now()
+    if(vy< -12&&!water&&!w.game&&!p.ride&&!p.carry)p.fall=net.now()
     vy=0;p.y=y;air=0
   }else air+=dt
   if(!w.game&&p.y<4&&inside(solid(0,0,14,36, -1,-Math.PI/4),p.x,p.z,0)&&p.y>2){
@@ -1009,7 +1026,7 @@ function pressKey(e){
   if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&grounded){p.fall=net.now();return}
   keys.add(e.code)
   if(e.code==='KeyX')exit()
-  if(e.code==='Space'&&!p.ride){
+  if(e.code==='Space'&&!p.ride&&!p.swimming){
     e.preventDefault()
     if(grounded||air<.1&&vy<=0)vy=7.6
     else if(wall){vy=8;kick=9}

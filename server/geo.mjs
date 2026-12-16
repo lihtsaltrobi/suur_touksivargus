@@ -6,6 +6,7 @@ import {heights,houses} from './land.mjs'
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
+const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
 const roads=seed.roads.map(r=>({line:r.line.map(project),width:7}))
 // Bucket short runs of rail by the tiles their segments touch. Include the
 // ballast margin at seams. Clients clip each run to the terrain grid.
@@ -100,6 +101,7 @@ export async function data(type,i,j){
   if(type==='tile'){
     const entry=index[i+','+j]
     const tile=entry?await cityTile(entry):{ways:roads.filter(near)}
+    tile.sea=coast[i+','+j]||[]
     const details=vergeIndex[i+','+j]
     if(details)tile.details=await cityTile(details,verges)
     const labels=addressIndex[i+','+j]

@@ -1,3 +1,4 @@
+import {bay,tide,inBay} from './sea.js'
 import {vergeDetails} from './verges.js'
 import {clearance,travelSpeed} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
@@ -405,6 +406,7 @@ export function city(root,plugins){
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
     t.plates=[]
+    bay(t)
     platform(t,solid,heightAt)
     if(!t.x&&!t.z)office(t,plugins)
     landmark(t,317,235,65,'Pikk Hermann')
@@ -416,7 +418,7 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],labels:[],names:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],labels:[],names:[],sea:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
@@ -432,7 +434,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'){t.rails=d.rails||[];t.labels=d.labels||[];t.details=d.details||[]}
+        if(layer==='tile'){t.rails=d.rails||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[]}
         if(layer==='tile'&&!t.osm){
           t.ways=d.ways
           if(d.blocks&&!t.lod)t.blocks=d.blocks
@@ -460,7 +462,7 @@ export function city(root,plugins){
   const stolen=new Set()
   // Walkers shot down, by id, with the time they get back on the streets.
   const fallen=new Map()
-  return {tiles,current,height:(x,z)=>current(x,z)?.height(x,z)||0,
+  return {tiles,current,water:(x,z)=>inBay(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -485,6 +487,7 @@ export function city(root,plugins){
       return name
     },
     update(x,z,time,players=[],horn){
+      tide.value=time%4096
       const i=Math.round(x/300),j=Math.round(z/300)
       for(const [key,t] of tiles){
         if(Math.abs(t.x-300*i)>300||Math.abs(t.z-300*j)>300){
