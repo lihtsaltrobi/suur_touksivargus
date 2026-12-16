@@ -31,7 +31,7 @@ export function inside(b,x,z,r=.32){
 }
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
-  const y=tile.height(x,z)
+  const y=terrain(tile,x,z)
   const g=group(tile.g,x,y,z,a)
   tile.solids.push(solid(x,z,w,d,y+h,a))
   const line=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[
@@ -48,7 +48,7 @@ function footprint(tile,{line,h},index){
   if(Math.hypot(x,z)<35)return
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
-  const y=tile.height(x,z)
+  const y=terrain(tile,x,z)
   tile.faces.add(line,y,h,index)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   tile.solids.push({line,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)})
@@ -205,7 +205,7 @@ function office(tile,plugins){
 }
 function landmark(t,x,z,h,name){
   if(Math.round(x/300)*300!==t.x||Math.round(z/300)*300!==t.z)return
-  const g=group(t.g,x,t.height(x,z),z)
+  const g=group(t.g,x,terrain(t,x,z),z)
   cyl(g,0xeee1c8,0,h*.23,0,14,h*.46,14)
   spire(g,0x386661,0,h*.73,0,16,h*.54,16)
   orb(g,yellow,0,h,0,1.4,1.4,1.4)
@@ -225,7 +225,7 @@ function greenery(t,sites){
     if(used.has(key)||!clearVerge(t,x,z))continue
     used.add(key)
     const seed=Math.floor(Math.abs(13*x+29*z))
-    const g=group(t.g,x,t.height(x,z),z,a)
+    const g=group(t.g,x,terrain(t,x,z),z,a)
     if(seed%3){
       orb(g,0x458548,0,.33,0,1.14,.91,1.44)
       orb(g,0x79ae45,.12,.43,-.46,.84,.83,.97)
@@ -273,7 +273,7 @@ function roads(t,heightAt){
           const [tx,tz]=point(d,width/2+3.1)
           if(!own([tx,tz])||t.ways.some(w=>distance(w.line,tx,tz)<w.width/2+2.6))continue
           if(t.solids.some(b=>inside(b,tx,tz,1.3)))continue
-          tree(t.g,tx,t.height(tx,tz),tz,1+Math.abs(tx%5)/10)
+          tree(t.g,tx,terrain(t,tx,tz),tz,1+Math.abs(tx%5)/10)
           if(j%8===0)t.rides.push({x:tx+1,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
         }
       }
