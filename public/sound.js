@@ -1,0 +1,158 @@
+// Procedural Web Audio: footsteps, engines, impacts and shots, synthesised without files.
+// Pure rules come first so they can be tested without a browser.
+import {vehicles} from './motion.js'
+
+// Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
+export const profiles={
+  Bolt:{wave:'triangle',twin:1.5,idle:190,top:880,gears:1,cutoff:2600,quiet:.025,loud:.1},
+  Moto:{wave:'square',twin:1.01,idle:58,top:235,gears:5,cutoff:1400,quiet:.05,loud:.15},
+  Car:{wave:'sawtooth',twin:.5,idle:44,top:150,gears:4,cutoff:650,quiet:.08,loud:.2},
+  Van:{wave:'sawtooth',twin:.5,idle:36,top:118,gears:4,cutoff:480,quiet:.09,loud:.2}
+}
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+const share=(type,speed)=>clamp(Math.abs(speed||0)/vehicles[type].speed,0,1)
+// 0 at rest, 1 at the top of the last gear; each upshift drops back to 45 %.
+export function rpm(type,speed){
+  if(!profiles[type])return 0
+  const n=profiles[type].gears,x=share(type,speed)*n,gear=Math.min(n-1,Math.floor(x)),within=x-gear
+  return gear?.45+.55*within:within
+}
+export const enginePitch=(type,speed)=>profiles[type]?profiles[type].idle+(profiles[type].top-profiles[type].idle)*rpm(type,speed):0
+export const engineLevel=(type,speed,wear=0)=>!profiles[type]||wear>=3?0:profiles[type].quiet+(profiles[type].loud-profiles[type].quiet)*share(type,speed)
+// Metres per footstep: about 3.5 steps a second walking at 4.7 m/s, 4.5 sprinting at 8 m/s.
+export const stride=speed=>clamp(.75+.13*speed,.8,1.9)
+// Add this frame's horizontal travel; true when a foot lands. Stopping, warps and flight reset the count.
+export function pace(s,moved,dt,walking){
+  if(!walking||moved<.002||moved>2.5){s.walked=.9;return false}
+  s.walked+=moved
+  const length=stride(moved/dt)
+  if(s.walked<length)return false
+  s.walked%=length;return true
+}
+export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
+export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
+
+const state={muted:false,steps:0,thuds:0,shots:0,ride:'',engine:0,pitch:0}
+const browser=typeof window!=='undefined'
+try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
+let ctx=null,master,noise,engine,stepFilter,stepGain,button,next=0
+const last={x:NaN,z:NaN,walked:.9}
+export const status=()=>({...state,context:ctx?.state||'none'})
+
+function build(){
+  const AC=globalThis.AudioContext||globalThis.webkitAudioContext
+  if(!AC)return
+  try{
+    ctx=new AC()
+    master=ctx.createGain();master.gain.value=.35;master.connect(ctx.destination)
+    noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
+    const data=noise.getChannelData(0)
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    // Engine: two oscillators into one low-pass and one gain, running for the whole session.
+    const filter=ctx.createBiquadFilter(),gain=ctx.createGain(),a=ctx.createOscillator(),b=ctx.createOscillator(),mix=ctx.createGain()
+    filter.type='lowpass';filter.Q.value=4;gain.gain.value=0;mix.gain.value=.55
+    a.connect(filter);b.connect(mix);mix.connect(filter);filter.connect(gain);gain.connect(master)
+    a.start();b.start()
+    engine={a,b,filter,gain,type:''}
+    stepFilter=ctx.createBiquadFilter();stepFilter.type='bandpass';stepFilter.Q.value=1.2
+    stepGain=ctx.createGain();stepGain.gain.value=0
+    stepFilter.connect(stepGain);stepGain.connect(master)
+  }catch{ctx=null}
+}
+function start(){
+  if(state.muted||!browser||document.hidden)return
+  if(!ctx)build()
+  if(ctx?.state==='suspended')ctx.resume().catch(()=>{})
+}
+const live=()=>ctx&&!state.muted&&ctx.state==='running'
+function burst(seconds,into){
+  const src=ctx.createBufferSource()
+  src.buffer=noise;src.connect(into);src.start(ctx.currentTime,Math.random()*.7,seconds)
+}
+// Envelope: 5 ms (or attack) rise to peak, exponential fall to silence after length seconds.
+function envelope(param,t,peak,length,attack=.005){
+  param.cancelScheduledValues(t);param.setValueAtTime(0,t)
+  param.linearRampToValueAtTime(peak,t+attack);param.exponentialRampToValueAtTime(.0001,t+length)
+}
+function step(fast){
+  state.steps++
+  if(!live())return
+  const t=ctx.currentTime
+  stepFilter.frequency.setValueAtTime(fast?1100+Math.random()*400:750+Math.random()*350,t)
+  envelope(stepGain.gain,t,fast?.32:.24,fast?.08:.07)
+  burst(.1,stepFilter)
+}
+// A thud is low-passed noise plus a sine that falls from 120 to 45 Hz, longer and brighter for harder hits.
+export function thud(strength){
+  const level=thudLevel(strength)
+  if(!level)return
+  state.thuds++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,length=.18+.17*level,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator()
+    filter.type='lowpass';filter.frequency.value=220+380*level
+    osc.frequency.setValueAtTime(120,t);osc.frequency.exponentialRampToValueAtTime(45,t+length)
+    envelope(gain.gain,t,.9*level,length,.004)
+    filter.connect(gain);osc.connect(gain);gain.connect(master)
+    burst(length,filter);osc.start(t);osc.stop(t+length+.05)
+  }catch{}
+}
+// A shot is band-passed noise at 1.8 kHz for 140 ms with a 160 to 60 Hz body, fading with distance.
+export function shot(metres){
+  const level=shotLevel(metres)
+  if(!level)return
+  state.shots++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator()
+    filter.type='bandpass';filter.frequency.value=1800;filter.Q.value=.7
+    osc.frequency.setValueAtTime(160,t);osc.frequency.exponentialRampToValueAtTime(60,t+.08)
+    envelope(gain.gain,t,.55*level,.14,.001)
+    filter.connect(gain);osc.connect(gain);gain.connect(master)
+    burst(.15,filter);osc.start(t);osc.stop(t+.12)
+  }catch{}
+}
+// Called once a frame with the local player and whether they stand on a floor.
+export function update(dt,p,grounded){
+  const moved=Math.hypot(p.x-last.x,p.z-last.z)||0
+  last.x=p.x;last.z=p.z
+  if(pace(last,moved,dt,grounded&&p.moving&&!p.ride))step(moved/dt>6)
+  state.ride=p.ride||'';state.engine=p.ride?engineLevel(p.ride,p.speed,p.wear):0;state.pitch=p.ride?enginePitch(p.ride,p.speed):state.pitch
+  if(!live()||ctx.currentTime<next)return
+  // Engine parameters move at 20 Hz with short glides instead of every frame.
+  const t=ctx.currentTime,spec=profiles[state.ride];next=t+.05
+  if(spec&&engine.type!==state.ride){
+    engine.type=state.ride;engine.a.type=engine.b.type=spec.wave
+    engine.a.frequency.setValueAtTime(state.pitch,t);engine.b.frequency.setValueAtTime(state.pitch*spec.twin,t)
+  }
+  if(spec){
+    engine.a.frequency.setTargetAtTime(state.pitch,t,.06);engine.b.frequency.setTargetAtTime(state.pitch*spec.twin,t,.06)
+    engine.filter.frequency.setTargetAtTime(spec.cutoff*(.6+.8*rpm(state.ride,p.speed)),t,.06)
+  }
+  // Mounting fades in over about 0.3 s, dismounting fades out over about 0.75 s.
+  engine.gain.gain.setTargetAtTime(state.engine,t,spec?.1:.25)
+}
+function render(){
+  if(!button)return
+  button.setAttribute('aria-pressed',String(state.muted))
+  button.title=state.muted?'Sound off · V':'Sound on · V'
+}
+export function toggle(){
+  state.muted=!state.muted
+  try{if(browser)localStorage.setItem('sound',state.muted?'off':'on')}catch{}
+  if(state.muted)ctx?.suspend().catch(()=>{})
+  else start()
+  render()
+}
+// The HUD speaker button; blur after a click so Space does not press it again.
+export function bind(el){
+  button=el;render()
+  el.onclick=()=>{toggle();el.blur()}
+}
+if(browser){
+  for(const type of ['pointerdown','keydown'])window.addEventListener(type,start,true)
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)ctx?.suspend().catch(()=>{})
+    else start()
+  })
+}
