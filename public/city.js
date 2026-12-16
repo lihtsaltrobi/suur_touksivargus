@@ -198,6 +198,15 @@ function office(tile,plugins){
     const label=sign(g,m.name,x,2.94,z,2.65,.53,'#182435','#ffffff',true)
     label.userData.marker=true
   }
+  // Open workshop bay off the office drive, centred on local (20,-24).
+  box(g,0x344452,20,.05,-24,5.8,.11,7)
+  for(const d of [-1,1]){
+    box(g,0xffc635,20+d*2.7,.12,-24,.16,.03,6.6)
+    box(g,0x20696d,20+d*2.7,1.9,-24,.27,3.8,.3)
+  }
+  box(g,0x163346,20,3.8,-24,5.9,.4,3.2)
+  sign(g,'TURBO 62',20,3.67,-22.36,4.1,.96,'#12605a','#ffda52')
+  sign(g,'TURBO 62',20,3.67,-25.64,4.1,.96,'#12605a','#ffda52').rotation.y=Math.PI
   // A flock of pigeons on the plaza that scatters when a player walks up.
   const birds=[]
   for(let i=0;i<7;i++){

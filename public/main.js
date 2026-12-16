@@ -14,6 +14,7 @@ import {wallSpot,paintWalls} from './graffiti.js'
 import {hud,toast,knockout,feed,busted,hurt} from './hud.js'
 import {headshot} from './feed.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol} from './police.js'
+import {courier,workshop} from './jobs.js'
 import {wrecks} from './wreck.js'
 import {weather} from './weather.js'
 import {separate} from './spacing.js'
@@ -72,7 +73,7 @@ let shoulder=.135,aimSide=0
 const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
-const w={outside,p,stats,boostUntil:0,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
+const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
   get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room)},
   get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
   get state(){return net.state},
@@ -83,6 +84,7 @@ const w={outside,p,stats,boostUntil:0,net,toast,keys,scene,root:outside,game:nul
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}
 const ui=hud(w,town,plugins)
+const jobs=courier(w)
 function enter(game){
   if(p.ride||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
@@ -98,7 +100,7 @@ function exit(){
   net.update();w.events.dispatchEvent(new Event('exit'))
 }
 function receive(e,by){
-  if(e.hit===net.id)damage(25,by,'Environment',e.head===true)
+  if(e.hit===net.id&&(w.game||!p.chill))damage(25,by,'Environment',e.head===true)
   if(e.feed)feed(w.name(e.feed.by),w.name(by),e.feed.head===true)
   if(e.body)placeBody(e.body)
   if(!w.game&&e.wreck)wreck.burst(e.wreck,p,elapsed)
@@ -225,13 +227,14 @@ function trace(x,y,z,X,Y,Z){
   setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
 }
 function shoot(){
+  if(!w.game&&p.chill)return toast("Rahulik režiim · P")
   if(ui.modal||down()||rescue||p.carry||w.game?.manifest.peaceful||elapsed-lastShot<.2)return
   if(!stats.ammo)return toast('R · Buy ammo')
   stats.ammo--;lastShot=elapsed
   if(!w.game)offend(crimes.shooting)
   const dx=-Math.sin(p.a),dz=-Math.cos(p.a)
   let length=68,target
-  const targets=w.others.filter(q=>w.game?.enemy?.(q.id)??true)
+  const targets=w.others.filter(q=>w.game?(w.game.enemy?.(q.id)??true):!q.chill)
   if(!w.game)targets.push(...officers.map(o=>o.position))
   if(w.game?.bot)targets.push(w.game.bot())
   for(const q of targets){
@@ -277,7 +280,7 @@ function syncActors(){
     const id=q===p?'me':q.id
     online.add(id)
     let o=actors.get(id)
-    const label=q===p?'':q.name||'P'+id,age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
+    const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
     const style=[q.look,q.profile?.model,q.profile?.skin,q.profile?.hair,q.profile?.hairColor,q.profile?.gear,q.ride,q.color,q.carry,q.wear||0,falling?q.fall:0,label].join(',')
     if(o?.style!==style){
       if(o)dispose(o)
@@ -340,9 +343,9 @@ function objects(){
 }
 const down=()=>p.fall&&net.now()-p.fall<1650
 function dismount(crash=false){
-  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color}
+  const v={type:p.ride,id:rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,color:p.color,turbo:!!p.turbo}
   const leave=()=>{
-    p.ride='';rideId='';p.speed=p.wear=p.steer=p.lean=p.drift=vehicleLook=0;delete p.color
+    p.ride='';rideId='';p.turbo=false;p.speed=p.wear=p.steer=p.lean=p.drift=vehicleLook=0;delete p.color
     for(const dir of [1,-1]){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
@@ -379,7 +382,7 @@ function steal(car){
     const driver=person(outside,car.id.length%4)
     driver.position.set(x+Math.cos(a)*1.7,floor(x,z),z-Math.sin(a)*1.7);driver.rotation.y=a
     tumble()(driver,1.1);setTimeout(()=>dispose(driver),4000)
-    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0,color:car.color})
+    p.ride=car.type;rideId=id;Object.assign(p,{x,z,a,wear:0,speed:0,turbo:false,color:car.color})
     offend(crimes.theft);if(car.police)offend(crimes.theft)
     toast('Driver thrown out')
   },()=>toast('Could not take the car'))
@@ -387,7 +390,14 @@ function steal(car){
 function interact(){
   if(down())return
   if(p.ride&&p.wear===3)return w.prompt('E','Wrecked · get out',()=>dismount())
-  if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':'Dismount',()=>dismount())
+  if(enclosed(p.ride)&&!p.turbo&&distance(workshop)<5&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
+    return w.prompt('U','Turbo · €75 · E välju',()=>{
+      if(stats.money<75)return toast('Turbo maksab €75')
+      if(!p.ride||p.turbo)return
+      p.turbo=true;stats.money-=75;toast('Turbo paigaldatud · kiirendus +35%')
+    })
+  }
+  if(p.ride)return w.prompt('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount())
   if(p.carry)return w.prompt('F','Place crate',pickup)
   const stop=nearby(p.x,p.z,5)
   if(stop&&grounded&&!rescue)return w.prompt('E','Rong · '+stop.label,()=>{
@@ -425,7 +435,7 @@ function interact(){
   })
   if(v)return w.prompt('E',vehicles[v.type].label,()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
-      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0,color:v.color})
+      p.ride=v.type;rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,speed:0,turbo:!!v.turbo,color:v.color})
     },()=>toast('Ride unavailable'))
   })
   if([...blocks.values()].some(o=>distance(o.position)<2.7))return w.prompt('F','Pick up crate',pickup)
@@ -458,7 +468,7 @@ function receiveContact(hit){
   const hard=hit.strength>=3
   const duration=hard?.62:.35
   const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
-  if(hit.id===net.id&&!p.ride&&!down()&&distance(hit)<2){
+  if(hit.id===net.id&&!p.chill&&!p.ride&&!down()&&distance(hit)<2){
     push={...reaction,used:0}
     sound.thud(hit.strength)
     if(hard){p.fall=hit.at;p.fallAngle=hit.angle;vy=0}
@@ -518,7 +528,7 @@ function ride(dt,forward,steer,brake){
   }
   for(const q of w.others){
     if(q.ride)traffic.push({...q,type:q.ride})
-    else if(!q.fall||net.now()-q.fall>=1650)walkers.push(q)
+    else if(!p.chill&&!q.chill&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const impact=drive(p,forward,dt,walls,rides.concat(traffic),{
@@ -762,6 +772,16 @@ function pressKey(e){
   ui.key(e.code)
   if(ui.modal){releaseMouse();return}
   if(down())return
+  if(!w.game&&!rescue){
+    if(e.code==='KeyJ')return jobs.press()
+    if(e.code==='KeyX')jobs.cancel()
+    if(e.code==='KeyE'&&p.ride&&action?.key==='U')return dismount()
+  }
+  if(e.code==='KeyP'&&!w.game){
+    if(!net.online)return toast('Ühendus puudub')
+    if(!p.changing)net.send({toggleChill:true})
+    return
+  }
   if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&grounded){p.fall=net.now();return}
   keys.add(e.code)
   if(e.code==='KeyX')exit()
@@ -889,7 +909,7 @@ function loop(now){
   sound.update(dt,p,grounded)
   let objective
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else interact()
+  else{interact();objective=jobs.tick()}
   const minutes=cityMinutes(net.now(),net.epoch)
   police(dt);tidyChases(dt);spacePeople();reportChase();ambulance(dt);tidyBodies();syncActors();view(minutes,dt)
   if(elapsed>=nextUI){

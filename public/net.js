@@ -29,7 +29,12 @@ export function connect(player,event,onContact,notice){
         player.x+=offset;player.z-=offset
       }
       net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;net.update()}
-      if(m.players)net.players=m.players
+      if(m.players){
+        net.players=m.players
+        const me=m.players.find(q=>q.id===net.id)
+        player.chill=!!me?.chill
+        player.changing=me?.changing||0
+      }
       if(m.tags)net.tags=m.tags
       if(m.sprayResult)notice(m.sprayResult)
       if(m.state){

@@ -1,3 +1,4 @@
+import {workshop} from './jobs.js'
 import {mapNames} from './addresses.js'
 import {nearby,stops} from './rail.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
@@ -122,8 +123,8 @@ export function hud(w,city,plugins){
     '<p><kbd>WASD</kbd> Move or steer · <kbd>Shift</kbd> Run · <kbd>Space</kbd> Brake while riding</p>'+
     '<p>Click the game to capture the mouse. Move to look and click again to fire. <kbd>Esc</kbd> releases the cursor. Drag or use arrow keys without capture. Face a wall and hold <kbd>Space</kbd> to climb onto its roof. Tap again to wall jump.</p>'+
     '<p><kbd>E</kbd> Ride, dismount or enter a marker<br><kbd>F</kbd> Carry or place a crate<br><kbd>T</kbd> Leave graffiti on a nearby wall<br><kbd>G</kbd> Tumble on foot<br><kbd>R</kbd> Buy 30 rounds for €10<br><kbd>X</kbd> Leave the current game</p>'+
-    '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off</p>'+
-    '<p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
+    '<p><kbd>M</kbd> Map · Drag, swipe or use arrow keys to pan. Scroll, pinch, <kbd>+</kbd>/<kbd>−</kbd> or the map buttons to zoom<br><kbd>C</kbd> Change jacket · <kbd>H</kbd> Controls · <kbd>V</kbd> Sound on or off · <kbd>P</kbd> Peaceful city mode (5 s, cancelled by combat)</p>'+
+    '<p><kbd>J</kbd> Courier job, collect and deliver at the yellow marker. <kbd>X</kbd> Cancel. Park in Turbo 62 by the office and press <kbd>U</kbd> to upgrade your car.</p><p>Look for the orange train on the minimap. Press E at Balti jaam to travel to another city.</p><p>Meet friends by opening the same server address. Join them at the coloured markers outside Industry62.</p>')
   $('looks').onclick=()=>{
     show('Choose your look',colors.map((c,i)=>'<button><i style="background:'+color(c)+'"></i>'+['Sun','Rose','Mint','Sea'][i]+'</button>').join(''))
     content.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{p.look=i;panel.close();try{localStorage.look=i}catch{}})
@@ -200,6 +201,14 @@ export function hud(w,city,plugins){
         c.font='900 17px DM';c.fillStyle='#ffba6b';c.strokeStyle='#172233';c.lineWidth=4
         c.strokeText(stop.label,u+18,v+5);c.fillText(stop.label,u+18,v+5)
       }
+    }
+    if(large||p.ride)dot(workshop.x,workshop.z,'#5dffbd','Turbo 62',large?8:11)
+    if(w.destination&&!w.game){
+      const vx=X(w.destination.x)-W/2,vz=Z(w.destination.z)-H/2
+      const f=large?1:Math.min(1,(W/2-48)/(Math.hypot(vx,vz)||1))
+      c.save();c.translate(W/2+vx*f,H/2+vz*f);c.rotate(Math.PI/4)
+      c.lineWidth=4;c.fillStyle='#ffcf21';c.strokeStyle='#252337'
+      c.fillRect(-10,-10,20,20);c.strokeRect(-10,-10,20,20);c.restore()
     }
     // Other players in their jacket colour. The minimap labels the nearest few and puts far ones on the rim.
     let n=0,labels=0
@@ -321,7 +330,7 @@ export function hud(w,city,plugins){
       $('reason').textContent=pursuit(w.wanted,w.crime)
       const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''
       if($('boost').textContent!==boostText){$('boost').textContent=boostText;$('boost').hidden=!boost}
-      $('mode').textContent=w.game?.manifest.name||'Free roam'
+      $('mode').textContent=w.game?.manifest.name||(p.changing?'P · '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Free roam')
       $('light').style.background=net.online?'#59f7ac':'#ff7166'
       $('online').textContent=net.online?(net.players.length||1)+' online':'Reconnecting'
       const pos=center(),tile=city.current(pos.x,pos.z)

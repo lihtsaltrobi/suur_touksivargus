@@ -25,6 +25,9 @@ The city clock next to the player count starts at noon when the first player con
 | Drag, arrow keys | Turn and look without capturing the cursor. Drag also works on touchscreens. |
 | Click while captured, R | Fire a game shot, buy 30 rounds for €10. If capture is unavailable, click to fire after the first attempt. |
 | Space | Jump. Face a wall and hold Space to climb and step onto the roof. Release and tap again for a wall jump. |
+| P | Toggle peaceful city play. A five-second countdown is cancelled by exchanging shots. Minigames keep their own rules. |
+| J / X | Accept a courier job, collect or deliver at the yellow diamond with J. X cancels in town. Train travel is allowed. |
+| U | Stop in the green Turbo 62 bay by the office and buy 35% more acceleration for €75. The upgrade stays with the car in this session. |
 | E | Interact, mount, dismount, take the train or join a marker |
 | F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
 | T | Face a nearby wall on foot, edit the graffiti text and colour, then press Enter or Spray. Esc cancels. |

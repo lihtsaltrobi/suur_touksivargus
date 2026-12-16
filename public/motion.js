@@ -23,7 +23,7 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
     const drag=(braking?spec.brake||10:1.1+.003*v*v)*(2-surface)
     v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*drag)
   }else{
-    v+=throttle*spec.accel*surface*dt*(1-.48*Math.abs(v)/limit)
+    v+=throttle*spec.accel*(p.turbo?1.35:1)*surface*dt*(1-.48*Math.abs(v)/limit)
     if(Math.abs(v)>limit)v=Math.sign(v)*Math.max(limit,Math.abs(v)-dt*6)
   }
   if(!braking&&Math.abs(v)>.2)v-=9.81*dt*clamp(grade,-.4,.4)

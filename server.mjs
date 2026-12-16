@@ -85,6 +85,7 @@ sockets.on('connection',s=>{
     let m
     try{m=JSON.parse(raw)}catch{return}
     if(!m || typeof m!=='object')return
+    if(m.toggleChill===true&&p.room==='city'&&!p.changing)p.changing=now+5000
     if(m.pos){
       const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
       if(!['city',...plugins].includes(r)||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
@@ -111,10 +112,10 @@ sockets.on('connection',s=>{
     }
     // Derive direction and force from the same position snapshot used for
     // movement. A report cannot select a distant player or override the impulse.
-    if(m.contact&&m.pos&&p.room==='city'&&p.ride&&now>=nextContact){
+    if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=nextContact){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
-      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.ride&&now-(q.fall||0)>=1650)
+      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.ride&&now-(q.fall||0)>=1650)
       if(target&&[target.x,target.y,target.z].every(Number.isFinite)){
         const hit=contact({...p,speed:m.pos.speed},target,.4)
         if(hit){
@@ -134,6 +135,12 @@ sockets.on('connection',s=>{
         all({key:p.room,state,by:id,seq:m.seq})
       }else send(s,{key:p.room,state,retry:m.seq})
     }
+    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit)){
+      const target=m.event.hit&&[...peers.values()].find(q=>q.id===m.event.hit&&q.room==='city')
+      if(p.chill||target?.chill)return
+      if(p.changing)p.changing=0
+      if(target?.changing)target.changing=0
+    }
     if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && (!m.event.trace||Array.isArray(m.event.trace)&&m.event.trace.length===6&&m.event.trace.every(Number.isFinite)))all({event:m.event,by:id,key:p.room})
   })
   s.on('close',()=>{peers.delete(s);if(!peers.size)rooms.clear()})
@@ -144,5 +151,11 @@ setInterval(()=>{
     else{s.alive=false;s.ping()}
   }
 },30000).unref()
-setInterval(()=>{if(peers.size)all({players:[...peers.values()],time:Date.now()})},66).unref()
+setInterval(()=>{
+  const time=Date.now()
+  for(const p of peers.values())if(p.changing&&time>=p.changing){
+    p.chill=!p.chill;p.changing=0
+  }
+  if(peers.size)all({players:[...peers.values()],time})
+},66).unref()
 server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>console.log('Suur Tõuksivargus • http://localhost:'+server.address().port))
