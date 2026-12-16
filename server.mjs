@@ -19,7 +19,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {moves,judge,reach,validAct,lagSlack} from './public/fists.js'
-import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard} from './server/state.mjs'
+import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
@@ -146,6 +146,7 @@ sockets.on('connection',s=>{
         heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
         safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
         rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label
+        pet:petOf(m.pos.pet,{room:r,ride,x,z},!!seatOf(m.pos)),
         // B916: when the sender took this snapshot, in synced server time, for interpolation.
         t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,

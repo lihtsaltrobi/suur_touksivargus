@@ -16,18 +16,27 @@ export function animalKind(seed){
 }
 
 // Builds one animal facing -z, like the people. userData.animate(phase) bobs
-// the legs while it walks.
-export function animal(g,kind,seed=0){
-  const k=kinds[kind],[bl,bh,bd]=k.body,colour=k.colours[seed%k.colours.length]
-  const o=group(g),y=k.legs+bh/2
+// the legs while it walks. A pet's breed (B855, pet-rules.js) sets coat, patch, ears and tail.
+export function animal(g,kind,seed=0,breed){
+  const k=kinds[kind],[bl,bh,bd]=k.body,colour=breed?.colour??k.colours[seed%k.colours.length]
+  const o=group(g),y=k.legs+bh/2,ears=breed?.ears??k.ears
   box(o,colour,0,y,0,bd,bh,bl)
   orb(o,colour,0,y+bh*.45,-bl/2-k.head*.4,k.head,k.head,k.head)
-  if(k.ears==='long'){
+  if(breed){
+    // Chest and muzzle in the patch colour.
+    box(o,breed.patch,0,y-bh*.1,-bl/2-.005,bd*.8,bh*.7,.08)
+    box(o,breed.patch,0,y+bh*.35,-bl/2-k.head*.85,k.head*.5,k.head*.4,k.head*.3)
+  }
+  if(ears==='floppy'){
+    for(const d of [-1,1])box(o,colour,d*k.head*.52,y+bh*.45,-bl/2-k.head*.4,.05,k.head*.8,.09)
+  }else if(ears==='small'){
+    for(const d of [-1,1])box(o,colour,d*k.head*.45,y+bh*.45+k.head*.75,-bl/2-k.head*.4,.04,.04,.04)
+  }else if(ears==='long'){
     for(const d of [-1,1])box(o,colour,d*k.head*.4,y+bh*.45+k.head*1.1,-bl/2-k.head*.4,.05,k.head*1.4,.04)
-  }else if(k.ears){
+  }else if(ears){
     for(const d of [-1,1])box(o,colour,d*k.head*.5,y+bh*.45+k.head*.9,-bl/2-k.head*.4,.05,.07,.04)
   }
-  const [tw,tl]=k.tail
+  const tw=k.tail[0],tl=k.tail[1]*(breed?.tail??1)
   const tail=cyl(o,colour,0,y+bh*.4,bl/2+tl/2,tw,tl,tw);tail.rotation.x=Math.PI/2-.5
   const legs=[-1,1].flatMap(side=>[-1,1].map(end=>{
     const leg=group(o,side*bd*.35,k.legs,end*bl*.35)
@@ -40,6 +49,7 @@ export function animal(g,kind,seed=0){
     o.position.y=o.userData.ground+Math.abs(Math.sin(phase))*(kind==='hare'?.18:.03)
   }
   o.userData.ground=0
+  if(breed)o.scale.set(breed.size,breed.size,breed.size*(breed.long||1))
   return o
 }
 

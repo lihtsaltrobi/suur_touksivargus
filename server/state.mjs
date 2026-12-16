@@ -7,6 +7,9 @@ import {validRep} from '../public/stats-rules.js'
 export {validRep}
 import {validWealth,ranking} from '../public/bank-rules.js'
 export {validWealth}
+import {syncedPet} from '../public/pet-rules.js'
+// B855: a walked pet, on foot in the city near its owner; the name is cleaned like player names.
+export const petOf=(v,q,seated)=>seated?undefined:syncedPet(v,q)
 import {cityItem,dropKinds,respawn,dropLife,cityReach,dropReach} from '../public/pickup-rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.
