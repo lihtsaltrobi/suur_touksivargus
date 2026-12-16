@@ -1,0 +1,29 @@
+import {inside} from './city.js'
+
+// Sideways camera offset per metre of camera distance that puts the character on
+// the left third line of the frame. Capped so an ultrawide window stays close.
+export const frameShoulder=(fov,aspect)=>Math.min(.36,Math.tan(fov*Math.PI/360)*aspect/3)
+
+// How far the camera can move to the right of the character before meeting a wall.
+export function measureRoom(p,yaw,reach,height,walls){
+  const x=Math.cos(yaw),z=-Math.sin(yaw)
+  for(let u=.08;u<reach;u+=.08){
+    if(walls.some(b=>b.h>height&&inside(b,p.x+x*u,p.z+z*u,.16)))return u-.08
+  }
+  return reach
+}
+
+// Sideways distance from the line under the crosshair, which runs parallel to the
+// facing direction (dx, dz), side metres to the right of the character.
+export const missDistance=(u,v,dx,dz,side)=>Math.abs(u*dz-v*dx+side)
+
+// End of a shot fired from the character towards the point under the crosshair.
+// Without a target the crosshair line first finds the wall the player is looking at.
+export function traceShot(p,dx,dz,side,length,slope,walls,target){
+  const blocked=(d,s)=>walls.some(b=>b.h>p.y+1.25+d*slope&&inside(b,p.x+d*dx-s*dz,p.z+d*dz+s*dx,.01))
+  if(!target)for(let d=.4;d<length;d+=.22)if(blocked(d,side)){length=d;break}
+  let end=length,hit=!!target
+  for(let d=.4;d<length;d+=.22)if(blocked(d,side*d/length)){end=d;hit=false;break}
+  const s=side*end/length
+  return {x:p.x+end*dx-s*dz,y:p.y+1.25+slope*end,z:p.z+end*dz+s*dx,hit}
+}

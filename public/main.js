@@ -6,6 +6,7 @@ import {nearby,arrival} from './rail.js'
 import {DRINKS,moveSpeed,drinkUntil} from './boost.js'
 import {contact,offRoad} from './motion.js'
 import {drive,enclosed,tumble,vehicles,slide,stride} from './physics.js'
+import {frameShoulder,measureRoom,missDistance,traceShot} from './shoulder.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {wallSpot,paintWalls} from './graffiti.js'
@@ -60,6 +61,8 @@ const net=connect(p,receive,receiveContact,toast)
 const drawTags=paintWalls(outside,net)
 const keys=new Set(),actors=new Map(),parked=new Map(),blocks=new Map()
 let walls=[],rides=[],officers=[],rideId='',held='',vy=0,grounded=true,air=0,pitch=.126,wall=null,kick=0,elapsed=0,lastShot=-1,action
+// Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
+let shoulder=.135,aimSide=0
 const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 const w={outside,p,stats,boostUntil:0,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
@@ -171,16 +174,15 @@ function shoot(){
   for(const q of targets){
     if(!q)continue
     const u=q.x-p.x,v=q.z-p.z,d=u*dx+v*dz
-    if(d>0&&d<length&&Math.abs(u*dz-v*dx)<.76+d*.035&&Math.abs(q.y-p.y+(pitch-.126)*d)<3.2){target=q;length=d}
+    if(d>0&&d<length&&missDistance(u,v,dx,dz,aimSide)<.76+d*.035&&Math.abs(q.y-p.y+(pitch-.126)*d)<3.2){target=q;length=d}
   }
   const aim=p.y+1.25-(pitch-.126)*length
   const head=target?.id!=null&&headshot(aim-target.y)
   const endY=target?target.y+(head?1.72:1):aim
   const slope=(endY-p.y-1.25)/length
-  for(let d=.4;d<length;d+=.22){
-    if(walls.some(b=>b.h>p.y+1.25+d*slope&&inside(b,p.x+d*dx,p.z+d*dz,.01))){length=d;target=null;break}
-  }
-  const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,p.x+dx*length,p.y+1.25+slope*length,p.z+dz*length]
+  const end=traceShot(p,dx,dz,aimSide,length,slope,walls,target)
+  if(!end.hit)target=null
+  const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,end.x,end.y,end.z]
   trace(...ray);net.emit({trace:ray,hit:target?.id,head})
   if(target?.id)toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
@@ -710,7 +712,7 @@ canvas.oncontextmenu=e=>e.preventDefault()
 const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
 const dayFog=new T.Color(0xceebf6),twilightFog=new T.Color(0xd69591)
 const twilightSun=new T.Color(0xffad74)
-function view(minutes){
+function view(minutes,dt){
   const day=w.game?1:daylightAt(minutes)
   const twilight=4*day*(1-day)
   const light=.05+.95*day
@@ -725,7 +727,11 @@ function view(minutes){
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   let d=enclosed(p.ride)?7.7:3.79
   const height=p.y+(enclosed(p.ride)?1.65:1.63)
-  const shoulder=enclosed(p.ride)?0:.135
+  // On foot the character stands on the left third and the crosshair stays clear.
+  // A wall on the right holds the camera in at once. It eases back out.
+  const full=enclosed(p.ride)?0:p.ride?.135:frameShoulder(camera.fov,camera.aspect)
+  shoulder+=(full-shoulder)*(1-Math.exp(-dt*6))
+  shoulder=Math.min(shoulder,measureRoom(p,yaw,shoulder*d,height,walls)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   for(let u=.25;u<d;u+=.16){
     if(walls.some(b=>b.h>height+u*Math.tan(pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16))){d=Math.max(.24,u-.18);break}
@@ -736,6 +742,7 @@ function view(minutes){
   camera.rotation.set(-pitch,yaw,0,'YXZ')
   // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.
   if(w.game?.manifest.firstPerson&&!p.ride){d=0;camera.position.set(p.x,p.y+1.6,p.z);camera.rotation.set(-Math.atan(pitch-.126)-.029,yaw,0,'YXZ')}
+  aimSide=p.ride?0:shoulder*d
   actors.get('me').visible=d>1.03
 }
 let last=performance.now(),nextUI=0
@@ -749,7 +756,7 @@ function loop(now){
   if(w.game)objective=w.game.tick?.(dt)||'X · Return to Tallinn'
   else interact()
   const minutes=cityMinutes(net.now(),net.epoch)
-  police(dt);ambulance(dt);tidyBodies();syncActors();view(minutes)
+  police(dt);ambulance(dt);tidyBodies();syncActors();view(minutes,dt)
   if(elapsed>=nextUI){
     if(!w.game)drawTags(p,walls)
     ui.update(action?[action.key,action.label]:null,objective,minutes)
