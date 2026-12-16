@@ -109,7 +109,9 @@ await a.keyboard.press('e')
 await a.waitForFunction(()=>!test.w.p.ride)
 await b.waitForFunction(()=>[...test.parked.values()].some(o=>o.wear>0))
 console.log('Crashed, parked and shared damaged car')
-for(const id of ['arena','home','horse','blocks','skate']){
+const cash=()=>Promise.all([a,b].map(page=>page.evaluate(()=>test.w.stats.money))).then(([x,y])=>x+y)
+for(const id of ['arena','home','horse','blocks','skate','poker']){
+  const before=await cash()
   for(const page of [a,b]){
     await page.evaluate(id=>{
       const [x,z]=test.plugins.find(g=>g.id===id).manifest.at
@@ -146,6 +148,17 @@ for(const id of ['arena','home','horse','blocks','skate']){
     await b.waitForFunction(()=>test.w.state.b0?.t&&!test.w.state.b0.o&&test.w.solids.at(-10).z<3)
     const z=await b.evaluate(()=>test.w.state.b0.z)
     await a.waitForFunction(z=>test.w.solids.at(-10).z===z,z)
+  }else if(id==='poker'){
+    // Both buy in and a heads-up hand starts. The player on turn calls and the other sees it.
+    // A leaves mid-hand: the blind stays in the pot, B wins it, and both cash out the rest.
+    const ids=await Promise.all([a,b].map(page=>page.evaluate(()=>test.w.net.id)))
+    await a.waitForFunction(ids=>{const h=test.w.state.g?.h;return h?.st===0&&h.order.length===2&&ids.every(id=>h.order.some(s=>h.p[s].id===id))},ids,{timeout:60000})
+    const seat=await a.evaluate(()=>test.w.state.g.h.turn)
+    const [actor,other]=await a.evaluate(s=>test.w.state.g.h.p[s].id===test.w.net.id,seat)?[a,b]:[b,a]
+    await actor.keyboard.press('f')
+    await other.waitForFunction(s=>test.w.state.g.h.st>0||test.w.state.g.h.p[s].ok===1,seat)
+    await a.keyboard.press('x')
+    await b.waitForFunction(id=>!Object.values(test.w.state.g.seats).some(s=>s.id===id)&&test.w.state.g.h.st===4,ids[0])
   }else{
     await a.keyboard.press('e')
     await a.waitForFunction(()=>test.w.state.owner===test.w.net.id)
@@ -156,6 +169,7 @@ for(const id of ['arena','home','horse','blocks','skate']){
     await page.keyboard.press('x')
     await page.waitForFunction(()=>test.w.p.room==='city'&&test.w.distance(test.w.back)<.01)
   }
+  if(id==='poker')assert.equal(await cash(),before,'poker chips go back to the players')
   console.log(id+' joined, interacted, returned')
 }
 assert.equal(await a.evaluate(()=>test.w.stats.ammo),89)

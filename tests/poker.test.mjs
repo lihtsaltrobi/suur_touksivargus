@@ -1,0 +1,161 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {rank,pots,split,sit,start,act,leave,timeout,legal,hole,board,free,botMove,shuffle,empty,BB,SB,TURN} from '../public/plugins/poker/rules.js'
+
+const r=s=>rank(s.split(' '))
+// A deck string that deals the given hole cards in seat order, then the board, then the rest.
+function rig(holes,flop){
+  const fixed=[...holes.flatMap(h=>h.split(' '))]
+  while(fixed.length<12)fixed.push(null)
+  fixed.push(...flop.split(' '))
+  const rest=shuffle(()=>0).match(/../g).filter(c=>!fixed.includes(c))
+  return fixed.map(c=>c||rest.shift()).concat(rest).join('')
+}
+const chips=g=>Object.values(g.seats).reduce((n,s)=>n+s.s,0)+(g.h&&g.h.st<4?Object.values(g.h.p).reduce((n,p)=>n+p.in,0):0)
+function table(stacks){
+  let g=empty()
+  stacks.forEach((s,i)=>{if(s!=null)g=sit(g,i,100+i,s,0)})
+  return g
+}
+
+test('hand categories and kickers',()=>{
+  assert.equal(r('Ah 2c 3d 4s 5h 9c Kd').name,'Straight')
+  assert.ok(r('2h 3c 4d 5s 6h').score>r('Ah 2c 3d 4s 5h').score,'six-high beats the wheel')
+  assert.ok(r('Ah 2c 3d 4s 5h').score>r('Ah Ac Kd Ks Qh').score,'wheel beats two pair')
+  assert.equal(r('Ah 2h 3h 4h 5h Kc Kd').name,'Straight flush')
+  assert.equal(r('Kh Kc Kd 2s 2h 9h 7h').name,'Full house')
+  assert.ok(r('Kh Kc Kd 2s 2h').score>r('Ah Qh 9h 7h 3h').score,'full house beats flush')
+  assert.ok(r('Ah Qh 9h 7h 3h').score>r('Kd Qd Jd Td 9c').score,'flush beats straight')
+  assert.ok(r('Ah Ad 9c 7s 3h').score>r('Ah Ad 9c 6s 3h').score,'pair kicker decides')
+  assert.ok(r('Kh Kd 4c 4s Ah').score>r('Kh Kd 4c 4s Qh').score,'two pair kicker decides')
+  assert.ok(r('Kh Kd Kc 4s 4h').score>r('Qh Qd Qc As Ah').score,'trips rank before pair in a full house')
+  assert.equal(r('Ah Kd 7c 5s 2h').name,'High card')
+  assert.equal(r('Ah Ad Ac As 2h 2d 2c').name,'Four of a kind')
+  assert.equal(r('Ah Kh 2c 3c 4c 5c 6c').name,'Straight flush')
+  assert.equal(r('Ts Js Qs Ks As 9s 8s').score,r('Td Jd Qd Kd Ad').score,'suits do not matter')
+  // Board plays: both players hold low cards under a royal-looking straight on the board.
+  assert.equal(r('2c 3d Ts Jh Qd Kc Ah').score,r('4c 5d Ts Jh Qd Kc Ah').score)
+})
+
+test('side pots with several all-ins and folded money',()=>{
+  // A all-in 20, B all-in 50, C and D 100 each, D folded.
+  const list=pots({0:20,1:50,2:100,3:100},[0,1,2])
+  assert.deepEqual(list,[{amount:80,seats:[0,1,2]},{amount:90,seats:[1,2]},{amount:100,seats:[2]}])
+  // Folded money above the highest live stake joins the last pot.
+  assert.deepEqual(pots({0:30,1:100},[0]),[{amount:130,seats:[0]}])
+  const win=split(list,{0:9,1:5,2:1},[0,1,2])
+  assert.deepEqual(win,{0:80,1:90,2:100})
+})
+
+test('split pots and odd chips go clockwise from the button',()=>{
+  const win=split([{amount:25,seats:[1,3,4]}],{1:7,3:7,4:2},[3,4,1])
+  assert.deepEqual(win,{3:13,1:12})
+  assert.deepEqual(split([{amount:31,seats:[0,1,2]}],{0:1,1:1,2:1},[2,0,1]),{2:11,0:10,1:10})
+})
+
+test('heads-up hand: blinds, order, streets, showdown, chips conserved',()=>{
+  let g=table([100,100])
+  g=start(g,rig(['As Ah','Kd Kc'],'2c 7d 9h Js 3s'),1000)
+  const h=g.h
+  assert.equal(h.btn,0)
+  assert.equal(h.p[0].bet,SB);assert.equal(h.p[1].bet,BB)
+  assert.equal(h.turn,0,'button posts the small blind and acts first preflop')
+  assert.deepEqual(hole(h,0),['As','Ah'])
+  assert.equal(legal(g,0).toCall,5)
+  assert.deepEqual(legal(g,0).sizes,[20,30,100])
+  g=act(g,0,'call',0,1100)
+  assert.equal(g.h.turn,1,'big blind has the option')
+  assert.equal(act(g,0,'call',0,1100),null,'out of turn')
+  g=act(g,1,'call',0,1200)
+  assert.equal(g.h.st,1);assert.equal(g.h.b,3);assert.equal(g.h.turn,1,'big blind acts first after the flop')
+  assert.deepEqual(board(g.h),['2c','7d','9h'])
+  g=act(g,1,'raise',10,1300)
+  assert.equal(g.h.cur,10)
+  g=act(g,0,'raise',30,1400)
+  assert.equal(g.h.min,20)
+  g=act(g,1,'call',0,1500)
+  assert.equal(g.h.st,2)
+  for(const st of [2,3]){g=act(g,1,'call',0,1600);g=act(g,0,'call',0,1700)}
+  assert.equal(g.h.st,4)
+  assert.deepEqual(g.h.end.win,{0:80})
+  assert.deepEqual(g.h.end.show,[0,1])
+  assert.equal(chips(g),200)
+  assert.equal(g.seats[0].s,140)
+  // Next hand: the button moves.
+  g=start(g,shuffle(),2000)
+  assert.equal(g.h.btn,1)
+})
+
+test('three players with all-ins build side pots and conserve chips',()=>{
+  let g=table([30,60,200])
+  // Button 0, small blind 1, big blind 2, seat 0 acts first.
+  g=start(g,rig(['As Ah','Kd Kc','Qs Qh'],'2c 7d 9h Js 3s'),0)
+  assert.equal(g.h.turn,0)
+  g=act(g,0,'raise',30,1)
+  assert.equal(g.h.p[0].a,1)
+  g=act(g,1,'raise',60,2)
+  g=act(g,2,'call',0,3)
+  assert.equal(g.h.st,4,'everyone but one is all-in: the board runs out')
+  assert.deepEqual(g.h.end.win,{0:90,1:60})
+  assert.equal(g.seats[2].s,140)
+  assert.equal(chips(g),290)
+})
+
+test('split pot with a board straight',()=>{
+  let g=table([100,100])
+  g=start(g,rig(['2c 3d','4c 2d'],'Ts Jh Qd Kc Ah'),0)
+  g=act(g,0,'call',0,1)
+  while(g.h.st<4)g=act(g,g.h.turn,'call',0,2)
+  assert.deepEqual(g.h.end.win,{0:10,1:10})
+})
+
+test('fold, leaving mid-hand, timeouts and seats reserved for the running hand',()=>{
+  let g=table([100,100,100])
+  g=start(g,shuffle(),0)
+  assert.equal(g.h.turn,0)
+  assert.deepEqual(free(g),[3,4,5])
+  assert.equal(sit(g,1,9,100,0),null,'taken seat')
+  // Seat 2 (big blind) leaves while seat 0 is on turn: its blind stays in the pot.
+  g=leave(g,2,10)
+  assert.equal(g.seats[2],undefined)
+  assert.equal(g.h.p[2].f,1)
+  assert.deepEqual(free(g),[3,4,5],'the leaver\'s seat stays reserved')
+  assert.equal(timeout(g,TURN-1),null)
+  g=timeout(g,TURN)
+  assert.equal(g.h.p[0].f,1,'idle player facing a bet folds')
+  assert.equal(g.h.st,4)
+  assert.deepEqual(g.h.end.win,{1:15})
+  assert.equal(g.seats[1].s,110)
+  assert.equal(chips(g)+90,300,'the leaver takes the 90 behind, the blind stays in the pot')
+  // The player on turn leaving advances the hand. Checking players time out to a check.
+  g=table([100,100])
+  g=start(g,shuffle(),0)
+  g=act(g,0,'call',0,1)
+  g=timeout(g,1+TURN)
+  assert.equal(g.h.st,1,'big blind checked on timeout')
+  g=leave(g,g.h.turn,5)
+  assert.equal(g.h.st,4)
+  assert.deepEqual(g.h.end.win,{0:20})
+})
+
+test('a short big blind and bots always make legal moves',()=>{
+  let g=table([100,4])
+  g=start(g,shuffle(),0)
+  assert.equal(g.h.p[1].a,1)
+  assert.equal(g.h.st,4,'nobody left to bet against: the board runs out')
+  assert.equal(chips(g),104)
+  let seed=7
+  const rand=()=>(seed=seed*16807%2147483647)/2147483647
+  for(let n=0;n<15;n++){
+    g=table([100,100,100])
+    g=start(g,shuffle(rand),0)
+    let guard=0
+    while(g.h.st<4&&guard++<60){
+      const move=botMove(g,g.h.turn,rand)
+      g=act(g,g.h.turn,...move,1)
+      assert.ok(g)
+    }
+    assert.equal(g.h.st,4)
+    assert.equal(chips(g),300)
+  }
+})

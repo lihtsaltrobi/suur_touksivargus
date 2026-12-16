@@ -29,6 +29,7 @@ The city clock next to the player count starts at noon when the first player con
 | G | Tumble and get up on foot in the city. Hard landings and two-wheeler crashes can also knock you down. |
 | C, M, H | Jacket picker, map, controls. Drag the map to pan and scroll to zoom. |
 | F, E in Klotsisõda | Grab or release a block, shove the held block |
+| F, E, T, Q in Pokker | Check or call, raise, change the raise size, fold |
 | X | Leave a minigame |
 
 The office has a blue car, orange van and red motorcycle. Use W to accelerate, S to slow down and reverse, A/D to steer and Space to brake. The mouse looks around the vehicle. Steering responds to speed, and coasting depends on the slope. A slow contact nudges a walker, while a faster impact can knock them over. This is a simplified game simulation. Street traffic and pedestrians are simulated locally, with impact events relayed to nearby players. A fast collision damages a car or van. Three damage points disable it. Dismount and use E beside the wreck to pay €15 for repairs. Damage stays with a parked vehicle in the shared room.
@@ -37,13 +38,14 @@ Opening the map, jacket picker or controls releases the mouse. Click the game ag
 
 Graffiti is public. Each inscription stays up for seven game days (56 minutes, even when nobody is online). Up to 256 marks can coexist. Each is limited to 32 characters and the spray recharges in ten seconds. Locally, the server stores marks in memory by default. To keep them across restarts, set GRAFFITI_DB to a writable SQLite file outside the public directory.
 
-## Five plugins
+## Six plugins
 
 - **Depot 62** has red and blue teams, 60-second rounds, cover and a solo bot. A knockout ends the round.
 - **Korter** is a shared apartment. Q cycles through a bed, table, sofa, partition, bookshelf and plant. T rotates and F places on the half-metre grid. Green means the position is free. Face a nearby object and press B to select it, then F to move it for free, B to cancel or Delete to remove it. E uses a bed, table or sofa. U spends €40 to expand the apartment, up to three times. The layout lasts until the server restarts or the last player disconnects.
 - **Viis miinust** starts at the orange marker. E picks up the ball. Face the hoop and release F when the power reaches the displayed distance. The next player must repeat a successful shot from the gold spot. Five misses under challenge reset the game. Solo practice counts every miss.
 - **Rulahoov** starts at the turquoise marker. W pushes, S brakes or reverses and A/D steer. Jump with Space or ride fast over the striped ramp. In the air, Q kickflips and F spins the board. Chain both early for double points. Land before a trick finishes or hit a wall midair and you lose the combo. The first skater to 2,000 points wins the round.
 - **Klotsisõda** is a 1v1 arena with ten yellow blocks. F grabs a block and drags it in front of you, and F again lets go. E shoves it across the floor. A shove with a run-up that stops against an enemy costs them 25 health. Blocks stop shots and movement, and you can climb onto them. A knockout scores a point and resets the arena. The first team to five wins €40. Solo play adds a patrolling bot.
+- **Pokker** is a no-limit Texas hold'em table for two to six players at the green marker. Entering buys in with €100 of your money, or all of it if you have less. Blinds are €5 and €10 and the dealer button moves each hand. On your turn F checks or calls, E raises, T switches the raise between minimum, pot and all-in, and Q folds. After 20 seconds an idle player checks or folds. Side pots and split pots are paid at showdown. X cashes out the chips in front of you. Chips you have already bet stay in the pot, and a player who disconnects folds after three seconds. A lone player gets two bots after a few seconds, and they leave when a second player sits down. Cards live in shared room state, so the table works on trust like the rest of the game.
 
 ## World data and limits
 
@@ -77,6 +79,6 @@ The engine owns the return position and disposes the room root. Use art.js helpe
 
 ## Verification
 
-Run `node --test tests/*.test.mjs` for coordinates, extracts, map proxies, terrain seams and multiplayer. The two-browser check is `node tests/check.mjs` with Playwright and its Chromium available to the test environment. PLAYWRIGHT can point to an existing package. It starts and stops an isolated loopback server and uses offline data unless LIVE=1. It checks friends, scooter and car use, all five rooms, shared resources, office access, crate placement, the map and tile eviction. It uses test-only positioning to move between checkpoints.
+Run `node --test tests/*.test.mjs` for coordinates, extracts, map proxies, terrain seams and multiplayer. The two-browser check is `node tests/check.mjs` with Playwright and its Chromium available to the test environment. PLAYWRIGHT can point to an existing package. It starts and stops an isolated loopback server and uses offline data unless LIVE=1. It checks friends, scooter and car use, all six rooms, shared resources, office access, crate placement, the map and tile eviction. It uses test-only positioning to move between checkpoints.
 
 Three.js r182 and ws 8.22.2 are vendored under their MIT licences. DM Sans is bundled under the SIL Open Font License. Notices are in public/vendor and server/ws.
