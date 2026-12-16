@@ -7,7 +7,7 @@ import {data} from './server/geo.mjs'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
-import {bounded,validState} from './server/state.mjs'
+import {bounded,validState,playerName} from './server/state.mjs'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -56,7 +56,7 @@ function room(key){
 }
 sockets.on('connection',s=>{
   const id=++serial
-  const p={id,room:'city',x:0,y:0,z:0,a:0,look:0}
+  const p={id,room:'city',x:0,y:0,z:0,a:0,look:0,name:''}
   if(!peers.size)epoch=Date.now()
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
@@ -73,9 +73,9 @@ sockets.on('connection',s=>{
     try{m=JSON.parse(raw)}catch{return}
     if(!m || typeof m!=='object')return
     if(m.pos){
-      const {room:r,x,y,z,a,look,ride,carry,moving}=m.pos
+      const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
       if(!['city',...plugins].includes(r)||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
-      Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:['Bolt','Car'].includes(ride)?ride:'',carry:!!carry,moving:!!moving})
+      Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:['Bolt','Car'].includes(ride)?ride:'',carry:!!carry,moving:!!moving,name:playerName(name)})
     }
     if(m.change && typeof m.change==='object'){
       const state=room(p.room)

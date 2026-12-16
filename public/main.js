@@ -55,6 +55,7 @@ const w={outside,p,stats,net,toast,keys,scene,root:outside,game:null,wanted:0,ba
   prompt(key,label,fn){action={key,label,fn}},
   wall(x,z,width,depth,h,c){box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});vy=kick=0;pitch=.126},
+  name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}
 const ui=hud(w,town,plugins)
 function enter(game){
@@ -109,7 +110,7 @@ function shoot(){
   }
   const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,p.x+dx*length,p.y+1.25+slope*length,p.z+dz*length]
   trace(...ray);net.emit({trace:ray,hit:target?.id})
-  if(target?.id)toast('Hit · P'+target.id)
+  if(target?.id)toast('Hit · '+w.name(target.id))
   else if(target&&w.game)w.game.hitBot?.()
   else if(target&&officer){dispose(officer);officer=null;stats.money+=3}
 }
@@ -119,7 +120,7 @@ function syncActors(){
     const id=q===p?'me':q.id
     online.add(id)
     let o=actors.get(id)
-    const style=[q.look,q.ride,q.carry].join(',')
+    const label=q===p?'':q.name||'P'+id,style=[q.look,q.ride,q.carry,label].join(',')
     if(o?.style!==style){
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
@@ -129,7 +130,8 @@ function syncActors(){
         o.body.position.y=q.ride?.23:0
       }
       if(q.carry)crate(o).position.set(0,.76,-.88)
-      if(q!==p)sign(o,'P'+id,0,2.62,0,1.1,.5,'#122c43','#75ffec',true)
+      // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
+      if(label)sign(o,label,0,2.62,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
       o.position.set(q.x,q.y,q.z)
     }
     o.rotation.y=q.a
