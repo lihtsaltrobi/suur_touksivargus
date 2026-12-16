@@ -74,8 +74,9 @@ export function carPath(legs,lane){
   return points
 }
 // A walker keeps to one pavement and simply turns around at both ends.
-export function walkerPath(legs){
-  const side=leg=>-(leg.width/2+.65),points=[]
+// extra moves the path further from the road, for animals near the walls.
+export function walkerPath(legs,extra=0){
+  const side=leg=>-(leg.width/2+.65+extra),points=[]
   for(const leg of legs)points.push(beside(leg,0,side(leg)),beside(leg,leg.len,side(leg)))
   for(const leg of legs.map(reverse).reverse())points.push(beside(leg,0,-side(leg)),beside(leg,leg.len,-side(leg)))
   points.push(points[0])
