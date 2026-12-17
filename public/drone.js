@@ -1,4 +1,4 @@
-import {T,group,box,cyl,orb,ink,dispose} from './art.js'
+import {T,group,box,cyl,orb,ink,dispose,bake} from './art.js'
 import {drone} from './weapons.js'
 import {landing} from './grenade.js'
 
@@ -35,14 +35,25 @@ export function stepDrone(d,{forward=0,side=0,rise=0},dt,home,ground,blocked){
 function model(root){
   const o=group(root),rotors=[]
   box(o,ink,0,0,0,.42,.16,.56);box(o,0xd5262b,0,.09,.02,.26,.04,.4)
-  orb(o,0x9adfff,0,-.06,-.3,.16,.16,.16)
+  cyl(o,0x52667e,0,-.063,-.302,.204,.128,.204).rotation.x=1.57
+  cyl(o,ink,0,-.063,-.376,.158,.029,.158).rotation.x=1.57
+  orb(o,0x9adfff,0,-.063,-.389,.108,.108,.074)
+  for(let i=-1;i<=1;i++)box(o,ink,0,.114,.054*i,.196,.013,.024)
   for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
     const arm=box(o,0x4b5160,x*.3,.03,z*.32,.07,.06,.5);arm.rotation.y=x*z*.75
     cyl(o,ink,x*.48,.08,z*.48,.1,.14,.1)
-    const rotor=group(o,x*.48,.17,z*.48);box(rotor,0xb9c2cc,0,0,0,.6,.02,.07)
-    rotors.push(rotor)
+    cyl(o,z<0?0x29f8b4:0xff3845,x*.48,.114,z*.48,.109,.037,.109)
+    box(o,ink,x*.186,-.127,z*.168,.036,.159,.041).rotation.z=x*.31
   }
   for(const x of [-1,1])box(o,ink,x*.2,-.2,0,.04,.04,.5)
+  bake(o,'drone-frame')
+  for(const x of [-1,1])for(const z of [-1,1]){
+    const rotor=group(o,x*.48,.17,z*.48)
+    box(rotor,0x72809b,0,0,0,.6,.02,.07)
+    for(const d of [-1,1])box(rotor,0xffc333,d*.262,.002,0,.064,.027,.074)
+    cyl(rotor,ink,0,0,0,.082,.062,.082)
+    rotors.push(bake(rotor,'drone-prop'))
+  }
   o.lamp=orb(o,0xff3040,0,-.02,.31,.1,.1,.1)
   o.rotors=rotors
   return o
@@ -135,7 +146,7 @@ export function drones({p,stats,net,root,toast,floor,walls,hits,others,refuse,th
         const vx=(o.position.x-x)/dt,vz=(o.position.z-z)/dt,sin=Math.sin(q.drone.a),cos=Math.cos(q.drone.a),g=1-Math.exp(-6*dt)
         o.rotation.x+=(clamp((vx*sin+vz*cos)*.025,-.4,.4)-o.rotation.x)*g
         o.rotation.z+=(clamp(-(vx*cos-vz*sin)*.025,-.4,.4)-o.rotation.z)*g
-        o.rotors.forEach((r,i)=>{r.rotation.y+=dt*(i%2?41:-41)})
+        o.rotors.forEach((r,i)=>{r.rotation.y+=dt*(i===1||i===2?41:-41)})
         o.lamp.visible=clock%1<.6
         near=Math.min(near,Math.hypot(o.position.x-p.x,o.position.y-p.y,o.position.z-p.z))
       }

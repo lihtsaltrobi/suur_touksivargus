@@ -73,8 +73,22 @@ function carriage(train){
   for(const d of [-1,1]){
     for(const i of [-5,-3.9,3.9,5])cyl(train,ink,i,.49,d*.92,.84,.19,.84).rotation.x=Math.PI/2
     box(train,orange,d*6.28,1.67,0,1.1,2.1,2.58).rotation.z=d*.22
-    box(train,glass,d*6.48,2.34,0,.2,1.16,2.44).rotation.z=d*.22
-    for(const side of [-1,1])box(train,white,d*6.96,1.16,side*.89,.12,.19,.45)
+    // Front glass follows the rake of the cab, outside the nose panel.
+    box(train,glass,d*6.721,2.27,0,.145,1.064,2.465).rotation.z=d*.22
+    box(train,ink,d*6.81,2.27,0,.045,1.066,.062).rotation.z=d*.22
+    box(train,ink,d*6.927,.823,0,.25,.325,2.623)
+    box(train,0x596378,d*7.064,.763,0,.22,.21,.56)
+    box(train,ink,d*4.44,.563,0,2.32,.314,2.057)
+    box(train,0xb7cbd4,d*3.93,3.54,0,2.53,.145,1.53)
+    for(const side of [-1,1]){
+      box(train,ink,d*3.617,2.284,side*1.371,5.301,1.23,.026)
+      box(train,0xb0d5df,d*3.514,2.655,side*1.407,4.432,.064,.021)
+      box(train,white,d*3.686,1.461,side*1.369,5.04,.119,.034)
+      box(train,0x444a5a,d*3.653,.745,side*1.364,5.07,.293,.051)
+      box(train,0xffc72b,d*.54,.715,side*1.42,1.04,.107,.116)
+      box(train,white,d*.151,1.368,side*1.424,.076,.385,.053)
+    }
+    for(const side of [-1,1])box(train,white,d*6.966,1.24,side*.89,.12,.19,.45)
     for(let i=0;i<3;i++)box(train,glass,d*(2+i*1.52),2.29,0,1.38,1.13,2.79)
     box(train,ink,d*.54,1.84,0,1.055,2.48,2.81)
     box(train,0x88c8df,d*.54,2.24,0,.84,1.35,2.85)

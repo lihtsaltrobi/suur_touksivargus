@@ -3,7 +3,8 @@
 // sinks, W/S tilt forward/back, A/D yaw. It lands only slowly and E steps out
 // on the ground. The pilot's snapshot carries p.heli (rotor and tilt) and the
 // shared city state key "heli" holds where it stands and who flies it.
-import {T,group,box,orb,cyl,sign,dispose,ink,white} from './art.js'
+import {group,box,cyl,dispose,white} from './art.js'
+import {airframe} from './airframe.js'
 import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -11,27 +12,11 @@ import {helipad,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
 import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof} from './game.js'
 
 const {keys,actors}=G
-const glass=new T.MeshStandardMaterial({color:0x9fdcff,transparent:true,opacity:.4,roughness:.2})
 const body=0x1d8a99,stripe=0xffc21a
-// The model's skids touch y=0 and its nose points at local -Z, like the vehicles.
+// Keep the skids on the ground and point the nose along local -Z.
 function model(root){
   const o=group(root),frame=group(o,0,1.43,0,Math.PI/2)
-  orb(frame,body,0,0,0,4.4,2.1,2.35)
-  orb(frame,body,1,.26,0,2.68,1.52,2.28).material=glass
-  box(frame,body,-3,.29,0,4,.46,.49)
-  box(frame,stripe,-1.2,-.2,0,2.6,.3,2.36)
-  box(frame,stripe,-4.7,.76,0,.71,1.58,.26).rotation.z=.28
-  for(const s of [-1,1]){
-    box(frame,ink,0,-1.36,s*.78,3.54,.12,.14)
-    for(const x of [-1,1])box(frame,ink,x,-1,s*.78,.13,.8,.14)
-  }
-  sign(frame,'KIIL',-1.6,.35,1.2,1.4,.42,'#1d8a99','#ffc21a')
-  box(frame,ink,0,1.1,0,.21,.94,.21)
-  const rotor=group(frame,0,1.57,0),tail=group(frame,-4.9,.9,.2)
-  for(const a of [0,Math.PI/2])box(rotor,ink,0,0,0,9,.07,.29).rotation.y=a
-  box(tail,ink,0,0,0,1.5,.16,.04)
-  cyl(frame,white,0,-.6,0,.3,.1,.3)
-  Object.assign(o,{frame,rotor,tail});o.name='Kopter Kiil K-2'
+  Object.assign(o,{frame,...airframe(frame,false)});o.name='Kopter Kiil K-2'
   return o
 }
 let parked,padMark,h=null,spinOut=0,bumped=0
@@ -100,7 +85,7 @@ function draw(dt){
   }
   parked.visible=show;padMark.visible=!w.game&&distance(helipad)<500
   if(padMark.visible)padMark.position.set(helipad.x,floor(helipad.x,helipad.z),helipad.z)
-  if(show){parked.position.set(s.x,s.y,s.z);parked.rotation.y=s.a;spinOut=Math.max(0,spinOut-dt/4);parked.rotor.rotation.y+=dt*spinOut*30}
+  if(show){parked.position.set(s.x,s.y,s.z);parked.rotation.y=s.a;spinOut=Math.max(0,spinOut-dt/4);parked.rotor.rotation.y+=dt*spinOut*30;parked.tail.rotation.z+=dt*spinOut*45}
   // Every pilot, this player included, sits in a craft drawn around the actor.
   let loud=0
   for(const q of [p,...w.others]){

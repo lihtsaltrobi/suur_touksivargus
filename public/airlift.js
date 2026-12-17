@@ -1,26 +1,11 @@
-import {box,orb,group,sign,dispose,ink,white} from './art.js'
+import {box,group,sign,dispose,ink,white} from './art.js'
 import {mapMarks} from './hud.js'
+import {airframe} from './airframe.js'
 const coral=0xef4e39
 
 function helicopter(g){
   const body=group(g)
-  orb(body,coral,0,0,0,4.4,2.1,2.35)
-  orb(body,0x36688b,1,.26,0,2.68,1.52,2.28)
-  box(body,coral,-3,.29,0,4,.46,.49)
-  box(body,white,-4.7,.76,0,.71,1.58,.26).rotation.z=.28
-  for(const s of [-1,1]){
-    box(body,ink,0,-1.36,s*.78,3.54,.12,.14)
-    for(const x of [-1,1])box(body,ink,x,-1,s*.78,.13,.8,.14)
-    box(body,white,-.5,0,s*1.14,.21,.9,.09)
-    box(body,white,-.5,0,s*1.14,.86,.21,.09)
-    // B889: PÄÄSTE on both sides and a blue beacon, unlike the teal player-flown Kiil K-2.
-    sign(body,'PÄÄSTE',-2.4,.3,s*1.2,1.8,.5,'#ffffff','#d94f38').rotation.y=s>0?0:Math.PI
-  }
-  orb(body,0x2f7fff,.4,1.3,0,.35,.3,.35)
-  box(body,ink,0,1.1,0,.21,.94,.21)
-  const rotor=group(body,0,1.57,0)
-  for(const a of [0,Math.PI/2])box(rotor,ink,0,0,0,9,.07,.29).rotation.y=a
-  return {body,rotor}
+  return {body,...airframe(body,true)}
 }
 
 export function airlift(w){
@@ -65,12 +50,12 @@ export function airlift(w){
     tick(now){
       radio.visible=!ready&&now>=next&&Math.hypot(p.x,p.z)<150
       for(let i=flights.length-1;i>=0;i--){
-        const {g,body,rotor,pack,start,mark}=flights[i],t=Math.max(0,(now-start)/1000)
+        const {g,body,rotor,tail,pack,start,mark}=flights[i],t=Math.max(0,(now-start)/1000)
         if(t>9){dispose(g);flights.splice(i,1);mapMarks.splice(mapMarks.indexOf(mark)>>>0,1);continue}
         mark.x=g.position.x+body.position.x
         const d=Math.min(t-3,0)+Math.max(t-5,0)
         body.position.set(d*12,12+d*d,0)
-        rotor.rotation.y=t*27
+        rotor.rotation.y=t*27;tail.rotation.z=t*45
         pack.visible=t>=3
         pack.position.y=10*Math.max(0,1-(t-3)/2)
         pack.rotation.y=Math.min(5,t)*2

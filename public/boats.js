@@ -4,7 +4,7 @@
 // hole for Aegna, where a made-up island prison stands (Aegna has no real prison).
 // Binoculars: B on a boat, 8 anywhere, or E at a quay telescope. Others see the
 // boat around the sailor through the snapshot field p.boat.
-import {T,group,box,orb,cyl,spire,sign,tree,batch,dispose,ink,white,yellow} from './art.js'
+import {T,group,box,orb,cyl,spire,sign,tree,batch,dispose,ink,white,yellow,form,bake} from './art.js'
 import {post,setExtras} from './props-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -24,11 +24,19 @@ function sail(g,pts,color){
   m.userData.own=true;g.add(m);return m
 }
 function hull(g,len,beam,color,stripe,deck){
-  box(g,color,0,-.4,0,beam,.9,len*.8)
-  box(g,color,0,-.4,-len*.4,beam*.71,.9,beam*.71).rotation.y=Math.PI/4
-  box(g,stripe,0,-.05,len*.4,beam+.04,.18,.1)
-  for(const s of [-1,1])box(g,stripe,s*beam/2,-.05,0,.06,.18,len*.8)
-  box(g,deck,0,.06,0,beam*.9,.06,len*.78)
+  form(g,color,[[-.84,beam*.66,len*.75],[-.26,beam*.96,len*.91],[.063,beam,len]],-8)
+  form(g,stripe,[[-.126,beam*.992,len*.96],[.074,beam*1.01,len*1.008]],-8)
+  form(g,deck,[[.073,beam*.96,len*.96],[.108,beam*.94,len*.95]],-8)
+  for(const s of [-1,1]){
+    for(const z of [-.35,-.12,.12,.35])box(g,steel,s*beam*.45,.314,z*len,.043,.436,.043)
+    box(g,white,s*beam*.45,.534,0,.057,.063,len*.71)
+    for(const z of [-.28,.28]){
+      box(g,steel,s*beam*.507,.044,len*z,.037,.535,.037)
+      box(g,steel,s*beam*.48,.298,len*z,.17,.037,.037)
+      cyl(g,white,s*beam*.507,-.121,len*z,.156,.39,.156)
+      cyl(g,stripe,s*beam*.507,-.041,len*z,.16,.061,.16)
+    }
+  }
 }
 export function boatModel(root,type){
   const o=group(root);o.type=type
@@ -41,6 +49,19 @@ export function boatModel(root,type){
     cyl(o,ink,0,2.4,-1.6,.12,4.6,.12)
     box(o,ink,0,3.3,-.6,.08,.08,2.2).rotation.x=-.5
     box(o,0x3f6e8c,.5,.3,-2.2,1,.5,.8)
+    for(const s of [-1,1]){
+      for(const z of [.576,1.541])box(o,0x284363,s*.958,1.344,z,.041,.581,.811)
+      box(o,white,s*.332,1.35,.032,.066,.585,.062)
+      box(o,s<0?0xf64b34:0x28ca9c,s*.838,2.106,.215,.176,.136,.181)
+      box(o,0x7794ad,.5+s*.367,.35,-2.208,.073,.532,.821)
+      cyl(o,ink,s*.53,.693,2.134,.594,.095,.594).rotation.x=1.57
+      cyl(o,0xff6536,s*.53,.693,2.162,.527,.097,.527).rotation.x=1.57
+      cyl(o,white,s*.53,.693,2.181,.289,.106,.289).rotation.x=1.57
+    }
+    box(o,ink,0,2.24,1.05,.104,.529,.105)
+    box(o,white,0,2.534,1.05,1.074,.167,.217)
+    box(o,yellow,0,4.632,-1.6,.176,.18,.176)
+    bake(o,'fishing-boat')
     sign(o,'KALA',0,1.35,2.11,1.2,.4,'#c0452f','#fff9e9')
   }else{
     o.name='Jaht'
@@ -48,9 +69,18 @@ export function boatModel(root,type){
     box(o,0x2a5fa8,0,.45,1.6,1.6,.7,2.6)
     cyl(o,0xdedede,0,5.6,-1,.14,11.2,.14)
     box(o,0x9aa0a8,0,1.5,.9,.1,.1,3.8)
+    form(o,white,[[.794,1.71,2.711,1.58],[1.083,1.39,2.1,1.67]],-8)
+    for(const s of [-1,1]){
+      for(const z of [.82,1.55,2.28])box(o,0x93d9ef,s*.806,.562,z,.035,.221,.524)
+      box(o,0xad7241,s*.602,.214,-2.33,.435,.249,1.257)
+      box(o,white,s*.602,.367,-2.33,.454,.077,1.271)
+    }
+    box(o,0x2a5fa8,0,10.818,-.636,.055,.333,.732)
+    box(o,yellow,0,10.492,-.636,.055,.166,.732)
+    bake(o,'sailing-boat')
     sail(o,[[0,1.6,-.9],[0,11,-.9],[0,1.6,2.8]],0xfffaf0)
     sail(o,[[0,1.3,-4.3],[0,10,-1.1],[0,1.3,-1.3]],0xf2efe6)
-    sign(o,'TUULEKE',0,.1,4.06,1.6,.4,'#ffffff','#2a5fa8')
+    sign(o,'TUULEKE',0,.011,4.556,1.6,.4,'#ffffff','#2a5fa8')
   }
   return o
 }

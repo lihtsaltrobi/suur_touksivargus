@@ -1,6 +1,6 @@
 // Takso: green taxis in traffic, and one the player can order to a map pin.
 // The route search and the fare are pure so node tests can check them.
-import {T,box,vehicle,flats,dispose} from './art.js'
+import {T,box,vehicle,flats,dispose,group,bake,ink,white} from './art.js'
 
 export const green=0x27c46f,lane=1.52,cruise=15
 // €3 to get in and €1 for every full 100 m driven.
@@ -209,7 +209,15 @@ function roofSign(){
 // A green car with a TAKSO roof light, facing -z like every vehicle.
 export function cab(g,wear=0,tyres=0){
   const o=vehicle(g,'Car',green,wear)
-  box(o,0xfafff6,0,1.6,.1,.82,.2,.3)
+  const trim=group(o)
+  box(trim,ink,0,1.49,.1,.94,.062,.371)
+  box(trim,0xfafff6,0,1.6,.1,.82,.2,.3)
+  for(const d of [-1,1]){
+    box(trim,ink,d*.982,.622,0,.025,.174,1.91)
+    for(let i=0;i<16;i++)box(trim,white,d*.998,.58+(i%2)*.084,(i-7.5)*.117,.012,.084,.117)
+    box(trim,0xffd24d,d*.416,1.607,.1,.032,.17,.273)
+  }
+  bake(trim,'taxi-trim')
   const {geo,mat}=roofSign()
   for(const side of [-1,1]){
     const m=new T.Mesh(geo,mat);m.position.set(0,1.62,.1+side*.16);m.rotation.y=side<0?Math.PI:0;o.add(m)

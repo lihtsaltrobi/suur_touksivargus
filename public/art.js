@@ -485,14 +485,31 @@ export const bodies={
   Ski(o){
     for(const d of [-1,1]){
       box(o,0xd8342c,d*.12,.03,.05,.09,.03,1.7);box(o,0xd8342c,d*.12,.07,-.84,.09,.03,.14).rotation.x=.5
-      cyl(o,0x2a3340,d*.46,.62,-.12,.025,1.2,.025).rotation.x=.28
-      cyl(o,0x2a3340,d*.46,.08,.04,.1,.02,.1)
+      box(o,white,d*.12,.049,.05,.028,.01,1.69)
+      for(const z of [-.56,.63])box(o,ink,d*.12,.056,z,.082,.01,.14).rotation.y=.24
+      for(const z of [-.12,.13])box(o,ink,d*.12,.071,z,.106,.056,.084)
+      // Grip and basket share the shaft's axis, even when the pole tilts.
+      const pole=group(o,d*.46,.62,-.12)
+      pole.rotation.x=-.28
+      cyl(pole,0xb6c9e0,0,0,0,.026,1.24,.026)
+      cyl(pole,ink,0,.53,0,.066,.21,.066)
+      cyl(pole,0xe3312d,0,-.55,0,.119,.021,.119)
     }
   },
   Board(o){
     box(o,0x2c8ae8,0,.035,0,.32,.035,1.5)
-    for(const d of [-1,1])box(o,0x2c8ae8,0,.08,d*.77,.3,.03,.1).rotation.x=d*-.5
-    for(const d of [-1,1])box(o,ink,0,.07,d*.25,.26,.06,.14)
+    for(const d of [-1,1]){
+      const tip=group(o,0,.035,d*.74)
+      tip.rotation.x=-d*.43
+      box(tip,0x2c8ae8,0,0,d*.051,.311,.035,.114)
+      box(tip,ink,0,0,d*.122,.257,.035,.048)
+      box(o,ink,d*.155,.035,0,.014,.038,1.48)
+      for(const z of [.47,.59])box(o,d>0?yellow:white,0,.055,z*d,.29,.012,.075).rotation.y=.34
+      const binding=group(o,0,.074,d*.25,d*.17)
+      box(binding,ink,0,0,0,.26,.046,.14)
+      box(binding,0x152033,.111,.048,0,.036,.105,.15).rotation.z=-.2
+      box(binding,yellow,-.04,.034,0,.045,.045,.147)
+    }
   },
   // A low mid-engined wedge with a rear wing.
   Sport(o,color){
@@ -530,9 +547,20 @@ export const bodies={
     form(o,color,[[1.7,1.68,2.85,.5],[1.82,1.56,2.65,.5]],-8)
     box(o,ink,0,.47,0,2.02,.16,4.3)
     box(o,ink,0,.86,-2.26,.95,.26,.06)
+    for(let i=-3;i<=3;i++)box(o,0xb3c3cf,i*.13,.86,-2.298,.045,.21,.024)
+    box(o,ink,0,.544,-2.264,1.958,.221,.158)
+    box(o,white,0,.569,-2.351,.482,.124,.026)
+    box(o,0x95acba,0,.391,-2.129,1.11,.135,.424)
+    for(const z of [-.38,1.38])box(o,0xb3c3cf,0,1.94,z,1.53,.045,.085)
     for(const d of [-1,1]){
       box(o,ink,d*.7,1.9,.5,.06,.06,2.2)
-      box(o,color,d*.9,1.43,.95,.1,.62,.16)
+      for(const z of [.086,1.21])box(o,color,d*.879,1.43,z,.091,.629,.131).rotation.z=d*.17
+      for(const z of [-.1,1.035])box(o,ink,d*.993,1.018,z,.05,.062,.23)
+      for(const z of [-.51,1.51])box(o,ink,d*.7,1.852,z,.072,.118,.098)
+      box(o,0xaec4da,d*1.014,.414,0,.195,.076,1.934)
+      box(o,0x96bad9,d*.892,1.643,.66,.025,.055,.94)
+      box(o,yellow,d*.872,.751,-2.289,.112,.061,.04)
+      box(o,white,d*.84,.989,2.29,.194,.069,.025)
       box(o,color,d*1.02,1.24,-.75,.2,.18,.16)
       box(o,white,d*.74,.88,-2.25,.36,.24,.07)
       box(o,0xff3638,d*.84,.98,2.25,.22,.36,.07)
@@ -547,9 +575,20 @@ export const bodies={
     form(o,glass,[[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6]],-8)
     form(o,color,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],-8)
     box(o,ink,0,.6,-2.33,.8,.18,.05);box(o,ink,0,.36,0,1.93,.09,4.6)
+    for(const y of [.56,.626])box(o,0xc0ccd6,0,y,-2.363,.766,.023,.025)
+    box(o,white,0,.403,-2.368,.492,.124,.032)
+    box(o,ink,0,1.054,2.112,.727,.047,.045).rotation.z=.082
+    box(o,color,0,1.432,1.983,1.54,.063,.204)
     for(const d of [-1,1]){
       for(const z of [.5,1.5])box(o,color,d*.82,1.15,z,.08,.52,.11).rotation.z=d*.26
       box(o,ink,d*.62,1.5,.6,.05,.05,2.1)
+      for(const z of [.32,1.32])box(o,ink,d*.935,.8,z,.04,.047,.212)
+      box(o,0xe3ede9,d*.954,.6,0,.021,.044,2.13)
+      box(o,0xe3ede9,d*.897,.91,.396,.028,.04,2.854)
+      box(o,0x9ab9d1,d*.789,1.313,.972,.031,.051,.825)
+      box(o,ink,d*.744,.423,-2.337,.213,.082,.064)
+      box(o,yellow,d*.808,.65,-2.354,.072,.122,.025)
+      box(o,white,d*.822,.787,2.355,.162,.062,.026)
       box(o,color,d*.92,.98,-.72,.22,.13,.17)
       box(o,white,d*.64,.64,-2.32,.42,.18,.06)
       box(o,0xd2262c,d*.82,.78,2.32,.2,.34,.06)
@@ -594,11 +633,34 @@ function model(g,type,color){
     }
     box(o,0xff3434,0,.296,.716,.11,.047,.03)
   }else if(type==='Moto'){
+    if(models.has('Moto'))return bake(o,'Moto')
+    const alloy=0xb6c7d4,red=0xf44422
+    for(const d of [-1,1]){
+      for(const z of [-.77,.77]){
+        for(let i=0;i<3;i++)box(o,alloy,d*.128,.323,z,.018,.405,.037).rotation.x=i*Math.PI/3
+        cyl(o,ink,d*.148,.323,z,.105,.047,.105).rotation.z=1.57
+      }
+      cyl(o,alloy,d*.237,.445,.024,.241,.077,.241).rotation.z=1.57
+      for(let i=0;i<3;i++)box(o,0x697b90,d*.243,.579+i*.045,-.166,.053,.019,.283)
+      box(o,red,d*.242,.611,.338,.046,.082,.603).rotation.x=.36
+      cyl(o,ink,d*.313,1.228,-.56,.025,.261,.025).rotation.z=-d*.59
+      box(o,ink,d*.393,1.34,-.56,.184,.111,.061)
+      box(o,alloy,d*.393,1.34,-.525,.148,.08,.017)
+      cyl(o,ink,d*.375,1.119,-.56,.09,.18,.09).rotation.z=1.57
+      box(o,yellow,d*.21,.976,-.674,.08,.08,.083)
+    }
+    for(let i=-2;i<=2;i++){
+      const a=i*.34
+      box(o,red,0,.323+.365*Math.cos(a),-.77+.365*Math.sin(a),.261,.045,.139).rotation.x=a
+    }
+    cyl(o,ink,0,1.012,-.69,.383,.226,.383).rotation.x=1.57
+    cyl(o,alloy,.239,.39,.59,.151,.684,.151).rotation.x=1.33
+    cyl(o,ink,.239,.476,.931,.097,.046,.097).rotation.x=1.33
     for(const z of [-.77,.77]){
       cyl(o,ink,0,.323,z,.661,.226,.661).rotation.z=1.57
       cyl(o,white,0,.323,z,.436,.234,.436).rotation.z=1.57
       cyl(o,ink,0,.323,z,.31,.248,.31).rotation.z=1.57
-      for(const d of [-1,1])cyl(o,0x596378,d*.139,.573,z*.787,.083,.695,.083).rotation.x=-Math.sign(z)*.595
+      for(const d of [-1,1])cyl(o,0x596378,d*.139,.566,z*.787,.083,.592,.083).rotation.x=-Math.sign(z)*.595
     }
     form(o,ink,[[.223,.351,.638],[.62,.49,1.126],[.765,.429,1.181]],-8)
     orb(o,0xf44422,0,.821,-.28,.573,.455,.78)
