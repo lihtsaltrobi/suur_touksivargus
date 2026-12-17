@@ -38,7 +38,7 @@ import {exit,eat} from './rooms.js'
 import {receiveContact} from './movement.js'
 import {dismount,travel} from './rides.js'
 import {damage} from './wounds.js'
-import {pixels} from './quality.js'
+import {level,pixels} from './quality.js'
 import {show,counts,warm} from './unseen.js'
 
 const canvas=document.querySelector('#game')
@@ -175,7 +175,7 @@ function loop(now){
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now))show(()=>renderer.render(scene,camera)) // B879: hit-stop keeps the last frame
+  if(!(G.stop>now))show(()=>renderer.render(scene,camera),level()>=2) // B879: hit-stop keeps the last frame
   G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }

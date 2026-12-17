@@ -19,13 +19,14 @@ function look(actor,[r,h],far){
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
-function fogged(t,far){
+function fogged(t,far,low){
   if(!t.g?.visible)return
   for(const o of t.g.children){
     if(!o.isInstancedMesh||!o.visible)continue
     if(!o.boundingSphere)o.computeBoundingSphere()
     const {center:{x,y,z},radius}=o.boundingSphere
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
+    else o.userData.treeShadows?.(sun.target.position,low)
   }
 }
 // The first time a new kind of surface is drawn, the graphics driver has to translate its program, and the whole
@@ -58,7 +59,7 @@ function prepare(){
   return waiting.filter(q=>q.o.visible)
 }
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
-export function show(render){
+export function show(render,low=false){
   hidden.length=kids.length=misty.length=counted=0
   if(!w.game){
     camera.updateMatrixWorld()
@@ -71,7 +72,7 @@ export function show(render){
     camera.getWorldDirection(way)
     const far=scene.fog.far
     for(const t of town.tiles.values()){
-      fogged(t,far)
+      fogged(t,far,low)
       for(const {actor} of t.walkers)look(actor,person,far)
       for(const {actor} of t.cars)look(actor,car,far)
       for(const {actor} of t.animals)look(actor,animal,far)

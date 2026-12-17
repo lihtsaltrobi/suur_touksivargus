@@ -29,6 +29,41 @@ test('trees share one mesh per species per tile and preserve terrain and collisi
   dispose(b)
 })
 
+test('B1216: only the shadow draw is short, with colours intact after moving and changing quality',()=>{
+  const g=new T.Group(),hits=[]
+  grove(g,[[91,0,'broadleaf'],[38,0,'broadleaf'],[1,0,'broadleaf'],[16,0,'bush']],()=>0,(...hit)=>hits.push(hit))
+  const [trees,bush]=g.children
+  const colours=()=>new Map(Array.from({length:trees.count},(_,i)=>{
+    const m=new T.Matrix4(),c=new T.Color()
+    trees.getMatrixAt(i,m);trees.getColorAt(i,c)
+    return [m.elements[12],c.getHex()]
+  }))
+  const initial=colours()
+  function shadows(mesh,x,low=false){
+    mesh.userData.treeShadows({x,z:0},low)
+    if(!mesh.castShadow)return []
+    mesh.onBeforeShadow()
+    const result=Array.from({length:mesh.count},(_,i)=>{
+      const m=new T.Matrix4();mesh.getMatrixAt(i,m);return m.elements[12]
+    })
+    mesh.onAfterShadow()
+    return result.sort((a,b)=>a-b)
+  }
+  assert.deepEqual(shadows(trees,0),[1,38])
+  const version=trees.instanceMatrix.version
+  assert.deepEqual(shadows(trees,1),[1,38])
+  assert.equal(trees.instanceMatrix.version,version)
+  assert.deepEqual(shadows(trees,1,true),[1])
+  assert.deepEqual(shadows(trees,250),[])
+  assert.deepEqual(shadows(trees,95),[91])
+  assert.deepEqual(shadows(bush,0,true),[])
+  assert.deepEqual(shadows(bush,0),[16])
+  assert.deepEqual(colours(),initial)
+  assert.equal(hits.length,3)
+  assert.ok(trees.receiveShadow&&bush.receiveShadow)
+  dispose(g)
+})
+
 test('B1350: a city tile fills three by three bins and every breakable keeps its own instance',()=>{
   const g=new T.Group(),things=[],axis=[-150,-51,-50,49,50,149]
   g.position.set(-600,0,300)
