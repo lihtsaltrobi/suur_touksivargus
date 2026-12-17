@@ -2,6 +2,7 @@ import {T,box,cyl,orb,group,sign,person,batch,ink,white} from '../../art.js'
 import {solid,inside,aside} from '../../city.js'
 import {GOAL,side,stand,assign,flag,touch,drop,news} from './rules.js'
 import {along,spot} from '../../venues.js'
+import {shotLine} from '../../shot-line.js'
 // Lennusadam, outside the big seaplane hangar on Vesilennuki tänav.
 export const manifest={name:'Lipuvargus',at:along(186,-1476),icon:'⚑',color:0x5a6dff,firstPerson:true}
 const COLORS=[0x3f8cff,0xff4f4f],NAMES=['Blue','Red'],WAIT=3000
@@ -96,12 +97,6 @@ function sight(from,to){
   }
   return true
 }
-function tracer(from,to){
-  const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(from.x,from.y+1.25,from.z),new T.Vector3(to.x,to.y+1,to.z)])
-  const line=new T.Line(geom,new T.LineBasicMaterial({color:0xff6a5c}))
-  line.userData.own=true;w.root.add(line)
-  setTimeout(()=>{line.removeFromParent();geom.dispose();line.material.dispose()},110)
-}
 // The solo bot guards the enemy flag, walking between its stand and the hall.
 function guard(){
   const q=dummy.position,now=w.now()
@@ -112,7 +107,7 @@ function guard(){
   dummy.userData.animate(now/1000,true)
   if(now>nextShot&&now>waitUntil){
     nextShot=now+1400
-    if(w.distance(q)<28&&sight(q,w.p)){tracer(q,w.p);w.damage(10,null,'Bot')}
+    if(w.distance(q)<28&&sight(q,w.p)){shotLine(w.root,q,w.p);w.damage(10,null,'Bot')}
   }
 }
 function place(o,f,t,me){

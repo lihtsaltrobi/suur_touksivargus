@@ -1,6 +1,7 @@
-import {T,box,sign,person,yellow} from '../../art.js'
+import {box,sign,person,yellow} from '../../art.js'
 import {solid,aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
+import {shotLine} from '../../shot-line.js'
 // Balti Jaama Turg, in the courtyard in front of the market stalls.
 export const manifest={name:'Klotsisõda',at:along(-3.3,-253.5),icon:'■',color:0xffbc18}
 // Blocks are 1.5 m cubes: tall enough to stop a shot fired from the floor, low enough to jump onto.
@@ -148,12 +149,6 @@ function sight(from,to){
   }
   return true
 }
-function tracer(from,to){
-  const geom=new T.BufferGeometry().setFromPoints([new T.Vector3(from.x,from.y+1.25,from.z),new T.Vector3(to.x,to.y+1,to.z)])
-  const line=new T.Line(geom,new T.LineBasicMaterial({color:0xff6a5c}))
-  line.userData.own=true;w.root.add(line)
-  setTimeout(()=>{line.removeFromParent();geom.dispose();line.material.dispose()},110)
-}
 export function tick(dt){
   const s=w.state,players=w.members,me=w.net.id,p=w.p
   if(players[0]===me&&players.some(id=>s.teams?.[id]===undefined)){
@@ -197,7 +192,7 @@ export function tick(dt){
     dummy.userData.animate(w.now()/1000,true)
     if(w.now()>nextShot){
       nextShot=w.now()+1500
-      if(sight(q,p)){tracer(q,p);w.damage(10,null,'Bot')}
+      if(sight(q,p)){shotLine(w.root,q,p);w.damage(10,null,'Bot')}
     }
   }
   const score=(s.scores||[0,0]).join(' – ')
