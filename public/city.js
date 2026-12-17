@@ -15,7 +15,7 @@ import {snowy} from './winter.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {now as today} from './season.js'
 import {frontage} from './addresses.js'
-import {facades} from './facades.js'
+import {facades,churchKinds} from './facades.js'
 import {oldTown} from './oldtown.js'
 import {inOldTown,oldTile,unpack} from './oldtown-rules.js'
 import {unpack as unpackStreet} from './rounds.js'
@@ -90,11 +90,23 @@ function steps(tile,blocks,streets){
   for(const b of blocks)if(b.step)(houses.get(b.step)||houses.set(b.step,[]).get(b.step)).push(b)
   for(const parts of houses.values()){
     const ground=terrain(tile,...parts[0].line[0]),whole=parts.every(b=>stands(tile,b,streets))
-    const address=tile.addresses.find(([u,v])=>parts.some(b=>inside({line:b.line,holes:b.holes},u,v,0)))
+    const address=tile.addresses.find(([u,v])=>parts.some(b=>inside({line:b.line,holes:b.holes},u,v,0)))??churchOf(tile,parts[0].line)
     const look={line:parts[0].line,h:Math.max(...parts.map(b=>b.h)),address}
     for(const b of parts)out.set(b,{ground,whole,look})
   }
   return out
+}
+// B1456: a LoD2 piece of a church, such as its tower, has no address point of its own: it takes the church's
+// from the mapped outline its middle stands in, so it is drawn in stone and not as an office tower.
+function churchOf(tile,line){
+  tile.churches??=(()=>{
+    const marks=tile.addresses.filter(r=>churchKinds.has(r[4]))
+    if(!marks.length)return []
+    return [...tile.sources.tile||[],...tile.sources.live||[]].flatMap(b=>{const a=marks.find(([u,v])=>inside(b,u,v,0));return a?[{b,a}]:[]})
+  })()
+  if(!tile.churches.length)return
+  const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
+  return tile.churches.find(({b})=>inside(b,x,z,0))?.a
 }
 function footprint(tile,{line,h,holes,old,cover},streets,step){
   if(!stands(tile,{line,h,holes},streets))return
@@ -104,7 +116,7 @@ function footprint(tile,{line,h,holes,old,cover},streets,step){
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
   const address=tile.addresses.find(([u,v])=>inside(building,u,v,0))
-  building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,address,holes,step?.whole&&cover,step?.look)
+  building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,address??churchOf(tile,line),holes,step?.whole&&cover,step?.look)
   tile.solids.push(building)
   if(address?.[3]&&h>2.6){
     const plate=frontage(line,address,tile.names,y)

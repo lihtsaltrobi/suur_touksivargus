@@ -82,7 +82,28 @@ export function entry(id,e){
     docks:onWall(e.docks,'dock',(f,s,k)=>({doors:Math.max(1,Math.min(8,f.doors|0||2)),truck:!!f.truck})),
     units:Math.max(0,Math.min(60,e.roof?.units|0)),
     parking:(e.parking||[]).map((p,k)=>({line:ring(id,p.line,'parking '+k),aisles:(p.aisles||[]).filter(a=>a.length>1),roof:p.roof===true,share:num(p.share)?p.share:.55})),
-    view:e.view?point(id,e.view,'view'):null
+    view:e.view?point(id,e.view,'view'):null,
+    church:e.church?church(id,e.church):null
+  }
+}
+// B1456: a church is drawn from its plan instead of panel walls: front is the west front's two corners (the
+// towers stand on them, the nave runs away from it along (dz,-dx) of front[0]→front[1]), nave [length, eaves, ridge],
+// transept [from, to, left, right] in metres along and across the nave, apse depth, towers [side, shaft, tip].
+function church(id,c){
+  const nums=(v,n,what)=>Array.isArray(v)&&v.length===n&&v.every(num)?v:fail(id,'church '+what+' needs '+n+' numbers')
+  const [a,b]=[point(id,c.front?.[0],'church front'),point(id,c.front?.[1],'church front')],w=Math.hypot(b[0]-a[0],b[1]-a[1])
+  if(w<5)fail(id,'church front is too narrow')
+  const t=[(b[0]-a[0])/w,(b[1]-a[1])/w],[length,eaves,ridge]=nums(c.nave,3,'nave'),towers=nums(c.towers,3,'towers')
+  if(!(ridge>eaves&&towers[1]>eaves&&towers[2]>towers[1]))fail(id,'church heights must rise from eaves to ridge and tower to tip')
+  return {a,t,axis:[t[1],-t[0]],width:w,length,eaves,ridge,transept:c.transept?nums(c.transept,4,'transept'):null,apse:num(c.apse)?c.apse:0,towers}
+}
+// The church's pieces in game metres: (u,v) along the nave and across it from front[0] to x,z.
+export function churchAt(c,u,v){return [c.a[0]+c.axis[0]*u+c.t[0]*v,c.a[1]+c.axis[1]*u+c.t[1]*v]}
+export function churchPlan(c){
+  const [side,shaft,tip]=c.towers,W=c.width
+  return {
+    towers:[[0,0],[0,W-side]].map(([u,v])=>({line:[[u,v],[u+side,v],[u+side,v+side],[u,v+side],[u,v]].map(p=>churchAt(c,...p)),shaft,tip,middle:churchAt(c,u+side/2,v+side/2)})),
+    nave:[[0,0],[c.length,0],[c.length,W],[0,W],[0,0]].map(p=>churchAt(c,...p))
   }
 }
 // Every entry of the file (or of the subset a tile carries), in file order.

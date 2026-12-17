@@ -4,11 +4,15 @@ import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own} from './night-rules.js'
 
+// B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
+export const churchKinds=new Set(['church','cathedral','chapel'])
+export const STRIPS=17
 export function architecture(line,h,address){
   const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
   const kind=address?.[4],material=address?.[5]
   const oldTown=Math.hypot((x-640)*1.3,z+90)<535
   let style=[0,1,2,3,5,8,9,10,11][seed%9]
+  if(churchKinds.has(kind))return {style:16,shop:false,roof:7,pitched:true,church:true}
   if(kind==='industrial'||kind==='warehouse'||kind==='garage')style=12
   else if(kind==='office'||material==='glass'||h>30)style=4
   else if(material==='wood')style=8+seed%2
@@ -22,7 +26,7 @@ export function architecture(line,h,address){
 
 // Use a ridge only on a near-rectangular plan. Sample the same two
 // slopes for the character's feet; complex footprints keep their flat roof.
-export function pitchedRoof(points,h,top){
+export function pitchedRoof(points,h,top,steep=false){
   if(points.length!==4)return
   let [a,b,c,d]=points
   if(a.distanceTo(b)>a.distanceTo(d))[a,b,c,d]=[b,c,d,a]
@@ -30,7 +34,7 @@ export function pitchedRoof(points,h,top){
   if(width<4||length>50||a.clone().add(c).sub(b).sub(d).length()>.24)return
   const dx=(b.x-a.x)/width,dz=(b.y-a.y)/width
   if(Math.abs((d.x-a.x)*dx+(d.y-a.y)*dz)>.2)return
-  const rise=Math.min(width*.17,2.7,h*.29)
+  const rise=steep?Math.min(width*.4,h*.4):Math.min(width*.17,2.7,h*.29)
   const left=a.clone().lerp(b,.5),right=c.clone().lerp(d,.5)
   const height=(x,z)=>top-rise*Math.min(1,Math.abs((x-left.x)*dx+(z-left.y)*dz)*2/width)
   return {height,eaves:top-rise,triangles:[[a,b,left],[d,c,right],[a,left,d],[left,right,d],[b,c,left],[left,c,right]]}
@@ -40,7 +44,7 @@ export function pitchedRoof(points,h,top){
 // so a corner always lands between two windows. One shared atlas for all tiles.
 function streetAtlas(){
   const c=document.createElement('canvas')
-  c.width=512;c.height=2048
+  c.width=512;c.height=STRIPS*128
   const ctx=c.getContext('2d'),light=maskFor(c) // B1224: where the glass is
   function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
   function flowers(x,y){
@@ -79,10 +83,10 @@ function streetAtlas(){
     rect('#101d3c66',x,y,w,9);rect('#0f234445',x,y,5,h)
     light.pane(x,y,w,h,[[x,y+h*.31,w,5],[x+w*.48,y,5,h]])
   }
-  for(let strip=0;strip<16;strip++){
+  for(let strip=0;strip<STRIPS;strip++){
     ctx.save();ctx.translate(0,strip*128);light.g.save();light.g.translate(0,strip*128)
     const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e',
-      '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b34433','#397a76'][strip]
+      '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b34433','#397a76','#ddd5c3'][strip]
     rect(color,0,0,512,128)
     if(strip===8||strip===9||strip===0)for(let y=0;y<128;y+=8){
       rect('#311f3421',0,y,512,1)
@@ -97,6 +101,19 @@ function streetAtlas(){
       rect('#fff6de',0,114,512,3)
     }
     if(strip===10||strip===11)rect('#fff4cf',0,10,512,7)
+    // Church: limestone courses and one tall round-arched window a bay, leaded in small panes.
+    if(strip===16){
+      for(let y=0;y<128;y+=10){rect('#b9ae9840',0,y,512,1);for(let x=(y/10%2)*20;x<512;x+=40)rect('#b9ae9833',x,y,1,10)}
+      for(let i=0;i<4;i++){
+        const x=i*128+64,arch=(r,top,bottom)=>{ctx.beginPath();ctx.moveTo(x-r,bottom);ctx.lineTo(x-r,top+r);ctx.arc(x,top+r,r,Math.PI,0);ctx.lineTo(x+r,bottom);ctx.fill()}
+        ctx.fillStyle='#bfb49c';arch(21,10,118)
+        ctx.fillStyle='#2c3644';arch(15,17,112)
+        for(let y=40;y<112;y+=12)rect('#7b8590',x-15,y,30,1)
+        rect('#7b8590',x-1,30,2,82)
+        light.pane(x-15,32,30,80,[[x-1,32,2,80]])
+        rect('#cfc6b0',x-24,112,48,5)
+      }
+    }
     if(strip!==7&&strip<14)for(let i=0;i<4;i++){
       const x=i*128,w=[64,54,76,45,115,84,104,0,51,59,38,47,94,83][strip]
       const shop=strip===6,y=shop?22:strip===12?30:strip===4?9:25,h=shop?90:strip===12?32:strip===4?107:strip>=10?81:69
@@ -140,13 +157,13 @@ function streetAtlas(){
   }
   const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),16,6) // B891: snow on roofs
+  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),STRIPS,6) // B891: snow on roofs
 }
 let material
 export function facades(){
   const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[]
   function wall(a,b,low,high,strip,bays,base=false){
-    const n=xyz.length/3,top=1-(strip+.02)/16,bottom=1-(strip+.98)/16
+    const n=xyz.length/3,top=1-(strip+.02)/STRIPS,bottom=1-(strip+.98)/STRIPS
     xyz.push(a[0],low,a[1],b[0],low,b[1],a[0],high,a[1],b[0],high,b[1])
     // Cool occlusion at street level fades out towards the first floor.
     for(let i=0;i<4;i++)if(base&&i<2)tones.push(.48,.57,.72);else tones.push(1,1,1)
@@ -162,7 +179,7 @@ export function facades(){
     for(const [offset,drop,v,light] of [[0,0,.03,1],[1,.31,.095,.93],[1,.49,.125,.7]]){
       for(const p of [a,b]){
         xyz.push(p[0]+dx*offset,top-drop,p[1]+dz*offset)
-        uv.push(p===a?0:bays/4,1-(6+v)/16)
+        uv.push(p===a?0:bays/4,1-(6+v)/STRIPS)
         tones.push(light,light,light);rooms.push(0)
       }
     }
@@ -174,18 +191,19 @@ export function facades(){
     // same house (edges count on from the outline through the holes); look is the house's line, height and
     // address, so all its steps share one style.
     add(line,y,h,address,holes=[],cover,look){
-      const {style,shop,roof:color,pitched}=architecture(look?.line||line,look?.h||h,look?look.address:address)
+      const {style,shop,roof:color,pitched,church}=architecture(look?.line||line,look?.h||h,look?look.address:address)
       const hidden=new Map()
       for(let k=0;cover&&k<cover.length;k+=3)for(let e=cover[k];e<cover[k]+cover[k+1];e++)hidden.set(e,cover[k+2])
       const ring=l=>{const p=l.map(([x,z])=>new T.Vector2(x,z));if(p[0].equals(p.at(-1)))p.pop();return p}
       const points=ring(line),yards=holes.map(ring)
-      const slope=pitched&&!holes.length&&pitchedRoof(points,h,y+h),roof=slope?.eaves??y+h
-      const floors=T.MathUtils.clamp(Math.round((roof-y)/3.35),1,60),rise=(roof-y)/floors
+      const slope=pitched&&!holes.length&&pitchedRoof(points,h,y+h,church),roof=slope?.eaves??y+h
+      // A church window runs some 8 m up the wall instead of one floor.
+      const floors=T.MathUtils.clamp(Math.round((roof-y)/(church?8:3.35)),1,60),rise=(roof-y)/floors
       const flat=!slope&&T.ShapeUtils.triangulateShape(points,yards),all=[...points,...yards.flat()]
       const triangles=slope?slope.triangles:flat.map(t=>t.map(i=>all[i]))
       for(const tri of triangles)for(const p of tri){
         indices.push(xyz.length/3);tones.push(1,1,1);rooms.push(0)
-        xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/16)
+        xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/STRIPS)
       }
       const outer=ring(line),side=T.ShapeUtils.isClockWise(outer)?-1:1
       let edge=0
@@ -195,7 +213,7 @@ export function facades(){
         // Against a higher step the wall is inside it; against a lower one only the floors above it show.
         if(width<.01||next>=h)continue
         if(next===undefined&&width>=7&&roof>y+2.6)edges.push(wallEdge(a,b,y-4,roof,width))
-        const bays=Math.max(1,Math.round(width/3.3))
+        const bays=Math.max(1,Math.round(width/(church?4.5:3.3)))
         if(next===undefined)wall(a,b,y-4,y,7,1)
         if(width<1.6||h<2.6){wall(a,b,y,roof,7,1);continue}
         for(let j=0;j<floors;j++){

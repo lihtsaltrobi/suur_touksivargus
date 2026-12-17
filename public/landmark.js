@@ -10,6 +10,7 @@ import {parse,owner,bays,distance} from './landmark-rules.js'
 import {slab} from './props-rules.js'
 import {bodywork} from './traffic.js'
 import {standing,park} from './parked-cars.js'
+import {church} from './church.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -162,7 +163,7 @@ export function marks(tile){return tile?.landmarks?parse(tile.landmarks):[]}
 export function landmarks(t){
   for(const e of t.marks||[]){
     const [ox,oz]=owner(e.middle)
-    if(ox===t.x&&oz===t.z)building(t,e)
+    if(ox===t.x&&oz===t.z)(e.church?church:building)(t,e) // B1456: a church has its own model
     parked(t,e)
   }
 }
