@@ -4,7 +4,7 @@
 // his boat. Sailors hurt him with guns or by ramming (the server judges each hit), everyone sees the
 // same HP bar, his slow water-cannon balls only hurt non-calm, unprotected players, and the run ends
 // for all with "Kinni püütud!" (the pool split among the crew, paid once) or "Pääses minema".
-import {T,group,box,orb,cyl,spire,sign,dispose,ink,white} from './art.js'
+import {T,group,box,orb,cyl,spire,sign,dispose,ink,white,bake} from './art.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {damage} from './wounds.js'
@@ -30,13 +30,46 @@ function bossModel(){
   box(k,0x2b2f36,0,.5,2.8,2.4,.7,1.6)
   // The captain: navy coat, ginger fur, ears, a black hat with a white band and a patch.
   const c=group(k,0,.2,.6)
-  box(c,0x1d2a5a,0,1,0,1,1.4,.7);orb(c,0xe08a2e,0,2,0,.9,.85,.85)
-  for(const u of [-.3,.3])spire(c,0xe08a2e,u,2.5,0,.3,.45,.2)
-  box(c,ink,0,2.45,0,1.2,.25,1);box(c,white,0,2.38,0,1.22,.08,1.02)
-  orb(c,ink,.22,2.05,-.42,.2,.2,.06);orb(c,0xfff2dc,0,1.85,-.42,.35,.25,.1)
-  for(const u of [-1,1])box(c,0xfff2dc,u*.45,1.85,-.4,.5,.03,.03).rotation.z=u*.15
+  const ginger=0xe08a2e,ivory=0xfff2dc,navy=0x203766,gold=0xffc42c
+  box(c,navy,0,.92,0,.93,1.12,.66)
+  box(c,white,0,1.431,0,.796,.172,.695)
+  box(c,0xce3032,0,1.341,-.363,.294,.237,.097).rotation.z=.785
+  for(const d of [-1,1]){
+    box(c,ink,d*.257,.218,0,.343,.468,.48)
+    box(c,navy,d*.54,1.128,-.18,.304,.362,.693).rotation.x=-.19
+    box(c,gold,d*.54,1.065,-.478,.31,.36,.078)
+    orb(c,ginger,d*.54,1.042,-.612,.304,.311,.323)
+    for(const y of [.756,.982])orb(c,gold,d*.169,y,-.33,.092,.092,.065)
+    box(c,gold,d*.494,1.364,-.027,.272,.076,.409)
+    box(k,0xe54432,d*1.243,.328,2.4,.136,.247,2.25)
+    for(let i=0;i<4;i++)box(k,ink,d*.601,.869,2.33+i*.243,.844,.062,.131)
+  }
+  orb(c,ginger,0,1.924,0,1.162,1.032,1.031)
+  for(const d of [-1,1]){
+    spire(c,ginger,d*.462,2.329,0,.348,.55,.323).rotation.z=-d*.27
+    spire(c,0xffac94,d*.476,2.332,-.097,.219,.376,.159).rotation.z=-d*.27
+    orb(c,ivory,d*.119,1.798,-.46,.339,.244,.21)
+    for(const j of [-1,1])box(c,ivory,d*.41,1.818+j*.044,-.489,.489,.021,.022).rotation.z=d*j*.18
+  }
+  orb(c,ink,0,1.902,-.558,.153,.104,.091)
+  orb(c,white,-.207,2.042,-.444,.215,.23,.118)
+  orb(c,ink,-.207,2.039,-.503,.111,.168,.073)
+  orb(c,white,-.222,2.072,-.54,.034,.037,.021)
+  orb(c,ink,.213,2.047,-.444,.332,.312,.126)
+  box(c,ink,.303,2.147,-.401,.523,.056,.052).rotation.z=.53
+  cyl(c,ink,0,2.352,0,1.117,.114,1.068)
+  cyl(c,navy,0,2.482,0,.945,.26,.938)
+  cyl(c,white,0,2.439,0,.96,.092,.952)
+  orb(c,gold,0,2.493,-.488,.187,.178,.073)
   cyl(k,0x5b4636,0,2.4,3,.08,4,.08)
-  const flag=box(k,ink,.7,3.8,3,1.4,.9,.04);flag.name='lipp'
+  bake(k,'captain-boat')
+  const flag=group(k,0,3.8,3)
+  flag.name='lipp'
+  box(flag,ink,.7,0,0,1.4,.9,.04)
+  for(const d of [-1,1])box(flag,white,.7,-.21,0,.736,.053,.058).rotation.z=d*.29
+  orb(flag,white,.7,.073,0,.42,.403,.094)
+  for(const d of [-1,1])orb(flag,ink,.7+d*.078,.095,0,.086,.092,.115)
+  bake(flag,'captain-flag')
   sign(k,'KAPTEN KÕUTS',0,.25,4.12,2.4,.45,'#16181c','#f2c94c').rotation.y=Math.PI
   sign(g,'☠ '+boss.short,0,9,0,9,1.4,'#16181c','#f2c94c',true)
   return g

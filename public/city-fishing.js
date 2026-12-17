@@ -1,12 +1,13 @@
 // B892: casting, waiting for a bite and pulling at the jetty. Others see the rod and good catches.
-import {T} from './art.js'
+import {T,dispose} from './art.js'
+import {catchFish} from './animals.js'
 import {G,p,w,net,stats,outside,distance,onFrame,onPrompt,onEvent,ask,testApi} from './game.js'
 import {toast} from './hud.js'
 import {now as season} from './season.js'
 import * as sound from './sound.js'
-import {stand,float,cast,biting,pull,weight,known} from './fish-rules.js'
+import {jetty,stand,float,cast,biting,pull,weight,known} from './fish-rules.js'
 
-const time=()=>net.now()/1000,rods=new Map(),key=()=>'kala:'+p.name.trim().toLowerCase()
+const time=()=>net.now()/1000,rods=new Map(),catches=new Map(),key=()=>'kala:'+p.name.trim().toLowerCase()
 let s=null,rest=0
 const record=()=>{try{return +localStorage.getItem(key())||0}catch{return 0}}
 // The rod, the line and the float of one player. Drawn in the city's own frame.
@@ -29,6 +30,19 @@ function show(id,at,dip){
 }
 function stop(text){if(s)net.emit({fish:{over:1}});s=null;drop('me');if(text)toast(text)}
 function go(){s=cast(time());net.emit({fish:{bite:+s.bite.toFixed(2)}});sound.thud(3);toast('Oota, kuni kork vajub, ja tõmba kohe')}
+// Briefly show the catch beside the angler. Draw only known fish from a
+// nearby player, at most one per angler, without changing the fishing rules.
+function showCatch(id,at,name,kg){
+  const species=known(name)
+  if(!species?.kg||!Number.isFinite(kg)||kg<species.kg[0]||kg>species.kg[1])return
+  if(!at||Math.hypot(at.x-stand.x,at.z-stand.z)>2.5||distance(stand)>80)return
+  const o=catchFish(outside,name,kg)
+  if(!o)return
+  if(catches.has(id))dispose(catches.get(id).o)
+  o.rotation.y=jetty.a+Math.PI/2
+  o.position.set(at.x+.46*Math.cos(jetty.a),at.y+1.26,at.z-.46*Math.sin(jetty.a))
+  catches.set(id,{o,start:G.elapsed,y:o.position.y})
+}
 function tug(){
   const c=pull(s,time(),season.season);rest=G.elapsed+.8
   if(c.early)return stop('Liiga vara · kala ujus minema')
@@ -36,10 +50,17 @@ function tug(){
   stats.money+=c.pay;sound.ping()
   const best=record(),top=c.kg>best
   if(top)try{localStorage.setItem(key(),c.kg)}catch{}
+  showCatch('me',p,c.name,c.kg)
   net.emit({fish:{got:c.name,kg:c.kg}})
   stop(c.kg?'Püüdsid '+c.whom+' · '+weight(c.kg)+' · +€'+c.pay+(top&&best?' · sinu rekord!':''):'Õnge otsa jäi '+c.name+' · koristustasu +€'+c.pay)
 }
 onFrame(331,()=>{
+  for(const [id,{o,start,y}] of catches){
+    const age=G.elapsed-start
+    if(age>=1.8||w.game||distance(stand)>80){dispose(o);catches.delete(id);continue}
+    o.position.y=y+.21*Math.sin(age*Math.PI/1.8)
+    o.userData.animate(age)
+  }
   for(const [id,r] of rods)if(id!=='me'){
     const q=w.others.find(q=>q.id===id);if(!q||w.game||time()>r.until)drop(id);else show(id,q,time()>=r.bite)
   }
@@ -57,6 +78,7 @@ onEvent(331,(e,by)=>{
   const f=e.fish;if(!f||typeof f!=='object'||w.game||by===net.id)return
   if(Number.isFinite(f.bite)&&f.bite-time()<15){const q=w.others.find(q=>q.id===by);if(q)Object.assign(show(by,q,false),{bite:f.bite,until:f.bite+5})}
   if(f.over)drop(by)
+  if(f.got)showCatch(by,w.others.find(q=>q.id===by),f.got,f.kg)
   const c=known(f.got);if(c&&c.kg&&f.kg>=1&&f.kg<=c.kg[1]&&distance(stand)<80)toast(w.name(by)+' püüdis '+c.whom+' · '+weight(f.kg))
 })
 testApi({fishing:{get state(){return s},rods}})

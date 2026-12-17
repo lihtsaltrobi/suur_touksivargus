@@ -2,7 +2,41 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {breeds,moods} from '../public/pet-rules.js'
-import {animalKind,animal,kinds,flee,perch,scare,flightTime,pigeon} from '../public/animals.js'
+import {animalKind,animal,kinds,flee,perch,scare,flightTime,pigeon,catchFish} from '../public/animals.js'
+import {table} from '../public/fish-rules.js'
+
+test('wildlife keeps its ground height and independent ear and tail motion',()=>{
+  const root=new T.Group()
+  for(const kind of ['hare','squirrel']){
+    const a=animal(root,kind,0),b=animal(root,kind,2)
+    const {ears,tail,animate}=a.userData
+    assert.equal(ears.length,2)
+    assert.equal(tail.children[0].geometry,b.userData.tail.children[0].geometry)
+    const rest=ears[0].rotation.x
+    a.userData.ground=3
+    animate(Math.PI/2)
+    assert.notEqual(ears[0].rotation.x,rest)
+    assert.notEqual(tail.rotation.x,b.userData.tail.rotation.x)
+    assert.equal(a.position.y,kind==='hare'?3.18:3.03)
+    animate(0)
+    assert.equal(a.position.y,3)
+  }
+})
+
+test('each real catch has a moving tail and shares both meshes across weights',()=>{
+  const root=new T.Group()
+  for(const {name,kg} of table('spring')){
+    if(!kg){assert.equal(catchFish(root,name,1),null);continue}
+    const small=catchFish(root,name,kg[0]),large=catchFish(root,name,kg[1])
+    assert.ok(small.scale.x<large.scale.x)
+    assert.equal(small.children.length,2)
+    small.children.forEach((g,i)=>assert.equal(g.children[0].geometry,large.children[i].children[0].geometry))
+    small.userData.animate(.12)
+    assert.notEqual(small.children[1].rotation.y,large.children[1].rotation.y)
+  }
+  assert.equal(catchFish(root,'ahven',NaN),null)
+  assert.equal(catchFish(root,'unknown',1),null)
+})
 
 test('the seed cycles through every kind of animal',()=>{
   const seen=new Set()

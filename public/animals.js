@@ -114,29 +114,91 @@ function companion(parent,kind,seed,breed,mood={}){
 // the legs while it walks. A pet's breed (B855, pet-rules.js) sets coat, patch, ears and tail.
 export function animal(g,kind,seed=0,breed,mood){
   if(kind==='cat'||kind==='dog')return companion(g,kind,seed,breed,mood)
-  const k=kinds[kind],[bl,bh,bd]=k.body,colour=k.colours[seed%k.colours.length]
-  const o=group(g),y=k.legs+bh/2,ears=k.ears
-  box(o,colour,0,y,0,bd,bh,bl)
-  orb(o,colour,0,y+bh*.45,-bl/2-k.head*.4,k.head,k.head,k.head)
-  const earList=[]
-  if(ears==='long'){
-    for(const d of [-1,1])earList.push(box(o,colour,d*k.head*.4,y+bh*.45+k.head*1.1,-bl/2-k.head*.4,.05,k.head*1.4,.04))
-  }else if(ears){
-    for(const d of [-1,1])earList.push(box(o,colour,d*k.head*.5,y+bh*.45+k.head*.9,-bl/2-k.head*.4,.05,.07,.04))
+  const k=kinds[kind],hare=kind==='hare',fur=k.colours[Math.abs(seed)%k.colours.length]
+  const o=group(g),body=group(o),tail=group(o,0,.142,.135),ears=[],legs=[]
+  const cream=0xffe6c6,dark=0x291e29,shade=hare?0x685141:0x81321f
+  const finish=(part,label)=>bake(part,kind+'-'+fur+'-'+label)
+  // Work in squirrel units so the same pivots fit both coats and sizes.
+  if(hare)o.scale.set(1.48,1.52,1.42)
+  orb(body,fur,0,.184,.033,.183,.182,.304)
+  orb(body,fur,0,.204,-.071,.153,.177,.169)
+  orb(body,cream,0,.169,-.095,.128,.145,.135)
+  orb(body,fur,0,.266,-.148,.161,.155,.172)
+  orb(body,cream,0,.238,-.206,.125,.082,.086)
+  orb(body,dark,0,.255,-.245,.034,.024,.021)
+  for(const d of [-1,1]){
+    orb(body,dark,d*.057,.284,-.207,.034,.039,.037)
+    orb(body,0xffffff,d*.062,.292,-.22,.013,.013,.012)
+    const ear=group(o,d*.041,.309,-.131)
+    const h=hare?.159:.069
+    orb(ear,hare?shade:fur,0,h*.45,0,.05,h*1.17,.039)
+    orb(ear,0xffad98,0,h*.43,-.014,.028,h*.82,.017)
+    ear.rotation.z=-d*.19
+    finish(ear,'ear');ears.push(ear)
+    for(const end of [-1,1]){
+      const rear=end>0,leg=group(o,d*.061,.138,end*.092)
+      if(rear)orb(leg,fur,0,.02,0,.087,.164,.129)
+      orb(leg,fur,0,-.055,0,.048,.155,.047)
+      orb(leg,cream,0,-.12,-.021,.053,.041,rear?.116:.072)
+      finish(leg,rear?'haunch':'paw')
+      legs.push({leg,end,side:d})
+    }
   }
-  const tw=k.tail[0],tl=k.tail[1]
-  const root=group(o,0,y+bh*.4,bl/2),tail=cyl(root,colour,0,Math.sin(.5)*tl/2,Math.cos(.5)*tl/2,tw,tl,tw);tail.rotation.x=Math.PI/2-.5
-  const legs=[-1,1].flatMap(side=>[-1,1].map(end=>{
-    const leg=group(o,side*bd*.35,k.legs,end*bl*.35)
-    box(leg,colour,0,-k.legs/2,0,.06,k.legs,.06)
-    leg.end=end;leg.side=side
-    return leg
-  }))
-  o.userData.animate=phase=>{
-    for(const leg of legs)leg.rotation.x=Math.sin(phase+(leg.end*leg.side>0?0:Math.PI))*.6
-    o.position.y=o.userData.ground+Math.abs(Math.sin(phase))*(kind==='hare'?.18:.03)
+  finish(body,'body')
+  if(hare){
+    orb(tail,cream,0,.062,.064,.091,.092,.101)
+  }else{
+    // Plume bends back over the spine. The three lobes move together.
+    orb(tail,shade,0,.062,.059,.079,.173,.091).rotation.x=.47
+    orb(tail,fur,0,.157,.075,.132,.231,.135).rotation.x=-.19
+    orb(tail,fur,0,.244,.011,.133,.137,.231).rotation.x=.29
+    orb(tail,cream,0,.261,-.073,.092,.089,.092)
   }
-  o.userData.ground=0;o.userData.tail=root;o.userData.ears=earList
+  finish(tail,'tail')
+  Object.assign(o.userData,{ground:0,tail,ears,animate(phase){
+    const step=Math.sin(phase),lift=Math.abs(step)
+    // Hares tuck both hind legs together. Squirrels alternate diagonal paws.
+    for(const {leg,end,side} of legs)leg.rotation.x=end*(hare?step:side*step)*.6
+    o.position.y=o.userData.ground+lift*(hare?.18:.03)
+    for(const ear of ears)ear.rotation.x=(hare?.32:.08)+lift*.23
+    tail.rotation.x=step*(hare?.12:.31)
+    tail.rotation.y=step*(hare?.06:.23)
+  }})
+  o.userData.animate(0)
+  return o
+}
+
+// Only the five species in the pond get a model. Weight changes the scale,
+// never the geometry cache key. The tail has its own pivot at the peduncle.
+const catches=new Map([
+  ['särg',[0x91acc1,0xe8522d,.153]],
+  ['ahven',[0x78914b,0xff722c,.195]],
+  ['linask',[0x75803f,0x684a2e,.178]],
+  ['haug',[0x547951,0xba933c,.109]],
+  ['karpkala',[0xc38938,0x915626,.222]]
+])
+export function catchFish(parent,name,kg){
+  const palette=catches.get(name)
+  if(!palette||!Number.isFinite(kg)||kg<=0)return null
+  const [back,fin,h]=palette,cream=0xffefcf,ink=0x1b2537
+  const o=group(parent),body=group(o),tail=group(o,0,0,.179)
+  const pike=name==='haug'
+  orb(body,back,0,0,0,.121,h,.432)
+  orb(body,cream,0,-h*.244,0,.105,h*.453,.381)
+  orb(body,back,0,.002,-.14,.122,h*.77,pike?.311:.196)
+  for(const d of [-1,1]){
+    orb(body,0xffc241,d*.051,.019,-.173,.02,.034,.034)
+    orb(body,ink,d*.061,.019,-.173,.01,.021,.022)
+    orb(body,fin,d*.056,-.024,-.054,.022,.035,.094).rotation.x=.36
+    if(name==='ahven')for(let i=-1;i<=1;i++)box(body,0x35442c,d*(.059-.008*i*i),.027,i*.07,.012,.097,.022).rotation.x=.19
+    if(pike)for(let i=-2;i<=2;i++)orb(body,cream,d*(.06-.004*i*i),.006*(i%2),i*.054,.008,.013,.021)
+    orb(tail,fin,0,d*.028,.052,.022,.064,.119).rotation.x=-d*.58
+  }
+  spire(body,fin,0,h*.46,pike?.104:.022,.023,h*.62,.148).rotation.x=.42
+  bake(body,'pond-body-'+name)
+  bake(tail,'pond-tail-'+name)
+  o.scale.setScalar(Math.min(1.9,.61+.45*Math.cbrt(kg)))
+  o.userData.animate=t=>{tail.rotation.y=.56*Math.sin(t*21);o.rotation.z=.14*Math.sin(t*12)}
   return o
 }
 
