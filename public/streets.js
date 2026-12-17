@@ -174,17 +174,45 @@ export function pavement(t){
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
     // marks: where the dashed lines between lanes go, metres from the centre.
-    add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0]){
+    // edges (road-joins.js): which kerb lines (bits 1 right, 2 left), pavements (4, 8) and lane dashes (16) to draw,
+    // so where carriageways fork the island and the entry patch take over.
+    // fill: asphalt to add on the right and left, out to a carriageway that touches this one.
+    add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0],edges=31,fill=[0,0]){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away
       strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,false,width>3?lane:walkway,touch)
+      for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,.074,0x454b60,false,1,touch)}
       if(width<6)return
       const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
-      if(d-dash/2>=from&&d+dash/2<=to)for(const m of marks)strip(point,d,dash,m,.119,.092,0xfff7df,false,marking,touch)
+      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)strip(point,d,dash,m,.119,.092,0xfff7df,false,marking,touch)
       for(const side of [-1,1]){
-        strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,false,walkway)
-        if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xffcf6a,false,marking,touch)
+        const bit=side<0?1:2
+        if(edges&bit<<2)strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,false,walkway)
+        if(edges&bit&&b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xffcf6a,false,marking,touch)
       }
+    },
+    // A fork's entry (road-joins.js): the asphalt from the stem's end out to both branches, kerb lines and
+    // pavement along its outer sides, and the line between the branches, solid between opposite traffic.
+    fork({patch,kerbs,centre,solid}){
+      const touch=patches(around(near(),null,...centre[0],8))
+      area(patch,.074,0x454b60,false,0,touch)
+      const mid=[patch.reduce((s,p)=>s+p[0],0)/4,patch.reduce((s,p)=>s+p[1],0)/4]
+      const along=(line,fn)=>{for(let i=1;i<line.length;i++){
+        const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
+        if(len<.1)continue
+        const dx=(u-x)/len,dz=(v-z)/len
+        fn((d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side],len,dx,dz,x,z)
+      }}
+      for(const k of kerbs)along(k,(point,len,dx,dz,x,z)=>{
+        // Outwards: the side away from the middle of the patch.
+        const out=(dz*(mid[0]-x)-dx*(mid[1]-z))>0?-1:1
+        strip(point,len/2,len+.04,out*-.24,.09,.089,0xffcf6a,false,marking,touch)
+        strip(point,len/2,len+.04,out*1,2,.061,0xcabeb8,false,walkway)
+      })
+      along(centre,(point,len)=>{
+        if(solid)strip(point,len/2,len+.02,0,.12,.092,0xfff7df,false,marking,touch)
+        else for(let d=1.5;d<len;d+=6)strip(point,d,Math.min(3,len-d+1.5),0,.119,.092,0xfff7df,false,marking,touch)
+      })
     },
     // Fill the wedge a bend leaves open on its outer side between the
     // rectangles of two straight pieces, for the carriageway and pavement.

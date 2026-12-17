@@ -2,6 +2,7 @@ import {stepNpc,poseDue} from './npc-motion.js'
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
+import {joinWays,edges,fills,onIsland,inMedian} from './road-joins.js'
 import {nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,road,pavement,datum} from './streets.js'
@@ -304,7 +305,7 @@ export function clearVerge(t,x,z){
 function* bends(t,surface){
   const away=([x,z],[u,v])=>{const len=Math.hypot(u-x,v-z);return len<.1?null:[(u-x)/len,(v-z)/len]}
   const here=([x,z])=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<165
-  const ends=new Map()
+  const ends=new Map(),forked=new Set((t.forks||[]).map(f=>f.key))
   for(const way of t.ways){
     yield
     const {line,width}=way
@@ -314,7 +315,8 @@ function* bends(t,surface){
     }
     for(const [a,b] of [[0,1],[line.length-1,line.length-2]]){
       const out=line.length>1&&away(line[a],line[b])
-      if(!out||!here(line[a]))continue
+      // A fork's node is drawn by its entry patch.
+      if(!out||!here(line[a])||forked.has(line[a].map(v=>v.toFixed(1)).join(',')))continue
       const key=line[a].map(v=>v.toFixed(1))+','+width
       if(!ends.has(key))ends.set(key,[])
       ends.get(key).push({out,way,start:a===0})
@@ -357,6 +359,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
   for(const line of t.trams){yield;surface.tram(line)}
   yield
   const trims=yield* bends(t,surface)
+  for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165)surface.fork(f)
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -383,7 +386,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
         const d=len/count*(j+.5),p=point(d)
         const [X,Z]=p
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
-        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks)
+        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),fills(way,along+d))
         if(!own(p))continue
         if(width>=3&&sites.length<240){
           const side=(Math.floor(X+Z)&1)?1:-1
@@ -433,7 +436,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
           if(walk)Object.assign(rec,{route:time=>path?path.at(time-held+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
           // B1010: the way round the houses, planned again when the houses around have changed.
-          const plan=()=>{planned=walls.version;const way=walkerPath(legs,0,walls.along(legs));path=way&&sampler(way,speed)}
+          const plan=()=>{planned=walls.version;const wall=walls.along(legs),way=walkerPath(legs,0,(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z));path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
           t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
@@ -516,7 +519,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
             t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
               if(known!==walls.version&&!walls.stale(legs,known))known=walls.version
               if(known!==walls.version&&walls.turn()){
-                known=walls.version;const hit=walls.along(legs),way=walkerPath(legs,1.1,hit)||walkerPath(legs,.2,hit)
+                known=walls.version;const wall=walls.along(legs),hit=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z),way=walkerPath(legs,1.1,hit)||walkerPath(legs,.2,hit)
                 trail=way&&sampler(way,pace);pet.visible=!!trail
               }
               if(!trail){pet.position.set(5e5,-60,0);return}
@@ -639,9 +642,9 @@ export function city(root,plugins,warm=()=>()=>true){
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
-      if(!t.osm)t.ways=smoothWays(tile.ways) // B1037: rounded street bends
+      if(!t.osm){t.ways=smoothWays(tile.ways);t.forks=null} // B1037: rounded street bends
     }
-    if(streets?.ways?.length){t.ways=smoothWays(streets.ways);t.osm=true}
+    if(streets?.ways?.length){t.ways=smoothWays(streets.ways);t.forks=null;t.osm=true}
     if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
@@ -659,6 +662,9 @@ export function city(root,plugins,warm=()=>()=>true){
       }
     }
     yield
+    // B1417: forks pushed apart and carriageways side by side found (road-joins.js), a frame of its own.
+    // Not done yet (forks null) also after a dropped build, so a rebuild joins what was smoothed.
+    if(!t.forks){({ways:t.ways,forks:t.forks,medians:t.medians}=joinWays(t.ways));yield}
     t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
     t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
     // A tile with a measured crossing gets a finer ground, so its cut and embankment show.
