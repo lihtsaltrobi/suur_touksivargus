@@ -22,6 +22,7 @@ import {releaseMouse} from './input.js'
 import {workshop} from './jobs.js'
 import {cars} from './parody-names.js'
 import {alight} from './busride.js'
+import {charged,drain,power,label,LOW} from './battery-rules.js'
 const {parked,blocks,chases,reactions}=G
 
 let held=''
@@ -79,14 +80,14 @@ export function dismount(crash=false,water=false){
   if(skiing(p.ride))return slope.off(crash)
   if(sinking)return
   sinking=water
-  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.dirt&&{dirt:p.dirt}}
+  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}}
   const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
   if(water)v.sank=net.now()
   const leave=()=>{
     sinking=false;trip=null
     if(thanks)deed('careful')
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
-    p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color
+    p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
@@ -145,6 +146,13 @@ export function steal(car){
   },()=>toast('Could not take the car'))
 }
 let nextReport=0
+// B1028: the scooter's battery runs down with the distance ridden; empty, it only crawls.
+function use(metres){
+  const before=p.charge
+  p.charge=drain(before,metres);p.power=power(p.charge)
+  if(before>LOW&&p.charge<=LOW)toast('Tõuksi aku on tühjenemas · '+label(p.charge))
+  if(before>0&&p.charge<=0)toast('Tõuksi aku on tühi · tõuka jalaga või jäta laadima')
+}
 export function ride(dt,forward,steer,brake){
   const traffic=[],walkers=[]
   for(const t of town.tiles.values()){
@@ -186,6 +194,7 @@ export function ride(dt,forward,steer,brake){
     }
   })
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
+  if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
   if(pump)return fuelBlast(pump,net.id)
@@ -231,7 +240,7 @@ onPrompt(40,()=>{
   }
 })
 // 50 and 60, riding and boarding buses, are in busride.js.
-onPrompt(80,()=>p.ride&&ask('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount')+(p.cab&&!w.fares?.phase?' · L taxi job':''),()=>dismount()))
+onPrompt(80,()=>p.ride&&ask('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount')+(p.cab&&!w.fares?.phase?' · L taxi job':'')+(typeof p.charge==='number'?' · '+label(p.charge):''),()=>dismount()))
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
 onPrompt(180,()=>{
   const v=G.rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
@@ -248,10 +257,11 @@ onPrompt(180,()=>{
     net.change({['ride:'+v.id]:{...v,wear:0,tyres:0}},()=>{stats.money-=15})
   })
   // B909: made-up makes (parody-names.js), Bolt stays Bolt.
-  if(v)return ask('E',v.taxi?'Drive taxi · L for fares':v.police?'Drive police car':vehicles[v.type].label+(cars[v.type]?' · '+cars[v.type]:''),()=>{
+  if(v)return ask('E',v.taxi?'Drive taxi · L for fares':v.police?'Drive police car':vehicles[v.type].label+(cars[v.type]?' · '+cars[v.type]:'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police})
+      if(v.type==='Bolt'){p.charge=charged(v,net.now());p.power=power(p.charge)}
     },()=>toast('Ride unavailable'))
   })
 })

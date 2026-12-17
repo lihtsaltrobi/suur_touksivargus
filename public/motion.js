@@ -208,7 +208,7 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   const spec=vehicles[p.ride]
   if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface)
   let v=p.speed||0
-  const limit=spec.speed*(1-(p.wear||0)*.24)*surface
+  const limit=spec.speed*(1-(p.wear||0)*.24)*surface*(p.power??1) // B1028: an empty scooter crawls
   const braking=brake||throttle*v<0
   if(braking||!throttle){
     const drag=(braking?spec.brake||10:1.1+.003*v*v)*(2-surface)
