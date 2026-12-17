@@ -6,6 +6,7 @@ import {data,transit} from '../server/geo.mjs'
 import {gunzipSync} from 'node:zlib'
 import {graph,path,heal,measure} from '../tools/heal-route.mjs'
 import {stopNames} from '../public/busride-rules.js'
+import {streetGraph,snap,offroad} from '../tools/snap-route.mjs'
 
 // An L-shaped route: 100 m east, then 50 m south, stops at 40 and 120 m.
 const r=route([1,'17','Kopli',[0,0,100,0,0,50],[40,120]])
@@ -97,6 +98,30 @@ test('Tallinn has every official line both ways, line 27 to Laagri alevik throug
   // Laagri lies past the city border, south-west of Nõmme.
   const nomme=stops.find(s=>s[2]==='Nõmme'),laagri=stops.find(s=>s[2]==='Laagri alevik')
   assert.ok(laagri[0]<nomme[0]-3000&&laagri[1]>nomme[1]+2000)
+})
+// B1022: GTFS shapes are matched onto the game's streets, so a bus never cuts through a house.
+test('a shape is matched onto one-way and two-way streets without turning round',()=>{
+  // A two-way avenue along z=0 and a one-way street eastwards along z=20, joined at both ends.
+  const g=streetGraph([{line:[[0,0],[100,0],[200,0],[300,0]],width:7},{line:[[0,20],[300,20]],width:5.5,oneway:true},{line:[[0,0],[0,20]],width:7},{line:[[300,0],[300,20]],width:7}])
+  // A shape that cuts the corner and wanders 5 m off the avenue comes back on it.
+  const line=snap(g,[[-3,5],[150,-5],[295,-6],[300,17]])
+  assert.ok(line.every(p=>offroad(g,p)<.5),JSON.stringify(line))
+  assert.deepEqual(line.at(-1).map(Math.round),[300,17])
+  // Eastwards it keeps to the one-way street; westwards it may not, so it takes the avenue.
+  assert.ok(snap(g,[[290,18],[150,18],[10,18]].reverse()).every(p=>Math.abs(p[1]-20)<.5))
+  const west=snap(g,[[290,18],[150,18],[10,18]])
+  assert.ok(west.every(p=>p[0]<1||Math.abs(p[1])<.5)&&west.some(p=>p[0]>100),JSON.stringify(west))
+})
+test('bundled buses at Viru, Hobujaama, Balti jaam and Kaubamaja drive on the streets and signs stand off them',async()=>{
+  const {stops,routes}=JSON.parse(gunzipSync(transit)),ways=[]
+  for(let i=-1;i<=5;i++)for(let j=-2;j<=2;j++)ways.push(...(await data('tile',i,j)).ways)
+  const g=streetGraph(ways),inBox=(x,z)=>x>-150&&x<1650&&z>-450&&z<450
+  let all=0,off=0
+  for(const r of routes.map(route))if(r.mode!==4)for(let d=0;d<r.length;d+=10){const q=point(r,d);if(inBox(q.x,q.z)){all++;if(offroad(g,[q.x,q.z])>3)off++}}
+  // A few metres remain where the line enters a bus terminal the map does not draw as a street (Viru keskus).
+  assert.ok(all>2000&&off/all<.015,off+'/'+all)
+  const signs=stops.filter(s=>s[3]&3&&inBox(s[0],s[1]))
+  assert.ok(signs.length>40&&signs.every(s=>offroad(g,[s[0],s[1]])>2),signs.filter(s=>offroad(g,[s[0],s[1]])<=2).map(s=>s[2]).join())
 })
 test('a broken line is joined over known streets and a street listed out of order is left out',()=>{
   const a=[[0,0],[500,0],[1000,0]],corner=[[1000,0],[1000,100],[1100,100]],b=[[1100,100],[2200,100]],far=[[9000,9000],[9100,9000]]

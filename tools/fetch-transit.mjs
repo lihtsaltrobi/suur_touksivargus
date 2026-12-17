@@ -9,6 +9,7 @@ import {gzipSync,inflateRawSync} from 'node:zlib'
 import {project} from '../public/projection.js'
 import {graph,heal} from './heal-route.mjs'
 import {route,point} from '../public/transit.js'
+import {streetGraph,snap,near} from './snap-route.mjs'
 
 const UA={'User-Agent':'SuurTouksivargus/1.0 map game build'}
 const gtfsZip=process.argv[2]?readFileSync(process.argv[2]):Buffer.from(await (await fetch('https://transport.tallinn.ee/data/gtfs.zip',{headers:UA})).arrayBuffer())
@@ -190,10 +191,18 @@ function place(id,s,r,d){
   const kerb=r.mode===4?3.5:4.5
   gtfsPlace.set(id,at?[at[0],at[1],at[3]]:[q.x-q.dz*kerb,q.z+q.dx*kerb,false])
 }
+// Buses and trolleybuses drive on the streets the game draws (its own tiles), not on the GTFS shape.
+process.env.OFFLINE='1'
+const {data}=await import('../server/geo.mjs')
+const shapeLine=raw=>raw.sort((a,b)=>a.shape_pt_sequence-b.shape_pt_sequence).map(r=>pt({lat:+r.shape_pt_lat,lon:+r.shape_pt_lon}))
+const tiles=new Set(),ways=[]
+for(const raw of shapes.values())for(const [x,z] of shapeLine(raw))for(const dx of [-1,0,1])for(const dz of [-1,0,1])tiles.add(Math.round(x/300+dx)+','+Math.round(z/300+dz))
+for(const t of tiles){const [i,j]=t.split(',').map(Number),d=await data('tile',i,j);if(d)ways.push(...d.ways)}
+const roads=streetGraph(ways)
 for(const p of picks){
   const mode=gtfsModes[p.route.route_type],raw=shapes.get(p.shape)
   if(!raw)continue
-  const piece=raw.sort((a,b)=>a.shape_pt_sequence-b.shape_pt_sequence).map(r=>pt({lat:+r.shape_pt_lat,lon:+r.shape_pt_lon}))
+  const piece=mode===4?shapeLine(raw):snap(roads,shapeLine(raw))
   const flat=pack(piece),line=[];let x=0,z=0
   for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]])
   const list=tripStops.get(p.trip).sort((a,b)=>a.stop_sequence-b.stop_sequence),kept=[],r=route([mode,'','',flat,[]])
@@ -235,6 +244,60 @@ for(const n of nodes.values()){
   }
   stops.push([Math.round(x*10)/10,Math.round(z*10)/10,name,mode||1,t.shelter==='yes'?1:0])
 }
+// B1022: a stop sign and its board stand off the carriageway, on the right-hand side of the line
+// that calls there: a stop mapped on the road itself (as in Tartu) or too close to its centre goes to
+// that street's kerb plus 1.5 m, beside the nearest stop of a bus or trolleybus line within 30 m.
+for(const [x,z] of stops)for(const dx of [-1,0,1])for(const dz of [-1,0,1])tiles.add(Math.round(x/300+dx)+','+Math.round(z/300+dz))
+const kerbWays=[]
+for(const t of tiles){const [i,j]=t.split(',').map(Number),d=await data('tile',i,j);if(d)kerbWays.push(...d.ways)}
+const kerbRoads=streetGraph(kerbWays),calls=new Map()
+for(const raw of routes)if(raw[0]!==4){
+  const r=route(raw)
+  for(const d of r.stops){const q=point(r,d),c=Math.round(q.x/50)+','+Math.round(q.z/50);if(!calls.has(c))calls.set(c,[]);calls.get(c).push(q)}
+}
+let moved=0
+// Where the game shows a sign put at p (buses.js platforms()), and whether no carriageway is under it.
+function shown(p){
+  const c=near(kerbRoads,p,24)[0]
+  if(!c)return p
+  let nx=-(c.e.b.p[1]-c.e.a.p[1])/c.e.len,nz=(c.e.b.p[0]-c.e.a.p[0])/c.e.len
+  if((p[0]-c.q[0])*nx+(p[1]-c.q[1])*nz<0){nx=-nx;nz=-nz}
+  const out=Math.max(c.d,c.e.width/2+1.3)
+  return [c.q[0]+nx*out,c.q[1]+nz*out]
+}
+const free=p=>near(kerbRoads,p,12).every(c=>c.d>=Math.max(2,c.e.width/2+.5))
+for(const s of stops){
+  if(!(s[3]&3))continue
+  let q=null,best=30
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const c of calls.get((Math.round(s[0]/50)+i)+','+(Math.round(s[1]/50)+j))||[]){const g=Math.hypot(c.x-s[0],c.z-s[1]);if(g<best){best=g;q=c}}
+  if(!q){
+    // No line stops beside it (a bay at a bus station): only step it off the carriageway.
+    if(free(shown(s)))continue
+    let spot=null
+    for(const r of [2,4,6,9])for(let k=0;k<8&&!spot;k++){const c=[s[0]+r*Math.cos(k*Math.PI/4),s[1]+r*Math.sin(k*Math.PI/4)];if(free(shown(c)))spot=c}
+    if(spot){s[0]=Math.round(spot[0]*10)/10;s[1]=Math.round(spot[1]*10)/10;moved++}
+    continue
+  }
+  // The street the line drives on there: the nearest edge running along it.
+  const e=near(kerbRoads,[q.x,q.z],12).find(c=>Math.abs((c.e.b.p[0]-c.e.a.p[0])*q.dx+(c.e.b.p[1]-c.e.a.p[1])*q.dz)/c.e.len>.7)
+  const kerb=(e?.e.width||7)/2+1.5,side=(s[0]-q.x)*-q.dz+(s[1]-q.z)*q.dx
+  // Off its own street: none of the drivable centrelines may pass closer than its half width plus a metre.
+  const clear=near(kerbRoads,[s[0],s[1]],12).every(c=>c.d>=c.e.width/2+1)
+  if(side>=kerb-.5&&clear&&free(shown(s)))continue
+  // The game pushes a sign off its nearest street (buses.js platforms()), so try spots further out
+  // and along the line until even after that push no carriageway is under it.
+  let spot=null
+  for(const out of [0,1.5,3,5])for(const by of [0,-8,8,-16,16]){
+    if(spot)break
+    const c=[q.x-q.dz*(kerb+out)+q.dx*by,q.z+q.dx*(kerb+out)+q.dz*by]
+    if(free(shown(c)))spot=c
+  }
+  spot??=[q.x-q.dz*kerb,q.z+q.dx*kerb]
+  s[0]=Math.round(spot[0]*10)/10;s[1]=Math.round(spot[1]*10)/10;moved++
+}
+// Store where the game will show each one, so the data says where the sign really stands.
+for(const s of stops)if(s[3]&3){const [x,z]=shown(s);if(Math.hypot(x-s[0],z-s[1])>.3){s[0]=Math.round(x*10)/10;s[1]=Math.round(z*10)/10;moved++}}
+console.log(moved,'stops moved to the kerb')
 const date=answers.map(json=>(json.osm3s?.timestamp_osm_base||'').slice(0,10)).sort()[0]
 const out={source:'Tallinna Transpordiamet GTFS (transport.tallinn.ee); © OpenStreetMap contributors, ODbL 1.0, Overpass API',date,stops,routes,tracks:[...tracks.values()].map(pack)}
 const raw=JSON.stringify(out)
