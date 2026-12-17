@@ -5,6 +5,7 @@
 // against the clock. 'Tagasi linna' at the camp drives back to Patarei at any time. Kept per name.
 import {group,box,cyl,orb,dispose,sign,batch,white,ink} from './art.js'
 import {setExtras} from './props-rules.js'
+import {seat,setBenches} from './bench-rules.js'
 import {buildCamp} from './camp.js'
 import {cover} from './winter.js'
 import {scene} from './game.js'
@@ -191,20 +192,24 @@ onFrame(248,()=>{
 })
 
 // ---- Frame work: draw what is near, keep the floors at ground height, run the compass leg.
-let ground=0,tick=0
+let ground=0,tick=0,seated
 onFrame(106,()=>{
   if(w.game||p.room!=='city'||distance(K.terrace)>400)return
   // Floors and railings join whichever tile holds them; a tile that rebuilds gets them again.
   for(const s of walls){const t=town.tiles.get(Math.round(s.x/300)+','+Math.round(s.z/300));if(t&&!t.solids.includes(s))t.solids.push(s)}
   ground=floor(K.terrace.x,K.terrace.z)
   for(const s of walls)s.h=ground+s.top
+  if(seated!==ground){
+    seated=ground
+    setBenches('merevaade',K.bench.map(q=>seat(q.x,q.z,K.terrace.a,0,0,ground+.54,1.9,0,{view:'merevaade'})))
+  }
 })
 onFrame(492,()=>{
   const city=p.room==='city'&&!w.game
   const near=city&&distance(K.terrace)<700
   if(near){view??=buildView();view.visible=true;view.position.y=ground}else if(view)view.visible=false
   if(city&&distance(K.camp)<450)showCamp()
-  else if(camp){dispose(camp);camp=null;setExtras('kutse',[]);Object.keys(parts).forEach(k=>delete parts[k])}
+  else if(camp){dispose(camp);camp=null;setExtras('kutse',[]);setBenches('kutse',[]);Object.keys(parts).forEach(k=>delete parts[k])}
 })
 onFrame(303,()=>{
   if(w.game)return
@@ -233,7 +238,6 @@ onPrompt(229,()=>{
     if(distance(K.scope)<2.2)return ask('E','Pikksilm · vaata merele ja Aegnale',()=>{p.a=K.aim(aegna);binocular(true)})
     if(distance(K.mailbox)<2)return ask('E','Postkast · '+(step()==='letter'?'sulle on kiri':state.on?'metsalaager':'vaata posti'),()=>{load();if(!state.on&&!state.letter){state.letter=true;save()}read()})
     if(state.on&&distance(K.stop)<2.6)return ask('E','Metsalaagri buss · sõida Kõrvemaale',toCamp)
-    if(K.bench.some(q=>distance(q)<1.4))return ask('E','Pink · merevaade',()=>toast('Laine loksub, kajakad kisavad. Põhjas paistab Aegna · pikksilm on kai otsas.'))
     return false
   }
   if(!atCamp())return false

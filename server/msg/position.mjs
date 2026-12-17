@@ -1,6 +1,7 @@
 // B989: clock sync, the peace toggle and the movement snapshot. Every handler gets
 // (m, {s,p,id,now,raw,c,w}): c is this connection's own state, w the shared world;
 // returning true ends the packet, as the old early return did.
+import {validBench} from '../../public/bench-rules.js'
 import {appearance} from '../../public/appearance.js'
 import {vehicles} from '../../public/motion.js'
 import {wheelSpots,validTyres} from '../../public/tyres.js'
@@ -35,7 +36,7 @@ export const presence={
       color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
       lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
       swimming:r==='city'&&!ride&&!!m.pos.swimming,
-      bench:r==='city'&&!ride&&!moving&&m.pos.bench===true||undefined,
+      bench:r==='city'&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
       wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear
       // B872: flat tyres, one bit a wheel, only on a four-wheeled ride (not p.flat: that is the apartment).
       tyres:ride&&wheelSpots[ride]&&validTyres(m.pos.tyres)?m.pos.tyres:0,

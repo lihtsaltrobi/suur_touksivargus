@@ -5,6 +5,7 @@ import {owns} from './venues.js'
 import {frontageFor} from './places.js'
 import {shops} from './shop-rules.js'
 import {stands,marks,interiors} from './shop-looks.js'
+import {seat} from './bench-rules.js'
 
 // Where each front stands now ({x,y,z,a}), for the prompts in shops.js.
 export const fronts={}
@@ -59,7 +60,8 @@ export function storefronts(t,solid,inside){
     t.keep.push([x,z,4])
     let top=3.5
     if(s.stand){
-      const {wide,deep,h}=stands[s.stand](g,s),v=-1.1-deep/2
+      const {wide,deep,h,bench}=stands[s.stand](g,s),v=-1.1-deep/2
+      if(bench)(t.benches??=[]).push(seat(x,z,a,bench[0],bench[1],y+bench[2],bench[3],Math.PI))
       t.solids.push(solid(x+v*Math.sin(a),z+v*Math.cos(a),wide,deep,y+h,a));top=h
     }else if(!door){
       const kiosk=s.id==='part',wide=kiosk?3.4:6,deep=kiosk?2.6:5,h=kiosk?2.8:3.6

@@ -4,6 +4,7 @@
 import {T,box,cyl,group,orb,spire,batch,sign,ink,white} from './art.js'
 import {coach} from './buses.js'
 import {post,slab,setExtras} from './props-rules.js'
+import {seat,setBenches} from './bench-rules.js'
 import * as K from './kutse-rules.js'
 
 const bark=0x664335,cedar=0xab6d3e,amber=0xff9926
@@ -333,10 +334,14 @@ export function buildCamp(root,parts,height,snow){
   woods(base,y,random,solids,snow)
   parts.fire=hearth(at(g,K.fire),at(base,K.fire))
   // Seats around the fire (the trail side stays open), more tents, firewood and the boardwalk in.
+  const seats=[]
   ;[[25,1],[95,0],[205,1],[275,0]].forEach(([deg,kind])=>{
     const a=deg*Math.PI/180,x=Math.cos(a)*3.3,z=Math.sin(a)*3.3
     bench(base,y,x,z,yaw(-z,x),kind)
+    // Whoever sits here looks into the fire.
+    seats.push(seat(K.camp.x+x,K.camp.z+z,Math.atan2(x,z),0,0,y(x,z)+(kind?.49:.6),kind?2.2:2.6,0,{r:1.1,view:'lõkke ääres'}))
   })
+  setBenches('kutse',seats)
   coneTent(base,y,-3,11.5,yaw(3,-11.5),0x3f7a4a)
   aTent(base,y,11.5,3,Math.atan2(-11.5,-3))
   for(const [x,z,w,d] of [[-3,11.5,3.2,3.2],[11.5,3,2.2,3.6]])solids.push(slab(K.camp.x+x,K.camp.z+z,w,d,y(x,z)+2))

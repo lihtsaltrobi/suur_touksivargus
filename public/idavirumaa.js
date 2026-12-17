@@ -3,6 +3,7 @@
 // lift house (plugins/kaevandus) and the Sillamäe colour works (plugins/varvitehas).
 import {box,cyl,orb,group,sign,batch,white} from './art.js'
 import {chimneys,plant,monument,busStops,alight} from './idavirumaa-rules.js'
+import {seat,setBenches} from './bench-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,distance,floor,down} from './game.js'
@@ -84,7 +85,13 @@ onFrame(491,dt=>{
     const on=near(s,300)
     if(on&&!poles.has(s.id))poles.set(s.id,buildPole(s))
     const g=poles.get(s.id)
-    if(g){g.visible=on;if(on)g.position.y=floor(s.x,s.z)}
+    if(!g)continue
+    g.visible=on
+    const y=floor(s.x,s.z)
+    if(on&&g.userData.floor!==y){
+      g.position.y=g.userData.floor=y
+      setBenches('tööstusbuss '+s.id,[seat(s.x,s.z,0,.9,.4,y+.49,1.6,Math.PI,{r:.9})])
+    }
   }
   // Grounds follow the terrain once its tile has loaded.
   if(statue?.visible)statue.position.y=floor(monument.x,monument.z)

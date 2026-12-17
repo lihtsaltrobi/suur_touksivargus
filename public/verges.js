@@ -2,6 +2,7 @@ import {grove} from './grove.js'
 import {box,cyl,orb,group,sign} from './art.js'
 import {waterbed} from './sea.js'
 import {post,slab} from './props-rules.js'
+import {seat} from './bench-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
@@ -104,6 +105,7 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
     furnish(group(t.g,x,y,z,a),kind);used.push([x,z])
     // B936: the lamp post, bench and bin are solid.
     t.props?.push(kind===0?post(x,z,.12,y+5.5):kind===1?slab(x,z,.62,1.9,y+.9,a):post(x,z,.3,y+1))
+    if(kind===1)(t.benches??=[]).push(seat(x,z,a,0,0,y+.555,1.82,Math.PI/2)) // the back is at +x
   }
   t.furniture=used.length
   // B931: verges.bin and greenery.json.gz (parks, woods) can map the same tree; keep one a 3 m cell.

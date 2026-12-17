@@ -1,6 +1,7 @@
 import {T,box,cyl,group,sign,bake,form,dispose,ink,white} from './art.js'
 import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId} from './transit.js'
 import {post,slab,toWorld} from './props-rules.js'
+import {seat} from './bench-rules.js'
 import {reach,claim,claimBoxes} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 
@@ -271,6 +272,7 @@ export function platforms(t,distance){
       for(let i=0;i<5;i++)box(g,i?0x8498a8:0x2872ab,-1.05,1.81-i*.11,-1.69,.42,i?.026:.072,.02)
       for(let i=0;i<3;i++)box(g,0xea9849,0,.48,-1.69+i*.15,2.2,.08,.135)
       for(const x of [-.87,.87])box(g,0x3d4a55,x,.24,-1.55,.08,.48,.3)
+      ;(t.benches??=[]).push(seat(x,z,a,0,-1.5,y+.52,2.2,Math.PI,{r:1.1}))
     }
     t.platforms.push({x,z,a,y,name,mode})
   }

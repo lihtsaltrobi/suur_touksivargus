@@ -55,7 +55,7 @@ import './boats.js' // B889
 import './seaboss.js' // B890
 import './slush.js' // B891
 import './kutse.js' // B888
-import './song-seats.js'
+import './benches.js'
 import './election.js' // B918
 import './props.js' // B936
 import './phone-play.js' // B938

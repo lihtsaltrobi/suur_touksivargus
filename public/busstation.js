@@ -7,6 +7,7 @@
 import {T,box,group,sign,batch,dispose} from './art.js'
 import {house,canopy,ground,bays,coachBay,top,eaves,walls,within} from './busstation-rules.js'
 import {post,slab,setExtras,toWorld} from './props-rules.js'
+import {seat,setBenches} from './bench-rules.js'
 import {departuresAt} from './transit.js'
 import {realTime} from './coach-rules.js'
 import {clearings,solid} from './city.js'
@@ -168,11 +169,11 @@ function bay(g,b,y,extras,screens){
     screens.push({n:b.n,face:sign(h,'',0,0,.065,1.4,.3,'#101214','#ff7a2a')})
   }
 }
-function bench(g,x,z,a,y,extras){
+function bench(g,x,z,a,y,extras,seats){
   const b=group(g,x,y,z,a)
   box(b,orange,0,.45,0,1.9,.08,.45);box(b,orange,0,.8,-.2,1.9,.55,.06)
   for(const u of [-.8,.8])box(b,0x2a2d31,u,.22,0,.08,.44,.4)
-  extras.push(slab(x,z,1.9,.5,y+.5,a))
+  extras.push(slab(x,z,1.9,.5,y+.5,a));seats.push(seat(x,z,a,0,.02,y+.49,1.9,Math.PI))
 }
 // The departures board by the door on the platform: the Kiirtigu coach from the timetable it
 // really keeps, in wall-clock time, and the bay.
@@ -216,7 +217,7 @@ function board(g,y,extras){
 }
 
 function build(y){
-  const m=materials(),g=group(outside,0,0,0),solids=[],extras=[],screens=[]
+  const m=materials(),g=group(outside,0,0,0),solids=[],extras=[],seats=[],screens=[]
   // The house: white render under the metal, a dark flat roof.
   g.add(prism(house,y-1.5,y+top-.02,[m.roof,m.walls]))
   const skin=sheet()
@@ -237,12 +238,12 @@ function build(y){
   for(const b of bays)bay(g,b,y,extras,screens)
   // Orange benches along the glass, between the doors.
   for(const w of walls(house).filter(yard))for(let s=6;s<w.l-4;s+=11){
-    const [x,z]=along(w,s,1.6);if(within(canopy,x,z))bench(g,x,z,Math.atan2(w.nx,w.nz),y,extras)
+    const [x,z]=along(w,s,1.6);if(within(canopy,x,z))bench(g,x,z,Math.atan2(w.nx,w.nz),Math.max(y+.1,town.height(x,z)),extras,seats)
   }
   const at=board(g,y,extras)
   batch(g)
   solids.push(lineSolid(house,y+top),lineSolid(canopy,y+eaves+.5,y+eaves),lineSolid(canopy,y+.15))
-  return {g,solids,extras,screens,board:at,y}
+  return {g,solids,extras,seats,screens,board:at,y}
 }
 let built=null
 function stamp(){
@@ -258,13 +259,13 @@ onFrame(488,()=>{
     if(!t.solids.includes(built.solids[0]))t.solids.push(...built.solids)
     return
   }
-  if(built){dispose(built.g);setExtras('busstation',[]);built=null}
+  if(built){dispose(built.g);setExtras('busstation',[]);setBenches('busstation',[]);built=null}
   if(!s)return
   // Level on the lowest ground under the house, so nothing floats; walls and plates reach below.
   const y=Math.min(...[...house,...canopy].map(([x,z])=>town.height(x,z)))
   built={stamp:s,...build(y)}
   town.tiles.get(keys[0]).solids.push(...built.solids)
-  setExtras('busstation',built.extras)
+  setExtras('busstation',built.extras);setBenches('busstation',built.seats)
   drawn=''
 })
 // The screens and the board change only when the next departure does.

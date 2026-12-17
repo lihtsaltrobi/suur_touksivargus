@@ -79,6 +79,7 @@ export function syncActors(dt){
     if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
     const at=q===p?null:smoothed(q),a=at?at.a:q.a
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:a
+    if(q.bench&&!q.aim&&!q.moving&&!falling)o.rotation.y=q.bench // B1077: the back stays against the bench
     if(at)o.position.set(at.x,at.y,at.z)
     else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
     // B979: a bus rider stands in the same timetabled vehicle here, however late their snapshot is.

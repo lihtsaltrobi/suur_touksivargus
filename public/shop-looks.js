@@ -106,7 +106,7 @@ export const stands={
     // A bench made of pallets and a bin.
     for(const y of [.14,.34])box(g,0xb88a55,3.9,y,-.6,1.7,.08,.6);for(const x of [3.2,3.9,4.6])box(g,0x9a6f40,x,.2,-.6,.1,.32,.6)
     cyl(g,0x3d5a5f,-3.6,.45,-.9,.5,.9,.5);cyl(g,0x2c4246,-3.6,.92,-.9,.54,.06,.54)
-    return {wide,deep,h:2.8}
+    return {wide,deep,h:2.8,bench:[3.9,-.6,.38,1.7]}
   },
 }
 // The thing that tells the shop from afar; top is the roof of what it stands on.
