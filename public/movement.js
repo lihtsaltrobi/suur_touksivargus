@@ -133,6 +133,7 @@ export function move(dt){
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}
   if(slope.move(dt,{steer:arrow-side,push:forward>0,brake:forward<0,jump:!!key('Space')},acts.boarding(actors.get('me'),G.elapsed)))return
+  if(G.skate?.(dt,{forward,side,arrow}))return // B1474 rink.js: skates on the Harju ice
   // The vehicle waits until the player has got in.
   if(p.ride&&!water)acts.boarding(actors.get('me'),G.elapsed)?ride(dt,0,0,1):ride(dt,forward,arrow-side,key('Space')||ui.modal)
   if(student!==p.name){
