@@ -1,12 +1,13 @@
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
 import {T,box,cyl,orb,group,person,vehicle,sign,dispose} from './art.js'
 import {inside,station} from './city.js'
-import {grabbed,bail,response,escalate} from './chase.js'
+import {grabbed,bail,response,escalate,crimes} from './chase.js'
 import {enclosed,tumble,slide} from './physics.js'
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
 import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness,deed} from './game.js'
+import {dress} from './patrol.js'
 import {officerDrop} from './pickups.js'
 import {dismount} from './rides.js'
 import {damage,placeBody} from './wounds.js'
@@ -151,20 +152,12 @@ export function walkHome(dt){
     dispose(o);return false
   })
 }
-// Officers are known by their gear, not by a floating label: a hi-vis vest for
-// the patrol, dark body armour for the squads, the unit's name on chest and back.
-export function dress(o,label,armour){
-  box(o,armour?0x1a1c22:0xd9f24a,0,1.32,0,.56,.5,.36)
-  for(const side of [-1,1]){
-    const patch=sign(o,label,0,1.36,side*.19,.44,.12,armour?'#15171c':'#1851a9','#fff')
-    patch.rotation.y=side<0?Math.PI:0
-  }
-}
 // Fills the squad up to the size the wanted level calls for, beside (x,z).
 // K-komando and KAPO wear body armour and a dark label.
-export function spawnSquad(x,z){
-  const unit=response(w.wanted)
-  for(let i=G.officers.length;i<unit.officers;i++){
+// more: only so many officers on top of those already here.
+export function spawnSquad(x,z,more=0){
+  const unit=response(w.wanted),size=more?G.officers.length+more:unit.officers
+  for(let i=G.officers.length;i<size;i++){
     const o=person(outside,3),a=i*2.1,spread=i?1.4:0
     o.position.set(x+Math.sin(a)*spread,floor(x,z),z+Math.cos(a)*spread)
     Object.assign(o.userData,{id:++officerSerial,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
@@ -189,10 +182,16 @@ export function watchers(){
 }
 // Shooting in the city or running someone over draws the police for a while,
 // B851: but only when police nearby see it happen. B875: pedestrians who see it call them.
-export function offend(crime){
+export function offend(crime,seen=false){
   deed('crime',{crime})
-  if(!witnessed(p,watchers(),G.walls))return witness.crime(crime)
+  if(!seen&&!witnessed(p,watchers(),G.walls))return witness.crime(crime)
   w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
+}
+// B1002: the officer thrown out of a patrol car has seen it all. They get up after the fall and give chase.
+let robbed=null
+export function robPatrol(x,z){
+  offend(crimes.theft,true);offend(crimes.theft,true)
+  robbed={x,z,at:G.elapsed+5}
 }
 // Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
 export function arrest(){
@@ -230,9 +229,13 @@ export function police(dt){
   w.wanted=Math.max(0,w.wanted-dt)
   if(w.wanted<=0){
     if(chasing&&!down())toast('The police gave up')
-    retire();releasePatrol();return
+    retire();releasePatrol();robbed=null;return
   }
   const unit=response(w.wanted)
+  if(robbed&&G.elapsed>=robbed.at){
+    if(!unit.van&&G.elapsed<robbed.at+3)spawnSquad(robbed.x,robbed.z,1)
+    robbed=null
+  }
   if(G.officers.length<unit.officers){
     // Fallen officers are replaced only after a pause. Patrol officers step
     // out of the nearest patrol car; a K-komando or KAPO squad arrives in a

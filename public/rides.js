@@ -17,7 +17,7 @@ import {mud} from './winter.js'
 import {wheelSpots} from './tyres.js'
 import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
-import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend} from './police-play.js'
+import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol} from './police-play.js'
 import {releaseMouse} from './input.js'
 import {workshop} from './jobs.js'
 import {cars} from './parody-names.js'
@@ -139,8 +139,9 @@ export function steal(car){
     dropPatrol(car)
     town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,G.elapsed)
     p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police})
-    offend(crimes.theft);if(car.police)offend(crimes.theft)
-    toast(car.taxi?'Driver thrown out · L for taxi fares':'Driver thrown out')
+    if(car.police)robPatrol(x-Math.cos(a)*2.1,z+Math.sin(a)*2.1)
+    else offend(crimes.theft)
+    toast(car.taxi?'Driver thrown out · L for taxi fares':car.police?'Officer thrown out · the police are after you':'Driver thrown out')
   },()=>toast('Could not take the car'))
 }
 let nextReport=0
