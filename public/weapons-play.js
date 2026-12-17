@@ -19,6 +19,7 @@ import {together} from './seats.js'
 import {G,onFrame,onKey,onEvent,share,p,stats,w,net,town,scene,outside,ui,wreck,damageMarks,cab,thrown,copter,distance,floor,roof,down,bubbles,talk} from './game.js'
 import {dismount} from './rides.js'
 import {allOfficers,hitOfficer,offend} from './police-play.js'
+import {landed} from './hitfx.js'
 import {damage,placeBody} from './wounds.js'
 import {recharge} from './pop-rules.js'
 import {covered} from './cover-rules.js'
@@ -138,6 +139,7 @@ export function shootTyre(ray){
 // What the shooter's own client does about a hit. Power 1 is one pistol bullet.
 export function strike(target,head,power){
   if(!w.game&&covered(target,net.now()))return toast(w.name(target.id)+' on kaitse all · '+Math.ceil((target.safe-net.now())/1000)+' s')
+  landed(target,head)
   if(target.id)return toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   if(target.pilot!=null){net.emit({droneHit:{id:target.pilot,power}});return toast('Hit · Droon')}
   if(w.game)return w.game.hitBot?.()

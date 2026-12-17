@@ -149,7 +149,7 @@ function loop(now){
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  renderer.render(scene,camera)
+  if(!(G.stop>now))renderer.render(scene,camera) // B879: hit-stop keeps the last frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
   requestAnimationFrame(loop)
 }

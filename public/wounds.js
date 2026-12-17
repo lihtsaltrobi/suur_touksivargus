@@ -9,12 +9,13 @@ import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
 import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
 import {dismount} from './rides.js'
+import {took} from './hitfx.js'
 import {nearestOfficer} from './police-play.js'
 
 export function damage(amount,by,source='Environment',head=false){
   if(!(amount>0)||by!=null&&!w.game&&(cover.on||G.rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
-  hurt(from?threatAngle(p,from):NaN)
+  hurt(from?threatAngle(p,from):NaN,took(head).flash)
   if(!w.game)amount=soak(stats,amount) // B906: a vest takes most of a hit
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return

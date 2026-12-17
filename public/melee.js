@@ -8,6 +8,7 @@ import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cov
 import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
 import {damage} from './wounds.js'
+import {landed} from './hitfx.js'
 const {keys,reactions}=G
 
 // B794: fists in the city. A strike shows at once, lands after its wind-up,
@@ -49,7 +50,7 @@ export function land(kind){
   if(fighter){offend(crimes.assault);return net.send({pos:p,strike:{id:fighter.id,k:kind}})}
   const officer=G.officers.filter(o=>reach(p,o.position,kind)).sort((a,b)=>distance(a.position)-distance(b.position))[0]
   if(officer){
-    offend(crimes.assault);sound.thud(moves[kind].strength*1.5);hitOfficer(officer,true)
+    offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(officer.position);hitOfficer(officer,true)
     if(kind==='kick'&&G.officers.includes(officer))hitOfficer(officer,true)
     return
   }
@@ -67,6 +68,7 @@ onSetup(()=>{
   net.onStrike=s=>{
     if(w.game||!moves[s.k]||net.now()-s.at>1000)return
     if(distance(s)<40)sound.thud(moves[s.k].strength*1.5)
+    if(s.by===net.id)landed({id:s.id})
     if(s.id!==net.id||p.chill||cover.on||p.ride||down()||G.rescue)return
     // A quick step, a step back during the wind-up, or a turn of the attacker is a dodge.
     if(evading(p.act,net.now())||!reach(s,p,s.k,dodgeSlack)){toast('Dodged');return net.emit({dodged:s.by})}

@@ -51,11 +51,12 @@ let hurtTimer
 function replay(el,name){el.classList.remove(name);void el.offsetWidth;el.classList.add(name)}
 // A red flash when hit, the health bar blinks, and an arrow points at the
 // shooter when the direction is known.
-export function hurt(direction){
+export function hurt(direction,vignette=true){
   const arrow=$('hurtDir'),flash=$('hurt')
   arrow.hidden=!Number.isFinite(direction)
   if(!arrow.hidden)arrow.style.setProperty('--dir',direction+'rad')
-  flash.hidden=false;replay(flash,'flash');replay($('life'),'blink')
+  // B879: with hit effects off only the arrow and the health bar blink are left.
+  flash.hidden=false;flash.classList.toggle('quiet',!vignette);replay(flash,'flash');replay($('life'),'blink')
   clearTimeout(hurtTimer);hurtTimer=setTimeout(()=>{flash.hidden=true},520)
 }
 const skull='<svg viewBox="0 0 24 24" role="img" aria-label="Headshot"><path fill="#ff5268" d="M12 2a9 9 0 0 0-9 9c0 3 1.6 5.4 4 6.8V21a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3.2c2.4-1.4 4-3.8 4-6.8a9 9 0 0 0-9-9Zm-3.5 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm-4.5 3 1-2.2 1 2.2Z"/></svg>'
