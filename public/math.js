@@ -1,7 +1,7 @@
 // B924: the phone's Peastarvutus app and the boat to the Prangli house it wins. The server
 // deals each round's seed and scores the answers again; the phone only shows and times them.
 import {box,cyl,group,sign,batch,dispose,white} from './art.js'
-import {math,questions,bonus,house} from './math-rules.js'
+import {math,questions,bonus,house,quays} from './math-rules.js'
 import {exit} from './rooms.js'
 import {toast} from './hud.js'
 import {G,onSetup,onUi,onPrompt,ask,testApi,p,w,net,outside,phoneApp,town,distance,floor,down,plugins} from './game.js'
@@ -113,7 +113,7 @@ onUi(455,()=>{
 
 // B924: Prangli has no ferry line in the game, so a small boat runs from Pirita harbour's quay
 // (the real ferry sails from Leppneeme) to a jetty below the house, and back.
-export const quays=[{x:5012,z:-3302,to:1,label:'Paat Pranglile',boat:{x:4986,z:-3302}},{x:house.x+18,z:house.z+12,to:0,label:'Paat Pirita sadamasse',boat:{x:house.x+30,z:house.z+12}}]
+export {quays}
 const boats=new Map()
 onUi(456,()=>{
   for(const [i,q] of quays.entries()){

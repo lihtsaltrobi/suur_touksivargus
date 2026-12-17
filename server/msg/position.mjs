@@ -26,18 +26,23 @@ export const presence={
   pos(m,{s,p,now,c,w}){
     if(!m.pos)return
     if(typeof m.pos!=='object')return true
-    const {room:r,x,y,z,a,look,carry,moving,name}=m.pos
+    let {room:r,x,y,z,a,look,carry,moving,name}=m.pos
     const ride=typeof m.pos.ride==='string'?m.pos.ride:'' // B1363: used as a key below, so never an object
-    const venue=w.venues.get(r)
+    let venue=w.venues.get(r)
     if((!venue&&!['city',...w.plugins].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
     if(r==='prangli'&&!w.contest.holds({uid:p.uid,name:playerName(name)},now))return true // B924: only this week's holder, by identity (B1368)
+    // B1369: a jump the server does not grant keeps the last accepted room and spot for now.
+    const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:''
+    const next={room:r,x,z,ride:go,seat:!!seatOf(m.pos),bus:validBus(m.pos.bus),heli:!!validHeli(m.pos.heli),boat:!!validBoat(m.pos.boat)}
+    if(w.leaps.step(c.leap??={},p,next,now,p.venue)==='held')({room:r,x,y,z}=p)
     if(p.room!==r)leaveDiamond(w,p)
+    venue=w.venues.get(r)
     p.venue=venue?{x:venue.x,z:venue.z}:undefined
     const active=activity(p.active,m.pos,c.trail,now);if(active>p.active||Math.hypot(x-c.trail.x,z-c.trail.z)>1)c.trail={x,z}
     p.active=active;p.away=r==='city'&&isAway(active,now,w.awayAfter)||undefined
     const profile=m.pos.profile
     p.profile=profile?appearance(profile):undefined
-    Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:'',
+    Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:go,
       health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
       color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
       lean:leans(ride)&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,

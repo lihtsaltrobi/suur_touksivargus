@@ -2,12 +2,13 @@
 import {moves,judge,reach,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from '../../public/fists.js'
 import {contact} from '../../public/motion.js'
 import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
+import {weapons} from '../../public/weapons.js'
 
 export const hits={
   rob(m,{s,p,now,c,w}){
     if(m.rob&&typeof m.rob==='object'){
       const o=m.rob
-      if(Number.isSafeInteger(o.on)&&now>=c.nextRob){
+      if(Number.isSafeInteger(o.on)&&now>=c.nextRob&&!w.leaps.calm(c.leap,now)){
         c.nextRob=now+500
         const [to,q]=[...w.peers].find(([,q])=>q.id===o.on)||[]
         const r=w.robs.start(p,q,now)
@@ -24,7 +25,7 @@ export const hits={
   // Derive direction and force from the same position snapshot used for
   // movement. A report cannot select a distant player or override the impulse.
   contact(m,{p,now,c,w}){
-    if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=c.nextContact){
+    if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=c.nextContact&&!w.leaps.calm(c.leap,now)){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
       const target=npc?m.contact:[...w.peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.away&&!q.ride&&!q.seat&&!q.heli&&now-(q.fall||0)>=1650)
@@ -42,7 +43,7 @@ export const hits={
   strike(m,{s,p,now,c,w}){
     if(m.strike&&m.pos&&typeof m.strike.k==='string'&&Object.hasOwn(moves,m.strike.k)){
       const {id,k}=m.strike,spin=k===special.kind
-      if(p.chill)return true
+      if(p.chill||p.room==='city'&&w.leaps.calm(c.leap,now))return true // B1369: no blow straight after a jump
       // B869: Nokauthaak, only right after this player's own parry and at the parried fighter.
       // One throw uses the chance; a knockout is kept on the target for every snapshot.
       if(k===knock.kind){
@@ -92,6 +93,11 @@ export const hits={
       const victim=m.event.hit??m.event.droneHit?.id??m.event.tyre?.to??m.event.dent?.to
       const target=victim!==undefined&&victim!==null&&[...w.peers.values()].find(q=>q.id===victim&&q.room==='city')
       if(p.chill||target?.chill)return true
+      // B1369: no shot lands straight after a jump, nor on a player beyond the weapon's range.
+      const e=m.event
+      if((e.hit!=null||e.droneHit||e.tyre||e.dent||e.grenade||e.bomb)&&w.leaps.calm(c.leap,now))return true
+      const k=e.dent?e.dent.w:e.w,reach=(Number.isInteger(k)&&weapons[k]?.range||Math.max(...weapons.map(g=>g.range)))+25
+      if(target&&!e.droneHit&&Math.hypot(target.x-p.x,target.z-p.z)>reach)return true
       if(p.changing)p.changing=0
       if(target?.changing)target.changing=0
     }

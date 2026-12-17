@@ -3,6 +3,8 @@
 // answers again from it, so a client never reports its own score.
 export const math={seconds:60,gap:350,count:200,slack:3000,late:15000,top:10,zone:'Europe/Tallinn'}
 export const house={x:15240,z:-20720}
+// The boats between Pirita and the house; the server knows where a sailor steps off (B1369).
+export const quays=[{x:5012,z:-3302,to:1,label:'Paat Pranglile',boat:{x:4986,z:-3302}},{x:house.x+18,z:house.z+12,to:0,label:'Paat Pirita sadamasse',boat:{x:house.x+30,z:house.z+12}}]
 
 // mulberry32: small, fast and the same in every browser and in Node.
 export function rand(seed){

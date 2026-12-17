@@ -17,6 +17,7 @@ import {decode} from './rural-tiles.mjs'
 import {parse as parseLandmarks,near as landmarksNear} from '../public/landmark-rules.js'
 
 import {E,N,project,inverse} from '../public/projection.js'
+import {route,nearest} from '../public/transit.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
 const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
@@ -137,6 +138,14 @@ for(const stop of network.stops){
 }
 // B1362: each line's mode by its index, for the cabin a standing rider is clamped to.
 export const transitModes=network.routes.map(r=>r[0])
+// B1369: whether (x,z) lies within reach of line i, where its rider may step off; unpacked on first use.
+const lineCache=new Map()
+export function nearLine(i,x,z,reach){
+  const raw=network.routes[i]
+  if(!raw)return false
+  if(!lineCache.has(i))lineCache.set(i,route(raw))
+  return nearest(lineCache.get(i),x,z).off<=reach
+}
 // B1418: where buses and trolleybuses keep to a bus lane, by route index.
 const busLanes={}
 network.routes.forEach((x,i)=>{if(x[0]===1||x[0]===2){const runs=busRuns(unpack(x[3]));if(runs.length)busLanes[i]=runs}})

@@ -33,7 +33,7 @@ export const world={
       const {take,drop}=m.pickup
       c.credits-=1
       if(typeof take==='string'&&take.length<24){
-        const got=w.loot.take(take,p,now)
+        const got=w.leaps.calm(c.leap,now)?{error:'far'}:w.loot.take(take,p,now) // B1369: not straight after a jump
         if(got.error)w.send(s,{pickup:{fail:take,error:got.error}})
         else w.all({pickup:{taken:take,by:id,until:got.until,item:got.item}})
       }
