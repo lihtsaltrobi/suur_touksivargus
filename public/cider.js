@@ -133,5 +133,5 @@ onPrompt(214,()=>{
   return ask('E',colleague.name+(s==='deliver'?' · anna siider üle':s==='idle'?' · omatehtud siider':''),talk)
 })
 onSetup(()=>load())
-testApi({cider:{get state(){load();return state},step,text:()=>text(state,have(),now()),desk,mark,
+testApi({cider:{load,get state(){load();return state},step,text:()=>text(state,have(),now()),desk,mark,
   skip(min){skew+=min*minute},save,apples:n=>stock('õunad',n),get jug(){return !!jug?.parent}}})

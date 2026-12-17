@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {load,save} from '../public/name-store.js'
+import {browser,memoryStorage} from './helpers/browser.mjs'
 
 const mem=(data={})=>({getItem:k=>k in data?data[k]:null,setItem:(k,v)=>{data[k]=String(v)},data})
 const keep=v=>v??{fresh:true},fresh=()=>({fresh:true})
@@ -30,13 +30,31 @@ test('blocked or full localStorage never throws',()=>{
   assert.equal(load('kutse','Mari',keep,()=>'fb'),'fb')
   assert.doesNotThrow(()=>save('kutse','Mari',{n:1}))
 })
-test('the eight modules still use their old store keys through the helper',()=>{
-  const keys={canvass:'libe-angerjas',cider:'siider',cotton:'varud',garden:'aed',kutse:'kutse',secret:'saladus',smuggle:'salavedu',work:'tood'}
-  for(const [f,key] of Object.entries(keys)){
-    const src=readFileSync(new URL(`../public/${f}.js`,import.meta.url),'utf8')
-    assert.match(src,new RegExp(`const store='${key}'`),f)
-    assert.match(src,/state=named\.load\(store,name,/,f)
-    assert.match(src,/named\.save\(store,owner,state\)/,f)
-    assert.doesNotMatch(src,/localStorage\./,f) // only the helper touches it
+// B1379: loads the real modules (tests/helpers/browser.mjs) and drives their load and save,
+// instead of matching their source: same store keys, one entry per name, nothing else touched.
+test('the eight modules still keep progress per name under their old store keys',async()=>{
+  browser()
+  const {share,testObject}=await import('../public/game.js')
+  const {jobs}=await import('../public/work-rules.js')
+  for(const f of ['canvass','cider','cotton','garden','kutse','secret','smuggle','work'])await import(`../public/${f}.js`)
+  const job=jobs[0].id
+  // [testApi name, store key, Mari's saved entry, what loading it must give]
+  const cases=[['canvass','libe-angerjas',{n:2},s=>s.n===2],['cider','siider',{on:true},s=>s.on],
+    ['cotton','varud',{ready:[5]},s=>s.ready[0]===5],['garden','aed',{feed:2},s=>s.feed===2],
+    ['kutse','kutse',{letter:true},s=>s.letter],['secret','saladus',{talks:2},s=>s.talks===2],
+    ['smuggle','salavedu',{trips:2},s=>s.trips===2],['tood','tood',{until:{[job]:5}},s=>s.until[job]===5]]
+  for(const [api,key,entry,loaded] of cases){
+    const m=testObject()[api]
+    globalThis.localStorage=memoryStorage({[key]:JSON.stringify({Mari:entry,Jüri:{other:1}})})
+    share({p:{name:'Mari'}});m.load()
+    assert.ok(loaded(m.state),api+' reads Mari\'s entry')
+    m.save()
+    const saved=JSON.parse(localStorage.data[key])
+    assert.deepEqual(saved.Jüri,{other:1},api+' keeps the other names')
+    assert.deepEqual(saved.Mari,JSON.parse(JSON.stringify(m.state)),api)
+    share({p:{name:'Kati'}});m.load()
+    assert.ok(!loaded(m.state),api+' gives a new name a fresh state')
+    assert.deepEqual(new Set(localStorage.calls.map(c=>c[1])),new Set([key]),api+' uses only its own key')
   }
+  share({p:undefined})
 })

@@ -63,7 +63,7 @@ function pay(){
 
 // Pick up beside them, or let them out on a stop before the destination.
 onPrompt(74,()=>phase==='ride'&&p.ride===type&&Math.abs(p.speed||0)<1.6&&ask('E','Lase hääletaja maha · '+goal.name,()=>drop('Hääletaja läks maha · tasu pole')))
-onPrompt(75,()=>{
+onPrompt(75,function offerRide(){
   if(phase!=='wait'||!vehicle()||!canPick(p.speed,distance(spot)))return false
   return free()?ask('E','Võta hääletaja peale · '+goal.name,pick):ask('E','Hääletaja · pole vaba kohta',()=>toast('Pole vaba kohta'))
 })

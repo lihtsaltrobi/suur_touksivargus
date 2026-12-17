@@ -181,7 +181,7 @@ onPrompt(226.5,()=>{
   for(const c of crew)if(Math.hypot(c.x-p.x,c.z-p.z)<2.5)return ask('E',c.name+' · '+(c.kind==='party'?c.party.name:c.fund.name)+' · kuula juttu',()=>chat(c))
   return false
 })
-testApi({canvass:{get bus(){const b=busAt(net.now());return bus&&{x:bus.position.x,z:bus.position.z,a:bus.rotation.y,party:b.party,square:b.square.name,visible:bus.visible}},
+testApi({canvass:{load,save,get bus(){const b=busAt(net.now());return bus&&{x:bus.position.x,z:bus.position.z,a:bus.rotation.y,party:b.party,square:b.square.name,visible:bus.visible}},
   get crew(){return crew.map(c=>({x:c.x,z:c.z,mode:c.mode,kind:c.kind,name:c.name}))},get state(){load();return state},squares,spots,prize,goal,
   at:()=>busAt(net.now()),line:()=>last,dodge:n=>{for(let i=0;i<n;i++)handle('dodged')},caught:()=>handle('caught'),
   road:q=>{const r=road(q);return r&&{name:r.way.name,width:r.way.width,d:r.n.d,length:r.n.length}},talk:i=>chat(crew[i]),reset(){state=fresh();save()},get speed(){return speed}}})

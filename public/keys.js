@@ -22,7 +22,7 @@ onKey(10,e=>phoneApp.key(e))
 onKey(20,e=>{ui.key(e.code);if(ui.modal){releaseMouse();return true}})
 onKey(30,()=>down())
 // City errands: skis off, courier jobs, taxi fares, the airlift, the turbo prompt's E.
-onKey(50,e=>{
+onKey(50,function errands(e){
   if(w.game||G.rescue)return
   if(e.code==='KeyX'&&skiing(p.ride)){slope.off();return true}
   if(e.code==='KeyJ'){jobs.press();return true}
@@ -42,7 +42,7 @@ onKey(80,e=>{
   if(w.game||G.passenger||G.heli||G.boat||copter.flying||p.seat||G.rescue)keys.add(e.code)
   else keys.press(e.code,p.ride)
 })
-onKey(90,e=>{if(e.code==='KeyX')cab.riding?cab.leave():exit()})
+onKey(90,function leaveRide(e){if(e.code==='KeyX')cab.riding?cab.leave():exit()})
 // The prompt's key, else F for crates, else the room's own key handler.
 onKey(1000,e=>{
   if(G.action&&e.code==='Key'+G.action.key){e.preventDefault();G.action.fn()}

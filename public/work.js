@@ -186,7 +186,7 @@ onFrame(248,dt=>{
   if(to&&(w.destination===run.goal||!w.destination||w.destination.label===byId[run.id].where)){run.goal={x:to.x,z:to.z,label:byId[run.id].title};w.destination=run.goal}
 })
 onFrame(304,()=>{if(run&&!w.game&&!G.objective)G.objective=status(run,p)})
-testApi({tood:{
+testApi({tood:{load,save,
   get state(){load();return state},get run(){return run},tiers,posts,start,buy:purchase,guide,
   open:()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('work')},
   // Completes the running round as if every point was reached (same payout path).

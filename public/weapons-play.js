@@ -263,7 +263,7 @@ onEvent(120,(e,by)=>{if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,
 onEvent(180,e=>{if(e.npc&&!w.game){placeBody(e.npc.body);town.fell(e.npc.id,e.npc.until)}})
 onEvent(190,e=>{if(Array.isArray(e.trace))trace([e.trace,...e.traces||[]],weapons[e.w]?.tone)})
 // Keys while the drone flies: 6 or X lands it, Q drops a bomb, the rest steer it.
-onKey(40,e=>{
+onKey(40,function droneKeys(e){
   if(!copter.flying)return
   if(e.code==='Digit6'||e.code==='KeyX')copter.stop('Droon tuli tagasi')
   else if(e.code==='KeyQ')copter.drop()

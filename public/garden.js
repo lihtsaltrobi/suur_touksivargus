@@ -172,7 +172,7 @@ onPrompt(259,()=>{
   const i=bedNear(q)
   return i>=0&&ask('E','Peenar '+(i+1)+' · '+status(state.plots[i]),()=>bed(i))
 })
-testApi({garden:{get state(){return state},garden,bedAt,stand,save,now,
+testApi({garden:{load,get state(){return state},garden,bedAt,stand,save,now,
   skip(min){skew+=min*minute},
   world:o=>({x:garden.x+o.x,z:garden.z+o.z}),
   get drawn(){return drawn.slice()}}})

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {layout,site,covers,rammed,harm,reach,ramSpeed,bit as fuelBits,chainOf as chainOfLook} from '../public/fuel.js'
+import {layout,site,covers,rammed,harm,reach,ramSpeed,station,bit as fuelBits,chainOf as chainOfLook} from '../public/fuel.js'
+import {T} from '../public/art.js'
 import {fuelChains} from '../public/parody-names.js'
 import {chainOf,flagsOf,bit,rect,inPolygon} from '../tools/pack-fuel.mjs'
 import {crimes,escalate} from '../public/chase.js'
@@ -71,9 +72,21 @@ test('real brands map to made-up chains and never reach the client',async()=>{
     [{brand:'Elenger'},'gaasikoll'],[{name:'Paljassaare Tankla'},''],[{},'']])assert.equal(chainOf(tags),key)
   for(const {name} of Object.values(fuelChains))assert.doesNotMatch(name,real)
   assert.doesNotMatch(readFileSync(new URL('../server/fuel.json',import.meta.url),'utf8').replace(/"(source|credit|area|note)":"[^"]*"/g,''),real)
-  assert.doesNotMatch(readFileSync(new URL('../public/fuel.js',import.meta.url),'utf8'),real)
   const {fuelStations}=await import('../server/geo.mjs')
   assert.doesNotMatch(JSON.stringify(fuelStations),real)
+  // B1379: every text a station paints (fascia, pylon, shop, wash, badges, the unstaffed pillar) for every
+  // chain and an unknown one, read from the canvas calls rather than from fuel.js's source.
+  const drawn=[],ctx=new Proxy({},{get:(o,k)=>k==='fillText'?t=>drawn.push(t):()=>{},set:()=>true})
+  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  try{
+    const [x,z,a,n,f,look]=fuelStations.find(r=>r[5]?.shop&&r[5]?.canopy)
+    for(const chain of [...Object.keys(fuelChains),'tundmatu'])for(const [shop,flags] of [[look.shop,127^fuelBits.noShop],[undefined,127]]){
+      const t={height:()=>0,g:new T.Group(),dynamic:new T.Group(),solids:[],pumps:[]}
+      station(t,[x,z,a,n,f,{...look,chain,flags,shop,canopy:[look.canopy[0],12]}],()=>({}),new Map(),0)
+    }
+  }finally{delete globalThis.document}
+  for(const name of ['VEOKID','AUTOMAAT','AUTOPESU','24/7',chainOfLook({chain:''}).name])assert.ok(drawn.includes(name),name)
+  for(const text of drawn)assert.doesNotMatch(text,real)
 })
 test('flags read the OSM tags, and an automaat has no shop',()=>{
   const f=flagsOf({compressed_air:'yes',car_wash:'no','fuel:lpg':'yes',opening_hours:'24/7',name:'X automaat'})

@@ -264,7 +264,7 @@ onSetup(()=>{
   document.getElementById('contacts').before(box)
   phoneApp.addApp('post',{title:'Post',el:box,show:on=>{if(on)draw(true)}})
 })
-testApi({kutse:{get state(){load();return state},step,K,accept,decline,read,toCamp,toCity,pick,finish,save,
+testApi({kutse:{load,get state(){load();return state},step,K,accept,decline,read,toCamp,toCity,pick,finish,save,
   letter(){load();state.letter=true;state.next=0;save()},
   act:k=>act({light:K.light,pitch:K.pitch,drink:K.drink,start:K.start}[k],k),
   skip(s){skew+=s*1000},text:()=>K.text(state,now(),p),

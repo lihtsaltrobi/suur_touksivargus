@@ -28,7 +28,8 @@ export const G={
 const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[]},api={}
 // B1372: where a hook was registered (file:line), read once so an error can name it.
 const where=()=>(new Error().stack||'').split('\n').find(l=>/\.m?js/.test(l)&&!/\/game\.js/.test(l))?.trim().replace(/^at\s+/,'').replace(/^.*\//,'').replace(/\)$/,'')||'?'
-function add(list,order,fn){list.push({order,fn,n:list.length,src:fn.name||where(),fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
+// at: the registering file:line, also for named handlers, so tests can check the chain order (B1379).
+function add(list,order,fn){const at=where();list.push({order,fn,n:list.length,src:fn.name?fn.name+' '+at:at,at,fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
 // onKey(order, e=>stop): keydown chain; return true to stop it.
 export const onKey=(order,fn)=>add(hooks.key,order,fn)
 // onFrame(order, dt=>{}): every animation frame.
@@ -61,7 +62,8 @@ function fail(h,e){
 function call(h,a,b){try{const r=h.fn(a,b);h.fails=0;return r}catch(e){fail(h,e);return false}}
 const chain=(list,a,b)=>{for(let i=0;i<list.length;i++){const h=list[i];if(!h.off&&call(h,a,b))return true}return false}
 const each=(list,a)=>{for(let i=0;i<list.length;i++){const h=list[i];if(!h.off)call(h,a)}}
-testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled}}})
+testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},
+  chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
 export const runKey=e=>chain(hooks.key,e)
 export const runEvent=(e,by)=>chain(hooks.event,e,by)
 export const runPrompt=()=>chain(hooks.prompt)

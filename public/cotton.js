@@ -99,5 +99,5 @@ onPrompt(258.5,()=>{
   if(i<0)return false
   return ask('E',ripe(state,i,Date.now())?'Korja puuvilla · sul '+n('puuvill'):'Puuvill kasvab · '+Math.ceil((state.ready[i]-Date.now())/1000)+' s',()=>harvest(i))
 })
-testApi({cotton:{get state(){return state},field,plantAt,loom,save,regrow,
+testApi({cotton:{load,get state(){return state},field,plantAt,loom,save,regrow,
   world:o=>({x:field.x+o.x,z:field.z+o.z})}})
