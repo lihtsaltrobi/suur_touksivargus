@@ -9,6 +9,7 @@ import {locked,releaseMouse} from './input.js'
 const {keys}=G
 
 onSetup(()=>{
+  w.changeOutfit=()=>{releaseMouse();ui.key('KeyC')}
   // B935: no typed cheat codes any more, so every letter goes straight to the game.
   window.onkeydown=e=>{
     if(e.repeat||e.target.matches?.('input,textarea,select'))return

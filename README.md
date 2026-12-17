@@ -45,7 +45,7 @@ The city clock next to the player count starts at noon when the first player con
 | E beside a pedestrian, then 1–3 | Talk on foot and pick a reply with the number keys or a click. Walk more than 4 m away to leave. |
 | T | Face a nearby wall on foot, edit the graffiti text and colour, then press Enter or Spray. Esc cancels. |
 | G | Tumble and get up on foot in the city. Hard landings and two-wheeler crashes can also knock you down. |
-| C, M, H | Outfit preview, map, controls. Select Kinnita to share and save your clothes or Loobu to discard them. Drag or swipe the map, or use the arrow keys, to pan. Scroll, pinch, press + or − or use the map buttons to zoom. |
+| C, M, H | Outfit preview in your flat or at Riidepood, map, controls. Select Kinnita to share and save your clothes or Loobu to discard them. Drag or swipe the map, or use the arrow keys, to pan. Scroll, pinch, press + or − or use the map buttons to zoom. |
 | Tap the map, T | Drop a taxi pin on the map, then order a taxi there. E or X gets out early. |
 | V | Sound on or off, also the speaker button next to Controls. This browser remembers the choice. |
 | N | Next music style: chill house, hard rock, classical (Klassika) or off, also the music button next to the speaker. This browser remembers the choice. |
@@ -136,6 +136,7 @@ and add a row here so players can find its entrance.
 | `band` | Prooviruum | Red container in Telliskivi |
 | `bar` | Triinu baar | Rüütli tn in Tartu |
 | `blocks` | Klotsisõda | Balti Jaama Turg |
+| `boutique` | Riidepood | Pink scissors on Estonia pst, Tallinn. E or C opens the fitting mirror. |
 | `ctf` | Lipuvargus | Outside the Lennusadam hangar |
 | `duel` | Kahevõitlus | Boxing ring in Kopli, between the Liinivahe streets |
 | `gym` | Jõusaal | Kopli side of Balti Jaama Turg |

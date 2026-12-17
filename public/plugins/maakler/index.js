@@ -66,6 +66,7 @@ export function tick(dt){
   if(Math.hypot(w.p.x-desk.x,w.p.z-desk.z)<1.8)w.prompt('E','Kuulutused · vali kodu',()=>w.estate?.())
   return agency.name+' · E laua juures näitab kuulutusi · X lahku'
 }
+export const canDress=()=>mode==='home'&&home.canDress()
 export const key=k=>mode==='home'&&home.key(k)
 export const view=camera=>mode==='home'&&home.view(camera)
 export const hidden=q=>mode==='home'&&home.hidden(q)

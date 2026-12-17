@@ -201,7 +201,9 @@ await a.waitForFunction(()=>!test.w.p.ride)
 await b.waitForFunction(()=>!test.w.p.seat&&!test.w.others[0].ride&&document.querySelector('#toast').textContent.endsWith('got out'))
 console.log('Passenger rode along, got out, and was put out when the driver left')
 const cash=()=>Promise.all([a,b].map(page=>page.evaluate(()=>test.w.stats.money))).then(([x,y])=>x+y)
-for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
+await a.keyboard.press('c')
+assert.equal(await a.locator('dialog[open] #outfit').count(),0)
+for(const id of ['arena','home','boutique','horse','blocks','skate','poker','ctf']){
   const before=await cash()
   for(const page of [a,b]){
     // Both players need an unoccupied return point at the same marker.
@@ -213,6 +215,10 @@ for(const id of ['arena','home','horse','blocks','skate','poker','ctf']){
     await page.keyboard.press('e')
     if(id==='home')await page.locator('#buyFlat').click()
     await page.waitForFunction(id=>test.w.game?.id===id,id)
+  }
+  if(id==='boutique'||id==='home'){
+    await a.keyboard.press('c')
+    await a.locator('dialog[open] #outfit button[type=button]').click()
   }
   // Each player sees only their own flat, so the home room hides the other player.
   await a.waitForFunction(id=>test.w.others.length===(id==='home'?0:1),id)

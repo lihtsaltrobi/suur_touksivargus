@@ -392,6 +392,7 @@ export function tick(dt){
   else if(rest)w.prompt('E',rest.t==='bed'?'Nap':'Sit down',()=>{w.stats.health=Math.min(100,w.stats.health+10);w.toast(rest.t==='bed'?'Rested':'Comfy')})
   return (opts?opts.title:'Your flat')+' · '+layout.items.length+' items · B design · X leave'
 }
+export const canDress=()=>!!w&&!design&&!robe.on
 export function exit(){
   if(design){removeEventListener('keydown',designKey,true);design=false}
   robe.close(false)
