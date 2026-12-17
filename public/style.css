@@ -352,16 +352,17 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #mathBoard{margin:0;padding:0;list-style:none;font-size:12px}#mathBoard li{display:flex;justify-content:space-between;padding:3px 6px;border-radius:8px}#mathBoard li:nth-child(odd){background:#ffffff0a}#mathBoard li.me{color:#59f7ac}#mathBoard li.sys{color:#9fb0c8}
 #phoneApps button{min-width:0;white-space:normal;line-height:1.25;font-size:10px} /* B924: four apps fit, the icon over the name */
 /* B911: the Tööd app */
-#workList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-#workList .job{display:flex;flex-direction:column;gap:3px;padding:7px 8px;border-radius:12px;background:#ffffff0d}
-#workList .job b{color:var(--gold);font-size:13px}
-#workList small{font-size:10px;color:#b8c6dc}
-#workList .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:11px}
-#workList .pay{color:#59f7ac;font-weight:800}
-#workList .have{color:#ffd166}
-#workList button{padding:3px 7px;border-radius:8px;background:#ffffff18;font-size:10px;font-weight:800}
-#workList button.buy{background:#59f7ac;color:var(--ink)}
-#workList button:disabled{opacity:.45}
+:is(#workList,#postList){list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+:is(#workList,#postList) .job{display:flex;flex-direction:column;gap:3px;padding:7px 8px;border-radius:12px;background:#ffffff0d}
+:is(#workList,#postList) .job b{color:var(--gold);font-size:13px}
+:is(#workList,#postList) small{font-size:10px;color:#b8c6dc}
+:is(#workList,#postList) .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:11px}
+:is(#workList,#postList) .pay{color:#59f7ac;font-weight:800}
+:is(#workList,#postList) .have{color:#ffd166}
+:is(#workList,#postList) button{padding:3px 7px;border-radius:8px;background:#ffffff18;font-size:10px;font-weight:800}
+:is(#workList,#postList) button.buy{background:#59f7ac;color:var(--ink)}
+:is(#workList,#postList) button:disabled{opacity:.45}
+#postList p{margin:2px 0;font-size:11px;line-height:1.35;color:#dfe7f3}
 #workApp .note{font-size:10px;color:#9fb0c8}
 /* B897: the Sündmused app */
 #eventForm{display:flex;flex-direction:column;gap:5px}#eventForm[hidden],#eventsApp .preview[hidden],#eventsApp .ideas[hidden]{display:none}

@@ -18,6 +18,7 @@ import {memorials} from './cemetery-rules.js'
 import {jetty} from './fish-rules.js'
 import {shops} from './shop-rules.js'
 import {sights as ida,busStops} from './idavirumaa-rules.js'
+import {view as seaView} from './kutse-rules.js'
 
 // [badge, colour, name of the kind]
 export const kinds={
@@ -44,6 +45,7 @@ export function spots(plugins,now=Date.now()){
     ...stops.map(s=>({kind:'station',name:s.name==='Tallinn'?s.label:s.label+' jaam',x:s.x,z:s.z,badge:false})),
     ...memorials.map(m=>({kind:'sight',name:'Kalmistu · '+m.place,x:m.x,z:m.z})), // B882
     ...ida.map(q=>({kind:'sight',...q})),{kind:'place',name:'Tööstusbuss · '+busStops[0].name,x:busStops[0].x,z:busStops[0].z}, // B898
+    {kind:'sight',name:seaView.name,x:seaView.x,z:seaView.z}, // B888
     ...areas.map(a=>({kind:'sight',name:a.name+' suusanõlv',x:a.x,z:a.z,badge:false})),
   ]
 }
