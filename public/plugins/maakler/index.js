@@ -1,0 +1,73 @@
+import {box,cyl,orb,group,sign,batch,white,ink} from '../../art.js'
+import {aside} from '../../city.js'
+import {along,spot} from '../../venues.js'
+import * as home from '../home/index.js'
+import {agency,listings,byId,roomOf,readLayout,layoutKey} from './rules.js'
+// B912: Maakler Mõnus on Kaarli puiestee. One room id serves two places: the agency office (the
+// marker's E), where the desk opens the listings, and a bought home, which estate.js picks with
+// pick(id) at the home's own door before entering. A home reuses the Korter 62 room (plugins/home)
+// with the listing's size, and keeps its furniture in localStorage under its own key.
+export const manifest={name:agency.name,at:along(agency.x,agency.z),icon:'M',color:0x2f9e6e,peaceful:true}
+let w,mode,next=null,desk
+const green=0x2f9e6e
+export const pick=id=>{next=byId[id]?id:null}
+export const current=()=>mode==='home'?home:null
+
+// Outside: a small glass office with the agency's sign and a board of cards.
+export function scenery(t){
+  const g=aside(t,spot(manifest.at),4.2)
+  box(g,0x6d747c,0,.1,0,5,.2,3.6)
+  box(g,0xeeeae2,0,1.5,-.6,4.6,2.8,2.4)
+  box(g,0x9fd3ef,0,1.3,.62,3.2,1.8,.04);box(g,green,0,2.95,0,5,.2,3.8)
+  box(g,ink,1.6,1.05,.63,.9,2,.05)
+  batch(g)
+  sign(g,'MAAKLER MÕNUS',0,3.35,1.0,3.6,.6,'#1d5f44','#ffffff')
+  for(const [i,l] of listings.slice(0,4).entries())sign(g,l.city+' · €'+l.price,-1.65+i*1.1,.55,1.0,1,.3,'#ffffff','#1d5f44')
+  const {x,z}=g.position;t.keep.push([x,z,4])
+}
+
+function office(){
+  const g=group(w.root),wall=0xf2efe8
+  box(g,0xc9a27a,0,-.1,0,12,.2,10)
+  for(let z=-4.75;z<5;z+=.5)box(g,0xb08a63,0,.002,z,12,.004,.02)
+  w.wall(0,-5.1,12.4,.2,3.2,wall);w.wall(0,5.1,12.4,.2,3.2,wall);w.wall(-6.1,0,.2,10,3.2,wall);w.wall(6.1,0,.2,10,3.2,wall)
+  box(g,green,0,3.1,-4.98,12,.2,.05)
+  // The desk with a laptop and the client chairs; the board of listings on the back wall.
+  box(g,0x8a5a3c,0,.74,-1.6,3,.08,1.1);w.wall(0,-1.6,3,1.1,.74,0x8a5a3c)
+  box(g,0x2b2f38,.6,.8,-1.7,.5,.02,.35);box(g,0x2b2f38,.6,.95,-1.88,.5,.3,.02)
+  for(const x of [-.7,.7]){box(g,0x2f6f9e,x,.45,-.4,.5,.08,.5);box(g,0x2f6f9e,x,.72,-.18,.5,.5,.06)}
+  box(g,0x2b2f38,0,.5,-2.6,.6,.08,.6);box(g,0x2b2f38,0,.85,-2.9,.6,.7,.06)
+  listings.forEach((l,i)=>{
+    const x=-4.5+(i%4)*3,y=i<4?2.4:1.55
+    sign(g,l.title,x,y,-4.95,2.6,.34,'#1d5f44','#ffffff')
+    sign(g,l.city+' · '+l.m2+' m² · €'+l.price,x,y-.36,-4.95,2.6,.3,'#ffffff','#1d5f44')
+  })
+  sign(g,'MAAKLER MÕNUS · KODUD ÜLE EESTI',0,2.75,4.95,5,.5,'#1d5f44','#ffffff').rotation.y=Math.PI
+  cyl(g,0xcd6a46,5.2,.2,-4.2,.4,.4,.4);orb(g,0x339758,5.2,.8,-4.2,.7,.9,.7)
+  cyl(g,0xcd6a46,-5.2,.2,4.2,.4,.4,.4);orb(g,0x72ba3e,-5.2,.8,4.2,.6,.8,.6)
+  box(g,0x5b3a28,0,1.1,4.98,1.1,2.2,.04);box(g,white,-4,.008,2,2.5,.016,1.6)
+  batch(g)
+  desk={x:0,z:-.6}
+}
+export function enter(world){
+  w=world
+  const l=next&&byId[next];next=null
+  if(!l){mode='office';office();return w.warp(0,3.5,0)}
+  mode='home'
+  const store=key=>{try{return localStorage.getItem(key)}catch{return null}}
+  home.enter(w,{room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
+    load:()=>readLayout(store(layoutKey(w.p.name,l.id)),l),
+    save:layout=>{try{localStorage.setItem(layoutKey(w.p.name,l.id),JSON.stringify(layout))}catch{w.toast('Mööbel jääb alles selle mängukorra lõpuni')}}})
+}
+export function tick(dt){
+  if(mode==='home')return home.tick(dt)
+  if(Math.hypot(w.p.x-desk.x,w.p.z-desk.z)<1.8)w.prompt('E','Kuulutused · vali kodu',()=>w.estate?.())
+  return agency.name+' · E laua juures näitab kuulutusi · X lahku'
+}
+export const key=k=>mode==='home'&&home.key(k)
+export const view=camera=>mode==='home'&&home.view(camera)
+export const hidden=q=>mode==='home'&&home.hidden(q)
+export function exit(){
+  if(mode==='home')home.exit()
+  w=desk=mode=null
+}

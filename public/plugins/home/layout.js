@@ -36,12 +36,13 @@ export function bounds({t,r=0}){
   return r%2?{w:d,d:w}:{w,d}
 }
 // Snap so the item's edges, not its centre, land on grid lines, then keep it inside the walls.
-export function snap(t,r,x,z){
-  const {w,d}=bounds({t,r}),W=room.width/2,D=room.depth/2
+// rm is the room: Korter 62 by default, a bought home (B912) passes its own size.
+export function snap(t,r,x,z,rm=room){
+  const {w,d}=bounds({t,r}),W=rm.width/2,D=rm.depth/2
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
   return {t,r,x:clamp(half(x-w/2),-W,W-w)+w/2,z:clamp(half(z-d/2),-D,D-d)+d/2}
 }
-export const rotate=item=>snap(item.t,((item.r||0)+1)%4,item.x,item.z)
+export const rotate=(item,rm)=>snap(item.t,((item.r||0)+1)%4,item.x,item.z,rm)
 export const onGrid=item=>{
   const {w,d}=bounds(item)
   return Number.isInteger((item.x-w/2)*2)&&Number.isInteger((item.z-d/2)*2)
@@ -52,21 +53,21 @@ export function overlaps(a,b){
   return Math.abs(a.x-b.x)<(first.w+second.w)/2-1e-6&&Math.abs(a.z-b.z)<(first.d+second.d)/2-1e-6
 }
 // Inside the walls, clear of the spawn point by the door and of every other item.
-export function canPlace(item,items){
+export function canPlace(item,items,rm=room){
   const {w,d}=bounds(item),{x,z}=item
-  if(Math.abs(x)+w/2>room.width/2+1e-6||Math.abs(z)+d/2>room.depth/2+1e-6||!onGrid(item))return false
-  if(!catalog[item.t].flat&&Math.abs(x-room.spawn.x)<w/2+.5&&Math.abs(z-room.spawn.z)<d/2+.5)return false
+  if(Math.abs(x)+w/2>rm.width/2+1e-6||Math.abs(z)+d/2>rm.depth/2+1e-6||!onGrid(item))return false
+  if(!catalog[item.t].flat&&Math.abs(x-rm.spawn.x)<w/2+.5&&Math.abs(z-rm.spawn.z)<d/2+.5)return false
   return !items.some(other=>other!==item&&overlaps(item,other))
 }
 // Returns a clean copy of a layout from the network, or null. Unknown fields are dropped.
-export function validLayout(v){
+export function validLayout(v,rm=room){
   if(!v||typeof v!=='object'||!hex(v.wall)||!hex(v.tint)||!Object.hasOwn(floors,v.floor)||!Array.isArray(v.items)||v.items.length>maxItems)return null
   const items=[]
   for(const o of v.items){
     if(!o||typeof o!=='object'||!Object.hasOwn(catalog,o.t)||![0,1,2,3].includes(o.r??0)||
       ![o.x,o.z].every(n=>Number.isFinite(n)&&Math.abs(n)<20))return null
     const item={t:o.t,r:o.r??0,x:o.x,z:o.z}
-    if(!canPlace(item,items))return null
+    if(!canPlace(item,items,rm))return null
     items.push(item)
   }
   return {wall:v.wall.toLowerCase(),floor:v.floor,tint:v.tint.toLowerCase(),items}

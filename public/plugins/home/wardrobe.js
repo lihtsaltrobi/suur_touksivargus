@@ -19,7 +19,7 @@ const CSS=`
 const jackets=['Päike','Roos','Münt','Meri']
 const select=(name,label,list,at)=>'<label>'+label+'<select name='+name+'>'+list.map((o,i)=>'<option value='+i+(i===at?' selected':'')+'>'+o+'</option>').join('')+'</select></label>'
 
-export function wardrobe(w){
+export function wardrobe(w,rm=room){
   let root,pad,style,before,stand,rec,fit,spin=0,distance=2.7
   const p=w.p
   function tryOn(form){
@@ -85,7 +85,7 @@ export function wardrobe(w){
     // In front of the player, a little to the side, kept inside the walls.
     view(camera){
       if(!root)return false
-      const a=p.a+Math.PI+.35+spin,W=room.width/2-.3,D=room.depth/2-.3
+      const a=p.a+Math.PI+.35+spin,W=rm.width/2-.3,D=rm.depth/2-.3
       const x=Math.max(-W,Math.min(W,p.x+Math.sin(a)*distance)),z=Math.max(-D,Math.min(D,p.z+Math.cos(a)*distance))
       camera.position.set(x,p.y+1.45,z)
       camera.lookAt(p.x,p.y+1.05,p.z)

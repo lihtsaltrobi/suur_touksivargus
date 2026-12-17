@@ -9,6 +9,9 @@ import {wardrobe} from './wardrobe.js'
 // server. The server keeps one layout per browser key. Everyone in the room
 // sees only their own flat, so other players' flats stay private.
 export const manifest={name:'Korter',at:[-5.3,7],door:true,price:75,icon:'⌂',color:0xbb7eff,peaceful:true}
+// B912: a bought home from the estate agency (plugins/maakler) reuses this room with its own size,
+// title and storage: opts={room,title,load,save}; without opts it is Korter 62 on the server.
+let opts=null,rm=room
 let w,layout,status,flat,shell,things,plate,ghost,ui,design,holding,turn,selected,drag,undo,timer,dirty,asked,seen,netId,yaw,turned,distance,stand,cam,buying,robe
 const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pointer=new T.Vector2()
 let sessionKey
@@ -133,7 +136,7 @@ const shade=(hex,f)=>new T.Color(hex).multiplyScalar(f).getHex()
 function build(){
   if(shell)dispose(shell)
   shell=group(w.root);w.solids.length=0
-  const W=room.width,D=room.depth,H=design?.3:2.8,wall=new T.Color(layout.wall).getHex(),tint=new T.Color(layout.tint).getHex()
+  const W=rm.width,D=rm.depth,H=design?.3:2.8,wall=new T.Color(layout.wall).getHex(),tint=new T.Color(layout.tint).getHex()
   box(shell,tint,0,-.1,0,W,.2,D)
   const line=shade(tint,.78),f=layout.floor
   if(f==='wood')for(let z=-D/2+.25;z<D/2;z+=.25)box(shell,line,0,.002,z,W,.004,.015)
@@ -145,14 +148,15 @@ function build(){
     w.solids.push(solid(x,z,width,depth,4))
   }
   if(!design){
-    for(const s of [-1,1]){
-      box(shell,0x9fd3ef,s*3,1.6,-D/2+.01,2,1.3,.03)
-      box(shell,white,s*3,1.6,-D/2+.03,.06,1.3,.03)
-      box(shell,white,s*3,.93,-D/2+.08,2.2,.06,.16)
+    // Two windows a quarter in from each side (x=±3 in Korter 62), one in a narrow room.
+    for(const s of W>=8?[-1,1]:[0]){
+      box(shell,opts?.sky||0x9fd3ef,s*W/4,1.6,-D/2+.01,2,1.3,.03)
+      box(shell,white,s*W/4,1.6,-D/2+.03,.06,1.3,.03)
+      box(shell,white,s*W/4,.93,-D/2+.08,2.2,.06,.16)
     }
     box(shell,0x8a5a3c,0,1.05,D/2-.01,1,2.1,.03)
     box(shell,0xe6d3a8,.38,1.05,D/2-.04,.05,.05,.05)
-  }else box(shell,0xffca28,room.spawn.x,.003,room.spawn.z,.5,.006,.5)
+  }else box(shell,0xffca28,rm.spawn.x,.003,rm.spawn.z,.5,.006,.5)
   batch(shell)
   things=layout.items.map((item,i)=>{
     const g=group(shell,item.x,0,item.z,item.r*Math.PI/2),{w:width,d}=bounds(item),spec=catalog[item.t]
@@ -167,7 +171,8 @@ function changed(){
 }
 function save(){
   clearTimeout(timer);timer=null
-  if(dirty&&status==='ready')send({save:layout})
+  if(dirty&&status==='ready'&&opts){opts.save(layout);dirty=false}
+  else if(dirty&&status==='ready')send({save:layout})
 }
 function act(fn){
   undo.push(JSON.stringify(layout));if(undo.length>60)undo.shift()
@@ -194,8 +199,8 @@ function setDesign(on){
 function rotateIt(){
   if(holding)return turn=(turn+1)%4
   if(selected==null)return
-  const next=rotate(layout.items[selected])
-  if(!canPlace(next,layout.items.filter((o,i)=>i!==selected)))return w.toast('No room to turn it')
+  const next=rotate(layout.items[selected],rm)
+  if(!canPlace(next,layout.items.filter((o,i)=>i!==selected),rm))return w.toast('No room to turn it')
   act(()=>{layout.items[selected]=next})
 }
 function remove(){
@@ -243,9 +248,9 @@ function down(e){
   if(!hit)return
   ui.pad.setPointerCapture(e.pointerId)
   if(holding){
-    const item=snap(holding,turn,hit.x,hit.z)
+    const item=snap(holding,turn,hit.x,hit.z,rm)
     if(layout.items.length>=maxItems)return w.toast('The flat is full · '+maxItems+' items')
-    if(!canPlace(item,layout.items))return w.toast('No room there')
+    if(!canPlace(item,layout.items,rm))return w.toast('No room there')
     act(()=>layout.items.push(item))
     selected=layout.items.length-1;setGhost(null)
     return
@@ -260,12 +265,12 @@ function moved(e){
   const hit=aim(e)
   if(!hit)return
   if(ghost){
-    const item=ghost.userData.item=snap(holding,turn,hit.x,hit.z)
+    const item=ghost.userData.item=snap(holding,turn,hit.x,hit.z,rm)
     ghost.visible=true;ghost.position.set(item.x,0,item.z);ghost.rotation.y=turn*Math.PI/2
   }
   if(drag){
     const old=layout.items[drag.i]
-    drag.item=snap(old.t,old.r,hit.x-drag.dx,hit.z-drag.dz)
+    drag.item=snap(old.t,old.r,hit.x-drag.dx,hit.z-drag.dz,rm)
     things[drag.i].position.set(drag.item.x,0,drag.item.z)
   }
 }
@@ -274,7 +279,7 @@ function up(){
   const {i,item}=drag,old=layout.items[i]
   drag=null
   if(item.x===old.x&&item.z===old.z)return
-  if(canPlace(item,layout.items.filter((o,j)=>j!==i)))act(()=>{layout.items[i]=item})
+  if(canPlace(item,layout.items.filter((o,j)=>j!==i),rm))act(()=>{layout.items[i]=item})
   else{things[i].position.set(old.x,0,old.z);w.toast('No room there')}
 }
 function colour(name,value,final){
@@ -294,10 +299,11 @@ function claim(){
   if(buying)return
   buying=true;send({buy:true})
 }
-export function enter(world){
-  w=world;layout=fresh();status='loading';flat=null;design=false;holding=null;selected=null;drag=null;undo=[];dirty=false;buying=false
-  yaw=turned=0;distance=15.5;seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
-  w.warp(room.spawn.x,room.spawn.z)
+export function enter(world,o=null){
+  opts=o;rm=o?.room||room
+  w=world;layout=o?o.load():fresh();status=o?'ready':'loading';flat=null;design=false;holding=null;selected=null;drag=null;undo=[];dirty=false;buying=false
+  yaw=turned=0;distance=Math.max(8,Math.min(22,1.3*Math.max(rm.width,rm.depth)));seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
+  w.warp(rm.spawn.x,rm.spawn.z)
   build()
   plate=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.45,depthWrite:false}))
   plate.userData.own=true;plate.visible=false;w.root.add(plate)
@@ -308,11 +314,19 @@ export function enter(world){
   ui.pad.addEventListener('pointerup',up)
   ui.pad.addEventListener('pointercancel',up)
   ui.pad.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(8,Math.min(22,distance+e.deltaY*.01))},{passive:false})
-  robe=wardrobe(w)
-  asked=performance.now();send({})
+  robe=wardrobe(w,rm)
+  asked=performance.now()
+  if(!o)send({})
 }
+// B912: place one item from code (tests and the agency's furnished homes), with the same checks as a click.
+export function place(t,x,z,r=0){
+  const item=snap(t,r,x,z,rm)
+  if(status!=='ready'||!catalog[t]||layout.items.length>=maxItems||!canPlace(item,layout.items,rm))return false
+  act(()=>layout.items.push(item));return true
+}
+export const items=()=>layout?.items.map(o=>({...o}))||[]
 // Players in other flats share the room ID but not the flat.
-export const hidden=q=>!!flat&&q.flat!==flat
+export const hidden=q=>opts?true:!!flat&&q.flat!==flat
 export function key(k){if(k==='KeyB')setDesign(!design)}
 // The design view looks down at the floor plan from one of four corners.
 export function view(camera){
@@ -343,7 +357,7 @@ export function tick(dt){
   const a=w.net.apartment
   if(a&&a!==seen){seen=a;reply(a)}
   // After a reconnect the new socket learns the key again, and unsaved changes go out.
-  if(w.net.online&&(w.net.id!==netId||status==='loading'&&performance.now()-asked>3000)){
+  if(!opts&&w.net.online&&(w.net.id!==netId||status==='loading'&&performance.now()-asked>3000)){
     netId=w.net.id;asked=performance.now()
     send(dirty&&status==='ready'?{save:layout}:{})
   }
@@ -356,7 +370,7 @@ export function tick(dt){
     if(item){
       const {w:width,d}=bounds(item),others=drag?layout.items.filter((o,j)=>j!==drag.i):layout.items
       plate.scale.set(width,.03,d);plate.position.set(item.x,.02,item.z)
-      plate.material.color.set(!drag&&!holding?0xffca28:canPlace(item,others)?0x23ed91:0xff334a)
+      plate.material.color.set(!drag&&!holding?0xffca28:canPlace(item,others,rm)?0x23ed91:0xff334a)
     }
     return 'Design · pick furniture, click the floor to place · drag to move · R rotate · Del delete · Z undo · Q/E turn · B done'
   }
@@ -376,11 +390,11 @@ export function tick(dt){
   if(robeAt)w.prompt('E','Riidekapp',()=>robe.open(robeAt))
   else if(cook)w.prompt('E','Küpseta',()=>w.bake('kitchen'))
   else if(rest)w.prompt('E',rest.t==='bed'?'Nap':'Sit down',()=>{w.stats.health=Math.min(100,w.stats.health+10);w.toast(rest.t==='bed'?'Rested':'Comfy')})
-  return 'Your flat · '+layout.items.length+' items · B design · X leave'
+  return (opts?opts.title:'Your flat')+' · '+layout.items.length+' items · B design · X leave'
 }
 export function exit(){
   if(design){removeEventListener('keydown',designKey,true);design=false}
   robe.close(false)
   save();ui.remove();clearTimeout(timer)
-  w=layout=shell=things=plate=ghost=ui=cam=stand=drag=robe=null
+  w=layout=shell=things=plate=ghost=ui=cam=stand=drag=robe=opts=null;rm=room
 }
