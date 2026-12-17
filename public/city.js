@@ -1,3 +1,4 @@
+import {streamTile} from './tile-stream.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {growVerge} from './verges.js'
@@ -738,7 +739,8 @@ export function city(root,plugins,warm=()=>()=>true){
     if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
     building=null
   }
-  function construct(x,z){
+  let idle
+  function construct(x,z,slack){
     // New data for the tile, or a tile left behind: what stands half done is of no use.
     if(building&&(building.t.dirty||![...tiles.values()].includes(building.t))){const {t}=building;drop();t.dirty=true}
     let next,best=Infinity,done=0
@@ -752,7 +754,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
     building.work??=assemble(building.t)
-    const start=performance.now(),budget=!building.t.built&&standing(building.t,x,z,40)?Infinity:done<4?30:3
+    const start=performance.now(),budget=slack??(!building.t.built&&standing(building.t,x,z,40)?Infinity:done<4?30:3)
     try{
       for(let step=0;;step++){
         const {done:over,value}=building.work.next()
@@ -768,34 +770,7 @@ export function city(root,plugins,warm=()=>()=>true){
       return footing(t,X,Z,y)
     }}
     tiles.set(key,t)
-    // Nothing is built until the elevation grid has arrived, or 1.5 s have
-    // passed without it, so a new tile does not appear flat and then jump.
-    const settled=()=>{clearTimeout(t.settle);t.ready=true;t.dirty=true}
-    t.settle=setTimeout(settled,1500)
-    // Queue every fast local tile before any slower upstream work.
-    for(const layer of ['tile','terrain','photo','streets','houses',...oldTile(i,j)?['oldtown']:[]])queueMicrotask(()=>{
-      if(t.controller.signal.aborted)return
-      async function request(){
-      fetch('/'+layer+'/'+i+'/'+j,{signal:t.controller.signal}).then(async r=>{
-        if(!r.ok){if(layer==='terrain'&&!t.ready)settled();return}
-        const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
-        if(tiles.get(key)!==t){d.close?.();return}
-        // A late aerial photo only changes the ground material. Keep traffic,
-        // geometry and collisions intact rather than rebuilding the whole tile.
-        if(layer==='photo'){t.img=d;if(!t.dirty)paintGround(t);return}
-        if(layer==='streets'&&!d.ways?.length&&!d.blocks?.length)return
-        if(layer==='houses'&&!d.length){t.lod=true;return}
-        t.pending[layer]=d
-        if(layer==='terrain'&&!t.ready)return settled()
-        if(t.ready)t.dirty=true
-      }).catch(e=>{
-        if(e.name==='AbortError')return
-        console.warn(layer,e.message)
-        if(layer==='terrain'&&!t.ready)settled()
-      })
-    }
-      if(layer==='tile')request();else setTimeout(()=>{if(!t.controller.signal.aborted)request()},layer==='houses'?350:60)
-    })
+    streamTile(t,i,j,oldTile(i,j),paintGround)
   }
   function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
   // Traffic cars taken by a player, by id, so they stay gone across tile rebuilds.
@@ -845,7 +820,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [id,until] of burned)if(time>=until){burned.delete(id);for(const q of pumps(id))show(q,false)}
       for(const [key,t] of tiles){
         if(Math.abs(t.x-300*i)>300||Math.abs(t.z-300*j)>300){
-          t.controller.abort();clearTimeout(t.settle);t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);t.img?.close();tiles.delete(key)
+          t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key)
         }
       }
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
@@ -854,6 +829,17 @@ export function city(root,plugins,warm=()=>()=>true){
       // Coalesce responses and work on one tile at a time, nearest first.
       // Evicted tiles have already left the map, so stale work is never run.
       construct(x,z)
+      // Between frames continue only this same build, leaving time for input.
+      // Browsers without idle callbacks keep the regular frame budget.
+      if(idle!==undefined){cancelIdleCallback(idle);idle=undefined}
+      if(building&&globalThis.requestIdleCallback){
+        const job=building
+        idle=requestIdleCallback(deadline=>{
+          idle=undefined
+          const spare=deadline.timeRemaining()-1
+          if(spare>1&&building===job&&!job.t.dirty)construct(x,z,Math.min(spare,10))
+        })
+      }
       const obstacles=players.slice();walls.left=performance.now()<calm?4:1
       for(const t of tiles.values()){
         for(const {actor} of t.walkers)obstacles.push(actor.position)

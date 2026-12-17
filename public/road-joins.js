@@ -232,7 +232,18 @@ export function inPolygon(poly,x,z){
   return hit
 }
 // The island between the branches of a fork, where nobody walks.
-export const onIsland=(list,x,z)=>(list||[]).some(f=>f.island&&inPolygon(f.island,x,z))
+// B1353: route planning tests many points against the same long islands.
+const islandBounds=new WeakMap()
+function withinIsland(poly,x,z){
+  let b=islandBounds.get(poly)
+  if(!b){
+    const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1])
+    b={left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...zs),bottom:Math.max(...zs)}
+    islandBounds.set(poly,b)
+  }
+  return x>=b.left&&x<=b.right&&z>=b.top&&z<=b.bottom&&inPolygon(poly,x,z)
+}
+export const onIsland=(list,x,z)=>(list||[]).some(f=>f.island&&withinIsland(f.island,x,z))
 
 export function joinWays(ways){
   const j=pushApart(ways)

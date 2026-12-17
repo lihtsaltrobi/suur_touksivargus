@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {streamTile} from '../public/tile-stream.js'
+
+const flush=()=>new Promise(resolve=>setImmediate(resolve))
+const tile=()=>({controller:new AbortController(),pending:{}})
+function start(t,fetch){
+  t.mock.timers.enable({apis:['setTimeout']})
+  t.mock.method(globalThis,'fetch',fetch)
+  const bitmap=globalThis.createImageBitmap
+  globalThis.createImageBitmap=blob=>blob
+  t.after(()=>{if(bitmap)globalThis.createImageBitmap=bitmap;else delete globalThis.createImageBitmap})
+}
+const response=data=>({ok:true,json:async()=>data,blob:async()=>data})
+
+test('B1353 leaving before the first microtask cancels every layer and the terrain timeout',async t=>{
+  const fetch=t.mock.fn(async()=>response({}))
+  start(t,fetch)
+  const a=tile()
+  streamTile(a,2,3,true,assert.fail)
+  a.controller.abort()
+  t.mock.timers.tick(2000)
+  await flush()
+  assert.equal(fetch.mock.callCount(),0)
+  assert.ok(!a.dirty&&!a.ready)
+})
+
+test('B1353 re-entering the same tile rejects old layers and releases a late photo',async t=>{
+  const a=tile(),b=tile(),replies=[],paints=[]
+  let closed=0,photos=0
+  start(t,async(path,{signal})=>{
+    if(signal===a.controller.signal){
+      const late=()=>new Promise(resolve=>replies.push(()=>resolve({close:()=>closed++})))
+      return {ok:true,json:late,blob:async()=>({})}
+    }
+    const layer=path.split('/')[1]
+    return response({tile:{ways:[1]},terrain:[7],streets:{ways:[2]},houses:[3],oldtown:[4],
+      photo:{close:()=>photos++}}[layer])
+  })
+  globalThis.createImageBitmap=blob=>blob.close?blob:new Promise(resolve=>replies.push(()=>resolve({close:()=>closed++})))
+  streamTile(a,1,1,true,()=>paints.push(a))
+  t.mock.timers.tick(350)
+  await flush()
+  assert.equal(replies.length,6)
+  a.controller.abort()
+  streamTile(b,1,1,true,()=>paints.push(b))
+  t.mock.timers.tick(350)
+  await flush()
+  for(const send of replies)send()
+  await flush()
+  assert.ok(!a.ready&&!a.dirty&&!a.img)
+  assert.deepEqual(a.pending,{})
+  assert.equal(closed,1)
+  assert.equal(photos,0)
+  assert.ok(b.ready&&b.dirty&&b.img)
+  assert.deepEqual(b.pending,{tile:{ways:[1]},terrain:[7],streets:{ways:[2]},houses:[3],oldtown:[4]})
+  assert.ok(!paints.includes(a))
+  b.controller.abort()
+  assert.equal(photos,1)
+})
+
+test('B1353 elevation timeout allows a first build and a late elevation refresh',async t=>{
+  let finish
+  start(t,async path=>path.startsWith('/terrain/')?new Promise(r=>finish=r):{ok:false})
+  const a=tile()
+  streamTile(a,-3,2,false,assert.fail)
+  t.mock.timers.tick(1499)
+  await flush()
+  assert.ok(!a.ready)
+  t.mock.timers.tick(1)
+  assert.ok(a.ready&&a.dirty)
+  a.dirty=false
+  finish(response([4,5]))
+  await flush()
+  assert.ok(a.dirty)
+  assert.deepEqual(a.pending.terrain,[4,5])
+  a.controller.abort()
+})

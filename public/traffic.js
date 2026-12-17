@@ -151,10 +151,24 @@ function ahead(nodes,at,e){
   }
   return q
 }
-export function sane(from,at,edges,refs=[],nodes=null){
+// B1353: all cars on one tile use the same road network. At the same
+// end of an edge the immediate and 20 m directions never change. The
+// decision whether to take that turn still depends on the car's route.
+const directions=new WeakMap()
+function exitDirection(nodes,at,p,e,far){
+  if(!nodes)return dirOf(p,farEnd(e,at))
+  let cache=directions.get(nodes)
+  if(!cache){cache=new Map();directions.set(nodes,cache)}
+  let ends=cache.get(e)
+  if(!ends){ends=new Map();cache.set(e,ends)}
+  let entry=ends.get(at)
+  if(!entry){entry={near:dirOf(p,farEnd(e,at))};ends.set(at,entry)}
+  return far?(entry.far??=dirOf(p,ahead(nodes,at,e))):entry.near
+}
+export function sane(from,at,edges,refs=[],nodes=null,p=at.split(',').map(Number)){
   if(!from)return edges
-  const p=at.split(',').map(Number),din=dirOf(from,p)
-  const back=(d,e,far=false)=>{const o=dirOf(p,far?ahead(nodes,at,e):farEnd(e,at));return d[0]*o[0]+d[1]*o[1]<=-.7}
+  const din=dirOf(from,p)
+  const back=(d,e,far=false)=>{const o=exitDirection(nodes,at,p,e,far);return d[0]*o[0]+d[1]*o[1]<=-.7}
   const ok=edges.filter(e=>!back(din,e)&&!refs.some(r=>r&&(back(r,e)||back(r,e,true))))
   if(ok.length)return ok
   // Nothing but turning back on the way the car came: the street goes on that way. At a dead end, back.
@@ -185,7 +199,7 @@ function wayHome(nodes,end,start,fit,limit,came=null,ref=[null,0,null],links=tru
       const h=back?heading(r,p,q):[null,0,null],k=key(q)+'|'+(back?key(back):'')+'|'+bin(h)
       if(low+cost<(best.get(k)??Infinity)){best.set(k,low+cost);from.set(k,{state,leg});open.set(k,[q,back,h])}
     }
-    const exits=(nodes.get(at)||[]).filter(e=>fit(e)&&legal(at)(e)),out=sane(prev,at,exits,[r[0],r[2]],nodes)
+    const exits=(nodes.get(at)||[]).filter(e=>fit(e)&&legal(at)(e)),out=sane(prev,at,exits,[r[0],r[2]],nodes,p)
     for(const e of out){const q=key(e.a)===at?e.b:e.a;reach(q,e.len,{from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes})}
     // A link only where the data really ends: never across a junction, nor where only the streets past
     // the tile (far) seem to end.
