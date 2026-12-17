@@ -9,6 +9,7 @@ import {post,setExtras} from './props-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {seaMaterial,tide} from './sea.js'
+import {level} from './aim.js'
 import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov} from './boat-rules.js'
 import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor} from './game.js'
 
@@ -282,13 +283,13 @@ function view(){
 }
 
 // ---- Binoculars: an eye-level view six times narrower, fog pushed out, a twin-lens vignette.
-let undo=null,tilt=.12
+let undo=null,tilt=level
 export function binocular(on){
   on=!!on&&!w.game&&p.room==='city'
   if(on===!!G.bino)return
   G.bino=on;overlay.hidden=!on
   // Level with the horizon while looking, the old tilt back afterwards.
-  if(on){tilt=G.pitch;G.pitch=.12}else G.pitch=tilt
+  if(on){tilt=G.pitch;G.pitch=level}else G.pitch=tilt
   if(on)toast('Kiikar · hiir vaatab ringi · '+(b?'B':'8')+' või E lõpetab')
 }
 function lens(){
@@ -299,7 +300,7 @@ function lens(){
   scene.fog.near*=binoculars.fog;scene.fog.far*=binoculars.fog
   camera.near=.5;camera.far=7000
   camera.position.set(p.x,p.y+1.6,p.z)
-  camera.rotation.set(-(G.pitch-.12),yaw,0,'YXZ')
+  camera.rotation.set(level-G.pitch,yaw,0,'YXZ')
   camera.fov=zoomFov(59);camera.updateProjectionMatrix()
   if(me)me.visible=false
 }

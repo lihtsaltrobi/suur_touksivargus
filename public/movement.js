@@ -17,7 +17,7 @@ import {seatOf} from './seats.js'
 import {holding,checkLanding} from './resume.js'
 import {freeLanding} from './resume-spot.js'
 import {G,onFrame,onKey,ask,onPrompt,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
-import {aiming,highest} from './weapons-play.js'
+import {aiming,tiltTo} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
 import {damage} from './wounds.js'
 import {fallDamage} from './fall-rules.js'
@@ -128,7 +128,7 @@ export function move(dt){
   }
   const walking=!p.ride&&!w.game
   if(w.game&&!p.ride)p.a+=arrow*dt*2
-  G.pitch=T.MathUtils.clamp(G.pitch+tilt*dt,highest(),.84)
+  G.pitch=tiltTo(G.pitch+tilt*dt*(G.bino?.35:1))
   const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}

@@ -6,7 +6,7 @@ import {inside} from './city.js'
 import {crimes} from './chase.js'
 import {enclosed} from './physics.js'
 import {missDistance,traceShot} from './shoulder.js'
-import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle} from './aim.js'
+import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle,tilts} from './aim.js'
 import {weapons,grenade,roundsOf,addRounds,hitDamage,blastDamage,buyRounds} from './weapons.js'
 import {grenades,pick,lob,reach as arm} from './grenade.js'
 import {drones} from './drone.js'
@@ -30,8 +30,8 @@ const {keys,chases}=G
 // Holding the right button: zoom eases between 0 and 1, sight is the line under the crosshair.
 export const aiming=()=>G.aimHeld&&!copter.flying&&!ui.modal&&!p.ride&&!p.carry&&!down()&&!G.rescue&&!w.game?.manifest.peaceful
 export const steady=()=>aiming()&&G.zoom>.5
-// How far up the view tilts. Aiming allows more, so a drone overhead can be shot down.
-export const highest=()=>-.48-.6*G.zoom
+// How far the view tilts now: aiming and the binoculars allow more (B1471).
+export const tiltTo=pitch=>{const [up,down]=tilts(G.zoom,G.bino);return Math.max(up,Math.min(down,pitch))}
 // The chosen weapon counts in the city. Minigames always use the pistol.
 let lastThrow=-9
 export const armed=()=>w.game?0:G.selected
@@ -52,15 +52,16 @@ export const coneNow=exact=>(gun().cone||0)*(exact?.65:1)
 export function castShot(targets,exact,turn,rise){
   const {range,pellets}=gun(),angle=p.a+turn,dx=-Math.sin(angle),dz=-Math.cos(angle)
   const heightAt=exact?d=>G.sight.y-(G.sight.drop-rise)*d:d=>p.y+1.25-(G.pitch-.126-rise)*d
-  let length=range,target
+  // The range is measured along the shot, so an aimed one straight up does not fly on for a kilometre.
+  let length=exact?range/Math.hypot(1,G.sight.drop):range,target
   for(const q of targets){
     if(!q)continue
     const u=q.x-p.x,v=q.z-p.z,d=u*dx+v*dz
     if(d<=0||d>=length)continue
     const miss=missDistance(u,v,dx,dz,G.aimSide),height=heightAt(d)-q.y
-    if(exact?hitsBody(miss,d,height):miss<(pellets?.5:.76+d*.035)&&Math.abs(height-1.25)<3.2){target=q;length=d}
+    if(exact?hitsBody(miss,d,height,G.sight.drop-rise):miss<(pellets?.5:.76+d*.035)&&Math.abs(height-1.25)<3.2){target=q;length=d}
   }
-  if(exact&&!target&&G.sight.drop>0)length=Math.min(length,Math.max(1,(G.sight.y-p.y)/G.sight.drop))
+  if(exact&&!target&&G.sight.drop>0)length=Math.min(length,Math.max(G.sight.drop>1?.3:1,(G.sight.y-p.y)/G.sight.drop))
   const aim=heightAt(length)
   const head=target?.id!=null&&headshot(aim-target.y)
   const endY=target&&!exact?target.y+(head?1.72:1):aim

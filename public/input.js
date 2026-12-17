@@ -1,12 +1,11 @@
 import {actionHint} from './actions.js'
 // Mouse, pointer lock, touch controls and looking around.
-import {T} from './art.js'
 import {zoomed} from './aim.js'
 import {roundsOf,cycle} from './weapons.js'
 import {touchControls} from './touch.js'
 import {turn} from './ride-look.js'
 import {G,onSetup,onFrame,onUi,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
-import {highest,armed,gun,shoot} from './weapons-play.js'
+import {tiltTo,armed,gun,shoot} from './weapons-play.js'
 import {attack,blow} from './melee.js'
 import {locked,releaseMouse,onRelease} from './pointer.js'
 export {locked,releaseMouse}
@@ -33,7 +32,7 @@ export function look(dx,dy){
   // B943, B1380: passengers and drivers look the whole way round.
   if(p.ride||p.seat||G.heli||G.boat||G.passenger){G.vehicleLook=turn(G.vehicleLook,-dx*.005);G.lookedAt=G.elapsed}
   else p.a-=dx*.005
-  G.pitch=T.MathUtils.clamp(G.pitch+dy*.004,highest(),.84)
+  G.pitch=tiltTo(G.pitch+dy*.004)
 }
 // A finger or button held on the view keeps it there.
 export const looking=()=>!!drag

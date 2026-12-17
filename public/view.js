@@ -6,7 +6,7 @@ import {ceiling} from './office-rules.js'
 import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
 import {frameShoulder,measureRoom,nearby} from './shoulder.js'
-import {zoomed} from './aim.js'
+import {zoomed,pull} from './aim.js'
 import {weather} from './weather.js'
 import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
@@ -114,6 +114,7 @@ export function view(minutes,dt){
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
+  d*=pull(G.pitch) // B1471
   let height=at.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)
   if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-at.y}
   else if(rode.e){d=blend(d,rode.d,rode.e);height=blend(height,at.y+rode.h,rode.e)}
