@@ -10,13 +10,22 @@ test('every vehicle has an engine voice that idles at rest and peaks at top spee
     assert.equal(enginePitch(type,0),profiles[type].idle)
     assert.equal(enginePitch(type,top),profiles[type].top)
     assert.equal(enginePitch(type,-top*2),profiles[type].top)
-    assert.ok(engineLevel(type,0)>0&&engineLevel(type,0)<engineLevel(type,top/2))
+    assert.ok((profiles[type].electric?engineLevel(type,0)===0:engineLevel(type,0)>0)&&engineLevel(type,0)<engineLevel(type,top/2))
     assert.ok(engineLevel(type,top/2)<engineLevel(type,top))
     assert.equal(engineLevel(type,top,3),0)
   }
   assert.ok(enginePitch('Car',0)<enginePitch('Moto',0)&&enginePitch('Moto',0)<enginePitch('Bolt',0))
   assert.equal(rpm('Skate',5),0)
   assert.equal(engineLevel(undefined,5),0)
+})
+
+test('the e-scooter hums low and soft and goes silent when it stops (B1050)',()=>{
+  const top=vehicles.Bolt.speed
+  assert.ok(enginePitch('Bolt',top)<=400)
+  assert.ok(engineLevel('Bolt',top)<engineLevel('Car',vehicles.Car.speed)/2)
+  assert.equal(engineLevel('Bolt',0),0)
+  assert.ok(engineLevel('Bolt',.5)<engineLevel('Bolt',1.5))
+  assert.ok(profiles.Bolt.cutoff<=900&&profiles.Bolt.q<1)
 })
 
 test('geared engines rise within a gear and drop on an upshift, the scooter rises smoothly',()=>{

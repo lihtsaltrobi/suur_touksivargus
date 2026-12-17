@@ -4,7 +4,8 @@ import {vehicles} from './motion.js'
 
 // Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
 export const profiles={
-  Bolt:{wave:'triangle',twin:1.5,idle:190,top:880,gears:1,cutoff:2600,quiet:.025,loud:.1},
+  // B1050: an e-scooter hums low and soft, a near-unison second voice beating gently, no resonant peak.
+  Bolt:{wave:'triangle',twin:1.005,idle:110,top:330,gears:1,cutoff:800,q:.7,quiet:.012,loud:.045,electric:1},
   Moto:{wave:'square',twin:1.01,idle:58,top:235,gears:5,cutoff:1400,quiet:.05,loud:.15},
   Car:{wave:'sawtooth',twin:.5,idle:44,top:150,gears:4,cutoff:650,quiet:.08,loud:.2},
   Van:{wave:'sawtooth',twin:.5,idle:36,top:118,gears:4,cutoff:480,quiet:.09,loud:.2},
@@ -25,7 +26,8 @@ const revs=p=>vehicles[p.ride]?.mass&&Number.isFinite(p.rpm)?clamp(p.rpm,0,1):rp
 export const enginePitch=(type,speed,revs=rpm(type,speed))=>profiles[type]?profiles[type].idle+(profiles[type].top-profiles[type].idle)*revs:0
 // Tyre screech: silent below a light slide or at a crawl, loudest in a fast full slide.
 export const screechLevel=(skid,speed)=>skid>.15?Math.min(1,(skid-.15)/.6)*clamp((Math.abs(speed||0)-3)/8,0,1)*.2:0
-export const engineLevel=(type,speed,wear=0)=>!profiles[type]||wear>=3?0:profiles[type].quiet+(profiles[type].loud-profiles[type].quiet)*share(type,speed)
+// An electric motor has no idle: it fades to silence below 1.5 m/s instead of humming at a standstill.
+export const engineLevel=(type,speed,wear=0)=>!profiles[type]||wear>=3?0:(profiles[type].quiet+(profiles[type].loud-profiles[type].quiet)*share(type,speed))*(profiles[type].electric?clamp(Math.abs(speed||0)/1.5,0,1):1)
 // Metres per footstep: about 3.5 steps a second walking at 4.7 m/s, 4.5 sprinting at 8 m/s.
 export const stride=speed=>clamp(.75+.13*speed,.8,1.9)
 // Add this frame's horizontal travel; true when a foot lands. Stopping, warps and flight reset the count.
@@ -265,7 +267,7 @@ export function update(dt,p,grounded){
   }
   if(spec){
     engine.a.frequency.setTargetAtTime(state.pitch,t,.06);engine.b.frequency.setTargetAtTime(state.pitch*spec.twin,t,.06)
-    engine.filter.frequency.setTargetAtTime(spec.cutoff*(.6+.8*revs(p)),t,.06)
+    engine.filter.frequency.setTargetAtTime(spec.cutoff*(.6+.8*revs(p)),t,.06);engine.filter.Q.setTargetAtTime(spec.q??4,t,.06)
   }
   // Mounting fades in over about 0.3 s, dismounting fades out over about 0.75 s.
   engine.gain.gain.setTargetAtTime(state.engine,t,spec?.1:.25)
