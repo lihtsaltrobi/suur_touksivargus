@@ -10,10 +10,13 @@ function seats(c){
     const at=s*(c.L+gap)
     for(let z=c.rows[0];z<=c.rows[1]+1e-6;z+=c.pitch)for(const side of [-1,1]){
       if(side>0&&(c.doors.some(d=>Math.abs(d-z)<.8)||c.bar&&Math.abs(c.bar.z-z)<c.bar.hz))continue
-      for(const k of [0,1])out.push({x:side*(c.aisle+w*(k+.5)),z:at+z,hx:w/2,hz:.24})
+      // B1478: a city bus has seats along the left wall at the back, facing the aisle (a: the way a seat faces).
+      if(side<0&&c.side!=null&&z>=c.side-1e-6)continue
+      for(const k of [0,1])out.push({x:side*(c.aisle+w*(k+.5)),z:at+z,hx:w/2,hz:.24,a:0})
     }
+    if(c.side!=null&&s===c.n-1)for(let z=c.side+.03;z<c.bench-.7;z+=.48)out.push({x:-c.half+.27,z:at+z,hx:.27,hz:.23,a:-Math.PI/2})
     // A back bench of five across the last section's rear wall.
-    if(c.bench&&s===c.n-1)for(let k=0;k<5;k++)out.push({x:-c.half+c.half*2*(k+.5)/5,z:at+c.bench,hx:c.half/5,hz:.24})
+    if(c.bench&&s===c.n-1)for(let k=0;k<5;k++)out.push({x:-c.half+c.half*2*(k+.5)/5,z:at+c.bench,hx:c.half/5,hz:.24,a:0})
   }
   return out
 }
@@ -27,7 +30,7 @@ function make(o){
   c.walls={x:c.half+.02,front:-c.L/2+.25,back:c.rear??c.end-.25,top:c.ceil-.12}
   return c
 }
-const bus={L:12,n:1,floor:.35,ceil:2.75,half:1.18,aisle:.42,doors:[-4.61,0,4.61],rows:[-3.4,4.3],pitch:.85,bench:5.5,
+const bus={L:12,n:1,floor:.35,ceil:2.75,half:1.18,aisle:.42,doors:[-4.61,0,4.61],rows:[-3.4,4.3],pitch:.85,bench:5.5,side:3,
   front:-5.6,back:5.75,cab:{x:-.6,z:-5.2,hx:.62,hz:.95}}
 export const cabins={
   1:make(bus),2:make(bus),
@@ -103,6 +106,16 @@ export function eye(c,s,pitch=.126,back=1.7){
     if(v>1e-6)d=Math.min(d,(hi-p)/v)
     else if(v<-1e-6)d=Math.min(d,(lo-p)/v)
   }
+  // B1478: and out of the driver's cab, which has glass above its low walls.
+  const b=c.cab,e=.08
+  if(b&&!(Math.abs(s.x-b.x)<b.hx+e&&Math.abs(s.z-b.z)<b.hz+e)){
+    let t0=0,t1=d
+    for(const [p,v,m,h] of [[s.x,sn,b.x,b.hx+e],[s.z,cs,b.z,b.hz+e]]){
+      if(Math.abs(v)<1e-9){if(Math.abs(p-m)>=h)t0=Infinity;continue}
+      const a=(m-h-p)/v,q=(m+h-p)/v;t0=Math.max(t0,Math.min(a,q));t1=Math.min(t1,Math.max(a,q))
+    }
+    if(t0<=t1)d=t0
+  }
   d=Math.max(0,d)
   const x=s.x+sn*d
   let z=s.z+cs*d,cap=top-c.floor
@@ -118,8 +131,8 @@ export function validStand(s,mode){
   const c=cabin(mode)
   if(!c||!s||typeof s!=='object'||![s.x,s.z].every(Number.isFinite))return undefined
   const a=Number.isFinite(s.a)?s.a-2*Math.PI*Math.round(s.a/(2*Math.PI)):0
-  // B1438: sitting in a train seat, which is where no one could stand.
-  const seat=s.sit&&c.train&&c.seats.find(q=>Math.abs(q.x-s.x)<.02&&Math.abs(q.z-s.z)<.02)
+  // B1438: sitting in a train seat, which is where no one could stand (B1478: or a bus seat).
+  const seat=s.sit&&c.seats.find(q=>Math.abs(q.x-s.x)<.02&&Math.abs(q.z-s.z)<.02)
   const q=seat||clamp(c,s.x,s.z)
   return {x:Math.round(q.x*100)/100,z:Math.round(q.z*100)/100,a:Math.round(a*1000)/1000,...seat&&{sit:1}}
 }

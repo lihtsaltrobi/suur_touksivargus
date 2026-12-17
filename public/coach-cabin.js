@@ -48,7 +48,7 @@ function put(h,geo,m,paint,uv=0){
 const places=(x,y,z,rx=0,ry=0,rz=0)=>new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),V(1,1,1))
 // A box with round edges of radius r, 108 triangles.
 const made=new Map()
-function soft(w,h,d,r){
+export function soft(w,h,d,r){
   const key=[w,h,d,r].join()
   if(made.has(key))return made.get(key)
   const geo=new T.BoxGeometry(1,1,1,3,3,3),a=geo.attributes.position,b=geo.attributes.normal
