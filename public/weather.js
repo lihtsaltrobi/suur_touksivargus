@@ -1,5 +1,6 @@
 import {T} from './art.js'
 import {now} from './season.js'
+import {exposure} from './shelter-rules.js'
 
 // Shared fourteen minute cycle. B927: the sky changes over half a minute. Rain stops
 // well before the clouds have thinned out and starts only under a dark sky.
@@ -47,8 +48,8 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
   // Snowflakes are short white dashes drifting down slowly instead of streaks.
   const winter=now.season==='winter',fall=winter?2.2:19,len=winter?.16:.68
   if(winter)rain.material.color.set(0xffffff)
-  let last
-  return (time,p,indoors,sheltered)=>{
+  let last,open=1
+  return (time,p,indoors,sheltered,dt=0)=>{
     const f=forecast(indoors?0:time,now.season)
     today.rain=indoors?0:f.rain;today.snow=!!f.snow
     // Low winter sun: colder and weaker light.
@@ -64,9 +65,11 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
     scene.fog.far=indoors?365:265-105*f.rain
     const age=f.thunder
     if(age!==null&&age!==last){last=age;rumble()}
-    rain.visible=f.rain>.01&&!sheltered
+    // B1055: fades out in half a second under a roof or indoors and back outside.
+    open=exposure(open,indoors||sheltered,Math.min(dt,.5))
+    rain.visible=f.rain>.01&&open>0
     if(!rain.visible)return f.name
-    rain.material.opacity=f.rain*(winter?.95:.65)
+    rain.material.opacity=f.rain*open*(winter?.95:.65)
     const count=Math.floor(900*f.rain)
     geo.setDrawRange(0,count*2)
     // Rain is anchored to world space so turning does not drag it along.

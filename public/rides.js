@@ -29,8 +29,9 @@ let held=''
 export const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
 export function objects(){
   const tiles=[...town.tiles.values()]
-  G.walls=w.game?[...w.solids]:tiles.flatMap(t=>t.solids)
-  G.walls=G.walls.filter(b=>!b.base||p.y+1.9>b.base)
+  // B1055: all of them stay in G.solids, so the weather sees the storeys overhead.
+  G.solids=w.game?[...w.solids]:tiles.flatMap(t=>t.solids)
+  G.walls=G.solids.filter(b=>!b.base||p.y+1.9>b.base)
   const live=new Set()
   G.rides=[]
   if(!w.game){

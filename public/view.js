@@ -6,6 +6,7 @@ import {enclosed} from './physics.js'
 import {frameShoulder,measureRoom} from './shoulder.js'
 import {zoomed} from './aim.js'
 import {weather} from './weather.js'
+import {covered} from './shelter-rules.js'
 import {daylightAt,sunWay,sunPower} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof} from './game.js'
@@ -85,8 +86,9 @@ export function view(minutes,dt){
   scene.fog.near=w.game?58:14
   scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
   const time=net.now(),seconds=Math.max(0,time-(net.epoch??time))/1000
-  const sheltered=G.walls.some(b=>b.base&&b.base>p.y+1.6&&inside(b,p.x,p.z,0))
-  w.weather=updateWeather(seconds,p,!!w.game,sheltered)
+  // B1055: no snow or rain where the camera is under a roof or inside a building (last frame's camera).
+  const c=camera.position,sheltered=covered(G.solids||G.walls,c.x,c.y,c.z,inside)
+  w.weather=updateWeather(seconds,p,!!w.game,sheltered,dt)
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
   sun.target.position.set(eye.x,low,eye.z);const way=sunWay(minutes);sun.position.set(eye.x+83*way.x,low+83*way.y,eye.z+83*way.z)
