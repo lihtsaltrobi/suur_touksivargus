@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs'
 import {open} from 'node:fs/promises'
 import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
+import {elevationCache} from './elevation.mjs'
 import {widen} from './widths.mjs'
 import {parody} from './parody.mjs'
 
@@ -97,6 +98,8 @@ async function cityTile([offset,size],file=cities){
   return JSON.parse(inflateRawSync(buffer))
 }
 const cache=new Map()
+let elevation
+export function useElevationCache(path){elevation=elevationCache(path)}
 function once(key,fn){
   if(!cache.has(key)){
     if(cache.size>160)cache.delete(cache.keys().next().value)
@@ -173,9 +176,11 @@ export async function data(type,i,j){
     tile.stops=platforms.get(i+','+j)||[]
     return tile
   }
-  return once('l'+[i,j],async()=>{
-    const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),heights(bbox,get).catch(()=>slopeGrids[i+','+j]||null)])
-    if(!osm&&grid)setTimeout(()=>cache.delete('l'+[i,j]),90000).unref()
-    return osm||grid?{ways:osm?.ways.filter(near),blocks:osm?.blocks.filter(near),grid}:null
-  })
+  const key=i+','+j
+  const gridAt=()=>(elevation??=elevationCache()).get(key,()=>heights(bbox,get))
+    .catch(()=>slopeGrids[key]||null)
+  if(type==='terrain')return gridAt()
+  // Keep the combined /live response for clients running an older build.
+  const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),type==='live'?gridAt():null])
+  return osm||grid?{ways:osm?.ways.filter(near),blocks:osm?.blocks.filter(near),grid}:null
 }

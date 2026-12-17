@@ -565,11 +565,11 @@ export function city(root,plugins){
     const settled=()=>{clearTimeout(t.settle);t.ready=true;rebuild(t)}
     t.settle=setTimeout(settled,1500)
     // Queue every fast local tile before any slower upstream work.
-    for(const layer of ['tile','photo','live','houses'])queueMicrotask(()=>{
+    for(const layer of ['tile','terrain','photo','streets','houses'])queueMicrotask(()=>{
       if(t.controller.signal.aborted)return
       async function request(){
       fetch('/'+layer+'/'+i+'/'+j,{signal:t.controller.signal}).then(async r=>{
-        if(!r.ok){if(layer==='live'&&!t.ready)settled();return}
+        if(!r.ok){if(layer==='terrain'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
         if(layer==='tile'){t.rails=d.rails||[];t.trams=d.trams||[];t.stops=d.stops||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.ponds=d.ponds||[];t.places=d.places||[];t.station=d.station}
@@ -577,22 +577,22 @@ export function city(root,plugins){
         if(layer==='tile'){t.sources.tile=d.blocks;t.sources.ways=d.ways}
         if(layer==='photo')t.img=d
         if(layer==='houses'){t.sources.houses=d;t.lod=true}
-        if(layer==='live'){
+        if(layer==='streets'){
           if(d.ways){t.ways=d.ways;t.osm=true}
           if(d.blocks)t.sources.live=d.blocks.filter(b=>Math.round(b.line[0][0]/300)===i&&Math.round(b.line[0][1]/300)===j)
-          t.grid=d.grid
         }
-        if(layer!=='photo'){
+        if(layer==='terrain')t.grid=d
+        if(layer!=='photo'&&layer!=='terrain'){
           // LoD2 over live OSM over the bundled extract, each replacing only what it overlaps.
           const {tile,live,houses}=t.sources
           t.blocks=mergeBlocks(mergeBlocks(tile,live),houses)
         }
-        if(layer==='live'&&!t.ready)return settled()
+        if(layer==='terrain'&&!t.ready)return settled()
         if(t.ready)rebuild(t)
       }).catch(e=>{
         if(e.name==='AbortError')return
         console.warn(layer,e.message)
-        if(layer==='live'&&!t.ready)settled()
+        if(layer==='terrain'&&!t.ready)settled()
       })
     }
       if(layer==='tile')request();else setTimeout(()=>{if(!t.controller.signal.aborted)request()},layer==='houses'?350:60)

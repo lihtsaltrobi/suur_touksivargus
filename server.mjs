@@ -8,7 +8,8 @@ import {gunzipSync} from 'node:zlib'
 import {readFile,readdir} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
-import {data,venues,transit,country} from './server/geo.mjs'
+import {data,venues,transit,country,useElevationCache} from './server/geo.mjs'
+import {elevationPath} from './server/elevation.mjs'
 import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
 import {apartments,validKey,hashKey,flatId} from './server/apartment.mjs'
@@ -35,6 +36,7 @@ import {skiing} from './public/ski.js'
 import {attacks,validCover} from './public/cover-rules.js'
 import {validHeli} from './public/heli-rules.js'
 import {validBoat} from './public/boat-rules.js'
+useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -45,7 +47,7 @@ const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Cache-Control','no-cache')
     const path=new URL(req.url,'http://localhost').pathname
-    const match=/^\/(tile|photo|atlas|live|houses)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
+    const match=/^\/(tile|photo|atlas|live|terrain|streets|houses)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(match){
       const [,type,i,j]=match
       if(activeTiles>=160)return res.writeHead(503).end()
@@ -53,6 +55,7 @@ const server=http.createServer(async(req,res)=>{
       let value
       try{value=await data(type,+i,+j)}finally{activeTiles--}
       if(!value)throw Error()
+      if(type==='terrain')res.setHeader('Cache-Control','public,max-age=86400')
       res.setHeader('Content-Type',(type==='photo'||type==='atlas')?'image/jpeg':'application/json')
       if((type==='photo'||type==='atlas'))res.setHeader('Cache-Control','public,max-age=86400')
       return res.end((type==='photo'||type==='atlas')?value:JSON.stringify(value))
