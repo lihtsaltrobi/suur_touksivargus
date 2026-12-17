@@ -17,9 +17,11 @@ function walk(line,step,fn){
 }
 function lift(t,q,solid){
   const {cable}=seat(q.kind),chair=q.kind==='chair_lift',ground=(x,z)=>t.height(x,z)
+  const [x,z]=q.line[0],[u,v]=q.line.at(-1)
   if(cable>1){
     walk(q.line,chair?45:38,(x,z)=>{
-      if(!owns(t,x,z))return
+      // The top station's gantry carries the cable's last metres.
+      if(!owns(t,x,z)||Math.hypot(u-x,v-z)<12)return
       const g=group(t.g,x,ground(x,z),z,0)
       cyl(g,0x8b96a3,0,cable/2+.3,0,.32,cable+.6,.32)
       box(g,0x8b96a3,0,cable+.5,0,chair?3.2:1.6,.18,.25)
@@ -34,6 +36,12 @@ function lift(t,q,solid){
       }
       last=[x,z]
     })
+    // The last piece runs on to the top wheel, wherever the 10 m samples stopped.
+    if(last&&Math.hypot(u-last[0],v-last[1])>.2&&owns(t,(u+last[0])/2,(v+last[1])/2)){
+      const [a,b]=last,y0=ground(a,b)+cable+.5,y1=ground(u,v)+cable+.5,len=Math.hypot(u-a,v-b)
+      const g=group(t.g,(u+a)/2,(y0+y1)/2,(v+b)/2,Math.atan2(a-u,b-v))
+      box(g,ink,0,0,0,.06,.06,len+.1).rotation.x=Math.atan2(y1-y0,len)
+    }
     // Empty chairs and T-bars hang along the line; the rider's own seat comes with the rider.
     walk(q.line,chair?16:14,(x,z,a)=>{
       if(!owns(t,x,z))return
@@ -46,7 +54,6 @@ function lift(t,q,solid){
       }
     })
   }
-  const [x,z]=q.line[0],[u,v]=q.line.at(-1)
   if(owns(t,x,z)){
     // The drive house stands beside the boarding point, clear of the track.
     const a=liftAt(q.line,0).a,y=ground(x,z),g=group(t.g,x,y,z,a)
@@ -54,7 +61,37 @@ function lift(t,q,solid){
     sign(g,'TÕSTUK',0,cable>1?cable+1.6:2.6,0,2.4,.6,'#b9442f','#fff',true)
     t.solids.push(solid(x-3.2*Math.cos(a)+1.5*Math.sin(a),z+3.2*Math.sin(a)+1.5*Math.cos(a),2.4,2.4,y+3,a))
   }
-  if(owns(t,u,v))sign(group(t.g,u,ground(u,v),v),'TIPP',0,cable>1?cable+1.6:2.6,0,1.6,.55,'#172233','#fff',true)
+  if(owns(t,u,v))top(t,q,u,v,cable,chair,ground,solid)
+}
+// The top station: a gantry with the return wheel where the cable ends, a deck where riders step off
+// (3 m past the end, ski.js/slopes() move) and a hut beside it carrying the TIPP sign.
+function top(t,q,u,v,cable,chair,ground,solid){
+  const a=liftAt(q.line,q.length).a,y=ground(u,v),g=group(t.g,u,y,v,a),c=Math.cos(a),s=Math.sin(a)
+  const at=(lx,lz)=>[u+lx*c+lz*s,v-lx*s+lz*c],rise=(lx,lz)=>ground(...at(lx,lz))-y
+  // The deck follows the slope out of the station so it neither floats nor buries.
+  const d0=rise(0,.4),d1=rise(0,-4.8)
+  box(g,0x9a7552,0,(d0+d1)/2-.2,-2.2,3.2,.5,5.3).rotation.x=Math.atan2(d1-d0,5.2)
+  if(cable>1){
+    // Legs reach down to their own ground, so the gantry stands on a slope too.
+    const L=chair?2.2:1.5,head=cable+.5,r=chair?1.7:1.1
+    for(const lx of [-L,L]){
+      const b=rise(lx,0)-.3
+      cyl(g,0x8b96a3,lx,(b+head+.4)/2,0,.24,head+.4-b,.24)
+      t.solids.push(solid(...at(lx,0),.5,.5,y+head,a))
+    }
+    box(g,0x8b96a3,0,head+.5,0,2*L+.4,.25,.35)
+    cyl(g,0x3b4350,0,head,-r+.2,r,.22,r)
+    box(g,0xb9442f,0,head+.35,-r+.2,r*2+.2,.5,r*2+.2)
+    box(g,ink,0,head+.62,-r+.2,r*2+.4,.08,r*2+.4)
+  }
+  // The hut stands beside the deck on the flatter side, the rider walks out straight ahead.
+  const hz=-2.2,hx=Math.abs(rise(-4.4,hz))<=Math.abs(rise(4.4,hz))?-4.4:4.4,hy=rise(hx,hz),f=-Math.sign(hx)
+  box(g,0xb9442f,hx,hy+.6,hz,2.6,4.2,2.8);box(g,ink,hx,hy+2.85,hz,3,.25,3.2)
+  box(g,0x3a2a22,hx+f*1.31,hy+.95,hz+.4,.06,1.9,.9);box(g,0xbfe3ff,hx+f*1.31,hy+1.7,hz-.8,.06,.7,.8)
+  for(const lz of [-.7,.7])cyl(g,ink,hx,hy+3.3,hz+lz,.05,.8,.05)
+  sign(g,'TIPP',hx,hy+3.75,hz,1.6,.55,'#172233','#fff',true)
+  t.solids.push(solid(...at(hx,hz),2.6,2.8,y+hy+3,a))
+  t.keep.push([u,v,8])
 }
 function hut(t,a,solid){
   const {x,z}=a.hut,y=t.height(x,z),g=group(t.g,x,y,z,a.hut.a)
