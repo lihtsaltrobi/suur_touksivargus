@@ -39,7 +39,7 @@ import {receiveContact} from './movement.js'
 import {dismount,travel} from './rides.js'
 import {damage} from './wounds.js'
 import {pixels} from './quality.js'
-import {show,counts} from './unseen.js'
+import {show,counts,warm} from './unseen.js'
 
 const canvas=document.querySelector('#game')
 // B1383: when the browser takes the 3D graphics away (its GPU memory ran out or the GPU process crashed),
@@ -76,7 +76,7 @@ const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
 const stats=arm({health:100,money:250,ammo:90})
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 share({plugins,spawn,stats,p})
-const outside=group(scene),town=city(outside,plugins)
+const outside=group(scene),town=city(outside,plugins,warm)
 const wreck=wrecks(outside,sound.thud,sound.boom)
 share({outside,town,wreck})
 const saved=load()

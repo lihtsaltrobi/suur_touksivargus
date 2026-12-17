@@ -8,11 +8,13 @@ const key='sharpness',test=location.search==='?test'
 const read=()=>{try{return test?0:+localStorage.getItem(key)||0}catch{return 0}}
 const state=fresh(Math.max(0,Math.min(last(devicePixelRatio),read())))
 export const pixels=()=>ratio(state.level,devicePixelRatio)
-let before=0
+let before=0,begun=0
 // The very first hook, so it sees the whole time from frame to frame.
 onFrame(1,()=>{
   const now=performance.now(),ms=now-before;before=now
-  if(document.hidden||!judge(state,ms,now,devicePixelRatio))return
+  begun||=now
+  // While the city is still being built around a newcomer the pace says nothing about the graphics card.
+  if(now-begun<5000||document.hidden||!judge(state,ms,now,devicePixelRatio))return
   window.onresize?.()
   try{if(!test)localStorage.setItem(key,state.level)}catch{}
 })

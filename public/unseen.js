@@ -2,7 +2,7 @@
 // in the fog. They keep their routes, yet their limbs are neither posed nor drawn until they can be seen.
 // An actor stays in if it, or its shadow, could show up in the picture.
 import {T} from './art.js'
-import {camera,scene,town,w} from './game.js'
+import {camera,renderer,scene,town,w,onSetup} from './game.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -15,6 +15,33 @@ function look(actor,[r,h],far){
   const out=deep||!view.intersectsSphere(ball)&&!light.intersectsSphere(ball)
   actor.userData.unseen=out;counted++
   if(out&&actor.children!==none){hidden.push(actor);kids.push(actor.children)}
+}
+// The first time a new kind of surface is drawn, the graphics driver has to translate its program, and the whole
+// game used to wait for that up to a third of a second. Now it does so in the background: whatever joins the scene
+// is left out of the picture until it is ready, usually a few frames.
+export function warm(...groups){
+  const materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene)]),late=performance.now()+2000
+  return ()=>{
+    while(materials.length){
+      const program=renderer.properties.get(materials.at(-1)).currentProgram
+      if(program&&!program.isReady()&&performance.now()<late)return false
+      materials.pop()
+    }
+    return true
+  }
+}
+const fresh=[],waiting=[]
+let outside=null,started=false
+onSetup(()=>{
+  const add=e=>fresh.push(e.child)
+  scene.addEventListener('childadded',add);outside=town.root;outside.addEventListener('childadded',add)
+})
+function prepare(){
+  // Also what exists from the start but is seen much later, such as the flag on Pikk Hermann.
+  if(!started){started=true;warm(scene)}
+  for(const o of fresh.splice(0))if(o.parent&&!o.userData.building){const ready=warm(o);if(!ready())waiting.push({o,ready})}
+  for(let i=waiting.length;i--;)if(!waiting[i].o.parent||waiting[i].ready())waiting.splice(i,1)
+  return waiting.filter(q=>q.o.visible)
 }
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render){
@@ -34,7 +61,12 @@ export function show(render){
       for(const {actor} of t.animals)look(actor,animal,far)
     }
   }
+  const unready=prepare()
   for(const actor of hidden)actor.children=none
-  try{render()}finally{for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]}
+  for(const {o} of unready)o.visible=false
+  try{render()}finally{
+    for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
+    for(const {o} of unready)o.visible=true
+  }
 }
-export const counts=()=>({all:counted,hidden:hidden.length})
+export const counts=()=>({all:counted,hidden:hidden.length,waiting:waiting.length})

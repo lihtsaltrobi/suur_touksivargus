@@ -1,6 +1,6 @@
 import {stepNpc} from './npc-motion.js'
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
-import {vergeDetails} from './verges.js'
+import {growVerge} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
 import {clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
@@ -286,17 +286,18 @@ export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !t.solids.some(b=>inside(b,x,z,1.35)) &&
     !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) && !kept(t,x,z) && !waterbed(t,x,z) &&
-    !t.ways.some(w=>distance(w.line,x,z)<w.width/2+(w.width>=6?2:0)+1.35)
+    !t.ways.some(w=>{const r=w.width/2+(w.width>=6?2:0)+1.35;return distance(w.line,x,z,r)<r})
 }
 // Close the joints where a road changes direction: at the corners of its
 // own line, and where it carries on as the next way, as the pieces of a
 // roundabout do. Otherwise the gaps show the pavement or grass underneath
 // as spikes across the carriageway.
-function bends(t,surface){
+function* bends(t,surface){
   const away=([x,z],[u,v])=>{const len=Math.hypot(u-x,v-z);return len<.1?null:[(u-x)/len,(v-z)/len]}
   const here=([x,z])=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<165
   const ends=new Map()
   for(const way of t.ways){
+    yield
     const {line,width}=way
     for(let k=1;k<line.length-1;k++){
       const from=away(line[k-1],line[k]),to=away(line[k],line[k+1])
@@ -315,6 +316,7 @@ function bends(t,surface){
   // stop at that road's edge.
   const trims=new Map()
   for(const [key,list] of ends){
+    yield
     const [x,z,width]=key.split(',').map(Number)
     const open=[...list]
     for(;;){
@@ -330,29 +332,32 @@ function bends(t,surface){
     }
     for(const {way,start} of open){
       let reach=0
-      for(const w of t.ways)if(w!==way&&distance(w.line,x,z)<.5)reach=Math.max(reach,w.width/2+.3)
+      for(const w of t.ways)if(w!==way&&distance(w.line,x,z,.5)<.5)reach=Math.max(reach,w.width/2+.3)
       if(!trims.has(way))trims.set(way,[0,0])
       trims.get(way)[start?0:1]=reach
     }
   }
   return trims
 }
-function roads(t,heightAt,stolen,fallen,walls){
+// B1385: a build stops for a moment at every yield, so that it can be spread over many frames (assemble()).
+function* roads(t,heightAt,stolen,fallen,walls){
   const surface=pavement(t),sites=[],streets=network(t.ways),loops=rings(t.ways)
   let index=0
   for(const line of t.rails)surface.rail(line)
   for(const line of t.trams)surface.tram(line)
-  const trims=bends(t,surface)
+  yield
+  const trims=yield* bends(t,surface)
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
     for(const f of fillers(t.addresses,t.ways,t.names,(x,z)=>own(x,z)&&Math.hypot(x,z)>=44&&!nearby(x,z,21)&&!covered(x,z,7)&&
-      !waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z)<13))){
+      !waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z,13)<13))){
       const seed=Math.floor(Math.abs(f.x*7+f.z*3))
       house(t,f.x,f.z,f.a,f.w,f.d,f.h+seed%3*3.2,seed)
     }
   }
   for(const way of t.ways){
+    yield
     const {line,width}=way,marks=laneMarks(way)
     // Scooters stand every 45 m or so along a street, however its line is cut up.
     let along=0,nextBolt=20
@@ -376,7 +381,7 @@ function roads(t,heightAt,stolen,fallen,walls){
         }
         if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6){
           const [tx,tz]=point(d,width/2+1.6)
-          if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz)<3))continue
+          if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz,3)<3))continue
           if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
           // B931: no props in ponds or the bay.
           if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3))||kept(t,tx,tz)||waterbed(t,tx,tz))continue
@@ -387,6 +392,7 @@ function roads(t,heightAt,stolen,fallen,walls){
       along+=len
       if(len>18&&own(point(len/2))&&t.traffic.length<18){
         for(const walk of [false,true]){
+          yield
           if(width<5&&!walk)continue
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
           const style=police||seed%8===2?{type:police?patrolType(seed):'Van'}:bodywork(id)
@@ -425,7 +431,10 @@ function roads(t,heightAt,stolen,fallen,walls){
               if(time<fallen.get(id)){actor.visible=false;return}
               fallen.delete(id);actor.visible=!!path
             }
-            if(walk&&planned!==walls.version&&!rec.talking&&walls.turn()){plan();actor.visible=!!path}
+            if(walk&&planned!==walls.version&&!rec.talking){
+              if(!walls.stale(legs,planned))planned=walls.version
+              else if(walls.turn()){plan();actor.visible=!!path}
+            }
             if(!path){actor.position.set(5e5,-60,0);return} // no room to walk here
             // A walker waits while a player stands in its way, then carries on.
             // Not while a conversation holds it: talk.js places it then.
@@ -491,6 +500,7 @@ function roads(t,heightAt,stolen,fallen,walls){
             const friend={actor:pet,kind,until:0,held:0,last:null}
             t.animals.push(friend)
             t.traffic.push(time=>{
+              if(known!==walls.version&&!walls.stale(legs,known))known=walls.version
               if(known!==walls.version&&walls.turn()){
                 known=walls.version;const hit=walls.along(legs),way=walkerPath(legs,1.1,hit)||walkerPath(legs,.2,hit)
                 trail=way&&sampler(way,pace);pet.visible=!!trail
@@ -511,12 +521,24 @@ function roads(t,heightAt,stolen,fallen,walls){
       }
     }
   }
+  yield
   surface.finish()
+  yield
   streetSigns(t,inside,distance)
-  vergeDetails(t,sites,inside,distance,clearVerge)
+  yield* growVerge(t,sites,inside,distance,clearVerge)
+  yield
   platforms(t,distance)
 }
-export function distance(line,x,z){
+// B1385: whoever only asks whether a line is nearer than some metres gives them as the limit: a line whose outer
+// box lies further away is then not measured (Infinity). Building a tile asks this a few hundred thousand times.
+const frames=new WeakMap()
+function frame(line){
+  let [a,b,c,d]=[Infinity,-Infinity,Infinity,-Infinity]
+  for(const [x,z] of line){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}
+  const f=[a,b,c,d];frames.set(line,f);return f
+}
+export function distance(line,x,z,limit=0){
+  if(limit){const f=frames.get(line)||frame(line);if(x<f[0]-limit||x>f[1]+limit||z<f[2]-limit||z>f[3]+limit)return Infinity}
   let best=Infinity
   for(let i=1;i<line.length;i++){
     const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b
@@ -544,13 +566,22 @@ export function mergeBlocks(base,top){
   }
   return [...top,...base.filter(b=>!covered(b))]
 }
-export function city(root,plugins){
+// warm(...groups) prepares what is needed to draw them and returns a function that says whether it is ready.
+export function city(root,plugins,warm=()=>()=>true){
   const tiles=new Map()
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
   const heightAt=(x,z)=>current(x,z)?.height(x,z)||0
   // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
-  const walls={version:0,left:0,turn:()=>walls.left-->0,
+  // B1385: after a change only those near it plan again, and far fewer a frame once the game has got going.
+  const calm=performance.now()+12000
+  const walls={version:0,left:0,turn:()=>walls.left-->0,changes:[],
+  changed(t){walls.version++;walls.changes.push([walls.version,t.x,t.z]);if(walls.changes.length>40)walls.changes.shift()},
+  // Whether houses may have changed along these legs since that version.
+  stale(legs,since){
+    if(since<0||since<walls.version-walls.changes.length)return true
+    return walls.changes.some(([v,X,Z])=>v>since&&legs.some(({from,to})=>[from,to].some(([x,z])=>Math.abs(x-X)<270&&Math.abs(z-Z)<270)))
+  },
   // B1016: whether a car can drive side metres to the right of a lane point for so many metres ahead.
   free({x,z},yaw,side,ahead){
     const dx=-Math.sin(yaw),dz=-Math.cos(yaw),at=(f,s)=>[x+dx*f-dz*s,z+dz*f+dx*s]
@@ -579,8 +610,10 @@ export function city(root,plugins){
     map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
     t.ground.map=map;t.ground.color.set(0xfff8d8);t.ground.needsUpdate=true
   }
-  function rebuild(t){
-    const start=performance.now()
+  // B1385: builds a tile piece by piece. The tile keeps its former streets, houses and traffic until the new ones
+  // are complete: those grow on `next`, which answers everything else from the tile itself.
+  function* assemble(tile0){
+    let t=tile0
     const {tile,streets,houses,oldtown,terrain:grid}=t.pending
     t.pending={};t.dirty=false
     if(tile){
@@ -606,8 +639,9 @@ export function city(root,plugins){
         for(const b of house.blocks)t.blocks.push({...b,h:house.top,old:house})
       }
     }
-    if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[]})
+    yield
+    t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
+    t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     // The ground follows the elevation model alone; bridge decks only lift what stands on them.
@@ -623,20 +657,68 @@ export function city(root,plugins){
     t.plates=[]
     bay(t);ponds(t)
     platform(t,solid,heightAt)
+    yield
     if(!t.x&&!t.z)office(t,plugins)
+    yield
     markers(t,plugins)
+    yield
     hermann(t)
     monument(t,solid);victory(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
+    yield
     balta(t)
+    yield
     serviceBuildings(t,solid)
     pistes(t,solid)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
-    t.blocks?.forEach(b=>footprint(t,b,surfaceStreets))
+    for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets)}
+    yield
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
-    roads(t,heightAt,stolen,fallen,walls);t.faces.finish(t.g);t.old.finish(t.g);delete t.faces;delete t.old;batch(t.g)
-    t.built=performance.now();t.buildMs=t.built-start;walls.version++
+    yield
+    yield* roads(t,heightAt,stolen,fallen,walls)
+    t.faces.finish(t.g);yield
+    t.old.finish(t.g);delete t.faces;delete t.old;yield
+    batch(t.g);yield
+    const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
+    // The change happens between two frames. What was built asks the tile itself from here on.
+    if(tile0.g){dispose(tile0.g);dispose(tile0.dynamic)}
+    for(const key of Object.keys(t)){tile0[key]=t[key];delete t[key]}
+    tile0.g.visible=tile0.dynamic.visible=true
+    if(tile0.img&&!tile0.ground.map)paintGround(tile0) // its photo came while it was being built
+    tile0.built=performance.now();walls.changed(tile0)
+  }
+  // The tile under construction. Work on it goes on for a few milliseconds a frame. Only a tile the player could
+  // step into before it is there, and the first ones of a game, are not allowed to take long.
+  let building=null
+  const standing=(t,x,z,r)=>Math.abs(t.x-x)<150+r&&Math.abs(t.z-z)<150+r
+  function drop(){
+    if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
+    building=null
+  }
+  function construct(x,z){
+    // New data for the tile, or a tile left behind: what stands half done is of no use.
+    if(building&&(building.t.dirty||![...tiles.values()].includes(building.t))){const {t}=building;drop();t.dirty=true}
+    let next,best=Infinity,done=0
+    for(const t of tiles.values()){
+      if(t.built)done++
+      if(!t.dirty)continue
+      const d=(t.x-x)**2+(t.z-z)**2
+      if(d<best){best=d;next=t}
+    }
+    if(next&&!next.built&&standing(next,x,z,40)&&building&&building.t!==next){const {t}=building;drop();t.dirty=true}
+    if(!building&&next)building={t:next,work:null,ms:0}
+    if(!building)return
+    building.work??=assemble(building.t)
+    const start=performance.now(),budget=!building.t.built&&standing(building.t,x,z,40)?Infinity:done<4?30:6
+    try{
+      for(let step=0;;step++){
+        const {done:over,value}=building.work.next()
+        if(over){building.t.buildMs=building.ms+performance.now()-start;building=null;return}
+        if(performance.now()-start>budget||value==='wait'&&budget!==Infinity)break
+      }
+      building.ms+=performance.now()-start
+    }catch(e){console.warn('tile',e);drop()}
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
@@ -685,7 +767,7 @@ export function city(root,plugins){
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
   const transit=fleet(root,heightAt,wires)
-  return {tiles,current,transit,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
+  return {root,tiles,current,transit,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -727,15 +809,10 @@ export function city(root,plugins){
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
         if(!current((u+i)*300,(v+j)*300))load(u+i,v+j)
       }
-      // Coalesce responses and build at most one tile per tick, nearest first.
+      // Coalesce responses and work on one tile at a time, nearest first.
       // Evicted tiles have already left the map, so stale work is never run.
-      let next,best=Infinity
-      for(const t of tiles.values())if(t.dirty){
-        const d=(t.x-x)**2+(t.z-z)**2
-        if(d<best){best=d;next=t}
-      }
-      if(next)try{rebuild(next)}catch(e){console.warn('tile',e)}
-      const obstacles=players.slice();walls.left=4
+      construct(x,z)
+      const obstacles=players.slice();walls.left=performance.now()<calm?4:1
       for(const t of tiles.values()){
         for(const {actor} of t.walkers)obstacles.push(actor.position)
         for(const {actor,stolen} of t.cars)if(!stolen)obstacles.push({...actor.position,a:actor.rotation.y,ride:true,flow:true})

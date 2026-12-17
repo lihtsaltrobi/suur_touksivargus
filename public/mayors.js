@@ -40,10 +40,10 @@ export function mayor(town,p,inside,distance){
   const t=h&&town.current(h.x,h.z)
   if(!t?.built)return
   const nearby=[...town.tiles.values()].filter(o=>Math.abs(o.x-h.x)<210&&Math.abs(o.z-h.z)<210)
-  if(t.mayor&&nearby.length===t.sources.length&&nearby.every((o,i)=>o.solids===t.sources[i]))return t.mayor
+  if(t.mayor&&nearby.length===t.mayorSources.length&&nearby.every((o,i)=>o.solids===t.mayorSources[i]))return t.mayor
   if(t.mayor)dispose(t.mayor.actor)
-  t.mayor=null;t.sources=nearby.map(o=>o.solids)
-  const spot=meetingPoint(h,t.sources.flat(),nearby.flatMap(o=>o.ways),inside,distance)
+  t.mayor=null;t.mayorSources=nearby.map(o=>o.solids)
+  const spot=meetingPoint(h,t.mayorSources.flat(),nearby.flatMap(o=>o.ways),inside,distance)
   if(!spot)return
   const {x,z,a}=spot,y=town.height(x,z)
   const actor=pedestrian(t.dynamic,3,{model:h.i%2,skin:h.i%4,hair:h.i%8,hairColor:h.i%7})

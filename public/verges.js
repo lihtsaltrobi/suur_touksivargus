@@ -46,10 +46,13 @@ function furnish(g,kind){
   }
 }
 
-export function vergeDetails(t,sites,inside,distance,clearVerge){
+export function vergeDetails(...all){for(const _ of growVerge(...all));}
+// B1385: the same, stopping at every yield so that the work can be spread over several frames.
+export function* growVerge(t,sites,inside,distance,clearVerge){
   const used=[],posts=t.posts||[],ground=(x,z)=>t.height(x,z)
   t.schools=[];t.lamps=[]
   for(const [kind,x,z,u,v] of t.details){
+    if(kind==='school'||kind==='wire')yield
     if(kind==='school'){
       // Map a school or campus boundary to an accessible wall in this tile.
       let nearest=45,door
@@ -64,7 +67,7 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
             const nx=side*(e-c)/len,nz=side*(a-d)/len
             const px=X+nx,pz=Z+nz
             if(t.solids.some(o=>inside(o,px,pz,.52)))continue
-            if(t.ways.some(w=>w.width>=4&&distance(w.line,px,pz)<w.width/2))continue
+            if(t.ways.some(w=>w.width>=4&&distance(w.line,px,pz,w.width/2)<w.width/2))continue
             door={x:px,z:pz,y:ground(px,pz),a:Math.atan2(nx,nz)};nearest=range
             break
           }
@@ -89,7 +92,7 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
       }
       if(len>=10)for(const d of [5.3,-5.3,6.6,-6.6]){
         const X=x+d*(v-z)/len,Z=z-d*(u-x)/len
-        if(t.solids.some(o=>inside(o,X,Z,.4))||t.ways.some(w=>w.width>=3&&distance(w.line,X,Z)<w.width/2+.7))continue
+        if(t.solids.some(o=>inside(o,X,Z,.4))||t.ways.some(w=>w.width>=3&&distance(w.line,X,Z,w.width/2+.7)<w.width/2+.7))continue
         const pole=group(t.g,X,h,Z,g.rotation.y)
         cyl(pole,0x47535d,0,3.05,0,.16,6.1,.16)
         box(pole,0x47535d,-d/2,5.98,0,Math.abs(d)+1,.09,.085)
@@ -99,8 +102,9 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
   }
   for(const [x,z,a] of sites){
     if(used.length>=24)break
+    yield
     if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
-    if(!clearVerge(t,x,z)||t.rails.some(l=>distance(l,x,z)<3))continue
+    if(!clearVerge(t,x,z)||t.rails.some(l=>distance(l,x,z,3)<3))continue
     const kind=used.length%3,y=ground(x,z)
     furnish(group(t.g,x,y,z,a),kind);used.push([x,z])
     if(kind===0)t.lamps.push([x+Math.sin(a),y+5.13,z+Math.cos(a)]) // B1223: the head of the lamp
@@ -114,12 +118,14 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
   for(const [kind,x,z] of t.details){
     if(kind!=='tree'&&kind!=='shrub')continue
     const cell=Math.floor(x/3)+','+Math.floor(z/3)
+    if(cells.size%16===0)yield
     if(cells.has(cell)||Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9))continue
     if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))continue
-    if(t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z)<w.width/2+.25))continue
-    if(t.rails.some(l=>distance(l,x,z)<2.6))continue
+    if(t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z,w.width/2+.25)<w.width/2+.25))continue
+    if(t.rails.some(l=>distance(l,x,z,2.6)<2.6))continue
     cells.add(cell);plants[kind].push([x,z])
   }
+  yield
   const trees=thin(plants.tree,450),bushes=thin(plants.shrub,60)
   grove(t.g,trees,ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
   for(const [x,z] of bushes){

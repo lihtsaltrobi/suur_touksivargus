@@ -29,14 +29,16 @@ export function frontageFor(place,walls,inside){
 
 export function entrances(town,p,inside){
   let closest,range=2.4
-  const tiles=[...town.tiles.values()]
+  const tiles=[...town.tiles.values()];let turn=1
   for(const t of tiles){
     if(!t.built||!t.places?.length||Math.abs(t.x-p.x)>280||Math.abs(t.z-p.z)>280)continue
-    if(!t.doorSources||tiles.length!==t.doorSources.length||tiles.some(o=>!t.doorSources.includes(o.solids))){
+    // B1385: again only when the houses near its places have changed, and one tile at a time.
+    const close=tiles.filter(o=>o===t||t.places.some(q=>Math.abs(q.x-o.x)<270&&Math.abs(q.z-o.z)<270))
+    if((!t.doorSources||close.length!==t.doorSources.length||close.some(o=>!t.doorSources.includes(o.solids)))&&turn-->0){
       if(t.entryGroup)dispose(t.entryGroup)
       t.entryGroup=group(t.dynamic);t.doors=[]
-      t.doorSources=tiles.map(o=>o.solids)
-      const walls=t.doorSources.flat()
+      t.doorSources=close.map(o=>o.solids)
+      const walls=tiles.flatMap(o=>o.solids)
       for(const place of t.places){
         const door=frontageFor(place,walls,inside)
         if(!door){
@@ -61,7 +63,7 @@ export function entrances(town,p,inside){
       }
       batch(t.entryGroup)
     }
-    for(const door of t.doors){
+    for(const door of t.doors||[]){
       const d=Math.hypot(door.x-p.x,door.z-p.z)
       if(d<range&&Math.abs(door.y-p.y)<2){range=d;closest=door}
     }
