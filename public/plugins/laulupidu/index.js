@@ -3,6 +3,7 @@ import {solid} from '../../city.js'
 import {along} from '../../venues.js'
 import {play} from '../../tunes.js'
 import * as sound from '../../sound.js'
+import {musicVolume} from '../../music.js'
 import {rhythmPanel} from '../../rhythm-panel.js'
 import {press,pass,percent,together} from '../../rhythm.js'
 import {place,level,drawArch,flame,stand,rows,square} from '../../song-arch.js'
@@ -49,7 +50,8 @@ function spotOf(id,t){
 }
 const out=()=>{
   const live=sound.audio();if(!live)return null
-  if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain()};bus.gain.gain.value=.9;bus.gain.connect(live.master)}
+  if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain()};bus.gain.connect(live.master)}
+  bus.gain.gain.value=.9*musicVolume()
   return live
 }
 const instrument=id=>id==='steps'?'drums':id==='accordion'?id:'choir'

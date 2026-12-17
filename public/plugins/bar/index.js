@@ -4,7 +4,7 @@ import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
 import {audio} from '../../sound.js'
 import {plate,dish} from '../../dish.js'
-import {hush,makeNoise} from '../../music.js'
+import {hush,makeNoise,musicVolume} from '../../music.js'
 import {door,normal,marker,bpm,beatAt,price,drinks,wobble,moves,dance,beat} from './party.js'
 // Triinu baar (B846): a fictional bar on Rüütli tn in Tartu where the party never stops.
 export const manifest={name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Tartu'}
@@ -134,6 +134,7 @@ function play(){
   if(!a){music.at=0;return}
   const {ctx,master}=a,s=15/bpm,now=ctx.currentTime
   if(music.owner!==ctx){music.owner=ctx;music.noise=makeNoise(ctx);music.out=ctx.createGain();music.out.gain.value=.55;music.out.connect(master);music.at=0}
+  music.out.gain.value=.55*musicVolume()
   if(music.at<now-.3)music.at=now+.05
   while(music.at<now+.15){
     for(const e of beat(music.bar,music.step))try{voice(ctx,e,music.at,s)}catch{}

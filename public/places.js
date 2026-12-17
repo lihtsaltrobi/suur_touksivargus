@@ -133,16 +133,19 @@ function furnish(w,place){
   batch(g)
 }
 
+// B893: features furnish a place's room further: fn(w,place) gives {tick(now)→text,exit()} or nothing.
+export const extras=[]
 export function visit(place){
-  let animate,world
+  let animate,world,more=[]
   return {id:'place-'+place.id,manifest:{name:place.name,peaceful:true},
-    enter(w){world=w;w.warp((w.net.id%5-2)*.7,5.5);animate=furnish(w,place)},
+    enter(w){world=w;w.warp((w.net.id%5-2)*.7,5.5);animate=furnish(w,place);more=extras.map(f=>f(w,place)).filter(Boolean)},
     tick(){
-      animate?.(world.now()/1000)
-      const {x,z}=world.p,food=place.kind==='toitlustus'
+      const now=world.now()/1000
+      animate?.(now)
+      const {x,z}=world.p,food=place.kind==='toitlustus',said=more.map(m=>m.tick?.(now)).filter(Boolean)
       if(food&&Math.abs(x)<4.6&&z>-4.2&&z<-2.4)world.prompt('E',dish.name+' · €'+dish.price,()=>world.eat?.())
-      return place.type+(food?' · letis E '+dish.name.toLowerCase():'')+' · X tänavale'
+      return [place.type+(food?' · letis E '+dish.name.toLowerCase():''),...said,'X tänavale'].join(' · ')
     },
-    exit(){world=animate=null}
+    exit(){more.forEach(m=>m.exit?.());more=[];world=animate=null}
   }
 }

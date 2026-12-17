@@ -209,8 +209,17 @@ export function render(ctx,style,seconds,out=ctx.destination){
 
 // Live player: a 25 ms timer schedules every sixteenth that starts in the next 0.1 s of audio time.
 const browser=typeof window!=='undefined'
-const state={style:'off',bar:0,step:0,at:0,tick:0,skipped:0}
+const state={style:'off',bar:0,step:0,at:0,tick:0,skipped:0,volume:100}
 try{state.style=browser?known(localStorage.getItem('music')):'off'}catch{}
+// B893: the music volume (H panel), 0–100 %, for the N music and every stage and street singer.
+export const knownVolume=v=>Number.isFinite(+v)&&v!==null&&v!==''?Math.max(0,Math.min(100,Math.round(+v))):100
+try{if(browser)state.volume=knownVolume(localStorage.getItem('musicVolume'))}catch{}
+export const musicVolume=()=>state.volume/100
+export function setVolume(v){
+  state.volume=knownVolume(v)
+  try{if(browser)localStorage.setItem('musicVolume',state.volume)}catch{}
+  if(gain&&owner)gain.gain.setTargetAtTime(.35*musicVolume(),owner.currentTime,.05)
+}
 let gain=null,current=null,timer=0,button=null,noiseBuffer=null,owner=null,hushed=false
 export const status=()=>({style:state.style,live:counts.live,started:counts.started,bar:state.bar,skipped:state.skipped})
 function retire(){
@@ -224,7 +233,7 @@ function tick(){
   const a=audio()
   if(!a||state.style==='off'||hushed)return
   const {ctx,master}=a
-  if(owner!==ctx){owner=ctx;gain=ctx.createGain();gain.gain.value=.35;gain.connect(master);noiseBuffer=makeNoise(ctx);current=null}
+  if(owner!==ctx){owner=ctx;gain=ctx.createGain();gain.gain.value=.35*musicVolume();gain.connect(master);noiseBuffer=makeNoise(ctx);current=null}
   const now=ctx.currentTime
   if(!current){current=makeBus(ctx,gain,state.style,noiseBuffer);current.style=state.style;state.bar=state.step=0;state.at=now+.06}
   // Look 0.1 s ahead, further when a busy main thread delays the timer. After a suspend, skip the backlog.
