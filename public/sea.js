@@ -36,6 +36,8 @@ export const frozen=poly=>now.season==='winter'&&poly[0].every((v,i)=>i%2?v>snel
 const pond=(tile,x,z,ice)=>!!tile?.ponds?.some(poly=>(ice||!frozen(poly))&&poly.reduce((odd,r)=>odd!==crosses(r,x,z),false))&&!onWay(tile,x,z)&&!onJetty(x,z)
 export const inPond=(tile,x,z)=>pond(tile,x,z,false)
 export const inWater=(tile,x,z)=>inBay(tile,x,z)||inPond(tile,x,z)
+// B1325: on the ice of a frozen pond.
+export const icy=(tile,x,z)=>pond(tile,x,z,true)&&!pond(tile,x,z,false)
 // Where nothing may grow or stand: water in any season, frozen or not.
 export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)
 

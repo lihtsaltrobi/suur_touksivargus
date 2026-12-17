@@ -1,5 +1,6 @@
 // One instanced draw per species present in the tile. Geometry is shared.
 import {T} from './art.js'
+import {gust} from './wind-rules.js'
 
 function treeGeometry(kind){
   const points=[],colors=[]
@@ -45,11 +46,29 @@ function treeGeometry(kind){
   return geo
 }
 
+// B1259: the wind, set every frame by wind.js. The shadows move with the crowns.
+export const wind={time:{value:0},power:{value:0}}
+function swaying(material){
+  material.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,{uWindTime:wind.time,uWind:wind.power})
+    s.vertexShader='uniform float uWindTime;uniform float uWind;\n'+gust+'\n'+s.vertexShader.replace('#include <project_vertex>',`
+      #ifdef USE_INSTANCING
+        // The wind blows one way for the whole city, so turn it into the tree's own axes.
+        vec3 ax=instanceMatrix[0].xyz,az=instanceMatrix[2].xyz;
+        vec2 push=gust(instanceMatrix[3].xz,transformed.y*instanceMatrix[1].y,transformed,uWindTime,uWind);
+        transformed.x+=dot(ax.xz,push)/dot(ax,ax);transformed.z+=dot(az.xz,push)/dot(az,az);
+      #endif
+      #include <project_vertex>`)
+  }
+  material.customProgramCacheKey=()=>'b1259'
+  return material
+}
 const shapes=new Map()
-let paint
+let paint,shade
 export function grove(root,trees,ground,collide){
   if(!trees.length)return
-  paint??=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})
+  paint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}))
+  shade??=swaying(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))
   const groups=new Map(),pose=new T.Object3D()
   for(const [x,z] of trees){
     const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
@@ -70,7 +89,7 @@ export function grove(root,trees,ground,collide){
       mesh.setColorAt(i,new T.Color(kind==='birch'?0xfff597:Math.sin(x+z)>0?0xffffff:0xd9f5ff))
       collide(x,z,y+h+2)
     })
-    mesh.castShadow=mesh.receiveShadow=true
+    mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade
     root.add(mesh)
   }
 }

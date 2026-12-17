@@ -8,7 +8,8 @@ import {driven,simple,texture} from './lamps.js'
 import {daylightAt} from './clock.js'
 import {now} from './season.js'
 import {today} from './weather.js'
-import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
+import {paved} from './surface.js'
+import {G,onFrame,onSetup,testApi,p,w,scene,camera,floor} from './game.js'
 
 const most=280,live=[],spare=[],paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3()
 const colours=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,new T.Color(v.color)]))
@@ -43,7 +44,7 @@ function motion(id,o,dt){
   s.along+=(along-s.along)*ease;s.side+=(dx*Math.cos(a)-dz*Math.sin(a)-s.side)*ease
   s.slowing+=((Math.abs(was)-Math.abs(s.along))/dt-s.slowing)*ease
   s.moved=Math.hypot(x-s.x,z-s.z);s.x=x;s.z=z;s.frame=G.elapsed
-  if(G.elapsed>=s.asked){s.asked=G.elapsed+.3;s.road=town.onRoad(x,z)}
+  if(G.elapsed>=s.asked){s.asked=G.elapsed+.3;s.road=paved(x,z)}
   return s
 }
 function ride(v,d,dt,slow){

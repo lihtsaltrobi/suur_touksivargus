@@ -1,6 +1,7 @@
 // Procedural Web Audio: footsteps, engines, impacts and shots, synthesised without files.
 // Pure rules come first so they can be tested without a browser.
 import {vehicles} from './motion.js'
+import {steps,fast} from './surface-rules.js'
 
 // Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
 export const profiles={
@@ -44,7 +45,7 @@ export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(met
 const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
-let ctx=null,master,noise,engine,screech,stepFilter,stepGain,button,next=0
+let ctx=null,master,noise,engine,screech,button,next=0
 const last={x:NaN,z:NaN,walked:.9}
 export const status=()=>({...state,context:ctx?.state||'none'})
 
@@ -68,9 +69,6 @@ function build(){
     squeal.type='bandpass';squeal.frequency.value=1250;squeal.Q.value=9;squealGain.gain.value=0
     src.buffer=noise;src.loop=true;src.connect(squeal);squeal.connect(squealGain);squealGain.connect(master);src.start()
     screech={filter:squeal,gain:squealGain}
-    stepFilter=ctx.createBiquadFilter();stepFilter.type='bandpass';stepFilter.Q.value=1.2
-    stepGain=ctx.createGain();stepGain.gain.value=0
-    stepFilter.connect(stepGain);stepGain.connect(master)
   }catch{ctx=null}
 }
 function start(){
@@ -110,13 +108,19 @@ export function horn(distance){
     osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.42)
   }
 }
-function step(fast){
-  state.steps++
+// B1325: what the player walks on; surface.js keeps it up to date.
+export const ground={kind:'asphalt'}
+function step(quick){
+  state.steps++;state.surface=ground.kind
   if(!live())return
-  const t=ctx.currentTime
-  stepFilter.frequency.setValueAtTime(fast?1100+Math.random()*400:750+Math.random()*350,t)
-  envelope(stepGain.gain,t,fast?.32:.24,fast?.08:.07)
-  burst(.1,stepFilter)
+  try{
+    for(const [delay,hz,spread,q,loud,length] of steps[ground.kind]||steps.asphalt){
+      const t=ctx.currentTime+delay,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),src=ctx.createBufferSource()
+      filter.type='bandpass';filter.Q.value=q;filter.frequency.value=(hz+Math.random()*spread)*(quick?fast.pitch:1)
+      envelope(gain.gain,t,loud*(quick?fast.loud:1)*(.85+Math.random()*.3),length)
+      src.buffer=noise;src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,Math.random()*.7,length+.03)
+    }
+  }catch{}
 }
 // A thud is low-passed noise plus a sine that falls from 120 to 45 Hz, longer and brighter for harder hits.
 export function thud(strength){

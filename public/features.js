@@ -78,3 +78,5 @@ import './eyes.js' // B1292
 import './night.js' // B1223, B1224, B1269
 import './puffs.js' // B1263, B1295, B1296
 import './lean.js' // B1117, B1138, B1139
+import './surface.js' // B1294, B1325
+import './wind.js' // B1259
