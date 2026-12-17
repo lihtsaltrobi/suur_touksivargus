@@ -371,7 +371,10 @@ export function tick(dt){
   const rest=layout.items.find(o=>['sofa','armchair','bed'].includes(o.t)&&w.distance(o)<1.7)
   // B858: the wardrobe opens the clothes panel; its centre is a metre from the front of it.
   const robeAt=layout.items.find(o=>o.t==='wardrobe'&&w.distance(o)<1.6)
+  // B862: the kitchen counter or stove opens the baking panel (pantry.js sets w.bake).
+  const cook=layout.items.find(o=>(o.t==='counter'||o.t==='stove')&&w.distance(o)<1.4)
   if(robeAt)w.prompt('E','Riidekapp',()=>robe.open(robeAt))
+  else if(cook)w.prompt('E','Küpseta',()=>w.bake('kitchen'))
   else if(rest)w.prompt('E',rest.t==='bed'?'Nap':'Sit down',()=>{w.stats.health=Math.min(100,w.stats.health+10);w.toast(rest.t==='bed'?'Rested':'Comfy')})
   return 'Your flat · '+layout.items.length+' items · B design · X leave'
 }

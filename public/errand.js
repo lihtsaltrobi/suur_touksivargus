@@ -1,6 +1,7 @@
 import {group,box,orb,cyl,sign,pedestrian} from './art.js'
 import {owns,frame,spot} from './venues.js'
 import {deed} from './game.js'
+import {stand} from './bake-rules.js'
 import {goods,begin,pick,pay,deliver,missing,total,cost,listText,shop,shelves,spotAt,till,tillSpot,fridge} from './errand-rules.js'
 
 // B861: the grocery shop by Kupee street, the office fridge with its shopping list
@@ -47,6 +48,11 @@ export function grocery(t,solid){
   }
   block(till.x,till.z,2.4,.8,1.05,0x3d4a5c)
   box(g,0x202838,till.x+.6,1.25,till.z,.5,.4,.4);sign(g,'KASSA',till.x,.62,till.z-.41,1.2,.36,'#ffce36','#202838').rotation.y=Math.PI
+  // B862: the baking stand, flour sacks and eggs; pantry.js sells from it.
+  block(stand.x,stand.z,2.2,.8,.95,0xc98a4a)
+  for(let i=0;i<3;i++)box(g,0xf4efe4,stand.x-.7+i*.35,1.12,stand.z+.1,.28,.36,.2)
+  for(let i=0;i<2;i++)box(g,0xd9b98a,stand.x+.45+i*.32,1.01,stand.z,.26,.12,.18)
+  sign(g,'KÜPSETAMINE',stand.x,.55,stand.z-.41,1.6,.32,'#ffffff','#8a4f1f').rotation.y=Math.PI
   const cashier=pedestrian(g,2,{model:1,skin:1,hair:3,hairColor:2});cashier.position.set(till.x,.06,till.z+.85)
   const board=group(g,-5.4,0,-d/2-1.6,.25);box(board,0x202838,0,.6,0,.8,1.2,.06);sign(board,'VÄRSKE PIIM',0,.75,-.04,.7,.2,'#202838','#ffe9c4').rotation.y=Math.PI
 }
