@@ -346,3 +346,17 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 @media(max-width:760px){#busride{bottom:calc(31% + 58px);font-size:12px;white-space:normal}body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(31% + 120px)}}
 .touch #busride{bottom:auto;top:214px;max-width:calc(100vw - 150px);font-size:12px;white-space:normal}
+/* B1051: the chat box above the minimap; on a touchscreen beside it, opened with 💬 */
+#chat{position:absolute;z-index:2;left:var(--pad);bottom:calc(var(--pad) + clamp(145px,15vw,218px) + 30px);width:min(420px,46vw);display:flex;flex-direction:column;gap:6px;pointer-events:none;font-size:14px}
+#chat ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:start;gap:4px}
+#chat li{max-width:100%;padding:4px 10px;border-radius:10px;background:#152032d0;overflow-wrap:anywhere;user-select:text;transition:opacity .3s}
+#chat li b{color:#75ffec}
+#chat li.me b{color:var(--gold)}
+#chat.open li{background:#152032ed}
+#chat form{pointer-events:auto}
+#chat input{box-sizing:border-box;width:100%;font:700 15px DM,Arial;color:white;background:#152032f2;border:2px solid #75ffec;border-radius:12px;padding:8px 12px;outline:none}
+#chat input::placeholder{color:#9fb3c8}
+#chatButton{display:none}
+.touch #chatButton{display:block;position:absolute;z-index:2;top:46px;left:calc(max(10px,env(safe-area-inset-left)) + 112px);width:42px;height:42px;border-radius:50%;padding:0;font-size:20px;background:#152032ed;border:2px solid #75ffec55}
+.touch #chat{top:96px;bottom:auto;left:calc(max(10px,env(safe-area-inset-left)) + 112px);width:min(360px,calc(100vw - 260px));font-size:12px}
+@media(max-width:760px){#chat{bottom:calc(var(--pad) + 122px + 30px)}}

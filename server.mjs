@@ -31,6 +31,7 @@ const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'applicati
 import {moves,judge,reach,validAct,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from './public/fists.js'
 import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf,validParry,memorialBook,validBus} from './server/state.mjs'
 import {messageStore} from './server/messages.mjs'
+import {chatLimiter,chatPlace,chatMessage} from './server/chat.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
@@ -169,7 +170,7 @@ sockets.on('connection',s=>{
   send(s,{events:board.view(Date.now())})
   send(s,{builds:builds.view()})
   send(s,{seaboss:{view:sea.view(),next:sea.next()}})
-  const thrown=[]
+  const thrown=[],chatAllow=chatLimiter()
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
   let nextVote=0,nextLike=0,nextMath=0,nextPlan=0,nextBuild=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,nextRob=0,lastStrike=0,meter=0,nextText=0,owner=''
@@ -467,6 +468,13 @@ sockets.on('connection',s=>{
       if(!sent)return send(s,{dmFail:to})
       for(const [c,q] of peers)if(q.pid===p.pid)send(c,{dm:sent.mine}) // every device of the sender
       for(const c of online)send(c,{dm:sent.theirs})
+      return
+    }
+    // B1051: the chat box, to everyone in the same place (server/chat.mjs).
+    if(m.chat!==undefined){
+      const c=chatMessage(p,m.chat,now,chatAllow),place=chatPlace(p)
+      if(c?.error)send(s,{chat:c})
+      else if(c)for(const [client,q] of peers)if(chatPlace(q)===place)send(client,{chat:c})
       return
     }
     // Own flats: open with the browser's secret key, then buy once and save layouts.
