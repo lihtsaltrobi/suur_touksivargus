@@ -23,7 +23,8 @@ echo "Deploying $sha from request $request"
 git --git-dir=repo fetch -q --depth=1 origin refs/heads/main
 test "$(git --git-dir=repo rev-parse FETCH_HEAD)" = "$sha"
 git --git-dir=repo archive --format=tar --output=build/release.tar "$sha" -- public server server.mjs package.json
-docker build --network=none --quiet -t "touks:$sha" build
+# --pull: a cached node:26-alpine would otherwise never receive Node or Alpine security fixes.
+docker build --pull --network=none --quiet -t "touks:$sha" build
 echo "$request" > attempted
 docker service update --quiet --no-resolve-image --image "touks:$sha" --env-add "REVISION=$sha" touks
 test "$(docker service inspect touks --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}')" = "touks:$sha"

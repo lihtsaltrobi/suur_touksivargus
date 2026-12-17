@@ -1,4 +1,5 @@
-FROM node:22-alpine
+# Major must match .nvmrc (tests/node-version.test.mjs). release.sh builds with --pull, so each release gets the newest 26.x patch.
+FROM node:26-alpine
 WORKDIR /app
 ADD release.tar /app/
 USER node
