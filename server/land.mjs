@@ -23,7 +23,7 @@ export function bottom(rings,E,N,measured){
   }).filter(f=>f.line.length>=4)
   const down=faces.filter(f=>f.flat&&f.a>0),big=Math.max(0,...down.map(f=>f.a))
   // No face looks down: the old rule, every face at the lowest point.
-  if(!down.length){const lo=Math.min(...faces.map(f=>f.lo));return {lines:faces.filter(f=>f.hi<lo+.1).map(f=>f.line),h:measured}}
+  if(!down.length){const lo=Math.min(...faces.map(f=>f.lo));return {lines:faces.filter(f=>f.hi<lo+.1).map(f=>f.line),h:measured,parts:[]}}
   // The biggest of them is the slab (a ramp beside it can be big and low too), the lowest on a tie.
   const ground=Math.min(...down.filter(f=>f.a>=big*.9).map(f=>f.lo)),tol=1
   // Lower down faces (a ramp, a sunken entrance) belong to the footprint, overhangs above do not;
@@ -34,7 +34,37 @@ export function bottom(rings,E,N,measured){
   const total=roofs.reduce((s,f)=>s-f.a,0)
   let top=-Infinity,sum=0
   for(const f of roofs){sum-=f.a;if(sum>=total*.1){top=f.hi;break}}
-  return {lines,h:roofs.length?Math.min(measured,+(top-ground).toFixed(2)):measured}
+  return {lines,h:roofs.length?Math.min(measured,+(top-ground).toFixed(2)):measured,parts:towers(roofs.filter(f=>f.hi>top+1),ground,top-ground)}
+}
+// Roof faces above the main roof, joined where they touch or overlap: a spire, a tower roof, a chimney top,
+// a wheel rim. One stands as its own block to its own top when it rises well above the main roof and its
+// outline is solid roof (10 m up, 15 m², 55% roof: T1's wheel is 48%, Kaarli's spires 57%); a wheel or a
+// thin mast does not, and a roof lump 9 m up (Rocca) stays part of the main block.
+function towers(tall,ground,h){
+  const box=f=>f.box||=[Math.min(...f.line.map(p=>p[0])),Math.max(...f.line.map(p=>p[0])),Math.min(...f.line.map(p=>p[1])),Math.max(...f.line.map(p=>p[1]))]
+  const near=(p,q)=>{const [a,b,c,d]=box(p),[e,f,g,k]=box(q);return a<f+.5&&e<b+.5&&c<k+.5&&g<d+.5}
+  const root=i=>tall[i].g===i?i:(tall[i].g=root(tall[i].g))
+  tall.forEach((f,i)=>{f.g=i;for(let j=0;j<i;j++)if(near(f,tall[j]))tall[root(j)].g=root(i)})
+  const groups=new Map()
+  tall.forEach((f,i)=>{const r=root(i);groups.has(r)?groups.get(r).push(f):groups.set(r,[f])})
+  const parts=[]
+  for(const fs of groups.values()){
+    const line=hull(fs.flatMap(f=>f.line)),size=area(line),roof=fs.reduce((s,f)=>s-f.a,0),top=+(Math.max(...fs.map(f=>f.hi))-ground).toFixed(2)
+    if(top>=h+10&&size>=15&&roof>=size*.55)parts.push({line,h:top})
+  }
+  return parts
+}
+// Convex hull, wound like a bottom face (positive area), closed.
+function hull(pts){
+  pts=[...new Map(pts.map(p=>[p.join(),p])).values()].sort((p,q)=>p[0]-q[0]||p[1]-q[1])
+  const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=list=>{
+    const out=[]
+    for(const p of list){while(out.length>=2&&cross(out.at(-2),out.at(-1),p)<=0)out.pop();out.push(p)}
+    return out.slice(0,-1)
+  }
+  const ring=[...half(pts),...half([...pts].reverse())]
+  if(area([...ring,ring[0]])<0)ring.reverse()
+  return [...ring,ring[0]]
 }
 
 // Stream CityGML members instead of decoding a municipal archive into one DOM.
@@ -63,6 +93,7 @@ export async function indexBuildings(input,E,N){
         const b=blocks.find(b=>within(b.line,...hole[0]))
         if(b)(b.holes||=[]).push(hole)
       }
+      blocks.push(...found.parts||[])
       for(const b of blocks){
         const key=b.line[0].map(x=>Math.round(x/300)).join(',')
         if(!tiles.has(key))tiles.set(key,[])

@@ -49,6 +49,19 @@ test('CityGML footprint survives a ramp and a stray low vertex, height skips a m
   const ring=pts=>[...pts,pts[0]].map(([x,z])=>[x,z])
   assert.deepEqual(blocks,[{line:ring(floor),h:12},{line:ring(ramp),h:12}])
 })
+test('a spire stands as its own block, a wheel rim and a mast do not (B1412)',async()=>{
+  const face=pts=>'<gml:posList>'+[...pts,pts[0]].map(([x,z,y])=>[N-z,E+x,y].join(' ')).join(' ')+'</gml:posList>'
+  const up=(ring,y)=>ring.map(([x,z])=>[x,z,y]).reverse(),sq=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]]
+  const base=sq(0,40,0,40).map(([x,z])=>[x,z,0])
+  // A spire over 6 x 6 m to 40 m, four thin strips round an empty 12 x 12 m square at 30 m, a 1 m² mast to 60 m.
+  const spire=sq(2,8,2,8).map((p,i,s)=>face([[5,5,40],[...s[(i+1)%4],10],[...p,10]])).join('')
+  const rim=[sq(20,32,20,21),sq(20,32,31,32),sq(20,21,21,31),sq(31,32,21,31)].map(r=>face(up(r,30))).join('')
+  const doc='<core:cityObjectMember><bldg:measuredHeight uom="m">60</bldg:measuredHeight>'+face(base)+face(up(sq(0,40,0,40),10))+
+    spire+rim+face(up(sq(35,36,35,36),60))+'</core:cityObjectMember>'
+  const blocks=(await indexBuildings(Readable.from([doc]),E,N)).get('0,0')
+  assert.deepEqual(blocks.map(b=>b.h),[10,40])
+  assert.deepEqual(blocks[1].line,[[2,2],[8,2],[8,8],[2,8],[2,2]])
+})
 test('WCS elevation, street names and WMS image forwarding with local fixtures',async t=>{
   const buf=Buffer.alloc(128+17*17*4)
   buf.write('II');buf.writeUInt16LE(42,2);buf.writeUInt32LE(8,4)
