@@ -61,10 +61,10 @@ export function canPlace(item,items,rm=room){
 }
 // Returns a clean copy of a layout from the network, or null. Unknown fields are dropped.
 export function validLayout(v,rm=room){
-  if(!v||typeof v!=='object'||!hex(v.wall)||!hex(v.tint)||!Object.hasOwn(floors,v.floor)||!Array.isArray(v.items)||v.items.length>maxItems)return null
+  if(!v||typeof v!=='object'||!hex(v.wall)||!hex(v.tint)||typeof v.floor!=='string'||!Object.hasOwn(floors,v.floor)||!Array.isArray(v.items)||v.items.length>maxItems)return null
   const items=[]
   for(const o of v.items){
-    if(!o||typeof o!=='object'||!Object.hasOwn(catalog,o.t)||![0,1,2,3].includes(o.r??0)||
+    if(!o||typeof o!=='object'||typeof o.t!=='string'||!Object.hasOwn(catalog,o.t)||![0,1,2,3].includes(o.r??0)||
       ![o.x,o.z].every(n=>Number.isFinite(n)&&Math.abs(n)<20))return null
     const item={t:o.t,r:o.r??0,x:o.x,z:o.z}
     if(!canPlace(item,items,rm))return null

@@ -63,7 +63,7 @@ export function validate(o,now,here){
   if(!Number.isSafeInteger(o.at)||o.at<now-plan.late||o.at>now+plan.ahead)return 'Start within the next 24 h'
   if(!plan.lens.includes(o.len))return 'Bad length'
   const clock=o.clock==='city'?'city':'real'
-  if(clock==='city'&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(o.cityAt??''))return 'Bad city time'
+  if(clock==='city'&&!(typeof o.cityAt==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(o.cityAt)))return 'Bad city time'
   return {type:o.type,title,text,place:place.id,where:place.name,x:place.x,z:place.z,at:o.at,len:o.len,clock,cityAt:clock==='city'?o.cityAt:''}
 }
 export const endOf=e=>e.at+e.len*60e3

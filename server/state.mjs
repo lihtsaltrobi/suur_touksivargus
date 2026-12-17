@@ -10,7 +10,7 @@ export {validWealth}
 import {moves,parry} from '../public/fists.js'
 // B907: a parry event names the attacker (to) and the move. It is relayed only
 // from a player that attacker hit moments ago, so nobody can stagger others at will.
-export const validParry=(v,struck,now)=>!!v&&typeof v==='object'&&Number.isSafeInteger(v.to)&&Object.hasOwn(moves,v.k)&&
+export const validParry=(v,struck,now)=>!!v&&typeof v==='object'&&Number.isSafeInteger(v.to)&&typeof v.k==='string'&&Object.hasOwn(moves,v.k)&&
   struck?.by===v.to&&now-struck.at>=0&&now-struck.at<parry.after
 import {syncedPet} from '../public/pet-rules.js'
 // B855: a walked pet, on foot in the city near its owner; the name is cleaned like player names.
@@ -78,7 +78,7 @@ export function validState(room,v){
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key==='jar:ootesaal'?Number.isSafeInteger(o.sum)&&o.sum>0&&o.sum<1e7: // B1080: the accordion player's hat
     key==='heli'?validCraft(o): // B933: the parked helicopter and its pilot
-    key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&Object.hasOwn(vehicles,o.type)&&
+    key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&typeof o.type==='string'&&Object.hasOwn(vehicles,o.type)&&
       (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&
       (o.charge===undefined||Number.isFinite(o.charge)&&o.charge>=0&&o.charge<=1)&&(o.parked===undefined||Number.isFinite(o.parked))&&Number.isFinite(o.a))) // B1028: scooter battery
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&

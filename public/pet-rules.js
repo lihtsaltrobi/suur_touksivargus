@@ -20,7 +20,7 @@ export const breeds={
   ],
 }
 export const petKinds={cat:'Kass',dog:'Koer'}
-export const breedOf=(k,b)=>breeds[k]?.[b]
+export const breedOf=(k,b)=>typeof k==='string'&&Object.hasOwn(breeds,k)&&Number.isInteger(b)?breeds[k][b]:undefined // B1363: keys from the wire
 export const nameLength=16
 // Drawn by other clients like player names: no control or format characters, one space, 16 code points.
 export const petName=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,'').replace(/\s+/g,' ').trim()].slice(0,nameLength).join('').trim():''
@@ -38,7 +38,7 @@ export function validPet(o,today){
   if(!o||typeof o!=='object'||!breedOf(o.k,o.b))return null
   const n=petName(o.n)
   const m=o.m===undefined?defaultMood:o.m
-  return n&&validBirth(o.d,today)&&Object.hasOwn(moods,m)?{k:o.k,b:o.b,n,d:o.d,m,walk:!!o.walk}:null
+  return n&&validBirth(o.d,today)&&typeof m==='string'&&Object.hasOwn(moods,m)?{k:o.k,b:o.b,n,d:o.d,m,walk:!!o.walk}:null
 }
 // Full years on `today`, and whether today is the birthday (29 Feb counts on 28 Feb in other years).
 export function birthday(d,today=new Date()){
@@ -55,7 +55,7 @@ export const leash=30
 export function syncedPet(v,q){
   if(!v||typeof v!=='object'||q.room!=='city'||q.ride||!breedOf(v.k,v.b))return undefined
   const n=petName(v.n),m=v.m===undefined?defaultMood:v.m
-  if(!n||!Object.hasOwn(moods,m)||![v.x,v.z,v.a].every(Number.isFinite)||Math.hypot(v.x-q.x,v.z-q.z)>leash+5)return undefined
+  if(!n||typeof m!=='string'||!Object.hasOwn(moods,m)||![v.x,v.z,v.a].every(Number.isFinite)||Math.hypot(v.x-q.x,v.z-q.z)>leash+5)return undefined
   // B1064: the floor it stands on (the office is 12 m up), only near the owner's own height.
   const y=Number.isFinite(v.y)&&Number.isFinite(q.y)&&Math.abs(v.y-q.y)<storeyGap?v.y:undefined
   return {k:v.k,b:v.b,n,m,e:acts.includes(v.e)?v.e:'',x:v.x,...y===undefined?{}:{y},z:v.z,a:v.a,s:v.s?1:0}

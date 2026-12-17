@@ -8,7 +8,7 @@ export const boats={
   kala:{name:'Kalapaat',speed:16,back:4,accel:2.6,brake:5,turn:.8,length:7,beam:2.6,bounce:.5,sturdy:true},
   jaht:{name:'Jaht',speed:30,back:3,accel:3.4,brake:4,turn:.55,length:9,beam:2.4,bounce:0,sturdy:false},
 }
-export const validBoat=v=>Object.hasOwn(boats,v)?v:undefined
+export const validBoat=v=>typeof v==='string'&&Object.hasOwn(boats,v)?v:undefined
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 
 // Aegna (real coordinates, roughly its outline) holds a made-up prison. Local

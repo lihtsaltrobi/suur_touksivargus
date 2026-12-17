@@ -23,7 +23,9 @@ export const presence={
   toggleChill(m,{p,now}){if(m.toggleChill===true&&p.room==='city'&&!p.changing)p.changing=now+5000},
   pos(m,{s,p,now,c,w}){
     if(!m.pos)return
-    const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
+    if(typeof m.pos!=='object')return true
+    const {room:r,x,y,z,a,look,carry,moving,name}=m.pos
+    const ride=typeof m.pos.ride==='string'?m.pos.ride:'' // B1363: used as a key below, so never an object
     const venue=w.venues.get(r)
     if((!venue&&!['city',...w.plugins].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
     if(r==='prangli'&&!w.contest.holds(playerName(name),now))return true // B924: only this week's holder
@@ -40,8 +42,8 @@ export const presence={
       bench:r==='city'&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
       wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear
       // B872: flat tyres, one bit a wheel, only on a four-wheeled ride (not p.flat: that is the apartment).
-      tyres:ride&&wheelSpots[ride]&&validTyres(m.pos.tyres)?m.pos.tyres:0,
-      dirt:ride&&wheelSpots[ride]&&Number.isFinite(m.pos.dirt)?Math.round(Math.max(0,Math.min(1,m.pos.dirt))*100)/100:0, // B891: winter slush on the car
+      tyres:ride&&Object.hasOwn(wheelSpots,ride)&&validTyres(m.pos.tyres)?m.pos.tyres:0,
+      dirt:ride&&Object.hasOwn(wheelSpots,ride)&&Number.isFinite(m.pos.dirt)?Math.round(Math.max(0,Math.min(1,m.pos.dirt))*100)/100:0, // B891: winter slush on the car
       weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
       cab:ride==='Car'&&m.pos.cab===true,
       patrol:(ride==='Car'||ride==='Van')&&m.pos.patrol===true,

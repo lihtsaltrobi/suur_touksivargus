@@ -40,7 +40,7 @@ export const hits={
   // B794: a punch or kick is judged here from the same snapshot as the
   // movement, with a cooldown per move, so a client cannot hit from afar or spam.
   strike(m,{s,p,now,c,w}){
-    if(m.strike&&m.pos&&Object.hasOwn(moves,m.strike.k)){
+    if(m.strike&&m.pos&&typeof m.strike.k==='string'&&Object.hasOwn(moves,m.strike.k)){
       const {id,k}=m.strike,spin=k===special.kind
       if(p.chill)return true
       // B869: Nokauthaak, only right after this player's own parry and at the parried fighter.

@@ -20,6 +20,18 @@ import {seaBoss} from './server/seaboss.mjs'
 import {electionBoard} from './server/election.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+// B1363: a stray throw in a timer or callback is logged and the game keeps serving; only a server that
+// is not listening (or a storm of errors) exits, so the supervisor restarts it.
+let crashes=[]
+const survive=kind=>e=>{
+  const now=Date.now();crashes=[...crashes.filter(t=>now-t<60000),now]
+  const [line,...stack]=String(e?.stack||e).split('\n')
+  console.error(kind+':',line,stack.find(l=>l.includes('file:'))?.trim()||'')
+  let up=false;try{up=server.listening}catch{} // a throw before the server exists is a startup failure
+  if(!up||crashes.length>20)process.exit(1)
+}
+process.on('uncaughtException',survive('uncaughtException'))
+process.on('unhandledRejection',survive('unhandledRejection'))
 const plugins=await pluginIds('public/plugins')
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
@@ -176,7 +188,7 @@ sockets.on('connection',s=>{
   send(s,{seaboss:{view:sea.view(),next:sea.next()}})
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
-    nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,owner:''}
+    nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,owner:'',faults:0}
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -193,7 +205,14 @@ sockets.on('connection',s=>{
     const k={s,p,id,now,raw,c,w}
     for(const f of fieldOrder){
       if(f==='|'){if(p.venue)return;continue} // Visits share movement only.
-      if(m[f]!==undefined&&fields[f](m,k))return
+      // B1363: a throw ends this packet only; one that keeps throwing loses its connection.
+      try{if(m[f]!==undefined&&fields[f](m,k))return}
+      catch(e){
+        const [line,...stack]=String(e?.stack||e).split('\n')
+        console.error('ws field',f,'threw:',line,stack.find(l=>l.includes('file:'))?.trim()||'')
+        if(++c.faults>=3)s.close(1011)
+        return
+      }
     }
   })
   s.on('close',()=>{peers.delete(s);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()})
