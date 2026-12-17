@@ -115,7 +115,8 @@ function furnish(w,place){
     }
   }else{
     w.wall(0,-4.8,8,1.3,1.1,trim)
-    sign(g,kind==='majutus'?'VASTUVÕTT':kind==='toitlustus'?'KÖÖK':'KOHV',0,1.6,-4.82,2.4,.58)
+    // B908: OSM places by the stations get a counter of their own kind.
+    sign(g,{majutus:'VASTUVÕTT',toitlustus:'KÖÖK',pood:'KASSA',apteek:'APTEEK',pank:'KLIENDID',post:'PAKID',vald:'INFO',kool:'INFO',kirik:'KÜÜNLAD'}[kind]||'KOHV',0,1.6,-4.82,2.4,.58)
     // B848: every eatery serves the legendary dish, with a plate on show at the counter.
     if(kind==='toitlustus'){
       plate(g,.4,2.4,1.1,-4.7,.3)

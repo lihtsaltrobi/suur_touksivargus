@@ -22,6 +22,16 @@ for(const place of JSON.parse(gunzipSync(readFileSync(new URL('./places.json.gz'
   if(!placeTiles.has(key))placeTiles.set(key,[])
   placeTiles.get(key).push(place)
 }
+// B908: OSM platform length, station house and named POIs around each rail stop (tools/pack-stations.mjs).
+const stationData=JSON.parse(gunzipSync(readFileSync(new URL('./stations.json.gz',import.meta.url))))
+for(const place of stationData.places){
+  venues.set('place-'+place.id,place)
+  const key=Math.round(place.x/300)+','+Math.round(place.z/300)
+  if(!placeTiles.has(key))placeTiles.set(key,[])
+  placeTiles.get(key).push(place)
+}
+const stationTiles=new Map(Object.values(stationData.stations).map(s=>[s.tile,s]))
+const stationBlocks=stationData.blocks||{}
 const roads=seed.roads.map(r=>({line:r.line.map(project),width:7}))
 // Bucket short runs of rail by the tiles their segments touch. Include the
 // ballast margin at seams. Clients clip each run to the terrain grid.
@@ -143,6 +153,9 @@ export async function data(type,i,j){
     const tile=entry?await cityTile(entry):{ways:roads.filter(near).map(r=>({...r}))}
     widen(tile.ways)
     tile.places=placeTiles.get(i+','+j)||[]
+    const station=stationTiles.get(i+','+j)
+    if(station)tile.station=station
+    if(stationBlocks[i+','+j])tile.blocks=[...tile.blocks||[],...stationBlocks[i+','+j]]
     tile.sea=coast[i+','+j]||[]
     tile.ponds=water[i+','+j]||[]
     const details=vergeIndex[i+','+j]

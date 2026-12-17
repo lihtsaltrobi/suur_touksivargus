@@ -476,7 +476,7 @@ export function hud(w,city,plugins){
         const title=document.createElement('h3'),info=document.createElement('p'),credit=document.createElement('p')
         title.textContent=place.name
         info.textContent=[place.type,place.address].filter(Boolean).join(' · ')
-        credit.textContent=['Maa- ja Ruumiamet 2026',place.source,place.date].filter(Boolean).join(' · ')
+        credit.textContent=[place.credit||'Maa- ja Ruumiamet 2026',place.source,place.date].filter(Boolean).join(' · ')
         section.append(title,info,credit)
         for(const [label,url] of [['Koduleht',place.site],['Allikas',place.url]]){
           if(!url||!/^https?:\/\//i.test(url))continue
