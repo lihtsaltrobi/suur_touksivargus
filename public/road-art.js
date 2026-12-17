@@ -22,6 +22,7 @@ import {group,box,vehicle,ink,white,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {archLot,place as archSite} from './song-arch.js'
 import {covered} from './balta.js'
+import {stub} from './loco.js'
 import {gap as ritaGap} from './rita-rules.js'
 import {onLot as puhvetYard} from './puhvet-rules.js'
 import {onSquare} from './jogeva-rules.js'
@@ -59,7 +60,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0
   // B1361: many tracks converge by the station. Let the frame end between lines.
-  for(const line of t.rails){yield;surface.rail(line)}
+  for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
   for(const line of t.trams){yield;surface.tram(line)}
   yield
   if(t.ways.some(w=>w.width>=5))yield* surveying(streets,5) // B1441: the rounds cars can drive

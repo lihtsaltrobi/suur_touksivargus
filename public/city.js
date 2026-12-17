@@ -25,6 +25,7 @@ import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batch,dispose} from './art.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
+import {locomotive} from './loco.js'
 import {market} from './market.js'
 import {storefronts} from './shop-art.js'
 import {hermann} from './flag.js'
@@ -354,7 +355,7 @@ export function city(root,plugins,warm=()=>()=>true){
     markers(t,plugins)
     yield
     hermann(t)
-    monument(t,solid);victory(t,solid)
+    monument(t,solid);victory(t,solid);locomotive(t,solid) // B1451
     yield* market(t,solid)
     arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
     yield

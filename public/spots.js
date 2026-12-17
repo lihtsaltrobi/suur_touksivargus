@@ -5,6 +5,7 @@ import {spot} from './venues.js'
 import {workshop} from './jobs.js'
 import {gunShops,shelters} from './service-places.js'
 import {statue} from './dish.js'
+import {loco,front} from './loco.js'
 import {column} from './victory.js'
 import {open as marketOpen,square} from './market-rules.js'
 import {start} from './run-rules.js'
@@ -45,6 +46,7 @@ export function spots(plugins,now=Date.now()){
     {kind:'sight',name:column.name,x:column.x+Math.sin(column.a)*8,z:column.z+Math.cos(column.a)*8}, // B1004
     {kind:'sight',name:'Lõõtsamängija · ootepaviljoni ees',x:busker.x,z:busker.z}, // B1080
     {kind:'sight',name:'Legendaarne seapraad',x:statue.x,z:statue.z,always:true},
+    {kind:'sight',name:loco.name,...front}, // B1451
     {kind:'game',name:'Kopteriplats',x:helipad.x,z:helipad.z,always:true},
     {kind:'game',name:'Lennuväli · oma lennuk ja kopter',x:hangar.x,z:hangar.z,always:true}, // B1395
     {kind:'game',name:'Kalapüük · Šnelli tiik',x:jetty.x,z:jetty.z},
