@@ -16,6 +16,7 @@ import {photoWall} from './server/photos.mjs'
 import {photo} from './public/photo-rules.js'
 import {randomBytes} from 'node:crypto'
 import {mathContest} from './server/math.mjs'
+import {eventBoard} from './server/events.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
@@ -100,6 +101,9 @@ async function upload(req,res){
 // B924: the phone's arithmetic contest and the Prangli house it wins. Only an offline test
 // server with a throwaway database may move the contest's clock.
 const contest=mathContest(process.env.GRAFFITI_DB),testClock=!!process.env.OFFLINE&&process.env.GRAFFITI_DB===':memory:'
+// B897: player-organised events; every change goes to everyone, a new one as an invitation.
+const board=eventBoard(process.env.GRAFFITI_DB)
+setInterval(()=>{const now=Date.now();if(board.prune(now))all({events:board.view(now)})},30000).unref()
 const flats=apartments(process.env.APARTMENT_DB)
 const loot=pickupLedger() // B906
 function sendTags(s,p,now,force=false){
@@ -130,10 +134,11 @@ sockets.on('connection',s=>{
   const snapKey=randomBytes(18).toString('base64url');snapKeys.set(snapKey,p)
   send(s,{snapKey,photos:wall.view(Date.now())})
   send(s,{math:contest.view(Date.now())})
+  send(s,{events:board.view(Date.now())})
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let nextLike=0,nextMath=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
+  let nextLike=0,nextMath=0,nextPlan=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -238,6 +243,21 @@ sockets.on('connection',s=>{
         send(s,{math:{result,...contest.view(now)}})
         if(!result.error)all({math:contest.view(now)})
       }else if(testClock&&Number.isFinite(m.math.shift)){contest.shift(m.math.shift);all({math:contest.view(now)})}
+    }
+    // B897: create, RSVP or cancel an event; errors go back to the sender only.
+    const g=m.gather
+    if(g&&typeof g==='object'&&raw.length<2048&&now>=nextPlan){
+      nextPlan=now+300
+      let r
+      if(g.create)r=board.create(p,g.create,now)
+      else if('rsvp' in g)r=board.rsvp(p,g.rsvp,now)
+      else if('cancel' in g)r=board.cancel(p,g.cancel,now)
+      if(typeof r==='string')send(s,{events:{...board.view(now),error:r}})
+      else if(r!==undefined||'cancel' in g){
+        const v=board.view(now)
+        if(g.create)for(const [c,q] of peers)send(c,{events:{...v,invite:q===p?undefined:r,made:q===p?r:undefined}})
+        else all({events:v})
+      }
     }
     // B923: one like per player per photo; the server counts them.
     if(Number.isSafeInteger(m.like)&&now>=nextLike){

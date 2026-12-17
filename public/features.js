@@ -45,3 +45,4 @@ import './work.js'
 import './concerts-play.js'
 import './office.js' // B910
 import './idavirumaa.js'
+import './events.js' // B897

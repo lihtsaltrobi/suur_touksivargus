@@ -363,3 +363,19 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #workList button.buy{background:#59f7ac;color:var(--ink)}
 #workList button:disabled{opacity:.45}
 #workApp .note{font-size:10px;color:#9fb0c8}
+/* B897: the Sündmused app */
+#eventForm{display:flex;flex-direction:column;gap:5px}#eventForm[hidden],#eventsApp .preview[hidden],#eventsApp .ideas[hidden]{display:none}
+#eventForm label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:#9fb0c8}
+#eventsApp input,#eventsApp select,#eventsApp textarea{width:100%;min-width:0;padding:5px 8px;border-radius:10px;border:0;background:#ffffff17;color:inherit;font:inherit;font-size:12px;resize:none}
+#eventsApp select option{color:#000}#eventsApp .when{display:flex;gap:4px}
+#eventsApp .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}#eventsApp .row>b{flex:1;font-size:13px}
+#eventsApp button{padding:4px 9px;border-radius:10px;background:#ffffff18;font-size:11px;font-weight:800}
+#eventsApp button.go{padding:7px;background:#59f7ac;color:var(--ink);font-weight:900}#eventsApp button.on{background:#59f7ac;color:var(--ink)}#eventsApp button.cancel{background:#ff5268}
+#eventsApp .ideas{display:flex;flex-direction:column;gap:4px}#eventsApp .idea{text-align:left;background:#ffd88a26}
+#eventsApp .preview{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:#ffd88a26}#eventsApp .preview p{margin:0;font-size:12px}
+#eventsApp .note{font-size:11px;color:#9fb0c8;text-align:center}#eventsApp h4{margin:4px 0 0;font-size:12px}
+#eventList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#eventList .event{display:flex;flex-direction:column;gap:2px;padding:7px 8px;border-radius:12px;background:#ffffff0d;font-size:11px}
+#eventList .event b{color:var(--gold);font-size:13px}#eventList small{font-size:10px;color:#b8c6dc}#eventList em{font-style:normal;color:#59f7ac;font-weight:800}
+#eventList .off b{text-decoration:line-through;opacity:.7}#eventList em.gone{color:#ff9d94}#eventList .sys{color:#9fb0c8;font-size:11px}
+#eventsApp .when select{padding:5px 2px;font-size:11px}#phoneApps button[data-app=events]{overflow-wrap:anywhere}

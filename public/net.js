@@ -63,6 +63,7 @@ export function connect(player,event,onContact,notice){
     if(m.snapKey)net.snapKey=m.snapKey // B923: names this player's photo uploads
     if(m.photos){net.photos=m.photos;net.onPhotos?.(m.photos)}
     if(m.math){net.math=m.math;net.onMath?.(m.math)} // B924
+    if(m.events){net.events=m.events;net.onEvents?.(m.events)} // B897
     if(m.memorial){net.memorial=m.memorial;net.onMemorial?.(m.memorial)} // B882
     if(m.tags)net.tags=m.tags
     if(m.sprayResult)notice(m.sprayResult)
