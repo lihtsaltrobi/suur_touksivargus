@@ -5,7 +5,7 @@ import {wetness,hold,damp} from '../public/grip-rules.js'
 import {forecast,weatherPeriod} from '../public/weather.js'
 import {controls,vehicles} from '../public/motion.js'
 
-const cars=Object.keys(vehicles).filter(type=>vehicles[type].mass)
+const cars=Object.keys(vehicles).filter(type=>vehicles[type].mass&&vehicles[type].mass<5000) // lorries: trucks.test.mjs
 // The same bend at the same speed: how far out the car is carried after two seconds of the same steering.
 function bend(type,grip,speed=19){
   const p={ride:type,x:0,y:0,z:0,a:0,speed};let x=0,z=0

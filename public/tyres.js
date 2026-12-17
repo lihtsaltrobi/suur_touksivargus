@@ -5,7 +5,8 @@
 // body's roof height, which shields the tyres on the far side.
 export const wheelSpots={
   Car:[.921,-1.35,1.35,.733,1.45],Sport:[.91,-1.34,1.34,.69,1.2],SUV:[.93,-1.42,1.42,.84,1.85],
-  Estate:[.88,-1.42,1.42,.68,1.5],Van:[.958,-1.52,1.52,.76,2],Bus:[1.06,-4.6,4.8,.96,3]
+  Estate:[.88,-1.42,1.42,.68,1.5],Van:[.958,-1.52,1.52,.76,2],Bus:[1.06,-4.6,4.8,.96,3],
+  Truck:[1.06,-2.95,2.35,.96,3.3],Rig:[1.06,-2,1.75,1,3.6],Timber:[1.06,-3.5,2.4,1,3.4],Dozer:[1.18,-1.3,1.3,.9,2.9]
 }
 export const validTyres=m=>Number.isInteger(m)&&m>=0&&m<16
 export const flatCount=m=>[0,1,2,3].filter(i=>m>>i&1).length

@@ -18,9 +18,9 @@ test('all vehicle models can be parked and approach a thin wall without crossing
     const p={ride,x:0,y:0,z:0,a:0}
     let hit=0
     const wall=solid(0,-14,10,.03,2)
-    for(let i=0;i<80&&!hit;i++)hit=drive(p,1,.075,[wall],[])
-    assert.ok(hit>6)
-    assert.ok(p.z>-14&&p.z< -10)
+    for(let i=0;i<(ride==='Dozer'?200:80)&&!hit;i++)hit=drive(p,1,.075,[wall],[])
+    assert.ok(hit>(ride==='Dozer'?2:6),ride)
+    assert.ok(p.z>-14&&p.z< -13.5+vehicles[ride].length+vehicles[ride].r,ride)
     assert.equal(p.speed,0)
     assert.equal(drive(p,-1,.075,[wall],[]),0)
     assert.ok(p.speed<0)

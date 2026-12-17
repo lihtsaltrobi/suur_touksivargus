@@ -3,6 +3,8 @@ import {project} from './projection.js'
 // Choose the mix from the route's home tile, not the viewer's location.
 // A car keeps the same body and paint when passing between districts.
 const centres=[[24.734286,59.43847],[26.7066249,58.3736865],[28.1990496,59.3684526]].map(project)
+// Whether a tile lies outside the towns, by the id of one of its cars.
+export const country=id=>{const [x,z]=id.split(',',2).map(Number);return centres.every(([u,v])=>Math.hypot(x-u,z-v)>=6500)}
 function mix(id){
   const [x,z]=id.split(',',2).map(Number)
   if(Math.hypot(x-600,z)<1500)return [3,9,10]

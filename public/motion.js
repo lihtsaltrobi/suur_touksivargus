@@ -12,7 +12,12 @@ export const vehicles={
   Car:{speed:35,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:75,cg:.55,front:.58,grip:1,drive:'front',gears:5,brake:10.5,label:'Drive car'},
   Sport:{speed:50,r:.95,length:1.3,wheelbase:2.6,lock:34,mass:1350,power:280,cg:.45,front:.47,grip:1.25,drive:'rear',gears:6,brake:13,spin:true,label:'Drive sports car'},
   SUV:{speed:34,r:1,length:1.35,wheelbase:2.9,lock:34,mass:2000,power:120,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
-  Estate:{speed:34.5,r:.95,length:1.4,wheelbase:2.85,lock:34,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'}
+  Estate:{speed:34.5,r:.95,length:1.4,wheelbase:2.85,lock:34,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'},
+  // B1396: lorries, held to 90 km/h, and a bulldozer. A trailer (trucks-rules.js) only follows.
+  Truck:{speed:25,r:1.25,length:2.85,wheelbase:5,lock:42,mass:9000,power:210,cg:1.1,front:.42,grip:.82,drive:'rear',gears:6,brake:7,offRoad:.5,label:'Sõida kaubaautoga'},
+  Rig:{speed:25,r:1.25,length:1.8,wheelbase:3.8,lock:42,mass:15000,power:330,cg:1.1,front:.4,grip:.8,drive:'rear',gears:6,brake:6.5,offRoad:.45,label:'Sõida rekkaga'},
+  Timber:{speed:25,r:1.25,length:3.4,wheelbase:5.6,lock:42,mass:17000,power:360,cg:1.15,front:.38,grip:.82,drive:'rear',gears:6,brake:6.5,offRoad:.65,label:'Sõida metsaveoautoga'},
+  Dozer:{speed:3.2,r:1.45,length:1.25,wheelbase:2.2,lock:50,mass:19000,power:140,cg:.9,front:.5,grip:1,drive:'all',gears:3,brake:8,offRoad:1,label:'Sõida buldooseriga'}
 }
 // Vehicles face local -Z. Limit the visual pitch at cliffs and unloaded tile seams.
 export function roadPitch(type,x,z,yaw,height){

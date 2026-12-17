@@ -8,6 +8,10 @@ export const spots={
   Van:{front:[.727,.797,-2.46],rear:[.834,.893,2.44]},
   Patrol:{front:[.7,.7,-2.33],rear:[.8,.76,2.31]},
   PatrolVan:{front:[.76,.84,-2.48],rear:[.86,1.12,2.43]},
+  Truck:{front:[.93,.86,-4.14],rear:[1.03,.86,4.12]},
+  Rig:{front:[.93,.9,-3.08],rear:[.95,.86,3.04]},
+  Timber:{front:[.93,.9,-4.68],rear:[1.02,.86,4.62]},
+  Dozer:{front:[.55,2.78,-.6],rear:[.5,2.78,1.35]},
   Moto:{front:[0,1.012,-.85],rear:[0,.831,.9]},
   Bolt:{front:[0,1.373,-.58],rear:[0,.3,.76]},
   // Buses, trams and the coach, whose ends are separate sections.

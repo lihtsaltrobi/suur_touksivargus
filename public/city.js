@@ -15,7 +15,7 @@ import {pistes} from './slopes.js'
 import {snowy,mud} from './winter.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {now as today} from './season.js'
-import {network,edgeBetween,walk as route,drive,laneMarks,walkerPath,sampler,bodywork} from './traffic.js'
+import {network,edgeBetween,walk as route,drive,laneMarks,walkerPath,sampler,bodywork,country} from './traffic.js'
 import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
@@ -54,7 +54,9 @@ import {jogeva} from './jogeva.js'
 import {rings,parkable} from './parking.js'
 import {within,onRoad,fillers} from './roadway.js'
 import {post} from './props-rules.js'
-import {thing,stand,keep} from './thing-rules.js'
+import {thing,stand,keep,hulls} from './thing-rules.js'
+import {load,least,heavy} from './trucks-rules.js'
+import './trucks-art.js'
 
 const angle=-Math.PI/4
 export const local=(u,v)=>spot([u,v])
@@ -439,7 +441,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           yield
           if(width<5&&!walk)continue
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
-          const style=police||seed%8===2?{type:police?patrolType(seed):'Van'}:bodywork(id)
+          const style=police?{type:patrolType(seed)}:seed%8===2?load(id,width,country(id)):bodywork(id) // B1396
           const type=style.type,color=police?patrolPaint:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
           // Every fifth plain car is a green Takso, never a patrol car.
@@ -458,7 +460,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           const offset=index++*29,speed=walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
-          let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=5,320,speed),planned=-1
+          let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=least(type),320,speed),planned=-1
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,seen=0,dt=0,up
           const bump=car.bump={x:0,z:0}
           const neighbors=[]
@@ -491,7 +493,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
             if(!walk&&last!==null){
               dt=Math.max(0,time-last)
               const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
-              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,type==='Van',near,calm.pushing(time))
+              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time))
               calm.stand(time,dt,gap)
               const round=lane&&around.aim(dt,lane,yaw,aside,gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead))
               const to=round??(lane?sidestep(lane,yaw,near):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
@@ -525,7 +527,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
               // far off, where one is built over a car as it comes near the player.
               if(boxes?.length||bump.x||bump.z){
                 const far=px===undefined||Math.hypot(px-X,pz-Z)>70
-                ease(bump,!gone&&boxes?.length?shove(boxes,X,Z,heading+Math.PI,type==='Van'?2.45:2.3,1,bump):null,far?1:dt)
+                ease(bump,!gone&&boxes?.length?shove(boxes,X,Z,heading+Math.PI,heavy(type)?hulls[type].size[1]/2:type==='Van'?2.45:2.3,heavy(type)?1.2:1,bump):null,far?1:dt)
                 X+=bump.x;Z+=bump.z
               }
             }

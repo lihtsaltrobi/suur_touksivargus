@@ -1,12 +1,12 @@
 import {T} from './art.js'
 import {inside,solid} from './city.js'
 
-export const enclosed=type=>Object.hasOwn(vehicles,type)&&type!=='Bolt'&&type!=='Moto'
+export const enclosed=type=>Object.hasOwn(vehicles,type)&&!!vehicles[type].mass
 export {vehicles} from './motion.js'
 import {vehicles,controls,contact} from './motion.js'
 import {normalAt,split,throwDistance} from './crash.js'
 export {crashWear} from './crash.js'
-const twoWheels=type=>type==='Bolt'||type==='Moto'
+const twoWheels=type=>!enclosed(type)
 
 // B1359: broad phase once per frame, before the 18 cm contact steps.
 // The centre travels at most travel metres. The nose and tail may turn
@@ -42,12 +42,14 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
     const spec=vehicles[v.type]
     return solid(v.x,v.z,spec.r*2,(spec.length+spec.r)*2,p.y+2,v.a)
   })
+  // B1396: a lorry is too long for three probes.
+  const probes=length>2?[length,length/2,0,-length/2,-length]:[length,0,-length]
   const s0=Math.sin(p.a),c0=Math.cos(p.a)
   const stepX=(-s0*X-c0*Y)/steps,stepZ=(-c0*X+s0*Y)/steps
   step:for(let i=0;i<steps;i++){
     const a=p.a+turn/steps,dx=-Math.sin(a),dz=-Math.cos(a)
     const x=p.x+stepX,z=p.z+stepZ
-    for(const offset of [length,0,-length]){
+    for(const offset of probes){
       const u=x+dx*offset,v=z+dz*offset
       const oldX=p.x-Math.sin(p.a)*offset,oldZ=p.z-Math.cos(p.a)*offset
       const hit=b=>b.h>p.y+.32&&inside(b,u,v,r)&&!inside(b,oldX,oldZ,r)

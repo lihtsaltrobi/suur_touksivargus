@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {controls,vehicles,tyre,peakSlip,gearing,turningCircle,lockAngle} from '../public/motion.js'
 import {drive} from '../public/physics.js'
 
-const cars=Object.keys(vehicles).filter(type=>vehicles[type].mass)
+const cars=Object.keys(vehicles).filter(type=>vehicles[type].mass&&vehicles[type].mass<5000) // lorries: trucks.test.mjs
 const fresh=(ride,speed=0)=>({ride,x:0,y:0,z:0,a:0,speed})
 // Time from rest to a speed at full throttle, in seconds.
 function sprint(ride,target,dt=1/60){

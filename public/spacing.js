@@ -1,3 +1,6 @@
+import {hulls} from './thing-rules.js'
+import {heavy} from './trucks-rules.js'
+
 // B1352: each car sees the same start-of-frame positions, even after its
 // neighbours move. Pool only numeric snapshots so an unloaded tile can go.
 export function trafficObstacles(out,pool,players,tiles){
@@ -6,10 +9,11 @@ export function trafficObstacles(out,pool,players,tiles){
   let n=0
   for(const t of tiles){
     for(const {actor} of t.walkers)out.push(actor.position)
-    for(const {actor,stolen} of t.cars)if(!stolen){
+    for(const {actor,stolen,type} of t.cars)if(!stolen){
       const car=pool[n++]??={ride:true,flow:true}
       const {x,y,z}=actor.position
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
+      if(heavy(type))car.half=hulls[type].size[1]/2;else if(car.half)delete car.half // B1396
       out.push(car)
     }
   }
@@ -28,7 +32,7 @@ export function nearbyTraffic(obstacles,car,lane,out){
 // Return a safe distance along the current lane, measured from the bumper.
 // Only obstacles on the same road level and ahead of us count.
 // pushing (patience below): crossing and oncoming traffic is let be, but never a player, a pedestrian or
-// the queue ahead.
+// the queue ahead. van: true for a van, or how far any other vehicle reaches ahead of its middle, in metres.
 export function clearance(origin,yaw,van,obstacles,pushing=false){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
   let gap=Infinity
@@ -41,7 +45,7 @@ export function clearance(origin,yaw,van,obstacles,pushing=false){
     if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
     const along=x*dx+z*dz
     if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:1.43))continue
-    gap=Math.min(gap,along-(van?2.55:2.22)-(p.half??(p.ride?2.4:.38))-.65)
+    gap=Math.min(gap,along-(typeof van==='number'?van:van?2.55:2.22)-(p.half??(p.ride?2.4:.38))-.65)
   }
   return Math.max(0,gap)
 }

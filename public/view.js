@@ -3,6 +3,7 @@ import {T,orb,group,batch,white} from './art.js'
 import {inside,solid} from './city.js'
 import {ceiling} from './office-rules.js'
 import {enclosed} from './physics.js'
+import {bulk} from './trucks-rules.js'
 import {frameShoulder,measureRoom,nearby} from './shoulder.js'
 import {zoomed} from './aim.js'
 import {weather} from './weather.js'
@@ -106,8 +107,8 @@ export function view(minutes,dt){
   const fov=copter.flying?68:59+(G.rush||0)*(1-G.zoom)+((gun().fov||zoomed.fov)-59)*G.zoom
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
-  let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
-  let height=p.y+(G.passenger?3.6:enclosed(kind)?1.65:1.63)
+  let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
+  let height=p.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)
   if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-p.y}
   else if(rode.e){d=blend(d,rode.d,rode.e);height=blend(height,p.y+rode.h,rode.e)}
   // On foot the character stands on the left third and the crosshair stays clear.

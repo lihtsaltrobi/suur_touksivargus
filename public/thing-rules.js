@@ -22,7 +22,12 @@ export const hulls={
   Sport:{name:'Sportauto',holds:27,made:'body',size:[1.98,4.5],high:1.2},
   Estate:{name:'Universaal',holds:35,made:'body',size:[1.9,4.7],high:1.5},
   SUV:{name:'Maastur',holds:56,made:'body',size:[2,4.7],high:1.85},
-  Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2}
+  Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
+  // B1396
+  Truck:{name:'Kaubaauto',holds:260,made:'body',size:[2.5,8.2],high:3.4},
+  Rig:{name:'Rekka',holds:430,made:'body',size:[2.5,6.1],high:3.75},
+  Timber:{name:'Metsaveoauto',holds:480,made:'body',size:[2.5,9.3],high:3.6},
+  Dozer:{name:'Buldooser',holds:900,made:'body',size:[3.4,5.4],high:3}
 }
 // What works on what: the share of a blow that each material feels, 0 for nothing at all. A crash is felt in full.
 export const takes={

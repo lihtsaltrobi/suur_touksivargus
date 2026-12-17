@@ -32,9 +32,12 @@ import {alight} from './busride.js'
 import {walk,doorOut} from './buswalk.js'
 import {onDismount} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
+// B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
+const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
 const {parked,blocks,chases,reactions}=G
 
-const parking=arrivalFade(120,6),cargo=arrivalFade(150,1)
+export const parking=arrivalFade(120,6)
+const cargo=arrivalFade(150,1)
 let held=''
 export const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
 export function objects(){
@@ -107,7 +110,7 @@ export function dismount(crash=false,water=false){
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
-      const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
+      const x=p.x+Math.cos(p.a)*beside(v.type)*dir,z=p.z-Math.sin(p.a)*beside(v.type)*dir
       if(!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
     }
     if(crash)G.push=fling(p,p.fall=net.now(),G.walls.concat(G.props))||G.push
@@ -192,6 +195,7 @@ export function ride(dt,forward,steer,brake){
     }
   }
   for(const piece of town.transit.pieces())if(distance(piece)<10)traffic.push(piece)
+  for(const q of G.trailers)if(!q.mine)for(const piece of q.pieces)if(distance(piece)<10)traffic.push(piece) // B1396
   // Officers of this chase and the mirrors of other players' chases can be run over too.
   for(const o of allOfficers())if(distance(o.position)<9&&!o.userData.knock)walkers.push({officer:o,...o.position})
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
@@ -203,7 +207,7 @@ export function ride(dt,forward,steer,brake){
   const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)
   // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
   const made=road&&!w.game?paving(p.x,p.z):null
-  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,G.rides.concat(traffic),{ // B936: props count as walls
+  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(G.pushed.size?G.rides.filter(v=>!G.pushed.has(v.id)):G.rides).concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game||!road?1:wetHold()*grip(made),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
@@ -259,6 +263,7 @@ export function vehicleSolids(){
     if(distance(actor.position)<16)add(actor.position.x,actor.position.z,type,actor.rotation.y)
   }
   for(const piece of town.transit.pieces())if(distance(piece)<16)add(piece.x,piece.z,'Van',piece.a)
+  for(const {box:b} of G.trailers)if(distance(b)<20)boxes.push(solid(b.x,b.z,b.w,b.d,1.5,b.a)) // B1396
   return boxes
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.
@@ -276,14 +281,14 @@ onPrompt(40,()=>{
 onPrompt(80,()=>p.ride&&ask('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount')+(p.cab&&!w.fares?.phase?' · L taxi job':'')+(typeof p.charge==='number'?' · '+label(p.charge):''),()=>dismount()))
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
 onPrompt(180,()=>{
-  const v=G.rides.filter(v=>distance(v)<(enclosed(v.type)?3:2.55)).sort((a,b)=>distance(a)-distance(b))[0]
+  const v=G.rides.filter(v=>distance(v)<reach(v.type)).sort((a,b)=>distance(a)-distance(b))[0]
   // E on a free vehicle drives it; a passenger seat is offered when the occupied one is nearer.
   // Beside another player's vehicle, riding along wins over stealing a traffic car.
   const lift=seats.offer()
   if(lift&&!(v&&distance(v)<lift.d))return ask('E','Ride with '+w.name(lift.with),()=>seats.board(lift))
   // The nearest vehicle counts, so traffic driving past does not replace the parked one beside the player.
   const gap=c=>distance(c.actor.position)
-  const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&gap(c)<3).sort((a,b)=>gap(a)-gap(b))[0]
+  const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&gap(c)<reach(c.type)).sort((a,b)=>gap(a)-gap(b))[0]
   if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Steal car',()=>steal(passing))
   if(v?.wear===3)return ask('E','Repair · €15',()=>{
     if(stats.money<15)return toast('Need €15')

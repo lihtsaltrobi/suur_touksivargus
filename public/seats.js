@@ -11,6 +11,10 @@
 export const layouts={
   Car:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.75},
   Van:{seats:[[.52,-1.1],[0,-1.1],[.52,-.25]],y:.03,scale:.9,side:1.55,back:2.95},
+  Truck:{seats:[[.6,-3.05]],y:.95,scale:.95,side:1.9,back:4.7},
+  Rig:{seats:[[.6,-2]],y:1.1,scale:.95,side:1.9,back:3.6},
+  Timber:{seats:[[.6,-3.6]],y:1.1,scale:.95,side:1.9,back:5.2},
+  Dozer:{seats:[[.42,.5]],y:1.05,scale:.9,side:2.3,back:3.2},
   Moto:{seats:[[0,.45]],y:.02,scale:1,side:1,back:1.4},
   Bolt:{seats:[[0,.38]],y:.23,scale:1,side:.9,back:1.1,pose:'Bolt'},
   // The traffic's car types: SUVs and estates seat four like the car; the low
@@ -22,7 +26,7 @@ export const layouts={
 export const capacity=type=>typeof type==='string'&&Object.hasOwn(layouts,type)?layouts[type].seats.length:0 // B1363: the type may come from the wire
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.
 export const walkPace=2.5
-const reach=type=>type==='Moto'||type==='Bolt'?2.55:3
+const reach=type=>type==='Moto'||type==='Bolt'?2.55:Math.max(3,layouts[type].back+.2)
 
 // The broadcast seat field is {with: driver id, at: seat number from 1}.
 // Anything else, including a missing field from an older client, means on foot.
