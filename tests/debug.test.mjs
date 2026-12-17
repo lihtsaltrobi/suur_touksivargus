@@ -1,0 +1,48 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {rank,parseAt,formatAt,withAt,nudge,aim,viewpoint,pick} from '../dev/debug-rules.js'
+import {bridges,edges,chain,heading} from '../dev/debug-server.mjs'
+
+test('search ranks whole name, then start, then word start, ignoring case and diacritics',()=>{
+  const rows=[['Vana-Tallinn'],['Tallinna sild'],['Pärnu mnt'],['Kesk-Pärnu']].map(r=>[r[0],0,0,0])
+  assert.deepEqual(rank(rows,'parnu').map(r=>r[0]),['Pärnu mnt','Kesk-Pärnu'])
+  assert.deepEqual(rank(rows,'tallinn').map(r=>r[0]),['Tallinna sild','Vana-Tallinn'])
+  assert.deepEqual(rank(rows,'sild tall').map(r=>r[0]),['Tallinna sild'])
+  assert.equal(rank(rows,'').length,4)
+})
+test('?at= round-trips the player and the free camera and keeps other parameters',()=>{
+  const p={x:12.34,z:-5.66,a:1.23456},cam={x:1,y:40.04,z:-2,yaw:.5,pitch:.25}
+  assert.equal(formatAt(p),'12.3,-5.7,1.235')
+  assert.deepEqual(parseAt('?at='+formatAt(p)),{x:12.3,z:-5.7,a:1.235})
+  assert.deepEqual(parseAt('?x=1&at='+formatAt(p,cam)).cam,{x:1,y:40,z:-2,yaw:.5,pitch:.25})
+  assert.equal(parseAt('?at=nope'),null);assert.equal(parseAt('?other=1'),null)
+  assert.equal(withAt('http://h/?lang=et','1,2,0'),'http://h/?lang=et&at=1,2,0')
+  assert.equal(withAt('http://h/?at=1,2,0&lang=et',null),'http://h/?lang=et')
+})
+test('nudge finds the nearest free point outside a blocked square',()=>{
+  const blocked=(x,z)=>Math.abs(x)<5&&Math.abs(z)<5
+  const q=nudge(0,0,blocked)
+  assert.ok(!blocked(q.x,q.z)&&Math.hypot(q.x,q.z)<6)
+  assert.deepEqual(nudge(9,9,blocked),{x:9,z:9})
+})
+test('camera aims and viewpoints look at the spot',()=>{
+  const v=viewpoint({x:0,z:0,a:0},10)
+  assert.ok(v.pitch>0&&Math.abs(v.x)<1e-9&&v.z>0)
+  const back=aim(v,{x:0,y:10,z:0});assert.ok(Math.abs(back.yaw-v.yaw)<1e-9)
+  // The heading along +x faces +x: forward is (-sin a, -cos a).
+  const a=heading(1,0);assert.ok(Math.abs(-Math.sin(a)-1)<1e-9)
+})
+test('pick prefers the building under the point, else the nearest road edge',()=>{
+  const ways=[{line:[[0,-50],[0,50]],width:8}],blocks=[{line:[[10,0],[20,0],[20,10],[10,10],[10,0]],h:12}]
+  assert.equal(pick(ways,blocks,15,5).kind,'block')
+  assert.equal(pick(ways,blocks,5,30).kind,'way')
+  assert.equal(pick(ways,blocks,200,200),null)
+})
+test('bridge pieces cut at tile seams join into one bridge; road edges step along the road',()=>{
+  const b=bridges([{line:[[0,0],[50,0]],width:7,name:'Sild'},{line:[[50,0],[100,0]],width:7,name:'Sild'},{line:[[0,90],[10,90]],width:2,name:'',near:'Rada'}])
+  assert.equal(b.length,2);assert.match(b.find(r=>r[0].startsWith('Sild'))[0],/100 m/);assert.match(b.find(r=>r[0].startsWith('Rada'))[0],/kergsild/)
+  const e=edges([['Tee',[{line:[[0,0],[1000,0]],width:8}]]])
+  assert.equal(e.length,5);assert.ok(e.every(r=>Math.abs(r[2])===5.5))
+  assert.deepEqual(e.map(r=>r[1]),[100,300,500,700,900].map(x=>e[0][1]<500?x:1000-x))
+  assert.deepEqual(chain([['a',10,0],['b',1,0],['c',5,0]]).map(r=>r[0]),['b','c','a'])
+})

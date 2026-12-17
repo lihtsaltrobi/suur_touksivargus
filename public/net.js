@@ -56,7 +56,7 @@ export function connect(player,event,onContact,notice){
       const offset=(m.slot%4)*1.45
       player.x+=offset;player.z-=offset
     }
-    net.id=m.id;net.epoch=m.epoch;net.online=true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()}
+    net.id=m.id;net.epoch=m.epoch;net.online=true;net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()}
     if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
       if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
       net.uid=m.who.id

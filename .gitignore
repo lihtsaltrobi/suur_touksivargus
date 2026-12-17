@@ -5,3 +5,4 @@ buildings.gml
 *.zip
 *.sqlite
 *.sqlite-*
+.debug/

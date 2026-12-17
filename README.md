@@ -283,6 +283,25 @@ export function exit() { world = null }
 
 The engine owns the return position and disposes the room root. Use art.js helpers for the shared look. The manifest flag firstPerson: true moves the camera to eye height and hides the player's own model. Optional exports include key(code), release(code), receive(event, sender), enemy(id), defeat(id), bot(), hitBot(), view(camera), which may place the camera itself and return true, pose(body,id,player,t), which poses each character after its walk cycle, and hidden(player), which hides another player in the same room. The world exposes p, stats, keys, root, outside, members, others, now(), events, emit(), name(id) and room-scoped state. Use name(id) wherever a plugin shows a player. It returns the chosen name or P and the ID. change(patch, onAccepted, onConflict) uses a revision check. Keep durable room changes small. To leave the room on its own (a round ends, a lift goes up), keep `w.leave` in `enter` and call it; do not import rooms.js. Each visit gets its own leave(), which closes the room after the current frame and resolves true, or does nothing and resolves false once that visit is over, so a late timer or promise never closes a room entered after it. Set `w.back` first to choose where the player comes out. The enter and exit events, appearance index, vehicle factory, scene lights and tile update are extension points for later modes and systems.
 
+## Debug tools (local only)
+
+The tools live in `dev/`, which `deploy/release.sh` leaves out of the release, and a server ignores `DEBUG` when `REVISION` is set, so they never reach the public game. Agents use them through the command line against a running DEBUG server (about 30 s a call):
+
+* `node dev/cli.mjs view <at>` saves `-plain.png` and `-data.png` (F4 source data) of a `?at=` view and prints the F10 inspector text.
+* `node dev/cli.mjs find <name> [category]` searches the debug lists, flies there and does the same.
+* `node dev/cli.mjs profile <at> x0 z0 x1 z1` casts down every 10 m along a line and prints road and ground heights.
+* `node dev/cli.mjs spots [category] [x z r]` prints the list entries, optionally near a point.
+* Options: `--server http://127.0.0.1:8090`, `--out .debug/cli/<name>`, `--season winter|spring|summer|autumn` (pin it for before/after pairs). Set `PLAYWRIGHT` to a Playwright install if the repo has none.
+
+`DEBUG=1 PORT=8090 node server.mjs` turns them on. Only then does the welcome message carry `debug:true` and the browser load `dev/debug.js`. A server without DEBUG never sends the flag or the `/debug/*` routes, and its players never download the module.
+
+* **F8** opens the panel. It shows the position, heading, room, street and fps. Choose a category (Viaduktid, Kergliiklussillad, Hooned, Paigad, Maanteede ääred), then step through it with ◀ ▶ or PgUp/PgDn. The search box looks through every category, and Enter goes to the first hit. `dev/debug-server.mjs` builds the lists once from `cities.bin` and `belt.bin`: bridge ways joined across tile seams, houses of 30 m and taller, the named places, and points every 200 m beside the named main roads. The player lands on free ground next to the spot.
+* **F9** turns on the free camera. Move with WASD, go up with E or Space and down with Q, and hold Shift to fly 4× faster. The wheel sets the speed. Look around by dragging or after a click that locks the mouse. It passes through walls, and tiles load around the camera while the player waits where it stood. In this mode a step looks at the spot from a viewpoint, and bridges are seen from the side. "Mängija siia" puts the player where the camera aims.
+* **F4** draws the source data over the 3D view, visible through buildings: road centrelines and mapped width edges, bridges, passages, house footprints at the ground and at their source height (coloured by dataset), water, rails and district borders. The legend is in the panel.
+* **F10** inspects the road or house at the crosshair. It shows the source record (dataset, tile, index, width, lanes, bridge and passage flags, height) next to what the game built from it (width in use, carriageway or not, ground and deck height, roof height).
+* **F2** saves a note. It stores the text, the category, the `?at=` link, the inspected feature and a screenshot in `.debug/notes.jsonl` and `.debug/shots/<n>.png` (gitignored; set `DEBUG_DIR` to store them elsewhere). Click a note in the panel to go back to it.
+* The address keeps `?at=x,z,a[,cx,cy,cz,yaw,pitch]` up to date, so a reload after a code change returns to the same spot and camera view. "Kopeeri link" copies it. On the big map (M), Shift+click moves the player there.
+
 ## Where code goes
 
 `public/main.js` only builds the world (renderer, town, net, HUD, the shared subsystems) and runs the frame loop. Do not add features there. A feature lives in its own module, or in the topic module it belongs to, and registers hooks from `public/game.js`:

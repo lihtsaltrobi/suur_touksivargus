@@ -65,9 +65,16 @@ const status=code=>Object.assign(Error('http '+code),{status:code})
 // Local editing keeps the original unversioned paths.
 const revision=process.env.REVISION||'local'
 const assets=/^[a-f0-9]{40}$/.test(revision)?'/build/'+revision+'/':''
+// Debug tools: only a local DEBUG=1 server lists spots and tells clients to load dev/debug.js (dev/ is never released).
+// Never in production: the release sets REVISION, so a stray DEBUG there does nothing.
+const debug=process.env.DEBUG&&!process.env.REVISION?await import('./dev/debug-server.mjs'):null
 const server=http.createServer(async(req,res)=>{
   const where=String(req.url).split('?')[0].slice(0,100)
   try{
+    if(debug&&req.method==='POST'&&req.url==='/debug/note'){ // a finding with its screenshot, local only
+      let body='';for await(const c of req){body+=c;if(body.length>2e7)throw status(413)}
+      return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(await debug.note(body)))
+    }
     if(req.method==='POST'&&req.url==='/snaps')return await upload(req,res) // B923
     if(!['GET','HEAD'].includes(req.method))throw status(405)
     if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end(process.env.REVISION||'local')
@@ -98,6 +105,10 @@ const server=http.createServer(async(req,res)=>{
     }
     const snap=/^\/snaps\/(\d{1,9})\.jpg$/.exec(path),jpeg=snap&&wall.image(+snap[1])
     if(jpeg){res.setHeader('Content-Type','image/jpeg');res.setHeader('Cache-Control','public,max-age=86400');return res.end(jpeg)}
+    if(debug&&path==='/debug/notes'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(await debug.notes()))}
+    const fromTile=debug&&/^\/debug\/origin\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
+    if(fromTile){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(debug.tileOrigin(+fromTile[1],+fromTile[2])))}
+    if(debug&&path==='/debug/spots'){res.setHeader('Content-Type','application/json');return res.end(await debug.spots())}
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
@@ -110,7 +121,8 @@ const server=http.createServer(async(req,res)=>{
       if(assets)html=html.replace(/((?:src|href)=")\/(?=[\w.-]+\.(?:js|css)")/g,'$1'+assets)
       return res.end(html.replace('__BUILD__',/^[\w.-]{1,64}$/.test(revision)?revision:'local'))
     }
-    const contents=await readFile('public'+file)
+    // The debug tools live in dev/, which the release archive leaves out; only a DEBUG server serves them.
+    const contents=await readFile((debug&&/^\/debug(-rules)?\.js$/.test(file)?'dev':'public')+file)
     if(versioned)res.setHeader('Cache-Control','public,max-age=31536000,immutable')
     res.end(contents)
   }catch(e){
@@ -213,7 +225,7 @@ sockets.on('connection',(s,req)=>{
   // B1081: when the player last did something themselves; kept off the wire.
   Object.defineProperty(p,'active',{value:Date.now(),writable:true})
   peers.set(s,p)
-  send(s,{id,slot:peers.size-1,epoch:cityEpoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
+  send(s,{id,slot:peers.size-1,epoch:cityEpoch,time:Date.now(),rooms:Object.fromEntries(rooms),...debug&&{debug:true}})
   send(s,{pickup:{state:loot.snapshot(Date.now())}})
   send(s,{memorial:memorial.view(Date.now())})
   const snapKey=randomBytes(18).toString('base64url');snapKeys.set(snapKey,p)

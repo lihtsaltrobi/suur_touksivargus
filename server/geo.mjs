@@ -138,6 +138,18 @@ async function cityTile([offset,size],file=cities){
   }
   return JSON.parse(inflateRawSync(buffer))
 }
+// Debug tools (dev/debug-server.mjs): every archived street tile once, for the bridge and road lists.
+export async function* archiveTiles(){
+  for(const key of new Set([...Object.keys(index),...Object.keys(beltIndex)])){
+    const [i,j]=key.split(',').map(Number),entry=archived(i,j)
+    if(entry)yield [i,j,await cityTile(...entry)]
+  }
+}
+// Which bundled dataset a /tile comes from (debug inspector).
+export function tileOrigin(i,j){
+  const e=archived(i,j)
+  return e?(e[1]===belt?'belt.bin (OSM, 10–11 km vöönd)':'cities.bin (OSM Geofabrik)'):'country.json.gz (riigiteed, varuvariant)'
+}
 const cache=new Map()
 let elevation
 export function useElevationCache(path){elevation=elevationCache(path)}
