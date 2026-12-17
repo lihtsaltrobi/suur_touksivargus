@@ -1,4 +1,4 @@
-import {T,box,cyl,group,sign,batch,dispose,ink,white} from './art.js'
+import {T,box,cyl,group,sign,bake,form,dispose,ink,white} from './art.js'
 import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId} from './transit.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {reach,claim,claimBoxes} from './transit-yield.js'
@@ -13,28 +13,83 @@ const kinds={
 const limit=8
 export function coach(root,kind,ref,to,first,last){
   const k=kinds[kind],L=k.length,g=group(root),body=group(g)
-  box(body,k.color,0,1.55,0,2.5,2.5,L)
-  box(body,k.trim,0,2.88,0,2.42,.16,L-.1)
-  box(body,0x1c2a3c,0,1.95,0,2.53,1.05,L-1.4)
-  box(body,k.trim,0,.55,0,2.53,.24,L-.2)
-  for(const d of [-1,1])for(const z of kind===4?[0]:[-L/2+1.4,L/2-1.2])cyl(body,ink,d*1.06,.48,z,.96,.3,.96).rotation.z=Math.PI/2
-  // Doors on the right-hand side, which is +x for a model facing -z.
-  for(const z of kind===4?[-1.6,2.2]:[-L/2+1.6,0,L/2-2.2])box(body,0x2b3a4e,1.27,1.35,z,.05,2.1,1.25)
-  if(first){
-    box(body,0x23314a,0,1.95,-L/2-.02,2.3,1.5,.06)
-    box(body,0xfff3c4,-.85,.85,-L/2-.03,.36,.18,.04);box(body,0xfff3c4,.85,.85,-L/2-.03,.36,.18,.04)
+  const h=L/2,tram=kind===4,glass=0x305477,rim=0xabbccc
+  form(body,k.color,[[.28,2.29,L-.28],[.48,2.5,L],[1.41,2.5,L]],-8)
+  form(body,ink,[[1.39,2.5,L],[2.67,2.5,L-.15],[2.84,2.39,L-.34]],-8)
+  form(body,white,[[2.8,2.46,L-.24],[2.985,2.33,L-.45]],-8)
+  box(body,rim,0,3,-.24,1.69,.211,L*.46)
+  for(let i=-3;i<=3;i++)box(body,0x596c78,0,3.111,i*.255-.24,1.38,.025,.104)
+  for(const d of [-1,1]){
+    box(body,white,d*1.25,1.087,0,.03,.591,L*.867)
+    box(body,k.trim,d*1.249,2.714,0,.025,.107,L*.864)
+    box(body,k.color,d*1.265,.906,0,.021,.083,L*.852)
+    const n=tram?7:9,pitch=L*.865/n
+    for(let i=0;i<n;i++){
+      const z=(i+.5-n/2)*pitch
+      if(d===1&&[0,(n-1)/2,n-1].includes(i)){
+        box(body,ink,1.278,1.429,z,.081,2.265,pitch)
+        for(const leaf of [-1,1]){
+          box(body,glass,1.326,1.506,z+leaf*pitch*.25,.023,1.911,pitch*.409)
+          box(body,0xaccfe8,1.343,2.311,z+leaf*pitch*.25,.012,.06,pitch*.406)
+          box(body,0xffcb32,1.341,1.207,z+leaf*.085,.011,.427,.036)
+        }
+        box(body,0xfcc727,1.33,.364,z,.083,.061,pitch)
+      }else{
+        box(body,glass,d*1.256,1.98,z,.025,1.015,pitch-.07)
+        box(body,0x679cb8,d*1.273,2.309,z,.009,.196,pitch-.072)
+        box(body,ink,d*1.279,2.201,z,.007,.043,pitch-.067)
+      }
+    }
+    if(tram){
+      // A low skirt conceals the bogies, with a ribbed joint between sections.
+      box(body,k.color,d*1.257,.54,0,.052,.69,L*.856)
+      box(body,k.trim,d*1.29,.274,0,.015,.083,L*.856)
+      for(const z of [-1.76,-1.13,1.13,1.76])cyl(body,0x596573,d*.977,.232,z,.462,.171,.462).rotation.z=Math.PI/2
+      if(!first)for(let i=0;i<5;i++)box(body,i%2?ink:0x516172,d*1.164,1.527,-h+.069+i*.117,.184,2.48,.117)
+    }else for(const z of [-3.29,3.29]){
+      cyl(body,ink,d*1.186,.48,z,.96,.297,.96).rotation.z=Math.PI/2
+      cyl(body,rim,d*1.186,.48,z,.614,.314,.614).rotation.z=Math.PI/2
+      cyl(body,ink,d*1.186,.48,z,.343,.332,.343).rotation.z=Math.PI/2
+    }
+    if(first){
+      box(body,ink,d*1.286,2.528,-h+.64,.482,.065,.09)
+      box(body,ink,d*1.478,2.3,-h+.64,.133,.45,.185)
+      box(body,white,d*.855,.887,-h-.022,.352,.165,.074)
+      box(body,0xffc530,d*.991,1.023,-h-.023,.095,.075,.069)
+    }
+    if(last){
+      box(body,0xeb3946,d*.952,.97,h+.013,.139,.623,.057)
+      box(body,white,d*.946,1.041,h+.054,.145,.116,.032)
+    }
   }
-  if(last)box(body,0xe33b3b,0,.9,L/2+.03,2,.16,.04)
-  if(kind===2)box(body,0x5d6873,0,3.05,-1,1.4,.2,1.8)
+  if(first){
+    box(body,glass,0,1.791,-h+.007,2.134,1.125,.109).rotation.x=.057
+    box(body,ink,0,2.576,-h+.047,2.146,.421,.137)
+    box(body,ink,0,.618,-h-.016,1.208,.19,.037)
+    box(body,white,0,.642,-h-.045,.438,.116,.029)
+    for(const x of [-.54,.54])box(body,ink,x,1.417,-h-.096,.898,.038,.025).rotation.z=-.22
+  }
+  if(last){
+    box(body,glass,0,1.954,h-.02,2.074,1.026,.105)
+    for(let i=0;i<4;i++)box(body,ink,0,.811+i*.123,h+.017,1.426,.07,.049)
+    box(body,white,0,.525,h+.027,.453,.125,.043)
+  }
+  if(kind===2){
+    box(body,0x5d6873,0,3.092,-1.68,1.49,.195,2.152)
+    for(const d of [-1,1]){
+      box(body,k.color,d*1.109,3.092,0,.16,.354,L*.8)
+      for(let i=0;i<6;i++)box(body,ink,d*1.197,3.095,2.35+i*.305,.018,.213,.143)
+    }
+  }
   if(kind===4&&!first&&!last){
     box(body,0x5d6873,0,3.08,0,1.4,.12,2)
     const arm=box(body,0x39424b,0,3.55,.2,.08,1,.08);arm.rotation.x=.55
     box(body,0x39424b,0,4,-.1,1.5,.06,.12)
   }
-  batch(body)
+  bake(body,'coach-'+kind+'-'+first+'-'+last)
   if(first){
     const front=sign(g,ref+'  '+to,0,2.6,-L/2-.06,2.1,.34,'#151b22','#ffb21e');front.rotation.y=Math.PI
-    sign(g,ref,1.28,2.6,-L/2+2.6,.7,.34,'#151b22','#ffb21e').rotation.y=Math.PI/2
+    sign(g,ref,1.292,2.596,-L/2+2.6,.7,.34,'#151b22','#ffb21e').rotation.y=Math.PI/2
   }
   return g
 }

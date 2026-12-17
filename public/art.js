@@ -82,7 +82,7 @@ function edge(o){
 // Each ring gives height, width, depth and optional forward offset in metres.
 // Cache the silhouettes. Animated joints keep their own transforms.
 const shapes=new Map()
-function form(parent,color,rings,n=8){
+export function form(parent,color,rings,n=8){
   const car=n<0,key=JSON.stringify([rings,n]);n=Math.abs(n)
   if(!shapes.has(key)){
     const vertices=[],faces=[]
@@ -464,19 +464,30 @@ const bodies={
   },
   // A low mid-engined wedge with a rear wing.
   Sport(o,color){
-    form(o,color,[[.15,1.8,4.3],[.32,1.98,4.5],[.56,1.96,4.34],[.76,1.8,3.5,.3]],-8)
-    form(o,glass,[[.7,1.62,2.5,.25],[1.1,1.2,1.05,.35]],-8)
-    form(o,color,[[1.08,1.24,1.1,.36],[1.15,1.1,.85,.36]],-8)
-    box(o,ink,0,.2,-2.2,1.7,.1,.12);box(o,ink,0,.3,2.2,1.5,.2,.12)
-    box(o,color,0,1.04,2,1.84,.05,.34)
+    const stripe=color===white?ink:white
+    form(o,color,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],-8)
+    form(o,0x214065,[[.72,1.76,2.77,.27],[1.22,1.31,1.25,.36]],-8)
+    form(o,color,[[1.19,1.36,1.36,.35],[1.27,1.2,1.13,.37]],-8)
+    box(o,ink,0,.165,-2.2,1.86,.07,.21)
+    box(o,ink,0,.342,-2.242,.91,.204,.071)
+    box(o,ink,0,.3,2.22,1.62,.2,.12)
+    box(o,ink,0,1.036,1.98,1.89,.06,.33)
     for(const d of [-1,1]){
-      box(o,ink,d*.7,.88,1.98,.06,.3,.2)
-      box(o,ink,d*.97,.5,.62,.06,.24,.62)
-      box(o,ink,d*.97,.2,0,.06,.1,2)
-      box(o,color,d*.95,.84,-.6,.2,.11,.16)
-      box(o,white,d*.66,.56,-2.14,.46,.07,.12).rotation.y=d*-.2
-      for(const x of [.48,.74])cyl(o,0xff3638,d*x,.58,2.16,.17,.06,.17).rotation.x=1.57
-      cyl(o,0xdce9f6,d*.2,.3,2.27,.11,.08,.11).rotation.x=1.57
+      box(o,color,d*.94,1.055,1.98,.034,.145,.38)
+      box(o,ink,d*.68,.87,1.98,.062,.36,.19)
+      box(o,ink,d*.99,.482,.68,.054,.27,.54).rotation.x=.32
+      box(o,stripe,d*1.001,.292,0,.025,.048,2.02)
+      box(o,ink,d*.976,.179,0,.101,.1,2.27)
+      box(o,color,d*.77,.964,.54,.07,.57,.1).rotation.z=d*.43
+      box(o,0xb7e6ff,d*.716,1.091,.02,.033,.046,.83).rotation.z=d*.43
+      box(o,ink,d*.957,.65,.235,.05,.05,.205)
+      box(o,color,d*.921,.814,-.655,.243,.12,.17)
+      box(o,ink,d*.642,.36,-2.241,.283,.17,.08)
+      box(o,white,d*.667,.544,-2.174,.391,.095,.134).rotation.y=d*.14
+      box(o,stripe,d*.154,.658,-1.815,.204,.024,.81).rotation.x=-.267
+      box(o,stripe,d*.154,1.272,.363,.204,.017,1.13)
+      for(const x of [.48,.74])cyl(o,0xff3638,d*x,.554,2.2,.17,.06,.17).rotation.x=1.57
+      cyl(o,0xdce9f6,d*.48,.3,2.294,.126,.112,.126).rotation.x=1.57
     }
     wheels(o,.91,1.34,.69,5)
   },
@@ -534,7 +545,21 @@ function model(g,type,color){
       cyl(o,ink,0,.15,z,.31,.11,.31).rotation.z=1.57
       cyl(o,mint,0,.15,z,.17,.12,.17).rotation.z=1.57
     }
-    sign(o,'Bolt',0,1.15,-.44,.36,.17,'#00b576')
+    // The paint follows both sides of the steering column.
+    const stem=group(o,0,.8,-.52)
+    stem.rotation.x=.12
+    box(stem,mint,0,0,0,.094,.92,.128)
+    for(const side of [-1,1]){
+      const logo=sign(stem,'Bolt',side*.048,.105,0,.36,.124,'#00aa71')
+      logo.rotation.set(0,side*Math.PI/2,-Math.PI/2)
+      box(stem,ink,side*.048,.47,0,.012,.056,.127)
+      box(o,mint,side*.113,.161,0,.024,.071,.95)
+      cyl(o,ink,side*.267,1.4,-.448,.095,.203,.095).rotation.z=1.57
+    }
+    for(const z of [-.61,.61])for(let i=-2;i<=2;i++){
+      const a=i*.46
+      box(o,ink,0,.15+.18*Math.cos(a),z+.18*Math.sin(a),.143,.031,.088).rotation.x=a
+    }
     box(o,0xff3434,0,.296,.716,.11,.047,.03)
   }else if(type==='Moto'){
     for(const z of [-.77,.77]){
@@ -552,21 +577,35 @@ function model(g,type,color){
     box(o,0xff283a,0,.831,.84,.285,.085,.062)
     return bake(o,'Moto')
   }else if(type==='Van'){
-    form(o,0xf79927,[[.253,1.96,4.76],[.943,2.01,4.74],[1.113,1.97,4.5]],-8)
-    form(o,0x324766,[[1.088,1.96,4.48],[1.89,1.872,3.892,.263]],-8)
-    box(o,0xf79927,0,1.564,.783,1.969,1.027,3.023)
-    box(o,white,0,2.017,.291,1.99,.186,4.027)
-    box(o,ink,0,1.592,2.311,1.661,.659,.055)
-    box(o,ink,0,.364,0,1.894,.153,4.91)
-    for(const side of [-1,1]){
-      box(o,white,side*.664,.786,-2.36,.41,.207,.081)
-      box(o,0xfa3537,side*.822,.818,2.365,.218,.44,.075)
-      box(o,white,side*.986,1.357,.725,.025,.219,2.97)
-      for(const z of [-1.52,1.52]){
-        cyl(o,ink,side*.958,.381,z,.76,.237,.76).rotation.z=1.57
-        cyl(o,white,side*.958,.381,z,.383,.252,.383).rotation.z=1.57
-      }
+    if(models.has('Van'))return bake(o,'Van')
+    const gold=0xffac20
+    form(o,gold,[[.247,1.96,4.73],[.86,2.01,4.79],[1.064,1.98,4.48]],-8)
+    form(o,0x264f71,[[1.05,1.97,1.77,-1.32],[1.903,1.853,1.155,-1.043]],-8)
+    form(o,white,[[1.882,1.92,1.264,-1.053],[2.12,1.83,1.055,-.93]],-8)
+    form(o,white,[[.89,2.022,3.063,.837],[2.22,2.022,3.063,.837],[2.371,1.86,2.94,.83]],-8)
+    box(o,ink,0,.37,0,1.92,.166,4.91)
+    box(o,ink,0,.743,-2.397,1.02,.37,.056)
+    for(const y of [.65,.751,.852])box(o,0x8798a6,0,y,-2.433,.93,.032,.018)
+    box(o,white,0,.403,-2.466,.485,.116,.036)
+    box(o,ink,0,1.597,2.371,.033,1.44,.027)
+    for(const d of [-1,1]){
+      box(o,ink,d*.727,.778,-2.378,.394,.233,.068)
+      box(o,white,d*.727,.797,-2.407,.33,.14,.046)
+      box(o,0xf44137,d*.834,.893,2.378,.146,.595,.071)
+      box(o,0x344964,d*.461,1.753,2.377,.811,.726,.032)
+      box(o,ink,d*1.037,1.307,-1.692,.255,.063,.078)
+      box(o,ink,d*1.149,1.426,-1.68,.125,.297,.161)
+      box(o,0xaccfe8,d*.947,1.705,-1.086,.032,.059,.771)
+      box(o,ink,d*1.011,.913,-.839,.033,.059,.223)
+      box(o,ink,d*1.007,.519,.03,.028,.091,2.03)
+      box(o,gold,d*1.012,1.033,.846,.017,.23,2.63)
+      // Parcel emblem and speed lines on both sliding doors.
+      box(o,gold,d*1.023,1.685,.51,.027,.692,.692).rotation.x=.785
+      box(o,white,d*1.045,1.675,.51,.023,.421,.45)
+      box(o,ink,d*1.06,1.801,.51,.018,.184,.087)
+      for(let i=0;i<3;i++)box(o,gold,d*1.02,1.57+i*.12,1.44,.022,.054,.91-i*.16)
     }
+    wheels(o,.958,1.52,.76,3)
     return bake(o,'Van')
   }else if(bodies[type]){
     const key=type+color
