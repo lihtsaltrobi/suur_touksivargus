@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {project,data} from '../server/geo.mjs'
+import {spot} from '../public/venues.js'
+import {inside,distance} from '../public/city.js'
+import {stops} from '../public/rail.js'
+import {manifest} from '../public/plugins/hiphop/index.js'
+import {stage,marker,deck,acts,every,offset,actSeconds,showSeconds,lead,nextShow,show,beat,beatOf,line,tap,fresh,hype,verdict,resultText,calls,callText,clock} from '../public/plugins/hiphop/rules.js'
+import {every as songEvery,song} from '../public/plugins/laulupidu/rules.js'
+
+test('the stage stands on the grass of the Elva station square, off the roads and the station house',async()=>{
+  const elva=stops.find(s=>s.name==='Elva'),at=spot(manifest.at)
+  assert.equal(manifest.city,'Elva');assert.ok(manifest.icon)
+  assert.ok(Math.hypot(at.x-marker.x,at.z-marker.z)<.02)
+  assert.ok(Math.hypot(stage.x-elva.x,stage.z-elva.z)<120,'beside the station')
+  // OSM way 1070841634, the grass north of the loop road, holds the middle of the deck.
+  const [gx,gz]=project([26.42114,58.22445]);assert.ok(Math.hypot(stage.x-gx,stage.z-gz)<25)
+  const t=await data('tile',Math.round(stage.x/300),Math.round(stage.z/300))
+  const box=b=>({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity})
+  for(const [u,v] of [[0,0],[-5,-2.5],[5,-2.5],[-5,2.5],[5,2.5],[-6.7,1.1],[6.7,1.1]]){
+    const q=stage.world(u,v)
+    for(const b of t.blocks)assert.ok(!inside(box(b),q.x,q.z,1),'stage in a building')
+    for(const w of t.ways)if(w.width>=4)assert.ok(distance(w.line,q.x,q.z)>w.width/2+1,'stage on '+(w.name||'a road'))
+    for(const l of t.rails)assert.ok(distance(l,q.x,q.z)>10,'stage on the railway')
+  }
+  // The crowd faces the deck: the marker is in front of it.
+  const m=stage.local(marker.x,marker.z);assert.ok(m.z>deck.deep/2+3&&Math.abs(m.x)<1)
+})
+test('a show starts every hour at :15 for everyone, between the song festivals',()=>{
+  const hour=1797465600;assert.equal(hour%every,0)
+  assert.equal(nextShow(hour),hour+offset);assert.equal(nextShow(hour+offset),hour+every+offset)
+  assert.equal(show(hour+offset-lead-1),null);assert.equal(show(hour+offset-5).live,false)
+  const s=show(hour+offset+1);assert.equal(s.i,0);assert.equal(s.act,acts[0]);assert.ok(Math.abs(s.into-1)<1e-9)
+  assert.equal(show(hour+offset+actSeconds+2).act,acts[1]);assert.equal(show(hour+offset+showSeconds-1).act,acts.at(-1))
+  assert.equal(show(hour+offset+showSeconds),null)
+  // Laulupidu takes :00 and :30; the hip-hop show is over well before :30.
+  for(const t of [hour+offset,hour+offset+showSeconds])assert.ok(t%songEvery>song.seconds+10&&t%songEvery<songEvery-lead)
+  // A forced start (the test hook) runs the same way at any time.
+  const f=show(hour+100,hour+90);assert.equal(f.start,hour+90);assert.ok(f.live)
+  assert.ok(calls.every(c=>c<offset));assert.match(callText(180),/3 min/);assert.match(callText(30),/30 s/)
+  assert.match(clock(hour+offset),/^\d\d:15$/)
+})
+test('three invented acts with their own beat, words and crew',()=>{
+  assert.equal(acts.length,3);assert.equal(new Set(acts.map(a=>a.name)).size,3)
+  for(const a of acts){
+    assert.ok(a.bpm>=80&&a.bpm<=110&&a.crew>=1&&a.lines.length>=4)
+    for(const k of ['kick','snare','hat'])assert.equal(a[k].length,16)
+    assert.ok(beat(a,0).some(e=>e.v==='kick'),'downbeat kick')
+    assert.ok(Array.from({length:16},(_,i)=>beat(a,i)).flat().some(e=>e.v==='snare'),'a backbeat')
+    const s={act:a,into:a.lines.length*8*60/a.bpm+.01,live:true};assert.equal(line(s),a.lines[0])
+    assert.equal(beatOf({act:a,into:-3}),0)
+  }
+})
+test('hands up count once a beat, only on the beat, and hype grows with the crowd',()=>{
+  const s=fresh(),bpm=90,b=60/bpm
+  assert.equal(tap(s,4*b+.05,bpm),true);assert.equal(tap(s,4*b+.1,bpm),false,'same beat twice')
+  assert.equal(tap(s,5.5*b,bpm),false,'off beat');assert.equal(tap(s,-.01,bpm),false,'before the act')
+  assert.equal(tap(s,6*b-.05,bpm),true);assert.deepEqual([s.points,s.miss],[2,3])
+  assert.equal(hype(0,3),0);assert.equal(hype(1e6,1),100);assert.ok(hype(20,1)>hype(20,2))
+  assert.ok(hype(40,2)>hype(20,1),'two players keeping time beat one')
+  assert.equal(hype(35,1),50)
+  assert.equal(verdict(90),'Elva põleb!');assert.equal(verdict(0),'Vaikne publik')
+  assert.match(resultText(64,2),/hype 64 % · Elva kõigub · rahvast 2/)
+})
