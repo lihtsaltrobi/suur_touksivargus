@@ -1,6 +1,6 @@
 // B909: the storefronts of the three made-up businesses (shop-rules.js), drawn by the
 // tile that holds them, and their small rooms. Local +z of a front points to the street.
-import {group,box,orb,cyl,sign,ink,white,batch} from './art.js'
+import {group,box,orb,cyl,sign,ink,white,batch,person} from './art.js'
 import {owns} from './venues.js'
 import {frontageFor} from './places.js'
 import {shops} from './shop-rules.js'
@@ -103,6 +103,11 @@ export function room(w,s,solid){
   box(g,c,0,4.05,0,11,.1,11)
   sign(g,s.name.toUpperCase(),0,3.3,-5.05,6,.8,s.bg,s.fg)
   sign(g,'TÄNAVALE · X',0,2.6,5.05,2.6,.46,'#12565a').rotation.y=Math.PI
+  // B1386: the street door under the sign (walking into it leaves, shops.js), and someone serving
+  // behind the counter, facing the room. People face local -Z.
+  box(g,0x3b2f2a,0,1.15,5.08,1.5,2.3,.06);box(g,0x9fd3e0,0,1.45,5.04,1.1,1.2,.02);box(g,0xd9b24a,.55,1.05,5.02,.06,.22,.05)
+  const n=[...s.id].reduce((a,ch)=>a+ch.charCodeAt(0),0),clerk=person(g,n%4,{model:n%2,hair:n%5,skin:n%4})
+  clerk.position.set(-.6,0,-4.45);clerk.rotation.y=Math.PI
   // The counter with its till; buying is in front of it.
   w.wall(0,-3.6,4.4,1,1.05,s.trim)
   box(g,0x684934,0,1.091,-3.6,4.526,.09,1.063)
