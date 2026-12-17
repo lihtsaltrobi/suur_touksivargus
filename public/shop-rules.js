@@ -10,6 +10,7 @@ import {maxArmour} from './pickup-rules.js'
 import {front as rita} from './rita-rules.js'
 import {front as puhvet} from './puhvet-rules.js'
 import {street} from './busstation-hall-rules.js'
+import {address,door,curios,add} from './raeapteek-rules.js'
 
 // B1067: Balti jaam's own frame: u along the tracks, v towards Toompuiestee.
 const jaam=frames.jaam,station=(u,v)=>{const [x,z]=world(jaam,u,v);return {x,z}}
@@ -20,6 +21,7 @@ const pond=frame(92.3,67.2,.121) // the fishing jetty (fish-rules.js); -z is the
 // hung: the front stands exactly here, on a wall that balta.js builds; stand: the look of a street stand
 // (shop-looks.js) and board: the menu painted on it.
 // look: how food-art.js draws it in the hand.
+// curio: a thing for the player's curio shelf (raeapteek-rules.js), nothing to eat.
 // heal: health back; boost: seconds of faster sprint; stock: pantry ingredients (bake-rules.js).
 export const shops=[
   {id:'kribu',name:names.kribu,kind:'Nurgapood',address:'Vabriku 7, Kalamaja',x:-56.95,z:-418.4,a:-2.1,room:true,
@@ -143,6 +145,20 @@ export const shops=[
       {id:'kohv',name:'Reisikohv',price:2,boost:30,look:'cup'},
       {id:'limps',name:'Mullivesi',price:1,boost:12,look:'soda'},
     ]},
+  // B1473: Raeapteek on Raekoja plats keeps its real name; its door is on the plaza wall of no. 11 (raeapteek-art.js).
+  {id:'raeapteek',name:names.raeapteek,kind:'Apteek aastast 1422',address:'Raekoja plats 11',x:address.x,z:address.z,a:door.a,room:true,house:'raeapteek',
+    wall:0x3a2516,trim:0xc9a45a,stripes:[0x2c3b2a,0xc9a45a],bg:'#1f2a1c',fg:'#e8c66a',line:'Kuussada aastat rohtusid. Krokodill on ka müügis.',
+    menu:[
+      {id:'krokodill',name:'Kuivatatud krokodill',price:120,curio:'krokodill'},
+      // The real shop's historic cures, as its museum shows them.
+      {id:'mesilased',name:'Põletatud mesilased',price:9,curio:'mesilased'},
+      {id:'kabjad',name:'Täku kabjad',price:28,curio:'kabjad'},
+      {id:'siilid',name:'Kõrvetatud siilid',price:19,curio:'siilid'},
+      {id:'ussiõli',name:'Vihmaussiõli',price:7,curio:'ussiõli'},
+      {id:'fekaalid',name:'Valgeks pleegitatud koerafekaalid',price:5,curio:'fekaalid'},
+      {id:'marsipan',name:'Raeapteegi martsipan',price:4,heal:12,look:'sweets'},
+      {id:'klaret',name:'Klareti tee',price:3,boost:30,look:'cup'},
+    ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)
 export const itemOf=(s,id)=>s?.menu.find(i=>i.id===id)
@@ -157,13 +173,14 @@ export function effect(i){
   if(i.armour)out.push('kaitse +'+i.armour)
   if(i.gun!==undefined)out.push('koos '+weapons[i.gun].pack+' padruniga')
   if(i.grenade)out.push('viskad Q-ga')
+  if(i.curio)out.push('kogusse koju')
   return out.join(' · ')
 }
 // B918: the price under the city policy; groceries for the pantry and gear keep theirs.
 export const priceOf=i=>i.heal||i.boost?price(i.boost?'drink':'food',i.price):i.price
 // What the counter offers this player: a gun they own turns into its rounds, and a full vest or a full
 // belt of grenades is not sold (why says so).
-export function offer(stats,i){
+export function offer(stats,i,shelf={}){
   const base={name:i.name,price:priceOf(i),effect:effect(i),why:''}
   if(i.gun!==undefined&&stats.owned?.includes(i.gun)){
     const g=weapons[i.gun];return {...base,rounds:true,name:g.name+' · '+g.pack+' padrunit',price:g.packPrice,effect:'sul on '+(i.gun?stats.rounds[i.gun]:stats.ammo)}
@@ -171,16 +188,19 @@ export function offer(stats,i){
   if(stats.snack&&(i.heal||i.boost))return {...base,why:'Käes on veel toit · F'}
   if(i.armour&&(stats.armour||0)>=maxArmour)return {...base,why:'Vest on juba terve'}
   if(i.grenade&&stats.grenades>=grenade.max)return {...base,why:'Rohkem granaate vööle ei mahu'}
+  if(i.curio&&(shelf[i.curio]||0)>=curios[i.curio].most)return {...base,why:'Kogusse rohkem ei mahu'}
+  if(i.curio&&shelf[i.curio])return {...base,effect:'kogus on '+shelf[i.curio]}
   return base
 }
 // Pays; the caller puts food (its key in foods.js) into the hand and stock into the pantry. Health and
 // speed come from the bites (bite-rules.js). Nothing changes without the money.
-export function buy(stats,s,id){
+// shelf: the player's curios, which a curio goes onto.
+export function buy(stats,s,id,shelf={}){
   const i=itemOf(s,id)
   if(!i)return {ok:false,text:'Seda siin ei müüda'}
-  const o=offer(stats,i),cost=o.price
+  const o=offer(stats,i,shelf),cost=o.price
   if(o.why)return {ok:false,text:o.why}
-  if(!(stats.money>=cost))return {ok:false,text:o.name+' maksab €'+cost}
+  if(!(stats.money>=cost))return {ok:false,text:o.name+' maksab €'+cost+', sul on €'+(Math.floor(stats.money)||0)}
   if(i.gun!==undefined||i.grenade){
     // The gun shop's own rules hand the thing over; this counter only sets the price.
     const purse=stats.money;stats.money=1e9
@@ -189,6 +209,7 @@ export function buy(stats,s,id){
     return done?{ok:true,item:i,gun:i.gun,text:s.name+' · '+o.name+' · €'+cost}:{ok:false,text:o.name+' on otsas'}
   }
   stats.money-=cost
+  if(i.curio){add(shelf,i.curio);return {ok:true,item:i,curio:i.curio,text:s.name+' · '+i.name+' · €'+cost+' · kogus on nüüd '+shelf[i.curio]+(i.curio==='krokodill'?' · ta ei hammusta enam':'')}}
   if(i.armour){
     stats.armour=Math.min(maxArmour,(stats.armour||0)+i.armour)
     return {ok:true,item:i,text:s.name+' · '+i.name+' · €'+cost+' · kaitse '+stats.armour}

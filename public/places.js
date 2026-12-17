@@ -2,6 +2,7 @@ import {T,box,cyl,orb,group,sign,batch,dispose,ink,white} from './art.js'
 import {menuFor,meal,label,atCounter} from './eatery.js'
 import {looks} from './food-art.js'
 import {brandSign} from './brand-sign.js'
+import {museum} from './raeapteek-rules.js'
 
 // Choose an exterior edge of the containing building, or the nearest
 // footprint when the registry point is on the pavement.
@@ -41,6 +42,7 @@ export function entrances(town,p,inside){
       t.doorSources=close.map(o=>o.solids)
       const walls=tiles.flatMap(o=>o.solids)
       for(const place of t.places){
+        if(place.id===museum)continue // B1473: Raeapteek's own door (shop-art.js) serves this house
         const door=frontageFor(place,walls,inside)
         if(!door){
           // A point without a mapped building still has a source card.

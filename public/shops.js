@@ -5,16 +5,23 @@ import {shops,shopOf,buy,offer,priceOf} from './shop-rules.js'
 import {fronts,room} from './shop-art.js'
 import {solid} from './city.js'
 import {enter,exit} from './rooms.js'
-import {stock} from './pantry.js'
+import {stock,shelves} from './pantry.js'
+import {fresh,revive,list} from './raeapteek-rules.js'
+import * as named from './name-store.js'
 import {give} from './snack.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,onPrompt,testApi,ask,p,w,stats,net,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
 
+// B1473: the curio shelf (the Raeapteek crocodile), per player name like the pantry and shown in it.
+const kogud='kogud'
+const shelf=()=>named.load(kogud,p.name||'',revive,fresh)
+shelves.push(()=>{const l=list(shelf());return l?'<h3>Kogud</h3><div class=r><b>'+l+'</b></div>':''})
 // One purchase; true when it went through.
 export function order(s,id){
-  const r=buy(stats,s,id)
+  const mine=shelf(),r=buy(stats,s,id,mine)
+  if(r.curio)named.save(kogud,p.name||'',mine)
   if(r.ok){
     if(r.food)give(r.food)
     if(r.stock)for(const [k,n] of Object.entries(r.stock))stock(k,n)
@@ -29,9 +36,10 @@ export function order(s,id){
 const at=s=>p.room===(s.room?'shop-'+s.id:'city')
 function menu(s){
   releaseMouse()
+  const mine=shelf()
   ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>{
-    const o=offer(stats,i)
-    return [o.name+' · €'+o.price+' · '+(o.why||o.effect),()=>{if(at(s)){order(s,i.id);if(s.id==='alma')menu(s)}},!!o.why||stats.money<o.price]
+    const o=offer(stats,i,mine)
+    return [o.name+' · €'+o.price+' · '+(o.why||(stats.money<o.price?'raha ei jätku':o.effect)),()=>{if(at(s)){order(s,i.id);if(s.id==='alma')menu(s)}},!!o.why||stats.money<o.price]
   }))
 }
 // The room behind a shop's door; the counter is at -z.
@@ -55,4 +63,4 @@ onPrompt(165,()=>{
   const s=near()
   return !!s&&ask('E',s.room?s.name+' · astu sisse':s.name+' · telli',()=>s.room?enter(visit(s)):menu(s))
 })
-testApi({shops:{list:shops,priceOf:(id,item)=>priceOf(shopOf(id).menu.find(i=>i.id===item)),fronts,order:(id,item)=>order(shopOf(id),item),visit:id=>enter(visit(shopOf(id))),get boost(){return w.boostUntil||0}}})
+testApi({shops:{list:shops,priceOf:(id,item)=>priceOf(shopOf(id).menu.find(i=>i.id===item)),fronts,order:(id,item)=>order(shopOf(id),item),visit:id=>enter(visit(shopOf(id))),get boost(){return w.boostUntil||0},get curios(){return shelf()}}})

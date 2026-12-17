@@ -8,8 +8,10 @@ import {stands,marks,interiors} from './shop-looks.js'
 import {seat} from './bench-rules.js'
 import {ritaHouse,ritaRoom} from './rita-art.js'
 import {puhvetHouse,puhvetRoom} from './puhvet-art.js'
+import {raeapteekFront,raeapteekRoom} from './raeapteek-art.js'
 
-const houses={rita:[ritaHouse,ritaRoom],puhvet:[puhvetHouse,puhvetRoom]}
+// B1473: Raeapteek has only its front on the old-town house and a room of its own.
+const houses={rita:[ritaHouse,ritaRoom],puhvet:[puhvetHouse,puhvetRoom],raeapteek:[raeapteekFront,raeapteekRoom]}
 // Where each front stands now ({x,y,z,a}), for the prompts in shops.js.
 export const fronts={}
 // Stripes tilted out from the wall over the door, in the shop's two colours.

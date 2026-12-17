@@ -3,7 +3,8 @@
 // copies no trademark. Bolt keeps its real name for now (the crew's choice), and so does the Varbola village
 // shop that Karl asked for after his own photos (B1402), and the plainly named roadside café at Vaimõisa (B1403).
 // B1414: a landmark building keeps its own name on its sign (Kristiine keskus); the shops inside get made-up ones.
-export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus']
+// B1473: so does Raeapteek, a historic place more than a brand.
+export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Raeapteek']
 // Banks (bank-rules.js ids).
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js).
@@ -11,7 +12,7 @@ export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Van:'Pakipunn',SUV:'P�
   Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',Dozer:'Mullamutt D6'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
-  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus'}
+  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus',raeapteek:'Raeapteek'}
 // B1449: the gun stall in Balti jaama turg (service-places.js), a counter of the Kopli Relvapood.
 export const gunStall='Padrunipunker'
 // Spare names for the next shops, so new ones stay in the same voice.

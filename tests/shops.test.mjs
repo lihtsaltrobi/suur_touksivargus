@@ -13,12 +13,12 @@ import {spot} from '../public/busker-rules.js'
 import {stands} from '../public/shop-looks.js'
 
 test('businesses with menus that make sense',()=>{
-  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma','kunn','putka','kringel','raim','soorik','rita','puhvet','ootepaus'])
+  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma','kunn','putka','kringel','raim','soorik','rita','puhvet','ootepaus','raeapteek'])
   for(const s of shops){
     assert.ok(s.menu.length>=3&&new Set(s.menu.map(i=>i.id)).size===s.menu.length,s.name)
     for(const i of s.menu){
       assert.ok(Number.isInteger(i.price)&&i.price>0,i.name)
-      assert.ok(i.heal>0||i.boost>0||i.stock||i.armour>0||i.grenade||weapons[i.gun],i.name+' does something')
+      assert.ok(i.heal>0||i.boost>0||i.stock||i.armour>0||i.grenade||weapons[i.gun]||i.curio,i.name+' does something')
       for(const k of Object.keys(i.stock||{}))assert.ok(ingredients[k]?.price,k+' is a pantry ingredient')
     }
   }
@@ -89,7 +89,7 @@ test('sprint boosts stack to at most 90 s',()=>{
   assert.equal(boostUntil(85000,1000,30),91000)
 })
 test('one list of parody names; Bolt keeps its own',()=>{
-  assert.deepEqual(names.keep,['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus'])
+  assert.deepEqual(names.keep,['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Raeapteek'])
   assert.equal(names.cars.Bolt,undefined)
   assert.deepEqual(banks.map(b=>b.name),Object.values(names.banks))
   assert.deepEqual(shops.map(s=>s.name),Object.values(names.shops))
