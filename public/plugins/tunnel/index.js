@@ -3,6 +3,7 @@ import {solid} from '../../city.js'
 import {along as inMarker} from '../../venues.js'
 import {play,due} from '../../tunes.js'
 import * as sound from '../../sound.js'
+import {musicVolume} from '../../music.js'
 import {arms,nunne,park,jaam,half,height,along,heading,outside,nearestArm,leaving,walls,players,onStage,loudness,gift,collected,run,course,onCourse,progress,crowd,judge,prize} from './rules.js'
 // B885: Balti jaama tunnel. People walk through it from any end to any other, street musicians
 // take turns in it and a dodging run goes against the crowd. The entrances are in tunnel.js.
@@ -85,7 +86,7 @@ function music(t){
   const live=sound.audio(),{i,at}=onStage(t)
   if(!live){bus=null;heard=0;return i}
   if(bus?.ctx!==live.ctx)bus={ctx:live.ctx,gain:stage.map(()=>{const g=live.ctx.createGain();g.gain.value=0;g.connect(live.master);return g})}
-  stage.forEach((m,k)=>bus.gain[k].gain.setTargetAtTime(loudness(Math.hypot(w.p.x-m.q.x,w.p.z-m.q.z)),live.ctx.currentTime,.12))
+  stage.forEach((m,k)=>bus.gain[k].gain.setTargetAtTime(musicVolume()*loudness(Math.hypot(w.p.x-m.q.x,w.p.z-m.q.z)),live.ctx.currentTime,.12))
   // Notes are booked a quarter of a second ahead on the clock everybody shares.
   if(i>=0){
     const from=Math.max(heard||0,t),to=t+.25,zero=t-at

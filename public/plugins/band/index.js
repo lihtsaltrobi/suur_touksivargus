@@ -3,6 +3,7 @@ import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
 import {play} from '../../tunes.js'
 import * as sound from '../../sound.js'
+import {musicVolume} from '../../music.js'
 import {rhythmPanel} from '../../rhythm-panel.js'
 import {parts,partOf,song,title,lead,begin,press,pass,percent,together,verdict,bandName,choices} from './rules.js'
 // B884: a rehearsal room in a painted container at Telliskivi. Four instruments, free playing and
@@ -80,7 +81,8 @@ function draw(t){
 
 const out=()=>{
   const live=sound.audio();if(!live)return null
-  if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain()};bus.gain.gain.value=.9;bus.gain.connect(live.master)}
+  if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain()};bus.gain.connect(live.master)}
+  bus.gain.gain.value=.9*musicVolume()
   return live
 }
 const ring=(part,n,when=0,seconds=part.ring,level=part.level)=>{const live=out();if(live)play(live,bus.gain,part.voice,n,when,seconds,level)}
