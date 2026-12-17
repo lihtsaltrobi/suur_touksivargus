@@ -1,0 +1,71 @@
+// B889: boats from the Linnahall quay out to sea and to Aegna. Pure rules shared by
+// the game, the server and the tests: boat types, hull steps, open sea beyond the
+// coast data, the Aegna outline and landing points.
+import {project} from './projection.js'
+
+// Kalapaat is slow and sturdy (a bump only slows it), the jaht is fast under sail.
+export const boats={
+  kala:{name:'Kalapaat',speed:16,back:4,accel:2.6,brake:5,turn:.8,length:7,beam:2.6,bounce:.5,sturdy:true},
+  jaht:{name:'Jaht',speed:30,back:3,accel:3.4,brake:4,turn:.55,length:9,beam:2.4,bounce:0,sturdy:false},
+}
+export const validBoat=v=>Object.hasOwn(boats,v)?v:undefined
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
+
+// Aegna (real coordinates, roughly its outline) holds a made-up prison. Local
+// points are metres from the island's middle; the notch in the south is the pier.
+export const aegna=(([x,z])=>({x,z}))(project([24.757,59.578]))
+const outline=[[0,-1050],[350,-950],[620,-700],[720,-350],[700,0],[620,380],[480,720],[250,900],[-60,960],
+  [-178,945],[-178,1000],[-182,1000],[-182,942],[-300,930],[-520,780],[-660,480],[-720,100],[-680,-300],[-520,-650],[-280,-920]]
+export const island=outline.map(([u,v])=>[aegna.x+u,aegna.z+v])
+export function onIsland(x,z){
+  let odd=false
+  for(let i=0,j=island.length-1;i<island.length;j=i++){
+    const [a,b]=island[i],[u,v]=island[j]
+    if((b>z)!==(v>z)&&x<a+(u-a)*(z-b)/(v-b))odd=!odd
+  }
+  return odd
+}
+// The coast data stops 9.5 km north of the office; beyond it, west of Viimsi, is open sea.
+export const openArea={west:-7600,east:3300,north:-19000,south:-9500}
+export const openSea=(x,z)=>z<openArea.south&&z>openArea.north&&x>openArea.west&&x<openArea.east&&!onIsland(x,z)
+
+// Landing points: the boat berths at `boat`, the player steps off at `step` (dry land).
+const at=(u,v)=>({x:aegna.x+u,z:aegna.z+v})
+export const landings=[
+  {id:'linnahall',name:'Linnahalli paadisadam',boat:{x:1458,z:-1160,a:0},step:{x:1442,z:-1160,a:Math.PI/2},scope:{x:1443,z:-1150}},
+  {id:'aegna',name:'Aegna sadam',boat:{...at(-172,994),a:Math.PI},step:{...at(-180,996),a:0},scope:{...at(-188,936)}},
+  {id:'rand',name:'Aegna rand',boat:{...at(430,780),a:-2.47},step:{...at(418,755),a:.67},scope:null},
+]
+// The landing whose berth the boat is near, if any.
+export function landingNear(b,r=18){
+  let best=null,d=r
+  for(const l of landings){const e=Math.hypot(b.x-l.boat.x,b.z-l.boat.z);if(e<d){d=e;best=l}}
+  return best
+}
+// The four hull points (bow, stern and both sides) of a boat at x,z facing a.
+export function hull(type,x,z,a){
+  const {length,beam}=boats[type],fx=-Math.sin(a),fz=-Math.cos(a)
+  return [[x+fx*length/2,z+fz*length/2],[x-fx*length/2,z-fz*length/2],[x-fz*beam/2,z+fx*beam/2],[x+fz*beam/2,z-fx*beam/2]]
+}
+export const afloat=(type,x,z,a,water)=>hull(type,x,z,a).every(([u,v])=>water(u,v))
+export const craft=(type,at)=>({type,x:at.x,z:at.z,a:at.a??0,speed:0})
+
+// One step. input {throttle,turn} in -1…1; water(x,z) says whether a point is water.
+// The bow never leaves the water: on land the boat bounces back ('bump').
+export function stepBoat(b,{throttle=0,turn=0},dt,water){
+  const s=boats[b.type]
+  const want=throttle>0?throttle*s.speed:throttle*s.back
+  const rate=Math.abs(want)>Math.abs(b.speed)&&Math.sign(want||1)===Math.sign(b.speed||want)?s.accel:s.brake
+  b.speed+=clamp(want-b.speed,-rate*dt,rate*dt)
+  // A boat steers only while it moves; backing up swaps the rudder.
+  const grip=clamp(Math.abs(b.speed)/4,0,1)*Math.sign(b.speed)
+  const a=b.a+turn*s.turn*grip*dt
+  const x=b.x-Math.sin(a)*b.speed*dt,z=b.z-Math.cos(a)*b.speed*dt
+  if(afloat(b.type,x,z,a,water)){b.x=x;b.z=z;b.a=a;return ''}
+  b.speed=-b.speed*s.bounce
+  return 'bump'
+}
+
+// Binoculars narrow the view six times and push the fog out to see the far shore.
+export const binoculars={zoom:6,fog:5}
+export const zoomFov=fov=>fov/binoculars.zoom

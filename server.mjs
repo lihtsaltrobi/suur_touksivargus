@@ -32,6 +32,7 @@ import {hitchOf} from './public/hitch-rules.js'
 import {skiing} from './public/ski.js'
 import {attacks,validCover} from './public/cover-rules.js'
 import {validHeli} from './public/heli-rules.js'
+import {validBoat} from './public/boat-rules.js'
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
@@ -185,6 +186,7 @@ sockets.on('connection',s=>{
         drone:p.chill?undefined:droneOf(m.pos),
         // B933: a helicopter pilot's rotor and tilt, only on foot in the city.
         heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
+        boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
         safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
         rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label
         pet:petOf(m.pos.pet,{room:r,ride,x,z},!!seatOf(m.pos)),

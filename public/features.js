@@ -48,3 +48,4 @@ import './idavirumaa.js'
 import './events.js' // B897
 import './estate.js' // B912
 import './build.js' // B926
+import './boats.js' // B889

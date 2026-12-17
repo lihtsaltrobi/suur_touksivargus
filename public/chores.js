@@ -96,10 +96,11 @@ onFrame(247,dt=>{
   if((ui+=dt)<.3)return
   ui=0
   const list=all(),seen=new Set()
-  mapMarks.length=0
+  // Only its own pins: other modules keep theirs in the same list.
+  for(let i=mapMarks.length;i--;)if(mapMarks[i].chore)mapMarks.splice(i,1)
   for(const t of list){
     if(!open(t))continue
-    mapMarks.push({x:t.x,z:t.z,color:parseInt(kinds[t.kind].color.slice(1),16),icon:'!',label:kinds[t.kind].title})
+    mapMarks.push({x:t.x,z:t.z,color:parseInt(kinds[t.kind].color.slice(1),16),icon:'!',label:kinds[t.kind].title,chore:true})
     if(distance(t)>near)continue
     seen.add(t.id)
     if(!posts.has(t.id))posts.set(t.id,post(t))

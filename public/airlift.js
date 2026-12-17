@@ -1,4 +1,5 @@
 import {box,orb,group,sign,dispose,ink,white} from './art.js'
+import {mapMarks} from './hud.js'
 const coral=0xef4e39
 
 function helicopter(g){
@@ -12,7 +13,10 @@ function helicopter(g){
     for(const x of [-1,1])box(body,ink,x,-1,s*.78,.13,.8,.14)
     box(body,white,-.5,0,s*1.14,.21,.9,.09)
     box(body,white,-.5,0,s*1.14,.86,.21,.09)
+    // B889: PÄÄSTE on both sides and a blue beacon, unlike the teal player-flown Kiil K-2.
+    sign(body,'PÄÄSTE',-2.4,.3,s*1.2,1.8,.5,'#ffffff','#d94f38').rotation.y=s>0?0:Math.PI
   }
+  orb(body,0x2f7fff,.4,1.3,0,.35,.3,.35)
   box(body,ink,0,1.1,0,.21,.94,.21)
   const rotor=group(body,0,1.57,0)
   for(const a of [0,Math.PI/2])box(rotor,ink,0,0,0,9,.07,.29).rotation.y=a
@@ -37,7 +41,7 @@ export function airlift(w){
     if(!flight)return
     if(flight.owner===net.id){ready=false;next=flight.start+60000}
     const g=group(outside,flight.x,flight.y,flight.z)
-    g.name='Õhuabi'
+    g.name='Päästekopter'
     const pack=group(g)
     box(pack,coral,0,.46,0,1.15,.88,.84)
     box(pack,white,0,.92,0,.28,.05,.79)
@@ -45,7 +49,9 @@ export function airlift(w){
       box(pack,white,0,.46,.43*s,.16,.59,.04)
       box(pack,white,0,.46,.43*s,.59,.16,.04)
     }
-    flights.push({g,pack,...helicopter(g),start:flight.start})
+    const mark={x:flight.x,z:flight.z,color:coral,icon:'✚',label:'Päästekopter'}
+    mapMarks.push(mark)
+    flights.push({g,pack,mark,...helicopter(g),start:flight.start})
   }
   return {
     prompt(){
@@ -59,8 +65,9 @@ export function airlift(w){
     tick(now){
       radio.visible=!ready&&now>=next&&Math.hypot(p.x,p.z)<150
       for(let i=flights.length-1;i>=0;i--){
-        const {g,body,rotor,pack,start}=flights[i],t=Math.max(0,(now-start)/1000)
-        if(t>9){dispose(g);flights.splice(i,1);continue}
+        const {g,body,rotor,pack,start,mark}=flights[i],t=Math.max(0,(now-start)/1000)
+        if(t>9){dispose(g);flights.splice(i,1);mapMarks.splice(mapMarks.indexOf(mark)>>>0,1);continue}
+        mark.x=g.position.x+body.position.x
         const d=Math.min(t-3,0)+Math.max(t-5,0)
         body.position.set(d*12,12+d*d,0)
         rotor.rotation.y=t*27

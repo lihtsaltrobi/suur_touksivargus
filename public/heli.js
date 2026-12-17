@@ -5,10 +5,10 @@
 // shared city state key "heli" holds where it stands and who flies it.
 import {T,group,box,orb,cyl,sign,dispose,ink,white} from './art.js'
 import {inside} from './city.js'
-import {toast} from './hud.js'
+import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {helipad,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
-import {G,onFrame,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof} from './game.js'
 
 const {keys,actors}=G
 const glass=new T.MeshStandardMaterial({color:0x9fdcff,transparent:true,opacity:.4,roughness:.2})
@@ -146,6 +146,13 @@ onPrompt(175,()=>{
   return ask('E','Kopter Kiil K-2 · lenda',board)
 })
 onFrame(225,dt=>fly(dt))
+// B889: the map tells this player-flown craft apart from the coral Päästekopter (airlift.js).
+const mark={x:helipad.x,z:helipad.z,color:body,icon:'H',label:'Sinu kopter · Kiil K-2'}
+onUi(457,()=>{
+  const s=state(),pilot=s.owner!=null&&(h?p:w.others.find(q=>q.id===s.owner&&q.heli))
+  Object.assign(mark,pilot?{x:pilot.x,z:pilot.z}:{x:s.x,z:s.z})
+  if(!mapMarks.includes(mark))mapMarks.push(mark)
+})
 onFrame(306,()=>{if(h&&!w.game)G.objective=status()})
 // After the actors (470) and the drone's own buzz (480).
 onFrame(482,dt=>{if(!w.game)draw(dt)})

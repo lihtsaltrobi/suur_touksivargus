@@ -87,7 +87,7 @@ export function contacts(){
 }
 export function move(dt){
   p.climb=false
-  if(G.heli){p.moving=false;return} // B933: heli.js flies the player
+  if(G.heli||G.boat){p.moving=false;return} // B933 heli.js flies, B889 boats.js sails the player
   if(!w.game)contacts()
   else{G.push=null;reactions.clear()}
   if(down()||G.rescue||p.seat||holding(town,p)){p.moving=false;return}

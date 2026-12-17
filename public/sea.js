@@ -40,7 +40,7 @@ export const inWater=(tile,x,z)=>inBay(tile,x,z)||inPond(tile,x,z)
 export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)
 
 export const tide={value:0}
-const material=new T.ShaderMaterial({
+export const seaMaterial=new T.ShaderMaterial({
   uniforms:{time:tide,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide,
   vertexShader:`
     #include <fog_pars_vertex>
@@ -87,7 +87,7 @@ export function bay(t){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
   geo.setIndex(indices)
-  const mesh=new T.Mesh(geo,material)
+  const mesh=new T.Mesh(geo,seaMaterial)
   mesh.name='Tallinna laht';mesh.userData.tileGeometry=true;t.g.add(mesh)
 }
 
@@ -96,7 +96,7 @@ const iceMaterial=()=>ice||=new T.MeshStandardMaterial({color:0xd3ebf5,roughness
 // Ponds use the bay's surface, split until no edge is longer than 8 m so it follows the ground.
 export function ponds(t){
   const solid=t.ponds?.filter(frozen)||[],open=t.ponds?.filter(p=>!solid.includes(p))||[]
-  surface(t,open,.23,material,'Tiigid')
+  surface(t,open,.23,seaMaterial,'Tiigid')
   // Ice lies just over the ground that people walk on.
   if(solid.length)surface(t,solid,.07,iceMaterial(),'Jää').receiveShadow=true
 }

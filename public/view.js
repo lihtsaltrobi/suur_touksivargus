@@ -113,5 +113,5 @@ export function view(minutes,dt){
   drawCross()
   actors.get('me').visible=d>1.03&&!G.passenger
 }
-onFrame(110,dt=>{G.vehicleLook*=Math.exp(-dt*3)})
+onFrame(110,dt=>{if(!G.bino)G.vehicleLook*=Math.exp(-dt*3)})
 onFrame(500,dt=>view(G.minutes,dt))
