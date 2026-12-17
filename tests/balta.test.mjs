@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {frames,world,local,covered,excluded,owns,speakerSpots} from '../public/balta.js'
+import {frames,world,local,covered,excluded,owns,speakerSpots,buffers} from '../public/balta.js'
+import {T} from '../public/art.js'
+import {inside} from '../public/city.js'
 import {stops} from '../public/rail.js'
 import {project} from '../public/projection.js'
 
@@ -22,6 +24,23 @@ test('both waiting passengers belong to their actual deck slab only',()=>{
   for(const p of spots){
     assert.deepEqual(world(frames.jaam,27.5+p.x,-34.3+p.z),p.at)
     assert.ok(Math.abs(p.x)<12.5&&Math.abs(p.z)<3.3)
+  }
+})
+
+test('B1072: all six buffer stops block both faces and the rubber pads but leave the platform gaps open',()=>{
+  const t={solids:[]},g=new T.Group()
+  g.position.y=3.5
+  buffers(t,g)
+  assert.equal(t.solids.length,6)
+  for(const [i,b] of t.solids.entries()){
+    const u=g.children[i].position.x+56,v=g.children[i].position.z-48.5
+    assert.equal(b.h,4.7)
+    for(const d of [-1,1]){
+      assert.ok(inside(b,...world(frames.jaam,u-.54,v+d*.75),0))
+      assert.ok(inside(b,...world(frames.jaam,u+.39,v+d*1.19),0))
+      const path=world(frames.jaam,u,v+d*2)
+      assert.ok(!t.solids.some(w=>inside(w,...path)))
+    }
   }
 })
 

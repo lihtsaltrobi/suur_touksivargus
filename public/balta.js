@@ -189,6 +189,21 @@ function locals(t,g,spots){
     })
   }
 }
+// The rubber pads project another 15 cm towards the train. Match the collider to
+// the full depth, including the pads, in the same station frame as the platforms.
+export function buffers(t,g){
+  for(const v of rails){
+    const u=47.3,b=group(g,u-56,0,v+48.5)
+    box(b,0xc13a2c,0,.6,0,.8,1.2,2.4)
+    box(b,white,-.41,.75,0,.02,.25,2)
+    for(const s of [-1,1]){
+      cyl(b,ink,-.45,.75,s*.75,.35,.2,.35).rotation.z=Math.PI/2
+      box(b,steel,0,.08,s*.75,.86,.16,.51)
+      box(b,white,.404,.85,s*.77,.02,.16,.58)
+    }
+    rect(t,'jaam',u-.06,v,.98,2.4,g.position.y+1.2)
+  }
+}
 function tracks(t){
   for(const [u0,u1,v0,v1] of platforms){
     const w=v1-v0,v=(v0+v1)/2,n=Math.ceil((u1-u0)/25),len=(u1-u0)/n
@@ -218,12 +233,7 @@ function tracks(t){
   }
   // The head concourse beyond the buffers, under a light steel and glass roof.
   const g=anchor(t,'jaam',56,-48.5);if(!g)return
-  for(const v of rails){
-    const b=group(g,-8.7,0,v+48.5)
-    box(b,0xc13a2c,0,.6,0,.8,1.2,2.4)
-    box(b,white,-.41,.75,0,.02,.25,2)
-    for(const s of [-1,1])cyl(b,ink,-.45,.75,s*.75,.35,.2,.35).rotation.z=Math.PI/2
-  }
+  buffers(t,g)
   box(g,0xbcb7ad,3.5,-.42,0,23,1,63)
   box(g,0xe6e8e6,0,6.4,0,30,.35,63)
   box(g,0x9fbfd0,0,6.6,0,24,.08,58)
