@@ -303,8 +303,23 @@ export function drive(nodes,first,from,seed,fit,maxLength,speed){
   if(round)return sampler(circuitPath(round,pick),speed)
   if(!first.oneway)return sampler(there(walk(nodes,first,from,seed,e=>fit(e)&&!e.oneway,maxLength)),speed)
   const trip=sampler(legs.flatMap(l=>[beside(l,0,laneOffset(l,pick)),beside(l,l.len,laneOffset(l,pick))]),speed)
-  const seconds=trip.seconds+6
-  return {seconds,at(time){const t=((time%seconds)+seconds)%seconds;return t<trip.seconds?trip.at(t):{...trip.at(0),gone:true}}}
+  const seconds=trip.seconds+6,start=trip.at(0),end=trip.at(trip.seconds-1e-6)
+  let previous,phase
+  return {seconds,at(time,watched){
+    if(!watched||previous===undefined||time<previous)phase=((time%seconds)+seconds)%seconds
+    else{
+      // Stop at the open end until the player looks away. The start can
+      // come into view during the six second gap, so check both crossings.
+      const next=phase+(time-previous)
+      if(phase<trip.seconds&&next>=trip.seconds&&watched(end)){
+        previous=time;phase=trip.seconds-1e-6
+        return {...end,stopped:true}
+      }
+      phase=next>=seconds&&watched(start)?seconds:next%seconds
+    }
+    previous=watched?time:undefined
+    return phase<trip.seconds?trip.at(phase):{...start,gone:true}
+  }}
 }
 // Where the dashed lines between lanes go, in metres from the centre line.
 export function laneMarks(way){

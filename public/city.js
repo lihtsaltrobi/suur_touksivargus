@@ -1,3 +1,4 @@
+import {camera,scene} from './game.js'
 import {previewTiles} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {stepNpc,poseDue} from './npc-motion.js'
@@ -390,7 +391,7 @@ function* bends(t,surface){
   return trims
 }
 // B1385: a build stops for a moment at every yield, so that it can be spread over many frames (assemble()).
-function* roads(t,heightAt,stolen,fallen,walls){
+function* roads(t,heightAt,stolen,fallen,walls,watched){
   const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[]]),loops=rings(t.ways)
   let index=0
   // B1361: many tracks converge by the station. Let the frame end between lines.
@@ -468,7 +469,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
           let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=least(type),320,speed),planned=-1
-          let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,seen=0,dt=0,up
+          let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up
           const bump=car.bump={x:0,z:0}
           const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
@@ -478,7 +479,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           // B1010: the way round the houses, planned again when the houses around have changed.
           const plan=()=>{planned=walls.version;const wall=walls.along(legs),way=walkerPath(legs,0,(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z));path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
-          t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
+          const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
@@ -525,9 +526,13 @@ function* roads(t,heightAt,stolen,fallen,walls){
             const prev=last
             last=time
             const clock=time-held
-            let {x:X,z:Z,heading,gone}=path.at(clock+offset/speed)
+            let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering?undefined:watched)
             if(!walk){
-              lane={x:X,y:actor.position.y,z:Z,a:heading+Math.PI}
+              if(stopped)car.speed=0
+              // A new tile can arrive with a car already on the road in
+              // front of the player. Run its route offstage until clear.
+              if(car.entering&&!gone)car.entering=gone=watched({x:X,z:Z})
+              lane=gone?null:{x:X,y:actor.position.y,z:Z,a:heading+Math.PI}
               // Pulled over to the right of the heading for oncoming traffic.
               X-=Math.cos(heading)*aside;Z+=Math.sin(heading)*aside
               // B1001: out of the way of a bus or tram that is on it or about to be: gently in view, at once
@@ -540,15 +545,16 @@ function* roads(t,heightAt,stolen,fallen,walls){
             }
             // A car between two trips waits far off the map, where nobody can meet or steal it, and
             // does not start again in front of the player.
-            if(gone){
-              if(px!==undefined&&Math.hypot(px-X,pz-Z)<60)held=time-clock+(time-seen)
-              seen=time;up=-Infinity;actor.position.set(X+5e5,-60,Z);return
-            }
-            seen=time
+            if(gone){up=-Infinity;actor.position.set(X+5e5,-60,Z);return}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below.
             up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
             if(walk&&!rec.talking&&poseDue(time,prev,seed,X,Z,px,pz,players)){if(!wheels)stepNpc(actor,time,offset);else if(!actor.userData.unseen)roll(actor,actor,wheels.type,speed,time)}
-          })
+          }
+          t.traffic.push(tick)
+          if(!walk){
+            car.tick=tick;car.entering=!t.initial||!!t.built
+            actor.position.set(5e5,-60,0) // also between an idle build and the next update
+          }
           // Every other walker shares its pavement with an animal closer to the walls.
           if(walk&&seed%2===0&&!wheels){
             const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
@@ -628,9 +634,61 @@ export function mergeBlocks(base,top){
   }
   return [...top,...base.filter(b=>!covered(b))]
 }
+// Cars may outlive their home tile. Transfer the running clock, actor
+// and collision entry together, then retire them once safely out of view.
+export function passingCars(root,watched){
+  const visiting=new Map()
+  function attach(tile,car){
+    const parent=tile.dynamic||root
+    parent.add(car.actor)
+    tile.cars.push(car);tile.traffic.push(car.tick)
+  }
+  function detach(tile,car){
+    tile.cars.splice(tile.cars.indexOf(car),1)
+    tile.traffic.splice(tile.traffic.indexOf(car.tick),1)
+  }
+  return {
+    move(from,to,rebuilding=false){
+      for(const car of from.cars){
+        visiting.delete(car.id)
+        if(car.stolen)continue
+        if(to&&watched(car.actor.position)){
+          attach(to,car)
+          visiting.set(car.id,{car,tile:to})
+        }else if(car.actor.parent===root)dispose(car.actor)
+      }
+      if(!rebuilding)return
+      // Returning to the same streets must not create a second car with
+      // the same id, even if the original now belongs to another tile.
+      for(const [id,{car,tile}] of visiting){
+        const copy=to.cars.find(c=>c.id===id&&c!==car)
+        if(!copy)continue
+        detach(to,copy);dispose(copy.actor)
+        if(tile!==to){detach(tile,car);attach(to,car)}
+        visiting.delete(id)
+      }
+    },
+    release(){
+      for(const [id,{car,tile}] of visiting)if(car.stolen||!watched(car.actor.position)){
+        detach(tile,car);visiting.delete(id)
+        if(!car.stolen)dispose(car.actor)
+      }
+    }
+  }
+}
+
 // warm(...groups) prepares what is needed to draw them and returns a function that says whether it is ready.
 export function city(root,plugins,warm=()=>()=>true){
   const tiles=new Map(),obstacles=[],carPool=[]
+  const view=new T.Frustum(),matrix=new T.Matrix4(),ball=new T.Sphere()
+  let playerX,playerZ
+  function watched({x,z}){
+    const d=(x-playerX)**2+(z-playerZ)**2
+    if(d<60**2)return true
+    if(!camera?.isPerspectiveCamera||d>((scene?.fog?.far??365)+40)**2)return false
+    ball.center.set(x,heightAt(x,z)+2,z);ball.radius=18
+    return view.intersectsSphere(ball)
+  }
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
   const heightAt=(x,z,y)=>current(x,z)?.height(x,z,y)||0
   // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
@@ -798,12 +856,13 @@ export function city(root,plugins,warm=()=>()=>true){
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
     yield
-    yield* roads(t,heightAt,stolen,fallen,walls)
+    yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield
     t.old.finish(t.g);delete t.faces;delete t.old;yield
     batch(t.g,100);yield
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
+    passing.move(tile0,t,true)
     if(tile0.g){dispose(tile0.g);dispose(tile0.dynamic)}
     for(const key of Object.keys(t)){tile0[key]=t[key];delete t[key]}
     tile0.g.visible=tile0.dynamic.visible=true
@@ -847,15 +906,16 @@ export function city(root,plugins,warm=()=>()=>true){
     }catch(e){console.warn('tile',e);drop()}
   }
   const preview=previewTiles()
-  function load(i,j){
+  function load(i,j,initial){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y){
+    const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y){
       return footing(t,X,Z,y)
     }}
     tiles.set(key,t)
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))
   }
   function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
+  const passing=passingCars(root,watched)
   // Traffic cars taken by a player, by id, so they stay gone across tile rebuilds.
   const stolen=new Set()
   // Walkers shot down, by id, with the time they get back on the streets.
@@ -902,15 +962,22 @@ export function city(root,plugins,warm=()=>()=>true){
     update(x,z,time,players=[],horn){
       tide.value=time%4096
       const i=Math.round(x/300),j=Math.round(z/300)
-      clock=time
+      const initial=!tiles.size
+      clock=time;playerX=x;playerZ=z
+      if(camera?.isPerspectiveCamera){
+        camera.updateMatrixWorld()
+        view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+      }
+      passing.release()
       for(const [id,until] of burned)if(time>=until){burned.delete(id);for(const q of pumps(id))show(q,false)}
       for(const [key,t] of tiles){
         if(Math.abs(t.x-300*i)>300||Math.abs(t.z-300*j)>300){
+          passing.move(t,current(x,z))
           t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key)
         }
       }
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-        if(!current((u+i)*300,(v+j)*300))load(u+i,v+j)
+        if(!current((u+i)*300,(v+j)*300))load(u+i,v+j,initial)
       }
       preview.follow(x,z,performance.now())
       // Coalesce responses and work on one tile at a time, nearest first.
