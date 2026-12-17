@@ -1,0 +1,44 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {T} from '../public/art.js'
+import {pavement,datum} from '../public/streets.js'
+
+function areas(roads,tile={}){
+  const g=new T.Group(),s=pavement({x:0,z:0,g,ways:[],...tile})
+  for(const [point,width,way,edges=0,length=40] of roads)s.add(point,0,length,width,-Infinity,Infinity,way,[0],edges)
+  s.finish()
+  const geo=g.children[0].geometry,{position:p,paving,slush}=geo.attributes
+  const area={}
+  for(let i=0;i<geo.index.count;i+=3){
+    const [a,b,c]=[0,1,2].map(j=>geo.index.getX(i+j))
+    const part=Math.abs((p.getX(b)-p.getX(a))*(p.getZ(c)-p.getZ(a))-(p.getZ(b)-p.getZ(a))*(p.getX(c)-p.getX(a)))/2
+    const key=slush.getX(a)===3?'paint':paving.getX(a)
+    area[key]=(area[key]||0)+part
+  }
+  geo.dispose()
+  return area
+}
+const east=(d,v=0)=>[d,-v],south=(d,v=0)=>[v,d]
+const close=(a,b)=>assert.ok(Math.abs(a-b)<.001,a+' vs '+b)
+test('B1461: equal-height paving and grass meet once in either build order, even at grid corners',()=>{
+  const strips=[[east,9,{surface:'grass'}],[south,8,{surface:'paving_stones'}]]
+  for(const roads of [strips,[...strips].reverse()]){
+    const a=areas(roads)
+    close(a[2],40.06*8)
+    close(a[7],(40.06-8)*9)
+  }
+})
+test('B1461: a path and pavement yield to asphalt without losing markings',()=>{
+  const a=areas([[east,8,{},31],[south,2,{surface:'gravel'}]])
+  close(a[5],(40.06-12)*2)
+  close(a[0],40.06*8+40.04*4)
+  assert.ok(a.paint>0)
+})
+test('B1461: a bridge does not cut out the road below',()=>{
+  const grid=Array(289).fill(datum)
+  for(const i of [3,4,12,13])grid[8*17+i]+=6
+  const bridge={line:[[-90,0],[90,0]],width:8,bridge:true}
+  const a=areas([[east,8,bridge],[south,6,{surface:'sett'}]],{grid})
+  close(a[3],40.06*6)
+  close(a[0],40.06*8)
+})

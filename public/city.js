@@ -590,7 +590,7 @@ function* roads(t,heightAt,stolen,fallen,walls,watched){
     }
   }
   yield
-  surface.finish()
+  yield* surface.build()
   yield
   streetSigns(t,inside,distance)
   yield* growVerge(t,sites,inside,distance,clearVerge)

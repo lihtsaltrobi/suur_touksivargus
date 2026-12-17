@@ -102,6 +102,36 @@ function clip(poly,distance){
   }
   return out
 }
+// B1461: keep the convex pieces of a road outside a higher-priority
+// road. Separate draw order or millimetres of height alone cannot keep
+// two overlapping surfaces stable at a shallow viewing angle.
+function subtract(poly,mask){
+  const outside=[]
+  let rest=poly,a=mask.poly.at(-1)
+  for(const b of mask.poly){
+    const dx=b[0]-a[0],dz=b[1]-a[1]
+    if(dx===0&&dz===0)continue
+    const side=p=>mask.sign*(dx*(p[1]-a[1])-dz*(p[0]-a[0]))
+    if(rest.every(p=>side(p)<=1e-8))return [poly]
+    if(rest.some(p=>side(p)<-1e-8)){
+      const piece=clip(rest,p=>-side(p))
+      if(piece.length>2)outside.push(piece)
+      rest=clip(rest,side)
+      if(rest.length<3)return [poly]
+    }
+    a=b
+  }
+  return outside
+}
+function winding(poly){
+  const [x,z]=poly[0]
+  let sum=0
+  for(let i=2;i<poly.length;i++){
+    const [u,v]=poly[i-1],[a,b]=poly[i]
+    sum+=(u-x)*(b-z)-(v-z)*(a-x)
+  }
+  return Math.abs(sum)<1e-8?0:Math.sign(sum)
+}
 // The convex pieces that close the gap on the outer side of a bend at
 // `at`, from direction `from` into `to` (unit vectors), between offsets
 // r1 and r2 from the centre line. Mitred, but never more than twice r2 out.
@@ -126,6 +156,34 @@ const lift=way=>way?.surface&&way.surface!=='asphalt'?.068:.074
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 export function pavement(t){
   const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[]
+  const layers=new Map()
+  function emit(tri,h,paint,ground,cover,touch,kind){
+    const base=points.length/3
+    for(const [u,v] of tri){
+      points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
+      slush.push(typeof cover==='function'?cover(u,v):cover);kinds.push(kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
+    }
+    for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
+  }
+  function lay(cell){
+    cell.sort((a,b)=>b.h-a.h||a.kind-b.kind)
+    for(let i=0;i<cell.length;i++){
+      const p=cell[i]
+      let parts=[p.poly]
+      for(let j=0;j<i&&parts.length;j++){
+        const q=cell[j]
+        if(p.color===q.color||p.left>=q.right||p.right<=q.left||p.top>=q.bottom||p.bottom<=q.top)continue
+        // A bridge and the street under it must both survive.
+        const x=(Math.max(p.left,q.left)+Math.min(p.right,q.right))/2
+        const z=(Math.max(p.top,q.top)+Math.min(p.bottom,q.bottom))/2
+        if(Math.abs(p.ground(x,z)-q.ground(x,z))>.1)continue
+        const next=[]
+        for(const piece of parts)next.push(...subtract(piece,q))
+        parts=next
+      }
+      for(const tri of parts)emit(tri,p.h,p.paint,p.ground,p.cover,p.touch,p.kind)
+    }
+  }
   // B1411: the pattern of what is laid now (road-surface.js), 0 for asphalt, pavements and markings.
   let crossings,paving=0
   const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
@@ -153,12 +211,16 @@ export function pavement(t){
         if(cell.length<3)continue
         for(const side of [-1,1]){
           const tri=clip(cell,p=>side*(p[0]+p[1]-x-z-step))
-          const base=points.length/3
-          for(const [u,v] of tri){
-            points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
-            slush.push(typeof cover==='function'?cover(u,v):cover);kinds.push(paving);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
-          }
-          for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
+          if(tri.length<3)continue
+          if(cover===bare||cover===marking){emit(tri,h,paint,ground,cover,touch,paving);continue}
+          const sign=winding(tri)
+          if(!sign)continue
+          // Only compare surfaces within the same triangle of terrain.
+          const col=Math.round((x-t.x+150)/step),row=Math.round((z-t.z+150)/step)
+          const key=(col*96+row)*4+(step===fine?2:0)+(side>0?1:0)
+          let group=layers.get(key)
+          if(!group)layers.set(key,group=[])
+          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,sign,left:x0,right:x1,top:z0,bottom:z1})
         }
       }
     }
@@ -274,7 +336,14 @@ export function pavement(t){
       paving=0
       if(width>=6&&made.paved)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
     },
-    finish(){
+    finish(){for(const _ of this.build()){}},
+    *build(){
+      let n=0
+      for(const cell of layers.values()){
+        lay(cell)
+        if(++n%32===0)yield
+      }
+      layers.clear()
       if(!faces.length)return
       const geo=new T.BufferGeometry()
       geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
