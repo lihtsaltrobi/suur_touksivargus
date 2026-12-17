@@ -5,7 +5,7 @@ import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides,edges,fills,onIsland,inMedian} from './road-joins.js'
-import {nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
+import {trafficObstacles,nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,footing,pavement,datum} from './streets.js'
 import {prepare,underDeck} from './grades.js'
@@ -594,7 +594,7 @@ export function mergeBlocks(base,top){
 }
 // warm(...groups) prepares what is needed to draw them and returns a function that says whether it is ready.
 export function city(root,plugins,warm=()=>()=>true){
-  const tiles=new Map()
+  const tiles=new Map(),obstacles=[],carPool=[]
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
   const heightAt=(x,z,y)=>current(x,z)?.height(x,z,y)||0
   // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
@@ -867,16 +867,14 @@ export function city(root,plugins,warm=()=>()=>true){
           if(spare>1&&building===job&&!job.t.dirty)construct(x,z,Math.min(spare,10))
         })
       }
-      const obstacles=players.slice();walls.left=performance.now()<calm?4:1
-      for(const t of tiles.values()){
-        for(const {actor} of t.walkers)obstacles.push(actor.position)
-        for(const {actor,stolen} of t.cars)if(!stolen)obstacles.push({...actor.position,a:actor.rotation.y,ride:true,flow:true})
-      }
+      walls.left=performance.now()<calm?4:1
+      trafficObstacles(obstacles,carPool,players,tiles.values())
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
       transit.update(x,z,time)
       obstacles.push(...transit.pieces(),...transit.claims())
       for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
       const boxes=transit.boxes()
       for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn,boxes,players)
+      obstacles.length=0
     }}
 }

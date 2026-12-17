@@ -1,3 +1,20 @@
+// B1352: each car sees the same start-of-frame positions, even after its
+// neighbours move. Pool only numeric snapshots so an unloaded tile can go.
+export function trafficObstacles(out,pool,players,tiles){
+  out.length=0
+  for(const p of players)out.push(p)
+  let n=0
+  for(const t of tiles){
+    for(const {actor} of t.walkers)out.push(actor.position)
+    for(const {actor,stolen} of t.cars)if(!stolen){
+      const car=pool[n++]??={ride:true,flow:true}
+      const {x,y,z}=actor.position
+      car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
+      out.push(car)
+    }
+  }
+}
+
 // Clearance and sidestep both ignore everything beyond 14 m on either axis.
 // The car can be displaced from its lane. Keep both windows, in the original order.
 export function nearbyTraffic(obstacles,car,lane,out){
