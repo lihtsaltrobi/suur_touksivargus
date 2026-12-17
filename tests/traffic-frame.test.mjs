@@ -4,14 +4,14 @@ import {nearbyTraffic,clearance,sidestep} from '../public/spacing.js'
 import {sampler} from '../public/traffic.js'
 
 test('B1338 a route can be sampled out of order across a pause, a turn and a wrap',()=>{
-  const points=[[0,0],[4,0],[4,0],[4,6,1],[0,6],[0,0]]
-  const path=sampler(points,2,1)
+  const points=[[0,0],[4,0],[4,0],[4,6,.5],[0,6],[0,0]]
+  const path=sampler(points,2)
   assert.equal(path.seconds,15)
   for(const [t,x,z] of [[1,2,0],[2,4,0],[6,4,4],[12,0,6],[30,0,0],[-2,0,4],[8,4,6],[1,2,0]]){
     const p=path.at(t)
     assert.equal(p.x,x)
     assert.equal(p.z,z)
-    assert.deepEqual(p,sampler(points,2,1).at(t))
+    assert.deepEqual(p,sampler(points,2).at(t))
   }
 })
 

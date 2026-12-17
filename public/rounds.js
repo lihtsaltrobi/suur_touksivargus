@@ -1,0 +1,197 @@
+// B1441: where the traffic drives. Every car has a round it can drive without ever turning right back: the streets
+// of a tile (traffic.js network) become a graph of "driving along this piece this way", in which a U-turn does not
+// exist, and the pieces from which a car can come back to the same place the same way are found once for the tile.
+// Where no round is possible (a main road through the fields, a cul-de-sac) a car drives from one end of the mapped
+// road to the other and starts over out of sight. Pure and the same for every player.
+const key=([x,z])=>x+','+z
+const gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
+const dirOf=(a,b)=>{const l=gap(a,b)||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]}
+// A street as one row, for the way from the server: width, one-way, lanes, turn lanes (B1418) or 0, then its points in
+// steps of 0.1 m.
+export function pack({line,width,oneway,lanes,turns}){
+  const row=[width,oneway?1:0,lanes||0,turns||0];let u=0,v=0
+  for(const p of line){const x=Math.round(p[0]*10),z=Math.round(p[1]*10);if(row.length>4&&x===u&&z===v)continue;row.push(x-u,z-v);u=x;v=z}
+  return row
+}
+export function unpack([width,oneway,lanes,turns,...steps]){
+  const line=[];let u=0,v=0
+  for(let i=0;i<steps.length;i+=2)line.push([(u+=steps[i])/10,(v+=steps[i+1])/10])
+  return {line,width,oneway:!!oneway,lanes,...turns&&{turns}}
+}
+// Turn rules: at a junction a car may not turn back sharper than about 125°, neither from the piece it came on nor from
+// the way it was heading up to 30 m back (`refs`). That stops a turn from one carriageway of a split into the other,
+// back into its own turn lane, and a U-turn made of two left turns over a short link inside a junction. Where a street
+// only bends (it goes on as one piece) it may bend as it likes.
+// din: the way it comes, exits: [{near,far}] with the direction each leaves in at once and 20 m on.
+const BACK=30,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
+export function onward(din,exits,refs=[],bend=false){
+  if(bend)return exits.filter(e=>dot(din,e.near)>-.8)
+  return exits.filter(e=>dot(din,e.near)>-.58&&!refs.some(r=>r&&(dot(r,e.near)<=-.7||dot(r,e.far)<=-.7)))
+}
+// B1418: of the exits those the turn restrictions at the node allow (traffic.js restrictions()). A rule binds a car whose
+// heading in is within about 40° of the rule's; it never strands a car with no exit at all.
+export function obey(rules,din,exits){
+  for(const r of rules||[]){
+    if(dot(din,r.in)<.77)continue
+    const left=exits.filter(e=>dot(e.far,r.out)>.77===r.only)
+    if(left.length)exits=left
+  }
+  return exits
+}
+// The reference headings [ref, metres since, older] after driving len metres in direction d: the one at the start of
+// this stretch of BACK metres and of the stretch before, so a turn back is caught even where a new stretch starts
+// in the middle of it.
+export const heading=([ref,run,older],d,len)=>!ref||run+len>BACK?[d,len,ref]:[ref,run+len,older]
+
+const surveys=new WeakMap()
+const angle=d=>d?Math.round(Math.atan2(d[0],d[1])*4/Math.PI)+5:0
+// Every way to drive every street at least fit metres wide: states (a piece of street, the direction, where the car was
+// heading before) with those that may follow. home marks the ones on a round; far and behind are how many metres of
+// road lie ahead and behind. Yields now and then, so that a tile build can spread it over frames.
+export function* surveying(nodes,fit){
+  let mine=surveys.get(nodes)
+  if(!mine)surveys.set(nodes,mine=new Map())
+  if(mine.has(fit))return mine.get(fit)
+  const ok=typeof fit==='number'?e=>e.width>=fit:fit,number=new Map(),list=[],ids=new Map(),edges=new Map(),byEdge=new Map()
+  let work=0
+  for(const k of nodes.keys())number.set(k,number.size)
+  const rules=[...nodes.keys()].map(k=>nodes.bans?.get(k))
+  // The ends of each piece as node numbers, and for each node the pieces that leave it with their directions.
+  const all=[...nodes.values()],ends=new Map(),exits=all.map(()=>[])
+  for(let n=0;n<all.length;n++)for(const e of all[n]){
+    if(!ends.has(e))ends.set(e,[number.get(e.ka),number.get(e.kb)])
+    if(++work%1500===0)yield
+  }
+  yield
+  const ahead=(n,e)=>{ // where e leads 20 m on, through nodes that only join two pieces of a street
+    let [a,b]=ends.get(e),at=a===n?b:a,run=e.len,edge=e
+    while(run<20){
+      const here=all[at].filter(x=>x.width>=4)
+      if(here.length!==2)break
+      const next=here.find(x=>x!==edge);if(!next)break
+      [a,b]=ends.get(next);at=a===at?b:a;run+=next.len;edge=next
+    }
+    const [p,q]=ends.get(edge);return p===at?edge.a:edge.b
+  }
+  for(let n=0;n<all.length;n++)for(const e of all[n])if(ok(e)){
+    const [a,b]=ends.get(e),back=a!==n
+    if(e.oneway&&back)continue
+    const p=back?e.b:e.a,q=back?e.a:e.b
+    if(!edges.has(e))edges.set(e,edges.size)
+    exits[n].push({e,id:edges.get(e)*2+(back?1:0),p,q,to:back?a:b,near:dirOf(p,q),far:dirOf(p,ahead(n,e))})
+    if(++work%250===0)yield
+  }
+  const add=(x,ref)=>{
+    const h=heading(ref,x.near,x.e.len),id=(x.id*10+angle(h[0]))*10+angle(h[2])
+    let i=ids.get(id)
+    if(i===undefined){
+      i=list.length;ids.set(id,i);list.push({i,e:x.e,p:x.p,q:x.q,to:x.to,din:x.near,h,next:[],prev:[],comp:-1,home:false,far:x.e.len,behind:x.e.len})
+      if(!byEdge.has(x.id))byEdge.set(x.id,[]);byEdge.get(x.id).push(i)
+    }
+    return i
+  }
+  for(const here of exits)for(const x of here){add(x,[null,0,null]);if(++work%600===0)yield}
+  for(let i=0;i<list.length;i++){
+    const s=list[i]
+    for(const x of onward(s.din,obey(rules[s.to],s.din,exits[s.to].filter(x=>x.e!==s.e)),[s.h[0],s.h[2]],all[s.to].length===2)){const j=add(x,s.h);s.next.push(j);list[j].prev.push(i)}
+    if(i%250===249)yield
+  }
+  // Tarjan's strongly connected components without recursion. They come out last ones first, so far is known for all
+  // that follow.
+  const low=[],num=[],stack=[],on=[],comps=[];let count=0
+  for(let root=0;root<list.length;root++){
+    if(num[root]!==undefined)continue
+    const open=[[root,0]]
+    while(open.length){
+      if(++work%2000===0)yield
+      const top=open.at(-1),[v]=top
+      if(!top[1]){num[v]=low[v]=count++;stack.push(v);on[v]=true}
+      const w=list[v].next[top[1]++]
+      if(w!==undefined){if(num[w]===undefined)open.push([w,0]);else if(on[w])low[v]=Math.min(low[v],num[w]);continue}
+      open.pop();if(open.length){const u=open.at(-1)[0];low[u]=Math.min(low[u],low[v])}
+      if(low[v]!==num[v])continue
+      const comp=[];let x
+      do{x=stack.pop();on[x]=false;list[x].comp=comps.length;comp.push(x)}while(x!==v)
+      comps.push(comp)
+      // A round of its own: more road than a roundabout.
+      if(comp.length>1){const road=new Set(comp.map(k=>list[k].e));let sum=0;for(const e of road)sum+=e.len;if(sum>200)for(const k of comp)list[k].home=true}
+      for(const k of comp){let best=0;for(const j of list[k].next)if(list[j].comp!==list[k].comp)best=Math.max(best,list[j].far);list[k].far=list[k].e.len+best}
+    }
+  }
+  yield
+  for(let c=comps.length-1;c>=0;c--)for(const k of comps[c]){let best=0;for(const j of list[k].prev)if(list[j].comp!==c)best=Math.max(best,list[j].behind);list[k].behind=list[k].e.len+best}
+  const out={list,
+    // The states of driving edge e from its end `from`.
+    along:(e,from)=>(byEdge.get(edges.get(e)*2+(key(e.a)===key(from)?0:1))||[]).map(i=>list[i])}
+  mine.set(fit,out);return out
+}
+export function survey(nodes,fit){
+  const work=surveying(nodes,fit);let step
+  do step=work.next();while(!step.done)
+  return step.value
+}
+const leg=({e,p,q})=>({from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes})
+// The cheapest way from state `from` on to one for which done() holds. cost(state) in metres. The state it starts from
+// counts as reached only when the car has come round to it.
+function way(list,from,done,cost,limit=Infinity,inside=()=>true){
+  const best=new Float64Array(list.length).fill(Infinity),back=new Int32Array(list.length),heap=[]
+  const push=(c,i)=>{heap.push([c,i]);let k=heap.length-1;while(k){const u=k-1>>1;if(heap[u][0]<=heap[k][0])break;[heap[u],heap[k]]=[heap[k],heap[u]];k=u}}
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;for(let k=0;;){const l=2*k+1,r=l+1;let m=k;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return top}
+  const go=(c,i)=>{for(const j of list[i].next)if(inside(list[j])){const v=c+cost(list[j]);if(v<best[j]){best[j]=v;back[j]=i;push(v,j)}}}
+  go(0,from)
+  while(heap.length){
+    const [c,i]=pop()
+    if(c>best[i])continue
+    if(c>limit)return null
+    if(done(list[i])){const trip=[list[i]];let k=i;do{k=back[k];trip.push(list[k])}while(k!==from);return trip.reverse()}
+    go(c,i)
+  }
+  return null
+}
+const ends=(first,from,seed)=>{const other=key(first.a)===key(from)?first.b:first.a;return seed*7>>2&1?[other,from]:[from,other]}
+// The round of one car from the street `first`, or from the nearest one ahead of it that lies on a round: some way out,
+// over streets it has not driven yet where it can, then home by the shortest way over others. The last leg leads back
+// into the first. null where the streets allow no round.
+export function round(nodes,first,from,seed,fit,length){
+  const s=survey(nodes,fit),both=ends(first,from,seed).map(end=>s.along(first,end))
+  let start=null
+  for(const there of both)start??=there.find(q=>q.home)
+  for(const there of both)if(!start&&there.length)start=way(s.list,there[0].i,q=>q.home,q=>q.e.len,400)?.at(-1)
+  if(!start)return null
+  // Shorter trips out are tried too, the first round that is not long is taken, and streets far from home count as
+  // longer: the cars of a tile stay near it.
+  let best=null,low=Infinity
+  const far=q=>1+Math.max(0,gap(q.q,start.p)-220)/120
+  for(const out of [length,length*.5,length*.2,0]){
+    const trip=[start],used=new Set([start.e]);let total=start.e.len,at=start
+    while(total<out&&(at!==start||trip.length<2)){
+      const on=at.next.map(i=>s.list[i]).filter(q=>q.comp===start.comp),fresh=on.filter(q=>!used.has(q.e)),pick=fresh.length?fresh:on
+      at=pick[(seed+trip.length*31)%pick.length]
+      if(at===start)break
+      trip.push(at);used.add(at.e);total+=at.e.len
+    }
+    const home=at===start&&trip.length>1?[]:way(s.list,at.i,q=>q===start,q=>q.e.len*(used.has(q.e)?2:1)*far(q),Infinity,q=>q.comp===start.comp)
+    if(!home)continue
+    const all=[...trip,...home.slice(1,-1)],sum=all.reduce((m,q)=>m+q.e.len,0)
+    // Not a lap of one roundabout either.
+    if(sum>160&&sum<low){best=all;low=sum}
+    if(low<1000)break
+  }
+  // So far round that the car would hardly ever be seen at home: better past it from one end to the other.
+  return low<2400?best.map(leg):null
+}
+// From one end of the road to the other past the street `first`, at most `most` metres to either side of it: far
+// enough for its ends to be out of sight from the streets around.
+export function passage(nodes,first,from,seed,fit,most=700){
+  const s=survey(nodes,fit),here=ends(first,from,seed).map(end=>s.along(first,end)).find(l=>l.length)
+  if(!here)return null
+  const home=here.reduce((a,b)=>b.far+b.behind>a.far+a.behind+1?b:a),trip=[home],seen=new Set([home.e])
+  // Of the ways on, one of the longer ones.
+  const go=(list,by)=>{
+    const open=list.map(i=>s.list[i]).filter(q=>!seen.has(q.e)),top=Math.max(...open.map(q=>q[by])),good=open.filter(q=>q[by]>=Math.min(most,top)*.6)
+    const q=good[(seed+trip.length*31)%good.length];if(q)seen.add(q.e);return q
+  }
+  for(let q=home,run=0;run<most&&(q=go(q.next,'far'));run+=q.e.len)trip.push(q)
+  for(let q=home,run=0;run<most&&(q=go(q.prev,'behind'));run+=q.e.len)trip.unshift(q)
+  return trip.map(leg)
+}

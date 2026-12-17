@@ -45,10 +45,11 @@ const lines=bundle.roads.map(([oneway,lanes,...flat],i)=>{
 const at=key=>(bundle.tiles[key]||[]).map(i=>lines[i])
 // B1418: the turn restrictions near a tile, as [kind, via x, via z, heading in, heading out] (pack-oneway.mjs),
 // with the 3×3 tiles around so a junction on the seam binds the cars of both tiles.
-export function bansAt(i,j,list=bundle.bans||{}){
-  const out=[]
-  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const b of list[u+','+v]||[])
-    if(Math.abs(b[1]/10-i*300)<215&&Math.abs(b[2]/10-j*300)<215&&!out.some(o=>o+''===b+''))out.push([b[0],b[1]/10,b[2]/10,b[3],b[4]])
+// far: metres past the streets just outside the tile (B1441).
+export function bansAt(i,j,list=bundle.bans||{},far=0){
+  const out=[],n=1+Math.ceil(far/300)
+  for(let u=i-n;u<=i+n;u++)for(let v=j-n;v<=j+n;v++)for(const b of list[u+','+v]||[])
+    if(Math.abs(b[1]/10-i*300)<215+far&&Math.abs(b[2]/10-j*300)<215+far&&!out.some(o=>o+''===b+''))out.push([b[0],b[1]/10,b[2]/10,b[3],b[4]])
   return out
 }
 

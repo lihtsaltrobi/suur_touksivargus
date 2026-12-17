@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {lanes,turnLanes,direct,bansAt,busRuns} from '../server/oneway.mjs'
-import {network,edgeBetween,laneFor,lanePlan,turnOf,circuitPath,sane,walk,turnPoint,laneOffset} from '../public/traffic.js'
+import {network,edgeBetween,laneFor,lanePlan,turnOf,drive,laneOffset} from '../public/traffic.js'
+import {survey} from '../public/rounds.js'
+import {lanePath} from '../public/lane-path.js'
 import {laneSide} from '../public/transit.js'
 import {arrowShape,asphalt} from '../public/streets.js'
 
@@ -38,9 +40,9 @@ test('B1418: a car takes the lane its turn needs, from turn:lanes or else the ou
   assert.equal(turnOf(left[1],left[2]),'L')
   const ks=lanePlan(nodes,left,0)
   assert.equal(ks.get(left[1]),2);assert.equal(ks.get(left[0]),2)
-  const points=circuitPath([...left,...left.map(l=>({...l,from:l.to,to:l.from})).reverse()],0,ks)
-  // Heading east the right is +z, so the leftmost lane lies at -z.
-  assert.ok(points.some(([x,z])=>x===-100&&Math.abs(z-laneOffset(left[1],2))<.01))
+  const points=lanePath(left,l=>laneOffset(l,ks.get(l)??0))
+  // Heading east the right is +z, so the leftmost lane lies at -z, up to the corner.
+  const last=points.findLast(([x],i)=>points[i+1]?.[1]===points[i][1]);assert.ok(last[0]>-12&&Math.abs(last[1]-laneOffset(left[1],2))<.01)
   const right=[left[0],left[1],leg([0,0],[0,200])]
   assert.equal(lanePlan(nodes,right,2).get(right[1]),0)
 })
@@ -48,23 +50,14 @@ test('B1418: cars obey turn restrictions at the via node',()=>{
   const east={line:[[-200,0],[0,0]],width:7,oneway:true,lanes:2},on={line:[[0,0],[200,0]],width:7},cross={line:[[0,-200],[0,0],[0,200]],width:7}
   // Headings in degrees as pack-oneway.mjs writes them: atan2(dx,dz), so east is 90 and north (-z) 180.
   const ban=network([east,on,cross],[[0,.5,0,90,180]]),only=network([east,on,cross],[[7,0,0,90,90]])
-  const exits=nodes=>sane([-100,0],'0,0',nodes.get('0,0').filter(e=>e.a[0]!==-200),[],nodes).map(e=>e.b[0]===200?'on':e.a[1]===-200?'north':'south').sort()
+  const exits=nodes=>{const s=survey(nodes,5),first=edgeBetween(nodes,[-200,0],[0,0]);return s.along(first,[-200,0])[0].next.map(i=>s.list[i].e).map(e=>e.b[0]===200?'on':e.a[1]===-200?'north':'south').sort()}
   assert.deepEqual(exits(ban),['on','south'])
   assert.deepEqual(exits(only),['on'])
   for(let seed=0;seed<20;seed++){
-    const legs=walk(ban,edgeBetween(ban,[-200,0],[0,0]),[-200,0],seed,()=>true,250)
-    assert.ok(!legs.some(l=>l.from[0]===0&&l.to[1]<0),'turned left where it may not')
+    const path=drive(ban,edgeBetween(ban,[-200,0],[0,0]),[-200,0],seed,5,320,7)
+    for(let t=0;t<path.seconds;t++){const q=path.at(t);assert.ok(q.gone||q.z>-5,'turned left where it may not')}
   }
   assert.deepEqual(bansAt(0,0,{'0,0':[[3,10,20,0,180]]}),[[3,1,2,0,180]])
-})
-test('B1418: on an ordinary road that ends in the data a car turns at the last junction, not mid-road',()=>{
-  const main={line:[[0,0],[100,0],[200,0],[300,0]],width:7},side={line:[[100,0],[100,100]],width:7}
-  const nodes=network([main,side]),fit=()=>true
-  const legs=[{from:[0,0],to:[100,0]},{from:[100,0],to:[200,0]}]
-  assert.deepEqual(turnPoint(nodes,legs,fit).at(-1).to,[100,0])
-  // A narrow street that really ends there: the car drives to its end.
-  const close={line:[[0,0],[100,0],[200,0],[300,0]],width:5.5},nodes2=network([close,side])
-  assert.deepEqual(turnPoint(nodes2,legs,fit).at(-1).to,[300,0])
 })
 test('B1418: buses keep to the bus lane where their route runs along one',()=>{
   const road={oneway:1,lanes:3,more:[0,'','',0,0,1]},roads=new Map([['0,0',[[road,-100,0,100,0]]],['1,0',[[road,-100,0,100,0]]]])

@@ -18,6 +18,7 @@ import {frontage} from './addresses.js'
 import {facades} from './facades.js'
 import {oldTown} from './oldtown.js'
 import {inOldTown,oldTile,unpack} from './oldtown-rules.js'
+import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
@@ -293,7 +294,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
       // shared nodes put and the traffic network runs on across the seam.
-      if(!t.osm)t.unjoined={ways:smoothWays([...tile.ways,...tile.reach||[]]),n:tile.ways.length}
+      if(!t.osm)t.unjoined={ways:smoothWays([...tile.ways,...tile.reach||[]]),n:tile.ways.length,beyond:(tile.beyond||[]).map(unpackStreet)}
     }
     if(streets?.ways?.length){t.unjoined={ways:smoothWays(streets.ways),n:Infinity};t.osm=true}
     if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
@@ -317,10 +318,10 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1417: forks pushed apart and carriageways side by side found (road-joins.js), each in a frame of its own.
     // Kept as unjoined until done, so a dropped build still joins them when it starts again.
     if(t.unjoined){
-      const {ways,n}=t.unjoined,j=pushApart(ways)
+      const {ways,n,beyond}=t.unjoined,j=pushApart(ways)
       yield
       const medians=besides(j.ways)
-      t.ways=j.ways.slice(0,n);t.reach=j.ways.slice(n).map(w=>({...w,far:true}));t.forks=j.forks;t.medians=medians
+      t.ways=j.ways.slice(0,n);t.reach=j.ways.slice(n);t.beyond=beyond;t.forks=j.forks;t.medians=medians
       delete t.unjoined;yield
     }
     t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})

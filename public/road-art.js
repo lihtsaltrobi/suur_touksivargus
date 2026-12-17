@@ -10,6 +10,7 @@ import {terrain,pavement} from './streets.js'
 import {mud} from './winter.js'
 import {now as today} from './season.js'
 import {network,edgeBetween,walk as route,drive,laneMarks,walkerPath,sampler,bodywork,country} from './traffic.js'
+import {surveying} from './rounds.js'
 import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds} from './animals.js'
 import {streetSigns} from './addresses.js'
@@ -55,11 +56,13 @@ function house(tile,x,z,a,w,d,h,seed){
 export const nearArch=(tile,b)=>Math.abs(tile.x-archSite.x)<450&&Math.abs(tile.z-archSite.z)<450&&archLot(b)
 // B1385: a build stops for a moment at every yield, so that it can be spread over many frames (assemble()).
 export function* roads(t,heightAt,stolen,fallen,walls,watched){
-  const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[]],t.bans||[]),loops=rings(t.ways)
+  const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;surface.rail(line)}
   for(const line of t.trams){yield;surface.tram(line)}
+  yield
+  if(t.ways.some(w=>w.width>=5))yield* surveying(streets,5) // B1441: the rounds cars can drive
   yield
   const trims=yield* bends(t,surface)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165)surface.fork(f)
@@ -133,7 +136,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const offset=index++*29,speed=wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
-          let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=least(type),320,speed),planned=-1
+          if(!walk){yield* surveying(streets,least(type));yield}
+          let path=walk?null:drive(streets,home,[x,z],seed,least(type),320,speed),planned=-1
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up
           const bump=car.bump={x:0,z:0}
           const neighbors=[]

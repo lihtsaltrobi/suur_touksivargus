@@ -11,6 +11,7 @@ import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
+import {farStreets} from './far-streets.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
@@ -318,6 +319,25 @@ function streets(i,j){
     return queue.finally(()=>{pending--})
   })
 }
+// Whether a line comes into the tile around x,z.
+const within=(x,z)=>({line,width})=>line.some(([u,v],k)=>{
+  const [s,t]=line[k+1]||[u,v],r=width?152+width/2:150
+  return Math.max(u,s)>=x-r&&Math.min(u,s)<=x+r&&Math.max(v,t)>=z-r&&Math.min(v,t)<=z+r
+})
+// The streets of one tile: the archived ones (mapped), else those of the first bundled map.
+function waysOf(i,j,mapped){
+  const x=i*300,z=j*300,near=within(x,z),ways=mapped??roads.filter(near).map(r=>({...r}))
+  // B1039: the national roads fill an empty tile, and where the archives stop short (the edge of
+  // the belt past Jüri on Tallinn–Tartu mnt) the stretches no mapped street runs along.
+  const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
+  const free=ways.length?cell.filter(w=>uncovered(w.line,ways,x,z)):cell
+  if(ways.length)direct(widen(ways))
+  return [...ways,...free.map(w=>({...w,line:w.line.slice()}))]
+}
+const farther=farStreets(async(i,j)=>{
+  const entry=archived(i,j)
+  return waysOf(i,j,entry?(await cityTile(...entry)).ways:undefined)
+})
 export async function data(type,i,j){
   const span=type==='atlas'?1500:300
   const x=i*span,z=j*span
@@ -330,29 +350,17 @@ export async function data(type,i,j){
   })
   if(type==='houses')return houses(i,j,E,N,get)
   if(type==='oldtown')return once('oldtown'+[i,j],()=>gzipSync(JSON.stringify(oldTown[i+','+j]||[])))
-  const near=({line,width})=>line.some(([u,v],k)=>{
-    const [s,t]=line[k+1]||[u,v],r=width?152+width/2:150
-    return Math.max(u,s)>=x-r&&Math.min(u,s)<=x+r&&Math.max(v,t)>=z-r&&Math.min(v,t)<=z+r
-  })
+  const near=within(x,z)
   if(type==='tile'){
     const entry=archived(i,j)
-    const tile=entry?await cityTile(...entry):{ways:roads.filter(near).map(r=>({...r}))}
-    // B1039: the national roads fill an empty tile, and where the archives stop short (the edge of
-    // the belt past Jüri on Tallinn–Tartu mnt) the stretches no mapped street runs along.
-    const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
-    const free=tile.ways.length?cell.filter(w=>uncovered(w.line,tile.ways,x,z)):cell
-    if(tile.ways.length)direct(widen(tile.ways))
+    const tile=entry?await cityTile(...entry):{}
     // Car streets of the tiles around that come within 60 m, for the traffic network only: where a junction
     // straddles the seam, cars planned on this tile then find the way on instead of a dead end.
-    const sig=w=>w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),have=new Set(tile.ways.map(sig)),reach=[]
-    for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){
-      const entry=(u!==i||v!==j)&&archived(u,v)
-      if(entry)for(const w of direct(widen((await cityTile(...entry)).ways)))
-        if(w.width>=5&&!have.has(sig(w))&&w.line.some(([a,b])=>Math.abs(a-x)<210&&Math.abs(b-z)<210)){have.add(sig(w));reach.push({line:w.line,width:w.width,oneway:w.oneway,lanes:w.lanes,turns:w.turns,bus:w.bus})}
-    }
-    tile.reach=reach
-    const bans=bansAt(i,j);if(bans.length)tile.bans=bans // B1418
-    tile.ways.push(...free.map(w=>({...w,line:w.line.slice()})))
+    // B1441: and those past them, so that a car can drive a round.
+    tile.ways=waysOf(i,j,tile.ways)
+    tile.reach=await farther.reach(i,j,tile.ways)
+    tile.beyond=await farther.beyond(i,j,[...tile.ways,...tile.reach])
+    const bans=bansAt(i,j,undefined,600);if(bans.length)tile.bans=bans // B1418
     tile.places=placeTiles.get(i+','+j)||[]
     tile.areas=areasAt(i,j)
     const station=stationTiles.get(i+','+j)
