@@ -3,7 +3,8 @@ import {local,barber} from './city.js'
 import {nearby} from './rail.js'
 import {DRINKS,drinkUntil} from './boost.js'
 import {price} from './policy.js'
-import {armory,buyRounds,buyWeapon,buyGrenade,buyDrone,buyBomb} from './weapons.js'
+import {gunShops} from './service-places.js'
+import {buyRounds,buyWeapon,buyGrenade,buyDrone,buyBomb} from './weapons.js'
 import {statue,quips} from './dish.js'
 import {visit} from './places.js'
 import {wallSpot} from './graffiti.js'
@@ -47,13 +48,16 @@ onPrompt(140,()=>p.y<1&&distance(barber)<2.1&&ask('E','Juuksur '+salon.name+' ·
     return true
   })
 }))
-onPrompt(150,function gunShop(){return distance(armory)<2.4&&Math.abs(p.y-town.height(armory.x,armory.z))<2&&ask('E','Relvapood',()=>{
+// B1449: every gun counter (Kopli, Balti jaama turg) opens the same list at the same prices.
+onPrompt(150,function gunShop(){
+  const shop=gunShops.find(s=>distance(s)<2.4&&Math.abs(p.y-town.height(s.x,s.z))<2)
+  return !!shop&&ask('E',shop.name,()=>{
   releaseMouse()
   ui.arms(i=>{
     const ok=i==='grenade'?buyGrenade(stats):i==='drone'?buyDrone(stats):i==='bomb'?buyBomb(stats):stats.owned.includes(i)?buyRounds(stats,i):buyWeapon(stats,i)
     if(ok&&Number.isInteger(i))G.selected=i
     return ok
-  })
+  },shop.name)
 })})
 onPrompt(160,()=>{
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)

@@ -1,5 +1,7 @@
 import {E,N} from './projection.js'
 import {within} from './roadway.js'
+import {gunStall} from './market-front.js'
+import {gunStall as stallName} from './parody-names.js'
 
 // Fictional premises on vacant plots beside streets in the bundled map (B1058).
 // Local +z faces the road. Map pins, interaction and respawn all use the same
@@ -10,6 +12,9 @@ function site(name,cx,cz,angle,w,d,h){
 }
 export const hospital=site('Haigla · Vana-Kalamaja',209.62,-720.27,1.3541,12,10,7.8)
 export const armory=site('Relvapood',-947.31,-1536.73,2.4518,9,7,4.2)
+// B1449: a stall in Balti jaama turg sells the same as the Kopli armory, so the city centre is not a long ride away.
+export const stall={name:stallName+' · relvad Balti jaama turul',...gunStall.counter,y:.1}
+export const gunShops=[armory,stall]
 
 // B997: In-ADS address points in EPSG:3301 (sources in README). The last
 // column faces the entrance towards the local approach, in world radians.

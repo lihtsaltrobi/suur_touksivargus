@@ -254,8 +254,8 @@ export function hud(w,city,plugins){
         b.onclick=()=>{panel.close();run()};box.append(b);return b
       })
     },
-    arms(buy){
-      show('Relvapood','<p>Relvad töötavad linnas, minimängudes jääb püstol.</p><div id="arms"></div>')
+    arms(buy,title='Relvapood'){
+      show(title,'<p>Relvad töötavad linnas, minimängudes jääb püstol.</p><div id="arms"></div>')
       const list=$('arms')
       const row=(id,name,note,price,label,off)=>'<div><b>'+name+'</b><small>'+note+'</small><button data-buy="'+id+'"'+(off||stats.money<price?' disabled':'')+'>'+label+' · €'+price+'</button></div>'
       function draw(){

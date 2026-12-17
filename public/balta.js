@@ -1,6 +1,7 @@
 import {group,box,cyl,orb,sign,ink,white,yellow,pedestrian} from './art.js'
 import {terrain} from './streets.js'
-import {hall,front} from './market-front.js'
+import {hall,front,gunStall} from './market-front.js'
+import {gunStall as stallName} from './parody-names.js'
 import {tracks as lines} from './trains-data.js'
 
 // Balti jaam, its market and the Kopli tram stop, built by hand after the real
@@ -306,6 +307,17 @@ function market(t){
       for(let k=0;k<5;k++)orb(stall,[0xd94a30,0xf0c330,0x6fa83a,0xe4842b,0x8a3b6c][(i+k)%5],-1.1+k*.55,1.12,-.1,.42,.36,.42)
       rect(t,'turg',x,z,3,1.4,y+1)
     }
+    // B1449: Padrunipunker, an army-surplus stall in olive canvas: crates, a jerrycan and a rack of rifles.
+    const {u,v}=gunStall,gs=group(g,u,0,v),olive=0x4d5a34
+    box(gs,0x6b5a3a,0,.5,0,3,1,1.4)
+    for(let k=0;k<6;k++)box(gs,k%2?0x7d8752:olive,-1.25+k*.5,2.45,.2,.5,.12,1.9).rotation.x=.25
+    for(const d of [-1,1])box(gs,ink,d*1.45,1.2,.9,.1,2.4,.1)
+    for(const [x,w] of [[-.9,.7],[.05,.9]])box(gs,olive,x,1.12,-.1,w,.24,.5)
+    box(gs,0x2f3a24,.95,1.3,-.1,.42,.6,.2)
+    for(let k=0;k<3;k++)box(gs,ink,-1+k*.35,1.75,-.55,.08,1.3,.06).rotation.z=.08
+    sign(gs,stallName.toUpperCase(),0,2.95,1.05,2.8,.42,'#2f3a24','#f2d27a')
+    sign(gs,'RELVAD · GRANAADID · DROONID',0,.55,.71,2.6,.3,'#2f3a24','#f2d27a')
+    rect(t,'turg',u,v,3,1.4,y+1)
   }
   const h=anchor(t,'aida',.5,-.3)
   if(h){

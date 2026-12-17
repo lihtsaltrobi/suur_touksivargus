@@ -4,6 +4,9 @@ import {frame} from './venues.js'
 export const hall=frame(57,-297,-.53)
 export const front={x:-17,z:47,width:100,bay:6.5}
 export const jobPost=hall.world(26,front.z+3.5)
+// B1449: the army-surplus stall at the west end of the courtyard row of stalls (balta.js); the player
+// buys at `counter`, on the path side, from the same list as the Relvapood in Kopli.
+export const gunStall={u:-52,v:53,counter:hall.world(-52,55.2)}
 
 // Four consecutive bays at the open end of the market courtyard. The player
 // stands outside the glass, which is 13 cm proud of the building wall.
