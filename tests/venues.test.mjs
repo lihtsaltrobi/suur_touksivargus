@@ -54,7 +54,8 @@ test('every marker stands on open ground: off roads, buildings, forecourts, stop
     for(const b of t.blocks||[])assert.ok(!inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},x,z,2),g.id+' in a building')
     for(const w of t.ways)if(w.width>=4)assert.ok(distance(w.line,x,z)>w.width/2+3.5,g.id+' on '+(w.name||'a road'))
     // B924: the bundled data has no island roads, so the Prangli house stands on open ground.
-    if(!g.manifest.island)assert.ok(t.ways.some(w=>distance(w.line,x,z)<w.width/2+10),g.id+' is far from any street or path')
+    // B898: nor roads in the country tiles round the Ida-Virumaa sites; the works bus reaches those (bus).
+    if(!g.manifest.island&&!g.manifest.bus)assert.ok(t.ways.some(w=>distance(w.line,x,z)<w.width/2+10),g.id+' is far from any street or path')
   }
 })
 test('Viis miinust sits on the Vana-Kalamaja court with its hoop inside',()=>{
