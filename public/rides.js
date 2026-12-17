@@ -1,4 +1,5 @@
 // Vehicles and crates: parked rides, getting in and out, driving, stealing, the train.
+import {arrivalFade} from './arrival-fade.js'
 import {vehicle,crate,dispose} from './art.js'
 import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
@@ -33,6 +34,7 @@ import {onDismount} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
 const {parked,blocks,chases,reactions}=G
 
+const parking=arrivalFade(120,6),cargo=arrivalFade(150,1)
 let held=''
 export const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
 export function objects(){
@@ -43,10 +45,11 @@ export function objects(){
   const live=new Set()
   G.rides=[]
   if(!w.game){
+    parking.follow(p);cargo.follow(p)
     const vehicles=new Map(tiles.flatMap(t=>t.rides).map(v=>[v.id,v]))
     for(const [key,v] of Object.entries(net.state))if(key.startsWith('ride:')&&v)vehicles.set(v.id,v)
     for(const v of vehicles.values()){
-      if(distance(v)>120||net.players.some(q=>q.id===v.owner)||G.rideId===v.id)continue
+      if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id)continue
       const depth=v.sank?Math.max(0,(net.now()-v.sank)/700):0
       if(depth>3)continue
       if(!v.sank)G.rides.push(v)
@@ -54,7 +57,7 @@ export function objects(){
       if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police){
         if(parked.has(v.id))dispose(parked.get(v.id))
         const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):v.police?patrolCar(outside,v.wear,v.tyres,v.type):vehicle(outside,v.type,v.color,v.wear,v.tyres)
-        ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;parked.set(v.id,ride)
+        ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;parked.set(v.id,parking.apply(ride))
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
@@ -63,9 +66,9 @@ export function objects(){
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
     for(const [key,base] of Object.entries(starter)){
       const b=net.state[key]||base
-      if(b.owner&&net.players.some(q=>q.id===b.owner)||held===key||distance(b)>150)continue
+      if(b.owner&&net.players.some(q=>q.id===b.owner)||held===key||distance(b)>cargo.range)continue
       live.add(key)
-      if(!blocks.has(key))blocks.set(key,crate(outside))
+      if(!blocks.has(key))blocks.set(key,cargo.apply(crate(outside)))
       const o=blocks.get(key);o.position.set(b.x,b.y,b.z)
       G.walls.push({...solid(b.x,b.z,1.1,1.1,b.y+1.1),key})
     }
