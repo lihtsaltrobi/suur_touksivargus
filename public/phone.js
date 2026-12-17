@@ -20,62 +20,35 @@ export function forget(threads,id,message){
   const t=threads.get(id),index=t?.indexOf(message)??-1
   if(index<0)return
   t.splice(index,1)
-  if(!t.length)threads.delete(id)
 }
-// Online players except yourself, plus offline people you have talked to.
-// Unread first, then online, then the latest conversation, then by name.
+// B983: contacts are identities (pid), not sockets. Online players with an identity except
+// yourself, plus everyone you have talked with. Names are not proof of who someone is, so two
+// contacts with the same name show a short id tag. Unread first, then online, then the latest
+// conversation, then by name.
 export function contacts(players,self,threads,unread,names){
   const list=new Map()
-  for(const q of players)if(q.id!==self)list.set(q.id,{id:q.id,name:q.name||'P'+q.id,room:q.room,online:true})
-  for(const id of threads.keys())if(!list.has(id))list.set(id,{id,name:names.get(id)||'P'+id,online:false})
+  for(const q of players)if(q.pid&&q.pid!==self&&!list.has(q.pid))list.set(q.pid,{id:q.pid,name:q.name||'?',room:q.room,online:true})
+  for(const id of threads.keys())if(!list.has(id))list.set(id,{id,name:names.get(id)||'?',online:false})
+  const count=new Map()
+  for(const c of list.values()){const k=c.name.toLowerCase();count.set(k,(count.get(k)||0)+1)}
   return [...list.values()].map(c=>{
     const t=threads.get(c.id),last=t?.[t.length-1]
-    return {...c,unread:unread.get(c.id)||0,last:last?.text||'',at:last?.at||0}
+    return {...c,name:count.get(c.name.toLowerCase())>1?c.name+' #'+c.id.slice(0,4):c.name,unread:unread.get(c.id)||0,last:last?.text||'',at:last?.at||0}
   }).sort((a,b)=>(b.unread>0)-(a.unread>0)||b.online-a.online||b.at-a.at||a.name.localeCompare(b.name))
 }
 export const unreadTotal=unread=>[...unread.values()].reduce((a,b)=>a+b,0)
-// A reload keeps the tab, but a new server can reuse a previous player's number.
-// Negative IDs are read-only archives. Never route a reply by display name.
-export function mailbox(name,storage=()=>sessionStorage){
-  const key='phone.v1:'+name,threads=new Map(),unread=new Map(),names=new Map()
-  let epoch
-  try{
-    const data=JSON.parse(storage().getItem(key))
-    if(Number.isSafeInteger(data?.epoch)&&Array.isArray(data.rows)){
-      epoch=data.epoch
-      for(const row of data.rows.slice(0,40)){
-        if(!Number.isSafeInteger(row?.id)||!row.id||!Array.isArray(row.items)||threads.has(row.id))continue
-        for(const m of row.items.slice(-threadLength)){
-          const text=messageText(m?.text)
-          if(text&&Number.isSafeInteger(m.at))record(threads,row.id,{text,at:m.at,me:m.me===true,sys:m.sys===true})
-        }
-        if(!threads.has(row.id))continue
-        names.set(row.id,messageText(row.name))
-        if(Number.isInteger(row.count)&&row.count>0)unread.set(row.id,Math.min(row.count,threads.get(row.id).length))
-      }
-    }
-  }catch{} // Storage may be disabled.
-  function save(){
-    const rows=[...threads].sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).slice(0,40)
-      .map(([id,items])=>({id,items,name:names.get(id),count:unread.get(id)}))
-    try{storage().setItem(key,JSON.stringify({epoch,rows}))}catch{}
+// The server's history ({with,name,unread,items}) as the phone's maps; it replaces what was shown.
+export function load(rows,threads,unread,names){
+  threads.clear();unread.clear()
+  for(const r of Array.isArray(rows)?rows:[]){
+    if(typeof r?.with!=='string')continue
+    threads.set(r.with,(r.items||[]).map(m=>({id:m.id,me:!!m.me,text:messageText(m.text),at:m.at})).filter(m=>m.text).slice(-threadLength))
+    names.set(r.with,messageText(r.name))
+    if(r.unread>0)unread.set(r.with,r.unread)
   }
-  function connect(next){
-    if(next===epoch)return false
-    let archive=-1
-    for(const [id,items] of [...threads]){
-      if(id<0)continue
-      while(threads.has(archive))archive--
-      threads.set(archive,items);threads.delete(id)
-      names.set(archive,names.get(id));names.delete(id)
-      if(unread.has(id)){unread.set(archive,unread.get(id));unread.delete(id)}
-    }
-    epoch=next
-    if(threads.size)save()
-    return true
-  }
-  return {threads,unread,names,save,connect}
 }
+// The identity token for a name lives in localStorage; the server issued it, a guess cannot open it.
+export const tokenKey=name=>'phone.token:'+name.trim().toLowerCase()
 // B938: Back (the ‹ button or Esc) steps out one level: a conversation to the contacts,
 // an app to the home screen, and the home screen closes the phone.
 export const backFrom=(app,person)=>app==='messages'&&person!=null?'contacts':app==='home'?'close':'home'
@@ -94,7 +67,7 @@ const typing=el=>/^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName)
 export function phone(w){
   const {net}=w,$=id=>document.getElementById(id)
   const box=$('phone'),list=$('contacts'),thread=$('thread'),form=$('compose'),input=form.elements.text,badge=$('unread')
-  const {threads,unread,names,save,connect}=mailbox(w.p.name)
+  const threads=new Map(),unread=new Map(),names=new Map() // B983: filled from the server
   let current=null,shown='',app='home'
   // B923: other phone apps (camera, photo wall) register a screen; Messages is built in.
   const apps=new Map(),nav=$('phoneApps')
@@ -125,11 +98,11 @@ export function phone(w){
       $('phoneBack').hidden=app==='home';list.hidden=thread.hidden=form.hidden=true
       return
     }
-    const person=current!=null&&contacts(net.players,net.id,threads,unread,names).find(c=>c.id===current)
+    const person=current!=null&&contacts(net.players,net.pid,threads,unread,names).find(c=>c.id===current)
     $('phoneTitle').textContent=person?person.name:'Messages'
-    $('phoneBack').hidden=false;list.hidden=!!person;thread.hidden=!person;form.hidden=!person?.online
+    $('phoneBack').hidden=false;list.hidden=!!person;thread.hidden=!person;form.hidden=!person
     if(person){
-      const t=threads.get(current)||[],key='t'+current+':'+t.length+':'+person.online
+      const t=threads.get(current)||[],key='t'+current+':'+t.length+':'+t.at(-1)?.id+':'+person.online
       if(!force&&key===shown)return
       shown=key
       thread.replaceChildren(...t.map(m=>{
@@ -140,8 +113,8 @@ export function phone(w){
         remove.setAttribute('aria-label',remove.title)
         remove.onclick=()=>{
           const offset=thread.scrollTop
-          forget(threads,person.id,m);save()
-          if(!threads.has(person.id)&&!net.players.some(q=>q.id===person.id))return select(null)
+          forget(threads,person.id,m)
+          if(m.id!=null)net.send({phone:{del:m.id}}) // gone from the server for you; their copy stays
           render(true)
           thread.scrollTop=offset
         }
@@ -149,11 +122,11 @@ export function phone(w){
         return li
       }))
       if(!t.length)thread.append(item('li','sys','No messages yet. Say hi!'))
-      if(!person.online)thread.append(item('li','sys','Offline · messages will not arrive'))
+      if(!person.online)thread.append(item('li','sys','Offline · they get your messages when they join'))
       thread.scrollTop=thread.scrollHeight
       return
     }
-    const people=contacts(net.players,net.id,threads,unread,names),key=JSON.stringify(people)
+    const people=contacts(net.players,net.pid,threads,unread,names),key=JSON.stringify(people)
     if(!force&&key===shown)return
     shown=key
     list.replaceChildren(...people.map(c=>{
@@ -167,7 +140,7 @@ export function phone(w){
     if(!people.length)list.append(item('li','sys','Nobody else is online. Messages are free once friends join.'))
   }
   function select(id){
-    current=id;if(unread.delete(id))save()
+    current=id;if(unread.delete(id))net.send({phone:{read:id}})
     badges();render(true)
     if(id!=null)input.focus()
     else list.querySelector('button')?.focus()
@@ -231,41 +204,50 @@ export function phone(w){
   form.onsubmit=e=>{
     e.preventDefault()
     const text=messageText(input.value)
-    if(!text||current==null||current<0)return
-    if(!net.online)return w.toast('No signal · reconnecting')
-    net.direct(current,text);names.set(current,$('phoneTitle').textContent)
-    record(threads,current,{me:true,text,at:Date.now()});save()
-    input.value='';render(true)
+    if(!text||current==null)return
+    if(!net.online||!net.pid)return w.toast('No signal · reconnecting')
+    net.direct(current,text) // the server's echo adds it to the thread
+    input.value=''
   }
+  // B983: each connection proves the identity with its token; the server answers with the history.
   net.onPhoneConnect=()=>{
-    if(!connect(net.epoch))return
-    current=null;input.value='';badges()
-    if(box.open)render(true)
+    let token=null
+    try{token=localStorage.getItem(tokenKey(w.p.name))}catch{}
+    net.pid=null;net.send({phone:{hello:{token,name:w.p.name}}})
   }
   if(net.online)net.onPhoneConnect()
   net.onDirect=m=>{
+    if(m.phone?.me){
+      const {id,token}=m.phone.me
+      if(token)try{localStorage.setItem(tokenKey(w.p.name),token)}catch{} // blocked storage: a new identity each visit
+      net.pid=id;load(m.phone.threads,threads,unread,names)
+      if(current!=null&&!threads.has(current)&&!net.players.some(q=>q.pid===current))current=null
+      shown='';badges();if(box.open)render(true)
+      return
+    }
     if(m.dmFail!=null){
       if(threads.has(m.dmFail))record(threads,m.dmFail,{sys:true,text:'Not delivered · player offline',at:Date.now()})
-      save()
       return box.open&&render(true)
     }
-    const {from}=m.dm,text=messageText(m.dm.text)
-    if(!Number.isSafeInteger(from)||!text)return
-    const name=messageText(m.dm.name)||w.name(from)
+    if(!m.dm)return
+    const {with:from,id,me,at}=m.dm,text=messageText(m.dm.text)
+    if(typeof from!=='string'||!text)return
+    const name=messageText(m.dm.name)||names.get(from)||'?'
     names.set(from,name)
-    record(threads,from,{text,at:Date.now()})
+    record(threads,from,{id,me:!!me,text,at})
+    if(me){if(box.open)render(true);return} // our own send, echoed to every device
     ping()
     if(box.open)render(true)
-    // The open conversation shows it already; anything else gets a toast and a badge.
+    // The open conversation shows it already (and tells the server); anything else gets a toast and a badge.
     const reading=box.open&&app==='messages'&&current===from
-    if(!reading)unread.set(from,(unread.get(from)||0)+1)
-    save();badges()
+    if(reading)net.send({phone:{read:from}})
+    else unread.set(from,(unread.get(from)||0)+1)
+    badges()
     if(reading)return
     w.toast('📱 '+name+': '+preview(text))
   }
   // Players come and go while the phone is open.
   setInterval(()=>{if(box.open)render()},1000)
-  for(const q of net.players)names.set(q.id,q.name)
   badges()
   const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),use,toggle,close,back,key,threads,unread,onOpen:null,onClose:null}
   return api

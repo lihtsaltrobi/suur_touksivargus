@@ -79,7 +79,7 @@ export function connect(player,event,onContact,notice){
         if(m.key===player.room)(m.retry?q?.fail:q?.ok)?.()
       }
     }
-    if(m.dm||m.dmFail!=null)net.onDirect?.(m)
+    if(m.dm||m.dmFail!=null||m.phone)net.onDirect?.(m) // B983: m.phone carries the identity and history
     if(m.contact&&player.room==='city')onContact?.(m.contact)
     if(m.strike&&player.room==='city')net.onStrike?.(m.strike)
     if(m.special)net.onSpecial?.(m.special) // B881: this player's special meter

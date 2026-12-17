@@ -67,32 +67,45 @@ test('public server accepts two same-origin players and broadcasts shared positi
   b.send(JSON.stringify({seq:1,rev:0,change:{crate0:{x:3,y:0,z:5}}}))
   await until(a,msg=>msg.state?.values.crate0?.x===3)
 })
-test('phone messages reach only the addressed player, cleaned and rate limited', {timeout:15000}, async t=>{
+test('B983: phone messages go to identities, wait for offline contacts and stay with the token', {timeout:15000}, async t=>{
   const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
   t.after(()=>server.kill())
   const port=String((await once(server.stdout,'data'))[0]).match(/localhost:(\d+)/)[1]
-  const join=async()=>{
-    const socket=new WebSocket('ws://127.0.0.1:'+port),seen=[]
-    t.after(()=>socket.terminate())
-    const hello=JSON.parse((await once(socket,'message'))[0])
-    socket.on('message',raw=>{const m=JSON.parse(raw);if(m.dm||m.dmFail!=null)seen.push(m)})
-    return {socket,id:hello.id,seen}
-  }
-  const a=await join(),b=await join(),c=await join()
-  a.socket.send(JSON.stringify({pos:{x:0,y:0,z:0,a:0,look:0,room:'city',name:'Ann'}}))
   const wait=ms=>new Promise(r=>setTimeout(r,ms))
-  await wait(100)
-  a.socket.send(JSON.stringify({dm:{to:b.id,text:' hello‮\n  there '}}))
-  a.socket.send(JSON.stringify({dm:{to:b.id,text:'too soon'}}))
+  const join=async(name,token=null)=>{
+    const socket=new WebSocket('ws://127.0.0.1:'+port),seen=[],raw=[]
+    t.after(()=>socket.terminate())
+    await once(socket,'message')
+    socket.on('message',r=>{raw.push(String(r));const m=JSON.parse(r);if(m.dm||m.dmFail!=null||m.phone)seen.push(m)})
+    socket.send(JSON.stringify({phone:{hello:{token,name}}}))
+    while(!seen.length)await wait(20)
+    const me=seen.shift().phone
+    return {socket,me:me.me,threads:me.threads,seen,raw,send:o=>socket.send(JSON.stringify(o))}
+  }
+  const a=await join('Ann'),b=await join('Bob'),c=await join('Cid')
+  a.send({dm:{to:b.me.id,text:' hello‮\n  there '}})
+  a.send({dm:{to:b.me.id,text:'too soon'}})
   await wait(600)
-  a.socket.send(JSON.stringify({dm:{to:b.id,text:'x'.repeat(500)}}))
+  a.send({dm:{to:b.me.id,text:'x'.repeat(500)}})
   await wait(600)
-  a.socket.send(JSON.stringify({dm:{to:999,text:'nobody'}}))
+  a.send({dm:{to:'nobodyatall1',text:'nobody'}})
   await wait(600)
-  // Rejected messages do not start the cooldown, so they need no pause.
-  for(const bad of [{to:a.id,text:'self'},{to:b.id,text:'  '},{to:String(b.id),text:'string id'},{to:b.id,text:{x:1}}])a.socket.send(JSON.stringify({dm:bad}))
+  for(const bad of [{to:a.me.id,text:'self'},{to:b.me.id,text:'  '},{to:7,text:'number'},{to:b.me.id,text:{x:1}}])a.send({dm:bad})
   await wait(300)
-  assert.deepEqual(b.seen,[{dm:{from:a.id,name:'Ann',text:'hello there'}},{dm:{from:a.id,name:'Ann',text:'x'.repeat(200)}}])
-  assert.deepEqual(a.seen,[{dmFail:999}])
+  assert.deepEqual(b.seen.map(m=>[m.dm.with,m.dm.name,m.dm.text,m.dm.me]),[[a.me.id,'Ann','hello there',undefined],[a.me.id,'Ann','x'.repeat(200),undefined]])
+  assert.deepEqual(a.seen.map(m=>m.dmFail??m.dm.text),['hello there','x'.repeat(200),'nobodyatall1'])
   assert.deepEqual(c.seen,[])
+  // Bob leaves; Ann can still write. Bob's token brings everything back; his name alone does not.
+  b.socket.close();await wait(300)
+  a.send({dm:{to:b.me.id,text:'while away'}});await wait(300)
+  const back=await join('Bob',b.me.token),fake=await join('Bob')
+  assert.equal(back.me.id,b.me.id);assert.equal(back.me.token,undefined)
+  assert.deepEqual(back.threads.map(r=>[r.with,r.unread,r.items.map(m=>m.text)]),[[a.me.id,3,['hello there','x'.repeat(200),'while away']]])
+  assert.notEqual(fake.me.id,b.me.id);assert.deepEqual(fake.threads,[])
+  fake.send({phone:{del:back.threads[0].items[0].id}});await wait(100)
+  // No socket ever sees another identity's token.
+  await wait(200)
+  for(const x of [a,c,fake])assert.ok(!x.raw.some(r=>r.includes(b.me.token)))
+  const again=await join('Bob',b.me.token)
+  assert.equal(again.threads[0].items.length,3)
 })

@@ -1,36 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {messageText,messageLength,preview,record,forget,threadLength,contacts,unreadTotal,backFrom,appAt,iconLabel,mailbox} from '../public/phone.js'
+import {messageText,messageLength,preview,record,forget,threadLength,contacts,unreadTotal,backFrom,appAt,iconLabel,load,tokenKey} from '../public/phone.js'
 
-test('tab mailbox survives refresh, honours local deletion and archives reused server IDs',()=>{
-  const data=new Map(),storage=()=>({getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)})
-  const a=mailbox('Kask',storage)
-  a.connect(10)
-  a.names.set(2,'Mänd')
-  record(a.threads,2,{text:'tere',me:true,at:1})
-  record(a.threads,2,{text:'tere ka',at:2})
-  a.unread.set(2,1);a.save()
-  assert.equal(mailbox('Paju',storage).threads.size,0)
-  const b=mailbox('Kask',storage)
-  assert.equal(b.connect(10),false)
-  assert.equal(b.threads.get(2)[0].me,true)
-  assert.equal(b.unread.get(2),1)
-  forget(b.threads,2,b.threads.get(2)[0]);b.save()
-  const c=mailbox('Kask',storage)
-  c.connect(11)
-  assert.equal(c.threads.has(2),false)
-  assert.equal(c.names.get(-1),'Mänd')
-  assert.equal(c.unread.get(-1),1)
-  assert.deepEqual(c.threads.get(-1).map(m=>m.text),['tere ka'])
-  assert.equal(mailbox('Kask',storage).threads.size,1)
-})
-
-test('blocked storage keeps the phone usable in memory',()=>{
-  const a=mailbox('Kask',()=>{throw Error('disabled')})
-  a.connect(10)
-  record(a.threads,1,{text:'tere',at:0})
-  a.save()
-  assert.equal(a.threads.size,1)
+test('B983: server history replaces the phone maps; the token is stored per name',()=>{
+  const threads=new Map([['old',[{text:'x',at:1}]]]),unread=new Map([['old',1]]),names=new Map()
+  load([{with:'bbbbbbbbbbbb',name:'Bea',unread:1,items:[{id:1,me:true,text:'hi',at:1},{id:2,text:'yo\u202e',at:2}]},{name:'bad'}],threads,unread,names)
+  assert.deepEqual([...threads.keys()],['bbbbbbbbbbbb'])
+  assert.deepEqual(threads.get('bbbbbbbbbbbb').map(m=>[m.id,m.me,m.text]),[[1,true,'hi'],[2,false,'yo']])
+  assert.equal(unread.get('bbbbbbbbbbbb'),1);assert.equal(unread.has('old'),false);assert.equal(names.get('bbbbbbbbbbbb'),'Bea')
+  assert.equal(tokenKey(' Kask '),tokenKey('kask'))
 })
 
 test('delete only the selected local copy, even with repeated messages',()=>{
@@ -40,7 +18,7 @@ test('delete only the selected local copy, even with repeated messages',()=>{
   assert.equal(threads.get(2).length,1)
   assert.equal(threads.get(2)[0],b)
   forget(threads,2,b)
-  assert.equal(threads.has(2),false)
+  assert.deepEqual(threads.get(2),[])
   assert.deepEqual(threads.get(3),[b])
 })
 
@@ -67,14 +45,13 @@ test('threads keep the newest messages', ()=>{
   assert.equal(t[0].text,'m5');assert.equal(t.at(-1).text,'m'+(threadLength+4))
 })
 
-test('contacts list online players and past conversations, unread first', ()=>{
-  const players=[{id:1,name:'Me'},{id:2,name:'Bea',room:'city'},{id:3,name:'Ats',room:'arena'},{id:4,name:'',room:'city'}]
-  const threads=new Map([[3,[{text:'hey',at:5}]],[9,[{text:'bye',at:2}]]]),unread=new Map([[2,2]])
-  const list=contacts(players,1,threads,unread,new Map([[9,'Gone']]))
-  assert.deepEqual(list.map(c=>c.id),[2,3,4,9])
-  assert.deepEqual(list.map(c=>c.name),['Bea','Ats','P4','Gone'])
+test('contacts list online identities and past conversations, unread first, same names tagged', ()=>{
+  const players=[{id:1,pid:'me',name:'Me'},{id:2,pid:'bea1',name:'Bea',room:'city'},{id:3,pid:'ats1',name:'Ats',room:'arena'},{id:4,name:'New',room:'city'},{id:5,pid:'bea2',name:'bea',room:'city'}]
+  const threads=new Map([['ats1',[{text:'hey',at:5}]],['gone',[{text:'bye',at:2}]]]),unread=new Map([['bea1',2]])
+  const list=contacts(players,'me',threads,unread,new Map([['gone','Gone']]))
+  assert.deepEqual(list.map(c=>c.id),['bea1','ats1','bea2','gone'])
+  assert.deepEqual(list.map(c=>c.name),['Bea #bea1','Ats','bea #bea2','Gone'])
   assert.equal(list[0].unread,2);assert.equal(list[1].last,'hey');assert.equal(list[3].online,false)
-  assert.ok(!list.some(c=>c.id===1))
   assert.equal(unreadTotal(new Map([[2,2],[5,1]])),3)
 })
 

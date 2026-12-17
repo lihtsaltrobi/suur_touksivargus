@@ -30,6 +30,7 @@ const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {moves,judge,reach,validAct,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from './public/fists.js'
 import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf,validParry,memorialBook,validBus} from './server/state.mjs'
+import {messageStore} from './server/messages.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
@@ -125,6 +126,8 @@ const electNow=()=>Date.now()+shift
 const showElection=extra=>{const now=electNow();for(const [c,q] of peers)send(c,{election:{...elect.view(q,now),...extra}})}
 setInterval(()=>{if(elect.tick(electNow()))showElection({fresh:true})},30000).unref()
 const flats=apartments(process.env.APARTMENT_DB)
+const texts=messageStore(process.env.GRAFFITI_DB) // B983
+texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
 function sendTags(s,p,now,force=false){
   if(p.room!=='city')return
@@ -415,14 +418,29 @@ sockets.on('connection',s=>{
         all({key:p.room,state,by:id,seq:m.seq})
       }else send(s,{key:p.room,state,retry:m.seq})
     }
-    // A phone message goes to one connected player, never to the room. At most two a second.
+    // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
+    // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.
+    if(m.phone&&typeof m.phone==='object'){
+      const o=m.phone
+      credits-=2
+      if(o.hello&&!p.pid){
+        const me=texts.identify(o.hello.token,o.hello.name,now)
+        if(me){p.pid=me.id;send(s,{phone:{me,threads:texts.history(me.id,now)}})}
+      }else if(p.pid&&Number.isSafeInteger(o.del))texts.remove(p.pid,o.del)
+      else if(p.pid&&typeof o.read==='string')texts.read(p.pid,o.read)
+      return
+    }
+    // A phone message goes to one identity, online or a past contact. At most two a second.
     if(m.dm&&typeof m.dm==='object'){
-      const text=messageText(m.dm.text),to=m.dm.to
-      if(!text||!Number.isSafeInteger(to)||to===id||now<nextText)return
+      const to=m.dm.to,text=messageText(m.dm.text)
+      if(!text||!p.pid||typeof to!=='string'||to===p.pid||now<nextText)return
       nextText=now+500;credits-=2
-      const target=[...peers].find(([,q])=>q.id===to)?.[0]
-      if(!target)return send(s,{dmFail:to})
-      return send(target,{dm:{from:id,name:p.name,text}})
+      const online=[...peers].filter(([,q])=>q.pid===to).map(([c])=>c)
+      const sent=texts.send(p.pid,to,text,now,online.length>0)
+      if(!sent)return send(s,{dmFail:to})
+      for(const [c,q] of peers)if(q.pid===p.pid)send(c,{dm:sent.mine}) // every device of the sender
+      for(const c of online)send(c,{dm:sent.theirs})
+      return
     }
     // Own flats: open with the browser's secret key, then buy once and save layouts.
     if(m.apartment&&typeof m.apartment==='object'){
