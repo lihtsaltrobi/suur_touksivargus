@@ -25,7 +25,9 @@ export const G={
 }
 // Each list runs in ascending order; equal orders keep registration order.
 const hooks={key:[],frame:[],ui:[],event:[],prompt:[],setup:[]},api={}
-function add(list,order,fn){list.push({order,fn,n:list.length});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
+// B1372: where a hook was registered (file:line), read once so an error can name it.
+const where=()=>(new Error().stack||'').split('\n').find(l=>/\.m?js/.test(l)&&!/\/game\.js/.test(l))?.trim().replace(/^at\s+/,'').replace(/^.*\//,'').replace(/\)$/,'')||'?'
+function add(list,order,fn){list.push({order,fn,n:list.length,src:fn.name||where(),fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
 // onKey(order, e=>stop): keydown chain; return true to stop it.
 export const onKey=(order,fn)=>add(hooks.key,order,fn)
 // onFrame(order, dt=>{}): every animation frame.
@@ -40,15 +42,30 @@ export const onPrompt=(order,fn)=>add(hooks.prompt,order,fn)
 export const onSetup=fn=>add(hooks.setup,0,fn)
 // testApi({...}): entries for window.test, which exists only with ?test.
 export const testApi=o=>Object.assign(api,o)
-const chain=(list,...args)=>{for(const h of list)if(h.fn(...args))return true;return false}
+// B1372: a hook that throws is skipped for that call, so one broken feature can't
+// stop the frame loop or swallow every key. Its first error is logged, then at most
+// one line per 5 s; after LIMIT throws in a row it is switched off with one warning.
+export const LIMIT=60
+const health={failed:0,disabled:0}
+function fail(h,e){
+  if(!h.errors++)health.failed++
+  const t=performance.now()
+  if(t>=h.quiet){h.quiet=t+5000;console.error(`hook ${h.order} (${h.src}) threw${h.errors>1?` (${h.errors} times)`:''}:`,e)}
+  if(++h.fails>=LIMIT){h.off=true;health.disabled++;console.warn(`hook ${h.order} (${h.src}) disabled after ${LIMIT} errors in a row`)}
+}
+// Fixed arity and index loops: no allocation per frame. A throw counts as "not handled".
+function call(h,a,b){try{const r=h.fn(a,b);h.fails=0;return r}catch(e){fail(h,e);return false}}
+const chain=(list,a,b)=>{for(let i=0;i<list.length;i++){const h=list[i];if(!h.off&&call(h,a,b))return true}return false}
+const each=(list,a)=>{for(let i=0;i<list.length;i++){const h=list[i];if(!h.off)call(h,a)}}
+testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled}}})
 export const runKey=e=>chain(hooks.key,e)
 export const runEvent=(e,by)=>chain(hooks.event,e,by)
 export const runPrompt=()=>chain(hooks.prompt)
 // Shows a prompt from an onPrompt hook and stops the chain.
 export const ask=(key,label,fn)=>{w.prompt(key,label,fn);return true}
-export const runFrame=dt=>{for(const h of hooks.frame)h.fn(dt)}
-export const runUi=()=>{for(const h of hooks.ui)h.fn()}
-export const runSetup=()=>{for(const h of hooks.setup)h.fn()}
+export const runFrame=dt=>each(hooks.frame,dt)
+export const runUi=()=>each(hooks.ui)
+export const runSetup=()=>each(hooks.setup)
 export const testObject=()=>api
 // B915: a deed for the statistics and reputation (stats.js): deed('hitch') or
 // deed('floored',{name}). It rides w.events, so pure modules may call it too.

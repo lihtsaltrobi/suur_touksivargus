@@ -148,6 +148,7 @@ onUi(200,()=>{comments.tick(G.elapsed,w,town)})
 onUi(300,()=>{ui.update(G.action?[G.action.key,G.action.label]:null,G.objective,G.minutes)})
 let last=performance.now(),nextUI=0
 function loop(now){
+  requestAnimationFrame(loop) // B1372: first, so nothing below can end the loop
   const sample=window.test?.sample,start=sample&&performance.now()
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;G.elapsed+=dt
   runFrame(dt)
@@ -156,7 +157,6 @@ function loop(now){
   const before=sample&&performance.now()
   if(!(G.stop>now))renderer.render(scene,camera) // B879: hit-stop keeps the last frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
-  requestAnimationFrame(loop)
 }
 if(location.search==='?test')window.test={w,copter,town,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,witness,cover,walls:()=>G.walls,...testObject()}
 requestAnimationFrame(loop)
