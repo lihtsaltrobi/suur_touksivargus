@@ -3,13 +3,13 @@
 // userData.part where the model is built, cut apart in split()) hang beside it. Rules: parts-rules.js.
 import {T} from './art.js'
 import {split} from './pieces.js'
-import {start,follow,steered,roll,blurred,wipe,sweep} from './parts-rules.js'
+import {detailRange,start,follow,steered,roll,blurred,wipe,sweep} from './parts-rules.js'
 import {driven} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
 import {today} from './weather.js'
-import {G,onFrame,testApi,p,w,camera} from './game.js'
+import {G,onFrame,testApi,p,w,camera,renderer} from './game.js'
 
-const near=48,far=56,states=new Map(),base=new T.Quaternion(),own=new T.Quaternion(),e=new T.Euler()
+const states=new Map(),base=new T.Quaternion(),own=new T.Quaternion(),e=new T.Euler()
 const body=o=>{let mesh=null;o.traverse(m=>{if(!mesh&&m.isMesh&&(m.userData.whole||m.geometry.userData.pieces))mesh=m});return mesh}
 function open(s){
   const mesh=body(s.o);s.mesh=mesh
@@ -28,9 +28,10 @@ function close(s){
   s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold.removeFromParent();s.mesh=null
 }
 const raining=()=>today.rain||0
-function move(id,v,o,dt,steer=true){
+function move(id,v,o,dt,range,steer=true){
   const pos=o===v.o?v.pos:o.position,d=pos.distanceTo(camera.position);let s=states.get(id)
-  if(d>(s?far:near))return
+  // Keep the eight metre gap, so small changes of view cannot toggle a wheel every frame.
+  if(d>(v.me?Math.max(48,range):range)+(s?8:0))return
   const a=o.rotation.y
   if(!s||s.o!==o){const old=s;if(old)close(old);s=Object.assign(start(pos.x,pos.z,a),old&&{turn:old.turn,v:old.v,pace:old.pace,wipe:old.wipe},{o,own:.9+Math.abs(Math.sin(String(id).length*7+pos.x))*.2});states.set(id,s);open(s)}
   s.frame=G.elapsed
@@ -53,10 +54,11 @@ function move(id,v,o,dt,steer=true){
 }
 // After the traffic and the players (470) have moved and the bodies lean (472), before the camera (500).
 onFrame(473,dt=>{
+  const range=detailRange(renderer.domElement.height,camera.fov)
   if(!w.game&&p.room==='city'&&dt>0)for(const v of driven()){
     if(!v.o)continue
-    move(v.id,v,v.o,dt)
-    if(v.back&&v.back!==v.o)move(v.id+':back',v,v.back,dt,false)
+    move(v.id,v,v.o,dt,range)
+    if(v.back&&v.back!==v.o)move(v.id+':back',v,v.back,dt,range,false)
   }
   for(const [id,s] of states)if(s.frame!==G.elapsed){close(s);states.delete(id)}
 })

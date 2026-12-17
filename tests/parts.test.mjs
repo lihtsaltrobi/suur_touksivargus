@@ -1,9 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {start,follow,steered,roll,blurred,wipe,sweep,stroke,most} from '../public/parts-rules.js'
+import {detailRange,start,follow,steered,roll,blurred,wipe,sweep,stroke,most} from '../public/parts-rules.js'
 import {T,vehicle,dispose} from '../public/art.js'
 import {split} from '../public/pieces.js'
 import '../public/patrol.js'
+
+test('B1343: screen resolution and zoom control the distance for animating vehicle parts',()=>{
+  const normal=detailRange(590,59)
+  assert.ok(normal>36&&normal<37)
+  assert.ok(detailRange(590,38)>normal)
+  assert.ok(detailRange(420,59)<normal)
+  assert.equal(detailRange(180,75),22)
+  assert.equal(detailRange(2160,15),72)
+})
 
 test('wheels follow the road covered, forwards and backwards, and point into the bend',()=>{
   for(const way of [1,-1]){

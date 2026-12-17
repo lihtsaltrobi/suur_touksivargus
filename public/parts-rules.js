@@ -1,5 +1,9 @@
 // B1381, B1302: how wheels roll and steer and how the wipers go. Pure rules for parts.js.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+// B1343: split the moving parts while a typical 70 cm wheel spans
+// about ten rendered pixels. Keep a floor for phones and cap long zooms.
+export const detailRange=(height,fov)=>clamp(.7*height/(20*Math.tan(fov*Math.PI/360)),22,72)
+
 const turn=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
 // The front wheels turn this far at most, in radians, so they stay within the wings.
 export const most=.5
