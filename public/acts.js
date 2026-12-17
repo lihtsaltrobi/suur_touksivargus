@@ -1,6 +1,7 @@
 import {T,person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint,figure} from './art.js'
 import {enclosed,tumble} from './physics.js'
 import {dress,patrolBlue} from './patrol.js'
+import {uniform} from './mupo.js'
 import * as stroke from './stroke-rules.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
@@ -85,9 +86,10 @@ export function acting(world){
   const extra=(o,at,until,run)=>extras.push({o,at,until,run})
   // The driver lands beside the car and stays down for a moment.
   // B1002: out of a patrol car it is an officer in uniform.
-  function throwDriver(car,side,seat,look,now,officer){
-    const o=figure(world,officer?3:look),fall=tumble()
-    if(officer)dress(o,'POLITSEI')
+  // B1463: out of a MUPO car, a MUPO officer.
+  function throwDriver(car,side,seat,look,now,officer,mupo){
+    const o=figure(world,officer||mupo?3:look),fall=tumble()
+    if(officer)dress(o,'POLITSEI');else if(mupo)uniform(o)
     extra(o,now,now+5,age=>{
       const out=smooth(age,.5,1),at=toWorld(car,{x:side*mix(.4,2.1,out),z:seat+.55*out})
       o.visible=age>.45
@@ -117,7 +119,7 @@ export function acting(world){
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o)})
       act.door=door(act.props,q.ride,paintOf(q),side)
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
-      if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now,q.patrol)
+      if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now,q.patrol,q.mupo)
     }else if(kind==='mount')act.from=toLocal(q,before)
     else if(kind==='exit'||kind==='dismount'){
       act.from=toLocal(q,before)

@@ -19,18 +19,19 @@ function bar(o,y,z,w){
   box(o,ink,0,y-.07,z,w,.05,.22);box(o,0x2a3444,0,y,z,w*.3,.1,.24)
   for(const d of [-1,1])box(o,lamp,d*w*.325,y,z,w*.35,.11,.26)
 }
-bodies.Patrol=(o,color)=>{
+// B1463: the estate body, with the trim of the bonnet, doors and tailgate in its own colour.
+export function estate(o,color,trim){
   form(o,color,[[.207,1.81,4.36],[.381,1.951,4.6],[.739,1.958,4.54],[.899,1.817,4.3]],-8)
-  form(o,blue,[[.3,1.962,2.16,.17],[.739,1.972,2.16,.17],[.905,1.835,2.16,.17]],-8)
+  form(o,trim,[[.3,1.962,2.16,.17],[.739,1.972,2.16,.17],[.905,1.835,2.16,.17]],-8)
   form(o,glass,[[.884,1.796,3.3,.46],[1.4,1.5,2.62,.52]],-8)
   form(o,color,[[1.383,1.533,2.7,.54],[1.47,1.43,2.52,.54]],-8)
-  box(o,blue,0,.906,-1.7,1.5,.018,.82);box(o,ink,0,.31,0,1.99,.1,2.1)
-  box(o,blue,0,.72,2.262,1.5,.34,.03);box(o,glass,0,1.17,2.0,1.24,.4,.04).rotation.x=-.42
+  box(o,trim,0,.906,-1.7,1.5,.018,.82);box(o,ink,0,.31,0,1.99,.1,2.1)
+  box(o,trim,0,.72,2.262,1.5,.34,.03);box(o,glass,0,1.17,2.0,1.24,.4,.04).rotation.x=-.42
   face(o,.6,2.29,.78)
   for(const d of [-1,1]){
     // Blue frames round the door windows, white behind them.
-    for(const [c,z] of [[blue,-.02],[blue,.92],[color,1.72]])box(o,c,d*.83,1.14,z,.05,.54,.1).rotation.z=d*.28
-    box(o,ink,d*.63,1.505,.5,.045,.05,2.2);box(o,blue,d*.955,.965,-.7,.23,.13,.17)
+    for(const [c,z] of [[trim,-.02],[trim,.92],[color,1.72]])box(o,c,d*.83,1.14,z,.05,.54,.1).rotation.z=d*.28
+    box(o,ink,d*.63,1.505,.5,.045,.05,2.2);box(o,trim,d*.955,.965,-.7,.23,.13,.17)
     box(o,ink,d*.7,.7,-2.225,.46,.17,.1).rotation.y=d*.2;box(o,0xb9d3e6,d*.7,.7,-2.245,.4,.12,.1).rotation.y=d*.2;box(o,ink,d*.7,.43,-2.27,.3,.09,.06)
     box(o,0xd2262c,d*.8,.76,2.235,.2,.28,.09)
     for(const z of [.36,1.16])box(o,ink,d*.988,.8,z-.1,.02,.035,.17)
@@ -38,6 +39,7 @@ bodies.Patrol=(o,color)=>{
   }
   bar(o,1.6,.02,1.1);wheels(o,.921,1.35,.733,5);wipers(o,[.884,1.796,3.3,.46],[1.4,1.5,2.62,.52])
 }
+bodies.Patrol=(o,color)=>estate(o,color,blue)
 bodies.PatrolVan=(o,color)=>{
   form(o,color,[[.28,1.95,4.74],[.5,2.02,4.84],[.92,2.03,4.8],[1.1,1.99,4.56]],-8)
   form(o,blue,[[.6,2.036,3.5,-.2],[.92,2.046,3.5,-.2],[1.1,2.006,3.5,-.2]],-8)
@@ -76,7 +78,8 @@ const plates={
   Patrol:[[[.99,.54,.17],[0,0,-.97],[0,.235,0],1],[[-.99,.54,.17],[0,0,.97],[0,.235,0],1],[[0,.917,-1.7],[-.68,0,0],[0,0,.22],0],[[0,.74,2.279],[.5,0,0],[0,.14,0],0]],
   PatrolVan:[[[1.037,.72,-.2],[0,0,-1.6],[0,.3,0],1],[[-1.037,.72,-.2],[0,0,1.6],[0,.3,0],1],[[0,1.117,-1.92],[-.66,0,0],[0,0,.2],0],[[0,1.38,2.372],[.72,0,0],[0,.2,0],0],[[0,.74,2.436],[.72,0,0],[0,.14,0],2]]
 }
-function letters(body){
+// B1463: another picture on the same plates (the MUPO car).
+export function letters(body,look=null){
   if(!decals.has(body)){
     const at=[],uv=[],normal=[]
     for(const [m,u,v,part] of plates[body]){
@@ -89,7 +92,7 @@ function letters(body){
     for(const [k,list,size] of [['position',at,3],['normal',normal,3],['uv',uv,2]])geo.setAttribute(k,new T.Float32BufferAttribute(list,size))
     decals.set(body,geo)
   }
-  return new T.Mesh(decals.get(body),paint??=picture())
+  return new T.Mesh(decals.get(body),look??(paint??=picture()))
 }
 export function patrolCar(g,wear=0,tyres=0,type='Car'){
   const o=vehicle(g,type,patrolPaint,wear,0,looks[type])

@@ -18,6 +18,8 @@ import {platforms} from './buses.js'
 import {shove,ease} from './transit-yield.js'
 import {cab} from './taxi.js'
 import {patrolCar,patrolPaint,patrolType} from './patrol.js'
+import {mupoCar,uniform} from './mupo.js'
+import {patrols,uniform as uniformed} from './mupo-rules.js'
 import {group,box,vehicle,ink,white,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {archLot,place as archSite} from './song-arch.js'
@@ -60,6 +62,7 @@ export const nearArch=(tile,b)=>Math.abs(tile.x-archSite.x)<450&&Math.abs(tile.z
 export function* roads(t,heightAt,stolen,fallen,walls,watched){
   const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0
+  const mupoNext=patrols(t.x,t.z) // B1463
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
   for(const line of t.trams){yield;surface.tram(line)}
@@ -121,22 +124,25 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           yield
           if(width<5&&!walk)continue
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
-          const wheels=walk&&mount(seed) // B1393
-          const style=police?{type:patrolType(seed)}:seed%8===2?load(id,width,country(id)):bodywork(id) // B1396
-          const type=style.type,color=police?patrolPaint:style.color??paint[seed%6]
+          // B1463: now and then a MUPO patrol car instead of a plain one, or an officer on foot.
+          const mupo=!walk&&mupoNext.car(seed,police),officer=walk&&mupoNext.foot(seed),look=officer?uniformed(wardrobe(seed)):wardrobe(seed)
+          const wheels=walk&&!officer&&mount(seed) // B1393
+          const style=police?{type:patrolType(seed)}:mupo?{type:'Car'}:seed%8===2?load(id,width,country(id)):bodywork(id) // B1396
+          const type=style.type,color=police||mupo?patrolPaint:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
           // Every fifth plain car is a green Takso, never a patrol car.
-          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed),true):police?patrolCar(t.dynamic,0,0,type):!walk&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
+          const actor=walk?pedestrian(t.dynamic,officer?3:seed%4,look,true):police?patrolCar(t.dynamic,0,0,type):mupo?mupoCar(t.dynamic):!walk&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
           // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
           if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
+          if(officer)uniform(actor)
           // B891: winter traffic wears the slush of the streets, some cars more than others.
           else if(today.season==='winter')mud(actor,type,seed%5/4)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
-          const car={actor,type,police,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&type==='Car'&&seed%5===3}
+          const car={actor,type,police,mupo,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&!mupo&&type==='Car'&&seed%5===3}
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
-          if(walk){t.walkers.push({actor,look:seed%4,profile:wardrobe(seed),id,mount:wheels});if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)}
+          if(walk){t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer});if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)}
           else t.cars.push(car)
           const offset=index++*29,speed=wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.

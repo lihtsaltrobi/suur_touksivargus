@@ -12,6 +12,7 @@ import {rammed} from './fuel.js'
 import * as sound from './sound.js'
 import {cab as taxiCar,green} from './taxi.js'
 import {patrolCar} from './patrol.js'
+import {mupoCar} from './mupo.js'
 import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
 import {mud} from './winter.js'
@@ -60,10 +61,10 @@ export function objects(){
       if(depth>3)continue
       if(!v.sank)G.rides.push(v)
       live.add(v.id)
-      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police){
+      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police||!!parked.get(v.id)?.mupo!==!!v.mupo){
         if(parked.has(v.id))dispose(parked.get(v.id))
-        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):v.police?patrolCar(outside,v.wear,v.tyres,v.type):vehicle(outside,v.type,v.color,v.wear,v.tyres)
-        ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;parked.set(v.id,parking.apply(ride))
+        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):v.police?patrolCar(outside,v.wear,v.tyres,v.type):v.mupo?mupoCar(outside,v.wear,v.tyres):vehicle(outside,v.type,v.color,v.wear,v.tyres)
+        ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
@@ -102,14 +103,14 @@ export function dismount(crash=false,water=false){
   if(skiing(p.ride))return slope.off(crash)
   if(sinking)return
   sinking=water
-  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}}
+  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.mupo&&{mupo:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}}
   const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
   if(water)v.sank=net.now()
   const leave=()=>{
     sinking=false;trip=null
     if(thanks)deed('careful')
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
-    p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power
+    p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
@@ -158,14 +159,14 @@ export function pickup(){
 // the police take notice, twice over for a patrol car.
 export function steal(car){
   const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
-  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true}}
+  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
   net.change({['ride:'+id]:ride},()=>{
     dropPatrol(car)
     town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,G.elapsed)
-    p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police})
+    p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police,mupo:car.mupo||undefined})
     if(car.police)robPatrol(x-Math.cos(a)*2.1,z+Math.sin(a)*2.1)
     else offend(crimes.theft)
-    toast(car.taxi?'Driver thrown out · L for taxi fares':car.police?'Officer thrown out · the police are after you':'Driver thrown out')
+    toast(car.taxi?'Driver thrown out · L for taxi fares':car.police?'Officer thrown out · the police are after you':car.mupo?'MUPO officer thrown out':'Driver thrown out')
   },()=>toast('Could not take the car'))
 }
 let nextReport=0
@@ -298,10 +299,10 @@ onPrompt(180,()=>{
     net.change({['ride:'+v.id]:{...v,wear:0,tyres:0}},()=>{stats.money-=15})
   })
   // B909: made-up makes (parody-names.js), Bolt stays Bolt.
-  if(v)return ask('E',v.taxi?'Drive taxi · L for fares':v.police?'Drive police car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(cars[v.type]?' · '+cars[v.type]:'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
+  if(v)return ask('E',v.taxi?'Drive taxi · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(cars[v.type]?' · '+cars[v.type]:'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
-      p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police})
+      p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
       if(v.type==='Bolt'){p.charge=charged(v,net.now());p.power=power(p.charge)}
     },()=>toast('Ride unavailable'))
   })

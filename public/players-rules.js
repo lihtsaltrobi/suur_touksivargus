@@ -13,7 +13,7 @@ export function doing(q,marker,name=id=>'P'+id){
   if(q.heli)return q.heli.k?'Lendab lennukiga':'Helikopteris'
   if(q.boat)return 'Paadiga'
   if(q.swimming)return 'Ujub'
-  if(q.ride)return q.cab?'Taksojuht':q.patrol?'Politseiautos':cars[q.ride]||'Autoga'
+  if(q.ride)return q.cab?'Taksojuht':q.patrol?'Politseiautos':q.mupo?'MUPO autos':cars[q.ride]||'Autoga'
   if(q.bench)return 'Istub pingil'
   return q.moving?'Jalgsi':'Seisab'
 }

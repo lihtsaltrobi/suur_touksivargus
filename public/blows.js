@@ -59,7 +59,7 @@ function wear(o,more){
   car.wear=wearAfter(car.wear,more)
   if(car.wear<3)return car.wear
   const id='traffic:'+car.id
-  net.change({['ride:'+id]:{type:car.type,id,x:o.at.x,z:o.at.z,a:o.a,wear:3,tyres:car.tyres||0,color:car.taxi?green:car.color,...car.taxi&&{taxi:true},...car.police&&{police:true}}},()=>{
+  net.change({['ride:'+id]:{type:car.type,id,x:o.at.x,z:o.at.z,a:o.a,wear:3,tyres:car.tyres||0,color:car.taxi?green:car.color,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}},()=>{
     dropPatrol(car);town.steal(car.id);net.emit({stolen:car.id});bang(o.at)
   },()=>{car.wear=2.9})
   return 3
