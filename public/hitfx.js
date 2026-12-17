@@ -22,8 +22,8 @@ onSetup(()=>{
     if(b){choose(b.dataset.hitfx);toast('Tabamusefektid: '+labels[level])}
   })
   document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
-    const panel=document.querySelector('#panel[open] section')
-    if(panel?.firstChild?.textContent==='Controls'&&!panel.querySelector('.hitfx'))panel.insertAdjacentHTML('beforeend',row())
+    const box=document.querySelector('#panel[open] #controlsSettings') // B1076: the settings row of the H panel
+    if(box&&!box.querySelector('.hitfx'))box.insertAdjacentHTML('beforeend',row())
     mark()
   }))
 })

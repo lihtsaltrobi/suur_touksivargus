@@ -1,0 +1,139 @@
+// B1076: every key, mouse and touch control in one table. The H panel (controls.js) draws the
+// keyboard and the grouped list from it, so a new feature adds one line here.
+// keys: KeyboardEvent.code values ('Shift' stands for both Shift keys), or a plain word for the
+// mouse; short: the word on the key cap, one per key or one for all; where: when it applies;
+// spot: an E that only works at one place, listed apart so the E key stays readable.
+export const groups=[
+  {name:'Liikumine',color:'#4fa3ff'},
+  {name:'Sõidukid',color:'#3fcf8e'},
+  {name:'Võitlus',color:'#ff6b5e'},
+  {name:'Suhtlus',color:'#c58bff'},
+  {name:'Kaart ja telefon',color:'#ffd21f'},
+  {name:'Muu',color:'#5fd8d0'}
+]
+const L='Liikumine',S='Sõidukid',V='Võitlus',U='Suhtlus',K='Kaart ja telefon',M='Muu'
+const digits=(a,b)=>Array.from({length:b-a+1},(_,i)=>'Digit'+(a+i))
+export const bindings=[
+  // Liikumine
+  {keys:['KeyW','KeyA','KeyS','KeyD'],short:['edasi','vasakule','taha','paremale'],group:L,where:'jalgsi',text:'Kõnni. Kaks kiiret A, D või S vajutust teevad põike.'},
+  {keys:['Shift'],short:'jookse',group:L,where:'jalgsi',text:'Jookse. Kohv ja energiajook teevad jooksu kiiremaks.'},
+  {keys:['Space'],short:'hüppa',group:L,where:'jalgsi',text:'Hüppa. Seina ees hoia all, et katusele ronida; lase lahti ja vajuta uuesti seinahüppeks.'},
+  {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],short:'vaata',group:L,where:'ilma hiireta',text:'Pööra ja vaata ringi, kui hiir pole mängu küljes.'},
+  {keys:['KeyG'],short:'kuku',group:L,where:'jalgsi linnas',text:'Kuku pikali ja tõuse uuesti.'},
+  {keys:['Hiir'],group:L,where:'kõikjal',text:'Klõpsa mängu, et hiir kinni püüda, siis liiguta vaatamiseks. Ilma püüdmata lohista.'},
+  {keys:['Escape'],short:'vabasta',group:L,where:'kõikjal',text:'Vabasta hiir. Sulgeb ka akna, vestluse ja telefoni.'},
+  // Sõidukid
+  {keys:['KeyE'],short:'kasuta',group:S,where:'kõikjal',text:'Istu peale, astu maha, sõida teise mängija sõidukis kaasa, astu markerisse, räägi jalakäijaga. Kollane vihje ütleb, mida E parasjagu teeb.'},
+  {keys:['KeyW','KeyS','KeyA','KeyD'],group:S,where:'sõidukis',text:'W gaas, S pidur ja tagurpidi, A ja D rool. Hiir vaatab ringi.'},
+  {keys:['Space'],group:S,where:'sõidukis',text:'Käsipidur: tagarattad lukku, autoga triiv.'},
+  {keys:['KeyU'],short:'turbo',group:S,where:'Turbo 62 boksis',text:'Osta autole 35% kiirem kiirendus €75 eest.'},
+  {keys:['KeyL'],short:'takso',group:S,where:'varastatud Taksos',text:'Alusta või lõpeta taksotööd: peata lehvitava jalakäija juures ja vii ta kollase nööpnõela juurde.'},
+  {keys:['KeyE'],group:S,where:'peatuses',text:'Mine bussi, trolli või trammi peale ja vali, kus maha minna. E sõidu ajal väljub järgmises peatuses.'},
+  {keys:['KeyT'],group:S,where:'bussis',text:'Vali sihtpeatus uuesti.'},
+  {keys:['KeyK'],group:S,where:'bussis',text:'Kiirkeri sihtpeatusse.'},
+  {keys:digits(1,9),group:S,where:'peatuste nimekirjas',text:'Vali peatus numbriga.'},
+  {keys:['KeyC'],group:S,where:'Kiirtigu bussis',text:'Aknakoht või vaade väljast.'},
+  {keys:['KeyE','KeyX'],group:S,where:'tellitud taksos',text:'Välju enne kohale jõudmist, makstes läbitud maa eest.'},
+  {keys:['KeyW','KeyS','KeyA','KeyD','KeyE'],group:S,where:'paadis',text:'W ja S gaas, A ja D tüür, E astub kai või ranna ääres maha.'},
+  {keys:['KeyW','KeyS','KeyA','KeyD','Space','Shift','KeyE'],group:S,where:'kopteris',text:'W ja S kalle, A ja D pööre, Space üles, Shift alla. Maandu aeglaselt, siis E väljub.'},
+  {keys:['KeyE','KeyA','KeyD','KeyS','KeyW','Space','KeyX'],group:S,where:'suusamäel',text:'E laenutab onnist suusad või lumelaua ja viib tõstukiga üles. A ja D kurv, S pidur, W uisutab tasasel, Space hüppab, X võtab suusad ära.'},
+  // Võitlus
+  {keys:['Vasak klõps'],group:V,where:'linnas',text:'Tulista. Rusikatega löö. Kohe pärast tõrjet: Nokauthaak.'},
+  {keys:['Parem nupp'],group:V,where:'jalgsi',text:'Hoia, et sihtida: kaamera tuleb lähemale ja lask läheb täpselt risti. Rusikatega jalahoop.'},
+  {keys:['Ratas'],group:V,where:'linnas',text:'Vaheta relva.'},
+  {keys:digits(1,4),short:['püstol','automaat','haavel','snaiper'],group:V,where:'linnas',text:'Püstol, automaat, haavlipüss või snaiperipüss. Osta relvapoest Ringraja ja haigla vahel.'},
+  {keys:['Digit0','KeyB'],short:['rusikad','rusikad'],group:V,where:'linnas',text:'0 võtab rusikad, B vahetab rusikate ja relva vahel.'},
+  {keys:['KeyK'],short:'jalahoop',group:V,where:'rusikatega',text:'Jalahoop.'},
+  {keys:['KeyZ'],short:'kaitse',group:V,where:'jalgsi',text:'Hoia, et kaitsta. Vajuta just enne lööki, et tõrjuda.'},
+  {keys:['Digit9'],short:'erilöök',group:V,where:'rusikatega',text:'Tuulerattalöök: kolm tabavat lööki laevad selle.'},
+  {keys:['KeyR'],short:'padrunid',group:V,where:'kõikjal',text:'Osta käesolevale relvale 30 padrunit €10 eest.'},
+  {keys:['KeyQ'],short:'granaat',group:V,where:'linnas',text:'Viska granaat (kuni viis, relvapoest). Plahvatab 2,2 s pärast.'},
+  {keys:['Digit5'],short:'mullid',group:V,where:'jalgsi linnas',text:'Mullibazooka: konfetti lööb teised pikali, laeb 8 s.'},
+  {keys:['Digit6'],short:'droon',group:V,where:'jalgsi linnas',text:'Lennuta drooni (relvapoest).'},
+  {keys:['KeyW','KeyA','KeyS','KeyD','Space','Shift','KeyZ','KeyQ','Digit6','KeyX'],group:V,where:'droon lendab',text:'WASD lendab, Space üles, Shift või Z alla, klõps või Q heidab pommi punasele ringile, 6 või X kutsub tagasi.'},
+  {keys:['KeyP'],short:'rahu',group:V,where:'linnas',text:'Rahulik režiim sisse või välja. 5 s loendus katkeb, kui tulistatakse.'},
+  // Suhtlus
+  {keys:['Enter'],short:'vestlus',group:U,where:'kõikjal',text:'Vestle lähedal olevate mängijatega. Enter saadab, Esc sulgeb.'},
+  {keys:['KeyE',...digits(1,3)],group:U,where:'jalakäija juures',text:'E alustab juttu, 1–3 valib vastuse. Eemaldu 4 m, et lõpetada.'},
+  {keys:['KeyT'],short:'grafiti',group:U,where:'seina ees',text:'Kirjuta seinale grafitit, vali värv, Enter pihustab, Esc tühistab.'},
+  {keys:['Digit7'],short:'lemmik',group:U,where:'linnas',text:'Jaluta oma kassi või koera. Võta loom Varjupaigast kontori kõrval.'},
+  // Kaart ja telefon
+  {keys:['KeyM'],short:'kaart',group:K,where:'kõikjal',text:'Kaart: sihtkoht, minimängud ja kohad. Klõps nimekirjas tsentreerib kaardi.'},
+  {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Equal','Minus'],group:K,where:'kaardil',text:'Nooled liigutavad, + ja − suumivad (ka ratas, näpuga või nuppudega).'},
+  {keys:['KeyT'],group:K,where:'kaardil',text:'Telli takso kaardile pandud nööpnõela juurde. T tühistab ka ootava takso.'},
+  {keys:['Equal','Minus'],short:['suumi','suumi'],group:K,where:'väike kaart',text:'Suumi väikest kaarti kõndides või sõites.'},
+  {keys:['KeyO'],short:'telefon',group:K,where:'kõikjal',text:'Telefon: tasuta sõnumid, Kaamera ja Pildisein. Esc läheb tagasi, O sulgeb.'},
+  {keys:digits(1,9),group:K,where:'telefoni avalehel',text:'Ava rakendus numbriga.'},
+  {keys:['KeyI'],short:'näitajad',group:K,where:'kõikjal',text:'Statistika ja maine: mis aitas, mis kahjustas ja kes sind pikali lööb.'},
+  {keys:['KeyH'],short:'juhtimine',group:K,where:'kõikjal',text:'See aken.'},
+  {keys:['KeyC'],short:'riided',group:K,where:'kodus või Riidepoes',text:'Vaheta riideid. Kinnita salvestab, Loobu jätab vanad.'},
+  // Muu
+  {keys:['KeyV'],short:'heli',group:M,where:'kõikjal',text:'Heli sisse või välja.'},
+  {keys:['KeyN'],short:'muusika',group:M,where:'kõikjal',text:'Muusika: chill house, hard rock, klassika või väljas.'},
+  {keys:['KeyX'],short:'lahku',group:M,where:'kõikjal',text:'Lahku minimängust, katkesta kulleritöö, linnajooks, poeskäik või kontoritöö.'},
+  {keys:['KeyF'],short:'kast',group:M,where:'jalgsi',text:'Võta kast või pane see ette maha. Sihi teisele kastile, et laduda.'},
+  {keys:['KeyJ'],short:'kuller',group:M,where:'linnas',text:'Võta kulleritöö, korja ja vii kohale kollase rombi juures.'},
+  {keys:['KeyY'],short:'õhuabi',group:M,where:'kui raadio on käes',text:'Kutsu päästekopter.'},
+  {keys:['KeyU'],group:M,where:'abistamisülesandel',text:'Loobu ülesandest.'},
+  {keys:['Digit8'],short:'kiikar',group:M,where:'linnas ja paadis',text:'Kiikar. Paadis ka B.'},
+  {keys:['KeyB','KeyR','Delete','KeyZ','KeyQ','KeyE','Escape'],short:[null,null,'kustuta'],group:M,where:'Korter',text:'B kujundusvaade: klõps paneb, lohistus liigutab, R pöörab, Del kustutab, Z võtab tagasi, Q ja E pööravad vaadet, Esc või B tagasi kõndima.'},
+  {keys:['KeyF','KeyE'],group:M,where:'Klotsisõda',text:'F haarab või laseb klotsi lahti, E lükkab.'},
+  {keys:['KeyF','KeyE','KeyT','KeyQ'],group:M,where:'Pokker',text:'F kontrolli või maksa, E tõsta (või istu lauda), T muuda tõstu suurust, Q loobu.'},
+  {keys:['KeyF','KeyQ','KeyA','KeyD'],group:M,where:'Jääkeegel',text:'Hoia F ja lase lahti viskeks, Q keerutus, A ja D siht.'},
+  {keys:['KeyF'],group:M,where:'Viis miinust',text:'Hoia F, et jõudu koguda, lase lahti.'},
+  {keys:['Space','KeyQ','KeyF','KeyA','KeyD'],group:M,where:'Rulahoov',text:'Space hüppab, õhus Q kickflip ja F 360 shove-it, A ja D pööravad.'},
+  {keys:['KeyF'],group:M,where:'Tehvandi K90',text:'F hoovõtt ja äratõuge.'},
+  {keys:[...digits(1,4),'KeyF','KeyT'],group:M,where:'Jõusaal',text:'1–4 valib harjutuse, hoia F tõstmiseks, T jätab trenniriided linnas selga.'},
+  {keys:[...digits(1,8),'KeyF'],group:M,where:'Prooviruum',text:'1–8 mängi noote, F lahku pillist.'},
+  {keys:[...digits(1,4),'KeyF'],group:M,where:'Laulupidu',text:'1–4 laula noote, F lahku.'},
+  {keys:digits(1,4),group:M,where:'Värvitehas',text:'Sorteeri klotsid 1–4.'},
+  {keys:['KeyF'],group:M,where:'Elva hiphopifestival',text:'Löö rütmi.'},
+  {keys:['KeyG',...digits(1,3)],group:M,where:'Triinu baar',text:'G tantsi, 1–3 tantsuliigutused, E leti juures ostab joogi.'},
+  {keys:['KeyG'],group:M,where:'Tõukside Liidu kontor',text:'Tee pilti.'},
+  // E at one place: shown apart, under "E kohtades".
+  {keys:['KeyE'],spot:true,where:'kohvikus, restoranis, pubis',text:'Seapraad hapukapsaga €9, +35 elu.'},
+  {keys:['KeyE'],spot:true,where:'sinine koolimarker',text:'Viktoriin: viis õiget annab 10% kiirema jooksu.'},
+  {keys:['KeyE'],spot:true,where:'kontori arvuti',text:'Programmeerimistöö: vali õige rida, käivita testid, anna pilet üle.'},
+  {keys:['KeyE'],spot:true,where:'kontori külmik',text:'Poeskäik Toidupoodi Kupee tänaval.'},
+  {keys:['KeyE'],spot:true,where:'roosa kaar Toompuiesteel',text:'Linnajooks: start iga täisminut.'},
+  {keys:['KeyE'],spot:true,where:'Balti jaam ja jaamad',text:'Rongiga teise linna või suusamäele.'},
+  {keys:['KeyE'],spot:true,where:'Paadisadam',text:'Vali Kalapaat või Jaht. Kai kiikar.'},
+  {keys:['KeyE'],spot:true,where:'Korteri uks kontoris',text:'Oma korter, võti €75.'},
+  {keys:['KeyE'],spot:true,where:'Juuksur 62 tool',text:'Uus soeng ja värv tasuta.'},
+  {keys:['KeyE'],spot:true,where:'Varjupaik',text:'Võta kass või koer.'},
+  {keys:['KeyE'],spot:true,where:'jõululaat Raekoja platsil',text:'Glögi ja toit (20. nov – 7. jaan).'},
+  {keys:['KeyE'],spot:true,where:'Ehitusplats Raplas',text:'Krunt €50, puud ja maja ehitus.'},
+  {keys:['KeyE'],spot:true,where:'Rasmus Rändpill',text:'Jootraha €1–5.'},
+  {keys:['KeyE'],spot:true,where:'romu kõrval',text:'Remont €15.'},
+  {keys:['KeyE'],spot:true,where:'„?” inimene tänaval',text:'Abistamisülesanne.'}
+]
+// On a touchscreen there are no keys: these are the on-screen controls.
+export const touch=[
+  ['Vasak pöial','Juhtkang tuleb sinna, kuhu puudutad: kerge lükkamine kõnnib, ääreni jookseb. Sõidukis üles gaas, alla pidur, küljed rool.'],
+  ['Parem pool','Lohista, et ringi vaadata.'],
+  ['Tuli','Tulista, hoia automaadiga. Rusikatega löök.'],
+  ['Hüppa','Hoia, et seinale ronida. Sõidukis käsipidur.'],
+  ['Sihi','Puuduta sihtimiseks ja uuesti lõpetamiseks. Rusikatega jalahoop.'],
+  ['Relv, ✊','Vaheta relva või võta rusikad.'],
+  ['Kollane nupp','Teeb, mida vihje ütleb, näiteks E Sõida.'],
+  ['Väikesed nupud','6 droon, J kuller, L takso, Q granaat, R padrunid, Z kaitse ja minimängu klahvid, kui need sobivad.'],
+  ['Välju, Lahku','Sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
+  ['Kaardi all','Kaart, Vaade, Abi, Telefon ja Heli.'],
+  ['Ainult klaviatuur','P rahu, G kukkumine, N muusika ja nooleklahvid.']
+]
+// What a key code looks like on a chip in the list.
+const names={Space:'Space',Shift:'Shift',Enter:'Enter',Escape:'Esc',Delete:'Del',Equal:'+',Minus:'−',
+  ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
+export const keyName=c=>names[c]||c.replace(/^(Key|Digit)/,'')
+// The labels per key code, first binding first: the key cap shows the first short word.
+export function byKey(){
+  const m=new Map()
+  for(const b of bindings)b.keys.forEach((k,i)=>{
+    const short=Array.isArray(b.short)?b.short[i]:b.short
+    if(!m.has(k))m.set(k,{short:null,group:null,list:[]})
+    const e=m.get(k)
+    if(short&&!e.short){e.short=short;e.group=b.group}
+    e.list.push(b)
+  })
+  return m
+}

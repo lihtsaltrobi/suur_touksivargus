@@ -360,3 +360,27 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 .touch #chatButton{display:block;position:absolute;z-index:2;top:46px;left:calc(max(10px,env(safe-area-inset-left)) + 112px);width:42px;height:42px;border-radius:50%;padding:0;font-size:20px;background:#152032ed;border:2px solid #75ffec55}
 .touch #chat{top:96px;bottom:auto;left:calc(max(10px,env(safe-area-inset-left)) + 112px);width:min(360px,calc(100vw - 260px));font-size:12px}
 @media(max-width:760px){#chat{bottom:calc(var(--pad) + 122px + 30px)}}
+/* B1076: the H panel, a keyboard plus a grouped list (controls.js). */
+#panel:has(#controls){width:min(1000px,96vw);padding:22px 24px}
+#controls{--k:#26344b}
+#controlsSettings{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-bottom:6px}#controlsSettings p{margin:0;font-size:13px}#controlsSettings .hitfx button{margin:0 2px;padding:3px 9px;font-size:13px}
+#controls details.ctlSect{margin:8px 0}#controls summary{cursor:pointer;font-weight:800;color:var(--gold);font-size:15px;margin-bottom:6px}
+.kb{display:flex;flex-direction:column;gap:4px;user-select:none}
+.kbRow{display:flex;gap:4px}.kbCol{display:flex;flex-direction:column;gap:2px;min-width:0}
+.key{flex:1 1 0;min-width:0;height:48px;margin:0;padding:3px 3px 4px 5px;border:0;border-radius:7px;background:var(--k);color:#8796ad;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font:800 15px DM,Arial;text-align:left;cursor:default;box-shadow:0 2px #0a1220}
+.key.half{height:23px;padding:1px 5px;justify-content:center;font-size:13px}.key.half small{display:none}
+.key.on{background:color-mix(in srgb,var(--c) 26%,var(--k));color:white;box-shadow:inset 0 -3px var(--c),0 2px #0a1220;cursor:pointer}
+.key.on.half{box-shadow:inset 0 -2px var(--c)}
+.key small{font:700 10.5px/1.1 DM,Arial;letter-spacing:-.01em;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.key.sel,.key.on:hover{outline:2px solid var(--c);outline-offset:1px}
+.kbTip{min-height:44px;margin:8px 0 4px;padding:7px 10px;border-radius:10px;background:#ffffff12;font-size:13px;line-height:1.45}
+.kbTip b{margin-right:8px;color:var(--gold);font-size:15px}.kbTip>span{display:block}.kbTip .where,.ctlList .where{display:inline;font-weight:800;color:#9fd0ff;margin-right:6px}
+.kbLegend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0;font-size:12px}.kbLegend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+.ctlGroups{columns:2 340px;column-gap:22px;margin-top:6px}
+.ctlGroup{break-inside:avoid;margin:0 0 12px}.ctlGroup h3{margin:0 0 4px;font-size:15px;color:var(--c);border-bottom:2px solid var(--c);padding-bottom:2px}
+.ctlList{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.4}
+.ctlList li{display:grid;grid-template-columns:116px 1fr;gap:8px;padding:3px 0;border-bottom:1px solid #ffffff10}
+.ctlList .chips{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}.ctlList kbd{font-size:12px;min-width:18px;padding:1px 5px;margin:0;box-shadow:0 1px #acb6bd}
+.touchList li{grid-template-columns:110px 1fr}.touchList b{color:var(--gold)}
+.ctlNote{font-size:12px;opacity:.8;margin:6px 0 0}
+@media(max-width:699px){#panel:has(#controls){padding:16px 12px}.key{height:30px;padding:2px;font-size:11px;align-items:center;justify-content:center;border-radius:5px}.key small{display:none}.kbRow{gap:2px}.kb{gap:2px}.key.half{height:14px;font-size:9px;padding:0}.ctlList li{grid-template-columns:96px 1fr}.touchList li{grid-template-columns:96px 1fr}}
