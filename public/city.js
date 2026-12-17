@@ -2,7 +2,7 @@ import {stepNpc,poseDue} from './npc-motion.js'
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
-import {clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
+import {nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,road,pavement,datum} from './streets.js'
 import {prepare} from './grades.js'
@@ -427,6 +427,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=5,320,speed),planned=-1
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,seen=0,dt=0
           const bump=car.bump={x:0,z:0}
+          const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
           const rec=walk&&t.walkers.at(-1)
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
@@ -455,10 +456,12 @@ function* roads(t,heightAt,stolen,fallen,walls){
             }
             if(!walk&&last!==null){
               dt=Math.max(0,time-last)
-              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,type==='Van',obstacles,calm.pushing(time))
+              const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
+              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,type==='Van',near,calm.pushing(time))
               calm.stand(time,dt,gap)
               const round=lane&&around.aim(dt,lane,yaw,aside,gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead))
-              const to=round??(lane?sidestep(lane,yaw,obstacles):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
+              const to=round??(lane?sidestep(lane,yaw,near):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
+              neighbors.length=0
               aside+=drift
               car.speed=travelSpeed(car.speed,dt,gap)
               // Pulling out round something it nearly touches: a crawl while it turns out.

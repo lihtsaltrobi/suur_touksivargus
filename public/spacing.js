@@ -1,3 +1,13 @@
+// Clearance and sidestep both ignore everything beyond 14 m on either axis.
+// The car can be displaced from its lane. Keep both windows, in the original order.
+export function nearbyTraffic(obstacles,car,lane,out){
+  const left=Math.min(car.x,lane.x)-14,right=Math.max(car.x,lane.x)+14
+  const top=Math.min(car.z,lane.z)-14,bottom=Math.max(car.z,lane.z)+14
+  out.length=0
+  for(const p of obstacles)if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom)out.push(p)
+  return out
+}
+
 // Return a safe distance along the current lane, measured from the bumper.
 // Only obstacles on the same road level and ahead of us count.
 // pushing (patience below): crossing and oncoming traffic is let be, but never a player, a pedestrian or

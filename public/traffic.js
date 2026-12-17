@@ -315,10 +315,19 @@ export function sampler(points,speed,turnSpeed=speed*.45){
     edges.push({a,len,dx,dz,secs,at:total});total+=secs
   }
   const count=edges.length,blend=2.2
+  let i=0
   return {seconds:total,at(time){
     const t=((time%total)+total)%total
-    let i=0
-    while(i<count-1&&t>=edges[i].at+edges[i].secs)i++
+    // Most frames stay on the same edge. Seek by time after a wrap or a jump.
+    if(t<edges[i].at||i+1<count&&t>=edges[i+1].at){
+      let lo=0,hi=count
+      while(lo+1<hi){
+        const mid=(lo+hi)>>1
+        if(edges[mid].at<=t)lo=mid
+        else hi=mid
+      }
+      i=lo
+    }
     const e=edges[i],d=Math.min(e.len,(t-e.at)/e.secs*e.len)
     // Near a vertex the heading is halfway between the two edges and eases
     // to this edge's own direction over the blend distance or half the edge.
