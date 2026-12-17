@@ -90,3 +90,40 @@ test('a walker goes round a house by the other pavement and turns back at a wall
   const start=box(-5,10,-50,50),late=walkerPath(legs,0,start);check(late,start);assert.ok(Math.min(...late.map(q=>q[0]))>10&&Math.max(...late.map(q=>q[0]))>79)
   assert.equal(walkerPath(legs,0,()=>true),null)
 })
+
+// B1043: no U-turns in the middle of a street.
+import {drive,ring,turnPoint} from '../public/traffic.js'
+function uTurnsOf(path){
+  // Spots where the heading has turned around within a few metres of driving.
+  const out=[];let prev=path.at(0)
+  for(let t=.5;t<=path.seconds;t+=.5){
+    const cur=path.at(t)
+    if(turnOf(cur.heading,prev.heading)>2.6)out.push([cur.x,cur.z])
+    prev=cur
+  }
+  return out
+}
+test('a car on a block drives round it instead of turning back (B1043)',()=>{
+  // A 100 m block with a long street going on from one corner.
+  const block=[{line:[[0,0],[50,0],[100,0],[100,100],[0,100],[0,0]],width:7},{line:[[100,0],[400,0]],width:7}]
+  const nodes=network(block),first=edgeBetween(nodes,[0,0],[50,0])
+  for(let seed=0;seed<6;seed++){
+    const legs=walk(nodes,first,[0,0],seed,carFits,320),loop=ring(nodes,legs,carFits)
+    assert.ok(loop,'loop for seed '+seed)
+    assert.equal(key(loop.at(-1).to),'0,0')
+    const path=drive(nodes,first,[0,0],seed,carFits,320,speed)
+    assert.deepEqual(uTurnsOf(path),[],'seed '+seed)
+    assertSmooth(path)
+  }
+})
+test('with no loop a car turns back at a junction or a dead end, not between pieces of a street (B1043)',()=>{
+  // A street drawn in many short pieces with a side street halfway and a dead end.
+  const line=Array.from({length:21},(_,i)=>[i*30,0])
+  const nodes=network([{line,width:7},{line:[[300,0],[300,80]],width:7}])
+  const legs=walk(nodes,edgeBetween(nodes,[0,0],[30,0]),[0,0],0,carFits,200)
+  const end=turnPoint(nodes,legs,carFits).at(-1).to
+  assert.ok((nodes.get(key(end))||[]).length!==2,'turned at '+end)
+  const path=drive(nodes,edgeBetween(nodes,[0,0],[30,0]),[0,0],1,carFits,200,speed)
+  for(const [x] of uTurnsOf(path))assert.ok(x<5||Math.abs(x-300)<8||x>595,'U-turn at '+x)
+})
+const key=([x,z])=>x+','+z

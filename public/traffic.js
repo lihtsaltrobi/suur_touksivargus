@@ -87,13 +87,35 @@ function uturn(leg,lane){
   return points
 }
 
+// B1043: the lane along each leg as [start,end]. Where one leg turns into the next, both lanes end at
+// the point where they cross, so a car turning right does not overshoot the corner and come back to it.
+function inLane(legs,off,closed=false){
+  const ends=legs.map(l=>[beside(l,0,off(l)),beside(l,l.len,off(l))])
+  for(let i=0;i<ends.length-(closed?0:1);i++){
+    const j=(i+1)%ends.length,p=meet(ends[i],ends[j])
+    if(p&&j!==i){ends[i][1]=p;ends[j][0]=p}
+  }
+  return ends
+}
+// Where two lanes cross, if it is close to where they end and start.
+function meet([a,b],[c,d]){
+  const ux=b[0]-a[0],uz=b[1]-a[1],vx=d[0]-c[0],vz=d[1]-c[1],lu=Math.hypot(ux,uz),lv=Math.hypot(vx,vz)
+  if(lu<1e-6||lv<1e-6)return null
+  const cross=ux*vz-uz*vx
+  // Straight on or turning right back: keep both ends as they are.
+  if(Math.abs(cross)/lu/lv<.05||(ux*vx+uz*vz)/lu/lv<-.8)return null
+  const f=((c[0]-a[0])*vz-(c[1]-a[1])*vx)/cross,g=((c[0]-a[0])*uz-(c[1]-a[1])*ux)/cross
+  const p=[a[0]+ux*f,a[1]+uz*f]
+  if(f<.05||g>.95||Math.hypot(p[0]-b[0],p[1]-b[1])>8)return null
+  return p
+}
 // The closed path of one car: out on the right lane, a half circle at the far
 // end, back on the other lane and a half circle home.
 export function carPath(legs,lane){
   const back=legs.map(reverse).reverse(),points=[]
-  for(const leg of legs)points.push(beside(leg,0,lane),beside(leg,leg.len,lane))
+  points.push(...inLane(legs,()=>lane).flat())
   points.push(...uturn(legs.at(-1),lane))
-  for(const leg of back)points.push(beside(leg,0,lane),beside(leg,leg.len,lane))
+  points.push(...inLane(back,()=>lane).flat())
   points.push(...uturn(back.at(-1),lane))
   points.push(points[0])
   return points
@@ -162,6 +184,36 @@ export function circuit(nodes,legs,fit){
   }
   return null
 }
+// B1043: a loop instead of turning back mid-street. From a junction on the way out, the shortest way home
+// over other streets than the ones driven out, so the car comes round the block and rejoins its first street
+// without a U-turn. Tries the last few junctions, latest first. null when no such loop is near.
+export function ring(nodes,legs,fit,limit=900){
+  const start=legs[0].from
+  for(let n=legs.length,tries=0;n>0&&tries<4;n--){
+    if((nodes.get(key(legs[n-1].to))||[]).filter(fit).length<3)continue
+    tries++
+    const used=new Set(legs.slice(0,n).map(l=>edgeBetween(nodes,l.from,l.to)))
+    const home=wayHome(nodes,legs[n-1].to,start,e=>fit(e)&&!used.has(e),limit)
+    if(home?.length&&!home.some(l=>l.link))return [...legs.slice(0,n),...home]
+  }
+  return null
+}
+// Where a trip with no loop turns back: at a junction or a real dead end, never between two pieces of
+// one street. The trip first carries on to the end of the street it is on, up to 400 m more, else it is
+// cut back to its last junction.
+export function turnPoint(nodes,legs,fit){
+  const ways=at=>(nodes.get(key(at))||[]).filter(fit),out=[...legs]
+  for(let more=0;more<400;){
+    const last=out.at(-1),here=ways(last.to)
+    if(here.length!==2)return out
+    const edge=edgeBetween(nodes,last.from,last.to),next=here.find(e=>e!==edge)
+    if(!next)return out
+    const to=key(next.a)===key(last.to)?next.b:next.a
+    out.push({from:last.to,to,width:next.width,len:next.len,oneway:next.oneway,lanes:next.lanes});more+=next.len
+  }
+  for(let n=legs.length;n>1;n--)if(ways(legs[n-1].to).length!==2)return legs.slice(0,n)
+  return legs
+}
 // Half circle from p to q that bulges the way the car was heading.
 function swing(p,q,dx,dz){
   const mx=(p[0]+q[0])/2,mz=(p[1]+q[1])/2,r=Math.hypot(q[0]-p[0],q[1]-p[1])/2,points=[]
@@ -171,9 +223,9 @@ function swing(p,q,dx,dz){
 // The closed path of a circuit, each leg in the car's own lane. A leg straight back along the same
 // street and a link to the other carriageway are turned in a half circle.
 export function circuitPath(legs,pick){
-  const real=legs.filter(l=>!l.link&&l.len>.1),points=[]
+  const real=legs.filter(l=>!l.link&&l.len>.1),points=[],off=l=>laneOffset(l,pick),ends=inLane(real,off,true)
   real.forEach((leg,i)=>{
-    const next=real[(i+1)%real.length],a=beside(leg,0,laneOffset(leg,pick)),b=beside(leg,leg.len,laneOffset(leg,pick))
+    const next=real[(i+1)%real.length],[a,b]=ends[i]
     points.push(a,b)
     const {dx,dz}=unit(leg.from,leg.to),n=unit(next.from,next.to)
     if(dx*n.dx+dz*n.dz<-.8)points.push(...swing(b,beside(next,0,laneOffset(next,pick)),dx,dz))
@@ -187,7 +239,10 @@ export function circuitPath(legs,pick){
 export function drive(nodes,first,from,seed,fit,maxLength,speed){
   const pick=seed*7+3>>2,plain=walk(nodes,first,from,seed,fit,maxLength)
   const there=legs=>legs.some(l=>lanesOf(l)>1)?circuitPath([...legs,...legs.map(reverse).reverse()],pick):carPath(legs,1.52)
-  if(!plain.some(l=>l.oneway))return sampler(there(plain),speed)
+  if(!plain.some(l=>l.oneway)){
+    const loop=ring(nodes,plain,e=>fit(e)&&!e.oneway)
+    return sampler(loop?circuitPath(loop,pick):there(turnPoint(nodes,plain,e=>fit(e)&&!e.oneway)),speed)
+  }
   const legs=outward(nodes,first,from,seed,fit,maxLength),round=circuit(nodes,legs,fit)
   if(round)return sampler(circuitPath(round,pick),speed)
   if(!first.oneway)return sampler(there(walk(nodes,first,from,seed,e=>fit(e)&&!e.oneway,maxLength)),speed)
