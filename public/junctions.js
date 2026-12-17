@@ -1,0 +1,72 @@
+// B957: where carriageways cross. Their strips lie in one plane there, so winter ruts and kerb banks
+// of each road fought through the other's. A junction is a point where three or more carriageway
+// arms meet; r is how far from it the strips overlap, so the winter look can fade to plain slush there,
+// and ways the carriageways that meet in it.
+const cell=12
+// ways: [{line:[[x,z]...],width}], only carriageways (width > 3) count. within(x,z) limits the search.
+export function junctions(ways,within=()=>true){
+  const roads=ways.filter(w=>w.width>3&&w.line.length>1),grid=new Map()
+  const put=(key,v)=>{if(!grid.has(key))grid.set(key,[]);grid.get(key).push(v)}
+  roads.forEach((w,n)=>{
+    for(let k=1;k<w.line.length;k++){
+      const [x,z]=w.line[k-1],[u,v]=w.line[k],seen=new Set()
+      for(let i=Math.floor(Math.min(x,u)/cell-.1);i<=Math.floor(Math.max(x,u)/cell+.1);i++)
+        for(let j=Math.floor(Math.min(z,v)/cell-.1);j<=Math.floor(Math.max(z,v)/cell+.1);j++)
+          if(!seen.has(i+','+j)){seen.add(i+','+j);put(i+','+j,[n,k])}
+    }
+  })
+  const out=[],done=new Set()
+  for(const w of roads)for(const [px,pz] of w.line){
+    const key=Math.round(px)+','+Math.round(pz)
+    if(done.has(key)||!within(px,pz))continue
+    done.add(key)
+    const arms=[],meet=new Set(),add=(dx,dz,width)=>{
+      const len=Math.hypot(dx,dz)
+      if(len<.05)return
+      dx/=len;dz/=len
+      // Two OSM ways drawn on top of each other are one arm.
+      const same=arms.find(a=>a.dx*dx+a.dz*dz>.98)
+      if(same)same.width=Math.max(same.width,width);else arms.push({dx,dz,width})
+    }
+    const byWay=new Map()
+    for(const [n,k] of grid.get(Math.floor(px/cell)+','+Math.floor(pz/cell))||[]){if(!byWay.has(n))byWay.set(n,new Set());byWay.get(n).add(k)}
+    for(const [n,ks] of byWay){
+      const {line,width}=roads[n]
+      // The arms of one way at the point: towards both neighbours of a vertex, or both ways along a segment.
+      const at=line.findIndex(([x,z])=>Math.hypot(x-px,z-pz)<.5)
+      if(at>=0){
+        if(at>0)add(line[at-1][0]-px,line[at-1][1]-pz,width)
+        if(at<line.length-1)add(line[at+1][0]-px,line[at+1][1]-pz,width)
+        meet.add(roads[n]);continue
+      }
+      for(const k of ks){
+        const [x,z]=line[k-1],[u,v]=line[k],dx=u-x,dz=v-z,len2=dx*dx+dz*dz
+        const f=((px-x)*dx+(pz-z)*dz)/len2
+        if(f<=0||f>=1||Math.hypot(x+dx*f-px,z+dz*f-pz)>.5)continue
+        add(dx,dz,width);add(-dx,-dz,width);meet.add(roads[n]);break
+      }
+    }
+    if(arms.length<3)continue
+    // Each arm fades as far as another, non-opposite arm still overlaps it: where the two kerbs part,
+    // half the other's width over the sine plus, on an acute fork, its own half width over the tangent.
+    // The junction is drawn as one round patch out to the furthest such reach.
+    let r=0
+    for(const a of arms)for(const b of arms){
+      const dot=a.dx*b.dx+a.dz*b.dz,sin=Math.max(Math.abs(a.dx*b.dz-a.dz*b.dx),.4)
+      if(a!==b&&dot>-.9)r=Math.max(r,b.width/2/sin+(dot>0?a.width/2*dot/sin:0))
+    }
+    out.push({x:px,z:pz,r:Math.min(r+.5,9),ways:meet})
+  }
+  // A way that carries on from a member inside the patch belongs to it too, or its ruts end in a hard line.
+  const ends=new Map(),end=([x,z])=>Math.round(x*2)+','+Math.round(z*2)
+  for(const w of roads)for(const p of [w.line[0],w.line.at(-1)]){if(!ends.has(end(p)))ends.set(end(p),[]);ends.get(end(p)).push(w)}
+  for(const j of out)for(const w of [...j.ways])for(const p of [w.line[0],w.line.at(-1)])
+    if(Math.hypot(p[0]-j.x,p[1]-j.z)<j.r*1.9)for(const o of ends.get(end(p))||[])j.ways.add(o)
+  return out
+}
+// The two junctions nearest (x,z) whose patch (with the kerb banks' wider fade) reaches within `reach` of it, as [x,z,r];
+// only those `way` runs through, unless way is null.
+export function around(list,way,x,z,reach){
+  return list.filter(j=>(!way||j.ways.has(way))&&Math.hypot(j.x-x,j.z-z)<j.r*1.9+reach)
+    .sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,2).map(j=>[j.x,j.z,j.r])
+}

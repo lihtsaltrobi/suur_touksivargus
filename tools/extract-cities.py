@@ -4,8 +4,8 @@ from pathlib import Path
 import osmium as osm
 stations={}
 for name,lon,lat in re.findall(r"\['([^']+)',([0-9.]+),([0-9.]+),[-0-9.]+\]",Path('public/rail.js').read_text(encoding='utf8')):
-    for i in range(-12,13):
-        for j in range(-12,13):
+    for i in range(-20,21):
+        for j in range(-20,21):
             stations.setdefault((int(float(lon)*100)+i,int(float(lat)*100)+j),[]).append((name,float(lon),float(lat)))
 data={'source':'© OpenStreetMap contributors via Geofabrik Estonia, ODbL 1.0, '+sys.argv[3],'areas':{}}
 for w in osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(osm.filter.EntityFilter(osm.osm.WAY)).with_filter(osm.filter.KeyFilter('highway','building')):
@@ -15,7 +15,7 @@ for w in osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(o
     s=stations.get((int(x*100),int(y*100)))
     if not s:continue
     name,lon,lat=min(s,key=lambda t:(x-t[1])**2+4*(y-t[2])**2)
-    radius=5000 if name=='Tallinn' else 6600 if name in ('Tartu','Narva') else 4600 if name in ('Viljandi','Rakvere','Valga','Jõhvi','Põlva','Paldiski','Keila') else 3400
+    radius=11000 if name=='Tallinn' else 6600 if name in ('Tartu','Narva') else 4600 if name in ('Viljandi','Rakvere','Valga','Jõhvi','Põlva','Paldiski','Keila') else 3400
     def dist(node):return math.hypot((node.lon-lon)*57600,(node.lat-lat)*111000)
     if dist(w.nodes[0])>radius+2500 or not all(n.location.valid() for n in w.nodes):continue
     if not any(dist(n)<radius for n in w.nodes):continue

@@ -373,7 +373,7 @@ function roads(t,heightAt,stolen,fallen){
         const d=len/count*(j+.5),p=point(d)
         const [X,Z]=p
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
-        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along)
+        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way)
         if(!own(p))continue
         if(width>=3&&sites.length<240){
           const side=(Math.floor(X+Z)&1)?1:-1

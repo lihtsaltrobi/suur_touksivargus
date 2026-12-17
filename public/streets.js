@@ -1,5 +1,6 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
+import {junctions,around} from './junctions.js'
 
 const step=300/16
 const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -66,15 +67,19 @@ const roadPaint=snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.Doubl
 // B891: what winter does to each vertex: -1..1 across a carriageway (wheel tracks, kerb banks),
 // 3 a marking under slush, 5 a pavement under light snow, 9 untouched (rails, pistes).
 const [lane,marking,walkway,bare]=[0,3,5,9]
+// B957: the centres and radii of up to two junction patches a piece of road lies in (radius 0: none).
+const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 export function pavement(t){
-  const points=[],colors=[],faces=[],slush=[]
-  function strip(point,d,length,offset,width,h,color,ground=false,cover=bare){
+  const points=[],colors=[],faces=[],slush=[],meet=[],reach=[]
+  let crossings
+  const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
+  function strip(point,d,length,offset,width,h,color,ground=false,cover=bare,touch=away){
     // A carriageway knows how far across it each corner lies.
     if(cover===lane){const [x,z]=point(d,offset),[u,v]=point(d,offset+1);cover=(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2)}
-    area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover)
+    area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover,touch)
   }
   // Any convex polygon, cut along the terrain grid like the strips.
-  function area(poly,h,color,ground=false,cover=bare){
+  function area(poly,h,color,ground=false,cover=bare,touch=away){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
     const start=v=>Math.floor((v+150)/step)*step-150
     for(let x=Math.max(t.x-150,start(Math.min(...xs)));x<Math.min(t.x+150,Math.max(...xs));x+=step){
@@ -90,7 +95,7 @@ export function pavement(t){
           const base=points.length/3
           for(const [u,v] of tri){
             points.push(u,(ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
-            slush.push(typeof cover==='function'?cover(u,v):cover)
+            slush.push(typeof cover==='function'?cover(u,v):cover);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
           }
           for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
         }
@@ -141,22 +146,26 @@ export function pavement(t){
     },
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
-    add(point,d,len,width,from=-Infinity,to=Infinity){
-      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?lane:walkway)
+    add(point,d,len,width,from=-Infinity,to=Infinity,way=null){
+      // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
+      const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away
+      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?lane:walkway,touch)
       if(width<6)return
       const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
-      if(d-dash/2>=from&&d+dash/2<=to)strip(point,d,dash,0,.119,.092,0xfff7df,false,marking)
+      if(d-dash/2>=from&&d+dash/2<=to)strip(point,d,dash,0,.119,.092,0xfff7df,false,marking,touch)
       for(const side of [-1,1]){
         strip(point,d,len+.04,side*(width/2+1),2,.061,0xbfb9b4,false,walkway)
-        if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xf5ebca,false,marking)
+        if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xf5ebca,false,marking,touch)
       }
     },
     // Fill the wedge a bend leaves open on its outer side between the
     // rectangles of two straight pieces, for the carriageway and pavement.
     bend(at,from,to,width){
-      // The wedge of a bend fans out from the centre line, so its slush is measured radially.
-      const across=(u,v)=>Math.hypot(u-at[0],v-at[1])/(width/2)
-      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?across:walkway)
+      // The wedge of a bend fans out from the centre line, so its slush is measured radially;
+      // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
+      const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
+      const touch=width>3?patches(around(near(),null,...at,width)):away
+      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?across:walkway,touch)
       if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xbfb9b4,false,walkway)
     },
     finish(){
@@ -165,6 +174,8 @@ export function pavement(t){
       geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
       geo.setAttribute('slush',new T.Float32BufferAttribute(slush,1))
+      geo.setAttribute('meet',new T.Float32BufferAttribute(meet,4))
+      geo.setAttribute('reach',new T.Float32BufferAttribute(reach,2))
       geo.setIndex(faces);geo.computeVertexNormals()
       const m=new T.Mesh(geo,roadPaint)
       m.receiveShadow=m.userData.tileGeometry=true;t.g.add(m)

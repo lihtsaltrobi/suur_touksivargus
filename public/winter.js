@@ -26,16 +26,23 @@ const patches={
   // Carriageways go grey-brown slush with darker wheel tracks and snow banks at the kerb,
   // markings fade under it, pavements stay lightly snowy. Pistes and rails keep their colour.
   road(s){
-    head(s,'attribute float slush;varying float vSlush;varying vec3 vSnowAt;','vSlush=slush;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;','varying float vSlush;varying vec3 vSnowAt;')
+    head(s,'attribute float slush;attribute vec4 meet;attribute vec2 reach;varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;','vSlush=slush;vMeet=meet;vReach=reach;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;',
+      `varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;
+      float inPatch(vec2 c,float r,float edge){return step(.1,r)*(1.-smoothstep(r,r*edge,distance(vSnowAt.xz,c)));}`)
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float n=slushNoise(vSnowAt.xz*.8);
       vec3 slushy=vec3(.21,.18,.15)+.08*n*n;
+      // B957: in a junction patch (centre vMeet, radius vReach) the crossing strips lie in one plane;
+      // both drop ruts, banks and markings for the same world-placed slush, so neither shows through.
+      // White kerb banks fade over a wider ring: a shallow fork overlaps past the patch.
+      float junction=max(inPatch(vMeet.xy,vReach.x,1.3),inPatch(vMeet.zw,vReach.y,1.3));
       if(vSlush<1.5){
         float a=abs(vSlush),wheel=1.-smoothstep(.05,.12,min(abs(a-.24),abs(a-.72)));
-        slushy=mix(slushy,vec3(.07,.065,.06),wheel*.85);
-        slushy=mix(slushy,snowWhite*.92,smoothstep(.84,1.,a)*.8);
+        float bank=max(inPatch(vMeet.xy,vReach.x,1.9),inPatch(vMeet.zw,vReach.y,1.9));
+        slushy=mix(slushy,vec3(.07,.065,.06),wheel*.85*(1.-junction));
+        slushy=mix(slushy,snowWhite*.92,smoothstep(.84,1.,a)*.8*(1.-bank));
         diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow);
-      }else if(vSlush<4.)diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow*.55);
+      }else if(vSlush<4.)diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow*mix(.55,1.,junction));
       else if(vSlush<6.)diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*(.45+.35*n));`)
   },
   // Faces turned to the sky: flat and pitched roofs.
