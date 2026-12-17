@@ -2,7 +2,7 @@ import {person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint} from 
 import {enclosed,tumble} from './physics.js'
 import {plate,dish,bite} from './dish.js'
 import {hold} from './market.js'
-import {dress} from './patrol.js'
+import {dress,patrolBlue} from './patrol.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
@@ -54,11 +54,11 @@ const doors={
 }
 const doorOf=type=>doors[type]||doors.Car
 // A taxi (B744) is a green Car whatever its paint.
-const paintOf=q=>q.cab?0x27c46f:q.color
+const paintOf=q=>q.cab?0x27c46f:q.patrol?patrolBlue:q.color
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 function door(parent,type,color,side){
   const d=doorOf(type),g=group(parent)
-  const paint=type==='Van'?0xf79927:limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
+  const paint=type==='Van'&&color!==patrolBlue?0xf79927:limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
   box(g,0x17151f,side*(d.half+.004),(d.sill+d.waist)/2,z,.02,d.waist-d.sill,d.length)
   const leaf=group(g,side*(d.half+.02),0,d.hinge)
   box(leaf,paint,0,(d.sill+d.waist)/2,d.length/2,.06,d.waist-d.sill,d.length)

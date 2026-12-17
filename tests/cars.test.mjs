@@ -1,3 +1,4 @@
+import {wheelSpots} from '../public/tyres.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,vehicle} from '../public/art.js'
@@ -81,4 +82,12 @@ test('endless paints from other players do not pile up models in memory',()=>{
   for(let color=0;color<400;color++)vehicle(scene,['Car','Sport'][color%2],color)
   scene.traverse(o=>{if(o.isMesh)shapes.add(o.geometry)})
   assert.ok(shapes.size>50&&shapes.size<=98,String(shapes.size))
+})
+
+test('B1038: patrol cars are the police estate, one in three a van, and both ride like their plain kin',async()=>{
+  const {patrolType}=await import('../public/patrol.js'),{bodies}=await import('../public/art.js')
+  const police=Array.from({length:240},(_,i)=>i).filter(seed=>seed%8===5),vans=police.filter(seed=>patrolType(seed)==='Van')
+  assert.equal(vans.length*3,police.length)
+  for(const seed of police)assert.ok(wheelSpots[patrolType(seed)])
+  assert.ok(bodies.Patrol&&bodies.PatrolVan)
 })

@@ -44,7 +44,7 @@ export function objects(){
       live.add(v.id)
       if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police){
         if(parked.has(v.id))dispose(parked.get(v.id))
-        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):v.police?patrolCar(outside,v.wear,v.tyres):vehicle(outside,v.type,v.color,v.wear,v.tyres)
+        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):v.police?patrolCar(outside,v.wear,v.tyres,v.type):vehicle(outside,v.type,v.color,v.wear,v.tyres)
         ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;parked.set(v.id,ride)
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)

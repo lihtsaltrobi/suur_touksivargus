@@ -18,7 +18,7 @@ import {station as fuelStation,site,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
 import {shove,ease} from './transit-yield.js'
 import {cab} from './taxi.js'
-import {patrolCar,patrolPaint} from './patrol.js'
+import {patrolCar,patrolPaint,patrolType} from './patrol.js'
 import {spot,owns} from './venues.js'
 import {T,group,box,cyl,orb,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
@@ -401,11 +401,11 @@ function roads(t,heightAt,stolen,fallen,walls){
         for(const walk of [false,true]){
           if(width<5&&!walk)continue
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
-          const style=police||seed%8===2?{type:police?'Car':'Van'}:bodywork(id)
+          const style=police||seed%8===2?{type:police?patrolType(seed):'Van'}:bodywork(id)
           const type=style.type,color=police?patrolPaint:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
           // Every fifth plain car is a green Takso, never a patrol car.
-          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):police?patrolCar(t.dynamic):!walk&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
+          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):police?patrolCar(t.dynamic,0,0,type):!walk&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
           // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
           if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
           // B891: winter traffic wears the slush of the streets, some cars more than others.

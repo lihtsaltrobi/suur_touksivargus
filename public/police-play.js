@@ -7,7 +7,7 @@ import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
 import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness,deed} from './game.js'
-import {dress} from './patrol.js'
+import {dress,flash} from './patrol.js'
 import {officerDrop} from './pickups.js'
 import {dismount} from './rides.js'
 import {damage,placeBody} from './wounds.js'
@@ -168,7 +168,7 @@ export function spawnSquad(x,z,more=0){
 // The patrol car goes back to its route once the chase is over.
 export const dropPatrol=car=>{if(patrol?.car===car)releasePatrol()}
 export function releasePatrol(){
-  if(patrol)patrol.car.pursuit=false
+  if(patrol){patrol.car.pursuit=false;flash(patrol.car.actor,patrol.car.type,null)}
   patrol=null
 }
 // Every officer, police van and patrol car that could see the player,
@@ -262,7 +262,7 @@ export function police(dt){
       }
       if(patrol){
         const c=patrol.car.actor.position,a=Math.atan2(c.x-p.x,c.z-p.z)
-        patrol.car.actor.rotation.y=a
+        patrol.car.actor.rotation.y=a;flash(patrol.car.actor,patrol.car.type,G.elapsed)
         approach(c,a,Math.min(distance(c),dt*13),G.walls);c.y=floor(c.x,c.z)+.08
         if(distance(c)>9&&G.elapsed-patrol.since<10)return
         spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7)

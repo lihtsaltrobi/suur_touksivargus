@@ -400,8 +400,9 @@ export function limitPaint(type,color){
 }
 // Car-shaped bodies in the world; guns.js drops the ones no longer on stage.
 export const shells=new Set()
-export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0){
-  const o=model(g,type,limitPaint(type,color))
+// body: another coachwork on the same wheels, by its name in bodies (the patrol cars, B1038).
+export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type){
+  const o=model(g,body,limitPaint(type,color))
   if(tyres)flats(o,type,tyres)
   // B920: wear is smooth (0..3, 3 a wreck); the body shows the nearest whole dent count.
   const dents=Math.min(3,Math.round(wear))
@@ -439,7 +440,7 @@ export function flats(o,type,mask){
   }
   return o
 }
-function wheels(o,track,axle,size,spokes){
+export function wheels(o,track,axle,size,spokes){
   for(const d of [-1,1])for(const q of [-1,1]){
     cyl(o,ink,d*track,size/2,q*axle,size,.26,size).rotation.z=1.57
     cyl(o,0xdce9f6,d*track,size/2,q*axle,size*.67,.274,size*.67).rotation.z=1.57
@@ -448,7 +449,7 @@ function wheels(o,track,axle,size,spokes){
   }
 }
 const glass=0x323d61
-const bodies={
+export const bodies={
   // Skis with poles at the sides, and a snowboard, under a rider standing on them (B845).
   Ski(o){
     for(const d of [-1,1]){

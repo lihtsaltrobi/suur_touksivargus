@@ -210,7 +210,7 @@ sockets.on('connection',s=>{
         dirt:ride&&wheelSpots[ride]&&Number.isFinite(m.pos.dirt)?Math.round(Math.max(0,Math.min(1,m.pos.dirt))*100)/100:0, // B891: winter slush on the car
         weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
         cab:ride==='Car'&&m.pos.cab===true,
-        patrol:ride==='Car'&&m.pos.patrol===true,
+        patrol:(ride==='Car'||ride==='Van')&&m.pos.patrol===true,
         vest:r==='city'&&m.pos.vest===true||undefined, // B1014: body armour
         // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
         speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
