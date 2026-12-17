@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {wheelAt,wheelHit,tyreEffect,validTyres,flatCount} from '../public/tyres.js'
 import {drive} from '../public/physics.js'
 import {T,vehicle} from '../public/art.js'
-import {applyCheat} from '../public/cheat.js'
 import {validState,validShots} from '../server/state.mjs'
 
 // A car facing -z at the origin: its left side is -x, the front is -z.
@@ -54,7 +53,7 @@ test('with a flat front left tyre the car runs off to the left and slower',()=>{
   const van=straight(12,'Van')
   assert.ok(Math.abs(van.x)<.3&&van.speed<straight(0,'Van').speed)
 })
-test('flat tyres are drawn, travel through the room state and the cheat pumps them up',()=>{
+test('flat tyres are drawn, and travel through the room state',()=>{
   // The body leans down onto the flat front left corner, which gets a squashed tyre.
   const {tilt,flat}=vehicle(new T.Group(),'Car',undefined,0,1).userData
   assert.ok(tilt.rotation.z>0&&tilt.rotation.x<0&&tilt.position.y<0&&flat.children.length===2)
@@ -66,7 +65,4 @@ test('flat tyres are drawn, travel through the room state and the cheat pumps th
   assert.ok(validShots({tyre:{to:3,wheel:2}}))
   assert.equal(validShots({tyre:{to:3,wheel:4}}),false)
   assert.equal(validShots({tyre:{to:'x',wheel:1}}),false)
-  const p={ride:'Car',wear:2,tyres:9},stats={health:10,money:0}
-  applyCheat(stats,p)
-  assert.equal(p.tyres,0)
 })

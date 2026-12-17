@@ -131,8 +131,7 @@ export function phone(w){
     if(e.code==='Escape'){e.preventDefault();close()}
     else if(e.code==='KeyO'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();close()}
   })
-  // O opens the phone through the game's key handler, after the typed cheat code has had its say:
-  // HESOYAM has an O in it, and a listener of its own would open the phone halfway through the word.
+  // O opens the phone through the game's key handler, so the onKey order decides who sees it first.
   function key(e){
     if(e.code!=='KeyO'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return false
     if(box.open||document.querySelector('dialog[open]'))return false

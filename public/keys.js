@@ -1,26 +1,18 @@
-// The keyboard: cheat codes, then the onKey hooks in order (game.js). Each
+// The keyboard: the onKey hooks in order (game.js). Each
 // feature registers its own keys; the ones here are shared by many of them.
-import {watchCheats,applyCheat,applyMotherlode} from './cheat.js'
 import {toast} from './hud.js'
 import {skiing} from './ski.js'
-import {G,onSetup,onKey,runKey,p,stats,w,net,ui,cab,help,jobs,fares,phoneApp,slope,down} from './game.js'
+import {G,onSetup,onKey,runKey,p,w,net,ui,cab,help,jobs,fares,phoneApp,slope,down} from './game.js'
 import {exit} from './rooms.js'
 import {dismount,pickup} from './rides.js'
 import {locked,releaseMouse} from './input.js'
 const {keys}=G
 
 onSetup(()=>{
-  // B902: 'cheat' on w.events marks the leaderboard entry (bank.js).
-  const cheated=code=>w.events.dispatchEvent(new CustomEvent('cheat',{detail:code}))
-  const takeCheat=watchCheats({
-    hesoyam:()=>{applyCheat(stats,p);toast('HESOYAM · +€250 000');cheated('hesoyam')},
-    motherlode:()=>{applyMotherlode(stats);toast('MOTHERLODE · +€100 000');cheated('motherlode')}
-  })
+  // B935: no typed cheat codes any more, so every letter goes straight to the game.
   window.onkeydown=e=>{
     if(e.repeat||e.target.matches?.('input,textarea,select'))return
     if(e.code==='Escape'&&locked()){releaseMouse();return}
-    const plain=!ui.modal&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches?.('input,textarea,select')
-    if(plain&&takeCheat(e.key.toLowerCase(),()=>runKey(e),e.timeStamp))return
     runKey(e)
   }
   window.onkeyup=e=>{keys.delete(e.code);w.game?.release?.(e.code)}

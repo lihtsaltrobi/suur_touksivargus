@@ -25,7 +25,7 @@ export const G={
 // Each list runs in ascending order; equal orders keep registration order.
 const hooks={key:[],frame:[],ui:[],event:[],prompt:[],setup:[]},api={}
 function add(list,order,fn){list.push({order,fn,n:list.length});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
-// onKey(order, e=>stop): keydown chain after the cheat watcher; return true to stop it.
+// onKey(order, e=>stop): keydown chain; return true to stop it.
 export const onKey=(order,fn)=>add(hooks.key,order,fn)
 // onFrame(order, dt=>{}): every animation frame.
 export const onFrame=(order,fn)=>add(hooks.frame,order,fn)
