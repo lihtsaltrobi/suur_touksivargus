@@ -2,7 +2,7 @@
 import {T} from './art.js'
 import {gust} from './wind-rules.js'
 
-function treeGeometry(kind){
+function treeGeometry(kind,distant=false){
   const points=[],colors=[]
   function add(shape,x,y,z,tint,twist=0,tilt=0){
     const geo=shape.index?shape.toNonIndexed():shape
@@ -22,7 +22,21 @@ function treeGeometry(kind){
   }
   const birch=kind==='birch'
   // B1401: a low bush of two crowns for scrub and verges, drawn like a tree in the same instanced way.
-  if(kind==='bush'){
+  if(distant){
+    // B1345: keep the species' silhouette, wind and colour gradient. Fine
+    // branches and bark marks are smaller than a pixel this far away.
+    if(kind==='bush'){
+      add(new T.IcosahedronGeometry(1).scale(2.05,.95,1.8),.2,.83,0,0x679c40)
+    }else{
+      add(new T.CylinderGeometry(.13,.21,3.3,4,1,true),0,1.5,0,birch?0xfff5e4:0x904933)
+      if(kind==='spruce'){
+        add(new T.ConeGeometry(1.7,3.5,6,1,true),0,2.65,0,0x207447)
+        add(new T.ConeGeometry(1.22,3.15,6,1,true),0,4.42,0,0x318749,.62)
+      }else{
+        add(new T.IcosahedronGeometry(1).scale(2.45,1.92,1.94),0,4.1,.2,0x60ae34)
+      }
+    }
+  }else if(kind==='bush'){
     add(new T.IcosahedronGeometry(1.3,0).scale(1.4,.75,1.4),0,.75,0,0x4f8a3a)
     add(new T.IcosahedronGeometry(.9,0).scale(1.2,.85,1.3),.7,.95,-.3,0x86b347,.7)
   }else{
@@ -79,26 +93,44 @@ function swap(attribute,i,j){
     array[a]=array[b];array[b]=v
   }
 }
-function shadowRange(mesh){
-  const total=mesh.count
+function treeRange(mesh){
+  const total=mesh.count,full=mesh.geometry
+  let simple,lastZoom
+  // art.dispose releases the current shape. Release the other one too.
+  mesh.addEventListener('dispose',()=>{
+    if(simple)(mesh.geometry===full?simple:full).dispose()
+  })
   let near=total,lastX=Infinity,lastZ=Infinity,lastRadius
   mesh.onBeforeShadow=()=>{mesh.count=near}
   mesh.onAfterShadow=()=>{mesh.count=total}
-  mesh.userData.treeShadows=({x,z},low)=>{
+  mesh.userData.treeRange=({x,z},low,zoom=false)=>{
     const radius=mesh.name==='bush'?(low?10:22):(low?30:48)
-    if(radius===lastRadius&&(x-lastX)**2+(z-lastZ)**2<4)return
-    lastX=x;lastZ=z;lastRadius=radius
+    if(zoom===lastZoom&&radius===lastRadius&&(x-lastX)**2+(z-lastZ)**2<4)return
+    lastX=x;lastZ=z;lastRadius=radius;lastZoom=zoom
     const a=mesh.instanceMatrix.array
     near=0
-    let changed=false
+    let changed=false,closest=Infinity
     for(let i=0;i<total;i++){
       const dx=a[i*16+12]-x,dz=a[i*16+14]-z
-      if(dx*dx+dz*dz>radius*radius)continue
+      const d2=dx*dx+dz*dz
+      closest=Math.min(closest,d2)
+      if(d2>radius*radius)continue
       if(i!==near){
         swap(mesh.instanceMatrix,i,near);swap(mesh.instanceColor,i,near)
         changed=true
       }
       near++
+    }
+    // Two thresholds keep a group from changing back and forth at the edge.
+    const limit=mesh.geometry===full?115:95
+    if(zoom||closest<=limit*limit)mesh.geometry=full
+    else{
+      if(!simple){
+        const key=mesh.name+'-far'
+        if(!shapes.has(key))shapes.set(key,treeGeometry(mesh.name,true))
+        simple=shapes.get(key).clone()
+      }
+      mesh.geometry=simple
     }
     mesh.castShadow=near>0
     if(changed)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
@@ -137,7 +169,7 @@ export function grove(root,trees,ground,collide){
       if(kind!=='bush')collide(x,z,y+h+2)
     })
     mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade
-    shadowRange(mesh)
+    treeRange(mesh)
     root.add(mesh)
   }
 }

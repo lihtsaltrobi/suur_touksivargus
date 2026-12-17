@@ -26,7 +26,7 @@ function fogged(t,far,low){
     if(!o.boundingSphere)o.computeBoundingSphere()
     const {center:{x,y,z},radius}=o.boundingSphere
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
-    else o.userData.treeShadows?.(sun.target.position,low)
+    else o.userData.treeRange?.(sun.target.position,low,camera.fov<55)
   }
 }
 // The first time a new kind of surface is drawn, the graphics driver has to translate its program, and the whole

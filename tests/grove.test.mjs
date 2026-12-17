@@ -29,6 +29,38 @@ test('trees share one mesh per species per tile and preserve terrain and collisi
   dispose(b)
 })
 
+test('B1345: distant woods switch as a group, respect zoom and release both shapes',()=>{
+  for(const kind of ['broadleaf','birch','spruce','bush']){
+    const g=new T.Group()
+    grove(g,[[1,0,kind],[125,0,kind]],()=>0,()=>{})
+    const [mesh]=g.children,full=mesh.geometry
+    const move=(x,zoom=false)=>mesh.userData.treeRange({x,z:0},false,zoom)
+    move(1)
+    assert.equal(mesh.geometry,full)
+    move(230)
+    assert.equal(mesh.geometry,full)
+    move(250)
+    const simple=mesh.geometry
+    assert.ok(simple.attributes.position.count<full.attributes.position.count)
+    assert.equal(simple.attributes.position.count,simple.attributes.color.count)
+    assert.equal(mesh.count,2)
+    move(230)
+    assert.equal(mesh.geometry,simple)
+    move(230,true)
+    assert.equal(mesh.geometry,full)
+    move(250)
+    assert.equal(mesh.geometry,simple)
+    move(215)
+    assert.equal(mesh.geometry,full)
+    if(kind==='spruce')move(300)
+    let freed=0
+    full.addEventListener('dispose',()=>freed++)
+    simple.addEventListener('dispose',()=>freed++)
+    dispose(g)
+    assert.equal(freed,2)
+  }
+})
+
 test('B1216: only the shadow draw is short, with colours intact after moving and changing quality',()=>{
   const g=new T.Group(),hits=[]
   grove(g,[[91,0,'broadleaf'],[38,0,'broadleaf'],[1,0,'broadleaf'],[16,0,'bush']],()=>0,(...hit)=>hits.push(hit))
@@ -40,7 +72,7 @@ test('B1216: only the shadow draw is short, with colours intact after moving and
   }))
   const initial=colours()
   function shadows(mesh,x,low=false){
-    mesh.userData.treeShadows({x,z:0},low)
+    mesh.userData.treeRange({x,z:0},low)
     if(!mesh.castShadow)return []
     mesh.onBeforeShadow()
     const result=Array.from({length:mesh.count},(_,i)=>{
