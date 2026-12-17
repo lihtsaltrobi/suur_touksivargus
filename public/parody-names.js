@@ -20,3 +20,40 @@ export const parties=[
   {id:'ratas',name:'Rattarahva Ühendus',color:'#5ab8ff'}
 ]
 export const partyOf=id=>parties.find(q=>q.id===id)
+// B939: the kinds of map places that are businesses, and the chains among them. A chain's sign keeps
+// its familiar colours and a rough shape ([background, letters, shape]) but never copies a logo.
+export const business=['pood','toitlustus','apteek','pank','post','majutus','ooklubi']
+export const chains=[
+  {name:'Pelver',sign:['#d8232a','#ffffff','round'],match:/selver$/i},
+  {name:'Rimpsu',sign:['#c8102e','#ffffff','round'],match:/\brimi\b/i},
+  {name:'Maksiima',sign:['#1f3f94','#ffd400','box'],match:/^maxima( x+)?$/i},
+  {name:'Liidel',sign:['#0a50a1','#ffe300','disc'],match:/^lidl$/i},
+  {name:'Krossi Toidukaubad',sign:['#1d7a3a','#ffffff','box'],match:/^grossi toidukaubad/i},
+  {name:'Konsumm',sign:['#e4002b','#ffffff','round'],match:/konsum$/i},
+  {name:'Keilakas',sign:['#0071b8','#ffffff','round'],match:/^keila tü/i},
+  {name:'Teie Oma Pood',sign:['#f08a00','#ffffff','round'],match:/^meie /i},
+  {name:'Kuup',sign:['#0071b8','#ffffff','box'],match:/^coop( (aegviidu|võru) kauplus)?$/i},
+  {name:'Magasiin',sign:['#2b2b2b','#ffffff','box'],match:/^magaziin/i},
+  {name:'Turult Tulnu',sign:['#e2001a','#ffe600','box'],match:/^peremarket$/i},
+  {name:'Pipko',sign:['#003da5','#ffffff','round'],match:/^pepco$/i},
+  {name:'Jüst',sign:['#143c8a','#ffffff','box'],match:/^jysk$/i},
+  {name:'Kliki-Klõks',sign:['#ff6a00','#ffffff','round'],match:/^klick$/i},
+  {name:'Ärrkiosk',sign:['#ffffff','#d5001c','disc'],match:/^r-?kiosk$/i},
+  {name:'Keila Laama Kiosk',sign:['#ffffff','#d5001c','box'],match:/^keila jaama kiosk$/i},
+  {name:'Pauhof',sign:['#00693c','#ffffff','box'],match:/^bauhof$/i},
+  {name:'Espakk',sign:['#e30613','#ffffff','box'],match:/^espak$/i},
+  {name:'Vürts',sign:['#cc0000','#ffffff','box'],match:/^würth$/i},
+  {name:'Kramp',sign:['#d40f14','#ffffff','box'],match:/^cramo/i},
+  {name:'Põsk Teenindus',sign:['#ffffff','#e20015','box'],match:/^bosch/i},
+  {name:'Alekseela',sign:['#f58220','#ffffff','round'],match:/^alexela/i},
+  {name:'Hessburks',sign:['#d81e2c','#ffd100','disc'],match:/^hesburger/i},
+  {name:'Meetri Pitsa',sign:['#007a3d','#ffffff','round'],match:/^peetri pizza$/i},
+  {name:'Pennu Apteek',sign:['#00857c','#ffffff','round'],match:/^benu$/i},
+  {name:'Eurokopteek',sign:['#0b8f3c','#ffffff','round'],match:/euroapteek$/i},
+  {name:'Krossi Apteek',sign:['#1d7a3a','#ffffff','round'],match:/grossi keskuse apteek$/i},
+  {name:'Maksiima Apteek',sign:['#1f3f94','#ffffff','round'],match:/maxima apteek$/i},
+  {name:'Konsummi Apteek',sign:['#e4002b','#ffffff','round'],match:/konsumi apteek$/i},
+  {name:'SEPP Pank',sign:['#45b400','#ffffff','round'],match:/^seb$/i},
+  {name:'Sveta Pank',sign:['#f58a00','#ffffff','disc'],match:/^swedbank$/i},
+  {name:'Omnibuss Post',sign:['#ff6a13','#ffffff','round'],match:/^omniva$/i}
+]

@@ -3,6 +3,7 @@ import {open} from 'node:fs/promises'
 import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
 import {widen} from './widths.mjs'
+import {parody} from './parody.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -16,7 +17,8 @@ const greenery=JSON.parse(gunzipSync(readFileSync(new URL('./greenery.json.gz',i
 const slopeGrids=JSON.parse(gunzipSync(readFileSync(new URL('./slopes.json.gz',import.meta.url)))).grids
 export const venues=new Map()
 const placeTiles=new Map()
-for(const place of JSON.parse(gunzipSync(readFileSync(new URL('./places.json.gz',import.meta.url))))){
+for(const real of JSON.parse(gunzipSync(readFileSync(new URL('./places.json.gz',import.meta.url))))){
+  const place=parody(real,true)
   venues.set('place-'+place.id,place)
   const key=Math.round(place.x/300)+','+Math.round(place.z/300)
   if(!placeTiles.has(key))placeTiles.set(key,[])
@@ -24,7 +26,8 @@ for(const place of JSON.parse(gunzipSync(readFileSync(new URL('./places.json.gz'
 }
 // B908: OSM platform length, station house and named POIs around each rail stop (tools/pack-stations.mjs).
 const stationData=JSON.parse(gunzipSync(readFileSync(new URL('./stations.json.gz',import.meta.url))))
-for(const place of stationData.places){
+for(const real of stationData.places){
+  const place=parody(real)
   venues.set('place-'+place.id,place)
   const key=Math.round(place.x/300)+','+Math.round(place.z/300)
   if(!placeTiles.has(key))placeTiles.set(key,[])

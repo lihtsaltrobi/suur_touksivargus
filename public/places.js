@@ -1,5 +1,6 @@
 import {box,orb,group,sign,batch,dispose,ink,white} from './art.js'
 import {plate,dish} from './dish.js'
+import {brandSign} from './brand-sign.js'
 
 // Choose an exterior edge of the containing building, or the nearest
 // footprint when the registry point is on the pavement.
@@ -55,7 +56,7 @@ export function entrances(town,p,inside){
         box(g,0x56cabb,0,1.25,-.86,1.26,2.23,.064)
         box(g,0x173b4d,0,1.73,-.81,1.06,.98,.06)
         orb(g,0xffd57a,.41,.92,-.78,.17,.17,.17)
-        sign(g,place.name,0,2.75,-.81,3.8,.53,'#103b45','#b8fff0')
+        brandSign(g,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
         t.doors.push({...door,y,places:[place]})
       }
       batch(t.entryGroup)
@@ -86,7 +87,7 @@ function furnish(w,place){
   box(g,color,0,6.91,0,14,.2,15)
   box(g,trim,0,1.4,7.21,2.24,2.8,.17)
   sign(g,'TÄNAVALE · X',0,3.25,7.06,3,.54,'#12565a').rotation.y=Math.PI
-  sign(g,place.name,0,3.8,-7.12,8,.95,'#14283b','#ffe6ab')
+  brandSign(g,place,0,3.8,-7.12,place.sign?6:8,place.sign?1.15:.95,'#14283b','#ffe6ab')
   if(club){
     const panels=[]
     for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)
