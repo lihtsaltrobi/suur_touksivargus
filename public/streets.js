@@ -1,10 +1,31 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
+import {surface,shape,graded} from './grades.js'
 
-const step=300/16
+const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
+const fine=300/96
 export function terrain(tile,x,z){
+  if(!tile.grid||!tile.grades?.length)return model(tile,x,z)
+  // A tile with a measured crossing: its finer ground mesh (city.js), shaped at each vertex, so what
+  // is laid on the ground meets the mesh between vertices too.
+  if(tile.fineOf!==tile.grid||tile.fineFor!==tile.grades)Object.assign(tile,{fine:new Float32Array(97*97).fill(NaN),fineOf:tile.grid,fineFor:tile.grades})
+  const u=T.MathUtils.clamp((x-tile.x+150)/fine,0,96),v=T.MathUtils.clamp((z-tile.z+150)/fine,0,96)
+  const i=Math.min(95,Math.floor(u)),j=Math.min(95,Math.floor(v)),a=u-i,b=v-j
+  const h=(dx,dz)=>{
+    const k=(j+dz)*97+i+dx
+    if(Number.isNaN(tile.fine[k])){const X=tile.x-150+(i+dx)*fine,Z=tile.z-150+(j+dz)*fine;tile.fine[k]=shape(tile.grades,X,Z,model(tile,X,Z))}
+    return tile.fine[k]
+  }
+  return a+b<=1 ? h(0,0)*(1-a-b)+h(1,0)*a+h(0,1)*b
+    : h(1,1)*(a+b-1)+h(1,0)*(1-b)+h(0,1)*(1-a)
+}
+// Measured road surface or rail bed at a crossing (grades.js), or null off them.
+export const road=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades,'road',x,z,model(tile,x,z),terrain(tile,x,z)):null
+export const railHeight=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades,'rail',x,z,model(tile,x,z)):null
+// The elevation model alone.
+function model(tile,x,z){
   if(!tile.grid)return 0
   const u=T.MathUtils.clamp((x-tile.x+150)/step,0,16),v=T.MathUtils.clamp((z-tile.z+150)/step,0,16)
   const i=Math.min(15,Math.floor(u)),j=Math.min(15,Math.floor(v)),a=u-i,b=v-j
@@ -82,9 +103,12 @@ export function pavement(t){
   // Any convex polygon, cut along the terrain grid like the strips.
   function area(poly,h,color,ground=false,cover=bare,touch=away){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
+    const [x0,x1,z0,z1]=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]
+    // Near a measured crossing the ground mesh is finer (city.js), and so is everything on it.
+    const step=t.grades?.length&&graded(t.grades,(x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2)?fine:coarse
     const start=v=>Math.floor((v+150)/step)*step-150
-    for(let x=Math.max(t.x-150,start(Math.min(...xs)));x<Math.min(t.x+150,Math.max(...xs));x+=step){
-      for(let z=Math.max(t.z-150,start(Math.min(...zs)));z<Math.min(t.z+150,Math.max(...zs));z+=step){
+    for(let x=Math.max(t.x-150,start(x0));x<Math.min(t.x+150,x1);x+=step){
+      for(let z=Math.max(t.z-150,start(z0));z<Math.min(t.z+150,z1);z+=step){
         let cell=poly
         for(const plane of [p=>p[0]-x,p=>p[1]-z,p=>x+step-p[0],p=>z+step-p[1]]){
           cell=clip(cell,plane)
@@ -95,7 +119,7 @@ export function pavement(t){
           const tri=clip(cell,p=>side*(p[0]+p[1]-x-z-step))
           const base=points.length/3
           for(const [u,v] of tri){
-            points.push(u,(ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
+            points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
             slush.push(typeof cover==='function'?cover(u,v):cover);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
           }
           for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
@@ -105,6 +129,8 @@ export function pavement(t){
   }
   return {
     rail(line){
+      // On the ground, or on a measured embankment and bridge.
+      const bed=t.grades?.length?(u,v)=>railHeight(t,u,v)??terrain(t,u,v):true
       for(let i=1;i<line.length;i++){
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
         if(len<.1)continue
@@ -114,10 +140,10 @@ export function pavement(t){
         const mid=(t.x-x)*dx+(t.z-z)*dz
         const a=Math.max(0,mid-216),b=Math.min(len,mid+216)
         if(a>=b||Math.abs((t.x-x)*dz-(t.z-z)*dx)>216)continue
-        strip(point,(a+b)/2,b-a,0,3.3,.033,0x776f71,true)
+        strip(point,(a+b)/2,b-a,0,3.3,.033,0x776f71,bed)
         for(let d=Math.ceil((a-.6)/1.5)*1.5+.6;d<b;d+=1.5)
-          strip(point,d,.28,0,2.52,.053,0x493e40,true)
-        for(const side of [-.76,.76])strip(point,(a+b)/2,b-a,side,.16,.069,0xd3d9db,true)
+          strip(point,d,.28,0,2.52,.053,0x493e40,bed)
+        for(const side of [-.76,.76])strip(point,(a+b)/2,b-a,side,.16,.069,0xd3d9db,bed)
       }
     },
     // A street tram track: a darker paved band with two rails, 1067 mm gauge as in Tallinn.

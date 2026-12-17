@@ -4,7 +4,9 @@ import {growVerge} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
 import {clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
-import {terrain,deck,pavement,datum} from './streets.js'
+import {terrain,deck,road,pavement,datum} from './streets.js'
+import {prepare} from './grades.js'
+import {railBridges} from './rail-bridge.js'
 import {pistes} from './slopes.js'
 import {snowy,mud} from './winter.js'
 import {now as today} from './season.js'
@@ -631,6 +633,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.pending={};t.dirty=false
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas'])t[field]=tile[field]||[]
+      t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
       if(!t.osm)t.ways=smoothWays(tile.ways) // B1037: rounded street bends
@@ -655,9 +658,10 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
     t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
-    const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
+    // A tile with a measured crossing gets a finer ground, so its cut and embankment show.
+    const cells=t.grades?.length?96:16,plane=new T.PlaneGeometry(300,300,cells,cells).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
-    // The ground follows the elevation model alone; bridge decks only lift what stands on them.
+    // The ground follows the elevation model and measured crossings; bridge decks only lift what stands on them.
     for(let i=0;i<pos.count;i++)pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))
     plane.computeVertexNormals()
     const ground=new T.Mesh(plane,snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'))
@@ -684,6 +688,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     serviceBuildings(t,solid)
     pistes(t,solid)
+    railBridges(t,solid)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets)}
     yield
@@ -738,7 +743,7 @@ export function city(root,plugins,warm=()=>()=>true){
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
     const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z){
-      return deck(t,X,Z)??terrain(t,X,Z)
+      return deck(t,X,Z)??road(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
     // Nothing is built until the elevation grid has arrived, or 1.5 s have

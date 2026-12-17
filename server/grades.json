@@ -1,0 +1,109 @@
+{
+ "about": [
+  "Measured heights of roads and rails where the elevation model and OSM get a crossing wrong. server/geo.mjs sends each tile the lines near it; public/grades.js applies them.",
+  "Points are [E, N, H]: L-EST97 (EPSG:3301) metres and EH2000 heights. width is the corridor across the line, blend the metres at each end over which the line eases into the elevation model.",
+  "kind road: the road surface follows the line and the ground is cut down to it. kind rail: the track bed follows the line and the ground is raised to it; bridge [[E, N], [E, N]] is the stretch carried on a deck.",
+  "Measure a line with tools/grade-profile.py from the ALS point cloud (LAZ) of the map sheet."
+ ],
+ "fixes": [
+  {
+   "id": "endla-rail-bridge",
+   "place": "Endla tänav under the railway, Kristiine, Tallinn (59.42824 N 24.72517 E; game x -505 z 1145)",
+   "reality": "The railway (4 tracks of the Tallinn-Paldiski and Tallinn-Viljandi lines) runs on an embankment at 12.5 m and crosses Endla on a bridge: ALS bridge-deck points (class 17) at 12.35-12.59 m, 45 m along the railway and 20 m across. Endla passes under it at 6.3 m and climbs to 9.2 m 75 m east; the ground beside the embankment is 7-9 m. ETAK maps the same bridge (e_505 Sild, etak_id 1956460, 46 x 20 m) and OSM tags the rail ways bridge=yes layer=1 (ways 8075403, 51048094, 53861766, 1071646662), but the rail extract drops bridge tags and the 10 m elevation model blurs the cut into the embankment, so the game laid the road over the tracks at 7-10 m.",
+   "source": "Maa- ja Ruumiamet ALS IV, 2024 standard point cloud (tava LAZ), map sheets 588541 and 587541, classes 2 (ground) and 17 (bridge deck); https://geoportaal.maaamet.ee/est/ruumiandmed/korgusandmed/laadi-korgusandmed-alla-p614.html",
+   "licence": "Maa- ja Ruumiamet open data licence",
+   "retrieved": "2026-12-17",
+   "lines": [
+    {
+     "kind": "rail",
+     "width": 20,
+     "blend": 25,
+     "bridge": [
+      [541149.6,6588068.3],
+      [541168.9,6588023.3]
+     ],
+     "line": [
+      [541105.9,6588167.0,12.49],
+      [541112.0,6588153.3,12.5],
+      [541118.0,6588139.6,12.51],
+      [541124.1,6588125.8,12.51],
+      [541130.2,6588112.1,12.51],
+      [541136.2,6588098.4,12.51],
+      [541142.3,6588084.7,12.51],
+      [541148.4,6588071.0,12.51],
+      [541154.3,6588057.2,12.53],
+      [541160.2,6588043.4,12.54],
+      [541166.1,6588029.6,12.57],
+      [541172.1,6588015.9,12.57],
+      [541178.2,6588002.2,12.54],
+      [541184.3,6587988.4,12.52],
+      [541190.3,6587974.7,12.54],
+      [541196.4,6587961.0,12.53],
+      [541202.4,6587947.3,12.51],
+      [541208.5,6587933.5,12.5],
+      [541214.5,6587919.9,12.51]
+     ]
+    },
+    {
+     "kind": "road",
+     "name": "Endla",
+     "width": 14,
+     "blend": 20,
+     "line": [
+      [541075.6,6588003.6,6.93],
+      [541083.0,6588006.6,6.85],
+      [541090.4,6588009.7,6.8],
+      [541097.8,6588012.7,6.75],
+      [541105.2,6588015.8,6.71],
+      [541112.6,6588018.8,6.64],
+      [541120.0,6588021.9,6.61],
+      [541127.4,6588024.9,6.56],
+      [541134.8,6588027.9,6.48],
+      [541142.2,6588031.0,6.38],
+      [541149.6,6588034.0,6.34],
+      [541171.8,6588043.2,6.59],
+      [541179.6,6588043.9,6.82],
+      [541187.6,6588043.0,7.21],
+      [541195.5,6588042.2,7.56],
+      [541203.5,6588041.3,7.89],
+      [541211.5,6588040.5,8.15],
+      [541219.4,6588039.6,8.4],
+      [541227.4,6588038.9,8.65],
+      [541235.4,6588038.9,8.91],
+      [541243.4,6588038.9,9.12],
+      [541244.6,6588038.9,9.17]
+     ]
+    },
+    {
+     "kind": "road",
+     "name": "Endla",
+     "width": 14,
+     "blend": 20,
+     "line": [
+      [541207.6,6588086.9,8.39],
+      [541201.3,6588082.0,8.2],
+      [541194.8,6588077.3,7.96],
+      [541188.3,6588072.6,7.69],
+      [541181.8,6588068.0,7.38],
+      [541175.3,6588063.3,7.03],
+      [541168.6,6588058.9,6.67],
+      [541146.9,6588048.7,6.34],
+      [541139.5,6588045.7,6.34],
+      [541132.1,6588042.7,6.37],
+      [541124.7,6588039.7,6.47],
+      [541117.3,6588036.7,6.55],
+      [541109.8,6588033.7,6.62],
+      [541102.4,6588030.7,6.7],
+      [541095.0,6588027.8,6.77],
+      [541087.6,6588024.8,6.82],
+      [541080.2,6588021.8,6.88],
+      [541072.7,6588018.8,6.92],
+      [541065.3,6588015.8,7.01],
+      [541057.9,6588012.8,7.05],
+      [541050.6,6588009.9,7.13]
+     ]
+    }
+   ]
+  }
+ ]
+}

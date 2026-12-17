@@ -69,6 +69,19 @@ for(const [lon,lat,deg,islands] of JSON.parse(readFileSync(new URL('./fuel.json'
     pumps.get(key).push([Math.round(x*10)/10,Math.round(z*10)/10,Math.round(-deg*Math.PI/.18)/1000,islands])
   }
 }
+// Measured road and rail heights at crossings the elevation model gets wrong (server/grades.json), as game
+// [x,z,H] lines in every tile within reach of their corridor and the ground they cut or raise.
+export function gradeTiles(fixes,size=300,margin=30){
+  const tiles=new Map(),xz=([e,n])=>[+(e-E).toFixed(1),+(N-n).toFixed(1)]
+  for(const fix of fixes)for(const g of fix.lines){
+    const line=g.line.map(p=>[...xz(p),p[2]]),value={...g,id:fix.id,line,bridge:g.bridge?.map(xz)||null},keys=new Set(),r=g.width/2+margin
+    for(const [x,z] of line)for(let i=Math.round((x-r)/size);i<=Math.round((x+r)/size);i++)
+      for(let j=Math.round((z-r)/size);j<=Math.round((z+r)/size);j++)keys.add(i+','+j)
+    for(const key of keys){if(!tiles.has(key))tiles.set(key,[]);tiles.get(key).push(value)}
+  }
+  return tiles
+}
+const grades=gradeTiles(JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes)
 const tracks=new Map()
 for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url)))))bucket(tracks,way.map(project))
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
@@ -235,6 +248,8 @@ export async function data(type,i,j){
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
+    const graded=grades.get(i+','+j)
+    if(graded)tile.grades=graded
     tile.fuel=pumps.get(i+','+j)||[]
     tile.trams=trams.get(i+','+j)||[]
     tile.stops=platforms.get(i+','+j)||[]
