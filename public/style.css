@@ -339,3 +339,15 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #photoWall .like[aria-pressed=true]{background:#ff5268}
 #photoWall .like:disabled{opacity:.6}
 #smuggle table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}#smuggle th,#smuggle td{padding:4px 6px;text-align:left}#smuggle th{opacity:.7;font-weight:600}#smuggle td:last-child{white-space:nowrap}#smuggle .ok td:nth-child(4){color:#7df0b4;font-weight:800}#smuggle .bad td:nth-child(4){color:#ff9d94;font-weight:800}
+/* B924: Peastarvutus */
+#mathHolder{margin:0;padding:8px 10px;border-radius:12px;background:#c8402e33;font-size:12px;font-weight:800}
+#mathPlay{display:flex;flex-direction:column;gap:6px}#mathPlay[hidden]{display:none}
+#mathPlay .bar{height:6px;border-radius:3px;background:#ffffff17;overflow:hidden}#mathTime{display:block;height:100%;width:100%;background:#59f7ac}
+#mathQ{font-size:30px;text-align:center;padding:6px 0}
+#mathForm{display:flex;gap:6px}#mathInput{flex:1;min-width:0;padding:8px 10px;border-radius:12px;border:0;background:#ffffff17;color:inherit;font:inherit;font-size:20px;text-align:center}
+#mathInput.bad{box-shadow:0 0 0 2px #ff5268}#mathForm button,#mathStart{padding:8px 12px;border-radius:14px;background:#59f7ac;color:var(--ink);font-weight:900}
+#mathStart:disabled{opacity:.4}#mathStop{padding:5px;border-radius:12px;background:#ffffff14;font-size:12px}
+#mathScore,#mathNote{color:#9fb0c8;font-size:11px;text-align:center}
+#mathApp h4{margin:6px 0 0;font-size:12px}#mathWeek{font-weight:400;color:#9fb0c8}
+#mathBoard{margin:0;padding:0;list-style:none;font-size:12px}#mathBoard li{display:flex;justify-content:space-between;padding:3px 6px;border-radius:8px}#mathBoard li:nth-child(odd){background:#ffffff0a}#mathBoard li.me{color:#59f7ac}#mathBoard li.sys{color:#9fb0c8}
+#phoneApps button{min-width:0;white-space:normal;line-height:1.25;font-size:10px} /* B924: four apps fit, the icon over the name */

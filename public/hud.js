@@ -407,7 +407,7 @@ export function hud(w,city,plugins){
     marks()
     // The chosen destination is blue, an ordered taxi's pin green, a taxi job's fare or destination yellow.
     function marks(){
-    for(const [pin,fill] of [[w.taxi?.phase&&w.taxi.pin,'#27c46f'],[!w.game&&w.trip?.pin,'#2f8bff'],[!w.game&&w.fares?.pin,'#ffcf21'],[!w.game&&w.run?.pin,'#ff5fa2'],[!w.game&&w.errand?.pin,'#3ddc97']])if(pin){
+    for(const [pin,fill] of [[w.taxi?.phase&&w.taxi.pin,'#27c46f'],[!w.game&&w.trip?.pin,'#2f8bff'],[!w.game&&w.fares?.pin,'#ffcf21'],[!w.game&&w.run?.pin,'#ff5fa2'],[!w.game&&w.errand?.pin,'#3ddc97'],[!w.game&&w.prangli?.pin,'#c8402e']])if(pin){
       // Off the minimap the pin waits on its rim, in the direction to go.
       let u=X(pin.x),v=Z(pin.z)
       const R=W/2-22,off=Math.hypot(u-W/2,v-H/2)

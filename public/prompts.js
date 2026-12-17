@@ -49,7 +49,10 @@ onPrompt(150,()=>p.y<2&&distance(armory)<2.4&&ask('E','Relvapood',()=>{
 }))
 onPrompt(160,()=>{
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
-  if(game&&(!game.manifest.door||p.y<1))return ask('E',game.manifest.name,()=>game.manifest.door?visitHome(game):enter(game))
+  if(!game||game.manifest.door&&p.y>=1)return
+  // B924: a locked room (Prangli maja) says who holds it instead of opening.
+  const shut=game.manifest.lock?.()
+  return ask('E',shut||game.manifest.name,()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))
 })
 onPrompt(170,()=>G.venueDoor&&distance(G.venueDoor)<2.4&&ask('E',G.venueDoor.places[0].name,()=>{
   const door=G.venueDoor

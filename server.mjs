@@ -15,6 +15,7 @@ import {apartments,validKey,hashKey,flatId} from './server/apartment.mjs'
 import {photoWall} from './server/photos.mjs'
 import {photo} from './public/photo-rules.js'
 import {randomBytes} from 'node:crypto'
+import {mathContest} from './server/math.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
@@ -96,6 +97,9 @@ async function upload(req,res){
   if(typeof id==='string')return reply(400,{error:id})
   showWall();reply(200,{id})
 }
+// B924: the phone's arithmetic contest and the Prangli house it wins. Only an offline test
+// server with a throwaway database may move the contest's clock.
+const contest=mathContest(process.env.GRAFFITI_DB),testClock=!!process.env.OFFLINE&&process.env.GRAFFITI_DB===':memory:'
 const flats=apartments(process.env.APARTMENT_DB)
 const loot=pickupLedger() // B906
 function sendTags(s,p,now,force=false){
@@ -125,10 +129,11 @@ sockets.on('connection',s=>{
   send(s,{memorial:memorial.view(Date.now())})
   const snapKey=randomBytes(18).toString('base64url');snapKeys.set(snapKey,p)
   send(s,{snapKey,photos:wall.view(Date.now())})
+  send(s,{math:contest.view(Date.now())})
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let nextLike=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
+  let nextLike=0,nextMath=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -149,6 +154,7 @@ sockets.on('connection',s=>{
       const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
       const venue=venues.get(r)
       if((!venue&&!['city',...plugins].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
+      if(r==='prangli'&&!contest.holds(playerName(name),now))return // B924: only this week's holder
       p.venue=venue?{x:venue.x,z:venue.z}:undefined
       const profile=m.pos.profile
       p.profile=profile?appearance(profile):undefined
@@ -222,6 +228,16 @@ sockets.on('connection',s=>{
       const error=memorial.candle(p,m.candle,now)
       if(error)send(s,{memorial:{...memorial.view(now),error}})
       else all({memorial:memorial.view(now)})
+    }
+    // B924: deal a seed, score the answers here, and tell everyone when the board changes.
+    if(m.math&&typeof m.math==='object'&&now>=nextMath){
+      nextMath=now+300
+      if(m.math.start===true)send(s,{math:{round:contest.start(p,now),...contest.view(now)}})
+      else if(m.math.submit&&typeof m.math.submit==='object'){
+        const result=contest.submit(p,m.math.submit.answers,now)
+        send(s,{math:{result,...contest.view(now)}})
+        if(!result.error)all({math:contest.view(now)})
+      }else if(testClock&&Number.isFinite(m.math.shift)){contest.shift(m.math.shift);all({math:contest.view(now)})}
     }
     // B923: one like per player per photo; the server counts them.
     if(Number.isSafeInteger(m.like)&&now>=nextLike){
@@ -331,7 +347,7 @@ sockets.on('connection',s=>{
     }
     if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(thrown,m.event,p,now))all({event:m.event,by:id,key:p.room})
   })
-  s.on('close',()=>{peers.delete(s);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()})
+  s.on('close',()=>{peers.delete(s);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()})
 })
 setInterval(()=>{
   for(const s of peers.keys()){

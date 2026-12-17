@@ -61,12 +61,16 @@
 <dialog id="phone" aria-label="Phone"><div class="screen">
 <div class="status"><time id="phoneClock"></time><span>62 · ▂▄▆</span></div>
 <div class="top"><button id="phoneBack" aria-label="Back to contacts">‹</button><b id="phoneTitle">Messages</b><button id="phoneShut" aria-label="Close phone">×</button></div>
-<nav id="phoneApps" lang="et"><button data-app="messages" aria-pressed="true">💬 Sõnumid</button><button data-app="camera" aria-pressed="false">📷 Kaamera</button><button data-app="wall" aria-pressed="false">🖼 Pildisein</button></nav>
+<nav id="phoneApps" lang="et"><button data-app="messages" aria-pressed="true">💬 Sõnumid</button><button data-app="camera" aria-pressed="false">📷 Kaamera</button><button data-app="wall" aria-pressed="false">🖼 Pildisein</button><button data-app="math" aria-pressed="false" title="Peastarvutus">🧮 Arvuta</button></nav>
 <div id="cameraApp" class="app" lang="et" hidden><div class="modes"><button data-mode="normal" aria-pressed="true">Tavaline</button><button data-mode="selfie" aria-pressed="false">Selfie</button></div>
 <button id="shutter" aria-label="Pildista">◉</button><img id="shot" alt="Viimane foto" hidden>
 <input id="snapCaption" maxlength="60" autocomplete="off" placeholder="Pealkiri (valikuline)" aria-label="Pealkiri"><select id="snapParty" aria-label="Valimisreklaam"></select>
 <button id="snapShare" disabled>Jaga seinale</button><small id="snapNote" aria-live="polite">Pildistab ainult mängu vaadet</small></div>
 <div id="wallApp" class="app" lang="et" hidden><ol id="photoWall"></ol></div>
+<div id="mathApp" class="app" lang="et" hidden><p id="mathHolder"></p><div id="mathPlay" hidden><div class="bar"><i id="mathTime"></i></div><b id="mathQ"></b>
+<form id="mathForm"><input id="mathInput" inputmode="numeric" pattern="-?[0-9]*" maxlength="5" autocomplete="off" aria-label="Vastus"><button>OK</button></form><small id="mathScore"></small><button id="mathStop" type="button">Lõpeta</button></div>
+<button id="mathStart">Alusta · 60 s</button><small id="mathNote" aria-live="polite">+ − × ÷ · 10 punkti õige vastuse eest, kiiruse eest kuni 3 lisaks</small>
+<h4>Nädala edetabel <span id="mathWeek"></span></h4><ol id="mathBoard"></ol></div>
 <ul id="contacts"></ul><ol id="thread" aria-live="polite" hidden></ol>
 <form id="compose" hidden><input name="text" aria-label="Message" maxlength="200" autocomplete="off" placeholder="Text message"><button aria-label="Send">➤</button></form>
 <small class="free">Messages are free · Esc closes</small></div></dialog>
