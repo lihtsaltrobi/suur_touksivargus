@@ -56,14 +56,14 @@ export function land(kind){
   // B869: the counter goes only at the parried fighter; the server judges reach and guard.
   if(kind===knock.kind){const on=counter?.on;counter=null;if(on!=null){offend(crimes.assault);net.send({pos:p,strike:{id:on,k:kind}})}return}
   // B881: a special still goes for calm players, so everyone sees it whiff on them.
-  const fighter=close(w.others.filter(q=>!q.ride&&!(q.chill&&kind!==special.kind)&&!(q.fall&&net.now()-q.fall<1650)&&!knocked(q,net.now())&&reach(p,q,kind)))
+  const fighter=close(w.others.filter(q=>!q.ride&&!(q.chill&&kind!==special.kind)&&!(q.fall&&net.now()-q.fall<1650)&&!knocked(q,net.now())&&!(q.dead>0)&&reach(p,q,kind)))
   if(fighter){offend(crimes.assault);return net.send({pos:p,strike:{id:fighter.id,k:kind}})}
   const officer=G.officers.filter(o=>reach(p,o.position,kind)).sort((a,b)=>distance(a.position)-distance(b.position))[0]
   if(officer){
     offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(officer.position);hitOfficer(officer,true)
     if(kind!=='punch'&&G.officers.includes(officer))hitOfficer(officer,true)
   }else{
-    const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
+    const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
     if(walker){offend(crimes.assault);deed('npc');return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
   }
   // B881: a special that met no player or passer-by is still used up on the server.

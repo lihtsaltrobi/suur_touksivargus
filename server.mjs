@@ -208,6 +208,8 @@ sockets.on('connection',s=>{
         t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
+        // B940: dead until the ambulance respawns them (a few seconds), so every client keeps the body down.
+        dead:r==='city'&&Number.isFinite(m.pos.dead)&&m.pos.dead>0&&Math.abs(now-m.pos.dead)<30000?m.pos.dead:undefined,
         // B848: when this player started eating, so the plate shows for everyone in the room.
         meal:!ride&&Number.isFinite(m.pos.meal)&&Math.abs(now-m.pos.meal)<4000?m.pos.meal:0,carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
       if(r!=='city')s.tx=undefined

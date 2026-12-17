@@ -16,7 +16,7 @@ import {lineOfSight} from './police.js'
 import {harm,reach as blastReach,burnSeconds} from './fuel.js'
 import * as sound from './sound.js'
 import {together} from './seats.js'
-import {G,onFrame,onKey,onEvent,share,p,stats,w,net,town,scene,outside,ui,wreck,damageMarks,cab,thrown,copter,distance,floor,roof,down,bubbles,talk} from './game.js'
+import {G,onFrame,onKey,onEvent,share,testApi,p,stats,w,net,town,scene,outside,ui,wreck,damageMarks,cab,thrown,copter,distance,floor,roof,down,bubbles,talk} from './game.js'
 import {dismount} from './rides.js'
 import {allOfficers,hitOfficer,offend} from './police-play.js'
 import {landed} from './hitfx.js'
@@ -297,3 +297,4 @@ onFrame(160,dt=>{
 })
 onFrame(170,()=>{bubbles.tick(net.now())})
 onFrame(480,dt=>{copter.update(dt)})
+testApi({shootWalker})

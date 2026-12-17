@@ -91,6 +91,10 @@ export function end(s,reason){
   return {...s,say:pick(L[kind],s.person.seed+s.count+s.step,s.say),done:true,choices:[],hurry:kind!=='leave'}
 }
 
+// B942: only a walker on its route and shown on the street can talk: not one lying dead
+// (shot, hidden by city.js while the body lies there) nor one knocked over (reactions).
+export const canTalk=(o,reactions)=>!!o?.route&&o.actor?.visible!==false&&!reactions?.has(o.id)
+
 const turn=(a,b,f)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*Math.min(1,f)}
 
 // Browser side. markers: [{name,x,z}] for tips. reactions: main.js's map of walkers hit by vehicles.
@@ -108,7 +112,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
     let best=reach+1,found=null
     for(const o of walkers()){
       const d=gap(o.actor.position)
-      if(d<best&&o.route&&Math.abs(o.actor.position.y-p.y)<1.6){best=d;found=o}
+      if(d<best&&canTalk(o,reactions)&&Math.abs(o.actor.position.y-p.y)<1.6){best=d;found=o}
     }
     return found
   }
@@ -174,7 +178,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       if(chat)return true
       if(p.ride||w.game)return false
       if(clock>=scan){scan=clock+.12;near=nearest()}
-      if(!near||held.has(near.id)||reactions.has(near.id)||gap(near.actor.position)>reach)return false
+      if(!canTalk(near,reactions)||held.has(near.id)||gap(near.actor.position)>reach)return false
       const o=near
       w.prompt('E','Talk',()=>start(o))
       return true
@@ -186,7 +190,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       const now=net.now()/1000
       for(const [id,h] of held){
         const o=find(id)
-        if(!o?.route||w.game||reactions.has(id)){if(o)o.talking=false;held.delete(id);continue}
+        if(w.game||!canTalk(o,reactions)){if(o)o.talking=false;held.delete(id);continue}
         // While held here, city.js leaves the walker's own pause for players in its way alone.
         o.talking=true
         const walking=now>=h.until,step=(now-h.last)*h.rate
@@ -204,7 +208,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       // Distances are checked against where the held walker is shown, not its shared route.
       if(chat){
         const o=find(chat.id)
-        if(!o||w.game||reactions.has(chat.id)){held.delete(chat.id);chat=null;menuFor(null);bubble.hidden=true;shown=null}
+        if(w.game||!canTalk(o,reactions)){held.delete(chat.id);chat=null;menuFor(null);bubble.hidden=true;shown=null}
         else{
           const why=stats.health<chat.health?'hurt':w.wanted>0?'wanted':p.ride||p.fall!==chat.fall||gap(o.actor.position)>away?'away':clock-chat.at>idle?'timeout':''
           if(why){ended=why;show(chat.id,end(chat.state,why))}

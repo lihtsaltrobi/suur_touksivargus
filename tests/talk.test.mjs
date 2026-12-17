@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {personality,pick,wrap,fill,compass,distanceText,begin,reply,end,hash} from '../public/talk.js'
+import {personality,pick,wrap,fill,compass,distanceText,begin,reply,end,hash,canTalk} from '../public/talk.js'
 import {lines,player,topics,names,moods} from '../public/lines.js'
 
 const ids=Array.from({length:400},(_,i)=>[300*(i%3-1),300*(i%5-2),i].join(','))
@@ -145,4 +145,13 @@ test('a bubble blip is counted even without audio',async()=>{
   const before=status().blips
   blip()
   assert.equal(status().blips,before+1)
+})
+
+test('B942: nobody talks to a dead or knocked-over walker',()=>{
+  const o={id:'w1',route:()=>({}),actor:{visible:true}},reactions=new Map()
+  assert.equal(canTalk(o,reactions),true)
+  assert.equal(canTalk({...o,actor:{visible:false}},reactions),false) // shot: the body lies there, the walker is hidden
+  assert.equal(canTalk(o,new Map([['w1',{}]])),false) // run over, still tumbling
+  assert.equal(canTalk({...o,route:undefined},reactions),false)
+  assert.equal(canTalk(null,reactions),false)
 })

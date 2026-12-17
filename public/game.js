@@ -58,5 +58,5 @@ export const deed=(kind,o={})=>w?.events.dispatchEvent(new CustomEvent('deed',{d
 export const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 export const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 export const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
-// Knocked down: the fall lasts 1.65 s, a B869 knockout longer.
-export const down=()=>p.fall&&net.now()-p.fall<1650||knocked(p,net.now())
+// Knocked down: the fall lasts 1.65 s, a B869 knockout longer, a death (B940) until the respawn.
+export const down=()=>p.dead>0||p.fall&&net.now()-p.fall<1650||knocked(p,net.now())

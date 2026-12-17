@@ -13,7 +13,7 @@ import {took} from './hitfx.js'
 import {nearestOfficer} from './police-play.js'
 
 export function damage(amount,by,source='Environment',head=false){
-  if(!(amount>0)||by!=null&&!w.game&&(cover.on||G.rescue))return
+  if(!(amount>0)||p.dead>0||by!=null&&!w.game&&(cover.on||G.rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN,took(head).flash)
   if(!w.game)amount=soak(stats,amount) // B906: a vest takes most of a hit
@@ -24,12 +24,14 @@ export function damage(amount,by,source='Environment',head=false){
   if(source==='Fists')ko()
   // The knocked-out player tells the room, so everyone's feed shows the same line.
   if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head,fists:source==='Fists'}})}
-  stats.health=100;stats.money=Math.max(0,stats.money-15);w.boostUntil=0;stats.armour=0
-  if(w.game){leaveBody();w.game.defeat?.(by);return}
+  w.boostUntil=0;stats.armour=0
+  if(w.game){stats.health=100;stats.money=Math.max(0,stats.money-15);leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
   seats.out()
-  // In the city the player lies where they fell until the ambulance arrives.
-  p.fall=net.now();w.wanted=0;w.crime='';G.vy=0
+  // B940: in the city the player lies dead (0 health, p.dead in the snapshot) where they fell
+  // until the ambulance takes them; they never stand up there. A reload meanwhile respawns (resume.js).
+  p.dead=p.fall=net.now();w.wanted=0;w.crime='';G.vy=0
+  net.update()
   callAmbulance()
 }
 // A fallen copy of a character stays where they went down, newest few only.
@@ -70,8 +72,14 @@ export function ambulance(dt){
   approach(q,a,Math.min(distance(q),dt*12),G.walls);q.y=floor(q.x,q.z)
   if(distance(q)>4&&G.elapsed-G.rescue.since<5)return
   dispose(G.rescue.van);G.rescue=null
+  respawn()
+}
+// The body stays where the player died; the player appears standing at the hospital door.
+function respawn(){
   leaveBody()
-  Object.assign(p,hospital);G.vy=0;cover.start(true);toast('Hospital · −€15')
+  Object.assign(p,hospital,{dead:0,fall:0});G.vy=0
+  stats.health=100;stats.money=Math.max(0,stats.money-15)
+  cover.start(true);toast('Hospital · −€15')
 }
 // Knockouts reported by the fallen player, and bodies left by others.
 onEvent(70,(e,by)=>{
