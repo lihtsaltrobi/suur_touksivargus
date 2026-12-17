@@ -1,5 +1,6 @@
 import {project} from './projection.js'
 import {group,box,cyl,sign,ink,white} from './art.js'
+import {replaced as modelled} from './jogeva-rules.js'
 
 // Boarding points 3.6 m beside the nearest OSM rail, and platform heading.
 export const stops=[
@@ -137,7 +138,8 @@ function station(t,g,{x,z,a,label},L,solid){
     sign(g,label,d*(L/2-1),2.9,1.6,2.8,.6,'#172233','#fff',true).name='station-board'
   }
   const house=t.station?.house
-  if(!house)return
+  // B1431: a house built by hand carries its own name board.
+  if(!house||modelled(house.line))return
   // The footprint edge nearest the stop, its outward normal and the ground there.
   let best
   for(let i=1;i<house.line.length;i++){

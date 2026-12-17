@@ -3,6 +3,7 @@
 // Shared by tools/check-stations.mjs (the report) and tools/pack-stations.mjs (server/stations.json.gz).
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs'
 import {project} from '../public/projection.js'
+import {storeys,small,corners} from '../public/storeys.js'
 const cache=new URL('../.test/stations/',import.meta.url)
 
 export function area(line){
@@ -77,9 +78,12 @@ export function unmatched(pois,places,r=40){
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 export async function overpass(query){
+  // B1431: through the same mirrors as the server (B1399), since overpass-api.de often answers 502.
+  const {overpassHosts}=await import('../server/geo.mjs')
   for(let attempt=0;attempt<6;attempt++){
-    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query}),headers:{'User-Agent':'SuurTouksivargus/1.0 map game build'}}).catch(()=>null)
-    if(r?.ok)return r.json()
+    const r=await fetch(overpassHosts[attempt%overpassHosts.length],{method:'POST',body:new URLSearchParams({data:query}),headers:{'User-Agent':'SuurTouksivargus/1.0 map game build'}}).catch(()=>null)
+    const json=r?.ok&&await r.json().catch(()=>null)
+    if(json?.elements?.length)return json
     await sleep(5000*(attempt+1))
   }
   throw Error('Overpass unavailable')
@@ -147,7 +151,21 @@ export function stationHouse(json,stop){
   const houses=osmBuildings(json).filter(b=>{const [u,v]=centroid(b.line);return Math.hypot(u-stop.x,v-stop.z)<150})
   const points=json.elements.filter(e=>/^(station|halt)$/.test(e.tags?.railway)&&e.type==='node').map(e=>project([e.lon,e.lat]))
   return houses.find(b=>points.some(([u,v])=>within(b.line,u,v)))||
-    houses.find(b=>b.tags.building==='train_station'||/^(station|halt)$/.test(b.tags.railway)||/jaam\b/i.test(b.tags.name||''))||null
+    // B1431: a station house sold off keeps its old name only in old_addr:housename or old_name (Jõgeva, Jaama 3a).
+    houses.find(b=>b.tags.building==='train_station'||/^(station|halt)$/.test(b.tags.railway)||[b.tags.name,b.tags.old_name,b.tags['old_addr:housename']].some(n=>/jaam\b/i.test(n||'')))||null
+}
+// B1431: [x,z,h] for each bundled block within r of the stop whose OSM tags now give another height by the small
+// building rule of public/storeys.js (centroid to one decimal; server/geo.mjs sets h on the block holding it).
+export function heightFixes(game,osm,{x,z},r=650){
+  const out=[]
+  for(const o of osm){
+    if(!small.test(o.tags.building))continue
+    const c=centroid(o.line),h=storeys(o.tags)
+    if(Math.hypot(c[0]-x,c[1]-z)>r)continue
+    const g=game.find(b=>Math.abs(b.h-h)>.5&&same({line:b.line},{line:o.line,c}))
+    if(g){const [u,v]=corners(g.line);out.push([Math.round(u*10)/10,Math.round(v*10)/10,h])}
+  }
+  return out
 }
 const types={pood:'Kauplus',kool:'Õppeasutus',kirik:'Pühakoda',post:'Postkontor',raamatukogu:'Raamatukogu',toitlustus:'Söögikoht',apteek:'Apteek',vald:'Omavalitsus',pank:'Pank',majutus:'Majutus',muuseum:'Muuseum'}
 // Named OSM POIs as game places, one per kind and name within 80 m, skipping those the

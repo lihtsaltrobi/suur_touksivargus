@@ -10,6 +10,7 @@ import {direct,traffic} from './oneway.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
+import {storeys,corners} from '../public/storeys.js'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -43,6 +44,14 @@ for(const real of stationData.places){
 }
 const stationTiles=new Map(Object.values(stationData.stations).map(s=>[s.tile,s]))
 const stationBlocks=stationData.blocks||{}
+// B1431: heights the bundled archive took from an OSM typo (tools/pack-stations.mjs, heightFixes).
+const stationHeights=stationData.heights||{}
+export function fixHeights(blocks=[],fixes){
+  return blocks.map(b=>{
+    const c=corners(b.line),f=fixes.find(([x,z])=>Math.abs(x-c[0])<1.5&&Math.abs(z-c[1])<1.5)
+    return f?{...b,h:f[2]}:b
+  })
+}
 const roads=seed.roads.map(r=>({line:r.line.map(project),width:7}))
 // Bucket short runs by the cells their segments touch. Include a margin at
 // seams. Clients clip each run to the terrain grid.
@@ -238,7 +247,7 @@ function streets(i,j){
         if(oneway<0)line.reverse()
         // B951: a passage, tunnel or covered way may run under a house; any other street makes it give way.
         if(tags.highway)ways.push({line,oneway:!!oneway,lanes,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',passage:passage(tags),width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7})
-        else blocks.push({line,h:parseFloat(tags.height)||Number(tags['building:levels'])*3.2||10})
+        else blocks.push({line,h:storeys(tags,10)})
       }
       return {ways:widen(ways),blocks}
     })
@@ -284,6 +293,7 @@ export async function data(type,i,j){
     const station=stationTiles.get(i+','+j)
     if(station)tile.station=station
     if(stationBlocks[i+','+j])tile.blocks=[...tile.blocks||[],...stationBlocks[i+','+j]]
+    if(stationHeights[i+','+j])tile.blocks=fixHeights(tile.blocks,stationHeights[i+','+j])
     tile.sea=coast[i+','+j]||[]
     tile.ponds=water[i+','+j]||[]
     const details=vergeIndex[i+','+j]

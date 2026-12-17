@@ -9,7 +9,8 @@ import {thing,stand,keep} from './thing-rules.js'
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
 
-function furnish(g,kind){
+// 0 lamp (head towards +z), 1 bench (back at +x), 2 bin; also the Jõgeva square's (B1431).
+export function furnish(g,kind){
   const frame=0x304353
   if(kind===0){
     cyl(g,frame,0,2.7,0,.115,5.4,.115)

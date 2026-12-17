@@ -35,6 +35,11 @@ for w in osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(o
     elif len(points)>=4 and points[0]==points[-1] and w.tags.get('building') not in ('no','roof'):
         try:height=round(float(w.tags.get('height') or float(w.tags.get('building:levels','2'))*3.2),1)
         except ValueError:height=7
+        # B1431: as public/storeys.js, a shed or garage over 6 m is a typo (Jõgeva: height=25 for 2.5).
+        if w.tags.get('building') in ('shed','garage','garages','carport','greenhouse','kiosk','hut','toilets') and height>6:
+            try:levels=float(w.tags.get('building:levels','0'))
+            except ValueError:levels=0
+            height=levels*3.2 if 0<levels<=2 else 3
         out['blocks'].append([points,max(2,min(height,70))])
 print([(name,len(v['ways']),len(v['blocks'])) for name,v in data['areas'].items()])
 Path(sys.argv[2]).write_text(json.dumps(data,separators=(',',':'),ensure_ascii=False),encoding='utf8')
