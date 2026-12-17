@@ -1,7 +1,7 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
-import {surface,shape,graded,carrier,deckLevel,decks} from './grades.js'
+import {surface,shape,graded,carrier,deckLevel,decks,nearest} from './grades.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -60,19 +60,23 @@ const measured=(tile,way,x,z)=>{
   const g=tile.grid&&tile.grades?.length?carrier(tile.grades,way):null
   return g?deckLevel(g,x,z,model(tile,x,z),Infinity):undefined // its kerbs and pavements too
 }
-const own=(w,tile,x,z)=>{const h=measured(tile,w,x,z);return h!==undefined?h:span(w,tile,x,z)}
+// An OSM bridge's own level deck, unless it rides a measured deck: overhead() has that one, within its corridor.
+const own=(w,tile,x,z)=>tile.grades?.length&&carrier(tile.grades,w)?null:span(w,tile,x,z)
 const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,model(tile,x,z)):[]
+// A spot on the road or pavement of a way that rides a measured deck: only there does a fixed spot
+// stand on it, everything else under the deck keeps to the ground.
+const onDeckRoad=(tile,x,z)=>(tile.ways||[]).some(w=>carrier(tile.grades,w)&&nearest(w.line.map(([u,v])=>[u,v,0,0]),x,z)?.d<=w.width/2+3)
 // With a way: B1419, only that way's own deck, so a road passing under a bridge keeps to the ground.
 export function deck(tile,x,z,way){
   if(way!==undefined){if(!way)return null;const h=measured(tile,way,x,z);return h!==undefined?h:way.bridge?span(way,tile,x,z):null}
   const [m]=overhead(tile,x,z)
-  if(m!=null)return m
+  if(m!=null)return onDeckRoad(tile,x,z)?m:null
   for(const w of bridges(tile.ways)){const h=own(w,tile,x,z);if(h!=null)return h}
   return null
 }
 // The surface under something standing at y: the highest deck no more than a step above it, else the
 // ground, so whoever walks on a deck stays up and whoever passes under it stays down (B1419).
-// Without y (a fixed spot placed once) the first deck, as before.
+// Without y (a fixed spot placed once) the first deck, as before; a measured deck only on its own road (B1421).
 export const climb=1.2
 export function footing(tile,x,z,y){
   const ground=road(tile,x,z)??terrain(tile,x,z)

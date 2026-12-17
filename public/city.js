@@ -6,7 +6,7 @@ import {pushApart,besides,edges,fills,onIsland,inMedian} from './road-joins.js'
 import {nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,footing,pavement,datum} from './streets.js'
-import {prepare} from './grades.js'
+import {prepare,underDeck} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {roadDecks} from './road-deck.js'
 import {pistes} from './slopes.js'
@@ -642,6 +642,8 @@ export function city(root,plugins,warm=()=>()=>true){
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas'])t[field]=tile[field]||[]
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
+      // B1421: nothing grows through a measured deck or out of its ramp walls.
+      if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps

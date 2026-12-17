@@ -92,6 +92,11 @@ export function decks(grades,x,z,base){
   for(const g of grades)if(g.kind==='deck'){const h=deckLevel(g,x,z,base);if(h!=null)out.push(h)}
   return out
 }
+// Whether a point lies under (or on) a deck line's footprint, plus r: no tree or prop stands there,
+// it would grow through the deck or out of a ramp wall.
+export function underDeck(grades,x,z,r=1){
+  return grades.some(g=>g.kind==='deck'&&nearest(g.line,x,z)?.d<=g.half+r)
+}
 // The deck line a way rides on: every point of the way within its corridor and every piece of it
 // along the line, so a road crossing under it or running beside it at the ground stays down.
 const rides=new WeakMap()

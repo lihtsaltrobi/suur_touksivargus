@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {prepare,surface,shape,bridges,carrier,decks} from '../public/grades.js'
+import {prepare,surface,shape,bridges,carrier,decks,underDeck} from '../public/grades.js'
 import {terrain,road,railHeight,datum,deck,footing} from '../public/streets.js'
 import {gradeTiles,data} from '../server/geo.mjs'
 
@@ -128,7 +128,6 @@ test('a road along a measured deck takes its height, a road under it stays on th
   assert.ok(near(footing(t,600,0,top),top))
   assert.ok(near(footing(t,600,0,y(8)),y(8)))
   assert.ok(near(footing(t,520,0,y(13)),y(13.6)),'up the ramp in steps')
-  assert.ok(near(footing(t,600,0),top),'a fixed spot lands on the deck')
 })
 
 test('a deck line eases into the ground only at the ends its blend names',()=>{
@@ -138,4 +137,19 @@ test('a deck line eases into the ground only at the ends its blend names',()=>{
   assert.deepEqual(decks(g,600,6,7),[],'beyond half its width')
   assert.equal(shape(g,600,0,7),7)
   assert.equal(surface(g,'road',600,0,7),null)
+})
+
+test('a fixed spot under a measured deck keeps to the ground unless it is on the deck road',()=>{
+  const span=way([[550,0],[650,0]],true),top=y(16)
+  const t={...tile(viaduct),ways:[span,way([[600,-80],[600,80]])]}
+  assert.ok(near(footing(t,600,0),top),'a scooter on the deck road')
+  assert.ok(near(footing(t,600,4),top),'on its pavement')
+  assert.ok(near(footing(t,620,4.9),top))
+  const lone={...tile(viaduct),ways:[way([[600,-80],[600,80]])]}
+  assert.ok(near(footing(lone,600,0),y(8)),'no road rides it here: the ground')
+  assert.ok(near(footing(t,560,30),y(8)),'beside the deck')
+  // A walker on a hill far from the deck never steps onto its height (the bridge way's own span is not used).
+  assert.ok(near(footing(t,600,60,top-.5),y(8)))
+  assert.ok(underDeck(t.grades,600,5.5)&&underDeck(t.grades,500,0),'trees and props keep off the deck and its ramp walls')
+  assert.ok(!underDeck(t.grades,600,7))
 })
