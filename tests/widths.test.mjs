@@ -35,7 +35,7 @@ test('bundled ETAK widths widen Paldiski mnt but not the split Toompuiestee',asy
   assert.match(source,/Maa- ja Ruumiamet, ETAK.*\d{4}-\d\d-\d\d/)
   const ways=[]
   for(const [i,j] of [[0,0],[0,1],[-2,2]])ways.push(...(await data('tile',i,j)).ways)
-  assert.ok(ways.filter(w=>w.name==='Toompuiestee').every(w=>w.width===7))
+  assert.ok(ways.filter(w=>w.name==='Toompuiestee').every(w=>w.width===7||w.width===8&&w.cycle)) // B1447: a metre more for a cycle lane
   assert.ok(ways.some(w=>w.name==='Paldiski mnt'&&w.width>7))
-  assert.ok(ways.every(w=>w.width<=18&&Number.isInteger(w.width*2)))
+  assert.ok(ways.every(w=>w.width<=18&&(w.bike||Number.isInteger(w.width*2))))
 })

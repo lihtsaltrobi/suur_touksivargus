@@ -99,6 +99,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
         const [X,Z]=p
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
         surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),fills(way,along+d))
+        surface.cycle(point,d,len/count,way,along+d,trimStart-along,total-trimEnd-along,edges(way,along+d)) // B1447
         if(!own(p))continue
         if(width>=3&&sites.length<240){
           const side=(Math.floor(X+Z)&1)?1:-1

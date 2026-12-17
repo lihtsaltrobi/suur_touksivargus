@@ -3,20 +3,21 @@
 // exist, and the pieces from which a car can come back to the same place the same way are found once for the tile.
 // Where no round is possible (a main road through the fields, a cul-de-sac) a car drives from one end of the mapped
 // road to the other and starts over out of sight. Pure and the same for every player.
+import {seen} from './cycle-ways-rules.js'
 const key=([x,z])=>x+','+z
 const gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
 const dirOf=(a,b)=>{const l=gap(a,b)||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]}
-// A street as one row, for the way from the server: width, one-way, lanes, turn lanes (B1418) or 0, then its points in
+// A street as one row, for the way from the server: width, one-way, lanes, turn lanes (B1418) or 0, cycle lanes (B1447) or 0, then its points in
 // steps of 0.1 m.
-export function pack({line,width,oneway,lanes,turns}){
-  const row=[width,oneway?1:0,lanes||0,turns||0];let u=0,v=0
-  for(const p of line){const x=Math.round(p[0]*10),z=Math.round(p[1]*10);if(row.length>4&&x===u&&z===v)continue;row.push(x-u,z-v);u=x;v=z}
+export function pack({line,width,oneway,lanes,turns,cycle}){
+  const row=[width,oneway?1:0,lanes||0,turns||0,cycle||0];let u=0,v=0
+  for(const p of line){const x=Math.round(p[0]*10),z=Math.round(p[1]*10);if(row.length>5&&x===u&&z===v)continue;row.push(x-u,z-v);u=x;v=z}
   return row
 }
-export function unpack([width,oneway,lanes,turns,...steps]){
+export function unpack([width,oneway,lanes,turns,cycle,...steps]){
   const line=[];let u=0,v=0
   for(let i=0;i<steps.length;i+=2)line.push([(u+=steps[i])/10,(v+=steps[i+1])/10])
-  return {line,width,oneway:!!oneway,lanes,...turns&&{turns}}
+  return {line,width,oneway:!!oneway,lanes,...turns&&{turns},...cycle&&{cycle}}
 }
 // Turn rules: at a junction a car may not turn back sharper than about 125°, neither from the piece it came on nor from
 // the way it was heading up to 30 m back (`refs`). That stops a turn from one carriageway of a split into the other,
@@ -130,7 +131,7 @@ export function survey(nodes,fit){
   do step=work.next();while(!step.done)
   return step.value
 }
-const leg=({e,p,q})=>({from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes})
+const leg=({e,p,q})=>({from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,p)})
 // The cheapest way from state `from` on to one for which done() holds. cost(state) in metres. The state it starts from
 // counts as reached only when the car has come round to it.
 function way(list,from,done,cost,limit=Infinity,inside=()=>true){

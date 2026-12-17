@@ -97,7 +97,8 @@ const patches={
         float grout=max(gap.x,gap.y)*nearView;
         diffuseColor.rgb*=.91+.14*tint+.06*n-.31*grout;
         diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*(.39+.34*n));
-      }`)
+      // B1447: a cycle path is smooth asphalt and gets swept, so its colour shows under a dusting of snow.
+      }else if(vSlush<8.)diffuseColor.rgb=mix(diffuseColor.rgb*(.93+.1*n),snowWhite,uSnow*(.1+.22*n));`)
   },
   // Faces turned to the sky: flat and pitched roofs.
   roof(s){

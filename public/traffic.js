@@ -1,6 +1,7 @@
 import {project} from './projection.js'
 import {round,passage} from './rounds.js'
 import {lanePath} from './lane-path.js'
+import {taken,seen} from './cycle-ways-rules.js'
 
 // Choose the mix from the route's home tile, not the viewer's location.
 // A car keeps the same body and paint when passing between districts.
@@ -83,7 +84,7 @@ export function edgeBetween(nodes,a,b){
 // The route ends at a dead end or once it is long enough.
 export function walk(nodes,first,from,seed,fit,maxLength){
   const to=key(first.a)===key(from)?first.b:first.a
-  const leg=(e,from,to)=>({from,to,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes})
+  const leg=(e,from,to)=>({from,to,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,from)})
   const legs=[leg(first,from,to)]
   let edge=first,total=first.len
   while(total<maxLength){
@@ -112,9 +113,9 @@ export function lanesOf({width,oneway,lanes}){
 }
 // Metres to the right of the centre line for a car that likes lane pick (0 is the rightmost).
 export function laneOffset(leg,pick){
-  const n=lanesOf(leg),k=pick%n
-  if(leg.oneway)return ((n-1)/2-k)*Math.min(3.4,leg.width/n)
-  return n===1?1.52:leg.width/2/n*(n-k-.5)
+  const n=lanesOf(leg),k=pick%n,[r,l]=taken(leg.width,leg.cycle) // B1447: beside a cycle lane, not in it
+  if(leg.oneway)return ((n-1)/2-k)*Math.min(3.4,(leg.width-r-l)/n)+(l-r)/2
+  return n===1?r?Math.max(1.05,(leg.width/2-r)/2):1.52:(leg.width/2-r)/n*(n-k-.5)
 }
 // B1418: the turn from one leg into the next as a turn:lanes letter (server/oneway.mjs): T through,
 // l/r slight, L/R left and right, U back. Right is (-dz,dx) of the heading, as in beside().
@@ -164,7 +165,7 @@ export function drive(nodes,first,from,seed,fit,maxLength,speed){
   const pick=seed*7+3>>2,path=(legs,closed)=>{const ks=lanePlan(nodes,legs,pick,closed);return sampler(lanePath(legs,l=>laneOffset(l,ks.get(l)??pick),closed),speed)}
   const legs=round(nodes,first,from,seed,fit,maxLength*(1+Math.abs(seed)%3/2))
   if(legs)return path(legs,true)
-  const way=passage(nodes,first,from,seed,fit)||[{from,to:key(first.a)===key(from)?first.b:first.a,width:first.width,len:first.len,oneway:first.oneway,lanes:first.lanes}]
+  const way=passage(nodes,first,from,seed,fit)||[{from,to:key(first.a)===key(from)?first.b:first.a,width:first.width,len:first.len,oneway:first.oneway,lanes:first.lanes,cycle:seen(first,from)}]
   const trip=path(way,false)
   const seconds=trip.seconds+6,start=trip.at(0),end=trip.at(trip.seconds-1e-6)
   let previous,phase
@@ -186,9 +187,10 @@ export function drive(nodes,first,from,seed,fit,maxLength,speed){
 }
 // Where the dashed lines between lanes go, in metres from the centre line.
 export function laneMarks(way){
-  const n=lanesOf(way),w=way.width
-  if(way.oneway)return Array.from({length:n-1},(_,i)=>(i+1-n/2)*Math.min(3.4,w/n))
-  return Array.from({length:2*n-1},(_,i)=>(i+1-n)*w/2/n)
+  const n=lanesOf(way),w=way.width,[r,l]=taken(w,way.cycle)
+  // Metres to the left, as point() in road-art.js takes them.
+  if(way.oneway)return Array.from({length:n-1},(_,i)=>(i+1-n/2)*Math.min(3.4,(w-r-l)/n)+(r-l)/2)
+  return Array.from({length:2*n-1},(_,i)=>(i+1-n)*(w/2-(i+1<n?r:l))/n)
 }
 // Where a walker can keep beside a leg, best first: its own pavement, closer to the kerb, then the other
 // pavement. On a path it may also use the middle.

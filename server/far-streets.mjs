@@ -24,14 +24,14 @@ export function farStreets(ways,{tiles=2,more=3,few=500}={}){
   async function reach(i,j,own){
     const x=i*300,z=j*300,have=new Set(own.map(sig)),out=[]
     for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)if(u!==i||v!==j)for(const w of await read(u,v))
-      if(w.width>=5&&!have.has(sig(w))&&w.line.some(([a,b])=>Math.abs(a-x)<210&&Math.abs(b-z)<210)){have.add(sig(w));out.push({line:w.line,width:w.width,oneway:w.oneway,lanes:w.lanes,turns:w.turns,bus:w.bus})}
+      if(w.width>=5&&!have.has(sig(w))&&w.line.some(([a,b])=>Math.abs(a-x)<210&&Math.abs(b-z)<210)){have.add(sig(w));out.push({line:w.line,width:w.width,oneway:w.oneway,lanes:w.lanes,turns:w.turns,bus:w.bus,cycle:w.cycle})}
     return out
   }
   const drawn=latest(400,async(i,j)=>{
     const own=await read(i,j)
     if(!own.some(w=>w.width>=5))return []
     const all=[...own,...await reach(i,j,own)],joined=pushApart(smoothWays(all)).ways,fixed=shared(all)
-    return own.flatMap((w,k)=>w.width<5?[]:[{id:sig(w),way:{line:thin(joined[k].line,p=>fixed.has(p[0].toFixed(1)+','+p[1].toFixed(1))),width:w.width,oneway:w.oneway,lanes:w.lanes,turns:w.turns}}])
+    return own.flatMap((w,k)=>w.width<5?[]:[{id:sig(w),way:{line:thin(joined[k].line,p=>fixed.has(p[0].toFixed(1)+','+p[1].toFixed(1))),width:w.width,oneway:w.oneway,lanes:w.lanes,turns:w.turns,cycle:w.cycle}}])
   })
   return {reach,
     // The streets within two tiles, or three where there are few, packed. near: those the tile has already.

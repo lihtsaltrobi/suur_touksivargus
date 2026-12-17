@@ -8,6 +8,7 @@ import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
 import {parody} from './parody.mjs'
 import {direct,traffic,bansAt,busRuns} from './oneway.mjs'
+import {cycle} from './cycle.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
@@ -342,7 +343,7 @@ function waysOf(i,j,mapped){
   // the belt past Jüri on Tallinn–Tartu mnt) the stretches no mapped street runs along.
   const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
   const free=ways.length?cell.filter(w=>uncovered(w.line,ways,x,z)):cell
-  if(ways.length)direct(widen(ways))
+  if(ways.length)cycle(direct(widen(ways))) // B1447
   return [...ways,...free.map(w=>({...w,line:w.line.slice()}))]
 }
 const farther=farStreets(async(i,j)=>{

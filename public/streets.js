@@ -3,6 +3,7 @@ import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
 import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks} from './grades.js'
 import {look,pattern} from './road-surface.js'
+import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
 import {lanesOf,laneOffset} from './traffic.js'
 import {pointAt} from './road-joins.js'
 
@@ -151,7 +152,10 @@ export function mitre([x,z],from,to,r1,r2){
 const roadPaint=snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}),'road')
 // B891: what winter does to each vertex: -1..1 across a carriageway (wheel tracks, kerb banks),
 // 3 a marking under slush, 5 a pavement under light snow, 9 untouched (rails, pistes).
-const [lane,marking,walkway,bare]=[0,3,5,9]
+// 3.5 is paint that covers the surface under it and 7 a swept cycle path (B1447).
+const [lane,marking,walkway,bare,coat,swept]=[0,3,5,9,3.5,7]
+// The surface of a path: a cycle path is asphalt, grey or red; one with a footway beside it starts as the footway.
+const pathOf=way=>way?.bike&&way.bike[0]!==cyclePaths.split&&look(way).paved?[way.bike[1]?red:grey,swept]:[look(way).path,walkway]
 // B1411: asphalt lies a few millimetres over other surfaces, so where a cobbled or gravel street meets it
 // the main road wins instead of the two flickering in one plane.
 const lift=way=>way?.surface&&way.surface!=='asphalt'?.068:.074
@@ -345,8 +349,9 @@ export function pavement(t){
     add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0],edges=31,fill=[0,0]){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=look(way),top=lift(way)
-      paving=pattern(way)
-      strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:made.path,ground,width>3?lane:walkway,touch)
+      const [path,film]=pathOf(way)
+      paving=film===swept?0:pattern(way)
+      strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:path,ground,width>3?lane:film,touch)
       for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,top,made.color,ground,1,touch)}
       paving=0
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
@@ -358,6 +363,37 @@ export function pavement(t){
         const bit=side<0?1:2
         if(edges&bit<<2)strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway)
         if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-.24),way,ground,touch)
+      }
+    },
+    // B1447: what makes a piece of a path or a street one for cyclists: the red or grey half of a divided path, the
+    // lanes along the kerbs with their white line, and painted bicycles. from, to and edges as in add(), along: how
+    // far the middle of the piece is from the start of the way.
+    cycle(point,d,len,way,along,from=-Infinity,to=Infinity,edges=31){
+      const {bike,cycle,width}=way,made=look(way)
+      if(!bike&&!cycle||!made.paved)return
+      const ground=on(way),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
+      const sign=(at,side,back=false,h=.093)=>{const k=back?-1:1;for(const poly of bicycle())area(poly.map(([u,v])=>point(at+u*k,side-v*k)),h,white,ground,marking)}
+      const signs=()=>marks(along-len/2,along+len/2).map(s=>d+s-along).filter(s=>s>a+1&&s<b-1)
+      if(bike){
+        const [kind,tint]=bike
+        if(kind===cyclePaths.split){strip(point,d,len+.06,-width/4,width/2,.06,tint?red:grey,ground,swept);strip(point,d,len+.04,0,.1,.072,white,ground,marking)}
+        for(const s of signs())sign(s,kind===cyclePaths.split?-width/4:0,false,.072)
+        return
+      }
+      if(width<6||!fits(width,cycle)||b<=a)return
+      for(const [code,side] of [[cycle[0],1],[cycle[1],-1]]){
+        if(!code||!(edges&(side>0?1:2)))continue
+        const back=side<0&&!way.oneway
+        if(code===lanes.symbols){for(const s of signs())sign(s,-side*width/4,back);continue}
+        const mid=-laneAt(width,side),edge=-lineAt(width,side),n=Math.max(1,Math.round((b-a)/2)),step=(b-a)/n
+        for(let i=0;i<n;i++){
+          // Across the mouth of a side street the lane goes on in blocks; a wider street breaks it off.
+          const c=a+step*(i+.5),over=under(...point(c,mid),way)
+          if(over&&(over.width>width||code===lanes.plain))continue
+          if(code===lanes.red)strip(point,c,over?step*.5:step+.02,mid,cycleLane.width,.081,red,ground,coat)
+          if(!over)strip(point,c,step+.02,edge,cycleLane.line,.092,white,ground,marking)
+        }
+        for(const s of signs())if(!under(...point(s,mid),way))sign(s,mid,back)
       }
     },
     // B1418: the turn arrows of a way with turn:lanes, a few metres before the stop line at each end it is driven
@@ -409,8 +445,9 @@ export function pavement(t){
       // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
       const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
       const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way),made=look(way)
-      paving=pattern(way)
-      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?lift(way):.052,width>3?made.color:made.path,ground,width>3?across:walkway,touch)
+      const [path,film]=pathOf(way)
+      paving=film===swept?0:pattern(way)
+      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=0
       if(width>=6&&made.paved)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
     },
