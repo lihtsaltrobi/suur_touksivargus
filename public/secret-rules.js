@@ -32,7 +32,7 @@ export const dealers=[
 ]
 export const item={name:'Kummikanakompass',note:'Osutab alati Balti Jaama Turu poole. Miks? Keegi ei tea.'}
 export const teaser='Kui vedu linnade vahel käima läheb, on mul sulle kaste. Kast kummikanu Tartusse ei sõida ise.'
-// B901 will set route.start(state) when the inter-town run exists; until then the cellar only teases it.
+// smuggle.js (B901) sets route.start: the button then points to the Tamsalu market.
 export const route={start:null}
 
 export const fresh=()=>({talks:0,solved:false,found:false,opened:0,have:0})
