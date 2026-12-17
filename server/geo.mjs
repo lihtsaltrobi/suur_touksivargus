@@ -9,6 +9,7 @@ import {parody} from './parody.mjs'
 import {direct,traffic} from './oneway.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
+import {candidates,defaultTiles} from './rail-defaults.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -84,8 +85,13 @@ export function gradeTiles(fixes,size=300,margin=30){
   return tiles
 }
 const grades=gradeTiles(JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes)
-const tracks=new Map()
-for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url)))))bucket(tracks,way.map(project))
+const tracks=new Map(),rails=JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))
+// A tagged way is {line,bridge,tunnel,layer,under}. Rail tunnels stay out of the game, as before B1415.
+for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(project))
+// B1415: default decks over the roads under OSM rail bridges that grades.json does not measure.
+const measured=[...new Set([...grades.values()].flat())].filter(g=>g.kind==='rail')
+export const railDefaults=candidates(rails,measured,project)
+const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>null))
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
@@ -287,8 +293,8 @@ export async function data(type,i,j){
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
-    const graded=grades.get(i+','+j)
-    if(graded)tile.grades=graded
+    const graded=[...grades.get(i+','+j)||[],...await defaultsAt(i,j)]
+    if(graded.length)tile.grades=graded
     tile.fuel=pumps.get(i+','+j)||[]
     tile.trams=trams.get(i+','+j)||[]
     tile.stops=platforms.get(i+','+j)||[]

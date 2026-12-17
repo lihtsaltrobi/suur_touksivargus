@@ -1,7 +1,8 @@
 // Measured road and rail heights at crossings the elevation model gets wrong (server/grades.json, from
 // ALS point clouds). A tile gets the lines near it as {kind,width,blend,line:[[x,z,H]…],bridge}, H in
 // metres above sea level. A road line carries the road surface and cuts the ground down to it; a rail
-// line carries the track bed, raises the ground to it and stays level over its bridge. A deck line
+// line carries the track bed, raises the ground to it and stays level over its bridge; an open one (B1415,
+// a default from OSM bridge tags) raises nothing under the deck. A deck line
 // (B1421) is a road carried over others on a viaduct and its ramps: the OSM ways running along it take its
 // height, and the ground and every road crossing under it keep their own. A ground line (B1424) raises the
 // ground to it, like a rail bed without the rails: the plateau at a bridge abutment the elevation model rounds off.
@@ -15,7 +16,9 @@ export function prepare(grades,datum){
   return (grades||[]).map(g=>{
     let s=0
     const line=g.line.map(([x,z,h],k)=>{if(k)s+=Math.hypot(x-g.line[k-1][0],z-g.line[k-1][1]);return [x,z,h-datum,s]})
-    return {...g,line,length:s,half:g.width/2}
+    // B1415: an open rail line (a default over an OSM bridge) leaves the ground under its deck alone.
+    const span=g.open&&g.bridge?g.bridge.map(([x,z])=>nearest(line,x,z).s).sort((a,b)=>a-b):null
+    return {...g,line,length:s,half:g.width/2,span}
   })
 }
 
@@ -37,7 +40,7 @@ function level(g,x,z,base,reach){
   if(!p||p.d>reach)return null
   // blend [start, end]: B1421, a deck line that meets another deck does not ease down at that end.
   const [a,b]=Array.isArray(g.blend)?g.blend:[g.blend,g.blend],w=Math.min(1,a>0?p.s/a:1,b>0?(g.length-p.s)/b:1)
-  return {d:p.d,h:base+(p.h-base)*w,w}
+  return {d:p.d,h:base+(p.h-base)*w,w,s:p.s}
 }
 
 // Track bed at a point inside a rail corridor, or null; the higher of two.
@@ -63,7 +66,7 @@ export function shape(grades,x,z,base){
   let y=base,bank=-Infinity
   for(const g of grades)if(g.kind==='rail'||g.kind==='ground'){
     const p=level(g,x,z,base,g.half+fall)
-    if(!p)continue
+    if(!p||g.span&&p.s>g.span[0]&&p.s<g.span[1])continue
     const h=p.h-Math.max(0,p.d-g.half)*slope
     y=Math.max(y,h)
     if(g.kind==='ground')bank=Math.max(bank,h)
