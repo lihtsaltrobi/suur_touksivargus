@@ -1,4 +1,6 @@
 import {tune,midi,drums} from '../../tunes.js'
+import {lanes,run} from '../../rhythm.js'
+export {gap,window_,press,pass,percent,together} from '../../rhythm.js'
 // B884: the rehearsal room's instruments, its original song and the rhythm rules. No Three.js here.
 const notes=names=>names.split(' ').map(midi)
 // free: what keys 1 to 8 play outside the song. The scales fit together, so a jam never clashes.
@@ -30,59 +32,9 @@ export const song=tune(112,[
   ['keys',.13,[pad.Am,pad.Am,pad.Am,pad.Am,line(verse,pad),song_,line(verse,pad),song_,last('a3+c4+e4')].join(' | ')],
 ])
 export const title='Öine tõuks',lead=4 // seconds of count-in
-const beatTime=60/song.bpm,bar=4
 
-// What the player of a part presses: one press for each chord or note, in four lanes. Within a
-// bar a higher note lies further right. Notes closer together than the gap ride on the press before.
-export const gap=.25
-export function chart(id){
-  const voice=partOf(id).voice,own=song.notes.filter(n=>n.voice===voice),out=[]
-  const pitch=n=>voice==='drums'?drums.indexOf(n.n):n.n
-  for(const n of own){
-    const at=n.at*beatTime,prev=out.at(-1),note={...n,when:at,seconds:n.len*beatTime}
-    if(prev&&at-prev.at<gap-1e-6)prev.notes.push(note)
-    else out.push({at,bar:Math.floor(n.at/bar),lane:0,notes:[note]})
-  }
-  // A drum press goes by its loudest drum: snare, tom, kick, then the hat.
-  const drum=c=>['snare','tom','kick','hat'].find(d=>c.notes.some(n=>n.when===c.at&&n.n===d))
-  const top=c=>Math.max(...c.notes.filter(n=>n.when===c.at).map(pitch))
-  const lowest=voice==='drums'?0:Math.min(...out.map(top)),range=voice==='drums'?1:Math.max(...out.map(top))-lowest||1
-  for(const c of out){
-    if(voice==='drums'){c.lane=drums.indexOf(drum(c));continue}
-    const tones=[...new Set(out.filter(o=>o.bar===c.bar).map(top))].sort((a,b)=>a-b),n=Math.min(4,tones.length)
-    const base=Math.round((tones[0]-lowest)/range*(4-n)),i=tones.indexOf(top(c))
-    c.lane=base+(tones.length>4?Math.floor(i*4/tones.length):i)
-  }
-  return out
-}
-
-// One player's run through the song, from the moment they picked the instrument up.
-export const window_=.16,perfect=.07
-export const begin=(id,from=0)=>({id,chart:chart(id).filter(c=>c.at>=from),next:0,marks:[],points:0,streak:0,best:0,strays:0})
-// A press in a lane t seconds into the song. Returns {c, mark} for a hit or null for a stray press.
-export function press(r,lane,t){
-  let found=-1
-  for(let i=r.next;i<r.chart.length&&r.chart[i].at<=t+window_;i++){
-    if(r.marks[i]||r.chart[i].lane!==lane||Math.abs(r.chart[i].at-t)>window_)continue
-    if(found<0||Math.abs(r.chart[i].at-t)<Math.abs(r.chart[found].at-t))found=i
-  }
-  if(found<0){r.strays++;r.streak=0;return null}
-  const mark=Math.abs(r.chart[found].at-t)<=perfect?'perfect':'good'
-  r.marks[found]=mark;r.points+=mark==='perfect'?1:.7;r.streak++;r.best=Math.max(r.best,r.streak)
-  return {c:r.chart[found],mark}
-}
-// Passes notes nobody pressed in time. Returns how many were missed now.
-export function pass(r,t){
-  let n=0
-  while(r.next<r.chart.length&&(r.marks[r.next]||r.chart[r.next].at<t-window_)){
-    if(!r.marks[r.next]){r.marks[r.next]='miss';r.streak=0;n++}
-    r.next++
-  }
-  return n
-}
-// Stray presses cost a little, so hammering every key does not pay.
-export const percent=r=>r.chart.length?Math.max(0,Math.round(100*(r.points-.25*r.strays)/r.chart.length)):0
-export const together=list=>list.length?Math.round(list.reduce((s,n)=>s+n,0)/list.length):0
+export const chart=id=>lanes(song,partOf(id).voice)
+export const begin=(id,from=0)=>run(chart(id),from)
 export const verdict=n=>n>=90?'Telliskivi on teie':n>=70?'Naabrid plaksutavad':n>=45?'Juba peaaegu bänd':'Veel üks proov'
 
 // Band names come from two short lists, so nobody has to type one.

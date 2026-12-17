@@ -21,6 +21,7 @@ import {hermann} from './flag.js'
 import {arch} from './run.js'
 import {grocery,kitchen} from './errand.js'
 import {portals} from './tunnel.js'
+import {songArch} from './song-arch.js'
 import {castleHeight} from './flag-rules.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
@@ -547,7 +548,7 @@ export function city(root,plugins){
     markers(t,plugins)
     hermann(t)
     landmark(t,738,-565,124,'Oleviste')
-    monument(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid)
+    monument(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid)
     balta(t)
     pistes(t,solid)
     t.blocks?.forEach(b=>footprint(t,b))

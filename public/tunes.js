@@ -57,6 +57,8 @@ function noise(ctx){
 const voices={
   accordion:{osc:[['sawtooth',1,-9,.5],['sawtooth',1,8,.5],['square',2,0,.14]],open:5,shut:4,attack:.035,decay:0},
   violin:{osc:[['sawtooth',1,0,.8],['triangle',1,3,.5]],open:5,shut:6,attack:.07,decay:0,vibrato:16},
+  // A choir singing "aa": a soft wide sound with a slow start.
+  choir:{osc:[['sawtooth',1,-14,.34],['sawtooth',1,0,.34],['sawtooth',1,13,.34],['sine',1,0,.6]],open:2.6,shut:3.4,attack:.09,decay:0,vibrato:9},
   guitar:{osc:[['sawtooth',1,-4,.55],['triangle',1,4,.8],['triangle',2,0,.2]],open:9,shut:1.6,attack:.004,decay:1.5},
   bass:{osc:[['triangle',1,0,1],['sawtooth',1,0,.25]],open:5,shut:1.5,attack:.006,decay:.9},
   keys:{osc:[['triangle',1,0,.8],['sine',2,0,.4],['sine',3,2,.14]],open:8,shut:3,attack:.005,decay:1.7},

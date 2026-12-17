@@ -3,6 +3,7 @@ import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
 import {play} from '../../tunes.js'
 import * as sound from '../../sound.js'
+import {rhythmPanel} from '../../rhythm-panel.js'
 import {parts,partOf,song,title,lead,begin,press,pass,percent,together,verdict,bandName,choices} from './rules.js'
 // B884: a rehearsal room in a painted container at Telliskivi. Four instruments, free playing and
 // one original song that everyone in the room hears together.
@@ -20,8 +21,8 @@ export function scenery(t){
 
 // Where each instrument waits and where its player stands. The hall opens towards +z.
 const spots={guitar:{x:2.5,z:-1.6,a:Math.PI},bass:{x:4.3,z:-1.1,a:Math.PI},drums:{x:0,z:-3,a:Math.PI},keys:{x:-3.4,z:-1.7,a:Math.PI}}
-const bar=4,lanes=4,near=(q,r)=>Math.hypot(w.p.x-q.x,w.p.z-q.z)<r
-let w,racks,models,hud,ctx,mine,run,heard,bus,playing,last,results,shownName,board,flash,taking,done
+const near=(q,r)=>Math.hypot(w.p.x-q.x,w.p.z-q.z)<r
+let w,racks,models,hud,mine,run,heard,bus,playing,last,results,shownName,board,taking,done
 const now=()=>w.now()/1000
 const holder=id=>{const who=w.state['seat:'+id];return who&&w.members.includes(who)?who:0}
 const started=()=>{const t=w.state.song?now()-w.state.song:-1;return w.state.song&&t<song.seconds+1.5&&t>-lead-1?t:null}
@@ -68,46 +69,13 @@ function rack(id){
 }
 function rest(id){const m=models[id];if(m.parent!==racks[id]){racks[id].add(m);m.position.set(0,.55,-.06);m.rotation.set(-.12,0,-Math.PI/2);m.scale.setScalar(1)}}
 
-function panel(){
-  const c=document.createElement('canvas');c.id='band';c.width=520;c.height=420
-  // On the right, clear of the player. Lower on an upright phone, smaller on one lying down.
-  c.style.cssText='position:fixed;right:'+(innerWidth<760?10:20)+'px;top:'+(innerWidth<760?150:innerHeight<500?108:120)+'px;height:'+(innerWidth<760?'230px':innerHeight<500?'40vh':'min(300px,50vh)')+';border-radius:12px;background:#111a2ae6;display:none;z-index:5;touch-action:none'
-  c.onpointerdown=e=>{e.preventDefault();const r=c.getBoundingClientRect();strike(Math.floor((e.clientX-r.left)/r.width*(started()==null?partOf(mine).free.length:lanes)))}
-  document.body.append(c);return c
-}
-const tint=['#ff6b5e','#ffce36','#4fd08a','#5ab8ff']
+const tap=share=>mine&&strike(Math.floor(share*(started()==null?partOf(mine).free.length:4)))
 function draw(t){
-  hud.style.display=mine?'block':'none'
-  if(!mine)return
-  const W=hud.width,H=hud.height,x=ctx,bottom=H-74,part=partOf(mine)
-  x.clearRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle'
-  if(t==null){
-    const n=part.free.length,cw=W/n,names=['BASS','SOOLO','HI-HAT','TOM']
-    x.fillStyle='#fff';x.font='700 34px DM, sans-serif';x.fillText(part.name+' · vaba mäng',W/2,46)
-    x.font='500 24px DM, sans-serif';x.fillStyle='#c5d0e0'
-    x.fillText(done&&now()<done.until?done.text:'Klahvid 1–'+n+' mängivad · E alustab lugu',W/2,96);x.fillText(done&&now()<done.until?done.more:title+' · '+Math.round(song.seconds)+' s',W/2,132)
-    for(let i=0;i<n;i++){
-      const on=now()-(flash[i]||0)<.16;x.fillStyle=on?'#ffffff':tint[i%4];x.globalAlpha=on?1:.85
-      x.beginPath();x.roundRect(i*cw+5,190,cw-10,200,10);x.fill();x.globalAlpha=1
-      x.fillStyle='#111a2a';x.font='800 40px DM, sans-serif';x.fillText(i+1,i*cw+cw/2,320);if(n===4){x.font='700 20px DM, sans-serif';x.fillText(names[i],i*cw+cw/2,240)}
-    }
-    return
-  }
-  const cw=W/lanes,ahead=1.7
-  for(let i=0;i<lanes;i++){
-    x.fillStyle=i%2?'#1a2538':'#162033';x.fillRect(i*cw,0,cw,H)
-    const on=now()-(flash[i]||0)<.12;x.strokeStyle=tint[i];x.lineWidth=on?8:4;x.beginPath();x.roundRect(i*cw+12,bottom-18,cw-24,36,12);x.stroke()
-    x.fillStyle=tint[i];x.font='800 30px DM, sans-serif';x.fillText(i+1,i*cw+cw/2,H-28)
-  }
-  if(run)for(let i=run.next;i<run.chart.length&&run.chart[i].at<t+ahead;i++){
-    if(run.marks[i])continue
-    const c=run.chart[i],y=bottom-(c.at-t)/ahead*bottom
-    x.fillStyle=tint[c.lane];x.beginPath();x.roundRect(c.lane*cw+16,y-13,cw-32,26,10);x.fill()
-  }
-  x.fillStyle='#fff';x.font='800 64px DM, sans-serif'
-  if(t<0)x.fillText(Math.ceil(-t),W/2,H/2-40)
-  else if(run){x.font='700 26px DM, sans-serif';x.textAlign='left';x.fillText('Jada '+run.streak,12,24);x.textAlign='right';x.fillText(Math.max(0,Math.ceil(song.seconds-t))+' s',W-12,24)
-    if(run.word&&now()-run.said<.5){x.textAlign='center';x.font='800 36px DM, sans-serif';x.fillText(run.word,W/2,70)}}
+  if(!mine)return hud.hide()
+  const part=partOf(mine),told=done&&now()<done.until
+  if(t!=null)return hud.fall(run,t,Math.max(0,Math.ceil(song.seconds-t)))
+  hud.pads(part.name+' · vaba mäng',told?[done.text,done.more]:['Klahvid 1–'+part.free.length+' mängivad · E alustab lugu',title+' · '+Math.round(song.seconds)+' s'],
+    part.free.length,part.id==='drums'?['BASS','SOOLO','HI-HAT','TOM']:[])
 }
 
 const out=()=>{
@@ -121,11 +89,11 @@ function strike(i){
   if(!mine||i<0)return
   const part=partOf(mine),t=started()
   if(t==null){
-    if(i>=part.free.length||now()-(flash[i]||0)<.07)return
-    flash[i]=last[mine]=now();ring(part,part.free[i]);w.emit({note:[mine,i]});return
+    if(i>=part.free.length||hud.lit(i)<.07)return
+    hud.light(i);last[mine]=now();ring(part,part.free[i]);w.emit({note:[mine,i]});return
   }
-  if(i>=lanes||!run||t<-.2)return
-  flash[i]=last[mine]=now()
+  if(i>=4||!run||t<-.2)return
+  hud.light(i);last[mine]=now()
   const r=press(run,i,t);run.said=now()
   if(!r){run.word='mööda';ring(part,part.voice==='drums'?'hat':part.free[0],0,.05,part.level*.25);return tell(0)}
   run.word=r.mark==='perfect'?'TÄPNE!':'hea'
@@ -140,7 +108,7 @@ function take(id){
   taking=true
   w.change({[key]:w.net.id},()=>{
     taking=false;if(!w)return
-    mine=id;flash={};done=null;const t=started();run=t==null?null:begin(id,Math.max(0,t+1))
+    mine=id;done=null;const t=started();run=t==null?null:begin(id,Math.max(0,t+1))
     const s=spots[id];if(id==='drums')w.warp(0,-3.15,s.a);else if(id==='keys')w.warp(s.x,-1.75,s.a)
     w.toast(partOf(id).name+' on sinu käes · F paneb tagasi')
   },()=>{taking=false;w.toast('Keegi jõudis ette')})
@@ -165,9 +133,9 @@ function tally(){
 }
 
 export function enter(world){
-  w=world;mine=run=bus=done=null;heard=-9;playing=taking=false;last={};flash={};results={};shownName='';board=null
+  w=world;mine=run=bus=done=null;heard=-9;playing=taking=false;last={};results={};shownName='';board=null
   w.warp(0,3,0);hall();racks={guitar:rack('guitar'),bass:rack('bass')};models={guitar:axe(0xe94f37,.62,6),bass:axe(0x2f74c0,.82,4)}
-  hud=panel();ctx=hud.getContext('2d')
+  hud=rhythmPanel('band',tap,now)
 }
 export function key(code){
   const n=/^(?:Digit|Numpad)([1-8])$/.exec(code)
@@ -222,7 +190,7 @@ export function tick(){
     if(!playing&&t<song.seconds-2){playing=true;heard=-1;results={};done=null;for(const p of parts)last[p.id+':ok']=1;if(mine)run=begin(mine,Math.max(0,t))}
     // Parts nobody holds play themselves. The count-in is four beats on the hat.
     const to=t+.2
-    for(let b=1;b<=bar;b++){const at=-b*60/song.bpm;if(at>=heard&&at<to)ring(partOf('drums'),'hat',at-t,.05,.2)}
+    for(let b=1;b<=4;b++){const at=-b*60/song.bpm;if(at>=heard&&at<to)ring(partOf('drums'),'hat',at-t,.05,.2)}
     for(const n of song.notes){
       const at=n.at*60/song.bpm;if(at<heard||at<t-.05)continue;if(at>=to)break
       const part=parts.find(p=>p.voice===n.voice);if(part.id===mine)continue
@@ -247,5 +215,5 @@ export function tick(){
 export function exit(){
   if(mine)w.change({['seat:'+mine]:0},()=>{},()=>{})
   hud?.remove();if(bus)try{bus.gain.gain.setTargetAtTime(0,bus.ctx.currentTime,.05);const g=bus.gain;setTimeout(()=>g.disconnect(),600)}catch{}
-  w=hud=ctx=mine=run=bus=racks=models=board=null
+  w=hud=mine=run=bus=racks=models=board=null
 }
