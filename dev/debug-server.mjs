@@ -2,7 +2,9 @@
 // archived street tiles on the first request (about 2 s), then kept. Pure parts are exported for tests.
 import {appendFile,mkdir,readFile,writeFile} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
-import {archiveTiles,venues,tileOrigin} from '../server/geo.mjs'
+import {archiveTiles,venues,tileOrigin,fuelStations} from '../server/geo.mjs'
+import {fuelChains} from '../public/parody-names.js'
+import {bit} from '../public/fuel.js'
 export {tileOrigin}
 
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100
@@ -70,12 +72,27 @@ export function edges(roads,step=200){
   }
   return out
 }
+// B1405: petrol stations, seen from 30 m out on the side away from the shop, a little askew so the
+// canopy's end shows too. Labels carry the made-up chain, the street and what the forecourt has.
+export function stations(rows,street=()=>''){
+  return rows.map(row=>{
+    const [x,z,a,,,look]=row
+    const shop=look.shop,c=Math.cos(a),s=Math.sin(a)
+    let dx=s,dz=c
+    if(shop?(shop.x-x)*dx+(shop.z-z)*dz>0:false){dx=-dx;dz=-dz}
+    const t=.45,vx=dx*Math.cos(t)-dz*Math.sin(t),vz=dx*Math.sin(t)+dz*Math.cos(t),d=(look.canopy?.[0]||14)/2+24
+    const has=Object.entries({pesula:bit.wash,LPG:bit.lpg,CNG:bit.cng,õhk:bit.air,'24h':bit.allDay,veokid:bit.hgv,automaat:bit.noShop}).filter(([,b])=>look.flags&b).map(([k])=>k)
+    const name=(fuelChains[look.chain]||fuelChains['']).name
+    return [[name,street(row),look.canopy?'katus':'',look.shop?'pood':'',...has].filter(Boolean).join(' · '),r1(x+vx*d),r1(z+vz*d),r2(heading(-vx,-vz))]
+  })
+}
 let built
 export function spots(){
   return built??=(async()=>{
-    const seen=new Set(),pieces=[],roads=new Map(),houses=new Map()
-    for await (const [,,tile] of archiveTiles()){
+    const seen=new Set(),pieces=[],roads=new Map(),houses=new Map(),streets=new Map()
+    for await (const [i,j,tile] of archiveTiles()){
       const ways=tile.ways||[]
+      for(const f of fuelStations)if(Math.round(f[0]/300)===i&&Math.round(f[1]/300)===j)streets.set(f,near(ways,f[0],f[1],120))
       for(const w of ways){
         if(w.line.length<2||seen.has(key(w.line)))continue
         seen.add(key(w.line))
@@ -91,7 +108,7 @@ export function spots(){
     const tall=[...houses.values()].sort((a,b)=>parseFloat(b[0].split(' · ')[1])-parseFloat(a[0].split(' · ')[1])).slice(0,400)
     const places=[...new Map([...venues.values()].map(q=>[q.name+Math.round(q.x/50)+Math.round(q.z/50),[q.name,r1(q.x),r1(q.z),0]])).values()]
     const all=bridges(pieces)
-    return JSON.stringify({bridges:chain(all.filter(b=>!b[0].includes('kergsild'))),footbridges:chain(all.filter(b=>b[0].includes('kergsild'))),buildings:chain(tall),places:chain(places),roads:edges([...roads].sort(([a],[b])=>a.localeCompare(b,'et')))})
+    return JSON.stringify({bridges:chain(all.filter(b=>!b[0].includes('kergsild'))),footbridges:chain(all.filter(b=>b[0].includes('kergsild'))),buildings:chain(tall),places:chain(places),fuel:chain(stations(fuelStations,f=>streets.get(f)||'')),roads:edges([...roads].sort(([a],[b])=>a.localeCompare(b,'et')))})
   })()
 }
 // Findings: .debug/notes.jsonl (one JSON a line) and .debug/shots/<n>.png beside it, both gitignored.

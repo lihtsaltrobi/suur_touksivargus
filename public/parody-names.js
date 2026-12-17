@@ -59,3 +59,17 @@ export const chains=[
   {name:'Sveta Pank',sign:['#f58a00','#ffffff','disc'],match:/^swedbank$/i},
   {name:'Omnibuss Post',sign:['#ff6a13','#ffffff','round'],match:/^omniva$/i}
 ]
+// B1405: petrol station chains by their key in server/fuel.json (tools/pack-fuel.mjs maps the real brands).
+// Each keeps a familiar colour language, [fascia, stripe, letters], but a made-up name and no logo.
+export const fuelChains={
+  nastik:{name:'Nastik',look:['#1c4fa0','#3aa655','#ffffff']},
+  kolmnurk:{name:'Kolmnurk K',look:['#d8232a','#f28c1b','#ffffff']},
+  alekseela:{name:'Alekseela',look:['#f58220','#ffffff','#ffffff']},
+  olirex:{name:'Õlirex',look:['#1f8a3c','#ffd400','#ffffff']},
+  troonik:{name:'Troonik',look:['#ffc400','#c8102e','#c8102e']},
+  termos:{name:'Termos',look:['#123a73','#e03a3e','#ffffff']},
+  lennuoli:{name:'Lennuõli',look:['#2a2f36','#ffd200','#ffd200']},
+  preemia:{name:'Preemia 8',look:['#5b2a86','#f2c14e','#ffffff']},
+  gaasikoll:{name:'Gaasikoll',look:['#00857c','#9bd34f','#ffffff']},
+  '':{name:'TANKLA',look:['#17725c','#ffc21a','#ffffff']}
+}

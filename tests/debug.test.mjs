@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {rank,parseAt,formatAt,withAt,nudge,aim,viewpoint,pick} from '../dev/debug-rules.js'
-import {bridges,edges,chain,heading} from '../dev/debug-server.mjs'
+import {bridges,edges,chain,heading,stations} from '../dev/debug-server.mjs'
 
 test('search ranks whole name, then start, then word start, ignoring case and diacritics',()=>{
   const rows=[['Vana-Tallinn'],['Tallinna sild'],['Pärnu mnt'],['Kesk-Pärnu']].map(r=>[r[0],0,0,0])
@@ -45,4 +45,13 @@ test('bridge pieces cut at tile seams join into one bridge; road edges step alon
   assert.equal(e.length,5);assert.ok(e.every(r=>Math.abs(r[2])===5.5))
   assert.deepEqual(e.map(r=>r[1]),[100,300,500,700,900].map(x=>e[0][1]<500?x:1000-x))
   assert.deepEqual(chain([['a',10,0],['b',1,0],['c',5,0]]).map(r=>r[0]),['b','c','a'])
+})
+test('Tanklad: each station is seen from the side away from its shop, with its made-up chain name',()=>{
+  const look={chain:'olirex',flags:2|16,canopy:[20,10],shop:{x:0,z:-20,a:0,l:14,w:8}}
+  const [[label,x,z,a]]=stations([[0,0,0,3,0,look]],()=>'Pärnu mnt')
+  assert.equal(label,'Õlirex · Pärnu mnt · katus · pood · pesula · 24h')
+  assert.ok(z>20&&Math.hypot(x,z)>30)
+  // Facing back towards the canopy.
+  assert.ok(Math.abs(heading(-x,-z)-a)<.02)
+  assert.match(stations([[0,0,0,2,0,{chain:'',flags:0,canopy:null,shop:null}]])[0][0],/^TANKLA$/)
 })

@@ -71,15 +71,21 @@ function bucket(cells,line,size=300,margin=2,wrap=run=>run){
     }
   }
 }
-// Petrol stations from OSM amenity=fuel, as [x,z,angle,islands] in every tile
-// within reach of the forecourt, so footprints at a seam make way too.
-const pumps=new Map()
-for(const [lon,lat,deg,islands] of JSON.parse(readFileSync(new URL('./fuel.json',import.meta.url))).stations){
-  const [x,z]=project([lon,lat]),keys=new Set()
-  for(const dx of [-40,40])for(const dz of [-40,40])keys.add(Math.round((x+dx)/300)+','+Math.round((z+dz)/300))
+// Petrol stations from OSM amenity=fuel, as [x,z,angle,islands,0,look] in every tile within reach of the
+// forecourt, so footprints at a seam make way too. look carries the made-up chain, flags and the real
+// canopy and shop outlines (B1405, tools/pack-fuel.mjs).
+const pumps=new Map(),rad=deg=>Math.round(-deg*Math.PI/.18)/1000
+export const fuelStations=JSON.parse(readFileSync(new URL('./fuel.json',import.meta.url))).stations.map(([lon,lat,deg,islands,chain,flags,canopy,shop])=>{
+  const [x,z]=project([lon,lat])
+  return [Math.round(x*10)/10,Math.round(z*10)/10,rad(deg),islands,0,{chain:chain||'',flags:flags||0,canopy:canopy||null,
+    shop:shop?{x:Math.round((x+shop[0])*10)/10,z:Math.round((z+shop[1])*10)/10,l:shop[2],w:shop[3],a:rad(shop[4])}:null}]
+})
+for(const row of fuelStations){
+  const [x,z]=row,r=Math.max(40,...row[5].shop?[Math.hypot(row[5].shop.x-x,row[5].shop.z-z)+row[5].shop.l/2]:[]),keys=new Set()
+  for(const dx of [-r,r])for(const dz of [-r,r])keys.add(Math.round((x+dx)/300)+','+Math.round((z+dz)/300))
   for(const key of keys){
     if(!pumps.has(key))pumps.set(key,[])
-    pumps.get(key).push([Math.round(x*10)/10,Math.round(z*10)/10,Math.round(-deg*Math.PI/.18)/1000,islands])
+    pumps.get(key).push(row)
   }
 }
 // Measured road and rail heights at crossings the elevation model gets wrong (server/grades.json), as game
