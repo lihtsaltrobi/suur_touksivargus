@@ -221,6 +221,12 @@ The server projects geographic coordinates to EPSG:3301. The client keeps a 3 ×
 * Ski pistes (`piste:type=downhill`) and lifts (`aerialway`) in `public/slopes.json` are © OpenStreetMap contributors, ODbL 1.0, retrieved via [Overpass](https://overpass-api.de/) on 2026-12-16. The file holds the query. Area names are place names, not operator brands, and the huts, signs and lift art are generic. `server/slopes.json.gz` holds the Maa- ja Ruumiamet DTM grids for the tiles around the slopes, retrieved the same day, so the hills stand offline too. Run `node tools/fetch-slopes.mjs` to refresh both.
 * National coordinates are supported. Terrain, imagery and streets outside the extracts require working upstream services. The Tallinn server has returned orthophotos, elevation grids and LoD2 footprints. Overpass supplies current OSM detail where available. Nationwide coverage is unverified. When services are unavailable, expect flat ground, a schematic map and simple stand-in houses on the bundled address points, clear of every known street. Outside the bundled area the offline world can be empty. Station markers and platforms remain available offline.
 
+### Animal shelters (B997)
+
+The map lists nine **Varjupaik** entrances under shops. Walk up to any of them and press **E** to adopt a cat or dog or manage the same pet. The buildings are stylised. Their centres use [In-ADS](https://inaadress.maaamet.ee/inaadress/) address coordinates in EPSG:3301. The map pin is outside the door. Smaller access roads may be absent from the bundled map.
+
+Addresses in `public/service-places.js` come from [Varjupaikade MTÜ](https://varjupaik.ee/varjupaigad/) (Tallinn, Haapsalu, Pärnu, Kuressaare, Võru and Viljandi), [Tartu](https://tartu.ee/koerad-ja-kassid-linnas), [Valga](https://valgavarjupaik.com/kontakt/) and [Lääne-Virumaa](https://www.koduloomadevarjupaik.ee/) (Piira near Rakvere).
+
 ## Extend
 
 Choose a folder name with letters A–Z or a–z, digits, underscores or hyphens.

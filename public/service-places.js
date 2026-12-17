@@ -1,3 +1,6 @@
+import {E,N} from './projection.js'
+import {within} from './roadway.js'
+
 // Fictional premises on vacant plots beside streets in the bundled map (B1058).
 // Local +z faces the road. Map pins, interaction and respawn all use the same
 // pavement point 2.6 m beyond the front wall, looking away from the building.
@@ -7,5 +10,29 @@ function site(name,cx,cz,angle,w,d,h){
 }
 export const hospital=site('Haigla · Vana-Kalamaja',209.62,-720.27,1.3541,12,10,7.8)
 export const armory=site('Relvapood',-947.31,-1536.73,2.4518,9,7,4.2)
-export const shelter=site('Varjupaik',-1428.09,-2776.39,.8522,11,8,4.7)
-export const services=[hospital,armory,shelter]
+
+// B997: In-ADS address points in EPSG:3301 (sources in README). The last
+// column faces the entrance towards the local approach, in world radians.
+export const shelters=[
+  ['Tallinn','Paljassaare tee 85',540559.61,6592640.14,1.35],
+  ['Tartu','Lemmiku 5',660633.25,6475495.77,1.93],
+  ['Haapsalu','Viigardi, Vilkla',476810.47,6527696.64,1.97],
+  ['Pärnu','Raba 32',530517.97,6474094.5,1.24],
+  ['Kuressaare','Kalevi 1b',412201.2,6459051.36,0.56],
+  ['Võru','Lühike 3',679713.98,6415403.15,3.65],
+  ['Viljandi','Tüma, Mustivere',591155.19,6470991.21,6.08],
+  ['Valga','Laatsi 11a',623851.62,6405004.55,1.33],
+  ['Piira','Paemurru tee 14',636940.5,6581006.01,4.06],
+].map(([town,address,east,north,angle])=>({
+  ...site('Varjupaik · '+town,east-E,N-north,angle,11,8,4.7),address
+}))
+export const shelter=shelters[0]
+export const services=[hospital,armory,...shelters]
+
+// A footprint belongs to the tile of its first vertex, sometimes next door.
+// Replace only the building containing the address, never its neighbours.
+export function shelterLots(blocks,x,z){
+  const near=shelters.filter(s=>Math.abs(s.cx-x)<=450&&Math.abs(s.cz-z)<=450)
+  if(!near.length||!blocks)return blocks
+  return blocks.filter(b=>!near.some(({cx,cz})=>within(b.line,cx,cz)&&!b.holes?.some(h=>within(h,cx,cz))))
+}

@@ -1,6 +1,6 @@
 import {group,box,orb,sign,ink,white} from './art.js'
 import {toWorld} from './props-rules.js'
-import {services,armory,hospital,shelter} from './service-places.js'
+import {services,armory,hospital,shelters} from './service-places.js'
 
 // The hospital canopy and entrance come from hospitals.js like all the others.
 export function serviceBuildings(t,solid){
@@ -11,7 +11,7 @@ export function serviceBuildings(t,solid){
     g.name=site.name
     t.keep.push([cx,cz,10],[site.x,site.z,3])
     t.solids.push(solid(cx,cz,w,d,y+h,angle))
-    const shop=site===armory,pets=site===shelter,clinic=site===hospital
+    const shop=site===armory,pets=shelters.includes(site),clinic=site===hospital
     const trim=shop?0x933727:pets?0x24604a:0x367594,front=d/2
     box(g,pets?0xf0cd91:shop?0x574841:0xeee9df,0,h/2-.65,0,w,h+1.3,d)
     box(g,trim,0,h-.23,0,w+.39,.46,d+.39)
@@ -40,7 +40,7 @@ export function serviceBuildings(t,solid){
     box(g,0xbbe1ef,0,1.5,front+.158,1.25,1.25,.04)
     box(g,white,.565,.895,front+.22,.079,.335,.072)
     box(g,trim,0,2.67,front+.71,4.38,.21,1.68)
-    sign(g,site.name.toUpperCase(),0,3.396,front+.096,4.4,.829,pets?'#26583b':'#9e3025')
+    sign(g,pets?'VARJUPAIK':site.name.toUpperCase(),0,3.396,front+.096,4.4,.829,pets?'#26583b':'#9e3025')
     if(pets){
       const kennel=group(g,-3.53,0,front+.95)
       box(kennel,0xb5642f,0,.475,0,1.27,.95,1.21)

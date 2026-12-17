@@ -35,6 +35,7 @@ import {portals} from './tunnel.js'
 import {songArch} from './song-arch.js'
 import {pier} from './fishing.js'
 import {castleHeight} from './flag-rules.js'
+import {shelterLots} from './service-places.js'
 import {serviceBuildings} from './service-art.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
@@ -590,7 +591,7 @@ export function city(root,plugins){
     if(grid)t.grid=grid
     // Merge once per build, keeping the previous geometry and collisions together until now.
     if(oldtown)t.sources.old=oldtown.map(unpack)
-    if(tile||streets||houses||oldtown)t.blocks=mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses)
+    if(tile||streets||houses||oldtown)t.blocks=shelterLots(mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses),t.x,t.z)
     // B1012: inside the old town the packed houses with their real roofs replace every other source.
     if(t.sources.old){
       t.blocks=(t.blocks||[]).filter(b=>!inOldTown(...middle(b.line)))

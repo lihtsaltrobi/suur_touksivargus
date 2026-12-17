@@ -7,7 +7,7 @@
 // sets the face, ears, tail and idle pace, and how it meets other people, walkers and pets.
 import {group,sign,dispose} from './art.js'
 import {animal,kinds} from './animals.js'
-import {shelter} from './service-places.js'
+import {shelter,shelters} from './service-places.js'
 import {inside} from './city.js'
 import {breeds,breedOf,petKinds,petName,validPet,birthday,ageText,follow,heel,nameLength,moods,encounter,facing,moved} from './pet-rules.js'
 import {toast} from './hud.js'
@@ -128,7 +128,7 @@ onKey(56,e=>{
   return true
 })
 // The shelter takes precedence over graffiti on the kennel wall.
-onPrompt(149,()=>!w.game&&!p.ride&&distance(shelter)<2.4&&Math.abs(p.y-floor(shelter.x,shelter.z))<2&&ask('E',pet?'Varjupaik · '+pet.n:'Varjupaik · võta lemmikloom',panel))
+onPrompt(149,()=>!w.game&&!p.ride&&shelters.some(s=>distance(s)<2.4&&Math.abs(p.y-floor(s.x,s.z))<2)&&ask('E',pet?'Varjupaik · '+pet.n:'Varjupaik · võta lemmikloom',panel))
 onFrame(244,dt=>{
   if(owner!==p.name)load()
   // Off the street (rides, rooms, games, the helicopter) the pet waits and reappears beside you.
