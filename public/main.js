@@ -7,6 +7,7 @@ import {acting} from './acts.js'
 import {join} from './join.js'
 import {connect} from './net.js'
 import {entrances} from './places.js'
+import {areaBanner} from './areas.js'
 import {airlift} from './airlift.js'
 import {pops} from './pop.js'
 import {mayor} from './mayors.js'
@@ -140,6 +141,8 @@ onUi(100,()=>{
   G.leader=mayor(town,p,inside,lineDistance)
   if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=Math.atan2(G.leader.x-p.x,G.leader.z-p.z)
 })
+const showArea=areaBanner(document.querySelector('#area'))
+onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
 onUi(300,()=>{ui.update(G.action?[G.action.key,G.action.label]:null,G.objective,G.minutes)})
 let last=performance.now(),nextUI=0

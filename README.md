@@ -171,6 +171,8 @@ and add a row here so players can find its entrance.
 
 ## World data and limits
 
+* The place banner fades in after 0.6 seconds in a new area. The server sends nearby boundary segments along with the street tile. The most specific name appears below the county, town and district. Coverage depends on the polygons in the register. Borders are simplified by 2–10 m. Haldus- ja asustusjaotus and [Kohanimeregister](https://gsavalik.envir.ee/geoserver/knr/ows?service=WFS&request=GetCapabilities) © [Maa- ja Ruumiamet](https://geoportaal.maaruum.ee/est/ruumiandmed/haldus-ja-asustusjaotus-p119.html), retrieved 2026-12-17. Download the two sources listed in `tools/pack-areas.py` and run `python tools/pack-areas.py asustusyksus_shp.zip knr.json` with pyshp and Shapely to refresh `server/areas.json.gz`.
+
 The server projects geographic coordinates to EPSG:3301. The client keeps a 3 × 3 window of 300 m tiles, drops old geometry and aborts stale requests. The larger map requests coarser imagery as you pan. The map footer reports the current tile's sources.
 
 * The bundled [OpenStreetMap](https://www.openstreetmap.org/copyright) extract contains Tallinn main roads, simplified for a small download, including the centre and Pelgulinn. © OpenStreetMap contributors, ODbL 1.0, retrieved 2026-12-08. The database, query, date and attribution are in server/osm-tallinn.json. [Overpass](https://overpass-api.de/) supplies detailed streets, names, paths and secondary building footprints on demand. Traffic follows street segments and reverses at endpoints.

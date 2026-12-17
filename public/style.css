@@ -138,6 +138,15 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 #prompt{bottom:12%;color:var(--ink);border-radius:30px;background:var(--gold);padding:10px 20px 11px 12px;border:3px solid var(--ink);box-shadow:0 4px var(--ink);font-size:17px;font-weight:1000}
 #prompt kbd{background:var(--ink);color:white;padding:4px 9px;box-shadow:none}
 #toast{bottom:24%}#objective{top:5%;max-width:45%;display:block}
+#area{position:absolute;z-index:1;right:var(--pad);bottom:24%;max-width:min(40vw,480px);pointer-events:none;opacity:0;text-align:right;--accent:var(--gold);filter:drop-shadow(0 3px 4px #071a3270)}
+#area[data-city="Tallinn"]{--accent:#70d8ff}
+#area[data-city="Tartu"]{--accent:#ff8c83}
+#area[data-city="Pärnu"]{--accent:#66ffdf}
+#area small{display:inline-block;background:var(--ink);border-right:4px solid var(--accent);border-radius:8px 0 0 8px;padding:4px 10px;font-size:clamp(11px,1vw,15px)}
+#area small:empty{display:none}
+#area strong{display:block;font:1000 italic clamp(26px,3.8vw,60px)/1.08 DM,Arial;letter-spacing:-.04em;paint-order:stroke fill;-webkit-text-stroke:.13em var(--ink);text-shadow:0 .085em var(--ink);overflow-wrap:anywhere}
+.touch #area{bottom:32%;max-width:38vw}
+@media(max-width:600px){#area,.touch #area{bottom:30%;max-width:72vw}}
 #knockout{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,transparent 48%,#b025394d)}
 #knockout div{position:absolute;top:31%;left:50%;transform:translateX(-50%) rotate(-2deg);width:max-content;max-width:90vw;padding:9px 24px;border-radius:16px;background:var(--ink);box-shadow:0 5px #ff5268;text-align:center;font-size:14px}
 #opponent{display:block;color:var(--gold);font-size:clamp(20px,3vw,34px);line-height:1.15;overflow-wrap:anywhere}

@@ -3,6 +3,7 @@ import {open} from 'node:fs/promises'
 import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
 import {elevationCache} from './elevation.mjs'
+import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
 import {parody} from './parody.mjs'
 import {direct,traffic} from './oneway.mjs'
@@ -183,6 +184,7 @@ export async function data(type,i,j){
       tile.ways=(cell||[]).filter(near).map(w=>({...w,line:w.line.slice()}))
     }else direct(widen(tile.ways))
     tile.places=placeTiles.get(i+','+j)||[]
+    tile.areas=areasAt(i,j)
     const station=stationTiles.get(i+','+j)
     if(station)tile.station=station
     if(stationBlocks[i+','+j])tile.blocks=[...tile.blocks||[],...stationBlocks[i+','+j]]

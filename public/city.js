@@ -598,7 +598,7 @@ export function city(root,plugins){
     const {tile,streets,houses,terrain:grid}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','ponds','places'])t[field]=tile[field]||[]
+      for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas'])t[field]=tile[field]||[]
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
       if(!t.osm)t.ways=smoothWays(tile.ways) // B1037: rounded street bends
