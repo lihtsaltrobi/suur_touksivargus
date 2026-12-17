@@ -20,6 +20,8 @@ import {fuelBlast} from './weapons-play.js'
 import {knock} from './things.js'
 import {hulls,firm} from './thing-rules.js'
 import {wetness,hold} from './grip-rules.js'
+import {paving} from './surface.js'
+import {grip,rumble} from './road-surface.js'
 import {now as today} from './season.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol} from './police-play.js'
 import {releaseMouse} from './pointer.js'
@@ -196,9 +198,11 @@ export function ride(dt,forward,steer,brake){
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)
+  // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
+  const made=road&&!w.game?paving(p.x,p.z):null
   const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,G.rides.concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
-    steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game||!road?1:wetHold(),walkers:G.elapsed>=nextReport?walkers:[],
+    steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game||!road?1:wetHold()*grip(made),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     onContact({id,x,y,z,officer,mirror},hit){
       trip?.contact()
@@ -217,6 +221,7 @@ export function ride(dt,forward,steer,brake){
     }
   })
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
+  if(made)G.shake=Math.max(G.shake,rumble(made,p.speed))
   if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)

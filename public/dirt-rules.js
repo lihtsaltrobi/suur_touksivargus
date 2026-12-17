@@ -3,7 +3,9 @@
 // yards splash less. Other seasons keep a car as it is; rain rinses it, Pesula cleans it at once.
 export const levels=5,washPrice=4
 const clamp=v=>Math.max(0,Math.min(1,v))
-export function grow(dirt,metres,season,road){
+// B1411: muddy, a gravel or dirt road in the rain, dirties a car in any season.
+export function grow(dirt,metres,season,road,muddy=false){
+  if(muddy&&metres>0)return clamp((dirt||0)+metres/1500)
   if(season!=='winter'||!(metres>0))return dirt||0
   return clamp((dirt||0)+metres/(road?1200:3000))
 }

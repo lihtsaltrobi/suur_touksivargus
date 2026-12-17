@@ -2,6 +2,7 @@ import {T} from './art.js'
 import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
 import {surface,shape,graded,carrier,deckLevel,decks,nearest} from './grades.js'
+import {look,pattern} from './road-surface.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -118,11 +119,15 @@ const roadPaint=snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.Doubl
 // B891: what winter does to each vertex: -1..1 across a carriageway (wheel tracks, kerb banks),
 // 3 a marking under slush, 5 a pavement under light snow, 9 untouched (rails, pistes).
 const [lane,marking,walkway,bare]=[0,3,5,9]
+// B1411: asphalt lies a few millimetres over other surfaces, so where a cobbled or gravel street meets it
+// the main road wins instead of the two flickering in one plane.
+const lift=way=>way?.surface&&way.surface!=='asphalt'?.068:.074
 // B957: the centres and radii of up to two junction patches a piece of road lies in (radius 0: none).
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 export function pavement(t){
-  const points=[],colors=[],faces=[],slush=[],meet=[],reach=[]
-  let crossings
+  const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[]
+  // B1411: the pattern of what is laid now (road-surface.js), 0 for asphalt, pavements and markings.
+  let crossings,paving=0
   const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
   // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
   const on=way=>(u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v)
@@ -151,7 +156,7 @@ export function pavement(t){
           const base=points.length/3
           for(const [u,v] of tri){
             points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
-            slush.push(typeof cover==='function'?cover(u,v):cover);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
+            slush.push(typeof cover==='function'?cover(u,v):cover);kinds.push(paving);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
           }
           for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
         }
@@ -217,10 +222,14 @@ export function pavement(t){
     // fill: asphalt to add on the right and left, out to a carriageway that touches this one.
     add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0],edges=31,fill=[0,0]){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
-      const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way)
-      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,ground,width>3?lane:walkway,touch)
-      for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,.074,0x454b60,ground,1,touch)}
-      if(width<6)return
+      const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=look(way),top=lift(way)
+      paving=pattern(way)
+      strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:made.path,ground,width>3?lane:walkway,touch)
+      for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,top,made.color,ground,1,touch)}
+      paving=0
+      // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
+      if(width<6||!made.paved)return
+      if(!made.lined)edges&=~19
       const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
       if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)strip(point,d,dash,m,.119,.092,0xfff7df,ground,marking,touch)
       for(const side of [-1,1]){
@@ -233,8 +242,8 @@ export function pavement(t){
     // pavement along its outer sides, and the line between the branches, solid between opposite traffic.
     fork({patch,kerbs,centre,solid,a,b}){
       const ground=on(a?.way?.bridge?a.way:b?.way??null)
-      const touch=patches(around(near(),null,...centre[0],8))
-      area(patch,.074,0x454b60,ground,0,touch)
+      const touch=patches(around(near(),null,...centre[0],8)),stem=a?.way??b?.way
+      paving=pattern(stem);area(patch,lift(stem),look(stem).color,ground,0,touch);paving=0
       const mid=[patch.reduce((s,p)=>s+p[0],0)/4,patch.reduce((s,p)=>s+p[1],0)/4]
       const along=(line,fn)=>{for(let i=1;i<line.length;i++){
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
@@ -259,9 +268,11 @@ export function pavement(t){
       // The wedge of a bend fans out from the centre line, so its slush is measured radially;
       // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
       const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
-      const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way)
-      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,ground,width>3?across:walkway,touch)
-      if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
+      const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way),made=look(way)
+      paving=pattern(way)
+      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?lift(way):.052,width>3?made.color:made.path,ground,width>3?across:walkway,touch)
+      paving=0
+      if(width>=6&&made.paved)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
     },
     finish(){
       if(!faces.length)return
@@ -271,6 +282,7 @@ export function pavement(t){
       geo.setAttribute('slush',new T.Float32BufferAttribute(slush,1))
       geo.setAttribute('meet',new T.Float32BufferAttribute(meet,4))
       geo.setAttribute('reach',new T.Float32BufferAttribute(reach,2))
+      geo.setAttribute('paving',new T.Float32BufferAttribute(kinds,1))
       geo.setIndex(faces);geo.computeVertexNormals()
       const m=new T.Mesh(geo,roadPaint)
       m.renderOrder=.5 // B1385: after the houses in front of it, before the ground under it

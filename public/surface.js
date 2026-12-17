@@ -3,9 +3,8 @@
 import {T} from './art.js'
 import {ground} from './sound.js'
 import {under,prints,leaves} from './surface-rules.js'
+import {surfaceAt as madeOf} from './road-surface.js'
 import {icy} from './sea.js'
-import {distance} from './city.js'
-import {carriageway} from './roadway.js'
 import {texture} from './lamps.js'
 import {now} from './season.js'
 import {today} from './weather.js'
@@ -14,14 +13,15 @@ import {G,onFrame,onSetup,testApi,p,w,town,scene,camera} from './game.js'
 const near=45,walkers=new Map(),clock={value:0},m4=new T.Matrix4(),up=new T.Vector3(),side=new T.Vector3(),ahead=new T.Vector3()
 let mesh=null,born=null,next=0,laid=0
 const tileAt=(x,z)=>{for(const t of town.tiles.values())if(Math.abs(t.x-x)<=150&&Math.abs(t.z-z)<=150)return t}
-// A street with its pavements, or a path no wider than it is; the plaza by the office is paved too.
-export function paved(x,z){
-  return Math.hypot(x,z)<36||!!tileAt(x,z)?.ways?.some(way=>distance(way.line,x,z)<way.width/2+(carriageway(way)?3.5:.1))
+// B1411: the road class under (x,z) (road-surface.js): a street with its pavements, or a path no wider than it
+// is; null off them. The office plaza is asphalt.
+export function paving(x,z){
+  return Math.hypot(x,z)<36?'asphalt':madeOf(tileAt(x,z)?.ways,x,z)
 }
 export function surfaceAt(x,y,z){
   if(w.game||p.room!=='city')return under({city:false})
   const land=town.height(x,z)
-  return under({raised:y>land+.45,ice:now.season==='winter'&&icy(tileAt(x,z),x,z),road:paved(x,z),snow:now.season==='winter',rain:today.snow?0:today.rain})
+  return under({raised:y>land+.45,ice:now.season==='winter'&&icy(tileAt(x,z),x,z),road:paving(x,z)||false,snow:now.season==='winter',rain:today.snow?0:today.rain})
 }
 onSetup(()=>{
   const geo=new T.PlaneGeometry(.17,.34).rotateX(-Math.PI/2)

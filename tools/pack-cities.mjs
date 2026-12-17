@@ -2,6 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {deflateRawSync} from 'node:zlib'
 import {project} from '../public/projection.js'
+import {surfaceClass} from '../public/road-surface.js'
 const {areas,source}=JSON.parse(readFileSync(process.argv[2]))
 const tiles=new Map()
 function tile(i,j){
@@ -14,12 +15,14 @@ function line(points){
     .filter(([x,z],i,a)=>!i||x!==a[i-1][0]||z!==a[i-1][1])
 }
 for(const {ways,blocks} of Object.values(areas)){
-  for(const [points,width,name,bridge,passage] of ways){
-    const path=line(points)
+  for(const [points,width,name,bridge,passage,made] of ways){
+    const path=line(points),surface=surfaceClass(made)
     // Keep complete short ways so traffic can follow a road beyond a tile edge.
     for(let start=0;start<path.length-1;start+=48){
       const road={line:path.slice(start,start+49),width,name}
       if(bridge)road.bridge=true
+      // B1411: asphalt, the most of them, goes without.
+      if(surface!=='asphalt')road.surface=surface
       // B951: extracts that record passages say so for every way, so the road wins over a house elsewhere.
       if(passage!==undefined)road.passage=!!passage
       const seen=new Set(),pad=width/2+2

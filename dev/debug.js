@@ -7,6 +7,7 @@ import {G,onKey,onFrame,onUi,p,w,town,scene,camera,renderer,seats,floor,roof} fr
 import {inside} from './city.js'
 import {deck,terrain} from './streets.js'
 import {carriageway} from './roadway.js'
+import {grip} from './road-surface.js'
 import {dismount} from './dismount.js'
 import {toast} from './hud.js'
 import {rank,parseAt,formatAt,withAt,nudge,viewpoint,pick,lineDistance} from './debug-rules.js'
@@ -173,7 +174,10 @@ $('dbgFind').onkeydown=e=>{if(e.key==='Enter')$('dbgList').firstChild?.click();i
 // --- the source-data overlay ----------------------------------------------------------------------------
 const kinds={road:[0xffd84a,'tee telg'],edge:[0xff8a3d,'tee serv (laius)'],path:[0xc9d3e0,'jalgtee'],bridge:[0xff3df2,'sild (sild=jah)'],
   tunnel:[0x9b6bff,'läbipääs/tunnel'],tile:[0x3de0ff,'hoone (arhiiv)'],live:[0x3dffb0,'hoone (OSM otse)'],houses:[0x7fb0ff,'hoone (Maa-amet)'],
-  old:[0xffffff,'vanalinn'],water:[0x3d8bff,'vesi'],rail:[0xc08040,'rööpad'],area:[0x6bd66b,'linnaosa piir'],pick:[0xff2020,'valitud']}
+  old:[0xffffff,'vanalinn'],water:[0x3d8bff,'vesi'],rail:[0xc08040,'rööpad'],area:[0x6bd66b,'linnaosa piir'],pick:[0xff2020,'valitud'],
+  // B1411: a road or path that is not asphalt is drawn in its surface's colour, centreline and edges alike.
+  concrete:[0xe8e8e8,'betoon'],paving_stones:[0xff6fa8,'kivisillutis (plaadid)'],sett:[0xff2fd0,'munakivi (sett)'],
+  compacted:[0x9cff3d,'kruus peen/tihendatud'],gravel:[0x2fffd0,'kruus'],dirt:[0xc87a2f,'pinnas/muld'],grass:[0x2f9a2f,'rohi']}
 $('dbgLegend').innerHTML=Object.values(kinds).map(([c,t])=>`<span><i style="background:#${c.toString(16).padStart(6,'0')}"></i>${t}</span>`).join('')
 const overlay={on:false,group:new T.Group(),tiles:new Map(),pick:null}
 overlay.group.renderOrder=999;scene.add(overlay.group)
@@ -201,7 +205,7 @@ function offset(line,d){
   })
 }
 function drawWay(add,wy){
-  const kind=wy.bridge?'bridge':wy.passage?'tunnel':wy.width<4?'path':'road'
+  const kind=wy.bridge?'bridge':wy.passage?'tunnel':kinds[wy.surface]?wy.surface:wy.width<4?'path':'road'
   add(wy.line,kind)
   if(wy.width>=4||wy.bridge){add(offset(wy.line,wy.width/2),kind==='road'?'edge':kind);add(offset(wy.line,-wy.width/2),kind==='road'?'edge':kind)}
 }
@@ -260,10 +264,10 @@ async function inspect(){
     const k=(src.ways||[]).indexOf(item),near=t.ways.reduce((a,b)=>lineDistance(b.line,hit.x,hit.z)<lineDistance(a.line,hit.x,hit.z)?b:a,t.ways[0])
     picked={id:'tile '+i+','+j+' way#'+k,kind:'way',line:item.line,width:item.width,bridge:item.bridge}
     out.push('ALLIKAS · '+dataset+' · /tile/'+i+'/'+j+' way #'+k,
-      `nimi: ${item.name||'–'}\nlaius: ${m1(item.width)}${item.lanes?' · rajad '+item.lanes:''}${item.oneway?' · ühesuunaline':''}\nsild: ${item.bridge?'jah':'ei'} · läbipääs/tunnel: ${item.passage?'jah':'ei'}\npunkte ${item.line.length} · pikkus ${len(item.line)} m`,
+      `nimi: ${item.name||'–'}\nlaius: ${m1(item.width)}${item.lanes?' · rajad '+item.lanes:''}${item.oneway?' · ühesuunaline':''}\nsild: ${item.bridge?'jah':'ei'} · läbipääs/tunnel: ${item.passage?'jah':'ei'}\nkate: ${item.surface||'asphalt'}\npunkte ${item.line.length} · pikkus ${len(item.line)} m`,
       'MÄNG TEGI · kaugus sihtpunktist '+m1(found.d),
-      `laius kasutusel: ${m1(near?.width)} · sõidutee: ${near&&carriageway(near)?'jah':'ei'}\nsilutud punkte: ${near?.line.length??'–'}\nmaapind: ${m1(terrain(t,hit.x,hit.z))} · sillatekk: ${m1(deck(t,hit.x,hit.z))}`,
-      'OSM-i id ja silte arhiiv ei hoia: ainult joon, laius (widths.json.gz järgi laiendatud), nimi, rajad, suund, silla ja läbipääsu lipp.')
+      `laius kasutusel: ${m1(near?.width)} · sõidutee: ${near&&carriageway(near)?'jah':'ei'}\nkate mängus: ${near?.surface||'asphalt'} · haare ${Math.round(grip(near?.surface)*100)}%\nsilutud punkte: ${near?.line.length??'–'}\nmaapind: ${m1(terrain(t,hit.x,hit.z))} · sillatekk: ${m1(deck(t,hit.x,hit.z))}`,
+      'OSM-i id-d ja enamikku silte arhiiv ei hoia: ainult joon, laius (widths.json.gz järgi laiendatud), nimi, rajad, suund, silla ja läbipääsu lipp ning kattest (surface, tracktype, smoothness) tehtud klass.')
   }else{
     const from=item.old?'vanalinn (oldtown.json.gz)':['tile','live','houses'].find(k=>src[k]?.includes(item))
     const where={tile:dataset,live:'OSM Overpass otse (/streets)',houses:'Maa-ameti hooned (/houses)'}[from]||from

@@ -9,14 +9,17 @@ import {wheelSpots} from './tyres.js'
 import {grow,rinse,wire,washPrice} from './dirt-rules.js'
 import {price} from './policy.js'
 import {mud,cover} from './winter.js'
+import {paving} from './surface.js'
+import {loose} from './road-surface.js'
 
 const {actors}=G
 const car=()=>!w.game&&p.room==='city'&&!!wheelSpots[p.ride]
 onFrame(230,dt=>{
   if(!car())return
   const before=p.dirt||0
-  let dirt=grow(before,Math.abs(p.speed||0)*dt,now.season,town.onRoad(p.x,p.z))
-  dirt=rinse(dirt,dt,today.rain,today.snow)
+  const k=paving(p.x,p.z),muddy=loose(k)&&!today.snow&&today.rain>.2
+  let dirt=grow(before,Math.abs(p.speed||0)*dt,now.season,!!k,muddy)
+  if(!muddy)dirt=rinse(dirt,dt,today.rain,today.snow)
   if(dirt!==before)p.dirt=dirt
 })
 // After syncActors (470) has (re)built every player's actor.

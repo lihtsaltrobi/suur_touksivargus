@@ -11,6 +11,7 @@ import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {storeys,corners} from '../public/storeys.js'
+import {surfaceClass} from '../public/road-surface.js'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -246,7 +247,9 @@ function streets(i,j){
         const line=geometry.map(p=>project([p.lon,p.lat])),{oneway,lanes}=traffic(tags)
         if(oneway<0)line.reverse()
         // B951: a passage, tunnel or covered way may run under a house; any other street makes it give way.
-        if(tags.highway)ways.push({line,oneway:!!oneway,lanes,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',passage:passage(tags),width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7})
+        // B1411: surface only when it is not asphalt, as in the archives (tools/pack-cities.mjs).
+        const surface=tags.highway&&surfaceClass(tags)
+        if(tags.highway)ways.push({line,oneway:!!oneway,lanes,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',passage:passage(tags),width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7,...surface!=='asphalt'&&{surface}})
         else blocks.push({line,h:storeys(tags,10)})
       }
       return {ways:widen(ways),blocks}

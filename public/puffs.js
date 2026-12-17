@@ -9,7 +9,8 @@ import {driven,simple,texture} from './lamps.js'
 import {daylightAt} from './clock.js'
 import {now} from './season.js'
 import {today} from './weather.js'
-import {paved} from './surface.js'
+import {paving} from './surface.js'
+import {loose} from './road-surface.js'
 import {G,onFrame,onSetup,testApi,p,w,scene,camera,floor} from './game.js'
 
 const most=280,live=[],spare=[],paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3()
@@ -41,12 +42,12 @@ function puff(kind,x,y,z,vx,vz,scale=1){
 function motion(id,o,dt){
   let s=seen.get(id)
   const {x,z}=o,a=Math.atan2(o.e8,o.e10)
-  if(!s||Math.hypot(x-s.x,z-s.z)>6){s={x,z,along:0,side:0,slowing:0,due:0,walked:0,asked:0,road:true};seen.set(id,s)}
+  if(!s||Math.hypot(x-s.x,z-s.z)>6){s={x,z,along:0,side:0,slowing:0,due:0,walked:0,asked:0,road:true,loose:false};seen.set(id,s)}
   const dx=(x-s.x)/dt,dz=(z-s.z)/dt,ease=1-Math.exp(-dt*9),along=-dx*Math.sin(a)-dz*Math.cos(a),was=s.along
   s.along+=(along-s.along)*ease;s.side+=(dx*Math.cos(a)-dz*Math.sin(a)-s.side)*ease
   s.slowing+=((Math.abs(was)-Math.abs(s.along))/dt-s.slowing)*ease
   s.moved=Math.hypot(x-s.x,z-s.z);s.x=x;s.z=z;s.frame=G.elapsed
-  if(G.elapsed>=s.asked){s.asked=G.elapsed+.3;s.road=paved(x,z)}
+  if(G.elapsed>=s.asked){s.asked=G.elapsed+.3;const k=paving(x,z);s.road=!!k;s.loose=loose(k)}
   return s
 }
 function ride(v,d,dt,slow){
@@ -55,7 +56,7 @@ function ride(v,d,dt,slow){
   // The tram runs on rails and throws nothing up.
   const spot=wheelSpots[v.type],pair=spot?[spot[0],spot[2]]:single[v.type]
   if(!pair)return
-  const list=wheels({skid,speed:Math.hypot(s.along,s.side),road:s.road,snow:now.season==='winter',rain:today.snow?0:today.rain})
+  const list=wheels({skid,speed:Math.hypot(s.along,s.side),road:s.road,loose:s.loose,snow:now.season==='winter',rain:today.snow?0:today.rain})
   for(const [kind,rate] of list){
     const due=(s[kind]||0)+rate*share(d,slow)*dt*(pair[0]?2:1),n=Math.min(4,Math.floor(due));s[kind]=due-n
     for(let i=0;i<n;i++){
@@ -81,7 +82,7 @@ onFrame(506,dt=>{
       const d=o.position.distanceTo(cam)
       if(d>far*.6)continue
       const s=motion('f'+id,{x:o.position.x,z:o.position.z,e8:Math.sin(o.rotation.y),e10:Math.cos(o.rotation.y)},dt)
-      const ground=floor(o.position.x,o.position.z),kind=foot({sprint:Math.hypot(s.along,s.side)>4.6&&o.position.y<ground+.15,road:s.road,snow,rain})
+      const ground=floor(o.position.x,o.position.z),kind=foot({sprint:Math.hypot(s.along,s.side)>4.6&&o.position.y<ground+.15,road:s.road&&!s.loose,snow,rain})
       if(!kind)continue
       s.walked+=s.moved
       if(s.walked>stride){s.walked%=stride;for(let i=0;i<(slow?1:2);i++)puff(kind,s.x,o.position.y,s.z,0,0,.42)}

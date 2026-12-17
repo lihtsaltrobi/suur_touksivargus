@@ -8,10 +8,13 @@ export const kinds={
   snow:{life:1,size:[.35,1.8],alpha:.7,up:1.5,back:.14,fall:2.2,drag:1.5,color:0xf4f8ff},
   spray:{life:.62,size:[.25,1.3],alpha:.5,up:1.9,back:.2,fall:5.5,drag:1.1,color:0xcfdbe6},
   slush:{life:.6,size:[.22,1],alpha:.55,up:2,back:.2,fall:7,drag:1,color:0x9aa0a8},
+  mud:{life:.65,size:[.2,.9],alpha:.6,up:1.7,back:.18,fall:6.5,drag:1.1,color:0x5e4a36},
 }
 // What the wheels throw up, as [kind, puffs a second from each rear wheel]. skid 0..1, speed in m/s, road
-// true on a carriageway, snow true in winter, rain 0..1 as in weather.js.
-export function wheels({skid=0,speed=0,road=true,snow=false,rain=0}){
+// true on a carriageway, snow true in winter, rain 0..1 as in weather.js. loose: a gravel or dirt road
+// (road-surface.js, B1411), dusty when dry and muddy when wet, like the ground off the road.
+export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false}){
+  if(loose)road=false
   const v=Math.abs(speed),out=[]
   if(v<1.5)return out
   const slide=clamp((skid-.35)/.45)
@@ -23,6 +26,7 @@ export function wheels({skid=0,speed=0,road=true,snow=false,rain=0}){
     else if(v>5&&wet>0)out.push(['spray',wet*(4+clamp((v-5)/18)*18)])
   }else if(snow)out.push(['snow',clamp((v-1.5)/9)*24+slide*10])
   else if(rain<.15)out.push(['dust',clamp((v-2.5)/9)*18+slide*8])
+  else if(loose&&v>4)out.push(['mud',clamp((rain-.1)/.3)*(4+clamp((v-4)/14)*14)+slide*6])
   return out.filter(([,n])=>n>.5)
 }
 // Running feet: one small puff a step on soft ground, when the road is not under them.

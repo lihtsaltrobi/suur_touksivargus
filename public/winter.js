@@ -26,9 +26,13 @@ const patches={
   // Carriageways go grey-brown slush with darker wheel tracks and snow banks at the kerb,
   // markings fade under it, pavements stay lightly snowy. Pistes and rails keep their colour.
   road(s){
-    head(s,'attribute float slush;attribute vec4 meet;attribute vec2 reach;varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;','vSlush=slush;vMeet=meet;vReach=reach;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;',
-      `varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;
-      float inPatch(vec2 c,float r,float edge){return step(.1,r)*(1.-smoothstep(r,r*edge,distance(vSnowAt.xz,c)));}`)
+    head(s,'attribute float slush;attribute vec4 meet;attribute vec2 reach;attribute float paving;varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;','vSlush=slush;vMeet=meet;vReach=reach;vPaving=paving;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;',
+      `varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;
+      float inPatch(vec2 c,float r,float edge){return step(.1,r)*(1.-smoothstep(r,r*edge,distance(vSnowAt.xz,c)));}
+      float hash(vec2 c){return fract(52.982*fract(dot(c,vec2(.06711,.00584))));}
+      // Joints of a grid of cells, faded out where a cell gets smaller than a few pixels.
+      float joints(vec2 st,float w){vec2 p=fract(st),a=max(fwidth(st),vec2(.001));vec2 g=1.-smoothstep(vec2(0.),a+w,min(p,1.-p));
+        return max(g.x,g.y)*(1.-smoothstep(.08,.3,max(a.x,a.y)));}`)
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float n=slushNoise(vSnowAt.xz*.8);
       vec3 slushy=vec3(.135,.15,.19)+.05*n*n;
@@ -36,7 +40,41 @@ const patches={
       // both drop ruts, banks and markings for the same world-placed slush, so neither shows through.
       // White kerb banks fade over a wider ring: a shallow fork overlaps past the patch.
       float junction=max(inPatch(vMeet.xy,vReach.x,1.3),inPatch(vMeet.zw,vReach.y,1.3));
-      if(vSlush<1.5){
+      if(vPaving>.5){
+        // B1411: what the road is made of (road-surface.js classes): 1 concrete, 2 pavers, 3 sett, 4 compacted,
+        // 5 gravel, 6 dirt, 7 grass. The base colour comes with the vertex; here only its pattern, world-placed.
+        vec2 q=vSnowAt.xz;float k=floor(vPaving+.5),fine=slushNoise(q*7.3),grain=slushNoise(q*29.),tone=1.;
+        float a=vSlush<1.5?abs(vSlush):.5,rut=vSlush<1.5?1.-smoothstep(.07,.2,abs(a-.45)):0.;
+        if(k<1.5){vec2 st=q/vec2(4.,3.5);tone=.93+.07*n+.04*fine+.06*hash(floor(st))-.3*joints(st,.004);}
+        else if(k<2.5){
+          // Running bond of 20 x 10 cm pavers.
+          vec2 st=q*vec2(5.,10.);st.x+=.5*mod(floor(st.y),2.);
+          tone=.9+.16*hash(floor(st))+.05*n-.32*joints(st,.05);
+        }else if(k<3.5){
+          // Sett: rows of rounded granite blocks about 14 cm across, each its own shade, in dark joints.
+          vec2 st=q*vec2(7.,8.5);st.x+=.5*mod(floor(st.y),2.)+.3*hash(vec2(floor(st.y),3.));
+          vec2 c=floor(st),p=fract(st)-.5,a2=fwidth(st);float h=hash(c),sharp=1.-smoothstep(.12,.45,max(a2.x,a2.y));
+          float stone=1.-smoothstep(.34,.5,max(abs(p.x),abs(p.y))*.55+length(p)*.5);
+          float face=(.78+.42*h)*(1.06-.35*dot(p,p))+.08*(grain-.5);
+          tone=mix(.92+.06*n,mix(.42,face,stone),sharp);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.98,.93),h*sharp);
+        }else{
+          // Loose ground: blotches, light and dark grit, two darker wheel ruts on a carriageway; a dirt or grass
+          // track grows green on its crown.
+          float blot=slushNoise(q*.7),grit=slushNoise(q*13.),speck=step(.74,grit)-.8*step(grit,.2);
+          vec2 g2=fwidth(q*13.);
+          tone=.84+.26*blot+.1*fine+(k<5.5?.2:.08)*speck*(1.-smoothstep(.1,.4,max(g2.x,g2.y)));
+          tone*=1.-(k<4.5?.16:.3)*rut;
+          float crown=k>5.5&&vSlush<1.5?(1.-smoothstep(.12,.3,a))*(.45+.4*blot):0.;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.1),crown);
+          if(k>6.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.22,.14),rut*.75);
+          // Grass creeps in at the edges of an unpaved road.
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.1),vSlush<1.5?smoothstep(.82,1.,a)*.55*blot:0.);
+        }
+        diffuseColor.rgb*=tone;
+        // Winter: the paved ones go to slush, loose ground stays under packed snow with darker ruts.
+        diffuseColor.rgb=mix(diffuseColor.rgb,k<3.5?slushy:snowWhite*(.82+.12*n)-.12*rut,uSnow*(k<3.5?.8:.9));
+      }else if(vSlush<1.5){
         float a=abs(vSlush),wheel=1.-smoothstep(.05,.12,min(abs(a-.24),abs(a-.72)));
         float bank=max(inPatch(vMeet.xy,vReach.x,1.9),inPatch(vMeet.zw,vReach.y,1.9));
         // Slight changes of asphalt tone between passes of the paver.
