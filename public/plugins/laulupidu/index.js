@@ -1,9 +1,8 @@
 import {box,cyl,orb,group,sign,batch,pedestrian} from '../../art.js'
 import {solid} from '../../city.js'
 import {along} from '../../venues.js'
-import {play} from '../../tunes.js'
+import {rhythmAudio} from '../../rhythm-audio.js'
 import * as sound from '../../sound.js'
-import {musicVolume} from '../../music.js'
 import {rhythmPanel} from '../../rhythm-panel.js'
 import {press,pass,percent,together} from '../../rhythm.js'
 import {place,level,drawArch,flame,stand,rows,square} from '../../song-arch.js'
@@ -14,7 +13,7 @@ const door=place.world(0,square.to+2.5)
 export const manifest={name:'Laulupidu',at:along(door.x,door.z),icon:'♪',color:0x2f6fd0,peaceful:true}
 const ring={x:0,z:12.5,r:5.4},podium={x:0,z:4.2},mid={sopran:-.75,alt:-.26,tenor:.26,bass:.75}
 const now=()=>w.now()/1000,near=(q,r)=>Math.hypot(w.p.x-q.x,w.p.z-q.z)<r
-let w,hud,bus,mine,run,last,heard,playing,results,done,choir,dancers,leader,fire,busy,book,paid
+let w,hud,mine,run,last,heard,playing,results,done,choir,dancers,leader,fire,busy,book,paid
 const partOfPlayer=id=>{const k=w.state['laul:'+id];return w.members.includes(id)&&partOf(k)?k:''}
 const inPart=id=>w.members.filter(m=>partOfPlayer(m)===id)
 
@@ -48,14 +47,9 @@ function spotOf(id,t){
   const turn=i/Math.max(1,n)*Math.PI*2+(t>0?t*.22:0),r=n>1?2.3:0
   return {x:ring.x+Math.sin(turn)*r,y:0,z:ring.z+Math.cos(turn)*r,a:turn}
 }
-const out=()=>{
-  const live=sound.audio();if(!live)return null
-  if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain()};bus.gain.connect(live.master)}
-  bus.gain.gain.value=.9*musicVolume()
-  return live
-}
+const output=rhythmAudio()
 const instrument=id=>id==='steps'?'drums':id==='accordion'?id:'choir'
-const ringOut=(id,n,when,seconds,level)=>{const live=out();if(live)play(live,bus.gain,instrument(id),n,when,seconds,level)}
+const ringOut=(id,n,when,seconds,level)=>output.ring(instrument(id),n,when,seconds,level)
 function strike(i){
   const s=current(now(),w.state.song);if(!mine||!s||!run||i<0||i>3)return
   const t=now()-s.start;if(t<-.2)return
@@ -96,7 +90,7 @@ function tally(s){
 }
 
 export function enter(world){
-  w=world;bus=mine=run=done=null;last={};results=[];heard=-99;playing=0;busy=false;book=read();paid=0
+  w=world;mine=run=done=null;last={};results=[];heard=-99;playing=0;busy=false;book=read();paid=0
   // The real place shows around the festival, turned so that the stage frame is the room's.
   const y=level()
   if(y==null){drawArch(group(w.root));box(w.root,0x7fae5a,0,-.2,20,160,.3,120)}
@@ -186,7 +180,7 @@ export function tick(dt){
 }
 export function exit(){
   if(mine)w.change({['laul:'+w.net.id]:''},()=>{},()=>{})
-  hud?.remove();if(bus)try{bus.gain.gain.setTargetAtTime(0,bus.ctx.currentTime,.05);const g=bus.gain;setTimeout(()=>g.disconnect(),600)}catch{}
+  hud?.remove();output.close()
   w.outside.rotation.y=0;w.outside.position.set(0,0,0)
-  w=hud=bus=mine=run=choir=dancers=leader=fire=null
+  w=hud=mine=run=choir=dancers=leader=fire=null
 }

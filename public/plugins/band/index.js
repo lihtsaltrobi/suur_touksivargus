@@ -1,9 +1,7 @@
 import {box,cyl,group,sign,batch,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
-import {play} from '../../tunes.js'
-import * as sound from '../../sound.js'
-import {musicVolume} from '../../music.js'
+import {rhythmAudio} from '../../rhythm-audio.js'
 import {rhythmPanel} from '../../rhythm-panel.js'
 import {parts,partOf,song,title,lead,begin,press,pass,percent,together,verdict,bandName,choices} from './rules.js'
 // B884: a rehearsal room in a painted container at Telliskivi. Four instruments, free playing and
@@ -23,7 +21,7 @@ export function scenery(t){
 // Where each instrument waits and where its player stands. The hall opens towards +z.
 const spots={guitar:{x:2.5,z:-1.6,a:Math.PI},bass:{x:4.3,z:-1.1,a:Math.PI},drums:{x:0,z:-3,a:Math.PI},keys:{x:-3.4,z:-1.7,a:Math.PI}}
 const near=(q,r)=>Math.hypot(w.p.x-q.x,w.p.z-q.z)<r
-let w,racks,models,hud,mine,run,heard,bus,playing,last,results,shownName,board,taking,done
+let w,racks,models,hud,mine,run,heard,playing,last,results,shownName,board,taking,done
 const now=()=>w.now()/1000
 const holder=id=>{const who=w.state['seat:'+id];return who&&w.members.includes(who)?who:0}
 const started=()=>{const t=w.state.song?now()-w.state.song:-1;return w.state.song&&t<song.seconds+1.5&&t>-lead-1?t:null}
@@ -79,13 +77,8 @@ function draw(t){
     part.free.length,part.id==='drums'?['BASS','SOOLO','HI-HAT','TOM']:[])
 }
 
-const out=()=>{
-  const live=sound.audio();if(!live)return null
-  if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain()};bus.gain.connect(live.master)}
-  bus.gain.gain.value=.9*musicVolume()
-  return live
-}
-const ring=(part,n,when=0,seconds=part.ring,level=part.level)=>{const live=out();if(live)play(live,bus.gain,part.voice,n,when,seconds,level)}
+const output=rhythmAudio()
+const ring=(part,n,when=0,seconds=part.ring,level=part.level)=>output.ring(part.voice,n,when,seconds,level)
 // A press on lane or note i, from the keys, the pads or a tap.
 function strike(i){
   if(!mine||i<0)return
@@ -135,7 +128,7 @@ function tally(){
 }
 
 export function enter(world){
-  w=world;mine=run=bus=done=null;heard=-9;playing=taking=false;last={};results={};shownName='';board=null
+  w=world;mine=run=done=null;heard=-9;playing=taking=false;last={};results={};shownName='';board=null
   w.warp(0,3,0);hall();racks={guitar:rack('guitar'),bass:rack('bass')};models={guitar:axe(0xe94f37,.62,6),bass:axe(0x2f74c0,.82,4)}
   hud=rhythmPanel('band',tap,now)
 }
@@ -216,6 +209,6 @@ export function tick(){
 }
 export function exit(){
   if(mine)w.change({['seat:'+mine]:0},()=>{},()=>{})
-  hud?.remove();if(bus)try{bus.gain.gain.setTargetAtTime(0,bus.ctx.currentTime,.05);const g=bus.gain;setTimeout(()=>g.disconnect(),600)}catch{}
-  w=hud=mine=run=bus=racks=models=board=null
+  hud?.remove();output.close()
+  w=hud=mine=run=racks=models=board=null
 }
