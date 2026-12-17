@@ -53,6 +53,6 @@ onFrame(341,()=>{
   if(man&&near){settle();squeeze(man,at<0?null:at)}
   music(t,at,metres)
 })
-onPrompt(158,()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&distance(hatAt)<2.3&&ask('E','Anneta €'+gift+' · '+who,donate))
+onPrompt(158.5,()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&distance(hatAt)<2.3&&ask('E','Anneta €'+gift+' · '+who,donate))
 onEvent(195,(e,by)=>{if(e.hat&&by!==net.id&&p.room==='city'&&distance(spot)<60)toast(e.hat.full===true?reached:w.name(by)+' annetas muusikule €'+gift)})
 testApi({busker:{spot,hatAt,get on(){return onStage(now())},get man(){return man&&{y:man.body.position.y,text:man.shown}},get gain(){return bus?.gain.gain.value??0},get sum(){return sumOf(jar())}}})
