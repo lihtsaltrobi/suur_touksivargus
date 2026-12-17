@@ -93,6 +93,9 @@ export function officeFloor(up,wall){
   door(up,0,stair.v,'TREPIKODA · 3. korrus')
   for(const d of [-1,1])for(let i=4;i<17;i+=4){
     wall(-1,d*i,3,1,.86,0xb87f53)
+    const desk=group(up,-1,0,d*i,d>0?Math.PI:0)
+    box(desk,ink,0,.946,0,.08,.181,.07)
+    box(desk,ink,0,.879,0,.41,.035,.28)
     box(up,ink,-1,1.35,d*i,1,.72,.15)
     box(up,0x64ced7,-1,1.35,d*i-d*.08,.92,.62,.03)
     if(d>0&&i===16){
@@ -104,7 +107,21 @@ export function officeFloor(up,wall){
       cyl(up,0xb5643c,-2.2,.95,16.1,.2,.18,.2);orb(up,0x437a38,-2.2,1.18,16.1,.36,.4,.36)
       continue
     }
-    box(up,0x345169,-1,.53,d*(i-1),.76,.85,.67)
+    for(let j=0;j<4;j++)box(desk,j===1?yellow:white,-.16,1.503-j*.091,.099,.465-j*.07,.027,.011)
+    box(desk,0x33455a,0,.882,.324,.624,.038,.199)
+    for(const z of [.277,.326,.376])box(desk,0xccd6e0,0,.903,z,.559,.01,.034)
+    orb(desk,ink,.451,.896,.328,.105,.067,.145)
+    cyl(desk,i%8?yellow:0xd85446,-.727,.943,.208,.129,.162,.129)
+    cyl(desk,0x502e20,-.727,1.025,.208,.101,.008,.101)
+    cyl(desk,ink,0,.25,1,.087,.407,.087)
+    box(desk,0x345169,0,.492,1,.612,.112,.573)
+    box(desk,0x345169,0,.8,1.264,.592,.637,.105).rotation.x=.099
+    for(const s of [-1,1]){
+      box(desk,ink,s*.31,.602,1,.046,.232,.054)
+      box(desk,ink,s*.31,.735,1,.071,.057,.363)
+      box(desk,ink,0,.103,1,.703,.059,.072).rotation.y=s*.78
+      for(const q of [-1,1])box(desk,ink,s*.238,.076,1+q*.238,.068,.075,.075)
+    }
   }
   wall(-6.5,-3,.9,1.6,.95,0x6b4a33)
   box(up,0x30343c,-6.55,1.3,-3.3,.5,.7,.45);box(up,0xc0392b,-6.3,1.45,-3.3,.04,.12,.3)

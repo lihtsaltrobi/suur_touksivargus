@@ -3,6 +3,7 @@
 // speeds up the sprint as it is eaten from the hand (snack.js), the corner shop's groceries go to the pantry (pantry.js).
 import {shops,shopOf,buy,offer,priceOf} from './shop-rules.js'
 import {fronts,room} from './shop-art.js'
+import {solid} from './city.js'
 import {enter} from './rooms.js'
 import {stock} from './pantry.js'
 import {give} from './snack.js'
@@ -37,7 +38,7 @@ function menu(s){
 function visit(s){
   let world
   return {id:'shop-'+s.id,manifest:{name:s.name,peaceful:true},
-    enter(v){world=v;v.warp((v.net.id%5-2)*.6,3.6);room(v,s)},
+    enter(v){world=v;v.warp((v.net.id%5-2)*.6,3.6);room(v,s,solid)},
     tick(){
       const {x,z}=world.p
       if(Math.abs(x)<2.6&&z>-3.1&&z<-1.6)world.prompt('E',s.name+' · lett',()=>menu(s))

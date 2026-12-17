@@ -1,4 +1,4 @@
-import {T,box,cyl,sign,person,group,dispose,ink} from '../../art.js'
+import {T,box,cyl,sign,person,group,dispose,ink,batch} from '../../art.js'
 import {solid,aside} from '../../city.js'
 import {SB,BB,BUY,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
 import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
@@ -49,12 +49,24 @@ export function enter(world){
   for(const d of [-1,1]){w.wall(0,d*8.25,17,.5,4.5,0x2b4a3d);w.wall(d*8.25,0,.5,17,4.5,0x2b4a3d)}
   sign(w.root,'POKKER',0,3.2,-7.99,4.6,1,'#123a2b','#ffd76a')
   sign(w.root,'Blinds €5 / €10 · buy-in €100',0,2.3,-7.99,4.6,.42,'#123a2b','#fff6dc')
-  cyl(w.root,0x4a2c1c,0,.42,0,.8,.84,.8)
-  cyl(w.root,0x6b3d22,0,.88,0,4.1,.12,4.1)
-  cyl(w.root,0x1d7a46,0,.945,0,3.7,.03,3.7)
-  cyl(w.root,ink,0,4.2,0,.05,.6,.05)
-  cyl(w.root,0xffd98a,0,3.85,0,1.3,.22,1.3)
-  for(let s=0;s<6;s++){const [x,z]=spot(s);cyl(w.root,0x2f6b4b,x,.03,z,1,.02,1)}
+  const table=group(w.root)
+  cyl(table,0x4a2c1c,0,.42,0,.8,.84,.8)
+  cyl(table,0xba873d,0,.783,0,4,.059,4)
+  cyl(table,0x492c27,0,.88,0,4.1,.135,4.1)
+  cyl(table,0xd9b363,0,.941,0,3.814,.021,3.814)
+  cyl(table,0x1d7a46,0,.945,0,3.7,.03,3.7)
+  cyl(table,ink,0,4.2,0,.05,.6,.05)
+  cyl(table,0x235849,0,3.902,0,1.52,.244,1.52)
+  cyl(table,0xffd98a,0,3.764,0,1.398,.057,1.398)
+  for(let s=0;s<6;s++){
+    const [x,z]=spot(s)
+    cyl(table,0x2f6b4b,x,.03,z,1,.02,1)
+    const edge=group(table,0,0,0,angle(s))
+    for(const d of [-1,1])box(edge,0xc79955,d*.298,.948,1.903,.156,.013,.047)
+    cyl(edge,ink,0,.953,1.91,.125,.02,.125)
+    cyl(edge,0x94613a,0,.965,1.91,.079,.011,.079)
+  }
+  batch(table)
   // Square footprint inside the round table: half-diagonal 2.4 m, clear of the 2.65 m seat ring.
   w.solids.push(solid(0,0,3.4,3.4,.95))
   view=group(w.root)

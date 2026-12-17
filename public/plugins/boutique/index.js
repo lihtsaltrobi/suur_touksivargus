@@ -14,7 +14,15 @@ function rail(g){
     const x=(i-2.5)*.31
     box(g,ink,x,1.69,0,.025,.21,.03)
     box(g,c,x,1.19,0,.23,.8,.44)
-    box(g,c,x,1.42,0,.26,.28,.66)
+    for(const d of [-1,1]){
+      box(g,c,x,1.38,d*.271,.254,.293,.165).rotation.x=d*.429
+      box(g,i%2?ink:white,x,1.207,d*.321,.258,.047,.168).rotation.x=d*.429
+      box(g,oak,x,1.576,d*.128,.048,.035,.288).rotation.x=d*.235
+    }
+    box(g,ink,x,1.567,0,.242,.041,.134)
+    box(g,i%2?ink:white,x,.852,0,.236,.062,.45)
+    box(g,white,x,1.535,.092,.259,.135,.076).rotation.x=.317
+    box(g,pink,x,1.555,.134,.264,.026,.023)
   }
 }
 export function scenery(t){

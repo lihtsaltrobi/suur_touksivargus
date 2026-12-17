@@ -34,6 +34,12 @@ function room(){
   // Kükk: a squat rack with the bar across its hooks.
   const [qx,qz]=exercises[0].at
   for(const d of [-1,1])for(const e of [-1,1])block(g,qx+d*1,qz-.6+e*.55,.12,.12,2.3,ink)
+  for(const z of [qz-1.15,qz-.05])box(g,steel,qx,2.28,z,2.11,.079,.077)
+  for(const d of [-1,1]){
+    box(g,red,qx+d*.98,1.394,qz-.59,.111,.084,1.159)
+    box(g,red,qx+d*.837,1.394,qz-.45,.299,.084,.093)
+    box(g,steel,qx+d,.091,qz-.595,.176,.129,1.678)
+  }
   bar(g,qx,1.45,qz-.45)
   box(g,0x3b4048,qx,.02,qz+.1,2.4,.04,2)
   // Rinnalt surumine: a flat bench with uprights at the head end.
@@ -43,9 +49,18 @@ function room(){
   bar(g,bx,1.15,bz+1.85)
   // Biitsepsikõverdus: hand weights on a two-tier rack.
   const [cx,cz]=exercises[2].at
-  block(g,cx,cz-1,2.4,.6,.75,ink)
+  // Retain the same collision footprint, but leave the lower shelf visible.
+  w.solids.push(solid(cx,cz-1,2.4,.6,.75))
+  for(const d of [-1,1]){
+    box(g,ink,cx+d*1.173,.391,cz-1,.073,.782,.572)
+    box(g,steel,cx+d*1.173,.047,cz-1,.102,.094,.595)
+  }
+  for(const y of [.35,.65]){
+    box(g,ink,cx,y,cz-1,2.391,.057,.558)
+    box(g,red,cx,y,cz-.714,2.39,.042,.023)
+  }
   for(let i=0;i<5;i++)for(const y of [.5,.8]){
-    const h=group(g,cx-.95+i*.48,y,cz-1),r=.09+i*.012
+    const r=.09+i*.012,h=group(g,cx-.95+i*.48,y-.122+r,cz-1)
     cyl(h,steel,0,0,0,.035,.32,.035).rotation.z=Math.PI/2
     for(const d of [-1,1])cyl(h,i%2?red:ink,d*.13,0,0,r*2,.08,r*2).rotation.z=Math.PI/2
   }
@@ -54,11 +69,24 @@ function room(){
   block(g,tx+.2,tz,2,.85,.18,ink)
   box(g,0x14171b,tx+.2,.19,tz,1.8,.02,.6)
   for(const d of [-1,1])box(g,steel,tx-.75,.7,tz+d*.38,.06,1.1,.06)
-  box(g,0x30363e,tx-.78,1.28,tz,.12,.3,.75).rotation.z=-.4
+  const consolePanel=group(g,tx-.78,1.28,tz)
+  consolePanel.rotation.z=.38
+  box(consolePanel,0x30363e,0,0,0,.12,.32,.75)
+  box(consolePanel,0x60cfc8,.066,.049,0,.017,.155,.477)
+  for(let i=0;i<6;i++)box(consolePanel,ink,.079,.028,-.16+i*.057,.011,.036+.016*(i%3),.038)
+  for(const d of [-1,1]){
+    box(consolePanel,d<0?red:0x9be650,.068,-.087,d*.144,.026,.057,.182)
+    box(g,ink,tx-.455,1.065,tz+d*.38,.642,.077,.071)
+    box(g,steel,tx+.2,.19,tz+d*.348,1.961,.051,.081)
+    box(g,red,tx+1.168,.171,tz+d*.344,.154,.086,.129)
+  }
+  for(let i=0;i<11;i++)box(g,0x363b43,tx-.52+i*.146,.201,tz,.014,.005,.562)
   // Lockers for the gym clothes, by the west wall.
   for(let i=0;i<5;i++){
     block(g,-7.7,1+i*.62,.6,.58,2,[0x3b78c4,0x2e5f9e][i%2])
     box(g,steel,-7.39,1.1,1+i*.62,.02,.05,.15)
+    for(let j=0;j<3;j++)box(g,ink,-7.397,1.711+j*.061,1+i*.62,.02,.022,.337)
+    box(g,white,-7.391,1.354,1+i*.62,.021,.131,.219)
   }
   box(g,0x8a6a45,-6.6,.22,2.2,.4,.44,2.4)
   batch(g)

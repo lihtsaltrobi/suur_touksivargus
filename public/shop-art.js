@@ -1,6 +1,6 @@
 // B909: the storefronts of the three made-up businesses (shop-rules.js), drawn by the
 // tile that holds them, and their small rooms. Local +z of a front points to the street.
-import {group,box,orb,cyl,sign,ink,white} from './art.js'
+import {group,box,orb,cyl,sign,ink,white,batch} from './art.js'
 import {owns} from './venues.js'
 import {frontageFor} from './places.js'
 import {shops} from './shop-rules.js'
@@ -83,8 +83,20 @@ export function storefronts(t,solid,inside){
     fronts[s.id]={x,y,z,a,building:!!door}
   }
 }
+// Use the original solid footprint but model the open space between shelves.
+function shelf(w,solid,x,z,goods){
+  const g=group(w.root,x,0,z),wood=0x8a6a48
+  w.solids.push(solid(x,z,1.9,.8,1.8))
+  for(const d of [-1,1])box(g,wood,d*.916,.9,0,.068,1.8,.798)
+  for(const y of [.071,.635,1.198,1.763])box(g,wood,0,y,0,1.81,.069,.798)
+  for(let j=0;j<3;j++)for(let i=0;i<5;i++){
+    const u=(i-2)*.342,y=.105+j*.564,h=.244+.052*((i+j)%3)
+    box(g,goods[(i+j)%goods.length],u,y+h/2,0,.299,h,.596)
+    for(const d of [-1,1])box(g,white,u,y+h*.51,d*.301,.219,h*.36,.012)
+  }
+}
 // The shop's own room: walls in its colours, the counter at -z, shelves or tables, and the menu board.
-export function room(w,s){
+export function room(w,s,solid){
   const g=w.root,c=s.wall
   box(g,0xd9cbb3,0,-.12,0,11,.24,11)
   for(const d of [-1,1]){w.wall(5.3*d,0,.4,11,4,d<0?c:0xf4efe4);w.wall(0,5.3*d,11,.4,4,d<0?c:0xf4efe4)}
@@ -92,7 +104,22 @@ export function room(w,s){
   sign(g,s.name.toUpperCase(),0,3.3,-5.05,6,.8,s.bg,s.fg)
   sign(g,'TÄNAVALE · X',0,2.6,5.05,2.6,.46,'#12565a').rotation.y=Math.PI
   // The counter with its till; buying is in front of it.
-  w.wall(0,-3.6,4.4,1,1.05,s.trim);box(g,ink,1.4,1.3,-3.6,.5,.4,.4);sign(g,'KASSA',0,.6,-3.09,1.3,.34,s.bg,s.fg)
+  w.wall(0,-3.6,4.4,1,1.05,s.trim)
+  box(g,0x684934,0,1.091,-3.6,4.526,.09,1.063)
+  box(g,c,0,.128,-3.096,4.391,.19,.037)
+  for(const d of [-1,1]){
+    for(let i=0;i<5;i++)box(g,0x9d784a,d*(.871+i*.284),.622,-3.091,.033,.79,.026)
+    cyl(g,ink,d*1.551,3.519,-3.545,.025,.962,.025)
+    cyl(g,c,d*1.551,3.027,-3.545,.572,.233,.572)
+    cyl(g,0xffe6a1,d*1.551,2.911,-3.545,.508,.049,.508)
+  }
+  box(g,ink,1.4,1.226,-3.6,.543,.184,.441)
+  box(g,0x353943,1.4,1.436,-3.573,.481,.296,.075)
+  box(g,0x85ecca,1.4,1.453,-3.532,.409,.172,.014)
+  for(let i=0;i<4;i++)box(g,ink,1.291+i*.068,1.448,-3.522,.036,.064,.013)
+  box(g,ink,.873,1.236,-3.341,.208,.212,.146).rotation.x=.26
+  box(g,0x57cde4,.873,1.254,-3.251,.146,.094,.012).rotation.x=.26
+  sign(g,'KASSA',0,.6,-3.077,1.3,.34,s.bg,s.fg)
   sign(g,s.menu.slice(0,4).map(i=>i.name+' €'+i.price).join(' · '),0,2.4,-5.05,8.6,.42,'#ffffff',s.bg)
   if(interiors[s.id])interiors[s.id](w,s)
   else if(s.id==='alma'){
@@ -103,19 +130,20 @@ export function room(w,s){
         const r=group(g,d*4.94,1.35+(i%2)*.75,-2.6+i*1.1);r.rotation.y=d*Math.PI/2
         box(r,0x2d3038,0,0,0,1,.1,.08);box(r,i%2?0x6b4a2e:0x23252b,-.42,-.08,0,.3,.22,.07);box(r,0x23252b,.02,-.13,0,.09,.2,.06)
       }
-      w.wall(d*3.4,2.6,1.9,.8,1.8,0x8a6a48)
-      for(let i=0;i<4;i++)for(const y of [.7,1.4])box(g,[0xc8312a,0xe9dcc0,0x3f5a3c,0xffcc2e][(i+(y>1?1:0))%4],d*3.4-.66+i*.44,y,2.6,.3,.34,.5)
+      shelf(w,solid,d*3.4,2.6,[0xc8312a,0xe9dcc0,0x3f5a3c,0xffcc2e])
     }
     for(const x of [-2.6,2.6]){cyl(g,0x6b4a2c,x,.6,-.6,.07,1.2,.07);cyl(g,0x6b4a2c,x,.03,-.6,.5,.06,.5);box(g,x<0?0x2d3a4f:0x1a1c22,x,1.3,-.6,.56,.6,.3);box(g,0xd9f24a,x,1.3,-.44,.4,.06,.02)}
   }else if(s.id==='kribu'){
     for(const x of [-3.6,3.6])for(const z of [-1,1.8]){
-      w.wall(x,z,1.9,.8,1.8,0x8a6a48)
-      for(let i=0;i<4;i++)for(const y of [.7,1.4])box(g,[0xc8312a,0xf3e6c4,0x2f7d6d,0xffcc2e][(i+(y>1?1:0))%4],x-.66+i*.44,y,z,.3,.4,.5)
+      shelf(w,solid,x,z,[0xc8312a,0xf3e6c4,0x2f7d6d,0xffcc2e])
     }
   }else{
     for(const x of [-3,3])for(const z of [0,2.6]){
       w.wall(x,z,1.4,1,.75,0x6b4a2c);for(const d of [-1,1])w.wall(x+d*1.1,z,.45,.45,.45,s.trim)
       cyl(g,white,x,.78,z,.4,.03,.4)
+      box(g,s.trim,x+.422,.878,z,.172,.239,.131)
+      box(g,white,x+.422,1.01,z,.123,.062,.032)
     }
   }
+  batch(g)
 }

@@ -51,9 +51,31 @@ function room(){
   // Bar counter along the west wall, stools in front, bottles on the back shelves.
   block(g,-6.6,1,1,9,1.08,0x5a2d22)
   box(g,0xc9a46a,-6.55,1.12,1,1.25,.08,9.3)
-  for(let z=-3;z<=5;z+=1.6)cyl(g,0x8a8f99,-5.5,.36,z,.08,.72,.08),cyl(g,0xb1263f,-5.5,.76,z,.42,.08,.42)
+  for(let z=-3;z<=5;z+=1.6){
+    cyl(g,0x8a8f99,-5.5,.36,z,.08,.72,.08)
+    cyl(g,ink,-5.5,.042,z,.45,.074,.45)
+    cyl(g,0xd4a15b,-5.5,.704,z,.433,.048,.433)
+    cyl(g,0xb1263f,-5.5,.776,z,.451,.114,.451)
+    box(g,0x884735,-6.074,.551,z,.065,.997,.105)
+  }
+  cyl(g,0xd4a15b,-5.94,.317,1,.053,8.91,.053).rotation.x=Math.PI/2
+  for(const z of [-2,1,4])box(g,0xd4a15b,-6.01,.317,z,.198,.053,.053)
   for(const y of [1.3,1.9,2.5])box(g,0x6d4a35,-8.8,y,1,.4,.05,8)
-  for(let i=0;i<36;i++){const y=[1.3,1.9,2.5][i%3]+.17,z=-2.6+((i*7)%35)*.22;cyl(g,[0x2f8f4e,0xd9a43c,0x8ec9e8,0xb8383f][i%4],-8.75,y,z,.09,.3,.09)}
+  for(let i=0;i<36;i++){
+    const y=[1.3,1.9,2.5][i%3]+.025,z=-2.6+((i*7)%36)*.213
+    const c=[0x2f8f4e,0xd9a43c,0x8ec9e8,0xb8383f][i%4],h=.203+i%5*.024
+    cyl(g,c,-8.75,y+h/2,z,.113,h,.113)
+    cyl(g,c,-8.75,y+h+.038,z,.054,.096,.054)
+    cyl(g,0xffcf82,-8.75,y+h+.089,z,.061,.029,.061)
+    box(g,0xffedcd,-8.694,y+.112,z,.012,.09,.078)
+  }
+  for(const z of [-1.4,1.8,3.8]){
+    box(g,ink,-6.4,1.171,z,.45,.023,.34)
+    for(const d of [-1,1]){
+      cyl(g,0xe9a235,-6.4+d*.104,1.292,z,.138,.222,.138)
+      cyl(g,0xffeed9,-6.4+d*.104,1.416,z,.143,.047,.143)
+    }
+  }
   // Side tables by the east wall.
   for(const z of [3,6.5])cyl(g,ink,7.6,.55,z,.12,1.1,.12),cyl(g,0x3a2a4a,7.6,1.12,z,.8,.06,.8)
   // DJ booth on a low stage, speaker stacks either side.
@@ -61,18 +83,23 @@ function room(){
   block(g,2,-7.75,3.4,.7,1.1,0x101018,.3)
   for(const d of [-1,1]){
     cyl(g,0x2b2b33,2+d*.85,1.43,-7.75,.6,.04,.6)
+    cyl(g,neonPink,2+d*.85,1.459,-7.75,.242,.023,.242)
+    for(let i=0;i<6;i++)box(g,i%2?neonPink:0x50e0ec,2+d*(.22+i*.199),1.016,-7.391,.095,.15+(i*3%5)*.084,.033)
     for(const y of [.9,2.1]){
       block(g,2+d*3.8,-9.2,1.2,1,1.15,0x0d0d12,y-.6)
       cyl(g,0x3a3a46,2+d*3.8,y,-8.68,.7,.04,.7).rotation.x=Math.PI/2
+      cyl(g,ink,2+d*3.8,y,-8.647,.555,.05,.555).rotation.x=Math.PI/2
+      cyl(g,0x766583,2+d*3.8,y,-8.618,.26,.042,.26).rotation.x=Math.PI/2
     }
   }
   glow(g,neonPink,2,1.42,-7.38,3.4,.05,.05)
+  // The static plate has individual herbs. Include them in the room batch.
+  plate(g,.42,-6.45,1.16,-2.4,1.2)
   batch(g)
   neonSign(w.root,'Triinu baar',2,3.6,-9.95,5,1,'#ff4fd8')
   neonSign(w.root,'24/7 PIDU',2,2.75,-9.95,2.2,.42,'#3ff6ff')
   neonSign(w.root,'BAAR',-8.95,3.2,1,2.4,.6,'#ffe23f').rotation.y=Math.PI/2
   // B848: the south end of the counter serves the legendary dish, one plate on show.
-  plate(w.root,.42,-6.45,1.16,-2.4,1.2)
   neonSign(w.root,'SEAPRAAD €'+dish.price,-8.95,3.2,-2.4,2.2,.42,'#ffa64a').rotation.y=Math.PI/2
   // Dance floor tiles light up in turn with the beat.
   tiles=[]
