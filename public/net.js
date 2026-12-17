@@ -3,7 +3,7 @@ import {believes} from './away-rules.js'
 
 export function connect(player,event,onContact,notice){
   let socket,next=0,offset=0,synced=null
-  const queue=new Map(),pongs=[],out={at:0},inbox={at:0}
+  const queue=new Map(),pongs=[],out={at:0},inbox={at:0},door={id:'',until:0}
   // B916: test hook. net.lag={ms,jitter} delays every message both ways, in order like TCP.
   const later=(q,fn)=>{
     if(!net.lag)return fn()
@@ -16,7 +16,9 @@ export function connect(player,event,onContact,notice){
     clock:()=>Date.now()+(synced??offset),
     get state(){return net.rooms[player.room]?.values||{}},
     send(data){const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1)socket.send(text)})},
-    update(){net.send({pos:{...player,t:net.clock()}})},
+    // B1375: a room's state only reaches those inside or at its door; a door prompt calls watch(id) so the room opens current.
+    update(){net.send({pos:{...player,t:net.clock(),near:door.until>Date.now()?door.id:undefined}})},
+    watch(id){door.id=id;door.until=Date.now()+1500},
     change(change,ok,fail){
       const seq=++next
       if(!net.online)return fail?.()

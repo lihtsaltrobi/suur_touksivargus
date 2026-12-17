@@ -107,6 +107,6 @@ export const hits={
       p.struck=null;attacker.reel=now+parry.stagger
       p.counter={on:attacker.id,until:now+knock.window} // B869: the Nokauthaak chance
     }
-    if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now))w.all({event:m.event,by:id,key:p.room})
+    if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now))w.inRoom(p.room,{event:m.event,by:id,key:p.room},false)
   },
 }

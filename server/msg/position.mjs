@@ -35,7 +35,8 @@ export const presence={
     const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:''
     const next={room:r,x,z,ride:go,seat:!!seatOf(m.pos),bus:validBus(m.pos.bus),heli:!!validHeli(m.pos.heli),boat:!!validBoat(m.pos.boat)}
     if(w.leaps.step(c.leap??={},p,next,now,p.venue)==='held')({room:r,x,y,z}=p)
-    if(p.room!==r)leaveDiamond(w,p)
+    const was=p.room
+    if(was!==r)leaveDiamond(w,p)
     venue=w.venues.get(r)
     p.venue=venue?{x:venue.x,z:venue.z}:undefined
     const active=activity(p.active,m.pos,c.trail,now);if(active>p.active||Math.hypot(x-c.trail.x,z-c.trail.z)>1)c.trail={x,z}
@@ -80,6 +81,11 @@ export const presence={
       food:ride?undefined:validFood(m.pos.food), // B1069: what this player holds and how many bites are left
       carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
     p.stand=standOf(p.bus,m.pos.stand,transitModes) // B1362: standing inside it, clamped to the cabin
+    // B1375: room changes reach only those inside or at the door, so entering (or nearing the door) brings the current state.
+    const near=typeof m.pos.near==='string'&&m.pos.near!==r&&m.pos.near!=='prangli'&&(w.venues.has(m.pos.near)||w.plugins.includes(m.pos.near))?m.pos.near:undefined
+    if(r!==was)w.send(s,{key:r,state:w.room(r)})
+    if(near&&near!==s.near)w.send(s,{key:near,state:w.room(near)})
+    s.near=near
     if(r!=='city')s.tx=undefined
     else w.sendTags(s,p,now)
   },

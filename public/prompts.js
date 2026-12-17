@@ -58,6 +58,7 @@ onPrompt(150,()=>distance(armory)<2.4&&Math.abs(p.y-town.height(armory.x,armory.
 onPrompt(160,()=>{
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
   if(!game||game.manifest.door&&p.y>=1)return
+  net.watch(game.id)
   // B924: a locked room (Prangli maja) says who holds it instead of opening.
   const shut=game.manifest.lock?.()
   return ask('E',shut||game.manifest.name,()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))

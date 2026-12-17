@@ -230,13 +230,16 @@ const wealth=wealthBoard() // B902
 const memorial=memorialBook() // B882
 const peers=new Map(), rooms=new Map()
 function all(obj){broadcast(peers.keys(),obj)}
+// B1375: a room's state and events go only to those inside it, and its state also to anyone standing
+// at its door (s.near), so the room opens with the current state; nobody else hears of it.
+function inRoom(key,obj,door=true){broadcast([...peers].filter(([s,q])=>q.room===key||door&&s.near===key).map(([s])=>s),obj)}
 function room(key){
   if(!rooms.has(key))rooms.set(key,{rev:0,values:{}})
   return rooms.get(key)
 }
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
-const w={peers,send,all,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
+const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
   setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats,ids,paces}
 const fields={...presence,...world,...contests,...hits,...social,...pace}
 const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','|',
@@ -252,7 +255,7 @@ sockets.on('connection',(s,req)=>{
   // B1081: when the player last did something themselves; kept off the wire.
   Object.defineProperty(p,'active',{value:Date.now(),writable:true})
   peers.set(s,p)
-  send(s,{id,slot:peers.size-1,epoch:cityEpoch,time:Date.now(),rooms:Object.fromEntries(rooms),...debug&&{debug:true}})
+  send(s,{id,slot:peers.size-1,epoch:cityEpoch,time:Date.now(),rooms:{city:room('city')},...debug&&{debug:true}})
   send(s,{pickup:{state:loot.snapshot(Date.now())}})
   send(s,{memorial:memorial.view(Date.now())})
   const snapKey=randomBytes(18).toString('base64url');snapKeys.set(snapKey,p)

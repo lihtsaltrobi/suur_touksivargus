@@ -43,6 +43,7 @@ onFrame(336,()=>{
 onPrompt(158,()=>{
   if(!festival||p.room!=='city'||p.ride||p.seat||p.carry||!show(now(),festival.live.forced))return
   const d=distance(stage.world(crowdZone.x,crowdZone.z))
+  if(d<crowdZone.r)net.watch(festival.id)
   return d<crowdZone.r&&distance(marker)>=2.1&&ask('E','Liitu rahvaga · '+festival.manifest.name,()=>enter(festival))
 })
 testApi({hiphop:{stage,marker,acts,showSeconds,

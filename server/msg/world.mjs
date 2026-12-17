@@ -10,7 +10,7 @@ export function leaveDiamond(w,p){
   const state=w.room('diamond')
   if(state.values.won||role(state.values,p.id)<0)return
   state.values={};state.rev++
-  w.all({key:'diamond',state})
+  w.inRoom('diamond',{key:'diamond',state})
 }
 
 export const world={
@@ -74,7 +74,7 @@ export const world={
       if(values && state.rev===m.rev && validState(p.room,values)){
         state.values=values
         state.rev++
-        w.all({key:p.room,state,by:id,seq:m.seq})
+        w.inRoom(p.room,{key:p.room,state,by:id,seq:m.seq})
         if(p.room==='diamond'&&values.won){
           for(const [client,q] of w.peers)if(role(values,q.id)>=0)w.send(client,{diamondWin:true})
         }
