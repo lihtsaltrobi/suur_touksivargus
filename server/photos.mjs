@@ -30,11 +30,13 @@ export function photoWall(path=':memory:'){
   // Likes from before B1368 are keyed by the lower-cased name; the first identity liking under it adopts them.
   const adopt=db.prepare("UPDATE OR IGNORE likes SET voter=? WHERE voter=? AND voter NOT LIKE 'id:%'")
   const image=db.prepare('SELECT image FROM photos WHERE id=?')
+  const total=db.prepare('SELECT coalesce(sum(length(image)),0) AS n FROM photos')
   const last=new Map() // player id and name -> last upload, so neither a rename nor a reconnect skips the wait
   const key=name=>name.toLowerCase()
   return {
     close:()=>db.close(),
     image:id=>Number.isSafeInteger(id)?image.get(id)?.image:undefined,
+    stored:()=>Number(total.get().n), // B1376: bytes of JPEG kept
     share(p,o,now){
       if(!p.name)return 'Pick a name first'
       if(!o||typeof o!=='object')return 'No photo'

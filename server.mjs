@@ -20,6 +20,7 @@ import {buildBoard} from './server/build.mjs'
 import {seaBoss} from './server/seaboss.mjs'
 import {electionBoard} from './server/election.mjs'
 import {log,fault,throttle,ipTag} from './server/log.mjs'
+import {uploadLimit} from './server/upload-limit.mjs'
 import {identities} from './server/identity.mjs'
 import {connLimit} from './server/conn-limit.mjs'
 
@@ -150,10 +151,19 @@ setInterval(()=>paint.prune(Date.now()),30000).unref()
 // the socket's secret key names the player. Likes and the wall go over the socket.
 const wall=photoWall(process.env.GRAFFITI_DB),snapKeys=new Map()
 function showWall(){for(const [s,q] of peers)send(s,{photos:wall.view(Date.now(),q)})}
+// B1376: per-address upload buckets and a cap on the photo bytes kept (env in server/upload-limit.mjs).
+const uploads=uploadLimit()
+setInterval(()=>uploads.sweep(),60000).unref()
 async function upload(req,res){
-  const reply=(code,o)=>{if(code!==200)quiet.hit('info','upload-rejected',{status:code,error:o.error,ip:ipTag(req)},'upload '+code);return res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(o))}
+  const reply=(code,o,head={})=>{if(code!==200)quiet.hit('info','upload-rejected',{status:code,error:o.error,ip:ipTag(req)},'upload '+code);return res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store',...head}).end(JSON.stringify(o))}
   if(!/^application\/json\b/i.test(req.headers['content-type']||''))return reply(415,{error:'Send JSON'})
-  if(+req.headers['content-length']>photo.body)return reply(413,{error:'Photo too large'})
+  const declared=+req.headers['content-length']
+  if(declared>photo.body)return reply(413,{error:'Photo too large'})
+  // Before the body is read: a chunked body is charged the largest one allowed.
+  const no=uploads.admit(req,declared>=0?declared:photo.body)
+  if(no?.status===429)return reply(429,{error:'Too many photos · wait a moment'},{'Retry-After':String(no.retry)})
+  if(no)return reply(no.status,{error:'Photo too large'})
+  if(wall.stored()+photo.bytes>uploads.store)return reply(507,{error:'Photo wall is full'}) // refuse, never delete
   const parts=[];let size=0
   for await(const c of req){size+=c.length;if(size>photo.body)return reply(413,{error:'Photo too large'});parts.push(c)}
   let o;try{o=JSON.parse(Buffer.concat(parts))}catch{return reply(400,{error:'Bad request'})}
