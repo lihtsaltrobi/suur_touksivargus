@@ -21,6 +21,8 @@ import {storefronts} from './shop-art.js'
 import {hermann} from './flag.js'
 import {arch} from './run.js'
 import {grocery,kitchen} from './errand.js'
+import {look,level,storey} from './office-rules.js'
+import {facade,windows,lobby,officeFloor} from './office-art.js'
 import {portals} from './tunnel.js'
 import {songArch} from './song-arch.js'
 import {pier} from './fishing.js'
@@ -118,60 +120,41 @@ export function aside(t,{x,z},r=2.2){
 }
 function office(tile,plugins){
   const g=group(tile.g,0,0,0,angle)
-  function wall(x,z,w,d,h,color){
-    box(g,color,x,h/2,z,w,h,d)
-    const p=local(x,z),b=solid(p.x,p.z,w,d,h,angle)
-    if(x===6.9)b.trim=.27 // Front windows protrude beyond the wall collider.
+  // B910: Toompuiestee 35 takes its height from the OSM block under its address point and its
+  // palette from the address tags (office, material when mapped).
+  const address=tile.addresses.find(a=>a[2]==='Toompuiestee'&&a[3]==='35')
+  const block=address&&tile.blocks?.find(b=>inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},address[0],address[1],0))
+  const real=look(address,block?.h),{top,stone}=real
+  // A wall on a floor at height y: drawn in that floor's group, its collider starts just below.
+  const floorWall=(host,y)=>(x,z,w,d,h,color)=>{
+    box(host,color,x,h/2,z,w,h,d)
+    const p=local(x,z),b=solid(p.x,p.z,w,d,y+h,angle)
+    if(y)b.base=y-.3
     tile.solids.push(b)
   }
-  const ivory=0xe9cebb,glass=0x364058
-  // Ground floor stays open from the plaza, with clearance for the camera.
-  wall(-7,0,.4,36,16,ivory)
+  const wall=floorWall(g,0)
+  // Ground floor stays open from the plaza, with clearance for the camera. Side and back walls
+  // run to the roof; the front walls are drawn to the shopfront top, the storeys above are the mass.
+  wall(-7,0,.4,36,top,stone)
   for(const d of [-1,1]){
-    wall(0,d*18,14,.45,16,ivory);wall(6.9,d*9.9,.45,16.2,16,ivory)
-    for(let i=3;i<18;i+=2.9){
-      const z=d*i
-      box(g,ink,7.15,1.95,z,.105,2.77,2.39)
-      box(g,glass,7.22,1.95,z,.055,2.58,2.24)
-      box(g,0x6a839c,7.26,2.96,z,.045,.58,2.2)
-      box(g,0xffd697,7.26,2.28,z,.032,.104,1.13)
-      box(g,0x976048,7.26,1.09,z,.043,.31,2.1)
-      for(let j=0;j<7;j++){
-        const s=z-.86+j*.28
-        box(g,j%2?0xdec299:0xef9063,7.26,1.41,s,.039,.27+j%3*.08,.14)
-        box(g,ink,7.268,1.59+j%3*.04,s,.039,.062,.13)
-      }
-      box(g,ink,7.297,1.95,z,.09,2.71,.085)
-      box(g,white,7.22,.55,z,.31,.16,2.61)
-      if(i<7)continue
-      box(g,0xc53345,7.92,3.54,z,1.58,.129,2.91).rotation.z=-.24
-      box(g,0x9c2735,8.675,3.27,z,.098,.225,2.91)
-    }
-    for(let i=4;i<17;i+=4){
-      wall(-1,d*i,3,1,.86,0xb87f53)
-      box(g,ink,-1,1.35,d*i,1,.72,.15)
-      box(g,0x64ced7,-1,1.35,d*i-d*.08,.92,.62,.03)
-      box(g,0x345169,-1,.53,d*(i-1),.76,.85,.67)
-    }
+    wall(0,d*18,14,.45,top,stone)
+    const f=local(6.9,d*9.9)
+    tile.solids.push(solid(f.x,f.z,.45,16.2,top,angle))
+    box(g,stone,6.9,2,d*9.9,.45,4,16.2)
   }
+  windows(g)
   box(g,0xddbfa0,0,.025,0,14,.1,36)
-  box(g,ivory,0,10,0,14,12,36)
-  tile.solids.push({...solid(0,0,14,36,16,angle),base:4})
-  for(let y=5.8;y<16;y+=3.25){
-    box(g,glass,7.04,y,0,.14,2.23,35.6)
-    box(g,white,7.22,y-1.17,0,.58,.21,36.3)
-    for(let z=-17.5;z<=18;z+=2.3)box(g,ivory,7.13,y,z,.2,2.27,.15)
-  }
-  for(let z=-18;z<=18;z+=6)box(g,ivory,7.24,10,z,.52,12,.46)
-  box(g,0x455061,0,16.1,0,14.8,.55,36.8)
-  box(g,ink,7.95,3.8,0,2.6,.38,7.5)
-  sign(g,'INDUSTRY62',7.95,3.8,3.77,2.58,.385,'#151e2f')
-  sign(g,'INDUSTRY62',9.27,3.85,0,7.4,1.16).rotation.y=Math.PI/2
-  sign(g,'35',7.4,2,2, .78,.78).rotation.y=Math.PI/2
-  // Salon just inside the office, marked by the striped pole and red chair.
+  // Solid storeys: slab mass up to the 3rd floor (it is that floor) and the mass above it.
+  tile.solids.push({...solid(0,0,14,36,level,angle),base:4},{...solid(0,0,14,36,top,angle),base:level+storey})
+  const gap=local(6.9,0)
+  tile.solids.push({...solid(gap.x,gap.z,.45,3.6,level+storey,angle),base:level-.3})
+  facade(g,real)
+  lobby(g,wall)
+  const up=group(g,0,level,0)
+  officeFloor(up,floorWall(up,level))
+  kitchen(up,floorWall(up,level))
+  // Lokilind's first chair, where the E prompt is (prompts.js), with mirror, lights and pole.
   const [u,v]=chair,red=0xc33548
-  sign(g,'JUUKSUR 62',-6.73,3.04,v,3.55,.69,'#922336').rotation.y=Math.PI/2
-  sign(g,'JUUKSUR 62  →',-6.72,1.08,0,2.7,.42,'#922336').rotation.y=Math.PI/2
   box(g,ink,-6.69,1.86,v,.13,1.95,1.85)
   box(g,0x88cede,-6.61,1.86,v,.05,1.8,1.69)
   box(g,ink,-6.48,.93,v,.54,.11,2.2)
@@ -184,8 +167,6 @@ function office(tile,plugins){
   tile.solids.push(solid(barber.x,barber.z,.85,.96,1.52,angle))
   box(g,red,u+.36,1.11,v,.17,.82,.92).rotation.z=-.12
   for(const d of [-1,1])box(g,ink,u,.93,v+d*.46,.74,.15,.12)
-  kitchen(g,wall)
-  sign(g,'Tere, Tallinn!',-6.75,2,0,6,1.1,'#117468').rotation.y=Math.PI/2
   for(const [i,c] of [0x1183de,ink,white].entries())box(g,c,8.35,7.8-i*.44,-5,2.35,.44,.07)
   cyl(g,ink,7.4,6,-5,.085,4.2,.085)
   // Paving, street furniture and vehicles are aligned to the office frontage.

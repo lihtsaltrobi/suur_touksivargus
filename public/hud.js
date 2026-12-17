@@ -7,6 +7,7 @@ import {areas as skiAreas} from './ski.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
 import {paintTag} from './graffiti.js'
 import {local} from './city.js'
+import {salon} from './office-rules.js'
 import {frozen} from './sea.js'
 import {boostLeft} from './boost.js'
 import {colors} from './art.js'
@@ -517,19 +518,20 @@ export function hud(w,city,plugins){
       }
       bye.onclick=()=>panel.close()
     },
-    barber(changed){
-      show('Juuksur 62',`<form id="salon" lang="et">
+    // pay(changed) charges the salon and returns false when the style may not be saved.
+    barber(pay){
+      show('Juuksur '+salon.name,`<form id="salon" lang="et">
         <canvas width="700" height="400" aria-label="Eest ja tagant"></canvas>
         <div class="appearance"><label>Soeng<select name="hair"></select></label>
         <div class="dyes" role="radiogroup" aria-label="Juuksevärv"><span>Juuksevärv</span></div></div>
-        <button>Salvesta soeng</button></form>`)
+        <button>Salvesta soeng · €${salon.fee}</button></form>`)
       const form=$('salon'),hair=hairFields(form,p.profile)
       form.onkeydown=e=>e.stopPropagation()
       form.onchange=()=>{preview=renderer=>mirror(form.querySelector('canvas'),p.look,{...p.profile,...hair()},renderer)}
       form.onsubmit=e=>{
         e.preventDefault()
         const style=hair()
-        if(Object.keys(style).some(k=>style[k]!==p.profile[k]))changed?.()
+        if(pay&&!pay(Object.keys(style).some(k=>style[k]!==p.profile[k])))return
         Object.assign(p.profile,style)
         saveProfile(p.profile)
         panel.close()

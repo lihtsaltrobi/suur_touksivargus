@@ -1,6 +1,7 @@
 // Walking, climbing, jumping and being pushed: the player on foot each frame.
 import {T} from './art.js'
 import {inside,solid} from './city.js'
+import {ceiling} from './office-rules.js'
 import {moveSpeed} from './boost.js'
 import {contact} from './motion.js'
 import {tumble,slide,stride} from './physics.js'
@@ -166,9 +167,9 @@ export function move(dt){
     if(G.vy< -12&&!water&&!w.game&&!p.ride&&!p.carry)p.fall=net.now()
     G.vy=0;p.y=y;G.air=0
   }else G.air+=dt
-  if(!w.game&&p.y<4&&inside(solid(0,0,14,36, -1,-Math.PI/4),p.x,p.z,0)&&p.y>2){
-    p.y=2;G.vy=Math.min(0,G.vy)
-  }
+  // Inside Toompuiestee 35 the slab above each open floor is a ceiling (B910: street level and the 3rd floor).
+  const top=!w.game&&inside(solid(0,0,14,36,-1,-Math.PI/4),p.x,p.z,0)&&ceiling(p.y)
+  if(top&&p.y>top.body){p.y=top.body;G.vy=Math.min(0,G.vy)}
 }
 export function spacePeople(){
   if(w.game)return

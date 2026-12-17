@@ -7,6 +7,7 @@ import {statue,quips} from './dish.js'
 import {visit} from './places.js'
 import {wallSpot} from './graffiti.js'
 import {toast} from './hud.js'
+import {salon,haircut,upstairs} from './office-rules.js'
 import {G,ask,onPrompt,onEvent,p,stats,w,net,town,plugins,ui,comments,cab,help,seats,slope,acts,talk,distance,down} from './game.js'
 import {visitHome,enter} from './rooms.js'
 import {learnSprint} from './movement.js'
@@ -35,9 +36,15 @@ onPrompt(130,()=>{
   const stop=nearby(p.x,p.z,5)
   if(stop&&G.grounded&&!G.rescue)return ask('E','Rong · '+stop.label,()=>travel(stop))
 })
-onPrompt(140,()=>p.y<1&&distance(barber)<2.1&&ask('E','Juuksur 62',()=>{
+// B910: Lokilind on street level of Toompuiestee 35; a new style costs the fee once.
+onPrompt(140,()=>p.y<1&&distance(barber)<2.1&&ask('E','Juuksur '+salon.name+' · €'+salon.fee,()=>{
   releaseMouse()
-  ui.barber(()=>comments.changed(G.elapsed))
+  ui.barber(changed=>{
+    const cut=haircut(stats,changed)
+    if(!cut.ok){toast('Uus soeng maksab €'+salon.fee);return false}
+    if(cut.paid){comments.changed(G.elapsed);toast(salon.name+' · uus soeng · −€'+cut.paid)}
+    return true
+  })
 }))
 onPrompt(150,()=>p.y<2&&distance(armory)<2.4&&ask('E','Relvapood',()=>{
   releaseMouse()
@@ -84,9 +91,10 @@ onEvent(140,(e,by)=>{if(e.act==='spray'&&!w.game)acts.spray(actors.get(by),G.ela
 onPrompt(230,()=>talk.prompt())
 // B746: the office coffee machine and the KOHV kiosk on the street make sprinting faster for a while
 onPrompt(240,()=>{
-  for(const [kind,x,z,msg] of [['coffee',-6,0,'The coffee machine accepts pull requests.'],['energy',9.3,3.77,'']]){
+  // The office machine is on the 3rd floor (B910), the kiosk on the street.
+  for(const [kind,x,z,msg,up] of [['coffee',-5.8,-3,'The coffee machine accepts pull requests.',true],['energy',9.3,3.77,'',false]]){
     const d=DRINKS[kind]
-    if(distance(local(x,z))<2.7)return ask('E',d.label+(d.price?' · €'+d.price:''),()=>{
+    if(upstairs(p.y)===up&&distance(local(x,z))<2.7)return ask('E',d.label+(d.price?' · €'+d.price:''),()=>{
       if(stats.money<d.price)return toast('Need €'+d.price)
       stats.money-=d.price;w.boostUntil=drinkUntil(w.boostUntil,performance.now(),kind)
       toast((msg?msg+' ':'')+'Faster sprint with Shift for '+d.seconds+' s')

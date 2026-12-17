@@ -7,9 +7,10 @@ import {apples,pay,colleague,fresh,revive,stepOf,text,where,left,progress,begin,
 import {minute,garden} from './garden-rules.js'
 import {amount,take,refresh,shelves,stock} from './pantry.js'
 import {local} from './city.js'
+import {level,upstairs} from './office-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {G,onPrompt,onFrame,onUi,onSetup,testApi,ask,p,w,ui,outside,distance,floor,deed} from './game.js'
+import {G,onPrompt,onFrame,onUi,onSetup,testApi,ask,p,w,ui,outside,distance,deed} from './game.js'
 import {releaseMouse} from './input.js'
 
 const store='siider',who=colleague.name.split(' ')[1]
@@ -29,7 +30,7 @@ const spots={garden,flat,office:desk}
 
 // Kadri: a standing colleague with a mug, facing the desks.
 function build(){
-  const g=group(outside,desk.x,floor(desk.x,desk.z),desk.z,-Math.PI/4+Math.PI/2)
+  const g=group(outside,desk.x,level,desk.z,-Math.PI/4+Math.PI/2)
   g.name='Kadri'
   person(g,2,{model:1,hair:1,skin:2})
   cyl(g,0xffffff,.32,1.02,.28,.07,.11,.07)
@@ -123,7 +124,7 @@ onFrame(488,()=>{
 })
 // Before the shopping errand (217) by the same fridge.
 onPrompt(214,()=>{
-  if(p.room!=='city'||w.game||p.ride||p.carry||p.y>2||distance(desk)>1.6)return false
+  if(p.room!=='city'||w.game||p.ride||p.carry||!upstairs(p.y)||distance(desk)>1.6)return false
   const s=step()
   return ask('E',colleague.name+(s==='deliver'?' · anna siider üle':s==='idle'?' · omatehtud siider':''),talk)
 })

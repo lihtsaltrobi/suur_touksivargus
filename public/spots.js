@@ -9,6 +9,7 @@ import {open as marketOpen,square} from './market-rules.js'
 import {start} from './run-rules.js'
 import {shop,fridge} from './errand-rules.js'
 import {desks} from './desk-rules.js'
+import {salon} from './office-rules.js'
 import {helipad} from './heli-rules.js'
 import {stops} from './rail.js'
 import {areas} from './ski.js'
@@ -25,12 +26,12 @@ export const kinds={
 // plugins: the loaded games. badge:false leaves drawing to the marker the map already has.
 export function spots(plugins,now=Date.now()){
   return [
-    {kind:'job',name:'Poeskäik kontorile',...spot([fridge.u+1.2,fridge.v])},
-    {kind:'job',name:'Programmeerimistöö',...spot(desks[0])},
+    {kind:'job',name:'Poeskäik kontorile · 3. korrus',...spot([fridge.u+1.2,fridge.v])},
+    {kind:'job',name:'Programmeerimistöö · 3. korrus',...spot(desks[0])},
     {kind:'job',name:'Linnajooks',x:start.x,z:start.z},
     {kind:'shop',name:'Toidupood 62',x:shop.x,z:shop.z},
     {kind:'shop',name:'Relvapood',x:armory.x,z:armory.z,always:true},
-    {kind:'shop',name:'Juuksur 62',x:barber.x,z:barber.z},
+    {kind:'shop',name:'Juuksur '+salon.name,x:barber.x,z:barber.z},
     {kind:'shop',name:'Turbo 62',x:workshop.x,z:workshop.z},
     ...shops.map(s=>({kind:'shop',name:s.name+' · '+s.kind,x:s.x,z:s.z})), // B909
     ...marketOpen(now)?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],

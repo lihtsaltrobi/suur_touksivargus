@@ -1,6 +1,7 @@
 import {group,box,orb,cyl,sign,pedestrian} from './art.js'
 import {owns,frame,spot} from './venues.js'
 import {deed} from './game.js'
+import {upstairs} from './office-rules.js'
 import {stand} from './bake-rules.js'
 import {goods,begin,pick,pay,deliver,missing,total,cost,listText,shop,shelves,spotAt,till,tillSpot,fridge} from './errand-rules.js'
 
@@ -97,7 +98,7 @@ export function errands({w,net,toast,stats,ui,release,sound}){
     get pin(){return e&&(total(left())?door:total(e.basket)?counter:home)},
     prompt(){
       if(w.game||p.ride||p.carry)return false
-      if(near(home,1.6)&&p.y<2){w.prompt('E',e&&!total(missing(e.errand.list,e.bag))?'Anna kaubad üle':'Külmkapp · ostunimekiri',list);return true}
+      if(near(home,1.6)&&upstairs(p.y)){w.prompt('E',e&&!total(missing(e.errand.list,e.bag))?'Anna kaubad üle':'Külmkapp · ostunimekiri',list);return true}
       if(!inShop())return false
       const s=points.find(q=>near(q,1.05))
       if(s){

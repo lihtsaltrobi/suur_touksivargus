@@ -1,6 +1,7 @@
 // The sky, the daylight and the third-person camera behind the player.
 import {T,orb,group,batch,white} from './art.js'
 import {inside,solid} from './city.js'
+import {ceiling} from './office-rules.js'
 import {enclosed} from './physics.js'
 import {frameShoulder,measureRoom} from './shoulder.js'
 import {zoomed} from './aim.js'
@@ -94,7 +95,8 @@ export function view(minutes,dt){
     if(G.walls.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16)&&roof(b,p.x+vx*u,p.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
   }
   let y=Math.max(p.y+.44,height+d*Math.tan(G.pitch))
-  if(!w.game&&p.y<4&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,3.8)
+  const top=!w.game&&ceiling(p.y)
+  if(top&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,top.eye)
   camera.position.set(p.x+vx*d,y,p.z+vz*d)
   camera.rotation.set(-G.pitch,yaw,0,'YXZ')
   if(copter.flying){copter.view(camera);d=2}

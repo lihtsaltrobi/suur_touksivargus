@@ -1,5 +1,6 @@
 import {spot} from './venues.js'
 import {deed} from './game.js'
+import {upstairs} from './office-rules.js'
 import {tickets,check,passed,submit,known,desks} from './desk-rules.js'
 
 // B867: the panel at the office computers. Tickets and rules are in desk-rules.js.
@@ -53,7 +54,7 @@ export function desk({w,toast,stats,ui,sound,release}){
   return {
     get done(){load();return done},
     prompt(){
-      if(w.game||p.ride||p.carry||p.y>2||!chairs.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.1))return false
+      if(w.game||p.ride||p.carry||!upstairs(p.y)||!chairs.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.1))return false
       w.prompt('E','Arvuti · programmeerimistöö',()=>{release();board()});return true
     },
   }
