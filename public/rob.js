@@ -13,7 +13,7 @@ import {G,onSetup,onPrompt,onFrame,ask,testApi,p,w,net,stats,scene,distance,down
 const give=pocket(),paid=new Set(),log=[],pops=[]
 // Players robbed lately (id → server time it ends), so the prompt skips them.
 const resting=new Map()
-const why={'self-calm':'Rahulikus režiimis ei saa röövida · P',calm:'Rahulikku mängijat ei saa röövida','on-foot':'Röövida saab ainult jalgsi',
+const why={'self-calm':'Rahulikus režiimis ei saa röövida · P',calm:'Rahulikku mängijat ei saa röövida',away:'Eemal olevat mängijat ei saa röövida','on-foot':'Röövida saab ainult jalgsi',
   inside:'Sõidukis olijat ei saa röövida',down:'Praegu ei saa röövida',far:'Liiga kaugel',invalid:'Rööv ebaõnnestus'}
 const min=ms=>Math.max(1,Math.ceil(ms/60000))
 export function attempt(id){
@@ -75,7 +75,7 @@ onSetup(()=>{
 // After the vehicle, crate and animal prompts, before graffiti: the nearest player on foot.
 onPrompt(196,()=>{
   if(w.game||p.ride||p.seat||p.carry||p.swimming||p.chill||down())return
-  const q=w.others.filter(o=>!o.ride&&!o.seat&&!o.bus&&!o.chill&&!(o.dead>0)&&!(resting.get(o.id)>net.now())&&distance(o)<=rob.range&&Math.abs((o.y??p.y)-p.y)<1.2)
+  const q=w.others.filter(o=>!o.ride&&!o.seat&&!o.bus&&!o.chill&&!o.away&&!(o.dead>0)&&!(resting.get(o.id)>net.now())&&distance(o)<=rob.range&&Math.abs((o.y??p.y)-p.y)<1.2)
     .sort((u,v)=>distance(u)-distance(v))[0]
   return q&&ask('E','Rööv · '+w.name(q.id),()=>attempt(q.id))
 })

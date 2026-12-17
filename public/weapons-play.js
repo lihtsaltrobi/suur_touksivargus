@@ -139,6 +139,7 @@ export function shootTyre(ray){
 }
 // What the shooter's own client does about a hit. Power 1 is one pistol bullet.
 export function strike(target,head,power){
+  if(!w.game&&target.away)return toast(w.name(target.id)+' on eemal · talle ei saa viga teha')
   if(!w.game&&covered(target,net.now()))return toast(w.name(target.id)+' on kaitse all · '+Math.ceil((target.safe-net.now())/1000)+' s')
   landed(target,head)
   if(target.id)return toast((head?'Headshot · ':'Hit · ')+w.name(target.id))

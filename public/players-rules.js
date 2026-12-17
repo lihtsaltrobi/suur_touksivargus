@@ -4,6 +4,7 @@ const cars={Bolt:'Tõukerattal',Moto:'Mootorrattal',Ski:'Suusatab',Board:'Lumela
 // marker: the game or room the player is in (a plugin), name(id) for a driver's name.
 export function doing(q,marker,name=id=>'P'+id){
   if(q.dead)return 'Pikali, ootab kiirabi'
+  if(q.away)return 'Eemal'
   if(marker)return (marker.manifest.icon?marker.manifest.icon+' ':'')+marker.manifest.name
   if(q.venue)return 'Siseruumis'
   if(q.room!=='city')return 'Mujal'

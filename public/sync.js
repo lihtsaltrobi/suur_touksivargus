@@ -48,7 +48,7 @@ export function syncActors(dt){
     let o=actors.get(id)
     // B869: a knockout keeps the fallen pose for its whole length (q.ko from the server); B940: death until respawn.
     const down=fallen(q,net.now()),since=down?.since
-    const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
+    const label=q===p?'':(q.away&&!w.game?'💤 ':q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
     const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.carry,q.wear||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1]].join(',')

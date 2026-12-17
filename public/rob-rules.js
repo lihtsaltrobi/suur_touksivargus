@@ -18,6 +18,7 @@ export function robbable(robber,victim,now,slack=rob.slack){
   if(robber.room!=='city'||victim.room!=='city')return 'invalid'
   if(robber.chill)return 'self-calm'
   if(victim.chill)return 'calm'
+  if(victim.away)return 'away'
   if(inside(robber)||robber.carry||robber.swimming)return 'on-foot'
   if(inside(victim))return 'inside'
   if(robber.dead>0||victim.dead>0||robber.health===0||knocked(robber,now))return 'down'

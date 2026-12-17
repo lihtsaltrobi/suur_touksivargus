@@ -38,6 +38,7 @@ import {hitchOf} from './public/hitch-rules.js'
 import {skiing} from './public/ski.js'
 import {robberyLedger} from './public/rob-rules.js'
 import {attacks,validCover} from './public/cover-rules.js'
+import {away,isAway,activity} from './public/away-rules.js'
 import {validHeli} from './public/heli-rules.js'
 import {validBoat} from './public/boat-rules.js'
 useElevationCache(elevationPath(process.env))
@@ -113,6 +114,7 @@ async function upload(req,res){
 // B924: the phone's arithmetic contest and the Prangli house it wins. Only an offline test
 // server with a throwaway database may move the contest's clock.
 const contest=mathContest(process.env.GRAFFITI_DB),testClock=!!process.env.OFFLINE&&process.env.GRAFFITI_DB===':memory:'
+const awayAfter=testClock&&+process.env.AWAY_MS||away.after // B1081
 // B897: player-organised events; every change goes to everyone, a new one as an invitation.
 const board=eventBoard(process.env.GRAFFITI_DB)
 setInterval(()=>{const now=Date.now();if(board.prune(now))all({events:board.view(now)})},30000).unref()
@@ -159,6 +161,8 @@ function room(key){
 sockets.on('connection',s=>{
   const id=++serial
   const p={id,room:'city',x:0,y:0,z:0,a:0,look:0,name:''}
+  // B1081: when the player last did something themselves; kept off the wire.
+  Object.defineProperty(p,'active',{value:Date.now(),writable:true});let trail=p
   if(!peers.size)epoch=Date.now()
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
@@ -186,7 +190,7 @@ sockets.on('connection',s=>{
     try{m=JSON.parse(raw)}catch{return}
     if(!m || typeof m!=='object')return
     // B878: an attack ends the attacker's own protection.
-    if(p.room==='city'&&attacks(m)){attacked=now;p.safe=undefined}
+    if(p.room==='city'&&attacks(m)){attacked=p.active=now;p.safe=p.away=undefined}
     // B916: clock sync for snapshot stamps.
     if(Number.isFinite(m.ping))send(s,{pong:m.ping,time:now})
     if(m.toggleChill===true&&p.room==='city'&&!p.changing)p.changing=now+5000
@@ -196,6 +200,8 @@ sockets.on('connection',s=>{
       if((!venue&&!['city',...plugins].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return
       if(r==='prangli'&&!contest.holds(playerName(name),now))return // B924: only this week's holder
       p.venue=venue?{x:venue.x,z:venue.z}:undefined
+      const active=activity(p.active,m.pos,trail,now);if(active>p.active||Math.hypot(x-trail.x,z-trail.z)>1)trail={x,z}
+      p.active=active;p.away=r==='city'&&isAway(active,now,awayAfter)||undefined
       const profile=m.pos.profile
       p.profile=profile?appearance(profile):undefined
       Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:'',
@@ -222,7 +228,7 @@ sockets.on('connection',s=>{
         heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
         boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
         bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
-        safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
+        safe:p.away?now+away.shield:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
         rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label
         pet:petOf(m.pos.pet,{room:r,ride,x,y,z},!!seatOf(m.pos)),
         // B916: when the sender took this snapshot, in synced server time, for interpolation.
@@ -382,7 +388,7 @@ sockets.on('connection',s=>{
     if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=nextContact){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
-      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.ride&&!q.seat&&!q.heli&&now-(q.fall||0)>=1650)
+      const target=npc?m.contact:[...peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.away&&!q.ride&&!q.seat&&!q.heli&&now-(q.fall||0)>=1650)
       if(target&&[target.x,target.y,target.z].every(Number.isFinite)){
         const hit=contact({...p,speed:m.pos.speed},target,.4)
         if(hit){
@@ -425,7 +431,8 @@ sockets.on('connection',s=>{
       if(target?.chill&&!spin||now<(p.reel||0))return
       p.changing=0
       if(target&&!target.chill)target.changing=0
-      const ruling=spin?judgeSpecial(p,target,now,lastStrike,meter):judge(p,target,k,now,lastStrike)
+      let ruling=spin?judgeSpecial(p,target,now,lastStrike,meter):judge(p,target,k,now,lastStrike)
+      if(ruling==='hit'&&target.away)ruling='shielded' // B1081
       if(ruling==='cooldown'||!spin&&ruling==='invalid')return
       // A special thrown at nobody (an officer, the air) is still used up.
       if(ruling!=='invalid')lastStrike=now
@@ -520,6 +527,8 @@ setInterval(()=>{
   for(const p of peers.values())if(p.changing&&time>=p.changing){
     p.chill=!p.chill;p.changing=0
   }
+  // A frozen tab sends little or nothing, so being away does not wait for its next message.
+  for(const p of peers.values())if(p.room==='city'&&isAway(p.active,time,awayAfter)){p.away=true;p.safe=time+away.shield}
   if(peers.size)all({players:[...peers.values()],time})
 },66).unref()
 server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>console.log('Suur Tõuksivargus • http://localhost:'+server.address().port))

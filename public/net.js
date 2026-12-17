@@ -1,3 +1,5 @@
+import {believes} from './away-rules.js'
+
 export function connect(player,event,onContact,notice){
   let socket,next=0,offset=0,synced=null
   const queue=new Map(),pongs=[],out={at:0},inbox={at:0}
@@ -50,11 +52,12 @@ export function connect(player,event,onContact,notice){
       net.players=m.players
       const me=m.players.find(q=>q.id===net.id)
       player.chill=!!me?.chill
+      player.away=believes(me?.away,player.input,net.clock())
       player.changing=me?.changing||0
     }
     if(player.room==='city'){
       if(m.pop)event({pop:m.pop},null)
-      if(m.tumble&&!player.chill&&!player.ride&&!player.seat)player.fall=net.now()
+      if(m.tumble&&!player.chill&&!player.away&&!player.ride&&!player.seat)player.fall=net.now()
     }
     if(m.air)net.air?.(m.air)
     // B906: pickups that arrive before pickups.js listens wait in net.early.

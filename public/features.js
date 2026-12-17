@@ -68,3 +68,4 @@ import './chat.js' // B1051
 import './coach.js' // B1039
 import './rooftops.js' // B1026
 import './busker.js' // B1080
+import './away.js' // B1081
