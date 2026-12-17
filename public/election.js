@@ -7,6 +7,7 @@ import {busAt} from './canvass-rules.js'
 import {policy} from './policy.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {logoCanvas} from './plugins/touksiliit/logo.js'
 import {onSetup,onUi,onPrompt,ask,testApi,p,w,net,phoneApp,distance} from './game.js'
 
 const errors={'Pick a name first':'Vali enne nimi','Unknown party':'Sellist parteid pole','Already a member':'Oled juba selle partei liige',
@@ -38,7 +39,9 @@ function draw(force){
   for(const q of parties){
     const li=tag('li'),mine=me.party===q.id,live=e.live.find(r=>r.id===q.id)?.acts||0
     li.style.borderColor=q.color
-    const top=tag('div','row');top.append(tag('b','',q.name),tag('small','',live+' voldikut'))
+    const top=tag('div','row'),name=tag('b','',q.name)
+    if(q.id==='tousk'){const c=logoCanvas(64);c.style.cssText='width:26px;height:26px;margin-right:8px;vertical-align:middle';name.prepend(c)}
+    top.append(name,tag('small','',live+' voldikut'))
     const buttons=tag('div','row')
     if(mine)buttons.append(tag('span','tag','★ Sinu partei'))
     else{const b=tag('button','',me.party?'Vaheta siia':'Liitu');b.disabled=!me.canSwitch;b.onclick=()=>join(q.id);buttons.append(b)}
