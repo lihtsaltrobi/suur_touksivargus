@@ -11,13 +11,14 @@ export function open(now){
 // The tree stands between the three footpaths of the square (59.4373 N, 24.7453 E).
 // The stalls form a ring around it and open towards it.
 export const square={x:623.5,z:126.6,r:10}
+// B1008: prices as at the real market in Tallinn, where a mug of glögi costs about €6 to €8.
 export const goods=[
-  {name:'Glögi',sign:'GLÖGI',price:4,heal:20,line:'Ettevaatust, kuum!'},
-  {name:'Piparkook',sign:'PIPARKOOGID',price:3,heal:10,line:'Täna hommikul küpsetatud.'},
-  {name:'Verivorst kapsaga',sign:'VERIVORST',price:8,heal:30,line:'Pohlamoos käib asja juurde.'},
-  {name:'Röstitud mandlid',sign:'MANDLID',price:4,heal:12,line:'Kaneeli ja suhkruga.'},
-  {name:'Mandariinid',sign:'MANDARIINID',price:2,heal:8,line:'Magusad ja ilma kivideta.'},
-  {name:'Ahjuõun',sign:'AHJUÕUNAD',price:3,heal:10,line:'Kohe ahjust, mee ja pähklitega.'},
+  {name:'Glögi',sign:'GLÖGI',price:7,heal:20,line:'Ettevaatust, kuum!'},
+  {name:'Piparkook',sign:'PIPARKOOGID',price:5,heal:10,line:'Täna hommikul küpsetatud.'},
+  {name:'Verivorst kapsaga',sign:'VERIVORST',price:14,heal:30,line:'Pohlamoos käib asja juurde.'},
+  {name:'Röstitud mandlid',sign:'MANDLID',price:7,heal:12,line:'Kaneeli ja suhkruga.'},
+  {name:'Mandariinid',sign:'MANDARIINID',price:4,heal:8,line:'Magusad ja ilma kivideta.'},
+  {name:'Ahjuõun',sign:'AHJUÕUNAD',price:5,heal:10,line:'Kohe ahjust, mee ja pähklitega.'},
 ]
 // A stall faces the tree: a is its rotation, front the spot where a customer stands.
 export const stalls=goods.map((good,i)=>{
