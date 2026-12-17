@@ -1,0 +1,105 @@
+// B1225: headlamps with a pool of light on the road, tail lamps and brighter brake lamps for traffic,
+// players, buses and trams. Everything is drawn with two instanced meshes, so a full street costs two draw
+// calls; only the player's own vehicle has a real light, and not on phones or slow devices. Rules: lamp-rules.js.
+import {T} from './art.js'
+import {daylightAt} from './clock.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace} from './lamp-rules.js'
+import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
+
+const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
+const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
+let halos=null,roads=null,beam=null,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0
+function texture(width,height,value){
+  const c=document.createElement('canvas');c.width=width;c.height=height
+  const ctx=c.getContext('2d'),img=ctx.createImageData(width,height)
+  for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    const v=Math.round(255*value((i+.5)/width*2-1,(j+.5)/height*2-1)),k=(j*width+i)*4
+    img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255
+  }
+  ctx.putImageData(img,0,0)
+  return new T.CanvasTexture(c)
+}
+function layer(map,max,name,offset){
+  // Added to what is behind it, so it lightens the road, snow and fog alike and never darkens.
+  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false,
+    ...offset&&{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}}),max)
+  mesh.setColorAt(0,paint.set(0));mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.name=name
+  scene.add(mesh);return mesh
+}
+onSetup(()=>{
+  halos=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:Math.min(1,(1-r)**2.6*1.1+(r<.2?.6:0))}),shown*4,'Autotuled')
+  roads=layer(texture(64,128,(x,y)=>pool(x,(1-y)/2)),pools*2,'Valgusvihud',true)
+  if(!matchMedia('(pointer:coarse)').matches){
+    // Always in the scene and dark by day: adding a light later would rebuild every material at once.
+    beam=new T.SpotLight(0xfff1cf,0,70,.6,.9,.35);scene.add(beam,beam.target)
+  }
+})
+const kindOf=(type,police)=>police?type==='Van'?'PatrolVan':'Patrol':type
+// Everything with an engine running: {id, o the drawn group at pos, back its last section, kind, speed, wear}.
+function* driven(){
+  for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
+    yield {id:c.id,o:c.actor,pos:c.actor.position,kind:kindOf(c.type,c.police),speed:c.speed,wear:0}
+  for(const [id,o] of G.actors){
+    const q=id==='me'?p:w.others.find(q=>q.id===id)
+    if(q?.ride&&q.room==='city'&&spots[q.ride])yield {id,o:o.bike||o,pos:o.position,kind:kindOf(q.ride,q.patrol),speed:q.speed||0,wear:q.wear||0,me:id==='me'}
+  }
+  for(const v of town.transit.live)
+    yield {id:v.id,o:v.parts[0],pos:v.parts[0].position,back:v.parts.at(-1),kind:v.kind===4?'tram':v.k.build?'coach':'bus',half:v.k.build?v.k.length/2:0,speed:v.speed,wear:0}
+}
+function halo(o,x,y,z,level,scale,color){
+  if(level<=0||count>=shown*4)return
+  at.set(x,y,z).applyMatrix4(o.matrixWorld)
+  out.set(0,0,Math.sign(z)).transformDirection(o.matrixWorld)
+  size.copy(camera.position).sub(at);const d=size.length()
+  const k=level*facing(out.dot(size)/(d||1),d)
+  if(k<.02)return
+  // A far lamp keeps a visible size, as a point of light does.
+  const s=scale*(1+d*.018)
+  m4.compose(at.addScaledVector(out,.06),camera.quaternion,size.set(s,s,s))
+  halos.setMatrixAt(count,m4);halos.setColorAt(count++,paint.copy(color).multiplyScalar(k))
+}
+function puddle(o,z,long,wide,level,color){
+  if(level<.02||puddles>=pools*2)return
+  // Laid on the slope of the ground between its two ends.
+  const way=Math.sign(z),e=o.matrixWorld.elements,X=e[12],Z=e[14],a=Math.atan2(e[8],e[10])+(way>0?Math.PI:0),s=-Math.sin(a),c=-Math.cos(a)
+  const near=Math.abs(z)+.2,x0=X+s*near,z0=Z+c*near,x1=X+s*(near+long),z1=Z+c*(near+long),h0=floor(x0,z0),h1=floor(x1,z1)
+  flat.set(-Math.PI/2+Math.atan2(h1-h0,long),a,0)
+  m4.compose(at.set((x0+x1)/2,(h0+h1)/2+.13,(z0+z1)/2),turn.setFromEuler(flat),size.set(wide,long,1))
+  roads.setMatrixAt(puddles,m4);roads.setColorAt(puddles++,paint.copy(color).multiplyScalar(level))
+}
+// After the traffic, the actors and the camera of this frame.
+onFrame(505,dt=>{
+  if(!halos)return
+  mean=pace(mean,dt)
+  if(beam&&mean>sluggish&&!document.hidden){beam.removeFromParent();beam.target.removeFromParent();beam.dispose();beam=null}
+  count=puddles=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
+  if(beam)beam.intensity=0
+  if(!w.game&&p.room==='city'){
+    const list=[]
+    for(const v of driven()){const d=v.pos.distanceTo(camera.position);if(d<far)list.push([v.me?0:d,v])}
+    list.sort((a,b)=>a[0]-b[0]);list.length=Math.min(list.length,shown);listed=list.length
+    const seen=new Map()
+    for(const [d,v] of list){
+      const s=states.get(v.id)||fresh();seen.set(v.id,s)
+      const on=brake(s,v.speed,dt),g=glow(night,on,v.wear),{front:f,rear:r}=spots[v.kind],h=v.half||0
+      v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)
+      const sides=f[0]?[1,-1]:[1],small=f[0]?1:.75
+      for(const q of sides)halo(v.o,q*f[0],f[1],f[2]-h,q>0?g.front:g.other,(.5+.75*night)*small,white)
+      for(const q of r[0]?[1,-1]:[1])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear,(on?.75:.42)*(1+.35*night)*small,red)
+      if(night>.05&&puddles<pools*2-1&&d<110){
+        puddle(v.o,f[2]-h,f[0]?30:16,f[0]?17:8,g.road*(v.me&&beam?.45:.55)*small,white)
+        puddle(v.back||v.o,r[2]+h,3.4,3.2,g.red*.5,red)
+      }
+      if(v.me&&beam){
+        const e=v.o.matrixWorld
+        beam.position.set(0,f[1]+.35,f[2]+.1).applyMatrix4(e);beam.target.position.set(0,f[1]-1.2,f[2]-22).applyMatrix4(e)
+        beam.target.updateMatrixWorld();beam.intensity=g.road*2.9
+      }
+    }
+    states=seen
+  }
+  halos.count=count;roads.count=puddles
+  for(const mesh of [halos,roads]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+})
+testApi({lamps:{get count(){return count},get pools(){return puddles},get night(){return night},get listed(){return listed},get beam(){return beam?.intensity},get mean(){return mean},
+  braked:id=>(states.get(id)?.left||0)>0}})

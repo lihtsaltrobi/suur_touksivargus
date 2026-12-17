@@ -1,0 +1,49 @@
+// B1225: the lamps of everything that drives. Pure rules and places for lamps.js, so node tests check them.
+// front and rear: [x, y, z] of the lamp on the right side of a body that faces -z; x 0 is a single lamp.
+export const spots={
+  Car:{front:[.61,.69,-2.27],rear:[.62,.69,2.3]},
+  Sport:{front:[.667,.544,-2.27],rear:[.61,.554,2.27]},
+  SUV:{front:[.74,.88,-2.33],rear:[.84,.98,2.32]},
+  Estate:{front:[.64,.64,-2.38],rear:[.82,.78,2.38]},
+  Van:{front:[.727,.797,-2.46],rear:[.834,.893,2.44]},
+  Patrol:{front:[.7,.7,-2.33],rear:[.8,.76,2.31]},
+  PatrolVan:{front:[.76,.84,-2.48],rear:[.86,1.12,2.43]},
+  Moto:{front:[0,1.012,-.85],rear:[0,.831,.9]},
+  Bolt:{front:[0,1.373,-.58],rear:[0,.3,.76]},
+  // Buses, trams and the coach, whose ends are separate sections.
+  bus:{front:[.855,.887,-6.09],rear:[.952,.97,6.07]},
+  tram:{front:[.855,.887,-4.89],rear:[.952,.97,4.87]},
+  coach:{front:[.9,.95,-.1],rear:[1.05,1.3,.08]},
+}
+const clamp=v=>Math.max(0,Math.min(1,v))
+export const far=170,shown=56,pools=26
+
+// Slowing harder than this (m/s²) is braking; lifting off the throttle is less. The lamp stays on a moment,
+// so that other players' speeds, which come in steps, do not make it flicker.
+export const braking=2.4,linger=.28
+const lag=.16,standing=.25
+export const fresh=()=>({v:0,left:0})
+export function brake(s,speed,dt){
+  const v=Math.abs(speed)||0
+  s.v+=(v-s.v)*(1-Math.exp(-dt/lag))
+  if((s.v-v)/lag>braking||v<standing)s.left=linger
+  else s.left=Math.max(0,s.left-dt)
+  return s.left>0
+}
+// How bright each lamp is. Cars keep their lamps on by day too, as the law asks, but only the night shows
+// the pool on the road. One front lamp of a badly dented car is out, a wreck is dark.
+export function glow(night,braked,wear=0){
+  const on=wear>=3?0:1,n=clamp(night)
+  return {front:on*(.3+.7*n),other:wear>=2?0:on*(.3+.7*n),road:on*n*(wear>=2?.6:1),rear:on*(braked?.75+.25*n:.12+.4*n),red:on*(braked?n:.18*n)}
+}
+// A lamp is seen from its own side only and fades with distance.
+export const facing=(dot,d)=>clamp(dot*2.2+.25)*clamp((far-d)/50)
+// The pool of the two front lamps on the road: across -1..1, along 0..1.
+export function pool(across,along){
+  const w=.17+.36*along,lobe=x=>Math.exp(-(((across-x*w)/w)**2)*2.4)
+  const start=clamp(along/.14),end=clamp((1-along)/.85)
+  return clamp((lobe(-.42)+lobe(.42))*.62*start*start*(3-2*start)*end**1.7*clamp((1-Math.abs(across))*3))
+}
+// A device that draws slower than this many seconds a frame on average gets the simple lamps.
+export const sluggish=.045
+export const pace=(mean,dt)=>mean+(Math.min(dt,.2)-mean)*.01
