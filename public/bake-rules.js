@@ -5,6 +5,9 @@ export const ingredients={
   jahu:{name:'jahu',unit:'pakk',price:2},suhkur:{name:'suhkur',unit:'pakk',price:2},munad:{name:'munad',unit:'karp',price:3},
   piim:{name:'piim',unit:'pakk',price:2},või:{name:'või',unit:'pakk',price:3},õunad:{name:'õunad',unit:'kott',price:3},
   kaneel:{name:'kaneel',unit:'purk',price:2},pärm:{name:'pärm',unit:'pakk',price:1},mesi:{name:'mesi',unit:'purk',price:4},
+  // B864: grown in the Toompark garden (garden-rules.js), not sold at the stand.
+  rabarber:{name:'rabarber',unit:'kimp',garden:true},maasikad:{name:'maasikad',unit:'karp',garden:true},
+  sõstrad:{name:'sõstrad',unit:'karp',garden:true},viinamarjad:{name:'viinamarjad',unit:'kobar',garden:true},
 }
 // heal: health the bake gives back when eaten; ms: time in the oven.
 export const recipes={
@@ -12,6 +15,8 @@ export const recipes={
   õunakook:{name:'Õunakook',need:{jahu:1,suhkur:1,munad:1,või:1,õunad:2},heal:35,ms:4500},
   pannkoogid:{name:'Pannkoogid',need:{jahu:1,piim:2,munad:1},heal:20,ms:3000},
   piparkoogid:{name:'Piparkoogid',need:{jahu:2,suhkur:1,või:1,mesi:1,kaneel:1},heal:25,ms:5000},
+  rabarberikook:{name:'Rabarberikook',need:{jahu:1,suhkur:2,munad:1,või:1,rabarber:2},heal:35,ms:4500},
+  marjapirukas:{name:'Marjapirukas',need:{jahu:2,suhkur:1,või:1,sõstrad:1,maasikad:1,viinamarjad:1},heal:40,ms:5000},
 }
 export const most=99
 export const fresh=()=>({have:{},bakes:{},oven:null})
@@ -31,7 +36,7 @@ export const rows=(p,k)=>Object.entries(recipes[k].need).map(([i,need])=>({k:i,n
 export const canBake=(p,k)=>!!recipes[k]&&!p.oven&&rows(p,k).every(r=>r.ok)
 export function buy(p,stats,k){
   const item=ingredients[k]
-  if(!item||stats.money<item.price||(p.have[k]||0)>=most)return false
+  if(!item?.price||stats.money<item.price||(p.have[k]||0)>=most)return false
   stats.money-=item.price;p.have[k]=(p.have[k]||0)+1;return true
 }
 // Takes the ingredients at once and puts the bake in the oven. A second call while

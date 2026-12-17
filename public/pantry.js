@@ -1,7 +1,7 @@
 // B862: the player's pantry and the baking panel. Ingredients are bought at the
 // baking stand in Toidupood 62; the flat's kitchen counter or stove opens the same
 // panel with recipes (plugins/home). Kept per player name in localStorage.
-import {ingredients,recipes,revive,fresh,rows,canBake,buy,bake,collect,progress,eat,standSpot} from './bake-rules.js'
+import {ingredients,recipes,most,revive,fresh,rows,canBake,buy,bake,collect,progress,eat,standSpot} from './bake-rules.js'
 import {shop} from './errand-rules.js'
 import {frame} from './venues.js'
 import {toast} from './hud.js'
@@ -29,7 +29,7 @@ function draw(){
   const now=Date.now(),busy=pantry.oven
   let html='<h2>'+(mode==='shop'?'Toidupood · küpsetamine':'Köök · küpseta')+'</h2><style>'+CSS+'</style><div id=sahver lang=et>'
   if(mode==='shop'){
-    html+='<small>Sahvris: '+have()+'</small>'+Object.entries(ingredients).map(([k,i])=>'<div class=r><b>'+i.name+' <small>· '+(pantry.have[k]||0)+' '+i.unit+'i kodus</small></b>'+
+    html+='<small>Sahvris: '+have()+'</small>'+Object.entries(ingredients).filter(([,i])=>i.price).map(([k,i])=>'<div class=r><b>'+i.name+' <small>· '+(pantry.have[k]||0)+' '+i.unit+'i kodus</small></b>'+
       '<button data-buy='+k+(stats.money<i.price?' disabled':'')+'>Osta 1 '+i.unit+' · €'+i.price+'</button></div>').join('')
   }else{
     if(busy)html+='<div class=r><b>Ahjus: '+recipes[busy.k].name+'</b><span>'+Math.ceil(Math.max(0,busy.done-now)/1000)+' s</span><progress max=1 value='+progress(pantry,now).toFixed(2)+'></progress></div>'
@@ -59,6 +59,12 @@ export function open(as){
   if(d.open)d.close()
   draw();d.showModal();releaseMouse()
   d.querySelector('section').onclick=click
+}
+// B864: the garden's harvest goes straight into the pantry.
+export function stock(k,n){
+  load()
+  if(!ingredients[k]||!(n>0))return false
+  pantry.have[k]=Math.min(most,(pantry.have[k]||0)+n);save();if(shown())draw();return true
 }
 let spot
 onSetup(()=>{w.bake=open})
