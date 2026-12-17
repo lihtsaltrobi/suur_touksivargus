@@ -1,8 +1,8 @@
 // B947: the outside of Toompuiestee 35 after photos of the real house: a long curved glass body with
 // a round head, green bands between the storeys, white fins, a set-back top storey with a terrace and
 // steel columns over open parking. Office frame of city.js: u to the street, v along it.
-import {T,group,box,cyl,sign,ink} from './art.js'
-import {level,storey,pitch,under,outline,crown} from './office-rules.js'
+import {T,group,box,cyl,sign} from './art.js'
+import {level,pitch,under,outline,crown} from './office-rules.js'
 
 const green=[0x9cf0c4,0x8fe6bb,0xaaf6d0],pane=[0x1f6a70,0x2a8086,0x1a545e,0x3a9a9a,0x267379,0x1c5c66],blind=[0xb4efdf,0xdcfff4,0x6cc4b8]
 // The same look for everyone: a small hash of the bay and the storey.

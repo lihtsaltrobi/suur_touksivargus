@@ -1,5 +1,5 @@
 import {T} from './art.js'
-import {cover,coverTime,covered,attacks} from './cover-rules.js'
+import {coverTime,covered,attacks} from './cover-rules.js'
 
 // B878: the protection bubble after joining or waking up. The rules are in cover-rules.js.
 // host: p, net, toast, w and resumed (a reload continues without protection).

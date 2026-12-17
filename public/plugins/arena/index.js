@@ -1,4 +1,4 @@
-import {box,sign,person,ink,white} from '../../art.js'
+import {box,sign,person,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 // Telliskivi Loomelinnak, the old railway depot yard off Telliskivi tänav.

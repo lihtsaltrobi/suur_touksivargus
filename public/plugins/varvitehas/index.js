@@ -1,4 +1,4 @@
-import {box,cyl,group,sign,batch,dispose,ink,white} from '../../art.js'
+import {box,cyl,group,sign,batch,dispose,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {along as inMarker} from '../../venues.js'
 import * as sound from '../../sound.js'
@@ -42,7 +42,7 @@ function hall(){
   for(let x=belt.x0;x<=belt.x1;x+=.5)cyl(g,0x8d949b,x,belt.y-.16,belt.z,.12,.95,.12).rotation.x=Math.PI/2
   box(g,0x5a626b,belt.x0-1,1.6,belt.z,1.6,3.2,1.6);box(g,0x23262c,belt.x0-.19,1.5,belt.z,.02,.7,.8)
   // Four bins with their key, and the grey reject chute past the belt's end.
-  for(const [k,b] of bins.entries()){
+  for(const [,b] of bins.entries()){
     box(g,b.color,b.x,.45,b.z,1.2,.9,1);box(g,ink,b.x,.91,b.z,1.05,.02,.85)
   }
   box(g,0x7c848c,.6,.35,belt.z,.9,.7,1)

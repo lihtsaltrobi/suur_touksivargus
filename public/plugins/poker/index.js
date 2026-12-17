@@ -1,6 +1,6 @@
 import {T,box,cyl,sign,person,group,dispose,ink} from '../../art.js'
 import {solid,aside} from '../../city.js'
-import {SB,BB,BUY,TURN,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
+import {SB,BB,BUY,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
 import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
 import {along,spot as marker} from '../../venues.js'
 // The Olympic casino on Vana-Viru, a block from Viru väljak.

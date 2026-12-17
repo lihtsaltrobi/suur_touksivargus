@@ -1,7 +1,7 @@
 // The patrol car's look, one for the traffic, the driver's seat and a parked one (B1005).
 // B1038: dressed like the cars of the Estonian police: an estate or a van, white with a blue bonnet,
 // blue doors and tailgate, neon yellow slanting stripes along the sills and POLITSEI in white.
-import {T,vehicle,bodies,wheels,form,box,cyl,group,sign,flats,ink} from './art.js'
+import {T,vehicle,bodies,wheels,form,box,group,sign,flats,ink} from './art.js'
 
 export const patrolPaint=0xf2f4f8,patrolBlue=0x1a5fb4
 const blue=patrolBlue,neon=0xdcf01e,glass=0x23303f,silver=0xc9d3dc,lamp=0x3d8bff

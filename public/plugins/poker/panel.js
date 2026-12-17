@@ -153,7 +153,7 @@ export function mount(command){
 }
 // v: {g,mine,now,size,name(s),you(s),money,locked,intro,log,wait} where wait is the time the next deal is due, if known.
 export function render(ui,v){
-  const {g,mine,now}=v,h=g.h,live=h&&h.st<4,p=h?.p[mine],st=g.seats[mine]
+  const {g,mine}=v,h=g.h,live=h&&h.st<4,p=h?.p[mine],st=g.seats[mine]
   const time=(end,span)=>'<i class="bar" data-end="'+num(end)+'"'+(span?' data-span="'+num(span)+'"':'')+'></i>'
   const secs=end=>'<span data-end="'+num(end)+'"></span>'
   // Board: street, five slots, pot with side pots.

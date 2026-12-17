@@ -6,7 +6,7 @@
 // A finished house's door opens a home room of the house's size (B912's room) and is under Minu kodud.
 import {group,box,cyl,orb,sign,tree,batch,dispose} from './art.js'
 import {clearings} from './city.js'
-import {site,plots,plotOf,trees,house,claim,chop,stages,done,stageName,key,freshGrove,reviveGrove,standing,treeNear,fell,next,afford,pay,reviveDeed} from './build-rules.js'
+import {site,plots,plotOf,trees,house,claim,stages,done,stageName,key,freshGrove,reviveGrove,standing,treeNear,fell,next,afford,pay,reviveDeed} from './build-rules.js'
 import {varud,save as saveVarud} from './cotton.js'
 import {moreHomes} from './estate.js'
 import {enter} from './rooms.js'

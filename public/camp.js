@@ -6,7 +6,7 @@ import {coach} from './buses.js'
 import {post,slab,setExtras} from './props-rules.js'
 import * as K from './kutse-rules.js'
 
-const bark=0x664335,cedar=0xab6d3e,spruce=0x174d45,amber=0xff9926
+const bark=0x664335,cedar=0xab6d3e,amber=0xff9926
 const local=q=>[q.x-K.camp.x,q.z-K.camp.z]
 const [cx,cz]=local(K.checkpoint),len=Math.hypot(cx,cz)
 const [bx,bz]=local(K.campStop)

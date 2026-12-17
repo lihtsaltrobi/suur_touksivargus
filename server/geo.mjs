@@ -199,7 +199,6 @@ export async function data(type,i,j){
     return Math.max(u,s)>=x-r&&Math.min(u,s)<=x+r&&Math.max(v,t)>=z-r&&Math.min(v,t)<=z+r
   })
   if(type==='tile'){
-    const key=i+','+j
     const entry=archived(i,j)
     const tile=entry?await cityTile(...entry):{ways:roads.filter(near).map(r=>({...r}))}
     // B1039: the national roads fill an empty tile, and where the archives stop short (the edge of

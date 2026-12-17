@@ -1,5 +1,5 @@
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
-import {T,box,cyl,orb,group,person,vehicle,sign,dispose} from './art.js'
+import {T,cyl,orb,group,person,vehicle,sign,dispose} from './art.js'
 import {inside,station} from './city.js'
 import {grabbed,bail,response,escalate,crimes} from './chase.js'
 import {enclosed,tumble,slide} from './physics.js'

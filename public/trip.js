@@ -180,7 +180,7 @@ export function trips({w,town,plugins,toast,center}){
   }
 
   // The bar over the big map: search, one chip for each kind, and the chosen way.
-  const bar=$('trip'),input=$('tripSearch'),results=$('tripResults'),chips=$('tripKinds'),info=$('tripInfo'),remove=$('tripClear')
+  const input=$('tripSearch'),results=$('tripResults'),chips=$('tripKinds'),info=$('tripInfo'),remove=$('tripClear')
   let shown=null
   function offer(list){
     const q=center();results.replaceChildren()

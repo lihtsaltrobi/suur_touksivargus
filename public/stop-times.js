@@ -1,7 +1,7 @@
 // B967: departure boards at bus, trolleybus and tram stops. The nearest stop shows the lines that
 // call there and when their next vehicles arrive, from the shared timetable the vehicles really
 // drive (B979, transit.js), in minutes of the city clock. E by the pole opens the full list.
-import {T,group} from './art.js'
+import {T} from './art.js'
 import {board as departures} from './transit.js'
 import {dayMs,clockText} from './clock.js'
 import {G,p,w,town,outside,distance,onFrame,onPrompt,onUi,ask,testApi} from './game.js'

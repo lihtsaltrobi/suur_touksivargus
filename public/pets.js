@@ -8,11 +8,11 @@
 import {group,box,sign,dispose} from './art.js'
 import {animal,kinds} from './animals.js'
 import {local,inside} from './city.js'
-import {breeds,breedOf,petKinds,petName,validBirth,validPet,birthday,ageText,follow,heel,nameLength,moods,encounter,facing,moved} from './pet-rules.js'
+import {breeds,breedOf,petKinds,petName,validPet,birthday,ageText,follow,heel,nameLength,moods,encounter,facing,moved} from './pet-rules.js'
 import {toast} from './hud.js'
 import {ping,bark} from './sound.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,net,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof} from './game.js'
+import {G,p,w,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof} from './game.js'
 
 const store='pets',shelter=local(14,5)
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()

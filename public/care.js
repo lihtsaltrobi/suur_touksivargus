@@ -1,14 +1,14 @@
 // B928: a caring task. Now and then a resident in need waits on the street with a
 // "?" over their head; E opens a short talk, "Aitan" starts the task, U or the HUD
 // button gives it up. Local to this player, like street conversations. Rules: care-rules.js.
-import {group,person,sign,box,orb,dispose} from './art.js'
+import {group,person,sign,orb,dispose} from './art.js'
 import {animal} from './animals.js'
 import {inside} from './city.js'
 import {needs,needFor,begin,accept,cancel,step,abandoned,reward,status,place,reach} from './care-rules.js'
 import {ping,blip} from './sound.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,net,ui,stats,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance} from './game.js'
+import {G,p,w,ui,stats,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance} from './game.js'
 
 const every=30,wait=240
 let n=0,t=null,fig=null,props=[],next=every,line=null,later=0,leaving=null

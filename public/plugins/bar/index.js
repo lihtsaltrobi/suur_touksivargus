@@ -114,18 +114,18 @@ function voice(ctx,e,t,s){
   const g=ctx.createGain(),nodes=[g];g.connect(music.out)
   const osc=(type,n,detune=0)=>{const o=ctx.createOscillator();o.type=type;o.frequency.value=440*2**((n-69)/12);o.detune.value=detune;nodes.push(o);return o}
   const noise=(f,type,len)=>{const src=ctx.createBufferSource(),flt=ctx.createBiquadFilter();src.buffer=music.noise;flt.type=type;flt.frequency.value=f;src.connect(flt);flt.connect(g);nodes.push(src,flt);src.start(t,Math.random()*.5,len);return src}
-  let src,end
+  let src
   if(e.v==='kick'){
     src=ctx.createOscillator();nodes.push(src);src.frequency.setValueAtTime(150,t);src.frequency.exponentialRampToValueAtTime(45,t+.12)
-    envelope(g.gain,t,e.g,.3);src.connect(g);src.start(t);src.stop(end=t+.32)
-  }else if(e.v==='hat'){const len=e.open?.18:.045;envelope(g.gain,t,e.g,len);src=noise(8000,'highpass',len+.02);end=t+len}
-  else if(e.v==='clap'){envelope(g.gain,t,e.g,.16);src=noise(1500,'bandpass',.2);end=t+.2}
+    envelope(g.gain,t,e.g,.3);src.connect(g);src.start(t);src.stop(t+.32)
+  }else if(e.v==='hat'){const len=e.open?.18:.045;envelope(g.gain,t,e.g,len);src=noise(8000,'highpass',len+.02)}
+  else if(e.v==='clap'){envelope(g.gain,t,e.g,.16);src=noise(1500,'bandpass',.2)}
   else{
     const flt=ctx.createBiquadFilter(),len=e.v==='bass'?s*1.7:e.v==='stab'?.2:.22
     flt.type='lowpass';flt.frequency.value=e.v==='bass'?520:e.v==='stab'?2200:3000;flt.connect(g);nodes.push(flt)
     envelope(g.gain,t,e.g,len)
     const list=[].concat(e.n).map((n,i)=>osc(e.v==='bass'?'sawtooth':e.v==='stab'?'square':'triangle',n,i%2?6:-6))
-    list.forEach(o=>{o.connect(flt);o.start(t);o.stop(t+len+.05)});src=list[0];end=t+len
+    list.forEach(o=>{o.connect(flt);o.start(t);o.stop(t+len+.05)});src=list[0]
   }
   src.onended=()=>nodes.forEach(n=>n.disconnect())
 }

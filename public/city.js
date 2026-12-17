@@ -20,7 +20,7 @@ import {shove,ease} from './transit-yield.js'
 import {cab} from './taxi.js'
 import {patrolCar,patrolPaint,patrolType} from './patrol.js'
 import {spot,owns} from './venues.js'
-import {T,group,box,cyl,orb,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
+import {T,group,box,cyl,orb,vehicle,octavia,tree,sign,ink,white,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
@@ -39,7 +39,7 @@ import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
 import {within,onRoad,fillers} from './roadway.js'
 
-const angle=-Math.PI/4, s=Math.SQRT1_2
+const angle=-Math.PI/4
 export const local=(u,v)=>spot([u,v])
 const chair=[-5.3,-6]
 export const barber=local(...chair)
