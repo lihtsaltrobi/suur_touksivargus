@@ -1,13 +1,9 @@
 // Pure geometry for the round minimap, so node tests can import it (hud.js touches the DOM).
-// Follow actual travel (including strafing and reversing). While standing or
-// after a warp, take the heading of the player or vehicle instead.
-export function travelHeading(){
-  let lastX,lastZ
-  return ({x,z,a=0})=>{
-    const dx=x-lastX,dz=z-lastZ,d=Math.hypot(dx,dz)
-    lastX=x;lastZ=z
-    return d>.035&&d<45?Math.atan2(-dx,-dz):a
-  }
+// B1397: the compass heading a camera looks along, from its matrix: 0 is north (-z), as p.a counts it.
+// Straight down or up has no heading of its own, so there the top of the picture counts.
+export function viewHeading(m){
+  const level=Math.hypot(m[8],m[10])>.05,up=m[9]>0?1:-1
+  return level?Math.atan2(m[8],m[10]):Math.atan2(-up*m[4],-up*m[6])
 }
 
 // Match the canvas rotation for the terrain, leaving all lettering upright.

@@ -8,7 +8,8 @@ import {areas as skiAreas} from './ski.js'
 import {local} from './city.js'
 import {frozen} from './sea.js'
 import {colors} from './art.js'
-import {short,metres,bearing,beside,fit,rim,travelHeading,projection} from './minimap.js'
+import {camera} from './game.js'
+import {short,metres,bearing,beside,fit,rim,viewHeading,projection} from './minimap.js'
 import {scaled,fromCentre,panStep,wheelShift,legendRow,northBadge} from './map-rules.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
@@ -116,7 +117,9 @@ export function mapView(w,city,plugins,toast){
     }
     c.textAlign='start'
   }
-  const heading=travelHeading(),north=$('mapButton').querySelector('span')
+  // B1397: up on the minimap is where the player looks, in a vehicle and when walking backwards too.
+  // A room or a minigame has its own axes, so there the way the player came in counts.
+  const heading=base=>p.room==='city'&&!w.game?viewHeading(camera.matrixWorld.elements):base.a||0,north=$('mapButton').querySelector('span')
   // Whether a street's outer box comes within r metres of a point.
   const boxes=new WeakMap()
   const within=(line,x,z,r)=>{
@@ -354,7 +357,7 @@ export function mapView(w,city,plugins,toast){
       c.beginPath();c.moveTo(u,v);c.arc(u,v-r*2,r,Math.PI*.8,Math.PI*.2);c.closePath();c.stroke();c.fill()
       c.fillStyle='#fff';c.beginPath();c.arc(u,v-r*2,r*.4,0,Math.PI*2);c.fill()
     }
-    c.save();c.translate(X(base.x,base.z),Y(base.x,base.z));c.rotate(large?-base.a:0)
+    c.save();c.translate(X(base.x,base.z),Y(base.x,base.z));c.rotate(angle-(base.a||0))
     c.fillStyle='#fff';c.strokeStyle='#152033';c.lineWidth=4
     c.beginPath();c.moveTo(0,-21);c.lineTo(15,15);c.lineTo(0,9);c.lineTo(-15,15);c.closePath();c.fill();c.stroke();c.restore()
     }

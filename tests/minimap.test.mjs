@@ -1,19 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {short,metres,bearing,beside,fit,projection,travelHeading} from '../public/minimap.js'
+import {short,metres,bearing,beside,fit,projection,viewHeading} from '../public/minimap.js'
+import {PerspectiveCamera} from '../public/vendor/three.module.min.js'
 
-test('travel projects ahead on foot, while strafing, and in reverse',()=>{
-  for(const [x,z] of [[0,-3],[3,0],[0,3],[-3,0],[4,3],[-3,-4]]){
-    const heading=travelHeading()
-    assert.equal(heading({x:10,z:30,a:.4}),.4)
-    const angle=heading({x:10+x,z:30+z,a:.4})
-    const {X,Y}=projection(10,30,2,420,420,angle)
-    assert.ok(Math.abs(X(10+x,30+z)-210)<1e-8)
-    assert.ok(Math.abs(Y(10+x,30+z)-(210-2*Math.hypot(x,z)))<1e-8)
-    const dir=bearing(X(10+100*x,30+100*z)-210,Y(10+100*x,30+100*z)-210,{})
-    assert.ok(Math.abs(dir.ux)<1e-8&&dir.uz<-.999)
-    assert.equal(heading({x:10+x,z:30+z,a:.2}),.2)
-    assert.equal(heading({x:500,z:500,a:.9}),.9)
+test('what the camera looks at is up on the minimap, whichever way the player moves (B1397)',()=>{
+  const camera=new PerspectiveCamera()
+  for(const [x,z] of [[0,-3],[3,0],[0,3],[-3,0],[4,3],[-3,-4]])for(const y of [0,-1.5,2]){
+    camera.position.set(10,2,30);camera.lookAt(10+x,2+y,30+z);camera.updateMatrixWorld()
+    const {X,Y}=projection(10,30,2,420,420,viewHeading(camera.matrixWorld.elements))
+    assert.ok(Math.abs(X(10+x,30+z)-210)<1e-6);assert.ok(Math.abs(Y(10+x,30+z)-(210-2*Math.hypot(x,z)))<1e-6)
+  }
+  // Straight down and straight up: the top, or the bottom, of the picture.
+  for(const pitch of [-Math.PI/2,Math.PI/2])for(const a of [0,1,2.5,-2]){
+    camera.rotation.set(pitch,a,0,'YXZ');camera.updateMatrixWorld()
+    const d=viewHeading(camera.matrixWorld.elements)-a
+    assert.ok(Math.abs(Math.sin(d))<1e-6&&Math.cos(d)>0,a+' '+d)
   }
 })
 
