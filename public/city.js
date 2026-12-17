@@ -1,5 +1,6 @@
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {vergeDetails} from './verges.js'
+import {smoothWays} from './smooth-rules.js'
 import {clearance,travelSpeed,sidestep,patience} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
@@ -589,9 +590,9 @@ export function city(root,plugins){
       for(const field of ['rails','trams','stops','labels','details','sea','ponds','places'])t[field]=tile[field]||[]
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
-      if(!t.osm)t.ways=tile.ways
+      if(!t.osm)t.ways=smoothWays(tile.ways) // B1037: rounded street bends
     }
-    if(streets?.ways?.length){t.ways=streets.ways;t.osm=true}
+    if(streets?.ways?.length){t.ways=smoothWays(streets.ways);t.osm=true}
     if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
