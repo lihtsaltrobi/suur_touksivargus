@@ -1,20 +1,81 @@
-// City bus, trolleybus and tram routes and stops of Tallinn and Tartu (B937) from OpenStreetMap, fetched once
-// at build time. node tools/fetch-transit.mjs [tallinn.json tartu.json] writes server/transit.json.gz.
-// Without files it asks Overpass, one city at a time.
+// City bus, trolleybus and tram routes and stops of Tallinn and Tartu (B937), fetched once at build time.
+// B1022: Tallinn comes from the city's own GTFS (every line, both directions, the stops past the city
+// border like Laagri), since OSM relations had stale or other operators' lines. OSM still gives Tartu,
+// the tram tracks and which Tallinn stops have a shelter.
+// node tools/fetch-transit.mjs [gtfs.zip tallinn.json tartu.json] writes server/transit.json.gz.
+// Without files it downloads the GTFS and asks Overpass, one city at a time.
 import {readFileSync,writeFileSync} from 'node:fs'
-import {gzipSync} from 'node:zlib'
+import {gzipSync,inflateRawSync} from 'node:zlib'
 import {project} from '../public/projection.js'
 import {graph,heal} from './heal-route.mjs'
+import {route,point} from '../public/transit.js'
 
-const cities=[{box:'59.35,24.55,59.51,24.97',network:'Tallinna Transport'},{box:'58.32,26.62,58.43,26.82',network:'Tartu linn'}]
-const query=box=>'[out:json][timeout:180];(relation[type=route][route~"^(bus|trolleybus|tram)$"]('+box+'););out geom;'+
+const UA={'User-Agent':'SuurTouksivargus/1.0 map game build'}
+const gtfsZip=process.argv[2]?readFileSync(process.argv[2]):Buffer.from(await (await fetch('https://transport.tallinn.ee/data/gtfs.zip',{headers:UA})).arrayBuffer())
+// A zip's files by name from its central directory, so no unzip tool is needed.
+function unzip(buf){
+  const files={}
+  let at=buf.lastIndexOf(Buffer.from([80,75,5,6])),p=buf.readUInt32LE(at+16)
+  for(let n=buf.readUInt16LE(at+10);n--;){
+    const method=buf.readUInt16LE(p+10),size=buf.readUInt32LE(p+20),nl=buf.readUInt16LE(p+28),xl=buf.readUInt16LE(p+30),cl=buf.readUInt16LE(p+32)
+    const name=buf.toString('utf8',p+46,p+46+nl),local=buf.readUInt32LE(p+42)
+    const data=local+30+buf.readUInt16LE(local+26)+buf.readUInt16LE(local+28),raw=buf.subarray(data,data+size)
+    files[name]=(method?inflateRawSync(raw):raw).toString('utf8').replace(/^\uFEFF/,'')
+    p+=46+nl+xl+cl
+  }
+  return files
+}
+// GTFS tables as arrays of objects; a quoted field may hold commas.
+function csv(text){
+  const rows=text.split(/\r?\n/).filter(Boolean).map(l=>{
+    const out=[];let f='',q=false
+    for(let i=0;i<l.length;i++){const c=l[i];if(q){if(c==='"'){if(l[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){out.push(f);f=''}else f+=c}
+    out.push(f);return out
+  })
+  const head=rows.shift()
+  return rows.map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]??''])))
+}
+const gtfs=unzip(gtfsZip),table=name=>csv(gtfs[name+'.txt'])
+const gtfsModes={3:1,800:2,11:2,900:4,0:4}
+const gtfsRoutes=new Map(table('routes').filter(r=>gtfsModes[r.route_type]).map(r=>[r.route_id,r]))
+// The busiest shape of each line and direction is the one the game drives; its commonest headsign is the end.
+const variants=new Map()
+for(const t of table('trips')){
+  if(!gtfsRoutes.has(t.route_id))continue
+  const key=t.route_id+'|'+t.direction_id
+  if(!variants.has(key))variants.set(key,new Map())
+  const v=variants.get(key),s=v.get(t.shape_id)||{n:0,trip:t.trip_id,heads:new Map()}
+  s.n++;s.heads.set(t.trip_headsign,(s.heads.get(t.trip_headsign)||0)+1);v.set(t.shape_id,s)
+}
+const picks=[...variants].map(([key,v])=>{const [shape,s]=[...v].sort((a,b)=>b[1].n-a[1].n)[0];return {route:gtfsRoutes.get(key.split('|')[0]),shape,trip:s.trip,to:[...s.heads].sort((a,b)=>b[1]-a[1])[0][0]}})
+const wantTrips=new Set(picks.map(p=>p.trip)),wantShapes=new Set(picks.map(p=>p.shape))
+const shapes=new Map(),tripStops=new Map()
+for(const r of table('shapes'))if(wantShapes.has(r.shape_id)){if(!shapes.has(r.shape_id))shapes.set(r.shape_id,[]);shapes.get(r.shape_id).push(r)}
+for(const r of table('stop_times'))if(wantTrips.has(r.trip_id)){if(!tripStops.has(r.trip_id))tripStops.set(r.trip_id,[]);tripStops.get(r.trip_id).push(r)}
+const gtfsStops=new Map(table('stops').map(s=>[s.stop_id,s]))
+const used=new Set([...tripStops.values()].flat().map(r=>r.stop_id))
+const lats=[...used].map(id=>+gtfsStops.get(id).stop_lat),lons=[...used].map(id=>+gtfsStops.get(id).stop_lon)
+const tallinnBox=[Math.min(...lats)-.005,Math.min(...lons)-.01,Math.max(...lats)+.005,Math.max(...lons)+.01].map(v=>v.toFixed(3)).join(',')
+
+// Overpass: Tallinn only for tram tracks and stop shelters, Tartu for everything.
+const cities=[{box:tallinnBox,network:'Tallinna Transport',gtfs:true},{box:'58.32,26.62,58.43,26.82',network:'Tartu linn'}]
+const query=(box,trams)=>'[out:json][timeout:180];(relation[type=route][route~"^('+(trams?'tram':'bus|trolleybus|tram')+')$"]('+box+'););out geom;'+
   '(node[highway=bus_stop]('+box+');node[railway=tram_stop]('+box+');node[public_transport=platform]('+box+'););out;'
+// A busy Overpass answers with an HTML error page: wait and ask again.
+async function overpass(data){
+  for(let i=0;;i++){
+    const text=await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data}),headers:UA})).text()
+    if(text.startsWith('{')||i>4)return JSON.parse(text)
+    await new Promise(r=>setTimeout(r,20000))
+  }
+}
 const answers=[]
-for(const [i,c] of cities.entries())answers.push(process.argv[2+i]?JSON.parse(readFileSync(process.argv[2+i],'utf8')):
-  await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query(c.box)}),headers:{'User-Agent':'SuurTouksivargus/1.0 map game build'}})).json())
+for(const [i,c] of cities.entries())answers.push(process.argv[3+i]?JSON.parse(readFileSync(process.argv[3+i],'utf8')):await overpass(query(c.box,c.gtfs)))
 const modes={bus:1,trolleybus:2,tram:4}
-const rels=answers.flatMap((json,i)=>json.elements.filter(e=>e.type==='relation'&&e.tags.network===cities[i].network&&modes[e.tags.route]))
-const nodes=new Map(answers.flatMap(json=>json.elements).filter(e=>e.type==='node').map(n=>[n.id,n]))
+const rels=answers.flatMap((json,i)=>json.elements.filter(e=>e.type==='relation'&&e.tags.network===cities[i].network&&modes[e.tags.route]).map(r=>Object.assign(r,{gtfs:cities[i].gtfs})))
+const osmNodes=json=>json.elements.filter(e=>e.type==='node')
+// The OSM stops of a GTFS city only lend their shelters to GTFS stops.
+const nodes=new Map(answers.flatMap((json,i)=>cities[i].gtfs?[]:osmNodes(json)).map(n=>[n.id,n]))
 const pt=p=>project([p.lon,p.lat])
 // Douglas-Peucker in metres, then integer metres as deltas: x0,z0,dx1,dz1...
 function simplify(line,tol=.7){
@@ -80,6 +141,7 @@ for(const r of rels){
   const ways=r.members.filter(street)
   if(!ways.length)continue
   if(mode===4)for(const m of ways)tracks.set(m.ref,m.geometry.map(pt))
+  if(r.gtfs)continue
   for(const piece of heal(chain(ways.map(m=>m.geometry.map(pt))),streets)){
     // Measure stops on the packed line the game follows.
     const flat=pack(piece),line=[];let x=0,z=0,length=0
@@ -100,7 +162,58 @@ for(const r of rels){
     routes.push([mode,r.tags.ref||'',headsign(r.tags),flat,kept])
   }
 }
+// B1022: Tallinn lines from GTFS. A stop is found walking forward along the shape: the first close
+// pass after the previous stop, so a line that comes back along the same street keeps its order.
+function forward(line,p,from){
+  let best=Infinity,at=from,run=0,found=false
+  for(let i=1;i<line.length;i++){
+    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,len=Math.hypot(dx,dz)
+    if(run+len>=from){
+      const f=Math.max(0,Math.min(1,((p[0]-a)*dx+(p[1]-b)*dz)/(len*len||1))),d=Math.hypot(p[0]-a-dx*f,p[1]-b-dz*f),at2=Math.max(from,run+f*len)
+      if(d<best){best=d;at=at2}
+      else if(found&&d>best+40)break
+      if(best<30)found=true
+    }
+    run+=len
+  }
+  return [at,best]
+}
+// GTFS stops lie on the shape itself, so a board could not tell which side they serve. Put each on
+// the right-hand side of travel: on the mapped OSM platform of that name there, else at the kerb.
+const platforms=answers.flatMap((json,i)=>cities[i].gtfs?osmNodes(json):[]).filter(n=>n.tags?.name&&(n.tags.public_transport==='platform'||n.tags.highway==='bus_stop')).map(n=>[...pt(n),n.tags.name,n.tags.shelter==='yes'])
+const gtfsStopModes=new Map(),gtfsPlace=new Map()
+function place(id,s,r,d){
+  if(gtfsPlace.has(id))return
+  const q=point(r,d),right=([u,v])=>(u-q.x)*-q.dz+(v-q.z)*q.dx
+  let best=30,at=null
+  for(const o of platforms){const g=Math.hypot(o[0]-q.x,o[1]-q.z);if(g<best&&o[2]===s.stop_name&&right(o)>1){best=g;at=o}}
+  const kerb=r.mode===4?3.5:4.5
+  gtfsPlace.set(id,at?[at[0],at[1],at[3]]:[q.x-q.dz*kerb,q.z+q.dx*kerb,false])
+}
+for(const p of picks){
+  const mode=gtfsModes[p.route.route_type],raw=shapes.get(p.shape)
+  if(!raw)continue
+  const piece=raw.sort((a,b)=>a.shape_pt_sequence-b.shape_pt_sequence).map(r=>pt({lat:+r.shape_pt_lat,lon:+r.shape_pt_lon}))
+  const flat=pack(piece),line=[];let x=0,z=0
+  for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]])
+  const list=tripStops.get(p.trip).sort((a,b)=>a.stop_sequence-b.stop_sequence),kept=[],r=route([mode,'','',flat,[]])
+  let from=0
+  for(const st of list){
+    const s=gtfsStops.get(st.stop_id),[d,off]=forward(line,pt({lat:+s.stop_lat,lon:+s.stop_lon}),from)
+    if(off>60)continue
+    gtfsStopModes.set(st.stop_id,(gtfsStopModes.get(st.stop_id)||0)|mode)
+    place(st.stop_id,s,r,d)
+    // The first stop stays a few metres in, as OSM lines had it; two within 25 m are one stop.
+    const at=Math.round(Math.max(d,6))
+    if(!kept.length||at-kept.at(-1)>25)kept.push(at);from=at
+  }
+  if(kept.length>1)routes.push([mode,p.route.route_short_name,p.to.slice(0,24),flat,kept])
+}
 const stops=[]
+for(const [id,mode] of gtfsStopModes){
+  const [x,z,shelter]=gtfsPlace.get(id)
+  stops.push([Math.round(x*10)/10,Math.round(z*10)/10,gtfsStops.get(id).stop_name.slice(0,28),mode,shelter?1:0])
+}
 for(const n of nodes.values()){
   const t=n.tags||{},name=(t.name||'').slice(0,28)
   if(!name)continue
@@ -123,7 +236,7 @@ for(const n of nodes.values()){
   stops.push([Math.round(x*10)/10,Math.round(z*10)/10,name,mode||1,t.shelter==='yes'?1:0])
 }
 const date=answers.map(json=>(json.osm3s?.timestamp_osm_base||'').slice(0,10)).sort()[0]
-const out={source:'© OpenStreetMap contributors, ODbL 1.0, Overpass API',date,stops,routes,tracks:[...tracks.values()].map(pack)}
+const out={source:'Tallinna Transpordiamet GTFS (transport.tallinn.ee); © OpenStreetMap contributors, ODbL 1.0, Overpass API',date,stops,routes,tracks:[...tracks.values()].map(pack)}
 const raw=JSON.stringify(out)
 writeFileSync('server/transit.json.gz',gzipSync(raw,{level:9}))
 console.log(routes.length,'routes',stops.length,'stops',tracks.size,'tracks',raw.length,'bytes raw')

@@ -5,6 +5,7 @@ import {validBus} from '../server/state.mjs'
 import {data,transit} from '../server/geo.mjs'
 import {gunzipSync} from 'node:zlib'
 import {graph,path,heal,measure} from '../tools/heal-route.mjs'
+import {stopNames} from '../public/busride-rules.js'
 
 // An L-shaped route: 100 m east, then 50 m south, stops at 40 and 120 m.
 const r=route([1,'17','Kopli',[0,0,100,0,0,50],[40,120]])
@@ -81,6 +82,21 @@ test('Tartu has its city lines with stops in the city and a headsign on every bu
   assert.ok(city.every(r=>jump(r)<1500),city.map(r=>r.ref+':'+Math.round(jump(r))).join(' '))
   const q=stops.find(s=>inTartu(s)&&/^Raudteejaam/.test(s[2])),tile=await data('tile',Math.round(q[0]/300),Math.round(q[1]/300))
   assert.ok(tile.stops.some(s=>s[2]===q[2]))
+})
+// B1022: Tallinn lines come from the city's GTFS: every line both ways, out past the border to Laagri.
+test('Tallinn has every official line both ways, line 27 to Laagri alevik through Nõmme',()=>{
+  const {stops,routes}=JSON.parse(gunzipSync(transit)),tallinn=routes.map(route).filter(r=>Math.hypot(r.line[0][0]-117500,r.line[0][1]-114500)>30000)
+  const refs=mode=>new Set(tallinn.filter(r=>r.mode===mode).map(r=>r.ref))
+  assert.deepEqual([...refs(4)].sort(),['T1','T2','T3','T4','T5','T6'])
+  assert.ok(refs(1).size>=60&&refs(1).has('42')&&refs(2).size>=4,refs(1).size+' '+refs(2).size)
+  for(const ref of [...refs(1),...refs(2),...refs(4)])assert.ok(tallinn.filter(r=>r.ref===ref).length>=2,'both ways '+ref)
+  const l27=tallinn.filter(r=>r.ref==='27'),to=l27.find(r=>r.to==='Laagri alevik')
+  assert.deepEqual(l27.map(r=>r.to).sort(),['Harkujärve','Laagri alevik'])
+  const names=stopNames(to,stops)
+  assert.ok(names.includes('Nõmme')&&names.indexOf('Nõmme')<names.indexOf('Laagri alevik'),names.join(','))
+  // Laagri lies past the city border, south-west of Nõmme.
+  const nomme=stops.find(s=>s[2]==='Nõmme'),laagri=stops.find(s=>s[2]==='Laagri alevik')
+  assert.ok(laagri[0]<nomme[0]-3000&&laagri[1]>nomme[1]+2000)
 })
 test('a broken line is joined over known streets and a street listed out of order is left out',()=>{
   const a=[[0,0],[500,0],[1000,0]],corner=[[1000,0],[1000,100],[1100,100]],b=[[1100,100],[2200,100]],far=[[9000,9000],[9100,9000]]
