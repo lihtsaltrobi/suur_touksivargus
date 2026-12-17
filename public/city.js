@@ -575,8 +575,28 @@ export function city(root,plugins){
       const y=heightAt(x,z);return b.h>y+.9&&!(b.base>y+2)
     })
   }}
+  function paintGround(t){
+    if(!t.img||!t.ground)return
+    const map=new T.Texture(t.img)
+    map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+    t.ground.map=map;t.ground.color.set(0xfff8d8);t.ground.needsUpdate=true
+  }
   function rebuild(t){
     const start=performance.now()
+    const {tile,streets,houses,terrain:grid}=t.pending
+    t.pending={};t.dirty=false
+    if(tile){
+      for(const field of ['rails','trams','stops','labels','details','sea','ponds','places'])t[field]=tile[field]||[]
+      t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
+      t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
+      if(!t.osm)t.ways=tile.ways
+    }
+    if(streets?.ways?.length){t.ways=streets.ways;t.osm=true}
+    if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
+    if(houses){t.sources.houses=houses;t.lod=true}
+    if(grid)t.grid=grid
+    // Merge once per build, keeping the previous geometry and collisions together until now.
+    if(tile||streets||houses)t.blocks=mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses)
     if(t.g){dispose(t.g);dispose(t.dynamic)}
     Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],props:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
@@ -586,10 +606,8 @@ export function city(root,plugins){
     plane.computeVertexNormals()
     const ground=new T.Mesh(plane,snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'))
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
-    if(t.img){
-      const map=new T.Texture(t.img);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
-      ground.material.map=map;ground.material.color.set(0xfff8d8)
-    }
+    t.ground=ground.material
+    paintGround(t)
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
     t.plates=[]
@@ -602,8 +620,8 @@ export function city(root,plugins){
     monument(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
     balta(t)
     pistes(t,solid)
-    const streets=t.ways.filter(w=>w.passage===false)
-    t.blocks?.forEach(b=>footprint(t,b,streets))
+    const surfaceStreets=t.ways.filter(w=>w.passage===false)
+    t.blocks?.forEach(b=>footprint(t,b,surfaceStreets))
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
@@ -612,13 +630,13 @@ export function city(root,plugins){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},controller:new AbortController(),height(X,Z){
+    const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z){
       return deck(t,X,Z)??terrain(t,X,Z)
     }}
     tiles.set(key,t)
     // Nothing is built until the elevation grid has arrived, or 1.5 s have
     // passed without it, so a new tile does not appear flat and then jump.
-    const settled=()=>{clearTimeout(t.settle);t.ready=true;rebuild(t)}
+    const settled=()=>{clearTimeout(t.settle);t.ready=true;t.dirty=true}
     t.settle=setTimeout(settled,1500)
     // Queue every fast local tile before any slower upstream work.
     for(const layer of ['tile','terrain','photo','streets','houses'])queueMicrotask(()=>{
@@ -628,23 +646,14 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='terrain'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'){t.rails=d.rails||[];t.trams=d.trams||[];t.stops=d.stops||[];t.fuel=(d.fuel||[]).map(row=>site(row,d.ways));t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.ponds=d.ponds||[];t.places=d.places||[];t.station=d.station}
-        if(layer==='tile'&&!t.osm)t.ways=d.ways
-        if(layer==='tile'){t.sources.tile=d.blocks;t.sources.ways=d.ways}
-        if(layer==='photo')t.img=d
-        if(layer==='houses'){t.sources.houses=d;t.lod=true}
-        if(layer==='streets'){
-          if(d.ways){t.ways=d.ways;t.osm=true}
-          if(d.blocks)t.sources.live=d.blocks.filter(b=>Math.round(b.line[0][0]/300)===i&&Math.round(b.line[0][1]/300)===j)
-        }
-        if(layer==='terrain')t.grid=d
-        if(layer!=='photo'&&layer!=='terrain'){
-          // LoD2 over live OSM over the bundled extract, each replacing only what it overlaps.
-          const {tile,live,houses}=t.sources
-          t.blocks=mergeBlocks(mergeBlocks(tile,live),houses)
-        }
+        // A late aerial photo only changes the ground material. Keep traffic,
+        // geometry and collisions intact rather than rebuilding the whole tile.
+        if(layer==='photo'){t.img=d;if(!t.dirty)paintGround(t);return}
+        if(layer==='streets'&&!d.ways?.length&&!d.blocks?.length)return
+        if(layer==='houses'&&!d.length){t.lod=true;return}
+        t.pending[layer]=d
         if(layer==='terrain'&&!t.ready)return settled()
-        if(t.ready)rebuild(t)
+        if(t.ready)t.dirty=true
       }).catch(e=>{
         if(e.name==='AbortError')return
         console.warn(layer,e.message)
@@ -708,6 +717,14 @@ export function city(root,plugins){
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
         if(!current((u+i)*300,(v+j)*300))load(u+i,v+j)
       }
+      // Coalesce responses and build at most one tile per tick, nearest first.
+      // Evicted tiles have already left the map, so stale work is never run.
+      let next,best=Infinity
+      for(const t of tiles.values())if(t.dirty){
+        const d=(t.x-x)**2+(t.z-z)**2
+        if(d<best){best=d;next=t}
+      }
+      if(next)try{rebuild(next)}catch(e){console.warn('tile',e)}
       const obstacles=players.slice();walls.left=4
       for(const t of tiles.values()){
         for(const {actor} of t.walkers)obstacles.push(actor.position)
