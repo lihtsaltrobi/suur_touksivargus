@@ -1,17 +1,19 @@
 import {DatabaseSync} from 'node:sqlite'
 import {randomInt} from 'node:crypto'
 import {math,scoreRound,weekKey,rollover,ranked,holds,sunday} from '../public/math-rules.js'
+import {whoOf,byOf,legacy} from './identity.mjs'
 
 // B924: the Peastarvutus contest. Shares the graffiti database file. A round is a seed the
 // server deals and remembers; the answers come back and are scored here. The week's best per
-// game name is kept, and at the week's end its winner becomes the Prangli house holder.
+// identity (B1368) is kept, and at the week's end its winner becomes the Prangli house holder.
 export function mathContest(path=':memory:'){
   const db=new DatabaseSync(path)
   db.exec(`PRAGMA busy_timeout=1000;
     CREATE TABLE IF NOT EXISTS math_scores(week TEXT, who TEXT, name TEXT, score INTEGER, correct INTEGER, at INTEGER, PRIMARY KEY(week,who));
     CREATE TABLE IF NOT EXISTS math_meta(k TEXT PRIMARY KEY, v TEXT)`)
   const get=db.prepare('SELECT v FROM math_meta WHERE k=?'),put=db.prepare('INSERT OR REPLACE INTO math_meta(k,v) VALUES (?,?)')
-  const rows=db.prepare('SELECT name,score,correct,at FROM math_scores WHERE week=?')
+  const rows=db.prepare('SELECT who,name,score,correct,at FROM math_scores WHERE week=?')
+  const adopt=db.prepare(`UPDATE OR IGNORE math_scores SET who=? WHERE who=? AND ${legacy}`) // scores from before B1368
   const best=db.prepare('SELECT score FROM math_scores WHERE week=? AND who=?')
   const save=db.prepare('INSERT OR REPLACE INTO math_scores(week,who,name,score,correct,at) VALUES (?,?,?,?,?,?)')
   const clear=db.prepare('DELETE FROM math_scores WHERE week<>?')
@@ -29,11 +31,18 @@ export function mathContest(path=':memory:'){
   function view(now){
     const cur=tick(now),h=meta('holder'),live=h&&h.week===cur
     return {week:cur,until:sunday(cur),board:ranked(rows.all(cur)).slice(0,math.top).map(({name,score,correct})=>({name,score,correct})),
-      holder:live?{name:h.name,until:sunday(h.week)}:null}
+      holder:live?{name:h.name,until:sunday(h.week),by:byOf(h.who)}:null}
+  }
+  // A holder from before B1368 has only a name; the first identity entering under it keeps the house.
+  function enters(p,now){
+    const cur=tick(now),h=meta('holder'),who=whoOf(p)
+    if(!who||!holds(h,cur,p.name,who))return false
+    if(!h.who)put.run('holder',JSON.stringify({...h,who}))
+    return true
   }
   return {
     close:()=>db.close(),view,
-    holds:(name,now)=>holds(meta('holder'),tick(now),name),
+    holds:enters,
     shift(ms){skew+=ms},
     start(p,now){
       if(!p.name)return {error:'Pick a name first'}
@@ -52,7 +61,10 @@ export function mathContest(path=':memory:'){
       if(elapsed>(math.seconds*1000)+math.late)return {error:'Too late'}
       const r=scoreRound(round.seed,answers,elapsed)
       if(r.error||!p.name)return r.error?r:{error:'Pick a name first'}
-      const cur=tick(now),who=p.name.toLowerCase(),old=best.get(cur,who)?.score??-1
+      const who=whoOf(p)
+      if(!who)return {error:'Not signed in'}
+      const cur=tick(now);adopt.run(who,p.name.trim().toLowerCase())
+      const old=best.get(cur,who)?.score??-1
       if(r.score>old)save.run(cur,who,p.name,r.score,r.correct,now)
       return {...r,best:Math.max(r.score,old)}
     },

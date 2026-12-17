@@ -10,7 +10,7 @@ import * as sound from './sound.js'
 import {logoCanvas} from './plugins/touksiliit/logo.js'
 import {onSetup,onUi,onPrompt,ask,testApi,p,w,net,phoneApp,distance} from './game.js'
 
-const errors={'Pick a name first':'Vali enne nimi','Unknown party':'Sellist parteid pole','Already a member':'Oled juba selle partei liige',
+const errors={'Pick a name first':'Vali enne nimi','Not signed in':'Ühendus alles loob · proovi uuesti','Unknown party':'Sellist parteid pole','Already a member':'Oled juba selle partei liige',
   'Once a week':'Parteid saab vahetada kord nädalas','Voting closed':'Hääletus on läbi','Already voted':'Sa juba hääletasid sel nädalal',
   'Join a party first':'Liitu enne parteiga','Campaign over':'Kampaania on läbi','Go to the campaign bus':'Mine valimisbussi juurde',
   'Too fast':'Liiga kiiresti · proovi uuesti','Enough for today':'Täna on voldikud jagatud ('+rules.perDay+'/'+rules.perDay+')'}

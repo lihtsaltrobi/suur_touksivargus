@@ -16,7 +16,7 @@ import * as sound from './sound.js'
 import {onSetup,onUi,onFrame,onPrompt,ask,testApi,p,w,net,stats,outside,plugins,distance,floor} from './game.js'
 
 clearings.push([site.x,site.z,site.r]) // no street trees or props on the plots and the grove
-const errors={'Pick a name first':'Vali enne mängijanimi','Unknown plot':'Sellist krunti pole','Too far':'Mine krundi juurde',
+const errors={'Pick a name first':'Vali enne mängijanimi','Not signed in':'Ühendus alles loob · proovi uuesti','Unknown plot':'Sellist krunti pole','Too far':'Mine krundi juurde',
   'One plot each':'Sul on juba krunt','Plot taken':'Krunt on juba võetud','Not your plot':'See pole sinu krunt',
   'One stage at a time':'Ehita järjest, üks etapp korraga','Bad request':'Vigane päring'}
 let owner,deed=null,grove=freshGrove(),pending=null,root=null,lastError='',lost=''
@@ -24,7 +24,9 @@ const drawn=new Map() // plot id → {g,stamp}
 const falling=new Map() // tree index → ms the swing started
 const list=()=>net.builds?.list||[]
 const of=id=>list().find(b=>b.plot===id)
-const mine=()=>list().find(b=>key(b.owner)===key(p.name))
+// B1368: a plot is its builder's identity's (by); one from before goes by name.
+const own=b=>!!b&&(b.by?b.by===net.uid:key(b.owner)===key(p.name))
+const mine=()=>list().find(own)
 const logs=()=>varud().have.palk||0
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry
 // Plots face the road (world −z): local +z is the front, so a local point (u,v) is (x−u, z−v).
@@ -227,10 +229,10 @@ onPrompt(259.5,()=>{
   if(i>=0)return ask('E',standing(grove,i,Date.now())?'Raiu puu kirvega · sul '+logs()+' palki':'Puu kasvab tagasi · '+Math.ceil((grove[i]-Date.now())/1000)+' s',()=>swing(i))
   for(const q of plots){
     const d=doorOf(q),b=of(q.id)
-    if(b?.stage>=done&&distance(d)<1.6)return key(b.owner)===key(p.name)?ask('E','Oma maja · sisene',goHome):ask('E',b.owner+' maja · uks on lukus',()=>toast(b.owner+' ehitas selle maja ise'))
+    if(b?.stage>=done&&distance(d)<1.6)return own(b)?ask('E','Oma maja · sisene',goHome):ask('E',b.owner+' maja · uks on lukus',()=>toast(b.owner+' ehitas selle maja ise'))
     if(Math.abs(p.x-q.x)>6.5||Math.abs(p.z-q.z)>6.5)continue
     if(!b)return ask('E','Ehitusplats · võta krunt '+q.n+' · €'+plotPrice(),()=>take(q))
-    if(key(b.owner)!==key(p.name))return ask('E','Krunt '+q.n+' · '+b.owner+' · '+stageName(b.stage),()=>toast(b.owner+' ehitab: '+stageName(b.stage)))
+    if(!own(b))return ask('E','Krunt '+q.n+' · '+b.owner+' · '+stageName(b.stage),()=>toast(b.owner+' ehitab: '+stageName(b.stage)))
     const n=next(b.stage)
     if(!n)return false
     return ask('E','Ehita '+n.name.toLowerCase()+' · '+n.logs+' palki (sul '+logs()+') + €'+n.money,build)

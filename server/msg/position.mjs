@@ -28,7 +28,7 @@ export const presence={
     const ride=typeof m.pos.ride==='string'?m.pos.ride:'' // B1363: used as a key below, so never an object
     const venue=w.venues.get(r)
     if((!venue&&!['city',...w.plugins].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
-    if(r==='prangli'&&!w.contest.holds(playerName(name),now))return true // B924: only this week's holder
+    if(r==='prangli'&&!w.contest.holds({uid:p.uid,name:playerName(name)},now))return true // B924: only this week's holder, by identity (B1368)
     p.venue=venue?{x:venue.x,z:venue.z}:undefined
     const active=activity(p.active,m.pos,c.trail,now);if(active>p.active||Math.hypot(x-c.trail.x,z-c.trail.z)>1)c.trail={x,z}
     p.active=active;p.away=r==='city'&&isAway(active,now,w.awayAfter)||undefined

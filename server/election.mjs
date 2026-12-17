@@ -1,11 +1,13 @@
 import {DatabaseSync} from 'node:sqlite'
 import {rules,phaseOf,canVote,canCampaign,tally,partyOf} from '../public/election-rules.js'
 import {busAt} from '../public/canvass-rules.js'
+import {whoOf,legacy} from './identity.mjs'
 import {key} from '../public/build-rules.js'
 
-// B918: the weekly city election. Shares the graffiti database file. Rows are keyed by the
-// lower-cased game name: one party per name (switched once a week), one vote per name per week,
-// leaflets capped per name per Tallinn day, and one stored result per week.
+// B918: the weekly city election. Shares the graffiti database file. Rows are keyed by the player's
+// server-issued identity (B1368, server/identity.mjs), not the name a client sends: one party per
+// identity (switched once a week), one vote per identity per week, leaflets capped per identity per
+// Tallinn day, and one stored result per week. The name is kept for show only.
 export function electionBoard(path=':memory:'){
   const db=new DatabaseSync(path)
   db.exec(`PRAGMA busy_timeout=1000;
@@ -26,6 +28,16 @@ export function electionBoard(path=':memory:'){
   const latest=db.prepare('SELECT * FROM election_results ORDER BY week DESC LIMIT 1')
   const store=db.prepare('INSERT OR IGNORE INTO election_results(week,winner,rows,at) VALUES (?,?,?,?)')
   const old=[db.prepare('DELETE FROM election_votes WHERE week<?'),db.prepare('DELETE FROM election_acts WHERE week<?'),db.prepare('DELETE FROM election_results WHERE week<?')]
+  // Rows from before B1368 are keyed by the lower-cased name; the first identity acting under it adopts them.
+  const adopts=['election_members','election_votes','election_acts'].map(t=>db.prepare(`UPDATE OR IGNORE ${t} SET who=? WHERE who=? AND ${legacy}`))
+  // The identity's key after adopting its name's old rows, or an error string.
+  function who(p){
+    if(!p.name)return {error:'Pick a name first'}
+    const w=whoOf(p)
+    if(!w)return {error:'Not signed in'}
+    for(const q of adopts)q.run(w,key(p.name))
+    return {w}
+  }
   const closed=ph=>!!result.get(ph.week)
   const shown=r=>r&&{week:r.week,winner:r.winner,rows:JSON.parse(r.rows),at:r.at}
   // Counts a week once and keeps it; true when this call stored it.
@@ -37,32 +49,35 @@ export function electionBoard(path=':memory:'){
     close:()=>db.close(),
     // Each returns an error string or null.
     join(p,party,now){
-      if(!p.name)return 'Pick a name first'
+      const {w,error}=who(p)
+      if(error)return error
       if(!partyOf(party))return 'Unknown party'
-      const ph=phaseOf(now),m=member.get(key(p.name))
-      if(!m){enrol.run(key(p.name),p.name,party,ph.week);return null}
+      const ph=phaseOf(now),m=member.get(w)
+      if(!m){enrol.run(w,p.name,party,ph.week);return null}
       if(m.party===party)return 'Already a member'
       if(m.week===ph.week&&m.switched)return 'Once a week'
-      change.run(p.name,party,ph.week,key(p.name));return null
+      change.run(p.name,party,ph.week,w);return null
     },
     vote(p,party,now){
-      if(!p.name)return 'Pick a name first'
+      const {w,error}=who(p)
+      if(error)return error
       if(!partyOf(party))return 'Unknown party'
       const ph=phaseOf(now)
       if(!canVote(ph)||closed(ph))return 'Voting closed'
-      return cast.run(ph.week,key(p.name),party).changes?null:'Already voted'
+      return cast.run(ph.week,w,party).changes?null:'Already voted'
     },
     // A leaflet at the campaign bus for your own party; the bus timeline is shared (canvass-rules.js)
     // and runs on the real clock even when a test moves the election's.
     campaign(p,now,bus=now){
-      if(!p.name)return 'Pick a name first'
-      const m=member.get(key(p.name)),ph=phaseOf(now)
+      const {w,error}=who(p)
+      if(error)return error
+      const m=member.get(w),ph=phaseOf(now)
       if(!m)return 'Join a party first'
       if(!canCampaign(ph)||closed(ph))return 'Campaign over'
       const sq=busAt(bus).square
       if(p.room!=='city'||Math.hypot(p.x-sq.x,p.z-sq.z)>rules.near)return 'Go to the campaign bus'
-      if(today.get(ph.week,key(p.name),ph.day).n>=rules.perDay)return 'Enough for today'
-      act.run(ph.week,key(p.name),ph.day,m.party);return null
+      if(today.get(ph.week,w,ph.day).n>=rules.perDay)return 'Enough for today'
+      act.run(ph.week,w,ph.day,m.party);return null
     },
     // From the server's clock: stores the week's result once voting closes; true when it is new.
     tick(now){
@@ -73,12 +88,12 @@ export function electionBoard(path=':memory:'){
     // A test server may count the current week early.
     force:now=>close(phaseOf(now).week,now),
     view(p,now){
-      const ph=phaseOf(now),m=p?.name&&member.get(key(p.name)),done=result.get(ph.week)
+      const ph=phaseOf(now),w=whoOf(p),m=w&&member.get(w),done=result.get(ph.week)
       const last=shown(latest.get())
       return {...ph,closed:!!done,policy:last?.winner??null,last,
         live:tally([],acts.all(ph.week),ph.week).rows.map(r=>({id:r.id,acts:r.acts})),
-        me:{party:m?.party??null,canSwitch:!m||m.week!==ph.week||!m.switched,voted:p?.name&&ballot.get(ph.week,key(p.name))?.party||null,
-          today:p?.name?today.get(ph.week,key(p.name),ph.day).n:0}}
+        me:{party:m?.party??null,canSwitch:!m||m.week!==ph.week||!m.switched,voted:w&&ballot.get(ph.week,w)?.party||null,
+          today:w?today.get(ph.week,w,ph.day).n:0}}
     }
   }
 }

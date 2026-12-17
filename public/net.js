@@ -47,7 +47,11 @@ export function connect(player,event,onContact,notice){
       const offset=(m.slot%4)*1.45
       player.x+=offset;player.z-=offset
     }
-    net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;net.onPhoneConnect?.();net.update()}
+    net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()}
+    if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
+      if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
+      net.uid=m.who.id
+    }
     if(m.players){
       net.players=m.players
       const me=m.players.find(q=>q.id===net.id)
@@ -91,6 +95,8 @@ export function connect(player,event,onContact,notice){
     if(m.rob)net.onRob?.(m.rob) // B870: a robbery asked of, refused to or settled for this player
     if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
   }
+  // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
+  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token})}
   const ping=()=>net.send({ping:Date.now()})
   open();setInterval(net.update,60);setInterval(ping,2000);setTimeout(ping,300);return net
 }

@@ -5,7 +5,7 @@ import {buildBoard} from '../server/build.mjs'
 import {revive} from '../public/cotton-rules.js'
 
 const now=1_800_000_000_000
-const at=(q,name,id)=>({id,name,room:'city',x:q.x,z:q.z})
+const at=(q,name,id)=>({id,name,uid:(name.toLowerCase()+'_'.repeat(12)).slice(0,12),room:'city',x:q.x,z:q.z})
 
 test('plots and grove stand apart inside the cleared site', () => {
   for(const q of plots)assert.ok(Math.hypot(q.x-site.x,q.z-site.z)<site.r-6)
@@ -50,7 +50,7 @@ test('the saved deed is cleaned', () => {
   assert.deepEqual(reviveDeed({plot:'rapla1',stage:'2'}),{plot:'rapla1',stage:0})
 })
 
-test('server: one plot per name, unique owner, stages only up by one', () => {
+test('server: one plot per identity, unique owner, stages only up by one', () => {
   const [q1,q2]=plots,board=buildBoard()
   const A=at(q1,'Anu',1),B=at(q1,'Bert',2)
   assert.equal(canClaim([],{...A,name:''},q1.id),'Pick a name first')
@@ -58,15 +58,17 @@ test('server: one plot per name, unique owner, stages only up by one', () => {
   assert.equal(board.claim(A,'x',now),'Unknown plot')
   assert.equal(board.claim(A,q1.id,now),null)
   assert.equal(board.claim(B,q1.id,now),'Plot taken')
-  assert.equal(board.claim({...A,name:' ANU ',x:q2.x,z:q2.z},q2.id,now),'One plot each')
+  assert.equal(board.claim({...A,name:'Another',x:q2.x,z:q2.z},q2.id,now),'One plot each') // a rename is the same identity
   assert.equal(board.step(B,q1.id,1,now),'Not your plot')
+  assert.equal(board.step({...B,name:'Anu'},q1.id,1,now),'Not your plot','the owner\'s name is not enough')
+  assert.equal(board.step({...A,uid:undefined},q1.id,1,now),'Not signed in')
   assert.equal(board.step(A,q1.id,2,now),'One stage at a time')
   assert.equal(board.step(A,q1.id,1,now),null)
   assert.equal(board.step(A,q1.id,1,now),'One stage at a time')
   for(const s of [2,3,4])assert.equal(board.step(A,q1.id,s,now),null)
   assert.equal(board.step(A,q1.id,5,now),'One stage at a time')
   assert.equal(board.claim(at(q2,'Bert',2),q2.id,now),null)
-  assert.deepEqual(board.view().list,[{plot:'rapla1',owner:'Anu',stage:4},{plot:'rapla2',owner:'Bert',stage:0}])
+  assert.deepEqual(board.view().list,[{plot:'rapla1',owner:'Anu',stage:4,by:'anu_________'},{plot:'rapla2',owner:'Bert',stage:0,by:'bert________'}])
   assert.equal(canStep(board.view().list,{...B,x:0,z:0},q2.id,1),'Too far')
   board.close()
 })

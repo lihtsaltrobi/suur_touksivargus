@@ -74,6 +74,9 @@ export const winner=rows=>ranked(rows.filter(r=>r.score>0))[0]||null
 export function rollover(week,rows,now){
   if(week===now)return null
   const top=winner(rows)
-  return {week:now,holder:top?{name:top.name,week:nextWeek(week)}:null}
+  return {week:now,holder:top?{name:top.name,week:nextWeek(week),...top.who?.startsWith('id:')?{who:top.who}:{}}:null}
 }
-export const holds=(holder,now,name)=>!!holder&&holder.week===now&&!!name&&holder.name.toLowerCase()===name.trim().toLowerCase()
+// B1368: a holder with an identity (who, from server/identity.mjs) is that identity whatever its name;
+// one from before goes by name.
+export const holds=(holder,now,name,who)=>!!holder&&holder.week===now&&(holder.who?!!who&&holder.who===who:
+  !!name&&holder.name.toLowerCase()===name.trim().toLowerCase())

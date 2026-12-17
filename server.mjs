@@ -19,6 +19,7 @@ import {buildBoard} from './server/build.mjs'
 import {seaBoss} from './server/seaboss.mjs'
 import {electionBoard} from './server/election.mjs'
 import {log,fault,throttle,ipTag} from './server/log.mjs'
+import {identities} from './server/identity.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // B1363: a stray throw in a timer or callback is logged and the game keeps serving; only a server that
@@ -120,7 +121,7 @@ setInterval(()=>paint.prune(Date.now()),30000).unref()
 // B923: phone photos. Uploads come over HTTP, as a photo is larger than a socket message may be;
 // the socket's secret key names the player. Likes and the wall go over the socket.
 const wall=photoWall(process.env.GRAFFITI_DB),snapKeys=new Map()
-function showWall(){for(const [s,q] of peers)send(s,{photos:wall.view(Date.now(),q.name)})}
+function showWall(){for(const [s,q] of peers)send(s,{photos:wall.view(Date.now(),q)})}
 async function upload(req,res){
   const reply=(code,o)=>{if(code!==200)quiet.hit('info','upload-rejected',{status:code,error:o.error,ip:ipTag(req)},'upload '+code);return res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(o))}
   if(!/^application\/json\b/i.test(req.headers['content-type']||''))return reply(415,{error:'Send JSON'})
@@ -154,6 +155,7 @@ const electNow=()=>Date.now()+shift
 const showElection=extra=>{const now=electNow();for(const [c,q] of peers)send(c,{election:{...elect.view(q,now),...extra}})}
 setInterval(()=>{if(elect.tick(electNow()))showElection({fresh:true})},30000).unref()
 const flats=apartments(process.env.APARTMENT_DB)
+const ids=identities(process.env.GRAFFITI_DB) // B1368: who votes, owns plots and events
 const texts=messageStore(process.env.GRAFFITI_DB) // B983
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -184,9 +186,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats,ids}
 const fields={...presence,...world,...contests,...hits,...social}
-const fieldOrder=['ping','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','|',
   'spray','contact','strike','change','phone','dm','chat','apartment','event']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

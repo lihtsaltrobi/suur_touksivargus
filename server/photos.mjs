@@ -1,8 +1,9 @@
 import {DatabaseSync} from 'node:sqlite'
 import {photo,prefix,caption,partyOf,dayOf,photoOfDay} from '../public/photo-rules.js'
+import {whoOf} from './identity.mjs'
 
 // B923: the photo wall shares the graffiti database file. A row keeps the JPEG, the author's
-// game name, caption, optional fictional party and time; likes keep the liker's game name.
+// game name, caption, optional fictional party and time; likes keep the liker's identity (B1368).
 export function decode(url){
   if(typeof url!=='string'||!url.startsWith(prefix)||url.length>photo.chars)return null
   const text=url.slice(prefix.length)
@@ -26,6 +27,8 @@ export function photoWall(path=':memory:'){
   const one=db.prepare('SELECT author FROM photos WHERE id=?')
   const vote=db.prepare('INSERT OR IGNORE INTO likes(photo,voter) VALUES (?,?)')
   const mine=db.prepare('SELECT photo FROM likes WHERE voter=?')
+  // Likes from before B1368 are keyed by the lower-cased name; the first identity liking under it adopts them.
+  const adopt=db.prepare("UPDATE OR IGNORE likes SET voter=? WHERE voter=? AND voter NOT LIKE 'id:%'")
   const image=db.prepare('SELECT image FROM photos WHERE id=?')
   const last=new Map() // player id and name -> last upload, so neither a rename nor a reconnect skips the wait
   const key=name=>name.toLowerCase()
@@ -51,14 +54,17 @@ export function photoWall(path=':memory:'){
       const row=Number.isSafeInteger(id)&&one.get(id)
       if(!row)return 'Photo gone'
       if(key(row.author)===key(p.name))return 'Your own photo'
-      return vote.run(id,key(p.name)).changes?null:'Already liked'
+      const w=whoOf(p)
+      if(!w)return 'Not signed in'
+      adopt.run(w,key(p.name))
+      return vote.run(id,w).changes?null:'Already liked'
     },
     // What one player sees: the newest photos, the photo of the day and their own likes.
-    view(now,name=''){
+    view(now,p){
       const list=rows.all(),day=photoOfDay(list,dayOf(now))
       const shown=list.slice(0,photo.show)
       if(day&&!shown.some(q=>q.id===day))shown.push(list.find(q=>q.id===day))
-      return {list:shown.map(({day:_,...q})=>q),day,mine:name?mine.all(key(name)).map(r=>r.photo):[]}
+      return {list:shown.map(({day:_,...q})=>q),day,mine:whoOf(p)?mine.all(whoOf(p)).map(r=>r.photo):[]}
     }
   }
 }

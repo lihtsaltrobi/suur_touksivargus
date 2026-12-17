@@ -97,7 +97,7 @@ export const contests={
     if(Number.isSafeInteger(m.like)&&now>=c.nextLike){
       c.nextLike=now+250
       const error=w.wall.like(p,m.like)
-      if(error)w.send(s,{photos:{...w.wall.view(now,p.name),error}})
+      if(error)w.send(s,{photos:{...w.wall.view(now,p),error}})
       else w.showWall()
     }
   },

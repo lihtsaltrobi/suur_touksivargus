@@ -4,7 +4,7 @@ import {plan,validate,nextAt,ideaPage,ideas,countdown,places} from '../public/ev
 import {eventBoard} from '../server/events.mjs'
 
 const now=1_800_000_000_000,ok={type:'piknik',place:'toompark',title:'Piknik Toompargis',text:'Too tekk',at:now+3600e3,len:60}
-const A={id:1,name:'Anu',room:'city',x:600,z:460},B={id:2,name:'Bert',room:'city',x:0,z:0}
+const A={id:1,uid:'anu_________',name:'Anu',room:'city',x:600,z:460},B={id:2,uid:'bert________',name:'Bert',room:'city',x:0,z:0}
 
 test('validation cleans text and rejects bad or oversize fields', () => {
   const e=validate({...ok,title:'  Piknik\u0000  Toompargis  '},now)
@@ -37,7 +37,7 @@ test('ideas rotate three at a time and point to known places', () => {
   assert.ok(ideas.some(i=>/Pride/.test(i.title)))
   for(const i of ideas)assert.ok(places.some(q=>q.id===i.place)&&validate({...i,at:now,len:60},now).title)
 })
-test('board: create, RSVP once per name, rate and count limits', () => {
+test('board: create, RSVP once per identity, rate and count limits', () => {
   const b=eventBoard()
   assert.equal(b.create({...A,name:''},ok,now),'Pick a name first')
   const id=b.create(A,ok,now)
@@ -45,7 +45,8 @@ test('board: create, RSVP once per name, rate and count limits', () => {
   assert.equal(b.create(A,ok,now+1000),'Wait a moment')
   assert.equal(b.create({...A,id:9},ok,now+1000),'Wait a moment') // reconnect keeps the wait
   assert.equal(b.rsvp(B,id,now),true)
-  assert.equal(b.rsvp({...B,id:7,name:'bert'},id,now),false) // same name toggles off
+  assert.equal(b.rsvp({...B,id:7,name:'Bertie'},id,now),false) // same identity toggles off, whatever the name
+  assert.equal(b.rsvp({...A,uid:undefined},id,now),'Not signed in')
   assert.equal(b.rsvp(B,id,now),true)
   assert.equal(b.rsvp(A,id,now),'You host it')
   assert.deepEqual(b.view(now).list[0].going,['Bert'])
@@ -58,7 +59,10 @@ test('only the organiser cancels; cancelled events stay listed until they end, t
   b.rsvp(B,id,now)
   assert.equal(b.cancel(B,id,now),'Only the organiser can cancel')
   assert.equal(b.cancel({...B,name:''},id,now),'Only the organiser can cancel')
-  assert.equal(b.cancel({...A,name:'ANU'},id,now),null)
+  assert.equal(b.cancel({...B,name:'Anu'},id,now),'Only the organiser can cancel','the host\'s name is not enough')
+  assert.equal(b.cancel({...A,uid:undefined},id,now),'Only the organiser can cancel')
+  assert.equal(b.view(now).list[0].by,'anu_________')
+  assert.equal(b.cancel({...A,name:'Renamed'},id,now),null)
   assert.equal(b.cancel(A,id,now),'Cancelled')
   assert.equal(b.rsvp(B,id,now),'Cancelled')
   const e=b.view(now).list[0]

@@ -7,12 +7,12 @@ import {cityMinutes,dayMs} from './clock.js'
 import {toast,mapMarks} from './hud.js'
 import {onSetup,onFrame,onUi,testApi,p,w,net,phoneApp} from './game.js'
 
-const errors={'Pick a name first':'Vali enne nimi','Unknown type':'Vali sündmuse liik','Title missing':'Pealkiri puudub','Title too long':'Pealkiri on liiga pikk (kuni 40)','Description too long':'Kirjeldus on liiga pikk (kuni 140)','Not in the city':'„Siin“ töötab ainult linnas','Unknown place':'Vali koht','Start within the next 24 h':'Algus peab olema järgmise 24 h sees','Bad length':'Vali kestus','Bad city time':'Vigane linna aeg','Too many events':'Sul on juba 3 sündmust','Calendar full':'Kalender on täis','Wait a moment':'Oota minut enne järgmist','Event gone':'Sündmus on läbi','Cancelled':'Tühistatud','You host it':'Sa oled korraldaja','Only the organiser can cancel':'Tühistada saab ainult korraldaja','Bad request':'Vigane päring'}
+const errors={'Pick a name first':'Vali enne nimi','Not signed in':'Ühendus alles loob · proovi uuesti','Unknown type':'Vali sündmuse liik','Title missing':'Pealkiri puudub','Title too long':'Pealkiri on liiga pikk (kuni 40)','Description too long':'Kirjeldus on liiga pikk (kuni 140)','Not in the city':'„Siin“ töötab ainult linnas','Unknown place':'Vali koht','Start within the next 24 h':'Algus peab olema järgmise 24 h sees','Bad length':'Vali kestus','Bad city time':'Vigane linna aeg','Too many events':'Sul on juba 3 sündmust','Calendar full':'Kalender on täis','Wait a moment':'Oota minut enne järgmist','Event gone':'Sündmus on läbi','Cancelled':'Tühistatud','You host it':'Sa oled korraldaja','Only the organiser can cancel':'Tühistada saab ainult korraldaja','Bad request':'Vigane päring'}
 const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 const opt=(value,text)=>Object.assign(tag('option','',text),{value})
 let f={},list,note,preview,drawn='',ideaN=-1,pending=null,before=new Map(),marks=[]
 const view=()=>net.events?.list||[]
-const mine=e=>!!p.name&&key(e.host)===key(p.name)
+const mine=e=>e.by?e.by===net.uid:!!p.name&&key(e.host)===key(p.name) // B1368: by identity
 const going=e=>e.going.some(n=>key(n)===key(p.name||''))
 const timeText=e=>'kl '+tallinnTime(e.at)+(e.clock==='city'?' · linnas '+e.cityAt:'')
 

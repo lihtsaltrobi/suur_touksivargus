@@ -77,7 +77,7 @@ onSetup(()=>{
   $('shutter').onclick=take
   $('snapShare').onclick=share
   const got=v=>{
-    if(v.error)toast('📷 '+({'Already liked':'Juba meeldib','Your own photo':'Oma fotot ei saa meeldida','Photo gone':'Foto on seinalt kadunud'}[v.error]||v.error))
+    if(v.error)toast('📷 '+({'Already liked':'Juba meeldib','Your own photo':'Oma fotot ei saa meeldida','Photo gone':'Foto on seinalt kadunud','Not signed in':'Ühendus alles loob · proovi uuesti'}[v.error]||v.error))
     view={list:v.list||[],day:v.day??null,mine:v.mine||[]}
     if(phoneApp.open&&phoneApp.app==='wall')drawWall()
   }

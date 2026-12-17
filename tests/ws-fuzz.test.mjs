@@ -42,6 +42,7 @@ const fields={
   foot:{...pos(),moving:false,profile:{skin:1,fit:[0,0,0,0,0,0],gym:5,kit:1},heli:{s:1,p:0,r:0},boat:'kala',bus:'1:5',
     pet:{k:'dog',b:2,n:'Muki',m:'seltsiv',x:11,y:0,z:30,a:0,e:'sit',s:1},food:{k:'pirukas',left:2},act:{k:'dodge',t:0,d:1},drone:{x:10,y:5,z:30,a:0},input:0},
   air:'take',
+  who:'x'.repeat(32),
   pickup:{take:'c1',drop:{kind:'gun',x:10,y:0,z:30}},
   wealth:{cash:10,bank:20,at:'swed',cheat:false},
   fallen:true,candle:{spot:0,id:'c1'},

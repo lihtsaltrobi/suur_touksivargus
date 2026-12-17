@@ -1,9 +1,21 @@
-// B989: phone identity and messages, the chat box and own flats. Each of these ends the packet.
+// B989: phone identity and messages, the chat box and own flats. Each of these ends the packet;
+// the player identity (who, B1368) does not, as it runs first.
 import {messageText} from '../../public/phone.js'
 import {chatMessage,chatPlace} from '../chat.mjs'
 import {validKey,hashKey,flatId} from '../apartment.mjs'
 
 export const social={
+  // B1368: the player's identity (server/identity.mjs). The first token a connection shows, or a
+  // fresh one, is its identity for good: renaming or showing another token later changes nothing.
+  // p.uid stays off the wire (not enumerable); the client learns its own public id here.
+  who(m,{s,p,now,c,w}){
+    c.credits-=2
+    if(p.uid)return
+    const me=w.ids.claim(m.who,now)
+    Object.defineProperty(p,'uid',{value:me.id,enumerable:false})
+    w.send(s,{who:me})
+    w.send(s,{election:w.elect.view(p,w.electNow())});w.send(s,{photos:w.wall.view(now,p)})
+  },
   // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
   // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.
   phone(m,{s,p,now,c,w}){

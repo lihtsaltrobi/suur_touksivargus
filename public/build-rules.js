@@ -66,19 +66,21 @@ export function reviveDeed(o){
 }
 
 // Server checks on the board of plots (owner, stage). Returns an error string or null.
+// The server gives p.who, the identity a plot row keeps (B1368); without it the name decides.
+const owns=(p,b)=>p.who!==undefined?b.who===p.who:key(b.owner)===key(p.name)
 export function canClaim(list,p,id){
   if(!key(p.name))return 'Pick a name first'
   const q=plotOf(id)
   if(!q)return 'Unknown plot'
   if(p.room!=='city'||Math.hypot(p.x-q.x,p.z-q.z)>site.r)return 'Too far'
-  if(list.some(b=>key(b.owner)===key(p.name)))return 'One plot each'
+  if(list.some(b=>owns(p,b)))return 'One plot each'
   if(list.some(b=>b.plot===id))return 'Plot taken'
   return null
 }
 export function canStep(list,p,id,stage){
   const b=list.find(b=>b.plot===id),q=plotOf(id)
   if(!b||!q)return 'Unknown plot'
-  if(key(b.owner)!==key(p.name))return 'Not your plot'
+  if(!owns(p,b))return 'Not your plot'
   if(p.room!=='city'||Math.hypot(p.x-q.x,p.z-q.z)>site.r)return 'Too far'
   if(stage!==b.stage+1||stage>done)return 'One stage at a time'
   return null

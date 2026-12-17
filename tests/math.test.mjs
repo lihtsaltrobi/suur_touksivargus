@@ -52,11 +52,14 @@ test('the week winner holds the house only through the next week', () => {
   assert.ok(holds(r.holder,'2026-W52',' a '))
   assert.ok(!holds(r.holder,'2026-W52','B'))
   assert.ok(!holds(r.holder,'2026-W53','A'))
+  // B1368: a holder with an identity is only that identity; the name alone no longer opens the house.
+  const h=rollover('2026-W51',[{name:'A',who:'id:aaaaaaaaaaaa',score:5,at:1}],'2026-W52').holder
+  assert.ok(holds(h,'2026-W52','B','id:aaaaaaaaaaaa'));assert.ok(!holds(h,'2026-W52','A','id:bbbbbbbbbbbb'));assert.ok(!holds(h,'2026-W52','A'))
   // Nobody played: the rights lapse.
   assert.deepEqual(rollover('2026-W52',[],'2026-W53'),{week:'2026-W53',holder:null})
 })
 test('the server deals the seed, scores once and rolls the week over', () => {
-  const c=mathContest(),t=Date.UTC(2026,11,16,12),a={id:1,name:'Ann'},b={id:2,name:'Bob'}
+  const c=mathContest(),t=Date.UTC(2026,11,16,12),a={id:1,uid:'ann_________',name:'Ann'},b={id:2,uid:'bob_________',name:'Bob'}
   const ra=c.start(a,t),rb=c.start(b,t)
   const qa=questions(ra.seed),qb=questions(rb.seed)
   assert.equal(c.start(a,t+100).error,'Wait a moment')
@@ -65,11 +68,12 @@ test('the server deals the seed, scores once and rolls the week over', () => {
   assert.equal(c.submit(b,qb.slice(0,3).map((q,i)=>[q.answer,(i+1)*800]),t+5000).correct,3)
   assert.deepEqual(c.view(t).board.map(r=>r.name),['Ann','Bob'])
   assert.equal(c.view(t).holder,null)
-  assert.ok(!c.holds('Ann',t))
+  assert.ok(!c.holds(a,t))
   c.shift(7*864e5)
   const v=c.view(t)
   assert.equal(v.holder.name,'Ann');assert.equal(v.board.length,0)
-  assert.ok(c.holds('ann',t));assert.ok(!c.holds('Bob',t))
+  assert.ok(c.holds({...a,name:'Renamed'},t));assert.ok(!c.holds(b,t))
+  assert.ok(!c.holds({...b,name:'Ann'},t),'the holder\'s name is not enough');assert.equal(v.holder.by,'ann_________')
   // Another empty week: Ann's rights end.
   c.shift(7*864e5)
   assert.equal(c.view(t).holder,null)

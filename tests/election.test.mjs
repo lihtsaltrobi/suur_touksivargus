@@ -7,6 +7,10 @@ import {policy,price} from '../public/policy.js'
 import {priceOf,buy,shopOf} from '../public/shop-rules.js'
 import {busAt} from '../public/canvass-rules.js'
 import {electionBoard} from '../server/election.mjs'
+import {DatabaseSync} from 'node:sqlite'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join as joinPath} from 'node:path'
 
 const T=s=>Date.parse(s)
 test('one list of made-up parties, each with a platform', () => {
@@ -61,15 +65,16 @@ test('policy effects change real prices', () => {
   assert.equal(priceOf(coffee),2)
 })
 
-test('server: one party per name switched once a week, one vote, capped leaflets, one result', () => {
+test('server: one party per identity switched once a week, one vote, capped leaflets, one result', () => {
   const db=electionBoard(),wed=T('2026-12-16T12:00:00+02:00'),sq=busAt(wed).square
-  const a={name:'Ann',room:'city',x:sq.x,z:sq.z},b={name:'Bob',room:'city',x:0,z:0}
+  const a={uid:'ann_________',name:'Ann',room:'city',x:sq.x,z:sq.z},b={uid:'bob_________',name:'Bob',room:'city',x:0,z:0}
   assert.equal(db.join({name:''},'kass',wed),'Pick a name first')
   assert.equal(db.join(a,'nope',wed),'Unknown party')
   assert.equal(db.join(a,'kass',wed),null)
   assert.equal(db.join(a,'kass',wed),'Already a member')
   assert.equal(db.join(a,'tousk',wed),null)
-  assert.equal(db.join({...a,name:'ANN'},'kass',wed),'Once a week')
+  assert.equal(db.join({...a,name:'Annike'},'kass',wed),'Once a week') // a rename is the same identity
+  assert.equal(db.join({name:'Ann'},'kass',wed),'Not signed in')
   assert.equal(db.view(a,wed).me.canSwitch,false)
   assert.equal(db.join(a,'kass',wed+7*864e5),null) // next week
   assert.equal(db.join(a,'tousk',wed+7*864e5),'Once a week')
@@ -82,9 +87,9 @@ test('server: one party per name switched once a week, one vote, capped leaflets
   assert.equal(db.campaign(a,wed),'Enough for today')
   assert.equal(db.view(a,wed).me.today,rules.perDay)
   assert.equal(db.view(a,wed).live.find(r=>r.id==='kass').acts,rules.perDay)
-  // Votes: once per name, case ignored.
+  // Votes: once per identity, whatever name it shows.
   assert.equal(db.vote(a,'ratas',wed),null)
-  assert.equal(db.vote({name:' ann '},'kass',wed),'Already voted')
+  assert.equal(db.vote({...a,name:'Mari2'},'kass',wed),'Already voted')
   assert.equal(db.vote(b,'ratas',wed),null)
   assert.equal(db.view(a,wed).me.voted,'ratas')
   // Sunday: voting but no campaigning; after 20:00 the server counts once.
@@ -92,7 +97,7 @@ test('server: one party per name switched once a week, one vote, capped leaflets
   assert.equal(db.campaign({...a,x:busAt(sun).square.x,z:busAt(sun).square.z},sun),'Campaign over')
   assert.equal(db.tick(sun),false)
   assert.equal(db.tick(late),true);assert.equal(db.tick(late+60000),false)
-  assert.equal(db.vote({name:'Cid'},'kass',late),'Voting closed')
+  assert.equal(db.vote({uid:'cid_________',name:'Cid'},'kass',late),'Voting closed')
   const v=db.view(b,late)
   assert.equal(v.policy,'ratas');assert.equal(v.last.winner,'ratas');assert.equal(v.closed,true)
   assert.equal(v.last.rows.find(r=>r.id==='kass').acts,rules.perDay)
@@ -102,4 +107,27 @@ test('server: one party per name switched once a week, one vote, capped leaflets
   assert.equal(db.vote(b,'kass',next),'Voting closed')
   assert.equal(db.view(a,next).policy,'kass')
   db.close()
+})
+
+test('B1368: one identity votes once under three names; another identity votes; old name rows are adopted once', () => {
+  const sun=T('2026-12-20T12:00:00+02:00'),tmp=mkdtempSync(joinPath(tmpdir(),'touks-vote-')),path=joinPath(tmp,'g.sqlite')
+  try{
+    let db=electionBoard(path)
+    const mari={uid:'mari________',name:'Mari'}
+    assert.equal(db.vote(mari,'kass',sun),null)
+    for(const name of ['Mari2','Mari3'])assert.equal(db.vote({...mari,name},'kass',sun),'Already voted')
+    assert.equal(db.vote({uid:'juku________',name:'Mari'},'ratas',sun),null) // a name is not an identity
+    // Rows from before B1368 were keyed by the lower-cased name; the database survives a restart.
+    db.close()
+    const raw=new DatabaseSync(path)
+    raw.prepare('INSERT INTO election_votes(week,who,party) VALUES (?,?,?)').run(phaseOf(sun).week,'olev','tousk')
+    raw.close()
+    db=electionBoard(path)
+    assert.equal(db.view(mari,sun).me.voted,'kass')
+    const olev={uid:'olev________',name:'Olev'}
+    assert.equal(db.vote(olev,'kass',sun),'Already voted') // adopts the old vote
+    assert.equal(db.view({...olev,name:'Renamed'},sun).me.voted,'tousk')
+    assert.equal(db.vote({uid:'other_______',name:'Olev'},'kass',sun),null,'adopted once: later players named Olev are their own')
+    db.close()
+  }finally{rmSync(tmp,{recursive:true,force:true})}
 })

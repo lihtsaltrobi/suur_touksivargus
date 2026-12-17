@@ -9,7 +9,7 @@ import {G,onSetup,onUi,onPrompt,ask,testApi,p,w,net,outside,phoneApp,town,distan
 const $=id=>document.getElementById(id)
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let round=null,waiting=false,drawn='',pending=null
-export const mine=()=>{const h=net.math?.holder;return !!h&&!!p.name&&h.name.toLowerCase()===p.name.trim().toLowerCase()}
+export const mine=()=>{const h=net.math?.holder;return !!h&&(h.by?h.by===net.uid:!!p.name&&h.name.toLowerCase()===p.name.trim().toLowerCase())} // B1368
 // The house door: open for the holder, otherwise it names the holder.
 function houseLock(){
   const h=net.math?.holder
@@ -19,7 +19,7 @@ onSetup(()=>{
   const game=plugins.find(g=>g.id==='prangli')
   if(game)game.manifest.lock=houseLock
 })
-const errors={'Pick a name first':'Vali enne nimi','Wait a moment':'Oota hetk','No round':'Voor katkes serveri uuenduse tõttu · alusta uuesti','Too late':'Hilinenud','Too fast':'Liiga kiire · tulemust ei arvestata','Clock ahead':'Aeg ei klapi · tulemust ei arvestata','Bad answers':'Vigased vastused'}
+const errors={'Pick a name first':'Vali enne nimi','Not signed in':'Ühendus alles loob · proovi uuesti','Wait a moment':'Oota hetk','No round':'Voor katkes serveri uuenduse tõttu · alusta uuesti','Too late':'Hilinenud','Too fast':'Liiga kiire · tulemust ei arvestata','Clock ahead':'Aeg ei klapi · tulemust ei arvestata','Bad answers':'Vigased vastused'}
 const view=()=>net.math||{board:[],holder:null}
 const elapsed=()=>performance.now()-round.t0
 
