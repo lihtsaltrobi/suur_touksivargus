@@ -97,7 +97,8 @@ export function move(dt){
   if(G.heli||G.boat){p.moving=false;return} // B933 heli.js flies, B889 boats.js sails the player
   if(!w.game)contacts()
   else{G.push=null;reactions.clear()}
-  if(down()||G.rescue||p.seat||holding(town,p)){p.moving=false;return}
+  // B1085: a passenger put back in their seat after a reload rides on; the vehicle sits on the ground.
+  if(down()||G.rescue||p.seat||!G.passenger&&holding(town,p)){p.moving=false;return}
   if(G.passenger)return carry(G.passenger)
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0

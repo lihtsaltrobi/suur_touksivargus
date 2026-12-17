@@ -1,9 +1,12 @@
 // A city day lasts 45 real minutes and is the same for everyone, because it
-// counts from the moment the server opened the shared world.
+// counts from one fixed moment that the server hands out as epoch.
 export const dayMs=45*60*1000
+// B1085: noon of the first city day, fixed, so deploys and empty hours never turn the clock back
+// (it used to count from whoever connected first to a fresh or empty server).
+export const cityEpoch=Date.UTC(2026,0,1)
 
-// The first player opens the shared world at noon. Each real second advances 0.53 city minutes.
-export function cityMinutes(now,epoch){
+// Each real second advances 0.53 city minutes from noon at epoch.
+export function cityMinutes(now,epoch=cityEpoch){
   return (720+Math.max(0,now-(epoch??now))*1440/dayMs)%1440
 }
 

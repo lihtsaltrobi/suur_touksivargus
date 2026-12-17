@@ -17,6 +17,10 @@ export const isCoach=r=>r?.mode===8
 export const until=(r,dep,i,now)=>start(r,dep)+timetable(r).arrive[i]-now
 // The whole trip, from leaving the first bay to the last, in seconds.
 export function duration(r){const {arrive}=timetable(r);return arrive.at(-1)-(r.waits?.[0]??0)}
+// B1085: a moment in server seconds as Tallinn wall-clock HH:MM. The coach keeps real time, not the
+// fast city clock in the HUD, and the server clock, not the browser's, says when it really comes.
+const tallinn=new Intl.DateTimeFormat('et-EE',{timeZone:'Europe/Tallinn',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+export const realTime=s=>tallinn.format(new Date(s*1000))
 // "2 h 05 min" or "38 min".
 export function span(s){
   const m=Math.max(0,Math.round(s/60))

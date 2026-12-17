@@ -1,6 +1,7 @@
 import {pickupAllowed,inReach} from './public/air-rules.js'
 import {popPoint,caught,recharge} from './public/pop-rules.js'
 import {appearance} from './public/appearance.js'
+import {cityEpoch} from './public/clock.js'
 import {contact,vehicles} from './public/motion.js'
 import {wheelSpots,validTyres} from './public/tyres.js'
 import http from 'node:http'
@@ -149,7 +150,7 @@ function sendTags(s,p,now,force=false){
   s.tx=tx;s.tz=tz
   send(s,{tags:paint.list(tx,tz,now)})
 }
-let serial=0,epoch=0
+let serial=0
 const wealth=wealthBoard() // B902
 const memorial=memorialBook() // B882
 const peers=new Map(), rooms=new Map()
@@ -164,9 +165,8 @@ sockets.on('connection',s=>{
   const p={id,room:'city',x:0,y:0,z:0,a:0,look:0,name:''}
   // B1081: when the player last did something themselves; kept off the wire.
   Object.defineProperty(p,'active',{value:Date.now(),writable:true});let trail=p
-  if(!peers.size)epoch=Date.now()
   peers.set(s,p)
-  send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
+  send(s,{id,slot:peers.size-1,epoch:cityEpoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   send(s,{pickup:{state:loot.snapshot(Date.now())}})
   send(s,{memorial:memorial.view(Date.now())})
   const snapKey=randomBytes(18).toString('base64url');snapKeys.set(snapKey,p)

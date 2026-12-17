@@ -8,6 +8,7 @@ import {T,box,group,sign,batch,dispose} from './art.js'
 import {house,canopy,ground,bays,coachBay,top,eaves,walls,within} from './busstation-rules.js'
 import {post,slab,setExtras,toWorld} from './props-rules.js'
 import {departuresAt} from './transit.js'
+import {realTime} from './coach-rules.js'
 import {clearings,solid} from './city.js'
 import {onFrame,onUi,testApi,p,town,outside} from './game.js'
 
@@ -183,7 +184,7 @@ function departures(){
   if(!r||!town.transit.clock)return []
   const now=town.transit.clock()
   return departuresAt(r,b.x+b.dx*8,b.z+b.dz*8,now,4,30).filter(d=>d.mode===8).map(d=>({
-    time:new Date(Date.now()+(d.leaves-now)*1000).toTimeString().slice(0,5),to:d.to.toUpperCase(),bay:coachBay,line:'Kiirtigu'}))
+    time:realTime(d.leaves),to:d.to.toUpperCase(),bay:coachBay,line:'Kiirtigu'}))
 }
 function drawBoard(list){
   const c=boardCanvas.getContext('2d'),W=boardCanvas.width

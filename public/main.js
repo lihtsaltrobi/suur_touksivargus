@@ -19,6 +19,7 @@ import {hud,toast} from './hud.js'
 import {courier} from './jobs.js'
 import {wrecks} from './wreck.js'
 import {cityMinutes} from './clock.js'
+import {seated,reseat} from './busride.js'
 import * as sound from './sound.js'
 import {skidMarks} from './skids.js'
 import {taxis} from './taxi.js'
@@ -100,8 +101,8 @@ const slope=slopes({p,w,net,toast,floor,solids:()=>G.walls,inside,travel})
 share({slope})
 // Session resume (resume.js): a reload of this tab continues from the saved spot and stats.
 const tilt={get:()=>G.pitch,set:v=>{G.pitch=v}},weapon={get:()=>G.selected,set:v=>{G.selected=v}}
-if(skipped)restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast})
-watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>p.seat?seats.out():dismount()})
+if(skipped){restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast});if(saved.bus&&!saved.spawn)reseat(saved.bus)}
+watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>p.seat?seats.out():dismount(),bus:seated})
 // B878: no player can hurt another who has just joined or woken up, or who is
 // still waiting for the ambulance.
 share({cover:covers({p,net,toast,w,resumed:skipped})})

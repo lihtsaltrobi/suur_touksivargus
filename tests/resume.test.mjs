@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {snapshot,validate,encode,decode,restore} from '../public/resume.js'
+import {snapshot,validate,encode,decode,restore,validBus} from '../public/resume.js'
 
 const now=1760000000000
 const p={x:-905.5,y:3.2,z:24,a:7,room:'city',fall:now-100,swimming:true,act:{k:'kick'}}
@@ -10,7 +10,7 @@ const save=(o={},w={wanted:12,crime:'Shooting',fists:true})=>({...snapshot({p,st
 test('a fresh snapshot round-trips with position, heading, pitch, stats and wanted level',()=>{
   const s=decode(encode(save()),now)
   assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,money:321,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
-    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8,snack:null,selected:2})
+    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8,snack:null,selected:2,bus:null})
   // B1069: food that was paid for is still in the hand after a reload.
   const snack={k:'purks:purks',left:2,b:0},kept=o=>validate({...save(),snack:o},now).snack
   assert.deepEqual(kept(snack),snack);assert.equal(kept({k:'purks:purks',left:99}),null)
@@ -70,4 +70,14 @@ test('a wanted level up to five stars and its crime survive; an unknown crime is
   assert.deepEqual([validate(save({wanted:50}),now).wanted,validate(save({wanted:51}),now).wanted],[50,0])
   assert.equal(validate(save({crime:'Hacking'}),now).crime,'')
   assert.equal(validate(save({wanted:0}),now).crime,'')
+})
+
+// B1085: a passenger comes back to the same departure, chosen stop and boarding stop.
+test('a bus or coach passenger keeps the departure, the chosen stop and the boarding stop',()=>{
+  const bus={id:'412:493731',dest:8,boarded:1,off:false}
+  assert.deepEqual(decode(encode(snapshot({p,stats,w:{},bus},now)),now).bus,bus)
+  assert.equal(decode(encode(snapshot({p,stats,w:{}},now)),now).bus,null)
+  assert.equal(snapshot({p,stats,w:{game:{},back:p},bus},now).bus,null,'not from inside a room')
+  assert.deepEqual(validBus({id:'1:2',dest:'x',boarded:0,off:1}),{id:'1:2',dest:null,boarded:0,off:false})
+  for(const b of [{id:'x:2',boarded:0},{id:'1:2'},{id:'1:2',boarded:-1},{id:1,boarded:0},'1:2'])assert.equal(validBus(b),null)
 })

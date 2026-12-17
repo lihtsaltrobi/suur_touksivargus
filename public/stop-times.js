@@ -4,6 +4,7 @@
 import {T} from './art.js'
 import {board as departures} from './transit.js'
 import {dayMs,clockText} from './clock.js'
+import {span,realTime} from './coach-rules.js'
 import {G,p,w,town,outside,distance,onFrame,onPrompt,onUi,ask,testApi} from './game.js'
 import {releaseMouse} from './input.js'
 
@@ -11,9 +12,10 @@ const icon={1:'🚌',2:'🚎',4:'🚋',8:'🐌'},kind={1:'Buss',2:'Troll',4:'Tra
 // Real seconds to whole city minutes (a city day is 45 real minutes).
 export const cityMin=s=>Math.max(0,Math.round(s*1000*1440/dayMs))
 const when=s=>{const m=cityMin(s);return m<1?'kohe':m+' min'}
-// B1039: the coach keeps real time like the real trip, so its board shows the wall clock.
-const wall=s=>new Date(Date.now()+s*1000).toTimeString().slice(0,5)
-const eta=(l,s)=>l.mode===8?s<60?'kohe':wall(s):when(s)
+// B1039: the coach keeps real time like the real trip. B1085: so its rows count down in real minutes
+// (the board's clock is the city clock) and the list adds the real time from the server clock.
+const eta=(l,s)=>l.mode===8?s<60?'kohe':span(s):when(s)
+const wall=s=>realTime(town.transit.clock()+s)
 function nearestStop(reach){
   let best=null,near=reach
   for(const t of town.tiles.values())for(const s of t.platforms||[]){const d=distance(s);if(d<near){near=d;best=s}}
@@ -80,7 +82,7 @@ function draw(){
   const s=open,list=lines(s),now=G.minutes
   let html='<h2>'+esc(s.name)+'</h2><style>'+CSS+'</style><div id=peatus lang=et><small>Kell '+clockText(now)+' · ajad on linnakella minutites, ühise sõiduplaani järgi</small>'
   html+=list.map(l=>'<div class=r><b class=l>'+icon[l.mode]+' '+esc(l.ref)+'</b><span>'+kind[l.mode]+' → '+esc(l.to)+'</span><span class=t>'+
-    (l.etas.length?l.etas.slice(0,3).map(e=>l.mode===8?eta(l,e)+' <small>(päris kell · €'+l.fare+')</small>':when(e)+' <small>('+clockText((now+cityMin(e))%1440)+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')
+    (l.etas.length?l.etas.slice(0,3).map(e=>l.mode===8?eta(l,e)+' <small>(päris kell '+wall(e)+' · €'+l.fare+')</small>':when(e)+' <small>('+clockText((now+cityMin(e))%1440)+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')
   if(!list.length)html+='<small>Sellest peatusest ei käi ükski liin läbi.</small>'
   dialog().querySelector('section').innerHTML=html+'</div>'
 }

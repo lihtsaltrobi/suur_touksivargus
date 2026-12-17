@@ -115,6 +115,21 @@ onPrompt(60,()=>{
   const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
   if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to+(bus.r.fare?' · €'+bus.r.fare:''),()=>board(bus))
 })
+// B1085: a reload (above all the update button after a deploy) keeps the passenger on the same
+// departure: resume.js saves seated() and main.js hands it back to reseat(). The vehicle is placed
+// from the shared timetable, so it is found again once the routes are in, if it is still running.
+export const seated=()=>{const v=G.passenger;return v&&!w.game?{id:v.id,dest:v.dest??null,boarded:v.boarded,off:!!v.off}:null}
+let back=null
+export function reseat(b){back={...b,until:performance.now()+15000}}
+// After town.update (100) has the fleet on the shared clock, before the passenger is carried (movement).
+onFrame(108,()=>{
+  if(!back||w.game)return
+  if(!town.transit.network.routes.length&&performance.now()<back.until)return
+  const b=back,v=town.transit.network.routes.length&&town.transit.ride(b.id);back=null
+  if(!v||v.state==='end')return toast('Sõit lõppes vahepeal · jätkad jalgsi')
+  G.passenger=v;v.rider=true;v.boarded=b.boarded;v.dest=b.dest!=null&&b.dest<v.r.stops.length?b.dest:null;v.off=b.off
+  toast('Sõit jätkub · '+v.k.name+' '+v.r.ref+' → '+v.r.to)
+})
 // The snapshot names the vehicle (line:departure) so others draw the rider inside it (sync.js).
 onFrame(225,()=>{p.bus=G.passenger&&!w.game?G.passenger.id:undefined})
 // Line → terminus, the next stop and how many to the chosen one.
@@ -130,7 +145,8 @@ onUi(462,()=>{
 })
 testApi({transit,busride:{
   board,choose,names,hurry,
-  get ride(){const v=G.passenger;return v&&{next:v.next,wait:v.wait,at:at(v),dest:v.dest,off:!!v.off,left:left(v,v.dest),stops:v.r.stops.length,boarded:v.boarded}},
+  seated,reseat,
+  get ride(){const v=G.passenger;return v&&{id:v.id,next:v.next,wait:v.wait,at:at(v),dest:v.dest,off:!!v.off,left:left(v,v.dest),stops:v.r.stops.length,boarded:v.boarded}},
   hud:()=>hud.hidden?'':hud.textContent,
   // Test only: this browser's schedule offset, so two browsers can be moved on alike.
   get skew(){return skew},set skew(s){skew=s},

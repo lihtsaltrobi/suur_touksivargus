@@ -9,9 +9,9 @@ const GUNS=weapons.length,KEY='resume',PLAIN=30*60e3,UPDATE=6*3600e3
 const real=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi
 const count=v=>real(v,0,1e9)?Math.floor(v):null
 // Inside a minigame room the snapshot keeps the city return position the engine restores on exit.
-export function snapshot({p,stats,w,pitch=.126,selected=0},now=Date.now(),update=false){
+export function snapshot({p,stats,w,pitch=.126,selected=0,bus=null},now=Date.now(),update=false){
   const at=w.game&&w.back||p
-  return {v:1,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,money:stats.money,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
+  return {v:1,bus:w.game?null:bus,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,money:stats.money,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
     owned:stats.owned,rounds:stats.rounds,grenades:stats.grenades,drone:stats.drone===true,bombs:stats.bombs||0,debt:stats.debt||0,snack:stats.snack||null,selected}
 }
 // A plain reload resumes within 30 minutes. The update button's reload is honoured for six hours, as long as a tab can
@@ -33,10 +33,17 @@ export function validate(s,now=Date.now()){
   out.crime=out.wanted&&Object.values(crimes).includes(s.crime)?s.crime:''
   const bombs=Number.isInteger(s.bombs)&&s.bombs>=0&&s.bombs<=drone.max?s.bombs:0
   const debt=Number.isInteger(s.debt)&&s.debt>0&&s.debt<=mostDebt?s.debt:0
-  Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,debt,snack:validFood(s.snack)||null,selected:owned.includes(s.selected)?s.selected:0})
+  Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,debt,snack:validFood(s.snack)||null,selected:owned.includes(s.selected)?s.selected:0,bus:validBus(s.bus)})
   // A knockout already respawns at once in main.js, so 0 health is a save that raced it: apply the same respawn rules.
   if(out.health<1)Object.assign(out,{health:100,money:Math.max(0,money-15),wanted:0,crime:'',spawn:true})
   return out
+}
+// B1085: the bus or coach departure a passenger sat in (transit.js vehicleId), their chosen stop,
+// the stop they got on at and a pending E, so a reload puts them back on the same trip.
+const stop=v=>Number.isInteger(v)&&v>=0&&v<1000
+export function validBus(b){
+  if(!b||typeof b!=='object'||typeof b.id!=='string'||!/^\d{1,4}:\d{1,10}$/.test(b.id)||!stop(b.boarded))return null
+  return {id:b.id,dest:stop(b.dest)?b.dest:null,boarded:b.boarded,off:b.off===true}
 }
 export const encode=s=>JSON.stringify(s)
 export function decode(text,now=Date.now()){
@@ -79,8 +86,9 @@ export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
 }
 // Save every 1.5 s, when the tab is hidden and when the page goes away. Riders resume on foot where they were: the
 // ride is parked through the normal shared dismount (awaited by the update button, best effort on a plain reload).
-export function watch({p,stats,w,pitch,weapon,exit,dismount}){
-  const save=()=>{try{if(enabled())store()?.setItem(KEY,encode(snapshot({p,stats,w,pitch:pitch.get(),selected:weapon.get()},Date.now(),updating)))}catch{}}
+// Bus and coach passengers keep their seat instead (bus(), busride.js reseat).
+export function watch({p,stats,w,pitch,weapon,exit,dismount,bus=()=>null}){
+  const save=()=>{try{if(enabled())store()?.setItem(KEY,encode(snapshot({p,stats,w,pitch:pitch.get(),selected:weapon.get(),bus:bus()},Date.now(),updating)))}catch{}}
   const leave=()=>{
     if(!enabled())return
     try{exit()}catch{}

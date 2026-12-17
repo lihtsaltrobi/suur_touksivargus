@@ -7,7 +7,7 @@ import {frameShoulder,measureRoom} from './shoulder.js'
 import {zoomed} from './aim.js'
 import {weather} from './weather.js'
 import {covered} from './shelter-rules.js'
-import {daylightAt,sunWay,sunPower} from './clock.js'
+import {daylightAt,sunWay,sunPower,cityEpoch} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow} from './weapons-play.js'
@@ -85,7 +85,7 @@ export function view(minutes,dt){
   dome.position.set(eye.x,eye.y,eye.z)
   scene.fog.near=w.game?58:14
   scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
-  const time=net.now(),seconds=Math.max(0,time-(net.epoch??time))/1000
+  const time=net.now(),seconds=Math.max(0,time-(net.epoch??cityEpoch))/1000
   // B1055: no snow or rain where the camera is under a roof or inside a building (last frame's camera).
   // B1083: and in the coach's window seat, which sits under the coach's own roof.
   const c=camera.position,sheltered=!!G.cabin||covered(G.solids||G.walls,c.x,c.y,c.z,inside)
