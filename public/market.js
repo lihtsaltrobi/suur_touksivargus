@@ -78,9 +78,8 @@ export function market(t,solid,now=Date.now()){
 }
 
 // host: w, net, toast, stats, ui, world (where bubbles are drawn), height(x,z),
-// release() frees the mouse, offend() reports the theft, show(player id or 'me', i)
-// plays the eating scene.
-export function shopping({w,net,toast,stats,ui,world,height,release,offend,show}){
+// release() frees the mouse, offend() reports the theft, give(i) puts the goods into the hand.
+export function shopping({w,net,toast,stats,ui,world,height,release,offend,give}){
   const shouts=[]
   function shout(i){
     const s=stalls[i],g=group(world,s.x,height(s.x,s.z),s.z)
@@ -89,7 +88,7 @@ export function shopping({w,net,toast,stats,ui,world,height,release,offend,show}
   }
   function finish(r,i,stolen){
     if(r.ok){
-      show('me',i);net.emit({market:[i,stolen?1:0]})
+      give(i);net.emit({market:[i,stolen?1:0]})
       // Reported first, so that the line about the debt is the one that stays on screen.
       if(stolen){shout(i);offend()}
     }
@@ -112,7 +111,6 @@ export function shopping({w,net,toast,stats,ui,world,height,release,offend,show}
     // Another player bought or took something.
     receive(e,by){
       if(!Array.isArray(e)||!goods[e[0]])return
-      show(by,e[0])
       if(e[1]===1&&shouts.length<6)shout(e[0])
     },
     update(){while(shouts.length&&shouts[0].until<net.now())dispose(shouts.shift().g)},

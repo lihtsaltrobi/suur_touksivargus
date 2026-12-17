@@ -2,22 +2,17 @@ import {group,box,orb,cyl,sign} from './art.js'
 import {owns} from './venues.js'
 // B848: Seapraad hapukapsaga, the crew's running joke, built after their photo: a matte black
 // plate, a crackling pork belly block on sauerkraut, five baby potatoes, an orange sauce pool and dill.
-export const dish={name:'Seapraad hapukapsaga',price:9,heal:35,seconds:2.6}
+export const dish={name:'Seapraad hapukapsaga',price:9,heal:35}
 // A giant plate on a plinth in the open middle of Vabaduse väljak (59.4334 N, 24.7437 E).
 export const statue={x:540,z:556,a:.5,r:4.2,h:1.1}
 export const quips=['Legendaarne. Nagu alati.','Krõmps! Seapraad on seapraad.','Kaste jäi taldrikule? Ei jäänud.','Tilli on täpselt õige kogus.','Kartulid olid jälle viis. Alati viis.']
 
-// Pay, heal and pick a line. Changes stats only when the money is there.
+// Pay and pick a line; the plate goes into the hands (snack.js). Changes stats only when the money is there.
 export function serve(stats,roll=Math.random()){
   if(!(stats.money>=dish.price))return {ok:false,text:dish.name+' maksab €'+dish.price}
-  stats.money-=dish.price;stats.health=Math.min(100,stats.health+dish.heal)
+  if(stats.snack)return {ok:false,text:'Söö enne ära, mis käes on · F'}
+  stats.money-=dish.price
   return {ok:true,text:dish.name+' · €'+dish.price+' · '+quips[Math.floor(roll*quips.length)%quips.length]}
-}
-// The eating act: 0–1 how far the fork is up at age seconds, three bites in all.
-export function bite(age){
-  if(!(age>=0&&age<dish.seconds))return 0
-  const u=age/dish.seconds*3%1
-  return Math.sin(Math.PI*Math.min(1,u*1.25))**2
 }
 
 // The same random scatter every time, so each plate (and the statue) looks identical.

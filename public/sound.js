@@ -239,13 +239,14 @@ export function bark(cat=false,metres=0){
   }catch{}
 }
 // Three crunchy bites of crackling: short band-passed noise bursts, a little brighter each time.
-export function munch(){
+// One bite, or a low gulp of a drink.
+export function munch(sip){
   state.munches++
   if(!live())return
   try{
     for(let i=0;i<3;i++){
-      const t=ctx.currentTime+.18+i*.87,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),src=ctx.createBufferSource()
-      filter.type='bandpass';filter.frequency.value=1500+i*400;filter.Q.value=1.5
+      const t=ctx.currentTime+.22+i*(sip?.11:.07),gain=ctx.createGain(),filter=ctx.createBiquadFilter(),src=ctx.createBufferSource()
+      filter.type='bandpass';filter.frequency.value=sip?330-i*45:1500+i*400;filter.Q.value=sip?5:1.5
       envelope(gain.gain,t,.5,.12,.003)
       src.buffer=noise;src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,Math.random()*.7,.14)
     }

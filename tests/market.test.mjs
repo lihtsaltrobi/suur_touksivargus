@@ -17,20 +17,20 @@ test('every stall has its own customer spot on the inside of the ring',()=>{
   }
   assert.equal(nearest(square),undefined)
 })
-test('buying costs the price and restores health up to 100',()=>{
+test('buying costs the price; the health comes from eating',()=>{
   // B1008: a mug of glögi costs what it does on the real square, about €6 to €8.
   assert.equal(goods[0].price,7)
   const stats={money:20,health:70}
-  assert.ok(buy(stats,goods[0]).ok);assert.deepEqual(stats,{money:13,health:90})
-  assert.ok(buy(stats,goods[0]).ok);assert.deepEqual(stats,{money:6,health:100})
-  assert.equal(buy(stats,goods[0]).ok,false);assert.deepEqual(stats,{money:6,health:100})
+  assert.ok(buy(stats,goods[0]).ok);assert.deepEqual(stats,{money:13,health:70})
+  assert.ok(buy(stats,goods[0]).ok);assert.deepEqual(stats,{money:6,health:70})
+  assert.equal(buy(stats,goods[0]).ok,false);assert.deepEqual(stats,{money:6,health:70})
 })
 test('unpaid goods cost twice the price, and until then nobody sells or is robbed again',()=>{
   const stats={money:40,health:50}
-  assert.ok(take(stats,goods[2]).ok);assert.deepEqual(stats,{money:40,health:80,debt:fine(goods[2])})
+  assert.ok(take(stats,goods[2]).ok);assert.deepEqual(stats,{money:40,health:50,debt:fine(goods[2])})
   for(const deal of [buy,take])assert.equal(deal(stats,goods[0]).ok,false)
-  assert.deepEqual(stats,{money:40,health:80,debt:28})
-  assert.ok(settle(stats).ok);assert.deepEqual(stats,{money:12,health:80,debt:0})
+  assert.deepEqual(stats,{money:40,health:50,debt:28})
+  assert.ok(settle(stats).ok);assert.deepEqual(stats,{money:12,health:50,debt:0})
   assert.equal(settle(stats).ok,false);assert.ok(buy(stats,goods[0]).ok)
   const poor={money:1,health:50,debt:6};assert.equal(settle(poor).ok,false);assert.deepEqual(poor,{money:1,health:50,debt:6})
 })

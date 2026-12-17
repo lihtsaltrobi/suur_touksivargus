@@ -10,7 +10,10 @@ const save=(o={},w={wanted:12,crime:'Shooting',fists:true})=>({...snapshot({p,st
 test('a fresh snapshot round-trips with position, heading, pitch, stats and wanted level',()=>{
   const s=decode(encode(save()),now)
   assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,money:321,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
-    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8,selected:2})
+    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8,snack:null,selected:2})
+  // B1069: food that was paid for is still in the hand after a reload.
+  const snack={k:'purks:purks',left:2,b:0},kept=o=>validate({...save(),snack:o},now).snack
+  assert.deepEqual(kept(snack),snack);assert.equal(kept({k:'purks:purks',left:99}),null)
   assert.ok(Math.abs(s.a-(7-2*Math.PI))<1e-9)
 })
 

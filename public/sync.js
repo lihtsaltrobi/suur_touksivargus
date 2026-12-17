@@ -2,7 +2,7 @@
 import {T,group,person,vehicle,crate,sign,dispose} from './art.js'
 import {enclosed,tumble} from './physics.js'
 import {holdGun,raiseArms} from './guns.js'
-import {dish} from './dish.js'
+import {serveHand} from './snack.js'
 import {swim} from './sea.js'
 import {jumpPose} from './jump.js'
 import {fightPose} from './fists.js'
@@ -116,9 +116,7 @@ export function syncActors(dt){
       if(q.aim&&!o.pose)raiseArms(o.body,q.weapon>0)
     }
     copter.hold(o,q);cover.draw(o,q)
-    // A meal in the snapshot starts the eating act, also on an actor that was just rebuilt.
-    const meal=(net.now()-q.meal)/1000
-    if(meal>=0&&meal<dish.seconds&&!o.act&&o.body&&!q.ride)acts.eat(o,G.elapsed-meal)
+    serveHand(o,q)
     acts.play(o,q,G.elapsed)
     slope.pose(o,q)
   }

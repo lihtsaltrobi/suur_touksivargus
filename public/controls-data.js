@@ -72,6 +72,7 @@ export const bindings=[
   {keys:['KeyN'],short:'muusika',group:M,where:'kõikjal',text:'Muusika: chill house, hard rock, klassika või väljas.'},
   {keys:['KeyX'],short:'lahku',group:M,where:'kõikjal',text:'Lahku minimängust, katkesta kulleritöö, linnajooks, poeskäik või kontoritöö.'},
   {keys:['KeyF'],short:'kast',group:M,where:'jalgsi',text:'Võta kast või pane see ette maha. Sihi teisele kastile, et laduda.'},
+  {keys:['KeyF'],group:M,where:'toit käes',text:'Võta amps või lonks. Iga amps annab osa elust või kiirusest, kuni toit on otsas.'},
   {keys:['KeyJ'],short:'kuller',group:M,where:'linnas',text:'Võta kulleritöö, korja ja vii kohale kollase rombi juures.'},
   {keys:['KeyY'],short:'õhuabi',group:M,where:'kui raadio on käes',text:'Kutsu päästekopter.'},
   {keys:['KeyU'],group:M,where:'abistamisülesandel',text:'Loobu ülesandest.'},

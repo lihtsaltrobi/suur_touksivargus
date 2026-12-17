@@ -1,10 +1,11 @@
 // B909: buying at Kalamaja Kribu-Krabu, Purksikunn and Pardiburger. The two shops are
 // rooms (rooms.js enter) with a counter, the kiosk serves on the street. Food heals or
-// speeds up the sprint, the corner shop's groceries go to the pantry (pantry.js).
-import {shops,shopOf,buy,offer,boostUntil,priceOf} from './shop-rules.js'
+// speeds up the sprint as it is eaten from the hand (snack.js), the corner shop's groceries go to the pantry (pantry.js).
+import {shops,shopOf,buy,offer,priceOf} from './shop-rules.js'
 import {fronts,room} from './shop-art.js'
 import {enter} from './rooms.js'
 import {stock} from './pantry.js'
+import {give} from './snack.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,onPrompt,testApi,ask,p,w,stats,net,ui,distance} from './game.js'
@@ -14,11 +15,11 @@ import {releaseMouse} from './input.js'
 function order(s,id){
   const r=buy(stats,s,id)
   if(r.ok){
-    if(r.boost)w.boostUntil=boostUntil(w.boostUntil||0,performance.now(),r.boost)
+    if(r.food)give(r.food)
     if(r.stock)for(const [k,n] of Object.entries(r.stock))stock(k,n)
-    // B1014: what Alma äri hands over clinks, food crunches; a new gun goes straight into the hand.
+    // B1014: what is handed over clinks; a new gun goes straight into the hand.
     if(r.gun!==undefined)G.selected=r.gun
-    if(r.item.heal||r.item.boost||r.item.stock)sound.munch();else sound.clang()
+    sound.clang()
     net.update()
   }
   toast(r.text)

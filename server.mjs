@@ -39,6 +39,7 @@ import {skiing} from './public/ski.js'
 import {robberyLedger} from './public/rob-rules.js'
 import {attacks,validCover} from './public/cover-rules.js'
 import {away,isAway,activity} from './public/away-rules.js'
+import {validFood} from './public/bite-rules.js'
 import {validHeli} from './public/heli-rules.js'
 import {validBoat} from './public/boat-rules.js'
 useElevationCache(elevationPath(process.env))
@@ -239,8 +240,8 @@ sockets.on('connection',s=>{
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
         // B940: dead until the ambulance respawns them (a few seconds), so every client keeps the body down.
         dead:r==='city'&&Number.isFinite(m.pos.dead)&&m.pos.dead>0&&Math.abs(now-m.pos.dead)<30000?m.pos.dead:undefined,
-        // B848: when this player started eating, so the plate shows for everyone in the room.
-        meal:!ride&&Number.isFinite(m.pos.meal)&&Math.abs(now-m.pos.meal)<4000?m.pos.meal:0,carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
+        food:ride?undefined:validFood(m.pos.food), // B1069: what this player holds and how many bites are left
+        carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
       if(r!=='city')s.tx=undefined
       else sendTags(s,p,now)
     }

@@ -31,16 +31,19 @@ export const nearest=p=>stalls.find(s=>Math.hypot(p.x-s.front.x,p.z-s.front.z)<r
 // Goods that were not paid for cost twice the price, and nobody on the market
 // serves the player before that is settled.
 export const fine=good=>good.price*2
-const eat=(stats,good)=>{stats.health=Math.min(100,stats.health+good.heal)}
+// The goods go into the hand and are eaten there (snack.js), one at a time.
+const full={ok:false,text:'Söö enne ära, mis käes on · F'}
 export function buy(stats,good){
   if(stats.debt)return {ok:false,text:'Enne maksa turule võlg €'+stats.debt}
   if(!(stats.money>=good.price))return {ok:false,text:good.name+' maksab €'+good.price}
-  stats.money-=good.price;eat(stats,good)
+  if(stats.snack)return full
+  stats.money-=good.price
   return {ok:true,text:good.name+' · €'+good.price+' · '+good.line}
 }
 export function take(stats,good){
   if(stats.debt)return {ok:false,text:'Müüjad valvavad nüüd sinu järele'}
-  stats.debt=fine(good);eat(stats,good)
+  if(stats.snack)return full
+  stats.debt=fine(good)
   return {ok:true,text:'„Varas!“ Turul sind ei teenindata, kuni maksad €'+stats.debt}
 }
 export function settle(stats){

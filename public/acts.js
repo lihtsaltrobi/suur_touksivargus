@@ -1,14 +1,12 @@
 import {person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint} from './art.js'
 import {enclosed,tumble} from './physics.js'
-import {plate,dish,bite} from './dish.js'
-import {hold} from './market.js'
 import {dress,patrolBlue} from './patrol.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
 // of them out from the usual player snapshots, so they need no extra traffic.
 // Times are in seconds, distances in metres.
-export const lengths={enter:.95,steal:1.75,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4,eat:dish.seconds,treat:dish.seconds}
+export const lengths={enter:.95,steal:1.75,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4}
 const clamp=u=>Math.max(0,Math.min(1,u))
 const smooth=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 const mix=(a,b,u)=>a+(b-a)*u
@@ -100,7 +98,6 @@ export function acting(world){
     const act=o.act
     if(!act)return
     if(act.props)dispose(act.props)
-    if(act.fork)dispose(act.fork)
     if(o.body&&act.rest){o.body.position.copy(act.rest);o.body.userData.joints.body.rotation.x=o.body.userData.joints.body.position.z=0}
     o.act=null
   }
@@ -122,12 +119,6 @@ export function acting(world){
       const {arms}=o.body.userData.joints
       act.props=group(arms[1],0,-.72,-.06);cyl(act.props,mint,0,0,0,.09,.2,.09)
       act.puffs=Array.from({length:5},()=>orb(act.props,mint,0,0,0,.1,.1,.1))
-    }else if(kind==='treat')act.props=hold(o.body.userData.joints.arms[1],o.treat)
-    else if(kind==='eat'){
-      // B848: the plate held level in front of the chest, a fork with a bite in the right hand.
-      const {arms}=o.body.userData.joints
-      act.props=group(o.body,.02,1.04,-.5);plate(act.props,.42)
-      act.fork=group(arms[1],0,-.7,-.04);box(act.fork,0xc9ccd2,0,-.1,0,.02,.22,.02);orb(act.fork,0xa8581c,0,-.22,0,.07,.05,.07)
     }
   }
   function perform(o,q,age){
@@ -162,14 +153,6 @@ export function acting(world){
       for(const [i,leg] of legs.entries()){leg.rotation.x+=.35*down;shins[i].rotation.x-=.5*down}
       for(const arm of arms)arm.rotation.x=1.32
       if(o.load)o.load.position.set(0,mix(.76,.02,down),mix(-.88,-1.1,down))
-    }else if(kind==='treat'){
-      const up=bite(age)
-      arms[1].rotation.set(mix(.9,2.2,up),0,mix(-.2,-.75,up))
-    }else if(kind==='eat'){
-      const up=bite(age)
-      arms[0].rotation.set(1.05,0,.5)
-      arms[1].rotation.set(mix(1.05,2.2,up),0,mix(-.35,-.75,up))
-      o.body.userData.joints.body.rotation.x=-.08*(1-up)
     }else if(kind==='spray'){
       const on=smooth(age,0,.2)*(1-smooth(age,1.2,1.4)),sweep=Math.sin(age*9)
       arms[1].rotation.x=(1.6+.16*Math.cos(age*6))*on
@@ -205,9 +188,6 @@ export function acting(world){
       if(o.act)o.act.source=kind?before:previous.act.source
     },
     spray(o,now){if(o?.body&&!o.pose&&!o.act)start(o,null,'spray',now)},
-    eat(o,now){if(o?.body&&!o.pose)start(o,null,'eat',now)},
-    // B887: something from the Christmas market in the right hand.
-    treat(o,i,now){if(o?.body&&!o.pose&&!o.act){o.treat=i;start(o,null,'treat',now)}},
     // True while the player is still getting in, when the vehicle cannot move yet.
     boarding:(o,now)=>!!o?.act&&['enter','steal','mount'].includes(o.act.kind)&&now-o.act.at<lengths[o.act.kind],
     // Every frame, after the walking animation.

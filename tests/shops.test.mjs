@@ -44,16 +44,16 @@ test('B1067: a burger restaurant and a pasty hut at Balti jaam, off the ways peo
   // No dish is sold in two places under one name.
   const dishes=shops.flatMap(s=>s.menu.map(i=>i.name));assert.equal(new Set(dishes).size,dishes.length)
 })
-test('buying pays once, heals up to 100 and reports boost and stock',()=>{
+test('buying pays once and names the food for the hand or the stock for the pantry',()=>{
   const s=shopOf('purks'),stats={money:10,health:80}
   let r=buy(stats,s,'purks')
-  assert.equal(r.ok,true);assert.deepEqual(stats,{money:3,health:100});assert.equal(r.healed,20)
+  assert.equal(r.ok,true);assert.deepEqual(stats,{money:3,health:80});assert.equal(r.food,'purks:purks')
   r=buy(stats,s,'purks')
-  assert.equal(r.ok,false);assert.deepEqual(stats,{money:3,health:100})
-  r=buy(stats,s,'limps');assert.equal(r.boost,20);assert.equal(stats.money,1)
+  assert.equal(r.ok,false);assert.deepEqual(stats,{money:3,health:80})
+  r=buy(stats,s,'limps');assert.equal(r.food,'purks:limps');assert.equal(stats.money,1)
   r=buy(stats,shopOf('kribu'),'pannkook');assert.equal(r.ok,false)
   stats.money=6;r=buy(stats,shopOf('kribu'),'pannkook')
-  assert.deepEqual(r.stock,{jahu:1,piim:2,munad:1});assert.equal(stats.money,0)
+  assert.deepEqual(r.stock,{jahu:1,piim:2,munad:1});assert.equal(stats.money,0);assert.equal(r.food,null)
   assert.equal(buy(stats,s,'nope').ok,false)
   assert.equal(buy({money:NaN,health:50},s,'friikad').ok,false)
   assert.match(effect(shopOf('part').menu[2]),/\+5 elu · 25 s kiirem/)

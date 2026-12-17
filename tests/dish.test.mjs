@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync} from 'node:fs'
-import {dish,statue,serve,bite,quips} from '../public/dish.js'
+import {dish,statue,serve,quips} from '../public/dish.js'
 import {project,data} from '../server/geo.mjs'
 import {spot} from '../public/venues.js'
 import {inside,distance} from '../public/city.js'
@@ -27,24 +27,13 @@ test('the giant plate stands on open ground in the middle of Vabaduse väljak',a
     if(!manifest.door)assert.ok(Math.hypot(at.x-x,at.z-z)>40,id+' marker too close')
   }
 })
-test('the dish costs money, heals up to full and refuses an empty wallet',()=>{
+test('the dish costs money, waits for the plate in the hands and refuses an empty wallet',()=>{
   const stats={money:20,health:50}
   const a=serve(stats,0)
   assert.ok(a.ok&&a.text.includes(dish.name)&&a.text.includes(quips[0]))
-  assert.deepEqual(stats,{money:20-dish.price,health:50+dish.heal})
-  serve(stats,.99);assert.equal(stats.health,100)
+  assert.deepEqual(stats,{money:20-dish.price,health:50},'the bites give the health')
+  stats.snack={k:'praad',left:1,b:0};assert.ok(!serve(stats,.99).ok);assert.equal(stats.money,20-dish.price)
   const poor={money:dish.price-1,health:10},b=serve(poor)
   assert.ok(!b.ok);assert.deepEqual(poor,{money:dish.price-1,health:10})
   assert.ok(dish.price>=5&&dish.price<=12&&dish.heal>0)
-})
-test('eating raises the fork three times and puts it down at the end',()=>{
-  assert.equal(bite(-1),0);assert.equal(bite(dish.seconds),0);assert.equal(bite(0),0)
-  let peaks=0,last=0,up=false
-  for(let a=0;a<dish.seconds;a+=.01){
-    const b=bite(a);assert.ok(b>=0&&b<=1)
-    if(b>.95&&!up){peaks++;up=true}
-    if(b<.2)up=false
-    last=b
-  }
-  assert.equal(peaks,3);assert.ok(last<.1)
 })

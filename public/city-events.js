@@ -4,13 +4,14 @@ import {hoisting} from './flag.js'
 import {crimes} from './chase.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
-import {G,w,net,stats,ui,town,outside,acts,onSetup,onFrame,onEvent,onPrompt,testApi} from './game.js'
+import {give} from './snack.js'
+import {G,w,net,stats,ui,town,outside,onSetup,onFrame,onEvent,onPrompt,testApi} from './game.js'
 import {releaseMouse} from './input.js'
 import {offend} from './police-play.js'
 
 let market,hermann
 onSetup(()=>{
-  market=shopping({w,net,toast,stats,ui,world:outside,height:town.height,release:releaseMouse,offend:()=>offend(crimes.shoplifting),show(id,i){acts.treat(G.actors.get(id),i,G.elapsed);if(id==='me')sound.munch()}})
+  market=shopping({w,net,toast,stats,ui,world:outside,height:town.height,release:releaseMouse,offend:()=>offend(crimes.shoplifting),give(i){sound.clang();give('turg:'+i)}})
   hermann=hoisting({w,town,toast,world:outside})
   testApi({market,hermann})
 })

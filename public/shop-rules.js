@@ -16,14 +16,15 @@ const pond=frame(92.3,67.2,.121) // the fishing jetty (fish-rules.js); -z is the
 // B1014: Alma äri at the start of Vana-Kalamaja sells gear: gun (index in weapons.js), grenade, armour.
 // hung: the front stands exactly here, on a wall that balta.js builds; stand: the look of a street stand
 // (shop-looks.js) and board: the menu painted on it.
+// look: how food-art.js draws it in the hand.
 // heal: health back; boost: seconds of faster sprint; stock: pantry ingredients (bake-rules.js).
 export const shops=[
   {id:'kribu',name:names.kribu,kind:'Nurgapood',address:'Vabriku 7, Kalamaja',x:-56.95,z:-418.4,a:-2.1,room:true,
     wall:0x2f7d6d,trim:0xf3e6c4,stripes:[0x2f7d6d,0xf3e6c4],bg:'#1f5a4e',fg:'#ffe9a8',line:'Kõik vajalik nurga peal. Ka kilu.',
     menu:[
-      {id:'kilusai',name:'Kiluvõileib',price:3,heal:15},
-      {id:'komm',name:'Kommikott "Kribu"',price:1,heal:5},
-      {id:'kohv',name:'Nurgakohv',price:2,boost:30},
+      {id:'kilusai',name:'Kiluvõileib',price:3,heal:15,look:'sandwich'},
+      {id:'komm',name:'Kommikott "Kribu"',price:1,heal:5,look:'sweets'},
+      {id:'kohv',name:'Nurgakohv',price:2,boost:30,look:'cup'},
       {id:'jahu',name:'Jahu',price:2,stock:{jahu:1}},
       {id:'munad',name:'Munad',price:3,stock:{munad:1}},
       {id:'piim',name:'Piim',price:2,stock:{piim:1}},
@@ -33,17 +34,17 @@ export const shops=[
   {id:'purks',name:names.purks,kind:'Burgeribaar',address:'Kopli 4, Balti jaama juures',x:147.97,z:-322.94,a:2.6,room:true,
     wall:0xc8402c,trim:0xffd54a,stripes:[0xffd54a,0xc8402c],bg:'#7d1d14',fg:'#ffd54a',line:'Purks sisse, nälg välja!',
     menu:[
-      {id:'purks',name:'Purksiburger',price:7,heal:30},
-      {id:'topelt',name:'Topelt-Purks',price:11,heal:50},
-      {id:'friikad',name:'Friikad',price:3,heal:10},
-      {id:'limps',name:'Rabarberilimps',price:2,boost:20},
+      {id:'purks',name:'Purksiburger',price:7,heal:30,look:'burger'},
+      {id:'topelt',name:'Topelt-Purks',price:11,heal:50,look:'double'},
+      {id:'friikad',name:'Friikad',price:3,heal:10,look:'fries'},
+      {id:'limps',name:'Rabarberilimps',price:2,boost:20,look:'soda'},
     ]},
   {id:'part',name:names.part,kind:'Kiosk',address:'Šnelli tiik',...pond.world(-7,-9),a:Math.PI+.121,room:false,
     wall:0xffcc2e,trim:0x2b6fb3,stripes:[0x2b6fb3,0xffffff],bg:'#2b6fb3',fg:'#ffe14a',line:'Prääks! Värske burger tiigi äärest.',
     menu:[
-      {id:'part',name:'Pardiburger',price:8,heal:35},
-      {id:'prääks',name:'Prääksfriikad',price:3,heal:12},
-      {id:'jäätis',name:'Tiigijäätis',price:2,heal:5,boost:25},
+      {id:'part',name:'Pardiburger',price:8,heal:35,look:'burger'},
+      {id:'prääks',name:'Prääksfriikad',price:3,heal:12,look:'fries'},
+      {id:'jäätis',name:'Tiigijäätis',price:2,heal:5,boost:25,look:'icecream'},
     ]},
   {id:'alma',name:names.alma,kind:'Majakraam ja relvad',address:'Vana-Kalamaja tänava algus',x:228.7,z:-326.8,a:2.6,room:true,
     wall:0x3f5a3c,trim:0xe9dcc0,stripes:[0x3f5a3c,0xe9dcc0],bg:'#24361f',fg:'#ffe08a',line:'Naelad, nöör ja natuke tulejõudu.',
@@ -59,20 +60,20 @@ export const shops=[
   {id:'kunn',name:names.kunn,kind:'Burgerirestoran',address:'Balti jaama hoone tiib',...station(48,.5),a:jaam.a,room:true,hung:true,
     wall:0x5a2a78,trim:0xffc83a,stripes:[0xffc83a,0x5a2a78],bg:'#3d1a54',fg:'#ffd54a',line:'Krooni saab iga sööja.',
     menu:[
-      {id:'kroon',name:'Kroonburger',price:9,heal:40},
-      {id:'troon',name:'Troonieine',price:14,heal:65},
-      {id:'kartul',name:'Kuninglikud friikad',price:4,heal:15},
-      {id:'kohv',name:'Rongikohv',price:2,boost:25},
+      {id:'kroon',name:'Kroonburger',price:9,heal:40,look:'burger'},
+      {id:'troon',name:'Troonieine',price:14,heal:65,look:'double'},
+      {id:'kartul',name:'Kuninglikud friikad',price:4,heal:15,look:'fries'},
+      {id:'kohv',name:'Rongikohv',price:2,boost:25,look:'cup'},
     ]},
   // In the yard between the station and the footpath that leads to the waiting pavilion.
   {id:'putka',name:names.putka,kind:'Putka',address:'Balti jaama esine',...station(50,13.5),a:jaam.a+Math.PI/2,room:false,stand:'putka',
     wall:0x2f8f9d,trim:0xf7f1df,stripes:[0xf7f1df,0x2f8f9d],bg:'#c8452f',fg:'#fff6dc',line:'Kuum! Puhu enne, kui hammustad.',
     board:'LIHAGA €4 · JUUSTUGA €4 · TEE €1',
     menu:[
-      {id:'liha',name:'Tšeburekk lihaga',price:4,heal:22},
-      {id:'juust',name:'Tšeburekk juustuga',price:4,heal:18},
-      {id:'suur',name:'Reisija tšeburekk',price:6,heal:33},
-      {id:'tee',name:'Tee klaasis',price:1,boost:15},
+      {id:'liha',name:'Tšeburekk lihaga',price:4,heal:22,look:'pasty'},
+      {id:'juust',name:'Tšeburekk juustuga',price:4,heal:18,look:'pasty'},
+      {id:'suur',name:'Reisija tšeburekk',price:6,heal:33,look:'pasty'},
+      {id:'tee',name:'Tee klaasis',price:1,boost:15,look:'glass'},
     ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)
@@ -99,11 +100,13 @@ export function offer(stats,i){
   if(i.gun!==undefined&&stats.owned?.includes(i.gun)){
     const g=weapons[i.gun];return {...base,rounds:true,name:g.name+' · '+g.pack+' padrunit',price:g.packPrice,effect:'sul on '+(i.gun?stats.rounds[i.gun]:stats.ammo)}
   }
+  if(stats.snack&&(i.heal||i.boost))return {...base,why:'Käes on veel toit · F'}
   if(i.armour&&(stats.armour||0)>=maxArmour)return {...base,why:'Vest on juba terve'}
   if(i.grenade&&stats.grenades>=grenade.max)return {...base,why:'Rohkem granaate vööle ei mahu'}
   return base
 }
-// Pays and heals in stats; the caller applies boost and stock. Nothing changes without the money.
+// Pays; the caller puts food (its key in foods.js) into the hand and stock into the pantry. Health and
+// speed come from the bites (bite-rules.js). Nothing changes without the money.
 export function buy(stats,s,id){
   const i=itemOf(s,id)
   if(!i)return {ok:false,text:'Seda siin ei müüda'}
@@ -122,7 +125,6 @@ export function buy(stats,s,id){
     stats.armour=Math.min(maxArmour,(stats.armour||0)+i.armour)
     return {ok:true,item:i,text:s.name+' · '+i.name+' · €'+cost+' · kaitse '+stats.armour}
   }
-  const before=stats.health
-  if(i.heal)stats.health=Math.min(100,stats.health+i.heal)
-  return {ok:true,item:i,healed:stats.health-before,boost:i.boost||0,stock:i.stock||null,text:s.name+' · '+i.name+' · €'+cost+(effect(i)?' · '+effect(i):'')}
+  const food=i.heal||i.boost?s.id+':'+i.id:null
+  return {ok:true,item:i,food,stock:i.stock||null,text:s.name+' · '+i.name+' · €'+cost+(food?' · söö F-iga':' · '+effect(i))}
 }
