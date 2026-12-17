@@ -98,6 +98,11 @@ const vergeIndex=JSON.parse(readFileSync(new URL('./verges.json',import.meta.url
 const verges=await open(new URL('./verges.bin',import.meta.url))
 const addressIndex=JSON.parse(readFileSync(new URL('./addresses.json',import.meta.url)))
 const addresses=await open(new URL('./addresses.bin',import.meta.url))
+// Where a tile lies: a single archive in the overlap, halfway through the 10–11 km band.
+function archived(i,j){
+  const key=i+','+j,extra=beltIndex[key]&&(!index[key]||Math.hypot(i,j)*300>=10500)
+  return extra?[beltIndex[key],belt]:index[key]&&[index[key],cities]
+}
 async function cityTile([offset,size],file=cities){
   const buffer=Buffer.alloc(size)
   let pos=0
@@ -171,10 +176,8 @@ export async function data(type,i,j){
   })
   if(type==='tile'){
     const key=i+','+j
-    // Pick a single archive in the overlap, halfway through the 10–11 km band.
-    const extra=beltIndex[key]&&(!index[key]||Math.hypot(x,z)>=10500)
-    const entry=extra?beltIndex[key]:index[key]
-    const tile=entry?await cityTile(entry,extra?belt:cities):{ways:roads.filter(near).map(r=>({...r}))}
+    const entry=archived(i,j)
+    const tile=entry?await cityTile(...entry):{ways:roads.filter(near).map(r=>({...r}))}
     if(!entry&&!tile.ways.length){
       const cell=highways.get(Math.round(i/10)+','+Math.round(j/10))
       tile.ways=(cell||[]).filter(near).map(w=>({...w,line:w.line.slice()}))
@@ -197,6 +200,15 @@ export async function data(type,i,j){
     tile.stops=platforms.get(i+','+j)||[]
     return tile
   }
+  // B1016: the car streets of the 7×7 tiles around, for planning a way that keeps to one-way streets.
+  if(type==='roads')return once('roads'+[i,j],async()=>{
+    const found=new Map()
+    for(let u=i-3;u<=i+3;u++)for(let v=j-3;v<=j+3;v++){
+      const entry=archived(u,v)
+      if(entry)for(const w of direct((await cityTile(...entry)).ways.filter(w=>w.width>=4)))found.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),[w.width,w.oneway?1:0,...w.line.flat()])
+    }
+    return gzipSync(JSON.stringify([...found.values()]))
+  })
   const key=i+','+j
   const gridAt=()=>(elevation??=elevationCache()).get(key,()=>heights(bbox,get))
     .catch(()=>slopeGrids[key]||null)

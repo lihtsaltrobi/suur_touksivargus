@@ -2,6 +2,7 @@
 // The search is in trip-rules.js, the known places in spots.js, the hooks in city-trip.js.
 import {network,wayTo,follow,find,distanceText,steps,stepped,unpack} from './trip-rules.js'
 import {kinds,spots} from './spots.js'
+import {graph} from './taxi.js'
 
 // Asked for before the first tiles, which can hold every connection for half a minute. It is
 // 400 kB and stays plain text until the map or a route needs it.
@@ -39,11 +40,31 @@ export function trips({w,town,plugins,toast,center}){
     }).catch(e=>{console.warn('Country map:',e);failed=performance.now()+15000}).finally(()=>{loading=null})
   }
   // Streets in the loaded tiles are exact; the country's roads lead on from there.
-  const ways=()=>[...town.tiles.values()].flatMap(t=>t.ways)
-  const loaded=([x,z])=>!!town.current(x,z)?.ways.length
+  // B1016: the car streets of about a kilometre around come along for planning, because the legal way
+  // round a one-way street often leaves the loaded tiles.
+  let wide={ways:[]},asked=''
+  function widen(at){
+    const i=Math.round(at.x/300),j=Math.round(at.z/300)
+    if(Math.max(Math.abs(i-wide.i),Math.abs(j-wide.j))<2||asked===i+'/'+j)return
+    asked=i+'/'+j
+    fetch('/roads/'+asked).then(r=>r.ok?r.json():[]).then(list=>{
+      wide={i,j,ways:list.map(([width,one,...flat])=>({width,oneway:!!one,line:flat.flatMap((v,k)=>k%2?[]:[[v,flat[k+1]]])}))}
+      if(!goal||w.taxi?.riding)return
+      route();w.taxi?.set(goal.x,goal.z,center())
+    }).catch(()=>{asked=''})
+  }
+  const within=([x,z])=>wide.ways.length>0&&Math.max(Math.abs(x/300-wide.i),Math.abs(z/300-wide.j))<3.3
+  // Joined into one graph, which is kept until a tile's streets change.
+  let made
+  function ways(){
+    const parts=[...[...town.tiles.values()].map(t=>t.ways),wide.ways]
+    if(made?.parts.length!==parts.length||parts.some((q,i)=>q!==made.parts[i]))made={parts,graph:graph(parts.flat())}
+    return made.graph
+  }
+  const loaded=([x,z])=>!!town.current(x,z)?.ways.length||within([x,z])
   const way=(from,to)=>wayTo({streets:ways(),net,loaded},{x:from.x,z:from.z},to)
   function route(){
-    const at=center();planned={x:at.x,z:at.z};lost=0;track=null;ferry=partial=false
+    const at=center();widen(at);planned={x:at.x,z:at.z};lost=0;track=null;ferry=partial=false
     const r=way(at,goal)
     if(r?.wait)load()
     if(!r?.points){partial=true;return}

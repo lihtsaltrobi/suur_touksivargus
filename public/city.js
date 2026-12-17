@@ -1,7 +1,7 @@
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {vergeDetails} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
-import {clearance,travelSpeed,sidestep,patience} from './spacing.js'
+import {clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
 import {pistes} from './slopes.js'
@@ -426,9 +426,9 @@ function roads(t,heightAt,stolen,fallen,walls){
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
           let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=5,320,speed),planned=-1
-          let held=0,last=null,honkAt=0,aside=0,lane=null,seen=0,dt=0
+          let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,seen=0,dt=0
           const bump=car.bump={x:0,z:0}
-          const calm=patience(5+Math.abs(seed)%7)
+          const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
           const rec=walk&&t.walkers.at(-1)
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
           if(walk)Object.assign(rec,{route:time=>path?path.at(time-held+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
@@ -453,11 +453,15 @@ function roads(t,heightAt,stolen,fallen,walls){
             }
             if(!walk&&last!==null){
               dt=Math.max(0,time-last)
-              const gap=clearance(actor.position,actor.rotation.y,type==='Van',obstacles,calm.pushing(time))
+              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,type==='Van',obstacles,calm.pushing(time))
               calm.stand(time,dt,gap)
-              const to=lane?sidestep(lane,actor.rotation.y,obstacles):0
-              aside+=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
+              const round=lane&&around.aim(dt,lane,yaw,aside,gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead))
+              const to=round??(lane?sidestep(lane,yaw,obstacles):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
+              aside+=drift
               car.speed=travelSpeed(car.speed,dt,gap)
+              // Pulling out round something it nearly touches: a crawl while it turns out.
+              if(round!==null&&Math.abs(to-aside)>.3)car.speed=Math.max(car.speed,around.on.ride?.5:.2)
+              turn+=((dt&&Math.abs(to-aside)>.05?Math.max(-.4,Math.min(.4,drift/dt/Math.max(car.speed,3)*(car.speed>.1?1:0))):0)-turn)*Math.min(1,dt*5)
               // Shot tyres (B872) hold the car to a limp.
               if(car.tyres)car.speed=Math.min(car.speed,speed*tyreEffect(car.tyres).speed)
               held+=dt*(1-car.speed/speed)
@@ -474,7 +478,7 @@ function roads(t,heightAt,stolen,fallen,walls){
             const clock=time-held
             let {x:X,z:Z,heading,gone}=path.at(clock+offset/speed)
             if(!walk){
-              lane={x:X,y:actor.position.y,z:Z}
+              lane={x:X,y:actor.position.y,z:Z,a:heading+Math.PI}
               // Pulled over to the right of the heading for oncoming traffic.
               X-=Math.cos(heading)*aside;Z+=Math.sin(heading)*aside
               // B1001: out of the way of a bus or tram that is on it or about to be: gently in view, at once
@@ -492,7 +496,7 @@ function roads(t,heightAt,stolen,fallen,walls){
               seen=time;actor.position.set(X+5e5,-60,Z);return
             }
             seen=time
-            actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI
+            actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
             if(walk)actor.userData.animate(((clock*speed+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
           })
           // Every other walker shares its pavement with an animal closer to the walls.
@@ -560,7 +564,14 @@ export function city(root,plugins){
   const heightAt=(x,z)=>current(x,z)?.height(x,z)||0
   // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
-  const walls={version:0,left:0,turn:()=>walls.left-->0,along(legs){
+  const walls={version:0,left:0,turn:()=>walls.left-->0,
+  // B1016: whether a car can drive side metres to the right of a lane point for so many metres ahead.
+  free({x,z},yaw,side,ahead){
+    const dx=-Math.sin(yaw),dz=-Math.cos(yaw),at=(f,s)=>[x+dx*f-dz*s,z+dz*f+dx*s]
+    const hit=walls.along([{from:at(-3,side),to:at(ahead,side),width:0}])
+    for(let f=-3;f<=ahead;f+=1.2)for(const s of [-.9,.9])if(hit(...at(f,side+s)))return false
+    return true
+  },along(legs){
     let [minX,maxX,minZ,maxZ]=[Infinity,-Infinity,Infinity,-Infinity]
     for(const {from,to,width} of legs)for(const [x,z] of [from,to]){
       const r=width/2+4;minX=Math.min(minX,x-r);maxX=Math.max(maxX,x+r);minZ=Math.min(minZ,z-r);maxZ=Math.max(maxZ,z+r)

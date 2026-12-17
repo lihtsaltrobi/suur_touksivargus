@@ -155,3 +155,22 @@ test('a held-up taxi waits for people, passes a stopped car, and is never stuck 
   assert.equal(unstick(100,walker,true),'wait')
   assert.equal(unstick(100,null,true),'wait')
 })
+
+test('B1016: a route keeps to one-way streets, also round the block, unless nothing else leads there',()=>{
+  // The long side of a block is one-way east; the way back goes round by the other three sides.
+  const one={line:[[0,0],[200,0]],width:7,oneway:true},rest={line:[[200,0],[200,80],[0,80],[0,0]],width:7}
+  assert.deepEqual(plan([one,rest],{x:20,z:1},{x:180,z:1}).points,[[20,0],[180,0]])
+  const back=plan([one,rest],{x:180,z:1},{x:20,z:1})
+  assert.deepEqual(back.points,[[180,0],[200,0],[200,80],[0,80],[0,0],[20,0]]);assert.equal(back.length,20+80+200+80+20)
+  // A one-way street alone: better against it than no way at all.
+  assert.equal(plan([one],{x:180,z:1},{x:20,z:1}).length,160)
+  // A divided road: the pin by the far carriageway is reached on this one, not by going round its end.
+  const far={line:[[200,-9],[0,-9]],width:7,oneway:true},ends=[{line:[[200,0],[200,-9]],width:7},{line:[[0,-9],[0,0]],width:7}]
+  assert.ok(plan([one,far,...ends],{x:20,z:1},{x:150,z:-6}).length<135)
+})
+
+test('B1016: the ordered taxi sets off where the legal way to the pickup is short',()=>{
+  // A one-way street east past the pickup: the taxi comes from the west end, though the east end is as near.
+  const g=graph([{line:[[0,0],[100,0],[250,0],[400,0],[500,0]],width:7,oneway:true}]),n=depot(g,250,2)
+  assert.ok(n.x<250);assert.equal(plan(g,n,{x:250,z:2}).length,250-n.x)
+})

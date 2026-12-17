@@ -70,3 +70,25 @@ test('a car held up by crossing traffic pushes on in the end, but never past a p
   for(;time<40;time+=.5){const moving=time%2<1;calm.stand(time,.5,moving?3:0)}
   assert.ok(!calm.pushing(time))
 })
+test('B1016: a car held up by something standing drives round it on the free side and back into its lane',async()=>{
+  const {detour,clearance:room,travelSpeed}=await import('../public/spacing.js')
+  // Along -z (yaw 0): right is +x. One car per run, against what stands in its lane.
+  const run=(others,free=()=>true)=>{
+    const round=detour(4);let z=0,aside=0,v=7,most=0,least=0,back=null,close=Infinity
+    for(let t=0;t<60;t+=.05){
+      const at={x:aside,y:0,z},gap=room(at,0,false,others),to=round.aim(.05,{x:0,y:0,z},0,aside,gap,[...others,{...at,ride:true,flow:true}],free)
+      aside+=Math.max(-.09,Math.min(.09,(to??0)-aside));v=travelSpeed(v,.05,gap);if(to!==null&&Math.abs(to-aside)>.3)v=Math.max(v,.5)
+      z-=v*.05;most=Math.max(most,aside);least=Math.min(least,aside)
+      for(const o of others)if(Math.abs(o.z-z)<3.5)close=Math.min(close,Math.abs(o.x-aside)/(o.ride?1:1.3))
+      if(z<-80){back=t;break}
+    }
+    return {most,least,back,close}
+  }
+  const parked={x:.2,y:0,z:-40,a:0,ride:true}
+  const left=run([parked]);assert.ok(left.back&&left.least<-2&&left.most<.1&&left.close>1.6,JSON.stringify(left))
+  // Somebody stands in the other lane: by the kerb instead. Walls on both sides: it waits.
+  const right=run([parked,{x:-2.4,y:0,z:-46,a:0,ride:true}]);assert.ok(right.back&&right.most>2&&right.close>1.6,JSON.stringify(right))
+  assert.equal(run([parked],()=>false).back,null)
+  // Two in a row are passed in one go.
+  assert.ok(run([parked,{...parked,z:-47}]).back)
+})

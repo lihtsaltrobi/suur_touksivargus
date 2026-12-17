@@ -22,12 +22,13 @@ test('every town can be reached from the office and back, and only islands need 
     assert.equal(a.ferry,['Kuressaare','Kärdla'].includes(name),name)
   }
 })
-test('a way against a one-way street is only taken when the way round is far longer',()=>{
+test('B1016: a way against a one-way street is only taken where there is no other road',()=>{
   // A one-way road 0 → 1 of 1 km, and a two-way detour 1 → 2 → 0 of 2.4 km.
   const roads=c=>[[c,1,0,1,0,0,1000,0],[c,0,1,2,1000,0,0,1000],[c,0,2,0,1000,1000,-1000,-1000]],n=small(roads(0))
   assert.equal(Math.round(roadRoute(n,{x:100,z:0},{x:900,z:0}).metres),800)
   assert.ok(roadRoute(n,{x:900,z:0},{x:100,z:0}).metres>2400,'a trunk road is never driven backwards')
-  assert.equal(Math.round(roadRoute(small(roads(2)),{x:900,z:0},{x:100,z:0}).metres),800)
+  assert.ok(roadRoute(small(roads(2)),{x:900,z:0},{x:100,z:0}).metres>2400)
+  assert.equal(Math.round(roadRoute(small(roads(2).slice(0,1)),{x:900,z:0},{x:100,z:0}).metres),800)
   assert.equal(access(n,500,-30)[0].d,30);assert.equal(roadRoute(small([]),office,office),null)
 })
 test('progress runs along the route, reports how far off it is and survives a jump',()=>{

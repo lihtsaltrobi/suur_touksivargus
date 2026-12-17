@@ -5,9 +5,8 @@ import {plan} from './taxi.js'
 
 // Trunk, primary, secondary, tertiary, ferry: how much longer a metre feels.
 export const weights=[1,1.05,1.12,1.3,3]
-// Nobody in the game keeps to one-way streets. The way may run against one for a bit when
-// the legal way round is much longer, but hardly ever on a trunk road.
-const against=e=>e.one?e.c?1.6:6:1
+// B1016: the way keeps to one-way streets. It runs against one only where no other road leads there.
+const against=e=>e.one?50:1
 const cell=2000
 export const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 
@@ -110,7 +109,7 @@ const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function wayTo({streets,net,loaded},at,goal){
   if(loaded([goal.x,goal.z])){
     const r=plan(streets,at,goal)
-    if(r&&r.points.length>1&&gap(r.end,goal)<150&&r.length<gap(at,goal)*2+500)return {points:r.points,metres:r.length,ferry:false}
+    if(r&&r.points.length>1&&gap(r.end,goal)<150&&r.length<gap(at,goal)*2.5+1000)return {points:r.points,metres:r.length,ferry:false}
   }
   if(!net)return {wait:true}
   const r=roadRoute(net,at,goal)
@@ -120,7 +119,7 @@ export function wayTo({streets,net,loaded},at,goal){
   // Over the loaded streets up to where the long way leaves them.
   if(n>1){
     const join={x:points[n-1][0],z:points[n-1][1]},near=plan(streets,at,join)
-    if(near&&near.points.length>1&&gap(near.end,join)<30&&near.length<gap(at,join)*1.8+400)points=[...near.points,...points.slice(n)]
+    if(near&&near.points.length>1&&gap(near.end,join)<30&&near.length<gap(at,join)*2.5+800)points=[...near.points,...points.slice(n)]
   }
   return {points,metres:size(points),ferry:r.ferry}
 }

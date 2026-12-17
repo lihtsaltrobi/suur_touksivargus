@@ -16,14 +16,14 @@ export function graph(ways,minWidth=4){
     if(!nodes.has(k))nodes.set(k,{k,x,z,links:[]})
     return nodes.get(k)
   }
-  for(const {line,width} of ways){
+  for(const {line,width,oneway} of ways){
     if(!(width>=minWidth))continue
     for(let i=1;i<line.length;i++){
       const a=node(line[i-1]),b=node(line[i])
       if(a===b||seen.has(a.k+'|'+b.k)||seen.has(b.k+'|'+a.k))continue
       seen.add(a.k+'|'+b.k)
       const len=Math.hypot(b.x-a.x,b.z-a.z)
-      a.links.push({to:b,len});b.links.push({to:a,len});segments.push({a,b,len})
+      a.links.push({to:b,len,one:!!oneway});b.links.push({to:a,len,one:!!oneway,wrong:!!oneway});segments.push({a,b,len,oneway:!!oneway})
     }
   }
   return {nodes,segments}
@@ -31,14 +31,20 @@ export function graph(ways,minWidth=4){
 // The closest point on any street, with how far along its segment it lies.
 export function nearest({segments},x,z){
   let best=null
+  for(const q of streetPoints(segments,x,z))if(!best||q.d<best.d)best=q
+  return best
+}
+function* streetPoints(segments,x,z){
   for(const s of segments){
     const dx=s.b.x-s.a.x,dz=s.b.z-s.a.z
     const f=Math.max(0,Math.min(1,((x-s.a.x)*dx+(z-s.a.z)*dz)/(s.len*s.len)))
     const X=s.a.x+dx*f,Z=s.a.z+dz*f,d=Math.hypot(x-X,z-Z)
-    if(!best||d<best.d)best={s,f,x:X,z:Z,d}
+    yield {s,f,x:X,z:Z,d}
   }
-  return best
 }
+// B1016: a metre against a one-way street feels like this many, so it is driven only where no legal
+// way exists on the loaded streets.
+const against=50
 // Shortest drive along the streets between the street points nearest to two
 // positions. Returns the centre line as [x,z] points and its length, or null
 // when there are no streets or the two points are not connected.
@@ -46,8 +52,9 @@ export function plan(ways,from,to){
   const g=ways.segments?ways:graph(ways)
   const s=nearest(g,from.x,from.z),e=nearest(g,to.x,to.z)
   if(!s||!e)return null
-  const end=[e.x,e.z]
-  if(s.s===e.s)return {points:[[s.x,s.z],end],length:Math.hypot(e.x-s.x,e.z-s.z),end:e}
+  // Beside a one-way street the other carriageway, or a street round the corner, may be the better end.
+  const ends=e.s.oneway?[...streetPoints(g.segments,to.x,to.z)].filter(q=>q.d<=e.d+12):[e]
+  const along=(q,f)=>Math.abs(q.f-f)*q.s.len*(q.s.oneway&&f<q.f?against:1)
   const dist=new Map(),prev=new Map(),heap=[]
   const push=(n,d,from)=>{
     if(d>=(dist.get(n)??Infinity))return
@@ -72,21 +79,29 @@ export function plan(ways,from,to){
     }
     return top
   }
-  push(s.s.a,s.f*s.s.len,null);push(s.s.b,(1-s.f)*s.s.len,null)
-  // The goal sits partway along its segment, reached from either end.
-  const goal=new Map([[e.s.a,e.f*e.s.len],[e.s.b,(1-e.f)*e.s.len]])
-  let best=Infinity,last=null
+  push(s.s.a,along(s,0),null);push(s.s.b,along(s,1),null)
+  // The goal sits partway along its segment, reached from either end, or straight from the start.
+  const goal=new Map();let best=Infinity,last=null,end=null
+  for(const q of ends){
+    const more=(q.d-e.d)*2
+    for(const [n,f] of [[q.s.a,0],[q.s.b,1]]){
+      const cost=along({s:q.s,f},q.f)+more
+      if(cost<(goal.get(n)?.cost??Infinity))goal.set(n,{cost,q})
+    }
+    if(q.s===s.s&&along(s,q.f)+more<best){best=along(s,q.f)+more;end=q}
+  }
   while(heap.length){
     const [d,n]=pop()
     if(d>dist.get(n)||d>=best)continue
-    if(goal.has(n)&&d+goal.get(n)<best){best=d+goal.get(n);last=n}
-    for(const {to,len} of n.links)push(to,d+len,n)
+    if(goal.has(n)&&d+goal.get(n).cost<best){best=d+goal.get(n).cost;last=n;end=goal.get(n).q}
+    for(const {to,len,wrong} of n.links)push(to,d+len*(wrong?against:1),n)
   }
-  if(!last)return null
-  const points=[end]
-  for(let n=last;n;n=prev.get(n))points.unshift([n.x,n.z])
-  points.unshift([s.x,s.z])
-  return {points:points.filter((q,i)=>!i||Math.hypot(q[0]-points[i-1][0],q[1]-points[i-1][1])>.05),length:best,end:e}
+  if(!end)return null
+  const line=[[end.x,end.z]]
+  for(let n=last;n;n=prev.get(n))line.unshift([n.x,n.z])
+  line.unshift([s.x,s.z])
+  const points=line.filter((q,i)=>!i||i===1&&line.length===2||Math.hypot(q[0]-line[i-1][0],q[1]-line[i-1][1])>.05)
+  return {points,length:points.reduce((m,q,i)=>i?m+Math.hypot(q[0]-points[i-1][0],q[1]-points[i-1][1]):0,0),end}
 }
 // The same line moved to the right-hand lane. Corners are mitred, and a
 // dead-end turnaround keeps the lane of the street it came from.
@@ -153,13 +168,24 @@ export function room(path,d,obstacles,{aside=0,reach=30,y,ghost=false}={}){
 // Speed after dt: the ride's pace at most, speeding up gently, braking at 5 m/s² so it stops
 // half a metre short of what is ahead.
 export const speedTo=(v,dt,pace,gap)=>Math.max(0,Math.min(pace,v+4*dt,Math.sqrt(10*Math.max(0,gap-.5)),Math.max(0,gap-.5)/Math.max(dt,1e-3)))
-// A held-up taxi waits for people always. Behind a vehicle it pulls out past it after 6 s when
-// the other lane is clear, and after 20 s drives through it, so it is never stuck for good.
-export const unstick=(held,by,clear)=>!by?.ride?'wait':held>20?'ghost':held>6&&clear?'pass':'wait'
+// A held-up taxi waits for people always. Behind a vehicle it pulls out past it after 5 s on a side that
+// is clear (the other lane or the kerb, B1016), and after 20 s drives through it, so it is never stuck.
+export const unstick=(held,by,clear)=>!by?.ride?'wait':held>20?'ghost':held>5&&clear?'pass':'wait'
 
 // Where an ordered taxi sets off: a street corner some way from the pickup,
 // so it is seen arriving through traffic. Falls back to the pickup itself.
 export function depot(g,x,z){
+  // B1016: a corner with a short legal way to the pickup, found by searching back from it.
+  const s=nearest(g,x,z),dist=new Map(),open=new Map()
+  if(s){open.set(s.s.a,s.f*s.s.len);if(!s.s.oneway)open.set(s.s.b,(1-s.f)*s.s.len)}
+  while(open.size&&dist.size<600){
+    const [n,d]=[...open].reduce((u,v)=>v[1]<u[1]?v:u)
+    open.delete(n);dist.set(n,d)
+    if(d<350)for(const {to,len,one,wrong} of n.links)if((!one||wrong)&&!dist.has(to)&&d+len<(open.get(to)??Infinity))open.set(to,d+len)
+  }
+  let near=null,off=Infinity
+  for(const [n,d] of dist)if(d<400&&Math.hypot(n.x-x,n.z-z)>50&&Math.abs(d-150)<off){near=n;off=Math.abs(d-150)}
+  if(near)return near
   let best=null,score=Infinity
   for(const n of g.nodes.values()){
     const d=Math.hypot(n.x-x,n.z-z),s=Math.abs(d-110)
@@ -247,11 +273,17 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     if(passing&&((passing.x-q.x)*q.dx+(passing.z-q.z)*q.dz<-5.5||Math.hypot(passing.x-q.x,passing.z-q.z)>40)&&look(0).gap>10){passing=null;out=0}
     aside+=Math.max(-1.5*dt,Math.min(1.5*dt,out-aside))
     // Pulling out round a car it nearly touches: a crawl until it is clear of its side.
-    v=speedTo(v,dt,passing&&aside<1.9?.4:Math.min(pace(done,path.length-done),Math.abs(out-aside)>.3?4:cruise),r.gap)
+    v=speedTo(v,dt,passing&&Math.abs(aside)<1.9?.4:Math.min(pace(done,path.length-done),Math.abs(out-aside)>.3?4:cruise),r.gap)
     done=Math.min(path.length,done+v*dt)
     held=v<.3?held+dt:0;by=r.by
-    const act=unstick(held,by,held>6&&!passing&&by?.ride&&look(3,list.filter(o=>o!==by),40).gap>39)
-    if(act==='pass'){passing=by;out=3}
+    // Past it through the other lane, with a look at who is coming, or else along the kerb.
+    let way=0
+    if(held>5&&!passing&&by?.ride){
+      const others=list.filter(o=>o!==by),open=(o,far)=>look(o,others,far).gap>=far&&!(api.walled&&[4,8,12,16].some(s=>{const t=path.at(done+s);return api.walled(t.x+t.dz*o,t.z-t.dx*o)}))
+      way=open(3,r.gap+16)?3:open(-2.4,r.gap+12)?-2.4:0
+    }
+    const act=unstick(held,by,way)
+    if(act==='pass'){passing=by;out=way}
     if(act==='ghost'){ghostTo=done+2.3+r.gap+9;held=0}
   }
   function getOut(note,full){
@@ -279,6 +311,8 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     // B976: the coming or waiting taxi as traffic sees it (town.update in main.js).
     get solid(){return car?[{x:car.position.x,y:car.position.y,z:car.position.z,a:car.rotation.y,ride:true,flow:true}]:[]},
     around:null,
+    // B1016: whether a car's side would touch a wall at (x,z), from taxi-road.js.
+    walled:null,
     // For the browser check: speed, held seconds, passing, driving through, what is ahead.
     get state(){return {v,aside,held,passing:!!passing,ghost:done<ghostTo,by:by&&{x:by.x,z:by.z,ride:!!by.ride},done,length:path?.length}},
     spot:d=>path&&at(d),
@@ -351,8 +385,8 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
         return false
       }
       car.position.set(q.x,floor(q.x,q.z)+.08,q.z);car.rotation.y=Math.atan2(-q.dx,-q.dz)
-      // The player standing in its way near the pickup: it stops there.
-      if(phase==='come'&&(done>=path.length||by===p&&v<.5&&path.length-done<15)){phase='wait';timer=0;toast('Your taxi is here · E to get in')}
+      // Somebody standing in its way near the pickup: it stops there.
+      if(phase==='come'&&(done>=path.length||by&&!by.ride&&v<.5&&path.length-done<15)){phase='wait';timer=0;toast('Your taxi is here · E to get in')}
       if(phase==='wait'){
         if(away(car.position)<4)api.board()
         else if(timer>60||away(car.position)>200){clear();toast('The taxi left without you')}

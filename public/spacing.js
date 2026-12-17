@@ -67,3 +67,42 @@ export function separate(p,q,blocked,sign=1){
   else if(!blocked(x,p.z))p.x=x
   else if(!blocked(p.x,z))p.z=z
 }
+
+// B1016: a car held up for `wait` seconds by something that does not move drives round it and back into
+// its lane. Offsets are metres to the right of the lane, like sidestep's. free(side,ahead): no wall there.
+export function detour(wait){
+  let past=null,side=0,stood=0,since=0,tries=0
+  return {
+    get on(){return past},
+    // lane: where the car would be in its lane; aside: how far it is from there; gap: clearance().
+    // Returns the offset to steer for, or null when the lane is fine.
+    aim(dt,lane,yaw,aside,gap,obstacles,free){
+      const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+      const seen=p=>{const x=p.x-lane.x,z=p.z-lane.z;return {p,along:x*dx+z*dz,right:z*dx-x*dz}}
+      stood=gap<.15?stood+dt:0
+      if(!past&&stood<wait)return null
+      const near=obstacles.filter(p=>Math.abs(p.x-lane.x)<32&&Math.abs(p.z-lane.z)<32&&Math.abs(p.y-lane.y)<1.65).map(seen)
+        .filter(q=>Math.hypot(q.along,q.right-aside)>.6) // not the car itself
+      // Whoever waits right behind in the same lane is no hindrance.
+      const clear=(to,from,ahead,but)=>near.every(q=>q.p===but||q.along<from||q.along>ahead||q.along<0&&Math.abs(q.right-aside)<1.5||Math.abs(q.right-to)>(q.p.ride?2:1.45))
+      if(past){
+        const q=seen(past);since+=dt
+        // In a bend the lane swings towards what is being passed, so the room is kept from there.
+        if(q.along>-3&&q.along<12)side=Math.max(-5.5,Math.min(5.5,q.right+past.room))
+        if((q.along<-5.5||Math.abs(q.along)>30||since>25)&&clear(0,-4,10)||since>40)past=null
+        return past&&side
+      }
+      const by=near.filter(q=>q.along>0&&q.along<10&&Math.abs(q.right-aside)<2).sort((a,b)=>a.along-b.along)[0]
+      stood=wait-1 // look again in a second when there is no room
+      if(!by){tries=0;return null}
+      const room=by.p.ride?2.4:1.9,far=Math.max(6,16-3*tries++)
+      // The middle of the road first, with a look at who is coming, then the kerb side.
+      for(const [to,ahead] of [[by.right-room,by.along+far],[by.right+room,by.along+Math.min(9,far)]]){
+        if(Math.abs(to)>4.8||!clear(to,-6,ahead,by.p)||!free(to,by.along+6))continue
+        past={x:by.p.x,y:by.p.y,z:by.p.z,ride:!!by.p.ride,room:to-by.right};side=to;since=stood=tries=0
+        return side
+      }
+      return null
+    }
+  }
+}

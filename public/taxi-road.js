@@ -1,11 +1,13 @@
 // B976: what the ordered taxi (taxi.js) keeps clear of: traffic, buses and trams, parked cars,
 // other players and their cars, walkers, officers, and the player until they get in.
-import {G,w,p,town,cab,onSetup} from './game.js'
+import {G,w,p,town,cab,onSetup,floor} from './game.js'
+import {inside} from './city.js'
 
 const cars=new Set(['Car','Sport','SUV','Estate','Van'])
 // A scooter or a bike is passed like a person, a car by its box.
 const shape=(q,type,a)=>cars.has(type)?{x:q.x,y:q.y,z:q.z,a,type,ride:true}:{x:q.x,y:q.y,z:q.z}
 onSetup(()=>{
+  cab.walled=(x,z)=>{const y=floor(x,z);return G.walls.some(b=>b.h>y+.6&&!(b.base>y+2)&&inside(b,x,z,1))}
   cab.around=()=>{
     const list=[]
     for(const t of town.tiles.values()){
