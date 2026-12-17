@@ -8,8 +8,8 @@ import {toast,busted} from './hud.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
 import {G,onFrame,testApi,onEvent,p,stats,w,net,town,outside,seats,copter,onSetup,distance,floor,roof,down,cover,witness,deed} from './game.js'
 import {dress,flash} from './patrol.js'
-import {officerDrop} from './pickups.js'
-import {dismount} from './rides.js'
+import {officerDown} from './officers.js'
+import {dismount} from './dismount.js'
 import {damage,placeBody} from './wounds.js'
 import {track,remote} from './interp.js'
 // Other players' chases, as the chased client reports them a few times a
@@ -125,13 +125,12 @@ export function hitOfficer(hit,mine,knock,power=1){
     return
   }
   const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3}
-  placeBody(body);net.emit({body});officerDrop(hit)
+  placeBody(body);net.emit({body});officerDown(hit)
   dispose(hit);G.officers=G.officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
   if(mine){stats.money+=3;deed('officer')}
   if(!G.officers.length)policeReturn=G.elapsed+6
 }
 let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0
-export const nearestOfficer=()=>G.officers.reduce((best,o)=>!best||distance(o.position)<distance(best.position)?o:best,null)
 // After a chase the officers calm down and walk back to the station and the
 // squad van drives there. They vanish at the station or once out of sight.
 let leaving=[]

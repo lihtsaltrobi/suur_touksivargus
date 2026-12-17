@@ -9,6 +9,7 @@ import * as sound from './sound.js'
 import {weapons,grenade} from './weapons.js'
 import {G,p,w,net,stats,town,copter,outside,down,onSetup,onFrame,onUi,onPrompt,ask,testApi,distance} from './game.js'
 import {spawnSquad,hitOfficer} from './police-play.js'
+import {onOfficerDown} from './officers.js'
 
 const taken=new Map(),drops=new Map(),shown=new Map(),spots=new Map()
 let near=[],scan=0,luck
@@ -103,6 +104,7 @@ export function officerDrop(o){
   const {x,y,z}=o.position
   if(kind)net.send({pos:p,pickup:{drop:{kind,x,y,z}}})
 }
+onOfficerDown(officerDrop)
 // The HUD line under the weapon: armour, the guns owned with the one in hand marked.
 function gear(){
   const el=document.getElementById('gear')

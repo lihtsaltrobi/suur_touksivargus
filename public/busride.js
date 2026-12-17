@@ -7,7 +7,7 @@ import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,dis
 import {trip,start,running,point,departuresAt,headway} from './transit.js'
 import * as transit from './transit.js'
 import {toast} from './hud.js'
-import {releaseMouse} from './input.js'
+import {releaseMouse} from './pointer.js'
 
 let hud=null,list=null,fade=null
 // The street under a stop the data left unnamed.

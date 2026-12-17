@@ -7,9 +7,10 @@ import {turn} from './ride-look.js'
 import {G,onSetup,onFrame,onUi,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {highest,armed,gun,shoot} from './weapons-play.js'
 import {attack,blow} from './melee.js'
+import {locked,releaseMouse,onRelease} from './pointer.js'
+export {locked,releaseMouse}
 const {keys}=G
 
-export const locked=()=>document.pointerLockElement===canvas
 export const mouseHint=document.querySelector('#mouseHint')
 let drag=null,fallback,everLocked=false
 export function updateHint(){
@@ -22,11 +23,7 @@ export function lockFailed(){
   if(everLocked)updateHint()
   else useDrag()
 }
-export function releaseMouse(){
-  drag=null;G.aimHeld=G.fireHeld=false
-  keys.clear()
-  if(locked())document.exitPointerLock()
-}
+onRelease(()=>{drag=null})
 export function look(dx,dy){
   if(copter.flying)return copter.look(-dx*.004,dy*.004)
   const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*G.zoom

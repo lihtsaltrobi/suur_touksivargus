@@ -18,10 +18,11 @@ import {wheelSpots} from './tyres.js'
 import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol} from './police-play.js'
-import {releaseMouse} from './input.js'
+import {releaseMouse} from './pointer.js'
 import {workshop} from './jobs.js'
 import {cars} from './parody-names.js'
 import {alight} from './busride.js'
+import {onDismount} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
 const {parked,blocks,chases,reactions}=G
 
@@ -99,6 +100,7 @@ export function dismount(crash=false,water=false){
   }
   net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Try dismounting again')})
 }
+onDismount(dismount)
 // The train, or the ski bus from a slope, to any station or ski slope (ui.train lists both).
 export function travel(stop){
   releaseMouse()

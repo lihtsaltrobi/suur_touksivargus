@@ -8,9 +8,9 @@ import {soak} from './pickup-rules.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
 import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
-import {dismount} from './rides.js'
+import {dismount} from './dismount.js'
 import {took} from './hitfx.js'
-import {nearestOfficer} from './police-play.js'
+import {nearestOfficer} from './officers.js'
 
 export function damage(amount,by,source='Environment',head=false){
   if(!(amount>0)||p.dead>0||p.away&&!w.game||by!=null&&!w.game&&(cover.on||G.rescue))return
