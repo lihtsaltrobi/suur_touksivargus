@@ -122,7 +122,7 @@ function smash({k,x,z,a,v}){
   if(d<sight){fly(q,a,v);scatter(q,a,v)}
   hide(q)
   const {made,glass}=things[k]
-  if(made==='metal')sound.clang(d*.8)
+  if(made==='metal'||made==='tin')sound.clang(d*.8)
   if(glass)sound.shatter(d*.8)
   if(d<24)sound.thud(Math.min(9,3+v*.3)-d*.3)
 }
@@ -133,10 +133,14 @@ export function knock(q,speed,angle,dt){
   if(hurt(q,energy(kg,speed)+(car?lean(vehicles[type].power)*dt:0))>0)return
   // Hit off the middle of the bumper, it leaves to that side.
   const side=((q.x-p.x)*Math.cos(angle)-(q.z-p.z)*Math.sin(angle))/vehicles[type].r
-  const round=n=>Math.round(n*100)/100
-  const e={k:q.kind,x:round(q.x),z:round(q.z),a:round(angle-Math.max(-1,Math.min(1,side))*.5),v:round(Math.max(speed,1.5))}
-  smash(e);net.emit({broke:e})
+  fell(q,angle-Math.max(-1,Math.min(1,side))*.5,speed)
   return car?onward(kg,speed,q.kind):undefined
+}
+// Breaks a thing for everyone and sends it off that way. Angles as for people: 0 looks along -z.
+export function fell(q,angle,speed){
+  const round=n=>Math.round(n*100)/100
+  const e={k:q.kind,x:round(q.x),z:round(q.z),a:round(angle),v:round(Math.max(speed,1.5))}
+  smash(e);net.emit({broke:e})
 }
 onEvent(122,e=>{
   const b=e.broke

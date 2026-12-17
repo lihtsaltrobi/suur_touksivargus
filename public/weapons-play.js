@@ -20,6 +20,7 @@ import {G,onFrame,onKey,onEvent,share,testApi,p,stats,w,net,town,scene,outside,u
 import {dismount} from './dismount.js'
 import {allOfficers,hitOfficer,offend} from './police-play.js'
 import {landed} from './hitfx.js'
+import {shot as hitThings,blown} from './blows.js'
 import {damage,placeBody} from './wounds.js'
 import {recharge} from './pop-rules.js'
 import {covered} from './cover-rules.js'
@@ -96,7 +97,7 @@ export function shoot(){
   }
   G.heat+=(heatUp(G.heat)-G.heat)*g.heat
   trace(rays,g.tone)
-  if(!w.game)for(const ray of rays)shootTyre(ray)
+  if(!w.game)hitThings(rays.filter(ray=>!shootTyre(ray)),index) // B1398
   // One message per player hit. The first one also carries the traces.
   const struck=[...hits].filter(([q])=>q.id!=null),shot={trace:rays[0],w:index}
   if(rays.length>1)shot.traces=rays.slice(1)
@@ -126,9 +127,13 @@ export function shootTyre(ray){
     const hit=wheelHit(target.v,ray)
     if(hit&&!(best?.t<=hit.t))best={...target,...hit}
   }
-  if(!best)return
-  const {wheel,player,ride,car,bus}=best,bit=1<<wheel
-  sound.pop(distance(best.v))
+  if(!best)return false
+  flatten(best)
+  return true
+}
+function flatten({v,wheel,player,ride,car,bus}){
+  const bit=1<<wheel
+  sound.pop(distance(v))
   if(player){net.emit({tyre:{to:player.id,wheel}});return toast('Tyre · '+w.name(player.id))}
   if(ride){
     if(!(ride.tyres&bit))net.change({['ride:'+ride.id]:{...ride,tyres:(ride.tyres||0)|bit}})
@@ -190,6 +195,7 @@ export function blast([x,y,z],by){
     return hurt&&lineOfSight(at,q,G.walls)?hurt:0
   }
   wreck.burst(at,p,G.elapsed)
+  blown(at,blastDamage,by===net.id,q=>lineOfSight(at,q,G.walls)) // B1398: things and vehicles
   const own=by===net.id,hurtBy=p.chill||down()||G.rescue?0:reach(p)
   if(own){
     offend(crimes.explosion)
@@ -198,8 +204,7 @@ export function blast([x,y,z],by){
     for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker,false,at)
   }
   if(!hurtBy)return
-  // Bodywork takes half of the blast and a dent.
-  if(enclosed(p.ride))p.wear=Math.min(3,(p.wear||0)+1)
+  // Bodywork takes half of the blast.
   damage(enclosed(p.ride)?Math.ceil(hurtBy/2):hurtBy,own?null:by,'Granaat')
 }
 // A shot walker goes down where they stand: everyone gets the body and the
@@ -225,6 +230,7 @@ export function fuelBlast({x,y,z,id},by){
     if(enclosed(p.ride)){p.wear=3;p.speed=0;toast('Wrecked · E to get out')}
     else if(p.ride)dismount(true)
   }
+  blown({x,y,z},harm,mine) // B1398
   const amount=harm(d)
   if(amount&&(mine||!p.chill)&&!down()){
     if(!p.ride&&d<blastReach*.7)p.fall=net.now()

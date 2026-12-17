@@ -1,9 +1,12 @@
 // B1384: the light things of the street give way to a car.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {things,thing,stand,keep,clear,restore,same,weight,energy,lean,hurt,onward,flight,pose} from '../public/thing-rules.js'
+import {things,thing,stand,keep,clear,restore,same,weight,energy,lean,hurt,onward,flight,pose,hulls,takes,force,felt,worn,firm,wearAfter,health,crossing,nearest} from '../public/thing-rules.js'
 import {post} from '../public/props-rules.js'
 import {vehicles,drive} from '../public/physics.js'
+import {crashWear} from '../public/crash.js'
+import {weapons,blastDamage} from '../public/weapons.js'
+import {moves} from '../public/fists.js'
 
 const road=(q,speed,throttle=0,type='Car')=>{
   const p={ride:type,x:0,y:0,z:0,a:0,speed},walls=[...q.solids]
@@ -57,4 +60,40 @@ test('a piece flies forward, stays above the ground and comes to rest lying down
     assert.ok(Math.abs(halves*2%2)===(tall?1:0),'lies flat: '+halves)
     if(speed===14)assert.ok(last>8,'out of the way')
   }
+})
+
+test('B1398: every thing and vehicle is in the one table, with a material the table knows',()=>{
+  assert.deepEqual(Object.keys(hulls).sort(),Object.keys(vehicles).sort())
+  for(const q of [...Object.values(things),...Object.values(hulls)]){
+    assert.ok(q.holds>0&&q.name&&takes[q.made],q.name)
+    for(const by of Object.keys(force))assert.ok(takes[q.made][by]>=0,q.made+' '+by)
+  }
+})
+test('B1398: fists do nothing to a post or a car, break a bench and tip a bin over',()=>{
+  const kicks=kind=>Math.ceil(things[kind].holds/felt(kind,'fist',moves.kick.damage))
+  assert.equal(felt('lamp','fist',100),0);assert.equal(worn('Car','fist',100),0)
+  assert.ok(kicks('bin')>=2&&kicks('bin')<=5);assert.ok(kicks('bench')>kicks('bin')&&kicks('bench')<=12)
+})
+test('B1398: a car stands about a pack of bullets, a scooter a few, a van more',()=>{
+  const shots=type=>Math.ceil(3/worn(type,'bullet',weapons[0].damage))
+  assert.ok(shots('Car')>=20&&shots('Car')<=40);assert.ok(shots('Bolt')<=8);assert.ok(shots('Van')>shots('Car')&&shots('Sport')<shots('Car'))
+})
+test('B1398: a grenade breaks a sign further off than a lamp post and dents a car by distance',()=>{
+  const far=kind=>{let d=0;while(d<9&&felt(kind,'blast',blastDamage(d))>=things[kind].holds)d+=.1;return d}
+  assert.ok(far('sign')>far('lamp')&&far('lamp')>2&&far('sign')<7)
+  const at=d=>worn('Car','blast',blastDamage(d));assert.ok(at(0)<3&&at(0)>at(2)&&at(2)>at(5)&&at(5)>0&&at(7)===0)
+})
+test('B1398: a crash hurts a sturdy vehicle less and the ordinary car as before',()=>{
+  assert.equal(firm('Car'),1);assert.ok(firm('SUV')>1&&firm('Van')>1&&firm('Sport')<1)
+  assert.equal(crashWear(.5,15,firm('Car')),crashWear(.5,15));assert.ok(crashWear(0,15,firm('SUV'))<crashWear(0,15))
+})
+test('B1398: health is what is left, wear never passes 3',()=>{
+  const q={kind:'bench'};assert.equal(health(q),100);hurt(q,things.bench.holds/2);assert.equal(health(q),50)
+  assert.equal(health({wear:1.5},'Car'),50);assert.equal(wearAfter(2.9,1),3);assert.equal(wearAfter(undefined,.126),.13)
+})
+test('B1398: a shot meets a turned box and passes beside and above it',()=>{
+  const a=Math.PI/2,b={x:0,z:-10,w:2,d:4,h:1.5,c:Math.cos(a),s:Math.sin(a)}
+  const t=crossing(b,0,[0,1,0,0,1,-20],0);assert.ok(Math.abs(t-.45)<1e-9)
+  assert.equal(crossing(b,0,[0,2,0,0,2,-20]),Infinity);assert.equal(crossing(b,0,[3,1,0,3,1,-20]),Infinity)
+  const n=nearest(b,1.5,0);assert.ok(Math.abs(n.x-1.5)<1e-9&&Math.abs(n.z+9)<1e-9)
 })

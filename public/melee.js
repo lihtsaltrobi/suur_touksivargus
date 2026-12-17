@@ -9,6 +9,7 @@ import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
 import {damage} from './wounds.js'
 import {landed,fxLevel} from './hitfx.js'
+import {bash} from './blows.js'
 const {keys,reactions}=G
 
 // B794: fists in the city. A strike shows at once, lands after its wind-up,
@@ -65,6 +66,7 @@ export function land(kind){
   }else{
     const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
     if(walker){offend(crimes.assault);deed('npc');return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
+    bash(kind) // B1398
   }
   // B881: a special that met no player or passer-by is still used up on the server.
   if(kind===special.kind)net.send({pos:p,strike:{id:-1,k:kind}})

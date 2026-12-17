@@ -1,15 +1,47 @@
 // B1384, B1398: what the things of the street are made of. Every lamp post, sign, bench and bin has a weight and
 // a blow it can take, in kilojoules. A car of 1300 kg carries 10 kJ at 14 km/h and 125 kJ at 50 km/h, so it drives
-// on through all of them; a house or a tree has no entry here and stands still.
+// on through all of them; a house or a tree has no entry here and stands still. Crashes (things.js, rides.js),
+// fists, bullets and blasts (blows.js) all read this one table.
 // No drawing in this file, so the tests can use it (things.js does the drawing).
+import {vehicles} from './motion.js'
+
 export const things={
   lamp:{name:'Laternapost',kg:90,holds:10,made:'metal',glass:true},
   sign:{name:'Tänavasilt',kg:25,holds:3,made:'metal'},
   stop:{name:'Peatuse post',kg:35,holds:4,made:'metal'},
   shelter:{name:'Ootekoda',kg:420,holds:24,made:'glass',glass:true,apart:true},
   bench:{name:'Pink',kg:60,holds:5,made:'wood',apart:true},
-  bin:{name:'Prügikast',kg:30,holds:3,made:'metal',litter:true}
+  bin:{name:'Prügikast',kg:30,holds:3,made:'tin',litter:true}
 }
+// B1398: the vehicles in the same terms. Their weight is in motion.js, size is width by length in metres. holds is
+// what makes a wreck of one that stood whole; damage (wear, 0 to 3) is the share of it that has been used up.
+export const hulls={
+  Bolt:{name:'Tõukeratas',holds:6,made:'body',size:[.6,1.3],high:1.2},
+  Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
+  Car:{name:'Auto',holds:30,made:'body',size:[1.95,4.5],high:1.45},
+  Sport:{name:'Sportauto',holds:27,made:'body',size:[1.98,4.5],high:1.2},
+  Estate:{name:'Universaal',holds:35,made:'body',size:[1.9,4.7],high:1.5},
+  SUV:{name:'Maastur',holds:56,made:'body',size:[2,4.7],high:1.85},
+  Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2}
+}
+// What works on what: the share of a blow that each material feels, 0 for nothing at all. A crash is felt in full.
+export const takes={
+  metal:{fist:0,bullet:.6,blast:1},   // posts: no use hitting them
+  tin:{fist:3,bullet:1,blast:1},      // a few kicks tip a bin over
+  wood:{fist:3,bullet:1,blast:1.2},
+  glass:{fist:8,bullet:6,blast:2},
+  body:{fist:0,bullet:2,blast:1}      // thin sheet with an engine behind it
+}
+// How many kilojoules a blow carries, from the damage it would do to a person.
+export const force={fist:.012,bullet:.02,blast:.28}
+export const spec=kind=>things[kind]||hulls[kind]
+export const felt=(kind,by,damage)=>Math.max(0,damage)*force[by]*takes[spec(kind).made][by]
+// Wear added to a vehicle. firm: how well it stands a crash next to the ordinary car, which B920 is measured for:
+// a heavier one hits harder, so only strength for its weight counts.
+export const worn=(type,by,damage)=>3*felt(type,by,damage)/hulls[type].holds
+export const firm=type=>hulls[type].holds/weight(type,vehicles[type])/(hulls.Car.holds/vehicles.Car.mass)
+export const wearAfter=(wear,more)=>Math.min(3,Math.round(((wear||0)+more)*100)/100)
+export const health=(q,kind=q.kind)=>Math.round(100*(hulls[kind]?1-(q.wear||0)/3:(q.left??things[kind].holds)/things[kind].holds))
 // Seconds until the city has put a new one in its place.
 export const mended=4*60
 
@@ -37,6 +69,24 @@ export function restore(q){
     list.version=(list.version||0)+1
   }
   delete q.left
+}
+// Where along a shot [x,y,z,X,Y,Z] (0 to 1) it enters an upright box from height base to b.h, or Infinity.
+export function crossing(b,base,[x,y,z,X,Y,Z],pad=.04){
+  const local=(u,v)=>[(u-b.x)*b.c-(v-b.z)*b.s,(v-b.z)*b.c+(u-b.x)*b.s],[ax,az]=local(x,z),[bx,bz]=local(X,Z)
+  let t0=0,t1=1
+  for(const [from,to,min,max] of [[ax,bx,-b.w/2-pad,b.w/2+pad],[az,bz,-b.d/2-pad,b.d/2+pad],[y,Y,base,b.h]]){
+    const d=to-from
+    if(Math.abs(d)<1e-9){if(from<min||from>max)return Infinity;continue}
+    const a=(min-from)/d,c=(max-from)/d
+    t0=Math.max(t0,Math.min(a,c));t1=Math.min(t1,Math.max(a,c))
+    if(t0>t1)return Infinity
+  }
+  return t0
+}
+// The point of the box nearest to x,z: what a fist can reach of it.
+export function nearest(b,x,z){
+  const dx=x-b.x,dz=z-b.z,u=Math.max(-b.w/2,Math.min(b.w/2,dx*b.c-dz*b.s)),v=Math.max(-b.d/2,Math.min(b.d/2,dz*b.c+dx*b.s))
+  return {x:b.x+u*b.c+v*b.s,z:b.z-u*b.s+v*b.c}
 }
 export const same=(q,k,x,z)=>q.kind===k&&Math.hypot(q.x-x,q.z-z)<1.5
 

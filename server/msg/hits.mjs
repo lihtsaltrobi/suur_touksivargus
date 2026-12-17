@@ -88,8 +88,8 @@ export const hits={
   // Shots, hits, grenades and the like: they end peace on both sides, a parry sets the
   // Nokauthaak chance, and a valid event goes to everyone.
   event(m,{p,id,now,raw,c,w}){
-    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.boom||m.event.tyre)){
-      const victim=m.event.hit??m.event.droneHit?.id??m.event.tyre?.to
+    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.boom||m.event.tyre||m.event.dent)){
+      const victim=m.event.hit??m.event.droneHit?.id??m.event.tyre?.to??m.event.dent?.to
       const target=victim!==undefined&&victim!==null&&[...w.peers.values()].find(q=>q.id===victim&&q.room==='city')
       if(p.chill||target?.chill)return true
       if(p.changing)p.changing=0

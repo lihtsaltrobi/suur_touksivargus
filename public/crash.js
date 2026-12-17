@@ -39,6 +39,7 @@ export function dent(normal){
   return Math.min(3,3*x**1.5)
 }
 // New wear after a hit, kept to two decimals for the wire; exactly 3 when wrecked.
-export const crashWear=(previous,normal)=>Math.min(3,Math.round(((previous||0)+dent(normal))*100)/100)
+// firm (thing-rules.js) is 1 for the ordinary car, more for one that stands more.
+export const crashWear=(previous,normal,firm=1)=>Math.min(3,Math.round(((previous||0)+dent(normal)/firm)*100)/100)
 // How far a rider thrown off a two-wheeler travels at this speed.
 export const throwDistance=speed=>Math.min(throwCap,throwTime*Math.max(0,speed||0))

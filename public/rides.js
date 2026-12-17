@@ -18,6 +18,7 @@ import {wheelSpots} from './tyres.js'
 import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock} from './things.js'
+import {hulls,firm} from './thing-rules.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol} from './police-play.js'
 import {releaseMouse} from './pointer.js'
 import {workshop} from './jobs.js'
@@ -212,7 +213,7 @@ export function ride(dt,forward,steer,brake){
     if(!enclosed(p.ride))dismount(true)
     else{
       const previous=p.wear||0
-      p.wear=crashWear(previous,impact)
+      p.wear=crashWear(previous,impact,firm(p.ride))
       if(!w.game&&previous<3&&p.wear===3){
         const {x,y,z}=p
         wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}});deed('wreck')
@@ -223,7 +224,7 @@ export function ride(dt,forward,steer,brake){
   }
 }
 // Footprints of the vehicles, width by length in metres, for a walker to bump into.
-export const footprint={Bolt:[.6,1.3],Moto:[.8,2.1],Van:[2,4.9],Car:[1.95,4.5],Sport:[1.98,4.5],SUV:[2,4.7],Estate:[1.9,4.7]}
+export const footprint=Object.fromEntries(Object.entries(hulls).map(([type,h])=>[type,h.size])) // B1398
 // Boxes of the vehicles a walking player can bump into: parked rides, nearby
 // traffic and whatever other players are driving.
 export function vehicleSolids(){
