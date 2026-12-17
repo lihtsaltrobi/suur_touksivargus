@@ -16,6 +16,9 @@ import {holding} from './resume.js'
 import {G,onFrame,onKey,ask,onPrompt,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
 import {aiming,highest} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
+import {damage} from './wounds.js'
+import {fallDamage} from './fall-rules.js'
+import {now} from './season.js'
 const {keys,actors,chases,reactions}=G
 
 export const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
@@ -167,7 +170,13 @@ export function move(dt){
   // Stick to floors that drop away faster than one frame of gravity (slopes, kerbs), so sprint+jump works downhill.
   G.grounded=p.y<=y||G.grounded&&G.vy<=0&&p.y<y+.25
   if(G.grounded){
-    if(G.vy< -12&&!water&&!w.game&&!p.ride&&!p.carry)p.fall=net.now()
+    if(G.vy< -12&&!water&&!w.game&&!p.ride&&!p.carry){
+      p.fall=net.now()
+      // B1009: a hard landing costs health; snow on open ground (not a roof) softens it.
+      const ground=now.season==='winter'&&y<=floor(p.x,p.z)+.1?'snow':'hard'
+      const harm=fallDamage(G.vy,ground)
+      if(harm)damage(harm,null,'Kukkumine')
+    }
     G.vy=0;p.y=y;G.air=0
   }else G.air+=dt
   // Inside Toompuiestee 35 the slab above each open floor is a ceiling (B910: street level and the 3rd floor).
