@@ -10,3 +10,5 @@ export const cars={Car:'K채rbes 1.4',Estate:'Kombi-Kalle',Van:'Pakipunn',SUV:'P�
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger'}
 // Spare names for the next shops, so new ones stay in the same voice.
 export const spare=['Sprotisahver','S천천rikusaar','T천uksitankla','Kilukarbi Kohvik','R채imeraudtee','Kringliklubi']
+// B903: pension sellers on the street; made-up funds, no real fund or bank.
+export const pensions={porsas:'Pensionip천rsas',kiik:'Kindla Kiiktooli Fond',kuld:'Kuldsete Aastate Kassa'}
