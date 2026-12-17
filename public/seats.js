@@ -18,6 +18,9 @@ export const layouts={
   Moto:{seats:[[0,.45]],y:.02,scale:1,side:1,back:1.4},
   // B1393: on the carrier of a bicycle; nobody fits on a board.
   Bike:{seats:[[0,.56]],y:-.03,scale:1,side:1,back:1.3},
+  // B1448: in the box of a cargo bike; behind the driver of a quad.
+  Cargo:{seats:[[0,-.58]],y:0,scale:.92,side:1,back:1.7},
+  Quad:{seats:[[0,.62]],y:-.02,scale:1,side:1.1,back:1.6},
   Skate:{seats:[],y:0,scale:1,side:1,back:1},
   Solo:{seats:[],y:0,scale:1,side:1,back:1},
   Bolt:{seats:[[0,.38]],y:.23,scale:1,side:.9,back:1.1,pose:'Bolt'},

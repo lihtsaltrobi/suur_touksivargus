@@ -15,7 +15,7 @@ import {G,onFrame,onSetup,testApi,p,w,scene,camera,floor} from './game.js'
 
 const most=280,live=[],spare=[],paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3()
 const colours=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,new T.Color(v.color)]))
-const single={Moto:[0,.75],Bolt:[0,.6]},seen=new Map(),total={}
+const single={Moto:[0,.75],Bolt:[0,.6],Quad:[.46,.75]},seen=new Map(),total={}
 let mesh=null,fade=null
 onSetup(()=>{
   const geo=new T.PlaneGeometry(1,1);fade=new T.InstancedBufferAttribute(new Float32Array(most),1).setUsage(T.DynamicDrawUsage);geo.setAttribute('fade',fade)

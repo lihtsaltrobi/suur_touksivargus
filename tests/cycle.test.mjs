@@ -13,7 +13,7 @@ import {validState} from '../server/state.mjs'
 const close=(a,b,by=1e-6,note)=>assert.ok(Math.abs(a-b)<by,`${note||''} ${a} ${b}`)
 test('B1393: bicycles and boards stand among the scooters, the same for everyone',()=>{
   const n={};for(let i=0;i<4000;i++){const x=i*7.3,z=i*-3.1,q=parkedAs(x,z);assert.deepEqual(q,parkedAs(x,z));n[q.type]=(n[q.type]||0)+1;if(q.type!=='Bolt')assert.ok(paints[q.type].includes(q.color))}
-  assert.ok(n.Bolt>2300&&n.Bike>600&&n.Bike<1000&&n.Skate>250&&n.Solo>100,JSON.stringify(n))
+  assert.ok(n.Bolt>2300&&n.Bike>500&&n.Bike<1000&&n.Cargo>90&&n.Cargo<250&&n.Skate>250&&n.Solo>100,JSON.stringify(n))
 })
 test('some of the street folk ride, most walk',()=>{
   const list=Array.from({length:400},(_,i)=>mount(i)).filter(Boolean),of=type=>list.filter(q=>q.type===type)
@@ -55,6 +55,6 @@ test('each has a model of its size whose wheels can turn, the cranks of a bicycl
     const o=vehicle(new T.Group(),type,paints[type][0]),size=new T.Box3().setFromObject(o).getSize(new T.Vector3()),[w,l]=hulls[type].size
     assert.ok(Math.abs(size.z-l)<.15&&size.x<w+.12&&Math.abs(size.y-hulls[type].high)<.15,type+' '+size.toArray())
     let parts=[];o.traverse(m=>{if(m.isMesh)parts=m.geometry.userData.pieces||[]})
-    assert.equal(parts.length,{Bike:3,Skate:0,Solo:1}[type]);assert.equal(parts.filter(q=>q.tell).length,type==='Bike'?1:0)
+    assert.equal(parts.length,{Bike:3,Cargo:3,Skate:0,Solo:1}[type]);assert.equal(parts.filter(q=>q.tell).length,['Bike','Cargo'].includes(type)?1:0)
   }
 })

@@ -14,16 +14,19 @@ export function settle({body,legs,shins,arms,forearms},q){
     arms[i].rotation.set(q.arms[0],0,side*q.arms[2]);forearms[i].rotation.set(q.arms[1],0,0)
   }
 }
-const kept=new WeakMap()
+const kept=new WeakMap(),heading=o=>{let a=0;for(let q=o;q?.parent;q=q.parent)a+=q.rotation.y;return a}
 // How far the cranks have turned (close by exactly as parts.js shows them) and the kicks of a skateboarder.
 function state(o,model,type,speed,time){
-  const s=kept.get(o)||{turn:0,push:9,v:0,at:time};kept.set(o,s)
+  const s=kept.get(o)||{turn:0,push:9,v:0,at:time,a:heading(o),bend:0};kept.set(o,s)
   const dt=Math.min(.1,Math.max(0,time-s.at));s.at=time
   s.turn=model.userData.turned??s.turn-speed*dt/crank.radius;s.push+=dt
   // One kicks off again while the board is slow or picking up speed.
   if(type==='Skate'&&s.push>1.3&&speed>.3&&speed>s.v-.05&&(speed<3.6||speed>s.v+.1))s.push=0
   s.v+=(speed-s.v)*Math.min(1,dt*6)
-  return {turn:s.turn,push:s.push,time,speed}
+  // B1448: how far a quad rider leans into the bend, from the turning of the vehicle itself.
+  const a=heading(o);if(dt>0){const by=Math.atan2(Math.sin(a-s.a),Math.cos(a-s.a))/dt;s.bend+=(Math.max(-.32,Math.min(.32,by*speed/14))-s.bend)*Math.min(1,dt*5)}
+  s.a=a
+  return {turn:s.turn,push:s.push,time,speed,bend:s.bend||0}
 }
 // o: the figure with its joints; model: the group the vehicle was drawn in.
 export const roll=(o,model,type,speed,time)=>settle(o.userData.joints,pose(type,state(o,model,type,speed,time)))

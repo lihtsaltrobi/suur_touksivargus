@@ -9,6 +9,11 @@ export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
   // B1393: a bicycle, a skateboard and a one-wheeled electric board.
   Bike:{speed:9.5,r:.32,length:.56,accel:2.4,wheelbase:1.06,label:'Sõida jalgrattaga'},
+  // B1448: a cargo bike is long, slow to start and to lean over (ease) and takes a
+  // bend wide (side: the sideways pull in m/s² it stands); a quad bike does not lean, and its knobbly
+  // tyres (knobs) give away little on a wet or icy road.
+  Cargo:{speed:7.4,r:.38,length:.98,accel:1.5,wheelbase:1.94,lock:38,brake:7,ease:4.2,side:4.6,label:'Sõida kastirattaga'},
+  Quad:{speed:22,r:.58,length:.46,accel:5.2,wheelbase:1.28,lock:30,brake:9,knobs:true,label:'Sõida ATV-ga'},
   Skate:{speed:7,r:.28,length:.2,accel:2.4,wheelbase:.85,label:'Sõida rulaga'},
   Solo:{speed:8.5,r:.28,length:.2,accel:3,wheelbase:.85,label:'Sõida ühe rattaga laual'},
   Moto:{speed:50,r:.42,length:.74,accel:9,wheelbase:1.5,label:'Ride motorbike'},
@@ -222,6 +227,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
 export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   const spec=vehicles[p.ride]
   if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface,hold)
+  if(spec.knobs)hold=1-(1-hold)*.4
   let v=p.speed||0
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface*(p.power??1) // B1028: an empty scooter crawls
   const braking=brake||throttle*v<0
@@ -239,11 +245,11 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   p.side=p.yaw=p.drift=0;p.move=null
   // Kinematic bicycle: yaw rate = v tan(delta) / wheelbase, capped by grip below.
   const yaw=p.speed*Math.tan(p.steer*lockAngle(spec))/spec.wheelbase
-  const grip=8*hold/Math.max(1,Math.abs(p.speed))
+  const grip=(spec.side||8)*hold/Math.max(1,Math.abs(p.speed))
   if(leans(p.ride)){
     // Bank into the turn, then derive curvature from the lateral acceleration.
     const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)
-    p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-8*dt))
+    p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-(spec.ease||8)*dt))
     if(Math.abs(p.speed)<.1)return 0
     const limit=Math.min(grip,Math.abs(p.speed)*Math.tan(lockAngle(spec))/spec.wheelbase)
     return clamp(9.81*Math.tan(p.lean)/p.speed,-limit,limit)*dt

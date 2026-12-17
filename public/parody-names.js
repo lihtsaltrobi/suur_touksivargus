@@ -8,7 +8,7 @@ export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Ra
 // Banks (bank-rules.js ids).
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js).
-export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Van:'Pakipunn',SUV:'Põdramobiil',Sport:'Tuulispask GT',Coupe:'Põrsas 119',Crossover:'Põrsas Tšilli',Moto:'Pirita Pörr',Bike:'Vändakas',Skate:'Krõbin',Solo:'Üksratas',
+export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Van:'Pakipunn',SUV:'Põdramobiil',Sport:'Tuulispask GT',Coupe:'Põrsas 119',Crossover:'Põrsas Tšilli',Moto:'Pirita Pörr',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
   Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',Dozer:'Mullamutt D6'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',

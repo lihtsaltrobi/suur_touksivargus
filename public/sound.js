@@ -9,6 +9,8 @@ export const profiles={
   Bolt:{wave:'triangle',twin:1.005,idle:110,top:330,gears:1,cutoff:800,q:.7,quiet:.012,loud:.045,electric:1},
   // B1393: pedals tick softly, a skateboard only rolls (whoosh.js), the one-wheeled board hums.
   Bike:{wave:'triangle',twin:1.01,idle:70,top:120,gears:1,cutoff:300,q:.7,quiet:.002,loud:.008,electric:1},
+  Cargo:{wave:'triangle',twin:1.01,idle:64,top:108,gears:1,cutoff:280,q:.7,quiet:.002,loud:.009,electric:1},
+  Quad:{wave:'square',twin:.5,idle:50,top:172,gears:3,cutoff:900,quiet:.06,loud:.16},
   Skate:{wave:'triangle',twin:1.01,idle:60,top:95,gears:1,cutoff:260,q:.7,quiet:.002,loud:.012,electric:1},
   Solo:{wave:'triangle',twin:1.004,idle:95,top:290,gears:1,cutoff:700,q:.7,quiet:.012,loud:.045,electric:1},
   Moto:{wave:'square',twin:1.01,idle:58,top:235,gears:5,cutoff:1400,quiet:.05,loud:.15},

@@ -17,6 +17,8 @@ export const spots={
   Moto:{front:[0,1.012,-.85],rear:[0,.831,.9]},
   // A bicycle has lamps, a one-wheeled board light bars; dark: a skateboard has none.
   Bike:{front:[0,.9,-.5],rear:[0,.72,.8]},
+  Cargo:{front:[0,.62,-.86],rear:[0,.72,1.22]},
+  Quad:{front:[.16,.7,-.95],rear:[.2,.7,.97]},
   Solo:{front:[0,.19,-.47],rear:[0,.19,.47]},
   Skate:{front:[0,.13,-.42],rear:[0,.13,.42],dark:true},
   Bolt:{front:[0,1.373,-.58],rear:[0,.3,.76]},

@@ -18,6 +18,8 @@ export const things={
 export const hulls={
   Bolt:{name:'Tõukeratas',holds:6,made:'body',size:[.6,1.3],high:1.2},
   Bike:{name:'Jalgratas',holds:5,made:'body',size:[.6,1.75],high:1.1},
+  Cargo:{name:'Kastiratas',holds:7,made:'body',size:[.66,2.55],high:1.12},
+  Quad:{name:'ATV',holds:17,made:'body',size:[1.17,2.05],high:1.17},
   Skate:{name:'Rula',holds:3,made:'body',size:[.25,.85],high:.2},
   Solo:{name:'Ühe rattaga laud',holds:5,made:'body',size:[.28,.9],high:.35},
   Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
@@ -101,7 +103,7 @@ export function nearest(b,x,z){
 export const same=(q,k,x,z)=>q.kind===k&&Math.hypot(q.x-x,q.z-z)<1.5
 
 // The two-wheelers have no weight in their driving model; here it is with the rider.
-const light={Bolt:95,Bike:90,Skate:78,Solo:88,Moto:290}
+const light={Cargo:125,Quad:370,Bolt:95,Bike:90,Skate:78,Solo:88,Moto:290}
 export const weight=(type,spec)=>spec?.mass||light[type]||80
 export const energy=(kg,speed)=>kg*speed*speed/2000
 // What is left of the thing after a blow. An engine leaning on it counts too: a lamp post gives in after about

@@ -38,7 +38,7 @@ test('the SUV keeps more of its speed off the road than the car',()=>{
 test('every vehicle has a sound, and only two-wheelers are open',()=>{
   for(const type in vehicles){
     assert.ok(profiles[type],type)
-    assert.equal(enclosed(type),!['Bolt','Moto','Bike','Skate','Solo'].includes(type))
+    assert.equal(enclosed(type),!['Bolt','Moto','Bike','Cargo','Skate','Solo','Quad'].includes(type))
   }
   assert.equal(enclosed(''),false)
   assert.equal(enclosed('toString'),false)
