@@ -3,8 +3,11 @@
 // a made-up call-up letter to a voluntary forest camp arrives in the phone's Post app (or from the
 // terrace mailbox); a yes takes the bus to the camp: sticks, fire, tent, water, then a compass leg
 // against the clock. 'Tagasi linna' at the camp drives back to Patarei at any time. Kept per name.
-import {group,box,cyl,orb,spire,sign,tree,batch,white,ink} from './art.js'
-import {post,setExtras} from './props-rules.js'
+import {group,box,cyl,orb,dispose,sign,batch,white,ink} from './art.js'
+import {setExtras} from './props-rules.js'
+import {buildCamp} from './camp.js'
+import {cover} from './winter.js'
+import {scene} from './game.js'
 import * as K from './kutse-rules.js'
 import {aegna} from './boat-rules.js'
 import {binocular} from './boats.js'
@@ -80,69 +83,31 @@ function buildView(){
   return g
 }
 
-// ---- The forest camp: a clearing ringed by pines and birches.
-let seed=888
-const rand=()=>(seed=(seed*16807)%2147483647)/2147483647
-function pine(g,x,z,s){
-  const t=group(g,x,0,z);t.scale.setScalar(s)
-  cyl(t,0x6b4a35,0,2,0,.4,4,.4);spire(t,0x2f5a32,0,5,0,3.6,4,3.6);spire(t,0x356a3a,0,7.2,0,2.6,3.4,2.6);spire(t,0x3d7743,0,9,0,1.6,2.6,1.6)
-}
+// Re-seat the scenery when live elevations replace a flat fallback tile.
 const parts={}
-function buildCamp(){
-  const g=group(outside,K.camp.x,0,K.camp.z);g.name=K.camp.name
-  const at=q=>[q.x-K.camp.x,q.z-K.camp.z]
-  cyl(g,0x6f8a3a,0,.02,0,64,.04,64)
-  const forest=group(g),trunks=[]
-  for(let i=0,n=0;i<900&&n<170;i++){
-    const a=rand()*Math.PI*2,r=34+rand()*200,x=Math.cos(a)*r,z=Math.sin(a)*r
-    const [cx,cz]=at(K.checkpoint)
-    if(Math.hypot(x-cx,z-cz)<8)continue
-    rand()<.6?pine(forest,x,z,.8+rand()*.6):tree(forest,x,0,z,.8+rand()*.5);n++
-    trunks.push(post(K.camp.x+x,K.camp.z+z,.35,999))
+let grids=[]
+function showCamp(){
+  const stamp=[cover.snow.value]
+  for(const x of [-200,90])for(const z of [-85,185])
+    stamp.push(town.current(K.camp.x+x,K.camp.z+z)?.grid)
+  if(!camp||stamp.some((v,i)=>v!==grids[i])){
+    if(camp)dispose(camp)
+    grids=stamp
+    camp=buildCamp(outside,parts,floor,cover.snow.value)
   }
-  setExtras('kutse',trunks) // B936: the woods are solid
-  batch(forest)
-  const base=group(g)
-  // Fire ring, the tent spot (pegs), the spring with a ration crate, the compass post, the bus stop.
-  const [fx,fz]=at(K.fire)
-  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;orb(base,0x7d7f82,fx+Math.cos(a)*.9,.12,fz+Math.sin(a)*.9,.4,.3,.4)}
-  const [tx,tz]=at(K.tent)
-  for(const [u,v] of [[-1.4,-1.8],[1.4,-1.8],[-1.4,1.8],[1.4,1.8]])cyl(base,0xd9c28a,tx+u,.15,tz+v,.06,.3,.06)
-  box(base,0x3f5a2a,tx,.03,tz,2.6,.04,3.4)
-  const [sx,sz]=at(K.spring)
-  cyl(base,0x4a7fb0,sx,.03,sz,2.6,.06,2.6);for(let i=0;i<7;i++){const a=i/7*Math.PI*2;orb(base,0x8d8f8a,sx+Math.cos(a)*1.4,.15,sz+Math.sin(a)*1.4,.5,.4,.5)}
-  box(base,0x556b2f,sx+2.4,.3,sz,.9,.6,.6)
-  const [px,pz]=at(K.post)
-  cyl(base,0xc8a064,px,.8,pz,.16,1.6,.16);box(base,0xe8e2d0,px,1.5,pz,.5,.5,.06)
-  const [cx,cz]=at(K.checkpoint)
-  cyl(base,0xc8a064,cx,.7,cz,.14,1.4,.14);box(base,0xff7a1a,cx,1.35,cz,.42,.42,.42);box(base,white,cx,1.35,cz,.44,.2,.44)
-  const [bx,bz]=at(K.campStop)
-  cyl(base,0x8d949b,bx,1.4,bz,.1,2.8,.1);box(base,0x2b2b31,bx+.9,.45,bz+.4,1.6,.08,.4)
-  batch(base)
-  sign(g,'TAGASI LINNA · PATAREI',bx,2.7,bz+.07,1.6,.36,'#4c6b2f','#ffffff')
-  sign(g,'KOMPASSIPOST · '+K.leg.bearing+'°',px,2.05,pz+.05,1.4,.3,'#e8e2d0','#202838')
-  sign(g,'METSALAAGER · väljamõeldud õppelaager',0,3.6,-6,4.6,.6,'#4c6b2f','#fff9e9',true)
-  sign(g,'KP',cx,2,cz,.6,.36,'#ff7a1a','#ffffff',true)
-  // What changes with the steps: sticks on the ground, the fire, the tent.
-  parts.sticks=K.sticks.map(q=>{const [x,z]=at(q),s=group(g,x,.1,z,rand()*3);for(let i=0;i<3;i++)cyl(s,0x7a5532,(i-1)*.15,.05,0,.08,1.2,.08).rotation.x=Math.PI/2;return s})
-  parts.fire=group(g,fx,0,fz)
-  for(let i=0;i<4;i++){const l=cyl(parts.fire,0x6b4a35,0,.15,0,.12,1.2,.12);l.rotation.set(Math.PI/2,i*Math.PI/4,0)}
-  parts.flame=[spire(parts.fire,0xff8a1c,0,.6,0,.8,1,.8),spire(parts.fire,0xffd34a,0,.55,0,.45,.7,.45)]
-  parts.tent=group(g,tx,0,tz)
-  const roof=(s)=>{const b=box(parts.tent,0x4f7a3a,s*.62,.8,0,.06,1.85,3.2);b.rotation.z=s*.72}
-  roof(-1);roof(1);box(parts.tent,0x3b5a2c,0,.75,1.6,1.4,1.4,.04)
-  parts.crate=box(g,0xb08a4a,sx+2.4,.75,sz,.7,.3,.5)
-  return g
+  load()
+  parts.sticks.forEach((o,i)=>o.visible=state.on&&!state.sticks.includes(i))
+  parts.fire.visible=state.on&&state.fire
+  parts.fire.scale.y=1+.1*Math.sin(G.elapsed*9)+.05*Math.cos(G.elapsed*15)
+  parts.tent.visible=state.on&&state.tent
+  parts.crate.visible=!(state.on&&state.water)
 }
-function campLook(){
-  const s=state,k=K.stepOf(s)
-  parts.sticks.forEach((o,i)=>o.visible=!s.on||!s.sticks.includes(i))
-  const lit=s.on&&s.fire
-  for(const f of parts.flame){f.visible=lit;if(lit)f.scale.y=1+Math.sin(G.elapsed*9+f.id)*.18}
-  parts.tent.visible=s.on&&s.tent
-  parts.crate.visible=!(s.on&&s.water)
-  return k
-}
+// Weather sets the base fog each frame. Fade into a closer tree line only here.
+onFrame(501,()=>{
+  if(!camp)return
+  const depth=Math.max(0,Math.min(1,(320-distance(K.camp))/100))
+  scene.fog.far*=1-.62*depth
+})
 
 // ---- Travel by bus: a fade of a trip, the rider steps off at the far stop.
 function travel(to,label){
@@ -154,7 +119,7 @@ function travel(to,label){
   net.update();sound.ping();toast('🚌 '+label)
   return true
 }
-const toCamp=()=>travel({...K.arrive,a:Math.PI},'Metsalaagri buss · Kõrvemaa')
+const toCamp=()=>travel({...K.arrive,a:K.aim(K.fire,K.arrive)},'Metsalaagri buss · Kõrvemaa')
 const toCity=()=>travel(K.home,'Tagasi linna · Patarei merevaade')
 
 // ---- The letter and the mission.
@@ -237,7 +202,8 @@ onFrame(492,()=>{
   const city=p.room==='city'&&!w.game
   const near=city&&distance(K.terrace)<700
   if(near){view??=buildView();view.visible=true;view.position.y=ground}else if(view)view.visible=false
-  if(city&&distance(K.camp)<500){camp??=buildCamp();camp.visible=true;camp.position.y=floor(K.camp.x,K.camp.z);load();campLook()}else if(camp)camp.visible=false
+  if(city&&distance(K.camp)<450)showCamp()
+  else if(camp){dispose(camp);camp=null;setExtras('kutse',[]);Object.keys(parts).forEach(k=>delete parts[k])}
 })
 onFrame(303,()=>{
   if(w.game)return

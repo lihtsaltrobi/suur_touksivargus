@@ -425,5 +425,24 @@ for(let i=0;i<3;i++){
 await a.evaluate(h=>{test.town.height=h},base)
 console.log('Sprint jump downhill OK')
 }
+const camper=await open('Mets')
+await camper.evaluate(()=>test.kutse.accept())
+await camper.waitForFunction(()=>test.kutse.built().camp)
+const clearance=await camper.evaluate(async()=>{
+  const {extras}=await import('/props-rules.js')
+  const {camp,checkpoint,leg}=test.kutse.K
+  const solids=extras.lists.get('kutse')
+  if(!solids?.length)throw Error('Missing camp collisions')
+  let gap=Infinity
+  for(let i=0;i<=leg.metres;i++){
+    const x=camp.x+(checkpoint.x-camp.x)*i/leg.metres,z=camp.z+(checkpoint.z-camp.z)*i/leg.metres
+    for(const o of solids)gap=Math.min(gap,Math.hypot(Math.max(0,Math.abs(o.x-x)-o.w/2),Math.max(0,Math.abs(o.z-z)-o.d/2)))
+  }
+  return gap
+})
+assert.ok(clearance>1,'Compass bearing must be clear of trees and the bus')
+await camper.evaluate(()=>test.kutse.toCity())
+await camper.waitForFunction(()=>!test.kutse.built().camp)
+await camper.close()
 assert.deepEqual(errors,[])
 }finally{server.kill();await browser.close()}

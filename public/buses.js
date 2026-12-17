@@ -12,7 +12,7 @@ const kinds={
   4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0,top:9}
 }
 const caps={1:3,2:2,4:2},limit=6
-function coach(root,kind,ref,to,first,last){
+export function coach(root,kind,ref,to,first,last){
   const k=kinds[kind],L=k.length,g=group(root),body=group(g)
   box(body,k.color,0,1.55,0,2.5,2.5,L)
   box(body,k.trim,0,2.88,0,2.42,.16,L-.1)
