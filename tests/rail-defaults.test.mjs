@@ -77,7 +77,7 @@ test('a tile gets the defaults within reach once their ground is known, none whi
 
 test('the shipped defaults skip every measured rail bridge and lift the rest',()=>{
   const near=(x,z)=>railDefaults.some(c=>c.under.some(([u,v])=>Math.hypot(u-x,v-z)<80))
-  for(const [x,z] of [[-505,1145],[-612,482],[-405,3998],[-7153,10831],[7,2977]])assert.ok(!near(x,z),'measured '+x+','+z)
-  assert.ok(near(2995,1653),'Tartu mnt at Ülemiste')
+  for(const [x,z] of [[-505,1145],[-612,482],[-405,3998],[-7153,10831],[7,2977],[2995,1653]])assert.ok(!near(x,z),'measured '+x+','+z)
+  assert.ok(near(10815,-1042),'Peterburi tee at Maardu')
   assert.ok(railDefaults.length>=30)
 })

@@ -222,3 +222,28 @@ test('the Laagna tee bridges reach their tiles and clear the cut under them',()=
     assert.ok(f.lines.some(g=>g.kind==='deck'&&fixes[0].lines.some(c=>cross(g.line,c.line))),f.id+' crosses Laagna tee')
   assert.ok(clears(fixes)>=20,'every deck and pavement over the cut')
 })
+
+// B1422: the Ülemiste interchange, which lay on one plane: Tartu mnt under the railway, the Ülemiste link and the Peterburi tee
+// viaduct, the underpass under Peterburi tee, Peterburi tee through its tunnel and the rail bridges at Veskiposti.
+// Every crossing of two lines, not only the first: [upper, lower] heights.
+const crossings=(a,b)=>{
+  const out=[]
+  for(let i=1;i<a.length;i++)for(let j=1;j<b.length;j++){const h=cross([a[i-1],a[i]],[b[j-1],b[j]]);if(h)out.push(h)}
+  return out
+}
+test('the Ülemiste interchange reaches its tiles and clears the roads under it',async()=>{
+  const fixes=reaches({'ulemiste-rail-bridge':[3008,1658],'ulemiste-peterburi-viaduct':[2944,1577],'ulemiste-underpass':[3275,1534],
+    'peterburi-tee-tunnel':[1929,2032],'veskiposti-rail-bridges':[1732,2135]})
+  assert.ok(gradeTiles(fixes.filter(f=>f.id==='peterburi-tee-tunnel')).has('7,6'),'the tunnel reaches Tehnika and Filtri tee (x 2056 z 1885)')
+  // A deck or track over a road line of the interchange stands 4.5 m over it, or meets it at grade at a junction.
+  const lines=fixes.flatMap(f=>f.lines),roads=lines.filter(g=>g.kind==='road')
+  let over=0
+  for(const up of lines.filter(g=>g.kind==='deck'||g.kind==='rail'))for(const low of roads)for(const [a,b] of crossings(up.line,low.line)){
+    assert.ok(a-b>=4.5||Math.abs(a-b)<.3,up.name+' over '+low.name+': '+(a-b).toFixed(2))
+    if(a-b>=4.5)over++
+  }
+  assert.ok(over>=30,'crossings over a road '+over)
+  // The measured rail lines replace the B1415 default decks at both rail sites.
+  const {railDefaults}=await import('../server/geo.mjs')
+  for(const [x,z] of [[3008,1658],[1732,2135]])assert.ok(!railDefaults.some(c=>c.under.some(([u,v])=>Math.hypot(u-x,v-z)<60)),'no default deck at '+x+','+z)
+})
