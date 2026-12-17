@@ -34,6 +34,48 @@ export function contacts(players,self,threads,unread,names){
   }).sort((a,b)=>(b.unread>0)-(a.unread>0)||b.online-a.online||b.at-a.at||a.name.localeCompare(b.name))
 }
 export const unreadTotal=unread=>[...unread.values()].reduce((a,b)=>a+b,0)
+// A reload keeps the tab, but a new server can reuse a previous player's number.
+// Negative IDs are read-only archives. Never route a reply by display name.
+export function mailbox(name,storage=()=>sessionStorage){
+  const key='phone.v1:'+name,threads=new Map(),unread=new Map(),names=new Map()
+  let epoch
+  try{
+    const data=JSON.parse(storage().getItem(key))
+    if(Number.isSafeInteger(data?.epoch)&&Array.isArray(data.rows)){
+      epoch=data.epoch
+      for(const row of data.rows.slice(0,40)){
+        if(!Number.isSafeInteger(row?.id)||!row.id||!Array.isArray(row.items)||threads.has(row.id))continue
+        for(const m of row.items.slice(-threadLength)){
+          const text=messageText(m?.text)
+          if(text&&Number.isSafeInteger(m.at))record(threads,row.id,{text,at:m.at,me:m.me===true,sys:m.sys===true})
+        }
+        if(!threads.has(row.id))continue
+        names.set(row.id,messageText(row.name))
+        if(Number.isInteger(row.count)&&row.count>0)unread.set(row.id,Math.min(row.count,threads.get(row.id).length))
+      }
+    }
+  }catch{} // Storage may be disabled.
+  function save(){
+    const rows=[...threads].sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).slice(0,40)
+      .map(([id,items])=>({id,items,name:names.get(id),count:unread.get(id)}))
+    try{storage().setItem(key,JSON.stringify({epoch,rows}))}catch{}
+  }
+  function connect(next){
+    if(next===epoch)return false
+    let archive=-1
+    for(const [id,items] of [...threads]){
+      if(id<0)continue
+      while(threads.has(archive))archive--
+      threads.set(archive,items);threads.delete(id)
+      names.set(archive,names.get(id));names.delete(id)
+      if(unread.has(id)){unread.set(archive,unread.get(id));unread.delete(id)}
+    }
+    epoch=next
+    if(threads.size)save()
+    return true
+  }
+  return {threads,unread,names,save,connect}
+}
 // B938: Back (the ‹ button or Esc) steps out one level: a conversation to the contacts,
 // an app to the home screen, and the home screen closes the phone.
 export const backFrom=(app,person)=>app==='messages'&&person!=null?'contacts':app==='home'?'close':'home'
@@ -52,7 +94,7 @@ const typing=el=>/^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName)
 export function phone(w){
   const {net}=w,$=id=>document.getElementById(id)
   const box=$('phone'),list=$('contacts'),thread=$('thread'),form=$('compose'),input=form.elements.text,badge=$('unread')
-  const threads=new Map(),unread=new Map(),names=new Map()
+  const {threads,unread,names,save,connect}=mailbox(w.p.name)
   let current=null,shown='',app='home'
   // B923: other phone apps (camera, photo wall) register a screen; Messages is built in.
   const apps=new Map(),nav=$('phoneApps')
@@ -85,7 +127,7 @@ export function phone(w){
     }
     const person=current!=null&&contacts(net.players,net.id,threads,unread,names).find(c=>c.id===current)
     $('phoneTitle').textContent=person?person.name:'Messages'
-    $('phoneBack').hidden=false;list.hidden=!!person;thread.hidden=form.hidden=!person
+    $('phoneBack').hidden=false;list.hidden=!!person;thread.hidden=!person;form.hidden=!person?.online
     if(person){
       const t=threads.get(current)||[],key='t'+current+':'+t.length+':'+person.online
       if(!force&&key===shown)return
@@ -98,7 +140,7 @@ export function phone(w){
         remove.setAttribute('aria-label',remove.title)
         remove.onclick=()=>{
           const offset=thread.scrollTop
-          forget(threads,person.id,m)
+          forget(threads,person.id,m);save()
           if(!threads.has(person.id)&&!net.players.some(q=>q.id===person.id))return select(null)
           render(true)
           thread.scrollTop=offset
@@ -125,7 +167,8 @@ export function phone(w){
     if(!people.length)list.append(item('li','sys','Nobody else is online. Messages are free once friends join.'))
   }
   function select(id){
-    current=id;unread.delete(id);badges();render(true)
+    current=id;if(unread.delete(id))save()
+    badges();render(true)
     if(id!=null)input.focus()
     else list.querySelector('button')?.focus()
   }
@@ -188,15 +231,22 @@ export function phone(w){
   form.onsubmit=e=>{
     e.preventDefault()
     const text=messageText(input.value)
-    if(!text||current==null)return
+    if(!text||current==null||current<0)return
     if(!net.online)return w.toast('No signal · reconnecting')
     net.direct(current,text);names.set(current,$('phoneTitle').textContent)
-    record(threads,current,{me:true,text,at:Date.now()})
+    record(threads,current,{me:true,text,at:Date.now()});save()
     input.value='';render(true)
   }
+  net.onPhoneConnect=()=>{
+    if(!connect(net.epoch))return
+    current=null;input.value='';badges()
+    if(box.open)render(true)
+  }
+  if(net.online)net.onPhoneConnect()
   net.onDirect=m=>{
     if(m.dmFail!=null){
       if(threads.has(m.dmFail))record(threads,m.dmFail,{sys:true,text:'Not delivered · player offline',at:Date.now()})
+      save()
       return box.open&&render(true)
     }
     const {from}=m.dm,text=messageText(m.dm.text)
@@ -207,8 +257,10 @@ export function phone(w){
     ping()
     if(box.open)render(true)
     // The open conversation shows it already; anything else gets a toast and a badge.
-    if(box.open&&current===from)return
-    unread.set(from,(unread.get(from)||0)+1);badges()
+    const reading=box.open&&app==='messages'&&current===from
+    if(!reading)unread.set(from,(unread.get(from)||0)+1)
+    save();badges()
+    if(reading)return
     w.toast('📱 '+name+': '+preview(text))
   }
   // Players come and go while the phone is open.

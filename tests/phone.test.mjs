@@ -1,6 +1,37 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {messageText,messageLength,preview,record,forget,threadLength,contacts,unreadTotal,backFrom,appAt,iconLabel} from '../public/phone.js'
+import {messageText,messageLength,preview,record,forget,threadLength,contacts,unreadTotal,backFrom,appAt,iconLabel,mailbox} from '../public/phone.js'
+
+test('tab mailbox survives refresh, honours local deletion and archives reused server IDs',()=>{
+  const data=new Map(),storage=()=>({getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)})
+  const a=mailbox('Kask',storage)
+  a.connect(10)
+  a.names.set(2,'Mänd')
+  record(a.threads,2,{text:'tere',me:true,at:1})
+  record(a.threads,2,{text:'tere ka',at:2})
+  a.unread.set(2,1);a.save()
+  assert.equal(mailbox('Paju',storage).threads.size,0)
+  const b=mailbox('Kask',storage)
+  assert.equal(b.connect(10),false)
+  assert.equal(b.threads.get(2)[0].me,true)
+  assert.equal(b.unread.get(2),1)
+  forget(b.threads,2,b.threads.get(2)[0]);b.save()
+  const c=mailbox('Kask',storage)
+  c.connect(11)
+  assert.equal(c.threads.has(2),false)
+  assert.equal(c.names.get(-1),'Mänd')
+  assert.equal(c.unread.get(-1),1)
+  assert.deepEqual(c.threads.get(-1).map(m=>m.text),['tere ka'])
+  assert.equal(mailbox('Kask',storage).threads.size,1)
+})
+
+test('blocked storage keeps the phone usable in memory',()=>{
+  const a=mailbox('Kask',()=>{throw Error('disabled')})
+  a.connect(10)
+  record(a.threads,1,{text:'tere',at:0})
+  a.save()
+  assert.equal(a.threads.size,1)
+})
 
 test('delete only the selected local copy, even with repeated messages',()=>{
   const threads=new Map(),a={text:'hi',at:10},b={...a}

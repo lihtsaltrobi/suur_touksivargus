@@ -45,7 +45,7 @@ export function connect(player,event,onContact,notice){
       const offset=(m.slot%4)*1.45
       player.x+=offset;player.z-=offset
     }
-    net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;net.update()}
+    net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;net.onPhoneConnect?.();net.update()}
     if(m.players){
       net.players=m.players
       const me=m.players.find(q=>q.id===net.id)
