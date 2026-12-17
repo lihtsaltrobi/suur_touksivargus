@@ -34,4 +34,4 @@ Võrdlesin funktsioonide kehasid pärast tühikute ühtlustamist ja lugesin katt
 - **B991**. blocks real 151 ja ctf real 99 loovad sama lasujälje. Anda ühisele funktsioonile ruumi juur ning säilitada 110 ms järel koristus.
 - **B992**. band real 82 ja laulupidu real 51 loovad sama heliväljundi. Jagada sõlme loomist ja helitugevuse arvutust, hoida sõlmed eraldi.
 - **B996**. noUnusedLocals andis 20 kontrollimist vajavat teadet, näiteks camp.js spruce ja pets.js validBirth. Kustutada kasutamata seosed alles pärast kõrvalmõjude kontrolli. Tervete failide eemaldamiseks tõendeid ei leitud.
-- **B995**. README juhis lisada public/plugins alla kaust ja server taaskäivitada vastab laadurile. Pealkiri „Nine plugins” ja üheksa näidet katavad vaid osa 21 mängust. Siduda kaustanimed mängunimede ja alguskohtadega ning kontrollida loetelu testis.
+- **B995**. README juhis lisada public/plugins alla kaust ja server taaskäivitada vastab laadurile. Pealkiri „Nine plugins” lubas üheksat mängu, nimekirjas oli kümme näidet ja laaduris 21 mängu. Siduda kaustanimed mängunimede ja alguskohtadega ning kontrollida loetelu testis.

@@ -122,7 +122,38 @@ Five real downhill slopes stand where OpenStreetMap maps them: Nõmme and Viimsi
 
 Press E at the **SUUSALAENUTUS** hut for free skis, and press E there again to swap between skis and a snowboard. Press E at a lift's red **TÕSTUK** station to ride to the top in up to 20 seconds. You step off just past the **TIPP** sign. Gravity pulls you along the slope, so you speed up where it is steep and slow down on the flat or facing uphill. Snow friction and air drag cap the speed. A/D carve, which costs a little speed, S brakes, W skates on the flat and Space jumps. A landing that hits the slope at more than 8.5 m/s, or a wall at more than 6 m/s, is a wipeout. You fall and the skis come off. Press E anywhere on that slope's snow to clip back in. X takes skis off. Off the snow they drag. Skis and the board travel in the same ride field as scooters, so other players see you skiing, on the chair or on the bar.
 
-## Nine plugins
+## Minigames and rooms
+
+Press **M** to find a marker. Approach it on foot and press **E** to enter.
+Each folder below lives under `public/plugins/`. To add a game, see [Extend](#extend)
+and add a row here so players can find its entrance.
+
+| Folder | Map name | Where to start |
+| --- | --- | --- |
+| `arena` | Depot 62 | Telliskivi Loomelinnak |
+| `band` | Prooviruum | Red container in Telliskivi |
+| `bar` | Triinu baar | Rüütli tn in Tartu |
+| `blocks` | Klotsisõda | Balti Jaama Turg |
+| `ctf` | Lipuvargus | Outside the Lennusadam hangar |
+| `duel` | Kahevõitlus | Boxing ring in Kopli, between the Liinivahe streets |
+| `gym` | Jõusaal | Kopli side of Balti Jaama Turg |
+| `hiphop` | Elva hiphopifestival | Stage at Elva station square |
+| `home` | Korter | Purple door inside Toompuiestee 35 |
+| `horse` | Viis miinust | Court at Vana-Kalamaja 9 |
+| `jaakeegel` | Jääkeegel | Šnelli tiik in winter |
+| `kaevandus` | Kaevandusrong | Lift house at Estonia mine, by works bus from Jõhvi station |
+| `laulupidu` | Laulupidu | Song arch at Tallinna Lauluväljak |
+| `maakler` | Maakler Mõnus | Estate agency on Kaarli pst |
+| `poker` | Pokker | Vana-Viru by Viru väljak |
+| `prangli` | Prangli maja | Lääneotsa on Prangli, for the weekly Peastarvutus winner |
+| `race` | Ringrada | Logi tn side of Linnahall |
+| `skate` | Rulahoov | Skatepark off Rannamäe tee |
+| `tehvandi` | Tehvandi K90 | Ski jump at Tehvandi in Otepää |
+| `touksiliit` | Tõukside Liit · kontor | Office on Narva mnt |
+| `tunnel` | Balti jaama tunnel | Balti jaam, Toompark or Nunne entrance |
+| `varvitehas` | Värvitehas | Sillamäe industrial area, by works bus from Jõhvi station |
+
+### How to play
 
 - **Depot 62** at Telliskivi Loomelinnak has red and blue teams, 60-second rounds, cover and a solo bot. A knockout ends the round.
 - **Kahevõitlus** is a one-on-one duel in a roped ring on the open lot between the Liinivahe streets in Kopli liinid. The ring with its KAHEVÕITLUS sign stands in the city, and the red ⚔ marker waits at its gate. Press E to step in. The first two players fight with their guns, the others watch from outside the ropes. Each round starts from opposite corners with full health after a short countdown, and a knockout takes it. Two rounds win the match and €30, and a player who leaves forfeits. Then both fighters come back out at the gate, side by side.
@@ -169,6 +200,12 @@ The server projects geographic coordinates to EPSG:3301. The client keeps a 3 ×
 * National coordinates are supported. Terrain, imagery and streets outside the extracts require working upstream services. The Tallinn server has returned orthophotos, elevation grids and LoD2 footprints. Overpass supplies current OSM detail where available. Nationwide coverage is unverified. When services are unavailable, expect flat ground, a schematic map and simple stand-in houses on the bundled address points, clear of every known street. Outside the bundled area the offline world can be empty. Station markers and platforms remain available offline.
 
 ## Extend
+
+Choose a folder name with letters A–Z or a–z, digits, underscores or hyphens.
+The host reserves `city` for the overworld and skips folders without an `index.js` file.
+Use a nonempty name, two finite coordinates and an integer RGB color. Export
+`enter` and `exit` as functions. If an import fails or a game lacks these required
+fields, the browser logs a warning and continues loading the other games.
 
 Add public/plugins/<folder>/index.js and restart the host. The server discovers directories at startup. The browser imports each module once. The folder name is the network room ID. The manifest's `at` is in metres along and across the office frontage. `along(x,z)` from venues.js turns a world point into it, so a marker can stand anywhere: pick pavement or a plaza, clear of buildings, roads and other markers. The tile under the marker draws it. A venue in another rail city sets `city` to its name. An optional `icon` character marks it on the maps, and an optional `scenery(tile)` export draws fixed props there, so the game shows before anyone joins (`aside(tile,spot)` from city.js gives a group beside the marker, away from streets) and pushes `[x,z,r]` circles to `tile.keep` to hold trees and benches off them.
 

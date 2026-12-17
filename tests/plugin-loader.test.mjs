@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises'
+import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {pluginIds} from '../server/plugins.mjs'
@@ -35,4 +35,16 @@ test('all bundled games satisfy the browser entry contract',async()=>{
   const games=await loadPlugins(()=>ids)
   assert.ok(ids.includes('horse'))
   assert.deepEqual(games.map(g=>g.id),ids)
+})
+
+test('the README lists each bundled game by folder, map name and entrance',async()=>{
+  const doc=await readFile('README.md','utf8')
+  const section=doc.split('## Minigames and rooms')[1].split('### How to play')[0]
+  const rows=[...section.matchAll(/^\| `([\w-]+)` \| ([^|\r\n]+) \| (.+) \|\r?$/gm)]
+  const games=await loadPlugins(()=>pluginIds('public/plugins'))
+  assert.deepEqual(rows.map(r=>r[1]).sort(),games.map(g=>g.id).sort())
+  for(const [,id,name,entrance] of rows){
+    assert.equal(name,games.find(g=>g.id===id).manifest.name,id)
+    assert.ok(entrance.trim(),id)
+  }
 })
