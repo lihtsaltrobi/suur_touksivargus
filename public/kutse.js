@@ -247,7 +247,8 @@ onFrame(303,()=>{
     if(r==='late'){save();sound.thud?.(1);toast('Aeg sai otsa · alusta uuesti kompassipostist')}
     if(r==='done')finish()
   }
-  if(state.on&&(state.run||!G.objective))G.objective=K.text(state,now(),p)+(state.run?'':atCamp()?'':' · buss Patarei merevaate juurest')
+  // B946: an unfinished camp waits quietly in the city (Post app, Patarei bus); its steps show only at the camp.
+  if(state.on&&atCamp()&&(state.run||!G.objective))G.objective=K.text(state,now(),p)
   else if(state.letter&&!G.objective)G.objective=K.text(state,now())
 })
 // Now and then a letter: one roll a minute while in the city.
