@@ -44,6 +44,9 @@ export function batch(g){
 export function dispose(g){
   g.removeFromParent()
   g.traverse(o=>{
+    // B1360: release shot targets with their tile or actor, even if nobody fires.
+    if(o.userData.shell)shells.delete(o)
+    if(o.userData.held)heldGuns.delete(o)
     if(o.isInstancedMesh)o.dispose()
     if(o.userData.tileGeometry)o.geometry.dispose()
     if(o.userData.own){o.material.map?.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}
@@ -439,8 +442,8 @@ export function limitPaint(type,color){
   usedPaints.add(key)
   return color
 }
-// Car-shaped bodies in the world; guns.js drops the ones no longer on stage.
-export const shells=new Set()
+// Live targets for shot rays. A model can be nested under the group being disposed.
+export const shells=new Set(),heldGuns=new Set()
 // body: another coachwork on the same wheels, by its name in bodies (the patrol cars, B1038).
 export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type){
   const o=model(g,body,limitPaint(type,color))

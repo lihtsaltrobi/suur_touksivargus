@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {start,follow,steered,roll,blurred,wipe,sweep,stroke,most} from '../public/parts-rules.js'
-import {T,vehicle,dispose,shells} from '../public/art.js'
+import {T,vehicle,dispose} from '../public/art.js'
 import {split} from '../public/pieces.js'
 import '../public/patrol.js'
 
@@ -41,6 +41,6 @@ test('a model comes apart into its body and moving pieces and nothing is lost',(
       q.geometry.computeBoundingSphere();assert.ok(q.geometry.boundingSphere.center.length()<.08,body+' wheel turns about its own centre')
       const low=new T.Vector3(0,-q.radius,0).applyMatrix4(q.matrix);assert.ok(Math.abs(low.y)<.02,body+' wheel stands on the road')
     }
-    shells.delete(o);dispose(o)
+    dispose(o)
   }
 })

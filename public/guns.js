@@ -1,4 +1,4 @@
-import {group,box,cyl,ink,bake,sign,dispose,shells,T} from './art.js'
+import {group,box,cyl,ink,bake,sign,dispose,shells,heldGuns as held,T} from './art.js'
 import {body as bodyHit} from './tyres.js'
 
 // Weapons in the right hand. The arm hangs along -y, so the barrel follows it
@@ -13,7 +13,6 @@ const shapes=[
 // B929: the muzzle of each model above, in the gun's own frame.
 export const muzzles=[[0,-.32,-.05],[0,-.68,-.05],[0,-.89,-.07],[0,-1.1,-.06]]
 export const hand=[0,-.342,-.065]
-const held=new Set()
 export function holdGun(body,index){
   const g=group(body.userData.joints.forearms[1],0,-.37,-.1)
   if(Number.isInteger(index)&&shapes[index]){

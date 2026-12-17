@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {T,vehicle,dispose,shells} from '../public/art.js'
+import {T,vehicle,dispose} from '../public/art.js'
 
 test('B1059 rigid rides reuse a single mesh while keeping independent positions',()=>{
   const root=new T.Group()
@@ -15,7 +15,7 @@ test('B1059 rigid rides reuse a single mesh while keeping independent positions'
     assert.ok(Math.abs(bounds.min.y)<.04,type+' must touch the ground')
     b.position.x=12
     assert.ok(!bounds.intersectsBox(new T.Box3().setFromObject(b)))
-    for(const o of [a,b]){shells.delete(o);dispose(o)}
+    for(const o of [a,b])dispose(o)
   }
 })
 
