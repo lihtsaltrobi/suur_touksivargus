@@ -24,6 +24,8 @@ const CSS=`#sahver{display:grid;gap:10px}#sahver .r{display:grid;grid-template-c
 #sahver small{opacity:.75}#sahver button{margin:0;min-width:110px}#sahver button:disabled{opacity:.4;cursor:default}#sahver ul{list-style:none;margin:0;padding:0;font-size:13px;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px}
 #sahver .ok{color:#7df0b4}#sahver .no{color:#ff9d94}#sahver h3{margin:4px 0 0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9fb3c8}
 #sahver progress{grid-column:1/-1;width:100%;accent-color:#ffca28}#panel:has(#sahver){width:min(520px,96vw)}`
+// B874: other modules add their stores (cotton, fabric) below the bakes; each returns HTML.
+export const shelves=[]
 const have=()=>Object.entries(pantry.have).map(([k,n])=>n+' × '+ingredients[k].name).join(', ')||'tühi'
 function draw(){
   const now=Date.now(),busy=pantry.oven
@@ -38,6 +40,7 @@ function draw(){
       rows(pantry,k).map(x=>'<li class='+(x.ok?'ok':'no')+'>'+(x.ok?'✓':'✗')+' '+x.name+' '+x.have+'/'+x.need+'</li>').join('')+'</ul></div>').join('')
     const ready=Object.entries(pantry.bakes)
     html+='<h3>Valmis küpsetised</h3>'+(ready.length?ready.map(([k,n])=>'<div class=r><b>'+recipes[k].name+' × '+n+'</b><button data-eat='+k+'>Söö · +'+recipes[k].heal+' elu</button></div>').join(''):'<small>Veel pole midagi. Koostisained saad Toidupoe küpsetusletist Kupee tänaval.</small>')
+    html+=shelves.map(f=>f()).join('')
   }
   dialog().querySelector('section').innerHTML=html+'</div>'
 }
