@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {layout,covers,rammed,harm,reach,ramSpeed} from '../public/fuel.js'
+import {layout,site,covers,rammed,harm,reach,ramSpeed} from '../public/fuel.js'
 import {crimes,escalate} from '../public/chase.js'
 import {boomLevel} from '../public/sound.js'
 
@@ -17,6 +17,19 @@ test('the forecourt and shop plot replace mapped canopies, not the neighbours',(
   const row=[0,0,.4,3]
   assert.ok(covers(row,0,0)&&covers(row,...Object.values(layout(...row).shop)))
   assert.ok(!covers(row,30,0)&&!covers(row,0,25))
+})
+test('Järvekalda shop clears Paldiski mnt without moving pumps or blocking the service lane',async()=>{
+  const {data}=await import('../server/geo.mjs')
+  const {fuel,ways}=await data('tile',-21,12)
+  const row=fuel.find(([x,z])=>Math.hypot(x+6436,z-3542)<2)
+  const before=layout(...row),placed=site(row,ways),after=layout(...placed)
+  assert.ok(after.shop.z>row[1]&&before.shop.z<row[1])
+  assert.deepEqual(after.pumps,before.pumps)
+  assert.deepEqual(after.pylon,before.pylon)
+  assert.ok(covers(placed,after.shop.x,after.shop.z)&&!covers(placed,before.shop.x,before.shop.z))
+  assert.equal(site(row,[]),row)
+  const blocked=[-10,10].map(z=>({line:[[-20,z],[20,z]],width:7}))
+  assert.deepEqual(site([0,0,0,2],blocked),[0,0,0,2])
 })
 test('only a fast vehicle hitting a fresh island sets it off',()=>{
   const pumps=layout(0,0,0,2).pumps,[left]=pumps

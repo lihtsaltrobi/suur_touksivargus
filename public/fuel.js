@@ -1,4 +1,5 @@
 import {group,box,cyl,orb,sign} from './art.js'
+import {carriageway,gap as roadGap} from './roadway.js'
 
 // Petrol stations from OSM amenity=fuel: a canopy over two to four pump
 // islands, a shop behind it and a price pylon. The lettering is generic.
@@ -7,7 +8,7 @@ const green=0x17725c,trim=0xffc21a
 
 // Where everything of one station stands. Rotation a turns local x, the row
 // of islands, the way group() does; local +z faces out of the shop.
-export function layout(x,z,a,islands){
+export function layout(x,z,a,islands,flipped=false){
   const n=Math.max(2,Math.min(4,islands|0)),c=Math.cos(a),s=Math.sin(a)
   const at=(u,v)=>({x:x+u*c+v*s,z:z-u*s+v*c})
   const pumps=[]
@@ -16,13 +17,26 @@ export function layout(x,z,a,islands){
     pumps.push({...q,a,id:Math.round(q.x)+','+Math.round(q.z)})
   }
   const width=n*gap+2.4
-  return {n,pumps,width,depth:9,shop:at(0,-10),pylon:at(width/2+2.5,5.5)}
+  return {n,pumps,width,depth:9,shop:at(0,flipped?10:-10),pylon:at(width/2+2.5,5.5)}
+}
+// The OSM axis has no front or back. Face the shop towards the same
+// pumps from the opposite side if the usual site blocks a street (B1023).
+export function site(row,ways){
+  const [x,z,a]=row,c=Math.cos(a),s=Math.sin(a)
+  const blocked=side=>{
+    const line=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>{
+      const u=i*5.65,v=10*side+j*3.15
+      return [x+u*c+v*s,z-u*s+v*c]
+    })
+    return ways.some(w=>carriageway(w)&&roadGap({line},w)<w.width/2+.5)
+  }
+  return blocked(-1)&&!blocked(1)?[...row,true]:row
 }
 // True when (u,v) lies on the forecourt or the shop plot, so a mapped canopy
 // or kiosk footprint makes way for the drawn station.
-export function covers([x,z,a,islands],u,v){
+export function covers([x,z,a,islands,flipped],u,v){
   const {width}=layout(x,z,a,islands),c=Math.cos(a),s=Math.sin(a),dx=u-x,dz=v-z
-  const lu=dx*c-dz*s,lv=dx*s+dz*c
+  const lu=dx*c-dz*s,lv=(dx*s+dz*c)*(flipped?-1:1)
   return Math.abs(lu)<width/2+3&&lv>-14&&lv<7
 }
 // The pump island a vehicle just crashed into at speed, or null: the nearest
@@ -61,8 +75,8 @@ function island(g,burnt){
 }
 // Draw one station into tile t and register its solids and pump islands.
 export function station(t,row,solid,burned,now){
-  const [x,z,a,islands]=row,y=t.height(x,z)
-  const {n,pumps,width,depth,shop,pylon}=layout(x,z,a,islands)
+  const [x,z,a,,flipped]=row,y=t.height(x,z)
+  const {n,pumps,width,depth,shop,pylon}=layout(...row)
   const g=group(t.g,x,y,z,a)
   box(g,0xeeeeea,0,5.62,0,width,.28,depth)
   box(g,green,0,5.25,0,width+.12,.52,depth+.12)
@@ -71,7 +85,7 @@ export function station(t,row,solid,burned,now){
   for(const side of [1,-1])sign(g,'TANKLA',0,5.25,side*(depth/2+.08),3.4,.46,'#17725c','#ffffff').rotation.y=side>0?0:Math.PI
   for(let i=0;i<n;i++)cyl(g,0xd9dad5,(i-(n-1)/2)*gap,2.6,0,.4,4.8,.4)
   // The shop: a low box with a glass front towards the pumps.
-  const s=group(t.g,shop.x,t.height(shop.x,shop.z),shop.z,a)
+  const s=group(t.g,shop.x,t.height(shop.x,shop.z),shop.z,flipped?a+Math.PI:a)
   box(s,0xe9e4d8,0,1.8,0,11,3.6,6)
   box(s,green,0,3.72,0,11.3,.36,6.3)
   box(s,0x8fd4e6,-1,1.5,3.01,7.4,2,.06)

@@ -11,7 +11,7 @@ import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
-import {station as fuelStation,covers,show} from './fuel.js'
+import {station as fuelStation,site,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
 import {cab} from './taxi.js'
 import {spot,owns} from './venues.js'
@@ -622,7 +622,7 @@ export function city(root,plugins){
         if(!r.ok){if(layer==='terrain'&&!t.ready)settled();return}
         const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
         if(tiles.get(key)!==t){d.close?.();return}
-        if(layer==='tile'){t.rails=d.rails||[];t.trams=d.trams||[];t.stops=d.stops||[];t.fuel=d.fuel||[];t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.ponds=d.ponds||[];t.places=d.places||[];t.station=d.station}
+        if(layer==='tile'){t.rails=d.rails||[];t.trams=d.trams||[];t.stops=d.stops||[];t.fuel=(d.fuel||[]).map(row=>site(row,d.ways));t.labels=d.labels||[];t.details=d.details||[];t.sea=d.sea||[];t.ponds=d.ponds||[];t.places=d.places||[];t.station=d.station}
         if(layer==='tile'&&!t.osm)t.ways=d.ways
         if(layer==='tile'){t.sources.tile=d.blocks;t.sources.ways=d.ways}
         if(layer==='photo')t.img=d
