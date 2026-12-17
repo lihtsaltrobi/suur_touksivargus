@@ -38,6 +38,7 @@ import {exit,eat} from './rooms.js'
 import {receiveContact} from './movement.js'
 import {dismount,travel} from './rides.js'
 import {damage} from './wounds.js'
+import {pixels} from './quality.js'
 
 const canvas=document.querySelector('#game')
 // B1383: when the browser takes the 3D graphics away (its GPU memory ran out or the GPU process crashed),
@@ -64,7 +65,7 @@ scene.background=new T.Color(0x86d6ff);scene.fog=new T.Fog(0xcce6eb,58,365)
 share({canvas,renderer,scene,camera})
 const sun=lights()
 function size(){
-  renderer.setPixelRatio(Math.min(1.6,devicePixelRatio))
+  renderer.setPixelRatio(pixels()) // B1385: fewer on a slow graphics card
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 window.onresize=size;size()
