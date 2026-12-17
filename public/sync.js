@@ -4,7 +4,7 @@ import {enclosed,tumble} from './physics.js'
 import {holdGun,raiseArms} from './guns.js'
 import {dish} from './dish.js'
 import {swim} from './sea.js'
-import {fightPose} from './fists.js'
+import {fightPose,knocked,fallAge,knock} from './fists.js'
 import {buckler} from './melee.js'
 import {cab as taxiCar} from './taxi.js'
 import {seatOf,sit} from './seats.js'
@@ -43,10 +43,12 @@ export function syncActors(dt){
     const id=q===p?'me':q.id
     online.add(id)
     let o=actors.get(id)
-    const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-q.fall)/1000,falling=age>=0&&age<1.65&&!q.ride&&q.room==='city'
+    // B869: a knockout keeps the fallen pose for its whole length (q.ko from the server).
+    const ko=knocked(q,net.now()),since=ko?q.ko:q.fall
+    const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),age=(net.now()-since)/1000,falling=(ko||age>=0&&age<1.65)&&!q.ride&&q.room==='city'
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,q.tyres||0,falling?q.fall:0,q.weapon||0,seatOf(q)?.with||0,label,fame?.[1]].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,q.tyres||0,falling?since:0,q.weapon||0,seatOf(q)?.with||0,label,fame?.[1]].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
@@ -80,7 +82,7 @@ export function syncActors(dt){
       o.rotation.set(pitch,a,0,'YXZ')
     }
     // A fall or a stunt starts from straight forearms, even straight out of a guard.
-    if(o.pose){o.body?.userData.joints.forearms.forEach(f=>f.rotation.set(0,0,0));o.pose(o.body,age)}
+    if(o.pose){o.body?.userData.joints.forearms.forEach(f=>f.rotation.set(0,0,0));o.pose(o.body,ko?fallAge(age,knock.down/1000):age)}
     else if(o.body){
       o.body.userData.animate(G.elapsed,q.moving,q.ride,q.carry)
       if(!w.game&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving)

@@ -83,6 +83,7 @@ export function connect(player,event,onContact,notice){
     if(m.contact&&player.room==='city')onContact?.(m.contact)
     if(m.strike&&player.room==='city')net.onStrike?.(m.strike)
     if(m.special)net.onSpecial?.(m.special) // B881: this player's special meter
+    if(m.knock)net.onKnock?.(m.knock) // B869: a refused Nokauthaak
     if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
   }
   const ping=()=>net.send({ping:Date.now()})

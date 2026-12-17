@@ -190,3 +190,36 @@ test('B881: the Tuulerattalöök needs a full meter, whiffs on calm or protected
   fightPose(j,{k:'spin',t:0},.62);assert.ok(j.legs[1].rotation.z>1&&j.body.rotation.y>1)
   assert.equal(fightPose(j,{k:'spin',t:0},2),false)
 })
+test('B869: Nokauthaak only right after a parry, at the parried fighter; guard, dodge and calm stop the knockout',async()=>{
+  const {knock,knocked,judgeKnockout,fallAge,charge,parry}=await import('../public/fists.js')
+  const now=1e12,a={x:0,y:0,z:0,a:0,room:'city'},b={id:7,x:0,y:0,z:-1.2,a:Math.PI,room:'city',health:100},c={on:7,until:now+500}
+  assert.equal(judgeKnockout(a,b,now,0,c),'ko')
+  // No parry, a parry of someone else, or a chance that ran out: refused.
+  for(const counter of [null,{on:8,until:now+500},{on:7,until:now-1}])assert.equal(judgeKnockout(a,b,now,0,counter),'unready')
+  assert.equal(judgeKnockout(a,{...b,z:-1.7-lagSlack-.1},now,0,c),'miss')
+  assert.equal(judgeKnockout(a,b,now,now-100,c),'cooldown')
+  assert.equal(judgeKnockout(a,{...b,chill:true},now,0,c),'shielded')
+  assert.equal(judgeKnockout(a,{...b,safe:now+3000},now,0,c),'shielded')
+  assert.equal(judgeKnockout(a,{...b,chill:true},now,0,null),'shielded')
+  assert.equal(judgeKnockout(a,{...b,act:{k:'dodge',t:now-100,d:1}},now,0,c),'dodged')
+  assert.equal(judgeKnockout(a,{...b,act:{k:'block'}},now,0,c),'blocked')
+  // A guard turned away does not cover it; someone already knocked out cannot be hit again.
+  assert.equal(judgeKnockout(a,{...b,a:0,act:{k:'block'}},now,0,c),'ko')
+  assert.equal(judgeKnockout(a,{...b,ko:now-1000},now,0,c),'down')
+  assert.equal(judge(a,{...b,ko:now-1000},'punch',now,0),'down')
+  assert.equal(judge({...a,ko:now-1000},b,'punch',now,0),'down')
+  // The same for every character: the ruling reads no look or profile.
+  assert.equal(judgeKnockout(a,{...b,look:2,profile:{model:1}},now,0,c),'ko')
+  assert.deepEqual([knocked({ko:now-10},now),knocked({ko:now-knock.down},now),knocked({},now)],[true,false,false])
+  assert.ok(knock.health>0&&knock.health<50&&knock.down>=3000&&knock.window>parry.stagger)
+  // It neither charges nor spends the Tuulerattalöök meter; a guard lets little through.
+  assert.equal(charge(2,'upper','ko'),2)
+  assert.ok(strikeDamage('upper',true)<knock.health)
+  assert.deepEqual(validAct({k:'upper',t:now-10},now),{k:'upper',t:now-10})
+  // The fall pose: tumble as usual, lie still, recover over the last half second.
+  assert.deepEqual([fallAge(.5,4),fallAge(2,4),fallAge(4,4)],[.5,1.1,1.65])
+  const joint=()=>({rotation:{x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z})}}})
+  const j={body:joint(),legs:[joint(),joint()],shins:[joint(),joint()],arms:[joint(),joint()],forearms:[joint(),joint()]}
+  assert.equal(fightPose(j,{k:'upper',t:0},.3),true);assert.ok(j.arms[1].rotation.x>1.5)
+  assert.equal(fightPose(j,{k:'upper',t:0},1),false)
+})

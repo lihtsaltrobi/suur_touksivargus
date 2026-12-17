@@ -5,7 +5,9 @@ export const moves={
   punch:{range:1.6,arc:.8,damage:12,windup:110,cooldown:320,show:420,push:.25,strength:2},
   kick:{range:2.1,arc:.6,damage:22,windup:290,cooldown:750,show:780,push:.7,strength:4},
   // B881: Tuulerattalöök, a spinning kick with a long wind-up. Hard, but a full bar takes four.
-  spin:{range:2.3,arc:1.1,damage:30,windup:400,cooldown:600,show:950,push:1.6,strength:6}
+  spin:{range:2.3,arc:1.1,damage:30,windup:400,cooldown:600,show:950,push:1.6,strength:6},
+  // B869: Nokauthaak, a rising counter uppercut. Its damage is only what a guard lets through.
+  upper:{range:1.7,arc:.9,damage:20,windup:170,cooldown:600,show:650,push:.9,strength:7}
 }
 // B881: need landed punches or kicks charge the special; using it empties the meter.
 // A guard that takes it breaks for broken ms.
@@ -42,7 +44,14 @@ export function parryTimer(){
     take(now){const ok=now-armed>=0&&now-armed<=parry.window;if(ok)armed=-Infinity;return ok}
   }
 }
-const kinds=['punch','kick','spin','block','dodge','stagger']
+const kinds=['punch','kick','spin','upper','block','dodge','stagger']
+// B869: Nokauthaak. Only the fighter who just parried (B907) may throw it, at the one
+// they parried, within window ms. A clean one knocks out at once: down for down ms,
+// then up again with at most health; no money lost. Same for every character.
+export const knock={kind:'upper',window:1200,down:4000,health:15}
+export const knocked=(q,now)=>Number.isFinite(q?.ko)&&now-q.ko>=0&&now-q.ko<knock.down
+// The age the B-tumble pose is drawn at: fall as usual, lie still, stand up at the end.
+export const fallAge=(age,span)=>age<1.1?age:Math.max(1.1,age-(span-1.65))
 
 // Whether a strike from the attacker (x,y,z, facing a) lands on the target.
 export function reach(from,to,kind,slack=0){
@@ -75,7 +84,7 @@ export function validAct(act,now){
 export function judge(attacker,target,kind,now,last){
   const m=moves[kind]
   if(!m||!attacker||!target||attacker.ride||target.ride||attacker.room!==target.room||attacker.room!=='city')return 'invalid'
-  if(now-(attacker.fall||0)<1650||now-(target.fall||0)<1650||target.health===0)return 'down'
+  if(now-(attacker.fall||0)<1650||now-(target.fall||0)<1650||target.health===0||knocked(attacker,now)||knocked(target,now))return 'down'
   if(now-last<m.cooldown*.85)return 'cooldown'
   return reach(attacker,target,kind,lagSlack)?'hit':'miss'
 }
@@ -85,6 +94,18 @@ export function judgeSpecial(attacker,target,now,last,meter){
   if(!(meter>=special.need))return 'empty'
   const ruling=judge(attacker,target,special.kind,now,last)
   return ruling==='hit'&&(target.chill||target.safe>now)?'shielded':ruling
+}
+// B869: the ruling on a Nokauthaak. counter is {on: parried id, until} from the server's
+// own parry check. A calm or protected target always sees it whiff (they cannot be
+// parried, so this is the only way it meets them); a dodge avoids it; a guard from the
+// front takes it without a knockout (and breaks); otherwise 'ko'.
+export function judgeKnockout(attacker,target,now,last,counter){
+  const ruling=judge(attacker,target,knock.kind,now,last)
+  if(ruling==='hit'&&(target.chill||target.safe>now))return 'shielded'
+  if(!counter||!target||counter.on!==target.id||!(now<=counter.until))return 'unready'
+  if(ruling!=='hit')return ruling
+  if(evading(target.act,now))return 'dodged'
+  return guarded(target,attacker)?'blocked':'ko'
 }
 // The meter after a ruling: a landed normal blow adds one, any used special empties it.
 export const charge=(meter,kind,ruling)=>kind===special.kind?(ruling==='empty'||ruling==='cooldown'?meter:0):
@@ -139,6 +160,15 @@ export function fightPose(joints,act,age){
     arms.forEach((arm,i)=>{arm.rotation.set(.35*coil,0,(i?1:-1)*(.5+.9*Math.max(coil,out)));if(forearms[i])forearms[i].rotation.set(.5*coil,0,0)})
     legs[0].rotation.x=-.25*coil;shins[0].rotation.x=-.6*coil
     legs[1].rotation.x=.4*coil+.5*out;legs[1].rotation.z=1.25*out;shins[1].rotation.x=-.9*coil*(1-out)
+    return true
+  }
+  if(act.k==='upper'){
+    // B869: dip and load the right fist low, then drive it up past the chin, rising on the toes.
+    const w=m.windup/1000,load=swing(age,w*.8,w,w+.1),up=age<w?0:swing(age-w,.07,.25,m.show/1000-w)
+    raise(arms[0],forearms[0],0)
+    arms[1].rotation.set(.3*load+2.3*up,-.2*up,-.15);if(forearms[1])forearms[1].rotation.set(1.9*load+.9*up,0,0)
+    body.rotation.y=.35*load-.3*up;body.rotation.x=.18*load-.16*up
+    legs.forEach((leg,i)=>{leg.rotation.x=.3*load*(i?1:.5);shins[i].rotation.x=-.5*load})
     return true
   }
   if(act.k==='stagger'){

@@ -3,6 +3,7 @@
 // The objects main.js builds at startup (p, stats, w, net, town, scene, ui…)
 // are live exports: share() fills them in, modules use them at call time,
 // never at import time. Mutable state the features pass around lives on G.
+import {knocked} from './fists.js'
 export let p,stats,w,net,town,spawn,scene,camera,renderer,canvas,outside,plugins,ui,wreck,
   bubbles,drawTags,damageMarks,comments,skids,cab,help,jobs,fares,phoneApp,seats,slope,acts,talk,thrown,copter,pad,touch,cover,witness
 export function share(o){
@@ -57,5 +58,5 @@ export const deed=(kind,o={})=>w?.events.dispatchEvent(new CustomEvent('deed',{d
 export const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 export const floor=(x,z)=>p.room==='city'?town.height(x,z):0
 export const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
-// Knocked down: the fall lasts 1.65 s.
-export const down=()=>p.fall&&net.now()-p.fall<1650
+// Knocked down: the fall lasts 1.65 s, a B869 knockout longer.
+export const down=()=>p.fall&&net.now()-p.fall<1650||knocked(p,net.now())

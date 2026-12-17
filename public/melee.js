@@ -1,10 +1,10 @@
 // B794: fists in the city: punches, kicks, guard and strikes from others.
 import {crimes} from './chase.js'
-import {toast} from './hud.js'
-import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer,special} from './fists.js'
+import {toast,ko} from './hud.js'
+import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer,special,knock,knocked} from './fists.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
-import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi} from './game.js'
+import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi,stats} from './game.js'
 import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
 import {damage} from './wounds.js'
@@ -16,10 +16,13 @@ const {keys,reactions}=G
 let lastStrike=-1e9,lastHand=0,pending=null,reel=-1e9
 // B881: the special's meter as the server last told it, and when a broken guard comes back.
 let meter=0,broken=-1e9
+// B869: the Nokauthaak chance after this player's own parry: {on: the parried id, until}.
+let counter=null,refused=0
+const countering=()=>counter&&net.now()<=counter.until
 export const guarding=()=>!w.game&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&net.now()>=broken&&!down()&&!G.rescue&&!copter.flying
 export function attack(){
   if(copter.flying)return copter.drop()
-  if(w.fists&&!w.game)blow('punch')
+  if(w.fists&&!w.game)blow(countering()?knock.kind:'punch')
   else shoot()
 }
 export function blow(kind){
@@ -27,6 +30,7 @@ export function blow(kind){
   if(p.chill)return toast('Rahulik režiim · P')
   const m=moves[kind],now=net.now()
   if(now<reel)return
+  if(kind===knock.kind&&!countering())return toast('Nokauthaak · ainult kohe pärast tõrjet (Z)')
   if(kind===special.kind&&meter<special.need)return toast('Tuulerattalöök laeb · '+meter+'/'+special.need+' tabamust')
   if(now-lastStrike<m.cooldown||evading(p.act,now))return
   let t=Math.round(now)
@@ -49,8 +53,10 @@ export function evade(code){
 export function land(kind){
   if(down()||G.rescue||p.ride||w.game)return
   const close=list=>list.sort((a,b)=>distance(a)-distance(b))[0]
+  // B869: the counter goes only at the parried fighter; the server judges reach and guard.
+  if(kind===knock.kind){const on=counter?.on;counter=null;if(on!=null){offend(crimes.assault);net.send({pos:p,strike:{id:on,k:kind}})}return}
   // B881: a special still goes for calm players, so everyone sees it whiff on them.
-  const fighter=close(w.others.filter(q=>!q.ride&&!(q.chill&&kind!==special.kind)&&!(q.fall&&net.now()-q.fall<1650)&&reach(p,q,kind)))
+  const fighter=close(w.others.filter(q=>!q.ride&&!(q.chill&&kind!==special.kind)&&!(q.fall&&net.now()-q.fall<1650)&&!knocked(q,net.now())&&reach(p,q,kind)))
   if(fighter){offend(crimes.assault);return net.send({pos:p,strike:{id:fighter.id,k:kind}})}
   const officer=G.officers.filter(o=>reach(p,o.position,kind)).sort((a,b)=>distance(a.position)-distance(b.position))[0]
   if(officer){
@@ -76,8 +82,10 @@ onSetup(()=>{
     if(v.error)toast('Tuulerattalöök pole laetud · '+meter+'/'+special.need)
     else if(meter>was)toast(meter<special.need?'Tuulerattalöök '+meter+'/'+special.need:'Tuulerattalöök valmis · 9')
   }
+  net.onKnock=()=>{counter=null;refused++;toast('Nokauthaak · ainult kohe pärast tõrjet (Z)')}
   net.onStrike=s=>{
     if(w.game||!moves[s.k]||net.now()-s.at>1000)return
+    if(s.k===knock.kind)return counterBlow(s)
     const spin=s.k===special.kind
     // B881: a calm or protected player is never hurt: everyone sees the special whiff on them.
     if(s.shield){strikes.push({...s,seen:net.now()});return pop(s.id,'kaitstud',false)}
@@ -117,7 +125,7 @@ function deflect(id,by){
   const at=spot(id),from=spot(by)
   if(!at)return
   sound.clang(distance(at))
-  if(id===net.id)toast('TÕRJE!')
+  if(id===net.id){counter={on:by,until:net.now()+knock.window};toast('TÕRJE! · klõpsa kohe: Nokauthaak')}
   const g=new T.Group(),a=from?Math.atan2(from.x-at.x,from.z-at.z):0
   g.position.set(at.x+Math.sin(a)*.45,at.y+1.45,at.z+Math.cos(a)*.45);g.rotation.y=a
   const ring=new T.Mesh(new T.TorusGeometry(.55,.08,6,20,Math.PI),new T.MeshBasicMaterial({color:0xffe14a,transparent:true,depthWrite:false}))
@@ -156,7 +164,7 @@ testApi({parry:{list:parries,get reel(){return reel},spec:parry}})
 onKey(160,e=>{
   if((e.code==='KeyB'||e.code==='Digit0')&&!w.game){
     w.fists=e.code==='Digit0'||!w.fists;G.aimHeld=G.fireHeld=false
-    toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard · 9 Tuulerattalöök':gun().name)
+    toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard · 9 Tuulerattalöök · click right after a parry: Nokauthaak':gun().name)
   }
 })
 onKey(170,e=>{if(e.code==='KeyK'&&w.fists)blow('kick');if(e.code==='Digit9'&&w.fists&&!w.game)blow(special.kind)})
@@ -216,3 +224,56 @@ onFrame(217,()=>{
   if(strikes.length>20)strikes.splice(0,strikes.length-20)
 })
 testApi({special:{get meter(){return meter},get broken(){return broken},strikes,get swirls(){return swirls.size},spec:special,blow}})
+
+// B869: Nokauthaak as the server ruled it, the same for everyone. A clean one knocks the
+// target out: it falls and lies for knock.down ms (down() and sync.js read p.ko / q.ko),
+// then gets up with little health; no hospital and no money lost.
+function counterBlow(s){
+  strikes.push({...s,seen:net.now()})
+  if(s.shield)return pop(s.id,'kaitstud',false)
+  if(s.dodged){if(s.id===net.id)toast('Dodged');return pop(s.id,'mööda',false)}
+  if(distance(s)<40)sound.thud(moves.upper.strength*1.5)
+  if(s.blocked){
+    pop(s.id,'BLOKK',false)
+    if(s.id!==net.id||p.chill)return
+    broken=net.now()+special.broken;toast('Kaitse murdus!')
+    G.push={angle:s.a,at:s.at,duration:.25,distance:moves.upper.push*.4,used:0}
+    return damage(strikeDamage(s.k,true),s.by,'Fists')
+  }
+  if(!s.ko)return
+  if(s.by===net.id){landed({id:s.id});ko();toast('NOKAUT · '+w.name(s.id))}
+  if(s.id!==net.id)return
+  p.ko=p.fall=s.at;p.fallAngle=s.a;pending=null;p.act=undefined;G.vy=0
+  G.push={angle:s.a,at:s.at,duration:.3,distance:moves.upper.push,used:0}
+  stats.health=Math.max(1,Math.min(stats.health,knock.health))
+  // The fight is over: the B878 protection covers lying down and getting up.
+  cover.start()
+  ko();toast('NOKAUT · '+w.name(s.by)+' · tõused kohe');net.update()
+}
+// Stars circling over everyone knocked out and NOKAUT! above them, from the snapshot ko time.
+const dazed=new Map(),star=new T.MeshBasicMaterial({color:0xffe14a}),gem=new T.OctahedronGeometry(.09)
+function stars(){
+  const g=new T.Group(),ring=new T.Group();ring.name='ring';g.add(ring)
+  for(let i=0;i<5;i++){
+    const s=new T.Mesh(gem,star),a=i/5*Math.PI*2
+    s.position.set(Math.sin(a)*.42,Math.sin(a*2)*.05,Math.cos(a)*.42);ring.add(s)
+  }
+  ring.position.y=.55
+  const label=sign(g,'NOKAUT!',0,1.75,0,2,.48,'#ff3b30','#fff3c4',true)
+  label.material.depthTest=false;label.renderOrder=10
+  scene.add(g);return g
+}
+onFrame(218,()=>{
+  const now=net.now(),live=new Set()
+  for(const q of [p,...w.others]){
+    const id=q===p?'me':q.id,o=G.actors.get(id)
+    if(!o||!knocked(q,now)||q.ride)continue
+    live.add(id)
+    let g=dazed.get(id)
+    if(!g)dazed.set(id,g=stars())
+    g.position.copy(o.position)
+    g.getObjectByName('ring').rotation.y=now/250
+  }
+  for(const [id,g] of dazed)if(!live.has(id)){dispose(g);dazed.delete(id)}
+})
+testApi({knock:{get counter(){return counter},get refused(){return refused},get dazed(){return [...dazed.keys()]},spec:knock,blow,strikes}})
