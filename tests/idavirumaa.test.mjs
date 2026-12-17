@@ -74,5 +74,9 @@ test('the sites sit at their mapped places and the works bus reaches each',()=>{
   }
   // Chimneys stand clear of the stop and the marker.
   for(const c of chimneys)assert.ok(Math.hypot(c.x-busStops[1].x,c.z-busStops[1].z)>c.r+5)
-  assert.equal(sights.length,2)
+  const mascot=sights.find(s=>s.name.includes('Tuumapommi makett'))
+  assert.ok(mascot.name.includes('Sillamäe'))
+  assert.ok(mascot.z>works.z&&Math.hypot(mascot.x-works.x,mascot.z-works.z)<10)
+  assert.equal(mascot.badge,false)
+  assert.equal(sights.length,3)
 })

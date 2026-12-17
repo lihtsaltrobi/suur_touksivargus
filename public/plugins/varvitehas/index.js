@@ -1,4 +1,4 @@
-import {box,cyl,group,sign,form,bake,batch,dispose,ink} from '../../art.js'
+import {box,cyl,orb,group,sign,form,bake,batch,dispose,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {along as inMarker} from '../../venues.js'
 import * as sound from '../../sound.js'
@@ -12,6 +12,31 @@ let w,round=null,blocks=null,pad=null,last='',skipped=0
 const now=()=>w.now()/1000+skipped,t=()=>now()-round.start
 const bins=colors.map((c,k)=>({...c,x:-2.7+k*1.8,z:.4}))
 const belt={x0:-7,x1:-.2,z:-1.6,y:1.12}
+
+// B1432: a painted rooftop mascot, part of the factory tile. The yard stays clear.
+function mascot(g){
+  const pink=0xf32975,gold=0xffcc18
+  for(const x of [-5,1])box(g,ink,x,8.35,6.45,.28,3.8,.32)
+  box(g,ink,-2,9.85,6.45,8.2,.98,.44)
+  const model=group(g,-2,11.85,6.45)
+  model.rotation.z=-.12
+  orb(model,gold,-.7,0,0,5.6,3.2,3.2)
+  for(const d of [-1,1]){
+    box(model,pink,2.4,d*.66,0,2,.8,.42).rotation.z=d*.52
+    box(model,ink,3.22,d*1.1,0,.24,.8,.46).rotation.z=d*.52
+  }
+  cyl(model,ink,1.3,0,0,2.23,.41,2.23).rotation.z=Math.PI/2
+  // Cheerful face and a splash of paint on each side.
+  for(const d of [-1,1]){
+    for(const x of [-1.4,-.54]){
+      orb(model,ink,x,.3,d*1.46,.32,.59,.22)
+      orb(model,0xffffff,x-.04,.42,d*1.555,.1,.13,.07)
+    }
+    for(let i=-3;i<=3;i++)
+      orb(model,ink,-.97+i*.18,-.46+i*i*.028,d*1.47,.26,.18,.21)
+    orb(model,pink,.29,-.13,d*1.4,.46,.24,.28)
+  }
+}
 
 // Outside: a long hall with a saw-tooth roof in pastel stripes, north of the marker.
 export function scenery(t){
@@ -42,7 +67,9 @@ export function scenery(t){
   box(g,ink,0,4.136,7.366,5.01,.209,.837)
   box(g,0xffe6a8,0,4.009,7.555,4.708,.061,.137)
   for(const y of [8.14,10.53,12.92])cyl(g,ink,8,y,-3,1.594,.159,1.594)
+  mascot(g)
   batch(g)
+  sign(g,'TUUMAPOMM · MAKETT',-2,9.85,6.7,8,.94,'#242333','#ffda34').name='paint-mascot'
   sign(g,'SILLAMÄE VÄRVITEHAS',2,5.6,7.08,8.6,.9,'#1f2a38','#ffffff')
   sign(g,'SORTEERIJA OTSITAKSE · TASU VAHETUSE LÕPUS',0,3.55,7.1,4.6,.34,'#2fae5c','#ffffff')
   t.solids.push(solid(x,z,22.4,14.4,y+6.6,0))

@@ -34,4 +34,6 @@ export function alight(stop){
   return {x:+(stop.x+dx/d*2.5).toFixed(2),z:+(stop.z+dz/d*2.5).toFixed(2),a:Math.atan2(-dx,-dz)}
 }
 // The sights for the map (spots.js).
-export const sights=[{name:plant.name+' · Kohtla-Järve',x:plant.x,z:plant.z},{name:monument.name+' · Kohtla-Järve',x:monument.x,z:monument.z}]
+export const sights=[{name:plant.name+' · Kohtla-Järve',x:plant.x,z:plant.z},{name:monument.name+' · Kohtla-Järve',x:monument.x,z:monument.z},
+  // B1432: route to the forecourt, sharing the existing factory marker.
+  {name:'Tuumapommi makett · Sillamäe',x:works.x,z:works.z+5,badge:false}]
