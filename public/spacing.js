@@ -1,11 +1,14 @@
 // Return a safe distance along the current lane, measured from the bumper.
 // Only obstacles on the same road level and ahead of us count.
-export function clearance(origin,yaw,van,obstacles){
+// pushing (patience below): crossing and oncoming traffic is let be, but never a player, a pedestrian or
+// the queue ahead.
+export function clearance(origin,yaw,van,obstacles,pushing=false){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
   let gap=Infinity
   for(const p of obstacles){
     const x=p.x-origin.x,z=p.z-origin.z
     if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65)continue
+    if(pushing&&p.flow&&Math.cos(p.a-yaw)<.8)continue
     const along=x*dx+z*dz
     if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:1.43))continue
     gap=Math.min(gap,along-(van?2.55:2.22)-(p.ride?2.4:.38)-.65)
@@ -29,6 +32,20 @@ export function sidestep(origin,yaw,obstacles){
     if(Math.abs(move)>Math.abs(shift))shift=move
   }
   return shift
+}
+
+// B950: two cars that cross at a junction can wait for each other for good. One that has stood still for
+// `wait` seconds pushes on for a few; the waits differ from car to car, so only one of them goes.
+export function patience(wait){
+  let stood=0,until=-Infinity
+  return {
+    pushing:time=>time<until,
+    stand(time,dt,gap){
+      if(gap>=.15||time<until){stood=0;return}
+      stood+=dt
+      if(stood>=wait){stood=0;until=time+4}
+    }
+  }
 }
 
 export function travelSpeed(speed,dt,gap){

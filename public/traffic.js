@@ -35,11 +35,11 @@ const unit=(a,b)=>{
 export function network(ways){
   const nodes=new Map()
   const join=(k,edge)=>{if(!nodes.has(k))nodes.set(k,[]);nodes.get(k).push(edge)}
-  for(const {line,width} of ways){
+  for(const {line,width,oneway,lanes} of ways){
     for(let i=1;i<line.length;i++){
       const a=line[i-1],b=line[i],len=Math.hypot(b[0]-a[0],b[1]-a[1])
       if(len<.1)continue
-      const edge={a,b,width,len}
+      const edge={a,b,width,len,oneway:!!oneway,lanes:lanes||0}
       join(key(a),edge);join(key(b),edge)
     }
   }
@@ -54,7 +54,8 @@ export function edgeBetween(nodes,a,b){
 // The route ends at a dead end or once it is long enough.
 export function walk(nodes,first,from,seed,fit,maxLength){
   const to=key(first.a)===key(from)?first.b:first.a
-  const legs=[{from,to,width:first.width,len:first.len}]
+  const leg=(e,from,to)=>({from,to,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes})
+  const legs=[leg(first,from,to)]
   let edge=first,total=first.len
   while(total<maxLength){
     const at=legs.at(-1).to
@@ -62,7 +63,7 @@ export function walk(nodes,first,from,seed,fit,maxLength){
     if(!options.length)break
     edge=options[(seed+legs.length*31)%options.length]
     const next=key(edge.a)===key(at)?edge.b:edge.a
-    legs.push({from:at,to:next,width:edge.width,len:edge.len});total+=edge.len
+    legs.push(leg(edge,at,next));total+=edge.len
   }
   return legs
 }
@@ -96,6 +97,109 @@ export function carPath(legs,lane){
   points.push(...uturn(back.at(-1),lane))
   points.push(points[0])
   return points
+}
+// B950: lanes. A one-way carriageway has them all in one direction, others half each way.
+export function lanesOf({width,oneway,lanes}){
+  const room=Math.max(1,Math.floor((width+.4)/(oneway?3:6)))
+  const told=oneway?lanes:Math.floor(lanes/2)
+  return Math.min(4,told?Math.min(told,room):Math.max(1,oneway?Math.min(2,room):width>=12?Math.min(2,room):1))
+}
+// Metres to the right of the centre line for a car that likes lane pick (0 is the rightmost).
+export function laneOffset(leg,pick){
+  const n=lanesOf(leg),k=pick%n
+  if(leg.oneway)return ((n-1)/2-k)*Math.min(3.4,leg.width/n)
+  return n===1?1.52:leg.width/2/n*(n-k-.5)
+}
+// The way a car may leave a junction: any two-way street, or a one-way street from its start.
+const legal=at=>e=>!e.oneway||key(e.a)===at
+// The shortest legal way back from the end of a trip to its start. Where the map data ends, or a divided
+// road splits, a car may cross to the other carriageway close by (a link).
+function wayHome(nodes,end,start,fit,limit){
+  const goal=key(start),best=new Map([[key(end),0]]),from=new Map(),open=new Map([[key(end),end]])
+  while(open.size){
+    let at,low=Infinity
+    for(const k of open.keys())if(best.get(k)<low){low=best.get(k);at=k}
+    if(low>limit)return null
+    if(at===goal){
+      const legs=[]
+      for(let k=goal;from.has(k);k=from.get(k).at)legs.unshift(from.get(k).leg)
+      return legs
+    }
+    const p=open.get(at);open.delete(at)
+    const reach=(q,cost,leg)=>{const k=key(q);if(low+cost<(best.get(k)??Infinity)){best.set(k,low+cost);from.set(k,{at,leg});open.set(k,q)}}
+    const out=(nodes.get(at)||[]).filter(e=>fit(e)&&legal(at)(e))
+    for(const e of out){const q=key(e.a)===at?e.b:e.a;reach(q,e.len,{from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes})}
+    if(!out.length)for(const [k,edges] of nodes){
+      if(k===at||!edges.some(e=>fit(e)&&e.oneway&&key(e.a)===k))continue
+      const q=edges.find(e=>e.oneway&&key(e.a)===k).a,d=Math.hypot(q[0]-p[0],q[1]-p[1])
+      if(d<32)reach(q,d*3,{from:p,to:q,len:d,link:true})
+    }
+  }
+  return null
+}
+// The way out of one car's trip: as walk() goes, but only in legal directions.
+export function outward(nodes,first,from,seed,fit,maxLength){
+  const start=key(from)===key(first.a)?first.a:first.b
+  const step=(e,at)=>{const back=key(e.a)!==key(at);return {from:at,to:back?e.a:e.b,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes}}
+  const legs=[step(first,start)]
+  let edge=first,total=first.len
+  while(total<maxLength){
+    const at=legs.at(-1).to,options=(nodes.get(key(at))||[]).filter(e=>e!==edge&&fit(e)&&legal(key(at))(e))
+    if(!options.length)break
+    edge=options[(seed+legs.length*31)%options.length]
+    legs.push(step(edge,at));total+=edge.len
+  }
+  return legs
+}
+// A round trip over streets where some are one-way: out, then home by the shortest legal way.
+// null when the map has no way home.
+export function circuit(nodes,legs,fit){
+  const start=legs[0].from
+  // Too deep into one-way streets: try again from an earlier junction.
+  for(let n=legs.length;n>0;n=n>6?n-3:n-1){
+    const home=wayHome(nodes,legs[n-1].to,start,fit,1500)
+    if(home)return [...legs.slice(0,n),...home]
+  }
+  return null
+}
+// Half circle from p to q that bulges the way the car was heading.
+function swing(p,q,dx,dz){
+  const mx=(p[0]+q[0])/2,mz=(p[1]+q[1])/2,r=Math.hypot(q[0]-p[0],q[1]-p[1])/2,points=[]
+  for(let i=1;i<8;i++){const t=Math.PI*i/8;points.push([mx+(p[0]-mx)*Math.cos(t)+dx*r*Math.sin(t),mz+(p[1]-mz)*Math.cos(t)+dz*r*Math.sin(t),1])}
+  return points
+}
+// The closed path of a circuit, each leg in the car's own lane. A leg straight back along the same
+// street and a link to the other carriageway are turned in a half circle.
+export function circuitPath(legs,pick){
+  const real=legs.filter(l=>!l.link&&l.len>.1),points=[]
+  real.forEach((leg,i)=>{
+    const next=real[(i+1)%real.length],a=beside(leg,0,laneOffset(leg,pick)),b=beside(leg,leg.len,laneOffset(leg,pick))
+    points.push(a,b)
+    const {dx,dz}=unit(leg.from,leg.to),n=unit(next.from,next.to)
+    if(dx*n.dx+dz*n.dz<-.8)points.push(...swing(b,beside(next,0,laneOffset(next,pick)),dx,dz))
+  })
+  points.push(points[0])
+  return points
+}
+// Where one traffic car drives at any time. Two-way streets keep the plain trip out and back. With
+// one-way streets on the way it is a legal round trip. A one-way street with no way home on the map is
+// driven to its end, and after a few seconds out of sight (gone) the car starts over.
+export function drive(nodes,first,from,seed,fit,maxLength,speed){
+  const pick=seed*7+3>>2,plain=walk(nodes,first,from,seed,fit,maxLength)
+  const there=legs=>legs.some(l=>lanesOf(l)>1)?circuitPath([...legs,...legs.map(reverse).reverse()],pick):carPath(legs,1.52)
+  if(!plain.some(l=>l.oneway))return sampler(there(plain),speed)
+  const legs=outward(nodes,first,from,seed,fit,maxLength),round=circuit(nodes,legs,fit)
+  if(round)return sampler(circuitPath(round,pick),speed)
+  if(!first.oneway)return sampler(there(walk(nodes,first,from,seed,e=>fit(e)&&!e.oneway,maxLength)),speed)
+  const trip=sampler(legs.flatMap(l=>[beside(l,0,laneOffset(l,pick)),beside(l,l.len,laneOffset(l,pick))]),speed)
+  const seconds=trip.seconds+6
+  return {seconds,at(time){const t=((time%seconds)+seconds)%seconds;return t<trip.seconds?trip.at(t):{...trip.at(0),gone:true}}}
+}
+// Where the dashed lines between lanes go, in metres from the centre line.
+export function laneMarks(way){
+  const n=lanesOf(way),w=way.width
+  if(way.oneway)return Array.from({length:n-1},(_,i)=>(i+1-n/2)*Math.min(3.4,w/n))
+  return Array.from({length:2*n-1},(_,i)=>(i+1-n)*w/2/n)
 }
 // A walker keeps to one pavement and simply turns around at both ends.
 // extra moves the path further from the road, for animals near the walls.

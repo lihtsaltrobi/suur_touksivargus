@@ -1,12 +1,12 @@
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {vergeDetails} from './verges.js'
-import {clearance,travelSpeed,sidestep} from './spacing.js'
+import {clearance,travelSpeed,sidestep,patience} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
 import {pistes} from './slopes.js'
 import {snowy,mud} from './winter.js'
 import {now as today} from './season.js'
-import {network,edgeBetween,walk as route,carPath,walkerPath,sampler,bodywork} from './traffic.js'
+import {network,edgeBetween,walk as route,drive,laneMarks,walkerPath,sampler,bodywork} from './traffic.js'
 import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
@@ -367,7 +367,7 @@ function roads(t,heightAt,stolen,fallen){
     }
   }
   for(const way of t.ways){
-    const {line,width}=way
+    const {line,width}=way,marks=laneMarks(way)
     // Scooters stand every 45 m or so along a street, however its line is cut up.
     let along=0,nextBolt=20
     const [trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
@@ -382,7 +382,7 @@ function roads(t,heightAt,stolen,fallen){
         const d=len/count*(j+.5),p=point(d)
         const [X,Z]=p
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
-        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way)
+        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks)
         if(!own(p))continue
         if(width>=3&&sites.length<240){
           const side=(Math.floor(X+Z)&1)?1:-1
@@ -425,9 +425,10 @@ function roads(t,heightAt,stolen,fallen){
           else t.cars.push(car)
           const offset=index++*29,speed=walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
-          const legs=route(streets,edgeBetween(streets,[x,z],[u,v]),[x,z],seed,e=>walk||e.width>=5,walk?120:320)
-          const path=sampler(walk?walkerPath(legs):carPath(legs,1.52),speed)
-          let held=0,last=null,honkAt=0,aside=0,lane=null
+          const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
+          const path=walk?sampler(walkerPath(legs),speed):drive(streets,home,[x,z],seed,e=>e.width>=5,320,speed)
+          let held=0,last=null,honkAt=0,aside=0,lane=null,seen=0
+          const calm=patience(5+Math.abs(seed)%7)
           const rec=walk&&t.walkers.at(-1)
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
           if(walk)Object.assign(rec,{route:time=>path.at(time-held+offset/speed),offset,speed})
@@ -447,7 +448,8 @@ function roads(t,heightAt,stolen,fallen){
             }
             if(!walk&&last!==null){
               const dt=Math.max(0,time-last)
-              const gap=clearance(actor.position,actor.rotation.y,type==='Van',obstacles)
+              const gap=clearance(actor.position,actor.rotation.y,type==='Van',obstacles,calm.pushing(time))
+              calm.stand(time,dt,gap)
               const to=lane?sidestep(lane,actor.rotation.y,obstacles):0
               aside+=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
               car.speed=travelSpeed(car.speed,dt,gap)
@@ -465,12 +467,19 @@ function roads(t,heightAt,stolen,fallen){
             }
             last=time
             const clock=time-held
-            let {x:X,z:Z,heading}=path.at(clock+offset/speed)
+            let {x:X,z:Z,heading,gone}=path.at(clock+offset/speed)
             if(!walk){
               lane={x:X,y:actor.position.y,z:Z}
               // Pulled over to the right of the heading for oncoming traffic.
               X-=Math.cos(heading)*aside;Z+=Math.sin(heading)*aside
             }
+            // A car between two trips waits far off the map, where nobody can meet or steal it, and
+            // does not start again in front of the player.
+            if(gone){
+              if(px!==undefined&&Math.hypot(px-X,pz-Z)<60)held=time-clock+(time-seen)
+              seen=time;actor.position.set(X+5e5,-60,Z);return
+            }
+            seen=time
             actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI
             if(walk)actor.userData.animate(((clock*speed+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
           })

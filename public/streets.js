@@ -146,13 +146,14 @@ export function pavement(t){
     },
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
-    add(point,d,len,width,from=-Infinity,to=Infinity,way=null){
+    // marks: where the dashed lines between lanes go, metres from the centre.
+    add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0]){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away
       strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?lane:walkway,touch)
       if(width<6)return
       const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
-      if(d-dash/2>=from&&d+dash/2<=to)strip(point,d,dash,0,.119,.092,0xfff7df,false,marking,touch)
+      if(d-dash/2>=from&&d+dash/2<=to)for(const m of marks)strip(point,d,dash,m,.119,.092,0xfff7df,false,marking,touch)
       for(const side of [-1,1]){
         strip(point,d,len+.04,side*(width/2+1),2,.061,0xbfb9b4,false,walkway)
         if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xf5ebca,false,marking,touch)

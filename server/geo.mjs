@@ -5,6 +5,7 @@ import {heights,houses} from './land.mjs'
 import {elevationCache} from './elevation.mjs'
 import {widen} from './widths.mjs'
 import {parody} from './parody.mjs'
+import {direct,traffic} from './oneway.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -132,9 +133,10 @@ function streets(i,j){
       const ways=[],blocks=[]
       for(const {tags,geometry} of json.elements){
         if(!geometry?.length||!tags)continue
-        const line=geometry.map(p=>project([p.lon,p.lat]))
+        const line=geometry.map(p=>project([p.lon,p.lat])),{oneway,lanes}=traffic(tags)
+        if(oneway<0)line.reverse()
         // B951: a passage, tunnel or covered way may run under a house; any other street makes it give way.
-        if(tags.highway)ways.push({line,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',passage:passage(tags),width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7})
+        if(tags.highway)ways.push({line,oneway:!!oneway,lanes,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',passage:passage(tags),width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7})
         else blocks.push({line,h:parseFloat(tags.height)||Number(tags['building:levels'])*3.2||10})
       }
       return {ways:widen(ways),blocks}
@@ -160,7 +162,7 @@ export async function data(type,i,j){
   if(type==='tile'){
     const entry=index[i+','+j]
     const tile=entry?await cityTile(entry):{ways:roads.filter(near).map(r=>({...r}))}
-    widen(tile.ways)
+    direct(widen(tile.ways))
     tile.places=placeTiles.get(i+','+j)||[]
     const station=stationTiles.get(i+','+j)
     if(station)tile.station=station
