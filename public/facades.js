@@ -1,3 +1,4 @@
+import {edge as wallEdge,registerWalls} from './occlusion.js'
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
@@ -143,7 +144,7 @@ function streetAtlas(){
 }
 let material
 export function facades(){
-  const xyz=[],uv=[],indices=[],tones=[],rooms=[]
+  const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[]
   function wall(a,b,low,high,strip,bays,base=false){
     const n=xyz.length/3,top=1-(strip+.02)/16,bottom=1-(strip+.98)/16
     xyz.push(a[0],low,a[1],b[0],low,b[1],a[0],high,a[1],b[0],high,b[1])
@@ -193,6 +194,7 @@ export function facades(){
         const width=points[i].distanceTo(points[(i+1)%points.length]),next=hidden.get(edge++)
         // Against a higher step the wall is inside it; against a lower one only the floors above it show.
         if(width<.01||next>=h)continue
+        if(next===undefined&&width>=7&&roof>y+2.6)edges.push(wallEdge(a,b,y-4,roof,width))
         const bays=Math.max(1,Math.round(width/3.3))
         if(next===undefined)wall(a,b,y-4,y,7,1)
         if(width<1.6||h<2.6){wall(a,b,y,roof,7,1);continue}
@@ -214,6 +216,7 @@ export function facades(){
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
       const m=new T.Mesh(geo,material??=streetAtlas())
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
+      registerWalls(root,m,edges)
     }
   }
 }
