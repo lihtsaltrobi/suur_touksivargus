@@ -14,6 +14,11 @@ export function animalKind(seed){
   return order[seed%order.length]
 }
 
+// Where a hand finds a cat or a dog: the top of its back over the ground, its length and its width.
+export function girth(kind,breed){
+  const k=kinds[kind],h=kind==='cat' ? .137:.177,size=breed?.size??1
+  return {back:(k.legs+k.body[1]*.46+h*.93)*size,long:k.body[0]*size*(breed?.long||1),wide:h*1.85*size}
+}
 // The street models have six rigid pieces. A pet also has two ear pivots
 // and keeps its breed markings, mood, and independent tail pose.
 function companion(parent,kind,seed,breed,mood={}){
@@ -94,7 +99,14 @@ function companion(parent,kind,seed,breed,mood={}){
     for(const {leg,side,end} of legs)leg.rotation.x=side*end*step*.51
     o.position.y=o.userData.ground+.014*Math.abs(step)
     if(!breed)tail.rotation.y=.27*step
-  }})
+  },
+  // B1082: petted it stands still, leans up into the hand and swings its tail, a cat slowly.
+  pleased(t){
+    for(const {leg} of legs)leg.rotation.x=0
+    o.position.y=o.userData.ground
+    tail.rotation.y=(cat ? .22:.55)*Math.sin(t*(cat?2.2:13));torso.rotation.z=.045*Math.sin(t*2.6)
+  },
+  calm(){torso.rotation.z=0}})
   return o
 }
 

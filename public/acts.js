@@ -1,12 +1,13 @@
-import {person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint} from './art.js'
+import {T,person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint} from './art.js'
 import {enclosed,tumble} from './physics.js'
 import {dress,patrolBlue} from './patrol.js'
+import * as stroke from './stroke-rules.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
 // of them out from the usual player snapshots, so they need no extra traffic.
 // Times are in seconds, distances in metres.
-export const lengths={enter:.95,steal:1.75,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4}
+export const lengths={enter:.95,steal:1.75,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4,pet:stroke.length}
 const clamp=u=>Math.max(0,Math.min(1,u))
 const smooth=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 const mix=(a,b,u)=>a+(b-a)*u
@@ -162,7 +163,24 @@ export function acting(world){
         puff.visible=on>.9
         puff.position.set(.06*Math.sin(i*5+age*20)*f,-.1-.55*f,0);puff.scale.setScalar(.04+.16*f)
       })
-    }
+    }else if(kind==='pet')pet(o,age)
+  }
+  // B1082: down on the right knee, the left foot in front, and the right palm along the animal's back.
+  const palm=new T.Vector3()
+  function pet(o,age){
+    const {body,arms,forearms,legs,shins}=o.body.userData.joints,{strip:[a,b],back}=o.act
+    const on=stroke.down(age),h=stroke.hand(age)
+    o.body.position.y=o.act.rest.y-.39*on
+    legs[0].rotation.x=mix(legs[0].rotation.x,1.42,on);shins[0].rotation.x=mix(shins[0].rotation.x,-1.42,on)
+    legs[1].rotation.x=mix(legs[1].rotation.x,-.08,on);shins[1].rotation.x=mix(shins[1].rotation.x,-1.42,on)
+    bend(o.body,-stroke.lean(back)*on)
+    arms[0].rotation.x=mix(arms[0].rotation.x,.95,on);forearms[0].rotation.x=.75*on
+    if(o.gun)o.gun.visible=false
+    // The palm's place on the fur in the torso's frame, seen from the shoulder.
+    body.updateWorldMatrix(true,false)
+    palm.set(mix(a.x,b.x,h.along),mix(a.y,b.y,h.along)+.05+h.lift,mix(a.z,b.z,h.along))
+    const j=stroke.reach(body.worldToLocal(palm).sub(arms[1].position)),r=arms[1].rotation
+    r.set(mix(r.x,j.x,h.out),0,mix(r.z,j.z,h.out));forearms[1].rotation.x=j.bend*h.out
   }
   function climb(o,now){
     const {arms,legs,shins}=o.body.userData.joints
@@ -188,6 +206,9 @@ export function acting(world){
       if(o.act)o.act.source=kind?before:previous.act.source
     },
     spray(o,now){if(o?.body&&!o.pose&&!o.act)start(o,null,'spray',now)},
+    // The right hand strokes the strip [from, to] of an animal's back, back metres over its feet.
+    pet(o,strip,back,now){if(o?.body&&!o.pose&&!o.act){start(o,null,'pet',now);Object.assign(o.act,{strip,back})}},
+    stop(o,kind){if(o?.act?.kind===kind)finish(o)},
     // True while the player is still getting in, when the vehicle cannot move yet.
     boarding:(o,now)=>!!o?.act&&['enter','steal','mount'].includes(o.act.kind)&&now-o.act.at<lengths[o.act.kind],
     // Every frame, after the walking animation.
@@ -195,7 +216,7 @@ export function acting(world){
       o.snap={x:q.x,y:q.y,z:q.z,a:q.a,ride:q.ride,color:q.color,cab:q.cab,carry:q.carry,room:q.room}
       if(o.act){
         const age=now-o.act.at
-        if(age<lengths[o.act.kind])perform(o,q,age)
+        if(age<lengths[o.act.kind]&&!(o.act.kind==='pet'&&(q.moving||q.ride)))perform(o,q,age)
         else finish(o)
       }else if(q.climb&&o.body&&!o.pose&&!q.ride)climb(o,now)
     },

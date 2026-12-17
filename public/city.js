@@ -496,13 +496,14 @@ function roads(t,heightAt,stolen,fallen,walls){
                 trail=way&&sampler(way,pace);pet.visible=!!trail
               }
               if(!trail){pet.position.set(5e5,-60,0);return}
-              if(friend.last!==null&&time<friend.until)friend.held+=time-friend.last
+              if(friend.last!==null)friend.held+=Math.max(0,Math.min(time,friend.until)-friend.last)
               friend.last=time
               const clock=time-friend.held
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               pet.userData.ground=heightAt(X,Z)+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+Math.PI
-              pet.userData.animate(time<friend.until?Math.sin(time*14)*.5:clock*pace*6)
+              if(time<friend.until&&pet.userData.pleased)pet.userData.pleased(time)
+              else{pet.userData.calm?.();pet.userData.animate(clock*pace*6)}
             })
           }
         }

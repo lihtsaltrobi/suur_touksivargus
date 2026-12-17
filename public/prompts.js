@@ -70,14 +70,6 @@ onPrompt(170,()=>G.venueDoor&&distance(G.venueDoor)<2.4&&ask('E',G.venueDoor.pla
     if(!w.game&&distance(door)<2.4)enter(visit(place))
   })
 }))
-// Pet an animal only when no vehicle action applies.
-onPrompt(190,()=>{
-  const friend=[...town.tiles.values()].flatMap(t=>t.animals).find(a=>(a.kind==='cat'||a.kind==='dog')&&distance(a.actor.position)<1.6)
-  if(friend)return ask('E','Pet the '+friend.kind,()=>{
-    friend.until=net.now()/1000+3
-    toast(friend.kind==='cat'?'Purr':'Woof')
-  })
-})
 onPrompt(220,()=>{
   const spot=G.grounded&&net.online&&wallSpot(p,G.walls)
   if(spot)return ask('T',G.wall?'Graffiti · hoia Space, et ronida':'Graffiti',()=>{
