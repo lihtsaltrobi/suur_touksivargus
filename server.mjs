@@ -18,6 +18,7 @@ import {randomBytes} from 'node:crypto'
 import {mathContest} from './server/math.mjs'
 import {eventBoard} from './server/events.mjs'
 import {buildBoard} from './server/build.mjs'
+import {seaBoss} from './server/seaboss.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
@@ -108,6 +109,9 @@ const board=eventBoard(process.env.GRAFFITI_DB)
 setInterval(()=>{const now=Date.now();if(board.prune(now))all({events:board.view(now)})},30000).unref()
 // B926: self-built houses on the Rapla plots; every change goes to everyone, errors to the builder.
 const builds=buildBoard(process.env.GRAFFITI_DB)
+// B890: the sea boss runs on the server clock; everyone gets the same start, HP, shots and ending.
+const sea=seaBoss()
+setInterval(()=>{const now=Date.now();for(const o of sea.tick(now,[...peers.values()]))all({seaboss:o})},250).unref()
 const flats=apartments(process.env.APARTMENT_DB)
 const loot=pickupLedger() // B906
 function sendTags(s,p,now,force=false){
@@ -140,6 +144,7 @@ sockets.on('connection',s=>{
   send(s,{math:contest.view(Date.now())})
   send(s,{events:board.view(Date.now())})
   send(s,{builds:builds.view()})
+  send(s,{seaboss:{view:sea.view(),next:sea.next()}})
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
@@ -264,6 +269,15 @@ sockets.on('connection',s=>{
         if(g.create)for(const [c,q] of peers)send(c,{events:{...v,invite:q===p?undefined:r,made:q===p?r:undefined}})
         else all({events:v})
       }
+    }
+    // B890: a gun or ram hit on the sea boss, judged from this player's snapshot; tests may force the run.
+    const sb=m.seaboss
+    if(sb&&typeof sb==='object'&&p.room==='city'){
+      if(sb.hit==='gun'||sb.hit==='ram'){const r=sea.hit(p,sb.hit,now);if(typeof r==='string'&&r!=='Too soon')send(s,{seaboss:{error:r}})}
+      else if(testClock&&sb.test==='start')all({seaboss:sea.start(now)})
+      else if(testClock&&sb.test==='timeout')sea.timeout(now)
+      else if(testClock&&sb.test==='shoot'&&sea.state)for(const shot of sea.fire([...peers.values()],now,true))all({seaboss:{shot}})
+      else if(testClock&&Number.isFinite(sb.test?.hit))sea.damage(p.name,Math.min(5000,sb.test.hit),now)
     }
     const b=m.build
     if(b&&typeof b==='object'&&now>=nextBuild){
