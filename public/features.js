@@ -74,3 +74,4 @@ import './busstation.js' // B1083
 import './petting.js' // B1082
 import './uphill.js' // B1071
 import './lamps.js' // B1225
+import './eyes.js' // B1292

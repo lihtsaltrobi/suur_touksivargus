@@ -1,6 +1,7 @@
 import {dyes,hats,jewelFor,kits,brawn,fitOf,shades} from './appearance.js'
 import * as T from './vendor/three.module.min.js'
 import {wheelSpots} from './tyres.js'
+import {closed} from './eyes-rules.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -131,12 +132,12 @@ export function bake(o,key){
 export function pedestrian(g,look,profile={}){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
   const actor=person(g,look,profile)
-  const {body,arms,forearms,legs,shins}=actor.userData.joints
-  body.remove(...arms)
+  const {body,arms,forearms,legs,shins}=actor.userData.joints,{eyes}=actor.userData
+  body.remove(...arms,eyes.lids);eyes.look=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
   arms.forEach((arm,i)=>arm.remove(forearms[i]))
   ;[body,...arms,...legs,...shins,...forearms].forEach((part,i)=>bake(part,'walker'+look+JSON.stringify(profile)+'-'+i))
-  body.add(...arms)
+  body.add(...arms,eyes.lids)
   legs.forEach((leg,i)=>leg.add(shins[i]))
   arms.forEach((arm,i)=>arm.add(forearms[i]))
   return actor
@@ -271,8 +272,13 @@ export function person(g,look=0,profile={}){
   if(suit)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
   cyl(body,skin,0,1.58,0,.2,.19,.19)
   form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
+  // B1292: whites, pupils that move and lids of skin that show during a blink.
+  const pupils=[],lids=group(body);lids.visible=false
   for(const d of [-1,1]){
-    orb(body,ink,d*.072,1.733,-.166,.029,.045,.02)
+    orb(body,0xfdf6ee,d*.072,1.733,-.162,.053,.056,.022)
+    pupils.push(orb(body,ink,d*.072,1.733,-.168,.029,.044,.02))
+    orb(lids,skin,d*.072,1.733,-.168,.066,.068,.032)
+    box(lids,hair,d*.072,1.712,-.1835,.044,.007,.004)
     box(body,hair,d*.072,1.781,-.162,.063,.014,.017).rotation.z=d*.09
     if(hoodie)cyl(body,white,d*.087,1.357,-.188,.013,.23,.013)
   }
@@ -394,7 +400,13 @@ export function person(g,look=0,profile={}){
     parts.forEach(edge)
   }
   o.userData.joints={body,legs,shins,arms,forearms}
+  const seed=Math.random()*97
+  o.userData.eyes={lids,seed,
+    // asleep keeps them shut: a knockout, or a player who is away.
+    blink(t,asleep=false){lids.visible=asleep||closed(t,seed)},
+    look(x,y){pupils.forEach((m,i)=>m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168))}}
   o.userData.animate=(t,moving,ride,carry)=>{
+    o.userData.eyes.blink(t)
     const phase=t*11,walking=moving&&!ride
     body.position.set(0,walking?.019*Math.cos(phase*2):.004*Math.sin(t*3),0)
     body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=body.rotation.z=0
