@@ -1,15 +1,23 @@
 import {T} from './art.js'
 import {now} from './season.js'
 
-// Shared six minute cycle. B927: the sky changes over half a minute. Rain stops
+// Shared fourteen minute cycle. B927: the sky changes over half a minute. Rain stops
 // well before the clouds have thinned out and starts only under a dark sky.
 export const change=32
 // The clouds repeat every five cells of 340 m, so moving them by this much is invisible.
 export const cloudPeriod=1700
-const cycle=[['Selge',0,0],['Pilves',.65,0],['Vihm',.8,.66],['Äike',1,1],['Vihm',.75,.5],['Selgineb',.28,0]]
+// End second, label, cloud and precipitation. A short storm and a separate passing shower.
+const cycle=[
+  [60,'Selge',0,0],[120,'Pilves',.65,0],[180,'Vihm',.8,.57],
+  [216,'Äike',1,1],[258,'Vihm',.74,.44],[300,'Selgineb',.28,0],
+  [405,'Selge',0,0],[506,'Poolpilves',.24,0],[568,'Pilves',.68,0],
+  [614,'Vihm',.78,.41],[660,'Selgineb',.32,0],[748,'Poolpilves',.22,0],
+  [840,'Selge',0,0]
+]
+export const weatherPeriod=cycle.at(-1)[0]
 // B891: the same shared cycle, shaded by Tallinn's season. Winter snows instead of raining and
 // has no thunder, summer is drier and brighter, autumn wetter and greyer. Spring is the plain cycle.
-const renamed={Vihm:'Lumesadu',Äike:'Tuisk'}
+const renamed={Selge:'Selge pakane',Vihm:'Lumesadu',Äike:'Tuisk'}
 export function forecast(seconds,season){
   const f=cycleAt(seconds)
   if(season==='winter')return {...f,name:renamed[f.name]||f.name,cloud:Math.min(1,f.cloud*1.1),flash:0,thunder:null,snow:true}
@@ -18,12 +26,12 @@ export function forecast(seconds,season){
   return f
 }
 function cycleAt(seconds){
-  const minute=Math.floor(seconds/60),phase=seconds%60
-  const i=minute%cycle.length,[name,cloud,rain]=cycle[i],next=cycle[(i+1)%cycle.length]
-  const t=Math.max(0,(phase-60+change)/change),mix=T.MathUtils.smootherstep(t,0,1)
-  const wet=next[2]<rain?T.MathUtils.smoothstep(t,0,.6):T.MathUtils.smoothstep(t,.4,1)
-  const age=i===3?(phase+8)%13:Infinity
-  return {name,cloud:cloud+(next[1]-cloud)*mix,rain:rain+(next[2]-rain)*wet,
+  const phase=seconds%weatherPeriod,i=cycle.findIndex(([end])=>phase<end)
+  const [end,name,cloud,rain]=cycle[i],next=cycle[(i+1)%cycle.length]
+  const t=Math.max(0,(phase-end+change)/change),mix=T.MathUtils.smootherstep(t,0,1)
+  const wet=next[3]<rain?T.MathUtils.smoothstep(t,0,.6):T.MathUtils.smoothstep(t,.4,1)
+  const age=name==='Äike'?(phase-cycle[i-1][0]+8)%13:Infinity
+  return {name,cloud:cloud+(next[2]-cloud)*mix,rain:rain+(next[3]-rain)*wet,
     flash:Math.max(0,1-age/.48),thunder:age>=1&&age<2.8?Math.floor((seconds-age)/13):null}
 }
 
