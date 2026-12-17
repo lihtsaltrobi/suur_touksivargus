@@ -11,8 +11,8 @@ import {daylightAt,sunWay,sunPower,cityEpoch} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow} from './weapons-play.js'
-import {aboard} from './input.js'
-import {wrap,settle,blend} from './ride-look.js'
+import {aboard,looking} from './input.js'
+import {wrap,settle,blend,back} from './ride-look.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
@@ -138,7 +138,11 @@ export function view(minutes,dt){
   drawCross()
   actors.get('me').visible=d>1.03&&!G.passenger
 }
-onFrame(110,dt=>{if(!G.bino&&!aboard())G.vehicleLook*=Math.exp(-dt*3)})
+// B1380: the driver's view goes back behind the vehicle only after it has been left alone for a while.
+onFrame(110,dt=>{
+  if(looking())G.lookedAt=G.elapsed
+  if(!G.bino&&!aboard())G.vehicleLook=back(G.vehicleLook,G.elapsed-(G.lookedAt??-9),dt)
+})
 onFrame(500,dt=>view(G.minutes,dt))
 testApi({rideLook:{get look(){return G.vehicleLook},get aboard(){return aboard()},get passenger(){return G.passenger},
   board(v){G.passenger=v;v.rider=true;v.boarded=v.next},alight(){if(G.passenger)G.passenger.rider=false;G.passenger=null}}})

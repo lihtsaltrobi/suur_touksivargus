@@ -29,11 +29,13 @@ export function look(dx,dy){
   const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow
   if(G.bino){dx*=.2;dy*=.2} // B889: a steady hand through the binoculars
-  // B943: a passenger (bus, tram, taxi, a friend's car) orbits the whole way round.
-  if(p.ride||p.seat||G.heli||G.boat||G.passenger)G.vehicleLook=turn(G.vehicleLook,-dx*.005,aboard())
+  // B943, B1380: passengers and drivers look the whole way round.
+  if(p.ride||p.seat||G.heli||G.boat||G.passenger){G.vehicleLook=turn(G.vehicleLook,-dx*.005);G.lookedAt=G.elapsed}
   else p.a-=dx*.005
   G.pitch=T.MathUtils.clamp(G.pitch+dy*.004,highest(),.84)
 }
+// A finger or button held on the view keeps it there.
+export const looking=()=>!!drag
 export const aboard=()=>!!(G.passenger||cab.riding||p.seat)
 export function useDrag(){
   fallback=true
