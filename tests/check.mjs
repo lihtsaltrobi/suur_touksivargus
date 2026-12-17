@@ -274,7 +274,11 @@ for(const id of ['arena','home','boutique','horse','blocks','skate','poker','ctf
     await b.waitForFunction(()=>{const s=test.w.state,id=test.w.others[0].id;return s['f'+(1-s.teams[id])]?.by===id})
     await a.evaluate(()=>test.w.warp(0,test.w.state.teams[test.w.net.id]?-22.5:22.5))
     await b.waitForFunction(()=>{const s=test.w.state;return s.scores?.[s.teams[test.w.others[0].id]]===1&&!s.f0&&!s.f1})
-  }else{
+  }else if(id==='boutique'){
+    await b.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Proovi riideid'))
+    await b.keyboard.press('e')
+    await b.locator('dialog[open] #outfit button[type=submit]').click()
+  }else if(id==='horse'){
     await a.keyboard.press('e')
     await a.waitForFunction(()=>test.w.state.owner===test.w.net.id)
     await a.keyboard.down('f');await a.waitForTimeout(850);await a.keyboard.up('f')
