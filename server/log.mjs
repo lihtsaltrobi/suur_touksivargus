@@ -2,6 +2,7 @@
 // `docker logs touks... | jq` reads it. Callers pass ids, codes and counts, never message bodies;
 // strings are cut at 200 characters and a player name at 40, an address is only ever a short hash.
 import {createHash,randomBytes} from 'node:crypto'
+import {clientIp} from './conn-limit.mjs'
 
 const root=new URL('..',import.meta.url).href
 export function log(level,event,fields={}){
@@ -39,9 +40,10 @@ export function throttle(ms=60000){
 }
 
 // A per-process hash of the client's address: the same visitor reads the same within one run, but the
-// address can't be read back or matched across restarts. Behind Caddy the first X-Forwarded-For is the client.
+// address can't be read back or matched across restarts. B1370: the address is clientIp's, so a client
+// can't pick its own tag by writing X-Forwarded-For.
 const salt=randomBytes(16)
 export function ipTag(req){
-  const ip=String(req?.headers?.['x-forwarded-for']||'').split(',')[0].trim()||req?.socket?.remoteAddress
+  const ip=clientIp(req)
   return ip?createHash('sha256').update(salt).update(ip).digest('hex').slice(0,10):undefined
 }

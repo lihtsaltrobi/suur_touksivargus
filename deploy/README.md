@@ -2,7 +2,7 @@
 
 The server saves the last 50,000 successful 17×17 WCS grids in a separate `elevation.sqlite` file beside the graffiti database. Override the location with `ELEVATION_DB`. Offline tests default to memory. If the file is unavailable the server still serves grids from memory. The browser requests `/terrain/i/j` independently of street data and caches successful grids for one day.
 
-https://touks.tammeristi.ee fronts one shared WebSocket process. The reverse proxy terminates TLS. The application has no host ports, Docker socket, SSH keys, secrets or writable root filesystem. It shares a Docker overlay with Caddy. WebSocket connections are limited to 48 simultaneous players. Replacing the process disconnects players and resets in-memory rooms. Browsers automatically reconnect.
+https://touks.tammeristi.ee fronts one shared WebSocket process. The reverse proxy terminates TLS. The application has no host ports, Docker socket, SSH keys, secrets or writable root filesystem. It shares a Docker overlay with Caddy. WebSocket connections are limited to 48 simultaneous players, and per client address to 16 open sockets and 20 new ones a minute (`MAX_CONN_PER_IP`, `MAX_NEW_CONN_PER_MIN`; high because the office shares one public address). The client address is the right-most X-Forwarded-For entry no trusted proxy added, read only when the direct peer is loopback, private or listed in `TRUSTED_PROXIES` (comma-separated addresses or CIDRs); Caddy's `reverse_proxy` sets the header. A refused socket closes with 1008 `ip-open` or `ip-rate`, and the browser says so and waits. Replacing the process disconnects players and resets in-memory rooms. Browsers automatically reconnect.
 
 The service mounts the dedicated Docker volume `touks_graffiti` at `/var/lib/touks`, owned by the Node user (1000:1000). Set `GRAFFITI_DB=/var/lib/touks/graffiti.sqlite` and `APARTMENT_DB=/var/lib/touks/apartments.sqlite` on the service. This local volume stays on the single Swarm node across deployments. A mark stores only the submitted text, colour, placement, expiry and a generated ID. Marks disappear after 56 minutes and expired rows are pruned on startup, on write and every 30 seconds. The same file keeps the photo wall: at most 48 phone photos, each a JPEG of up to 60 KB rendered from the game view, with the author's game name, caption, optional fictional party, time and the game names that liked it; the oldest photo goes when a new one comes. A flat stores a SHA-256 hash of the browser's random key, the validated layout and the last update time.
 
@@ -31,7 +31,7 @@ The server writes one JSON line per event (`server/log.mjs`): `info` to stdout, 
 | `http-reject` | info | 400, 404 or 405: `status`, `method`, `path` |
 | `http-busy` | warn | 503, over 160 tile requests at once |
 | `upload-rejected` | info | a photo upload refused with 400/403/413/415 |
-| `ws-rejected` | warn | a socket refused: `why` is `origin` (with the `origin` sent) or `full` |
+| `ws-rejected` | warn | a socket refused: `why` is `origin` (with the `origin` sent), `full`, or `ip-open`/`ip-rate` (the per-address caps) |
 | `bad-packet` | warn | a socket message that is not a JSON object: `conn`, `bytes` |
 | `rate-limit`, `size-limit` | warn | a socket closed with 1008 (over 100 message credits) or 1009 (over 16 KiB) |
 | `ws-closed` | warn | any other close with a code other than 1000, 1001, 1005 or 1006: `code`, `reason`, `why`, `secs` |

@@ -38,7 +38,7 @@ Kõik sõnumid tulevad ühest dispetšerist (server.mjs:183–198). Kehtivad kak
 - Parandus: lubada snapshot'ide vahel ainult maksimumkiirusega liikumist, näiteks 120 m/s pluss latentsusvaru. Ruumi vahetus, haiglas taassünd, lennutransport ja buss peavad saama serverilt teadaoleva erandi. Lubatust kaugemale hüpe lükatakse tagasi või kinnitatakse eelmine asukoht.
 - Valmis, kui test, mis saadab `{pos:{x:+5000},pickup:{take}}`, saab vastuseks `far` ja tavaline sõit (auto 40 m/s) ei saa tagasilükkamist.
 
-**1.4 P2. Üks klient saab hõivata kõik 48 kohta.** `verifyClient` keelab ühenduse, kui `peers.size>=48` (server.mjs:86). IP-põhist piiri pole ja ühenduste loomise kiirust ei piirata.
+**1.4 P2. Üks klient saab hõivata kõik 48 kohta.** `verifyClient` keelab ühenduse, kui `peers.size>=48` (server.mjs:86). IP-põhist piiri pole ja ühenduste loomise kiirust ei piirata. *B1370: aadressi kohta kuni 16 avatud ja 20 uut ühendust minutis (`server/conn-limit.mjs`, env `MAX_CONN_PER_IP`, `MAX_NEW_CONN_PER_MIN`); X-Forwarded-For loetakse ainult usaldatud proxy'lt.*
 - Parandus: lubada ühelt IP-lt (Caddy `X-Forwarded-For`, kui päringu esitaja on proxy) näiteks kuni 4 ühendust ja kuni 10 uut ühendust minutis.
 - Valmis, kui test avab samalt aadressilt 5 ühendust ja viies saab 1013 või HTTP 429. Teiselt aadressilt tulev ühendus peab samal ajal läbi minema.
 
@@ -73,7 +73,7 @@ Kõik sõnumid tulevad ühest dispetšerist (server.mjs:183–198). Kehtivad kak
 - Parandus: kutsuda `requestAnimationFrame` enne `runFrame`'i. Iga konks käivitada try/catch'iga, mis lülitab vea korral ainult selle konksu välja ja näitab mängijale lühikest teadet. Vea teatega saata ka serverile (`{clientError}`, ainult pistikprogrammi nimi ja rida, piiratud sagedusega).
 - Valmis, kui `?test` režiimis viskab konks järjest erandeid ning kaadriloendur kasvab ikka ja HUD näitab teadet.
 
-**2.3 P3. Taasühendus.** Pärast katkestust proovib klient uuesti ühendada fikseeritud 1200 ms järel, juhuslikku hajutust kasutamata (net.js:34). Pärast serveri taaskäivitust ühendavad kõik 48 mängijat sama hetkega. Sõnumi töötlemise viga (`JSON.parse` net.js:39) katkestab ainult selle sõnumi.
+**2.3 P3. Taasühendus.** Pärast katkestust proovib klient uuesti ühendada fikseeritud 1200 ms järel, juhuslikku hajutust kasutamata (net.js:34). Pärast serveri taaskäivitust ühendavad kõik 48 mängijat sama hetkega. *B1370: ebaõnnestunud katsed ootavad 1,2 s kahekordistudes kuni 30 s, 30 % hajutusega.* Sõnumi töötlemise viga (`JSON.parse` net.js:39) katkestab ainult selle sõnumi.
 - Parandus: viivitus 1–2 s, millele lisandub juhuslik osa, ja edasised katsed eksponentsiaalselt kuni 15 s.
 
 ## 3. Testid

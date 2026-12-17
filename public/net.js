@@ -26,12 +26,21 @@ export function connect(player,event,onContact,notice){
     // A phone message goes to one player only; phone.js sets onDirect.
     direct(to,text){net.send({dm:{to,text}})}
   }
+  // B1370: failed tries back off (1.2 s doubling to 30 s, with jitter so a restart isn't one stampede);
+  // a per-address refusal says so in Estonian and waits a minute or so.
+  let fails=0
+  const refused={'ip-open':'Sinu võrgust on liiga palju mängijaid korraga · proovin hiljem uuesti',
+    'ip-rate':'Liiga palju ühendusi lühikese ajaga · proovin minuti pärast uuesti'}
   function open(){
     socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)
-    socket.onclose=()=>{
+    socket.onclose=({code,reason})=>{
       net.online=false;net.players=[];net.air?.({reset:true})
       for(const q of queue.values())q.fail?.()
-      queue.clear();setTimeout(open,1200)
+      queue.clear()
+      const over=code===1008&&refused[reason]
+      if(over)notice(over)
+      const wait=over?(reason==='ip-rate'?60000:30000):Math.min(30000,1200*2**fails)
+      fails++;setTimeout(open,wait*(1+Math.random()*.3))
     }
     socket.onmessage=({data})=>later(inbox,()=>receive(data))
   }
@@ -47,7 +56,7 @@ export function connect(player,event,onContact,notice){
       const offset=(m.slot%4)*1.45
       player.x+=offset;player.z-=offset
     }
-    net.id=m.id;net.epoch=m.epoch;net.online=true;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()}
+    net.id=m.id;net.epoch=m.epoch;net.online=true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()}
     if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
       if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
       net.uid=m.who.id

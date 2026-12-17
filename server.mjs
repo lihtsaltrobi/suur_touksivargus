@@ -20,6 +20,7 @@ import {seaBoss} from './server/seaboss.mjs'
 import {electionBoard} from './server/election.mjs'
 import {log,fault,throttle,ipTag} from './server/log.mjs'
 import {identities} from './server/identity.mjs'
+import {connLimit} from './server/conn-limit.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // B1363: a stray throw in a timer or callback is logged and the game keeps serving; only a server that
@@ -53,6 +54,9 @@ let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 // B1365: rejections (4xx, full server, bad packets, limits) log at most once a minute per kind with a count.
 const quiet=throttle(60000)
+// B1370: per-address caps on open sockets and new ones a minute (env MAX_CONN_PER_IP, MAX_NEW_CONN_PER_MIN).
+const perIp=connLimit()
+setInterval(()=>perIp.sweep(),60000).unref()
 // B1365: the status says what went wrong: 404 nothing there, 400/405/413/415 a wrong request,
 // 500 a real failure, logged with where it was thrown.
 const status=code=>Object.assign(Error('http '+code),{status:code})
@@ -192,7 +196,10 @@ const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fall
   'spray','contact','strike','change','phone','dm','chat','apartment','event']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
-sockets.on('connection',s=>{
+sockets.on('connection',(s,req)=>{
+  // B1370: over the address's cap the socket opens only to say why, so the browser can show it and wait.
+  const {ip,why:over}=perIp.admit(req)
+  if(over){quiet.hit('warn','ws-rejected',{why:over,ip:ipTag(req)},'ws '+over);return s.close(1008,over)}
   const id=++serial,opened=Date.now()
   const p={id,room:'city',x:0,y:0,z:0,a:0,look:0,name:''}
   // B1081: when the player last did something themselves; kept off the wire.
@@ -237,7 +244,7 @@ sockets.on('connection',s=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
+    peers.delete(s);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)
