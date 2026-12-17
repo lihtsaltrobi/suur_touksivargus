@@ -69,7 +69,8 @@ export function nextStop(r,d){
 // same spot from the shared clock alone: no traffic, no per-frame network. Profile as advance():
 // pull away at 1.6 m/s², brake at 1.2 m/s², dwell at each stop, linger at the terminus, then gone.
 export const headway=600,dwell=10,layover=20,tops={1:8.5,2:8,4:9,8:24}
-const every=r=>r.headway||headway,wait=(r,i)=>r.waits?.[i]??dwell
+const every=r=>r.headway||headway
+export const wait=(r,i)=>r.waits?.[i]??dwell
 const up=1.6,down=1.2,k2=1/up+1/down
 // A leg of L metres from standstill to standstill: its peak speed and seconds.
 function leg(L,top){
@@ -95,6 +96,15 @@ export function timetable(r){
   }
   // arrive[n] is the terminus at the end of the line.
   return r.plan={arrive,legs,gone:arrive[n]+(r.layover??layover)}
+}
+// B1035: seconds into leg l (from stop l) when the front is x metres past the stop; inverse of along().
+export function reachAt(r,l,x){
+  const {v,T}=timetable(r).legs[l],L=(l+1<r.stops.length?r.stops[l+1]:r.length)-r.stops[l]
+  if(!T||x<=0)return 0
+  if(x>=L)return T
+  if(x<=v*v/2/up)return Math.sqrt(2*x/up)
+  if(x<=L-v*v/2/down)return v/up+(x-v*v/2/up)/v
+  return T-Math.sqrt(2*(L-x)/down)
 }
 // The vehicle t seconds after its departure reached the first stop, in the fields busride-rules
 // reads (d, speed, next, wait, state), or null before it starts and once it has gone.

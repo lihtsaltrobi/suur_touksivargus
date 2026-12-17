@@ -74,6 +74,9 @@ for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',im
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
+// B1035: each city line's minute and waits at its stops, planned so no two vehicles meet (tools/plan-transit.mjs).
+const planned=JSON.parse(readFileSync(new URL('./transit-plan.json',import.meta.url))).lines
+network.routes=network.routes.map(x=>{const o=planned[x[0]+'|'+x[1]+'|'+x[2]];return o&&!x[5]&&o.waits.length===x[4].length?[...x.slice(0,5),o]:x})
 // B1039: the Kiirtigu coach Tallinn–Tartu (tools/build-coach.mjs) rides after the city lines.
 const coach=JSON.parse(readFileSync(new URL('./coach.json',import.meta.url)))
 network.routes.push(...coach.routes);network.stops.push(...coach.stops)
