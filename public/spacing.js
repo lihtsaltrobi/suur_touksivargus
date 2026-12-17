@@ -8,10 +8,13 @@ export function clearance(origin,yaw,van,obstacles,pushing=false){
   for(const p of obstacles){
     const x=p.x-origin.x,z=p.z-origin.z
     if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65)continue
-    if(pushing&&p.flow&&Math.cos(p.a-yaw)<.8)continue
+    if(pushing&&p.flow&&!p.hard&&Math.cos(p.a-yaw)<.8)continue
+    // B1001: the road a bus or tram is about to cover only stops a car crossing it; one alongside
+    // or behind keeps its gap to the body itself.
+    if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
     const along=x*dx+z*dz
     if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:1.43))continue
-    gap=Math.min(gap,along-(van?2.55:2.22)-(p.ride?2.4:.38)-.65)
+    gap=Math.min(gap,along-(van?2.55:2.22)-(p.half??(p.ride?2.4:.38))-.65)
   }
   return Math.max(0,gap)
 }

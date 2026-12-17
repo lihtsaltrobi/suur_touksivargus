@@ -1,6 +1,7 @@
 import {T,box,cyl,group,sign,batch,dispose,ink,white} from './art.js'
 import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId} from './transit.js'
 import {post,slab,toWorld} from './props-rules.js'
+import {reach,claim,claimBoxes} from './transit-yield.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
@@ -95,15 +96,20 @@ export function fleet(root,heightAt,wires){
   }
   function place(v){
     const {r,k}=v
-    v.pieces.length=0
+    v.pieces.length=0;v.boxes=[]
     for(let i=0;i<k.sections;i++){
       const front=v.d-i*(k.length+.4),c=pose(r,front-k.length/2+3.5,7,k.side),o=v.parts[i]
       const y=heightAt(c.x,c.z)
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
-      // Van sized pieces along the body for the existing car collision paths.
-      for(const s of k.length>10?[-3.6,0,3.6]:[-2.4,2.4])v.pieces.push({x:c.x+Math.sin(c.a)*s,y,z:c.z+Math.cos(c.a)*s,a:c.a,ride:true,flow:true,type:'Van'})
+      v.boxes.push({x:c.x,y,z:c.z,a:c.a,hl:k.length/2,hw:1.27})
+      // Van sized pieces along the body for the existing car collision paths. Hard: an impatient
+      // traffic car (spacing.js patience) still never pushes into one (B1001).
+      for(const s of k.length>10?[-3.6,0,3.6]:[-2.4,2.4])v.pieces.push({x:c.x+Math.sin(c.a)*s,y,z:c.z+Math.cos(c.a)*s,a:c.a,ride:true,flow:true,hard:true,type:'Van'})
     }
+    // B1001: the road it is about to drive over, which traffic keeps clear.
+    v.claim=claim(r,v.d,reach(v),k.side,v.y)
+    v.boxes.push(...claimBoxes(v.claim))
     if(v.poles&&v.checked!==Math.round(v.d/6)){
       v.checked=Math.round(v.d/6)
       const wire=wires(v.x,v.z,k.side+1.2)
@@ -114,6 +120,11 @@ export function fleet(root,heightAt,wires){
   return {live,network:net,
     // Pieces of every vehicle, for traffic, player cars and walkers to treat as cars.
     pieces(){return live.flatMap(v=>v.pieces)},
+    // B1001: the stretch ahead of each, for traffic cars only, and every box traffic must leave.
+    claims(){return live.flatMap(v=>v.claim)},
+    boxes(){return live.flatMap(v=>v.boxes)},
+    // Only the bodies, for a player's car (transit-play.js).
+    bodies(){return live.flatMap(v=>v.boxes.slice(0,v.k.sections))},
     // The front of each moving vehicle, in the shape contact() expects of a van.
     bumpers(){return live.map(v=>({x:v.x-Math.sin(v.a)*(v.k.length/2-1.5),y:v.y,z:v.z-Math.cos(v.a)*(v.k.length/2-1.5),a:v.a,ride:'Van',speed:v.speed}))},
     // Server seconds; busride.js hands in the ping-synced clock, which agrees across browsers.

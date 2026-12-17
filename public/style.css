@@ -311,6 +311,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #busstops .close{position:static;flex:none;width:100%;height:auto;min-height:42px;font:inherit;font-weight:800;border-radius:12px;background:#ffffff1a}
 #busstops .close:focus-visible,#busstops div button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 @media(max-height:430px){#busstops[open]{gap:6px;padding:12px}#busstops h2{font-size:20px}#busstops p{font-size:12px}}
+#busride button+button{margin-left:-4px}#busfade{position:fixed;inset:0;z-index:30;background:#0b1620;opacity:0;pointer-events:none;transition:opacity .3s}#busfade.on{opacity:1}
 #busstops div button:hover,#busstops div button:focus-visible,#busstops .on{background:#ff822e;color:var(--ink)}
 body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 @media(max-width:760px){#busride{bottom:calc(31% + 58px);font-size:12px;white-space:normal}body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(31% + 120px)}}

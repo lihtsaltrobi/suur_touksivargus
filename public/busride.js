@@ -1,14 +1,15 @@
 // B975: a bus, trolleybus or tram ride lasts until the passenger leaves: E at a stop steps out,
 // E between stops leaves at the next one, T picks a stop from the rest of the line and the ride
 // ends there by itself. The end of the line always drops them. Rules in busride-rules.js.
-import {stopNames,at,upcoming,ahead,left,leave} from './busride-rules.js'
+import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride-rules.js'
 import {distance as lineDistance} from './city.js'
-import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,distance} from './game.js'
+import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,distance,floor} from './game.js'
 import {trip,start,running,point,departuresAt,headway} from './transit.js'
+import * as transit from './transit.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
 
-let hud=null,list=null
+let hud=null,list=null,fade=null
 // The street under a stop the data left unnamed.
 function street(x,z){
   let best=40,name=''
@@ -30,19 +31,44 @@ function board(v){
   G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null
   choose(v)
 }
-// The rest of the line as buttons; digits 1–9 pick the first nine.
-function choose(v){
+// B999: like the train, skip the ride: only this passenger moves to the chosen stop after a short
+// fade and steps out there. The vehicle keeps the shared timetable, so it and other riders go on.
+// Without a chosen stop the list opens and the pick fast-forwards.
+function hurry(v){
+  if(G.passenger!==v||fade.classList.contains('on'))return
+  const i=hurryTo(v)
+  if(i==null)return choose(v,true)
+  if(at(v)===i){v.off=true;return}
+  const name=names(v)[i]
+  fade.classList.add('on')
+  setTimeout(()=>{
+    if(G.passenger===v&&!w.game){
+      const {x,z,a}=stopExit(v.r,i,v.k.length,v.k.side)
+      G.passenger=null;v.rider=false;v.dest=null;v.off=false
+      if(list.open)list.close()
+      w.warp(x,z,a)
+      town.update(p.x,p.z,net.now()/1000)
+      p.y=floor(p.x,p.z)+.13
+      G.grounded=true;G.wall=null;G.air=0;G.push=null;G.action=null
+      net.update()
+      toast('Kiirkerisid · '+name)
+    }
+    fade.classList.remove('on')
+  },320)
+}
+// The rest of the line as buttons; digits 1–9 pick the first nine. fast: the pick also fast-forwards.
+function choose(v,fast=false){
   const stops=ahead(v),all=names(v)
   if(!stops.length)return toast('Liini lõpp')
   releaseMouse()
-  list.querySelector('h2').textContent=v.r.ref+' → '+v.r.to
+  list.querySelector('h2').textContent=(fast?'Kiirkeri · ':'')+v.r.ref+' → '+v.r.to
   const box=list.querySelector('div');box.textContent=''
   stops.forEach((i,n)=>{
     const b=document.createElement('button')
     b.innerHTML=(n<9?'<kbd>'+(n+1)+'</kbd>':'')+'<span></span><small>'+plural(left(v,i))+'</small>'
     b.querySelector('span').textContent=all[i]
     if(i===v.dest)b.className='on'
-    b.onclick=()=>{list.close();if(G.passenger===v){v.dest=i;v.off=false;toast('Sihtpeatus · '+all[i])}}
+    b.onclick=()=>{list.close();if(G.passenger===v){v.dest=i;v.off=false;if(fast)hurry(v);else toast('Sihtpeatus · '+all[i])}}
     box.append(b)
   })
   list.showModal()
@@ -53,8 +79,11 @@ let skew=0
 onSetup(()=>{
   town.transit.clock=()=>net.clock()/1000+skew
   hud=document.createElement('div');hud.id='busride';hud.hidden=true;hud.lang='et'
-  hud.innerHTML='<b></b><span></span><span></span><button type="button"><kbd>T</kbd>Sihtpeatus</button>'
-  hud.querySelector('button').onclick=e=>{e.currentTarget.blur();if(G.passenger)choose(G.passenger)}
+  hud.innerHTML='<b></b><span></span><span></span><button type="button"><kbd>T</kbd>Sihtpeatus</button><button type="button"><kbd>K</kbd>Kiirkeri sihtpeatusse</button>'
+  const [pick,skip]=hud.querySelectorAll('button')
+  pick.onclick=e=>{e.currentTarget.blur();if(G.passenger)choose(G.passenger)}
+  skip.onclick=e=>{e.currentTarget.blur();if(G.passenger)hurry(G.passenger)}
+  fade=document.createElement('div');fade.id='busfade'
   list=document.createElement('dialog');list.id='busstops';list.lang='et'
   list.innerHTML='<h2></h2><p>Vali, kus maha minna · E väljub igas peatuses</p><div></div><button type="button" class="close">Sõidan edasi</button>'
   list.querySelector('.close').onclick=()=>list.close()
@@ -63,9 +92,12 @@ onSetup(()=>{
     const n=+e.key
     if(n>=1&&n<=9){e.preventDefault();e.stopPropagation();list.querySelectorAll('div button')[n-1]?.click()}
   })
-  document.body.append(hud,list)
+  document.body.append(hud,list,fade)
 })
-onKey(45,e=>{if(e.code==='KeyT'&&G.passenger){choose(G.passenger);return true}})
+onKey(45,e=>{
+  if(e.code==='KeyT'&&G.passenger){choose(G.passenger);return true}
+  if(e.code==='KeyK'&&G.passenger){hurry(G.passenger);return true}
+})
 onPrompt(50,()=>{
   const v=G.passenger
   if(!v)return
@@ -91,8 +123,8 @@ onUi(462,()=>{
   ;[line,next,dest].forEach((el,n)=>{if(el.textContent!==texts[n])el.textContent=texts[n]})
   hud.hidden=false
 })
-testApi({busride:{
-  board,choose,names,
+testApi({transit,busride:{
+  board,choose,names,hurry,
   get ride(){const v=G.passenger;return v&&{next:v.next,wait:v.wait,at:at(v),dest:v.dest,off:!!v.off,left:left(v,v.dest),stops:v.r.stops.length,boarded:v.boarded}},
   hud:()=>hud.hidden?'':hud.textContent,
   // Skips the slow parts by moving this browser's timetable on: the vehicle reaches its next stop

@@ -1,6 +1,6 @@
 // B975: riding a bus, trolleybus or tram past stops. Pure rules, so node tests can import them.
 // v is a fleet vehicle (buses.js): v.next is the stop it drives to, or the one past where it waits.
-import {point} from './transit.js'
+import {point,pose} from './transit.js'
 
 // Stop names along the route: the named platform within 60 m of each stop (transit.json stops are
 // [x,z,name,mode]), else the street there, else a number. Kept on the route once known.
@@ -36,4 +36,12 @@ export function leave(v){
   if(v.off)return 'asked'
   if(v.next<=v.boarded)return ''
   return i===v.dest?'dest':i>=v.r.stops.length-1?'end':''
+}
+// B999: the stop a fast-forward goes to: the chosen one while it is still ahead, else null.
+export const hurryTo=v=>v.dest!=null&&v.dest>=v.next&&v.dest<v.r.stops.length?v.dest:null
+// Where a passenger stands after leaving at stop i, as carry() in rides.js steps them out of a vehicle
+// of the given length standing there: beside the front section's doors, facing along the line.
+export function stopExit(r,i,length,side){
+  const c=pose(r,r.stops[i]-length/2+3.5,7,side)
+  return {x:c.x+Math.cos(c.a)*2.3,z:c.z-Math.sin(c.a)*2.3,a:c.a}
 }

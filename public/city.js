@@ -13,6 +13,7 @@ import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
+import {shove,ease} from './transit-yield.js'
 import {cab} from './taxi.js'
 import {patrolCar,patrolPaint} from './patrol.js'
 import {spot,owns} from './venues.js'
@@ -424,7 +425,8 @@ function roads(t,heightAt,stolen,fallen,walls){
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
           let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=5,320,speed),planned=-1
-          let held=0,last=null,honkAt=0,aside=0,lane=null,seen=0
+          let held=0,last=null,honkAt=0,aside=0,lane=null,seen=0,dt=0
+          const bump=car.bump={x:0,z:0}
           const calm=patience(5+Math.abs(seed)%7)
           const rec=walk&&t.walkers.at(-1)
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
@@ -432,7 +434,7 @@ function roads(t,heightAt,stolen,fallen,walls){
           // B1010: the way round the houses, planned again when the houses around have changed.
           const plan=()=>{planned=walls.version;const way=walkerPath(legs,0,walls.along(legs));path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
-          t.traffic.push((time,px,pz,obstacles,horn)=>{
+          t.traffic.push((time,px,pz,obstacles,horn,boxes)=>{
             if(car.pursuit||car.stolen)return
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
@@ -449,7 +451,7 @@ function roads(t,heightAt,stolen,fallen,walls){
               if(ahead&&Math.hypot(px-ax,pz-az)<1.4)held+=time-last
             }
             if(!walk&&last!==null){
-              const dt=Math.max(0,time-last)
+              dt=Math.max(0,time-last)
               const gap=clearance(actor.position,actor.rotation.y,type==='Van',obstacles,calm.pushing(time))
               calm.stand(time,dt,gap)
               const to=lane?sidestep(lane,actor.rotation.y,obstacles):0
@@ -474,6 +476,13 @@ function roads(t,heightAt,stolen,fallen,walls){
               lane={x:X,y:actor.position.y,z:Z}
               // Pulled over to the right of the heading for oncoming traffic.
               X-=Math.cos(heading)*aside;Z+=Math.sin(heading)*aside
+              // B1001: out of the way of a bus or tram that is on it or about to be: gently in view, at once
+              // far off, where one is built over a car as it comes near the player.
+              if(boxes?.length||bump.x||bump.z){
+                const far=px===undefined||Math.hypot(px-X,pz-Z)>70
+                ease(bump,!gone&&boxes?.length?shove(boxes,X,Z,heading+Math.PI,type==='Van'?2.45:2.3,1,bump):null,far?1:dt)
+                X+=bump.x;Z+=bump.z
+              }
             }
             // A car between two trips waits far off the map, where nobody can meet or steal it, and
             // does not start again in front of the player.
@@ -704,8 +713,10 @@ export function city(root,plugins){
         for(const {actor} of t.walkers)obstacles.push(actor.position)
         for(const {actor,stolen} of t.cars)if(!stolen)obstacles.push({...actor.position,a:actor.rotation.y,ride:true,flow:true})
       }
-      obstacles.push(...transit.pieces())
-      for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn)
-      transit.update(x,z,time,obstacles)
+      // Buses and trams first, so traffic makes room for where they are this frame (B1001).
+      transit.update(x,z,time)
+      obstacles.push(...transit.pieces(),...transit.claims())
+      const boxes=transit.boxes()
+      for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn,boxes)
     }}
 }
