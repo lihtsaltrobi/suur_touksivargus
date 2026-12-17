@@ -66,6 +66,13 @@ const patches={
     head(s,'varying float vUp;','vUp=normalize(mat3(modelMatrix)*objectNormal).y;','varying float vUp;')
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
       diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*.9*smoothstep(.55,.8,vUp));`)
+  },
+  // B1012: the old town's steep tiles keep their red in winter; the snow lies on them in patches.
+  tiles(s){
+    head(s,'varying float vUp;varying vec3 vSnowAt;','vUp=normalize(mat3(modelMatrix)*objectNormal).y;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;','varying float vUp;varying vec3 vSnowAt;')
+    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      float drift=slushNoise(vSnowAt.xz*.21)*.65+slushNoise(vSnowAt.xz*1.1)*.35;
+      diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*.8*smoothstep(.56,.72,drift)*smoothstep(.45,.85,vUp));`)
   }
 }
 function head(s,vertexHead,vertexBody,fragmentHead=vertexHead.replace(/attribute[^;]*;/,'')){

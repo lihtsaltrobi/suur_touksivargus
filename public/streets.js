@@ -3,7 +3,7 @@ import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
 
 const step=300/16
-const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
+export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
 export function terrain(tile,x,z){
   if(!tile.grid)return 0
   const u=T.MathUtils.clamp((x-tile.x+150)/step,0,16),v=T.MathUtils.clamp((z-tile.z+150)/step,0,16)

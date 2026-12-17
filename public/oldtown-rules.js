@@ -1,0 +1,100 @@
+// B1012: Tallinn's old town from the national 3D building data (LoD2): real gables, spires and wall
+// towers. Pure geometry here, tested in oldtown.test.mjs; oldtown.js draws it.
+// server/oldtown.json.gz is made by tools/pack-oldtown.mjs.
+
+// The walled town and Toompea, in game metres: from the Great Coast Gate clockwise round the walls.
+export const ring=[[886,-526],[1013,-349],[996,220],[851,388],[653,469],[398,483],[187,385],[55,252],[87,74],[239,-51],[294,-129],[406,-297],[602,-500],[772,-580]]
+const box=ring.reduce((b,[x,z])=>[Math.min(b[0],x),Math.max(b[1],x),Math.min(b[2],z),Math.max(b[3],z)],[Infinity,-Infinity,Infinity,-Infinity])
+export function inOldTown(x,z){
+  if(x<box[0]||x>box[1]||z<box[2]||z>box[3])return false
+  let hit=false
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [a,b]=ring[i],[c,d]=ring[j]
+    if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)hit=!hit
+  }
+  return hit
+}
+// Whether the 300 m tile (i,j) can hold a house of the old town.
+export const oldTile=(i,j)=>i*300+150>box[0]&&i*300-150<box[1]&&j*300+150>box[2]&&j*300-150<box[3]
+export const kinds={house:0,church:1,fort:2,hall:3}
+// What covers the roofs: red tiles, green copper, dark metal, grey felt on the flat ones.
+export const covers={tiles:0,copper:1,metal:2,flat:3}
+
+// The laser data turns a thin spire into a block. The pack tool cuts each tower off at `cut` metres
+// above the house's lowest floor, within `clear` metres of it, and oldtown.js turns the real outline on
+// top: [height, radius] from the cut up. `stone` is a shaft below it. Heights from OpenStreetMap.
+const onion=(x,z,at,r,top)=>({x,z,cut:at,clear:r*1.35,cover:2,cross:top,outline:[[at,r*.8],[at+r*.2,r],[at+r*.6,r*1.06],[at+r*1.1,r*.8],[at+r*1.5,r*.42],[at+r*1.9,r*.16],[at+r*2.2,.06]]})
+export const spires=[
+  {name:'Oleviste',x:741.9,z:-327.7,cut:59,clear:11,cover:1,outline:[[59,7.6],[67,5.4],[84,3.5],[123.8,.05]]},
+  ...[[748.1,-321.8],[736.7,-321.9],[736.8,-334.7],[748.2,-334.7]].map(([x,z])=>({x,z,cover:1,outline:[[58.5,1.7],[70,.05]]})),
+  {name:'Niguliste',x:459.4,z:279.5,cut:57,clear:12,cover:2,outline:[[57,8],[59,8.3],[62,7.2],[64,5],[65,3.6],[72,3.6],[73,4.3],[76,3.5],[78,2.2],[79,1.6],[84,1.6],[85,2.1],[88,1.2],[105,.05]]},
+  {name:'Toomkirik',x:255.3,z:153.6,cut:34,clear:9,cover:2,outline:[[34,6],[37,5.4],[40,4.6],[43,2.6],[44,1.9],[50,1.9],[51,2.5],[53,2],[55,1.1],[69,.05]]},
+  {name:'Raekoda',x:643.4,z:162,cover:2,stone:[[8,2.2],[30,2.2],[30.6,2.9],[33,2.9],[33,2],[42,2]],outline:[[42,2.4],[43.5,2.8],[45.5,2],[46.5,1.2],[51,1.2],[52,1.6],[54,.8],[64,.05]]},
+  {name:'Pühavaimu',x:640.9,z:40.9,cover:2,stone:[[12,1.9],[25,1.9]],outline:[[25,2.3],[27,2.4],[29,1.4],[30,1],[32,1],[33,1.3],[35,.3],[40,.05]]},
+  {name:'Nevski',...onion(290.1,300.9,39.5,5.4,58)},
+  ...[[285.2,312.4],[301.6,306.2],[295.6,289.9],[278.8,295.9]].map(([x,z])=>onion(x,z,31.5,3.1,41.5)),
+  // Pikk Hermann itself is drawn by flag.js.
+  {name:'Hermann',x:153.75,z:367.67,cut:17,clear:8.5},
+]
+// One packed house: [kind, colour or -1, x, floor, z, outlines, holes, walls, gables, roofs]. x and z are
+// game metres, floor is metres above sea level; the lists are decimetres from that point.
+//   walls   [ax,az,bx,bz,low,high,blind, …] upright rectangles; blind ones are fire walls above a neighbour
+//   gables  [x,y,z ×3, …] wall triangles above and between them
+//   roofs   [cover, x,y,z ×3, …]
+export function unpack([kind,colour,ox,floor,oz,lines,holes,walls,gables,roofs]){
+  const ringOf=f=>{const l=[];for(let i=0;i<f.length;i+=2)l.push([ox+f[i]/10,oz+f[i+1]/10]);l.push([...l[0]]);return l}
+  return {kind,colour,top:roofs.reduce((m,v,i)=>i%10%3===2?Math.max(m,v):m,0)/10,x:ox,z:oz,floor,walls,gables,roofs,
+    blocks:lines.map((f,i)=>({line:ringOf(f),holes:(holes[i]||[]).map(ringOf)})).map(b=>b.holes.length?b:{line:b.line})}
+}
+// The roof's height above the lowest floor at a point, or undefined beside the roof.
+export function roofHeight(house){
+  const {x:ox,z:oz,roofs}=house,list=[]
+  for(let i=0;i<roofs.length;i+=10){
+    const [a,b,c,d,e,f,g,h,k]=roofs.slice(i+1,i+10).map(v=>v/10)
+    const det=(f-k)*(a-g)+(g-d)*(c-k)
+    if(Math.abs(det)<1e-6)continue
+    list.push({a,b,c,d,e,f,g,h,k,det,x0:Math.min(a,d,g)-.05,x1:Math.max(a,d,g)+.05,z0:Math.min(c,f,k)-.05,z1:Math.max(c,f,k)+.05})
+  }
+  return (X,Z)=>{
+    const x=X-ox,z=Z-oz;let top
+    for(const t of list){
+      if(x<t.x0||x>t.x1||z<t.z0||z>t.z1)continue
+      const u=((t.f-t.k)*(x-t.g)+(t.g-t.d)*(z-t.k))/t.det,v=((t.k-t.c)*(x-t.g)+(t.a-t.g)*(z-t.k))/t.det
+      if(u<-.02||v<-.02||u+v>1.02)continue
+      const y=u*t.b+v*t.e+(1-u-v)*t.h
+      if(!(top>=y))top=y
+    }
+    return top
+  }
+}
+
+// The strips of the wall atlas in oldtown.js, from the top.
+export const row={plain:0,sash:1,hood:2,cross:3,shutter:4,door:5,shop:6,loft:7,stone:8,slit:9,gothic:10,belfry:11,arcade:12}
+const seed=h=>Math.abs(Math.imul(Math.round(h.x*10),73856093)^Math.imul(Math.round(h.z*10),19349663))
+// Lime plaster in the colours of Pikk, Lai and Vene streets.
+const plasters=[0xf1e6c8,0xe9cf9a,0xe6bd8d,0xdda68f,0xc9d3c2,0xb9c9cf,0xefe9dc,0xe6c7b5,0xdcd0a6,0xd3bf9b,0xe8d9b4,0xd8b2a0]
+const tiles=[0xc4573a,0xb84a32,0xcf6a45,0xa8452f,0xc96541]
+export function frontTone(h){
+  if(h.kind===kinds.fort||h.kind===kinds.hall)return 0xe6dcc6
+  const c=h.colour,light=c<0?0:(.3*(c>>16)+.59*(c>>8&255)+.11*(c&255))
+  return light>110?c:h.kind===1?0xf0e9da:plasters[seed(h)%plasters.length]
+}
+export const roofTone=(h,cover)=>[tiles[seed(h)%tiles.length],0x6fa893,0x565b66,0x77757a][cover]
+// What one upright piece of wall shows, from the ground up: [{low,high,row,bays}]. low and high are
+// metres above the lowest floor. Windows sit in level rows over the whole house.
+export function fronts(h,width,low,high,blind){
+  const tall=high-low,plain=h.kind===kinds.fort?row.stone:row.plain
+  if(blind||width<1.5||tall<1.9)return [{low,high,row:plain,bays:1}]
+  const split=(step,pick,bays)=>{
+    const n=Math.max(1,Math.round(tall/step)),d=tall/n
+    return Array.from({length:n},(_,i)=>({low:low+i*d,high:low+(i+1)*d,row:pick(i,n),bays}))
+  }
+  if(h.kind===kinds.fort)return split(5,i=>i%2||low>1?row.slit:row.stone,Math.max(1,Math.round(width/3)))
+  if(h.kind===kinds.church){
+    if(tall<4||width<3)return [{low,high,row:row.plain,bays:1}]
+    return tall<17?[{low,high,row:row.gothic,bays:Math.max(1,Math.round(width/4.5))}]:split(10,(i,n)=>i===n-1?row.belfry:i?row.plain:row.gothic,Math.max(1,Math.round(width/4.5)))
+  }
+  if(h.kind===kinds.hall)return split(4.4,i=>low<.5&&i===0?row.arcade:row.cross,Math.max(1,Math.round(width/3.6)))
+  const s=seed(h),style=[row.sash,row.hood,row.cross,row.sash,row.shutter][s%5],shop=s%3===0
+  return split(3.3,(i,n)=>low<.5&&i===0&&tall>3?(shop?row.shop:row.door):low<.5&&i===n-1&&n>3&&s%4===0?row.loft:style,Math.max(1,Math.round(width/2.9)))
+}

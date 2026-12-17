@@ -3,7 +3,7 @@ import {vergeDetails} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
 import {clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
-import {terrain,deck,pavement} from './streets.js'
+import {terrain,deck,pavement,datum} from './streets.js'
 import {pistes} from './slopes.js'
 import {snowy,mud} from './winter.js'
 import {now as today} from './season.js'
@@ -12,13 +12,15 @@ import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
 import {streetSigns,frontage} from './addresses.js'
 import {facades} from './facades.js'
+import {oldTown} from './oldtown.js'
+import {inOldTown,oldTile,unpack} from './oldtown-rules.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
 import {shove,ease} from './transit-yield.js'
 import {cab} from './taxi.js'
 import {patrolCar,patrolPaint} from './patrol.js'
 import {spot,owns} from './venues.js'
-import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
+import {T,group,box,cyl,orb,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
@@ -72,7 +74,7 @@ function house(tile,x,z,a,w,d,h,seed){
   box(g,0x964f42,w*.32,h+.92,d*.26,1,1.8,1)
   box(g,ink,w*.32,h+1.79,d*.26,1.27,.14,1.32)
 }
-function footprint(tile,{line,h,holes},streets){
+function footprint(tile,{line,h,holes,old},streets){
   if(line.length<4||h<=0)return
   // B951: the road wins over a mapped house a street runs through, where the live map says that
   // street is no building passage, tunnel or bridge. Towers stay as landmarks.
@@ -89,11 +91,11 @@ function footprint(tile,{line,h,holes},streets){
     const u=line.reduce((a,p)=>a+p[0],0)/line.length,v=line.reduce((a,p)=>a+p[1],0)/line.length
     if(tile.fuel.some(f=>covers(f,u,v)))return
   }
-  const y=terrain(tile,x,z)
+  const y=old?old.ground:terrain(tile,x,z)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
   const address=tile.addresses.find(([u,v])=>inside(building,u,v,0))
-  building.roofAt=tile.faces.add(line,y,h,address,holes)
+  building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,address,holes)
   tile.solids.push(building)
   if(address?.[3]&&h>2.6){
     const plate=frontage(line,address,tile.names,y)
@@ -286,14 +288,6 @@ function office(tile,plugins){
       if(at.flying)bird.o.rotation.y=Math.atan2(bird.state.x-bird.state.from[0],bird.state.z-bird.state.from[1])+Math.PI
     }
   })
-}
-function landmark(t,x,z,h,name){
-  if(Math.round(x/300)*300!==t.x||Math.round(z/300)*300!==t.z)return
-  const g=group(t.g,x,terrain(t,x,z),z)
-  cyl(g,0xeee1c8,0,h*.23,0,14,h*.46,14)
-  spire(g,0x386661,0,h*.73,0,16,h*.54,16)
-  orb(g,yellow,0,h,0,1.4,1.4,1.4)
-  sign(g,name,0,h+4,0,26,5,'#202838','#ffffff',true)
 }
 // Leave space for the whole clump, including on the far side of a junction.
 // Markers and their scenery keep street furniture and trees off their ground.
@@ -548,6 +542,7 @@ function bounds(line){
   return {line,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
 }
 function centre({minX,maxX,minZ,maxZ}){return [(minX+maxX)/2,(minZ+maxZ)/2]}
+const middle=line=>[0,1].map(i=>(Math.min(...line.map(p=>p[i]))+Math.max(...line.map(p=>p[i])))/2)
 export function mergeBlocks(base,top){
   if(!top)return base
   if(!base)return top
@@ -596,7 +591,7 @@ export function city(root,plugins){
   }
   function rebuild(t){
     const start=performance.now()
-    const {tile,streets,houses,terrain:grid}=t.pending
+    const {tile,streets,houses,oldtown,terrain:grid}=t.pending
     t.pending={};t.dirty=false
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas'])t[field]=tile[field]||[]
@@ -609,9 +604,20 @@ export function city(root,plugins){
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
     // Merge once per build, keeping the previous geometry and collisions together until now.
-    if(tile||streets||houses)t.blocks=mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses)
+    if(oldtown)t.sources.old=oldtown.map(unpack)
+    if(tile||streets||houses||oldtown)t.blocks=mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses)
+    // B1012: inside the old town the packed houses with their real roofs replace every other source.
+    if(t.sources.old){
+      t.blocks=(t.blocks||[]).filter(b=>!inOldTown(...middle(b.line)))
+      for(const house of t.sources.old){
+        // A piece of the town wall has no height of its own: it stands on the ground under it.
+        house.ground=house.floor===null?Math.min(...house.blocks[0].line.map(q=>terrain(t,...q))):house.floor-datum
+        delete house.roofAt
+        for(const b of house.blocks)t.blocks.push({...b,h:house.top,old:house})
+      }
+    }
     if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],props:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[]})
+    Object.assign(t,{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     // The ground follows the elevation model alone; bridge decks only lift what stands on them.
@@ -629,7 +635,6 @@ export function city(root,plugins){
     if(!t.x&&!t.z)office(t,plugins)
     markers(t,plugins)
     hermann(t)
-    landmark(t,738,-565,124,'Oleviste')
     monument(t,solid);victory(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
     balta(t)
     pistes(t,solid)
@@ -638,7 +643,7 @@ export function city(root,plugins){
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
-    roads(t,heightAt,stolen,fallen,walls);t.faces.finish(t.g);delete t.faces;batch(t.g)
+    roads(t,heightAt,stolen,fallen,walls);t.faces.finish(t.g);t.old.finish(t.g);delete t.faces;delete t.old;batch(t.g)
     t.built=performance.now();t.buildMs=t.built-start;walls.version++
   }
   function load(i,j){
@@ -652,7 +657,7 @@ export function city(root,plugins){
     const settled=()=>{clearTimeout(t.settle);t.ready=true;t.dirty=true}
     t.settle=setTimeout(settled,1500)
     // Queue every fast local tile before any slower upstream work.
-    for(const layer of ['tile','terrain','photo','streets','houses'])queueMicrotask(()=>{
+    for(const layer of ['tile','terrain','photo','streets','houses',...oldTile(i,j)?['oldtown']:[]])queueMicrotask(()=>{
       if(t.controller.signal.aborted)return
       async function request(){
       fetch('/'+layer+'/'+i+'/'+j,{signal:t.controller.signal}).then(async r=>{

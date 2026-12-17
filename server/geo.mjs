@@ -16,6 +16,8 @@ const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.
 const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.meta.url)))).tiles
 // Mapped trees and filled parks and woods per tile as flat [dx,dz,...] from its centre (tools/fetch-greenery.mjs).
 const greenery=JSON.parse(gunzipSync(readFileSync(new URL('./greenery.json.gz',import.meta.url)))).tiles
+// B1012: the old town's houses with their real roofs (tools/pack-oldtown.mjs).
+const oldTown=JSON.parse(gunzipSync(readFileSync(new URL('./oldtown.json.gz',import.meta.url)))).tiles
 // Elevation grids around the ski slopes (tools/fetch-slopes.mjs), used when the WCS is out of reach.
 const slopeGrids=JSON.parse(gunzipSync(readFileSync(new URL('./slopes.json.gz',import.meta.url)))).grids
 export const venues=new Map()
@@ -171,6 +173,7 @@ export async function data(type,i,j){
     return buf[0]===255&&buf[1]===216?buf:null
   })
   if(type==='houses')return houses(i,j,E,N,get)
+  if(type==='oldtown')return once('oldtown'+[i,j],()=>gzipSync(JSON.stringify(oldTown[i+','+j]||[])))
   const near=({line,width})=>line.some(([u,v],k)=>{
     const [s,t]=line[k+1]||[u,v],r=width?152+width/2:150
     return Math.max(u,s)>=x-r&&Math.min(u,s)<=x+r&&Math.max(v,t)>=z-r&&Math.min(v,t)<=z+r
