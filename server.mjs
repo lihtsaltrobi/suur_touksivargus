@@ -262,7 +262,8 @@ sockets.on('connection',s=>{
       else all({memorial:memorial.view(now)})
     }
     // B924: deal a seed, score the answers here, and tell everyone when the board changes.
-    if(m.math&&typeof m.math==='object'&&now>=nextMath){
+    // A submit is never dropped by the pace limit: the round is used up once, so a retry costs nothing (B982).
+    if(m.math&&typeof m.math==='object'&&(now>=nextMath||m.math.submit)){
       nextMath=now+300
       if(m.math.start===true)send(s,{math:{round:contest.start(p,now),...contest.view(now)}})
       else if(m.math.submit&&typeof m.math.submit==='object'){

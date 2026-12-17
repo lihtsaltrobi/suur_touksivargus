@@ -9,21 +9,21 @@ import {G,onSetup,onUi,onPrompt,ask,testApi,p,w,net,outside,phoneApp,town,distan
 
 const $=id=>document.getElementById(id)
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-let round=null,waiting=false,drawn=''
+let round=null,waiting=false,drawn='',pending=null
 export const mine=()=>{const h=net.math?.holder;return !!h&&!!p.name&&h.name.toLowerCase()===p.name.trim().toLowerCase()}
 // The house door: open for the holder, otherwise it names the holder.
 manifest.lock=()=>{
   const h=net.math?.holder
   return !h?'Prangli maja · vaba · võida telefonis Peastarvutus':mine()?'':'Omanik: '+h.name+' kuni '+h.until
 }
-const errors={'Pick a name first':'Vali enne nimi','Wait a moment':'Oota hetk','No round':'Vooru pole','Too late':'Hilinenud','Too fast':'Liiga kiire · tulemust ei arvestata','Clock ahead':'Aeg ei klapi · tulemust ei arvestata','Bad answers':'Vigased vastused'}
+const errors={'Pick a name first':'Vali enne nimi','Wait a moment':'Oota hetk','No round':'Voor katkes serveri uuenduse tõttu · alusta uuesti','Too late':'Hilinenud','Too fast':'Liiga kiire · tulemust ei arvestata','Clock ahead':'Aeg ei klapi · tulemust ei arvestata','Bad answers':'Vigased vastused'}
 const view=()=>net.math||{board:[],holder:null}
 const elapsed=()=>performance.now()-round.t0
 
 function begin(){
   if(round||waiting)return
   if(!net.online)return note('Levi pole')
-  waiting=true;net.send({math:{start:true}});note('Ühendan…')
+  waiting=true;pending={start:true,at:performance.now(),tries:1};net.send({math:{start:true}});note('Ühendan…')
 }
 function show(){
   const q=round.qs[round.answers.length]
@@ -44,7 +44,8 @@ function answer(value){
 }
 function finish(){
   if(!round)return
-  net.send({math:{submit:{answers:round.answers}}})
+  pending={submit:{answers:round.answers},at:performance.now(),tries:1}
+  net.send({math:{submit:pending.submit}})
   round=null;waiting=true;note('Kontrollin…');draw(true)
 }
 function note(text){$('mathNote').textContent=text}
@@ -69,19 +70,31 @@ onSetup(()=>{
   $('mathForm').onsubmit=e=>{e.preventDefault();const v=$('mathInput').value.trim();if(/^-?\d{1,5}$/.test(v))answer(+v)}
   net.onMath=m=>{
     if(m.round){
-      waiting=false
+      waiting=false;pending=null
       if(m.round.error)note(errors[m.round.error]||m.round.error)
       else{round={seed:m.round.seed,qs:questions(m.round.seed),t0:performance.now(),answers:[],correct:0,score:0};note('');show();$('mathInput').value='';if(phoneApp.open&&phoneApp.app==='math')setTimeout(()=>$('mathInput').focus())}
     }
     if(m.result){
-      waiting=false
+      waiting=false;pending=null
       const r=m.result
       note(r.error?errors[r.error]||r.error:'Tulemus: '+r.score+' punkti · '+r.correct+' õiget'+(r.best>r.score?' · nädala parim '+r.best:''))
     }
     draw(true)
   }
 })
+// B982: a reply lost to a dropped connection (deploys restart the server) must not lock the app:
+// ask again every 5 s, three times, then give the button back with a clear note.
+function retry(){
+  if(!waiting||!pending||performance.now()-pending.at<5000)return
+  if(pending.tries>=3||!net.online&&pending.tries>=2){
+    const lost=!!pending.submit;pending=null;waiting=false
+    note(lost?'Server ei vastanud · voor katkes, alusta uuesti':'Server ei vastanud · proovi uuesti');draw(true);return
+  }
+  pending.tries++;pending.at=performance.now()
+  if(net.online)net.send({math:pending.submit?{submit:pending.submit}:{start:true}})
+}
 onUi(455,()=>{
+  retry()
   if(round){
     const left=math.seconds*1000-elapsed()
     $('mathTime').style.width=Math.max(0,left/(math.seconds*10))+'%'
