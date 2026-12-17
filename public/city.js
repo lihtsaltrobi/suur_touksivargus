@@ -632,11 +632,22 @@ export function city(root,plugins,warm=()=>()=>true){
       const y=heightAt(x,z);return b.h>y+.9&&!(b.base>y+2)
     })
   }}
+  // B1355: one photo per visit, shared by the visible ground and any
+  // replacement being built as streets and houses arrive.
+  const photos=new WeakMap()
   function paintGround(t){
     tintGround(t)
     if(!t.img||!t.ground)return
-    const map=new T.Texture(t.img)
-    map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+    const {signal}=t.controller
+    if(signal.aborted)return
+    let map=photos.get(signal)
+    if(!map){
+      map=new T.Texture(t.img)
+      map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+      photos.set(signal,map)
+      signal.addEventListener('abort',()=>{photos.delete(signal);map.dispose()},{once:true})
+    }
+    t.groundMesh.userData.sharedMap=true
     t.ground.map=map;t.ground.color.set(0xfff8d8);t.ground.needsUpdate=true
   }
   // B1401: the land cover colours the ground per vertex: fully on bare ground, a faint tint over the aerial photo.

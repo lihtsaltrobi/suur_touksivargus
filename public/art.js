@@ -57,7 +57,11 @@ export function dispose(g){
     if(o.isInstancedMesh)o.dispose()
     if(o.isSkinnedMesh&&o.userData.walker)o.skeleton.dispose()
     if(o.userData.tileGeometry)o.geometry.dispose()
-    if(o.userData.own){o.material.map?.dispose();releaseMaterial(o.material);if(!o.isSprite)o.geometry.dispose()}
+    if(o.userData.own){
+      if(!o.userData.sharedMap)o.material.map?.dispose()
+      releaseMaterial(o.material)
+      if(!o.isSprite)o.geometry.dispose()
+    }
   })
 }
 export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false){
