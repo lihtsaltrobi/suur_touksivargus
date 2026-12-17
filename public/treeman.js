@@ -1,6 +1,6 @@
 // B1025: a made-up driver who crashed into a tree beside the Police and Border Guard Board
 // on Pärnu maantee sits up in it and will not come down. E talks to him.
-import {group,person,sign,tree,vehicle,dispose} from './art.js'
+import {group,figure,sign,tree,vehicle,dispose} from './art.js'
 import {inside} from './city.js'
 import {toast} from './hud.js'
 import {STATION,NAME,line,crashSite} from './treeman-rules.js'
@@ -22,7 +22,7 @@ function build(){
   const car=vehicle(g,'Car',0x9aa3ad,3)
   car.position.set(0,0,3.1);car.rotation.set(-.08,Math.PI,.05)
   // Up in the crown, hugging the trunk.
-  const man=person(g,1)
+  const man=figure(g,1)
   man.position.set(.38,3.15,0);man.rotation.y=-Math.PI/2
   const {arms,forearms}=man.userData.joints||{}
   if(arms){arms[0].rotation.set(-1.3,0,-.3);arms[1].rotation.set(-1.3,0,.3)}

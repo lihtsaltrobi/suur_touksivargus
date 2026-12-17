@@ -1,4 +1,4 @@
-import {box,group,person,sign,batch,white,ink} from '../../art.js'
+import {box,group,figure,sign,batch,white,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 
@@ -47,7 +47,7 @@ export function enter(world){
       rail(group(g,d*4.6,.15,z,Math.PI/2))
     }
     w.wall(d*2.7,-4.5,1.8,1.5,.36,oak)
-    person(group(g,d*2.7,.36,-4.5,-d*.29),d<0?1:3,{model:d<0?1:0,outfit:d<0?1:5})
+    figure(group(g,d*2.7,.36,-4.5,-d*.29),d<0?1:3,{model:d<0?1:0,outfit:d<0?1:5})
     box(g,pink,d*1.25,1.56,-5.7,.68,3.12,.15)
   }
   box(g,0x9bdde3,0,1.55,-5.76,2,3.1,.1)

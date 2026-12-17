@@ -18,12 +18,14 @@ test('trees share one mesh per species per tile and preserve terrain and collisi
   mesh.getMatrixAt(1,m)
   assert.deepEqual(new T.Vector3().setFromMatrixPosition(m).toArray(),[10,6,4])
   assert.deepEqual(hits,[[0,0,5],[10,4,12]])
-  assert.equal(mesh.geometry,b.children[0].geometry)
+  // B1385: one shape for two meshes makes the graphics card set up the data again for each, every frame.
+  assert.notEqual(mesh.geometry,b.children[0].geometry)
+  assert.deepEqual(mesh.geometry.attributes.position.array,b.children[0].geometry.attributes.position.array)
   assert.equal(mesh.material,b.children[0].material)
   let released=false
   mesh.geometry.addEventListener('dispose',()=>{released=true})
   dispose(a)
-  assert.equal(released,false)
+  assert.equal(released,true)
   dispose(b)
 })
 

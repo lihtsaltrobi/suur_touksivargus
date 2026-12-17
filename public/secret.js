@@ -2,7 +2,7 @@
 // he asks three questions whose answers point to a hidden cellar in Kalamaja. Solvers see a marker
 // and get the E prompt from a few steps; anyone standing right at the door can still find it alone.
 // Talks and finds are kept per player name in localStorage, like the pantry.
-import {box,orb,group,sign,person,ink} from './art.js'
+import {box,orb,group,sign,figure,ink} from './art.js'
 import {villem,cellar,questions,hint,wrong,dealers,item,teaser,route,price,fresh,revive,talk,line,check,solve,known,canKnock,open,buy,tape} from './secret-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -26,7 +26,7 @@ const say=(text,answers=[['Head aega',()=>{}]])=>{releaseMouse();last=text;retur
 function buildStall(){
   const g=group(outside,villem.x,floor(villem.x,villem.z),villem.z,villem.a)
   g.name='Vana Villem'
-  person(g,2,{hair:1,hairColor:3,skin:0,gear:3})
+  figure(g,2,{hair:1,hairColor:3,skin:0,gear:3})
   sign(g,'VANA VILLEM · ÕUNAD',0,3.2,1.2,2.6,.4,'#3d2a17','#ffe9b0')
   return g
 }

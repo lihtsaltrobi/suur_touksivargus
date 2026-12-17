@@ -31,7 +31,9 @@ export function batch(g){
   })
   for(const [geo,list] of bins){
     if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
-    const mesh=new T.InstancedMesh(geo,mats.get(0xffffff),list.length)
+    // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
+    // for each other, every frame.
+    const mesh=new T.InstancedMesh(geo.clone(),mats.get(0xffffff),list.length);mesh.userData.tileGeometry=true
     mesh.castShadow=mesh.receiveShadow=true
     list.forEach((o,i)=>{
       mesh.setMatrixAt(i,o.matrixWorld.premultiply(inv));mesh.setColorAt(i,o.material.color)
@@ -130,6 +132,9 @@ export function bake(o,key){
   const mesh=new T.Mesh(models.get(key),painted)
   mesh.castShadow=mesh.receiveShadow=true;o.add(mesh);return o
 }
+// B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
+// sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one for each limb.
+export function figure(g,look,profile){const o=person(g,look,profile);o.userData.join();return o}
 export function pedestrian(g,look,profile={}){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
   const actor=person(g,look,profile)
@@ -395,11 +400,12 @@ export function person(g,look=0,profile={}){
     box(tote,0x5a3a2a,-.05,.06,0,.004,.05,.4)
     for(const z of [-.1,.1])box(tote,0x5a3a2a,.06,.3,z,.03,.32,.04).rotation.z=-.35
   }
-  o.userData.outline=()=>{
+  const join=outline=>{
     // B1385: one mesh and one outline for each limb; the eyes, the lids and the next limb move on their own.
     const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids])
-    weld(JSON.stringify([look,profile]),[body,...arms,...forearms,...legs,...shins,...skirt?[skirt]:[]],loose,outline)
+    weld((outline?'':'plain ')+JSON.stringify([look,profile]),[body,...arms,...forearms,...legs,...shins,...skirt?[skirt]:[]],loose,outline)
   }
+  o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms}
   const seed=Math.random()*97
   o.userData.eyes={lids,seed,

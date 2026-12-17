@@ -1,4 +1,4 @@
-import {box,sign,group,batch,person,ink} from '../../art.js'
+import {box,sign,group,batch,figure,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 // Telliskivi Loomelinnak, the old railway depot yard off Telliskivi tänav.
@@ -35,7 +35,7 @@ export function enter(world){
     sign(w.root,s===1?'SININE':'PUNANE',0,3,s*13.7,7,1.3).rotation.y=s===1?Math.PI:0
   }
   batch(w.root)
-  dummy=person(w.root,1);dummy.position.set(0,.1,-8)
+  dummy=figure(w.root,1);dummy.position.set(0,.1,-8)
   sign(dummy,'BOT',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
   respawn()
 }

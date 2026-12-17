@@ -3,7 +3,7 @@
 // over calling a line. E talks (leaflet, sign up, no thanks). Slipping past five of them on foot
 // without being caught is the "Libe nagu angerjas" side task, paid once a Tallinn day.
 // Canvassers are local, like street conversations; the bus timeline is the same for everyone.
-import {box,cyl,spire,group,sign,person,dispose,ink} from './art.js'
+import {box,cyl,spire,group,sign,figure,dispose,ink} from './art.js'
 import {busAt,fundAt,crawl,squares,spots,nearest,along,slogans,calls,canvasser,step,talked,fresh,revive,tally,counter,keep,dayOf,goal,prize} from './canvass-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -72,7 +72,7 @@ function buildBus(party){
 function buildPerson(c){
   const g=group(outside,c.x,floor(c.x,c.z),c.z)
   g.name=c.name
-  const actor=person(g,c.look,{model:c.look%2,hair:c.look%8,hairColor:(c.look*3)%10,skin:c.look%4,gear:c.kind==='party'?3:6})
+  const actor=figure(g,c.look,{model:c.look%2,hair:c.look%8,hairColor:(c.look*3)%10,skin:c.look%4,gear:c.kind==='party'?3:6})
   box(g,c.kind==='party'?0xffffff:0x8b6a43,.28,1.05,.3,.24,.32,.04).rotation.x=-.6
   sign(g,c.kind==='party'?c.party.name:c.fund.name,0,2.15,0,1.7,.28,c.kind==='party'?c.party.color:'#f2e6c8','#172537',true)
   return Object.assign(c,{g,actor,phase:0})

@@ -1,4 +1,4 @@
-import {box,sign,group,batch,bake,ink,person,yellow} from '../../art.js'
+import {box,sign,group,batch,bake,ink,figure,yellow} from '../../art.js'
 import {solid,aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 import {shotLine} from '../../shot-line.js'
@@ -63,7 +63,7 @@ export function enter(world){
     const body=solid(x,z,S,S,S);w.solids.push(body)
     return {x,z,body,mesh:cargo(x,z),live:null,owner:0,sliding:false}
   })
-  dummy=person(w.root,1);dummy.position.set(0,.1,-11.5)
+  dummy=figure(w.root,1);dummy.position.set(0,.1,-11.5)
   sign(dummy,'BOT',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
   respawn()
 }

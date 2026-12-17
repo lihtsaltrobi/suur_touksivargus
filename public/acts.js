@@ -1,4 +1,4 @@
-import {T,person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint} from './art.js'
+import {T,person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint,figure} from './art.js'
 import {enclosed,tumble} from './physics.js'
 import {dress,patrolBlue} from './patrol.js'
 import * as stroke from './stroke-rules.js'
@@ -80,7 +80,7 @@ export function acting(world){
   // The driver lands beside the car and stays down for a moment.
   // B1002: out of a patrol car it is an officer in uniform.
   function throwDriver(car,side,seat,look,now,officer){
-    const o=person(world,officer?3:look),fall=tumble()
+    const o=figure(world,officer?3:look),fall=tumble()
     if(officer)dress(o,'POLITSEI')
     extra(o,now,now+5,age=>{
       const out=smooth(age,.5,1),at=toWorld(car,{x:side*mix(.4,2.1,out),z:seat+.55*out})

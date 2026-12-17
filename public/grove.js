@@ -78,7 +78,8 @@ export function grove(root,trees,ground,collide){
   }
   for(const [kind,places] of groups){
     if(!shapes.has(kind))shapes.set(kind,treeGeometry(kind))
-    const mesh=new T.InstancedMesh(shapes.get(kind),paint,places.length)
+    const mesh=new T.InstancedMesh(shapes.get(kind).clone(),paint,places.length) // B1385: see batch()
+    mesh.userData.tileGeometry=true
     mesh.name=kind
     places.forEach(([x,z],i)=>{
       const y=ground(x,z),h=3+Math.abs(x*1.7+z)%2

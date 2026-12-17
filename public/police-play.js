@@ -1,6 +1,6 @@
 import {stepNpc} from './npc-motion.js'
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
-import {T,cyl,orb,group,person,vehicle,sign,dispose} from './art.js'
+import {T,cyl,orb,group,figure,vehicle,sign,dispose} from './art.js'
 import {inside,station} from './city.js'
 import {grabbed,bail,response,escalate,crimes} from './chase.js'
 import {enclosed,tumble,slide} from './physics.js'
@@ -69,7 +69,7 @@ export function showChase(by,units,van,t){
     let o=mirror.officers[i]
     if(!o||o.userData.label!==u.label){
       if(o)dispose(o)
-      o=person(outside,3);o.userData.label=u.label
+      o=figure(outside,3);o.userData.label=u.label
       dress(o,u.label,u.armour)
       o.position.set(u.x,u.y,u.z);mirror.officers[i]=o
     }
@@ -183,7 +183,7 @@ export function walkHome(dt){
 export function spawnSquad(x,z,more=0){
   const unit=response(w.wanted),size=more?G.officers.length+more:unit.officers
   for(let i=G.officers.length;i<size;i++){
-    const o=person(outside,3),a=i*2.1,spread=i?1.4:0
+    const o=figure(outside,3),a=i*2.1,spread=i?1.4:0
     o.position.set(x+Math.sin(a)*spread,floor(x,z),z+Math.cos(a)*spread)
     Object.assign(o.userData,{id:++officerSerial,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
     dress(o,unit.label,unit.van)

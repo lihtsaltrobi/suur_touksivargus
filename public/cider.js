@@ -2,7 +2,7 @@
 // apples from the Toompark garden (B864) go into a jug in the flat's kitchen (B862 pantry
 // panel), it ferments in game time, gets bottled and handed over at the office. The step
 // shows on the HUD objective line, the kitchen shelf and as a map pin. Kept per player name.
-import {group,cyl,orb,sign,person,T} from './art.js'
+import {group,cyl,orb,sign,figure,T} from './art.js'
 import {seated,typing} from './desk-pose.js'
 import {apples,pay,colleague,fresh,revive,stepOf,text,where,left,progress,begin,ferment,bottle,handOver,quit} from './cider-rules.js'
 import {minute,garden} from './garden-rules.js'
@@ -35,7 +35,7 @@ const screen=local(colleague.u,colleague.v+1),ahead=Math.atan2(desk.x-screen.x,d
 function build(){
   const g=group(outside,desk.x,level,desk.z,ahead)
   g.name='Kadri'
-  g.userData.worker=person(g,2,{model:1,hair:1,skin:2});seated(g.userData.worker)
+  g.userData.worker=figure(g,2,{model:1,hair:1,skin:2});seated(g.userData.worker)
   sign(g,colleague.name,0,1.95,0,1.5,.3,'#152033','#ffffff',true)
   return g
 }

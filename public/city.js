@@ -21,7 +21,7 @@ import {shove,ease} from './transit-yield.js'
 import {cab} from './taxi.js'
 import {patrolCar,patrolPaint,patrolType} from './patrol.js'
 import {spot,owns} from './venues.js'
-import {T,group,box,cyl,orb,vehicle,octavia,tree,sign,ink,white,yellow,batch,dispose,person,pedestrian} from './art.js'
+import {T,group,box,cyl,orb,vehicle,octavia,tree,sign,ink,white,yellow,batch,dispose,pedestrian,figure} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
@@ -238,7 +238,7 @@ function office(tile,plugins){
   }
   const skoda=octavia(g);skoda.position.set(-14,0,-6)
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
-  const khb=person(g,3);khb.position.set(-14,0,-1)
+  const khb=figure(g,3);khb.position.set(-14,0,-1)
   sign(g,'KHB',-14,2.46,-1,1.1,.42,'#202838','#fff',true)
   // The police station past the last marker. An arrested player wakes up at its door.
   wall(9,-36,6,8,4.2,0x3b4a66)

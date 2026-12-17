@@ -1,7 +1,7 @@
 // B901: salavedu. A hidden market in a garage by the Tamsalu halt sells fictional goods; a load goes by
 // train to a dealer beside the station in Tartu, Narva or Valga before the time limit. The quote shows
 // the possible profit first, the dealer shows the actual one. Kept per player name like the cellar.
-import {box,orb,group,sign,person,ink} from './art.js'
+import {box,orb,group,sign,figure,ink} from './art.js'
 import {halt,market,goods,load as crate,towns,dealerAt,day,buyPrice,quote,left,fresh,revive,knows,canKnock,start,deliver,euro} from './smuggle-rules.js'
 import {route} from './secret-rules.js'
 import {stops} from './rail.js'
@@ -50,7 +50,7 @@ function buildShed(){
 function buildHut(town){
   const d=dealers[town],g=group(outside,d.x,floor(d.x,d.z),d.z,d.a)
   g.name='Diiler '+town
-  person(g,town.length,{hair:town.length%5,hairColor:2,skin:1,gear:2})
+  figure(g,town.length,{hair:town.length%5,hairColor:2,skin:1,gear:2})
   for(const [x,y] of [[1,.3],[1.7,.3],[1.35,.9]])box(g,0x9a7146,x,y,0,.6,.6,.6)
   sign(g,towns[town].dealer.toUpperCase()+' · OSTAN',0,2.9,.4,2.6,.38,'#2a2a2a','#ffe28a')
   return g

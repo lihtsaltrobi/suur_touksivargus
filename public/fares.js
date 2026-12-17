@@ -2,7 +2,7 @@
 // from the pavement, gets in when the taxi stops beside them and pays at a
 // street point 300–1500 m away. The rules are pure so node tests can check them.
 import {fare,graph,plan} from './taxi.js'
-import {group,orb,cyl,sign,person,dispose} from './art.js'
+import {group,orb,cyl,sign,figure,dispose} from './art.js'
 import {deed} from './game.js'
 import {payFor,perkLine} from './work-rules.js'
 
@@ -80,7 +80,7 @@ export function fares({p,stats,town,root,toast,driving,street}){
     toast('+€'+total+(bonus?' · fast +€'+bonus:'')+(penalty?' · crash −€'+penalty:'')+(tip?' · tips +€'+tip:'')) // B911 upgrade tips
     // The passenger gets out on the kerb side and walks off.
     if(who){
-      const o=person(root,who.look,who.profile),a=p.a
+      const o=figure(root,who.look,who.profile),a=p.a
       o.position.set(p.x+Math.cos(a)*1.6,p.y,p.z-Math.sin(a)*1.6);o.rotation.y=a-Math.PI/2
       leaving.push({o,t:0,dx:Math.cos(a),dz:-Math.sin(a)})
     }

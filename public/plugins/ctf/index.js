@@ -1,4 +1,4 @@
-import {T,box,cyl,orb,group,sign,person,batch,ink,white} from '../../art.js'
+import {T,box,cyl,orb,group,sign,figure,batch,ink,white} from '../../art.js'
 import {solid,inside,aside} from '../../city.js'
 import {GOAL,side,stand,assign,flag,touch,drop,news} from './rules.js'
 import {along,spot} from '../../venues.js'
@@ -73,7 +73,7 @@ export function enter(world){
   flags=[banner(0),banner(1)]
   seen=[0,1].map(t=>flag(w.state['f'+t],w.members,w.now()))
   seenCapture=w.state.last?.t;seenWin=w.state.won?.t
-  dummy=person(w.root,1);dummy.position.set(5,.1,-15)
+  dummy=figure(w.root,1);dummy.position.set(5,.1,-15)
   sign(dummy,'BOT',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
   nextShot=w.now()+3000
   respawn()

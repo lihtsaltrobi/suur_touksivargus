@@ -2,7 +2,7 @@
 // them in any vehicle with a free seat, E takes them aboard, and at their real
 // destination they get out and tip. E on a stop halfway, a wreck or leaving the
 // vehicle puts them out with nothing. p.hitch seats them for every client.
-import {group,person,sign,cyl,orb,dispose} from './art.js'
+import {group,figure,sign,cyl,orb,dispose} from './art.js'
 import {capacity,sit} from './seats.js'
 import {tartu,canPick,arrived,tip,goalFor,roadside,freeSeat,left,hitchOf} from './hitch-rules.js'
 import {toast} from './hud.js'
@@ -28,7 +28,7 @@ function stand(at,to,r=Math.random){
   clear()
   spot={x:at.x,z:at.z,y:town.height(at.x,at.z),a:at.a};goal=to;look=Math.floor(r()*4)%4;phase='wait'
   standing=group(outside,spot.x,spot.y,spot.z,spot.a)
-  const body=standing.body=person(standing,look)
+  const body=standing.body=figure(standing,look)
   const {arms,forearms}=body.userData.joints
   arms[1].rotation.set(-.25,0,1.15);forearms[1].rotation.set(0,0,.4)
   orb(forearms[1],0xffc28d,.02,-.36,0,.06,.13,.06)
@@ -37,7 +37,7 @@ function stand(at,to,r=Math.random){
 }
 // Out on the kerb side, walking off.
 function alight(){
-  const a=p.a,o=person(outside,look)
+  const a=p.a,o=figure(outside,look)
   o.position.set(p.x+Math.cos(a)*1.7,p.y,p.z-Math.sin(a)*1.7);o.rotation.y=a-Math.PI/2
   leaving.push({o,t:0,dx:Math.cos(a),dz:-Math.sin(a)})
 }
@@ -120,7 +120,7 @@ onFrame(475,()=>{
     if(!car)continue
     const id=q===p?'me':q.id,key=q.ride+h.look
     let o=seated.get(id)
-    if(o?.key!==key){if(o)dispose(o);o=group(scene);o.key=key;o.body=person(o,h.look);seated.set(id,o)}
+    if(o?.key!==key){if(o)dispose(o);o=group(scene);o.key=key;o.body=figure(o,h.look);seated.set(id,o)}
     sit(o,car,q.ride,h.at,G.elapsed);seen.add(id)
   }
   for(const [id,o] of seated)if(!seen.has(id)){dispose(o);seated.delete(id)}

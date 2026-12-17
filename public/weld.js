@@ -46,12 +46,12 @@ function pieces(limb,loose){
   }
   walk(limb,new T.Matrix4());return list
 }
-// name: the same for figures that look the same, so they share their meshes.
+// name: the same for figures that look the same, so they share their meshes. Without an outline only the skin.
 export function weld(name,limbs,loose,outline){
   let made=kept.get(name)
   if(!made){
     made=limbs.map(limb=>{
-      const list=pieces(limb,loose),rim=list.filter(({m})=>m.scale.y>.12)
+      const list=pieces(limb,loose),rim=outline?list.filter(({m})=>m.scale.y>.12):[]
       return {skin:list.length&&join(list),rim:rim.length&&join(rim.map(({m,matrix})=>({m,matrix:matrix.clone().multiply(grown(m))})),false)}
     })
     kept.set(name,made)
