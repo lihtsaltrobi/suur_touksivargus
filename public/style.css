@@ -284,3 +284,13 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #petForm{display:grid;gap:8px}#petForm label{display:grid;grid-template-columns:7em 1fr;align-items:center;gap:8px}#petForm input,#petForm select{font:inherit;padding:4px 6px;border-radius:8px;border:1px solid #9ab}
 .touch #pet{top:254px;font-size:12px}
 #smuggle table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}#smuggle th,#smuggle td{padding:4px 6px;text-align:left}#smuggle th{opacity:.7;font-weight:600}#smuggle td:last-child{white-space:nowrap}#smuggle .ok td:nth-child(4){color:#7df0b4;font-weight:800}#smuggle .bad td:nth-child(4){color:#ff9d94;font-weight:800}
+/* B975: the bus ride line and its stop list. */
+#busride{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(12% + 62px);max-width:80%;display:flex;align-items:center;gap:10px;padding:5px 7px 5px 14px;border-radius:22px;background:#123a44ed;box-shadow:0 3px 9px #10253632;font-size:13px;white-space:nowrap}
+#busride[hidden]{display:none}#busride b{color:#ffb21e}#busride span+span{color:#bfe3dd}
+#busride button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}#busride kbd{font-size:12px;min-width:18px}
+#busstops{max-width:min(420px,92vw)}#busstops div{display:grid;gap:5px;margin:12px 0;max-height:52vh;overflow:auto}
+#busstops div button{display:flex;align-items:center;gap:9px;margin:0;padding:7px 10px;text-align:left}#busstops span{flex:1}#busstops small{opacity:.7}
+#busstops div button:hover,#busstops div button:focus-visible,#busstops .on{background:#ff822e;color:var(--ink)}
+body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
+@media(max-width:760px){#busride{bottom:calc(31% + 58px);font-size:12px;white-space:normal}body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(31% + 120px)}}
+.touch #busride{bottom:auto;top:214px;max-width:calc(100vw - 150px);font-size:12px;white-space:normal}

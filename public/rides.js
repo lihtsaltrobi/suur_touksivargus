@@ -20,6 +20,7 @@ import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend} from './p
 import {releaseMouse} from './input.js'
 import {workshop} from './jobs.js'
 import {cars} from './parody-names.js'
+import {alight} from './busride.js'
 const {parked,blocks,chases,reactions}=G
 
 let held=''
@@ -60,14 +61,14 @@ export function objects(){
     for(const [id,o] of blocks)if(!live.has(id)){dispose(o);blocks.delete(id)}
   }
 }
-// Riding along in a bus or tram: stand in the middle until the next stop, then step out of the doors.
+// Riding along in a bus or tram: stand in the middle until the passenger leaves (busride.js), then step out of the doors.
 export function carry(v){
   p.moving=false
-  const out=!town.transit.live.includes(v)||v.state==='end'||v.wait>0&&v.next>v.boarded
+  const out=alight(v)
   if(out){
     G.passenger=null;v.rider=false
     p.x=v.x+Math.cos(v.a)*2.3;p.z=v.z-Math.sin(v.a)*2.3;p.y=floor(p.x,p.z)
-    return toast(v.state==='end'?'End of the line':'Your stop')
+    return toast(out)
   }
   p.x=v.x;p.z=v.z;p.y=v.y+.35;p.a=v.a
 }
@@ -227,11 +228,7 @@ onPrompt(40,()=>{
     })
   }
 })
-onPrompt(50,()=>G.passenger&&ask('E','Passenger · '+G.passenger.r.ref+' to the next stop',()=>{}))
-onPrompt(60,()=>{
-  const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
-  if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to,()=>{G.passenger=bus;bus.rider=true;bus.boarded=bus.next})
-})
+// 50 and 60, riding and boarding buses, are in busride.js.
 onPrompt(80,()=>p.ride&&ask('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount'),()=>dismount()))
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
 onPrompt(180,()=>{

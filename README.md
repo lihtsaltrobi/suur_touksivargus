@@ -40,7 +40,7 @@ The city clock next to the player count starts at noon when the first player con
 | L | In a stolen green Takso, start or end the taxi job. Stop beside the walker waving under TAKSO! to pick them up, then drive to the yellow pin on the map. The fare is €3 plus €1 per full 100 m of the planned route, up to half again for arriving within the time on the HUD, minus €3 per crash. Leaving or wrecking the taxi ends the job. |
 | U | Stop in the green Turbo 62 bay by the office and buy 35% more acceleration for €75. The upgrade stays with the car in this session. |
 | E | Interact, mount, dismount, ride with a driver, get out, take the train or join a marker |
-| E at a stop | Board a bus, trolleybus or tram waiting there and ride along to its next stop |
+| E at a stop | Board a bus, trolleybus or tram waiting there and pick where to get off; ride on until you press E at a stop (E between stops leaves at the next one), reach the chosen stop or the end of the line. T while riding chooses the stop again |
 | F | Carry a nearby crate or place it in front of you. Aim at another crate to stack. |
 | E beside a pedestrian, then 1–3 | Talk on foot and pick a reply with the number keys or a click. Walk more than 4 m away to leave. |
 | T | Face a nearby wall on foot, edit the graffiti text and colour, then press Enter or Spray. Esc cancels. |
