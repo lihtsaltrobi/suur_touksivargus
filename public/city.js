@@ -279,7 +279,9 @@ function landmark(t,x,z,h,name){
 }
 // Leave space for the whole clump, including on the far side of a junction.
 // Markers and their scenery keep street furniture and trees off their ground.
-export const kept=(t,x,z)=>t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
+// B926: features add [x,z,r] clearings for ground they build on outside any marker.
+export const clearings=[]
+export const kept=(t,x,z)=>t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||clearings.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !t.solids.some(b=>inside(b,x,z,1.35)) &&

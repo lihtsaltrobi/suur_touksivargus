@@ -15,6 +15,8 @@ import {releaseMouse} from './input.js'
 let owner,owned=[],view={city:'',cls:''},confirm=null,panelEl=null
 const doors=new Map() // listing id → {g,x,z,a,y,stamp}
 const marks=[]
+// B926: other homes (a self-built house) list themselves under Minu kodud: functions returning homes or [].
+export const moreHomes=[]
 const eur=n=>'€'+n.toLocaleString('et-EE')
 function load(){
   const name=p.name||''
@@ -76,7 +78,7 @@ function draw(){
     el('span','Hinnaklass'),select('cls','Hinnaklass',[['','Kõik'],...classes.map(c=>[c.id,c.name+(c.max<Infinity?' ≤ '+eur(c.max):'')])],view.cls,v=>{view.cls=v}))
   const mine=el('div');mine.id='estateMine'
   mine.append(el('h3','Minu kodud','margin:10px 0 4px'))
-  const homes=[...(flatDeed()?[starterHome]:[]),...owned.map(id=>byId[id])]
+  const homes=[...(flatDeed()?[starterHome]:[]),...owned.map(id=>byId[id]),...moreHomes.flatMap(f=>f())]
   if(!homes.length)mine.append(el('p','Sul pole veel kodu. Korter 62 on Toompuiestee 35 trepikojas.'))
   for(const h of homes){
     const row=el('div',null,'margin:3px 0');row.dataset.mine=h.id

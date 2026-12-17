@@ -16,7 +16,9 @@ function load(){
   owner=name;shown=[]
   try{state=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{state=fresh()}
 }
-function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+// B926: the logs from Metsatukk share these stores, so other modules read and save through here.
+export function varud(){load();return state}
+export function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
 const local=()=>({x:p.x-field.x,z:p.z-field.z})
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry
 const n=k=>state.have[k]||0

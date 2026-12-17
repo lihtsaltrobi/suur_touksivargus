@@ -11,6 +11,8 @@ export const manifest={name:agency.name,at:along(agency.x,agency.z),icon:'M',col
 let w,mode,next=null,desk
 const green=0x2f9e6e
 export const pick=id=>{next=byId[id]?id:null}
+// B926: a home that is not a listing (a self-built house): a listing-like object with id, title, street, w, d.
+export const pickHome=l=>{next=l}
 export const current=()=>mode==='home'?home:null
 
 // Outside: a small glass office with the agency's sign and a board of cards.
@@ -51,7 +53,7 @@ function office(){
 }
 export function enter(world){
   w=world
-  const l=next&&byId[next];next=null
+  const l=next&&(typeof next==='object'?next:byId[next]);next=null
   if(!l){mode='office';office();return w.warp(0,3.5,0)}
   mode='home'
   const store=key=>{try{return localStorage.getItem(key)}catch{return null}}

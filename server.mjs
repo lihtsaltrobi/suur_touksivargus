@@ -17,6 +17,7 @@ import {photo} from './public/photo-rules.js'
 import {randomBytes} from 'node:crypto'
 import {mathContest} from './server/math.mjs'
 import {eventBoard} from './server/events.mjs'
+import {buildBoard} from './server/build.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
@@ -104,6 +105,8 @@ const contest=mathContest(process.env.GRAFFITI_DB),testClock=!!process.env.OFFLI
 // B897: player-organised events; every change goes to everyone, a new one as an invitation.
 const board=eventBoard(process.env.GRAFFITI_DB)
 setInterval(()=>{const now=Date.now();if(board.prune(now))all({events:board.view(now)})},30000).unref()
+// B926: self-built houses on the Rapla plots; every change goes to everyone, errors to the builder.
+const builds=buildBoard(process.env.GRAFFITI_DB)
 const flats=apartments(process.env.APARTMENT_DB)
 const loot=pickupLedger() // B906
 function sendTags(s,p,now,force=false){
@@ -135,10 +138,11 @@ sockets.on('connection',s=>{
   send(s,{snapKey,photos:wall.view(Date.now())})
   send(s,{math:contest.view(Date.now())})
   send(s,{events:board.view(Date.now())})
+  send(s,{builds:builds.view()})
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let nextLike=0,nextMath=0,nextPlan=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
+  let nextLike=0,nextMath=0,nextPlan=0,nextBuild=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -258,6 +262,13 @@ sockets.on('connection',s=>{
         if(g.create)for(const [c,q] of peers)send(c,{events:{...v,invite:q===p?undefined:r,made:q===p?r:undefined}})
         else all({events:v})
       }
+    }
+    const b=m.build
+    if(b&&typeof b==='object'&&now>=nextBuild){
+      nextBuild=now+200
+      const error=typeof b.claim==='string'?builds.claim(p,b.claim,now):b.step&&typeof b.step.plot==='string'&&Number.isInteger(b.step.stage)?builds.step(p,b.step.plot,b.step.stage,now):'Bad request'
+      if(error)send(s,{builds:{...builds.view(),error}})
+      else all({builds:builds.view()})
     }
     // B923: one like per player per photo; the server counts them.
     if(Number.isSafeInteger(m.like)&&now>=nextLike){
