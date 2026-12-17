@@ -217,6 +217,8 @@ sockets.on('connection',s=>{
         pet:petOf(m.pos.pet,{room:r,ride,x,z},!!seatOf(m.pos)),
         // B916: when the sender took this snapshot, in synced server time, for interpolation.
         t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
+        jump:!ride&&Number.isFinite(m.pos.jump)&&Math.abs(now-m.pos.jump)<3000?m.pos.jump:undefined,
+        landed:!ride&&Number.isFinite(m.pos.landed)&&Math.abs(now-m.pos.landed)<1000?m.pos.landed:undefined,
         fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
         fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
         // B940: dead until the ambulance respawns them (a few seconds), so every client keeps the body down.

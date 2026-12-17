@@ -4,6 +4,7 @@ import {enclosed,tumble} from './physics.js'
 import {holdGun,raiseArms} from './guns.js'
 import {dish} from './dish.js'
 import {swim} from './sea.js'
+import {jumpPose} from './jump.js'
 import {fightPose} from './fists.js'
 import {fallen} from './bodies.js'
 import {buckler} from './melee.js'
@@ -101,6 +102,7 @@ export function syncActors(dt){
           arms[i].rotation.x=.5
         }
       }
+      if(q.jump&&!o.act)jumpPose(o.body,q,net.clock()-(at?tracks.get(q.id).behind:0))
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
       buckler(o.body,q.act?.k==='block'&&!q.ride)
       // A room may pose its characters after the walk cycle, as Triinu baar does for dancing.

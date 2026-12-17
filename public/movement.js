@@ -90,6 +90,9 @@ export function contacts(){
   }
 }
 export function move(dt){
+  if(p.jump&&(p.climb||p.ride||p.swimming||p.seat||G.passenger||G.heli||G.boat||down()||net.clock()-p.jump>3000||p.landed&&net.clock()-p.landed>400)){
+    delete p.jump;delete p.landed
+  }
   p.climb=false
   if(G.heli||G.boat){p.moving=false;return} // B933 heli.js flies, B889 boats.js sails the player
   if(!w.game)contacts()
@@ -170,6 +173,7 @@ export function move(dt){
   // Stick to floors that drop away faster than one frame of gravity (slopes, kerbs), so sprint+jump works downhill.
   G.grounded=p.y<=y||G.grounded&&G.vy<=0&&p.y<y+.25
   if(G.grounded){
+    if(p.jump&&!p.landed)p.landed=net.clock()
     if(G.vy< -12&&!water&&!w.game&&!p.ride&&!p.carry){
       p.fall=net.now()
       // B1009: a hard landing costs health; snow on open ground (not a roof) softens it.
@@ -216,6 +220,8 @@ onKey(100,e=>{
     e.preventDefault()
     if(G.grounded||G.air<.1&&G.vy<=0)G.vy=7.6
     else if(G.wall){G.vy=8;G.kick=9}
+    else return
+    p.jump=net.clock();delete p.landed
   }
 })
 // The taxi ride moves the player itself; otherwise walking, driving or skiing does.
