@@ -7,9 +7,10 @@ export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'T
 // Car makes by vehicle type, shown with the drive prompt (rides.js).
 export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Van:'Pakipunn',SUV:'Põdramobiil',Sport:'Tuulispask GT',Moto:'Pirita Pörr'}
 // Shops and eateries (shop-rules.js ids).
-export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka'}
+export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
+  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar'}
 // Spare names for the next shops, so new ones stay in the same voice.
-export const spare=['Sprotisahver','Sõõrikusaar','Tõuksitankla','Kilukarbi Kohvik','Räimeraudtee','Kringliklubi']
+export const spare=['Sprotisahver','Tõuksitankla','Kilukarbi Kohvik']
 // B903: pension sellers on the street; made-up funds, no real fund or bank.
 export const pensions={porsas:'Pensionipõrsas',kiik:'Kindla Kiiktooli Fond',kuld:'Kuldsete Aastate Kassa'}
 // B923/B918: the four made-up game parties (photo adverts, the campaign bus, city elections). No real party.

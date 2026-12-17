@@ -75,6 +75,36 @@ export const shops=[
       {id:'suur',name:'Reisija tšeburekk',price:6,heal:33,look:'pasty'},
       {id:'tee',name:'Tee klaasis',price:1,boost:15,look:'glass'},
     ]},
+  // B1068: Telliskivi, each in the part of the quarter it belongs to. The bakery café is in the long old
+  // factory house along Telliskivi street and opens to its yard.
+  {id:'kringel',name:names.kringel,kind:'Pagarikohvik',address:'Telliskivi Loomelinnak, hoovi pool',x:-325.4,z:-113.4,a:.8,room:true,
+    wall:0xb5533c,trim:0xf2e3c6,stripes:[0xf2e3c6,0x7c9a6b],bg:'#3b2a20',fg:'#ffe7b8',line:'Klubisse pääseb kringliga.',
+    menu:[
+      {id:'rosin',name:'Rosinakringel',price:4,heal:20,look:'ring'},
+      {id:'sool',name:'Soolakringel',price:3,heal:13,look:'ring'},
+      {id:'rull',name:'Kaneelirull',price:3,heal:14,look:'roll'},
+      {id:'filter',name:'Klubikohv',price:3,boost:35,look:'cup'},
+    ]},
+  // An old goods wagon on its own piece of track, between the footpath and the street by the railway.
+  {id:'raim',name:names.raim,kind:'Kalavagun',address:'Reisijate tänava ääres',x:-241.4,z:-217.8,a:Math.PI,room:false,stand:'wagon',
+    wall:0x7a2f2a,trim:0xe8d9b5,stripes:[0xe8d9b5,0x2f5d7c],bg:'#1f3d52',fg:'#ffe9b0',line:'Järgmine peatus: praetud räim.',
+    board:'RÄIMED €6 · KALASUPP €5 · KALI €2',
+    menu:[
+      {id:'praetud',name:'Praetud räimed',price:6,heal:28,look:'fish'},
+      {id:'räimekas',name:'Räimeburger',price:7,heal:32,look:'burger'},
+      {id:'supp',name:'Kalasupp',price:5,heal:25,look:'bowl'},
+      {id:'kali',name:'Kali',price:2,boost:20,look:'glass'},
+    ]},
+  // A round-nosed van in the snowy yard, where the concerts' crowd walks past.
+  {id:'soorik',name:names.soorik,kind:'Sõõrikuauto',address:'Telliskivi Loomelinnaku hoov',x:-311.7,z:-92.8,a:-2.42,room:false,stand:'truck',
+    wall:0xf58fb0,trim:0xfff4e0,stripes:[0xfff4e0,0x4bb8c4],bg:'#4bb8c4',fg:'#fffdf4',line:'Auk on tasuta.',
+    board:'SUHKRU €2 · MOOSI €3 · KAKAO €3',
+    menu:[
+      {id:'suhkur',name:'Suhkrusõõrik',price:2,heal:9,look:'donut'},
+      {id:'moos',name:'Moosisõõrik',price:3,heal:14,look:'donut'},
+      {id:'kott',name:'Kuus sõõrikut',price:6,heal:32,look:'donut'},
+      {id:'kakao',name:'Kakao vahuga',price:3,boost:30,look:'cup'},
+    ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)
 export const itemOf=(s,id)=>s?.menu.find(i=>i.id===id)

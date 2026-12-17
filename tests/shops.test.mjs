@@ -13,7 +13,7 @@ import {spot} from '../public/busker-rules.js'
 import {stands} from '../public/shop-looks.js'
 
 test('businesses with menus that make sense',()=>{
-  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma','kunn','putka'])
+  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma','kunn','putka','kringel','raim','soorik'])
   for(const s of shops){
     assert.ok(s.menu.length>=3&&new Set(s.menu.map(i=>i.id)).size===s.menu.length,s.name)
     for(const i of s.menu){
@@ -43,6 +43,15 @@ test('B1067: a burger restaurant and a pasty hut at Balti jaam, off the ways peo
   assert.ok(stands[putka.stand]);assert.notEqual(kunn.wall,putka.wall)
   // No dish is sold in two places under one name.
   const dishes=shops.flatMap(s=>s.menu.map(i=>i.name));assert.equal(new Set(dishes).size,dishes.length)
+})
+test('B1068: three different eateries in Telliskivi, each by its own thing',()=>{
+  const three=['kringel','raim','soorik'].map(shopOf)
+  for(const s of three)assert.ok(s.x>-370&&s.x<-190&&s.z>-270&&s.z<-60,s.name+' is in Telliskivi')
+  for(const s of three)for(const o of three)if(o!==s)assert.ok(Math.hypot(s.x-o.x,s.z-o.z)>20,s.name+' is not beside '+o.name)
+  assert.equal(new Set(three.map(s=>s.stand||'room')).size,3);assert.equal(new Set(shops.map(s=>s.wall)).size,shops.length)
+  // Each sells something to drink, and the rest are its own kind of dish.
+  for(const s of three){assert.ok(s.menu.some(i=>i.boost),s.name);assert.ok(s.menu.filter(i=>i.heal).length>=3)}
+  for(const s of shops)if(s.stand)assert.ok(stands[s.stand]&&s.board,s.name)
 })
 test('buying pays once and names the food for the hand or the stock for the pantry',()=>{
   const s=shopOf('purks'),stats={money:10,health:80}

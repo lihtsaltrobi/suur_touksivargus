@@ -10,6 +10,10 @@ function bitten(g,f,wide,crumb,build){
   const b=group(g,wide/2*(1-f),0,0);b.scale.x=f;build(b)
   if(f<1)for(const [y,z] of [[.02,-.05],[-.01,.01],[.025,.06]])orb(g,crumb,wide*(.5-f),y,z,.05,.05,.05)
 }
+function arc(g,f,r,thick,dough,glaze){
+  const n=Math.max(4,Math.round(16*f))
+  for(let i=0;i<n;i++){const a=i/16*Math.PI*2+2.2,x=Math.cos(a)*r,y=Math.sin(a)*r;orb(g,dough,x,y,0,thick*1.15,thick*1.15,thick);orb(g,glaze,x,y,-thick*.22,thick*.85,thick*.85,thick*.75)}
+}
 function cup(g,f,paint,drink,tall=.2){
   cyl(g,paint,0,0,0,.14,tall,.14);cyl(g,0xffffff,0,tall/2,0,.155,.015,.155);cyl(g,drink,0,tall/2+.004,0,.12*Math.max(.35,f),.016,.12*Math.max(.35,f))
 }
@@ -47,6 +51,25 @@ export const looks={
   icecream(g,f){
     spire(g,0xd9a155,0,-.05,0,.12,.2,.12).rotation.x=Math.PI
     for(let i=0;i<few(3,f);i++)orb(g,[0xfff3dc,0xf4a6b8,0xa9d9c6][i],0,.07+i*.075,0,.15-i*.02,.12,.15-i*.02)
+  },
+  // Rings lose an arc with every bite.
+  ring:(g,f)=>arc(g,f,.11,.07,0xb9702c,0xe9c27a),
+  donut:(g,f)=>arc(g,f,.085,.085,0xe3a95b,0xf49ac1),
+  roll:(g,f)=>bitten(g,f,.2,0xf3dca4,b=>{
+    // Dough wound round cinnamon, with icing on top.
+    cyl(b,0xd79a55,0,0,0,.2,.1,.2)
+    for(let i=0;i<16;i++){const a=i*.75,r=.012+i*.0048,m=box(b,0x7a421c,Math.cos(a)*r,.052,Math.sin(a)*r,.04,.012,.014);m.rotation.y=-a+Math.PI/2}
+    for(const [x,z] of [[-.05,.02],[.04,-.04],[.02,.05]])orb(b,0xfffaf0,x,.056,z,.07,.02,.045)
+  }),
+  fish(g,f){
+    cyl(g,0xf4efe2,0,-.04,0,.3,.02,.24)
+    for(let i=0;i<few(5,f);i++){const b=group(g,-.09+i*.045,0,(i%2)*.03-.01,.15*i);orb(b,0xc98d3e,0,0,0,.045,.04,.17);spire(b,0xa96d28,0,0,.1,.05,.06,.02).rotation.x=-Math.PI/2}
+    orb(g,0xffe14a,.1,-.01,.07,.05,.04,.05)
+  },
+  bowl(g,f){
+    cyl(g,0x2f5d7c,0,-.02,0,.25,.1,.25);cyl(g,0xf2e2b6,0,.032,0,.22*Math.max(.4,f),.012,.22*Math.max(.4,f))
+    for(let i=0;i<few(5,f);i++)box(g,i%2?0xe88a5a:0xf7f1df,Math.cos(i*2.2)*.05,.042,Math.sin(i*2.2)*.05,.04,.02,.03)
+    box(g,0xc9ccd2,.09,.09,.02,.02,.16,.02).rotation.z=-.5
   },
   // Built-in shapes of other modules: the market's goods and the legendary plate.
   market(g,f,i){const h=hold(g,i);h.position.set(0,0,0);if(i)h.scale.setScalar(.55+.45*f)},
