@@ -24,7 +24,7 @@ export const G={
   keys:new Set(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
 }
 // Each list runs in ascending order; equal orders keep registration order.
-const hooks={key:[],frame:[],ui:[],event:[],prompt:[],setup:[]},api={}
+const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[]},api={}
 // B1372: where a hook was registered (file:line), read once so an error can name it.
 const where=()=>(new Error().stack||'').split('\n').find(l=>/\.m?js/.test(l)&&!/\/game\.js/.test(l))?.trim().replace(/^at\s+/,'').replace(/^.*\//,'').replace(/\)$/,'')||'?'
 function add(list,order,fn){list.push({order,fn,n:list.length,src:fn.name||where(),fails:0,errors:0,quiet:0,off:false});list.sort((a,b)=>a.order-b.order||a.n-b.n)}
@@ -34,6 +34,9 @@ export const onKey=(order,fn)=>add(hooks.key,order,fn)
 export const onFrame=(order,fn)=>add(hooks.frame,order,fn)
 // onUi(order, ()=>{}): the slower HUD tick, about 11 times a second.
 export const onUi=(order,fn)=>add(hooks.ui,order,fn)
+// B1339: expensive map drawing runs once on the frame after the HUD.
+// A frame step is at most 75 ms, shorter than the HUD interval of 90 ms.
+export const afterUi=(order,fn)=>add(hooks.afterUi,order,fn)
 // onEvent(order, (e,by)=>stop): every room event from net; return true to stop.
 export const onEvent=(order,fn)=>add(hooks.event,order,fn)
 // onPrompt(order, ()=>shown): the E/F prompt chain in the city; return true once one is shown.
@@ -63,8 +66,15 @@ export const runEvent=(e,by)=>chain(hooks.event,e,by)
 export const runPrompt=()=>chain(hooks.prompt)
 // Shows a prompt from an onPrompt hook and stops the chain.
 export const ask=(key,label,fn)=>{w.prompt(key,label,fn);return true}
-export const runFrame=dt=>each(hooks.frame,dt)
-export const runUi=()=>each(hooks.ui)
+let pendingUi=false
+export function runFrame(dt){
+  each(hooks.frame,dt)
+  if(pendingUi){pendingUi=false;each(hooks.afterUi)}
+}
+export function runUi(){
+  each(hooks.ui)
+  pendingUi=true
+}
 export const runSetup=()=>each(hooks.setup)
 export const testObject=()=>api
 // B915: a deed for the statistics and reputation (stats.js): deed('hitch') or

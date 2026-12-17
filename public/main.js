@@ -31,7 +31,7 @@ import {slopes} from './slopes.js'
 import {witnesses} from './witness.js'
 import {covers} from './cover.js'
 import './features.js'
-import {G,witness,cover,onFrame,onUi,runFrame,runUi,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
+import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runUi,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
 import {armed,gun,shoot,makeArms} from './weapons-play.js'
 import {exit,eat} from './rooms.js'
@@ -165,6 +165,7 @@ const showArea=areaBanner(document.querySelector('#area'))
 onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
 onUi(300,()=>{ui.update(G.action?[G.action.key,G.action.label]:null,G.objective,G.minutes)})
+afterUi(300,()=>ui.updateMap())
 let last=performance.now(),nextUI=0
 function loop(now){
   requestAnimationFrame(loop) // B1372: first, so nothing below can end the loop

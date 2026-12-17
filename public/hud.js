@@ -15,6 +15,10 @@ import {bind,toggle} from './sound.js'
 import * as music from './music.js'
 import {mapView} from './map-view.js'
 const $=id=>document.getElementById(id)
+function label(id,value){
+  const el=$(id),text=String(value)
+  if(el.textContent!==text)el.textContent=text
+}
 const panel=$('panel'),atlas=$('atlas')
 // A live list: asking whether a window is open happens many times a frame.
 const dialogs=document.getElementsByTagName('dialog')
@@ -293,28 +297,31 @@ export function hud(w,city,plugins){
       const time=clockText(minutes)
       $('clock').title=w.game?'City time':w.weather
       if($('clock').textContent!==time)$('clock').textContent=time
-      $('cash').textContent='€ '+stats.money
-      $('health').textContent=stats.health
+      label('cash','€ '+stats.money)
+      label('health',stats.health)
       if($('life').value!==stats.health){
         $('life').value=stats.health
         $('life').style.setProperty('--hp',stats.health>50?'#72f6ad':stats.health>25?'#ffca28':'#ff5268')
       }
-      $('ammo').textContent=w.rounds
+      label('ammo',w.rounds)
       updateSpeed(p)
       if($('weapon').textContent!==w.weapon)$('weapon').textContent=w.weapon
-      $('wanted').textContent='★'.repeat(Math.ceil(w.wanted/10))
-      $('reason').textContent=pursuit(w.wanted,w.crime)
+      label('wanted','★'.repeat(Math.ceil(w.wanted/10)))
+      label('reason',pursuit(w.wanted,w.crime))
       const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''
       if($('boost').textContent!==boostText){$('boost').textContent=boostText;$('boost').hidden=!boost}
-      $('mode').textContent=w.game?.manifest.name||(p.changing?'P · '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Free roam')
+      label('mode',w.game?.manifest.name||(p.changing?'P · '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Free roam'))
       $('light').style.background=net.online?'#59f7ac':'#ff7166'
-      $('online').textContent=net.online?(net.players.length||1)+' online':'Reconnecting'
-      const pos=center(),tile=city.current(pos.x,pos.z)
-      $('street').textContent=city.street(pos.x,pos.z)
+      label('online',net.online?(net.players.length||1)+' online':'Reconnecting')
+      const pos=center()
+      label('street',city.street(pos.x,pos.z))
       // Plugin labels may contain player names, so build the prompt from text nodes.
       const kbd=document.createElement('kbd');kbd.textContent=prompt?.[0]
       $('prompt').replaceChildren(...prompt?[kbd,' '+prompt[1]]:[])
       $('objective').textContent=objective||'';$('objective').hidden=!objective
-      view.update(tile)
+    },
+    updateMap(){
+      const pos=center()
+      view.update(city.current(pos.x,pos.z))
     }}
 }
