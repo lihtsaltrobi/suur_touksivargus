@@ -241,7 +241,13 @@ sockets.on('connection',(s,req)=>{
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
     nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,owner:'',faults:0}
-  s.on('error',e=>{c.error=e?.code;s.terminate()})
+  s.on('error',e=>{
+    c.error=e?.code
+    // B1429: ws has already queued the 1009 close and armed its timeout.
+    // Destroying the socket now can discard the frame before it is sent.
+    if(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'&&s.readyState===s.CLOSING)return
+    s.terminate()
+  })
   s.alive=true
   s.on('pong',()=>{s.alive=true})
   s.on('message',raw=>{

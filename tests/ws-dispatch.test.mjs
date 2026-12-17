@@ -8,7 +8,7 @@ import WebSocket from '../server/ws/wrapper.mjs'
 import {venues} from '../server/geo.mjs'
 
 test('one packet runs its fields in the old order, with early stops, limits and cleanup',{timeout:20000},async t=>{
-  const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,GRAFFITI_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
+  const server=spawn(process.execPath,['--import','./tests/fixtures/queued-close.mjs','server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
   t.after(()=>server.kill())
   const url='ws://127.0.0.1:'+String((await once(server.stdout,'data'))[0]).match(/localhost:(\d+)/)[1]
   const join=async()=>{
