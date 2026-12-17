@@ -1,0 +1,323 @@
+// B988: the character model: people, their clothes, hair and gear, and the walking pose.
+import {dyes,hats,jewelFor,kits,brawn,fitOf,shades} from './appearance.js'
+import {closed} from './eyes-rules.js'
+import {weld} from './weld.js'
+import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,models,painted} from './prims-art.js'
+const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
+// B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
+// sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one for each limb.
+export function figure(g,look,profile){const o=person(g,look,profile);o.userData.join();return o}
+export function pedestrian(g,look,profile={},single=false){
+  // Merge each rigid body part separately. Keep the joints for walking and falls.
+  const actor=person(g,look,profile)
+  const {body,arms,forearms,legs,shins}=actor.userData.joints,{eyes}=actor.userData
+  body.remove(...arms,eyes.lids);eyes.look=null // the pupils are baked into the head
+  legs.forEach((leg,i)=>leg.remove(shins[i]))
+  arms.forEach((arm,i)=>arm.remove(forearms[i]))
+  const parts=[body,...arms,...legs,...shins,...forearms],key='walker'+look+JSON.stringify(profile)
+  if(single){
+    // B1351: one draw for a street walker. Keep the existing joint hierarchy
+    // and blinking eyelids. Only the geometry is shared between walkers.
+    if(!models.has(key))models.set(key,bakedGeometry(parts))
+    for(const part of parts)part.clear()
+    const mesh=new T.SkinnedMesh(models.get(key),painted)
+    mesh.bind(new T.Skeleton(parts,parts.map(()=>new T.Matrix4())),new T.Matrix4())
+    mesh.castShadow=mesh.receiveShadow=mesh.userData.walker=true
+    // A conservative bound about the hips covers every stride and a fall.
+    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,hipHeight,0),2.4)
+    actor.add(mesh)
+  }else parts.forEach((part,i)=>bake(part,key+'-'+i))
+  body.add(...arms,eyes.lids)
+  legs.forEach((leg,i)=>leg.add(shins[i]))
+  arms.forEach((arm,i)=>arm.add(forearms[i]))
+  return actor
+}
+// B1084: the torso group sits at the feet, but the legs hang from the hips at
+// .91 m. Shift it so a lean or a roll turns it about the hips and the waist stays
+// on the legs; the walk bob (position.y) is kept. Yaw alone moves nothing.
+export const hipHeight=.91
+export function hinge(body,h=hipHeight){
+  const {x,y,z,w}=body.quaternion
+  body.position.x=-h*2*(x*y-w*z)
+  body.position.z=-h*2*(y*z+w*x)
+  body.position.y+=h*2*(x*x+z*z)
+}
+// The skirt pivots at the hips, independently of the torso. Read both legs
+// after any walking, seating, jump or fall pose, including on baked walkers.
+function dressSkirt(actor,[left,right],shins,color){
+  const skirt=group(actor),delta=new T.Vector3(),inv=new T.Quaternion()
+  skirt.name='dress-skirt'
+  form(skirt,color,[[-.405,.865,.689],[-.31,.766,.585],[-.15,.647,.447],[-.047,.58,.356]],12)
+  form(skirt,white,[[-.399,.871,.701],[-.372,.852,.682]],12)
+  skirt.updateMatrix=function(){
+    this.position.lerpVectors(left.position,right.position,.5)
+    this.quaternion.slerpQuaternions(left.quaternion,right.quaternion,.5)
+    // Flare in the direction of the stride. The legs share a 41.5 cm thigh.
+    inv.copy(this.quaternion).invert()
+    delta.set(0,-.415,0).applyQuaternion(left.quaternion).applyQuaternion(inv)
+    // Pull the hem above a bent knee instead of passing through the calf.
+    const tuck=Math.min(1,Math.max(Math.abs(shins[0].rotation.x),Math.abs(shins[1].rotation.x)))
+    this.scale.set(1+Math.abs(delta.x)*2.5,1-.225*tuck,1+Math.abs(delta.z)*2.6)
+    T.Group.prototype.updateMatrix.call(this)
+  }
+}
+export function person(g,look=0,profile={}){
+  const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
+  // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
+  const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
+  const bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
+  // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
+  const o=group(g),coat=kit?kit[1]:colors[look%colors.length],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??(look%4)]
+  o.scale.setScalar(.9)
+  const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],trim=0x282639
+  if(woman)o.scale.set(.93,.95,.97)
+  // B857: top, bottom and shoes are separate slots (see appearance.js); gym clothes are a tee or tank with leggings.
+  // Colour 0 is the jacket colour, so players still tell each other apart.
+  const [top,tc,bottom,bc,feet,sc]=kit?[tank?3:1,0,1,0,0,6]:fitOf(profile)
+  const paint=i=>shades[i]?.[1]??coat,dark=c=>new T.Color(c).multiplyScalar(.72).getHex()
+  const topColor=paint(tc),low=kit?kit[2]:paint(bc),shoe=paint(sc)
+  const hoodie=top===0,dress=top===8,suit=top===10,skirt=bottom>2,shorts=bottom===2,trousers=bottom<2||suit
+  const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
+  const legs=[],arms=[],forearms=[],shins=[],body=group(o)
+  for(const d of [-1,1]){
+    const leg=group(o,d*.116,.91,0);legs.push(leg)
+    if(dress)form(leg,topColor,[[-.42,.181,.18],[-.24,.218,.204],[-.04,.214,.22]])
+    else form(leg,thigh,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
+    if(!dress&&(bottom===0||suit)){
+      const pocket=box(leg,suit?trim:0x474158,d*.115,-.24,.006,.062,.187,.18)
+      pocket.rotation.z=d*.075
+      box(leg,suit?topColor:trim,d*.124,-.18,.006,.063,.05,.19)
+    }
+    const shin=group(leg,0,-.415,0);shins.push(shin)
+    form(shin,calf,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
+    if(trousers&&feet!==2)cyl(shin,suit?topColor:trim,0,-.342,0,.171,.075,.174)
+    // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot with a sole and straps).
+    form(shin,feet===4?skin:shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
+    form(shin,feet?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
+    if(!feet)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
+    else if(feet===2)cyl(shin,shoe,0,-.29,0,.205,.26,.21)
+    else if(feet===3)box(shin,dark(shoe),0,-.47,.13,.05,.07,.05)
+    else if(feet===4)for(const z of [-.13,0])box(shin,shoe,0,-.43,z,.215,.02,.035)
+    // B854: the elbow sits halfway down the arm so a guard can bring the fists up to the face.
+    const arm=group(body,d*.268*(1+(bulk-1)*.5),1.455,0);arms.push(arm)
+    const fore=group(arm,0,-.31,0);forearms.push(fore)
+    // The tee, the top and the dress have short sleeves, the tank none.
+    if(top===1||top===2||top===3||dress){
+      form(arm,skin,[[-.33,.16,.17,.02],[-.25,.17,.17,.03]])
+      form(fore,skin,[[-.255,.13,.14,-.045],[-.212,.17,.18,-.025],[-.08,.15,.17,.012],[.03,.16,.17,.02]])
+      form(arm,top===3?skin:topColor,[[-.3,.225,.21,.044],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+      orb(fore,skin,0,0,.02,.15,.15,.16)
+    }else{
+      form(arm,topColor,[[-.33,.222,.21,.04],[-.16,.192,.192],[.002,.214,.203],[.072,.125,.146]])
+      form(fore,topColor,[[-.255,.13,.14,-.045],[-.212,.205,.211,-.025],[-.08,.175,.21,.012],[.03,.215,.21,.04]])
+      orb(fore,topColor,0,0,.035,.205,.2,.2)
+      cyl(fore,top===4?white:top===5?topColor:trim,0,-.255,-.046,.129,.054,.143)
+    }
+    orb(fore,skin,0,-.342,-.065,.125,.196,.137)
+    orb(fore,skin,-d*.04,-.328,-.119,.062,.105,.067)
+    // Thicker about the bone only (x and z), so the arm keeps its length and its joints.
+    if(bulk>1)for(const m of [...arm.children,...fore.children])if(m.isMesh){m.scale.x*=bulk;m.scale.z*=bulk}
+    orb(body,skin,d*.156,1.733,0,.07,.111,.084)
+  }
+  const torso=(woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]])
+    .map(([y,w,d])=>y>1.2?[y,w*bulk,d*(1+(bulk-1)*.7)]:[y,w,d])
+  if(dress){
+    form(body,topColor,[[.759,.58,.382],[.826,.637,.426],...torso.slice(1)],10)
+    dressSkirt(o,legs,shins,topColor)
+  }else if(top===2)form(body,topColor,[[.9,.6,.4],...torso.slice(2)],10)
+  else if(top===9){
+    form(body,topColor,[[.36,.7,.56],[.6,.66,.5],...torso],10)
+    for(const d of [-1,1]){
+      const lapel=box(body,trim,d*.1,1.43,-.19,.06,.2,.02);lapel.rotation.z=-d*.5
+      for(const y of [.82,1.05])orb(body,ink,d*.07,y,-.205,.035,.035,.02)
+    }
+    form(body,0xe7dccb,[[1.47,.16,.04,-.18],[1.56,.2,.04,-.17]])
+  }else form(body,topColor,torso,10)
+  // Short tops show the trousers' waistband (the cropped top needs it to close the gap).
+  const [y0,w0,d0]=torso[0]
+  if(!skirt&&!suit&&top>0&&top<7&&!dress)form(body,low,[[y0-.01,w0*1.03,d0*1.03],[top===2?.93:.88,w0*1.03,d0*1.03]],10)
+  if(top===4)for(const d of [-1,1]){
+    box(body,topColor,d*.085,1.535,-.165,.11,.05,.035).rotation.z=d*.6
+    orb(body,ink,0,1.05+d*.12+.12,-.19,.025,.025,.02)
+  }else if(top===5){
+    box(body,white,0,1.39,-.19,.13,.24,.02)
+    for(const d of [-1,1]){
+      const lapel=box(body,dark(topColor),d*.09,1.4,-.195,.06,.24,.02);lapel.rotation.z=-d*.35
+      orb(body,ink,0,1.02+d*.07,-.2,.03,.03,.02)
+    }
+  }else if(top===6){
+    box(body,0xb8bec8,0,1.17,-.193,.022,.66,.02)
+    cyl(body,dark(topColor),0,1.52,0,.34,.07,.32)
+  }else if(top===7)form(body,white,[1.27,1.33].map(y=>[y,(woman?.56:.57)*bulk,woman?.39:.38]),10)
+  // Skirts: short and pleated, or down to the ankles. The dress already covers a short one.
+  if(bottom===3&&!dress){
+    form(body,low,[[.62,.72,.58],[.76,.64,.5],[.96,.6,.43]],10)
+    for(let i=0;i<7;i++){
+      const a=i*.5-1.5,pleat=box(body,dark(low),.33*Math.sin(a),.69,-.28*Math.cos(a),.02,.15,.02)
+      pleat.rotation.y=a
+    }
+  }else if(bottom===4&&!dress)form(body,low,[[.1,.84,.7],[.4,.76,.62],[.7,.66,.5],[.96,.6,.43]],10)
+  if(dress)form(body,0x2b2433,[[.97,.643,.45],[1.032,.609,.425]],10)
+  else if(top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
+  if(suit)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
+  cyl(body,skin,0,1.58,0,.2,.19,.19)
+  form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
+  // B1292: whites, pupils that move and lids of skin that show during a blink.
+  const pupils=[],lids=group(body);lids.visible=false
+  for(const d of [-1,1]){
+    orb(body,0xfdf6ee,d*.072,1.733,-.162,.053,.056,.022)
+    pupils.push(orb(body,ink,d*.072,1.733,-.168,.029,.044,.02))
+    orb(lids,skin,d*.072,1.733,-.168,.066,.068,.032)
+    box(lids,hair,d*.072,1.712,-.1835,.044,.007,.004)
+    box(body,hair,d*.072,1.781,-.162,.063,.014,.017).rotation.z=d*.09
+    if(hoodie)cyl(body,white,d*.087,1.357,-.188,.013,.23,.013)
+  }
+  form(body,hair,[[1.69,.258,.224,.069],[1.81,.396,.411,.013],[1.944,.398,.401],[1.99,.186,.166]],10)
+  orb(body,hair,0,1.948,.029,.374,.193,.349)
+  if(style===1){
+    form(body,hair,[[1.54,.445,.299,.105],[1.73,.46,.346,.082],[1.922,.398,.333,.053]])
+    for(const d of [-1,1])orb(body,hair,d*.175,1.743,-.039,.111,.403,.217)
+  }else if(style===2){
+    orb(body,coat,0,1.89,.216,.2,.17,.157)
+    orb(body,hair,0,1.737,.292,.242,.455,.196).rotation.x=-.37
+    orb(body,hair,0,1.525,.371,.186,.244,.157).rotation.x=-.4
+  }else if(style===3){
+    const bun=group(body,0,hat?1.83:1.975,hat ? .24 : .12)
+    cyl(bun,coat,0,0,0,.241,.077,.221)
+    orb(bun,hair,0,.104,.024,.316,.291,.328)
+  }else if(style===4){
+    form(body,hair,[[1.19,.41,.09,.334],[1.28,.51,.144,.303],[1.53,.48,.187,.219],[1.81,.429,.273,.096],[1.95,.35,.292,.036]],10)
+    for(const d of [-1,1]){
+      const strand=group(body,d*.169,0,0)
+      form(strand,hair,[[1.32,.081,.048,-.218],[1.43,.115,.096,-.194],[1.64,.113,.156,-.105],[1.85,.108,.216,-.032],[1.947,.064,.125,-.018]])
+    }
+  }else if(style===5){
+    for(let i=0;i<9;i++){
+      const a=i*2.4
+      orb(body,hair,.164*Math.sin(a),1.925+.04*(i%3),.15*Math.cos(a),.22,.212,.226)
+      if(Math.cos(a)>-.45)orb(body,hair,.202*Math.sin(a),1.74,.19*Math.cos(a),.22,.32,.233)
+    }
+  }else if(style===6){
+    for(const d of [-1,1]){
+      for(let i=0;i<6;i++)orb(body,hair,d*(.154+i*.013),1.822-i*.081,.112+i*.037,.174-i*.01,.164,.16)
+      cyl(body,coat,d*.222,1.35,.309,.118,.058,.118)
+      spire(body,hair,d*.226,1.26,.322,.127,.158,.13)
+    }
+  }else if(style===7){
+    for(const d of [-1,1]){
+      orb(body,coat,d*.166,1.986,.046,.169,.16,.17)
+      orb(body,hair,d*.231,2.033,.062,.27,.249,.255)
+      orb(body,hair,d*.162,1.764,-.088,.065,.247,.086)
+    }
+  }
+  if(woman){
+    for(const d of [-1,1])box(body,hair,d*.082,1.751,-.163,.056,.012,.014).rotation.z=d*.18
+    box(body,0x9e4947,0,1.661,-.16,.062,.015,.013)
+  }
+  if(jewel&1)for(const d of [-1,1]){
+    orb(body,yellow,d*.177,1.696,0,.048,.067,.046)
+    if(woman)orb(body,yellow,d*.18,1.63,0,.04,.05,.04)
+  }
+  if(jewel&2){
+    for(let i=-3;i<=3;i++)orb(body,yellow,.17*Math.sin(i*.42),1.535-.012*Math.abs(i),-.15*Math.cos(i*.42)-.02,.036,.036,.036)
+    orb(body,0xd8f3ff,0,1.47,-.19,.06,.07,.04)
+  }
+  for(let i=0;!style&&i<11;i++){
+    const a=2.4*i
+    const lock=spire(body,hair,.144*Math.sin(a),1.931+.024*(i%4),.15*Math.cos(a),.16,.157,.15)
+    lock.rotation.set(.85*Math.cos(a),.15*i,-.88*Math.sin(a))
+  }
+  if(gear===1){
+    cyl(body,coat,0,1.926,.004,.444,.133,.443)
+    orb(body,coat,0,1.998,.004,.46,.231,.46)
+    orb(body,white,0,2.112,0,.129,.117,.124)
+  }else if(gear===2){
+    for(const side of [-1,1])orb(body,ink,.079*side,1.738,-.175,.152,.093,.041)
+    box(body,ink,0,1.756,-.175,.316,.019,.016)
+    if(profile.gear===undefined)orb(body,hair,0,1.95,.208,.252,.24,.247)
+  }else if(gear===3){
+    cyl(body,ink,0,1.922,0,.452,.167,.437)
+    orb(body,coat,0,1.999,0,.448,.201,.445)
+    orb(body,ink,0,1.86,-.188,.387,.054,.336)
+  }else if(gear===4){
+    for(const side of [-1,1]){
+      orb(body,0xcfe9f2,.079*side,1.738,-.172,.12,.08,.03)
+      box(body,ink,.079*side,1.779,-.18,.13,.018,.016)
+      box(body,ink,.079*side,1.699,-.18,.11,.014,.016)
+      box(body,ink,.172*side,1.765,-.09,.012,.018,.18)
+    }
+    box(body,ink,0,1.745,-.182,.05,.016,.016)
+  }else if(gear===5){
+    const beret=orb(body,0x7a2335,.04,2.03,.01,.5,.16,.48)
+    beret.rotation.z=-.2
+    cyl(body,0x7a2335,0,1.95,0,.41,.06,.4)
+    cyl(body,ink,-.01,2.11,.01,.03,.05,.03)
+  }else if(gear===6){
+    cyl(body,0xe7cf8f,0,1.93,0,.92,.025,.9)
+    cyl(body,0xe7cf8f,0,2.02,0,.43,.2,.43)
+    orb(body,0xe7cf8f,0,2.11,0,.43,.08,.43)
+    cyl(body,coat,0,1.97,0,.445,.06,.445)
+  }
+  // Folded hood, then the bag: 0 canvas satchel, 1 handbag, 2 shoulder bag, 3 none.
+  if(hoodie){
+    form(body,coat,[[1.246,.155,.095,.205],[1.386,.419,.205,.204],[1.524,.563,.291,.137],[1.584,.441,.246,.13]])
+    orb(body,0x885317,0,1.567,.191,.321,.082,.141)
+  }
+  if(bagType===0){
+    const bag=group(body,-.042,1.154,.218);bag.rotation.z=.62
+    box(body,trim,0,1.216,.201,.079,.767,.044).rotation.z=-.612
+    box(body,trim,.171,1.449,.23,.089,.059,.042).rotation.z=-.612
+    form(bag,trim,[[-.097,.31,.095],[-.06,.388,.149],[.078,.387,.154],[.116,.319,.113]])
+    box(bag,0x5c4a4b,0,.039,.076,.304,.015,.013)
+    box(bag,white,.082,-.029,.076,.073,.034,.014)
+  }else if(bagType===1){
+    // A small handbag hanging from the right hand.
+    const purse=group(forearms[1],.02,-.43,-.08)
+    box(purse,0x8c2f3c,0,-.1,0,.11,.2,.27)
+    box(purse,0x6a2230,0,-.03,0,.115,.05,.275)
+    box(purse,yellow,-.06,-.04,0,.012,.03,.05)
+    for(const z of [-.08,.08])box(purse,0x6a2230,0,.05,z,.02,.14,.02)
+  }else if(bagType===2){
+    // A tote over the left shoulder, hanging at the hip.
+    const tote=group(arms[0],-.17,-.42,.02)
+    form(tote,0xc98a4e,[[-.17,.1,.36],[.15,.09,.4]])
+    box(tote,0x5a3a2a,-.05,.06,0,.004,.05,.4)
+    for(const z of [-.1,.1])box(tote,0x5a3a2a,.06,.3,z,.03,.32,.04).rotation.z=-.35
+  }
+  const join=outline=>{
+    // B1385: one mesh and one outline for each limb; the eyes, the lids and the next limb move on their own.
+    const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids])
+    weld((outline?'':'plain ')+JSON.stringify([look,profile]),[body,...arms,...forearms,...legs,...shins,...skirt?[skirt]:[]],loose,outline)
+  }
+  o.userData.outline=()=>join(outline);o.userData.join=()=>join()
+  o.userData.joints={body,legs,shins,arms,forearms}
+  const seed=Math.random()*97
+  o.userData.eyes={lids,seed,
+    // asleep keeps them shut: a knockout, or a player who is away.
+    blink(t,asleep=false){lids.visible=asleep||closed(t,seed)},
+    look(x,y){pupils.forEach((m,i)=>m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168))}}
+  o.userData.animate=(t,moving,ride,carry)=>{
+    o.userData.eyes.blink(t)
+    const phase=t*11,walking=moving&&!ride
+    body.position.set(0,walking?.019*Math.cos(phase*2):.004*Math.sin(t*3),0)
+    body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=body.rotation.z=0
+    forearms.forEach(f=>f.rotation.set(0,0,0))
+    legs.forEach((l,i)=>{
+      const stride=phase+i*Math.PI,side=i?1:-1
+      l.rotation.z=side*.067
+      l.rotation.x=walking?.52*Math.sin(stride)+.1:ride?side*.25:side*.055
+      shins[i].rotation.x=walking?-.67*Math.max(0,Math.cos(stride)):-.055
+      if(ride==='Moto'){
+        l.rotation.x=1.16;shins[i].rotation.x=-1.52;l.rotation.z=side*.37
+      }
+      arms[i].rotation.z=side*(ride?.035:.129)
+      arms[i].rotation.x=ride==='Moto'?1.16:ride||carry?1.32:walking?-.52*Math.sin(stride):.03
+      // Knees bent over skis or a board: poles forward on skis, arms out for balance on a board.
+      if(ride==='Ski'||ride==='Board'){
+        l.rotation.x=.45;shins[i].rotation.x=-.85
+        arms[i].rotation.x=ride==='Ski'?.5:.25;arms[i].rotation.z=side*(ride==='Ski'?.2:.75)
+      }
+    })
+  }
+  return o
+}
