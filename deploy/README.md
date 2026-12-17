@@ -17,3 +17,33 @@ The host uses read-only public access to GitHub. Making the repository private r
 The Swarm service is named touks. The timer is touks.timer. Inspect systemctl status touks.timer, journalctl -u touks.service and docker service ps touks. The service uses a start-first update with automatic rollback for failed startup checks. The host keeps the previous image. If a release is bad, stop the timer, run docker service rollback touks, revert the change in main and restart the timer. Run the workflow manually on main to retry a failed deployment. The Caddyfile here is a site fragment for the shared proxy, never replace the whole shared configuration with it.
 
 The deploy user has a touks directory with a bare repo named repo (origin points to the public game repository), build/Dockerfile and release.sh. The initial service has one replica on touks_edge with a touks:<commit> image, REVISION set to the commit, read-only root, all capabilities dropped, and CPU, memory and PID limits. Caddy is attached to the same network. Only the game service updates during ordinary releases.
+
+## Logs
+
+The server writes one JSON line per event (`server/log.mjs`): `info` to stdout, `warn` and `error` to stderr. Every line has `ts`, `level` and `event`, then its fields. Connections are named by their `conn` id, a player name is cut to 40 characters, an address appears only as `ip`, a 10-character hash salted per process, and no message body, chat or DM text is logged.
+
+| event | level | when |
+| --- | --- | --- |
+| `start` | info | listening: `url`, `revision`, `node`, `plugins` |
+| `uncaughtException`, `unhandledRejection` | error | a throw outside any handler: `error` (first line) and `at` (file:line:col) |
+| `handler-error` | error | a socket field handler threw: `conn`, `field`, `name`, `error`, `at` |
+| `http-error` | error | a request failed with 500: `method`, `path`, `error`, `at` |
+| `http-reject` | info | 400, 404 or 405: `status`, `method`, `path` |
+| `http-busy` | warn | 503, over 160 tile requests at once |
+| `upload-rejected` | info | a photo upload refused with 400/403/413/415 |
+| `ws-rejected` | warn | a socket refused: `why` is `origin` (with the `origin` sent) or `full` |
+| `bad-packet` | warn | a socket message that is not a JSON object: `conn`, `bytes` |
+| `rate-limit`, `size-limit` | warn | a socket closed with 1008 (over 100 message credits) or 1009 (over 16 KiB) |
+| `ws-closed` | warn | any other close with a code other than 1000, 1001, 1005 or 1006: `code`, `reason`, `why`, `secs` |
+
+Rejections, limit hits, bad packets and repeated errors from the same place are written at most once a minute per kind (`bad-packet` once a minute per connection); the next line of that kind carries `dropped`, the number left out in between.
+
+On the host:
+
+```sh
+docker service logs --raw --since 1h touks 2>&1 | jq -cR 'fromjson?|select(.level!="info")'
+docker service logs --raw --since 24h touks 2>&1 | jq -cR 'fromjson?|select(.event=="handler-error" or .event=="http-error")|{ts,event,field,path,error,at}'
+docker service logs --raw --since 24h touks 2>&1 | jq -rR 'fromjson?|.event' | sort | uniq -c | sort -rn
+```
+
+For a single container use `docker logs <container> 2>&1` the same way. `-R 'fromjson?'` skips lines that are not JSON, such as Node's own warnings.

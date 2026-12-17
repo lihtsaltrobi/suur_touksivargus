@@ -5,7 +5,7 @@ import {once} from 'node:events'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT||'playwright')
 const browser=await chromium.launch({args:['--mute-audio','--enable-unsafe-swiftshader','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
 const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',PORT:'0',HOST:'127.0.0.1',OFFLINE:process.env.LIVE?'':'1'}})
-const url=(await once(server.stdout,'data'))[0].toString().trim().replace(/.*localhost/,'http://127.0.0.1')
+const url='http://127.0.0.1:'+String((await once(server.stdout,'data'))[0]).match(/localhost:(\d+)/)[1]
 const errors=[]
 async function lightweight(page){
   // Keep the viewport, reduce the backing buffer for two software renderers.

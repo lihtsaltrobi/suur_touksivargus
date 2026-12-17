@@ -18,6 +18,7 @@ import {eventBoard} from './server/events.mjs'
 import {buildBoard} from './server/build.mjs'
 import {seaBoss} from './server/seaboss.mjs'
 import {electionBoard} from './server/election.mjs'
+import {log,fault,throttle,ipTag} from './server/log.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // B1363: a stray throw in a timer or callback is logged and the game keeps serving; only a server that
@@ -25,8 +26,7 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 let crashes=[]
 const survive=kind=>e=>{
   const now=Date.now();crashes=[...crashes.filter(t=>now-t<60000),now]
-  const [line,...stack]=String(e?.stack||e).split('\n')
-  console.error(kind+':',line,stack.find(l=>l.includes('file:'))?.trim()||'')
+  log('error',kind,fault(e))
   let up=false;try{up=server.listening}catch{} // a throw before the server exists is a startup failure
   if(!up||crashes.length>20)process.exit(1)
 }
@@ -50,22 +50,30 @@ import {social} from './server/msg/social.mjs'
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
+// B1365: rejections (4xx, full server, bad packets, limits) log at most once a minute per kind with a count.
+const quiet=throttle(60000)
+// B1365: the status says what went wrong: 404 nothing there, 400/405/413/415 a wrong request,
+// 500 a real failure, logged with where it was thrown.
+const status=code=>Object.assign(Error('http '+code),{status:code})
 const server=http.createServer(async(req,res)=>{
+  const where=String(req.url).split('?')[0].slice(0,100)
   try{
     if(req.method==='POST'&&req.url==='/snaps')return await upload(req,res) // B923
-    if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end()
+    if(!['GET','HEAD'].includes(req.method))throw status(405)
     if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end(process.env.REVISION||'local')
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Cache-Control','no-cache')
-    const path=new URL(req.url,'http://localhost').pathname
+    let path
+    try{path=new URL(req.url,'http://localhost').pathname}catch{throw status(400)}
+    if(testClock&&path==='/test/fail')throw Error('forced by test') // a test server's real failure
     const match=/^\/(tile|photo|atlas|live|terrain|streets|houses|roads|walks|oldtown)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(match){
       const [,type,i,j]=match
-      if(activeTiles>=160)return res.writeHead(503).end()
+      if(activeTiles>=160){quiet.hit('warn','http-busy',{status:503,path:where});return res.writeHead(503).end()}
       activeTiles++
       let value
       try{value=await data(type,+i,+j)}finally{activeTiles--}
-      if(!value)throw Error()
+      if(!value)throw status(404)
       if(type==='terrain')res.setHeader('Cache-Control','public,max-age=86400')
       if(['roads','walks','oldtown'].includes(type))return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600',...(/\bgzip\b/.test(req.headers['accept-encoding']||'')?{'Content-Encoding':'gzip'}:{})}).end(/\bgzip\b/.test(req.headers['accept-encoding']||'')?value:gunzipSync(value))
       res.setHeader('Content-Type',(type==='photo'||type==='atlas')?'image/jpeg':'application/json')
@@ -84,7 +92,7 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
     const file=path==='/'?'/index.html':path
-    if(!/^\/[\w./-]+$/.test(file)||file.includes('..'))throw Error()
+    if(!/^\/[\w./-]{1,200}$/.test(file)||file.includes('..'))throw status(400)
     res.setHeader('Content-Type',mime[file.split('.').pop()]||'text/plain')
     if(file==='/index.html'){
       const revision=process.env.REVISION||'local'
@@ -92,11 +100,19 @@ const server=http.createServer(async(req,res)=>{
       return res.end(html.replace('__BUILD__',/^[\w.-]{1,64}$/.test(revision)?revision:'local'))
     }
     res.end(await readFile('public'+file))
-  }catch{res.writeHead(404).end()}
+  }catch(e){
+    const code=e?.status||(['ENOENT','EISDIR','ENOTDIR'].includes(e?.code)?404:500)
+    if(code===500)quiet.hit('error','http-error',{status:500,method:req.method,path:where,...fault(e)},'500 '+where)
+    else quiet.hit('info','http-reject',{status:code,method:req.method,path:where},'http '+code)
+    if(res.headersSent)return res.destroy()
+    res.writeHead(code,code===405?{Allow:'GET, HEAD, POST'}:{}).end()
+  }
 })
 const sockets=new WebSocketServer({server,path:'/',maxPayload:16384,verifyClient:({origin:from,req})=>{
-  if(peers.size>=48)return false
-  return origin?from===origin:!from||from==='http://'+req.headers.host||from==='https://'+req.headers.host
+  if(peers.size>=48){quiet.hit('warn','ws-rejected',{why:'full',ip:ipTag(req)},'ws full');return false}
+  const ok=origin?from===origin:!from||from==='http://'+req.headers.host||from==='https://'+req.headers.host
+  if(!ok)quiet.hit('warn','ws-rejected',{why:'origin',origin:from,ip:ipTag(req)},'ws origin')
+  return ok
 }})
 const paint=graffiti(process.env.GRAFFITI_DB)
 paint.prune(Date.now())
@@ -106,7 +122,8 @@ setInterval(()=>paint.prune(Date.now()),30000).unref()
 const wall=photoWall(process.env.GRAFFITI_DB),snapKeys=new Map()
 function showWall(){for(const [s,q] of peers)send(s,{photos:wall.view(Date.now(),q.name)})}
 async function upload(req,res){
-  const reply=(code,o)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(o))
+  const reply=(code,o)=>{if(code!==200)quiet.hit('info','upload-rejected',{status:code,error:o.error,ip:ipTag(req)},'upload '+code);return res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(o))}
+  if(!/^application\/json\b/i.test(req.headers['content-type']||''))return reply(415,{error:'Send JSON'})
   if(+req.headers['content-length']>photo.body)return reply(413,{error:'Photo too large'})
   const parts=[];let size=0
   for await(const c of req){size+=c.length;if(size>photo.body)return reply(413,{error:'Photo too large'});parts.push(c)}
@@ -171,8 +188,10 @@ const w={peers,send,all,room,sendTags,venues,plugins,contest,awayAfter,testClock
 const fields={...presence,...world,...contests,...hits,...social}
 const fieldOrder=['ping','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','|',
   'spray','contact','strike','change','phone','dm','chat','apartment','event']
+// B1365: a test server can make a handler throw, to check the error path and its log line.
+if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
 sockets.on('connection',s=>{
-  const id=++serial
+  const id=++serial,opened=Date.now()
   const p={id,room:'city',x:0,y:0,z:0,a:0,look:0,name:''}
   // B1081: when the player last did something themselves; kept off the wire.
   Object.defineProperty(p,'active',{value:Date.now(),writable:true})
@@ -189,17 +208,17 @@ sockets.on('connection',s=>{
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
     nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,owner:'',faults:0}
-  s.on('error',()=>s.terminate())
+  s.on('error',e=>{c.error=e?.code;s.terminate()})
   s.alive=true
   s.on('pong',()=>{s.alive=true})
   s.on('message',raw=>{
     const now=Date.now()
     c.credits=Math.min(100,c.credits+(now-c.updated)*.05)-1
     c.updated=now
-    if(c.credits<0)return s.close(1008)
+    if(c.credits<0){c.why='rate-limit';return s.close(1008)}
     let m
-    try{m=JSON.parse(raw)}catch{return}
-    if(!m || typeof m!=='object')return
+    try{m=JSON.parse(raw)}catch{}
+    if(!m || typeof m!=='object')return quiet.hit('warn','bad-packet',{conn:id,bytes:raw.length},'bad '+id)
     // B878: an attack ends the attacker's own protection.
     if(p.room==='city'&&attacks(m)){c.attacked=p.active=now;p.safe=p.away=undefined}
     const k={s,p,id,now,raw,c,w}
@@ -208,14 +227,22 @@ sockets.on('connection',s=>{
       // B1363: a throw ends this packet only; one that keeps throwing loses its connection.
       try{if(m[f]!==undefined&&fields[f](m,k))return}
       catch(e){
-        const [line,...stack]=String(e?.stack||e).split('\n')
-        console.error('ws field',f,'threw:',line,stack.find(l=>l.includes('file:'))?.trim()||'')
-        if(++c.faults>=3)s.close(1011)
+        const o=fault(e)
+        quiet.hit('error','handler-error',{conn:id,field:f,name:p.name||undefined,...o},'threw '+f+' '+o.at)
+        if(++c.faults>=3){c.why='faults';s.close(1011)}
         return
       }
     }
   })
-  s.on('close',()=>{peers.delete(s);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()})
+  s.on('close',(code,reason)=>{
+    peers.delete(s);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
+    // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
+    quiet.end('bad '+id)
+    const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)
+    const o={conn:id,code:why==='size-limit'?1009:code,reason:String(reason).slice(0,60)||undefined,why,secs:Math.round((Date.now()-opened)/1000)}
+    if(why==='rate-limit'||why==='size-limit')quiet.hit('warn',why,o)
+    else if(why||![1000,1001,1005,1006].includes(code))log('warn','ws-closed',o)
+  })
 })
 setInterval(()=>{
   for(const s of peers.keys()){
@@ -232,4 +259,4 @@ setInterval(()=>{
   for(const p of peers.values())if(p.room==='city'&&isAway(p.active,time,awayAfter)){p.away=true;p.safe=time+away.shield}
   if(peers.size)all({players:[...peers.values()],time})
 },66).unref()
-server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>console.log('Suur Tõuksivargus • http://localhost:'+server.address().port))
+server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>log('info','start',{url:'http://localhost:'+server.address().port,revision:process.env.REVISION||'local',node:process.version,plugins:plugins.length}))

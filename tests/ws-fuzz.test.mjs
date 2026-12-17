@@ -132,7 +132,7 @@ test('hostile values in any message field never stop the server',{timeout:30000}
   const before=bystander.got.filter(o=>o.players).length
   await wait(()=>bystander.got.filter(o=>o.players).length>before+1,'bystander updates')
   assert.equal(dead,null)
-  assert.doesNotMatch(log,/ threw:|uncaughtException|unhandledRejection/,'a handler threw (caught by the dispatcher):\n'+log.slice(0,3000))
+  assert.doesNotMatch(log,/"event":"(handler-error|uncaughtException|unhandledRejection)"/,'a handler threw (caught by the dispatcher):\n'+log.slice(0,3000))
   console.log('# fuzz packets',all.length)
 })
 
