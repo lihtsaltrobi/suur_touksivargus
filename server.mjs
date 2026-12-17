@@ -86,7 +86,7 @@ const server=http.createServer(async(req,res)=>{
     let path
     try{path=new URL(req.url,'http://localhost').pathname}catch{throw status(400)}
     if(testClock&&path==='/test/fail')throw Error('forced by test') // a test server's real failure
-    const match=/^\/(tile|photo|atlas|live|terrain|streets|houses|roads|walks|oldtown)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
+    const match=/^\/(tile|photo|atlas|live|terrain|cover|streets|houses|roads|walks|oldtown)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(match){
       const [,type,i,j]=match
       if(activeTiles>=160){quiet.hit('warn','http-busy',{status:503,path:where});return res.writeHead(503).end()}
@@ -94,7 +94,7 @@ const server=http.createServer(async(req,res)=>{
       let value
       try{value=await data(type,+i,+j)}finally{activeTiles--}
       if(!value)throw status(404)
-      if(type==='terrain')res.setHeader('Cache-Control','public,max-age=86400')
+      if(type==='terrain'||type==='cover')res.setHeader('Cache-Control','public,max-age=86400')
       if(['roads','walks','oldtown'].includes(type))return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600',...(/\bgzip\b/.test(req.headers['accept-encoding']||'')?{'Content-Encoding':'gzip'}:{})}).end(/\bgzip\b/.test(req.headers['accept-encoding']||'')?value:gunzipSync(value))
       res.setHeader('Content-Type',(type==='photo'||type==='atlas')?'image/jpeg':'application/json')
       if((type==='photo'||type==='atlas'))res.setHeader('Cache-Control','public,max-age=86400')

@@ -8,6 +8,7 @@ import {widen} from './widths.mjs'
 import {parody} from './parody.mjs'
 import {direct,traffic} from './oneway.mjs'
 import {throttle} from './log.mjs'
+import {landcover,validCover} from './landcover.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -165,8 +166,8 @@ export function tileOrigin(i,j){
   return e?(e[1]===belt?'belt.bin (OSM, 10–11 km vöönd)':'cities.bin (OSM Geofabrik)'):'country.json.gz (riigiteed, varuvariant)'
 }
 const cache=new Map()
-let elevation
-export function useElevationCache(path){elevation=elevationCache(path)}
+let elevation,cover
+export function useElevationCache(path){elevation=elevationCache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'})}
 function once(key,fn){
   if(!cache.has(key)){
     if(cache.size>160)cache.delete(cache.keys().next().value)
@@ -307,6 +308,9 @@ export async function data(type,i,j){
   const gridAt=()=>(elevation??=elevationCache()).get(key,()=>heights(bbox,get))
     .catch(()=>slopeGrids[key]||null)
   if(type==='terrain')return gridAt()
+  // B1401: forest, field, meadow… per 10 m cell (server/landcover.mjs), kept on disk like the elevation.
+  if(type==='cover')return (cover??=elevationCache(':memory:',{table:'cover_v1',valid:validCover,what:'land cover'}))
+    .get(key,()=>landcover(i,j,{E,N,get,inverse,project,overpass})).catch(()=>null)
   // Keep the combined /live response for clients running an older build.
   const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),type==='live'?gridAt():null])
   return osm||grid?{ways:osm?.ways.filter(near),blocks:osm?.blocks.filter(near),grid}:null

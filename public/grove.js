@@ -21,23 +21,29 @@ function treeGeometry(kind){
     }
   }
   const birch=kind==='birch'
-  add(new T.CylinderGeometry(.13,.21,3,6,1,true),0,1.35,0,birch?0xfff5e4:0x904933)
-  if(kind==='spruce'){
-    for(let i=0;i<4;i++){
-      const radius=1.69-.29*i
-      add(new T.ConeGeometry(radius,2.4,8),0,2.1+i*.9,0,[0x105342,0x207447,0x418749,0x78a647][i],i*.31)
-    }
+  // B1401: a low bush of two crowns for scrub and verges, drawn like a tree in the same instanced way.
+  if(kind==='bush'){
+    add(new T.IcosahedronGeometry(1.3,0).scale(1.4,.75,1.4),0,.75,0,0x4f8a3a)
+    add(new T.IcosahedronGeometry(.9,0).scale(1.2,.85,1.3),.7,.95,-.3,0x86b347,.7)
   }else{
-    if(birch)for(let i=0;i<6;i++){
-      const angle=i*2.4,r=.2-i*.012
-      add(new T.BoxGeometry(.17,.067,.04),Math.sin(angle)*r,.37+i*.4,Math.cos(angle)*r,0x46363b,angle,.12)
+    add(new T.CylinderGeometry(.13,.21,3,6,1,true),0,1.35,0,birch?0xfff5e4:0x904933)
+    if(kind==='spruce'){
+      for(let i=0;i<4;i++){
+        const radius=1.69-.29*i
+        add(new T.ConeGeometry(radius,2.4,8),0,2.1+i*.9,0,[0x105342,0x207447,0x418749,0x78a647][i],i*.31)
+      }
+    }else{
+      if(birch)for(let i=0;i<6;i++){
+        const angle=i*2.4,r=.2-i*.012
+        add(new T.BoxGeometry(.17,.067,.04),Math.sin(angle)*r,.37+i*.4,Math.cos(angle)*r,0x46363b,angle,.12)
+      }
+      for(const d of [-1,1]){
+        add(new T.CylinderGeometry(.07,.135,1.63,5,1,true),d*.46,2.49,0,birch?0xeedcd3:0x753a2c,0,-d*.76)
+        add(new T.IcosahedronGeometry(1.48).scale(1,.87,1),d*.87,3.83+d*.18,0,0x51a637,d*.8)
+      }
+      add(new T.IcosahedronGeometry(1.57).scale(1.03,.96,1.12),0,4.72,-.09,0x6ab22d,.32)
+      add(new T.IcosahedronGeometry(1.19),.08,4.02,1.01,0x389540,-.37)
     }
-    for(const d of [-1,1]){
-      add(new T.CylinderGeometry(.07,.135,1.63,5,1,true),d*.46,2.49,0,birch?0xeedcd3:0x753a2c,0,-d*.76)
-      add(new T.IcosahedronGeometry(1.48).scale(1,.87,1),d*.87,3.83+d*.18,0,0x51a637,d*.8)
-    }
-    add(new T.IcosahedronGeometry(1.57).scale(1.03,.96,1.12),0,4.72,-.09,0x6ab22d,.32)
-    add(new T.IcosahedronGeometry(1.19),.08,4.02,1.01,0x389540,-.37)
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
@@ -70,27 +76,29 @@ export function grove(root,trees,ground,collide){
   paint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}))
   shade??=swaying(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))
   const groups=new Map(),pose=new T.Object3D()
-  for(const [x,z] of trees){
+  // A tree is [x,z], or [x,z,kind,size] where the land cover chose it (landcover-rules.js).
+  for(const [x,z,chosen,size=1] of trees){
     const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
-    const kind=seed===1||seed===2?'spruce':seed===3||seed===6?'birch':'broadleaf'
-    // B1385: a wood of its own for every 100 m square, so those out of sight are not drawn.
-    const key=kind+','+Math.floor(x/100)+','+Math.floor(z/100)
+    const kind=chosen||(seed===1||seed===2?'spruce':seed===3||seed===6?'birch':'broadleaf')
+    // B1385: a wood of its own for every square, so those out of sight are not drawn. B1401: the quarters of a
+    // 300 m tile (edges at ±150), not 100 m squares that cut it in 16: a forest tile in 4 kinds made 64 draws.
+    const key=kind+','+Math.floor((x+150)/150)+','+Math.floor((z+150)/150)
     if(!groups.has(key))groups.set(key,{kind,places:[]})
-    groups.get(key).places.push([x,z])
+    groups.get(key).places.push([x,z,size])
   }
   for(const {kind,places} of groups.values()){
     if(!shapes.has(kind))shapes.set(kind,treeGeometry(kind))
     const mesh=new T.InstancedMesh(shapes.get(kind).clone(),paint,places.length) // B1385: see batch()
     mesh.userData.tileGeometry=true
     mesh.name=kind
-    places.forEach(([x,z],i)=>{
-      const y=ground(x,z),h=3+Math.abs(x*1.7+z)%2
-      const width=(kind==='birch'?.78:1)+.13*Math.sin(x-z)
+    places.forEach(([x,z,size],i)=>{
+      const y=ground(x,z),h=(3+Math.abs(x*1.7+z)%2+2)*size-2
+      const width=((kind==='birch'?.78:1)+.13*Math.sin(x-z))*Math.sqrt(size)
       pose.position.set(x,y,z);pose.rotation.y=x+z;pose.scale.set(width,(h+2)/6,width)
       pose.updateMatrix()
       mesh.setMatrixAt(i,pose.matrix)
       mesh.setColorAt(i,new T.Color(kind==='birch'?0xfff597:Math.sin(x+z)>0?0xffffff:0xd9f5ff))
-      collide(x,z,y+h+2)
+      if(kind!=='bush')collide(x,z,y+h+2)
     })
     mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade
     root.add(mesh)

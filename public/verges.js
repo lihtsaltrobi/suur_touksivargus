@@ -1,4 +1,5 @@
 import {grove} from './grove.js'
+import {plantings,roadside} from './landcover-rules.js'
 import {box,cyl,orb,group,sign} from './art.js'
 import {waterbed} from './sea.js'
 import {post,slab} from './props-rules.js'
@@ -128,12 +129,25 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     cells.add(cell);plants[kind].push([x,z])
   }
   yield
-  const trees=thin(plants.tree,450),bushes=thin(plants.shrub,60)
+  // B1401: woods, scrub and lone verge trees from the land cover, where no mapped tree stands within a cell
+  // and clear of the carriageway and its shoulder.
+  const mapped=new Set([...cells].map(k=>k.split(',').map(n=>Math.floor(n*3/10)).join(','))),grown=[]
+  for(const p of plantings(t.cover,t.x-150,t.z-150)){
+    const [x,z,kind]=p,a=Math.floor(x/10),b=Math.floor(z/10)
+    if(grown.length%32===0)yield
+    if(mapped.has(a+','+b)||mapped.has(a+1+','+b)||mapped.has(a+','+(b+1))||mapped.has(a-1+','+b)||mapped.has(a+','+(b-1)))continue
+    if(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<2.5))continue
+    if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))continue
+    if(t.solids.some(o=>inside(o,x,z,1.5))||t.ways.some(w=>{const r=w.width/2+roadside(kind,w.width);return distance(w.line,x,z,r)<r}))continue
+    if(t.rails.some(l=>distance(l,x,z,4)<4))continue
+    grown.push(p)
+  }
+  const trees=[...thin(plants.tree,450),...thin(grown,1100)],bushes=thin(plants.shrub,60)
   grove(t.g,trees,ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
   for(const [x,z] of bushes){
     const y=ground(x,z)
     orb(t.g,0x53913e,x,y+.51,z,1.87,1.33,1.88)
     orb(t.g,0x89b949,x+.54,y+.64,z-.15,1.1,.96,1.2)
   }
-  t.greens={trees:trees.length,bushes:bushes.length,at:trees}
+  t.greens={trees:trees.length,bushes:bushes.length,cover:grown.length,at:trees}
 }

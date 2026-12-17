@@ -13,6 +13,7 @@ import {railBridges} from './rail-bridge.js'
 import {roadDecks} from './road-deck.js'
 import {pistes} from './slopes.js'
 import {snowy,mud} from './winter.js'
+import {classAt,ground as coverColor} from './landcover-rules.js'
 import {now as today} from './season.js'
 import {network,edgeBetween,walk as route,drive,laneMarks,walkerPath,sampler,bodywork} from './traffic.js'
 import {tyreEffect} from './tyres.js'
@@ -630,16 +631,34 @@ export function city(root,plugins,warm=()=>()=>true){
     })
   }}
   function paintGround(t){
+    tintGround(t)
     if(!t.img||!t.ground)return
     const map=new T.Texture(t.img)
     map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
     t.ground.map=map;t.ground.color.set(0xfff8d8);t.ground.needsUpdate=true
   }
+  // B1401: the land cover colours the ground per vertex: fully on bare ground, a faint tint over the aerial photo.
+  // Not under snow: the snow is mixed in before the vertex colours and would turn green in a wood.
+  const tint=new T.Color(),blank=new T.Color(1,1,1)
+  function tintGround(t){
+    const geo=t.groundMesh?.geometry
+    if(!geo||!t.cover||today.season==='winter')return
+    const pos=geo.attributes.position,colors=new Float32Array(pos.count*3),x0=t.x-150,z0=t.z-150,photo=!!t.img
+    for(let i=0;i<pos.count;i++){
+      // A vertex on a cell corner takes the cell to its south-east, nudged inside the tile at its edges.
+      const x=t.x+Math.min(149,pos.getX(i)),z=t.z+Math.min(149,pos.getZ(i))
+      tint.setHex(coverColor[classAt(t.cover,x0,z0,x,z)])
+      if(photo)tint.multiplyScalar(1/Math.max(tint.r,tint.g,tint.b)).lerp(blank,.62)
+      tint.toArray(colors,i*3)
+    }
+    geo.setAttribute('color',new T.BufferAttribute(colors,3))
+    if(!t.ground.vertexColors){t.ground.vertexColors=true;if(!photo)t.ground.color.set(0xffffff);t.ground.needsUpdate=true}
+  }
   // B1385: builds a tile piece by piece. The tile keeps its former streets, houses and traffic until the new ones
   // are complete: those grow on `next`, which answers everything else from the tile itself.
   function* assemble(tile0){
     let t=tile0
-    const {tile,streets,houses,oldtown,terrain:grid}=t.pending
+    const {tile,streets,houses,oldtown,terrain:grid,cover}=t.pending
     t.pending={};t.dirty=false
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas'])t[field]=tile[field]||[]
@@ -656,6 +675,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
+    if(cover)t.cover=cover.grid
     // Merge once per build, keeping the previous geometry and collisions together until now.
     if(oldtown)t.sources.old=oldtown.map(unpack)
     if(tile||streets||houses||oldtown)t.blocks=shelterLots(mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses),t.x,t.z)
@@ -690,7 +710,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const ground=new T.Mesh(plane,snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'))
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
     ground.renderOrder=1 // B1385: after the houses in front of it, so hidden ground costs nothing
-    t.ground=ground.material
+    t.ground=ground.material;t.groundMesh=ground
     paintGround(t)
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)

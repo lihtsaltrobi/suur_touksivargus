@@ -36,7 +36,7 @@ export function streamTile(t,i,j,oldTown,paint,preview){
   queueMicrotask(()=>{request('tile');if(preview)request('terrain')})
   const details=setTimeout(()=>{
     if(!preview)request('terrain')
-    request('photo');request('streets')
+    request('cover');request('photo');request('streets') // cover: B1401 land cover
     if(oldTown)request('oldtown')
   },60)
   const houses=setTimeout(()=>request('houses'),350)

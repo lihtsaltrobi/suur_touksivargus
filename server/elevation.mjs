@@ -8,28 +8,29 @@ export function elevationPath(env){
 }
 
 // 300 m tiles, 17x17 samples. Bump the table version when the projection or spacing changes.
-const valid=g=>Array.isArray(g)&&g.length===289&&g.every(v=>Number.isFinite(v)&&v>=-10&&v<=400)
-export function elevationCache(path=':memory:'){
+const grid289=g=>Array.isArray(g)&&g.length===289&&g.every(v=>Number.isFinite(v)&&v>=-10&&v<=400)
+// B1401: the land cover grids share the file in a table of their own.
+export function elevationCache(path=':memory:',{table='terrain_v1',valid=grid289,what='elevation'}={}){
   const pending=new Map(),recent=new Map()
   let db,read,write,trim
   try{
     db=new DatabaseSync(path)
     db.exec(`PRAGMA busy_timeout=200;
-      CREATE TABLE IF NOT EXISTS terrain_v1(tile TEXT UNIQUE, grid TEXT NOT NULL)`)
-    read=db.prepare('SELECT grid FROM terrain_v1 WHERE tile=?')
-    write=db.prepare('INSERT OR REPLACE INTO terrain_v1(tile,grid) VALUES(?,?)')
-    trim=db.prepare('DELETE FROM terrain_v1 WHERE rowid <= (SELECT max(rowid) FROM terrain_v1)-50000')
+      CREATE TABLE IF NOT EXISTS ${table}(tile TEXT UNIQUE, grid TEXT NOT NULL)`)
+    read=db.prepare(`SELECT grid FROM ${table} WHERE tile=?`)
+    write=db.prepare(`INSERT OR REPLACE INTO ${table}(tile,grid) VALUES(?,?)`)
+    trim=db.prepare(`DELETE FROM ${table} WHERE rowid <= (SELECT max(rowid) FROM ${table})-50000`)
   }catch{console.warn('Elevation disk cache unavailable, using memory')}
   async function load(key,fetchGrid){
     let grid
     try{grid=JSON.parse(read?.get(key)?.grid??'null')}catch{}
     if(!valid(grid)){
       grid=await fetchGrid()
-      if(!valid(grid))throw Error('Invalid elevation grid')
+      if(!valid(grid))throw Error('Invalid '+what+' grid')
       try{
         const result=write?.run(key,JSON.stringify(grid))
         if(result&&result.lastInsertRowid%128===0)trim.run()
-      }catch{console.warn('Could not store elevation tile')}
+      }catch{console.warn('Could not store '+what+' tile')}
     }
     if(recent.size>=256)recent.delete(recent.keys().next().value)
     recent.set(key,grid)
