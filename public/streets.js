@@ -61,6 +61,17 @@ export function deck(tile,x,z,way){
   for(const w of bridges(tile.ways)){const h=span(w,tile,x,z);if(h!=null)return h}
   return null
 }
+// The surface under something standing at y: the highest deck no more than a step above it, else the
+// ground, so whoever walks on a deck stays up and whoever passes under it stays down (B1419).
+// Without y (a fixed spot placed once) the first deck, as before.
+export const climb=1.2
+export function footing(tile,x,z,y){
+  const ground=road(tile,x,z)??terrain(tile,x,z)
+  if(y==null)return deck(tile,x,z)??ground
+  let best=ground
+  for(const w of bridges(tile.ways)){const h=span(w,tile,x,z);if(h!=null&&h<=y+climb&&h>best)best=h}
+  return best
+}
 
 // Cut a strip at the same grid edges as the terrain. No flat highway slabs
 // floating above steep streets or disappearing inside a hill.

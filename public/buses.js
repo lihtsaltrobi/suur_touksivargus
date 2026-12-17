@@ -161,10 +161,10 @@ export function fleet(root,heightAt,wires){
   }
   function place(v){
     const {r,k}=v
-    v.pieces.length=0;v.boxes=[]
+    v.pieces.length=0;v.boxes=[];const placed=v.placed;v.placed=true
     for(let i=0;i<k.sections;i++){
       const front=v.d-i*(k.length+.4),c=pose(r,front-k.length/2+3.5,7,k.side),o=v.parts[i]
-      const y=heightAt(c.x,c.z)
+      const y=heightAt(c.x,c.z,placed?o.position.y-.02:undefined)
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
       v.boxes.push({x:c.x,y,z:c.z,a:c.a,hl:k.length/2,hw:1.27})

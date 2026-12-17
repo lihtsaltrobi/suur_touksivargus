@@ -5,7 +5,7 @@ import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides,edges,fills,onIsland,inMedian} from './road-joins.js'
 import {nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
-import {terrain,deck,road,pavement,datum} from './streets.js'
+import {terrain,footing,pavement,datum} from './streets.js'
 import {prepare} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {pistes} from './slopes.js'
@@ -428,7 +428,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
           let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=5,320,speed),planned=-1
-          let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,seen=0,dt=0
+          let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,seen=0,dt=0,up
           const bump=car.bump={x:0,z:0}
           const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
@@ -502,10 +502,11 @@ function* roads(t,heightAt,stolen,fallen,walls){
             // does not start again in front of the player.
             if(gone){
               if(px!==undefined&&Math.hypot(px-X,pz-Z)<60)held=time-clock+(time-seen)
-              seen=time;actor.position.set(X+5e5,-60,Z);return
+              seen=time;up=-Infinity;actor.position.set(X+5e5,-60,Z);return
             }
             seen=time
-            actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
+            // B1419: from the height it stood at, so traffic under a bridge stays on the road below.
+            up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
             if(walk&&!rec.talking&&poseDue(time,prev,seed,X,Z,px,pz,players))stepNpc(actor,time,offset)
           })
           // Every other walker shares its pavement with an animal closer to the walls.
@@ -528,7 +529,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
               friend.last=time
               const clock=time-friend.held
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
-              pet.userData.ground=heightAt(X,Z)+.02
+              pet.userData.ground=heightAt(X,Z,pet.userData.ground==null?undefined:pet.userData.ground-.02)+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+Math.PI
               if(pet.userData.unseen)return // B1385
               if(time<friend.until&&pet.userData.pleased){pet.userData.pleased(time);lift=0}
@@ -591,7 +592,7 @@ export function mergeBlocks(base,top){
 export function city(root,plugins,warm=()=>()=>true){
   const tiles=new Map()
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
-  const heightAt=(x,z)=>current(x,z)?.height(x,z)||0
+  const heightAt=(x,z,y)=>current(x,z)?.height(x,z,y)||0
   // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
   // B1385: after a change only those near it plan again, and far fewer a frame once the game has got going.
@@ -759,8 +760,8 @@ export function city(root,plugins,warm=()=>()=>true){
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z){
-      return deck(t,X,Z)??road(t,X,Z)??terrain(t,X,Z)
+    const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y){
+      return footing(t,X,Z,y)
     }}
     tiles.set(key,t)
     // Nothing is built until the elevation grid has arrived, or 1.5 s have
@@ -804,7 +805,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
   const transit=fleet(root,heightAt,wires)
-  return {root,tiles,current,transit,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z)=>current(x,z)?.height(x,z)||0,
+  return {root,tiles,current,transit,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}

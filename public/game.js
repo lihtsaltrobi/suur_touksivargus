@@ -83,7 +83,8 @@ export const deed=(kind,o={})=>w?.events.dispatchEvent(new CustomEvent('deed',{d
 
 // Small helpers nearly every feature needs.
 export const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
-export const floor=(x,z)=>p.room==='city'?town.height(x,z):0
+// y: the height it stands at now, so a deck overhead is not stepped onto (B1419).
+export const floor=(x,z,y)=>p.room==='city'?town.height(x,z,y):0
 export const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 // Knocked down: the fall lasts 1.65 s, a B869 knockout longer, a death (B940) until the respawn.
 export const down=()=>p.dead>0||p.fall&&net.now()-p.fall<1650||knocked(p,net.now())

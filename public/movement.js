@@ -55,7 +55,7 @@ export function contacts(){
     const d=progress(age,G.push.duration)*G.push.distance
     slide(p,G.push.angle,d-G.push.used,G.walls.concat(G.props))
     // On the ground the player stays on it; on a roof they stay up there.
-    const y=floor(p.x,p.z)+.09
+    const y=floor(p.x,p.z,p.y)+.09
     if(p.y<y+.6)p.y=y
     G.push.used=d
     if(age>=G.push.duration)G.push=null
@@ -67,7 +67,7 @@ export function contacts(){
     const f=progress(age,hit.duration),back=T.MathUtils.smoothstep(age,recover,recover+1.35)
     const v=actor.position
     for(const axis of ['x','z'])v[axis]=T.MathUtils.lerp(T.MathUtils.lerp(hit.origin[axis],hit.end[axis],f),v[axis],back)
-    v.y=floor(v.x,v.z)+.08
+    v.y=floor(v.x,v.z,v.y-.08)+.08
     if(age<recover&&hit.pose){
       actor.rotation.y=hit.angle
       hit.pose(actor,age)
@@ -113,7 +113,7 @@ export function move(dt){
   }
   if(!p.ride)p.a+=arrow*dt*2
   G.pitch=T.MathUtils.clamp(G.pitch+(key('ArrowDown')-key('ArrowUp'))*dt,highest(),.84)
-  const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z)+.65
+  const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}
   if(slope.move(dt,{steer:arrow-side,push:forward>0,brake:forward<0,jump:!!key('Space')},acts.boarding(actors.get('me'),G.elapsed)))return
@@ -164,7 +164,7 @@ export function move(dt){
     // B936: a tree or a lamp post stops the step but is nothing to climb.
     else if(stops(G.props,inside,axis==='x'?p.x-delta:p.x,axis==='z'?p.z-delta:p.z,p.x,p.z,p.y))p[axis]-=delta
   }
-  let y=floor(p.x,p.z)+.09
+  let y=floor(p.x,p.z,p.y)+.09
   for(const b of G.walls)if((b.roofAt||b.h<=p.y+.32)&&inside(b,p.x,p.z)){
     const top=roof(b,p.x,p.z)
     if(top<=p.y+.32)y=Math.max(y,top)
@@ -178,7 +178,7 @@ export function move(dt){
     if(G.vy< -12&&!water&&!w.game&&!p.ride&&!p.carry){
       p.fall=net.now()
       // B1009: a hard landing costs health; snow on open ground (not a roof) softens it.
-      const ground=now.season==='winter'&&y<=floor(p.x,p.z)+.1?'snow':'hard'
+      const ground=now.season==='winter'&&y<=floor(p.x,p.z,p.y)+.1?'snow':'hard'
       const harm=fallDamage(G.vy,ground)
       if(harm)damage(harm,null,'Kukkumine')
     }

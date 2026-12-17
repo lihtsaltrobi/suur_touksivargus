@@ -171,7 +171,7 @@ export function walkHome(dt){
     if(knock&&G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);return true}
     o.userData.knock=null
     o.rotation.y=a
-    approach(q,a,Math.min(left,dt*speed),G.walls);q.y=floor(q.x,q.z)+(walk?.1:.08)
+    approach(q,a,Math.min(left,dt*speed),G.walls);q.y=floor(q.x,q.z,q.y-(walk?.1:.08))+(walk?.1:.08)
     if(walk){stepNpc(o,G.elapsed);flinching(o)}
     if(left>2.5&&distance(q)<90)return true
     dispose(o);return false
