@@ -3,14 +3,15 @@
 // mass in kg, peak engine power in kW, cg the height of the centre of mass,
 // front the share of the weight on the front axle at rest, grip the tyre
 // friction coefficient, drive the driven axle and gears the forward gears.
+// lock is the largest road-wheel steer angle in degrees (B742).
 export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
   Moto:{speed:31,r:.42,length:.74,accel:8,wheelbase:1.5,label:'Ride motorbike'},
-  Van:{speed:18,r:1,length:1.41,wheelbase:3,mass:2300,power:65,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
-  Car:{speed:25,r:.95,length:1.27,wheelbase:2.7,mass:1300,power:75,cg:.55,front:.58,grip:1,drive:'front',gears:5,brake:10.5,label:'Drive car'},
-  Sport:{speed:50,r:.95,length:1.3,wheelbase:2.6,mass:1350,power:280,cg:.45,front:.47,grip:1.25,drive:'rear',gears:6,brake:13,spin:true,label:'Drive sports car'},
-  SUV:{speed:22,r:1,length:1.35,wheelbase:2.9,mass:2000,power:120,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
-  Estate:{speed:23,r:.95,length:1.4,wheelbase:2.85,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'}
+  Van:{speed:18,r:1,length:1.41,wheelbase:3,lock:30,mass:2300,power:65,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
+  Car:{speed:25,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:75,cg:.55,front:.58,grip:1,drive:'front',gears:5,brake:10.5,label:'Drive car'},
+  Sport:{speed:50,r:.95,length:1.3,wheelbase:2.6,lock:34,mass:1350,power:280,cg:.45,front:.47,grip:1.25,drive:'rear',gears:6,brake:13,spin:true,label:'Drive sports car'},
+  SUV:{speed:22,r:1,length:1.35,wheelbase:2.9,lock:34,mass:2000,power:120,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
+  Estate:{speed:23,r:.95,length:1.4,wheelbase:2.85,lock:34,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'}
 }
 // Vehicles face local -Z. Limit the visual pitch at cliffs and unloaded tile seams.
 export function roadPitch(type,x,z,yaw,height){
@@ -22,6 +23,8 @@ export function roadPitch(type,x,z,yaw,height){
 }
 import {tyreEffect} from './tyres.js'
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
+// Full lock in radians; two-wheelers keep their old 0.57 rad bar.
+export const lockAngle=spec=>(spec.lock||32.7)*Math.PI/180
 const G=9.81
 // surface is 1 on a road; off it (grass, sand, verges) the top speed and
 // the acceleration drop and rolling drag grows.
@@ -46,6 +49,12 @@ export function gearing(spec){
   return Array.from({length:spec.gears},(_,i)=>spec.speed*ratio**(spec.gears-1-i))
 }
 const idle=.18,reverseTop=7,shiftTime=.15
+// Speed in m/s up to which the throttle still pulls with the wheel hard over.
+export const turnPace=5
+function held(drive,steer,u,ahead,cruise){
+  const hard=clamp((Math.abs(steer||0)-.3)/.5,0,1)*clamp(u-turnPace,0,1)
+  return ahead&&drive>cruise?drive-(drive-cruise)*hard:drive
+}
 export const step=1/120
 
 // The single-track ("bicycle") model: one tyre per axle, slip angles, a
@@ -62,7 +71,7 @@ function car(p,throttle,steer,brake,dt,grade,surface){
   const flat=tyreEffect(p.tyres||0),muF=mu*(flat.grip[0]+flat.grip[1])/2,muR=mu*(flat.grip[2]+flat.grip[3])/2
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface*flat.speed
   const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)*flat.power
-  const input=clamp(steer,-1,1),hand=!!brake
+  const input=clamp(steer,-1,1),hand=!!brake,full=lockAngle(spec)
   let vx=p.speed||0,vy=p.side||0,r=p.yaw||0,ax=p.ax||0,turn=0,skid=0,X=0,Y=0
   let gear=p.gear?clamp(p.gear,-1,spec.gears):1,shift=p.shift||0
   // Jumping in at speed (a race start, a cheat) picks the right gear at once.
@@ -76,7 +85,7 @@ function car(p,throttle,steer,brake,dt,grade,surface){
     const u=Math.abs(vx),dir=vx<0?-1:1
     p.steer=(p.steer||0)+(input-(p.steer||0))*(1-Math.exp(-9*h))
     // The wheel turns less at speed, to about where the front tyres peak.
-    const lock=Math.min(.57,peakSlip+L*mu*G/Math.max(1,u*u))
+    const lock=Math.min(full,peakSlip+L*mu*G/Math.max(1,u*u))
     // A little automatic countersteer catches a slide unless the handbrake is on.
     const rearSlip=Math.atan2(-(vy-b*r),Math.max(u,1))
     const assist=hand?0:clamp(rearSlip*.5,-.25,.25)*(u>5?1:0)
@@ -87,7 +96,7 @@ function car(p,throttle,steer,brake,dt,grade,surface){
       p.wobble=((p.wobble||0)+u*h/.36)%(2*Math.PI)
       bias=(flat.pull+flat.wobble*Math.sin(p.wobble))*Math.min(1,u/4)*dir
     }
-    const delta=clamp(p.steer*lock-assist*dir+bias,-.6,.6)
+    const delta=clamp(p.steer*lock-assist*dir+bias,-full-.03,full+.03)
     // Gearbox: shift up near the limiter, down when the engine would lug.
     const reverse=throttle<0&&vx<.5||vx<-.5&&throttle<=0
     if(reverse)gear=-1
@@ -105,6 +114,9 @@ function car(p,throttle,steer,brake,dt,grade,surface){
     const cap=gear<0?Math.min(6,limit*.42):limit
     const governor=clamp((cap-u)/(cap*.015),0,1)
     let drive=shift>0?0:want*power/peakPower*torque(Math.min(1,rev))/top*governor*(gear<0?-1:1)
+    // B742: with the wheel hard over the engine only pulls up to a turning
+    // pace, then just holds the speed, so W+A turns round in a street.
+    drive=held(drive,p.steer,u,gear>0,(.015+(1-surface)*.12+flat.drag)*m*G+.45*u*u)
     // Foot brake when the throttle opposes the motion, handbrake on the brake key.
     const footBrake=throttle*vx<0&&u>.2
     const stopping=footBrake||hand&&u<5
@@ -150,8 +162,12 @@ function car(p,throttle,steer,brake,dt,grade,surface){
     const Fx=fxf*cos-fyf*sin+fxr+resist,Fy=fxf*sin+fyf*cos+fyr
     const before=vx
     // Below walking pace, and when reversing, the tyres just roll where they
-    // point; above, the dynamic model takes over smoothly.
-    const k=vx<-.5&&Math.abs(vy)<1.5?0:clamp((Math.hypot(vx,vy)-3)/2,0,1)
+    // point: the kinematic bicycle (Ackermann) model, turn radius
+    // R = L / tan(delta) and yaw rate r = v / R = v tan(delta) / L. Above it
+    // the tyre slip model takes over smoothly.
+    // B742: a reversing car turning hard has sideways speed at its centre,
+    // so test the rear axle's, or full lock in reverse spun it on the spot.
+    const k=vx<-.5&&Math.abs(vy-b*r)<1.5?0:clamp((Math.hypot(vx,vy)-3)/2,0,1)
     let nvx=vx+h*(Fx/m+vy*r)
     let nvy=vy+h*(Fy/m-vx*r),nr=r+h*(a*fyf*cos+a*fxf*sin-b*fyr)/Iz
     if(k<1){
@@ -197,7 +213,7 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
     const drag=(braking?spec.brake||10:1.1+.003*v*v)*(2-surface)
     v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*drag)
   }else{
-    v+=throttle*spec.accel*(p.turbo?1.35:1)*surface*dt*(1-.48*Math.abs(v)/limit)
+    v+=held(1,p.steer,Math.abs(v),true,0)*throttle*spec.accel*(p.turbo?1.35:1)*surface*dt*(1-.48*Math.abs(v)/limit)
     if(Math.abs(v)>limit)v=Math.sign(v)*Math.max(limit,Math.abs(v)-dt*6)
   }
   if(!braking&&Math.abs(v)>.2)v-=9.81*dt*clamp(grade,-.4,.4)
@@ -205,17 +221,31 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   // Smooth the handlebar, then limit lateral acceleration in tight turns.
   p.steer=(p.steer||0)+(clamp(steer,-1,1)-(p.steer||0))*(1-Math.exp(-9*dt))
   p.side=p.yaw=p.drift=0;p.move=null
-  const yaw=p.speed*Math.tan(p.steer*.57)/spec.wheelbase
+  // Kinematic bicycle: yaw rate = v tan(delta) / wheelbase, capped by grip below.
+  const yaw=p.speed*Math.tan(p.steer*lockAngle(spec))/spec.wheelbase
   const grip=8/Math.max(1,Math.abs(p.speed))
   if(p.ride==='Moto'){
     // Bank into the turn, then derive curvature from the lateral acceleration.
     const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)
     p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-8*dt))
     if(Math.abs(p.speed)<.1)return 0
-    const limit=Math.min(grip,Math.abs(p.speed)*Math.tan(.57)/spec.wheelbase)
+    const limit=Math.min(grip,Math.abs(p.speed)*Math.tan(lockAngle(spec))/spec.wheelbase)
     return clamp(9.81*Math.tan(p.lean)/p.speed,-limit,limit)*dt
   }
   return clamp(yaw,-grip,grip)*dt
+}
+// Diameter in metres of the circle the vehicle's centre drives with W and A
+// held from rest (or kept at a steady speed), measured over its second lap.
+export function turningCircle(ride,speed=0,steer=1,dt=1/60){
+  const p={ride,speed},box=[1e9,-1e9,1e9,-1e9]
+  let x=0,z=0,a=0
+  for(let i=0;i<60/dt&&Math.abs(a)<4*Math.PI;i++){
+    const turn=controls(p,speed&&Math.abs(p.speed)>=Math.abs(speed)?0:Math.sign(speed)||1,steer,false,dt)
+    const [X,Y]=p.move||[p.speed*dt,0]
+    x+=-Math.sin(a)*X-Math.cos(a)*Y;z+=-Math.cos(a)*X+Math.sin(a)*Y;a+=turn
+    if(Math.abs(a)>2*Math.PI){box[0]=Math.min(box[0],x);box[1]=Math.max(box[1],x);box[2]=Math.min(box[2],z);box[3]=Math.max(box[3],z)}
+  }
+  return (box[1]-box[0]+box[3]-box[2])/2
 }
 // Test a person against the leading cap of the vehicle. Ignore different
 // floors and contacts moving away. A glancing impact transfers less momentum.

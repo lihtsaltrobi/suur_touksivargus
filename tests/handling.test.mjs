@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {controls,vehicles,tyre,peakSlip,gearing} from '../public/motion.js'
+import {controls,vehicles,tyre,peakSlip,gearing,turningCircle,lockAngle} from '../public/motion.js'
 import {drive} from '../public/physics.js'
 
 const cars=Object.keys(vehicles).filter(type=>vehicles[type].mass)
@@ -90,7 +90,8 @@ test('a handbrake turn yaws the car far more than steering alone',()=>{
 test('a low frame rate drives the same line as a high one',()=>{
   function lap(dt){
     const p=fresh('Car')
-    for(let t=0;t<6-1e-9;t+=dt)drive(p,1,dt,[],[],{steer:t>2&&t<4?.6:0,brake:t>4.4&&t<4.8})
+    // Frame times from a counter: a summed dt drifts and starts the turn a frame late.
+    for(let i=0;i<Math.round(6/dt);i++){const t=i*dt+1e-9;drive(p,1,dt,[],[],{steer:t>2&&t<4?.6:0,brake:t>4.4&&t<4.8})}
     return p
   }
   const slow=lap(1/15),fast=lap(1/144)
@@ -121,4 +122,36 @@ test('the engine note follows the gearbox revs and the tyres screech only in a r
   const p=fresh('Car',20)
   for(let i=0;i<30;i++)drive(p,0,1/60,[],[],{steer:1,brake:true})
   assert.ok(screechLevel(p.skid,Math.hypot(p.speed,p.side))>.1)
+})
+
+test('B742: W and A held turn a car round in a two-lane street, a van wider and a bike tighter',()=>{
+  const d=Object.fromEntries(Object.keys(vehicles).map(type=>[type,turningCircle(type)]))
+  assert.ok(d.Car>8&&d.Car<=11,'car '+d.Car)
+  for(const type of cars)assert.ok(d[type]<=(type==='Van'?13:11),type+' '+d[type])
+  assert.ok(d.Van>d.Car&&d.Moto<d.Car&&d.Bolt<d.Car,JSON.stringify(d))
+  // At a crawl it is the kinematic bicycle circle, not cut back by speed: the rear
+  // axle turns at L / tan(full lock) and the centre, b ahead of it, a little wider.
+  for(const type of cars){
+    const {wheelbase:L,front}=vehicles[type],ideal=2*Math.hypot(L/Math.tan(lockAngle(vehicles[type])),L*front)
+    assert.ok(Math.abs(turningCircle(type,2)-ideal)<.4,type+' '+turningCircle(type,2)+' vs '+ideal)
+  }
+  assert.ok(turningCircle('Car',4)<=9)
+  // Frame rate does not change the circle.
+  assert.ok(Math.abs(turningCircle('Car',0,1,1/20)-d.Car)<.3)
+})
+
+test('B742: reversing with the wheel left swings the nose right, like a real car',()=>{
+  const p=fresh('Car')
+  for(let i=0;i<180;i++)drive(p,-1,1/60,[],[],{steer:1})
+  assert.ok(p.speed<-2&&p.a<-.5,'reverse '+p.speed+' '+p.a)
+  assert.ok(turningCircle('Car',-3)<=10)
+})
+
+test('B742: at speed the car keeps straight and a turn holds its speed rather than braking',()=>{
+  const p=fresh('Car',25)
+  for(let i=0;i<180;i++)drive(p,1,1/60,[],[],{})
+  assert.equal(p.a,0);assert.equal(p.x,0);assert.ok(p.speed>24.5)
+  const q=fresh('Car',22)
+  for(let i=0;i<60;i++)drive(q,1,1/60,[],[],{steer:1})
+  assert.ok(q.speed>17&&q.speed<22.5&&Math.abs(q.drift)<.2,'turn '+q.speed+' '+q.drift)
 })
