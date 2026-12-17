@@ -43,19 +43,22 @@ function model(tile,x,z){
 // over a railway cutting or a river stays up where the ground model dips.
 const spans=new WeakMap()
 const bridges=ways=>{let list=spans.get(ways);if(!list)spans.set(ways,list=ways.filter(w=>w.bridge));return list}
-export function deck(tile,x,z){
-  for(const {line,width} of bridges(tile.ways)){
-    const reach=width/2+.8
-    for(let i=1;i<line.length;i++){
-      const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
-      if(len2<.01)continue
-      const f=T.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1)
-      if(Math.hypot(x-ax-dx*f,z-az-dz*f)>reach)continue
-      const start=terrain(tile,...line[0]),end=terrain(tile,...line.at(-1))
-      const along=(i-1+f)/(line.length-1)
-      return start+(end-start)*along
-    }
+function span({line,width},tile,x,z){
+  const reach=width/2+.8
+  for(let i=1;i<line.length;i++){
+    const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
+    if(len2<.01)continue
+    const f=T.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1)
+    if(Math.hypot(x-ax-dx*f,z-az-dz*f)>reach)continue
+    const start=terrain(tile,...line[0]),end=terrain(tile,...line.at(-1))
+    return start+(end-start)*(i-1+f)/(line.length-1)
   }
+  return null
+}
+// With a way: B1419, only that way's own deck, so a road passing under a bridge keeps to the ground.
+export function deck(tile,x,z,way){
+  if(way!==undefined)return way?.bridge?span(way,tile,x,z):null
+  for(const w of bridges(tile.ways)){const h=span(w,tile,x,z);if(h!=null)return h}
   return null
 }
 
@@ -95,6 +98,8 @@ export function pavement(t){
   const points=[],colors=[],faces=[],slush=[],meet=[],reach=[]
   let crossings
   const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
+  // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
+  const on=way=>(u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v)
   function strip(point,d,length,offset,width,h,color,ground=false,cover=bare,touch=away){
     // A carriageway knows how far across it each corner lies.
     if(cover===lane){const [x,z]=point(d,offset),[u,v]=point(d,offset+1);cover=(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2)}
@@ -179,23 +184,24 @@ export function pavement(t){
     // fill: asphalt to add on the right and left, out to a carriageway that touches this one.
     add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0],edges=31,fill=[0,0]){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
-      const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away
-      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,false,width>3?lane:walkway,touch)
-      for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,.074,0x454b60,false,1,touch)}
+      const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way)
+      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,ground,width>3?lane:walkway,touch)
+      for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,.074,0x454b60,ground,1,touch)}
       if(width<6)return
       const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
-      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)strip(point,d,dash,m,.119,.092,0xfff7df,false,marking,touch)
+      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)strip(point,d,dash,m,.119,.092,0xfff7df,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
-        if(edges&bit<<2)strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,false,walkway)
-        if(edges&bit&&b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xffcf6a,false,marking,touch)
+        if(edges&bit<<2)strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway)
+        if(edges&bit&&b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xffcf6a,ground,marking,touch)
       }
     },
     // A fork's entry (road-joins.js): the asphalt from the stem's end out to both branches, kerb lines and
     // pavement along its outer sides, and the line between the branches, solid between opposite traffic.
-    fork({patch,kerbs,centre,solid}){
+    fork({patch,kerbs,centre,solid,a,b}){
+      const ground=on(a?.way?.bridge?a.way:b?.way??null)
       const touch=patches(around(near(),null,...centre[0],8))
-      area(patch,.074,0x454b60,false,0,touch)
+      area(patch,.074,0x454b60,ground,0,touch)
       const mid=[patch.reduce((s,p)=>s+p[0],0)/4,patch.reduce((s,p)=>s+p[1],0)/4]
       const along=(line,fn)=>{for(let i=1;i<line.length;i++){
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
@@ -206,23 +212,23 @@ export function pavement(t){
       for(const k of kerbs)along(k,(point,len,dx,dz,x,z)=>{
         // Outwards: the side away from the middle of the patch.
         const out=(dz*(mid[0]-x)-dx*(mid[1]-z))>0?-1:1
-        strip(point,len/2,len+.04,out*-.24,.09,.089,0xffcf6a,false,marking,touch)
-        strip(point,len/2,len+.04,out*1,2,.061,0xcabeb8,false,walkway)
+        strip(point,len/2,len+.04,out*-.24,.09,.089,0xffcf6a,ground,marking,touch)
+        strip(point,len/2,len+.04,out*1,2,.061,0xcabeb8,ground,walkway)
       })
       along(centre,(point,len)=>{
-        if(solid)strip(point,len/2,len+.02,0,.12,.092,0xfff7df,false,marking,touch)
-        else for(let d=1.5;d<len;d+=6)strip(point,d,Math.min(3,len-d+1.5),0,.119,.092,0xfff7df,false,marking,touch)
+        if(solid)strip(point,len/2,len+.02,0,.12,.092,0xfff7df,ground,marking,touch)
+        else for(let d=1.5;d<len;d+=6)strip(point,d,Math.min(3,len-d+1.5),0,.119,.092,0xfff7df,ground,marking,touch)
       })
     },
     // Fill the wedge a bend leaves open on its outer side between the
     // rectangles of two straight pieces, for the carriageway and pavement.
-    bend(at,from,to,width){
+    bend(at,from,to,width,way=null){
       // The wedge of a bend fans out from the centre line, so its slush is measured radially;
       // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
       const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
-      const touch=width>3?patches(around(near(),null,...at,width)):away
-      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,false,width>3?across:walkway,touch)
-      if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,false,walkway)
+      const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way)
+      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,ground,width>3?across:walkway,touch)
+      if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
     },
     finish(){
       if(!faces.length)return

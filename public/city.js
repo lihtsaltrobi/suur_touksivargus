@@ -311,7 +311,7 @@ function* bends(t,surface){
     const {line,width}=way
     for(let k=1;k<line.length-1;k++){
       const from=away(line[k-1],line[k]),to=away(line[k],line[k+1])
-      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width)
+      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width,way)
     }
     for(const [a,b] of [[0,1],[line.length-1,line.length-2]]){
       const out=line.length>1&&away(line[a],line[b])
@@ -338,7 +338,7 @@ function* bends(t,surface){
       }
       if(!best)break
       const [a,b]=[open[best[0]],open[best[1]]]
-      surface.bend([x,z],a.out.map(v=>-v),b.out,width)
+      surface.bend([x,z],a.out.map(v=>-v),b.out,width,a.way.bridge?a.way:b.way)
       open.splice(best[1],1);open.splice(best[0],1)
     }
     for(const {way,start} of open){

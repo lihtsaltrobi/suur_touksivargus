@@ -24,3 +24,14 @@ test('off the bridge and on an ordinary road the ground model decides',()=>{
   const plain=cutTile([road])
   assert.ok(plain.height(600,0)<-7)
 })
+
+// B1419: a way only takes its own deck. A street crossing under the bridge stays on the ground,
+// while the bridge way itself, and whoever stands on the deck, are lifted.
+test('a way crossing under a bridge keeps ground height, the bridge way gets the deck',()=>{
+  const bridge={...road,bridge:true},under={line:[[600,-100],[600,100]],width:7}
+  const t=cutTile([bridge,under])
+  assert.ok(Math.abs(deck(t,600,0,bridge))<1e-9,'bridge deck '+deck(t,600,0,bridge))
+  assert.equal(deck(t,600,0,under),null)
+  assert.equal(deck(t,600,0,null),null)
+  assert.ok(Math.abs(t.height(600,0))<1e-9,'standing on the deck')
+})
