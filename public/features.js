@@ -65,3 +65,4 @@ import './players.js' // B1040
 import './rob.js' // B870
 import './chat.js' // B1051
 import './coach.js' // B1039
+import './rooftops.js' // B1026
