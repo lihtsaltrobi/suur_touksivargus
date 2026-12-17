@@ -38,14 +38,19 @@ test('B1345: distant woods switch as a group, respect zoom and release both shap
     move(1)
     assert.equal(mesh.geometry,full)
     move(230)
-    assert.equal(mesh.geometry,full)
+    const pair=mesh.geometry
+    assert.notEqual(pair,full)
+    const fade=pair.attributes.treeFade
+    assert.equal(fade.array[0],64)
+    assert.equal(fade.array.at(-1),-64)
     move(250)
     const simple=mesh.geometry
     assert.ok(simple.attributes.position.count<full.attributes.position.count)
     assert.equal(simple.attributes.position.count,simple.attributes.color.count)
     assert.equal(mesh.count,2)
     move(230)
-    assert.equal(mesh.geometry,simple)
+    assert.equal(mesh.geometry,pair)
+    assert.equal(pair.attributes.position.count,full.attributes.position.count+simple.attributes.position.count)
     move(230,true)
     assert.equal(mesh.geometry,full)
     move(250)
@@ -53,12 +58,33 @@ test('B1345: distant woods switch as a group, respect zoom and release both shap
     move(215)
     assert.equal(mesh.geometry,full)
     if(kind==='spruce')move(300)
+    if(kind==='birch')move(228)
     let freed=0
     full.addEventListener('dispose',()=>freed++)
+    pair.addEventListener('dispose',()=>freed++)
     simple.addEventListener('dispose',()=>freed++)
     dispose(g)
-    assert.equal(freed,2)
+    assert.equal(freed,3)
   }
+})
+
+test('B1346: complementary coverage increases gradually without rewriting the instance transforms',()=>{
+  const g=new T.Group()
+  grove(g,[[1,0,'spruce']],()=>0,()=>{})
+  const [mesh]=g.children,full=mesh.geometry,version=mesh.instanceMatrix.version
+  let last=0
+  for(let distance=96;distance<115;distance++){
+    mesh.userData.treeRange({x:distance+1,z:0},false)
+    const {treeFade:fade,position}=mesh.geometry.attributes
+    const share=fade.array[0]
+    assert.ok(share>last&&share-last<=7)
+    assert.equal(fade.count,position.count)
+    assert.ok(fade.array.every((value,i)=>value===(i<full.attributes.position.count?share:-share)))
+    assert.equal(mesh.castShadow,false)
+    assert.equal(mesh.instanceMatrix.version,version)
+    last=share
+  }
+  dispose(g)
 })
 
 test('B1216: only the shadow draw is short, with colours intact after moving and changing quality',()=>{

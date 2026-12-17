@@ -68,7 +68,7 @@ function treeGeometry(kind,distant=false){
 
 // B1259: the wind, set every frame by wind.js. The shadows move with the crowns.
 export const wind={time:{value:0},power:{value:0}}
-function swaying(material){
+function swaying(material,blend=false){
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uWindTime:wind.time,uWind:wind.power})
     s.vertexShader='uniform float uWindTime;uniform float uWind;\n'+gust+'\n'+s.vertexShader.replace('#include <project_vertex>',`
@@ -79,8 +79,18 @@ function swaying(material){
         transformed.x+=dot(ax.xz,push)/dot(ax,ax);transformed.z+=dot(az.xz,push)/dot(az,az);
       #endif
       #include <project_vertex>`)
+    if(blend){
+      // A stable screen-space threshold. Exactly one of the two models can
+      // write a given pixel, so the shared part never becomes translucent.
+      s.vertexShader='attribute float treeFade; varying float vFade;\n'+s.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n vFade=treeFade;')
+      s.fragmentShader='varying float vFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
+        #include <clipping_planes_fragment>
+        float noise=fract(52.982 * fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+        if((noise<abs(vFade))==(vFade>0.))discard;`)
+    }
   }
-  material.customProgramCacheKey=()=>'b1259'
+  material.customProgramCacheKey=()=>blend?'b1346':'b1259'
   return material
 }
 // B1216: a 150 m group can touch the sun's 68 m shadow map with
@@ -93,19 +103,33 @@ function swap(attribute,i,j){
     array[a]=array[b];array[b]=v
   }
 }
+// B1346: in the transition band only, draw both silhouettes in one
+// instanced call. Only one signed byte per vertex changes with distance.
+function paired(full,simple){
+  const g=new T.BufferGeometry()
+  for(const name of ['position','normal','color']){
+    const a=full.attributes[name].array,b=simple.attributes[name].array
+    const both=new Float32Array(a.length+b.length)
+    both.set(a);both.set(b,a.length)
+    g.setAttribute(name,new T.BufferAttribute(both,3))
+  }
+  g.setAttribute('treeFade',new T.Int8BufferAttribute(g.attributes.position.count,1,true))
+  return g
+}
 function treeRange(mesh){
   const total=mesh.count,full=mesh.geometry
-  let simple,lastZoom
-  // art.dispose releases the current shape. Release the other one too.
+  let simple,pair,lastZoom
+  // art.dispose releases the current shape. Release any other shapes here.
   mesh.addEventListener('dispose',()=>{
-    if(simple)(mesh.geometry===full?simple:full).dispose()
+    for(const shape of [full,simple,pair])if(shape&&shape!==mesh.geometry)shape.dispose()
   })
   let near=total,lastX=Infinity,lastZ=Infinity,lastRadius
   mesh.onBeforeShadow=()=>{mesh.count=near}
   mesh.onAfterShadow=()=>{mesh.count=total}
   mesh.userData.treeRange=({x,z},low,zoom=false)=>{
     const radius=mesh.name==='bush'?(low?10:22):(low?30:48)
-    if(zoom===lastZoom&&radius===lastRadius&&(x-lastX)**2+(z-lastZ)**2<4)return
+    const spacing=mesh.geometry===pair ? .25 : 2
+    if(zoom===lastZoom&&radius===lastRadius&&(x-lastX)**2+(z-lastZ)**2<spacing*spacing)return
     lastX=x;lastZ=z;lastRadius=radius;lastZoom=zoom
     const a=mesh.instanceMatrix.array
     near=0
@@ -121,16 +145,27 @@ function treeRange(mesh){
       }
       near++
     }
-    // Two thresholds keep a group from changing back and forth at the edge.
-    const limit=mesh.geometry===full?115:95
-    if(zoom||closest<=limit*limit)mesh.geometry=full
+    mesh.material=paint
+    if(zoom||closest<=95*95)mesh.geometry=full
     else{
       if(!simple){
         const key=mesh.name+'-far'
         if(!shapes.has(key))shapes.set(key,treeGeometry(mesh.name,true))
         simple=shapes.get(key).clone()
       }
-      mesh.geometry=simple
+      if(closest>=115*115)mesh.geometry=simple
+      else{
+        pair??=paired(full,simple)
+        fadePaint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}),true)
+        const fade=pair.attributes.treeFade
+        const share=Math.max(1,Math.min(126,Math.round((Math.sqrt(closest)-95)*127/20)))
+        if(fade.array[0]!==share){
+          const n=full.attributes.position.count
+          fade.array.fill(share,0,n);fade.array.fill(-share,n)
+          fade.needsUpdate=true
+        }
+        mesh.geometry=pair;mesh.material=fadePaint
+      }
     }
     mesh.castShadow=near>0
     if(changed)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
@@ -138,7 +173,7 @@ function treeRange(mesh){
 }
 
 const shapes=new Map()
-let paint,shade
+let paint,shade,fadePaint
 export function grove(root,trees,ground,collide){
   if(!trees.length)return
   paint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}))
