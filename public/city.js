@@ -350,8 +350,9 @@ function* bends(t,surface){
 function* roads(t,heightAt,stolen,fallen,walls){
   const surface=pavement(t),sites=[],streets=network(t.ways),loops=rings(t.ways)
   let index=0
-  for(const line of t.rails)surface.rail(line)
-  for(const line of t.trams)surface.tram(line)
+  // B1361: many tracks converge by the station. Let the frame end between lines.
+  for(const line of t.rails){yield;surface.rail(line)}
+  for(const line of t.trams){yield;surface.tram(line)}
   yield
   const trims=yield* bends(t,surface)
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
@@ -675,7 +676,9 @@ export function city(root,plugins,warm=()=>()=>true){
     markers(t,plugins)
     yield
     hermann(t)
-    monument(t,solid);victory(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
+    monument(t,solid);victory(t,solid)
+    yield* market(t,solid)
+    arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
     yield
     balta(t)
     yield
@@ -722,7 +725,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
     building.work??=assemble(building.t)
-    const start=performance.now(),budget=!building.t.built&&standing(building.t,x,z,40)?Infinity:done<4?30:6
+    const start=performance.now(),budget=!building.t.built&&standing(building.t,x,z,40)?Infinity:done<4?30:3
     try{
       for(let step=0;;step++){
         const {done:over,value}=building.work.next()

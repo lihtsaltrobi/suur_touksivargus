@@ -61,7 +61,7 @@ function stall(t,s,solid){
 }
 
 // Drawn by the tile the square stands in, while the market is open.
-export function market(t,solid,now=Date.now()){
+export function* market(t,solid,now=Date.now()){
   if(!open(now)||!owns(t.x,t.z,square.x,square.z))return
   t.keep.push([square.x,square.z,square.r+3])
   const base=t.height(square.x,square.z),g=group(t.g,square.x,base,square.z),lamps=[]
@@ -69,6 +69,8 @@ export function market(t,solid,now=Date.now()){
   tree(g,lamps)
   t.solids.push(solid(square.x,square.z,2.2,2.2,base+8,0))
   for(const s of stalls){
+    // Each seller needs a separate model. Keep the whole square on the hidden tile until ready.
+    yield
     stall(t,s,solid)
     // A sagging string of lamps from the tree to the front of every roof.
     const dx=s.front.x-square.x,dz=s.front.z-square.z,end=t.height(s.x,s.z)-base+2.75
