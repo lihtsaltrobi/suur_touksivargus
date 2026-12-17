@@ -1,4 +1,4 @@
-import {stepNpc} from './npc-motion.js'
+import {stepNpc,poseDue} from './npc-motion.js'
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
@@ -424,7 +424,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           // B1010: the way round the houses, planned again when the houses around have changed.
           const plan=()=>{planned=walls.version;const way=walkerPath(legs,0,walls.along(legs));path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
-          t.traffic.push((time,px,pz,obstacles,horn,boxes)=>{
+          t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
@@ -466,6 +466,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
                 }
               }else honkAt=0
             }
+            const prev=last
             last=time
             const clock=time-held
             let {x:X,z:Z,heading,gone}=path.at(clock+offset/speed)
@@ -489,17 +490,17 @@ function* roads(t,heightAt,stolen,fallen,walls){
             }
             seen=time
             actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
-            if(walk&&!rec.talking)stepNpc(actor,time,offset)
+            if(walk&&!rec.talking&&poseDue(time,prev,seed,X,Z,px,pz,players))stepNpc(actor,time,offset)
           })
           // Every other walker shares its pavement with an animal closer to the walls.
           if(walk&&seed%2===0){
             const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
-            let trail=null,known=-1
+            let trail=null,known=-1,lift=0
             pet.visible=false
             // A petted animal stops until `until` and wriggles instead of walking.
             const friend={actor:pet,kind,until:0,held:0,last:null}
             t.animals.push(friend)
-            t.traffic.push(time=>{
+            t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
               if(known!==walls.version&&!walls.stale(legs,known))known=walls.version
               if(known!==walls.version&&walls.turn()){
                 known=walls.version;const hit=walls.along(legs),way=walkerPath(legs,1.1,hit)||walkerPath(legs,.2,hit)
@@ -507,14 +508,18 @@ function* roads(t,heightAt,stolen,fallen,walls){
               }
               if(!trail){pet.position.set(5e5,-60,0);return}
               if(friend.last!==null)friend.held+=Math.max(0,Math.min(time,friend.until)-friend.last)
+              const prev=friend.last
               friend.last=time
               const clock=time-friend.held
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               pet.userData.ground=heightAt(X,Z)+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+Math.PI
               if(pet.userData.unseen)return // B1385
-              if(time<friend.until&&pet.userData.pleased)pet.userData.pleased(time)
-              else{pet.userData.calm?.();pet.userData.animate(clock*pace*6)}
+              if(time<friend.until&&pet.userData.pleased){pet.userData.pleased(time);lift=0}
+              else if(prev<friend.until||poseDue(time,prev,seed+7,X,Z,px,pz,players)){
+                pet.userData.calm?.();pet.userData.animate(clock*pace*6)
+                lift=pet.position.y-pet.userData.ground
+              }else pet.position.y+=lift
             })
           }
         }
@@ -821,6 +826,6 @@ export function city(root,plugins,warm=()=>()=>true){
       transit.update(x,z,time)
       obstacles.push(...transit.pieces(),...transit.claims())
       const boxes=transit.boxes()
-      for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn,boxes)
+      for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn,boxes,players)
     }}
 }

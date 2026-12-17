@@ -2,6 +2,23 @@ import {hinge,hipHeight} from './art.js'
 
 const unit=x=>Math.min(1,Math.max(0,x))
 
+// B1358: only limb poses may skip frames. Traffic still samples every route,
+// heading, height and collision at the current clock. Stagger the distant
+// samples by actor so a crowd does not all animate on the same frame.
+export function poseDue(time,last,seed,x,z,px,pz,players){
+  if(last==null||time<last||px===undefined)return true
+  const phase=(seed*0.61803398875)%1
+  if(Math.floor(time*5+phase)!==Math.floor(last*5+phase))return true
+  let d=(px-x)**2+(pz-z)**2
+  if(d<=72**2)return true
+  if(players)for(const p of players){
+    const gap=(p.x-x)**2+(p.z-z)**2
+    if(gap<=72**2)return true
+    if(gap<d)d=gap
+  }
+  return d<=160**2&&Math.floor((time*5+phase)*3)!==Math.floor((last*5+phase)*3)
+}
+
 // B1049: sample after placement. A corner, a blocked path and catching up
 // after a conversation all affect the stride without changing the route.
 export function stepNpc(actor,time,offset=0){

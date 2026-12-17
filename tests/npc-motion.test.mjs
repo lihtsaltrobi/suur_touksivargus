@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,pedestrian,person,hipHeight} from '../public/art.js'
-import {stepNpc,poseNpc} from '../public/npc-motion.js'
+import {stepNpc,poseNpc,poseDue} from '../public/npc-motion.js'
 import {tumble} from '../public/physics.js'
 
 const walker=()=>pedestrian(new T.Group(),1,{model:1,fit:[8,6,0,8,1,2]})
@@ -27,6 +27,35 @@ test('B1049: a waiting walker settles instead of freezing mid-stride, then jogs 
   actor.position.x+=35
   advance(0,1)
   assert.equal(actor.userData.gait.speed,0)
+})
+
+test('M301: the same crowd gets fewer limb poses as it moves further from all players',()=>{
+  function count(distance){
+    let total=0
+    for(let i=1;i<=60;i++)for(let seed=0;seed<30;seed++){
+      if(poseDue(i/60,(i-1)/60,seed,distance,0,0,0,[]))total++
+    }
+    return total
+  }
+  assert.equal(count(60),30*60)
+  assert.equal(count(100),30*15)
+  assert.equal(count(200),30*5)
+  assert.equal(poseDue(0,null,0,200,0,0,0,[]),true)
+  assert.equal(poseDue(0,1,0,200,0,0,0,[]),true)
+})
+
+test('M301: a second player restores full pose updates immediately without resetting the route',()=>{
+  const actor=walker()
+  for(let i=0;i<120;i++){
+    const t=i/60,peers=i>=60?[{x:0,z:0},{x:301,z:0}]:[]
+    actor.position.x=300+t
+    if(poseDue(t,(i-1)/60,0,actor.position.x,0,0,0,peers))stepNpc(actor,t)
+    if(i>=60){
+      assert.equal(actor.userData.gait.time,t)
+      assert.ok(Math.abs(actor.userData.gait.speed-1)<.01)
+      assert.equal(actor.position.x,300+t)
+    }
+  }
 })
 
 test('B1049: matching progress at 30 and 120 fps, even on a turn',()=>{
