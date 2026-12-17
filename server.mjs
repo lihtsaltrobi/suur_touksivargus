@@ -6,7 +6,7 @@ import {pluginIds} from './server/plugins.mjs'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {send,broadcast} from './server/send.mjs'
-import {data,venues,transit,country,useElevationCache,nearLine} from './server/geo.mjs'
+import {data,venues,transit,country,useElevationCache,closeCaches,nearLine} from './server/geo.mjs'
 import {elevationPath} from './server/elevation.mjs'
 import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
@@ -145,6 +145,7 @@ const server=http.createServer(async(req,res)=>{
   }
 })
 const sockets=new WebSocketServer({server,path:'/',maxPayload:16384,verifyClient:({origin:from,req})=>{
+  if(closing)return false // B1374: shutting down, the next task takes new players
   if(peers.size>=48){quiet.hit('warn','ws-rejected',{why:'full',ip:ipTag(req)},'ws full');return false}
   const ok=origin?from===origin:!from||from==='http://'+req.headers.host||from==='https://'+req.headers.host
   if(!ok)quiet.hit('warn','ws-rejected',{why:'origin',origin:from,ip:ipTag(req)},'ws origin')
@@ -202,6 +203,7 @@ const flats=apartments(process.env.APARTMENT_DB)
 const ids=identities(process.env.GRAFFITI_DB) // B1368: who votes, owns plots and events
 const texts=messageStore(process.env.GRAFFITI_DB) // B983
 const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,paces] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
 // B1369: the far jumps the server grants: respawn at a hospital, release at a police station (or the
@@ -306,7 +308,7 @@ sockets.on('connection',(s,req)=>{
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)
     const o={conn:id,code:why==='size-limit'?1009:code,reason:String(reason).slice(0,60)||undefined,why,secs:Math.round((Date.now()-opened)/1000)}
     if(why==='rate-limit'||why==='size-limit')quiet.hit('warn',why,o)
-    else if(why||![1000,1001,1005,1006].includes(code))log('warn','ws-closed',o)
+    else if(why||![1000,1001,1005,1006,1012].includes(code))log('warn','ws-closed',o)
   })
 })
 setInterval(()=>{
@@ -324,6 +326,28 @@ setInterval(()=>{
   for(const p of peers.values())if(p.room==='city'&&isAway(p.active,time,awayAfter)){p.away=true;p.safe=time+away.shield}
   if(peers.size)all({players:[...peers.values()],time})
 },66).unref()
+// B1374: a deploy starts the new task first, then stops this one with SIGTERM (Swarm kills it 10 s later).
+// Take no one new, tell everyone it is an update, close with 1012 so browsers come back with a random
+// delay, close the databases and exit 0 within 3 s.
+let closing=false
+function shutdown(signal){
+  if(closing)return
+  closing=true
+  log('notice','stop',{signal,players:peers.size})
+  server.close();server.closeIdleConnections()
+  for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
+  const until=Date.now()+3000
+  const t=setInterval(()=>{
+    if(peers.size&&Date.now()<until)return
+    clearInterval(t)
+    for(const s of peers.keys())s.terminate() // no closing handshake back in time
+    for(const db of stores)try{db.close()}catch{}
+    try{closeCaches()}catch{}
+    process.exit(0)
+  },25)
+}
+process.on('SIGTERM',()=>shutdown('SIGTERM'))
+process.on('SIGINT',()=>shutdown('SIGINT'))
 server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>{
   // The plain line stays first and alone on stdout: test and check scripts read the port from it.
   console.log('Suur Tõuksivargus • http://localhost:'+server.address().port)

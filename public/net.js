@@ -1,5 +1,6 @@
 import {readPlayerRow} from './player-rows.js'
 import {believes} from './away-rules.js'
+import {retryDelay,restarting} from './reconnect-rules.js'
 
 export function connect(player,event,onContact,notice){
   let socket,next=0,offset=0,synced=null
@@ -29,9 +30,9 @@ export function connect(player,event,onContact,notice){
     // A phone message goes to one player only; phone.js sets onDirect.
     direct(to,text){net.send({dm:{to,text}})}
   }
-  // B1370: failed tries back off (1.2 s doubling to 30 s, with jitter so a restart isn't one stampede);
-  // a per-address refusal says so in Estonian and waits a minute or so.
-  let fails=0
+  // B1370/B1374: failed tries back off with a random wait (reconnect-rules.js) so a restart isn't one
+  // stampede; a per-address refusal says so in Estonian and waits a minute or so.
+  let fails=0,bye=null
   const refused={'ip-open':'Sinu võrgust on liiga palju mängijaid korraga · proovin hiljem uuesti',
     'ip-rate':'Liiga palju ühendusi lühikese ajaga · proovin minuti pärast uuesti'}
   function open(){
@@ -42,13 +43,17 @@ export function connect(player,event,onContact,notice){
       queue.clear()
       const over=code===1008&&refused[reason]
       if(over)notice(over)
-      const wait=over?(reason==='ip-rate'?60000:30000):Math.min(30000,1200*2**fails)
-      fails++;setTimeout(open,wait*(1+Math.random()*.3))
+      // B1374: a deploy closes with 1012 after a bye; the player, ride and room stay in this tab and are sent again on reconnect.
+      else if(!fails&&restarting(code,bye)){net.restarted=true;notice('Uuendus, ühendan uuesti…')}
+      bye=null
+      const wait=over?(reason==='ip-rate'?60000:30000)*(1+Math.random()*.3):retryDelay(fails)
+      fails++;setTimeout(open,wait)
     }
     socket.onmessage=({data})=>later(inbox,()=>receive(data))
   }
   function receive(data){
     const m=JSON.parse(data)
+    if(m.bye)bye=m.bye // B1374: the server is about to close for an update
     if(m.time)offset=m.time-Date.now()
     if(m.pong){
       const rtt=Date.now()-m.pong
@@ -59,7 +64,8 @@ export function connect(player,event,onContact,notice){
       const offset=(m.slot%4)*1.45
       player.x+=offset;player.z-=offset
     }
-    net.id=m.id;net.epoch=m.epoch;net.online=true;net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()}
+    net.id=m.id;net.epoch=m.epoch;net.online=true;net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()
+    if(net.restarted){net.restarted=false;dispatchEvent(new Event('touks-back'))}} // updates.js asks for the new version now
     if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
       if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
       net.uid=m.who.id

@@ -12,6 +12,7 @@ export function paceBook(path=':memory:',build='local'){
       const {lastInsertRowid:n}=add.run(JSON.stringify({at:new Date(now).toISOString().slice(0,19)+'Z',build,visit,...report}))
       trim.run(Number(n)-kept)
     },
-    list:()=>all.all().map(r=>JSON.parse(r.report))
+    list:()=>all.all().map(r=>JSON.parse(r.report)),
+    close:()=>db.close()
   }
 }

@@ -21,4 +21,5 @@ document.getElementById('refresh').onclick=async()=>{await beforeReload();locati
 document.getElementById('later').onclick=()=>{dismissed=banner.dataset.revision;banner.hidden=true}
 document.addEventListener('visibilitychange',check)
 window.addEventListener('online',check)
+window.addEventListener('touks-back',check) // B1374: back after a deploy, so the banner needn't wait 30 s
 setInterval(check,30000)

@@ -244,6 +244,7 @@ export function tileOrigin(i,j){
 const cache=new Map()
 let elevation,cover
 export function useElevationCache(path){elevation=elevationCache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'})}
+export function closeCaches(){elevation?.close();cover?.close()} // B1374: on shutdown
 function once(key,fn){
   if(!cache.has(key)){
     if(cache.size>160)cache.delete(cache.keys().next().value)
