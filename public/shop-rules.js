@@ -7,6 +7,7 @@ import {frames,world} from './balta.js'
 import {price} from './policy.js'
 import {weapons,grenade,buyWeapon,buyRounds,buyGrenade} from './weapons.js'
 import {maxArmour} from './pickup-rules.js'
+import {front as rita} from './rita-rules.js'
 
 // B1067: Balti jaam's own frame: u along the tracks, v towards Toompuiestee.
 const jaam=frames.jaam,station=(u,v)=>{const [x,z]=world(jaam,u,v);return {x,z}}
@@ -104,6 +105,19 @@ export const shops=[
       {id:'moos',name:'Moosisõõrik',price:3,heal:14,look:'donut'},
       {id:'kott',name:'Kuus sõõrikut',price:6,heal:32,look:'donut'},
       {id:'kakao',name:'Kakao vahuga',price:3,boost:30,look:'cup'},
+    ]},
+  // B1402: the real village shop in Varbola (locally Rita pood), its own house after Karl's photos (rita-art.js).
+  {id:'rita',name:names.rita,kind:'Külapood',address:'Varbola, Rapla–Varbola tee ääres',x:rita.x,z:rita.z,a:rita.a,room:true,house:'rita',
+    wall:0x6f6040,trim:0xe8c95a,stripes:[0xe0457b,0xffffff],bg:'#ffffff',fg:'#d9336f',line:'Tere! Värsket leiba ja jahedat kalja, sokid ka.',
+    menu:[
+      {id:'pirukas',name:'Lihapirukas',price:2,heal:14,look:'pasty'},
+      {id:'võileib',name:'Singivõileib',price:3,heal:16,look:'sandwich'},
+      {id:'kommid',name:'Kommid kaalu pealt',price:2,heal:6,look:'sweets'},
+      {id:'jäätis',name:'Pulgajäätis',price:2,heal:5,boost:20,look:'icecream'},
+      {id:'kali',name:'Leivakali',price:2,boost:25,look:'soda'},
+      {id:'kohv',name:'Külakohv',price:1,boost:20,look:'cup'},
+      {id:'munad',name:'Külamunad',price:3,stock:{munad:1}},
+      {id:'piim',name:'Talupiim',price:2,stock:{piim:1}},
     ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)

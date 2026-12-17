@@ -6,6 +6,7 @@ import {frontageFor} from './places.js'
 import {shops} from './shop-rules.js'
 import {stands,marks,interiors} from './shop-looks.js'
 import {seat} from './bench-rules.js'
+import {ritaHouse,ritaRoom} from './rita-art.js'
 
 // Where each front stands now ({x,y,z,a}), for the prompts in shops.js.
 export const fronts={}
@@ -52,6 +53,8 @@ function mark(g,s,top){
 export function storefronts(t,solid,inside){
   for(const s of shops){
     if(!owns(t.x,t.z,s.x,s.z))continue
+    // B1402: a shop in a house of its own, built whole (rita-art.js).
+    if(s.house){fronts[s.id]=ritaHouse(t,solid);continue}
     // A mapped building at the address gets the front on its nearest outer wall.
     const door=s.hung?{x:s.x,z:s.z,a:s.a}:s.stand?null:frontageFor(s,t.solids.filter(b=>b.line),inside)
     let {x,z,a}=door||{x:s.x,z:s.z,a:s.a}
@@ -97,6 +100,7 @@ function shelf(w,solid,x,z,goods){
 }
 // The shop's own room: walls in its colours, the counter at -z, shelves or tables, and the menu board.
 export function room(w,s,solid){
+  if(s.house)return ritaRoom(w,s,solid)
   const g=w.root,c=s.wall
   box(g,0xd9cbb3,0,-.12,0,11,.24,11)
   for(const d of [-1,1]){w.wall(5.3*d,0,.4,11,4,d<0?c:0xf4efe4);w.wall(0,5.3*d,11,.4,4,d<0?c:0xf4efe4)}
