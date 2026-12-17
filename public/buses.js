@@ -1,5 +1,5 @@
 import {T,box,cyl,group,sign,bake,form,dispose,wheel,ink,white} from './art.js'
-import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId} from './transit.js'
+import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId,laneSide} from './transit.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
@@ -126,7 +126,7 @@ function poles(g){
 // B1438: railAt(x,z) is the rail top, for the trains.
 export function fleet(root,heightAt,wires,railAt=heightAt){
   const net={stops:[],routes:[]},live=[]
-  fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes)}).catch(()=>{})
+  fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{})if(net.routes[i])net.routes[i].lanes=d.busLanes[i]}).catch(()=>{})
   let near=[],seen=null,nextLook=0,now=0
   function make(r,dep){
     const k=r.company?{...kinds[r.mode],name:r.company}:kinds[r.mode],g=group(root),parts=[] // B1404: the operator's name on the ticket
@@ -167,7 +167,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt){
     v.pieces.length=0;v.boxes=[];const placed=v.placed;v.placed=true
     for(let i=0;i<k.sections;i++){
       // A train car stands on its two bogies, a road vehicle on axles 7 m apart.
-      const front=v.d-i*(k.length+.4),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,k.side),o=v.parts[i]
+      const front=v.d-i*(k.length+.4),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,laneSide(r,v.d,k.side)),o=v.parts[i]
       const y=k.rail?railAt(c.x,c.z)+.04:heightAt(c.x,c.z,placed?o.position.y-.02:undefined)
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
@@ -178,7 +178,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt){
     }
     // B1001: the road it is about to drive over, which traffic keeps clear.
     // B1438: a train keeps to its rails, no road to claim.
-    v.claim=k.rail?[]:claim(r,v.d,reach(v),k.side,v.y)
+    v.claim=k.rail?[]:claim(r,v.d,reach(v),laneSide(r,v.d,k.side),v.y)
     if(!k.rail)v.boxes.push(...claimBoxes(v.claim))
     k.update?.(v)
     if(v.poles&&v.checked!==Math.round(v.d/6)){

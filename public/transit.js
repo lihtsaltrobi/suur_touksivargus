@@ -23,6 +23,16 @@ export function point(r,d,side=0){
   const dx=(u-a)/len,dz=(v-b)/len
   return {x:a+(u-a)*f-dz*side,z:b+(v-b)*f+dx*side,dx,dz}
 }
+// B1418: how far right of the route's line a bus keeps at d: in the bus lane where the route has one
+// (server/oneway.mjs busRuns(), r.lanes), easing over 25 m into it and out of it, else the base offset.
+export function laneSide(r,d,base){
+  let side=base
+  for(const [a,b,s] of r.lanes||[]){
+    const f=Math.min(1,Math.max(0,(d-a+25)/25),Math.max(0,(b+25-d)/25))
+    if(f>0)side=Math.max(side,base+(s-base)*f*f*(3-2*f))
+  }
+  return side
+}
 // A body of the given length whose front is at d: centred between both axles, facing from rear to front.
 // The yaw follows the game's convention, where a vehicle faces -z at zero.
 export function pose(r,d,length,side=0){

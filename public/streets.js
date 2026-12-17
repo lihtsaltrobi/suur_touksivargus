@@ -3,6 +3,8 @@ import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
 import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest} from './grades.js'
 import {look,pattern} from './road-surface.js'
+import {lanesOf,laneOffset} from './traffic.js'
+import {pointAt} from './road-joins.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -152,6 +154,43 @@ const [lane,marking,walkway,bare]=[0,3,5,9]
 // B1411: asphalt lies a few millimetres over other surfaces, so where a cobbled or gravel street meets it
 // the main road wins instead of the two flickering in one plane.
 const lift=way=>way?.surface&&way.surface!=='asphalt'?.068:.074
+// B1418: the carriageways of a tile on a 10 m grid, so a kerb line or lane dash that would run across
+// another carriageway's asphalt in a junction is left out and the junction keeps one clean outline.
+export function asphalt(ways){
+  const grid=new Map(),C=10
+  for(const w of ways)if(w.width>=5&&w.line?.length>1)for(let k=1;k<w.line.length;k++){
+    const [x,z]=w.line[k-1],[u,v]=w.line[k],seg=[w,x,z,u,v],r=w.width/2
+    for(let i=Math.floor((Math.min(x,u)-r)/C);i<=Math.floor((Math.max(x,u)+r)/C);i++)
+      for(let j=Math.floor((Math.min(z,v)-r)/C);j<=Math.floor((Math.max(z,v)+r)/C);j++){const q=i*8192+j;if(!grid.has(q))grid.set(q,[]);grid.get(q).push(seg)}
+  }
+  // A way other than self (and not across a bridge or tunnel from it) whose asphalt covers x,z by margin.
+  return (x,z,self,margin=.35)=>{
+    for(const [w,a,b,u,v] of grid.get(Math.floor(x/C)*8192+Math.floor(z/C))||[]){
+      if(w===self||w.passage||self&&(self.passage||!!w.bridge!==!!self.bridge))continue
+      const dx=u-a,dz=v-b,l2=dx*dx+dz*dz,f=l2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2)):0
+      if(Math.hypot(x-a-dx*f,z-b-dz*f)<w.width/2-margin)return w
+    }
+    return null
+  }
+}
+// B1418: turn arrows as convex pieces in a lane's frame (metres along, metres right), from turn:lanes letters
+// (server/oneway.mjs): a shared shaft, a head straight on and an arm with a head to each side it turns.
+export function arrowShape(letters){
+  const out=[],bar=(p,q,w=.16)=>{
+    const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w/2,nz=dx/l*w/2
+    out.push([[p[0]+nx,p[1]+nz],[q[0]+nx,q[1]+nz],[q[0]-nx,q[1]-nz],[p[0]-nx,p[1]-nz]])
+  }
+  const head=(p,d)=>{const l=Math.hypot(...d),u=d[0]/l,v=d[1]/l;out.push([[p[0]+u*.9,p[1]+v*.9],[p[0]-v*.4,p[1]+u*.4],[p[0]+v*.4,p[1]-u*.4]])}
+  if(!letters)return out
+  bar([-2.4,0],[letters.includes('T')?1:0,0])
+  if(letters.includes('T'))head([1,0],[1,0])
+  for(const [c,s] of [['L',-1],['R',1],['l',-1],['r',1],['U',-1]])if(letters.includes(c)){
+    if(c==='l'||c==='r'){bar([-.1,0],[.8,.55*s]);head([.8,.55*s],[1,.6*s])}
+    else if(c==='U'){bar([0,0],[.6,-.3]);bar([.6,-.3],[0,-.75]);head([-.1,-.75],[-1,0])}
+    else{bar([-.1,0],[.5,.45*s]);bar([.5,.45*s],[.5,.75*s]);head([.5,.75*s],[0,s])}
+  }
+  return out
+}
 // B957: the centres and radii of up to two junction patches a piece of road lies in (radius 0: none).
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 export function pavement(t){
@@ -185,8 +224,9 @@ export function pavement(t){
     }
   }
   // B1411: the pattern of what is laid now (road-surface.js), 0 for asphalt, pavements and markings.
-  let crossings,paving=0
+  let crossings,paving=0,tarmac
   const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
+  const under=(x,z,self,margin)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]]))(x,z,self,margin)
   // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
   const on=way=>(u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v)
   function strip(point,d,length,offset,width,h,color,ground=false,cover=bare,touch=away){
@@ -223,6 +263,16 @@ export function pavement(t){
           group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,sign,left:x0,right:x1,top:z0,bottom:z1})
         }
       }
+    }
+  }
+  // The yellow kerb line from a to b along a piece, in 2 m steps, left out wherever another carriageway's
+  // asphalt covers it (B1418): where branches fan out, each one's kerb would cut across its neighbours.
+  function kerb(point,a,b,side,way,ground,touch){
+    const n=Math.max(1,Math.ceil((b-a)/2)),step=(b-a)/n
+    for(let i=0,start=null;i<=n;i++){
+      const free=i<n&&!under(...point(a+step*(i+.5),side),way)
+      if(free&&start===null)start=a+step*i
+      if(!free&&start!==null){const e=a+step*i;strip(point,(start+e)/2,e-start+.04,side,.09,.089,0xffcf6a,ground,marking,touch);start=null}
     }
   }
   return {
@@ -293,12 +343,30 @@ export function pavement(t){
       if(width<6||!made.paved)return
       if(!made.lined)edges&=~19
       const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
-      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)strip(point,d,dash,m,.119,.092,0xfff7df,ground,marking,touch)
+      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!under(...point(d,m),way,.3))strip(point,d,dash,m,.119,.092,0xfff7df,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
         if(edges&bit<<2)strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway)
-        if(edges&bit&&b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xffcf6a,ground,marking,touch)
+        if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-.24),way,ground,touch)
       }
+    },
+    // B1418: the turn arrows of a way with turn:lanes, a few metres before the stop line at each end it is driven
+    // to (from/to as in add(): where its kerb lines stop). Left to right as OSM lists them, as the lanes lie.
+    arrows(way,from,to){
+      const made=look(way),n=lanesOf(way),total=to-from
+      if(!way.turns||way.width<6||!made.paved||total<16)return
+      const ground=on(way)
+      way.turns.forEach((list,back)=>{
+        const lanes=list?list.split('|'):[],m=lanes.length
+        if(!m||back&&way.oneway)return
+        const {p,dir}=pointAt(way.line,back?from+6:to-6),f=back?[-dir[0],-dir[1]]:dir,r=[-f[1],f[0]]
+        lanes.forEach((letters,j)=>{
+          if(!letters)return
+          const k=m===n?m-1-j:Math.round((m-1-j)*(n-1)/Math.max(1,m-1)),side=laneOffset(way,k)
+          for(const poly of arrowShape(letters))
+            area(poly.map(([a,s])=>[p[0]+f[0]*a+r[0]*(side+s),p[1]+f[1]*a+r[1]*(side+s)]),.093,0xfff7df,ground,marking)
+        })
+      })
     },
     // A fork's entry (road-joins.js): the asphalt from the stem's end out to both branches, kerb lines and
     // pavement along its outer sides, and the line between the branches, solid between opposite traffic.
@@ -316,7 +384,7 @@ export function pavement(t){
       for(const k of kerbs)along(k,(point,len,dx,dz,x,z)=>{
         // Outwards: the side away from the middle of the patch.
         const out=(dz*(mid[0]-x)-dx*(mid[1]-z))>0?-1:1
-        strip(point,len/2,len+.04,out*-.24,.09,.089,0xffcf6a,ground,marking,touch)
+        kerb(point,0,len,out*-.24,null,ground,touch) // B1418: not where a third branch's asphalt covers it
         strip(point,len/2,len+.04,out*1,2,.061,0xcabeb8,ground,walkway)
       })
       along(centre,(point,len)=>{

@@ -6,7 +6,7 @@ import {elevationCache} from './elevation.mjs'
 import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
 import {parody} from './parody.mjs'
-import {direct,traffic} from './oneway.mjs'
+import {direct,traffic,bansAt,busRuns} from './oneway.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
@@ -137,7 +137,10 @@ for(const stop of network.stops){
 }
 // B1362: each line's mode by its index, for the cabin a standing rider is clamped to.
 export const transitModes=network.routes.map(r=>r[0])
-export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes}))
+// B1418: where buses and trolleybuses keep to a bus lane, by route index.
+const busLanes={}
+network.routes.forEach((x,i)=>{if(x[0]===1||x[0]===2){const runs=busRuns(unpack(x[3]));if(runs.length)busLanes[i]=runs}})
+export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes,busLanes}))
 // Main roads, towns and outline of the whole country for the map (tools/pack-country.mjs), with the named places.
 const {query,...nation}=JSON.parse(gunzipSync(readFileSync(new URL('./country.json.gz',import.meta.url))))
 export const country=gzipSync(JSON.stringify({...nation,places:[...venues.values()].map(q=>[q.name,Math.round(q.x),Math.round(q.z)])}))
@@ -335,9 +338,10 @@ export async function data(type,i,j){
     for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){
       const entry=(u!==i||v!==j)&&archived(u,v)
       if(entry)for(const w of direct(widen((await cityTile(...entry)).ways)))
-        if(w.width>=5&&!have.has(sig(w))&&w.line.some(([a,b])=>Math.abs(a-x)<210&&Math.abs(b-z)<210)){have.add(sig(w));reach.push({line:w.line,width:w.width,oneway:w.oneway,lanes:w.lanes})}
+        if(w.width>=5&&!have.has(sig(w))&&w.line.some(([a,b])=>Math.abs(a-x)<210&&Math.abs(b-z)<210)){have.add(sig(w));reach.push({line:w.line,width:w.width,oneway:w.oneway,lanes:w.lanes,turns:w.turns,bus:w.bus})}
     }
     tile.reach=reach
+    const bans=bansAt(i,j);if(bans.length)tile.bans=bans // B1418
     tile.ways.push(...free.map(w=>({...w,line:w.line.slice()})))
     tile.places=placeTiles.get(i+','+j)||[]
     tile.areas=areasAt(i,j)

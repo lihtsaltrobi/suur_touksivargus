@@ -392,7 +392,7 @@ function* bends(t,surface){
 }
 // B1385: a build stops for a moment at every yield, so that it can be spread over many frames (assemble()).
 function* roads(t,heightAt,stolen,fallen,walls,watched){
-  const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[]]),loops=rings(t.ways)
+  const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[]],t.bans||[]),loops=rings(t.ways)
   let index=0
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;surface.rail(line)}
@@ -415,6 +415,7 @@ function* roads(t,heightAt,stolen,fallen,walls,watched){
     // Scooters stand every 45 m or so along a street, however its line is cut up.
     let along=0,nextBolt=20
     const [trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
+    surface.arrows(way,trimStart,total-trimEnd) // B1418
     for(let k=1;k<line.length;k++){
       const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
@@ -766,7 +767,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const {tile,streets,houses,oldtown,terrain:grid,cover}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas'])t[field]=tile[field]||[]
+      for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas','bans'])t[field]=tile[field]||[]
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
