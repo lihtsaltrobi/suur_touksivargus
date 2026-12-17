@@ -14,7 +14,8 @@ import {separate} from './spacing.js'
 import {stops} from './props-rules.js'
 import * as sound from './sound.js'
 import {seatOf} from './seats.js'
-import {holding} from './resume.js'
+import {holding,checkLanding} from './resume.js'
+import {freeLanding} from './resume-spot.js'
 import {G,onFrame,onKey,ask,onPrompt,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
 import {aiming,highest} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
@@ -103,6 +104,13 @@ export function move(dt){
   // B1085: a passenger put back in their seat after a reload rides on; the vehicle sits on the ground.
   if(down()||G.rescue||p.seat||!G.passenger&&holding(town,p)){p.moving=false;return}
   if(G.passenger)return carry(G.passenger,dt)
+  const spot=checkLanding(town,p,()=>freeLanding(p,town,G.solids,G.props,vehicleSolids))
+  if(spot){
+    Object.assign(p,spot)
+    G.vy=G.air=G.kick=0;G.grounded=true;G.wall=null
+    feet.reset();net.update()
+    return
+  }
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0
   // The touch stick is analog: a light push walks slower, the rim sprints.

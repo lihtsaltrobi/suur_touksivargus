@@ -51,7 +51,7 @@ export function decode(text,now=Date.now()){
 }
 
 // Browser side. Tests under ?test start at the spawn unless a page opts in with sessionStorage 'resume-test'.
-let settle=null,updating=false,hold=null
+let settle=null,updating=false,hold=null,landing=null
 const store=()=>{try{return sessionStorage}catch{return null}}
 const enabled=()=>location.search!=='?test'||store()?.getItem('resume-test')==='1'
 function reloaded(){
@@ -74,15 +74,35 @@ export function holding(town,p){
   if(age<5000&&gap>.6&&!(t&&'grid' in t&&(t.lod||age>2000)))return true
   hold=null;return false
 }
+// B1452: reaching the ground doesn't mean that all the houses have
+// arrived. Recheck new sets of walls while still at the saved spot.
+export function checkLanding(town,p,find){
+  if(!landing)return
+  if(p.room!=='city'||p.ride||p.seat||Math.hypot(p.x-landing.x,p.z-landing.z)>4){
+    landing=null;return
+  }
+  let changed=false
+  for(const t of town.tiles.values())if(t.built&&!landing.seen.has(t.solids)){
+    landing.seen.add(t.solids);changed=true
+  }
+  if(!changed)return
+  const spot=find()
+  if(spot){
+    landing.x=spot.x;landing.z=spot.z
+    return spot
+  }
+}
 export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
   try{
+    landing=hold=null
     net.spread=false
+    if(!s.spawn)landing={x:s.x,z:s.z,seen:new WeakSet()}
     if(s.spawn)Object.assign(p,spawn)
     else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold=performance.now()}
     Object.assign(stats,{health:s.health,money:s.money,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,debt:s.debt,snack:s.snack})
     w.wanted=s.wanted;w.crime=s.crime;w.fists=true;weapon.set(s.selected)
     toast(s.spawn?'Back at Industry62 · −€15':'Continuing where you left off')
-  }catch{Object.assign(p,spawn)}
+  }catch{landing=hold=null;Object.assign(p,spawn)}
 }
 // Save every 1.5 s, when the tab is hidden and when the page goes away. Riders resume on foot where they were: the
 // ride is parked through the normal shared dismount (awaited by the update button, best effort on a plain reload).
