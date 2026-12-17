@@ -5,7 +5,9 @@
 // Appearance and the home are bought elsewhere (hair.js, the home plugin).
 import {group,box,cyl,sign,dispose} from './art.js'
 import {jobs,byId,posts,tiers,fresh,revive,buy,next,wait,rested,done,waitText,payText,perkText,perkLine,effect,begin,step,status,target,ring,count,eur} from './work-rules.js'
-import {inside} from './city.js'
+import {inside,distance as lineDistance} from './city.js'
+import {hall,shopWindows} from './market-front.js'
+import {terrain} from './streets.js'
 import {toast,mapMarks} from './hud.js'
 import {ping,blip} from './sound.js'
 import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor} from './game.js'
@@ -75,13 +77,28 @@ function post(id){
   sign(g,'TÖÖ · '+byId[id].title,0,1.9,0,2.6,.36,'#152033','#ffffff',true)
   return g
 }
+function clearApproach(q){
+  const {x,z}=q,t=town.current(x,z)
+  return t?.built&&ok(x,z)&&!t.rails.some(line=>lineDistance(line,x,z)<2)&&
+    !t.ways.some(way=>lineDistance(way.line,x,z)<way.width/2+.5)
+}
+function washSpot(q){
+  const g=group(outside,q.pane.x,0,q.pane.z,hall.a)
+  // Only the streaks and sign disappear. The actual glass belongs to the hall.
+  for(let i=0;i<5;i++){
+    const stain=box(g,0xb7cdd0,(i-2)*.61,1.8+(i%2)*.38,0,.24,.68+(i%3)*.17,.025)
+    stain.rotation.z=-.42
+  }
+  sign(g,'Vitriin',0,3.28,.04,1.3,.3,'#152033','#ffffff',true)
+  return g
+}
 function build(){
   clear()
   props=run.points.map(q=>{
+    if(q.pane)return washSpot(q)
     const g=group(outside,q.x,floor(q.x,q.z),q.z)
-    if(run.id==='windows'){box(g,0x9fd8ff,0,1.4,0,1.6,1.2,.08);box(g,0x5b4636,0,.75,0,1.7,.1,.12)}
-    else{cyl(g,0x3a3f4b,0,.5,0,.05,1,.05);box(g,0x2f6fd0,0,1.1,0,.45,.35,.3)}
-    sign(g,run.id==='windows'?'Vitriin':'Postkast',0,2.3,0,1.3,.3,'#152033','#ffffff',true)
+    cyl(g,0x3a3f4b,0,.5,0,.05,1,.05);box(g,0x2f6fd0,0,1.1,0,.45,.35,.3)
+    sign(g,'Postkast',0,2.3,0,1.3,.3,'#152033','#ffffff',true)
     return g
   })
 }
@@ -91,7 +108,7 @@ function start(id){
   if(run||!posts[id])return false
   if(!rested(state,id,Date.now()))return toast(byId[id].title+' · järgmine ring '+waitText(wait(state,id,Date.now()))+' pärast'),false
   const j=byId[id],q=posts[id]
-  const points=ring(q,j.n,id==='windows'?6:18,id==='windows'?22:60,ok)
+  const points=id==='windows'?shopWindows().filter(clearApproach):ring(q,j.n,18,60,ok)
   if(points.length<j.n)return toast('Siin pole praegu tööd'),false
   run=begin(id,points);build();blip()
   const e=effect(id)
@@ -134,10 +151,17 @@ onFrame(248,dt=>{
   for(const id in posts){
     const near=p.room==='city'&&distance(posts[id])<250
     if(near&&!signs.has(id))signs.set(id,post(id))
+    if(near)signs.get(id).position.y=floor(posts[id].x,posts[id].z)
     if(!near&&signs.has(id)){dispose(signs.get(id));signs.delete(id)}
   }
   if(!run)return
   if(w.game||p.room!=='city')return stop()
+  if(run.id==='windows'){
+    const tile=town.current(hall.x,hall.z)
+    if(!tile?.built)return stop('Lahkusid turult')
+    const y=terrain(tile,hall.x,hall.z)
+    run.points.forEach((q,i)=>{q.y=floor(q.x,q.z);props[i].position.y=y})
+  }
   const had=count(run)
   run=step(run,p,dt)
   run.got.forEach((g,n)=>{if(props[n]&&g>=1)props[n].visible=false})
@@ -145,7 +169,7 @@ onFrame(248,dt=>{
   if(run.phase==='done')return finish()
   if(run.phase==='late')return stop('Aeg läbi · '+count(run)+'/'+run.points.length+' postkasti')
   const to=target(run,p)
-  if(to&&(w.destination===run.goal||!w.destination)){run.goal={x:to.x,z:to.z,label:byId[run.id].title};w.destination=run.goal}
+  if(to&&(w.destination===run.goal||!w.destination||w.destination.label===byId[run.id].where)){run.goal={x:to.x,z:to.z,label:byId[run.id].title};w.destination=run.goal}
 })
 onFrame(304,()=>{if(run&&!w.game&&!G.objective)G.objective=status(run,p)})
 testApi({tood:{

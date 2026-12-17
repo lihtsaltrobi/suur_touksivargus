@@ -3,6 +3,7 @@
 // run easier. Pure rules so node tests and other job modules (jobs.js, fares.js, care.js) can
 // import them. Tiers live in `tiers`, set by work.js from the player's saved board.
 import {project} from './projection.js'
+import {jobPost} from './market-front.js'
 
 const at=(name,lon,lat)=>{const [x,z]=project([lon,lat]);return {name,x,z}}
 // Each tier holds the full effect at that tier (not a step): secs = more time, mult = pay share,
@@ -14,13 +15,13 @@ export const jobs=[
     ups:[{name:'Navigaator',cost:90,mult:.2},{name:'Nahkistmed',cost:200,mult:.4}]},
   {id:'care',title:'Abistaja',where:'„?“ elanik tänaval',how:'E · aita hätta jäänud elanikku',pay:[5,14],cool:0,
     ups:[{name:'Esmaabikott',cost:50,tip:3},{name:'Termos teega',cost:120,tip:6}]},
-  {id:'windows',title:'Aknapesija',where:'Balti Jaama Turg',how:'Seisa iga vitriini ees, kuni see on puhas',pay:[30],cool:180,wipe:3,n:4,
+  {id:'windows',title:'Aknapesija',where:'Balti Jaama Turg · sisehoov',how:'Seisa iga vitriini ees, kuni see on puhas',pay:[30],cool:180,wipe:3,n:4,
     ups:[{name:'Kummilabidas',cost:60,wipe:1.8,mult:.1},{name:'Teleskoopvarras',cost:150,wipe:1,mult:.25}]},
   {id:'leaflets',title:'Flaierijagaja',where:'Kalamaja park',how:'Vii flaierid postkastidesse enne aja lõppu',pay:[25],cool:150,secs:70,n:5,
     ups:[{name:'Õlakott',cost:60,secs:25},{name:'Rulluisud',cost:150,secs:50,mult:.2}]},
 ]
 export const byId=Object.fromEntries(jobs.map(j=>[j.id,j]))
-export const posts={windows:at('Balti Jaama Turg',24.7369,59.4405),leaflets:at('Kalamaja park',24.7392,59.4434)}
+export const posts={windows:{name:byId.windows.where,...jobPost},leaflets:at('Kalamaja park',24.7392,59.4434)}
 export const tiers={} // the live player's tiers, read by the job modules
 export const tierOf=id=>tiers[id]|0
 
@@ -82,6 +83,7 @@ export function courierJob(job,tier=tierOf('courier')){
 // seconds; leaflets: touch each mailbox before the clock runs out.
 export const reach=2.2
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const washing=(pt,q)=>gap(pt,q)<=reach&&(!pt.pane||(!q.ride&&!q.seat&&!q.moving&&Math.abs(q.y-pt.y)<=1.1))
 export function begin(id,points,tier=tierOf(id)){
   const e=effect(id,tier)
   return {id,tier,points,got:points.map(()=>0),wipe:e.wipe,left:byId[id].secs?e.secs:0,pay:payFor(id,byId[id].pay[0],tier),phase:'go'}
@@ -90,7 +92,7 @@ export function step(r,q,dt){
   if(r.phase!=='go')return r
   const got=r.got.slice()
   r.points.forEach((pt,n)=>{
-    if(got[n]>=1||gap(pt,q)>reach)return
+    if(got[n]>=1||(r.id==='windows'?!washing(pt,q):gap(pt,q)>reach))return
     got[n]=r.id==='windows'?Math.min(1,got[n]+dt/r.wipe):1
   })
   const left=r.left?r.left-dt:0
@@ -104,7 +106,7 @@ export function target(r,q){
 }
 export function status(r,q){
   const j=byId[r.id],t=target(r,q),far=t?Math.round(gap(t,q)):0
-  const near=r.id==='windows'&&t&&far<=reach?' · pesen '+Math.round(r.got[r.points.indexOf(t)]*100)+'%':''
+  const near=r.id==='windows'&&t&&washing(t,q)?' · pesen '+Math.round(r.got[r.points.indexOf(t)]*100)+'%':''
   const clock=r.left?' · '+Math.max(0,Math.ceil(r.left))+' s':r.id==='windows'?' · '+r.wipe+' s/aken':''
   return j.title+' · '+count(r)+'/'+r.points.length+(t?' · '+far+' m':'')+near+clock+' · '+eur(r.pay)+perkLine(r.id,r.tier)+' · X loobu'
 }

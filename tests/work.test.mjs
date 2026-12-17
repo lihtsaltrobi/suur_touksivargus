@@ -3,6 +3,25 @@ import assert from 'node:assert/strict'
 import {jobs,byId,tiers,effect,payFor,payText,perkLine,fresh,revive,buy,next,wait,rested,done,courierJob,begin,step,count,status,ring} from '../public/work-rules.js'
 import {routeFor} from '../public/jobs.js'
 import {reward} from '../public/care-rules.js'
+import {hall,front,jobPost,shopWindows} from '../public/market-front.js'
+
+test('market cleaning uses four different glazed bays and reachable ground positions',()=>{
+  const points=shopWindows().map(q=>({...q,y:2}))
+  assert.equal(points.length,byId.windows.n)
+  assert.ok(hall.local(jobPost.x,jobPost.z).z>front.z)
+  let r=begin('windows',points)
+  for(const [i,q] of points.entries()){
+    const pane=hall.local(q.pane.x,q.pane.z),stand=hall.local(q.x,q.z)
+    assert.ok(Math.abs(pane.z-front.z-.17)<1e-6&&Math.abs(pane.x-front.x)<front.width/2)
+    assert.ok(Math.abs(pane.x-stand.x)<1e-6&&stand.z>pane.z+1)
+    for(const blocked of [{moving:true},{ride:'Car'},{seat:1},{y:10}]){
+      assert.equal(count(step(r,{...q,...blocked},4)),i)
+    }
+    r=step(r,q,3)
+    assert.equal(count(r),i+1)
+  }
+  assert.equal(r.phase,'done')
+})
 
 test('4–6 jobs at different places, each with pay, cooldown and two upgrade tiers',()=>{
   assert.ok(jobs.length>=4&&jobs.length<=6)

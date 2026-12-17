@@ -1,12 +1,13 @@
 import {group,box,cyl,orb,sign,ink,white,yellow} from './art.js'
 import {terrain} from './streets.js'
+import {hall,front} from './market-front.js'
 
 // Balti jaam, its market and the Kopli tram stop, built by hand after the real
 // place. Each frame is a site origin and heading fitted to the OpenStreetMap
 // footprints: local x runs along the building, local z across it.
 export const frames={
   jaam:{x:157,z:-166,a:.5795}, // Station building, x along the tracks to the buffers, z to Toompuiestee
-  turg:{x:57,z:-297,a:-.53}, // Market hall, x towards the station, z away from Kopli
+  turg:hall, // Market hall, x towards the station, z away from Kopli
   aida:{x:-17,z:-346,a:.093}, // Old limestone storehouse wing along Kopli
   tram:{x:217,z:-292.5,a:.087}, // Kopli tram stop
   tell:{x:-100,z:-224,a:0} // Telliskivi creative city sign on Reisijate
@@ -232,9 +233,9 @@ function market(t){
     }
     for(const x of [-21,19])box(f,dolo,x,3.5,.2,1.4,9,.4)
     // The courtyard side: wooden posts under the roof edge and shopfronts.
-    const s=face(g,-17,47,0)
-    for(let x=-50;x<=52;x+=6.5)box(s,wood,x,3.75,.4,.5,7.5,.5)
-    box(s,glass,0,2.2,.08,100,3.4,.1)
+    const s=face(g,front.x,front.z,0)
+    for(let x=-front.width/2;x<=front.width/2;x+=front.bay)box(s,wood,x,3.75,.4,.5,7.5,.5)
+    box(s,glass,0,2.2,.08,front.width,3.4,.1)
     sign(g,'BALTI JAAMA TURG',60.35,5.7,-4.25,15,1.7,'#2d3138','#f3eee3').rotation.y=Math.PI/2
     sign(g,'TURG',7,6.3,-35.4,8,1.6,'#2d3138','#f3eee3').rotation.y=Math.PI
     bays.forEach(([z,x0,x1])=>rect(t,'turg',(x0+x1)/2,z,x1-x0,20.5,y+E))
