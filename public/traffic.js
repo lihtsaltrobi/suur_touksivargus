@@ -201,14 +201,52 @@ export function laneMarks(way){
   if(way.oneway)return Array.from({length:n-1},(_,i)=>(i+1-n/2)*Math.min(3.4,w/n))
   return Array.from({length:2*n-1},(_,i)=>(i+1-n)*w/2/n)
 }
-// A walker keeps to one pavement and simply turns around at both ends.
+// Where a walker can keep beside a leg, best first: its own pavement, closer to the kerb, then the other
+// pavement. On a path it may also use the middle.
+function lanesFor({width},extra,last){
+  const far=width/2+.65+extra,list=width<4?[far,far*.6,0]:[far,far+.9,width/2+.15,width/2-.5]
+  const own=list.map(s=>-s),other=list.map(s=>s)
+  return last>0?[...other,...own]:[...own,...other]
+}
+// How far from p towards q the way is free, in metres.
+function freeFor(p,q,hit){
+  const len=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(len/.5))
+  for(let i=0;i<=n;i++)if(hit(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n))return i?len*(i-1)/n:-1
+  return len
+}
+const open=(points,hit)=>points.every((p,i)=>!i||freeFor(points[i-1],p,hit)>=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])-1e-9)
+// A walker keeps to the pavements and simply turns around at both ends. hit(x,z) tells where a wall
+// stands (B1010): the walker changes side or goes round by the junction, and turns back where nothing
+// is free. null when there is no room to walk at all.
 // extra moves the path further from the road, for animals near the walls.
-export function walkerPath(legs,extra=0){
-  const side=leg=>-(leg.width/2+.65+extra),points=[]
-  for(const leg of legs)points.push(beside(leg,0,side(leg)),beside(leg,leg.len,side(leg)))
-  for(const leg of legs.map(reverse).reverse())points.push(beside(leg,0,-side(leg)),beside(leg,leg.len,-side(leg)))
-  points.push(points[0])
-  return points
+export function walkerPath(legs,extra=0,hit=()=>false){
+  const out=[];let last=-1,length=0
+  for(const leg of legs){
+    const at=out.at(-1),lanes=lanesFor(leg,extra,last)
+    const ways=lanes.flatMap(s=>{
+      const a=beside(leg,0,s),b=beside(leg,leg.len,s)
+      if(!at)return [{s,a,b,via:[]}]
+      const via=[[],[leg.from]].find(v=>open([at,...v,a],hit))
+      return via?[{s,a,b,via}]:[]
+    })
+    const whole=ways.find(o=>open([o.a,o.b],hit))
+    if(whole){out.push(...whole.via,whole.a,whole.b);last=whole.s;length+=leg.len;continue}
+    // As far as the wall, and from there back again. A trip may also start beyond a wall.
+    let best=null
+    for(const o of ways){
+      const go=freeFor(o.a,o.b,hit)-.6
+      if(go>(best?.go??2.5))best={go,points:[...o.via,o.a,beside(leg,go,o.s)]}
+    }
+    if(!at)for(const o of ways){
+      const go=freeFor(o.b,o.a,hit)-.6
+      if(go>(best?.go??2.5)+(best?.on?0:1))best={go,on:true,s:o.s,points:[beside(leg,leg.len-go,o.s),o.b]}
+    }
+    if(best){out.push(...best.points);length+=best.go}
+    if(!best?.on)break
+    last=best.s
+  }
+  if(length<2.5)return null
+  return [...out,...out.slice(0,-1).reverse()]
 }
 
 // Where something is on a closed path at a time, with the heading eased

@@ -6,6 +6,7 @@ import {group,person,sign,cyl,orb,dispose} from './art.js'
 import {capacity,sit} from './seats.js'
 import {tartu,canPick,arrived,tip,goalFor,roadside,freeSeat,left,hitchOf} from './hitch-rules.js'
 import {toast} from './hud.js'
+import {inside} from './city.js'
 import {G,onFrame,onPrompt,ask,testApi,deed,p,w,net,town,scene,stats,outside,distance} from './game.js'
 
 const every=18,wait=150
@@ -68,7 +69,10 @@ onPrompt(75,()=>{
 })
 onFrame(245,dt=>{
   for(const l of leaving){
-    l.t+=dt;l.o.position.x+=l.dx*1.3*dt;l.o.position.z+=l.dz*1.3*dt
+    l.t+=dt
+    // Not through a wall (B1010).
+    const x=l.o.position.x+l.dx*1.3*dt,z=l.o.position.z+l.dz*1.3*dt
+    if(!G.walls.some(b=>inside(b,x,z)&&b.h>l.o.position.y+.9)){l.o.position.x=x;l.o.position.z=z}
     l.o.userData.animate?.(l.t,true,false,false)
     if(l.t>4)dispose(l.o)
   }

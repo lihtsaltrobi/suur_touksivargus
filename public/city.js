@@ -351,7 +351,7 @@ function bends(t,surface){
   }
   return trims
 }
-function roads(t,heightAt,stolen,fallen){
+function roads(t,heightAt,stolen,fallen,walls){
   const surface=pavement(t),sites=[],streets=network(t.ways),loops=rings(t.ways)
   let index=0
   for(const line of t.rails)surface.rail(line)
@@ -426,19 +426,24 @@ function roads(t,heightAt,stolen,fallen){
           const offset=index++*29,speed=walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
-          const path=walk?sampler(walkerPath(legs),speed):drive(streets,home,[x,z],seed,e=>e.width>=5,320,speed)
+          let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=5,320,speed),planned=-1
           let held=0,last=null,honkAt=0,aside=0,lane=null,seen=0
           const calm=patience(5+Math.abs(seed)%7)
           const rec=walk&&t.walkers.at(-1)
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
-          if(walk)Object.assign(rec,{route:time=>path.at(time-held+offset/speed),offset,speed})
+          if(walk)Object.assign(rec,{route:time=>path?path.at(time-held+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
+          // B1010: the way round the houses, planned again when the houses around have changed.
+          const plan=()=>{planned=walls.version;const way=walkerPath(legs,0,walls.along(legs));path=way&&sampler(way,speed)}
+          if(walk)actor.visible=false
           t.traffic.push((time,px,pz,obstacles,horn)=>{
             if(car.pursuit||car.stolen)return
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
               if(time<fallen.get(id)){actor.visible=false;return}
-              fallen.delete(id);actor.visible=true
+              fallen.delete(id);actor.visible=!!path
             }
+            if(walk&&planned!==walls.version&&!rec.talking&&walls.turn()){plan();actor.visible=!!path}
+            if(!path){actor.position.set(5e5,-60,0);return} // no room to walk here
             // A walker waits while a player stands in its way, then carries on.
             // Not while a conversation holds it: talk.js places it then.
             if(walk&&!rec.talking&&last!==null&&px!==undefined){
@@ -486,11 +491,17 @@ function roads(t,heightAt,stolen,fallen){
           // Every other walker shares its pavement with an animal closer to the walls.
           if(walk&&seed%2===0){
             const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
-            const trail=sampler(walkerPath(legs,1.1),pace)
+            let trail=null,known=-1
+            pet.visible=false
             // A petted animal stops until `until` and wriggles instead of walking.
             const friend={actor:pet,kind,until:0,held:0,last:null}
             t.animals.push(friend)
             t.traffic.push(time=>{
+              if(known!==walls.version&&walls.turn()){
+                known=walls.version;const hit=walls.along(legs),way=walkerPath(legs,1.1,hit)||walkerPath(legs,.2,hit)
+                trail=way&&sampler(way,pace);pet.visible=!!trail
+              }
+              if(!trail){pet.position.set(5e5,-60,0);return}
               if(friend.last!==null&&time<friend.until)friend.held+=time-friend.last
               friend.last=time
               const clock=time-friend.held
@@ -540,6 +551,24 @@ export function city(root,plugins){
   const tiles=new Map()
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
   const heightAt=(x,z)=>current(x,z)?.height(x,z)||0
+  // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
+  // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
+  const walls={version:0,left:0,turn:()=>walls.left-->0,along(legs){
+    let [minX,maxX,minZ,maxZ]=[Infinity,-Infinity,Infinity,-Infinity]
+    for(const {from,to,width} of legs)for(const [x,z] of [from,to]){
+      const r=width/2+4;minX=Math.min(minX,x-r);maxX=Math.max(maxX,x+r);minZ=Math.min(minZ,z-r);maxZ=Math.max(maxZ,z+r)
+    }
+    const near=[]
+    for(const t of tiles.values())for(const b of t.solids){
+      if(b.key)continue
+      if(b.line?b.minX>maxX||b.maxX<minX||b.minZ>maxZ||b.maxZ<minZ:Math.max(b.w,b.d)<1.5||b.x-b.w-b.d>maxX||b.x+b.w+b.d<minX||b.z-b.w-b.d>maxZ||b.z+b.w+b.d<minZ)continue
+      near.push(b)
+    }
+    return (x,z)=>near.some(b=>{
+      if(!inside(b,x,z,.35))return false
+      const y=heightAt(x,z);return b.h>y+.9&&!(b.base>y+2)
+    })
+  }}
   function rebuild(t){
     const start=performance.now()
     if(t.g){dispose(t.g);dispose(t.dynamic)}
@@ -572,8 +601,8 @@ export function city(root,plugins){
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
-    roads(t,heightAt,stolen,fallen);t.faces.finish(t.g);delete t.faces;batch(t.g)
-    t.built=performance.now();t.buildMs=t.built-start
+    roads(t,heightAt,stolen,fallen,walls);t.faces.finish(t.g);delete t.faces;batch(t.g)
+    t.built=performance.now();t.buildMs=t.built-start;walls.version++
   }
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
@@ -673,7 +702,7 @@ export function city(root,plugins){
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
         if(!current((u+i)*300,(v+j)*300))load(u+i,v+j)
       }
-      const obstacles=players.slice()
+      const obstacles=players.slice();walls.left=4
       for(const t of tiles.values()){
         for(const {actor} of t.walkers)obstacles.push(actor.position)
         for(const {actor,stolen} of t.cars)if(!stolen)obstacles.push({...actor.position,a:actor.rotation.y,ride:true,flow:true})
