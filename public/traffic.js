@@ -31,15 +31,15 @@ const unit=(a,b)=>{
   return {len,dx:(b[0]-a[0])/len,dz:(b[1]-a[1])/len}
 }
 
-// Street segments joined wherever two polylines share a vertex.
+// Street segments joined wherever two polylines share a vertex. far: a street past the tile, for routes only.
 export function network(ways){
   const nodes=new Map()
   const join=(k,edge)=>{if(!nodes.has(k))nodes.set(k,[]);nodes.get(k).push(edge)}
-  for(const {line,width,oneway,lanes} of ways){
+  for(const {line,width,oneway,lanes,far} of ways){
     for(let i=1;i<line.length;i++){
       const a=line[i-1],b=line[i],len=Math.hypot(b[0]-a[0],b[1]-a[1])
       if(len<.1)continue
-      const edge={a,b,width,len,oneway:!!oneway,lanes:lanes||0}
+      const edge={a,b,width,len,oneway:!!oneway,lanes:lanes||0,far:!!far}
       join(key(a),edge);join(key(b),edge)
     }
   }
@@ -134,27 +134,66 @@ export function laneOffset(leg,pick){
 }
 // The way a car may leave a junction: any two-way street, or a one-way street from its start.
 const legal=at=>e=>!e.oneway||key(e.a)===at
-// The shortest legal way back from the end of a trip to its start. Where the map data ends, or a divided
-// road splits, a car may cross to the other carriageway close by (a link).
-function wayHome(nodes,end,start,fit,limit){
-  const goal=key(start),best=new Map([[key(end),0]]),from=new Map(),open=new Map([[key(end),end]])
+// Turn rules where carriageways meet: a car may not turn back sharper than about 135°, neither from the
+// edge it came on nor from the way it was heading up to 60 m back (`ref`). That stops a turn from one
+// carriageway of a split into the other, back into its own turn lane, and a U-turn made of two left turns
+// over a short link inside a junction. Only where nothing else leaves (a dead end of the data) may it turn back.
+const farEnd=(e,at)=>key(e.a)===at?e.b:e.a,BACK=60
+const dirOf=(a,b)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]}
+// Where an edge leads: 20 m on along the street, through nodes that only join two pieces of it.
+function ahead(nodes,at,e){
+  let q=farEnd(e,at),run=e.len,edge=e,k=at
+  while(run<20){
+    const list=(nodes?.get(key(q))||[]).filter(x=>x.width>=4)
+    if(list.length!==2)break
+    const next=list.find(x=>x!==edge);if(!next)break
+    k=key(q);q=farEnd(next,k);run+=next.len;edge=next
+  }
+  return q
+}
+export function sane(from,at,edges,refs=[],nodes=null){
+  if(!from)return edges
+  const p=at.split(',').map(Number),din=dirOf(from,p)
+  const back=(d,e,far=false)=>{const o=dirOf(p,far?ahead(nodes,at,e):farEnd(e,at));return d[0]*o[0]+d[1]*o[1]<=-.7}
+  const ok=edges.filter(e=>!back(din,e)&&!refs.some(r=>r&&(back(r,e)||back(r,e,true))))
+  if(ok.length)return ok
+  // Nothing but turning back on the way the car came: the street goes on that way. At a dead end, back.
+  const plain=edges.filter(e=>!back(din,e))
+  return plain.length?plain:edges
+}
+// The reference headings after driving from a to b: the one at the start of this stretch of BACK metres
+// and of the stretch before, so a turn back is caught even where a new stretch starts in the middle of it.
+export function heading([ref,run,older],a,b){
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1])
+  return !ref||run+len>BACK?[dirOf(a,b),len,ref]:[ref,run+len,older]
+}
+// The search runs over (node, where the car came from), so the turn rule holds at every junction on it.
+function wayHome(nodes,end,start,fit,limit,came=null,ref=[null,0,null],links=true){
+  const angle=d=>d?Math.round(Math.atan2(d[0],d[1])*4/Math.PI):'',bin=r=>angle(r[0])+'/'+angle(r[2]),goal=key(start)
+  const s0=key(end)+'|'+(came?key(came):'')+'|'+bin(ref),best=new Map([[s0,0]]),from=new Map(),open=new Map([[s0,[end,came,ref]]])
   while(open.size){
-    let at,low=Infinity
-    for(const k of open.keys())if(best.get(k)<low){low=best.get(k);at=k}
+    let state,low=Infinity
+    for(const k of open.keys())if(best.get(k)<low){low=best.get(k);state=k}
     if(low>limit)return null
+    const [p,prev,r]=open.get(state),at=key(p);open.delete(state)
     if(at===goal){
       const legs=[]
-      for(let k=goal;from.has(k);k=from.get(k).at)legs.unshift(from.get(k).leg)
+      for(let k=state;from.has(k);k=from.get(k).state)legs.unshift(from.get(k).leg)
       return legs
     }
-    const p=open.get(at);open.delete(at)
-    const reach=(q,cost,leg)=>{const k=key(q);if(low+cost<(best.get(k)??Infinity)){best.set(k,low+cost);from.set(k,{at,leg});open.set(k,q)}}
-    const out=(nodes.get(at)||[]).filter(e=>fit(e)&&legal(at)(e))
+    const reach=(q,cost,leg,back=p)=>{
+      const h=back?heading(r,p,q):[null,0,null],k=key(q)+'|'+(back?key(back):'')+'|'+bin(h)
+      if(low+cost<(best.get(k)??Infinity)){best.set(k,low+cost);from.set(k,{state,leg});open.set(k,[q,back,h])}
+    }
+    const exits=(nodes.get(at)||[]).filter(e=>fit(e)&&legal(at)(e)),out=sane(prev,at,exits,[r[0],r[2]],nodes)
     for(const e of out){const q=key(e.a)===at?e.b:e.a;reach(q,e.len,{from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes})}
-    if(!out.length)for(const [k,edges] of nodes){
+    // A link only where the data really ends: never across a junction, nor where only the streets past
+    // the tile (far) seem to end.
+    const here=nodes.get(at)||[]
+    if(!exits.length&&links&&here.length<3&&!here.every(e=>e.far))for(const [k,edges] of nodes){
       if(k===at||!edges.some(e=>fit(e)&&e.oneway&&key(e.a)===k))continue
       const q=edges.find(e=>e.oneway&&key(e.a)===k).a,d=Math.hypot(q[0]-p[0],q[1]-p[1])
-      if(d<32)reach(q,d*3,{from:p,to:q,len:d,link:true})
+      if(d<32)reach(q,d*3,{from:p,to:q,len:d,link:true},null)
     }
   }
   return null
@@ -164,12 +203,12 @@ export function outward(nodes,first,from,seed,fit,maxLength){
   const start=key(from)===key(first.a)?first.a:first.b
   const step=(e,at)=>{const back=key(e.a)!==key(at);return {from:at,to:back?e.a:e.b,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes}}
   const legs=[step(first,start)]
-  let edge=first,total=first.len
+  let edge=first,total=first.len,ref=heading([null,0,null],legs[0].from,legs[0].to)
   while(total<maxLength){
-    const at=legs.at(-1).to,options=(nodes.get(key(at))||[]).filter(e=>e!==edge&&fit(e)&&legal(key(at))(e))
+    const at=legs.at(-1).to,options=sane(legs.at(-1).from,key(at),(nodes.get(key(at))||[]).filter(e=>e!==edge&&fit(e)&&legal(key(at))(e)),[ref[0],ref[2]],nodes)
     if(!options.length)break
     edge=options[(seed+legs.length*31)%options.length]
-    legs.push(step(edge,at));total+=edge.len
+    legs.push(step(edge,at));total+=edge.len;ref=heading(ref,at,legs.at(-1).to)
   }
   return legs
 }
@@ -177,9 +216,10 @@ export function outward(nodes,first,from,seed,fit,maxLength){
 // null when the map has no way home.
 export function circuit(nodes,legs,fit){
   const start=legs[0].from
-  // Too deep into one-way streets: try again from an earlier junction.
-  for(let n=legs.length;n>0;n=n>6?n-3:n-1){
-    const home=wayHome(nodes,legs[n-1].to,start,fit,1500)
+  // Too deep into one-way streets: try again from an earlier junction. A way home without a link (a U-turn
+  // across to the other carriageway where the data ends) is better, even from further back.
+  for(const links of [false,true])for(let n=legs.length;n>0;n=n>6?n-3:n-1){
+    const home=wayHome(nodes,legs[n-1].to,start,fit,1500,legs[n-1].from,undefined,links)
     if(home)return [...legs.slice(0,n),...home]
   }
   return null
@@ -193,7 +233,7 @@ export function ring(nodes,legs,fit,limit=900){
     if((nodes.get(key(legs[n-1].to))||[]).filter(fit).length<3)continue
     tries++
     const used=new Set(legs.slice(0,n).map(l=>edgeBetween(nodes,l.from,l.to)))
-    const home=wayHome(nodes,legs[n-1].to,start,e=>fit(e)&&!used.has(e),limit)
+    const home=wayHome(nodes,legs[n-1].to,start,e=>fit(e)&&!used.has(e),limit,legs[n-1].from)
     if(home?.length&&!home.some(l=>l.link))return [...legs.slice(0,n),...home]
   }
   return null

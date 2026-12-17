@@ -261,6 +261,15 @@ export async function data(type,i,j){
     const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
     const free=tile.ways.length?cell.filter(w=>uncovered(w.line,tile.ways,x,z)):cell
     if(tile.ways.length)direct(widen(tile.ways))
+    // Car streets of the tiles around that come within 60 m, for the traffic network only: where a junction
+    // straddles the seam, cars planned on this tile then find the way on instead of a dead end.
+    const sig=w=>w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),have=new Set(tile.ways.map(sig)),reach=[]
+    for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){
+      const entry=(u!==i||v!==j)&&archived(u,v)
+      if(entry)for(const w of direct(widen((await cityTile(...entry)).ways)))
+        if(w.width>=5&&!have.has(sig(w))&&w.line.some(([a,b])=>Math.abs(a-x)<210&&Math.abs(b-z)<210)){have.add(sig(w));reach.push({line:w.line,width:w.width,oneway:w.oneway,lanes:w.lanes})}
+    }
+    tile.reach=reach
     tile.ways.push(...free.map(w=>({...w,line:w.line.slice()})))
     tile.places=placeTiles.get(i+','+j)||[]
     tile.areas=areasAt(i,j)

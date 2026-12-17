@@ -165,26 +165,33 @@ export function edges(way,s){
 // MEDIAN. Up to TOUCH they make one surface; up to MEDIAN a median lies between them, nobody's pavement.
 export const TOUCH=2.5,MEDIAN=14
 export function besides(ways,step=2){
-  const roads=ways.filter(w=>w.width>=5&&w.line?.length>1),grid=new Map(),C=25,cells=new Map(),medians=[]
+  const roads=ways.filter(w=>w.width>=5&&w.line?.length>1),grid=new Map(),C=25,medians=[]
   const put=(m,k,v)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(v)}
+  // Number cell keys and one record per piece: this runs once per tile build and must stay a few ms.
   for(const w of roads)for(let k=1;k<w.line.length;k++){
-    const [x,z]=w.line[k-1],[u,v]=w.line[k]
+    const [x,z]=w.line[k-1],[u,v]=w.line[k],ux=u-x,uz=v-z,len=Math.hypot(ux,uz)
+    if(len<.5)continue
+    const seg={o:w,x,z,ux,uz,len}
     for(let i=Math.floor(Math.min(x,u)/C);i<=Math.floor(Math.max(x,u)/C);i++)
-      for(let j=Math.floor(Math.min(z,v)/C);j<=Math.floor(Math.max(z,v)/C);j++)put(grid,i+','+j,[w,k])
+      for(let j=Math.floor(Math.min(z,v)/C);j<=Math.floor(Math.max(z,v)/C);j++)put(grid,i*4096+j,seg)
+  }
+  // The pieces of other carriageways near and parallel to piece k of w, found once for all its samples.
+  const along=(w,k)=>{
+    const [x,z]=w.line[k-1],[u,v]=w.line[k],len=Math.hypot(u-x,v-z)||1,dx=(u-x)/len,dz=(v-z)/len,found=new Set()
+    for(let i=Math.floor(Math.min(x,u)/C)-1;i<=Math.floor(Math.max(x,u)/C)+1;i++)
+      for(let j=Math.floor(Math.min(z,v)/C)-1;j<=Math.floor(Math.max(z,v)/C)+1;j++)
+        for(const g of grid.get(i*4096+j)||[])if(g.o!==w&&Math.abs((g.ux*dx+g.uz*dz)/g.len)>=.94)found.add(g)
+    return [...found]
   }
   for(const w of roads){
     const n=Math.floor(lengthOf(w.line)/step)+1,r=new Float32Array(n).fill(Infinity),l=new Float32Array(n).fill(Infinity),pts=[]
-    let k=1,s0=0
+    let k=1,s0=0,near=along(w,1)
     for(let i=0;i<n;i++){
       const s=i*step
-      while(k<w.line.length-1&&s>s0+Math.hypot(w.line[k][0]-w.line[k-1][0],w.line[k][1]-w.line[k-1][1])){s0+=Math.hypot(w.line[k][0]-w.line[k-1][0],w.line[k][1]-w.line[k-1][1]);k++}
-      const {p,dir}=pointAt([w.line[k-1],w.line[k]],s-s0),nl=[dir[1],-dir[0]],seen=new Set()
+      while(k<w.line.length-1&&s>s0+Math.hypot(w.line[k][0]-w.line[k-1][0],w.line[k][1]-w.line[k-1][1])){s0+=Math.hypot(w.line[k][0]-w.line[k-1][0],w.line[k][1]-w.line[k-1][1]);k++;near=along(w,k)}
+      const {p,dir}=pointAt([w.line[k-1],w.line[k]],s-s0),nl=[dir[1],-dir[0]]
       pts.push([p,nl])
-      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const [o,m] of grid.get((Math.floor(p[0]/C)+a)+','+(Math.floor(p[1]/C)+b))||[]){
-        if(o===w||seen.has(o.line[m]))continue
-        seen.add(o.line[m])
-        const [x,z]=o.line[m-1],ux=o.line[m][0]-x,uz=o.line[m][1]-z,len=Math.hypot(ux,uz)
-        if(len<.5||Math.abs((ux*dir[0]+uz*dir[1])/len)<.94)continue
+      for(const {o,x,z,ux,uz,len} of near){
         const t=((p[0]-x)*ux+(p[1]-z)*uz)/len/len
         if(t<0||t>1)continue
         const lat=(x+ux*t-p[0])*nl[0]+(z+uz*t-p[1])*nl[1],gap=Math.abs(lat)-w.width/2-o.width/2
@@ -228,7 +235,12 @@ export function inPolygon(poly,x,z){
 export const onIsland=(list,x,z)=>(list||[]).some(f=>f.island&&inPolygon(f.island,x,z))
 
 export function joinWays(ways){
-  if(!Array.isArray(ways))return {ways,forks:[],medians:null}
+  const j=pushApart(ways)
+  return {...j,medians:Array.isArray(ways)?besides(j.ways):null}
+}
+// The forks part of joinWays(), so a tile build can end a frame before besides().
+export function pushApart(ways){
+  if(!Array.isArray(ways))return {ways,forks:[]}
   const out=ways.map(w=>w?.line?{...w,line:w.line.slice()}:w)
   const found=forks(out).filter(f=>f.type!=='other'),fixed=shared(out),done=[]
   for(const f of found){
@@ -290,5 +302,5 @@ export function joinWays(ways){
   const uses=new Map(),id=(f,w)=>f.key+'|'+out.indexOf(w)
   for(const f of done)for(const w of [f.a.way,f.b.way])uses.set(id(f,w),(uses.get(id(f,w))||0)+1)
   for(const f of done)f.kerbs=f.kerbs.filter((k,i)=>uses.get(id(f,[f.a.way,f.b.way][i]))<2)
-  return {ways:out,forks:done,medians:besides(out)}
+  return {ways:out,forks:done}
 }

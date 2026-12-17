@@ -2,7 +2,7 @@ import {stepNpc,poseDue} from './npc-motion.js'
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
-import {joinWays,edges,fills,onIsland,inMedian} from './road-joins.js'
+import {pushApart,besides,edges,fills,onIsland,inMedian} from './road-joins.js'
 import {nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,road,pavement,datum} from './streets.js'
@@ -352,7 +352,7 @@ function* bends(t,surface){
 }
 // B1385: a build stops for a moment at every yield, so that it can be spread over many frames (assemble()).
 function* roads(t,heightAt,stolen,fallen,walls){
-  const surface=pavement(t),sites=[],streets=network(t.ways),loops=rings(t.ways)
+  const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[]]),loops=rings(t.ways)
   let index=0
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;surface.rail(line)}
@@ -642,9 +642,11 @@ export function city(root,plugins,warm=()=>()=>true){
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
-      if(!t.osm){t.ways=smoothWays(tile.ways);t.forks=null} // B1037: rounded street bends
+      // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
+      // shared nodes put and the traffic network runs on across the seam.
+      if(!t.osm)t.unjoined={ways:smoothWays([...tile.ways,...tile.reach||[]]),n:tile.ways.length}
     }
-    if(streets?.ways?.length){t.ways=smoothWays(streets.ways);t.forks=null;t.osm=true}
+    if(streets?.ways?.length){t.unjoined={ways:smoothWays(streets.ways),n:Infinity};t.osm=true}
     if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
@@ -662,9 +664,15 @@ export function city(root,plugins,warm=()=>()=>true){
       }
     }
     yield
-    // B1417: forks pushed apart and carriageways side by side found (road-joins.js), a frame of its own.
-    // Not done yet (forks null) also after a dropped build, so a rebuild joins what was smoothed.
-    if(!t.forks){({ways:t.ways,forks:t.forks,medians:t.medians}=joinWays(t.ways));yield}
+    // B1417: forks pushed apart and carriageways side by side found (road-joins.js), each in a frame of its own.
+    // Kept as unjoined until done, so a dropped build still joins them when it starts again.
+    if(t.unjoined){
+      const {ways,n}=t.unjoined,j=pushApart(ways)
+      yield
+      const medians=besides(j.ways)
+      t.ways=j.ways.slice(0,n);t.reach=j.ways.slice(n).map(w=>({...w,far:true}));t.forks=j.forks;t.medians=medians
+      delete t.unjoined;yield
+    }
     t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
     t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
     // A tile with a measured crossing gets a finer ground, so its cut and embankment show.
