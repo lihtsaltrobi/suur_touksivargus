@@ -8,9 +8,12 @@ import * as names from '../public/parody-names.js'
 import {banks} from '../public/bank-rules.js'
 import {stops} from '../public/rail.js'
 import {jetty} from '../public/fish-rules.js'
+import {frames,local} from '../public/balta.js'
+import {spot} from '../public/busker-rules.js'
+import {stands} from '../public/shop-looks.js'
 
-test('four businesses with menus that make sense',()=>{
-  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma'])
+test('businesses with menus that make sense',()=>{
+  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma','kunn','putka'])
   for(const s of shops){
     assert.ok(s.menu.length>=3&&new Set(s.menu.map(i=>i.id)).size===s.menu.length,s.name)
     for(const i of s.menu){
@@ -30,6 +33,16 @@ test('the shops stand where the row asks for them',()=>{
   assert.ok(Math.hypot(shopOf('purks').x-balti.x,shopOf('purks').z-balti.z)<160,'Purksikunn by Balti jaam')
   assert.ok(Math.hypot(shopOf('part').x-jetty.x,shopOf('part').z-jetty.z)<15,'Pardiburger at Šnelli tiik')
   assert.ok(shopOf('kribu').z<-380,'Kribu-Krabu north of the railway, in Kalamaja')
+})
+test('B1067: a burger restaurant and a pasty hut at Balti jaam, off the ways people walk',()=>{
+  const [kunn,putka]=['kunn','putka'].map(shopOf),at=s=>local(frames.jaam,s.x,s.z)
+  // The restaurant's front is on the long wall of the station's wing, the hut in the yard before it.
+  const [u,v]=at(kunn);assert.ok(u>39&&u<57&&v>-.8&&v<1,'on the wing');assert.ok(kunn.hung)
+  assert.ok(Math.hypot(kunn.x-putka.x,kunn.z-putka.z)>9,'two separate places')
+  for(const s of [kunn,putka])assert.ok(Math.hypot(s.x-spot.x,s.z-spot.z)>20,s.name+' leaves the accordion player alone')
+  assert.ok(stands[putka.stand]);assert.notEqual(kunn.wall,putka.wall)
+  // No dish is sold in two places under one name.
+  const dishes=shops.flatMap(s=>s.menu.map(i=>i.name));assert.equal(new Set(dishes).size,dishes.length)
 })
 test('buying pays once, heals up to 100 and reports boost and stock',()=>{
   const s=shopOf('purks'),stats={money:10,health:80}

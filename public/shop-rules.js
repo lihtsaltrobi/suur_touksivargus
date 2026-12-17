@@ -3,14 +3,19 @@
 // the Pardiburger kiosk on the north shore of Šnelli tiik. Pure rules: places, menus, buying.
 import {shops as names} from './parody-names.js'
 import {frame} from './venues.js'
+import {frames,world} from './balta.js'
 import {price} from './policy.js'
 import {weapons,grenade,buyWeapon,buyRounds,buyGrenade} from './weapons.js'
 import {maxArmour} from './pickup-rules.js'
 
+// B1067: Balti jaam's own frame: u along the tracks, v towards Toompuiestee.
+const jaam=frames.jaam,station=(u,v)=>{const [x,z]=world(jaam,u,v);return {x,z}}
 const pond=frame(92.3,67.2,.121) // the fishing jetty (fish-rules.js); -z is the park
 // at: the OSM address point (server/addresses), the facade goes on the nearest outer wall
 // of the building there; a free-standing pavilion faces `a` where no footprint is mapped.
 // B1014: Alma äri at the start of Vana-Kalamaja sells gear: gun (index in weapons.js), grenade, armour.
+// hung: the front stands exactly here, on a wall that balta.js builds; stand: the look of a street stand
+// (shop-looks.js) and board: the menu painted on it.
 // heal: health back; boost: seconds of faster sprint; stock: pantry ingredients (bake-rules.js).
 export const shops=[
   {id:'kribu',name:names.kribu,kind:'Nurgapood',address:'Vabriku 7, Kalamaja',x:-56.95,z:-418.4,a:-2.1,room:true,
@@ -49,6 +54,25 @@ export const shops=[
       {id:'automaat',name:'Automaat',price:280,gun:1},
       {id:'haavlipüss',name:'Haavlipüss',price:420,gun:2},
       {id:'granaat',name:'Granaat',price:grenade.price,grenade:1},
+    ]},
+  // The glazed wing of the station building, towards Toompuiestee.
+  {id:'kunn',name:names.kunn,kind:'Burgerirestoran',address:'Balti jaama hoone tiib',...station(48,.5),a:jaam.a,room:true,hung:true,
+    wall:0x5a2a78,trim:0xffc83a,stripes:[0xffc83a,0x5a2a78],bg:'#3d1a54',fg:'#ffd54a',line:'Krooni saab iga sööja.',
+    menu:[
+      {id:'kroon',name:'Kroonburger',price:9,heal:40},
+      {id:'troon',name:'Troonieine',price:14,heal:65},
+      {id:'kartul',name:'Kuninglikud friikad',price:4,heal:15},
+      {id:'kohv',name:'Rongikohv',price:2,boost:25},
+    ]},
+  // In the yard between the station and the footpath that leads to the waiting pavilion.
+  {id:'putka',name:names.putka,kind:'Putka',address:'Balti jaama esine',...station(50,13.5),a:jaam.a+Math.PI/2,room:false,stand:'putka',
+    wall:0x2f8f9d,trim:0xf7f1df,stripes:[0xf7f1df,0x2f8f9d],bg:'#c8452f',fg:'#fff6dc',line:'Kuum! Puhu enne, kui hammustad.',
+    board:'LIHAGA €4 · JUUSTUGA €4 · TEE €1',
+    menu:[
+      {id:'liha',name:'Tšeburekk lihaga',price:4,heal:22},
+      {id:'juust',name:'Tšeburekk juustuga',price:4,heal:18},
+      {id:'suur',name:'Reisija tšeburekk',price:6,heal:33},
+      {id:'tee',name:'Tee klaasis',price:1,boost:15},
     ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)

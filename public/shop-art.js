@@ -4,6 +4,7 @@ import {group,box,orb,cyl,sign,ink,white} from './art.js'
 import {owns} from './venues.js'
 import {frontageFor} from './places.js'
 import {shops} from './shop-rules.js'
+import {stands,marks,interiors} from './shop-looks.js'
 
 // Where each front stands now ({x,y,z,a}), for the prompts in shops.js.
 export const fronts={}
@@ -23,9 +24,10 @@ function front(g,s){
   sign(g,s.name.toUpperCase(),0,3.05,-.95,4.9,.66,s.bg,s.fg)
   awning(g,s,5.2,2.45)
 }
-// The burger on Purksikunn's roof, the duck on Pardiburger's, an apple crate by Kribu-Krabu's door.
+// Newer eateries have theirs in shop-looks.js. The burger on Purksikunn's roof, the duck on Pardiburger's, an apple crate by Kribu-Krabu's door.
 function mark(g,s,top){
-  if(s.id==='purks'){
+  if(marks[s.id])marks[s.id](g,s,top)
+  else if(s.id==='purks'){
     const b=group(g,0,top+.2,-1.6)
     cyl(b,0xd99a3e,0,.15,0,1.5,.3,1.5);cyl(b,0x5a2e1a,0,.38,0,1.55,.2,1.55);cyl(b,0x6fbf3a,0,.5,0,1.62,.06,1.62)
     orb(b,0xe0a24a,0,.62,0,1.55,.7,1.55);for(let i=0;i<7;i++)orb(b,0xfff2cc,Math.cos(i)*.45,.92,Math.sin(i*2)*.4,.07,.04,.05)
@@ -50,13 +52,16 @@ export function storefronts(t,solid,inside){
   for(const s of shops){
     if(!owns(t.x,t.z,s.x,s.z))continue
     // A mapped building at the address gets the front on its nearest outer wall.
-    const door=frontageFor(s,t.solids.filter(b=>b.line),inside)
+    const door=s.hung?{x:s.x,z:s.z,a:s.a}:s.stand?null:frontageFor(s,t.solids.filter(b=>b.line),inside)
     let {x,z,a}=door||{x:s.x,z:s.z,a:s.a}
     const y=t.height(x,z),g=group(t.g,x,y,z,a)
     g.name=s.name
     t.keep.push([x,z,4])
     let top=3.5
-    if(!door){
+    if(s.stand){
+      const {wide,deep,h}=stands[s.stand](g,s),v=-1.1-deep/2
+      t.solids.push(solid(x+v*Math.sin(a),z+v*Math.cos(a),wide,deep,y+h,a));top=h
+    }else if(!door){
       const kiosk=s.id==='part',wide=kiosk?3.4:6,deep=kiosk?2.6:5,h=kiosk?2.8:3.6
       // A pavilion of its own behind the front, with a flat roof.
       box(g,s.wall,0,h/2,-1.1-deep/2,wide,h,deep);box(g,s.trim,0,h+.1,-1.1-deep/2,wide+.3,.2,deep+.3)
@@ -71,7 +76,7 @@ export function storefronts(t,solid,inside){
       sign(g,'BURGER €8 · FRIIKAD €3 · JÄÄTIS €2',0,.55,-1,2.9,.3,'#ffffff','#2b6fb3')
       awning(g,s,3.4,2.05)
       for(const x of [-2.4,2.4]){cyl(g,0x6b4a2c,x,.38,.3,.7,.04,.7);cyl(g,0x6b4a2c,x,.2,.3,.08,.38,.08);cyl(g,s.stripes[0],x,1.4,.3,.05,2,.05);orb(g,s.stripes[1],x,2.35,.3,1.4,.35,1.4)}
-    }else front(g,s)
+    }else if(!s.stand)front(g,s)
     mark(g,s,top)
     fronts[s.id]={x,y,z,a,building:!!door}
   }
@@ -87,7 +92,8 @@ export function room(w,s){
   // The counter with its till; buying is in front of it.
   w.wall(0,-3.6,4.4,1,1.05,s.trim);box(g,ink,1.4,1.3,-3.6,.5,.4,.4);sign(g,'KASSA',0,.6,-3.09,1.3,.34,s.bg,s.fg)
   sign(g,s.menu.slice(0,4).map(i=>i.name+' €'+i.price).join(' · '),0,2.4,-5.05,8.6,.42,'#ffffff',s.bg)
-  if(s.id==='alma'){
+  if(interiors[s.id])interiors[s.id](w,s)
+  else if(s.id==='alma'){
     // Toy-like guns on the wall boards, vests on stands and shelves of household goods.
     for(const d of [-1,1]){
       box(g,0x8a6a48,d*5.02,1.9,-1,.06,1.7,4.6)

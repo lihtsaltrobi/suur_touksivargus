@@ -7,7 +7,7 @@ export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'T
 // Car makes by vehicle type, shown with the drive prompt (rides.js).
 export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Van:'Pakipunn',SUV:'Põdramobiil',Sport:'Tuulispask GT',Moto:'Pirita Pörr'}
 // Shops and eateries (shop-rules.js ids).
-export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri'}
+export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka'}
 // Spare names for the next shops, so new ones stay in the same voice.
 export const spare=['Sprotisahver','Sõõrikusaar','Tõuksitankla','Kilukarbi Kohvik','Räimeraudtee','Kringliklubi']
 // B903: pension sellers on the street; made-up funds, no real fund or bank.
