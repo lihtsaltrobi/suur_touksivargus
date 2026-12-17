@@ -113,7 +113,7 @@ share({witness:witnesses({w,town,net,toast,held:talk.held,reactions,walls:()=>G.
 runSetup()
 // The engine's own frame steps. Features register theirs with onFrame/onUi
 // (game.js) in their own module; the numbers give the order of the frame.
-onFrame(100,()=>{if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...G.officers.map(o=>o.position)],sound.horn)})
+onFrame(100,()=>{if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...G.officers.map(o=>o.position),...cab.solid],sound.horn)})
 onFrame(175,()=>{help.tick(net.now())})
 onFrame(230,()=>{wreck.update(G.elapsed);acts.update(G.elapsed);G.action=null})
 let fare

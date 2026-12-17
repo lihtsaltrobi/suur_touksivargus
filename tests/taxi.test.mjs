@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fare,graph,nearest,plan,offset,follower,pace,depot,cruise,ride,charge,lane} from '../public/taxi.js'
+import {fare,graph,nearest,plan,offset,follower,pace,depot,cruise,ride,charge,lane,touches,room,speedTo,unstick} from '../public/taxi.js'
 
 // A square block with a long way round, a footpath shortcut and a cul-de-sac.
 const ways=[
@@ -117,4 +117,41 @@ test('the taxi route is the map route: streets when loaded, country roads otherw
     }))
     assert.ok(off<=lane*Math.SQRT2+.01,d+' '+off)
   }
+})
+
+// B976: the ordered taxi in traffic.
+test('the taxi sees a car in its lane ahead, not one in the other lane or behind', () => {
+  const path=follower([[0,0],[0,-200]])
+  const car={x:0,y:0,z:-20,a:0,ride:true,type:'Car'}
+  const r=room(path,0,[car],{y:0})
+  assert.equal(r.by,car)
+  // Nose at 2.3, the car's back at 20-2.65: about 15 m free.
+  assert.ok(r.gap>14&&r.gap<16,String(r.gap))
+  assert.equal(room(path,0,[{...car,x:-3.04}]).gap,Infinity)
+  assert.equal(room(path,0,[{...car,z:10}]).gap,Infinity)
+  assert.equal(room(path,0,[{...car,y:6}],{y:0}).gap,Infinity,'a bridge above')
+  // Moved 3 m to the left it passes the car in its own lane.
+  assert.equal(room(path,0,[car],{aside:3}).gap,Infinity)
+  // Driving through: vehicles do not count, a walker still does.
+  const walker={x:.5,y:0,z:-10}
+  assert.equal(room(path,0,[car,walker],{ghost:true}).by,walker)
+  assert.ok(touches(car,0,-17.5)&&!touches(car,2.2,-20)&&touches(walker,1.2,-10))
+})
+test('the taxi brakes smoothly to a stop short of what is ahead', () => {
+  let v=15,d=0
+  const obstacle=60
+  for(let i=0;i<600;i++){const before=v;v=speedTo(v,1/60,cruise,obstacle-d);assert.ok(before-v<=.2,'no hard stop');d+=v/60}
+  assert.ok(d<obstacle&&d>obstacle-1,String(d))
+  assert.ok(v<.05)
+  assert.equal(speedTo(0,.1,cruise,Infinity),.4,'pulls away gently')
+  assert.equal(speedTo(10,.1,6,Infinity),6,'never faster than the pace')
+})
+test('a held-up taxi waits for people, passes a stopped car, and is never stuck for good', () => {
+  const car={ride:true},walker={}
+  assert.equal(unstick(3,car,true),'wait')
+  assert.equal(unstick(7,car,true),'pass')
+  assert.equal(unstick(7,car,false),'wait','oncoming traffic')
+  assert.equal(unstick(21,car,false),'ghost')
+  assert.equal(unstick(100,walker,true),'wait')
+  assert.equal(unstick(100,null,true),'wait')
 })

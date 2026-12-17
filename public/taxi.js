@@ -127,6 +127,36 @@ export function follower(points){
 // Speed for the distance driven and the distance left: pull away, cruise,
 // then brake to a stop at the end.
 export const pace=(done,left)=>Math.max(1.2,Math.min(cruise,3+Math.sqrt(9*Math.max(0,done)),Math.sqrt(10*Math.max(0,left))))
+// B976: the ordered taxi in traffic. Footprints as the taxi's nose meets them: a vehicle is a
+// box along its heading, a person a circle; side is the taxi's half width and a little room.
+const side=1.05
+export function touches(o,x,z){
+  const rx=x-o.x,rz=z-o.z
+  if(!o.ride)return Math.hypot(rx,rz)<side+.4
+  if(o.a===undefined)return Math.hypot(rx,rz)<side+2
+  const fx=-Math.sin(o.a),fz=-Math.cos(o.a)
+  return Math.abs(rx*fx+rz*fz)<(o.type==='Van'?2.6:2.35)+.3&&Math.abs(rx*fz-rz*fx)<side+.95
+}
+// Free metres ahead of the nose of a taxi at distance d along its path, moved aside metres to
+// the left (the oncoming lane), with what is there (by). Infinity when nothing is within reach.
+// ghost: vehicles do not count, people always do.
+export function room(path,d,obstacles,{aside=0,reach=30,y,ghost=false}={}){
+  const q=path.at(d),nose=2.3,far=reach+nose+3
+  const near=obstacles.filter(o=>(!ghost||!o.ride)&&Math.abs(o.x-q.x)<far&&Math.abs(o.z-q.z)<far&&(y===undefined||o.y===undefined||Math.abs(o.y-y)<1.65))
+  if(near.length)for(let s=0;s<=reach;s+=.75){
+    const at=path.at(d+nose+s),x=at.x+at.dz*aside,z=at.z-at.dx*aside
+    const by=near.find(o=>touches(o,x,z))
+    if(by)return {gap:s,by}
+  }
+  return {gap:Infinity,by:null}
+}
+// Speed after dt: the ride's pace at most, speeding up gently, braking at 5 m/s² so it stops
+// half a metre short of what is ahead.
+export const speedTo=(v,dt,pace,gap)=>Math.max(0,Math.min(pace,v+4*dt,Math.sqrt(10*Math.max(0,gap-.5)),Math.max(0,gap-.5)/Math.max(dt,1e-3)))
+// A held-up taxi waits for people always. Behind a vehicle it pulls out past it after 6 s when
+// the other lane is clear, and after 20 s drives through it, so it is never stuck for good.
+export const unstick=(held,by,clear)=>!by?.ride?'wait':held>20?'ghost':held>6&&clear?'pass':'wait'
+
 // Where an ordered taxi sets off: a street corner some way from the pickup,
 // so it is seen arriving through traffic. Falls back to the pickup itself.
 export function depot(g,x,z){
@@ -180,6 +210,9 @@ export const charge=(quote,metres)=>Math.min(quote,fare(metres))
 // router (set by city-trip.js) is the map's way: way(from,to), loaded([x,z]), show(points).
 export function taxis({p,stats,town,floor,root,toast,ready}){
   let pin=null,quote=0,why='',phase='',car=null,path=null,route=null,done=0,base=0,next=0,tries=0,timer=0,leaving=null
+  // B976: speed, metres moved left of the lane (out is the aim), seconds held up, the vehicle
+  // being passed, the path distance up to which vehicles are driven through, what is ahead.
+  let v=0,aside=0,out=0,held=0,passing=null,ghostTo=-1,by=null
   const ways=()=>[...town.tiles.values()].flatMap(t=>t.ways)
   const away=q=>Math.hypot(q.x-p.x,q.z-p.z)
   // Without the map (node tests) the loaded streets alone.
@@ -199,10 +232,30 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
   }
   function clear(){
     if(car)dispose(car)
-    car=null;phase='';path=route=null;done=0
+    car=null;phase='';path=route=null;done=v=aside=out=held=0;passing=by=null;ghostTo=-1
+  }
+  // The taxi's place at distance d, moved aside to pass.
+  const at=d=>{const q=path.at(d);return {...q,x:q.x+q.dz*aside,z:q.z-q.dx*aside}}
+  // B976: moves along the path like traffic: keeps its gap, waits for people, passes or at last
+  // drives through a vehicle that does not move. around() comes from taxi-road.js.
+  function step(dt){
+    const list=api.around?.()||[],q=path.at(done),y=floor(q.x,q.z),ghost=done<ghostTo
+    const look=(o,l=list,reach)=>room(path,done,l,{aside:o,y,ghost,reach})
+    let r=look(aside,passing?list.filter(o=>o!==passing):list)
+    if(out!==aside){const o=look(out);if(o.gap<r.gap)r=o}
+    // Back into the lane once the passed vehicle is behind and the lane ahead is clear.
+    if(passing&&((passing.x-q.x)*q.dx+(passing.z-q.z)*q.dz<-5.5||Math.hypot(passing.x-q.x,passing.z-q.z)>40)&&look(0).gap>10){passing=null;out=0}
+    aside+=Math.max(-1.5*dt,Math.min(1.5*dt,out-aside))
+    // Pulling out round a car it nearly touches: a crawl until it is clear of its side.
+    v=speedTo(v,dt,passing&&aside<1.9?.4:Math.min(pace(done,path.length-done),Math.abs(out-aside)>.3?4:cruise),r.gap)
+    done=Math.min(path.length,done+v*dt)
+    held=v<.3?held+dt:0;by=r.by
+    const act=unstick(held,by,held>6&&!passing&&by?.ride&&look(3,list.filter(o=>o!==by),40).gap>39)
+    if(act==='pass'){passing=by;out=3}
+    if(act==='ghost'){ghostTo=done+2.3+r.gap+9;held=0}
   }
   function getOut(note,full){
-    const q=path?.at(done)||{x:p.x,z:p.z,dx:0,dz:-1},price=Math.min(stats.money,full?quote:charge(quote,driven()))
+    const q=path?at(done):{x:p.x,z:p.z,dx:0,dz:-1},price=Math.min(stats.money,full?quote:charge(quote,driven()))
     stats.money-=price
     // Out on the kerb side, to the right of the taxi.
     Object.assign(p,{ride:'',cab:false,speed:0,x:q.x-q.dz*1.9,z:q.z+q.dx*1.9})
@@ -223,6 +276,12 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     // The coming taxi's line; the ride itself is the map's blue line.
     get route(){return phase==='ride'&&api.router?null:route?.points},
     get car(){return car},
+    // B976: the coming or waiting taxi as traffic sees it (town.update in main.js).
+    get solid(){return car?[{x:car.position.x,y:car.position.y,z:car.position.z,a:car.rotation.y,ride:true,flow:true}]:[]},
+    around:null,
+    // For the browser check: speed, held seconds, passing, driving through, what is ahead.
+    get state(){return {v,aside,held,passing:!!passing,ghost:done<ghostTo,by:by&&{x:by.x,z:by.z,ride:!!by.ride},done,length:path?.length}},
+    spot:d=>path&&at(d),
     set(x,z,from=p){
       if(phase)return
       pin={x,z}
@@ -251,9 +310,9 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       if(phase!=='wait')return
       const busy=ready()
       if(busy)return toast(busy)
-      const q=path.at(path.length)
+      const q=at(done)
       if(!drive({x:q.x,z:q.z},pin,true)){clear();return toast('The taxi finds no way there')}
-      phase='ride';tries=base=next=0;timer=0
+      phase='ride';tries=base=next=v=0;timer=0
       dispose(car);car=null
       Object.assign(p,{ride:'Car',cab:true,wear:0,tyres:0,speed:0,x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)})
       toast('Takso · to the pin · €'+quote)
@@ -272,10 +331,10 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       if(!phase)return false
       if(hold&&phase==='ride'){p.moving=false;p.speed=0;return true}
       timer+=dt
-      if(phase==='come'||phase==='ride')done=Math.min(path.length,done+pace(done,path.length-done)*dt)
-      const q=path.at(done)
+      if(phase==='come'||phase==='ride')step(dt)
+      const q=at(done)
       if(phase==='ride'){
-        Object.assign(p,{x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz),moving:true,speed:pace(done,path.length-done)});p.y=floor(q.x,q.z)+.09
+        Object.assign(p,{x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz),moving:v>.1,speed:v});p.y=floor(q.x,q.z)+.09
         // The way's last bit past the main roads: once the pin's streets are in, the rest
         // is planned on them from here, and the map shows the new way.
         // Tiles load in real time, so the tries are half a second apart on the clock.
@@ -292,7 +351,8 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
         return false
       }
       car.position.set(q.x,floor(q.x,q.z)+.08,q.z);car.rotation.y=Math.atan2(-q.dx,-q.dz)
-      if(phase==='come'&&done>=path.length){phase='wait';timer=0;toast('Your taxi is here · E to get in')}
+      // The player standing in its way near the pickup: it stops there.
+      if(phase==='come'&&(done>=path.length||by===p&&v<.5&&path.length-done<15)){phase='wait';timer=0;toast('Your taxi is here · E to get in')}
       if(phase==='wait'){
         if(away(car.position)<4)api.board()
         else if(timer>60||away(car.position)>200){clear();toast('The taxi left without you')}
