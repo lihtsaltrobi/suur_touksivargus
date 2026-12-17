@@ -60,6 +60,11 @@ setInterval(()=>perIp.sweep(),60000).unref()
 // B1365: the status says what went wrong: 404 nothing there, 400/405/413/415 a wrong request,
 // 500 a real failure, logged with where it was thrown.
 const status=code=>Object.assign(Error('http '+code),{status:code})
+// B1390: only a published Git revision names an immutable directory. Relative
+// imports (including dynamic plugins) and CSS fonts inherit the same prefix.
+// Local editing keeps the original unversioned paths.
+const revision=process.env.REVISION||'local'
+const assets=/^[a-f0-9]{40}$/.test(revision)?'/build/'+revision+'/':''
 const server=http.createServer(async(req,res)=>{
   const where=String(req.url).split('?')[0].slice(0,100)
   try{
@@ -96,15 +101,18 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
-    const file=path==='/'?'/index.html':path
+    const versioned=assets&&path.startsWith(assets)&&/\.(js|css|ttf|json)$/.test(path)
+    const file=versioned?path.slice(assets.length-1):path==='/'?'/index.html':path
     if(!/^\/[\w./-]{1,200}$/.test(file)||file.includes('..'))throw status(400)
     res.setHeader('Content-Type',mime[file.split('.').pop()]||'text/plain')
     if(file==='/index.html'){
-      const revision=process.env.REVISION||'local'
-      const html=await readFile('public/index.html','utf8')
+      let html=await readFile('public/index.html','utf8')
+      if(assets)html=html.replace(/((?:src|href)=")\/(?=[\w.-]+\.(?:js|css)")/g,'$1'+assets)
       return res.end(html.replace('__BUILD__',/^[\w.-]{1,64}$/.test(revision)?revision:'local'))
     }
-    res.end(await readFile('public'+file))
+    const contents=await readFile('public'+file)
+    if(versioned)res.setHeader('Cache-Control','public,max-age=31536000,immutable')
+    res.end(contents)
   }catch(e){
     const code=e?.status||(['ENOENT','EISDIR','ENOTDIR'].includes(e?.code)?404:500)
     if(code===500)quiet.hit('error','http-error',{status:500,method:req.method,path:where,...fault(e)},'500 '+where)

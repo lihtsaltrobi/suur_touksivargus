@@ -17,6 +17,7 @@ test('public server accepts two same-origin players and broadcasts shared positi
   const html=await (await fetch(url)).text()
   assert.match(html,/Suur Tõuksivargus/)
   assert.match(html,/data-build="test-revision"/)
+  assert.ok(html.includes('src="/main.js"'))
   assert.match(html,/<link rel="icon" href="\/favicon\.svg" type="image\/svg\+xml">/)
   const icon=await fetch(url+'/favicon.svg')
   assert.equal(icon.headers.get('content-type'),'image/svg+xml')
@@ -72,6 +73,37 @@ test('public server accepts two same-origin players and broadcasts shared positi
   }
   b.send(JSON.stringify({seq:1,rev:0,change:{crate0:{x:3,y:0,z:5}}}))
   await until(a,msg=>msg.state?.values.crate0?.x===3)
+})
+
+test('B1390: only published assets of this exact build are immutable', {timeout:15000}, async t=>{
+  const rev='a'.repeat(40)
+  const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{
+    ...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1',REVISION:rev
+  }})
+  t.after(()=>server.kill())
+  const output=String((await once(server.stdout,'data'))[0])
+  const url='http://127.0.0.1:'+output.match(/localhost:(\d+)/)[1],base=url+'/build/'+rev+'/'
+  const page=await fetch(url)
+  assert.equal(page.headers.get('cache-control'),'no-cache')
+  const html=await page.text()
+  for(const name of ['main.js','updates.js','style.css','phone.css'])
+    assert.ok(html.includes('"/build/'+rev+'/'+name+'"'),name)
+  for(const name of ['main.js','plugins/arena/index.js','style.css','vendor/dmsans.ttf','slopes.json']){
+    const asset=await fetch(base+name),plain=await fetch(url+'/'+name)
+    assert.equal(asset.status,200,name)
+    assert.match(asset.headers.get('cache-control'),/immutable/)
+    assert.equal(plain.headers.get('cache-control'),'no-cache')
+    assert.equal(asset.headers.get('content-type'),plain.headers.get('content-type'))
+    assert.deepEqual(await asset.arrayBuffer(),await plain.arrayBuffer())
+  }
+  for(const path of [base+'missing.js',base+'index.html',base.replace(rev,'b'.repeat(40))+'main.js']){
+    const response=await fetch(path)
+    assert.equal(response.status,404)
+    assert.doesNotMatch(response.headers.get('cache-control')||'',/immutable/)
+  }
+  const health=await fetch(url+'/healthz')
+  assert.equal(health.headers.get('cache-control'),'no-store')
+  assert.equal(await health.text(),rev)
 })
 test('B983: phone messages go to identities, wait for offline contacts and stay with the token', {timeout:15000}, async t=>{
   const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
