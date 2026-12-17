@@ -141,3 +141,27 @@ export function departuresAt(routes,x,z,now,n=6,reach=40){
   })
   return out.sort((a,b)=>a.at-b.at).slice(0,n)
 }
+// B967: the stop of route r that serves a platform at (x,z): the nearest stop within reach metres
+// whose platform is on the right-hand side of travel (an island tram platform, within 4 m of the
+// track, serves both directions). The terminus is left out: nobody boards there. -1 if none.
+export function stopAt(r,x,z,reach=30){
+  let best=-1,near=reach
+  for(let i=0;i<r.stops.length-1;i++){
+    const s=point(r,r.stops[i]),off=Math.hypot(x-s.x,z-s.z)
+    if(off>=near)continue
+    if((r.mode!==4||off>4)&&(x-s.x)*-s.dz+(z-s.z)*s.dx<0)continue
+    best=i;near=off
+  }
+  return best
+}
+// B967: a stop's departure board from the shared timetable: every line calling at the platform
+// at (x,z) with the seconds until its next n vehicles (0 while one stands there), soonest first.
+export function board(routes,x,z,now,n=3,reach=30){
+  const out=[]
+  for(const r of routes){
+    const i=stopAt(r,x,z,reach)
+    if(i<0)continue
+    out.push({mode:r.mode,ref:r.ref,to:r.to,etas:arrivals(r,i,now,n).map(a=>Math.max(0,a.at-now))})
+  }
+  return out.sort((a,b)=>(a.etas[0]??Infinity)-(b.etas[0]??Infinity)||String(a.ref).localeCompare(String(b.ref),'et',{numeric:true}))
+}

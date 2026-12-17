@@ -197,6 +197,6 @@ export function platforms(t,distance){
       box(g,0x8b5a3c,0,.48,-1.55,2.2,.08,.4)
       box(g,0x3d4a55,0,.24,-1.55,.08,.48,.3)
     }
-    t.platforms.push({x,z,name,mode})
+    t.platforms.push({x,z,a,y,name,mode})
   }
 }

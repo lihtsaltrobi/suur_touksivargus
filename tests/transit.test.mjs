@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {route,point,pose,nearest,advance,nextStop,unpack,trip,timetable,lines,start,running,arrivals,departuresAt,vehicleId,parseId,headway,dwell,layover} from '../public/transit.js'
+import {route,point,pose,nearest,advance,nextStop,unpack,trip,timetable,lines,start,running,arrivals,departuresAt,vehicleId,parseId,headway,dwell,layover,stopAt,board} from '../public/transit.js'
 import {validBus} from '../server/state.mjs'
 import {data,transit} from '../server/geo.mjs'
 import {gunzipSync} from 'node:zlib'
@@ -123,4 +123,33 @@ test('departures run every headway from the server clock and arrive at each stop
   assert.deepEqual(departuresAt([r],40,0,now,1).map(a=>a.id),[arrivals(r,0,now,1)[0].id])
   assert.equal(vehicleId(r,list[0]),'0:'+list[0])
   assert.equal(validBus('12:3000000'),'12:3000000');assert.equal(validBus('x'),undefined);assert.equal(validBus(5),undefined)
+})
+// B967: departure boards.
+test('a platform belongs to the stop on the right-hand side of travel, an island tram platform to both',()=>{
+  // Travel east along z=0, stops at 40 and 80 m: the right-hand side is +z.
+  const bus=route([1,'5','Sadam',[0,0,100,0],[40,80]]),tram=route([4,'1','Kopli',[0,0,100,0],[40,80]])
+  assert.equal(stopAt(bus,40,8),0)
+  assert.equal(stopAt(bus,40,-8),-1)
+  assert.equal(stopAt(bus,72,8),-1)
+  // The terminus has no departures to show.
+  assert.equal(stopAt(bus,80,8),-1)
+  assert.equal(stopAt(tram,40,-3),0)
+  assert.equal(stopAt(tram,40,-8),-1)
+})
+test('a board lists every line calling at the platform with the timetable seconds, soonest first',()=>{
+  const all=lines([[1,'5','Sadam',[0,0,100,0],[40,90]],[2,'3','Tondi',[0,0,100,0],[42,90]],[1,'9','Mujal',[0,500,100,0],[40,90]],[1,'5','Kopli',[100,0,-100,0],[60,90]]])
+  const now=1e6,list=board(all,40,6,now)
+  assert.deepEqual(list.map(l=>l.ref).sort(),['3','5'])
+  assert.ok(list[0].etas[0]<=list[1].etas[0])
+  for(const l of list){
+    assert.equal(l.etas.length,3)
+    const r=all.find(r=>r.ref===l.ref),want=arrivals(r,0,now,3).map(a=>Math.max(0,a.at-now))
+    assert.deepEqual(l.etas,want)
+    assert.ok(l.etas[1]-l.etas[0]<=headway+1e-9)
+  }
+})
+test('most bundled stops in Tallinn and Tartu get a board with real lines',()=>{
+  const net=JSON.parse(gunzipSync(transit)),all=lines(net.routes)
+  const served=net.stops.filter(([x,z])=>board(all,x,z,0,1).length)
+  assert.ok(served.length>net.stops.length*.5,served.length+'/'+net.stops.length)
 })
