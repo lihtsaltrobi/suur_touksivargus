@@ -10,7 +10,7 @@ import {arms,nunne,park,jaam,half,height,along,heading,outside,nearestArm,leavin
 // take turns in it and a dodging run goes against the crowd. The entrances are in tunnel.js.
 const at=outside(jaam)
 export const manifest={name:'Balti jaama tunnel',at:inMarker(at.x,at.z),icon:'∩',color:0x8fa3b8,peaceful:true}
-let w,stage,bus,heard,runs,mine,pools,going,giving
+let w,stage,bus,heard,runs,mine,pools,going,giving,leave
 const now=()=>w.now()/1000,near=(q,r)=>Math.hypot(w.p.x-q.x,w.p.z-q.z)<r
 const tile=0xd9dcd6,band=0x2f6f8f,floorInk=0x6f7378
 
@@ -134,7 +134,7 @@ function end(text){runs.delete(w.net.id);w.emit({dodge:{over:1}});mine=null;if(t
 const best=v=>{try{const old=+localStorage.getItem('tunnel:best')||0;if(v&&(!old||v<old)){localStorage.setItem('tunnel:best',v);return v}return old}catch{return v||0}}
 
 export function enter(world){
-  w=world;bus=null;heard=0;runs=new Map();mine=null;pools={};going=giving=false
+  w=world;leave=w.leave;bus=null;heard=0;runs=new Map();mine=null;pools={};going=giving=false
   build();band_()
   const a=nearestArm(w.back),q=along(a,a.length-5);w.warp(q.x,q.z,heading(a,true))
 }
@@ -160,9 +160,9 @@ export function tick(){
   people(t)
   const a=leaving(p)
   if(a&&!going){
-    // Up the stairs and into the street at this end, once the frame is over. rooms.js needs the page, so it is fetched only here.
+    // Up the stairs and into the street at this end, once the frame is over.
     going=true;const world=w
-    Object.assign(w.back,outside(a));import('../../rooms.js').then(rooms=>{if(world.game?.manifest!==manifest)return;rooms.exit();p.y=world.ground(p)+.09})
+    Object.assign(w.back,outside(a));leave().then(ok=>{if(ok)p.y=world.ground(p)+.09})
     return a.name
   }
   if(mine)return t<mine.start?'Valmis? '+Math.ceil(mine.start-t):'Põikle · '+Math.max(0,Math.round(course-progress(p)))+' m · müksud '+mine.hits.size+' / '+run.lives

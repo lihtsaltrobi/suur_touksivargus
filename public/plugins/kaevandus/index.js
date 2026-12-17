@@ -8,7 +8,7 @@ import {ride,path,length,at,cart,signs} from './rules.js'
 // Fictional and playful: nobody works here, the train runs for visitors.
 export const manifest={name:'Kaevandusrong',at:along(mine.x,mine.z),icon:'⛏',color:0xffa726,peaceful:true,bus:true,city:'Estonia kaevandus'}
 const shale=[0x3d362f,0x4b4339,0x332d27,0x564c40],timber=0x8a6239,lamp=0xfff1b0
-let w,t0,car,gone,skipped=0
+let w,t0,car,gone,leave,skipped=0
 const now=()=>w.now()/1000+skipped
 
 // Outside: a lift house with a headframe and its wheel, north of the marker, door towards it.
@@ -74,7 +74,7 @@ function train(){
   return g
 }
 export function enter(world){
-  w=world;skipped=0;gone=false
+  w=world;leave=w.leave;skipped=0;gone=false
   tunnel();car=train()
   t0=now();place()
 }
@@ -84,11 +84,10 @@ function place(){
   Object.assign(w.p,{x:c.x,z:c.z,y:0,a:-c.h})
   return c
 }
-// Back up the lift: rooms.js needs the page, so it is fetched only here (as the tunnel does).
+// Back up the lift.
 function up(){
   if(gone)return
-  gone=true;const world=w
-  import('../../rooms.js').then(r=>{if(world.game?.manifest===manifest)r.exit()})
+  gone=true;leave()
 }
 export function tick(){
   const c=place(),left=Math.ceil(ride.lead+ride.seconds-(now()-t0))

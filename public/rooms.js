@@ -7,6 +7,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,testApi,onEvent,p,stats,w,net,scene,outside,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
+import {visits} from './visit-rules.js'
 
 export const deeds=new Set()
 export function visitHome(game){
@@ -23,15 +24,16 @@ export function visitHome(game){
     enter(game)
   })
 }
+const visit=visits(exit)
 export function enter(game){
   if(p.ride||p.seat||p.carry)return toast('Dismount or place your crate first')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
-  w.game=game;outside.visible=false;w.root=group(scene);w.solids=[];p.room=game.id
+  w.game=game;w.leave=visit.open();outside.visible=false;w.root=group(scene);w.solids=[];p.room=game.id
   net.update();game.enter(w);net.update();w.events.dispatchEvent(new Event('enter'))
 }
 export function exit(){
   if(!w.game)return
-  w.game.exit();dispose(w.root);w.root=outside;outside.visible=true
+  visit.close();w.game.exit();dispose(w.root);w.root=outside;outside.visible=true
   // The room's fallen bodies went with its root; the city ones stay.
   G.bodies=G.bodies.filter(b=>b.room==='city')
   Object.assign(p,w.back,{room:'city'});w.game=null;w.solids=[];G.vy=G.kick=0;G.pitch=.126

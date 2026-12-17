@@ -8,7 +8,7 @@ import {tee,hack,hog,back,side,house,radius,teamNames,teePower,launch,swing,slid
 const here={x:158.5,z:65}
 export const manifest={name:'Jääkeegel',at:along(here.x,here.z),icon:'◎',color:0x7fd3f2,peaceful:true}
 const colors=[0xd8343d,0xffc61a],shades=['#d8343d','#ffc61a']
-let w,meshes,hud,aim,spin,held,shot,seen,board,shown,paid,busy,melt
+let w,meshes,hud,aim,spin,held,shot,seen,board,shown,paid,busy,melt,leave
 const now=()=>w.now()/1000,game=()=>w.state.curl
 export function scenery(t){
   const x=here.x+3.2,z=here.z-2.2,y=t.height(x,z),g=group(t.g,x,y,z,-.6)
@@ -75,7 +75,7 @@ function release_(){
   const power=swing(now()-held);held=null;commit(thrown(g,launch(aim,power,spin),now()))
 }
 export function enter(world){
-  w=world;meshes=[];aim=0;spin=1;held=shot=board=null;seen='';shown='';paid=0;busy=false;melt=today.season!=='winter'
+  w=world;leave=w.leave;meshes=[];aim=0;spin=1;held=shot=board=null;seen='';shown='';paid=0;busy=false;melt=today.season!=='winter'
   rink();hud=panel();w.warp(3.4,hack+1.5,0)
 }
 export function key(code){if(code==='KeyF'&&held==null&&game()&&!game().throw&&!game().over&&thrower(game(),w.members)===w.net.id)held=now();if(code==='KeyQ')spin=spin===1?-1:1}
@@ -99,7 +99,7 @@ export function pose(body,id){
   body.position.y=-.42;j.body.rotation.x=-.35;j.legs[0].rotation.x=1.5;j.shins[0].rotation.x=-1.9;j.legs[1].rotation.x=-.3;j.shins[1].rotation.x=-1.2;j.arms[1].rotation.x=1.1;j.forearms[1].rotation.x=.2
 }
 export function tick(dt){
-  if(melt){melt=false;w.toast('Šnelli tiik on sula · jääkeeglit mängitakse talvel');const world=w;import('../../rooms.js').then(r=>world.game?.manifest===manifest&&r.exit());return ' '}
+  if(melt){melt=false;w.toast('Šnelli tiik on sula · jääkeeglit mängitakse talvel');leave();return ' '}
   const g=game(),members=w.members,t=now(),me=w.net.id;scores(g)
   if(!g){hud.style.display='none';aimLine(false);w.prompt('E','Alusta mängu',()=>commit(start(w.members,now())));return 'Jääkeegel · '+(members.length>1?members.length+' mängijat':'üksi mängid arvuti vastu')+' · X tagasi'}
   const join=leader()&&admit(g,members);if(join)commit(join)

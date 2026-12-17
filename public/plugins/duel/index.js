@@ -9,7 +9,7 @@ const gate=ring.world(GATE.x,GATE.z)
 export const manifest={name:'Kahevõitlus',at:along(gate.x,gate.z),icon:'⚔',color:0xe2473b}
 // The mat top is the room floor at y 0.
 const MAT=.22
-let w,ground,seen,shown,leaving,full
+let w,ground,seen,shown,leaving,full,leave
 // The ring in ring coordinates: a raised mat, four corner posts and three ropes a side, the sign behind.
 function draw(g){
   box(g,0x37414f,0,.1,0,HALF*2+.8,.2,HALF*2+.8)
@@ -36,7 +36,7 @@ function place(){
   w.warp(c.x,c.z,c.a)
 }
 export function enter(world){
-  w=world;seen=shown=null;leaving=false;full=w.now()
+  w=world;leave=w.leave;seen=shown=null;leaving=false;full=w.now()
   if(ground==null)draw(group(w.root,0,-MAT,0))
   else{w.outside.visible=true;w.outside.position.set(-ring.x,-ground-MAT,-ring.z)}
   // The ropes hold the fighters in.
@@ -66,7 +66,7 @@ export function tick(){
       else w.toast(w.name(d.winner)+' võitis')
     }
     // Both fighters step out of the ring at the gate, side by side.
-    if(now>d.done&&!leaving&&(leaving=true))import('../../rooms.js').then(r=>r.exit())
+    if(now>d.done&&!leaving&&(leaving=true))leave()
     return 'Võitja '+w.name(d.winner)+' · '+score(d,w.name)
   }
   const wait=Math.ceil((d.start-now)/1000)
