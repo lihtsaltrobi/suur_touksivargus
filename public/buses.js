@@ -6,6 +6,7 @@ import {thing,stand,keep} from './thing-rules.js'
 import {reach,claim,claimBoxes} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
+import {covers as onLandmark} from './landmark-rules.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
@@ -239,27 +240,36 @@ const badge={8:['KAUGLIIN','#3a2563'],1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8']
 export function platforms(t,distance){
   t.platforms=[]
   for(const [sx,sz,name,mode,shelter] of t.stops){
-    let x=sx,z=sz,best=24,dir=null
+    // B1454: a stop mapped inside a landmark (Taksopark in Kristiine keskus) looks up to 70 m for a street
+    // whose pavement, on either side, is clear of the mall and its car parks.
+    const walled=!!t.marks?.length&&onLandmark(t.marks,sx,sz),near=[]
     for(const w of t.ways){
       if(w.width<4)continue
       const {line}=w
+      let best=walled?70:24,dir=null
       for(let i=1;i<line.length;i++){
         const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,len=Math.hypot(dx,dz)
         if(len<.5)continue
         const f=Math.max(0,Math.min(1,((sx-a)*dx+(sz-b)*dz)/len/len)),px=a+dx*f,pz=b+dz*f,d=Math.hypot(sx-px,sz-pz)
-        if(d<best){best=d;dir={dx:dx/len,dz:dz/len,px,pz,width:w.width}}
+        if(d<best){best=d;dir={dx:dx/len,dz:dz/len,px,pz,width:w.width,d}}
       }
+      if(dir)near.push(dir)
     }
-    let a=0
-    if(dir){
+    near.sort((p,q)=>p.d-q.d)
+    let x=sx,z=sz,a=0
+    for(const dir of walled?near:near.slice(0,1)){
       // Away from the road centre, at least to the kerb plus a metre.
       let nx=-dir.dz,nz=dir.dx
       if((sx-dir.px)*nx+(sz-dir.pz)*nz<0){nx=-nx;nz=-nz}
-      const out=Math.max(best,dir.width/2+1.3)
-      x=dir.px+nx*out;z=dir.pz+nz*out
-      a=Math.atan2(-nx,-nz)
+      const out=walled?dir.width/2+1.3:Math.max(dir.d,dir.width/2+1.3)
+      const clear=(u,v)=>!walled||!onLandmark(t.marks,dir.px+u*out,dir.pz+v*out)
+      if(!clear(nx,nz)){nx=-nx;nz=-nz}
+      if(!clear(nx,nz))continue
+      x=dir.px+nx*out;z=dir.pz+nz*out;a=Math.atan2(-nx,-nz)
+      break
     }
     if(t.platforms.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue
+    if(t.marks?.length&&onLandmark(t.marks,x,z))continue // B1454: never a pole inside a mall's walls
     const g=group(t.g,x,t.height(x,z),z,a),[label,colour]=badge[mode]||badge[1]
     // The local +z points to the road.
     cyl(g,0x59636b,0,1.5,.2,.09,3,.09)
