@@ -1,0 +1,37 @@
+// B1371: one 'message' listener per socket keeps every message, so none is lost when the vendored ws
+// delivers several frames in one tick (a reply together with a 66 ms `players` broadcast). A loop of
+// once(socket,'message') catches only the first of them.
+import {once} from 'node:events'
+
+export function inbox(socket){
+  const queue=[],waiting=new Set()
+  socket.on('message',raw=>{
+    const m=JSON.parse(raw)
+    for(const w of waiting)if(w.pred(m)){waiting.delete(w);clearTimeout(w.timer);w.resolve(m);return}
+    queue.push(m)
+  })
+  // Resolves with the first queued or later message matching pred and takes it out of the queue;
+  // the messages skipped before it stay queued for later calls.
+  const next=(pred=()=>true,ms=5000)=>{
+    const i=queue.findIndex(pred)
+    if(i>=0)return Promise.resolve(queue.splice(i,1)[0])
+    return new Promise((resolve,reject)=>{
+      const w={pred,resolve,timer:setTimeout(()=>{waiting.delete(w);reject(new Error('no matching message within '+ms+' ms'))},ms)}
+      waiting.add(w)
+    })
+  }
+  return {queue,next}
+}
+
+// The port from the server's stdout, read until the "localhost:<port>" line has arrived.
+export async function serverPort(server,ms=10000){
+  let out=''
+  const timer=setTimeout(()=>server.stdout.destroy(new Error('no port within '+ms+' ms')),ms)
+  try{
+    for(;;){
+      out+=String((await once(server.stdout,'data'))[0])
+      const m=out.match(/localhost:(\d+)/)
+      if(m)return m[1]
+    }
+  }finally{clearTimeout(timer)}
+}

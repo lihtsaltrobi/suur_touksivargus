@@ -8,6 +8,7 @@ import {join} from 'node:path'
 import {catalog,room,maxItems,fresh,snap,rotate,bounds,canPlace,overlaps,validLayout} from '../public/plugins/home/layout.js'
 import {apartments,validKey,hashKey,flatId} from '../server/apartment.mjs'
 import WebSocket from '../server/ws/wrapper.mjs'
+import {inbox,serverPort} from './helpers/inbox.mjs'
 
 test('snap puts edges on the half-metre grid and keeps items inside the walls',()=>{
   assert.deepEqual(snap('sofa',0,.1,.2),{t:'sofa',r:0,x:0,z:0})
@@ -82,16 +83,15 @@ test('keys are hashed, flats are bought once and saved layouts survive reopening
 test('server keeps a flat across a restart and only for the same key',{timeout:20000},async t=>{
   const tmp=mkdtempSync(join(tmpdir(),'touks-flat-')),db=join(tmp,'flats.sqlite')
   t.after(()=>rmSync(tmp,{recursive:true,force:true}))
+  const servers=new Set()
+  t.after(()=>{for(const {socket,server} of servers){socket?.terminate();server.kill('SIGKILL')}})
   async function start(){
     const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,APARTMENT_DB:db,GRAFFITI_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
-    const url='ws://127.0.0.1:'+String((await once(server.stdout,'data'))[0]).match(/localhost:(\d+)/)[1]
-    const socket=new WebSocket(url)
-    await once(socket,'message')
-    const ask=async msg=>{
-      socket.send(JSON.stringify(msg))
-      for(;;){const m=JSON.parse((await once(socket,'message'))[0]);if(m.apartment)return m.apartment}
-    }
-    return {ask,stop:async()=>{socket.terminate();server.kill();await once(server,'exit')}}
+    const running={server};servers.add(running)
+    const socket=running.socket=new WebSocket('ws://127.0.0.1:'+await serverPort(server)),box=inbox(socket)
+    await box.next()
+    const ask=async msg=>{socket.send(JSON.stringify(msg));return (await box.next(m=>m.apartment)).apartment}
+    return {ask,stop:async()=>{socket.terminate();const exit=once(server,'exit');server.kill();await exit;servers.delete(running)}}
   }
   const key='Z'.repeat(32),pos={room:'home',x:0,y:0,z:3.5,a:0,look:0,name:'Kristiina'}
   const layout={...fresh(),wall:'#3d4a5c',items:[{t:'sofa',r:2,x:0,z:-2}]}

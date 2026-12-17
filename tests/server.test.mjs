@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import WebSocket from '../server/ws/wrapper.mjs'
+import {inbox} from './helpers/inbox.mjs'
 
 test('public server accepts two same-origin players and broadcasts shared positions', {timeout:15000}, async t=>{
   const origin='https://touks.tammeristi.ee'
@@ -42,13 +43,9 @@ test('public server accepts two same-origin players and broadcasts shared positi
   const a=connect(origin), first=JSON.parse((await once(a,'message'))[0])
   const b=connect(origin), second=JSON.parse((await once(b,'message'))[0])
   assert.notEqual(first.id,second.id)
-  const until=async(socket,check)=>{
-    for(let i=0;i<60;i++){
-      const msg=JSON.parse((await once(socket,'message'))[0])
-      if(check(msg))return
-    }
-    assert.fail('Expected multiplayer update')
-  }
+  // Only messages that arrive after the call count, as each check follows a fresh send.
+  const boxes=new Map([[a,inbox(a)],[b,inbox(b)]])
+  const until=(socket,check)=>{const box=boxes.get(socket);box.queue.length=0;return box.next(check,5000)}
   a.send(JSON.stringify({pos:{x:10,y:0,z:30,a:0,look:1,room:'city'}}))
   await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===10&&p.health===100))
   for(const [health,expected] of [[73,73],[-20,0],[150,100],['bad',100]]){
