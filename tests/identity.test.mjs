@@ -13,7 +13,9 @@ test('a token opens its own identity, across a restart; anything else gets a new
     const me=ids.claim(null,1)
     assert.ok(validUid(me.id)&&me.token.length===32)
     assert.deepEqual(ids.claim(me.token,2),{id:me.id})
-    for(const bad of [me.token.slice(0,31)+'x','x'.repeat(32),me.id,{},42])assert.notEqual(ids.claim(bad,3).id,me.id)
+    // B1428: the generated token may already end in x.
+    const other=me.token.endsWith('x')?'y':'x'
+    for(const bad of [me.token.slice(0,-1)+other,other.repeat(32),me.id,{},42])assert.notEqual(ids.claim(bad,3).id,me.id)
     ids.close();ids=identities(path)
     assert.deepEqual(ids.claim(me.token,4),{id:me.id})
     ids.close()
