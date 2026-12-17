@@ -33,6 +33,12 @@ function mark(g,s,top){
     const d=group(g,0,top,-.2)
     orb(d,0xffd21f,0,.5,0,1.1,.8,1.4);orb(d,0xffd21f,0,1.05,.4,.66,.66,.66);orb(d,0xff8a1f,0,1,.8,.3,.12,.36)
     for(const x of [-.17,.17])orb(d,ink,x,1.15,.68,.1,.1,.06)
+  }else if(s.id==='alma'){
+    // A board on the pavement, a coil of rope and a crate of nails.
+    const c=group(g,2.05,0,-.1)
+    for(const d of [-1,1]){const b=box(c,0x7a5a3a,0,.55,d*.14,.8,1.1,.05);b.rotation.x=-d*.22}
+    sign(c,'VESTID · RELVAD',0,.66,.2,.72,.24,s.bg,s.fg).rotation.x=-.22
+    const r=group(g,-2,0,-.4);box(r,0x9a6a3c,0,.25,0,.8,.5,.6);for(let i=0;i<3;i++)cyl(r,0xd8b878,0,.55+i*.09,0,.5-i*.06,.08,.5-i*.06)
   }else{
     const c=group(g,1.95,0,-.35)
     box(c,0x9a6a3c,0,.35,0,.9,.5,.6);for(let i=0;i<6;i++)orb(c,i%2?0xc8312a:0x8cc63f,-.28+(i%3)*.28,.66,i<3?-.12:.12,.24,.24,.24)
@@ -81,7 +87,19 @@ export function room(w,s){
   // The counter with its till; buying is in front of it.
   w.wall(0,-3.6,4.4,1,1.05,s.trim);box(g,ink,1.4,1.3,-3.6,.5,.4,.4);sign(g,'KASSA',0,.6,-3.09,1.3,.34,s.bg,s.fg)
   sign(g,s.menu.slice(0,4).map(i=>i.name+' €'+i.price).join(' · '),0,2.4,-5.05,8.6,.42,'#ffffff',s.bg)
-  if(s.id==='kribu'){
+  if(s.id==='alma'){
+    // Toy-like guns on the wall boards, vests on stands and shelves of household goods.
+    for(const d of [-1,1]){
+      box(g,0x8a6a48,d*5.02,1.9,-1,.06,1.7,4.6)
+      for(let i=0;i<4;i++){
+        const r=group(g,d*4.94,1.35+(i%2)*.75,-2.6+i*1.1);r.rotation.y=d*Math.PI/2
+        box(r,0x2d3038,0,0,0,1,.1,.08);box(r,i%2?0x6b4a2e:0x23252b,-.42,-.08,0,.3,.22,.07);box(r,0x23252b,.02,-.13,0,.09,.2,.06)
+      }
+      w.wall(d*3.4,2.6,1.9,.8,1.8,0x8a6a48)
+      for(let i=0;i<4;i++)for(const y of [.7,1.4])box(g,[0xc8312a,0xe9dcc0,0x3f5a3c,0xffcc2e][(i+(y>1?1:0))%4],d*3.4-.66+i*.44,y,2.6,.3,.34,.5)
+    }
+    for(const x of [-2.6,2.6]){cyl(g,0x6b4a2c,x,.6,-.6,.07,1.2,.07);cyl(g,0x6b4a2c,x,.03,-.6,.5,.06,.5);box(g,x<0?0x2d3a4f:0x1a1c22,x,1.3,-.6,.56,.6,.3);box(g,0xd9f24a,x,1.3,-.44,.4,.06,.02)}
+  }else if(s.id==='kribu'){
     for(const x of [-3.6,3.6])for(const z of [-1,1.8]){
       w.wall(x,z,1.9,.8,1.8,0x8a6a48)
       for(let i=0;i<4;i++)for(const y of [.7,1.4])box(g,[0xc8312a,0xf3e6c4,0x2f7d6d,0xffcc2e][(i+(y>1?1:0))%4],x-.66+i*.44,y,z,.3,.4,.5)

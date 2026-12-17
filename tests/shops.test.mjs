@@ -1,19 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {shops,shopOf,buy,effect,boostUntil} from '../public/shop-rules.js'
+import {shops,shopOf,buy,offer,effect,boostUntil} from '../public/shop-rules.js'
+import {weapons,arm} from '../public/weapons.js'
+import {project} from '../public/projection.js'
 import {ingredients} from '../public/bake-rules.js'
 import * as names from '../public/parody-names.js'
 import {banks} from '../public/bank-rules.js'
 import {stops} from '../public/rail.js'
 import {jetty} from '../public/fish-rules.js'
 
-test('three made-up businesses with menus that make sense',()=>{
-  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part'])
+test('four businesses with menus that make sense',()=>{
+  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma'])
   for(const s of shops){
     assert.ok(s.menu.length>=3&&new Set(s.menu.map(i=>i.id)).size===s.menu.length,s.name)
     for(const i of s.menu){
       assert.ok(Number.isInteger(i.price)&&i.price>0,i.name)
-      assert.ok(i.heal>0||i.boost>0||i.stock,i.name+' does something')
+      assert.ok(i.heal>0||i.boost>0||i.stock||i.armour>0||i.grenade||weapons[i.gun],i.name+' does something')
       for(const k of Object.keys(i.stock||{}))assert.ok(ingredients[k]?.price,k+' is a pantry ingredient')
     }
   }
@@ -42,6 +44,22 @@ test('buying pays once, heals up to 100 and reports boost and stock',()=>{
   assert.equal(buy(stats,s,'nope').ok,false)
   assert.equal(buy({money:NaN,health:50},s,'friikad').ok,false)
   assert.match(effect(shopOf('part').menu[2]),/\+5 elu · 25 s kiirem/)
+})
+test('B1014: Alma äri at the start of Vana-Kalamaja sells weapons and a bulletproof vest for game money',()=>{
+  const s=shopOf('alma'),[x,z]=project([24.7383871,59.441413])
+  assert.ok(Math.hypot(s.x-x,s.z-z)<12,'at the place on the map');assert.equal(s.name,'Alma äri')
+  const stats=arm({money:1000,health:60,ammo:30,armour:0})
+  assert.equal(buy(stats,s,'vest').ok,true);assert.deepEqual([stats.money,stats.armour,stats.health],[940,50,60])
+  assert.equal(buy(stats,s,'raske').ok,true);assert.deepEqual([stats.money,stats.armour],[830,100])
+  assert.match(buy(stats,s,'vest').text,/juba terve/);assert.equal(stats.money,830)
+  // A new gun comes with rounds; the next purchase of the same gun is rounds at their own price.
+  const r=buy(stats,s,'automaat');assert.equal(r.gun,1);assert.deepEqual([stats.money,stats.owned,stats.rounds[1]],[550,[0,1],60])
+  assert.match(offer(stats,s.menu.find(i=>i.id==='automaat')).name,/60 padrunit/)
+  buy(stats,s,'automaat');assert.deepEqual([stats.money,stats.rounds[1]],[530,120])
+  buy(stats,s,'püstol');assert.deepEqual([stats.money,stats.ammo],[520,60])
+  for(let k=0;k<6;k++)buy(stats,s,'granaat')
+  assert.deepEqual([stats.money,stats.grenades],[320,5])
+  assert.equal(buy(stats,s,'haavlipüss').ok,false);assert.deepEqual([stats.money,stats.owned],[320,[0,1]])
 })
 test('sprint boosts stack to at most 90 s',()=>{
   assert.equal(boostUntil(0,1000,20),21000)

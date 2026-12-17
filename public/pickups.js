@@ -108,6 +108,7 @@ function gear(){
   const el=document.getElementById('gear')
   if(!el)return
   const parts=[]
+  p.vest=stats.armour>0&&(!w.game||p.room.startsWith('shop-')) // B1014: everyone sees it on the body (sync.js)
   if(stats.armour>0)parts.push('<b>Vest '+stats.armour+'</b>')
   for(const i of stats.owned)parts.push('<span'+(i===G.selected&&!w.fists?' class="on"':'')+'>'+weapons[i].name+'</span>')
   if(stats.grenades)parts.push('<span>Granaat ×'+stats.grenades+'/'+grenade.max+'</span>')

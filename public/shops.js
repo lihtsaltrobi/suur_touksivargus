@@ -1,13 +1,13 @@
 // B909: buying at Kalamaja Kribu-Krabu, Purksikunn and Pardiburger. The two shops are
 // rooms (rooms.js enter) with a counter, the kiosk serves on the street. Food heals or
 // speeds up the sprint, the corner shop's groceries go to the pantry (pantry.js).
-import {shops,shopOf,buy,effect,boostUntil,priceOf} from './shop-rules.js'
+import {shops,shopOf,buy,offer,boostUntil,priceOf} from './shop-rules.js'
 import {fronts,room} from './shop-art.js'
 import {enter} from './rooms.js'
 import {stock} from './pantry.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {onPrompt,testApi,ask,p,w,stats,net,ui,distance} from './game.js'
+import {G,onPrompt,testApi,ask,p,w,stats,net,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
 
 // One purchase; true when it went through.
@@ -16,7 +16,10 @@ function order(s,id){
   if(r.ok){
     if(r.boost)w.boostUntil=boostUntil(w.boostUntil||0,performance.now(),r.boost)
     if(r.stock)for(const [k,n] of Object.entries(r.stock))stock(k,n)
-    sound.munch();net.update()
+    // B1014: what Alma äri hands over clinks, food crunches; a new gun goes straight into the hand.
+    if(r.gun!==undefined)G.selected=r.gun
+    if(r.item.heal||r.item.boost||r.item.stock)sound.munch();else sound.clang()
+    net.update()
   }
   toast(r.text)
   return r
@@ -24,7 +27,10 @@ function order(s,id){
 const at=s=>p.room===(s.room?'shop-'+s.id:'city')
 function menu(s){
   releaseMouse()
-  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>[i.name+' · €'+priceOf(i)+' · '+effect(i),()=>{if(at(s))order(s,i.id)},stats.money<priceOf(i)]))
+  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>{
+    const o=offer(stats,i)
+    return [o.name+' · €'+o.price+' · '+(o.why||o.effect),()=>{if(at(s)){order(s,i.id);if(s.id==='alma')menu(s)}},!!o.why||stats.money<o.price]
+  }))
 }
 // The room behind a shop's door; the counter is at -z.
 function visit(s){

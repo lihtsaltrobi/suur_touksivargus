@@ -9,7 +9,7 @@ import {fightPose} from './fists.js'
 import {fallen} from './bodies.js'
 import {buckler} from './melee.js'
 import {cab as taxiCar} from './taxi.js'
-import {patrolCar} from './patrol.js'
+import {patrolCar,vest} from './patrol.js'
 import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
 import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
@@ -51,7 +51,7 @@ export function syncActors(dt){
     const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.carry,q.wear||0,q.tyres||0,falling?since:0,q.weapon||0,seatOf(q)?.with||0,label,fame?.[1]].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.carry,q.wear||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1]].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
@@ -63,6 +63,7 @@ export function syncActors(dt){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
         o.body.position.y=q.ride==='Moto'?-.016:skiing(q.ride)?.05:q.ride?.23:0
       }
+      if(o.body&&q.vest)vest(o.body)
       if(o.body&&!q.ride&&!q.carry)o.gun=holdGun(o.body,q.weapon||0)
       if(q.carry){o.load=crate(o);o.load.position.set(0,.76,-.88)}
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
