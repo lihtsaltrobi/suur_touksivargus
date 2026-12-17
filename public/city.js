@@ -780,7 +780,10 @@ export function city(root,plugins,warm=()=>()=>true){
       for(let step=0;;step++){
         const {done:over,value}=building.work.next()
         if(over){building.t.buildMs=building.ms+performance.now()-start;building=null;return}
-        if(performance.now()-start>budget||value==='wait'&&budget!==Infinity)break
+        // B1356: an urgent tile may finish geometry in one frame, but GPU
+        // compilation needs the browser back. Never spin on an unready program.
+        building.waiting=value==='wait'
+        if(building.waiting||performance.now()-start>budget)break
       }
       building.ms+=performance.now()-start
     }catch(e){console.warn('tile',e);drop()}
@@ -855,7 +858,7 @@ export function city(root,plugins,warm=()=>()=>true){
       // Between frames continue only this same build, leaving time for input.
       // Browsers without idle callbacks keep the regular frame budget.
       if(idle!==undefined){cancelIdleCallback(idle);idle=undefined}
-      if(building&&globalThis.requestIdleCallback){
+      if(building&&!building.waiting&&globalThis.requestIdleCallback){
         const job=building
         idle=requestIdleCallback(deadline=>{
           idle=undefined

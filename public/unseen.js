@@ -35,7 +35,9 @@ export function warm(...groups){
   return ()=>{
     while(materials.length){
       const program=renderer.properties.get(materials.at(-1)).currentProgram
-      if(program&&!program.isReady()&&performance.now()<late)return false
+      // A discarded tile may have released the underlying WebGL program.
+      // Three clears .program on destroy, but isReady still closes over it.
+      if(program?.program&&performance.now()<late&&!program.isReady())return false
       materials.pop()
     }
     return true
