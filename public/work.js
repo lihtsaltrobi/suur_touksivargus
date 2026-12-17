@@ -3,7 +3,8 @@
 // upgrade to buy. The upgrade shows on the HUD line and in the pay of the next run. Tiers and
 // cooldowns are kept per player name in localStorage; money stays the client's stats.money.
 // Appearance and the home are bought elsewhere (hair.js, the home plugin).
-import {group,box,cyl,sign,dispose} from './art.js'
+import {mailbox} from './task-art.js'
+import {group,box,cyl,sign,bake,dispose} from './art.js'
 import {jobs,byId,posts,tiers,fresh,revive,buy,next,wait,rested,done,waitText,payText,perkText,perkLine,effect,begin,step,status,target,ring,count,eur} from './work-rules.js'
 import {inside,distance as lineDistance} from './city.js'
 import {hall,shopWindows} from './market-front.js'
@@ -90,6 +91,13 @@ function washSpot(q){
     const stain=box(g,0xb7cdd0,(i-2)*.61,1.8+(i%2)*.38,0,.24,.68+(i%3)*.17,.025)
     stain.rotation.z=-.42
   }
+  // The blade travels down the pane with the actual wash progress.
+  const blade=g.userData.blade=group(g,0,2.69,.097)
+  box(blade,0x263344,0,0,0,.725,.051,.056)
+  box(blade,0xffc539,0,.041,0,.697,.065,.045)
+  cyl(blade,0x536779,0,-.309,.047,.046,.592,.046).rotation.x=-.14
+  cyl(blade,0xffc539,0,-.595,.088,.069,.214,.069).rotation.x=-.14
+  bake(blade,'window-blade')
   sign(g,'Vitriin',0,3.28,.04,1.3,.3,'#152033','#ffffff',true)
   return g
 }
@@ -98,7 +106,7 @@ function build(){
   props=run.points.map(q=>{
     if(q.pane)return washSpot(q)
     const g=group(outside,q.x,floor(q.x,q.z),q.z)
-    cyl(g,0x3a3f4b,0,.5,0,.05,1,.05);box(g,0x2f6fd0,0,1.1,0,.45,.35,.3)
+    mailbox(g)
     sign(g,'Postkast',0,2.3,0,1.3,.3,'#152033','#ffffff',true)
     return g
   })
@@ -165,7 +173,12 @@ onFrame(248,dt=>{
   }
   const had=count(run)
   run=step(run,p,dt)
-  run.got.forEach((g,n)=>{if(props[n]&&g>=1)props[n].visible=false})
+  run.got.forEach((g,n)=>{
+    const o=props[n]
+    if(!o)return
+    if(g>=1)o.visible=false
+    else if(o.userData.blade)o.userData.blade.position.y=2.69-g*1.35
+  })
   if(count(run)>had)blip()
   if(run.phase==='done')return finish()
   if(run.phase==='late')return stop('Aeg läbi · '+count(run)+'/'+run.points.length+' postkasti')

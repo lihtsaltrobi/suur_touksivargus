@@ -1,4 +1,4 @@
-import {box,cyl,group,sign,batch,ink,white} from '../../art.js'
+import {box,cyl,group,sign,batch,bake,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
 import {rhythmAudio} from '../../rhythm-audio.js'
@@ -42,23 +42,60 @@ function hall(){
   // Drums stand where they are played. Keys on their stand too. Their bodies are solid.
   const d=group(w.root,0,0,-2.2)
   const kick=cyl(d,0xe94f37,0,.42,.15,.82,.5,.82);kick.rotation.x=Math.PI/2
-  for(const [x,y,z,r,h,c] of [[-.45,.75,-.05,.4,.26,0x2f74c0],[.45,.75,-.05,.4,.26,0x2f74c0],[-.75,.62,-.5,.42,.18,0xd9d4c8],[.8,.5,-.5,.52,.44,0x2f74c0]]){cyl(d,c,x,y,z,r,h,r);cyl(d,0xf4efe2,x,y+h/2,z,r*.94,.02,r*.94)}
-  for(const [x,y,z,r] of [[-1.05,1.05,-.3,.5],[-.85,1.35,.25,.6],[.95,1.4,.15,.66]]){cyl(d,0xe3b23c,x,y,z,r,.025,r);cyl(d,0x8d9196,x,y/2,z,.04,y,.04)}
+  for(const s of [-1,1]){
+    cyl(d,ink,0,.42,.15+s*.253,.848,.049,.848).rotation.x=Math.PI/2
+    cyl(d,white,0,.42,.15+s*.278,.765,.015,.765).rotation.x=Math.PI/2
+    cyl(d,ink,s*.353,.305,.066,.037,.566,.037).rotation.z=s*.28
+  }
+  cyl(d,ink,.163,.281,.441,.122,.021,.122).rotation.x=Math.PI/2
+  for(const [x,y,z,r,h,c] of [[-.45,.75,-.05,.4,.26,0x2f74c0],[.45,.75,-.05,.4,.26,0x2f74c0],[-.75,.62,-.5,.42,.18,0xd9d4c8],[.8,.5,-.5,.52,.44,0x2f74c0]]){
+    cyl(d,c,x,y,z,r,h,r)
+    cyl(d,0x8d9196,x,(y-h/2)/2,z,.046,y-h/2,.046)
+    for(const s of [-1,1])cyl(d,ink,x,y+s*h/2,z,r+.016,.035,r+.016)
+    cyl(d,white,x,y+h/2+.016,z,r*.926,.015,r*.926)
+    for(const s of [-1,1])box(d,0xd9d4c8,x+s*r*.265,y,z+r*.413,.029,h,.026)
+  }
+  for(const [x,y,z,r] of [[-1.05,1.05,-.3,.5],[-.85,1.35,.25,.6],[.95,1.4,.15,.66]]){
+    cyl(d,0xe3b23c,x,y,z,r,.025,r)
+    cyl(d,0xffcf56,x,y+.021,z,r*.39,.046,r*.39)
+    cyl(d,0x8d9196,x,y/2,z,.04,y+.127,.04)
+    cyl(d,ink,x,.055,z,.293,.059,.293)
+  }
   cyl(d,0x23262c,0,.5,-.95,.4,.1,.4);cyl(d,0x8d9196,0,.25,-.95,.07,.5,.07)
   batch(d);w.solids.push(solid(0,-2.2,2.1,.9,1.2))
   const k=group(w.root,spots.keys.x,0,-1.2)
-  box(k,0x23262c,0,.98,0,1.5,.12,.4);box(k,white,0,1.045,-.05,1.4,.02,.26)
-  for(let i=0;i<14;i++)if(![2,6,9,13].includes(i))box(k,ink,-.62+i*.1,1.06,0,.05,.03,.15)
-  for(const s of [-1,1]){const a=box(k,0x8d9196,0,.48,0,1.1,.05,.05);a.rotation.z=s*.9}
+  box(k,0x23262c,0,.98,0,1.5,.12,.4)
+  for(let i=0;i<14;i++){
+    box(k,white,-.65+i*.1,1.045,-.05,.093,.027,.26)
+    if(![2,6,9,13].includes(i))box(k,ink,-.6+i*.1,1.069,0,.053,.039,.15)
+  }
+  box(k,0x60cca8,0,1.046,.137,.22,.021,.081)
+  for(const s of [-1,1]){
+    for(let i=0;i<5;i++)cyl(k,i?0x9ca5b0:0xe94f37,s*(.184+i*.071),1.061,.144,.043,.039,.043)
+    box(k,0x8d9196,s*.335,.065,0,.067,.06,.47)
+  }
+  for(const s of [-1,1]){const a=box(k,0x8d9196,0,.48,0,1.22,.05,.05);a.rotation.z=s*.9}
   batch(k);w.solids.push(solid(spots.keys.x,-1.2,1.5,.45,1.1))
 }
 // A guitar lies in the lap frame of its player: body at the origin, neck towards -x.
 function axe(color,long,pegs){
   const g=group(w.root)
-  box(g,color,0,0,0,.42,.32,.07);box(g,color,.13,.04,0,.26,.42,.07);box(g,0xf4efe2,.02,-.02,-.04,.2,.18,.01)
-  box(g,0x7a5030,-.2-long/2,.02,-.01,long,.065,.05);box(g,0x2a1710,-.2-long/2,.02,-.04,long,.06,.01);box(g,color,-.28-long,.02,0,.2,.12,.05)
-  for(let i=0;i<pegs;i++)box(g,0xd9dde2,-.22-long-.04*i,.1,0,.02,.05,.02)
-  return g
+  const bass=pegs===4
+  // The playing face points to local -Z. Round shoulders, a waist and two horns.
+  const disc=(x,y,w,h)=>{cyl(g,color,x,y,0,w,.082,h).rotation.x=Math.PI/2}
+  disc(.094,0,.357,bass?.341:.414)
+  disc(-.089,0,.259,.303)
+  for(const s of [-1,1])disc(-.143,s*.102,s<0?.173:.253,.109)
+  box(g,white,-.041,-.028,-.045,.234,.196,.012)
+  box(g,0x7a5030,-.2-long/2,.02,-.01,long,.087,.05)
+  box(g,0x2a1710,-.155-long/2,.02,-.043,long+.113,.076,.026)
+  box(g,color,-.28-long,.02,-.014,.2,.103,.057)
+  for(let i=0;i<pegs;i++)cyl(g,0xd9dde2,-.212-long-.029*i,.083,-.013,.018,.052,.018)
+  for(let i=1;i<=9;i++)box(g,0xe9bf7c,-.17-i*long*.1,.02,-.058,.007,.076,.006)
+  for(const x of [-.115,-.012,.11])box(g,x>0?0xc7c8ca:ink,x,.02,-.061,.036,.114,.021)
+  for(let i=0;i<pegs;i++)box(g,0xe8e4d8,-.091-long/2,.02+(i-(pegs-1)/2)*.012,-.074,long+.417,.004,.004)
+  for(let i=0;i<2;i++)cyl(g,ink,.098+.061*i,-.102,-.052,.036,.027,.036).rotation.x=Math.PI/2
+  return bake(g,bass?'band-bass':'band-guitar')
 }
 function rack(id){
   const s=spots[id],g=group(w.root,s.x,0,s.z)
@@ -155,7 +192,7 @@ export function pose(body,id,q,t){
   if(!part)return
   const hit=Math.exp(-Math.max(0,now()-(last[part.id]||-9))*9),{legs,shins,arms,forearms}=j
   if(part.id==='guitar'||part.id==='bass'){
-    const m=models[part.id];if(m.parent!==body){body.add(m);m.position.set(.06,1.02,-.3);m.rotation.set(-.12,0,-.28)}
+    const m=models[part.id];if(m.parent!==body){body.add(m);m.position.set(.224,1.21,-.407);m.rotation.set(-.08,-.123,-.079)}
     arms[0].rotation.x=.75;arms[0].rotation.z=-.25;forearms[0].rotation.x=.75
     arms[1].rotation.x=.45+.18*hit;arms[1].rotation.z=.1;forearms[1].rotation.x=1.05-.35*hit
   }else if(part.id==='drums'){

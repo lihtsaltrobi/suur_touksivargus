@@ -771,6 +771,14 @@ export function crate(g){
       box(o,0x834c32,0,.55+u*.44,v*.54,1.1,.09,.04)
     }
     box(o,0xffc779,0,.55,v*.54,.12,1.2,.04).rotation.z=.785
+    for(const y of [.11,.99])box(o,0x834c32,v*.541,y,0,.041,.09,1.1)
+    for(const u of [-.25,0,.25]){
+      box(o,0x9d542b,v*.541,.55,u,.008,.79,.016)
+      if(v===1)box(o,0x9d542b,u,1.092,0,.017,.007,1.08)
+    }
+    box(o,white,v*.552,.591,0,.021,.296,.44)
+    for(let i=0;i<6;i++)box(o,ink,v*.566,.59,(i-2.5)*.05,.01,.183,i%2?.033:.014)
+    for(const d of [-1,1])for(const y of [.11,.99])box(o,ink,d*.499,y,v*.568,.047,.047,.018)
   }
   batch(o);return o
 }

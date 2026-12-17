@@ -1,5 +1,6 @@
 import {stops} from './rail.js'
-import {group,orb,cyl,sign} from './art.js'
+import {parcel} from './task-art.js'
+import {group,cyl,sign} from './art.js'
 import {deed} from './game.js'
 import {courierJob,perkLine} from './work-rules.js'
 
@@ -19,7 +20,7 @@ export function courier(w){
   const marker=group(w.outside)
   marker.visible=false
   const ring=cyl(marker,0xffce36,0,.19,0,2.1,.09,2.1)
-  orb(marker,0xffce36,0,2.95,0,.6,.82,.6)
+  parcel(marker)
   sign(marker,'J · PAKK',0,3.8,0,2.1,.53,'#39243e','#ffe468',true)
   const clear=()=>{job=null;deadline=0;w.destination=null;marker.visible=false}
   return {

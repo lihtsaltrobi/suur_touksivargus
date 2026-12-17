@@ -1,5 +1,5 @@
 // B892: casting, waiting for a bite and pulling at the jetty. Others see the rod and good catches.
-import {T,dispose} from './art.js'
+import {T,group,cyl,form,bake,ink,white,dispose} from './art.js'
 import {catchFish} from './animals.js'
 import {G,p,w,net,stats,outside,distance,onFrame,onPrompt,onEvent,ask,testApi} from './game.js'
 import {toast} from './hud.js'
@@ -12,12 +12,23 @@ let s=null,rest=0
 const record=()=>{try{return +localStorage.getItem(key())||0}catch{return 0}}
 // The rod, the line and the float of one player. Drawn in the city's own frame.
 function rod(){
-  const g=new T.Group(),own=(geo,color)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,flatShading:true}));m.userData.own=true;g.add(m);return m}
-  const pole=own(new T.CylinderGeometry(.012,.03,1,6),0x6b4a2c),bob=own(new T.DodecahedronGeometry(.09),0xff4a3d)
+  const g=group(outside),pole=group(g),bob=group(g)
+  // The pole's local endpoints stay at ±.5 as the cast stretches and dips.
+  form(pole,0x296872,[[-.5,.053,.053],[.5,.021,.021]],6)
+  cyl(pole,0xbf8144,0,-.416,0,.076,.168,.076)
+  for(const y of [-.492,-.347,-.186,.155,.48])cyl(pole,0xffc448,0,y,0,y<-.3?.08:.055,.016,y<-.3?.08:.055)
+  cyl(pole,ink,.06,-.362,0,.121,.092,.063).rotation.z=Math.PI/2
+  cyl(pole,0xffc448,.112,-.362,0,.089,.017,.046).rotation.z=Math.PI/2
+  bake(pole,'fishing-pole')
+  form(bob,0xe64232,[[-.087,.049,.049],[0,.148,.148],[.074,.063,.063]])
+  cyl(bob,white,0,0,0,.15,.035,.15)
+  cyl(bob,ink,0,.108,0,.018,.118,.018)
+  cyl(bob,0xffc448,0,.162,0,.026,.057,.026)
+  bake(bob,'fishing-float')
   const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xf2f6fa}));line.userData.own=true;line.frustumCulled=false;g.add(line)
-  outside.add(g);return {g,pole,bob,line}
+  return {g,pole,bob,line}
 }
-function drop(id){const r=rods.get(id);if(!r)return;r.g.removeFromParent();r.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});rods.delete(id)}
+function drop(id){const r=rods.get(id);if(!r)return;dispose(r.g);rods.delete(id)}
 const up=new T.Vector3(0,1,0),hand=new T.Vector3(),tip=new T.Vector3(),end=new T.Vector3(),way=new T.Vector3()
 function show(id,at,dip){
   if(!rods.has(id))rods.set(id,{...rod(),until:0})

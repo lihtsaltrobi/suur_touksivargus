@@ -3,6 +3,7 @@
 // task at the same spot. A post with a "!" marks the giver, E starts, X gives up.
 // Progress, pay and the cooldown are this player's own.
 import {group,box,orb,cyl,sign,dispose} from './art.js'
+import {pickup} from './task-art.js'
 import {generate,begin,step,target,reward,status,kinds,reach,cooldown} from './chores-rules.js'
 import {stops} from './rail.js'
 import {ping,blip} from './sound.js'
@@ -45,8 +46,7 @@ function build(){
   props=task.points.map((q,n)=>{
     const g=group(outside,q.x,y(q.x,q.z),q.z)
     if(k.mode==='collect'){
-      if(k.item==='muna'||k.item==='õun'||k.item==='seen')orb(g,parseInt(k.color.slice(1),16),0,.18,0,.3,.36,.3)
-      else box(g,parseInt(k.color.slice(1),16),0,.3,0,k.item==='heinapall'?1:.6,.6,.5)
+      pickup(g,task.kind)
       sign(g,k.item,0,1.2,0,1.4,.3,'#152033','#ffffff',true)
     }else{
       cyl(g,0x3a3f4b,0,.8,0,.06,1.6,.06)

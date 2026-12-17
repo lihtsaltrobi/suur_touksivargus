@@ -1,4 +1,4 @@
-import {group,box,cyl,ink,sign,dispose,shells,T} from './art.js'
+import {group,box,cyl,ink,bake,sign,dispose,shells,T} from './art.js'
 import {body as bodyHit} from './tyres.js'
 
 // Weapons in the right hand. The arm hangs along -y, so the barrel follows it
@@ -16,7 +16,31 @@ export const hand=[0,-.342,-.065]
 const held=new Set()
 export function holdGun(body,index){
   const g=group(body.userData.joints.forearms[1],0,-.37,-.1)
-  shapes[index]?.(g)
+  if(Number.isInteger(index)&&shapes[index]){
+    shapes[index](g)
+    const [,end,z]=muzzles[index]
+    for(const d of [-1,1]){
+      // Contrasting side panels and short notches read even at arm's length.
+      if(index<2)box(g,0x684636,d*.036,-.02,.067,.012,.084,.112)
+      for(let j=0;j<3;j++)box(g,ink,d*(index===0?.036:.046),-.031-j*.037,-.052,.008,.017,.061)
+    }
+    box(g,0xffb33e,0,end+.06,z-.039,.024,.036,.041)
+    if(index===2){
+      for(const d of [-1,1])cyl(g,ink,d*.028,end+.026,z,.052,.052,.052)
+      for(let i=0;i<4;i++)box(g,0x633922,0,-.374-i*.049,-.02,.104,.016,.074)
+    }else{
+      cyl(g,ink,0,end+.028,z,index?.065:.058,.056,index?.065:.058)
+      if(index===1){
+        box(g,0x303f54,0,-.248,-.106,.084,.263,.031)
+        box(g,steel,0,-.2,.203,.069,.113,.029)
+      }else if(index===3){
+        for(const y of [-.27,.031])cyl(g,steel,0,y,-.15,.109,.063,.109)
+        cyl(g,0x55ccca,0,-.306,-.15,.081,.013,.081)
+        box(g,wood,0,-.287,.017,.097,.223,.048)
+      }
+    }
+    bake(g,'held-weapon:'+index)
+  }
   g.userData.held={body,index};held.add(g)
   return g
 }
