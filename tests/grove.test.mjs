@@ -29,6 +29,27 @@ test('trees share one mesh per species per tile and preserve terrain and collisi
   dispose(b)
 })
 
+test('B1350: a city tile fills three by three bins and every breakable keeps its own instance',()=>{
+  const g=new T.Group(),things=[],axis=[-150,-51,-50,49,50,149]
+  g.position.set(-600,0,300)
+  for(const x of axis)for(const z of axis){
+    const thing={parts:[]}
+    box(g,0xffffff,x,3,z,1,1,1).userData.thing=thing
+    things.push(thing)
+  }
+  batch(g,100)
+  assert.equal(g.children.length,9)
+  assert.ok(g.children.every(m=>m.isInstancedMesh&&m.count===4&&m.castShadow&&m.receiveShadow))
+  const pose=new T.Matrix4(),point=new T.Vector3()
+  assert.deepEqual(things.map(({parts})=>{
+    assert.equal(parts.length,1)
+    const [{mesh,i}]=parts
+    mesh.getMatrixAt(i,pose)
+    return point.setFromMatrixPosition(pose).toArray()
+  }),axis.flatMap(x=>axis.map(z=>[x,3,z])))
+  dispose(g)
+})
+
 test('street tree species depend on position, independent of tile order',()=>{
   const points=Array.from({length:44},(_,x)=>[x,0])
   function layout(trees){

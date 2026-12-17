@@ -26,10 +26,13 @@ export function group(g,x=0,y=0,z=0,a=0){
 // or beyond the fog are not sent to the graphics card at all (unseen.js).
 export function batch(g,cell=0){
   g.updateWorldMatrix(true,true)
+  // B1350: the 300 m city tiles are centred on multiples of 300. Centre
+  // the 100 m cells too, so both tile edges are cuts instead of half cells.
+  const half=cell/2
   const inv=g.matrixWorld.clone().invert(),bins=new Map()
   g.traverse(o=>{
     if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone].includes(o.geometry))return
-    const {12:x,14:z}=o.matrixWorld.elements,key=cell?o.geometry.id+','+Math.floor(x/cell)+','+Math.floor(z/cell):o.geometry.id
+    const {12:x,14:z}=o.matrixWorld.elements,key=cell?o.geometry.id+','+Math.floor((x+half)/cell)+','+Math.floor((z+half)/cell):o.geometry.id
     if(!bins.has(key))bins.set(key,[])
     bins.get(key).push(o)
   })
