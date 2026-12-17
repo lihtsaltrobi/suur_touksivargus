@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {breeds,breedOf,petName,validBirth,validPet,birthday,syncedPet,heel,follow,leash,moods,encounter,facing} from '../public/pet-rules.js'
+import {breeds,breedOf,petName,validBirth,validPet,birthday,syncedPet,heel,follow,leash,moods,encounter,facing,moved,storeyGap} from '../public/pet-rules.js'
 import {petOf} from '../server/state.mjs'
 
 const today=new Date(2026,11,17)
@@ -43,6 +43,15 @@ test('the synced pet is only on foot in the city, near its owner, with a clean n
   assert.equal(syncedPet({...v,a:NaN},q),undefined)
   assert.equal(petOf(v,q,true),undefined)
   assert.equal(petOf(v,q,false).n,'Miisu')
+})
+
+test('B1064: the pet keeps the floor it stands on near its owner and comes along a stairwell door',()=>{
+  const q={room:'city',ride:'',x:0,y:12,z:0},v={k:'cat',b:0,n:'Miisu',x:1,y:12.02,z:1,a:0}
+  assert.equal(syncedPet(v,q).y,12.02)
+  assert.equal(syncedPet({...v,y:0},q).y,undefined)
+  assert.equal(syncedPet({...v,y:'12'},q).y,undefined)
+  assert.ok(!('y' in syncedPet({...v,y:undefined},q)))
+  assert.ok(moved(0,12)&&moved(12,.09)&&!moved(0,.3)&&!moved(5,5+storeyGap*.9))
 })
 
 test('the pet heels behind and to the right, follows, sits and jumps when left behind',()=>{

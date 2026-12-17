@@ -224,7 +224,7 @@ sockets.on('connection',s=>{
         bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
         safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
         rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label
-        pet:petOf(m.pos.pet,{room:r,ride,x,z},!!seatOf(m.pos)),
+        pet:petOf(m.pos.pet,{room:r,ride,x,y,z},!!seatOf(m.pos)),
         // B916: when the sender took this snapshot, in synced server time, for interpolation.
         t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
         jump:!ride&&Number.isFinite(m.pos.jump)&&Math.abs(now-m.pos.jump)<3000?m.pos.jump:undefined,

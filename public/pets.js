@@ -8,14 +8,16 @@
 import {group,box,sign,dispose} from './art.js'
 import {animal,kinds} from './animals.js'
 import {local,inside} from './city.js'
-import {breeds,breedOf,petKinds,petName,validBirth,validPet,birthday,ageText,follow,heel,nameLength,moods,encounter,facing} from './pet-rules.js'
+import {breeds,breedOf,petKinds,petName,validBirth,validPet,birthday,ageText,follow,heel,nameLength,moods,encounter,facing,moved} from './pet-rules.js'
 import {toast} from './hud.js'
 import {ping,bark} from './sound.js'
 import {releaseMouse} from './input.js'
-import {G,p,w,net,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor} from './game.js'
+import {G,p,w,net,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof} from './game.js'
 
 const store='pets',shelter=local(14,5)
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()
+// B1064: the height the pet walks at and the owner's height last frame.
+let level=0,ownerY=0
 // The last look around (5 a second), when it last barked, the act shown and barks seen.
 let look={goal:null,act:'',face:null},lookAt=0,barked=-1e9,act='',heard=0,forged=null
 const others=new Map()
@@ -135,6 +137,9 @@ onFrame(244,dt=>{
   const off=!pet?.walk||w.game||p.room!=='city'||p.ride||p.seat||G.passenger||copter?.flying
   if(off){if(mine||p.pet)hide();return}
   if(!mine){mine=build(outside,pet.k,pet.b,pet.n,pet.m);away=true;cheer()}
+  // B1064: a stairwell door or a warp lifts the owner to another floor; the pet comes along.
+  if(moved(ownerY,p.y))away=true
+  ownerY=p.y
   let at={x:mine.position.x,z:mine.position.z,a:mine.rotation.y}
   // B856: its personality picks where it goes near others and what it does.
   if(G.elapsed-lookAt>.2||G.elapsed<lookAt){
@@ -142,21 +147,29 @@ onFrame(244,dt=>{
     if(look.bark){barked=G.elapsed;woof(mine)}
   }
   act=look.act==='growl'&&G.elapsed-barked<.6?'bark':look.act
-  const blocked=(x,z)=>G.walls.some(b=>b.h>p.y+.32&&inside(b,x,z,.18)&&!inside(b,p.x,p.z,0))
+  const blocked=(x,z)=>G.walls.some(b=>b.h>level+.32&&roof(b,x,z)>level+.32&&!(b.base>level+1)&&inside(b,x,z,.18)&&!inside(b,p.x,p.z,0))
   let s=away?{...jump(),moving:false,sit:false}:follow(at,p,dt,blocked,look.goal||undefined)
   // Stuck behind a wall for two seconds: it finds its own way round, out of sight.
   stuck=s.stuck&&distance(at)>4?stuck+dt:0
   if(s.jump||stuck>2){s={...jump(),moving:false,sit:false};stuck=0}
   away=false
   if(!s.moving&&look.face)s.a=facing(s,look.face)
-  mine.position.set(s.x,floor(s.x,s.z)+.02,s.z);mine.rotation.y=s.a
+  level=stand(s.x,s.z,s.y??level)
+  mine.position.set(s.x,level+.02,s.z);mine.rotation.y=s.a
   pose(mine,s.moving,s.sit&&act!=='lie',G.elapsed*14,act)
-  p.pet={k:pet.k,b:pet.b,n:pet.n,m:forged??pet.m,e:act,x:+s.x.toFixed(2),z:+s.z.toFixed(2),a:+s.a.toFixed(2),s:s.sit?1:0}
+  p.pet={k:pet.k,b:pet.b,n:pet.n,m:forged??pet.m,e:act,x:+s.x.toFixed(2),y:+level.toFixed(2),z:+s.z.toFixed(2),a:+s.a.toFixed(2),s:s.sit?1:0}
 })
-// Beside the owner at the heel spot, or at their feet if that is inside a wall.
+// Beside the owner at the heel spot, or at their feet if that is inside a wall; on the owner's floor.
 function jump(){
-  const h=heel(p),ok=!G.walls.some(b=>b.h>p.y+.32&&inside(b,h.x,h.z,.18))
-  return ok?{...h,a:p.a}:{x:p.x,z:p.z,a:p.a}
+  const h=heel(p),ok=!G.walls.some(b=>b.h>p.y+.32&&roof(b,h.x,h.z)>p.y+.32&&!(b.base>p.y+1)&&inside(b,h.x,h.z,.18))
+  return ok?{...h,y:p.y,a:p.a}:{x:p.x,y:p.y,z:p.z,a:p.a}
+}
+// B1064: the floor under a spot as the player's feet find it (movement.js): the ground, or the
+// highest slab or roof no more than a step above height y, so the 3rd floor holds the pet up.
+function stand(x,z,y){
+  let top=floor(x,z)
+  for(const b of G.walls)if((b.roofAt||b.h<=y+.32)&&!(b.base>y+1)&&inside(b,x,z,0)){const r=roof(b,x,z);if(r<=y+.32)top=Math.max(top,r)}
+  return top
 }
 // Other players' pets, eased towards each snapshot.
 onFrame(475,()=>{
@@ -167,11 +180,13 @@ onFrame(475,()=>{
     seen.add(q.id)
     let o=others.get(q.id)
     const style=[v.k,v.b,v.n,v.m].join()
-    if(o?.style!==style){if(o)dispose(o);o=build(scene,v.k,v.b,v.n,v.m);o.position.set(v.x,floor(v.x,v.z)+.02,v.z);others.set(q.id,o)}
+    // B1064: the floor it walks on comes with the snapshot (the office upstairs), else the ground.
+    const y=v.y??floor(v.x,v.z)
+    if(o?.style!==style){if(o)dispose(o);o=build(scene,v.k,v.b,v.n,v.m);o.position.set(v.x,y+.02,v.z);others.set(q.id,o)}
     const dx=v.x-o.position.x,dz=v.z-o.position.z,far=Math.hypot(dx,dz)
-    if(far>8)o.position.set(v.x,0,v.z)
-    else{o.position.x+=dx*.25;o.position.z+=dz*.25}
-    o.position.y=floor(o.position.x,o.position.z)+.02;o.rotation.y=v.a
+    if(far>8||Math.abs(y+.02-o.position.y)>2)o.position.set(v.x,y+.02,v.z)
+    else{o.position.x+=dx*.25;o.position.z+=dz*.25;o.position.y+=(y+.02-o.position.y)*.25}
+    o.rotation.y=v.a
     // Each new bark from its owner's game shows and sounds here too.
     if(v.e==='bark'&&o.act!=='bark')woof(o)
     o.act=v.e
@@ -186,11 +201,11 @@ onUi(312,()=>{
   if(line.firstChild.textContent!==text)line.firstChild.textContent=text
 })
 testApi({pet:{
-  get data(){return pet},get shown(){return !!mine},get at(){return mine&&{x:mine.position.x,z:mine.position.z}},shelter,
+  get data(){return pet},get shown(){return !!mine},get at(){return mine&&{x:mine.position.x,y:mine.position.y,z:mine.position.z}},shelter,
   // Adopt without the form: {k,b,n,d}.
   adopt:o=>{const v=validPet(o,today());if(v){pet=v;save();if(mine)hide()}return v},
   start,stop,panel,
-  others:()=>[...others.entries()].map(([id,o])=>({id,style:o.style,x:o.position.x,z:o.position.z,act:o.act})),
+  others:()=>[...others.entries()].map(([id,o])=>({id,style:o.style,x:o.position.x,y:o.position.y,z:o.position.z,act:o.act})),
   mood:m=>{if(!pet||!Object.hasOwn(moods,m))return null;pet={...pet,m};save();if(mine)hide();return pet},
   get act(){return act},
   // A standing model with one personality, for a side-by-side picture.

@@ -56,8 +56,14 @@ export function syncedPet(v,q){
   if(!v||typeof v!=='object'||q.room!=='city'||q.ride||!breedOf(v.k,v.b))return undefined
   const n=petName(v.n),m=v.m===undefined?defaultMood:v.m
   if(!n||!Object.hasOwn(moods,m)||![v.x,v.z,v.a].every(Number.isFinite)||Math.hypot(v.x-q.x,v.z-q.z)>leash+5)return undefined
-  return {k:v.k,b:v.b,n,m,e:acts.includes(v.e)?v.e:'',x:v.x,z:v.z,a:v.a,s:v.s?1:0}
+  // B1064: the floor it stands on (the office is 12 m up), only near the owner's own height.
+  const y=Number.isFinite(v.y)&&Number.isFinite(q.y)&&Math.abs(v.y-q.y)<storeyGap?v.y:undefined
+  return {k:v.k,b:v.b,n,m,e:acts.includes(v.e)?v.e:'',x:v.x,...y===undefined?{}:{y},z:v.z,a:v.a,s:v.s?1:0}
 }
+// B1064: the owner rising or dropping this far in one frame was moved (a stairwell door, a warp),
+// so the pet comes along; climbing and falling are slower than that.
+export const storeyGap=3
+export const moved=(was,now)=>Math.abs(now-was)>storeyGap
 
 // Where the pet wants to be: a little behind the owner and to the right, where the camera still sees it.
 export const behind=.8,beside=.95
