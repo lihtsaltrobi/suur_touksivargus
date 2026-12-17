@@ -4,6 +4,7 @@
 // terrace mailbox); a yes takes the bus to the camp: sticks, fire, tent, water, then a compass leg
 // against the clock. 'Tagasi linna' at the camp drives back to Patarei at any time. Kept per name.
 import {group,box,cyl,orb,spire,sign,tree,batch,white,ink} from './art.js'
+import {post,setExtras} from './props-rules.js'
 import * as K from './kutse-rules.js'
 import {aegna} from './boat-rules.js'
 import {binocular} from './boats.js'
@@ -91,13 +92,15 @@ function buildCamp(){
   const g=group(outside,K.camp.x,0,K.camp.z);g.name=K.camp.name
   const at=q=>[q.x-K.camp.x,q.z-K.camp.z]
   cyl(g,0x6f8a3a,0,.02,0,64,.04,64)
-  const forest=group(g)
+  const forest=group(g),trunks=[]
   for(let i=0,n=0;i<900&&n<170;i++){
     const a=rand()*Math.PI*2,r=34+rand()*200,x=Math.cos(a)*r,z=Math.sin(a)*r
     const [cx,cz]=at(K.checkpoint)
     if(Math.hypot(x-cx,z-cz)<8)continue
     rand()<.6?pine(forest,x,z,.8+rand()*.6):tree(forest,x,0,z,.8+rand()*.5);n++
+    trunks.push(post(K.camp.x+x,K.camp.z+z,.35,999))
   }
+  setExtras('kutse',trunks) // B936: the woods are solid
   batch(forest)
   const base=group(g)
   // Fire ring, the tent spot (pegs), the spring with a ration crate, the compass post, the bus stop.

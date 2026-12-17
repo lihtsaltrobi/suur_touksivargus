@@ -1,5 +1,6 @@
 import {box,cyl,orb,group,sign} from './art.js'
 import {waterbed} from './sea.js'
+import {post,slab} from './props-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
@@ -79,7 +80,10 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
     if(used.length>=24)break
     if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
     if(!clearVerge(t,x,z)||t.rails.some(l=>distance(l,x,z)<3))continue
-    furnish(group(t.g,x,ground(x,z),z,a),used.length%3);used.push([x,z])
+    const kind=used.length%3,y=ground(x,z)
+    furnish(group(t.g,x,y,z,a),kind);used.push([x,z])
+    // B936: the lamp post, bench and bin are solid.
+    t.props?.push(kind===0?post(x,z,.12,y+5.5):kind===1?slab(x,z,.62,1.9,y+.9,a):post(x,z,.3,y+1))
   }
   t.furniture=used.length
   // B931: verges.bin and greenery.json.gz (parks, woods) can map the same tree; keep one a 3 m cell.
@@ -97,6 +101,7 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
   trees.forEach(([x,z],i)=>{
     const y=ground(x,z),h=3+Math.abs(x*1.7+z)%2
     box(t.g,0x694437,x,y+h*.35,z,.29,h*.7,.29)
+    t.props?.push(post(x,z,.3,y+h+2))
     orb(t.g,i%2?0x4d873a:0x619c48,x,y+h,z,3.4,3.75,3.4)
     orb(t.g,0x86b54e,x-.32,y+h+.76,z,2.65,2.44,2.66)
   })

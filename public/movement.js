@@ -9,6 +9,7 @@ import {zoomed} from './aim.js'
 import {toast} from './hud.js'
 import {guard} from './fists.js'
 import {separate} from './spacing.js'
+import {stops} from './props-rules.js'
 import * as sound from './sound.js'
 import {seatOf} from './seats.js'
 import {holding} from './resume.js'
@@ -49,7 +50,7 @@ export function contacts(){
   if(G.push){
     const age=(now-G.push.at)/1000
     const d=progress(age,G.push.duration)*G.push.distance
-    slide(p,G.push.angle,d-G.push.used,G.walls)
+    slide(p,G.push.angle,d-G.push.used,G.walls.concat(G.props))
     // On the ground the player stays on it; on a roof they stay up there.
     const y=floor(p.x,p.z)+.09
     if(p.y<y+.6)p.y=y
@@ -153,6 +154,8 @@ export function move(dt){
     p[axis]+=delta
     const b=G.walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32)&&roof(b,p.x,p.z)>p.y+.32)||cars.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
     if(b){G.wall=b;p[axis]-=delta}
+    // B936: a tree or a lamp post stops the step but is nothing to climb.
+    else if(stops(G.props,inside,axis==='x'?p.x-delta:p.x,axis==='z'?p.z-delta:p.z,p.x,p.z,p.y))p[axis]-=delta
   }
   let y=floor(p.x,p.z)+.09
   for(const b of G.walls)if((b.roofAt||b.h<=p.y+.32)&&inside(b,p.x,p.z)){
@@ -180,7 +183,7 @@ export function spacePeople(){
   for(const t of town.tiles.values())for(const {actor,id} of t.walkers){
     if(!reactions.has(id)&&distance(actor.position)<65)people.push(actor.position)
   }
-  const free=q=>(x,z)=>G.walls.some(b=>b.h>q.y+.32&&inside(b,x,z,.3)&&roof(b,x,z)>q.y+.32)
+  const free=q=>(x,z)=>G.walls.some(b=>b.h>q.y+.32&&inside(b,x,z,.3)&&roof(b,x,z)>q.y+.32)||G.props.some(b=>b.h>q.y+.32&&inside(b,x,z,.3))
   if(!p.ride&&!p.seat&&!down()){
     const blocked=free(p)
     for(const q of others)separate(p,q,blocked,net.id<q.id?-1:1)

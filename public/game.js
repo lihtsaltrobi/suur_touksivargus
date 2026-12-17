@@ -12,7 +12,7 @@ export function share(o){
     acts=acts,talk=talk,thrown=thrown,copter=copter,pad=pad,touch=touch,cover=cover,witness=witness}=o)
 }
 export const G={
-  walls:[],rides:[],officers:[],rideId:'',bodies:[],rescue:null,passenger:null,
+  walls:[],props:[],rides:[],officers:[],rideId:'',bodies:[],rescue:null,passenger:null,
   // Body: vertical speed, footing, time in the air, the wall ahead, the wall-jump kick, a shove.
   vy:0,grounded:true,air:0,wall:null,kick:0,push:null,
   // Camera tilt, the free look from a vehicle, the right offset at the crosshair, screen shake.

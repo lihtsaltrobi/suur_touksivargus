@@ -5,6 +5,7 @@
 // Binoculars: B on a boat, 8 anywhere, or E at a quay telescope. Others see the
 // boat around the sailor through the snapshot field p.boat.
 import {T,group,box,orb,cyl,spire,sign,tree,batch,dispose,ink,white,yellow} from './art.js'
+import {post,setExtras} from './props-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {seaMaterial,tide} from './sea.js'
@@ -136,13 +137,16 @@ function buildIsle(){
   for(let z=946;z<=998;z+=6)for(const s of [-1,1])cyl(deco,0x5b4636,px+s*1.8,-.3,aegna.z+z,.25,1.2,.25)
   telescope(deco,landings[1].scope.x,landings[1].scope.z,Math.PI)
   // Pines and birches, kept off the prison, the pier path and the beach.
+  const trunks=[]
   for(let i=0,n=0;i<900&&n<150;i++){
     const x=aegna.x+(rand()-.5)*1500,z=aegna.z+(rand()-.5)*2100
     if(!inShore(x,z))continue
     if(Math.abs(x-prison.x)<prison.w/2+18&&Math.abs(z-prison.z)<prison.d/2+60)continue
     if(Math.abs(x-px)<10&&z>aegna.z+700)continue
     tree(deco,x,0,z,.9+rand()*.7);n++
+    trunks.push(post(x,z,.3,999))
   }
+  setExtras('aegna',trunks) // B936
   for(let i=0;i<24;i++){
     const [x,z]=island[i%island.length],f=.97+rand()*.02
     orb(deco,0x8d8f8a,aegna.x+(x-aegna.x)*f+rand()*8,.2,aegna.z+(z-aegna.z)*f+rand()*8,2+rand()*3,1.2+rand(),2+rand()*3)

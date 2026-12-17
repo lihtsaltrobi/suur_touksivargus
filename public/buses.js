@@ -2,6 +2,7 @@ import {T,box,cyl,group,sign,batch,dispose,ink,white} from './art.js'
 import {route,point,pose,nearest,advance,nextStop} from './transit.js'
 import {clearance} from './spacing.js'
 import {tyreEffect} from './tyres.js'
+import {post,slab,toWorld} from './props-rules.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset, top speed.
@@ -162,6 +163,10 @@ export function platforms(t,distance){
     const g=group(t.g,x,t.height(x,z),z,a),[label,colour]=badge[mode]||badge[1]
     // The local +z points to the road.
     cyl(g,0x59636b,0,1.5,.2,.09,3,.09)
+    // B936: the pole and the shelter's back and side glass are solid; the front stays open.
+    const at=(u,v)=>toWorld(x,z,a,u,v),y=t.height(x,z),q=at(0,.2)
+    t.props?.push(post(q.x,q.z,.1,y+3))
+    if(shelter){const b=at(0,-1.82),s=at(-1.55,-1.2);t.props?.push(slab(b.x,b.z,3.1,.14,y+2.6,a),slab(s.x,s.z,.14,1.2,y+2.6,a))}
     box(g,0xf7f4ea,0,2.78,.2,.5,.5,.06)
     board(g,label,0,2.78,.235,.46,.2,colour,'#ffffff')
     board(g,name,0,2.3,.2,1.5,.32,'#f7f4ea','#18324a')

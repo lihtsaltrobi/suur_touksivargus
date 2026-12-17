@@ -91,7 +91,7 @@ export function dismount(crash=false,water=false){
       const x=p.x+Math.cos(p.a)*1.5*dir,z=p.z-Math.sin(p.a)*1.5*dir
       if(!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)){p.x=x;p.z=z;break}
     }
-    if(crash)G.push=fling(p,p.fall=net.now(),G.walls)||G.push
+    if(crash)G.push=fling(p,p.fall=net.now(),G.walls.concat(G.props))||G.push
   }
   net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Try dismounting again')})
 }
@@ -163,7 +163,7 @@ export function ride(dt,forward,steer,brake){
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const oldX=p.x,oldZ=p.z
-  const impact=drive(p,forward,dt,G.walls,G.rides.concat(traffic),{
+  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,G.rides.concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:vehicles[p.ride].offRoad||offRoad,walkers:G.elapsed>=nextReport?walkers:[],
     onContact({id,x,y,z,officer,mirror},hit){

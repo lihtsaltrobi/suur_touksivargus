@@ -516,7 +516,7 @@ export function city(root,plugins){
   function rebuild(t){
     const start=performance.now()
     if(t.g){dispose(t.g);dispose(t.dynamic)}
-    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[]})
+    Object.assign(t,{faces:facades(),g:group(root),dynamic:group(root),solids:[],props:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[]})
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     // The ground follows the elevation model alone; bridge decks only lift what stands on them.

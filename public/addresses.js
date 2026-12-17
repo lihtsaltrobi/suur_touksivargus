@@ -1,4 +1,5 @@
 import {T,cyl} from './art.js'
+import {post} from './props-rules.js'
 
 export function mapNames(c,tiles,X,Z,large){
   const {width:w,height:h}=c.canvas,used=new Set(),boxes=[],choices=[]
@@ -74,6 +75,7 @@ export function streetSigns(t,inside,distance){
       if(!safePost(t,x,z,inside,distance))continue
       const y=t.height(x,z)
       cyl(t.g,0x38435a,x,y+1.36,z,.088,2.85,.088)
+      t.props?.push(post(x,z,.1,y+3)) // B936
       signs.push({x,z,y:y+2.64,text,nx,nz,w:Math.min(4,1+text.length*.16),h:.57,post:true})
       posts.push([x,z]);continue next
     }
