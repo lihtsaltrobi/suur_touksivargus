@@ -3,6 +3,7 @@
 // panel), it ferments in game time, gets bottled and handed over at the office. The step
 // shows on the HUD objective line, the kitchen shelf and as a map pin. Kept per player name.
 import {group,cyl,orb,sign,person,T} from './art.js'
+import {seated,typing} from './desk-pose.js'
 import {apples,pay,colleague,fresh,revive,stepOf,text,where,left,progress,begin,ferment,bottle,handOver,quit} from './cider-rules.js'
 import {minute,garden} from './garden-rules.js'
 import {amount,take,refresh,shelves,stock} from './pantry.js'
@@ -28,13 +29,13 @@ const step=()=>{load();return stepOf(state,have(),now())}
 const desk=local(colleague.u,colleague.v),flat=local(-5.3,7) // the KORTER door (plugins/home manifest)
 const spots={garden,flat,office:desk}
 
-// Kadri: a standing colleague with a mug, facing the desks.
+// Kadri sits at her desk by the fridge and works at the computer (B1056): the chair, keyboard and mug are in office-art.js.
+const screen=local(colleague.u,colleague.v+1),ahead=Math.atan2(desk.x-screen.x,desk.z-screen.z)
 function build(){
-  const g=group(outside,desk.x,level,desk.z,-Math.PI/4+Math.PI/2)
+  const g=group(outside,desk.x,level,desk.z,ahead)
   g.name='Kadri'
-  person(g,2,{model:1,hair:1,skin:2})
-  cyl(g,0xffffff,.32,1.02,.28,.07,.11,.07)
-  sign(g,colleague.name,0,2.25,0,1.5,.3,'#152033','#ffffff',true)
+  g.userData.worker=person(g,2,{model:1,hair:1,skin:2});seated(g.userData.worker)
+  sign(g,colleague.name,0,1.95,0,1.5,.3,'#152033','#ffffff',true)
   return g
 }
 // The fermenting jug sits on the flat's first counter or stove (plugins/home tags them).
@@ -121,6 +122,8 @@ onFrame(488,()=>{
   if(p.room!=='city'){if(npc)npc.visible=false;return}
   npc??=build()
   npc.visible=distance(desk)<120
+  // She types, pauses to read the screen, and looks round at whoever comes to talk.
+  if(npc.visible)typing(npc.userData.worker,G.elapsed,upstairs(p.y)&&distance(desk)<1.7?Math.atan2(desk.x-p.x,desk.z-p.z)-ahead:null)
 })
 // Before the shopping errand (217) by the same fridge.
 onPrompt(214,()=>{

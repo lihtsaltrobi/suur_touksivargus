@@ -30,7 +30,7 @@ The city clock next to the player count starts at noon when the first player con
 | Click while captured, R | Fire a game shot, buy 30 rounds for €10. If capture is unavailable, click to fire after the first attempt. |
 | Hold the right mouse button | Aim on foot: the camera moves in, you walk slower and the shot goes exactly where the crosshair points. Shots from the hip stray within the ring, more on the move and in a quick burst, but are levelled towards a nearby target. Every shot kicks the view up a little. |
 | 1–4, mouse wheel | Choose the pistol, automatic, shotgun or sniper rifle in the city. Minigames use the pistol. Buy the others in the gun shop between Ringrada and the hospital. R buys rounds for the weapon in hand. |
-| Q | Throw a grenade in the city, sold in the same shop, up to five. It bursts after 2.2 seconds and walls give cover. |
+| Q | Throw a grenade in the city, sold in the same shop, up to five. It flies at whoever stands ahead within 22 m, otherwise to the ground under the crosshair, bursts after 2.2 seconds and hurts everyone within 7 m; walls give cover. |
 | 6 | Launch the drone from the same shop, on foot in the city. WASD flies it, the mouse turns the camera, Space climbs, Shift or Z descends, click or Q drops a bomb on the red ring and 6 or X calls it back. |
 | 0 or B, then click, right click or K, Z | In the city, 0 selects fists and B toggles between fists and the gun in hand. With fists, click to punch and right click or K to kick instead of aiming. Hold Z on foot to guard, press it just before a blow lands to parry. Double-tap A, D or S to dodge to the side or back. |
 | Space | Jump. Face a wall and hold Space to climb and step onto the roof. Release and tap again for a wall jump. |

@@ -95,6 +95,15 @@ export function officeFloor(up,wall){
     wall(-1,d*i,3,1,.86,0xb87f53)
     box(up,ink,-1,1.35,d*i,1,.72,.15)
     box(up,0x64ced7,-1,1.35,d*i-d*.08,.92,.62,.03)
+    if(d>0&&i===16){
+      // B1056: Kadri's own place (cider.js seats her): an office chair, a keyboard, a mug, papers and a plant.
+      cyl(up,0x2b313b,-1,.08,14.9,.62,.06,.62);cyl(up,0x8b96a3,-1,.27,14.9,.09,.36,.09)
+      box(up,0x345169,-1,.47,14.9,.6,.1,.56);box(up,0x345169,-1,.92,14.6,.56,.62,.08)
+      box(up,0x2b313b,-1,.875,15.68,.62,.03,.2);for(const k of [0,1,2])box(up,0xc9d3dc,-1,.893,15.62+k*.06,.56,.012,.04)
+      cyl(up,0xc0392b,-.42,.92,15.75,.1,.12,.1);box(up,0xfff9e9,-1.75,.875,15.75,.3,.03,.4)
+      cyl(up,0xb5643c,-2.2,.95,16.1,.2,.18,.2);orb(up,0x437a38,-2.2,1.18,16.1,.36,.4,.36)
+      continue
+    }
     box(up,0x345169,-1,.53,d*(i-1),.76,.85,.67)
   }
   wall(-6.5,-3,.9,1.6,.95,0x6b4a33)

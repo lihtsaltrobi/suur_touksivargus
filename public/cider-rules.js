@@ -7,8 +7,8 @@ import {minute} from './garden-rules.js'
 export const apples=6,pay=45
 export const brew=120 // game minutes in the jug (about 3¾ real minutes)
 export const rest=60 // game minutes before the colleague asks again
-// The colleague by the office fridge, in the office frame (city.js local u,v).
-export const colleague={name:'Kolleeg Kadri',u:-5.2,v:15.4}
+// The colleague at her desk by the fridge, in the office frame (city.js local u,v); B1056: she sits and works.
+export const colleague={name:'Kolleeg Kadri',u:-1,v:14.95}
 export const fresh=()=>({on:false,jug:null,bottle:false,next:0,done:0})
 const num=Number.isFinite
 // Clean copy of a saved state. A jug can never be due later than one full brew from now,

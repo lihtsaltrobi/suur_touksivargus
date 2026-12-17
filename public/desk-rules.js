@@ -58,5 +58,5 @@ export function submit(ticket,choice,done,stats){
 }
 export const known=list=>Array.isArray(list)?tickets.map(t=>t.id).filter(id=>list.includes(id)):[]
 
-// The chairs by the eight computers, in the office's own frame (see office() in city.js).
-export const desks=[-1,1].flatMap(d=>[4,8,12,16].map(i=>[-1,d*(i-1)]))
+// The chairs by the free computers, in the office's own frame (see office() in city.js). The eighth desk is Kadri's (B1056).
+export const desks=[-1,1].flatMap(d=>[4,8,12,16].map(i=>[-1,d*(i-1)])).slice(0,7)

@@ -30,5 +30,5 @@ test('a ticket pays once, and only with passing tests',()=>{
 })
 test('saved progress keeps known tickets only, and each desk has its own chair',()=>{
   assert.deepEqual(known([tickets[1].id,'X-1',5,tickets[1].id]),[tickets[1].id]);for(const bad of [null,'x',{}])assert.deepEqual(known(bad),[])
-  assert.equal(new Set(desks.map(String)).size,8)
+  assert.equal(new Set(desks.map(String)).size,7)
 })
