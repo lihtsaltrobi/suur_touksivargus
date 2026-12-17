@@ -1,0 +1,36 @@
+// B1381: cuts a baked model (art.js bake) into its body and the pieces that move on their own. Each cut is made
+// once a model and shared by every vehicle of that look.
+import {T} from './art.js'
+
+const cuts=new WeakMap(),dim=new T.Color(0x444253).lerp(new T.Color(0xdce9f6),.34)
+function slice(geo,ranges){
+  const out=new T.BufferGeometry()
+  for(const name of ['position','normal','color']){
+    const from=geo.attributes[name].array,size=ranges.reduce((n,[,count])=>n+count*3,0),to=new Float32Array(size);let at=0
+    for(const [first,count] of ranges){to.set(from.subarray(first*3,(first+count)*3),at);at+=count*3}
+    out.setAttribute(name,new T.BufferAttribute(to,3))
+  }
+  return out
+}
+// The same wheel going fast: its spokes melt into one grey face round a dark hub.
+function blur(geo,radius){
+  const out=geo.clone(),{position:q,color}=out.attributes
+  for(let i=0;i<q.count;i++){
+    const r=Math.hypot(q.getY(i),q.getZ(i))/radius
+    if(r<.64&&!(r<.4&&color.getX(i)<.03))color.setXYZ(i,dim.r,dim.g,dim.b)
+  }
+  return out
+}
+export function split(geo){
+  let cut=cuts.get(geo)
+  if(cut)return cut
+  const total=geo.attributes.position.count,ranges=[];let at=0
+  const pieces=geo.userData.pieces.map(({from,count,matrix,...part})=>{
+    if(from>at)ranges.push([at,from-at])
+    at=from+count
+    const geometry=slice(geo,[[from,count]]).applyMatrix4(matrix.clone().invert())
+    return {...part,matrix,geometry,...part.kind==='wheel'&&{blur:blur(geometry,part.radius)}}
+  })
+  if(total>at)ranges.push([at,total-at])
+  cut={rest:slice(geo,ranges),pieces};cuts.set(geo,cut);return cut
+}

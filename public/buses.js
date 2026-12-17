@@ -1,4 +1,4 @@
-import {T,box,cyl,group,sign,bake,form,dispose,ink,white} from './art.js'
+import {T,box,cyl,group,sign,bake,form,dispose,wheel,ink,white} from './art.js'
 import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId} from './transit.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
@@ -50,9 +50,12 @@ export function coach(root,kind,ref,to,first,last){
       for(const z of [-1.76,-1.13,1.13,1.76])cyl(body,0x596573,d*.977,.232,z,.462,.171,.462).rotation.z=Math.PI/2
       if(!first)for(let i=0;i<5;i++)box(body,i%2?ink:0x516172,d*1.164,1.527,-h+.069+i*.117,.184,2.48,.117)
     }else for(const z of [-3.29,3.29]){
-      cyl(body,ink,d*1.186,.48,z,.96,.297,.96).rotation.z=Math.PI/2
-      cyl(body,rim,d*1.186,.48,z,.614,.314,.614).rotation.z=Math.PI/2
-      cyl(body,ink,d*1.186,.48,z,.343,.332,.343).rotation.z=Math.PI/2
+      const hub=wheel(body,d*1.186,.48,z,.48,Math.PI/3,first&&z<0)
+      cyl(hub,ink,0,0,0,.96,.297,.96).rotation.z=Math.PI/2
+      cyl(hub,rim,0,0,0,.614,.314,.614).rotation.z=Math.PI/2
+      cyl(hub,ink,0,0,0,.343,.332,.343).rotation.z=Math.PI/2
+      // B1302: holes in the rim, so the wheel is seen to turn.
+      for(let i=0;i<6;i++)box(hub,ink,d*.155,Math.cos(i*Math.PI/3)*.235,Math.sin(i*Math.PI/3)*.235,.02,.075,.075)
     }
     if(first){
       box(body,ink,d*1.286,2.528,-h+.64,.482,.065,.09)
@@ -70,7 +73,10 @@ export function coach(root,kind,ref,to,first,last){
     box(body,ink,0,2.576,-h+.047,2.146,.421,.137)
     box(body,ink,0,.618,-h-.016,1.208,.19,.037)
     box(body,white,0,.642,-h-.045,.438,.116,.029)
-    for(const x of [-.54,.54])box(body,ink,x,1.417,-h-.096,.898,.038,.025).rotation.z=-.22
+    for(const x of [-.54,.54]){
+      const arm=group(body,x+.438,1.319,-h-.096);arm.rotation.z=-.22;arm.userData.part={kind:'wiper',way:-.9}
+      box(arm,ink,-.449,0,0,.898,.038,.025)
+    }
   }
   if(last){
     box(body,glass,0,1.954,h-.02,2.074,1.026,.105)

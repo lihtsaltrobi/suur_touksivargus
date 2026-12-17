@@ -1,7 +1,7 @@
 // The patrol car's look, one for the traffic, the driver's seat and a parked one (B1005).
 // B1038: dressed like the cars of the Estonian police: an estate or a van, white with a blue bonnet,
 // blue doors and tailgate, neon yellow slanting stripes along the sills and POLITSEI in white.
-import {T,vehicle,bodies,wheels,form,box,group,sign,flats,ink} from './art.js'
+import {T,vehicle,bodies,wheels,wipers,form,box,group,sign,flats,ink} from './art.js'
 
 export const patrolPaint=0xf2f4f8,patrolBlue=0x1a5fb4
 const blue=patrolBlue,neon=0xdcf01e,glass=0x23303f,silver=0xc9d3dc,lamp=0x3d8bff
@@ -36,7 +36,7 @@ bodies.Patrol=(o,color)=>{
     for(const z of [.36,1.16])box(o,ink,d*.988,.8,z-.1,.02,.035,.17)
     for(const z of [-2.27,2.27])box(o,ink,0,.3,z,1.7,.09,.06)
   }
-  bar(o,1.6,.02,1.1);wheels(o,.921,1.35,.733,5)
+  bar(o,1.6,.02,1.1);wheels(o,.921,1.35,.733,5);wipers(o,[.884,1.796,3.3,.46],[1.4,1.5,2.62,.52])
 }
 bodies.PatrolVan=(o,color)=>{
   form(o,color,[[.28,1.95,4.74],[.5,2.02,4.84],[.92,2.03,4.8],[1.1,1.99,4.56]],-8)
@@ -53,7 +53,7 @@ bodies.PatrolVan=(o,color)=>{
     box(o,ink,d*.76,.84,-2.375,.42,.24,.1).rotation.y=d*.16;box(o,0xb9d3e6,d*.76,.84,-2.395,.36,.18,.1).rotation.y=d*.16;box(o,0xd2262c,d*.86,1.12,2.36,.14,.6,.08)
     for(const z of [-.78,.5])box(o,ink,d*1.026,.98,z,.02,.04,.2)
   }
-  bar(o,2.06,-.5,1.3);wheels(o,.958,1.52,.76,5)
+  bar(o,2.06,-.5,1.3);wheels(o,.958,1.52,.76,5);wipers(o,[1.08,1.95,4,.34],[1.76,1.82,3.3,.6])
 }
 // The lettering: one picture and one mesh a body, shared by every patrol car in the city.
 const decals=new Map();let paint=null

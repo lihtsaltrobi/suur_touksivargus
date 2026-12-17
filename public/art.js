@@ -109,12 +109,16 @@ export function form(parent,color,rings,n=8){
 const models=new Map(),painted=new T.MeshStandardMaterial({vertexColors:true,flatShading:true})
 export function bake(o,key){
   if(!models.has(key)){
-    const coords=[],colors=[],v=new T.Vector3()
+    const coords=[],colors=[],v=new T.Vector3(),pieces=[]
     o.updateMatrixWorld()
     const inv=o.matrixWorld.clone().invert()
     o.traverse(m=>{
       if(!m.isMesh)return
       const {index,attributes:{position}}=m.geometry,mat=inv.clone().multiply(m.matrixWorld)
+      // B1381: a group with userData.part may move on its own close by (parts.js), so remember its vertices.
+      const held=m.parent.userData.part,count=(index||position).count
+      if(held&&pieces.at(-1)?.group===m.parent)pieces.at(-1).count+=count
+      else if(held)pieces.push({...held,group:m.parent,matrix:inv.clone().multiply(m.parent.matrixWorld),from:coords.length/3,count})
       for(let i=0;i<(index||position).count;i++){
         v.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(mat)
         coords.push(v.x,v.y,v.z);m.material.color.toArray(colors,colors.length)
@@ -123,6 +127,7 @@ export function bake(o,key){
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
     geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+    if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)
     models.set(key,geo)
   }
   o.clear()
@@ -485,10 +490,24 @@ export function flats(o,type,mask){
 }
 export function wheels(o,track,axle,size,spokes){
   for(const d of [-1,1])for(const q of [-1,1]){
-    cyl(o,ink,d*track,size/2,q*axle,size,.26,size).rotation.z=1.57
-    cyl(o,0xdce9f6,d*track,size/2,q*axle,size*.67,.274,size*.67).rotation.z=1.57
-    cyl(o,0x444253,d*track,size/2,q*axle,size*.57,.284,size*.57).rotation.z=1.57
-    for(let i=0;i<spokes;i++)box(o,0xdce9f6,d*(track+.14),size/2,q*axle,.024,size*.59,.05).rotation.x=i*Math.PI/spokes
+    const hub=wheel(o,d*track,size/2,q*axle,size/2,Math.PI/spokes,q<0)
+    cyl(hub,ink,0,0,0,size,.26,size).rotation.z=1.57
+    cyl(hub,0xdce9f6,0,0,0,size*.67,.274,size*.67).rotation.z=1.57
+    cyl(hub,0x444253,0,0,0,size*.57,.284,size*.57).rotation.z=1.57
+    for(let i=0;i<spokes;i++)box(hub,0xdce9f6,d*.14,0,0,.024,size*.59,.05).rotation.x=i*Math.PI/spokes
+  }
+}
+// B1381: the centre of one wheel that rolls about x; gap is the angle after which its spokes look the same again.
+export function wheel(o,x,y,z,radius,gap,front=false){
+  const hub=group(o,x,y,z);hub.userData.part={kind:'wheel',radius,gap,front};return hub
+}
+// B1302: two wipers at rest along the foot of a windscreen, given as the first two rows of its form().
+export function wipers(o,[y0,w0,d0,z0=0],[y1,,d1,z1=0]){
+  const a=z0-d0/2,b=z1-d1/2,tall=Math.hypot(y1-y0,b-a),slope=Math.atan2(b-a,y1-y0),long=Math.min(.64,tall*.8)
+  for(const x of [-w0*.36,w0*.02]){
+    const arm=group(o,x,y0+.07*Math.cos(slope)+.022*Math.sin(slope),a+.07*Math.sin(slope)-.022*Math.cos(slope))
+    arm.rotation.x=slope;arm.userData.part={kind:'wiper',way:1}
+    box(arm,ink,long/2,0,0,long,.028,.02);box(arm,ink,0,0,0,.06,.06,.03)
   }
 }
 const glass=0x323d61
@@ -550,7 +569,7 @@ export const bodies={
       for(const x of [.48,.74])cyl(o,0xff3638,d*x,.554,2.2,.17,.06,.17).rotation.x=1.57
       cyl(o,0xdce9f6,d*.48,.3,2.294,.126,.112,.126).rotation.x=1.57
     }
-    wheels(o,.91,1.34,.69,5)
+    wheels(o,.91,1.34,.69,5);wipers(o,[.72,1.76,2.77,.27],[1.22,1.31,1.25,.36])
   },
   // Tall and upright on big wheels, with roof rails and a spare wheel.
   SUV(o,color){
@@ -579,7 +598,7 @@ export const bodies={
     }
     cyl(o,ink,0,1.02,2.34,.72,.2,.72).rotation.x=1.57
     cyl(o,0xdce9f6,0,1.02,2.36,.38,.2,.38).rotation.x=1.57
-    wheels(o,.93,1.42,.84,4)
+    wheels(o,.93,1.42,.84,4);wipers(o,[1.12,1.86,3.3,.42],[1.74,1.64,2.75,.5])
   },
   // A long, plain estate with the roof carried to the tailgate.
   Estate(o,color){
@@ -606,7 +625,7 @@ export const bodies={
       box(o,0xd2262c,d*.82,.78,2.32,.2,.34,.06)
     }
     box(o,white,0,.6,2.34,.5,.12,.03)
-    wheels(o,.88,1.42,.68,4)
+    wheels(o,.88,1.42,.68,4);wipers(o,[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6])
   }
 }
 function model(g,type,color){
@@ -647,11 +666,17 @@ function model(g,type,color){
   }else if(type==='Moto'){
     if(models.has('Moto'))return bake(o,'Moto')
     const alloy=0xb6c7d4,red=0xf44422
-    for(const d of [-1,1]){
-      for(const z of [-.77,.77]){
-        for(let i=0;i<3;i++)box(o,alloy,d*.128,.323,z,.018,.405,.037).rotation.x=i*Math.PI/3
-        cyl(o,ink,d*.148,.323,z,.105,.047,.105).rotation.z=1.57
+    for(const z of [-.77,.77]){
+      const hub=wheel(o,0,.323,z,.33,Math.PI/3)
+      for(const d of [-1,1]){
+        for(let i=0;i<3;i++)box(hub,alloy,d*.128,0,0,.018,.405,.037).rotation.x=i*Math.PI/3
+        cyl(hub,ink,d*.148,0,0,.105,.047,.105).rotation.z=1.57
       }
+      cyl(hub,ink,0,0,0,.661,.226,.661).rotation.z=1.57
+      cyl(hub,white,0,0,0,.436,.234,.436).rotation.z=1.57
+      cyl(hub,ink,0,0,0,.31,.248,.31).rotation.z=1.57
+    }
+    for(const d of [-1,1]){
       cyl(o,alloy,d*.237,.445,.024,.241,.077,.241).rotation.z=1.57
       for(let i=0;i<3;i++)box(o,0x697b90,d*.243,.579+i*.045,-.166,.053,.019,.283)
       box(o,red,d*.242,.611,.338,.046,.082,.603).rotation.x=.36
@@ -669,9 +694,6 @@ function model(g,type,color){
     cyl(o,alloy,.239,.39,.59,.151,.684,.151).rotation.x=1.33
     cyl(o,ink,.239,.476,.931,.097,.046,.097).rotation.x=1.33
     for(const z of [-.77,.77]){
-      cyl(o,ink,0,.323,z,.661,.226,.661).rotation.z=1.57
-      cyl(o,white,0,.323,z,.436,.234,.436).rotation.z=1.57
-      cyl(o,ink,0,.323,z,.31,.248,.31).rotation.z=1.57
       for(const d of [-1,1])cyl(o,0x596378,d*.139,.566,z*.787,.083,.592,.083).rotation.x=-Math.sign(z)*.595
     }
     form(o,ink,[[.223,.351,.638],[.62,.49,1.126],[.765,.429,1.181]],-8)
@@ -711,7 +733,7 @@ function model(g,type,color){
       box(o,ink,d*1.06,1.801,.51,.018,.184,.087)
       for(let i=0;i<3;i++)box(o,gold,d*1.02,1.57+i*.12,1.44,.022,.054,.91-i*.16)
     }
-    wheels(o,.958,1.52,.76,3)
+    wheels(o,.958,1.52,.76,3);wipers(o,[1.05,1.97,1.77,-1.32],[1.903,1.853,1.155,-1.043])
     return bake(o,'Van')
   }else if(bodies[type]){
     const key=type+color
@@ -725,6 +747,7 @@ function model(g,type,color){
     form(o,color,[[.207,1.81,4.27],[.381,1.951,4.49],[.739,1.958,4.42],[.899,1.817,4.17]],-8)
     form(o,glass,[[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201]],-8)
     form(o,color,[[1.383,1.533,1.811,.214],[1.464,1.436,1.686,.206]],-8)
+    wheels(o,.921,1.35,.733,3);wipers(o,[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201])
     for(const d of [-1,1]){
       box(o,ink,d*.964,.31,0,.065,.114,2.34)
       box(o,color,d*.931,.961,-.686,.243,.133,.178)
@@ -734,10 +757,6 @@ function model(g,type,color){
       box(o,color,d*.768,1.15,-.921,.091,.874,.064).rotation.set(.947,0,d*.209)
       for(const q of [-1,1]){
         box(o,ink,d*.977,.77,.486+q*.53,.021,.044,.204)
-        cyl(o,ink,d*.921,.363,q*1.35,.733,.258,.733).rotation.z=1.57
-        cyl(o,silver,d*.921,.363,q*1.35,.493,.272,.493).rotation.z=1.57
-        cyl(o,0x444253,d*.921,.363,q*1.35,.424,.282,.424).rotation.z=1.57
-        for(let i=0;i<3;i++)box(o,silver,d*1.069,.363,q*1.35,.024,.435,.048).rotation.x=i*Math.PI/3
       }
       box(o,ink,d*.611,.676,-2.2,.554,.191,.062)
       box(o,white,d*.611,.687,-2.208,.49,.132,.066)

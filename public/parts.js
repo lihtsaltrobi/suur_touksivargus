@@ -1,0 +1,63 @@
+// B1381, B1302: wheels roll and steer and wipers wipe: cars, vans, motorbikes and buses, the player's own, other
+// players' and the traffic's. Far away a vehicle is one mesh; close by its moving pieces (marked with
+// userData.part where the model is built, cut apart in split()) hang beside it. Rules: parts-rules.js.
+import {T} from './art.js'
+import {split} from './pieces.js'
+import {start,follow,steered,roll,blurred,wipe,sweep} from './parts-rules.js'
+import {driven} from './lamps.js'
+import {vehicles,lockAngle} from './motion.js'
+import {today} from './weather.js'
+import {G,onFrame,testApi,p,w,camera} from './game.js'
+
+const near=48,far=56,states=new Map(),base=new T.Quaternion(),own=new T.Quaternion(),e=new T.Euler()
+const body=o=>{let mesh=null;o.traverse(m=>{if(!mesh&&m.isMesh&&(m.userData.whole||m.geometry.userData.pieces))mesh=m});return mesh}
+function open(s){
+  const mesh=body(s.o);s.mesh=mesh
+  if(!mesh)return
+  const cut=split(mesh.geometry);mesh.userData.whole=mesh.geometry;mesh.geometry=cut.rest
+  s.hold=new T.Group();s.pieces=cut.pieces.map(piece=>{
+    const m=new T.Mesh(piece.geometry,mesh.material)
+    piece.matrix.decompose(m.position,m.quaternion,m.scale);m.castShadow=m.receiveShadow=true;s.hold.add(m)
+    return {...piece,m,rest:m.quaternion.clone(),angle:0}
+  })
+  // Beside the body, so a leaning or dented car keeps them in place.
+  mesh.parent.add(s.hold)
+}
+function close(s){
+  if(!s.mesh)return
+  s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold.removeFromParent();s.mesh=null
+}
+const raining=()=>today.rain||0
+function move(id,v,o,dt,steer=true){
+  const pos=o===v.o?v.pos:o.position,d=pos.distanceTo(camera.position);let s=states.get(id)
+  if(d>(s?far:near))return
+  const a=o.rotation.y
+  if(!s||s.o!==o){const old=s;if(old)close(old);s=Object.assign(start(pos.x,pos.z,a),old&&{turn:old.turn,v:old.v,pace:old.pace,wipe:old.wipe},{o,own:.9+Math.abs(Math.sin(String(id).length*7+pos.x))*.2});states.set(id,s);open(s)}
+  s.frame=G.elapsed
+  if(!s.mesh)return
+  const spec=vehicles[v.type]
+  follow(s,pos.x,pos.z,a,dt,spec?.wheelbase||6.6)
+  if(v.me&&spec)s.turn=steered(p.steer||0,Math.abs(p.speed||0),lockAngle(spec))
+  s.wipe=wipe(s.wipe,v.wear>=3?0:raining(),dt,s.own)
+  const arm=sweep(s.wipe)
+  for(const q of s.pieces){
+    if(q.kind==='wiper')own.setFromEuler(e.set(0,0,arm*q.way))
+    else{
+      // Forwards (-z) the top of the wheel goes forwards: a negative turn about x.
+      q.angle=(q.angle-roll(s.moved,q.radius,q.gap))%(2*Math.PI)
+      q.fast=blurred(s.pace,q.radius,q.gap,q.fast);q.m.geometry=q.fast?q.blur:q.geometry
+      own.setFromEuler(e.set(q.angle,steer&&q.front?s.turn:0,0,'YXZ'));e.order='XYZ'
+    }
+    q.m.quaternion.multiplyQuaternions(base.copy(q.rest),own)
+  }
+}
+// After the traffic and the players (470) have moved and the bodies lean (472), before the camera (500).
+onFrame(473,dt=>{
+  if(!w.game&&p.room==='city'&&dt>0)for(const v of driven()){
+    if(!v.o)continue
+    move(v.id,v,v.o,dt)
+    if(v.back&&v.back!==v.o)move(v.id+':back',v,v.back,dt,false)
+  }
+  for(const [id,s] of states)if(s.frame!==G.elapsed){close(s);states.delete(id)}
+})
+testApi({parts:{of:id=>{const s=states.get(id);return s?.mesh&&{v:s.v,turn:s.turn,wipe:s.wipe,arm:sweep(s.wipe),wheels:s.pieces.filter(q=>q.kind==='wheel').map(q=>({angle:q.angle,fast:!!q.fast,front:!!q.front})),wipers:s.pieces.filter(q=>q.kind==='wiper').length}},get count(){return states.size},ids:()=>[...states.keys()]}})
