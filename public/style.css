@@ -301,8 +301,16 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #busride{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(12% + 62px);max-width:80%;display:flex;align-items:center;gap:10px;padding:5px 7px 5px 14px;border-radius:22px;background:#123a44ed;box-shadow:0 3px 9px #10253632;font-size:13px;white-space:nowrap}
 #busride[hidden]{display:none}#busride b{color:#ffb21e}#busride span+span{color:#bfe3dd}
 #busride button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}#busride kbd{font-size:12px;min-width:18px}
-#busstops{max-width:min(420px,92vw)}#busstops div{display:grid;gap:5px;margin:12px 0;max-height:52vh;overflow:auto}
-#busstops div button{display:flex;align-items:center;gap:9px;margin:0;padding:7px 10px;text-align:left}#busstops span{flex:1}#busstops small{opacity:.7}
+#busstops[open]{display:flex;flex-direction:column;max-width:min(440px,94vw);max-height:90dvh;padding:clamp(12px,3vw,24px);gap:10px}
+#busstops h2,#busstops p{margin:0;overflow-wrap:anywhere}
+#busstops p{color:#bfd1de;line-height:1.35}
+#busstops>div{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;max-height:54dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7994ab transparent}
+#busstops div button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;text-align:left;background:#ffffff0d;border-radius:10px}
+#busstops span{flex:1;min-width:0;overflow-wrap:anywhere}
+#busstops small{font-size:12px;opacity:.78;white-space:nowrap}
+#busstops .close{position:static;flex:none;width:100%;height:auto;min-height:42px;font:inherit;font-weight:800;border-radius:12px;background:#ffffff1a}
+#busstops .close:focus-visible,#busstops div button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+@media(max-height:430px){#busstops[open]{gap:6px;padding:12px}#busstops h2{font-size:20px}#busstops p{font-size:12px}}
 #busstops div button:hover,#busstops div button:focus-visible,#busstops .on{background:#ff822e;color:var(--ink)}
 body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 @media(max-width:760px){#busride{bottom:calc(31% + 58px);font-size:12px;white-space:normal}body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(31% + 120px)}}
