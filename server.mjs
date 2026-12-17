@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises'
 import {pluginIds} from './server/plugins.mjs'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
+import {send,broadcast} from './server/send.mjs'
 import {data,venues,transit,country,useElevationCache} from './server/geo.mjs'
 import {elevationPath} from './server/elevation.mjs'
 import {project} from './public/projection.js'
@@ -203,8 +204,7 @@ let serial=0
 const wealth=wealthBoard() // B902
 const memorial=memorialBook() // B882
 const peers=new Map(), rooms=new Map()
-const send=(s,obj)=>{if(s.readyState===1 && s.bufferedAmount<100000)s.send(JSON.stringify(obj))}
-function all(obj){for(const s of peers.keys())send(s,obj)}
+function all(obj){broadcast(peers.keys(),obj)}
 function room(key){
   if(!rooms.has(key))rooms.set(key,{rev:0,values:{}})
   return rooms.get(key)
