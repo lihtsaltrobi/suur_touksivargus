@@ -1,17 +1,20 @@
-// Tallinn bus, trolleybus and tram routes and stops from OpenStreetMap, fetched once at build time.
-// node tools/fetch-transit.mjs [overpass.json] writes server/transit.json.gz. Without a file it asks Overpass.
+// City bus, trolleybus and tram routes and stops of Tallinn and Tartu (B937) from OpenStreetMap, fetched once
+// at build time. node tools/fetch-transit.mjs [tallinn.json tartu.json] writes server/transit.json.gz.
+// Without files it asks Overpass, one city at a time.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {project} from '../public/projection.js'
+import {graph,heal} from './heal-route.mjs'
 
-const box='59.35,24.55,59.51,24.97'
-const query='[out:json][timeout:180];(relation[type=route][route~"^(bus|trolleybus|tram)$"]('+box+'););out geom;'+
+const cities=[{box:'59.35,24.55,59.51,24.97',network:'Tallinna Transport'},{box:'58.32,26.62,58.43,26.82',network:'Tartu linn'}]
+const query=box=>'[out:json][timeout:180];(relation[type=route][route~"^(bus|trolleybus|tram)$"]('+box+'););out geom;'+
   '(node[highway=bus_stop]('+box+');node[railway=tram_stop]('+box+');node[public_transport=platform]('+box+'););out;'
-const json=process.argv[2]?JSON.parse(readFileSync(process.argv[2],'utf8')):
-  await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query}),headers:{'User-Agent':'SuurTouksivargus/1.0 map game build'}})).json()
+const answers=[]
+for(const [i,c] of cities.entries())answers.push(process.argv[2+i]?JSON.parse(readFileSync(process.argv[2+i],'utf8')):
+  await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query(c.box)}),headers:{'User-Agent':'SuurTouksivargus/1.0 map game build'}})).json())
 const modes={bus:1,trolleybus:2,tram:4}
-const rels=json.elements.filter(e=>e.type==='relation'&&e.tags.network==='Tallinna Transport'&&modes[e.tags.route])
-const nodes=new Map(json.elements.filter(e=>e.type==='node').map(n=>[n.id,n]))
+const rels=answers.flatMap((json,i)=>json.elements.filter(e=>e.type==='relation'&&e.tags.network===cities[i].network&&modes[e.tags.route]))
+const nodes=new Map(answers.flatMap(json=>json.elements).filter(e=>e.type==='node').map(n=>[n.id,n]))
 const pt=p=>project([p.lon,p.lat])
 // Douglas-Peucker in metres, then integer metres as deltas: x0,z0,dx1,dz1...
 function simplify(line,tol=.7){
@@ -67,13 +70,17 @@ function along(line,p){
   }
   return [at,best]
 }
+// A ring line has no end of its own: show the stop halfway round.
+const headsign=t=>{const via=(t.name||'').split('=>').map(s=>s.trim());return (t.to||(via.length>2?via[via.length>>1]:'')).slice(0,24)}
 const served=new Map(),tracks=new Map(),routes=[]
+const street=m=>m.type==='way'&&!/platform/.test(m.role)&&m.geometry?.length>1&&m.geometry.every(Boolean)
+const streets=graph(answers.flatMap(json=>json.elements).filter(e=>e.type==='relation').flatMap(r=>r.members.filter(street).map(m=>m.geometry.map(pt))))
 for(const r of rels){
   const mode=modes[r.tags.route]
-  const ways=r.members.filter(m=>m.type==='way'&&!/platform/.test(m.role)&&m.geometry?.length>1&&m.geometry.every(Boolean))
+  const ways=r.members.filter(street)
   if(!ways.length)continue
   if(mode===4)for(const m of ways)tracks.set(m.ref,m.geometry.map(pt))
-  for(const piece of chain(ways.map(m=>m.geometry.map(pt)))){
+  for(const piece of heal(chain(ways.map(m=>m.geometry.map(pt))),streets)){
     // Measure stops on the packed line the game follows.
     const flat=pack(piece),line=[];let x=0,z=0,length=0
     for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]])
@@ -90,7 +97,7 @@ for(const r of rels){
     // A stop position and its platform give the same stop. Keep one per 25 m.
     stops.sort((a,b)=>a-b)
     const kept=stops.filter((d,i)=>!i||d-stops[i-1]>25).filter(d=>d>5)
-    routes.push([mode,r.tags.ref||'',(r.tags.to||'').slice(0,24),flat,kept])
+    routes.push([mode,r.tags.ref||'',headsign(r.tags),flat,kept])
   }
 }
 const stops=[]
@@ -115,7 +122,7 @@ for(const n of nodes.values()){
   }
   stops.push([Math.round(x*10)/10,Math.round(z*10)/10,name,mode||1,t.shelter==='yes'?1:0])
 }
-const date=(json.osm3s?.timestamp_osm_base||'').slice(0,10)
+const date=answers.map(json=>(json.osm3s?.timestamp_osm_base||'').slice(0,10)).sort()[0]
 const out={source:'© OpenStreetMap contributors, ODbL 1.0, Overpass API',date,stops,routes,tracks:[...tracks.values()].map(pack)}
 const raw=JSON.stringify(out)
 writeFileSync('server/transit.json.gz',gzipSync(raw,{level:9}))

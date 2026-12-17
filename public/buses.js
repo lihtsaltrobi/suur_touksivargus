@@ -90,7 +90,7 @@ export function fleet(root,heightAt,wires){
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
       // Van sized pieces along the body for the existing car collision paths.
-      for(const s of k.length>10?[-3.6,0,3.6]:[-2.4,2.4])v.pieces.push({x:c.x+Math.sin(c.a)*s,y,z:c.z+Math.cos(c.a)*s,a:c.a,ride:true,type:'Van'})
+      for(const s of k.length>10?[-3.6,0,3.6]:[-2.4,2.4])v.pieces.push({x:c.x+Math.sin(c.a)*s,y,z:c.z+Math.cos(c.a)*s,a:c.a,ride:true,flow:true,type:'Van'})
     }
     if(v.poles&&v.checked!==Math.round(v.d/6)){
       v.checked=Math.round(v.d/6)

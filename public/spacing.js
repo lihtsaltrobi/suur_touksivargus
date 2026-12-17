@@ -13,6 +13,24 @@ export function clearance(origin,yaw,van,obstacles){
   return Math.max(0,gap)
 }
 
+// B937: how far a traffic car at this lane position should move to its right (or left, below zero)
+// to let an oncoming car or bus by. Two lanes of a split road can overlap, and without this both
+// wait for each other for good. Only traffic itself (flow) counts, never a player.
+export function sidestep(origin,yaw,obstacles){
+  const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+  let shift=0
+  for(const p of obstacles){
+    if(!p.flow)continue
+    const x=p.x-origin.x,z=p.z-origin.z
+    if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65||Math.cos(p.a-yaw)>-.6)continue
+    const along=x*dx+z*dz,right=z*dx-x*dz
+    if(along<-5||along>13||Math.abs(right)>=2.15)continue
+    const move=right>.8?right-2.15:right+2.15
+    if(Math.abs(move)>Math.abs(shift))shift=move
+  }
+  return shift
+}
+
 export function travelSpeed(speed,dt,gap){
   if(dt<=0)return speed
   return Math.min(7,speed+dt*3.2,Math.sqrt(10*gap),gap/dt)
