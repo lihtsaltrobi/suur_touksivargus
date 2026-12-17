@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {inOldTown,oldTile,unpack,roofHeight,fronts,row,kinds,covers,spires,roofTone,toomas,toomasAt,toomasTurn} from '../public/oldtown-rules.js'
+import {inOldTown,onToompea,lift,oldTile,unpack,roofHeight,fronts,row,kinds,covers,spires,roofTone,toomas,toomasAt,toomasTurn} from '../public/oldtown-rules.js'
 import {within} from '../public/roadway.js'
 
 const {tiles,source}=JSON.parse(gunzipSync(readFileSync(new URL('../server/oldtown.json.gz',import.meta.url))))
@@ -19,7 +19,7 @@ test('B1012: every packed house has an outline, a roof over it and stands in the
   for(const [key,list] of Object.entries(tiles))for(const h of list.map(unpack)){
     assert.ok(h.blocks.length&&h.blocks.every(b=>b.line.length>3&&b.line[0].join()===b.line.at(-1).join()))
     const [x,z]=h.floor===null?[h.x,h.z]:h.blocks[0].line[0];assert.ok([x,z].every((v,i)=>Math.abs(v/300-key.split(',')[i])<.501),key+' holds '+x+','+z)
-    assert.ok(h.top>2,'a roof at '+h.x+','+h.z)
+    assert.ok(h.top>(h.floor===null?1:2),'a roof at '+h.x+','+h.z)
   }
   // The laser data gives flat roofs to few: most of the old town is under sloping red tiles.
   const red=houses.filter(h=>h.roofs.some((v,i)=>i%10===0&&v===covers.tiles)).length
@@ -60,4 +60,20 @@ test('B1472: Vana Toomas stands on the Town Hall spire tip, guard-sized, flag do
   assert.ok(Math.max(...body)>1.5&&Math.max(...body)<2&&Math.min(...ys)===0&&Math.max(...ys)<2.5)
   // Calm: the flag points within 15 degrees of the trees' lean.
   for(let t=0;t<600;t+=7)assert.ok(Math.abs(toomasTurn(t,0)-Math.atan2(-.34,.94))<.26)
+})
+test('B1477: the Toompea wall stands along Falgi tee and round the castle, and follows the bank',()=>{
+  const pieces=town.filter(h=>h.floor===null),at=(x0,x1,z0,z1)=>pieces.filter(h=>h.x>x0&&h.x<x1&&h.z>z0&&h.z<z1)
+  // Kuberneri aed's wall over Falgi tee from Pikk Hermann east, and the bastion below the road.
+  assert.ok(at(170,260,394,402).length>=6,'Falgi tee north side');assert.ok(at(210,280,428,438).length>=3,'Falgi tee bastion')
+  // The castle's west wall from Pilsticker to Pikk Hermann and the north edge over Toompuiestee.
+  assert.ok(at(130,160,230,375).length>=10);assert.ok(at(190,340,-15,130).length>=6)
+  assert.ok(onToompea(200,398)&&!onToompea(600,100)&&!onToompea(700,-450),'not the earth bastions of the lower town')
+  // On a bank the piece starts at the low corner and keeps its height over the high one.
+  const piece=at(170,260,394,402)[0],{top}=piece,highs=piece.walls.filter((_,i)=>i%7===5)
+  assert.ok(piece.walls.every((v,i)=>i%7!==4||v===0),'from the ground up')
+  lift(piece,3.5);assert.ok(Math.abs(piece.top-top-3.5)<1e-9&&piece.walls.filter((_,i)=>i%7===5).every((v,i)=>v===highs[i]+35))
+  lift(piece,0);assert.equal(piece.top,top)
+  // A full wall by a tower is tall enough already: lifted only where the bank climbs over 6.2 m of it.
+  const full=pieces.find(h=>h.top>8)
+  lift(full,4);assert.equal(full.walls[5],74);lift(full,7);assert.equal(full.walls[5],82)
 })

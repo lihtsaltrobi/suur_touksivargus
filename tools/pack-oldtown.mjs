@@ -7,7 +7,7 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 import {project} from '../public/projection.js'
 import {ShapeUtils,Vector2} from '../public/vendor/three.module.min.js'
 import {E,N,data} from '../server/geo.mjs'
-import {inOldTown,kinds,covers,spires} from '../public/oldtown-rules.js'
+import {inOldTown,onToompea,kinds,covers,spires} from '../public/oldtown-rules.js'
 
 const within=(l,x,z)=>{
   let hit=false
@@ -32,7 +32,8 @@ const members=[]
       }).filter(l=>l.length>2)
       if(!faces.length)continue
       const [x,z]=middle(faces.flat().map(p=>[p[0],p[2]]))
-      if(inOldTown(x,z))members.push({x:+x.toFixed(1),z:+z.toFixed(1),faces})
+      // Toompea's houses outside the old town only keep the wall off them (B1477).
+      if(inOldTown(x,z)||onToompea(x,z))members.push({x:+x.toFixed(1),z:+z.toFixed(1),faces,own:inOldTown(x,z)})
     }
   }
 }
@@ -42,7 +43,13 @@ const paint=c=>{
   return /^#[0-9a-f]{6}$/i.test(named||'')?parseInt(named.slice(1),16):-1
 }
 const drawn=JSON.parse(readFileSync(process.argv[3],'utf8')).map(([line,t])=>({line:line.map(project),t}))
-const osm=drawn.filter(o=>!o.t.wall),cityWall=drawn.filter(o=>o.t.wall).flatMap(o=>o.line.slice(1).flatMap((q,k)=>[.1,.3,.5,.7,.9].map(f=>o.line[k].map((v,i)=>v+(q[i]-v)*f))))
+// B1477: a retaining wall counts only where it carries on from a mapped town wall, as the castle's south wall
+// does from Pikk Hermann.
+{
+  const ends=new Set(drawn.filter(o=>o.t.wall&&!o.t.retaining).flatMap(o=>o.line.map(p=>p.join())))
+  for(let i=drawn.length;i--;)if(drawn[i].t.retaining&&![drawn[i].line[0],drawn[i].line.at(-1)].some(p=>ends.has(p.join())))drawn.splice(i,1)
+}
+const osm=drawn.filter(o=>!o.t.wall),cityWall=drawn.filter(o=>o.t.wall&&!o.t.retaining).flatMap(o=>o.line.slice(1).flatMap((q,k)=>[.1,.3,.5,.7,.9].map(f=>o.line[k].map((v,i)=>v+(q[i]-v)*f))))
 // Red and brown tiles unless the map says copper, or a grey or dark roof.
 function cover(t){
   const c=paint(t['roof:colour']),m=t['roof:material']
@@ -77,7 +84,7 @@ const houses=members.map(m=>{
   }
   if(!outer.length)outer.push(...yards.splice(0))
   return {...m,floor,flat,outer,yards}
-}).filter(m=>m.outer.length)
+}).filter(m=>m.outer.length),packed=houses.filter(h=>h.own)
 
 // The neighbour's roof at a point, in metres above sea level.
 const roofs=houses.map(h=>{
@@ -100,7 +107,7 @@ function roofAt(i,x,z){
 }
 
 const d=v=>Math.round(v*10)
-houses.forEach((h,own)=>{
+packed.forEach(h=>{const own=houses.indexOf(h)
   const X=p=>d(p[0]-h.x),Z=p=>d(p[2]-h.z),Y=y=>d(y-h.floor)
   const tags=osm.filter(o=>within(o.line,h.x,h.z)||h.outer.some(l=>within(l,...middle(o.line)))).map(o=>o.t)
   const t=Object.assign({},...tags.sort((a,b)=>Object.keys(a).length-Object.keys(b).length))
@@ -137,7 +144,7 @@ houses.forEach((h,own)=>{
         for(const side of [.7,-.7]){
           const x=m[0]+n[0]*side,z=m[2]+n[1]*side
           if(h.outer.some(l=>within(l,x,z))&&!h.yards.some(l=>within(l,x,z)))continue
-          const next=houses.findIndex((o,i)=>i!==own&&Math.hypot(o.x-x,o.z-z)<90&&o.outer.some(l=>within(l,x,z))&&!o.yards.some(l=>within(l,x,z)))
+          const next=houses.findIndex((o,i)=>i!==own&&o.own&&Math.hypot(o.x-x,o.z-z)<90&&o.outer.some(l=>within(l,x,z))&&!o.yards.some(l=>within(l,x,z)))
           if(next<0)continue
           const roof=roofAt(next,x,z);if(!(roof>low+.3))continue
           fire=1;low=Math.min(roof-.4,high)
@@ -158,24 +165,38 @@ houses.forEach((h,own)=>{
 })
 // The free-standing town wall: the mapped line where no house stands on it and no street or path goes
 // through, in pieces of up to 12 m that each stand on their own bit of ground (floor null).
-const ways=JSON.parse(gunzipSync(await data('walks',2,0))).map(([,,...f])=>f.flatMap((v,k)=>k%2?[]:[[v,f[k+1]]]))
-const off=(x,z,l)=>{let best=Infinity;for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,e]=l[i],u=c-a,v=e-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));best=Math.min(best,Math.hypot(x-a-t*u,z-b-t*v))}return best}
-// Only between the wall towers: the same tag marks the earth bastions and the edge of Toompea.
+const ways=JSON.parse(gunzipSync(await data('walks',2,0))).map(([width,,...f])=>Object.assign(f.flatMap((v,k)=>k%2?[]:[[v,f[k+1]]]),{width}))
+// The distance to a line, and how square to the wall (ux,uz) its nearest stretch runs: 0 along it, 1 across.
+const near=(x,z,l,ux=0,uz=0)=>{let best=Infinity,cross=0;for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,e]=l[i],u=c-a,v=e-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1))),g=Math.hypot(x-a-t*u,z-b-t*v);if(g<best){best=g;cross=Math.abs(u*uz-v*ux)/(Math.hypot(u,v)||1)}}return [best,cross]}
+const off=(x,z,l)=>near(x,z,l)[0]
+// B1477: on Toompea a path along the wall's foot or top keeps it, as in Kuberneri aed and on Falgi tee,
+// unless it runs over the wall's inner half (half: the piece's half width).
+const blocks=(x,z,ux,uz,half)=>ways.some(l=>{const [g,cross]=near(x,z,l,ux,uz);return g<3.2&&(!onToompea(x,z)||cross>.45||g<l.width/2+half/2)})
+// Only between the wall towers, as the same tag marks the earth bastions, or on Toompea (B1477): its walls
+// stand on the bank, Pikk Hermann's side, along Falgi tee and round the bastions, with no tall tower near.
 const towers=Object.values(tiles).flat().filter(h=>h[0]===kinds.fort&&Math.max(...h[9].filter((_,i)=>i%10%3===2))>190)
+// and the towers OpenStreetMap has where the laser data has none, as Pikk Hermann and Pilsticker.
+const mapped=osm.filter(o=>o.t.man_made==='tower').map(o=>middle(o.line))
+const tower=(x,z)=>towers.some(h=>Math.hypot(h[2]-x,h[4]-z)<42)||mapped.some(([u,v])=>Math.hypot(u-x,v-z)<42)
 let pieces=0;const laid=[]
-for(const {line} of drawn.filter(o=>o.t.wall))for(let i=1;i<line.length;i++){
+for(const {line,t} of drawn.filter(o=>o.t.wall))for(let i=1;i<line.length;i++){
   const [a,b]=line[i-1],[c,e]=line[i],len=Math.hypot(c-a,e-b),ux=(c-a)/len,uz=(e-b)/len
-  const open=s=>{const x=a+ux*s,z=b+uz*s;return inOldTown(x,z)&&towers.some(h=>Math.hypot(h[2]-x,h[4]-z)<42)&&!houses.some(h=>Math.hypot(h.x-x,h.z-z)<120&&h.outer.some(l=>within(l,x,z)))&&!ways.some(l=>off(x,z,l)<3.2)&&!laid.some(l=>off(x,z,l)<2)}
+  // A retaining wall, or Toompea's away from its towers, is a bank wall: thin, 1.2 m over the high side
+  // (the client lifts each piece by the slope under it), with no roof.
+  const mid=[(a+c)/2,(b+e)/2],bank=t.retaining||onToompea(...mid)&&!tower(...mid)
+  const w=bank?6:12,top=bank?12:74,ridge=bank?12:86
+  const open=s=>{const x=a+ux*s,z=b+uz*s;return (onToompea(x,z)||!t.retaining&&inOldTown(x,z)&&towers.some(h=>Math.hypot(h[2]-x,h[4]-z)<42))&&!houses.some(h=>Math.hypot(h.x-x,h.z-z)<120&&h.outer.some(l=>within(l,x,z)))&&!blocks(x,z,ux,uz,w/10)&&!laid.some(l=>off(x,z,l)<2)}
   for(let s=0;s<len;){
     if(!open(s)){s+=.5;continue}
     let f=s;while(f<Math.min(len,s+12)&&open(Math.min(len,f+.5)))f=Math.min(len,f+.5)
     if(f-s>=1.5){
-      const x=+(a+ux*(s+f)/2).toFixed(1),z=+(b+uz*(s+f)/2).toFixed(1),h=d((f-s)/2+.3),w=12,top=74,ridge=86
+      const x=+(a+ux*(s+f)/2).toFixed(1),z=+(b+uz*(s+f)/2).toFixed(1),h=d((f-s)/2+.3)
       const p=(u,v)=>[Math.round(ux*u-uz*v),Math.round(uz*u+ux*v)],q=[p(-h,-w),p(h,-w),p(h,w),p(-h,w)],eave=[p(-h,-w-3),p(h,-w-3),p(h,w+3),p(-h,w+3)],m=[p(-h,0),p(h,0)]
       const roof=(...t)=>[covers.tiles,...t.flat()],at=([u,v],y)=>[u,y,v]
       ;(tiles[[x,z].map(v=>Math.round(v/300)).join(',')]??=[]).push([kinds.fort,-1,x,null,z,[turn(q.map(v=>[...v]))>0?q.flat():[...q].reverse().flat()],[[]],q.flatMap((v,k)=>[...v,...q[(k+1)%4],0,top,0]),
+        ...bank?[[],[covers.flat,...at(q[0],top),...at(q[1],top),...at(q[2],top),covers.flat,...at(q[0],top),...at(q[2],top),...at(q[3],top)]]:[
         [...at(q[0],top),...at(q[3],top),...at(m[0],ridge),...at(q[1],top),...at(q[2],top),...at(m[1],ridge)],
-        [...roof(at(eave[0],top-1),at(eave[1],top-1),at(m[1],ridge)),...roof(at(eave[0],top-1),at(m[1],ridge),at(m[0],ridge)),...roof(at(eave[2],top-1),at(eave[3],top-1),at(m[0],ridge)),...roof(at(eave[2],top-1),at(m[0],ridge),at(m[1],ridge))]])
+        [...roof(at(eave[0],top-1),at(eave[1],top-1),at(m[1],ridge)),...roof(at(eave[0],top-1),at(m[1],ridge),at(m[0],ridge)),...roof(at(eave[2],top-1),at(eave[3],top-1),at(m[0],ridge)),...roof(at(eave[2],top-1),at(m[0],ridge),at(m[1],ridge))]]])
       pieces++;laid.push([[a+ux*s,b+uz*s],[a+ux*f,b+uz*f]])
     }
     s=f+.5

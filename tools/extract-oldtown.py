@@ -25,8 +25,13 @@ class Houses(osmium.SimpleHandler):
 
     def way(self, w):
         tags = {k: v for k, v in w.tags if k in keys}
-        if not w.is_closed() and tags.get('historic') in ('citywalls', 'city_wall'):
+        if w.is_closed():
+            return
+        # B1477: some of Toompea's wall is only barrier=city_wall, and the castle's south wall a retaining wall.
+        if tags.get('historic') in ('citywalls', 'city_wall') or tags.get('barrier') == 'city_wall':
             self.keep(w.nodes, {**tags, 'wall': 1})
+        elif tags.get('barrier') == 'retaining_wall':
+            self.keep(w.nodes, {**tags, 'wall': 1, 'retaining': 1})
 
 
 houses = Houses()

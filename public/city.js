@@ -17,7 +17,7 @@ import {now as today} from './season.js'
 import {frontage} from './addresses.js'
 import {facades,churchKinds} from './facades.js'
 import {oldTown} from './oldtown.js'
-import {inOldTown,oldTile,unpack} from './oldtown-rules.js'
+import {inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
@@ -321,8 +321,9 @@ export function city(root,plugins,warm=()=>()=>true){
     if(t.sources.old){
       t.blocks=(t.blocks||[]).filter(b=>!inOldTown(...middle(b.line)))
       for(const house of t.sources.old){
-        // A piece of the town wall has no height of its own: it stands on the ground under it.
-        house.ground=house.floor===null?Math.min(...house.blocks[0].line.map(q=>terrain(t,...q))):house.floor-datum
+        // A piece of the town wall has no height of its own: it stands on the ground under it, up a bank too.
+        if(house.floor===null){const g=house.blocks[0].line.map(q=>terrain(t,...q));house.ground=Math.min(...g);lift(house,Math.max(...g)-house.ground)}
+        else house.ground=house.floor-datum
         delete house.roofAt
         for(const b of house.blocks)t.blocks.push({...b,h:house.top,old:house})
       }

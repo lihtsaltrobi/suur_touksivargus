@@ -4,18 +4,25 @@
 
 // The walled town and Toompea, in game metres: from the Great Coast Gate clockwise round the walls.
 export const ring=[[886,-526],[1013,-349],[996,220],[851,388],[653,469],[398,483],[187,385],[55,252],[87,74],[239,-51],[294,-129],[406,-297],[602,-500],[772,-580]]
-const box=ring.reduce((b,[x,z])=>[Math.min(b[0],x),Math.max(b[1],x),Math.min(b[2],z),Math.max(b[3],z)],[Infinity,-Infinity,Infinity,-Infinity])
-export function inOldTown(x,z){
-  if(x<box[0]||x>box[1]||z<box[2]||z>box[3])return false
+const bounds=l=>l.reduce((b,[x,z])=>[Math.min(b[0],x),Math.max(b[1],x),Math.min(b[2],z),Math.max(b[3],z)],[Infinity,-Infinity,Infinity,-Infinity])
+const inside=(l,b)=>(x,z)=>{
+  if(x<b[0]||x>b[1]||z<b[2]||z>b[3])return false
   let hit=false
-  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-    const [a,b]=ring[i],[c,d]=ring[j]
-    if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)hit=!hit
+  for(let i=0,j=l.length-1;i<l.length;j=i++){
+    const [a,c]=l[i],[e,d]=l[j]
+    if((c>z)!==(d>z)&&x<(e-a)*(z-c)/(d-c)+a)hit=!hit
   }
   return hit
 }
+const box=bounds(ring)
+export const inOldTown=inside(ring,box)
+// B1477: Toompea with its bastions down to Falgi tee and the wall that joins the lower town. Its walls stand
+// on the bank with no tall tower near, so the pack tool lays them here without one. Wall pieces only.
+export const toompea=[[446,-40],[446,12],[360,30],[340,300],[310,330],[300,560],[90,570],[40,450],[-25,265],[0,225],[110,200],[150,140],[200,60],[300,-40]]
+export const onToompea=inside(toompea,bounds(toompea))
 // Whether the 300 m tile (i,j) can hold a house of the old town.
-export const oldTile=(i,j)=>i*300+150>box[0]&&i*300-150<box[1]&&j*300+150>box[2]&&j*300-150<box[3]
+const walled=bounds([...ring,...toompea])
+export const oldTile=(i,j)=>i*300+150>walled[0]&&i*300-150<walled[1]&&j*300+150>walled[2]&&j*300-150<walled[3]
 export const kinds={house:0,church:1,fort:2,hall:3}
 // What covers the roofs: red tiles, green copper, dark metal, grey felt on the flat ones.
 export const covers={tiles:0,copper:1,metal:2,flat:3}
@@ -67,6 +74,17 @@ export function unpack([kind,colour,ox,floor,oz,lines,holes,walls,gables,roofs])
   const ringOf=f=>{const l=[];for(let i=0;i<f.length;i+=2)l.push([ox+f[i]/10,oz+f[i+1]/10]);l.push([...l[0]]);return l}
   return {kind,colour,top:roofs.reduce((m,v,i)=>i%10%3===2?Math.max(m,v):m,0)/10,x:ox,z:oz,floor,walls,gables,roofs,
     blocks:lines.map((f,i)=>({line:ringOf(f),holes:(holes[i]||[]).map(ringOf)})).map(b=>b.holes.length?b:{line:b.line})}
+}
+// B1477: a piece of the town wall on a bank stands on the low side and rises at least 1.2 m over the high
+// side, so it neither floats nor sinks into the slope. rise: metres from the lowest corner to the highest.
+export function lift(house,rise){
+  const base=house.base??={walls:house.walls,gables:house.gables,roofs:house.roofs,top:house.top}
+  const up=Math.max(0,Math.round(rise*10)+12-Math.min(...base.walls.filter((_,i)=>i%7===5)))
+  house.walls=base.walls.map((v,i)=>i%7===5?v+up:v)
+  house.gables=base.gables.map((v,i)=>i%3===1?v+up:v)
+  house.roofs=base.roofs.map((v,i)=>i%10&&i%10%3===2?v+up:v)
+  house.top=base.top+up/10
+  return house
 }
 // The roof's height above the lowest floor at a point, or undefined beside the roof.
 export function roofHeight(house){
