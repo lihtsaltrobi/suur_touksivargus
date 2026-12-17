@@ -29,6 +29,7 @@ import './bank.js'
 import './pets.js'
 import './city-tunnel.js'
 import './cemetery.js'
+import './hospitals.js' // B1079
 import './pantry.js'
 import './hitfx.js'
 import './city-songfest.js'

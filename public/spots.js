@@ -21,11 +21,12 @@ import {shops} from './shop-rules.js'
 import {sights as ida,busStops} from './idavirumaa-rules.js'
 import {view as seaView} from './kutse-rules.js'
 import {terminals} from './coach-rules.js'
+import {hospitals} from './hospital-rules.js'
 
-// [badge, colour, name of the kind]
+// [badge, colour, name of the kind, badge ink where it is not the default]
 export const kinds={
   job:['!','#ffcf21','Tööd'],game:['◆','#8f7bff','Mängud'],shop:['€','#3ddc97','Poed'],home:['⌂','#bb7eff','Kodud'],
-  station:['R','#ff7827','Jaamad'],sight:['★','#ff9a3c','Vaated'],town:['●','#ffffff','Linnad'],place:['·','#55e1bd','Kohad'],
+  station:['R','#ff7827','Jaamad'],sight:['★','#ff9a3c','Vaated'],town:['●','#ffffff','Linnad'],hospital:['+','#ffffff','Haiglad','#d5262b'],place:['·','#55e1bd','Kohad'],
 }
 // plugins: the loaded games. badge:false leaves drawing to the marker the map already has.
 export function spots(plugins,now=Date.now()){
@@ -50,6 +51,7 @@ export function spots(plugins,now=Date.now()){
     ...memorials.map(m=>({kind:'sight',name:'Kalmistu · '+m.place,x:m.x,z:m.z})), // B882
     ...ida.map(q=>({kind:'sight',...q})),{kind:'place',name:'Tööstusbuss · '+busStops[0].name,x:busStops[0].x,z:busStops[0].z}, // B898
     {kind:'sight',name:seaView.name,x:seaView.x,z:seaView.z}, // B888
+    ...hospitals.map(h=>({kind:'hospital',name:h.name,x:h.x,z:h.z})), // B1079
     ...areas.map(a=>({kind:'sight',name:a.name+' suusanõlv',x:a.x,z:a.z,badge:false})),
   ]
 }

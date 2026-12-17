@@ -1,6 +1,6 @@
 // Damage to the player, knockouts, fallen bodies and the ambulance.
 import {box,orb,group,person,vehicle,sign,dispose} from './art.js'
-import {hospital} from './city.js'
+import {nearest,wake} from './hospital-rules.js'
 import {threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {tumble} from './physics.js'
@@ -75,12 +75,15 @@ export function ambulance(dt){
   dispose(G.rescue.van);G.rescue=null
   respawn()
 }
-// The body stays where the player died; the player appears standing at the hospital door.
+// The body stays where the player died; the player appears on the pavement outside the hospital
+// nearest to it (B1079, the Toompuiestee one when nothing else is nearer), facing the street.
 function respawn(){
   leaveBody()
-  Object.assign(p,hospital,{dead:0,fall:0});G.vy=0
+  const h=nearest(p.x,p.z),{x,z,a}=wake(h)
+  Object.assign(p,{x,z,a,y:floor(x,z)+.1,dead:0,fall:0});G.vy=0
+  town.update(p.x,p.z,net.now()/1000)
   stats.health=100;stats.money=Math.max(0,stats.money-15)
-  cover.start(true);toast('Hospital · −€15')
+  cover.start(true);toast('Hospital · '+h.name+' · −€15')
 }
 // Knockouts reported by the fallen player, and bodies left by others.
 onEvent(70,(e,by)=>{

@@ -17,7 +17,10 @@ export function badge(c,u,v,kind,r=9){
   if(kind==='job'){c.moveTo(u,v-r*1.3);c.lineTo(u+r*1.3,v);c.lineTo(u,v+r*1.3);c.lineTo(u-r*1.3,v);c.closePath()}
   else if(kind==='shop')c.roundRect(u-r,v-r,r*2,r*2,3)
   else c.arc(u,v,r,0,Math.PI*2)
-  c.fill();c.stroke();c.fillStyle='#152033';c.font='900 '+Math.round(r*1.5)+'px DM, sans-serif';c.textAlign='center';c.textBaseline='middle'
+  c.fill();c.stroke()
+  // B1079: a hospital is a red cross on white.
+  if(kind==='hospital'){const a=r*.62,b=r*.22;c.fillStyle='#d5262b';c.fillRect(u-a,v-b,a*2,b*2);c.fillRect(u-b,v-a,b*2,a*2);return}
+  c.fillStyle='#152033';c.font='900 '+Math.round(r*1.5)+'px DM, sans-serif';c.textAlign='center';c.textBaseline='middle'
   c.fillText(text,u,v+1);c.textAlign='start';c.textBaseline='alphabetic'
 }
 function label(c,text,u,v,size=16){
@@ -183,14 +186,14 @@ export function trips({w,town,plugins,toast,center}){
     const q=center();results.replaceChildren()
     for(const s of list){
       const b=document.createElement('button'),mark=document.createElement('i'),far=document.createElement('small')
-      mark.textContent=kinds[s.kind][0];mark.style.background=kinds[s.kind][1];far.textContent=distanceText(gap(q,s))
+      mark.textContent=kinds[s.kind][0];mark.style.background=kinds[s.kind][1];mark.style.color=kinds[s.kind][3]||'';far.textContent=distanceText(gap(q,s))
       b.append(mark,s.name,far);b.onclick=()=>{choose(s);fit();offer([]);input.value='';shown=null;mark_()};results.append(b)
     }
     results.hidden=!list.length
   }
   const mark_=()=>{for(const b of chips.children)b.setAttribute('aria-pressed',b.dataset.kind===shown)}
-  for(const [kind,[text,color,name]] of Object.entries(kinds))if(kind!=='place'){
-    const b=document.createElement('button'),i=document.createElement('i');b.dataset.kind=kind;i.textContent=text;i.style.background=color
+  for(const [kind,[text,color,name,ink]] of Object.entries(kinds))if(kind!=='place'){
+    const b=document.createElement('button'),i=document.createElement('i');b.dataset.kind=kind;i.textContent=text;i.style.background=color;i.style.color=ink||''
     b.append(i,name);b.onclick=async()=>{
       shown=shown===kind?null:kind;mark_();input.value=''
       if(!shown)return offer([])
