@@ -35,6 +35,6 @@ test('building tags affect design, and irregular footprints stay flat',()=>{
 })
 test('minimap skips duplicate streets, overlapping labels, rim and player',()=>{
   const names=[],c={canvas:{width:420,height:420},save(){},restore(){},measureText:()=>({width:76}),strokeText(){},fillText:text=>names.push(text)}
-  mapNames(c,[{names:[[210,210,'A'],[211,100,'B'],[213,91,'C'],[210,350,'B'],[10,12,'D']]}],x=>x,z=>z,false)
+  mapNames(c,[{names:[[210,210,'A'],[211,100,'B'],[213,91,'C'],[210,350,'B'],[10,12,'D']]}],x=>x,(x,z)=>z,false)
   assert.deepEqual(names,['B'])
 })

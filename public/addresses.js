@@ -1,10 +1,10 @@
 import {T,cyl} from './art.js'
 import {post} from './props-rules.js'
 
-export function mapNames(c,tiles,X,Z,large){
+export function mapNames(c,tiles,X,Y,large){
   const {width:w,height:h}=c.canvas,used=new Set(),boxes=[],choices=[]
   function offer(a,b,name){
-    const x=X(a),y=Z(b),r=Math.hypot(x-w/2,y-h/2)
+    const x=X(a,b),y=Y(a,b),r=Math.hypot(x-w/2,y-h/2)
     if(name&&x>0&&x<w&&y>16&&y<h-16&&(large||r<w/2-20))choices.push({x,y,r,name})
   }
   for(const t of tiles.values()){

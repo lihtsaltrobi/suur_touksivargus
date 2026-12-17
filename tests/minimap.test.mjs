@@ -1,6 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {short,metres,bearing,beside,fit} from '../public/minimap.js'
+import {short,metres,bearing,beside,fit,projection,travelHeading} from '../public/minimap.js'
+
+test('travel projects ahead on foot, while strafing, and in reverse',()=>{
+  for(const [x,z] of [[0,-3],[3,0],[0,3],[-3,0],[4,3],[-3,-4]]){
+    const heading=travelHeading()
+    assert.equal(heading({x:10,z:30,a:.4}),.4)
+    const angle=heading({x:10+x,z:30+z,a:.4})
+    const {X,Y}=projection(10,30,2,420,420,angle)
+    assert.ok(Math.abs(X(10+x,30+z)-210)<1e-8)
+    assert.ok(Math.abs(Y(10+x,30+z)-(210-2*Math.hypot(x,z)))<1e-8)
+    const dir=bearing(X(10+100*x,30+100*z)-210,Y(10+100*x,30+100*z)-210,{})
+    assert.ok(Math.abs(dir.ux)<1e-8&&dir.uz<-.999)
+    assert.equal(heading({x:10+x,z:30+z,a:.2}),.2)
+    assert.equal(heading({x:500,z:500,a:.9}),.9)
+  }
+})
+
+test('north-up atlas stays centred at a panned location at every zoom',()=>{
+  for(const scale of [.1,2,10]){
+    const {X,Y}=projection(-125,307,scale,960,720,0)
+    assert.equal(X(-120,306),480+5*scale)
+    assert.equal(Y(-120,306),360-scale)
+  }
+})
 
 test('names shorten to ten characters and distances round',()=>{
   assert.equal(short('Mari'),'Mari')

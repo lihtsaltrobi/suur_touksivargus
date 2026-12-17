@@ -1,5 +1,23 @@
 // Pure geometry for the round minimap, so node tests can import it (hud.js touches the DOM).
-// The minimap is north-up: canvas x grows east with world x, canvas y grows south with world z.
+// Follow actual travel (including strafing and reversing). While standing or
+// after a warp, take the heading of the player or vehicle instead.
+export function travelHeading(){
+  let lastX,lastZ
+  return ({x,z,a=0})=>{
+    const dx=x-lastX,dz=z-lastZ,d=Math.hypot(dx,dz)
+    lastX=x;lastZ=z
+    return d>.035&&d<45?Math.atan2(-dx,-dz):a
+  }
+}
+
+// Match the canvas rotation for the terrain, leaving all lettering upright.
+export function projection(x,z,scale,width,height,angle){
+  const c=Math.cos(angle)*scale,s=Math.sin(angle)*scale
+  return {
+    X:(a,b)=>width/2+(a-x)*c-(b-z)*s,
+    Y:(a,b)=>height/2+(a-x)*s+(b-z)*c
+  }
+}
 export const short=(s,n=10)=>s.length>n?s.slice(0,n-1)+'…':s
 export const metres=d=>d<995?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
 // Unit direction from the centre towards a world offset, written into out to avoid allocations.

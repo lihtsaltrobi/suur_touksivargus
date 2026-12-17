@@ -128,9 +128,9 @@ aside{top:var(--pad);right:var(--pad);text-align:right;pointer-events:none}
 button{cursor:pointer;border:none;background:none;color:inherit;font:inherit;padding:0}
 button:hover{color:var(--gold)}
 #mapButton{bottom:calc(var(--pad) + 10px);left:var(--pad);width:clamp(145px,15vw,218px);aspect-ratio:1;border:5px solid var(--ink);border-radius:50%;background:#729978;box-shadow:0 5px 15px #17223355}
-#mapButton span{position:absolute;top:-12px;left:50%;transform:translateX(-50%);border-radius:50%;background:var(--ink);font-size:12px;width:24px;line-height:24px}
+#mapButton span{position:absolute;top:2%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ink);font-size:12px;width:24px;line-height:24px}
 #mini{display:block;width:100%;border-radius:50%}
-#street{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);white-space:nowrap;font-size:14px;padding:6px 16px}
+#street{position:absolute;left:50%;bottom:-15px;z-index:1;transform:translateX(-50%);white-space:nowrap;font-size:14px;padding:6px 16px}
 footer{bottom:var(--pad);right:var(--pad);gap:17px;font-size:14px;padding:10px 15px}
 #sound{display:flex;align-items:center}#sound svg{width:20px;height:20px}#sound[aria-pressed=true] .on,#sound[aria-pressed=false] .off{display:none}
 kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;background:white;color:var(--ink);font:1000 14px DM,Arial;text-align:center;box-shadow:0 2px #acb6bd;margin-right:4px}
@@ -270,6 +270,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 .touch header{left:max(10px,env(safe-area-inset-left));top:8px}
 .touch .session{margin-top:0;font-size:11px;gap:6px;padding:6px 11px}
 .touch #mapButton{top:46px;bottom:auto;left:max(10px,env(safe-area-inset-left));width:104px;border-width:3px}
+.touch #mapButton span{width:16px;line-height:16px;font-size:10px}
 .touch #street{font-size:11px;padding:4px 10px;bottom:-12px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .touch aside{top:8px;right:max(10px,env(safe-area-inset-right))}
 .touch #cash{font-size:24px;-webkit-text-stroke:4px var(--ink)}

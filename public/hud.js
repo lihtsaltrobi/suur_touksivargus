@@ -17,7 +17,7 @@ import {feedLength} from './feed.js'
 import {pursuit} from './chase.js'
 import {bind,toggle} from './sound.js'
 import * as music from './music.js'
-import {short,metres,bearing,beside,fit,rim} from './minimap.js'
+import {short,metres,bearing,beside,fit,rim,travelHeading,projection} from './minimap.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
@@ -230,17 +230,25 @@ export function hud(w,city,plugins){
     }
     c.textAlign='start'
   }
+  const heading=travelHeading(),north=$('mapButton').querySelector('span')
   function draw(canvas,large){
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:w.trip?.scale||2.55
     const base=center(),x=base.x+(large?dx:0),z=base.z+(large?dz:0)
-    const X=a=>W/2+(a-x)*scale,Z=b=>H/2+(b-z)*scale
+    const angle=large?0:heading(base)
+    const {X,Y}=projection(x,z,scale,W,H,angle)
+    if(!large){
+      // Leave room for the street name below the map.
+      const radius=48-16*Math.max(0,-Math.cos(angle))**3
+      north.style.left=(50+radius*Math.sin(angle))+'%'
+      north.style.top=(50-radius*Math.cos(angle))+'%'
+    }
     if(large&&scale<.2&&w.trip){
-      w.trip.country(c,{X,Z,x,z,scale,W,H})
+      w.trip.country(c,{X:a=>X(a,z),Z:b=>Y(x,b),x,z,scale,W,H})
       for(const q of net.players)if(q.id!==net.id&&!q.venue)dot(q.x,q.z,color(colors[q.look]??0x5cf5ff),w.name(q.id),7)
       return marks()
     }
     c.fillStyle='#729a76';c.fillRect(0,0,W,H)
-    c.save();c.translate(W/2-x*scale,H/2-z*scale);c.scale(scale,scale)
+    c.save();c.translate(W/2,H/2);c.rotate(angle);c.scale(scale,scale);c.translate(-x,-z)
     if(large?scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200:scale<.7)background(c,x,z,W/scale,H/scale,large?photos:small)
     for(const t of city.tiles.values()){
       if(t.img){
@@ -296,20 +304,20 @@ export function hud(w,city,plugins){
     }
     w.trip?.line(c,scale,large)
     c.restore()
-    mapNames(c,city.tiles,X,Z,large)
+    mapNames(c,city.tiles,X,Y,large)
     function dot(u,v,fill,name,r=10){
       c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=3
-      c.beginPath();c.arc(X(u),Z(v),r,0,Math.PI*2);c.fill();c.stroke()
+      c.beginPath();c.arc(X(u,v),Y(u,v),r,0,Math.PI*2);c.fill();c.stroke()
       if(large&&name){
         c.font='900 16px DM';c.fillStyle='white';c.lineWidth=4
-        c.strokeText(name,X(u)+14,Z(v)+5);c.fillText(name,X(u)+14,Z(v)+5)
+        c.strokeText(name,X(u,v)+14,Y(u,v)+5);c.fillText(name,X(u,v)+14,Y(u,v)+5)
       }
     }
     // On the big map each venue on screen gets its name. Those off screen sit on the edge with an
     // arrow and their icon, slid apart along the edge; the list in the corner names them.
     let tags=0;const edge=[]
     for(const {manifest:m} of plugins){
-      const pos=local(...m.at),u=X(pos.x),v=Z(pos.z)
+      const pos=local(...m.at),u=X(pos.x,pos.z),v=Y(pos.x,pos.z)
       if(!large){pin(c,u,v,m,'',13);continue}
       const e=rim(u-W/2,v-H/2,W/2-34,H/2-34,box)
       if(e.inside){
@@ -328,13 +336,13 @@ export function hud(w,city,plugins){
     }
     // Ski slopes: a pin at each, named on the big map.
     for(const a of skiAreas){
-      const u=X(a.x),v=Z(a.z)
+      const u=X(a.x,a.z),v=Y(a.x,a.z)
       if(u>-20&&u<W+20&&v>-20&&v<H+20)pin(c,u,v,{color:0x2f7fd0,icon:'⛷'},large?a.name:'',large?13:12)
     }
     // Keep an orange station sign on the minimap rim on approach.
     const stop=nearby(x,z,large?2400:850)
     if(stop){
-      const vx=X(stop.x)-W/2,vz=Z(stop.z)-H/2
+      const vx=X(stop.x,stop.z)-W/2,vz=Y(stop.x,stop.z)-H/2
       const f=large?1:Math.min(1,(W/2-34)/(Math.hypot(vx,vz)||1))
       const u=W/2+vx*f,v=H/2+vz*f
       c.save();c.translate(u,v);c.scale(large?.8:1,large?.8:1)
@@ -356,7 +364,7 @@ export function hud(w,city,plugins){
     const reach=W/2/scale+20,size=large?Math.min(9,2+scale*1.6):4,named=[]
     for(const [u,v,name,mode] of city.transit.network.stops){
       if(Math.abs(u-x)>reach||Math.abs(v-z)>reach)continue
-      const cx=X(u),cy=Z(v)
+      const cx=X(u,v),cy=Y(u,v)
       c.fillStyle=stopFill[mode]||stopFill[1];c.strokeStyle='#fff';c.lineWidth=size>5?2:1.5
       c.beginPath();c.roundRect(cx-size,cy-size,size*2,size*2,size*.4);c.fill();c.stroke()
       if(size>5){
@@ -371,16 +379,16 @@ export function hud(w,city,plugins){
     for(const t of city.tiles.values())for(const d of t.doors||[]){
       if(large||Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
     }
-    w.trip?.badges(c,X,Z,large,x,z)
+    w.trip?.badges(c,X,Y,large,x,z)
     // B932: local tasks in the settlements (chores.js), as small pins.
-    for(const m of mapMarks)if(large?Math.abs(X(m.x)-W/2)<W/2+20&&Math.abs(Z(m.z)-H/2)<H/2+20:Math.hypot(m.x-x,m.z-z)<W/2/scale)pin(c,X(m.x),Z(m.z),m,large&&zoom>=2?m.label:'',large?8:7)
+    for(const m of mapMarks)if(large?Math.abs(X(m.x,m.z)-W/2)<W/2+20&&Math.abs(Y(m.x,m.z)-H/2)<H/2+20:Math.hypot(m.x-x,m.z-z)<W/2/scale)pin(c,X(m.x,m.z),Y(m.x,m.z),m,large&&zoom>=2?m.label:'',large?8:7)
     for(const b of banks)dot(b.x,b.z,'#f2c94c',large?'€ '+b.name:'',large?8:10) // B902
     for(const hall of halls){
       const o=city.current(hall.x,hall.z)?.mayor||hall
       if(large||Math.hypot(o.x-x,o.z-z)<180)dot(o.x,o.z,'#c89aff','Linnapea · '+o.name,large?7:9)
     }
     if(w.destination&&!w.game){
-      const vx=X(w.destination.x)-W/2,vz=Z(w.destination.z)-H/2
+      const vx=X(w.destination.x,w.destination.z)-W/2,vz=Y(w.destination.x,w.destination.z)-H/2
       const f=large?1:Math.min(1,(W/2-48)/(Math.hypot(vx,vz)||1))
       c.save();c.translate(W/2+vx*f,H/2+vz*f);c.rotate(Math.PI/4)
       c.lineWidth=4;c.fillStyle='#ffcf21';c.strokeStyle='#252337'
@@ -403,11 +411,12 @@ export function hud(w,city,plugins){
         let text=short(w.name(s.id)),lx,ly,tw
         if(s.d*scale<=edge-14){
           dot(s.x,s.z,s.fill,'',14);c.lineWidth=8;c.stroke();c.strokeStyle='#fff';c.lineWidth=3;c.stroke()
-          const u=X(s.x),v=Z(s.z);tw=c.measureText(text).width+16
+          const u=X(s.x,s.z),v=Y(s.x,s.z);tw=c.measureText(text).width+16
           lx=Math.hypot(u+22+tw-R,v-R)>R-8?u-22-tw/2:u+22+tw/2;ly=v
         }else{
           // Straight north pulls in below the N badge.
-          bearing(s.x-x,s.z-z,dir);const r0=dir.uz<0&&Math.abs(dir.ux)<.2?edge-26:edge
+          bearing(X(s.x,s.z)-R,Y(s.x,s.z)-R,dir)
+          const r0=s.z<z&&Math.abs(s.x-x)<.2*s.d?edge-26:edge
           c.save();c.translate(R+dir.ux*r0,R+dir.uz*r0);c.rotate(Math.atan2(dir.uz,dir.ux))
           c.fillStyle=s.fill;c.strokeStyle='#152033';c.lineWidth=4
           c.beginPath();c.moveTo(15,0);c.lineTo(-9,-12);c.lineTo(-4,0);c.lineTo(-9,12);c.closePath();c.stroke();c.fill();c.restore()
@@ -439,7 +448,7 @@ export function hud(w,city,plugins){
     function marks(){
     for(const [pin,fill] of [[w.taxi?.phase&&w.taxi.pin,'#27c46f'],[!w.game&&w.trip?.pin,'#2f8bff'],[!w.game&&w.fares?.pin,'#ffcf21'],[!w.game&&w.run?.pin,'#ff5fa2'],[!w.game&&w.errand?.pin,'#3ddc97'],[!w.game&&w.prangli?.pin,'#c8402e']])if(pin){
       // Off the minimap the pin waits on its rim, in the direction to go.
-      let u=X(pin.x),v=Z(pin.z)
+      let u=X(pin.x,pin.z),v=Y(pin.x,pin.z)
       const R=W/2-22,off=Math.hypot(u-W/2,v-H/2)
       const r=large?11:15
       if(!large&&off>R){u=W/2+(u-W/2)*R/off;v=H/2+(v-H/2)*R/off}
@@ -448,7 +457,7 @@ export function hud(w,city,plugins){
       c.beginPath();c.moveTo(u,v);c.arc(u,v-r*2,r,Math.PI*.8,Math.PI*.2);c.closePath();c.stroke();c.fill()
       c.fillStyle='#fff';c.beginPath();c.arc(u,v-r*2,r*.4,0,Math.PI*2);c.fill()
     }
-    c.save();c.translate(X(base.x),Z(base.z));c.rotate(-base.a)
+    c.save();c.translate(X(base.x,base.z),Y(base.x,base.z));c.rotate(large?-base.a:0)
     c.fillStyle='#fff';c.strokeStyle='#152033';c.lineWidth=4
     c.beginPath();c.moveTo(0,-21);c.lineTo(15,15);c.lineTo(0,9);c.lineTo(-15,15);c.closePath();c.fill();c.stroke();c.restore()
     }

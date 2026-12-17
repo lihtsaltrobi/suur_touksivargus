@@ -100,10 +100,10 @@ export function trips({w,town,plugins,toast,center}){
     c.stroke();c.restore()
   }
   // Job, shop and sight badges on both maps; other kinds have markers of their own.
-  function badges(c,X,Z,large,x,z){
+  function badges(c,X,Y,large,x,z){
     const names=[]
     for(const s of known())if(s.badge!==false&&(large||s.always||Math.hypot(s.x-x,s.z-z)<90)){
-      const u=X(s.x),v=Z(s.z);badge(c,u,v,s.kind,large?9:11)
+      const u=X(s.x,s.z),v=Y(s.x,s.z);badge(c,u,v,s.kind,large?9:11)
       if(!large)continue
       c.font='900 16px DM'
       const wide=c.measureText(s.name).width,at=[[16,0],[-16-wide,0],[16,20],[16,-20],[-16-wide,20],[-16-wide,-20]].find(([a,b])=>!names.some(([m,n,o])=>u+a<m+o&&u+a+wide>m&&Math.abs(v+b-n)<19))
