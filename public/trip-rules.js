@@ -1,6 +1,8 @@
 // B904: routes along Estonia's main roads to a destination picked on the map.
 // Pure geometry and search, tested in trip.test.mjs. Metres, world +z points south.
 
+import {plan} from './taxi.js'
+
 // Trunk, primary, secondary, tertiary, ferry: how much longer a metre feels.
 export const weights=[1,1.05,1.12,1.3,3]
 // Nobody in the game keeps to one-way streets. The way may run against one for a bit when
@@ -98,6 +100,29 @@ export function roadRoute(net,from,to){
   }
   const points=parts.flat().filter((q,i,all)=>!i||Math.hypot(q[0]-all[i-1][0],q[1]-all[i-1][1])>.5)
   return {points,metres:size(points),ferry}
+}
+
+// B948: the one way to a goal, for the blue map line and the ordered taxi alike. Streets in
+// the loaded tiles are exact; the country's roads (net, null until loaded) lead on from there.
+// loaded([x,z]) says whether that street tile is in. Returns {points,metres,ferry} or
+// {wait} while the country is still needed, or null when no road leads there.
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+export function wayTo({streets,net,loaded},at,goal){
+  if(loaded([goal.x,goal.z])){
+    const r=plan(streets,at,goal)
+    if(r&&r.points.length>1&&gap(r.end,goal)<150&&r.length<gap(at,goal)*2+500)return {points:r.points,metres:r.length,ferry:false}
+  }
+  if(!net)return {wait:true}
+  const r=roadRoute(net,at,goal)
+  if(!r||r.points.length<2)return null
+  let n=0,points=r.points
+  while(n<points.length&&loaded(points[n]))n++
+  // Over the loaded streets up to where the long way leaves them.
+  if(n>1){
+    const join={x:points[n-1][0],z:points[n-1][1]},near=plan(streets,at,join)
+    if(near&&near.points.length>1&&gap(near.end,join)<30&&near.length<gap(at,join)*1.8+400)points=[...near.points,...points.slice(n)]
+  }
+  return {points,metres:size(points),ferry:r.ferry}
 }
 
 // Follows a route: where along its points a position is, and what is left of it.

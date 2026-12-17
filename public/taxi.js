@@ -161,27 +161,49 @@ export function cab(g,wear=0,tyres=0){
   return tyres?flats(o,'Car',tyres):o
 }
 
+// B948: what an ordered ride costs and whether it can go, from the map's way to the pin.
+// The fare is fixed when ordered: the road metres, plus the straight bit past the road's end
+// that the streets loaded later will cover. far: no road comes within 300 m.
+export function ride(way,pin){
+  if(!way)return {why:'No road leads there'}
+  if(way.wait)return {why:'Looking up the roads · try again in a moment'}
+  if(way.ferry)return {why:'A taxi does not take the ferry'}
+  const [x,z]=way.points.at(-1),tail=Math.hypot(pin.x-x,pin.z-z)
+  if(tail>300)return {why:'No road reaches the pin · the nearest is '+Math.round(tail)+' m away'}
+  return {why:'',quote:fare(way.metres+(tail>25?tail*1.3:0)),tail}
+}
+// Getting out early pays the meter for the metres driven, never more than the quote.
+export const charge=(quote,metres)=>Math.min(quote,fare(metres))
+
 // The ordered taxi for one player. It is local to this session; others see
 // the player inside it through the normal player snapshot (ride Car, cab).
+// router (set by city-trip.js) is the map's way: way(from,to), loaded([x,z]), show(points).
 export function taxis({p,stats,town,floor,root,toast,ready}){
-  let pin=null,quote=0,phase='',car=null,path=null,route=null,done=0,ridden=0,timer=0,tries=0,leaving=null
+  let pin=null,quote=0,why='',phase='',car=null,path=null,route=null,done=0,base=0,next=0,tries=0,timer=0,leaving=null
   const ways=()=>[...town.tiles.values()].flatMap(t=>t.ways)
   const away=q=>Math.hypot(q.x-p.x,q.z-p.z)
-  function drive(from,to){
-    const r=plan(ways(),from,to)
-    if(!r||r.points.length<2)return false
-    route=r;path=follower(offset(r.points));done=0;return true
+  // Without the map (node tests) the loaded streets alone.
+  const way=(from,to)=>{
+    if(api.router)return api.router.way(from,to)
+    const r=plan(ways(),from,to);return r&&{points:r.points,metres:r.length,ferry:false}
+  }
+  // Road metres driven so far on this ride, over every way it took.
+  const driven=()=>base+(route&&path.length?route.metres*done/path.length:0)
+  const tail=()=>route?Math.hypot(pin.x-route.points.at(-1)[0],pin.z-route.points.at(-1)[1]):0
+  function drive(from,to,show){
+    const r=way(from,to)
+    if(!r?.points||r.points.length<2||r.ferry)return false
+    route=r;path=follower(offset(r.points));done=0
+    if(show)api.router?.show(r.points)
+    return true
   }
   function clear(){
     if(car)dispose(car)
     car=null;phase='';path=route=null;done=0
   }
-  function payFor(metres){
-    const price=Math.min(quote,fare(metres),stats.money)
-    stats.money-=price;return price
-  }
-  function getOut(note){
-    const q=path?.at(done)||{x:p.x,z:p.z,dx:0,dz:-1},price=payFor(ridden)
+  function getOut(note,full){
+    const q=path?.at(done)||{x:p.x,z:p.z,dx:0,dz:-1},price=Math.min(stats.money,full?quote:charge(quote,driven()))
+    stats.money-=price
     // Out on the kerb side, to the right of the taxi.
     Object.assign(p,{ride:'',cab:false,speed:0,x:q.x-q.dz*1.9,z:q.z+q.dx*1.9})
     p.y=floor(p.x,p.z)+.09
@@ -191,25 +213,30 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     toast((note?note+' · ':'')+'Taxi fare €'+price)
   }
   const api={
+    router:null,
     get pin(){return pin},
     get quote(){return quote},
+    // Why the pinned place cannot be ordered, said before ordering.
+    get why(){return why},
     get phase(){return phase},
     get riding(){return phase==='ride'},
-    get route(){return route?.points},
+    // The coming taxi's line; the ride itself is the map's blue line.
+    get route(){return phase==='ride'&&api.router?null:route?.points},
     get car(){return car},
     set(x,z,from=p){
       if(phase)return
       pin={x,z}
-      const r=plan(ways(),from,pin)
-      // Past the loaded streets the rest of the way is estimated from the straight line.
-      quote=fare(r?r.length+Math.hypot(r.end.x-x,r.end.z-z)*1.3:Math.hypot(x-from.x,z-from.z)*1.3)
+      const r=ride(way(from,pin),pin);why=r.why;quote=r.quote||0
     },
-    unset(){if(!phase){pin=null;quote=0}},
+    unset(){if(!phase){pin=null;quote=0;why=''}},
     order(){
       if(phase){api.cancel();return 'Taxi cancelled'}
       if(!pin)return 'Tap the map to drop a pin first'
       const busy=ready()
       if(busy)return busy
+      // The roads may have loaded since the pin was dropped.
+      if(why)api.set(pin.x,pin.z)
+      if(why)return why
       if(stats.money<quote)return 'Need €'+quote+' for the taxi'
       const g=graph(ways()),stop=nearest(g,p.x,p.z)
       if(!stop||stop.d>60)return 'No street nearby for a taxi'
@@ -225,16 +252,16 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       const busy=ready()
       if(busy)return toast(busy)
       const q=path.at(path.length)
-      if(!drive({x:q.x,z:q.z},pin)){clear();return toast('The taxi finds no way there')}
-      phase='ride';ridden=0;tries=0;timer=0
+      if(!drive({x:q.x,z:q.z},pin,true)){clear();return toast('The taxi finds no way there')}
+      phase='ride';tries=base=next=0;timer=0
       dispose(car);car=null
       Object.assign(p,{ride:'Car',cab:true,wear:0,tyres:0,speed:0,x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)})
-      toast('Takso · to the pin · up to €'+quote)
+      toast('Takso · to the pin · €'+quote)
     },
     leave(){if(phase==='ride')getOut('Got out early')},
     // Interaction prompts, called by the game's interact step.
     prompt(w){
-      if(phase==='ride'){w.prompt('E','Get out · €'+Math.min(quote,fare(ridden)),api.leave);return true}
+      if(phase==='ride'){w.prompt('E','Get out · €'+charge(quote,driven()),api.leave);return true}
       if(phase==='wait'&&car&&away(car.position)<20){w.prompt('E','Get in taxi',api.board);return true}
       return false
     },
@@ -245,21 +272,23 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       if(!phase)return false
       if(hold&&phase==='ride'){p.moving=false;p.speed=0;return true}
       timer+=dt
-      if(phase==='come'||phase==='ride'){
-        const before=done
-        done=Math.min(path.length,done+pace(done,path.length-done)*dt)
-        if(phase==='ride')ridden+=done-before
-      }
+      if(phase==='come'||phase==='ride')done=Math.min(path.length,done+pace(done,path.length-done)*dt)
       const q=path.at(done)
       if(phase==='ride'){
         Object.assign(p,{x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz),moving:true,speed:pace(done,path.length-done)});p.y=floor(q.x,q.z)+.09
-        if(done<path.length)return true
-        // The pin may lie beyond the streets loaded when the ride began.
-        if(Math.hypot(pin.x-p.x,pin.z-p.z)>40&&tries<12){
-          if(timer>1){tries++;timer=0;drive(p,pin)}
-          return true
+        // The way's last bit past the main roads: once the pin's streets are in, the rest
+        // is planned on them from here, and the map shows the new way.
+        // Tiles load in real time, so the tries are half a second apart on the clock.
+        // A way planned with the pin's streets in that ends no nearer is final.
+        const now=performance.now(),near=path.length-done<400,there=api.router?api.router.loaded([pin.x,pin.z]):true
+        if(tail()>25&&now>next&&tries<16&&near&&(there||done>=path.length)){
+          next=now+500;tries++
+          const old={route,path,done},before=tail(),so=driven()
+          if(there&&drive(p,pin)&&tail()<before-5){base=so;api.router?.show(route.points)}
+          else{({route,path,done}=old);if(there)tries=16}
         }
-        getOut(tries>=12?'The taxi can go no further':'Arrived')
+        if(done<path.length||tail()>25&&tries<16)return true
+        getOut('Arrived',true)
         return false
       }
       car.position.set(q.x,floor(q.x,q.z)+.08,q.z);car.rotation.y=Math.atan2(-q.dx,-q.dz)

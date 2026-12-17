@@ -1,7 +1,6 @@
 // B904: pick a destination anywhere in Estonia and follow the way there on both maps.
 // The search is in trip-rules.js, the known places in spots.js, the hooks in city-trip.js.
-import {network,roadRoute,follow,find,distanceText,steps,stepped,unpack} from './trip-rules.js'
-import {plan} from './taxi.js'
+import {network,wayTo,follow,find,distanceText,steps,stepped,unpack} from './trip-rules.js'
 import {kinds,spots} from './spots.js'
 
 // Asked for before the first tiles, which can hold every connection for half a minute. It is
@@ -42,25 +41,13 @@ export function trips({w,town,plugins,toast,center}){
   // Streets in the loaded tiles are exact; the country's roads lead on from there.
   const ways=()=>[...town.tiles.values()].flatMap(t=>t.ways)
   const loaded=([x,z])=>!!town.current(x,z)?.ways.length
+  const way=(from,to)=>wayTo({streets:ways(),net,loaded},{x:from.x,z:from.z},to)
   function route(){
-    const from=center(),at={x:from.x,z:from.z},streets=ways()
-    planned=at;lost=0;track=null;ferry=partial=false
-    if(loaded([goal.x,goal.z])){
-      const r=plan(streets,at,goal)
-      if(r&&r.points.length>1&&Math.hypot(r.end.x-goal.x,r.end.z-goal.z)<150&&r.length<gap(at,goal)*2+500){track=follow(r.points);return}
-    }
-    if(!net){load();partial=true;return}
-    const r=roadRoute(net,at,goal)
-    if(!r||r.points.length<2){partial=true;return}
-    ferry=r.ferry
-    let n=0,points=r.points
-    while(n<points.length&&loaded(points[n]))n++
-    // Over the loaded streets up to where the long way leaves them.
-    if(n>1){
-      const join={x:points[n-1][0],z:points[n-1][1]},near=plan(streets,at,join),along=gap(at,join)
-      if(near&&near.points.length>1&&Math.hypot(near.end.x-join.x,near.end.z-join.z)<30&&near.length<along*1.8+400)points=[...near.points,...points.slice(n)]
-    }
-    track=follow(points)
+    const at=center();planned={x:at.x,z:at.z};lost=0;track=null;ferry=partial=false
+    const r=way(at,goal)
+    if(r?.wait)load()
+    if(!r?.points){partial=true;return}
+    ferry=r.ferry;track=follow(r.points)
   }
   function choose(spot){
     goal={reach:spot.kind==='town'?120:spot.kind==='place'?45:22,...spot};route();w.taxi?.set(goal.x,goal.z,center())
@@ -202,7 +189,9 @@ export function trips({w,town,plugins,toast,center}){
       const next=stepped(step,d);if(next===step)return
       step=next;try{localStorage.setItem('minimap',step)}catch{}
     },
-    load,choose,clear,tap,line,badges,country,
+    load,choose,clear,tap,line,badges,country,way,loaded,
+    // B948: an ordered taxi's ride is the line on the map, followed from where the taxi is.
+    show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z};lost=0;ferry=partial=false},
     status:()=>goal?'Sihtkoht · '+summary():'',
     open(){load();offer([]);input.value='';shown=null;mark_()},
     panel(){info.textContent=goal?summary():'Vali linn, koht või puuduta kaarti';remove.hidden=!goal},
@@ -210,8 +199,10 @@ export function trips({w,town,plugins,toast,center}){
     update(dt){
       if(!goal||w.game)return
       const q=center(),speed=Math.abs(w.p.speed||0)
-      if(gap(q,goal)<goal.reach&&speed<12)return clear('Kohal · '+goal.name)
+      // A taxi ride keeps its own line to the end: it only moves along it.
       const now=track?.at(q);lost=now&&now.off>45?lost+dt:0
+      if(w.taxi?.riding)return
+      if(gap(q,goal)<goal.reach&&speed<12)return clear('Kohal · '+goal.name)
       const moved=gap(q,planned)
       if(lost>1.5&&moved>30||moved>250||partial&&net&&moved>60)route()
     },

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fare,graph,nearest,plan,offset,follower,pace,depot,cruise} from '../public/taxi.js'
+import {fare,graph,nearest,plan,offset,follower,pace,depot,cruise,ride,charge,lane} from '../public/taxi.js'
 
 // A square block with a long way round, a footpath shortcut and a cul-de-sac.
 const ways=[
@@ -80,4 +80,41 @@ test('an ordered taxi sets off from a corner some way off',()=>{
   const g=graph(ways),n=depot(g,0,-5)
   assert.ok(n&&Math.hypot(n.x,n.z+5)>50)
   assert.equal(depot(graph([{line:[[0,0],[10,0]],width:7}]),0,0),null)
+})
+
+// B948: the ordered taxi prices and drives the map's own way (wayTo in trip-rules.js).
+test('the taxi fare is fixed by the map way, refuses what no road reaches and never charges more',()=>{
+  const way={points:[[0,0],[100,0],[100,96]],metres:196,ferry:false}
+  assert.deepEqual(ride(way,{x:104,z:96}),{why:'',quote:fare(196),tail:4})
+  // The last bit past the main roads is estimated from the straight line.
+  assert.equal(ride(way,{x:100,z:196}).quote,fare(196+130))
+  assert.match(ride(way,{x:100,z:500}).why,/No road reaches the pin · the nearest is 404 m/)
+  assert.match(ride(null,{x:0,z:0}).why,/No road/)
+  assert.match(ride({...way,ferry:true},{x:104,z:96}).why,/ferry/)
+  assert.match(ride({wait:true},{x:0,z:0}).why,/Looking up/)
+  // Getting out early pays the meter, capped at the quote.
+  assert.deepEqual([charge(5,150),charge(5,950),charge(5,0)],[4,5,3])
+})
+
+test('the taxi route is the map route: streets when loaded, country roads otherwise, ending at the pin',async()=>{
+  const {wayTo}=await import('../public/trip-rules.js')
+  const all=()=>true,none=()=>false
+  const r=wayTo({streets:ways,net:null,loaded:all},{x:5,z:-3},{x:104,z:96})
+  assert.deepEqual(r,{points:[[5,0],[100,0],[100,96]],metres:191,ferry:false})
+  // Outside the loaded streets the country roads are needed: wait for them, then use them.
+  assert.deepEqual(wayTo({streets:ways,net:null,loaded:none},{x:5,z:-3},{x:104,z:96}),{wait:true})
+  const {network}=await import('../public/trip-rules.js')
+  const net=network({roads:[[2,0,0,1,0,0,1000,0]]})
+  const far=wayTo({streets:[],net,loaded:none},{x:0,z:5},{x:990,z:20})
+  assert.deepEqual(far.points.at(-1),[990,0]);assert.equal(Math.round(far.metres),990)
+  // The taxi follows that line on its right lane and stops at its end.
+  const path=follower(offset(r.points)),end=path.at(path.length)
+  assert.ok(Math.hypot(end.x-100,end.z-96)<lane+.01)
+  for(let d=0;d<=path.length;d+=2){
+    const q=path.at(d),off=Math.min(...[[[5,0],[100,0]],[[100,0],[100,96]]].map(([a,b])=>{
+      const f=Math.max(0,Math.min(1,((q.x-a[0])*(b[0]-a[0])+(q.z-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2)))
+      return Math.hypot(q.x-a[0]-f*(b[0]-a[0]),q.z-a[1]-f*(b[1]-a[1]))
+    }))
+    assert.ok(off<=lane*Math.SQRT2+.01,d+' '+off)
+  }
 })

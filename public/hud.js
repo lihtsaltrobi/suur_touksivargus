@@ -628,7 +628,7 @@ export function hud(w,city,plugins){
         const cab=w.taxi,away=cab?.pin&&Math.hypot(cab.pin.x-center().x,cab.pin.z-center().z)
         $('taxi').lastChild.textContent=cab?.phase?' Cancel taxi':' Order taxi'
         $('taxi').disabled=cab?.riding
-        $('taxiInfo').textContent=note||(cab?.riding?'Riding to the pin':cab?.phase?'Your taxi is on its way':cab?.pin?'Takso to the destination · '+metres(away)+' · about €'+cab.quote:'Pick a destination for the taxi')
+        $('taxiInfo').textContent=note||(cab?.riding?'Riding to the pin':cab?.phase?'Your taxi is on its way':cab?.why||(cab?.pin?'Takso to the destination · '+metres(away)+' · €'+cab.quote:'Pick a destination for the taxi'))
         $('sources').textContent='Tallinna linn HHHIS · © OpenStreetMap contributors · '+(tile?.osm?'Live streets':tile?.blocks?'Bundled city streets':'Bundled main roads')+' · '+(tile?.img?'Orthophoto':'Schematic map')+' · '+(tile?.grid?'DTM':'Flat terrain')+' · '+(tile?.lod?'LoD2':tile?.blocks?'OSM buildings':'Generated buildings')+' · Maa- ja Ruumiamet '+new Date().getFullYear()
       }
     }}

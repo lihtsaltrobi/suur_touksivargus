@@ -9,6 +9,8 @@ onSetup(()=>{
   trip=w.trip=trips({w,town,plugins,toast,center:()=>p.room==='city'?p:w.back})
   document.getElementById('miniIn').onclick=()=>zoom(-1)
   document.getElementById('miniOut').onclick=()=>zoom(1)
+  // B948: the ordered taxi drives the map's way (taxi.js).
+  if(w.taxi)w.taxi.router=trip
   testApi({trip})
 })
 onFrame(518,dt=>{wait+=dt;if(wait>.25){trip.update(wait);wait=0}})
