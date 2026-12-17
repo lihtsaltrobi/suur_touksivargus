@@ -3,6 +3,7 @@ import {parcel} from './task-art.js'
 import {group,cyl,sign} from './art.js'
 import {deed} from './game.js'
 import {courierJob,perkLine} from './work-rules.js'
+import {courierBlocked} from './employ.js'
 
 export const workshop={x:44/Math.SQRT2,z:-4/Math.SQRT2}
 const office={x:6/Math.SQRT2,z:14/Math.SQRT2,label:'Industry62'}
@@ -30,6 +31,7 @@ export function courier(w){
       return deadline?'Anna pakk üle':'Võta pakk'
     },
     press(){
+      if(courierBlocked(w.toast))return clear() // B1479: fired, so no parcel and no pay
       if(!job){
         job=courierJob(routeFor(n));w.destination=job.from // B911: the bag adds time and pay
         return w.toast(job.parcel+' · '+job.from.label+' → '+job.to.label+' · €'+job.pay+' · '+job.seconds+' s')

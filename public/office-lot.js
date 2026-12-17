@@ -9,6 +9,7 @@ import {facade,windows,lobby,officeFloor} from './office-art.js'
 import {post} from './props-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
 import {solid,inside} from './shapes.js'
+import {bossCar} from './bosscar-rules.js'
 
 const angle=-Math.PI/4
 export const local=(u,v)=>spot([u,v])
@@ -119,6 +120,15 @@ export function office(tile,plugins){
     const p=local(x,z)
     tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z,color})
   }
+  // B1479: the boss's bay nearest the door, yellow, with ÜLEMUS on the kerb post and on the paving (bosscar.js).
+  const {u:bu,v:bv}=bossCar
+  tile.rides.push({...local(bu,bv),a:angle,type:bossCar.type,id:bossCar.id,color:bossCar.color})
+  for(const v of [bv-2.95,bv+2.75])box(g,yellow,16.24,.063,v,3.32,.014,.12)
+  box(g,yellow,17.95,.063,bv-.1,.12,.014,5.7)
+  sign(g,'ÜLEMUS',15.1,.072,bv-.1,2.4,.5,'#00000000','#ffd23a').rotation.set(-Math.PI/2,0,-Math.PI/2) // reads from the door
+  cyl(g,0x8a8f98,14.75,.75,bv-2.45,.07,1.5,.07)
+  box(g,ink,14.75,1.6,bv-2.45,.04,.36,1.04)
+  for(const d of [-1,1])sign(g,'ÜLEMUS',14.75+d*.025,1.6,bv-2.45,.96,.3,'#ffd23a','#1a1d24').rotation.y=d*Math.PI/2
   const skoda=octavia(g);skoda.position.set(-14,0,-6)
   sign(g,'ŠKODA',-14,.65,-3.716,1,.25,'#eff2ee','#131f26')
   const khb=figure(g,3);khb.position.set(-14,0,-1)

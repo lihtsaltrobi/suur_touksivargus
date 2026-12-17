@@ -1,0 +1,26 @@
+// B1479: the boss's Põrsas Tšilli in front of the office. Anyone may drive it off, but whoever does is fired
+// (employ.js), and once it is left standing anywhere else it is back in its bay half a minute later, for everybody.
+import {G,net,p,w,onFrame,testApi,distance} from './game.js'
+import {toast} from './hud.js'
+import * as sound from './sound.js'
+import {bossCar,home,rest,astray,parked,fires} from './bosscar-rules.js'
+import {sack,job} from './employ.js'
+
+const key='ride:'+bossCar.id
+let was='',since=0,next=0
+onFrame(205,()=>{
+  // Firing follows getting in, however the car was entered.
+  if(fires(was,G.rideId)){
+    if(sack()){sound.blip();toast('Võtsid ülemuse auto. Oled vallandatud.')}
+    else toast('Ülemuse auto jälle · vallandatud oled niikuinii')
+  }
+  was=G.rideId
+  if(G.elapsed<next||w.game||p.room!=='city')return
+  next=G.elapsed+1
+  const v=net.state[key],driven=G.rideId===bossCar.id||!!v?.owner&&net.players.some(q=>q.id===v.owner)
+  if(!astray(v,driven)){since=0;return}
+  since||=Date.now()
+  // Only a client that has the office around puts it back; the revision check lets one of them win.
+  if(Date.now()-since>rest&&distance(home)<400){since=0;net.change({[key]:parked()})}
+})
+testApi({bosscar:{home,id:bossCar.id,job,get ride(){return net.state[key]||null}}})

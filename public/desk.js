@@ -7,8 +7,8 @@ import {tickets,check,passed,submit,known,desks} from './desk-rules.js'
 const chairs=desks.map(spot)
 const el=(tag,text,parent,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent?.append(e);return e}
 
-// host: w, toast, stats, ui, sound, release() frees the mouse.
-export function desk({w,toast,stats,ui,sound,release}){
+// host: w, toast, stats, ui, sound, release() frees the mouse, gate(ui,toast,go) runs go only for an employee (B1479).
+export function desk({w,toast,stats,ui,sound,release,gate=(ui,toast,go)=>go()}){
   const {p}=w,key=()=>'toolaud:'+(p.name||'')
   let done=[],owner
   // Finished tickets are remembered in this browser for each player name.
@@ -55,7 +55,7 @@ export function desk({w,toast,stats,ui,sound,release}){
     get done(){load();return done},
     prompt(){
       if(w.game||p.ride||p.carry||!upstairs(p.y)||!chairs.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.1))return false
-      w.prompt('E','Arvuti · programmeerimistöö',()=>{release();board()});return true
+      w.prompt('E','Arvuti · programmeerimistöö',()=>{release();gate(ui,toast,board)});return true
     },
   }
 }

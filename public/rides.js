@@ -28,6 +28,7 @@ import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol}
 import {releaseMouse} from './pointer.js'
 import {workshop} from './jobs.js'
 import {cars} from './parody-names.js'
+import {isBoss} from './bosscar-rules.js'
 import {alight} from './busride.js'
 import {walk,doorOut} from './buswalk.js'
 import {onDismount} from './dismount.js'
@@ -297,7 +298,7 @@ onPrompt(180,()=>{
     net.change({['ride:'+v.id]:{...v,wear:0,tyres:0}},()=>{stats.money-=15})
   })
   // B909: made-up makes (parody-names.js), Bolt stays Bolt.
-  if(v)return ask('E',v.taxi?'Drive taxi · L for fares':v.police?'Drive police car':vehicles[v.type].label+(cars[v.type]?' · '+cars[v.type]:'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
+  if(v)return ask('E',v.taxi?'Drive taxi · L for fares':v.police?'Drive police car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(cars[v.type]?' · '+cars[v.type]:'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police})
