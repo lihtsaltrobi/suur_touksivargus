@@ -101,7 +101,8 @@ export function view(minutes,dt){
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   G.zoom+=((aiming()?1:0)-G.zoom)*(1-Math.exp(-dt*12))
   if(G.zoom<.001)G.zoom=0
-  const fov=copter.flying?68:59+((gun().fov||zoomed.fov)-59)*G.zoom
+  // B1117: the view widens with the driver's speed (lean.js), except while aiming.
+  const fov=copter.flying?68:59+(G.rush||0)*(1-G.zoom)+((gun().fov||zoomed.fov)-59)*G.zoom
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
