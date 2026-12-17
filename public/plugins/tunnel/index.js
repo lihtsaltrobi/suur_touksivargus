@@ -3,6 +3,7 @@ import {solid} from '../../city.js'
 import {along as inMarker} from '../../venues.js'
 import {play,due} from '../../tunes.js'
 import * as sound from '../../sound.js'
+import {accordionist,hat,squeeze} from '../../accordion.js'
 import {musicVolume} from '../../music.js'
 import {arms,nunne,park,jaam,half,height,along,heading,outside,nearestArm,leaving,walls,players,onStage,loudness,gift,collected,run,course,onCourse,progress,crowd,judge,prize} from './rules.js'
 // B885: Balti jaama tunnel. People walk through it from any end to any other, street musicians
@@ -49,18 +50,14 @@ function build(){
 function band_(){
   stage=players.map((m,i)=>{
     const q=along(m.arm,m.at,m.side*(half-.75)),g=group(w.root,q.x,0,q.z,heading(m.arm)+(m.side>0?1:-1)*Math.PI/2)
-    const body=pedestrian(g,i?1:3,i?{model:1,skin:0,hair:2,hairColor:1,outfit:1}:{model:0,skin:2,hair:1,hairColor:3,outfit:3})
-    const hold=group(body,0,0,0),parts={}
-    if(i===0){
-      parts.left=box(hold,0xa3202b,-.3,1.22,-.36,.16,.46,.26);parts.right=box(hold,0xa3202b,.3,1.22,-.36,.16,.46,.26);parts.bellows=box(hold,0x23262c,0,1.22,-.36,.44,.4,.2)
-      box(parts.right,white,.52,0,-.2,.1,.86,.7)
-    }else{
+    const {body,parts}=i?{body:pedestrian(g,1,{model:1,skin:0,hair:2,hairColor:1,outfit:1}),parts:{}}:accordionist(g)
+    if(i){
+      const hold=group(body,0,0,0)
       const v=group(hold,-.2,1.4,-.3);v.rotation.set(.06,.35,.2)
       box(v,0x8a4218,0,0,0,.2,.07,.36);box(v,0x2a1710,0,.02,-.32,.04,.04,.32)
       parts.bow=box(hold,0xd9c08c,0,1.46,-.36,.66,.02,.025)
     }
-    const hat=group(w.root,...Object.values(along(m.arm,m.at-1.15,m.side*(half-1.2))).flatMap((n,k)=>k?[n]:[n,0]))
-    cyl(hat,0x2f3440,0,.03,0,.62,.04,.62);cyl(hat,0x2f3440,0,.13,0,.36,.2,.36);cyl(hat,0xe8b93c,0,.2,0,.28,.06,.28)
+    const h=along(m.arm,m.at-1.15,m.side*(half-1.2));hat(w.root,h.x,0,h.z)
     return {...m,spot:along(m.arm,m.at,m.side*(half-1.9)),q,body,parts,notice:null,shown:''}
   })
 }
@@ -96,15 +93,9 @@ function music(t){
   return i
 }
 function perform(m,playing,t){
-  const {arms:hands,forearms}=m.body.userData.joints,k=playing?t:0
-  if(m.id==='accordion'){
-    const open=.5+.5*Math.sin(k*2.1)
-    m.parts.left.position.x=-.22-.16*open;m.parts.bellows.scale.x=(.28+.16*open+.1);m.parts.bellows.position.x=-.08*open
-    hands.forEach((h,i)=>{h.rotation.x=.75;h.rotation.z=(i?1:-1)*(.08+.1*open)});forearms.forEach(h=>h.rotation.x=1.05)
-  }else{
-    const pull=Math.sin(k*5.2)
-    m.parts.bow.position.x=.05+.14*pull;hands.forEach((h,i)=>{h.rotation.x=i?.8+.1*pull:1.05;h.rotation.z=i?.12+.12*pull:.1});forearms.forEach((h,i)=>h.rotation.x=i?.95-.2*pull:.6)
-  }
+  if(m.id==='accordion')return squeeze(m,playing?t:null)
+  const {arms:hands,forearms}=m.body.userData.joints,k=playing?t:0,pull=Math.sin(k*5.2)
+  m.parts.bow.position.x=.05+.14*pull;hands.forEach((h,i)=>{h.rotation.x=i?.8+.1*pull:1.05;h.rotation.z=i?.12+.12*pull:.1});forearms.forEach((h,i)=>h.rotation.x=i?.95-.2*pull:.6)
   m.body.rotation.z=playing?.035*Math.sin(t*2.7):0
 }
 

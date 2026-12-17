@@ -73,6 +73,7 @@ export function validState(room,v){
   if(!bounded(v)||JSON.stringify(v).length>24000)return false
   if(room==='city')return Object.entries(v).every(([key,o])=>point(o)&&(
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
+    key==='jar:ootesaal'?Number.isSafeInteger(o.sum)&&o.sum>0&&o.sum<1e7: // B1080: the accordion player's hat
     key==='heli'?validCraft(o): // B933: the parked helicopter and its pilot
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&Object.hasOwn(vehicles,o.type)&&
       (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&

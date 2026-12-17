@@ -18,6 +18,7 @@ import {arms,jaam,outside} from './plugins/tunnel/rules.js'
 import {memorials} from './cemetery-rules.js'
 import {jetty} from './fish-rules.js'
 import {shops} from './shop-rules.js'
+import {spot as busker} from './busker-rules.js'
 import {sights as ida,busStops} from './idavirumaa-rules.js'
 import {view as seaView} from './kutse-rules.js'
 import {terminals} from './coach-rules.js'
@@ -41,6 +42,7 @@ export function spots(plugins,now=Date.now()){
     ...shops.map(s=>({kind:'shop',name:s.name+' · '+s.kind,x:s.x,z:s.z})), // B909
     ...marketOpen(now)?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
     {kind:'sight',name:column.name,x:column.x+Math.sin(column.a)*8,z:column.z+Math.cos(column.a)*8}, // B1004
+    {kind:'sight',name:'Lõõtsamängija · ootepaviljoni ees',x:busker.x,z:busker.z}, // B1080
     {kind:'sight',name:'Legendaarne seapraad',x:statue.x,z:statue.z,always:true},
     {kind:'game',name:'Kopteriplats',x:helipad.x,z:helipad.z,always:true},
     {kind:'game',name:'Kalapüük · Šnelli tiik',x:jetty.x,z:jetty.z},
