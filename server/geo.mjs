@@ -12,6 +12,7 @@ import {landcover,validCover} from './landcover.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
+import {parse as parseLandmarks,near as landmarksNear} from '../public/landmark-rules.js'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -43,6 +44,9 @@ for(const real of stationData.places){
   if(!placeTiles.has(key))placeTiles.set(key,[])
   placeTiles.get(key).push(place)
 }
+// B1414: big buildings with a look of their own; a broken entry stops the server here, not a player's tile.
+export const landmarkSource=JSON.parse(readFileSync(new URL('./landmarks.json',import.meta.url)))
+export const landmarks=parseLandmarks(landmarkSource)
 const stationTiles=new Map(Object.values(stationData.stations).map(s=>[s.tile,s]))
 const stationBlocks=stationData.blocks||{}
 // B1431: heights the bundled archive took from an OSM typo (tools/pack-stations.mjs, heightFixes).
@@ -303,6 +307,8 @@ export async function data(type,i,j){
     if(station)tile.station=station
     if(stationBlocks[i+','+j])tile.blocks=[...tile.blocks||[],...stationBlocks[i+','+j]]
     if(stationHeights[i+','+j])tile.blocks=fixHeights(tile.blocks,stationHeights[i+','+j])
+    const marks=landmarksNear(landmarkSource,landmarks,x,z)
+    if(marks)tile.landmarks=marks
     tile.sea=coast[i+','+j]||[]
     tile.ponds=water[i+','+j]||[]
     const details=vergeIndex[i+','+j]

@@ -51,6 +51,8 @@ import {replaced as ritaLot,gap as ritaGap,clear as ritaClear} from './rita-rule
 import {replaced as puhvetLot,onLot as puhvetYard,clears as puhvetClears} from './puhvet-rules.js'
 import {replaced as jogevaLot,clears as jogevaClears,onSquare} from './jogeva-rules.js'
 import {jogeva} from './jogeva.js'
+import {landmarks,marks} from './landmark.js'
+import {replaces,covers as onLandmark} from './landmark-rules.js'
 import {rings,parkable} from './parking.js'
 import {within,onRoad,fillers} from './roadway.js'
 import {post} from './props-rules.js'
@@ -105,6 +107,7 @@ function stands(tile,{line,h,holes},streets){
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return false
   // Hand-built models stand in for the generic blocks around Balti jaam.
   if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line))return false // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva
+  if(tile.marks?.length&&replaces(tile.marks,line))return false // B1414: landmark.js draws it from landmarks.json
   // A low canopy or kiosk on a mapped forecourt gives way to the drawn petrol station.
   if(h<12&&tile.fuel?.length){
     const u=line.reduce((a,p)=>a+p[0],0)/line.length,v=line.reduce((a,p)=>a+p[1],0)/line.length
@@ -324,7 +327,7 @@ export const clearings=[]
 export const grounds=[]
 // B1395: what features lay on the ground of a tile while it is built, as functions (tile).
 export const floors=[]
-export const kept=(t,x,z)=>grounds.some(f=>f(x,z))||t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||clearings.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
+export const kept=(t,x,z)=>grounds.some(f=>f(x,z))||!!t.marks?.length&&onLandmark(t.marks,x,z)||t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||clearings.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !t.solids.some(b=>inside(b,x,z,1.35)) &&
@@ -397,7 +400,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
     for(const f of fillers(t.addresses,t.ways,t.names,(x,z)=>own(x,z)&&Math.hypot(x,z)>=44&&!nearby(x,z,21)&&!covered(x,z,7)&&
-      !waterbed(t,x,z)&&ritaGap(x,z)>9&&!puhvetYard(x,z,9)&&!onSquare(x,z)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z,13)<13))){
+      !waterbed(t,x,z)&&ritaGap(x,z)>9&&!(t.marks?.length&&onLandmark(t.marks,x,z))&&!puhvetYard(x,z,9)&&!onSquare(x,z)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z,13)<13))){
       const seed=Math.floor(Math.abs(f.x*7+f.z*3))
       house(t,f.x,f.z,f.a,f.w,f.d,f.h+seed%3*3.2,seed)
     }
@@ -706,6 +709,7 @@ export function city(root,plugins,warm=()=>()=>true){
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
+      t.marks=marks(tile) // B1414: big buildings drawn from landmarks.json
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
       // shared nodes put and the traffic network runs on across the seam.
@@ -776,6 +780,7 @@ export function city(root,plugins,warm=()=>()=>true){
     balta(t)
     yield
     jogeva(t) // B1431
+    landmarks(t) // B1414
     serviceBuildings(t,solid)
     pistes(t,solid)
     for(const f of floors)f(t)

@@ -2,7 +2,8 @@
 // archived street tiles on the first request (about 2 s), then kept. Pure parts are exported for tests.
 import {appendFile,mkdir,readFile,writeFile} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
-import {archiveTiles,venues,tileOrigin,fuelStations} from '../server/geo.mjs'
+import {archiveTiles,venues,tileOrigin,fuelStations,landmarks} from '../server/geo.mjs'
+import {spots as landmarkSpots} from '../public/landmark-rules.js'
 import {fuelChains} from '../public/parody-names.js'
 import {bit} from '../public/fuel.js'
 export {tileOrigin}
@@ -108,7 +109,7 @@ export function spots(){
     const tall=[...houses.values()].sort((a,b)=>parseFloat(b[0].split(' · ')[1])-parseFloat(a[0].split(' · ')[1])).slice(0,400)
     const places=[...new Map([...venues.values()].map(q=>[q.name+Math.round(q.x/50)+Math.round(q.z/50),[q.name,r1(q.x),r1(q.z),0]])).values()]
     const all=bridges(pieces)
-    return JSON.stringify({bridges:chain(all.filter(b=>!b[0].includes('kergsild'))),footbridges:chain(all.filter(b=>b[0].includes('kergsild'))),buildings:chain(tall),places:chain(places),fuel:chain(stations(fuelStations,f=>streets.get(f)||'')),roads:edges([...roads].sort(([a],[b])=>a.localeCompare(b,'et')))})
+    return JSON.stringify({bridges:chain(all.filter(b=>!b[0].includes('kergsild'))),footbridges:chain(all.filter(b=>b[0].includes('kergsild'))),buildings:chain(tall),landmarks:landmarkSpots(landmarks),places:chain(places),fuel:chain(stations(fuelStations,f=>streets.get(f)||'')),roads:edges([...roads].sort(([a],[b])=>a.localeCompare(b,'et')))})
   })()
 }
 // Findings: .debug/notes.jsonl (one JSON a line) and .debug/shots/<n>.png beside it, both gitignored.

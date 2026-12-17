@@ -1,7 +1,7 @@
 // Debug tools for agents: drive a running DEBUG=1 server headless and get pictures and numbers back.
 // node dev/cli.mjs <command> [args] [--server http://127.0.0.1:8090] [--out .debug/cli/name] [--season winter|spring|summer|autumn]
 //   view <at>                  screenshots of a ?at= view: plain, with the F4 source data, and the F10 inspector text
-//   find <name> [category]     search the debug lists (bridges, footbridges, buildings, places, fuel, roads), fly there, same output
+//   find <name> [category]     search the debug lists (bridges, footbridges, buildings, landmarks, places, fuel, roads), fly there, same output
 //   profile <at> x0 z0 x1 z1   cast down every 10 m along a line: road and ground heights, to see roads sinking or floating
 //   spots [category] [x z r]   print the debug list entries, optionally only those within r metres of x,z
 // Needs Playwright: PLAYWRIGHT=/path/to/node_modules/playwright (default: the repo's own dependency).

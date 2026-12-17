@@ -12,8 +12,8 @@ import {dismount} from './dismount.js'
 import {toast} from './hud.js'
 import {rank,parseAt,formatAt,withAt,nudge,viewpoint,pick,lineDistance} from './debug-rules.js'
 
-const cats={bridges:'Viaduktid',footbridges:'Kergliiklussillad',buildings:'Hooned',places:'Paigad',fuel:'Tanklad',roads:'Maanteede ääred'}
-const short={bridges:'viadukt',footbridges:'kergsild',buildings:'hoone',places:'paik',fuel:'tankla',roads:'teeäär'}
+const cats={bridges:'Viaduktid',footbridges:'Kergliiklussillad',buildings:'Hooned',landmarks:'Suured hooned',places:'Paigad',fuel:'Tanklad',roads:'Maanteede ääred'}
+const short={bridges:'viadukt',footbridges:'kergsild',buildings:'hoone',landmarks:'suur hoone',places:'paik',fuel:'tankla',roads:'teeäär'}
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('debug-'+k);localStorage.setItem('debug-'+k,v)}catch{}}
 let spots={},cat=cats[store('cat')]?store('cat'):'bridges',step=-1,landing=null,picked=null,fps=0,shown=null
 const fly={on:false,x:0,y:0,z:0,yaw:0,pitch:.3,speed:20,held:null,keys:new Set()}

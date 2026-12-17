@@ -2,7 +2,8 @@
 // shows on a sign, a prompt or a panel. Every name is a playful Estonian parody that
 // copies no trademark. Bolt keeps its real name for now (the crew's choice), and so does the Varbola village
 // shop that Karl asked for after his own photos (B1402), and the plainly named roadside café at Vaimõisa (B1403).
-export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h']
+// B1414: a landmark building keeps its own name on its sign (Kristiine keskus); the shops inside get made-up ones.
+export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus']
 // Banks (bank-rules.js ids).
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js).

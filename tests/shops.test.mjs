@@ -89,7 +89,7 @@ test('sprint boosts stack to at most 90 s',()=>{
   assert.equal(boostUntil(85000,1000,30),91000)
 })
 test('one list of parody names; Bolt keeps its own',()=>{
-  assert.deepEqual(names.keep,['Bolt','Meie Toidukaubad','Puhvet 24h'])
+  assert.deepEqual(names.keep,['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus'])
   assert.equal(names.cars.Bolt,undefined)
   assert.deepEqual(banks.map(b=>b.name),Object.values(names.banks))
   assert.deepEqual(shops.map(s=>s.name),Object.values(names.shops))
