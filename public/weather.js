@@ -57,7 +57,8 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
   const winter=now.season==='winter',fall=winter?2.2:19,len=winter?.16:.68
   if(winter)rain.material.color.set(0xffffff)
   let last,open=1
-  return (time,p,indoors,sheltered,dt=0)=>{
+  // B1465: drops fall around the camera (eye) and those under a roof (roofAt) are left out.
+  return (time,p,indoors,sheltered,dt=0,eye=p,roofAt=null)=>{
     const f=forecast(indoors?0:time,now.season)
     today.rain=indoors?0:f.rain;today.snow=!!f.snow
     // Low winter sun: colder and weaker light.
@@ -78,16 +79,19 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
     rain.visible=f.rain>.01&&open>0
     if(!rain.visible)return f.name
     rain.material.opacity=f.rain*open*(winter?.95:.65)
-    const count=Math.floor(900*f.rain)
-    geo.setDrawRange(0,count*2)
+    const count=Math.floor(900*f.rain),e=eye
     // Rain is anchored to world space so turning does not drag it along.
     const wrap=v=>v-32*Math.floor((v+16)/32)
+    let k=0
     for(let i=0;i<count;i++){
       const sway=winter?Math.sin(time*.9+i)*.6:0
-      const x=p.x+wrap(i*17.14159+time*2+sway-p.x),z=p.z+wrap(i*9.237-p.z)
-      const y=p.y+wrap(i*6.073-time*fall-p.y)+10
-      position.setXYZ(i*2,x,y,z);position.setXYZ(i*2+1,x+len*.1,y-len,z)
+      const x=e.x+wrap(i*17.14159+time*2+sway-e.x),z=e.z+wrap(i*9.237-e.z)
+      const y=e.y+wrap(i*6.073-time*fall-e.y)+10
+      // The streak's foot must be clear of any roof, or it pokes through.
+      if(roofAt&&y-len<roofAt(x,z))continue
+      position.setXYZ(k*2,x,y,z);position.setXYZ(k*2+1,x+len*.1,y-len,z);k++
     }
+    geo.setDrawRange(0,k*2)
     position.needsUpdate=true
     return f.name
   }

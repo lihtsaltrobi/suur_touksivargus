@@ -109,6 +109,7 @@ export function station(t,row,solid,burned,now){
   for(const side of [1,-1])sign(g,chain.name,0,5.25,side*(depth/2+.08),label(width-1,.46),.46,bg,fg).rotation.y=side>0?0:Math.PI
   if(depth>11)for(const side of [1,-1])sign(g,chain.name,side*(width/2+.08),5.25,0,label(depth-1,.46),.46,bg,fg).rotation.y=side*Math.PI/2
   for(let i=0;i<n;i++)cyl(g,0xd9dad5,(i-(n-1)/2)*step,2.6,0,.4,4.8,.4)
+  ;(t.covers??=[]).push(solid(x,z,width+.16,depth+.16,y+5.76,a)) // B1465: no rain at the pumps
   if(shop){
     // The shop: a low box with a glass front towards the pumps.
     const s=group(t.g,shop.x,t.height(shop.x,shop.z),shop.z,shop.a),h=shop.l*shop.w>150?4.2:3.6,{l,w}=shop
@@ -164,6 +165,7 @@ export function station(t,row,solid,burned,now){
   if(flags&bit.hgv){
     const q=at(width/2+6,0),o=group(t.g,q.x,t.height(q.x,q.z),q.z,a)
     box(o,0xeeeeea,0,7.1,0,6,.3,10);box(o,main,0,6.8,0,6.1,.5,10.1)
+    ;(t.covers??=[]).push(solid(q.x,q.z,6.1,10.1,o.position.y+7.25,a))
     for(const v of [-4.5,4.5])cyl(o,0xd9dad5,0,3.4,v,.35,6.8,.35)
     island(o,false,main,trim)
     sign(o,'VEOKID',0,6.8,5.1,2.6,.42,bg,fg)

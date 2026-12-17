@@ -44,6 +44,8 @@ export function objects(){
   const tiles=[...town.tiles.values()]
   // B1055: all of them stay in G.solids, so the weather sees the storeys overhead.
   G.solids=w.game?[...w.solids]:tiles.flatMap(t=>t.solids)
+  // B1465: canopies, awnings and shelter roofs one walks under; only rain and snow look at them.
+  G.covers=w.game?[]:tiles.flatMap(t=>t.covers||[])
   G.walls=G.solids.filter(b=>!b.base||p.y+1.9>b.base)
   const live=new Set()
   G.rides=[]

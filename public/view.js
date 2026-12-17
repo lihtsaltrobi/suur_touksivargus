@@ -8,7 +8,8 @@ import {bulk} from './trucks-rules.js'
 import {frameShoulder,measureRoom,nearby} from './shoulder.js'
 import {zoomed} from './aim.js'
 import {weather} from './weather.js'
-import {covered} from './shelter-rules.js'
+import {walled} from './shelter-rules.js'
+import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunPower,citySeconds} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof} from './game.js'
@@ -18,6 +19,7 @@ import {wrap,settle,blend,back} from './ride-look.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
+const roofs=coverGrid(),roofAt=(x,z)=>topAt(roofs,x,z)
 export function lights(){
   sky=new T.HemisphereLight(0xc6deff,0xd7bfde,1.75)
   sun=new T.DirectionalLight(0xfff0cc,2.1)
@@ -89,10 +91,12 @@ export function view(minutes,dt){
   dome.position.set(eye.x,eye.y,eye.z)
   scene.fog.color.set(0x1b1b20).lerp(dayFog,day).lerp(twilightFog,twilight)
   const time=net.now(),seconds=citySeconds(time,net.epoch)
-  // B1055: no snow or rain where the camera is under a roof or inside a building (last frame's camera).
+  // B1055: no snow or rain where the camera is inside a building (last frame's camera).
   // B1083: and in the coach's window seat, which sits under the coach's own roof.
-  const c=camera.position,sheltered=!!G.cabin||covered(G.solids||G.walls,c.x,c.y,c.z,inside)
-  w.weather=updateWeather(seconds,p,!!w.game,sheltered,dt)
+  // B1465: under a roof, canopy or upper storey only the drops below it go, so it still rains past the edge.
+  const c=camera.position,sheltered=!!G.cabin||walled(G.solids||G.walls,c.x,c.y,c.z,inside)
+  if(!w.game)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000)
+  w.weather=updateWeather(seconds,p,!!w.game,sheltered,dt,c,roofAt)
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
   sun.target.position.set(eye.x,low,eye.z);const way=sunWay(minutes);sun.position.set(eye.x+83*way.x,low+83*way.y,eye.z+83*way.z)

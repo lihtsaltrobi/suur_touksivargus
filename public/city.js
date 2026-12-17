@@ -325,7 +325,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.ways=j.ways.slice(0,n);t.reach=j.ways.slice(n);t.beyond=beyond;t.forks=j.forks;t.medians=medians
       delete t.unjoined;yield
     }
-    t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
+    t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
     // B1402: Rita pood's lot straddles a tile seam; no tree or bench of either tile grows on it.
     if(Math.abs(t.x-ritaClear[0])<170&&Math.abs(t.z-ritaClear[1])<170)t.keep.push(ritaClear)
     // B1403: so does the Puhvet's yard and car park by the E67.

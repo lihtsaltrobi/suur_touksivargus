@@ -294,7 +294,8 @@ export function platforms(t,distance){
       for(let i=0;i<5;i++)box(g,i?0x8498a8:0x2872ab,-1.05,1.81-i*.11,-1.69,.42,i?.026:.072,.02)
       for(let i=0;i<3;i++)box(g,0xea9849,0,.48,-1.69+i*.15,2.2,.08,.135)
       for(const x of [-.87,.87])box(g,0x3d4a55,x,.24,-1.55,.08,.48,.3)
-      const b=at(0,-1.82),s=at(-1.55,-1.2)
+      const b=at(0,-1.82),s=at(-1.55,-1.2),r=at(0,-1.1)
+      ;(t.covers??=[]).push(slab(r.x,r.z,3.3,1.6,y+2.57,a)) // B1465: the roof keeps rain off the bench
       const house=stand(t,thing('shelter',b.x,y,b.z),g.children.slice(sign),slab(b.x,b.z,3.1,.14,y+2.6,a),slab(s.x,s.z,.14,1.2,y+2.6,a))
       keep(house,t.benches??=[],seat(x,z,a,0,-1.5,y+.52,2.2,Math.PI,{r:1.1}))
     }

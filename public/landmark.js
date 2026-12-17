@@ -96,6 +96,7 @@ function building(t,e){
     for(const u of [-W/2-1,W/2+1]){const [px,pz]=at(d,u,D+3.4);cyl(g,0x9aa1a5,px,2.1,pz,.16,4.2,.16)}
     if(d.sign){const [sx,sz]=at(d,0,D+.06);sign(g,d.sign,sx,Hp-1.2,sz,W-1,1.5,d.bg||'#1f2f3c',d.fg||'#ffffff').rotation.y=a}
     t.solids.push(solid(d.x+d.nx*D/2,d.z+d.nz*D/2,W,D,yb+Hp,a))
+    ;(t.covers??=[]).push(solid(d.x+d.nx*(D+1.9),d.z+d.nz*(D+1.9),W+3,3.8,yb+4.46,a)) // B1465
   }
   // Sign bands with made-up names: on the wall below the coping, or standing on the roof edge.
   for(const s of e.signs){
@@ -116,6 +117,7 @@ function building(t,e){
       for(const v of [-1.3,1.3]){const [bx,bz]=at(d,u+v,2.55);box(g,0x1b1b1b,bx,.9,bz,.35,.5,.2).rotation.y=a}
     }
     const [cx,cz]=at(d,0,1.8);box(g,e.trim,cx,5.4,cz,W+1,.25,3.6).rotation.y=a
+    ;(t.covers??=[]).push(solid(d.x+d.nx*1.8,d.z+d.nz*1.8,W+1,3.6,yb+5.53,a))
     if(d.truck){
       // A semitrailer backed up to the first door, on its landing legs.
       const u=-(d.doors-1)/2*4.6,[tx,tz]=at(d,u,2.5+6.4),[wx,wz]=at(d,u,2.5+10.5),[lx,lz]=at(d,u,2.5+2.5)

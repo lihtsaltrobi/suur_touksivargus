@@ -48,6 +48,11 @@ function rect(t,f,u,v,w,d,h){
   const o=frames[f],[x,z]=world(o,u,v)
   t.solids.push({x,z,w,d,h,a:o.a,c:Math.cos(o.a),s:Math.sin(o.a)})
 }
+// B1465: a canopy or awning one walks under; it only keeps rain and snow off.
+function cover(t,f,u,v,w,d,h){
+  const o=frames[f],[x,z]=world(o,u,v)
+  ;(t.covers??=[]).push({x,z,w,d,h,a:o.a,c:Math.cos(o.a),s:Math.sin(o.a)})
+}
 // A group at a frame point, standing on the ground model, if this tile owns it.
 function anchor(t,f,u,v){
   const o=frames[f],[x,z]=world(o,u,v)
@@ -128,7 +133,7 @@ function station(t){
     opening(f,0,.3,3,3.6,true,true)
   }
   // Steel canopy over the platform-side doors.
-  box(g,steel,0,4.6,c-D/2-1.1,40,.25,2.2)
+  box(g,steel,0,4.6,c-D/2-1.1,40,.25,2.2);cover(t,'jaam',0,c-D/2-1.1,40,2.2,y+4.73)
   for(const u of [-19,-6.5,6.5,19])box(g,steel,u,5.2,c-D/2-.9,.15,1.3,.12).rotation.x=-.9
   // Northeast wing towards the buffers, with a glazed ground floor.
   box(g,dolo,48,-.6,-4.35,23.4,2.8,7.5)
@@ -244,6 +249,7 @@ function tracks(t){
       const a=Math.max(u-len/2,-36),b=Math.min(u+len/2,40)
       if(b>a&&u1>=30){
         for(const s of [-1,1])box(g,0x5d646c,(a+b)/2-u,4.3+.12,s*1.15,b-a,.14,2.4).rotation.x=s*.1
+        cover(t,'jaam',(a+b)/2,v,b-a,4.8,g.position.y+4.55)
         box(g,0xffe9b0,(a+b)/2-u,4.18,0,b-a,.06,.25)
       }
     }
@@ -252,7 +258,7 @@ function tracks(t){
   const g=anchor(t,'jaam',56,-48.5);if(!g)return
   buffers(t,g)
   box(g,0xbcb7ad,3.5,-.42,0,23,1,63)
-  box(g,0xe6e8e6,0,6.4,0,30,.35,63)
+  box(g,0xe6e8e6,0,6.4,0,30,.35,63);cover(t,'jaam',56,-48.5,30,63,g.position.y+6.7)
   box(g,0x9fbfd0,0,6.6,0,24,.08,58)
   for(let v=-27;v<=27;v+=6)box(g,0xe6e8e6,0,6.62,v,24.2,.1,.5)
   for(const u of [-12,0,12])for(const v of [24.2,14.3,4.7,-4.3,-13.7,-24.5]){
@@ -305,7 +311,7 @@ function market(t){
       for(let k=0;k<6;k++)box(stall,k%2?c2:c1,-1.25+k*.5,2.45,.2,.5,.12,1.9).rotation.x=.25
       for(const d of [-1,1])box(stall,ink,d*1.45,1.2,.9,.1,2.4,.1)
       for(let k=0;k<5;k++)orb(stall,[0xd94a30,0xf0c330,0x6fa83a,0xe4842b,0x8a3b6c][(i+k)%5],-1.1+k*.55,1.12,-.1,.42,.36,.42)
-      rect(t,'turg',x,z,3,1.4,y+1)
+      rect(t,'turg',x,z,3,1.4,y+1);cover(t,'turg',x,z+.2,3,1.9,y+2.7)
     }
     // B1449: Padrunipunker, an army-surplus stall in olive canvas: crates, a jerrycan and a rack of rifles.
     const {u,v}=gunStall,gs=group(g,u,0,v),olive=0x4d5a34
@@ -317,7 +323,7 @@ function market(t){
     for(let k=0;k<3;k++)box(gs,ink,-1+k*.35,1.75,-.55,.08,1.3,.06).rotation.z=.08
     sign(gs,stallName.toUpperCase(),0,2.95,1.05,2.8,.42,'#2f3a24','#f2d27a')
     sign(gs,'RELVAD · GRANAADID · DROONID',0,.55,.71,2.6,.3,'#2f3a24','#f2d27a')
-    rect(t,'turg',u,v,3,1.4,y+1)
+    rect(t,'turg',u,v,3,1.4,y+1);cover(t,'turg',u,v+.2,3,1.9,y+2.7)
   }
   const h=anchor(t,'aida',.5,-.3)
   if(h){
@@ -338,7 +344,7 @@ function tramStop(t){
     box(g,0xffbd22,0,.21,s*3.25,40,.02,.15)
     const f=group(g,-4,0,s*5.4,s>0?0:Math.PI)
     for(const x of [-3,3])for(const z of [-.7,.7])box(f,steel,x,1.3,z,.12,2.6,.12)
-    box(f,0x2c3440,0,2.66,0,6.6,.14,1.9)
+    box(f,0x2c3440,0,2.66,0,6.6,.14,1.9);cover(t,'tram',-4,s*5.4,6.6,1.9,g.position.y+2.73)
     box(f,0xa6c7d6,0,1.45,.68,6,2.1,.05)
     box(f,wood,0,.5,.45,5,.1,.45)
     sign(f,'Balti jaam',0,2.86,-.96,3.6,.5,'#163c78','#ffffff').rotation.y=Math.PI
