@@ -48,6 +48,7 @@ import {serviceBuildings} from './service-art.js'
 import {balta,covered,excluded} from './balta.js'
 import {replaced} from './busstation-rules.js'
 import {replaced as ritaLot,gap as ritaGap,clear as ritaClear} from './rita-rules.js'
+import {replaced as puhvetLot,onLot as puhvetYard,clears as puhvetClears} from './puhvet-rules.js'
 import {rings,parkable} from './parking.js'
 import {within,onRoad,fillers} from './roadway.js'
 import {post} from './props-rules.js'
@@ -99,7 +100,7 @@ function footprint(tile,{line,h,holes,old},streets){
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
   // Hand-built models stand in for the generic blocks around Balti jaam.
-  if(excluded(line)||replaced(line)||ritaLot(line))return // B1083: and the bus station, B1402: and Rita pood
+  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line))return // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet
   // A low canopy or kiosk on a mapped forecourt gives way to the drawn petrol station.
   if(h<12&&tile.fuel?.length){
     const u=line.reduce((a,p)=>a+p[0],0)/line.length,v=line.reduce((a,p)=>a+p[1],0)/line.length
@@ -369,7 +370,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
     for(const f of fillers(t.addresses,t.ways,t.names,(x,z)=>own(x,z)&&Math.hypot(x,z)>=44&&!nearby(x,z,21)&&!covered(x,z,7)&&
-      !waterbed(t,x,z)&&ritaGap(x,z)>9&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z,13)<13))){
+      !waterbed(t,x,z)&&ritaGap(x,z)>9&&!puhvetYard(x,z,9)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z,13)<13))){
       const seed=Math.floor(Math.abs(f.x*7+f.z*3))
       house(t,f.x,f.z,f.a,f.w,f.d,f.h+seed%3*3.2,seed)
     }
@@ -703,6 +704,8 @@ export function city(root,plugins,warm=()=>()=>true){
     t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
     // B1402: Rita pood's lot straddles a tile seam; no tree or bench of either tile grows on it.
     if(Math.abs(t.x-ritaClear[0])<170&&Math.abs(t.z-ritaClear[1])<170)t.keep.push(ritaClear)
+    // B1403: so does the Puhvet's yard and car park by the E67.
+    for(const c of puhvetClears)if(Math.abs(t.x-c[0])<170&&Math.abs(t.z-c[1])<170)t.keep.push(c)
     t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
     // A tile with a measured crossing gets a finer ground, so its cut and embankment show.
     const cells=t.grades?.length?96:16,plane=new T.PlaneGeometry(300,300,cells,cells).rotateX(-Math.PI/2)

@@ -11,7 +11,7 @@ import {post} from './props-rules.js'
 import {outline,frame,world,main,annex,door,front} from './rita-rules.js'
 
 let cache=null
-function paint(w,h,draw,repeat=true){
+export function paint(w,h,draw,repeat=true){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h)
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
   if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping
@@ -66,7 +66,7 @@ function ritaSign(){
   },false)
 }
 // Quads and triangles in one geometry, uv in metres: s along the wall, y up.
-function sheet(){
+export function sheet(){
   const pos=[],uv=[],idx=[]
   const put=(p,t)=>{pos.push(...p);uv.push(...t)}
   return {
@@ -81,7 +81,7 @@ function sheet(){
   }
 }
 // A wall from (u0,v0) to (u1,v1), floor y0 to eaves y1, with an optional gable peak in its middle.
-function wall(s,[u0,v0],[u1,v1],y0,y1,peak=0){
+export function wall(s,[u0,v0],[u1,v1],y0,y1,peak=0){
   const l=Math.hypot(u1-u0,v1-v0)
   s.quad([u0,y0,v0],[u1,y0,v1],[u1,y1,v1],[u0,y1,v0],[0,y0],[l,y0],[l,y1],[0,y1])
   if(peak)s.tri([u0,y1,v0],[u1,y1,v1],[(u0+u1)/2,y1+peak,(v0+v1)/2],[0,y1],[l,y1],[l/2,y1+peak])

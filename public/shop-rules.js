@@ -8,6 +8,7 @@ import {price} from './policy.js'
 import {weapons,grenade,buyWeapon,buyRounds,buyGrenade} from './weapons.js'
 import {maxArmour} from './pickup-rules.js'
 import {front as rita} from './rita-rules.js'
+import {front as puhvet} from './puhvet-rules.js'
 
 // B1067: Balti jaam's own frame: u along the tracks, v towards Toompuiestee.
 const jaam=frames.jaam,station=(u,v)=>{const [x,z]=world(jaam,u,v);return {x,z}}
@@ -118,6 +119,17 @@ export const shops=[
       {id:'kohv',name:'Külakohv',price:1,boost:20,look:'cup'},
       {id:'munad',name:'Külamunad',price:3,stock:{munad:1}},
       {id:'piim',name:'Talupiim',price:2,stock:{piim:1}},
+    ]},
+  // B1403: the 24-hour roadside café at Vaimõisa on the E67 (locally Kati putka), its own house and yard (puhvet-art.js).
+  {id:'puhvet',name:names.puhvet,kind:'Teeäärne puhvet',address:'Vaimõisa, Tallinn–Pärnu maantee (E67) ääres',x:puhvet.x,z:puhvet.z,a:puhvet.a,room:true,house:'puhvet',
+    wall:0x4a3222,trim:0xd0662f,stripes:[0x7a3a2e,0xfafafa],bg:'#fafafa',fg:'#111111',line:'Avatud ööpäev läbi. Seljanka on soe, kohv ka.',
+    menu:[
+      {id:'seljanka',name:'Seljanka',price:4,heal:24,look:'bowl'},
+      {id:'karbonaad',name:'Karbonaad kartulitega',price:7,heal:36,look:'fries'},
+      {id:'pirukas',name:'Puhveti pirukas',price:2,heal:12,look:'pasty'},
+      {id:'saiake',name:'Kohupiimasaiake',price:2,heal:8,look:'roll'},
+      {id:'kohv',name:'Masinakohv',price:2,boost:25,look:'cup'},
+      {id:'kali',name:'Kali kraanist',price:2,boost:20,look:'glass'},
     ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)

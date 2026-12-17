@@ -1,15 +1,15 @@
 // B909: one list of the game's made-up business and model names, so no real brand
 // shows on a sign, a prompt or a panel. Every name is a playful Estonian parody that
 // copies no trademark. Bolt keeps its real name for now (the crew's choice), and so does the Varbola village
-// shop that Karl asked for after his own photos (B1402).
-export const keep=['Bolt','Meie Toidukaubad']
+// shop that Karl asked for after his own photos (B1402), and the plainly named roadside café at Vaimõisa (B1403).
+export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h']
 // Banks (bank-rules.js ids).
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js).
 export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Van:'Pakipunn',SUV:'Põdramobiil',Sport:'Tuulispask GT',Moto:'Pirita Pörr'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
-  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad'}
+  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h'}
 // Spare names for the next shops, so new ones stay in the same voice.
 export const spare=['Sprotisahver','Tõuksitankla','Kilukarbi Kohvik']
 // B903: pension sellers on the street; made-up funds, no real fund or bank.
