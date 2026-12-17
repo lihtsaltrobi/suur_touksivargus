@@ -2,6 +2,7 @@
 // players, buses and trams. Everything is drawn with two instanced meshes, so a full street costs two draw
 // calls; only the player's own vehicle has a real light, and not on phones or slow devices. Rules: lamp-rules.js.
 import {T} from './art.js'
+import {registerEffects} from './effect-view.js'
 import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace} from './lamp-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
@@ -24,6 +25,7 @@ export function layer(map,max,name,offset){
   const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false,
     ...offset&&{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}}),max)
   mesh.setColorAt(0,paint.set(0));mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.name=name
+  registerEffects(mesh)
   scene.add(mesh);return mesh
 }
 onSetup(()=>{

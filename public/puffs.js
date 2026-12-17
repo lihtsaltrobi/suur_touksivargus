@@ -2,6 +2,7 @@
 // streets, and small puffs behind running feet. All of it is one instanced mesh with a fixed number of soft
 // discs that are used again, so a full street costs one draw call. Rules: puffs-rules.js.
 import {T} from './art.js'
+import {registerEffects} from './effect-view.js'
 import {wheelSpots} from './tyres.js'
 import {kinds,wheels,foot,stride,sliding,step,look,far,share} from './puffs-rules.js'
 import {driven,simple,texture} from './lamps.js'
@@ -25,6 +26,7 @@ onSetup(()=>{
   }
   material.customProgramCacheKey=()=>'b1296'
   mesh=new T.InstancedMesh(geo,material,most);mesh.setColorAt(0,paint.set(0));mesh.count=0
+  registerEffects(mesh,fade)
   mesh.frustumCulled=false;mesh.renderOrder=2;mesh.name='Suits ja tolm';scene.add(mesh)
 })
 function puff(kind,x,y,z,vx,vz,scale=1){

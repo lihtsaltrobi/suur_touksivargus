@@ -2,6 +2,7 @@
 // in the fog. They keep their routes, yet their limbs are neither posed nor drawn until they can be seen.
 // An actor stays in if it, or its shadow, could show up in the picture.
 import {T} from './art.js'
+import {cullEffects} from './effect-view.js'
 import {camera,renderer,scene,town,w,onSetup} from './game.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
@@ -62,6 +63,7 @@ export function show(render){
   if(!w.game){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    cullEffects(view)
     sun??=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)
     // The light's box as it was drawn last, so a little larger than needed.
     light.setFromProjectionMatrix(m.multiplyMatrices(sun.shadow.camera.projectionMatrix,sun.shadow.camera.matrixWorldInverse))
