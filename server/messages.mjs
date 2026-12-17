@@ -45,12 +45,14 @@ export function messageStore(path=':memory:'){
   }
   const cutoff=now=>now-keepDays*dayMs
   // Returns {id,name}, plus token when a new identity was made (send it to this client only).
-  // A wrong, missing or other-name token never opens an existing identity.
-  function identify(token,name,now){
+  // A wrong, missing or other-name token never opens an existing identity. may() (B1377) is asked
+  // before a new one is stored; false writes nothing and returns {refused:true}.
+  function identify(token,name,now,may=()=>true){
     name=playerName(name)
     if(!name)return null
     const known=validToken(token)&&q.byKey.get(tokenKey(token))
     if(known&&known.name.toLowerCase()===name.toLowerCase()){q.seen.run(now,name,known.id);return {id:known.id,name}}
+    if(!may(now))return {refused:true}
     const fresh=randomBytes(24).toString('base64url'),id=randomBytes(9).toString('base64url')
     q.add.run(id,tokenKey(fresh),name,now)
     return {id,name,token:fresh}

@@ -225,6 +225,7 @@ export function phone(w){
       shown='';badges();if(box.open)render(true)
       return
     }
+    if(m.phone?.error)return w.toast(m.phone.error) // B1377: over the cap on new numbers
     if(m.dmFail!=null){
       if(threads.has(m.dmFail))record(threads,m.dmFail,{sys:true,text:'Not delivered · player offline',at:Date.now()})
       return box.open&&render(true)

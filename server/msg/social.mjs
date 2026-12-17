@@ -24,8 +24,9 @@ export const social={
       const o=m.phone,{texts}=w
       c.credits-=2
       if(o.hello&&!p.pid){
-        const me=texts.identify(o.hello.token,o.hello.name,now)
-        if(me){p.pid=me.id;w.send(s,{phone:{me,threads:texts.history(me.id,now)}})}
+        const me=texts.identify(o.hello.token,o.hello.name,now,c.made.may) // B1377: new IDs are capped
+        if(me?.refused)w.send(s,{phone:{error:'Too many new phone numbers · try again later'}})
+        else if(me){p.pid=me.id;w.send(s,{phone:{me,threads:texts.history(me.id,now)}})}
       }else if(p.pid&&Number.isSafeInteger(o.del))texts.remove(p.pid,o.del)
       else if(p.pid&&typeof o.read==='string')texts.read(p.pid,o.read)
       return true
@@ -65,7 +66,7 @@ export const social={
       if(!buy&&!save){w.send(s,{apartment:{op:'open',flat:p.flat,layout:flats.get(c.owner)}});return true}
       const op=buy?'buy':'save'
       if(p.room!=='home'){w.send(s,{apartment:{op,error:'Enter your flat first'}});return true}
-      const {layout,error}=buy?flats.buy(c.owner,now):flats.save(c.owner,save,now)
+      const {layout,error}=buy?flats.buy(c.owner,now,c.made.may):flats.save(c.owner,save,now)
       w.send(s,{apartment:{op,flat:p.flat,error,layout:buy?layout:undefined}})
       return true
     }

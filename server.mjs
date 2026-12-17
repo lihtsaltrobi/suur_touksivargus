@@ -22,6 +22,7 @@ import {seaBoss} from './server/seaboss.mjs'
 import {electionBoard} from './server/election.mjs'
 import {log,fault,throttle,ipTag} from './server/log.mjs'
 import {uploadLimit} from './server/upload-limit.mjs'
+import {createLimit} from './server/create-limit.mjs'
 import {identities} from './server/identity.mjs'
 import {connLimit} from './server/conn-limit.mjs'
 
@@ -168,6 +169,8 @@ function showWall(){for(const [s,q] of peers)send(s,{photos:wall.view(Date.now()
 // B1376: per-address upload buckets and a cap on the photo bytes kept (env in server/upload-limit.mjs).
 const uploads=uploadLimit()
 setInterval(()=>uploads.sweep(),60000).unref()
+const creates=createLimit() // B1377: new phone IDs and flats per connection and address
+setInterval(()=>creates.sweep(),60000).unref()
 async function upload(req,res){
   const reply=(code,o,head={})=>{if(code!==200)quiet.hit('info','upload-rejected',{status:code,error:o.error,ip:ipTag(req)},'upload '+code);return res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store',...head}).end(JSON.stringify(o))}
   if(!/^application\/json\b/i.test(req.headers['content-type']||''))return reply(415,{error:'Send JSON'})
@@ -275,7 +278,7 @@ sockets.on('connection',(s,req)=>{
   send(s,{seaboss:{view:sea.view(),next:sea.next()}})
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
-    nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,owner:'',faults:0}
+    nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,owner:'',faults:0,made:creates.conn(req)}
   s.on('error',e=>{
     c.error=e?.code
     // B1429: ws has already queued the 1009 close and armed its timeout.

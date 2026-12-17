@@ -24,9 +24,11 @@ export function apartments(path=':memory:',limit=20000){
     close:()=>db.close(),
     get,
     // Buying creates the empty starter flat once. A second purchase keeps the saved one.
-    buy(owner,now){
+    // may() (B1377) is asked only for a new flat; false writes nothing.
+    buy(owner,now,may=()=>true){
       if(get(owner))return {layout:get(owner)}
       if(count.get().n>=limit)return {error:'No flats left for sale'}
+      if(!may(now))return {error:'Too many new flats · try again later'}
       insert.run(owner,JSON.stringify(fresh()),now)
       return {layout:get(owner)}
     },
