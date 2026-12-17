@@ -153,3 +153,28 @@ test('a fixed spot under a measured deck keeps to the ground unless it is on the
   assert.ok(underDeck(t.grades,600,5.5)&&underDeck(t.grades,500,0),'trees and props keep off the deck and its ramp walls')
   assert.ok(!underDeck(t.grades,600,7))
 })
+
+// B1420: the Pärnu mnt crossings from Tehnika to the ringtee, each in the tile of its site, and wherever a
+// measured deck or track crosses a measured road line it stands at least 4.5 m over it.
+test('the Pärnu mnt crossings reach their tiles and clear the roads under them',()=>{
+  const file=JSON.parse(readFileSync(new URL('../server/grades.json',import.meta.url)))
+  const sites={'parnu-tehnika-viaduct':[446,2093],'parnu-jarvevana-viaduct':[-211,3946],'tammsaare-rail-bridge':[-405,3998],
+    'saku-laagri-viaduct':[-6844,11196],'laagri-rail-bridge':[-7153,10831],'ringtee-parnu-viaduct':[-8902,14039]}
+  const fixes=file.fixes.filter(f=>sites[f.id])
+  assert.equal(fixes.length,6)
+  for(const f of fixes){const [x,z]=sites[f.id];assert.ok(gradeTiles([f]).has(Math.round(x/300)+','+Math.round(z/300)),f.id)}
+  const lines=fixes.flatMap(f=>f.lines),cross=(a,b)=>{
+    for(let i=1;i<a.length;i++)for(let j=1;j<b.length;j++){
+      const [p,q]=[a[i-1],a[i]],[r,s]=[b[j-1],b[j]],d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0])
+      if(!d)continue
+      const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/d,u=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d
+      if(t>=0&&t<=1&&u>=0&&u<=1)return [p[2]+(q[2]-p[2])*t,r[2]+(s[2]-r[2])*u]
+    }
+  }
+  let checked=0
+  for(const up of lines.filter(g=>g.kind!=='road'))for(const low of lines.filter(g=>g.kind==='road')){
+    const h=cross(up.line,low.line)
+    if(h){checked++;assert.ok(h[0]-h[1]>=4.5,(up.name||up.kind)+' over '+low.name+': '+(h[0]-h[1]).toFixed(2))}
+  }
+  assert.ok(checked>=6,'crossings checked '+checked)
+})

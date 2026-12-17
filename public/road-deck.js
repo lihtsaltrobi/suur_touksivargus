@@ -5,12 +5,14 @@ import {deckLevel} from './grades.js'
 import {terrain} from './streets.js'
 
 const concrete=0x9c9a92,edge=0x7f7d77,piece=4,slab=1.2,clear=4.5,every=32
-// Whether a road of the tile passes within r of a point, so a pier never stands on it.
-const onRoad=(t,x,z,r)=>t.ways.some(w=>w.line.some(([ax,az],i)=>{
-  const [bx,bz]=w.line[i+1]||w.line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
+// Whether a road or track of the tile passes within r of a point, so a pier never stands on it
+// (B1420: the Pärnu mnt viaduct spans four tracks).
+const near=(line,width,x,z,r)=>line.some(([ax,az],i)=>{
+  const [bx,bz]=line[i+1]||line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
   const f=len2?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)):0
-  return Math.hypot(x-ax-dx*f,z-az-dz*f)<r+w.width/2
-}))
+  return Math.hypot(x-ax-dx*f,z-az-dz*f)<r+width/2
+})
+const onRoad=(t,x,z,r)=>t.ways.some(w=>near(w.line,w.width,x,z,r))||(t.rails||[]).some(l=>near(l,3.3,x,z,r))
 export function roadDecks(t){
   for(const g of (t.grades||[]).filter(g=>g.kind==='deck'))for(let i=1;i<g.line.length;i++){
     const [ax,az,,as]=g.line[i-1],[bx,bz,,bs]=g.line[i],len=bs-as
