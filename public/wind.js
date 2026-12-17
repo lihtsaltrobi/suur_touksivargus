@@ -4,14 +4,14 @@
 import {T} from './art.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
-import {cityEpoch} from './clock.js'
+import {citySeconds} from './clock.js'
 import {wind} from './grove.js'
 import {strength} from './wind-rules.js'
 import {G,onFrame,testApi,net} from './game.js'
 
 const still=matchMedia('(prefers-reduced-motion:reduce)')
 onFrame(312,dt=>{
-  const seconds=Math.max(0,net.now()-(net.epoch??cityEpoch))/1000
+  const seconds=citySeconds(net.now(),net.epoch)
   // The same moment of the same gust on every screen; the period is far longer than a glance.
   wind.time.value=seconds%3600
   // G.wind: how hard it blows, also for the ears (whoosh.js) of those who asked for less motion.

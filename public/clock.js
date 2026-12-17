@@ -10,6 +10,10 @@ export function cityMinutes(now,epoch=cityEpoch){
   return (720+Math.max(0,now-(epoch??now))*1440/dayMs)%1440
 }
 
+// B1416: seconds into the shared weather cycle. The debug tools (dev/debug.js) may pin them so pictures compare.
+export const pinned={seconds:null}
+export const citySeconds=(now,epoch)=>pinned.seconds??Math.max(0,now-(epoch??cityEpoch))/1000
+
 export function daylightAt(minutes){
   // Full daylight from 06:00 to 20:00, dawn from 04:00 and dusk until 22:00,
   // so the night is a quarter of the day: about eleven real minutes.

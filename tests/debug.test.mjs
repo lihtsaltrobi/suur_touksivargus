@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rank,parseAt,formatAt,withAt,nudge,aim,viewpoint,pick} from '../dev/debug-rules.js'
-import {bridges,edges,chain,heading,stations} from '../dev/debug-server.mjs'
+import {rank,parseAt,formatAt,withAt,nudge,aim,viewpoint,pick,orbit,clockMinutes,verdicts,weathers} from '../dev/debug-rules.js'
+import {bridges,edges,chain,heading,stations,crossings,landmarkRows} from '../dev/debug-server.mjs'
+import {readFileSync} from 'node:fs'
+import {landmarks} from '../server/geo.mjs'
 
 test('search ranks whole name, then start, then word start, ignoring case and diacritics',()=>{
   const rows=[['Vana-Tallinn'],['Tallinna sild'],['Pärnu mnt'],['Kesk-Pärnu']].map(r=>[r[0],0,0,0])
@@ -54,4 +56,34 @@ test('Tanklad: each station is seen from the side away from its shop, with its m
   // Facing back towards the canopy.
   assert.ok(Math.abs(heading(-x,-z)-a)<.02)
   assert.match(stations([[0,0,0,2,0,{chain:'',flags:0,canopy:null,shop:null}]])[0][0],/^TANKLA$/)
+})
+test('B1416: --look puts the camera dist metres out along the heading, aimed back at the target',()=>{
+  const t={x:100,y:5,z:200},c=orbit(t,60,90,30)
+  // Heading 90 looks east (+x), so the camera stands west of the target and above it.
+  assert.ok(c.x<t.x&&Math.abs(c.z-t.z)<1e-9&&c.y>t.y)
+  assert.ok(Math.abs(Math.hypot(c.x-t.x,c.y-t.y,c.z-t.z)-60)<1e-9)
+  const back=aim(c,t);assert.ok(Math.abs(back.yaw-c.yaw)<1e-9&&Math.abs(back.pitch-c.pitch)<1e-9)
+  assert.ok(orbit(t,10,0,0).z>t.z) // north is -z: the camera stands south
+})
+test('B1416: clock and weather pins',()=>{
+  assert.equal(clockMinutes('06:30'),390);assert.equal(clockMinutes('7:05'),425)
+  assert.equal(clockMinutes('24:00'),null);assert.equal(clockMinutes('noon'),null);assert.equal(clockMinutes(null),null)
+  assert.ok(weathers.clear<60&&weathers.rain>120&&weathers.rain<180)
+})
+test('B1416: the inspector tells which source won and which gave way',()=>{
+  const sq=(x,z,s=10)=>[[x,z],[x+s,z],[x+s,z+s],[x,z+s],[x,z]]
+  const osm={line:sq(0,0),h:9},lod={line:sq(1,1,8),h:14},lone={line:sq(50,50),h:6},shelter={line:sq(0,0,12),h:3}
+  const v=verdicts({tile:[osm,lone],live:[shelter],houses:[lod]},[lod,lone],5,5)
+  assert.deepEqual(v.map(r=>[r.from,r.state,r.by??null]),[['tile','covered','houses'],['live','covered','houses'],['houses','used',null]])
+  assert.deepEqual(verdicts({tile:[osm]},[],5,5).map(r=>r.state),['left'])
+})
+test('B1416: measured crossings and landmark ids are in the debug lists',()=>{
+  const fixes=JSON.parse(readFileSync(new URL('../server/grades.json',import.meta.url))).fixes,rows=crossings(fixes)
+  assert.equal(rows.length,fixes.length)
+  const endla=rows.find(r=>r[0].startsWith('endla-rail-bridge'))
+  // grades.json places it at game x -505 z 1145.
+  assert.ok(Math.hypot(endla[1]+505,endla[2]-1145)<40)
+  assert.match(endla[0],/Endla tänav/)
+  const lm=landmarkRows(landmarks)
+  assert.equal(rank(lm,'26866303')[0]?.[0].split(' · ')[0],'Kristiine keskus')
 })

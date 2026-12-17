@@ -99,26 +99,28 @@ function house(tile,x,z,a,w,d,h,seed){
   box(g,0x964f42,w*.32,h+.92,d*.26,1,1.8,1)
   box(g,ink,w*.32,h+1.79,d*.26,1.27,.14,1.32)
 }
-function stands(tile,{line,h,holes},streets){
-  if(line.length<4||h<=0)return false
+// B1416: why a mapped block does not stand, or '' when it does (the debug inspector shows the reason).
+export function dropped(tile,{line,h,holes},streets){
+  if(line.length<4||h<=0)return 'pole kuju ega kõrgust'
   // B951: the road wins over a mapped house a street runs through, where the live map says that
   // street is no building passage, tunnel or bridge. Towers stay as landmarks.
-  if(h<35&&streets.length&&onRoad({line,holes},streets))return false
+  if(h<35&&streets.length&&onRoad({line,holes},streets))return 'tänav läbib (B951)'
   let [x,z]=line[0]
-  if(Math.hypot(x,z)<35||inside({line},0,0,23))return false
+  if(Math.hypot(x,z)<35||inside({line},0,0,23))return 'kontori plats'
   h=castleHeight(line,h)
   // Replace overlapping footprints with the station, including on adjacent tiles.
-  if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return false
+  if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return 'jaam on peal'
   // Hand-built models stand in for the generic blocks around Balti jaam.
-  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line))return false // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva
-  if(tile.marks?.length&&replaces(tile.marks,line))return false // B1414: landmark.js draws it from landmarks.json
+  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line))return 'käsitsi tehtud mudel on peal' // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva
+  if(tile.marks?.length&&replaces(tile.marks,line))return 'landmarks.json joonistab selle' // B1414: landmark.js draws it from landmarks.json
   // A low canopy or kiosk on a mapped forecourt gives way to the drawn petrol station.
   if(h<12&&tile.fuel?.length){
     const u=line.reduce((a,p)=>a+p[0],0)/line.length,v=line.reduce((a,p)=>a+p[1],0)/line.length
-    if(tile.fuel.some(f=>covers(f,u,v)))return false
+    if(tile.fuel.some(f=>covers(f,u,v)))return 'tankla plats'
   }
-  return true
+  return ''
 }
+const stands=(tile,b,streets)=>!dropped(tile,b,streets)
 // B1413: the steps of one LoD2 house stand on the ground under its first step, and hide the walls inside
 // each other only while all of them stand (a street may take a low wing).
 function steps(tile,blocks,streets){

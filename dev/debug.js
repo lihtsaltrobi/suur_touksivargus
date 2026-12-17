@@ -4,16 +4,19 @@
 // F2 note with a screenshot. The URL keeps ?at= in step, so a reload after a code change lands in the same view.
 import {T} from './art.js'
 import {G,onKey,onFrame,onUi,p,w,town,scene,camera,renderer,seats,floor,roof} from './game.js'
-import {inside} from './city.js'
+import {inside,dropped} from './city.js'
+import {pinned} from './clock.js'
+import {now} from './season.js'
 import {deck,terrain} from './streets.js'
 import {carriageway} from './roadway.js'
 import {grip} from './road-surface.js'
 import {dismount} from './dismount.js'
 import {toast} from './hud.js'
-import {rank,parseAt,formatAt,withAt,nudge,viewpoint,pick,lineDistance} from './debug-rules.js'
+import {rank,parseAt,formatAt,withAt,nudge,viewpoint,pick,lineDistance,orbit,weathers,clockMinutes,verdicts,within} from './debug-rules.js'
 
-const cats={bridges:'Viaduktid',footbridges:'Kergliiklussillad',buildings:'Hooned',landmarks:'Suured hooned',places:'Paigad',fuel:'Tanklad',roads:'Maanteede ääred'}
-const short={bridges:'viadukt',footbridges:'kergsild',buildings:'hoone',landmarks:'suur hoone',places:'paik',fuel:'tankla',roads:'teeäär'}
+const cats={bridges:'Viaduktid',footbridges:'Kergliiklussillad',buildings:'Hooned',landmarks:'Suured hooned',grades:'Mõõdetud ristumised',places:'Paigad',fuel:'Tanklad',roads:'Maanteede ääred'}
+const short={bridges:'viadukt',footbridges:'kergsild',buildings:'hoone',landmarks:'suur hoone',grades:'ristumine',places:'paik',fuel:'tankla',roads:'teeäär'}
+const seasonNames={winter:'talv',spring:'kevad',summer:'suvi',autumn:'sügis'}
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('debug-'+k);localStorage.setItem('debug-'+k,v)}catch{}}
 let spots={},cat=cats[store('cat')]?store('cat'):'bridges',step=-1,landing=null,picked=null,fps=0,shown=null
 const fly={on:false,x:0,y:0,z:0,yaw:0,pitch:.3,speed:20,held:null,keys:new Set()}
@@ -37,11 +40,16 @@ ui.innerHTML=`<style>
 #debug .legend{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:11px}
 #debug .legend i{display:inline-block;width:12px;height:3px;margin-right:4px;vertical-align:middle}
 #debug .dim{color:#ffffffa0;font-size:11px}
+#debug .warn{color:#ff6b5b;font-weight:1000}
+#debug .lock select,#debug .lock input{flex:1 1 60px}
 #flyHint{position:fixed;z-index:8;left:50%;bottom:70px;transform:translateX(-50%);white-space:nowrap;background:#172233dd;color:#fff;border-radius:9px;padding:6px 11px;font:800 12px DM,Arial;pointer-events:none}
 #mapHint{position:absolute;left:12px;bottom:10px;z-index:3;background:#172233dd;color:var(--gold);border-radius:7px;padding:4px 8px;font:800 12px DM,Arial;pointer-events:none}
 </style>
 <h2>Silur <small>F8 peida</small></h2>
-<div id="dbgWhere"></div>
+<div id="dbgWhere"></div><div id="dbgCam" class="dim"></div>
+<div class="row lock" title="Lukusta ilm, aastaaeg ja kell, et enne/pärast pildid klapiksid"><select id="dbgSeason"><option value="">aastaaeg: päris</option>${Object.entries(seasonNames).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+<select id="dbgWeather"><option value="">ilm: tsükkel</option><option value="clear">selge</option><option value="rain">vihm</option><option value="snow">lumi (talv)</option></select>
+<input id="dbgClock" placeholder="kell HH:MM" size="5"></div>
 <div class="row"><select id="dbgCat">${Object.entries(cats).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
 <button id="dbgPrev" title="Eelmine (PgUp)">◀</button><span id="dbgStep" class="dim">–</span><button id="dbgNext" title="Järgmine (PgDn)">▶</button></div>
 <div class="row"><input id="dbgFind" placeholder="Otsi nime järgi · Enter viib kohale" autocomplete="off"></div>
@@ -146,7 +154,7 @@ function go(i){
 }
 function visit([label,x,z,a],kind=cat){
   shown={label,kind}
-  const spot={x,z,a},y=terrainAt(x,z),side=kind==='bridges'||kind==='footbridges',tall=kind==='buildings'?parseFloat(label.split(' · ').at(-1)):0
+  const spot={x,z,a},y=terrainAt(x,z),side=kind==='bridges'||kind==='footbridges'||kind==='grades',tall=kind==='buildings'?parseFloat(label.split(' · ').at(-1)):0
   if(fly.on){Object.assign(fly,viewpoint(spot,y+tall*.4,side,tall));fly.held&&teleport(x,z,a)}
   else teleport(x,z,a)
   toast(cats[kind]+' · '+label)
@@ -277,8 +285,16 @@ async function inspect(){
     out.push('ALLIKAS · '+where+' · tile '+i+','+j+' #'+k,
       `kõrgus allikas: ${m1(item.h)} (≈ ${Math.round(item.h/3.2)} korrust)${item.base?' · alus '+m1(item.base):''}\nnurki ${item.line.length}${item.holes?.length?' · siseõue '+item.holes.length:''}`,
       'MÄNG TEGI',
-      `maapind (esimene nurk): ${m1(g)}\nkatus mängus: ${solid?m1(roof(solid,hit.x,hit.z))+' (absoluutne)':'– (hoonet ei ehitatud, nt tänav läbib või torn)'}`)
+      `maapind (esimene nurk): ${m1(g)}\nkatus mängus: ${solid?m1(roof(solid,hit.x,hit.z))+' (absoluutne)':'– (hoonet ei ehitatud)'}`)
+    // B1416: why it was not built, and which source won where several overlap.
+    const why=item.old?'':dropped(t,item,t.ways.filter(wy=>wy.passage===false))
+    if(why)out.push('VÄLJA JÄETUD · '+why)
   }
+  const names={tile:dataset+' (OSM)',live:'OSM Overpass otse',houses:'LoD2 Maa-amet'}
+  const all=verdicts(src,t.blocks||[],hit.x,hit.z)
+  if(all.length)out.push('ALLIKAD SIIN',all.map(v=>`${names[v.from]} #${v.k} · ${m1(v.b.h)} · `+
+    (v.state==='used'?((why=>why?'võitis, aga ei ehitatud: '+why:'ehitatud ✓')(dropped(t,v.b,t.ways.filter(wy=>wy.passage===false)))):v.state==='covered'?'kaetud: '+names[v.by]+' võitis':'välja (varjualune või vanalinn)')).join('\n'))
+  for(const e of t.marks||[])if(within(e.outline,hit.x,hit.z))out.push('SUUR HOONE · landmarks.json · '+e.name+' · '+e.id+(e.ehr?' · ehr:'+e.ehr:'')+' · '+m1(e.h)+' (joonistab landmark.js, kaardiplokid jäävad välja)')
   info(out.join('\n'));drawPick()
 }
 function info(text){$('dbgInfo').hidden=false;$('dbgInfo').textContent=text}
@@ -292,6 +308,31 @@ function drawPick(){
   overlay.group.add(overlay.pick);overlay.group.visible=true
 }
 
+// --- locks: season, weather and clock stay put across reloads, so before/after pictures match (B1416) ----------
+// The season is read once at load (season.js), so changing it reloads; the weather and the clock apply at once.
+const lock={minutes:clockMinutes(store('clock'))}
+pinned.seconds=weathers[store('weather')]??null
+onFrame(311,()=>{if(lock.minutes!=null)G.minutes=lock.minutes})
+const forced=(()=>{try{return localStorage.getItem('season')||''}catch{return ''}})()
+$('dbgSeason').value=seasonNames[forced]?forced:'';$('dbgWeather').value=store('weather')||'';$('dbgClock').value=store('clock')||''
+function setSeason(v){try{v?localStorage.setItem('season',v):localStorage.removeItem('season')}catch{};location.reload()}
+$('dbgSeason').onchange=e=>{const v=e.target.value;if(v!=='winter'&&store('weather')==='snow')store('weather','rain');setSeason(v)}
+$('dbgWeather').onchange=e=>{
+  const v=e.target.value;store('weather',v);pinned.seconds=weathers[v]??null
+  // Snow is winter's rain: the weather cycle snows only in winter.
+  if(v==='snow'&&now.season!=='winter')setSeason('winter')
+}
+$('dbgClock').onchange=e=>{const v=e.target.value.trim();lock.minutes=clockMinutes(v);store('clock',lock.minutes==null?'':v);if(v&&lock.minutes==null)toast('Kell kujul HH:MM')}
+$('dbgClock').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
+
+// --- the camera from a target, and waiting until the view is built (dev/cli.mjs view --look) -------------
+// dist metres from (x,z) on the ground, along a compass heading, pitched down; tiles load around the camera.
+function lookAt(x,z,dist=60,heading=0,pitch=30){
+  flyMode(true,orbit({x,y:terrainAt(x,z),z},dist,heading,pitch))
+}
+// Every tile around the player or the free camera built from all its data and not waiting for a rebuild.
+const ready=()=>!landing&&town.tiles.size>=9&&[...town.tiles.values()].every(t=>t.built&&!t.dirty)
+
 // --- links: ?at= follows the view, so a reload lands in the same place and camera ------------------------
 const here=()=>formatAt(fly.held||p,fly.on?fly:null)
 let lastAt=''
@@ -302,6 +343,10 @@ onUi(996,()=>{
   const deg=Math.round(((-(fly.held||p).a*180/Math.PI)%360+360)%360)
   $('dbgWhere').textContent=`x ${Math.round(p.x*10)/10} · z ${Math.round(p.z*10)/10} · y ${Math.round(p.y*10)/10} · ${deg}° · ${p.room}${w.game?'':' · '+town.street(p.x,p.z)} · ${fps} fps`+
     (fly.on?` · kaamera ${Math.round(fly.x)}, ${Math.round(fly.y)}, ${Math.round(fly.z)} · ${Math.round(fly.speed)} m/s`:'')
+  // B1416: how high the camera is over the ground under it; below it the picture shows the underside of the world.
+  const c=camera.position,t=town.current(c.x,c.z),above=t?.built?c.y-t.height(c.x,c.z):null
+  $('dbgCam').innerHTML=above==null?'kaamera maast: – (ruut laadimata)':`kaamera maast ${Math.round(above*10)/10} m`+(above<0?' · <span class="warn">⚠ kaamera on maa all</span>':'')+
+    ` · ${String(Math.floor(G.minutes/60)).padStart(2,'0')}:${String(Math.floor(G.minutes%60)).padStart(2,'0')} · ${w.weather||''}${lock.minutes!=null||pinned.seconds!=null?' · lukus':''}`
 })
 let ticks=0;onFrame(991,()=>{ticks++});setInterval(()=>{fps=ticks;ticks=0},1000)
 $('dbgLink').onclick=async()=>{
@@ -358,7 +403,7 @@ if(big){
     document.getElementById('atlas')?.close();if(fly.on)flyMode(false);teleport(x,z)
   },true)
 }
-window.debug={teleport,fly,flyMode,go,visit,inspect,layer,overlay,get landing(){return landing},get spots(){return spots},get picked(){return picked},here,playerHere,save,listSpots}
+window.debug={lookAt,ready,lock,teleport,fly,flyMode,go,visit,inspect,layer,overlay,get landing(){return landing},get spots(){return spots},get picked(){return picked},here,playerHere,save,listSpots}
 $('dbgFly').onclick=()=>flyMode(!fly.on);$('dbgLayer').onclick=()=>layer(!overlay.on);$('dbgLook').onclick=inspect;$('dbgHere').onclick=playerHere
 listSpots();if(!ui.hidden)show(true)
 console.info('Silur laetud: F8 paneel, F9 lendkaamera, F4 lähteandmed, F10 uuri, F2 märkus, PgUp/PgDn samm')

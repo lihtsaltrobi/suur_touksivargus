@@ -2,7 +2,8 @@
 // archived street tiles on the first request (about 2 s), then kept. Pure parts are exported for tests.
 import {appendFile,mkdir,readFile,writeFile} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
-import {archiveTiles,venues,tileOrigin,fuelStations,landmarks} from '../server/geo.mjs'
+import {archiveTiles,venues,tileOrigin,fuelStations,landmarks,gradeTiles} from '../server/geo.mjs'
+import {readFileSync} from 'node:fs'
 import {spots as landmarkSpots} from '../public/landmark-rules.js'
 import {fuelChains} from '../public/parody-names.js'
 import {bit} from '../public/fuel.js'
@@ -87,6 +88,20 @@ export function stations(rows,street=()=>''){
     return [[name,street(row),look.canopy?'katus':'',look.shop?'pood':'',...has].filter(Boolean).join(' · '),r1(x+vx*d),r1(z+vz*d),r2(heading(-vx,-vz))]
   })
 }
+// B1416: the measured crossings of server/grades.json, seen from the side of the middle of their longest
+// line, labelled with the id and the place up to its coordinates, so a search finds either.
+export function crossings(fixes){
+  const lines=[...new Set([...gradeTiles(fixes).values()].flat())]
+  return fixes.map(fix=>{
+    const own=lines.filter(g=>g.id===fix.id)
+    if(!own.length)return null
+    const main=own.reduce((a,b)=>length(b.line)>length(a.line)?b:a),m=along(main.line,length(main.line)/2)
+    const kinds=[...new Set(own.map(g=>g.kind))].join('+')
+    return [fix.id+' · '+fix.place.split(' (')[0]+' · '+kinds,r1(m.x),r1(m.z),r2(heading(m.dx,m.dz))]
+  }).filter(Boolean)
+}
+// Landmarks carry their OSM or EHR id in the label, so the search finds a building by id (B1416).
+export const landmarkRows=list=>landmarkSpots(list).map((row,k)=>[row[0]+' · '+list[k].id+(list[k].ehr?' · ehr:'+list[k].ehr:''),...row.slice(1)])
 let built
 export function spots(){
   return built??=(async()=>{
@@ -109,7 +124,7 @@ export function spots(){
     const tall=[...houses.values()].sort((a,b)=>parseFloat(b[0].split(' · ')[1])-parseFloat(a[0].split(' · ')[1])).slice(0,400)
     const places=[...new Map([...venues.values()].map(q=>[q.name+Math.round(q.x/50)+Math.round(q.z/50),[q.name,r1(q.x),r1(q.z),0]])).values()]
     const all=bridges(pieces)
-    return JSON.stringify({bridges:chain(all.filter(b=>!b[0].includes('kergsild'))),footbridges:chain(all.filter(b=>b[0].includes('kergsild'))),buildings:chain(tall),landmarks:landmarkSpots(landmarks),places:chain(places),fuel:chain(stations(fuelStations,f=>streets.get(f)||'')),roads:edges([...roads].sort(([a],[b])=>a.localeCompare(b,'et')))})
+    return JSON.stringify({bridges:chain(all.filter(b=>!b[0].includes('kergsild'))),footbridges:chain(all.filter(b=>b[0].includes('kergsild'))),buildings:chain(tall),landmarks:landmarkRows(landmarks),grades:chain(crossings(JSON.parse(readFileSync(new URL('../server/grades.json',import.meta.url))).fixes)),places:chain(places),fuel:chain(stations(fuelStations,f=>streets.get(f)||'')),roads:edges([...roads].sort(([a],[b])=>a.localeCompare(b,'et')))})
   })()
 }
 // Findings: .debug/notes.jsonl (one JSON a line) and .debug/shots/<n>.png beside it, both gitignored.

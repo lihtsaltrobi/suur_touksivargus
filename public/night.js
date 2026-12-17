@@ -7,7 +7,7 @@ import {windows} from './lit-windows.js'
 import {layer,texture,simple} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
-import {cityEpoch,daylightAt} from './clock.js'
+import {citySeconds,daylightAt} from './clock.js'
 import {own,lampLevel,windowsLit,townGlow,rise} from './night-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,camera,floor} from './game.js'
 
@@ -67,7 +67,7 @@ function street(minutes){
   }
 }
 function glow(night){
-  const seconds=Math.max(0,net.now()-(net.epoch??cityEpoch))/1000,cloud=forecast(seconds,now.season).cloud
+  const seconds=citySeconds(net.now(),net.epoch),cloud=forecast(seconds,now.season).cloud
   const {position,color}=sky.geometry.attributes,known=new Map()
   strength=0
   for(let i=0;i<position.count;i++){

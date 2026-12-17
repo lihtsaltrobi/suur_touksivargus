@@ -85,3 +85,35 @@ export function pick(ways,blocks,x,z,reach=25){
   for(const b of blocks){const d=lineDistance(b.line,x,z);if(d<Math.min(reach,best?.d??Infinity))best={kind:'block',item:b,d}}
   return best
 }
+// B1416: the free camera `dist` metres from a target, looking at it along a compass heading (degrees, 0 north
+// = -z, 90 east = +x) and pitched down by `pitch` degrees, as yaw and pitch the way fly mode keeps them.
+export function orbit(target,dist,heading=0,pitch=30){
+  const yaw=-heading*Math.PI/180,down=pitch*Math.PI/180
+  const f={x:-Math.sin(yaw)*Math.cos(down),y:-Math.sin(down),z:-Math.cos(yaw)*Math.cos(down)}
+  return {x:target.x-f.x*dist,y:target.y-f.y*dist,z:target.z-f.z*dist,yaw,pitch:down}
+}
+// Seconds into the weather cycle (weather.js) where it is plainly clear, or raining (snowing in winter).
+export const weathers={clear:20,rain:150,snow:150}
+// HH:MM to city minutes, or null.
+export function clockMinutes(text){
+  const m=/^(\d{1,2}):(\d{2})$/.exec(String(text||'').trim())
+  return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:null
+}
+// Every source footprint under (x,z) and what became of it: used, covered by a later source (houses over live
+// over the archive, as city.js mergeBlocks), or left out by the tile (shelters, old town).
+export function verdicts(sources,blocks,x,z){
+  const order=['tile','live','houses'],out=[]
+  for(const from of order)for(const b of sources[from]||[]){
+    if(!within(b.line,x,z))continue
+    const k=sources[from].indexOf(b)
+    if(blocks.includes(b)){out.push({from,k,b,state:'used'});continue}
+    const by=order.slice(order.indexOf(from)+1).find(o=>(sources[o]||[]).some(t=>blocks.includes(t)&&overlaps(t.line,b.line)))
+    out.push({from,k,b,state:by?'covered':'left',by:by||null})
+  }
+  return out
+}
+const box=line=>{const xs=line.map(q=>q[0]),zs=line.map(q=>q[1]);return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]}
+function overlaps(a,b){
+  const [ax0,ax1,az0,az1]=box(a),[bx0,bx1,bz0,bz1]=box(b)
+  return ax0<bx1&&ax1>bx0&&az0<bz1&&az1>bz0
+}
