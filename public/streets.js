@@ -1,7 +1,7 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
-import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest} from './grades.js'
+import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks} from './grades.js'
 import {look,pattern} from './road-surface.js'
 import {lanesOf,laneOffset} from './traffic.js'
 import {pointAt} from './road-joins.js'
@@ -87,6 +87,7 @@ export function footing(tile,x,z,y){
   let best=ground
   const take=h=>{if(h!=null&&h<=y+climb&&h>best)best=h}
   if(tile.grades?.length)for(const h of overhead(tile,x,z))take(h)
+  if(tile.grades?.length)for(const h of walks(tile.grades,x,z))take(h) // B1467
   for(const w of bridges(tile.ways))take(own(w,tile,x,z))
   return best
 }

@@ -16,6 +16,7 @@ const edge=g=>g.shoulder??shoulder
 // Game heights and the length along each line, once per tile.
 export function prepare(grades,datum){
   return (grades||[]).map(g=>{
+    if(g.kind==='patch')return {...g,h:g.h.map(h=>h-datum)}
     let s=0
     const line=g.line.map(([x,z,h],k)=>{if(k)s+=Math.hypot(x-g.line[k-1][0],z-g.line[k-1][1]);return [x,z,h-datum,s]})
     // B1415: an open rail line (a default over an OSM bridge) leaves the ground under its deck alone.
@@ -51,7 +52,7 @@ function level(g,x,z,base,reach){
 export function surface(grades,kind,x,z,base,ground=base){
   let y=null,sum=0,weight=0
   for(const g of grades){
-    if(g.kind!==kind)continue
+    if(g.kind!==kind||g.walk)continue
     if(kind==='rail'){const p=level(g,x,z,base,g.half);if(p&&(y===null||p.h>y))y=p.h;continue}
     const p=level(g,x,z,base,g.half+edge(g))
     if(!p)continue
@@ -65,8 +66,10 @@ export function surface(grades,kind,x,z,base,ground=base){
 // cut wins, so a rail bridge spans the gap a road runs through; only on the cut's side slopes a ground line
 // holds (B1424), so the wall under a bridge abutment stands straight and the deck meets the ground at its end.
 export function shape(grades,x,z,base){
+  for(const g of grades)if(g.kind==='patch')base=patched(g,x,z,base)
   let y=base,bank=-Infinity
-  for(const g of grades)if(g.kind==='rail'||g.kind==='ground'){
+  // B1467: a walk line also fills the ground up to it, so stairs over a hollow stand on a bank.
+  for(const g of grades)if(g.kind==='rail'||g.kind==='ground'||g.walk){
     const p=level(g,x,z,base,g.half+fall)
     if(!p||g.span&&p.s>g.span[0]&&p.s<g.span[1])continue
     const h=p.h-Math.max(0,p.d-g.half)*slope
@@ -80,10 +83,23 @@ export function shape(grades,x,z,base){
   return y
 }
 
+// B1467: a patch of measured ground in cells of step metres ({x,z,step,cols,rows,h} game heights row by row from
+// the north-west corner), eased into the elevation model over its edge metres.
+export function patched(g,x,z,base){
+  const u=(x-g.x)/g.step,v=(z-g.z)/g.step,W=g.cols-1,H=g.rows-1
+  if(u<0||v<0||u>W||v>H)return base
+  const i=Math.min(W-1,Math.floor(u)),j=Math.min(H-1,Math.floor(v)),a=u-i,b=v-j,h=(di,dj)=>g.h[(j+dj)*g.cols+i+di]
+  const y=h(0,0)*(1-a)*(1-b)+h(1,0)*a*(1-b)+h(0,1)*(1-a)*b+h(1,1)*a*b
+  const w=Math.min(1,Math.min(u,v,W-u,H-v)*g.step/g.edge)
+  return base+(y-base)*w*w*(3-2*w)
+}
 // Whether a point lies within reach of a line's corridor and side slopes, plus r: there the ground
 // bends between the elevation model's samples, so what lies on it is cut finer.
 export function graded(grades,x,z,r=0){
-  return grades.some(g=>{const p=nearest(g.line,x,z);return p&&p.d<g.half+edge(g)+fall+r})
+  return grades.some(g=>{
+    if(g.kind==='patch')return x>g.x-r&&z>g.z-r&&x<g.x+g.step*(g.cols-1)+r&&z<g.z+g.step*(g.rows-1)+r
+    const p=nearest(g.line,x,z);return p&&p.d<g.half+edge(g)+fall+r
+  })
 }
 
 // The deck of each rail bridge: its two ends, track bed height, and width.
@@ -94,6 +110,13 @@ export function bridges(grades){
   })
 }
 
+// B1467: the heights of the walk lines (stairs and their landings) a point stands on. Two flights of a switchback can
+// lie one over the other; footing() takes the one within a step of the feet.
+export function walks(grades,x,z){
+  const out=[]
+  for(const g of grades)if(g.walk){const p=nearest(g.line,x,z);if(p&&p.d<=g.half+.2)out.push(p.h)}
+  return out
+}
 // B1421: the measured deck height at a point within reach (half its width) of a deck line, or null.
 export function deckLevel(g,x,z,base,reach=g.half){return level(g,x,z,base,reach)?.h??null}
 // The heights of every deck over a point.

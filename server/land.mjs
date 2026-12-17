@@ -320,8 +320,8 @@ export async function houses(i,j,E,N,get){
   return (await index)?.get([i,j].join(','))||null
 }
 
-// Small single-band WCS GeoTIFF, strips, uncompressed or deflate.
-export function decode(buf){
+// Small single-band WCS GeoTIFF, strips, uncompressed or deflate: its size and the value of a pixel.
+export function raster(buf){
   const order=buf.toString('ascii',0,2)==='II'?'LE':'BE'
   const u16=i=>buf['readUInt16'+order](i),u32=i=>buf['readUInt32'+order](i)
   const pos=u32(4),tags={}
@@ -339,9 +339,13 @@ export function decode(buf){
     return format===1?part:inflateSync(part)
   }))
   const method=tags[339]?.[0]===3?(bits===32?'Float':'Double'):(tags[339]?.[0]===2?'Int':'UInt')+bits
+  return {width,height,read:(x,y)=>bytes['read'+method+order]((y*width+x)*bits/8)}
+}
+// The 17x17 samples of a tile.
+export function decode(buf){
+  const {width,height,read}=raster(buf)
   return Array.from({length:289},(_,i)=>{
-    const x=Math.round((i%17)*(width-1)/16),y=Math.round(Math.floor(i/17)*(height-1)/16)
-    const h=bytes['read'+method+order]((y*width+x)*bits/8)
+    const h=read(Math.round((i%17)*(width-1)/16),Math.round(Math.floor(i/17)*(height-1)/16))
     return h>=-10&&h<400?Math.round(h*10)/10:0
   })
 }

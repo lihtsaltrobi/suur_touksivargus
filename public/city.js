@@ -32,6 +32,8 @@ import {hermann} from './flag.js'
 import {arch} from './run.js'
 import {grocery} from './errand.js'
 import {portals} from './tunnel.js'
+import {patkuli} from './patkuli.js'
+import {crossings,reach} from './patkuli-rules.js'
 import {songArch} from './song-arch.js'
 import {pier} from './fishing.js'
 import {castleHeight} from './flag-rules.js'
@@ -116,6 +118,9 @@ function footprint(tile,{line,h,holes,old,cover},streets,step){
   const y=old?old.ground:step?step.ground:terrain(tile,x,z)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
+  // B1468: a mapped passage under the house stays open on foot.
+  const gaps=(tile.gates||[]).flatMap(gate=>{const long=reach(gate.line);return crossings(long,line).length>1?[{line:long,half:gate.half,gate}]:[]})
+  if(gaps.length)building.gaps=gaps
   const address=tile.addresses.find(([u,v])=>inside(building,u,v,0))
   building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,address??churchOf(tile,line),holes,step?.whole&&cover,step?.look)
   tile.solids.push(building)
@@ -299,7 +304,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const {tile,streets,houses,oldtown,terrain:grid,cover}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas','bans'])t[field]=tile[field]||[]
+      for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas','bans','gates'])t[field]=tile[field]||[]
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
@@ -386,6 +391,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     const stepped=steps(t,t.blocks||[],surfaceStreets)
     for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets,stepped.get(b))}
+    patkuli(t) // B1467, B1468: after the houses, for the passage through one
     yield
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.

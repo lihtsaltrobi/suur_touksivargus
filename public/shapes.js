@@ -8,6 +8,8 @@ export function solid(x,z,w,d,h,a=0){
 export function inside(b,x,z,r=.32){
   if(b.line){
     if(x<b.minX-r||x>b.maxX+r||z<b.minZ-r||z>b.maxZ+r)return false
+    // B1468: a passage through the house is open ground.
+    if(b.gaps?.some(g=>distance(g.line,x,z)<g.half))return false
     // A courtyard (B951) is open ground, its walls still count.
     return within(b.line,x,z)&&!b.holes?.some(h=>within(h,x,z))||distance(b.line,x,z)<r||!!b.holes?.some(h=>distance(h,x,z)<r)
   }
