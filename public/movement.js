@@ -104,15 +104,19 @@ export function move(dt){
   const key=k=>!ui.modal&&keys.has(k)?1:0
   // The touch stick is analog: a light push walks slower, the rim sprints.
   const stick=!ui.modal&&pad.on
-  const forward=stick?pad.forward:key('KeyW')-key('KeyS'),side=stick?pad.side:key('KeyD')-key('KeyA')
-  const arrow=key('ArrowLeft')-key('ArrowRight')
+  const axis=(a,b)=>{
+    if(ui.modal)return 0
+    return w.game||copter.flying?key(a)-key(b):keys.axis(a,b,p.ride)
+  }
+  const forward=stick?pad.forward:axis('KeyW','KeyS'),side=stick?pad.side:axis('KeyD','KeyA')
+  const arrow=axis('ArrowLeft','ArrowRight'),tilt=axis('ArrowDown','ArrowUp')
   if(copter.flying){
     p.moving=false
-    copter.look(arrow*dt*2,(key('ArrowDown')-key('ArrowUp'))*dt)
+    copter.look(arrow*dt*2,tilt*dt)
     return copter.steer(dt,{forward,side,rise:key('Space')-(key('ShiftLeft')||key('ShiftRight')||key('KeyZ'))})
   }
   if(!p.ride)p.a+=arrow*dt*2
-  G.pitch=T.MathUtils.clamp(G.pitch+(key('ArrowDown')-key('ArrowUp'))*dt,highest(),.84)
+  G.pitch=T.MathUtils.clamp(G.pitch+tilt*dt,highest(),.84)
   const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}

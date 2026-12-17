@@ -3,6 +3,7 @@
 // The objects main.js builds at startup (p, stats, w, net, town, scene, ui…)
 // are live exports: share() fills them in, modules use them at call time,
 // never at import time. Mutable state the features pass around lives on G.
+import {DirectionKeys} from './direction-keys.js'
 import {knocked} from './fists.js'
 export let p,stats,w,net,town,spawn,scene,camera,renderer,canvas,outside,plugins,ui,wreck,
   bubbles,drawTags,damageMarks,comments,skids,cab,help,jobs,fares,phoneApp,seats,slope,acts,talk,thrown,copter,pad,touch,cover,witness
@@ -21,7 +22,7 @@ export const G={
   // Weapon: chosen slot, trigger and aim buttons, zoom 0…1, heat, recoil still to settle, sight line.
   selected:0,fireHeld:false,aimHeld:false,zoom:0,heat:0,kicked:0,lastShot:-1,sight:{y:0,drop:0},
   elapsed:0,action:undefined,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,minutes:0,
-  keys:new Set(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
+  keys:new DirectionKeys(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
 }
 // Each list runs in ascending order; equal orders keep registration order.
 const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[]},api={}
@@ -69,6 +70,7 @@ export const ask=(key,label,fn)=>{w.prompt(key,label,fn);return true}
 let pendingUi=false
 export function runFrame(dt){
   each(hooks.frame,dt)
+  G.keys.endFrame()
   if(pendingUi){pendingUi=false;each(hooks.afterUi)}
 }
 export function runUi(){

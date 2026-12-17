@@ -2,7 +2,7 @@
 // feature registers its own keys; the ones here are shared by many of them.
 import {toast} from './hud.js'
 import {skiing} from './ski.js'
-import {G,onSetup,onKey,runKey,p,w,net,ui,cab,help,jobs,fares,phoneApp,slope,down} from './game.js'
+import {G,onSetup,onKey,runKey,p,w,net,ui,cab,copter,help,jobs,fares,phoneApp,slope,down} from './game.js'
 import {exit} from './rooms.js'
 import {dismount,pickup} from './rides.js'
 import {locked,releaseMouse} from './input.js'
@@ -38,7 +38,10 @@ onKey(60,e=>{
   return true
 })
 // From here on the key counts as held.
-onKey(80,e=>{keys.add(e.code)})
+onKey(80,e=>{
+  if(w.game||G.passenger||G.heli||G.boat||copter.flying||p.seat||G.rescue)keys.add(e.code)
+  else keys.press(e.code,p.ride)
+})
 onKey(90,e=>{if(e.code==='KeyX')cab.riding?cab.leave():exit()})
 // The prompt's key, else F for crates, else the room's own key handler.
 onKey(1000,e=>{
