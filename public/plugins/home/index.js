@@ -156,7 +156,7 @@ function build(){
   batch(shell)
   things=layout.items.map((item,i)=>{
     const g=group(shell,item.x,0,item.z,item.r*Math.PI/2),{w:width,d}=bounds(item),spec=catalog[item.t]
-    furniture(g,item.t);batch(g);g.userData.i=i
+    furniture(g,item.t);batch(g);g.userData.i=i;g.userData.t=item.t
     if(!spec.flat)w.solids.push(solid(item.x,item.z,width,d,spec.h))
     return g
   })

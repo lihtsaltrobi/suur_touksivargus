@@ -69,6 +69,14 @@ export function stock(k,n){
   if(!ingredients[k]||!(n>0))return false
   pantry.have[k]=Math.min(most,(pantry.have[k]||0)+n);save();if(shown())draw();return true
 }
+// B865: the cider mission reads and takes apples, and redraws its shelf.
+export const amount=k=>{load();return pantry.have[k]||0}
+export function take(k,n){
+  load()
+  if(!(n>0)||(pantry.have[k]||0)<n)return false
+  pantry.have[k]-=n;if(!pantry.have[k])delete pantry.have[k];save();return true
+}
+export const refresh=()=>{if(shown())draw()}
 let spot
 onSetup(()=>{w.bake=open})
 onUi(455,()=>{
