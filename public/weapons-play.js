@@ -117,7 +117,7 @@ export function tyreTargets(){
   for(const v of G.rides)if(wheelSpots[v.type]&&distance(v)<90)list.push({v:{...v,y:floor(v.x,v.z)+.09},ride:v})
   for(const t of town.tiles.values())for(const car of t.cars)if(!car.stolen&&distance(car.actor.position)<90)
     list.push({v:{type:car.type,...car.actor.position,a:car.actor.rotation.y},car})
-  for(const bus of town.transit.live)if(bus.kind!==4&&distance(bus)<90)
+  for(const bus of town.transit.live)if(bus.kind!==4&&!bus.k.rail&&distance(bus)<90)
     list.push({v:{type:'Bus',...bus.parts[0].position,a:bus.parts[0].rotation.y},bus})
   return list
 }

@@ -35,13 +35,16 @@ export function leave(v){
   if(i<0)return ''
   if(v.off)return 'asked'
   if(v.next<=v.boarded)return ''
-  return i===v.dest?'dest':i>=v.r.stops.length-1?'end':''
+  // B1438: a train opens its doors at the chosen station and lets you step out or ride on.
+  return i===v.dest&&!v.k?.rail?'dest':i>=v.r.stops.length-1?'end':''
 }
 // B999: the stop a fast-forward goes to: the chosen one while it is still ahead, else null.
 export const hurryTo=v=>v.dest!=null&&v.dest>=v.next&&v.dest<v.r.stops.length?v.dest:null
 // Where a passenger stands after leaving at stop i, as carry() in rides.js steps them out of a vehicle
 // of the given length standing there: beside the front section's doors, facing along the line.
 export function stopExit(r,i,length,side){
+  // B1438: a train (length: the whole set) lets you out on the platform side by its middle.
+  if(r.sides){const q=point(r,r.stops[i]-length/2,r.sides[i]*2.9);return {x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)}}
   const c=pose(r,r.stops[i]-length/2+3.5,7,side)
   return {x:c.x+Math.cos(c.a)*2.3,z:c.z-Math.sin(c.a)*2.3,a:c.a}
 }

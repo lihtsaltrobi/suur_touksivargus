@@ -27,7 +27,7 @@ export function alight(v){
   if(list.open)list.close()
   return why==='end'?'Liini lõpp'+(here?' · '+here:''):'Väljusid · '+here
 }
-function board(v){
+export function board(v){
   // B1039: a coach takes a ticket (r.fare euros) at the door.
   if(v.r.fare){
     if(stats.money<v.r.fare)return toast('Pilet maksab €'+v.r.fare)
@@ -48,7 +48,7 @@ function hurry(v){
   fade.classList.add('on')
   setTimeout(()=>{
     if(G.passenger===v&&!w.game){
-      const {x,z,a}=stopExit(v.r,i,v.k.length,v.k.side)
+      const {x,z,a}=stopExit(v.r,i,v.k.rail?v.k.sections*(v.k.length+.4):v.k.length,v.k.side)
       G.passenger=null;v.rider=false;v.dest=null;v.off=false
       if(list.open)list.close()
       w.warp(x,z,a)

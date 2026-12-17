@@ -74,7 +74,7 @@ test('bundled network has city buses, trolleybuses and trams with stops and tram
 })
 test('Tartu has its city lines with stops in the city and a headsign on every bus',async()=>{
   const {stops,routes}=JSON.parse(gunzipSync(transit)),inTartu=([x,z])=>Math.hypot(x-117500,z-114500)<12000
-  const city=routes.map(route).filter(r=>r.mode!==8&&inTartu(r.line[0])),lines=new Set(city.map(r=>r.ref))
+  const city=routes.map(route).filter(r=>r.mode<8&&inTartu(r.line[0])),lines=new Set(city.map(r=>r.ref))
   for(const ref of ['1','2','3','4','5','6','7','8','9','10','11','12','13'])assert.ok(lines.has(ref),'line '+ref)
   assert.ok(city.every(r=>r.mode===1&&r.to&&r.length>2000&&r.stops.length>1&&inTartu(r.line.at(-1))))
   assert.ok(stops.filter(inTartu).length>400)
@@ -117,7 +117,7 @@ test('bundled buses at Viru, Hobujaama, Balti jaam and Kaubamaja drive on the st
   for(let i=-1;i<=5;i++)for(let j=-2;j<=2;j++)ways.push(...(await data('tile',i,j)).ways)
   const g=streetGraph(ways),inBox=(x,z)=>x>-150&&x<1650&&z>-450&&z<450
   let all=0,off=0
-  for(const r of routes.map(route))if(r.mode!==4)for(let d=0;d<r.length;d+=10){const q=point(r,d);if(inBox(q.x,q.z)){all++;if(offroad(g,[q.x,q.z])>3)off++}}
+  for(const r of routes.map(route))if(r.mode!==4&&r.mode<16)for(let d=0;d<r.length;d+=10){const q=point(r,d);if(inBox(q.x,q.z)){all++;if(offroad(g,[q.x,q.z])>3)off++}}
   // A few metres remain where the line enters a bus terminal the map does not draw as a street (Viru keskus).
   assert.ok(all>2000&&off/all<.015,off+'/'+all)
   const signs=stops.filter(s=>s[3]&3&&inBox(s[0],s[1]))

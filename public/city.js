@@ -7,7 +7,7 @@ import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides,edges,fills,onIsland,inMedian} from './road-joins.js'
 import {trafficObstacles,nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
-import {terrain,footing,pavement,datum} from './streets.js'
+import {terrain,footing,pavement,datum,railHeight} from './streets.js'
 import {prepare,underDeck} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {roadDecks} from './road-deck.js'
@@ -866,7 +866,9 @@ export function city(root,plugins,warm=()=>()=>true){
   const pumps=id=>[...tiles.values()].flatMap(t=>t.pumps).filter(q=>q.id===id)
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
-  const transit=fleet(root,heightAt,wires)
+  // B1438: trains on the rail top, a bridge's too.
+  const railAt=(x,z)=>{const t=current(x,z);return t?.grid?railHeight(t,x,z)??terrain(t,x,z):heightAt(x,z)}
+  const transit=fleet(root,heightAt,wires,railAt)
   const movers=[]
   return {root,tiles,current,transit,movers,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){

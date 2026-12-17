@@ -88,7 +88,7 @@ export function syncActors(dt){
     // B979: a bus rider stands in the same timetabled vehicle here, however late their snapshot is.
     const bus=q!==p&&q.bus&&q.room==='city'&&!q.ride&&!w.game&&town.transit.ride(q.bus)
     const up=bus&&q.stand&&cabin(bus.kind) // B1362: standing in the aisle
-    if(up){const s=toWorld(up,bus.boxes,q.stand.x,q.stand.z);o.position.set(s.x,s.y,s.z);o.rotation.y=s.a+(q.stand.a||0)}
+    if(up){const s=toWorld(up,bus.boxes,q.stand.x,q.stand.z);o.position.set(s.x,s.y+(q.stand.sit?.3:0),s.z);o.rotation.y=s.a+(q.stand.a||0)}
     else if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
     // The name tag would sit in the roof, so it floats above the vehicle while they ride (higher over a coach).
     const lift=bus?bus.k.tag??.9:0
@@ -102,7 +102,7 @@ export function syncActors(dt){
       o.body.userData.animate(G.elapsed,q.moving,q.ride,q.carry)
       if(!w.game&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving)
       else if(!q.ride){o.body.position.y=0;o.body.rotation.x=0}
-      if(q.bench&&!q.ride&&!q.moving&&!q.swimming){
+      if((q.bench||q.stand?.sit)&&!q.ride&&!q.moving&&!q.swimming){ // B1438: also in a train seat
         const {legs,shins,arms}=o.body.userData.joints
         o.body.position.y=-.73
         for(const i of [0,1]){

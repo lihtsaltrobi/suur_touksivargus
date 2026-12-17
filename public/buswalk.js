@@ -9,13 +9,16 @@ import {box,cyl,group,batch,dispose} from './art.js'
 import {toast} from './hud.js'
 import {G,onKey,onPrompt,onFrame,ask,testApi,p,w,net,ui,pad,camera} from './game.js'
 
-let stand=null,room=null
+let stand=null,room=null,seated=null
+// B1438: the train seat you sit in (trainride.js sets it), in the cabin frame; null in a bus or standing.
+export const seatIn=s=>{seated=s}
+export const standing=()=>stand
 const local=()=>{const c=G.passenger&&!w.game&&cabin(G.passenger.kind);return c||null}
 // Others standing in the same vehicle, in its frame, so their seat does not count as free.
 const others=v=>net.players.filter(q=>q.id!==net.id&&q.bus===v.id&&q.stand).map(q=>q.stand)
 // The seats, poles and walls of a city bus or tram, built only while you stand in it (a coach has its own).
 function furnish(v,c){
-  if(v.kind===8||room?.v===v)return
+  if(v.kind===8||v.k.rail||room?.v===v)return
   unfurnish()
   room={v,parts:[]}
   for(let i=0;i<c.n;i++){
@@ -40,15 +43,15 @@ function furnish(v,c){
   }
 }
 function unfurnish(){if(room){for(const g of room.parts)dispose(g);room=null}}
-function up(){
+export function up(at){
   const v=G.passenger,c=local()
   if(!c||stand)return
-  // From the seat into the aisle, facing where you looked.
-  stand={v,...clamp(c,0,0),a:G.vehicleLook}
+  // From the seat into the aisle, facing where you looked (B1438: beside your train seat).
+  stand={v,...clamp(c,at?.x??0,at?.z??0),a:G.vehicleLook}
   furnish(v,c)
   toast('Seisad · WASD kõnnib, G või E vabal istmel istub')
 }
-function sit(){if(stand){stand=null;p.moving=false;toast('Istud')}}
+export function sit(){if(stand){stand=null;p.moving=false;toast('Istud')}}
 onKey(44,e=>{
   if(e.code!=='KeyG'||e.repeat||!local())return
   stand?sit():up()
@@ -63,6 +66,12 @@ onPrompt(49,()=>{
 // rides.js carry() asks this each frame while you are a passenger: true when standing moved you.
 export function walk(v,dt){
   const c=local()
+  if(!stand&&seated&&c?.train){
+    // Sitting in a train seat: there, facing the way the seat does.
+    const at=toWorld(c,v.boxes,seated.x,seated.z)
+    p.x=at.x;p.y=at.y;p.z=at.z;p.a=at.a+(seated.face<0?0:Math.PI)
+    return true
+  }
   if(!stand||stand.v!==v||!c)return false
   const key=k=>!ui.modal&&G.keys.has(k)?1:0
   const stick=!ui.modal&&pad.on
@@ -79,14 +88,19 @@ export function walk(v,dt){
 // Where you step out when the ride ends while you stand: beside the nearest door.
 export function doorOut(v){
   const c=local()
-  if(!stand||stand.v!==v||!c)return null
-  const d=doorway(c,stand.z)
-  return toWorld(c,v.boxes,d.x,d.z)
+  // B1438: out of a train by the door nearest your seat, onto the platform side.
+  const from=stand?.v===v?stand:c?.train&&seated
+  if(!from||!c)return null
+  const d=doorway(c,from.z),side=c.train?v.r.sides?.[Math.max(0,v.next-1)]??1:1
+  return toWorld(c,v.boxes,d.x*side,d.z)
 }
 // Before view.js reads it: a ride that ended or a reload (busride.js reseat) leaves you seated.
 onFrame(107,()=>{if(stand&&(G.passenger!==stand.v||w.game)){stand=null;unfurnish()}else if(!G.passenger&&room)unfurnish()})
 // With the snapshot: the cabin spot, which the server clamps to that kind's cabin.
-onFrame(226,()=>{p.stand=stand&&p.bus?{x:Math.round(stand.x*100)/100,z:Math.round(stand.z*100)/100,a:Math.round(stand.a*1000)/1000}:undefined})
+onFrame(226,()=>{
+  const s=stand||p.bus&&local()?.train&&seated&&{...seated,a:seated.face<0?0:Math.PI,sit:1}
+  p.stand=s&&p.bus?{x:Math.round(s.x*100)/100,z:Math.round(s.z*100)/100,a:Math.round(s.a*1000)/1000,...s.sit&&{sit:1}}:undefined
+})
 // After view.js (500) and the coach's window seat (505): a short camera behind you, inside the walls.
 onFrame(506,()=>{
   const v=G.passenger,c=local()

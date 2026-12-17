@@ -1,0 +1,159 @@
+// B1438: riding a Vikerrong train the long way. Boarding, stops, T (choose a station) and K (fast-forward) are the
+// bus ride (busride.js); standing and walking are buswalk.js. This adds the seat you sit in with its window view,
+// C (or G) to stand up beside it and to sit down again at a free seat, the inside of the car you are in, doors that
+// open on the platform side, the screens with the next stop and the arrival time, and stepping out through an
+// open door. Rules in trainride-rules.js, the cars in trainride-art.js.
+import {isTrain,trainSets,boardSeat,seatEye,carAt,atDoor,floor as F} from './trainride-rules.js'
+import {cabin,toWorld,freeSeat} from './buswalk-rules.js'
+import {seatIn,standing,up,sit} from './buswalk.js'
+import {board,names} from './busride.js'
+import {at,upcoming} from './busride-rules.js'
+import {until,realTime,span} from './coach-rules.js'
+import {inside,slide,screen,lights} from './trainride-art.js'
+import {dispose} from './art.js'
+import {running,trip,start,point} from './transit.js'
+import {daylightAt} from './clock.js'
+import {toast} from './hud.js'
+import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera} from './game.js'
+
+let seat=null,ridden=null,room=null,display=null,doors=0,was=null,extra=null,button=null
+const riding=()=>{const v=G.passenger;return v&&!w.game&&isTrain(v.kind)?v:null}
+// Others' spots in the same train, seated or standing, so their seat is not free.
+const others=v=>net.players.filter(q=>q.id!==net.id&&q.bus===v.id&&q.stand).map(q=>q.stand)
+const take=s=>{seat=s;seatIn(s)}
+// The free seat nearest a cabin spot within reach, else null.
+const near=(v,x,z,reach=1.3)=>freeSeat(cabin(v.kind),x,z,others(v),reach)
+function stand(){
+  const v=riding()
+  if(!v||standing()||!seat)return
+  // Facing the way the seat did, in the aisle beside it.
+  G.vehicleLook=seat.face<0?0:Math.PI
+  const from=seat;take(null);up({x:from.side*.2,z:from.z+from.face*.45})
+  toast('Seisad · WASD kõnnib, C või E vabal istmel istub, avatud uksest saad välja')
+}
+function sitDown(){
+  const v=riding(),s=standing()
+  if(!v||!s)return
+  const free=near(v,s.x,s.z)
+  if(!free)return toast('Siin pole vaba istet')
+  sit();take(free);G.vehicleLook=0
+}
+// Before buswalk.js (44), which would stand you up in the middle of the first car; before the wardrobe (20).
+onKey(15.5,e=>{
+  if((e.code!=='KeyC'&&e.code!=='KeyG')||e.repeat||!riding())return
+  standing()?sitDown():stand()
+  return true
+})
+// A train standing at its station: board by any of its cars. Before the bus prompt (60) and the station menu (130).
+onPrompt(59,()=>{
+  if(p.carry||G.passenger)return
+  for(const v of town.transit.live){
+    if(!isTrain(v.kind)||v.wait<=1||Math.abs(v.y+F-.5-p.y)>1.6)continue
+    for(const b of v.boxes.slice(0,v.k.sections)){
+      const dx=p.x-b.x,dz=p.z-b.z,s=Math.sin(b.a),c=Math.cos(b.a),along=-dx*s-dz*c,across=dx*c-dz*s
+      if(Math.abs(along)<v.k.length/2&&Math.abs(across)<4.2)return ask('E','Rongile · '+v.r.ref+' → '+v.r.to,()=>board(v))
+    }
+  }
+})
+// Out through an open door: walking against it while the train stands at a station.
+onPrompt(48,()=>{
+  const v=riding(),s=standing()
+  if(!v||!s||at(v)<0)return
+  const side=v.r.sides?.[at(v)]??1
+  if(atDoor(cabin(v.kind),s,side))return ask('E','Välju · '+names(v)[at(v)],()=>{v.off=true})
+})
+function unfurnish(){
+  if(!room)return
+  dispose(room.g)
+  const t=room.v.parts[room.i]?.userData.train
+  if(t)t.skin.visible=true
+  room=null
+}
+// The inside of the car you are in, and that car's outside hidden around you.
+function furnish(v,i){
+  if(room?.v===v&&room.i===i)return
+  unfurnish()
+  display??=screen()
+  const g=inside(v.kind,i,display)
+  v.parts[i].add(g)
+  v.parts[i].userData.train.skin.visible=false
+  room={v,i,g}
+}
+// After movement (220) has carried you: a new ride seats you, the room follows the car you are in.
+onFrame(230,dt=>{
+  lights.on=daylightAt(G.minutes)<.6
+  const v=riding()
+  if(!v){if(seat||ridden)take(null);ridden=null;unfurnish();return}
+  const c=cabin(v.kind),s=standing()
+  if(ridden!==v){
+    ridden=v
+    if(!s){take(boardSeat(c,net.id,others(v)));toast('Istud aknakohal · C tõuseb püsti · T sihtjaam · K kiirkeri')}
+  }
+  // Sat down with G or E (buswalk.js): the seat you sat on.
+  if(was&&!s&&!seat)take(near(v,was.x,was.z,2)||boardSeat(c,net.id,others(v)))
+  if(s&&seat)take(null)
+  was=s&&{x:s.x,z:s.z}
+  const here=s||seat
+  if(here)furnish(v,carAt(trainSets[v.kind],here.z).i)
+  // The doors slide open on the platform side while it stands at a station.
+  const stop=at(v),side=stop>=0?v.r.sides?.[stop]??1:1
+  doors=Math.max(0,Math.min(1,doors+(stop>=0&&v.wait>1.2?dt:-dt)*1.6))
+  if(room)slide(room.g,doors,side)
+  if(display){
+    const all=names(v),i=upcoming(v),dest=v.dest??v.r.stops.length-1,now=town.transit.clock()
+    display.draw('Vikerrong '+v.r.ref+' → '+v.r.to+' · '+all[dest]+' '+realTime(now+until(v.r,v.dep,dest,now)),
+      (stop>=0?'':'Järgmine: ')+(all[i]||v.r.to),realTime(now+until(v.r,v.dep,i,now)))
+  }
+})
+// After view.js (500): the camera in your seat, turned with the free look.
+onFrame(505,()=>{
+  const v=riding()
+  if(!v||!seat||standing())return
+  const c=cabin(v.kind),e=seatEye(seat,G.vehicleLook,G.pitch),q=toWorld(c,v.boxes,e.x,e.z)
+  camera.position.set(q.x,q.y-F+e.y,q.z);camera.rotation.set(e.pitch,q.a+e.yaw,0,'YXZ')
+  G.cabin=true
+  const me=G.actors.get('me');if(me)me.visible=false
+})
+// Pedestrians bump into a train's cars instead of walking through them.
+onFrame(203,()=>{
+  if(w.game)return
+  for(const v of town.transit.live)if(isTrain(v.kind)&&v!==G.passenger)for(const b of v.boxes.slice(0,v.k.sections)){
+    if(Math.hypot(b.x-p.x,b.z-p.z)>60)continue
+    G.walls.push({x:b.x,z:b.z,w:2.86,d:v.k.length,h:b.y+4.1,a:b.a,c:Math.cos(b.a),s:Math.sin(b.a)})
+  }
+})
+onSetup(()=>{
+  const hud=document.getElementById('busride')
+  extra=document.createElement('span');extra.className='coach'
+  button=document.createElement('button');button.type='button';button.className='coach'
+  button.onclick=()=>{button.blur();standing()?sitDown():stand()}
+  hud.append(extra,button)
+})
+// The station you go to (else the end of the line) and its time, in place of the bus line's "Sihtpeatus …".
+onUi(464,()=>{
+  if(!extra)return
+  const v=riding()
+  extra.hidden=button.hidden=!v
+  if(!v)return
+  const dest=extra.parentNode.querySelectorAll('span')[1]
+  if(dest&&!dest.hidden)dest.hidden=true
+  const i=v.dest??v.r.stops.length-1,now=town.transit.clock(),s=until(v.r,v.dep,i,now)
+  const text=names(v)[i]+' '+span(s)+' · kell '+realTime(now+s)+(at(v)===v.dest?' · E väljub':'')
+  if(extra.textContent!==text)extra.textContent=text
+  const label='<kbd>C</kbd>'+(standing()?'Istu':'Tõuse')
+  if(button.innerHTML!==label)button.innerHTML=label
+})
+testApi({trainride:{
+  get seat(){return seat&&{...seat}},stand,sit:sitDown,
+  get car(){return room?{id:room.v.id,i:room.i}:null},
+  get doors(){return doors},
+  // The nearest train standing at a station with at least min seconds left, for checks: id, where and how long.
+  waiting(min=20){
+    const now=town.transit.clock()
+    for(const r of town.transit.network.routes)if(isTrain(r.mode))for(const k of running(r,now)){
+      const s=trip(r,now-start(r,k))
+      if(s?.wait>min&&s.next<r.stops.length){const q=point(r,s.d-trainSets[r.mode].length/2);return {id:r.index+':'+k,x:q.x,z:q.z,wait:s.wait,side:r.sides[s.next-1],ref:r.ref,to:r.to}}
+    }
+  },
+  view:()=>({x:camera.position.x,y:camera.position.y,z:camera.position.z})
+}})

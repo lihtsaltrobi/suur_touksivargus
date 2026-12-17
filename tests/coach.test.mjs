@@ -64,7 +64,7 @@ test('the coach leaves every hour, takes about two and a half hours and is the s
 })
 test('the server sends the coach after the city lines, and its stops go out with their tiles',async()=>{
   const {routes,stops}=JSON.parse(gunzipSync(transit))
-  assert.deepEqual(routes.slice(-4).map(r=>r[0]+r[2]),['8Tartu','8Tallinn','8Pärnu','8Tallinn'])
+  assert.deepEqual(routes.filter(r=>r[0]<16).slice(-4).map(r=>r[0]+r[2]),['8Tartu','8Tallinn','8Pärnu','8Tallinn'])
   assert.ok(stops.some(s=>s[3]===8&&s[2]==='Mäo'))
   const q=stops.find(s=>s[3]===8&&s[2]==='Kose'),tile=await data('tile',Math.round(q[0]/300),Math.round(q[1]/300))
   assert.ok(tile.stops.some(s=>s[2]==='Kose'))

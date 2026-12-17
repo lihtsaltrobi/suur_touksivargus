@@ -122,6 +122,8 @@ network.routes=network.routes.map(x=>{const o=planned[x[0]+'|'+x[1]+'|'+x[2]];re
 // B1039: the Kiirtigu coach Tallinn–Tartu (tools/build-coach.mjs) rides after the city lines.
 const coach=JSON.parse(readFileSync(new URL('./coach.json',import.meta.url)))
 network.routes.push(...coach.routes);network.stops.push(...coach.stops)
+// B1438: the Vikerrong trains between the stations (tools/build-trains.mjs), after the coaches so their ids stay.
+network.routes.push(...JSON.parse(readFileSync(new URL('./trains.json',import.meta.url))).routes)
 const trams=new Map(),platforms=new Map()
 for(const flat of network.tracks)bucket(trams,unpack(flat))
 for(const stop of network.stops){

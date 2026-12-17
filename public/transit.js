@@ -1,6 +1,6 @@
 // Pure route following for buses, trolleybuses and trams, so node tests can import it.
 // A route is a polyline in world metres with stops as distances along it.
-export const modes={1:'bus',2:'trolleybus',4:'tram',8:'coach'}
+export const modes={1:'bus',2:'trolleybus',4:'tram',8:'coach',16:'train',32:'train'}
 export function unpack(flat){
   const line=[];let x=0,z=0
   for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]])
@@ -68,7 +68,7 @@ export function nextStop(r,d){
 // each departure numbered k from the Unix epoch, so every browser places the same vehicle at the
 // same spot from the shared clock alone: no traffic, no per-frame network. Profile as advance():
 // pull away at 1.6 m/s², brake at 1.2 m/s², dwell at each stop, linger at the terminus, then gone.
-export const headway=600,dwell=10,layover=20,tops={1:8.5,2:8,4:9,8:24}
+export const headway=600,dwell=10,layover=20,tops={1:8.5,2:8,4:9,8:24,16:33,32:33}
 const every=r=>r.headway||headway
 export const wait=(r,i)=>r.waits?.[i]??dwell
 const up=1.6,down=1.2,k2=1/up+1/down

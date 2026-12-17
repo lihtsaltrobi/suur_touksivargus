@@ -1,6 +1,7 @@
 // B1362: walking about inside a bus, trolleybus, tram or coach. Pure, so node tests and the server
 // import it. A cabin is in the vehicle's own frame (it faces -z): x to the right, where the doors
 // are, z back from the centre of the first section; a tram's later sections go on at z+(L+gap).
+import {trainCabin} from './trainride-rules.js'
 export const gap=.4
 // Single seats facing the front along both walls, cut away opposite the doors on the right.
 function seats(c){
@@ -34,7 +35,9 @@ export const cabins={
     front:-3.5,back:2*10+4.2,cab:{x:0,z:-4.4,hx:1.2,hz:.6}}),
   // Kiirtigu (coach-art.js): seats two by two from z -4.5 every .86 m, the floor over the hold.
   8:make({L:13.6,n:1,floor:1.3,ceil:3.21,half:1.07,aisle:.21,doors:[-5.55],rows:[-4.5,5.9],pitch:.86,
-    front:-5.7,back:6.3,r:.15,cab:{x:-.6,z:-6.3,hx:.62,hz:.5}})
+    front:-5.7,back:6.3,r:.15,cab:{x:-.6,z:-6.3,hx:.62,hz:.5}}),
+  // B1438: the Vikerrong trains, bays of seats in every car (trainride-rules.js).
+  16:trainCabin(16),32:trainCabin(32)
 }
 export const cabin=mode=>cabins[mode]||null
 const inside=(c,x,z,r)=>Math.abs(x)<=c.half-r+1e-9&&z>=c.front-1e-9&&z<=c.back+1e-9
@@ -85,6 +88,7 @@ export function freeSeat(c,x,z,taken=[],reach=1){
 // The nearest door, as the cabin point just outside it on the kerb side.
 export function doorway(c,z){
   let best=null
+  if(c.doorsAt){for(const u of c.doorsAt)if(!best||Math.abs(u-z)<Math.abs(best.z-z))best={x:c.half+1.1,z:u};return best}
   for(let s=0;s<c.n;s++)for(const d of c.doors){const u=s*(c.L+gap)+d;if(!best||Math.abs(u-z)<Math.abs(best.z-z))best={x:c.half+1.1,z:u}}
   return best
 }
@@ -105,6 +109,9 @@ export function eye(c,s,pitch=.126,back=1.7){
 export function validStand(s,mode){
   const c=cabin(mode)
   if(!c||!s||typeof s!=='object'||![s.x,s.z].every(Number.isFinite))return undefined
-  const q=clamp(c,s.x,s.z),a=Number.isFinite(s.a)?s.a-2*Math.PI*Math.round(s.a/(2*Math.PI)):0
-  return {x:Math.round(q.x*100)/100,z:Math.round(q.z*100)/100,a:Math.round(a*1000)/1000}
+  const a=Number.isFinite(s.a)?s.a-2*Math.PI*Math.round(s.a/(2*Math.PI)):0
+  // B1438: sitting in a train seat, which is where no one could stand.
+  const seat=s.sit&&c.train&&c.seats.find(q=>Math.abs(q.x-s.x)<.02&&Math.abs(q.z-s.z)<.02)
+  const q=seat||clamp(c,s.x,s.z)
+  return {x:Math.round(q.x*100)/100,z:Math.round(q.z*100)/100,a:Math.round(a*1000)/1000,...seat&&{sit:1}}
 }

@@ -5,6 +5,7 @@ import {seat} from './bench-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
 import {reach,claim,claimBoxes} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
+import {trainKinds} from './trainride-art.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
@@ -12,7 +13,7 @@ const kinds={
   1:{name:'Buss',title:'bus',color:0x1f9e89,trim:0xf3efe2,length:12,sections:1,side:1.75},
   2:{name:'Troll',title:'trolleybus',color:0x2d6fc8,trim:0xf3efe2,length:12,sections:1,side:1.75},
   4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0},
-  8:intercity
+  8:intercity,...trainKinds
 }
 const limit=8
 export function coach(root,kind,ref,to,first,last){
@@ -121,13 +122,14 @@ function poles(g){
 // The fleet near the player. Routes come once from /transit. B979: which vehicles exist and where
 // they are comes from the shared timetable (transit.js trip()) and the server clock, so every
 // player sees the same bus at the same place; only the nearest few are built as models.
-export function fleet(root,heightAt,wires){
+// B1438: railAt(x,z) is the rail top, for the trains.
+export function fleet(root,heightAt,wires,railAt=heightAt){
   const net={stops:[],routes:[]},live=[]
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes)}).catch(()=>{})
   let near=[],seen=null,nextLook=0,now=0
   function make(r,dep){
     const k=r.company?{...kinds[r.mode],name:r.company}:kinds[r.mode],g=group(root),parts=[] // B1404: the operator's name on the ticket
-    for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to):coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
+    for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
     const v={id:vehicleId(r,dep),dep,kind:r.mode,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
     if(r.mode===2)v.poles=poles(parts[0])
     live.push(v)
@@ -163,8 +165,9 @@ export function fleet(root,heightAt,wires){
     const {r,k}=v
     v.pieces.length=0;v.boxes=[];const placed=v.placed;v.placed=true
     for(let i=0;i<k.sections;i++){
-      const front=v.d-i*(k.length+.4),c=pose(r,front-k.length/2+3.5,7,k.side),o=v.parts[i]
-      const y=heightAt(c.x,c.z,placed?o.position.y-.02:undefined)
+      // A train car stands on its two bogies, a road vehicle on axles 7 m apart.
+      const front=v.d-i*(k.length+.4),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,k.side),o=v.parts[i]
+      const y=k.rail?railAt(c.x,c.z)+.04:heightAt(c.x,c.z,placed?o.position.y-.02:undefined)
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
       v.boxes.push({x:c.x,y,z:c.z,a:c.a,hl:k.length/2,hw:1.27})
@@ -173,8 +176,10 @@ export function fleet(root,heightAt,wires){
       for(const s of k.length>10?[-3.6,0,3.6]:[-2.4,2.4])v.pieces.push({x:c.x+Math.sin(c.a)*s,y,z:c.z+Math.cos(c.a)*s,a:c.a,ride:true,flow:true,hard:true,type:'Van'})
     }
     // B1001: the road it is about to drive over, which traffic keeps clear.
-    v.claim=claim(r,v.d,reach(v),k.side,v.y)
-    v.boxes.push(...claimBoxes(v.claim))
+    // B1438: a train keeps to its rails, no road to claim.
+    v.claim=k.rail?[]:claim(r,v.d,reach(v),k.side,v.y)
+    if(!k.rail)v.boxes.push(...claimBoxes(v.claim))
+    k.update?.(v)
     if(v.poles&&v.checked!==Math.round(v.d/6)){
       v.checked=Math.round(v.d/6)
       const wire=wires(v.x,v.z,k.side+1.2)

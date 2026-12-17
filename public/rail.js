@@ -1,82 +1,19 @@
-import {project} from './projection.js'
-import {group,box,cyl,sign,ink,white} from './art.js'
+import {group,box,sign,white} from './art.js'
 import {replaced as modelled} from './jogeva-rules.js'
 
-// Boarding points 3.6 m beside the nearest OSM rail, and platform heading.
-export const stops=[
-  ['Tallinn',24.7369256,59.4402697,0.57954],
-  ['Tartu',26.7066249,58.3736865,2.3076],
-  ['Narva',28.1990496,59.3684526,-0.36083],
-  ['Viljandi',25.5735887,58.3575062,-2.03132],
-  ['Aegviidu',25.612795,59.2853405,2.55543],
-  ['Elva',26.4222749,58.2248388,-1.87119],
-  ['Jõgeva',26.3998236,58.7476313,-1.16029],
-  ['Jõhvi',27.4036796,59.3556758,3.13397],
-  ['Keila',24.4159595,59.3060886,-3.11486],
-  ['Koidula',27.5720961,57.8369178,-3.00349],
-  ['Paldiski',24.0599858,59.344532,2.34979],
-  ['Põlva',27.0912359,58.0699998,2.65398],
-  ['Rakvere',26.3653597,59.357781,-2.88723],
-  ['Rapla',24.8327571,58.9936039,-0.97807],
-  ['Tapa',25.9611607,59.2654657,-2.95006],
-  ['Turba',24.241447,59.0764423,-2.64421],
-  ['Türi',25.4241895,58.8048824,-0.05153],
-  ['Valga',26.0530506,57.774184,-2.94072]
-].map(([name,lon,lat,a])=>{
-  const [x,z]=project([lon,lat])
-  return {x,z,a,name,label:name==='Tallinn'?'Balti jaam':name}
-})
-export function nearby(x,z,r){
-  return stops.find(s=>Math.abs(s.x-x)<r&&Math.abs(s.z-z)<r&&Math.hypot(s.x-x,s.z-z)<r)
-}
-
+export {stops,nearby} from './rail-stops.js'
+import {stops} from './rail-stops.js'
 
 export function arrival({x,z,a},id){
   const shift=(id%5-2)*.82
   return {x:x+shift*Math.cos(a),z:z-shift*Math.sin(a),a}
 }
 
-function carriage(train){
-  const orange=0xff6419,glass=0x294158
-  for(const d of [-1,1]){
-    for(const i of [-5,-3.9,3.9,5])cyl(train,ink,i,.49,d*.92,.84,.19,.84).rotation.x=Math.PI/2
-    box(train,orange,d*6.28,1.67,0,1.1,2.1,2.58).rotation.z=d*.22
-    // Front glass follows the rake of the cab, outside the nose panel.
-    box(train,glass,d*6.721,2.27,0,.145,1.064,2.465).rotation.z=d*.22
-    box(train,ink,d*6.81,2.27,0,.045,1.066,.062).rotation.z=d*.22
-    box(train,ink,d*6.927,.823,0,.25,.325,2.623)
-    box(train,0x596378,d*7.064,.763,0,.22,.21,.56)
-    box(train,ink,d*4.44,.563,0,2.32,.314,2.057)
-    box(train,0xb7cbd4,d*3.93,3.54,0,2.53,.145,1.53)
-    for(const side of [-1,1]){
-      box(train,ink,d*3.617,2.284,side*1.371,5.301,1.23,.026)
-      box(train,0xb0d5df,d*3.514,2.655,side*1.407,4.432,.064,.021)
-      box(train,white,d*3.686,1.461,side*1.369,5.04,.119,.034)
-      box(train,0x444a5a,d*3.653,.745,side*1.364,5.07,.293,.051)
-      box(train,0xffc72b,d*.54,.715,side*1.42,1.04,.107,.116)
-      box(train,white,d*.151,1.368,side*1.424,.076,.385,.053)
-    }
-    for(const side of [-1,1])box(train,white,d*6.966,1.24,side*.89,.12,.19,.45)
-    for(let i=0;i<3;i++)box(train,glass,d*(2+i*1.52),2.29,0,1.38,1.13,2.79)
-    box(train,ink,d*.54,1.84,0,1.055,2.48,2.81)
-    box(train,0x88c8df,d*.54,2.24,0,.84,1.35,2.85)
-  }
-  box(train,orange,0,1.96,0,12.42,2.75,2.72)
-  box(train,white,0,3.39,0,12.5,.19,2.64)
-  box(train,ink,0,3.57,0,4,.24,1.77)
-}
-
 export function platform(t,solid){
   const stop=stops.find(s=>Math.round(s.x/300)*300===t.x&&Math.round(s.z/300)*300===t.z)
   if(!stop)return
   const {x,z,label,a}=stop,y=t.height(x,z),g=group(t.g,x,y,z,a)
-  const tx=x-3.6*Math.sin(a),tz=z-3.6*Math.cos(a)
-  // The trains at Balti jaam run to a timetable (trains.js). At the other stations one waits for passengers.
-  if(stop!==stops[0]){
-    carriage(group(g,0,0,-3.6))
-    t.solids.push(solid(tx,tz,13.8,2.85,y+3.65,a))
-  }
-  // At Balti jaam the full platforms come from balta.js.
+  // B1438: the Vikerrong trains call here now, so no carriage waits on the track. At Balti jaam the full platforms come from balta.js.
   const L=stop===stops[0]?16:reach(t.rails,stop,t.station?.platform||16)
   if(stop!==stops[0]){
     box(g,0xb7b2aa,0,-.21,0,L,.68,4.2)
