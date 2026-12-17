@@ -13,5 +13,5 @@ export const covered=(q,now)=>!!q&&q.safe>now
 // someone who has attacked since.
 export const validCover=(safe,now,attacked=0)=>
   Number.isFinite(safe)&&safe>now&&safe-now<=Math.max(cover.longest,cover.repeat)+1000&&now-attacked>2000?Math.round(safe):undefined
-// Whether a message to the server is an attack by its sender.
-export const attacks=m=>!!(m.strike||m.contact||m.pop||m.event&&(m.event.trace||m.event.grenade||m.event.bomb))
+// Whether a message to the server is an attack by its sender. B870: a robbery is one.
+export const attacks=m=>!!(m.strike||m.contact||m.pop||m.event&&(m.event.trace||m.event.grenade||m.event.bomb)||Number.isSafeInteger(m.rob?.on))

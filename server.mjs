@@ -35,6 +35,7 @@ import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
 import {skiing} from './public/ski.js'
+import {robberyLedger} from './public/rob-rules.js'
 import {attacks,validCover} from './public/cover-rules.js'
 import {validHeli} from './public/heli-rules.js'
 import {validBoat} from './public/boat-rules.js'
@@ -130,6 +131,13 @@ const flats=apartments(process.env.APARTMENT_DB)
 const texts=messageStore(process.env.GRAFFITI_DB) // B983
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
+// B870: robberies. Cash lives in each tab, so the victim's client hands it over under the
+// transfer id and is asked again while the answer is missing; the robber is paid once.
+const robs=robberyLedger()
+setInterval(()=>{for(const {on,ask} of robs.due(Date.now())){
+  const c=[...peers].find(([,q])=>q.id===on)?.[0]
+  if(c)send(c,{rob:{ask}});else robs.drop(ask.id)
+}},500).unref()
 function sendTags(s,p,now,force=false){
   if(p.room!=='city')return
   const tx=Math.round(p.x/300),tz=Math.round(p.z/300)
@@ -164,7 +172,7 @@ sockets.on('connection',s=>{
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let nextVote=0,nextLike=0,nextMath=0,nextPlan=0,nextBuild=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,meter=0,nextText=0,owner=''
+  let nextVote=0,nextLike=0,nextMath=0,nextPlan=0,nextBuild=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,nextRob=0,lastStrike=0,meter=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -341,6 +349,21 @@ sockets.on('connection',s=>{
       setTimeout(()=>{
         for(const [client,q] of peers)if(q!==p&&caught(q,at))send(client,{tumble:true})
       },500).unref()
+    }
+    if(m.rob&&typeof m.rob==='object'){
+      const o=m.rob
+      if(Number.isSafeInteger(o.on)&&now>=nextRob){
+        nextRob=now+500
+        const [c,q]=[...peers].find(([,q])=>q.id===o.on)||[]
+        const r=robs.start(p,q,now)
+        if(r.error)send(s,{rob:{error:r.error,on:o.on,left:r.left}})
+        else{p.changing=q.changing=0;send(c,{rob:{ask:r.ask}})}
+      }
+      // The victim's answer: n euros left its pocket. Settled once, then everyone sees it.
+      if(typeof o.id==='string'&&o.id.length<40){
+        const done=robs.answer(p.id,o.id,o.n)
+        if(done)all({rob:{done:{...done,at:now,x:p.x,y:p.y,z:p.z}}})
+      }
     }
     if(p.venue)return // Visits share movement only.
     if(m.spray&&m.pos){

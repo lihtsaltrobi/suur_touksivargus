@@ -18,7 +18,7 @@ function write(a){try{const o=all();o[p.name||'']=a;localStorage.setItem(store,J
 // A cheat this tab session (survives the update reload like the cash it gave).
 const cheated=()=>{try{return sessionStorage.getItem(kood)==='1'}catch{return false}}
 // The resume save runs every 1.5 s; a reload in between must not bring back the cash just banked.
-function keepResume(){
+export function keepResume(){
   try{const s=JSON.parse(sessionStorage.getItem('resume'));if(s){s.money=stats.money;sessionStorage.setItem('resume',JSON.stringify(s))}}catch{}
 }
 function act(fn){
@@ -31,7 +31,7 @@ function act(fn){
 const put=n=>act(a=>deposit(a,stats,n,cheated()))
 const take=n=>act(a=>withdraw(a,stats,n))
 const pick=id=>act(a=>choose(a,id))
-function report(now){
+export function report(now){
   if(!net.online||!p.name||(!now&&performance.now()-reported<3000))return
   reported=performance.now()
   const a=read();if(a.bank)write(a) // keeps the interest earned so far
