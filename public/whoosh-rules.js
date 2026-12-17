@@ -1,0 +1,26 @@
+// B1326, B1328, B1333: how loud the wind, the tyres and the rain are and how they sound. Pure rules for whoosh.js.
+// Each layer is noise through one filter: {gain, hz}. A layer that is not heard has gain 0.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+// Wheels: how much rubber meets the road, and whether the rider sits behind glass.
+export const rides={Bolt:[.3,false],Moto:[.6,false],Car:[1,true],Sport:[1.15,true],SUV:[1.2,true],Estate:[1,true],Van:[1.25,true]}
+// What the tyres do on each surface (surface-rules.js): pitch of the rumble in Hz, its loudness, and the hiss over it.
+export const roads={
+  asphalt:[230,1,0,0],wet:[250,.9,2900,.55],slush:[360,.95,1900,.6],snow:[300,1.15,1200,.34],
+  ice:[520,.5,3400,.12],grass:[150,1.35,700,.16],floor:[260,.9,0,0],
+}
+// speed in m/s as really travelled. blow: the wind of the weather, 0 to about 2. outside: under the open sky.
+export function hear({ride='',speed=0,kind='asphalt',rain=0,snow=false,blow=0,outside=true,ground=true,wreck=false}={}){
+  const [rubber,glass]=rides[ride]||[0,false],v=Math.min(70,Math.abs(speed)||0)
+  const air=outside?clamp(v/34,0,1.3)**1.6:0,open=ride?glass?.42:1:.85
+  const roll=rubber&&ground&&!wreck?clamp(v/26,0,1.15)**.85*rubber:0,[hz,loud,hissHz,hiss]=roads[kind]||roads.asphalt
+  const drops=outside&&!snow?clamp(rain,0,1):0
+  return {
+    // A walker hears the weather, a driver mostly the speed; behind glass both are dull.
+    wind:{gain:outside?open*(.9*air+.11*blow*(glass?.5:1)):0,hz:(glass?210:330)+v*(glass?7:15)+60*blow},
+    tyre:{gain:.58*roll*loud*(glass?1:.7),hz:hz*(1+v/70)},
+    hiss:{gain:.42*roll*hiss,hz:hissHz||2000},
+    // Rain rustles on the street and drums on a roof.
+    rain:{gain:drops*(glass?.5:.34),hz:glass?640:2600},
+  }
+}
+export const layers={wind:['bandpass',.7],tyre:['bandpass',.8],hiss:['bandpass',.6],rain:['bandpass',.5]}

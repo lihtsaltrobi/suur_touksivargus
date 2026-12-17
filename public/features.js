@@ -81,3 +81,4 @@ import './lean.js' // B1117, B1138, B1139
 import './parts.js' // B1302, B1381
 import './surface.js' // B1294, B1325
 import './wind.js' // B1259
+import './whoosh.js' // B1326, B1328, B1333

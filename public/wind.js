@@ -14,7 +14,9 @@ onFrame(312,dt=>{
   const seconds=Math.max(0,net.now()-(net.epoch??cityEpoch))/1000
   // The same moment of the same gust on every screen; the period is far longer than a glance.
   wind.time.value=seconds%3600
-  const to=still.matches?0:strength(forecast(seconds,now.season))
+  // G.wind: how hard it blows, also for the ears (whoosh.js) of those who asked for less motion.
+  G.wind=strength(forecast(seconds,now.season))
+  const to=still.matches?0:G.wind
   wind.power.value+=(to-wind.power.value)*(1-Math.exp(-dt*.8))
 })
 testApi({wind})

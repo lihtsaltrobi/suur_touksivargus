@@ -8,7 +8,9 @@ export const gust=`vec2 gust(vec2 at,float h,vec3 leaf,float t,float power){
   float flutter=high*.016*sin(t*5.3+phase*4.+leaf.x*2.7+leaf.z*3.1+leaf.y*1.9);
   return power*(vec2(.94,.34)*lean+vec2(flutter,-flutter*.7));
 }`
+// The slow breath of the wind at a place, .24 to 1: the trees lean and the wind is heard with it.
+export const blow=(x,z,t)=>.62+.38*Math.sin(t*.31+(x*.061+z*.043)*.35)
 export function bend(x,z,h,t,power){
-  const phase=x*.061+z*.043,slow=.62+.38*Math.sin(t*.31+phase*.35),high=Math.max(0,Math.min(1.6,(h-1.1)/5))
+  const phase=x*.061+z*.043,slow=blow(x,z,t),high=Math.max(0,Math.min(1.6,(h-1.1)/5))
   return power*high*high*(.085*slow+.05*Math.sin(t*1.25+phase)+.022*Math.sin(t*2.6+phase*2.3))
 }
