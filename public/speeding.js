@@ -6,7 +6,7 @@ import {crimes} from './chase.js'
 import {witnessed} from './police.js'
 import {watchers} from './police-play.js'
 import {toast} from './hud.js'
-import {country} from './trip.js'
+import {countryData} from './trip.js'
 import {builtUp,carriageways,onCarriageway,limitAt,speeding,ticket} from './speeding-rules.js'
 
 let grid=null,asked=false,limit=null,next=0,last=-Infinity,sign
@@ -19,7 +19,7 @@ function blocks(){
 }
 function look(){
   // The country map is parsed only once someone drives (about 1 MB).
-  if(!asked){asked=true;country().then(d=>{grid=carriageways(d.roads)}).catch(()=>{asked=false})}
+  if(!asked){asked=true;countryData().then(d=>{grid=carriageways(d.roads)}).catch(()=>{asked=false})}
   return limitAt({road:town.onRoad(p.x,p.z),town:builtUp(blocks(),p.x,p.z),motorway:onCarriageway(grid,p.x,p.z)})
 }
 onUi(60,()=>{

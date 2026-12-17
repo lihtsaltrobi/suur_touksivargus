@@ -10,7 +10,7 @@ const ask=()=>fetch('/country',{priority:'high'}).then(r=>{if(!r.ok)throw Error(
 let early=ask();early.catch(()=>{})
 // B1450: the parsed map, shared with the speed limits (speeding.js), which look for dual carriageways in it.
 let parsed=null
-export function country(){
+export function countryData(){
   if(!parsed){parsed=(early||ask()).then(JSON.parse);early=null;parsed.catch(()=>{parsed=null})}
   return parsed
 }
@@ -41,7 +41,7 @@ export function trips({w,town,plugins,toast,center}){
   let nation=[]
   function load(){
     if(data||loading||performance.now()<failed)return loading
-    return loading=country().then(d=>{
+    return loading=countryData().then(d=>{
       net=network(d);d.shapes=d.land.map(unpack)
       nation=[...d.towns.map(([name,x,z,people])=>({kind:'town',name,x,z,people})),...d.places.map(([name,x,z])=>({kind:'place',name,x,z}))]
       data=d;if(goal)route()
