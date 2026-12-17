@@ -36,6 +36,13 @@ function cycleAt(seconds){
     flash:Math.max(0,1-age/.48),thunder:age>=1&&age<2.8?Math.floor((seconds-age)/13):null}
 }
 
+// B1436: keep the cut-off used by unseen.js. Only the outer 65 m
+// fade in clear weather, so even a plane at 170 m sees the city below.
+export function visibility(fog,indoors,rain){
+  fog.far=indoors?365:265-105*rain
+  fog.near=indoors?58:200-145*rain
+}
+
 // What the sky does now, for features that react to it (B891: rain rinses cars).
 export const today={rain:0,snow:false}
 export function weather(scene,sky,sun,dome,clouds,rumble){
@@ -62,7 +69,7 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
     sky.intensity=sky.intensity*(1-.23*f.cloud)+f.flash*1.6
     dome.material.color.lerp(grey,.48*f.cloud).lerp(lightning,f.flash*.52)
     scene.fog.color.lerp(grey,.42*f.cloud).lerp(lightning,f.flash*.42)
-    scene.fog.far=indoors?365:265-105*f.rain
+    visibility(scene.fog,indoors,f.rain)
     const age=f.thunder
     if(age!==null&&age!==last){last=age;rumble()}
     // B1055: fades out in half a second under a roof or indoors and back outside.

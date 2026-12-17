@@ -108,7 +108,8 @@ function showCamp(){
 onFrame(501,()=>{
   if(!camp)return
   const depth=Math.max(0,Math.min(1,(320-distance(K.camp))/100))
-  scene.fog.far*=1-.62*depth
+  const scale=1-.62*depth
+  scene.fog.near*=scale;scene.fog.far*=scale
 })
 
 // ---- Travel by bus: a fade of a trip, the rider steps off at the far stop.

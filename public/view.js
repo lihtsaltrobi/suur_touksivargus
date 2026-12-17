@@ -62,7 +62,7 @@ let shoulder=.135
 // B943: the last passenger view, which the walking camera eases out of after the ride.
 const rode={on:false,yaw:0,d:0,h:0,e:0}
 export const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
-export const dayFog=new T.Color(0xafd9ff),twilightFog=new T.Color(0xd69591)
+export const dayFog=new T.Color(0xe0ded8),twilightFog=new T.Color(0xd69591)
 export const twilightSun=new T.Color(0xffad74)
 // The ring around the crosshair shows how far a shot may stray. It closes while aiming.
 export const cross=document.querySelector('#cross')
@@ -85,8 +85,7 @@ export function view(minutes,dt){
   dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
   const eye=copter.at||p
   dome.position.set(eye.x,eye.y,eye.z)
-  scene.fog.near=w.game?58:14
-  scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
+  scene.fog.color.set(0x1b1b20).lerp(dayFog,day).lerp(twilightFog,twilight)
   const time=net.now(),seconds=Math.max(0,time-(net.epoch??cityEpoch))/1000
   // B1055: no snow or rain where the camera is under a roof or inside a building (last frame's camera).
   // B1083: and in the coach's window seat, which sits under the coach's own roof.
