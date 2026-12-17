@@ -27,17 +27,19 @@ export function animal(g,kind,seed=0,breed){
     box(o,breed.patch,0,y-bh*.1,-bl/2-.005,bd*.8,bh*.7,.08)
     box(o,breed.patch,0,y+bh*.35,-bl/2-k.head*.85,k.head*.5,k.head*.4,k.head*.3)
   }
+  const earList=[]
   if(ears==='floppy'){
-    for(const d of [-1,1])box(o,colour,d*k.head*.52,y+bh*.45,-bl/2-k.head*.4,.05,k.head*.8,.09)
+    for(const d of [-1,1])earList.push(box(o,colour,d*k.head*.52,y+bh*.45,-bl/2-k.head*.4,.05,k.head*.8,.09))
   }else if(ears==='small'){
-    for(const d of [-1,1])box(o,colour,d*k.head*.45,y+bh*.45+k.head*.75,-bl/2-k.head*.4,.04,.04,.04)
+    for(const d of [-1,1])earList.push(box(o,colour,d*k.head*.45,y+bh*.45+k.head*.75,-bl/2-k.head*.4,.04,.04,.04))
   }else if(ears==='long'){
-    for(const d of [-1,1])box(o,colour,d*k.head*.4,y+bh*.45+k.head*1.1,-bl/2-k.head*.4,.05,k.head*1.4,.04)
+    for(const d of [-1,1])earList.push(box(o,colour,d*k.head*.4,y+bh*.45+k.head*1.1,-bl/2-k.head*.4,.05,k.head*1.4,.04))
   }else if(ears){
-    for(const d of [-1,1])box(o,colour,d*k.head*.5,y+bh*.45+k.head*.9,-bl/2-k.head*.4,.05,.07,.04)
+    for(const d of [-1,1])earList.push(box(o,colour,d*k.head*.5,y+bh*.45+k.head*.9,-bl/2-k.head*.4,.05,.07,.04))
   }
   const tw=k.tail[0],tl=k.tail[1]*(breed?.tail??1)
-  const tail=cyl(o,colour,0,y+bh*.4,bl/2+tl/2,tw,tl,tw);tail.rotation.x=Math.PI/2-.5
+  // The tail hangs from a pivot at its root so a pet (B856) can wag, raise or tuck it.
+  const root=group(o,0,y+bh*.4,bl/2),tail=cyl(root,colour,0,Math.sin(.5)*tl/2,Math.cos(.5)*tl/2,tw,tl,tw);tail.rotation.x=Math.PI/2-.5
   const legs=[-1,1].flatMap(side=>[-1,1].map(end=>{
     const leg=group(o,side*bd*.35,k.legs,end*bl*.35)
     box(leg,colour,0,-k.legs/2,0,.06,k.legs,.06)
@@ -48,7 +50,7 @@ export function animal(g,kind,seed=0,breed){
     for(const leg of legs)leg.rotation.x=Math.sin(phase+(leg.end*leg.side>0?0:Math.PI))*.6
     o.position.y=o.userData.ground+Math.abs(Math.sin(phase))*(kind==='hare'?.18:.03)
   }
-  o.userData.ground=0
+  o.userData.ground=0;o.userData.tail=root;o.userData.ears=earList
   if(breed)o.scale.set(breed.size,breed.size,breed.size*(breed.long||1))
   return o
 }

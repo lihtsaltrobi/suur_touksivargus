@@ -3,17 +3,21 @@
 // "Jaluta" or 7 starts a walk: the pet heels behind you, sits when you stop and
 // reappears beside you after a ride, a room or a long run. Others see it through the
 // `pet` field of your snapshot (pet-rules.js, checked in server/state.mjs).
+// B856: a personality picked in the same form (kartlik, seltsiv, mänguline, rahulik, kuri)
+// sets the face, ears, tail and idle pace, and how it meets other people, walkers and pets.
 import {group,box,sign,dispose} from './art.js'
-import {animal} from './animals.js'
+import {animal,kinds} from './animals.js'
 import {local,inside} from './city.js'
-import {breeds,breedOf,petKinds,petName,validBirth,validPet,birthday,ageText,follow,heel,nameLength} from './pet-rules.js'
+import {breeds,breedOf,petKinds,petName,validBirth,validPet,birthday,ageText,follow,heel,nameLength,moods,encounter,facing} from './pet-rules.js'
 import {toast} from './hud.js'
-import {ping} from './sound.js'
+import {ping,bark} from './sound.js'
 import {releaseMouse} from './input.js'
 import {G,p,w,net,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor} from './game.js'
 
 const store='pets',shelter=local(14,5)
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()
+// The last look around (5 a second), when it last barked, the act shown and barks seen.
+let look={goal:null,act:'',face:null},lookAt=0,barked=-1e9,act='',heard=0,forged=null
 const others=new Map()
 
 function load(){
@@ -24,19 +28,55 @@ function save(){
   try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=pet;localStorage.setItem(store,JSON.stringify(all))}catch{}
 }
 // A pet model with its name tag; the inner body tilts back to sit.
-function build(parent,k,b,n){
+function build(parent,k,b,n,m){
   const o=group(parent),body=group(o),breed=breedOf(k,b)
-  o.body=animal(body,k,0,breed);o.lean=body
+  o.body=animal(body,k,0,breed);o.lean=body;o.kind=k;o.mood=moods[m]||moods.seltsiv;o.size=breed.size
+  face(o.body,kinds[k],o.mood)
   o.tag=sign(o,n,0,k==='dog'?1.05*breed.size+.2:.8*breed.size+.2,0,Math.max(.6,.2+[...n].length*.13),.26,'#fff3b0','#3a2a08',true)
-  o.style=[k,b,n].join()
+  o.style=[k,b,n,m].join()
   return o
 }
-// Walking legs, or sitting with the nose up.
-function pose(o,moving,sit,phase){
-  o.body.userData.ground=0
-  if(moving)o.body.userData.animate(phase)
-  else o.body.userData.animate(0)
-  o.lean.rotation.x=sit?.45:0;o.lean.position.y=sit?-.06:0
+// B856: eyes, brows and mouth on the head and muzzle, shaped by the personality.
+function face(g,k,m){
+  const [bl,bh]=k.body,h=k.head,hy=k.legs+bh/2+bh*.45,hz=-bl/2-h*.4,e=.034*m.eye
+  for(const d of [-1,1]){
+    box(g,0x15151a,d*h*.22,hy+h*.14,hz-h*.42,e,e*(m.eye<.6?.35:1),.02)
+    box(g,0x15151a,d*h*.22,hy+h*.3,hz-h*.4,.07,.016,.016).rotation.z=d*m.brow
+  }
+  const my=k.legs+bh/2+bh*.35-h*.24,mz=-bl/2-h*1.01
+  if(m.mouth==='grin'){box(g,0x2a1414,0,my,mz,h*.34,.025,.02);box(g,0xff6f8a,0,my-.04,mz-.01,.05,.07,.02)}
+  else if(m.mouth==='teeth'){box(g,0x2a1414,0,my,mz,h*.4,.06,.02);box(g,0xffffff,0,my+.018,mz-.01,h*.34,.018,.02)}
+  else if(m.mouth==='small')box(g,0x2a1414,0,my,mz,.03,.03,.02)
+  else box(g,0x2a1414,0,my,mz,h*.3,.012,.02)
+}
+// Walking legs, or sitting with the nose up; lying flat, cowering, wagging or a hop on each bark.
+function pose(o,moving,sit,phase,act=''){
+  const b=o.body,m=o.mood,t=G.elapsed
+  b.userData.ground=0
+  b.userData.animate(moving?phase:0)
+  const lie=act==='lie'&&!moving,low=act==='hide'
+  o.lean.rotation.x=lie?0:sit?.45:low?-.12:act==='bark'?.18:act==='growl'?-.06:0
+  o.lean.position.y=lie?-kinds[o.kind].legs*o.size*.8:sit?-.06:low?-.07:0
+  if(!moving)b.position.y+=Math.sin(t*m.idle)*m.bob
+  for(const ear of b.userData.ears){const d=Math.sign(ear.position.x);const f=low?1.3:m.flat;ear.rotation.z=-d*f*.5;ear.rotation.x=m.back+Math.max(0,f)*.6}
+  const wag=act==='wag'||act==='play'?Math.max(.6,m.wag*1.5):m.wag
+  b.userData.tail.rotation.x=low?1.2:m.tail
+  b.userData.tail.rotation.y=Math.sin(t*(act?16:9))*wag
+}
+// "Auh!" (or a cat's hiss) over a pet, with the sound when it is near enough to hear.
+function woof(o){
+  const d=distance({x:o.position.x,z:o.position.z})
+  if(d<40){bark(o.kind==='cat',d);heard++}
+  const h=sign(o,o.kind==='cat'?'Šššš!':'Auh!',0,(o.kind==='dog'?1.05:.8)*o.size+.6,0,.8,.34,'#ffffff','#b3261e',true)
+  setTimeout(()=>{h.removeFromParent();dispose(h)},1200)
+}
+// Other people on foot, city walkers and other pets near the owner, for encounter().
+function strangers(){
+  const out=[]
+  for(const q of w.others)if(q.room==='city'&&!q.ride&&Math.hypot(q.x-p.x,q.z-p.z)<10)out.push({x:q.x,z:q.z})
+  for(const o of others.values())out.push({x:o.position.x,z:o.position.z})
+  for(const t of town.tiles.values())for(const v of t.walkers){const a=v.actor;if(a.visible&&Math.abs(a.position.x-p.x)<10&&Math.abs(a.position.z-p.z)<10)out.push({x:a.position.x,z:a.position.z})}
+  return out
 }
 function cheer(){
   const b=birthday(pet.d,today()),key=owner+pet.d+today().toDateString()
@@ -62,19 +102,20 @@ function panel(){
   releaseMouse()
   const f=document.createElement('form');f.id='petForm';f.lang='et'
   const day=today().toISOString().slice(0,10)
+  const mood='<label>Iseloom <select name=m>'+Object.entries(moods).map(([k,v])=>'<option value='+k+'>'+v.label+'</option>').join('')+'</select></label>'
   f.innerHTML='<p></p><label>Loom <select name=k>'+Object.entries(petKinds).map(([k,v])=>'<option value='+k+'>'+v+'</option>').join('')+'</select></label>'+
     '<label>Tõug <select name=b></select></label><label>Nimi <input name=n maxlength='+nameLength+' autocomplete=off></label>'+
-    '<label>Sünnipäev <input name=d type=date max='+day+'></label>'
+    '<label>Sünnipäev <input name=d type=date max='+day+'></label>'+mood
   const el=f.elements
   const fill=()=>{el.b.innerHTML=breeds[el.k.value].map((r,i)=>'<option value='+i+'>'+r.name+'</option>').join('')}
   el.k.value=pet?.k||'dog';fill();el.k.onchange=fill
-  el.b.value=pet?.b??0;el.n.value=pet?.n||'';el.d.value=pet?.d||''
-  f.firstChild.textContent=pet?pet.n+' · '+breedOf(pet.k,pet.b).name+' · '+ageText(birthday(pet.d,today()).age):'Siin ootavad kassid ja koerad uut kodu. Vali loom, tõug, nimi ja sünnipäev.'
+  el.b.value=pet?.b??0;el.n.value=pet?.n||'';el.d.value=pet?.d||'';el.m.value=pet?.m||'seltsiv'
+  f.firstChild.textContent=pet?pet.n+' · '+breedOf(pet.k,pet.b).name+' · '+ageText(birthday(pet.d,today()).age):'Siin ootavad kassid ja koerad uut kodu. Vali loom, tõug, nimi, sünnipäev ja iseloom.'
   f.onsubmit=e=>e.preventDefault()
   const keep=()=>{
-    const next=validPet({k:el.k.value,b:+el.b.value,n:el.n.value,d:el.d.value,walk:pet?.walk},today())
+    const next=validPet({k:el.k.value,b:+el.b.value,n:el.n.value,d:el.d.value,m:el.m.value,walk:pet?.walk},today())
     if(!next){toast(!petName(el.n.value)?'Pane lemmikule nimi':'Vali sünnipäev');return false}
-    const changed=!pet||next.k!==pet.k||next.b!==pet.b||next.n!==pet.n
+    const changed=!pet||next.k!==pet.k||next.b!==pet.b||next.n!==pet.n||next.m!==pet.m
     if(!pet)toast(next.n+' on nüüd sinu '+petKinds[next.k].toLowerCase()+'! 7 või Jaluta viib jalutama')
     pet=next;save();if(changed&&mine)hide()
     return true
@@ -106,17 +147,24 @@ onFrame(244,dt=>{
   // Off the street (rides, rooms, games, the helicopter) the pet waits and reappears beside you.
   const off=!pet?.walk||w.game||p.room!=='city'||p.ride||p.seat||G.passenger||copter?.flying
   if(off){if(mine||p.pet)hide();return}
-  if(!mine){mine=build(outside,pet.k,pet.b,pet.n);away=true;cheer()}
+  if(!mine){mine=build(outside,pet.k,pet.b,pet.n,pet.m);away=true;cheer()}
   let at={x:mine.position.x,z:mine.position.z,a:mine.rotation.y}
+  // B856: its personality picks where it goes near others and what it does.
+  if(G.elapsed-lookAt>.2||G.elapsed<lookAt){
+    lookAt=G.elapsed;look=encounter(pet.m,at,p,strangers(),G.elapsed,barked)
+    if(look.bark){barked=G.elapsed;woof(mine)}
+  }
+  act=look.act==='growl'&&G.elapsed-barked<.6?'bark':look.act
   const blocked=(x,z)=>G.walls.some(b=>b.h>p.y+.32&&inside(b,x,z,.18)&&!inside(b,p.x,p.z,0))
-  let s=away?{...jump(),moving:false,sit:false}:follow(at,p,dt,blocked)
+  let s=away?{...jump(),moving:false,sit:false}:follow(at,p,dt,blocked,look.goal||undefined)
   // Stuck behind a wall for two seconds: it finds its own way round, out of sight.
   stuck=s.stuck&&distance(at)>4?stuck+dt:0
   if(s.jump||stuck>2){s={...jump(),moving:false,sit:false};stuck=0}
   away=false
+  if(!s.moving&&look.face)s.a=facing(s,look.face)
   mine.position.set(s.x,floor(s.x,s.z)+.02,s.z);mine.rotation.y=s.a
-  pose(mine,s.moving,s.sit,G.elapsed*14)
-  p.pet={k:pet.k,b:pet.b,n:pet.n,x:+s.x.toFixed(2),z:+s.z.toFixed(2),a:+s.a.toFixed(2),s:s.sit?1:0}
+  pose(mine,s.moving,s.sit&&act!=='lie',G.elapsed*14,act)
+  p.pet={k:pet.k,b:pet.b,n:pet.n,m:forged??pet.m,e:act,x:+s.x.toFixed(2),z:+s.z.toFixed(2),a:+s.a.toFixed(2),s:s.sit?1:0}
 })
 // Beside the owner at the heel spot, or at their feet if that is inside a wall.
 function jump(){
@@ -131,13 +179,16 @@ onFrame(475,()=>{
     if(!v||!breedOf(v.k,v.b))continue
     seen.add(q.id)
     let o=others.get(q.id)
-    const style=[v.k,v.b,v.n].join()
-    if(o?.style!==style){if(o)dispose(o);o=build(scene,v.k,v.b,v.n);o.position.set(v.x,floor(v.x,v.z)+.02,v.z);others.set(q.id,o)}
+    const style=[v.k,v.b,v.n,v.m].join()
+    if(o?.style!==style){if(o)dispose(o);o=build(scene,v.k,v.b,v.n,v.m);o.position.set(v.x,floor(v.x,v.z)+.02,v.z);others.set(q.id,o)}
     const dx=v.x-o.position.x,dz=v.z-o.position.z,far=Math.hypot(dx,dz)
     if(far>8)o.position.set(v.x,0,v.z)
     else{o.position.x+=dx*.25;o.position.z+=dz*.25}
     o.position.y=floor(o.position.x,o.position.z)+.02;o.rotation.y=v.a
-    pose(o,far>.03&&!v.s,!!v.s,G.elapsed*14)
+    // Each new bark from its owner's game shows and sounds here too.
+    if(v.e==='bark'&&o.act!=='bark')woof(o)
+    o.act=v.e
+    pose(o,far>.03&&!v.s,!!v.s&&v.e!=='lie',G.elapsed*14,v.e)
   }
   for(const [id,o] of others)if(!seen.has(id)){dispose(o);others.delete(id)}
 })
@@ -152,6 +203,12 @@ testApi({pet:{
   // Adopt without the form: {k,b,n,d}.
   adopt:o=>{const v=validPet(o,today());if(v){pet=v;save();if(mine)hide()}return v},
   start,stop,panel,
-  others:()=>[...others.entries()].map(([id,o])=>({id,style:o.style,x:o.position.x,z:o.position.z})),
+  others:()=>[...others.entries()].map(([id,o])=>({id,style:o.style,x:o.position.x,z:o.position.z,act:o.act})),
+  mood:m=>{if(!pet||!Object.hasOwn(moods,m))return null;pet={...pet,m};save();if(mine)hide();return pet},
+  get act(){return act},
+  // A standing model with one personality, for a side-by-side picture.
+  preview:(k,m,x,z,a=0,e='')=>{const o=build(outside,k,0,moods[m].label,m);o.position.set(x,floor(x,z)+.02,z);o.rotation.y=a;pose(o,false,false,0,e);return o},
+  // Sends a personality the form cannot pick, to see the server drop it.
+  forge:m=>{forged=m},get heard(){return heard},
   day:d=>{today=()=>new Date(d)},
 }})

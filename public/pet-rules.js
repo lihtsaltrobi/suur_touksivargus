@@ -37,7 +37,8 @@ export function validBirth(s,today=new Date()){
 export function validPet(o,today){
   if(!o||typeof o!=='object'||!breedOf(o.k,o.b))return null
   const n=petName(o.n)
-  return n&&validBirth(o.d,today)?{k:o.k,b:o.b,n,d:o.d,walk:!!o.walk}:null
+  const m=o.m===undefined?defaultMood:o.m
+  return n&&validBirth(o.d,today)&&Object.hasOwn(moods,m)?{k:o.k,b:o.b,n,d:o.d,m,walk:!!o.walk}:null
 }
 // Full years on `today`, and whether today is the birthday (29 Feb counts on 28 Feb in other years).
 export function birthday(d,today=new Date()){
@@ -50,11 +51,12 @@ export const ageText=n=>n<1?'alla aasta':n+(n===1?' aasta':' aastat')
 // The pet field in a player snapshot: kind, breed, name, where it is, its heading and whether it sits.
 // Only on foot in the city and near its owner, so nobody draws a pet across town.
 export const leash=30
+// B856: plus its personality m (one of the five, else no pet at all) and what it is doing e.
 export function syncedPet(v,q){
   if(!v||typeof v!=='object'||q.room!=='city'||q.ride||!breedOf(v.k,v.b))return undefined
-  const n=petName(v.n)
-  if(!n||![v.x,v.z,v.a].every(Number.isFinite)||Math.hypot(v.x-q.x,v.z-q.z)>leash+5)return undefined
-  return {k:v.k,b:v.b,n,x:v.x,z:v.z,a:v.a,s:v.s?1:0}
+  const n=petName(v.n),m=v.m===undefined?defaultMood:v.m
+  if(!n||!Object.hasOwn(moods,m)||![v.x,v.z,v.a].every(Number.isFinite)||Math.hypot(v.x-q.x,v.z-q.z)>leash+5)return undefined
+  return {k:v.k,b:v.b,n,m,e:acts.includes(v.e)?v.e:'',x:v.x,z:v.z,a:v.a,s:v.s?1:0}
 }
 
 // Where the pet wants to be: a little behind the owner and to the right, where the camera still sees it.
@@ -63,8 +65,8 @@ export const heel=({x,z,a})=>({x:x+Math.sin(a)*behind+Math.cos(a)*beside,z:z+Mat
 // One frame of following. `blocked(x,z)` says a wall is there; the pet slides along it per axis.
 // Returns the new spot, heading, whether it moved and whether it sits; `jump` when it should
 // appear beside the owner instead (too far behind).
-export function follow(pet,owner,dt,blocked=()=>false){
-  const goal=heel(owner),dx=goal.x-pet.x,dz=goal.z-pet.z,d=Math.hypot(dx,dz)
+export function follow(pet,owner,dt,blocked=()=>false,goal=heel(owner)){
+  const dx=goal.x-pet.x,dz=goal.z-pet.z,d=Math.hypot(dx,dz)
   if(Math.hypot(owner.x-pet.x,owner.z-pet.z)>leash)return {...goal,a:owner.a,moving:false,sit:false,jump:true}
   if(d<.25)return {x:pet.x,z:pet.z,a:pet.a,moving:false,sit:!owner.moving,jump:false}
   // Trots to catch up, never slower than a walk, faster than a sprint when far behind.
@@ -77,3 +79,41 @@ export function follow(pet,owner,dt,blocked=()=>false){
   // Facing -z like the people: heading a means looking along (-sin a, -cos a).
   return {x,z,a:moved>1e-4?Math.atan2(-(x-pet.x),-(z-pet.z)):pet.a,moving:moved>1e-4,sit:false,jump:false,stuck:moved<step*.2}
 }
+
+// B856: the pet's personality. The face and pose are drawn from this table by pets.js:
+// ears tilt out (flat) or back, tail pivot (+ down, - up), wag swing, brow tilt (+ angry, - worried),
+// eye size, mouth ('grin' tongue out, 'teeth' bared, 'small', 'line'), idle speed and bob.
+export const moods={
+  kartlik:{label:'Kartlik',flat:1.1,back:0,tail:.9,wag:0,brow:-.5,eye:1.35,mouth:'small',idle:9,bob:.006},
+  seltsiv:{label:'Seltsiv',flat:0,back:0,tail:-.35,wag:.55,brow:-.15,eye:1.1,mouth:'grin',idle:1.6,bob:.012},
+  manguline:{label:'Mänguline',flat:-.2,back:0,tail:-.5,wag:.8,brow:-.25,eye:1.3,mouth:'grin',idle:3,bob:.035},
+  rahulik:{label:'Rahulik',flat:.35,back:0,tail:.35,wag:.1,brow:0,eye:.45,mouth:'line',idle:.6,bob:.008},
+  kuri:{label:'Kuri',flat:0,back:.6,tail:-.1,wag:0,brow:.55,eye:.8,mouth:'teeth',idle:1,bob:.004},
+}
+export const defaultMood='seltsiv'
+// What the pet is doing, shared so others draw the same pose and hear the same bark.
+export const acts=['','hide','wag','play','lie','growl','bark']
+export const near=6,barkGap=2.2
+// One look around: `strangers` are other people and pets [{x,z}]. Returns where it heads
+// (a spot, or null for the usual heel), what it does, whom it faces and whether it barks now.
+// `t` is the clock in seconds, `last` when it last barked. Pure, so the node tests drive it.
+export function encounter(m,pet,owner,strangers,t=0,last=-1e9){
+  let s=null,d=near
+  for(const q of strangers){const e=Math.hypot(q.x-owner.x,q.z-owner.z);if(e<d){d=e;s=q}}
+  const idle={goal:null,act:'',face:null,bark:false}
+  if(m==='rahulik')return owner.moving?idle:{...idle,act:'lie'}
+  if(m==='manguline'){
+    if(owner.moving&&!s)return idle
+    // Laps round the owner, about one every three seconds.
+    const r=1.6,u=t*2.1
+    return {...idle,goal:{x:owner.x+Math.cos(u)*r,z:owner.z+Math.sin(u)*r},act:'play'}
+  }
+  if(!s)return idle
+  const dx=owner.x-s.x,dz=owner.z-s.z,l=Math.hypot(dx,dz)||1
+  if(m==='kartlik')return {...idle,goal:{x:owner.x+dx/l*.9,z:owner.z+dz/l*.9},act:'hide',face:s}
+  if(m==='seltsiv')return {...idle,goal:{x:s.x+dx/l*.9,z:s.z+dz/l*.9},act:'wag',face:s}
+  // Kuri stays at heel, faces them and barks every couple of seconds. Only noise, no harm.
+  return {...idle,act:'growl',face:s,bark:t-last>=barkGap}
+}
+// Heading that looks from a towards b (facing -z, like follow()).
+export const facing=(a,b)=>Math.atan2(-(b.x-a.x),-(b.z-a.z))

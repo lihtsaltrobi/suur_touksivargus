@@ -39,7 +39,7 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,stepFilter,stepGain,button,next=0
@@ -214,6 +214,26 @@ export function blip(){
     osc.frequency.setValueAtTime(620,t);osc.frequency.setValueAtTime(830,t+.05)
     envelope(gain.gain,t,.1,.14,.01)
     osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.17)
+  }catch{}
+}
+// B856: a pet's bark (a dog's two woofs) or hiss (a cat): a falling square tone through noise.
+export function bark(cat=false,metres=0){
+  state.barks++
+  if(!live())return
+  try{
+    const level=Math.max(0,1-metres/30)*.3
+    for(let i=0;i<(cat?1:2);i++){
+      const t=ctx.currentTime+i*.2,gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+      filter.type=cat?'highpass':'bandpass';filter.frequency.value=cat?2600:700;filter.Q.value=cat?.7:2
+      envelope(gain.gain,t,level,cat?.55:.16,.004)
+      filter.connect(gain);gain.connect(master)
+      if(cat)burst(.6,filter)
+      else{
+        const osc=ctx.createOscillator();osc.type='square'
+        osc.frequency.setValueAtTime(520,t);osc.frequency.exponentialRampToValueAtTime(240,t+.14)
+        osc.connect(filter);osc.start(t);osc.stop(t+.17)
+      }
+    }
   }catch{}
 }
 // Three crunchy bites of crackling: short band-passed noise bursts, a little brighter each time.
