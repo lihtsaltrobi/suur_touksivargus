@@ -15,7 +15,7 @@ test('every vehicle has an engine voice that idles at rest and peaks at top spee
     assert.equal(engineLevel(type,top,3),0)
   }
   assert.ok(enginePitch('Car',0)<enginePitch('Moto',0)&&enginePitch('Moto',0)<enginePitch('Bolt',0))
-  assert.equal(rpm('Skate',5),0)
+  assert.equal(rpm('Kelk',5),0)
   assert.equal(engineLevel(undefined,5),0)
 })
 

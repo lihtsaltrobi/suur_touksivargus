@@ -1,6 +1,6 @@
 // B1040: the players list beside the big map, as plain data: what each one does, where, how far.
 // Only fields every client already gets in the players broadcast; players.js draws the rows.
-const cars={Bolt:'Tõukerattal',Moto:'Mootorrattal',Ski:'Suusatab',Board:'Lumelaual'}
+const cars={Bolt:'Tõukerattal',Moto:'Mootorrattal',Bike:'Jalgrattal',Skate:'Rulal',Solo:'Ühe rattaga laual',Ski:'Suusatab',Board:'Lumelaual'}
 // marker: the game or room the player is in (a plugin), name(id) for a driver's name.
 export function doing(q,marker,name=id=>'P'+id){
   if(q.dead)return 'Pikali, ootab kiirabi'

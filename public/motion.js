@@ -1,3 +1,4 @@
+import {leans} from './cycle-rules.js'
 // Shared by the game and the multiplayer relay. Distances are in metres.
 // Cars, vans, SUVs and the sports car also carry a simplified driving model:
 // mass in kg, peak engine power in kW, cg the height of the centre of mass,
@@ -6,6 +7,10 @@
 // lock is the largest road-wheel steer angle in degrees (B742).
 export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
+  // B1393: a bicycle, a skateboard and a one-wheeled electric board.
+  Bike:{speed:9.5,r:.32,length:.56,accel:2.4,wheelbase:1.06,label:'Sõida jalgrattaga'},
+  Skate:{speed:7,r:.28,length:.2,accel:2.4,wheelbase:.85,label:'Sõida rulaga'},
+  Solo:{speed:8.5,r:.28,length:.2,accel:3,wheelbase:.85,label:'Sõida ühe rattaga laual'},
   Moto:{speed:31,r:.42,length:.74,accel:8,wheelbase:1.5,label:'Ride motorbike'},
   // B954: every ordinary car tops out a little above 120 km/h; the van needed more power to get there.
   Van:{speed:33.5,r:1,length:1.41,wheelbase:3,lock:30,mass:2300,power:90,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
@@ -231,7 +236,7 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   // Kinematic bicycle: yaw rate = v tan(delta) / wheelbase, capped by grip below.
   const yaw=p.speed*Math.tan(p.steer*lockAngle(spec))/spec.wheelbase
   const grip=8*hold/Math.max(1,Math.abs(p.speed))
-  if(p.ride==='Moto'){
+  if(leans(p.ride)){
     // Bank into the turn, then derive curvature from the lateral acceleration.
     const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)
     p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-8*dt))

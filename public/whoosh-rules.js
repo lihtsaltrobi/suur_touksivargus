@@ -2,7 +2,7 @@
 // Each layer is noise through one filter: {gain, hz}. A layer that is not heard has gain 0.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 // Wheels: how much rubber meets the road, and whether the rider sits behind glass.
-export const rides={Bolt:[.3,false],Moto:[.6,false],Car:[1,true],Sport:[1.15,true],SUV:[1.2,true],Estate:[1,true],Van:[1.25,true],Truck:[1.4,true],Rig:[1.5,true],Timber:[1.5,true],Dozer:[1.55,true]}
+export const rides={Bolt:[.3,false],Moto:[.6,false],Bike:[.35,false],Skate:[.95,false],Solo:[.4,false],Car:[1,true],Sport:[1.15,true],SUV:[1.2,true],Estate:[1,true],Van:[1.25,true],Truck:[1.4,true],Rig:[1.5,true],Timber:[1.5,true],Dozer:[1.55,true]}
 // What the tyres do on each surface (surface-rules.js): pitch of the rumble in Hz, its loudness, and the hiss over it.
 export const roads={
   asphalt:[230,1,0,0],wet:[250,.9,2900,.55],slush:[360,.95,1900,.6],snow:[300,1.15,1200,.34],

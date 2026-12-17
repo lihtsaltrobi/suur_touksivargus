@@ -1,3 +1,4 @@
+import {cycles} from './cycle-rules.js'
 // Where the shared scooters may stand along the streets of a tile.
 
 function near(line,x,z){
@@ -63,7 +64,7 @@ export function rings(ways){
 // pavement squeezed between two roads, and never crowding another scooter.
 // (x,z) is the spot and (nx,nz) points away from the street it belongs to.
 export function parkable(x,z,nx,nz,{ways,loops,rides}){
-  if(rides.some(v=>v.type==='Bolt'&&Math.hypot(v.x-x,v.z-z)<20))return false
+  if(rides.some(v=>(v.type==='Bolt'||cycles.includes(v.type))&&Math.hypot(v.x-x,v.z-z)<20))return false
   if(loops.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+o.width/2+4))return false
   const close=ways.filter(w=>{
     const [a,b,c,d]=bounds(w.line)

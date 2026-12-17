@@ -47,7 +47,7 @@ export function fares({p,stats,town,root,toast,driving,street}){
   const ring=cyl(flag,0x27c46f,0,.19,0,3,.09,3)
   sign(flag,'L · SÕIT',0,3.6,0,1.9,.5,'#10351f','#9dffc8',true)
   const gap=q=>Math.hypot(q.x-p.x,q.z-p.z)
-  const walkers=()=>[...town.tiles.values()].flatMap(t=>t.walkers)
+  const walkers=()=>[...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!o.mount)
   function release(show){
     if(who){who.talking=false;if(show)who.actor.visible=true}
     who=spot=null;marker.visible=false

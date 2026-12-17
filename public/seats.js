@@ -16,6 +16,10 @@ export const layouts={
   Timber:{seats:[[.6,-3.6]],y:1.1,scale:.95,side:1.9,back:5.2},
   Dozer:{seats:[[.42,.5]],y:1.05,scale:.9,side:2.3,back:3.2},
   Moto:{seats:[[0,.45]],y:.02,scale:1,side:1,back:1.4},
+  // B1393: on the carrier of a bicycle; nobody fits on a board.
+  Bike:{seats:[[0,.56]],y:-.03,scale:1,side:1,back:1.3},
+  Skate:{seats:[],y:0,scale:1,side:1,back:1},
+  Solo:{seats:[],y:0,scale:1,side:1,back:1},
   Bolt:{seats:[[0,.38]],y:.23,scale:1,side:.9,back:1.1,pose:'Bolt'},
   // The traffic's car types: SUVs and estates seat four like the car; the low
   // sports car is a two-seater with one passenger beside the driver.
@@ -26,7 +30,7 @@ export const layouts={
 export const capacity=type=>typeof type==='string'&&Object.hasOwn(layouts,type)?layouts[type].seats.length:0 // B1363: the type may come from the wire
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.
 export const walkPace=2.5
-const reach=type=>type==='Moto'||type==='Bolt'?2.55:Math.max(3,layouts[type].back+.2)
+const reach=type=>layouts[type].back<2?2.55:Math.max(3,layouts[type].back+.2)
 
 // The broadcast seat field is {with: driver id, at: seat number from 1}.
 // Anything else, including a missing field from an older client, means on foot.

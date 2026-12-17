@@ -5,7 +5,7 @@ import {vehicles} from '../public/motion.js'
 
 const run=(s,from,to,seconds,fps=60)=>{let on=false;for(let t=0;t<seconds;t+=1/fps)on=brake(s,from+(to-from)*t/seconds,1/fps);return on}
 test('every vehicle one can drive has its lamps at its ends',()=>{
-  for(const type of Object.keys(vehicles)){const s=spots[type];assert.ok(s,type);assert.ok(s.front[2]<-.5&&s.rear[2]>.5,type)}
+  for(const type of Object.keys(vehicles)){const s=spots[type],end=['Bike','Skate','Solo'].includes(type)?.4:.5;assert.ok(s,type);assert.ok(s.front[2]<-end&&s.rear[2]>end,type)}
 })
 test('the brake lamp shows real slowing and standing still, not coasting or speeding up',()=>{
   const s=fresh()

@@ -7,6 +7,10 @@ import {steps,fast} from './surface-rules.js'
 export const profiles={
   // B1050: an e-scooter hums low and soft, a near-unison second voice beating gently, no resonant peak.
   Bolt:{wave:'triangle',twin:1.005,idle:110,top:330,gears:1,cutoff:800,q:.7,quiet:.012,loud:.045,electric:1},
+  // B1393: pedals tick softly, a skateboard only rolls (whoosh.js), the one-wheeled board hums.
+  Bike:{wave:'triangle',twin:1.01,idle:70,top:120,gears:1,cutoff:300,q:.7,quiet:.002,loud:.008,electric:1},
+  Skate:{wave:'triangle',twin:1.01,idle:60,top:95,gears:1,cutoff:260,q:.7,quiet:.002,loud:.012,electric:1},
+  Solo:{wave:'triangle',twin:1.004,idle:95,top:290,gears:1,cutoff:700,q:.7,quiet:.012,loud:.045,electric:1},
   Moto:{wave:'square',twin:1.01,idle:58,top:235,gears:5,cutoff:1400,quiet:.05,loud:.15},
   Car:{wave:'sawtooth',twin:.5,idle:44,top:150,gears:4,cutoff:650,quiet:.08,loud:.2},
   Van:{wave:'sawtooth',twin:.5,idle:36,top:118,gears:4,cutoff:480,quiet:.09,loud:.2},

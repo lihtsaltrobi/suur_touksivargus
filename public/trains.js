@@ -8,6 +8,7 @@ import {railHeight,terrain} from './streets.js'
 import {daylightAt} from './clock.js'
 import {damage} from './wounds.js'
 import {batter} from './blows.js'
+import {enclosed} from './physics.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,p,w,net,town,outside,distance,onFrame,onSetup,testApi} from './game.js'
@@ -62,7 +63,7 @@ onFrame(203,()=>{
     p.x=b.x+u*b.c+to*b.s;p.z=b.z-u*b.s+to*b.c;p.speed=0
     if(G.elapsed-struck<1.5)return
     struck=G.elapsed;sound.thud(train.speed+2)
-    if(p.ride&&p.ride!=='Bolt'&&p.ride!=='Moto')batter(train.speed/4)
+    if(enclosed(p.ride))batter(train.speed/4)
     else{p.fall=net.now();p.fallAngle=Math.atan2(-side*b.s,-side*b.c)}
     if(!p.chill)damage(Math.round(Math.min(100,train.speed*9)),null,'Rong')
     if(!(p.dead>0))toast('Rong! Hoia rööbastelt eemale')

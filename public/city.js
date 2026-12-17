@@ -59,6 +59,9 @@ import {post} from './props-rules.js'
 import {thing,stand,keep,hulls} from './thing-rules.js'
 import {load,least,heavy} from './trucks-rules.js'
 import './trucks-art.js'
+import {mount,parkedAs} from './cycle-rules.js'
+import {roll} from './cycle-pose.js'
+import './cycle-art.js'
 
 const angle=-Math.PI/4
 export const local=(u,v)=>spot([u,v])
@@ -267,7 +270,7 @@ function office(tile,plugins){
     cyl(g,0x383949,14.06,.491,z,.143,.923,.143)
     cyl(g,white,14.06,.784,z,.151,.117,.151)
   }
-  for(const [x,z,a,type,color] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car'],[13.1,10.5,1.2,'Moto'],[16.7,8.35,0,'Van'],[16.71,-14.5,0,'Sport',0xe01f26]]){
+  for(const [x,z,a,type,color] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[12.9,2.9,-.7,'Bike',0xd8352a],[12.5,-7.4,.15,'Skate',0x2f9c95],[12.5,-6.2,-.1,'Solo',0x3a6ea5],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car'],[13.1,10.5,1.2,'Moto'],[16.7,8.35,0,'Van'],[16.71,-14.5,0,'Sport',0xe01f26]]){
     const p=local(x,z)
     tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z,color})
   }
@@ -434,7 +437,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
           // B931: no props in ponds or the bay.
           if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3))||kept(t,tx,tz)||waterbed(t,tx,tz))continue
-          t.rides.push({x:tx,z:tz,a,type:'Bolt',id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
+          t.rides.push({x:tx,z:tz,a,...parkedAs(tx,tz),id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
           nextBolt=along+d+45
         }
       }
@@ -444,6 +447,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           yield
           if(width<5&&!walk)continue
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
+          const wheels=walk&&mount(seed) // B1393
           const style=police?{type:patrolType(seed)}:seed%8===2?load(id,width,country(id)):bodywork(id) // B1396
           const type=style.type,color=police?patrolPaint:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
@@ -458,9 +462,9 @@ function* roads(t,heightAt,stolen,fallen,walls){
           const car={actor,type,police,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&type==='Car'&&seed%5===3}
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
-          if(walk)t.walkers.push({actor,look:seed%4,profile:wardrobe(seed),id})
+          if(walk){t.walkers.push({actor,look:seed%4,profile:wardrobe(seed),id,mount:wheels});if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)}
           else t.cars.push(car)
-          const offset=index++*29,speed=walk?step.speed:7
+          const offset=index++*29,speed=wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
           let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=least(type),320,speed),planned=-1
@@ -543,10 +547,10 @@ function* roads(t,heightAt,stolen,fallen,walls){
             seen=time
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below.
             up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
-            if(walk&&!rec.talking&&poseDue(time,prev,seed,X,Z,px,pz,players))stepNpc(actor,time,offset)
+            if(walk&&!rec.talking&&poseDue(time,prev,seed,X,Z,px,pz,players)){if(!wheels)stepNpc(actor,time,offset);else if(!actor.userData.unseen)roll(actor,actor,wheels.type,speed,time)}
           })
           // Every other walker shares its pavement with an animal closer to the walls.
-          if(walk&&seed%2===0){
+          if(walk&&seed%2===0&&!wheels){
             const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
             let trail=null,known=-1,lift=0
             pet.visible=false

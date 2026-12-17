@@ -11,7 +11,7 @@ test('cars, SUVs, estates and vans seat three passengers, the sports car, motorb
     const {seats}=layouts[type],{r,length}=vehicles[type]
     // Seats stay within the body, the front passenger first, and no two share a spot.
     for(const [x,z] of seats)assert.ok(Math.abs(x)<r&&Math.abs(z)<length+r)
-    assert.ok(seats[0][1]<=Math.min(...seats.map(s=>s[1])))
+    if(seats.length)assert.ok(seats[0][1]<=Math.min(...seats.map(s=>s[1])))
     assert.equal(new Set(seats.map(String)).size,seats.length)
   }
 })

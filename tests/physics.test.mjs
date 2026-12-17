@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {boards} from '../public/cycle-rules.js'
 import assert from 'node:assert/strict'
 import {T,person,vehicle,pedestrian} from '../public/art.js'
 import {contact} from '../public/motion.js'
@@ -13,7 +14,7 @@ test('all vehicle models can be parked and approach a thin wall without crossing
     assert.equal(validState('city',{'ride:a':{...state,wear:4}}),false)
     if(ride!=='Bolt'){ // Bolt's canvas sign is tested in the browser.
       const model=vehicle(new T.Group(),ride)
-      assert.ok(new T.Box3().setFromObject(model).getSize(new T.Vector3()).z>1)
+      assert.ok(new T.Box3().setFromObject(model).getSize(new T.Vector3()).z>(boards(ride)?.8:1))
     }
     const p={ride,x:0,y:0,z:0,a:0}
     let hit=0

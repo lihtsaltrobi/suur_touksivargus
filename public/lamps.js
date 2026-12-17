@@ -41,6 +41,8 @@ const kindOf=(type,police)=>police?type==='Van'?'PatrolVan':'Patrol':type
 export function* driven(){
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
     yield {id:c.id,type:c.type,o:c.actor,pos:c.actor.position,kind:kindOf(c.type,c.police),speed:c.speed,wear:0}
+  for(const t of town.tiles.values())for(const o of t.walkers)if(o.mount&&o.actor.visible&&!o.actor.userData.unseen) // B1393
+    yield {id:o.id,type:o.mount.type,o:o.actor,pos:o.actor.position,kind:o.mount.type,speed:o.mount.speed,wear:0}
   for(const [id,o] of G.actors){
     const q=id==='me'?p:w.others.find(q=>q.id===id)
     if(q?.ride&&q.room==='city'&&spots[q.ride])yield {id,type:q.ride,o:o.bike||o,pos:o.position,kind:kindOf(q.ride,q.patrol),speed:q.speed||0,wear:q.wear||0,me:id==='me',player:true}
@@ -83,6 +85,7 @@ onFrame(505,dt=>{
     const seen=new Map()
     for(const [d,v] of list){
       const s=states.get(v.id)||fresh();seen.set(v.id,s)
+      if(spots[v.kind].dark)continue
       const on=brake(s,v.speed,dt),g=glow(night,on,v.wear),{front:f,rear:r}=spots[v.kind],h=v.half||0
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)
       const sides=f[0]?[1,-1]:[1],small=f[0]?1:.75

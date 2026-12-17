@@ -106,7 +106,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
   document.body.append(bubble,menu)
   const memory=new Map(),grudges=new Map(),held=new Map(),v=camera.position.clone()
   let clock=0,scan=0,near=null,chat=null,shown=null,ended=''
-  const walkers=()=>{const all=[];for(const t of town.tiles.values())all.push(...t.walkers);return all}
+  const walkers=()=>{const all=[];for(const t of town.tiles.values())all.push(...t.walkers.filter(o=>!o.mount));return all} // B1393: nobody talks from a bicycle
   const find=id=>{for(const t of town.tiles.values())for(const o of t.walkers)if(o.id===id)return o}
   const gap=q=>Math.hypot(q.x-p.x,q.z-p.z)
   function nearest(){

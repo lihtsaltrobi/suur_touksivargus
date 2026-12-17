@@ -5,6 +5,7 @@ import {leaveDiamond} from './world.mjs'
 import {validBench} from '../../public/bench-rules.js'
 import {appearance} from '../../public/appearance.js'
 import {vehicles} from '../../public/motion.js'
+import {leans} from '../../public/cycle-rules.js'
 import {wheelSpots,validTyres} from '../../public/tyres.js'
 import {validAct} from '../../public/fists.js'
 import {validColor,playerName,validRep,petOf,droneOf,validBus,standOf} from '../state.mjs'
@@ -39,7 +40,7 @@ export const presence={
     Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:'',
       health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
       color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
-      lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
+      lean:leans(ride)&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
       swimming:r==='city'&&!ride&&!!m.pos.swimming,
       bench:r==='city'&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
       wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear

@@ -13,6 +13,10 @@ export const spots={
   Timber:{front:[.93,.9,-4.68],rear:[1.02,.86,4.62]},
   Dozer:{front:[.55,2.78,-.6],rear:[.5,2.78,1.35]},
   Moto:{front:[0,1.012,-.85],rear:[0,.831,.9]},
+  // A bicycle has lamps, a one-wheeled board light bars; dark: a skateboard has none.
+  Bike:{front:[0,.9,-.5],rear:[0,.72,.8]},
+  Solo:{front:[0,.19,-.47],rear:[0,.19,.47]},
+  Skate:{front:[0,.13,-.42],rear:[0,.13,.42],dark:true},
   Bolt:{front:[0,1.373,-.58],rear:[0,.3,.76]},
   // Buses, trams and the coach, whose ends are separate sections.
   bus:{front:[.855,.887,-6.09],rear:[.952,.97,6.07]},

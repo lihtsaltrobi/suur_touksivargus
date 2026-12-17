@@ -14,6 +14,7 @@ import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
 import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
+import {leans} from './cycle-rules.js'
 import {cabin,toWorld} from './buswalk-rules.js'
 import {feet} from './foot-clock.js'
 import {track,remote} from './interp.js'
@@ -58,7 +59,7 @@ export function syncActors(dt){
       const before=o
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
-      if(q.ride==='Moto')o.bike=group(o)
+      if(leans(q.ride))o.bike=group(o)
       if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres)
       if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle))
       if(!enclosed(q.ride)){

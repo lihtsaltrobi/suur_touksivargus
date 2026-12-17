@@ -24,6 +24,7 @@ function open(s){
   mesh.parent.add(s.hold)
 }
 function close(s){
+  delete s.o.userData.turned
   if(!s.mesh)return
   s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold.removeFromParent();s.mesh=null
 }
@@ -46,6 +47,7 @@ function move(id,v,o,dt,range,steer=true){
     else{
       // Forwards (-z) the top of the wheel goes forwards: a negative turn about x.
       q.angle=(q.angle-roll(s.moved,q.radius,q.gap))%(2*Math.PI)
+      if(q.tell)o.userData.turned=q.angle // B1393: the rider's feet go with the cranks
       q.fast=blurred(s.pace,q.radius,q.gap,q.fast);q.m.geometry=q.fast?q.blur:q.geometry
       own.setFromEuler(e.set(q.angle,steer&&q.front?s.turn:0,0,'YXZ'));e.order='XYZ'
     }
