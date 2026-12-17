@@ -26,6 +26,7 @@ test('bus and coach offer only the actions available in the current seat',()=>{
   assert.ok(codes({bus,action}).includes('KeyC'))
   assert.equal(choices({bus,action}).at(-1).label,'Jää peale')
   assert.deepEqual(codes({bus,standing:true,action:{label:'Istu'}}),['local'])
+  assert.deepEqual(codes({bus,standing:true,action:{label:'Võta kohv · tasuta',sole:true}}),['local']) // B1408
   bus.next=2
   assert.deepEqual(codes({bus,action,standing:true}),['KeyG','local'])
 })

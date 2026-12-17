@@ -9,7 +9,7 @@ import {house,canopy,ground,bays,coachBay,top,eaves,walls,within} from './bussta
 import {post,slab,setExtras,toWorld} from './props-rules.js'
 import {seat,setBenches} from './bench-rules.js'
 import {departuresAt} from './transit.js'
-import {realTime,operator} from './coach-rules.js'
+import {realTime,operator,isCoach} from './coach-rules.js'
 import {clearings,solid} from './city.js'
 import {onFrame,onUi,testApi,p,town,outside} from './game.js'
 
@@ -175,29 +175,30 @@ function bench(g,x,z,a,y,extras,seats){
   for(const u of [-.8,.8])box(b,0x2a2d31,u,.22,0,.08,.44,.4)
   extras.push(slab(x,z,1.9,.5,y+.5,a));seats.push(seat(x,z,a,0,.02,y+.49,1.9,Math.PI))
 }
-// The departures board by the door on the platform: the coaches (Kiirtigu from bay 9, B1404 Rannakajakas
-// from bay 8) from the timetable they really keep, in wall-clock time, and the bay.
+// The departures board by the door on the platform: the coaches (B1406: six lines from bays 4–9) from the
+// timetable they really keep, in wall-clock time, and the bay.
+const rows=6
 let screen=null
-const boardCanvas=document.createElement('canvas');boardCanvas.width=512;boardCanvas.height=288
+const boardCanvas=document.createElement('canvas');boardCanvas.width=640;boardCanvas.height=360
 const boardMap=new T.CanvasTexture(boardCanvas);boardMap.colorSpace=T.SRGBColorSpace;boardMap.anisotropy=4
 function departures(){
   const r=town.transit?.network?.routes,b=bays.find(q=>q.n===coachBay)
   if(!r||!town.transit.clock)return []
   const now=town.transit.clock()
-  return departuresAt(r,b.x+b.dx*8,b.z+b.dz*8,now,4,30).filter(d=>d.mode===8).map(d=>({
+  return departuresAt(r.filter(isCoach),b.x+b.dx*8,b.z+b.dz*8,now,rows,60).map(d=>({
     time:realTime(d.leaves),to:d.to.toUpperCase(),bay:operator(d).bay,line:operator(d).company}))
 }
 function drawBoard(list){
   const c=boardCanvas.getContext('2d'),W=boardCanvas.width
-  c.fillStyle='#0d0f12';c.fillRect(0,0,W,288)
+  c.fillStyle='#0d0f12';c.fillRect(0,0,W,360)
   c.fillStyle='#f2601b';c.fillRect(0,0,W,52)
   c.fillStyle='#fff';c.font='900 30px DM, Arial';c.textBaseline='middle';c.fillText('VÄLJUMISED',18,27)
   c.font='700 20px DM, Arial';c.textAlign='right';c.fillText('PERROON',W-16,28);c.textAlign='left'
   c.font='800 28px DM, Arial'
-  list.slice(0,4).forEach((d,i)=>{
-    const y=86+i*52
+  list.slice(0,rows).forEach((d,i)=>{
+    const y=80+i*49
     c.fillStyle='#ffb347';c.fillText(d.time,18,y)
-    c.fillStyle='#f4f4f0';c.fillText(d.to+' · '+d.line,118,y,300)
+    c.fillStyle='#f4f4f0';c.fillText(d.to+' · '+d.line,118,y,430)
     c.fillStyle='#ff7a2a';c.textAlign='right';c.fillText(String(d.bay),W-28,y);c.textAlign='left'
   })
   if(!list.length){c.fillStyle='#8c9196';c.fillText('Ootame sõiduplaani…',18,110)}

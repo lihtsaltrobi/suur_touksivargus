@@ -9,7 +9,7 @@ function seats(c){
   for(let s=0;s<c.n;s++){
     const at=s*(c.L+gap)
     for(let z=c.rows[0];z<=c.rows[1]+1e-6;z+=c.pitch)for(const side of [-1,1]){
-      if(side>0&&c.doors.some(d=>Math.abs(d-z)<.8))continue
+      if(side>0&&(c.doors.some(d=>Math.abs(d-z)<.8)||c.bar&&Math.abs(c.bar.z-z)<c.bar.hz))continue
       for(const k of [0,1])out.push({x:side*(c.aisle+w*(k+.5)),z:at+z,hx:w/2,hz:.24})
     }
     // A back bench of five across the last section's rear wall.
@@ -21,10 +21,10 @@ function make(o){
   const c={r:.2,...o}
   c.seats=seats(c)
   // What the feet bump into: seats and the driver's cab.
-  c.blocks=[...c.seats,...c.cab?[c.cab]:[]]
+  c.blocks=[...c.seats,...c.cab?[c.cab]:[],...c.bar?[c.bar]:[]]
   c.end=(c.n-1)*(c.L+gap)+c.L/2
   // The inner walls, for the camera.
-  c.walls={x:c.half+.02,front:-c.L/2+.25,back:c.end-.25,top:c.ceil-.12}
+  c.walls={x:c.half+.02,front:-c.L/2+.25,back:c.rear??c.end-.25,top:c.ceil-.12}
   return c
 }
 const bus={L:12,n:1,floor:.35,ceil:2.75,half:1.18,aisle:.42,doors:[-4.61,0,4.61],rows:[-3.4,4.3],pitch:.85,bench:5.5,
@@ -33,9 +33,11 @@ export const cabins={
   1:make(bus),2:make(bus),
   4:make({L:9.6,n:3,floor:.35,ceil:2.75,half:1.18,aisle:.42,doors:[-3.56,0,3.56],rows:[-2.45,2.65],pitch:.85,bench:4.25,
     front:-3.5,back:2*10+4.2,cab:{x:0,z:-4.4,hx:1.2,hz:.6}}),
-  // Kiirtigu (coach-art.js): seats two by two from z -4.5 every .86 m, the floor over the hold.
-  8:make({L:13.6,n:1,floor:1.3,ceil:3.21,half:1.07,aisle:.21,doors:[-5.55],rows:[-4.5,5.9],pitch:.86,
-    front:-5.7,back:6.3,r:.15,cab:{x:-.6,z:-6.3,hx:.62,hz:.5}}),
+  // The coaches (coach-cabin.js): seats two by two from z -4.5 every .86 m, the floor over the hold. B1408: bar is the
+  // counter with the free coffee machine, half way along on the right. ceil, shelf and rear keep the camera at eye
+  // height, below the lockers over the seats (shelf over the floor) and off the back wall.
+  8:make({L:13.6,n:1,floor:1.3,ceil:3.2,shelf:1.55,rear:6.3,half:1.07,aisle:.21,doors:[-5.55],rows:[-4.5,5.9],pitch:.86,
+    front:-5.7,back:6.3,r:.15,cab:{x:-.66,z:-5.98,hx:.55,hz:.82},bar:{x:.66,z:1.09,hx:.41,hz:.76}}),
   // B1438: the Vikerrong trains, bays of seats in every car (trainride-rules.js).
   16:trainCabin(16),32:trainCabin(32)
 }
@@ -102,8 +104,14 @@ export function eye(c,s,pitch=.126,back=1.7){
     else if(v<-1e-6)d=Math.min(d,(lo-p)/v)
   }
   d=Math.max(0,d)
-  const y=Math.max(.6,Math.min(top-c.floor,1.95+d*Math.tan(pitch)))
-  return {x:s.x+sn*d,y,z:s.z+cs*d,d}
+  const x=s.x+sn*d
+  let z=s.z+cs*d,cap=top-c.floor
+  // B1408: over the seats the lockers are above you, and turned to a side you look past your own shoulder.
+  if(c.shelf){
+    cap-=Math.max(0,Math.min(1,(Math.abs(x)-.2)/.35))*Math.max(0,cap-c.shelf)
+    z=Math.max(front,Math.min(end,z-sn*Math.abs(sn)*.45))
+  }
+  return {x,y:Math.max(.6,Math.min(cap,1.95+d*Math.tan(pitch))),z,d}
 }
 // A standing spot from a snapshot, clamped to the cabin of that kind; undefined if unusable.
 export function validStand(s,mode){

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {house,canopy,ground,bays,coachBay,within,walls,replaced} from '../public/busstation-rules.js'
 import {route} from '../public/transit.js'
+import {operator} from '../public/coach-rules.js'
 
 test('Tallinna bussijaam stands on its OSM outline with the roof on the yard side and bays 2–13',()=>{
   // The roof's west tip and a few corners reach a little past the mapped station ground; the rest lies on it.
@@ -25,6 +26,11 @@ test('the Kiirtigu coach leaves from bay 9 and comes back to it',()=>{
   const [,,parnu,home]=coach.routes.map(route),b8=bays.find(q=>q.n===8)
   assert.ok(Math.hypot(parnu.line[0][0]-b8.x,parnu.line[0][1]-b8.z)<4)
   assert.ok(Math.hypot(home.line.at(-1)[0]-b8.x,home.line.at(-1)[1]-b8.z)<4)
+  // B1406: Narva from 7, Haapsalu from 6, Rakvere from 5 and Viljandi from 4.
+  for(const r of coach.routes.map(route)){
+    const b=bays.find(q=>q.n===operator(r).bay),[x,z]=r.names[0]==='Tallinna bussijaam'?r.line[0]:r.line.at(-1)
+    assert.ok(Math.hypot(x-b.x,z-b.z)<4,r.ref+' bay '+b.n)
+  }
   // No pole shelter of its own at the bay: the platform roof is the shelter.
   assert.ok(coach.stops.filter(s=>s[2]==='Tallinna bussijaam').every(s=>s[4]===0))
 })

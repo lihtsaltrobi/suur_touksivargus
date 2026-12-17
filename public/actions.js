@@ -9,7 +9,8 @@ export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,p
   const rows=[]
   const add=(code,label)=>rows.push({code,label})
   if(bus){
-    if(standing&&a?.label==='Istu')return [{code:'local',label:a.label}]
+    // sole: what is right in front of you, such as the coffee machine of a coach (B1408), goes without the menu.
+    if(standing&&(a?.label==='Istu'||a?.sole))return [{code:'local',label:a.label}]
     if(bus.next<bus.r.stops.length){
       add('KeyK',bus.dest==null?'Kiirkeri peatusse…':'Kiirkeri · '+(bus.r.names?.[bus.dest]||'sihtpeatus'))
       add('KeyT','Vali sihtpeatus')

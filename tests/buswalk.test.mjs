@@ -62,3 +62,22 @@ test('the server clamps a standing spot to that kind of cabin',()=>{
   assert.equal(standOf(undefined,{x:0,z:1},[1]),undefined)
   assert.ok(standOf('2:5',{x:0,z:99},[1,1,4]).z>9)
 })
+// B1408: the counter with the coffee machine half way along the coach.
+test('in a coach the counter takes the place of two rows on the right and you can walk past and up to it',()=>{
+  const {bar}=coach
+  assert.ok(!coach.seats.some(s=>Math.abs(s.x-bar.x)<s.hx+bar.hx&&Math.abs(s.z-bar.z)<s.hz+bar.hz),'a seat in the counter')
+  assert.ok(coach.seats.length>=44)
+  // From the back to the front along the aisle without a stop.
+  let w={x:0,z:coach.back,a:0}
+  for(let i=0;i<200;i++)w=step(coach,w,1,0,1.5,.1)
+  assert.ok(w.z<coach.front+.1,JSON.stringify(w))
+  const at=clamp(coach,bar.x,bar.z);assert.ok(Math.abs(at.x)<.2&&free(coach,at.x,at.z))
+})
+test('in a coach the camera stays below the lockers over the seats and looks past your shoulder to the side',()=>{
+  for(const z of [coach.front,0,coach.back])for(let a=-3;a<3.1;a+=.3){
+    const e=eye(coach,{x:0,z,a},.3)
+    assert.ok(e.z<=coach.walls.back+1e-9&&e.z>=coach.walls.front-1e-9)
+    if(Math.abs(e.x)>.6)assert.ok(e.y<=coach.shelf+1e-9,'in the locker '+e.y)
+  }
+  assert.ok(eye(coach,{x:0,z:1,a:-Math.PI/2}).z>1.3)
+})

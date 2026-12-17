@@ -97,6 +97,7 @@ export const bindings=[
   {keys:['KeyG'],group:M,where:'Tõukside Liidu kontor',text:'Tee pilti.'},
   // E at one place: shown apart, under "E kohtades".
   {keys:['KeyE'],spot:true,where:'kohvikus, restoranis, pubis',text:'Vali leti ees liikudes, telli E-ga ja söö või joo F-iga.'},
+  {keys:['KeyE'],spot:true,where:'kaugbussi keskel',text:'Tasuta kohv: tõuse G-ga püsti, pöördu automaadi poole, E. Joo F-iga.'},
   {keys:['KeyE'],spot:true,where:'sinine koolimarker',text:'Viktoriin: viis õiget annab 10% kiirema jooksu.'},
   {keys:['KeyE'],spot:true,where:'kontori arvuti',text:'Programmeerimistöö: vali õige rida, käivita testid, anna pilet üle.'},
   {keys:['KeyE'],spot:true,where:'kontori külmik',text:'Poeskäik Toidupoodi Kupee tänaval.'},

@@ -293,6 +293,17 @@ export function munch(sip){
     }
   }catch{}
 }
+// B1408: a coffee machine: the pump hums, the coffee runs into the cup.
+export function pour(seconds=3){
+  if(!live())return
+  try{
+    const t=ctx.currentTime+.1,hum=ctx.createOscillator(),low=ctx.createGain(),src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),run=ctx.createGain()
+    const swell=(g,peak,at,end)=>{g.setValueAtTime(0,at);g.linearRampToValueAtTime(peak,at+.15);g.setValueAtTime(peak,end-.25);g.linearRampToValueAtTime(0,end)}
+    hum.type='triangle';hum.frequency.value=98;swell(low.gain,.1,t,t+seconds);hum.connect(low);low.connect(master);hum.start(t);hum.stop(t+seconds)
+    src.buffer=noise;src.loop=true;filter.type='bandpass';filter.Q.value=2.2;filter.frequency.setValueAtTime(700,t);filter.frequency.linearRampToValueAtTime(1500,t+seconds)
+    swell(run.gain,.13,t+.4,t+seconds);src.connect(filter);filter.connect(run);run.connect(master);src.start(t);src.stop(t+seconds)
+  }catch{}
+}
 // Called once a frame with the local player and whether they stand on a floor.
 export function update(dt,p,grounded){
   const moved=Math.hypot(p.x-last.x,p.z-last.z)||0

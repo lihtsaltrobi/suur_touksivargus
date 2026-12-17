@@ -1,12 +1,12 @@
 // B1039: the Kiirtigu ("speedy snail") intercity coach, a made-up company with its own livery:
 // aubergine body, lime stripe and a snail with speed lines. It faces -z, centred on the origin,
-// and has a cabin with seats, pillars and racks, so a passenger sees out through its windows.
+// with dark glass. B1408: what the passenger sees inside is coach-cabin.js, drawn in place of this shell.
 // B1404: the same coach in Rannakajakas colours (Tallinn–Pärnu, also made up): sea-blue body, sand stripe
-// and a gull over a wave. The line's ref picks the operator (coach-rules.js).
+// and a gull over a wave. B1406: four more, each with a picture of its own. The line's ref picks the operator (coach-rules.js).
 import {T,box,cyl,group,batch,ink} from './art.js'
 import {floor,operators} from './coach-rules.js'
 
-const L=13.6,glass=0x1b2735,cloth=0x2d3a6b,trim=0x55505e
+const L=13.6,glass=0x1b2735
 const hex=c=>'#'+c.toString(16).padStart(6,'0')
 function snail(ctx,x,y,s,flip){
   ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s)
@@ -33,11 +33,57 @@ function gull(ctx,x,y,s,flip){
   ctx.fillStyle='#f2c14e';ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(38,4);ctx.lineTo(24,8);ctx.fill()
   ctx.restore()
 }
+// The east wind: a rising sun and three curls of wind heading for the front.
+function wind(ctx,x,y,s,flip){
+  ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s);ctx.lineCap='round';ctx.lineJoin='round'
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(30,8,34,Math.PI,0);ctx.fill()
+  ctx.strokeStyle='#ffd166';ctx.lineWidth=7
+  for(let i=1;i<6;i++){const a=Math.PI+i*Math.PI/6;ctx.beginPath();ctx.moveTo(30+Math.cos(a)*44,8+Math.sin(a)*44);ctx.lineTo(30+Math.cos(a)*58,8+Math.sin(a)*58);ctx.stroke()}
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=9
+  for(const [u,v,w] of [[-80,22,110],[-62,40,120],[-40,58,78]]){ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(u+w,v);ctx.arc(u+w,v-9,9,Math.PI/2,-Math.PI*.9,true);ctx.stroke()}
+  ctx.restore()
+}
+// The White Lady in her castle window, the moon above.
+function lady(ctx,x,y,s,flip){
+  ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s);ctx.lineJoin='round'
+  const arch=r=>{ctx.beginPath();ctx.moveTo(-r,62);ctx.lineTo(-r,-14);ctx.quadraticCurveTo(-r,-52-r*.3,0,-66);ctx.quadraticCurveTo(r,-52-r*.3,r,-14);ctx.lineTo(r,62);ctx.closePath()}
+  ctx.fillStyle='#1b2348';arch(44);ctx.fill();ctx.strokeStyle='#c9d0ec';ctx.lineWidth=8;ctx.stroke()
+  ctx.fillStyle='#ffe9a8';ctx.beginPath();ctx.arc(20,-28,9,0,Math.PI*2);ctx.fill()
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(-4,-16,10,0,Math.PI*2);ctx.fill()
+  ctx.beginPath();ctx.moveTo(-10,-8);ctx.quadraticCurveTo(-18,24,-28,58);ctx.lineTo(24,58);ctx.quadraticCurveTo(8,22,2,-8);ctx.closePath();ctx.fill()
+  ctx.globalAlpha=.55;ctx.beginPath();ctx.moveTo(-12,-22);ctx.quadraticCurveTo(-34,10,-36,50);ctx.lineTo(-20,50);ctx.quadraticCurveTo(-18,8,-6,-24);ctx.fill()
+  ctx.restore()
+}
+// The aurochs of Rakvere: wide horns and a flash between them.
+function horns(ctx,x,y,s,flip){
+  ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s);ctx.lineCap='round';ctx.lineJoin='round'
+  ctx.strokeStyle='#f08a3c';ctx.lineWidth=13
+  for(const d of [-1,1]){ctx.beginPath();ctx.moveTo(d*22,2);ctx.bezierCurveTo(d*64,4,d*76,-24,d*58,-54);ctx.stroke()}
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(-30,-2);ctx.lineTo(30,-2);ctx.lineTo(20,40);ctx.quadraticCurveTo(0,66,-20,40);ctx.closePath();ctx.fill()
+  ctx.fillStyle='#1f4d36';for(const d of [-1,1]){ctx.beginPath();ctx.arc(d*13,16,4.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(d*6,44,3,0,Math.PI*2);ctx.fill()}
+  ctx.fillStyle='#ffd166';ctx.beginPath();ctx.moveTo(8,-66);ctx.lineTo(-14,-34);ctx.lineTo(-1,-34);ctx.lineTo(-9,-10);ctx.lineTo(16,-42);ctx.lineTo(3,-42);ctx.closePath();ctx.fill()
+  ctx.restore()
+}
+// A cart wheel rolling ahead with notes flying off it.
+function tunes(ctx,x,y,s,flip){
+  ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s);ctx.lineCap='round'
+  ctx.strokeStyle='#fff0c9';ctx.lineWidth=9;ctx.beginPath();ctx.arc(22,14,42,0,Math.PI*2);ctx.stroke();ctx.lineWidth=6
+  for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;ctx.beginPath();ctx.moveTo(22+Math.cos(a)*9,14+Math.sin(a)*9);ctx.lineTo(22+Math.cos(a)*38,14+Math.sin(a)*38);ctx.stroke()}
+  ctx.fillStyle='#fff0c9';ctx.beginPath();ctx.arc(22,14,11,0,Math.PI*2);ctx.fill()
+  ctx.fillStyle=ctx.strokeStyle='#ffffff'
+  for(const [u,v,k] of [[-52,22,1],[-84,-8,.85],[-40,-38,.8]]){
+    ctx.save();ctx.translate(u,v);ctx.scale(flip?-k:k,k);ctx.lineWidth=6
+    ctx.beginPath();ctx.ellipse(0,12,11,8,-.4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(9,9);ctx.lineTo(9,-24);ctx.quadraticCurveTo(22,-18,24,-6);ctx.stroke();ctx.restore()
+  }
+  ctx.restore()
+}
+const emblems={Kiirtigu:snail,Rannakajakas:gull,Idatuul:wind,'Valge Daam':lady,Sarvekiir:horns,Viisuratas:tunes}
+export const emblem=(ctx,o,x,y,s,flip=false)=>emblems[o.company](ctx,x,y,s,flip)
 function livery(g,side,o){
   const c=document.createElement('canvas');c.width=1024;c.height=160
   const ctx=c.getContext('2d'),flip=side<0
   // On the right side the front is to the viewer's right; on the left it is to their left.
-  ;(o.company==='Kiirtigu'?snail:gull)(ctx,flip?150:870,78,1,flip)
+  emblem(ctx,o,flip?150:870,78,1,flip)
   ctx.fillStyle='#ffffff';ctx.font='italic 900 '+(o.company.length>9?72:86)+'px DM, Arial';ctx.textBaseline='middle';ctx.textAlign=flip?'left':'right'
   ctx.fillText(o.company.toUpperCase(),flip?260:760,70,500)
   ctx.fillStyle=hex(o.stripe);ctx.font='700 30px DM, Arial'
@@ -57,7 +103,8 @@ function display(g,text,z,a){
   m.userData.own=true;m.position.set(0,3.1,z);m.rotation.y=a;g.add(m)
 }
 export function build(root,ref,to){
-  const o=operators[ref]||operators.KT,purple=o.body,lime=o.stripe,g=group(root),body=group(g)
+  // shell: all that is seen from outside, hidden while the camera is in the cabin (coach-inside.js).
+  const o=operators[ref]||operators.KT,purple=o.body,lime=o.stripe,g=group(root),shell=g.userData.shell=group(g),body=group(shell)
   // Shell: hull, glass band, roof, lime stripes, bumpers.
   box(body,purple,0,1.17,0,2.55,1.5,L)
   box(body,glass,0,2.6,0,2.54,1.32,L-.1)
@@ -81,30 +128,10 @@ export function build(root,ref,to){
     cyl(body,ink,d*1.08,.5,z,1,.32,1).rotation.z=Math.PI/2
     cyl(body,0x9aa0a8,d*1.25,.5,z,.5,.04,.5).rotation.z=Math.PI/2
   }
-  // Cabin: floor, sills, window pillars, ceiling with racks, the seats in pairs, dashboard.
-  box(body,0x3b3f48,0,floor-.02,0,2.4,.04,L-.6)
-  box(body,0xd9d6cc,0,3.21,.2,2.4,.04,L-1)
-  for(const d of [-1,1]){
-    box(body,trim,d*1.2,floor+.32,0,.06,.64,L-.6)
-    box(body,0x6b6870,d*1.03,3.06,.3,.32,.04,L-1.6)
-    box(body,0x8a8790,d*1.18,3.08,.3,.04,.22,L-1.6)
-    // Window pillars, inside and out, with the window seat (z -1) in the middle of a pane.
-    for(let z=-5.75;z<L/2-.5;z+=1.9){box(body,0x2a2830,d*1.21,2.6,z,.08,1.32,.1);box(body,purple,d*1.276,2.6,z,.02,1.32,.12)}
-    box(body,0x2a2830,d*1.15,2.3,-L/2+.15,.2,1.9,.2)
-  }
-  for(let z=-L/2+2.3;z<L/2-.6;z+=.86)for(const x of [-.86,-.42,.42,.86]){
-    box(body,cloth,x,floor+.45,z,.42,.12,.46)
-    box(body,cloth,x,floor+.8,z+.24,.42,.66,.1)
-    box(body,o.rest,x,floor+1.06,z+.25,.34,.12,.11)
-    box(body,0x23262e,x,floor+.2,z,.08,.4,.08)
-  }
-  box(body,0x23262e,0,floor+.55,-L/2+.55,2.3,.5,.7)
-  box(body,trim,0,2.25,L/2-.28,2.4,1.9,.06)
-  box(body,0x7c6a4a,-.6,floor+.1,-L/2+1.5,.55,.06,.9)
   batch(body)
-  for(const d of [-1,1])livery(g,d,o)
-  display(g,ref+'  '+to,-L/2-.06,Math.PI)
-  display(g,ref+'  '+to,L/2+.06,0)
+  for(const d of [-1,1])livery(shell,d,o)
+  display(shell,ref+'  '+to,-L/2-.06,Math.PI)
+  display(shell,ref+'  '+to,L/2+.06,0)
   return g
 }
 export const kind={name:'Kiirtigu',title:'coach',length:L,sections:1,side:1.75,floor,tag:2.1,build}

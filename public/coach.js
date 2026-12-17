@@ -43,12 +43,13 @@ onUi(463,()=>{
   const label='<kbd>C</kbd>'+(outside?'Istmelt':'Väljast')
   if(button.innerHTML!==label)button.innerHTML=label
 })
-// The lines on the big map and the country map: a band in the operator's colour (one direction each)
-// with its stops named when zoomed out.
+// The passenger's own line on the big map and the country map: a band in the operator's colour with its stops named
+// when zoomed out. B1408: only while you ride; before and after it the map shows no coach line.
 const css=c=>'#'+c.toString(16).padStart(6,'0')
 function map(c,X,Y,scale){
+  if(!riding())return
   c.save();c.lineJoin='round';c.lineCap='round'
-  for(const r of coaches().filter(r=>r.names[0]==='Tallinna bussijaam')){
+  for(const r of [G.passenger.r]){
     const o=operator(r)
     c.beginPath();for(const [u,v] of r.line)c.lineTo(X(u,v),Y(u,v))
     c.strokeStyle='#fff';c.lineWidth=6;c.stroke();c.strokeStyle=o.map;c.lineWidth=3.5;c.stroke()
