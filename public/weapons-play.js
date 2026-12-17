@@ -23,6 +23,7 @@ import {landed} from './hitfx.js'
 import {damage,placeBody} from './wounds.js'
 import {recharge} from './pop-rules.js'
 import {covered} from './cover-rules.js'
+import {hitPart,awayFrom} from './flinch-rules.js'
 const {keys,chases}=G
 
 // Holding the right button: zoom eases between 0 and 1, sight is the line under the crosshair.
@@ -65,7 +66,9 @@ export function castShot(targets,exact,turn,rise){
   const slope=(endY-p.y-1.25)/length
   const end=traceShot(p,dx,dz,G.aimSide,length,slope,G.walls,target)
   const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,end.x,end.y,end.z].map(n=>Math.round(n*100)/100)
-  return {target:end.hit?target:null,head,ray}
+  // B1046: where on the body it landed, for the flinch of someone who stays up.
+  const part=target?head?'head':hitPart(aim-target.y):null
+  return {target:end.hit?target:null,head,part,ray}
 }
 export function shoot(){
   if(!w.game&&w.fists)return
@@ -85,11 +88,11 @@ export function shoot(){
   const exact=steady(),either=()=>Math.random()*2-1,spread=strayNow(exact),cone=coneNow(exact)
   const turn=either()*spread,rise=either()*spread*.6,hits=new Map(),rays=[]
   for(let i=0;i<(g.pellets||1);i++){
-    const {target,head,ray}=castShot(targets,exact,turn+either()*cone,rise+either()*cone*.6)
+    const {target,head,part,ray}=castShot(targets,exact,turn+either()*cone,rise+either()*cone*.6)
     rays.push(ray)
     if(!target)continue
-    const hit=hits.get(target)||{n:0,head:false}
-    hit.n++;hit.head||=head;hits.set(target,hit)
+    const hit=hits.get(target)||{n:0,head:false,part}
+    hit.n++;hit.head||=head;if(part==='head'||hit.part==='leg')hit.part=part;hits.set(target,hit)
   }
   G.heat+=(heatUp(G.heat)-G.heat)*g.heat
   trace(rays,g.tone)
@@ -102,7 +105,7 @@ export function shoot(){
   for(const hit of rest)net.emit(hit)
   const jolt=recoil(exact)*g.kick
   G.pitch-=jolt;G.kicked+=jolt*.75
-  for(const [target,{n,head}] of hits)strike(target,head,hitDamage(index,n,head)/25)
+  for(const [target,{n,head,part}] of hits)strike(target,head,hitDamage(index,n,head)/25,part)
 }
 // B872: a bullet passing through a tyre flattens it. The first tyre along the
 // ray counts: another player's ride (that player's client owns its state), a
@@ -138,7 +141,7 @@ export function shootTyre(ray){
   toast('Tyre shot flat')
 }
 // What the shooter's own client does about a hit. Power 1 is one pistol bullet.
-export function strike(target,head,power){
+export function strike(target,head,power,part='body'){
   if(!w.game&&target.away)return toast(w.name(target.id)+' on eemal · talle ei saa viga teha')
   if(!w.game&&covered(target,net.now()))return toast(w.name(target.id)+' on kaitse all · '+Math.ceil((target.safe-net.now())/1000)+' s')
   landed(target,head)
@@ -149,11 +152,11 @@ export function strike(target,head,power){
   // runs that chase, and the next chase report shows the result to everyone.
   for(const [owner,mirror] of chases){
     const o=mirror.officers.find(o=>o.position===target)
-    if(o){net.emit({officerHit:{owner,id:o.userData.target.id,power}});toast('Hit · '+o.userData.label);return}
+    if(o){net.emit({officerHit:{owner,id:o.userData.target.id,power,part,from:[p.x,p.z]}});toast('Hit · '+o.userData.label);return}
   }
   const officer=allOfficers().find(o=>o.position===target)
-  if(officer)return hitOfficer(officer,true,null,power)
-  for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker)
+  if(officer)return hitOfficer(officer,true,null,power,part,p)
+  for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker,false,p)
 }
 export function makeArms(){
   share({thrown:grenades(outside,(x,z)=>floor(x,z),(x,y,z)=>G.walls.some(b=>b.h>y&&!(b.base>y)&&inside(b,x,z,.1)))})
@@ -192,7 +195,7 @@ export function blast([x,y,z],by){
     offend(crimes.explosion)
     for(const o of allOfficers()){const hurt=reach(o.position);if(hurt)hitOfficer(o,true,null,hurt/25)}
     for(const [owner,mirror] of chases)for(const o of mirror.officers){const hurt=reach(o.position);if(hurt)net.emit({officerHit:{owner,id:o.userData.target.id,power:hurt/25}})}
-    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker)
+    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker,false,at)
   }
   if(!hurtBy)return
   // Bodywork takes half of the blast and a dent.
@@ -200,9 +203,11 @@ export function blast([x,y,z],by){
   damage(enclosed(p.ride)?Math.ceil(hurtBy/2):hurtBy,own?null:by,'Granaat')
 }
 // A shot walker goes down where they stand: everyone gets the body and the
-// walker stays off the street for a while.
-export function shootWalker({actor,look,profile,id},quiet){
-  const q=actor.position,body={x:q.x,y:q.y,z:q.z,a:actor.rotation.y,look,profile},until=net.now()/1000+25
+// walker stays off the street for a while. B1046: with a shooter (or a blast) the
+// body falls away from it, and the fall's seed travels so everyone sees the same fall.
+export function shootWalker({actor,look,profile,id},quiet,from){
+  const q=actor.position,until=net.now()/1000+25
+  const body={x:q.x,y:q.y,z:q.z,a:from?awayFrom(from,q):actor.rotation.y,look,profile,since:net.now(),directed:!!from}
   placeBody(body);town.fell(id,until)
   net.emit({npc:{id,body,until}})
   if(!quiet)toast('Hit · Pedestrian')

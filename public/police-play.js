@@ -13,6 +13,7 @@ import {officerDown} from './officers.js'
 import {dismount} from './dismount.js'
 import {damage,placeBody} from './wounds.js'
 import {track,remote} from './interp.js'
+import {pose,apply,pace,awayFrom,LIMP} from './flinch-rules.js'
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -73,6 +74,9 @@ export function showChase(by,units,van,t){
       o.position.set(u.x,u.y,u.z);mirror.officers[i]=o
     }
     o.userData.target=u;follow(o,u,t)
+    const h=u.hit
+    if(Array.isArray(h)&&['head','body','leg'].includes(h[0])&&Number.isFinite(h[1])&&h[3]!==o.userData.flinch?.key)
+      o.userData.flinch={at:G.elapsed-Math.max(0,Math.min(LIMP,h[1])),part:h[0],side:h[2]<0?-1:1,key:h[3]}
   })
   if(van&&!mirror.van){
     const o=group(outside);vehicle(o,'Van',0x15171c)
@@ -91,7 +95,7 @@ export function tidyChases(dt){
     for(const o of mirror.officers){
       const u=o.userData.target
       place(o,u,f,dt)
-      if(u.down!=null)(o.userData.fall??=tumble())(o,u.down);else stepNpc(o,G.elapsed)
+      if(u.down!=null)(o.userData.fall??=tumble())(o,u.down);else{stepNpc(o,G.elapsed);flinching(o)}
     }
     if(mirror.van)place(mirror.van,mirror.van.userData.target,f,dt)
   }
@@ -102,7 +106,8 @@ let chaseReport=0,chaseSent=false
 export function reportChase(){
   if(G.elapsed<chaseReport||!net.online)return
   chaseReport=G.elapsed+.2
-  const units=[...G.officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?G.elapsed-o.userData.knock.at:undefined}))
+  const units=[...G.officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?G.elapsed-o.userData.knock.at:undefined,
+    hit:o.userData.flinch?[o.userData.flinch.part,G.elapsed-o.userData.flinch.at,o.userData.flinch.side,o.userData.flinch.key]:undefined}))
   const van=squadVan?{x:squadVan.van.position.x,y:squadVan.van.position.y,z:squadVan.van.position.z,a:squadVan.van.rotation.y,label:response(w.wanted).label}:null
   const active=units.length>0||!!van
   if(!active&&!chaseSent)return
@@ -112,10 +117,19 @@ export function reportChase(){
 export const allOfficers=()=>G.officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
 // One hit on an officer of this client's chase. An officer takes several
 // hits; the fallen one stays on the ground for a while.
-export function hitOfficer(hit,mine,knock,power=1){
+export function hitOfficer(hit,mine,knock,power=1,part=null,from=null){
   if(!hit)return
   hit.userData.hp-=power
   if(hit.userData.hp>0){
+    // B1046: a bullet that does not drop them makes them flinch by where it landed and
+    // knocks them back a step; a leg hit leaves a limp.
+    if(knock==null&&part){
+      hit.userData.flinch={at:G.elapsed,part,side:++flinchSerial%2?1:-1,key:flinchSerial}
+      if(from&&part!=='leg'){
+        const end=slide({x:hit.position.x,y:hit.position.y,z:hit.position.z},Math.atan2(hit.position.x-from.x,hit.position.z-from.z),.3,G.walls)
+        hit.position.x=end.x;hit.position.z=end.z
+      }
+    }
     // Run over, the officer is thrown a little and lies down before getting up.
     if(knock!=null){
       const end=slide({x:hit.position.x,y:hit.position.y,z:hit.position.z},knock,2.2,G.walls)
@@ -125,13 +139,23 @@ export function hitOfficer(hit,mine,knock,power=1){
     if(mine)toast('Hit · '+hit.userData.label+' '+Math.ceil(hit.userData.hp)+'/'+hit.userData.lives)
     return
   }
-  const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3}
+  const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:from?awayFrom(from,q):hit.rotation.y,look:3,since:net.now(),directed:!!from}
   placeBody(body);net.emit({body});officerDown(hit)
   dispose(hit);G.officers=G.officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
   if(mine){stats.money+=3;deed('officer')}
   if(!G.officers.length)policeReturn=G.elapsed+6
 }
-let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0
+let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0,flinchSerial=0
+// B1046: the flinch on top of the walk cycle, and how much of their pace it leaves them.
+// Call it after the step cycle (stepNpc) has set the joints for this frame.
+function flinching(o){
+  const f=o.userData.flinch
+  if(!f)return
+  const age=G.elapsed-f.at
+  if(age>LIMP){o.userData.flinch=null;return}
+  apply(o,pose(f.part,age,f.side))
+}
+const flinchPace=o=>o.userData.flinch?pace(o.userData.flinch.part,G.elapsed-o.userData.flinch.at):1
 // After a chase the officers calm down and walk back to the station and the
 // squad van drives there. They vanish at the station or once out of sight.
 let leaving=[]
@@ -148,7 +172,7 @@ export function walkHome(dt){
     o.userData.knock=null
     o.rotation.y=a
     approach(q,a,Math.min(left,dt*speed),G.walls);q.y=floor(q.x,q.z)+(walk?.1:.08)
-    if(walk)stepNpc(o,G.elapsed)
+    if(walk){stepNpc(o,G.elapsed);flinching(o)}
     if(left>2.5&&distance(q)<90)return true
     dispose(o);return false
   })
@@ -282,9 +306,9 @@ export function police(dt){
     }
     const q=o.position,a=Math.atan2(q.x-p.x,q.z-p.z)
     o.rotation.y=a
-    const step=Math.min(distance(q),dt*(o.userData.speed+w.wanted*.05))
+    const step=Math.min(distance(q),dt*(o.userData.speed+w.wanted*.05)*flinchPace(o))
     approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
-    stepNpc(o,G.elapsed)
+    stepNpc(o,G.elapsed);flinching(o)
     if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,G.walls))reach=true
   }
   // In a car the officers only get hits in; on a bike or scooter they pull the rider off.
@@ -297,7 +321,8 @@ export function police(dt){
 }
 // Other players' chase reports, and their hits on this client's officers through its mirrors.
 onEvent(160,(e,by)=>{if(Array.isArray(e.police))showChase(by,e.police,e.van,e.t)})
-onEvent(170,e=>{if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)))})
+onEvent(170,e=>{if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)),
+  ['head','body','leg'].includes(e.officerHit.part)?e.officerHit.part:null,Array.isArray(e.officerHit.from)&&e.officerHit.from.every(Number.isFinite)?{x:e.officerHit.from[0],z:e.officerHit.from[1]}:null)})
 onFrame(400,dt=>police(dt))
 onFrame(410,dt=>tidyChases(dt))
 onFrame(430,()=>reportChase())
