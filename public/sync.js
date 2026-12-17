@@ -15,6 +15,7 @@ import {skiing} from './ski.js'
 import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
 import {cabin,toWorld} from './buswalk-rules.js'
+import {feet} from './foot-clock.js'
 import {track,remote} from './interp.js'
 import {rank} from './stats-rules.js'
 
@@ -78,7 +79,7 @@ export function syncActors(dt){
     }
     if(o.bar)updateBar(o,q.health??100)
     if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
-    const at=q===p?null:smoothed(q),a=at?at.a:q.a
+    const at=q===p?feet.pose(p):smoothed(q),a=at?at.a:q.a
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:a
     if(q.bench&&!q.aim&&!q.moving&&!falling)o.rotation.y=q.bench // B1077: the back stays against the bench
     if(at)o.position.set(at.x,at.y,at.z)
@@ -108,7 +109,7 @@ export function syncActors(dt){
           arms[i].rotation.x=.5
         }
       }
-      if(q.jump&&!o.act)jumpPose(o.body,q,net.clock()-(at?tracks.get(q.id).behind:0))
+      if(q.jump&&!o.act)jumpPose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0))
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
       hinge(o.body.userData.joints.body)
       buckler(o.body,q.act?.k==='block'&&!q.ride)

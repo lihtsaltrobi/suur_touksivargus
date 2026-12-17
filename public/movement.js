@@ -4,7 +4,7 @@ import {inside,solid} from './city.js'
 import {ceiling} from './office-rules.js'
 import {moveSpeed} from './boost.js'
 import {contact,step} from './motion.js'
-import {footClock} from './foot-clock.js'
+import {feet} from './foot-clock.js'
 import {nearby} from './shoulder.js'
 import {tumble,slide,stride} from './physics.js'
 import {zoomed} from './aim.js'
@@ -91,7 +91,6 @@ export function contacts(){
     if(impact){receiveContact({id:net.id,at:now,x:p.x,z:p.z,...impact});return}
   }
 }
-const feet=footClock()
 export function move(dt){
   const wasClimbing=p.climb
   if(p.jump&&(p.climb||p.ride||p.swimming||p.seat||G.passenger||G.heli||G.boat||down()||net.clock()-p.jump>3000||p.landed&&net.clock()-p.landed>400)){
@@ -136,7 +135,8 @@ export function move(dt){
   const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.pace??1)
   const amount=stick?Math.max(.35,pad.amount):1
   const [ahead,across]=stride(forward,side)
-  const count=walking?feet.ticks(dt,!ui.modal&&keys.taps.size>0):1
+  const tap=!ui.modal&&keys.taps.size>0
+  const count=walking?feet.ticks(dt,tap):1
   if(!count){p.climb=wasClimbing;return}
   // A 75 ms frame covers under two metres even with a wall kick.
   // Leave room for the probe and the final step onto a roof.
@@ -144,12 +144,14 @@ export function move(dt){
   const cars=p.ride||!(ahead||across||G.kick)?[]:vehicleSolids()
   const jump=key('Space')
   for(let i=0;i<count;i++){
+    if(walking&&i===count-1)feet.before(p)
     if(walking)p.a+=arrow*step*2
     if(i)p.swimming=town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
     p.climb=false
     const speed=(p.swimming?2.7:pace)*amount
     advance(walking?step:dt,ahead,across,speed,jump,walls,cars,walking?p.swimming:water)
-    if(p.fall&&net.now()-p.fall<1650)break
+    if(p.fall&&net.now()-p.fall<1650){feet.reset();break}
+    if(walking&&i===count-1)feet.after(p,tap)
   }
 }
 function advance(dt,ahead,across,speed,jump,walls,cars,water){

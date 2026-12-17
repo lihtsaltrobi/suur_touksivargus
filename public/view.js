@@ -1,5 +1,6 @@
 // The sky, the daylight and the third-person camera behind the player.
 import {T,orb,group,batch,white} from './art.js'
+import {feet} from './foot-clock.js'
 import {inside,solid} from './city.js'
 import {ceiling} from './office-rules.js'
 import {enclosed} from './physics.js'
@@ -99,7 +100,8 @@ export function view(minutes,dt){
   // B943: out of the ride the player faces where they looked, so the camera stays put behind them.
   if(rode.on&&!riding&&!p.ride){p.a=rode.yaw;G.vehicleLook=0;rode.e=1}
   rode.on=riding;rode.e=riding?0:settle(rode.e,dt)
-  const yaw=p.a+(kind||riding?G.vehicleLook:0)
+  const at=feet.pose(p)
+  const yaw=at.a+(kind||riding?G.vehicleLook:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   G.zoom+=((aiming()?1:0)-G.zoom)*(1-Math.exp(-dt*12))
   if(G.zoom<.001)G.zoom=0
@@ -108,26 +110,26 @@ export function view(minutes,dt){
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
-  let height=p.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)
-  if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-p.y}
-  else if(rode.e){d=blend(d,rode.d,rode.e);height=blend(height,p.y+rode.h,rode.e)}
+  let height=at.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)
+  if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-at.y}
+  else if(rode.e){d=blend(d,rode.d,rode.e);height=blend(height,at.y+rode.h,rode.e)}
   // On foot the character stands on the left third and the crosshair stays clear.
   // A wall on the right holds the camera in at once. It eases back out.
   const full=G.passenger||enclosed(kind)?0:kind?.135:frameShoulder(camera.fov,camera.aspect)
   shoulder+=(full-shoulder)*(1-Math.exp(-dt*6))
   // B1385: only the walls the camera could meet on its way out, not every house in nine tiles at each step.
-  const close=nearby(G.walls,p.x,p.z,d*1.1+.5)
-  shoulder=Math.min(shoulder,measureRoom(p,yaw,shoulder*d,height,close)/d)
+  const close=nearby(G.walls,at.x,at.z,d*1.1+.5)
+  shoulder=Math.min(shoulder,measureRoom(at,yaw,shoulder*d,height,close)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   for(let u=.25;u<d;u+=.16){
-    if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16)&&roof(b,p.x+vx*u,p.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
+    if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,at.x+vx*u,at.z+vz*u,.16)&&roof(b,at.x+vx*u,at.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
   }
-  let y=Math.max(p.y+.44,height+d*Math.tan(G.pitch))
+  let y=Math.max(at.y+.44,height+d*Math.tan(G.pitch))
   // A passenger looking up from a hillside street keeps the camera above the ground.
-  if(riding)y=Math.max(y,floor(p.x+vx*d,p.z+vz*d)+.5)
-  const top=!w.game&&ceiling(p.y)
-  if(top&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,top.eye)
-  camera.position.set(p.x+vx*d,y,p.z+vz*d)
+  if(riding)y=Math.max(y,floor(at.x+vx*d,at.z+vz*d)+.5)
+  const top=!w.game&&ceiling(at.y)
+  if(top&&inside(solid(0,0,14,36,0,-Math.PI/4),at.x+vx*d,at.z+vz*d))y=Math.min(y,top.eye)
+  camera.position.set(at.x+vx*d,y,at.z+vz*d)
   camera.rotation.set(-G.pitch,yaw,0,'YXZ')
   if(copter.flying){copter.view(camera);d=2}
   if(G.shake>.01){
