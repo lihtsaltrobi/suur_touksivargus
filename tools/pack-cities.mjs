@@ -1,4 +1,4 @@
-// Usage: node tools/pack-cities.mjs areas.json
+// Usage: node tools/pack-cities.mjs areas.json [--belt]
 import {readFileSync,writeFileSync} from 'node:fs'
 import {deflateRawSync} from 'node:zlib'
 import {project} from '../public/projection.js'
@@ -51,6 +51,7 @@ for(const [key,t] of tiles){
   offset+=bytes.length
 }
 const base=new URL('../server/',import.meta.url)
-writeFileSync(new URL('cities.bin',base),Buffer.concat(chunks))
-writeFileSync(new URL('cities.json',base),JSON.stringify({source,index})+'\n')
+const name=process.argv.includes('--belt')?'belt':'cities'
+writeFileSync(new URL(name+'.bin',base),Buffer.concat(chunks))
+writeFileSync(new URL(name+'.json',base),JSON.stringify({source,index})+'\n')
 console.log(tiles.size+' tiles, '+offset+' bytes')

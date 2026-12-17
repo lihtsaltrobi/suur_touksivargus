@@ -2,10 +2,14 @@
 import sys, re, json, math
 from pathlib import Path
 import osmium as osm
+# The extra Tallinn belt overlaps the city archive by a kilometre at the seam.
+belt='--belt' in sys.argv
 stations={}
 for name,lon,lat in re.findall(r"\['([^']+)',([0-9.]+),([0-9.]+),[-0-9.]+\]",Path('public/rail.js').read_text(encoding='utf8')):
-    for i in range(-20,21):
-        for j in range(-20,21):
+    if belt and name!='Tallinn':continue
+    dx,dy=(42,22) if belt else (20,20)
+    for i in range(-dx,dx+1):
+        for j in range(-dy,dy+1):
             stations.setdefault((int(float(lon)*100)+i,int(float(lat)*100)+j),[]).append((name,float(lon),float(lat)))
 data={'source':'© OpenStreetMap contributors via Geofabrik Estonia, ODbL 1.0, '+sys.argv[3],'areas':{}}
 for w in osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(osm.filter.EntityFilter(osm.osm.WAY)).with_filter(osm.filter.KeyFilter('highway','building')):
@@ -15,17 +19,18 @@ for w in osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(o
     s=stations.get((int(x*100),int(y*100)))
     if not s:continue
     name,lon,lat=min(s,key=lambda t:(x-t[1])**2+4*(y-t[2])**2)
-    radius=11000 if name=='Tallinn' else 6600 if name in ('Tartu','Narva') else 4600 if name in ('Viljandi','Rakvere','Valga','Jõhvi','Põlva','Paldiski','Keila') else 3400
+    radius=20000 if belt else 11000 if name=='Tallinn' else 6600 if name in ('Tartu','Narva') else 4600 if name in ('Viljandi','Rakvere','Valga','Jõhvi','Põlva','Paldiski','Keila') else 3400
     def dist(node):return math.hypot((node.lon-lon)*57600,(node.lat-lat)*111000)
     if dist(w.nodes[0])>radius+2500 or not all(n.location.valid() for n in w.nodes):continue
     if not any(dist(n)<radius for n in w.nodes):continue
+    if belt and all(dist(n)<10000 for n in w.nodes):continue
     highway=w.tags.get('highway')
     out=data['areas'].setdefault(name,{'ways':[],'blocks':[]})
     points=[[round(n.lon,5),round(n.lat,5)] for n in w.nodes]
     if highway:
         if highway in ['proposed','construction','raceway']:continue
         width=2 if highway in ['cycleway','footway','steps','path','pedestrian','bridleway'] else 4 if highway in ['service','track','living_street'] else 5.5 if highway=='residential' else 7
-        passage=any(w.tags.get(k,'no')!='no' for k in ('tunnel','covered','indoor')) or w.tags.get('location')=='underground' or w.tags.get('layer','0').lstrip('-').isdigit() and int(w.tags.get('layer'))<0
+        passage=any(w.tags.get(k,'no')!='no' for k in ('tunnel','covered','indoor')) or w.tags.get('location')=='underground' or w.tags.get('layer','0').lstrip('-').isdigit() and int(w.tags.get('layer','0'))<0
         out['ways'].append([points,width,w.tags.get('name',''),w.tags.get('bridge','no')!='no',passage])
     elif len(points)>=4 and points[0]==points[-1] and w.tags.get('building') not in ('no','roof'):
         try:height=round(float(w.tags.get('height') or float(w.tags.get('building:levels','2'))*3.2),1)

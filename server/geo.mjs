@@ -38,19 +38,20 @@ for(const real of stationData.places){
 const stationTiles=new Map(Object.values(stationData.stations).map(s=>[s.tile,s]))
 const stationBlocks=stationData.blocks||{}
 const roads=seed.roads.map(r=>({line:r.line.map(project),width:7}))
-// Bucket short runs of rail by the tiles their segments touch. Include the
-// ballast margin at seams. Clients clip each run to the terrain grid.
-function bucket(tracks,line){
+// Bucket short runs by the cells their segments touch. Include a margin at
+// seams. Clients clip each run to the terrain grid.
+function bucket(cells,line,size=300,margin=2,wrap=run=>run){
   for(let k=0;k<line.length-1;k+=24){
     const run=line.slice(k,k+25),keys=new Set()
     for(let n=1;n<run.length;n++){
       const [x,z]=run[n-1],[u,v]=run[n]
-      for(let i=Math.round((Math.min(x,u)-2)/300);i<=Math.round((Math.max(x,u)+2)/300);i++)
-        for(let j=Math.round((Math.min(z,v)-2)/300);j<=Math.round((Math.max(z,v)+2)/300);j++)keys.add(i+','+j)
+      for(let i=Math.round((Math.min(x,u)-margin)/size);i<=Math.round((Math.max(x,u)+margin)/size);i++)
+        for(let j=Math.round((Math.min(z,v)-margin)/size);j<=Math.round((Math.max(z,v)+margin)/size);j++)keys.add(i+','+j)
     }
+    const value=wrap(run)
     for(const key of keys){
-      if(!tracks.has(key))tracks.set(key,[])
-      tracks.get(key).push(run)
+      if(!cells.has(key))cells.set(key,[])
+      cells.get(key).push(value)
     }
   }
 }
@@ -81,9 +82,18 @@ export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.st
 // Main roads, towns and outline of the whole country for the map (tools/pack-country.mjs), with the named places.
 const {query,...nation}=JSON.parse(gunzipSync(readFileSync(new URL('./country.json.gz',import.meta.url))))
 export const country=gzipSync(JSON.stringify({...nation,places:[...venues.values()].map(q=>[q.name,Math.round(q.x),Math.round(q.z)])}))
+// Rural fallback when there is no detailed tile. Index short stretches of
+// the national map in 3 km cells. Keep ferries out of the street network.
+const highways=new Map()
+for(const road of nation.roads){
+  if(road[0]===4)continue
+  bucket(highways,unpack(road.slice(4)),3000,160,line=>({line,width:7,oneway:!!road[1]}))
+}
 // Only the index stays in memory. Inflate one 300 m tile on demand.
 const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
 const cities=await open(new URL('./cities.bin',import.meta.url))
+const {index:beltIndex}=JSON.parse(readFileSync(new URL('./belt.json',import.meta.url)))
+const belt=await open(new URL('./belt.bin',import.meta.url))
 const vergeIndex=JSON.parse(readFileSync(new URL('./verges.json',import.meta.url)))
 const verges=await open(new URL('./verges.bin',import.meta.url))
 const addressIndex=JSON.parse(readFileSync(new URL('./addresses.json',import.meta.url)))
@@ -160,9 +170,15 @@ export async function data(type,i,j){
     return Math.max(u,s)>=x-r&&Math.min(u,s)<=x+r&&Math.max(v,t)>=z-r&&Math.min(v,t)<=z+r
   })
   if(type==='tile'){
-    const entry=index[i+','+j]
-    const tile=entry?await cityTile(entry):{ways:roads.filter(near).map(r=>({...r}))}
-    direct(widen(tile.ways))
+    const key=i+','+j
+    // Pick a single archive in the overlap, halfway through the 10–11 km band.
+    const extra=beltIndex[key]&&(!index[key]||Math.hypot(x,z)>=10500)
+    const entry=extra?beltIndex[key]:index[key]
+    const tile=entry?await cityTile(entry,extra?belt:cities):{ways:roads.filter(near).map(r=>({...r}))}
+    if(!entry&&!tile.ways.length){
+      const cell=highways.get(Math.round(i/10)+','+Math.round(j/10))
+      tile.ways=(cell||[]).filter(near).map(w=>({...w,line:w.line.slice()}))
+    }else direct(widen(tile.ways))
     tile.places=placeTiles.get(i+','+j)||[]
     const station=stationTiles.get(i+','+j)
     if(station)tile.station=station

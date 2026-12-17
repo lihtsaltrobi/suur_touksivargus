@@ -23,6 +23,15 @@ test('public server accepts two same-origin players and broadcasts shared positi
   assert.ok((await (await fetch(url+'/plugins')).json()).includes('arena'))
   assert.ok((await (await fetch(url+'/tile/0/0')).json()).ways.length)
 
+  // Detailed streets survive a failed live lookup at both sides of the old
+  // Tallinn boundary. An island tile uses the national roads without ferries.
+  for(const key of ['-30/20','-30/22','-24/32']){
+    const t=await (await fetch(url+'/tile/'+key)).json()
+    assert.ok(t.ways.some(w=>w.name==='Instituudi tee')&&t.blocks.length>0,key)
+  }
+  const island=await (await fetch(url+'/tile/-438/437')).json()
+  assert.ok(island.ways.some(w=>w.line.length>1&&w.width>=4))
+
   const connect=from=>{
     const socket=new WebSocket(url.replace('http:','ws:'),{origin:from})
     t.after(()=>socket.terminate())
