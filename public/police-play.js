@@ -1,3 +1,4 @@
+import {stepNpc} from './npc-motion.js'
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
 import {T,cyl,orb,group,person,vehicle,sign,dispose} from './art.js'
 import {inside,station} from './city.js'
@@ -90,7 +91,7 @@ export function tidyChases(dt){
     for(const o of mirror.officers){
       const u=o.userData.target
       place(o,u,f,dt)
-      if(u.down!=null)(o.userData.fall??=tumble())(o,u.down);else o.userData.animate(G.elapsed,true)
+      if(u.down!=null)(o.userData.fall??=tumble())(o,u.down);else stepNpc(o,G.elapsed)
     }
     if(mirror.van)place(mirror.van,mirror.van.userData.target,f,dt)
   }
@@ -145,8 +146,9 @@ export function walkHome(dt){
     const knock=o.userData.knock
     if(knock&&G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);return true}
     o.userData.knock=null
-    o.rotation.y=a;if(walk)o.userData.animate(G.elapsed,true)
+    o.rotation.y=a
     approach(q,a,Math.min(left,dt*speed),G.walls);q.y=floor(q.x,q.z)+(walk?.1:.08)
+    if(walk)stepNpc(o,G.elapsed)
     if(left>2.5&&distance(q)<90)return true
     dispose(o);return false
   })
@@ -279,9 +281,10 @@ export function police(dt){
       o.userData.knock=null
     }
     const q=o.position,a=Math.atan2(q.x-p.x,q.z-p.z)
-    o.rotation.y=a;o.userData.animate(G.elapsed,true)
+    o.rotation.y=a
     const step=Math.min(distance(q),dt*(o.userData.speed+w.wanted*.05))
     approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
+    stepNpc(o,G.elapsed)
     if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,G.walls))reach=true
   }
   // In a car the officers only get hits in; on a bike or scooter they pull the rider off.

@@ -1,3 +1,4 @@
+import {stepNpc} from './npc-motion.js'
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
 import {vergeDetails} from './verges.js'
 import {smoothWays} from './smooth-rules.js'
@@ -479,7 +480,7 @@ function roads(t,heightAt,stolen,fallen,walls){
             }
             seen=time
             actor.position.set(X,heightAt(X,Z)+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
-            if(walk)actor.userData.animate(((clock*speed+offset)%1.65)*2*Math.PI/(1.65*11),true,false,false)
+            if(walk&&!rec.talking)stepNpc(actor,time,offset)
           })
           // Every other walker shares its pavement with an animal closer to the walls.
           if(walk&&seed%2===0){

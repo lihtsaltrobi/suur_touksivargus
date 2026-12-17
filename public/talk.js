@@ -1,3 +1,4 @@
+import {stepNpc} from './npc-motion.js'
 // Street conversations with pedestrians. The rules at the top are pure so node tests can
 // import them. talker() wires them to the city, the camera and two small HUD elements.
 // Conversations are local: other players keep seeing the walker on its shared route.
@@ -203,7 +204,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
         a.position.set(q.x,town.height(q.x,q.z)+.08,q.z)
         h.angle=turn(h.angle,walking?q.heading+Math.PI:Math.atan2(q.x-(h.face||p).x,q.z-(h.face||p).z),dt*7)
         a.rotation.y=h.angle
-        a.userData.animate(walking?((t*(o.speed||1.5)+(o.offset||0))%1.65)*2*Math.PI/(1.65*11):clock,walking,false,false)
+        stepNpc(a,now,o.offset)
       }
       // Distances are checked against where the held walker is shown, not its shared route.
       if(chat){

@@ -11,8 +11,7 @@ export function wardrobe(seed){
     fit:[top,k%2?0:(seed*7)%12,bottom,1+(seed*5)%11,(seed>>1)%5,(seed*3)%12],bag:(seed*5>>1)%4,jewel:model?1+(seed>>1)%3:(seed>>1)%3&2}
 }
 
-// How a walker moves: a pace between a stroll and a brisk walk, and a build
-// that is a little wider or taller than the next person.
+// A regular jogger among the walkers. The same seed sets the pace for all clients.
 export function gait(seed){
-  return {speed:1.2+(seed%5)*.15,width:1+((seed%3)-1)*.05,height:1+((seed%4)-1.5)*.04}
+  return {speed:seed%13===7?3.15:1.2+(seed%5)*.15,width:1+((seed%3)-1)*.05,height:1+((seed%4)-1.5)*.04}
 }
