@@ -8,6 +8,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
+import * as named from './name-store.js'
 
 const store='saladus'
 let state=fresh(),owner,stall=null,hatch=null,marker=null,last=''
@@ -15,9 +16,9 @@ function load(){
   const name=p.name||''
   if(owner===name)return
   owner=name
-  try{state=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{state=fresh()}
+  state=named.load(store,name,revive,fresh)
 }
-function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+function save(){named.save(store,owner,state)}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry
 const say=(text,answers=[['Head aega',()=>{}]])=>{releaseMouse();last=text;return ui.choose(villem.name,text,answers)}
 

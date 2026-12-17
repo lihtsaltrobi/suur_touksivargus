@@ -13,6 +13,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {G,onPrompt,onFrame,onUi,onSetup,testApi,ask,p,w,ui,outside,distance,deed} from './game.js'
 import {releaseMouse} from './input.js'
+import * as named from './name-store.js'
 
 const store='siider',who=colleague.name.split(' ')[1]
 let state=fresh(),owner,skew=0,npc=null,jug=null
@@ -21,9 +22,9 @@ function load(){
   const name=p.name||''
   if(owner===name)return
   owner=name
-  try{state=revive(JSON.parse(localStorage.getItem(store)||'{}')[name],now())}catch{state=fresh()}
+  state=named.load(store,name,v=>revive(v,now()),fresh)
 }
-function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+function save(){named.save(store,owner,state)}
 const have=()=>amount('õunad')
 const step=()=>{load();return stepOf(state,have(),now())}
 const desk=local(colleague.u,colleague.v),flat=local(-5.3,7) // the KORTER door (plugins/home manifest)

@@ -11,6 +11,7 @@ import {onFrame,onPrompt,testApi,ask,p,w,G,stats,ui,net,town,outside,distance,fl
 import {releaseMouse} from './input.js'
 import {policy} from './policy.js'
 import {platforms,partyOf} from './election-rules.js'
+import * as named from './name-store.js'
 
 const store='libe-angerjas',near=400
 const names={party:['Mati','Kärt','Ülle','Sander','Piret','Rasmus'],pension:['Konsultant Kaido','Nõustaja Merle','Konsultant Tõnis','Nõustaja Ene']}
@@ -21,9 +22,9 @@ function load(){
   const name=p.name||''
   if(owner===name)return
   owner=name
-  try{state=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{state=fresh()}
+  state=named.load(store,name,revive,fresh)
 }
-function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+function save(){named.save(store,owner,state)}
 const day=()=>dayOf(net.now())
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!p.chill
 

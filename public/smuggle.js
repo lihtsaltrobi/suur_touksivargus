@@ -9,6 +9,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,G,stats,ui,net,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
+import * as named from './name-store.js'
 
 // Tamsalu joins the train menu, the map and the platform builder as one more stop. It lives here and
 // not in rail.js because the OSM station checks (B908) and rail tests cover the 18 bundled towns.
@@ -21,9 +22,9 @@ function load(){
   const name=p.name||''
   if(owner===name)return
   owner=name
-  try{state=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{state=fresh()}
+  state=named.load(store,name,revive,fresh)
 }
-function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+function save(){named.save(store,owner,state)}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry
 const now=()=>net.now()
 const show=(title,body,answers)=>{releaseMouse();last=typeof body==='string'?body:body.textContent;return ui.choose(title,body,answers)}

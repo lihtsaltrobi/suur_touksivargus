@@ -7,6 +7,7 @@ import {shelves} from './pantry.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,ui,outside,distance,floor} from './game.js'
+import * as named from './name-store.js'
 
 const store='varud'
 let state=fresh(),owner,root=null,shown=[]
@@ -14,11 +15,11 @@ function load(){
   const name=p.name||''
   if(owner===name)return
   owner=name;shown=[]
-  try{state=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{state=fresh()}
+  state=named.load(store,name,revive,fresh)
 }
 // B926: the logs from Metsatukk share these stores, so other modules read and save through here.
 export function varud(){load();return state}
-export function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+export function save(){named.save(store,owner,state)}
 const local=()=>({x:p.x-field.x,z:p.z-field.z})
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry
 const n=k=>state.have[k]||0

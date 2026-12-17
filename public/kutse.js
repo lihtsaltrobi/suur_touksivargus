@@ -15,6 +15,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {G,onFrame,onPrompt,onSetup,onUi,testApi,ask,p,w,ui,net,town,outside,distance,floor,down,phoneApp,deed} from './game.js'
 import {releaseMouse} from './input.js'
+import * as named from './name-store.js'
 
 const store='kutse',joined=Date.now()
 let state=K.fresh(),owner,skew=0,view=null,camp=null,el=null,shown=''
@@ -23,9 +24,9 @@ function load(){
   const name=p.name||''
   if(owner===name)return
   owner=name
-  try{state=K.revive(JSON.parse(localStorage.getItem(store)||'{}')[name],now())}catch{state=K.fresh()}
+  state=named.load(store,name,v=>K.revive(v,now()),K.fresh)
 }
-function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+function save(){named.save(store,owner,state)}
 const step=()=>{load();return K.stepOf(state)}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!down()&&!G.boat&&!G.heli
 const atCamp=()=>p.room==='city'&&distance(K.camp)<400

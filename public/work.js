@@ -11,6 +11,7 @@ import {terrain} from './streets.js'
 import {toast,mapMarks} from './hud.js'
 import {ping,blip} from './sound.js'
 import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor} from './game.js'
+import * as named from './name-store.js'
 
 const store='tood',office={x:6/Math.SQRT2,z:14/Math.SQRT2}
 let state=fresh(),owner,run=null,props=[],el=null,sig=''
@@ -20,11 +21,11 @@ function load(){
   const name=p.name||''
   if(owner===name)return
   owner=name
-  try{state=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{state=fresh()}
+  state=named.load(store,name,revive,fresh)
   for(const k in tiers)delete tiers[k]
   Object.assign(tiers,state.tiers)
 }
-function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=state;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+function save(){named.save(store,owner,state)}
 const ok=(x,z)=>!town.water?.(x,z)&&![...town.tiles.values()].some(t=>t.solids?.some(b=>inside(b,x,z,.8)))
 
 function purchase(id){
