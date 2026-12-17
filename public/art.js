@@ -141,13 +141,32 @@ export function pedestrian(g,look,profile={}){
   arms.forEach((arm,i)=>arm.add(forearms[i]))
   return actor
 }
+// The skirt pivots at the hips, independently of the torso. Read both legs
+// after any walking, seating, jump or fall pose, including on baked walkers.
+function dressSkirt(actor,[left,right],shins,color){
+  const skirt=group(actor),delta=new T.Vector3(),inv=new T.Quaternion()
+  skirt.name='dress-skirt'
+  form(skirt,color,[[-.405,.865,.689],[-.31,.766,.585],[-.15,.647,.447],[-.047,.58,.356]],12)
+  form(skirt,white,[[-.399,.871,.701],[-.372,.852,.682]],12)
+  skirt.updateMatrix=function(){
+    this.position.lerpVectors(left.position,right.position,.5)
+    this.quaternion.slerpQuaternions(left.quaternion,right.quaternion,.5)
+    // Flare in the direction of the stride. The legs share a 41.5 cm thigh.
+    inv.copy(this.quaternion).invert()
+    delta.set(0,-.415,0).applyQuaternion(left.quaternion).applyQuaternion(inv)
+    // Pull the hem above a bent knee instead of passing through the calf.
+    const tuck=Math.min(1,Math.max(Math.abs(shins[0].rotation.x),Math.abs(shins[1].rotation.x)))
+    this.scale.set(1+Math.abs(delta.x)*2.5,1-.225*tuck,1+Math.abs(delta.z)*2.6)
+    T.Group.prototype.updateMatrix.call(this)
+  }
+}
 export function person(g,look=0,profile={}){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
   const bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
   // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
-  const o=group(g),coat=kit?kit[1]:colors[look],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??look]
+  const o=group(g),coat=kit?kit[1]:colors[look%colors.length],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??(look%4)]
   o.scale.setScalar(.9)
   const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],trim=0x282639
   if(woman)o.scale.set(.93,.95,.97)
@@ -161,8 +180,9 @@ export function person(g,look=0,profile={}){
   const legs=[],arms=[],forearms=[],shins=[],body=group(o)
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0);legs.push(leg)
-    form(leg,thigh,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
-    if(bottom===0||suit){
+    if(dress)form(leg,topColor,[[-.42,.181,.18],[-.24,.218,.204],[-.04,.214,.22]])
+    else form(leg,thigh,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
+    if(!dress&&(bottom===0||suit)){
       const pocket=box(leg,suit?trim:0x474158,d*.115,-.24,.006,.062,.187,.18)
       pocket.rotation.z=d*.075
       box(leg,suit?topColor:trim,d*.124,-.18,.006,.063,.05,.19)
@@ -201,8 +221,8 @@ export function person(g,look=0,profile={}){
   const torso=(woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]])
     .map(([y,w,d])=>y>1.2?[y,w*bulk,d*(1+(bulk-1)*.7)]:[y,w,d])
   if(dress){
-    form(body,topColor,[[.47,.84,.66],[.6,.74,.58],[.8,.6,.43],...torso.slice(1)],10)
-    form(body,white,[[.45,.86,.68],[.48,.85,.67]],10)
+    form(body,topColor,[[.759,.58,.382],[.826,.637,.426],...torso.slice(1)],10)
+    dressSkirt(o,legs,shins,topColor)
   }else if(top===2)form(body,topColor,[[.9,.6,.4],...torso.slice(2)],10)
   else if(top===9){
     form(body,topColor,[[.36,.7,.56],[.6,.66,.5],...torso],10)
@@ -235,8 +255,9 @@ export function person(g,look=0,profile={}){
       const a=i*.5-1.5,pleat=box(body,dark(low),.33*Math.sin(a),.69,-.28*Math.cos(a),.02,.15,.02)
       pleat.rotation.y=a
     }
-  }else if(bottom===4)form(body,low,[[.1,.84,.7],[.4,.76,.62],[.7,.66,.5],[.96,.6,.43]],10)
-  if(dress||top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
+  }else if(bottom===4&&!dress)form(body,low,[[.1,.84,.7],[.4,.76,.62],[.7,.66,.5],[.96,.6,.43]],10)
+  if(dress)form(body,0x2b2433,[[.97,.643,.45],[1.032,.609,.425]],10)
+  else if(top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
   if(suit)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
   cyl(body,skin,0,1.58,0,.2,.19,.19)
   form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
