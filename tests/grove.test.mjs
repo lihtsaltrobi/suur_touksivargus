@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {T,batch,dispose} from '../public/art.js'
 import {grove} from '../public/grove.js'
 
-test('trees share one mesh per tile and preserve their terrain and collision positions',()=>{
+test('trees share one mesh per species per tile and preserve terrain and collision positions',()=>{
   const a=new T.Group(),b=new T.Group(),hits=[]
   const ground=(x,z)=>x-z
   grove(a,[],ground,()=>{})
@@ -25,4 +25,26 @@ test('trees share one mesh per tile and preserve their terrain and collision pos
   dispose(a)
   assert.equal(released,false)
   dispose(b)
+})
+
+test('street tree species depend on position, independent of tile order',()=>{
+  const points=Array.from({length:44},(_,x)=>[x,0])
+  function layout(trees){
+    const root=new T.Group(),species=new Map()
+    grove(root,trees,()=>0,()=>{})
+    assert.equal(root.children.length,3)
+    for(const mesh of root.children){
+      assert.ok(mesh.isInstancedMesh)
+      assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite))
+      const m=new T.Matrix4()
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,m)
+        species.set(m.elements[12],mesh.name)
+      }
+    }
+    assert.equal(species.size,trees.length)
+    dispose(root)
+    return species
+  }
+  assert.deepEqual(layout(points),layout(points.slice().reverse()))
 })

@@ -10,19 +10,38 @@ function furnish(g,kind){
   const frame=0x304353
   if(kind===0){
     cyl(g,frame,0,2.7,0,.115,5.4,.115)
-    box(g,frame,0,5.4,.42,.13,.14,.95)
-    box(g,0xffefa8,0,5.3,.81,.41,.13,.72)
+    cyl(g,frame,0,.37,0,.22,.74,.22)
+    cyl(g,0x697582,0,.1,0,.32,.2,.32)
+    box(g,frame,0,5.41,.2,.118,.12,.58).rotation.x=-.48
+    box(g,frame,0,5.53,.61,.12,.12,.47)
+    box(g,frame,0,5.41,.89,.12,.12,.34).rotation.x=.74
+    cyl(g,frame,0,5.26,1,.54,.15,.54)
+    cyl(g,0xffe68c,0,5.17,1,.43,.06,.43)
   }else if(kind===1){
     for(const z of [-.68,.68]){
-      box(g,frame,0,.26,z,.51,.5,.09)
+      box(g,frame,0,.43,z,.54,.07,.095)
+      for(const d of [-1,1]){
+        box(g,frame,d*.18,.22,z,.07,.44,.09).rotation.z=d*.22
+        box(g,frame,d*.22,.05,z,.13,.1,.14)
+      }
       box(g,frame,.24,.63,z,.08,.68,.09)
     }
     for(let i=0;i<3;i++)box(g,0xd18c52,i*.18-.18,.51,0,.16,.09,1.82)
-    for(let i=0;i<2;i++)box(g,0xc17a42,.24,.75+i*.17,0,.09,.15,1.82)
+    for(let i=0;i<3;i++){
+      const y=.67+i*.13
+      box(g,i===2?0xffba65:0xce7834,.21,y,0,.08,.113,1.82)
+      for(const z of [-.68,.68])box(g,frame,.167,y,z,.014,.028,.028)
+    }
   }else{
-    cyl(g,0x21736d,0,.44,0,.56,.88,.56)
-    cyl(g,frame,0,.92,0,.62,.12,.62)
-    cyl(g,0x18202d,0,.99,0,.41,.03,.41)
+    cyl(g,0x126258,0,.4,0,.54,.8,.54)
+    cyl(g,frame,0,.085,0,.59,.17,.59)
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4
+      box(g,0x238070,.27*Math.sin(a),.44,.27*Math.cos(a),.07,.59,.037).rotation.y=a
+    }
+    cyl(g,0x172b32,0,.81,0,.51,.12,.51)
+    for(const z of [-.23,.23])box(g,frame,0,.86,z,.06,.23,.05)
+    cyl(g,0x285951,0,.96,0,.62,.08,.62)
   }
 }
 

@@ -198,15 +198,22 @@ export function platforms(t,distance){
     t.props?.push(post(q.x,q.z,.1,y+3))
     if(shelter){const b=at(0,-1.82),s=at(-1.55,-1.2);t.props?.push(slab(b.x,b.z,3.1,.14,y+2.6,a),slab(s.x,s.z,.14,1.2,y+2.6,a))}
     box(g,0xf7f4ea,0,2.78,.2,.5,.5,.06)
-    board(g,label,0,2.78,.235,.46,.2,colour,'#ffffff')
-    board(g,name,0,2.3,.2,1.5,.32,'#f7f4ea','#18324a')
+    board(g,label,0,2.78,.26,.46,.2,colour,'#ffffff')
+    board(g,name,0,2.3,.26,1.5,.32,'#f7f4ea','#18324a')
     if(shelter){
       box(g,0x3d4a55,0,2.52,-1.1,3.3,.1,1.6)
       for(const d of [-1.55,1.55])box(g,0x3d4a55,d,1.25,-1.8,.08,2.5,.08)
       const glass=box(g,0xa9d4e4,0,1.35,-1.82,3,1.8,.05);glass.castShadow=false
       box(g,0xa9d4e4,-1.55,1.35,-1.2,.05,1.8,1.1).castShadow=false
-      box(g,0x8b5a3c,0,.48,-1.55,2.2,.08,.4)
-      box(g,0x3d4a55,0,.24,-1.55,.08,.48,.3)
+      // Mullions, safety dots and a timetable behind the bench.
+      box(g,0x19584c,0,2.55,-.29,3.38,.16,.12)
+      for(const x of [-.55,.55])box(g,0x234f51,x,1.38,-1.78,.045,2.2,.04)
+      for(let i=-6;i<=6;i++)box(g,white,i*.22,1.19,-1.78,.11,.056,.02)
+      box(g,0x274159,-1.05,1.58,-1.75,.57,.79,.06)
+      box(g,white,-1.05,1.55,-1.71,.49,.63,.03)
+      for(let i=0;i<5;i++)box(g,i?0x8498a8:0x2872ab,-1.05,1.81-i*.11,-1.69,.42,i?.026:.072,.02)
+      for(let i=0;i<3;i++)box(g,0xea9849,0,.48,-1.69+i*.15,2.2,.08,.135)
+      for(const x of [-.87,.87])box(g,0x3d4a55,x,.24,-1.55,.08,.48,.3)
     }
     t.platforms.push({x,z,a,y,name,mode})
   }

@@ -522,12 +522,20 @@ function model(g,type,color){
     cyl(o,mint,0,.8,-.52,.087,1.25,.087).rotation.x=.12
     box(o,ink,0,1.4,-.45,.7,.08,.09)
     box(o,mint,0,1.4,-.45,.36,.1,.1)
+    box(o,0x2a3749,0,.243,0,.207,.025,.83)
+    for(const s of [-1,1]){
+      box(o,ink,s*.09,.24,-.58,.034,.25,.08).rotation.x=.26
+      box(o,0xffc634,s*.109,.26,-.58,.012,.105,.05).rotation.x=.26
+      box(o,ink,s*.285,1.38,-.394,.13,.024,.094)
+    }
+    box(o,ink,0,.309,.57,.14,.048,.29).rotation.x=.16
+    box(o,white,0,1.373,-.517,.121,.064,.06)
     for(const z of [-.61,.61]){
       cyl(o,ink,0,.15,z,.31,.11,.31).rotation.z=1.57
       cyl(o,mint,0,.15,z,.17,.12,.17).rotation.z=1.57
     }
     sign(o,'Bolt',0,1.15,-.44,.36,.17,'#00b576')
-    box(o,0xff3434,0,.3,.57,.14,.08,.12)
+    box(o,0xff3434,0,.296,.716,.11,.047,.03)
   }else if(type==='Moto'){
     for(const z of [-.77,.77]){
       cyl(o,ink,0,.323,z,.661,.226,.661).rotation.z=1.57
@@ -567,7 +575,7 @@ function model(g,type,color){
   }else{
     const key='car'+color
     if(models.has(key))return bake(o,key)
-    const glass=0x323d61,silver=0xdce9f6
+    const glass=0x23476c,silver=0xdce9f6
     // Chamfered bodywork, sloping windscreen and rear quarter lights.
     form(o,color,[[.207,1.81,4.27],[.381,1.951,4.49],[.739,1.958,4.42],[.899,1.817,4.17]],-8)
     form(o,glass,[[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201]],-8)
@@ -586,13 +594,22 @@ function model(g,type,color){
         cyl(o,0x444253,d*.921,.363,q*1.35,.424,.282,.424).rotation.z=1.57
         for(let i=0;i<3;i++)box(o,silver,d*1.069,.363,q*1.35,.024,.435,.048).rotation.x=i*Math.PI/3
       }
+      box(o,ink,d*.611,.676,-2.2,.554,.191,.062)
       box(o,white,d*.611,.687,-2.208,.49,.132,.066)
+      box(o,0xffad29,d*.81,.656,-2.246,.077,.064,.022)
+      box(o,silver,d*.974,.901,-.589,.168,.04,.019)
+      box(o,silver,d*.908,.914,.16,.027,.029,2.21)
+      box(o,ink,d*.715,.434,-2.215,.31,.093,.074)
+      box(o,white,d*.761,.44,-2.254,.147,.037,.021)
       box(o,0x311e31,d*.633,.687,2.209,.54,.236,.065)
       for(const x of [.507,.734])cyl(o,0xff3638,d*x,.692,2.247,.182,.04,.182).rotation.x=1.57
       box(o,color,d*.583,.949,1.96,.104,.191,.187)
     }
     box(o,color,0,1.046,1.966,1.831,.084,.218)
     box(o,ink,0,.59,-2.215,.682,.194,.035)
+    for(const y of [.527,.584,.641])box(o,silver,0,y,-2.234,.644,.014,.013)
+    box(o,white,0,.412,-2.264,.47,.104,.019)
+    box(o,0x166ce6,-.202,.412,-2.276,.053,.104,.014)
     box(o,white,0,.579,2.236,.483,.121,.023)
     box(o,0x166ce6,-.21,.579,2.252,.057,.12,.021)
     for(let i=-3;i<=3;i++)box(o,ink,i*.047+.025,.574,2.251,.027,.059,.009)

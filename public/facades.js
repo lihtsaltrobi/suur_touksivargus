@@ -40,6 +40,16 @@ function streetAtlas(){
   c.width=512;c.height=2048
   const ctx=c.getContext('2d')
   function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+  function flowers(x,y){
+    rect('#4c433b',x-24,y,48,11)
+    rect('#b85436',x-23,y,46,8)
+    rect('#e27742',x-25,y-1,50,4)
+    for(let i=0;i<7;i++){
+      const dx=x-21+i*7,dy=y-7-5*(i%3)
+      rect(i%2?'#386435':'#6a8a32',dx-4,dy,9,y-dy)
+      rect(i%2?'#ffc033':'#ff5740',dx-2,dy-3,6,6)
+    }
+  }
   function glass(x,y,w,h,warm){
     rect('#fff4dd',x-6,y-6,w+12,h+16)
     rect('#22334f',x-6,y-7,w+12,h+13)
@@ -50,6 +60,17 @@ function streetAtlas(){
     rect(grad,x,y,w,h)
     ctx.fillStyle='#fffbfe29'
     ctx.beginPath();ctx.moveTo(x+w*.6,y);ctx.lineTo(x+w,y);ctx.lineTo(x,y+h);ctx.lineTo(x,y+h*.63);ctx.fill()
+    if(warm){
+      rect('#663845',x+w*.74,y,2,h*.33)
+      rect('#ffce61',x+w*.74-6,y+h*.29,14,7)
+      rect('#fff8c4',x+w*.74-3,y+h*.29+6,8,4)
+    }else{
+      // Reflections of neighbouring roof lines behind the glass.
+      for(let j=0;j<6;j++){
+        const dy=h*(.12+((j*7+Math.round(x))%5)*.043)
+        rect('#0c284859',x+j*w/6,y+h-dy,w/6,dy)
+      }
+    }
     rect('#322e41',x,y+h*.31,w,5)
     rect('#252538',x+w*.48,y,5,h)
     rect('#101d3c66',x,y,w,9);rect('#0f234445',x,y,5,h)
@@ -65,6 +86,12 @@ function streetAtlas(){
     }
     if(strip===12)for(let x=0;x<512;x+=13)rect('#19293c42',x,0,3,128)
     if(strip===4||strip===13||strip===5)for(let x=0;x<512;x+=128)rect('#2837517a',x,0,4,128)
+    if(strip===5||strip===13){
+      rect('#45374260',0,1,512,6)
+      rect('#fff4d6',0,7,512,3)
+      rect('#352b3d66',0,113,512,9)
+      rect('#fff6de',0,114,512,3)
+    }
     if(strip===10||strip===11)rect('#fff4cf',0,10,512,7)
     if(strip!==7&&strip<14)for(let i=0;i<4;i++){
       const x=i*128,w=[64,54,76,45,115,84,104,0,51,59,38,47,94,83][strip]
@@ -83,12 +110,21 @@ function streetAtlas(){
       }
       if((strip===5||strip===13)&&i%2){
         rect('#393c51',x+6,76,116,39)
-        rect(strip===5?'#ebbb7b':'#7ba1ae',x+8,80,112,30)
-        for(let j=12;j<118;j+=11)rect('#383048',x+j,78,3,34)
+        rect(strip===5?'#d39966':'#5399b4',x+8,80,112,30)
+        rect('#ffffff65',x+8,81,112,4)
+        rect('#152c4566',x+8,101,112,9)
+        for(let j=12;j<118;j+=26)rect('#383048',x+j,78,3,34)
+        rect('#f6ecd4',x+4,74,120,4)
+        if(i===1)flowers(x+42,80)
       }
+      if((strip===8||strip===9||strip===1)&&i===2)flowers(x+64,94)
       if(shop){
+        for(let j=0;j<2;j++){
+          rect('#372734',x+14,81+j*17,100,4)
+          for(let k=0;k<8;k++)rect(['#ffd576','#db6548','#e6a544'][(i+j+k)%3],x+16+12*k,71+j*17,9,10)
+        }
         rect('#32283b',x,0,128,19)
-        rect(i<2?'#b62d3e':'#247163',x,4,128,12)
+        for(let k=0;k<8;k++)rect(k%2?'#fff5cd':i<2?'#c23938':'#247163',x+16*k,3,16,14)
         rect('#ffe5a0',x+18,32,14,6);rect('#ffe5a0',x+87,32,14,6)
       }
     }
@@ -113,6 +149,20 @@ export function facades(){
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
   }
+  // A projecting canopy and front valance. Reuse the striped border of
+  // the shop texture so all awnings stay in the shared building draw.
+  function canopy(a,b,top,width,bays,side){
+    const dx=(b[1]-a[1])*side*.67/width,dz=(a[0]-b[0])*side*.67/width
+    const n=xyz.length/3
+    for(const [offset,drop,v,light] of [[0,0,.03,1],[1,.31,.095,.93],[1,.49,.125,.7]]){
+      for(const p of [a,b]){
+        xyz.push(p[0]+dx*offset,top-drop,p[1]+dz*offset)
+        uv.push(p===a?0:bays/4,1-(6+v)/16)
+        tones.push(light,light,light)
+      }
+    }
+    for(const i of [n,n+2])indices.push(i,i+2,i+1,i+1,i+2,i+3)
+  }
   return {
     // B951: holes are courtyards, left open in the roof and walled like the outline.
     add(line,y,h,address,holes=[]){
@@ -127,7 +177,8 @@ export function facades(){
         indices.push(xyz.length/3);tones.push(1,1,1)
         xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/16)
       }
-      for(const points of [ring(line),...yards])for(let i=0;i<points.length;i++){
+      const outer=ring(line),side=T.ShapeUtils.isClockWise(outer)?-1:1
+      for(const points of [outer,...yards])for(let i=0;i<points.length;i++){
         const a=[points[i].x,points[i].y],b=[points[(i+1)%points.length].x,points[(i+1)%points.length].y]
         const width=points[i].distanceTo(points[(i+1)%points.length])
         if(width<.01)continue
@@ -138,6 +189,7 @@ export function facades(){
           const bottom=y+j*rise
           wall(a,b,bottom,bottom+rise,j===0&&shop?6:style,bays,j===0)
         }
+        if(points===outer&&shop&&width>3&&rise>=3)canopy(a,b,y+rise-.08,width,bays,side)
         wall(a,b,roof,roof+(slope?.09:.21),color,1)
       }
       return slope?.height

@@ -1,7 +1,7 @@
-// B1013. One shared low-poly tree, one instanced draw per map tile.
+// One instanced draw per species present in the tile. Geometry is shared.
 import {T} from './art.js'
 
-function treeGeometry(){
+function treeGeometry(kind){
   const points=[],colors=[]
   function add(shape,x,y,z,tint,twist=0,tilt=0){
     const geo=shape.index?shape.toNonIndexed():shape
@@ -12,19 +12,32 @@ function treeGeometry(){
       points.push(pos.getX(i),height,pos.getZ(i))
       const color=new T.Color(tint)
       // Shade the inside of the crown and taper to lime at the sunlit tips.
-      if(y>3)color.lerp(new T.Color(0x126548),1-T.MathUtils.smoothstep(height,2.7,4.7))
+      if(kind==='spruce')color.multiplyScalar(.62+.52*T.MathUtils.smoothstep(height,y-1,y+1))
+      else if(y>3)color.lerp(new T.Color(0x126548),1-T.MathUtils.smoothstep(height,2.7,4.7))
         .lerp(new T.Color(0xc9dc21),T.MathUtils.smoothstep(height,4.45,6.1))
       else color.multiplyScalar(.52+.48*T.MathUtils.smoothstep(height,0,1.9))
       color.toArray(colors,colors.length)
     }
   }
-  add(new T.CylinderGeometry(.13,.21,3,6,1,true),0,1.35,0,0x904933)
-  for(const d of [-1,1]){
-    add(new T.CylinderGeometry(.07,.135,1.63,5,1,true),d*.46,2.49,0,0x753a2c,0,-d*.76)
-    add(new T.IcosahedronGeometry(1.48).scale(1,.87,1),d*.87,3.83+d*.18,0,0x51a637,d*.8)
+  const birch=kind==='birch'
+  add(new T.CylinderGeometry(.13,.21,3,6,1,true),0,1.35,0,birch?0xfff5e4:0x904933)
+  if(kind==='spruce'){
+    for(let i=0;i<4;i++){
+      const radius=1.69-.29*i
+      add(new T.ConeGeometry(radius,2.4,8),0,2.1+i*.9,0,[0x105342,0x207447,0x418749,0x78a647][i],i*.31)
+    }
+  }else{
+    if(birch)for(let i=0;i<6;i++){
+      const angle=i*2.4,r=.2-i*.012
+      add(new T.BoxGeometry(.17,.067,.04),Math.sin(angle)*r,.37+i*.4,Math.cos(angle)*r,0x46363b,angle,.12)
+    }
+    for(const d of [-1,1]){
+      add(new T.CylinderGeometry(.07,.135,1.63,5,1,true),d*.46,2.49,0,birch?0xeedcd3:0x753a2c,0,-d*.76)
+      add(new T.IcosahedronGeometry(1.48).scale(1,.87,1),d*.87,3.83+d*.18,0,0x51a637,d*.8)
+    }
+    add(new T.IcosahedronGeometry(1.57).scale(1.03,.96,1.12),0,4.72,-.09,0x6ab22d,.32)
+    add(new T.IcosahedronGeometry(1.19),.08,4.02,1.01,0x389540,-.37)
   }
-  add(new T.IcosahedronGeometry(1.57).scale(1.03,.96,1.12),0,4.72,-.09,0x6ab22d,.32)
-  add(new T.IcosahedronGeometry(1.19),.08,4.02,1.01,0x389540,-.37)
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -32,21 +45,32 @@ function treeGeometry(){
   return geo
 }
 
-let shape,paint
+const shapes=new Map()
+let paint
 export function grove(root,trees,ground,collide){
   if(!trees.length)return
-  shape??=treeGeometry()
   paint??=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})
-  const mesh=new T.InstancedMesh(shape,paint,trees.length),pose=new T.Object3D()
-  trees.forEach(([x,z],i)=>{
-    const y=ground(x,z),h=3+Math.abs(x*1.7+z)%2
-    const width=1+.13*Math.sin(x-z)
-    pose.position.set(x,y,z);pose.rotation.y=x+z;pose.scale.set(width,(h+2)/6,width)
-    pose.updateMatrix()
-    mesh.setMatrixAt(i,pose.matrix)
-    mesh.setColorAt(i,new T.Color(i%2?0xffffff:0xd9f5ff))
-    collide(x,z,y+h+2)
-  })
-  mesh.castShadow=mesh.receiveShadow=true
-  root.add(mesh)
+  const groups=new Map(),pose=new T.Object3D()
+  for(const [x,z] of trees){
+    const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
+    const kind=seed===1||seed===2?'spruce':seed===3||seed===6?'birch':'broadleaf'
+    if(!groups.has(kind))groups.set(kind,[])
+    groups.get(kind).push([x,z])
+  }
+  for(const [kind,places] of groups){
+    if(!shapes.has(kind))shapes.set(kind,treeGeometry(kind))
+    const mesh=new T.InstancedMesh(shapes.get(kind),paint,places.length)
+    mesh.name=kind
+    places.forEach(([x,z],i)=>{
+      const y=ground(x,z),h=3+Math.abs(x*1.7+z)%2
+      const width=(kind==='birch'?.78:1)+.13*Math.sin(x-z)
+      pose.position.set(x,y,z);pose.rotation.y=x+z;pose.scale.set(width,(h+2)/6,width)
+      pose.updateMatrix()
+      mesh.setMatrixAt(i,pose.matrix)
+      mesh.setColorAt(i,new T.Color(kind==='birch'?0xfff597:Math.sin(x+z)>0?0xffffff:0xd9f5ff))
+      collide(x,z,y+h+2)
+    })
+    mesh.castShadow=mesh.receiveShadow=true
+    root.add(mesh)
+  }
 }
