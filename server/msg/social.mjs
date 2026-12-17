@@ -12,6 +12,7 @@ export const social={
     c.credits-=2
     if(p.uid)return
     const me=w.ids.claim(m.who,now)
+    s.playerRows=m.playerRows===1 // B1427: only peers opting in understand compact snapshots
     Object.defineProperty(p,'uid',{value:me.id,enumerable:false})
     w.send(s,{who:me})
     w.send(s,{election:w.elect.view(p,w.electNow())});w.send(s,{photos:w.wall.view(now,p)})

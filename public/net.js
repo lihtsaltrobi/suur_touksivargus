@@ -1,3 +1,4 @@
+import {readPlayerRow} from './player-rows.js'
 import {believes} from './away-rules.js'
 
 export function connect(player,event,onContact,notice){
@@ -62,8 +63,8 @@ export function connect(player,event,onContact,notice){
       net.uid=m.who.id
     }
     if(m.players){
-      net.players=m.players
-      const me=m.players.find(q=>q.id===net.id)
+      net.players=m.players.map(readPlayerRow)
+      const me=net.players.find(q=>q.id===net.id)
       player.chill=!!me?.chill
       player.away=believes(me?.away,player.input,net.clock())
       player.changing=me?.changing||0
@@ -105,7 +106,7 @@ export function connect(player,event,onContact,notice){
     if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
   }
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
-  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token})}
+  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token,playerRows:1})}
   const ping=()=>net.send({ping:Date.now()})
   open();setInterval(net.update,60);setInterval(ping,2000);setTimeout(ping,300);return net
 }
