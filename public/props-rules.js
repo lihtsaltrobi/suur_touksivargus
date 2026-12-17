@@ -12,7 +12,7 @@ export function grid(list){
     const k=Math.floor(b.x/cell)+','+Math.floor(b.z/cell)
     let l=map.get(k);if(!l)map.set(k,l=[]);l.push(b)
   }
-  return {list,n:list.length,map}
+  return {list,n:list.length,version:list.version,map}
 }
 // Props whose centre lies within about R of x,z (whole cells), appended to out.
 export function near(g,x,z,R,out=[]){

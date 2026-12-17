@@ -1,5 +1,6 @@
 import {T,cyl} from './art.js'
 import {post} from './props-rules.js'
+import {thing,stand} from './thing-rules.js'
 
 export function mapNames(c,tiles,X,Y,large){
   const {width:w,height:h}=c.canvas,used=new Set(),boxes=[],choices=[]
@@ -74,9 +75,8 @@ export function streetSigns(t,inside,distance){
       const x=a+side*nx*offset,z=b+side*nz*offset
       if(!safePost(t,x,z,inside,distance))continue
       const y=t.height(x,z)
-      cyl(t.g,0x38435a,x,y+1.36,z,.088,2.85,.088)
-      t.props?.push(post(x,z,.1,y+3)) // B936
-      signs.push({x,z,y:y+2.64,text,nx,nz,w:Math.min(4,1+text.length*.16),h:.57,post:true})
+      const q=stand(t,thing('sign',x,y,z),[cyl(t.g,0x38435a,x,y+1.36,z,.088,2.85,.088)],post(x,z,.1,y+3)) // B936, B1384
+      signs.push({x,z,y:y+2.64,text,nx,nz,w:Math.min(4,1+text.length*.16),h:.57,post:true,thing:q})
       posts.push([x,z]);continue next
     }
   }
@@ -85,7 +85,8 @@ export function streetSigns(t,inside,distance){
   const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
   canvas.width=1024;canvas.height=48*Math.ceil(signs.length/4)
   const xyz=[],uv=[],indices=[]
-  signs.forEach(({x,y,z,nx,nz,w,h,text,post},i)=>{
+  signs.forEach(({x,y,z,nx,nz,w,h,text,post,thing:q},i)=>{
+    if(q)q.plate={from:xyz.length/3,count:8}
     const a=i%4*256,b=Math.floor(i/4)*48
     c.fillStyle=post?'#185190':'#142944';c.fillRect(a,b,256,48)
     c.lineWidth=2;c.strokeStyle='#fef8e4';c.strokeRect(a+4,b+3,248,42)
@@ -104,5 +105,6 @@ export function streetSigns(t,inside,distance){
   geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map}))
+  for(const {thing:q} of signs)if(q)q.plate.mesh=mesh
   mesh.name='street-signs';mesh.userData.own=true;t.g.add(mesh)
 }

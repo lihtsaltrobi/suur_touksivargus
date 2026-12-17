@@ -6,9 +6,8 @@ import {grid,near,post,extras,setExtras} from './props-rules.js'
 import {trees} from './build-rules.js'
 
 const reach=40
-// The Toompuiestee frontage: the planter trees and the lamp posts.
-setExtras('office',[...[-21,-14,-7,14,21].map(i=>{const q=local(13.5,i);return post(q.x,q.z,.3,999)}),
-  ...Array.from({length:8},(_,k)=>{const q=local(15,-51.61+17*k);return post(q.x,q.z,.12,999)})])
+// The Toompuiestee frontage: the planter trees. Its lamp posts belong to the tile (city.js).
+setExtras('office',[...[-21,-14,-7,14,21].map(i=>{const q=local(13.5,i);return post(q.x,q.z,.3,999)})])
 // The Metsatukk grove: a felled tree leaves its stump, so it stays solid.
 setExtras('metsatukk',trees.map(t=>post(t.x,t.z,.3,999)))
 let world=null
@@ -18,7 +17,7 @@ onFrame(205,()=>{
   const out=near(world.g,p.x,p.z,reach)
   for(const t of town.tiles.values()){
     if(!t.props?.length||Math.abs(t.x-p.x)>150+reach||Math.abs(t.z-p.z)>150+reach)continue
-    if(t.propGrid?.list!==t.props||t.propGrid.n!==t.props.length)t.propGrid=grid(t.props)
+    if(t.propGrid?.list!==t.props||t.propGrid.n!==t.props.length||t.propGrid.version!==t.props.version)t.propGrid=grid(t.props)
     near(t.propGrid,p.x,p.z,reach,out)
   }
   G.props=out

@@ -35,6 +35,7 @@ export function batch(g){
     mesh.castShadow=mesh.receiveShadow=true
     list.forEach((o,i)=>{
       mesh.setMatrixAt(i,o.matrixWorld.premultiply(inv));mesh.setColorAt(i,o.material.color)
+      o.userData.thing?.parts.push({mesh,i}) // B1384: to find a lamp post again when a car hits it
       o.removeFromParent()
     })
     g.add(mesh)

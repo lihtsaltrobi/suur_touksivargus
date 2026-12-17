@@ -17,6 +17,7 @@ import {mud} from './winter.js'
 import {wheelSpots} from './tyres.js'
 import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
+import {knock} from './things.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol} from './police-play.js'
 import {releaseMouse} from './pointer.js'
 import {workshop} from './jobs.js'
@@ -185,6 +186,7 @@ export function ride(dt,forward,steer,brake){
   const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,G.rides.concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:vehicles[p.ride].offRoad||offRoad,walkers:G.elapsed>=nextReport?walkers:[],
+    knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     onContact({id,x,y,z,officer,mirror},hit){
       trip?.contact()
       nextReport=G.elapsed+.42

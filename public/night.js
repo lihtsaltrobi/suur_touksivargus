@@ -2,7 +2,6 @@
 // light on the pavement, windows go on and off one by one (lit-windows.js) and the sky glows over the towns.
 // Lamps are two instanced meshes; the only real light is the one in lamps.js, lent to the nearest lamp.
 import {T} from './art.js'
-import {local} from './city.js'
 import {project} from './projection.js'
 import {windows} from './lit-windows.js'
 import {layer,texture,simple} from './lamps.js'
@@ -17,8 +16,6 @@ const towns=[['Tallinn',24.75,59.43,9000,1],['Maardu',25.02,59.47,3000,.3],['Tar
   ['Haapsalu',23.54,58.943,2000,.3],['Kuressaare',22.485,58.253,2200,.32],['Võru',27.0,57.834,2000,.32],['Valga',26.05,57.777,2000,.32],
   ['Paide',25.557,58.886,1700,.28],['Rapla',24.79,59.007,1500,.25],['Jõgeva',26.39,58.747,1500,.25],['Otepää',26.5,58.058,1100,.2]
 ].map(([name,lon,lat,r,power])=>[name,...project([lon,lat]),r,power])
-// The lamps of the office street stand outside the map tiles (city.js).
-const office=Array.from({length:8},(_,k)=>{const q=local(16.95,-51.61+17*k);return [q.x,5.6,q.z]})
 const warm=new T.Color(0xffc37a),paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion()
 const glowColor=new T.Color(0xffb766),pools=56,bulbs=110,far=230
 const laid=new WeakMap()
@@ -34,7 +31,6 @@ onSetup(()=>{
 })
 function* lamps(){
   for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)yield* t.lamps
-  yield* office
 }
 function street(minutes){
   count=lit=0;under.level=0

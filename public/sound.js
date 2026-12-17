@@ -200,6 +200,25 @@ export function clang(metres=0){
     }
   }catch{}
 }
+// B1384: a pane or a lamp breaking: a bright burst of noise and a handful of high tinkles after it.
+export function shatter(metres=0){
+  const level=shotLevel(metres)*2.5
+  if(!(level>0))return
+  state.clangs++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+    filter.type='highpass';filter.frequency.value=4200
+    envelope(gain.gain,t,Math.min(.4,.3*level),.5,.002)
+    filter.connect(gain);gain.connect(master);burst(.22,filter)
+    for(let i=0;i<7;i++){
+      const at=t+.03+Math.random()*.34,osc=ctx.createOscillator(),g=ctx.createGain()
+      osc.frequency.setValueAtTime(2600+Math.random()*3800,at)
+      envelope(g.gain,at,Math.min(.07,.05*level),.11,.002)
+      osc.connect(g);g.connect(master);osc.start(at);osc.stop(at+.13)
+    }
+  }catch{}
+}
 // A rising two-note chime for an incoming phone message.
 export function ping(){
   state.pings++

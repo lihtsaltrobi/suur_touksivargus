@@ -3,6 +3,7 @@ import {box,cyl,orb,group,sign} from './art.js'
 import {waterbed} from './sea.js'
 import {post,slab} from './props-rules.js'
 import {seat} from './bench-rules.js'
+import {thing,stand,keep} from './thing-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
@@ -50,7 +51,7 @@ export function vergeDetails(...all){for(const _ of growVerge(...all));}
 // B1385: the same, stopping at every yield so that the work can be spread over several frames.
 export function* growVerge(t,sites,inside,distance,clearVerge){
   const used=[],posts=t.posts||[],ground=(x,z)=>t.height(x,z)
-  t.schools=[];t.lamps=[]
+  t.schools=[];t.lamps??=[]
   for(const [kind,x,z,u,v] of t.details){
     if(kind==='school'||kind==='wire')yield
     if(kind==='school'){
@@ -106,11 +107,12 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
     if(!clearVerge(t,x,z)||t.rails.some(l=>distance(l,x,z,3)<3))continue
     const kind=used.length%3,y=ground(x,z)
-    furnish(group(t.g,x,y,z,a),kind);used.push([x,z])
-    if(kind===0)t.lamps.push([x+Math.sin(a),y+5.13,z+Math.cos(a)]) // B1223: the head of the lamp
-    // B936: the lamp post, bench and bin are solid.
-    t.props?.push(kind===0?post(x,z,.12,y+5.5):kind===1?slab(x,z,.62,1.9,y+.9,a):post(x,z,.3,y+1))
-    if(kind===1)(t.benches??=[]).push(seat(x,z,a,0,0,y+.555,1.82,Math.PI/2)) // the back is at +x
+    const g=group(t.g,x,y,z,a)
+    furnish(g,kind);used.push([x,z])
+    // B936: the lamp post, bench and bin are solid. B1384: for a car only until it hits them.
+    const q=stand(t,thing(['lamp','bench','bin'][kind],x,y,z),[g],kind===0?post(x,z,.12,y+5.5):kind===1?slab(x,z,.62,1.9,y+.9,a):post(x,z,.3,y+1))
+    if(kind===0)keep(q,t.lamps,[x+Math.sin(a),y+5.13,z+Math.cos(a)]) // B1223: the head of the lamp
+    if(kind===1)keep(q,t.benches??=[],seat(x,z,a,0,0,y+.555,1.82,Math.PI/2)) // the back is at +x
   }
   t.furniture=used.length
   // B931: verges.bin and greenery.json.gz (parks, woods) can map the same tree; keep one a 3 m cell.

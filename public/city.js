@@ -42,6 +42,8 @@ import {balta,covered,excluded} from './balta.js'
 import {replaced} from './busstation-rules.js'
 import {rings,parkable} from './parking.js'
 import {within,onRoad,fillers} from './roadway.js'
+import {post} from './props-rules.js'
+import {thing,stand,keep} from './thing-rules.js'
 
 const angle=-Math.PI/4
 export const local=(u,v)=>spot([u,v])
@@ -204,8 +206,15 @@ function office(tile,plugins){
     tree(g,13.5,.25,i,.92)
   }
   for(let z=-51.61;z<80;z+=17){
+    const at=local(15,z),head=local(16.95,z),from=g.children.length
     cyl(g,ink,15,2.9,z,.14,5.8,.14)
     box(g,ink,15.95,5.8,z,2,.14,.15);box(g,white,16.95,5.7,z,.98,.14,.5)
+    // The lamp at the crossing carries the traffic light.
+    if(Math.abs(z+.61)<.1){
+      box(g,ink,15,4.521,-.407,.426,1.182,.367)
+      for(let i=0;i<3;i++)cyl(g,[0x823737,0x976333,0x18f5a1][i],15,4.86-i*.331,-.192,.249,.078,.249).rotation.x=Math.PI/2
+    }
+    keep(stand(tile,thing('lamp',at.x,0,at.z),g.children.slice(from),post(at.x,at.z,.12,5.8)),tile.lamps,[head.x,5.6,head.z]) // B1384
   }
   box(g,0x535363,16.33,.012,0,3.65,.084,36)
   for(let i=-16;i<17;i+=6)box(g,0xf5ebca,16.24,.061,i-2,3.32,.014,.089)
@@ -223,8 +232,6 @@ function office(tile,plugins){
     cyl(g,0x383949,14.06,.491,z,.143,.923,.143)
     cyl(g,white,14.06,.784,z,.151,.117,.151)
   }
-  box(g,ink,15,4.521,-.407,.426,1.182,.367)
-  for(let i=0;i<3;i++)cyl(g,[0x823737,0x976333,0x18f5a1][i],15,4.86-i*.331,-.192,.249,.078,.249).rotation.x=Math.PI/2
   for(const [x,z,a,type,color] of [[12.65,5,-.85,'Bolt'],[12.7,-10,.6,'Bolt'],[16.71,-2.7,0,'Car'],[-12,6,1.57,'Car'],[13.1,10.5,1.2,'Moto'],[16.7,8.35,0,'Van'],[16.71,-14.5,0,'Sport',0xe01f26]]){
     const p=local(x,z)
     tile.rides.push({...p,a:a+angle,type,id:'v'+x+':'+z,color})
@@ -645,7 +652,7 @@ export function city(root,plugins,warm=()=>()=>true){
       }
     }
     yield
-    t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
+    t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],keep:[],benches:[]})
     t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
     const plane=new T.PlaneGeometry(300,300,16,16).rotateX(-Math.PI/2)
     const pos=plane.attributes.position

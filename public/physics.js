@@ -44,7 +44,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
   })
   const s0=Math.sin(p.a),c0=Math.cos(p.a)
   const stepX=(-s0*X-c0*Y)/steps,stepZ=(-c0*X+s0*Y)/steps
-  for(let i=0;i<steps;i++){
+  step:for(let i=0;i<steps;i++){
     const a=p.a+turn/steps,dx=-Math.sin(a),dz=-Math.cos(a)
     const x=p.x+stepX,z=p.z+stepZ
     for(const offset of [length,0,-length]){
@@ -56,6 +56,13 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
         // B920: only the speed into the wall counts as impact. A shallow
         // scrape keeps most of the speed along the wall and turns onto it.
         const speed=Math.hypot(p.speed,p.side||0),go=Math.hypot(stepX,stepZ),back=p.speed<0?-1:1
+        // B1384: a lamp post or a bench gives way. knock() answers with the speed the car drives on with.
+        const left=b.thing&&options.knock?.(b.thing,speed,go?Math.atan2(-stepX,-stepZ):p.a)
+        if(left>=0){
+          walls=walls.filter(w=>w.thing!==b.thing)
+          if(speed){p.speed*=left/speed;if(p.side)p.side*=left/speed}
+          i--;continue step
+        }
         const ux=go?stepX/go:-Math.sin(p.a)*back,uz=go?stepZ/go:-Math.cos(p.a)*back
         const n=normalAt(b,oldX,oldZ),{normal,along,into}=split(speed,ux,uz,n)
         const heading=Math.atan2(-(ux+into*n[0])*back,-(uz+into*n[1])*back)

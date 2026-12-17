@@ -4,7 +4,7 @@
 import * as T from './vendor/three.module.min.js'
 
 // Coloured by the corners, otherwise the same paint as the single pieces (art.js part()).
-const paint=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92})
+export const paint=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92})
 const edge=.012,kept=new Map(),most=400
 // The outline is the piece grown by 12 mm to every side, about its own middle.
 function grown(m){

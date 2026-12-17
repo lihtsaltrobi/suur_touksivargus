@@ -67,7 +67,7 @@ onFrame(520,safe(()=>{
     // Beside the pole, under the name board, facing along the kerb like the name board.
     board.translateZ(.2);drawn=-1e9
   }
-  board.visible=true
+  board.visible=!s.pole?.was // B1384: it hangs on the stop post
   const now=performance.now()
   if(now-drawn>=1000){drawn=now;paint(s,lines(s))}
 }))
