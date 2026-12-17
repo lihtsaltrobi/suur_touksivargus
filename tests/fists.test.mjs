@@ -158,3 +158,35 @@ test('B907: a guard raised just before a blow parries it once, and mashing the k
   const now=1e12
   assert.deepEqual(validAct({k:'stagger',t:now-10},now),{k:'stagger',t:now-10})
 })
+test('B881: the Tuulerattalöök needs a full meter, whiffs on calm or protected players and is no knockout',async()=>{
+  const {special,judgeSpecial,charge}=await import('../public/fists.js')
+  const now=1e12,a={x:0,y:0,z:0,a:0,room:'city'},b={x:0,y:0,z:-2,a:Math.PI,room:'city',health:100}
+  // Two of three blows landed: refused; three: a hit, a bit further than a kick reaches.
+  assert.equal(judgeSpecial(a,b,now,0,special.need-1),'empty')
+  assert.equal(judgeSpecial(a,b,now,0,special.need),'hit')
+  assert.equal(judgeSpecial(a,{...b,z:-2.3-lagSlack},now,0,special.need),'hit')
+  assert.equal(judgeSpecial(a,{...b,z:-3.2},now,0,special.need),'miss')
+  assert.equal(judgeSpecial(a,b,now,now-100,special.need),'cooldown')
+  assert.equal(judgeSpecial(a,{...b,chill:true},now,0,special.need),'shielded')
+  assert.equal(judgeSpecial(a,{...b,safe:now+3000},now,0,special.need),'shielded')
+  assert.equal(judgeSpecial(a,{...b,safe:now-1},now,0,special.need),'hit')
+  assert.equal(judgeSpecial(a,{...b,health:0},now,0,special.need),'down')
+  assert.equal(judgeSpecial(a,undefined,now,0,special.need),'invalid')
+  // Landed punches and kicks fill the meter up to need; misses do not; any use empties it.
+  let m=0
+  for(const [k,r] of [['punch','hit'],['punch','miss'],['kick','hit'],['punch','hit'],['punch','hit']])m=charge(m,k,r)
+  assert.equal(m,special.need)
+  for(const r of ['hit','miss','shielded','invalid','down'])assert.equal(charge(special.need,'spin',r),0)
+  for(const r of ['empty','cooldown'])assert.equal(charge(2,'spin',r),2)
+  // Harder than a kick, a guard takes most of it, and a full health bar survives it.
+  assert.ok(strikeDamage('spin',false)>strikeDamage('kick',false)&&strikeDamage('spin',false)<50)
+  assert.ok(strikeDamage('spin',true)<strikeDamage('punch',false))
+  assert.ok(moves.spin.push>moves.kick.push&&moves.spin.windup>=350&&moves.spin.windup<=450)
+  assert.deepEqual(validAct({k:'spin',t:now-10},now),{k:'spin',t:now-10})
+  // The pose coils during the wind-up and turns the body with the leg out after it.
+  const joint=()=>({rotation:{x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z})}}})
+  const j={body:joint(),legs:[joint(),joint()],shins:[joint(),joint()],arms:[joint(),joint()],forearms:[joint(),joint()]}
+  assert.equal(fightPose(j,{k:'spin',t:0},.3),true);assert.ok(j.body.rotation.y<-.5)
+  fightPose(j,{k:'spin',t:0},.62);assert.ok(j.legs[1].rotation.z>1&&j.body.rotation.y>1)
+  assert.equal(fightPose(j,{k:'spin',t:0},2),false)
+})

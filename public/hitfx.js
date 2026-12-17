@@ -64,6 +64,8 @@ function play(kind,at,head){
   G.stop=performance.now()+fx.stop // main.js skips drawing until then
   return fx
 }
+// B881: other modules size their own hit effects by this viewer's setting.
+export const fxLevel=()=>level
 const me=()=>G.actors.get('me')?.position
 // You were hit: the burst is on your own character.
 export const took=head=>play('taken',me(),head)

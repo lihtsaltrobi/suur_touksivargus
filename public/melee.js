@@ -1,20 +1,22 @@
 // B794: fists in the city: punches, kicks, guard and strikes from others.
 import {crimes} from './chase.js'
 import {toast} from './hud.js'
-import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer} from './fists.js'
+import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer,special} from './fists.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
 import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi} from './game.js'
 import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
 import {damage} from './wounds.js'
-import {landed} from './hitfx.js'
+import {landed,fxLevel} from './hitfx.js'
 const {keys,reactions}=G
 
 // B794: fists in the city. A strike shows at once, lands after its wind-up,
 // and the server judges hits on players from its own copy of the positions.
 let lastStrike=-1e9,lastHand=0,pending=null,reel=-1e9
-export const guarding=()=>!w.game&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&!down()&&!G.rescue&&!copter.flying
+// B881: the special's meter as the server last told it, and when a broken guard comes back.
+let meter=0,broken=-1e9
+export const guarding=()=>!w.game&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&net.now()>=broken&&!down()&&!G.rescue&&!copter.flying
 export function attack(){
   if(copter.flying)return copter.drop()
   if(w.fists&&!w.game)blow('punch')
@@ -25,6 +27,7 @@ export function blow(kind){
   if(p.chill)return toast('Rahulik režiim · P')
   const m=moves[kind],now=net.now()
   if(now<reel)return
+  if(kind===special.kind&&meter<special.need)return toast('Tuulerattalöök laeb · '+meter+'/'+special.need+' tabamust')
   if(now-lastStrike<m.cooldown||evading(p.act,now))return
   let t=Math.round(now)
   if(kind==='punch'&&t%2===lastHand)t++
@@ -46,16 +49,19 @@ export function evade(code){
 export function land(kind){
   if(down()||G.rescue||p.ride||w.game)return
   const close=list=>list.sort((a,b)=>distance(a)-distance(b))[0]
-  const fighter=close(w.others.filter(q=>!q.ride&&!q.chill&&!(q.fall&&net.now()-q.fall<1650)&&reach(p,q,kind)))
+  // B881: a special still goes for calm players, so everyone sees it whiff on them.
+  const fighter=close(w.others.filter(q=>!q.ride&&!(q.chill&&kind!==special.kind)&&!(q.fall&&net.now()-q.fall<1650)&&reach(p,q,kind)))
   if(fighter){offend(crimes.assault);return net.send({pos:p,strike:{id:fighter.id,k:kind}})}
   const officer=G.officers.filter(o=>reach(p,o.position,kind)).sort((a,b)=>distance(a.position)-distance(b.position))[0]
   if(officer){
     offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(officer.position);hitOfficer(officer,true)
-    if(kind==='kick'&&G.officers.includes(officer))hitOfficer(officer,true)
-    return
+    if(kind!=='punch'&&G.officers.includes(officer))hitOfficer(officer,true)
+  }else{
+    const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
+    if(walker){offend(crimes.assault);deed('npc');return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
   }
-  const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
-  if(walker){offend(crimes.assault);deed('npc');net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
+  // B881: a special that met no player or passer-by is still used up on the server.
+  if(kind===special.kind)net.send({pos:p,strike:{id:-1,k:kind}})
 }
 export function fight(){
   if(pending&&G.elapsed>=pending.at){land(pending.kind);pending=null}
@@ -65,9 +71,18 @@ export function fight(){
   p.act=guarding()?{k:'block'}:undefined
 }
 onSetup(()=>{
+  net.onSpecial=v=>{
+    const was=meter;meter=Math.max(0,Math.min(special.need,v.meter|0))
+    if(v.error)toast('Tuulerattalöök pole laetud · '+meter+'/'+special.need)
+    else if(meter>was)toast(meter<special.need?'Tuulerattalöök '+meter+'/'+special.need:'Tuulerattalöök valmis · 9')
+  }
   net.onStrike=s=>{
     if(w.game||!moves[s.k]||net.now()-s.at>1000)return
+    const spin=s.k===special.kind
+    // B881: a calm or protected player is never hurt: everyone sees the special whiff on them.
+    if(s.shield){strikes.push({...s,seen:net.now()});return pop(s.id,'kaitstud',false)}
     if(distance(s)<40)sound.thud(moves[s.k].strength*1.5)
+    if(spin){strikes.push({...s,seen:net.now()});pop(s.id,'TUULERATAS!',true)}
     if(s.by===net.id)landed({id:s.id})
     if(s.id!==net.id||p.chill||cover.on||p.ride||down()||G.rescue)return
     // A quick step, a step back during the wind-up, or a turn of the attacker is a dodge.
@@ -77,7 +92,8 @@ onSetup(()=>{
       deflect(net.id,s.by);return net.emit({parry:{to:s.by,k:s.k}})
     }
     const blocked=guarded(p,s)
-    if(blocked)toast('Blocked')
+    if(blocked&&spin){broken=net.now()+special.broken;toast('Kaitse murdus!')}
+    else if(blocked)toast('Blocked')
     G.push={angle:s.a,at:s.at,duration:.25,distance:moves[s.k].push*(blocked?.4:1),used:0}
     damage(strikeDamage(s.k,blocked),s.by,'Fists')
   }
@@ -140,9 +156,63 @@ testApi({parry:{list:parries,get reel(){return reel},spec:parry}})
 onKey(160,e=>{
   if((e.code==='KeyB'||e.code==='Digit0')&&!w.game){
     w.fists=e.code==='Digit0'||!w.fists;G.aimHeld=G.fireHeld=false
-    toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard':gun().name)
+    toast(w.fists?'Fists · click punch · right click or K kick · hold Z guard · 9 Tuulerattalöök':gun().name)
   }
 })
-onKey(170,e=>{if(e.code==='KeyK'&&w.fists)blow('kick')})
+onKey(170,e=>{if(e.code==='KeyK'&&w.fists)blow('kick');if(e.code==='Digit9'&&w.fists&&!w.game)blow(special.kind)})
 onKey(180,e=>{if(w.fists&&!w.game&&!p.ride)evade(e.code)})
 onFrame(210,()=>fight())
+
+// B881: Tuulerattalöök. A wind swirl round every fighter winding it up (from the snapshot
+// act, so all see the same move), and a word over the one it reached. The impact ring
+// follows this viewer's hit effect setting; the word and the swirl are the move itself.
+const strikes=[],swirls=new Map(),pops=[]
+const air=new T.MeshBasicMaterial({color:0x4fd2ff,transparent:true,depthWrite:false,side:T.DoubleSide})
+function swirl(){
+  const g=new T.Group()
+  for(let i=0;i<3;i++){
+    const r=new T.Mesh(new T.TorusGeometry(.75+i*.18,.06,4,28,Math.PI*1.2),air.clone())
+    r.rotation.x=Math.PI/2;r.position.y=.55+i*.32;r.userData.own=true;g.add(r)
+  }
+  return g
+}
+function pop(id,text,hit){
+  const at=spot(id)
+  if(!at)return
+  const g=new T.Group();g.position.set(at.x,at.y,at.z)
+  if(hit&&fxLevel()!=='off'){
+    const ring=new T.Mesh(new T.RingGeometry(.3,.5,28),new T.MeshBasicMaterial({color:0x7fe9ff,transparent:true,depthWrite:false,side:T.DoubleSide}))
+    ring.rotation.x=-Math.PI/2;ring.position.y=.9;ring.userData.own=true;g.add(ring)
+  }
+  const label=sign(g,text,0,2.35,0,hit?1.9:1.3,.4,hit?'#7fe9ff':'#e6f7ff','#10233a',true)
+  label.material.depthTest=false;label.renderOrder=10
+  scene.add(g);pops.push({g,born:G.elapsed,big:fxLevel()==='strong'})
+}
+onFrame(217,()=>{
+  const now=net.now(),live=new Set()
+  for(const q of [p,...w.others]){
+    const age=now-(q.act?.t??0)
+    if(q.act?.k!==special.kind||q.ride||age<0||age>moves.spin.show)continue
+    const id=q===p?'me':q.id,o=G.actors.get(id)
+    if(!o)continue
+    live.add(id)
+    let s=swirls.get(id)
+    if(!s){s=swirl();swirls.set(id,s);o.add(s)}
+    // Spins up and tightens through the wind-up, flares wide with the kick, then fades.
+    const f=age/moves.spin.windup,out=Math.max(0,(age-moves.spin.windup)/(moves.spin.show-moves.spin.windup))
+    s.rotation.y=-(age/1000)*(f<1?6+10*f:22)
+    s.scale.setScalar(f<1?1.2-.45*f:.75+1.1*Math.min(1,out*3))
+    s.children.forEach((r,i)=>{r.material.opacity=(f<1?.25+.45*f:.85*(1-out))*(1-i*.15);r.material.color.setHex(f<1?0x4fd2ff:0xe8fbff)})
+  }
+  for(const [id,s] of swirls)if(!live.has(id)){s.removeFromParent();dispose(s);swirls.delete(id)}
+  for(let i=pops.length;i--;){
+    const f=pops[i],age=G.elapsed-f.born,fade=Math.min(1,Math.max(0,(1.1-age)/.5))
+    f.g.traverse(o=>{
+      if(o.material)o.material.opacity=o.isSprite?fade:fade*.8
+      if(o.geometry?.type==='RingGeometry')o.scale.setScalar(1+age*(f.big?9:5))
+    })
+    if(age>1.1){dispose(f.g);pops.splice(i,1)}
+  }
+  if(strikes.length>20)strikes.splice(0,strikes.length-20)
+})
+testApi({special:{get meter(){return meter},get broken(){return broken},strikes,get swirls(){return swirls.size},spec:special,blow}})

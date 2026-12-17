@@ -25,7 +25,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
-import {moves,judge,reach,validAct,lagSlack,parry} from './public/fists.js'
+import {moves,judge,reach,validAct,lagSlack,parry,special,judgeSpecial,charge} from './public/fists.js'
 import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf,validParry,memorialBook} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
@@ -148,7 +148,7 @@ sockets.on('connection',s=>{
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let nextLike=0,nextMath=0,nextPlan=0,nextBuild=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
+  let nextLike=0,nextMath=0,nextPlan=0,nextBuild=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,meter=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -329,23 +329,32 @@ sockets.on('connection',s=>{
     // B794: a punch or kick is judged here from the same snapshot as the
     // movement, with a cooldown per move, so a client cannot hit from afar or spam.
     if(m.strike&&m.pos&&Object.hasOwn(moves,m.strike.k)){
-      const {id,k}=m.strike
+      const {id,k}=m.strike,spin=k===special.kind
       if(p.chill)return
+      // B881: the special needs a full meter, kept here per socket; the sender hears its meter.
+      if(spin&&meter<special.need)return send(s,{special:{meter,error:'empty'}})
+      const spend=ruling=>{const was=meter;meter=charge(meter,k,ruling);if(meter!==was)send(s,{special:{meter}})}
       if(typeof id==='string'){
         if(!/^-?\d+,-?\d+,\d{1,2}$/.test(id)||![m.strike.x,m.strike.y,m.strike.z].every(Number.isFinite))return
         if(p.room!=='city'||p.ride||now-lastStrike<moves[k].cooldown*.85||!reach(p,m.strike,k,lagSlack))return
-        lastStrike=now
+        lastStrike=now;spend('hit')
         return all({contact:{id,angle:p.a,strength:moves[k].strength,at:now,x:m.strike.x,z:m.strike.z}})
       }
       const target=[...peers.values()].find(q=>q.id===id&&q!==p)
       // B907: a parried fighter reels and cannot strike for a moment.
-      if(target?.chill||now<(p.reel||0))return
+      if(target?.chill&&!spin||now<(p.reel||0))return
       p.changing=0
-      if(target)target.changing=0
-      const ruling=judge(p,target,k,now,lastStrike)
-      if(ruling==='cooldown'||ruling==='invalid')return
-      lastStrike=now
-      if(ruling==='hit'){target.struck={by:p.id,at:now};all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a}})}
+      if(target&&!target.chill)target.changing=0
+      const ruling=spin?judgeSpecial(p,target,now,lastStrike,meter):judge(p,target,k,now,lastStrike)
+      if(ruling==='cooldown'||!spin&&ruling==='invalid')return
+      // A special thrown at nobody (an officer, the air) is still used up.
+      if(ruling!=='invalid')lastStrike=now
+      spend(ruling)
+      // B881: a calm or protected target sees the special whiff, and so does everyone else.
+      if(ruling==='hit'||ruling==='shielded'){
+        if(ruling==='hit')target.struck={by:p.id,at:now}
+        all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a,shield:ruling==='shielded'||undefined}})
+      }
     }
     if(m.change && typeof m.change==='object'){
       const state=room(p.room)

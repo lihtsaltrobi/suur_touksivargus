@@ -3,8 +3,13 @@
 export const moves={
   // arc is the half-angle in front of the attacker that a strike can land in.
   punch:{range:1.6,arc:.8,damage:12,windup:110,cooldown:320,show:420,push:.25,strength:2},
-  kick:{range:2.1,arc:.6,damage:22,windup:290,cooldown:750,show:780,push:.7,strength:4}
+  kick:{range:2.1,arc:.6,damage:22,windup:290,cooldown:750,show:780,push:.7,strength:4},
+  // B881: Tuulerattalöök, a spinning kick with a long wind-up. Hard, but a full bar takes four.
+  spin:{range:2.3,arc:1.1,damage:30,windup:400,cooldown:600,show:950,push:1.6,strength:6}
 }
+// B881: need landed punches or kicks charge the special; using it empties the meter.
+// A guard that takes it breaks for broken ms.
+export const special={kind:'spin',need:3,broken:1200}
 // A guard takes most of a strike from the front and slows the fighter down.
 export const guard={share:.3,speed:.45,arc:1.75}
 // How far the target may have stepped away since the server judged the strike
@@ -37,7 +42,7 @@ export function parryTimer(){
     take(now){const ok=now-armed>=0&&now-armed<=parry.window;if(ok)armed=-Infinity;return ok}
   }
 }
-const kinds=['punch','kick','block','dodge','stagger']
+const kinds=['punch','kick','spin','block','dodge','stagger']
 
 // Whether a strike from the attacker (x,y,z, facing a) lands on the target.
 export function reach(from,to,kind,slack=0){
@@ -74,6 +79,16 @@ export function judge(attacker,target,kind,now,last){
   if(now-last<m.cooldown*.85)return 'cooldown'
   return reach(attacker,target,kind,lagSlack)?'hit':'miss'
 }
+// B881: the ruling on a special. An empty meter is refused; a calm or protected
+// target is never hurt, so a hit on one is a whiff ('shielded').
+export function judgeSpecial(attacker,target,now,last,meter){
+  if(!(meter>=special.need))return 'empty'
+  const ruling=judge(attacker,target,special.kind,now,last)
+  return ruling==='hit'&&(target.chill||target.safe>now)?'shielded':ruling
+}
+// The meter after a ruling: a landed normal blow adds one, any used special empties it.
+export const charge=(meter,kind,ruling)=>kind===special.kind?(ruling==='empty'||ruling==='cooldown'?meter:0):
+  ruling==='hit'&&moves[kind]?Math.min(special.need,meter+1):meter
 
 const ease=(f)=>f<0?0:f>1?1:f*f*(3-2*f)
 // Out and back: 0 at the start, 1 from peak to hold, 0 again at the end.
@@ -114,6 +129,16 @@ export function fightPose(joints,act,age){
     raise(arms[i],forearms[i],i,f)
     raise(arms[1-i],forearms[1-i],1-i)
     body.rotation.y=(i?1:-1)*.38*f
+    return true
+  }
+  if(act.k==='spin'){
+    // B881: coil low with the arms wide for the wind-up, then a full turn with the right leg out.
+    const w=m.windup/1000,coil=swing(age,w*.8,w,w+.12),turn=age<w?0:ease((age-w)/.38),out=age<w?0:swing(age-w,.08,.36,m.show/1000-w)
+    body.rotation.y=-.9*coil+Math.PI*2*turn
+    body.rotation.x=.12*coil-.18*out
+    arms.forEach((arm,i)=>{arm.rotation.set(.35*coil,0,(i?1:-1)*(.5+.9*Math.max(coil,out)));if(forearms[i])forearms[i].rotation.set(.5*coil,0,0)})
+    legs[0].rotation.x=-.25*coil;shins[0].rotation.x=-.6*coil
+    legs[1].rotation.x=.4*coil+.5*out;legs[1].rotation.z=1.25*out;shins[1].rotation.x=-.9*coil*(1-out)
     return true
   }
   if(act.k==='stagger'){
