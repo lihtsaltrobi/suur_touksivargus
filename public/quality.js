@@ -7,6 +7,7 @@ import {G,onFrame,testApi} from './game.js'
 const key='sharpness',test=location.search==='?test'
 const read=()=>{try{return test?0:+localStorage.getItem(key)||0}catch{return 0}}
 const state=fresh(Math.max(0,Math.min(last(devicePixelRatio),read())))
+export const level=()=>state.level
 export const pixels=()=>ratio(state.level,devicePixelRatio)
 let before=0,begun=0
 // The very first hook, so it sees the whole time from frame to frame.

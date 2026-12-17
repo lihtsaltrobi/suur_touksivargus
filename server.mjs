@@ -49,6 +49,7 @@ import {world} from './server/msg/world.mjs'
 import {contests} from './server/msg/contests.mjs'
 import {hits} from './server/msg/hits.mjs'
 import {social} from './server/msg/social.mjs'
+import {pace,paces} from './server/msg/pace.mjs'
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
@@ -109,6 +110,7 @@ const server=http.createServer(async(req,res)=>{
     const fromTile=debug&&/^\/debug\/origin\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(fromTile){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(debug.tileOrigin(+fromTile[1],+fromTile[2])))}
     if(debug&&path==='/debug/spots'){res.setHeader('Content-Type','application/json');return res.end(await debug.spots())}
+    if(path==='/pace'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(paces()))}
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
@@ -211,9 +213,9 @@ function room(key){
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,paint,wealth,memorial,board,sea,elect,electNow,
   setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats,ids}
-const fields={...presence,...world,...contests,...hits,...social}
+const fields={...presence,...world,...contests,...hits,...social,...pace}
 const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','|',
-  'spray','contact','strike','change','phone','dm','chat','apartment','event']
+  'spray','contact','strike','change','phone','dm','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
 sockets.on('connection',(s,req)=>{

@@ -59,6 +59,7 @@ import './benches.js'
 import './election.js' // B918
 import './props.js' // B936
 import './things.js' // B1384
+import './pace.js' // B1385
 import './phone-play.js' // B938
 import './busride.js' // B975
 import './buswalk.js' // B1362
