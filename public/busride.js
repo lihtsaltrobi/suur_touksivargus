@@ -3,7 +3,8 @@
 // ends there by itself. The end of the line always drops them. Rules in busride-rules.js.
 import {stopNames,at,upcoming,ahead,left,leave} from './busride-rules.js'
 import {distance as lineDistance} from './city.js'
-import {G,onKey,onPrompt,onUi,onSetup,ask,testApi,p,town,distance} from './game.js'
+import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,distance} from './game.js'
+import {trip,start,running,point,departuresAt,headway} from './transit.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
 
@@ -46,7 +47,11 @@ function choose(v){
   })
   list.showModal()
 }
+// B979: vehicles run on the ping-synced server clock, so every browser agrees where they are.
+// skew is only for test.busride.hop, which jumps this browser's schedule ahead.
+let skew=0
 onSetup(()=>{
+  town.transit.clock=()=>net.clock()/1000+skew
   hud=document.createElement('div');hud.id='busride';hud.hidden=true;hud.lang='et'
   hud.innerHTML='<b></b><span></span><span></span><button type="button"><kbd>T</kbd>Sihtpeatus</button>'
   hud.querySelector('button').onclick=e=>{e.currentTarget.blur();if(G.passenger)choose(G.passenger)}
@@ -73,6 +78,8 @@ onPrompt(60,()=>{
   const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
   if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to,()=>board(bus))
 })
+// The snapshot names the vehicle (line:departure) so others draw the rider inside it (sync.js).
+onFrame(225,()=>{p.bus=G.passenger&&!w.game?G.passenger.id:undefined})
 // Line → terminus, the next stop and how many to the chosen one.
 onUi(462,()=>{
   const v=G.passenger
@@ -88,11 +95,22 @@ testApi({busride:{
   board,choose,names,
   get ride(){const v=G.passenger;return v&&{next:v.next,wait:v.wait,at:at(v),dest:v.dest,off:!!v.off,left:left(v,v.dest),stops:v.r.stops.length,boarded:v.boarded}},
   hud:()=>hud.hidden?'':hud.textContent,
-  // Skips the slow parts: the bus jumps to 4 m before its next stop, or its wait ends soon.
+  // Skips the slow parts by moving this browser's timetable on: the vehicle reaches its next stop
+  // in about a second, or its wait ends soon. Others no longer agree until reload (test only).
   hop(){
     const v=G.passenger
     if(!v)return
-    if(v.wait>0)v.wait=Math.min(v.wait,.4)
-    else{const s=v.r.stops[v.next]??v.r.length;v.d=Math.max(v.d,s-4);v.speed=Math.min(v.speed,4)}
-  }
+    const t=town.transit.clock()-start(v.r,v.dep)
+    if(v.wait>0)skew+=Math.max(0,v.wait-.4)
+    else{let u=t;while(u<t+headway&&trip(v.r,u)?.state==='drive')u+=.25;skew+=Math.max(0,u-t-1.2)}
+  },
+  // A vehicle anywhere standing at a stop with at least min seconds left, for checks.
+  waiting(min=6){
+    const now=town.transit.clock()
+    for(const r of town.transit.network.routes)for(const k of running(r,now)){
+      const s=trip(r,now-start(r,k))
+      if(s?.wait>min&&s.next<r.stops.length){const q=point(r,s.d);return {id:r.index+':'+k,x:q.x,z:q.z,wait:s.wait}}
+    }
+  },
+  departures:(x,z,n)=>departuresAt(town.transit.network.routes,x,z,town.transit.clock(),n)
 }})

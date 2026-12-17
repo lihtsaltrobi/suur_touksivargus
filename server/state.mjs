@@ -17,6 +17,9 @@ import {syncedPet} from '../public/pet-rules.js'
 export const petOf=(v,q,seated)=>seated?undefined:syncedPet(v,q)
 // B882: fallen characters and remembrance candles, in memory for the session.
 export {memorialBook} from '../public/cemetery-rules.js'
+import {parseId} from '../public/transit.js'
+// B979: the bus, trolleybus or tram a rider is in, as line:departure from the shared timetable.
+export const validBus=id=>typeof id==='string'&&parseId(id)?id:undefined
 import {cityItem,dropKinds,respawn,dropLife,cityReach,dropReach} from '../public/pickup-rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.

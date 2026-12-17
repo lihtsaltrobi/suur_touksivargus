@@ -10,7 +10,7 @@ import {buckler} from './melee.js'
 import {cab as taxiCar} from './taxi.js'
 import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
-import {G,onFrame,testApi,p,w,net,scene,slope,acts,copter,distance,cover,floor} from './game.js'
+import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
 import {track,remote} from './interp.js'
 import {rank} from './stats-rules.js'
@@ -65,7 +65,7 @@ export function syncActors(dt){
       if(q.carry){o.load=crate(o);o.load.position.set(0,.76,-.88)}
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
       if(label){
-        sign(o,label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
+        o.tag=sign(o,label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
         o.bar=sign(o,'',0,2.17,0,1.35,.126,'#122c43','#fff',true)
         if(fame)o.fame=sign(o,fame[1],0,1.99,0,Math.max(.7,.2+fame[1].length*.1),.17,'#122c43',fame[2],true)
       }
@@ -78,6 +78,11 @@ export function syncActors(dt){
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:a
     if(at)o.position.set(at.x,at.y,at.z)
     else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
+    // B979: a bus rider stands in the same timetabled vehicle here, however late their snapshot is.
+    const bus=q!==p&&q.bus&&q.room==='city'&&!q.ride&&!w.game&&town.transit.ride(q.bus)
+    if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+.35,bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
+    // The name tag would sit in the roof, so it floats above the vehicle while they ride.
+    if(o.tag&&o.lift!==!!bus){o.lift=!!bus;for(const [m,y] of [[o.tag,2.52],[o.bar,2.17],[o.fame,1.99]])if(m)m.position.y=y+(bus?.9:0)}
     if(q.ride&&q.room==='city'&&!skiing(q.ride)){
       const pitch=roadPitch(q.ride,o.position.x,o.position.z,a,floor)
       o.rotation.set(pitch,a,0,'YXZ')

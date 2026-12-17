@@ -1,17 +1,15 @@
 import {T,box,cyl,group,sign,batch,dispose,ink,white} from './art.js'
-import {route,point,pose,nearest,advance,nextStop} from './transit.js'
-import {clearance} from './spacing.js'
-import {tyreEffect} from './tyres.js'
+import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId} from './transit.js'
 import {post,slab,toWorld} from './props-rules.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
-// Each kind: body colour, section length, sections, lane offset, top speed.
+// Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
 const kinds={
-  1:{name:'Buss',title:'bus',color:0x1f9e89,trim:0xf3efe2,length:12,sections:1,side:1.75,top:8.5},
-  2:{name:'Troll',title:'trolleybus',color:0x2d6fc8,trim:0xf3efe2,length:12,sections:1,side:1.75,top:8},
-  4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0,top:9}
+  1:{name:'Buss',title:'bus',color:0x1f9e89,trim:0xf3efe2,length:12,sections:1,side:1.75},
+  2:{name:'Troll',title:'trolleybus',color:0x2d6fc8,trim:0xf3efe2,length:12,sections:1,side:1.75},
+  4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0}
 }
-const caps={1:3,2:2,4:2},limit=6
+const limit=8
 export function coach(root,kind,ref,to,first,last){
   const k=kinds[kind],L=k.length,g=group(root),body=group(g)
   box(body,k.color,0,1.55,0,2.5,2.5,L)
@@ -54,32 +52,46 @@ function poles(g){
     }
   }
 }
-// The fleet near the player. Routes come once from /transit. Vehicles start some way back along a
-// route passing nearby, drive it stop by stop and leave once far away. Nothing is shared over the network.
+// The fleet near the player. Routes come once from /transit. B979: which vehicles exist and where
+// they are comes from the shared timetable (transit.js trip()) and the server clock, so every
+// player sees the same bus at the same place; only the nearest few are built as models.
 export function fleet(root,heightAt,wires){
   const net={stops:[],routes:[]},live=[]
-  fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=d.routes.map(route)}).catch(()=>{})
-  let last=null,nextSpawn=0,serial=0
-  function spawn(px,pz){
-    const near=[]
-    for(const r of net.routes){
-      if(live.filter(v=>v.kind===r.mode).length>=caps[r.mode])continue
-      const n=nearest(r,px,pz)
-      if(n.off<200)near.push({r,...n})
-    }
-    if(!near.length)return
-    // Prefer the scarcest kind so the street sees a mix.
-    near.sort((a,b)=>live.filter(v=>v.kind===a.r.mode).length/caps[a.r.mode]-live.filter(v=>v.kind===b.r.mode).length/caps[b.r.mode]||Math.random()-.5)
-    const {r,d}=near[0],k=kinds[r.mode]
-    const start=Math.max(k.length*k.sections,d-110-Math.random()*90)
-    const at=point(r,start,k.side)
-    if(Math.hypot(at.x-px,at.z-pz)<70&&start>k.length*k.sections)return
-    if(live.some(v=>Math.hypot(v.x-at.x,v.z-at.z)<45))return
-    const g=group(root),parts=[]
+  fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes)}).catch(()=>{})
+  let near=[],seen=null,nextLook=0,now=0
+  function make(r,dep){
+    const k=kinds[r.mode],g=group(root),parts=[]
     for(let i=0;i<k.sections;i++)parts.push(coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
-    const v={id:'transit'+serial++,kind:r.mode,r,k,g,parts,d:start,speed:0,wait:0,next:nextStop(r,start),x:at.x,z:at.z,a:0,y:0,pieces:[]}
+    const v={id:vehicleId(r,dep),dep,kind:r.mode,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
     if(r.mode===2)v.poles=poles(parts[0])
     live.push(v)
+    return v
+  }
+  // Where the schedule puts v now; false once its trip is over.
+  function sync(v){
+    const s=trip(v.r,now-start(v.r,v.dep))
+    if(!s)return false
+    Object.assign(v,s);place(v)
+    return true
+  }
+  // Which departures to build: the nearest within 380 m, re-chosen once a second.
+  function look(px,pz){
+    if(!seen||Math.hypot(px-seen.x,pz-seen.z)>60){seen={x:px,z:pz};near=net.routes.filter(r=>nearest(r,px,pz).off<520)}
+    const found=[]
+    for(const r of near)for(const dep of running(r,now)){
+      const s=trip(r,now-start(r,dep)),q=s&&point(r,s.d),g=q&&Math.hypot(q.x-px,q.z-pz)
+      if(g<380)found.push({r,dep,g})
+    }
+    found.sort((a,b)=>a.g-b.g)
+    const keep=new Set()
+    for(const {r,dep} of found.slice(0,limit)){
+      const id=vehicleId(r,dep);keep.add(id)
+      if(!live.some(v=>v.id===id))sync(make(r,dep))
+    }
+    for(let i=live.length-1;i>=0;i--){
+      const v=live[i]
+      if(!keep.has(v.id)&&!v.rider&&!(now-v.wanted<3)&&Math.hypot(v.x-px,v.z-pz)>420){dispose(v.g);live.splice(i,1)}
+    }
   }
   function place(v){
     const {r,k}=v
@@ -104,18 +116,25 @@ export function fleet(root,heightAt,wires){
     pieces(){return live.flatMap(v=>v.pieces)},
     // The front of each moving vehicle, in the shape contact() expects of a van.
     bumpers(){return live.map(v=>({x:v.x-Math.sin(v.a)*(v.k.length/2-1.5),y:v.y,z:v.z-Math.cos(v.a)*(v.k.length/2-1.5),a:v.a,ride:'Van',speed:v.speed}))},
-    update(px,pz,time,obstacles){
-      const dt=last===null?0:Math.max(0,Math.min(.1,time-last));last=time
-      if(time>=nextSpawn&&net.routes.length){nextSpawn=time+1.5;if(live.length<limit)spawn(px,pz)}
+    // Server seconds; busride.js hands in the ping-synced clock, which agrees across browsers.
+    clock:null,
+    // The vehicle a rider elsewhere is in (B979), built here if it is still on its trip.
+    ride(id){
+      let v=live.find(v=>v.id===id)
+      if(!v){
+        const at=parseId(id),r=at&&net.routes[at.index]
+        if(!r||!trip(r,now-start(r,at.k)))return null
+        v=make(r,at.k);sync(v)
+      }
+      v.wanted=now
+      return v
+    },
+    update(px,pz,time){
+      now=this.clock?.()??time
+      if(net.routes.length&&(now>=nextLook||now<nextLook-5)){nextLook=now+1;look(px,pz)}
       for(let i=live.length-1;i>=0;i--){
         const v=live[i]
-        const f=point(v.r,v.d-2.55,v.k.side)
-        const own=new Set(v.pieces)
-        const gap=clearance({x:f.x,y:v.y,z:f.z},Math.atan2(-f.dx,-f.dz),true,obstacles.filter(o=>!own.has(o)))
-        // A bus with shot tyres (B872) limps along.
-        v.state=advance(v,v.r,dt,gap,v.k.top*tyreEffect(v.tyres).speed)
-        place(v)
-        if(v.state==='end'||!v.rider&&Math.hypot(v.x-px,v.z-pz)>460){dispose(v.g);live.splice(i,1)}
+        if(!sync(v)){dispose(v.g);live.splice(i,1)}
       }
     }}
 }

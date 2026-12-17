@@ -28,7 +28,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {moves,judge,reach,validAct,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from './public/fists.js'
-import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf,validParry,memorialBook} from './server/state.mjs'
+import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf,validParry,memorialBook,validBus} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
@@ -205,6 +205,7 @@ sockets.on('connection',s=>{
         // B933: a helicopter pilot's rotor and tilt, only on foot in the city.
         heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
         boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
+        bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
         safe:r==='city'?validCover(m.pos.safe,now,attacked):undefined,
         rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label
         pet:petOf(m.pos.pet,{room:r,ride,x,z},!!seatOf(m.pos)),

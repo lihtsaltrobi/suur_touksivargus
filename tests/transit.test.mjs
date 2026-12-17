@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {route,point,pose,nearest,advance,nextStop,unpack} from '../public/transit.js'
+import {route,point,pose,nearest,advance,nextStop,unpack,trip,timetable,lines,start,running,arrivals,departuresAt,vehicleId,parseId,headway,dwell,layover} from '../public/transit.js'
+import {validBus} from '../server/state.mjs'
 import {data,transit} from '../server/geo.mjs'
 import {gunzipSync} from 'node:zlib'
 import {graph,path,heal,measure} from '../tools/heal-route.mjs'
@@ -89,4 +90,37 @@ test('a broken line is joined over known streets and a street listed out of orde
   const whole=heal([a,b,far],nodes)
   assert.equal(whole.length,1);assert.equal(measure(whole[0]),2300)
   assert.equal(heal([a,[[1000,900],[2500,900]]],nodes).length,2)
+})
+// B979: the shared timetable.
+test('the timetable puts a departure at the same place for the same time',()=>{
+  const [a]=lines([[1,'17','Kopli',[0,0,100,0,0,50],[40,120]]]),[b]=lines([[1,'17','Kopli',[0,0,100,0,0,50],[40,120]]])
+  assert.equal(a.offset,b.offset);assert.ok(a.offset>=0&&a.offset<headway)
+  for(const t of [0,3.3,dwell+4.1,27,40])assert.deepEqual(trip(a,t),trip(b,t))
+  // It dwells at the first stop, drives without overshooting, brakes into the next, dwells there.
+  assert.deepEqual(trip(a,2),{d:40,speed:0,next:1,wait:dwell-2,state:'wait'})
+  const {arrive}=timetable(a)
+  let d=40
+  for(let t=dwell;t<arrive[1];t+=.1){const s=trip(a,t);assert.ok(s.d>=d-1e-9&&s.d<=120&&s.speed<=8.5+1e-9);d=s.d}
+  assert.ok(Math.abs(trip(a,arrive[1]-.01).d-120)<.01)
+  assert.equal(trip(a,arrive[1]+1).wait,dwell-1);assert.equal(trip(a,arrive[1]+1).d,120)
+  // The leg from 40 to 120 m: 80 m at 8.5 m/s top with 1.6 up and 1.2 down.
+  assert.ok(arrive[1]-dwell>12&&arrive[1]-dwell<16)
+  assert.equal(trip(a,arrive[2]).state,'end');assert.equal(trip(a,arrive[2]).d,150)
+  assert.equal(trip(a,arrive[2]+layover+1),null);assert.equal(trip(a,-1),null)
+})
+test('departures run every headway from the server clock and arrive at each stop on time',()=>{
+  const [r]=lines([[1,'17','Kopli',[0,0,100,0,0,50],[40,120]]]),now=start(r,3e6)+5
+  const list=running(r,now)
+  assert.ok(list.length>=1&&list.every(k=>trip(r,now-start(r,k))))
+  assert.equal(start(r,list[0]+1)-start(r,list[0]),headway)
+  const next=arrivals(r,1,now,3)
+  assert.equal(next.length,3)
+  assert.ok(next[0].leaves>now&&next[1].at-next[0].at===headway)
+  // At the arrival time that vehicle stands at the stop.
+  const {k}=parseId(next[0].id),s=trip(r,next[0].at+1-start(r,k))
+  assert.equal(s.d,120);assert.ok(Math.abs(s.wait-(dwell-1))<1e-6)
+  assert.deepEqual(departuresAt([r],120,0,now,2).map(a=>a.id),[])
+  assert.deepEqual(departuresAt([r],40,0,now,1).map(a=>a.id),[arrivals(r,0,now,1)[0].id])
+  assert.equal(vehicleId(r,list[0]),'0:'+list[0])
+  assert.equal(validBus('12:3000000'),'12:3000000');assert.equal(validBus('x'),undefined);assert.equal(validBus(5),undefined)
 })

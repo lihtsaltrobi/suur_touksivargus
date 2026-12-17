@@ -62,3 +62,82 @@ export function nextStop(r,d){
   while(i<r.stops.length&&r.stops[i]<=d+.05)i++
   return i
 }
+// B979: one timetable for everyone. A line sends a vehicle every headway seconds of server time,
+// each departure numbered k from the Unix epoch, so every browser places the same vehicle at the
+// same spot from the shared clock alone: no traffic, no per-frame network. Profile as advance():
+// pull away at 1.6 m/s², brake at 1.2 m/s², dwell at each stop, linger at the terminus, then gone.
+export const headway=600,dwell=10,layover=20,tops={1:8.5,2:8,4:9}
+const up=1.6,down=1.2,k2=1/up+1/down
+// A leg of L metres from standstill to standstill: its peak speed and seconds.
+function leg(L,top){
+  if(L<.01)return {v:0,T:0}
+  const v=Math.min(top,Math.sqrt(2*L/k2))
+  return {v,T:v*k2+(L-v*v/2*k2)/v}
+}
+// Metres covered and speed tau seconds into a leg.
+function along(L,{v,T},tau){
+  if(!T)return {d:L,speed:0}
+  if(tau<v/up)return {d:up*tau*tau/2,speed:up*tau}
+  const r=T-tau
+  if(r<v/down)return {d:L-down*Math.max(0,r)**2/2,speed:down*Math.max(0,r)}
+  return {d:v*v/2/up+v*(tau-v/up),speed:v}
+}
+// Arrival at each stop in seconds after the departure's arrival at the first; kept on the route.
+export function timetable(r){
+  if(r.plan)return r.plan
+  const top=tops[r.mode]||8,{stops}=r,n=stops.length,arrive=[0],legs=[]
+  for(let i=0;i<n;i++){
+    const l=leg((i+1<n?stops[i+1]:r.length)-stops[i],top)
+    legs.push(l);arrive.push(arrive[i]+dwell+l.T)
+  }
+  // arrive[n] is the terminus at the end of the line.
+  return r.plan={arrive,legs,gone:arrive[n]+layover}
+}
+// The vehicle t seconds after its departure reached the first stop, in the fields busride-rules
+// reads (d, speed, next, wait, state), or null before it starts and once it has gone.
+export function trip(r,t){
+  const {arrive,legs,gone}=timetable(r),{stops}=r,n=stops.length
+  if(!n||t<0||t>gone)return null
+  if(t>=arrive[n])return {d:r.length,speed:0,next:n,wait:0,state:'end'}
+  let lo=0,hi=n-1
+  while(lo<hi){const m=lo+hi+1>>1;if(arrive[m]<=t)lo=m;else hi=m-1}
+  const i=lo,go=arrive[i]+dwell
+  if(t<go)return {d:stops[i],speed:0,next:i+1,wait:go-t,state:'wait'}
+  const L=(i+1<n?stops[i+1]:r.length)-stops[i],s=along(L,legs[i],t-go)
+  return {d:stops[i]+Math.min(L,s.d),speed:s.speed,next:i+1,wait:0,state:'drive'}
+}
+// Each line's own minute in the headway, so lines sharing a street do not move in a pack.
+function spread(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%headway}
+// The bundled routes as lines: their index names vehicles, the offset is their minute.
+export const lines=raw=>raw.map((x,i)=>Object.assign(route(x),{index:i,offset:spread(i+'|'+x[1]+'|'+x[2])}))
+// When departure k reaches the first stop, in server seconds.
+export const start=(r,k)=>k*headway+(r.offset||0)
+// A vehicle id: the line's index and the departure number.
+export const vehicleId=(r,k)=>(r.index??0)+':'+k
+export function parseId(id){const m=/^(\d{1,4}):(\d{1,10})$/.exec(id||'');return m?{index:+m[1],k:+m[2]}:null}
+// Departures on the road at server time now (seconds).
+export function running(r,now){
+  const {gone}=timetable(r),list=[]
+  for(let k=Math.ceil((now-gone-(r.offset||0))/headway);start(r,k)<=now;k++)list.push(k)
+  return list
+}
+// The next n arrivals at stop i of line r after now (a vehicle standing there counts): server
+// seconds of arrival and departure, and the vehicle id. For timetable boards.
+export function arrivals(r,i,now,n=3){
+  const {arrive}=timetable(r),out=[]
+  if(!(i>=0&&i<r.stops.length))return out
+  for(let k=Math.ceil((now-dwell-arrive[i]-(r.offset||0))/headway);out.length<n;k++){
+    const at=start(r,k)+arrive[i]
+    if(at+dwell>now)out.push({id:vehicleId(r,k),at,leaves:at+dwell})
+  }
+  return out
+}
+// Every line stopping within reach metres of (x,z), soonest first: what a stop's board shows.
+export function departuresAt(routes,x,z,now,n=6,reach=40){
+  const out=[]
+  for(const r of routes)r.stops.forEach((d,i)=>{
+    const q=point(r,d)
+    if(i<r.stops.length-1&&Math.hypot(q.x-x,q.z-z)<reach)for(const a of arrivals(r,i,now,2))out.push({mode:r.mode,ref:r.ref,to:r.to,stop:i,...a})
+  })
+  return out.sort((a,b)=>a.at-b.at).slice(0,n)
+}
