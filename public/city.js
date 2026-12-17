@@ -716,7 +716,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.addresses=t.labels.filter(r=>r.length===6)
     t.plates=[]
     bay(t);ponds(t)
-    platform(t,solid,heightAt)
+    platform(t,solid)
     yield
     if(!t.x&&!t.z)office(t,plugins)
     yield
@@ -809,7 +809,8 @@ export function city(root,plugins,warm=()=>()=>true){
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
   const transit=fleet(root,heightAt,wires)
-  return {root,tiles,current,transit,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
+  const movers=[]
+  return {root,tiles,current,transit,movers,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -874,6 +875,7 @@ export function city(root,plugins,warm=()=>()=>true){
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
       transit.update(x,z,time)
       obstacles.push(...transit.pieces(),...transit.claims())
+      for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
       const boxes=transit.boxes()
       for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn,boxes,players)
     }}

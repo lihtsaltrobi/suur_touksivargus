@@ -1,0 +1,79 @@
+// B1391: trains at Balti jaam. Up to six stand at the platforms, half of them the new Škoda ones, and every half a
+// minute one runs in or out. The timetable is in trains-rules.js, the coaches are in trains-art.js.
+import {T,group} from './art.js'
+import {coach} from './trains-art.js'
+import {trains,cars,closed} from './trains-rules.js'
+import {paint} from './weld.js'
+import {railHeight,terrain} from './streets.js'
+import {daylightAt} from './clock.js'
+import {damage} from './wounds.js'
+import {batter} from './blows.js'
+import {toast} from './hud.js'
+import * as sound from './sound.js'
+import {G,p,w,net,town,outside,distance,onFrame,onSetup,testApi} from './game.js'
+
+const glow=new T.MeshBasicMaterial({color:0xffd996}),white=new T.MeshBasicMaterial({color:0xfff6dc}),red=new T.MeshBasicMaterial({color:0xe8202a})
+const drawn=new Map(),sight=300
+let list=[],near=[],struck=-9,gates=[]
+// The track bed, also on a bridge; nothing where the town is not loaded yet.
+function bed([x,z]){const t=town.current(x,z);return t?.g?railHeight(t,x,z)??terrain(t,x,z):undefined}
+function draw(key,train,c,lit){
+  let o=drawn.get(key)
+  if(!o){
+    const {skin,lit:panes,lamps}=coach(train.kind,c.length,c.cab),g=group(outside);g.name='balti-train';g.rotation.order='YZX'
+    const add=(geo,m)=>{const q=new T.Mesh(geo,m);q.userData.tileGeometry=false;g.add(q);return q}
+    const body=add(skin,paint);body.castShadow=body.receiveShadow=true
+    o={g,panes:add(panes,glow),lamps:lamps&&add(lamps,red)};drawn.set(key,o)
+  }
+  const back=c.cab<0,[y0,y1]=c.y,pitch=Math.atan2(y1-y0,c.length*.68)
+  o.g.position.set(c.x,(y0+y1)/2+.06,c.z);o.g.rotation.set(0,c.a+(back?Math.PI:0),back?-pitch:pitch)
+  o.panes.visible=lit
+  // White lamps lead, red ones follow. A train about to leave has already changed ends.
+  if(o.lamps)o.lamps.material=(train.way==='in'?c.cab<0:c.cab>0)?white:red
+  o.seen=G.elapsed
+}
+onFrame(202,()=>{
+  near=[]
+  if(w.game||!town){if(drawn.size)clear();return}
+  list=trains(net.now()/1000)
+  const lit=daylightAt(G.minutes)<.6
+  for(const train of list)cars(train).forEach((c,i)=>{
+    const d=distance(c)
+    if(d>sight)return
+    c.y=c.ends.map(bed)
+    if(c.y.includes(undefined))return
+    draw(train.id+':'+i,train,c,lit)
+    if(d<70){
+      const box={x:c.x,z:c.z,w:c.length,d:2.86,h:Math.max(...c.y)+4.1,a:c.a,c:Math.cos(c.a),s:Math.sin(c.a)}
+      G.walls.push(box);near.push({box,train,y:Math.min(...c.y)})
+    }
+  })
+  for(const [key,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(key)}
+})
+function clear(){for(const o of drawn.values())o.g.removeFromParent();drawn.clear()}
+// Whoever stands on the track is thrown off it to the nearer side. At speed it hurts.
+onFrame(203,()=>{
+  if(w.game||p.seat||p.heli||G.passenger||p.dead>0)return
+  for(const {box:b,train,y} of near){
+    if(train.standing||p.y>y+3.6||p.y<y-2)continue
+    const dx=p.x-b.x,dz=p.z-b.z,u=dx*b.c-dz*b.s,v=dz*b.c+dx*b.s,r=p.ride?1:.35
+    if(Math.abs(u)>b.w/2+r||Math.abs(v)>b.d/2+r*.6)continue
+    const side=v<0?-1:1,to=side*(b.d/2+r+.9)
+    p.x=b.x+u*b.c+to*b.s;p.z=b.z-u*b.s+to*b.c;p.speed=0
+    if(G.elapsed-struck<1.5)return
+    struck=G.elapsed;sound.thud(train.speed+2)
+    if(p.ride&&p.ride!=='Bolt'&&p.ride!=='Moto')batter(train.speed/4)
+    else{p.fall=net.now();p.fallAngle=Math.atan2(-side*b.s,-side*b.c)}
+    if(!p.chill)damage(Math.round(Math.min(100,train.speed*9)),null,'Rong')
+    if(!(p.dead>0))toast('Rong! Hoia rööbastelt eemale')
+    net.update();return
+  }
+})
+// Cars wait at a level crossing that a train is coming to.
+onSetup(()=>{
+  town.movers.push(()=>{
+    gates=closed(list)
+    return gates.flatMap(([x,z])=>[-2,0,2].map(d=>({x:x+d,z,y:town.height(x,z),a:0,ride:true,hard:true,claim:true,half:1.6})))
+  })
+})
+testApi({trains:{get list(){return list},get drawn(){return drawn.size},get near(){return near},get gates(){return gates},cars}})

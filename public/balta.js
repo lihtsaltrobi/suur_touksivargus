@@ -1,6 +1,7 @@
 import {group,box,cyl,orb,sign,ink,white,yellow,pedestrian} from './art.js'
 import {terrain} from './streets.js'
 import {hall,front} from './market-front.js'
+import {tracks as lines} from './trains-data.js'
 
 // Balti jaam, its market and the Kopli tram stop, built by hand after the real
 // place. Each frame is a site origin and heading fitted to the OpenStreetMap
@@ -160,6 +161,20 @@ function pavilion(t){
 // sits 1 cm above the boarding platform in rail.js and hides it in one slab.
 const platforms=[[-110,40,-27.5,-21.1],[-110,40,-37.6,-31],[-110,40,-47.1,-40.4],[-110,40,-57,-48.6],[-110,46,-66.2,-58.2],[-74,1,-76,-70]]
 const rails=[-19.1,-29.2,-39,-48.7,-58.5,-67.8]
+// B1391: how much of a platform is left between u0 and u1 when the trains on both sides have their room, or null.
+const ways=lines.map(({in:l})=>Array.from({length:l.length/2},(_,i)=>local(frames.jaam,l[i*2],l[i*2+1])))
+const trackAt=(l,u)=>{
+  for(let i=1;i<l.length;i++){const [[a,b],[c,d]]=[l[i-1],l[i]];if((a-u)*(c-u)<=0&&a!==c)return b+(d-b)*(u-a)/(c-a)}
+}
+export function between(u0,u1,v0,v1,room=1.6){
+  const mid=(v0+v1)/2
+  for(const l of ways)for(let k=0;k<=4;k++){
+    const v=trackAt(l,u0+(u1-u0)*k/4)
+    if(v===undefined)continue
+    if(v<mid)v0=Math.max(v0,v+room);else v1=Math.min(v1,v-room)
+  }
+  return v1-v0>2?[v0,v1]:null
+}
 // Both speakers stand on the same level slab. Its centre may be in a
 // different terrain tile from the boarding marker, even a few metres away.
 const deckTop=.14
@@ -206,10 +221,11 @@ export function buffers(t,g){
 }
 function tracks(t){
   for(const [u0,u1,v0,v1] of platforms){
-    const w=v1-v0,v=(v0+v1)/2,n=Math.ceil((u1-u0)/25),len=(u1-u0)/n
+    const n=Math.ceil((u1-u0)/12.5),len=(u1-u0)/n
     for(let i=0;i<n;i++){
-      const u=u0+len*(i+.5),g=anchor(t,'jaam',u,v);if(!g)continue
-      const spots=speakerSpots(u-len/2,u+len/2,v0,v1)
+      const u=u0+len*(i+.5),edges=between(u-len/2,u+len/2,v0,v1);if(!edges)continue
+      const [near,far]=edges,w=far-near,v=(near+far)/2,g=anchor(t,'jaam',u,v);if(!g)continue
+      const spots=speakerSpots(u-len/2,u+len/2,near,far)
       if(spots.length)locals(t,g,spots)
       box(g,concrete,0,deckTop-.52,0,len,1.04,w)
       for(const s of [-1,1]){

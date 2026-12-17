@@ -1,5 +1,5 @@
 import {project} from './projection.js'
-import {group,box,cyl,sign,ink,white,batch} from './art.js'
+import {group,box,cyl,sign,ink,white} from './art.js'
 
 // Boarding points 3.6 m beside the nearest OSM rail, and platform heading.
 export const stops=[
@@ -35,39 +35,6 @@ export function arrival({x,z,a},id){
   return {x:x+shift*Math.cos(a),z:z-shift*Math.sin(a),a}
 }
 
-// The same route and server time drive the train on every client. Sample
-// both wheelsets so the carriage turns gradually through a bend.
-export function shuttle(line){
-  const lengths=[0]
-  for(let i=1;i<line.length;i++){
-    const [x,z]=line[i-1]
-    lengths.push(lengths[i-1]+Math.hypot(line[i][0]-x,line[i][1]-z))
-  }
-  function at(d){
-    let i=1
-    while(i<line.length-1&&lengths[i]<d)i++
-    const f=(d-lengths[i-1])/(lengths[i]-lengths[i-1])
-    const [x,z]=line[i-1]
-    return [x+f*(line[i][0]-x),z+f*(line[i][1]-z)]
-  }
-  return (time,offset=0)=>{
-    const phase=time%48
-    const f=Math.max(0,Math.min(1,(phase<26?phase-10:46-phase)/16))
-    const d=26.5+offset+Math.min(141,lengths.at(-1)-50)*(.5-.5*Math.cos(Math.PI*f))
-    const [x,z]=at(d-4.5),[u,v]=at(d+4.5)
-    return {x:(x+u)/2,z:(z+v)/2,a:Math.atan2(v-z,x-u)}
-  }
-}
-
-export function terminalTrack(rails){
-  const {x,z,a}=stops[0],tx=x-3.6*Math.sin(a),tz=z-3.6*Math.cos(a)
-  return rails.find(line=>{
-    if(line.length<2)return false
-    const [u,v]=line[0]
-    return Math.hypot(u-26.5*Math.cos(a)-tx,v+26.5*Math.sin(a)-tz)<.5
-  })
-}
-
 function carriage(train){
   const orange=0xff6419,glass=0x294158
   for(const d of [-1,1]){
@@ -98,27 +65,13 @@ function carriage(train){
   box(train,ink,0,3.57,0,4,.24,1.77)
 }
 
-export function platform(t,solid,heightAt){
+export function platform(t,solid){
   const stop=stops.find(s=>Math.round(s.x/300)*300===t.x&&Math.round(s.z/300)*300===t.z)
   if(!stop)return
   const {x,z,label,a}=stop,y=t.height(x,z),g=group(t.g,x,y,z,a)
   const tx=x-3.6*Math.sin(a),tz=z-3.6*Math.cos(a)
-  // The terminal track runs southwest from the buffers at Balti jaam.
-  const line=stop===stops[0]&&terminalTrack(t.rails)
-  if(line){
-    const sample=shuttle(line)
-    for(const offset of [0,14.4]){
-      const car=group(t.dynamic),wall=solid(tx,tz,14,2.85,y+3.65,a)
-      car.name='balti-train'
-      carriage(car);batch(car)
-      t.solids.push(wall)
-      t.traffic.push(time=>{
-        const q=sample(time,offset),h=heightAt(q.x,q.z)
-        car.position.set(q.x,h,q.z);car.rotation.y=q.a
-        Object.assign(wall,q,{h:h+3.65,c:Math.cos(q.a),s:Math.sin(q.a)})
-      })
-    }
-  }else{
+  // The trains at Balti jaam run to a timetable (trains.js). At the other stations one waits for passengers.
+  if(stop!==stops[0]){
     carriage(group(g,0,0,-3.6))
     t.solids.push(solid(tx,tz,13.8,2.85,y+3.65,a))
   }
