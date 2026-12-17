@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {weapons,grenade,armory,arm,roundsOf,buyRounds,buyWeapon,buyGrenade,cycle,confiscate,hitDamage,blastDamage} from '../public/weapons.js'
 import {stepGrenade,lob,pick,reach} from '../public/grenade.js'
-import {local} from '../public/city.js'
+import {spots} from '../public/spots.js'
 import {validShots,allowGrenade} from '../server/state.mjs'
 
 const fresh=money=>arm({health:100,money,ammo:90})
@@ -49,7 +49,7 @@ test('the server passes on well-formed shots and grenades only',()=>{
   for(const e of [{trace:[1]},{traces:[six]},{trace:six,traces:Array(9).fill(six)},{trace:six,traces:[[1]]},{trace:six,traces:'x'},{grenade:[1,2]},{boom:[1,2,'3']},{trace:six,w:'map'},{hit:2,w:4},{hit:2,w:-1}])assert.equal(validShots(e),false)
 })
 test('the shop door is where the marker says',()=>{
-  const at=local(13.3,29)
+  const at=spots([]).find(s=>s.name==='Relvapood')
   assert.ok(Math.hypot(at.x-armory.x,at.z-armory.z)<1e-6)
   assert.equal(weapons.length,4)
 })

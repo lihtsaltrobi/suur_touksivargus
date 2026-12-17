@@ -1,20 +1,21 @@
-// B855: your own cat or dog. Adopt one at the Varjupaik kennel by the office (E), pick
+// B855: your own cat or dog. Adopt one at the Varjupaik on Paljassaare tee (E), pick
 // kind, breed, name and birth date; the pet is kept per player name in localStorage.
 // "Jaluta" or 7 starts a walk: the pet heels behind you, sits when you stop and
 // reappears beside you after a ride, a room or a long run. Others see it through the
 // `pet` field of your snapshot (pet-rules.js, checked in server/state.mjs).
 // B856: a personality picked in the same form (kartlik, seltsiv, mänguline, rahulik, kuri)
 // sets the face, ears, tail and idle pace, and how it meets other people, walkers and pets.
-import {group,box,sign,dispose} from './art.js'
+import {group,sign,dispose} from './art.js'
 import {animal,kinds} from './animals.js'
-import {local,inside} from './city.js'
+import {shelter} from './service-places.js'
+import {inside} from './city.js'
 import {breeds,breedOf,petKinds,petName,validPet,birthday,ageText,follow,heel,nameLength,moods,encounter,facing,moved} from './pet-rules.js'
 import {toast} from './hud.js'
 import {ping,bark} from './sound.js'
 import {releaseMouse} from './input.js'
 import {G,p,w,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof} from './game.js'
 
-const store='pets',shelter=local(14,5)
+const store='pets'
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()
 // B1064: the height the pet walks at and the owner's height last frame.
 let level=0,ownerY=0
@@ -116,10 +117,6 @@ function panel(){
   ])
 }
 onSetup(()=>{
-  // The kennel: a small doghouse and a sign by the pavement.
-  const g=group(outside,shelter.x,town.height(shelter.x,shelter.z),shelter.z,0)
-  box(g,0xb5642f,0,.35,0,1,.7,.9);box(g,0x7a3a1c,0,.78,0,1.15,.16,1.05);box(g,0x2a1a10,0,.28,-.46,.38,.46,.02)
-  sign(g,'🐾 Varjupaik',0,1.6,0,1.5,.42,'#2e6b3f','#ffffff',true)
   line=document.createElement('div');line.id='pet';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>7</kbd>Lõpeta jalutuskäik</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();stop()}
@@ -130,7 +127,8 @@ onKey(56,e=>{
   if(!stop())start()
   return true
 })
-onPrompt(256,()=>!w.game&&!p.ride&&distance(shelter)<2.4&&ask('E',pet?'Varjupaik · '+pet.n:'Varjupaik · võta lemmikloom',panel))
+// The shelter takes precedence over graffiti on the kennel wall.
+onPrompt(149,()=>!w.game&&!p.ride&&distance(shelter)<2.4&&Math.abs(p.y-floor(shelter.x,shelter.z))<2&&ask('E',pet?'Varjupaik · '+pet.n:'Varjupaik · võta lemmikloom',panel))
 onFrame(244,dt=>{
   if(owner!==p.name)load()
   // Off the street (rides, rooms, games, the helicopter) the pet waits and reappears beside you.

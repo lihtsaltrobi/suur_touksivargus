@@ -8,9 +8,9 @@ import {project} from '../public/projection.js'
 const find=name=>hospitals.find(h=>h.name.startsWith(name))
 const at=(lon,lat)=>project([lon,lat])
 
-test('B1079: a death goes to the nearest hospital, the Toompuiestee one first in the list',()=>{
+test('B1079: a death goes to the nearest hospital, the Kalamaja clinic first in the list',()=>{
   assert.equal(hospitals[0].x,hospital.x);assert.equal(hospitals[0].a,hospital.a)
-  // At the office: the frontage hospital, exactly the old spot.
+  // Kalamaja is nearest to the office.
   assert.deepEqual(wake(nearest(0,0)),{x:hospital.x,z:hospital.z,a:hospital.a,y:hospital.y})
   assert.equal(nearest(...at(24.7037,59.3990)).name,'Põhja-Eesti Regionaalhaigla') // Mustamäe
   assert.equal(nearest(...at(24.758,59.428)).name,'Ida-Tallinna Keskhaigla') // Ravi tn
@@ -23,8 +23,8 @@ test('B1079: inside Tallinn a Tallinn hospital wins over a nearer one over the b
   const list=[{name:'A',city:'Tallinn',x:9000,z:0},{name:'B',city:'Maardu',x:10950,z:0}]
   assert.equal(nearest(10900,0,list).name,'A');assert.equal(nearest(11500,0,list).name,'B')
 })
-test('B1079: every real hospital wakes the player a few metres out of its door, facing away, and is on the map',()=>{
-  for(const h of hospitals.slice(1)){
+test('B1079: every hospital wakes the player a few metres out of its door, facing away, and is on the map',()=>{
+  for(const h of hospitals){
     const d=Math.hypot(h.x-h.door.x,h.z-h.door.z);assert.ok(d>2&&d<3,h.name)
     // The heading a looks along (-sin a, -cos a), which points from the door to the spot.
     assert.ok(-Math.sin(h.a)*(h.x-h.door.x)-Math.cos(h.a)*(h.z-h.door.z)>2,h.name)

@@ -47,7 +47,7 @@ onPrompt(140,()=>p.y<1&&distance(barber)<2.1&&ask('E','Juuksur '+salon.name+' ·
     return true
   })
 }))
-onPrompt(150,()=>p.y<2&&distance(armory)<2.4&&ask('E','Relvapood',()=>{
+onPrompt(150,()=>distance(armory)<2.4&&Math.abs(p.y-town.height(armory.x,armory.z))<2&&ask('E','Relvapood',()=>{
   releaseMouse()
   ui.arms(i=>{
     const ok=i==='grenade'?buyGrenade(stats):i==='drone'?buyDrone(stats):i==='bomb'?buyBomb(stats):stats.owned.includes(i)?buyRounds(stats,i):buyWeapon(stats,i)

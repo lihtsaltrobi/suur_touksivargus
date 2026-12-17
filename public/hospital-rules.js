@@ -1,8 +1,7 @@
-// B1079: where a player who died in the city wakes up. The first entry is the hospital on the office
-// frontage (city.js hospital, read live so it may move); the rest are real public hospitals at their
+// B1079: the first hospital is the fictional Kalamaja clinic. The others stand at their
 // OSM spots (© OpenStreetMap contributors, ODbL 1.0, 2026-12-17), with the door on their mapped
 // footprint and a spot on the pavement outside it from tools/place-hospitals.mjs. a faces away from the door.
-import {hospital} from './city.js'
+import {hospital} from './service-places.js'
 
 const real=[
   {"name":"Põhja-Eesti Regionaalhaigla","city":"Tallinn","door":[-1798.1,4532.7],"at":[-1796.3,4534.7],"a":-2.407},
@@ -20,8 +19,7 @@ const real=[
   {"name":"Jõgeva haigla","city":"Jõgeva","door":[96256.5,74727.4],"at":[96254,74728.2],"a":1.896},
   {"name":"Põlva haigla","city":"Põlva","door":[138260.8,150258.5],"at":[138263.4,150258],"a":-1.397},
 ].map(({name,city,door,at,a})=>({name,city,x:at[0],z:at[1],a,y:.1,door:{x:door[0],z:door[1]}}))
-// Getters, so the frontage hospital follows city.js wherever it stands.
-const home={name:'Haigla · Toompuiestee',city:'Tallinn',get x(){return hospital.x},get z(){return hospital.z},get a(){return hospital.a},get y(){return hospital.y}}
+const home={...hospital,city:'Tallinn'}
 export const hospitals=[home,...real]
 // Tallinn spans the archive's ~11 km round Balti jaam; one city's hospitals come before a nearer one
 // over the border (straight distance is fine otherwise, every other town has one).

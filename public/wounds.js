@@ -76,7 +76,7 @@ export function ambulance(dt){
   respawn()
 }
 // The body stays where the player died; the player appears on the pavement outside the hospital
-// nearest to it (B1079, the Toompuiestee one when nothing else is nearer), facing the street.
+// nearest to it (B1079), facing the street.
 function respawn(){
   leaveBody()
   const h=nearest(p.x,p.z),{x,z,a}=wake(h)

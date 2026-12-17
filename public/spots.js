@@ -3,7 +3,7 @@
 import {local,barber} from './city.js'
 import {spot} from './venues.js'
 import {workshop} from './jobs.js'
-import {armory} from './weapons.js'
+import {armory,shelter} from './service-places.js'
 import {statue} from './dish.js'
 import {column} from './victory.js'
 import {open as marketOpen,square} from './market-rules.js'
@@ -36,7 +36,7 @@ export function spots(plugins,now=Date.now()){
     {kind:'job',name:'Programmeerimistöö · 3. korrus',...spot(desks[0])},
     {kind:'job',name:'Linnajooks',x:start.x,z:start.z},
     {kind:'shop',name:'Toidupood 62',x:shop.x,z:shop.z},
-    {kind:'shop',name:'Relvapood',x:armory.x,z:armory.z,always:true},
+    ...[armory,shelter].map(({name,x,z})=>({kind:'shop',name,x,z,always:true})),
     {kind:'shop',name:'Juuksur '+salon.name,x:barber.x,z:barber.z},
     {kind:'shop',name:'Turbo 62',x:workshop.x,z:workshop.z},
     ...shops.map(s=>({kind:'shop',name:s.name+' · '+s.kind,x:s.x,z:s.z})), // B909

@@ -35,6 +35,7 @@ import {portals} from './tunnel.js'
 import {songArch} from './song-arch.js'
 import {pier} from './fishing.js'
 import {castleHeight} from './flag-rules.js'
+import {serviceBuildings} from './service-art.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
 import {within,onRoad,fillers} from './roadway.js'
@@ -45,7 +46,7 @@ const chair=[-5.3,-6]
 export const barber=local(...chair)
 export const station={...local(13.6,-36),a:-3*Math.PI/4,y:.1}
 // Where the ambulance brings a knocked-out player: in front of the hospital door.
-export const hospital={...local(13.6,36),a:-3*Math.PI/4,y:.1}
+export {hospital} from './service-places.js'
 export function solid(x,z,w,d,h,a=0){
   return {x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a)}
 }
@@ -235,22 +236,6 @@ function office(tile,plugins){
   orb(g,0x3d8bff,9,4.8,-36,.5,.6,.5)
   sign(g,'POLITSEI',12.05,2.6,-36,3.4,.7,'#1851a9','#ffffff').rotation.y=Math.PI/2
   box(g,0x1d2436,12.05,.95,-36,.1,1.9,1.1)
-  // The hospital at the other end of the frontage, with a red cross over its door.
-  wall(9,36,6,8,4.2,0xf1efe8)
-  box(g,0xd9d4ca,9,4.35,36,6.6,.3,8.6)
-  box(g,0xd5262b,12.08,3.3,36,.08,1.1,.3)
-  box(g,0xd5262b,12.08,3.3,36,.08,.3,1.1)
-  sign(g,'HAIGLA',12.05,2.3,36,2.6,.6,'#ffffff','#d5262b').rotation.y=Math.PI/2
-  box(g,0x4a5668,12.05,.95,36,.1,1.9,1.1)
-  // The gun shop between Ringrada and the hospital. Its door is the armory spot in weapons.js.
-  wall(9,29,6,4.4,3.6,0x4a3b36)
-  box(g,0x2a2220,9,3.72,29,6.5,.28,4.9)
-  sign(g,'RELVAPOOD',12.06,2.95,29,3.3,.62,'#b3321f','#ffe9c4').rotation.y=Math.PI/2
-  box(g,0x1a1514,12.05,.95,29,.1,1.9,1)
-  for(const d of [-1,1]){
-    box(g,0xffd98a,12.04,1.45,29+d*1.4,.08,1.1,1.1)
-    box(g,ink,12.1,1.6,29+d*1.4,.05,.09,.85);box(g,ink,12.1,1.47,29+d*1.4-.25,.05,.22,.12)
-  }
   for(const {manifest:m} of plugins){
     // A door marker opens off the office's own walls; markers() draws the rest.
     const [x,z]=m.at
@@ -637,6 +622,7 @@ export function city(root,plugins){
     hermann(t)
     monument(t,solid);victory(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
     balta(t)
+    serviceBuildings(t,solid)
     pistes(t,solid)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     t.blocks?.forEach(b=>footprint(t,b,surfaceStreets))
