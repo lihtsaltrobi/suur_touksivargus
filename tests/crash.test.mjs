@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {solid} from '../public/city.js'
 import {dent,crashWear,split,normalAt,throwDistance,scrape,wreckSpeed,throwCap} from '../public/crash.js'
-import {drive,fling} from '../public/physics.js'
+import {drive,fling,sweepWalls} from '../public/physics.js'
 import {validState} from '../server/state.mjs'
 
 test('damage grows smoothly with the speed into the wall, from nothing at a scrape to a wreck',()=>{
@@ -15,6 +15,31 @@ test('damage grows smoothly with the speed into the wall, from nothing at a scra
   assert.ok(crashWear(0,wreckSpeed-3)<3)
   assert.equal(crashWear(2.9,12),3)
   assert.ok(validState('city',{'ride:a':{id:'a',type:'Car',x:0,z:0,a:0,wear:crashWear(0,12)}}))
+})
+
+test('M302: a sweep retains rotated corners, polygons and long walls in contact order',()=>{
+  const p={x:0,z:0,y:0}
+  const corner=solid(4.25,0,.1,.1,3,Math.PI/4),long=solid(0,-50,100,.2,3,Math.PI/2)
+  const house={line:[[2,1],[9,1],[9,9],[2,9]],minX:2,maxX:9,minZ:1,maxZ:9,h:8}
+  const walls=[solid(18,0,2,2,3),long,solid(0,0,1,1,.1),house,corner,{...house,minX:20,maxX:30}]
+  assert.deepEqual(sweepWalls(p,walls,2,1,1),[long,house,corner])
+})
+
+test('M302: parked cars remain fixed, fast approach wakes the same first contact as a single van',()=>{
+  const van={type:'Van',x:0,z:-30,a:0}
+  const parked=Array.from({length:80},(_,i)=>({type:'Car',x:20,z:-i*3,a:i/10}))
+  parked.push(van)
+  const snapshot=structuredClone(parked)
+  const start={x:0,y:0,z:0,a:0,ride:'Sport',speed:50,turbo:true}
+  const a={...start},b={...start}
+  let hit=0
+  for(let i=0;i<12&&!hit;i++){
+    hit=drive(a,1,.075,[],parked)
+    assert.equal(hit,drive(b,1,.075,[],[van]))
+    assert.deepEqual(a,b)
+  }
+  assert.ok(hit>40&&a.speed===0&&a.z>-30)
+  assert.deepEqual(parked,snapshot)
 })
 test('a glancing hit is a scrape, a head-on hit at the same speed is not',()=>{
   const wall=solid(0,-10,40,1,3),n=normalAt(wall,0,-5)

@@ -227,7 +227,9 @@ export const footprint={Bolt:[.6,1.3],Moto:[.8,2.1],Van:[2,4.9],Car:[1.95,4.5],S
 export function vehicleSolids(){
   const boxes=[]
   const add=(x,z,type,a)=>{const f=footprint[type];if(f)boxes.push(solid(x,z,f[0],f[1],1.5,a))}
-  for(const v of G.rides)add(v.x,v.z,v.type,v.a)
+  // Keep the 120 m visual and weapon list intact. Only nearby parked
+  // vehicles need a walking collider, reconsidered on every step.
+  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,v.z,v.type,v.a)
   for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.z,q.ride,q.a)
   for(const t of town.tiles.values())for(const {actor,type,stolen} of t.cars){
     if(stolen)continue

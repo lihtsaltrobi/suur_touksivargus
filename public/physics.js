@@ -8,6 +8,21 @@ import {normalAt,split,throwDistance} from './crash.js'
 export {crashWear} from './crash.js'
 const twoWheels=type=>type==='Bolt'||type==='Moto'
 
+// B1359: broad phase once per frame, before the 18 cm contact steps.
+// The centre travels at most travel metres. The nose and tail may turn
+// through any angle, and inside() expands both local axes of a rotated box.
+export function sweepWalls(p,walls,travel,length,r){
+  const reach=travel+length,boxReach=reach+Math.SQRT2*r,polyReach=reach+r
+  return walls.filter(b=>{
+    if(b.h<=p.y+.32)return false
+    if(b.line)return !(b.minX>p.x+polyReach||b.maxX<p.x-polyReach||
+                       b.minZ>p.z+polyReach||b.maxZ<p.z-polyReach)
+    // The sum of half-extents bounds either world axis for every yaw.
+    const extent=boxReach+(b.w+b.d)/2
+    return Math.abs(b.x-p.x)<=extent&&Math.abs(b.z-p.z)<=extent
+  })
+}
+
 // Sweep the body in small steps so a fast car cannot cross a thin wall.
 // Sample the turn as well as the translation, including the rear overhang.
 export function drive(p,throttle,dt,walls,nearby,options={}){
@@ -16,9 +31,13 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
   // Cars report the path they slid along this frame (forward and sideways
   // from the heading they started with); two-wheelers go along the nose.
   const [X,Y]=p.move||[p.speed*dt,0]
-  const steps=Math.ceil((Math.hypot(X,Y)+length*Math.abs(turn))/.18)
+  const travel=Math.hypot(X,Y),steps=Math.ceil((travel+length*Math.abs(turn))/.18)
   if(!steps)return 0
-  const obstacles=nearby.filter(v=>Math.hypot(v.x-p.x,v.z-p.z)<10&&
+  walls=sweepWalls(p,walls,travel,length,r)
+  // Five metres bounds a parked van's diagonal half-extent padded by r.
+  // Include our own overhang and the whole step even at turbo speed.
+  const range=Math.max(10,travel+length+5)
+  const obstacles=nearby.filter(v=>(v.x-p.x)**2+(v.z-p.z)**2<range*range&&
     (v.y===undefined||Math.abs(v.y-p.y)<1.6)).map(v=>{
     const spec=vehicles[v.type]
     return solid(v.x,v.z,spec.r*2,(spec.length+spec.r)*2,p.y+2,v.a)

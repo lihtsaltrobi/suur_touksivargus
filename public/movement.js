@@ -130,7 +130,7 @@ export function move(dt){
   p.moving=!!(f||l||p.speed);G.kick=Math.max(0,G.kick-dt*21)
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   G.wall=null
-  const cars=p.ride?[]:vehicleSolids()
+  const cars=p.ride||!(f||l)?[]:vehicleSolids()
   // Probe directly ahead before axis separation can slide us sideways
   // along a diagonal facade. Let go of W once attached to the wall.
   if(!w.game&&!p.ride&&G.kick===0&&forward>=0&&!side){
