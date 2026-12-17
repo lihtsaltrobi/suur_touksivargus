@@ -1,0 +1,50 @@
+// B1295, B1296, B1263: tyre smoke, dust, snow and water thrown up by wheels and feet. Pure rules for puffs.js.
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
+// life in seconds, size in metres at birth and at the end, alpha at its strongest, up and back as the speed of
+// a new puff (back as a share of the vehicle's), fall in m/s² and drag per second. Colours are daylight ones.
+export const kinds={
+  smoke:{life:1.7,size:[.55,3],alpha:.5,up:.9,back:.06,fall:-.25,drag:1.6,color:0xe9ebee},
+  dust:{life:1.3,size:[.45,2.4],alpha:.42,up:.8,back:.12,fall:.1,drag:1.7,color:0xb49a74},
+  snow:{life:1,size:[.35,1.8],alpha:.7,up:1.5,back:.14,fall:2.2,drag:1.5,color:0xf4f8ff},
+  spray:{life:.62,size:[.25,1.3],alpha:.5,up:1.9,back:.2,fall:5.5,drag:1.1,color:0xcfdbe6},
+  slush:{life:.6,size:[.22,1],alpha:.55,up:2,back:.2,fall:7,drag:1,color:0x9aa0a8},
+}
+// What the wheels throw up, as [kind, puffs a second from each rear wheel]. skid 0..1, speed in m/s, road
+// true on a carriageway, snow true in winter, rain 0..1 as in weather.js.
+export function wheels({skid=0,speed=0,road=true,snow=false,rain=0}){
+  const v=Math.abs(speed),out=[]
+  if(v<1.5)return out
+  const slide=clamp((skid-.35)/.45)
+  if(road){
+    // Water keeps the rubber cool: a wet road sprays instead of smoking.
+    const wet=snow?0:clamp((rain-.08)/.3)
+    if(slide>0&&wet<.6)out.push(['smoke',(10+16*slide)*(1-wet)])
+    if(v>6&&snow)out.push(['slush',clamp((v-5)/13)*22+slide*8])
+    else if(v>5&&wet>0)out.push(['spray',wet*(4+clamp((v-5)/18)*18)])
+  }else if(snow)out.push(['snow',clamp((v-1.5)/9)*24+slide*10])
+  else if(rain<.15)out.push(['dust',clamp((v-2.5)/9)*18+slide*8])
+  return out.filter(([,n])=>n>.5)
+}
+// Running feet: one small puff a step on soft ground, when the road is not under them.
+export const foot=({sprint,road,snow,rain=0})=>!sprint||road?null:snow?'snow':rain<.15?'dust':null
+export const stride=1.15
+
+// How hard another player's car slides, from how it moves: across its nose, or stopping harder than a car
+// with rolling wheels does. side and speed in m/s, slowing in m/s².
+export const sliding=(side,speed,slowing)=>Math.hypot(side,speed)<3?0:clamp(Math.max((Math.abs(side)-1.2)/3.4,(slowing-8.5)/6))
+
+export function step(q,dt){
+  const k=kinds[q.kind],drag=Math.exp(-k.drag*dt)
+  q.age+=dt;q.vx*=drag;q.vz*=drag;q.vy=q.vy*(k.fall>1?1:drag)-k.fall*dt
+  q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt
+  if(q.y<q.floor){q.y=q.floor;q.vy=0}
+  return q.age<q.life
+}
+// Size and strength over a puff's life: it opens quickly and fades out to nothing.
+export function look(q){
+  const k=kinds[q.kind],t=clamp(q.age/q.life)
+  return [(k.size[0]+(k.size[1]-k.size[0])*Math.sqrt(t))*q.scale,k.alpha*clamp(t/.08)*(1-t)**1.3]
+}
+export const far=75
+// Fewer puffs from far away and on slow devices.
+export const share=(d,slow)=>clamp(1.25-d/far)*(slow?.45:1)

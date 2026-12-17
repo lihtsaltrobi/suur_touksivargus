@@ -1,0 +1,100 @@
+// B1295, B1296, B1263: smoke from sliding tyres, dust and snow from soft ground, water and slush from wet
+// streets, and small puffs behind running feet. All of it is one instanced mesh with a fixed number of soft
+// discs that are used again, so a full street costs one draw call. Rules: puffs-rules.js.
+import {T} from './art.js'
+import {wheelSpots} from './tyres.js'
+import {kinds,wheels,foot,stride,sliding,step,look,far,share} from './puffs-rules.js'
+import {driven,simple,texture} from './lamps.js'
+import {daylightAt} from './clock.js'
+import {now} from './season.js'
+import {today} from './weather.js'
+import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
+
+const most=280,live=[],spare=[],paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3()
+const colours=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,new T.Color(v.color)]))
+const single={Moto:[0,.75],Bolt:[0,.6]},seen=new Map(),total={}
+let mesh=null,fade=null
+onSetup(()=>{
+  const geo=new T.PlaneGeometry(1,1);fade=new T.InstancedBufferAttribute(new Float32Array(most),1).setUsage(T.DynamicDrawUsage);geo.setAttribute('fade',fade)
+  const material=new T.MeshBasicMaterial({map:texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:(1-r*r)**1.5}),transparent:true,depthWrite:false})
+  material.onBeforeCompile=s=>{
+    s.vertexShader='attribute float fade;varying float vFade;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFade=fade;')
+    // The texture is a soft disc: it thins the puff out towards its edge instead of colouring it.
+    s.fragmentShader='varying float vFade;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor.a*=texture2D(map,vMapUv).r*vFade;')
+  }
+  material.customProgramCacheKey=()=>'b1296'
+  mesh=new T.InstancedMesh(geo,material,most);mesh.setColorAt(0,paint.set(0));mesh.count=0
+  mesh.frustumCulled=false;mesh.renderOrder=2;mesh.name='Suits ja tolm';scene.add(mesh)
+})
+function puff(kind,x,y,z,vx,vz,scale=1){
+  const k=kinds[kind],r=Math.random
+  if(live.length>=most)spare.push(live.shift())
+  const q=spare.pop()||{}
+  live.push(Object.assign(q,{kind,x:x+(r()-.5)*.3,y:y+.12,z:z+(r()-.5)*.3,floor:y+.05,age:0,life:k.life*(.75+r()*.5),scale:scale*(.75+r()*.5),
+    vx:vx+(r()-.5)*1.3,vy:k.up*(.6+r()*.8),vz:vz+(r()-.5)*1.3}))
+  total[kind]=(total[kind]||0)+1
+}
+// What one thing that moves did since the last frame: its speed along and across its nose and its slowing.
+function motion(id,o,dt){
+  let s=seen.get(id)
+  const {x,z}=o,a=Math.atan2(o.e8,o.e10)
+  if(!s||Math.hypot(x-s.x,z-s.z)>6){s={x,z,along:0,side:0,slowing:0,due:0,walked:0,asked:0,road:true};seen.set(id,s)}
+  const dx=(x-s.x)/dt,dz=(z-s.z)/dt,ease=1-Math.exp(-dt*9),along=-dx*Math.sin(a)-dz*Math.cos(a),was=s.along
+  s.along+=(along-s.along)*ease;s.side+=(dx*Math.cos(a)-dz*Math.sin(a)-s.side)*ease
+  s.slowing+=((Math.abs(was)-Math.abs(s.along))/dt-s.slowing)*ease
+  s.moved=Math.hypot(x-s.x,z-s.z);s.x=x;s.z=z;s.frame=G.elapsed
+  if(G.elapsed>=s.asked){s.asked=G.elapsed+.3;s.road=town.onRoad(x,z)}
+  return s
+}
+function ride(v,d,dt,slow){
+  const e=v.o.matrixWorld.elements,s=motion(v.id,{x:e[12],z:e[14],e8:e[8],e10:e[10]},dt)
+  const skid=v.me?Math.max(p.skid||0,0):wheelSpots[v.type]&&v.player?sliding(s.side,s.along,s.slowing):0
+  // The tram runs on rails and throws nothing up.
+  const spot=wheelSpots[v.type],pair=spot?[spot[0],spot[2]]:single[v.type]
+  if(!pair)return
+  const list=wheels({skid,speed:Math.hypot(s.along,s.side),road:s.road,snow:now.season==='winter',rain:today.snow?0:today.rain})
+  for(const [kind,rate] of list){
+    const due=(s[kind]||0)+rate*share(d,slow)*dt*(pair[0]?2:1),n=Math.min(4,Math.floor(due));s[kind]=due-n
+    for(let i=0;i<n;i++){
+      const side=pair[0]?(Math.random()<.5?-1:1)*pair[0]:0,lz=pair[1]
+      const x=e[12]+e[0]*side+e[8]*lz,y=e[13]+e[1]*side+e[9]*lz,z=e[14]+e[2]*side+e[10]*lz,back=kinds[kind].back
+      const vx=(-e[8]*s.along+e[0]*s.side)*back,vz=(-e[10]*s.along+e[2]*s.side)*back
+      puff(kind,x,y,z,vx,vz,pair[0]?1:.7)
+    }
+  }
+}
+onFrame(506,dt=>{
+  if(!mesh)return
+  const city=!w.game&&p.room==='city',cam=camera.position,slow=simple()
+  if(city){
+    for(const v of driven()){
+      const d=v.pos.distanceTo(cam)
+      if(d<far)ride(v,d,dt,slow)
+    }
+    const snow=now.season==='winter',rain=today.snow?0:today.rain
+    for(const [id,o] of G.actors){
+      const q=id==='me'?p:w.others.find(q=>q.id===id)
+      if(!q||q.ride||q.seat||q.bus||q.swimming||o.pose||q.room!=='city')continue
+      const d=o.position.distanceTo(cam)
+      if(d>far*.6)continue
+      const s=motion('f'+id,{x:o.position.x,z:o.position.z,e8:Math.sin(o.rotation.y),e10:Math.cos(o.rotation.y)},dt)
+      const ground=floor(o.position.x,o.position.z),kind=foot({sprint:Math.hypot(s.along,s.side)>4.6&&o.position.y<ground+.15,road:s.road,snow,rain})
+      if(!kind)continue
+      s.walked+=s.moved
+      if(s.walked>stride){s.walked%=stride;for(let i=0;i<(slow?1:2);i++)puff(kind,s.x,o.position.y,s.z,0,0,.42)}
+    }
+  }else live.length=0
+  for(const [id,s] of seen)if(s.frame!==G.elapsed)seen.delete(id)
+  // Dark at night, like everything the sun lights.
+  const day=.2+.8*daylightAt(G.minutes);let n=0,kept=0
+  for(const q of live){
+    if(!step(q,dt)){spare.push(q);continue}
+    live[kept++]=q
+    const [s,alpha]=look(q)
+    m4.compose(at.set(q.x,q.y+s*.28,q.z),camera.quaternion,size.set(s,s,s))
+    mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.copy(colours[q.kind]).multiplyScalar(day));fade.setX(n++,alpha)
+  }
+  live.length=kept;mesh.count=n;mesh.visible=n>0
+  if(n)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=fade.needsUpdate=true
+})
+testApi({puffs:{get live(){return live.reduce((o,q)=>(o[q.kind]=(o[q.kind]||0)+1,o),{})},total,seen}})

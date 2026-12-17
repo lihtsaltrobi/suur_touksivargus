@@ -36,15 +36,15 @@ onSetup(()=>{
 })
 const kindOf=(type,police)=>police?type==='Van'?'PatrolVan':'Patrol':type
 // Everything with an engine running: {id, o the drawn group at pos, back its last section, kind, speed, wear}.
-function* driven(){
+export function* driven(){
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
-    yield {id:c.id,o:c.actor,pos:c.actor.position,kind:kindOf(c.type,c.police),speed:c.speed,wear:0}
+    yield {id:c.id,type:c.type,o:c.actor,pos:c.actor.position,kind:kindOf(c.type,c.police),speed:c.speed,wear:0}
   for(const [id,o] of G.actors){
     const q=id==='me'?p:w.others.find(q=>q.id===id)
-    if(q?.ride&&q.room==='city'&&spots[q.ride])yield {id,o:o.bike||o,pos:o.position,kind:kindOf(q.ride,q.patrol),speed:q.speed||0,wear:q.wear||0,me:id==='me'}
+    if(q?.ride&&q.room==='city'&&spots[q.ride])yield {id,type:q.ride,o:o.bike||o,pos:o.position,kind:kindOf(q.ride,q.patrol),speed:q.speed||0,wear:q.wear||0,me:id==='me',player:true}
   }
   for(const v of town.transit.live)
-    yield {id:v.id,o:v.parts[0],pos:v.parts[0].position,back:v.parts.at(-1),kind:v.kind===4?'tram':v.k.build?'coach':'bus',half:v.k.build?v.k.length/2:0,speed:v.speed,wear:0}
+    yield {id:v.id,type:v.kind===4?'':'Bus',o:v.parts[0],pos:v.parts[0].position,back:v.parts.at(-1),kind:v.kind===4?'tram':v.k.build?'coach':'bus',half:v.k.build?v.k.length/2:0,speed:v.speed,wear:0}
 }
 function halo(o,x,y,z,level,scale,color){
   if(level<=0||count>=shown*4)return

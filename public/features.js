@@ -76,3 +76,4 @@ import './uphill.js' // B1071
 import './lamps.js' // B1225
 import './eyes.js' // B1292
 import './night.js' // B1223, B1224, B1269
+import './puffs.js' // B1263, B1295, B1296
