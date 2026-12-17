@@ -1,0 +1,264 @@
+// B986: a tile's streets from city.js: stand-in houses, the road surface, scooters, traffic, walkers and
+// their animals, signs and verges.
+import {stepNpc,poseDue} from './npc-motion.js'
+import {waterbed} from './sea.js'
+import {growVerge} from './verges.js'
+import {edges,fills,onIsland,inMedian} from './road-joins.js'
+import {nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
+import {nearby} from './rail.js'
+import {terrain,pavement} from './streets.js'
+import {mud} from './winter.js'
+import {now as today} from './season.js'
+import {network,edgeBetween,walk as route,drive,laneMarks,walkerPath,sampler,bodywork,country} from './traffic.js'
+import {tyreEffect} from './tyres.js'
+import {animal,animalKind,kinds} from './animals.js'
+import {streetSigns} from './addresses.js'
+import {platforms} from './buses.js'
+import {shove,ease} from './transit-yield.js'
+import {cab} from './taxi.js'
+import {patrolCar,patrolPaint,patrolType} from './patrol.js'
+import {group,box,vehicle,ink,white,pedestrian} from './art.js'
+import {wardrobe,gait} from './crowd.js'
+import {archLot,place as archSite} from './song-arch.js'
+import {covered} from './balta.js'
+import {gap as ritaGap} from './rita-rules.js'
+import {onLot as puhvetYard} from './puhvet-rules.js'
+import {onSquare} from './jogeva-rules.js'
+import {covers as onLandmark} from './landmark-rules.js'
+import {rings,parkable} from './parking.js'
+import {fillers} from './roadway.js'
+import {hulls} from './thing-rules.js'
+import {load,least,heavy} from './trucks-rules.js'
+import {mount,parkedAs} from './cycle-rules.js'
+import {roll} from './cycle-pose.js'
+import {solid,inside,distance} from './shapes.js'
+import {kept,clearVerge} from './clearings.js'
+import {bends} from './road-bends.js'
+
+const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
+function house(tile,x,z,a,w,d,h,seed){
+  const y=terrain(tile,x,z)
+  const g=group(tile.g,x,y,z,a)
+  const building=solid(x,z,w,d,y+h,a)
+  tile.solids.push(building)
+  const line=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[
+    x+(u*w*Math.cos(a)+v*d*Math.sin(a))/2,z+(v*d*Math.cos(a)-u*w*Math.sin(a))/2])
+  building.roofAt=tile.faces.add(line,y,h)
+  if(!building.roofAt){
+    box(g,seed%3?0xba5943:0x465668,0,h,0,w+.55,.38,d+.55)
+    box(g,white,0,h-.3,0,w+.25,.22,d+.25)
+  }else h=building.roofAt(...line[0])-y+.75
+  box(g,0x964f42,w*.32,h+.92,d*.26,1,1.8,1)
+  box(g,ink,w*.32,h+1.79,d*.26,1.27,.14,1.32)
+}
+// Includes the adjacent tiles that can supply parts of the same building.
+export const nearArch=(tile,b)=>Math.abs(tile.x-archSite.x)<450&&Math.abs(tile.z-archSite.z)<450&&archLot(b)
+// B1385: a build stops for a moment at every yield, so that it can be spread over many frames (assemble()).
+export function* roads(t,heightAt,stolen,fallen,walls,watched){
+  const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[]],t.bans||[]),loops=rings(t.ways)
+  let index=0
+  // B1361: many tracks converge by the station. Let the frame end between lines.
+  for(const line of t.rails){yield;surface.rail(line)}
+  for(const line of t.trams){yield;surface.tram(line)}
+  yield
+  const trims=yield* bends(t,surface)
+  for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165)surface.fork(f)
+  // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
+  if(!t.blocks){
+    const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+    for(const f of fillers(t.addresses,t.ways,t.names,(x,z)=>own(x,z)&&Math.hypot(x,z)>=44&&!nearby(x,z,21)&&!covered(x,z,7)&&
+      !waterbed(t,x,z)&&ritaGap(x,z)>9&&!(t.marks?.length&&onLandmark(t.marks,x,z))&&!puhvetYard(x,z,9)&&!onSquare(x,z)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z,13)<13))){
+      if(nearArch(t,f))continue
+      const seed=Math.floor(Math.abs(f.x*7+f.z*3))
+      house(t,f.x,f.z,f.a,f.w,f.d,f.h+seed%3*3.2,seed)
+    }
+  }
+  for(const way of t.ways){
+    yield
+    const {line,width}=way,marks=laneMarks(way)
+    // Scooters stand every 45 m or so along a street, however its line is cut up.
+    let along=0,nextBolt=20
+    const [trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
+    surface.arrows(way,trimStart,total-trimEnd) // B1418
+    for(let k=1;k<line.length;k++){
+      const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
+      if(len<.1)continue
+      const dx=(u-x)/len,dz=(v-z)/len,a=Math.atan2(dx,dz)
+      const point=(d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side]
+      const own=([X,Z])=>Math.round(X/300)*300===t.x&&Math.round(Z/300)*300===t.z
+      const count=Math.ceil(len/10)
+      for(let j=0;j<count;j++){
+        const d=len/count*(j+.5),p=point(d)
+        const [X,Z]=p
+        if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
+        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),fills(way,along+d))
+        if(!own(p))continue
+        if(width>=3&&sites.length<240){
+          const side=(Math.floor(X+Z)&1)?1:-1
+          sites.push([...point(d,side*(width/2+(width>=6?4.25:2.4))),a])
+        }
+        if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6){
+          const [tx,tz]=point(d,width/2+1.6)
+          if(!own([tx,tz])||t.rails.some(line=>distance(line,tx,tz,3)<3))continue
+          if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
+          // B931: no props in ponds or the bay.
+          if(covered(tx,tz,1.3)||t.solids.some(b=>inside(b,tx,tz,1.3))||kept(t,tx,tz)||waterbed(t,tx,tz))continue
+          t.rides.push({x:tx,z:tz,a,...parkedAs(tx,tz),id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
+          nextBolt=along+d+45
+        }
+      }
+      along+=len
+      if(len>18&&own(point(len/2))&&t.traffic.length<18){
+        for(const walk of [false,true]){
+          yield
+          if(width<5&&!walk)continue
+          const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
+          const wheels=walk&&mount(seed) // B1393
+          const style=police?{type:patrolType(seed)}:seed%8===2?load(id,width,country(id)):bodywork(id) // B1396
+          const type=style.type,color=police?patrolPaint:style.color??paint[seed%6]
+          // Each walker gets their own look, build and pace from the seed.
+          // Every fifth plain car is a green Takso, never a patrol car.
+          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed),true):police?patrolCar(t.dynamic,0,0,type):!walk&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
+          // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
+          if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
+          // B891: winter traffic wears the slush of the streets, some cars more than others.
+          else if(today.season==='winter')mud(actor,type,seed%5/4)
+          // One car in eight is a patrol car. During a chase the game takes it
+          // off its route and drives it to the player itself.
+          const car={actor,type,police,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&type==='Car'&&seed%5===3}
+          // A car stolen earlier stays off the streets when the tile is rebuilt.
+          if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
+          if(walk){t.walkers.push({actor,look:seed%4,profile:wardrobe(seed),id,mount:wheels});if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)}
+          else t.cars.push(car)
+          const offset=index++*29,speed=wheels?wheels.speed:walk?step.speed:7
+          // Each actor follows its own route through the junctions, out and back.
+          const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
+          let path=walk?null:drive(streets,home,[x,z],seed,e=>e.width>=least(type),320,speed),planned=-1
+          let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up
+          const bump=car.bump={x:0,z:0}
+          const neighbors=[]
+          const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
+          const rec=walk&&t.walkers.at(-1)
+          // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
+          if(walk)Object.assign(rec,{route:time=>path?path.at(time-held+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
+          // B1010: the way round the houses, planned again when the houses around have changed.
+          const plan=()=>{planned=walls.version;const wall=walls.along(legs),way=walkerPath(legs,0,(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z));path=way&&sampler(way,speed)}
+          if(walk)actor.visible=false
+          const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
+            if(car.pursuit||car.stolen)return
+            // A shot walker lies as a body for a while and is hidden here meanwhile.
+            if(walk&&fallen.has(id)){
+              if(time<fallen.get(id)){actor.visible=false;return}
+              fallen.delete(id);actor.visible=!!path
+            }
+            if(walk&&planned!==walls.version&&!rec.talking){
+              if(!walls.stale(legs,planned))planned=walls.version
+              else if(walls.turn()){plan();actor.visible=!!path}
+            }
+            if(!path){actor.position.set(5e5,-60,0);return} // no room to walk here
+            // A walker waits while a player stands in its way, then carries on.
+            // Not while a conversation holds it: talk.js places it then.
+            if(walk&&!rec.talking&&last!==null&&px!==undefined){
+              const {x:ax,z:az}=actor.position,r=actor.rotation.y
+              const ahead=(px-ax)*-Math.sin(r)+(pz-az)*-Math.cos(r)>0
+              if(ahead&&Math.hypot(px-ax,pz-az)<1.4)held+=time-last
+            }
+            if(!walk&&last!==null){
+              dt=Math.max(0,time-last)
+              const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
+              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time))
+              calm.stand(time,dt,gap)
+              const round=lane&&around.aim(dt,lane,yaw,aside,gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead))
+              const to=round??(lane?sidestep(lane,yaw,near):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
+              neighbors.length=0
+              aside+=drift
+              car.speed=travelSpeed(car.speed,dt,gap)
+              // Pulling out round something it nearly touches: a crawl while it turns out.
+              if(round!==null&&Math.abs(to-aside)>.3)car.speed=Math.max(car.speed,around.on.ride?.5:.2)
+              turn+=((dt&&Math.abs(to-aside)>.05?Math.max(-.4,Math.min(.4,drift/dt/Math.max(car.speed,3)*(car.speed>.1?1:0))):0)-turn)*Math.min(1,dt*5)
+              // Shot tyres (B872) hold the car to a limp.
+              if(car.tyres)car.speed=Math.min(car.speed,speed*tyreEffect(car.tyres).speed)
+              held+=dt*(1-car.speed/speed)
+              if(gap<.15){
+                if(!honkAt)honkAt=time+1.6
+                if(time>=honkAt){
+                  const d=Math.hypot(px-actor.position.x,pz-actor.position.z)
+                  if(d<22)horn?.(d)
+                  honkAt=time+11
+                }
+              }else honkAt=0
+            }
+            const prev=last
+            last=time
+            const clock=time-held
+            let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering?undefined:watched)
+            if(!walk){
+              if(stopped)car.speed=0
+              // A new tile can arrive with a car already on the road in
+              // front of the player. Run its route offstage until clear.
+              if(car.entering&&!gone)car.entering=gone=watched({x:X,z:Z})
+              lane=gone?null:{x:X,y:actor.position.y,z:Z,a:heading+Math.PI}
+              // Pulled over to the right of the heading for oncoming traffic.
+              X-=Math.cos(heading)*aside;Z+=Math.sin(heading)*aside
+              // B1001: out of the way of a bus or tram that is on it or about to be: gently in view, at once
+              // far off, where one is built over a car as it comes near the player.
+              if(boxes?.length||bump.x||bump.z){
+                const far=px===undefined||Math.hypot(px-X,pz-Z)>70
+                ease(bump,!gone&&boxes?.length?shove(boxes,X,Z,heading+Math.PI,heavy(type)?hulls[type].size[1]/2:type==='Van'?2.45:2.3,heavy(type)?1.2:1,bump):null,far?1:dt)
+                X+=bump.x;Z+=bump.z
+              }
+            }
+            // A car between two trips waits far off the map, where nobody can meet or steal it, and
+            // does not start again in front of the player.
+            if(gone){up=-Infinity;actor.position.set(X+5e5,-60,Z);return}
+            // B1419: from the height it stood at, so traffic under a bridge stays on the road below.
+            up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
+            if(walk&&!rec.talking&&poseDue(time,prev,seed,X,Z,px,pz,players)){if(!wheels)stepNpc(actor,time,offset);else if(!actor.userData.unseen)roll(actor,actor,wheels.type,speed,time)}
+          }
+          t.traffic.push(tick)
+          if(!walk){
+            car.tick=tick;car.entering=!t.initial||!!t.built
+            actor.position.set(5e5,-60,0) // also between an idle build and the next update
+          }
+          // Every other walker shares its pavement with an animal closer to the walls.
+          if(walk&&seed%2===0&&!wheels){
+            const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
+            let trail=null,known=-1,lift=0
+            pet.visible=false
+            // A petted animal stops until `until` and wriggles instead of walking.
+            const friend={actor:pet,kind,until:0,held:0,last:null}
+            t.animals.push(friend)
+            t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
+              if(known!==walls.version&&!walls.stale(legs,known))known=walls.version
+              if(known!==walls.version&&walls.turn()){
+                known=walls.version;const wall=walls.along(legs),hit=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z),way=walkerPath(legs,1.1,hit)||walkerPath(legs,.2,hit)
+                trail=way&&sampler(way,pace);pet.visible=!!trail
+              }
+              if(!trail){pet.position.set(5e5,-60,0);return}
+              if(friend.last!==null)friend.held+=Math.max(0,Math.min(time,friend.until)-friend.last)
+              const prev=friend.last
+              friend.last=time
+              const clock=time-friend.held
+              const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
+              pet.userData.ground=heightAt(X,Z,pet.userData.ground==null?undefined:pet.userData.ground-.02)+.02
+              pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+Math.PI
+              if(pet.userData.unseen)return // B1385
+              if(time<friend.until&&pet.userData.pleased){pet.userData.pleased(time);lift=0}
+              else if(prev<friend.until||poseDue(time,prev,seed+7,X,Z,px,pz,players)){
+                pet.userData.calm?.();pet.userData.animate(clock*pace*6)
+                lift=pet.position.y-pet.userData.ground
+              }else pet.position.y+=lift
+            })
+          }
+        }
+      }
+    }
+  }
+  yield
+  yield* surface.build()
+  yield
+  streetSigns(t,inside,distance)
+  yield* growVerge(t,sites,inside,distance,clearVerge)
+  yield
+  platforms(t,distance)
+}

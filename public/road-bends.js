@@ -1,0 +1,55 @@
+// B986: the joints where roads change direction, from city.js; road-art.js draws them.
+import {distance} from './shapes.js'
+
+// Close the joints where a road changes direction: at the corners of its
+// own line, and where it carries on as the next way, as the pieces of a
+// roundabout do. Otherwise the gaps show the pavement or grass underneath
+// as spikes across the carriageway.
+export function* bends(t,surface){
+  const away=([x,z],[u,v])=>{const len=Math.hypot(u-x,v-z);return len<.1?null:[(u-x)/len,(v-z)/len]}
+  const here=([x,z])=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<165
+  const ends=new Map(),forked=new Set((t.forks||[]).map(f=>f.key))
+  for(const way of t.ways){
+    yield
+    const {line,width}=way
+    for(let k=1;k<line.length-1;k++){
+      const from=away(line[k-1],line[k]),to=away(line[k],line[k+1])
+      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width,way)
+    }
+    for(const [a,b] of [[0,1],[line.length-1,line.length-2]]){
+      const out=line.length>1&&away(line[a],line[b])
+      // A fork's node is drawn by its entry patch.
+      if(!out||!here(line[a])||forked.has(line[a].map(v=>v.toFixed(1)).join(',')))continue
+      const key=line[a].map(v=>v.toFixed(1))+','+width
+      if(!ends.has(key))ends.set(key,[])
+      ends.get(key).push({out,way,start:a===0})
+    }
+  }
+  // Pair the ends at a node that run on most nearly straight. A way that
+  // ends there without a partner joins another road, and its lane markings
+  // stop at that road's edge.
+  const trims=new Map()
+  for(const [key,list] of ends){
+    yield
+    const [x,z,width]=key.split(',').map(Number)
+    const open=[...list]
+    for(;;){
+      let best=null,straight=-.05
+      for(let i=0;i<open.length;i++)for(let j=i+1;j<open.length;j++){
+        const dot=open[i].out[0]*open[j].out[0]+open[i].out[1]*open[j].out[1]
+        if(dot<straight){straight=dot;best=[i,j]}
+      }
+      if(!best)break
+      const [a,b]=[open[best[0]],open[best[1]]]
+      surface.bend([x,z],a.out.map(v=>-v),b.out,width,a.way.bridge?a.way:b.way)
+      open.splice(best[1],1);open.splice(best[0],1)
+    }
+    for(const {way,start} of open){
+      let reach=0
+      for(const w of t.ways)if(w!==way&&distance(w.line,x,z,.5)<.5)reach=Math.max(reach,w.width/2+.3)
+      if(!trims.has(way))trims.set(way,[0,0])
+      trims.get(way)[start?0:1]=reach
+    }
+  }
+  return trims
+}
