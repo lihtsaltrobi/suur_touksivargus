@@ -34,14 +34,14 @@ test('B1353 re-entering the same tile rejects old layers and releases a late pho
       return {ok:true,json:late,blob:async()=>({})}
     }
     const layer=path.split('/')[1]
-    return response({tile:{ways:[1]},terrain:[7],streets:{ways:[2]},houses:[3],oldtown:[4],
+    return response({tile:{ways:[1]},terrain:[7],cover:{},streets:{ways:[2]},houses:[3],oldtown:[4],
       photo:{close:()=>photos++}}[layer])
   })
   globalThis.createImageBitmap=blob=>blob.close?blob:new Promise(resolve=>replies.push(()=>resolve({close:()=>closed++})))
   streamTile(a,1,1,true,()=>paints.push(a))
   t.mock.timers.tick(350)
   await flush()
-  assert.equal(replies.length,6)
+  assert.equal(replies.length,7) // tile, terrain, cover, photo, streets, oldtown, houses
   a.controller.abort()
   streamTile(b,1,1,true,()=>paints.push(b))
   t.mock.timers.tick(350)
@@ -53,7 +53,7 @@ test('B1353 re-entering the same tile rejects old layers and releases a late pho
   assert.equal(closed,1)
   assert.equal(photos,0)
   assert.ok(b.ready&&b.dirty&&b.img)
-  assert.deepEqual(b.pending,{tile:{ways:[1]},terrain:[7],streets:{ways:[2]},houses:[3],oldtown:[4]})
+  assert.deepEqual(b.pending,{tile:{ways:[1]},terrain:[7],cover:{},streets:{ways:[2]},houses:[3],oldtown:[4]})
   assert.ok(!paints.includes(a))
   b.controller.abort()
   assert.equal(photos,1)
