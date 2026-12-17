@@ -30,6 +30,8 @@ test('passages, tunnels, bridges and paths pass a house',()=>{
   assert.equal(passage({highway:'service',tunnel:'building_passage'}),true)
   assert.equal(passage({highway:'service',covered:'no'}),false)
   assert.equal(passage({highway:'footway',layer:'-1'}),true)
+  assert.equal(passage({highway:'service',service:'parking_aisle',level:'2'}),true)
+  assert.equal(passage({highway:'service',level:'0'}),false)
 })
 
 test('a driveway into a courtyard crosses only the wall of the archway',()=>{

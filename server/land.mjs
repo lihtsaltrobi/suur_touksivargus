@@ -5,6 +5,38 @@ import {within} from '../public/roadway.js'
 
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 
+// B1412: a LoD2 member's footprint and height from its faces. The faces carry no semantics, so a face
+// that looks down (positive area once projected, wall-steep faces aside) is the bottom, and the ground
+// is the level of the biggest one: a stray vertex 30 m underground (Rocca al Mare), a ramp or a Ferris wheel post
+// below the slab (T1) used to be "the floor" and left a sliver or nothing of the house.
+export function bottom(rings,E,N,measured){
+  const faces=rings.map(c=>{
+    const line=[],zs=[]
+    for(let k=0;k<c.length-2;k+=3){line.push([+(c[k+1]-E).toFixed(2),+(N-c[k]).toFixed(2)]);zs.push(c[k+2])}
+    let nx=0,ny=0,nz=0
+    for(let k=1;k<line.length;k++){
+      const [x0,z0]=line[k-1],[x1,z1]=line[k],y0=zs[k-1],y1=zs[k]
+      nx+=(z0-z1)*(y0+y1);ny+=(y0-y1)*(x0+x1);nz+=(x0-x1)*(z0+z1)
+    }
+    const a=area(line),flat=Math.abs(a)>=.7*Math.hypot(nx,ny,nz)/2
+    return {line,a,flat,lo:Math.min(...zs),hi:Math.max(...zs)}
+  }).filter(f=>f.line.length>=4)
+  const down=faces.filter(f=>f.flat&&f.a>0),big=Math.max(0,...down.map(f=>f.a))
+  // No face looks down: the old rule, every face at the lowest point.
+  if(!down.length){const lo=Math.min(...faces.map(f=>f.lo));return {lines:faces.filter(f=>f.hi<lo+.1).map(f=>f.line),h:measured}}
+  // The biggest of them is the slab (a ramp beside it can be big and low too), the lowest on a tie.
+  const ground=Math.min(...down.filter(f=>f.a>=big*.9).map(f=>f.lo)),tol=1
+  // Lower down faces (a ramp, a sunken entrance) belong to the footprint, overhangs above do not;
+  // an up face right at ground level is a courtyard (B951), a step or slab top beside it is not.
+  const lines=faces.filter(f=>f.flat&&(f.a>0?f.lo<=ground+tol:f.lo>ground-.1&&f.hi<ground+.1)).map(f=>f.line)
+  // Height of the roof that covers 90% of the roof area: a mast, chimney or wheel on 5% of it is no house.
+  const roofs=faces.filter(f=>f.a<-.01&&f.hi>ground+tol).sort((p,q)=>q.hi-p.hi)
+  const total=roofs.reduce((s,f)=>s-f.a,0)
+  let top=-Infinity,sum=0
+  for(const f of roofs){sum-=f.a;if(sum>=total*.1){top=f.hi;break}}
+  return {lines,h:roofs.length?Math.min(measured,+(top-ground).toFixed(2)):measured}
+}
+
 // Stream CityGML members instead of decoding a municipal archive into one DOM.
 export async function indexBuildings(input,E,N){
   const tiles=new Map()
@@ -14,18 +46,15 @@ export async function indexBuildings(input,E,N){
     const members=text.split('</core:cityObjectMember>')
     text=members.pop()
     for(const member of members){
-      const h=Number(member.match(/<bldg:measuredHeight[^>]*>([\d.]+)/)?.[1])||9
+      const measured=Number(member.match(/<bldg:measuredHeight[^>]*>([\d.]+)/)?.[1])||9
       const rings=[...member.matchAll(/<gml:posList[^>]*>([^<]+)/g)].map(m=>m[1].trim().split(/\s+/).map(Number))
       if(!rings.length)continue
-      const floor=Math.min(...rings.map(r=>Math.min(...r.filter((_,i)=>i%3===2))))
+      const found=bottom(rings,E,N,measured),h=found.h
       const lines=[],seen=new Set()
-      for(const coords of rings){
-        if(!coords.every((v,i)=>i%3!==2||v<floor+.1))continue
-        const line=[]
-        for(let k=0;k<coords.length-2;k+=3)line.push([+(coords[k+1]-E).toFixed(2),+(N-coords[k]).toFixed(2)])
+      for(const line of found.lines){
         // Some members repeat one bottom face hundreds of times; one copy is enough.
         const key=line.join(' ')
-        if(line.length>=4&&!seen.has(key)){seen.add(key);lines.push(line)}
+        if(!seen.has(key)){seen.add(key);lines.push(line)}
       }
       // B951: a bottom face wound the other way is a courtyard or light well inside the outline,
       // not a building of its own: it used to stand as a second solid filling the yard and its driveway.

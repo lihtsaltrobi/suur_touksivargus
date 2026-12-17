@@ -37,6 +37,18 @@ test('CityGML import selects the bottom face and keeps measured height',async()=
   const tiles=await indexBuildings(Readable.from([doc.slice(0,77),doc.slice(77)]),E,N)
   assert.deepEqual(tiles.get('0,0'),[{line:[[0,0],[1,0],[1,1],[0,0]],h:12}])
 })
+test('CityGML footprint survives a ramp and a stray low vertex, height skips a mast (B1412)',async()=>{
+  const face=pts=>'<gml:posList>'+[...pts,pts[0]].map(([x,z,y])=>[N-z,E+x,y].join(' ')).join(' ')+'</gml:posList>'
+  const floor=[[0,0,10],[20,0,10],[20,10,10],[0,10,10]],ramp=[[20,0,10],[26,0,7],[26,10,7],[20,10,10]]
+  const up=(ring,y)=>ring.map(([x,z])=>[x,z,y]).reverse()
+  const doc='<core:cityObjectMember><bldg:measuredHeight uom="m">80</bldg:measuredHeight>'+
+    face(floor)+face(ramp)+face(up(floor,22))+face(up([[9,4],[10,4],[10,5],[9,5]],60))+
+    // A wall down to a vertex 30 m underground used to make the floor and leave no bottom face.
+    face([[0,0,-20],[20,0,10],[20,0,22],[0,0,22]])+'</core:cityObjectMember>'
+  const blocks=(await indexBuildings(Readable.from([doc]),E,N)).get('0,0')
+  const ring=pts=>[...pts,pts[0]].map(([x,z])=>[x,z])
+  assert.deepEqual(blocks,[{line:ring(floor),h:12},{line:ring(ramp),h:12}])
+})
 test('WCS elevation, street names and WMS image forwarding with local fixtures',async t=>{
   const buf=Buffer.alloc(128+17*17*4)
   buf.write('II');buf.writeUInt16LE(42,2);buf.writeUInt32LE(8,4)

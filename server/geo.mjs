@@ -183,7 +183,8 @@ export async function get(url,timeout=9000){
   return response
 }
 const no=v=>!v||v==='no'
-export const passage=t=>!no(t.tunnel)||!no(t.covered)||!no(t.indoor)||+t.layer<0||t.location==='underground'
+// B1412: a parking aisle on level 2 is on the roof (Rocca al Mare), not a street through the house.
+export const passage=t=>!no(t.tunnel)||!no(t.covered)||!no(t.indoor)||+t.layer<0||+t.level>0||t.location==='underground'
 // B1399: overpass-api.de refuses some hosts, so try mirrors in order; the last one that answered goes first.
 // kumi.systems is a name for private.coffee's server, so the third is a separate one (openstreetmap.fr).
 export const overpassHosts=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.openstreetmap.fr/api/interpreter']
