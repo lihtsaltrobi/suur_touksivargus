@@ -1,7 +1,7 @@
 // Entering and leaving rooms (plugins, venues, the apartment) and eating there.
 import {group,dispose} from './art.js'
 import {local} from './city.js'
-import {serve} from './dish.js'
+import {order,meal} from './eatery.js'
 import {give} from './snack.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -39,15 +39,20 @@ export function exit(){
   Object.assign(p,w.back,{room:'city'});w.game=null;w.solids=[];G.vy=G.kick=0;G.pitch=.126
   net.update();w.events.dispatchEvent(new Event('exit'))
 }
-// B848: order Seapraad hapukapsaga at an eatery, Triinu baar or a venue room. The plate comes
-// into the hands (B1069) and everyone in the room hears of it.
-export function eat(){
+// B1434: Triinu baar keeps its original roast. Other counters choose a food key.
+export function eat(key='praad'){
   if(p.ride||p.seat||p.carry)return
-  const r=serve(stats);toast(r.text)
+  const r=order(stats,key);toast(r.text)
   if(!r.ok)return
-  sound.clang();give('praad');net.emit({eat:1})
+  sound.clang();give(key);net.emit({eat:key==='praad'?1:key})
 }
-onEvent(150,(e,by)=>{if(e.eat===1)toast(w.name(by)+' sööb seapraadi')})
+onEvent(150,(e,by)=>{
+  if(e.eat===1)toast(w.name(by)+' sööb seapraadi')
+  else if(e.eat){
+    const item=meal(e.eat)
+    if(item)toast(w.name(by)+' tellis · '+item.name)
+  }
+})
 // The room's own handler sees every event last.
 onEvent(1000,(e,by)=>{w.game?.receive?.(e,by)})
 testApi({enter,exit})

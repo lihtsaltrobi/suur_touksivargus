@@ -1,5 +1,6 @@
-import {box,orb,group,sign,batch,dispose,ink,white} from './art.js'
-import {plate,dish} from './dish.js'
+import {T,box,cyl,orb,group,sign,batch,dispose,ink,white} from './art.js'
+import {menuFor,meal,label,atCounter} from './eatery.js'
+import {looks} from './food-art.js'
 import {brandSign} from './brand-sign.js'
 
 // Choose an exterior edge of the containing building, or the nearest
@@ -71,7 +72,7 @@ export function entrances(town,p,inside){
   return closest
 }
 
-function furnish(w,place){
+function furnish(w,place,menu){
   const g=w.root,kind=place.kind,club=kind==='ooklubi',dark=club||kind==='kino'
   const color=dark?0x342551:0xe9ba83,trim=dark?0xe362b0:0x157679
   box(g,dark?0x20203a:0xbf865f,0,-.12,0,15,.24,16)
@@ -119,12 +120,20 @@ function furnish(w,place){
   }else{
     w.wall(0,-4.8,8,1.3,1.1,trim)
     // B908: OSM places by the stations get a counter of their own kind.
-    sign(g,{majutus:'VASTUVÕTT',toitlustus:'KÖÖK',pood:'KASSA',apteek:'APTEEK',pank:'KLIENDID',post:'PAKID',vald:'INFO',kool:'INFO',kirik:'KÜÜNLAD'}[kind]||'KOHV',0,1.6,-4.82,2.4,.58)
-    // B848: every eatery serves the legendary dish, with a plate on show at the counter.
-    if(kind==='toitlustus'){
-      plate(g,.4,2.4,1.1,-4.7,.3)
-      sign(g,'PÄEVAPRAAD · '+dish.name.toUpperCase()+' · €'+dish.price,0,2.75,-7.1,7.4,.5,'#1d1a17','#ffd88a')
-    }
+    if(menu){
+      box(g,0x905331,0,1.08,-4.8,8.12,.08,1.4)
+      box(g,0xfac978,0,.92,-4.14,8,.045,.04)
+      menu.forEach((key,i)=>{
+        const x=(i-1)*2.6,item=meal(key),sample=group(g,x,1.12,-4.57)
+        cyl(g,white,x,1.14,-4.57,.82,.04,.82)
+        sample.scale.setScalar(1.55)
+        looks[item.look](sample,1)
+        const bounds=new T.Box3().setFromObject(sample)
+        sample.position.y+=1.16-bounds.min.y
+        sign(g,item.name,x,2.1,-5.18,2.52,.46,'#123b3a','#fff3c9')
+        box(g,trim,x,1.61,-5.21,.04,.98,.04)
+      })
+    }else sign(g,{majutus:'VASTUVÕTT',pood:'KASSA',apteek:'APTEEK',pank:'KLIENDID',post:'PAKID',vald:'INFO',kool:'INFO',kirik:'KÜÜNLAD'}[kind]||'KOHV',0,1.6,-4.82,2.4,.58)
     for(const side of [-1,1])for(const z of [-1,3]){
       const x=side*3.7
       w.wall(x,z,1.9,1.2,.87,0x78472f)
@@ -139,15 +148,16 @@ function furnish(w,place){
 // B893: features furnish a place's room further: fn(w,place) gives {tick(now)→text,exit()} or nothing.
 export const extras=[]
 export function visit(place){
+  const menu=menuFor(place)
   let animate,world,more=[]
   return {id:'place-'+place.id,manifest:{name:place.name,peaceful:true},
-    enter(w){world=w;w.warp((w.net.id%5-2)*.7,5.5);animate=furnish(w,place);more=extras.map(f=>f(w,place)).filter(Boolean)},
+    enter(w){world=w;w.warp((w.net.id%5-2)*.7,5.5);animate=furnish(w,place,menu);more=extras.map(f=>f(w,place)).filter(Boolean)},
     tick(){
       const now=world.now()/1000
       animate?.(now)
-      const {x,z}=world.p,food=place.kind==='toitlustus',said=more.map(m=>m.tick?.(now)).filter(Boolean)
-      if(food&&Math.abs(x)<4.6&&z>-4.2&&z<-2.4)world.prompt('E',dish.name+' · €'+dish.price,()=>world.eat?.())
-      return [place.type+(food?' · letis E '+dish.name.toLowerCase():''),...said,'X tänavale'].join(' · ')
+      const {x,z}=world.p,key=atCounter(menu,x,z),said=more.map(m=>m.tick?.(now)).filter(Boolean)
+      if(key)world.prompt('E',label(key),()=>world.eat?.(key))
+      return [place.type+(menu?' · vali leti ees liikudes · E telli · F söö või joo':''),...said,'X tänavale'].join(' · ')
     },
     exit(){more.forEach(m=>m.exit?.());more=[];world=animate=null}
   }
