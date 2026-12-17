@@ -1,7 +1,9 @@
 // Measured road and rail heights at crossings the elevation model gets wrong (server/grades.json, from
 // ALS point clouds). A tile gets the lines near it as {kind,width,blend,line:[[x,z,H]…],bridge}, H in
 // metres above sea level. A road line carries the road surface and cuts the ground down to it; a rail
-// line carries the track bed, raises the ground to it and stays level over its bridge.
+// line carries the track bed, raises the ground to it and stays level over its bridge. A deck line
+// (B1421) is a road carried over others on a viaduct and its ramps: the OSM ways running along it take its
+// height, and the ground and every road crossing under it keep their own.
 
 // Side slopes of a cut or an embankment are 1:1 and reach at most 8 m out. Under a road the ground lies just
 // below it and stays level one ground cell (city.js, 3.1 m) past the corridor, so no slope pokes through.
@@ -32,7 +34,8 @@ export function nearest(line,x,z){
 function level(g,x,z,base,reach){
   const p=nearest(g.line,x,z)
   if(!p||p.d>reach)return null
-  const w=g.blend>0?Math.min(1,Math.min(p.s,g.length-p.s)/g.blend):1
+  // blend [start, end]: B1421, a deck line that meets another deck does not ease down at that end.
+  const [a,b]=Array.isArray(g.blend)?g.blend:[g.blend,g.blend],w=Math.min(1,a>0?p.s/a:1,b>0?(g.length-p.s)/b:1)
   return {d:p.d,h:base+(p.h-base)*w,w}
 }
 
@@ -79,4 +82,35 @@ export function bridges(grades){
     const [a,b]=g.bridge.map(([x,z])=>nearest(g.line,x,z))
     return {from:g.bridge[0],to:g.bridge[1],y:Math.max(a.h,b.h),width:g.width,id:g.id}
   })
+}
+
+// B1421: the measured deck height at a point within reach (half its width) of a deck line, or null.
+export function deckLevel(g,x,z,base,reach=g.half){return level(g,x,z,base,reach)?.h??null}
+// The heights of every deck over a point.
+export function decks(grades,x,z,base){
+  const out=[]
+  for(const g of grades)if(g.kind==='deck'){const h=deckLevel(g,x,z,base);if(h!=null)out.push(h)}
+  return out
+}
+// The deck line a way rides on: every point of the way within its corridor and every piece of it
+// along the line, so a road crossing under it or running beside it at the ground stays down.
+const rides=new WeakMap()
+export function carrier(grades,way){
+  if(!way?.line||way.line.length<2)return null
+  const known=rides.get(way)
+  if(known&&known.grades===grades)return known.g
+  let found=null
+  for(const g of grades){
+    if(g.kind!=='deck')continue
+    if(!way.line.every(([x,z])=>nearest(g.line,x,z)?.d<=g.half))continue
+    const along=way.line.slice(1).every(([u,v],i)=>{
+      const [x,z]=way.line[i],len=Math.hypot(u-x,v-z)
+      if(len<1)return true
+      const a=nearest(g.line,x+(u-x)*.45,z+(v-z)*.45),b=nearest(g.line,x+(u-x)*.55,z+(v-z)*.55)
+      return Math.abs(b.s-a.s)>=.1*len*.7 // within about 45 degrees of the line
+    })
+    if(along){found=g;break}
+  }
+  rides.set(way,{grades,g:found})
+  return found
 }

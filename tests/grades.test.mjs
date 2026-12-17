@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {prepare,surface,shape,bridges} from '../public/grades.js'
-import {terrain,road,railHeight,datum} from '../public/streets.js'
+import {prepare,surface,shape,bridges,carrier,decks} from '../public/grades.js'
+import {terrain,road,railHeight,datum,deck,footing} from '../public/streets.js'
 import {gradeTiles,data} from '../server/geo.mjs'
 
 // A flat tile far from the office at 8 m, a railway along x = 600 on a bed at 12.5 m with a
@@ -96,11 +96,46 @@ test('the Endla rail bridge reaches the tiles around it and nothing else',async(
   const file=JSON.parse(readFileSync(new URL('../server/grades.json',import.meta.url)))
   for(const fix of file.fixes){
     assert.ok(fix.source&&fix.retrieved&&fix.reality,'each fix names its source, date and finding')
-    for(const g of fix.lines)assert.ok(['road','rail'].includes(g.kind)&&g.width>0&&g.line.every(p=>p.length===3))
+    for(const g of fix.lines)assert.ok(['road','rail','deck'].includes(g.kind)&&g.width>0&&g.line.every(p=>p.length===3))
   }
-  const tiles=gradeTiles(file.fixes)
+  const tiles=gradeTiles(file.fixes.filter(f=>f.id==='endla-rail-bridge'))
   assert.deepEqual([...tiles.keys()].sort(),['-1,4','-2,3','-2,4'])
   const t=await data('tile',-2,4)
   assert.equal(t.grades.length,3)
   assert.equal((await data('tile',0,0)).grades,undefined)
+})
+
+// B1421: a viaduct along x from 450 to 750 over a flat tile at 8 m, ramps up from the ground at 8 m to a
+// deck at 16 m between x 550 and 650, and a ring road across it along x = 600 on the ground.
+const viaduct=[{kind:'deck',width:10,blend:[10,0],line:[[450,0,8],[550,0,16],[650,0,16],[750,0,8]]}]
+const way=(line,bridge=false)=>({line,width:7,bridge})
+
+test('a road along a measured deck takes its height, a road under it stays on the ground',()=>{
+  const t={...tile(viaduct),ways:[]},top=y(16)
+  const ramp=way([[460,0],[550,1]]),span=way([[550,1],[650,1]],true),under=way([[600,-80],[600,80]]),beside=way([[460,8],[740,8]])
+  assert.equal(carrier(t.grades,ramp)?.kind,'deck')
+  assert.equal(carrier(t.grades,under),null,'crossing under')
+  assert.equal(carrier(t.grades,beside),null,'running beside at the ground')
+  assert.equal(carrier(t.grades,way([[598,-3],[602,3]])),null,'a short piece across it')
+  assert.ok(near(deck(t,600,0,span),top),'the bridge way follows the measured deck, not its ends on the ground')
+  assert.ok(near(deck(t,500,0,ramp),y(12)),'the ramp climbs '+deck(t,500,0,ramp))
+  assert.ok(near(deck(t,600,6,span),top),'its kerbs and pavements too')
+  assert.equal(deck(t,600,0,under),null)
+  assert.ok(near(terrain(t,600,0),y(8)),'the ground under it is left alone')
+  assert.equal(road(t,600,0),null)
+  // Whoever stands on it stays up, whoever passes under stays down.
+  t.ways=[span]
+  assert.ok(near(footing(t,600,0,top),top))
+  assert.ok(near(footing(t,600,0,y(8)),y(8)))
+  assert.ok(near(footing(t,520,0,y(13)),y(13.6)),'up the ramp in steps')
+  assert.ok(near(footing(t,600,0),top),'a fixed spot lands on the deck')
+})
+
+test('a deck line eases into the ground only at the ends its blend names',()=>{
+  const g=prepare(viaduct,0)
+  assert.deepEqual(decks(g,450,0,7),[7],'eased at its start')
+  assert.deepEqual(decks(g,750,0,7),[8],'not at its end')
+  assert.deepEqual(decks(g,600,6,7),[],'beyond half its width')
+  assert.equal(shape(g,600,0,7),7)
+  assert.equal(surface(g,'road',600,0,7),null)
 })

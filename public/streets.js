@@ -1,7 +1,7 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
-import {surface,shape,graded} from './grades.js'
+import {surface,shape,graded,carrier,deckLevel,decks} from './grades.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -55,10 +55,19 @@ function span({line,width},tile,x,z){
   }
   return null
 }
+// B1421: a way along a measured deck (grades.js) takes its height, bridge or ramp alike.
+const measured=(tile,way,x,z)=>{
+  const g=tile.grid&&tile.grades?.length?carrier(tile.grades,way):null
+  return g?deckLevel(g,x,z,model(tile,x,z),Infinity):undefined // its kerbs and pavements too
+}
+const own=(w,tile,x,z)=>{const h=measured(tile,w,x,z);return h!==undefined?h:span(w,tile,x,z)}
+const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,model(tile,x,z)):[]
 // With a way: B1419, only that way's own deck, so a road passing under a bridge keeps to the ground.
 export function deck(tile,x,z,way){
-  if(way!==undefined)return way?.bridge?span(way,tile,x,z):null
-  for(const w of bridges(tile.ways)){const h=span(w,tile,x,z);if(h!=null)return h}
+  if(way!==undefined){if(!way)return null;const h=measured(tile,way,x,z);return h!==undefined?h:way.bridge?span(way,tile,x,z):null}
+  const [m]=overhead(tile,x,z)
+  if(m!=null)return m
+  for(const w of bridges(tile.ways)){const h=own(w,tile,x,z);if(h!=null)return h}
   return null
 }
 // The surface under something standing at y: the highest deck no more than a step above it, else the
@@ -69,7 +78,9 @@ export function footing(tile,x,z,y){
   const ground=road(tile,x,z)??terrain(tile,x,z)
   if(y==null)return deck(tile,x,z)??ground
   let best=ground
-  for(const w of bridges(tile.ways)){const h=span(w,tile,x,z);if(h!=null&&h<=y+climb&&h>best)best=h}
+  const take=h=>{if(h!=null&&h<=y+climb&&h>best)best=h}
+  if(tile.grades?.length)for(const h of overhead(tile,x,z))take(h)
+  for(const w of bridges(tile.ways))take(own(w,tile,x,z))
   return best
 }
 

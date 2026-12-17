@@ -8,6 +8,7 @@ import {nearby,stops,platform} from './rail.js'
 import {terrain,footing,pavement,datum} from './streets.js'
 import {prepare} from './grades.js'
 import {railBridges} from './rail-bridge.js'
+import {roadDecks} from './road-deck.js'
 import {pistes} from './slopes.js'
 import {snowy,mud} from './winter.js'
 import {now as today} from './season.js'
@@ -707,6 +708,7 @@ export function city(root,plugins,warm=()=>()=>true){
     serviceBuildings(t,solid)
     pistes(t,solid)
     railBridges(t,solid)
+    roadDecks(t)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets)}
     yield
