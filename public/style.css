@@ -329,7 +329,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #smuggle table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}#smuggle th,#smuggle td{padding:4px 6px;text-align:left}#smuggle th{opacity:.7;font-weight:600}#smuggle td:last-child{white-space:nowrap}#smuggle .ok td:nth-child(4){color:#7df0b4;font-weight:800}#smuggle .bad td:nth-child(4){color:#ff9d94;font-weight:800}
 /* B975: the bus ride line and its stop list. */
 #busride{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(12% + 62px);max-width:80%;display:flex;align-items:center;gap:10px;padding:5px 7px 5px 14px;border-radius:22px;background:#123a44ed;box-shadow:0 3px 9px #10253632;font-size:13px;white-space:nowrap}
-#busride[hidden]{display:none}#busride b{color:#ffb21e}#busride span+span{color:#bfe3dd}
+#busride[hidden]{display:none}#busride b{color:#ffb21e}#busride span+span{color:#bfe3dd}#busride span.coach{color:#d6f58a}#busride .coach[hidden]{display:none}
 #busride button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}#busride kbd{font-size:12px;min-width:18px}
 #busstops[open]{display:flex;flex-direction:column;max-width:min(440px,94vw);max-height:90dvh;padding:clamp(12px,3vw,24px);gap:10px}
 #busstops h2,#busstops p{margin:0;overflow-wrap:anywhere}

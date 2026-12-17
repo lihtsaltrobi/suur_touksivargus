@@ -83,9 +83,10 @@ export function syncActors(dt){
     else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
     // B979: a bus rider stands in the same timetabled vehicle here, however late their snapshot is.
     const bus=q!==p&&q.bus&&q.room==='city'&&!q.ride&&!w.game&&town.transit.ride(q.bus)
-    if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+.35,bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
-    // The name tag would sit in the roof, so it floats above the vehicle while they ride.
-    if(o.tag&&o.lift!==!!bus){o.lift=!!bus;for(const [m,y] of [[o.tag,2.52],[o.bar,2.17],[o.fame,1.99]])if(m)m.position.y=y+(bus?.9:0)}
+    if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
+    // The name tag would sit in the roof, so it floats above the vehicle while they ride (higher over a coach).
+    const lift=bus?bus.k.tag??.9:0
+    if(o.tag&&o.lift!==lift){o.lift=lift;for(const [m,y] of [[o.tag,2.52],[o.bar,2.17],[o.fame,1.99]])if(m)m.position.y=y+lift}
     if(q.ride&&q.room==='city'&&!skiing(q.ride)){
       const pitch=roadPitch(q.ride,o.position.x,o.position.z,a,floor)
       o.rotation.set(pitch,a,0,'YXZ')

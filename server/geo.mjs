@@ -74,6 +74,9 @@ for(const way of JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',im
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
+// B1039: the Kiirtigu coach Tallinn–Tartu (tools/build-coach.mjs) rides after the city lines.
+const coach=JSON.parse(readFileSync(new URL('./coach.json',import.meta.url)))
+network.routes.push(...coach.routes);network.stops.push(...coach.stops)
 const trams=new Map(),platforms=new Map()
 for(const flat of network.tracks)bucket(trams,unpack(flat))
 for(const stop of network.stops){
@@ -91,6 +94,20 @@ const highways=new Map()
 for(const road of nation.roads){
   if(road[0]===4)continue
   bucket(highways,unpack(road.slice(4)),3000,160,line=>({line,width:7,oneway:!!road[1]}))
+}
+// Most of a national road's run inside the tile at (x,z) lies over 12 m from every other way.
+function uncovered(line,ways,x,z){
+  let out=0,all=0
+  for(let k=1;k<line.length;k++){
+    const [a,b]=line[k-1],[u,v]=line[k],n=Math.ceil(Math.hypot(u-a,v-b)/10)
+    for(let s=0;s<n;s++){
+      const px=a+(u-a)*s/n,pz=b+(v-b)*s/n
+      if(Math.abs(px-x)>150||Math.abs(pz-z)>150)continue
+      all++
+      if(!ways.some(w=>w.line.some((q,m)=>{const r=w.line[m+1];if(!r)return false;const dx=r[0]-q[0],dz=r[1]-q[1],l=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((px-q[0])*dx+(pz-q[1])*dz)/l));return Math.hypot(px-q[0]-dx*f,pz-q[1]-dz*f)<12})))out++
+    }
+  }
+  return all>0&&out>all/2
 }
 // Only the index stays in memory. Inflate one 300 m tile on demand.
 const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
@@ -182,10 +199,12 @@ export async function data(type,i,j){
     const key=i+','+j
     const entry=archived(i,j)
     const tile=entry?await cityTile(...entry):{ways:roads.filter(near).map(r=>({...r}))}
-    if(!entry&&!tile.ways.length){
-      const cell=highways.get(Math.round(i/10)+','+Math.round(j/10))
-      tile.ways=(cell||[]).filter(near).map(w=>({...w,line:w.line.slice()}))
-    }else direct(widen(tile.ways))
+    // B1039: the national roads fill an empty tile, and where the archives stop short (the edge of
+    // the belt past Jüri on Tallinn–Tartu mnt) the stretches no mapped street runs along.
+    const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
+    const free=tile.ways.length?cell.filter(w=>uncovered(w.line,tile.ways,x,z)):cell
+    if(tile.ways.length)direct(widen(tile.ways))
+    tile.ways.push(...free.map(w=>({...w,line:w.line.slice()})))
     tile.places=placeTiles.get(i+','+j)||[]
     tile.areas=areasAt(i,j)
     const station=stationTiles.get(i+','+j)

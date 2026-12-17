@@ -2,13 +2,15 @@ import {T,box,cyl,group,sign,bake,form,dispose,ink,white} from './art.js'
 import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId} from './transit.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {reach,claim,claimBoxes} from './transit-yield.js'
+import {kind as intercity} from './coach-art.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
 const kinds={
   1:{name:'Buss',title:'bus',color:0x1f9e89,trim:0xf3efe2,length:12,sections:1,side:1.75},
   2:{name:'Troll',title:'trolleybus',color:0x2d6fc8,trim:0xf3efe2,length:12,sections:1,side:1.75},
-  4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0}
+  4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0},
+  8:intercity
 }
 const limit=8
 export function coach(root,kind,ref,to,first,last){
@@ -117,7 +119,7 @@ export function fleet(root,heightAt,wires){
   let near=[],seen=null,nextLook=0,now=0
   function make(r,dep){
     const k=kinds[r.mode],g=group(root),parts=[]
-    for(let i=0;i<k.sections;i++)parts.push(coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
+    for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to):coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
     const v={id:vehicleId(r,dep),dep,kind:r.mode,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
     if(r.mode===2)v.poles=poles(parts[0])
     live.push(v)
@@ -218,7 +220,7 @@ function board(g,text,x,y,z,w,h,bg,fg){
     m.userData.own=true;m.position.set(x,y,z);m.rotation.y=a;m.scale.set(w,h,1);g.add(m)
   }
 }
-const badge={1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8'],4:['TRAMM','#d8432b'],3:['BUSS · TROLL','#2a7fa8'],5:['BUSS · TRAMM','#a8582b']}
+const badge={8:['KAUGLIIN','#3a2563'],1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8'],4:['TRAMM','#d8432b'],3:['BUSS · TROLL','#2a7fa8'],5:['BUSS · TRAMM','#a8582b']}
 // Stops of a tile: a pole with the mode plate and stop name, and a glass shelter where OSM maps one.
 // Each turns its sign to the nearest street and steps off the carriageway onto the pavement.
 export function platforms(t,distance){

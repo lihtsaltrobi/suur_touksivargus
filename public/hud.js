@@ -244,6 +244,7 @@ export function hud(w,city,plugins){
     }
     if(large&&scale<.2&&w.trip){
       w.trip.country(c,{X:a=>X(a,z),Z:b=>Y(x,b),x,z,scale,W,H})
+      w.coach?.map(c,X,Y,scale) // B1039
       for(const q of net.players)if(q.id!==net.id&&!q.venue)dot(q.x,q.z,color(colors[q.look]??0x5cf5ff),w.name(q.id),7)
       return marks()
     }
@@ -305,6 +306,7 @@ export function hud(w,city,plugins){
     w.trip?.line(c,scale,large)
     c.restore()
     mapNames(c,city.tiles,X,Y,large)
+    if(large)w.coach?.map(c,X,Y,scale)
     function dot(u,v,fill,name,r=10){
       c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=3
       c.beginPath();c.arc(X(u,v),Y(u,v),r,0,Math.PI*2);c.fill();c.stroke()
@@ -360,7 +362,7 @@ export function hud(w,city,plugins){
       }
     }
     // Bus, trolleybus and tram stops from the bundled OSM network, named on hover or when close by.
-    const stopFill={1:'#1f9e89',2:'#2d6fc8',3:'#2a7fa8',4:'#d8432b',5:'#a8582b'}
+    const stopFill={1:'#1f9e89',2:'#2d6fc8',3:'#2a7fa8',4:'#d8432b',5:'#a8582b',8:'#7a4fc4'}
     const reach=W/2/scale+20,size=large?Math.min(9,2+scale*1.6):4,named=[]
     for(const [u,v,name,mode] of city.transit.network.stops){
       if(Math.abs(u-x)>reach||Math.abs(v-z)>reach)continue

@@ -7,10 +7,13 @@ import {dayMs,clockText} from './clock.js'
 import {G,p,w,town,outside,distance,onFrame,onPrompt,onUi,ask,testApi} from './game.js'
 import {releaseMouse} from './input.js'
 
-const icon={1:'🚌',2:'🚎',4:'🚋'},kind={1:'Buss',2:'Troll',4:'Tramm'}
+const icon={1:'🚌',2:'🚎',4:'🚋',8:'🐌'},kind={1:'Buss',2:'Troll',4:'Tramm',8:'Kiirtigu'}
 // Real seconds to whole city minutes (a city day is 45 real minutes).
 export const cityMin=s=>Math.max(0,Math.round(s*1000*1440/dayMs))
 const when=s=>{const m=cityMin(s);return m<1?'kohe':m+' min'}
+// B1039: the coach keeps real time like the real trip, so its board shows the wall clock.
+const wall=s=>new Date(Date.now()+s*1000).toTimeString().slice(0,5)
+const eta=(l,s)=>l.mode===8?s<60?'kohe':wall(s):when(s)
 function nearestStop(reach){
   let best=null,near=reach
   for(const t of town.tiles.values())for(const s of t.platforms||[]){const d=distance(s);if(d<near){near=d;best=s}}
@@ -44,7 +47,7 @@ function paint(s,list){
     const y=88+i*46
     x.font='900 30px DM, Arial';x.textAlign='left';x.fillStyle='#ffd36b';x.fillText(l.ref,16,y,70)
     x.font='700 28px DM, Arial';x.fillStyle='#ffb21e';x.fillText(l.to,96,y,280)
-    x.textAlign='right';x.fillText(l.etas.length?when(l.etas[0]):'—',496,y,110)
+    x.textAlign='right';x.fillText(l.etas.length?eta(l,l.etas[0]):'—',496,y,110)
   }
   map.needsUpdate=true
 }
@@ -77,7 +80,7 @@ function draw(){
   const s=open,list=lines(s),now=G.minutes
   let html='<h2>'+esc(s.name)+'</h2><style>'+CSS+'</style><div id=peatus lang=et><small>Kell '+clockText(now)+' · ajad on linnakella minutites, ühise sõiduplaani järgi</small>'
   html+=list.map(l=>'<div class=r><b class=l>'+icon[l.mode]+' '+esc(l.ref)+'</b><span>'+kind[l.mode]+' → '+esc(l.to)+'</span><span class=t>'+
-    (l.etas.length?l.etas.slice(0,3).map(e=>when(e)+' <small>('+clockText((now+cityMin(e))%1440)+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')
+    (l.etas.length?l.etas.slice(0,3).map(e=>l.mode===8?eta(l,e)+' <small>(päris kell · €'+l.fare+')</small>':when(e)+' <small>('+clockText((now+cityMin(e))%1440)+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')
   if(!list.length)html+='<small>Sellest peatusest ei käi ükski liin läbi.</small>'
   dialog().querySelector('section').innerHTML=html+'</div>'
 }

@@ -1,15 +1,17 @@
 // Pure route following for buses, trolleybuses and trams, so node tests can import it.
 // A route is a polyline in world metres with stops as distances along it.
-export const modes={1:'bus',2:'trolleybus',4:'tram'}
+export const modes={1:'bus',2:'trolleybus',4:'tram',8:'coach'}
 export function unpack(flat){
   const line=[];let x=0,z=0
   for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]])
   return line
 }
-export function route([mode,ref,to,flat,stops]){
+// B1039: an optional sixth entry overrides the timetable of a line (coach.json): headway, offset,
+// waits (seconds at each stop), tops (m/s of each leg), layover, plus names and fare.
+export function route([mode,ref,to,flat,stops,o]){
   const line=unpack(flat),lengths=[0]
   for(let i=1;i<line.length;i++)lengths.push(lengths[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
-  return {mode,ref,to,line,lengths,length:lengths.at(-1),stops}
+  return {...o,mode,ref,to,line,lengths,length:lengths.at(-1),stops}
 }
 // The point d metres along, side metres to the right of travel, with the travel direction.
 export function point(r,d,side=0){
@@ -66,7 +68,8 @@ export function nextStop(r,d){
 // each departure numbered k from the Unix epoch, so every browser places the same vehicle at the
 // same spot from the shared clock alone: no traffic, no per-frame network. Profile as advance():
 // pull away at 1.6 m/s², brake at 1.2 m/s², dwell at each stop, linger at the terminus, then gone.
-export const headway=600,dwell=10,layover=20,tops={1:8.5,2:8,4:9}
+export const headway=600,dwell=10,layover=20,tops={1:8.5,2:8,4:9,8:24}
+const every=r=>r.headway||headway,wait=(r,i)=>r.waits?.[i]??dwell
 const up=1.6,down=1.2,k2=1/up+1/down
 // A leg of L metres from standstill to standstill: its peak speed and seconds.
 function leg(L,top){
@@ -85,13 +88,13 @@ function along(L,{v,T},tau){
 // Arrival at each stop in seconds after the departure's arrival at the first; kept on the route.
 export function timetable(r){
   if(r.plan)return r.plan
-  const top=tops[r.mode]||8,{stops}=r,n=stops.length,arrive=[0],legs=[]
+  const {stops}=r,n=stops.length,arrive=[0],legs=[]
   for(let i=0;i<n;i++){
-    const l=leg((i+1<n?stops[i+1]:r.length)-stops[i],top)
-    legs.push(l);arrive.push(arrive[i]+dwell+l.T)
+    const l=leg((i+1<n?stops[i+1]:r.length)-stops[i],r.tops?.[i]||tops[r.mode]||8)
+    legs.push(l);arrive.push(arrive[i]+wait(r,i)+l.T)
   }
   // arrive[n] is the terminus at the end of the line.
-  return r.plan={arrive,legs,gone:arrive[n]+layover}
+  return r.plan={arrive,legs,gone:arrive[n]+(r.layover??layover)}
 }
 // The vehicle t seconds after its departure reached the first stop, in the fields busride-rules
 // reads (d, speed, next, wait, state), or null before it starts and once it has gone.
@@ -101,7 +104,7 @@ export function trip(r,t){
   if(t>=arrive[n])return {d:r.length,speed:0,next:n,wait:0,state:'end'}
   let lo=0,hi=n-1
   while(lo<hi){const m=lo+hi+1>>1;if(arrive[m]<=t)lo=m;else hi=m-1}
-  const i=lo,go=arrive[i]+dwell
+  const i=lo,go=arrive[i]+wait(r,i)
   if(t<go)return {d:stops[i],speed:0,next:i+1,wait:go-t,state:'wait'}
   const L=(i+1<n?stops[i+1]:r.length)-stops[i],s=along(L,legs[i],t-go)
   return {d:stops[i]+Math.min(L,s.d),speed:s.speed,next:i+1,wait:0,state:'drive'}
@@ -109,16 +112,16 @@ export function trip(r,t){
 // Each line's own minute in the headway, so lines sharing a street do not move in a pack.
 function spread(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%headway}
 // The bundled routes as lines: their index names vehicles, the offset is their minute.
-export const lines=raw=>raw.map((x,i)=>Object.assign(route(x),{index:i,offset:spread(i+'|'+x[1]+'|'+x[2])}))
+export const lines=raw=>raw.map((x,i)=>{const r=route(x);return Object.assign(r,{index:i,offset:r.offset??spread(i+'|'+x[1]+'|'+x[2])})})
 // When departure k reaches the first stop, in server seconds.
-export const start=(r,k)=>k*headway+(r.offset||0)
+export const start=(r,k)=>k*every(r)+(r.offset||0)
 // A vehicle id: the line's index and the departure number.
 export const vehicleId=(r,k)=>(r.index??0)+':'+k
 export function parseId(id){const m=/^(\d{1,4}):(\d{1,10})$/.exec(id||'');return m?{index:+m[1],k:+m[2]}:null}
 // Departures on the road at server time now (seconds).
 export function running(r,now){
   const {gone}=timetable(r),list=[]
-  for(let k=Math.ceil((now-gone-(r.offset||0))/headway);start(r,k)<=now;k++)list.push(k)
+  for(let k=Math.ceil((now-gone-(r.offset||0))/every(r));start(r,k)<=now;k++)list.push(k)
   return list
 }
 // The next n arrivals at stop i of line r after now (a vehicle standing there counts): server
@@ -126,9 +129,10 @@ export function running(r,now){
 export function arrivals(r,i,now,n=3){
   const {arrive}=timetable(r),out=[]
   if(!(i>=0&&i<r.stops.length))return out
-  for(let k=Math.ceil((now-dwell-arrive[i]-(r.offset||0))/headway);out.length<n;k++){
+  const stay=wait(r,i)
+  for(let k=Math.ceil((now-stay-arrive[i]-(r.offset||0))/every(r));out.length<n;k++){
     const at=start(r,k)+arrive[i]
-    if(at+dwell>now)out.push({id:vehicleId(r,k),at,leaves:at+dwell})
+    if(at+stay>now)out.push({id:vehicleId(r,k),at,leaves:at+stay})
   }
   return out
 }
@@ -161,7 +165,7 @@ export function board(routes,x,z,now,n=3,reach=30){
   for(const r of routes){
     const i=stopAt(r,x,z,reach)
     if(i<0)continue
-    out.push({mode:r.mode,ref:r.ref,to:r.to,etas:arrivals(r,i,now,n).map(a=>Math.max(0,a.at-now))})
+    out.push({mode:r.mode,ref:r.ref,to:r.to,fare:r.fare,etas:arrivals(r,i,now,n).map(a=>Math.max(0,a.at-now))})
   }
   return out.sort((a,b)=>(a.etas[0]??Infinity)-(b.etas[0]??Infinity)||String(a.ref).localeCompare(String(b.ref),'et',{numeric:true}))
 }

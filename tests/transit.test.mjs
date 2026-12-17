@@ -74,7 +74,7 @@ test('bundled network has city buses, trolleybuses and trams with stops and tram
 })
 test('Tartu has its city lines with stops in the city and a headsign on every bus',async()=>{
   const {stops,routes}=JSON.parse(gunzipSync(transit)),inTartu=([x,z])=>Math.hypot(x-117500,z-114500)<12000
-  const city=routes.map(route).filter(r=>inTartu(r.line[0])),lines=new Set(city.map(r=>r.ref))
+  const city=routes.map(route).filter(r=>r.mode!==8&&inTartu(r.line[0])),lines=new Set(city.map(r=>r.ref))
   for(const ref of ['1','2','3','4','5','6','7','8','9','10','11','12','13'])assert.ok(lines.has(ref),'line '+ref)
   assert.ok(city.every(r=>r.mode===1&&r.to&&r.length>2000&&r.stops.length>1&&inTartu(r.line.at(-1))))
   assert.ok(stops.filter(inTartu).length>400)

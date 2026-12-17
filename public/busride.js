@@ -3,7 +3,7 @@
 // ends there by itself. The end of the line always drops them. Rules in busride-rules.js.
 import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride-rules.js'
 import {distance as lineDistance} from './city.js'
-import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,distance,floor} from './game.js'
+import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,distance,floor} from './game.js'
 import {trip,start,running,point,departuresAt,headway} from './transit.js'
 import * as transit from './transit.js'
 import {toast} from './hud.js'
@@ -28,6 +28,11 @@ export function alight(v){
   return why==='end'?'Liini lõpp'+(here?' · '+here:''):'Väljusid · '+here
 }
 function board(v){
+  // B1039: a coach takes a ticket (r.fare euros) at the door.
+  if(v.r.fare){
+    if(stats.money<v.r.fare)return toast('Pilet maksab €'+v.r.fare)
+    stats.money-=v.r.fare;toast('Pilet · '+v.k.name+' → '+v.r.to+' · €'+v.r.fare)
+  }
   G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null
   choose(v)
 }
@@ -108,7 +113,7 @@ onPrompt(50,()=>{
 })
 onPrompt(60,()=>{
   const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
-  if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to,()=>board(bus))
+  if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to+(bus.r.fare?' · €'+bus.r.fare:''),()=>board(bus))
 })
 // The snapshot names the vehicle (line:departure) so others draw the rider inside it (sync.js).
 onFrame(225,()=>{p.bus=G.passenger&&!w.game?G.passenger.id:undefined})
@@ -127,6 +132,8 @@ testApi({transit,busride:{
   board,choose,names,hurry,
   get ride(){const v=G.passenger;return v&&{next:v.next,wait:v.wait,at:at(v),dest:v.dest,off:!!v.off,left:left(v,v.dest),stops:v.r.stops.length,boarded:v.boarded}},
   hud:()=>hud.hidden?'':hud.textContent,
+  // Test only: this browser's schedule offset, so two browsers can be moved on alike.
+  get skew(){return skew},set skew(s){skew=s},
   // Skips the slow parts by moving this browser's timetable on: the vehicle reaches its next stop
   // in about a second, or its wait ends soon. Others no longer agree until reload (test only).
   hop(){

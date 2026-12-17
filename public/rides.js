@@ -72,7 +72,7 @@ export function carry(v){
     p.x=v.x+Math.cos(v.a)*2.3;p.z=v.z-Math.sin(v.a)*2.3;p.y=floor(p.x,p.z)
     return toast(out)
   }
-  p.x=v.x;p.z=v.z;p.y=v.y+.35;p.a=v.a
+  p.x=v.x;p.z=v.z;p.y=v.y+(v.k.floor??.35);p.a=v.a
 }
 let sinking=false,trip
 export function dismount(crash=false,water=false){
