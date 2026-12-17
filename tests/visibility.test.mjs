@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {visibility,forecast,weatherPeriod} from '../public/weather.js'
 import {plane} from '../public/plane-rules.js'
 
-test('B1436: a clear city stays sharp past flying height and fades before distant culling',()=>{
+test('B1437: a clear city stays sharp past flying height and fades before distant culling',()=>{
   const fog={}
   visibility(fog,false,0)
   assert.ok(fog.near>plane.ceiling)
-  assert.deepEqual(fog,{near:200,far:265})
+  assert.deepEqual(fog,{near:300,far:365})
   visibility(fog,true,1)
   assert.deepEqual(fog,{near:58,far:365})
   visibility(fog,false,1)
@@ -16,7 +16,8 @@ test('B1436: a clear city stays sharp past flying height and fades before distan
     for(let t=0;t<weatherPeriod;t++){
       const {rain}=forecast(t,season)
       visibility(fog,false,rain)
-      assert.equal(fog.far,265-105*rain)
+      assert.equal(fog.far,365-205*rain)
+      assert.equal(fog.near,300-245*rain)
       assert.ok(fog.near>=55&&fog.near<fog.far)
     }
   }

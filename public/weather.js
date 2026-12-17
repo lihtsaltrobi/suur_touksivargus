@@ -36,11 +36,12 @@ function cycleAt(seconds){
     flash:Math.max(0,1-age/.48),thunder:age>=1&&age<2.8?Math.floor((seconds-age)/13):null}
 }
 
-// B1436: keep the cut-off used by unseen.js. Only the outer 65 m
-// fade in clear weather, so even a plane at 170 m sees the city below.
+// B1437: 300 clear metres, then 65 m to hide distant geometry. Keep
+// the same storm limits and let ships and aircraft use the full range.
+export const clearFar=365
 export function visibility(fog,indoors,rain){
-  fog.far=indoors?365:265-105*rain
-  fog.near=indoors?58:200-145*rain
+  fog.far=indoors?365:clearFar-(clearFar-160)*rain
+  fog.near=indoors?58:300-245*rain
 }
 
 // What the sky does now, for features that react to it (B891: rain rinses cars).

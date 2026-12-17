@@ -6,6 +6,7 @@ import {traffic,parked,runway,width,tips,level} from './airport-rules.js'
 import {paint} from './weld.js'
 import {datum} from './streets.js'
 import {daylightAt} from './clock.js'
+import {clearFar} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks,toast} from './hud.js'
 import * as sound from './sound.js'
@@ -74,7 +75,7 @@ onFrame(205,dt=>{
   for(const q of list){
     const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),own=distance(q)
     if(!q.standing)loud=Math.max(loud,(noise[q.doing]??(q.speed?.3:0))*Math.max(0,1-Math.hypot(own,q.alt)/650))
-    if(d>(G.bino?265*binoculars.fog:275)+q.length/2||!settle(q))continue
+    if(d>(G.bino?clearFar*binoculars.fog:clearFar+10)+q.length/2||!settle(q))continue
     draw(q,dt)
     if(own<70&&q.alt<40){near.push(q);G.walls.push(...solids(q));if(q.speed)strike(q)}
   }

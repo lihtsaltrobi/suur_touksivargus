@@ -7,6 +7,7 @@ import {paint} from './weld.js'
 import {datum} from './streets.js'
 import {now} from './season.js'
 import {daylightAt} from './clock.js'
+import {clearFar} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -31,7 +32,7 @@ function build(s){
   return {g,panes:add(panes,glow)}
 }
 // A ship is drawn as long as its nearest end is this side of the thick fog.
-const sight=s=>(G.bino?265*binoculars.fog:275)+s.length/2
+const sight=s=>(G.bino?clearFar*binoculars.fog:clearFar+10)+s.length/2
 // Solid boxes, as high as the decks, so that one can also climb about on them.
 const shapes={
   ferry:[[0,1,1,11],[.05,.72,.96,20],[.06,.6,.86,26]],express:[[0,1,1,11],[.05,.72,.96,20],[.06,.6,.86,26]],
@@ -118,9 +119,9 @@ function harbours(){
   for(const q of quays){
     const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z)-q.r
     // Again once the heights have arrived.
-    if((!q.g||!q.grid)&&d<260&&G.elapsed>=(q.ask||0)){q.ask=G.elapsed+1;if(!q.g||town.current(q.x,q.z)?.grid)open(q)}
+    if((!q.g||!q.grid)&&d<clearFar&&G.elapsed>=(q.ask||0)){q.ask=G.elapsed+1;if(!q.g||town.current(q.x,q.z)?.grid)open(q)}
     if(!q.g)continue
-    q.g.visible=d<(G.bino?1200:270)
+    q.g.visible=d<(G.bino?clearFar*binoculars.fog:clearFar+5)
     if(distance(q)<q.r+30)for(const b of q.walls)if(distance(b)<Math.max(b.w,b.d)/2+25)G.walls.push(b)
   }
 }
