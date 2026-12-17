@@ -23,7 +23,7 @@ import {storefronts} from './shop-art.js'
 import {hermann} from './flag.js'
 import {arch} from './run.js'
 import {grocery,kitchen} from './errand.js'
-import {look,level,storey} from './office-rules.js'
+import {look,level,storey,under,outline} from './office-rules.js'
 import {facade,windows,lobby,officeFloor} from './office-art.js'
 import {portals} from './tunnel.js'
 import {songArch} from './song-arch.js'
@@ -120,6 +120,16 @@ export function aside(t,{x,z},r=2.2){
   const [dx,dz]=[[1,0],[0,1],[-1,0],[0,-1]].map(d=>[d,room(x+d[0]*r,z+d[1]*r)]).sort((a,b)=>b[1]-a[1])[0][0]
   return group(t.g,x+dx*r,t.height(x+dx*r,z+dz*r),z+dz*r,Math.atan2(-dx,-dz))
 }
+// B947: the glass body hangs over the plaza from `under` up. Colliders are its parts beyond the box
+// that holds the lobby and the office.
+function shellSolids(tile,top){
+  const ring=outline(),part=keep=>{
+    const line=ring.filter(keep).map(([u,v])=>{const q=local(u,v);return [q.x,q.z]});line.push(line[0])
+    const xs=line.map(q=>q[0]),zs=line.map(q=>q[1])
+    tile.solids.push({line,base:under,h:top,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)})
+  }
+  part(([,v])=>v>18.2);part(([,v])=>v<-18.2);part(([u,v])=>u<-7&&Math.abs(v)<19.5)
+}
 function office(tile,plugins){
   const g=group(tile.g,0,0,0,angle)
   // B910: Toompuiestee 35 takes its height from the OSM block under its address point and its
@@ -137,9 +147,9 @@ function office(tile,plugins){
   const wall=floorWall(g,0)
   // Ground floor stays open from the plaza, with clearance for the camera. Side and back walls
   // run to the roof; the front walls are drawn to the shopfront top, the storeys above are the mass.
-  wall(-7,0,.4,36,top,stone)
+  wall(-7,0,.4,36,level+storey,stone)
   for(const d of [-1,1]){
-    wall(0,d*18,14,.45,top,stone)
+    wall(0,d*18,14,.45,level+storey,stone)
     const f=local(6.9,d*9.9)
     tile.solids.push(solid(f.x,f.z,.45,16.2,top,angle))
     box(g,stone,6.9,2,d*9.9,.45,4,16.2)
@@ -150,7 +160,9 @@ function office(tile,plugins){
   tile.solids.push({...solid(0,0,14,36,level,angle),base:4},{...solid(0,0,14,36,top,angle),base:level+storey})
   const gap=local(6.9,0)
   tile.solids.push({...solid(gap.x,gap.z,.45,3.6,level+storey,angle),base:level-.3})
-  facade(g,real)
+  facade(g,real,wall)
+  // The whole glass body above the street level, as one collider per half so the office floor stays free.
+  shellSolids(tile,top)
   lobby(g,wall)
   const up=group(g,0,level,0)
   officeFloor(up,floorWall(up,level))

@@ -3,28 +3,20 @@
 // stairwell and the Industry62 floor on the 3rd floor. wall(u,v,w,d,h,color) also adds a collider.
 import {T,group,box,cyl,orb,sign,ink,white,yellow} from './art.js'
 import {level,storey,stair,salon} from './office-rules.js'
+import {shell,parking,lettering} from './office-shell.js'
 
 const pink=0xc2457f,berry='#7a1f4d'
-// Street face above the shopfronts: a glass band and fins on every storey; the 3rd floor is
-// open behind a see-through pane, with INDUSTRY62 on its sill.
-export function facade(g,{top,stone,glass,floors}){
-  box(g,stone,0,(4+level)/2,0,14,level-4,36)
-  box(g,stone,0,(level+storey+top)/2,0,14,top-level-storey,36)
-  for(const y of floors){
-    const office=y===level
-    if(!office)box(g,glass,7.05,y+1.75,0,.14,1.9,35.2)
-    box(g,office?yellow:white,7.12,y+.05,0,.28,.16,36.2)
-    for(let v=-17.6;v<=17.7;v+=2.4)box(g,stone,7.14,y+1.75,v,.24,1.95,.14)
-  }
+// The glass body (office-shell.js) around the floors one can enter; the 3rd floor is open to the
+// street behind a see-through pane.
+export function facade(g,real,wall){
+  const {stone,floors}=real,last=floors.at(-1)
+  box(g,stone,0,(4+level)/2,0,13.9,level-4,36)
+  box(g,stone,-1.8,(level+storey+last)/2,0,10.3,last-level-storey,36);box(g,stone,5.1,level+storey+.1,0,3.7,.2,36)
+  shell(g,real);parking(g,wall);lettering(g)
   // 3rd floor: sill and lintel inside the open storey, the pane between them.
   box(g,stone,6.95,level+.4,0,.3,.8,36);box(g,stone,6.95,level+(2.75+storey)/2,0,.3,storey-2.75,36)
   const pane=new T.Mesh(new T.BoxGeometry(.05,1.95,35.6),new T.MeshStandardMaterial({color:0xa8cde6,transparent:true,opacity:.28,roughness:.1,depthWrite:false}))
   pane.position.set(7.02,level+1.775,0);pane.userData.own=true;g.add(pane)
-  sign(g,'INDUSTRY62 · 3. KORRUS',7.13,level+.42,-8,6.4,.5,'#151e2f').rotation.y=Math.PI/2
-  // Parapet and a crown sign that reads from Balti jaam and the Toompark side.
-  box(g,0x3a4556,0,top+.3,0,14.6,.6,36.6)
-  box(g,ink,7.1,top+1.35,0,.2,1.5,10.6)
-  sign(g,'INDUSTRY62',7.22,top+1.35,0,10,1.3,'#151e2f').rotation.y=Math.PI/2
   // Entrance: canopy with the address, a lit underside, door frame and plates either side.
   box(g,ink,8.1,3.8,0,2.9,.3,7.5);box(g,0xfff1c4,8.1,3.63,0,2.5,.04,6.8)
   sign(g,'TOOMPUIESTEE 35',9.57,3.85,0,7.2,1,'#14549b').rotation.y=Math.PI/2
@@ -35,7 +27,7 @@ export function facade(g,{top,stone,glass,floors}){
   sign(g,'35',7.14,2.75,2.5,.56,.56,'#14549b').rotation.y=Math.PI/2
   sign(g,'Industry62 · 3. korrus',7.14,1.75,2.5,1.15,.28,'#151e2f').rotation.y=Math.PI/2
   sign(g,salon.name+' · 0. korrus',7.14,1.75,-2.5,1.15,.28,berry,'#ffe9f2').rotation.y=Math.PI/2
-  sign(g,salon.name.toUpperCase()+' · JUUKSUR',7.22,4.55,-10.4,6.2,.6,berry,'#ffe9f2').rotation.y=Math.PI/2
+  sign(g,salon.name.toUpperCase()+' · JUUKSUR',7.52,4.55,-10.4,6.2,.6,berry,'#ffe9f2').rotation.y=Math.PI/2
 }
 // Shop windows on the frontage: goods on the lobby side, styled heads on the salon side.
 export function windows(g){
