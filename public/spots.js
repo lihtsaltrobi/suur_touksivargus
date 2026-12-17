@@ -5,6 +5,7 @@ import {spot} from './venues.js'
 import {workshop} from './jobs.js'
 import {armory} from './weapons.js'
 import {statue} from './dish.js'
+import {column} from './victory.js'
 import {open as marketOpen,square} from './market-rules.js'
 import {start} from './run-rules.js'
 import {shop,fridge} from './errand-rules.js'
@@ -37,6 +38,7 @@ export function spots(plugins,now=Date.now()){
     {kind:'shop',name:'Turbo 62',x:workshop.x,z:workshop.z},
     ...shops.map(s=>({kind:'shop',name:s.name+' · '+s.kind,x:s.x,z:s.z})), // B909
     ...marketOpen(now)?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
+    {kind:'sight',name:column.name,x:column.x+Math.sin(column.a)*8,z:column.z+Math.cos(column.a)*8}, // B1004
     {kind:'sight',name:'Legendaarne seapraad',x:statue.x,z:statue.z,always:true},
     {kind:'game',name:'Kopteriplats',x:helipad.x,z:helipad.z,always:true},
     {kind:'game',name:'Kalapüük · Šnelli tiik',x:jetty.x,z:jetty.z},

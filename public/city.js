@@ -21,6 +21,7 @@ import {spot,owns} from './venues.js'
 import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yellow,batch,dispose,person,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {monument} from './dish.js'
+import {victory} from './victory.js'
 import {market} from './market.js'
 import {storefronts} from './shop-art.js'
 import {hermann} from './flag.js'
@@ -629,7 +630,7 @@ export function city(root,plugins){
     markers(t,plugins)
     hermann(t)
     landmark(t,738,-565,124,'Oleviste')
-    monument(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
+    monument(t,solid);victory(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
     balta(t)
     pistes(t,solid)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
