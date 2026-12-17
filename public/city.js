@@ -31,6 +31,7 @@ import {pier} from './fishing.js'
 import {castleHeight} from './flag-rules.js'
 import {balta,covered,excluded} from './balta.js'
 import {rings,parkable} from './parking.js'
+import {within,onRoad,fillers} from './roadway.js'
 
 const angle=-Math.PI/4, s=Math.SQRT1_2
 export const local=(u,v)=>spot([u,v])
@@ -45,12 +46,8 @@ export function solid(x,z,w,d,h,a=0){
 export function inside(b,x,z,r=.32){
   if(b.line){
     if(x<b.minX-r||x>b.maxX+r||z<b.minZ-r||z>b.maxZ+r)return false
-    let hit=false
-    for(let i=1;i<b.line.length;i++){
-      const [u,v]=b.line[i-1],[a,c]=b.line[i]
-      if((v>z)!==(c>z)&&x<(a-u)*(z-v)/(c-v)+u)hit=!hit
-    }
-    return hit||distance(b.line,x,z)<r
+    // A courtyard (B951) is open ground, its walls still count.
+    return within(b.line,x,z)&&!b.holes?.some(h=>within(h,x,z))||distance(b.line,x,z)<r||!!b.holes?.some(h=>distance(h,x,z)<r)
   }
   x-=b.x;z-=b.z
   return Math.abs(x*b.c-z*b.s)<b.w/2+r && Math.abs(z*b.c+x*b.s)<b.d/2+r
@@ -71,8 +68,11 @@ function house(tile,x,z,a,w,d,h,seed){
   box(g,0x964f42,w*.32,h+.92,d*.26,1,1.8,1)
   box(g,ink,w*.32,h+1.79,d*.26,1.27,.14,1.32)
 }
-function footprint(tile,{line,h}){
+function footprint(tile,{line,h,holes},streets){
   if(line.length<4||h<=0)return
+  // B951: the road wins over a mapped house a street runs through, where the live map says that
+  // street is no building passage, tunnel or bridge. Towers stay as landmarks.
+  if(h<35&&streets.length&&onRoad({line,holes},streets))return
   let [x,z]=line[0]
   if(Math.hypot(x,z)<35||inside({line},0,0,23))return
   h=castleHeight(line,h)
@@ -87,9 +87,9 @@ function footprint(tile,{line,h}){
   }
   const y=terrain(tile,x,z)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
-  const building={line,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
+  const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
   const address=tile.addresses.find(([u,v])=>inside(building,u,v,0))
-  building.roofAt=tile.faces.add(line,y,h,address)
+  building.roofAt=tile.faces.add(line,y,h,address,holes)
   tile.solids.push(building)
   if(address?.[3]&&h>2.6){
     const plate=frontage(line,address,tile.names,y)
@@ -357,6 +357,15 @@ function roads(t,heightAt,stolen,fallen){
   for(const line of t.rails)surface.rail(line)
   for(const line of t.trams)surface.tram(line)
   const trims=bends(t,surface)
+  // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
+  if(!t.blocks){
+    const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+    for(const f of fillers(t.addresses,t.ways,t.names,(x,z)=>own(x,z)&&Math.hypot(x,z)>=44&&!nearby(x,z,21)&&!covered(x,z,7)&&
+      !waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z)<13))){
+      const seed=Math.floor(Math.abs(f.x*7+f.z*3))
+      house(t,f.x,f.z,f.a,f.w,f.d,f.h+seed%3*3.2,seed)
+    }
+  }
   for(const way of t.ways){
     const {line,width}=way
     // Scooters stand every 45 m or so along a street, however its line is cut up.
@@ -378,15 +387,6 @@ function roads(t,heightAt,stolen,fallen){
         if(width>=3&&sites.length<240){
           const side=(Math.floor(X+Z)&1)?1:-1
           sites.push([...point(d,side*(width/2+(width>=6?4.25:2.4))),a])
-        }
-        if(!t.blocks && width>3 && j%3===0){
-          for(let side of [-1,1]){
-            const [bx,bz]=point(d,side*18)
-            if(Math.hypot(bx,bz)<44||nearby(bx,bz,21)||covered(bx,bz,7)||!own([bx,bz])||waterbed(t,bx,bz)||t.solids.some(b=>inside(b,bx,bz,7)))continue
-            if(t.ways.some(w=>distance(w.line,bx,bz)<11)||t.rails.some(line=>distance(line,bx,bz)<13))continue
-            const seed=Math.floor(Math.abs(bx*7+bz*3))
-            house(t,bx,bz,a+Math.PI/2,18,12,7+seed%5*3.2,seed)
-          }
         }
         if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6){
           const [tx,tz]=point(d,width/2+1.6)
@@ -496,7 +496,6 @@ function roads(t,heightAt,stolen,fallen){
     }
   }
   surface.finish()
-  // Procedural houses are placed during the loop above.
   streetSigns(t,inside,distance)
   vergeDetails(t,sites,inside,distance,clearVerge)
   platforms(t,distance)
@@ -559,7 +558,8 @@ export function city(root,plugins){
     monument(t,solid);market(t,solid);arch(t);grocery(t,solid);portals(t,solid);songArch(t,solid);pier(t,solid)
     balta(t)
     pistes(t,solid)
-    t.blocks?.forEach(b=>footprint(t,b))
+    const streets=t.ways.filter(w=>w.passage===false)
+    t.blocks?.forEach(b=>footprint(t,b,streets))
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)

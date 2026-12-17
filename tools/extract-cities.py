@@ -25,7 +25,8 @@ for w in osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(o
     if highway:
         if highway in ['proposed','construction','raceway']:continue
         width=2 if highway in ['cycleway','footway','steps','path','pedestrian','bridleway'] else 4 if highway in ['service','track','living_street'] else 5.5 if highway=='residential' else 7
-        out['ways'].append([points,width,w.tags.get('name',''),w.tags.get('bridge','no')!='no'])
+        passage=any(w.tags.get(k,'no')!='no' for k in ('tunnel','covered','indoor')) or w.tags.get('location')=='underground' or w.tags.get('layer','0').lstrip('-').isdigit() and int(w.tags.get('layer'))<0
+        out['ways'].append([points,width,w.tags.get('name',''),w.tags.get('bridge','no')!='no',passage])
     elif len(points)>=4 and points[0]==points[-1] and w.tags.get('building') not in ('no','roof'):
         try:height=round(float(w.tags.get('height') or float(w.tags.get('building:levels','2'))*3.2),1)
         except ValueError:height=7

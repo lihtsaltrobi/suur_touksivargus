@@ -115,6 +115,8 @@ export async function get(url,timeout=9000){
   if(!response.ok)throw Error('upstream '+response.status)
   return response
 }
+const no=v=>!v||v==='no'
+export const passage=t=>!no(t.tunnel)||!no(t.covered)||!no(t.indoor)||+t.layer<0||t.location==='underground'
 let queue=Promise.resolve(),pending=0
 function streets(i,j){
   const X=i*900,Z=j*900
@@ -131,7 +133,8 @@ function streets(i,j){
       for(const {tags,geometry} of json.elements){
         if(!geometry?.length||!tags)continue
         const line=geometry.map(p=>project([p.lon,p.lat]))
-        if(tags.highway)ways.push({line,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7})
+        // B951: a passage, tunnel or covered way may run under a house; any other street makes it give way.
+        if(tags.highway)ways.push({line,name:tags.name,bridge:!!tags.bridge&&tags.bridge!=='no',passage:passage(tags),width:/foot|path|cycle|steps|pedestrian/.test(tags.highway)?2:/^(service|living_street|track)$/.test(tags.highway)?4:tags.highway==='residential'?5.5:7})
         else blocks.push({line,h:parseFloat(tags.height)||Number(tags['building:levels'])*3.2||10})
       }
       return {ways:widen(ways),blocks}

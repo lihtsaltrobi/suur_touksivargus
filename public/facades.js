@@ -107,19 +107,21 @@ export function facades(){
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
   }
   return {
-    add(line,y,h,address){
+    // B951: holes are courtyards, left open in the roof and walled like the outline.
+    add(line,y,h,address,holes=[]){
       const {style,shop,roof:color,pitched}=architecture(line,h,address)
-      const points=line.map(([x,z])=>new T.Vector2(x,z))
-      if(points[0].equals(points.at(-1)))points.pop()
-      const slope=pitched&&pitchedRoof(points,h,y+h),roof=slope?.eaves??y+h
+      const ring=l=>{const p=l.map(([x,z])=>new T.Vector2(x,z));if(p[0].equals(p.at(-1)))p.pop();return p}
+      const points=ring(line),yards=holes.map(ring)
+      const slope=pitched&&!holes.length&&pitchedRoof(points,h,y+h),roof=slope?.eaves??y+h
       const floors=T.MathUtils.clamp(Math.round((roof-y)/3.35),1,60),rise=(roof-y)/floors
-      const triangles=slope?slope.triangles:T.ShapeUtils.triangulateShape(points,[]).map(t=>t.map(i=>points[i]))
+      const flat=!slope&&T.ShapeUtils.triangulateShape(points,yards),all=[...points,...yards.flat()]
+      const triangles=slope?slope.triangles:flat.map(t=>t.map(i=>all[i]))
       for(const tri of triangles)for(const p of tri){
         indices.push(xyz.length/3)
         xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/16)
       }
-      for(let i=0;i<points.length;i++){
-        const a=line[i],b=line[(i+1)%points.length]
+      for(const points of [ring(line),...yards])for(let i=0;i<points.length;i++){
+        const a=[points[i].x,points[i].y],b=[points[(i+1)%points.length].x,points[(i+1)%points.length].y]
         const width=points[i].distanceTo(points[(i+1)%points.length])
         if(width<.01)continue
         const bays=Math.max(1,Math.round(width/3.3))

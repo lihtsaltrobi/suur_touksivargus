@@ -14,12 +14,14 @@ function line(points){
     .filter(([x,z],i,a)=>!i||x!==a[i-1][0]||z!==a[i-1][1])
 }
 for(const {ways,blocks} of Object.values(areas)){
-  for(const [points,width,name,bridge] of ways){
+  for(const [points,width,name,bridge,passage] of ways){
     const path=line(points)
     // Keep complete short ways so traffic can follow a road beyond a tile edge.
     for(let start=0;start<path.length-1;start+=48){
       const road={line:path.slice(start,start+49),width,name}
       if(bridge)road.bridge=true
+      // B951: extracts that record passages say so for every way, so the road wins over a house elsewhere.
+      if(passage!==undefined)road.passage=!!passage
       const seen=new Set(),pad=width/2+2
       for(let k=1;k<road.line.length;k++){
         const [x,z]=road.line[k-1], [u,v]=road.line[k]
