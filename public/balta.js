@@ -1,4 +1,4 @@
-import {group,box,cyl,orb,sign,ink,white,yellow} from './art.js'
+import {group,box,cyl,orb,sign,ink,white,yellow,pedestrian} from './art.js'
 import {terrain} from './streets.js'
 import {hall,front} from './market-front.js'
 
@@ -160,17 +160,48 @@ function pavilion(t){
 // sits 1 cm above the boarding platform in rail.js and hides it in one slab.
 const platforms=[[-110,40,-27.5,-21.1],[-110,40,-37.6,-31],[-110,40,-47.1,-40.4],[-110,40,-57,-48.6],[-110,46,-66.2,-58.2],[-74,1,-76,-70]]
 const rails=[-19.1,-29.2,-39,-48.7,-58.5,-67.8]
+// Both speakers stand on the same level slab. Its centre may be in a
+// different terrain tile from the boarding marker, even a few metres away.
+const deckTop=.14
+export function speakerSpots(left,right,near,far){
+  const v=-34.6
+  if(v<near||v>=far)return []
+  const mid=(left+right)/2
+  return [16.3,17.85].flatMap((u,i)=>u>=left&&u<right?[{i,x:u-mid,z:v-(near+far)/2,at:world(frames.jaam,u,v)}]:[])
+}
+function locals(t,g,spots){
+  const people=group(t.dynamic,g.position.x,g.position.y+deckTop,g.position.z,g.rotation.y)
+  const lines=['Который час?','Уже пора!','Kas suitsu on?','Не курю.']
+  for(const {i,x,z,at:[X,Z]} of spots){
+    const actor=pedestrian(people,i+1,i?{gear:1,hair:1}:{gear:0,hair:2})
+    actor.position.set(x,.015,z) // the boot sole extends 1.5 cm below the rig origin
+    const bubbles=lines.map((text,k)=>{
+      if(k%2!==i)return
+      const bubble=sign(people,text,x,2.38,z,2.8,.59,'#172233','#fff',true)
+      bubble.name='station-chat'
+      return bubble
+    })
+    t.traffic.push((time,x,z)=>{
+      const active=Math.hypot(x-X,z-Z)<14&&time%5<3.6?Math.floor(time/5)%lines.length:-1
+      bubbles.forEach((b,k)=>{if(b)b.visible=k===active})
+      actor.rotation.y=(i?1:-1)*1.48+.13*Math.sin(time*2+i)
+      actor.userData.animate(time+i,false)
+    })
+  }
+}
 function tracks(t){
   for(const [u0,u1,v0,v1] of platforms){
     const w=v1-v0,v=(v0+v1)/2,n=Math.ceil((u1-u0)/25),len=(u1-u0)/n
     for(let i=0;i<n;i++){
       const u=u0+len*(i+.5),g=anchor(t,'jaam',u,v);if(!g)continue
-      box(g,concrete,0,-.38,0,len,1.04,w)
+      const spots=speakerSpots(u-len/2,u+len/2,v0,v1)
+      if(spots.length)locals(t,g,spots)
+      box(g,concrete,0,deckTop-.52,0,len,1.04,w)
       for(const s of [-1,1]){
         box(g,0xd7d3c9,0,.145,s*(w/2-.2),len,.02,.4)
         box(g,yellow,0,.15,s*(w/2-.6),len,.02,.12)
       }
-      rect(t,'jaam',u,v,len,w,g.position.y+.14)
+      rect(t,'jaam',u,v,len,w,g.position.y+deckTop)
       // Modern platform canopies on a central row of columns.
       for(let c=-34;c<=38;c+=12){
         if(c<u-len/2||c>=u+len/2||c<u0+2||u1<30)continue

@@ -1,5 +1,5 @@
 import {project} from './projection.js'
-import {group,box,cyl,sign,ink,white,pedestrian,batch} from './art.js'
+import {group,box,cyl,sign,ink,white,batch} from './art.js'
 
 // Boarding points 3.6 m beside the nearest OSM rail, and platform heading.
 export const stops=[
@@ -84,27 +84,6 @@ function carriage(train){
   box(train,ink,0,3.57,0,4,.24,1.77)
 }
 
-function locals(t,g){
-  const people=group(t.dynamic,g.position.x,g.position.y,g.position.z,g.rotation.y)
-  const lines=['Который час?','Уже пора!','Kas suitsu on?','Не курю.']
-  for(let i=0;i<2;i++){
-    const actor=pedestrian(people,i+1,i?{gear:1,hair:1}:{gear:0,hair:2})
-    actor.position.set(4.4+i*1.55,.14,.8)
-    const bubbles=lines.map((text,k)=>{
-      if(k%2!==i)return
-      const bubble=sign(people,text,actor.position.x,2.52,.8,2.8,.59,'#172233','#fff',true)
-      bubble.name='station-chat'
-      return bubble
-    })
-    t.traffic.push((time,x,z)=>{
-      const active=Math.hypot(x-g.position.x,z-g.position.z)<14&&time%5<3.6?Math.floor(time/5)%lines.length:-1
-      bubbles.forEach((b,k)=>{if(b)b.visible=k===active})
-      actor.rotation.y=(i?1:-1)*1.48+.13*Math.sin(time*2+i)
-      actor.userData.animate(time+i,false)
-    })
-  }
-}
-
 export function platform(t,solid,heightAt){
   const stop=stops.find(s=>Math.round(s.x/300)*300===t.x&&Math.round(s.z/300)*300===t.z)
   if(!stop)return
@@ -129,7 +108,6 @@ export function platform(t,solid,heightAt){
     carriage(group(g,0,0,-3.6))
     t.solids.push(solid(tx,tz,13.8,2.85,y+3.65,a))
   }
-  if(stop===stops[0])locals(t,g)
   // At Balti jaam the full platforms come from balta.js.
   const L=stop===stops[0]?16:reach(t.rails,stop,t.station?.platform||16)
   if(stop!==stops[0]){

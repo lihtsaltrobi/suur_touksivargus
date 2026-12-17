@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {frames,world,local,covered,excluded,owns} from '../public/balta.js'
+import {frames,world,local,covered,excluded,owns,speakerSpots} from '../public/balta.js'
 import {stops} from '../public/rail.js'
 import {project} from '../public/projection.js'
 
@@ -12,6 +12,17 @@ test('site frames convert both ways',()=>{
   // The station's long axis follows the tracks towards the buffers (northeast).
   const [x,z]=world(frames.jaam,10,0)
   assert.ok(x>frames.jaam.x&&z<frames.jaam.z)
+})
+
+test('both waiting passengers belong to their actual deck slab only',()=>{
+  const spots=speakerSpots(15,40,-37.6,-31)
+  assert.equal(spots.length,2)
+  assert.deepEqual(speakerSpots(-10,15,-37.6,-31),[])
+  assert.deepEqual(speakerSpots(15,40,-27.5,-21.1),[])
+  for(const p of spots){
+    assert.deepEqual(world(frames.jaam,27.5+p.x,-34.3+p.z),p.at)
+    assert.ok(Math.abs(p.x)<12.5&&Math.abs(p.z)<3.3)
+  }
 })
 
 test('the station and market footprints replace generic blocks there only',()=>{
