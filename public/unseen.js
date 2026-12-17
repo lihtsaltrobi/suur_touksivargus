@@ -7,7 +7,7 @@ import {camera,renderer,scene,town,w,onSetup} from './game.js'
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
-const hidden=[],kids=[]
+const hidden=[],kids=[],misty=[]
 let counted=0,sun=null
 function look(actor,[r,h],far){
   const {x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
@@ -15,6 +15,17 @@ function look(actor,[r,h],far){
   const out=deep||!view.intersectsSphere(ball)&&!light.intersectsSphere(ball)
   actor.userData.unseen=out;counted++
   if(out&&actor.children!==none){hidden.push(actor);kids.push(actor.children)}
+}
+// The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
+// has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
+function fogged(t,far){
+  if(!t.g?.visible)return
+  for(const o of t.g.children){
+    if(!o.isInstancedMesh||!o.visible)continue
+    if(!o.boundingSphere)o.computeBoundingSphere()
+    const {center:{x,y,z},radius}=o.boundingSphere
+    if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
+  }
 }
 // The first time a new kind of surface is drawn, the graphics driver has to translate its program, and the whole
 // game used to wait for that up to a third of a second. Now it does so in the background: whatever joins the scene
@@ -45,7 +56,7 @@ function prepare(){
 }
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render){
-  hidden.length=kids.length=counted=0
+  hidden.length=kids.length=misty.length=counted=0
   if(!w.game){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -56,6 +67,7 @@ export function show(render){
     camera.getWorldDirection(way)
     const far=scene.fog.far
     for(const t of town.tiles.values()){
+      fogged(t,far)
       for(const {actor} of t.walkers)look(actor,person,far)
       for(const {actor} of t.cars)look(actor,car,far)
       for(const {actor} of t.animals)look(actor,animal,far)
@@ -67,6 +79,7 @@ export function show(render){
   try{render()}finally{
     for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
     for(const {o} of unready)o.visible=true
+    for(const o of misty)o.visible=true
   }
 }
-export const counts=()=>({all:counted,hidden:hidden.length,waiting:waiting.length})
+export const counts=()=>({all:counted,hidden:hidden.length,fogged:misty.length,waiting:waiting.length})

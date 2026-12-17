@@ -717,7 +717,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* roads(t,heightAt,stolen,fallen,walls)
     t.faces.finish(t.g);yield
     t.old.finish(t.g);delete t.faces;delete t.old;yield
-    batch(t.g);yield
+    batch(t.g,100);yield
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
     if(tile0.g){dispose(tile0.g);dispose(tile0.dynamic)}

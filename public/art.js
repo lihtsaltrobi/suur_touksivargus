@@ -21,15 +21,19 @@ export const spire=(g,c,...args)=>part(g,cone,c,...args)
 export function group(g,x=0,y=0,z=0,a=0){
   const o=new T.Group();o.position.set(x,y,z);o.rotation.y=a;g.add(o);return o
 }
-export function batch(g){
+// B1385: with a cell (metres) every square of that size gets meshes of its own, so that the squares behind the camera
+// or beyond the fog are not sent to the graphics card at all (unseen.js).
+export function batch(g,cell=0){
   g.updateWorldMatrix(true,true)
   const inv=g.matrixWorld.clone().invert(),bins=new Map()
   g.traverse(o=>{
     if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone].includes(o.geometry))return
-    if(!bins.has(o.geometry))bins.set(o.geometry,[])
-    bins.get(o.geometry).push(o)
+    const {12:x,14:z}=o.matrixWorld.elements,key=cell?o.geometry.id+','+Math.floor(x/cell)+','+Math.floor(z/cell):o.geometry.id
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(o)
   })
-  for(const [geo,list] of bins){
+  for(const list of bins.values()){
+    const geo=list[0].geometry
     if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
     // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
     // for each other, every frame.

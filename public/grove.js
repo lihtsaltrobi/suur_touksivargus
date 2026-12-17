@@ -73,10 +73,12 @@ export function grove(root,trees,ground,collide){
   for(const [x,z] of trees){
     const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
     const kind=seed===1||seed===2?'spruce':seed===3||seed===6?'birch':'broadleaf'
-    if(!groups.has(kind))groups.set(kind,[])
-    groups.get(kind).push([x,z])
+    // B1385: a wood of its own for every 100 m square, so those out of sight are not drawn.
+    const key=kind+','+Math.floor(x/100)+','+Math.floor(z/100)
+    if(!groups.has(key))groups.set(key,{kind,places:[]})
+    groups.get(key).places.push([x,z])
   }
-  for(const [kind,places] of groups){
+  for(const {kind,places} of groups.values()){
     if(!shapes.has(kind))shapes.set(kind,treeGeometry(kind))
     const mesh=new T.InstancedMesh(shapes.get(kind).clone(),paint,places.length) // B1385: see batch()
     mesh.userData.tileGeometry=true

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {T,batch,dispose} from '../public/art.js'
+import {T,batch,dispose,box} from '../public/art.js'
 import {grove} from '../public/grove.js'
 
 test('trees share one mesh per species per tile and preserve terrain and collision positions',()=>{
@@ -49,4 +49,16 @@ test('street tree species depend on position, independent of tile order',()=>{
     return species
   }
   assert.deepEqual(layout(points),layout(points.slice().reverse()))
+})
+
+test('B1385: things and trees far apart are drawn apart, so those out of sight can be left out',()=>{
+  const g=new T.Group();g.position.x=300
+  for(const x of [5,20,130])box(g,0xffffff,x,0,5,1,1,1)
+  batch(g,100)
+  assert.deepEqual(g.children.map(m=>m.count).sort(),[1,2])
+  const whole=new T.Group();for(const x of [5,20,130])box(whole,0xffffff,x,0,5,1,1,1)
+  batch(whole);assert.deepEqual(whole.children.map(m=>m.count),[3])
+  const wood=new T.Group();grove(wood,[[0,0],[0,200],[0,11]],()=>0,()=>{})
+  assert.equal(wood.children.reduce((n,m)=>n+m.count,0),3);assert.ok(wood.children.length>=2)
+  for(const m of wood.children){m.computeBoundingSphere();assert.ok(m.boundingSphere.radius<80)}
 })
