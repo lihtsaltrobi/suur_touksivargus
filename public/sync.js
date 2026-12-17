@@ -57,7 +57,7 @@ export function syncActors(dt){
       o=group(scene);o.style=style;actors.set(id,o)
       if(q.ride==='Moto')o.bike=group(o)
       if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres):q.patrol?patrolCar(o,q.wear,q.tyres):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres)
-      if(falling)o.pose=tumble()
+      if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle))
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
         o.body.position.y=q.ride==='Moto'?-.016:skiing(q.ride)?.05:q.ride?.23:0
@@ -88,8 +88,7 @@ export function syncActors(dt){
       const pitch=roadPitch(q.ride,o.position.x,o.position.z,a,floor)
       o.rotation.set(pitch,a,0,'YXZ')
     }
-    // A fall or a stunt starts from straight forearms, even straight out of a guard.
-    if(o.pose){o.body?.userData.joints.forearms.forEach(f=>f.rotation.set(0,0,0));o.pose(o.body,down?down.age:9)}
+    if(o.pose)o.pose(o.body,down.age)
     else if(o.body){
       o.body.userData.animate(G.elapsed,q.moving,q.ride,q.carry)
       if(!w.game&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving)

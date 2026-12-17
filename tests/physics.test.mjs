@@ -46,6 +46,31 @@ test('fall poses settle near the ground and recover to a standing pose',()=>{
   assert.ok(body.localToWorld(head.clone()).distanceTo(standing)<.001)
 })
 
+test('a late spectator sees the same fall, and directed impacts follow the push',()=>{
+  const a=person(new T.Group()),b=person(new T.Group())
+  const head=m=>m.userData.joints.body.localToWorld(new T.Vector3(0,1.81,0))
+  const sides=new Set()
+  for(let n=0;n<16;n++){
+    const time=1700000000000+1777*n,pose=tumble(time)
+    for(let i=0;i<=66;i++){
+      pose(a,i/60)
+      const {shins,forearms}=a.userData.joints
+      for(const shin of shins)for(const z of [-.24,.13])
+        assert.ok(shin.localToWorld(new T.Vector3(0,-.49,z)).y>=-1e-6)
+      for(const fore of forearms)
+        assert.ok(fore.localToWorld(new T.Vector3(0,-.342,-.065)).y>.07)
+    }
+    tumble(time)(b,1.1)
+    assert.ok(head(a).distanceTo(head(b))<1e-6)
+    const {x,y,z}=head(a)
+    assert.ok(y<.55)
+    sides.add(Math.abs(x)>Math.abs(z)?Math.sign(x):2*Math.sign(z))
+    tumble(time,true)(b,1.1)
+    assert.ok(head(b).z<-.7)
+  }
+  assert.equal(sides.size,4)
+})
+
 test('steering, coasting, braking and reverse depend on wheel speed',()=>{
   const car={ride:'Car',x:0,y:0,z:0,a:0}
   drive(car,0,.075,[],[],{steer:1})

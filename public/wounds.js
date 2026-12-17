@@ -35,17 +35,18 @@ export function damage(amount,by,source='Environment',head=false){
   callAmbulance()
 }
 // A fallen copy of a character stays where they went down, newest few only.
-export function placeBody({x,y,z,a,look,profile}){
+export function placeBody({x,y,z,a,look,profile,since,directed}){
   const o=group(w.root),body=person(o,look,profile)
   body.userData.outline?.()
   o.position.set(x,y,z);o.rotation.y=a
-  tumble()(body,1.1)
+  tumble(since,directed)(body,1.1)
   const {kept,dropped}=keepRecent(G.bodies,{o,at:G.elapsed,room:p.room})
   G.bodies=kept
   for(const b of dropped)dispose(b.o)
 }
 export function leaveBody(){
-  const body={x:p.x,y:p.y,z:p.z,a:p.a,look:p.look,profile:p.profile}
+  const directed=Number.isFinite(p.fallAngle)
+  const body={x:p.x,y:p.y,z:p.z,a:directed?p.fallAngle:p.a,look:p.look,profile:p.profile,since:p.dead||net.now(),directed}
   placeBody(body);net.emit({body})
 }
 export function tidyBodies(){

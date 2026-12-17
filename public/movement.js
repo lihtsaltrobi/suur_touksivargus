@@ -42,7 +42,7 @@ export function receiveContact(hit){
     if(!actor||distance(actor.position,hit)>3)return
     const origin={x:hit.x,z:hit.z,y:floor(hit.x,hit.z)}
     const end=slide({...origin},hit.angle,reaction.distance,G.walls)
-    reactions.set(hit.id,{...reaction,origin,end,pose:hard?tumble():null})
+    reactions.set(hit.id,{...reaction,origin,end,pose:hard?tumble(hit.at,true):null})
   }
 }
 export function progress(age,duration){
