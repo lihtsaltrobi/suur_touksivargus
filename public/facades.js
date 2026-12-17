@@ -1,4 +1,5 @@
 import {T} from './art.js'
+import {snowy} from './winter.js'
 
 export function architecture(line,h,address){
   const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
@@ -94,7 +95,7 @@ function streetAtlas(){
   }
   const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  return new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true})
+  return snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true}),'roof') // B891: snow on roofs
 }
 let material
 export function facades(){

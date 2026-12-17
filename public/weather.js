@@ -1,4 +1,5 @@
 import {T} from './art.js'
+import {now} from './season.js'
 
 // Shared six minute cycle. B927: the sky changes over half a minute. Rain stops
 // well before the clouds have thinned out and starts only under a dark sky.
@@ -6,7 +7,17 @@ export const change=32
 // The clouds repeat every five cells of 340 m, so moving them by this much is invisible.
 export const cloudPeriod=1700
 const cycle=[['Selge',0,0],['Pilves',.65,0],['Vihm',.8,.66],['Äike',1,1],['Vihm',.75,.5],['Selgineb',.28,0]]
-export function forecast(seconds){
+// B891: the same shared cycle, shaded by Tallinn's season. Winter snows instead of raining and
+// has no thunder, summer is drier and brighter, autumn wetter and greyer. Spring is the plain cycle.
+const renamed={Vihm:'Lumesadu',Äike:'Tuisk'}
+export function forecast(seconds,season){
+  const f=cycleAt(seconds)
+  if(season==='winter')return {...f,name:renamed[f.name]||f.name,cloud:Math.min(1,f.cloud*1.1),flash:0,thunder:null,snow:true}
+  if(season==='summer')return {...f,cloud:f.cloud*.7,rain:f.rain*.55}
+  if(season==='autumn')return {...f,cloud:Math.min(1,.12+f.cloud),rain:Math.min(1,f.rain*1.3)}
+  return f
+}
+function cycleAt(seconds){
   const minute=Math.floor(seconds/60),phase=seconds%60
   const i=minute%cycle.length,[name,cloud,rain]=cycle[i],next=cycle[(i+1)%cycle.length]
   const t=Math.max(0,(phase-60+change)/change),mix=T.MathUtils.smootherstep(t,0,1)
@@ -16,16 +27,24 @@ export function forecast(seconds){
     flash:Math.max(0,1-age/.48),thunder:age>=1&&age<2.8?Math.floor((seconds-age)/13):null}
 }
 
+// What the sky does now, for features that react to it (B891: rain rinses cars).
+export const today={rain:0,snow:false}
 export function weather(scene,sky,sun,dome,clouds,rumble){
   const geo=new T.BufferGeometry(),data=new Float32Array(900*6)
   const position=new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage)
   geo.setAttribute('position',position)
   const rain=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xc2e4ff,transparent:true,depthWrite:false}))
   rain.name='rain';rain.frustumCulled=false;scene.add(rain)
-  const grey=new T.Color(0x9ca7b6),lightning=new T.Color(0xddeaff)
+  const grey=new T.Color(0x9ca7b6),lightning=new T.Color(0xddeaff),cold=new T.Color(0xc8dcff)
+  // Snowflakes are short white dashes drifting down slowly instead of streaks.
+  const winter=now.season==='winter',fall=winter?2.2:19,len=winter?.16:.68
+  if(winter)rain.material.color.set(0xffffff)
   let last
   return (time,p,indoors,sheltered)=>{
-    const f=forecast(indoors?0:time)
+    const f=forecast(indoors?0:time,now.season)
+    today.rain=indoors?0:f.rain;today.snow=!!f.snow
+    // Low winter sun: colder and weaker light.
+    if(winter){sun.color.lerp(cold,.4);sun.intensity*=.82}
     // Re-centre by a whole period on long journeys, so no cloud jumps.
     const drift=time*.55%cloudPeriod,near=v=>cloudPeriod*Math.round(v/cloudPeriod)
     clouds.position.set(680+near(p.x-drift)+drift,0,near(p.z))
@@ -39,15 +58,16 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
     if(age!==null&&age!==last){last=age;rumble()}
     rain.visible=f.rain>.01&&!sheltered
     if(!rain.visible)return f.name
-    rain.material.opacity=f.rain*.65
+    rain.material.opacity=f.rain*(winter?.95:.65)
     const count=Math.floor(900*f.rain)
     geo.setDrawRange(0,count*2)
     // Rain is anchored to world space so turning does not drag it along.
     const wrap=v=>v-32*Math.floor((v+16)/32)
     for(let i=0;i<count;i++){
-      const x=p.x+wrap(i*17.14159+time*2-p.x),z=p.z+wrap(i*9.237-p.z)
-      const y=p.y+wrap(i*6.073-time*19-p.y)+10
-      position.setXYZ(i*2,x,y,z);position.setXYZ(i*2+1,x+.072,y-.68,z)
+      const sway=winter?Math.sin(time*.9+i)*.6:0
+      const x=p.x+wrap(i*17.14159+time*2+sway-p.x),z=p.z+wrap(i*9.237-p.z)
+      const y=p.y+wrap(i*6.073-time*fall-p.y)+10
+      position.setXYZ(i*2,x,y,z);position.setXYZ(i*2+1,x+len*.1,y-len,z)
     }
     position.needsUpdate=true
     return f.name

@@ -6,4 +6,6 @@ export function season(date=new Date()){
 }
 // What the running game shows. The browser sets it once when the page loads, so ice and water
 // never change under somebody's feet. Node tests see open water unless they say otherwise.
-export const now={season:typeof document==='undefined'?'summer':season()}
+// B891: localStorage.season (a test override) forces one, as checks of winter streets need.
+const forced=typeof document==='undefined'?'summer':localStorage.getItem('season')
+export const now={season:seasons[forced]?forced:season()}

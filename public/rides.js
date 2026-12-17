@@ -12,6 +12,8 @@ import * as sound from './sound.js'
 import {cab as taxiCar,green} from './taxi.js'
 import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
+import {mud} from './winter.js'
+import {wheelSpots} from './tyres.js'
 import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend} from './police-play.js'
@@ -43,6 +45,7 @@ export function objects(){
         ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;parked.set(v.id,ride)
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)
+      if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
       o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,o.rotation.z,'YXZ')
     }
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
@@ -74,14 +77,14 @@ export function dismount(crash=false,water=false){
   if(skiing(p.ride))return slope.off(crash)
   if(sinking)return
   sinking=water
-  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true}}
+  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.dirt&&{dirt:p.dirt}}
   const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
   if(water)v.sank=net.now()
   const leave=()=>{
     sinking=false;trip=null
     if(thanks)deed('careful')
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
-    p.ride='';G.rideId='';p.turbo=p.cab=false;p.speed=p.wear=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color
+    p.ride='';G.rideId='';p.turbo=p.cab=false;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
@@ -249,7 +252,7 @@ onPrompt(180,()=>{
   if(v)return ask('E',vehicles[v.type].label+(cars[v.type]?' · '+cars[v.type]:''),()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
-      p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi})
+      p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi})
     },()=>toast('Ride unavailable'))
   })
 })

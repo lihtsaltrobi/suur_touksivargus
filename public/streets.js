@@ -1,4 +1,5 @@
 import {T} from './art.js'
+import {snowy} from './winter.js'
 
 const step=300/16
 const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -61,14 +62,19 @@ export function mitre([x,z],from,to,r1,r2){
   if(!r1)return [[[x,z],at(n1,r2),at(nb,r2*m),at(n2,r2)]]
   return [[at(n1,r1),at(n1,r2),at(nb,r2*m),at(nb,r1*m)],[at(nb,r1*m),at(nb,r2*m),at(n2,r2),at(n2,r1)]]
 }
-const roadPaint=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
+const roadPaint=snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}),'road')
+// B891: what winter does to each vertex: -1..1 across a carriageway (wheel tracks, kerb banks),
+// 3 a marking under slush, 5 a pavement under light snow, 9 untouched (rails, pistes).
+const [lane,marking,walkway,bare]=[0,3,5,9]
 export function pavement(t){
-  const points=[],colors=[],faces=[]
-  function strip(point,d,length,offset,width,h,color,ground=false){
-    area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground)
+  const points=[],colors=[],faces=[],slush=[]
+  function strip(point,d,length,offset,width,h,color,ground=false,cover=bare){
+    // A carriageway knows how far across it each corner lies.
+    if(cover===lane){const [x,z]=point(d,offset),[u,v]=point(d,offset+1);cover=(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2)}
+    area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover)
   }
   // Any convex polygon, cut along the terrain grid like the strips.
-  function area(poly,h,color,ground=false){
+  function area(poly,h,color,ground=false,cover=bare){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
     const start=v=>Math.floor((v+150)/step)*step-150
     for(let x=Math.max(t.x-150,start(Math.min(...xs)));x<Math.min(t.x+150,Math.max(...xs));x+=step){
@@ -84,6 +90,7 @@ export function pavement(t){
           const base=points.length/3
           for(const [u,v] of tri){
             points.push(u,(ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
+            slush.push(typeof cover==='function'?cover(u,v):cover)
           }
           for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
         }
@@ -135,26 +142,29 @@ export function pavement(t){
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
     add(point,d,len,width,from=-Infinity,to=Infinity){
-      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6)
+      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?lane:walkway)
       if(width<6)return
       const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
-      if(d-dash/2>=from&&d+dash/2<=to)strip(point,d,dash,0,.119,.092,0xfff7df)
+      if(d-dash/2>=from&&d+dash/2<=to)strip(point,d,dash,0,.119,.092,0xfff7df,false,marking)
       for(const side of [-1,1]){
-        strip(point,d,len+.04,side*(width/2+1),2,.061,0xbfb9b4)
-        if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xf5ebca)
+        strip(point,d,len+.04,side*(width/2+1),2,.061,0xbfb9b4,false,walkway)
+        if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xf5ebca,false,marking)
       }
     },
     // Fill the wedge a bend leaves open on its outer side between the
     // rectangles of two straight pieces, for the carriageway and pavement.
     bend(at,from,to,width){
-      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x565569:0xd9cdb6)
-      if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xbfb9b4)
+      // The wedge of a bend fans out from the centre line, so its slush is measured radially.
+      const across=(u,v)=>Math.hypot(u-at[0],v-at[1])/(width/2)
+      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?across:walkway)
+      if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xbfb9b4,false,walkway)
     },
     finish(){
       if(!faces.length)return
       const geo=new T.BufferGeometry()
       geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
       geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+      geo.setAttribute('slush',new T.Float32BufferAttribute(slush,1))
       geo.setIndex(faces);geo.computeVertexNormals()
       const m=new T.Mesh(geo,roadPaint)
       m.receiveShadow=m.userData.tileGeometry=true;t.g.add(m)

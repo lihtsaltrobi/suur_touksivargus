@@ -4,6 +4,8 @@ import {clearance,travelSpeed} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,deck,pavement} from './streets.js'
 import {pistes} from './slopes.js'
+import {snowy,mud} from './winter.js'
+import {now as today} from './season.js'
 import {network,edgeBetween,walk as route,carPath,walkerPath,sampler,bodywork} from './traffic.js'
 import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds,pigeon,flee,perch} from './animals.js'
@@ -396,6 +398,8 @@ function roads(t,heightAt,stolen,fallen){
           const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):!walk&&!police&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
           // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
           if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
+          // B891: winter traffic wears the slush of the streets, some cars more than others.
+          else if(today.season==='winter')mud(actor,type,seed%5/4)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
           const car={actor,type,police,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&type==='Car'&&seed%5===3}
@@ -518,7 +522,7 @@ export function city(root,plugins){
     // The ground follows the elevation model alone; bridge decks only lift what stands on them.
     for(let i=0;i<pos.count;i++)pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))
     plane.computeVertexNormals()
-    const ground=new T.Mesh(plane,new T.MeshStandardMaterial({color:0x94bb66}))
+    const ground=new T.Mesh(plane,snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'))
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
     if(t.img){
       const map=new T.Texture(t.img);map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true

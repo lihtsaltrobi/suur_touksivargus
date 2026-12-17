@@ -1,0 +1,85 @@
+// B891: the season on the ground and on the cars. Shader tweaks on the shared ground, road and
+// roof materials (no new textures), and a brown haze over a dirty car's lower body.
+import {T,vehicle,shells} from './art.js'
+import {now} from './season.js'
+import {level,levels} from './dirt-rules.js'
+
+// 1 in winter: snow on grass and roofs, slush on the roads. Autumn turns the grass yellow-brown.
+export const cover={snow:{value:now.season==='winter'?1:0},autumn:{value:now.season==='autumn'?1:0}}
+const active=()=>now.season==='winter'||now.season==='autumn'
+const noise=`float slushNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5);
+  float c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);
+  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+const vec3 snowWhite=vec3(.80,.84,.90);`
+// Each kind keeps one function, so every tile's ground shares one compiled program.
+const patches={
+  // The aerial photo under a snow cover that keeps a hint of its detail; autumn browns the green.
+  ground(s){
+    head(s,'varying vec3 vSnowAt;','vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;')
+    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      float green=diffuseColor.g-max(diffuseColor.r,diffuseColor.b);
+      diffuseColor.rgb+=uAutumn*max(green,0.)*vec3(1.6,.25,-.2);
+      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+      diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35)),uSnow*.86);`)
+  },
+  // Carriageways go grey-brown slush with darker wheel tracks and snow banks at the kerb,
+  // markings fade under it, pavements stay lightly snowy. Pistes and rails keep their colour.
+  road(s){
+    head(s,'attribute float slush;varying float vSlush;varying vec3 vSnowAt;','vSlush=slush;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;','varying float vSlush;varying vec3 vSnowAt;')
+    s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float n=slushNoise(vSnowAt.xz*.8);
+      vec3 slushy=vec3(.21,.18,.15)+.08*n*n;
+      if(vSlush<1.5){
+        float a=abs(vSlush),wheel=1.-smoothstep(.05,.12,min(abs(a-.24),abs(a-.72)));
+        slushy=mix(slushy,vec3(.07,.065,.06),wheel*.85);
+        slushy=mix(slushy,snowWhite*.92,smoothstep(.84,1.,a)*.8);
+        diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow);
+      }else if(vSlush<4.)diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow*.55);
+      else if(vSlush<6.)diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*(.45+.35*n));`)
+  },
+  // Faces turned to the sky: flat and pitched roofs.
+  roof(s){
+    head(s,'varying float vUp;','vUp=normalize(mat3(modelMatrix)*objectNormal).y;','varying float vUp;')
+    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*.9*smoothstep(.55,.8,vUp));`)
+  }
+}
+function head(s,vertexHead,vertexBody,fragmentHead=vertexHead.replace(/attribute[^;]*;/,'')){
+  Object.assign(s.uniforms,{uSnow:cover.snow,uAutumn:cover.autumn})
+  s.vertexShader=vertexHead+'\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vertexBody)
+  s.fragmentShader='uniform float uSnow;uniform float uAutumn;\n'+noise+fragmentHead+'\n'+s.fragmentShader
+}
+// Patch a material for one kind; summer and spring keep the plain shader.
+export function snowy(material,kind){
+  if(!active())return material
+  material.onBeforeCompile=patches[kind];material.customProgramCacheKey=()=>'b891'+kind
+  return material
+}
+
+// Dirty cars: a shared haze box per level, sized to each car type once.
+const mudGeo=new T.BoxGeometry(),sizes=new Map(),box3=new T.Box3()
+const mudMats=Array.from({length:levels},(_,i)=>new T.MeshStandardMaterial({color:0x4a3a2a,roughness:1,transparent:true,opacity:i*.2,depthWrite:false}))
+// o holds a car drawn by art.vehicle at its origin (an actor or a parked ride); dirt runs 0..1.
+export function mud(o,type,dirt){
+  const n=level(dirt||0)
+  if(o.userData.mudLevel===n)return
+  o.userData.mudLevel=n
+  let m=o.userData.mud
+  if(!n){if(m)m.visible=false;return}
+  if(!m){
+    if(!sizes.has(type)){
+      // Measure a bare model of the type once, away from riders and labels.
+      const bare=vehicle(new T.Group(),type);shells.delete(bare)
+      box3.setFromObject(bare)
+      sizes.set(type,box3.isEmpty()?null:[box3.getSize(new T.Vector3()),box3.getCenter(new T.Vector3())])
+    }
+    const s=sizes.get(type)
+    if(!s)return
+    const [size,centre]=s,low=centre.y-size.y/2
+    m=o.userData.mud=new T.Mesh(mudGeo,mudMats[n]);m.name='mud'
+    m.position.set(centre.x,low+size.y*.24,centre.z);m.scale.set(size.x*1.04,size.y*.46,size.z*1.03)
+    o.add(m)
+  }
+  m.material=mudMats[n];m.visible=true
+}

@@ -77,6 +77,7 @@ export function station(t,row,solid,burned,now){
   box(s,0x8fd4e6,-1,1.5,3.01,7.4,2,.06)
   box(s,0x2b3a44,3.6,1.15,3.02,1.5,2.3,.06)
   sign(s,'POOD 24/7',-1,2.95,3.06,3.8,.6,'#17725c','#ffffff')
+  sign(s,'PESULA',4.1,2.95,3.06,2.2,.5,'#1d5fa8','#ffffff') // B891: E at the pumps washes the car
   t.solids.push(solid(shop.x,shop.z,11,6,s.position.y+3.9,a))
   // The pylon: name panel and two prices, readable from both directions.
   const py=group(t.g,pylon.x,t.height(pylon.x,pylon.z),pylon.z,a)

@@ -181,6 +181,7 @@ sockets.on('connection',s=>{
         wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear
         // B872: flat tyres, one bit a wheel, only on a four-wheeled ride (not p.flat: that is the apartment).
         tyres:ride&&wheelSpots[ride]&&validTyres(m.pos.tyres)?m.pos.tyres:0,
+        dirt:ride&&wheelSpots[ride]&&Number.isFinite(m.pos.dirt)?Math.round(Math.max(0,Math.min(1,m.pos.dirt))*100)/100:0, // B891: winter slush on the car
         weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
         cab:ride==='Car'&&m.pos.cab===true,
         // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
