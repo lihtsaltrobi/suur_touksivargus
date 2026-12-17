@@ -135,7 +135,7 @@ onSetup(()=>{
   phoneApp.addApp('work',{title:'Tööd',el:box,show:on=>{if(on)draw(true)}})
 })
 onUi(310,()=>{if(phoneApp.open&&phoneApp.app==='work')draw()})
-onKey(51,e=>{if(e.code==='KeyX'&&run&&!w.game){stop('Töö jäi pooleli');return true}})
+onKey(51.5,e=>{if(e.code==='KeyX'&&run&&!w.game){stop('Töö jäi pooleli');return true}})
 // After chores (78).
 onPrompt(79,()=>{
   if(run||w.game||p.ride||p.room!=='city')return false

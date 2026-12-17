@@ -89,7 +89,7 @@ onFrame(488,()=>{
   root.visible=distance(field)<300
   root.position.y=floor(field.x,field.z)
 })
-onPrompt(258,()=>{
+onPrompt(258.5,()=>{
   if(!free()||distance(field)>16)return false
   load()
   const q=local()

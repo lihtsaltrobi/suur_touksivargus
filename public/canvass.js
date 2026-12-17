@@ -175,7 +175,7 @@ onFrame(320,dt=>{
 })
 // The side task counter on the objective line while a streak is going.
 onFrame(305,()=>{if(!w.game&&!G.objective){load();const t=counter(state,day());if(t)G.objective=t}})
-onPrompt(226,()=>{
+onPrompt(226.5,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry)return false
   for(const c of crew)if(Math.hypot(c.x-p.x,c.z-p.z)<2.5)return ask('E',c.name+' · '+(c.kind==='party'?c.party.name:c.fund.name)+' · kuula juttu',()=>chat(c))
   return false

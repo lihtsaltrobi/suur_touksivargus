@@ -92,7 +92,7 @@ onUi(459,()=>{
   if(phoneApp.open&&phoneApp.app==='election')draw()
 })
 // E at the campaign bus: one leaflet for your party, capped per day by the server.
-onPrompt(227,()=>{
+onPrompt(227.5,()=>{
   const e=v()
   if(!e?.me.party||e.phase!=='campaign'||e.closed||p.room!=='city'||w.game||p.ride||e.me.today>=rules.perDay)return false
   if(distance(busAt(net.now()).square)>rules.near-20)return false

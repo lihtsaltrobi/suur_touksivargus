@@ -30,7 +30,7 @@ const pump=()=>[...town.tiles.values()].some(t=>t.pumps.some(q=>Math.hypot(q.x-p
 export function wash(){p.dirt=0;toast('Pesula · auto on puhas')}
 // B918: the city policy may make the wash dearer or free.
 const washCost=()=>price('wash',washPrice)
-onPrompt(75,()=>car()&&(p.dirt||0)>.04&&Math.abs(p.speed||0)<3&&pump()&&ask('E','Pesula · €'+washCost(),()=>{
+onPrompt(75.5,()=>car()&&(p.dirt||0)>.04&&Math.abs(p.speed||0)<3&&pump()&&ask('E','Pesula · €'+washCost(),()=>{
   const cost=washCost()
   if(stats.money<cost)return toast('Pesula · vaja €'+cost)
   stats.money-=cost;wash()

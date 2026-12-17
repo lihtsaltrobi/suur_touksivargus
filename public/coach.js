@@ -17,7 +17,7 @@ onFrame(505,()=>{
 })
 const toggle=()=>{outside=!outside;button.blur?.()}
 // Before the HUD keys (20), where C would open the wardrobe.
-onKey(15,e=>{if(e.code==='KeyC'&&riding()){toggle();return true}})
+onKey(16,e=>{if(e.code==='KeyC'&&riding()){toggle();return true}})
 onSetup(()=>{
   const hud=document.getElementById('busride')
   extra=document.createElement('span');extra.className='coach'

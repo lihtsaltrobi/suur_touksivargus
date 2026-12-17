@@ -127,7 +127,7 @@ export function goHome(id){
 onSetup(()=>{w.estate=open})
 onUi(60,()=>{load();doorsNear()})
 // After the stairwell (145), before the plugin markers (160).
-onPrompt(150,()=>{
+onPrompt(151,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||p.seat)return false
   for(const [id,d] of doors){
     if(distance(d)>1.8||Math.abs(d.y-p.y)>2)continue

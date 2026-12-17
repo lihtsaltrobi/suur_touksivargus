@@ -87,7 +87,7 @@ onUi(455,()=>{
   if(shown()&&(done||pantry.oven))draw()
 })
 // After the errand (217): its shelves and till are elsewhere in the shop.
-onPrompt(218,()=>{
+onPrompt(219,()=>{
   spot||=frame(shop.x,shop.z,shop.a).world(standSpot.x,standSpot.z)
   if(p.room!=='city'||w.game||p.ride||p.carry||distance(spot)>1.2)return false
   return ask('E','Küpsetusained · jahu, munad, või…',()=>open('shop'))

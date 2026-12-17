@@ -70,7 +70,7 @@ onSetup(()=>{
   net.onChat=hear
 })
 // After the phone (10) and open menus (20), so Enter there stays theirs.
-onKey(25,e=>{
+onKey(25.5,e=>{
   if(e.code!=='Enter'&&e.code!=='NumpadEnter'||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog[open]'))return
   e.preventDefault();open();return true
 })

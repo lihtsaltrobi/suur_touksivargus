@@ -220,7 +220,7 @@ onFrame(489,()=>{
   for(const [id,d] of drawn){const q=plotOf(id);d.g.position.y=floor(q.x,q.z)}
 })
 // After the cotton field (258).
-onPrompt(259,()=>{
+onPrompt(259.5,()=>{
   if(!free()||distance(site)>site.r+6)return false
   load()
   const i=treeNear(p)

@@ -72,7 +72,7 @@ function finish(){
   done.set(run.task.id,G.elapsed+cooldown)
   stop(run.k.who+': Aitäh! · +€'+sum)
 }
-onKey(50,e=>{if(e.code==='KeyX'&&run&&!w.game){stop('Ülesanne jäi pooleli');return true}})
+onKey(50.5,e=>{if(e.code==='KeyX'&&run&&!w.game){stop('Ülesanne jäi pooleli');return true}})
 // After care (77), before rides and the office.
 onPrompt(78,()=>{
   if(run||w.game||p.ride||p.room!=='city')return false
