@@ -54,6 +54,7 @@ onSetup(()=>{
     if(locked()&&!ui.modal)look(e.movementX,e.movementY)
   })
   canvas.onmousedown=e=>{
+    if(ui.modal)return // B938: no shot or aim through an open phone or menu
     if(e.button===2&&(locked()||fallback))aim(true)
     if(e.button===0&&(locked()||fallback&&G.aimHeld))trigger(true)
   }
@@ -97,12 +98,14 @@ onSetup(()=>{
 // punches and the aim button kicks.
 export function trigger(on){
   if(!on){G.fireHeld=false;return}
+  if(ui.modal)return // B938: the touch fire button stays quiet while the phone or a menu is open
   if(copter.flying)return copter.drop()
   if(G.heli||G.boat)return
   if(w.fists&&!w.game)blow('punch')
   else{G.fireHeld=true;shoot()}
 }
 export function aim(on){
+  if(on&&ui.modal)return
   if(copter.flying||G.heli||G.boat)return
   if(w.fists&&!w.game){if(on)blow('kick')}
   else G.aimHeld=on

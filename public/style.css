@@ -208,32 +208,6 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 @keyframes lifeBlink{50%{--hp:#ffffff}}
 #phoneButton{position:relative}
 #unread{position:absolute;top:-9px;right:-11px;min-width:19px;padding:1px 5px;border-radius:10px;background:#ff5268;color:white;font-size:11px;line-height:17px;box-shadow:0 0 0 2px var(--ink)}
-#phone{position:fixed;z-index:4;inset:auto var(--pad) 74px auto;margin:0;padding:9px;width:min(282px,86vw);height:min(500px,70vh);border-radius:38px;background:linear-gradient(145deg,#2c3a52,#0d1626);box-shadow:0 0 0 2px #46587a,0 18px 50px #0009;transform:translateY(115%);transition:transform .22s ease-out}
-#phone.up{transform:none}
-@starting-style{#phone.up{transform:translateY(115%)}}
-#phone .screen{display:flex;flex-direction:column;height:100%;border-radius:30px;overflow:hidden;background:linear-gradient(#18263d,#0f1a2b)}
-#phone .status{display:flex;justify-content:space-between;padding:9px 22px 3px;font-size:11px;font-weight:800;color:#b8c6dc}
-#phone .top{display:flex;align-items:center;gap:8px;padding:6px 12px 10px;border-bottom:1px solid #ffffff17}
-#phone .top b{flex:1;color:var(--gold);font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#phone .top button{width:30px;height:30px;border-radius:50%;background:#ffffff14;font-size:20px;line-height:1}
-#contacts,#thread{flex:1;overflow-y:auto;list-style:none;margin:0;padding:8px}
-#contacts button{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;padding:9px 11px;border-radius:14px;margin-bottom:5px;background:#ffffff0d}
-#contacts button:hover,#contacts button:focus-visible{background:#ffffff1f;color:inherit;outline:none}
-#contacts b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#contacts small{grid-column:1;color:#9fb0c8;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#contacts i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;min-width:20px;padding:0 6px;border-radius:10px;background:#ff5268;font-size:12px;font-weight:900;text-align:center}
-#contacts .off{opacity:.55}
-#thread{display:flex;flex-direction:column;gap:6px}
-#thread li{max-width:80%;padding:7px 11px;border-radius:16px 16px 16px 4px;background:#2b3d5c;font-size:13px;line-height:1.35;overflow-wrap:anywhere;align-self:start}
-#thread li.me{align-self:end;border-radius:16px 16px 4px 16px;background:#59f7ac;color:var(--ink)}
-#thread .remove{float:right;width:28px;height:28px;margin:-5px -7px -5px 6px;padding:0;border-radius:50%;background:transparent;color:inherit;font:18px/1 sans-serif}
-#thread .remove:is(:hover,:focus-visible){background:#0002;outline:1px solid currentColor}
-#phone .sys{align-self:center;max-width:none;background:none;color:#9fb0c8;font-size:12px;text-align:center;padding:8px}
-#compose{display:flex;gap:6px;padding:8px}
-#compose input{flex:1;min-width:0;padding:9px 12px;border:0;border-radius:18px;font:inherit;font-size:13px}
-#compose button{width:36px;border-radius:50%;background:var(--gold);color:var(--ink);font-size:15px}
-#phone .free{padding:0 0 10px;text-align:center;font-size:10px;color:#71839e}
-@media(max-width:760px){#phone{bottom:auto;top:12px;right:8px}}
 #talkBubble{position:fixed;left:0;top:0;z-index:1;pointer-events:none;margin-top:-12px;background:#152032f2;border:2px solid #ffffff2e;border-radius:15px;padding:6px 13px 8px;font:700 15px/1.32 DM,Arial;white-space:nowrap;box-shadow:0 4px 12px #10253650}
 #talkBubble b{display:block;color:var(--gold);font-size:12px;letter-spacing:.03em}
 #talkBubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top:11px solid #152032f2}
@@ -309,84 +283,4 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #pet[hidden]{display:none}#pet button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}#pet kbd{font-size:12px;min-width:18px}
 #petForm{display:grid;gap:8px}#petForm label{display:grid;grid-template-columns:7em 1fr;align-items:center;gap:8px}#petForm input,#petForm select{font:inherit;padding:4px 6px;border-radius:8px;border:1px solid #9ab}
 .touch #pet{top:254px;font-size:12px}
-/* B923: phone camera and photo wall */
-#phoneApps{display:flex;gap:4px;padding:6px 8px 0}
-#phoneApps button{flex:1;padding:5px 2px;border-radius:10px;background:#ffffff0d;font-size:11px;font-weight:800;white-space:nowrap}
-#phoneApps button[aria-pressed=true]{background:#59f7ac;color:var(--ink)}
-#phone .app{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:8px}
-#phone .app[hidden]{display:none}
-#cameraApp .modes{display:flex;gap:4px}
-#cameraApp .modes button{flex:1;padding:6px;border-radius:12px;background:#ffffff14;font-size:12px}
-#cameraApp .modes button[aria-pressed=true]{background:#ffd88a;color:var(--ink)}
-#shutter{align-self:center;width:56px;height:56px;border-radius:50%;background:#fff;color:#ff5268;font-size:30px;line-height:1;box-shadow:0 0 0 4px #ffffff40}
-#shot{width:100%;border-radius:10px}
-#cameraApp input,#cameraApp select{width:100%;padding:7px 10px;border-radius:12px;border:0;background:#ffffff17;color:inherit;font:inherit;font-size:12px}
-#cameraApp select option{color:#000}
-#snapShare{padding:8px;border-radius:14px;background:#59f7ac;color:var(--ink);font-weight:900}
-#snapShare:disabled{opacity:.4}
-#snapNote{color:#9fb0c8;font-size:11px;text-align:center}
-#photoWall{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
-#photoWall li{border-radius:12px;background:#ffffff0d;padding:6px;border:3px solid transparent}
-#photoWall li.day{border-color:#ffd88a}
-#photoWall li.campaign{border-color:var(--party);background:color-mix(in srgb,var(--party) 18%,#0f1a2b)}
-#photoWall img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#0006}
-#photoWall .tag{display:block;font-size:10px;font-weight:900;text-transform:uppercase;color:#ffd88a;margin-bottom:4px}
-#photoWall .campaign .tag{color:var(--party)}
-#photoWall .meta{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px}
-#photoWall .meta span{flex:1;overflow:hidden;overflow-wrap:anywhere}
-#photoWall .meta b{color:#cfe0f6}
-#photoWall .like{padding:3px 9px;border-radius:12px;background:#ffffff14;font-size:12px;white-space:nowrap}
-#photoWall .like[aria-pressed=true]{background:#ff5268}
-#photoWall .like:disabled{opacity:.6}
 #smuggle table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}#smuggle th,#smuggle td{padding:4px 6px;text-align:left}#smuggle th{opacity:.7;font-weight:600}#smuggle td:last-child{white-space:nowrap}#smuggle .ok td:nth-child(4){color:#7df0b4;font-weight:800}#smuggle .bad td:nth-child(4){color:#ff9d94;font-weight:800}
-/* B924: Peastarvutus */
-#mathHolder{margin:0;padding:8px 10px;border-radius:12px;background:#c8402e33;font-size:12px;font-weight:800}
-#mathPlay{display:flex;flex-direction:column;gap:6px}#mathPlay[hidden]{display:none}
-#mathPlay .bar{height:6px;border-radius:3px;background:#ffffff17;overflow:hidden}#mathTime{display:block;height:100%;width:100%;background:#59f7ac}
-#mathQ{font-size:30px;text-align:center;padding:6px 0}
-#mathForm{display:flex;gap:6px}#mathInput{flex:1;min-width:0;padding:8px 10px;border-radius:12px;border:0;background:#ffffff17;color:inherit;font:inherit;font-size:20px;text-align:center}
-#mathInput.bad{box-shadow:0 0 0 2px #ff5268}#mathForm button,#mathStart{padding:8px 12px;border-radius:14px;background:#59f7ac;color:var(--ink);font-weight:900}
-#mathStart:disabled{opacity:.4}#mathStop{padding:5px;border-radius:12px;background:#ffffff14;font-size:12px}
-#mathScore,#mathNote{color:#9fb0c8;font-size:11px;text-align:center}
-#mathApp h4{margin:6px 0 0;font-size:12px}#mathWeek{font-weight:400;color:#9fb0c8}
-#mathBoard{margin:0;padding:0;list-style:none;font-size:12px}#mathBoard li{display:flex;justify-content:space-between;padding:3px 6px;border-radius:8px}#mathBoard li:nth-child(odd){background:#ffffff0a}#mathBoard li.me{color:#59f7ac}#mathBoard li.sys{color:#9fb0c8}
-#phoneApps button{min-width:0;white-space:normal;line-height:1.25;font-size:10px} /* B924: four apps fit, the icon over the name */
-/* B911: the Tööd app */
-:is(#workList,#postList){list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-:is(#workList,#postList) .job{display:flex;flex-direction:column;gap:3px;padding:7px 8px;border-radius:12px;background:#ffffff0d}
-:is(#workList,#postList) .job b{color:var(--gold);font-size:13px}
-:is(#workList,#postList) small{font-size:10px;color:#b8c6dc}
-:is(#workList,#postList) .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:11px}
-:is(#workList,#postList) .pay{color:#59f7ac;font-weight:800}
-:is(#workList,#postList) .have{color:#ffd166}
-:is(#workList,#postList) button{padding:3px 7px;border-radius:8px;background:#ffffff18;font-size:10px;font-weight:800}
-:is(#workList,#postList) button.buy{background:#59f7ac;color:var(--ink)}
-:is(#workList,#postList) button:disabled{opacity:.45}
-#postList p{margin:2px 0;font-size:11px;line-height:1.35;color:#dfe7f3}
-#workApp .note{font-size:10px;color:#9fb0c8}
-/* B897: the Sündmused app */
-#eventForm{display:flex;flex-direction:column;gap:5px}#eventForm[hidden],#eventsApp .preview[hidden],#eventsApp .ideas[hidden]{display:none}
-#eventForm label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:#9fb0c8}
-#eventsApp input,#eventsApp select,#eventsApp textarea{width:100%;min-width:0;padding:5px 8px;border-radius:10px;border:0;background:#ffffff17;color:inherit;font:inherit;font-size:12px;resize:none}
-#eventsApp select option{color:#000}#eventsApp .when{display:flex;gap:4px}
-#eventsApp .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}#eventsApp .row>b{flex:1;font-size:13px}
-#eventsApp button{padding:4px 9px;border-radius:10px;background:#ffffff18;font-size:11px;font-weight:800}
-#eventsApp button.go{padding:7px;background:#59f7ac;color:var(--ink);font-weight:900}#eventsApp button.on{background:#59f7ac;color:var(--ink)}#eventsApp button.cancel{background:#ff5268}
-#eventsApp .ideas{display:flex;flex-direction:column;gap:4px}#eventsApp .idea{text-align:left;background:#ffd88a26}
-#eventsApp .preview{display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:#ffd88a26}#eventsApp .preview p{margin:0;font-size:12px}
-#eventsApp .note{font-size:11px;color:#9fb0c8;text-align:center}#eventsApp h4{margin:4px 0 0;font-size:12px}
-#eventList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-#eventList .event{display:flex;flex-direction:column;gap:2px;padding:7px 8px;border-radius:12px;background:#ffffff0d;font-size:11px}
-#eventList .event b{color:var(--gold);font-size:13px}#eventList small{font-size:10px;color:#b8c6dc}#eventList em{font-style:normal;color:#59f7ac;font-weight:800}
-#eventList .off b{text-decoration:line-through;opacity:.7}#eventList em.gone{color:#ff9d94}#eventList .sys{color:#9fb0c8;font-size:11px}
-#eventsApp .when select{padding:5px 2px;font-size:11px}#phoneApps button[data-app=events]{overflow-wrap:anywhere}
-/* B918 Valimised */
-#electionApp{display:flex;flex-direction:column;gap:6px;overflow:auto}#electionApp[hidden]{display:none}
-#electionApp .head,#electionApp .policy,#electionApp .result{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:12px;background:#ffffff12}
-#electionApp .policy{border:2px solid #ffffff30}#electionApp small{font-size:10px;color:#9fb0c8}#electionApp b{font-size:12px}
-#electionApp ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
-#electionApp li{padding:6px 8px;border-radius:12px;border-left:5px solid;background:#ffffff0d}#electionApp li p{margin:2px 0 4px;font-size:11px}
-#electionApp .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
-#electionApp button{padding:4px 9px;border-radius:10px;background:#ffffff18;font-size:11px;font-weight:800}#electionApp button:disabled{opacity:.4}
-#electionApp button.go{background:#59f7ac;color:var(--ink)}#electionApp .tag{font-size:11px;font-weight:800;color:#ffd88a}
-#electionApp .note{text-align:center}#electionApp .bar{height:7px;border-radius:4px;background:#ffffff14;overflow:hidden}#electionApp .bar i{display:block;height:100%}

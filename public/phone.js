@@ -34,30 +34,58 @@ export function contacts(players,self,threads,unread,names){
   }).sort((a,b)=>(b.unread>0)-(a.unread>0)||b.online-a.online||b.at-a.at||a.name.localeCompare(b.name))
 }
 export const unreadTotal=unread=>[...unread.values()].reduce((a,b)=>a+b,0)
+// B938: Back (the ‹ button or Esc) steps out one level: a conversation to the contacts,
+// an app to the home screen, and the home screen closes the phone.
+export const backFrom=(app,person)=>app==='messages'&&person!=null?'contacts':app==='home'?'close':'home'
+// Digits 1–9 on the home screen open the app in that slot.
+export const appAt=(names,code)=>/^Digit[1-9]$/.test(code)?names[code[5]-1]??null:null
+// A home screen tile from a nav button text like "💼 Tööd": the emoji and the name.
+export function iconLabel(text){
+  const t=text.trim(),m=/^(\S+)\s+(.+)$/su.exec(t)
+  return m&&/\p{Extended_Pictographic}/u.test(m[1])?{icon:m[1],label:m[2]}:{icon:t[0]||'',label:t}
+}
+const typing=el=>/^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName)
 
-// The phone slides up in the corner as a non-modal dialog, so the city stays visible.
-// An open dialog counts as ui.modal: pointer lock is released and game keys are blocked.
+// The phone slides up beside the city as a non-modal dialog, so the city stays visible.
+// An open dialog counts as ui.modal: game keys are blocked. phone-play.js sets onOpen and
+// onClose to release and take back the mouse.
 export function phone(w){
   const {net}=w,$=id=>document.getElementById(id)
   const box=$('phone'),list=$('contacts'),thread=$('thread'),form=$('compose'),input=form.elements.text,badge=$('unread')
   const threads=new Map(),unread=new Map(),names=new Map()
-  let current=null,shown='',app='messages'
+  let current=null,shown='',app='home'
   // B923: other phone apps (camera, photo wall) register a screen; Messages is built in.
   const apps=new Map(),nav=$('phoneApps')
   const item=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=text;return el}
   function badges(){
     const n=unreadTotal(unread)
     badge.textContent=n>9?'9+':n;badge.hidden=!n
+    const dot=nav.querySelector('[data-app=messages] .dot')
+    if(dot){dot.textContent=badge.textContent;dot.hidden=!n}
   }
+  // Other modules append plain "emoji Name" buttons; the home screen draws them as icon tiles.
+  function tiles(){
+    for(const b of nav.querySelectorAll('button:not(.tile)')){
+      const {icon,label}=iconLabel(b.textContent)
+      b.className='tile';b.title||=label
+      b.replaceChildren(item('i','ico',icon),item('span','',label))
+      if(b.dataset.app==='messages'){const d=item('b','dot','');d.hidden=true;b.append(d)}
+    }
+    badges()
+  }
+  const order=()=>[...nav.querySelectorAll('button')].map(b=>b.dataset.app)
   function render(force){
     $('phoneClock').textContent=$('clock').textContent
+    $('phoneCash').textContent=$('cash').textContent
+    box.dataset.app=app;nav.hidden=app!=='home'
     if(app!=='messages'){
-      $('phoneTitle').textContent=apps.get(app).title;$('phoneBack').hidden=list.hidden=thread.hidden=form.hidden=true
+      $('phoneTitle').textContent=app==='home'?'Telefon':apps.get(app).title
+      $('phoneBack').hidden=app==='home';list.hidden=thread.hidden=form.hidden=true
       return
     }
     const person=current!=null&&contacts(net.players,net.id,threads,unread,names).find(c=>c.id===current)
     $('phoneTitle').textContent=person?person.name:'Messages'
-    $('phoneBack').hidden=!person;list.hidden=!!person;thread.hidden=form.hidden=!person
+    $('phoneBack').hidden=false;list.hidden=!!person;thread.hidden=form.hidden=!person
     if(person){
       const t=threads.get(current)||[],key='t'+current+':'+t.length+':'+person.online
       if(!force&&key===shown)return
@@ -102,8 +130,9 @@ export function phone(w){
     else list.querySelector('button')?.focus()
   }
   function use(name){
-    if(name!=='messages'&&!apps.has(name))return
+    if(name!=='messages'&&name!=='home'&&!apps.has(name))return
     app=name;shown=''
+    if(name==='home')tiles()
     for(const [k,a] of apps){a.el.hidden=k!==name;a.show?.(k===name&&box.open)}
     for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.app===name)
     render(true)
@@ -111,30 +140,47 @@ export function phone(w){
   nav.onclick=e=>{const b=e.target.closest('button');if(b)use(b.dataset.app)}
   function open(){
     if(box.open||document.querySelector('dialog[open]'))return
+    api.onOpen?.()
     box.show();box.classList.add('up')
-    // An unread conversation opens straight away.
+    // An unread conversation opens straight away; otherwise the home screen.
     const first=[...unread.keys()][0]
-    if(first!=null)app='messages'
-    use(app);if(app==='messages')select(first??current)
+    use(first!=null?'messages':'home');if(app==='messages')select(first)
   }
-  function close(){
+  // gesture: closed by a click or a key that lets the browser lock the pointer again (not Esc).
+  function close(gesture=true){
+    if(!box.open)return
     box.classList.remove('up');box.close();shown='';apps.get(app)?.show?.(false)
     document.activeElement?.blur()
+    api.onClose?.(gesture)
+  }
+  function back(){
+    const to=backFrom(app,current)
+    if(to==='contacts')select(null)
+    else if(to==='home')use('home')
+    else close(false)
   }
   const toggle=()=>box.open?close():open()
   $('phoneButton').onclick=e=>{e.currentTarget.blur();toggle()}
-  $('phoneBack').onclick=()=>select(null)
-  $('phoneShut').onclick=close
-  // Typing stays in the phone. Esc closes, and P closes too unless you are writing.
-  box.addEventListener('keydown',e=>{
-    e.stopPropagation()
-    if(e.code==='Escape'){e.preventDefault();close()}
-    else if(e.code==='KeyO'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();close()}
-  })
+  $('phoneBack').onclick=back
+  $('phoneHome').onclick=()=>use('home')
+  $('phoneShut').onclick=()=>close()
+  // Keys on an open phone: Esc goes back a level, O closes unless you are writing, digits open apps from home.
+  function inside(e){
+    if(e.code==='Escape'){e.preventDefault();back();return true}
+    if(typing(e.target)||e.ctrlKey||e.metaKey||e.altKey)return false
+    if(e.code==='KeyO'){e.preventDefault();close();return true}
+    const to=app==='home'&&appAt(order(),e.code)
+    if(to){e.preventDefault();use(to);if(to==='messages')select(current);return true}
+    return false
+  }
+  // Typing stays in the phone.
+  box.addEventListener('keydown',e=>{e.stopPropagation();inside(e)})
   // O opens the phone through the game's key handler, so the onKey order decides who sees it first.
+  // The open phone also gets keys pressed while the focus is outside it, unless another dialog is on top.
   function key(e){
-    if(e.code!=='KeyO'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return false
-    if(box.open||document.querySelector('dialog[open]'))return false
+    if(e.repeat||typing(e.target))return false
+    if(box.open)return document.querySelectorAll('dialog[open]').length===1&&inside(e)
+    if(e.code!=='KeyO'||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return false
     // preventDefault keeps the O out of the input that takes focus.
     e.preventDefault();open()
     return true
@@ -169,5 +215,6 @@ export function phone(w){
   setInterval(()=>{if(box.open)render()},1000)
   for(const q of net.players)names.set(q.id,q.name)
   badges()
-  return {get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),use,toggle,key,threads,unread}
+  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),use,toggle,close,back,key,threads,unread,onOpen:null,onClose:null}
+  return api
 }

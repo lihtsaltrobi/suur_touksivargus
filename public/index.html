@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Suur Tõuksivargus</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"></head>
+<title>Suur Tõuksivargus</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/phone.css"></head>
 <body class="joining" data-build="__BUILD__">
 <div id="update" role="status" lang="et" hidden>
   Mäng on uuenenud
@@ -59,9 +59,9 @@
 <dialog id="panel"><button class="close">×</button><section></section></dialog>
 <dialog id="atlas"><button class="close">×</button><div id="zoom"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div><canvas id="big" width="960" height="720"></canvas><div id="trip" lang="et"><div><div id="tripResults" hidden></div><div class="row"><input id="tripSearch" type="search" aria-label="Otsi linna või kohta" placeholder="Otsi linna või kohta" autocomplete="off" maxlength="60"><div id="tripKinds"></div></div><div class="row"><b id="tripInfo" aria-live="polite"></b><button id="tripAll">Kogu Eesti</button><button id="tripClear" hidden>Eemalda sihtkoht</button></div></div></div><div id="ride"><button id="taxi"><kbd>T</kbd> Order taxi</button><span id="taxiInfo"></span></div><div id="sources"></div></dialog>
 <dialog id="phone" aria-label="Phone"><div class="screen">
-<div class="status"><time id="phoneClock"></time><span>62 · ▂▄▆</span></div>
-<div class="top"><button id="phoneBack" aria-label="Back to contacts">‹</button><b id="phoneTitle">Messages</b><button id="phoneShut" aria-label="Close phone">×</button></div>
-<nav id="phoneApps" lang="et"><button data-app="messages" aria-pressed="true">💬 Sõnumid</button><button data-app="camera" aria-pressed="false">📷 Kaamera</button><button data-app="wall" aria-pressed="false">🖼 Pildisein</button><button data-app="math" aria-pressed="false" title="Peastarvutus">🧮 Arvuta</button></nav>
+<div class="status"><time id="phoneClock"></time><span id="phoneCash"></span><span aria-hidden="true">62 ▂▄▆</span></div>
+<div class="top"><button id="phoneBack" aria-label="Tagasi">‹</button><b id="phoneTitle">Telefon</b><button id="phoneShut" aria-label="Sulge telefon">×</button></div>
+<nav id="phoneApps" lang="et"><button data-app="messages" aria-pressed="false">💬 Sõnumid</button><button data-app="camera" aria-pressed="false">📷 Kaamera</button><button data-app="wall" aria-pressed="false">🖼 Pildisein</button><button data-app="math" aria-pressed="false" title="Peastarvutus">🧮 Arvuta</button></nav>
 <div id="cameraApp" class="app" lang="et" hidden><div class="modes"><button data-mode="normal" aria-pressed="true">Tavaline</button><button data-mode="selfie" aria-pressed="false">Selfie</button></div>
 <button id="shutter" aria-label="Pildista">◉</button><img id="shot" alt="Viimane foto" hidden>
 <input id="snapCaption" maxlength="60" autocomplete="off" placeholder="Pealkiri (valikuline)" aria-label="Pealkiri"><select id="snapParty" aria-label="Valimisreklaam"></select>
@@ -73,6 +73,6 @@
 <h4>Nädala edetabel <span id="mathWeek"></span></h4><ol id="mathBoard"></ol></div>
 <ul id="contacts"></ul><ol id="thread" aria-live="polite" hidden></ol>
 <form id="compose" hidden><input name="text" aria-label="Message" maxlength="200" autocomplete="off" placeholder="Text message"><button aria-label="Send">➤</button></form>
-<small class="free">Messages are free · Esc closes</small></div></dialog>
+<small class="free" lang="et">Esc · tagasi &nbsp; O · sulge</small><button id="phoneHome" aria-label="Avaleht"></button></div></dialog>
 <noscript>Enable JavaScript to play.</noscript>
 <script type="module" src="/main.js"></script></body></html>

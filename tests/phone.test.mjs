@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {messageText,messageLength,preview,record,forget,threadLength,contacts,unreadTotal} from '../public/phone.js'
+import {messageText,messageLength,preview,record,forget,threadLength,contacts,unreadTotal,backFrom,appAt,iconLabel} from '../public/phone.js'
 
 test('delete only the selected local copy, even with repeated messages',()=>{
   const threads=new Map(),a={text:'hi',at:10},b={...a}
@@ -45,4 +45,29 @@ test('contacts list online players and past conversations, unread first', ()=>{
   assert.equal(list[0].unread,2);assert.equal(list[1].last,'hey');assert.equal(list[3].online,false)
   assert.ok(!list.some(c=>c.id===1))
   assert.equal(unreadTotal(new Map([[2,2],[5,1]])),3)
+})
+
+test('B938: back steps out one level, from home it closes',()=>{
+  assert.equal(backFrom('messages',4),'contacts')
+  assert.equal(backFrom('messages',0),'contacts')
+  assert.equal(backFrom('messages',null),'home')
+  assert.equal(backFrom('work',null),'home')
+  assert.equal(backFrom('camera',3),'home')
+  assert.equal(backFrom('home',null),'close')
+})
+
+test('B938: digits open the app in that home screen slot',()=>{
+  const apps=['messages','camera','wall']
+  assert.equal(appAt(apps,'Digit1'),'messages')
+  assert.equal(appAt(apps,'Digit3'),'wall')
+  assert.equal(appAt(apps,'Digit4'),null)
+  assert.equal(appAt(apps,'Digit0'),null)
+  assert.equal(appAt(apps,'KeyO'),null)
+})
+
+test('B938: a tile splits the emoji from the name',()=>{
+  assert.deepEqual(iconLabel('💼 Tööd'),{icon:'💼',label:'Tööd'})
+  assert.deepEqual(iconLabel(' 🗳 Valimised '),{icon:'🗳',label:'Valimised'})
+  assert.deepEqual(iconLabel('✉ Post'),{icon:'✉',label:'Post'})
+  assert.deepEqual(iconLabel('Pank'),{icon:'P',label:'Pank'})
 })
