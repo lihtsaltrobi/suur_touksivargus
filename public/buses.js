@@ -126,7 +126,7 @@ export function fleet(root,heightAt,wires){
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes)}).catch(()=>{})
   let near=[],seen=null,nextLook=0,now=0
   function make(r,dep){
-    const k=kinds[r.mode],g=group(root),parts=[]
+    const k=r.company?{...kinds[r.mode],name:r.company}:kinds[r.mode],g=group(root),parts=[] // B1404: the operator's name on the ticket
     for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to):coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
     const v={id:vehicleId(r,dep),dep,kind:r.mode,r,k,g,parts,d:0,speed:0,wait:0,next:0,x:0,z:0,a:0,y:0,pieces:[]}
     if(r.mode===2)v.poles=poles(parts[0])

@@ -1,10 +1,13 @@
 // B1039: the Kiirtigu ("speedy snail") intercity coach, a made-up company with its own livery:
 // aubergine body, lime stripe and a snail with speed lines. It faces -z, centred on the origin,
 // and has a cabin with seats, pillars and racks, so a passenger sees out through its windows.
+// B1404: the same coach in Rannakajakas colours (Tallinn–Pärnu, also made up): sea-blue body, sand stripe
+// and a gull over a wave. The line's ref picks the operator (coach-rules.js).
 import {T,box,cyl,group,batch,ink} from './art.js'
-import {floor} from './coach-rules.js'
+import {floor,operators} from './coach-rules.js'
 
-const L=13.6,purple=0x3a2563,lime=0xb6e03a,glass=0x1b2735,cloth=0x2d3a6b,trim=0x55505e
+const L=13.6,glass=0x1b2735,cloth=0x2d3a6b,trim=0x55505e
+const hex=c=>'#'+c.toString(16).padStart(6,'0')
 function snail(ctx,x,y,s,flip){
   ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s)
   ctx.lineCap='round';ctx.strokeStyle='#b6e03a'
@@ -18,15 +21,27 @@ function snail(ctx,x,y,s,flip){
   ctx.stroke();ctx.restore()
 }
 // A side panel: the snail heading for the front, the name and the line.
-function livery(g,side){
+// A gull gliding to the front over two sand-coloured waves.
+function gull(ctx,x,y,s,flip){
+  ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s)
+  ctx.lineCap='round';ctx.lineJoin='round'
+  ctx.strokeStyle='#f2c14e';ctx.lineWidth=9
+  for(const v of [42,62]){ctx.beginPath();for(let u=-70;u<=70;u+=5)ctx.lineTo(u,v+Math.sin(u/14)*6);ctx.stroke()}
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=11;ctx.beginPath()
+  ctx.moveTo(-62,-6);ctx.quadraticCurveTo(-30,-40,0,0);ctx.quadraticCurveTo(30,-40,62,-14);ctx.stroke()
+  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(4,4,20,8,-.1,0,Math.PI*2);ctx.fill()
+  ctx.fillStyle='#f2c14e';ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(38,4);ctx.lineTo(24,8);ctx.fill()
+  ctx.restore()
+}
+function livery(g,side,o){
   const c=document.createElement('canvas');c.width=1024;c.height=160
   const ctx=c.getContext('2d'),flip=side<0
   // On the right side the front is to the viewer's right; on the left it is to their left.
-  snail(ctx,flip?150:870,78,1,flip)
-  ctx.fillStyle='#ffffff';ctx.font='italic 900 86px DM, Arial';ctx.textBaseline='middle';ctx.textAlign=flip?'left':'right'
-  ctx.fillText('KIIRTIGU',flip?260:760,70)
-  ctx.fillStyle='#b6e03a';ctx.font='700 30px DM, Arial'
-  ctx.fillText('Tallinn  ·  Tartu  ·  iga tund',flip?264:756,132)
+  ;(o.company==='Kiirtigu'?snail:gull)(ctx,flip?150:870,78,1,flip)
+  ctx.fillStyle='#ffffff';ctx.font='italic 900 '+(o.company.length>9?72:86)+'px DM, Arial';ctx.textBaseline='middle';ctx.textAlign=flip?'left':'right'
+  ctx.fillText(o.company.toUpperCase(),flip?260:760,70,500)
+  ctx.fillStyle=hex(o.stripe);ctx.font='700 30px DM, Arial'
+  ctx.fillText(o.via,flip?264:756,132)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   const m=new T.Mesh(new T.PlaneGeometry(6.4,1),new T.MeshBasicMaterial({map,transparent:true}))
   m.userData.own=true;m.position.set(side*1.292,1.2,.6);m.rotation.y=side*Math.PI/2;g.add(m)
@@ -42,7 +57,7 @@ function display(g,text,z,a){
   m.userData.own=true;m.position.set(0,3.1,z);m.rotation.y=a;g.add(m)
 }
 export function build(root,ref,to){
-  const g=group(root),body=group(g)
+  const o=operators[ref]||operators.KT,purple=o.body,lime=o.stripe,g=group(root),body=group(g)
   // Shell: hull, glass band, roof, lime stripes, bumpers.
   box(body,purple,0,1.17,0,2.55,1.5,L)
   box(body,glass,0,2.6,0,2.54,1.32,L-.1)
@@ -80,14 +95,14 @@ export function build(root,ref,to){
   for(let z=-L/2+2.3;z<L/2-.6;z+=.86)for(const x of [-.86,-.42,.42,.86]){
     box(body,cloth,x,floor+.45,z,.42,.12,.46)
     box(body,cloth,x,floor+.8,z+.24,.42,.66,.1)
-    box(body,0x8fae2c,x,floor+1.06,z+.25,.34,.12,.11)
+    box(body,o.rest,x,floor+1.06,z+.25,.34,.12,.11)
     box(body,0x23262e,x,floor+.2,z,.08,.4,.08)
   }
   box(body,0x23262e,0,floor+.55,-L/2+.55,2.3,.5,.7)
   box(body,trim,0,2.25,L/2-.28,2.4,1.9,.06)
   box(body,0x7c6a4a,-.6,floor+.1,-L/2+1.5,.55,.06,.9)
   batch(body)
-  for(const d of [-1,1])livery(g,d)
+  for(const d of [-1,1])livery(g,d,o)
   display(g,ref+'  '+to,-L/2-.06,Math.PI)
   display(g,ref+'  '+to,L/2+.06,0)
   return g

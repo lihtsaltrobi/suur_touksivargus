@@ -49,7 +49,7 @@ export function spots(plugins,now=Date.now()){
     ...arms.filter(a=>a!==jaam).map(a=>({kind:'sight',name:'Tunnel · '+a.name,...outside(a)})),
     ...plugins.map(({id,manifest:m})=>({kind:id==='home'?'home':'game',name:m.name+(m.city?' · '+m.city:''),...local(...m.at),badge:false})),
     ...stops.map(s=>({kind:'station',name:s.name==='Tallinn'?s.label:s.label+' jaam',x:s.x,z:s.z,badge:false})),
-    ...terminals.map(s=>({kind:'station',name:s.name+' · Kiirtigu',x:s.x,z:s.z})), // B1039
+    ...terminals.map(s=>({kind:'station',name:s.name+' · '+s.company,x:s.x,z:s.z})), // B1039, B1404
     ...memorials.map(m=>({kind:'sight',name:'Kalmistu · '+m.place,x:m.x,z:m.z})), // B882
     ...ida.map(q=>({kind:'sight',...q})),{kind:'place',name:'Tööstusbuss · '+busStops[0].name,x:busStops[0].x,z:busStops[0].z}, // B898
     {kind:'sight',name:seaView.name,x:seaView.x,z:seaView.z}, // B888

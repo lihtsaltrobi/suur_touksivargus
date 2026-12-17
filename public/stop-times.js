@@ -4,11 +4,12 @@
 import {T} from './art.js'
 import {board as departures} from './transit.js'
 import {dayMs,clockText} from './clock.js'
-import {span,realTime} from './coach-rules.js'
+import {span,realTime,operator} from './coach-rules.js'
 import {G,p,w,town,outside,distance,onFrame,onPrompt,onUi,ask,testApi} from './game.js'
 import {releaseMouse} from './input.js'
 
-const icon={1:'🚌',2:'🚎',4:'🚋',8:'🐌'},kind={1:'Buss',2:'Troll',4:'Tramm',8:'Kiirtigu'}
+// B1404: a coach goes by its operator's icon and name (coach-rules.js).
+const icon=l=>l.mode===8?operator(l).icon:{1:'🚌',2:'🚎',4:'🚋'}[l.mode],kind=l=>l.mode===8?operator(l).company:{1:'Buss',2:'Troll',4:'Tramm'}[l.mode]
 // Real seconds to whole city minutes (a city day is 45 real minutes).
 export const cityMin=s=>Math.max(0,Math.round(s*1000*1440/dayMs))
 const when=s=>{const m=cityMin(s);return m<1?'kohe':m+' min'}
@@ -81,7 +82,7 @@ const CSS=`#peatus{display:grid;gap:8px}#peatus .r{display:grid;grid-template-co
 function draw(){
   const s=open,list=lines(s),now=G.minutes
   let html='<h2>'+esc(s.name)+'</h2><style>'+CSS+'</style><div id=peatus lang=et><small>Kell '+clockText(now)+' · ajad on linnakella minutites, ühise sõiduplaani järgi</small>'
-  html+=list.map(l=>'<div class=r><b class=l>'+icon[l.mode]+' '+esc(l.ref)+'</b><span>'+kind[l.mode]+' → '+esc(l.to)+'</span><span class=t>'+
+  html+=list.map(l=>'<div class=r><b class=l>'+icon(l)+' '+esc(l.ref)+'</b><span>'+kind(l)+' → '+esc(l.to)+'</span><span class=t>'+
     (l.etas.length?l.etas.slice(0,3).map(e=>l.mode===8?eta(l,e)+' <small>(päris kell '+wall(e)+' · €'+l.fare+')</small>':when(e)+' <small>('+clockText((now+cityMin(e))%1440)+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')
   if(!list.length)html+='<small>Sellest peatusest ei käi ükski liin läbi.</small>'
   dialog().querySelector('section').innerHTML=html+'</div>'

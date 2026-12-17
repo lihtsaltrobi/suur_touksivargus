@@ -26,7 +26,8 @@ export const bays=[[2,59.42695,24.77317,59.42689,24.77354],[3,59.427,24.77311,59
   [8,59.42724,24.77356,59.4272,24.77387],[9,59.42728,24.77367,59.42724,24.77398],[10,59.42708,24.77425,59.427,24.77391],
   [11,59.42702,24.77415,59.42693,24.77381],[12,59.42695,24.77406,59.42685,24.77369],[13,59.4269,24.77404,59.4268,24.77366]]
   .map(([n,a,b,c,d])=>{const [[x,z],[u,v]]=P([[a,b],[c,d]]),l=Math.hypot(u-x,v-z);return {n,x,z,dx:(u-x)/l,dz:(v-z)/l,length:l}})
-// The Kiirtigu coach to Tartu leaves from bay 9 (tools/build-coach.mjs starts its line there).
+// The Kiirtigu coach to Tartu leaves from bay 9 (tools/build-coach.mjs starts its line there), Rannakajakas
+// to Pärnu from bay 8 (B1404, coach-rules.js operators).
 export const coachBay=9
 export const storeys=3,storey=3.7,parapet=1.9,top=storeys*storey+parapet,eaves=4.3
 

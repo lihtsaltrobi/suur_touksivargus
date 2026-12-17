@@ -9,7 +9,7 @@ import {house,canopy,ground,bays,coachBay,top,eaves,walls,within} from './bussta
 import {post,slab,setExtras,toWorld} from './props-rules.js'
 import {seat,setBenches} from './bench-rules.js'
 import {departuresAt} from './transit.js'
-import {realTime} from './coach-rules.js'
+import {realTime,operator} from './coach-rules.js'
 import {clearings,solid} from './city.js'
 import {onFrame,onUi,testApi,p,town,outside} from './game.js'
 
@@ -175,8 +175,8 @@ function bench(g,x,z,a,y,extras,seats){
   for(const u of [-.8,.8])box(b,0x2a2d31,u,.22,0,.08,.44,.4)
   extras.push(slab(x,z,1.9,.5,y+.5,a));seats.push(seat(x,z,a,0,.02,y+.49,1.9,Math.PI))
 }
-// The departures board by the door on the platform: the Kiirtigu coach from the timetable it
-// really keeps, in wall-clock time, and the bay.
+// The departures board by the door on the platform: the coaches (Kiirtigu from bay 9, B1404 Rannakajakas
+// from bay 8) from the timetable they really keep, in wall-clock time, and the bay.
 let screen=null
 const boardCanvas=document.createElement('canvas');boardCanvas.width=512;boardCanvas.height=288
 const boardMap=new T.CanvasTexture(boardCanvas);boardMap.colorSpace=T.SRGBColorSpace;boardMap.anisotropy=4
@@ -185,7 +185,7 @@ function departures(){
   if(!r||!town.transit.clock)return []
   const now=town.transit.clock()
   return departuresAt(r,b.x+b.dx*8,b.z+b.dz*8,now,4,30).filter(d=>d.mode===8).map(d=>({
-    time:realTime(d.leaves),to:d.to.toUpperCase(),bay:coachBay,line:'Kiirtigu'}))
+    time:realTime(d.leaves),to:d.to.toUpperCase(),bay:operator(d).bay,line:operator(d).company}))
 }
 function drawBoard(list){
   const c=boardCanvas.getContext('2d'),W=boardCanvas.width
@@ -276,7 +276,7 @@ onUi(471,()=>{
   if(text===drawn)return
   drawn=text;drawBoard(list)
   for(const s of built.screens){
-    const next=s.n===coachBay&&list[0]
+    const next=list.find(d=>d.bay===s.n)
     redraw(s.face,next?next.time+' '+next.to:'BAY '+s.n)
   }
 })

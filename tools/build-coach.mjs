@@ -2,6 +2,7 @@
 // offline into server/coach.json. The way is the fastest one over the national main roads
 // (server/country.json.gz, so Tallinn–Tartu mnt, E263), matched onto the streets the game draws
 // (tools/snap-route.mjs), with the last stretch to each station's bays over the city streets.
+// B1404: the Rannakajakas coach Tallinn–Pärnu (also made up) the same way along Tallinn–Pärnu mnt, E67.
 // node tools/build-coach.mjs [--svg out.svg]
 process.env.OFFLINE='1'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -13,13 +14,27 @@ const {data}=await import('../server/geo.mjs')
 
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
-// The bays: where the coach stands at each station, on the station's own yard road. In Tallinn bay 9
-// (B1083, public/busstation-rules.js): it leaves over the yard roads and Odra, clear of the houses.
-const tallinn=project([24.77365,59.42727]),tartu=project([26.73215,58.37822])
-// Intermediate stops by the highway, named after the place; each lands on the nearest point of the way.
-// Ülemiste and Lõunakeskus (by Riia ring) are the city stops at the bus stops of those names.
-const calls=[['Ülemiste',3358,1692],['Kose',25.1530,59.1885],['Ardu',25.3625,59.0790],['Mäo',25.6070,58.9055],
-  ['Põltsamaa',26.0130,58.6620],['Puurmani',26.2880,58.5600],['Lõunakeskus',115437,117365]].map(([name,u,v])=>({name,q:u>100?[u,v]:project([u,v])}))
+const pos=(u,v)=>Math.abs(u)>100?[u,v]:project([u,v])
+// The bays: where the coach stands at each station, on the station's own yard road. In Tallinn Kiirtigu
+// has bay 9 and Rannakajakas bay 8 (B1083, public/busstation-rules.js): both leave over the yard roads and
+// Odra, clear of the houses. Pärnu bussijaam: the stop of that name on Pikk by the station house (OSM node
+// 13041404743).
+// Intermediate stops by the highway; each lands on the nearest point of the way. Kiirtigu's are named after
+// the place, Ülemiste and Lõunakeskus (by Riia ring) are the city stops of those names. Rannakajakas calls at
+// the real roadside stops on the E67 (OSM bus stops, © OpenStreetMap contributors, ODbL 1.0, 2026-12-17),
+// Vana-Pääsküla is the Tallinn GTFS stop on Pärnu mnt by the city border. Vaimõisa is the stop mapped as Kangermaa in front of
+// Puhvet 24h (B1403), Varbola the Varbola tee stop at the turn to the village, 0.4 km from its shop.
+const lines=[
+  {ref:'KT',company:'Kiirtigu',ends:[['Tallinna bussijaam','Tallinn',24.77365,59.42727],['Tartu bussijaam','Tartu',26.73215,58.37822]],
+    calls:[['Ülemiste',3358,1692],['Kose',25.1530,59.1885],['Ardu',25.3625,59.0790],['Mäo',25.6070,58.9055],
+      ['Põltsamaa',26.0130,58.6620],['Puurmani',26.2880,58.5600],['Lõunakeskus',115437,117365]],
+    leaves:[0,1800]}, // on the hour from Tallinn, on the half hour from Tartu
+  {ref:'RK',company:'Rannakajakas',ends:[['Tallinna bussijaam','Tallinn',24.77356,59.42724],['Pärnu bussijaam','Pärnu',24.50505,58.38590]],
+    calls:[['Vana-Pääsküla',-5798,9229],['Ääsmäe',24.49558,59.23966],['Haiba sild',24.47879,59.12675],['Varbola tee',24.44373,59.04717],
+      ['Vaimõisa',24.46642,58.99158],['Orgita ristmik',24.45909,58.92331],['Konuvere',24.41259,58.81022],['Libatse',24.47313,58.65714],
+      ['Pärnu-Jaagupi tee',24.51227,58.60803],['Are',24.55950,58.52393]],
+    leaves:[1800,0]} // the half hour from Tallinn, so the two never pull out of the yard together
+].map(l=>({...l,ends:l.ends.map(([name,town,u,v])=>({name,town,q:pos(u,v)})),calls:l.calls.map(([name,u,v])=>({name,q:pos(u,v)}))}))
 // Highway legs at 79 km/h, the streets in town slower; a few minutes to board at the start.
 const fast=22,town=11
 
@@ -62,16 +77,17 @@ function countryWay(a,b){
   for(const l of way)line.push(...(line.length?l.slice(1):l))
   return line
 }
-// The city streets: tiles along the way and around both stations.
-const tiles=new Set(),ways=[]
-const cover=(line,r=1)=>{for(const [x,z] of line)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)tiles.add(Math.round(x/300+dx)+','+Math.round(z/300+dz))}
-const there=countryWay(tallinn,tartu),back=countryWay(tartu,tallinn)
-cover(there);cover(back);cover([tallinn,tartu],3)
-console.log(tiles.size,'tiles')
-for(const t of tiles){const [i,j]=t.split(',').map(Number),d=await data('tile',i,j);if(d)ways.push(...d.ways)}
-const g=streetGraph(ways)
+// The city streets of one line: tiles along its way and around both stations.
+async function streetsOf(lines,ends){
+  const tiles=new Set(),ways=[]
+  const cover=(line,r=1)=>{for(const [x,z] of line)for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++)tiles.add(Math.round(x/300+dx)+','+Math.round(z/300+dz))}
+  for(const l of lines)cover(l);cover(ends,3)
+  console.log(tiles.size,'tiles')
+  for(const t of tiles){const [i,j]=t.split(',').map(Number),d=await data('tile',i,j);if(d)ways.push(...d.ways)}
+  return {g:streetGraph(ways),ways}
+}
 // A short drive between two street points over the city streets, wide streets first.
-function streets(a,b){
+function streets(g,a,b){
   const s=near(g,a,40)[0],e=near(g,b,40)[0]
   if(!s||!e)throw Error('no street near '+(s?b:a))
   const goal={p:e.q},start={p:s.q}
@@ -84,12 +100,12 @@ function streets(a,b){
   return [s.q,...dijkstra(start,goal,next)]
 }
 // The way along the national roads matched onto the streets, joined to the bays about 1.5 km out.
-function build(from,to,line){
+function build(g,from,to,line){
   const on=snap(g,line)
   let run=0,i=0,j=on.length-1
   for(;i<on.length-1&&run<1500;i++)run+=gap(on[i],on[i+1])
   for(run=0;j>0&&run<1500;j--)run+=gap(on[j],on[j-1])
-  const out=[...streets(from,on[i]),...on.slice(i+1,j),...streets(on[j],to)]
+  const out=[...streets(g,from,on[i]),...on.slice(i+1,j),...streets(g,on[j],to)]
   return out.filter((p,k)=>!k||gap(p,out[k-1])>.3)
 }
 function simplify(line,tol=.7){
@@ -108,44 +124,52 @@ function pack(line){
   return out
 }
 const headway=3600,board=240
-function line(to,points,names){
-  const flat=pack(points),r=route([8,'KT',to,flat,[]])
+function line(L,there,points,names){
+  const [from,to]=there?L.ends:L.ends.slice().reverse(),dest=to.town
+  const flat=pack(points),r=route([8,L.ref,dest,flat,[]])
   // The first stop is a coach length in, so the whole coach stands on the yard road.
   const stops=[16],found=[]
   for(const c of names){const n=nearest(r,...c.q);found.push([c.name,Math.round(n.off)]);if(n.off>2500)throw Error(c.name+' is '+Math.round(n.off)+' m off');stops.push(Math.round(n.d))}
   stops.push(Math.round(r.length)-2)
   const order=stops.map((d,i)=>[d,i]).sort((a,b)=>a[0]-b[0])
-  if(order.some(([,i],k)=>i!==k))throw Error('stops out of order towards '+to)
-  const ends=['Tallinna bussijaam','Tartu bussijaam'],all=[ends[+(to==='Tallinn')],...names.map(c=>c.name),ends[+(to==='Tartu')]]
-  // Town legs: between the bay and Ülemiste or Lõunakeskus.
-  const tops=stops.slice(0,-1).map((d,i)=>i===0||i===stops.length-2?town:fast)
+  if(order.some(([,i],k)=>i!==k))throw Error('stops out of order towards '+dest)
+  const all=[from.name,...names.map(c=>c.name),to.name]
+  // Town legs: between the bay and a first or last call in town (Ülemiste, Lõunakeskus, Vana-Pääsküla); Are to
+  // Pärnu is mostly highway.
+  const tops=stops.slice(0,-1).map((d,i)=>(i===0||i===stops.length-2)&&stops[i+1]-d<15000?town:fast)
   const waits=stops.map((d,i)=>i===0?board:60)
-  const o={names:all,tops,waits,headway,layover:60,fare:5,company:'Kiirtigu'}
-  const t=timetable(Object.assign(route([8,'KT',to,flat,stops]),o))
-  // Departures on the hour from Tallinn and on the half hour from Tartu, local time (UTC+2, whole hours).
-  o.offset=((to==='Tartu'?0:1800)-board+headway)%headway
-  console.log('→',to,Math.round(r.length/100)/10,'km',found.map(f=>f.join(' ')).join(', '),'· door to door',Math.round((t.arrive.at(-1)-board)/60),'min')
-  return [8,'KT',to,flat,stops,o]
+  const o={names:all,tops,waits,headway,layover:60,fare:5,company:L.company}
+  const t=timetable(Object.assign(route([8,L.ref,dest,flat,stops]),o))
+  // Departures leave the bay at L.leaves past the hour, local time (UTC+2, whole hours).
+  o.offset=(L.leaves[+!there]-board+headway)%headway
+  console.log(L.company,'→',dest,Math.round(r.length/100)/10,'km',found.map(f=>f.join(' ')).join(', '),'· door to door',Math.round((t.arrive.at(-1)-board)/60),'min')
+  return [8,L.ref,dest,flat,stops,o]
 }
-const callsBack=calls.slice().reverse()
-const routes=[line('Tartu',build(tallinn,tartu,there),calls),line('Tallinn',build(tartu,tallinn,back),callsBack)]
+// Each line there and back, Kiirtigu first so its indices (vehicle ids) stay as they were.
+const routes=[],looks=[]
+for(const L of lines){
+  const [a,b]=L.ends.map(e=>e.q),there=countryWay(a,b),back=countryWay(b,a)
+  const {g,ways}=await streetsOf([there,back],[a,b])
+  routes.push(line(L,true,build(g,a,b,there),L.calls),line(L,false,build(g,b,a,back),L.calls.slice().reverse()))
+  looks.push({ways,ends:L.ends,routes:routes.slice(-2)})
+}
 // A pole at each stop on the right-hand side of travel; buses.js platforms() moves it to the kerb.
 const stops=[]
 for(const raw of routes){
   const r=route(raw),{names}=raw[5]
   r.stops.forEach((d,i)=>{
     const {x,z,dx,dz}=point(r,d)
-    if(!stops.some(s=>Math.hypot(s[0]-x+dz*5,s[1]-z-dx*5)<15))stops.push([Math.round((x-dz*5)*10)/10,Math.round((z+dx*5)*10)/10,names[i],8,+(names[i]!=='Tallinna bussijaam')]) // the platform roof shelters bay 9
+    if(!stops.some(s=>Math.hypot(s[0]-x+dz*5,s[1]-z-dx*5)<15))stops.push([Math.round((x-dz*5)*10)/10,Math.round((z+dx*5)*10)/10,names[i],8,+(names[i]!=='Tallinna bussijaam')]) // the platform roof shelters the bays
   })
 }
-const json={source:'Roads © OpenStreetMap contributors, ODbL 1.0 (server/country.json.gz and the city tiles). Kiirtigu is a made-up coach company.',date:nation.date,routes,stops}
+const json={source:'Roads © OpenStreetMap contributors, ODbL 1.0 (server/country.json.gz and the city tiles); the Rannakajakas stops are OSM bus stops by the E67, 2026-12-17. Kiirtigu and Rannakajakas are made-up coach companies.',date:nation.date,routes,stops}
 writeFileSync(new URL('../server/coach.json',import.meta.url),JSON.stringify(json))
 console.log(JSON.stringify(json).length,'bytes')
 const svg=process.argv.indexOf('--svg')
 if(svg>0){
-  // A look at both ends: the streets in grey, the way there in red and back in blue.
+  // A look at every end: the streets in grey, the way there in red and back in blue.
   const parts=[]
-  for(const [name,c] of [['Tallinn',tallinn],['Tartu',tartu]]){
+  for(const {ways,ends,routes} of looks)for(const {name,q:c} of ends){
     const box=1600,X=x=>(x-c[0]+box/2)/box*800,Y=z=>(z-c[1]+box/2)/box*800,inBox=p=>Math.abs(p[0]-c[0])<box&&Math.abs(p[1]-c[1])<box
     let s='<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" style="background:#fff"><text x="10" y="20">'+name+'</text>'
     for(const w of ways)if(w.width>=4&&w.line.some(inBox))s+='<polyline fill="none" stroke="#bbb" stroke-width="'+w.width/2+'" points="'+w.line.map(p=>X(p[0])+','+Y(p[1])).join(' ')+'"/>'
@@ -153,6 +177,6 @@ if(svg>0){
     s+='<circle cx="'+X(c[0])+'" cy="'+Y(c[1])+'" r="5" fill="green"/></svg>'
     parts.push(s)
   }
-  writeFileSync(process.argv[svg+1],'<html><body style="display:flex">'+parts.join('')+'</body></html>')
+  writeFileSync(process.argv[svg+1],'<html><body style="display:flex;flex-wrap:wrap">'+parts.join('')+'</body></html>')
 }
 process.exit(0)

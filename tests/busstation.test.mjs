@@ -21,6 +21,10 @@ test('the Kiirtigu coach leaves from bay 9 and comes back to it',()=>{
   const [there,back]=coach.routes.map(route),b=bays.find(q=>q.n===coachBay)
   assert.ok(Math.hypot(there.line[0][0]-b.x,there.line[0][1]-b.z)<4)
   assert.ok(Math.hypot(back.line.at(-1)[0]-b.x,back.line.at(-1)[1]-b.z)<4)
+  // B1404: Rannakajakas to Pärnu leaves from bay 8 next door and comes back to it.
+  const [,,parnu,home]=coach.routes.map(route),b8=bays.find(q=>q.n===8)
+  assert.ok(Math.hypot(parnu.line[0][0]-b8.x,parnu.line[0][1]-b8.z)<4)
+  assert.ok(Math.hypot(home.line.at(-1)[0]-b8.x,home.line.at(-1)[1]-b8.z)<4)
   // No pole shelter of its own at the bay: the platform roof is the shelter.
   assert.ok(coach.stops.filter(s=>s[2]==='Tallinna bussijaam').every(s=>s[4]===0))
 })

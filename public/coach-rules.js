@@ -1,4 +1,4 @@
-// B1039: the Kiirtigu coach between Tallinn and Tartu bus stations. Pure rules, so node tests can
+// B1039: the Kiirtigu coach between Tallinn and Tartu bus stations (B1404: and Rannakajakas to Pärnu). Pure rules, so node tests can
 // import them; the line itself is in server/coach.json (tools/build-coach.mjs) and runs on the
 // shared timetable in transit.js like the city buses.
 import {project} from './projection.js'
@@ -7,11 +7,19 @@ import {timetable,start} from './transit.js'
 // The cabin floor over the luggage hold, and the window seat the passenger's camera sits in.
 export const floor=1.3,seat={x:.8,y:floor+1.2,z:-1}
 
-// The bays the coach leaves from, as tools/build-coach.mjs puts them (Tallinn: bay 9, B1083).
-export const terminals=[['Tallinna bussijaam',24.77365,59.42727],['Tartu bussijaam',26.73215,58.37822]].map(([name,lon,lat])=>{
+// The bays the coaches leave from, as tools/build-coach.mjs puts them (Tallinn: bay 9, B1083), and who calls.
+export const terminals=[['Tallinna bussijaam',24.77365,59.42727,'Kiirtigu, Rannakajakas'],['Tartu bussijaam',26.73215,58.37822,'Kiirtigu'],
+  ['Pärnu bussijaam',24.50505,58.3859,'Rannakajakas']].map(([name,lon,lat,company])=>{
   const [x,z]=project([lon,lat])
-  return {name,x,z}
+  return {name,x,z,company}
 })
+// B1404: the made-up operators by line ref, their colours for the coach, the map and the boards, and the
+// Tallinn bay. Kiirtigu runs to Tartu, Rannakajakas ("beach gull") to Pärnu.
+export const operators={
+  KT:{company:'Kiirtigu',body:0x3a2563,stripe:0xb6e03a,rest:0x8fae2c,map:'#7a4fc4',icon:'🐌',bay:9,via:'Tallinn  ·  Tartu  ·  iga tund'},
+  RK:{company:'Rannakajakas',body:0x0d5568,stripe:0xf2c14e,rest:0xd9a53a,map:'#1f8fb0',icon:'🌊',bay:8,via:'Tallinn  ·  Pärnu  ·  iga tund'}
+}
+export const operator=r=>operators[r?.ref]||operators.KT
 export const isCoach=r=>r?.mode===8
 // Seconds until departure dep of line r reaches stop i (negative once it has passed).
 export const until=(r,dep,i,now)=>start(r,dep)+timetable(r).arrive[i]-now
