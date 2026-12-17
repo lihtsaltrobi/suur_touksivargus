@@ -19,7 +19,7 @@ const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
 import {moves,judge,reach,validAct,lagSlack,parry} from './public/fists.js'
-import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf,validParry} from './server/state.mjs'
+import {bounded,validShots,allowGrenade,droneOf,validState,validColor,playerName,pickupLedger,validRep,wealthBoard,petOf,validParry,memorialBook} from './server/state.mjs'
 import {messageText} from './public/phone.js'
 import {seatOf} from './public/seats.js'
 import {hitchOf} from './public/hitch-rules.js'
@@ -85,6 +85,7 @@ function sendTags(s,p,now,force=false){
 }
 let serial=0,epoch=0
 const wealth=wealthBoard() // B902
+const memorial=memorialBook() // B882
 const peers=new Map(), rooms=new Map()
 const send=(s,obj)=>{if(s.readyState===1 && s.bufferedAmount<100000)s.send(JSON.stringify(obj))}
 function all(obj){for(const s of peers.keys())send(s,obj)}
@@ -99,10 +100,11 @@ sockets.on('connection',s=>{
   peers.set(s,p)
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   send(s,{pickup:{state:loot.snapshot(Date.now())}})
+  send(s,{memorial:memorial.view(Date.now())})
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let credits=100,updated=Date.now(),nextWealth=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
+  let credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -186,6 +188,16 @@ sockets.on('connection',s=>{
       nextWealth=now+1000
       wealth.report(p.name,m.wealth,now)
       send(s,{board:wealth.top(now,new Set([...peers.values()].map(q=>q.name)))})
+    }
+    // B882: a knocked-out city player is written in the book of the fallen; a candle needs the memorial.
+    if(m.fallen===true&&p.room==='city'&&p.name&&now>=nextFallen){
+      nextFallen=now+5000;memorial.fall(p.name,now);all({memorial:memorial.view(now)})
+    }
+    if(m.candle&&typeof m.candle==='object'&&p.room==='city'&&now>=nextCandle){
+      nextCandle=now+1500
+      const error=memorial.candle(p,m.candle,now)
+      if(error)send(s,{memorial:{...memorial.view(now),error}})
+      else all({memorial:memorial.view(now)})
     }
     if(m.pop===true&&p.room==='city'&&!p.chill&&!p.ride&&!p.seat&&!p.carry&&now>=nextPop){
       nextPop=now+recharge;p.changing=0

@@ -15,6 +15,8 @@ export const validParry=(v,struck,now)=>!!v&&typeof v==='object'&&Number.isSafeI
 import {syncedPet} from '../public/pet-rules.js'
 // B855: a walked pet, on foot in the city near its owner; the name is cleaned like player names.
 export const petOf=(v,q,seated)=>seated?undefined:syncedPet(v,q)
+// B882: fallen characters and remembrance candles, in memory for the session.
+export {memorialBook} from '../public/cemetery-rules.js'
 import {cityItem,dropKinds,respawn,dropLife,cityReach,dropReach} from '../public/pickup-rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.
