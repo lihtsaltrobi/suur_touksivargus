@@ -203,11 +203,12 @@ export async function data(type,i,j){
     return tile
   }
   // B1016: the car streets of the 7×7 tiles around, for planning a way that keeps to one-way streets.
-  if(type==='roads')return once('roads'+[i,j],async()=>{
+  // walks has the footpaths too, for someone on foot.
+  if(type==='roads'||type==='walks')return once(type+[i,j],async()=>{
     const found=new Map()
     for(let u=i-3;u<=i+3;u++)for(let v=j-3;v<=j+3;v++){
       const entry=archived(u,v)
-      if(entry)for(const w of direct((await cityTile(...entry)).ways.filter(w=>w.width>=4)))found.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),[w.width,w.oneway?1:0,...w.line.flat()])
+      if(entry)for(const w of direct((await cityTile(...entry)).ways.filter(w=>w.width>=(type==='roads'?4:.5))))found.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),[w.width,w.oneway?1:0,...w.line.flat()])
     }
     return gzipSync(JSON.stringify([...found.values()]))
   })

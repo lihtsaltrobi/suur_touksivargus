@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {network,access,roadRoute,follow,find,distanceText,stepped,steps} from '../public/trip-rules.js'
+import {network,access,roadRoute,wayTo,walks,joined,follow,find,distanceText,stepped,steps} from '../public/trip-rules.js'
+import {graph} from '../public/taxi.js'
 
 const data=JSON.parse(gunzipSync(readFileSync(new URL('../server/country.json.gz',import.meta.url))))
 const net=network(data),town=name=>{const [,x,z]=data.towns.find(t=>t[0]===name);return {x,z}},office={x:0,z:0}
@@ -41,4 +42,23 @@ test('search finds towns without Estonian letters and puts the best match first'
   assert.equal(find(list,'pold')[0],undefined);assert.equal(find(list,'polts')[0].name,'Põltsamaa');assert.equal(find([{name:'Rakvere jaam'},{name:'Rakvere'}],'rakv')[0].name,'Rakvere');assert.equal(find(list,'Tar')[0].name,'Tartu');assert.equal(find(list,'nuia')[0].name,'Karksi-Nuia');assert.deepEqual(find(list,'  '),[])
   assert.equal(distanceText(186400),'186 km');assert.equal(distanceText(5240),'5,2 km');assert.equal(distanceText(512),'510 m')
   assert.equal(stepped(0,-1),0);assert.equal(stepped(steps.length-1,1),steps.length-1)
+})
+
+test('B1016: on foot the way is the shortest one, over footpaths and against one-way streets',()=>{
+  const all=()=>true,street=(line,more)=>({line,width:7,...more})
+  const ways=[street([[0,0],[100,0]],{oneway:true}),street([[100,0],[100,100]],{oneway:true}),street([[0,0],[0,100]],{oneway:true}),street([[0,100],[100,100]],{oneway:true}),
+    {line:[[0,0],[100,100]],width:2}]
+  const cars=graph(ways),open=walks(ways),foot={streets:graph(open,.5),roads:graph(open),loaded:all,foot:true}
+  // A car may only go round with the arrows; a walker takes the path across, either way.
+  const there={x:100,z:100},back={x:0,z:0}
+  assert.equal(Math.round(wayTo({streets:cars,loaded:all},back,there).metres),200)
+  assert.equal(Math.round(wayTo(foot,back,there).metres),141);assert.equal(Math.round(wayTo(foot,there,back).metres),141)
+  assert.deepEqual(wayTo(foot,{x:80,z:0},{x:20,z:0}).points,[[80,0],[20,0]])
+  // A footpath that joins nothing does not send the walker along the main roads.
+  const alone=[...walks([street([[0,0],[200,0]])]),{line:[[0,-6],[8,-6]],width:2}]
+  assert.equal(Math.round(wayTo({streets:graph(alone,.5),roads:graph(alone),loaded:all,foot:true},{x:2,z:-5},{x:200,z:0}).metres),198)
+  assert.equal(joined(graph(alone,.5)).segments.length,1)
+  const n=network({roads:[[0,1,0,1,0,0,1000,0],[2,0,0,1,0,0,0,400,1000,0,0,-400]]})
+  assert.equal(Math.round(roadRoute(n,{x:900,z:0},{x:100,z:0},true).metres),800)
+  assert.ok(ways[0].oneway,'the streets themselves stay one-way')
 })

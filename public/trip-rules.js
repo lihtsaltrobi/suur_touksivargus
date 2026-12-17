@@ -6,6 +6,7 @@ import {plan} from './taxi.js'
 // Trunk, primary, secondary, tertiary, ferry: how much longer a metre feels.
 export const weights=[1,1.05,1.12,1.3,3]
 // B1016: the way keeps to one-way streets. It runs against one only where no other road leads there.
+// On foot every street goes both ways and the shortest way is the best one.
 const against=e=>e.one?50:1
 const cell=2000
 export const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
@@ -54,7 +55,8 @@ const before=q=>[...q.e.line.slice(0,q.k),[q.x,q.z]],after=q=>[[q.x,q.z],...q.e.
 
 // The quickest way by road. Returns {points, metres, ferry} or null. The first and last
 // straight bits, from the position to the road, are not in points.
-export function roadRoute(net,from,to){
+export function roadRoute(net,from,to,foot=false){
+  const weigh=c=>foot&&c<4?1:weights[c],wrong=e=>foot?1:against(e)
   const starts=access(net,from.x,from.z),goals=access(net,to.x,to.z)
   if(!starts.length||!goals.length)return null
   const dist=[],prev=[],heap=[]
@@ -71,25 +73,25 @@ export function roadRoute(net,from,to){
     return top
   }
   for(const q of starts){
-    const w=weights[q.e.c],own=q.d*2
+    const w=weigh(q.e.c),own=q.d*2
     const ahead=after(q),back=before(q).reverse()
-    push(q.e.b,own+size(ahead)*w,{line:ahead,c:q.e.c});push(q.e.a,own+size(back)*w*against(q.e),{line:back,c:q.e.c})
+    push(q.e.b,own+size(ahead)*w,{line:ahead,c:q.e.c});push(q.e.a,own+size(back)*w*wrong(q.e),{line:back,c:q.e.c})
     for(const g of goals)if(g.e===q.e){
       // Both on one road: straight along it, when its direction allows.
       const forward=g.k>q.k||g.k===q.k&&Math.hypot(g.x-q.e.line[q.k-1][0],g.z-q.e.line[q.k-1][1])>=Math.hypot(q.x-q.e.line[q.k-1][0],q.z-q.e.line[q.k-1][1])
       const [s,t]=forward?[q,g]:[g,q],line=[[s.x,s.z],...q.e.line.slice(s.k,t.k),[t.x,t.z]];if(!forward)line.reverse()
-      const d=own+size(line)*w*(forward?1:against(q.e))+g.d*2;if(d<best){best=d;last={line,c:q.e.c}}
+      const d=own+size(line)*w*(forward?1:wrong(q.e))+g.d*2;if(d<best){best=d;last={line,c:q.e.c}}
     }
   }
   // Goals by the junction that leads to them.
-  const ends=new Map(),end=(n,q,line,more=1)=>ends.set(n,[...(ends.get(n)||[]),{cost:size(line)*weights[q.e.c]*more+q.d*2,line,c:q.e.c}])
-  for(const g of goals){end(g.e.a,g,before(g));end(g.e.b,g,after(g).reverse(),against(g.e))}
+  const ends=new Map(),end=(n,q,line,more=1)=>ends.set(n,[...(ends.get(n)||[]),{cost:size(line)*weigh(q.e.c)*more+q.d*2,line,c:q.e.c}])
+  for(const g of goals){end(g.e.a,g,before(g));end(g.e.b,g,after(g).reverse(),wrong(g.e))}
   while(heap.length){
     const [f,d,n]=pop()
     if(f>=best)break
     if(d>dist[n])continue
     for(const o of ends.get(n)||[])if(d+o.cost<best){best=d+o.cost;last={line:o.line,c:o.c,from:n}}
-    for(const {e,to:next,ahead,more=1} of net.links[n]||[])push(next,d+e.len*weights[e.c]*more,{e,ahead,from:n})
+    for(const {e,to:next,ahead,more=1} of net.links[n]||[])push(next,d+e.len*weigh(e.c)*(foot?1:more),{e,ahead,from:n})
   }
   if(!last)return null
   const parts=[];let ferry=false
@@ -106,22 +108,45 @@ export function roadRoute(net,from,to){
 // loaded([x,z]) says whether that street tile is in. Returns {points,metres,ferry} or
 // {wait} while the country is still needed, or null when no road leads there.
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export function wayTo({streets,net,loaded},at,goal){
+// On foot the streets come with their footpaths and without directions (walks() below); roads, the same
+// without the footpaths, help where a path leads nowhere.
+export function wayTo({streets,net,loaded,foot=false,roads=null},at,goal){
+  const over=(from,to,reach,slack)=>{
+    for(const g of roads?[streets,roads]:[streets]){
+      const r=plan(g,from,to)
+      if(r&&r.points.length>1&&gap(r.end,to)<reach&&r.length<gap(from,to)*2.5+slack)return r
+    }
+  }
   if(loaded([goal.x,goal.z])){
-    const r=plan(streets,at,goal)
-    if(r&&r.points.length>1&&gap(r.end,goal)<150&&r.length<gap(at,goal)*2.5+1000)return {points:r.points,metres:r.length,ferry:false}
+    const r=over(at,goal,150,1000)
+    if(r)return {points:r.points,metres:r.length,ferry:false}
   }
   if(!net)return {wait:true}
-  const r=roadRoute(net,at,goal)
+  const r=roadRoute(net,at,goal,foot)
   if(!r||r.points.length<2)return null
   let n=0,points=r.points
   while(n<points.length&&loaded(points[n]))n++
   // Over the loaded streets up to where the long way leaves them.
   if(n>1){
-    const join={x:points[n-1][0],z:points[n-1][1]},near=plan(streets,at,join)
-    if(near&&near.points.length>1&&gap(near.end,join)<30&&near.length<gap(at,join)*2.5+800)points=[...near.points,...points.slice(n)]
+    const join={x:points[n-1][0],z:points[n-1][1]},near=over(at,join,30,800)
+    if(near)points=[...near.points,...points.slice(n)]
   }
   return {points,metres:size(points),ferry:r.ferry}
+}
+
+// The streets as someone on foot sees them.
+export const walks=ways=>ways.map(w=>w.oneway?{...w,oneway:false}:w)
+// The part of a street graph that hangs together: a courtyard path that joins nothing is no place to
+// start or end a walk.
+export function joined(g){
+  const part=new Map(),size=[]
+  for(const n of g.nodes.values())if(!part.has(n)){
+    const id=size.push(0)-1,todo=[n];part.set(n,id)
+    while(todo.length)for(const {to} of todo.pop().links)if(!part.has(to)){part.set(to,id);todo.push(to)}
+  }
+  for(const s of g.segments)size[part.get(s.a)]+=s.len
+  const main=size.indexOf(Math.max(...size))
+  return {nodes:g.nodes,segments:g.segments.filter(s=>part.get(s.a)===main)}
 }
 
 // Follows a route: where along its points a position is, and what is left of it.

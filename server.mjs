@@ -51,7 +51,7 @@ const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Cache-Control','no-cache')
     const path=new URL(req.url,'http://localhost').pathname
-    const match=/^\/(tile|photo|atlas|live|terrain|streets|houses|roads)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
+    const match=/^\/(tile|photo|atlas|live|terrain|streets|houses|roads|walks)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(match){
       const [,type,i,j]=match
       if(activeTiles>=160)return res.writeHead(503).end()
@@ -60,7 +60,7 @@ const server=http.createServer(async(req,res)=>{
       try{value=await data(type,+i,+j)}finally{activeTiles--}
       if(!value)throw Error()
       if(type==='terrain')res.setHeader('Cache-Control','public,max-age=86400')
-      if(type==='roads')return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600',...(/\bgzip\b/.test(req.headers['accept-encoding']||'')?{'Content-Encoding':'gzip'}:{})}).end(/\bgzip\b/.test(req.headers['accept-encoding']||'')?value:gunzipSync(value))
+      if(type==='roads'||type==='walks')return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600',...(/\bgzip\b/.test(req.headers['accept-encoding']||'')?{'Content-Encoding':'gzip'}:{})}).end(/\bgzip\b/.test(req.headers['accept-encoding']||'')?value:gunzipSync(value))
       res.setHeader('Content-Type',(type==='photo'||type==='atlas')?'image/jpeg':'application/json')
       if((type==='photo'||type==='atlas'))res.setHeader('Cache-Control','public,max-age=86400')
       return res.end((type==='photo'||type==='atlas')?value:JSON.stringify(value))

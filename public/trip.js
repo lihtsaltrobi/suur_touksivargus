@@ -1,6 +1,6 @@
 // B904: pick a destination anywhere in Estonia and follow the way there on both maps.
 // The search is in trip-rules.js, the known places in spots.js, the hooks in city-trip.js.
-import {network,wayTo,follow,find,distanceText,steps,stepped,unpack} from './trip-rules.js'
+import {network,wayTo,walks,joined,follow,find,distanceText,steps,stepped,unpack} from './trip-rules.js'
 import {kinds,spots} from './spots.js'
 import {graph} from './taxi.js'
 
@@ -45,10 +45,11 @@ export function trips({w,town,plugins,toast,center}){
   let wide={ways:[]},asked=''
   function widen(at){
     const i=Math.round(at.x/300),j=Math.round(at.z/300)
-    if(Math.max(Math.abs(i-wide.i),Math.abs(j-wide.j))<2||asked===i+'/'+j)return
-    asked=i+'/'+j
-    fetch('/roads/'+asked).then(r=>r.ok?r.json():[]).then(list=>{
-      wide={i,j,ways:list.map(([width,one,...flat])=>({width,oneway:!!one,line:flat.flatMap((v,k)=>k%2?[]:[[v,flat[k+1]]])}))}
+    const layer=walking()?'walks':'roads',enough=wide.layer===layer||wide.layer==='walks'
+    if(enough&&Math.max(Math.abs(i-wide.i),Math.abs(j-wide.j))<2||asked===layer+'/'+i+'/'+j)return
+    asked=layer+'/'+i+'/'+j
+    fetch('/'+asked).then(r=>r.ok?r.json():[]).then(list=>{
+      wide={i,j,layer,ways:list.map(([width,one,...flat])=>({width,oneway:!!one,line:flat.flatMap((v,k)=>k%2?[]:[[v,flat[k+1]]])}))}
       if(!goal||w.taxi?.riding)return
       route();w.taxi?.set(goal.x,goal.z,center())
     }).catch(()=>{asked=''})
@@ -59,13 +60,20 @@ export function trips({w,town,plugins,toast,center}){
   function ways(){
     const parts=[...[...town.tiles.values()].map(t=>t.ways),wide.ways]
     if(made?.parts.length!==parts.length||parts.some((q,i)=>q!==made.parts[i]))made={parts,graph:graph(parts.flat())}
-    return made.graph
+    return made
   }
   const loaded=([x,z])=>!!town.current(x,z)?.ways.length||within([x,z])
-  const way=(from,to)=>wayTo({streets:ways(),net,loaded},{x:from.x,z:from.z},to)
+  const way=(from,to)=>wayTo({streets:ways().graph,net,loaded},{x:from.x,z:from.z},to)
+  // On foot the way is the shortest one: footpaths count and one-way streets do not.
+  const walking=()=>w.p.room==='city'&&!w.p.ride&&!w.p.seat
+  function walk(from,to){
+    const all=ways()
+    if(!all.foot){const open=walks(all.parts.flat());all.foot=joined(graph(open,.5));all.roads=graph(open)}
+    return wayTo({streets:all.foot,roads:all.roads,net,loaded,foot:true},{x:from.x,z:from.z},to)
+  }
   function route(){
-    const at=center();widen(at);planned={x:at.x,z:at.z};lost=0;track=null;ferry=partial=false
-    const r=way(at,goal)
+    const at=center();widen(at);planned={x:at.x,z:at.z,foot:walking()};lost=0;track=null;ferry=partial=false
+    const r=(planned.foot?walk:way)(at,goal)
     if(r?.wait)load()
     if(!r?.points){partial=true;return}
     ferry=r.ferry;track=follow(r.points)
@@ -212,7 +220,7 @@ export function trips({w,town,plugins,toast,center}){
     },
     load,choose,clear,tap,line,badges,country,way,loaded,
     // B948: an ordered taxi's ride is the line on the map, followed from where the taxi is.
-    show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z};lost=0;ferry=partial=false},
+    show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z,foot:walking()};lost=0;ferry=partial=false},
     status:()=>goal?'Sihtkoht · '+summary():'',
     open(){load();offer([]);input.value='';shown=null;mark_()},
     panel(){info.textContent=goal?summary():'Vali linn, koht või puuduta kaarti';remove.hidden=!goal},
@@ -225,7 +233,7 @@ export function trips({w,town,plugins,toast,center}){
       if(w.taxi?.riding)return
       if(gap(q,goal)<goal.reach&&speed<12)return clear('Kohal · '+goal.name)
       const moved=gap(q,planned)
-      if(lost>1.5&&moved>30||moved>250||partial&&net&&moved>60)route()
+      if(lost>1.5&&moved>30||moved>250||partial&&net&&moved>60||planned.foot!==walking())route()
     },
   }
   return api
