@@ -7,6 +7,7 @@ import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
 import {parody} from './parody.mjs'
 import {direct,traffic} from './oneway.mjs'
+import {throttle} from './log.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 export {E,N,project,inverse}
@@ -183,6 +184,32 @@ export async function get(url,timeout=9000){
 }
 const no=v=>!v||v==='no'
 export const passage=t=>!no(t.tunnel)||!no(t.covered)||!no(t.indoor)||+t.layer<0||t.location==='underground'
+// B1399: overpass-api.de refuses some hosts, so try mirrors in order; the last one that answered goes first.
+// kumi.systems is a name for private.coffee's server, so the third is a separate one (openstreetmap.fr).
+export const overpassHosts=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.openstreetmap.fr/api/interpreter']
+let lastGood=0
+const quietOverpass=throttle(60000)
+export async function overpass(q,tile,timeout=20000){
+  const order=[lastGood,...overpassHosts.keys()].filter((k,n,a)=>a.indexOf(k)===n),failed=[]
+  for(const k of order){
+    try{
+      const text=await (await get(overpassHosts[k]+'?data='+encodeURIComponent(q),timeout)).text()
+      // A broken mirror answers 200 with an XML page whose <strong>Error</strong> line says why.
+      let json;try{json=JSON.parse(text)}catch{throw Error(text.match(/Error<\/strong>:\s*([^<]*)/)?.[1].trim()||'not json')}
+      // A 200 with a remark and no elements is Overpass giving up (timeout, load), not an empty village.
+      if(!Array.isArray(json?.elements)||json.remark&&!json.elements.length)throw Error(json?.remark||'no elements')
+      if(failed.length)quietOverpass.hit('warn','overpass-fallback',{tile,endpoint:new URL(overpassHosts[k]).host,failed},'fallback '+failed.map(f=>f.endpoint))
+      lastGood=k
+      return json
+    }catch(e){
+      if(e?.message==='offline')throw e
+      failed.push({endpoint:new URL(overpassHosts[k]).host,reason:String(e?.cause?.code||e?.name==='TimeoutError'&&'timeout'||e?.message||e).slice(0,120)})
+    }
+  }
+  // One line for the whole miss, at most once a minute: a dead mirror must not flood the log.
+  quietOverpass.hit('warn','overpass-failed',{tile,failed})
+  return null
+}
 let queue=Promise.resolve(),pending=0
 function streets(i,j){
   const X=i*900,Z=j*900
@@ -194,7 +221,8 @@ function streets(i,j){
       const lon=corners.map(p=>p[0]),lat=corners.map(p=>p[1])
       const box=[Math.min(...lat),Math.min(...lon),Math.max(...lat),Math.max(...lon)].join(',')
       const q='[out:json][timeout:18];(way[highway]('+box+');way[building]('+box+'););out geom;'
-      const json=await (await get('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),24000)).json()
+      const json=await overpass(q,i+','+j)
+      if(!json)return null
       const ways=[],blocks=[]
       for(const {tags,geometry} of json.elements){
         if(!geometry?.length||!tags)continue
