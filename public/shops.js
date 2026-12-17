@@ -13,7 +13,7 @@ import {G,onPrompt,testApi,ask,p,w,stats,net,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
 
 // One purchase; true when it went through.
-function order(s,id){
+export function order(s,id){
   const r=buy(stats,s,id)
   if(r.ok){
     if(r.food)give(r.food)

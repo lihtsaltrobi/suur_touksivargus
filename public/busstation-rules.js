@@ -54,3 +54,9 @@ export function replaced(line){
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   return within(ground,(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2)
 }
+// The long front on Odra with the main door, and the glass wall of the long wing on the platform (yard) side.
+// B1407: shared by the house (busstation.js) and its waiting hall (busstation-hall-rules.js).
+export const front=walls(house).sort((a,b)=>b.l-a.l)[0]
+export const yard=w=>within(canopy,(w.x+w.u)/2+w.nx*1.2,(w.z+w.v)/2+w.nz*1.2)
+export const platform=walls(house).filter(yard).sort((a,b)=>b.l-a.l)[0]
+export const along=(w,s,o=0)=>[w.x+w.dx*s+w.nx*o,w.z+w.dz*s+w.nz*o]

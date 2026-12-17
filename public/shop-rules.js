@@ -9,6 +9,7 @@ import {weapons,grenade,buyWeapon,buyRounds,buyGrenade} from './weapons.js'
 import {maxArmour} from './pickup-rules.js'
 import {front as rita} from './rita-rules.js'
 import {front as puhvet} from './puhvet-rules.js'
+import {street} from './busstation-hall-rules.js'
 
 // B1067: Balti jaam's own frame: u along the tracks, v towards Toompuiestee.
 const jaam=frames.jaam,station=(u,v)=>{const [x,z]=world(jaam,u,v);return {x,z}}
@@ -130,6 +131,17 @@ export const shops=[
       {id:'saiake',name:'Kohupiimasaiake',price:2,heal:8,look:'roll'},
       {id:'kohv',name:'Masinakohv',price:2,boost:25,look:'cup'},
       {id:'kali',name:'Kali kraanist',price:2,boost:20,look:'glass'},
+    ]},
+  // B1407: the kiosk and café inside Tallinna bussijaam's waiting hall (busstation-hall.js serves it); no front in
+  // the street, so storefronts() leaves it out. x,z: the station's main door.
+  {id:'ootepaus',name:names.ootepaus,kind:'Bussijaama kiosk ja kohvik',address:'Tallinna bussijaam, ooteala',...street.at,a:0,room:false,inside:'busstation',
+    wall:0xf2b705,trim:0x1d3f8f,stripes:[0x1d3f8f,0xf2b705],bg:'#1d3f8f',fg:'#ffd21a',line:'Kohv kaasa ja buss ei lähe ilma sinuta.',
+    menu:[
+      {id:'pirukas',name:'Bussijaama pirukas',price:2,heal:12,look:'pasty'},
+      {id:'wrap',name:'Ootepausi wrap',price:5,heal:24,look:'sandwich'},
+      {id:'saiake',name:'Kaneelisaiake teele',price:2,heal:9,look:'roll'},
+      {id:'kohv',name:'Reisikohv',price:2,boost:30,look:'cup'},
+      {id:'limps',name:'Mullivesi',price:1,boost:12,look:'soda'},
     ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)

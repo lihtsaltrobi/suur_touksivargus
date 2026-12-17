@@ -54,7 +54,7 @@ function mark(g,s,top){
 // solid(x,z,w,d,h,a) and inside(b,x,z,r) from city.js; pushes into t.solids only for what the shop builds itself.
 export function storefronts(t,solid,inside){
   for(const s of shops){
-    if(!owns(t.x,t.z,s.x,s.z))continue
+    if(s.inside||!owns(t.x,t.z,s.x,s.z))continue
     // B1402, B1403: a shop in a house of its own, built whole (rita-art.js, puhvet-art.js).
     if(s.house){fronts[s.id]=houses[s.house][0](t,solid);continue}
     // A mapped building at the address gets the front on its nearest outer wall.

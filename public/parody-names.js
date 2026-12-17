@@ -11,7 +11,7 @@ export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Van:'Pakipunn',SUV:'P�
   Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',Dozer:'Mullamutt D6'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
-  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h'}
+  kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus'}
 // Spare names for the next shops, so new ones stay in the same voice.
 export const spare=['Sprotisahver','Tõuksitankla','Kilukarbi Kohvik']
 // B903: pension sellers on the street; made-up funds, no real fund or bank.

@@ -13,7 +13,7 @@ import {spot} from '../public/busker-rules.js'
 import {stands} from '../public/shop-looks.js'
 
 test('businesses with menus that make sense',()=>{
-  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma','kunn','putka','kringel','raim','soorik','rita','puhvet'])
+  assert.deepEqual(shops.map(s=>s.id),['kribu','purks','part','alma','kunn','putka','kringel','raim','soorik','rita','puhvet','ootepaus'])
   for(const s of shops){
     assert.ok(s.menu.length>=3&&new Set(s.menu.map(i=>i.id)).size===s.menu.length,s.name)
     for(const i of s.menu){

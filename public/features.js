@@ -82,6 +82,7 @@ import './rooftops.js' // B1026
 import './busker.js' // B1080
 import './away.js' // B1081
 import './busstation.js' // B1083
+import './busstation-hall.js' // B1407
 import './petting.js' // B1082
 import './uphill.js' // B1071
 import './lamps.js' // B1225

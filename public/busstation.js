@@ -5,7 +5,8 @@
 // columns, orange benches, hanging screens and the orange numbered bay posts. Built while its tiles
 // are loaded; the generic block on the lot gives way to it (city.js, replaced()).
 import {T,box,group,sign,batch,dispose} from './art.js'
-import {house,canopy,ground,bays,coachBay,top,eaves,walls,within} from './busstation-rules.js'
+import {house,canopy,ground,bays,coachBay,top,eaves,walls,within,front,yard,platform,along} from './busstation-rules.js'
+import {gates} from './busstation-hall-rules.js'
 import {post,slab,setExtras,toWorld} from './props-rules.js'
 import {seat,setBenches} from './bench-rules.js'
 import {departuresAt} from './transit.js'
@@ -19,12 +20,8 @@ const box2={minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:
 const keys=[...new Set([[box2.minX,box2.minZ],[box2.maxX,box2.minZ],[box2.minX,box2.maxZ],[box2.maxX,box2.maxZ]].map(([x,z])=>Math.round(x/300)+','+Math.round(z/300)))]
 // No street trees, benches or parked scooters on the station ground.
 for(let x=box2.minX;x<box2.maxX+8;x+=13)for(let z=box2.minZ;z<box2.maxZ+8;z+=13)if(within(ground,x,z))clearings.push([x,z,10])
-const front=walls(house).sort((a,b)=>b.l-a.l)[0] // the long front on Odra
-const yard=w=>within(canopy,(w.x+w.u)/2+w.nx*1.2,(w.z+w.v)/2+w.nz*1.2)
-const along=(w,s,o=0)=>[w.x+w.dx*s+w.nx*o,w.z+w.dz*s+w.nz*o]
 // The door: 9 m in from the front's east end; the canopy over it reaches 5.5 m out.
 // The platform along the glass of the long wing, and a clear walk along it between the benches and columns.
-const platform=walls(house).filter(yard).sort((a,b)=>b.l-a.l)[0]
 const aisle=[along(platform,4,4.2),along(platform,platform.l-4,4.2)]
 const door={s:front.l-9,x:along(front,front.l-9)[0],z:along(front,front.l-9)[1]}
 
@@ -241,12 +238,20 @@ function build(y){
   for(const w of walls(house).filter(yard))for(let s=6;s<w.l-4;s+=11){
     const [x,z]=along(w,s,1.6);if(within(canopy,x,z))bench(g,x,z,Math.atan2(w.nx,w.nz),Math.max(y+.1,town.height(x,z)),extras,seats)
   }
+  // B1407: the glass doors into the waiting hall, an orange header over each (busstation-hall.js).
+  for(const q of gates){
+    const [x,z]=along(platform,q.s,.2),d=group(g,x,y,z,Math.atan2(platform.nx,platform.nz))
+    box(d,frame,0,3.05,.05,2.6,.3,.2);for(const k of [-1,1])box(d,0xbcd6e2,k*.55,1.4,.06,1.04,2.7,.03)
+    sign(d,'OOTESAAL · KASSA',0,3.05,.16,2.4,.26,'#f2601b','#ffffff')
+  }
   const at=board(g,y,extras)
   batch(g)
   solids.push(lineSolid(house,y+top),lineSolid(canopy,y+eaves+.5,y+eaves),lineSolid(canopy,y+.15))
   return {g,solids,extras,seats,screens,board:at,y}
 }
 let built=null
+// B1407: the level the house stands on, for the hall's doors (busstation-hall.js).
+export const station={y:null}
 function stamp(){
   let s=''
   for(const k of keys){const t=town.tiles.get(k);if(!t?.built)return null;s+=t.built+'|'}
@@ -260,11 +265,11 @@ onFrame(488,()=>{
     if(!t.solids.includes(built.solids[0]))t.solids.push(...built.solids)
     return
   }
-  if(built){dispose(built.g);setExtras('busstation',[]);setBenches('busstation',[]);built=null}
+  if(built){dispose(built.g);setExtras('busstation',[]);setBenches('busstation',[]);built=null;station.y=null}
   if(!s)return
   // Level on the lowest ground under the house, so nothing floats; walls and plates reach below.
   const y=Math.min(...[...house,...canopy].map(([x,z])=>town.height(x,z)))
-  built={stamp:s,...build(y)}
+  built={stamp:s,...build(y)};station.y=y
   town.tiles.get(keys[0]).solids.push(...built.solids)
   setExtras('busstation',built.extras);setBenches('busstation',built.seats)
   drawn=''
