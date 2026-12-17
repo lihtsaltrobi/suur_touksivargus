@@ -1,0 +1,103 @@
+import test from 'node:test'
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {roadDefaults,lift,railLift} from '../server/road-defaults.mjs'
+import {archiveWays,tracksAt,measuredLines} from '../server/geo.mjs'
+import {prepare,abutment,nearest} from '../public/grades.js'
+import {terrain,road,deck,datum} from '../public/streets.js'
+
+// A flat tile at 8 m away from the office: a road along z = 0 on a 30 m bridge over x 585…615, and a street
+// along x = 600 under it.
+const flat=()=>Array(289).fill(8)
+const approachW=[[300,0],[585,0]],bridgeW=[[585,0],[615,0]],approachE=[[615,0],[900,0]],under=[[600,-300],[600,300]]
+const ways=()=>[{line:approachW,width:7},{line:bridgeW,width:7,bridge:true},{line:approachE,width:7},{line:under,width:7}]
+const y=h=>h-datum,near=(a,b,eps=1e-6)=>Math.abs(a-b)<eps
+const at=(o={})=>roadDefaults({ways:(i,j)=>i===2&&j===0?(o.ways||ways)():[],grid:async()=>flat(),...o})
+
+test('a road bridge over a street gets a deck 5.5 m over it, ramps on both sides and the street kept down',async()=>{
+  const lines=await at()(2,0),kinds=lines.map(g=>g.kind).sort()
+  assert.deepEqual(kinds,['deck','ground','ground','road'])
+  const top=lines.find(g=>g.kind==='deck')
+  assert.equal(top.line[0][2],8+lift)
+  assert.deepEqual(top.line.map(p=>p[0]),[577,585,615,623],'the deck runs on 8 m over each abutment')
+  assert.ok(lines.every(g=>g.default&&g.id===top.id))
+  const t={x:600,z:0,grid:flat(),grades:prepare(lines,datum),ways:ways()},[w,b,e,u]=t.ways
+  assert.ok(near(deck(t,600,0,b),y(13.5)),'the bridge way on the deck')
+  assert.ok(near(road(t,600,0),y(8)),'the street under it at its ground')
+  assert.ok(deck(t,600,0,b)-(road(t,600,0)??terrain(t,600,0))>=4.5)
+  assert.equal(deck(t,600,-6,u),null,'the street does not ride the deck')
+  assert.ok(near(deck(t,580,0,w),y(13.5)),'the approach rides the deck over the abutment')
+  assert.equal(abutment(t.grades,u,600,-6),null)
+  assert.ok(near(terrain(t,580,0),y(13.5),.01),'the ramp holds the deck height past the abutment')
+  assert.ok(terrain(t,540,0)<y(13.5)&&terrain(t,540,0)>y(8),'half way down the ramp')
+  assert.ok(near(terrain(t,480,0),y(8)),'the ramp meets the ground')
+  assert.ok(near(terrain(t,600,-30),y(8)-.15,.01),'the street keeps to the ground away from the bridge')
+  // No step where the approach leaves the deck for the ramp, nor along the street under it.
+  for(let x=520;x<585;x+=.25)assert.ok(Math.abs((deck(t,x+.25,0,w)??terrain(t,x+.25,0))-(deck(t,x,0,w)??terrain(t,x,0)))<.3,'step at '+x)
+  for(let z=-40;z<40;z+=.25)assert.ok(Math.abs((road(t,600,z+.25)??terrain(t,600,z+.25))-(road(t,600,z)??terrain(t,600,z)))<.3,'step under at '+z)
+})
+
+test('a measured crossing wins, a bridge over nothing gets no default, an unknown ground is asked again',async()=>{
+  assert.deepEqual(await at({measured:[{kind:'deck',width:10,line:[[600,-5,20],[600,5,20]]}]})(2,0),[])
+  assert.deepEqual(await at({ways:()=>ways().slice(0,3)})(2,0),[],'over water')
+  let known=false
+  const later=at({grid:async()=>known?flat():null})
+  assert.deepEqual(await later(2,0),[])
+  known=true
+  assert.equal((await later(2,0)).length,4)
+  assert.deepEqual(await at()(5,0),[],'out of reach')
+})
+
+test('a deck clears a railway by 6.5 m, high abutments need no default',async()=>{
+  const rail=await at({ways:()=>ways().slice(0,3),rails:(i,j)=>i===2&&j===0?[under]:[]})(2,0)
+  assert.equal(rail.find(g=>g.kind==='deck').line[0][2],8+railLift)
+  // A bridge over a cutting: the model stands 15 m at the abutments and 8 m along the street.
+  const cutting=flat().map((h,k)=>k%17===8?h:15)
+  assert.deepEqual(await at({grid:async()=>cutting})(2,0),[])
+})
+
+// B1425: the crossings in the ring road and East Tallinn groups the rule fixes, on a flat ground (the real one comes
+// from the elevation service): each gets a default deck over a cut through it, 4.5 m or more above.
+const fixed={ring:[[8662,9555],[8411,9245],[-12109,13711],[-2662,13911],[7974,8703],[6286,6617],[13433,16349],[11556,13812],[13482,16328],
+  [9009,8838],[10036,7260],[1894,12977],[-5128,13745],[5223,11318],[-5666,13812],[2053,8992]],
+  east:[[10594,1328],[10398,3353],[6103,1820],[13868,-1970],[13975,-2043],[16783,-1728],[5250,1137],[14002,-1542],[15571,-6929],
+  [13536,-5165],[13606,-5107],[13172,-5420],[15398,-6896],[15659,-6899],[14130,-2148],[9877,-653],[9787,-617]]}
+const segs=(a,b)=>{
+  const out=[]
+  for(let i=1;i<a.length;i++)for(let j=1;j<b.length;j++){
+    const [p,q]=[a[i-1],a[i]],[r,s]=[b[j-1],b[j]],den=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0])
+    if(!den)continue
+    const t=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/den,u=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/den
+    if(t>=0&&t<=1&&u>=0&&u<=1)out.push([p[2]+(q[2]-p[2])*t,r[2]+(s[2]-r[2])*u])
+  }
+  return out
+}
+test('the ring road and East Tallinn bridges get default decks that clear the roads under them',async()=>{
+  const lookup=roadDefaults({ways:archiveWays,rails:tracksAt,grid:async()=>flat(),measured:measuredLines})
+  for(const [group,sites] of Object.entries(fixed))for(const [x,z] of sites){
+    const lines=await lookup(Math.round(x/300),Math.round(z/300))
+    const decks=lines.filter(g=>g.kind==='deck'&&nearest(g.line,x,z).d<60),cuts=lines.filter(g=>g.kind==='road')
+    const over=decks.flatMap(d=>cuts.flatMap(c=>segs(d.line,c.line)))
+    assert.ok(over.length,group+' '+x+','+z+' has a deck over a cut')
+    for(const [a,b] of over)assert.ok(a-b>=4.5,group+' '+x+','+z+' clearance '+(a-b))
+  }
+})
+
+test('the measured crossings keep their lines and get no default deck',async()=>{
+  const lookup=roadDefaults({ways:archiveWays,rails:tracksAt,grid:async()=>flat(),measured:measuredLines})
+  for(const [x,z] of [[-211,3946],[446,2093],[-6844,11196],[-8902,14039],[3642,342],[5187,-159],[7512,-512],[2944,1577],[-4993,1772]]){
+    const lines=await lookup(Math.round(x/300),Math.round(z/300))
+    assert.ok(!lines.some(g=>g.kind==='deck'&&nearest(g.line,x,z).d<40),'measured '+x+','+z)
+  }
+})
+
+// B1425: the crossings the rule cannot see (an OSM tunnel under a road with no bridge, a 4 m way under a viaduct),
+// measured from LiDAR: each deck at least 4.5 m over the road under it.
+test('the measured B1425 underpasses clear the roads under them',()=>{
+  const {fixes}=JSON.parse(readFileSync(new URL('../server/grades.json',import.meta.url)))
+  for(const id of ['kanama-ring-underpass','lagedi-venekula-underpass','kadaka-kitsaroopa-viaduct']){
+    const f=fixes.find(f=>f.id===id),roads=f.lines.filter(g=>g.kind==='road'),over=f.lines.filter(g=>g.kind==='deck').flatMap(d=>roads.flatMap(r=>segs(d.line,r.line)))
+    assert.ok(over.length,id+' crosses')
+    for(const [a,b] of over)assert.ok(a-b>=4.5,id+' clearance '+(a-b).toFixed(2))
+  }
+})

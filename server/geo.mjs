@@ -10,6 +10,7 @@ import {direct,traffic} from './oneway.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
+import {roadDefaults} from './road-defaults.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
@@ -113,6 +114,9 @@ for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(p
 const measured=[...new Set([...grades.values()].flat())].filter(g=>g.kind==='rail')
 export const railDefaults=candidates(rails,measured,project)
 const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>null))
+// B1425: default decks, ramps and cuts at OSM road bridges over roads and rails that grades.json does not measure.
+export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())]
+const bridgesAt=roadDefaults({ways:archiveWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines})
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
@@ -214,6 +218,11 @@ export async function* archiveTiles(){
     const [i,j]=key.split(',').map(Number),entry=archived(i,j)
     if(entry)yield [i,j,await cityTile(...entry)]
   }
+}
+// B1425: the archived ways of a tile, each cut at the tile's edge as packed, or [] (road-defaults.mjs).
+export async function archiveWays(i,j){
+  const entry=archived(i,j)
+  return entry?(await cityTile(...entry)).ways:[]
 }
 // Which bundled dataset a /tile comes from (debug inspector).
 export function tileOrigin(i,j){
@@ -347,7 +356,7 @@ export async function data(type,i,j){
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
-    const graded=[...grades.get(i+','+j)||[],...await defaultsAt(i,j)]
+    const graded=[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j)]
     if(graded.length)tile.grades=graded
     tile.fuel=pumps.get(i+','+j)||[]
     tile.trams=trams.get(i+','+j)||[]

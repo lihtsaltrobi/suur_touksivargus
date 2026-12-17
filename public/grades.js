@@ -10,6 +10,8 @@
 // Side slopes of a cut or an embankment are 1:1 and reach at most 8 m out. Under a road the ground lies just
 // below it and stays level one ground cell (city.js, 3.1 m) past the corridor, so no slope pokes through.
 const fall=8,slope=1,sink=.15,shoulder=4.5
+// B1425: a default cut under a short bridge has a narrower shoulder, so the abutment road keeps its height.
+const edge=g=>g.shoulder??shoulder
 
 // Game heights and the length along each line, once per tile.
 export function prepare(grades,datum){
@@ -51,9 +53,9 @@ export function surface(grades,kind,x,z,base,ground=base){
   for(const g of grades){
     if(g.kind!==kind)continue
     if(kind==='rail'){const p=level(g,x,z,base,g.half);if(p&&(y===null||p.h>y))y=p.h;continue}
-    const p=level(g,x,z,base,g.half+shoulder)
+    const p=level(g,x,z,base,g.half+edge(g))
     if(!p)continue
-    const w=Math.min(1,(g.half+shoulder-p.d)/shoulder)
+    const w=Math.min(1,(g.half+edge(g)-p.d)/edge(g))
     sum+=w*p.h;weight+=w
   }
   return kind==='rail'||!weight?y:ground+(sum/weight-ground)*Math.min(1,weight)
@@ -72,8 +74,8 @@ export function shape(grades,x,z,base){
     if(g.kind==='ground')bank=Math.max(bank,h)
   }
   for(const g of grades)if(g.kind==='road'){
-    const p=level(g,x,z,base,g.half+shoulder+fall)
-    if(p)y=Math.min(y,Math.max(p.h-sink*p.w+Math.max(0,p.d-g.half-shoulder)*slope,p.d>g.half+shoulder?bank:-Infinity))
+    const p=level(g,x,z,base,g.half+edge(g)+fall)
+    if(p)y=Math.min(y,Math.max(p.h-sink*p.w+Math.max(0,p.d-g.half-edge(g))*slope,p.d>g.half+edge(g)?bank:-Infinity))
   }
   return y
 }
@@ -81,7 +83,7 @@ export function shape(grades,x,z,base){
 // Whether a point lies within reach of a line's corridor and side slopes, plus r: there the ground
 // bends between the elevation model's samples, so what lies on it is cut finer.
 export function graded(grades,x,z,r=0){
-  return grades.some(g=>{const p=nearest(g.line,x,z);return p&&p.d<g.half+shoulder+fall+r})
+  return grades.some(g=>{const p=nearest(g.line,x,z);return p&&p.d<g.half+edge(g)+fall+r})
 }
 
 // The deck of each rail bridge: its two ends, track bed height, and width.
@@ -104,6 +106,31 @@ export function decks(grades,x,z,base){
 // it would grow through the deck or out of a ramp wall.
 export function underDeck(grades,x,z,r=1){
   return grades.some(g=>g.kind==='deck'&&nearest(g.line,x,z)?.d<=g.half+r)
+}
+// B1425: a deck's abut [start, end]: the metres at each end where a way heading along it rides it though the way
+// runs on past the line. A default deck runs 8 m on over each abutment, which the ground mesh cannot draw as a
+// wall next to the road under it; a measured one over an underpass the OSM ways are not split at. A way
+// crossing under it does not ride.
+const heading=(line,x,z)=>{
+  let best=null
+  for(let i=1;i<line.length;i++){
+    const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
+    if(len2<1e-4)continue
+    const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)),d=Math.hypot(x-ax-dx*f,z-az-dz*f),l=Math.sqrt(len2)
+    if(!best||d<best.d)best={d,u:dx/l,v:dz/l}
+  }
+  return best
+}
+export function abutment(grades,way,x,z){
+  for(const g of grades){
+    if(g.kind!=='deck'||!g.abut)continue
+    const p=nearest(g.line,x,z)
+    // Kerbs and pavements too, a few metres out.
+    if(!p||p.d>g.half+3||p.s<.01||p.s>g.length-.01||p.s>g.abut[0]+.5&&p.s<g.length-g.abut[1]-.5)continue // not past its ends, the bridge ends too
+    const a=heading(g.line,x,z),b=heading(way.line,x,z)
+    if(b&&b.d<g.half+3&&Math.abs(a.u*b.u+a.v*b.v)>.7)return g
+  }
+  return null
 }
 // The deck line a way rides on: every point of the way within its corridor and every piece of it
 // along the line, so a road crossing under it or running beside it at the ground stays down.

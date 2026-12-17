@@ -1,7 +1,7 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
-import {surface,shape,graded,carrier,deckLevel,decks,nearest} from './grades.js'
+import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest} from './grades.js'
 import {look,pattern} from './road-surface.js'
 
 const step=300/16,coarse=step
@@ -58,7 +58,7 @@ function span({line,width},tile,x,z){
 }
 // B1421: a way along a measured deck (grades.js) takes its height, bridge or ramp alike.
 const measured=(tile,way,x,z)=>{
-  const g=tile.grid&&tile.grades?.length?carrier(tile.grades,way):null
+  const g=tile.grid&&tile.grades?.length?carrier(tile.grades,way)??abutment(tile.grades,way,x,z):null
   return g?deckLevel(g,x,z,model(tile,x,z),Infinity):undefined // its kerbs and pavements too
 }
 // An OSM bridge's own level deck, unless it rides a measured deck: overhead() has that one, within its corridor.
