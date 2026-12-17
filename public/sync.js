@@ -88,6 +88,14 @@ export function syncActors(dt){
       o.body.userData.animate(G.elapsed,q.moving,q.ride,q.carry)
       if(!w.game&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving)
       else if(!q.ride){o.body.position.y=0;o.body.rotation.x=0}
+      if(q.bench&&!q.ride&&!q.moving&&!q.swimming){
+        const {legs,shins,arms}=o.body.userData.joints
+        o.body.position.y=-.73
+        for(const i of [0,1]){
+          legs[i].rotation.x=1.53;shins[i].rotation.x=-1.52
+          arms[i].rotation.x=.5
+        }
+      }
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
       buckler(o.body,q.act?.k==='block'&&!q.ride)
       // A room may pose its characters after the walk cycle, as Triinu baar does for dancing.

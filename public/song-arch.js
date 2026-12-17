@@ -63,8 +63,32 @@ export const flame=g=>{const f=group(g,-45,43,4);orb(f,0xff8a1f,0,.6,0,2.4,3,2.4
 // Both tiles under the arch keep its ground clear; the one under its centre draws it.
 let top
 export const level=()=>top
+// Tangents to concentric rows, split into four blocks by radial aisles.
+export const benches=[]
+for(let row=0;row<11;row++)for(const side of [-1,1])for(let n=0;n<6;n++){
+  const radius=60+row*2.35+(row>=5?2.4:0)
+  const angle=side*(.077+n*.071+(n>=3?.048:0))
+  const q=place.world(Math.sin(angle)*radius,Math.cos(angle)*radius-26)
+  benches.push({...q,a:place.a+angle,w:radius*.071-.36,row})
+}
+function audience(t,solid){
+  for(const b of benches){
+    if(!owns(t.x,t.z,b.x,b.z))continue
+    const h=t.height(b.x,b.z),g=group(t.g,b.x,h,b.z,b.a)
+    const shade=[0xc98443,0xe2a85c,0xcf884f][b.row%3]
+    for(const z of [-.2,0,.2])box(g,shade,0,.46,z,b.w,.09,.18)
+    for(const s of [-1,1]){
+      box(g,0x293d49,b.w*.38*s,.14,0,.12,.58,.45)
+      box(g,0x364956,b.w*.38*s,.39,0,.17,.08,.61)
+    }
+    box(g,0x344653,0,.29,0,b.w*.81,.12,.1)
+    t.keep.push([b.x,b.z,b.w/2+.5])
+    t.solids.push(solid(b.x,b.z,b.w,.58,h+.505,b.a))
+  }
+}
 export function songArch(t,solid){
   if(Math.abs(t.x-place.x)>260||Math.abs(t.z-place.z)>260)return
+  audience(t,solid)
   for(let x=-40;x<=40;x+=8)for(let z=-16;z<=24;z+=8){const q=place.world(x,z);if(owns(t.x,t.z,q.x,q.z))t.keep.push([q.x,q.z,6.5])}
   const foot=place.world(-45,4);if(owns(t.x,t.z,foot.x,foot.z))t.keep.push([foot.x,foot.z,4])
   if(!owns(t.x,t.z,place.x,place.z))return
