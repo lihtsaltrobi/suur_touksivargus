@@ -8,8 +8,10 @@ import {zoomed} from './aim.js'
 import {weather} from './weather.js'
 import {daylightAt,sunWay} from './clock.js'
 import * as sound from './sound.js'
-import {G,onFrame,p,w,net,scene,camera,copter,floor,roof} from './game.js'
+import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow} from './weapons-play.js'
+import {aboard} from './input.js'
+import {wrap,settle,blend} from './ride-look.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
@@ -44,6 +46,8 @@ export function lights(){
 }
 // Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
 let shoulder=.135
+// B943: the last passenger view, which the walking camera eases out of after the ride.
+const rode={on:false,yaw:0,d:0,h:0,e:0}
 export const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
 export const dayFog=new T.Color(0xceebf6),twilightFog=new T.Color(0xd69591)
 export const twilightSun=new T.Color(0xffad74)
@@ -75,8 +79,11 @@ export function view(minutes,dt){
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
   sun.target.position.set(eye.x,low,eye.z);const way=sunWay(minutes);sun.position.set(eye.x+83*way.x,low+83*way.y,eye.z+83*way.z)
-  const kind=p.ride||p.seat?.type
-  const yaw=p.a+(kind?G.vehicleLook:0)
+  const kind=p.ride||p.seat?.type,riding=aboard()
+  // B943: out of the ride the player faces where they looked, so the camera stays put behind them.
+  if(rode.on&&!riding&&!p.ride){p.a=rode.yaw;G.vehicleLook=0;rode.e=1}
+  rode.on=riding;rode.e=riding?0:settle(rode.e,dt)
+  const yaw=p.a+(kind||riding?G.vehicleLook:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   G.zoom+=((aiming()?1:0)-G.zoom)*(1-Math.exp(-dt*12))
   if(G.zoom<.001)G.zoom=0
@@ -84,7 +91,9 @@ export function view(minutes,dt){
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7:3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
-  const height=p.y+(G.passenger?3.6:enclosed(kind)?1.65:1.63)
+  let height=p.y+(G.passenger?3.6:enclosed(kind)?1.65:1.63)
+  if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-p.y}
+  else if(rode.e){d=blend(d,rode.d,rode.e);height=blend(height,p.y+rode.h,rode.e)}
   // On foot the character stands on the left third and the crosshair stays clear.
   // A wall on the right holds the camera in at once. It eases back out.
   const full=G.passenger||enclosed(kind)?0:kind?.135:frameShoulder(camera.fov,camera.aspect)
@@ -95,6 +104,8 @@ export function view(minutes,dt){
     if(G.walls.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16)&&roof(b,p.x+vx*u,p.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
   }
   let y=Math.max(p.y+.44,height+d*Math.tan(G.pitch))
+  // A passenger looking up from a hillside street keeps the camera above the ground.
+  if(riding)y=Math.max(y,floor(p.x+vx*d,p.z+vz*d)+.5)
   const top=!w.game&&ceiling(p.y)
   if(top&&inside(solid(0,0,14,36,0,-Math.PI/4),p.x+vx*d,p.z+vz*d))y=Math.min(y,top.eye)
   camera.position.set(p.x+vx*d,y,p.z+vz*d)
@@ -113,5 +124,7 @@ export function view(minutes,dt){
   drawCross()
   actors.get('me').visible=d>1.03&&!G.passenger
 }
-onFrame(110,dt=>{if(!G.bino)G.vehicleLook*=Math.exp(-dt*3)})
+onFrame(110,dt=>{if(!G.bino&&!aboard())G.vehicleLook*=Math.exp(-dt*3)})
 onFrame(500,dt=>view(G.minutes,dt))
+testApi({rideLook:{get look(){return G.vehicleLook},get aboard(){return aboard()},get passenger(){return G.passenger},
+  board(v){G.passenger=v;v.rider=true;v.boarded=v.next},alight(){if(G.passenger)G.passenger.rider=false;G.passenger=null}}})

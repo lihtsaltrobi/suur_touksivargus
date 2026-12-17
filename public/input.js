@@ -3,6 +3,7 @@ import {T} from './art.js'
 import {zoomed} from './aim.js'
 import {roundsOf,cycle} from './weapons.js'
 import {touchControls} from './touch.js'
+import {turn} from './ride-look.js'
 import {G,onSetup,onFrame,onUi,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {highest,armed,gun,shoot} from './weapons-play.js'
 import {attack,blow} from './melee.js'
@@ -31,10 +32,12 @@ export function look(dx,dy){
   const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow
   if(G.bino){dx*=.2;dy*=.2} // B889: a steady hand through the binoculars
-  if(p.ride||p.seat||G.heli||G.boat)G.vehicleLook=T.MathUtils.clamp(G.vehicleLook-dx*.005,-2.8,2.8)
+  // B943: a passenger (bus, tram, taxi, a friend's car) orbits the whole way round.
+  if(p.ride||p.seat||G.heli||G.boat||G.passenger)G.vehicleLook=turn(G.vehicleLook,-dx*.005,aboard())
   else p.a-=dx*.005
   G.pitch=T.MathUtils.clamp(G.pitch+dy*.004,highest(),.84)
 }
+export const aboard=()=>!!(G.passenger||cab.riding||p.seat)
 export function useDrag(){
   fallback=true
   updateHint()
