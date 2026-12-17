@@ -19,6 +19,8 @@ import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,a
 import {fuelBlast} from './weapons-play.js'
 import {knock} from './things.js'
 import {hulls,firm} from './thing-rules.js'
+import {wetness,hold} from './grip-rules.js'
+import {now as today} from './season.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol} from './police-play.js'
 import {releaseMouse} from './pointer.js'
 import {workshop} from './jobs.js'
@@ -163,6 +165,16 @@ function use(metres){
   if(before>LOW&&p.charge<=LOW)toast('Tõuksi aku on tühjenemas · '+label(p.charge))
   if(before>0&&p.charge<=0)toast('Tõuksi aku on tühi · tõuka jalaga või jäta laadima')
 }
+// B1146: the road is as wet as the shared weather has made it. The driver is told once when it gets slippery.
+let wet=0,wetAt=-9,warned=false
+export function wetHold(){
+  if(Math.abs(G.elapsed-wetAt)>.5){
+    wetAt=G.elapsed;wet=wetness(net.now()/1000,today.season)
+    if(wet>.7&&!warned&&enclosed(p.ride)&&p.speed>8){warned=true;toast('Tee on libe · pidurda varem')}
+    if(wet<.4)warned=false
+  }
+  return hold(wet)
+}
 export function ride(dt,forward,steer,brake){
   const traffic=[],walkers=[]
   for(const t of town.tiles.values()){
@@ -183,10 +195,10 @@ export function ride(dt,forward,steer,brake){
     else if(!q.ride&&!q.heli&&!p.chill&&!q.chill&&!seatOf(q)&&!(q.dead>0)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
-  const oldX=p.x,oldZ=p.z
+  const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)
   const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,G.rides.concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
-    steer,brake,grade,surface:w.game||!enclosed(p.ride)||town.onRoad(p.x,p.z)?1:vehicles[p.ride].offRoad||offRoad,walkers:G.elapsed>=nextReport?walkers:[],
+    steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game||!road?1:wetHold(),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     onContact({id,x,y,z,officer,mirror},hit){
       trip?.contact()

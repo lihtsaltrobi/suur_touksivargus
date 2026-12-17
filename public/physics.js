@@ -27,7 +27,7 @@ export function sweepWalls(p,walls,travel,length,r){
 // Sample the turn as well as the translation, including the rear overhang.
 export function drive(p,throttle,dt,walls,nearby,options={}){
   const {r,length}=vehicles[p.ride]
-  const turn=controls(p,throttle,options.steer||0,options.brake,dt,options.grade,options.surface)
+  const turn=controls(p,throttle,options.steer||0,options.brake,dt,options.grade,options.surface,options.hold)
   // Cars report the path they slid along this frame (forward and sideways
   // from the heading they started with); two-wheelers go along the nose.
   const [X,Y]=p.move||[p.speed*dt,0]

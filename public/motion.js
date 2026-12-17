@@ -64,10 +64,10 @@ export const step=1/120
 // p.speed stays the forward speed along the nose; p.side is the sideways speed
 // (positive towards increasing heading), p.yaw the yaw rate, p.drift how far
 // the rear axle slides out, p.skid how hard the tyres are sliding (0 to 1).
-function car(p,throttle,steer,brake,dt,grade,surface){
+function car(p,throttle,steer,brake,dt,grade,surface,hold){
   const spec=vehicles[p.ride],m=spec.mass,L=spec.wheelbase
   const a=L*(1-spec.front),b=L*spec.front,Iz=m*a*b*1.1
-  const mu=spec.grip*(.3+.7*surface)
+  const mu=spec.grip*(.3+.7*surface)*hold
   // B872: flat tyres cut speed and power, drag, and grip on their corner.
   const flat=tyreEffect(p.tyres||0),muF=mu*(flat.grip[0]+flat.grip[1])/2,muR=mu*(flat.grip[2]+flat.grip[3])/2
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface*flat.speed
@@ -204,14 +204,15 @@ function car(p,throttle,steer,brake,dt,grade,surface){
   return turn
 }
 
-export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
+// hold: the share of the dry grip that a wet road leaves (grip-rules.js, B1146).
+export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   const spec=vehicles[p.ride]
-  if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface)
+  if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface,hold)
   let v=p.speed||0
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface*(p.power??1) // B1028: an empty scooter crawls
   const braking=brake||throttle*v<0
   if(braking||!throttle){
-    const drag=(braking?spec.brake||10:1.1+.003*v*v)*(2-surface)
+    const drag=(braking?(spec.brake||10)*hold:1.1+.003*v*v)*(2-surface)
     v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*drag)
   }else{
     v+=held(1,p.steer,Math.abs(v),true,0)*throttle*spec.accel*(p.turbo?1.35:1)*surface*dt*(1-.48*Math.abs(v)/limit)
@@ -224,7 +225,7 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1){
   p.side=p.yaw=p.drift=0;p.move=null
   // Kinematic bicycle: yaw rate = v tan(delta) / wheelbase, capped by grip below.
   const yaw=p.speed*Math.tan(p.steer*lockAngle(spec))/spec.wheelbase
-  const grip=8/Math.max(1,Math.abs(p.speed))
+  const grip=8*hold/Math.max(1,Math.abs(p.speed))
   if(p.ride==='Moto'){
     // Bank into the turn, then derive curvature from the lateral acceleration.
     const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)
