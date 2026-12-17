@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
-import {animalKind,animal,kinds,flee,perch,scare,flightTime} from '../public/animals.js'
+import {breeds,moods} from '../public/pet-rules.js'
+import {animalKind,animal,kinds,flee,perch,scare,flightTime,pigeon} from '../public/animals.js'
 
 test('the seed cycles through every kind of animal',()=>{
   const seen=new Set()
@@ -15,6 +16,32 @@ test('every animal builds, stands on its legs and animates',()=>{
     assert.ok(o.children.length>=6,kind+' has too few parts')
     o.userData.animate(1.2)
     assert.ok(o.position.y>=0)
+  }
+})
+
+test('street animals share geometry and pets keep their ear and tail pivots',()=>{
+  const root=new T.Group()
+  assert.equal(pigeon(root).children[0].geometry,pigeon(root).children[0].geometry)
+  for(const kind of ['cat','dog']){
+    const a=animal(root,kind,0),b=animal(root,kind,3)
+    const meshes=g=>{const out=[];g.traverse(m=>{if(m.isMesh)out.push(m.geometry)});return out}
+    const one=meshes(a),two=meshes(b)
+    assert.equal(one.length,6)
+    one.forEach((g,i)=>assert.equal(g,two[i]))
+    for(const breed of breeds[kind]){
+      const pet=animal(root,kind,0,breed,moods.kartlik)
+      assert.equal(pet.userData.ears.length,2)
+      for(const pivot of [...pet.userData.ears,pet.userData.tail]){
+        assert.equal(pivot.parent,pet)
+        assert.ok(pivot.children.length)
+        pivot.rotation.x=.4
+      }
+      pet.userData.ground=7
+      pet.userData.animate(.9)
+      assert.ok(pet.position.y>=7&&pet.position.y<7.1)
+      assert.equal(pet.userData.tail.rotation.x,.4)
+      assert.equal(pet.scale.z,breed.size*(breed.long||1))
+    }
   }
 })
 

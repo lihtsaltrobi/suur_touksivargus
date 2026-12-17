@@ -106,7 +106,7 @@ function form(parent,color,rings,n=8){
 }
 // Merge rigid parts and reuse their geometry across the city.
 const models=new Map(),painted=new T.MeshStandardMaterial({vertexColors:true,flatShading:true})
-function bake(o,key){
+export function bake(o,key){
   if(!models.has(key)){
     const coords=[],colors=[],v=new T.Vector3()
     o.updateMatrixWorld()

@@ -30,24 +30,11 @@ function save(){
 // A pet model with its name tag; the inner body tilts back to sit.
 function build(parent,k,b,n,m){
   const o=group(parent),body=group(o),breed=breedOf(k,b)
-  o.body=animal(body,k,0,breed);o.lean=body;o.kind=k;o.mood=moods[m]||moods.seltsiv;o.size=breed.size
-  face(o.body,kinds[k],o.mood)
+  o.mood=moods[m]||moods.seltsiv
+  o.body=animal(body,k,0,breed,o.mood);o.lean=body;o.kind=k;o.size=breed.size
   o.tag=sign(o,n,0,k==='dog'?1.05*breed.size+.2:.8*breed.size+.2,0,Math.max(.6,.2+[...n].length*.13),.26,'#fff3b0','#3a2a08',true)
   o.style=[k,b,n,m].join()
   return o
-}
-// B856: eyes, brows and mouth on the head and muzzle, shaped by the personality.
-function face(g,k,m){
-  const [bl,bh]=k.body,h=k.head,hy=k.legs+bh/2+bh*.45,hz=-bl/2-h*.4,e=.034*m.eye
-  for(const d of [-1,1]){
-    box(g,0x15151a,d*h*.22,hy+h*.14,hz-h*.42,e,e*(m.eye<.6?.35:1),.02)
-    box(g,0x15151a,d*h*.22,hy+h*.3,hz-h*.4,.07,.016,.016).rotation.z=d*m.brow
-  }
-  const my=k.legs+bh/2+bh*.35-h*.24,mz=-bl/2-h*1.01
-  if(m.mouth==='grin'){box(g,0x2a1414,0,my,mz,h*.34,.025,.02);box(g,0xff6f8a,0,my-.04,mz-.01,.05,.07,.02)}
-  else if(m.mouth==='teeth'){box(g,0x2a1414,0,my,mz,h*.4,.06,.02);box(g,0xffffff,0,my+.018,mz-.01,h*.34,.018,.02)}
-  else if(m.mouth==='small')box(g,0x2a1414,0,my,mz,.03,.03,.02)
-  else box(g,0x2a1414,0,my,mz,h*.3,.012,.02)
 }
 // Walking legs, or sitting with the nose up; lying flat, cowering, wagging or a hop on each bark.
 function pose(o,moving,sit,phase,act=''){
