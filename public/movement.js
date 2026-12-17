@@ -3,7 +3,9 @@ import {T} from './art.js'
 import {inside,solid} from './city.js'
 import {ceiling} from './office-rules.js'
 import {moveSpeed} from './boost.js'
-import {contact} from './motion.js'
+import {contact,step} from './motion.js'
+import {footClock} from './foot-clock.js'
+import {nearby} from './shoulder.js'
 import {tumble,slide,stride} from './physics.js'
 import {zoomed} from './aim.js'
 import {toast} from './hud.js'
@@ -89,7 +91,9 @@ export function contacts(){
     if(impact){receiveContact({id:net.id,at:now,x:p.x,z:p.z,...impact});return}
   }
 }
+const feet=footClock()
 export function move(dt){
+  const wasClimbing=p.climb
   if(p.jump&&(p.climb||p.ride||p.swimming||p.seat||G.passenger||G.heli||G.boat||down()||net.clock()-p.jump>3000||p.landed&&net.clock()-p.landed>400)){
     delete p.jump;delete p.landed
   }
@@ -115,7 +119,8 @@ export function move(dt){
     copter.look(arrow*dt*2,tilt*dt)
     return copter.steer(dt,{forward,side,rise:key('Space')-(key('ShiftLeft')||key('ShiftRight')||key('KeyZ'))})
   }
-  if(!p.ride)p.a+=arrow*dt*2
+  const walking=!p.ride&&!w.game
+  if(w.game&&!p.ride)p.a+=arrow*dt*2
   G.pitch=T.MathUtils.clamp(G.pitch+tilt*dt,highest(),.84)
   const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
   p.swimming=water&&!p.ride
@@ -128,28 +133,45 @@ export function move(dt){
     try{G.trained=localStorage.getItem(skillKey())==='1'}catch{}
   }
   const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint)
-  const speed=p.ride?0:(p.swimming?2.7:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.pace??1))*(stick?Math.max(.35,pad.amount):1)
+  const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.pace??1)
+  const amount=stick?Math.max(.35,pad.amount):1
   const [ahead,across]=stride(forward,side)
+  const count=walking?feet.ticks(dt,!ui.modal&&keys.taps.size>0):1
+  if(!count){p.climb=wasClimbing;return}
+  // A 75 ms frame covers under two metres even with a wall kick.
+  // Leave room for the probe and the final step onto a roof.
+  const walls=count>1?nearby(G.walls,p.x,p.z,4):G.walls
+  const cars=p.ride||!(ahead||across||G.kick)?[]:vehicleSolids()
+  const jump=key('Space')
+  for(let i=0;i<count;i++){
+    if(walking)p.a+=arrow*step*2
+    if(i)p.swimming=town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
+    p.climb=false
+    const speed=(p.swimming?2.7:pace)*amount
+    advance(walking?step:dt,ahead,across,speed,jump,walls,cars,walking?p.swimming:water)
+    if(p.fall&&net.now()-p.fall<1650)break
+  }
+}
+function advance(dt,ahead,across,speed,jump,walls,cars,water){
   const f=(ahead*speed-G.kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);G.kick=Math.max(0,G.kick-dt*21)
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   G.wall=null
-  const cars=p.ride||!(f||l)?[]:vehicleSolids()
   // Probe directly ahead before axis separation can slide us sideways
   // along a diagonal facade. Let go of W once attached to the wall.
-  if(!w.game&&!p.ride&&G.kick===0&&forward>=0&&!side){
+  if(!w.game&&!p.ride&&G.kick===0&&ahead>=0&&!across){
     const x=p.x-.75*sin,z=p.z-.75*cos
-    G.wall=G.walls.find(b=>!b.key&&b.h>p.y-.05&&inside(b,x,z,.05)&&!inside(b,p.x,p.z,0))
-    if(G.wall&&key('Space')){
+    G.wall=walls.find(b=>!b.key&&b.h>p.y-.05&&inside(b,x,z,.05)&&!inside(b,p.x,p.z,0))
+    if(G.wall&&jump){
       const top=roof(G.wall,x,z)
       if(top<=p.y+.62){
         // Narrow facade colliders may share an edge with a separate roof.
         for(const depth of [1.08,.75]){
           const u=p.x-depth*sin,v=p.z-depth*cos
-          const landing=G.walls.find(b=>inside(b,u,v,0)&&Math.abs(roof(b,u,v)-top)<.42)
+          const landing=walls.find(b=>inside(b,u,v,0)&&Math.abs(roof(b,u,v)-top)<.42)
           if(!landing)continue
           const h=roof(landing,u,v)
-          if(G.walls.some(b=>b!==landing&&inside(b,u,v)&&roof(b,u,v)>h+.32))continue
+          if(walls.some(b=>b!==landing&&inside(b,u,v)&&roof(b,u,v)>h+.32))continue
           Object.assign(p,{x:u,z:v,y:h});G.vy=0;G.air=0;G.grounded=true;G.wall=null
           return
         }
@@ -163,17 +185,17 @@ export function move(dt){
   for(const [axis,delta] of [['x',l*cos-f*sin],['z',-l*sin-f*cos]]){
     if(!delta)continue
     p[axis]+=delta
-    const b=G.walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32)&&roof(b,p.x,p.z)>p.y+.32)||cars.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
+    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32)&&roof(b,p.x,p.z)>p.y+.32)||cars.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
     if(b){G.wall=b;p[axis]-=delta}
     // B936: a tree or a lamp post stops the step but is nothing to climb.
     else if(stops(G.props,inside,axis==='x'?p.x-delta:p.x,axis==='z'?p.z-delta:p.z,p.x,p.z,p.y))p[axis]-=delta
   }
   let y=floor(p.x,p.z,p.y)+.09
-  for(const b of G.walls)if((b.roofAt||b.h<=p.y+.32)&&inside(b,p.x,p.z)){
+  for(const b of walls)if((b.roofAt||b.h<=p.y+.32)&&inside(b,p.x,p.z)){
     const top=roof(b,p.x,p.z)
     if(top<=p.y+.32)y=Math.max(y,top)
   }
-  if(G.wall&&key('Space')&&!p.ride&&G.kick===0){G.vy=4.8;p.climb=!w.game&&!p.carry}
+  if(G.wall&&jump&&!p.ride&&G.kick===0){G.vy=4.8;p.climb=!w.game&&!p.carry}
   G.vy-=dt*19;p.y+=G.vy*dt
   // Stick to floors that drop away faster than one frame of gravity (slopes, kerbs), so sprint+jump works downhill.
   G.grounded=p.y<=y||G.grounded&&G.vy<=0&&p.y<y+.25
@@ -230,5 +252,9 @@ onKey(100,e=>{
   }
 })
 // The taxi ride moves the player itself; otherwise walking, driving or skiing does.
-onFrame(220,dt=>{if(!cab.tick(dt,acts.boarding(actors.get('me'),G.elapsed)))move(dt)})
+onFrame(220,dt=>{
+  if(cab.tick(dt,acts.boarding(actors.get('me'),G.elapsed)))return feet.reset()
+  if(p.ride||p.seat||G.heli||G.boat||G.passenger||copter.flying||w.game||down())feet.reset()
+  move(dt)
+})
 onFrame(420,()=>spacePeople())
