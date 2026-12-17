@@ -1,6 +1,30 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ratio,steps,last,fresh,judge,frames} from '../public/quality-rules.js'
+import {ratio,steps,last,fresh,judge,frames,fit,interrupt} from '../public/quality-rules.js'
+
+test('a suspended tab must earn the full calm interval again before raising resolution',()=>{
+  for(const pause of [s=>interrupt(s),s=>judge(s,15000,17000)]){
+    const s=fresh(1)
+    play(s,()=>10,2)
+    assert.ok(s.calm)
+    pause(s)
+    assert.equal(s.calm,0)
+    assert.equal(s.times.length,0)
+    s.now+=15000
+    assert.equal(play(s,()=>10,7),0)
+    assert.equal(play(s,()=>10,3),1)
+    assert.equal(s.level,0)
+  }
+})
+test('changing to a low density display skips redundant levels at the resolution floor',()=>{
+  const s=fresh(last(2))
+  assert.ok(s.level>last(1))
+  assert.equal(fit(s,1),.62)
+  assert.equal(s.level,last(1))
+  play(s,()=>10,10,1)
+  assert.ok(fit(s,1)>.62)
+  for(const saved of [1.5,-1,NaN,Infinity])assert.ok(Number.isFinite(fit(fresh(saved),1)))
+})
 
 // A card that needs a fixed time and some more for each pixel, as measured: cost(ratio) in ms.
 function play(s,cost,seconds,device=1.5){
