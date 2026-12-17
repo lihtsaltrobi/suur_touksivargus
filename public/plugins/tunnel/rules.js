@@ -16,8 +16,14 @@ export const heading=(a,inwards)=>inwards?Math.atan2(a.u,a.v):Math.atan2(-a.u,-a
 // Outside, in front of the stairs: where people come up and where they go down.
 export const outside=a=>({x:a.x+a.u*4.2,z:a.z+a.v*4.2,a:heading(a)})
 export const nearestArm=q=>arms.reduce((a,b)=>Math.hypot(q.x-b.x,q.z-b.z)<Math.hypot(q.x-a.x,q.z-a.z)?b:a)
-// Walking up the last steps leads out. Returns the arm, if any.
-export const leaving=q=>arms.find(a=>q.x*a.u+q.z*a.v>a.length-2.2&&Math.abs(q.z*a.u-q.x*a.v)<half)
+// The last metre is a landing. The same treads drive the mesh and the
+// walking surface, so walking back down also steps down into the tunnel.
+export const stairs={count:10,rise:.16,depth:.32,start:4.4,exit:1.05}
+export function stepHeight(a,x,z){
+  const d=x*a.u+z*a.v-a.length+stairs.start
+  return Math.max(0,Math.min(stairs.count,Math.floor(d/stairs.depth)+1))*stairs.rise
+}
+export const leaving=q=>arms.find(a=>q.x*a.u+q.z*a.v>a.length-stairs.exit&&Math.abs(q.z*a.u-q.x*a.v)<half)
 // The walls as straight runs [from, to], with the corners where two arms meet.
 export function walls(){
   const order=[...arms].sort((a,b)=>Math.atan2(a.v,a.u)-Math.atan2(b.v,b.u)),runs=[]

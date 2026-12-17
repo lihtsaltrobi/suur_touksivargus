@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {midi,score,tune,due,waltz,dance} from '../public/tunes.js'
-import {arms,along,walls,half,leaving,heading,outside,nearestArm,onStage,turn,playing,players,collected,loudness,crowd,run,course,onCourse,progress,judge,prize,park,jaam} from '../public/plugins/tunnel/rules.js'
+import {arms,along,walls,half,leaving,stairs,stepHeight,heading,outside,nearestArm,onStage,turn,playing,players,collected,loudness,crowd,run,course,onCourse,progress,judge,prize,park,jaam} from '../public/plugins/tunnel/rules.js'
 
 test('scores turn into notes with pitch, start and length',()=>{
   assert.equal(midi('a4'),69);assert.equal(midi('c4'),60);assert.equal(midi('g#4'),68)
@@ -22,6 +22,23 @@ test('the arms have their real lengths and lead to three different ends',()=>{
     const h=heading(a);assert.ok(Math.abs(-Math.sin(h)-a.u)<1e-9&&Math.abs(-Math.cos(h)-a.v)<1e-9)
   }
   assert.equal(leaving({x:0,z:0}),undefined)
+})
+test('all tunnel exits climb every tread and only leave on the landing',()=>{
+  const {count,rise,depth,start,exit}=stairs
+  assert.ok(start-count*depth>exit)
+  for(const a of arms)for(const off of [-2,0,2]){
+    const bottom=a.length-start
+    const height=d=>{const p=along(a,d,off);return stepHeight(a,p.x,p.z)}
+    assert.equal(height(bottom-.01),0)
+    for(let k=0;k<count;k++){
+      const d=bottom+(k+.5)*depth
+      assert.equal(height(d),(k+1)*rise)
+      assert.equal(leaving(along(a,d,off)),undefined)
+    }
+    assert.equal(height(a.length-exit),count*rise)
+    assert.equal(leaving(along(a,a.length-exit+.01,off)),a)
+    assert.equal(leaving(along(a,a.length-exit+.01,half+.1)),undefined)
+  }
 })
 test('the walls leave every arm open along its whole length',()=>{
   const runs=walls();assert.equal(runs.length,6)

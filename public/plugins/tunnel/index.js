@@ -1,39 +1,62 @@
-import {dispose,box,cyl,group,sign,batch,pedestrian,ink,white} from '../../art.js'
+import {dispose,box,cyl,group,sign,batch,tree,pedestrian,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along as inMarker} from '../../venues.js'
 import {play,due} from '../../tunes.js'
 import * as sound from '../../sound.js'
 import {accordionist,hat,squeeze} from '../../accordion.js'
 import {musicVolume} from '../../music.js'
-import {arms,nunne,park,jaam,half,height,along,heading,outside,nearestArm,leaving,walls,players,onStage,loudness,gift,collected,run,course,onCourse,progress,crowd,judge,prize} from './rules.js'
+import {arms,nunne,park,jaam,half,height,along,heading,outside,nearestArm,leaving,stairs,stepHeight,walls,players,onStage,loudness,gift,collected,run,course,onCourse,progress,crowd,judge,prize} from './rules.js'
 // B885: Balti jaama tunnel. People walk through it from any end to any other, street musicians
 // take turns in it and a dodging run goes against the crowd. The entrances are in tunnel.js.
 const at=outside(jaam)
 export const manifest={name:'Balti jaama tunnel',at:inMarker(at.x,at.z),icon:'∩',color:0x8fa3b8,peaceful:true}
 let w,stage,bus,heard,runs,mine,pools,going,giving,leave
 const now=()=>w.now()/1000,near=(q,r)=>Math.hypot(w.p.x-q.x,w.p.z-q.z)<r
+const opening=8
 const tile=0xd9dcd6,band=0x2f6f8f,floorInk=0x6f7378
+
+function stairway(f,a){
+  const {count,rise,depth,start}=stairs,L=a.length,top=count*rise,run=count*depth
+  const bottom=L-start,edge=bottom+run
+  for(let k=0;k<count;k++){
+    const h=(k+1)*rise,d=bottom+k*depth
+    box(f,0x93999e,0,h/2,-d-depth/2,half*2,h,depth)
+    box(f,0xfac23b,0,h+.006,-d-.035,half*2,.012,.07)
+  }
+  const mid=along(a,L-start/2)
+  w.solids.push({...solid(mid.x,mid.z,half*2,start,top,heading(a)),roofAt:(x,z)=>stepHeight(a,x,z)})
+  // Open the roof before the first riser. Beyond the landing give the
+  // player a view of pavement, trees and railings before switching rooms.
+  box(f,0xb7b5ae,0,top-.12,-edge-6,24,.24,12)
+  for(const s of [-1,1]){
+    const x=s*(half-.3)
+    box(f,0x586776,x,top/2+1,-bottom-run/2,.085,.085,Math.hypot(run,top)).rotation.x=Math.atan2(top,run)
+    box(f,0x586776,x,top+1,-edge-.62,.085,.085,1.26)
+    for(const k of [0,count/2,count])box(f,0x798692,x,k*rise+.5,-bottom-k*depth,.065,1,.065)
+    box(f,0x798692,x,top+.5,-edge-1.2,.065,1,.065)
+    box(f,0x434d5b,s*half,height+.04,-L+opening/2,.3,.1,opening)
+    box(f,band,s*(half-.12),top+.2,-L+1,.05,.22,2)
+    box(f,0x243b43,s*4.5,top+.4,-L-2,.1,.8,4)
+    tree(f,s*3.8,top,-L-4.5,.9)
+    tree(f,s*6.8,top,-L-8,1.3)
+  }
+  for(let k=-7;k<=7;k++)box(f,0x344653,k*1.25,top+.48,-L-6.2,.055,.96,.055)
+  for(const h of [.4,.96])box(f,0x344653,0,top+h,-L-6.2,17.6,.055,.055)
+  sign(f,'↑ '+a.name.toUpperCase(),0,2.95,-L+opening+.1,3.6,.55,'#163c78','#ffffff')
+}
 
 function build(){
   const g=group(w.root)
   // Along each arm: -z leads out, +x is on the right of somebody walking out.
   arms.forEach((a,i)=>{
     const f=group(g,0,0,0,heading(a)),L=a.length
-    box(f,floorInk,0,-.11-i*.01,-L/2-1,half*2+.3,.2,L-2);box(f,0xeceee9,0,height+.1+i*.01,-L/2-1,half*2+.3,.2,L-2)
-    for(let d=5;d<L-3;d+=4.5){box(f,white,0,height-.04,-d,1.7,.08,.32);box(f,0x9aa0a3,0,height-.02,-d,2,.05,.6)}
+    box(f,floorInk,0,-.11-i*.01,-L/2-1,half*2+.3,.2,L-2)
+    box(f,0xeceee9,0,height+.1+i*.01,-(L-opening+2)/2,half*2+.3,.2,L-opening-2)
+    for(let d=5;d<L-opening-.5;d+=4.5){box(f,white,0,height-.04,-d,1.7,.08,.32);box(f,0x9aa0a3,0,height-.02,-d,2,.05,.6)}
     for(const s of [-1,1])for(let d=6;d<L-3;d+=1.5)box(f,0xc3c8c2,s*(half-.09),1.9,-d,.02,2.7,.03)
     for(const s of [-1,1]){box(f,band,s*(half-.1),1.15,-(L+5.4)/2,.03,.36,L-5.6);box(f,0x4c5156,s*(half-.1),.12,-(L+5.4)/2,.06,.24,L-5.6)}
-    // The stairs, with daylight at the top.
-    for(let k=0;k<6;k++)box(f,0x8d9196,0,.12+k*.17,-L+2.3-k*.4,half*2,.24+k*.34,.42)
-    for(const d of [-1,1]){
-      const x=d*(half-.295)
-      box(f,0x737f86,x,2.038,-L+1.3,.083,.086,2.883).rotation.x=.704
-      for(let j=0;j<3;j++)box(f,0xaab4bc,x,.719+j*.68,-L+2.3-j*.8,.056,.959,.056)
-      box(f,0xdda33c,d*1.994,.024,-L/2-.65,.157,.021,L-4.1)
-    }
-    for(let k=0;k<6;k++)box(f,0xfac23b,0,.245+k*.34,-L+2.461-k*.4,half*2,.021,.086)
-    box(f,0xeaf6ff,0,height/2+.6,-L+.05,half*2,height,.1)
-    sign(f,'↑ '+a.name.toUpperCase(),0,2.85,-L+3.2,3.6,.55,'#163c78','#ffffff')
+    for(const s of [-1,1])box(f,0xdda33c,s*1.994,.024,-L/2+1.5,.157,.021,L-5.8)
+    stairway(f,a)
   })
   cyl(g,floorInk,0,-.1,0,10.6,.2,10.6);cyl(g,0xeceee9,0,height+.1,0,10.6,.2,10.6)
   for(const [p,r] of walls()){
@@ -150,8 +173,12 @@ export function receive(e,by){
   if(e.dodge)e.dodge.over?runs.delete(by):Number.isFinite(e.dodge.start)&&Number.isFinite(e.dodge.seed)&&runs.set(by,{start:e.dodge.start,seed:e.dodge.seed,hits:new Set()})
   const m=players.find(m=>m.id===e.gift);if(m)w.toast(e.full===true?m.reached:w.name(by)+' annetas muusikule €'+gift)
 }
-// The ceiling is low: the camera stays under it.
-export function view(camera){if(camera.position.y>height-.35)camera.position.y=height-.35}
+// Let the camera follow the climb once it clears the low ceiling.
+export function view({position:p}){
+  if(p.y<=height-.35)return
+  const clear=Math.max(0,...arms.map(a=>p.x*a.u+p.z*a.v-a.length+opening))
+  p.y=Math.min(p.y,height-.35+clear)
+}
 export function tick(){
   const t=now(),p=w.p,i=music(t)
   for(const [k,m] of stage.entries()){perform(m,k===i,t);notice(m)}
