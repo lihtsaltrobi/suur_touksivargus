@@ -1,6 +1,7 @@
 // B928: a caring task. Now and then a city resident in need waits on the street;
 // talking reveals the need, and helping earns a warm thank-you and a little money.
 // Pure rules (no Three.js) so node tests can import them. Distances in metres.
+import {payFor,perkLine} from './work-rules.js'
 
 // kind: what has to happen. cross: walk them over the road. home: walk them to
 // their door. bags: pick up what they dropped and hand it back. cat: find the cat.
@@ -50,10 +51,11 @@ export function step(t,q,dt){
 // Too far from the resident for too long gives up on its own.
 export const abandoned=(t,q)=>t.phase==='help'&&walking(t)&&gap(t.at,q)>lost
 // Pay grows a little with the walk: the base plus €1 per 40 m to the goal.
-export const reward=t=>t.need.pay+(t.goal?Math.floor(gap(t.home,t.goal)/40):0)
+export const reward=t=>payFor('care',t.need.pay+(t.goal?Math.floor(gap(t.home,t.goal)/40):0)) // B911: kit tips
 const far=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
 // The care line on the HUD, its own line apart from the objective.
-export function status(t,q){
+export const status=(t,q)=>{const s=line(t,q);return s&&s+perkLine('care')} // B911: shows the kit in use
+function line(t,q){
   if(!t||t.phase!=='help')return ''
   const {kind,who}=t.need
   if(kind==='cross')return 'Abi · saada '+who+' üle tee · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')

@@ -1,6 +1,7 @@
 import {stops} from './rail.js'
 import {group,orb,cyl,sign} from './art.js'
 import {deed} from './game.js'
+import {courierJob,perkLine} from './work-rules.js'
 
 export const workshop={x:44/Math.SQRT2,z:-4/Math.SQRT2}
 const office={x:6/Math.SQRT2,z:14/Math.SQRT2,label:'Industry62'}
@@ -24,8 +25,8 @@ export function courier(w){
   return {
     press(){
       if(!job){
-        job=routeFor(n);w.destination=job.from
-        return w.toast(job.parcel+' · '+job.from.label+' → '+job.to.label)
+        job=courierJob(routeFor(n));w.destination=job.from // B911: the bag adds time and pay
+        return w.toast(job.parcel+' · '+job.from.label+' → '+job.to.label+' · €'+job.pay+' · '+job.seconds+' s')
       }
       if(w.distance(w.destination)>4||Math.abs(w.p.y-w.ground(w.destination))>3)return w.toast('Mine kollase tähise juurde · X katkestab')
       if(!deadline){
@@ -49,7 +50,7 @@ export function courier(w){
         ring.scale.x=ring.scale.z=2.2+.22*Math.sin(now*.004)
       }
       const timer=deadline?' · '+Math.ceil((deadline-now)/1000)+' s':''
-      return 'J · '+(deadline?'Anna üle':'Võta pakk')+' · '+goal.label+' · '+(d<1000?d+' m':(d/1000).toFixed(1)+' km')+' · €'+job.pay+timer
+      return 'J · '+(deadline?'Anna üle':'Võta pakk')+' · '+goal.label+' · '+(d<1000?d+' m':(d/1000).toFixed(1)+' km')+' · €'+job.pay+timer+perkLine('courier')
     }
   }
 }

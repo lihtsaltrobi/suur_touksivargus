@@ -4,6 +4,7 @@
 import {fare,graph,plan} from './taxi.js'
 import {group,orb,cyl,sign,person,dispose} from './art.js'
 import {deed} from './game.js'
+import {payFor,perkLine} from './work-rules.js'
 
 export const reach=4,crawl=1.6,arrive=12
 // Boarding needs the taxi nearly stopped right beside the walker.
@@ -74,9 +75,9 @@ export function fares({p,stats,town,root,toast,driving,street}){
     toast('Passenger in · '+goal.label+' · '+metres+' m · €'+fare(metres))
   }
   function pay(){
-    const {total,bonus,penalty}=payout(metres,clock-started,crashes)
+    const {total:meter,bonus,penalty}=payout(metres,clock-started,crashes),total=payFor('taxi',meter),tip=total-meter
     stats.money+=total;deed('fare')
-    toast('+€'+total+(bonus?' · fast +€'+bonus:'')+(penalty?' · crash −€'+penalty:''))
+    toast('+€'+total+(bonus?' · fast +€'+bonus:'')+(penalty?' · crash −€'+penalty:'')+(tip?' · tips +€'+tip:'')) // B911 upgrade tips
     // The passenger gets out on the kerb side and walks off.
     if(who){
       const o=person(root,who.look,who.profile),a=p.a
@@ -131,7 +132,7 @@ export function fares({p,stats,town,root,toast,driving,street}){
       flag.visible=d<270
       if(flag.visible){flag.position.set(goal.x,town.height(goal.x,goal.z),goal.z);ring.scale.x=ring.scale.z=1+.1*Math.sin(clock*4)}
       if(arrived(p.speed,d))pay()
-      return phase==='ride'?'Taxi · '+goal.label+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · '+(left>0?left+' s for a bonus':Math.round(clock-started)+' s')+' · €'+fare(metres):''
+      return phase==='ride'?'Taxi · '+goal.label+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · '+(left>0?left+' s for a bonus':Math.round(clock-started)+' s')+' · €'+payFor('taxi',fare(metres))+perkLine('taxi'):''
     }
   }
 }
