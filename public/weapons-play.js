@@ -8,7 +8,7 @@ import {enclosed} from './physics.js'
 import {missDistance,traceShot} from './shoulder.js'
 import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle} from './aim.js'
 import {weapons,grenade,roundsOf,addRounds,hitDamage,blastDamage,buyRounds} from './weapons.js'
-import {grenades} from './grenade.js'
+import {grenades,pick,lob,reach as arm} from './grenade.js'
 import {drones} from './drone.js'
 import {toast} from './hud.js'
 import {headshot} from './feed.js'
@@ -167,8 +167,12 @@ export function throwGrenade(){
   if(p.ride||p.carry||down()||G.rescue||G.elapsed-lastThrow<grenade.delay)return
   if(!stats.grenades)return toast('Granaate müüb relvapood')
   stats.grenades--;lastThrow=G.elapsed
-  const dx=-Math.sin(p.a),dz=-Math.cos(p.a),speed=13
-  const flight=[p.x+dx*.5,p.y+1.5,p.z+dz*.5,dx*speed,5-(G.pitch-.126)*speed,dz*speed].map(n=>Math.round(n*100)/100)
+  // B1066: at whoever stands ahead, else at the ground under the crosshair.
+  const dx=-Math.sin(p.a),dz=-Math.cos(p.a),people=[...w.others.filter(q=>!q.chill&&!together(q,p,net.id)),...allOfficers().map(o=>o.position)]
+  for(const mirror of chases.values())people.push(...mirror.officers.map(o=>o.position))
+  for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<arm[1])people.push(actor.position)
+  const {y,drop}=G.sight,far=Math.max(arm[0],Math.min(arm[1],drop>.02?(y-p.y)/drop:arm[1])),x=p.x+dx*far,z=p.z+dz*far
+  const flight=lob({x:p.x+dx*.5,y:p.y+1.5,z:p.z+dz*.5},pick(p,p.a,people.filter(q=>lineOfSight(p,q,G.walls)))||{x,y:floor(x,z),z})
   thrown.add(flight,net.id,true);net.emit({grenade:flight})
 }
 // Every client applies the blast to its own player. The thrower's client also

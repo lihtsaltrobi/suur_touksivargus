@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {weapons,grenade,armory,arm,roundsOf,buyRounds,buyWeapon,buyGrenade,cycle,confiscate,hitDamage,blastDamage} from '../public/weapons.js'
-import {stepGrenade} from '../public/grenade.js'
+import {stepGrenade,lob,pick,reach} from '../public/grenade.js'
 import {local} from '../public/city.js'
 import {validShots,allowGrenade} from '../server/state.mjs'
 
@@ -64,4 +64,19 @@ test('a blast needs an earlier throw by the same player',()=>{
   assert.equal(allowGrenade(list,boom,me,3400),false)
   assert.equal(allowGrenade(list,{grenade:[500,1,0,0,0,0]},me,9000),false)
   assert.ok(allowGrenade(list,{trace:[1,2,3,4,5,6]},me,9000))
+})
+
+test('B1066: a grenade comes to rest by the one it was thrown at, well inside the blast',()=>{
+  for(const d of [3,6,10,15,21])for(const [gy,to] of [[0,0],[0,-2],[0,1.2]]){
+    const at={x:d*.6,y:to,z:-d*.8},[x,y,z,vx,vy,vz]=lob({x:0,y:1.5+gy,z:0},at),g={x,y,z,vx,vy,vz}
+    for(let i=0;i<grenade.fuse*60;i++)stepGrenade(g,1/60,(x,z)=>Math.hypot(x,z)>d*.5?to:0,()=>false)
+    const miss=Math.hypot(g.x-at.x,g.z-at.z)
+    assert.ok(miss<1.8,`${d} m, drop ${to}: ${miss.toFixed(2)} m off`);assert.ok(blastDamage(miss)>=60)
+    assert.ok(Math.hypot(vx,vz)<25)
+  }
+})
+test('B1066: the throw is for whoever stands ahead, not behind, aside or out of reach',()=>{
+  const me={x:0,y:0,z:0},ahead={x:.4,y:0,z:-7},far={x:0,y:0,z:-14},behind={x:0,y:0,z:4},aside={x:6,y:0,z:-5},gone={x:0,y:0,z:-reach[1]-1}
+  assert.equal(pick(me,0,[behind,far,ahead,aside,gone]),ahead);assert.equal(pick(me,0,[behind,aside,gone]),null)
+  assert.equal(pick(me,Math.PI,[ahead,behind]),behind);assert.equal(pick(me,0,[{x:0,y:20,z:-5}]),null)
 })
