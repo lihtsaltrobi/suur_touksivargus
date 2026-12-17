@@ -1,7 +1,8 @@
 // B928: a caring task. Now and then a resident in need waits on the street with a
 // "?" over their head; E opens a short talk, "Aitan" starts the task, U or the HUD
 // button gives it up. Local to this player, like street conversations. Rules: care-rules.js.
-import {group,person,sign,orb,dispose} from './art.js'
+import {group,sign,orb,dispose} from './art.js'
+import {resident,poseResident} from './care-art.js'
 import {animal} from './animals.js'
 import {inside} from './city.js'
 import {needs,needFor,begin,accept,cancel,step,abandoned,reward,status,place,reach} from './care-rules.js'
@@ -25,7 +26,7 @@ function clear(){
 function build(){
   const at=t.at
   fig=group(outside,at.x,town.height(at.x,at.z),at.z,0)
-  fig.body=person(fig,n%4)
+  fig.body=resident(fig,t.need)
   fig.mark=sign(fig,'?',0,2.45,0,.42,.5,'#ff5469','#ffffff',true)
   props=t.items.map(i=>{
     const g=group(outside,i.x,town.height(i.x,i.z),i.z,0)
@@ -82,16 +83,13 @@ onFrame(246,dt=>{
     return
   }
   if(t.phase==='ask'){
-    fig.body.userData.animate?.(G.elapsed,false,false,false)
-    fig.rotation.y=Math.atan2(p.x-t.at.x,p.z-t.at.z)
+    poseResident(fig,G.elapsed,p.x-t.at.x,p.z-t.at.z)
     if(distance(t.at)>200||G.elapsed-t.since>wait)clear()
     return
   }
   const was=t.at;t=step(t,p,dt)
-  const moved=Math.hypot(t.at.x-was.x,t.at.z-was.z)
   fig.position.set(t.at.x,town.height(t.at.x,t.at.z),t.at.z)
-  if(moved>1e-4)fig.rotation.y=Math.atan2(t.at.x-was.x,t.at.z-was.z)
-  fig.body.userData.animate?.(G.elapsed*(moved?6:1),moved>1e-4,false,false)
+  poseResident(fig,G.elapsed,t.at.x-was.x,t.at.z-was.z)
   t.items.forEach((i,k)=>{if(i.got)props[k].visible=false})
   if(t.phase==='done')return thank()
   if(abandoned(t,p)){toast(say('Ah, küll ma ise hakkama saan.'));clear()}
