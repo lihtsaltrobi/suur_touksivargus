@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {benches,place as arch,square} from '../public/song-arch.js'
+import {rectangle} from '../public/roadway.js'
+import {benches,place as arch,square,archLot} from '../public/song-arch.js'
 import {seat,place,nearest,ahead,heading,validBench} from '../public/bench-rules.js'
 
 test('the festival audience faces the stage and leaves the dance floor and central aisle clear',()=>{
@@ -11,6 +12,21 @@ test('the festival audience faces the stage and leaves the dance floor and centr
     assert.ok(Math.abs(q.x)-b.w/2>2)
     assert.ok((arch.x-b.x)*-Math.sin(b.a)+(arch.z-b.z)*-Math.cos(b.a)>0)
   }
+})
+test('the arch, dance square and fire tower replace overlapping buildings from any tile',()=>{
+  const block=(x,z,w,d)=>{
+    const q=arch.world(x,z)
+    return {line:rectangle(q.x,q.z,arch.a,w,d)}
+  }
+  assert.equal(archLot(block(0,0,10,5)),true)
+  assert.equal(archLot(block(0,20,5,5)),true)
+  assert.equal(archLot(block(-45,4,1,1)),true)
+  // All corners outside, but the wall crosses the full width of the stand.
+  assert.equal(archLot(block(0,-2,100,2)),true)
+  assert.equal(archLot(block(0,0,120,120)),true)
+  assert.equal(archLot({...block(0,0,120,120),holes:[block(0,0,100,100).line]}),false)
+  assert.equal(archLot(block(-44,-9,6,6)),false)
+  assert.equal(archLot(block(0,30,8,7)),false)
 })
 // B1077
 const near=(a,b)=>Math.abs(a-b)<1e-6

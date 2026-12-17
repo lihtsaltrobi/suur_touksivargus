@@ -2,12 +2,22 @@
 // square and the fire tower. Drawn in the city by the tile it stands in. The festival room,
 // plugins/laulupidu, uses the same place: the arch frame is the room's frame.
 import {T,group,box,cyl,orb,batch,sign} from './art.js'
+import {gap,rectangle,within} from './roadway.js'
 import {owns,frame} from './venues.js'
 
 // +z looks out to the hill, +x is on the right of somebody on the stand who looks there.
 export const place=frame(4088,-733,1.23)
 export const rows=8,rowRise=.42,square={x:30,from:1,to:24}
 const centre=34,inner=35.6,deep=1.5,reach=.8
+// The LoD2 shell belongs to the neighbouring tile. Never rely on the
+// drawing tile's solids or load order when replacing mapped footprints.
+const lots=[[0,-3,76,26],[0,(square.from+square.to)/2,square.x*2,square.to-square.from],[-45,4,3.4,3.4]].map(([x,z,w,d])=>{
+  const q=place.world(x,z)
+  return {line:rectangle(q.x,q.z,place.a,w,d)}
+})
+export function archLot({line,holes}){
+  return lots.some(lot=>within(lot.line,...line[0])||gap({line,holes},lot)===0)
+}
 // A place on the stand: row 0 is the lowest, side runs from -1 to 1.
 export function stand(row,side){
   const r=inner+deep*(row+.5),o=side*reach

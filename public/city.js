@@ -41,7 +41,7 @@ import {grocery,kitchen} from './errand.js'
 import {look,level,storey,under,outline} from './office-rules.js'
 import {facade,windows,lobby,officeFloor} from './office-art.js'
 import {portals} from './tunnel.js'
-import {songArch} from './song-arch.js'
+import {songArch,archLot,place as archSite} from './song-arch.js'
 import {pier} from './fishing.js'
 import {castleHeight} from './flag-rules.js'
 import {shelterLots} from './service-places.js'
@@ -99,9 +99,12 @@ function house(tile,x,z,a,w,d,h,seed){
   box(g,0x964f42,w*.32,h+.92,d*.26,1,1.8,1)
   box(g,ink,w*.32,h+1.79,d*.26,1.27,.14,1.32)
 }
+// Includes the adjacent tiles that can supply parts of the same building.
+const nearArch=(tile,b)=>Math.abs(tile.x-archSite.x)<450&&Math.abs(tile.z-archSite.z)<450&&archLot(b)
 // B1416: why a mapped block does not stand, or '' when it does (the debug inspector shows the reason).
 export function dropped(tile,{line,h,holes},streets){
   if(line.length<4||h<=0)return 'pole kuju ega kõrgust'
+  if(nearArch(tile,{line,holes}))return 'laulukaar on peal (B1469)'
   // B951: the road wins over a mapped house a street runs through, where the live map says that
   // street is no building passage, tunnel or bridge. Towers stay as landmarks.
   if(h<35&&streets.length&&onRoad({line,holes},streets))return 'tänav läbib (B951)'
@@ -407,6 +410,7 @@ function* roads(t,heightAt,stolen,fallen,walls,watched){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
     for(const f of fillers(t.addresses,t.ways,t.names,(x,z)=>own(x,z)&&Math.hypot(x,z)>=44&&!nearby(x,z,21)&&!covered(x,z,7)&&
       !waterbed(t,x,z)&&ritaGap(x,z)>9&&!(t.marks?.length&&onLandmark(t.marks,x,z))&&!puhvetYard(x,z,9)&&!onSquare(x,z)&&!t.solids.some(b=>inside(b,x,z,7))&&!t.rails.some(line=>distance(line,x,z,13)<13))){
+      if(nearArch(t,f))continue
       const seed=Math.floor(Math.abs(f.x*7+f.z*3))
       house(t,f.x,f.z,f.a,f.w,f.d,f.h+seed%3*3.2,seed)
     }
