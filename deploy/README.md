@@ -18,6 +18,24 @@ The Swarm service is named touks. The timer is touks.timer. Inspect systemctl st
 
 The deploy user has a touks directory with a bare repo named repo (origin points to the public game repository), build/Dockerfile and release.sh. The initial service has one replica on touks_edge with a touks:<commit> image, REVISION set to the commit, read-only root, all capabilities dropped, and CPU, memory and PID limits. Caddy is attached to the same network. Only the game service updates during ordinary releases.
 
+## Backups
+
+`graffiti.sqlite` holds everything players leave behind except flats: graffiti, the photo wall, phone messages, events, builds, elections, math results, identities and pace reports. `apartments.sqlite` holds the flats. Both are copied every night. `elevation.sqlite` is a cache that refills itself and is not copied.
+
+touks-backup.timer runs `backup.sh` as the deploy user at about 04:15 (a missed night runs at the next boot). The script runs `docker exec` into the healthy touks container, makes a consistent copy of each file with SQLite's `VACUUM INTO` while the game keeps running, checks it with `PRAGMA integrity_check`, gzips it and writes it to `~/touks/backups/daily/<name>-<YYYY-MM-DD>.sqlite.gz` on the host, outside the container and its volume. Sunday's copy is also hard-linked into `weekly/`. The script keeps the newest 7 daily and 4 weekly copies of each file. A host timer was chosen over a job in the server so the service keeps its read-only root and single volume and needs no host mount. A copy on the same disk does not survive the loss of the host. To protect against that, sync `~/touks/backups` elsewhere as well.
+
+Install once, like release.sh (as root):
+
+```sh
+install -o rob -m 0644 deploy/backup.sh deploy/restore.sh /home/rob/touks/
+install -m 0644 deploy/touks-backup.service deploy/touks-backup.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now touks-backup.timer
+systemctl start touks-backup.service && journalctl -u touks-backup.service -n 5   # first copy now
+ls -l /home/rob/touks/backups/daily
+```
+
+Restore as the deploy user with `bash ~/touks/restore.sh [YYYY-MM-DD]`. Without a date it restores the newest copy. It takes release.lock so no release starts, scales touks to 0, writes each file into the touks_graffiti volume from a throwaway container of the current image (no network, read-only root, user 1000), checks it, keeps the replaced file as `<name>.sqlite.before-restore`, removes stale journal files and scales touks back to 1. Everything written after the copy is lost. To restore a single file, set `TOUKS_DBS=apartments=/var/lib/touks/apartments.sqlite` for that run. `tests/backup.test.mjs` performs the full cycle against a local server: it writes graffiti and a flat, takes a copy while the server runs, wipes both files, restores them and runs six weeks of rotation.
+
 ## Logs
 
 The server writes one JSON line per event (`server/log.mjs`): `info` to stdout, `warn` and `error` to stderr. Every line has `ts`, `level` and `event`, then its fields. Connections are named by their `conn` id, a player name is cut to 40 characters, an address appears only as `ip`, a 10-character hash salted per process, and no message body, chat or DM text is logged.
