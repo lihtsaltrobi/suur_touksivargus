@@ -71,3 +71,4 @@ import './busker.js' // B1080
 import './away.js' // B1081
 import './busstation.js' // B1083
 import './petting.js' // B1082
+import './uphill.js' // B1071

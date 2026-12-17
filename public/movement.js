@@ -124,7 +124,7 @@ export function move(dt){
     try{G.trained=localStorage.getItem(skillKey())==='1'}catch{}
   }
   const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint)
-  const speed=p.ride?0:(p.swimming?2.7:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1))*(stick?Math.max(.35,pad.amount):1)
+  const speed=p.ride?0:(p.swimming?2.7:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.pace??1))*(stick?Math.max(.35,pad.amount):1)
   const [ahead,across]=stride(forward,side)
   const f=(ahead*speed-G.kick)*dt,l=p.ride?0:across*speed*dt
   p.moving=!!(f||l||p.speed);G.kick=Math.max(0,G.kick-dt*21)
