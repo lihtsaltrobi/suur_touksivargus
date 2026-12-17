@@ -34,7 +34,194 @@ export function bottom(rings,E,N,measured){
   const total=roofs.reduce((s,f)=>s-f.a,0)
   let top=-Infinity,sum=0
   for(const f of roofs){sum-=f.a;if(sum>=total*.1){top=f.hi;break}}
-  return {lines,h:roofs.length?Math.min(measured,+(top-ground).toFixed(2)):measured,parts:towers(roofs.filter(f=>f.hi>top+1),ground,top-ground)}
+  const h=roofs.length?Math.min(measured,+(top-ground).toFixed(2)):measured
+  return {lines,h,parts:towers(roofs.filter(f=>f.hi>top+1),ground,top-ground),steps:roofs.length&&h===+(top-ground).toFixed(2)?steps(roofs,lines,ground,h):null}
+}
+// B1413: the roof levels of one house as height steps. The roof faces, by height, fall into at most five
+// levels 3 m apart, each with 30 m² and 2% of the roof; the top one is the main roof above. A grid of
+// cells under the footprint takes the level of the highest roof over it, small patches join their
+// neighbours, and each level's outline (holes where a higher part stands) is a block from the floor to that
+// level: Estonia's wings below its halls, Viru's podium round the hotel. One level is the old single block.
+function steps(roofs,lines,ground,H){
+  const v=f=>Math.min(H,+(f.hi-ground).toFixed(2))
+  let groups=[]
+  for(const f of [...roofs].sort((p,q)=>v(p)-v(q))){
+    const g=groups.at(-1),w=-f.a,y=v(f)
+    if(g&&y-g.lo<.5){g.w+=w;g.sum+=w*y;g.fs.push(f)}else groups.push({lo:y,w,sum:w*y,fs:[f]})
+  }
+  const total=groups.reduce((s,g)=>s+g.w,0),small=Math.max(30,total*.02)
+  while(groups.length>1){
+    let best=-1,cost=Infinity
+    for(let k=1;k<groups.length;k++){
+      const a=groups[k-1],b=groups[k],gap=b.sum/b.w-a.sum/a.w
+      if(groups.length<=5&&gap>=3&&a.w>=small&&b.w>=small)continue
+      const c=a.w*b.w/(a.w+b.w)*gap*gap
+      if(c<cost){cost=c;best=k}
+    }
+    if(best<0)break
+    const [a,b]=groups.splice(best-1,2)
+    groups.splice(best-1,0,{lo:a.lo,w:a.w+b.w,sum:a.sum+b.sum,fs:[...a.fs,...b.fs]})
+  }
+  if(groups.length<2||!lines.length)return null
+  // A level's height is its own 90% roof level, like the house's (the top one is exactly that).
+  const tops=groups.map((g,k)=>{
+    if(k===groups.length-1)return H
+    const fs=g.fs.sort((p,q)=>q.hi-p.hi);let sum=0
+    for(const f of fs){sum-=f.a;if(sum>=g.w*.1)return v(f)}
+    return v(fs.at(-1))
+  })
+  const bounds=groups.slice(1).map(g=>g.lo)
+  const level=y=>{let k=0;while(k<bounds.length&&y>=bounds[k])k++;return k}
+  // The grid: half-metre cells, coarser on a big house, one empty cell round it.
+  const pts=lines.flat(),x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),z0=Math.min(...pts.map(p=>p[1])),z1=Math.max(...pts.map(p=>p[1]))
+  const c=Math.max(.5,Math.sqrt((x1-x0)*(z1-z0)/150000)),X=x0-c,Z=z0-c,W=Math.ceil((x1-x0)/c)+3,D=Math.ceil((z1-z0)/c)+3
+  const fill=(line,set)=>{
+    const zs=line.map(p=>p[1]),j1=Math.min(D-1,Math.floor((Math.max(...zs)-Z)/c))
+    for(let j=Math.max(0,Math.floor((Math.min(...zs)-Z)/c));j<=j1;j++){
+      const z=Z+(j+.5)*c,xs=[]
+      for(let k=1;k<line.length;k++){const [a,b]=line[k-1],[d,e]=line[k];if((b>z)!==(e>z))xs.push(a+(d-a)*(z-b)/(e-b))}
+      xs.sort((p,q)=>p-q)
+      for(let k=0;k+1<xs.length;k+=2)for(let i=Math.max(0,Math.ceil((xs[k]-X)/c-.5));i<W&&X+(i+.5)*c<xs[k+1];i++)set(j*W+i)
+    }
+  }
+  const lab=new Int8Array(W*D).fill(-1)
+  for(const l of lines)if(area(l)>0)fill(l,i=>{lab[i]=-2})
+  for(const l of lines)if(area(l)<0)fill(l,i=>{lab[i]=-1})
+  for(const f of [...roofs].sort((p,q)=>p.hi-q.hi)){const k=level(v(f));fill(f.line,i=>{if(lab[i]!==-1)lab[i]=k})}
+  const around=i=>[i-1,i+1,i-W,i+W]
+  // Footprint with no roof over it (a ramp, a gap in the mesh) takes a neighbour's level.
+  for(let grew=true;grew;){
+    grew=false
+    for(let i=0;i<W*D;i++)if(lab[i]===-2){const n=around(i).find(n=>lab[n]>=0);if(n!==undefined){lab[i]=lab[n];grew=true}}
+  }
+  for(let i=0;i<W*D;i++)if(lab[i]===-2)lab[i]=groups.length-1
+  // Two passes of a majority filter (6 of 9 cells) smooth the ragged seams where roof faces overlap.
+  for(let pass=0;pass<2;pass++){
+    const prev=lab.slice()
+    for(let j=1;j<D-1;j++)for(let i=1;i<W-1;i++){
+      const a=j*W+i;if(prev[a]<0)continue
+      const n=new Array(8).fill(0)
+      for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const l=prev[a+dj*W+di];if(l>=0)n[l]++}
+      const k=n.indexOf(Math.max(...n));if(k!==prev[a]&&n[k]>=6)lab[a]=k
+    }
+  }
+  // Patches under 40 m² (or 1.5% of the house) join the level they share most border with.
+  const least=Math.max(40,lab.reduce((s,l)=>s+(l>=0),0)*c*c*.015)
+  const comp=new Int32Array(W*D)
+  const components=()=>{
+    comp.fill(-1);const list=[]
+    for(let s=0;s<W*D;s++)if(lab[s]>=0&&comp[s]<0){
+      const cells=[s],id=list.length;comp[s]=id
+      for(let q=0;q<cells.length;q++)for(const n of around(cells[q]))if(lab[n]===lab[s]&&comp[n]<0){comp[n]=id;cells.push(n)}
+      list.push(cells)
+    }
+    return list
+  }
+  for(let pass=0;pass<6;pass++){
+    let changed=false
+    for(const cells of components().sort((p,q)=>p.length-q.length)){
+      if(cells.length*c*c>=least)break
+      const k=lab[cells[0]],count=new Map()
+      for(const i of cells)for(const n of around(i))if(lab[n]>=0&&lab[n]!==k)count.set(lab[n],(count.get(lab[n])||0)+1)
+      if(!count.size)continue
+      const to=[...count].sort((p,q)=>q[1]-p[1])[0][0]
+      for(const i of cells)lab[i]=to
+      changed=true
+    }
+    if(!changed)break
+  }
+  const used=new Set(lab.filter(l=>l>=0))
+  if(used.size<2)return null
+  const list=components()
+  return outlines(lab,comp,W,D,c,X,Z).map(([outer,...holes],id)=>{
+    const b={line:outer,h:tops[lab[list[id][0]]]},cover=[]
+    if(holes.length)b.holes=holes
+    // Edges against another step, as runs [first edge, count, that step's height]; edges count on from the
+    // outline through the holes. The client leaves out the walls hidden inside the neighbour.
+    let k=0
+    for(const r of [outer,...holes]){
+      for(const o of r.other){
+        const run=cover.length-3
+        if(o>=0&&cover[run+2]===tops[o]&&cover[run]+cover[run+1]===k)cover[run+1]++
+        else if(o>=0)cover.push(k,1,tops[o])
+        k++
+      }
+      delete r.other
+    }
+    if(cover.length)b.cover=cover
+    return b
+  }).filter(b=>b.line.length>=4&&area(b.line)>=1)
+}
+// Outlines of the grid's patches, outer ring first (positive area), then holes. Each border between two
+// patches is simplified once and shared by both, so neighbouring steps meet without a crack or overlap.
+function outlines(lab,comp,W,D,c,X,Z){
+  // Grid corner (i,j) is i+j*(W+1). An edge keeps the patch on its left.
+  const V=W+1,edges=new Map(),deg=new Uint8Array(V*(D+1)),at=(i,j)=>i+j*V
+  const add=(u,w,l,r)=>{edges.set(u+','+w,{u,w,l,r});deg[u]++;deg[w]++}
+  for(let j=1;j<D;j++)for(let i=0;i<W;i++){const a=j*W+i,b=a-W;if(lab[a]!==lab[b])add(at(i,j),at(i+1,j),a,b)}
+  for(let j=0;j<D;j++)for(let i=1;i<W;i++){const a=j*W+i-1,b=a+1;if(lab[a]!==lab[b])add(at(i,j),at(i,j+1),a,b)}
+  const out=new Map(),done=new Set()
+  for(const e of edges.values()){(out.get(e.u)||out.set(e.u,[]).get(e.u)).push(e);(out.get(e.w)||out.set(e.w,[]).get(e.w)).push(e)}
+  const xz=k=>[+(X+(k%V)*c).toFixed(1),+(Z+Math.floor(k/V)*c).toFixed(1)]
+  // Chains run between corners where three or more edges meet; a ring with none starts anywhere.
+  const chains=[]
+  const walk=(start,e)=>{
+    const path=[start],cells=[];let at=start
+    for(;;){
+      done.add(e);const fwd=e.u===at;at=fwd?e.w:e.u;path.push(at);cells.push(fwd?[e.l,e.r]:[e.r,e.l])
+      if(deg[at]!==2||at===start)break
+      e=out.get(at).find(n=>!done.has(n))
+      if(!e)break
+    }
+    chains.push({path,cells:cells[0],pts:simplify(path.map(xz),Math.max(.6,c*1.2))})
+  }
+  for(const [k,es] of out)if(deg[k]!==2)for(const e of es)if(!done.has(e))walk(k,e)
+  for(const e of edges.values())if(!done.has(e))walk(e.u,e)
+  // Rings per patch: chains with the patch on the left, joined end to start, turning left at a pinch.
+  const rings=new Map()
+  for(const ch of chains)for(const side of [0,1]){
+    const cell=ch.cells[side];if(lab[cell]<0)continue
+    const id=comp[cell],path=side?[...ch.path].reverse():ch.path,pts=side?[...ch.pts].reverse():ch.pts
+    if(!rings.has(id))rings.set(id,[])
+    rings.get(id).push({path,pts,other:lab[ch.cells[1-side]]})
+  }
+  const dir=(a,b)=>[b%V-a%V,Math.floor(b/V)-Math.floor(a/V)]
+  const result=[]
+  for(const [id,parts] of [...rings].sort((p,q)=>p[0]-q[0])){
+    const from=new Map(),left=new Set(parts),loops=[]
+    for(const p of parts)(from.get(p.path[0])||from.set(p.path[0],[]).get(p.path[0])).push(p)
+    while(left.size){
+      let p=[...left][0];const first=p.path[0],ring=[],other=[]
+      for(;;){
+        left.delete(p);ring.push(...p.pts.slice(0,-1));for(let k=1;k<p.pts.length;k++)other.push(p.other)
+        const end=p.path.at(-1);if(end===first)break
+        const [dx,dz]=dir(p.path.at(-2),end),next=(from.get(end)||[]).filter(n=>left.has(n))
+        if(!next.length)break
+        p=next.sort((a,b)=>{const t=n=>{const [ex,ez]=dir(n.path[0],n.path[1]);return dx*ez-dz*ex};return t(b)-t(a)})[0]
+      }
+      ring.push(ring[0]);ring.other=other;loops.push(ring)
+    }
+    loops.sort((p,q)=>area(q)-area(p))
+    result[id]=loops
+  }
+  return result
+}
+// Douglas-Peucker on an open path; a closed one is split at its farthest corner first.
+function simplify(pts,tol){
+  if(pts.length<3)return pts
+  const [a,b]=[pts[0],pts.at(-1)]
+  if(a[0]===b[0]&&a[1]===b[1]){
+    // From its lowest-left corner, which is a true corner of the ring.
+    const s=pts.slice(0,-1).reduce((m,p,k,l)=>p[0]<l[m][0]||p[0]===l[m][0]&&p[1]<l[m][1]?k:m,0)
+    if(s)return simplify([...pts.slice(s,-1),...pts.slice(0,s+1)],tol)
+    let far=1,d=0
+    for(let k=1;k<pts.length-1;k++){const e=Math.hypot(pts[k][0]-a[0],pts[k][1]-a[1]);if(e>d){d=e;far=k}}
+    return [...simplify(pts.slice(0,far+1),tol).slice(0,-1),...simplify(pts.slice(far),tol)]
+  }
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1
+  let far=0,d=tol
+  for(let k=1;k<pts.length-1;k++){const e=Math.abs((pts[k][0]-a[0])*dz-(pts[k][1]-a[1])*dx)/len;if(e>d){d=e;far=k}}
+  return far?[...simplify(pts.slice(0,far+1),tol).slice(0,-1),...simplify(pts.slice(far),tol)]:[a,b]
 }
 // Roof faces above the main roof, joined where they touch or overlap: a spire, a tower roof, a chimney top,
 // a wheel rim. One stands as its own block to its own top when it rises well above the main roof and its
@@ -69,7 +256,7 @@ function hull(pts){
 
 // Stream CityGML members instead of decoding a municipal archive into one DOM.
 export async function indexBuildings(input,E,N){
-  const tiles=new Map()
+  const tiles=new Map(),counts=new Map()
   let text=''
   for await(const chunk of input.setEncoding('utf8')){
     text+=chunk
@@ -88,16 +275,19 @@ export async function indexBuildings(input,E,N){
       }
       // B951: a bottom face wound the other way is a courtyard or light well inside the outline,
       // not a building of its own: it used to stand as a second solid filling the yard and its driveway.
-      const outer=lines.filter(l=>area(l)>0),blocks=(outer.length?outer:lines).map(line=>({line,h}))
-      if(outer.length)for(const hole of lines.filter(l=>area(l)<0)){
+      const outer=lines.filter(l=>area(l)>0),blocks=found.steps||(outer.length?outer:lines).map(line=>({line,h}))
+      if(outer.length&&!found.steps)for(const hole of lines.filter(l=>area(l)<0)){
         const b=blocks.find(b=>within(b.line,...hole[0]))
         if(b)(b.holes||=[]).push(hole)
       }
+      const own=b=>b.line[0].map(x=>Math.round(x/300)).join(','),key=found.steps&&own(blocks[0])
+      // B1413: the steps of one house go to one tile with one number there, so they load and stand together.
+      if(key){const step=(counts.get(key)||0)+1;counts.set(key,step);for(const b of blocks)b.step=step}
       blocks.push(...found.parts||[])
       for(const b of blocks){
-        const key=b.line[0].map(x=>Math.round(x/300)).join(',')
-        if(!tiles.has(key))tiles.set(key,[])
-        tiles.get(key).push(b)
+        const at=b.step?key:own(b)
+        if(!tiles.has(at))tiles.set(at,[])
+        tiles.get(at).push(b)
       }
     }
   }

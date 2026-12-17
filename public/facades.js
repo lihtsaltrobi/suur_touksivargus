@@ -169,8 +169,13 @@ export function facades(){
   }
   return {
     // B951: holes are courtyards, left open in the roof and walled like the outline.
-    add(line,y,h,address,holes=[]){
-      const {style,shop,roof:color,pitched}=architecture(line,h,address)
+    // B1413: cover holds runs [first edge, count, neighbour's height] of edges against another step of the
+    // same house (edges count on from the outline through the holes); look is the house's line, height and
+    // address, so all its steps share one style.
+    add(line,y,h,address,holes=[],cover,look){
+      const {style,shop,roof:color,pitched}=architecture(look?.line||line,look?.h||h,look?look.address:address)
+      const hidden=new Map()
+      for(let k=0;cover&&k<cover.length;k+=3)for(let e=cover[k];e<cover[k]+cover[k+1];e++)hidden.set(e,cover[k+2])
       const ring=l=>{const p=l.map(([x,z])=>new T.Vector2(x,z));if(p[0].equals(p.at(-1)))p.pop();return p}
       const points=ring(line),yards=holes.map(ring)
       const slope=pitched&&!holes.length&&pitchedRoof(points,h,y+h),roof=slope?.eaves??y+h
@@ -182,18 +187,20 @@ export function facades(){
         xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/16)
       }
       const outer=ring(line),side=T.ShapeUtils.isClockWise(outer)?-1:1
+      let edge=0
       for(const points of [outer,...yards])for(let i=0;i<points.length;i++){
         const a=[points[i].x,points[i].y],b=[points[(i+1)%points.length].x,points[(i+1)%points.length].y]
-        const width=points[i].distanceTo(points[(i+1)%points.length])
-        if(width<.01)continue
+        const width=points[i].distanceTo(points[(i+1)%points.length]),next=hidden.get(edge++)
+        // Against a higher step the wall is inside it; against a lower one only the floors above it show.
+        if(width<.01||next>=h)continue
         const bays=Math.max(1,Math.round(width/3.3))
-        wall(a,b,y-4,y,7,1)
+        if(next===undefined)wall(a,b,y-4,y,7,1)
         if(width<1.6||h<2.6){wall(a,b,y,roof,7,1);continue}
         for(let j=0;j<floors;j++){
           const bottom=y+j*rise
-          wall(a,b,bottom,bottom+rise,j===0&&shop?6:style,bays,j===0)
+          if(bottom+rise>y+(next??-1)+.01)wall(a,b,bottom,bottom+rise,j===0&&shop?6:style,bays,j===0)
         }
-        if(points===outer&&shop&&width>3&&rise>=3)canopy(a,b,y+rise-.08,width,bays,side)
+        if(points===outer&&next===undefined&&shop&&width>3&&rise>=3)canopy(a,b,y+rise-.08,width,bays,side)
         wall(a,b,roof,roof+(slope?.09:.21),color,1)
       }
       return slope?.height

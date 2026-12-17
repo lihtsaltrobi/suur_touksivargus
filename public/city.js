@@ -91,28 +91,47 @@ function house(tile,x,z,a,w,d,h,seed){
   box(g,0x964f42,w*.32,h+.92,d*.26,1,1.8,1)
   box(g,ink,w*.32,h+1.79,d*.26,1.27,.14,1.32)
 }
-function footprint(tile,{line,h,holes,old},streets){
-  if(line.length<4||h<=0)return
+function stands(tile,{line,h,holes},streets){
+  if(line.length<4||h<=0)return false
   // B951: the road wins over a mapped house a street runs through, where the live map says that
   // street is no building passage, tunnel or bridge. Towers stay as landmarks.
-  if(h<35&&streets.length&&onRoad({line,holes},streets))return
+  if(h<35&&streets.length&&onRoad({line,holes},streets))return false
   let [x,z]=line[0]
-  if(Math.hypot(x,z)<35||inside({line},0,0,23))return
+  if(Math.hypot(x,z)<35||inside({line},0,0,23))return false
   h=castleHeight(line,h)
   // Replace overlapping footprints with the station, including on adjacent tiles.
-  if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
+  if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return false
   // Hand-built models stand in for the generic blocks around Balti jaam.
-  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line))return // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva
+  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line))return false // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva
   // A low canopy or kiosk on a mapped forecourt gives way to the drawn petrol station.
   if(h<12&&tile.fuel?.length){
     const u=line.reduce((a,p)=>a+p[0],0)/line.length,v=line.reduce((a,p)=>a+p[1],0)/line.length
-    if(tile.fuel.some(f=>covers(f,u,v)))return
+    if(tile.fuel.some(f=>covers(f,u,v)))return false
   }
-  const y=old?old.ground:terrain(tile,x,z)
+  return true
+}
+// B1413: the steps of one LoD2 house stand on the ground under its first step, and hide the walls inside
+// each other only while all of them stand (a street may take a low wing).
+function steps(tile,blocks,streets){
+  const houses=new Map(),out=new Map()
+  for(const b of blocks)if(b.step)(houses.get(b.step)||houses.set(b.step,[]).get(b.step)).push(b)
+  for(const parts of houses.values()){
+    const ground=terrain(tile,...parts[0].line[0]),whole=parts.every(b=>stands(tile,b,streets))
+    const address=tile.addresses.find(([u,v])=>parts.some(b=>inside({line:b.line,holes:b.holes},u,v,0)))
+    const look={line:parts[0].line,h:Math.max(...parts.map(b=>b.h)),address}
+    for(const b of parts)out.set(b,{ground,whole,look})
+  }
+  return out
+}
+function footprint(tile,{line,h,holes,old,cover},streets,step){
+  if(!stands(tile,{line,h,holes},streets))return
+  let [x,z]=line[0]
+  h=castleHeight(line,h)
+  const y=old?old.ground:step?step.ground:terrain(tile,x,z)
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
   const address=tile.addresses.find(([u,v])=>inside(building,u,v,0))
-  building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,address,holes)
+  building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,address,holes,step?.whole&&cover,step?.look)
   tile.solids.push(building)
   if(address?.[3]&&h>2.6){
     const plate=frontage(line,address,tile.names,y)
@@ -761,7 +780,8 @@ export function city(root,plugins,warm=()=>()=>true){
     railBridges(t,solid)
     roadDecks(t)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
-    for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets)}
+    const stepped=steps(t,t.blocks||[],surfaceStreets)
+    for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets,stepped.get(b))}
     yield
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.

@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import {Readable} from 'node:stream'
 import {data,E,N,project,inverse} from '../server/geo.mjs'
 import {indexBuildings,decode} from '../server/land.mjs'
+import {within} from '../public/roadway.js'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 
 test('EPSG:3301 projection and inverse across Estonia',()=>{
   assert.deepEqual(project([24.734286,59.43847]),[0,0])
@@ -61,6 +64,47 @@ test('a spire stands as its own block, a wheel rim and a mast do not (B1412)',as
   const blocks=(await indexBuildings(Readable.from([doc]),E,N)).get('0,0')
   assert.deepEqual(blocks.map(b=>b.h),[10,40])
   assert.deepEqual(blocks[1].line,[[2,2],[8,2],[8,8],[2,8],[2,2]])
+})
+test('a tower on a podium stands as two steps that share their seam (B1413)',async()=>{
+  const face=pts=>'<gml:posList>'+[...pts,pts[0]].map(([x,z,y])=>[N-z,E+x,y].join(' ')).join(' ')+'</gml:posList>'
+  const up=(ring,y)=>ring.map(([x,z])=>[x,z,y]).reverse(),sq=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]]
+  const doc='<core:cityObjectMember><bldg:measuredHeight uom="m">50</bldg:measuredHeight>'+face(sq(0,40,0,40).map(([x,z])=>[x,z,0]))+
+    face(up(sq(0,40,0,40),10))+face(up(sq(10,30,10,30),50))+'</core:cityObjectMember>'
+  const blocks=(await indexBuildings(Readable.from([doc]),E,N)).get('0,0')
+  const ring=pts=>[...pts,pts[0]]
+  assert.deepEqual(blocks,[
+    {line:ring(sq(0,40,0,40)),h:10,holes:[ring([[10,10],[10,30],[30,30],[30,10]])],cover:[4,4,50],step:1},
+    {line:ring(sq(10,30,10,30)),h:50,cover:[0,4,10],step:1}])
+})
+test('LoD2 landmarks stand in height steps: Estonia, Lennusadam, Viru, Kultuurikatel (B1413)',async()=>{
+  const doc=gunzipSync(readFileSync(new URL('./fixtures/lod2-landmarks.gml.gz',import.meta.url))).toString()
+  const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
+  const houses=[]
+  for(const m of doc.split('</core:cityObjectMember>').slice(0,-1))houses.push([...(await indexBuildings(Readable.from([m+'</core:cityObjectMember>']),E,N)).values()].flat())
+  const [estonia,lennusadam,hotel,viru,katel,t1,oleviste,tv]=houses
+  const levels=bs=>[...new Set(bs.filter(b=>b.step).map(b=>b.h))].sort((p,q)=>p-q)
+  const towers=bs=>bs.filter(b=>!b.step).map(b=>b.h)
+  // Estonia: the entrance wing, the side wings, the foyers, the two halls under the 30.8 m stage roofs.
+  assert.deepEqual(levels(estonia),[6.33,19.08,22.09,26.5,30.8])
+  // Lennusadam: the low end, the side bays and the domes of the seaplane hangar.
+  assert.deepEqual(levels(lennusadam),[6.59,16.31,21.97])
+  // Hotel Viru stands 69.5 m on a 12–31 m podium; Viru keskus reaches 39 m over a 17–21 m mall.
+  assert.deepEqual(levels(hotel),[12.26,17.94,30.59,69.5])
+  assert.deepEqual(levels(viru),[6.3,17.32,21.27,29.53,39.07])
+  const tower=hotel.filter(b=>b.h===69.5).reduce((s,b)=>s+area(b.line),0),all=hotel.reduce((s,b)=>s+area(b.line)+(b.holes||[]).reduce((t,h)=>t+area(h),0),0)
+  assert.ok(tower>1200&&tower<1400&&all>9000&&all<9800,tower+' '+all)
+  // Kultuurikatel: the boiler hall in steps, the chimney its own block (B1412).
+  assert.deepEqual(levels(katel),[8.92,17.27,21.54,26.08])
+  assert.deepEqual(towers(katel),[91.82])
+  // B1412 stays: T1 35.4 m (its wheel no block), Oleviste's spire 144.7 m, the TV tower 277.8 m.
+  assert.equal(Math.max(...levels(t1)),35.41);assert.deepEqual(towers(t1),[])
+  assert.deepEqual(towers(oleviste),[144.68]);assert.equal(Math.max(...levels(oleviste)),57.86)
+  assert.deepEqual(towers(tv),[277.79]);assert.equal(Math.max(...levels(tv)),174.56)
+  // The steps do not overlap: a podium's hole is where a higher step stands.
+  for(const bs of houses)for(const b of bs.filter(b=>b.step))for(const o of bs.filter(o=>o.step&&o!==b)){
+    const [x,z]=o.line[0],[u,v]=o.line[1],[px,pz]=[(x+u)/2-(v-z)*.01,(z+v)/2+(u-x)*.01]
+    assert.ok(!(within(b.line,px,pz)&&!(b.holes||[]).some(h=>within(h,px,pz))))
+  }
 })
 test('WCS elevation, street names and WMS image forwarding with local fixtures',async t=>{
   const buf=Buffer.alloc(128+17*17*4)
