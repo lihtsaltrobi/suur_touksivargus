@@ -359,6 +359,8 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 #chatButton{display:none}
 .touch #chatButton{display:block;position:absolute;z-index:2;top:46px;left:calc(max(10px,env(safe-area-inset-left)) + 112px);width:42px;height:42px;border-radius:50%;padding:0;font-size:20px;background:#152032ed;border:2px solid #75ffec55}
 .touch #chat{top:96px;bottom:auto;left:calc(max(10px,env(safe-area-inset-left)) + 112px);width:min(360px,calc(100vw - 260px));font-size:12px}
+/* Landscape puts the Exit/Leave and utility row at top 46px right of the map (#pad .util), so the chat button drops below it. */
+@media(orientation:landscape){.touch #chatButton{top:100px;left:calc(max(10px,env(safe-area-inset-left)) + 114px)}.touch #chat{top:150px}}
 @media(max-width:760px){#chat{bottom:calc(var(--pad) + 122px + 30px)}}
 /* B1076: the H panel, a keyboard plus a grouped list (controls.js). */
 #panel:has(#controls){width:min(1000px,96vw);padding:22px 24px}
