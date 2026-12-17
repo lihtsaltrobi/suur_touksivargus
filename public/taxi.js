@@ -3,8 +3,9 @@
 import {T,box,vehicle,flats,dispose,group,bake,ink,white} from './art.js'
 
 export const green=0x27c46f,lane=1.52,cruise=15
-// €3 to get in and €1 for every full 100 m driven.
-export const fare=metres=>3+Math.floor(Math.max(0,metres)/100)
+// €3 to get in and €1 for every full 100 m driven. B1460: past 5 km the long-distance rate, €0.70 a km
+// (Tallinn–Tartu about €180).
+export const fare=metres=>{const m=Math.max(0,metres);return m<=5000?3+Math.floor(m/100):53+Math.floor((m-5000)*.0007)}
 
 // Car-worthy streets as a graph. Vertices closer than a few centimetres are
 // one node, so the same street sent with two neighbouring tiles joins up.
@@ -227,13 +228,14 @@ export function cab(g,wear=0,tyres=0){
 
 // B948: what an ordered ride costs and whether it can go, from the map's way to the pin.
 // The fare is fixed when ordered: the road metres, plus the straight bit past the road's end
-// that the streets loaded later will cover. far: no road comes within 300 m.
+// that the streets loaded later will cover. far: no road comes within 300 m. B1460: on a ride to another
+// town the country's roads may end up to 3 km short of a street there; K fast-forwards to the pin itself.
 export function ride(way,pin){
   if(!way)return {why:'No road leads there'}
   if(way.wait)return {why:'Looking up the roads · try again in a moment'}
   if(way.ferry)return {why:'A taxi does not take the ferry'}
   const [x,z]=way.points.at(-1),tail=Math.hypot(pin.x-x,pin.z-z)
-  if(tail>300)return {why:'No road reaches the pin · the nearest is '+Math.round(tail)+' m away'}
+  if(tail>(way.metres>5000?3000:300))return {why:'No road reaches the pin · the nearest is '+Math.round(tail)+' m away'}
   return {why:'',quote:fare(way.metres+(tail>25?tail*1.3:0)),tail}
 }
 // Getting out early pays the meter for the metres driven, never more than the quote.
@@ -294,8 +296,8 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     if(act==='pass'){passing=by;out=way}
     if(act==='ghost'){ghostTo=done+2.3+r.gap+9;held=0}
   }
-  function getOut(note,full){
-    const q=path?at(done):{x:p.x,z:p.z,dx:0,dz:-1},price=Math.min(stats.money,full?quote:charge(quote,driven()))
+  function getOut(note,full,q=path?at(done):{x:p.x,z:p.z,dx:0,dz:-1}){
+    const price=Math.min(stats.money,full?quote:charge(quote,driven()))
     stats.money-=price
     // Out on the kerb side, to the right of the taxi.
     Object.assign(p,{ride:'',cab:false,speed:0,x:q.x-q.dz*1.9,z:q.z+q.dx*1.9})
@@ -360,9 +362,19 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       toast('Takso · to the pin · €'+quote)
     },
     leave(){if(phase==='ride')getOut('Got out early')},
+    // B1460: fast-forward like the coach (K): out at the end of the way for the full fare, or at the pin
+    // itself when the way ends short of it (another town's streets were not loaded when it was planned).
+    // Returns where the player now stands, for the warp; null when not riding.
+    skip(){
+      if(phase!=='ride')return null
+      done=path.length
+      const end=at(done),far=tail()>40
+      getOut('Kiirkerisid · Kohal',true,far?{x:pin.x+end.dz*1.9,z:pin.z-end.dx*1.9,dx:end.dx,dz:end.dz}:end)
+      return {x:p.x,z:p.z,a:Math.atan2(-end.dx,-end.dz)}
+    },
     // Interaction prompts, called by the game's interact step.
     prompt(w){
-      if(phase==='ride'){w.prompt('E','Get out · €'+charge(quote,driven()),api.leave);return true}
+      if(phase==='ride'){w.prompt('E','Get out · €'+charge(quote,driven())+' · K fast-forward',api.leave);return true}
       if(phase==='wait'&&car&&away(car.position)<20){w.prompt('E','Get in taxi',api.board);return true}
       return false
     },

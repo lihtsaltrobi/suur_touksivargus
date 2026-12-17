@@ -175,6 +175,14 @@ function uncovered(line,ways,x,z){
   }
   return all>0&&out>all/2
 }
+// B1460: the taxi's address search (public/address-search.js), loaded at the first search: towns, the
+// street index of tools/pack-street-index.mjs, and the named places.
+let streetIndex=null
+export function streetSearch(){
+  streetIndex??={towns:nation.towns,streets:JSON.parse(gunzipSync(readFileSync(new URL('./street-index.json.gz',import.meta.url)))).streets,
+    places:[...venues.values()].map(q=>[q.name,Math.round(q.x),Math.round(q.z)])}
+  return streetIndex
+}
 // Only the index stays in memory. Inflate one 300 m tile on demand.
 const {index}=JSON.parse(readFileSync(new URL('./cities.json',import.meta.url)))
 const cities=await open(new URL('./cities.bin',import.meta.url))

@@ -24,6 +24,7 @@ import './care.js'
 import './stats.js'
 import './city-trip.js'
 import './taxi-road.js'
+import './taxi-phone.js' // B1460
 import './chores.js'
 import './bank.js'
 import './pets.js'

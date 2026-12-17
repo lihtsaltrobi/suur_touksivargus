@@ -64,6 +64,7 @@ export const bindings=[
   {keys:['KeyM'],short:'kaart',group:K,where:'kõikjal',text:'Kaart: sihtkoht, minimängud ja kohad. Klõps nimekirjas tsentreerib kaardi.'},
   {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Equal','Minus'],group:K,where:'kaardil',text:'Nooled liigutavad, + ja − suumivad (ka ratas, näpuga või nuppudega).'},
   {keys:['KeyT'],group:K,where:'kaardil',text:'Telli takso kaardile pandud nööpnõela juurde. T tühistab ka ootava takso.'},
+  {keys:['KeyK'],group:S,where:'tellitud taksos',text:'Kiirkeri sihtkohta ja maksa sõidu hind. Takso telefonis (O) otsib aadressi, linna või koha.'},
   {keys:['Equal','Minus'],short:['suumi','suumi'],group:K,where:'väike kaart',text:'Suumi väikest kaarti kõndides või sõites.'},
   {keys:['KeyO'],short:'telefon',group:K,where:'kõikjal',text:'Telefon: tasuta sõnumid, Kaamera ja Pildisein. Esc läheb tagasi, O sulgeb.'},
   {keys:digits(1,9),group:K,where:'telefoni avalehel',text:'Ava rakendus numbriga.'},

@@ -6,7 +6,8 @@ import {pluginIds} from './server/plugins.mjs'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {send,broadcast} from './server/send.mjs'
-import {data,venues,transit,country,useElevationCache,closeCaches,nearLine} from './server/geo.mjs'
+import {data,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch} from './server/geo.mjs'
+import {search as addressSearch} from './public/address-search.js'
 import {elevationPath} from './server/elevation.mjs'
 import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
@@ -106,6 +107,12 @@ const server=http.createServer(async(req,res)=>{
       res.setHeader('Content-Type',(type==='photo'||type==='atlas')?'image/jpeg':'application/json')
       if((type==='photo'||type==='atlas'))res.setHeader('Cache-Control','public,max-age=86400')
       return res.end((type==='photo'||type==='atlas')?value:JSON.stringify(value))
+    }
+    // B1460: the phone taxi's address search; q is the typed text, x and z the player for nearer first.
+    if(path==='/address'){
+      const u=new URL(req.url,'http://localhost'),q=(u.searchParams.get('q')||'').slice(0,60)
+      res.setHeader('Content-Type','application/json')
+      return res.end(JSON.stringify(addressSearch(streetSearch(),q,{x:+u.searchParams.get('x')||0,z:+u.searchParams.get('z')||0})))
     }
     const whole={'/transit':transit,'/country':country}[path]
     if(whole){
