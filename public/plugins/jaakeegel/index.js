@@ -31,6 +31,19 @@ function rink(){
   // Snow banks, firs, lanterns and benches around the ice.
   for(let i=0;i<34;i++){const a=i/34*Math.PI*2,x=Math.cos(a)*(15+i%3),z=Math.sin(a)*(27+i%4);orb(g,0xf7fbfd,x,.1,z,5+i%3,1.6+i%2*.5,5);if(i%2){const h=4+i%5,X=x*1.35,Z=z*1.2;cyl(g,0x5b4330,X,.6,Z,.3,1.4,.3);for(let k=0;k<3;k++)spire(g,k?0x2f5d46:0x284f3c,X,1.4+h*(.2+k*.25),Z,2.8-k*.7,h*.42,2.8-k*.7)}}
   for(const s of [-1,1])for(const z of [-12,0,12]){cyl(g,0x2b3440,s*6,1.6,z,.1,3.2,.1);orb(g,0xffe9a8,s*6,3.3,z,.4,.4,.4);box(g,0x8a6139,s*4.6,.42,z+4,.5,.08,2.2);for(const k of [-.8,.8])box(g,0x2b3440,s*4.6,.2,z+4+k,.4,.4,.08)}
+  for(const s of [-1,1])for(const z of [-12,0,12]){
+    const x=s*4.6
+    for(const d of [-1,1]){
+      box(g,0x2b3440,x+s*.212,.739,z+4+d*.81,.065,.745,.065)
+      box(g,0xf7fbfd,x,.468,z+4+d*.91,.485,.047,.388)
+    }
+    for(const h of [.772,.971])box(g,0x865335,x+s*.206,h,z+4,.077,.161,2.2)
+    box(g,white,x+s*.206,1.069,z+4,.108,.053,2.229)
+    cyl(g,0x263346,s*6,.312,z,.287,.625,.287)
+    cyl(g,0x263346,s*6,3.124,z,.473,.109,.473)
+    spire(g,0x263346,s*6,3.528,z,.661,.244,.661)
+    for(const d of [-1,1])box(g,0x263346,s*6+d*.187,3.299,z,.032,.388,.042)
+  }
   for(const s of [-1,1])box(g,0x2b3440,s*3.3,1.7,back-2.4,.14,3.4,.14)
   batch(g)
   for(const s of [-1,1])w.solids.push(solid(s*12,0,.4,52,3));for(const z of [-24,20])w.solids.push(solid(0,z,26,.4,3))

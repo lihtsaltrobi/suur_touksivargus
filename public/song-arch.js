@@ -52,8 +52,28 @@ export function drawArch(g){
     const at=k=>{const o=Math.PI*k/20,s=Math.sin(o);return [-Math.cos(o)*37,25*s**.8,7.6+1.5*s]},[a,b]=[at(i),at(i+1)],dx=b[0]-a[0],dy=b[1]-a[1]
     box(body,0xf1efe8,(a[0]+b[0])/2,(a[1]+b[1])/2+.2,(a[2]+b[2])/2,Math.hypot(dx,dy)+.3,.7,1).rotation.z=Math.atan2(dy,dx)
   }
+  // A second rail and the diagonal web follow the white rim. Keep the
+  // underside clear over the choir and the full width of the dance square.
+  for(let i=1;i<19;i++){
+    const point=k=>{const a=k*Math.PI/20,h=Math.sin(a);return [-37*Math.cos(a),25*h**.8,7.6+1.5*h]}
+    const [x,y,z]=point(i),[u,v,r]=point(i+1)
+    for(const dy of [0,1.29]){
+      const rib=box(body,dy?0xb7bdbe:0xe9e6de,(x+u)/2,(y+v+dy)/2-1.11,(z+r)/2,Math.hypot(u-x,v-y+dy)+.14,dy?.15:.26,.39)
+      rib.rotation.z=Math.atan2(v-y+dy,u-x)
+    }
+    box(body,0xe9e6de,x,y-.48,z,.17,1.46,.42)
+    if(i%2===0)box(body,0xffdb8a,x,y-1.36,z,.75,.32,.56)
+  }
   // The fire tower.
   box(body,0xd2cfc6,-45,20,4,3.4,42,3.4);box(body,0x8c99a6,-45,20,5.75,1.2,38,.1);cyl(body,0x3a3f47,-45,41.8,4,4.4,1,4.4)
+  for(let y=3;y<40;y+=3)box(body,0x6a7886,-45,y,5.83,1.23,.19,.09)
+  for(const s of [-1,1])box(body,0xf3eee1,-45+s*1.35,20,5.72,.29,41,.26)
+  box(body,0x495567,-45,39.2,4,4.81,.47,4.81)
+  for(const d of [-1,1]){
+    box(body,0x6d7f88,-45,40.5,4+d*2.35,4.84,.12,.12)
+    box(body,0x6d7f88,-45+d*2.35,40.5,4,.12,.12,4.84)
+    for(const x of [-2.35,0,2.35])box(body,0x6d7f88,-45+x,39.95,4+d*2.35,.13,1.14,.13)
+  }
   batch(body)
   shell(g,0xdedbd2,0);shell(g,0xc29a66,.45)
   const label=sign(g,'LAULUVÄLJAK',0,-.1,square.to+.06,9,.5,'#1f3b5c','#ffffff');label.position.y=.32;label.position.z=square.from+.1

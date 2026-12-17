@@ -1,4 +1,4 @@
-import {box,sign,person,ink} from '../../art.js'
+import {box,sign,group,batch,person,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 // Telliskivi Loomelinnak, the old railway depot yard off Telliskivi tänav.
@@ -13,14 +13,28 @@ function respawn(){
 export function enter(world){
   w=world;round=-1
   box(w.root,0xa5aaa7,0,-.12,0,32,.24,28)
+  const trim=group(w.root)
   for(const s of [-1,1]){
     w.wall(0,s*14,32,.5,5,s===1?0x438ab1:0xdd6048)
     w.wall(s*16,0,.5,28,5,0xdfbb89)
     w.wall(6*s,0,5,2.4,2.9,0x337481)
     w.wall(-4*s,6*s,3,2,1.35,0xd18d4f)
     w.wall(12*s,-6*s,3,4,4,0xa65740)
+    // Ribbed containers, with a different end for the locking bars.
+    const bin=group(trim,6*s,0,0,s===1?0:Math.PI)
+    for(const d of [-1,1]){
+      for(let i=-5;i<=5;i++)box(bin,0x295967,i*.431,1.43,d*1.206,.087,2.58,.029)
+      for(const y of [.115,2.79])box(bin,ink,0,y,d*1.209,5,.149,.036)
+      box(bin,0x295967,-2.505,1.45,d*.581,.035,2.642,1.107)
+      box(bin,0xa9bbc0,-2.538,1.443,d*.391,.042,2.512,.062)
+      box(bin,0xffbd37,-2.568,1.179,d*.505,.042,.087,.316)
+      for(const y of [.181,1.173])box(trim,0x714124,-4*s,y,6*s+d*1.007,2.966,.103,.034)
+    }
+    box(bin,0xffcf5a,1.62,1.936,1.238,.657,.511,.047)
+    box(bin,ink,1.62,1.932,1.268,.079,.342,.035).rotation.z=.62
     sign(w.root,s===1?'SININE':'PUNANE',0,3,s*13.7,7,1.3).rotation.y=s===1?Math.PI:0
   }
+  batch(w.root)
   dummy=person(w.root,1);dummy.position.set(0,.1,-8)
   sign(dummy,'BOT',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)
   respawn()

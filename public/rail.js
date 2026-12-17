@@ -163,6 +163,18 @@ function station(t,g,{x,z,a,label},L,solid){
   }
   box(shelter,frame,0,2.56,.95,6.6,.14,2.3)
   box(shelter,0x7a5236,0,.48,1.45,4.6,.08,.5)
+  for(const dx of [-2,-1,0,1,2]){
+    box(shelter,frame,dx,.29,1.45,.091,.37,.325)
+    box(shelter,frame,dx,1.343,1.715,.045,2.23,.043)
+  }
+  for(const h of [.706,.88])box(shelter,0x976440,0,h,1.667,4.6,.139,.068)
+  for(const dx of [-2.57,2.57]){
+    box(shelter,frame,dx,1.58,1.681,.69,.879,.064)
+    box(shelter,white,dx,1.56,1.641,.592,.714,.021)
+    for(let i=0;i<5;i++)box(shelter,i?frame:0xfa8435,dx,1.796-.121*i,1.62,.47,.043,.027)
+    box(shelter,0xffedb5,dx,2.459,.944,.257,.075,1.605)
+  }
+  box(shelter,0xffae33,0,2.575,-.219,6.6,.084,.042)
   sign(shelter,label,0,2.92,-.2,4.6,.62,'#172233','#fff').rotation.y=Math.PI
   sign(shelter,label,0,2.92,2.1,4.6,.62,'#172233','#fff')
   const c=Math.cos(a),s=Math.sin(a)

@@ -25,6 +25,13 @@ function build(){
     for(const s of [-1,1]){box(f,band,s*(half-.1),1.15,-(L+5.4)/2,.03,.36,L-5.6);box(f,0x4c5156,s*(half-.1),.12,-(L+5.4)/2,.06,.24,L-5.6)}
     // The stairs, with daylight at the top.
     for(let k=0;k<6;k++)box(f,0x8d9196,0,.12+k*.17,-L+2.3-k*.4,half*2,.24+k*.34,.42)
+    for(const d of [-1,1]){
+      const x=d*(half-.295)
+      box(f,0x737f86,x,2.038,-L+1.3,.083,.086,2.883).rotation.x=.704
+      for(let j=0;j<3;j++)box(f,0xaab4bc,x,.719+j*.68,-L+2.3-j*.8,.056,.959,.056)
+      box(f,0xdda33c,d*1.994,.024,-L/2-.65,.157,.021,L-4.1)
+    }
+    for(let k=0;k<6;k++)box(f,0xfac23b,0,.245+k*.34,-L+2.461-k*.4,half*2,.021,.086)
     box(f,0xeaf6ff,0,height/2+.6,-L+.05,half*2,height,.1)
     sign(f,'↑ '+a.name.toUpperCase(),0,2.85,-L+3.2,3.6,.55,'#163c78','#ffffff')
   })

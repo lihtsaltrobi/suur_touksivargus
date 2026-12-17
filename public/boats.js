@@ -116,13 +116,22 @@ function buildPrison(root){
   // Razor wire on the walls.
   for(const [u,v,len,rot] of [[0,-D/2,W,0],[0,D/2,W,0],[-W/2,0,D,Math.PI/2],[W/2,0,D,Math.PI/2]])
     cyl(g,0x6b7078,u,h+.35,v,.5,len,.5).rotation.set(0,rot,Math.PI/2)
+  for(const d of [-1,1]){
+    box(g,steel,d*6.859,3,D/2,1.483,6,1.019)
+    box(g,0xf1ba34,d*5.6,4.763,D/2+.817,1.072,.458,.058)
+    box(g,ink,d*5.6,5.691,D/2+.983,1.041,.553,.546)
+    box(g,0xffefb5,d*5.6,5.712,D/2+1.273,.788,.306,.05)
+    box(g,steel,d*2.48,1.2,D/2,4.969,.201,.226)
+    box(g,steel,d*2.517,2.596,D/2,.132,6.99,.148).rotation.z=d*.764
+    for(let i=0;i<6;i++)box(g,0x595c63,d*(9+i*7.2),3,D/2+.501,.448,6.162,.45)
+  }
   // The gate: bars to look through into the yard, never a way in.
   for(const s of [-1,1])box(g,0x5c6068,s*5.6,4,D/2,1.2,8,1.6)
   for(let i=-4;i<=4;i++)box(g,steel,i*1.1,2.6,D/2,.14,5.2,.14)
   box(g,steel,0,5.2,D/2,10,.3,.3)
   solids.push({x:prison.x,z:prison.z+D/2,w:10,d:1,h:5.2,a:0,c:1,s:0})
   sign(g,'AEGNA SAAREVANGLA',0,7.4,D/2+.85,13,1.6,'#2b2f36','#f2c94c')
-  sign(g,'Väljamõeldud vangla · mängu jaoks',0,2.2,D/2+.4,4.6,.7,'#f2c94c','#2b2f36').position.x=-12
+  sign(g,'Väljamõeldud vangla · mängu jaoks',0,2.2,D/2+.57,4.6,.7,'#f2c94c','#2b2f36').position.x=-12
   // Watchtowers at the corners with turning searchlights.
   g.lights=[]
   for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
@@ -131,7 +140,8 @@ function buildPrison(root){
     box(t,0x2b2f36,0,11,0,4.4,2.4,4.4)
     box(t,0x9fdcff,0,11.2,0,4.5,.9,4.5)
     spire(t,0x8f3b2e,0,13.1,0,6,1.6,6)
-    const lamp=group(t,0,12.6,0);orb(lamp,yellow,0,0,-1.6,.9,.6,.9);g.lights.push(lamp)
+    box(t,ink,0,9.743,0,4.82,.291,4.82)
+    for(const d of [-1,1])for(const s of [-1,1])box(t,steel,d*2.21,11.169,s*2.21,.223,1.171,.223)
     solids.push({x:prison.x+x,z:prison.z+z,w:4.4,d:4.4,h:12.2,a:0,c:1,s:0})
   }
   // Cell block, yard and guard hut.
@@ -144,6 +154,16 @@ function buildPrison(root){
   for(const u of [-20,-8,8])box(g,wood,u,.45,26,4,.12,.7)
   box(g,0x8a6a50,14,1.6,48,5,3.2,4);solids.push({x:prison.x+14,z:prison.z+48,w:5,d:4,h:3.2,a:0,c:1,s:0})
   box(g,0x9fdcff,14,2,50.05,3,1,.1)
+  box(g,0x434956,14,3.251,48,5.388,.17,4.33)
+  for(const x of [-20,-8,8])for(const d of [-1,1])box(g,steel,x+d*1.64,.225,26,.169,.45,.599)
+  // Batch only the rigid yard. The four searchlights still turn independently.
+  batch(g)
+  for(const d of [-1,1])for(const s of [-1,1]){
+    const lamp=group(g,d*W/2,12.6,s*D/2)
+    box(lamp,ink,0,0,-2.163,.851,.659,1.147)
+    orb(lamp,yellow,0,0,-2.74,.772,.541,.205)
+    batch(lamp);g.lights.push(lamp)
+  }
 }
 function telescope(g,x,z,a=0){
   const t=group(g,x,0,z,a)

@@ -22,6 +22,17 @@ function park(g){
     box(g,ink,15*d,1,0,.32,2,44)
     box(g,coral,0,2,d*22,30,.16,.4)
     box(g,aqua,15*d,2,0,.4,.16,44)
+    for(let i=-5;i<=5;i++){
+      const x=i*2.65
+      box(g,0x364459,x,.978,d*21.825,.091,1.891,.064)
+      if(Math.abs(i)<2)continue
+      for(const side of [-1,1])box(g,i%2?coral:aqua,x+side*.37,.95,d*21.798,.943,.208,.044).rotation.z=d*side*.627
+    }
+    for(const x of [-6.1,6.1]){
+      box(g,ink,x,2.917,d*22,.182,2.079,.21)
+      box(g,0x414860,x,3.951,d*22,2.06,.717,.309)
+      for(let j=-1;j<2;j++)box(g,0xffebad,x+j*.62,3.951,d*21.828,.544,.518,.049)
+    }
     sign(g,'RULA  /  62',0,2.4,d*21.78,8,1.68,'#202838','#ffce42').rotation.y=d>0?Math.PI:0
     for(let i=-4;i<=4;i++){
       const h=7+(i*i+4*i+8)%6

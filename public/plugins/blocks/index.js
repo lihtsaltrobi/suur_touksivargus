@@ -1,4 +1,4 @@
-import {box,sign,person,yellow} from '../../art.js'
+import {box,sign,group,batch,bake,ink,person,yellow} from '../../art.js'
 import {solid,aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 import {shotLine} from '../../shot-line.js'
@@ -16,6 +16,22 @@ function respawn(heal){
   if(heal)w.stats.health=100
   held=-1;hp=100;nextShot=w.now()+2500
 }
+// The complete moving block follows the existing interpolated centre.
+function cargo(x,z){
+  const g=group(w.root,x,HALF,z)
+  box(g,yellow,0,0,0,S,S,S)
+  for(const d of [-1,1]){
+    for(const s of [-1,1]){
+      box(g,ink,d*.537,0,s*HALF,.109,S,.021)
+      box(g,ink,d*.537,s*HALF,0,.109,.021,S)
+      box(g,ink,d*HALF,0,s*.537,.021,S,.109)
+      box(g,ink,0,d*HALF,s*.537,S,.022,.109)
+    }
+    box(g,0xfdf1c9,0,.061,d*HALF,.525,.328,.022)
+    box(g,ink,0,.061,d*.767,.353,.068,.017)
+  }
+  return bake(g,'blocks-cargo')
+}
 export function enter(world){
   w=world;round=-1;held=-1;busy=false;rects=[];slams=new Set();seenWin=w.state.won?.t;lastScore=0;nextSend=0
   box(w.root,0xcdd3d6,0,-.12,0,27,.24,27)
@@ -31,9 +47,21 @@ export function enter(world){
     sign(w.root,s===1?'SININE':'PUNANE',0,4.4,s*(EDGE-.05),7,1.3).rotation.y=s===1?Math.PI:0
   }
   wall(0,0,3,3,3.2,0x55626c)
+  const trim=group(w.root)
+  for(const d of [-1,1]){
+    for(const y of [.3,2.868]){
+      box(trim,ink,0,y,d*1.501,3,.224,.036)
+      box(trim,ink,d*1.501,y,0,.036,.224,3)
+    }
+    for(let i=-2;i<=2;i++){
+      box(trim,yellow,i*.384,1.611,d*1.511,.165,.732,.049).rotation.z=-.42
+      box(trim,yellow,d*1.511,1.611,i*.384,.049,.732,.165).rotation.x=.42
+    }
+  }
+  batch(w.root)
   blocks=START.map(([x,z])=>{
     const body=solid(x,z,S,S,S);w.solids.push(body)
-    return {x,z,body,mesh:box(w.root,yellow,x,HALF,z,S,S,S),live:null,owner:0,sliding:false}
+    return {x,z,body,mesh:cargo(x,z),live:null,owner:0,sliding:false}
   })
   dummy=person(w.root,1);dummy.position.set(0,.1,-11.5)
   sign(dummy,'BOT',0,2.6,0,1.4,.45,'#ad3e36','#fff',true)

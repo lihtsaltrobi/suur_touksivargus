@@ -43,6 +43,15 @@ function house(){
     for(let k=1;k<4;k++)block(g,0,s*(2.8+.6*(3-k)),2.4,.6,.3*k,0xaab3ba)
     cyl(g,c,0,.04,s*22.5,2.8,.08,2.8)
     cyl(g,ink,0,.07,s*22.5,2.2,.04,2.2)
+    for(const d of [-1,1]){
+      const x=d*5
+      box(g,trim,x,2.813,s*25.951,.398,5.609,.129)
+      for(const y of [.222,2.639,5.235])box(g,trim,d*2.5,y,s*25.962,5.02,.16,.118)
+      box(g,white,x,2.851,s*25.865,.144,3.548,.057)
+      for(let i=0;i<3;i++)box(g,white,d*(.63+i*.594),1.236,s*25.866,.229,.899,.079).rotation.z=-d*.469
+      for(const y of [.132,.966])box(g,0x694633,d*3,y,s*20.5,2.034,.112,1.038)
+      for(const z of [-1,1])box(g,0x744f35,d*3,.543,s*20.5+z*.501,.119,1.269,.032).rotation.z=d*.93
+    }
     sign(w.root,s>0?'SININE':'PUNANE',0,4.4,s*25.95,7,1.3).rotation.y=s>0?Math.PI:0
   }
   block(g,0,0,5,5,1.2,0x6f7d87)

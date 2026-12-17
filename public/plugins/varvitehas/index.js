@@ -1,4 +1,4 @@
-import {box,cyl,group,sign,batch,dispose,ink} from '../../art.js'
+import {box,cyl,group,sign,form,bake,batch,dispose,ink} from '../../art.js'
 import {solid} from '../../city.js'
 import {along as inMarker} from '../../venues.js'
 import * as sound from '../../sound.js'
@@ -19,9 +19,29 @@ export function scenery(t){
   box(g,0x8d8a82,0,.15,0,22.4,.3,14.4)
   box(g,0xe9e4da,0,3.4,0,22,6.4,14)
   for(let i=0;i<5;i++){const r=box(g,[0xe5483d,0x2f74d0,0xf3c428,0x2fae5c,0x9b6bd1][i],-8.8+i*4.4,7.3,0,4.6,.2,14.2);r.rotation.z=.42;box(g,0x9fd0e0,-6.9+i*4.4,7.3,0,.1,1.6,13.6)}
+  // A wedge under each sawtooth, rising towards the strip of glass.
+  const bays=group(g)
+  for(let i=0;i<5;i++){
+    const bay=group(bays,-8.8+i*4.4,0,0,Math.PI/2)
+    form(bay,0xe9e4da,[[6.55,13.964,3.604,.04],[8.045,13.964,.009,1.84]],-4)
+  }
+  bake(bays,'paint-factory-bays')
   box(g,0x3b4048,0,1.6,7.02,4,3.2,.08);for(let i=0;i<8;i++)box(g,0x5a626b,0,.3+i*.4,7.06,4,.05,.03)
   for(const [i,c] of colors.entries())box(g,c.color,-8+i*1.6,5.6,7.03,1.2,1.2,.06)
   cyl(g,0xc9c4ba,8,9,-3,1.4,12,1.4);box(g,0xe5483d,8,14.4,-3,1.5,.8,1.5)
+  for(const s of [-1,1]){
+    for(let i=0;i<3;i++){
+      const x=s*(4+i*2.62)
+      box(g,ink,x,2.568,7.049,2.253,2.867,.13)
+      for(const d of [-1,1])for(let j=0;j<3;j++)box(g,0x92bcd3,x+d*.529,1.695+j*.867,7.131,.981,.788,.058)
+      box(g,0xa0a19d,x,1.117,7.14,2.389,.127,.361)
+    }
+    box(g,0xe44c32,s*2.24,1.69,7.1,.212,3.38,.191)
+    for(let i=0;i<4;i++)box(g,0xffce42,s*2.24,.491+i*.777,7.208,.214,.338,.046)
+  }
+  box(g,ink,0,4.136,7.366,5.01,.209,.837)
+  box(g,0xffe6a8,0,4.009,7.555,4.708,.061,.137)
+  for(const y of [8.14,10.53,12.92])cyl(g,ink,8,y,-3,1.594,.159,1.594)
   batch(g)
   sign(g,'SILLAMÄE VÄRVITEHAS',2,5.6,7.08,8.6,.9,'#1f2a38','#ffffff')
   sign(g,'SORTEERIJA OTSITAKSE · TASU VAHETUSE LÕPUS',0,3.55,7.1,4.6,.34,'#2fae5c','#ffffff')

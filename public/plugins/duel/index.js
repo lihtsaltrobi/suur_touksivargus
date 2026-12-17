@@ -1,4 +1,4 @@
-import {box,cyl,sign,group,ink,white} from '../../art.js'
+import {box,cyl,sign,group,batch,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
 import {HALF,GATE,corner,out,next,knock,rivals,score} from './rules.js'
@@ -20,7 +20,24 @@ function draw(g){
     box(g,y>1.2?0xd63a2f:white,0,y,d*HALF,HALF*2,.05,.05)
     box(g,y>1.2?0xd63a2f:white,d*HALF,y,0,.05,.05,HALF*2)
   }
+  for(const d of [-1,1]){
+    box(g,white,0,.226,d*(HALF-.22),6.6,.01,.05)
+    box(g,white,d*(HALF-.22),.226,0,.05,.01,6.6)
+    for(const s of [-1,1]){
+      const pad=s===d?white:d>0?0xd63a2f:0x2257b2
+      box(g,pad,d*(HALF-.084),1,s*(HALF-.084),.27,1.13,.27).rotation.y=.785
+      for(const y of [.7,1.05,1.4]){
+        box(g,ink,d*(HALF-.49),y,s*HALF,.081,.084,.085)
+        box(g,ink,d*HALF,y,s*(HALF-.49),.085,.084,.081)
+      }
+    }
+    for(const y of [.7,1.05])for(const x of [-1.68,1.68]){
+      box(g,white,x,y+.175,d*HALF,.062,.386,.033)
+      box(g,white,d*HALF,y+.175,x,.033,.386,.062)
+    }
+  }
   for(const d of [-1,1])cyl(g,ink,d*2.6,1.6,-HALF-.9,.12,3.2,.12)
+  batch(g)
   sign(g,'KAHEVÕITLUS',0,2.75,-HALF-.86,5.6,.95,'#8e1f1a','#fff4d6')
   sign(g,'1 vs 1 · parim kolmest',0,2,-HALF-.86,3.6,.42,'#202838','#ffffff')
 }

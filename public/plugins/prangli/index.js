@@ -1,4 +1,4 @@
-import {box,cyl,orb,spire,group,sign,batch,white,ink} from '../../art.js'
+import {box,cyl,orb,spire,form,group,sign,batch,white,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 // B924: Prangli maja, the weekly prize of the phone's Peastarvutus contest. A red fisherman's
@@ -15,14 +15,30 @@ const wood=0xa3362a,trim=0xf2ede2,roof=0x3b4048,pine=0xb88752
 export function scenery(t){
   const g=aside(t,spot(manifest.at),4.5)
   box(g,0x7c7f84,0,.15,0,5.4,.3,4.4)
-  box(g,wood,0,1.45,0,5,2.3,4)
+  box(g,wood,0,1.288,0,5,1.98,4)
   for(const s of [-1,1]){const r=box(g,roof,s*1.35,3.15,0,2.95,.12,4.4);r.rotation.z=-s*.62}
-  box(g,wood,0,3.05,1.9,4.2,.9,.12);box(g,wood,0,3.05,-1.9,4.2,.9,.12)
+  // Match the ridge with a tapered gable inside the white fascia.
+  form(g,wood,[[2.268,4.987,3.994],[4.041,.016,3.994]],-4)
+  for(const s of [-1,1]){
+    for(let i=0;i<8;i++)box(g,0x852d22,0,.424+i*.25,s*2.004,4.96,.028,.019)
+    box(g,trim,s*2.426,1.338,2.031,.126,2.11,.087)
+    box(g,trim,s*1.35,3.15,2.208,2.96,.147,.072).rotation.z=-s*.62
+    box(g,trim,s*1.7,1.6,2.084,.053,.73,.027)
+    box(g,trim,s*1.7,1.6,2.084,.73,.053,.027)
+    box(g,trim,s*1.7,1.134,2.093,1.067,.084,.205)
+    for(let j=0;j<7;j++)box(g,0x505664,s*1.35,3.216,j*.622-1.866,2.942,.054,.041).rotation.z=-s*.62
+  }
+  box(g,roof,0,4.015,0,.143,.097,4.49)
+  box(g,trim,0,.202,2.202,1.35,.153,.423)
+  box(g,0x8d5734,0,.086,2.441,1.61,.172,.303)
+  for(let j=-2;j<=2;j++)box(g,0x774632,j*.148,1.13,2.087,.131,1.752,.024)
+  box(g,0xeabd5a,.268,1.11,2.12,.154,.047,.065)
+  cyl(g,0x343b43,1.4,4.213,-.6,.47,.093,.47)
   box(g,trim,0,1.15,2.03,1,2,.06);box(g,0x5b3a28,0,1.1,2.06,.82,1.84,.04)
   for(const x of [-1.7,1.7]){box(g,trim,x,1.6,2.03,.9,.9,.05);box(g,0x9fd0e0,x,1.6,2.06,.72,.72,.02)}
   cyl(g,0x5a5f68,1.4,3.7,-.6,.36,1,.36)
   batch(g)
-  sign(g,'PRANGLI MAJA',0,2.45,2.1,2.2,.42,'#7a1f17','#ffffff')
+  sign(g,'PRANGLI MAJA',0,2.422,2.1,2.2,.42,'#7a1f17','#ffffff')
   const {x,z}=g.position;t.keep.push([x,z,4])
 }
 

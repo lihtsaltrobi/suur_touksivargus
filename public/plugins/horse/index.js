@@ -1,4 +1,4 @@
-import {T,box,cyl,group,ink,white} from '../../art.js'
+import {T,box,cyl,group,batch,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
 // The basketball court at Vana-Kalamaja 9 in Kalamaja, OSM way 26904027 (leisure=pitch,
@@ -26,7 +26,18 @@ function half(g){
   box(g,ink,0,3.3,-7.3,.12,.12,1.6)
   box(g,white,0,3.5,-6.52,1.8,1.05,.08)
   box(g,ink,0,3.35,-6.47,.6,.45,.03)
+  box(g,white,0,3.35,-6.443,.51,.363,.031)
+  box(g,0xff5522,0,3.052,-6.448,.251,.086,.165)
+  box(g,0x246177,0,.785,-8.1,.378,1.49,.372)
+  for(const d of [-1,1])box(g,ink,d*.418,3.503,-6.947,.087,.089,1.181).rotation.y=d*.755
   ring(g,.42,3.05,-6,0xff5522)
+  // Two runs of crossed cords, open below the basket.
+  for(let i=0;i<10;i++)for(const d of [-1,1]){
+    const a=i*Math.PI/5,b=a+d*.53
+    const x=.41*Math.cos(a),z=.41*Math.sin(a),u=.247*Math.cos(b),v=.247*Math.sin(b)
+    const net=box(g,white,(x+u)/2,2.803,-6+(z+v)/2,.022,.022,Math.hypot(u-x,.494,v-z))
+    net.lookAt(g.localToWorld(new T.Vector3(u,2.556,-6+v)))
+  }
 }
 // The court as it stands in the city, drawn in court coordinates.
 function draw(g){
@@ -48,6 +59,7 @@ function draw(g){
     for(let z=a;z<=b+.05;z+=(b-a)/4)cyl(g,ink,d*10.25,.6,z,.1,1.2,.1)
     for(const y of [.55,1.15])box(g,0x2c3a44,d*10.25,y,(a+b)/2,.06,.06,b-a)
   }
+  batch(g)
 }
 // The city tile under the marker draws the court and keeps trees and benches off it.
 export function scenery(t){

@@ -21,8 +21,25 @@ export function scenery(t){
   // The headframe: two leaning legs and a spoked wheel on top.
   for(const s of [-1,1]){const leg=box(g,0x5b6470,s*1.6,10,-1,.35,9,.35);leg.rotation.z=s*.12}
   box(g,0x5b6470,0,14.2,-1,3.8,.4,.5)
-  const wheel=group(g,0,15.4,-1);cyl(wheel,0x2f3640,0,0,0,2.4,.25,2.4).rotation.x=Math.PI/2
-  for(let i=0;i<4;i++){const s=box(wheel,0x9aa3ad,0,0,0,.12,2.3,.12);s.rotation.z=i*Math.PI/4}
+  for(let i=0;i<4;i++){
+    const span=3.81-.456*i
+    box(g,0x414953,0,7.14+1.94*i,-1,Math.hypot(span,1.94),.185,.19).rotation.z=(i%2?1:-1)*Math.atan2(1.94,span)
+  }
+  for(const d of [-1,1]){
+    box(g,ink,d*1.1,10.72,-.74,.058,9.37,.058)
+    box(g,ink,d*.591,1.385,3.575,1.135,2.44,.037)
+    for(let i=0;i<4;i++)box(g,0x796c59,d*.59,.543+i*.567,3.614,1.063,.492,.053)
+    for(const y of [1.9,4.1])box(g,white,d*4,y,3.589,.09,.92,.036)
+    box(g,0xffbc35,d*1.31,1.42,3.589,.172,2.68,.125)
+    for(let j=0;j<5;j++)box(g,ink,d*1.31,.3+j*.504,3.661,.179,.241,.022).rotation.z=-.33
+  }
+  const wheel=group(g,0,15.4,-1)
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6
+    box(wheel,ink,Math.sin(a)*1.1,Math.cos(a)*1.1,0,.63,.156,.283).rotation.z=-a
+    if(i<6)box(wheel,0x7f8e98,0,0,0,.102,2.19,.12).rotation.z=a
+  }
+  cyl(wheel,0xffb52b,0,0,0,.51,.42,.51).rotation.x=Math.PI/2
   batch(g)
   sign(g,'ESTONIA KAEVANDUS',0,5.1,3.56,6.4,.8,'#2b241d','#ffcf6b')
   sign(g,'KAEVANDUSRONG · SÕIT ALLA 40 S',0,3.15,3.6,3.6,.42,'#ffa726','#2b241d')
@@ -42,7 +59,13 @@ function tunnel(){
     for(const d of [-1,1])for(let k=0;k<5;k++)box(r,shale[(i+k+(d>0?1:0))%4],d*2.4,-.25+k*.85,0,.2,.86,2.08)
     box(r,shale[i%2+2],0,3.15,0,5,.2,2.08)
     if(i%2===0){for(const d of [-1,1])box(s,timber,d*2.1,1.2,0,.22,3.6,.22);box(s,timber,0,2.92,0,4.4,.24,.26)}
-    if(i%4===0){box(s,lamp,0,2.74,0,.6,.12,.3);box(s,0xffd34e,0,2.66,0,.3,.06,.2)}
+    if(i%4===0){
+      for(const d of [-1,1]){
+        box(s,timber,d*1.807,2.533,0,.17,.969,.182).rotation.z=d*.785
+        box(s,0xf5bd3a,d*2.113,.913,.003,.257,.269,.253)
+      }
+      box(s,lamp,0,2.74,0,.6,.12,.3);box(s,0xffd34e,0,2.66,0,.3,.06,.2)
+    }
   }
   // Rock at both ends of the line.
   for(const [p,back] of [[path[0],1],[path.at(-1),-1]]){
@@ -68,6 +91,22 @@ function train(){
   for(const z of [-.7,.7])for(const d of [-1,1])cyl(g,ink,d*.62,-.35,z,.36,.12,.36).rotation.z=Math.PI/2
   const e=group(g,0,0,-2.6)
   box(e,0xf2b51d,0,.5,0,1.5,1.3,2.4);box(e,0x2f3640,0,1.35,.5,1.3,.5,1.1);box(e,0xf2b51d,0,1.65,.5,1.5,.1,1.3)
+  for(const d of [-1,1]){
+    box(g,ink,d*.743,.843,0,.106,.08,2.14)
+    box(g,ink,0,.843,d*1.043,1.502,.08,.105)
+    box(g,0x414952,d*.748,.065,0,.113,.126,2.112)
+    for(const z of [-.78,0,.78])box(g,0x505664,d*.772,.45,z,.069,.773,.085)
+    box(e,0x90b5c3,d*.654,1.361,.502,.021,.34,.863)
+    box(e,ink,d*.66,1.361,.5,.029,.393,.05)
+    box(e,0x383e47,d*.758,.113,0,.063,.17,2.331)
+    for(let j=0;j<5;j++)box(e,ink,d*.757,.696,-.969+j*.133,.029,.344,.062)
+    for(const z of [-.8,.8])cyl(e,0xa9aeb5,d*.688,-.35,z,.212,.064,.212).rotation.z=Math.PI/2
+    box(e,0xc73a32,d*.551,.67,1.216,.198,.144,.074)
+    box(e,0xacc7ce,0,1.367,.5+d*.557,1.104,.334,.021)
+  }
+  box(e,ink,0,.03,1.398,.29,.145,.49)
+  box(e,ink,0,.589,1.21,.632,.523,.041)
+  for(let i=0;i<4;i++)box(e,0x8c939a,0,.413+i*.115,1.238,.57,.043,.039)
   orb(e,lamp,0,.7,-1.22,.3,.3,.1)
   for(const z of [-.8,.8])for(const d of [-1,1])cyl(e,ink,d*.62,-.35,z,.4,.12,.4).rotation.z=Math.PI/2
   batch(g)

@@ -42,6 +42,23 @@ function build(root){
   }
   box(still,0x111116,0,deck.high+.45,-1.3,2.4,.9,.8)
   for(const d of [-1,1])cyl(still,0x2b2b33,d*.6,deck.high+.92,-1.3,.55,.04,.55)
+  for(const s of [-1,1]){
+    const x=s*5.1
+    box(still,steel,x-s*.51,3.55,2.2,.09,7.1,.12)
+    for(let i=0;i<8;i++)box(still,steel,x-s*.26,1.54+i*.69,2.2,.085,.873,.085).rotation.z=i%2?.63:-.63
+    for(const y of [.7,1.9]){
+      cyl(still,ink,s*6.7,y,1.856,.703,.048,.703).rotation.x=Math.PI/2
+      cyl(still,0x697184,s*6.7,y,1.89,.307,.06,.307).rotation.x=Math.PI/2
+    }
+    for(let i=0;i<4;i++)box(still,0xffc333,x-s*.46,1.682+i*.109,2.297,.113,.055,.022)
+    for(let i=0;i<3;i++)box(still,0xffc333,s*(.63+i*.138),deck.high-.55,deck.deep/2+.019,.072,.314,.03).rotation.z=-.42
+    for(const v of [-1,1]){
+      const lamp=group(still,s*(2.35+v*1.13),5.87,2.2)
+      box(lamp,ink,0,.423,0,.078,.764,.089)
+      cyl(lamp,0x20232b,0,0,0,.537,.48,.537).rotation.x=-.48
+      cyl(lamp,0xffdf8f,0,-.213,.111,.434,.049,.434).rotation.x=-.48
+    }
+  }
   batch(still)
   sign(g,'ELVA HIPHOPIFESTIVAL',0,6.55,2.37,7.6,.75,'#111117','#ffd23f')
   const strip=glow(g,0xffb020,0,deck.high-.1,deck.deep/2+.02,deck.wide,.08,.04)
