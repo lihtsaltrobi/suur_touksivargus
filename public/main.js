@@ -40,7 +40,24 @@ import {dismount,travel} from './rides.js'
 import {damage} from './wounds.js'
 
 const canvas=document.querySelector('#game')
-const renderer=new T.WebGLRenderer({canvas,antialias:true})
+// B1383: when the browser takes the 3D graphics away (its GPU memory ran out or the GPU process crashed),
+// the view stayed white under the HUD for good. Say so, ask for the graphics back, and reload the game
+// if they do not come back. A browser that refuses 3D at all gets the same note instead of a blank page.
+function gpuNote(text){
+  let n=document.querySelector('#gpuLost')
+  if(!n){n=document.createElement('div');n.id='gpuLost';n.setAttribute('role','alert');n.style.cssText='position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#142039e6;color:#fff;font:700 18px/1.4 DM,Arial,sans-serif;text-align:center';document.body.append(n)}
+  n.textContent=text;n.hidden=!text
+}
+let gpuTimer=0
+canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault()
+  gpuNote('Brauser võttis mängult graafika ära (tõenäoliselt sai graafikamälu otsa). Laen mängu uuesti…')
+  clearTimeout(gpuTimer);gpuTimer=setTimeout(()=>location.reload(),5000)
+})
+canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(gpuTimer);gpuNote('')})
+let renderer
+try{renderer=new T.WebGLRenderer({canvas,antialias:true})}
+catch(e){gpuNote('Brauser ei luba praegu 3D-graafikat. Sulge teised mänguga vahelehed või taaskäivita brauser ja proovi uuesti.');throw e}
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.05,1100)
 scene.background=new T.Color(0x86d6ff);scene.fog=new T.Fog(0xcce6eb,58,365)
