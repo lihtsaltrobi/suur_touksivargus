@@ -126,7 +126,7 @@ export function hud(w,city,plugins){
     const u=e.offsetX*big.width/big.clientWidth-big.width/2,v=e.offsetY*big.height/big.clientHeight-big.height/2,old=zoom
     scaleBy(Math.exp(-e.deltaY*.002));dx+=u/old-u/zoom;dz+=v/old-v/zoom
   }
-  w.map={view(x,z,scale){const c=center();dx=x-c.x;dz=z-c.z;zoom=scale;scaleBy(1)}}
+  w.map={view(x,z,scale){const c=center();dx=x-c.x;dz=z-c.z;zoom=scale;scaleBy(1)},at(){const c=center();return {x:c.x+dx,z:c.z+dz,zoom}}}
   $('zoomIn').onclick=()=>scaleBy(1.5)
   $('zoomOut').onclick=()=>scaleBy(1/1.5)
   // Pointer events drag with a mouse or one finger and pinch with two.

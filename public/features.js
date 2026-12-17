@@ -60,3 +60,4 @@ import './phone-play.js' // B938
 import './busride.js' // B975
 import './stop-times.js' // B967
 import './transit-play.js' // B1001
+import './players.js' // B1040
