@@ -1,0 +1,60 @@
+// B989: phone identity and messages, the chat box and own flats. Each of these ends the packet.
+import {messageText} from '../../public/phone.js'
+import {chatMessage,chatPlace} from '../chat.mjs'
+import {validKey,hashKey,flatId} from '../apartment.mjs'
+
+export const social={
+  // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
+  // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.
+  phone(m,{s,p,now,c,w}){
+    if(m.phone&&typeof m.phone==='object'){
+      const o=m.phone,{texts}=w
+      c.credits-=2
+      if(o.hello&&!p.pid){
+        const me=texts.identify(o.hello.token,o.hello.name,now)
+        if(me){p.pid=me.id;w.send(s,{phone:{me,threads:texts.history(me.id,now)}})}
+      }else if(p.pid&&Number.isSafeInteger(o.del))texts.remove(p.pid,o.del)
+      else if(p.pid&&typeof o.read==='string')texts.read(p.pid,o.read)
+      return true
+    }
+  },
+  // A phone message goes to one identity, online or a past contact. At most two a second.
+  dm(m,{s,p,now,c,w}){
+    if(m.dm&&typeof m.dm==='object'){
+      const to=m.dm.to,text=messageText(m.dm.text)
+      if(!text||!p.pid||typeof to!=='string'||to===p.pid||now<c.nextText)return true
+      c.nextText=now+500;c.credits-=2
+      const online=[...w.peers].filter(([,q])=>q.pid===to).map(([c])=>c)
+      const sent=w.texts.send(p.pid,to,text,now,online.length>0)
+      if(!sent){w.send(s,{dmFail:to});return true}
+      for(const [c,q] of w.peers)if(q.pid===p.pid)w.send(c,{dm:sent.mine}) // every device of the sender
+      for(const c of online)w.send(c,{dm:sent.theirs})
+      return true
+    }
+  },
+  // B1051: the chat box, to everyone in the same place (server/chat.mjs).
+  chat(m,{s,p,now,c:conn,w}){
+    if(m.chat!==undefined){
+      const c=chatMessage(p,m.chat,now,conn.chatAllow),place=chatPlace(p)
+      if(c?.error)w.send(s,{chat:c})
+      else if(c)for(const [client,q] of w.peers)if(chatPlace(q)===place)w.send(client,{chat:c})
+      return true
+    }
+  },
+  // Own flats: open with the browser's secret key, then buy once and save layouts.
+  apartment(m,{s,p,now,c,w}){
+    if(m.apartment&&typeof m.apartment==='object'){
+      const {open,buy,save}=m.apartment,{flats}=w
+      c.credits-=3
+      if(open!==undefined&&!validKey(open)){w.send(s,{apartment:{op:'error',error:'No key'}});return true}
+      if(open){c.owner=hashKey(open);p.flat=flatId(c.owner)}
+      if(!c.owner){w.send(s,{apartment:{op:'error',error:'No key'}});return true}
+      if(!buy&&!save){w.send(s,{apartment:{op:'open',flat:p.flat,layout:flats.get(c.owner)}});return true}
+      const op=buy?'buy':'save'
+      if(p.room!=='home'){w.send(s,{apartment:{op,error:'Enter your flat first'}});return true}
+      const {layout,error}=buy?flats.buy(c.owner,now):flats.save(c.owner,save,now)
+      w.send(s,{apartment:{op,flat:p.flat,error,layout:buy?layout:undefined}})
+      return true
+    }
+  },
+}

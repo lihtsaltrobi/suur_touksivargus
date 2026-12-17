@@ -1,0 +1,106 @@
+// B989: player against player: robberies, ramming, fists and the shot/grenade events.
+import {moves,judge,reach,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from '../../public/fists.js'
+import {contact} from '../../public/motion.js'
+import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
+
+export const hits={
+  rob(m,{s,p,now,c,w}){
+    if(m.rob&&typeof m.rob==='object'){
+      const o=m.rob
+      if(Number.isSafeInteger(o.on)&&now>=c.nextRob){
+        c.nextRob=now+500
+        const [to,q]=[...w.peers].find(([,q])=>q.id===o.on)||[]
+        const r=w.robs.start(p,q,now)
+        if(r.error)w.send(s,{rob:{error:r.error,on:o.on,left:r.left}})
+        else{p.changing=q.changing=0;w.send(to,{rob:{ask:r.ask}})}
+      }
+      // The victim's answer: n euros left its pocket. Settled once, then everyone sees it.
+      if(typeof o.id==='string'&&o.id.length<40){
+        const done=w.robs.answer(p.id,o.id,o.n)
+        if(done)w.all({rob:{done:{...done,at:now,x:p.x,y:p.y,z:p.z}}})
+      }
+    }
+  },
+  // Derive direction and force from the same position snapshot used for
+  // movement. A report cannot select a distant player or override the impulse.
+  contact(m,{p,now,c,w}){
+    if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=c.nextContact){
+      const {id}=m.contact
+      const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
+      const target=npc?m.contact:[...w.peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.away&&!q.ride&&!q.seat&&!q.heli&&now-(q.fall||0)>=1650)
+      if(target&&[target.x,target.y,target.z].every(Number.isFinite)){
+        const hit=contact({...p,speed:m.pos.speed},target,.4)
+        if(hit){
+          c.nextContact=now+350
+          w.all({contact:{id,...hit,at:now,x:target.x,z:target.z}})
+        }
+      }
+    }
+  },
+  // B794: a punch or kick is judged here from the same snapshot as the
+  // movement, with a cooldown per move, so a client cannot hit from afar or spam.
+  strike(m,{s,p,now,c,w}){
+    if(m.strike&&m.pos&&Object.hasOwn(moves,m.strike.k)){
+      const {id,k}=m.strike,spin=k===special.kind
+      if(p.chill)return true
+      // B869: Nokauthaak, only right after this player's own parry and at the parried fighter.
+      // One throw uses the chance; a knockout is kept on the target for every snapshot.
+      if(k===knock.kind){
+        const target=[...w.peers.values()].find(q=>q.id===id&&q!==p)
+        const ruling=judgeKnockout(p,target,now,c.lastStrike,p.counter)
+        if(ruling==='unready'){w.send(s,{knock:{error:'unready'}});return true}
+        if(ruling==='cooldown'||ruling==='invalid')return true
+        c.lastStrike=now;p.counter=null;p.changing=0
+        if(ruling==='ko')target.ko=now
+        if(ruling==='ko'||ruling==='blocked')target.struck={by:p.id,at:now}
+        if(['ko','blocked','shielded','dodged'].includes(ruling))
+          w.all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a,ko:ruling==='ko'||undefined,shield:ruling==='shielded'||undefined,
+            blocked:ruling==='blocked'||undefined,dodged:ruling==='dodged'||undefined}})
+        return true
+      }
+      // B881: the special needs a full meter, kept here per socket; the sender hears its meter.
+      if(spin&&c.meter<special.need){w.send(s,{special:{meter:c.meter,error:'empty'}});return true}
+      const spend=ruling=>{const was=c.meter;c.meter=charge(c.meter,k,ruling);if(c.meter!==was)w.send(s,{special:{meter:c.meter}})}
+      if(typeof id==='string'){
+        if(!/^-?\d+,-?\d+,\d{1,2}$/.test(id)||![m.strike.x,m.strike.y,m.strike.z].every(Number.isFinite))return true
+        if(p.room!=='city'||p.ride||now-c.lastStrike<moves[k].cooldown*.85||!reach(p,m.strike,k,lagSlack))return true
+        c.lastStrike=now;spend('hit')
+        w.all({contact:{id,angle:p.a,strength:moves[k].strength,at:now,x:m.strike.x,z:m.strike.z}});return true
+      }
+      const target=[...w.peers.values()].find(q=>q.id===id&&q!==p)
+      // B907: a parried fighter reels and cannot strike for a moment.
+      if(target?.chill&&!spin||now<(p.reel||0))return true
+      p.changing=0
+      if(target&&!target.chill)target.changing=0
+      let ruling=spin?judgeSpecial(p,target,now,c.lastStrike,c.meter):judge(p,target,k,now,c.lastStrike)
+      if(ruling==='hit'&&target.away)ruling='shielded' // B1081
+      if(ruling==='cooldown'||!spin&&ruling==='invalid')return true
+      // A special thrown at nobody (an officer, the air) is still used up.
+      if(ruling!=='invalid')c.lastStrike=now
+      spend(ruling)
+      // B881: a calm or protected target sees the special whiff, and so does everyone else.
+      if(ruling==='hit'||ruling==='shielded'){
+        if(ruling==='hit')target.struck={by:p.id,at:now}
+        w.all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a,shield:ruling==='shielded'||undefined}})
+      }
+    }
+  },
+  // Shots, hits, grenades and the like: they end peace on both sides, a parry sets the
+  // Nokauthaak chance, and a valid event goes to everyone.
+  event(m,{p,id,now,raw,c,w}){
+    if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.boom||m.event.tyre)){
+      const victim=m.event.hit??m.event.droneHit?.id??m.event.tyre?.to
+      const target=victim!==undefined&&victim!==null&&[...w.peers.values()].find(q=>q.id===victim&&q.room==='city')
+      if(p.chill||target?.chill)return true
+      if(p.changing)p.changing=0
+      if(target?.changing)target.changing=0
+    }
+    if(m.event?.parry!==undefined){
+      const attacker=[...w.peers.values()].find(q=>q.id===m.event.parry?.to&&q!==p)
+      if(!attacker||!validParry(m.event.parry,p.struck,now))return true
+      p.struck=null;attacker.reel=now+parry.stagger
+      p.counter={on:attacker.id,until:now+knock.window} // B869: the Nokauthaak chance
+    }
+    if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now))w.all({event:m.event,by:id,key:p.room})
+  },
+}

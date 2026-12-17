@@ -1,0 +1,73 @@
+// B989: clock sync, the peace toggle and the movement snapshot. Every handler gets
+// (m, {s,p,id,now,raw,c,w}): c is this connection's own state, w the shared world;
+// returning true ends the packet, as the old early return did.
+import {appearance} from '../../public/appearance.js'
+import {vehicles} from '../../public/motion.js'
+import {wheelSpots,validTyres} from '../../public/tyres.js'
+import {validAct} from '../../public/fists.js'
+import {validColor,playerName,validRep,petOf,droneOf,validBus} from '../state.mjs'
+import {seatOf} from '../../public/seats.js'
+import {hitchOf} from '../../public/hitch-rules.js'
+import {skiing} from '../../public/ski.js'
+import {validCover} from '../../public/cover-rules.js'
+import {away,isAway,activity} from '../../public/away-rules.js'
+import {validFood} from '../../public/bite-rules.js'
+import {validHeli} from '../../public/heli-rules.js'
+import {validBoat} from '../../public/boat-rules.js'
+
+export const presence={
+  // B916: clock sync for snapshot stamps.
+  ping(m,{s,now,w}){if(Number.isFinite(m.ping))w.send(s,{pong:m.ping,time:now})},
+  toggleChill(m,{p,now}){if(m.toggleChill===true&&p.room==='city'&&!p.changing)p.changing=now+5000},
+  pos(m,{s,p,now,c,w}){
+    if(!m.pos)return
+    const {room:r,x,y,z,a,look,ride,carry,moving,name}=m.pos
+    const venue=w.venues.get(r)
+    if((!venue&&!['city',...w.plugins].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
+    if(r==='prangli'&&!w.contest.holds(playerName(name),now))return true // B924: only this week's holder
+    p.venue=venue?{x:venue.x,z:venue.z}:undefined
+    const active=activity(p.active,m.pos,c.trail,now);if(active>p.active||Math.hypot(x-c.trail.x,z-c.trail.z)>1)c.trail={x,z}
+    p.active=active;p.away=r==='city'&&isAway(active,now,w.awayAfter)||undefined
+    const profile=m.pos.profile
+    p.profile=profile?appearance(profile):undefined
+    Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:'',
+      health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
+      color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
+      lean:ride==='Moto'&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
+      swimming:r==='city'&&!ride&&!!m.pos.swimming,
+      bench:r==='city'&&!ride&&!moving&&m.pos.bench===true||undefined,
+      wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear
+      // B872: flat tyres, one bit a wheel, only on a four-wheeled ride (not p.flat: that is the apartment).
+      tyres:ride&&wheelSpots[ride]&&validTyres(m.pos.tyres)?m.pos.tyres:0,
+      dirt:ride&&wheelSpots[ride]&&Number.isFinite(m.pos.dirt)?Math.round(Math.max(0,Math.min(1,m.pos.dirt))*100)/100:0, // B891: winter slush on the car
+      weapon:r==='city'&&[1,2,3].includes(m.pos.weapon)?m.pos.weapon:0,aim:m.pos.aim===true,climb:m.pos.climb===true,
+      cab:ride==='Car'&&m.pos.cab===true,
+      patrol:(ride==='Car'||ride==='Van')&&m.pos.patrol===true,
+      vest:r==='city'&&m.pos.vest===true||undefined, // B1014: body armour
+      // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
+      speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
+      seat:ride?undefined:seatOf(m.pos)||undefined,
+      // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
+      hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
+      drone:p.chill?undefined:droneOf(m.pos),
+      // B933: a helicopter pilot's rotor and tilt, only on foot in the city.
+      heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
+      boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
+      bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
+      safe:p.away?now+away.shield:r==='city'?validCover(m.pos.safe,now,c.attacked):undefined,
+      rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label
+      pet:petOf(m.pos.pet,{room:r,ride,x,y,z},!!seatOf(m.pos)),
+      // B916: when the sender took this snapshot, in synced server time, for interpolation.
+      t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
+      jump:!ride&&Number.isFinite(m.pos.jump)&&Math.abs(now-m.pos.jump)<3000?m.pos.jump:undefined,
+      landed:!ride&&Number.isFinite(m.pos.landed)&&Math.abs(now-m.pos.landed)<1000?m.pos.landed:undefined,
+      fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
+      fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
+      // B940: dead until the ambulance respawns them (a few seconds), so every client keeps the body down.
+      dead:r==='city'&&Number.isFinite(m.pos.dead)&&m.pos.dead>0&&Math.abs(now-m.pos.dead)<30000?m.pos.dead:undefined,
+      food:ride?undefined:validFood(m.pos.food), // B1069: what this player holds and how many bites are left
+      carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
+    if(r!=='city')s.tx=undefined
+    else w.sendTags(s,p,now)
+  },
+}
