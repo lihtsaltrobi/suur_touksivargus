@@ -167,8 +167,47 @@ function treeRange(mesh){
         mesh.geometry=pair;mesh.material=fadePaint
       }
     }
+    mesh.userData.distant=mesh.geometry===simple
     mesh.castShadow=near>0
     if(changed)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
+  }
+}
+
+// B1344: the coarse level of a tile is one draw per species. Only
+// include quarters the camera can actually see, after the fog test.
+// Their positions and colours are static, even when shadow sorting
+// changes their order, so only rebuild when the selection changes.
+const woods=new WeakMap()
+export function joinWoods(root,view,hidden,joined){
+  const kinds=woods.get(root)
+  if(!kinds)return
+  for(const set of kinds.values()){
+    const {parts,visible,previous}=set
+    if(parts.length<2)continue
+    visible.length=0
+    for(const o of parts)if(o.visible&&o.userData.distant&&view.intersectsObject(o))visible.push(o)
+    if(visible.length<2)continue
+    if(!set.parent){
+      const size=parts.reduce((n,o)=>n+o.count,0)
+      const parent=set.parent=new T.InstancedMesh(visible[0].geometry.clone(),paint,size)
+      parent.userData.tileGeometry=true
+      parent.name=parts[0].name
+      parent.instanceColor=new T.InstancedBufferAttribute(new Float32Array(size*3),3)
+      parent.frustumCulled=false;parent.receiveShadow=true
+      root.add(parent)
+    }
+    const {parent}=set
+    if(previous.length!==visible.length||visible.some((o,i)=>previous[i]!==o)){
+      parent.count=previous.length=0
+      for(const o of visible){
+        parent.instanceMatrix.array.set(o.instanceMatrix.array,parent.count*16)
+        parent.instanceColor.array.set(o.instanceColor.array,parent.count*3)
+        parent.count+=o.count;previous.push(o)
+      }
+      parent.instanceMatrix.needsUpdate=parent.instanceColor.needsUpdate=true
+    }
+    for(const o of visible){o.visible=false;hidden.push(o)}
+    parent.visible=true;joined.push(parent)
   }
 }
 
@@ -179,6 +218,8 @@ export function grove(root,trees,ground,collide){
   paint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}))
   shade??=swaying(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))
   const groups=new Map(),pose=new T.Object3D()
+  if(!woods.has(root))woods.set(root,new Map())
+  const kinds=woods.get(root)
   // A tree is [x,z], or [x,z,kind,size] where the land cover chose it (landcover-rules.js).
   for(const [x,z,chosen,size=1] of trees){
     const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
@@ -205,6 +246,8 @@ export function grove(root,trees,ground,collide){
     })
     mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade
     treeRange(mesh)
+    if(!kinds.has(kind))kinds.set(kind,{parts:[],visible:[],previous:[]})
+    kinds.get(kind).parts.push(mesh)
     root.add(mesh)
   }
 }

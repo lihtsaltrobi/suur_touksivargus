@@ -2,13 +2,14 @@
 // in the fog. They keep their routes, yet their limbs are neither posed nor drawn until they can be seen.
 // An actor stays in if it, or its shadow, could show up in the picture.
 import {T} from './art.js'
+import {joinWoods} from './grove.js'
 import {cullEffects} from './effect-view.js'
 import {camera,renderer,scene,town,w,onSetup} from './game.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
-const hidden=[],kids=[],misty=[]
+const hidden=[],kids=[],misty=[],quarters=[],joined=[]
 let counted=0,sun=null
 function look(actor,[r,h],far){
   const {x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
@@ -28,6 +29,7 @@ function fogged(t,far,low){
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
     else o.userData.treeRange?.(sun.target.position,low,camera.fov<55)
   }
+  joinWoods(t.g,view,quarters,joined)
 }
 // The first time a new kind of surface is drawn, the graphics driver has to translate its program, and the whole
 // game used to wait for that up to a third of a second. Now it does so in the background: whatever joins the scene
@@ -60,7 +62,7 @@ function prepare(){
 }
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
-  hidden.length=kids.length=misty.length=counted=0
+  hidden.length=kids.length=misty.length=quarters.length=joined.length=counted=0
   if(!w.game){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -85,6 +87,8 @@ export function show(render,low=false){
     for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
     for(const {o} of unready)o.visible=true
     for(const o of misty)o.visible=true
+    for(const o of quarters)o.visible=true
+    for(const o of joined)o.visible=false
   }
 }
 export const counts=()=>({all:counted,hidden:hidden.length,fogged:misty.length,waiting:waiting.length})
