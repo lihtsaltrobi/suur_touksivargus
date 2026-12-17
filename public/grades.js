@@ -3,7 +3,8 @@
 // metres above sea level. A road line carries the road surface and cuts the ground down to it; a rail
 // line carries the track bed, raises the ground to it and stays level over its bridge. A deck line
 // (B1421) is a road carried over others on a viaduct and its ramps: the OSM ways running along it take its
-// height, and the ground and every road crossing under it keep their own.
+// height, and the ground and every road crossing under it keep their own. A ground line (B1424) raises the
+// ground to it, like a rail bed without the rails: the plateau at a bridge abutment the elevation model rounds off.
 
 // Side slopes of a cut or an embankment are 1:1 and reach at most 8 m out. Under a road the ground lies just
 // below it and stays level one ground cell (city.js, 3.1 m) past the corridor, so no slope pokes through.
@@ -55,17 +56,21 @@ export function surface(grades,kind,x,z,base,ground=base){
   return kind==='rail'||!weight?y:ground+(sum/weight-ground)*Math.min(1,weight)
 }
 
-// The ground: raised under rail beds with sloped sides, then cut down along roads. A road
-// cut wins, so a rail bridge spans the gap a road runs through.
+// The ground: raised under rail beds and ground lines with sloped sides, then cut down along roads. A road
+// cut wins, so a rail bridge spans the gap a road runs through; only on the cut's side slopes a ground line
+// holds (B1424), so the wall under a bridge abutment stands straight and the deck meets the ground at its end.
 export function shape(grades,x,z,base){
-  let y=base
-  for(const g of grades)if(g.kind==='rail'){
+  let y=base,bank=-Infinity
+  for(const g of grades)if(g.kind==='rail'||g.kind==='ground'){
     const p=level(g,x,z,base,g.half+fall)
-    if(p)y=Math.max(y,p.h-Math.max(0,p.d-g.half)*slope)
+    if(!p)continue
+    const h=p.h-Math.max(0,p.d-g.half)*slope
+    y=Math.max(y,h)
+    if(g.kind==='ground')bank=Math.max(bank,h)
   }
   for(const g of grades)if(g.kind==='road'){
     const p=level(g,x,z,base,g.half+shoulder+fall)
-    if(p)y=Math.min(y,p.h-sink*p.w+Math.max(0,p.d-g.half-shoulder)*slope)
+    if(p)y=Math.min(y,Math.max(p.h-sink*p.w+Math.max(0,p.d-g.half-shoulder)*slope,p.d>g.half+shoulder?bank:-Infinity))
   }
   return y
 }

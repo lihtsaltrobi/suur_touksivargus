@@ -96,7 +96,7 @@ test('the Endla rail bridge reaches the tiles around it and nothing else',async(
   const file=JSON.parse(readFileSync(new URL('../server/grades.json',import.meta.url)))
   for(const fix of file.fixes){
     assert.ok(fix.source&&fix.retrieved&&fix.reality,'each fix names its source, date and finding')
-    for(const g of fix.lines)assert.ok(['road','rail','deck'].includes(g.kind)&&g.width>0&&g.line.every(p=>p.length===3))
+    for(const g of fix.lines)assert.ok(['road','rail','deck','ground'].includes(g.kind)&&g.width>0&&g.line.every(p=>p.length===3))
   }
   const tiles=gradeTiles(file.fixes.filter(f=>f.id==='endla-rail-bridge'))
   assert.deepEqual([...tiles.keys()].sort(),['-1,4','-2,3','-2,4'])
@@ -198,4 +198,27 @@ test('the Paldiski-line rail bridges reach their tiles and clear the roads under
     assert.ok(rail.bridge&&cross(rail.line,road.line),f.id+' track crosses its road')
   }
   assert.ok(clears(fixes)>=3)
+})
+
+// B1424: a cut 7 m deep along z = 0 down at 35 m through a plateau the elevation model leaves at 38 m, and a
+// ground line from the cut wall out along x = 600 at 42 m, under a bridge abutment.
+test('a ground line raises the plateau, the cut floor wins, on the cut wall the abutment stands straight',()=>{
+  const g=prepare([{kind:'road',width:40,blend:30,line:[[300,0,35],[900,0,35]]},{kind:'ground',width:20,blend:[0,25],line:[[600,22,42],[600,80,42]]}],0)
+  assert.equal(shape(g,600,40,38),42,'raised on the abutment')
+  assert.equal(shape(g,612,40,38),42-2,'1:1 down its sides')
+  assert.equal(shape(g,600,10,38),35-.15,'the cut floor wins')
+  assert.equal(shape(g,600,28,38),42,'on the wall the abutment holds')
+  assert.ok(near(shape(g,640,28,45),35-.15+3.5),'away from it the wall slopes 1:1')
+  assert.equal(shape(g,600,80,38),38,'eased into the model at its outer end')
+  assert.equal(surface(g,'road',600,40,38),null,'it carries no road')
+})
+
+// B1424: Laagna tee in its cut through Lasnamäe and the seven bridges over it, each deck at least 4.5 m over it.
+test('the Laagna tee bridges reach their tiles and clear the cut under them',()=>{
+  const fixes=reaches({'laagna-cut':[5187,-159],'laagna-kumu-bridge':[3642,342],'laagna-voidujooksu-bridge':[4340,155],
+    'laagna-smuuli-bridge':[5187,-159],'laagna-harma-bridge':[5791,-227],'laagna-varraku-bridge':[6614,-295],
+    'laagna-mustakivi-bridge':[7512,-512],'laagna-raadiku-bridge':[8356,-653]})
+  for(const f of fixes.filter(f=>f.id!=='laagna-cut'))
+    assert.ok(f.lines.some(g=>g.kind==='deck'&&fixes[0].lines.some(c=>cross(g.line,c.line))),f.id+' crosses Laagna tee')
+  assert.ok(clears(fixes)>=20,'every deck and pavement over the cut')
 })
