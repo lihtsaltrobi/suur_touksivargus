@@ -1,14 +1,14 @@
 // B933: a helicopter the player flies. The "Kiil K-2" (fictional) waits on the
-// Linnahall heliport pad; E boards it, the rotor spins up, Space climbs, Shift
+// Linnahall heliport pad, and another at the airport (B1395); E boards it, the rotor spins up, Space climbs, Shift
 // sinks, W/S tilt forward/back, A/D yaw. It lands only slowly and E steps out
 // on the ground. The pilot's snapshot carries p.heli (rotor and tilt) and the
-// shared city state key "heli" holds where it stands and who flies it.
+// shared city state keys "heli" and "heli2" hold where each stands and who flies it.
 import {group,box,cyl,dispose,white} from './art.js'
 import {airframe} from './airframe.js'
 import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {helipad,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
+import {helipad,pads,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
 import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof} from './game.js'
 
 const {keys,actors}=G
@@ -19,9 +19,12 @@ function model(root){
   Object.assign(o,{frame,...airframe(frame,false)});o.name='Kopter Kiil K-2'
   return o
 }
-let parked,padMark,h=null,spinOut=0,bumped=0
-const state=()=>net.state.heli||{...helipad,y:floor(helipad.x,helipad.z)}
-const taken=s=>s.owner!=null&&(s.owner===net.id?!!h:net.players.some(q=>q.id===s.owner))
+const stands=pads.map(q=>({...q,parked:null,mark:null,spinOut:0}))
+let h=null,own=stands[0],bumped=0
+const home=q=>({x:q.x,z:q.z,a:q.a,y:floor(q.x,q.z)})
+// On its own pad a free craft stands on the ground each player sees: whoever wrecked it may have been far from there.
+const state=(q=own)=>{const s=net.state[q.key];return !s||s.owner==null&&Math.hypot(s.x-q.x,s.z-q.z)<.5?home(q):s}
+const taken=(s,q)=>s.owner!=null&&(s.owner===net.id?!!h&&own===q:net.players.some(o=>o.id===s.owner))
 // The floor under the craft: the ground or a roof no higher than the skids.
 function ground(x,z){
   let y=floor(x,z)
@@ -34,12 +37,12 @@ function share(){
   const {p:pitch,r}=tilt(h)
   p.heli={s:Math.round(h.spin*100)/100,p:Math.round(pitch*100)/100,r:Math.round(r*100)/100}
 }
-function board(){
-  const s=state()
-  if(taken(s))return toast('Kopter on juba õhus')
+function board(q=stands[0]){
+  const s=state(q)
+  if(taken(s,q))return toast('Kopter on juba õhus')
   if(p.ride||p.seat||p.carry||w.game)return
-  net.change({heli:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
-    copter.stop()
+  net.change({[q.key]:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
+    copter.stop();own=q
     h=craft(s);G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.2
     share();net.update()
     toast('Kiil K-2 · rootor käivitub · Space tõuseb, Shift laskub, W/S kalle, A/D pööre')
@@ -48,8 +51,8 @@ function board(){
 // Leave the craft: on the ground beside it, or thrown out of a wreck.
 function leave(crash=false){
   if(!h)return
-  const at=h,spot=crash?{...helipad,y:floor(helipad.x,helipad.z)}:{x:at.x,y:at.y,z:at.z,a:at.a}
-  h=null;G.heli=null;p.heli=undefined;spinOut=at.spin
+  const at=h,spot=crash?home(own):{x:at.x,y:at.y,z:at.z,a:at.a}
+  h=null;G.heli=null;p.heli=undefined;own.spinOut=at.spin
   const step=()=>{
     for(const dir of [-1,1]){
       const x=at.x+Math.cos(at.a)*3.2*dir,z=at.z-Math.sin(at.a)*3.2*dir
@@ -59,10 +62,10 @@ function leave(crash=false){
   }
   if(crash){
     wreck.burst(at,p,G.elapsed);net.emit({wreck:{x:at.x,y:at.y,z:at.z}})
-    p.fall=net.now();G.vy=0;G.grounded=false;spinOut=0
-    toast('Kopter purunes · uus Kiil ootab Linnahalli kopteriplatsil')
+    p.fall=net.now();G.vy=0;G.grounded=false;own.spinOut=0
+    toast('Kopter purunes · uus Kiil ootab: '+own.name)
   }else step()
-  net.change({heli:spot},null,()=>{})
+  net.change({[own.key]:spot},null,()=>{})
 }
 function fly(dt){
   if(!h)return
@@ -76,22 +79,27 @@ function fly(dt){
   if(event==='bump'&&G.elapsed-bumped>1){bumped=G.elapsed;G.shake=.5;sound.thud(4);toast('Liiga järsk · lasku aeglasemalt')}
   share()
 }
-function draw(dt){
-  const s=state(),show=!taken(s)&&!w.game&&distance(s)<400
-  if(!parked){parked=model(outside);padMark=group(outside)
+function stand(q,dt){
+  const s=state(q),show=!taken(s,q)&&!w.game&&distance(s)<400,close=!w.game&&distance(q)<500
+  if(!q.parked){
+    if(!show&&!close)return
+    q.parked=model(outside);const padMark=q.mark=group(outside)
     cyl(padMark,0x2b3038,0,.04,0,18,.08,18);cyl(padMark,white,0,.05,0,15.6,.08,15.6);cyl(padMark,0x2b3038,0,.06,0,14.8,.08,14.8)
     for(const x of [-1.6,1.6])box(padMark,stripe,x,.1,0,.8,.06,6)
     box(padMark,stripe,0,.1,0,2.4,.06,.8)
   }
-  parked.visible=show;padMark.visible=!w.game&&distance(helipad)<500
-  if(padMark.visible)padMark.position.set(helipad.x,floor(helipad.x,helipad.z),helipad.z)
-  if(show){parked.position.set(s.x,s.y,s.z);parked.rotation.y=s.a;spinOut=Math.max(0,spinOut-dt/4);parked.rotor.rotation.y+=dt*spinOut*30;parked.tail.rotation.z+=dt*spinOut*45}
+  const {parked,mark}=q;parked.visible=show;mark.visible=close
+  if(close)mark.position.set(q.x,floor(q.x,q.z),q.z)
+  if(show){parked.position.set(s.x,s.y,s.z);parked.rotation.y=s.a;q.spinOut=Math.max(0,q.spinOut-dt/4);parked.rotor.rotation.y+=dt*q.spinOut*30;parked.tail.rotation.z+=dt*q.spinOut*45}
+}
+function draw(dt){
+  for(const q of stands)stand(q,dt)
   // Every pilot, this player included, sits in a craft drawn around the actor.
   let loud=0
   for(const q of [p,...w.others]){
     const o=actors.get(q===p?'me':q.id)
     if(!o)continue
-    if(!q.heli){if(o.heli){dispose(o.heli);o.heli=null;if(o.body)o.body.position.z=0}continue}
+    if(!q.heli||q.heli.k){if(o.heli){dispose(o.heli);o.heli=null;if(o.body)o.body.position.z=0}continue}
     if(!o.heli)o.heli=model(o)
     const {frame,rotor,tail}=o.heli
     frame.rotation.set(q.heli.r,Math.PI/2,q.heli.p,'YXZ')
@@ -126,20 +134,22 @@ onPrompt(5,()=>{
   if(h)return canLeave(h)?ask('E','Välju kopterist',()=>leave()):ask('Shift','Maandu aeglaselt, siis E väljub',()=>{})
 })
 onPrompt(175,()=>{
-  const s=state()
-  if(p.ride||p.seat||p.carry||taken(s)||distance(s)>5||Math.abs(p.y-s.y)>3)return
-  return ask('E','Kopter Kiil K-2 · lenda',board)
+  if(p.ride||p.seat||p.carry||h)return
+  const q=stands.find(q=>{const s=state(q);return distance(s)<=5&&Math.abs(p.y-s.y)<=3&&!taken(s,q)})
+  return q&&ask('E','Kopter Kiil K-2 · lenda',()=>board(q))
 })
 onFrame(225,dt=>fly(dt))
 // B889: the map tells this player-flown craft apart from the coral Päästekopter (airlift.js).
-const mark={x:helipad.x,z:helipad.z,color:body,icon:'H',label:'Sinu kopter · Kiil K-2'}
+const marks=stands.map(q=>({x:q.x,z:q.z,color:body,icon:'H',label:'Sinu kopter · Kiil K-2'}))
 onUi(457,()=>{
-  const s=state(),pilot=s.owner!=null&&(h?p:w.others.find(q=>q.id===s.owner&&q.heli))
-  Object.assign(mark,pilot?{x:pilot.x,z:pilot.z}:{x:s.x,z:s.z})
-  if(!mapMarks.includes(mark))mapMarks.push(mark)
+  for(const [i,q] of stands.entries()){
+    const s=state(q),mark=marks[i],pilot=s.owner!=null&&(h&&own===q&&s.owner===net.id?p:w.others.find(o=>o.id===s.owner&&o.heli))
+    Object.assign(mark,pilot?{x:pilot.x,z:pilot.z}:{x:s.x,z:s.z})
+    if(!mapMarks.includes(mark))mapMarks.push(mark)
+  }
 })
 onFrame(306,()=>{if(h&&!w.game)G.objective=status()})
 // After the actors (470) and the drone's own buzz (480).
 onFrame(482,dt=>{if(!w.game)draw(dt)})
 onFrame(505,()=>view())
-testApi({heli:{get at(){return h},state,board,leave,helipad,spec:heli}})
+testApi({heli:{get at(){return h},state,board,leave,helipad,pads:stands,spec:heli}})

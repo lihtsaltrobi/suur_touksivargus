@@ -12,6 +12,7 @@ import {shop,fridge} from './errand-rules.js'
 import {desks} from './desk-rules.js'
 import {salon} from './office-rules.js'
 import {helipad} from './heli-rules.js'
+import {hangar} from './plane-rules.js'
 import {stops} from './rail.js'
 import {areas} from './ski.js'
 import {arms,jaam,outside} from './plugins/tunnel/rules.js'
@@ -45,6 +46,7 @@ export function spots(plugins,now=Date.now()){
     {kind:'sight',name:'Lõõtsamängija · ootepaviljoni ees',x:busker.x,z:busker.z}, // B1080
     {kind:'sight',name:'Legendaarne seapraad',x:statue.x,z:statue.z,always:true},
     {kind:'game',name:'Kopteriplats',x:helipad.x,z:helipad.z,always:true},
+    {kind:'game',name:'Lennuväli · oma lennuk ja kopter',x:hangar.x,z:hangar.z,always:true}, // B1395
     {kind:'game',name:'Kalapüük · Šnelli tiik',x:jetty.x,z:jetty.z},
     ...arms.filter(a=>a!==jaam).map(a=>({kind:'sight',name:'Tunnel · '+a.name,...outside(a)})),
     ...plugins.map(({id,manifest:m})=>({kind:id==='home'?'home':'game',name:m.name+(m.city?' · '+m.city:''),...local(...m.at),badge:false})),

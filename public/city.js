@@ -297,7 +297,11 @@ function office(tile,plugins){
 // Markers and their scenery keep street furniture and trees off their ground.
 // B926: features add [x,z,r] clearings for ground they build on outside any marker.
 export const clearings=[]
-export const kept=(t,x,z)=>t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||clearings.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
+// B1395: large grounds of any shape, as functions (x,z) that say whether a point lies on them.
+export const grounds=[]
+// B1395: what features lay on the ground of a tile while it is built, as functions (tile).
+export const floors=[]
+export const kept=(t,x,z)=>grounds.some(f=>f(x,z))||t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||clearings.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !t.solids.some(b=>inside(b,x,z,1.35)) &&
@@ -748,6 +752,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     serviceBuildings(t,solid)
     pistes(t,solid)
+    for(const f of floors)f(t)
     railBridges(t,solid)
     roadDecks(t)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)

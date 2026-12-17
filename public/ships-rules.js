@@ -2,6 +2,7 @@
 // on the bay and back, stern first, to their own quay. Everything follows from the server clock alone, so every
 // player sees the same ship in the same place. Pure rules; ships.js draws them and makes them solid.
 import {jetties,moorings} from './harbour-data.js'
+import {smooth,measured,along,runs,reached} from './ways.js'
 export {jetties}
 
 // Metres: length, beam and how high the superstructure stands. All names and liveries are made up.
@@ -35,56 +36,10 @@ export const ferries=[
 // The way out of the harbour for each quay, between its berth and the turning place.
 const out={5:[[2190,-994],[2300,-1090],[2470,-1160],[2700,-1247]],7:[[2196,-1006],[2400,-1118],[2680,-1240]],3:[[2316,-936],[2460,-1090],[2690,-1235]],1:[[2560,-1096],[2740,-1228]]}
 
-// A smooth line through the points, as [x,z] every two metres or so.
-function smooth(points){
-  const line=[points[0]]
-  for(let i=1;i<points.length;i++){
-    const p0=points[i-2]||points[i-1],p1=points[i-1],p2=points[i],p3=points[i+1]||p2,n=Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/2)
-    // Centripetal tangents: no loops where a long stretch meets a short one.
-    const d1=Math.max(1,Math.hypot(p1[0]-p0[0],p1[1]-p0[1])**.5),d2=Math.hypot(p2[0]-p1[0],p2[1]-p1[1])**.5,d3=Math.max(1,Math.hypot(p3[0]-p2[0],p3[1]-p2[1])**.5)
-    const m=k=>{
-      const a=(p1[k]-p0[k])/d1-(p2[k]-p0[k])/(d1+d2)+(p2[k]-p1[k])/d2,b=(p2[k]-p1[k])/d2-(p3[k]-p1[k])/(d2+d3)+(p3[k]-p2[k])/d3
-      return [p0===p1?p2[k]-p1[k]:a*d2,p3===p2?p2[k]-p1[k]:b*d2]
-    }
-    const [ax,bx]=m(0),[az,bz]=m(1)
-    for(let k=1;k<=n;k++){
-      const t=k/n,h=t*t*(3-2*t),g=t*(1-t)*(1-t),f=-t*t*(1-t)
-      line.push([p1[0]+(p2[0]-p1[0])*h+ax*g+bx*f,p1[1]+(p2[1]-p1[1])*h+az*g+bz*f])
-    }
-  }
-  return line
-}
-function measured(line){
-  const at=[0];for(let i=1;i<line.length;i++)at.push(at[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
-  return {line,at,length:at.at(-1)}
-}
-// The place s metres along a way and its heading.
-export function along({line,at},s){
-  let a=1,b=at.length-1
-  while(a<b){const m=a+b>>1;if(at[m]<s)a=m+1;else b=m}
-  const f=Math.max(0,Math.min(1,(s-at[a-1])/(at[a]-at[a-1]||1))),[x,z]=line[a-1],[u,v]=line[a]
-  return [x+f*(u-x),z+f*(v-z)]
-}
 // The hull lies on its way with bow and stern, so it turns as gently as a ship does.
 function lie(way,s,length){
   const r=length*.3,[x,z]=along(way,s-r),[u,v]=along(way,s+r),cut=Math.min(1,(Math.min(s+r,way.length)-Math.max(0,s-r))/r)
   const [mx,mz]=along(way,s);return {x:mx,z:mz,a:cut>0?Math.atan2(x-u,z-v):0}
-}
-// Seconds from rest to rest over a way: gathers speed slowly, keeps to the limit there and slows down in time.
-const gather=.09
-function runs(way,limit){
-  const n=Math.ceil(way.length/2),d=way.length/n,v=new Float64Array(n+1)
-  for(let i=1;i<=n;i++)v[i]=Math.min(limit(i*d),Math.sqrt(v[i-1]**2+2*gather*d))
-  v[n]=0;for(let i=n-1;i>=0;i--)v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*gather*d))
-  const t=new Float64Array(n+1);for(let i=1;i<=n;i++)t[i]=t[i-1]+2*d/(v[i]+v[i-1])
-  return {t,v,d,time:t[n]}
-}
-function reached({t,v,d},time){
-  let a=1,b=t.length-1
-  while(a<b){const m=a+b>>1;if(t[m]<time)a=m+1;else b=m}
-  // Between two marks the speed changes evenly.
-  const q=Math.max(0,Math.min(1,(time-t[a-1])/(t[a]-t[a-1]))),span=t[a]-t[a-1]
-  return {s:(a-1)*d+(v[a-1]*q+(v[a]-v[a-1])*q*q/2)*span,speed:v[a-1]+(v[a]-v[a-1])*q}
 }
 export const period=2700,spin=55,port=4.2,back=3.2,cruise=12.5
 const sea=measured(smooth(round))

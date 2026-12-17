@@ -204,6 +204,11 @@ export function pavement(t){
         if(n>.1)for(const p of mitre([u,v],[dx,dz],[(next[0]-u)/n,(next[1]-v)/n],0,width/2))area(p,h,color,true)
       }
     },
+    // Any polygon on the bare terrain, such as an apron (B1395).
+    field(ring,h,color){
+      const pts=ring.map(([x,z])=>new T.Vector2(x,z))
+      for(const tri of T.ShapeUtils.triangulateShape(pts,[]))area(tri.map(i=>ring[i]),h,color,true)
+    },
     // Lane markings only run between `from` and `to`, so a side street's
     // lines stop at the edge of the road it joins.
     // marks: where the dashed lines between lanes go, metres from the centre.

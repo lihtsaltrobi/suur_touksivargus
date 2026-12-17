@@ -322,6 +322,20 @@ export function buzz(level){
   }
   rotor.gain.setTargetAtTime(.16*level*level,t,.08)
 }
+// B1395: the jets at the airport, level 0 (out of earshot) to 1 (one takes off right here).
+let jets=null,nextRoar=0
+export function roar(level){
+  state.roar=level
+  if(!live()||!jets&&!level||ctx.currentTime<nextRoar)return
+  const t=ctx.currentTime;nextRoar=t+.08
+  if(!jets){
+    const low=ctx.createBiquadFilter(),gain=ctx.createGain(),src=ctx.createBufferSource(),whine=ctx.createOscillator(),thin=ctx.createGain()
+    low.type='lowpass';low.frequency.value=500;low.Q.value=.4;gain.gain.value=0;src.buffer=noise;src.loop=true;src.playbackRate.value=.6
+    whine.type='triangle';whine.frequency.value=1150;thin.gain.value=.03
+    src.connect(low);whine.connect(thin);thin.connect(low);low.connect(gain);gain.connect(master);src.start();whine.start();jets={gain,low}
+  }
+  jets.gain.gain.setTargetAtTime(.9*level*level,t,.25);jets.low.frequency.setTargetAtTime(260+level*900,t,.3)
+}
 function render(){
   if(!button)return
   button.setAttribute('aria-pressed',String(state.muted))

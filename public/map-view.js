@@ -5,6 +5,7 @@ import {halls} from './mayors.js'
 import {mapNames} from './addresses.js'
 import {nearby} from './rail.js'
 import {areas as skiAreas} from './ski.js'
+import {draft as airfield} from './airfield.js'
 import {local} from './city.js'
 import {frozen} from './sea.js'
 import {colors} from './art.js'
@@ -163,6 +164,7 @@ export function mapView(w,city,plugins,toast){
         }
       }
     }
+    airfield(c,x,z,showsTo) // B1395
     c.fillStyle='#267b99'
     for(const t of shown)for(const [a,b,u,v] of t.sea)c.fillRect(t.x+a,u,b-a+.15,v-u+.15)
     for(const t of shown)for(const poly of t.ponds){

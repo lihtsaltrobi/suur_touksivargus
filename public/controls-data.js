@@ -37,6 +37,7 @@ export const bindings=[
   {keys:['KeyE','KeyX'],group:S,where:'tellitud taksos',text:'Välju enne kohale jõudmist, makstes läbitud maa eest.'},
   {keys:['KeyW','KeyS','KeyA','KeyD','KeyE'],group:S,where:'paadis',text:'W ja S gaas, A ja D tüür, E astub kai või ranna ääres maha.'},
   {keys:['KeyW','KeyS','KeyA','KeyD','Space','Shift','KeyE'],group:S,where:'kopteris',text:'W ja S kalle, A ja D pööre, Space üles, Shift alla. Maandu aeglaselt, siis E väljub.'},
+  {keys:['KeyW','KeyS','KeyA','KeyD','Space','Shift','KeyE'],group:S,where:'lennukis',text:'W lisab ja S vähendab gaasi (maas pidurdab), A ja D pööre, Space tõstab nina, Shift laseb alla. Kui lennuk seisab, siis E väljub.'},
   {keys:['KeyE','KeyA','KeyD','KeyS','KeyW','Space','KeyX'],group:S,where:'suusamäel',text:'E laenutab onnist suusad või lumelaua ja viib tõstukiga üles. A ja D kurv, S pidur, W uisutab tasasel, Space hüppab, X võtab suusad ära.'},
   // Võitlus
   {keys:['Vasak klõps'],group:V,where:'linnas',text:'Tulista. Rusikatega löö. Kohe pärast tõrjet: Nokauthaak.'},

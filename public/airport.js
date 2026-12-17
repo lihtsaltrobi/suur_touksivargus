@@ -1,0 +1,108 @@
+// B1395: the planes at Tallinn airport on the shared timetable (airport-rules.js): six airliners that land, taxi to
+// their stands at the pier, are pushed out and take off, and others that stay parked. Also the lamps along the runway.
+import {T,group,sign} from './art.js'
+import {plane,propeller,props,nameplate,looks} from './airport-art.js'
+import {traffic,parked,runway,width,tips,level} from './airport-rules.js'
+import {paint} from './weld.js'
+import {datum} from './streets.js'
+import {daylightAt} from './clock.js'
+import {binoculars} from './boat-rules.js'
+import {mapMarks,toast} from './hud.js'
+import * as sound from './sound.js'
+import {G,p,w,net,town,outside,camera,distance,onFrame,onSetup,onUi,testApi} from './game.js'
+
+const glow=new T.MeshBasicMaterial({vertexColors:true}),drawn=new Map()
+let list=[],near=[],lit=false,hit=-9
+function build(q){
+  const g=group(outside),o={g},{skin,gear,lit:lamps}=plane(q.kind,q.look)
+  const add=(geo,m,to=g)=>{const s=new T.Mesh(geo,m);s.userData.tileGeometry=false;to.add(s);return s}
+  g.name='lennuk '+q.name;g.rotation.order='YXZ'
+  const body=add(skin,paint);body.castShadow=body.receiveShadow=true
+  o.gear=add(gear,paint);o.lamps=add(lamps,glow)
+  if(q.kind==='prop')o.props=props.map(([x,y,z])=>{const h=group(g,x,y,z);add(propeller(),paint,h);return h})
+  if(q.name){
+    const [y,from,size,half]=nameplate[q.kind],wide=q.name.length*size*.74,look=looks[q.look]
+    for(const d of [-1,1]){
+      const m=sign(g,q.name,d*(half+.04),y,-q.length/2+from+wide/2,wide,size,'#0000',look.text)
+      m.rotation.set(0,d*Math.PI/2,0);m.rotateX(-(y-(q.kind==='prop'?2.45:3.6))*.22)
+    }
+  }
+  return o
+}
+// On the ground a plane stands on its wheels; in the air its height counts from the runway, not from the hills.
+function settle(q){
+  const c=-Math.sin(q.a),s=-Math.cos(q.a),r=q.length*.18,free=Math.min(1,q.alt/8)
+  const sky=(town.current(p.x,p.z)?.grid?level(q)-datum:0)+q.alt
+  if(free<1&&!town.current(q.x,q.z))return false
+  if(free===1){q.y=sky;q.tilt=q.pitch;return true}
+  const f=town.height(q.x+c*r,q.z+s*r),b=town.height(q.x-c*r,q.z-s*r)
+  q.y=((f+b)/2+.07+q.alt)*(1-free)+sky*free;q.tilt=q.pitch+Math.atan2(f-b,2*r)*(1-free);return true
+}
+// Solid boxes: the body from the ground up, the wings and the tail high enough to walk under.
+const solids=q=>{
+  const c=-Math.sin(q.a),n=-Math.cos(q.a),C=Math.cos(q.a),S=Math.sin(q.a),big=q.kind!=='small',wide=q.kind==='prop'?2.7:big?3.9:1.8,out=[]
+  const put=(ahead,w,d,from,to)=>out.push({x:q.x+c*ahead,z:q.z+n*ahead,w,d,h:q.y+to,...(from?{base:q.y+from}:{}),a:q.a,c:C,s:S,plane:q.id})
+  put(0,wide,q.length*.94,0,big?q.high*.45:2.6)
+  const y=q.kind==='prop'?3.9:q.kind==='small'?1.1:2.4
+  put(-q.length*.02,q.span*.94,q.length*.17,y,y+.7);put(-q.length*.43,q.span*.34,q.length*.12,q.kind==='prop'?7:big?4.6:4.3,q.high)
+  return out
+}
+function draw(q,dt){
+  let o=drawn.get(q.id)
+  if(!o){o=build(q);drawn.set(q.id,o)}
+  const on=q.doing!=='väravas'&&!q.standing
+  o.g.position.set(q.x,q.y,q.z);o.g.rotation.set(q.tilt,q.a,q.bank);o.lamps.visible=lit||on&&q.alt>0;o.gear.visible=q.alt<55;o.seen=G.elapsed
+  if(o.props&&on)for(const h of o.props)h.rotation.z+=dt*(q.alt||q.speed>20?34:19)
+}
+function clear(){for(const o of drawn.values())o.g.removeFromParent();drawn.clear()}
+// Whoever is on foot or in a car in front of a moving plane is knocked aside.
+function strike(q){
+  if(q.alt>3||q.speed<2||G.elapsed-hit<3||p.heli||p.dead>0||p.seat||!tips(q).some(([x,z])=>Math.hypot(p.x-x,p.z-z)<2.2)||p.y>q.y+4)return
+  hit=G.elapsed
+  const c=Math.cos(q.a),s=-Math.sin(q.a),side=(p.x-q.x)*c+(p.z-q.z)*s<0?-1:1
+  p.x+=c*side*4;p.z+=s*side*4;p.speed=0;G.shake=.6;sound.thud(5)
+  if(!p.ride){p.fall=net.now();G.vy=0}
+  toast('Lennuväljal on lennukitel eesõigus')
+}
+const noise={'tõuseb õhku':1,maandub:.6,rajal:.5,'käivitab mootorid':.35,'lükatakse välja':.12}
+onFrame(205,dt=>{
+  near=[]
+  if(w.game||!town||p.room!=='city'||p.x<-500||p.x>10200||Math.abs(p.z-2700)>1700){
+    if(drawn.size)clear();lamps(false);if(list.length)sound.roar(0);list=[];return
+  }
+  lit=daylightAt(G.minutes)<.6;list=[...traffic(net.now()/1000),...parked];let loud=0
+  for(const q of list){
+    const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),own=distance(q)
+    if(!q.standing)loud=Math.max(loud,(noise[q.doing]??(q.speed?.3:0))*Math.max(0,1-Math.hypot(own,q.alt)/650))
+    if(d>(G.bino?265*binoculars.fog:275)+q.length/2||!settle(q))continue
+    draw(q,dt)
+    if(own<70&&q.alt<40){near.push(q);G.walls.push(...solids(q));if(q.speed)strike(q)}
+  }
+  sound.roar(loud)
+  for(const [id,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(id)}
+  lamps(true)
+})
+// ---- Lamps: white along the runway, green where it begins and red where it ends. In pieces of 300 m.
+const [wx,wz,ex,ez]=runway,long=Math.hypot(ex-wx,ez-wz),ux=(ex-wx)/long,uz=(ez-wz)/long,pieces=[],step=60
+const bulbs=new T.BoxGeometry(.5,.4,.5)
+function lamps(on){
+  const n=Math.ceil(long/300)
+  for(let i=0;i<n;i++){
+    const d=(i+.5)*300,x=wx+ux*d,z=wz+uz*d,close=on&&lit&&Math.hypot(camera.position.x-x,camera.position.z-z)<(G.bino?1300:440)
+    if(pieces[i])pieces[i].visible=close
+    if(pieces[i]||!close)continue
+    const all=[]
+    for(let e=i*300;e<Math.min(long+1,(i+1)*300);e+=step)for(const s of [-1,1])all.push([e,s*(width/2+1.4),0xfff3cf])
+    if(i===0||i===n-1)for(let s=-20;s<=20;s+=4)all.push([i?long+2:-2,s,0x46ff7a],[i?long+3.5:-3.5,s,0xff4a3a])
+    const at=all.map(([e,s,c])=>[wx+ux*e-uz*s,wz+uz*e+ux*s,c])
+    if(!at.every(([X,Z])=>town.current(X,Z)?.g))continue
+    const m=new T.InstancedMesh(bulbs,new T.MeshBasicMaterial({fog:false}),at.length),put=new T.Matrix4(),tint=new T.Color()
+    at.forEach(([X,Z,c],k)=>{m.setMatrixAt(k,put.makeTranslation(X,town.height(X,Z)+.2,Z));m.setColorAt(k,tint.setHex(c))})
+    m.computeBoundingSphere();m.userData.tileGeometry=false;outside.add(m);pieces[i]=m
+  }
+}
+// The airport's own cars wait for a plane that moves or stands in their way.
+onSetup(()=>{town.movers.push(()=>near.filter(q=>q.alt<3).flatMap(q=>[-.42,-.2,0,.2,.42,.6].map(f=>({x:q.x-Math.sin(q.a)*q.length*f,z:q.z-Math.cos(q.a)*q.length*f,y:q.y,a:q.a,ride:true,hard:true,claim:true,half:f===0?q.span*.4:2.6}))))})
+const mark={x:4250,z:2400,color:0x1fa37a,icon:'✈',label:'Lennuväli · lennukid'}
+onUi(465,()=>{if(!mapMarks.includes(mark))mapMarks.push(mark)})
+testApi({airport:{get list(){return list},get near(){return near},get drawn(){return [...drawn.keys()]},solids}})

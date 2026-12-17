@@ -5,6 +5,8 @@ import {project} from './projection.js'
 // The pad stands at the real Linnahall heliport by the harbour, on open land.
 const [x,z]=project([24.7594,59.4475])
 export const helipad={x,z,a:-Math.PI/4}
+// Each pad has a helicopter of its own; key names it in the shared city state. B1395: the second one at the airport.
+export const pads=[{key:'heli',name:'Linnahalli kopteriplats',...helipad},{key:'heli2',name:'lennujaam',x:3790,z:2240,a:-Math.PI/2}]
 export const heli={speed:22,back:8,climb:6,sink:5,turn:1.1,spinUp:2.6,ceiling:150,
   land:3,skid:6,bump:9,crash:12,flare:6}
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
@@ -59,10 +61,12 @@ export function tilt(h){
   const sin=Math.sin(h.a),cos=Math.cos(h.a),ahead=-(h.vx*sin+h.vz*cos)
   return {p:clamp(-ahead/heli.speed*.3,-.3,.3),r:clamp(h.turnRate*.25,-.3,.3)}
 }
-// The snapshot field others draw: rotor speed and tilt, finite and bounded.
+// The snapshot field others draw: rotor speed and tilt, finite and bounded. k: 1 marks the plane (plane.js), which
+// banks further.
 export function validHeli(o){
   if(!o||typeof o!=='object'||![o.s,o.p,o.r].every(Number.isFinite))return undefined
-  return {s:clamp(o.s,0,1),p:clamp(o.p,-.5,.5),r:clamp(o.r,-.5,.5)}
+  const most=o.k===1?1:.5,q={s:clamp(o.s,0,1),p:clamp(o.p,-.5,.5),r:clamp(o.r,-most,most)}
+  return o.k===1?{...q,k:1}:q
 }
 // The shared parked craft in the city state: where it stands and who flies it.
 export const validCraft=o=>!!o&&[o.x,o.y,o.z,o.a].every(Number.isFinite)&&(o.owner===undefined||Number.isSafeInteger(o.owner))&&Object.keys(o).every(k=>['x','y','z','a','owner'].includes(k))
