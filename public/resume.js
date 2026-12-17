@@ -72,7 +72,7 @@ export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
     if(s.spawn)Object.assign(p,spawn)
     else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold=performance.now()}
     Object.assign(stats,{health:s.health,money:s.money,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,debt:s.debt})
-    w.wanted=s.wanted;w.crime=s.crime;w.fists=false;weapon.set(s.selected)
+    w.wanted=s.wanted;w.crime=s.crime;w.fists=true;weapon.set(s.selected)
     toast(s.spawn?'Back at Industry62 · −€15':'Continuing where you left off')
   }catch{Object.assign(p,spawn)}
 }

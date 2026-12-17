@@ -66,7 +66,7 @@ const drawTags=paintWalls(outside,net)
 const damageMarks=scars(outside),comments=salonReactions(),skids=skidMarks(outside)
 share({net,bubbles,drawTags,damageMarks,comments,skids})
 const {keys,actors,parked,blocks,reactions}=G
-const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:false,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
+const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:true,net,toast,keys,scene,root:outside,game:null,wanted:0,crime:'',back:null,solids:[],distance,
   get others(){return net.players.filter(q=>q.id!==net.id&&q.room===p.room&&!this.game?.hidden?.(q))},
   get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
   get state(){return net.state},
@@ -74,7 +74,7 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:false,net
   prompt(key,label,fn){G.action={key,label,fn}},
   wall(x,z,width,depth,h,c){box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
   get rounds(){return copter.flying?stats.bombs:roundsOf(stats,armed())},
-  get weapon(){return copter.flying?'Droon · pommid':w.game?.manifest.peaceful?'':w.fists&&!w.game?'0 · Fists':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)+(w.game||!stats.drone?'':' · 6 droon')},
+  get weapon(){return copter.flying?'Droon · pommid':w.game?.manifest.peaceful?'':w.fists&&!w.game?'0 · Rusikad · 1–4 relv':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)+(w.game||!stats.drone?'':' · 6 droon')},
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});G.vy=G.kick=0;G.pitch=.126},
   name:id=>net.players.find(q=>q.id===id)?.name||'P'+id,
   damage,shoot,events:new EventTarget()}

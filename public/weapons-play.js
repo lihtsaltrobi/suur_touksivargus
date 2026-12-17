@@ -68,6 +68,7 @@ export function castShot(targets,exact,turn,rise){
   return {target:end.hit?target:null,head,ray}
 }
 export function shoot(){
+  if(!w.game&&w.fists)return
   if(!w.game&&p.chill)return toast("Rahulik režiim · P")
   const g=gun(),index=armed()
   if(ui.modal||down()||G.rescue||p.carry||w.game?.manifest.peaceful||G.elapsed-G.lastShot<g.delay)return

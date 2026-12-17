@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {snapshot,validate,encode,decode} from '../public/resume.js'
+import {snapshot,validate,encode,decode,restore} from '../public/resume.js'
 
 const now=1760000000000
 const p={x:-905.5,y:3.2,z:24,a:7,room:'city',fall:now-100,swimming:true,act:{k:'kick'}}
@@ -12,6 +12,15 @@ test('a fresh snapshot round-trips with position, heading, pitch, stats and want
   assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,money:321,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
     owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8,selected:2})
   assert.ok(Math.abs(s.a-(7-2*Math.PI))<1e-9)
+})
+
+test('a reload holsters the saved gun without losing its selection or ammo',()=>{
+  const w={fists:false},bag={},weapon={set:i=>weapon.index=i}
+  restore(validate(save(),now),{p:{},stats:bag,w,net:{},pitch:{set(){}},weapon,toast(){}})
+  assert.equal(w.fists,true)
+  assert.equal(weapon.index,2)
+  assert.deepEqual(bag.rounds,stats.rounds)
+  assert.equal(bag.ammo,stats.ammo)
 })
 
 test('inside a room the snapshot keeps the city return position and no wanted level',()=>{
