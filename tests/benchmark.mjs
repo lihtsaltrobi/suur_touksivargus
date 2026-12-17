@@ -7,7 +7,7 @@ const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT||'playwri
 const browser=await chromium.launch({args:['--mute-audio','--enable-unsafe-swiftshader']})
 const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,PORT:'0',HOST:'127.0.0.1',OFFLINE:'1',GRAFFITI_DB:':memory:'}})
 try{
-  const url='http://127.0.0.1:'+String((await once(server.stdout,'data'))[0]).match(/localhost:(\d+)/)[1]
+  const url=String((await once(server.stdout,'data'))[0]).trim().replace(/.*localhost/,'http://127.0.0.1')
   const page=await browser.newPage({viewport:{width:800,height:500},deviceScaleFactor:1})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))

@@ -24,7 +24,7 @@ The server writes one JSON line per event (`server/log.mjs`): `info` to stdout, 
 
 | event | level | when |
 | --- | --- | --- |
-| `start` | info | listening: `url`, `revision`, `node`, `plugins` |
+| `start` | notice (stderr; stdout keeps the plain `Suur Tõuksivargus • http://localhost:<port>` line) | listening: `url`, `revision`, `node`, `plugins` |
 | `uncaughtException`, `unhandledRejection` | error | a throw outside any handler: `error` (first line) and `at` (file:line:col) |
 | `handler-error` | error | a socket field handler threw: `conn`, `field`, `name`, `error`, `at` |
 | `http-error` | error | a request failed with 500: `method`, `path`, `error`, `at` |

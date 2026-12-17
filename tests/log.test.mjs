@@ -14,7 +14,8 @@ async function captured(fn){
   try{await fn()}finally{for(const k in keep)process[k].write=keep[k]}
   return out
 }
-const lines=s=>s.split('\n').filter(Boolean).map(l=>JSON.parse(l))
+// Only JSON lines: stdout also carries the plain start line the check scripts read the port from.
+const lines=s=>s.split('\n').filter(l=>l.startsWith('{')).map(l=>JSON.parse(l))
 
 test('log writes one JSON line with ts, level, event and fields; names and strings are cut',async()=>{
   const out=await captured(()=>{
@@ -59,8 +60,10 @@ test('HTTP: 404, 400, 405, 415 and a logged 500; a bad packet and a handler thro
   let out='',err=''
   server.stdout.on('data',d=>{out+=d});server.stderr.on('data',d=>{err+=d})
   const port=await serverPort(server),url='http://127.0.0.1:'+port
-  const start=lines(out)[0]
-  assert.equal(start.event,'start');assert.equal(start.url,'http://localhost:'+port)
+  assert.match(out,/^Suur Tõuksivargus • http:\/\/localhost:\d+\n/)
+  for(let i=0;i<50&&!err.includes('"start"');i++)await new Promise(r=>setTimeout(r,20))
+  const start=lines(err).find(l=>l.event==='start')
+  assert.equal(start.level,'notice');assert.equal(start.event,'start');assert.equal(start.url,'http://localhost:'+port)
   const fresh=()=>{const n=out.length,m=err.length;return ()=>[...lines(out.slice(n)),...lines(err.slice(m))]}
   const settle=()=>new Promise(r=>setTimeout(r,150))
 

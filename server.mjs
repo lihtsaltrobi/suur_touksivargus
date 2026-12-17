@@ -259,4 +259,8 @@ setInterval(()=>{
   for(const p of peers.values())if(p.room==='city'&&isAway(p.active,time,awayAfter)){p.away=true;p.safe=time+away.shield}
   if(peers.size)all({players:[...peers.values()],time})
 },66).unref()
-server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>log('info','start',{url:'http://localhost:'+server.address().port,revision:process.env.REVISION||'local',node:process.version,plugins:plugins.length}))
+server.listen(Number(process.env.PORT||8080),process.env.HOST||'0.0.0.0',()=>{
+  // The plain line stays first and alone on stdout: test and check scripts read the port from it.
+  console.log('Suur Tõuksivargus • http://localhost:'+server.address().port)
+  log('notice','start',{url:'http://localhost:'+server.address().port,revision:process.env.REVISION||'local',node:process.version,plugins:plugins.length})
+})
