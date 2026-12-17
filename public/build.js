@@ -9,7 +9,6 @@ import {clearings} from './city.js'
 import {site,plots,plotOf,trees,house,claim,chop,stages,done,stageName,key,freshGrove,reviveGrove,standing,treeNear,fell,next,afford,pay,reviveDeed} from './build-rules.js'
 import {varud,save as saveVarud} from './cotton.js'
 import {moreHomes} from './estate.js'
-import {pickHome} from './plugins/maakler/index.js'
 import {enter} from './rooms.js'
 import {toast,mapMarks} from './hud.js'
 import {price} from './policy.js'
@@ -110,8 +109,8 @@ function swing(i){
 }
 function goHome(){
   const game=plugins.find(g=>g.id==='maakler'),q=deed&&plotOf(deed.plot)
-  if(!game||!q||deed.stage<done)return false
-  pickHome({id:'oma',title:'Oma maja',street:'Ehitusplats, krunt '+q.n+', Rapla',w:house.w,d:house.d,floor:1,sky:0xa8d8a0})
+  if(!game?.pickHome||!q||deed.stage<done)return false
+  game.pickHome({id:'oma',title:'Oma maja',street:'Ehitusplats, krunt '+q.n+', Rapla',w:house.w,d:house.d,floor:1,sky:0xa8d8a0})
   enter(game);return true
 }
 const homeEntry=()=>{const q=plotOf(deed.plot);return {id:'oma',title:'Oma maja',city:'Rapla',street:'Ehitusplats, krunt '+q.n,m2:house.w*house.d,floor:1,x:q.x,z:q.z}}

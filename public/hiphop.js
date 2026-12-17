@@ -1,14 +1,17 @@
 // B934: Elva hiphopifestival in the city: the stage plays for everyone near it, players in Elva or at
 // a station hear about the show before it starts, and E in front of the stage joins the crowd.
-import {w,p,net,plugins,onFrame,onPrompt,ask,testApi,distance} from './game.js'
+import {w,p,net,plugins,onSetup,onFrame,onPrompt,ask,testApi,distance} from './game.js'
 import {toast} from './hud.js'
 import {stops,nearby} from './rail.js'
 import {stageBus} from './stage-audio.js'
 import {enter,exit} from './rooms.js'
-import {live,animate,state} from './plugins/hiphop/index.js'
 import {stage,marker,show,at,acts,stepSeconds,beat,calls,callText,crowdZone,showSeconds,nextShow} from './plugins/hiphop/rules.js'
 
-live.leave=exit
+let festival
+onSetup(()=>{
+  festival=plugins.find(g=>g.id==='hiphop'&&g.live)
+  if(festival)festival.live.leave=exit
+})
 const elva=stops.find(s=>s.name==='Elva')
 const now=()=>net.now()/1000
 const here=()=>w.game?.id==='hiphop'
@@ -18,6 +21,8 @@ const far=()=>here()?Math.hypot(p.x-crowdZone.x,p.z-crowdZone.z):p.room==='city'
 // The beat on the shared stage bus (stage-audio.js): V, the music volume and N hushing.
 const bus=stageBus('hiphop')
 onFrame(335,()=>{
+  if(!festival)return
+  const {live,animate}=festival
   const d=far(),s=show(now(),live.forced)
   if(d<250)animate(now())
   // Full in the crowd, fading out over 100 m around the square.
@@ -27,6 +32,7 @@ onFrame(335,()=>{
 // Calls a few minutes before: for players in Elva, at any station or already at the stage.
 let told=0
 onFrame(336,()=>{
+  if(!festival)return
   const t=now(),start=nextShow(t),left=start-t,call=calls.find(c=>left<=c&&left>c-8)
   if(!call||told===start+':'+call)return
   const there=here()||p.room==='city'&&(distance(elva)<2500||!!nearby(p.x,p.z,40))
@@ -35,16 +41,17 @@ onFrame(336,()=>{
 })
 // The whole square in front of the stage joins the crowd while a show is on or about to start.
 onPrompt(158,()=>{
-  if(p.room!=='city'||p.ride||p.seat||p.carry||!show(now(),live.forced))return
-  const game=plugins.find(g=>g.id==='hiphop'),d=distance(stage.world(crowdZone.x,crowdZone.z))
-  return game&&d<crowdZone.r&&distance(marker)>=2.1&&ask('E','Liitu rahvaga · '+game.manifest.name,()=>enter(game))
+  if(!festival||p.room!=='city'||p.ride||p.seat||p.carry||!show(now(),festival.live.forced))return
+  const d=distance(stage.world(crowdZone.x,crowdZone.z))
+  return d<crowdZone.r&&distance(marker)>=2.1&&ask('E','Liitu rahvaga · '+festival.manifest.name,()=>enter(festival))
 })
-testApi({hiphop:{stage,marker,acts,showSeconds,live,
-  force:start=>{live.forced=start},
-  get show(){return show(now(),live.forced)},
-  get state(){return state()},
-  get led(){return live.parts?.led.key||''},
+testApi({hiphop:{stage,marker,acts,showSeconds,
+  get live(){return festival?.live},
+  force:start=>{festival.live.forced=start},
+  get show(){return show(now(),festival.live.forced)},
+  get state(){return festival.state()},
+  get led(){return festival.live.parts?.led.key||''},
   get gain(){return bus.gain},
   // Milliseconds to the next beat of the act on stage, for a test that taps in time.
-  beatIn(){const s=show(now(),live.forced);if(!s?.live)return -1;const b=s.into*s.act.bpm/60;return (Math.ceil(b)-b)*60000/s.act.bpm},
+  beatIn(){const s=show(now(),festival.live.forced);if(!s?.live)return -1;const b=s.into*s.act.bpm/60;return (Math.ceil(b)-b)*60000/s.act.bpm},
   at}})

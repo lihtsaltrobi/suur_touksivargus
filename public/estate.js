@@ -5,7 +5,6 @@ import {group,box,orb,sign,batch,dispose,ink} from './art.js'
 import {local,inside} from './city.js'
 import {frontageFor} from './places.js'
 import {listings,byId,classes,cities,filter,buy,reviveOwned,ownedKey,starterHome,agency} from './plugins/maakler/rules.js'
-import {pick} from './plugins/maakler/index.js'
 import {enter} from './rooms.js'
 import {toast,mapMarks} from './hud.js'
 import {ping} from './sound.js'
@@ -122,8 +121,8 @@ function doorsNear(){
 }
 export function goHome(id){
   const game=plugins.find(g=>g.id==='maakler')
-  if(!game||!owned.includes(id))return false
-  pick(id);enter(game);return true
+  if(!game?.pick||!owned.includes(id))return false
+  game.pick(id);enter(game);return true
 }
 onSetup(()=>{w.estate=open})
 onUi(60,()=>{load();doorsNear()})

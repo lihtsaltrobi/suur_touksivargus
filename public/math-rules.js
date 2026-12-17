@@ -2,6 +2,7 @@
 // Pure rules shared by the server and the phone: the server deals the seed and scores the
 // answers again from it, so a client never reports its own score.
 export const math={seconds:60,gap:350,count:200,slack:3000,late:15000,top:10,zone:'Europe/Tallinn'}
+export const house={x:15240,z:-20720}
 
 // mulberry32: small, fast and the same in every browser and in Node.
 export function rand(seed){

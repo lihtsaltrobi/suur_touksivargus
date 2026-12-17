@@ -1,4 +1,5 @@
 import {T,box,group} from './art.js'
+import {loadPlugins} from './plugins.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
 import {enclosed} from './physics.js'
 import {arm,roundsOf} from './weapons.js'
@@ -49,7 +50,7 @@ function size(){
 }
 window.onresize=size;size()
 await document.fonts.load('900 18px DM')
-const plugins=await Promise.all((await (await fetch('/plugins')).json()).map(async id=>({id,...await import('./plugins/'+id+'/index.js')})))
+const plugins=await loadPlugins()
 const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
 const stats=arm({health:100,money:250,ammo:90})
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,meal:0,get health(){return stats.health}}

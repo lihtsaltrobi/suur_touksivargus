@@ -1,21 +1,24 @@
 // B924: the phone's Peastarvutus app and the boat to the Prangli house it wins. The server
 // deals each round's seed and scores the answers again; the phone only shows and times them.
 import {box,cyl,group,sign,batch,dispose,white} from './art.js'
-import {math,questions,bonus} from './math-rules.js'
-import {house,manifest} from './plugins/prangli/index.js'
+import {math,questions,bonus,house} from './math-rules.js'
 import {exit} from './rooms.js'
 import {toast} from './hud.js'
-import {G,onSetup,onUi,onPrompt,ask,testApi,p,w,net,outside,phoneApp,town,distance,floor,down} from './game.js'
+import {G,onSetup,onUi,onPrompt,ask,testApi,p,w,net,outside,phoneApp,town,distance,floor,down,plugins} from './game.js'
 
 const $=id=>document.getElementById(id)
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let round=null,waiting=false,drawn='',pending=null
 export const mine=()=>{const h=net.math?.holder;return !!h&&!!p.name&&h.name.toLowerCase()===p.name.trim().toLowerCase()}
 // The house door: open for the holder, otherwise it names the holder.
-manifest.lock=()=>{
+function houseLock(){
   const h=net.math?.holder
   return !h?'Prangli maja · vaba · võida telefonis Peastarvutus':mine()?'':'Omanik: '+h.name+' kuni '+h.until
 }
+onSetup(()=>{
+  const game=plugins.find(g=>g.id==='prangli')
+  if(game)game.manifest.lock=houseLock
+})
 const errors={'Pick a name first':'Vali enne nimi','Wait a moment':'Oota hetk','No round':'Voor katkes serveri uuenduse tõttu · alusta uuesti','Too late':'Hilinenud','Too fast':'Liiga kiire · tulemust ei arvestata','Clock ahead':'Aeg ei klapi · tulemust ei arvestata','Bad answers':'Vigased vastused'}
 const view=()=>net.math||{board:[],holder:null}
 const elapsed=()=>performance.now()-round.t0

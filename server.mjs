@@ -5,7 +5,8 @@ import {contact,vehicles} from './public/motion.js'
 import {wheelSpots,validTyres} from './public/tyres.js'
 import http from 'node:http'
 import {gunzipSync} from 'node:zlib'
-import {readFile,readdir} from 'node:fs/promises'
+import {readFile} from 'node:fs/promises'
+import {pluginIds} from './server/plugins.mjs'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {data,venues,transit,country,useElevationCache} from './server/geo.mjs'
@@ -23,7 +24,7 @@ import {seaBoss} from './server/seaboss.mjs'
 import {electionBoard} from './server/election.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
-const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
+const plugins=await pluginIds('public/plugins')
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
 const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
