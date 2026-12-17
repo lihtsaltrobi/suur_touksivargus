@@ -19,7 +19,7 @@ export const shelters=[
   ['Haapsalu','Viigardi, Vilkla',476810.47,6527696.64,1.97],
   ['Pärnu','Raba 32',530517.97,6474094.5,1.24],
   ['Kuressaare','Kalevi 1b',412201.2,6459051.36,0.56],
-  ['Võru','Lühike 3',679713.98,6415403.15,3.65],
+  ['Võru','Lühike 3',679712.28,6415402.1,3.65], // B1400: 2 m along the house, clear of the shed built onto its end
   ['Viljandi','Tüma, Mustivere',591155.19,6470991.21,6.08],
   ['Valga','Laatsi 11a',623851.62,6405004.55,1.33],
   ['Piira','Paemurru tee 14',636940.5,6581006.01,4.06],

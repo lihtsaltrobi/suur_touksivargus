@@ -54,7 +54,7 @@ test('bundled stations carry coordinates, axes, outlines and made-up chain keys 
   assert.match(data.credit,/OpenStreetMap/)
   assert.ok(data.stations.length>100)
   for(const [lon,lat,deg,n,chain,flags,canopy,shop] of data.stations){
-    assert.ok(lon>24.5&&lon<25&&lat>59.3&&lat<59.6&&Math.abs(deg)<=90&&n>=1&&n<=6&&flags>=0&&flags<128)
+    assert.ok(lon>21.6&&lon<28.25&&lat>57.5&&lat<59.75&&Math.abs(deg)<=90&&n>=1&&n<=6&&flags>=0&&flags<128)
     assert.ok(chain in fuelChains,chain)
     if(canopy)assert.ok(canopy[0]>=canopy[1]&&canopy[1]>2&&canopy[0]<80)
     if(shop)assert.ok(Math.hypot(shop[0],shop[1])<80&&shop[2]>=shop[3]&&shop[3]>1)

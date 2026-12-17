@@ -1,8 +1,9 @@
-"""B1405: petrol stations, their canopies and shops in Tallinn from a Geofabrik Estonia extract.
+"""B1405: petrol stations, their canopies and shops in Estonia (B1400; Tallinn only before) from a Geofabrik Estonia extract.
 python tools/extract-fuel.py estonia-latest.osm.pbf fuel-osm.json, then node tools/pack-fuel.mjs fuel-osm.json <date>"""
 import json,math,sys
 import osmium as osm
-S,W,N,E=59.35,24.55,59.50,24.95
+# B1400: the whole of Estonia; the extract's border margin (Pskov, Valka) stays out.
+S,W,N,E=57.5,21.6,59.75,28.25
 FUEL=('brand','brand:wikidata','name','operator','compressed_air','car_wash','hgv','fuel:diesel','fuel:lpg','fuel:cng','opening_hours','shop')
 inbox=lambda lon,lat:W<=lon<=E and S<=lat<=N
 def ring(w):
@@ -26,7 +27,12 @@ for o in osm.FileProcessor(src).with_locations('flex_mem').with_filter(osm.filte
     tags={k:t[k] for k in FUEL if k in t}
     if t.get('amenity')=='fuel':sites.append({'id':o.id,'at':at,'line':line,'tags':tags})
     elif t.get('amenity') in ('car_wash','compressed_air','vending_machine') or t.get('shop') in ('convenience','kiosk'):other.append({'kind':t.get('amenity') or 'shop','at':at,'line':line,'tags':{k:t[k] for k in ('amenity','shop','brand','name') if k in t}})
-near=lambda lon,lat,r:[s for s in sites if abs(s['at'][0]-lon)*.51*111320<r and abs(s['at'][1]-lat)*111320<r]
+# Sites in 0.01° cells, so the country's million houses each look at a handful of forecourts, not all of them.
+cells={}
+for s in sites:cells.setdefault((int(s['at'][0]*100),int(s['at'][1]*100)),[]).append(s)
+def near(lon,lat,r):
+    x,y=int(lon*100),int(lat*100)
+    return [s for i in (-1,0,1) for j in (-1,0,1) for s in cells.get((x+i,y+j),[]) if abs(s['at'][0]-lon)*.51*111320<r and abs(s['at'][1]-lat)*111320<r]
 # Pass 2: roofs, canopies and small buildings within 90 m of a forecourt.
 roofs=[]
 for w in osm.FileProcessor(src).with_locations('flex_mem').with_filter(osm.filter.EntityFilter(osm.osm.WAY)):

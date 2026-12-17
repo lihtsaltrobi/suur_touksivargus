@@ -12,6 +12,7 @@ import {landcover,validCover} from './landcover.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
+import {decode} from './rural-tiles.mjs'
 import {parse as parseLandmarks,near as landmarksNear} from '../public/landmark-rules.js'
 
 import {E,N,project,inverse} from '../public/projection.js'
@@ -164,12 +165,7 @@ const vergeIndex=JSON.parse(readFileSync(new URL('./verges.json',import.meta.url
 const verges=await open(new URL('./verges.bin',import.meta.url))
 const addressIndex=JSON.parse(readFileSync(new URL('./addresses.json',import.meta.url)))
 const addresses=await open(new URL('./addresses.bin',import.meta.url))
-// Where a tile lies: a single archive in the overlap, halfway through the 10–11 km band.
-function archived(i,j){
-  const key=i+','+j,extra=beltIndex[key]&&(!index[key]||Math.hypot(i,j)*300>=10500)
-  return extra?[beltIndex[key],belt]:index[key]&&[index[key],cities]
-}
-async function cityTile([offset,size],file=cities){
+async function readAt(file,offset,size){
   const buffer=Buffer.alloc(size)
   let pos=0
   while(pos<size){
@@ -177,7 +173,38 @@ async function cityTile([offset,size],file=cities){
     if(!bytesRead)throw Error('Incomplete city tile')
     pos+=bytesRead
   }
-  return JSON.parse(inflateRawSync(buffer))
+  return buffer
+}
+// B1400: the rest of Estonia (tools/pack-cities.mjs --rural), ~258k tiles. Its index (i,j,size from the head of
+// the file) lives in typed arrays sorted by key, a few MB, and each tile is read and inflated when asked for.
+const {names:ruralNames}=JSON.parse(readFileSync(new URL('./rural.json',import.meta.url)))
+const rural=await open(new URL('./rural.bin',import.meta.url))
+const ruralKey=(i,j)=>(i+2048)*4096+j+2048
+const ruralIndex=await (async()=>{
+  const n=(await readAt(rural,0,4)).readUInt32LE(0),head=await readAt(rural,4,n*8)
+  const keys=new Int32Array(n),at=new Float64Array(n),size=new Uint32Array(n),order=new Uint32Array(n).map((_,k)=>k)
+  let offset=4+n*8
+  for(let k=0;k<n;k++){keys[k]=ruralKey(head.readInt16LE(k*8),head.readInt16LE(k*8+2));size[k]=head.readUInt32LE(k*8+4);at[k]=offset;offset+=size[k]}
+  order.sort((a,b)=>keys[a]-keys[b])
+  return {keys:keys.map((_,k)=>keys[order[k]]),at:at.map((_,k)=>at[order[k]]),size:size.map((_,k)=>size[order[k]])}
+})()
+function ruralAt(i,j){
+  const {keys,at,size}=ruralIndex,key=ruralKey(i,j)
+  let lo=0,hi=keys.length-1
+  while(lo<=hi){const m=(lo+hi)>>1;if(keys[m]===key)return [at[m],size[m]];if(keys[m]<key)lo=m+1;else hi=m-1}
+  return null
+}
+// Where a tile lies: a single archive in the overlap, halfway through the 10–11 km band. A rural tile at the
+// ragged edge of the city or belt archive is there because it holds more (tools/pack-cities.mjs), so it wins.
+function archived(i,j){
+  const r=ruralAt(i,j)
+  if(r)return [r,rural,i,j]
+  const key=i+','+j,extra=beltIndex[key]&&(!index[key]||Math.hypot(i,j)*300>=10500)
+  return extra?[beltIndex[key],belt]:index[key]&&[index[key],cities]
+}
+async function cityTile([offset,size],file=cities,i,j){
+  const tile=JSON.parse(inflateRawSync(await readAt(file,offset,size)))
+  return file===rural?decode(i,j,tile,ruralNames):tile
 }
 // Debug tools (dev/debug-server.mjs): every archived street tile once, for the bridge and road lists.
 export async function* archiveTiles(){
@@ -189,7 +216,7 @@ export async function* archiveTiles(){
 // Which bundled dataset a /tile comes from (debug inspector).
 export function tileOrigin(i,j){
   const e=archived(i,j)
-  return e?(e[1]===belt?'belt.bin (OSM, 10–11 km vöönd)':'cities.bin (OSM Geofabrik)'):'country.json.gz (riigiteed, varuvariant)'
+  return e?(e[1]===rural?'rural.bin (OSM Geofabrik, kogu Eesti)':e[1]===belt?'belt.bin (OSM, 10–11 km vöönd)':'cities.bin (OSM Geofabrik)'):'country.json.gz (riigiteed, varuvariant)'
 }
 const cache=new Map()
 let elevation,cover

@@ -2,6 +2,7 @@
 // made-up chain key, never the real brand), the real canopy and shop outlines as fitted rectangles and
 // a few amenity flags. node tools/pack-fuel.mjs fuel-osm.json 2026-12-17
 import {readFileSync,writeFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
 import {project} from '../public/projection.js'
 
@@ -104,9 +105,16 @@ export function pack(raw,old=[]){
 if(import.meta.url===pathToFileURL(process.argv[1]).href){
   const [src,date]=process.argv.slice(2),out=new URL('../server/fuel.json',import.meta.url)
   const old=JSON.parse(readFileSync(out)).stations
-  const stations=pack(JSON.parse(readFileSync(src)),old)
+  // B1400: the whole country. The extract reaches over the border (Valka, Ainaži, Pskov), so a forecourt must lie
+  // inside the county outlines of server/country.json.gz.
+  const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
+  const land=JSON.parse(gunzipSync(readFileSync(new URL('../server/country.json.gz',import.meta.url)))).land.map(unpack)
+  const raw=JSON.parse(readFileSync(src)),all=raw.sites.length
+  raw.sites=raw.sites.filter(s=>land.some(l=>inPolygon(l,...project(s.at))))
+  console.log(all-raw.sites.length,'abroad left out')
+  const stations=pack(raw,old)
   writeFileSync(out,JSON.stringify({source:'OpenStreetMap, Geofabrik Estonia extract',license:'ODbL 1.0',credit:'© OpenStreetMap contributors',retrieved:date,
-    area:'amenity=fuel in 59.35,24.55,59.50,24.95 with building=roof, man_made=canopy and shop buildings beside it (tools/extract-fuel.py)',
+    area:'amenity=fuel in Estonia (inside the county outlines) with building=roof, man_made=canopy and shop buildings beside it (tools/extract-fuel.py)',
     note:'[lon,lat,canopy axis in degrees (game x towards z),pump islands,chain key,flags (tools/pack-fuel.mjs bit),canopy [long,short] m or 0,shop [dx,dz,long,short,deg] m from the canopy or 0]. Real names and brands are not kept, only the made-up chain key.',
     stations}).replace(/\],\[/g,'],\n['))
   const n=k=>stations.filter(k).length
