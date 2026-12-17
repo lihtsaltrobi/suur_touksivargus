@@ -141,6 +141,16 @@ export function pedestrian(g,look,profile={}){
   arms.forEach((arm,i)=>arm.add(forearms[i]))
   return actor
 }
+// B1084: the torso group sits at the feet, but the legs hang from the hips at
+// .91 m. Shift it so a lean or a roll turns it about the hips and the waist stays
+// on the legs; the walk bob (position.y) is kept. Yaw alone moves nothing.
+export const hipHeight=.91
+export function hinge(body,h=hipHeight){
+  const {x,y,z,w}=body.quaternion
+  body.position.x=-h*2*(x*y-w*z)
+  body.position.z=-h*2*(y*z+w*x)
+  body.position.y+=h*2*(x*x+z*z)
+}
 // The skirt pivots at the hips, independently of the torso. Read both legs
 // after any walking, seating, jump or fall pose, including on baked walkers.
 function dressSkirt(actor,[left,right],shins,color){
@@ -386,7 +396,7 @@ export function person(g,look=0,profile={}){
   o.userData.joints={body,legs,shins,arms,forearms}
   o.userData.animate=(t,moving,ride,carry)=>{
     const phase=t*11,walking=moving&&!ride
-    body.position.y=walking?.019*Math.cos(phase*2):.004*Math.sin(t*3)
+    body.position.set(0,walking?.019*Math.cos(phase*2):.004*Math.sin(t*3),0)
     body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=body.rotation.z=0
     forearms.forEach(f=>f.rotation.set(0,0,0))
     legs.forEach((l,i)=>{

@@ -1,5 +1,5 @@
 // The actors drawn for every player in the room, from their snapshots.
-import {T,group,person,vehicle,crate,sign,dispose} from './art.js'
+import {T,group,person,hinge,vehicle,crate,sign,dispose} from './art.js'
 import {enclosed,tumble} from './physics.js'
 import {holdGun,raiseArms} from './guns.js'
 import {serveHand} from './snack.js'
@@ -106,6 +106,7 @@ export function syncActors(dt){
       }
       if(q.jump&&!o.act)jumpPose(o.body,q,net.clock()-(at?tracks.get(q.id).behind:0))
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
+      hinge(o.body.userData.joints.body)
       buckler(o.body,q.act?.k==='block'&&!q.ride)
       // A room may pose its characters after the walk cycle, as Triinu baar does for dancing.
       if(w.game?.pose&&!q.ride)w.game.pose(o.body,q===p?net.id:q.id,q,G.elapsed)
