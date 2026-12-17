@@ -321,6 +321,15 @@ export function pavement(t){
         if(n>.1)for(const p of mitre([u,v],[dx,dz],[(next[0]-u)/n,(next[1]-v)/n],0,width/2))area(p,h,color,true)
       }
     },
+    // B959: the asphalt of a car park, just under the lanes that run through it, and the lines between the cars.
+    lot(ring){
+      const pts=ring.map(([x,z])=>new T.Vector2(x,z)),{color}=look()
+      for(const tri of T.ShapeUtils.triangulateShape(pts,[]))area(tri.map(i=>ring[i]),.045,color,(u,v)=>terrain(t,u,v),.5)
+    },
+    bays(lines,[dx,dz]){
+      const point=at=>(d,side)=>[at[0]+dx*d+dz*side,at[1]+dz*d-dx*side]
+      for(const at of lines)strip(point(at),0,4.7,0,.11,.06,0xd9d6cc,true,marking)
+    },
     // Any polygon on the bare terrain, such as an apron (B1395).
     field(ring,h,color){
       const pts=ring.map(([x,z])=>new T.Vector2(x,z))

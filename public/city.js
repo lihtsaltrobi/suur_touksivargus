@@ -54,6 +54,7 @@ import {solid,inside,distance} from './shapes.js'
 import {floors} from './clearings.js'
 import {nearArch,roads} from './road-art.js'
 import {office} from './office-lot.js'
+import {carParks} from './car-parks.js'
 export {solid,inside,distance} from './shapes.js'
 export {clearings,grounds,floors,kept,clearVerge} from './clearings.js'
 export {local,barber,station} from './office-lot.js'
@@ -304,6 +305,7 @@ export function city(root,plugins,warm=()=>()=>true){
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.marks=marks(tile) // B1414: big buildings drawn from landmarks.json
+      t.parking=tile.parking // B959
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
       // shared nodes put and the traffic network runs on across the seam.
@@ -388,6 +390,8 @@ export function city(root,plugins,warm=()=>()=>true){
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
+    yield
+    yield* carParks(t) // B959, B1443
     yield
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield

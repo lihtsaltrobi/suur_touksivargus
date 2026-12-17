@@ -8,7 +8,7 @@ import {paint,sheet} from './rita-art.js'
 import {within} from './roadway.js'
 import {parse,owner,bays,distance} from './landmark-rules.js'
 import {slab} from './props-rules.js'
-import {bodywork} from './traffic.js'
+import {carAt} from './car-parks-rules.js'
 import {standing,park} from './parked-cars.js'
 import {church} from './church.js'
 
@@ -32,9 +32,7 @@ const glazing=c=>once('glass'+c,()=>new T.MeshStandardMaterial({side:T.DoubleSid
   for(let j=0;j<2;j++)x.fillRect(0,j*h/2,w,3)
 })}))
 const flat=(c,rough=.9)=>once('flat'+c,()=>new T.MeshStandardMaterial({color:c,roughness:rough,side:T.DoubleSide}))
-const paints=[0xd9d9d4,0x2b2f36,0x8a1f24,0x3d5a80,0x9aa0a6,0xf2f2ee,0x1f4d3a,0x6b6f75]
-// B1459: the car in one bay, as mixed as the traffic of the district.
-const inBay=(b,y)=>{const {type,color}=bodywork(b.x.toFixed(1)+','+b.z.toFixed(1));return {x:b.x,y,z:b.z,a:b.a,type,color:color??paints[b.paint]}}
+const inBay=(b,y)=>({...carAt(b.x,b.z,b.a,b.paint),y})
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 // Wall quads along a ring from y0 to y1, out metres in front of it (uv in metres / size).
 function band(s,line,mx,mz,y0,y1,out,u=6,v=3.6,from=null){

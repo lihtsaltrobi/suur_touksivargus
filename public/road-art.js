@@ -28,6 +28,7 @@ import {onLot as puhvetYard} from './puhvet-rules.js'
 import {onSquare} from './jogeva-rules.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {rings,parkable} from './parking.js'
+import {linesOf} from './car-parks-rules.js'
 import {fillers} from './roadway.js'
 import {hulls} from './thing-rules.js'
 import {load,least,heavy} from './trucks-rules.js'
@@ -64,6 +65,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   for(const line of t.trams){yield;surface.tram(line)}
   yield
   if(t.ways.some(w=>w.width>=5))yield* surveying(streets,5) // B1441: the rounds cars can drive
+  yield
+  for(const {ring,row} of t.lots||[]){yield;if(ring)surface.lot(ring);else surface.bays(linesOf(row),row.nose)} // B959
   yield
   const trims=yield* bends(t,surface)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165)surface.fork(f)

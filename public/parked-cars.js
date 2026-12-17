@@ -1,10 +1,12 @@
 // B1459: cars that only stand in a car park, hundreds at a time. Each body style keeps the outline, lamps and wheels of
 // its driveable model (vehicles-art.js, porsas-art.js) in about a quarter of the triangles; all of one style are one mesh.
-// The few beside the player are swapped for real ones, to be driven off like any other (parked-real.js).
+// Far from the player they go without wheels and lamps, and the few beside him are swapped for real ones, to be driven
+// off like any other (parked-real.js).
 import {T,ink,white,box,cyl,form,group,bakedGeometry} from './prims-art.js'
 import {wheelSpots} from './tyres.js'
 import {slab} from './props-rules.js'
 import {hulls} from './thing-rules.js'
+import {roadPitch} from './motion.js'
 const glass=0x26384a,red=0xd2262c,tail=0xff2a34
 // Stands for the car's own paint; the mesh swaps it for the colour of each car.
 const paint=0x010203,code=new T.Color(paint).toArray()
@@ -41,10 +43,12 @@ const bodies={
   }
 }
 const round={Coupe:[.68,.635,-2.17,.31],Crossover:[.72,.9,-2.38,.33]},square={Car:[.611,.69,2.21,.49,.14],Estate:[.64,.64,2.33,.42,.18],SUV:[.74,.88,2.26,.36,.24],Sport:[.667,.54,2.19,.39,.1]}
-function shape(type){
+function shape(type,far){
   const o=group(new T.Group()),[track,front,rear,size]=wheelSpots[type]
   bodies[type](o)
-  for(const d of [-1,1]){
+  // From afar the dark under the car is enough.
+  if(far)for(const z of [front,rear])box(o,ink,0,size*.36,z,track*2+.22,size*.72,size*.9)
+  else for(const d of [-1,1]){
     for(const z of [front,rear]){
       // An eight-sided wheel lying on its side: the tyre and the rim a little outside it.
       const hub=group(o,d*track,size/2,z);hub.rotation.z=1.57
@@ -68,19 +72,37 @@ look.onBeforeCompile=s=>{
 }
 look.customProgramCacheKey=()=>'b1459'
 export const styles=Object.keys(bodies)
-const at=new T.Matrix4(),place=new T.Vector3(),turn=new T.Quaternion(),size=new T.Vector3(),up=new T.Vector3(0,1,0),c=new T.Color()
+const at=new T.Matrix4(),place=new T.Vector3(),turn=new T.Quaternion(),lean=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(),c=new T.Color()
+const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,0)),size.setScalar(on?1:0))
 // Shows or hides one standing car.
-export function show(q,on=true){
-  q.mesh.setMatrixAt(q.i,at.compose(place.set(q.x,q.y,q.z),turn.setFromAxisAngle(up,q.a),size.setScalar(on?1:0)));q.mesh.instanceMatrix.needsUpdate=true
+export function show(q,on=true){q.mesh.setMatrixAt(q.i,pose(q,on));q.mesh.instanceMatrix.needsUpdate=true}
+// The cars nearest to the player with their wheels and lamps: one mesh a style for the whole city. fill() returns the
+// cars it has no room for.
+export function closeUps(g,most=200){
+  const meshes=new Map(styles.map(type=>{
+    const mesh=new T.InstancedMesh(shape(type),look,most);mesh.name='Pargitud autod lähedal'
+    mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh);return [type,mesh]
+  }))
+  return {meshes,fill(list){
+    const over=[];for(const mesh of meshes.values())mesh.count=0
+    for(const q of list){
+      const mesh=meshes.get(q.type);if(mesh.count===most){over.push(q);continue}
+      mesh.setMatrixAt(mesh.count,pose(q,true));mesh.setColorAt(mesh.count++,c.set(q.color))
+    }
+    for(const mesh of meshes.values()){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true}
+    return over
+  }}
 }
 // list: [{x,y,z,a,type,color}] in the frame of g. Adds one mesh a style and notes in each car where it is drawn.
-export function standing(g,list){
+// height: of the ground, when the cars should lean with it.
+export function standing(g,list,height=null){
+  if(height)for(const q of list)q.tilt=roadPitch(q.type,q.x,q.z,q.a,height)
   for(const type of styles){
     const cars=list.filter(q=>q.type===type);if(!cars.length)continue
-    if(!shapes.has(type))shapes.set(type,shape(type))
+    if(!shapes.has(type))shapes.set(type,shape(type,true))
     // B1385: a shape of its own for every mesh.
     const mesh=new T.InstancedMesh(shapes.get(type).clone(),look,cars.length);mesh.userData.tileGeometry=true
-    mesh.name='Pargitud autod';mesh.castShadow=mesh.receiveShadow=true;g.add(mesh)
+    mesh.name='Pargitud autod';mesh.receiveShadow=true;g.add(mesh)
     cars.forEach((q,i)=>{q.mesh=mesh;q.i=i;show(q);mesh.setColorAt(i,c.set(q.color))})
   }
   return list

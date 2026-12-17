@@ -24,6 +24,8 @@ const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)
 const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
 // Ponds, lakes and river areas clipped to tiles (tools/fetch-water.mjs).
 const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.meta.url)))).tiles
+// B959, B1443: car parks and the places in them per tile (tools/pack-parking.mjs).
+const carParks=JSON.parse(gunzipSync(readFileSync(new URL('./parking.json.gz',import.meta.url))))
 // Mapped trees and filled parks and woods per tile as flat [dx,dz,...] from its centre (tools/fetch-greenery.mjs).
 const greenery=JSON.parse(gunzipSync(readFileSync(new URL('./greenery.json.gz',import.meta.url)))).tiles
 // B1012: the old town's houses with their real roofs (tools/pack-oldtown.mjs).
@@ -375,6 +377,7 @@ export async function data(type,i,j){
     if(station)tile.station=station
     if(stationBlocks[i+','+j])tile.blocks=[...tile.blocks||[],...stationBlocks[i+','+j]]
     if(stationHeights[i+','+j])tile.blocks=fixHeights(tile.blocks,stationHeights[i+','+j])
+    if(carParks[i+','+j])tile.parking=carParks[i+','+j]
     const marks=landmarksNear(landmarkSource,landmarks,x,z)
     if(marks)tile.landmarks=marks
     tile.sea=coast[i+','+j]||[]
