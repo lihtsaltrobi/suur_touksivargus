@@ -1,5 +1,4 @@
-import {wear,kits,clothes,dressed,fitOf} from '../../appearance.js'
-import {saveProfile,gymRecord,saveGym,fitFields} from '../../hair.js'
+import {outfitFields,saveOutfit} from '../../outfit.js'
 import {room} from './layout.js'
 
 // B858: the wardrobe in the flat. The player steps out facing the room, the camera
@@ -16,32 +15,20 @@ const CSS=`
 .robe-pad{position:fixed;inset:0;z-index:2;touch-action:none;cursor:grab}
 .robe-on #prompt,.robe-on #cross,.robe-on #mapButton,.robe-on #apt .open{display:none!important}
 `
-const jackets=['Päike','Roos','Münt','Meri']
-const select=(name,label,list,at)=>'<label>'+label+'<select name='+name+'>'+list.map((o,i)=>'<option value='+i+(i===at?' selected':'')+'>'+o+'</option>').join('')+'</select></label>'
 
 export function wardrobe(w,rm=room){
-  let root,pad,style,before,stand,rec,fit,spin=0,distance=2.7
+  let root,pad,style,before,stand,draft,spin=0,distance=2.7
   const p=w.p
-  function tryOn(form){
-    const n=k=>Number(form.elements[k]?.value??-1)
-    const pick=Object.fromEntries(clothes.map(k=>[k,k==='fit'?fit():n(k)]))
-    if(form.elements.kit)pick.kit=n('kit')
-    p.look=n('look');p.profile=dressed(before.profile,pick);w.net.update()
-  }
   function close(keep){
     if(!root)return
     if(keep){
-      // Same storage as the join screen: the look, the clothes, and the gym kit per name.
-      const {gym,kit,...plain}=p.profile
-      saveProfile(plain)
-      try{localStorage.setItem('look',String(p.look))}catch{}
-      if(root.querySelector('[name=kit]'))saveGym(p.name,{...rec,kit:kit||rec.kit,keep:!!kit})
+      saveOutfit(p)
       w.toast('Uus riietus selga')
     }else{p.look=before.look;p.profile=before.profile}
     w.net.update()
     removeEventListener('keydown',key,true)
     root.remove();pad.remove();style.remove();document.body.classList.remove('robe-on')
-    root=pad=style=before=fit=null
+    root=pad=style=before=draft=null
   }
   function key(e){
     if(document.querySelector('dialog[open]'))return
@@ -51,25 +38,18 @@ export function wardrobe(w,rm=room){
   }
   function open(item){
     if(root)return
-    before={look:p.look,profile:p.profile};rec=gymRecord(p.name)
+    before={look:p.look,profile:p.profile}
     // Face away from the wardrobe (a model faces -sin a, -cos a), so the camera in front looks into the room.
     p.a=Math.atan2(item.x-p.x,item.z-p.z);spin=0;distance=2.7
     stand={x:p.x,y:p.y,z:p.z,a:p.a}
     if(document.pointerLockElement)document.exitPointerLock()
     w.keys.clear();addEventListener('keydown',key,true)
-    const prof=p.profile||{}
     style=document.createElement('style');style.textContent=CSS
     pad=document.createElement('div');pad.className='robe-pad'
     root=document.createElement('form');root.id='robe';root.lang='et'
-    // Gym clothes once the player has trained or picked one in the gym.
-    const gym=rec.n>0||rec.kit>0
-    root.innerHTML='<h3>Riidekapp</h3><div class=appearance>'+
-      select('look','Jaki värv',jackets,p.look)+select('gear','Peas',wear.gear,prof.gear)+
-      select('bag','Kott',wear.bag,prof.bag)+select('jewel','Ehted',wear.jewel,prof.jewel)+
-      (gym?select('kit','Trenniriided',kits.map(k=>k[0]),prof.kit||0):'')+
-      '</div><small>Lohista pööramiseks · ratas suumib</small><div class=row><button type=submit class=ok>Kinnita</button><button type=button class=no>Loobu</button></div>'
-    fit=fitFields(root.querySelector('[name=look]').parentElement,fitOf(prof))
-    root.onchange=()=>tryOn(root)
+    root.innerHTML='<h3>Riidekapp</h3><div class=appearance></div><small>Lohista pööramiseks · ratas suumib</small><div class=row><button type=submit class=ok>Kinnita</button><button type=button class=no>Loobu</button></div>'
+    draft=outfitFields(root,p)
+    root.onchange=()=>{Object.assign(p,draft());w.net.update()}
     root.onsubmit=e=>{e.preventDefault();close(true)}
     root.querySelector('.no').onclick=()=>close(false)
     pad.onpointerdown=e=>{if(e.isPrimary)pad.setPointerCapture(e.pointerId)}

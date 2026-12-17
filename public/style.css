@@ -36,6 +36,19 @@
 #train button{padding:10px 0;margin:0;font-size:clamp(13px,3vw,16px)}
 #train button:hover,#train button:focus-visible{background:#ff822e;color:var(--ink)}
 #train small{color:#c6d6e5}
+#panel:has(#outfit){width:min(710px,96vw);padding:20px}
+#outfit{display:grid;grid-template-columns: minmax(0,1fr) minmax(300px,1.25fr);gap:16px;align-items:center}
+#outfit canvas{width:100%;border-radius:16px;background:#82c4c7}
+#outfit .appearance{margin:0;gap:7px 10px}
+#outfit .buttons{grid-column:1/-1;display:flex;gap:10px}
+#outfit button{margin:0;flex:1;padding:12px}
+#outfit button[type=submit]{background:var(--gold);color:var(--ink)}
+@media(max-width:620px){
+  #outfit{display:flex;flex-direction:column;gap:10px}
+  #outfit canvas{width:min(164px,40vw)}
+  #outfit .appearance,#outfit .buttons{width:100%}
+  #outfit .buttons{position:sticky;bottom:0;background:var(--ink);padding:4px 0}
+}
 #salon canvas{width:100%;border-radius:14px}
 #salon button{background:var(--gold);color:var(--ink);margin:0;padding:10px 18px}
 #salon .appearance{margin-top:12px}

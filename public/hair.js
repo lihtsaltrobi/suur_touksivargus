@@ -49,9 +49,10 @@ export const gymLook=name=>{const r=gymRecord(name);return gymFields({gym:r.n,ki
 
 // Draw the two views only when the selection changes. The world renders
 // immediately afterwards using the same WebGL context.
-export function mirror(canvas,look,profile,renderer){
-  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.12,1.12,.64,-.64,.1,10)
-  camera.position.set(0,1.63,3)
+export function mirror(canvas,look,profile,renderer,full=false){
+  const x=full?1.24:1.12,y=full?1.2:.64
+  const scene=new T.Scene(),camera=new T.OrthographicCamera(-x,x,y,-y,.1,10)
+  camera.position.set(0,full?1.02:1.63,3)
   scene.background=new T.Color(0x82c4c7)
   const key=new T.DirectionalLight(0xffefd6,2.1)
   key.position.set(3,5,4)
@@ -59,7 +60,7 @@ export function mirror(canvas,look,profile,renderer){
   for(const side of [-1,1]){
     const actor=person(scene,look,profile)
     actor.rotation.y=(side<0?Math.PI:0)+.33
-    actor.position.set(.5*side,profile.model?.08:0,0)
+    actor.position.set((full ? .61 : .5)*side,!full&&profile.model ? .08 : 0,0)
     actor.userData.outline()
   }
   const src=renderer.domElement,scale=Math.min(src.width/canvas.width,src.height/canvas.height,1)
