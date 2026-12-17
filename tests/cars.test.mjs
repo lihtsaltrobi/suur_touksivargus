@@ -25,7 +25,7 @@ function topSpeed(ride,surface=1){
   for(let i=0;i<2400;i++)controls(p,1,0,false,1/60,0,surface)
   return p.speed
 }
-test('every car reaches 120 km/h and the sports car is the fastest vehicle (B954)',()=>{
+test('every car reaches 120 km/h and the sports car is the fastest vehicle (B954, B1450)',()=>{
   for(const type of ['Car','Estate','SUV','Van'])assert.ok(topSpeed(type)*3.6>=119,type+' '+topSpeed(type)*3.6)
   assert.ok(topSpeed('Sport')>topSpeed('Car')*1.4)
   for(const type in vehicles)if(type!=='Sport')assert.ok(vehicles.Sport.speed>vehicles[type].speed)

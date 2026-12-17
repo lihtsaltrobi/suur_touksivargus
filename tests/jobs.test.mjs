@@ -17,7 +17,8 @@ test('turbo changes acceleration and persists as a boolean on parked cars',()=>{
   const seconds=turbo=>{
     const p={ride:'Car',turbo,speed:0}
     let t=0
-    while(p.speed<20&&t<30){controls(p,1,0,false,.05);t+=.05}
+    // B1450: up to 72 km/h the stronger car is still grip-bound, so time it to 108.
+    while(p.speed<30&&t<30){controls(p,1,0,false,.05);t+=.05}
     return t
   }
   assert.ok(seconds(true)<seconds(false)*.9)

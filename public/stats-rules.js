@@ -24,7 +24,7 @@ export const deeds={
   careful:{count:'careful',rep:2,why:'viisakas tõuksisõit'},
 }
 const crimeRep={[crimes.shooting]:[-2,'tulistasid linnas'],[crimes.pedestrian]:[-4,'sõitsid inimesele otsa'],[crimes.theft]:[-3,'varastasid sõiduki'],
-  [crimes.explosion]:[-4,'plahvatus'],[crimes.arson]:[-5,'süütamine'],[crimes.assault]:[-1,'ründasid'],[crimes.shoplifting]:[-3,'poevargus']}
+  [crimes.explosion]:[-4,'plahvatus'],[crimes.arson]:[-5,'süütamine'],[crimes.assault]:[-1,'ründasid'],[crimes.shoplifting]:[-3,'poevargus'],[crimes.speeding]:[-1,'kihutasid']}
 export const counted=['npc','police','given','taken','crashes','wrecks','arrests','jobs','careful']
 export const fresh=()=>({score:0,log:[],all:{},session:{},beat:{},lost:{},times:{}})
 const clamp=n=>Math.max(fame.low,Math.min(fame.high,Math.round(n)))

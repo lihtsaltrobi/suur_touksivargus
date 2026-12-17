@@ -33,7 +33,7 @@ test('cars pull away in plausible times, the sports car quickest and the van slo
   for(const type of cars){
     const p=fresh(type)
     for(let i=0;i<1800;i++)controls(p,1,0,false,1/60)
-    assert.ok(Math.abs(p.speed-vehicles[type].speed)<.4,type+' '+p.speed)
+    assert.ok(Math.abs(p.speed-vehicles[type].speed)<vehicles[type].speed*.01,type+' '+p.speed) // B1450: the governor's band grows with the top speed
     assert.equal(p.gear,vehicles[type].gears)
     assert.equal(gearing(vehicles[type]).length,vehicles[type].gears)
   }

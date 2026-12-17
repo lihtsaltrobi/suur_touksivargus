@@ -8,6 +8,12 @@ import {graph} from './taxi.js'
 // 400 kB and stays plain text until the map or a route needs it.
 const ask=()=>fetch('/country',{priority:'high'}).then(r=>{if(!r.ok)throw Error('status '+r.status);return r.text()})
 let early=ask();early.catch(()=>{})
+// B1450: the parsed map, shared with the speed limits (speeding.js), which look for dual carriageways in it.
+let parsed=null
+export function country(){
+  if(!parsed){parsed=(early||ask()).then(JSON.parse);early=null;parsed.catch(()=>{parsed=null})}
+  return parsed
+}
 const $=id=>document.getElementById(id),gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),blue='#2f8bff'
 const roadInk=[['#c8402c',2.6],['#e98b2a',2],['#f2dc93',1.4],['#e9efe2',.8],['#bfe3f2',1.4]]
 export function badge(c,u,v,kind,r=9){
@@ -35,8 +41,7 @@ export function trips({w,town,plugins,toast,center}){
   let nation=[]
   function load(){
     if(data||loading||performance.now()<failed)return loading
-    const text=early||ask();early=null
-    return loading=text.then(JSON.parse).then(d=>{
+    return loading=country().then(d=>{
       net=network(d);d.shapes=d.land.map(unpack)
       nation=[...d.towns.map(([name,x,z,people])=>({kind:'town',name,x,z,people})),...d.places.map(([name,x,z])=>({kind:'place',name,x,z}))]
       data=d;if(goal)route()

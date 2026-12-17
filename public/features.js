@@ -95,4 +95,5 @@ import './parts.js' // B1302, B1381
 import './surface.js' // B1294, B1325
 import './wind.js' // B1259
 import './whoosh.js' // B1326, B1328, B1333
+import './speeding.js' // B1450
 import './debug-gate.js' // debug tools, DEBUG=1 servers only
