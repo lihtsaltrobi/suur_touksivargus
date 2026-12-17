@@ -186,6 +186,7 @@ and add a row here so players can find its entrance.
 | `blocks` | Klotsisõda | Balti Jaama Turg |
 | `boutique` | Riidepood | Pink scissors on Estonia pst, Tallinn. E or C opens the fitting mirror. |
 | `ctf` | Lipuvargus | Outside the Lennusadam hangar |
+| `diamond` | Teemandirööv | Niguliste, Tallinn · two-player gallery |
 | `duel` | Kahevõitlus | Boxing ring in Kopli, between the Liinivahe streets |
 | `gym` | Jõusaal | Kopli side of Balti Jaama Turg |
 | `hiphop` | Elva hiphopifestival | Stage at Elva station square |
@@ -205,6 +206,8 @@ and add a row here so players can find its entrance.
 | `varvitehas` | Värvitehas | Sillamäe industrial area, by works bus from Jõhvi station |
 
 ### How to play
+
+**Teemandirööv** (B1435). Two players choose different roles with E at the two entrance circles. The left player lights a station and the right player collects the matching gem with E. Repeat for all three gems within 75 seconds. Return to your starting circles together and press E to escape for €45 each. X leaves the gallery and cancels an unfinished round for both. Spectators can join the next round.
 
 - **Depot 62** at Telliskivi Loomelinnak has red and blue teams, 60-second rounds, cover and a solo bot. A knockout ends the round.
 - **Kahevõitlus** is a one-on-one duel in a roped ring on the open lot between the Liinivahe streets in Kopli liinid. The ring with its KAHEVÕITLUS sign stands in the city, and the red ⚔ marker waits at its gate. Press E to step in. The first two players fight with their guns, the others watch from outside the ropes. Each round starts from opposite corners with full health after a short countdown, and a knockout takes it. Two rounds win the match and €30, and a player who leaves forfeits. Then both fighters come back out at the gate, side by side.

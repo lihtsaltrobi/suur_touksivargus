@@ -2,6 +2,16 @@
 import {pickupAllowed,inReach} from '../../public/air-rules.js'
 import {popPoint,caught,recharge} from '../../public/pop-rules.js'
 import {validState} from '../state.mjs'
+import {advance,role} from '../../public/plugins/diamond/rules.js'
+
+// A disconnect or a trip back to the city releases both slots immediately.
+export function leaveDiamond(w,p){
+  if(p.room!=='diamond')return
+  const state=w.room('diamond')
+  if(state.values.won||role(state.values,p.id)<0)return
+  state.values={};state.rev++
+  w.all({key:'diamond',state})
+}
 
 export const world={
   air(m,{s,p,now,c,w}){
@@ -55,16 +65,19 @@ export const world={
     }
   },
   // A room's shared values, changed only from the revision the sender saw.
-  change(m,{s,p,id,c,w}){
+  change(m,{s,p,id,c,w,now}){
     if(m.change && typeof m.change==='object'){
       const state=w.room(p.room)
       c.credits-=2
       if(!Number.isSafeInteger(m.seq))return true
-      const values={...state.values,...m.change}
-      if(state.rev===m.rev && validState(p.room,values)){
+      const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):{...state.values,...m.change}
+      if(values && state.rev===m.rev && validState(p.room,values)){
         state.values=values
         state.rev++
         w.all({key:p.room,state,by:id,seq:m.seq})
+        if(p.room==='diamond'&&values.won){
+          for(const [client,q] of w.peers)if(role(values,q.id)>=0)w.send(client,{diamondWin:true})
+        }
       }else w.send(s,{key:p.room,state,retry:m.seq})
     }
   },

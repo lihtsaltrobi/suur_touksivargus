@@ -46,7 +46,7 @@ import {robberyLedger} from './public/rob-rules.js'
 import {attacks} from './public/cover-rules.js'
 import {away,isAway} from './public/away-rules.js'
 import {presence} from './server/msg/position.mjs'
-import {world} from './server/msg/world.mjs'
+import {world,leaveDiamond} from './server/msg/world.mjs'
 import {contests} from './server/msg/contests.mjs'
 import {hits} from './server/msg/hits.mjs'
 import {social} from './server/msg/social.mjs'
@@ -274,7 +274,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
+    peers.delete(s);leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)

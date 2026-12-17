@@ -89,6 +89,7 @@ export const bindings=[
   {keys:[...digits(1,4),'KeyF','KeyT'],group:M,where:'Jõusaal',text:'1–4 valib harjutuse, hoia F tõstmiseks, T jätab trenniriided linnas selga.'},
   {keys:[...digits(1,8),'KeyF'],group:M,where:'Prooviruum',text:'1–8 mängi noote, F lahku pillist.'},
   {keys:[...digits(1,4),'KeyF'],group:M,where:'Laulupidu',text:'1–4 laula noote, F lahku.'},
+  {keys:['KeyE'],group:M,where:'Teemandirööv',text:'Kahekesi. Vali roll, süüta tuled või kogu kristallid ja naase oma ringi.'},
   {keys:digits(1,4),group:M,where:'Värvitehas',text:'Sorteeri klotsid 1–4.'},
   {keys:['KeyF'],group:M,where:'Elva hiphopifestival',text:'Löö rütmi.'},
   {keys:['KeyG',...digits(1,3)],group:M,where:'Triinu baar',text:'G tantsi, 1–3 tantsuliigutused, E leti juures ostab joogi.'},
