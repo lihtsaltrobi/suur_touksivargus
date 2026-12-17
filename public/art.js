@@ -54,6 +54,7 @@ export function dispose(g){
     if(o.userData.shell)shells.delete(o)
     if(o.userData.held)heldGuns.delete(o)
     if(o.isInstancedMesh)o.dispose()
+    if(o.isSkinnedMesh&&o.userData.walker)o.skeleton.dispose()
     if(o.userData.tileGeometry)o.geometry.dispose()
     if(o.userData.own){o.material.map?.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}
   })
@@ -109,9 +110,9 @@ export function form(parent,color,rings,n=8){
 }
 // Merge rigid parts and reuse their geometry across the city.
 const models=new Map(),painted=new T.MeshStandardMaterial({vertexColors:true,flatShading:true})
-export function bake(o,key){
-  if(!models.has(key)){
-    const coords=[],colors=[],v=new T.Vector3(),pieces=[]
+function bakedGeometry(parts){
+  const coords=[],colors=[],v=new T.Vector3(),pieces=[],ends=[]
+  for(const o of parts){
     o.updateMatrixWorld()
     const inv=o.matrixWorld.clone().invert()
     o.traverse(m=>{
@@ -126,12 +127,24 @@ export function bake(o,key){
         coords.push(v.x,v.y,v.z);m.material.color.toArray(colors,colors.length)
       }
     })
-    const geo=new T.BufferGeometry()
-    geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
-    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
-    if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)
-    models.set(key,geo)
+    ends.push(coords.length/3)
   }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+  if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)
+  if(parts.length>1){
+    // Each vertex belongs to just one rigid limb, in that limb's local space.
+    const index=new Uint8Array(4*ends.at(-1)),weight=new Uint8Array(index.length)
+    let k=0
+    ends.forEach((end,i)=>{for(;k<end;k++){index[4*k]=i;weight[4*k]=1}})
+    geo.setAttribute('skinIndex',new T.BufferAttribute(index,4))
+    geo.setAttribute('skinWeight',new T.BufferAttribute(weight,4))
+  }
+  return geo
+}
+export function bake(o,key){
+  if(!models.has(key))models.set(key,bakedGeometry([o]))
   o.clear()
   const mesh=new T.Mesh(models.get(key),painted)
   mesh.castShadow=mesh.receiveShadow=true;o.add(mesh);return o
@@ -139,14 +152,26 @@ export function bake(o,key){
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
 // sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one for each limb.
 export function figure(g,look,profile){const o=person(g,look,profile);o.userData.join();return o}
-export function pedestrian(g,look,profile={}){
+export function pedestrian(g,look,profile={},single=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
   const actor=person(g,look,profile)
   const {body,arms,forearms,legs,shins}=actor.userData.joints,{eyes}=actor.userData
   body.remove(...arms,eyes.lids);eyes.look=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
   arms.forEach((arm,i)=>arm.remove(forearms[i]))
-  ;[body,...arms,...legs,...shins,...forearms].forEach((part,i)=>bake(part,'walker'+look+JSON.stringify(profile)+'-'+i))
+  const parts=[body,...arms,...legs,...shins,...forearms],key='walker'+look+JSON.stringify(profile)
+  if(single){
+    // B1351: one draw for a street walker. Keep the existing joint hierarchy
+    // and blinking eyelids. Only the geometry is shared between walkers.
+    if(!models.has(key))models.set(key,bakedGeometry(parts))
+    for(const part of parts)part.clear()
+    const mesh=new T.SkinnedMesh(models.get(key),painted)
+    mesh.bind(new T.Skeleton(parts,parts.map(()=>new T.Matrix4())),new T.Matrix4())
+    mesh.castShadow=mesh.receiveShadow=mesh.userData.walker=true
+    // A conservative bound about the hips covers every stride and a fall.
+    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,hipHeight,0),2.4)
+    actor.add(mesh)
+  }else parts.forEach((part,i)=>bake(part,key+'-'+i))
   body.add(...arms,eyes.lids)
   legs.forEach((leg,i)=>leg.add(shins[i]))
   arms.forEach((arm,i)=>arm.add(forearms[i]))

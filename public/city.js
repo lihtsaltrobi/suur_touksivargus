@@ -412,7 +412,7 @@ function* roads(t,heightAt,stolen,fallen,walls){
           const type=style.type,color=police?patrolPaint:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
           // Every fifth plain car is a green Takso, never a patrol car.
-          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed)):police?patrolCar(t.dynamic,0,0,type):!walk&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
+          const actor=walk?pedestrian(t.dynamic,seed%4,wardrobe(seed),true):police?patrolCar(t.dynamic,0,0,type):!walk&&type==='Car'&&seed%5===3?cab(t.dynamic):vehicle(t.dynamic,type,color)
           // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
           if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})
           // B891: winter traffic wears the slush of the streets, some cars more than others.
