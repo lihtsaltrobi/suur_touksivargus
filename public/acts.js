@@ -47,6 +47,8 @@ export function boarding(kind,age,start,side,seat){
 const doors={
   Car:{half:.97,hinge:-.72,length:1.12,sill:.32,waist:.9,top:1.36,inset:.15},
   Sport:{half:.98,hinge:-.72,length:1.15,sill:.24,waist:.74,top:1.06,inset:.26},
+  Coupe:{half:.95,hinge:-.6,length:1.12,sill:.24,waist:.82,top:1.16,inset:.24},
+  Crossover:{half:1,hinge:-.74,length:1.1,sill:.5,waist:1,top:1.56,inset:.16},
   SUV:{half:1,hinge:-.72,length:1.1,sill:.58,waist:1.13,top:1.7,inset:.1},
   Estate:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.9,top:1.36,inset:.14},
   Van:{half:1.01,hinge:-1.72,length:1,sill:.36,waist:1.1,top:1.78,inset:.07},

@@ -3,3 +3,4 @@
 export * from './prims-art.js'
 export * from './person-art.js'
 export * from './vehicles-art.js'
+export * from './porsas-art.js'

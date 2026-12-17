@@ -9,14 +9,18 @@ const centres=[[24.734286,59.43847],[26.7066249,58.3736865],[28.1990496,59.36845
 export const country=id=>{const [x,z]=id.split(',',2).map(Number);return centres.every(([u,v])=>Math.hypot(x-u,z-v)>=6500)}
 function mix(id){
   const [x,z]=id.split(',',2).map(Number)
-  if(Math.hypot(x-600,z)<1500)return [3,9,10]
-  if(centres.some(([u,v])=>Math.hypot(x-u,z-v)<6500))return [1,4,8]
-  return [1,2,12]
+  if(Math.hypot(x-600,z)<1500)return [3,9,13,19,21]
+  if(centres.some(([u,v])=>Math.hypot(x-u,z-v)<6500))return [1,4,6,11,19]
+  return [1,2,3,5,24]
 }
 
-// Body style and paint of a traffic car, picked from its id. Sports cars are rare.
+// Body style and paint of a traffic car, picked from its id. B1459: of 32 cars downtown 6 are the Põrsas coupé, 4 its
+// tall sister and 3 the wedge; in the towns 3, 2 and 1; in the country one each. The rest is the ordinary mix.
+const styles=['Sport','Coupe','Crossover','SUV','Estate']
 const paints={
   Sport:[0xe01f26,0xffc800,0xf26a1b,0x1d1f24],
+  Coupe:[0xd3d8dc,0xd61f26,0x16181c,0xf4c20d,0x1f4fa8,0xf1f1ec,0x7fb2d4,0x2d6a4c],
+  Crossover:[0x16181c,0xf1f1ec,0x5a6168,0x3c2a24,0x23406b],
   SUV:[0x2f4a3c,0x3a3f47,0xd9dde0,0x6b2230],
   Estate:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468]
 }
@@ -24,9 +28,8 @@ export function bodywork(id){
   let h=7
   for(const c of id)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0
   h=Math.imul(h^h>>>15,0x2c1b3c6d)>>>0;h^=h>>>13
-  const [sport,suv,estate]=mix(id)
-  const n=(h>>>0)%16,type=n<sport?'Sport':n<suv?'SUV':n<estate?'Estate':'Car'
-  return {type,color:paints[type]?.[(h>>>8)%4]}
+  const n=(h>>>0)%32,type=styles[mix(id).findIndex(k=>n<k)]||'Car'
+  return {type,color:paints[type]?.[(h>>>8)%paints[type].length]}
 }
 
 const key=([x,z])=>x+','+z

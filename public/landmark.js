@@ -8,6 +8,8 @@ import {paint,sheet} from './rita-art.js'
 import {within} from './roadway.js'
 import {parse,owner,bays,distance} from './landmark-rules.js'
 import {slab} from './props-rules.js'
+import {bodywork} from './traffic.js'
+import {standing,park} from './parked-cars.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -30,6 +32,8 @@ const glazing=c=>once('glass'+c,()=>new T.MeshStandardMaterial({side:T.DoubleSid
 })}))
 const flat=(c,rough=.9)=>once('flat'+c,()=>new T.MeshStandardMaterial({color:c,roughness:rough,side:T.DoubleSide}))
 const paints=[0xd9d9d4,0x2b2f36,0x8a1f24,0x3d5a80,0x9aa0a6,0xf2f2ee,0x1f4d3a,0x6b6f75]
+// B1459: the car in one bay, as mixed as the traffic of the district.
+const inBay=(b,y)=>{const {type,color}=bodywork(b.x.toFixed(1)+','+b.z.toFixed(1));return {x:b.x,y,z:b.z,a:b.a,type,color:color??paints[b.paint]}}
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 // Wall quads along a ring from y0 to y1, out metres in front of it (uv in metres / size).
 function band(s,line,mx,mz,y0,y1,out,u=6,v=3.6,from=null){
@@ -55,11 +59,6 @@ function roof(s,line,mx,mz,y,uv=4){
 const solid=(x,z,w,d,h,a)=>({x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a)})
 // A seeded random for rooftop units: the same roof in every game.
 function random(text){let r=[...text].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261)>>>0;return ()=>(r=Math.imul(r^r>>>15,2246822507)+0x6d2b79f5>>>0)/4294967296}
-function car(g,x,y,z,a,k){
-  box(g,paints[k%paints.length],x,y+.55,z,1.8,.75,4.3).rotation.y=a
-  box(g,0x44505a,x,y+1.18,z,1.6,.55,2.2).rotation.y=a
-}
-
 function building(t,e){
   const [mx,mz]=e.middle,yb=Math.min(...e.outline.map(([x,z])=>t.height(x,z))),g=group(t.g,mx,yb,mz),H=e.h
   g.name=e.name
@@ -140,7 +139,7 @@ function building(t,e){
   for(const lot of e.parking.filter(l=>l.roof)){
     const deck=e.parts.find(p=>p.roof==='parking'&&within(p.line,...lot.line[0]))||e.parts.find(p=>p.roof==='parking'),y=deck?deck.h:H
     for(const b of bays({...lot,share:1},5))for(const side of [-1.35,1.35])box(g,0xe8e8e2,b.x+Math.cos(b.a)*side-mx,y+.02,b.z-Math.sin(b.a)*side-mz,.12,.03,4.8).rotation.y=b.a
-    for(const b of bays(lot,11))car(g,b.x-mx,y,b.z-mz,b.a,b.paint)
+    standing(t.g,bays(lot,11).map(b=>inBay(b,yb+y+.02)))
   }
   for(const [c,s] of Object.entries(walls))g.add(s.mesh(panels(c)))
   for(const [c,s] of Object.entries(roofs))g.add(s.mesh(flat(c)))
@@ -148,13 +147,13 @@ function building(t,e){
 }
 // Cars in the car parks on the ground, each built by the tile it stands in.
 function parked(t,e){
+  const list=[]
   for(const lot of e.parking.filter(l=>!l.roof))for(const b of bays(lot,7)){
     const [ox,oz]=owner([b.x,b.z])
     if(ox!==t.x||oz!==t.z||t.ways.some(w=>distance(w.line,b.x,b.z)<w.width/2+1.2))continue
-    const y=t.height(b.x,b.z)
-    car(t.g,b.x,y,b.z,b.a,b.paint)
-    t.props.push(slab(b.x,b.z,1.8,4.3,y+1.5,b.a))
+    list.push(inBay(b,t.height(b.x,b.z)+.09))
   }
+  park(t,standing(t.g,list))
 }
 // The landmarks a tile's data carries (server/geo.mjs); each building is built by the tile holding its middle.
 export function marks(tile){return tile?.landmarks?parse(tile.landmarks):[]}

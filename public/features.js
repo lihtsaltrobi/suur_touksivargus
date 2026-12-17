@@ -66,6 +66,7 @@ import './ships.js' // B1394
 import './airport.js' // B1395
 import './plane.js' // B1395
 import './trucks.js' // B1396
+import './parked-real.js' // B1459
 import './cycle.js' // B1393
 import './pace.js' // B1385
 import './phone-play.js' // B938

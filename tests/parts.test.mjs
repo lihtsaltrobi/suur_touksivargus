@@ -41,7 +41,7 @@ test('wipers start with the rain, pause, and finish the stroke when it ends',()=
 })
 test('a model comes apart into its body and moving pieces and nothing is lost',()=>{
   const root=new T.Group()
-  for(const [type,body,wheels,wipers] of [['Car','Car',4,2],['Sport','Sport',4,2],['SUV','SUV',4,2],['Estate','Estate',4,2],['Van','Van',4,2],['Moto','Moto',2,0],['Car','Patrol',4,2],['Van','PatrolVan',4,2]]){
+  for(const [type,body,wheels,wipers] of [['Car','Car',4,2],['Sport','Sport',4,2],['Coupe','Coupe',4,2],['Crossover','Crossover',4,2],['SUV','SUV',4,2],['Estate','Estate',4,2],['Van','Van',4,2],['Moto','Moto',2,0],['Car','Patrol',4,2],['Van','PatrolVan',4,2]]){
     const o=vehicle(root,type,undefined,0,0,body),geo=o.children[0].geometry,cut=split(geo),count=k=>cut.pieces.filter(q=>q.kind===k).length
     assert.deepEqual([count('wheel'),count('wiper')],[wheels,wipers],body)
     assert.equal(cut.rest.attributes.position.count+cut.pieces.reduce((n,q)=>n+q.geometry.attributes.position.count,0),geo.attributes.position.count)

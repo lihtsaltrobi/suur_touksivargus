@@ -15,6 +15,9 @@ export const profiles={
   Car:{wave:'sawtooth',twin:.5,idle:44,top:150,gears:4,cutoff:650,quiet:.08,loud:.2},
   Van:{wave:'sawtooth',twin:.5,idle:36,top:118,gears:4,cutoff:480,quiet:.09,loud:.2},
   Sport:{wave:'sawtooth',twin:1.01,idle:55,top:260,gears:6,cutoff:1500,quiet:.09,loud:.24},
+  // The coupé's engine behind the axle sings higher and rougher than the wedge's.
+  Coupe:{wave:'sawtooth',twin:1.5,idle:50,top:285,gears:6,cutoff:1700,quiet:.08,loud:.23},
+  Crossover:{wave:'sawtooth',twin:.5,idle:42,top:185,gears:6,cutoff:820,quiet:.08,loud:.22},
   SUV:{wave:'sawtooth',twin:.5,idle:38,top:130,gears:4,cutoff:540,quiet:.09,loud:.21},
   Estate:{wave:'square',twin:.5,idle:40,top:132,gears:5,cutoff:420,quiet:.08,loud:.18},
   Truck:{wave:'sawtooth',twin:.5,idle:29,top:88,gears:6,cutoff:380,quiet:.11,loud:.23},

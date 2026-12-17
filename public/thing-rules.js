@@ -23,6 +23,8 @@ export const hulls={
   Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
   Car:{name:'Auto',holds:30,made:'body',size:[1.95,4.5],high:1.45},
   Sport:{name:'Sportauto',holds:27,made:'body',size:[1.98,4.5],high:1.2},
+  Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.94,4.5],high:1.28},
+  Crossover:{name:'Põrsa maastur',holds:60,made:'body',size:[2,4.8],high:1.75},
   Estate:{name:'Universaal',holds:35,made:'body',size:[1.9,4.7],high:1.5},
   SUV:{name:'Maastur',holds:56,made:'body',size:[2,4.7],high:1.85},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},

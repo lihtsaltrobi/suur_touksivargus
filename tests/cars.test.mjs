@@ -43,7 +43,7 @@ test('every vehicle has a sound, and only two-wheelers are open',()=>{
   assert.equal(enclosed(''),false)
   assert.equal(enclosed('toString'),false)
 })
-test('traffic mixes body styles the same way for everyone, sports cars rarely',()=>{
+test('traffic mixes body styles the same way for everyone, the wedge rarely and the Põrsas now and then (B1459)',()=>{
   const count={}
   for(let x=-10;x<10;x++)for(let z=-10;z<10;z++)for(let seed=0;seed<18;seed++){
     const id=[x*300,z*300,seed].join(','),car=bodywork(id)
@@ -51,7 +51,9 @@ test('traffic mixes body styles the same way for everyone, sports cars rarely',(
     count[car.type]=(count[car.type]||0)+1
   }
   const share=type=>count[type]/7200
-  assert.ok(share('Sport')>.03&&share('Sport')<.1)
+  assert.ok(share('Sport')>.02&&share('Sport')<.1)
+  assert.ok(share('Coupe')+share('Crossover')>.08&&share('Coupe')+share('Crossover')<.25)
+  assert.ok(share('Car')+share('Estate')+share('SUV')>.65)
   for(const type of ['SUV','Estate','Car'])assert.ok(share(type)>.12,type)
 })
 test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
@@ -59,7 +61,7 @@ test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
     let premium=0,estates=0
     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let n=0;n<18;n++){
       const {type}=bodywork([x+i*300,z+j*300,n].join(','))
-      if(type==='Sport'||type==='SUV')premium++
+      if(['Sport','Coupe','Crossover','SUV'].includes(type))premium++
       if(type==='Estate')estates++
     }
     return {premium,estates}
@@ -70,7 +72,7 @@ test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
 })
 test('the server accepts the new types and nothing else',()=>{
   const ride=type=>({'ride:a':{id:'a',type,x:0,z:0,a:0}})
-  for(const type of ['Sport','SUV','Estate'])assert.ok(validState('city',ride(type)))
+  for(const type of ['Sport','Coupe','Crossover','SUV','Estate'])assert.ok(validState('city',ride(type)))
   assert.ok(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:0xe01f26}}))
   assert.equal(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:'red'}}),false)
   // A stolen taxi or patrol car stays one for everybody (B1005, B1020).

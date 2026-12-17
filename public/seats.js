@@ -25,7 +25,9 @@ export const layouts={
   // sports car is a two-seater with one passenger beside the driver.
   SUV:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:.08,scale:.85,side:1.55,back:2.9},
   Estate:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.14,scale:.8,side:1.5,back:2.85},
-  Sport:{seats:[[.42,.1]],y:-.32,scale:.75,side:1.5,back:2.75}
+  Sport:{seats:[[.42,.1]],y:-.32,scale:.75,side:1.5,back:2.75},
+  Coupe:{seats:[[.4,.02]],y:-.3,scale:.75,side:1.5,back:2.75},
+  Crossover:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:.02,scale:.83,side:1.55,back:2.95}
 }
 export const capacity=type=>typeof type==='string'&&Object.hasOwn(layouts,type)?layouts[type].seats.length:0 // B1363: the type may come from the wire
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.
