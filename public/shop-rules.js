@@ -3,6 +3,7 @@
 // the Pardiburger kiosk on the north shore of Šnelli tiik. Pure rules: places, menus, buying.
 import {shops as names} from './parody-names.js'
 import {frame} from './venues.js'
+import {price} from './policy.js'
 
 const pond=frame(92.3,67.2,.121) // the fishing jetty (fish-rules.js); -z is the park
 // at: the OSM address point (server/addresses), the facade goes on the nearest outer wall
@@ -49,13 +50,16 @@ export function effect(i){
   if(i.stock)out.push('sahvrisse '+Object.entries(i.stock).map(([k,n])=>n+' × '+k).join(', '))
   return out.join(' · ')
 }
+// B918: the price under the city policy; groceries for the pantry keep theirs.
+export const priceOf=i=>i.stock?i.price:price(i.boost?'drink':'food',i.price)
 // Pays and heals in stats; the caller applies boost and stock. Nothing changes without the money.
 export function buy(stats,s,id){
   const i=itemOf(s,id)
   if(!i)return {ok:false,text:'Seda siin ei müüda'}
-  if(!(stats.money>=i.price))return {ok:false,text:i.name+' maksab €'+i.price}
-  stats.money-=i.price
+  const cost=priceOf(i)
+  if(!(stats.money>=cost))return {ok:false,text:i.name+' maksab €'+cost}
+  stats.money-=cost
   const before=stats.health
   if(i.heal)stats.health=Math.min(100,stats.health+i.heal)
-  return {ok:true,item:i,healed:stats.health-before,boost:i.boost||0,stock:i.stock||null,text:s.name+' · '+i.name+' · €'+i.price+(effect(i)?' · '+effect(i):'')}
+  return {ok:true,item:i,healed:stats.health-before,boost:i.boost||0,stock:i.stock||null,text:s.name+' · '+i.name+' · €'+cost+(effect(i)?' · '+effect(i):'')}
 }

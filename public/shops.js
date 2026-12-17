@@ -1,7 +1,7 @@
 // B909: buying at Kalamaja Kribu-Krabu, Purksikunn and Pardiburger. The two shops are
 // rooms (rooms.js enter) with a counter, the kiosk serves on the street. Food heals or
 // speeds up the sprint, the corner shop's groceries go to the pantry (pantry.js).
-import {shops,shopOf,buy,effect,boostUntil} from './shop-rules.js'
+import {shops,shopOf,buy,effect,boostUntil,priceOf} from './shop-rules.js'
 import {fronts,room} from './shop-art.js'
 import {enter} from './rooms.js'
 import {stock} from './pantry.js'
@@ -24,7 +24,7 @@ function order(s,id){
 const at=s=>p.room===(s.room?'shop-'+s.id:'city')
 function menu(s){
   releaseMouse()
-  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>[i.name+' · €'+i.price+' · '+effect(i),()=>{if(at(s))order(s,i.id)},stats.money<i.price]))
+  ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>[i.name+' · €'+priceOf(i)+' · '+effect(i),()=>{if(at(s))order(s,i.id)},stats.money<priceOf(i)]))
 }
 // The room behind a shop's door; the counter is at -z.
 function visit(s){
@@ -45,4 +45,4 @@ onPrompt(165,()=>{
   const s=near()
   return !!s&&ask('E',s.room?s.name+' · astu sisse':s.name+' · telli',()=>s.room?enter(visit(s)):menu(s))
 })
-testApi({shops:{list:shops,fronts,order:(id,item)=>order(shopOf(id),item),visit:id=>enter(visit(shopOf(id))),get boost(){return w.boostUntil||0}}})
+testApi({shops:{list:shops,priceOf:(id,item)=>priceOf(shopOf(id).menu.find(i=>i.id===item)),fronts,order:(id,item)=>order(shopOf(id),item),visit:id=>enter(visit(shopOf(id))),get boost(){return w.boostUntil||0}}})

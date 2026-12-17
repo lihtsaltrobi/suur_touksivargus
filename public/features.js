@@ -52,3 +52,4 @@ import './boats.js' // B889
 import './seaboss.js' // B890
 import './slush.js' // B891
 import './kutse.js' // B888
+import './election.js' // B918

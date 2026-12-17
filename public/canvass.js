@@ -9,10 +9,12 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {onFrame,onPrompt,testApi,ask,p,w,G,stats,ui,net,town,outside,distance,floor,down} from './game.js'
 import {releaseMouse} from './input.js'
+import {policy} from './policy.js'
+import {platforms,partyOf} from './election-rules.js'
 
 const store='libe-angerjas',near=400
 const names={party:['Mati','Kärt','Ülle','Sander','Piret','Rasmus'],pension:['Konsultant Kaido','Nõustaja Merle','Konsultant Tõnis','Nõustaja Ene']}
-let state=fresh(),owner,bus=null,busN=-1,crew=[],crewN=-1,shout=null,shoutAt=0,heard=-1,last='',speed=0,lx=0,lz=0
+let state=fresh(),owner,bus=null,banner=null,bannerOf,busN=-1,crew=[],crewN=-1,shout=null,shoutAt=0,heard=-1,last='',speed=0,lx=0,lz=0
 const roads=new Map(),hex=c=>parseInt(c.slice(1),16)
 const mark={x:0,z:0,color:0,icon:'V',label:'Valimisbuss'}
 function load(){
@@ -132,10 +134,17 @@ onFrame(320,dt=>{
   const b=busAt(net.now())
   if(p.room!=='city'||w.game){if(bus)bus.visible=false;for(const c of crew)c.g.visible=false;return}
   // The bus: rebuilt when the slot (and party) changes, posed on the road by its square.
-  if(b.n!==busN){if(bus)dispose(bus);bus=null;busN=b.n;shout=null;clear()}
+  if(b.n!==busN){if(bus)dispose(bus);bus=banner=null;busN=b.n;shout=null;clear()}
   const close=distance(b.square)<near
   if(close){
     bus??=buildBus(b.party)
+    // B918: a small banner on the side says which election platform is in force this week.
+    if(!banner||bannerOf!==policy.party){
+      if(banner)dispose(banner)
+      bannerOf=policy.party
+      const t=policy.party?'Kehtib: '+partyOf(policy.party).name+' · '+platforms[policy.party].text:'Valimised! Telefonis 🗳 Valimised'
+      banner=sign(bus,t,0,3.95,0,Math.min(10,.13*t.length+.8),.36,policy.party?partyOf(policy.party).color:'#ffffff','#172537',true)
+    }
     const q=pose(b.square,b.offset);bus.position.set(q.x,floor(q.x,q.z),q.z);bus.rotation.y=q.a;bus.visible=true
     Object.assign(mark,{x:q.x,z:q.z,color:hex(b.party.color),label:'Valimisbuss · '+b.party.name})
     // Loudspeaker: a fresh slogan above the roof every 7 s, and a toast the first time you come near.

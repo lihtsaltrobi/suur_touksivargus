@@ -380,3 +380,13 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #eventList .event b{color:var(--gold);font-size:13px}#eventList small{font-size:10px;color:#b8c6dc}#eventList em{font-style:normal;color:#59f7ac;font-weight:800}
 #eventList .off b{text-decoration:line-through;opacity:.7}#eventList em.gone{color:#ff9d94}#eventList .sys{color:#9fb0c8;font-size:11px}
 #eventsApp .when select{padding:5px 2px;font-size:11px}#phoneApps button[data-app=events]{overflow-wrap:anywhere}
+/* B918 Valimised */
+#electionApp{display:flex;flex-direction:column;gap:6px;overflow:auto}#electionApp[hidden]{display:none}
+#electionApp .head,#electionApp .policy,#electionApp .result{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:12px;background:#ffffff12}
+#electionApp .policy{border:2px solid #ffffff30}#electionApp small{font-size:10px;color:#9fb0c8}#electionApp b{font-size:12px}
+#electionApp ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+#electionApp li{padding:6px 8px;border-radius:12px;border-left:5px solid;background:#ffffff0d}#electionApp li p{margin:2px 0 4px;font-size:11px}
+#electionApp .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+#electionApp button{padding:4px 9px;border-radius:10px;background:#ffffff18;font-size:11px;font-weight:800}#electionApp button:disabled{opacity:.4}
+#electionApp button.go{background:#59f7ac;color:var(--ink)}#electionApp .tag{font-size:11px;font-weight:800;color:#ffd88a}
+#electionApp .note{text-align:center}#electionApp .bar{height:7px;border-radius:4px;background:#ffffff14;overflow:hidden}#electionApp .bar i{display:block;height:100%}

@@ -19,6 +19,7 @@ import {mathContest} from './server/math.mjs'
 import {eventBoard} from './server/events.mjs'
 import {buildBoard} from './server/build.mjs'
 import {seaBoss} from './server/seaboss.mjs'
+import {electionBoard} from './server/election.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
@@ -112,6 +113,13 @@ const builds=buildBoard(process.env.GRAFFITI_DB)
 // B890: the sea boss runs on the server clock; everyone gets the same start, HP, shots and ending.
 const sea=seaBoss()
 setInterval(()=>{const now=Date.now();for(const o of sea.tick(now,[...peers.values()]))all({seaboss:o})},250).unref()
+// B918: the weekly city election; each player gets the shared view plus their own membership and ballot.
+// A test server may move the election clock (shift) and count the week early.
+const elect=electionBoard(process.env.GRAFFITI_DB)
+let shift=0
+const electNow=()=>Date.now()+shift
+const showElection=extra=>{const now=electNow();for(const [c,q] of peers)send(c,{election:{...elect.view(q,now),...extra}})}
+setInterval(()=>{if(elect.tick(electNow()))showElection({fresh:true})},30000).unref()
 const flats=apartments(process.env.APARTMENT_DB)
 const loot=pickupLedger() // B906
 function sendTags(s,p,now,force=false){
@@ -148,7 +156,7 @@ sockets.on('connection',s=>{
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let nextLike=0,nextMath=0,nextPlan=0,nextBuild=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,meter=0,nextText=0,owner=''
+  let nextVote=0,nextLike=0,nextMath=0,nextPlan=0,nextBuild=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,meter=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -279,6 +287,22 @@ sockets.on('connection',s=>{
       else if(testClock&&sb.test==='timeout')sea.timeout(now)
       else if(testClock&&sb.test==='shoot'&&sea.state)for(const shot of sea.fire([...peers.values()],now,true))all({seaboss:{shot}})
       else if(testClock&&Number.isFinite(sb.test?.hit))sea.damage(p.name,Math.min(5000,sb.test.hit),now)
+    }
+    const el=m.election
+    if(el&&typeof el==='object'){
+      const t=electNow(),acting=typeof el.join==='string'||typeof el.vote==='string'||el.act===true
+      let error=null,changed=true
+      // A plain refresh is never throttled, so it cannot swallow an action.
+      if(acting&&now<nextVote)error='Too fast'
+      else if(typeof el.join==='string')error=elect.join(p,el.join,t)
+      else if(typeof el.vote==='string')error=elect.vote(p,el.vote,t)
+      else if(el.act===true)error=elect.campaign(p,t,now)
+      else if(testClock&&Number.isFinite(el.test?.at)){shift=el.test.at-now;elect.tick(electNow())}
+      else if(testClock&&el.test==='tally')elect.force(t)
+      else changed=false
+      if(acting)nextVote=now+200
+      if(error||!changed)send(s,{election:{...elect.view(p,t),error:error||undefined}})
+      else showElection({fresh:el.test==='tally'||undefined})
     }
     const b=m.build
     if(b&&typeof b==='object'&&now>=nextBuild){

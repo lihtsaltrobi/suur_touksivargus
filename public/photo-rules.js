@@ -4,14 +4,8 @@ export const photo={width:480,quality:.7,bytes:60*1024,caption:60,keep:48,show:2
 // A data URL carries base64: four characters per three bytes, plus the prefix.
 export const prefix='data:image/jpeg;base64,'
 photo.chars=prefix.length+Math.ceil(photo.bytes/3)*4
-// Election adverts name fictional game parties only.
-export const parties=[
-  {id:'tousk',name:'Tõukside Liit',color:'#59f7ac'},
-  {id:'seapraad',name:'Seapraadi Erakond',color:'#ffb347'},
-  {id:'kass',name:'Vanalinna Kasside Partei',color:'#c58cff'},
-  {id:'ratas',name:'Rattarahva Ühendus',color:'#5ab8ff'}
-]
-export const partyOf=id=>parties.find(q=>q.id===id)
+// Election adverts name fictional game parties only (parody-names.js, shared with B903 and B918).
+export {parties,partyOf} from './parody-names.js'
 // Other clients draw the caption: no control or format characters, spaces collapsed, 60 code points.
 export const caption=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,' ').replace(/\s+/g,' ').trim()].slice(0,photo.caption).join('').trim():''
 // The photo of the day follows the calendar in Tallinn.

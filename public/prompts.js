@@ -2,6 +2,7 @@
 import {local,barber} from './city.js'
 import {nearby} from './rail.js'
 import {DRINKS,drinkUntil} from './boost.js'
+import {price} from './policy.js'
 import {armory,buyRounds,buyWeapon,buyGrenade,buyDrone,buyBomb} from './weapons.js'
 import {statue,quips} from './dish.js'
 import {visit} from './places.js'
@@ -93,7 +94,7 @@ onPrompt(230,()=>talk.prompt())
 onPrompt(240,()=>{
   // The office machine is on the 3rd floor (B910), the kiosk on the street.
   for(const [kind,x,z,msg,up] of [['coffee',-5.8,-3,'The coffee machine accepts pull requests.',true],['energy',9.3,3.77,'',false]]){
-    const d=DRINKS[kind]
+    const d={...DRINKS[kind],price:DRINKS[kind].price&&price('drink',DRINKS[kind].price)} // B918: drinks follow the city policy; free stays free
     if(upstairs(p.y)===up&&distance(local(x,z))<2.7)return ask('E',d.label+(d.price?' · €'+d.price:''),()=>{
       if(stats.money<d.price)return toast('Need €'+d.price)
       stats.money-=d.price;w.boostUntil=drinkUntil(w.boostUntil,performance.now(),kind)

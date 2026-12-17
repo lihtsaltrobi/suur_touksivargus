@@ -12,6 +12,7 @@ import {moreHomes} from './estate.js'
 import {pickHome} from './plugins/maakler/index.js'
 import {enter} from './rooms.js'
 import {toast,mapMarks} from './hud.js'
+import {price} from './policy.js'
 import * as sound from './sound.js'
 import {onSetup,onUi,onFrame,onPrompt,ask,testApi,p,w,net,stats,outside,plugins,distance,floor} from './game.js'
 
@@ -56,7 +57,7 @@ function settle(v){
   const b=mine()
   if(pending&&b&&b.plot===pending.plot&&b.stage===pending.stage){
     if(!pending.restore){
-      if(pending.stage===0){stats.money-=claim.price;toast('Krunt '+plotOf(b.plot).n+' on sinu · raiu Metsatukas palke ja ehita')}
+      if(pending.stage===0){stats.money-=plotPrice();toast('Krunt '+plotOf(b.plot).n+' on sinu · raiu Metsatukas palke ja ehita')}
       else{
         pay(pending.stage-1,varud().have);saveVarud();stats.money-=stages[pending.stage-1].money
         toast(pending.stage>=done?'Maja on valmis! Uks avab kodu, see on ka Minu kodude all':stageName(pending.stage)+' valmis · järgmine: '+stageName(pending.stage+1))
@@ -81,12 +82,14 @@ function restore(){
   if(!b&&!of(deed.plot))send({claim:deed.plot},{plot:deed.plot,stage:0,restore:true})
   else if(b?.plot===deed.plot&&b.stage<deed.stage)send({step:{plot:b.plot,stage:b.stage+1}},{plot:b.plot,stage:b.stage+1,restore:true})
 }
+// B918: the plot price follows the city policy.
+const plotPrice=()=>price('plot',claim.price)
 function send(o,want){pending={...want,t:Date.now()};net.send({build:o})}
 
 function take(q){
   if(!p.name)return toast(errors['Pick a name first'])
   if(deed||mine())return toast(errors['One plot each'])
-  if(stats.money<claim.price)return toast('Krundi jaoks on vaja €'+claim.price)
+  if(stats.money<plotPrice())return toast('Krundi jaoks on vaja €'+plotPrice())
   if(!net.online)return toast('Levi pole')
   send({claim:q.id},{plot:q.id,stage:0})
 }
@@ -168,7 +171,7 @@ function model(g,b,q,shown){
   }
   batch(g)
   const head=b?'KRUNT '+q.n+' · '+b.owner.toUpperCase():'EHITUSPLATS · KRUNT '+q.n
-  const text=!b?'Vaba · E võtab €'+claim.price:s>=done?'Valmis maja':stageName(s)+(next(s)?' · järgmine '+next(s).name:'')
+  const text=!b?'Vaba · E võtab €'+plotPrice():s>=done?'Valmis maja':stageName(s)+(next(s)?' · järgmine '+next(s).name:'')
   sign(g,head,3.6,1.55,6.2,3.4,.42,'#5a3d22','#fffbe8')
   sign(g,text,3.6,1.1,6.2,3.4,.34,'#fffbe8','#5a3d22')
   shown.stamp=(b?.owner||'')+':'+s
@@ -184,7 +187,7 @@ function grow(){
   const s=group(g,0,0,-19,Math.PI)
   for(const u of [-1.4,1.4])box(s,wood,u,1,0,.14,2,.14)
   sign(s,'EHITUSPLATS · METSATUKK',0,2.2,.1,4.4,.55,'#5a3d22','#fffbe8')
-  sign(s,'Krunt €'+claim.price+' · kirvega palgid · 4 etappi',0,1.65,.1,4.4,.4,'#fffbe8','#5a3d22')
+  sign(s,'Krunt · kirvega palgid · 4 etappi',0,1.65,.1,4.4,.4,'#fffbe8','#5a3d22')
   return g
 }
 function show(now){
@@ -227,7 +230,7 @@ onPrompt(259,()=>{
     const d=doorOf(q),b=of(q.id)
     if(b?.stage>=done&&distance(d)<1.6)return key(b.owner)===key(p.name)?ask('E','Oma maja · sisene',goHome):ask('E',b.owner+' maja · uks on lukus',()=>toast(b.owner+' ehitas selle maja ise'))
     if(Math.abs(p.x-q.x)>6.5||Math.abs(p.z-q.z)>6.5)continue
-    if(!b)return ask('E','Ehitusplats · võta krunt '+q.n+' · €'+claim.price,()=>take(q))
+    if(!b)return ask('E','Ehitusplats · võta krunt '+q.n+' · €'+plotPrice(),()=>take(q))
     if(key(b.owner)!==key(p.name))return ask('E','Krunt '+q.n+' · '+b.owner+' · '+stageName(b.stage),()=>toast(b.owner+' ehitab: '+stageName(b.stage)))
     const n=next(b.stage)
     if(!n)return false
