@@ -20,6 +20,9 @@ export {memorialBook} from '../public/cemetery-rules.js'
 import {parseId} from '../public/transit.js'
 // B979: the bus, trolleybus or tram a rider is in, as line:departure from the shared timetable.
 export const validBus=id=>typeof id==='string'&&parseId(id)?id:undefined
+import {validStand} from '../public/buswalk-rules.js'
+// B1362: where a rider stands in that vehicle, clamped to its kind's cabin; modes is the line's mode by index.
+export const standOf=(bus,s,modes)=>bus?validStand(s,modes[parseId(bus).index]):undefined
 import {cityItem,dropKinds,respawn,dropLife,cityReach,dropReach} from '../public/pickup-rules.js'
 
 // Bound public room snapshots before broadcasting them to other browsers.

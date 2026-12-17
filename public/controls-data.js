@@ -32,6 +32,7 @@ export const bindings=[
   {keys:['KeyT'],group:S,where:'bussis',text:'Vali sihtpeatus uuesti.'},
   {keys:['KeyK'],group:S,where:'bussis',text:'Kiirkeri sihtpeatusse.'},
   {keys:digits(1,9),group:S,where:'peatuste nimekirjas',text:'Vali peatus numbriga.'},
+  {keys:['KeyG','KeyW','KeyA','KeyS','KeyD','KeyE'],group:S,where:'bussis',text:'G tõuseb püsti ja istub, püsti WASD kõnnib bussis ringi, E vabal istmel istub.'},
   {keys:['KeyC'],group:S,where:'Kiirtigu bussis',text:'Aknakoht või vaade väljast.'},
   {keys:['KeyE','KeyX'],group:S,where:'tellitud taksos',text:'Välju enne kohale jõudmist, makstes läbitud maa eest.'},
   {keys:['KeyW','KeyS','KeyA','KeyD','KeyE'],group:S,where:'paadis',text:'W ja S gaas, A ja D tüür, E astub kai või ranna ääres maha.'},

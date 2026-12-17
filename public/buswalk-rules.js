@@ -1,0 +1,110 @@
+// B1362: walking about inside a bus, trolleybus, tram or coach. Pure, so node tests and the server
+// import it. A cabin is in the vehicle's own frame (it faces -z): x to the right, where the doors
+// are, z back from the centre of the first section; a tram's later sections go on at z+(L+gap).
+export const gap=.4
+// Single seats facing the front along both walls, cut away opposite the doors on the right.
+function seats(c){
+  const out=[],w=(c.half-c.aisle)/2
+  for(let s=0;s<c.n;s++){
+    const at=s*(c.L+gap)
+    for(let z=c.rows[0];z<=c.rows[1]+1e-6;z+=c.pitch)for(const side of [-1,1]){
+      if(side>0&&c.doors.some(d=>Math.abs(d-z)<.8))continue
+      for(const k of [0,1])out.push({x:side*(c.aisle+w*(k+.5)),z:at+z,hx:w/2,hz:.24})
+    }
+    // A back bench of five across the last section's rear wall.
+    if(c.bench&&s===c.n-1)for(let k=0;k<5;k++)out.push({x:-c.half+c.half*2*(k+.5)/5,z:at+c.bench,hx:c.half/5,hz:.24})
+  }
+  return out
+}
+function make(o){
+  const c={r:.2,...o}
+  c.seats=seats(c)
+  // What the feet bump into: seats and the driver's cab.
+  c.blocks=[...c.seats,...c.cab?[c.cab]:[]]
+  c.end=(c.n-1)*(c.L+gap)+c.L/2
+  // The inner walls, for the camera.
+  c.walls={x:c.half+.02,front:-c.L/2+.25,back:c.end-.25,top:c.ceil-.12}
+  return c
+}
+const bus={L:12,n:1,floor:.35,ceil:2.75,half:1.18,aisle:.42,doors:[-4.61,0,4.61],rows:[-3.4,4.3],pitch:.85,bench:5.5,
+  front:-5.6,back:5.75,cab:{x:-.6,z:-5.2,hx:.62,hz:.95}}
+export const cabins={
+  1:make(bus),2:make(bus),
+  4:make({L:9.6,n:3,floor:.35,ceil:2.75,half:1.18,aisle:.42,doors:[-3.56,0,3.56],rows:[-2.45,2.65],pitch:.85,bench:4.25,
+    front:-3.5,back:2*10+4.2,cab:{x:0,z:-4.4,hx:1.2,hz:.6}}),
+  // Kiirtigu (coach-art.js): seats two by two from z -4.5 every .86 m, the floor over the hold.
+  8:make({L:13.6,n:1,floor:1.3,ceil:3.21,half:1.07,aisle:.21,doors:[-5.55],rows:[-4.5,5.9],pitch:.86,
+    front:-5.7,back:6.3,r:.15,cab:{x:-.6,z:-6.3,hx:.62,hz:.5}})
+}
+export const cabin=mode=>cabins[mode]||null
+const inside=(c,x,z,r)=>Math.abs(x)<=c.half-r+1e-9&&z>=c.front-1e-9&&z<=c.back+1e-9
+const blocked=(c,x,z,r)=>c.blocks.some(b=>Math.abs(x-b.x)<b.hx+r-1e-9&&Math.abs(z-b.z)<b.hz+r-1e-9)
+// The nearest place to (x,z) where someone of radius r stands: in the cabin, out of seats and the cab.
+export function clamp(c,x,z,r=c.r){
+  if(!Number.isFinite(x))x=0
+  if(!Number.isFinite(z))z=0
+  x=Math.max(-c.half+r,Math.min(c.half-r,x));z=Math.max(c.front,Math.min(c.back,z))
+  for(let pass=0;pass<3;pass++){
+    let hit=false
+    for(const b of c.blocks){
+      if(Math.abs(x-b.x)>=b.hx+r||Math.abs(z-b.z)>=b.hz+r)continue
+      // Step out of the block by the shortest way that stays in the cabin.
+      let ways=[[b.x-b.hx-r,z],[b.x+b.hx+r,z],[x,b.z-b.hz-r],[x,b.z+b.hz+r]].filter(([u,v])=>inside(c,u,v,r))
+      const clear=ways.filter(([u,v])=>!blocked(c,u,v,r))
+      if(clear.length)ways=clear
+      if(!ways.length)continue
+      ;[x,z]=ways.reduce((m,q)=>Math.hypot(q[0]-x,q[1]-z)<Math.hypot(m[0]-x,m[1]-z)?q:m)
+      hit=true
+    }
+    if(!hit)break
+  }
+  return {x,z}
+}
+// Which body section a cabin z is in.
+export const section=(c,z)=>Math.max(0,Math.min(c.n-1,Math.floor((z+c.L/2+gap/2)/(c.L+gap))))
+// A cabin point in the world: boxes are the vehicle's placed sections (buses.js v.boxes, x,y,z,a),
+// so the spot rides along through every pull-away, brake, curve and stop. a is that section's yaw.
+export function toWorld(c,boxes,x,z){
+  const i=section(c,z),b=boxes[i]||boxes[0],u=z-i*(c.L+gap),cs=Math.cos(b.a),sn=Math.sin(b.a)
+  return {x:b.x+x*cs+u*sn,y:b.y+c.floor,z:b.z-x*sn+u*cs,a:b.a}
+}
+// A step of walking: forward and side (-1..1) at speed m/s for dt, looking yaw a in the cabin.
+export function step(c,s,forward,side,speed,dt){
+  const sn=Math.sin(s.a),cs=Math.cos(s.a),f=forward*speed*dt,l=side*speed*dt
+  return {...clamp(c,s.x-sn*f+cs*l,s.z-cs*f-sn*l),a:s.a}
+}
+// The free seat within reach of (x,z): taken lists where others stand.
+export function freeSeat(c,x,z,taken=[],reach=1){
+  let best=null,near=reach
+  for(const s of c.seats){
+    const d=Math.hypot(s.x-x,s.z-z)
+    if(d<near&&!taken.some(t=>Math.hypot(t.x-s.x,t.z-s.z)<.45)){near=d;best=s}
+  }
+  return best
+}
+// The nearest door, as the cabin point just outside it on the kerb side.
+export function doorway(c,z){
+  let best=null
+  for(let s=0;s<c.n;s++)for(const d of c.doors){const u=s*(c.L+gap)+d;if(!best||Math.abs(u-z)<Math.abs(best.z-z))best={x:c.half+1.1,z:u}}
+  return best
+}
+// The camera behind the eye at (x,z) looking yaw a, pulled in so it stays within the cabin walls;
+// local x, y over the floor, z and how far back it is.
+export function eye(c,s,pitch=.126,back=1.7){
+  const sn=Math.sin(s.a),cs=Math.cos(s.a),{x:wx,front,back:end,top}=c.walls
+  let d=back
+  for(const [p,v,lo,hi] of [[s.x,sn,-wx+.1,wx-.1],[s.z,cs,front,end]]){
+    if(v>1e-6)d=Math.min(d,(hi-p)/v)
+    else if(v<-1e-6)d=Math.min(d,(lo-p)/v)
+  }
+  d=Math.max(0,d)
+  const y=Math.max(.6,Math.min(top-c.floor,1.95+d*Math.tan(pitch)))
+  return {x:s.x+sn*d,y,z:s.z+cs*d,d}
+}
+// A standing spot from a snapshot, clamped to the cabin of that kind; undefined if unusable.
+export function validStand(s,mode){
+  const c=cabin(mode)
+  if(!c||!s||typeof s!=='object'||![s.x,s.z].every(Number.isFinite))return undefined
+  const q=clamp(c,s.x,s.z),a=Number.isFinite(s.a)?s.a-2*Math.PI*Math.round(s.a/(2*Math.PI)):0
+  return {x:Math.round(q.x*100)/100,z:Math.round(q.z*100)/100,a:Math.round(a*1000)/1000}
+}

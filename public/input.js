@@ -133,6 +133,7 @@ export function touchState(objective){
   if(city&&!fists&&!copter.flying&&!roundsOf(stats,armed()))extras.push('R')
   if(fists&&foot&&!copter.flying)extras.push('Z')
   if(stats.snack&&!extras.includes('F'))extras.push('F')
+  if(city&&G.passenger)extras.push('G') // B1362: stand up or sit down in a bus
   return {prompt:G.action?[G.action.key,G.action.label]:null,mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
     exit:p.ride||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(objective||'')?'KeyX':null,

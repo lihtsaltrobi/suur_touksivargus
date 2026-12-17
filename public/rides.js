@@ -22,6 +22,7 @@ import {releaseMouse} from './pointer.js'
 import {workshop} from './jobs.js'
 import {cars} from './parody-names.js'
 import {alight} from './busride.js'
+import {walk,doorOut} from './buswalk.js'
 import {onDismount} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
 const {parked,blocks,chases,reactions}=G
@@ -66,14 +67,18 @@ export function objects(){
   }
 }
 // Riding along in a bus or tram: stand in the middle until the passenger leaves (busride.js), then step out of the doors.
-export function carry(v){
+// B1362: a standing passenger walks in the cabin (buswalk.js) and steps out beside the nearest door.
+export function carry(v,dt=0){
   p.moving=false
   const out=alight(v)
   if(out){
+    const door=doorOut(v)
     G.passenger=null;v.rider=false
-    p.x=v.x+Math.cos(v.a)*2.3;p.z=v.z-Math.sin(v.a)*2.3;p.y=floor(p.x,p.z)
+    if(door){p.x=door.x;p.z=door.z}else{p.x=v.x+Math.cos(v.a)*2.3;p.z=v.z-Math.sin(v.a)*2.3}
+    p.y=floor(p.x,p.z)
     return toast(out)
   }
+  if(walk(v,dt))return
   p.x=v.x;p.z=v.z;p.y=v.y+(v.k.floor??.35);p.a=v.a
 }
 let sinking=false,trip

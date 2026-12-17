@@ -6,7 +6,8 @@ import {appearance} from '../../public/appearance.js'
 import {vehicles} from '../../public/motion.js'
 import {wheelSpots,validTyres} from '../../public/tyres.js'
 import {validAct} from '../../public/fists.js'
-import {validColor,playerName,validRep,petOf,droneOf,validBus} from '../state.mjs'
+import {validColor,playerName,validRep,petOf,droneOf,validBus,standOf} from '../state.mjs'
+import {transitModes} from '../geo.mjs'
 import {seatOf} from '../../public/seats.js'
 import {hitchOf} from '../../public/hitch-rules.js'
 import {skiing} from '../../public/ski.js'
@@ -68,6 +69,7 @@ export const presence={
       dead:r==='city'&&Number.isFinite(m.pos.dead)&&m.pos.dead>0&&Math.abs(now-m.pos.dead)<30000?m.pos.dead:undefined,
       food:ride?undefined:validFood(m.pos.food), // B1069: what this player holds and how many bites are left
       carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
+    p.stand=standOf(p.bus,m.pos.stand,transitModes) // B1362: standing inside it, clamped to the cabin
     if(r!=='city')s.tx=undefined
     else w.sendTags(s,p,now)
   },

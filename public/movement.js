@@ -99,7 +99,7 @@ export function move(dt){
   else{G.push=null;reactions.clear()}
   // B1085: a passenger put back in their seat after a reload rides on; the vehicle sits on the ground.
   if(down()||G.rescue||p.seat||!G.passenger&&holding(town,p)){p.moving=false;return}
-  if(G.passenger)return carry(G.passenger)
+  if(G.passenger)return carry(G.passenger,dt)
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0
   // The touch stick is analog: a light push walks slower, the rim sprints.

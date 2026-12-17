@@ -87,6 +87,8 @@ for(const stop of network.stops){
   if(!platforms.has(key))platforms.set(key,[])
   platforms.get(key).push(stop)
 }
+// B1362: each line's mode by its index, for the cabin a standing rider is clamped to.
+export const transitModes=network.routes.map(r=>r[0])
 export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes}))
 // Main roads, towns and outline of the whole country for the map (tools/pack-country.mjs), with the named places.
 const {query,...nation}=JSON.parse(gunzipSync(readFileSync(new URL('./country.json.gz',import.meta.url))))
