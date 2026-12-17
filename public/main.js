@@ -1,3 +1,4 @@
+import {actionHint} from './actions.js'
 import {T,box,group} from './art.js'
 import {loadPlugins} from './plugins.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
@@ -164,7 +165,7 @@ onUi(100,()=>{
 const showArea=areaBanner(document.querySelector('#area'))
 onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
-onUi(300,()=>{ui.update(G.action?[G.action.key,G.action.label]:null,G.objective,G.minutes)})
+onUi(300,()=>{ui.update(actionHint(),G.objective,G.minutes)})
 afterUi(300,()=>ui.updateMap())
 let last=performance.now(),nextUI=0
 function loop(now){

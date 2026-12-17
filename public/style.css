@@ -229,6 +229,7 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 .touch #miniZoom{display:flex}
 #miniZoom button{width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:var(--ink);color:#fff;font-size:22px}
 #mouseHint{color:#ffdc73}
+@media(min-width:1050px){#mouseHint.more::after{content:"  ·  E Tegevused"}}
 @media(pointer:coarse),(max-width:760px){#mouseHint{display:none}}
 @media(max-width:760px){footer{flex-direction:column;align-items:start;gap:9px}#prompt{bottom:31%;white-space:nowrap;font-size:14px}#objective{top:23%;max-width:92%;width:fit-content;font-size:12px}#toast{bottom:42%}.session{font-size:11px}.stats{font-size:14px}#mapButton{width:122px}}#feed{list-style:none;margin:12px 0 0;padding:0;font-size:14px;display:flex;flex-direction:column;align-items:end;gap:6px}
 #feed li{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:12px;background:#152032ed;box-shadow:0 3px 9px #10253632;animation:feedIn .25s ease-out}
@@ -333,6 +334,11 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #busride{position:absolute;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(12% + 62px);max-width:80%;display:flex;align-items:center;gap:10px;padding:5px 7px 5px 14px;border-radius:22px;background:#123a44ed;box-shadow:0 3px 9px #10253632;font-size:13px;white-space:nowrap}
 #busride[hidden]{display:none}#busride b{color:#ffb21e}#busride span+span{color:#bfe3dd}#busride span.coach{color:#d6f58a}#busride .coach[hidden]{display:none}
 #busride button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}#busride kbd{font-size:12px;min-width:18px}
+#actions{width:min(360px,94vw);padding:18px;max-height:90dvh}
+#actions h2{margin:0 40px 14px 4px;font-size:21px;overflow-wrap:anywhere}
+#actions div{display:grid;gap:6px}
+#actions div button{min-height:44px;text-align:left;background:#ffffff0d;padding:10px 14px;border-radius:10px;overflow-wrap:anywhere}
+#actions div button:is(:hover,:focus-visible){background:var(--gold);color:var(--ink);outline:none}
 #busstops[open]{display:flex;flex-direction:column;max-width:min(440px,94vw);max-height:90dvh;padding:clamp(12px,3vw,24px);gap:10px}
 #busstops h2,#busstops p{margin:0;overflow-wrap:anywhere}
 #busstops p{color:#bfd1de;line-height:1.35}

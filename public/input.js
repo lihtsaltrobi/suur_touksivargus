@@ -1,3 +1,4 @@
+import {actionHint} from './actions.js'
 // Mouse, pointer lock, touch controls and looking around.
 import {T} from './art.js'
 import {zoomed} from './aim.js'
@@ -14,7 +15,7 @@ const {keys}=G
 export const mouseHint=document.querySelector('#mouseHint')
 let drag=null,fallback,everLocked=false
 export function updateHint(){
-  mouseHint.textContent=locked()?'Esc · Release mouse':fallback?'Drag to look':'Click to look around'
+  mouseHint.textContent=locked()?'Esc · Vabasta hiir':fallback?'Lohista vaate pööramiseks':'Klõpsa vaatamiseks'
 }
 // Browsers refuse a lock request for a moment after Esc. That is not a reason to
 // switch to dragging for good, where a click fires a shot. Only a browser that
@@ -126,18 +127,20 @@ export function stickToKeys(){
 export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],boutique:['E'],poker:[],jaakeegel:['F','Q'],touksiliit:['E','G']}
 export function touchState(objective){
   const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger,fists=w.fists&&city
-  const extras=w.game?roomKeys[p.room]||['E','F']:copter.flying?['Z']:['J']
-  if(city&&p.cab&&p.ride==='Car'&&!cab.riding)extras.push('L')
+  const extras=w.game?roomKeys[p.room]||['E','F']:copter.flying?['Z']:G.passenger?[]:['J']
   if(city&&foot&&stats.grenades&&!copter.flying)extras.push('Q')
   if(city&&foot&&stats.drone&&!copter.flying)extras.push('6')
-  if(city&&!fists&&!copter.flying&&!roundsOf(stats,armed()))extras.push('R')
+  if(city&&!G.passenger&&!fists&&!copter.flying&&!roundsOf(stats,armed()))extras.push('R')
   if(fists&&foot&&!copter.flying)extras.push('Z')
-  if(stats.snack&&!extras.includes('F'))extras.push('F')
-  if(city&&G.passenger)extras.push('G') // B1362: stand up or sit down in a bus
-  return {prompt:G.action?[G.action.key,G.action.label]:null,mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
+  if(stats.snack&&!G.passenger&&!extras.includes('F'))extras.push('F')
+  return {prompt:actionHint(true),mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
-    exit:p.ride||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(objective||'')?'KeyX':null,
+    exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(objective||'')?'KeyX':null,
     extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyI','KeyV']}
 }
 onFrame(180,()=>stickToKeys())
-onUi(400,()=>{touch.update(touchState(G.objective))})
+onUi(400,()=>{
+  const state=touchState(G.objective)
+  mouseHint.classList.toggle('more',!G.action&&state.prompt?.[1]==='Tegevused')
+  touch.update(state)
+})

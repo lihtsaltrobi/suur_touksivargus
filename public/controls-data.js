@@ -23,12 +23,12 @@ export const bindings=[
   {keys:['Hiir'],group:L,where:'kõikjal',text:'Klõpsa mängu, et hiir kinni püüda, siis liiguta vaatamiseks. Ilma püüdmata lohista.'},
   {keys:['Escape'],short:'vabasta',group:L,where:'kõikjal',text:'Vabasta hiir. Sulgeb ka akna, vestluse ja telefoni.'},
   // Sõidukid
-  {keys:['KeyE'],short:'kasuta',group:S,where:'kõikjal',text:'Istu peale, astu maha, sõida teise mängija sõidukis kaasa, astu markerisse, räägi jalakäijaga. Kollane vihje ütleb, mida E parasjagu teeb.'},
+  {keys:['KeyE'],short:'kasuta',group:S,where:'kõikjal',text:'Kasuta kollase vihje tegevust. Mitme valiku korral liigu nooltega ja kinnita E või Enteriga. Ilma vihjeta avab E tänaval tegevuste menüü.'},
   {keys:['KeyW','KeyS','KeyA','KeyD'],group:S,where:'sõidukis',text:'W gaas, S pidur ja tagurpidi, A ja D rool. Hiir vaatab ringi.'},
   {keys:['Space'],group:S,where:'sõidukis',text:'Käsipidur: tagarattad lukku, autoga triiv.'},
   {keys:['KeyU'],short:'turbo',group:S,where:'Turbo 62 boksis',text:'Osta autole 35% kiirem kiirendus €75 eest.'},
   {keys:['KeyL'],short:'takso',group:S,where:'varastatud Taksos',text:'Alusta või lõpeta taksotööd: peata lehvitava jalakäija juures ja vii ta kollase nööpnõela juurde.'},
-  {keys:['KeyE'],group:S,where:'peatuses',text:'Mine bussi, trolli või trammi peale ja vali, kus maha minna. E sõidu ajal väljub järgmises peatuses.'},
+  {keys:['KeyE'],group:S,where:'peatuses',text:'Mine bussi, trolli või trammi peale ja vali, kus maha minna. Sõidu ajal avab E peatuste, kiirkerimise ja väljumise valikud.'},
   {keys:['KeyT'],group:S,where:'bussis',text:'Vali sihtpeatus uuesti.'},
   {keys:['KeyK'],group:S,where:'bussis',text:'Kiirkeri sihtpeatusse.'},
   {keys:digits(1,9),group:S,where:'peatuste nimekirjas',text:'Vali peatus numbriga.'},
@@ -119,11 +119,11 @@ export const touch=[
   ['Hüppa','Hoia, et seinale ronida. Sõidukis käsipidur.'],
   ['Sihi','Puuduta sihtimiseks ja uuesti lõpetamiseks. Rusikatega jalahoop.'],
   ['Relv, ✊','Vaheta relva või võta rusikad.'],
-  ['Kollane nupp','Teeb, mida vihje ütleb, näiteks E Sõida.'],
-  ['Väikesed nupud','6 droon, J kuller, L takso, Q granaat, R padrunid, Z kaitse ja minimängu klahvid, kui need sobivad.'],
+  ['Kollane nupp','Tee pakutud tegevus või ava tegevuste valik.'],
+  ['Väikesed nupud','6 droon, J kuller, Q granaat, R padrunid, Z kaitse ja minimängu klahvid, kui need sobivad.'],
   ['Välju, Lahku','Sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
   ['Kaardi all','Kaart, Vaade, Abi, Telefon ja Heli.'],
-  ['Ainult klaviatuur','P rahu, G kukkumine, N muusika ja nooleklahvid.']
+  ['Ainult klaviatuur','G kukkumine, N muusika ja nooleklahvid.']
 ]
 // What a key code looks like on a chip in the list.
 const names={Space:'Space',Shift:'Shift',Enter:'Enter',Escape:'Esc',Delete:'Del',Equal:'+',Minus:'−',

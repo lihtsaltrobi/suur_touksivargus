@@ -1,0 +1,112 @@
+// B1439. Resolve only on E or a HUD update. One local action needs no menu.
+// Shortcuts still follow the ordinary key hooks, including their eligibility checks.
+import {G,w,p,stats,jobs,fares,help,copter,cab,down,runKey,onKey,onFrame} from './game.js'
+import {releaseMouse} from './pointer.js'
+import {dismount} from './dismount.js'
+import {cabin} from './buswalk-rules.js'
+
+export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,pet}){
+  const rows=[]
+  const add=(code,label)=>rows.push({code,label})
+  if(bus){
+    if(standing&&a?.label==='Istu')return [{code:'local',label:a.label}]
+    if(bus.next<bus.r.stops.length){
+      add('KeyK',bus.dest==null?'Kiirkeri peatusse…':'Kiirkeri · '+(bus.r.names?.[bus.dest]||'sihtpeatus'))
+      add('KeyT','Vali sihtpeatus')
+    }
+    if(cabin(bus.kind))add('KeyG',standing?'Istu':'Tõuse püsti')
+    if(bus.kind===8&&!standing)add('KeyC','Vaheta vaadet')
+    if(a)add('local',bus.wait>0?'Välju siin':bus.off?'Jää peale':'Välju järgmises peatuses')
+    return rows
+  }
+  if(a?.key==='U'&&ride){
+    add('exit','Välju sõidukist')
+    add('local','Paigalda turbo · €75')
+  }else if(a)add('local',taxi?'Välju taksost':a.label)
+  if(taxi)add('KeyL',fare?'Lõpeta taksotöö':'Alusta taksotööd')
+  if(snack)add('KeyF','Võta amps või lonks')
+  if(parcel)add('KeyJ',parcel)
+  if(air)add('KeyY','Kutsu päästekopter')
+  if(!a&&!ride&&!parcel&&!snack){
+    if(parcel===null)add('KeyJ','Alusta kulleritööd')
+    else if(parcel===false)add('cancel','Katkesta kulleritöö')
+    if(pet)add('Digit7',pet)
+    add('KeyM','Ava kaart')
+    add('KeyO','Ava telefon')
+    add('Digit8','Vaata kiikriga')
+    add('KeyP','Vaheta rahurežiimi')
+    add('KeyI','Vaata näitajaid')
+  }
+  return rows
+}
+function current(){
+  if(w.game||G.rescue||G.heli||G.boat||G.bino||cab.riding||copter.flying||p.seat||down())return []
+  const foot=!p.ride&&!p.carry&&!p.swimming
+  return choices({action:G.action,bus:G.passenger,standing:p.stand,ride:p.ride,
+    taxi:p.cab&&p.ride==='Car'&&p.wear!==3,fare:fares.phase,
+    snack:foot&&stats.snack,parcel:jobs.action,air:foot&&help.ready,pet:w.petAction?.()})
+}
+export function actionHint(touch=false){
+  const rows=current()
+  if(!touch&&!G.action&&!G.passenger&&rows.length>1&&!jobs.action&&!stats.snack)return null
+  if(rows.length>1)return ['E',G.passenger?'Sõiduvalikud':p.ride?'Sõiduki tegevused':'Tegevused']
+  if(rows.length===1)return ['E',rows[0].label]
+  return G.action?[G.action.key,G.action.label]:null
+}
+function perform(code){
+  if(code==='local')return G.action?.fn()
+  if(code==='cancel')return jobs.cancel()
+  if(code==='exit')return dismount()
+  runKey(new KeyboardEvent('keydown',{code}))
+  G.keys.delete(code)
+}
+let menu,context
+function valid(){
+  return !w.game&&!down()&&context.bus===G.passenger&&context.ride===p.ride&&context.id===G.rideId&&context.stop===G.passenger?.next&&context.wait===!!G.passenger?.wait
+}
+function open(rows){
+  releaseMouse()
+  if(!menu){
+    menu=document.createElement('dialog');menu.id='actions';menu.lang='et'
+    menu.setAttribute('aria-labelledby','actionTitle')
+    menu.innerHTML='<h2 id="actionTitle"></h2><div></div><button class="close" aria-label="Sulge">×</button>'
+    menu.querySelector('.close').onclick=()=>menu.close()
+    menu.onkeydown=e=>{
+      e.stopPropagation()
+      const buttons=[...menu.querySelectorAll('div button')]
+      if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)e.target.closest('button')?.click()}
+      if(e.code==='ArrowUp'||e.code==='ArrowDown'){
+        e.preventDefault()
+        const i=buttons.indexOf(document.activeElement)
+        buttons[(i+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus()
+      }
+    }
+    document.body.append(menu)
+  }
+  context={bus:G.passenger,ride:p.ride,id:G.rideId,stop:G.passenger?.next,wait:!!G.passenger?.wait}
+  menu.querySelector('h2').textContent=G.passenger?G.passenger.k.name+' '+G.passenger.r.ref:p.ride?'Sõiduki tegevused':'Tegevused'
+  const box=menu.querySelector('div')
+  box.replaceChildren()
+  for(const {code,label} of rows){
+    const button=document.createElement('button')
+    button.textContent=label
+    button.onclick=()=>{
+      menu.close()
+      // The bus may have left or arrived, or the player may have moved.
+      if(valid()&&current().some(r=>r.code===code&&r.label===label))perform(code)
+    }
+    box.append(button)
+  }
+  menu.showModal()
+  box.firstChild.focus()
+}
+onFrame(309,()=>{if(menu?.open&&!valid())menu.close()})
+onKey(33,e=>{
+  if(e.code!=='KeyE')return
+  const rows=current()
+  if(!rows.length)return
+  e.preventDefault()
+  if(rows.length===1)perform(rows[0].code)
+  else open(rows)
+  return true
+})

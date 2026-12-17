@@ -24,6 +24,11 @@ export function courier(w){
   sign(marker,'J · PAKK',0,3.8,0,2.1,.53,'#39243e','#ffe468',true)
   const clear=()=>{job=null;deadline=0;w.destination=null;marker.visible=false}
   return {
+    get action(){
+      if(!job)return null
+      if(w.distance(w.destination)>4||Math.abs(w.p.y-w.ground(w.destination))>3)return false
+      return deadline?'Anna pakk üle':'Võta pakk'
+    },
     press(){
       if(!job){
         job=courierJob(routeFor(n));w.destination=job.from // B911: the bag adds time and pay

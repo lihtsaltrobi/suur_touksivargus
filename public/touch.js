@@ -41,6 +41,9 @@ export function touchControls({pad,fire,aim,next}){
   const held=new Map()
   function down(e){
     const b=e.target.closest('button');if(!b||!root.contains(b))return
+    // Opening a dialog on touch-down lets the same tap click a choice
+    // under the finger. Complete a city interaction on the click instead.
+    if(!root.dataset.game&&b.matches('.act[data-key="KeyE"]'))return
     e.preventDefault();b.setPointerCapture?.(e.pointerId)
     const code=b.dataset.key,hold=b.dataset.hold
     b.classList.add('on')
@@ -86,6 +89,11 @@ export function touchControls({pad,fire,aim,next}){
     document.body.classList.add('touch')
     root=document.createElement('div');root.id='pad';root.innerHTML=html
     document.body.append(root)
+    root.querySelector('.act').addEventListener('click',e=>{
+      if(!root.dataset.game&&e.currentTarget.dataset.key==='KeyE'){
+        press('KeyE');press('KeyE','keyup')
+      }
+    })
     root.addEventListener('pointerdown',down)
     root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up)
     const z=zone()

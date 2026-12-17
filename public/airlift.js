@@ -44,6 +44,7 @@ export function airlift(w){
       w.prompt('E','Võta õhutoetuse kutse',()=>net.send({pos:p,air:'take'}))
       return true
     },
+    get ready(){return ready&&net.online},
     call(){
       if(ready&&net.online)net.send({pos:p,air:'call'})
     },

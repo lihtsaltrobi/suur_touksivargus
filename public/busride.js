@@ -1,5 +1,5 @@
-// B975: a bus, trolleybus or tram ride lasts until the passenger leaves: E at a stop steps out,
-// E between stops leaves at the next one, T picks a stop from the rest of the line and the ride
+// B975: a bus, trolleybus or tram ride lasts until the passenger leaves.
+// E opens the ride choices (actions.js), T picks a stop from the rest of the line and the ride
 // ends there by itself. The end of the line always drops them. Rules in busride-rules.js.
 import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride-rules.js'
 import {distance as lineDistance} from './city.js'
@@ -84,13 +84,10 @@ let skew=0
 onSetup(()=>{
   town.transit.clock=()=>net.clock()/1000+skew
   hud=document.createElement('div');hud.id='busride';hud.hidden=true;hud.lang='et'
-  hud.innerHTML='<b></b><span></span><span></span><button type="button"><kbd>T</kbd>Sihtpeatus</button><button type="button"><kbd>K</kbd>Kiirkeri sihtpeatusse</button>'
-  const [pick,skip]=hud.querySelectorAll('button')
-  pick.onclick=e=>{e.currentTarget.blur();if(G.passenger)choose(G.passenger)}
-  skip.onclick=e=>{e.currentTarget.blur();if(G.passenger)hurry(G.passenger)}
+  hud.innerHTML='<b></b><span></span><span></span>'
   fade=document.createElement('div');fade.id='busfade'
   list=document.createElement('dialog');list.id='busstops';list.lang='et'
-  list.innerHTML='<h2></h2><p>Vali, kus maha minna · E väljub igas peatuses</p><div></div><button type="button" class="close">Sõidan edasi</button>'
+  list.innerHTML='<h2></h2><p>Vali, kus maha minna · E avab sõiduvalikud</p><div></div><button type="button" class="close">Sõidan edasi</button>'
   list.querySelector('.close').onclick=()=>list.close()
   // ui.modal swallows keys while a dialog is open, so the digits are read here.
   list.addEventListener('keydown',e=>{

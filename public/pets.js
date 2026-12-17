@@ -117,6 +117,7 @@ function panel(){
   ])
 }
 onSetup(()=>{
+  w.petAction=()=>pet&&(pet.walk?'Lõpeta jalutuskäik':'Jaluta · '+pet.n)
   line=document.createElement('div');line.id='pet';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>7</kbd>Lõpeta jalutuskäik</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();stop()}
