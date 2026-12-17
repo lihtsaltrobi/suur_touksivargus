@@ -2,16 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
+import {fileURLToPath} from 'node:url'
 
 // B985: onKey and onPrompt are chains where the first handler to answer stops the
 // rest, and equal orders run in import order (features.js), so a tie is an order
 // nobody chose. Every registration gets its own number; read from the source,
 // since the modules need a browser to load.
-const root=new URL('../public/',import.meta.url).pathname
+const root=fileURLToPath(new URL('../public/',import.meta.url))
 const files=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(d=>
   d.isDirectory()?d.name==='vendor'?[]:files(path.join(dir,d.name)):d.name.endsWith('.js')?[path.join(dir,d.name)]:[])
-const hooks=files(root).filter(f=>!f.endsWith('/game.js')).flatMap(f=>{
-  const src=fs.readFileSync(f,'utf8'),file=path.relative(root,f)
+const hooks=files(root).filter(f=>path.basename(f)!=='game.js').flatMap(f=>{
+  // Windows reads CRLF files and back slashes; the checks below use neither.
+  const src=fs.readFileSync(f,'utf8').replaceAll('\r\n','\n'),file=path.relative(root,f).replaceAll('\\','/')
   return [...src.matchAll(/\bon(Key|Prompt)\(([^,]*),/g)].map(m=>{
     // The handler runs to the next line that starts a new statement.
     const rest=src.slice(m.index),end=rest.slice(1).search(/\n[^\s})\]]/)
