@@ -7,8 +7,8 @@ import {timetable,start} from './transit.js'
 // The cabin floor over the luggage hold, and the window seat the passenger's camera sits in.
 export const floor=1.3,seat={x:.8,y:floor+1.2,z:-1}
 
-// The bays the coach leaves from, as tools/build-coach.mjs puts them.
-export const terminals=[['Tallinna bussijaam',24.77385,59.42795],['Tartu bussijaam',26.73215,58.37822]].map(([name,lon,lat])=>{
+// The bays the coach leaves from, as tools/build-coach.mjs puts them (Tallinn: bay 9, B1083).
+export const terminals=[['Tallinna bussijaam',24.77365,59.42727],['Tartu bussijaam',26.73215,58.37822]].map(([name,lon,lat])=>{
   const [x,z]=project([lon,lat])
   return {name,x,z}
 })

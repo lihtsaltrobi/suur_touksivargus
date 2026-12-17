@@ -13,8 +13,9 @@ const {data}=await import('../server/geo.mjs')
 
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
-// The bays: where the coach stands at each station, on the station's own yard road.
-const tallinn=project([24.77385,59.42795]),tartu=project([26.73215,58.37822])
+// The bays: where the coach stands at each station, on the station's own yard road. In Tallinn bay 9
+// (B1083, public/busstation-rules.js): it leaves over the yard roads and Odra, clear of the houses.
+const tallinn=project([24.77365,59.42727]),tartu=project([26.73215,58.37822])
 // Intermediate stops by the highway, named after the place; each lands on the nearest point of the way.
 // Ülemiste and Lõunakeskus (by Riia ring) are the city stops at the bus stops of those names.
 const calls=[['Ülemiste',3358,1692],['Kose',25.1530,59.1885],['Ardu',25.3625,59.0790],['Mäo',25.6070,58.9055],
@@ -134,7 +135,7 @@ for(const raw of routes){
   const r=route(raw),{names}=raw[5]
   r.stops.forEach((d,i)=>{
     const {x,z,dx,dz}=point(r,d)
-    if(!stops.some(s=>Math.hypot(s[0]-x+dz*5,s[1]-z-dx*5)<15))stops.push([Math.round((x-dz*5)*10)/10,Math.round((z+dx*5)*10)/10,names[i],8,1])
+    if(!stops.some(s=>Math.hypot(s[0]-x+dz*5,s[1]-z-dx*5)<15))stops.push([Math.round((x-dz*5)*10)/10,Math.round((z+dx*5)*10)/10,names[i],8,+(names[i]!=='Tallinna bussijaam')]) // the platform roof shelters bay 9
   })
 }
 const json={source:'Roads © OpenStreetMap contributors, ODbL 1.0 (server/country.json.gz and the city tiles). Kiirtigu is a made-up coach company.',date:nation.date,routes,stops}

@@ -38,6 +38,7 @@ import {castleHeight} from './flag-rules.js'
 import {shelterLots} from './service-places.js'
 import {serviceBuildings} from './service-art.js'
 import {balta,covered,excluded} from './balta.js'
+import {replaced} from './busstation-rules.js'
 import {rings,parkable} from './parking.js'
 import {within,onRoad,fillers} from './roadway.js'
 
@@ -87,7 +88,7 @@ function footprint(tile,{line,h,holes,old},streets){
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return
   // Hand-built models stand in for the generic blocks around Balti jaam.
-  if(excluded(line))return
+  if(excluded(line)||replaced(line))return // B1083: and the bus station
   // A low canopy or kiosk on a mapped forecourt gives way to the drawn petrol station.
   if(h<12&&tile.fuel?.length){
     const u=line.reduce((a,p)=>a+p[0],0)/line.length,v=line.reduce((a,p)=>a+p[1],0)/line.length

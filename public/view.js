@@ -87,7 +87,8 @@ export function view(minutes,dt){
   scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
   const time=net.now(),seconds=Math.max(0,time-(net.epoch??time))/1000
   // B1055: no snow or rain where the camera is under a roof or inside a building (last frame's camera).
-  const c=camera.position,sheltered=covered(G.solids||G.walls,c.x,c.y,c.z,inside)
+  // B1083: and in the coach's window seat, which sits under the coach's own roof.
+  const c=camera.position,sheltered=!!G.cabin||covered(G.solids||G.walls,c.x,c.y,c.z,inside)
   w.weather=updateWeather(seconds,p,!!w.game,sheltered,dt)
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y

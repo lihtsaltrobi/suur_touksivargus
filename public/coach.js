@@ -11,7 +11,8 @@ const riding=()=>G.passenger?.kind===8&&!w.game
 const coaches=()=>town.transit.network.routes.filter(r=>r.mode===8)
 // After view.js (500): the camera sits in the window seat and turns with the free look.
 onFrame(505,()=>{
-  if(!riding()||outside)return
+  G.cabin=riding()&&!outside // B1083: no snow or rain inside the cabin (view.js)
+  if(!G.cabin)return
   const s=seatView(G.passenger,G.vehicleLook,G.pitch)
   camera.position.set(s.x,s.y,s.z);camera.rotation.set(s.pitch,s.yaw,0,'YXZ')
 })
