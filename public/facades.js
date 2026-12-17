@@ -1,5 +1,7 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
+import {maskFor,glowing} from './lit-windows.js'
+import {own} from './night-rules.js'
 
 export function architecture(line,h,address){
   const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
@@ -38,7 +40,7 @@ export function pitchedRoof(points,h,top){
 function streetAtlas(){
   const c=document.createElement('canvas')
   c.width=512;c.height=2048
-  const ctx=c.getContext('2d')
+  const ctx=c.getContext('2d'),light=maskFor(c) // B1224: where the glass is
   function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
   function flowers(x,y){
     rect('#4c433b',x-24,y,48,11)
@@ -74,9 +76,10 @@ function streetAtlas(){
     rect('#322e41',x,y+h*.31,w,5)
     rect('#252538',x+w*.48,y,5,h)
     rect('#101d3c66',x,y,w,9);rect('#0f234445',x,y,5,h)
+    light.pane(x,y,w,h,[[x,y+h*.31,w,5],[x+w*.48,y,5,h]])
   }
   for(let strip=0;strip<16;strip++){
-    ctx.save();ctx.translate(0,strip*128)
+    ctx.save();ctx.translate(0,strip*128);light.g.save();light.g.translate(0,strip*128)
     const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e',
       '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b34433','#397a76'][strip]
     rect(color,0,0,512,128)
@@ -114,13 +117,13 @@ function streetAtlas(){
         rect('#ffffff65',x+8,81,112,4)
         rect('#152c4566',x+8,101,112,9)
         for(let j=12;j<118;j+=26)rect('#383048',x+j,78,3,34)
-        rect('#f6ecd4',x+4,74,120,4)
+        rect('#f6ecd4',x+4,74,120,4);light.dark([x+4,74,120,41])
         if(i===1)flowers(x+42,80)
       }
       if((strip===8||strip===9||strip===1)&&i===2)flowers(x+64,94)
       if(shop){
         for(let j=0;j<2;j++){
-          rect('#372734',x+14,81+j*17,100,4)
+          rect('#372734',x+14,81+j*17,100,4);light.dark([x+14,81+j*17,100,4])
           for(let k=0;k<8;k++)rect(['#ffd576','#db6548','#e6a544'][(i+j+k)%3],x+16+12*k,71+j*17,9,10)
         }
         rect('#32283b',x,0,128,19)
@@ -132,21 +135,22 @@ function streetAtlas(){
     shade.addColorStop(0,'#1b2b5560');shade.addColorStop(.21,'#29355100')
     shade.addColorStop(.96,'#fff6d600');shade.addColorStop(1,'#fff7dd80')
     rect(shade,0,0,512,128)
-    ctx.restore()
+    ctx.restore();light.g.restore()
   }
   const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  return snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof') // B891: snow on roofs
+  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),16,6) // B891: snow on roofs
 }
 let material
 export function facades(){
-  const xyz=[],uv=[],indices=[],tones=[]
+  const xyz=[],uv=[],indices=[],tones=[],rooms=[]
   function wall(a,b,low,high,strip,bays,base=false){
     const n=xyz.length/3,top=1-(strip+.02)/16,bottom=1-(strip+.98)/16
     xyz.push(a[0],low,a[1],b[0],low,b[1],a[0],high,a[1],b[0],high,b[1])
     // Cool occlusion at street level fades out towards the first floor.
     for(let i=0;i<4;i++)if(base&&i<2)tones.push(.48,.57,.72);else tones.push(1,1,1)
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
+    const room=1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900);rooms.push(room,room,room,room)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
   }
   // A projecting canopy and front valance. Reuse the striped border of
@@ -158,7 +162,7 @@ export function facades(){
       for(const p of [a,b]){
         xyz.push(p[0]+dx*offset,top-drop,p[1]+dz*offset)
         uv.push(p===a?0:bays/4,1-(6+v)/16)
-        tones.push(light,light,light)
+        tones.push(light,light,light);rooms.push(0)
       }
     }
     for(const i of [n,n+2])indices.push(i,i+2,i+1,i+1,i+2,i+3)
@@ -174,7 +178,7 @@ export function facades(){
       const flat=!slope&&T.ShapeUtils.triangulateShape(points,yards),all=[...points,...yards.flat()]
       const triangles=slope?slope.triangles:flat.map(t=>t.map(i=>all[i]))
       for(const tri of triangles)for(const p of tri){
-        indices.push(xyz.length/3);tones.push(1,1,1)
+        indices.push(xyz.length/3);tones.push(1,1,1);rooms.push(0)
         xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/16)
       }
       const outer=ring(line),side=T.ShapeUtils.isClockWise(outer)?-1:1
@@ -199,6 +203,7 @@ export function facades(){
       const geo=new T.BufferGeometry()
       geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
       geo.setAttribute('color',new T.Float32BufferAttribute(tones,3))
+      geo.setAttribute('room',new T.Float32BufferAttribute(rooms,1))
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
       const m=new T.Mesh(geo,material??=streetAtlas())
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)

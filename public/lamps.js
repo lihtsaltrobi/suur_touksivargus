@@ -9,7 +9,7 @@ import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
 const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
 let halos=null,roads=null,beam=null,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0
-function texture(width,height,value){
+export function texture(width,height,value){
   const c=document.createElement('canvas');c.width=width;c.height=height
   const ctx=c.getContext('2d'),img=ctx.createImageData(width,height)
   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
@@ -19,7 +19,7 @@ function texture(width,height,value){
   ctx.putImageData(img,0,0)
   return new T.CanvasTexture(c)
 }
-function layer(map,max,name,offset){
+export function layer(map,max,name,offset){
   // Added to what is behind it, so it lightens the road, snow and fog alike and never darkens.
   const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false,
     ...offset&&{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}}),max)
@@ -92,14 +92,23 @@ onFrame(505,dt=>{
       }
       if(v.me&&beam){
         const e=v.o.matrixWorld
+        beam.angle=.6;beam.distance=70;beam.decay=.35
         beam.position.set(0,f[1]+.35,f[2]+.1).applyMatrix4(e);beam.target.position.set(0,f[1]-1.2,f[2]-22).applyMatrix4(e)
         beam.target.updateMatrixWorld();beam.intensity=g.road*2.9
       }
     }
     states=seen
+    // B1223: without a vehicle of one's own the same light hangs under the nearest street lamp.
+    const u=G.streetLight
+    if(beam&&!beam.intensity&&u?.level>0){
+      beam.position.copy(u.at);beam.target.position.set(u.at.x,u.at.y-5,u.at.z);beam.target.updateMatrixWorld()
+      beam.angle=1.02;beam.distance=16;beam.decay=.4;beam.intensity=u.level*1.3
+    }
   }
   halos.count=count;roads.count=puddles
   for(const mesh of [halos,roads]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
 })
+// A device that has lost the real light gets fewer street lamps too.
+export const simple=()=>!beam
 testApi({lamps:{get count(){return count},get pools(){return puddles},get night(){return night},get listed(){return listed},get beam(){return beam?.intensity},get mean(){return mean},
   braked:id=>(states.get(id)?.left||0)>0}})

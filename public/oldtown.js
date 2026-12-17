@@ -3,15 +3,18 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {within} from './roadway.js'
+import {maskFor,glowing} from './lit-windows.js'
+import {own} from './night-rules.js'
 import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires} from './oldtown-rules.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
 function wallAtlas(){
   const c=document.createElement('canvas');c.width=512;c.height=rows*128
+  const light=maskFor(c) // B1224: where the glass is
   const g=c.getContext('2d'),rect=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
   let n=7;const random=()=>(n=n*16807%2147483647)/2147483647
-  const strip=(k,paint)=>{g.save();g.beginPath();g.rect(0,k*128,512,128);g.clip();g.translate(0,k*128);paint();g.restore()}
+  const strip=(k,paint)=>{g.save();g.beginPath();g.rect(0,k*128,512,128);g.clip();g.translate(0,k*128);light.g.save();light.g.translate(0,k*128);paint();g.restore();light.g.restore()}
   function plaster(){
     rect('#f3f1ec',0,0,512,128)
     for(let i=0;i<70;i++)rect(random()<.5?'#d9d3c81c':'#ffffff2e',random()*512,random()*128,14+random()*60,6+random()*22)
@@ -22,6 +25,7 @@ function wallAtlas(){
     g.fillStyle=grad;g.fillRect(x,y,w,h)
     rect('#f5f0e4',x+w/2-1.5,y,3,h)
     for(let i=1;i<bars;i++)rect('#f5f0e4',x,y+h*i/bars-1,w,2)
+    light.pane(x,y,w,h,[[x+w/2-1.5,y,3,h],...Array.from({length:bars-1},(_,i)=>[x,y+h*(i+1)/bars-1,w,2])])
   }
   function sash(x,y,w,h,bars,lit){rect('#5b4d4333',x-6,y-4,w+14,h+12);rect('#fbf8f0',x-5,y-5,w+10,h+10);pane(x,y,w,h,bars,lit);rect('#cfc8ba',x-8,y+h+5,w+16,5)}
   const four=f=>{for(let i=0;i<4;i++)f(i*128+64,i)}
@@ -32,7 +36,7 @@ function wallAtlas(){
   // Baroque: taller windows under a small hood, a band at the floor line.
   strip(row.hood,()=>{plaster();rect('#ffffff',0,118,512,6);rect('#b8b0a255',0,124,512,4);four((x,i)=>{sash(x-20,28,40,72,4,i===1);rect('#fffdf6',x-29,14,58,7);rect('#9a928455',x-29,21,58,3)})})
   // Medieval: pairs of small windows with a stone cross in a limestone frame.
-  strip(row.cross,()=>{plaster();four((x,i)=>{rect('#b9ad98',x-27,32,54,60);for(const [u,v] of [[-22,37],[3,37],[-22,66],[3,66]]){rect(i===3&&v>50?'#e2a85c':'#27333f',x+u,v,19,v>50?21:24);rect('#6d7780',x+u+9,v,1,v>50?21:24)}})})
+  strip(row.cross,()=>{plaster();four((x,i)=>{rect('#b9ad98',x-27,32,54,60);for(const [u,v] of [[-22,37],[3,37],[-22,66],[3,66]]){rect(i===3&&v>50?'#e2a85c':'#27333f',x+u,v,19,v>50?21:24);rect('#6d7780',x+u+9,v,1,v>50?21:24);light.pane(x+u,v,19,v>50?21:24,[[x+u+9,v,1,24]])}})})
   // Wooden shutters beside narrow windows.
   strip(row.shutter,()=>{plaster();four((x,i)=>{sash(x-14,34,28,58,3,i===0);for(const u of [-36,18]){rect('#4d6a58',x+u,30,18,66);for(let y=34;y<94;y+=6)rect('#3a5244',x+u+2,y,14,2)}})})
   // Ground floors: a vaulted door and arched windows, and a shop front.
@@ -61,7 +65,7 @@ function wallAtlas(){
   strip(row.belfry,()=>{plaster();four((x,i)=>{if(i%2)return;g.fillStyle='#b9ad98';pointed(x,30,44,74);g.fill();g.fillStyle='#25262c';pointed(x,36,32,64);g.fill();for(let y=58;y<100;y+=7)rect('#56504a',x-16,y,32,3)})})
   // The Town Hall's open gallery of pointed arches towards the square.
   strip(row.arcade,()=>{stone();four(x=>{g.fillStyle='#b5a88f';pointed(x,20,104,118);g.fill();g.fillStyle='#2c2a2c';pointed(x,30,88,110);g.fill();rect('#4a4440',x-40,104,80,24)})})
-  return texture(c)
+  return [texture(c),light.texture()]
 }
 // Pantiles for the red roofs and standing seams for the metal ones; both repeat every 3 metres.
 function roofTexture(tiles){
@@ -79,22 +83,24 @@ function texture(c){
   return map
 }
 let materials
+const walled=([map,panes])=>glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,rows,row.shop)
 const build=()=>materials??=[
-  new T.MeshStandardMaterial({map:wallAtlas(),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),
+  walled(wallAtlas()),
   snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),
   snowy(new T.MeshStandardMaterial({map:roofTexture(false),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.7}),'roof')
 ]
 
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.
 export function oldTown(){
-  const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[]})),colour=new T.Color()
-  const put=(part,x,y,z,u,v,[r,g,b],shade=1)=>{part.xyz.push(x,y,z);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
+  const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[]})),colour=new T.Color()
+  const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
   const tone=hex=>colour.set(hex).toArray()
   const walls=parts[0]
   function quad(a,b,low,high,strip,bays,paint,base){
     const top=1-(strip+.02)/rows,bottom=1-(strip+.98)/rows,s=base?.72:1
-    const i=put(walls,a[0],low,a[1],0,bottom,paint,s);put(walls,b[0],low,b[1],bays/4,bottom,paint,s)
-    put(walls,a[0],high,a[1],0,top,paint);put(walls,b[0],high,b[1],bays/4,top,paint)
+    const n=1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900)
+    const i=put(walls,a[0],low,a[1],0,bottom,paint,s,n);put(walls,b[0],low,b[1],bays/4,bottom,paint,s,n)
+    put(walls,a[0],high,a[1],0,top,paint,1,n);put(walls,b[0],high,b[1],bays/4,top,paint,1,n)
     walls.index.push(i,i+2,i+1,i+1,i+2,i+3)
   }
   // A round body from its outline [height, radius], eight-sided like the real spires.
@@ -153,6 +159,7 @@ export function oldTown(){
         const geo=new T.BufferGeometry();geo.setIndex(part.index)
         geo.setAttribute('position',new T.Float32BufferAttribute(part.xyz,3))
         geo.setAttribute('color',new T.Float32BufferAttribute(part.tone,3))
+        if(!k)geo.setAttribute('room',new T.Float32BufferAttribute(part.room,1))
         geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2));geo.computeVertexNormals()
         const m=new T.Mesh(geo,build()[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       })
