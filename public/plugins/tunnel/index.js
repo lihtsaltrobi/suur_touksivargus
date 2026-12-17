@@ -1,4 +1,4 @@
-import {box,cyl,group,sign,batch,pedestrian,ink,white} from '../../art.js'
+import {dispose,box,cyl,group,sign,batch,pedestrian,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along as inMarker} from '../../venues.js'
 import {play,due} from '../../tunes.js'
@@ -71,7 +71,7 @@ function band_(){
 function notice(m){
   const {now:sum}=collected(w.state['jar:'+m.id],m.goal),text=m.cause+' · €'+sum+' / €'+m.goal
   if(text===m.shown)return
-  if(m.notice){m.notice.material.map?.dispose();m.notice.material.dispose();m.notice.removeFromParent()}
+  if(m.notice)dispose(m.notice)
   const q=along(m.arm,m.at+1.9,m.side*(half-.13));m.shown=text
   m.notice=sign(w.root,text,q.x,1.5,q.z,2.5,.42,'#c99a5b','#2b1a0c');m.notice.rotation.y=heading(m.arm)+(m.side>0?-1:1)*Math.PI/2
 }

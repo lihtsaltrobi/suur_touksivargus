@@ -1,6 +1,7 @@
 // B879: hit effects on your own screen only: off, modest (the B770 flash) or a strong
 // stylised burst with a short shake and hit-stop. Chosen in Controls (H, or Help on touch).
 import {levels,labels,known,effect} from './hitfx-rules.js'
+import {releaseMaterial} from './material-release.js'
 import {T,dispose} from './art.js'
 import {toast} from './hud.js'
 import {G,onFrame,onSetup,net,w,scene,testApi} from './game.js'
@@ -51,7 +52,7 @@ onFrame(216,()=>{
       m.position.set(vx*t,vy*t-4*t*t,vz*t);m.rotation.set(t*m.userData.spin,t*m.userData.spin*.7,0)
       m.material.opacity=fade;m.scale.setScalar(1+t)
     }
-    if(t>.65){for(const m of b.parts)m.material.dispose();dispose(b.g);bursts.splice(i,1)}
+    if(t>.65){for(const m of b.parts)releaseMaterial(m.material);dispose(b.g);bursts.splice(i,1)}
   }
 })
 // Plays one hit and returns its parameters; callers use .flash for the vignette.

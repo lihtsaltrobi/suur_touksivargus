@@ -1,4 +1,4 @@
-import {box,cyl,orb,spire,group,sign,batch,white} from '../../art.js'
+import {dispose,box,cyl,orb,spire,group,sign,batch,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along} from '../../venues.js'
 import {now as today} from '../../season.js'
@@ -52,7 +52,7 @@ function rink(){
 function scores(g){
   const text=g?'PUNANE '+g.score[0]+' : '+g.score[1]+' KOLLANE':'JÄÄKEEGEL',small=g?(g.over?'mäng läbi':(g.end+1)+'. voor / '+ends):'2 vooru · '+perTeam+' kivi kummalgi'
   if(text+small===shown)return
-  for(const s of board||[]){s.material.map?.dispose();s.material.dispose();s.removeFromParent()}
+  for(const s of board||[])dispose(s)
   shown=text+small;board=[sign(w.root,text,0,3,back-2.3,6.4,.8,'#14202e','#ffffff'),sign(w.root,small,0,2.35,back-2.3,3.4,.4,'#1f3b5c','#ffe27a')]
 }
 function panel(){

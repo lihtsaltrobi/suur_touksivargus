@@ -1,6 +1,6 @@
 // Guns, grenades, the bomb drone and the blasts they cause, as the player uses them.
 import {tracer} from './guns.js'
-import {T,flats} from './art.js'
+import {T,flats,dispose} from './art.js'
 import {wheelSpots,wheelHit} from './tyres.js'
 import {inside} from './city.js'
 import {crimes} from './chase.js'
@@ -41,8 +41,8 @@ export function trace(rays,tone){
   if(!w.game)for(const [x,,z,X,Y,Z] of rays)damageMarks.add(G.elapsed,G.walls,x,z,X,Y,Z)
   sound.shot(Math.hypot(rays[0][0]-p.x,rays[0][2]-p.z),tone)
   const geom=new T.BufferGeometry().setFromPoints(rays.flatMap(tracer))
-  const o=new T.LineSegments(geom,new T.LineBasicMaterial({color:0xffe26b}));scene.add(o)
-  setTimeout(()=>{o.removeFromParent();geom.dispose();o.material.dispose()},100)
+  const o=new T.LineSegments(geom,new T.LineBasicMaterial({color:0xffe26b}));o.userData.own=true;scene.add(o)
+  setTimeout(()=>dispose(o),100)
 }
 // How far a shot may stray now. The shotgun's pellets spread on top of this.
 export const strayNow=exact=>shotSpread(restless(),G.heat,exact)*gun().spread+(exact?0:gun().hip||0)

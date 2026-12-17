@@ -1,4 +1,4 @@
-import {box,cyl,group,sign,batch,bake,ink,white} from '../../art.js'
+import {dispose,box,cyl,group,sign,batch,bake,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
 import {rhythmAudio} from '../../rhythm-audio.js'
@@ -203,7 +203,7 @@ export function pose(body,id,q,t){
 function nameplate(){
   const text=bandName(w.state.name)+'|'+(w.state.best||0)
   if(text===shownName)return
-  for(const s of board||[]){s.material.map?.dispose();s.material.dispose();s.removeFromParent()}
+  for(const s of board||[])dispose(s)
   shownName=text;board=[sign(w.root,bandName(w.state.name).toUpperCase(),0,2.55,-4.4,5,.95,'#1f1f25','#ffe35c'),sign(w.root,w.state.best?'parim proov '+w.state.best+' %':'lugu „'+title+'“',0,1.85,-4.4,2.8,.36,'#e94f37','#ffffff')]
 }
 // The panel needs the page, so it is fetched only when somebody opens it.

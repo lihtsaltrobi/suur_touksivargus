@@ -32,7 +32,7 @@ test('B1356 even the tile underfoot yields a frame to pending shaders and compil
 
 test('B1356 stop polling a shader whose underlying WebGL program has been deleted',t=>{
   const saved=renderer
-  t.after(()=>share({renderer:saved}))
+  t.after(()=>share({renderer:saved??null}))
   let checks=0
   const currentProgram={program:{},isReady(){checks++;return false}}
   share({renderer:{compile:()=>new Set([{}]),properties:{get:()=>({currentProgram})}}})

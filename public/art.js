@@ -2,6 +2,7 @@ import {dyes,hats,jewelFor,kits,brawn,fitOf,shades} from './appearance.js'
 import * as T from './vendor/three.module.min.js'
 import {wheelSpots} from './tyres.js'
 import {closed} from './eyes-rules.js'
+import {releaseMaterial} from './material-release.js'
 import {weld} from './weld.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
@@ -56,7 +57,7 @@ export function dispose(g){
     if(o.isInstancedMesh)o.dispose()
     if(o.isSkinnedMesh&&o.userData.walker)o.skeleton.dispose()
     if(o.userData.tileGeometry)o.geometry.dispose()
-    if(o.userData.own){o.material.map?.dispose();o.material.dispose();if(!o.isSprite)o.geometry.dispose()}
+    if(o.userData.own){o.material.map?.dispose();releaseMaterial(o.material);if(!o.isSprite)o.geometry.dispose()}
   })
 }
 export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false){

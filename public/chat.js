@@ -3,7 +3,7 @@
 // from inputs, and the form stops them before the hud's and talk's own listeners see them.
 // The server signs and scopes each line (server/chat.mjs); every line is drawn with
 // textContent or on a canvas, never as HTML.
-import {sign} from './art.js'
+import {sign,dispose} from './art.js'
 import {preview} from './phone.js'
 import {G,onKey,onFrame,onUi,onSetup,testApi,net,w} from './game.js'
 
@@ -80,13 +80,13 @@ onFrame(480,()=>{
   const now=Date.now()
   for(const [id,b] of bubbles){
     const o=G.actors.get(id)
-    if(now>b.until||!o){b.mesh?.removeFromParent();b.mesh&&free(b.mesh);bubbles.delete(id);continue}
+    if(now>b.until||!o){if(b.mesh)dispose(b.mesh);bubbles.delete(id);continue}
     if(b.mesh?.parent!==o){
-      if(b.mesh)free(b.mesh)
+      if(b.mesh)dispose(b.mesh)
       b.mesh=sign(o,b.text,0,0,0,Math.min(4.4,Math.max(.9,.3+[...b.text].length*.14)),.46,'#fdfcf3','#122c43',true)
     }
     b.mesh.position.y=(o.tag?.position.y??2.52)+.55
   }
 })
-function free(m){m.removeFromParent();m.material.map?.dispose();m.material.dispose()}
+
 testApi({chat:{open,close,opened:()=>opened(),lines:()=>lines,bubbles}})

@@ -1,4 +1,4 @@
-import {T,box,cyl,orb,group,sign,pedestrian,batch,white,ink} from '../../art.js'
+import {dispose,T,box,cyl,orb,group,sign,pedestrian,batch,white,ink} from '../../art.js'
 import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
 import * as sound from '../../sound.js'
@@ -79,7 +79,7 @@ function people(){
 }
 function speak(pair,text,who){
   if(pair.said===text+who)return
-  pair.bubble?.material.map?.dispose();pair.bubble?.material.dispose();pair.bubble?.removeFromParent()
+  if(pair.bubble)dispose(pair.bubble)
   const m=pair.two[who];pair.said=text+who
   const wide=Math.min(4.4,.105*text.length+.5),b=pair.bubble=sign(w.root,text,m.x*.94,2.5,m.z,wide,.36,'#ffffff',deep,true)
   // Close to the camera a bubble shrinks, so that it never covers the screen.
@@ -89,7 +89,7 @@ const store=()=>'touksiliit.load.'+w.p.name
 function wall(){
   const text=held.length+'/'+permits.length
   if(shown===text)return
-  for(const s of board||[]){s.material.map?.dispose();s.material.dispose();s.removeFromParent()}
+  for(const s of board||[])dispose(s)
   shown=text;const rows=['SINU LOAD · '+text,...held.slice(-6).map(i=>'Luba '+permits[i])]
   board=rows.map((r,i)=>{const s=sign(w.root,r,7.95,2.7-i*.36,-2.2,4,i?.28:.4,i?'#ffffff':green,deep);s.rotation.y=-Math.PI/2;return s})
 }
