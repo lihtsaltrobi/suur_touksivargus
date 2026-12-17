@@ -12,6 +12,10 @@ export const items={
 export const slots=8,reach=2.4,respawn=300000,dropLife=120000,maxArmour=100
 // A city item may sit up to 30 m from its seeded point after being moved out of a wall.
 export const cityReach=30,dropReach=8
+// B1006: walking or running over an item takes it. Not from any vehicle, and not when it would be wasted.
+export const stepReach=1.35
+export const useful=(stats,q)=>{const it=items[q.kind];return it.heal?stats.health<100:it.armour?(stats.armour||0)<maxArmour:true}
+export const afoot=(p,other)=>!(p.ride||p.seat||p.carry||p.bus||p.swimming||other)
 // A small integer hash, the same in every browser and on the server.
 export function seeded(...n){
   let h=2166136261

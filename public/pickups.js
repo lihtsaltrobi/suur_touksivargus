@@ -4,9 +4,10 @@
 import {box,orb,cyl,group,sign,dispose} from './art.js'
 import {inside} from './city.js'
 import {toast} from './hud.js'
-import {items,cityPickups,officerLoot,apply,reach,respawn} from './pickup-rules.js'
+import {items,cityPickups,officerLoot,apply,reach,respawn,stepReach,useful,afoot} from './pickup-rules.js'
+import * as sound from './sound.js'
 import {weapons,grenade} from './weapons.js'
-import {G,p,w,net,stats,town,outside,onSetup,onFrame,onUi,onPrompt,ask,testApi,distance} from './game.js'
+import {G,p,w,net,stats,town,copter,outside,down,onSetup,onFrame,onUi,onPrompt,ask,testApi,distance} from './game.js'
 import {spawnSquad,hitOfficer} from './police-play.js'
 
 const taken=new Map(),drops=new Map(),shown=new Map(),spots=new Map()
@@ -80,7 +81,7 @@ function receive({state,taken:id,by,until,item,fail,error,dropped}){
   }
   if(id){
     taken.set(id,until);drops.delete(id);gone(id,by)
-    if(by===net.id&&item&&items[item.kind])toast(apply(stats,item,G.selected,weapons))
+    if(by===net.id&&item&&items[item.kind]){toast(apply(stats,item,G.selected,weapons));sound.blip()}
   }
   if(fail){
     if(error==='taken'||error==='gone'){taken.set(fail,net.now()+respawn);drops.delete(fail)}
@@ -129,6 +130,15 @@ onFrame(310,dt=>{
     const q=o.userData.q
     if(q)o.position.y=(q.y??town.height(q.x,q.z))+Math.sin(G.elapsed*2+q.x)*.08
     o.children[0].rotation.y+=dt*1.6
+  }
+})
+// B1006: an item underfoot is taken without E. Each is asked for once; a lost answer is asked again.
+const asked=new Map()
+onFrame(311,()=>{
+  if(w.game||p.room!=='city'||!net.online||!afoot(p,G.passenger||G.heli||G.boat||copter.flying||down()))return
+  for(const q of near){
+    if(distance(q)>stepReach||Math.abs((q.y??town.height(q.x,q.z))-p.y)>1.2||!live(q)||!useful(stats,q)||G.elapsed-(asked.get(q.id)??-9)<4)continue
+    asked.set(q.id,G.elapsed);claim(q)
   }
 })
 onUi(310,gear)

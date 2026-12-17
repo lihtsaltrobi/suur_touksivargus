@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cityPickups,cityItem,officerLoot,soak,apply,items,respawn,dropLife} from '../public/pickup-rules.js'
+import {useful,afoot,cityPickups,cityItem,officerLoot,soak,apply,items,respawn,dropLife} from '../public/pickup-rules.js'
 import {pickupLedger} from '../server/state.mjs'
 import {weapons} from '../public/weapons.js'
 
@@ -53,4 +53,12 @@ test('loot, armour and applying items',()=>{
   apply(stats,{kind:'ammo'},0,weapons);assert.equal(stats.ammo,15)
   apply(stats,{kind:'cash',cash:12});assert.equal(stats.money,12)
   apply(stats,{kind:'medkit'});assert.equal(stats.health,100)
+})
+test('walking over an item takes it only on foot and only when it helps',()=>{
+  assert.ok(afoot({},false))
+  for(const p of [{ride:'Car'},{ride:'Bolt'},{seat:{}},{bus:'b1'},{carry:1},{swimming:true}])assert.ok(!afoot(p,false),Object.keys(p)[0])
+  assert.ok(!afoot({},true))
+  const hurt={health:40,armour:0},well={health:100,armour:100}
+  for(const kind of ['cash','ammo','gun1'])assert.ok(useful(well,{kind}))
+  for(const kind of ['snack','medkit','vest'])assert.ok(useful(hurt,{kind})&&!useful(well,{kind}),kind)
 })
