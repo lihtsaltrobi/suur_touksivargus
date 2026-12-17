@@ -1,5 +1,7 @@
 import {T} from './art.js'
 import {terrain,deck} from './streets.js'
+import {now} from './season.js'
+import {onJetty} from './fish-rules.js'
 
 export function inBay(tile,x,z){
   return !!tile?.sea?.some(([a,b,c,d])=>x>=tile.x+a&&x<tile.x+b&&z>=c&&z<d)&&
@@ -28,10 +30,14 @@ function onWay(tile,x,z){
   }
   return false
 }
-export function inPond(tile,x,z){
-  return !!tile?.ponds?.some(poly=>poly.reduce((odd,r)=>odd!==crosses(r,x,z),false))&&!onWay(tile,x,z)
-}
+// B892: in winter Šnelli tiik is frozen. Its ice is ground to walk on, never water to swim in.
+const snelli=[5,-80,310,240]
+export const frozen=poly=>now.season==='winter'&&poly[0].every((v,i)=>i%2?v>snelli[1]&&v<snelli[3]:v>snelli[0]&&v<snelli[2])
+const pond=(tile,x,z,ice)=>!!tile?.ponds?.some(poly=>(ice||!frozen(poly))&&poly.reduce((odd,r)=>odd!==crosses(r,x,z),false))&&!onWay(tile,x,z)&&!onJetty(x,z)
+export const inPond=(tile,x,z)=>pond(tile,x,z,false)
 export const inWater=(tile,x,z)=>inBay(tile,x,z)||inPond(tile,x,z)
+// Where nothing may grow or stand: water in any season, frozen or not.
+export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)
 
 export const tide={value:0}
 const material=new T.ShaderMaterial({
@@ -85,18 +91,26 @@ export function bay(t){
   mesh.name='Tallinna laht';mesh.userData.tileGeometry=true;t.g.add(mesh)
 }
 
+let ice
+const iceMaterial=()=>ice||=new T.MeshStandardMaterial({color:0xd3ebf5,roughness:.28,flatShading:true,side:T.DoubleSide})
 // Ponds use the bay's surface, split until no edge is longer than 8 m so it follows the ground.
 export function ponds(t){
-  if(!t.ponds?.length)return
+  const solid=t.ponds?.filter(frozen)||[],open=t.ponds?.filter(p=>!solid.includes(p))||[]
+  surface(t,open,.23,material,'Tiigid')
+  // Ice lies just over the ground that people walk on.
+  if(solid.length)surface(t,solid,.07,iceMaterial(),'Jää').receiveShadow=true
+}
+function surface(t,polys,height,material,name){
+  if(!polys.length)return
   const points=[]
   const lift=(a,b,c)=>{
     const long=[[a,b],[b,c],[c,a]].reduce((m,[p,q])=>Math.max(m,Math.hypot(p[0]-q[0],p[1]-q[1])),0)
     if(long>8){
       const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a)
       for(const tri of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])lift(...tri)
-    }else for(const [x,z] of [a,b,c])points.push(x,terrain(t,x,z)+.23,z)
+    }else for(const [x,z] of [a,b,c])points.push(x,terrain(t,x,z)+height,z)
   }
-  for(const poly of t.ponds){
+  for(const poly of polys){
     const [outline,...islands]=poly.map(r=>{
       const v=[];for(let i=0;i<r.length;i+=2)v.push(new T.Vector2(r[i],r[i+1]))
       return v
@@ -105,9 +119,9 @@ export function ponds(t){
     for(const tri of T.ShapeUtils.triangulateShape(outline,islands))lift(...tri.map(i=>[all[i].x,all[i].y]))
   }
   const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.computeVertexNormals()
   const mesh=new T.Mesh(geo,material)
-  mesh.name='Tiigid';mesh.userData.tileGeometry=true;t.g.add(mesh)
+  mesh.name=name;mesh.userData.tileGeometry=true;t.g.add(mesh);return mesh
 }
 
 export function swim(body,time,moving){

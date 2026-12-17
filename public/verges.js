@@ -1,5 +1,5 @@
 import {box,cyl,orb,group,sign} from './art.js'
-import {inWater} from './sea.js'
+import {waterbed} from './sea.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
@@ -88,7 +88,7 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
     if(kind!=='tree'&&kind!=='shrub')continue
     const cell=Math.floor(x/3)+','+Math.floor(z/3)
     if(cells.has(cell)||Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9))continue
-    if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||inWater(t,x,z))continue
+    if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))continue
     if(t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z)<w.width/2+.25))continue
     if(t.rails.some(l=>distance(l,x,z)<2.6))continue
     cells.add(cell);plants[kind].push([x,z])

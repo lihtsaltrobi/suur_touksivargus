@@ -117,7 +117,7 @@ export function stickToKeys(){
   }
 }
 // Extra keys a room needs on a phone. Poker brings its own buttons.
-export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],poker:[]}
+export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],poker:[],jaakeegel:['F','Q']}
 export function touchState(objective){
   const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger,fists=w.fists&&city
   const extras=w.game?roomKeys[p.room]||['E','F']:copter.flying?['Z']:['J']

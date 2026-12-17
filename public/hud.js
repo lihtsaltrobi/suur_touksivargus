@@ -7,6 +7,7 @@ import {areas as skiAreas} from './ski.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
 import {paintTag} from './graffiti.js'
 import {local} from './city.js'
+import {frozen} from './sea.js'
 import {boostLeft} from './boost.js'
 import {colors} from './art.js'
 import {clockText} from './clock.js'
@@ -229,7 +230,7 @@ export function hud(w,city,plugins){
     c.fillStyle='#267b99'
     for(const t of city.tiles.values())for(const [a,b,u,v] of t.sea)c.fillRect(t.x+a,u,b-a+.15,v-u+.15)
     for(const t of city.tiles.values())for(const poly of t.ponds){
-      c.beginPath()
+      c.fillStyle=frozen(poly)?'#d3ebf5':'#267b99';c.beginPath()
       for(const r of poly){c.moveTo(r[0],r[1]);for(let i=2;i<r.length;i+=2)c.lineTo(r[i],r[i+1]);c.closePath()}
       c.fill('evenodd')
     }

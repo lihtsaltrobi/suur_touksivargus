@@ -1,0 +1,62 @@
+// B892: casting, waiting for a bite and pulling at the jetty. Others see the rod and good catches.
+import {T} from './art.js'
+import {G,p,w,net,stats,outside,distance,onFrame,onPrompt,onEvent,ask,testApi} from './game.js'
+import {toast} from './hud.js'
+import {now as season} from './season.js'
+import * as sound from './sound.js'
+import {stand,float,cast,biting,pull,weight,known} from './fish-rules.js'
+
+const time=()=>net.now()/1000,rods=new Map(),key=()=>'kala:'+p.name.trim().toLowerCase()
+let s=null,rest=0
+const record=()=>{try{return +localStorage.getItem(key())||0}catch{return 0}}
+// The rod, the line and the float of one player. Drawn in the city's own frame.
+function rod(){
+  const g=new T.Group(),own=(geo,color)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,flatShading:true}));m.userData.own=true;g.add(m);return m}
+  const pole=own(new T.CylinderGeometry(.012,.03,1,6),0x6b4a2c),bob=own(new T.DodecahedronGeometry(.09),0xff4a3d)
+  const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xf2f6fa}));line.userData.own=true;line.frustumCulled=false;g.add(line)
+  outside.add(g);return {g,pole,bob,line}
+}
+function drop(id){const r=rods.get(id);if(!r)return;r.g.removeFromParent();r.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});rods.delete(id)}
+const up=new T.Vector3(0,1,0),hand=new T.Vector3(),tip=new T.Vector3(),end=new T.Vector3(),way=new T.Vector3()
+function show(id,at,dip){
+  if(!rods.has(id))rods.set(id,{...rod(),until:0})
+  const r=rods.get(id),surface=w.ground(float)+(season.season==='winter'?.06:.2)
+  hand.set(at.x,at.y+1.05,at.z);way.set(float.x-at.x,0,float.z-at.z).normalize();hand.addScaledVector(way,.3)
+  tip.copy(hand).addScaledVector(way,1.9);tip.y+=1.1-(dip?.35:0)
+  end.set(float.x,surface-(dip?.14+.05*Math.sin(time()*25):.02*Math.sin(time()*2)),float.z)
+  const l=hand.distanceTo(tip);r.pole.position.copy(hand).lerp(tip,.5);r.pole.scale.y=l;r.pole.quaternion.setFromUnitVectors(up,way.copy(tip).sub(hand).normalize())
+  r.bob.position.copy(end);r.line.geometry.setFromPoints([tip,end]);return r
+}
+function stop(text){if(s)net.emit({fish:{over:1}});s=null;drop('me');if(text)toast(text)}
+function go(){s=cast(time());net.emit({fish:{bite:+s.bite.toFixed(2)}});sound.thud(3);toast('Oota, kuni kork vajub, ja tõmba kohe')}
+function tug(){
+  const c=pull(s,time(),season.season);rest=G.elapsed+.8
+  if(c.early)return stop('Liiga vara · kala ujus minema')
+  if(c.late)return stop('Kala sõi sööda ära')
+  stats.money+=c.pay;sound.ping()
+  const best=record(),top=c.kg>best
+  if(top)try{localStorage.setItem(key(),c.kg)}catch{}
+  net.emit({fish:{got:c.name,kg:c.kg}})
+  stop(c.kg?'Püüdsid '+c.whom+' · '+weight(c.kg)+' · +€'+c.pay+(top&&best?' · sinu rekord!':''):'Õnge otsa jäi '+c.name+' · koristustasu +€'+c.pay)
+}
+onFrame(331,()=>{
+  for(const [id,r] of rods)if(id!=='me'){
+    const q=w.others.find(q=>q.id===id);if(!q||w.game||time()>r.until)drop(id);else show(id,q,time()>=r.bite)
+  }
+  if(!s)return
+  if(w.game||p.ride||p.seat||p.swimming||distance(stand)>1.9)return stop('Õng on sees')
+  if(time()>s.bite+5)return stop('Kala sõi sööda ära')
+  show('me',p,biting(s,time()));G.objective=biting(s,time())?'TÕMBA! · E':'Õng on vees · oota, kuni kork vajub'
+})
+onPrompt(212,()=>{
+  if(w.game||p.ride||p.seat||p.carry||distance(stand)>1.9||Math.abs(p.y-w.ground(stand))>1.6)return
+  if(s)return ask('E',biting(s,time())?'Tõmba!':'Tõmba välja',tug)
+  return G.elapsed>rest&&ask('E','Püüa kala'+(record()?' · rekord '+weight(record()):''),go)
+})
+onEvent(331,(e,by)=>{
+  const f=e.fish;if(!f||typeof f!=='object'||w.game||by===net.id)return
+  if(Number.isFinite(f.bite)&&f.bite-time()<15){const q=w.others.find(q=>q.id===by);if(q)Object.assign(show(by,q,false),{bite:f.bite,until:f.bite+5})}
+  if(f.over)drop(by)
+  const c=known(f.got);if(c&&c.kg&&f.kg>=1&&f.kg<=c.kg[1]&&distance(stand)<80)toast(w.name(by)+' püüdis '+c.whom+' · '+weight(f.kg))
+})
+testApi({fishing:{get state(){return s},rods}})
