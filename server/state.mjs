@@ -75,7 +75,7 @@ export function validState(room,v){
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key==='heli'?validCraft(o): // B933: the parked helicopter and its pilot
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&Object.hasOwn(vehicles,o.type)&&
-      (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&Number.isFinite(o.a)))
+      (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&Number.isFinite(o.a)))
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&
     (v.teams===undefined||v.teams&&Object.values(v.teams).every(t=>t===0||t===1))&&Number.isFinite(v.end)&&
     (v.round===undefined||Number.isSafeInteger(v.round))

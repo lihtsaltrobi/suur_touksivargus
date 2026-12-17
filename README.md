@@ -37,7 +37,7 @@ The city clock next to the player count starts at noon when the first player con
 | E at a blue school marker | Take a five-question quiz. All five correct unlock a 10% sprint bonus for this player name in this browser. |
 | P | Toggle peaceful city play. A five-second countdown is cancelled by exchanging shots. Minigames keep their own rules. |
 | J / X | Accept a courier job, collect or deliver at the yellow diamond with J. X cancels in town. Train travel is allowed. |
-| L | In a stolen green Takso, start or end the taxi job. Stop beside the walker waving under TAKSO! to pick them up, then drive to the yellow pin on the map. The fare is €3 plus €1 per full 100 m of the planned route, up to half again for arriving within the time on the HUD, minus €3 per crash. Leaving or wrecking the taxi ends the job. |
+| L | In a stolen green Takso, start or end the taxi job; a stolen taxi or patrol car keeps its look, also parked and for other players. Stop beside the walker waving under TAKSO! to pick them up, then drive to the yellow pin on the map. The fare is €3 plus €1 per full 100 m of the planned route, up to half again for arriving within the time on the HUD, minus €3 per crash. Leaving or wrecking the taxi ends the job. |
 | U | Stop in the green Turbo 62 bay by the office and buy 35% more acceleration for €75. The upgrade stays with the car in this session. |
 | E | Interact, mount, dismount, ride with a driver, get out, take the train or join a marker |
 | E at a stop | Board a bus, trolleybus or tram waiting there and pick where to get off; ride on until you press E at a stop (E between stops leaves at the next one), reach the chosen stop or the end of the line. T while riding chooses the stop again |

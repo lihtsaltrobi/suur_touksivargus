@@ -8,6 +8,7 @@ import {fightPose} from './fists.js'
 import {fallen} from './bodies.js'
 import {buckler} from './melee.js'
 import {cab as taxiCar} from './taxi.js'
+import {patrolCar} from './patrol.js'
 import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
 import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
@@ -49,13 +50,13 @@ export function syncActors(dt){
     const label=q===p?'':(q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.carry,q.wear||0,q.tyres||0,falling?since:0,q.weapon||0,seatOf(q)?.with||0,label,fame?.[1]].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.carry,q.wear||0,q.tyres||0,falling?since:0,q.weapon||0,seatOf(q)?.with||0,label,fame?.[1]].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
       if(q.ride==='Moto')o.bike=group(o)
-      if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres)
+      if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres):q.patrol?patrolCar(o,q.wear,q.tyres):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres)
       if(falling)o.pose=tumble()
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
