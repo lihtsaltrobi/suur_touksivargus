@@ -50,7 +50,8 @@ import {world} from './server/msg/world.mjs'
 import {contests} from './server/msg/contests.mjs'
 import {hits} from './server/msg/hits.mjs'
 import {social} from './server/msg/social.mjs'
-import {pace,paces} from './server/msg/pace.mjs'
+import {pace} from './server/msg/pace.mjs'
+import {paceBook} from './server/pace.mjs'
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
@@ -111,7 +112,7 @@ const server=http.createServer(async(req,res)=>{
     const fromTile=debug&&/^\/debug\/origin\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(fromTile){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(debug.tileOrigin(+fromTile[1],+fromTile[2])))}
     if(debug&&path==='/debug/spots'){res.setHeader('Content-Type','application/json');return res.end(await debug.spots())}
-    if(path==='/pace'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(paces()))}
+    if(path==='/pace'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(paces.list()))}
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
@@ -184,6 +185,7 @@ setInterval(()=>{if(elect.tick(electNow()))showElection({fresh:true})},30000).un
 const flats=apartments(process.env.APARTMENT_DB)
 const ids=identities(process.env.GRAFFITI_DB) // B1368: who votes, owns plots and events
 const texts=messageStore(process.env.GRAFFITI_DB) // B983
+const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
 // B870: robberies. Cash lives in each tab, so the victim's client hands it over under the
@@ -212,7 +214,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats,ids}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats,ids,paces}
 const fields={...presence,...world,...contests,...hits,...social,...pace}
 const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','|',
   'spray','contact','strike','change','phone','dm','chat','apartment','event','pace']
