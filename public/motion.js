@@ -7,11 +7,12 @@
 export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
   Moto:{speed:31,r:.42,length:.74,accel:8,wheelbase:1.5,label:'Ride motorbike'},
-  Van:{speed:18,r:1,length:1.41,wheelbase:3,lock:30,mass:2300,power:65,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
-  Car:{speed:25,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:75,cg:.55,front:.58,grip:1,drive:'front',gears:5,brake:10.5,label:'Drive car'},
+  // B954: every ordinary car tops out a little above 120 km/h; the van needed more power to get there.
+  Van:{speed:33.5,r:1,length:1.41,wheelbase:3,lock:30,mass:2300,power:90,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},
+  Car:{speed:35,r:.95,length:1.27,wheelbase:2.7,lock:35,mass:1300,power:75,cg:.55,front:.58,grip:1,drive:'front',gears:5,brake:10.5,label:'Drive car'},
   Sport:{speed:50,r:.95,length:1.3,wheelbase:2.6,lock:34,mass:1350,power:280,cg:.45,front:.47,grip:1.25,drive:'rear',gears:6,brake:13,spin:true,label:'Drive sports car'},
-  SUV:{speed:22,r:1,length:1.35,wheelbase:2.9,lock:34,mass:2000,power:120,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
-  Estate:{speed:23,r:.95,length:1.4,wheelbase:2.85,lock:34,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'}
+  SUV:{speed:34,r:1,length:1.35,wheelbase:2.9,lock:34,mass:2000,power:120,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
+  Estate:{speed:34.5,r:.95,length:1.4,wheelbase:2.85,lock:34,mass:1500,power:85,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'}
 }
 // Vehicles face local -Z. Limit the visual pitch at cliffs and unloaded tile seams.
 export function roadPitch(type,x,z,yaw,height){
