@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {inOldTown,oldTile,unpack,roofHeight,fronts,row,kinds,covers,spires,roofTone} from '../public/oldtown-rules.js'
+import {inOldTown,oldTile,unpack,roofHeight,fronts,row,kinds,covers,spires,roofTone,toomas,toomasAt,toomasTurn} from '../public/oldtown-rules.js'
 import {within} from '../public/roadway.js'
 
 const {tiles,source}=JSON.parse(gunzipSync(readFileSync(new URL('../server/oldtown.json.gz',import.meta.url))))
@@ -51,4 +51,13 @@ test('B1012: the spires stand on their own churches at their real heights',()=>{
   }
   const tall=name=>spires.find(s=>s.name===name).outline.at(-1)[0]
   assert.deepEqual([tall('Oleviste'),tall('Niguliste'),tall('Raekoda')],[123.8,105,64])
+})
+test('B1472: Vana Toomas stands on the Town Hall spire tip, guard-sized, flag downwind',()=>{
+  const hall=spires.find(s=>s.name==='Raekoda'),at=toomasAt(hall),feet=at.y-toomas.spindle
+  assert.ok(Math.abs(feet-hall.outline.at(-1)[0])<=.5&&at.x===hall.x&&at.z===hall.z)
+  assert.deepEqual(spires.filter(s=>s.toomas),[hall])
+  const ys=toomas.parts.flat().map(p=>p[1]),body=toomas.parts.slice(0,6).flat().map(p=>p[1])
+  assert.ok(Math.max(...body)>1.5&&Math.max(...body)<2&&Math.min(...ys)===0&&Math.max(...ys)<2.5)
+  // Calm: the flag points within 15 degrees of the trees' lean.
+  for(let t=0;t<600;t+=7)assert.ok(Math.abs(toomasTurn(t,0)-Math.atan2(-.34,.94))<.26)
 })

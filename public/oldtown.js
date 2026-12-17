@@ -5,7 +5,8 @@ import {snowy} from './winter.js'
 import {within} from './roadway.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own} from './night-rules.js'
-import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires} from './oldtown-rules.js'
+import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires,toomas,toomasAt,toomasTurn} from './oldtown-rules.js'
+import {wind} from './grove.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
@@ -83,6 +84,17 @@ function texture(c){
   return map
 }
 let materials
+// B1472: Vana Toomas, one shared shape for every build of the tile; it turns as it is drawn.
+let vane
+function toomasVane(root,x,y,z){
+  vane??={geo:new T.ExtrudeGeometry(toomas.parts.map(p=>new T.Shape(p.map(([u,v])=>new T.Vector2(u,v)))),{depth:.05,bevelEnabled:false}).translate(0,0,-.025),
+    pin:new T.CylinderGeometry(.03,.03,toomas.spindle+.1,6).translate(0,-toomas.spindle/2,0),
+    copper:new T.MeshStandardMaterial({color:0x35584a,metalness:.45,roughness:.55,side:T.DoubleSide})}
+  const g=new T.Group(),figure=new T.Mesh(vane.geo,vane.copper)
+  g.position.set(x,y,z);g.name='Vana Toomas';figure.castShadow=true
+  g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(g)
+  figure.onBeforeRender=()=>{g.rotation.y=toomasTurn(wind.time.value,wind.power.value)}
+}
 const walled=([map,panes])=>glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,rows,row.shop)
 const build=()=>materials??=[
   walled(wallAtlas()),
@@ -95,7 +107,7 @@ export function oldTown(){
   const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[]})),colour=new T.Color()
   const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
   const tone=hex=>colour.set(hex).toArray()
-  const walls=parts[0]
+  const walls=parts[0],vanes=[]
   function quad(a,b,low,high,strip,bays,paint,base){
     const top=1-(strip+.02)/rows,bottom=1-(strip+.98)/rows,s=base?.72:1
     const n=1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900)
@@ -119,6 +131,7 @@ export function oldTown(){
         turned(parts[2],s.x,y0,s.z,s.outline,tone(roofTone(house,s.cover)),(u,y)=>[u*4,y/4])
         const top=s.outline.at(-1)[0],gold=tone(0xd9a93c)
         turned(parts[2],s.x,y0,s.z,[[top-.4,.05],[top,.45],[top+.4,.05]],gold,()=>[.5,.5],6)
+        if(s.toomas){const at=toomasAt(s);vanes.push([at.x,y0+at.y,at.z])}
         if(s.cross){turned(parts[2],s.x,y0,s.z,[[top,.1],[s.cross,.1]],gold,()=>[.5,.5],4);turned(parts[2],s.x,y0,s.z,[[s.cross-1.3,.8],[s.cross-1.1,.8]],gold,()=>[.5,.5],4)}
       }
     },
@@ -154,6 +167,7 @@ export function oldTown(){
       return (x,z)=>{const h=height(x,z);return h===undefined?undefined:h+y0}
     },
     finish(root){
+      for(const v of vanes)toomasVane(root,...v)
       parts.forEach((part,k)=>{
         if(!part.index.length)return
         const geo=new T.BufferGeometry();geo.setIndex(part.index)

@@ -29,13 +29,35 @@ export const spires=[
   ...[[748.1,-321.8],[736.7,-321.9],[736.8,-334.7],[748.2,-334.7]].map(([x,z])=>({x,z,cover:1,outline:[[58.5,1.7],[70,.05]]})),
   {name:'Niguliste',x:459.4,z:279.5,cut:57,clear:12,cover:2,outline:[[57,8],[59,8.3],[62,7.2],[64,5],[65,3.6],[72,3.6],[73,4.3],[76,3.5],[78,2.2],[79,1.6],[84,1.6],[85,2.1],[88,1.2],[105,.05]]},
   {name:'Toomkirik',x:255.3,z:153.6,cut:34,clear:9,cover:2,outline:[[34,6],[37,5.4],[40,4.6],[43,2.6],[44,1.9],[50,1.9],[51,2.5],[53,2],[55,1.1],[69,.05]]},
-  {name:'Raekoda',x:643.4,z:162,cover:2,stone:[[8,2.2],[30,2.2],[30.6,2.9],[33,2.9],[33,2],[42,2]],outline:[[42,2.4],[43.5,2.8],[45.5,2],[46.5,1.2],[51,1.2],[52,1.6],[54,.8],[64,.05]]},
+  {name:'Raekoda',x:643.4,z:162,cover:2,toomas:true,stone:[[8,2.2],[30,2.2],[30.6,2.9],[33,2.9],[33,2],[42,2]],outline:[[42,2.4],[43.5,2.8],[45.5,2],[46.5,1.2],[51,1.2],[52,1.6],[54,.8],[64,.05]]},
   {name:'Pühavaimu',x:640.9,z:40.9,cover:2,stone:[[12,1.9],[25,1.9]],outline:[[25,2.3],[27,2.4],[29,1.4],[30,1],[32,1],[33,1.3],[35,.3],[40,.05]]},
   {name:'Nevski',...onion(290.1,300.9,39.5,5.4,58)},
   ...[[285.2,312.4],[301.6,306.2],[295.6,289.9],[278.8,295.9]].map(([x,z])=>onion(x,z,31.5,3.1,41.5)),
   // Pikk Hermann itself is drawn by flag.js.
   {name:'Hermann',x:153.75,z:367.67,cut:17,clear:8.5},
 ]
+// B1472: Vana Toomas, the old guard with his flag on the Town Hall's spire, as a flat copper vane. Outlines
+// in metres, x along the vane (the flag trails to +x), y up from his boots; he is 1.75 m, the flag 2.3 m.
+const ring8=(x,y,r)=>Array.from({length:8},(_,i)=>[x+Math.cos(i*Math.PI/4)*r,y+Math.sin(i*Math.PI/4)*r*1.15])
+export const toomas={
+  spindle:.3, // from the gilt ball up to his boots
+  parts:[
+    [[-.2,0],[-.06,0],[-.02,.62],[-.15,.62]],[[.05,0],[.2,0],[.1,.62],[-.02,.62]], // legs and boots
+    [[-.25,.52],[.23,.52],[.16,1.38],[-.17,1.38]], // the flared coat
+    ring8(0,1.5,.11),[[-.21,1.58],[.21,1.58],[.21,1.63],[-.21,1.63]],[[-.1,1.62],[.1,1.62],[.08,1.75],[-.08,1.75]], // head and hat
+    [[-.12,1.68],[-.05,1.7],[-.3,1.95],[-.33,1.9]], // the plume
+    [[.1,1.32],[.16,1.36],[.37,1.14],[.33,1.08]], // the arm out to the staff
+    [[-.14,.96],[-.1,.93],[-.44,.6],[-.47,.63]], // the sword at his hip
+    [[.33,.04],[.37,.04],[.37,2.32],[.33,2.32]], // the staff
+    [[.37,2.28],[1.08,2.2],[.95,2.01],[1.08,1.82],[.37,1.76]], // the swallow-tailed flag
+  ]
+}
+// Where his boots stand: on the gilt ball at the spire's tip (oldtown.js puts its top at top+.4).
+export const toomasAt=s=>({x:s.x,z:s.z,y:s.outline.at(-1)[0]+.4+toomas.spindle})
+// The way he turns, radians about y: the flag downwind of the city's one wind (the trees' gust, wind-rules.js),
+// swinging slowly, more when it blows harder. t: wind time in seconds, power: 0 to about 2.
+export const toomasTurn=(t,power)=>Math.atan2(-.34,.94)+(.1+.12*power)*Math.sin(t*.23)+.04*power*Math.sin(t*1.7)
+
 // One packed house: [kind, colour or -1, x, floor, z, outlines, holes, walls, gables, roofs]. x and z are
 // game metres, floor is metres above sea level; the lists are decimetres from that point.
 //   walls   [ax,az,bx,bz,low,high,blind, …] upright rectangles; blind ones are fire walls above a neighbour
