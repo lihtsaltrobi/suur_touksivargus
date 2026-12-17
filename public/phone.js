@@ -41,7 +41,9 @@ export function phone(w){
   const {net}=w,$=id=>document.getElementById(id)
   const box=$('phone'),list=$('contacts'),thread=$('thread'),form=$('compose'),input=form.elements.text,badge=$('unread')
   const threads=new Map(),unread=new Map(),names=new Map()
-  let current=null,shown=''
+  let current=null,shown='',app='messages'
+  // B923: other phone apps (camera, photo wall) register a screen; Messages is built in.
+  const apps=new Map(),nav=$('phoneApps')
   const item=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=text;return el}
   function badges(){
     const n=unreadTotal(unread)
@@ -49,6 +51,10 @@ export function phone(w){
   }
   function render(force){
     $('phoneClock').textContent=$('clock').textContent
+    if(app!=='messages'){
+      $('phoneTitle').textContent=apps.get(app).title;$('phoneBack').hidden=list.hidden=thread.hidden=form.hidden=true
+      return
+    }
     const person=current!=null&&contacts(net.players,net.id,threads,unread,names).find(c=>c.id===current)
     $('phoneTitle').textContent=person?person.name:'Messages'
     $('phoneBack').hidden=!person;list.hidden=!!person;thread.hidden=form.hidden=!person
@@ -95,15 +101,24 @@ export function phone(w){
     if(id!=null)input.focus()
     else list.querySelector('button')?.focus()
   }
+  function use(name){
+    if(name!=='messages'&&!apps.has(name))return
+    app=name;shown=''
+    for(const [k,a] of apps){a.el.hidden=k!==name;a.show?.(k===name&&box.open)}
+    for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.app===name)
+    render(true)
+  }
+  nav.onclick=e=>{const b=e.target.closest('button');if(b)use(b.dataset.app)}
   function open(){
     if(box.open||document.querySelector('dialog[open]'))return
     box.show();box.classList.add('up')
     // An unread conversation opens straight away.
     const first=[...unread.keys()][0]
-    select(first??current)
+    if(first!=null)app='messages'
+    use(app);if(app==='messages')select(first??current)
   }
   function close(){
-    box.classList.remove('up');box.close();shown=''
+    box.classList.remove('up');box.close();shown='';apps.get(app)?.show?.(false)
     document.activeElement?.blur()
   }
   const toggle=()=>box.open?close():open()
@@ -114,7 +129,7 @@ export function phone(w){
   box.addEventListener('keydown',e=>{
     e.stopPropagation()
     if(e.code==='Escape'){e.preventDefault();close()}
-    else if(e.code==='KeyO'&&e.target!==input){e.preventDefault();close()}
+    else if(e.code==='KeyO'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();close()}
   })
   // O opens the phone through the game's key handler, after the typed cheat code has had its say:
   // HESOYAM has an O in it, and a listener of its own would open the phone halfway through the word.
@@ -155,5 +170,5 @@ export function phone(w){
   setInterval(()=>{if(box.open)render()},1000)
   for(const q of net.players)names.set(q.id,q.name)
   badges()
-  return {get open(){return box.open},toggle,key,threads,unread}
+  return {get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),use,toggle,key,threads,unread}
 }

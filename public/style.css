@@ -309,3 +309,32 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 #pet[hidden]{display:none}#pet button{border:0;border-radius:16px;padding:3px 10px 3px 4px;background:#ffffff26;color:inherit;font:inherit;cursor:pointer}#pet kbd{font-size:12px;min-width:18px}
 #petForm{display:grid;gap:8px}#petForm label{display:grid;grid-template-columns:7em 1fr;align-items:center;gap:8px}#petForm input,#petForm select{font:inherit;padding:4px 6px;border-radius:8px;border:1px solid #9ab}
 .touch #pet{top:254px;font-size:12px}
+/* B923: phone camera and photo wall */
+#phoneApps{display:flex;gap:4px;padding:6px 8px 0}
+#phoneApps button{flex:1;padding:5px 2px;border-radius:10px;background:#ffffff0d;font-size:11px;font-weight:800;white-space:nowrap}
+#phoneApps button[aria-pressed=true]{background:#59f7ac;color:var(--ink)}
+#phone .app{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:8px}
+#phone .app[hidden]{display:none}
+#cameraApp .modes{display:flex;gap:4px}
+#cameraApp .modes button{flex:1;padding:6px;border-radius:12px;background:#ffffff14;font-size:12px}
+#cameraApp .modes button[aria-pressed=true]{background:#ffd88a;color:var(--ink)}
+#shutter{align-self:center;width:56px;height:56px;border-radius:50%;background:#fff;color:#ff5268;font-size:30px;line-height:1;box-shadow:0 0 0 4px #ffffff40}
+#shot{width:100%;border-radius:10px}
+#cameraApp input,#cameraApp select{width:100%;padding:7px 10px;border-radius:12px;border:0;background:#ffffff17;color:inherit;font:inherit;font-size:12px}
+#cameraApp select option{color:#000}
+#snapShare{padding:8px;border-radius:14px;background:#59f7ac;color:var(--ink);font-weight:900}
+#snapShare:disabled{opacity:.4}
+#snapNote{color:#9fb0c8;font-size:11px;text-align:center}
+#photoWall{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+#photoWall li{border-radius:12px;background:#ffffff0d;padding:6px;border:3px solid transparent}
+#photoWall li.day{border-color:#ffd88a}
+#photoWall li.campaign{border-color:var(--party);background:color-mix(in srgb,var(--party) 18%,#0f1a2b)}
+#photoWall img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#0006}
+#photoWall .tag{display:block;font-size:10px;font-weight:900;text-transform:uppercase;color:#ffd88a;margin-bottom:4px}
+#photoWall .campaign .tag{color:var(--party)}
+#photoWall .meta{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px}
+#photoWall .meta span{flex:1;overflow:hidden;overflow-wrap:anywhere}
+#photoWall .meta b{color:#cfe0f6}
+#photoWall .like{padding:3px 9px;border-radius:12px;background:#ffffff14;font-size:12px;white-space:nowrap}
+#photoWall .like[aria-pressed=true]{background:#ff5268}
+#photoWall .like:disabled{opacity:.6}

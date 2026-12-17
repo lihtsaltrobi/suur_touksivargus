@@ -60,6 +60,8 @@ export function connect(player,event,onContact,notice){
     // B906: pickups that arrive before pickups.js listens wait in net.early.
     if(m.pickup)net.onPickup?net.onPickup(m.pickup):(net.early??=[]).push(m.pickup)
     if(m.board)net.onBoard?.(m.board)
+    if(m.snapKey)net.snapKey=m.snapKey // B923: names this player's photo uploads
+    if(m.photos){net.photos=m.photos;net.onPhotos?.(m.photos)}
     if(m.memorial){net.memorial=m.memorial;net.onMemorial?.(m.memorial)} // B882
     if(m.tags)net.tags=m.tags
     if(m.sprayResult)notice(m.sprayResult)

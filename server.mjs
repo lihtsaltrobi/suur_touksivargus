@@ -12,6 +12,9 @@ import {data,venues,transit,country} from './server/geo.mjs'
 import {project} from './public/projection.js'
 import {graffiti} from './server/graffiti.mjs'
 import {apartments,validKey,hashKey,flatId} from './server/apartment.mjs'
+import {photoWall} from './server/photos.mjs'
+import {photo} from './public/photo-rules.js'
+import {randomBytes} from 'node:crypto'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const plugins=(await readdir('public/plugins',{withFileTypes:true})).filter(d=>d.isDirectory() && /^[\w-]+$/.test(d.name)).map(d=>d.name)
@@ -30,6 +33,7 @@ let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
 const server=http.createServer(async(req,res)=>{
   try{
+    if(req.method==='POST'&&req.url==='/snaps')return await upload(req,res) // B923
     if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end()
     if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end(process.env.REVISION||'local')
     res.setHeader('X-Content-Type-Options','nosniff')
@@ -53,6 +57,8 @@ const server=http.createServer(async(req,res)=>{
       if(/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Encoding':'gzip'}).end(whole)
       return res.end(gunzipSync(whole))
     }
+    const snap=/^\/snaps\/(\d{1,9})\.jpg$/.exec(path),jpeg=snap&&wall.image(+snap[1])
+    if(jpeg){res.setHeader('Content-Type','image/jpeg');res.setHeader('Cache-Control','public,max-age=86400');return res.end(jpeg)}
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
@@ -74,6 +80,22 @@ const sockets=new WebSocketServer({server,path:'/',maxPayload:16384,verifyClient
 const paint=graffiti(process.env.GRAFFITI_DB)
 paint.prune(Date.now())
 setInterval(()=>paint.prune(Date.now()),30000).unref()
+// B923: phone photos. Uploads come over HTTP, as a photo is larger than a socket message may be;
+// the socket's secret key names the player. Likes and the wall go over the socket.
+const wall=photoWall(process.env.GRAFFITI_DB),snapKeys=new Map()
+function showWall(){for(const [s,q] of peers)send(s,{photos:wall.view(Date.now(),q.name)})}
+async function upload(req,res){
+  const reply=(code,o)=>res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(o))
+  if(+req.headers['content-length']>photo.body)return reply(413,{error:'Photo too large'})
+  const parts=[];let size=0
+  for await(const c of req){size+=c.length;if(size>photo.body)return reply(413,{error:'Photo too large'});parts.push(c)}
+  let o;try{o=JSON.parse(Buffer.concat(parts))}catch{return reply(400,{error:'Bad request'})}
+  const p=typeof o?.key==='string'&&snapKeys.get(o.key)
+  if(!p)return reply(403,{error:'Not connected'})
+  const id=wall.share(p,o,Date.now())
+  if(typeof id==='string')return reply(400,{error:id})
+  showWall();reply(200,{id})
+}
 const flats=apartments(process.env.APARTMENT_DB)
 const loot=pickupLedger() // B906
 function sendTags(s,p,now,force=false){
@@ -101,10 +123,12 @@ sockets.on('connection',s=>{
   send(s,{id,slot:peers.size-1,epoch,time:Date.now(),rooms:Object.fromEntries(rooms)})
   send(s,{pickup:{state:loot.snapshot(Date.now())}})
   send(s,{memorial:memorial.view(Date.now())})
+  const snapKey=randomBytes(18).toString('base64url');snapKeys.set(snapKey,p)
+  send(s,{snapKey,photos:wall.view(Date.now())})
   const thrown=[]
   let attacked=0
   let nextPop=0,nextAir=0,hasRadio=false,nextDrop=0
-  let credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
+  let nextLike=0,credits=100,updated=Date.now(),nextWealth=0,nextFallen=0,nextCandle=0,nextContact=0,nextSpray=0,lastStrike=0,nextText=0,owner=''
   s.on('error',()=>s.terminate())
   s.alive=true
   s.on('pong',()=>{s.alive=true})
@@ -198,6 +222,13 @@ sockets.on('connection',s=>{
       const error=memorial.candle(p,m.candle,now)
       if(error)send(s,{memorial:{...memorial.view(now),error}})
       else all({memorial:memorial.view(now)})
+    }
+    // B923: one like per player per photo; the server counts them.
+    if(Number.isSafeInteger(m.like)&&now>=nextLike){
+      nextLike=now+250
+      const error=wall.like(p,m.like)
+      if(error)send(s,{photos:{...wall.view(now,p.name),error}})
+      else showWall()
     }
     if(m.pop===true&&p.room==='city'&&!p.chill&&!p.ride&&!p.seat&&!p.carry&&now>=nextPop){
       nextPop=now+recharge;p.changing=0
@@ -300,7 +331,7 @@ sockets.on('connection',s=>{
     }
     if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(thrown,m.event,p,now))all({event:m.event,by:id,key:p.room})
   })
-  s.on('close',()=>{peers.delete(s);if(!peers.size)rooms.clear()})
+  s.on('close',()=>{peers.delete(s);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()})
 })
 setInterval(()=>{
   for(const s of peers.keys()){
