@@ -52,7 +52,7 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
     const f=forecast(indoors?0:time,now.season)
     today.rain=indoors?0:f.rain;today.snow=!!f.snow
     // Low winter sun: colder and weaker light.
-    if(winter){sun.color.lerp(cold,.4);sun.intensity*=.82}
+    if(winter){sun.color.lerp(cold,.24);sun.intensity*=.82}
     // Re-centre by a whole period on long journeys, so no cloud jumps.
     const drift=time*.55%cloudPeriod,near=v=>cloudPeriod*Math.round(v/cloudPeriod)
     clouds.position.set(680+near(p.x-drift)+drift,0,near(p.z))
@@ -61,7 +61,7 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
     sky.intensity=sky.intensity*(1-.23*f.cloud)+f.flash*1.6
     dome.material.color.lerp(grey,.48*f.cloud).lerp(lightning,f.flash*.52)
     scene.fog.color.lerp(grey,.42*f.cloud).lerp(lightning,f.flash*.42)
-    scene.fog.far=365-170*f.rain
+    scene.fog.far=indoors?365:265-105*f.rain
     const age=f.thunder
     if(age!==null&&age!==last){last=age;rumble()}
     rain.visible=f.rain>.01&&!sheltered

@@ -14,6 +14,8 @@ export function daylightAt(minutes){
   return t*t*(3-2*t)
 }
 
+export const sunPower=day=>.23+(.05+.95*day)*3.35
+
 // Where the light comes from, as a unit vector with north at -z and east at +x.
 // The sun rises in the east, stands highest in the south at 13:00 and sets in
 // the west. At night the same slow circle goes on as moonlight from the north.

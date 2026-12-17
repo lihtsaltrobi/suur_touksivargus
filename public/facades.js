@@ -41,17 +41,18 @@ function streetAtlas(){
   const ctx=c.getContext('2d')
   function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
   function glass(x,y,w,h,warm){
-    rect('#222136',x-6,y-7,w+12,h+14)
+    rect('#fff4dd',x-6,y-6,w+12,h+16)
+    rect('#22334f',x-6,y-7,w+12,h+13)
     const grad=ctx.createLinearGradient(x,y,x+w/3,y+h)
-    grad.addColorStop(0,warm?'#b67048':'#32405d')
-    grad.addColorStop(.57,warm?'#ffd389':'#6385ac')
-    grad.addColorStop(1,warm?'#614454':'#293351')
+    grad.addColorStop(0,warm?'#b67048':'#123663')
+    grad.addColorStop(.57,warm?'#ffd389':'#4284be')
+    grad.addColorStop(1,warm?'#614454':'#153956')
     rect(grad,x,y,w,h)
     ctx.fillStyle='#fffbfe29'
     ctx.beginPath();ctx.moveTo(x+w*.6,y);ctx.lineTo(x+w,y);ctx.lineTo(x,y+h);ctx.lineTo(x,y+h*.63);ctx.fill()
     rect('#322e41',x,y+h*.31,w,5)
     rect('#252538',x+w*.48,y,5,h)
-    rect('#0004',x,y,w,9)
+    rect('#101d3c66',x,y,w,9);rect('#0f234445',x,y,5,h)
   }
   for(let strip=0;strip<16;strip++){
     ctx.save();ctx.translate(0,strip*128)
@@ -71,7 +72,8 @@ function streetAtlas(){
       const left=x+64-w/2
       rect('#38213e44',left-7,y-7,w+20,h+20)
       glass(left,y,w,h,shop?i%2:i===2&&strip%2)
-      rect('#eadfd2',left-9,y+h+5,w+18,5)
+      rect('#47345352',left-8,y+h+11,w+20,5)
+      rect('#fff4da',left-9,y+h+5,w+18,6)
       if(strip===8||strip===9)for(const edge of [x+9,x+100]){
         rect('#f6e5bb',edge,y-5,19,h+10)
         for(let l=0;l<h;l+=7)rect('#8d534e',edge+3,y+l,13,4)
@@ -90,19 +92,24 @@ function streetAtlas(){
         rect('#ffe5a0',x+18,32,14,6);rect('#ffe5a0',x+87,32,14,6)
       }
     }
-    rect('#30294062',0,0,512,7);rect('#ffffff61',0,122,512,4)
+    const shade=ctx.createLinearGradient(0,0,0,128)
+    shade.addColorStop(0,'#1b2b5560');shade.addColorStop(.21,'#29355100')
+    shade.addColorStop(.96,'#fff6d600');shade.addColorStop(1,'#fff7dd80')
+    rect(shade,0,0,512,128)
     ctx.restore()
   }
   const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  return snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true}),'roof') // B891: snow on roofs
+  return snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof') // B891: snow on roofs
 }
 let material
 export function facades(){
-  const xyz=[],uv=[],indices=[]
-  function wall(a,b,low,high,strip,bays){
+  const xyz=[],uv=[],indices=[],tones=[]
+  function wall(a,b,low,high,strip,bays,base=false){
     const n=xyz.length/3,top=1-(strip+.02)/16,bottom=1-(strip+.98)/16
     xyz.push(a[0],low,a[1],b[0],low,b[1],a[0],high,a[1],b[0],high,b[1])
+    // Cool occlusion at street level fades out towards the first floor.
+    for(let i=0;i<4;i++)if(base&&i<2)tones.push(.48,.57,.72);else tones.push(1,1,1)
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
   }
@@ -117,7 +124,7 @@ export function facades(){
       const flat=!slope&&T.ShapeUtils.triangulateShape(points,yards),all=[...points,...yards.flat()]
       const triangles=slope?slope.triangles:flat.map(t=>t.map(i=>all[i]))
       for(const tri of triangles)for(const p of tri){
-        indices.push(xyz.length/3)
+        indices.push(xyz.length/3);tones.push(1,1,1)
         xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/16)
       }
       for(const points of [ring(line),...yards])for(let i=0;i<points.length;i++){
@@ -129,7 +136,7 @@ export function facades(){
         if(width<1.6||h<2.6){wall(a,b,y,roof,7,1);continue}
         for(let j=0;j<floors;j++){
           const bottom=y+j*rise
-          wall(a,b,bottom,bottom+rise,j===0&&shop?6:style,bays)
+          wall(a,b,bottom,bottom+rise,j===0&&shop?6:style,bays,j===0)
         }
         wall(a,b,roof,roof+(slope?.09:.21),color,1)
       }
@@ -139,6 +146,7 @@ export function facades(){
       if(!xyz.length)return
       const geo=new T.BufferGeometry()
       geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+      geo.setAttribute('color',new T.Float32BufferAttribute(tones,3))
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
       const m=new T.Mesh(geo,material??=streetAtlas())
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)

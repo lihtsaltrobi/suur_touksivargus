@@ -31,7 +31,7 @@ const patches={
       float inPatch(vec2 c,float r,float edge){return step(.1,r)*(1.-smoothstep(r,r*edge,distance(vSnowAt.xz,c)));}`)
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float n=slushNoise(vSnowAt.xz*.8);
-      vec3 slushy=vec3(.21,.18,.15)+.08*n*n;
+      vec3 slushy=vec3(.135,.15,.19)+.05*n*n;
       // B957: in a junction patch (centre vMeet, radius vReach) the crossing strips lie in one plane;
       // both drop ruts, banks and markings for the same world-placed slush, so neither shows through.
       // White kerb banks fade over a wider ring: a shallow fork overlaps past the patch.
@@ -39,11 +39,27 @@ const patches={
       if(vSlush<1.5){
         float a=abs(vSlush),wheel=1.-smoothstep(.05,.12,min(abs(a-.24),abs(a-.72)));
         float bank=max(inPatch(vMeet.xy,vReach.x,1.9),inPatch(vMeet.zw,vReach.y,1.9));
-        slushy=mix(slushy,vec3(.07,.065,.06),wheel*.85*(1.-junction));
+        // Slight changes of asphalt tone between passes of the paver.
+        float seams=abs(fract(a*2.)-.5);
+        float edge=smoothstep(.88,1.,a);
+        float variation=.92+.12*n+.07*smoothstep(.17,.21,seams)-.34*edge;
+        diffuseColor.rgb*=mix(variation,1.,junction);
+        slushy=mix(slushy,vec3(.07,.075,.09),wheel*.85*(1.-junction));
         slushy=mix(slushy,snowWhite*.92,smoothstep(.84,1.,a)*.8*(1.-bank));
         diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow);
       }else if(vSlush<4.)diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow*mix(.55,1.,junction));
-      else if(vSlush<6.)diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*(.45+.35*n));`)
+      else if(vSlush<6.){
+        // Paving slabs stay aligned across curved streets and tile boundaries.
+        vec2 st=vSnowAt.xz*1.14;
+        vec2 cell=floor(st),p=fract(st);
+        float tint=fract(52.982*fract(dot(cell,vec2(.06711,.00584))));
+        vec2 aa=max(fwidth(st),vec2(.003));
+        vec2 gap=1.-smoothstep(vec2(0.),aa+.009,min(p,1.-p));
+        float nearView=1.-smoothstep(.06,.32,max(aa.x,aa.y));
+        float grout=max(gap.x,gap.y)*nearView;
+        diffuseColor.rgb*=.91+.14*tint+.06*n-.31*grout;
+        diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*(.39+.34*n));
+      }`)
   },
   // Faces turned to the sky: flat and pitched roofs.
   roof(s){
@@ -57,9 +73,9 @@ function head(s,vertexHead,vertexBody,fragmentHead=vertexHead.replace(/attribute
   s.vertexShader=vertexHead+'\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vertexBody)
   s.fragmentShader='uniform float uSnow;uniform float uAutumn;\n'+noise+fragmentHead+'\n'+s.fragmentShader
 }
-// Patch a material for one kind; summer and spring keep the plain shader.
+// Pavers and asphalt are visible year round. Other surfaces only need seasonal shaders.
 export function snowy(material,kind){
-  if(!active())return material
+  if(!active()&&kind!=='road')return material
   material.onBeforeCompile=patches[kind];material.customProgramCacheKey=()=>'b891'+kind
   return material
 }

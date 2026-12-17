@@ -150,13 +150,13 @@ export function pavement(t){
     add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0]){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away
-      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?lane:walkway,touch)
+      strip(point,d,len+.06,0,width,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,false,width>3?lane:walkway,touch)
       if(width<6)return
       const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
       if(d-dash/2>=from&&d+dash/2<=to)for(const m of marks)strip(point,d,dash,m,.119,.092,0xfff7df,false,marking,touch)
       for(const side of [-1,1]){
-        strip(point,d,len+.04,side*(width/2+1),2,.061,0xbfb9b4,false,walkway)
-        if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xf5ebca,false,marking,touch)
+        strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,false,walkway)
+        if(b>a)strip(point,(a+b)/2,b-a,side*(width/2-.24),.09,.089,0xffcf6a,false,marking,touch)
       }
     },
     // Fill the wedge a bend leaves open on its outer side between the
@@ -166,8 +166,8 @@ export function pavement(t){
       // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
       const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
       const touch=width>3?patches(around(near(),null,...at,width)):away
-      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x565569:0xd9cdb6,false,width>3?across:walkway,touch)
-      if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xbfb9b4,false,walkway)
+      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?.074:.052,width>3?0x454b60:0xd9cdb6,false,width>3?across:walkway,touch)
+      if(width>=6)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,false,walkway)
     },
     finish(){
       if(!faces.length)return

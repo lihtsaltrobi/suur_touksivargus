@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {forecast,change,cloudPeriod,weatherPeriod} from '../public/weather.js'
-import {cityMinutes,daylightAt,sunWay,dayMs} from '../public/clock.js'
+import {cityMinutes,daylightAt,sunPower,sunWay,dayMs} from '../public/clock.js'
 
 // The sun's strength as main.js and weather.js put it together.
-const strength=seconds=>(.22+(.05+.95*daylightAt(cityMinutes(seconds*1000,0)))*2.48)*(1-.76*forecast(seconds).cloud)
+const strength=seconds=>sunPower(daylightAt(cityMinutes(seconds*1000,0)))*(1-.76*forecast(seconds).cloud)
 
 test('over a whole day the sunlight never changes by more than a fraction per frame',()=>{
   let worst=0
   for(let s=0,last=strength(0);s<dayMs/1000;s+=1/20){const now=strength(s);worst=Math.max(worst,Math.abs(now-last)*20);last=now}
-  // Full sun is 2.7. At most 5% of it per second, so under 0.1% per frame.
-  assert.ok(worst<.135,'per second '+worst)
+  // At most 5% of it per second, so under 0.1% per frame.
+  assert.ok(worst<sunPower(1)*.05,'per second '+worst)
 })
 test('clouds and rain have no jumps, also where one forecast follows another',()=>{
   for(let s=0,last=forecast(0);s<weatherPeriod+1;s+=1/60){

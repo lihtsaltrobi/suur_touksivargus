@@ -6,7 +6,7 @@ import {enclosed} from './physics.js'
 import {frameShoulder,measureRoom} from './shoulder.js'
 import {zoomed} from './aim.js'
 import {weather} from './weather.js'
-import {daylightAt,sunWay} from './clock.js'
+import {daylightAt,sunWay,sunPower} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow} from './weapons-play.js'
@@ -16,17 +16,17 @@ const {actors}=G
 
 let sky,sun,dome,updateWeather
 export function lights(){
-  sky=new T.HemisphereLight(0xfffaff,0xcac9ff,1.85)
+  sky=new T.HemisphereLight(0xc6deff,0xd7bfde,1.75)
   sun=new T.DirectionalLight(0xfff0cc,2.1)
   sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
   Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:160})
-  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.035
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;sun.shadow.radius=1.65
   scene.add(sky,sun,sun.target)
   const domeGeo=new T.SphereGeometry(680,32,36)
-  const tints=[],horizon=new T.Color(0xd0eeff),blue=new T.Color(0x219eff)
+  const tints=[],mist=new T.Color(0x7dc7ff),horizon=new T.Color(0xfff0d7),blue=new T.Color(0x0974e7)
   for(let i=0;i<domeGeo.attributes.position.count;i++){
     const y=domeGeo.attributes.position.getY(i)
-    horizon.clone().lerp(blue,T.MathUtils.smoothstep(y,-42,305)).toArray(tints,tints.length)
+    horizon.clone().lerp(mist,T.MathUtils.smoothstep(y,-62,65)).lerp(blue,T.MathUtils.smoothstep(y,0,290)).toArray(tints,tints.length)
   }
   domeGeo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
   dome=new T.Mesh(domeGeo,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false}))
@@ -38,9 +38,19 @@ export function lights(){
     // The pattern repeats every five cells (cloudPeriod in weather.js).
     const u=i%5,v=j%5,x=-2300+i*340+(u*37+v*13)%97,z=-1500+j*340+(u*11+v*29)%83,k=u+v*3
     // Above the tallest landmark, Oleviste at 124 m, so no tower pokes through a cloud.
-    for(let n=-2;n<=2;n++)orb(clouds,white,x+n*9,150+k%7*12-Math.abs(n)*3,z,26,20-Math.abs(n)*4,21)
+    const size=1+(k%4)*.35
+    for(let n=-2;n<=2;n++){
+      const high=n===0?13:n===1?6:n===-1?4:0
+      orb(clouds,white,x+n*13*size,164+k%7*12+high*size*.48,z+(n%2)*6,37*size,(9+high)*size,29*size)
+    }
   }
   batch(clouds)
+  // Clouds are beyond the street fog. Shade the facets, including at sunset.
+  for(const cloud of clouds.children){
+    cloud.castShadow=cloud.receiveShadow=false
+    cloud.material=cloud.material.clone();cloud.material.fog=false
+    cloud.material.emissive.set(0x354980)
+  }
   updateWeather=weather(scene,sky,sun,dome,clouds,sound.thunder)
   return sun
 }
@@ -49,7 +59,7 @@ let shoulder=.135
 // B943: the last passenger view, which the walking camera eases out of after the ride.
 const rode={on:false,yaw:0,d:0,h:0,e:0}
 export const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
-export const dayFog=new T.Color(0xceebf6),twilightFog=new T.Color(0xd69591)
+export const dayFog=new T.Color(0xafd9ff),twilightFog=new T.Color(0xd69591)
 export const twilightSun=new T.Color(0xffad74)
 // The ring around the crosshair shows how far a shot may stray. It closes while aiming.
 export const cross=document.querySelector('#cross')
@@ -67,11 +77,12 @@ export function view(minutes,dt){
   const day=w.game?1:daylightAt(minutes)
   const twilight=4*day*(1-day)
   const light=.05+.95*day
-  sky.intensity=.43+light*1.55;sun.intensity=.22+light*2.48
-  sun.color.set(0xfff0cc).lerp(twilightSun,twilight)
+  sky.intensity=.46+light*1.18;sun.intensity=sunPower(day)
+  sun.color.set(0xffdfb1).lerp(twilightSun,twilight)
   dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
   const eye=copter.at||p
   dome.position.set(eye.x,eye.y,eye.z)
+  scene.fog.near=w.game?58:14
   scene.fog.color.set(0x12244c).lerp(dayFog,light).lerp(twilightFog,twilight)
   const time=net.now(),seconds=Math.max(0,time-(net.epoch??time))/1000
   const sheltered=G.walls.some(b=>b.base&&b.base>p.y+1.6&&inside(b,p.x,p.z,0))

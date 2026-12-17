@@ -1,3 +1,4 @@
+import {grove} from './grove.js'
 import {box,cyl,orb,group,sign} from './art.js'
 import {waterbed} from './sea.js'
 import {post,slab} from './props-rules.js'
@@ -98,13 +99,7 @@ export function vergeDetails(t,sites,inside,distance,clearVerge){
     cells.add(cell);plants[kind].push([x,z])
   }
   const trees=thin(plants.tree,450),bushes=thin(plants.shrub,60)
-  trees.forEach(([x,z],i)=>{
-    const y=ground(x,z),h=3+Math.abs(x*1.7+z)%2
-    box(t.g,0x694437,x,y+h*.35,z,.29,h*.7,.29)
-    t.props?.push(post(x,z,.3,y+h+2))
-    orb(t.g,i%2?0x4d873a:0x619c48,x,y+h,z,3.4,3.75,3.4)
-    orb(t.g,0x86b54e,x-.32,y+h+.76,z,2.65,2.44,2.66)
-  })
+  grove(t.g,trees,ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
   for(const [x,z] of bushes){
     const y=ground(x,z)
     orb(t.g,0x53913e,x,y+.51,z,1.87,1.33,1.88)
