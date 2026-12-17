@@ -15,7 +15,7 @@ import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,s
 const {keys,actors}=G
 let b=null,bumped=0,isle=null,marina=null,overlay=null
 const wood=0xb88a5c,concrete=0xb9b4a8,steel=0x3d434b
-const water=(x,z)=>town.water(x,z)
+const water=(x,z)=>town.water(x,z)&&!town.hulls?.(x,z) // B1394: ships and jetties stop a boat
 
 // ---- Boat models: deck at y=0, hull below, nose at local -Z like the vehicles.
 function sail(g,pts,color){

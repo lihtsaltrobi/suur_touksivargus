@@ -61,6 +61,7 @@ import './props.js' // B936
 import './things.js' // B1384
 import './blows.js' // B1398
 import './trains.js' // B1391
+import './ships.js' // B1394
 import './pace.js' // B1385
 import './phone-play.js' // B938
 import './busride.js' // B975

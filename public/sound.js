@@ -108,6 +108,16 @@ export function horn(distance){
     osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.42)
   }
 }
+// B1394: a ferry blows one long low note as it leaves.
+export function foghorn(metres){
+  if(!live())return
+  const t=ctx.currentTime,loud=Math.max(0,1-metres/450)*.3,low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=420;low.connect(master)
+  for(const [hz,share] of [[87,1],[110,.7],[174,.35]]){
+    const gain=ctx.createGain(),osc=ctx.createOscillator()
+    osc.type='sawtooth';osc.frequency.value=hz;envelope(gain.gain,t,loud*share,3.4,.35)
+    osc.connect(gain);gain.connect(low);osc.start(t);osc.stop(t+3.5)
+  }
+}
 // B1325: what the player walks on; surface.js keeps it up to date.
 export const ground={kind:'asphalt'}
 function step(quick){
