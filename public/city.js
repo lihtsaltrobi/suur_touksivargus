@@ -502,6 +502,7 @@ function roads(t,heightAt,stolen,fallen,walls){
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               pet.userData.ground=heightAt(X,Z)+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+Math.PI
+              if(pet.userData.unseen)return // B1385
               if(time<friend.until&&pet.userData.pleased)pet.userData.pleased(time)
               else{pet.userData.calm?.();pet.userData.animate(clock*pace*6)}
             })
@@ -614,6 +615,7 @@ export function city(root,plugins){
     plane.computeVertexNormals()
     const ground=new T.Mesh(plane,snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'))
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
+    ground.renderOrder=1 // B1385: after the houses in front of it, so hidden ground costs nothing
     t.ground=ground.material
     paintGround(t)
     t.names=t.labels.filter(r=>r.length===4)

@@ -20,9 +20,10 @@ export function terrain(tile,x,z){
 // The height of a bridge deck at a point, or null off every bridge. A deck
 // runs level from one end of its OpenStreetMap way to the other, so a road
 // over a railway cutting or a river stays up where the ground model dips.
+const spans=new WeakMap()
+const bridges=ways=>{let list=spans.get(ways);if(!list)spans.set(ways,list=ways.filter(w=>w.bridge));return list}
 export function deck(tile,x,z){
-  for(const {line,width,bridge} of tile.ways){
-    if(!bridge)continue
+  for(const {line,width} of bridges(tile.ways)){
     const reach=width/2+.8
     for(let i=1;i<line.length;i++){
       const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
@@ -179,6 +180,7 @@ export function pavement(t){
       geo.setAttribute('reach',new T.Float32BufferAttribute(reach,2))
       geo.setIndex(faces);geo.computeVertexNormals()
       const m=new T.Mesh(geo,roadPaint)
+      m.renderOrder=.5 // B1385: after the houses in front of it, before the ground under it
       m.receiveShadow=m.userData.tileGeometry=true;t.g.add(m)
     }
   }

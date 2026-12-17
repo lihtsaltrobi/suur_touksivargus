@@ -4,6 +4,17 @@ import {inside} from './city.js'
 // the left third line of the frame. Capped so an ultrawide window stays close.
 export const frameShoulder=(fov,aspect)=>Math.min(.36,Math.tan(fov*Math.PI/360)*aspect/3)
 
+// B1385: the walls that reach within r metres of a point, by their outer box or circle.
+export function nearby(walls,x,z,r){
+  const out=[]
+  for(const b of walls){
+    if(b.line){if(x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r)out.push(b);continue}
+    const u=x-b.x,v=z-b.z,s=(b.w+b.d)/2+r
+    if(u*u+v*v<s*s)out.push(b)
+  }
+  return out
+}
+
 // How far the camera can move to the right of the character before meeting a wall.
 export function measureRoom(p,yaw,reach,height,walls){
   const x=Math.cos(yaw),z=-Math.sin(yaw)

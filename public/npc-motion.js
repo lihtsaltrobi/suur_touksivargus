@@ -17,7 +17,8 @@ export function stepNpc(actor,time,offset=0){
     const cycle=1.04+.34*speed
     gait.phase=(gait.phase+2*Math.PI*speed*dt/cycle)%(2*Math.PI)
   }
-  poseNpc(actor.userData.joints,gait.phase,gait.speed,time)
+  // B1385: nobody sees the limbs of a walker behind the camera or in the fog (unseen.js); its step goes on.
+  if(!actor.userData.unseen)poseNpc(actor.userData.joints,gait.phase,gait.speed,time)
 }
 
 export function poseNpc({body,legs,shins,arms,forearms},phase,speed,time){

@@ -9,7 +9,13 @@ export {parties,partyOf} from './parody-names.js'
 // Other clients draw the caption: no control or format characters, spaces collapsed, 60 code points.
 export const caption=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,' ').replace(/\s+/g,' ').trim()].slice(0,photo.caption).join('').trim():''
 // The photo of the day follows the calendar in Tallinn.
-export const dayOf=now=>new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Tallinn'})
+// Asked in every frame (canvass.js), so the answer is kept for the minute.
+let asked=NaN,answer=''
+export const dayOf=now=>{
+  const minute=Math.floor(now/60000)
+  if(minute!==asked){answer=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Europe/Tallinn'});asked=minute}
+  return answer
+}
 // Most liked photo taken today; a tie goes to the earlier one. Needs at least one like.
 export function photoOfDay(list,today){
   let best=null

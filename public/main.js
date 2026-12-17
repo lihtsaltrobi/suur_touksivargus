@@ -39,6 +39,7 @@ import {receiveContact} from './movement.js'
 import {dismount,travel} from './rides.js'
 import {damage} from './wounds.js'
 import {pixels} from './quality.js'
+import {show,counts} from './unseen.js'
 
 const canvas=document.querySelector('#game')
 // B1383: when the browser takes the 3D graphics away (its GPU memory ran out or the GPU process crashed),
@@ -173,8 +174,8 @@ function loop(now){
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now))renderer.render(scene,camera) // B879: hit-stop keeps the last frame
+  if(!(G.stop>now))show(()=>renderer.render(scene,camera)) // B879: hit-stop keeps the last frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }
-if(location.search==='?test')window.test={w,copter,town,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,witness,cover,walls:()=>G.walls,...testObject()}
+if(location.search==='?test')window.test={unseen:counts,w,copter,town,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,witness,cover,walls:()=>G.walls,...testObject()}
 requestAnimationFrame(loop)

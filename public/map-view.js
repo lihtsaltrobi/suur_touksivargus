@@ -117,6 +117,13 @@ export function mapView(w,city,plugins,toast){
     c.textAlign='start'
   }
   const heading=travelHeading(),north=$('mapButton').querySelector('span')
+  // Whether a street's outer box comes within r metres of a point.
+  const boxes=new WeakMap()
+  const within=(line,x,z,r)=>{
+    let b=boxes.get(line)
+    if(!b){const xs=line.map(q=>q[0]),zs=line.map(q=>q[1]);boxes.set(line,b=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)])}
+    return x>b[0]-r&&x<b[1]+r&&z>b[2]-r&&z<b[3]+r
+  }
   function draw(canvas,large){
     const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:w.trip?.scale||2.55
     const base=center(),x=base.x+(large?dx:0),z=base.z+(large?dz:0)
@@ -136,7 +143,9 @@ export function mapView(w,city,plugins,toast){
     c.fillStyle='#729a76';c.fillRect(0,0,W,H)
     c.save();c.translate(W/2,H/2);c.rotate(angle);c.scale(scale,scale);c.translate(-x,-z)
     if(large?scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200:scale<.7)background(c,x,z,W/scale,H/scale,large?photos:small)
-    for(const t of city.tiles.values()){
+    // B1385: only what reaches into this map. The minimap shows about 90 m of the nine tiles of 300 m.
+    const showsTo=Math.hypot(W,H)/2/scale+10,shown=[...city.tiles.values()].filter(t=>Math.abs(t.x-x)<210+showsTo&&Math.abs(t.z-z)<210+showsTo)
+    for(const t of shown){
       if(t.img){
         c.save();c.translate(t.x,t.z);c.scale(1,-1);c.drawImage(t.img,-150,-150,300,300);c.restore()
       }else{
@@ -152,18 +161,19 @@ export function mapView(w,city,plugins,toast){
       }
     }
     c.fillStyle='#267b99'
-    for(const t of city.tiles.values())for(const [a,b,u,v] of t.sea)c.fillRect(t.x+a,u,b-a+.15,v-u+.15)
-    for(const t of city.tiles.values())for(const poly of t.ponds){
+    for(const t of shown)for(const [a,b,u,v] of t.sea)c.fillRect(t.x+a,u,b-a+.15,v-u+.15)
+    for(const t of shown)for(const poly of t.ponds){
       c.fillStyle=frozen(poly)?'#d3ebf5':'#267b99';c.beginPath()
       for(const r of poly){c.moveTo(r[0],r[1]);for(let i=2;i<r.length;i+=2)c.lineTo(r[i],r[i+1]);c.closePath()}
       c.fill('evenodd')
     }
-    for(const t of city.tiles.values())for(const way of t.ways){
+    for(const t of shown)for(const way of t.ways){
+      if(!within(way.line,x,z,showsTo+way.width))continue
       c.beginPath();for(const [a,b] of way.line)c.lineTo(a,b)
       c.strokeStyle=t.img?'#fff7':'#435766';c.lineWidth=way.width+2;c.stroke()
       if(!t.img){c.strokeStyle='#c8c8bc';c.lineWidth=way.width;c.stroke()}
     }
-    for(const t of city.tiles.values()){
+    for(const t of shown){
       if(!t.rails.length)continue
       c.save()
       c.beginPath();c.rect(t.x-150,t.z-150,300,300);c.clip()
@@ -262,8 +272,8 @@ export function mapView(w,city,plugins,toast){
     }
     c.font='800 15px DM';c.lineWidth=4;c.strokeStyle='#152033';c.fillStyle='#fff'
     for(const [name,cx,cy] of named){c.strokeText(name,cx+size+5,cy+5);c.fillText(name,cx+size+5,cy+5)}
-    for(const t of city.tiles.values())for(const school of t.schools)dot(school.x,school.z,'#8bdcfb',large?'Kool':'',large?7:9)
-    for(const t of city.tiles.values())for(const d of t.doors||[]){
+    for(const t of shown)for(const school of t.schools)dot(school.x,school.z,'#8bdcfb',large?'Kool':'',large?7:9)
+    for(const t of shown)for(const d of t.doors||[]){
       if(large||Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
     }
     w.trip?.badges(c,X,Y,large,x,z)

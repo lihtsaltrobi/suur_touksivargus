@@ -16,6 +16,8 @@ import * as music from './music.js'
 import {mapView} from './map-view.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
+// A live list: asking whether a window is open happens many times a frame.
+const dialogs=document.getElementsByTagName('dialog')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
 let timer,knockoutTimer
 export function knockout(name){
@@ -125,7 +127,7 @@ export function hud(w,city,plugins){
     }
   }
   return {key(k){if(k==='KeyM')view.open();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
-    get modal(){return !!document.querySelector('dialog[open]')},
+    get modal(){for(const d of dialogs)if(d.open)return true;return false},
     school(success){
       const tasks=[
         ['Mis on Eesti pealinn?',['Tartu','Tallinn','Narva'],1],

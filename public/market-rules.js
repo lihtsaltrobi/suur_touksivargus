@@ -2,7 +2,14 @@
 // the stalls stand, what they sell and what happens to someone who does not pay.
 
 // Open from 20 November to 7 January, by the date in Estonia.
+// The calendar is slow to ask and this is asked in every frame, so once a minute is enough.
+let asked=NaN,answer=false
 export function open(now){
+  const minute=Math.floor(now/60000)
+  if(minute!==asked){asked=minute;answer=season(now)}
+  return answer
+}
+function season(now){
   const [month,day]=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Tallinn',month:'numeric',day:'numeric'})
     .formatToParts(now).filter(q=>q.type!=='literal').reduce((o,q)=>(o[q.type==='month'?0:1]=+q.value,o),[])
   return month===12||month===11&&day>=20||month===1&&day<=7

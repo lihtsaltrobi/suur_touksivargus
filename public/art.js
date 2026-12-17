@@ -2,6 +2,7 @@ import {dyes,hats,jewelFor,kits,brawn,fitOf,shades} from './appearance.js'
 import * as T from './vendor/three.module.min.js'
 import {wheelSpots} from './tyres.js'
 import {closed} from './eyes-rules.js'
+import {weld} from './weld.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -71,15 +72,6 @@ export function tree(g,x,y,z,s=1){
 }
 export const colors=[yellow,0xff5469,0x13d09e,0x4988ff]
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
-function edge(o){
-  const skin=new T.Mesh(o.geometry,outline)
-  const bounds=o.geometry.boundingBox,center=new T.Vector3(),size=new T.Vector3(1,1,1)
-  if(bounds){bounds.getSize(size);bounds.getCenter(center)}
-  const delta=new T.Vector3(.012,.012,.012).divide(size).divide(o.scale)
-  skin.position.copy(center).multiply(delta).negate()
-  skin.scale.add(delta)
-  o.add(skin)
-}
 // Each ring gives height, width, depth and optional forward offset in metres.
 // Cache the silhouettes. Animated joints keep their own transforms.
 const shapes=new Map()
@@ -400,9 +392,9 @@ export function person(g,look=0,profile={}){
     for(const z of [-.1,.1])box(tote,0x5a3a2a,.06,.3,z,.03,.32,.04).rotation.z=-.35
   }
   o.userData.outline=()=>{
-    const parts=[]
-    o.traverse(m=>{if(m.isMesh&&m.scale.y>.12)parts.push(m)})
-    parts.forEach(edge)
+    // B1385: one mesh and one outline for each limb; the eyes, the lids and the next limb move on their own.
+    const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids])
+    weld(JSON.stringify([look,profile]),[body,...arms,...forearms,...legs,...shins,...skirt?[skirt]:[]],loose,outline)
   }
   o.userData.joints={body,legs,shins,arms,forearms}
   const seed=Math.random()*97

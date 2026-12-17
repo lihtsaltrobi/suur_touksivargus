@@ -3,7 +3,7 @@ import {T,orb,group,batch,white} from './art.js'
 import {inside,solid} from './city.js'
 import {ceiling} from './office-rules.js'
 import {enclosed} from './physics.js'
-import {frameShoulder,measureRoom} from './shoulder.js'
+import {frameShoulder,measureRoom,nearby} from './shoulder.js'
 import {zoomed} from './aim.js'
 import {weather} from './weather.js'
 import {covered} from './shelter-rules.js'
@@ -31,7 +31,9 @@ export function lights(){
   }
   domeGeo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
   dome=new T.Mesh(domeGeo,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false}))
-  dome.renderOrder=-1;scene.add(dome)
+  // B1385: the sky is drawn last and at the very back, so only where nothing else stands.
+  dome.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=gl_Position.w;')}
+  dome.renderOrder=2;scene.add(dome)
   // Clouds stand still over the whole playable area and drift with the wind,
   // so moving players pass under them instead of carrying them along.
   const clouds=group(scene)
@@ -113,10 +115,12 @@ export function view(minutes,dt){
   // A wall on the right holds the camera in at once. It eases back out.
   const full=G.passenger||enclosed(kind)?0:kind?.135:frameShoulder(camera.fov,camera.aspect)
   shoulder+=(full-shoulder)*(1-Math.exp(-dt*6))
-  shoulder=Math.min(shoulder,measureRoom(p,yaw,shoulder*d,height,G.walls)/d)
+  // B1385: only the walls the camera could meet on its way out, not every house in nine tiles at each step.
+  const close=nearby(G.walls,p.x,p.z,d*1.1+.5)
+  shoulder=Math.min(shoulder,measureRoom(p,yaw,shoulder*d,height,close)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   for(let u=.25;u<d;u+=.16){
-    if(G.walls.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16)&&roof(b,p.x+vx*u,p.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
+    if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,p.x+vx*u,p.z+vz*u,.16)&&roof(b,p.x+vx*u,p.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
   }
   let y=Math.max(p.y+.44,height+d*Math.tan(G.pitch))
   // A passenger looking up from a hillside street keeps the camera above the ground.
