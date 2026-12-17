@@ -17,6 +17,7 @@ import {T,group,box,cyl,orb,spire,vehicle,octavia,tree,sign,ink,white,mint,yello
 import {wardrobe,gait} from './crowd.js'
 import {monument} from './dish.js'
 import {market} from './market.js'
+import {storefronts} from './shop-art.js'
 import {hermann} from './flag.js'
 import {arch} from './run.js'
 import {grocery,kitchen} from './errand.js'
@@ -553,6 +554,7 @@ export function city(root,plugins){
     balta(t)
     pistes(t,solid)
     t.blocks?.forEach(b=>footprint(t,b))
+    storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.
     for(const f of t.fuel)if(Math.round(f[0]/300)*300===t.x&&Math.round(f[1]/300)*300===t.z&&!t.solids.some(b=>inside(b,f[0],f[1],2)))fuelStation(t,f,solid,burned,clock)
     roads(t,heightAt,stolen,fallen);t.faces.finish(t.g);delete t.faces;batch(t.g)

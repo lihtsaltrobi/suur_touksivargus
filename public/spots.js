@@ -15,6 +15,7 @@ import {areas} from './ski.js'
 import {arms,jaam,outside} from './plugins/tunnel/rules.js'
 import {memorials} from './cemetery-rules.js'
 import {jetty} from './fish-rules.js'
+import {shops} from './shop-rules.js'
 
 // [badge, colour, name of the kind]
 export const kinds={
@@ -31,6 +32,7 @@ export function spots(plugins,now=Date.now()){
     {kind:'shop',name:'Relvapood',x:armory.x,z:armory.z,always:true},
     {kind:'shop',name:'Juuksur 62',x:barber.x,z:barber.z},
     {kind:'shop',name:'Turbo 62',x:workshop.x,z:workshop.z},
+    ...shops.map(s=>({kind:'shop',name:s.name+' · '+s.kind,x:s.x,z:s.z})), // B909
     ...marketOpen(now)?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
     {kind:'sight',name:'Legendaarne seapraad',x:statue.x,z:statue.z,always:true},
     {kind:'game',name:'Kopteriplats',x:helipad.x,z:helipad.z,always:true},

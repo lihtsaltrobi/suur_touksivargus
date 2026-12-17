@@ -1,0 +1,95 @@
+// B909: the storefronts of the three made-up businesses (shop-rules.js), drawn by the
+// tile that holds them, and their small rooms. Local +z of a front points to the street.
+import {group,box,orb,cyl,sign,ink,white} from './art.js'
+import {owns} from './venues.js'
+import {frontageFor} from './places.js'
+import {shops} from './shop-rules.js'
+
+// Where each front stands now ({x,y,z,a}), for the prompts in shops.js.
+export const fronts={}
+// Stripes tilted out from the wall over the door, in the shop's two colours.
+function awning(g,s,wide,y){
+  const a=group(g,0,y,-.55);a.rotation.x=.42
+  const n=Math.round(wide/.45)
+  for(let i=0;i<n;i++)box(a,s.stripes[i%2],-wide/2+(i+.5)*wide/n,0,0,wide/n,.06,1.3)
+  for(let i=0;i<n;i++)orb(a,s.stripes[i%2],-wide/2+(i+.5)*wide/n,-.02,.66,wide/n*.98,.16,.12)
+}
+// A shopfront on a wall: coloured panel, two windows, the door, the name board and the awning.
+function front(g,s){
+  box(g,s.wall,0,1.7,-1.08,5.4,3.4,.12)
+  box(g,s.trim,0,.15,-1,5.5,.3,.12)
+  for(const x of [-1.65,1.65]){box(g,s.trim,x,1.45,-1.01,1.7,1.7,.06);box(g,0x9fd3e6,x,1.45,-.97,1.5,1.5,.04)}
+  box(g,s.trim,0,1.15,-1.01,1.2,2.3,.06);box(g,0x3a2a20,0,1.12,-.97,1,2.16,.04);orb(g,0xffd57a,.34,1.1,-.93,.12,.12,.12)
+  sign(g,s.name.toUpperCase(),0,3.05,-.95,4.9,.66,s.bg,s.fg)
+  awning(g,s,5.2,2.45)
+}
+// The burger on Purksikunn's roof, the duck on Pardiburger's, an apple crate by Kribu-Krabu's door.
+function mark(g,s,top){
+  if(s.id==='purks'){
+    const b=group(g,0,top+.2,-1.6)
+    cyl(b,0xd99a3e,0,.15,0,1.5,.3,1.5);cyl(b,0x5a2e1a,0,.38,0,1.55,.2,1.55);cyl(b,0x6fbf3a,0,.5,0,1.62,.06,1.62)
+    orb(b,0xe0a24a,0,.62,0,1.55,.7,1.55);for(let i=0;i<7;i++)orb(b,0xfff2cc,Math.cos(i)*.45,.92,Math.sin(i*2)*.4,.07,.04,.05)
+  }else if(s.id==='part'){
+    const d=group(g,0,top,-.2)
+    orb(d,0xffd21f,0,.5,0,1.1,.8,1.4);orb(d,0xffd21f,0,1.05,.4,.66,.66,.66);orb(d,0xff8a1f,0,1,.8,.3,.12,.36)
+    for(const x of [-.17,.17])orb(d,ink,x,1.15,.68,.1,.1,.06)
+  }else{
+    const c=group(g,1.95,0,-.35)
+    box(c,0x9a6a3c,0,.35,0,.9,.5,.6);for(let i=0;i<6;i++)orb(c,i%2?0xc8312a:0x8cc63f,-.28+(i%3)*.28,.66,i<3?-.12:.12,.24,.24,.24)
+    sign(c,'ÕUNAD €3',0,.36,.31,.86,.24,'#ffffff','#1f5a4e')
+  }
+}
+// solid(x,z,w,d,h,a) and inside(b,x,z,r) from city.js; pushes into t.solids only for what the shop builds itself.
+export function storefronts(t,solid,inside){
+  for(const s of shops){
+    if(!owns(t.x,t.z,s.x,s.z))continue
+    // A mapped building at the address gets the front on its nearest outer wall.
+    const door=frontageFor(s,t.solids.filter(b=>b.line),inside)
+    let {x,z,a}=door||{x:s.x,z:s.z,a:s.a}
+    const y=t.height(x,z),g=group(t.g,x,y,z,a)
+    g.name=s.name
+    t.keep.push([x,z,4])
+    let top=3.5
+    if(!door){
+      const kiosk=s.id==='part',wide=kiosk?3.4:6,deep=kiosk?2.6:5,h=kiosk?2.8:3.6
+      // A pavilion of its own behind the front, with a flat roof.
+      box(g,s.wall,0,h/2,-1.1-deep/2,wide,h,deep);box(g,s.trim,0,h+.1,-1.1-deep/2,wide+.3,.2,deep+.3)
+      const cos=Math.cos(a),sin=Math.sin(a),v=-1.1-deep/2
+      t.solids.push(solid(x+v*sin,z+v*cos,wide,deep,y+h+.2,a))
+      top=h+.2
+    }
+    if(s.id==='part'){
+      // The kiosk serves through a hatch: counter, hatch window, menu board, no door.
+      box(g,s.wall,0,1.4,-1.08,3.4,2.8,.12);box(g,0x9fd3e6,0,1.55,-1.02,2.2,.9,.04)
+      box(g,s.trim,0,.98,-.85,3,.1,.5);sign(g,s.name.toUpperCase(),0,2.45,-.98,3.2,.52,s.bg,s.fg)
+      sign(g,'BURGER €8 · FRIIKAD €3 · JÄÄTIS €2',0,.55,-1,2.9,.3,'#ffffff','#2b6fb3')
+      awning(g,s,3.4,2.05)
+      for(const x of [-2.4,2.4]){cyl(g,0x6b4a2c,x,.38,.3,.7,.04,.7);cyl(g,0x6b4a2c,x,.2,.3,.08,.38,.08);cyl(g,s.stripes[0],x,1.4,.3,.05,2,.05);orb(g,s.stripes[1],x,2.35,.3,1.4,.35,1.4)}
+    }else front(g,s)
+    mark(g,s,top)
+    fronts[s.id]={x,y,z,a,building:!!door}
+  }
+}
+// The shop's own room: walls in its colours, the counter at -z, shelves or tables, and the menu board.
+export function room(w,s){
+  const g=w.root,c=s.wall
+  box(g,0xd9cbb3,0,-.12,0,11,.24,11)
+  for(const d of [-1,1]){w.wall(5.3*d,0,.4,11,4,d<0?c:0xf4efe4);w.wall(0,5.3*d,11,.4,4,d<0?c:0xf4efe4)}
+  box(g,c,0,4.05,0,11,.1,11)
+  sign(g,s.name.toUpperCase(),0,3.3,-5.05,6,.8,s.bg,s.fg)
+  sign(g,'TÄNAVALE · X',0,2.6,5.05,2.6,.46,'#12565a').rotation.y=Math.PI
+  // The counter with its till; buying is in front of it.
+  w.wall(0,-3.6,4.4,1,1.05,s.trim);box(g,ink,1.4,1.3,-3.6,.5,.4,.4);sign(g,'KASSA',0,.6,-3.09,1.3,.34,s.bg,s.fg)
+  sign(g,s.menu.slice(0,4).map(i=>i.name+' €'+i.price).join(' · '),0,2.4,-5.05,8.6,.42,'#ffffff',s.bg)
+  if(s.id==='kribu'){
+    for(const x of [-3.6,3.6])for(const z of [-1,1.8]){
+      w.wall(x,z,1.9,.8,1.8,0x8a6a48)
+      for(let i=0;i<4;i++)for(const y of [.7,1.4])box(g,[0xc8312a,0xf3e6c4,0x2f7d6d,0xffcc2e][(i+(y>1?1:0))%4],x-.66+i*.44,y,z,.3,.4,.5)
+    }
+  }else{
+    for(const x of [-3,3])for(const z of [0,2.6]){
+      w.wall(x,z,1.4,1,.75,0x6b4a2c);for(const d of [-1,1])w.wall(x+d*1.1,z,.45,.45,.45,s.trim)
+      cyl(g,white,x,.78,z,.4,.03,.4)
+    }
+  }
+}

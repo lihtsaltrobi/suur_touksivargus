@@ -17,6 +17,7 @@ import {fuelBlast} from './weapons-play.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend} from './police-play.js'
 import {releaseMouse} from './input.js'
 import {workshop} from './jobs.js'
+import {cars} from './parody-names.js'
 const {parked,blocks,chases,reactions}=G
 
 let held=''
@@ -244,7 +245,8 @@ onPrompt(180,()=>{
     if(stats.money<15)return toast('Need €15')
     net.change({['ride:'+v.id]:{...v,wear:0,tyres:0}},()=>{stats.money-=15})
   })
-  if(v)return ask('E',vehicles[v.type].label,()=>{
+  // B909: made-up makes (parody-names.js), Bolt stays Bolt.
+  if(v)return ask('E',vehicles[v.type].label+(cars[v.type]?' · '+cars[v.type]:''),()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi})

@@ -2,6 +2,7 @@
 // browser, the server and the tests. Money is whole euros; a fee only removes
 // money, so a deposit or a withdrawal can never raise cash + account.
 import {project} from './projection.js'
+import {banks as names} from './parody-names.js'
 
 // Fictional banks with terms to compare. fee: % of a deposit; out: flat € + % of a
 // withdrawal (paid from the account on top); rate: % interest per real hour on the
@@ -9,9 +10,9 @@ import {project} from './projection.js'
 // the bank keeps when the account moves to another bank.
 const at=(lon,lat)=>{const [x,z]=project([lon,lat]);return {x,z}}
 export const banks=[
-  {id:'kalev',name:'Kalevipoja Pank',where:'Vabaduse väljak',color:'#2f6fd0',fee:0,out:[5,0],rate:.5,limit:5000,move:3,...at(24.7437,59.4338)},
-  {id:'toomas',name:'Vana Toomase Hoius',where:'Raekoja plats',color:'#b0412e',fee:1,out:[0,0],rate:.25,limit:1e9,move:1,...at(24.7452,59.4373)},
-  {id:'veski',name:'Tuuleveski Krediit',where:'Telliskivi',color:'#2a9a6a',fee:2,out:[0,1],rate:2,limit:1000,move:5,...at(24.7283,59.4399)},
+  {id:'kalev',name:names.kalev,where:'Vabaduse väljak',color:'#2f6fd0',fee:0,out:[5,0],rate:.5,limit:5000,move:3,...at(24.7437,59.4338)},
+  {id:'toomas',name:names.toomas,where:'Raekoja plats',color:'#b0412e',fee:1,out:[0,0],rate:.25,limit:1e9,move:1,...at(24.7452,59.4373)},
+  {id:'veski',name:names.veski,where:'Telliskivi',color:'#2a9a6a',fee:2,out:[0,1],rate:2,limit:1000,move:5,...at(24.7283,59.4399)},
 ]
 export const cap=10000,most=1e9,lag=24 // interest stops counting after a day away
 export const bankOf=id=>banks.find(b=>b.id===id)
