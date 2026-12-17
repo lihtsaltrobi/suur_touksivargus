@@ -1,3 +1,4 @@
+import {previewTiles} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {bay,ponds,tide,inWater,waterbed} from './sea.js'
@@ -764,13 +765,14 @@ export function city(root,plugins,warm=()=>()=>true){
       building.ms+=performance.now()-start
     }catch(e){console.warn('tile',e);drop()}
   }
+  const preview=previewTiles()
   function load(i,j){
     const key=[i,j].join(','),x=i*300,z=j*300
     const t={x,z,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y){
       return footing(t,X,Z,y)
     }}
     tiles.set(key,t)
-    streamTile(t,i,j,oldTile(i,j),paintGround)
+    streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))
   }
   function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
   // Traffic cars taken by a player, by id, so they stay gone across tile rebuilds.
@@ -826,6 +828,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
         if(!current((u+i)*300,(v+j)*300))load(u+i,v+j)
       }
+      preview.follow(x,z,performance.now())
       // Coalesce responses and work on one tile at a time, nearest first.
       // Evicted tiles have already left the map, so stale work is never run.
       construct(x,z)

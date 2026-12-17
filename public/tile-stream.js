@@ -1,6 +1,6 @@
 // B1353: each visit owns its requests, timers and decoded image. Leaving
 // cancels the visit even if the same coordinates are loaded again immediately.
-export function streamTile(t,i,j,oldTown,paint){
+export function streamTile(t,i,j,oldTown,paint,preview){
   const {signal}=t.controller
   const settle=()=>{
     clearTimeout(timeout)
@@ -9,9 +9,14 @@ export function streamTile(t,i,j,oldTown,paint){
   async function request(layer){
     if(signal.aborted)return
     try{
-      const r=await fetch('/'+layer+'/'+i+'/'+j,{signal})
-      if(!r.ok||signal.aborted)return
-      const d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
+      let d
+      if(preview?.[layer])d=await preview[layer]
+      if(d===null)return
+      if(d===undefined&&!signal.aborted){
+        const r=await fetch('/'+layer+'/'+i+'/'+j,{signal})
+        if(!r.ok||signal.aborted)return
+        d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
+      }
       // Aborting a fetch cannot stop an image decode already in progress.
       if(signal.aborted){if(layer==='photo')d.close();return}
       if(layer==='photo'){t.img=d;if(!t.dirty)paint(t);return}
@@ -28,14 +33,16 @@ export function streamTile(t,i,j,oldTown,paint){
   // Start every local tile before the slower layers. Give elevation up to
   // 1.5 s so the first view does not jump from a flat ground to the hillside.
   const timeout=setTimeout(settle,1500)
-  queueMicrotask(()=>request('tile'))
+  queueMicrotask(()=>{request('tile');if(preview)request('terrain')})
   const details=setTimeout(()=>{
-    request('terrain');request('photo');request('streets')
+    if(!preview)request('terrain')
+    request('photo');request('streets')
     if(oldTown)request('oldtown')
   },60)
   const houses=setTimeout(()=>request('houses'),350)
   signal.addEventListener('abort',()=>{
     clearTimeout(timeout);clearTimeout(details);clearTimeout(houses)
+    preview?.controller.abort()
     t.img?.close()
   },{once:true})
 }
