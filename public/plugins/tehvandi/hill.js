@@ -14,6 +14,39 @@ export function entrance(t,x,z){
   for(const s of [-1,1])sign(g,'TEHVANDI    K90',0,3.9,s*.14,5.7,.85,'#0469b0','#ffffff').rotation.y=s<0?Math.PI:0
   t.keep.push([x,z,5])
 }
+function stadium(g){
+  // Spectators stand beyond the rails. Keep the centre clear all the way through the run-out.
+  for(const side of [-1,1]){
+    for(const s of [102,122,142]){
+      const pole=group(g,15*side,hill(s),-s,-side*1.22)
+      cyl(pole,ink,0,6,0,.29,12.5,.29)
+      box(pole,ink,0,12,0,4.21,2.06,.24)
+      for(let i=-1;i<=1;i++)for(const d of [-1,1])box(pole,0xfff6bf,1.329*i,12+d*.473,.136,1.19,.802,.092)
+    }
+    for(let i=0;i<22;i++){
+      const s=110+i*1.41,y=hill(s-.74)
+      for(let j=0;j<4;j++){
+        const x=side*(15.9+j*1.15),h=y+.64+j*.611
+        box(g,j%2?blue:ink,x,h-1.715,-s,1.154,3.43,1.417)
+        box(g,ice,x,h,-s,1.157,.112,1.417)
+        if((i*3+j)%7===0)continue
+        const person=group(g,x,h,-s,side*1.57)
+        const color=[red,blue,0xebae24,0x249173,ink][(i+j*3)%5]
+        box(person,color,0,.76,0,.554,1.352,.428)
+        orb(person,0xffbd91,0,1.575,0,.464,.513,.47)
+        cyl(person,i%2?white:red,0,1.794,0,.492,.222,.492)
+        for(const d of [-1,1])box(person,color,d*.39,1.215+(i%3)*.131,0,.143,.739,.166).rotation.z=-d*.36
+      }
+    }
+    for(let i=0;i<9;i++){
+      const s=-61+i*7
+      cyl(g,ink,side*3.47,ramp(s)+1.62,-s,.104,3.35,.104)
+      box(g,i%2?red:blue,side*4.28,ramp(s)+2.71,-s,1.64,.844,.062)
+    }
+  }
+  box(g,ink,0,8,-144,22,2.03,.489)
+  sign(g,'TEHVANDI    K90',0,8,-143.74,16.21,1.94,'#202838')
+}
 export function build(root){
   const g=group(root)
   const strip=(fn,s,len,x,h,w,d,c)=>{
@@ -55,10 +88,12 @@ export function build(root){
   strip(ramp,-3.6,3,0,.1,6.6,.04,0x10c78a)
   box(g,ink,0,ramp(-62)+.15,65,8,2,4)
   box(g,red,0,61.4,0,7.1,1,.08)
+  stadium(g)
   // Trees stand beyond the safety fences, on the same longitudinal profile.
   for(let i=0;i<220;i++){
     const s=175*Math.sin(i*37.54)**2-6,d=i%2?1:-1
     const x=d*(15+24*Math.sin(i*7.9)**2),y=hill(s),k=.75+.55*Math.cos(i*13.4)**2
+    if(s>96&&s<148&&Math.abs(x)<24)continue
     cyl(g,0x704433,x,y+1,-s,.46,4,.46)
     for(let n=0;n<3;n++){
       const w=(6-n*1.36)*k

@@ -257,10 +257,46 @@ function hearth(g,base){
   return flames
 }
 
+function lantern(g,x,y,z){
+  const l=group(g,x,y,z)
+  cyl(l,0xffcf5a,0,0,0,.235,.312,.235)
+  for(const s of sides){
+    cyl(l,ink,0,s*.175,0,.3,.065,.3)
+    box(l,ink,s*.132,0,0,.018,.411,.026)
+  }
+  spire(l,ink,0,.248,0,.328,.13,.328)
+  cyl(l,ink,0,.377,0,.025,.18,.025)
+}
+function fieldKitchen(base,y,solids){
+  const x=1,z=-7.65,a=-.14,h=y(x,z),g=group(base,x,h,z,a)
+  // Two slopes of the flysheet, supported above the table and bench.
+  for(const d of sides){
+    box(g,d===1?0x597459:0x465f44,d*1.36,2.966,0,2.854,.073,4.14).rotation.z=-d*.277
+    for(const s of sides){
+      cyl(g,bark,d*2.612,.951,s*1.915,.125,3.346,.125)
+      box(g,cedar,d*2.612,2.53,s*1.915,.15,.227,.162)
+      box(g,bark,d*1.029,.401,s*.344,.105,.847,.105)
+    }
+    lantern(g,2.262*d,2.221,1.836)
+    box(g,ink,2.266*d,2.66,1.85,.813,.07,.07)
+    const cup=group(g,.755*d,.855,.26)
+    cyl(cup,0xa53827,0,.113,0,.183,.22,.183)
+    cyl(cup,0x542a24,0,.226,0,.157,.01,.157)
+    box(cup,0xa53827,.108,.103,0,.087,.102,.049)
+    box(g,d===1?0x79613b:0x765030,1.484*d,.285,-1.23,.687,.57,.642)
+    for(const f of sides)box(g,ink,1.484*d+f*.23,.293,-1.23,.065,.601,.681)
+  }
+  for(let i=0;i<5;i++)box(g,cedar,0,.809,(i-2)*.211,2.815,.099,.201)
+  cyl(g,ink,.367,1.172,-.205,.206,.641,.206)
+  cyl(g,white,.367,1.465,-.205,.214,.102,.214)
+  cyl(g,white,-.202,.902,.066,.619,.061,.619)
+  for(let j=0;j<3;j++)orb(g,0xd78f34,-.24+.096*j,.976,.061,.17,.138,.341)
+  solids.push(slab(K.camp.x+x,K.camp.z+z,2.8,1.08,h+.86,a))
+}
 function canvasTent(g){
   box(g,0x283839,0,.14,0,3.8,.12,4.6)
   for(const s of sides){
-    box(g,0xd97525,s*.97,1.3,0,.1,3,4.74).rotation.z=s*.7
+    box(g,0x426053,s*.97,1.3,0,.1,3,4.74).rotation.z=s*.7
     for(const z of [-2.32,0,2.32])box(g,white,s*.99,1.34,z,.15,3.15,.09).rotation.z=s*.7
     for(const z of sides){
       box(g,bark,s*2.85,.27,z*2,.1,.48,.1)
@@ -268,13 +304,18 @@ function canvasTent(g){
     }
     for(let i=0;i<14;i++){
       const width=(14-i)*.134
-      box(g,s>0?0x2a3432:0xb34a25,0,.27+i*.16,s*2.25,width*2,.17,.07)
-      if(s>0)for(const d of sides)box(g,amber,d*width*.75,.27+i*.16,2.31,width*.52,.17,.06)
+      if(s<0)box(g,0x7d8e5c,0,.27+i*.16,s*2.25,width*2,.17,.07)
+      if(s>0)for(const d of sides)box(g,0x819567,d*width*.75,.27+i*.16,2.31,width*.52,.17,.06)
     }
   }
   cyl(g,cedar,0,2.47,0,.13,5.25,.13).rotation.x=Math.PI/2
   box(g,0x337365,.3,.28,1.05,1.1,.18,2.2)
   orb(g,white,.3,.5,.5,.97,.32,.6)
+  for(let i=0;i<5;i++)box(g,i%2?0xa7502c:amber,.3,.381,1.03+i*.217,1.142,.052,.218)
+  lantern(g,0,1.981,2.313)
+  // The tent light follows the mission's tent visibility.
+  const light=new T.PointLight(0xffb345,4.5,3.9)
+  light.position.set(0,1.35,1.42);g.add(light)
   batch(g)
 }
 
@@ -299,11 +340,17 @@ export function buildCamp(root,parts,height,snow){
   coneTent(base,y,-3,11.5,yaw(3,-11.5),0x3f7a4a)
   aTent(base,y,11.5,3,Math.atan2(-11.5,-3))
   for(const [x,z,w,d] of [[-3,11.5,3.2,3.2],[11.5,3,2.2,3.6]])solids.push(slab(K.camp.x+x,K.camp.z+z,w,d,y(x,z)+2))
+  fieldKitchen(base,y,solids)
   woodpile(base,y,-5.2,-2.6,.9)
+  const pack=group(base,-4.18,y(-4.18,-.54),-.54,1.398)
+  box(pack,0x4d5539,0,.49,0,.69,.906,.401)
+  box(pack,0x697555,0,.368,.22,.543,.501,.143)
+  cyl(pack,0x56545a,0,1.024,0,.287,.884,.287).rotation.z=Math.PI/2
+  for(const d of sides)box(pack,ink,d*.19,.797,.16,.069,.747,.112)
   // Tufts and a few flowers on the clearing, kept off the fire, the seats and the paths.
   for(let i=0;i<160;i++){
     const a=random()*6.28,r=5.5+random()*8.5,x=Math.cos(a)*r,z=Math.sin(a)*r,[t,d]=along(x,z)
-    if(t>0&&Math.abs(d)<2||[[-3,11.5],[11.5,3],[8,-5],[6,-2],[4,8],[-2,-6],[-5.2,-2.6],[bx-3,bz-7]].some(([u,v])=>Math.hypot(x-u,z-v)<3.2))continue
+    if(t>0&&Math.abs(d)<2||[[-3,11.5],[11.5,3],[8,-5],[8,-.8],[4,8],[-4.4,-7.5],[1,-7.65],[-5.2,-2.6],[bx-3,bz-7]].some(([u,v])=>Math.hypot(x-u,z-v)<3.2))continue
     const f=group(base,x,y(x,z),z,a)
     for(let j=0;j<4;j++)spire(f,snow?0xc4ae78:j%2?0x8fae4a:0x76983f,Math.cos(j*1.6)*.1,.12,Math.sin(j*1.6)*.1,.08,snow?.25:.38,.08).rotation.set(Math.sin(j*1.6)*.4,0,-Math.cos(j*1.6)*.4)
     if(!snow&&random()<.35)orb(f,random()<.5?0xffe14a:0xf4f1ea,.12,.36,0,.13,.06,.13)
@@ -313,7 +360,7 @@ export function buildCamp(root,parts,height,snow){
   for(let i=-5;i<=5;i++)box(pad,cedar,i*.37,.09,0,.35,.08,4.8)
   for(const s of sides)for(const z of sides)cyl(pad,white,1.95*s,.3,z*2.4,.11,.5,.11)
   parts.tent=at(g,K.tent,-.8);canvasTent(parts.tent)
-  board(group(base,6,y(6,-2),-2,-.77),'TELK',1.25,1.45)
+  board(group(base,8,y(8,-.8),-.8,-1.32),'TELK',1.25,1.45)
   const spring=at(base,K.spring,.3)
   cyl(spring,0x218b98,0,.1,0,3.5,.1,3.5)
   cyl(spring,0x4abebc,0,.16,0,2.6,.04,2.6)
@@ -342,10 +389,14 @@ export function buildCamp(root,parts,height,snow){
   bus.position.set(bx-3,y(bx-3,bz-7),bz-7)
   solids.push(slab(K.campStop.x-3,K.campStop.z-7,2.55,12,bus.position.y+3))
   board(group(base,bx-.55,y(bx-.55,bz-2),bz-2,1.8),'62   TAGASI LINNA',2.9,2.65)
-  const gate=group(base,-2,y(-2,-6),-6,-.6)
+  const gate=group(base,-4.4,y(-4.4,-7.5),-7.5,-.4)
   board(gate,'KÕRVEMAA',3.65,2.55)
   sign(gate,'M E T S A L A A G E R',0,2.05,.11,3.4,.45,'#f2c35d','#183832')
   for(const s of sides)box(gate,bark,1.58*s,1.45,0,.17,2.9,.18)
+  for(const s of sides){
+    box(gate,cedar,s*1.017,3.113,0,2.182,.135,.814).rotation.z=-s*.251
+    lantern(gate,1.933*s,2.36,0)
+  }
   batch(base)
   setExtras('kutse',solids)
   parts.sticks=K.sticks.map(q=>{

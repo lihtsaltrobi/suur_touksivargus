@@ -15,6 +15,41 @@ function walk(line,step,fn){
     left-=len
   }
 }
+const snowCap=0xf5fbff,pine=0x613925,paint=0xb83229
+function chalet(g,w,d,rental=false){
+  const front=d/2,peak=2.76+w*.215
+  box(g,pine,0,.62,0,w,4.04,d)
+  for(let i=0;i<12;i++)box(g,i%2?0xa35032:0x9c492c,0,.14+i*.216,0,w+.03,.199,d+.04)
+  for(let i=0;i<7;i++)box(g,pine,0,2.62+i*w*.031,0,w*(1-i/7),w*.036,d)
+  const span=w/2+.39
+  for(const s of [-1,1]){
+    for(const z of [-front,front])box(g,0xffe6b3,s*(w/2-.06),1.31,z,.155,2.68,.161)
+    for(const [h,c] of [[0,0x243447],[.158,snowCap]])
+      box(g,c,s*span/2,peak-span*.215+h,0,span*1.1,.19,d+.86).rotation.z=-s*.406
+    const window=group(g,s*(w/2+.03),1.475,0,s*Math.PI/2)
+    box(window,pine,0,0,0,1.52,1.14,.08)
+    for(const x of [-.35,.35])box(window,0xffce68,x,0,.057,.65,.95,.053)
+    box(window,snowCap,0,-.55,.09,1.59,.096,.19)
+    if(rental){
+      const x=1.38*s
+      box(g,pine,x,1.42,front+.04,1.22,1.14,.094)
+      for(const dx of [-.27,.27])for(const dy of [-.241,.241])
+        box(g,0xffcf72,x+dx,1.42+dy,front+.103,.491,.431,.046)
+      box(g,snowCap,x,.858,front+.139,1.326,.106,.227)
+    }
+  }
+  box(g,0x34262a,0,1.076,front+.04,1.16,2.152,.107)
+  box(g,paint,0,1.02,front+.098,.966,2.04,.062)
+  box(g,0xffce76,0,1.503,front+.135,.717,.772,.023)
+  box(g,0xf5ba45,.356,.97,front+.177,.097,.097,.11)
+  box(g,pine,0,.115,front+.28,1.46,.23,.55)
+  box(g,0x573f39,w*.31,peak-.19,-.37,.39,1.28,.43)
+  box(g,snowCap,w*.31,peak+.46,-.37,.491,.112,.505)
+}
+function cushion(g,x,y){
+  cyl(g,paint,x,y+.725,0,.52,1.55,.52)
+  for(const h of [.46,1.16])cyl(g,snowCap,x,y+h,0,.54,.116,.54)
+}
 function lift(t,q,solid){
   const {cable}=seat(q.kind),chair=q.kind==='chair_lift',ground=(x,z)=>t.height(x,z)
   const [x,z]=q.line[0],[u,v]=q.line.at(-1)
@@ -24,6 +59,7 @@ function lift(t,q,solid){
       if(!owns(t,x,z)||Math.hypot(u-x,v-z)<12)return
       const g=group(t.g,x,ground(x,z),z,0)
       cyl(g,0x8b96a3,0,cable/2+.3,0,.32,cable+.6,.32)
+      cushion(g,0,0)
       box(g,0x8b96a3,0,cable+.5,0,chair?3.2:1.6,.18,.25)
     })
     // The cable as short straight pieces between samples, each drawn by the tile under its middle.
@@ -57,9 +93,11 @@ function lift(t,q,solid){
   if(owns(t,x,z)){
     // The drive house stands beside the boarding point, clear of the track.
     const a=liftAt(q.line,0).a,y=ground(x,z),g=group(t.g,x,y,z,a)
-    box(g,0xb9442f,-3.2,1.4,1.5,2.4,2.8,2.4);box(g,ink,-3.2,2.9,1.5,2.8,.25,2.8)
-    sign(g,'TÕSTUK',0,cable>1?cable+1.6:2.6,0,2.4,.6,'#b9442f','#fff',true)
-    t.solids.push(solid(x-3.2*Math.cos(a)+1.5*Math.sin(a),z+3.2*Math.sin(a)+1.5*Math.cos(a),2.4,2.4,y+3,a))
+    const X=x-3.2*Math.cos(a)+1.5*Math.sin(a),Z=z+3.2*Math.sin(a)+1.5*Math.cos(a),Y=ground(X,Z)
+    const station=group(g,-3.2,Y-y,1.5,Math.PI/2)
+    chalet(station,2.4,2.4)
+    sign(station,'TÕSTUK',0,2.414,1.291,1.97,.485,'#a22c21')
+    t.solids.push(solid(X,Z,2.4,2.4,Y+3.49,a))
   }
   if(owns(t,u,v))top(t,q,u,v,cable,chair,ground,solid)
 }
@@ -77,6 +115,7 @@ function top(t,q,u,v,cable,chair,ground,solid){
     for(const lx of [-L,L]){
       const b=rise(lx,0)-.3
       cyl(g,0x8b96a3,lx,(b+head+.4)/2,0,.24,head+.4-b,.24)
+      cushion(g,lx,b+.3)
       t.solids.push(solid(...at(lx,0),.5,.5,y+head,a))
     }
     box(g,0x8b96a3,0,head+.5,0,2*L+.4,.25,.35)
@@ -86,23 +125,35 @@ function top(t,q,u,v,cable,chair,ground,solid){
   }
   // The hut stands beside the deck on the flatter side, the rider walks out straight ahead.
   const hz=-2.2,hx=Math.abs(rise(-4.4,hz))<=Math.abs(rise(4.4,hz))?-4.4:4.4,hy=rise(hx,hz),f=-Math.sign(hx)
-  box(g,0xb9442f,hx,hy+.6,hz,2.6,4.2,2.8);box(g,ink,hx,hy+2.85,hz,3,.25,3.2)
-  box(g,0x3a2a22,hx+f*1.31,hy+.95,hz+.4,.06,1.9,.9);box(g,0xbfe3ff,hx+f*1.31,hy+1.7,hz-.8,.06,.7,.8)
-  for(const lz of [-.7,.7])cyl(g,ink,hx,hy+3.3,hz+lz,.05,.8,.05)
-  sign(g,'TIPP',hx,hy+3.75,hz,1.6,.55,'#172233','#fff',true)
-  t.solids.push(solid(...at(hx,hz),2.6,2.8,y+hy+3,a))
+  const booth=group(g,hx,hy,hz,f*Math.PI/2)
+  chalet(booth,2.8,2.6)
+  sign(booth,'TIPP',0,2.42,1.365,1.661,.475,'#162a4a')
+  t.solids.push(solid(...at(hx,hz),2.6,2.8,y+hy+3.55,a))
   t.keep.push([u,v,8])
 }
 function hut(t,a,solid){
   const {x,z}=a.hut,y=t.height(x,z),g=group(t.g,x,y,z,a.hut.a)
-  box(g,0x8a5a3c,0,1.3,0,4.4,2.6,3);box(g,0x5b3a2a,0,2.75,0,5,.3,3.6)
-  box(g,0x3a2a22,0,1.05,1.51,1,2.1,.06)
-  for(let i=0;i<5;i++)box(g,[0xd8342c,0x2c8ae8,0xffc12e,0x1fb37a,0xf2f2f2][i],-1.9+i*.3,1,1.75,.09,1.7,.03)
-  sign(g,'SUUSALAENUTUS',0,3.4,0,4.2,.7,'#1d4f8f','#fff',true)
-  t.solids.push(solid(x,z,4.4,3,y+2.9,a.hut.a))
-  const s=a.stop,b=group(t.g,s.x,t.height(s.x,s.z),s.z)
-  cyl(b,ink,0,1.3,0,.09,2.6,.09)
-  sign(b,'SUUSABUSS',0,2.8,0,2.4,.55,'#ff6419','#172233',true)
+  chalet(g,4.4,3,true)
+  for(const side of [-1,1]){
+    box(g,pine,1.42*side,.564,1.906,1.28,.144,.123)
+    for(let i=0;i<4;i++){
+      const ski=group(g,side*(1+i*.265),.982,1.79)
+      ski.rotation.z=-side*.089
+      box(ski,[0x07977c,0xff651e,0x125bcc,0xffc333][i],0,0,0,.128,1.816,.072)
+      box(ski,ink,0,-.085,.057,.131,.239,.088)
+      box(ski,snowCap,0,.724,.045,.134,.09,.019)
+    }
+  }
+  sign(g,'SUUSALAENUTUS',0,2.464,1.591,3.719,.527,'#16355c')
+  sign(g,a.name,0,2.85,-1.546,2.67,.464,'#16355c').rotation.y=Math.PI
+  t.solids.push(solid(x,z,4.4,3,y+3.96,a.hut.a))
+  const s=a.stop,b=group(t.g,s.x,t.height(s.x,s.z),s.z,s.a)
+  for(const side of [-1,1]){
+    cyl(b,ink,side*1.41,1.25,0,.104,2.61,.104)
+    sign(b,'SUUSABUSS',0,2.43,.107*side,2.88,.586,'#ff912e','#172233').rotation.y=side<0?Math.PI:0
+  }
+  box(b,pine,0,2.43,0,3.074,.68,.193)
+  box(b,snowCap,0,2.81,0,3.284,.135,.59)
   t.keep.push([x,z,6],[s.x,s.z,2.5])
 }
 // Tile scenery: snow on each piste, the lifts with their pylons and cable, the hut and the bus stop.
@@ -112,6 +163,17 @@ export function pistes(t,solid){
     const surface=pavement(t)
     for(const q of a.pistes){
       surface.band(q.line,q.width,.08,0xf3f7ff)
+      const color=({novice:0x14ac75,easy:0x1568c9,intermediate:0xdf3521,advanced:ink})[q.level]||0x1568c9
+      walk(q.line,43,(x,z,yaw)=>{
+        for(const side of [-1,1]){
+          const offset=(q.width/2+.35)*side,X=x+Math.cos(yaw)*offset,Z=z-Math.sin(yaw)*offset
+          if(!owns(t,X,Z)||a.pistes.some(p=>p!==q&&along(p.line,X,Z).d<p.width/2)||a.lifts.some(l=>along(l.line,X,Z).d<3))continue
+          const flag=group(t.g,X,t.height(X,Z),Z,yaw)
+          cyl(flag,color,0,.924,0,.083,1.878,.083)
+          box(flag,color,side*.4,1.566,0,.84,.638,.055)
+          box(flag,snowCap,side*.4,1.536,0,.509,.102,.069)
+        }
+      })
       walk(q.line,8,(x,z)=>{if(owns(t,x,z))t.keep.push([x,z,q.width/2+1])})
     }
     for(const q of a.lifts){
