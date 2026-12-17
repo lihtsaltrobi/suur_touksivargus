@@ -58,10 +58,14 @@ export function snowy(material,kind){
 }
 
 // Dirty cars: a shared haze box per level, sized to each car type once.
+const drawMud=false
 const mudGeo=new T.BoxGeometry(),sizes=new Map(),box3=new T.Box3()
 const mudMats=Array.from({length:levels},(_,i)=>new T.MeshStandardMaterial({color:0x4a3a2a,roughness:1,transparent:true,opacity:i*.2,depthWrite:false}))
 // o holds a car drawn by art.vehicle at its origin (an actor or a parked ride); dirt runs 0..1.
 export function mud(o,type,dirt){
+  // B952: the haze box read as a dark box round every car, so no dirt is drawn until a better look exists;
+  // the dirt itself still rides in the snapshot and the car wash still cleans it.
+  if(!drawMud){if(o.userData.mud)o.userData.mud.visible=false;return}
   const n=level(dirt||0)
   if(o.userData.mudLevel===n)return
   o.userData.mudLevel=n
