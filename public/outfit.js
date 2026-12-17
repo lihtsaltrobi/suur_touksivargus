@@ -1,4 +1,4 @@
-import {wear,kits,dressed,fitOf} from './appearance.js'
+import {wear,kits,TRAINING,dressed,fitOf} from './appearance.js'
 import {saveProfile,gymRecord,saveGym,fitFields} from './hair.js'
 
 // The apartment and the C panel read the same outfit. The caller decides
@@ -17,7 +17,7 @@ export function outfitFields(form,p){
   const gear=add('gear','Peas',wear.gear,profile.gear)
   const bag=add('bag','Kott',wear.bag,profile.bag)
   const jewel=add('jewel','Ehted',wear.jewel,profile.jewel)
-  const kit=(rec.n>0||rec.kit>0)&&add('kit','Trenniriided',kits.map(k=>k[0]),profile.kit||0)
+  const kit=(rec.n>0||rec.kit>0)&&add('kit','Trenniriided',kits.slice(0,TRAINING).map(k=>k[0]),profile.kit<TRAINING?profile.kit:0)
   return ()=>{
     const pick={fit:fit(),gear:+gear.value,bag:+bag.value,jewel:+jewel.value}
     if(kit)pick.kit=+kit.value

@@ -11,6 +11,7 @@ import {validAct} from '../../public/fists.js'
 import {validColor,playerName,validRep,petOf,droneOf,validBus,standOf} from '../state.mjs'
 import {transitModes} from '../geo.mjs'
 import {seatOf} from '../../public/seats.js'
+import {shops} from '../../public/shop-rules.js'
 import {hitchOf} from '../../public/hitch-rules.js'
 import {skiing} from '../../public/ski.js'
 import {validCover} from '../../public/cover-rules.js'
@@ -18,6 +19,9 @@ import {away,isAway,activity} from '../../public/away-rules.js'
 import {validFood} from '../../public/bite-rules.js'
 import {validHeli} from '../../public/heli-rules.js'
 import {validBoat} from '../../public/boat-rules.js'
+
+// B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
+const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
 
 export const presence={
   // B916: clock sync for snapshot stamps.
@@ -29,7 +33,7 @@ export const presence={
     let {room:r,x,y,z,a,look,carry,moving,name}=m.pos
     const ride=typeof m.pos.ride==='string'?m.pos.ride:'' // B1363: used as a key below, so never an object
     let venue=w.venues.get(r)
-    if((!venue&&!['city',...w.plugins].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
+    if((!venue&&!['city',...w.plugins,...shopRooms].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
     if(r==='prangli'&&!w.contest.holds({uid:p.uid,name:playerName(name)},now))return true // B924: only this week's holder, by identity (B1368)
     // B1369: a jump the server does not grant keeps the last accepted room and spot for now.
     const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride))?ride:''

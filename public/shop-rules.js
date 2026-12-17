@@ -159,6 +159,15 @@ export const shops=[
       {id:'marsipan',name:'Raeapteegi martsipan',price:4,heal:12,look:'sweets'},
       {id:'klaret',name:'Klareti tee',price:3,boost:30,look:'cup'},
     ]},
+  // B1389: the public sauna in the old sauna house at Vana-Kalamaja 9a. sauna: the room has benches and
+  // a stove (shop-looks.js) where E throws steam, and everyone inside wears a towel (shops.js).
+  {id:'saun',name:names.saun,kind:'Avalik saun',address:'Vana-Kalamaja 9a',x:131.04,z:-603.51,a:-1.5,room:true,sauna:true,
+    wall:0x9a6b3f,trim:0xd9b98a,stripes:[0x9a6b3f,0xd9b98a],bg:'#5a3a22',fg:'#ffe2b0',line:'Leil on valmis. Rätik jääb ümber.',
+    menu:[
+      {id:'kali',name:'Leilikali',price:2,heal:10,look:'cup'},
+      {id:'tee',name:'Kaselehetee',price:2,boost:20,look:'cup'},
+      {id:'vorst',name:'Saunavorst',price:3,heal:20,look:'sandwich'},
+    ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)
 export const itemOf=(s,id)=>s?.menu.find(i=>i.id===id)

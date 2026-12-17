@@ -133,6 +133,16 @@ export const marks={
 }
 // Furniture that only this shop has; w.wall(x,z,w,d,h,colour) also blocks the way.
 export const interiors={
+  // B1389: the sauna's steam room: tiered benches along the left wall and the stove on the right.
+  saun(w){
+    const g=w.root,wood=0xc8955c,dark=0x8a5a32
+    box(g,wood,-5.08,2,0,.06,3.9,10.6);box(g,wood,5.08,2,0,.06,3.9,10.6)
+    for(const [h,x] of [[.45,-3.7],[.9,-4.4]]){box(g,wood,x,h,.5,.7,.1,5.6);box(g,dark,x+.33,h/2,.5,.06,h,5.6)}
+    w.wall(-4,.5,1.6,5.6,.9,dark)
+    box(g,0x3a3d42,4,.45,1.5,.9,.9,.9)
+    for(let i=0;i<9;i++)box(g,[0x6d6a66,0x8c8882,0x55524f][i%3],4-.3+(i%3)*.3,.98,1.2+Math.floor(i/3)*.3,.26,.18,.26)
+    box(g,0x6b4a2c,3.2,.35,2.6,.5,.4,.5);cyl(g,0x9e6a3a,3.2,.75,2.6,.05,.5,.05)
+  },
   kunn(w,s){
     const g=w.root
     crown(g,-4.1,2.8,-4.7,.6);crown(g,4.1,2.8,-4.7,.6)

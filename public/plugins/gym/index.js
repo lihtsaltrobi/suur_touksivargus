@@ -1,7 +1,7 @@
 import {box,cyl,group,sign,batch,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along} from '../../venues.js'
-import {kits,gymFields,brawn} from '../../appearance.js'
+import {kits,TRAINING,gymFields,brawn} from '../../appearance.js'
 import {gymRecord,saveGym} from '../../hair.js'
 import {exercises,start,press,release as letGo,step,fill,progress,result,SECONDS,ZONE} from './train.js'
 // Jõusaal (B863): a gym on the pavement by the station end of Balti Jaama Turg, Kopli side.
@@ -201,7 +201,7 @@ export function tick(){
     const i=exercises.findIndex(e=>near(e.at))
     if(i>=0)w.prompt('E','Alusta · '+exercises[i].name,()=>begin(i))
     else if(near([-6.6,2.2],1.8)){
-      const next=(rec.kit+1)%kits.length
+      const next=(rec.kit+1)%TRAINING
       w.prompt('E','Riided · '+kits[next][0],()=>{rec.kit=next;saveGym(w.p.name,rec);dress(next)})
     }
   }

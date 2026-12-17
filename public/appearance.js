@@ -30,7 +30,9 @@ export const hats=[1,3,5,6]
 // Women keep the earrings they always had unless they take them off.
 export const jewelFor=model=>model===1?1:0
 // B863: gym clothes, [name, top, bottoms, sleeveless]. Index 0 means the player's own outfit.
-export const kits=[['Oma riided'],['Punane dress',0xd8343a,0x25262e],['Sinine dress',0x2f6fd8,0x1d2440],['Must maika',0x26272d,0x55606e,true]]
+export const kits=[['Oma riided'],['Punane dress',0xd8343a,0x25262e],['Sinine dress',0x2f6fd8,0x1d2440],['Must maika',0x26272d,0x55606e,true],['Saunalina',0xf6f2e8,0xf6f2e8,true]]
+// B1389: the gym and the wardrobe offer only the training kits; the last one is the sauna towel (shops.js).
+export const TRAINING=4,TOWEL=4
 // Completed workouts fill out the arms, shoulders and chest: an ease-out to +15 % at 20 workouts, no further.
 export const BRAWN=.15,FULL=20
 export const brawn=n=>{const k=Math.min(Math.max(0,Number(n)||0),FULL)/FULL;return 1+BRAWN*(1-(1-k)**2)}
