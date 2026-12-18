@@ -3,7 +3,7 @@
 import {onSetup,onUi,testApi,p,w,net,town,plugins} from './game.js'
 import {colors} from './art.js'
 import {local} from './city.js'
-import {metres} from './minimap.js'
+import {distanceText as metres} from './distance-rules.js'
 import {doing,townAt,placeAt,roster} from './players-rules.js'
 
 const $=id=>document.getElementById(id)

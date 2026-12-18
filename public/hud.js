@@ -10,6 +10,7 @@ import {salon} from './office-rules.js'
 import {boostLeft} from './boost.js'
 import {colors} from './art.js'
 import {clockText} from './clock.js'
+import {distanceText} from './distance-rules.js'
 import {feedLength} from './feed.js'
 import {pursuit} from './chase.js'
 import {bind,toggle} from './sound.js'
@@ -214,7 +215,7 @@ export function hud(w,city,plugins){
       station.onclick=()=>{
         const x=o.station.x-o.x,z=o.station.z-o.z
         const dir=['põhja','kirde','ida','kagu','lõuna','edela','lääne','loode'][(Math.round(Math.atan2(x,-z)*4/Math.PI)+8)%8]
-        line.textContent='Jaam jääb siit '+dir+' poole, linnulennult '+Math.round(Math.hypot(x,z))+' m. Otsi kaardilt oranži rongi.'
+        line.textContent='Jaam jääb siit '+dir+' poole, linnulennult '+distanceText(Math.hypot(x,z))+'. Otsi kaardilt oranži rongi.'
       }
       bye.onclick=()=>panel.close()
     },

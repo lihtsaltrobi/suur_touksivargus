@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {network,access,roadRoute,wayTo,walks,joined,follow,find,distanceText,stepped,steps} from '../public/trip-rules.js'
+import {network,access,roadRoute,wayTo,walks,joined,follow,find,stepped,steps} from '../public/trip-rules.js'
+import {distanceText} from '../public/distance-rules.js'
 import {graph} from '../public/taxi.js'
 
 const data=JSON.parse(gunzipSync(readFileSync(new URL('../server/country.json.gz',import.meta.url))))

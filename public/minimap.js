@@ -15,7 +15,6 @@ export function projection(x,z,scale,width,height,angle){
   }
 }
 export const short=(s,n=10)=>s.length>n?s.slice(0,n-1)+'…':s
-export const metres=d=>d<995?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'
 // Unit direction from the centre towards a world offset, written into out to avoid allocations.
 export function bearing(dx,dz,out){const d=Math.hypot(dx,dz)||1;out.ux=dx/d;out.uz=dz/d;return out}
 // Centre of a w×h label for a rim marker at radius r0 on the bearing: one row inside the marker and shifted

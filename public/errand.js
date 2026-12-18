@@ -3,6 +3,7 @@ import {owns,frame,spot} from './venues.js'
 import {deed} from './game.js'
 import {upstairs} from './office-rules.js'
 import {stand} from './bake-rules.js'
+import {straight,distanceText} from './distance-rules.js'
 import {goods,begin,pick,pay,deliver,missing,total,cost,listText,shop,shelves,spotAt,till,tillSpot,fridge} from './errand-rules.js'
 
 // B861: the grocery shop by Kupee street, the office fridge with its shopping list
@@ -120,8 +121,8 @@ export function errands({w,net,toast,stats,ui,release,sound}){
     },
     status(){
       if(!e)return ''
-      const open=left(),goal=this.pin,d=Math.round(Math.hypot(p.x-goal.x,p.z-goal.z))
-      return 'Poeskäik · '+(total(open)?'puudu '+listText(open):total(e.basket)?'maksa kassas €'+cost(e.basket):'vii kaubad kontorisse')+(d>12?' · '+d+' m':'')+' · X loobu'
+      const open=left(),goal=this.pin,d=straight(p,goal)
+      return 'Poeskäik · '+(total(open)?'puudu '+listText(open):total(e.basket)?'maksa kassas €'+cost(e.basket):'vii kaubad kontorisse')+(d>12?' · '+distanceText(d):'')+' · X loobu'
     },
   }
 }

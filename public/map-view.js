@@ -10,7 +10,8 @@ import {local} from './city.js'
 import {frozen} from './sea.js'
 import {colors} from './art.js'
 import {camera} from './game.js'
-import {short,metres,bearing,beside,fit,rim,viewHeading,projection} from './minimap.js'
+import {short,bearing,beside,fit,rim,viewHeading,projection} from './minimap.js'
+import {straight,distanceText as metres,farText} from './distance-rules.js'
 import {scaled,fromCentre,panStep,wheelShift,legendRow,northBadge} from './map-rules.js'
 const $=id=>document.getElementById(id)
 const panel=$('panel'),atlas=$('atlas')
@@ -342,7 +343,7 @@ export function mapView(w,city,plugins,toast){
         const pos=local(...g.manifest.at)
         pin(c,37,71+i*27,g.manifest,'',10)
         c.fillStyle='white';c.font='700 16px DM';c.fillText(g.manifest.name,56,77+i*27)
-        c.fillStyle='#9fb3c8';c.textAlign='right';c.fillText(metres(Math.hypot(pos.x-base.x,pos.z-base.z)),272,77+i*27);c.textAlign='start'
+        c.fillStyle='#9fb3c8';c.textAlign='right';c.fillText(farText(base,pos),272,77+i*27);c.textAlign='start'
       }
     }
     marks()
@@ -369,7 +370,7 @@ export function mapView(w,city,plugins,toast){
     draw($('mini'),false)
     if(atlas.open){
       draw($('big'),true);w.trip?.panel()
-      const cab=w.taxi,away=cab?.pin&&Math.hypot(cab.pin.x-center().x,cab.pin.z-center().z)
+      const cab=w.taxi,away=cab?.pin&&straight(cab.pin,center())
       $('taxi').lastChild.textContent=cab?.phase?' Cancel taxi':' Order taxi'
       $('taxi').disabled=cab?.riding
       $('taxiInfo').textContent=note||(cab?.riding?'Riding to the pin':cab?.phase?'Your taxi is on its way':cab?.why||(cab?.pin?'Takso to the destination · '+metres(away)+' · €'+cab.quote:'Pick a destination for the taxi'))

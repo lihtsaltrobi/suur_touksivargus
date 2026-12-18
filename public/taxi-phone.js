@@ -2,7 +2,7 @@
 // or a town or a place; the server's index (address-search.js) answers with a short list, a pick becomes the
 // destination (trip.js) and the taxi's pin, and the button orders it. K in the taxi fast-forwards like the coach.
 import {toast} from './hud.js'
-import {distanceText} from './trip-rules.js'
+import {straight,distanceText,farText} from './distance-rules.js'
 import {G,w,p,town,net,cab,floor,phoneApp,onSetup,onUi,onKey,testApi} from './game.js'
 
 const $=id=>document.getElementById(id)
@@ -25,7 +25,7 @@ function show(o){
   found=o
   list.replaceChildren(...o.map(s=>{
     const b=tag('button');b.type='button'
-    b.append(tag('i','',icons[s.kind]),tag('b','',s.name),tag('small','',[s.town,distanceText(Math.hypot(s.x-p.x,s.z-p.z)),s.note].filter(Boolean).join(' · ')))
+    b.append(tag('i','',icons[s.kind]),tag('b','',s.name),tag('small','',[s.town,farText(p,s),s.note].filter(Boolean).join(' · ')))
     b.onclick=()=>pick(s);return b
   }))
   if(!o.length&&input.value.trim().length>=2)list.append(tag('li','sys','Ei leidnud · proovi tänavat, linna või kohta'))
@@ -44,7 +44,7 @@ function draw(){
   if(!mine&&!cab.phase)chosen=null
   // The country's roads arrive after the pick: ask again for the price.
   if(mine&&!cab.phase&&/^Looking up/.test(cab.why)&&performance.now()-lastSet>1000){lastSet=performance.now();cab.set(pin.x,pin.z)}
-  const d=pin&&Math.hypot(pin.x-p.x,pin.z-p.z)
+  const d=pin&&straight(pin,p)
   say(cab.riding?'Sõidad: '+(chosen?.label||'sihtkohta')+' · K kiirkerib kohale':cab.phase==='wait'?'Takso ootab sind · E istu sisse':cab.phase?'Takso on teel':
     !mine?'Kirjuta aadress, linn või koht':cab.why?chosen.label+' · '+cab.why:chosen.label+' · '+distanceText(d)+' · €'+cab.quote+(chosen.note?' · '+chosen.note:'')+(d>5000?' · K kiirkerib kohale':''))
   button.textContent=cab.phase?'Tühista takso':'Telli takso'

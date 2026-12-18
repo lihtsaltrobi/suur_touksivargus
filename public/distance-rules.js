@@ -1,3 +1,11 @@
+// B1506: how far a place is, the same everywhere: the straight line on the ground (x and z, world metres) from
+// where the player is now, written in one way. The big map's lists and legend, the minimap, the phone and the HUD
+// all use these, so the map's "110 m" is the HUD's "110 m". A route along the streets is longer and is always
+// named as one ("teed mööda").
+export const straight=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+export const distanceText=d=>d<995?Math.round(d/10)*10+' m':(d/1000).toFixed(d<19950?1:0).replace('.',',')+' km'
+export const farText=(a,b)=>distanceText(straight(a,b))
+
 // B1321: how loud and how bright a sound arrives over a distance. Pure, for sound.js and the tests.
 // Within `near` metres a sound keeps its loudness; beyond it, it falls 6 dB with each doubling of the distance
 // (the inverse distance law); towards `reach` it fades smoothly to nothing, so a sound does not stop at an edge.

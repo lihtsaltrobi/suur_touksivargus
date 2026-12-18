@@ -2,6 +2,7 @@
 // Pure geometry and search, tested in trip.test.mjs. Metres, world +z points south.
 
 import {plan} from './taxi.js'
+import {distanceText,farText} from './distance-rules.js'
 
 // Trunk, primary, secondary, tertiary, ferry: how much longer a metre feels.
 export const weights=[1,1.05,1.12,1.3,3]
@@ -170,7 +171,6 @@ export function follow(points){
     return now=best||now
   }}
 }
-export const distanceText=d=>d<995?Math.round(d/10)*10+' m':(d/1000).toFixed(d<19950?1:0).replace('.',',')+' km'
 
 // Search in place names: the start of a name first, then any word, then anywhere.
 // Of equal matches the shorter name comes first, so a town stands before its station.
@@ -179,6 +179,13 @@ export function find(list,text,limit=8){
   const q=plain(text.trim());if(!q)return []
   return list.map((o,i)=>{const n=plain(o.name);return {o,i,rank:n===q?0:n.startsWith(q)?1:n.includes(' '+q)?2:n.includes(q)?3:9}})
     .filter(r=>r.rank<9).sort((a,b)=>a.rank-b.rank||a.o.name.length-b.o.name.length||a.i-b.i).slice(0,limit).map(r=>r.o)
+}
+// B1506: the destination line on the big map and the HUD. First the straight line from the player now, as in the
+// map's lists (distance-rules.js); it used to be the way along the streets, so a shop listed at 110 m showed
+// 230 m once chosen. The way's length (way metres, or null without one) follows, named, when it reads differently.
+export function goalText(name,from,goal,way,ferry){
+  const near=farText(from,goal),along=way==null?near:distanceText(way)
+  return name+' · '+near+(along!==near?' · teed mööda '+along:'')+(ferry?' · praamiga':'')
 }
 // Minimap scales in pixels a metre, from close to far.
 export const steps=[2.55,1.4,.75,.4,.2]

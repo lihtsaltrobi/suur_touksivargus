@@ -1,6 +1,7 @@
 // B904: pick a destination anywhere in Estonia and follow the way there on both maps.
 // The search is in trip-rules.js, the known places in spots.js, the hooks in city-trip.js.
-import {network,wayTo,walks,joined,follow,find,distanceText,steps,stepped,unpack} from './trip-rules.js'
+import {network,wayTo,walks,joined,follow,find,goalText,steps,stepped,unpack} from './trip-rules.js'
+import {straight,farText} from './distance-rules.js'
 import {kinds,spots} from './spots.js'
 import {graph} from './taxi.js'
 import {plain as plainText} from './address-search.js'
@@ -15,7 +16,7 @@ export function countryData(){
   if(!parsed){parsed=(early||ask()).then(JSON.parse);early=null;parsed.catch(()=>{parsed=null})}
   return parsed
 }
-const $=id=>document.getElementById(id),gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),blue='#2f8bff'
+const $=id=>document.getElementById(id),gap=straight,blue='#2f8bff'
 const roadInk=[['#c8402c',2.6],['#e98b2a',2],['#f2dc93',1.4],['#e9efe2',.8],['#bfe3f2',1.4]]
 export function badge(c,u,v,kind,r=9){
   const [text,fill]=kinds[kind]
@@ -91,8 +92,10 @@ export function trips({w,town,plugins,toast,center}){
     goal={reach:spot.kind==='town'?120:spot.kind==='place'?45:22,...spot};route();w.taxi?.set(goal.x,goal.z,center())
   }
   function clear(note){goal=null;track=null;w.taxi?.unset?.();if(note)toast(note)}
-  const left=()=>{const q=center();return track?track.now.left+track.now.off+Math.hypot(track.points.at(-1)[0]-goal.x,track.points.at(-1)[1]-goal.z):gap(q,goal)}
-  const summary=()=>goal?goal.name+' · '+(partial?'linnulennult ':'')+distanceText(left())+(ferry?' · praamiga':''):''
+  // The way left along the streets, from where the player is on it.
+  const left=()=>track.now.left+track.now.off+Math.hypot(track.points.at(-1)[0]-goal.x,track.points.at(-1)[1]-goal.z)
+  // B1506: the same straight-line distance as the map's list, then the way's length (trip-rules.js goalText).
+  const summary=()=>goal?goalText(goal.name,center(),goal,track&&!partial?left():null,ferry):''
 
   // Both maps: the way as a line, from the player on.
   function line(c,scale,large){
@@ -192,8 +195,8 @@ export function trips({w,town,plugins,toast,center}){
     const q=center();results.replaceChildren()
     for(const s of list){
       const b=document.createElement('button'),mark=document.createElement('i'),far=document.createElement('small')
-      mark.textContent=kinds[s.kind][0];mark.style.background=kinds[s.kind][1];mark.style.color=kinds[s.kind][3]||'';far.textContent=distanceText(gap(q,s))
-      b.append(mark,s.name,far);b.onclick=()=>{choose(s);fit();offer([]);input.value='';shown=null;mark_()};results.append(b)
+      mark.textContent=kinds[s.kind][0];mark.style.background=kinds[s.kind][1];mark.style.color=kinds[s.kind][3]||'';far.textContent=farText(q,s)
+      b.spot=s;b.append(mark,s.name,far);b.onclick=()=>{choose(s);fit();offer([]);input.value='';shown=null;mark_()};results.append(b)
     }
     results.hidden=!list.length
   }
@@ -248,7 +251,13 @@ export function trips({w,town,plugins,toast,center}){
     show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z,foot:walking()};lost=0;ferry=partial=false},
     status:()=>goal?'Sihtkoht · '+summary():'',
     open(){load();offer([]);input.value='';shown=null;mark_()},
-    panel(){info.textContent=goal?summary():'Vali linn, koht või puuduta kaarti';remove.hidden=!goal},
+    // Every frame while the big map is open: the list's distances follow the player, who may be riding.
+    panel(){
+      info.textContent=goal?summary():'Vali linn, koht või puuduta kaarti';remove.hidden=!goal
+      if(results.hidden)return
+      const q=center()
+      for(const b of results.children){const text=b.spot&&farText(q,b.spot);if(text&&b.lastChild.textContent!==text)b.lastChild.textContent=text}
+    },
     // A few times a second in the city: progress, arrival and a new way when the old one is left.
     update(dt){
       if(!goal||w.game)return

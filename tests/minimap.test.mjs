@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {short,metres,bearing,beside,fit,projection,viewHeading} from '../public/minimap.js'
+import {short,bearing,beside,fit,projection,viewHeading} from '../public/minimap.js'
 import {PerspectiveCamera} from '../public/vendor/three.module.min.js'
 
 test('what the camera looks at is up on the minimap, whichever way the player moves (B1397)',()=>{
@@ -26,11 +26,10 @@ test('north-up atlas stays centred at a panned location at every zoom',()=>{
   }
 })
 
-test('names shorten to ten characters and distances round',()=>{
+test('names shorten to ten characters',()=>{
   assert.equal(short('Mari'),'Mari')
   assert.equal(short('Maria-Liisa Kask'),'Maria-Lii…')
   assert.equal(short('Maria-Lii…').length,10)
-  assert.deepEqual([metres(243),metres(994),metres(1260)],['240 m','990 m','1.3 km'])
 })
 
 test('rim bearing is north-up: north-east is up and right',()=>{
