@@ -96,7 +96,8 @@ function scriptOf(q,office){
 function speak(q,slot,clock,office){
   const t=scriptOf(q,office);if(!t)return false
   const now=performance.now()/1000,got=t.lines.map((_,i)=>clipFor(clock.ctx,t.url(i),now))
-  if(got.some(c=>c.failed))return false
+  // B1593: a missing clip (not generated yet) is silence, tried again later, never the made-up babble.
+  if(got.some(c=>c.failed))return true
   // Silent while the clips load, so the babble never comes first.
   if(got.some(c=>!c.buf))return true
   if(t.next>clock.at+rest+gap)t.next=0

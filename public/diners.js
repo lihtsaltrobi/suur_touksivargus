@@ -72,6 +72,8 @@ function murmur(room,t){
     slot.said=now.k
     const into=t-now.k*span,start=clock+Math.max(.02,.3-into),room2=3.6-Math.max(.3,into)
     if(room2<.4)continue
+    // B1593: Estonian tables have no recorded talk yet; they keep quiet rather than babble a made-up Estonian.
+    if(q.lang==='et')continue
     const v=slot.voices[now.who],said=phrase(q.lang,slot.rnd,v.f0)
     for(const s of said.syllables)if(s.at+s.d<room2)say(v,s,start+s.at,.8)
   }
