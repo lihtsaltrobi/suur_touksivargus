@@ -7,6 +7,9 @@ export const jobPost=hall.world(26,front.z+3.5)
 // B1449: the army-surplus stall at the west end of the courtyard row of stalls (balta.js); the player
 // buys at `counter`, on the path side, from the same list as the Relvapood in Kopli.
 export const gunStall={u:-52,v:53,counter:hall.world(-52,55.2)}
+// B1564: Talutoodang, the first of the six fruit stalls (balta.js, x = −44 + 12 i), buys the farm produce of Lapitalu
+// (farm-trade-rules.js); the seller stands at the counter on the path side like at the gun stall.
+export const farmStall={u:-44,v:53,counter:hall.world(-44,55.2)}
 
 // Four consecutive bays at the open end of the market courtyard. The player
 // stands outside the glass, which is 13 cm proud of the building wall.

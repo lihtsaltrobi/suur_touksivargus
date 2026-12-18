@@ -174,6 +174,21 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         return view(r)
       })
     },
+    // B1564: one identity pays another a sum the server decided (a farm stall's sale): both purses in one transaction,
+    // the payee's side an earning under the same caps (it may be offline: its record changes all the same).
+    // Returns {from, to} (the new states) or {error: 'short' | 'earn' | 'bad'}.
+    transfer(from,to,d,now){
+      if(from===to||!Number.isSafeInteger(d)||d<=0||d>most)return {error:'bad'}
+      return tx(()=>{
+        const a=load(from,now),b=load(to,now)
+        if(!a||!b)return {error:'bad'}
+        if(a.cash<d)return {error:'short'}
+        if(!may(to,d,now))return {error:'earn'}
+        a.cash-=d;b.cash=Math.min(most,b.cash+d);earned(b.a,d,now)
+        save(from,a,now);save(to,b,now)
+        return {from:view(a),to:view(b)}
+      })
+    },
     // B1596: Võlakotkas OÜ's visit to an overdue debtor (bank-rules.js dun): how is 'caught' when the client's
     // collector reached the player (only ever takes the player's own money for the player's own debt, so a
     // forged catch gains nothing), 'self' from the server's own round. Null when he does not come now.

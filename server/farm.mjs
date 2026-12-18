@@ -80,6 +80,9 @@ export function farmStore(path=':memory:',money=null){
   return {
     close:()=>db.close(),
     view,act,
+    // B1564: who holds set i now (an identity, or '' when it is free), and the set an identity holds (or -1).
+    holder:(i,now)=>{const s=list[i],t=clock(now);return s&&!free(s,t)?s.who:''},
+    setOf:(who,now)=>setOf(list,who,clock(now)),
     skip(minutes){skew+=Math.max(0,Math.min(minutes,10*1440))*minute}, // test servers only
     state:()=>list // tests
   }

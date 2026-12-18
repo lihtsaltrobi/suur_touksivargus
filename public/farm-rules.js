@@ -4,7 +4,7 @@
 // (one per identity); the server keeps the beds (server/farm.mjs), so neighbours see each other's fields. A bed is
 // tilled, sown, watered and harvested; growth runs on the city clock whatever you do, watering only sets the yield,
 // and a ripe crop waits as long as it must: forgetting never destroys anything. The harvest goes to the pantry (B862
-// sahver); selling it is a later row (B1564). Pure rules, so node tests and the server can import them.
+// sahver); selling it is farm-trade-rules.js (B1564). Pure rules, so node tests and the server can import them.
 // Later, a farm bought by one player (B1559) plugs in as another entry of `farms` whose sets are granted, not taken.
 import {dayMs} from './clock.js'
 import {project} from './projection.js'

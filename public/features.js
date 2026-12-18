@@ -161,6 +161,7 @@ import './jasper.js' // B1571
 import './farm.js' // B1561
 import './farm-animals.js' // B1562
 import './farm-machines.js' // B1563
+import './farm-trade.js' // B1564
 import './piro.js' // B1580
 import './parnu.js' // B1594
 import './daam.js' // B1598

@@ -1,6 +1,6 @@
 import {group,box,cyl,orb,sign,ink,white,yellow,pedestrian} from './art.js'
 import {terrain} from './streets.js'
-import {hall,front,gunStall} from './market-front.js'
+import {hall,front,gunStall,farmStall} from './market-front.js'
 import {gunStall as stallName,shops as brands} from './parody-names.js'
 import {crown} from './shop-looks.js'
 import {tracks as lines} from './trains-data.js'
@@ -343,7 +343,14 @@ function market(t){
       box(stall,wood,0,.5,0,3,1,1.4)
       for(let k=0;k<6;k++)box(stall,k%2?c2:c1,-1.25+k*.5,2.45,.2,.5,.12,1.9).rotation.x=.25
       for(const d of [-1,1])box(stall,ink,d*1.45,1.2,.9,.1,2.4,.1)
-      for(let k=0;k<5;k++)orb(stall,[0xd94a30,0xf0c330,0x6fa83a,0xe4842b,0x8a3b6c][(i+k)%5],-1.1+k*.55,1.12,-.1,.42,.36,.42)
+      if(x===farmStall.u){
+        // B1564: Talutoodang buys the farm produce of Lapitalu: potato sacks, milk, eggs and a bag of wool on the counter.
+        for(const [x,c] of [[-1,0xb89a63],[-.45,0xb89a63]])orb(stall,c,x,1.2,-.1,.5,.42,.45)
+        for(let k=0;k<3;k++)box(stall,0xf2f2ec,.1+k*.22,1.16,-.2,.16,.3,.12)
+        box(stall,0xd9c08f,.85,1.06,-.1,.4,.12,.3);box(stall,0xeeeeea,1.15,1.2,.1,.36,.4,.36)
+        sign(stall,'TALUTOODANG',0,2.95,1.05,2.8,.42,'#3f5d2a','#f4ffe8')
+        sign(stall,'OSTAME KARTULIT · PIIMA · MUNE · VILLA',0,.55,.71,2.6,.3,'#3f5d2a','#f4ffe8')
+      }else for(let k=0;k<5;k++)orb(stall,[0xd94a30,0xf0c330,0x6fa83a,0xe4842b,0x8a3b6c][(i+k)%5],-1.1+k*.55,1.12,-.1,.42,.36,.42)
       rect(t,'turg',x,z,3,1.4,y+1);cover(t,'turg',x,z+.2,3,1.9,y+2.7)
     }
     // B1449: Padrunipunker, an army-surplus stall in olive canvas: crates, a jerrycan and a rack of rifles.

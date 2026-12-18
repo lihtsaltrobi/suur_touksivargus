@@ -76,6 +76,7 @@ import {story as storyField} from './server/msg/story.mjs'
 import {farm as farmField} from './server/msg/farm.mjs'
 import {voicechat} from './server/msg/voicechat.mjs' // B1518
 import {farmStore} from './server/farm.mjs'
+import {tradeStore} from './server/farm-trade.mjs' // B1564
 import {thiefRun} from './server/thief.mjs'
 import {daamRun} from './server/daam.mjs'
 import {tv} from './server/msg/tv.mjs'
@@ -274,6 +275,7 @@ setInterval(()=>{if(bourse.tick(Date.now()).length)all({invest:{coins:bourse.coi
 const garage=jasperStore(process.env.GRAFFITI_DB,money) // B1571: Jasper's list per identity
 const tales=storyStore(process.env.GRAFFITI_DB) // B1585: the story „Kuldne Tõuks“ per identity
 const plots=farmStore(process.env.GRAFFITI_DB,money) // B1561: Lapitalu's plot sets (B1562: animals paid from the purse)
+const trade=tradeStore(process.env.GRAFFITI_DB,money) // B1564: the farm produce sold at the market and on the farm stalls
 // B1520: Tõuksi Tõde, the phone's news; the handlers report what they judged, everyone gets each new item.
 const desk=newsDesk(process.env.GRAFFITI_DB)
 function news(kind,o){const r=desk.report(kind,o,Date.now());if(r)all({news:r})}
@@ -287,7 +289,7 @@ setInterval(()=>dunRound(w,Date.now()),20000).unref()
 // B1566: the desk tickets at Industry62, judged and paid here; Koodiabi 3000 works on the server clock.
 const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now)})
 setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unref()
-const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,plots,tales] // B1374: closed on shutdown
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,plots,tales,trade] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -339,7 +341,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade}
 const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...daam,...tv,...taara,...invest,...deskField,...jasper,...sniper,...farmField,...voicechat,...storyField}
 const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','sniper','farm','voice','story','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
