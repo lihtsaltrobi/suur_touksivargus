@@ -6,7 +6,7 @@ import {within} from '../public/busstation-rules.js'
 import {voiceId} from '../public/voice-rules.js'
 import {spoken,collect} from '../tools/voice-lines.mjs'
 import {beach,root,world,sea,trunk,perch,seat,face,talkSpot,fallSpot,reach,hail,mumbles,remarks,quizzes,fallen,voiced,
-  lineAt,turn,reply,right,greet,back,downFor,away,name,look} from '../public/laulasmaa-rules.js'
+  lineAt,turn,reply,right,greet,back,downFor,away,name,look,lying} from '../public/laulasmaa-rules.js'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 
@@ -20,7 +20,12 @@ test('the pine stands at Laulasmaa, on the inland edge of the beach, the sea to 
   // He sits by the beach's edge; where you stand to talk and where he lands are on the sand.
   assert.ok(within(beach,talkSpot.x,talkSpot.z))
   assert.ok(within(beach,fallSpot.x,fallSpot.z))
+  const head={x:fallSpot.x+Math.sin(lying)*1.7,z:fallSpot.z+Math.cos(lying)*1.7}
+  assert.ok(within(beach,head.x,head.z)&&dist(head,talkSpot)>dist(fallSpot,talkSpot),'he lies on the sand, away from the talk spot')
   assert.ok(dist(seat,root)<2.5&&dist(seat,talkSpot)<reach)
+  // He does not land under whoever stands at the talk spot, nor under his limb.
+  assert.ok(dist(fallSpot,talkSpot)>1.2)
+  for(const [u,y,v] of trunk)if(y<2)assert.ok(dist(fallSpot,world(u,v))>1,'clear of the low trunk')
 })
 
 test('the trunk bends flat at sitting height where he sits, and he faces the sea', () => {
@@ -33,6 +38,8 @@ test('the trunk bends flat at sitting height where he sits, and he faces the sea
   // A figure faces its -z: rotation.y = face turns -z out to sea.
   const fx=-Math.sin(face),fz=-Math.cos(face)
   assert.ok(fx*sea.x+fz*sea.z>.99)
+  // Fallen, he lies along the beach: his +z across the way out to sea.
+  assert.ok(Math.abs(Math.sin(lying)*sea.x+Math.cos(lying)*sea.z)<.01)
 })
 
 test('a made-up old man: grey hair, glasses, a long coat, no name of anyone real', () => {

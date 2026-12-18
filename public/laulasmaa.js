@@ -6,7 +6,7 @@ import {T,group,cyl,orb,sign,figure,dispose} from './art.js'
 import {clearings} from './clearings.js'
 import {locals} from './local-npcs.js'
 import {root,world,trunk,crown,perch,seat,face,talkSpot,fallSpot,reach,built,name,look,mumbles,fallen,turn,reply,right,thanks,
-  every,greet,back,sea} from './laulasmaa-rules.js'
+  every,greet,back,sea,lying} from './laulasmaa-rules.js'
 import * as sound from './sound.js'
 import {G,onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down} from './game.js'
 import {releaseMouse} from './input.js'
@@ -61,10 +61,10 @@ function knock(from){
   local.down=true;fell=net.now();falls++
   if(bubble){dispose(bubble);bubble=null}
   sound.thud(3)
-  // Off the limb and flat on his back on the sand, head towards the sea, feet towards the pine.
+  // Off the limb and flat on his back on the sand, along the beach (rotateX(+π/2) puts the head on +z).
   const y=floor(fallSpot.x,fallSpot.z)
   man.position.set(fallSpot.x,y+.12,fallSpot.z)
-  man.rotation.set(0,Math.atan2(sea.x,sea.z),0);man.rotateX(Math.PI/2)
+  man.rotation.set(0,lying,0);man.rotateX(Math.PI/2)
   lie();next=net.now()+2500
 }
 function rise(){
@@ -107,6 +107,6 @@ onPrompt(173.6,()=>{
   return ask('E','Räägi '+name.toLowerCase()+'ga',chat)
 })
 n=Math.floor(Math.random()*mumbles.length)
-testApi({laulasmaa:{seat,talkSpot,fallSpot,root,chat,answer,hit:(kind='shot')=>local?.hit(kind,p),
+testApi({laulasmaa:{seat,talkSpot,fallSpot,root,sea,chat,answer,hit:(kind='shot')=>local?.hit(kind,p),
   get said(){return said},get near(){return near},get last(){return last},get falls(){return falls},
   get man(){return man&&{visible:man.visible,down:!!local.down,x:man.position.x,y:man.position.y,z:man.position.z}}}})

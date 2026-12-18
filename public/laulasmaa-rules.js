@@ -29,7 +29,10 @@ export const perch={u:.48,v:1.5,h:1.18+.18}
 export const seat=world(perch.u,perch.v)
 export const face=Math.atan2(-U[0],-U[1]) // a figure faces its -z: this turns it out to sea
 export const talkSpot=world(perch.u+1.7,perch.v)
-export const fallSpot=world(perch.u+1.35,perch.v+.2)
+// He lands on the sand in front of the limb, a little along the beach, so he is not under whoever stands at talkSpot,
+// and lies along the beach, head to the south (-v), away from the talk spot.
+export const fallSpot=world(perch.u+1.4,perch.v-1.4)
+export const lying=Math.atan2(-V[0],-V[1]) // a group's +z along the beach (-v)
 export const reach=2.8,hail=9,built=160
 // Back on his pine a minute after a fall, once no one is close enough to see him climb up.
 export const downFor=60,away=45
