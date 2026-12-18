@@ -27,6 +27,7 @@ import {blend} from './pose-blend-rules.js'
 import {brace,pose as braced,mix} from './brace-rules.js'
 import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
+import {settle,rest} from './hit-react-rules.js'
 import {track,remote} from './interp.js'
 import {rank} from './stats-rules.js'
 import {drawWing} from './glider.js'
@@ -174,6 +175,8 @@ export function syncActors(dt){
       // B1089: a change of state blends from the last pose drawn instead of snapping (pose-blend-rules.js).
       const key=[q.moving||o.idle?.on,q.ride,q.seat,q.bench,q.stand?.sit,!!q.jump,!!q.mantle,q.act?.k,q.swimming,!!q.carry,!!w.game?.pose].join()
       put(o,blend(o.blend??={},key,pose(o),G.elapsed))
+      // B1169: the torso gives with a blow or a bullet (hit-react.js) and swings back.
+      if(o.hitReact){const t=o.body.userData.joints.body;o.hitReact=settle(o.hitReact,dt);const r=o.hitReact||rest();t.rotation.x+=r.x;t.rotation.z+=r.z;t.rotation.y+=r.y}
       hinge(o.body.userData.joints.body)
       buckler(o.body,q.act?.k==='block'&&!q.ride)
       // A room may pose its characters after the walk cycle, as Triinu baar does for dancing.

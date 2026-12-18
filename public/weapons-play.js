@@ -1,4 +1,5 @@
 // Guns, grenades, the bomb drone and the blasts they cause, as the player uses them.
+import {shot as hitShot} from './hit-react.js'
 import {tracer} from './guns.js'
 import {standing} from './local-npcs.js' // B1504
 import {T,flats,dispose} from './art.js'
@@ -122,6 +123,7 @@ export function shoot(){
   if(rays.length>1)shot.traces=rays.slice(1)
   const [first,...rest]=struck.map(([q,{n,head}])=>({hit:q.id,head,n,w:index}))
   net.emit({...shot,...first})
+  for(const [q,{n,head}] of struck)hitShot(q.id,net.id,n,head) // B1169: the others hear it as an event, this client not
   for(const hit of rest)net.emit(hit)
   // B1166: the gun's own kick (aim.js kickOf): a lift and, on foot, a sideways turn; part of it settles back.
   const k=kickOf(g,exact,burst,Math.random())

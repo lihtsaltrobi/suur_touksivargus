@@ -1,4 +1,5 @@
 // B794: fists in the city: punches, kicks, guard and strikes from others.
+import {struck} from './hit-react.js'
 import {crimes} from './chase.js'
 import {toast,ko} from './hud.js'
 import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer,special,knock,knocked,aimAt} from './fists.js'
@@ -106,6 +107,7 @@ onSetup(()=>{
     if(distance(s)<40)sound.thud(moves[s.k].strength*1.5)
     if(spin){strikes.push({...s,seen:net.now()});pop(s.id,'TUULERATAS!',true)}
     if(s.by===net.id)landed({id:s.id})
+    struck(s) // B1169: the body gives with the blow, on every client
     if(s.id!==net.id||p.chill||cover.on||p.ride||down()||G.rescue)return
     // A quick step, a step back during the wind-up, or a turn of the attacker is a dodge.
     if(evading(p.act,net.now())||!reach(s,p,s.k,dodgeSlack)){toast('Dodged');return net.emit({dodged:s.by})}

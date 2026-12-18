@@ -33,5 +33,6 @@ test('B1089 a figure not drawn for a while starts from its new pose; angles blen
 
 test('B1089 sync.js blends every figure before the hips are hinged', () => {
   const m=read('sync.js')
-  assert.ok(m.includes('put(o,blend(o.blend??={},key,pose(o),G.elapsed))\n      hinge(o.body.userData.joints.body)')||m.includes('put(o,blend(o.blend??={},key,pose(o),G.elapsed))\r\n      hinge(o.body.userData.joints.body)'))
+  const b=m.indexOf('put(o,blend(o.blend??={},key,pose(o),G.elapsed))'),h=m.indexOf('hinge(o.body.userData.joints.body)')
+  assert.ok(b>0&&b<h&&h-b<400,'the blend, then (after the hit spring of B1169) the hinge')
 })
