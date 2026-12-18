@@ -89,6 +89,7 @@ import './chats.js' // B1334
 import './passing.js' // B1324
 import './diners.js' // B1387
 import './ambience.js' // B1331, B1332
+import './reverb.js' // B1323
 import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083
