@@ -5,6 +5,7 @@
 // player goes into another kind of space (a narrower street, a passage, a room).
 import {spaces,roomSpace,rays,reach,hit,street,under,glassed,impulse} from './reverb-rules.js'
 import {inside} from './hush-rules.js'
+import {enclosure} from './propagation-rules.js'
 import * as sound from './sound.js'
 import {onFrame,testApi,p,w,town} from './game.js'
 
@@ -59,7 +60,7 @@ export function sense(){
   const ear=(p.y||0)+1.6,hits=[]
   for(let i=0;i<rays;i++){const a=i*2*Math.PI/rays,h=hit(houses,p.x,p.z,Math.sin(a),Math.cos(a));hits.push(h&&{d:h.d,high:h.top-ear})}
   const s=street(hits),size=s.tail<.8?'s':s.tail<1.3?'m':'l'
-  return {kind:'street',key:'street-'+size,...s,tail:{s:.6,m:1.1,l:1.7}[size],hits}
+  return {kind:'street',key:'street-'+size,...s,tail:{s:.6,m:1.1,l:1.7}[size],hits,closed:enclosure(hits)} // B1201: closed, for the check
 }
 onFrame(479,dt=>{
   const live=sound.audio()
@@ -78,4 +79,4 @@ onFrame(479,dt=>{
   if(s.slap)bus.slap.delayTime.setTargetAtTime(s.slap,t,.1)
   bus.answer.gain.setTargetAtTime(s.slap?s.echo:0,t,.1);bus.back.gain.setTargetAtTime(s.slap?.3:0,t,.1)
 })
-testApi({reverb:{get state(){return state&&{kind:state.kind,key:state.key,wet:state.wet,tail:state.tail,slap:state.slap,echo:state.echo}},get level(){return bus?.out.gain.value??null},get key(){return bus?.key??null},sense}})
+testApi({reverb:{get state(){return state&&{kind:state.kind,key:state.key,wet:state.wet,tail:state.tail,slap:state.slap,echo:state.echo,closed:state.closed??null}},get level(){return bus?.out.gain.value??null},get key(){return bus?.key??null},sense}})
