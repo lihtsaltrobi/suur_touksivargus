@@ -56,6 +56,7 @@ import './blood.js'
 import './bourse.js'
 import './gamepad.js'
 import './bankapp.js'
+import './simulation.js'
 import './hiphop.js'
 import './work.js'
 import './club-girls.js' // B1576
