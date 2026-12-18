@@ -7,6 +7,7 @@ import {canHurry} from './busride-rules.js'
 import {turn} from './ride-look.js'
 import {G,onSetup,onFrame,onUi,share,runKey,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {tiltTo,armed,gun,shoot,sightFov} from './weapons-play.js'
+import {lookAssist} from './assist.js'
 import {attack,blow} from './melee.js'
 import {locked,releaseMouse,onRelease} from './pointer.js'
 export {locked,releaseMouse}
@@ -26,10 +27,12 @@ export function lockFailed(){
   else useDrag()
 }
 onRelease(()=>{drag=null})
-export function look(dx,dy){
+// source: 'mouse', or 'touch' and 'pad', which get the aim assist (B1163, assist.js).
+export function look(dx,dy,source='mouse'){
   if(copter.flying)return copter.look(-dx*.004,dy*.004)
   const slow=1-(1-zoomed.look*sightFov()/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow
+  if(source!=='mouse'){const k=lookAssist(dx,.005);dy*=dx?Math.min(1,Math.abs(k/dx)):1;dx=k}
   if(G.bino){dx*=.2;dy*=.2} // B889: a steady hand through the binoculars
   // B943, B1380: passengers and drivers look the whole way round.
   if(p.ride||p.seat||G.heli||G.boat||G.passenger){G.vehicleLook=turn(G.vehicleLook,-dx*.005);G.lookedAt=G.elapsed}
@@ -82,7 +85,7 @@ onSetup(()=>{
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y
     drag.x=e.clientX;drag.y=e.clientY
     drag.distance+=Math.abs(dx)+Math.abs(dy)
-    look(dx,dy)
+    look(dx,dy,e.pointerType==='mouse'?'mouse':'touch')
   }
   canvas.onpointercancel=()=>{drag=null}
   canvas.onpointerup=async e=>{

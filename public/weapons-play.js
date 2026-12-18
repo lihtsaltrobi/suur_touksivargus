@@ -81,6 +81,18 @@ export function castShot(targets,exact,turn,rise){
   const part=target?head?'head':hitPart(aim-target.y):null
   return {target:end.hit?target:null,head,part,ray}
 }
+// Everyone a shot may hit, within range metres (B1163 aim assist looks at the same list).
+export function targetsNow(range){
+  const targets=w.others.filter(q=>(w.game?(w.game.enemy?.(q.id)??true):!q.chill)&&!together(q,p,net.id))
+  if(!w.game){
+    targets.push(...copter.targets(),...G.officers.map(o=>o.position))
+    for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
+    for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<range+2)targets.push(actor.position)
+    for(const o of standing())if(distance(o.actor.position)<range+2)targets.push(o.actor.position) // B1504
+  }
+  if(w.game?.bot)targets.push(w.game.bot())
+  return targets
+}
 export function shoot(){
   if(!w.game&&w.fists)return
   if(!w.game&&p.chill)return toast("Rahulik režiim · P")
@@ -92,14 +104,7 @@ export function shoot(){
   burst=burstStep(burst,G.elapsed-G.lastShot,g.delay) // B1166
   G.lastShot=G.elapsed
   if(!w.game)offend(crimes.shooting)
-  const targets=w.others.filter(q=>(w.game?(w.game.enemy?.(q.id)??true):!q.chill)&&!together(q,p,net.id))
-  if(!w.game){
-    targets.push(...copter.targets(),...G.officers.map(o=>o.position))
-    for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
-    for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<g.range+2)targets.push(actor.position)
-    for(const o of standing())if(distance(o.actor.position)<g.range+2)targets.push(o.actor.position) // B1504
-  }
-  if(w.game?.bot)targets.push(w.game.bot())
+  const targets=targetsNow(g.range)
   const exact=steady(),either=()=>Math.random()*2-1,spread=strayNow(exact),cone=coneNow(exact)
   const turn=either()*spread,rise=either()*spread*.6,hits=new Map(),rays=[]
   for(let i=0;i<(g.pellets||1);i++){

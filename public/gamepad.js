@@ -33,7 +33,7 @@ onFrame(165,dt=>{
   if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;using=true}
   else if(using){pad.on=false;pad.forward=pad.side=pad.amount=0;pad.sprint=false;using=false}
   // The view.
-  if(!ui.modal){const [dx,dy]=turn(rx||0,ry||0,dt);if(dx||dy)look(dx,dy)}
+  if(!ui.modal){const [dx,dy]=turn(rx||0,ry||0,dt);if(dx||dy)look(dx,dy,'pad')}
   // Fire and aim on foot.
   if(!riding){
     if(edge(B.r2)){trigger(true);fired=true}else if(up(B.r2)&&fired){trigger(false);fired=false}
