@@ -250,6 +250,8 @@ export function phone(w){
   // Players come and go while the phone is open.
   setInterval(()=>{if(box.open)render()},1000)
   badges()
-  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),use,toggle,close,back,key,threads,unread,onOpen:null,onClose:null}
+  // B1483: the same people as the contact list (online players and past conversations), for the gift counter.
+  const people=()=>contacts(net.players,net.pid,threads,unread,names)
+  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),use,toggle,close,back,key,threads,unread,people,onOpen:null,onClose:null}
   return api
 }

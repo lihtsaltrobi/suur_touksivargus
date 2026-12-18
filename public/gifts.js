@@ -1,0 +1,85 @@
+// B1483: Christmas gifts. At a shop counter with gifts (shop-rules.js gifts:true) you pick a gift and a player
+// from the phone contacts (online now or talked with before); the server stores it (server/gifts.mjs) and you
+// pay when it says so. The receiver's courier walks over with the parcel, at once in the game or after their
+// next join, and hands it over: only then does the server open it, once, and the money or the treat is theirs.
+import {box,group,sign,figure,dispose} from './art.js'
+import {gifts,courier,note} from './gift-rules.js'
+import {give} from './snack.js'
+import {toast} from './hud.js'
+import * as sound from './sound.js'
+import {onFrame,onSetup,testApi,p,w,stats,ui,net,outside,floor,phoneApp} from './game.js'
+import {releaseMouse} from './input.js'
+
+const queue=[],asked=new Map()
+let man=null,last=''
+// The counter: a gift, then who gets it.
+export function counter(shop){
+  releaseMouse()
+  ui.choose('Jõulukingid · '+shop.name,'Kuller viib kingi saajale kohale, ka siis, kui ta praegu mängus pole. Sul on €'+stats.money+'.',
+    Object.entries(gifts).map(([id,g])=>[g.name+' · €'+g.price,()=>to(id),stats.money<g.price]))
+}
+function to(id){
+  if(!net.pid)return toast('Telefonil pole levi · proovi hiljem')
+  const people=(phoneApp?.people?.()||[]).slice(0,9)
+  if(!people.length)return toast('Kontakte pole · saata saab mängus olijatele ja neile, kellega oled telefonis rääkinud')
+  ui.choose(gifts[id].name+' · kellele?','Vali saaja.',people.map(c=>[c.name+(c.online?' · mängus':''),()=>send(c.id,id)]))
+}
+function send(to,item){
+  if(stats.money<gifts[item].price)return toast('Raha ei jätku')
+  asked.set(to+':'+item,performance.now());net.send({gift:{to,item}})
+}
+onSetup(()=>{
+  net.onGift=m=>{
+    if(m.giftFail!=null){last=m.giftFail;toast('Kink jäi saatmata · '+m.giftFail)}
+    if(m.giftSent){
+      // Paid once, for the gift the server has stored.
+      const g=gifts[m.giftSent.item]
+      if(g){stats.money=Math.max(0,stats.money-g.price);sound.blip();last='Kink saadetud · '+g.name+' → '+m.giftSent.name+' · €'+g.price;toast(last);net.update()}
+    }
+    for(const gift of m.gifts||[])if(!queue.some(q=>q.n===gift.n)){queue.push(gift);toast('📦 Kuller on teel · '+note(gift.from,gift.item))}
+    if(m.giftOpened)opened(m.giftOpened)
+    if(m.giftGone!=null){const i=queue.findIndex(q=>q.n===m.giftGone);if(i>=0)queue.splice(i,1);if(man?.gift.n===m.giftGone)leave()}
+  }
+})
+function opened(r){
+  const g=gifts[r.item],i=queue.findIndex(q=>q.n===r.n)
+  if(i>=0)queue.splice(i,1)
+  if(!g)return
+  if(g.money)stats.money+=g.money
+  if(g.food)give(g.food)
+  sound.ping();last=note(r.from,r.item)+' · '+g.line;toast(last);net.update()
+  if(man?.gift.n===r.n)leave()
+}
+// The courier: a figure in a red jacket and cap with the parcel in front, walking up to you.
+function build(gift){
+  const a=(gift.n*2.399)%(Math.PI*2),x=p.x+Math.sin(a)*courier.from,z=p.z+Math.cos(a)*courier.from
+  const g=group(outside,x,floor(x,z),z);g.name='Kuller'
+  const actor=figure(g,gift.n%4,{model:gift.n%2,hair:gift.n%8,hairColor:gift.n%10,skin:gift.n%4,gear:2,fit:[6,6,1,2,0,2],bag:0,jewel:0})
+  box(g,0xc8102e,0,1.02,.36,.42,.32,.32);box(g,0xf2c14e,0,1.02,.36,.44,.06,.34);box(g,0xf2c14e,0,1.02,.36,.06,.34,.34)
+  sign(g,'🎁 Kuller · '+(gift.from||'kink'),0,2.15,0,2.2,.28,'#c8102e','#ffffff',true)
+  return {g,actor,gift,x,z,phase:0,asked:false,away:0}
+}
+function leave(){if(man)man.away=performance.now()+5000}
+let tick=0
+// Steps by the wall clock (at most a quarter second), so a slow computer's courier still keeps his pace.
+onFrame(323,()=>{
+  const t=performance.now(),dt=tick?Math.min(.25,(t-tick)/1000):0;tick=t
+  const here=p.room==='city'&&!w.game&&!(p.dead>0)
+  if(man&&(!here||man.away&&performance.now()>man.away)){dispose(man.g);man=null}
+  if(!here)return
+  if(!man&&queue.length)man=build(queue[0])
+  if(!man)return
+  const dx=p.x-man.x,dz=p.z-man.z,d=Math.hypot(dx,dz)
+  if(man.away){man.x-=dx/(d||1)*courier.pace*dt;man.z-=dz/(d||1)*courier.pace*dt}
+  else if(d>60){const a=Math.atan2(-dx,-dz);man.x=p.x+Math.sin(a)*courier.from;man.z=p.z+Math.cos(a)*courier.from}
+  // He stops a little inside reach, so the hand-over is never left a rounding error away.
+  else if(d>courier.reach){const k=Math.min(d-courier.reach+.1,courier.pace*(d>12?1.6:1)*dt)/d;man.x+=dx*k;man.z+=dz*k}
+  else if(!man.asked){man.asked=true;net.send({giftOpen:man.gift.n});sign(man.g,'Häid pühi!',0,2.6,0,1.8,.34,'#ffffff','#172537',true)}
+  const moved=Math.hypot(man.x-man.g.position.x,man.z-man.g.position.z)
+  man.g.rotation.y=man.away?Math.atan2(-dx,-dz):Math.atan2(dx,dz)
+  man.g.position.set(man.x,floor(man.x,man.z),man.z);man.g.visible=true
+  man.phase=moved>.001?man.phase+dt*9:0
+  const legs=man.actor.userData.joints?.legs
+  if(legs)legs.forEach((l,i)=>{l.rotation.x=Math.sin(man.phase+i*Math.PI)*.55})
+})
+testApi({gifts:{counter,send,get queue(){return queue.map(q=>({...q}))},get courier(){return man&&{x:man.x,z:man.z,n:man.gift.n,asked:man.asked}},line:()=>last}})

@@ -26,7 +26,7 @@ export const social={
       if(o.hello&&!p.pid){
         const me=texts.identify(o.hello.token,o.hello.name,now,c.made.may) // B1377: new IDs are capped
         if(me?.refused)w.send(s,{phone:{error:'Too many new phone numbers · try again later'}})
-        else if(me){p.pid=me.id;w.send(s,{phone:{me,threads:texts.history(me.id,now)}})}
+        else if(me){p.pid=me.id;w.send(s,{phone:{me,threads:texts.history(me.id,now)}});const waiting=w.gifts.pending(me.id,now);if(waiting.length)w.send(s,{gifts:waiting})}
       }else if(p.pid&&Number.isSafeInteger(o.del))texts.remove(p.pid,o.del)
       else if(p.pid&&typeof o.read==='string')texts.read(p.pid,o.read)
       return true
@@ -43,6 +43,29 @@ export const social={
       if(!sent){w.send(s,{dmFail:to});return true}
       for(const [c,q] of w.peers)if(q.pid===p.pid)w.send(c,{dm:sent.mine}) // every device of the sender
       for(const c of online)w.send(c,{dm:sent.theirs})
+      return true
+    }
+  },
+  // B1483: a Christmas gift to a phone identity (server/gifts.mjs). The sender pays when giftSent comes back;
+  // a receiver in the game gets it at once, others at their next phone hello. One a second at most.
+  gift(m,{s,p,now,c,w}){
+    if(m.gift&&typeof m.gift==='object'){
+      if(!p.pid||now<c.nextGift)return true
+      c.nextGift=now+1000;c.credits-=3
+      const to=m.gift.to,name=typeof to==='string'&&w.texts.name(to)
+      const r=name?w.gifts.send({id:p.pid,name:p.name},to,m.gift.item,now):{error:'Saajat ei leitud'}
+      if(r.error){w.send(s,{giftFail:r.error});return true}
+      w.send(s,{giftSent:{n:r.gift.n,to,name,item:r.gift.item}})
+      for(const [c,q] of w.peers)if(q.pid===to)w.send(c,{gifts:[r.gift]})
+      return true
+    }
+  },
+  // The courier hands a parcel over: it opens once, on the device that asks first.
+  giftOpen(m,{s,p,c,w}){
+    if(m.giftOpen!==undefined){
+      c.credits-=1
+      const r=p.pid&&w.gifts.open(p.pid,m.giftOpen)
+      w.send(s,r?{giftOpened:r}:{giftGone:m.giftOpen})
       return true
     }
   },

@@ -53,6 +53,7 @@ import {world,leaveDiamond} from './server/msg/world.mjs'
 import {contests} from './server/msg/contests.mjs'
 import {hits} from './server/msg/hits.mjs'
 import {social} from './server/msg/social.mjs'
+import {giftStore} from './server/gifts.mjs'
 import {pace} from './server/msg/pace.mjs'
 import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
@@ -215,10 +216,12 @@ setInterval(()=>{if(elect.tick(electNow()))showElection({fresh:true})},30000).un
 const flats=apartments(process.env.APARTMENT_DB)
 const ids=identities(process.env.GRAFFITI_DB) // B1368: who votes, owns plots and events
 const texts=messageStore(process.env.GRAFFITI_DB) // B983
+const gifts=giftStore(process.env.GRAFFITI_DB) // B1483
 const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
 const bugs=bugBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1455
-const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,paces,bugs] // B1374: closed on shutdown
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
+gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
 // B1369: the far jumps the server grants: respawn at a hospital, release at a police station (or the
 // office's), the fast-travel landings and stepping off a timetabled vehicle near its line. A debug
@@ -256,10 +259,10 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats,ids,paces,bugs}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs}
 const fields={...presence,...world,...contests,...hits,...social,...pace,...bug}
 const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','bug','|',
-  'spray','contact','strike','change','phone','dm','chat','apartment','event','pace']
+  'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
 sockets.on('connection',(s,req)=>{
@@ -282,7 +285,7 @@ sockets.on('connection',(s,req)=>{
   send(s,{seaboss:{view:sea.view(),next:sea.next()}})
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
-    nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,owner:'',faults:0,made:creates.conn(req)}
+    nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,nextGift:0,owner:'',faults:0,made:creates.conn(req)}
   s.on('error',e=>{
     c.error=e?.code
     // B1429: ws has already queued the 1009 close and armed its timeout.

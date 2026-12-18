@@ -13,6 +13,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,onPrompt,testApi,ask,p,w,stats,net,ui,distance} from './game.js'
 import {TOWEL} from './appearance.js'
+import {counter} from './gifts.js'
 import {releaseMouse} from './input.js'
 
 // B1473: the curio shelf (the Raeapteek crocodile), per player name like the pantry and shown in it.
@@ -41,7 +42,7 @@ function menu(s){
   ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>{
     const o=offer(stats,i,mine)
     return [o.name+' · €'+o.price+' · '+(o.why||(stats.money<o.price?'raha ei jätku':o.effect)),()=>{if(at(s)){order(s,i.id);if(s.id==='alma')menu(s)}},!!o.why||stats.money<o.price]
-  }))
+  }).concat(s.gifts?[['🎁 Jõulukink teisele mängijale…',()=>{if(at(s))counter(s)}]]:[])) // B1483
 }
 // B1387: features furnish a shop's room further, like places.js extras: fn(w,s) gives {tick(now)→text,exit()} or nothing.
 export const extras=[]

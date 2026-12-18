@@ -24,7 +24,7 @@ const pond=frame(92.3,67.2,.121) // the fishing jetty (fish-rules.js); -z is the
 // curio: a thing for the player's curio shelf (raeapteek-rules.js), nothing to eat.
 // heal: health back; boost: seconds of faster sprint; stock: pantry ingredients (bake-rules.js).
 export const shops=[
-  {id:'kribu',name:names.kribu,kind:'Nurgapood',address:'Vabriku 7, Kalamaja',x:-56.95,z:-418.4,a:-2.1,room:true,
+  {id:'kribu',gifts:true,name:names.kribu,kind:'Nurgapood',address:'Vabriku 7, Kalamaja',x:-56.95,z:-418.4,a:-2.1,room:true,
     wall:0x2f7d6d,trim:0xf3e6c4,stripes:[0x2f7d6d,0xf3e6c4],bg:'#1f5a4e',fg:'#ffe9a8',line:'Kõik vajalik nurga peal. Ka kilu.',
     menu:[
       {id:'kilusai',name:'Kiluvõileib',price:3,heal:15,look:'sandwich'},
@@ -111,7 +111,7 @@ export const shops=[
       {id:'kakao',name:'Kakao vahuga',price:3,boost:30,look:'cup'},
     ]},
   // B1402: the real village shop in Varbola (locally Rita pood), its own house after Karl's photos (rita-art.js).
-  {id:'rita',name:names.rita,kind:'Külapood',address:'Varbola, Rapla–Varbola tee ääres',x:rita.x,z:rita.z,a:rita.a,room:true,house:'rita',
+  {id:'rita',gifts:true,name:names.rita,kind:'Külapood',address:'Varbola, Rapla–Varbola tee ääres',x:rita.x,z:rita.z,a:rita.a,room:true,house:'rita',
     wall:0x6f6040,trim:0xe8c95a,stripes:[0xe0457b,0xffffff],bg:'#ffffff',fg:'#d9336f',line:'Tere! Värsket leiba ja jahedat kalja, sokid ka.',
     menu:[
       {id:'pirukas',name:'Lihapirukas',price:2,heal:14,look:'pasty'},

@@ -105,6 +105,7 @@ export function connect(player,event,onContact,notice){
       }
     }
     if(m.dm||m.dmFail!=null||m.phone)net.onDirect?.(m) // B983: m.phone carries the identity and history
+    if(m.gifts||m.giftSent||m.giftFail!=null||m.giftOpened||m.giftGone!=null)net.onGift?.(m) // B1483
     if(m.chat)net.onChat?.(m.chat) // B1051: the chat box (chat.js)
     if(m.contact&&player.room==='city')onContact?.(m.contact)
     if(m.strike&&player.room==='city')net.onStrike?.(m.strike)
