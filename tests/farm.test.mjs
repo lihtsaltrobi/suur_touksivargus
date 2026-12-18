@@ -189,7 +189,8 @@ test('B1561 the message handler: steps only at the farm, the change to everyone 
   const c={}
   handler.farm({farm:{till:0}},{s:me,p,now,c,w})
   handler.farm({farm:{sow:0,crop:'kartul'}},{s:me,p,now:now+50,c,w})
-  assert.equal(farm.view('uid-a',now).sets[1].beds[0].k,undefined,'too fast: the second step is dropped')
+  assert.equal(farm.view('uid-a',now).sets[1].beds[0].k,undefined,'too fast: the second step is not done')
+  assert.equal(to(me).at(-1).error,'Oota hetk','but the sender hears why, with the sets');assert.equal(to(me).at(-1).mine,1)
   handler.farm({farm:{sow:0,crop:'kartul'}},{s:me,p,now:now+200,c,w})
   assert.equal(farm.view('uid-a',now).sets[1].beds[0].k,'kartul')
   handler.farm({farm:{skip:1e5}},{s:me,p,now:now+400,c:{},w})

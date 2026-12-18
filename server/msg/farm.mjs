@@ -12,10 +12,16 @@ export const farm={
   farm(m,{s,p,now,c,w}){
     const o=m.farm,store=w.farm
     if(!o||typeof o!=='object'||!store||!p.uid)return
-    if(now<(c.nextFarm||0))return
-    c.nextFarm=now+150
-    if(o.view===true)return w.send(s,{farm:store.view(p.uid,now)})
+    if(o.view===true){
+      if(now<(c.nextFarmView||0))return
+      c.nextFarmView=now+1000
+      return w.send(s,{farm:store.view(p.uid,now)})
+    }
     if(w.testClock&&Number.isFinite(o.skip)){store.skip(o.skip);return farmAll(w,now)}
+    // A step right after the last one is not dropped in silence: the sender hears why and has the sets again, so the
+    // client's wait for an answer ends (E soon after a sowing used to do nothing at all).
+    if(now<(c.nextFarm||0))return w.send(s,{farm:{...store.view(p.uid,now),error:'Oota hetk'}})
+    c.nextFarm=now+100
     if(typeof o.crop==='string'&&o.crop.length>20)return
     const there=p.room==='city'&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.hypot(p.x-middle.x,p.z-middle.z)<=reach
     if(!there)return w.send(s,{farm:{...store.view(p.uid,now),error:'Sa pole Lapitalus'}})

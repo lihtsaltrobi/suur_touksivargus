@@ -10,7 +10,7 @@ import {stock} from './pantry.js'
 import {ingredients} from './bake-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor} from './game.js'
+import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
 
 // No benches or scooters on the beds, and no trees: every tile the cleared circle touches keeps it.
@@ -222,6 +222,6 @@ onSetup(()=>{net.onFarm=receive})
 // Test hooks: world spots, the server's sets, steps without the menu and the farm clock moved forward (test servers).
 testApi({farm:{middle,world,
   bed:(i,k)=>{const b=bedAt(i,k),q=b.glass?b.stand:b;return world(q.x,q.z)},post:i=>{const q=postAt(i);return world(q.x,q.z)},
-  get view(){return view},get mine(){return mine},get got(){return got},get error(){return lastError},get built(){return !!root},
+  get view(){return view},get mine(){return mine},get got(){return got},get error(){return lastError},get built(){return !!root},prompt:()=>G.action?.label,
   now,status:(i,k)=>status(view?.sets?.[i]?.beds?.[k]??null,k,now()),progress:(i,k)=>pct(progress(view?.sets?.[i]?.beds?.[k],now())),
   look(){asked=0;look()},send(o){pending=0;send(o)},skip(min){net.send({farm:{skip:min}})}}})
