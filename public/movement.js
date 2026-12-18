@@ -170,6 +170,7 @@ export function move(dt){
   const [ahead,across]=stride(forward,side)
   const tap=!ui.modal&&keys.taps.size>0
   const cars=p.ride||w.game&&!(ahead||across||G.kick)?[]:vehicleSolids()
+  G.footCars=cars // B1120: the walking camera meets the same parked cars, buses and trailers (view.js)
   if(!walking){aboard=drift=null;if(climbing)letGo()}
   else{
     rideAlong(cars);flyOn(dt)

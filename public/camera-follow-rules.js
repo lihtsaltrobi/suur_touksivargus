@@ -15,6 +15,10 @@ export function reach(now,want,walled,dt){
   const next=now+(want-now)*(1-Math.exp(-dt*arm.out))
   return want-next<arm.done?want:next
 }
+// B1121: the camera stays clearance above the ground at its own spot, when that ground is a slope near the player's
+// feet (a hill behind); a ground more than slope metres above the feet is a bridge deck or a roof the camera is under.
+export const clearance=.35,slope=2.5
+export const aboveGround=(ground,feet,y)=>ground-feet<slope&&y<ground+clearance
 // B1127: the stick turns the view with a little weight: it gathers speed over about a tenth of a second and coasts
 // to a stop as briefly when let go. The mouse stays direct.
 export const weight={gather:14,coast:10}

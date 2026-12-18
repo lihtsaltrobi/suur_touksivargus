@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {spring,follow,reach,arm,inertia} from '../public/camera-follow-rules.js'
+import {spring,follow,reach,arm,inertia,aboveGround,clearance,slope} from '../public/camera-follow-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 const run=(omega,dt,steps,target=1)=>{let x=0,v=0,top=0;for(let i=0;i<steps;i++){[x,v]=spring(x,v,target,omega,dt);top=Math.max(top,x)}return {x,top}}
@@ -30,6 +30,20 @@ test('B1115 a wall pulls the arm in at once; once clear it slides back out', () 
   assert.equal(d,3.8);assert.ok(n>30&&n<120,'about a second: '+n+' frames')
   assert.equal(reach(null,3.8,false,1/60),3.8)
   assert.ok(arm.out>2)
+})
+
+test('B1121 the camera stays above a hillside behind, but under a bridge deck', () => {
+  assert.equal(aboveGround(11,10,11.1),true,'a slope a metre up behind: lift the camera')
+  assert.equal(aboveGround(11,10,12),false,'already clear')
+  assert.equal(aboveGround(16,10,11.8),false,'a deck six metres up is over the camera, not under it')
+  assert.ok(clearance>.2&&clearance<.6&&slope>=2&&slope<=3)
+})
+
+test('B1120 B1121 on foot the camera meets cars, buses and trailers; in a vehicle not its own', () => {
+  const view=read('view.js')
+  assert.ok(view.includes('if(!kind&&G.footCars?.length)close.push(...nearby(G.footCars,at.x,at.z,d*1.1+.5))'))
+  assert.ok(view.includes('g=floor(c.x,c.z,at.y+1);if(aboveGround(g,at.y,c.y))c.y=g+clearance'))
+  assert.ok(read('movement.js').includes('G.footCars=cars'))
 })
 
 test('B1127 the stick gathers speed and coasts briefly; zero stays zero', () => {

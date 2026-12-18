@@ -22,7 +22,7 @@ import {shoulderSide} from './shoulder-side.js'
 import {pick} from './shoulder-side-rules.js'
 import {firstPerson} from './first-person.js'
 import {eyes,bonnet,allowed} from './first-person-rules.js'
-import {spring,follow,reach} from './camera-follow-rules.js'
+import {spring,follow,reach,aboveGround,clearance} from './camera-follow-rules.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
@@ -146,7 +146,9 @@ export function view(minutes,dt){
   // A wall on the right holds the camera in at once. It eases back out.
   const full=G.passenger||enclosed(kind)?0:kind?.135:frameShoulder(camera.fov,camera.aspect)
   // B1385: only the walls the camera could meet on its way out, not every house in nine tiles at each step.
+  // B1120, B1121: on foot also the cars, buses and trailers around, so the camera does not go into a bus beside you.
   const close=nearby(G.walls,at.x,at.z,d*1.1+.5)
+  if(!kind&&G.footCars?.length)close.push(...nearby(G.footCars,at.x,at.z,d*1.1+.5))
   // B1123, B1124: on foot, over the shoulder the player chose, or the other one while a wall is in the way.
   let side=1
   if(!kind&&full){
@@ -182,6 +184,8 @@ export function view(minutes,dt){
     camera.position.y=Math.max(at.y+.44,camera.position.y+(anchor.y-at.y)*steadyAim)
     if(top||G.indoor)camera.position.y=Math.min(camera.position.y,y) // never up through a ceiling
   }
+  // B1121: not into the hillside behind you; a ground far above the feet is a bridge deck, which the camera keeps under.
+  if(!w.game&&!G.indoor&&!riding){const c=camera.position,g=floor(c.x,c.z,at.y+1);if(aboveGround(g,at.y,c.y))c.y=g+clearance}
   camera.rotation.set(-G.pitch+(chase?G.lookAhead?.lift||0:0),yaw,0,'YXZ') // B1118: more road ahead at speed
   if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=chase.roll}
   if(copter.flying){copter.view(camera);d=2}
