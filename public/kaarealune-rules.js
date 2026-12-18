@@ -32,13 +32,14 @@ export const board={u:2.95,w:.85,h:.95}
 // The open east side: brick corner piers at both ends, two posts under the beam between them.
 export const pier=.55
 export const posts=[L*.36,L*.64]
-// Benches under the low roof at both long edges: one along the west wall, a short one by the open side.
-export const benches=[{u:wall.t+.24,v0:1.2,v1:L-1.2,a:Math.PI/2},{u:W-.5,v0:L-3.6,v1:L-1.1,a:-Math.PI/2}]
+// Benches across both narrow ends, parallel to the end walls (Karl, B1501): the north one between the door and the
+// open side, so neither way in is blocked, the south one wall to wall short of the pier.
+export const benches=[{v:wall.t+.24,u0:door.u+door.w/2+.3,u1:W-.55},{v:L-wall.t-.24,u0:wall.t+.15,u1:W-.55}]
 export const seatH=.46
-// Geiro on the west bench, facing the open side; where the player stands to talk.
-export const geiro={u:benches[0].u+.05,v:L*.55}
+// Geiro on the south bench, facing the door end across the floor; where the player stands to talk, in front of him.
+export const geiro={u:W*.55,v:benches[1].v+.05}
 export const seat=world(geiro.u,geiro.v)
-export const talkSpot=world(geiro.u+1.25,geiro.v)
+export const talkSpot=world(geiro.u,geiro.v-1.3)
 export const reach=2.6,hail=6
 // The mound: a berm along the west wall up to H, rounded off past both ends; on the east only round the two
 // corners, so the open side meets level ground. It falls away fast across the end walls: the door stays clear.

@@ -2,7 +2,7 @@
 // mound, a grey plank door in the end towards the road with a board leaning beside it, a wide brown roof of board rows
 // in a hipped mansard that comes down low over the mound on both long sides, deciduous trees round it and two concrete
 // power poles (one with a strut) towards the road. The east side is open under the roof: two posts hold the beam, and
-// benches stand under the low eaves on both sides. Built by the tile that holds it, boxes batched; the mound is a
+// benches stand across both narrow ends. Built by the tile that holds it, boxes batched; the mound is a
 // walkable surface (roofAt), so the player climbs it instead of wading through. Geiro is in kaarealune.js.
 import {T,group,box,batch} from './art.js'
 import {floors} from './clearings.js'
@@ -125,12 +125,12 @@ floors.push(t=>{
   // Two little vents high in the west wall (picture 18), a scrawl of red paint on the south end (picture 19).
   for(const v of [L*.3,L*.7])box(g,0x2a2622,-.02,2.3,v,.04,.16,.24)
   for(const [u,y,w,a] of [[1.2,1.3,.7,.2],[1.6,1.05,.5,-.4],[2.9,1.5,.9,.1],[3.3,1.15,.4,.6]])box(g,0xb8475a,u,y,L+.02,w,.06,.02).rotation.z=a
-  // ---- Benches under the low roof: thick planks on three pairs of legs.
+  // ---- Benches across the narrow ends: thick planks on three pairs of legs.
   for(const s of benches){
-    const len=s.v1-s.v0,c=(s.v0+s.v1)/2
-    box(g,0x8a6440,s.u,seatH-.03,c,.4,.06,len)
-    for(const k of [-.45,0,.45])for(const d of [-.14,.14])box(g,0x5c4630,s.u+d,(seatH-.06)/2,c+k*(len-.2),.06,seatH-.06,.06)
-    put(s.u,c,.42,len,seatH)
+    const len=s.u1-s.u0,c=(s.u0+s.u1)/2
+    box(g,0x8a6440,c,seatH-.03,s.v,len,.06,.4)
+    for(const k of [-.45,0,.45])for(const d of [-.14,.14])box(g,0x5c4630,c+k*(len-.2),(seatH-.06)/2,s.v+d,.06,seatH-.06,.06)
+    put(c,s.v,len,.42,seatH)
   }
   // ---- Concrete power poles: the near one with its strut leaning on it, wires between them.
   const conc=0xbab8b0,tops=[]

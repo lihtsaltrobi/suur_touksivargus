@@ -53,7 +53,7 @@ test('B1488: the kaarealune stands on its OSM outline at Karl\'s spot, the door 
   assert.ok(replaced(outline)&&!replaced(mansion))
   assert.ok(Math.hypot(clear[0]-middle.x,clear[1]-middle.z)<1&&clear[2]>L)
 })
-test('B1488: the roof comes down low at both long sides, the mound hugs the closed side and leaves the open one',()=>{
+test('B1488: the roof comes down low at both long sides, the mound hugs the closed side and leaves the open one, benches at the ends (B1501)',()=>{
   // A hipped mansard: steep low ring, flat top; everywhere over the walls and higher in the middle.
   assert.ok(roofAt(-roof.over,L/2)<2.2&&roofAt(W+roof.over,L/2)>=1.9) // low, but a head clears it
   assert.ok(roofAt(0,L/2)>=wall.h&&roofAt(W/2,L/2)===roof.ridge)
@@ -65,11 +65,20 @@ test('B1488: the roof comes down low at both long sides, the mound hugs the clos
   assert.ok(moundAt(W+.5,-.5)>.5&&moundAt(W+.5,L+.5)>.5) // shoulders by the ends, as in pictures 16 and 19
   assert.ok(moundAt(door.u,-1.2)<.2) // level in front of the door
   assert.equal(moundAt(-mound.R-.1,L/2),0)
-  // Benches under the low roof at both long edges, Geiro on the west one under the roof.
-  assert.ok(benches.length===2&&benches[0].u<1&&benches[1].u>W-1)
-  for(const b of benches)assert.ok(roofAt(b.u,(b.v0+b.v1)/2)<roof.ridge-.5&&b.v0>=pier&&b.v1<=L-pier)
-  assert.ok(geiro.v>benches[0].v0&&geiro.v<benches[0].v1&&Math.abs(geiro.u-benches[0].u)<.2)
-  const g=local(talkSpot.x,talkSpot.z);assert.ok(g.u>wall.t&&g.u<W-.6&&Math.hypot(talkSpot.x-seat.x,talkSpot.z-seat.z)<reach)
+  // B1501: the benches stand across the two narrow ends, parallel to the end walls, Geiro on the south one; the north
+  // one leaves the door's width free, both stop short of the open side, under the roof.
+  assert.equal(benches.length,2)
+  const [nb,sb]=benches
+  assert.ok(nb.v<1&&sb.v>L-1,'at the ends')
+  for(const b of benches){
+    assert.ok(b.u1-b.u0>1.2&&b.u1-b.u0>3*.42,'parallel to the short side') // long along u, the end wall's direction
+    assert.ok(b.u0>=wall.t&&b.u1<=W-wall.t-.1,'clear of the open side')
+    assert.ok(roofAt((b.u0+b.u1)/2,b.v)>2.5)
+  }
+  assert.ok(nb.u0>door.u+door.w/2+.15,'the door stays free')
+  assert.ok(geiro.u>sb.u0+.3&&geiro.u<sb.u1-.3&&Math.abs(geiro.v-sb.v)<.2)
+  const g=local(talkSpot.x,talkSpot.z)
+  assert.ok(g.u>wall.t&&g.u<W-.6&&g.v>posts[1]&&g.v<L-pier-.8&&Math.hypot(talkSpot.x-seat.x,talkSpot.z-seat.z)<reach)
 })
 test('B1488: the tile builds it with walls to bump into and an open side to walk in by',()=>{
   const t=tile()
@@ -79,14 +88,18 @@ test('B1488: the tile builds it with walls to bump into and an open side to walk
   // Walls of the closed sides block; the walk from the grass east of it to Geiro meets nothing above a step.
   const blocks=(x,z,y)=>t.solids.some(b=>inside(b,x,z)&&top(b,x,z)>y+.32)
   for(const [u,v] of [[wall.t/2,L/2],[W/2,wall.t/2],[W/2,L-wall.t/2],[W-wall.t/2,pier/2]]){const q=world(u,v);assert.ok(blocks(q.x,q.z,ground),u+','+v)}
-  const from=world(W+6,geiro.v),to=talkSpot
-  let y=ground
-  for(let k=0;k<=1;k+=.02){
-    const x=from.x+(to.x-from.x)*k,z=from.z+(to.z-from.z)*k
-    assert.ok(!blocks(x,z,y),'blocked at '+k.toFixed(2))
-    for(const b of t.solids)if(inside(b,x,z)&&top(b,x,z)<=y+.32)y=Math.max(y,top(b,x,z))
+  const g=local(talkSpot.x,talkSpot.z)
+  const walk=(from,to,y)=>{
+    for(let k=0;k<=1;k+=.02){
+      const x=from.x+(to.x-from.x)*k,z=from.z+(to.z-from.z)*k
+      assert.ok(!blocks(x,z,y),'blocked at '+k.toFixed(2))
+      for(const b of t.solids)if(inside(b,x,z)&&top(b,x,z)<=y+.32)y=Math.max(y,top(b,x,z))
+    }
+    return y
   }
-  assert.ok(Math.abs(y-built.y-.05)<.01) // on the floor
+  assert.ok(Math.abs(walk(world(W+6,g.v),talkSpot,ground)-built.y-.05)<.01) // on the floor
+  // B1501: from just inside the door, the floor to the talk spot is free of benches too.
+  walk(world(door.u,wall.t+.15),talkSpot,built.y+.05)
   // The posts of the open side stand where the walk does not pass; the mound is walkable ground.
   for(const v of posts){const q=world(W-wall.t/2,v);assert.ok(blocks(q.x,q.z,ground))}
   const hill=t.solids.find(b=>b.roofAt),w=world(-1,L/2)

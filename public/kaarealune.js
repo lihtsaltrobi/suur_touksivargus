@@ -12,7 +12,7 @@ import {releaseMouse} from './input.js'
 // Made up: a teenage boy in a dark hoodie, a little smaller than the grown-ups.
 const look={look:3,profile:{model:0,skin:1,hair:2,hairColor:2,gear:0,bag:0,jewel:0}}
 let geiro=null,body=null,near=false,said=''
-const ahead=frame.a-Math.PI/2 // the figure's -z to the frame's +u: towards the open side
+const ahead=frame.a // the figure's -z to the frame's -v: from the south end bench towards the door end
 function build(){
   geiro=group(outside);geiro.name='Geiro';geiro.scale.setScalar(.93)
   body=figure(geiro,look.look,look.profile)
