@@ -51,6 +51,7 @@ export function roadPitch(type,x,z,yaw,height){
 }
 import {tyreEffect} from './tyres.js'
 import {aids} from './driving-aids-rules.js'
+import {knocks,shaking,shimmy} from './wear-handling-rules.js'
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 // Full lock in radians; two-wheelers keep their old 0.57 rad bar.
 export const lockAngle=spec=>(spec.lock||32.7)*Math.PI/180
@@ -101,7 +102,9 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
   // B872: flat tyres cut speed and power, drag, and grip on their corner.
   const flat=tyreEffect(p.tyres||0),muF=mu*(flat.grip[0]+flat.grip[1])/2,muR=mu*(flat.grip[2]+flat.grip[3])/2
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface*flat.speed
-  const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)*flat.power
+  // B1150: the knocks it has taken bend the track, shake the front and weaken the brakes and the engine.
+  const hurt=knocks(p.wear)
+  const gears=gearing(spec),power=spec.power*1000*(p.turbo?1.35:1)*(.4+.6*surface)*flat.power*(hurt?hurt.power:1)
   const input=clamp(steer,-1,1),hand=!!brake,full=lockAngle(spec)
   let vx=p.speed||0,vy=p.side||0,r=p.yaw||0,ax=p.ax||0,turn=0,skid=0,X=0,Y=0
   let gear=p.gear?clamp(p.gear,-1,spec.gears):1,shift=p.shift||0
@@ -126,6 +129,10 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     if(flat.n){
       p.wobble=((p.wobble||0)+u*h/.36)%(2*Math.PI)
       bias=(flat.pull+flat.wobble*Math.sin(p.wobble))*Math.min(1,u/4)*dir
+    }
+    if(hurt){
+      p.shimmy=((p.shimmy||0)+h*2*Math.PI*shimmy)%(2*Math.PI)
+      bias+=hurt.pull*Math.min(1,u/4)*dir+hurt.shake*Math.sin(p.shimmy)*shaking(u)
     }
     const delta=clamp(p.steer*lock-assist*dir+bias,-full-.03,full+.03)
     // Gearbox: shift up near the limiter, down when the engine would lug.
@@ -155,7 +162,8 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     const locked=hand&&u>=5
     let brakeF=0,brakeR=0
     if(stopping){
-      brakeF=-dir*spec.brake*m*.65*A.brake;brakeR=-dir*spec.brake*m*.35*A.brake;drive=0
+      const weak=A.brake*(hurt?hurt.brake:1)
+      brakeF=-dir*spec.brake*m*.65*weak;brakeR=-dir*spec.brake*m*.35*weak;drive=0
     }else if(locked){
       brakeF=-dir*spec.brake*m*.65*Math.max(0,1-Math.abs(input)*1.5);drive=0
     }
