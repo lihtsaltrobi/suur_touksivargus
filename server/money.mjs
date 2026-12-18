@@ -44,6 +44,16 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   const putSeq=db.prepare('INSERT INTO money_tabs(who,tab,seq,at) VALUES (?,?,?,?) ON CONFLICT(who,tab) DO UPDATE SET seq=excluded.seq,at=excluded.at')
   const prune=db.prepare('DELETE FROM money_tabs WHERE at<?')
   const earns=new Map() // identity -> bucket of euros it may still earn now
+  // An earning within the caps takes its euros from the identity's hourly bucket; over them, nothing changes.
+  function may(who,d,now){
+    if(free)return true
+    if(d>creditMax)return false
+    let b=earns.get(who)
+    if(!b)earns.set(who,b=bucket(burst,rate))
+    if(b.wait(d,now))return false
+    b.take(d,now)
+    return true
+  }
   const tx=fn=>{
     db.exec('BEGIN IMMEDIATE')
     try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}
@@ -96,13 +106,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     change(who,tab,seq,d,now,{clamp=false}={}){
       return step(who,tab,seq,now,r=>{
         if(!Number.isSafeInteger(d)||Math.abs(d)>most)return {ok:false,why:'bad'}
-        if(d>0){
-          if(!free&&d>creditMax)return {ok:false,why:'earn'}
-          let b=earns.get(who)
-          if(!free&&!b)earns.set(who,b=bucket(burst,rate))
-          if(!free&&b.wait(d,now))return {ok:false,why:'earn'}
-          if(!free)b.take(d,now)
-        }
+        if(d>0&&!may(who,d,now))return {ok:false,why:'earn'}
         if(r.cash+d<0){
           if(!clamp)return {ok:false,why:'short',d}
           d=-r.cash
@@ -144,6 +148,17 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       return tx(()=>{
         const r=load(who,now)
         if(!r||r.cash+d<0)return null
+        r.cash=Math.min(most,r.cash+d);save(who,r,now)
+        return view(r)
+      })
+    },
+    // B1521: an earning the server itself decides (the shoplifter's reward): no tab seq, but the same caps as
+    // the client's earnings (each credit, the hourly bucket). Returns the new state, or null when refused.
+    earn(who,d,now){
+      if(!Number.isSafeInteger(d)||d<=0)return null
+      return tx(()=>{
+        const r=load(who,now)
+        if(!r||!may(who,d,now))return null
         r.cash=Math.min(most,r.cash+d);save(who,r,now)
         return view(r)
       })

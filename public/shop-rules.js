@@ -11,6 +11,7 @@ import {front as rita} from './rita-rules.js'
 import {front as puhvet} from './puhvet-rules.js'
 import {street} from './busstation-hall-rules.js'
 import {address,door,curios,add} from './raeapteek-rules.js'
+import {shop as kolde,door as koldeDoor,inner as koldeAt} from './thief-rules.js'
 
 // B1067: Balti jaam's own frame: u along the tracks, v towards Toompuiestee.
 const jaam=frames.jaam,station=(u,v)=>{const [x,z]=world(jaam,u,v);return {x,z}}
@@ -169,6 +170,17 @@ export const shops=[
       {id:'kali',name:'Leilikali',price:2,heal:10,look:'cup'},
       {id:'tee',name:'Kaselehetee',price:2,boost:20,look:'cup'},
       {id:'vorst',name:'Saunavorst',price:3,heal:20,look:'sandwich'},
+    ]},
+  // B1521: the small corner shop in Pelgulinn (OSM "Kolde pood", Ristiku 54 / Kolde pst 4/6), where MC Mähe
+  // steals (thief-rules.js); the front goes on the house's west wall, on the living street through the block.
+  {id:'kolde',name:names.kolde,kind:'Väikepood',address:kolde.address,x:koldeAt.x,z:koldeAt.z,a:koldeDoor.a,room:true,
+    wall:0x7d4fa0,trim:0xf5e9c8,stripes:[0x7d4fa0,0xf5e9c8],bg:'#4a2a66',fg:'#ffe58a',line:'Väike pood, suur valik. Ja jälle see räppar ukse taga…',
+    menu:[
+      {id:'pirukas',name:'Pelgu pirukas',price:2,heal:12,look:'pasty'},
+      {id:'krõpsud',name:'Krõpsupakk',price:2,heal:7,look:'sweets'},
+      {id:'lutsukomm',name:'Lutsukomm',price:1,heal:4,look:'sweets'},
+      {id:'limps',name:'Nurgalimps',price:2,boost:20,look:'soda'},
+      {id:'piim',name:'Pelgu piim',price:2,stock:{piim:1}},
     ]},
 ]
 export const shopOf=id=>shops.find(s=>s.id===id)

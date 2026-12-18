@@ -67,7 +67,8 @@ export function land(kind){
   }else{
     // B1504: a shady type of shady.js takes the blow like a passer-by.
     const local=standing().filter(o=>reach(p,o.actor.position,kind)).sort((a,b)=>distance(a.actor.position)-distance(b.actor.position))[0]
-    if(local){offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(local.actor.position);local.hit('blow',p);return}
+    // B1521: holding a shoplifter (lawful) is no assault.
+    if(local){if(!local.lawful)offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(local.actor.position);local.hit('blow',p);return}
     const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
     if(walker){offend(crimes.assault);deed('npc');return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
     bash(kind) // B1398

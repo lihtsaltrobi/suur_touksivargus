@@ -89,6 +89,7 @@ import './coach-inside.js' // B1408
 import './rooftops.js' // B1026
 import './busker.js' // B1080
 import './tourists.js' // B1470
+import './thief.js' // B1521
 import './chats.js' // B1334
 import './passing.js' // B1324
 import './diners.js' // B1387

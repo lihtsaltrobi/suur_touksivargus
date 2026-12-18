@@ -42,7 +42,7 @@ process.on('unhandledRejection',survive('unhandledRejection'))
 const plugins=await pluginIds('public/plugins')
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
-const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml'}
+const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml',mp3:'audio/mpeg'}
 import {pickupLedger,wealthBoard,memorialBook} from './server/state.mjs'
 import {messageStore} from './server/messages.mjs'
 import {chatLimiter} from './server/chat.mjs'
@@ -59,6 +59,8 @@ import {pace} from './server/msg/pace.mjs'
 import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
 import {purse} from './server/msg/money.mjs'
+import {thief} from './server/msg/thief.mjs'
+import {thiefRun} from './server/thief.mjs'
 import {bugBook} from './server/bugs.mjs'
 import {leapGuard} from './server/leap.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
@@ -231,6 +233,9 @@ const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
+// B1521: the shoplifter at the Pelgulinn corner shop, one for everyone; handed over at a real police station.
+const thieves=thiefRun({stations})
+setInterval(()=>{const ids=new Set([...peers.values()].map(q=>q.id));if(thieves.tick(Date.now(),id=>ids.has(id)))all({thief:thieves.view()})},5000).unref()
 // B1369: the far jumps the server grants: respawn at a hospital, release at a police station (or the
 // office's), the fast-travel landings and stepping off a timetabled vehicle near its line. A debug
 // server grants every jump, and so does a test server unless LEAP=1, for the browser check's warps.
@@ -267,9 +272,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -291,6 +296,7 @@ sockets.on('connection',(s,req)=>{
   send(s,{events:board.view(Date.now())})
   send(s,{builds:builds.view()})
   send(s,{seaboss:{view:sea.view(),next:sea.next()}})
+  send(s,{thief:thieves.view()})
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
     nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,nextGift:0,owner:'',faults:0,made:creates.conn(req)}

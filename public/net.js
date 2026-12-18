@@ -92,6 +92,7 @@ export function connect(player,event,onContact,notice){
     if(m.math){net.math=m.math;net.onMath?.(m.math)} // B924
     if(m.events){net.events=m.events;net.onEvents?.(m.events)} // B897
     if(m.seaboss)net.onSeaboss?net.onSeaboss(m.seaboss):(net.seaEarly??=[]).push(m.seaboss) // B890
+    if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.builds){net.builds=m.builds;net.onBuilds?.(m.builds)} // B926
     if(m.election){net.election=m.election;net.onElection?.(m.election)} // B918
     if(m.memorial){net.memorial=m.memorial;net.onMemorial?.(m.memorial)} // B882

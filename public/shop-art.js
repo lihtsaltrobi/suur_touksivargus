@@ -146,7 +146,7 @@ export function room(w,s,solid){
       shelf(w,solid,d*3.4,2.6,[0xc8312a,0xe9dcc0,0x3f5a3c,0xffcc2e])
     }
     for(const x of [-2.6,2.6]){cyl(g,0x6b4a2c,x,.6,-.6,.07,1.2,.07);cyl(g,0x6b4a2c,x,.03,-.6,.5,.06,.5);box(g,x<0?0x2d3a4f:0x1a1c22,x,1.3,-.6,.56,.6,.3);box(g,0xd9f24a,x,1.3,-.44,.4,.06,.02)}
-  }else if(s.id==='kribu'){
+  }else if(s.id==='kribu'||s.id==='kolde'){
     for(const x of [-3.6,3.6])for(const z of [-1,1.8]){
       shelf(w,solid,x,z,[0xc8312a,0xf3e6c4,0x2f7d6d,0xffcc2e])
     }
