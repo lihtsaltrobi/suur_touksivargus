@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {data} from '../server/geo.mjs'
 import {inside} from '../public/city.js'
 import {frontageFor} from '../public/places.js'
-import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,samples,covers,budget,room,door,facade,behind} from '../public/interior-rules.js'
+import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,covers,budget,room,door,facade,behind} from '../public/interior-rules.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<e
 // A house as a rectangle x0..x1, z0..z1, top metres high.
@@ -142,6 +142,74 @@ test('on the map: a room that fits stands under the houses behind its own door o
   // Here 16 of 78 doors; over central Tallinn (tiles -6..6) 133 of 343 get their room in the house.
   assert.ok(fit/doors>.15,'fit '+fit+'/'+doors)
   assert.ok(Date.now()-t0<20000)
+})
+
+// Walks from (x,z) heading the world way (dx,dz) as movement.js does (axis by axis, a step undone when it ends within
+// 0.32 m of a wall that stands above the knees), with the houses under the room giving way in its zone (rides.js).
+function walk(f,blocks,houses,h,x,z,dx,dz,steps=400){
+  const room=front(f,0,h),path=[]
+  for(let i=0;i<steps;i++){
+    const at=zone(f,x,z),walls=at?blocks.filter(b=>!houses.includes(b)).concat(room):blocks
+    for(const axis of ['x','z']){
+      const d=(axis==='x'?dx:dz)*.08
+      if(axis==='x')x+=d;else z+=d
+      if(walls.some(b=>b.h>.32&&inside(b,x,z,.32))){if(axis==='x')x-=d;else z-=d}
+    }
+    path.push({x,z,at})
+  }
+  return path
+}
+
+test('the doorway lines up with the house wall it is in, and one walks through it and nowhere else',async()=>{
+  let n=0
+  for(const [i,j] of [[1,1],[2,2],[2,3]]){
+    const {places}=await data('tile',i,j),blocks=[]
+    for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const b of (await data('tile',i+u,j+v))?.blocks||[]){
+      const xs=b.line.map(q=>q[0]),zs=b.line.map(q=>q[1])
+      blocks.push({...b,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)})
+    }
+    for(const place of places){
+      const d=frontageFor(place,blocks,inside)
+      if(!d)continue
+      const f=frameOf(d),r=fits(f,blocks.map(b=>({line:b.line,holes:b.holes,top:b.h})))
+      if(!r.ok)continue
+      const houses=r.houses.map(k=>blocks[k]),nx=Math.sin(d.a),nz=Math.cos(d.a)
+      // The cut lies on a wall of those houses, along it, and the opening's middle is the door's.
+      const c=cutOf(f,-1,3)
+      const wall=houses.flatMap(b=>b.line.slice(1).map((q,k)=>[b.line[k],q])).find(([[u,v],[x,z]])=>{
+        const dx=x-u,dz=z-v,t=((c.x-u)*dx+(c.z-v)*dz)/(dx*dx+dz*dz)
+        return t>=0&&t<=1&&Math.hypot(u+dx*t-c.x,v+dz*t-c.z)<.02
+      })
+      assert.ok(wall,place.name+': the cut is on a house wall')
+      const [[u,v],[x,z]]=wall,len=Math.hypot(x-u,z-v)
+      assert.ok(Math.abs(((x-u)*c.az-(z-v)*c.ax)/len)<1e-6,place.name+': the cut runs along the wall')
+      assert.ok(near(c.x,d.x-1.1*nx,1e-9)&&near(c.z,d.z-1.1*nz,1e-9))
+      // The cut is as wide as the opening the solids leave: half .8, the front wall from .8 on.
+      const wing=front(f,0,r.h)[0]
+      assert.ok(near(Math.abs((wing.x-c.x)*c.ax+(wing.z-c.z)*c.az)-wing.w/2,door.half,1e-6))
+      const start=(side,out)=>({x:d.x+out*nx+side*c.ax,z:d.z+out*nz+side*c.az})
+      if(blocks.some(b=>inside(b,start(0,3).x,start(0,3).z,.4)))continue
+      n++
+      // Straight at it, a little off the middle, and slanting in by 15° aimed at the opening: all go in, past the
+      // front wall, to the room.
+      for(const [side,turn] of [[0,0],[.3,0],[-.35,0],[0,.26],[.2,-.26]]){
+        const dx=-nx*Math.cos(turn)+c.ax*Math.sin(turn),dz=-nz*Math.cos(turn)+c.az*Math.sin(turn)
+        const s={x:c.x+side*c.ax-dx*4.1,z:c.z+side*c.az-dz*4.1}
+        if(blocks.some(b=>inside(b,s.x,s.z,.4)))continue
+        const path=walk(f,blocks,houses,r.h,s.x,s.z,dx,dz,200),end=f.local(path.at(-1).x,path.at(-1).z)
+        assert.ok(end.z<2,place.name+' side '+side+' turn '+turn+': got to '+end.z.toFixed(2))
+        assert.deepEqual([...new Set(path.map(q=>q.at))].filter(Boolean),['door','room'])
+      }
+      // Beside the door the facade stops the walk.
+      for(const side of [-2.5,2.5]){
+        const s=start(side,3)
+        if(blocks.some(b=>inside(b,s.x,s.z,.4)))continue
+        const path=walk(f,blocks,houses,r.h,s.x,s.z,-nx,-nz,80),end=f.local(path.at(-1).x,path.at(-1).z)
+        assert.ok(end.z>facade+.3,place.name+' beside the door stopped at '+end.z.toFixed(2))
+      }
+    }
+  }
+  assert.ok(n>=5,'doors walked through '+n)
 })
 
 test('the city gives way to the room only at its door, and E at a door with its room built is not offered',()=>{

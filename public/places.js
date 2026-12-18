@@ -86,8 +86,8 @@ export function furnish(w,place,menu,{open=false,h=7}={}){
   for(const d of [-1,1]){
     w.wall(7*d,0,.4,15,h,color)
     if(open&&d>0){
-      // Both sides of the opening, 1.6 m wide, and the wall over it.
-      for(const s of [-1,1])w.wall(s*3.9,7.5,6.2,.4,h,color)
+      // Both sides of the opening, 1.6 m wide, and the wall over it; their solids are the room's (interior-rules.js front).
+      for(const s of [-1,1])box(g,color,s*4,h/2,7.5,6.4,h,.4)
       box(g,color,0,(2.5+h)/2,7.5,1.6,h-2.5,.4)
     }else w.wall(0,7.5*d,14,.4,h,color)
     box(g,trim,7*d,Math.min(3.65,h-.6),0,.5,.22,14.8)

@@ -133,3 +133,13 @@ export function overlaps(fa,fb){
   }
   return true
 }
+// The solids of the front: the wall on both sides of the opening (room-local x .8 … 7.2, inside the facade) and the
+// jambs that reach 0.1 m out of it, as city.js solid() makes them (world centre, size, top, turn).
+export function front(f,y0,h){
+  const out=[],put=(x,z,w,d,top)=>{const q=f.world(x,z);out.push({x:q.x,z:q.z,w,d,h:y0+top,a:f.a,c:Math.cos(f.a),s:Math.sin(f.a)})}
+  for(const s of [-1,1]){
+    put(s*(door.half+room.half)/2,room.front-.2,room.half-door.half,.4,h)
+    put(s*1.2,facade-.175,.8,.55,door.top+.1)
+  }
+  return out
+}
