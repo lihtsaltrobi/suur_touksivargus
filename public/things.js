@@ -170,13 +170,15 @@ export function fell(q,angle,speed,h=false){
   on.broke?.(q,e)
 }
 // B1200: into the room state, unless it is full (then only those here now saw it).
-function share(e){
+// A change that lost a race with another one (two things broken in one moment) is sent again.
+function share(e,tries=4){
   const state=net.state,key=keyOf(e.k,e.x,e.z)
   if(w.game||p.room!=='city'||state[key])return
   let n=0;for(const k in state)if(k.startsWith('broke:'))n++
   if(n>=MOST)return
   const b=broken.find(b=>b.kind===e.k&&Math.hypot(b.x-e.x,b.z-e.z)<1.5)
-  net.change({[key]:{...e,until:Math.round(b?b.until:net.now()/1000+mended)}},null,()=>{})
+  if(!b)return
+  net.change({[key]:{...e,until:Math.round(b.until)}},null,()=>{if(tries>1&&net.online)setTimeout(()=>share(e,tries-1),300+Math.random()*400)})
 }
 // B1200: a loose thing into the player's hands, for everyone gone from its place.
 export function lift(q){

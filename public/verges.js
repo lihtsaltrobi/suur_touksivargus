@@ -65,12 +65,13 @@ export function strew(g,kind,x,y,z,a){
   if(kind==='box'){
     box(g,0xb38552,0,.2,0,.5,.4,.42)
     box(g,0xd9c08e,0,.402,0,.5,.012,.09)
-    return slab(x,z,.5,.42,y+.4,a)
+    // In the way up to .55 m: a car climbs no more than a kerb (physics.js), so a lower box would pass under it.
+    return slab(x,z,.5,.42,y+.55,a)
   }
   if(kind==='crate'){
     box(g,0x8e6034,0,.21,0,.6,.42,.4)
     for(const h of [.1,.24,.38])box(g,0x6a4424,0,h,0,.615,.035,.415)
-    return slab(x,z,.6,.4,y+.42,a)
+    return slab(x,z,.6,.4,y+.55,a)
   }
   // A white plastic café chair, its back at +z.
   const white=0xe9e5da

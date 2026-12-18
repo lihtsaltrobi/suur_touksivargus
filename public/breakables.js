@@ -12,7 +12,8 @@ import {witnessed} from './police.js'
 import {crimes} from './chase.js'
 import {group} from './art.js'
 import * as sound from './sound.js'
-import {G,w,p,town,ask,onPrompt,testApi,down} from './game.js'
+import {dismount} from './rides.js'
+import {G,w,p,net,town,ask,onPrompt,testApi,down} from './game.js'
 
 const free=()=>!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!down()&&!G.boat&&!G.heli&&!G.rescue&&!G.passenger
 // The nearest standing thing within reach that ok() takes.
@@ -75,5 +76,9 @@ function place(kind,x,z,a=0){
   if(t.props)t.props.version=(t.props.version||0)+1
   return {kind,x,y,z}
 }
-testApi({breakables:{place,kick:()=>{const q=nearest(k=>k==='bin');if(q)kickOver(q);return q&&{kind:q.kind,x:q.x,z:q.z}},
+// Checks: into a parked car of the room state at x,z facing a, as the E prompt of rides.js does it; out again.
+const enter=(type,x,z,a,id='check-'+type)=>new Promise(done=>net.change({['ride:'+id]:{type,id,x,z,a,wear:0,tyres:0,owner:net.id}},()=>{
+  p.ride=type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,dirt:0,tyres:0,speed:0,turbo:false});done(true)
+},()=>done(false)))
+testApi({breakables:{place,enter,leave:()=>p.ride&&dismount(),kick:()=>{const q=nearest(k=>k==='bin');if(q)kickOver(q);return q&&{kind:q.kind,x:q.x,z:q.z}},
   lift:()=>{const q=nearest(liftable);return !!q&&lift(q)},throw:()=>{throwIt();return !holding()},holding}})

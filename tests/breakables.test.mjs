@@ -54,8 +54,8 @@ const road=(list,speed,type='Car')=>{
   return {p,t}
 }
 test('a car at 15 m/s through a row of cones, boxes and bins: all of them go, the car hardly slows; a lamp post stops it',()=>{
-  const row=[['cone',-4,post(0,-4,.18,.65)],['cone',-6,post(0,-6,.18,.65)],['box',-8,slab(0,-8,.5,.42,.4)],['bin',-11,post(0,-11,.3,1)],
-    ['crate',-14,slab(0,-14,.6,.4,.42)],['chair',-17,slab(0,-17,.46,.46,.9)],['bin',-20,post(0,-20,.3,1)]]
+  const row=[['cone',-4,post(0,-4,.18,.65)],['cone',-6,post(0,-6,.18,.65)],['box',-8,slab(0,-8,.5,.42,.55)],['bin',-11,post(0,-11,.3,1)],
+    ['crate',-14,slab(0,-14,.6,.4,.55)],['chair',-17,slab(0,-17,.46,.46,.9)],['bin',-20,post(0,-20,.3,1)]]
   const {p,t}=road(row,15),free=road([],15).p.speed
   assert.equal(t.props.length,0,'all knocked away');assert.ok(p.z<-25)
   assert.ok(p.speed<free&&free-p.speed<1.5,'slower, a little: '+p.speed+' against '+free)
