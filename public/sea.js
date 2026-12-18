@@ -124,7 +124,8 @@ function surface(t,polys,height,material,name){
 export function bridgeCuts(t){
   const out=[]
   for(const w of t.ways||[]){
-    if(!w.bridge||!overWater(t,w).over)continue
+    // B1606: a bridge on a measured deck over water (bridge-decks.json) too, by its ends where it eases into the bank.
+    if(!w.bridge||!overWater(t,w).over&&!(t.grades?.length&&carrier(t.grades,w)?.water))continue
     const r=w.width/2+shoulder(w)
     for(let i=1;i<w.line.length;i++){
       const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],l=Math.hypot(bx-ax,bz-az),n=Math.ceil(l)
@@ -132,6 +133,7 @@ export function bridgeCuts(t){
       const ux=(bx-ax)/l,uz=(bz-az)/l
       for(let k=0;k<=n;k++){
         const s=l*k/n,x=ax+ux*s,z=az+uz*s
+        if(Math.abs(x-t.x)>151+r||Math.abs(z-t.z)>151+r)continue // B1606: only what reaches the tile's own water
         if(deck(t,x,z,w)>=terrain(t,x,z)+rise+clearance-.05)continue
         const s0=Math.max(0,s-.6),s1=Math.min(l,s+.6),nx=-uz*r,nz=ux*r
         out.push([[ax+ux*s0+nx,az+uz*s0+nz],[ax+ux*s1+nx,az+uz*s1+nz],[ax+ux*s1-nx,az+uz*s1-nz],[ax+ux*s0-nx,az+uz*s0-nz]])

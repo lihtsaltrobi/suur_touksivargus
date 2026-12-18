@@ -28,7 +28,7 @@ function cross([ax,az],[bx,bz],[cx,cz],[dx,dz]){
 }
 
 // The ways going on from `at`: each with its line from there and how straight on it heads along dir (cosine).
-function branches(ways,at,dir,used){
+export function branches(ways,at,dir,used){
   const out=[]
   for(const w of ways){
     if(used.has(w))continue

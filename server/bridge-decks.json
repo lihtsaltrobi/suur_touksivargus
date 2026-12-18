@@ -1,0 +1,1788 @@
+{
+ "about": [
+  "B1606: decks of the bridges over water in towns past Tallinn (tools/fetch-bridge-decks.mjs), in the grades.json format; server/geo.mjs adds them to the measured lines.",
+  "water is the river level and banks the ground at the two ends (EH2000, from dtm-1); clear is how far the deck stands over the water at its lowest wet point. A line with water: true never stands on a wall (piers.js): the river flows under it."
+ ],
+ "fixes": [
+  {
+   "id": "tartu-sild-657749-6476126",
+   "town": "Tartu",
+   "name": "sild",
+   "place": "sild, Tartu (58.39700 N 26.69851 E; game x 116083 z 113062)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.57,
+   "banks": [32.52,31.73],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [657745.6,6476127.4,32.52],
+      [657748.9,6476125.8,33.43],
+      [657752.2,6476124.3,31.87]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,5],
+     "line": [
+      [657745.4,6476127.4,32.52],
+      [657740.3,6476127.2,32.52],
+      [657738.5,6476128.3,32.52]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,15.7],
+     "line": [
+      [657752.4,6476124.1,31.87],
+      [657753.4,6476123.3,31.87],
+      [657756.3,6476123.4,31.87],
+      [657759,6476128,31.87],
+      [657761.9,6476130.3,31.87],
+      [657764.8,6476130.4,31.87],
+      [657767.5,6476128,31.87]
+     ]
+    }
+   ],
+   "clear": 0.79,
+   "lift": 1.15
+  },
+  {
+   "id": "tartu-sild-657668-6475191",
+   "town": "Tartu",
+   "name": "sild",
+   "place": "sild, Tartu (58.38865 N 26.69649 E; game x 116003 z 113997)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 44.01,
+   "banks": [48.95,46.94],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [657658.8,6475201,48.95],
+      [657662,6475197.6,49.64],
+      [657665.2,6475194.2,50.26],
+      [657668.3,6475190.8,50.61],
+      [657671.5,6475187.4,50.87],
+      [657674.7,6475184,50.86],
+      [657677.8,6475180.6,50.78]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,5],
+     "line": [
+      [657658.7,6475201.2,48.95],
+      [657653.8,6475207.5,48.95]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,15.7],
+     "line": [
+      [657678,6475180.4,50.78],
+      [657691.5,6475165.9,50.78]
+     ]
+    }
+   ],
+   "clear": 6.38,
+   "lift": 0.41
+  },
+  {
+   "id": "tartu-kroonuaia-sild-659170-6475004",
+   "town": "Tartu",
+   "name": "Kroonuaia sild",
+   "place": "Kroonuaia sild (Sauna), Tartu (58.38643 N 26.72201 E; game x 117504 z 114184)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.51,
+   "banks": [34.62,35.28],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Kroonuaia sild",
+     "width": 9,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659139.1,6474971,34.62],
+      [659142.4,6474974.4,35.16],
+      [659145.6,6474977.9,35.64],
+      [659148.9,6474981.4,36.06],
+      [659152.1,6474984.9,36.44],
+      [659155.4,6474988.3,36.75],
+      [659158.6,6474991.8,37.01],
+      [659161.9,6474995.3,37.22],
+      [659165.1,6474998.8,37.37],
+      [659168.4,6475002.2,37.46],
+      [659171.6,6475005.7,37.5],
+      [659174.9,6475009.2,37.48],
+      [659178.1,6475012.7,37.41],
+      [659181.4,6475016.1,37.28],
+      [659184.6,6475019.6,37.1],
+      [659187.8,6475023.1,36.86],
+      [659191.1,6475026.6,36.56],
+      [659194.3,6475030,36.21],
+      [659197.6,6475033.5,35.81],
+      [659200.8,6475037,35.35]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 9,
+     "blend": [0,33],
+     "line": [
+      [659137.1,6474968.8,34.62],
+      [659136.9,6474968.6,34.62],
+      [659133,6474964,34.62],
+      [659112.8,6474940.9,34.62]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [659133,6474964,34.55],
+      [659117.1,6474980.1,34.55],
+      [659113.4,6474983.3,34.55],
+      [659104.9,6474991.9,34.55],
+      [659104.7,6474992.1,34.55]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [659133,6474964,34.55],
+      [659139.7,6474957.6,34.55],
+      [659161.4,6474935.8,34.55]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 9,
+     "blend": [0,33],
+     "line": [
+      [659202.7,6475039.3,35.35],
+      [659214.3,6475050.9,35.35],
+      [659221,6475060.1,35.35],
+      [659226.9,6475067.1,35.35]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [659214.3,6475050.9,35],
+      [659219.2,6475046.7,35],
+      [659226.4,6475041.4,35],
+      [659241.4,6475060.9,35]
+     ]
+    }
+   ],
+   "clear": 4.17,
+   "lift": 0
+  },
+  {
+   "id": "tartu-kroonuaia-sild-659165-6475008",
+   "town": "Tartu",
+   "name": "Kroonuaia sild",
+   "place": "Kroonuaia sild, Tartu (58.38646 N 26.72194 E; game x 117500 z 114180)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.51,
+   "banks": [35.35,34.57],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Kroonuaia sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659196.6,6475040.2,35.35],
+      [659193.4,6475036.8,35.81],
+      [659190.1,6475033.3,36.21],
+      [659186.8,6475029.9,36.56],
+      [659183.5,6475026.5,36.86],
+      [659180.2,6475023.1,37.1],
+      [659177,6475019.6,37.28],
+      [659173.7,6475016.2,37.41],
+      [659170.4,6475012.8,37.48],
+      [659167.1,6475009.4,37.5],
+      [659163.8,6475006,37.46],
+      [659160.6,6475002.5,37.37],
+      [659157.3,6474999.1,37.22],
+      [659154,6474995.7,37.01],
+      [659150.7,6474992.3,36.75],
+      [659147.5,6474988.9,36.44],
+      [659144.2,6474985.4,36.06],
+      [659140.9,6474982,35.64],
+      [659137.6,6474978.6,35.16],
+      [659134.3,6474975.2,34.62]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [659196.7,6475040.4,35.35],
+      [659197.1,6475041.3,35.35],
+      [659216.7,6475063.3,35.35],
+      [659222.6,6475070.5,35.35]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [659134.1,6474975.2,34.62],
+      [659129,6474975,34.62],
+      [659119.9,6474983.6,34.62],
+      [659116.9,6474985.7,34.62],
+      [659113.1,6474992.2,34.62],
+      [659111.1,6474997.7,34.62],
+      [659107.5,6475001.3,34.62]
+     ]
+    }
+   ],
+   "clear": 4.17,
+   "lift": 0
+  },
+  {
+   "id": "tartu-vabadussild-659283-6474872",
+   "town": "Tartu",
+   "name": "Vabadussild",
+   "place": "Vabadussild, Tartu (58.38520 N 26.72385 E; game x 117618 z 114316)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 32.17,
+   "banks": [36.85,35.9],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Vabadussild",
+     "width": 9,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659305.3,6474914.2,37.1],
+      [659303.1,6474910,37.52],
+      [659298.7,6474901.5,38.2],
+      [659296.5,6474897.3,38.46],
+      [659294.3,6474893.1,38.68],
+      [659292.1,6474888.9,38.84],
+      [659289.9,6474884.7,38.96],
+      [659285.5,6474876.2,39.04],
+      [659283.3,6474872,39],
+      [659281.1,6474867.8,38.92],
+      [659278.9,6474863.6,38.79],
+      [659276.7,6474859.4,38.6],
+      [659274.5,6474855.2,38.37],
+      [659272.3,6474851,38.08],
+      [659270.1,6474846.7,37.75],
+      [659265.7,6474838.3,36.93],
+      [659261.3,6474829.9,35.91]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 9,
+     "blend": [0,33],
+     "line": [
+      [659306.8,6474916.8,37.1],
+      [659324.7,6474949.2,37.1]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 9,
+     "blend": [0,40.8],
+     "line": [
+      [659259.9,6474827.3,35.91],
+      [659258.1,6474824.2,35.91],
+      [659254.8,6474817.4,35.91],
+      [659247.9,6474801.5,35.91],
+      [659241.8,6474791.2,35.91],
+      [659239.6,6474787.3,35.91]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [659254.8,6474817.4,35.52],
+      [659250.7,6474804.9,35.52],
+      [659249.3,6474796,35.52],
+      [659247.8,6474788.1,35.52],
+      [659247.4,6474778.3,35.52]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [659254.8,6474817.4,35.52],
+      [659249.8,6474825,35.52],
+      [659246.7,6474829.3,35.52],
+      [659241.1,6474838,35.52],
+      [659232.3,6474850.4,35.52]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [659254.8,6474817.4,35.52],
+      [659259.1,6474812,35.52],
+      [659257.1,6474804.1,35.52],
+      [659254.3,6474788.4,35.52],
+      [659253.8,6474779.4,35.52]
+     ]
+    }
+   ],
+   "clear": 5.07,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sild-659161-6474873",
+   "town": "Tartu",
+   "name": "sild",
+   "place": "sild, Tartu (58.38525 N 26.72177 E; game x 117496 z 114315)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 33.17,
+   "banks": [33.92,33.51],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659157.8,6474871.4,33.92],
+      [659161.3,6474873.2,34.98],
+      [659164.7,6474875,33.51]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,5],
+     "line": [
+      [659157.8,6474871.4,33.92],
+      [659155.5,6474870.2,33.92]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,5],
+     "line": [
+      [659164.7,6474875,33.51],
+      [659167,6474876.2,33.51]
+     ]
+    }
+   ],
+   "clear": 1.11,
+   "lift": 1.17
+  },
+  {
+   "id": "tartu-kroonuaia-sild-659174-6475000",
+   "town": "Tartu",
+   "name": "Kroonuaia sild",
+   "place": "Kroonuaia sild, Tartu (58.38639 N 26.72207 E; game x 117508 z 114188)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.52,
+   "banks": [35.29,34.61],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Kroonuaia sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659204.5,6475032.7,35.35],
+      [659201.3,6475029.2,35.81],
+      [659198,6475025.7,36.21],
+      [659194.8,6475022.3,36.56],
+      [659191.5,6475018.8,36.86],
+      [659188.3,6475015.3,37.1],
+      [659185.1,6475011.8,37.28],
+      [659181.8,6475008.4,37.41],
+      [659178.6,6475004.9,37.48],
+      [659175.3,6475001.4,37.5],
+      [659172.1,6474997.9,37.46],
+      [659168.8,6474994.5,37.37],
+      [659165.6,6474991,37.22],
+      [659162.3,6474987.5,37.01],
+      [659159.1,6474984,36.75],
+      [659155.8,6474980.6,36.44],
+      [659152.6,6474977.1,36.06],
+      [659149.3,6474973.6,35.64],
+      [659146.1,6474970.1,35.16],
+      [659142.8,6474966.7,34.62]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [659204.7,6475032.9,35.35],
+      [659205.6,6475033.9,35.35],
+      [659219.2,6475046.7,35.35],
+      [659231.3,6475062.2,35.35]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kroonuaia sild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [659142.8,6474966.4,34.62],
+      [659142.9,6474963.3,34.62],
+      [659143.6,6474961.1,34.62],
+      [659156.4,6474948.3,34.62],
+      [659167.8,6474936.7,34.62]
+     ]
+    }
+   ],
+   "clear": 4.25,
+   "lift": 0
+  },
+  {
+   "id": "tartu-vabadussild-659290-6474864",
+   "town": "Tartu",
+   "name": "Vabadussild",
+   "place": "Vabadussild, Tartu (58.38513 N 26.72396 E; game x 117624 z 114323)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 32.08,
+   "banks": [35.87,37.1],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Vabadussild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659268.6,6474823.5,35.91],
+      [659270.9,6474827.8,36.47],
+      [659273.1,6474832.1,36.98],
+      [659275.3,6474836.4,37.43],
+      [659277.6,6474840.7,37.82],
+      [659279.8,6474845.1,38.16],
+      [659282,6474849.4,38.45],
+      [659284.3,6474853.7,38.68],
+      [659286.5,6474858,38.85],
+      [659288.7,6474862.3,38.97],
+      [659291,6474866.6,39.03],
+      [659293.2,6474870.9,39.04],
+      [659295.4,6474875.3,38.99],
+      [659297.6,6474879.6,38.88],
+      [659299.9,6474883.9,38.73],
+      [659302.1,6474888.2,38.51],
+      [659304.3,6474892.5,38.24],
+      [659306.6,6474896.8,37.92],
+      [659308.8,6474901.2,37.54],
+      [659311,6474905.5,37.1]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 3.5,
+     "blend": [0,47.3],
+     "line": [
+      [659268.5,6474823.2,35.91],
+      [659266,6474816.7,35.91],
+      [659262.7,6474809.9,35.91],
+      [659260,6474791.9,35.91],
+      [659260,6474773.4,35.91]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 3.5,
+     "blend": [0,35.7],
+     "line": [
+      [659311.2,6474905.7,37.1],
+      [659312.6,6474907.8,37.1],
+      [659321.3,6474923.7,37.1],
+      [659330.6,6474940.3,37.1]
+     ]
+    }
+   ],
+   "clear": 4.82,
+   "lift": 0
+  },
+  {
+   "id": "tartu-vabadussild-659281-6474876",
+   "town": "Tartu",
+   "name": "Vabadussild",
+   "place": "Vabadussild, Tartu (58.38524 N 26.72381 E; game x 117615 z 114312)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 32,
+   "banks": [37,35.91],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Vabadussild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659302.8,6474918.5,37.1],
+      [659300.6,6474914.3,37.51],
+      [659298.4,6474910.1,37.87],
+      [659294,6474901.6,38.45],
+      [659291.8,6474897.4,38.66],
+      [659289.6,6474893.2,38.83],
+      [659287.4,6474889,38.95],
+      [659285.2,6474884.8,39.02],
+      [659283,6474880.6,39.04],
+      [659280.8,6474876.4,39.01],
+      [659278.6,6474872.2,38.94],
+      [659276.4,6474868,38.82],
+      [659274.2,6474863.7,38.65],
+      [659272,6474859.5,38.43],
+      [659269.8,6474855.3,38.16],
+      [659267.6,6474851.1,37.84],
+      [659265.4,6474846.9,37.48],
+      [659263.2,6474842.7,37.07],
+      [659261,6474838.5,36.61],
+      [659258.8,6474834.3,36.1],
+      [659257.7,6474833.1,35.91]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 3.5,
+     "blend": [0,35.7],
+     "line": [
+      [659302.9,6474918.7,37.1],
+      [659303.9,6474921.9,37.1],
+      [659322.8,6474953.1,37.1]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 3.5,
+     "blend": [0,13.7],
+     "line": [
+      [659257.5,6474832.9,35.91],
+      [659254.3,6474830.7,35.91],
+      [659249.8,6474825,35.91],
+      [659246.5,6474821.5,35.91],
+      [659245.3,6474820.3,35.91]
+     ]
+    }
+   ],
+   "clear": 5.45,
+   "lift": 0
+  },
+  {
+   "id": "tartu-vabadussild-659287-6474868",
+   "town": "Tartu",
+   "name": "Vabadussild",
+   "place": "Vabadussild, Tartu (58.38516 N 26.72391 E; game x 117621 z 114320)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 32.1,
+   "banks": [35.83,36.91],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Vabadussild",
+     "width": 9,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659265.6,6474825.6,35.91],
+      [659267.9,6474830,36.47],
+      [659270.1,6474834.4,36.98],
+      [659272.4,6474838.9,37.43],
+      [659274.6,6474843.3,37.82],
+      [659276.9,6474847.7,38.16],
+      [659279.2,6474852.2,38.45],
+      [659281.4,6474856.6,38.68],
+      [659283.7,6474861,38.85],
+      [659285.9,6474865.5,38.97],
+      [659288.2,6474869.9,39.03],
+      [659290.4,6474874.3,39.04],
+      [659292.7,6474878.8,38.99],
+      [659297.2,6474887.6,38.73],
+      [659299.4,6474892,38.51],
+      [659301.7,6474896.5,38.24],
+      [659303.9,6474900.9,37.92],
+      [659306.2,6474905.3,37.54],
+      [659308.4,6474909.8,37.1]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 9,
+     "blend": [0,45],
+     "line": [
+      [659264.3,6474822.9,35.91],
+      [659259.1,6474812,35.91],
+      [659257.1,6474804.1,35.91],
+      [659254.3,6474788.4,35.91],
+      [659253.6,6474776.1,35.91],
+      [659253.7,6474775.6,35.91]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Vabadussild kallas",
+     "width": 9,
+     "blend": [0,33],
+     "line": [
+      [659309.9,6474912.4,37.1],
+      [659328.3,6474944.5,37.1]
+     ]
+    }
+   ],
+   "clear": 4.97,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sild-659370-6474577",
+   "town": "Tartu",
+   "name": "sild",
+   "place": "sild, Tartu (58.38253 N 26.72513 E; game x 117704 z 114611)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.49,
+   "banks": [32.76,31.5],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659366.5,6474576.7,32.76],
+      [659369.7,6474577.4,33.29],
+      [659372.9,6474578.1,31.67]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [659366.3,6474576.6,32.76],
+      [659363.6,6474575.4,32.76],
+      [659355.9,6474577.4,32.76],
+      [659346.7,6474574.8,32.76],
+      [659334.5,6474570.9,32.76],
+      [659328.2,6474569.5,32.76]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [659363.6,6474575.4,32.76],
+      [659355.9,6474607.5,32.76],
+      [659353.8,6474614.1,32.76]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,15.8],
+     "line": [
+      [659373.2,6474578.1,31.67],
+      [659392.5,6474582.3,31.67]
+     ]
+    }
+   ],
+   "clear": 0.18,
+   "lift": 1
+  },
+  {
+   "id": "tartu-kaarsild-659421-6474384",
+   "town": "Tartu",
+   "name": "Kaarsild",
+   "place": "Kaarsild, Tartu (58.38077 N 26.72587 E; game x 117755 z 114804)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.58,
+   "banks": [36.51,36.46],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Kaarsild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659393.6,6474370.4,36.51],
+      [659397.8,6474372.5,37.2],
+      [659402,6474374.7,37.78],
+      [659406.2,6474376.8,38.24],
+      [659410.4,6474379,38.58],
+      [659414.6,6474381.1,38.81],
+      [659418.8,6474383.3,38.92],
+      [659423,6474385.4,38.92],
+      [659427.2,6474387.5,38.8],
+      [659431.4,6474389.7,38.56],
+      [659435.6,6474391.8,38.21],
+      [659439.8,6474394,37.74],
+      [659443.9,6474396.1,37.16],
+      [659448.1,6474398.3,36.46]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,21.1],
+     "line": [
+      [659393.4,6474370.2,36.51],
+      [659381.6,6474363.3,36.51],
+      [659375.3,6474360.8,36.51],
+      [659371.3,6474358.4,36.51]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [659381.6,6474363.3,35.64],
+      [659378.3,6474373.2,35.64],
+      [659375,6474380.8,35.64],
+      [659370.3,6474397.4,35.64],
+      [659369.3,6474401.3,35.64]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [659381.6,6474363.3,35.64],
+      [659384.2,6474357.8,35.64],
+      [659385.5,6474353.4,35.64],
+      [659400.2,6474328,35.64]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [659448.4,6474398.4,36.46],
+      [659452.1,6474399.6,36.46],
+      [659459.6,6474404.3,36.46],
+      [659469.3,6474409.2,36.46],
+      [659483.4,6474417,36.46]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [659452.1,6474399.6,36.46],
+      [659449.4,6474408.4,36.46],
+      [659448.5,6474417.3,36.46],
+      [659448.2,6474423.9,36.46],
+      [659447.3,6474431.7,36.46],
+      [659446.7,6474439,36.46]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [659452.1,6474399.6,36.46],
+      [659456.8,6474414.3,36.46],
+      [659458.5,6474416.6,36.46],
+      [659472.5,6474431.6,36.46],
+      [659473.2,6474432.5,36.46]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [659452.1,6474399.6,36.46],
+      [659455.9,6474393,36.46],
+      [659456.4,6474381.9,36.46],
+      [659467.1,6474363.5,36.46]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [659459.6,6474404.3,36.22],
+      [659468.6,6474398,36.22],
+      [659483.3,6474396.4,36.22],
+      [659497.5,6474394.8,36.22]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Kaarsild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [659459.6,6474404.3,36.22],
+      [659464.5,6474396.7,36.22],
+      [659469.5,6474389.1,36.22],
+      [659475.1,6474381.6,36.22],
+      [659483.6,6474372.4,36.22]
+     ]
+    }
+   ],
+   "clear": 4.93,
+   "lift": 0
+  },
+  {
+   "id": "tartu-rahu-sild-659693-6474221",
+   "town": "Tartu",
+   "name": "Rahu sild",
+   "place": "Rahu sild (Narva mnt), Tartu (58.37921 N 26.73040 E; game x 118027 z 114967)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.6,
+   "banks": [36.68,36.76],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Rahu sild",
+     "width": 9,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659691.3,6474205.3,37.38],
+      [659691.8,6474209.2,37.96],
+      [659692.2,6474213.1,38.45],
+      [659692.6,6474217.1,38.85],
+      [659693,6474221,39.16],
+      [659693.6,6474225.6,39.42],
+      [659694.1,6474230.2,39.56],
+      [659694.6,6474234.8,39.58],
+      [659695.2,6474239.4,39.48],
+      [659695.7,6474244,39.27],
+      [659696.2,6474248.6,38.93],
+      [659696.8,6474253.2,38.47],
+      [659697.3,6474257.8,37.9],
+      [659697.8,6474262.4,37.2]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 9,
+     "blend": [0,37.9],
+     "line": [
+      [659690.9,6474202.3,37.38],
+      [659690.4,6474198.6,37.38],
+      [659688,6474172.9,37.38],
+      [659687.6,6474167.3,37.38],
+      [659685.6,6474160.8,37.38]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 9,
+     "blend": [0,33],
+     "line": [
+      [659698.1,6474265.4,37.2],
+      [659699.7,6474285.9,37.2],
+      [659701.6,6474302.2,37.2]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [659699.7,6474285.9,36.34],
+      [659705.8,6474310.7,36.34],
+      [659712,6474323.7,36.34]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [659699.7,6474285.9,36.34],
+      [659692.9,6474309.1,36.34],
+      [659685,6474322.8,36.34]
+     ]
+    }
+   ],
+   "clear": 6.47,
+   "lift": 0
+  },
+  {
+   "id": "tartu-rahu-sild-659687-6474234",
+   "town": "Tartu",
+   "name": "Rahu sild",
+   "place": "Rahu sild, Tartu (58.37933 N 26.73031 E; game x 118022 z 114954)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.65,
+   "banks": [37.2,37.38],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Rahu sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659690.1,6474263.2,37.2],
+      [659689.7,6474258.3,37.93],
+      [659689.2,6474253.5,38.53],
+      [659688.7,6474248.6,39],
+      [659688.2,6474243.8,39.34],
+      [659687.7,6474238.9,39.55],
+      [659687.2,6474234.1,39.63],
+      [659686.8,6474229.2,39.58],
+      [659686.3,6474224.4,39.4],
+      [659685.8,6474219.5,39.09],
+      [659685.3,6474214.7,38.65],
+      [659684.8,6474209.8,38.08],
+      [659684.3,6474205,37.38]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 3.5,
+     "blend": [0,35.7],
+     "line": [
+      [659690.2,6474263.4,37.2],
+      [659690.5,6474267.7,37.2],
+      [659691.2,6474281.1,37.2],
+      [659689.9,6474297.8,37.2],
+      [659688.3,6474302.8,37.2]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 3.5,
+     "blend": [0,35.7],
+     "line": [
+      [659684.3,6474204.7,37.38],
+      [659683.8,6474201.7,37.38],
+      [659683,6474193.8,37.38],
+      [659682,6474190.5,37.38],
+      [659677.3,6474174.7,37.38],
+      [659674.8,6474166.3,37.38]
+     ]
+    }
+   ],
+   "clear": 6.42,
+   "lift": 0
+  },
+  {
+   "id": "tartu-rahu-sild-659703-6474232",
+   "town": "Tartu",
+   "name": "Rahu sild",
+   "place": "Rahu sild, Tartu (58.37931 N 26.73057 E; game x 118037 z 114955)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.5,
+   "banks": [36.07,36.41],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Rahu sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659705.4,6474261.6,37.2],
+      [659705,6474256.7,37.93],
+      [659704.5,6474251.9,38.53],
+      [659704,6474247,39],
+      [659703.5,6474242.2,39.34],
+      [659703,6474237.3,39.55],
+      [659702.5,6474232.5,39.63],
+      [659702.1,6474227.6,39.58],
+      [659701.6,6474222.8,39.4],
+      [659701.1,6474217.9,39.09],
+      [659700.6,6474213.1,38.65],
+      [659700.1,6474208.2,38.08],
+      [659699.6,6474203.4,37.38]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 3.5,
+     "blend": [0,45],
+     "line": [
+      [659705.5,6474261.8,37.2],
+      [659705.8,6474266.1,37.2],
+      [659709.3,6474296.3,37.2],
+      [659711.6,6474310.5,37.2]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 3.5,
+     "blend": [0,50.8],
+     "line": [
+      [659699.6,6474203.1,37.38],
+      [659697.4,6474171,37.38],
+      [659698.4,6474148.4,37.38]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Rahu sild kallas",
+     "width": 3.5,
+     "blend": [0,23.4],
+     "line": [
+      [659699.8,6474203.2,37.38],
+      [659702,6474201.3,37.38],
+      [659701.2,6474193.5,37.38],
+      [659703.5,6474193.6,37.38],
+      [659704.8,6474203.6,37.38],
+      [659707.1,6474207.1,37.38]
+     ]
+    }
+   ],
+   "clear": 6.57,
+   "lift": 0
+  },
+  {
+   "id": "tartu-turusild-660037-6474151",
+   "town": "Tartu",
+   "name": "Turusild",
+   "place": "Turusild, Tartu (58.37846 N 26.73622 E; game x 118371 z 115037)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.41,
+   "banks": [34.02,34.39],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Turusild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [659977,6474149,34.02],
+      [660011.8,6474150.4,34.55],
+      [660036.6,6474151.4,34.83],
+      [660048.4,6474151.9,34.94],
+      [660081.9,6474153.7,35.15],
+      [660105.8,6474155,35.21],
+      [660124.9,6474156.1,35.21],
+      [660139.1,6474156.7,35.18],
+      [660172.2,6474158.1,35.01],
+      [660173.4,6474158.1,35],
+      [660192.1,6474159.2,34.84],
+      [660210.8,6474160.3,34.64],
+      [660229.4,6474161.5,34.39]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Turusild kallas",
+     "width": 3.5,
+     "blend": [0,15.8],
+     "line": [
+      [659976.8,6474148.9,34.02],
+      [659963.1,6474145.1,34.02],
+      [659957.8,6474146,34.02],
+      [659957.7,6474146,34.02]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Turusild kallas",
+     "width": 3.5,
+     "blend": [0,35.7],
+     "line": [
+      [660229.7,6474161.5,34.39],
+      [660241.7,6474162,34.39],
+      [660262.8,6474162.9,34.39],
+      [660266.3,6474163,34.39],
+      [660269.4,6474163.1,34.39]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Turusild kallas",
+     "width": 3.5,
+     "blend": [0,36],
+     "line": [
+      [660241.7,6474162,34.1],
+      [660240.7,6474157.5,34.1],
+      [660227.3,6474155.9,34.1],
+      [660219.1,6474155.5,34.1],
+      [660213.3,6474154.2,34.1],
+      [660207.5,6474149.1,34.1]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Turusild kallas",
+     "width": 3.5,
+     "blend": [0,15.7],
+     "line": [
+      [660241.7,6474162,34.1],
+      [660241,6474165.3,34.1],
+      [660225.8,6474165.8,34.1],
+      [660225.8,6474164.7,34.1]
+     ]
+    }
+   ],
+   "clear": 3.59,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sopruse-sild-660500-6473421",
+   "town": "Tartu",
+   "name": "Sõpruse sild",
+   "place": "Sõpruse sild, Tartu (58.37174 N 26.74363 E; game x 118835 z 115767)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.38,
+   "banks": [35.64,40.68],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Sõpruse sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [660684.6,6473586,35.71],
+      [660647.4,6473552.6,36.59],
+      [660599.1,6473509.2,37.61],
+      [660550.7,6473465.8,38.49],
+      [660506,6473425.7,39.18],
+      [660465.1,6473389,39.71],
+      [660416.7,6473345.6,40.21],
+      [660368.3,6473302.2,40.57],
+      [660346,6473282.2,40.69],
+      [660316.2,6473255.5,40.8]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [660684.8,6473586.2,35.71],
+      [660687.8,6473591.7,35.71],
+      [660693.4,6473599.7,35.71],
+      [660701.3,6473606.7,35.71],
+      [660710.3,6473616.3,35.71]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [660316.1,6473255.3,40.8],
+      [660286.3,6473228.9,40.8]
+     ]
+    }
+   ],
+   "clear": 8.59,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sopruse-sild-660499-6473422",
+   "town": "Tartu",
+   "name": "Sõpruse sild",
+   "place": "Sõpruse sild, Tartu (58.37175 N 26.74361 E; game x 118834 z 115766)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.38,
+   "banks": [40.58,35.7],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Sõpruse sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [660315,6473257.6,40.8],
+      [660344.8,6473284.2,40.69],
+      [660367.2,6473304.2,40.57],
+      [660415.6,6473347.4,40.21],
+      [660464.1,6473390.7,39.71],
+      [660505.1,6473427.3,39.18],
+      [660549.8,6473467.3,38.49],
+      [660598.2,6473510.5,37.61],
+      [660646.7,6473553.8,36.59],
+      [660683.9,6473587.1,35.71]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 3.5,
+     "blend": [0,35.7],
+     "line": [
+      [660314.8,6473257.4,40.8],
+      [660304.2,6473248.3,40.8],
+      [660285,6473231.2,40.8]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 3.5,
+     "blend": [0,35.7],
+     "line": [
+      [660684.1,6473587.3,35.71],
+      [660687.8,6473591.7,35.71],
+      [660693.4,6473599.7,35.71],
+      [660701.3,6473606.7,35.71],
+      [660710.6,6473616.7,35.71]
+     ]
+    }
+   ],
+   "clear": 8.6,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sopruse-sild-660669-6473566",
+   "town": "Tartu",
+   "name": "Sõpruse sild",
+   "place": "Sõpruse sild (Sõpruse pst), Tartu (58.37298 N 26.74661 E; game x 119003 z 115622)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.37,
+   "banks": [35.65,40.79],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Sõpruse sild",
+     "width": 9,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [660688.3,6473581.7,35.65],
+      [660669,6473566.4,36.1],
+      [660635.6,6473537.4,36.85],
+      [660609.6,6473514.9,37.38],
+      [660562.4,6473472.4,38.28],
+      [660540.6,6473452.8,38.65],
+      [660504.3,6473420.1,39.2],
+      [660457.1,6473377.6,39.8],
+      [660420.7,6473344.9,40.17],
+      [660369.7,6473299.1,40.56],
+      [660318.7,6473253.3,40.79]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 9,
+     "blend": [0,33],
+     "line": [
+      [660690.5,6473583.7,35.65],
+      [660708.6,6473600.4,35.65],
+      [660717.3,6473609.3,35.65]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 9,
+     "blend": [0,36],
+     "line": [
+      [660316.5,6473251.3,40.79],
+      [660286.7,6473224.6,40.79]
+     ]
+    }
+   ],
+   "clear": 8.58,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sopruse-sild-660495-6473392",
+   "town": "Tartu",
+   "name": "Sõpruse sild",
+   "place": "Sõpruse sild (Sõpruse pst), Tartu (58.37148 N 26.74351 E; game x 118829 z 115796)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.36,
+   "banks": [40.8,35.62],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Sõpruse sild",
+     "width": 9,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [660327.3,6473243.6,40.8],
+      [660345.9,6473260.1,40.74],
+      [660379.4,6473289.8,40.57],
+      [660431.4,6473336,40.18],
+      [660472.3,6473372.3,39.76],
+      [660494.6,6473392.1,39.49],
+      [660520.6,6473415.4,39.14],
+      [660568.9,6473458.6,38.38],
+      [660606,6473491.9,37.7],
+      [660617.1,6473501.9,37.48],
+      [660650.9,6473531.5,36.78],
+      [660677.1,6473554.5,36.18],
+      [660696.8,6473572,35.71]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 9,
+     "blend": [0,53.4],
+     "line": [
+      [660325,6473241.7,40.8],
+      [660280.8,6473205,40.8]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 9,
+     "blend": [0,33],
+     "line": [
+      [660699,6473574,35.71],
+      [660725,6473598.8,35.71],
+      [660725.8,6473599.6,35.71]
+     ]
+    }
+   ],
+   "clear": 8.62,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sopruse-sild-660515-6473404",
+   "town": "Tartu",
+   "name": "Sõpruse sild",
+   "place": "Sõpruse sild, Tartu (58.37158 N 26.74388 E; game x 118850 z 115784)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.36,
+   "banks": [35.71,40.58],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Sõpruse sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [660699.9,6473568.8,35.71],
+      [660662.7,6473535.5,36.59],
+      [660614.2,6473492.2,37.61],
+      [660565.8,6473449,38.49],
+      [660521.1,6473409,39.18],
+      [660480.1,6473372.4,39.71],
+      [660431.6,6473329.1,40.21],
+      [660383.2,6473285.9,40.57],
+      [660360.8,6473265.9,40.69],
+      [660331,6473239.3,40.8]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 3.5,
+     "blend": [0,36.1],
+     "line": [
+      [660700.2,6473568.9,35.71],
+      [660708.5,6473573.6,35.71],
+      [660732.3,6473592.7,35.71]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Sõpruse sild kallas",
+     "width": 3.5,
+     "blend": [0,66],
+     "line": [
+      [660330.9,6473239.1,40.8],
+      [660321.4,6473230,40.8],
+      [660278.9,6473192.3,40.8]
+     ]
+    }
+   ],
+   "clear": 8.62,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sild-660693-6473231",
+   "town": "Tartu",
+   "name": "sild",
+   "place": "sild, Tartu (58.36996 N 26.74679 E; game x 119028 z 115957)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.37,
+   "banks": [32.2,31.69],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [660689,6473235,32.2],
+      [660691.9,6473232.1,33.17],
+      [660694.7,6473229.3,33.12],
+      [660697.5,6473226.5,32.03]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,35.8],
+     "line": [
+      [660688.9,6473235.1,32.2],
+      [660675.6,6473246.8,32.2],
+      [660661.1,6473263.5,32.2]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,15.8],
+     "line": [
+      [660697.7,6473226.3,32.03],
+      [660701.8,6473222.2,32.03],
+      [660704.5,6473208.5,32.03]
+     ]
+    }
+   ],
+   "clear": 1.5,
+   "lift": 0.9
+  },
+  {
+   "id": "tartu-sild-660971-6472946",
+   "town": "Tartu",
+   "name": "sild",
+   "place": "sild, Tartu (58.36730 N 26.75133 E; game x 119305 z 116242)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.36,
+   "banks": [32.07,31.92],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [660973.5,6472939,32.09],
+      [660971.6,6472943.4,33.41],
+      [660969.7,6472947.8,33.36],
+      [660967.7,6472952.2,31.92]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,15.8],
+     "line": [
+      [660973.4,6472938.8,32.09],
+      [660966.3,6472927.6,32.09],
+      [660966.4,6472921.1,32.09]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,15.7],
+     "line": [
+      [660967.6,6472952.4,31.92],
+      [660963.3,6472958.7,31.92],
+      [660958.1,6472969.7,31.92]
+     ]
+    }
+   ],
+   "clear": 1.5,
+   "lift": 1.23
+  },
+  {
+   "id": "tartu-ihaste-sild-661503-6470511",
+   "town": "Tartu",
+   "name": "Ihaste sild",
+   "place": "Ihaste sild (Idaringtee), Tartu (58.34526 N 26.75870 E; game x 119837 z 118677)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.15,
+   "banks": [40.77,37.18],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Ihaste sild",
+     "width": 9,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [661472,6470474.8,40.89],
+      [661502.7,6470510.6,40.89],
+      [661529.5,6470545.2,40.8],
+      [661548.3,6470571.6,40.67],
+      [661567,6470600.2,40.48],
+      [661589.5,6470637.9,40.15],
+      [661606.4,6470668.7,39.82],
+      [661619.9,6470698.3,39.47],
+      [661632.7,6470727.8,39.06],
+      [661645.4,6470761.7,38.55],
+      [661655.8,6470792.3,38.03],
+      [661666.1,6470827.3,37.39]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Ihaste sild kallas",
+     "width": 9,
+     "blend": [0,65.2],
+     "line": [
+      [661469.9,6470472.7,40.89],
+      [661440.4,6470444.5,40.89],
+      [661419.6,6470425.2,40.89]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Ihaste sild kallas",
+     "width": 9,
+     "blend": [0,52],
+     "line": [
+      [661666.8,6470830.2,37.39],
+      [661678,6470880.1,37.39],
+      [661678.8,6470884.9,37.39]
+     ]
+    }
+   ],
+   "clear": 9.09,
+   "lift": 0
+  },
+  {
+   "id": "tartu-ihaste-sild-661507-6470505",
+   "town": "Tartu",
+   "name": "Ihaste sild",
+   "place": "Ihaste sild, Tartu (58.34521 N 26.75877 E; game x 119842 z 118683)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 31.12,
+   "banks": [40.89,37.39],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "Ihaste sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [661476.8,6470470.6,40.89],
+      [661507.1,6470505.2,40.9],
+      [661534.9,6470540.9,40.8],
+      [661554.9,6470568.5,40.67],
+      [661573.1,6470596,40.49],
+      [661596.1,6470634.9,40.15],
+      [661612.9,6470666.8,39.82],
+      [661622.7,6470687.2,39.58],
+      [661631.7,6470709.9,39.29],
+      [661640.3,6470728.1,39.03],
+      [661651.9,6470758.7,38.57],
+      [661662.9,6470791.5,38.02],
+      [661672.6,6470826.4,37.39]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Ihaste sild kallas",
+     "width": 3.5,
+     "blend": [0,94.6],
+     "line": [
+      [661476.6,6470470.4,40.89],
+      [661471.2,6470465.9,40.89],
+      [661456.1,6470447.4,40.89],
+      [661436.9,6470428.8,40.89],
+      [661405.5,6470402.6,40.89]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "Ihaste sild kallas",
+     "width": 3.5,
+     "blend": [0,55],
+     "line": [
+      [661672.7,6470826.6,37.39],
+      [661681.3,6470855.8,37.39],
+      [661690.4,6470882.9,37.39]
+     ]
+    }
+   ],
+   "clear": 9.12,
+   "lift": 0
+  },
+  {
+   "id": "tartu-sild-661796-6471322",
+   "town": "Tartu",
+   "name": "sild",
+   "place": "sild, Tartu (58.35243 N 26.76427 E; game x 120130 z 117866)",
+   "source": "Maa- ja Ruumiamet dtm-1 (WCS) at the banks and over the water beside the bridge, ETAK water (WFS), OSM bridge ways (Geofabrik, ODbL 1.0) and outlines (Overpass); the deck over the water itself is laid by tools/bridge-decks.mjs, not measured (the surface model has no data over water)",
+   "licence": "Maa- ja Ruumiamet open data licence; © OpenStreetMap contributors, ODbL 1.0",
+   "retrieved": "2026-12-18",
+   "water": 30.96,
+   "banks": [31.62,32.43],
+   "lines": [
+    {
+     "kind": "deck",
+     "name": "sild",
+     "width": 3.5,
+     "water": true,
+     "blend": [0,0],
+     "line": [
+      [661789.8,6471322.8,31.89],
+      [661794,6471322.2,33.26],
+      [661798.1,6471321.6,33.43],
+      [661802.2,6471321.1,32.43]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,15.8],
+     "line": [
+      [661789.6,6471322.8,31.89],
+      [661770,6471325.5,31.89]
+     ]
+    },
+    {
+     "kind": "ground",
+     "name": "sild kallas",
+     "width": 3.5,
+     "blend": [0,15.8],
+     "line": [
+      [661802.5,6471321,32.43],
+      [661822.1,6471318.4,32.43]
+     ]
+    }
+   ],
+   "clear": 1.56,
+   "lift": 1.05
+  }
+ ]
+}

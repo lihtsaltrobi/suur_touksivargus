@@ -129,6 +129,12 @@ async function osm(i,j,inverse,overpass,project){
   }
   return {ponds:cut(polys,i,j),src:'osm'}
 }
+// B1606: which tiles keep the bundled water of water.json.gz instead of asking the WFS: Tallinn's (index: the bundled
+// city tiles, water: the bundled water tiles, both by "i,j"), within `tallinn` metres of the office. The file holds
+// the other towns' ponds but lost their river areas (Emajõgi through Tartu, Narva jõgi, ...), so every tile past it
+// takes the on-demand water like the country around.
+export const tallinn=15000
+export const ownWater=(i,j,index,water)=>!!(index[i+','+j]||water[i+','+j])&&Math.hypot(i,j)*300<tallinn
 const ring=r=>Array.isArray(r)&&r.length>=6&&r.length%2===0&&r.every(Number.isFinite)
 // A dry tile is an answer too, so it is kept and the WFS is not asked again.
 export const validWater=v=>Array.isArray(v?.ponds)&&v.ponds.every(p=>Array.isArray(p)&&p.length>0&&p.every(ring))

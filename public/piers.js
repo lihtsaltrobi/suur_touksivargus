@@ -75,6 +75,8 @@ export function deckPieces(t,g,ground,keep=()=>true,{piece=4,slab=1.2,clear=4.5,
       if(gap<.2)continue
       const p={x,z,a:Math.atan2(ux,uz),top,gap,long,tilt:(at(1)-at(-1))/2,slab,wall:false,pier:false}
       if(over)p.slab=Math.max(.3,Math.min(slab,gap-clear))
+      // B1606: a deck over water (bridge-decks.json) never stands on a wall: the river flows under it, between piers.
+      else if(g.water&&gap<clear+slab){p.slab=Math.max(.3,Math.min(slab,gap-.6));p.pier=pier&&gap>slab+1}
       else if(gap<clear+slab)p.wall=true
       else p.pier=pier
       out.push(p)

@@ -14,7 +14,7 @@ import {direct,traffic,bansAt,busRuns} from './oneway.mjs'
 import {cycle} from './cycle.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
-import {waterOf,validWater} from './water.mjs'
+import {waterOf,validWater,ownWater} from './water.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
 import {smoothTiles} from './road-smooth.mjs'
@@ -130,7 +130,9 @@ export function gradeTiles(fixes,size=300,margin=30){
   }
   return tiles
 }
-const grades=gradeTiles(JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes)
+// B1606: and the decks of the bridges over water past Tallinn (tools/fetch-bridge-decks.mjs).
+export const bridgeDecks=JSON.parse(readFileSync(new URL('./bridge-decks.json',import.meta.url))).fixes
+const grades=gradeTiles([...JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes,...bridgeDecks])
 const tracks=new Map(),rails=JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))
 // A tagged way is {line,bridge,tunnel,layer,under}. Rail tunnels stay out of the game, as before B1415.
 for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(project))
@@ -412,7 +414,7 @@ export async function data(type,i,j){
     const churches=churchesNear(i,j,c=>!!landmarkSource[c.id]||landmarkReplaces(landmarks,c.line))
     if(marks||Object.keys(churches).length)tile.landmarks={...churches,...marks}
     tile.sea=coast[i+','+j]||[]
-    tile.ponds=water[i+','+j]||[]
+    tile.ponds=ownWater(i,j,index,water)?water[i+','+j]||[]:[] // B1606: elsewhere /water brings them
     const details=vergeIndex[i+','+j]
     tile.details=details?await cityTile(details,verges):[]
     const crowns=canopy.tiles[i+','+j]
@@ -456,9 +458,10 @@ export async function data(type,i,j){
   // B1401: forest, field, meadow… per 10 m cell (server/landcover.mjs), kept on disk like the elevation.
   if(type==='cover')return (cover??=elevationCache(':memory:',{table:'cover_v1',valid:validCover,what:'land cover'}))
     .get(key,()=>landcover(i,j,{E,N,get,inverse,project,overpass})).catch(()=>null)
-  // B1491: lakes and rivers past the bundled cities, whose tiles keep their own water from water.json.gz.
-  if(type==='water')return index[key]||water[key]?{ponds:[],src:'bundled'}:(wet??=wetCache(':memory:'))
-    .get(key,()=>waterOf(i,j,{E,N,get,inverse,project,overpass})).catch(()=>null)
+  // B1491: lakes and rivers past Tallinn, whose tiles keep their own water from water.json.gz. B1606: the other
+  // towns' too (the bundled file lacks Emajõgi and most rivers); their bundled ponds only when the WFS and Overpass fail.
+  if(type==='water')return ownWater(i,j,index,water)?{ponds:[],src:'bundled'}:(wet??=wetCache(':memory:'))
+    .get(key,()=>waterOf(i,j,{E,N,get,inverse,project,overpass})).catch(()=>water[key]?{ponds:water[key],src:'fallback'}:null)
   // B1523: a tile the bundled archives hold has its streets and houses in /tile already: no Overpass round (up to
   // 20 s per mirror) for a fresher copy that only held the loading screen and rebuilt the tile late.
   if(type==='streets'&&archived(i,j))return null

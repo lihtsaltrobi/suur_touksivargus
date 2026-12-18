@@ -21,7 +21,9 @@ export function prepare(grades,datum){
     const line=g.line.map(([x,z,h],k)=>{if(k)s+=Math.hypot(x-g.line[k-1][0],z-g.line[k-1][1]);return [x,z,h-datum,s]})
     // B1415: an open rail line (a default over an OSM bridge) leaves the ground under its deck alone.
     const span=g.open&&g.bridge?g.bridge.map(([x,z])=>nearest(line,x,z).s).sort((a,b)=>a-b):null
-    return {...g,line,length:s,half:g.width/2,span}
+    // B1606: the line's bounding box, so shape() passes over the lines far from a ground vertex without a search.
+    const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),box=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]
+    return {...g,line,length:s,half:g.width/2,span,box}
   })
 }
 
@@ -66,11 +68,13 @@ export function surface(grades,kind,x,z,base,ground=base){
 // The ground: raised under rail beds and ground lines with sloped sides, then cut down along roads. A road
 // cut wins, so a rail bridge spans the gap a road runs through; only on the cut's side slopes a ground line
 // holds (B1424), so the wall under a bridge abutment stands straight and the deck meets the ground at its end.
+const far=(g,x,z,r)=>!!g.box&&(x<g.box[0]-r||x>g.box[2]+r||z<g.box[1]-r||z>g.box[3]+r)
 export function shape(grades,x,z,base){
   for(const g of grades)if(g.kind==='patch')base=patched(g,x,z,base)
   let y=base,bank=-Infinity
   // B1467: a walk line also fills the ground up to it, so stairs over a hollow stand on a bank.
   for(const g of grades)if(g.kind==='rail'||g.kind==='ground'||g.walk){
+    if(far(g,x,z,g.half+fall))continue
     const p=level(g,x,z,base,g.half+fall)
     if(!p||g.span&&p.s>g.span[0]&&p.s<g.span[1])continue
     const h=p.h-Math.max(0,p.d-g.half)*slope
@@ -79,6 +83,7 @@ export function shape(grades,x,z,base){
   }
   const raised=y
   for(const g of grades)if(g.kind==='road'){
+    if(far(g,x,z,g.half+edge(g)+fall))continue
     const p=level(g,x,z,g.smooth?raised:base,g.half+edge(g)+fall)
     if(p)y=Math.min(y,Math.max(p.h-sink*p.w+Math.max(0,p.d-g.half-edge(g))*slope,p.d>g.half+edge(g)?bank:-Infinity))
   }
