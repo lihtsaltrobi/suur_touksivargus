@@ -2,6 +2,7 @@
 // The groups are built when a player comes within 160 m of the square, and heard within 70 m.
 // The talk follows the game's sound switch (sound.audio() is null while muted) and is quiet in the rooms.
 import {T,group,box,cyl,pedestrian,dispose} from './art.js'
+import {stand} from './bystanders.js' // B1528
 import {wardrobe} from './crowd.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import * as sound from './sound.js'
@@ -18,7 +19,7 @@ function build(){
   const g=group(outside)
   const people=groups.map((q,i)=>Array.from({length:q.size},(_,k)=>{
     const seed=q.seed*31+k,profile=wardrobe(seed)
-    const actor=pedestrian(g,seed%4,k?profile:{...profile,bag:3},true)
+    const actor=stand(pedestrian(g,seed%4,k?profile:{...profile,bag:3},true))
     // The guide holds the group's flag up on a pole.
     if(!k){const pole=group(actor,.34,0,-.08);cyl(pole,0x2d2f36,0,1.35,0,.035,2.3,.035);box(pole,q.flag,.2,2.3,0,.38,.26,.02)}
     actor.visible=false

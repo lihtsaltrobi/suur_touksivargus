@@ -3,6 +3,7 @@
 // destination they get out and tip. E on a stop halfway, a wreck or leaving the
 // vehicle puts them out with nothing. p.hitch seats them for every client.
 import {group,figure,sign,cyl,orb,dispose} from './art.js'
+import {stand as bystander} from './bystanders.js' // B1528
 import {capacity,sit} from './seats.js'
 import {tartu,canPick,arrived,tip,goalFor,roadside,freeSeat,left,hitchOf} from './hitch-rules.js'
 import {toast} from './hud.js'
@@ -28,7 +29,7 @@ function stand(at,to,r=Math.random){
   clear()
   spot={x:at.x,z:at.z,y:town.height(at.x,at.z),a:at.a};goal=to;look=Math.floor(r()*4)%4;phase='wait'
   standing=group(outside,spot.x,spot.y,spot.z,spot.a)
-  const body=standing.body=figure(standing,look)
+  const body=standing.body=bystander(figure(standing,look))
   const {arms,forearms}=body.userData.joints
   arms[1].rotation.set(-.25,0,1.15);forearms[1].rotation.set(0,0,.4)
   orb(forearms[1],0xffc28d,.02,-.36,0,.06,.13,.06)

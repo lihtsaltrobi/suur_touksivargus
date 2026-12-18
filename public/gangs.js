@@ -3,6 +3,7 @@
 // other. E within 4 m lets you back a side, make peace or walk on; an estate (Kombi-Kalle) driving past starts
 // a row about the car. Local to each browser like the shady types; never in peaceful mode or a room.
 import {group,sign,figure,dispose} from './art.js'
+import {stand} from './bystanders.js' // B1528
 import {inSoutheast,every,last,size,reach,sides,reasonOf,carRow,answers,outcome} from './gang-rules.js'
 import {nearest,along} from './canvass-rules.js'
 import {damage} from './wounds.js'
@@ -28,7 +29,7 @@ function lad(g,side,i,seed){
   const k=seed+i*7+(side==='voru'?3:0)
   const o=group(g,(side==='polva'?-1:1)*(1.3+(i%2)*.5),0,(i-1)*1.1)
   // A jacket in the side's colour (appearance.js shades: 8 green for Põlva, 3 navy for Võru) over dark trousers.
-  const actor=figure(o,k%4,{model:0,hair:k%8,hairColor:k%10,skin:k%4,gear:k%3===0?1:0,fit:[6,side==='polva'?8:3,1,2,0,2],bag:0,jewel:0})
+  const actor=stand(figure(o,k%4,{model:0,hair:k%8,hairColor:k%10,skin:k%4,gear:k%3===0?1:0,fit:[6,side==='polva'?8:3,1,2,0,2],bag:0,jewel:0}),true)
   o.rotation.y=side==='polva'?Math.PI/2:-Math.PI/2
   o.userData={side,phase:k,actor}
   return o

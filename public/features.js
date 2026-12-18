@@ -92,6 +92,7 @@ import './busker.js' // B1080
 import './tourists.js' // B1470
 import './thief.js' // B1521
 import './chats.js' // B1334
+import './jostle.js' // B1528
 import './passing.js' // B1324
 import './diners.js' // B1387
 import './ambience.js' // B1331, B1332

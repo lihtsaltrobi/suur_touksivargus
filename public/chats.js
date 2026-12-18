@@ -3,6 +3,7 @@
 // close by, at most three at once; the talk follows the sound switch (sound.audio() is null while muted), stops in
 // the rooms and sounds dull from inside a closed vehicle.
 import {T,group,pedestrian,dispose} from './art.js'
+import {stand} from './bystanders.js' // B1528
 import {wardrobe} from './crowd.js'
 import {poseNpc} from './npc-motion.js'
 import {edges} from './road-joins.js'
@@ -29,7 +30,7 @@ function around(){
 }
 function build(s){
   const g=group(outside),people=members(s).map((m,k)=>{
-    const seed=s.seed%9973*2+k,profile=wardrobe(seed),actor=pedestrian(g,seed%4,profile,true)
+    const seed=s.seed%9973*2+k,profile=wardrobe(seed),actor=stand(pedestrian(g,seed%4,profile,true))
     actor.position.set(m.x,floor(m.x,m.z),m.z);actor.rotation.y=m.a
     return {actor,woman:profile.model===1}
   })
