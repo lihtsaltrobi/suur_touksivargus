@@ -469,3 +469,9 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 @keyframes quake{from{translate:-3px 0;rotate:-1.5deg}to{translate:3px 0;rotate:1.5deg}}
 @keyframes quakeMid{from{transform:translateX(calc(-50% - 4px))}to{transform:translateX(calc(-50% + 4px))}}
 @media (prefers-reduced-motion:reduce){.quake{animation:none}}
+/* B1581: the captain's word, the flash and fade of a crash, and the window frame of a seat on a holiday flight. */
+#flightsay{position:fixed;z-index:2;left:50%;top:15%;transform:translateX(-50%);max-width:min(560px,90vw);padding:10px 16px 12px;border-radius:18px;background:#fffdf6;color:#172537;box-shadow:0 6px 18px #10253655;font-size:15px;line-height:1.35;pointer-events:none}
+#flightsay b{display:block;font-size:12px;color:#1fa37a;margin-bottom:2px}#flightsay::after{content:'';position:absolute;left:28px;bottom:-9px;border:10px solid transparent;border-bottom:0;border-top-color:#fffdf6}
+#flightfade{position:fixed;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}#flightfade.black{opacity:1}#flightfade.white{opacity:1;background:#fff;transition:opacity .12s}
+#flightwin{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}#flightwin i{position:absolute;inset:9% 22%;border-radius:44%/40%;box-shadow:0 0 0 100vmax #e6e1d5,inset 0 0 28px 8px #0000004d}
+@media(max-width:760px){#flightwin i{inset:16% 8%}#flightsay{top:30%;font-size:13px}}

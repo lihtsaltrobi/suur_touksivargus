@@ -15,6 +15,9 @@ import * as sound from './sound.js'
 import {G,p,w,net,town,outside,camera,distance,onFrame,onSetup,onUi,testApi} from './game.js'
 
 const glow=new T.MeshBasicMaterial({vertexColors:true}),drawn=new Map()
+// B1581: the plane a passenger rides (flight.js), from their own copy of its run; it takes the place of that stand's
+// plane here. fixed: it says its own height and pitch (in the air past its run).
+export const ride={q:null}
 let list=[],near=[],lit=false,hit=-9
 function build(q){
   const g=group(outside),o={g},{skin,gear,lit:lamps}=plane(q.kind,q.look)
@@ -70,20 +73,20 @@ function strike(q){
 const noise={'tõuseb õhku':1,maandub:.6,rajal:.5,'käivitab mootorid':.35,'lükatakse välja':.12}
 // Seconds of the city clock, the same for everyone; a test may hold it still.
 let pinned=null
-const clockNow=()=>pinned??(net.now()-(net.epoch??cityEpoch))/1000
+export const clockNow=()=>pinned??(net.now()-(net.epoch??cityEpoch))/1000
 onFrame(205,dt=>{
   near=[]
   if(w.game||!town||p.room!=='city'){
     if(drawn.size)clear();lamps(false);if(list.length)sound.roar(0);list=[];return
   }
   const field=p.x>-500&&p.x<10200&&Math.abs(p.z-2700)<1700
-  lit=daylightAt(G.minutes)<.6;list=[...traffic(clockNow()),...field?parked:[]];let loud=0
+  lit=daylightAt(G.minutes)<.6;list=[...traffic(clockNow()).filter(q=>q.id!==ride.q?.id),...ride.q?[ride.q]:[],...field?parked:[]];let loud=0
   for(const q of list){
     const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),own=distance(q)
     if(!q.standing)loud=Math.max(loud,(noise[q.doing]??(q.speed?.3:0))*Math.max(0,1-Math.hypot(own,q.alt)/650))
-    if(d>(G.bino?clearFar*binoculars.fog:clearFar+10)+q.length/2||!settle(q))continue
+    if(d>(G.bino?clearFar*binoculars.fog:clearFar+10)+q.length/2||!(q.fixed||settle(q)))continue
     draw(q,dt)
-    if(own<70&&q.alt<40){near.push(q);G.walls.push(...solids(q));if(q.speed)strike(q)}
+    if(own<70&&q.alt<40){near.push(q);if(q!==ride.q){G.walls.push(...solids(q));if(q.speed)strike(q)}}
   }
   sound.roar(loud)
   for(const [id,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(id)}

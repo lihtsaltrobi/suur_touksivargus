@@ -240,6 +240,17 @@ export function plan(weekday){
   const out=[...trips.values()].sort((a,b)=>a.out.start-b.out.start)
   days.set(weekday,out);return out
 }
+// B1581: one departure of a city day, for the passenger who rides it (flight.js): seconds of the city clock when it is
+// pushed back (start), when its take-off run begins (roll) and when its run is over, turned onto its course (end), and
+// where it is at a time in between. null if that plane does not fly there that day.
+export function departure(day,stand,place){
+  const q=plan(weekdayOf(day)).find(o=>o.stand===stand&&o.place===place)
+  if(!q)return null
+  const {run,wait}=q.out,start=midnight(day)+q.out.start
+  let t=0;while(t<run.time&&run.place(t).doing!=='tõuseb õhku')t++
+  return {stand,place,name:ground[stand].name,kind:ground[stand].kind,start,roll:start+t+(t>=run.k?wait:0),end:start+run.time+wait,
+    at:time=>({...run.place(Math.min(run.time,held(run,wait,Math.max(0,time-start)))),place,way:'out'})}
+}
 // Every plane that can be seen at this time (seconds of the city clock): place, heading, height above the ground,
 // pitch (nose up) and bank. A plane between its take-off and its landing is away.
 export function traffic(time){
