@@ -1,6 +1,7 @@
 // B1528: people are not ghosts. A player on foot who walks into a passer-by, a tourist, a busker or an officer
 // stops against them or slides past them; a free walker steps aside (a stagger at a sprint) and may call out.
 // Each person is a circle of RADIUS on the ground. Pure, for jostle.js and the tests.
+import {say} from './valka-rules.js'
 export const RADIUS=.3,REACH=2*RADIUS
 // Only people within SCAN metres on both axes are looked at, gathered again every EVERY seconds: even a boosted
 // sprint and a jogger head-on close under 3 m in that time.
@@ -16,6 +17,8 @@ export const EASE=.5,SHOUT=4,STAGGER=6.5
 // The same person calls out at most once in QUIET seconds.
 export const QUIET=10
 export const shouts=['Ettevaatust!','Vaata ette!','Hei!','Ära trügi!','Kuhu sa tormad?']
+// B1519: one over from Valka calls out in Latvian (valka-rules.js).
+const calls={lv:say.lv.shouts}
 
 // Whether q stands within r of x,z on both axes (no square root).
 export const near=(q,x,z,r)=>Math.abs(q.x-x)<r&&Math.abs(q.z-z)<r
@@ -75,11 +78,13 @@ export function reaction(speed,free,shouted,now){
   const step=!free||speed<EASE?0:speed>=STAGGER?.8:.3
   return {step,duration:speed>=STAGGER?.5:.35,shout:speed>=SHOUT&&!(now-shouted<QUIET)}
 }
-// The line a person calls out: the same one for the same person within one quiet spell.
-export function line(key,now){
+// The line a person calls out: the same one for the same person within one quiet spell. lang: the walker's own
+// language when it brings one (B1519).
+export function line(key,now,lang){
   let h=Math.floor(now/QUIET)
   for(const c of String(key))h=(h*31+c.charCodeAt(0))%9973
-  return shouts[h%shouts.length]
+  const list=calls[lang]||shouts
+  return list[h%list.length]
 }
 // The angle physics.js slide() takes to move someone along -n, away from the one who bumped into them.
 export const away=(nx,nz)=>Math.atan2(nx,nz)

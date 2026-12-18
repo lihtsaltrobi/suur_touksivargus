@@ -6,7 +6,8 @@ export const moods=['rõõmus','tusane','kiirustav','jutukas']
 export const names={
   et:['Mari','Kati','Liis','Kadri','Triin','Piret','Tiina','Anu','Maarja','Kristi','Ülle','Helle','Jaan','Mart','Tõnu','Peeter','Andres','Rein','Toomas','Margus','Priit','Siim','Kalle','Urmas'],
   ru:['Olga','Svetlana','Irina','Natalja','Jelena','Sergei','Andrei','Dmitri','Igor','Pavel'],
-  en:['Emma','Laura','Sophie','Tom','Ben','Daniel']
+  en:['Emma','Laura','Sophie','Tom','Ben','Daniel'],
+  lv:['Ilze','Inese','Liene','Kristīne','Anna','Laima','Jānis','Andris','Mārtiņš','Edgars','Pēteris','Kārlis']
 }
 // The player's lines, in Estonian like the street around them.
 export const player={
@@ -97,6 +98,33 @@ export const lines={
     hurt:['Ой! Всё, ухожу!'],
     tip:['Кстати, {place} отсюда примерно {dist}, на {dir}.'],
     dirs:['север','северо-восток','восток','юго-восток','юг','юго-запад','запад','северо-запад']
+  },
+  // B1519: in Valga some of the walkers are over from Valka and answer in Latvian (valka-rules.js).
+  lv:{
+    open:{
+      ilm:['Labdien! Valkā līst, un Valgā arī.'],
+      tramm:['Tramvajs? Mums Valkā ir autobuss un kājas.'],
+      touks:['Kas te visur noliek tos skrejriteņus?'],
+      kohv:['Cik maksā kafija? Robežas otrā pusē tā esot lētāka.'],
+      turistid:['Es tikai atnācu uz veikalu. Kur ir veikals?'],
+      kontor:['Es strādāju Valgā, bet pusdienas ēdu Valkā.'],
+      saun:['Pirts ir laba abās robežas pusēs.'],
+      tuul:['Vējš pūš no Latvijas puses. Neliela dāvana kaimiņiem.'],
+      seapraad:['Cūkgaļa ar skābētiem kāpostiem? Pie mums to ēd tāpat.']
+    },
+    friendly:['Paldies, kaimiņ!','Labi teikts!','Tieši tā!'],
+    cheeky:['Ha! Ļoti smieklīgi.','Nu, nu, kaimiņ!','Labi, labi, jūs uzvarējāt.'],
+    time:['Pulkstenis ir {time}. Abās pusēs laiks ir vienāds.','{time}. Vēl paspēšu uz veikalu.'],
+    way:['{street}. Tā rakstīts uz zīmes.','Šī ir {street}. Valka ir tepat aiz stūra.'],
+    scooter:['Skrejritenis? Nē, es staigāju kājām.','Man nav. Es atbraucu ar velosipēdu.'],
+    bye:['Uz redzēšanos!','Visu labu, kaimiņ!'],
+    exit:['Ko? Es nesapratu.','Veiksmi! Bet ne ar manu skrejriteni.'],
+    refuse:['Es neko neredzēju!','Nē, nē, es tikai iepērkos.'],
+    angry:['Jūs mani notriecāt! Nerunāšu.'],
+    leave:['Nu labi, atā!'],
+    hurt:['Ai! Es eju prom!'],
+    tip:['Starp citu, {place} ir apmēram {dist} uz {dir} no šejienes.'],
+    dirs:['ziemeļiem','ziemeļaustrumiem','austrumiem','dienvidaustrumiem','dienvidiem','dienvidrietumiem','rietumiem','ziemeļrietumiem']
   },
   en:{
     open:{

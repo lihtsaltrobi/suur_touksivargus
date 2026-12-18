@@ -10,6 +10,7 @@ import {nearby} from './shoulder.js'
 import {slide} from './physics.js'
 import {standing} from './local-npcs.js'
 import {bystanders} from './bystanders.js'
+import {met} from './valka.js' // B1519
 import {gather,near,shoulder,closing,reaction,line,away,SCAN,EVERY,QUIET} from './jostle-rules.js'
 import {loading} from './loading.js'
 import {G,onFrame,testApi,p,w,net,town,copter,floor,roof,down} from './game.js'
@@ -84,7 +85,7 @@ function jostle(dt){
     for(const {q,nx,nz} of shoulder(p,people,blocked,p.a,stepped?last:null)){
       const o=q.walker,free=!!o&&!o.talking,r=reaction(closing(vx,vz,nx,nz),free,heard.get(q.key),now)
       if(r.step&&!reactions.has(o.id))aside(o,nx,nz,r.step,r.duration)
-      if(r.shout&&q.key!==null&&!(o&&o.talking)){heard.set(q.key,now);call(q.actor,line(o?o.id:'b'+q.x.toFixed(0),now),now)}
+      if(r.shout&&q.key!==null&&!(o&&o.talking)){heard.set(q.key,now);call(q.actor,line(o?o.id:'b'+q.x.toFixed(0),now,o?.lang),now);if(o?.lang==='lv')met()}
     }
   }
   lx=last.x=p.x;lz=last.z=p.z

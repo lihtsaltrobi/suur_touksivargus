@@ -10,14 +10,16 @@ import {edges} from './road-joins.js'
 import * as sound from './sound.js'
 import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
-import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices,span,from,to} from './chats-rules.js'
+import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices,span,from,to,hash} from './chats-rules.js'
+import {say as words,line} from './valka-rules.js'
+import {bubble} from './valka.js'
 import {heard as through} from './hush.js'
 import {talk as script,clip,gap,rest,pick,speaker} from './office-talk-rules.js'
 import {talkFor} from './chats-talk.js'
 import {voiceId} from './voice-rules.js'
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 
-const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3()
+const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3(),lettered=22
 let bus=null
 const key=s=>s.seed+':'+s.x.toFixed(1)
 // The spots of the tiles about the player, found again whenever a tile's streets change (they arrive after the tile).
@@ -53,6 +55,14 @@ function pose(pair,t){
       j.body.rotation.y=.05*wave
     }else if(turn.nod)j.body.rotation.x=.06*Math.max(0,Math.sin(t*5))
   })
+}
+
+// B1519: a pair over from Valka says its Latvian lines in bubbles too, one each turn, when the player is near.
+function chatter(pair,t){
+  const turn=talker(pair.s.seed,t)
+  if(!turn.talking||pair.said===turn.n||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>lettered)return
+  const who=pair.people[turn.who].actor
+  if(!who.userData.unseen&&bubble(who,line(words.lv.chat,hash(pair.s.seed,turn.n))))pair.said=turn.n
 }
 
 function open(live){
@@ -148,7 +158,7 @@ onFrame(343,()=>{
     for(const [id,pair] of [...built])if(!keep.has(id)&&built.size>most&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>60){dispose(pair.g);built.delete(id)}
   }
   for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone){dispose(pair.g);built.delete(id)}
-  for(const pair of built.values())pose(pair,t)
+  for(const pair of built.values()){pose(pair,t);if(pair.s.lang==='lv'&&city)chatter(pair,t)}
   talk(t)
 })
 testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),

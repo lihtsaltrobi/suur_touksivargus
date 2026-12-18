@@ -99,6 +99,7 @@ import './thief.js' // B1521
 import './tv.js' // B1514
 import './chats.js' // B1334
 import './jostle.js' // B1528
+import './valka.js' // B1519
 import './passing.js' // B1324
 import './diners.js' // B1387
 import './staff.js' // B1524

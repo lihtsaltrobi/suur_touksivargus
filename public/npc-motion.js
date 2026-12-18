@@ -31,17 +31,19 @@ export function stepNpc(actor,time,offset=0){
   else if(dt>0){
     const speed=Math.min(6,metres/dt)
     gait.speed+=(speed-gait.speed)*(1-Math.exp(-13*dt))
-    const cycle=1.04+.34*speed
+    // B1519: a longer stride takes fewer steps for the same metres.
+    const cycle=(1.04+.34*speed)*(actor.userData.stride?.stride??1)
     gait.phase=(gait.phase+2*Math.PI*speed*dt/cycle)%(2*Math.PI)
   }
   // B1385: nobody sees the limbs of a walker behind the camera or in the fog (unseen.js); its step goes on.
-  if(!actor.userData.unseen)poseNpc(actor.userData.joints,gait.phase,gait.speed,time)
+  if(!actor.userData.unseen)poseNpc(actor.userData.joints,gait.phase,gait.speed,time,actor.userData.stride)
 }
 
-export function poseNpc({body,legs,shins,arms,forearms},phase,speed,time){
+// style (B1519, valka-rules.js stride): {stride, arms, bounce}, a walker's own way of walking; none is the plain walk.
+export function poseNpc({body,legs,shins,arms,forearms},phase,speed,time,style){
   const move=unit(speed/1.1),mix=unit((speed-1.8)/1.3),run=mix*mix*(3-2*mix)
   const swing=Math.sin(phase),lift=Math.cos(phase)
-  const reach=move*(.27+.09*Math.min(speed,1.8)+.22*run)
+  const reach=move*(.27+.09*Math.min(speed,1.8)+.22*run)*(style?.stride??1),wave=style?.arms??1
   let floor=0
   for(let i=0;i<2;i++){
     const side=i?1:-1,step=-side*swing,recover=Math.max(0,-side*lift)
@@ -50,13 +52,14 @@ export function poseNpc({body,legs,shins,arms,forearms},phase,speed,time){
     const knee=-.055-move*(.09+(.46+.79*run)*recover*recover)
     legs[i].rotation.set(thigh,0,side*.067)
     shins[i].rotation.set(knee,0,0)
-    arms[i].rotation.set(.03-reach*step-.29*run,0,side*(.129+.045*run))
+    arms[i].rotation.set(.03-reach*step*wave-.29*run,0,side*(.129+.045*run))
     forearms[i].rotation.set(move*(.18+.96*run+.09*step),0,0)
     // Lowest heel or toe of the two shoes, in the same rig as person().
     const foot=thigh+knee
     floor=Math.max(floor,.415*Math.cos(thigh)+.49*Math.cos(foot)+Math.sin(foot)*(foot<0?-.24:.13))
   }
-  const bounce=run*.062*swing*swing
+  // A jaunty walker rises a little as the feet pass each other (lift² is 1 there), twice a stride.
+  const bounce=run*.062*swing*swing+(style?.bounce??0)*move*(1-run)*lift*lift
   const hip=hipHeight+move*(floor-hipHeight)+bounce
   legs[0].position.set(-.116,hip,0);legs[1].position.set(.116,hip,0)
   body.rotation.set(-.036*move-.216*run,.22*reach*swing,.032*move*lift)

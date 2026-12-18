@@ -3,6 +3,7 @@
 // and the tests. The voices are those of the tourists (tourists-rules.js phrase, babble.js), in Estonian or Russian.
 import {random} from './tourists-rules.js'
 import {look} from './road-surface.js'
+import {visitor} from './valka-rules.js'
 
 // A spot every 55 m along a street with pavements, 25 m into it; about a third of them hold a pair.
 export const every=55,first=25,share=.34
@@ -28,7 +29,9 @@ export function spots(t,edges){
         if(!(edges(w,next)&(side<0?4:8)))continue
         const o=side*(w.width/2+1.15)
         // road: the way from the pair to the kerb.
-        out.push({x:cx+dz*o,z:cz-dx*o,dx,dz,road:[-side*dz,side*dx],seed,lang:frac(Math.imul(seed,0x9e3779b1))<.28?'ru':'et'})
+        // B1519: in Valga some pairs are over from Valka and talk Latvian, more of them nearer the border.
+        const lang=visitor('pair:'+seed,cx,cz)?'lv':frac(Math.imul(seed,0x9e3779b1))<.28?'ru':'et'
+        out.push({x:cx+dz*o,z:cz-dx*o,dx,dz,road:[-side*dz,side*dx],seed,lang})
       }
       run+=L
     }

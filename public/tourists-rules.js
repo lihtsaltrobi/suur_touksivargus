@@ -105,7 +105,11 @@ export const tongues={
   // Russian: free stress with a rise and fall on it, the vowels around it reduced, many hissed sounds (sh, ch),
   // a tune that drops at the end of a statement.
   ru:{vowels:[[700,1300],[500,1900],[300,2300],[500,850],[330,800],[320,1500]],
-    onsets:{s:.15,sh:.11,ch:.08,p:.2,n:.14,r:.1,'':.22},stress:[.22,.3],weak:[.07,.1],syllables:[5,13],words:[1,4]}
+    onsets:{s:.15,sh:.11,ch:.08,p:.2,n:.14,r:.1,'':.22},stress:[.22,.3],weak:[.07,.1],syllables:[5,13],words:[1,4]},
+  // B1519, for the pairs over from Valka. Latvian: stressed on the first syllable like Estonian, long and short
+  // a, e, i, u and the open e, more hissed sounds (š, ž, č) than Estonian, a tune that falls at the end.
+  lv:{vowels:[[720,1250],[480,1850],[600,1750],[290,2250],[320,750],[450,850]],
+    onsets:{s:.15,sh:.08,ch:.05,p:.22,n:.17,r:.11,'':.22},stress:[.2,.28],weak:[.1,.13],syllables:[5,12],words:[2,3]}
 }
 // Mandarin tones as pitch over the syllable, high level, rising, dipping and falling.
 export const tones=[[1.25,1.25,1.25],[.95,1.1,1.3],[.92,.72,1],[1.35,1.05,.78]]
@@ -116,13 +120,14 @@ export function phrase(lang,rnd,f0){
   const rise=(lang==='en'||lang==='ru')&&rnd()<(lang==='ru'?.25:.35)
   let at=0,word=0,stressAt=0
   for(let k=0;k<n;k++){
-    // B1334: Estonian and Russian go by words: Estonian stresses the first syllable, Russian any one of them.
-    if(T.words&&!word){word=T.words[0]+Math.floor(rnd()*(T.words[1]-T.words[0]+1));stressAt=lang==='et'?word:word-Math.floor(rnd()*word)}
+    // B1334: Estonian and Russian go by words: Estonian (and Latvian, B1519) stresses the first syllable, Russian any one of them.
+    if(T.words&&!word){word=T.words[0]+Math.floor(rnd()*(T.words[1]-T.words[0]+1));stressAt=lang==='et'||lang==='lv'?word:word-Math.floor(rnd()*word)}
     const strong=lang==='zh'?true:lang==='de'?k%2===0:T.words?word--===stressAt:rnd()<.42,last=k===n-1
     const [lo,hi]=strong?T.stress:T.weak,d=lo+rnd()*(hi-lo)+(last?.06:0)+(lang==='et'&&strong&&rnd()<.25?.08:0)
     let v=pick(rnd,T.vowels),v2=v,contour
     if(lang==='zh')contour=pick(rnd,tones)
     else if(lang==='et')contour=last?[1,.86,.72]:strong?[1.1,1.07,1]:[.97,.96,.95]
+    else if(lang==='lv')contour=last?[1.02,.88,.74]:strong?[1.12,1.04,.98]:[.98,.97,.96]
     else if(lang==='ru'){
       contour=last?(rise?[1,1.12,1.4]:[1.08,.86,.7]):strong?[1,1.24,1.02]:[.96,.95,.94]
       if(!strong&&rnd()<.6)v=[500,1450] // the reduced vowel

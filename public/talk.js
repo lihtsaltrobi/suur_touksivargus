@@ -17,9 +17,10 @@ export function hash(s){
   h^=h>>>16;h=Math.imul(h,0x45d9f3b);h^=h>>>16
   return h>>>0
 }
-// Who a pedestrian is: language, first name, mood, two favourite topics and whether they give tips.
-export function personality(id){
-  const seed=hash(id),lang=seed%25<3?'ru':seed%25<5?'en':'et'
+// Who a pedestrian is: language, first name, mood, two favourite topics and whether they give tips. from: a
+// language the walker brings along (B1519: 'lv' for one over from Valka, road-art.js), else one by the seed.
+export function personality(id,from){
+  const seed=hash(id),lang=lines[from]?from:seed%25<3?'ru':seed%25<5?'en':'et'
   const mood=moods[(seed>>>9)%moods.length],first=(seed>>>12)%topics.length
   const second=(first+1+(seed>>>16)%(topics.length-1))%topics.length
   return {id:String(id),seed,lang,name:names[lang][(seed>>>5)%names[lang].length],mood,
@@ -125,7 +126,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
   function show(id,state){
     const m=memory.get(id)
     m.last=state.say
-    bubble.lang={ru:'ru',en:'en'}[state.person.lang]||'et'
+    bubble.lang={ru:'ru',en:'en',lv:'lv'}[state.person.lang]||'et'
     const name=document.createElement('b');name.textContent=state.person.name
     bubble.replaceChildren(name,...wrap(state.say).flatMap((line,i)=>i?[document.createElement('br'),line]:[line]))
     bubble.hidden=false;shown={id,until:Infinity}
@@ -154,7 +155,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
   }
   function start(o){
     if(chat||held.has(o.id))return
-    const person=personality(o.id),m=memory.get(o.id)||{count:0,last:''}
+    const person=personality(o.id,o.lang),m=memory.get(o.id)||{count:0,last:''}
     const state=begin(person,{wanted:w.wanted>0,grudge:clock-(grudges.get(o.id)??-1e9)<grudgeTime,count:m.count,last:m.last})
     m.count++;memory.set(o.id,m)
     // A walker that has come too close takes a small step along its route to stand apart.
