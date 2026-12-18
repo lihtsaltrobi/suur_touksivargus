@@ -21,7 +21,9 @@ export function pick(pairs,at=home){
   return best
 }
 // Which of the two speaks a line: the man's lines go to a man if there is one, the woman's to a woman.
+// who: m or w, or m2 / w2 for the second man or woman of a pair of two.
 export function speaker(people,who){
-  const want=who==='w',k=people.findIndex(q=>!!q.woman===want)
-  return k<0?(who==='w'?1:0):k
+  const want=who[0]==='w',all=people.map((q,i)=>!!q.woman===want?i:-1).filter(i=>i>=0)
+  const k=who.length>1?all[1]??all[0]:all[0]
+  return k===undefined?(want?1:0):k
 }
