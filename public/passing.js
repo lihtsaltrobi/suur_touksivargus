@@ -20,15 +20,16 @@ function open(live){
   const {ctx,master}=live,noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=noise.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
   bus={ctx,voices:[0,1,2].map(()=>{
-    const a=ctx.createOscillator(),b=ctx.createOscillator(),body=ctx.createBiquadFilter(),engine=ctx.createGain()
+    // B1611: a plays the engine cycle of the vehicle's type, b one more layer (a diesel's knock, an electric whine).
+    const a=ctx.createOscillator(),b=ctx.createOscillator(),ga=ctx.createGain(),gb=ctx.createGain(),body=ctx.createBiquadFilter(),engine=ctx.createGain()
     const hiss=ctx.createBufferSource(),road=ctx.createBiquadFilter(),tyres=ctx.createGain(),gain=ctx.createGain(),air=ctx.createBiquadFilter(),side=ctx.createStereoPanner()
     body.type='lowpass';body.Q.value=1.4;road.type='bandpass';road.Q.value=.9;air.type='lowpass';air.frequency.value=5200 // B1586: rounder, less hiss
-    engine.gain.value=tyres.gain.value=gain.gain.value=0
-    a.connect(body);b.connect(body);body.connect(engine);engine.connect(gain)
+    engine.gain.value=tyres.gain.value=gain.gain.value=gb.gain.value=0
+    a.connect(ga);b.connect(gb);ga.connect(body);gb.connect(body);body.connect(engine);engine.connect(gain)
     hiss.buffer=noise;hiss.loop=true;hiss.connect(road);road.connect(tyres);tyres.connect(gain)
     gain.connect(air);air.connect(side);side.connect(master)
     a.start();b.start();hiss.start(0,Math.random()*2)
-    return {a,b,body,engine,road,tyres,gain,air,side,id:null,dop:1,stop(){try{a.stop();b.stop();hiss.stop()}catch{}for(const n of [a,b,body,engine,hiss,road,tyres,gain,air,side])n.disconnect()}}
+    return {a,b,ga,gb,body,engine,road,tyres,gain,air,side,id:null,dop:1,type:'',extra:'',stop(){try{a.stop();b.stop();hiss.stop()}catch{}for(const n of [a,b,ga,gb,body,engine,hiss,road,tyres,gain,air,side])n.disconnect()}}
   })}
 }
 function close(){
@@ -65,12 +66,19 @@ onFrame(477,()=>{
     const out=voice(q.type,q.kind,q.s,d),dop=doppler(q.x,q.z,q.vx,q.vz,p.x,p.z,me.vx,me.vz)
     const sx=q.x-p.x,sz=q.z-p.z,{engine,tyres}=out
     v.dop=dop
+    const {extra}=engine
+    // The waves change only when the voice goes to a vehicle of another type, never every frame.
+    if(engine.type&&(v.type!==engine.type||v.extra!==extra.wave)){
+      v.type=engine.type;v.extra=extra.wave
+      v.a.setPeriodicWave(sound.periodic(engine.type,'tone',bus.ctx))
+      if(extra.wave)v.b.setPeriodicWave(sound.periodic(engine.type,extra.wave==='knock'?'knock':'tone',bus.ctx))
+    }
     if(fresh){
-      v.a.type=v.b.type=engine.wave
-      v.a.frequency.setValueAtTime(Math.max(20,engine.hz*dop),clock);v.b.frequency.setValueAtTime(Math.max(20,engine.hz*engine.twin*dop),clock)
+      v.a.frequency.setValueAtTime(Math.max(1,engine.cycle*dop),clock);v.b.frequency.setValueAtTime(Math.max(1,extra.hz*dop),clock)
       v.road.frequency.setValueAtTime(tyres.hz*dop,clock);v.gain.gain.setValueAtTime(0,clock)
     }
-    v.a.frequency.setTargetAtTime(Math.max(20,engine.hz*dop),clock,.05);v.b.frequency.setTargetAtTime(Math.max(20,engine.hz*engine.twin*dop),clock,.05)
+    v.a.frequency.setTargetAtTime(Math.max(1,engine.cycle*dop),clock,.05);v.b.frequency.setTargetAtTime(Math.max(1,extra.hz*dop),clock,.05)
+    v.ga.gain.setTargetAtTime(engine.tone,clock,.08);v.gb.gain.setTargetAtTime(extra.level,clock,.08)
     v.body.frequency.setTargetAtTime(engine.cutoff*dop,clock,.08);v.road.frequency.setTargetAtTime(tyres.hz*dop,clock,.05)
     v.engine.gain.setTargetAtTime(engine.level,clock,.08);v.tyres.gain.setTargetAtTime(tyres.level,clock,.08)
     // B1322: a house in between takes the highs and some of the loudness.
@@ -80,4 +88,4 @@ onFrame(477,()=>{
   }
 })
 testApi({passing:{far,get tracked(){return tracks.size},get me(){return me},
-  get heard(){return bus?bus.voices.map(v=>({id:v.id,dop:v.dop,hz:v.a.frequency.value,road:v.road.frequency.value,level:v.gain.gain.value,engine:v.engine.gain.value,tyres:v.tyres.gain.value,muffle:v.air.frequency.value})):null}}})
+  get heard(){return bus?bus.voices.map(v=>({id:v.id,type:v.type,extra:v.extra,dop:v.dop,hz:v.a.frequency.value,road:v.road.frequency.value,level:v.gain.gain.value,engine:v.engine.gain.value,tyres:v.tyres.gain.value,muffle:v.air.frequency.value})):null}}})

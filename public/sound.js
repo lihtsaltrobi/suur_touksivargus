@@ -9,8 +9,11 @@ import {loudness} from './distance-rules.js'
 import {open as clearWay,arrive,voices} from './propagation-rules.js'
 import {rumble} from './rumble.js'
 import {amount,door as doorAt,glide,glideParams,mix,shut} from './cabin-rules.js'
+import {voiceOf,layers,wave,knockFloor} from './engine-voices-rules.js'
 
-// Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
+// Engine voices. idle and top are the old oscillator pitches in Hz (still reported as the pitch), quiet and loud the
+// gain at rest and at top speed, gears the gearbox. B1611: what the engine sounds like (cylinders, firing, layers)
+// is engine-voices-rules.js.
 export const profiles={
   // B1050: an e-scooter hums low and soft, a near-unison second voice beating gently, no resonant peak.
   Bolt:{wave:'triangle',twin:1.005,idle:110,top:330,gears:1,cutoff:800,q:.7,quiet:.012,loud:.045,electric:1},
@@ -69,7 +72,7 @@ export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 // doubling, fading smoothly to nothing where the kind of sound stops carrying.
 export const shotLevel=metres=>loudness('shot',metres)
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0,engines:0,cabin:mix(0),view:'chase',door:0,lagged:0,muffled:0,capped:0,heard:null}
+const state={voice:null,muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0,engines:0,cabin:mix(0),view:'chase',door:0,lagged:0,muffled:0,capped:0,heard:null}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
@@ -99,22 +102,47 @@ function build(){
     noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
     const data=noise.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
-    // Engine: two oscillators into one low-pass and one gain, running for the whole session. B1327: a rasp an
-    // octave up joins under load at high revs, and a slow wave makes the idle lope (`pulse` wobbles by `depth`).
-    const filter=ctx.createBiquadFilter(),gain=ctx.createGain(),a=ctx.createOscillator(),b=ctx.createOscillator(),mix=ctx.createGain()
-    const pulse=ctx.createGain(),c=ctx.createOscillator(),edge=ctx.createBiquadFilter(),raspGain=ctx.createGain(),lfo=ctx.createOscillator(),depth=ctx.createGain()
-    filter.type='lowpass';filter.Q.value=1.6;gain.gain.value=0;mix.gain.value=.55
-    c.type='sawtooth';edge.type='bandpass';edge.Q.value=1.2;raspGain.gain.value=0;lfo.frequency.value=20;depth.gain.value=0
-    a.connect(filter);b.connect(mix);mix.connect(filter);filter.connect(pulse);c.connect(edge);edge.connect(raspGain);raspGain.connect(pulse)
+    // B1611: the engine is built from its exhaust pulses (engine-voices-rules.js). Made once for the session:
+    // a and b play one engine cycle (a PeriodicWave per vehicle type; b a hair sharp, for body) into the low-pass
+    // and the exhaust body resonance; the rasp (B1327) an octave over the firing; the intake (noise rising with the
+    // load); a diesel's knock (noise opened by narrow clicks at the pulses); a turbo whistle; and for an electric
+    // motor its whine and the inverter's. All of it wobbles at idle (`pulse` by `depth`, B1327) and then follows
+    // the engine's loudness (`gain`) into the cabin mix (B1330).
+    const osc=(type='sine')=>{const o=ctx.createOscillator();o.type=type;return o},amp=(v=0)=>{const g=ctx.createGain();g.gain.value=v;return g}
+    const band=(type,hz,q)=>{const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=hz;f.Q.value=q;return f}
+    const loop=()=>{const s=ctx.createBufferSource();s.buffer=noise;s.loop=true;return s}
+    const a=osc(),b=osc(),mix=amp(.35),filter=band('lowpass',600,1.6),body=band('peaking',120,1.4),tone=amp(1)
+    const c=osc('sawtooth'),edge=band('bandpass',900,1.2),raspGain=amp()
+    const air=loop(),intakeF=band('bandpass',1000,1),intake=amp()
+    const grit=loop(),knockF=band('bandpass',2200,1.2),clatter=amp(),knock=osc(),knockDepth=amp()
+    const turbo=osc(),whistle=amp(),motor=osc(),whine=amp(),inverter=osc(),inverterGain=amp()
+    const pulse=amp(1),lfo=osc(),depth=amp(),gain=amp()
+    lfo.frequency.value=20;body.gain.value=0
+    a.connect(filter);b.connect(mix);mix.connect(filter);filter.connect(body);body.connect(tone);tone.connect(pulse)
+    c.connect(edge);edge.connect(raspGain);raspGain.connect(pulse)
+    air.connect(intakeF);intakeF.connect(intake);intake.connect(pulse)
+    grit.connect(knockF);knockF.connect(clatter);clatter.connect(pulse);knock.connect(knockDepth);knockDepth.connect(clatter.gain)
+    turbo.connect(whistle);whistle.connect(pulse);motor.connect(whine);whine.connect(pulse);inverter.connect(inverterGain);inverterGain.connect(pulse)
     lfo.connect(depth);depth.connect(pulse.gain);pulse.connect(gain);gain.connect(hull)
-    a.start();b.start();c.start();lfo.start()
-    engine={a,b,c,filter,edge,rasp:raspGain,lfo,depth,gain,type:'',bounce:false};state.engines++
+    motor.setPeriodicWave(periodic('Bolt'))
+    for(const o of [a,b,c,knock,turbo,motor,inverter,lfo])o.start()
+    air.start(0,.13);grit.start(0,.61)
+    engine={a,b,c,filter,body,tone,edge,rasp:raspGain,intakeF,intake,knockF,clatter,knock,knockDepth,turbo,whistle,motor,whine,inverter,inverterGain,lfo,depth,gain,type:'',bounce:false};state.engines++
     // Screech: looping noise through a narrow band-pass, silent until the tyres slide.
     const squeal=ctx.createBiquadFilter(),squealGain=ctx.createGain(),src=ctx.createBufferSource()
     squeal.type='bandpass';squeal.frequency.value=1250;squeal.Q.value=5;squealGain.gain.value=0
     src.buffer=noise;src.loop=true;src.connect(squeal);squeal.connect(squealGain);squealGain.connect(hull);src.start()
     screech={filter:squeal,gain:squealGain}
   }catch{ctx=null}
+}
+// B1611: the PeriodicWaves of the engine voices, made once a context for each type heard (engine-voices-rules.js).
+const periodics=new WeakMap()
+export function periodic(type,which='tone',context=ctx){
+  const key=type+':'+which
+  let m=periodics.get(context)
+  if(!m)periodics.set(context,m=new Map())
+  if(!m.has(key)){const {real,imag}=wave(type,which);m.set(key,context.createPeriodicWave(real,imag))}
+  return m.get(key)
 }
 function start(){
   if(state.muted||!browser||document.hidden)return
@@ -457,6 +485,17 @@ function hearCabin(dt,p,ear){
   const target=amount({ride,aboard:!!ear.aboard,view,door,window:force.window??0})
   state.view=view;state.door=door;state.cabin=mix(glide(state.cabin.amount,target,dt))
 }
+// B1611: the browser check holds the revs and the load ({revs, load}; null lets go) and reads the engine voice:
+// its kind, the layers by the rules and what the nodes play now.
+const forced={}
+export function forceEngine(o){forced.revs=o?.revs??undefined;forced.load=o?.load??undefined}
+export function engineVoice(){
+  const v=state.voice&&voiceOf(state.ride)
+  return v&&{ride:state.ride,kind:v.kind,cylinders:v.cylinders,strokes:v.strokes,pattern:v.pattern,electric:!!v.electric,...state.voice,level:state.engine,
+    nodes:engine&&{cycle:engine.a.frequency.value,body:engine.body.frequency.value,bodyDb:engine.body.gain.value,lowpass:engine.filter.frequency.value,
+      intake:engine.intake.gain.value,clatter:engine.knockDepth.gain.value,knock:engine.knock.frequency.value,turbo:engine.whistle.gain.value,
+      whine:engine.whine.gain.value,motor:engine.motor.frequency.value,inverter:engine.inverterGain.gain.value,gain:engine.gain.gain.value}}
+}
 // Called once a frame with the local player and whether they stand on a floor; ear: where the ears are (B1330).
 export function update(dt,p,grounded,ear={}){
   const moved=Math.hypot(p.x-last.x,p.z-last.z)||0
@@ -464,34 +503,50 @@ export function update(dt,p,grounded,ear={}){
   if(pace(last,moved,dt,grounded&&p.moving&&!p.ride)&&!timed)step(moved/dt>6)
   // B1327: revs, load and the gearbox set the engine. The pull (smoothed change of speed) stands in for a
   // passenger's pedal; a ride without a gearbox model shifts where its revs fall in one step.
-  const spec0=profiles[p.ride],r=p.ride?revs(p):0,speed=p.speed||0,model=vehicles[p.ride]?.mass&&Number.isFinite(p.rpm)
+  const spec0=profiles[p.ride],r=p.ride?forced.revs??revs(p):0,speed=p.speed||0,model=vehicles[p.ride]?.mass&&Number.isFinite(p.rpm)
   const pull=dt>0&&Number.isFinite(last.speed)?(speed-last.speed)/dt:0
   last.speed=speed;last.pull=(last.pull||0)*.9+clamp(pull,-20,20)*.1;last.clock=(last.clock||0)+dt
   const before=state.load,foot=fresh>0?pedalNow:null;fresh--
-  state.load=p.ride?load(foot,speed,p.gear,last.pull):0
+  state.load=p.ride?forced.load??load(foot,speed,p.gear,last.pull):0
   if(p.ride&&!model&&shifted(last.revs??r,r))last.shiftFor=.12
   last.shiftFor=Math.max(0,(last.shiftFor||0)-dt);last.revs=r
   state.ride=p.ride||'';state.engine=p.ride?level(spec0,engineLevel(p.ride,p.speed,p.wear),share(p.ride,p.speed),r,state.load,p.shift>0||last.shiftFor>0):0
   state.pitch=p.ride?enginePitch(p.ride,p.speed,r):state.pitch
-  state.rasp=rasp(spec0,r,state.load);state.lope=p.ride?lope(spec0,r):0;state.limit=!!spec0&&!spec0.electric&&limiter(r)
+  // B1611: the engine voice of the ride (engine-voices-rules.js): its firing and its layers at these revs and load.
+  const voice=spec0?voiceOf(p.ride):null
+  state.voice=voice?layers(voice,r,state.load):null;state.firing=state.voice?.firing||0
+  state.rasp=rasp(spec0,r,state.load);state.lope=p.ride&&voice?lope(spec0,r)*voice.lope:0;state.limit=!!spec0&&!spec0.electric&&limiter(r)
   if(p.ride&&state.engine>0&&backfires(p.ride,r,before,state.load)&&last.clock-(last.popAt??-9)>1.2){last.popAt=last.clock;backfire()}
   state.screech=p.ride?screechLevel(p.skid||0,Math.hypot(p.speed||0,p.side||0)):0
   hearCabin(dt,p,ear)
   if(!live()||ctx.currentTime<next)return
   // Engine parameters move at 20 Hz with short glides instead of every frame.
-  const t=ctx.currentTime,spec=profiles[state.ride];next=t+.05
+  const t=ctx.currentTime,spec=profiles[state.ride],L=state.voice;next=t+.05
   if(spec&&engine.type!==state.ride){
-    engine.type=state.ride;engine.a.type=engine.b.type=spec.wave
-    engine.a.frequency.setValueAtTime(state.pitch,t);engine.b.frequency.setValueAtTime(state.pitch*spec.twin,t)
+    // A new ride: its own cycle wave and knock, at its pitch at once (only here, not every frame).
+    engine.type=state.ride
+    const tone=periodic(state.ride),knock=periodic(state.ride,'knock')
+    engine.a.setPeriodicWave(tone);engine.b.setPeriodicWave(tone);engine.knock.setPeriodicWave(knock)
+    const hz=Math.max(1,L.cycle)
+    engine.a.frequency.setValueAtTime(hz,t);engine.b.frequency.setValueAtTime(hz*1.003,t);engine.knock.frequency.setValueAtTime(Math.max(1,L.clatter.rate),t)
+    engine.motor.frequency.setValueAtTime(Math.max(1,L.whine.hz),t)
   }
   // At the limiter every other tick cuts the ignition: ten bounces a second.
   const bounce=engine.bounce=!!spec&&state.limit&&!engine.bounce
   if(spec){
-    const pitch=state.pitch*(bounce?.97:1),open=brightness(spec,revs(p),state.load)
-    engine.a.frequency.setTargetAtTime(pitch,t,.06);engine.b.frequency.setTargetAtTime(pitch*spec.twin,t,.06)
+    const k=bounce?.97:1,open=brightness(voiceOf(state.ride),r,state.load),floor=knockFloor(state.ride)
+    engine.a.frequency.setTargetAtTime(Math.max(1,L.cycle*k),t,.06);engine.b.frequency.setTargetAtTime(Math.max(1,L.cycle*k*1.003),t,.06)
     engine.filter.frequency.setTargetAtTime(open,t,.06);engine.filter.Q.setTargetAtTime(spec.q??1.6,t,.06)
-    engine.c.frequency.setTargetAtTime(pitch*2,t,.06);engine.edge.frequency.setTargetAtTime(open*1.5,t,.06);engine.rasp.gain.setTargetAtTime(state.rasp,t,.08)
-    engine.lfo.frequency.setTargetAtTime(Math.max(4,pitch/2),t,.06);engine.depth.gain.setTargetAtTime(state.lope,t,.1)
+    engine.body.frequency.setTargetAtTime(L.body.hz,t,.06);engine.body.Q.setTargetAtTime(L.body.q,t,.06);engine.body.gain.setTargetAtTime(L.body.db,t,.08)
+    engine.tone.gain.setTargetAtTime(L.tone,t,.06)
+    engine.c.frequency.setTargetAtTime(Math.max(1,L.firing*2*k),t,.06);engine.edge.frequency.setTargetAtTime(open*1.5,t,.06);engine.rasp.gain.setTargetAtTime(state.rasp+L.mech,t,.08)
+    engine.intakeF.frequency.setTargetAtTime(L.intake.hz,t,.08);engine.intake.gain.setTargetAtTime(L.intake.level,t,.08)
+    engine.knockF.frequency.setTargetAtTime(L.clatter.hz,t,.08);engine.knock.frequency.setTargetAtTime(Math.max(1,L.clatter.rate*k),t,.06)
+    engine.clatter.gain.setTargetAtTime(L.clatter.level*floor,t,.08);engine.knockDepth.gain.setTargetAtTime(L.clatter.level,t,.08)
+    engine.turbo.frequency.setTargetAtTime(L.turbo.hz,t,.25);engine.whistle.gain.setTargetAtTime(L.turbo.level,t,.2)
+    engine.motor.frequency.setTargetAtTime(Math.max(1,L.whine.hz),t,.06);engine.whine.gain.setTargetAtTime(L.whine.level,t,.08)
+    engine.inverter.frequency.setTargetAtTime(Math.max(1,L.inverter.hz),t,.08);engine.inverterGain.gain.setTargetAtTime(L.inverter.level,t,.08)
+    engine.lfo.frequency.setTargetAtTime(Math.max(4,L.cycle),t,.06);engine.depth.gain.setTargetAtTime(state.lope,t,.1)
   }
   // Mounting fades in over about 0.3 s, dismounting fades out over about 0.75 s.
   engine.gain.gain.setTargetAtTime(state.engine*(bounce?.3:1),t,spec?(state.limit?.01:.1):.25)

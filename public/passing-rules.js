@@ -1,6 +1,7 @@
 // B1324: the Doppler effect. Cars, buses, trams and other players' rides that pass the player are heard with their
 // engine and tyres, higher while they come closer and lower once they are past. Pure, for passing.js and the tests.
 import {profiles,enginePitch,engineLevel,rpm} from './sound.js'
+import {voiceOf,layers} from './engine-voices-rules.js'
 
 // The speed of sound in air at about 20 °C, m/s.
 export const sound=343
@@ -30,12 +31,24 @@ export const far=70,voices=3
 export const engineOf=(type,kind)=>kind==='tram'?'':kind==='bus'||kind==='coach'?'Truck':profiles[type]?type:'Car'
 // Close by about as loud as the player's own engine heard from the seat, gone at `far`.
 export const fall=m=>m>=far?0:Math.min(1,1/(1+Math.max(0,m-3)/7))*Math.min(1,(far-m)/20)
+// B1611: the engine voice of a passing vehicle (engine-voices-rules.js): a bus or a coach is a big diesel.
+export const soundOf=(type,kind)=>{const e=engineOf(type,kind);return e?voiceOf(kind==='bus'||kind==='coach'?'Bus':e):null}
+// How hard a passing engine works, not known from outside: a steady light load.
+export const cruising=.35
 // One passing vehicle at m metres moving at speed: engine {hz, twin, wave, cutoff, level} and tyres {hz, level},
 // before the Doppler factor and the muffling. A tram's wheels are louder; nothing at rest but an idling engine.
+// B1611, the cheaper version of the player's engine: the cycle wave of its type at `cycle` Hz (tone: 0 for an
+// electric motor), and one more layer, `extra`: a diesel's knock clicks at the cycle rate, or an electric motor's
+// whine ({wave: 'knock' | 'whine' | '', hz, level}).
 export function voice(type,kind,speed,m){
   const e=engineOf(type,kind),s=Math.abs(speed),near=fall(m),spec=profiles[e]
-  const engine=spec?{hz:enginePitch(e,s),twin:spec.twin,wave:spec.wave,cutoff:spec.cutoff*(.6+.8*rpm(e,s)),level:engineLevel(e,s)*near*2.2}
-    :{hz:0,twin:1,wave:'sine',cutoff:400,level:0}
+  let engine={hz:0,twin:1,wave:'sine',cutoff:400,level:0,kind:'',type:'',cycle:0,firing:0,tone:0,extra:{wave:'',hz:0,level:0}}
+  if(spec){
+    const v=soundOf(type,kind),r=rpm(e,s),L=layers(v,r,cruising)
+    const extra=v.electric?{wave:'whine',hz:L.whine.hz,level:L.whine.level}:v.clatter?{wave:'knock',hz:L.cycle,level:.25*L.clatter.level}:{wave:'',hz:0,level:0}
+    engine={hz:enginePitch(e,s),twin:spec.twin,wave:spec.wave,cutoff:v.cutoff*(.6+.8*r),level:engineLevel(e,s)*near*2.2,
+      kind:v.kind,type:v.type,cycle:L.cycle,firing:L.firing,tone:L.tone,extra}
+  }
   const roll=Math.min(1,(s/18)**2)*(kind==='tram'?.5:.28)*near
   return {engine,tyres:{hz:500+s*28,level:roll}}
 }
