@@ -7,6 +7,8 @@ export const spots={
   Crossover:{front:[.72,.9,-2.46],rear:[.78,1,2.38]},
   SUV:{front:[.74,.88,-2.33],rear:[.84,.98,2.32]},
   Estate:{front:[.64,.64,-2.38],rear:[.82,.78,2.38]},
+  Wagon:{front:[.6,.66,-2.38],rear:[.74,.82,2.36]},
+  Saloon:{front:[.6,.6,-2.25],rear:[.66,.7,2.24]},
   Van:{front:[.727,.797,-2.46],rear:[.834,.893,2.44]},
   Patrol:{front:[.7,.7,-2.33],rear:[.8,.76,2.31]},
   PatrolVan:{front:[.76,.84,-2.48],rear:[.86,1.12,2.43]},

@@ -121,4 +121,5 @@ import './wind.js' // B1259
 import './whoosh.js' // B1326, B1328, B1333
 import './speeding.js' // B1450
 import './rink.js' // B1474
+import './varbola-court.js' // B1486, B1487
 import './debug-gate.js' // debug tools, DEBUG=1 servers only

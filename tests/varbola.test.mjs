@@ -1,0 +1,131 @@
+// B1486, B1487: the Varbola school court with Kaarel and Andrus, their missions, and their two cars by the school road.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {T} from '../public/art.js'
+import {floors} from '../public/clearings.js'
+import '../public/varbola-court-art.js'
+import {frame,world,local,strip,posts,goal,bin,bench,lads,seatOf,talkSpot,cars,carOf,roadLine,rest,parked,astray,home,dayOf,dayMs,pay,tea,
+  fresh,revive,offer,sealed,handOver,won,stolen,sulking,grudgeMs,hostile,range,hitChance,rim,spots,startGame,spotOf,record,target,
+  botChance,botSpot,missErr,goesIn,launch,step,meter,sweet,powerErr,release} from '../public/varbola-court-rules.js'
+import {vehicles} from '../public/motion.js'
+import {cars as makes,iceTea} from '../public/parody-names.js'
+import {hulls} from '../public/thing-rules.js'
+import {wheelSpots} from '../public/tyres.js'
+import {shopOf,buy} from '../public/shop-rules.js'
+import {foodOf} from '../public/foods.js'
+import {looks} from '../public/food-art.js'
+import {bitesIn} from '../public/bite-rules.js'
+
+const court=[-15653.3,43877.3],verge=[-15681.9,43878.9] // Karl's two ?at= spots
+// The school's east wing (rural.bin) and the school road beside it.
+const school=[[-15683.8,43866.2],[-15688.4,43892.3],[-15705,43889.4],[-15704.3,43885.5],[-15709.1,43884.6],[-15705.9,43866.6],[-15700.9,43867.5],[-15700.1,43863.3]]
+const toLine=([a,b],x,z)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z)}
+function tile(x=-15600){
+  const t={x,z:43800,g:new T.Group(),keep:[],rides:[],solids:[],height:()=>31.4}
+  for(const f of floors)f(t)
+  return t
+}
+
+test('B1486: the court lies on the lawn at Karl\'s spot, clear of the school road and the school',()=>{
+  const ends=[world(posts[0],0),world(posts[1],0)]
+  assert.ok(Math.min(...ends.map(e=>Math.hypot(e.x-court[0],e.z-court[1])))<8)
+  assert.ok(Math.hypot(ends[0].x-ends[1].x,ends[0].z-ends[1].z)>24)
+  for(const [u,v] of [[strip.u0,strip.v0],[strip.u1,strip.v1],[goal.u,goal.v],[bench.u,bench.v],[posts[0],0]]){
+    const q=world(u,v);assert.ok(toLine(roadLine,q.x,q.z)>20,u+','+v);assert.ok(q.x>Math.max(...school.map(p=>p[0])))
+  }
+  const q=local(...Object.values(world(3,-2)));assert.ok(Math.abs(q.u-3)<1e-9&&Math.abs(q.v+2)<1e-9)
+  // The bin stands by the strip, the bench next to it, both on the goal's side; the lads sit on the bench.
+  assert.ok(Math.hypot(bin.u-bench.u,bin.v-bench.v)<3&&bench.v>strip.v1&&goal.v>bench.v)
+  assert.deepEqual(lads.map(l=>l.name).sort(),['Andrus','Kaarel'])
+  for(const l of lads){const s=seatOf(l),b=world(bench.u,bench.v);assert.ok(Math.hypot(s.x-b.x,s.z-b.z)<bench.w/2)}
+  assert.ok(Math.hypot(talkSpot.x-world(bench.u,bench.v).x,talkSpot.z-world(bench.u,bench.v).z)<1.5)
+})
+test('B1486, B1487: the tile with the court builds it, keeps trees off and parks both cars',()=>{
+  const t=tile()
+  assert.ok(t.g.children.length===1&&t.solids.length>=5)
+  assert.ok(t.keep.some(([x,z,r])=>Math.hypot(x-frame.x,z-frame.z)<5&&r>15))
+  assert.deepEqual(t.rides.map(v=>v.id).sort(),cars.map(c=>c.id).sort())
+  assert.ok(!tile(-15300).rides.some(v=>v.id.startsWith('varbola:'))) // only the tile that holds it
+})
+test('B1487: two made-up cars in a row on the verge, parallel to the road and off it',()=>{
+  const [a,b]=roadLine,road=Math.atan2(b[0]-a[0],b[1]-a[1]) // nose north (-z ahead), along the road
+  for(const c of cars){
+    assert.ok(vehicles[c.type]&&hulls[c.type]&&wheelSpots[c.type],c.type)
+    assert.ok(makes[c.type]&&!/audi|bmw|avant|quattro/i.test(makes[c.type]),makes[c.type])
+    assert.ok(Math.hypot(c.x-verge[0],c.z-verge[1])<6)
+    const off=toLine(roadLine,c.x,c.z);assert.ok(off>4.5&&off<7,c.id+' '+off)
+    assert.ok(Math.abs(Math.atan2(Math.sin(c.a-road),Math.cos(c.a-road)))<.01)
+  }
+  assert.ok(Math.hypot(cars[0].x-cars[1].x,cars[0].z-cars[1].z)>hulls.Wagon.size[1]+.5)
+  assert.ok(vehicles.Saloon.speed<vehicles.Sport.speed&&vehicles.Wagon.drive==='front'&&vehicles.Saloon.drive==='rear')
+  assert.equal(carOf('varbola:kombi').owner,'andrus')
+})
+test('B1487: a car left elsewhere goes back home, a driven one does not',()=>{
+  const c=cars[1],v=parked(c)
+  assert.equal(astray(v,false,c),false);assert.equal(home(undefined,c),true)
+  assert.equal(astray({...v,x:v.x+20},false,c),true);assert.equal(astray({...v,x:v.x+20},true,c),false)
+  assert.equal(astray({...v,wear:1},false,c),true);assert.equal(home({...v,a:v.a+1},c),false)
+  assert.equal(rest,30e3)
+})
+test('B1487: theft makes them hostile until 120 m away or both cars are back, never in peaceful mode',()=>{
+  assert.equal(hostile(true,30,true,false,false),true)
+  assert.equal(hostile(true,30,false,false,false),true) // left the car astray: still angry
+  assert.equal(hostile(true,30,false,true,false),false) // both home again
+  assert.equal(hostile(true,30,true,true,false),true) // still sitting in it
+  assert.equal(hostile(true,range+1,true,false,false),false)
+  assert.equal(hostile(true,30,true,false,true),false)
+  assert.equal(hostile(false,30,true,false,false),false)
+  assert.ok(hitChance(10,false)>hitChance(100,false)&&hitChance(30,true)<hitChance(30,false))
+  const now=1e12,s=stolen({...fresh(),errand:true},now)
+  assert.equal(s.errand,false);assert.equal(sulking(s,now),grudgeMs)
+  assert.equal(offer(s,'andrus',3,now+1000),'grudge');assert.equal(offer(s,'kaarel',3,now+grudgeMs),'open')
+})
+test('B1486: each mission pays once a city day, the tea only new and unopened',()=>{
+  const epoch=0,d=dayOf(dayMs*10,epoch),now=1e12
+  assert.equal(dayOf(dayMs*10+dayMs*.49,epoch),d);assert.equal(dayOf(dayMs*10+dayMs*.51,epoch),d+1) // turns at midnight
+  const s=fresh(),stats={money:0,snack:null}
+  assert.equal(offer(s,'andrus',d,now),'open');assert.equal(won(s,stats,d,now),pay.hoops);assert.equal(offer(s,'andrus',d,now),'done')
+  assert.equal(won(s,stats,d,now),0);assert.equal(offer(s,'andrus',d+1,now),'open')
+  const full=bitesIn(foodOf(tea.key))
+  assert.equal(handOver(s,stats,d,now,full),0) // not asked yet
+  s.errand=true;assert.equal(offer(s,'kaarel',d,now),'errand')
+  stats.snack={k:tea.key,left:full-1};assert.ok(!sealed(stats.snack,full));assert.equal(handOver(s,stats,d,now,full),0)
+  stats.snack={k:tea.key,left:full,b:0};assert.equal(handOver(s,stats,d,now,full),pay.tea)
+  assert.equal(stats.snack,null);assert.equal(stats.money,pay.hoops+pay.tea);assert.equal(offer(s,'kaarel',d,now),'done')
+  assert.deepEqual(revive(JSON.parse(JSON.stringify(s))),s);assert.deepEqual(revive({hoops:'x',errand:1,grudge:-5}),fresh())
+})
+test('B1486: the Puhvet 24h sells the lemon iced tea under a made-up brand, as a bottle in the hand',()=>{
+  const s=shopOf('puhvet'),i=s.menu.find(m=>m.id===tea.id)
+  assert.ok(i&&/Sidruni jäätee/.test(i.name)&&i.name.includes(iceTea)&&!/nestea|lipton|fuze/i.test(i.name))
+  const stats={money:10,health:100},r=buy(stats,s,tea.id)
+  assert.ok(r.ok&&r.food===tea.key&&stats.money<10)
+  const f=foodOf(tea.key);assert.ok(f.drink&&looks[f.look])
+})
+test('B1486: viis miinust: turns from the same spot, the first to five wins',()=>{
+  let g=startGame()
+  assert.equal(record(g,'bot',true),g) // not his turn
+  g=record(g,'player',true);assert.equal(g.turn,'bot');assert.equal(g.round,0)
+  g=record(g,'bot',false);assert.equal(g.turn,'player');assert.equal(g.round,1);assert.notEqual(spotOf(g),spots[0])
+  for(let i=0;i<3;i++){g=record(g,'player',true);g=record(g,'bot',true)}
+  assert.deepEqual(g.score,{player:4,bot:3})
+  g=record(g,'player',true);assert.equal(g.done,'player');assert.equal(g.score.player,target)
+  assert.equal(record(g,'bot',true),g)
+  assert.ok(botChance(2.5)>botChance(6.5)&&botChance(4)>.4&&botChance(4)<.65)
+})
+test('B1486: the ball drops in on a true throw from every spot and misses well off, rim and board in the way',()=>{
+  for(const s of spots){
+    const hand=release(s.x,s.z)
+    assert.ok(goesIn(hand),'true from '+s.x+','+s.z)
+    for(const r of [0,.49,.5,.74,.75,.99])for(const k of [0,1])assert.ok(!goesIn(hand,missErr(r,k)),'miss '+r+','+k)
+    const side=botSpot(s,s),b=release(side.x,side.z)
+    assert.ok(Math.hypot(side.x-s.x,side.z-s.z)>1);assert.ok(goesIn(b))
+    for(const r of [0,.6,.9])for(const k of [0,1])assert.ok(!goesIn(b,missErr(r,k)))
+  }
+  assert.equal(botSpot(spots[0],{x:0,z:0}),spots[0])
+  // Thrown long it hits the board and comes back; a ball never sinks under the ground.
+  const b=launch(release(spots[3].x,spots[3].z),rim,{power:.12})
+  let back=false;for(let t=0;t<5;t+=1/240){const vx=b.vx;step(b,1/240);if(Math.sign(vx)!==Math.sign(b.vx))back=true;assert.ok(b.y>=.11)}
+  assert.ok(back&&!b.made)
+  // The meter peaks on time and a throw on the mark is true.
+  assert.equal(meter(0),0);assert.ok(Math.abs(meter(1.1)-1)<1e-9);assert.equal(powerErr(sweet),0)
+})

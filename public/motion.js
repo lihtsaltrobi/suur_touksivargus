@@ -27,6 +27,9 @@ export const vehicles={
   Crossover:{speed:64,r:1,length:1.38,wheelbase:2.9,lock:34,mass:2050,power:265,cg:.7,front:.53,grip:1,drive:'all',gears:6,brake:11,offRoad:.75,label:'Sõida Põrsa maasturiga'},
   SUV:{speed:43.5,r:1,length:1.35,wheelbase:2.9,lock:34,mass:2000,power:150,cg:.8,front:.55,grip:.95,drive:'all',gears:5,brake:9.5,offRoad:.85,label:'Drive SUV'},
   Estate:{speed:44,r:.95,length:1.4,wheelbase:2.85,lock:34,mass:1500,power:115,cg:.55,front:.57,grip:.95,drive:'front',gears:5,brake:10,label:'Drive estate'},
+  // B1487: Andrus's black mid-90s boxy estate and the silver low sedan of 1998–2005 by the Varbola school court.
+  Wagon:{speed:43,r:.95,length:1.42,wheelbase:2.85,lock:34,mass:1560,power:110,cg:.56,front:.58,grip:.95,drive:'front',gears:5,brake:10,label:'Sõida kombiga'},
+  Saloon:{speed:55,r:.95,length:1.3,wheelbase:2.72,lock:35,mass:1420,power:170,cg:.5,front:.5,grip:1.06,drive:'rear',gears:5,brake:11.5,spin:true,label:'Sõida sedaaniga'},
   // B1396: lorries, held to 90 km/h, and a bulldozer. A trailer (trucks-rules.js) only follows.
   Truck:{speed:25,r:1.25,length:2.85,wheelbase:5,lock:42,mass:9000,power:210,cg:1.1,front:.42,grip:.82,drive:'rear',gears:6,brake:7,offRoad:.5,label:'Sõida kaubaautoga'},
   Rig:{speed:25,r:1.25,length:1.8,wheelbase:3.8,lock:42,mass:15000,power:330,cg:1.1,front:.4,grip:.8,drive:'rear',gears:6,brake:6.5,offRoad:.45,label:'Sõida rekkaga'},

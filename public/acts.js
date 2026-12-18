@@ -52,6 +52,8 @@ const doors={
   Crossover:{half:1,hinge:-.74,length:1.1,sill:.5,waist:1,top:1.56,inset:.16},
   SUV:{half:1,hinge:-.72,length:1.1,sill:.58,waist:1.13,top:1.7,inset:.1},
   Estate:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.9,top:1.36,inset:.14},
+  Wagon:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.92,top:1.4,inset:.14},
+  Saloon:{half:.93,hinge:-.72,length:1.1,sill:.3,waist:.86,top:1.3,inset:.15},
   Van:{half:1.01,hinge:-1.72,length:1,sill:.36,waist:1.1,top:1.78,inset:.07},
   Truck:{half:1.24,hinge:-3.85,length:1.15,sill:.75,waist:1.75,top:2.5,inset:.03},
   Rig:{half:1.25,hinge:-2.75,length:1.2,sill:.85,waist:1.95,top:2.75,inset:.03},

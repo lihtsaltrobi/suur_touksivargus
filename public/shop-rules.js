@@ -1,7 +1,7 @@
 // B909: three small businesses with made-up names: a Kalamaja corner shop in the
 // retail house at Vabriku 7, the Purksikunn burger bar at Kopli 4 by Balti jaam and
 // the Pardiburger kiosk on the north shore of Šnelli tiik. Pure rules: places, menus, buying.
-import {shops as names} from './parody-names.js'
+import {shops as names,iceTea} from './parody-names.js'
 import {frame} from './venues.js'
 import {frames,world} from './balta.js'
 import {price} from './policy.js'
@@ -133,6 +133,8 @@ export const shops=[
       {id:'saiake',name:'Kohupiimasaiake',price:2,heal:8,look:'roll'},
       {id:'kohv',name:'Masinakohv',price:2,boost:25,look:'cup'},
       {id:'kali',name:'Kali kraanist',price:2,boost:20,look:'glass'},
+      // B1486: Kaarel at the Varbola court wants one of these, unopened (varbola-court.js).
+      {id:'jaatee',name:'Sidruni jäätee · '+iceTea,price:2,boost:20,look:'icetea'},
     ]},
   // B1407: the kiosk and café inside Tallinna bussijaam's waiting hall (busstation-hall.js serves it); no front in
   // the street, so storefronts() leaves it out. x,z: the station's main door.
