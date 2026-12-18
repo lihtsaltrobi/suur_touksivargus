@@ -55,6 +55,7 @@ export const bindings=[
   {keys:['KeyQ'],short:'granaat',group:V,where:'linnas',text:'Viska granaat (kuni viis, relvapoest). Plahvatab 2,2 s pärast.'},
   {keys:['Digit5'],short:'mullid',group:V,where:'jalgsi linnas',text:'Mullibazooka: konfetti lööb teised pikali, laeb 8 s.'},
   {keys:['Digit6'],short:'droon',group:V,where:'jalgsi linnas',text:'Lennuta drooni (relvapoest).'},
+  {keys:['KeyE','Ratas','KeyZ','Shift'],group:V,where:'Pika Hermanni tornis',text:'E torni jalamil viib üles, seal võtab E snaipripüssi. Sihikus ratas või Z suurendab, Shift hoiab hinge. Lõhu õhupalle linna kohal. Rahulikus režiimis ei saa.'},
   {keys:['KeyW','KeyA','KeyS','KeyD','Space','Shift','KeyZ','KeyQ','Digit6','KeyX'],group:V,where:'droon lendab',text:'WASD lendab, Space üles, Shift või Z alla, klõps või Q heidab pommi punasele ringile, 6 või X kutsub tagasi.'},
   {keys:['KeyP'],short:'rahu',group:V,where:'linnas',text:'Rahulik režiim sisse või välja. 5 s loendus katkeb, kui tulistatakse.'},
   // Suhtlus

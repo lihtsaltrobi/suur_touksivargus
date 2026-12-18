@@ -13,7 +13,7 @@ import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunPower,citySeconds} from './clock.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof} from './game.js'
-import {aiming,steady,gun,strayNow,coneNow} from './weapons-play.js'
+import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
 import {wrap,settle,blend,back} from './ride-look.js'
 const {actors}=G
@@ -112,7 +112,7 @@ export function view(minutes,dt){
   G.zoom+=((aiming()?1:0)-G.zoom)*(1-Math.exp(-dt*12))
   if(G.zoom<.001)G.zoom=0
   // B1117: the view widens with the driver's speed (lean.js), except while aiming.
-  const fov=copter.flying?68:59+(G.rush||0)*(1-G.zoom)+((gun().fov||zoomed.fov)-59)*G.zoom
+  const fov=copter.flying?68:59+(G.rush||0)*(1-G.zoom)+(sightFov()-59)*G.zoom
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom

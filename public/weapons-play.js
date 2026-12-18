@@ -7,7 +7,7 @@ import {inside} from './city.js'
 import {crimes} from './chase.js'
 import {enclosed} from './physics.js'
 import {missDistance,traceShot} from './shoulder.js'
-import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle,tilts} from './aim.js'
+import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle,tilts,zoomed} from './aim.js'
 import {weapons,grenade,roundsOf,addRounds,hitDamage,blastDamage,buyRounds} from './weapons.js'
 import {grenades,pick,lob,reach as arm} from './grenade.js'
 import {drones} from './drone.js'
@@ -35,8 +35,11 @@ export const steady=()=>aiming()&&G.zoom>.5
 export const tiltTo=pitch=>{const [up,down]=tilts(G.zoom,G.bino);return Math.max(up,Math.min(down,pitch))}
 // The chosen weapon counts in the city. Minigames always use the pistol.
 let lastThrow=-9
-export const armed=()=>w.game?0:G.selected
+// B1511: the rifle taken on top of Pikk Hermann (sniper.js) is the Snaiper while in hand.
+export const armed=()=>w.game?0:G.rifle?3:G.selected
 export const gun=()=>weapons[armed()]
+// The view's width while aimed: the tower rifle's zoom level, else the weapon's own.
+export const sightFov=()=>(!w.game&&G.rifle?.fov)||gun().fov||zoomed.fov
 export const restless=()=>p.ride?Math.abs(p.speed||0)>1:p.moving
 export function trace(rays,tone){
   if(!w.game)for(const [x,,z,X,Y,Z] of rays)damageMarks.add(G.elapsed,G.walls,x,z,X,Y,Z)
@@ -67,7 +70,8 @@ export function castShot(targets,exact,turn,rise){
   const head=target?.id!=null&&headshot(aim-target.y)
   const endY=target&&!exact?target.y+(head?1.72:1):aim
   const slope=(endY-p.y-1.25)/length
-  const end=traceShot(p,dx,dz,G.aimSide,length,slope,G.walls,target)
+  // B1511: from the top of Pikk Hermann a shot down past the edge does not stop in the tower under one's feet.
+  const end=traceShot(p,dx,dz,G.aimSide,length,slope,G.rifle?G.walls.filter(b=>!b.hermann):G.walls,target)
   const ray=[p.x+dz*.25,p.y+1.25,p.z-dx*.25,end.x,end.y,end.z].map(n=>Math.round(n*100)/100)
   // B1046: where on the body it landed, for the flinch of someone who stays up.
   const part=target?head?'head':hitPart(aim-target.y):null
@@ -78,8 +82,10 @@ export function shoot(){
   if(!w.game&&p.chill)return toast("Rahulik režiim · P")
   const g=gun(),index=armed()
   if(ui.modal||down()||G.rescue||p.carry||w.game?.manifest.peaceful||G.elapsed-G.lastShot<g.delay)return
-  if(!roundsOf(stats,index)){G.fireHeld=false;return toast('R · Buy ammo')}
-  addRounds(stats,index,-1);G.lastShot=G.elapsed
+  const own=!w.game&&!!G.rifle // B1511: the tower rifle brings its own rounds
+  if(!own&&!roundsOf(stats,index)){G.fireHeld=false;return toast('R · Buy ammo')}
+  if(!own)addRounds(stats,index,-1)
+  G.lastShot=G.elapsed
   if(!w.game)offend(crimes.shooting)
   const targets=w.others.filter(q=>(w.game?(w.game.enemy?.(q.id)??true):!q.chill)&&!together(q,p,net.id))
   if(!w.game){

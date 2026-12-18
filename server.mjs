@@ -69,6 +69,7 @@ import {daam} from './server/msg/daam.mjs'
 import {invest} from './server/msg/invest.mjs'
 import {investStore} from './server/invest.mjs'
 import {jasper} from './server/msg/jasper.mjs'
+import {sniper} from './server/msg/sniper.mjs' // B1511
 import {jasperStore} from './server/jasper.mjs'
 import {thiefRun} from './server/thief.mjs'
 import {daamRun} from './server/daam.mjs'
@@ -330,8 +331,8 @@ function room(key){
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
   setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,ladies,studio,reps,news,alarm,bourse,work,garage}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...daam,...tv,...taara,...invest,...deskField,...jasper}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','bug','|',
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...daam,...tv,...taara,...invest,...deskField,...jasper,...sniper}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','sniper','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

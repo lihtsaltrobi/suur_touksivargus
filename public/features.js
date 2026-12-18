@@ -163,4 +163,5 @@ import './daam.js' // B1598
 import './vosu.js' // B1595
 import './camps.js' // B1572
 import './tank.js' // B1572
+import './sniper.js' // B1511
 import './debug-gate.js' // debug tools, DEBUG=1 servers only

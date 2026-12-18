@@ -6,7 +6,7 @@ import {touchControls} from './touch.js'
 import {canHurry} from './busride-rules.js'
 import {turn} from './ride-look.js'
 import {G,onSetup,onFrame,onUi,share,runKey,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
-import {tiltTo,armed,gun,shoot} from './weapons-play.js'
+import {tiltTo,armed,gun,shoot,sightFov} from './weapons-play.js'
 import {attack,blow} from './melee.js'
 import {locked,releaseMouse,onRelease} from './pointer.js'
 export {locked,releaseMouse}
@@ -28,7 +28,7 @@ export function lockFailed(){
 onRelease(()=>{drag=null})
 export function look(dx,dy){
   if(copter.flying)return copter.look(-dx*.004,dy*.004)
-  const slow=1-(1-zoomed.look*(gun().fov||zoomed.fov)/zoomed.fov)*G.zoom
+  const slow=1-(1-zoomed.look*sightFov()/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow
   if(G.bino){dx*=.2;dy*=.2} // B889: a steady hand through the binoculars
   // B943, B1380: passengers and drivers look the whole way round.
@@ -64,7 +64,9 @@ onSetup(()=>{
   }
   canvas.addEventListener('wheel',e=>{
     if(!locked()||w.game||ui.modal||!e.deltaY||G.elapsed<nextWheel)return
-    nextWheel=G.elapsed+.15;nextWeapon(Math.sign(e.deltaY))
+    nextWheel=G.elapsed+.15
+    if(G.scopeWheel?.(-Math.sign(e.deltaY)))return // B1511: the tower rifle's zoom levels
+    nextWeapon(Math.sign(e.deltaY))
   },{passive:true})
   window.addEventListener('mouseup',e=>{if(e.button===2)G.aimHeld=false;if(e.button===0)G.fireHeld=false})
   // Unlocked clicks capture the mouse. Dragging remains available on touch and without Pointer Lock.
@@ -143,7 +145,7 @@ export function touchState(){
     armed:!w.game?.manifest.peaceful&&!p.carry,
     weapon:fists?'✊ Rusikad':city&&stats.owned.length?'🔫 '+gun().name:'',
     grenades:city&&!copter.flying?stats.grenades|0:0,drone:city&&!copter.flying&&!!stats.drone,
-    empty:city&&!fists&&!roundsOf(stats,armed()),snack:!!stats.snack,passenger:!!G.passenger,
+    empty:city&&!fists&&!G.rifle&&!roundsOf(stats,armed()),snack:!!stats.snack,passenger:!!G.passenger,
     exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(G.objective||'')?'KeyX':null,
     // B1490: ⏩ presses K, the fast-forward of a bus, tram, train or coach ride and of an ordered taxi.
     skip:city&&(cab.riding||canHurry(G.passenger)||!!G.sailing), // B1512: also on a ferry at sea
