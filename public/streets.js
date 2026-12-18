@@ -154,6 +154,8 @@ const roadPaint=snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.Doubl
 // 3 a marking under slush, 5 a pavement under light snow, 9 untouched (rails, pistes).
 // 3.5 is paint that covers the surface under it and 7 a swept cycle path (B1447).
 const [lane,marking,walkway,bare,coat,swept]=[0,3,5,9,3.5,7]
+// B1446: 4.05..4.55 a kerb: 30 cm of granite at the road, then a course of dark pavers; just over the pavement.
+const kerbstone=4.3,granite=0x9d9c99
 // The surface of a path: a cycle path is asphalt, grey or red; one with a footway beside it starts as the footway.
 const pathOf=way=>way?.bike&&way.bike[0]!==cyclePaths.split&&look(way).paved?[way.bike[1]?red:grey,swept]:[look(way).path,walkway]
 // B1411: asphalt lies a few millimetres over other surfaces, so where a cobbled or gravel street meets it
@@ -199,13 +201,14 @@ export function arrowShape(letters){
 // B957: the centres and radii of up to two junction patches a piece of road lies in (radius 0: none).
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 export function pavement(t){
-  const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[]
+  const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[],runs=[]
   const layers=new Map()
   function emit(tri,h,paint,ground,cover,touch,kind){
     const base=points.length/3
     for(const [u,v] of tri){
       points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
-      slush.push(typeof cover==='function'?cover(u,v):cover);kinds.push(kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
+      // B1446: a cover may also say how far along its strip each corner lies, for stones and drains along it.
+      slush.push(typeof cover==='function'?cover(u,v):cover);runs.push(cover?.along?cover.along(u,v):0);kinds.push(kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
     }
     for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
   }
@@ -236,7 +239,12 @@ export function pavement(t){
   const on=way=>(u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v)
   function strip(point,d,length,offset,width,h,color,ground=false,cover=bare,touch=away){
     // A carriageway knows how far across it each corner lies.
-    if(cover===lane){const [x,z]=point(d,offset),[u,v]=point(d,offset+1);cover=(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2)}
+    // B1446: a kerb knows how far from the road each corner lies: 4.05 at the road, 4.55 at the pavement.
+    if(cover===lane||cover===kerbstone){
+      const [x,z]=point(d,offset),[u,v]=point(d,offset+1),[f,g]=point(d+1,offset),s=Math.sign(offset)
+      cover=cover===lane?(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2):(X,Z)=>4.3+s*((X-x)*(u-x)+(Z-z)*(v-z))
+      cover.along=(X,Z)=>d+(X-x)*(f-x)+(Z-z)*(g-z)
+    }
     area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover,touch)
   }
   // Any convex polygon, cut along the terrain grid like the strips.
@@ -361,7 +369,7 @@ export function pavement(t){
       if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!under(...point(d,m),way,.3))strip(point,d,dash,m,.119,.092,0xfff7df,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
-        if(edges&bit<<2)strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway)
+        if(edges&bit<<2){strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway);strip(point,d,len+.04,side*(width/2+.25),.5,.067,granite,ground,kerbstone)}
         if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-.24),way,ground,touch)
       }
     },
@@ -432,6 +440,7 @@ export function pavement(t){
         const out=(dz*(mid[0]-x)-dx*(mid[1]-z))>0?-1:1
         kerb(point,0,len,out*-.24,null,ground,touch) // B1418: not where a third branch's asphalt covers it
         strip(point,len/2,len+.04,out*1,2,.061,0xcabeb8,ground,walkway)
+        strip(point,len/2,len+.04,out*.25,.5,.067,granite,ground,kerbstone)
       })
       along(centre,(point,len)=>{
         if(solid)strip(point,len/2,len+.02,0,.12,.092,0xfff7df,ground,marking,touch)
@@ -449,7 +458,14 @@ export function pavement(t){
       paving=film===swept?0:pattern(way)
       for(const p of mitre(at,from,to,0,width/2))area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=0
-      if(width>=6&&made.paved)for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
+      if(width>=6&&made.paved){
+        for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
+        const kerbside=(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-width/2)),wedge=mitre(at,from,to,width/2,width/2+.5)
+        // Along the kerb: the angle from the wedge's first edge, as metres at the middle of the kerb.
+        const [rx,rz]=wedge[0]?.[0]||[0,0],ref=Math.atan2(rz-at[1],rx-at[0])
+        kerbside.along=(u,v)=>{const d=Math.atan2(v-at[1],u-at[0])-ref;return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))*(width/2+.25)}
+        for(const p of wedge)area(p,.067,granite,ground,kerbside)
+      }
     },
     finish(){for(const _ of this.build()){}},
     *build(){
@@ -467,6 +483,7 @@ export function pavement(t){
       geo.setAttribute('meet',new T.Float32BufferAttribute(meet,4))
       geo.setAttribute('reach',new T.Float32BufferAttribute(reach,2))
       geo.setAttribute('paving',new T.Float32BufferAttribute(kinds,1))
+      geo.setAttribute('along',new T.Float32BufferAttribute(runs,1))
       geo.setIndex(faces);geo.computeVertexNormals()
       const m=new T.Mesh(geo,roadPaint)
       m.renderOrder=.5 // B1385: after the houses in front of it, before the ground under it

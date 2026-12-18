@@ -26,16 +26,37 @@ const patches={
   // Carriageways go grey-brown slush with darker wheel tracks and snow banks at the kerb,
   // markings fade under it, pavements stay lightly snowy. Pistes and rails keep their colour.
   road(s){
-    head(s,'attribute float slush;attribute vec4 meet;attribute vec2 reach;attribute float paving;varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;','vSlush=slush;vMeet=meet;vReach=reach;vPaving=paving;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;',
-      `varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;
+    head(s,'attribute float slush;attribute vec4 meet;attribute vec2 reach;attribute float paving;attribute float along;varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;varying float vAlong;','vSlush=slush;vMeet=meet;vReach=reach;vPaving=paving;vAlong=along;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;',
+      `varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;varying float vAlong;
       float inPatch(vec2 c,float r,float edge){return step(.1,r)*(1.-smoothstep(r,r*edge,distance(vSnowAt.xz,c)));}
       float hash(vec2 c){return fract(52.982*fract(dot(c,vec2(.06711,.00584))));}
       // Joints of a grid of cells, faded out where a cell gets smaller than a few pixels.
       float joints(vec2 st,float w){vec2 p=fract(st),a=max(fwidth(st),vec2(.001));vec2 g=1.-smoothstep(vec2(0.),a+w,min(p,1.-p));
-        return max(g.x,g.y)*(1.-smoothstep(.08,.3,max(a.x,a.y)));}`)
+        return max(g.x,g.y)*(1.-smoothstep(.08,.3,max(a.x,a.y)));}
+      // B1446: how fast the slush value grows over the ground, from screen derivatives of both: across a carriageway
+      // or a kerb; zero on a strip of one value (a footway, a junction fill). Only good for its size and for
+      // short reaches: far from the world's origin the derivatives of the position are a few percent off.
+      vec2 acrossOf(vec2 q,float s){vec2 px=dFdx(q),py=dFdy(q);float det=px.x*py.y-px.y*py.x,sx=dFdx(s),sy=dFdy(s);
+        return abs(det)<1e-12?vec2(0.):vec2(py.y*sx-px.y*sy,px.x*sy-py.x*sx)/det;}
+      // A random value per cell of a fine grid; kept to small numbers so sin stays random on every GPU.
+      float grain(vec2 p){return fract(sin(dot(mod(floor(p),1024.),vec2(127.1,311.7)))*43758.5);}
+      // 1 inside a box of half size h round p, soft over a pixel aa.
+      float box(vec2 p,vec2 h,float aa){vec2 d=abs(p)-h;return 1.-smoothstep(-aa,aa,max(d.x,d.y));}
+      // A dark joint line at distance d (in the units of aa) from a stone's edge, gone where stones get too small.
+      float joint(float d,float aa,float w,float size){return (1.-smoothstep(0.,aa+w,d))*(1.-smoothstep(.08*size,.3*size,aa));}
+      // 20 x 10 cm pavers in herringbone, p in tenths of a metre: (seed of the paver, distance to its edge).
+      // H pavers lie at [r+4n,r+4n+2] x [r,r+1], the rest stand upright at [c,c+1] x [c+1+4n,c+3+4n].
+      vec2 herring(vec2 p){float r=floor(p.y),e=mod(p.x-r,4.);
+        if(e<2.)return vec2(hash(vec2(r,floor((p.x-r)/4.))+.31),min(min(e,2.-e),min(fract(p.y),1.-fract(p.y))));
+        float c=floor(p.x),f=mod(p.y-c-1.,4.);
+        return vec2(hash(vec2(c+.5,floor((p.y-c-1.)/4.)*1.7)),min(min(f,2.-f),min(fract(p.x),1.-fract(p.x))));}`)
     s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float n=slushNoise(vSnowAt.xz*.8);
       vec3 slushy=vec3(.135,.15,.19)+.05*n*n;
+      // B1446: the strip's frame: rate (slush per metre across), metres along it (from the strip's corners, streets.js)
+      // and the ground's metres a pixel.
+      vec2 xz=vSnowAt.xz,fw=fwidth(xz),grad=acrossOf(xz,vSlush);float rate=length(grad),pix=max(fw.x,fw.y);
+      float run=vAlong,near=1.-smoothstep(.01,.03,pix);
       // B957: in a junction patch (centre vMeet, radius vReach) the crossing strips lie in one plane;
       // both drop ruts, banks and markings for the same world-placed slush, so neither shows through.
       // White kerb banks fade over a wider ring: a shallow fork overlaps past the patch.
@@ -80,22 +101,62 @@ const patches={
         // Slight changes of asphalt tone between passes of the paver.
         float seams=abs(fract(a*2.)-.5);
         float edge=smoothstep(.88,1.,a);
-        float variation=.92+.12*n+.07*smoothstep(.17,.21,seams)-.34*edge;
+        float variation=.92+.12*n+.05*smoothstep(.17,.21,seams)-.34*edge;
+        // B1446: Tallinn asphalt. Studded tyres wear two paler ruts into each lane; stone chips show close up;
+        // cracks are sealed with black bitumen, dug-up trenches patched with darker asphalt; cast-iron manhole lids
+        // lie in the lanes and drain grates at the kerb. What follows the strip's own frame fades in junctions,
+        // where two strips share one plane.
+        float own=(1.-junction)*step(1e-4,rate),metres=rate>1e-4?(1.-a)/rate:9.;
+        float rut=1.-smoothstep(.035,.12,min(abs(a-.25),abs(a-.73)));
+        variation+=.13*rut*(.6+.8*slushNoise(xz*vec2(1.3,.4)))*(1.-edge)*own;
+        // Stones of about a centimetre: pale ones in the dark binder, faded out before they would sparkle.
+        float pale=grain(xz*95.),dark=grain(mat2(.8,.6,-.6,.8)*xz*120.),fine=1.-smoothstep(.0035,.01,pix);
+        variation+=(.22*step(.86,pale)-.12*step(dark,.18)+.04*(slushNoise(xz*9.)-.5))*fine;
+        float cn=slushNoise(xz*.31+vec2(3.1,7.7))+.035*slushNoise(xz*4.3),cw=max(fwidth(cn),1e-5);
+        float crack=(1.-smoothstep(.006,.006+cw,abs(cn-.5)))*smoothstep(.6,.7,slushNoise(xz*.09+11.))*min(1.,.012/cw);
+        float cell=floor(run/11.),side=sign(vSlush),ph=hash(vec2(cell,side+5.));
+        vec2 at=vec2(run-(cell+.25+.4*hash(vec2(cell,side+8.)))*11.,(vSlush-side*(.3+.4*hash(vec2(cell,side+2.))))/max(rate,1e-4));
+        vec2 size=vec2(.8+1.6*ph,.5+.9*hash(vec2(cell,side+3.)));
+        float patched=box(at,size,pix)*step(ph,.3)*own,seal=box(at,size+.04,pix)*step(ph,.3)*own-patched;
+        variation*=(1.-.13*patched*(.8+.4*slushNoise(xz*2.1)))*(1.-.4*crack)*(1.-.18*seal);
+        // Drains every 27 m along each kerb of a street with pavements, 6.5 m and 20 m into each piece of its line.
+        vec2 gp=vec2(mod(run-(side>0.?6.5:-7.),27.)-13.5,metres-.11);
+        float grate=box(gp,vec2(.27,.085),pix)*own*step(rate,.34),slots=box(gp,vec2(.235,.055),pix);
+        // A light iron frame round dark slots across the gutter, which merge into one dark hole far off.
+        float bars=smoothstep(.18,.3,abs(fract(gp.x*20.)-.5))*(1.-smoothstep(.003,.012,pix));
+        variation=mix(variation,mix(1.05,mix(.18,.9,bars),slots),grate);
         diffuseColor.rgb*=mix(variation,1.,junction);
+        vec2 lot=floor(xz/21.),centre=(lot+.2+.6*vec2(hash(lot+.5),hash(lot.yx+3.7)))*21.;
+        float lane=abs(vSlush+dot(grad,centre-xz)),r=distance(xz,centre);
+        float lid=(1.-smoothstep(.33-pix,.33+pix,r))*step(abs(lane-.5),.24)*step(hash(lot+9.1),.55)*step(junction,.001)*own;
+        vec3 iron=vec3(.05,.048,.046)*(1.+.6*smoothstep(.27,.29,r)+.35*near*smoothstep(.4,.6,fract(r*12.))*(1.-smoothstep(.27,.29,r)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,iron,lid);
         slushy=mix(slushy,vec3(.07,.075,.09),wheel*.85*(1.-junction));
         slushy=mix(slushy,snowWhite*.92,smoothstep(.84,1.,a)*.8*(1.-bank));
         diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow);
+        // The sewer keeps a lid and a wet ring round it free of snow.
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(iron,vec3(.06,.065,.075),1.-lid),uSnow*max(lid,.6*(1.-smoothstep(.33,.7,r))*step(abs(lane-.5),.24)*step(hash(lot+9.1),.55)*step(junction,.001)*own));
       }else if(vSlush<4.)diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow*mix(.55,1.,junction));
       else if(vSlush<6.){
-        // Paving slabs stay aligned across curved streets and tile boundaries.
-        vec2 st=vSnowAt.xz*1.14;
-        vec2 cell=floor(st),p=fract(st);
-        float tint=fract(52.982*fract(dot(cell,vec2(.06711,.00584))));
-        vec2 aa=max(fwidth(st),vec2(.003));
-        vec2 gap=1.-smoothstep(vec2(0.),aa+.009,min(p,1.-p));
-        float nearView=1.-smoothstep(.06,.32,max(aa.x,aa.y));
-        float grout=max(gap.x,gap.y)*nearView;
-        diffuseColor.rgb*=.91+.14*tint+.06*n-.31*grout;
+        // B1446: Tallinn kerbs and pavements. A kerb strip (4.05 at the road to 4.55) is 30 cm of speckled granite in
+        // 1 m stones, darker at its face, then a course of charcoal 20 x 10 cm pavers. A pavement (5) is grey concrete
+        // pavers of the same size in 45 degree herringbone, on the world's axes, so overlapping pieces at corners,
+        // bends and tile boundaries agree.
+        float tone,from=vSlush-4.05;
+        if(vSlush<4.6&&from<.3){
+          float speck=grain(xz*140.),stone=1.-smoothstep(.08,.3,pix);
+          tone=.92+.1*(hash(vec2(floor(run),7.))-.5)*stone+(.2*step(.82,speck)-.22*step(speck,.16))*(1.-smoothstep(.0025,.007,pix));
+          tone*=(1.-.55*joint(.5-abs(fract(run)-.5),pix,.003,1.))*(1.-.4*(1.-smoothstep(.0,.04,from)))*(1.+.08*smoothstep(.04,.07,from)*(1.-smoothstep(.22,.3,from)));
+        }else if(vSlush<4.6){
+          float row=floor((from-.3)/.1);vec2 st=vec2(run/.2+.5*row,(from-.3)/.1),c=floor(st),p=fract(st);
+          float fade=1.-smoothstep(.008,.03,pix);
+          tone=.52+.1*(hash(c+row)-.5)*fade-.25*joint(min(min(p.x,1.-p.x)*.2,min(p.y,1.-p.y)*.1),pix,.003,.1);
+        }else{
+          vec2 hb=herring(vec2(xz.x+xz.y,xz.x-xz.y)*7.071);float fade=1.-smoothstep(.008,.03,pix);
+          tone=.84+.14*(hb.x-.5)*fade+.06*n-.28*joint(hb.y*.1,pix,.003,.1);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.4);
+        }
+        diffuseColor.rgb*=tone;
         diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*(.39+.34*n));
       // B1447: a cycle path is smooth asphalt and gets swept, so its colour shows under a dusting of snow.
       }else if(vSlush<8.)diffuseColor.rgb=mix(diffuseColor.rgb*(.93+.1*n),snowWhite,uSnow*(.1+.22*n));`)

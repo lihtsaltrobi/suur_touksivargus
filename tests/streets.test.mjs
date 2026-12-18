@@ -40,3 +40,27 @@ test('every road triangle follows steep terrain even across tile boundaries',()=
     assert.ok(disposed)
   }
 })
+// B1446: a street with pavements gets a 50 cm kerb on each side, just over the pavement, whose corners say how far
+// from the road (4.05..4.55) and how far along the piece (metres from its start) they lie, for the stones and drains.
+test('a street with pavements has kerbs that know across and along',()=>{
+  const t={x:0,z:0,g:new T.Group(),grid:Array(289).fill(0)};t.height=(u,v)=>terrain(t,u,v)
+  const road=pavement(t)
+  road.add((d,s)=>[d,-s],20,10,8)
+  road.finish()
+  const g=t.g.children[0].geometry,p=g.attributes.position,slush=g.attributes.slush,along=g.attributes.along
+  const kerb=[...Array(p.count).keys()].filter(i=>slush.getX(i)>4&&slush.getX(i)<4.6)
+  assert.ok(kerb.filter(i=>p.getY(i)>0).length>=8)
+  for(const i of kerb){
+    const x=p.getX(i),z=p.getZ(i),from=Math.abs(z)-4
+    assert.ok(from>-1e-6&&from<.5+1e-6,'kerb at '+z)
+    assert.ok(Math.abs(slush.getX(i)-(4.05+from))<1e-6,'across '+slush.getX(i)+' at '+z)
+    assert.ok(Math.abs(along.getX(i)-x)<1e-6,'along '+along.getX(i)+' at '+x)
+    assert.ok(p.getY(i)<0||Math.abs(p.getY(i)-.067)<1e-6,'kerb top '+p.getY(i)) // the rest drop under the ground
+  }
+  // Lanes know along too; the pavement keeps one value, so its pavers stay on the world's axes.
+  for(let i=0;i<p.count;i++){
+    const s=slush.getX(i)
+    if(s===5)assert.equal(along.getX(i),0)
+    if(Math.abs(s)<=1)assert.ok(Math.abs(along.getX(i)-p.getX(i))<1e-6)
+  }
+})
