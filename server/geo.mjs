@@ -16,6 +16,7 @@ import {landcover,validCover} from './landcover.mjs'
 import {waterOf,validWater} from './water.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
+import {smoothTiles} from './road-smooth.mjs'
 import {farStreets} from './far-streets.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
@@ -129,6 +130,11 @@ const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>
 // B1425: default decks, ramps and cuts at OSM road bridges over roads and rails that grades.json does not measure.
 export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())]
 const bridgesAt=roadDefaults({ways:archiveWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines})
+// The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
+export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j)]
+// B1505: smooth profiles along the out-of-town car roads the elevation model lays in steps, worked out once
+// (tools/smooth-roads.mjs), so a tile only looks them up.
+const smoothed=smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('./road-smooth.json.gz',import.meta.url)))))
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
@@ -411,7 +417,7 @@ export async function data(type,i,j){
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
-    const graded=[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j)]
+    const graded=[...await gradedAt(i,j),...smoothed.get(i+','+j)||[]]
     if(graded.length)tile.grades=graded
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
     const plaza=vabadusePlaza(i,j);if(plaza)tile.plaza=plaza // B1481
