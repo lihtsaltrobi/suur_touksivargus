@@ -6,6 +6,7 @@ import {speak} from './voice-rules.js'
 import {lines,player,topics,names,moods} from './lines.js'
 import {cityMinutes,clockText} from './clock.js'
 import {blip} from './sound.js'
+import {ask as finnAsks,answer as finnHears,bar,lines as parnu} from './parnu-rules.js'
 
 export const reach=2.2,away=4,idle=12,grudgeTime=90
 const questions=['time','way','scooter']
@@ -17,10 +18,13 @@ export function hash(s){
   h^=h>>>16;h=Math.imul(h,0x45d9f3b);h^=h>>>16
   return h>>>0
 }
+// B1594: a Finnish tourist in Pärnu (road-art.js) asks for the karaoke bar or long drink instead of small talk
+// (parnu-rules.js ask and answer); his lines when the world ends the talk are parody-names.js parnu.lines.fi.
+const speech=lang=>lang==='fi'?parnu.fi:lines[lang]
 // Who a pedestrian is: language, first name, mood, two favourite topics and whether they give tips. from: a
-// language the walker brings along (B1519: 'lv' for one over from Valka, road-art.js), else one by the seed.
+// language the walker brings along (B1519: 'lv' for one over from Valka, B1594: 'fi', road-art.js), else one by the seed.
 export function personality(id,from){
-  const seed=hash(id),lang=lines[from]?from:seed%25<3?'ru':seed%25<5?'en':'et'
+  const seed=hash(id),lang=speech(from)?from:seed%25<3?'ru':seed%25<5?'en':'et'
   const mood=moods[(seed>>>9)%moods.length],first=(seed>>>12)%topics.length
   const second=(first+1+(seed>>>16)%(topics.length-1))%topics.length
   return {id:String(id),seed,lang,name:names[lang][(seed>>>5)%names[lang].length],mood,
@@ -63,10 +67,12 @@ const ask=kind=>({kind,text:player[kind]})
 // The first line. ctx: wanted (the player is being chased), grudge (ran this walker over
 // recently), count (earlier conversations with this walker) and last (the line said last).
 export function begin(person,ctx={}){
-  const L=lines[person.lang],count=ctx.count||0,seed=person.seed+count*7
+  const L=speech(person.lang),count=ctx.count||0,seed=person.seed+count*7
   const s={person,count,step:0,asked:[],warm:false,choices:[],done:false,hurry:false}
   if(ctx.wanted)return {...s,say:pick(L.refuse,seed,ctx.last),done:true,hurry:true}
   if(ctx.grudge)return {...s,say:pick(L.angry,seed,ctx.last),done:true,hurry:true}
+  // B1594: a Finnish tourist asks for the karaoke bar or long drink, in Finnish; the replies are Estonian.
+  if(person.lang==='fi')return {...s,...finnAsks(person,count)}
   const topic=person.topics[count%2],q=questions[(person.seed+count)%3]
   return {...s,topic,say:pick(pool(L,'open',topic),seed,ctx.last),
     choices:[{kind:'friendly',text:player[topic].friendly},{kind:'cheeky',text:player[topic].cheeky},ask(q)]}
@@ -75,7 +81,8 @@ export function begin(person,ctx={}){
 export function reply(s,i,ctx={}){
   const c=s.choices[i]
   if(s.done||!c)return s
-  const {person}=s,L=lines[person.lang],step=s.step+1,salt=person.seed+s.count*7+step*13
+  if(s.quest)return finnHears(s,i,ctx) // B1594
+  const {person}=s,L=speech(person.lang),step=s.step+1,salt=person.seed+s.count*7+step*13
   const asked=[...s.asked,c.kind],warm=s.warm||c.kind==='friendly'
   let say=fill(pick(pool(L,c.kind,s.topic),salt,s.say),{time:ctx.time||'12:00',street:ctx.street||'Tallinn'})
   if(c.kind==='bye'&&warm&&person.helpful&&ctx.tip){
@@ -90,7 +97,7 @@ export function reply(s,i,ctx={}){
 // Ended by the world: the player walked off or mounted (away), waited (timeout),
 // got hurt nearby (hurt) or became wanted (wanted).
 export function end(s,reason){
-  const L=lines[s.person.lang],kind={hurt:'hurt',wanted:'refuse'}[reason]||'leave'
+  const L=speech(s.person.lang),kind={hurt:'hurt',wanted:'refuse'}[reason]||'leave'
   return {...s,say:pick(L[kind],s.person.seed+s.count+s.step,s.say),done:true,choices:[],hurry:kind!=='leave'}
 }
 
@@ -121,12 +128,13 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
   }
   function context(){
     const tip=markers.map(m=>({place:m.name,distance:gap(m),dx:m.x-p.x,dz:m.z-p.z})).sort((a,b)=>a.distance-b.distance)[0]
-    return {time:clockText(cityMinutes(net.now(),net.epoch)),street:town.street(p.x,p.z),tip}
+    // B1594: the way to the karaoke bar in Pärnu, for a Finn's answer.
+    return {time:clockText(cityMinutes(net.now(),net.epoch)),street:town.street(p.x,p.z),tip,bar:{dist:distanceText(Math.hypot(bar.x-p.x,bar.z-p.z),'fi'),dir:compass(bar.x-p.x,bar.z-p.z)}}
   }
   function show(id,state){
     const m=memory.get(id)
     m.last=state.say
-    bubble.lang={ru:'ru',en:'en',lv:'lv'}[state.person.lang]||'et'
+    bubble.lang={ru:'ru',en:'en',lv:'lv',fi:'fi'}[state.person.lang]||'et'
     const name=document.createElement('b');name.textContent=state.person.name
     bubble.replaceChildren(name,...wrap(state.say).flatMap((line,i)=>i?[document.createElement('br'),line]:[line]))
     bubble.hidden=false;shown={id,until:Infinity}

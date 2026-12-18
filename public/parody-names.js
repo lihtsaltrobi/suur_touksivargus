@@ -49,6 +49,53 @@ export const finns={
     et:{local:['Jälle soomlased…','Ja jälle üks kärutäis…','Sadam on sinnapoole, sõbrad.','Neil on vähemalt lõbus.','Igal reedel sama pilt.','Kippis-kippis, jah, jah.']}
   }
 }
+// B1594: Pärnu, the summer capital (parnu-rules.js). The karaoke bar the Finns are sent to (the map's Coco Loco
+// Karaoke Baar on Rüütli, server/parody.mjs), the ice cream stall on the beach promenade and what is said. Finnish lines
+// in the fi block, so the Estonian voices (tools/voice-lines.mjs) leave them out. No real bar, brand or song.
+// {bar} is the bar, {brand} the long drink of finns.brands, {dist} and {dir} the way to the bar (talk.js).
+export const parnu={
+  bar:'Karaoke Kokko-Lokko',
+  kiosk:'Jäätisejänku',
+  lines:{
+    fi:{
+      // A Finn passing the player.
+      hello:['Moi!','Moi moi!','Hei hei!','Päivää!','Ihana kesä!'],
+      // A pair on the promenade or a street in summer, a line a turn.
+      chat:['Missä on karaokebaari?','Onko täällä longeroa?','Kippis!','Pärnu on kesäpääkaupunki!','Ranta on ihana!',
+        'Vesi on lämmin. Melkein.','Mennään illalla laulamaan!','Yksi longero vielä.','Laalaa, Pärnu, Pärnu!',
+        'Aurinko paistaa, jee!','Missä meidän hotelli on?','Huomenna taas rannalle.','Halpaa ja hyvää!'],
+      // The same in winter, on the way to the spa.
+      cold:['Kylmä!','Kylpylään, nopeasti!','Missä kaikki ihmiset on?','Talvi-Pärnu on hiljainen.','Sauna ja allas, kiitos.',
+        'Kesällä tullaan taas!'],
+      // E on one: his question, karaoke or long drink.
+      ask:{karaoke:['Anteeksi, missä on karaokebaari?','Moi! Missä täällä lauletaan?','Karaoke? Pärnussa? Missä?'],
+        longero:['Anteeksi, onko täällä longeroa?','Mistä saa {brand}a?','Longero loppui! Missä kauppa?']},
+      // His answer to each of the player's three replies (et.reply), in the same order.
+      answer:{
+        karaoke:[['{bar}! {dist} {dir}? Kiitos! Laulamaan!','{bar}? Kiitos, ystävä! Koko yö!'],
+          ['Laalaa, Pärnu, Pärnu, kesäpääkaupunki!','Hyvä yleisö! Laalaa-laa, kippis!'],
+          ['Ei haittaa! Kippis silti!','Ei mitään. Etsitään itse!']],
+        longero:[['Longeroa JA karaokea? {bar}! Kiitos!','{bar}, {dist} {dir}? Mennään!'],
+          ['Kama? Mikä on kama? …No, yksi vielä!','Kalja käy myös! Kippis!'],
+          ['Meri on liian kylmä! Kippis silti!','Hups. Sitten uimaan!']]
+      },
+      dirs:['pohjoiseen','koilliseen','itään','kaakkoon','etelään','lounaaseen','länteen','luoteeseen'],
+      // When the world ends the talk (talk.js end): wanted, run over, hurt, or the player walked off.
+      refuse:['En nähnyt mitään!','Ei, ei, me ollaan lomalla.'],
+      angry:['Ajoit päälleni! Ei puhuta.'],
+      leave:['No niin, moi moi!'],
+      hurt:['Auts! Me lähdetään!']
+    },
+    et:{
+      // What the player says back.
+      reply:{karaoke:['{bar} on vanalinnas, sealpool.','Laula siinsamas, ma kuulan.','Vabandust, ma ei räägi soome keelt.'],
+        longero:['Longerot? {bar} pakub ka karaoket.','Siin on ainult kali ja kama.','Pood on kinni, aga meri on lahti.']},
+      // A restaurant owner in front of his door in winter, sighing.
+      moan:['Kliente pole…','Kliente pole… Suvel olid soomlased.','Terve päev mitte ühtegi klienti.','Ootan juunit. Juuni ei tule.',
+        'Supp läheb jälle koera kõhtu.','Kus on kõik soomlased?','Talvel on Pärnu nagu muuseum.','Kokk mängib köögis kaarte.']
+    }
+  }
+}
 // Spare names for the next shops, so new ones stay in the same voice.
 export const spare=['Sprotisahver','Tõuksitankla','Kilukarbi Kohvik']
 // B903: pension sellers on the street; made-up funds, no real fund or bank.

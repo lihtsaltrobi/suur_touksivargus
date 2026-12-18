@@ -24,6 +24,7 @@ import {group,box,vehicle,ink,white,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {isDev,dev} from './devs-rules.js'
 import {visitor,stride,scarf} from './valka-rules.js'
+import {walkers as crowdOn,busy as tileBusy,finn as finnish,dress as finnLook} from './parnu-rules.js'
 import {archLot,place as archSite} from './song-arch.js'
 import {covered} from './balta.js'
 import {stub} from './loco.js'
@@ -123,11 +124,15 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
         }
       }
       along+=len
-      if(len>18&&own(point(len/2))&&t.traffic.length<18){
+      // B1594: Pärnu takes more traffic in a busy summer.
+      if(len>18&&own(point(len/2))&&t.traffic.length<tileBusy(...point(len/2),today.season)){
         // B1445: a busy street (the road traffic noise along it, busy-rules.js) starts more cars, a quiet one fewer.
-        for(const walk of [...Array(carsOn(way.noise,index)).fill(false),true]){
+        // B1594: one walker a stretch, but in Pärnu more in summer (most on the long stretches by the beach) and fewer in winter.
+        let walked=0
+        for(const walk of [...Array(carsOn(way.noise,index)).fill(false),...Array(crowdOn(...point(len/2),len,today.season,index)).fill(true)]){
           yield
           if(width<5&&!walk)continue
+          const extra=walk&&walked++>0
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
           // B1463: now and then a MUPO patrol car instead of a plain one, or an officer on foot.
           const mupo=!walk&&mupoNext.car(seed,police),officer=walk&&mupoNext.foot(seed)
@@ -135,7 +140,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const coder=walk&&!officer&&isDev(seed,...point(len/2))
           // B1519: in Valga some come over from Valka, more of them nearer the border: Latvian, their own stride, a scarf on some.
           const lv=walk&&!officer&&!coder&&visitor(id,...point(len/2))
-          const look=officer?uniformed(wardrobe(seed)):coder?dev(wardrobe(seed),seed):lv&&scarf(id)?{...wardrobe(seed),scarf:1}:wardrobe(seed)
+          // B1594: in Pärnu many are Finnish tourists, about half of them by the beach in summer: a cap or bobble hat, some a scarf.
+          const fi=walk&&!officer&&!coder&&!lv&&finnish(id,...point(len/2),today.season)
+          const look=officer?uniformed(wardrobe(seed)):coder?dev(wardrobe(seed),seed):lv&&scarf(id)?{...wardrobe(seed),scarf:1}:fi?finnLook(wardrobe(seed),id,today.season):wardrobe(seed)
           const wheels=walk&&!officer&&mount(seed) // B1393
           const style=police?{type:patrolType(seed)}:mupo?{type:'Car'}:seed%8===2?load(id,width,country(id)):bodywork(id) // B1396
           const type=style.type,color=police||mupo?patrolPaint:style.color??paint[seed%6]
@@ -153,7 +160,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(walk){
-            t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer,coder,...lv&&{lang:'lv'}})
+            t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer,coder,...lv&&{lang:'lv'},...fi&&{lang:'fi'}})
             if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)
             if(lv)actor.userData.stride=stride(id)
           }
@@ -249,8 +256,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             car.tick=tick;car.entering=!t.initial||!!t.built
             actor.position.set(5e5,-60,0) // also between an idle build and the next update
           }
-          // Every other walker shares its pavement with an animal closer to the walls.
-          if(walk&&seed%2===0&&!wheels){
+          // Every other walker shares its pavement with an animal closer to the walls (not the crowd's extra ones, B1594).
+          if(walk&&seed%2===0&&!wheels&&!extra){
             const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
             let trail=null,known=-1,lift=0
             pet.visible=false

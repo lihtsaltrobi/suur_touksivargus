@@ -7,7 +7,8 @@ export const names={
   et:['Mari','Kati','Liis','Kadri','Triin','Piret','Tiina','Anu','Maarja','Kristi','Ülle','Helle','Jaan','Mart','Tõnu','Peeter','Andres','Rein','Toomas','Margus','Priit','Siim','Kalle','Urmas'],
   ru:['Olga','Svetlana','Irina','Natalja','Jelena','Sergei','Andrei','Dmitri','Igor','Pavel'],
   en:['Emma','Laura','Sophie','Tom','Ben','Daniel'],
-  lv:['Ilze','Inese','Liene','Kristīne','Anna','Laima','Jānis','Andris','Mārtiņš','Edgars','Pēteris','Kārlis']
+  lv:['Ilze','Inese','Liene','Kristīne','Anna','Laima','Jānis','Andris','Mārtiņš','Edgars','Pēteris','Kārlis'],
+  fi:['Sanna','Tiina','Päivi','Satu','Leena','Hanna','Mikko','Jukka','Pekka','Timo','Kari','Sami']
 }
 // The player's lines, in Estonian like the street around them.
 export const player={

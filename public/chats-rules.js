@@ -4,6 +4,7 @@
 import {random} from './tourists-rules.js'
 import {look} from './road-surface.js'
 import {visitor} from './valka-rules.js'
+import {pairShare,finn,path,onBeach} from './parnu-rules.js'
 
 // A spot every 55 m along a street with pavements, 25 m into it; about a third of them hold a pair.
 export const every=55,first=25,share=.34
@@ -14,23 +15,28 @@ const frac=n=>(n>>>0)/4294967296
 export const hash=(x,z)=>{let h=Math.imul(x|0,0x27d4eb2d)^Math.imul(z|0,0x165667b1);h=Math.imul(h^h>>>15,0x85ebca6b);return (h^h>>>13)>>>0}
 // The spots of a tile t ({x,z,ways}); edges is road-joins.js edges, so a pair stands only where a pavement is drawn.
 // Each spot belongs to the tile it lies in. x,z: the middle of the pair; dx,dz: along the street.
-export function spots(t,edges){
+// B1594: season (season.js now.season): in Pärnu more pairs in summer and fewer in winter, many of them Finnish, and
+// pairs beside the footways along the beach too (parnu-rules.js).
+export function spots(t,edges,season){
   const out=[]
   for(const w of t.ways||[]){
-    if(!(w.width>=6)||!w.line||w.line.length<2||!look(w).paved||w.bridge||w.tunnel)continue
+    if(!w.line||w.line.length<2||w.bridge||w.tunnel)continue
+    const street=w.width>=6&&look(w).paved,beach=!street&&!!season&&path(w)&&w.line.some(([x,z])=>onBeach(x,z))
+    if(!street&&!beach)continue
     let run=0,next=first
     for(let i=1;i<w.line.length;i++){
       const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],L=Math.hypot(bx-ax,bz-az)
       for(;L>0&&next<=run+L;next+=every){
         const k=next-run,dx=(bx-ax)/L,dz=(bz-az)/L,cx=ax+dx*k,cz=az+dz*k,seed=hash(Math.round(cx),Math.round(cz))
-        if(Math.abs(cx-t.x)>150||Math.abs(cz-t.z)>150||frac(seed)>=share)continue
+        if(Math.abs(cx-t.x)>150||Math.abs(cz-t.z)>150||frac(seed)>=(street?pairShare(cx,cz,season)??share:onBeach(cx,cz)?pairShare(cx,cz,season):0))continue
         // Side -1 is the right of the line (pavement bit 4), +1 the left (bit 8), as in streets.js add().
         const side=seed&1?1:-1
-        if(!(edges(w,next)&(side<0?4:8)))continue
-        const o=side*(w.width/2+1.15)
+        if(street&&!(edges(w,next)&(side<0?4:8)))continue
+        const o=side*(w.width/2+(street?1.15:1.5))
         // road: the way from the pair to the kerb.
         // B1519: in Valga some pairs are over from Valka and talk Latvian, more of them nearer the border.
-        const lang=visitor('pair:'+seed,cx,cz)?'lv':frac(Math.imul(seed,0x9e3779b1))<.28?'ru':'et'
+        // B1594: in Pärnu many are Finnish tourists.
+        const lang=visitor('pair:'+seed,cx,cz)?'lv':finn('pair:'+seed,cx,cz,season)?'fi':frac(Math.imul(seed,0x9e3779b1))<.28?'ru':'et'
         out.push({x:cx+dz*o,z:cz-dx*o,dx,dz,road:[-side*dz,side*dx],seed,lang})
       }
       run+=L

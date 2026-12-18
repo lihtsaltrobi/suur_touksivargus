@@ -21,6 +21,8 @@ const indoors=()=>upstairs(p.y)&&Math.hypot(p.x-office.x,p.z-office.z)<80
 import {talk as script,clip,more,gap,rest,pick,speaker} from './office-talk-rules.js'
 import {talksFor} from './chats-talk.js'
 import {voiceId} from './voice-rules.js'
+import {chatLines,dress} from './parnu-rules.js' // B1594
+import {now as today} from './season.js'
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 
 const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3(),lettered=22
@@ -32,14 +34,15 @@ function around(){
   for(const t of town.tiles?.values?.()||[]){
     if(!t.ways?.length||Math.abs(t.x-p.x)>300||Math.abs(t.z-p.z)>300)continue
     let f=found.get(t)
-    if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges)})
+    if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges,today.season)})
     for(const s of f.list){const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<near)out.push({s,d})}
   }
   return out.sort((a,b)=>a.d-b.d).slice(0,most).map(o=>o.s)
 }
 function build(s){
   const g=group(outside),people=members(s).map((m,k)=>{
-    const seed=s.seed%9973*2+k,profile=wardrobe(seed),actor=stand(pedestrian(g,seed%4,profile,true))
+    // B1594: a Finnish pair in a cap or bobble hat.
+    const seed=s.seed%9973*2+k,profile=s.lang==='fi'?dress(wardrobe(seed),'pair:'+seed,today.season):wardrobe(seed),actor=stand(pedestrian(g,seed%4,profile,true))
     actor.position.set(m.x,floor(m.x,m.z),m.z);actor.rotation.y=m.a
     return {actor,woman:profile.model===1,at:m}
   })
@@ -94,11 +97,12 @@ function pose(pair,t){
 }
 
 // B1519: a pair over from Valka says its Latvian lines in bubbles too, one each turn, when the player is near.
+// B1594: so does a pair of Finnish tourists in Pärnu, in Finnish.
 function chatter(pair,t){
   const turn=talker(pair.s.seed,t)
   if(!turn.talking||pair.said===turn.n||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>lettered)return
   const who=pair.people[turn.who].actor
-  if(!who.userData.unseen&&bubble(who,line(words.lv.chat,hash(pair.s.seed,turn.n))))pair.said=turn.n
+  if(!who.userData.unseen&&bubble(who,line(pair.s.lang==='fi'?chatLines(today.season):words.lv.chat,hash(pair.s.seed,turn.n))))pair.said=turn.n
 }
 
 function open(live){
@@ -213,7 +217,7 @@ onFrame(343,()=>{
     for(const [id,pair] of [...built])if(!keep.has(id)&&built.size>most&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>60)drop(id,pair)
   }
   for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone)drop(id,pair)
-  for(const [id,pair] of [...built]){if(pair.hit){after(id,pair,t);continue}pose(pair,t);if(pair.s.lang==='lv'&&city)chatter(pair,t)}
+  for(const [id,pair] of [...built]){if(pair.hit){after(id,pair,t);continue}pose(pair,t);if((pair.s.lang==='lv'||pair.s.lang==='fi')&&city)chatter(pair,t)}
   talk(t)
 })
 testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),

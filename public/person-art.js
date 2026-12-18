@@ -5,6 +5,7 @@ import {pose as breathing,calm} from './breath-rules.js'
 import {weld} from './weld.js'
 import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
+import {blue as finnBlue} from './parnu-rules.js'
 import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,models,painted} from './prims-art.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
@@ -301,11 +302,13 @@ export function person(g,look=0,profile={}){
     orb(body,0xd8f3ff,0,1.47,-.19,.06,.07,.04)
   }
   // B1519: a scarf in the Latvian flag's carmine and white, 2:1:2, round the neck with one end down the chest.
+  // B1594: scarf 2 is a Finnish tourist's, blue and white.
   if(profile.scarf){
-    cyl(body,carmine,0,1.555,0,.34,.04,.32)
+    const band=profile.scarf===2?finnBlue:carmine
+    cyl(body,band,0,1.555,0,.34,.04,.32)
     cyl(body,white,0,1.583,0,.33,.016,.31)
-    cyl(body,carmine,0,1.609,0,.31,.036,.29)
-    box(body,carmine,.07,1.43,-.2,.085,.2,.025).rotation.z=.08
+    cyl(body,band,0,1.609,0,.31,.036,.29)
+    box(body,band,.07,1.43,-.2,.085,.2,.025).rotation.z=.08
     box(body,white,.071,1.43,-.214,.087,.04,.004).rotation.z=.08
   }
   for(let i=0;!style&&i<11;i++){
