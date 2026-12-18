@@ -21,18 +21,32 @@ function close(){
   if(!opened())return
   form.hidden=true;box.classList.remove('open');input.blur();draw()
 }
+// B1603: on a touchscreen the closed chat keeps out of the way: fewer lines, gone sooner, and below the
+// objective line ("Riding with … · E get out") instead of over it.
+const touch=()=>document.body.classList.contains('touch')
+function place(){
+  let low=0
+  if(touch())for(const id of ['objective','tip']){
+    const o=document.getElementById(id)
+    if(!o||o.hidden||!o.textContent||getComputedStyle(o).display==='none'||getComputedStyle(o).visibility==='hidden')continue
+    const r=o.getBoundingClientRect();if(r.height&&r.top<window.innerHeight/2)low=Math.max(low,r.bottom)
+  }
+  const top=low?Math.round(low+8)+'px':''
+  if(box.style.top!==top)box.style.top=top
+}
 function draw(){
-  const now=Date.now(),open=opened()
-  const list=lines.slice(-shown).filter(l=>open||now-l.seen<keep)
+  const now=Date.now(),open=opened(),small=touch()&&!open,last=small?3:shown,stay=small?8000:keep
+  place()
+  const list=lines.slice(-last).filter(l=>open||now-l.seen<stay)
   // Closed, a line fades over its last two seconds.
-  const key=open+'|'+list.map(l=>l.n+':'+(open?1:Math.min(1,(keep-(now-l.seen))/2000).toFixed(1))).join()
+  const key=open+'|'+list.map(l=>l.n+':'+(open?1:Math.min(1,(stay-(now-l.seen))/2000).toFixed(1))).join()
   if(key===drawn)return
   drawn=key
   log.replaceChildren(...list.map(l=>{
     const li=document.createElement('li'),b=document.createElement('b'),span=document.createElement('span')
     b.textContent=l.name+':';span.textContent=' '+l.text
     if(l.by===net.id)li.className='me'
-    li.style.opacity=open?1:Math.max(0,Math.min(1,(keep-(now-l.seen))/2000))
+    li.style.opacity=open?1:Math.max(0,Math.min(1,(stay-(now-l.seen))/2000))
     li.append(b,span);return li
   }))
   log.hidden=!list.length
