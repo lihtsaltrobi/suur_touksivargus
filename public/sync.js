@@ -20,8 +20,9 @@ import {leans} from './cycle-rules.js'
 import {cabin,toWorld} from './buswalk-rules.js'
 import {feet} from './foot-clock.js'
 import {walk} from './footfall.js'
-import {advance,reach} from './footfall-rules.js'
+import {advance,reach,rate} from './footfall-rules.js'
 import {idle,fresh,fidget,shuffle} from './idle-rules.js'
+import {hurt,limp} from './injury-rules.js'
 import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {track,remote} from './interp.js'
@@ -122,6 +123,12 @@ export function syncActors(dt){
       if(still&&!s.on&&s.still>0){
         const f=fidget(s.still,o.body.userData.eyes?.seed||0),j=o.body.userData.joints
         if(j&&(f.twist||f.knee)){j.body.rotation.y+=f.twist;j.body.rotation.z+=f.roll;j.shins[f.side].rotation.x-=f.knee;j.legs[f.side].rotation.x+=f.knee*.45}
+      }
+      // B1108: a badly hurt figure limps on its right leg (injury-rules.js).
+      const harm=hurt(q===p?w.stats?.health:q.health),j=o.body.userData.joints
+      if(harm&&j&&!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand&&!q.act&&!o.act&&!o.pose&&!q.jump&&!falling){
+        const l=limp(harm,(q===p?walk.clock:o.walk.clock)*rate,q.moving||s.on)
+        j.legs[1].rotation.x=.1+(j.legs[1].rotation.x-.1)*l.swing;j.body.position.y-=l.dip;j.body.rotation.z+=l.roll;j.shins[1].rotation.x-=l.knee
       }
       // B1288: the upper body sways on top of the pose (sway-rules.js): a run lean, a moment's stumble forward when
       // stopping short, a lean into turns. A pose below (a jump, a blow) sets its own.

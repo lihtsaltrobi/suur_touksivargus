@@ -8,6 +8,7 @@ import {feet} from './foot-clock.js'
 import {nearby} from './shoulder.js'
 import {tumble,slide,stride,enclosed,vehicles,crashWear} from './physics.js'
 import {glide,stopped,kept,local} from './foot-momentum-rules.js'
+import {hurt,slower} from './injury-rules.js'
 import {firm} from './thing-rules.js'
 import {zoomed} from './aim.js'
 import {toast} from './hud.js'
@@ -170,7 +171,7 @@ export function move(dt){
     try{G.trained=localStorage.getItem(skillKey())==='1'}catch{}
   }
   const sprint=G.sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint) // B1165: aim.js restlessness
-  const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.pace??1)
+  const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.pace??1)*slower(hurt(w.stats?.health)) // B1108: a hurt player limps slower
   const amount=stick?Math.max(.35,pad.amount):1
   const [ahead,across]=stride(forward,side)
   const tap=!ui.modal&&keys.taps.size>0
