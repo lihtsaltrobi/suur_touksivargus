@@ -44,6 +44,38 @@ export function hinge(body,h=hipHeight){
   body.position.z=-h*2*(y*z+w*x)
   body.position.y+=h*2*(x*x+z*z)
 }
+const dark=c=>new T.Color(c).multiplyScalar(.72).getHex()
+// B1495: a shape laid along the foot instead of standing up. Each ring gives how far ahead of the ankle it is
+// (the toes point to -z), its width, its height and the height of its middle, so a sole can slope.
+function along(shin,color,rings,n=8){
+  const m=form(shin,color,rings,n);m.rotation.x=-Math.PI/2;return m
+}
+// The ankle joins the calf (whose last ring is at -.365) to a bare foot.
+const ankle=(shin,skin,low)=>form(shin,skin,[[low,.115,.13],[-.36,.143,.155]])
+// B1495: a pump. The heel stands raised on a heel block behind the ankle and the sole slopes down to the ball of
+// the foot, where the toes lie flat. The instep shows. The ground is at -.49, the heel of the sole at -.40.
+function heels(shin,shoe,skin){
+  ankle(shin,skin,-.43)
+  along(shin,skin,[[-.1,.08,.05,-.355],[-.075,.115,.11,-.36],[0,.125,.13,-.375],[.07,.13,.085,-.425],[.13,.14,.05,-.445],[.21,.12,.035,-.455]])
+  along(shin,dark(shoe),[[-.125,.085,.022,-.389],[-.1,.105,.022,-.402],[-.04,.115,.022,-.433],[.03,.15,.022,-.469],[.06,.165,.022,-.479],
+    [.17,.16,.022,-.479],[.235,.11,.022,-.479],[.26,.05,.022,-.479]],-8)
+  // The heel cup and the toe cap, low at the sides.
+  along(shin,shoe,[[-.132,.07,.04,-.362],[-.105,.11,.06,-.37],[-.05,.13,.055,-.397],[-.02,.13,.045,-.415]])
+  along(shin,shoe,[[0,.135,.031,-.43],[.06,.165,.06,-.44],[.15,.165,.055,-.4425],[.22,.13,.045,-.4475],[.258,.06,.03,-.455]])
+  form(shin,dark(shoe),[[-.49,.032,.032,.095],[-.455,.036,.036,.093],[-.405,.06,.055,.09]])
+}
+// B1495: a bare foot of its own size on a sole of the foot's outline, with straps over the toes, over the instep
+// and round the heel.
+function sandals(shin,shoe,skin){
+  ankle(shin,skin,-.44)
+  along(shin,skin,[[-.115,.075,.045,-.4425],[-.1,.09,.075,-.428],[-.06,.105,.11,-.41],[0,.11,.13,-.4],[.06,.115,.085,-.4225],
+    [.13,.13,.05,-.44],[.19,.13,.035,-.4475],[.225,.1,.028,-.451],[.24,.06,.02,-.455]])
+  along(shin,shoe,[[-.128,.08,.025,-.4775],[-.105,.1,.025,-.4775],[-.04,.105,.025,-.4775],[.03,.115,.025,-.4775],
+    [.12,.148,.025,-.4775],[.2,.145,.025,-.4775],[.24,.115,.025,-.4775],[.26,.055,.025,-.4775]],-8)
+  along(shin,shoe,[[.135,.145,.06,-.44],[.165,.145,.054,-.442]])
+  along(shin,shoe,[[.025,.128,.13,-.405],[.055,.13,.105,-.418]])
+  form(shin,shoe,[[-.435,.14,.23,.02],[-.41,.14,.23,.02]])
+}
 // The skirt pivots at the hips, independently of the torso. Read both legs
 // after any walking, seating, jump or fall pose, including on baked walkers.
 function dressSkirt(actor,[left,right],shins,color){
@@ -76,7 +108,7 @@ export function person(g,look=0,profile={}){
   // B857: top, bottom and shoes are separate slots (see appearance.js); gym clothes are a tee or tank with leggings.
   // Colour 0 is the jacket colour, so players still tell each other apart.
   const [top,tc,bottom,bc,feet,sc]=kit?[tank?3:1,0,1,0,0,6]:fitOf(profile)
-  const paint=i=>shades[i]?.[1]??coat,dark=c=>new T.Color(c).multiplyScalar(.72).getHex()
+  const paint=i=>shades[i]?.[1]??coat
   const topColor=paint(tc),low=kit?kit[2]:paint(bc),shoe=paint(sc)
   const hoodie=top===0,dress=top===8,suit=top===10,skirt=bottom>2,shorts=bottom===2,trousers=bottom<2||suit
   const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
@@ -99,13 +131,15 @@ export function person(g,look=0,profile={}){
       for(const y of [-.075,-.125])cyl(shin,sock[1],0,y,.017,.252,.026,.254)
     }
     if(trousers&&feet!==2)cyl(shin,suit?topColor:trim,0,-.342,0,.171,.075,.174)
-    // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot with a sole and straps).
-    form(shin,feet===4?skin:shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
-    form(shin,feet?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
-    if(!feet)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
-    else if(feet===2)cyl(shin,shoe,0,-.29,0,.205,.26,.21)
-    else if(feet===3)box(shin,dark(shoe),0,-.47,.13,.05,.07,.05)
-    else if(feet===4)for(const z of [-.13,0])box(shin,shoe,0,-.43,z,.215,.02,.035)
+    // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot on a sole, with straps).
+    if(feet===3)heels(shin,shoe,skin)
+    else if(feet===4)sandals(shin,shoe,skin)
+    else{
+      form(shin,shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
+      form(shin,feet?shoe:white,[[-.49,.201,.36,-.058],[-.451,.217,.38,-.058]])
+      if(!feet)box(shin,white,d*.092,-.414,-.043,.014,.028,.143).rotation.x=.26
+      else if(feet===2)cyl(shin,shoe,0,-.29,0,.205,.26,.21)
+    }
     // B854: the elbow sits halfway down the arm so a guard can bring the fists up to the face.
     const arm=group(body,d*.268*(1+(bulk-1)*.5),1.455,0);arms.push(arm)
     const fore=group(arm,0,-.31,0);forearms.push(fore)
