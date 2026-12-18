@@ -12,6 +12,7 @@ import './wounds.js'
 import './rooms.js'
 import './prompts.js'
 import './interiors.js' // B1529
+import './tartu-jaam-hall.js' // B1612
 import './sync.js'
 import './city-events.js'
 import './city-run.js'

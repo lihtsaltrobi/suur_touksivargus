@@ -51,6 +51,8 @@ import {replaced as kaarealuneLot} from './kaarealune-rules.js'
 import {replaced as jogevaLot,clears as jogevaClears} from './jogeva-rules.js'
 import {replaced as stadiumLot} from './stadium-rules.js'
 import {jogeva} from './jogeva.js'
+import {replaced as tartuJaamLot,clears as tartuJaamClears} from './tartu-jaam-rules.js'
+import {tartuJaam} from './tartu-jaam.js'
 import {landmarks,marks} from './landmark.js'
 import {replaces} from './landmark-rules.js'
 import {onRoad} from './roadway.js'
@@ -80,6 +82,8 @@ export function dropped(tile,{line,h,holes},streets){
   let [x,z]=line[0]
   if(Math.hypot(x,z)<35||inside({line},0,0,23))return 'kontori plats'
   h=castleHeight(line,h)
+  // B1612: Tartu's station house, 4 m from its stop, is drawn by hand (tartu-jaam.js), not dropped for the platform.
+  if(tartuJaamLot(line))return 'käsitsi tehtud mudel on peal'
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return 'jaam on peal'
   // Hand-built models stand in for the generic blocks around Balti jaam.
@@ -371,6 +375,8 @@ export function city(root,plugins,warm=()=>()=>true){
     for(const c of puhvetClears)if(Math.abs(t.x-c[0])<170&&Math.abs(t.z-c[1])<170)t.keep.push(c)
     // B1431: and Jõgeva's square.
     for(const c of jogevaClears)if(Math.abs(t.x-c[0])<170&&Math.abs(t.z-c[1])<170)t.keep.push(c)
+    // B1612: and Tartu's station house with its canopy.
+    for(const c of tartuJaamClears)if(Math.abs(t.x-c[0])<170&&Math.abs(t.z-c[1])<170)t.keep.push(c)
     t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
     // A tile with a measured crossing gets a finer ground, so its cut and embankment show.
     const cells=t.grades?.length?96:16,plane=new T.PlaneGeometry(300,300,cells,cells).rotateX(-Math.PI/2)
@@ -401,6 +407,7 @@ export function city(root,plugins,warm=()=>()=>true){
     balta(t)
     yield
     jogeva(t) // B1431
+    tartuJaam(t) // B1612
     landmarks(t) // B1414
     serviceBuildings(t,solid)
     pistes(t,solid)

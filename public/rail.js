@@ -1,5 +1,6 @@
 import {group,box,sign,white} from './art.js'
 import {replaced as modelled} from './jogeva-rules.js'
+import {replaced as tartuJaam} from './tartu-jaam-rules.js'
 
 export {stops,nearby} from './rail-stops.js'
 import {stops} from './rail-stops.js'
@@ -75,8 +76,8 @@ function station(t,g,{x,z,a,label},L,solid){
     sign(g,label,d*(L/2-1),2.9,1.6,2.8,.6,'#172233','#fff',true).name='station-board'
   }
   const house=t.station?.house
-  // B1431: a house built by hand carries its own name board.
-  if(!house||modelled(house.line))return
+  // B1431: a house built by hand carries its own name board (B1612: Tartu's too).
+  if(!house||modelled(house.line)||tartuJaam(house.line))return
   // The footprint edge nearest the stop, its outward normal and the ground there.
   let best
   for(let i=1;i<house.line.length;i++){
