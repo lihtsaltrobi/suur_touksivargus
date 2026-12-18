@@ -243,6 +243,9 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
 export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   const spec=vehicles[p.ride]
   if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface,hold)
+  // B1113 (M031): the two-wheelers, boards and quads take the same steps of at most 1/120 s as the cars, so a slow
+  // frame turns and speeds them as far as several quick ones.
+  if(dt>step+1e-9){const n=Math.ceil(dt/step-1e-9);let turn=0;for(let i=0;i<n;i++)turn+=controls(p,throttle,steer,brake,dt/n,grade,surface,hold);return turn}
   if(spec.knobs)hold=1-(1-hold)*.4
   let v=p.speed||0
   const limit=spec.speed*(1-(p.wear||0)*.24)*surface*(p.power??1) // B1028: an empty scooter crawls
