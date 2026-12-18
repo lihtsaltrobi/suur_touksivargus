@@ -5,6 +5,8 @@
 import {T,group,box,vehicle,figure,sign,dispose} from './art.js'
 import {patrolCar} from './patrol.js'
 import {inCentre,every,speed,gap,stopAt,reach,order,black,flagOf,fight,places} from './motorcade-rules.js'
+import {visit,pinned,guests} from './flags-rules.js'
+import {flagMaterial} from './flags-art.js'
 import {nearest,along} from './canvass-rules.js'
 import {crimes} from './chase.js'
 import {offend} from './police-play.js'
@@ -15,29 +17,13 @@ import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,floor,down} from 
 import {releaseMouse} from './input.js'
 
 let line=null,nextAt=0,last=''
-const textures=new Map()
-function flagTexture([name,kind,c]){
-  if(textures.has(name))return textures.get(name)
-  const cv=document.createElement('canvas');cv.width=96;cv.height=64
-  const x=cv.getContext('2d')
-  if(kind==='h')c.forEach((col,i)=>{x.fillStyle=col;x.fillRect(0,i*64/c.length,96,64/c.length+1)})
-  else if(kind==='v')c.forEach((col,i)=>{x.fillStyle=col;x.fillRect(i*96/c.length,0,96/c.length+1,64)})
-  else{
-    x.fillStyle=c[0];x.fillRect(0,0,96,64)
-    x.fillStyle=c[1];x.fillRect(26,0,16,64);x.fillRect(0,24,96,16)
-    if(c[2]){x.fillStyle=c[2];x.fillRect(30,0,8,64);x.fillRect(0,28,96,8)}
-  }
-  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace
-  const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide})
-  textures.set(name,m);return m
-}
 const pennant=new T.PlaneGeometry(.42,.28)
 // A black SUV with a small pole and the flag on each front wing.
 function suv(g,flag){
   const o=vehicle(g,'SUV',black)
   for(const side of [-1,1]){
     box(o,0xd9d9d9,side*.85,1.25,-1.85,.03,.6,.03)
-    const f=new T.Mesh(pennant,flagTexture(flag));f.position.set(side*.85+side*.21,1.42,-1.85);f.rotation.y=Math.PI/2;o.add(f)
+    const f=new T.Mesh(pennant,flagMaterial(flag));f.position.set(side*.85+side*.21,1.42,-1.85);f.rotation.y=Math.PI/2;o.add(f)
   }
   return o
 }
@@ -51,10 +37,10 @@ function road(){
   }
   return best
 }
-function build(seed){
+// B1535: the guest is the state visit's (flags-rules.js), whose flags the buses and trams fly meanwhile.
+function build(flag){
   const r=road()
   if(!r)return null
-  const flag=flagOf(seed>>>3)
   const g=group(outside);g.name='Korteež · '+flag[0]
   const cars=order.map(kind=>{const o=group(g);if(kind==='police')patrolCar(o);else suv(o,flag);return {kind,o}})
   return {g,cars,line:r.way.line,length:r.n.length,head:3*gap+1,flag,stopped:false,guards:null,beaten:false,talked:false}
@@ -110,7 +96,9 @@ onFrame(325,()=>{
     if(!inCentre(p.x,p.z))return
     if(!nextAt)nextAt=now+every*400
     if(now<nextAt)return
-    line=build(Math.floor(now/1000)*2654435761>>>0)
+    const guest=visit(now,net.epoch)?.guest // B1535: motorcades drive only while a guest is in town
+    if(!guest){nextAt=now+every*100;return}
+    line=build(guest)
     nextAt=now+every*1000*(line?1:.1)
     if(!line)return
     toast('🚓 Välisvisiit · '+line.flag[0]+' külaline sõidab läbi linna')
@@ -142,4 +130,7 @@ onPrompt(226.8,()=>{
 })
 testApi({motorcade:{get line(){return line&&{flag:line.flag[0],stopped:line.stopped,beaten:line.beaten,head:line.head,cars:line.cars.map(k=>({kind:k.kind,x:k.o.position.x,z:k.o.position.z,visible:k.o.visible}))}},
   road:()=>{const r=road();return r&&{name:r.way.name,d:r.n.d,length:r.n.length}},
-  spawn(seed=3){drop();line=build(seed);return !!line},settle,take,brawl,drop,said:()=>last}})
+  spawn(seed=3){drop();line=build(visit(net.now(),net.epoch)?.guest||flagOf(seed));return !!line},
+  // B1535: the state visit now, and pinning it for tests and pictures: a guest's name or code, false for none, null to follow the clock.
+  visit:()=>visit(net.now(),net.epoch)?.guest[0]??null,
+  host(who){pinned.guest=who===false?false:who==null?undefined:guests.find(f=>f[0]===who||f[3]===who)??false;return this.visit()},settle,take,brawl,drop,said:()=>last}})

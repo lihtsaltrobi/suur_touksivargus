@@ -7,6 +7,8 @@ import {reach,claim,claimBoxes} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
 import {covers as onLandmark} from './landmark-rules.js'
+import {visit} from './flags-rules.js'
+import {dress,wave} from './flags-art.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
@@ -17,6 +19,7 @@ const kinds={
   8:intercity,...trainKinds
 }
 const limit=8
+const flown={1:true,2:true,4:true} // B1535: the city's own buses, trolleybuses and trams
 export function coach(root,kind,ref,to,first,last){
   const k=kinds[kind],L=k.length,g=group(root),body=group(g)
   const h=L/2,tram=kind===4,glass=0x305477,rim=0xabbccc
@@ -127,7 +130,7 @@ function poles(g){
 export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
   const net={stops:[],routes:[]},live=[]
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{})if(net.routes[i])net.routes[i].lanes=d.busLanes[i]}).catch(()=>{})
-  let near=[],seen=null,nextLook=0,now=0
+  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0
   function make(r,dep){
     const k=r.company?{...kinds[r.mode],name:r.company}:kinds[r.mode],g=group(root),parts=[] // B1404: the operator's name on the ticket
     for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,r.mode,r.ref,r.to,i===0,i===k.sections-1))
@@ -217,6 +220,17 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
       for(let i=live.length-1;i>=0;i--){
         const v=live[i]
         if(!sync(v)){dispose(v.g);live.splice(i,1)}
+      }
+      // B1535: during a state visit (shared clock, flags-rules.js) city buses, trolleybuses and trams fly the
+      // guest's and Estonia's flags on the front roof corners; they come down when the guest leaves.
+      if(now>=nextVisit||now<nextVisit-5){nextVisit=now+1;guest=visit(now*1000)?.guest||null}
+      for(const v of live){
+        if(!flown[v.kind])continue
+        if((v.flags?.guest||null)!==guest){
+          if(v.flags)dispose(v.flags.g)
+          v.flags=guest?dress(v.parts[0],guest,v.k.length):null
+        }
+        if(v.flags)wave(v.flags,now,v.speed,Math.abs(v.x-px)+Math.abs(v.z-pz)<200)
       }
     }}
 }
