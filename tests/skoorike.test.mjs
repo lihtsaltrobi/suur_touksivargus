@@ -10,7 +10,7 @@ test('a made-up site with made-up profiles, never the real one',()=>{
   assert.ok(profiles.length>=12)
   assert.equal(new Set(profiles.map(p=>p.nick)).size,profiles.length)
   for(const p of profiles){
-    assert.ok(p.age>=13&&p.age<=25&&p.town&&p.status,p.nick)
+    assert.ok(p.age>=18&&p.age<=30&&p.town&&p.status,p.nick)
     assert.doesNotMatch(p.nick+p.status,/rate\.ee/i)
     const a=average(p)
     assert.ok(a.avg>=1&&a.avg<=10&&a.votes>0,p.nick)
@@ -69,7 +69,7 @@ test('visitors score your own profile now and then',()=>{
 })
 
 test('the save is checked on the way in',()=>{
-  const ok=readSave(JSON.stringify({votes:{1:7,2:11,99:5,3:'x'},own:{sum:20,votes:3,last:[{who:'tibuke_15',score:7,line:'„lahe“'},{who:'keegi',score:5,line:'x'}]},best:4}))
+  const ok=readSave(JSON.stringify({votes:{1:7,2:11,99:5,3:'x'},own:{sum:20,votes:3,last:[{who:'tibuke_88',score:7,line:'„lahe“'},{who:'keegi',score:5,line:'x'}]},best:4}))
   assert.deepEqual(ok.votes,{1:7});assert.equal(ok.own.votes,3);assert.equal(ok.own.last.length,1);assert.equal(ok.best,4)
   assert.deepEqual(readSave('nonsense'),{votes:{},own:{sum:0,votes:0,last:[]},best:0})
   assert.equal(readSave(JSON.stringify({own:{sum:99,votes:2}})).own.votes,0)

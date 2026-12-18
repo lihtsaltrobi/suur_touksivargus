@@ -14,23 +14,23 @@ export const backs=['#ffe9f2','#e6f3ff','#eaffea','#fff6d6','#f0e6ff']
 
 // [nick, age, town, status, look: [skin, hair, shirt, back, style]], style: 0 short hair, 1 long hair, 2 cap, 3 glasses, 4 mohawk.
 const raw=[
-  ['xXx_Kristjan_xXx',17,'Rakvere','otsin sõpru, kes ka armastavad tuuningut',[0,0,0,1,2]],
-  ['printsess_92',14,'Tartu','elu on ilus :) :) :) rohkem pilte tulekul!!!',[3,2,1,0,1]],
-  ['MaGuS_tŠiLl',16,'Pärnu','ära kommenteeri kui sul pole midagi head öelda ok',[1,4,4,2,3]],
-  ['VäikeMõmmi',15,'Viljandi','kallistan kõiki kes mulle 10 panevad <3',[0,1,5,4,1]],
+  ['xXx_Kristjan_xXx',25,'Rakvere','otsin sõpru, kes ka armastavad tuuningut',[0,0,0,1,2]],
+  ['printsess_92',22,'Tartu','elu on ilus :) :) :) rohkem pilte tulekul!!!',[3,2,1,0,1]],
+  ['MaGuS_tŠiLl',24,'Pärnu','ära kommenteeri kui sul pole midagi head öelda ok',[1,4,4,2,3]],
+  ['VäikeMõmmi',23,'Viljandi','kallistan kõiki kes mulle 10 panevad <3',[0,1,5,4,1]],
   ['DJ_Kartulipuder',19,'Kuressaare','miksin pulmades ja juubelitel, hind kokkuleppel',[2,3,6,3,4]],
   ['k0rv1pall1_kunn',18,'Narva','5 korda järjest klassi parim viskaja, fakt',[1,0,2,1,2]],
-  ['mustlaps_emo',16,'Haapsalu','keegi ei mõista mind... v.a. minu kass',[3,4,4,4,1]],
+  ['mustlaps_emo',24,'Haapsalu','keegi ei mõista mind... v.a. minu kass',[3,4,4,4,1]],
   ['Tõnu_Tuunib',21,'Võru','Opel Astra 1.6, alumiiniumveljed, subwoofer 1200W',[0,2,0,1,3]],
-  ['Liblikas_88',17,'Jõhvi','otsin seda ühte ja ainsat (mitte sind Marko)',[0,6,1,0,1]],
-  ['ArvutiGuru2000',15,'Paide','teen kodulehti, MSN-is olen alati online',[3,0,3,2,3]],
-  ['kassipoeg_Mirtel',13,'Valga','mul on 3 kassi ja 1 hamster, rohkem pole vaja',[0,1,2,3,1]],
+  ['Liblikas_88',25,'Jõhvi','otsin seda ühte ja ainsat (mitte sind Marko)',[0,6,1,0,1]],
+  ['ArvutiGuru2000',23,'Paide','teen kodulehti, MSN-is olen alati online',[3,0,3,2,3]],
+  ['kassipoeg_Mirtel',21,'Valga','mul on 3 kassi ja 1 hamster, rohkem pole vaja',[0,1,2,3,1]],
   ['PoissPaadist',20,'Saaremaa','püüan kilu ja südameid',[2,0,6,1,2]],
-  ['Gooti_Gertrud',17,'Tallinn','must on ka värv. ära küsi.',[3,4,4,4,4]],
-  ['SuperMario_EE',14,'Kohtla-Järve','kes tahab GameBoy vahetada, kirjuta',[1,3,0,3,2]],
-  ['päikesekiir_x',16,'Rapla','päike paistab ja mina naeratan :) hinda ausalt!!',[0,2,3,3,1]],
+  ['Gooti_Gertrud',25,'Tallinn','must on ka värv. ära küsi.',[3,4,4,4,4]],
+  ['SuperMario_EE',22,'Kohtla-Järve','kes tahab GameBoy vahetada, kirjuta',[1,3,0,3,2]],
+  ['päikesekiir_x',24,'Rapla','päike paistab ja mina naeratan :) hinda ausalt!!',[0,2,3,3,1]],
   ['RokkStaar_Rasmus',18,'Tartu','bänd otsib trummarit, harjutame garaažis',[2,5,4,2,4]],
-  ['kommikommi',15,'Keila','söön ainult kommi, suhkur on elu',[3,3,1,0,0]],
+  ['kommikommi',23,'Keila','söön ainult kommi, suhkur on elu',[3,3,1,0,0]],
   ['Mr_Hõbedane',22,'Tallinn','juuksed on loomulikud, ära küsi',[0,6,4,1,0]],
 ]
 export const profiles=raw.map(([nick,age,town,status,look],id)=>({id,nick,age,town,status,look,
@@ -57,7 +57,7 @@ export const vvLines=[
 ]
 
 // Visitors who score the player's own profile now and then. Made-up nicknames only.
-export const visitors=['anonüümne_fänn','tibuke_15','Kalle_Kalamees','hõbekuul','xX_pimeinglike_Xx','Tank_Toomas','muumimamma','Gamer_Gert']
+export const visitors=['anonüümne_fänn','tibuke_88','Kalle_Kalamees','hõbekuul','xX_pimeinglike_Xx','Tank_Toomas','muumimamma','Gamer_Gert']
 export const visitorLines=[
   [3,'„näed välja nagu bussipeatus“'],
   [5,'„nojah. okei.“'],
