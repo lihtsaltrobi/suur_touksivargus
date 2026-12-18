@@ -188,6 +188,7 @@ export function wetHold(){
   return hold(wet)
 }
 export function ride(dt,forward,steer,brake){
+  sound.pedal(forward) // B1327: the engine's load
   const traffic=[],walkers=[]
   for(const t of town.tiles.values()){
     for(const {actor,type,stolen} of t.cars){

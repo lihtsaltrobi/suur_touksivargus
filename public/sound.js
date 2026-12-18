@@ -2,6 +2,7 @@
 // Pure rules come first so they can be tested without a browser.
 import {vehicles} from './motion.js'
 import {steps,fast} from './surface-rules.js'
+import {load,level,brightness,rasp,lope,limiter,shifted,backfires} from './engine-rules.js'
 
 // Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
 export const profiles={
@@ -55,10 +56,10 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
-let ctx=null,master,noise,engine,screech,button,next=0
+let ctx=null,master,noise,engine,screech,button,next=0,pedalNow=null,fresh=0
 const last={x:NaN,z:NaN,walked:.9}
 export const status=()=>({...state,context:ctx?.state||'none'})
 
@@ -71,12 +72,16 @@ function build(){
     noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
     const data=noise.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
-    // Engine: two oscillators into one low-pass and one gain, running for the whole session.
+    // Engine: two oscillators into one low-pass and one gain, running for the whole session. B1327: a rasp an
+    // octave up joins under load at high revs, and a slow wave makes the idle lope (`pulse` wobbles by `depth`).
     const filter=ctx.createBiquadFilter(),gain=ctx.createGain(),a=ctx.createOscillator(),b=ctx.createOscillator(),mix=ctx.createGain()
+    const pulse=ctx.createGain(),c=ctx.createOscillator(),edge=ctx.createBiquadFilter(),raspGain=ctx.createGain(),lfo=ctx.createOscillator(),depth=ctx.createGain()
     filter.type='lowpass';filter.Q.value=4;gain.gain.value=0;mix.gain.value=.55
-    a.connect(filter);b.connect(mix);mix.connect(filter);filter.connect(gain);gain.connect(master)
-    a.start();b.start()
-    engine={a,b,filter,gain,type:''}
+    c.type='sawtooth';edge.type='bandpass';edge.Q.value=1.2;raspGain.gain.value=0;lfo.frequency.value=20;depth.gain.value=0
+    a.connect(filter);b.connect(mix);mix.connect(filter);filter.connect(pulse);c.connect(edge);edge.connect(raspGain);raspGain.connect(pulse)
+    lfo.connect(depth);depth.connect(pulse.gain);pulse.connect(gain);gain.connect(master)
+    a.start();b.start();c.start();lfo.start()
+    engine={a,b,c,filter,edge,rasp:raspGain,lfo,depth,gain,type:'',bounce:false}
     // Screech: looping noise through a narrow band-pass, silent until the tyres slide.
     const squeal=ctx.createBiquadFilter(),squealGain=ctx.createGain(),src=ctx.createBufferSource()
     squeal.type='bandpass';squeal.frequency.value=1250;squeal.Q.value=9;squealGain.gain.value=0
@@ -309,12 +314,39 @@ export function pour(seconds=3){
     swell(run.gain,.13,t+.4,t+seconds);src.connect(filter);filter.connect(run);run.connect(master);src.start(t);src.stop(t+seconds)
   }catch{}
 }
+// B1327: the driver's pedal this frame (-1 to 1), from rides.js. Unset for two frames, there is none: a passenger.
+export function pedal(forward){pedalNow=forward;fresh=2}
+// A few pops in the exhaust, as a sporty engine lifts off at high revs.
+function backfire(){
+  state.backfires++
+  if(!live())return
+  try{
+    for(let i=0,n=2+Math.floor(Math.random()*2);i<n;i++){
+      const t=ctx.currentTime+.05+i*(.07+Math.random()*.08),gain=ctx.createGain(),filter=ctx.createBiquadFilter(),src=ctx.createBufferSource()
+      filter.type='bandpass';filter.frequency.value=500+Math.random()*500;filter.Q.value=1.1
+      envelope(gain.gain,t,.22*Math.max(.3,state.engine/.2),.05,.002)
+      src.buffer=noise;src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,Math.random()*.7,.08)
+    }
+  }catch{}
+}
 // Called once a frame with the local player and whether they stand on a floor.
 export function update(dt,p,grounded){
   const moved=Math.hypot(p.x-last.x,p.z-last.z)||0
   last.x=p.x;last.z=p.z
   if(pace(last,moved,dt,grounded&&p.moving&&!p.ride))step(moved/dt>6)
-  state.ride=p.ride||'';state.engine=p.ride?engineLevel(p.ride,p.speed,p.wear):0;state.pitch=p.ride?enginePitch(p.ride,p.speed,revs(p)):state.pitch
+  // B1327: revs, load and the gearbox set the engine. The pull (smoothed change of speed) stands in for a
+  // passenger's pedal; a ride without a gearbox model shifts where its revs fall in one step.
+  const spec0=profiles[p.ride],r=p.ride?revs(p):0,speed=p.speed||0,model=vehicles[p.ride]?.mass&&Number.isFinite(p.rpm)
+  const pull=dt>0&&Number.isFinite(last.speed)?(speed-last.speed)/dt:0
+  last.speed=speed;last.pull=(last.pull||0)*.9+clamp(pull,-20,20)*.1;last.clock=(last.clock||0)+dt
+  const before=state.load,foot=fresh>0?pedalNow:null;fresh--
+  state.load=p.ride?load(foot,speed,p.gear,last.pull):0
+  if(p.ride&&!model&&shifted(last.revs??r,r))last.shiftFor=.12
+  last.shiftFor=Math.max(0,(last.shiftFor||0)-dt);last.revs=r
+  state.ride=p.ride||'';state.engine=p.ride?level(spec0,engineLevel(p.ride,p.speed,p.wear),share(p.ride,p.speed),r,state.load,p.shift>0||last.shiftFor>0):0
+  state.pitch=p.ride?enginePitch(p.ride,p.speed,r):state.pitch
+  state.rasp=rasp(spec0,r,state.load);state.lope=p.ride?lope(spec0,r):0;state.limit=!!spec0&&!spec0.electric&&limiter(r)
+  if(p.ride&&state.engine>0&&backfires(p.ride,r,before,state.load)&&last.clock-(last.popAt??-9)>1.2){last.popAt=last.clock;backfire()}
   state.screech=p.ride?screechLevel(p.skid||0,Math.hypot(p.speed||0,p.side||0)):0
   if(!live()||ctx.currentTime<next)return
   // Engine parameters move at 20 Hz with short glides instead of every frame.
@@ -323,12 +355,17 @@ export function update(dt,p,grounded){
     engine.type=state.ride;engine.a.type=engine.b.type=spec.wave
     engine.a.frequency.setValueAtTime(state.pitch,t);engine.b.frequency.setValueAtTime(state.pitch*spec.twin,t)
   }
+  // At the limiter every other tick cuts the ignition: ten bounces a second.
+  const bounce=engine.bounce=!!spec&&state.limit&&!engine.bounce
   if(spec){
-    engine.a.frequency.setTargetAtTime(state.pitch,t,.06);engine.b.frequency.setTargetAtTime(state.pitch*spec.twin,t,.06)
-    engine.filter.frequency.setTargetAtTime(spec.cutoff*(.6+.8*revs(p)),t,.06);engine.filter.Q.setTargetAtTime(spec.q??4,t,.06)
+    const pitch=state.pitch*(bounce?.97:1),open=brightness(spec,revs(p),state.load)
+    engine.a.frequency.setTargetAtTime(pitch,t,.06);engine.b.frequency.setTargetAtTime(pitch*spec.twin,t,.06)
+    engine.filter.frequency.setTargetAtTime(open,t,.06);engine.filter.Q.setTargetAtTime(spec.q??4,t,.06)
+    engine.c.frequency.setTargetAtTime(pitch*2,t,.06);engine.edge.frequency.setTargetAtTime(open*1.5,t,.06);engine.rasp.gain.setTargetAtTime(state.rasp,t,.08)
+    engine.lfo.frequency.setTargetAtTime(Math.max(4,pitch/2),t,.06);engine.depth.gain.setTargetAtTime(state.lope,t,.1)
   }
   // Mounting fades in over about 0.3 s, dismounting fades out over about 0.75 s.
-  engine.gain.gain.setTargetAtTime(state.engine,t,spec?.1:.25)
+  engine.gain.gain.setTargetAtTime(state.engine*(bounce?.3:1),t,spec?(state.limit?.01:.1):.25)
   screech.gain.gain.setTargetAtTime(state.screech,t,.04)
   screech.filter.frequency.setTargetAtTime(1100+500*(p.skid||0),t,.08)
 }
