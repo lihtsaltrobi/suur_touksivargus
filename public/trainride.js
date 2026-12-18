@@ -3,7 +3,7 @@
 // C (or G) to stand up beside it and to sit down again at a free seat, the inside of the car you are in, doors that
 // open on the platform side, the screens with the next stop and the arrival time, and stepping out through an
 // open door. Rules in trainride-rules.js, the cars in trainride-art.js.
-import {isTrain,trainSets,boardSeat,seatEye,carAt,atDoor,floor as F} from './trainride-rules.js'
+import {isTrain,trainSets,boardSeat,seatEye,carAt,atDoor,floor as F,gap} from './trainride-rules.js'
 import {cabin,toWorld,freeSeat} from './buswalk-rules.js'
 import {seatIn,standing,up,sit} from './buswalk.js'
 import {board,names} from './busride.js'
@@ -16,7 +16,9 @@ import {daylightAt} from './clock.js'
 import {toast} from './hud.js'
 import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera,ui} from './game.js'
 import {clear,cleared} from './train-fare-rules.js'
-import {seatPeople,leave,nearest,bottle,speaker,party} from './train-crowd.js'
+import {seatPeople,businessPeople,leave,nearest,bottle,speaker,party} from './train-crowd.js'
+import {temperature,degrees,kmh,line,pause} from './train-inside-rules.js'
+import {now as today} from './season.js'
 import {crimes} from './chase.js'
 import {offend} from './police-play.js'
 import {releaseMouse} from './pointer.js'
@@ -109,16 +111,26 @@ function unfurnish(){
   if(t)t.skin.visible=true
   room=null
 }
-// The inside of the car you are in, and that car's outside hidden around you.
+// Whether a seat of car i (in the car's own frame) is where you or another player is: left empty for you. view:
+// the seat across the table from yours stays empty too, so the window is yours to look out of.
+const mine=(v,i,s,reach=.35,view=false)=>{
+  const z=s.z+i*(trainSets[v.kind].L+gap)
+  return [seat,...others(v)].some(q=>q&&(Math.hypot(q.x-s.x,q.z-z)<reach||view&&q===seat&&Math.abs(q.x-s.x)<.1&&Math.abs(q.z-z)<1.4))
+}
+// The inside of the car you are in, and that car's outside hidden around you. B1556: a 1st class ticket gets the
+// 1st class car, its seats full of people at their laptops.
+let heard=0,talk=8
 function furnish(v,i){
-  if(room?.v===v&&room.i===i)return
+  const first=G.trainClass===1
+  if(room?.v===v&&room.i===i&&room.first===first)return
   unfurnish()
   display??=screen()
-  const g=inside(v.kind,i,display)
+  const g=inside(v.kind,i,display,first)
   v.parts[i].add(g)
   v.parts[i].userData.train.skin.visible=false
-  room={v,i,g}
-  if(full())room.people=seatPeople(g,v.kind,i,i*17)
+  room={v,i,g,first}
+  if(first)room.people=businessPeople(g,v.kind,i,i*17,s=>mine(v,i,s,.35,true))
+  else if(full())room.people=seatPeople(g,v.kind,i,i*17)
 }
 // After movement (220) has carried you: a new ride seats you, the room follows the car you are in.
 onFrame(230,dt=>{
@@ -144,6 +156,12 @@ onFrame(230,dt=>{
   if(here)furnish(v,carAt(trainSets[v.kind],here.z).i)
   // B1552: the class is picked after the car is built: a full 2nd class car fills its seats then.
   if(room&&full()&&!room.people&&!clearing)room.people=seatPeople(room.g,room.v.kind,room.i,room.i*17)
+  // B1556: in 1st class nobody sits where you sit down, and now and then a line drifts over from the next table.
+  if(room?.first){
+    for(const o of room.people||[])o.visible=!mine(v,room.i,o.userData.seat,.3)
+    talk-=dt
+    if(talk<=0){toast('Kõrvallauas: „'+line(heard)+'“');talk=pause(heard++)}
+  }
   // The doors slide open on the platform side while it stands at a station.
   const stop=at(v),side=stop>=0?v.r.sides?.[stop]??1:1
   doors=Math.max(0,Math.min(1,doors+(stop>=0&&v.wait>1.2?dt:-dt)*1.6))
@@ -151,7 +169,7 @@ onFrame(230,dt=>{
   if(display){
     const all=names(v),i=upcoming(v),dest=v.dest??v.r.stops.length-1,now=town.transit.clock()
     display.draw('Vikerrong '+v.r.ref+' → '+v.r.to+' · '+all[dest]+' '+realTime(now+until(v.r,v.dep,dest,now)),
-      (stop>=0?'':'Järgmine: ')+(all[i]||v.r.to),realTime(now+until(v.r,v.dep,i,now)))
+      (stop>=0?'':'Järgmine: ')+(all[i]||v.r.to),realTime(now+until(v.r,v.dep,i,now)),kmh(v.speed)+'  ·  '+degrees(temperature(today.season,G.minutes)))
   }
 })
 // After view.js (500): the camera in your seat, turned with the free look.

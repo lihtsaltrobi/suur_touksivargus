@@ -4,6 +4,7 @@
 import {T,box,cyl,figure,dispose} from './art.js'
 import {car,trainSets,floor as F} from './trainride-rules.js'
 import {audio} from './sound.js'
+import {business} from './train-inside-rules.js'
 
 // Seated passengers in car i: one figure per seat, legs bent, facing the way the seat does.
 export function seatPeople(g,mode,i,seed=0){
@@ -15,6 +16,39 @@ export function seatPeople(g,mode,i,seed=0){
     o.userData.body=body
     const j=body.userData.joints
     if(j){for(const l of j.legs)l.rotation.x=-1.5;for(const sh of j.shins)sh.rotation.x=1.5;for(const a of j.arms)a.rotation.x=-.35}
+    o.userData.seat=s;g.add(o);people.push(o)
+  })
+  return people
+}
+// B1556: a laptop, open, its screen lit; in the frame of someone sitting with +z ahead.
+const screenLit=new T.MeshBasicMaterial({color:0xcfe6ff}),flat=new T.PlaneGeometry()
+export function laptop(){
+  const g=new T.Group()
+  box(g,0x3c4046,0,0,.47,.34,.02,.24)
+  const lid=new T.Group();lid.position.set(0,.01,.59);lid.rotation.x=.28;g.add(lid)
+  box(lid,0x3c4046,0,.11,0,.34,.22,.012)
+  const lit=new T.Mesh(flat,screenLit);lit.scale.set(.3,.18,1);lit.position.set(0,.115,-.008);lit.rotation.y=Math.PI;lid.add(lit)
+  return g
+}
+// The 1st class car (karl.s #21020): someone in every seat, all at their laptops doing important business, a few
+// on the phone over the open lid. skip(seat): seats left empty, the player's and other players'.
+export function businessPeople(g,mode,i,seed=0,skip=()=>false){
+  const c=car(trainSets[mode],i),people=[]
+  c.seats.forEach((s,k)=>{
+    if(skip(s))return
+    const who=business(seed+i*41+k*7),o=new T.Group()
+    const body=figure(o,who.look,who.profile)
+    o.position.set(s.x,F-.38,s.z);o.rotation.y=s.face>0?0:Math.PI
+    o.userData.body=body
+    const j=body.userData.joints
+    if(j){
+      for(const l of j.legs)l.rotation.x=-1.5;for(const sh of j.shins)sh.rotation.x=1.5
+      // Typing: both hands forward on the keys; on the phone the right hand is up at the ear.
+      for(const a of j.arms)a.rotation.x=-.9
+      for(const f of j.forearms||[])f.rotation.x=-.55
+      if(who.phone&&j.arms[1]){j.arms[1].rotation.set(-2.3,0,-.35);if(j.forearms?.[1]){j.forearms[1].rotation.x=-1.6;const ph=new T.Group();box(ph,0x15171a,0,-.3,.05,.07,.14,.012);j.forearms[1].add(ph)}}
+    }
+    const pc=laptop();pc.position.set(0,F+.76-(F-.38),0);o.add(pc)
     o.userData.seat=s;g.add(o);people.push(o)
   })
   return people

@@ -5,11 +5,14 @@
 import {T,box,cyl,group,batch,sign} from './art.js'
 import {coach} from './trains-art.js'
 import {paint} from './weld.js'
-import {trainSets,car,flip,floor as F,ceil,half} from './trainride-rules.js'
+import {trainSets,car,flip,floor as F,ceil,half,aisle} from './trainride-rules.js'
+import {lookOf} from './train-inside-rules.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffd996}),white=new T.MeshBasicMaterial({color:0xfff6dc}),red=new T.MeshBasicMaterial({color:0xe8202a})
 const lamp=new T.MeshBasicMaterial({color:0xfffbf0}),ceilingPaint=new T.MeshBasicMaterial({color:0xcfd0cc,side:T.DoubleSide}),dark=new T.MeshBasicMaterial({color:0x14181d}),plane=new T.PlaneGeometry()
-const cloth=0x2b4763,accent=0xf07c1e,wall=0xe7e5df,trim=0x9aa3ab,pole=0xf2b705,floorTone=0x4b5058
+const trim=0x9aa3ab,pole=0xf2b705,orange=0xf07c1e
+// B1556: the 1st class glass partitions and the round ceiling lights.
+const glass=new T.MeshLambertMaterial({color:0xd6e6ea,transparent:true,opacity:.32,depthWrite:false}),disc=new T.CircleGeometry(.075,16).rotateX(Math.PI/2),boxGeo=new T.BoxGeometry()
 // The cars outside: one per section, turned so the cab of the first looks ahead (-z) and of the last back.
 function outside(mode){
   const set=trainSets[mode]
@@ -42,37 +45,53 @@ for(const mode of [16,32]){
       for(const part of v.parts){const t=part.userData.train;if(!t)continue;t.panes.visible=lights.on;for(const s of [-1,1])t.open[s].visible=s===side}
     }}
 }
-// The screen texture every car shows: line, next stop and when.
+// The screens every car shows: line, next stop and when. B1556: as in Elron's cars, a strip of orange LED letters on
+// black hangs from the ceiling over each vestibule (material), and a white and blue screen on the end walls (info)
+// also gives the speed and the temperature outside (extra).
 export function screen(){
-  const c=document.createElement('canvas');c.width=512;c.height=128
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
-  const material=new T.MeshBasicMaterial({map})
-  let last=''
-  return {material,map,draw(top,main,right){
-    const key=top+main+right
-    if(key===last)return
-    last=key
-    const x=c.getContext('2d')
-    x.fillStyle='#0b0f14';x.fillRect(0,0,512,128)
-    x.fillStyle='#f07c1e';x.fillRect(0,0,512,30)
-    x.fillStyle='#0b0f14';x.font='700 21px DM, Arial';x.textBaseline='middle';x.fillText(top,12,16,488)
-    x.fillStyle='#ffd24a';x.font='800 46px DM, Arial';x.fillText(main,12,78,370)
-    x.fillStyle='#9fe3ff';x.font='700 30px DM, Arial';x.textAlign='right';x.fillText(right,500,80,130);x.textAlign='left'
-    map.needsUpdate=true
+  const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return {c,map,material:new T.MeshBasicMaterial({map})}}
+  const led=make(512,128),board=make(512,256)
+  let last='',lines='',at=0
+  return {material:led.material,info:board.material,map:led.map,draw(top,main,right,extra=''){
+    const key=top+main+right+extra,now=performance.now()
+    // The speed changes all the time: the screen follows it twice a second.
+    if(key===last||top+main+right===lines&&now-at<500)return
+    last=key;lines=top+main+right;at=now
+    let x=led.c.getContext('2d')
+    x.fillStyle='#090909';x.fillRect(0,0,512,128)
+    x.fillStyle='#ff9b21';x.font='700 21px DM, Arial';x.textBaseline='middle';x.fillText(top,12,18,488)
+    x.font='800 48px DM, Arial';x.fillText(main,12,80,370)
+    x.font='700 30px DM, Arial';x.textAlign='right';x.fillText(right,500,82,130);x.textAlign='left'
+    led.map.needsUpdate=true
+    x=board.c.getContext('2d')
+    x.fillStyle='#f3f5f7';x.fillRect(0,0,512,256)
+    x.fillStyle='#1d4f91';x.fillRect(0,0,512,56)
+    x.fillStyle='#ffffff';x.font='700 25px DM, Arial';x.textBaseline='middle';x.fillText(top,14,29,484)
+    x.fillStyle='#1d2a3a';x.font='800 46px DM, Arial';x.fillText(main,14,112,484)
+    x.fillStyle='#1d4f91';x.font='700 32px DM, Arial';x.fillText(right,14,182,200)
+    x.fillStyle='#1d2a3a';x.textAlign='right';x.fillText(extra,498,182,290);x.textAlign='left'
+    x.fillStyle='#1d4f91';x.fillRect(0,236,512,20)
+    board.map.needsUpdate=true
   }}
 }
 // The inside of car i of a train of this mode, in the section's own frame, and its door leaves to slide.
-// display: a screen() whose material the hanging screens share.
-export function inside(mode,i,display){
+// display: a screen() whose materials the screens share. first: the car of a 1st class ticket (B1556).
+export function inside(mode,i,display,first=false){
   const set=trainSets[mode],c=car(set,i),L=set.L,g=new T.Group(),moving=new T.Group(),leaves=[]
+  const k=lookOf(first),{cloth,wall}=k,accent=k.head
   g.name='train-inside'
   const top=ceil,wx=half+.05
   // Floor, ceiling and its light strips.
-  box(g,floorTone,0,F-.03,0,half*2+.1,.06,L-.3)
-  box(g,0x5d636c,0,F+.001,0,.7,.004,L-.6)
+  box(g,k.floor,0,F-.03,0,half*2+.1,.06,L-.3)
+  box(g,k.stripe,0,F+.001,0,.7,.004,L-.6)
   // The ceiling lit evenly, as the strips light it.
   const roof=new T.Mesh(plane,ceilingPaint);roof.rotation.x=Math.PI/2;roof.position.set(0,top,0);roof.scale.set(half*2+.1,L-.3,1);moving.add(roof)
-  for(const x of [-.62,.62]){const m=new T.Mesh(plane,lamp);m.rotation.x=Math.PI/2;m.position.set(x,top-.005,0);m.scale.set(.16,L-1.2,1);moving.add(m)}
+  // B1556: one long light down the middle, round lights set into the ceiling either side, and a dome camera per car.
+  {const m=new T.Mesh(plane,lamp);m.rotation.x=Math.PI/2;m.position.set(0,top-.005,0);m.scale.set(.3,L-1.2,1);moving.add(m)}
+  const spots=[];for(let z=-L/2+1.1;z<L/2-1;z+=1.6)for(const x of [-.78,.78])spots.push([x,z])
+  const downs=new T.InstancedMesh(disc,lamp,spots.length),at=new T.Matrix4()
+  spots.forEach(([x,z],n)=>downs.setMatrixAt(n,at.makeTranslation(x,top-.006,z)));moving.add(downs)
+  cyl(g,0xe9eaec,.35,top-.02,0,.07,.03,.07);cyl(g,0x22262b,.35,top-.05,0,.04,.04,.04)
   // Walls: below the windows, above them, pillars between the panes, and open door gaps.
   const doorGap=d=>c.doors.some(z=>Math.abs(z-d)<.8)
   const runs=[];let from=-L/2+.15
@@ -92,6 +111,8 @@ export function inside(mode,i,display){
     for(const [u,v] of c.racks)if(v-u>.6){
       box(g,0xa9b4bd,d*(half-.22),2.66,(u+v)/2,.42,.025,v-u)
       cyl(g,0x8c959e,d*(half-.43),2.68,(u+v)/2,.04,v-u,.04).rotation.x=Math.PI/2
+      // Coat hooks under the rack.
+      for(let z=u+.5;z<v-.3;z+=.95)box(g,0x8c959e,d*(half-.04),2.52,z,.06,.03,.03)
     }
   }
   // Vestibules: yellow sill, poles either side of the doors, both door leaves (they slide), steps.
@@ -119,11 +140,19 @@ export function inside(mode,i,display){
     box(g,cloth,s.x,F+.44,s.z,w-.04,.13,.46)
     box(g,cloth,s.x,F+.86,s.z-s.face*.25,w-.04,.74,.1)
     box(g,accent,s.x,F+1.17,s.z-s.face*.27,w-.1,.16,.11)
+    // 1st class: orange stripes down both sides of the back.
+    if(k.stripes)for(const e of [-1,1])box(g,0xd8691c,s.x+e*(w/2-.05),F+.84,s.z-s.face*.195,.018,.62,.01)
     box(g,0x2d3137,s.x,F+.2,s.z,.08,.38,.3)
     if(!s.window)box(g,0x6b7179,s.x-s.side*(w/2-.04),F+.62,s.z,.05,.06,.36)
     if(s.window&&s.face<0){
       const back=c.seats.find(q=>q.window&&q.side===s.side&&q.face>0&&q.z<s.z&&s.z-q.z<2)
-      if(back)box(g,0x8a8f96,s.side*(half-.18),F+.74,(s.z+back.z)/2,.34,.03,.5)
+      // 1st class: a big table across both seats on one leg, with a socket at the wall.
+      if(back&&k.tables){
+        const mid=(s.z+back.z)/2,bx=s.side*(aisle+(half-aisle)/2)
+        box(g,0x3a3d42,bx,F+.74,mid,half-aisle-.12,.035,.56);cyl(g,0x6b7179,bx,F+.37,mid,.05,.74,.05)
+        box(g,0x1c1f23,s.side*(half-.04),F+.8,mid,.02,.07,.12)
+      }
+      else if(back)box(g,0x8a8f96,s.side*(half-.18),F+.74,(s.z+back.z)/2,.34,.03,.5)
     }
     // A grab handle on the aisle corner of every seat back.
     if(!s.window)box(g,0xb9c0c7,s.x-s.side*(w/2-.06),F+1.28,s.z-s.face*.25,.05,.05,.12)
@@ -154,6 +183,20 @@ export function inside(mode,i,display){
     else for(const d of [-1,1])box(g,wall,d*(half+.5)/2,(F+top)/2,z,half-.5,top-F,.08)
     if(!cab)box(g,wall,0,(2.4+top)/2,z,1.1,top-2.4,.08)
     const label=sign(g,'VIKERRONG',0,2.68,z-e*.05,.9,.16,'#f07c1e','#ffffff');if(e>0)label.rotation.y=Math.PI
+    // B1556: the white and blue screen on the end wall, beside the door.
+    const info=new T.Mesh(plane,display.info);info.scale.set(.62,.31,1);info.position.set(.95,2.12,z-e*.075);if(e>0)info.rotation.y=Math.PI;moving.add(info)
+    box(g,0x2a2f36,.95,2.12,z-e*.05,.68,.37,.03)
+  }
+  // B1556: 1st class is behind glass at each vestibule: frosted panes from the wall to the aisle, a frame and the
+  // brown band with its name over the aisle, facing the seats.
+  if(first)for(const z of c.doors)for(const s of [-1,1]){
+    const pz=z+s*.98
+    for(const d of [-1,1]){
+      const pane=new T.Mesh(boxGeo,glass);pane.position.set(d*(aisle+(half-aisle)/2+.02),(F+2.45)/2,pz);pane.scale.set(half-aisle-.04,2.45-F,.03);moving.add(pane)
+      box(g,0x9aa1a8,d*(aisle+.03),(F+2.45)/2,pz,.05,2.45-F,.05)
+    }
+    box(g,0x9aa1a8,0,2.47,pz,half*2,.05,.05)
+    const band=sign(g,'ESIMENE KLASS',0,2.62,pz+s*.03,1.1,.18,'#4a3426','#ffffff');if(s<0)band.rotation.y=Math.PI
   }
   batch(g)
   // Screens over each vestibule, both ways; they share the display.
