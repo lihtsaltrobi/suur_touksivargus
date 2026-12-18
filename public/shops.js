@@ -42,19 +42,22 @@ function menu(s){
     return [o.name+' · €'+o.price+' · '+(o.why||(stats.money<o.price?'raha ei jätku':o.effect)),()=>{if(at(s)){order(s,i.id);if(s.id==='alma')menu(s)}},!!o.why||stats.money<o.price]
   }))
 }
+// B1387: features furnish a shop's room further, like places.js extras: fn(w,s) gives {tick(now)→text,exit()} or nothing.
+export const extras=[]
 // The room behind a shop's door; the counter is at -z.
 function visit(s){
-  let world
+  let world,more=[]
   return {id:'shop-'+s.id,manifest:{name:s.name,peaceful:true},
-    enter(v){world=v;v.going=false;v.warp((v.net.id%5-2)*.6,3.6);room(v,s,solid)},
+    enter(v){world=v;v.going=false;v.warp((v.net.id%5-2)*.6,3.6);room(v,s,solid);more=extras.map(f=>f(v,s)).filter(Boolean)},
     tick(){
       const {x,z}=world.p
       if(Math.abs(x)<2.6&&z>-3.1&&z<-1.6)world.prompt('E',s.name+' · lett',()=>menu(s))
       // B1386: walking into the street door leaves too, after this frame.
       if(Math.abs(x)<1.1&&z>4.4&&!world.going){world.going=true;setTimeout(()=>{if(w.game?.id==='shop-'+s.id)exit()})}
-      return s.name+' · '+s.kind+' · letis E · uks või X tänavale'
+      const said=more.map(m=>m.tick?.(world.now()/1000)).filter(Boolean)
+      return [s.name+' · '+s.kind+' · letis E',...said,'uks või X tänavale'].join(' · ')
     },
-    exit(){world=null}
+    exit(){more.forEach(m=>m.exit?.());more=[];world=null}
   }
 }
 const near=()=>shops.find(s=>fronts[s.id]&&distance(fronts[s.id])<(s.room?2.2:2.6))

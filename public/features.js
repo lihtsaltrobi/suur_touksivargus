@@ -87,6 +87,7 @@ import './busker.js' // B1080
 import './tourists.js' // B1470
 import './chats.js' // B1334
 import './passing.js' // B1324
+import './diners.js' // B1387
 import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083
