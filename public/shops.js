@@ -42,8 +42,11 @@ function menu(s){
   ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>{
     const o=offer(stats,i,mine)
     return [o.name+' · €'+o.price+' · '+(o.why||(stats.money<o.price?'raha ei jätku':o.effect)),()=>{if(at(s)){order(s,i.id);if(s.id==='alma')menu(s)}},!!o.why||stats.money<o.price]
-  }).concat(s.gifts?[['🎁 Jõulukink teisele mängijale…',()=>{if(at(s))counter(s)}]]:[])) // B1483
+  }).concat(s.gifts?[['🎁 Jõulukink teisele mängijale…',()=>{if(at(s))counter(s)}]]:[], // B1483
+    chats.map(f=>f(s)).filter(Boolean).map(([label,run])=>[label,()=>{if(at(s))run()}])))
 }
+// B1524: more at the counter than the menu: fn(s) gives [label, run] or nothing (staff.js talks with the clerk).
+export const chats=[]
 // B1387: features furnish a shop's room further, like places.js extras: fn(w,s) gives {tick(now)→text,exit()} or nothing.
 export const extras=[]
 // The room behind a shop's door; the counter is at -z.

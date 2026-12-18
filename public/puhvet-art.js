@@ -7,7 +7,7 @@
 // long veranda on red-brown clinker, plank ceiling on dark log beams, light tables with benches and pot plants,
 // hanging plants by the windows, orange brick pillars, the counter with a coffee machine and the clerk.
 // Logs, shingles, pavers and planks are canvas textures; boxes are batched, so the whole lot is a few dozen draws.
-import {T,group,box,cyl,orb,spire,sign,batch,figure} from './art.js'
+import {T,group,box,cyl,orb,spire,sign,batch} from './art.js'
 import {grove} from './grove.js'
 import {post} from './props-rules.js'
 import {paint,sheet,wall} from './rita-art.js'
@@ -281,7 +281,8 @@ export function puhvetRoom(w,s,solid){
   for(const x of [-2.7,2.7,-6.2,6.2]){const p=new T.Mesh(new T.BoxGeometry(.5,3,.5),m.brick);p.position.set(x,1.5,Z+.06);g.add(p)
     const uv=p.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.5,uv.getY(i)*3);w.solids.push(solid(x,Z,.5,.5,3))}
   box(g,0x2a1a12,0,2.85,Z,5.4,.3,.44)
-  // The counter room behind: log walls, the counter with till and coffee machine, shelves of drinks, the clerk.
+  // The counter room behind: log walls, the counter with till and coffee machine, shelves of drinks; the
+  // clerk is staff.js's (B1524).
   // Warm board panelling round the counter, as on the wall by the coffee machine.
   for(const d of [-1,1])w.wall(d*4.6,-1.85,.3,7,3,0x9a6438);w.wall(0,-5.3,9.4,.3,3,0x8f5a32)
   w.wall(0,-3.6,4.6,.9,1.05,0x5a3a26);box(g,0xc89a5a,0,1.09,-3.6,4.8,.06,1)
@@ -289,7 +290,6 @@ export function puhvetRoom(w,s,solid){
   box(g,0x1c1c1e,-1.2,1.42,-3.8,.5,.6,.45);box(g,0x9aa0a4,-1.2,1.5,-3.56,.3,.12,.06);cyl(g,0xf4f2ec,-1.2,1.17,-3.5,.1,.1,.1)
   for(let i=0;i<5;i++){box(g,[0xe8d6b0,0xc98a4a,0xf2c230,0xd8a060,0xb06a38][i],-.3+i*.22,1.17,-3.4,.18,.08,.14)}
   box(g,0xf4f2ec,.5,1.25,-3.4,.5,.22,.35);box(g,0xdfeaf2,.5,1.37,-3.4,.52,.02,.37)
-  const clerk=figure(g,4,{model:1,hair:2,skin:2});clerk.position.set(-.2,0,-4.45);clerk.rotation.y=Math.PI
   for(const y of [1.3,1.8,2.3]){box(g,0x6a4a30,0,y,-5.05,4.4,.04,.36)
     for(let i=0;i<14;i++)cyl(g,[0xc8202a,0x3f9a4a,0x6a3a1a,0xf2c230,0x2f7fd6,0xe8e8e8][(i+y*10|0)%6],-2+i*.3,y+.14,-5,.08,.26,.08)}
   sign(g,s.name.toUpperCase()+' · AVATUD 24/7',0,2.75,-5.1,4.2,.45,'#fafafa','#111111')

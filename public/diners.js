@@ -28,8 +28,10 @@ function plate(g,item,x,top,z){
 function seat(g,q,s,food,top){
   const profile=wardrobe(q.seed%9973),actor=pedestrian(g,q.seed%4,profile,true)
   actor.position.set(s.x,s.y,s.z);actor.rotation.y=s.a
-  const fx=-Math.sin(s.a),fz=-Math.cos(s.a)
-  plate(g,food[q.seed%food.length],s.x+fx*.5,top,s.z+fz*.5)
+  const fx=-Math.sin(s.a),fz=-Math.cos(s.a),item=food[q.seed%food.length]
+  plate(g,item,s.x+fx*.5,top,s.z+fz*.5)
+  // B1524: a share of it in the hand too, which goes to the mouth with each bite or sip (as snack.js holds food).
+  if(item?.look!=='plate'&&looks[item?.look])looks[item.look](group(actor.userData.joints.forearms[1],0,-.4,-.07),.6)
   return {actor,seed:q.seed,woman:profile.model===1}
 }
 // Seated: thighs forward, shins down, hands by the plate; a bite lifts the right hand to the mouth.

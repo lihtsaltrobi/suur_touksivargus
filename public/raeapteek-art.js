@@ -1,6 +1,6 @@
 // B1473: Raeapteek's door on the old-town house at Raekoja plats 11 and its small vaulted shop: dark oak
 // shelves of apothecary jars, the counter, a dried crocodile in a glass case and one under the vault.
-import {T,group,box,orb,cyl,sign,batch,figure} from './art.js'
+import {T,group,box,orb,cyl,sign,batch} from './art.js'
 import {door} from './raeapteek-rules.js'
 
 const oak=0x3a2516,darkOak=0x2a1a10,stone=0xd2c7ab,brass=0xc9a45a,plaster=0xe9dfc6,hide=0x6b6436,belly=0x9a9058
@@ -95,7 +95,7 @@ export function raeapteekRoom(w,s,solid){
   for(const d of [-1,1]){cyl(scale,brass,d*.28,.42,0,.18,.03,.18);box(scale,brass,d*.28,.5,0,.005,.16,.005)}
   cyl(g,0xb8b0a0,.4,1.21,-3.5,.22,.16,.22);cyl(g,0x8a8070,.48,1.33,-3.5,.04,.26,.04).rotation.z=-.4
   box(g,0x5a1f1a,1.3,1.16,-3.55,.5,.06,.36);box(g,0xf3ead2,1.3,1.195,-3.55,.44,.02,.32)
-  const clerk=figure(g,1,{model:1,hair:2,skin:0});clerk.position.set(-.4,0,-4.45);clerk.rotation.y=Math.PI
+  // B1524: the pharmacist behind the counter is staff.js's (staff-rules.js clerkOf).
   sign(g,'ANNO 1422',0,.6,-3.05,1.8,.3,'#1f2a1c','#e8c66a')
   // The old cures in labelled jars on the counter's end: bees, hooves, hedgehogs, worm oil, the white droppings.
   ;['MESILASED','KABJAD','SIILID','USSIÕLI','FEKAALID'].forEach((l,i)=>{const x=-2.05+i*.2;jar(g,x,1.13,-3.35,i);sign(g,l,x,1.62,-3.27,.19,.07,'#f2ede0','#3a2516').rotation.z=Math.PI/2})

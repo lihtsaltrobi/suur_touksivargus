@@ -6,7 +6,7 @@
 // beams with tube lights, shelves with yellow price tags, the counter with till and scales, a yellow ice-cream
 // chest, drinks fridges under red and blue panels (made-up names), crates, water, a bin of woolly socks, a cart.
 // Boards, tin, tiles and planks are canvas textures; boxes are batched, so the house is a handful of draws.
-import {T,group,box,cyl,orb,sign,ink,batch,figure} from './art.js'
+import {T,group,box,cyl,orb,sign,ink,batch} from './art.js'
 import {grove} from './grove.js'
 import {post} from './props-rules.js'
 import {outline,frame,world,main,porch,annex,door,gate,yard,barriers,bottle,front} from './rita-rules.js'
@@ -215,13 +215,12 @@ export function ritaRoom(w,s,solid){
   // Street door under its sign.
   sign(g,'TÄNAVALE · X',0,2.6,5.05,2.6,.46,'#1f9a45').rotation.y=Math.PI
   box(g,0x1c1c1e,0,1.1,5.08,1.2,2.2,.06);box(g,0xb8b8b4,.45,1.05,5.02,.06,.22,.05)
-  // Counter with the till and its screen, scales, and the clerk behind it.
+  // Counter with the till and its screen and scales; the clerk behind it is staff.js's (B1524, staff-rules.js clerkOf).
   w.wall(0,-3.6,4.4,1,1.05,0xe7e4dc)
   box(g,0x9b8f7a,0,1.09,-3.6,4.5,.08,1.06)
   box(g,0x2a2d33,1.3,1.25,-3.7,.5,.2,.4);box(g,0x2a2d33,1.3,1.55,-3.85,.42,.34,.06);box(g,0x7fd8e8,1.3,1.55,-3.81,.36,.28,.01)
   box(g,0xe8e8e8,-.8,1.17,-3.55,.42,.08,.36);box(g,0xd6d6d6,-.8,1.45,-3.75,.3,.5,.06);box(g,0x88e07a,-.8,1.6,-3.71,.2,.1,.01)
   for(let i=0;i<6;i++)box(g,goods[i],-1.7+i*.12,1.2,-3.35,.08,.12,.08)
-  const clerk=figure(g,2,{model:1,hair:3,skin:1});clerk.position.set(.2,0,-4.45);clerk.rotation.y=Math.PI
   sign(g,s.name.toUpperCase(),0,2.7,-5.08,4.6,.6,'#ffffff','#d42e6b')
   // Behind the counter, a wall shelf; along the left wall and down the aisle, shelf rows with yellow tags.
   for(const x of [-3.8,-1.9])shelfUnit(g,x,-4.75,0,3)

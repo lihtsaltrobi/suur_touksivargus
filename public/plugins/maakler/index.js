@@ -8,7 +8,7 @@ import {agency,listings,byId,roomOf,readLayout,layoutKey} from './rules.js'
 // pick(id) at the home's own door before entering. A home reuses the Korter 62 room (plugins/home)
 // with the listing's size, and keeps its furniture in localStorage under its own key.
 export const manifest={name:agency.name,at:along(agency.x,agency.z),icon:'M',color:0x2f9e6e,peaceful:true}
-let w,mode,next=null,desk
+let w,mode,next=null,desk,agent
 const green=0x2f9e6e
 export const pick=id=>{next=byId[id]?id:null}
 // B926: a home that is not a listing (a self-built house): a listing-like object with id, title, street, w, d.
@@ -50,6 +50,9 @@ function office(){
   box(g,0x5b3a28,0,1.1,4.98,1.1,2.2,.04);box(g,white,-4,.008,2,2.5,.016,1.6)
   batch(g)
   desk={x:0,z:-.6}
+  // B1524: the agent on the chair behind the desk, at the laptop; now and then a client on one of the chairs in front.
+  agent=w.hire?.(w,{id:'maakler',role:'agent',staff:{x:0,z:-2.62,a:Math.PI,sit:-.31},look:3,profile:{model:0,hair:1,hairColor:4,skin:2,fit:[5,3,1,3,1,2]},
+    spots:[{x:-.7,z:-.42,a:Math.PI,sit:-.36},{x:.7,z:-.42,a:Math.PI,sit:-.36}],seated:false})
 }
 export function enter(world){
   w=world
@@ -63,6 +66,7 @@ export function enter(world){
 }
 export function tick(dt){
   if(mode==='home')return home.tick(dt)
+  agent?.tick()
   if(Math.hypot(w.p.x-desk.x,w.p.z-desk.z)<1.8)w.prompt('E','Kuulutused · vali kodu',()=>w.estate?.())
   return agency.name+' · E laua juures näitab kuulutusi · X lahku'
 }
@@ -72,5 +76,6 @@ export const view=camera=>mode==='home'&&home.view(camera)
 export const hidden=q=>mode==='home'&&home.hidden(q)
 export function exit(){
   if(mode==='home')home.exit()
-  w=desk=mode=null
+  agent?.exit()
+  w=desk=mode=agent=null
 }
