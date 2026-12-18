@@ -11,18 +11,20 @@
 import {unit,B} from './jams-rules.js'
 import {lanesOf,laneOffset} from './traffic.js'
 import {seen} from './cycle-ways-rules.js'
+import {driver,impatient,IMPATIENT} from './drivers-rules.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 
-// ---- Who drives how. About every third driver is impatient. wait: seconds held up before looking for a way past,
-// head: the time gap (s) it accepts to the cars in the other lane, dur: seconds the move over takes, signal: seconds it
-// blinks before moving, stay: seconds at least in the other lane before going back, sight: margin on the clear
-// distance an overtake needs.
-export const HOT=.3
+// ---- Who drives how: the driver of drivers-rules.js (B1189), the same on every page. An impatient one (temper from
+// IMPATIENT, about a third) waits less, accepts a smaller gap and moves over quicker; within each group the hotter the
+// temper, the more so. wait: seconds held up before it looks for a way past, head: the time gap (s) it accepts to the
+// cars in the other lane, dur: seconds the move over takes, signal: seconds it blinks before moving, stay: seconds at
+// least in the other lane before going back, sight: margin on the clear distance an overtake needs.
+export const HOT=1-IMPATIENT
 export function temper(seed){
-  const hot=unit(seed*17+3)<HOT,u=unit(seed*19+5)
-  return hot?{hot,wait:.6+u*.9,head:.55+u*.25,dur:1.5+u*.5,signal:.5+u*.3,stay:2+u*3,sight:1.05}
-    :{hot,wait:2+u*2.5,head:.9+u*.5,dur:2.1+u*.9,signal:.9+u*.5,stay:5+u*6,sight:1.3}
+  const hot=impatient(seed),t=driver(seed).temper,u=hot?(1-t)/(1-IMPATIENT):1-t/IMPATIENT
+  return hot?{hot,temper:t,wait:.6+u*.9,head:.55+u*.25,dur:1.5+u*.5,signal:.5+u*.3,stay:2+u*3,sight:1.05}
+    :{hot,temper:t,wait:2+u*2.5,head:.9+u*.5,dur:2.1+u*.9,signal:.9+u*.5,stay:5+u*6,sight:1.3}
 }
 
 // ---- When it counts as held up: a vehicle ahead within SEE m of free road, slower than SLOW of the car's own speed,

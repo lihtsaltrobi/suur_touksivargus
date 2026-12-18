@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {temper,HOT,slowLead,gapOk,needFront,needBack,worth,lateral,lateralRate,yawOf,YAW,blink,inZone,zonesOf,BEFORE,
   passNeed,BOOST,lanesAt,laneGrid,edgeAt,scanLane,mover,decide,frame,reset,moving,mayRound,sideBlocked} from '../public/overtake-rules.js'
 import {follow,react} from '../public/jams-rules.js'
+import {impatient} from '../public/drivers-rules.js'
 import {clearance,ahead} from '../public/spacing.js'
 import {network} from '../public/traffic.js'
 
@@ -17,7 +18,7 @@ test('about a third of the drivers are impatient: a shorter wait, a smaller gap,
     assert.ok(t.dur>=1.5&&t.dur<=3,'dur '+t.dur)
     assert.ok(t.wait>=.6&&t.wait<=4.5&&t.head>=.55&&t.head<=1.4&&t.signal>=.5&&t.signal<=1.4)
   }
-  assert.ok(Math.abs(hot/3000-HOT)<.03,'hot '+hot)
+  assert.ok(Math.abs(hot/3000-HOT)<.03&&[...Array(300).keys()].every(s=>temper(s).hot===impatient(s)),'hot '+hot)
   const hots=[],calm=[]
   for(let s=0;s<400;s++)(temper(s).hot?hots:calm).push(temper(s))
   const mean=(a,k)=>a.reduce((s,t)=>s+t[k],0)/a.length

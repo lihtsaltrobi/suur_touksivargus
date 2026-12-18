@@ -271,7 +271,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               aside+=drift
               // B1192: it keeps its gap, reacts a moment late and sets off gently (jams-rules.js follow); every fourth van
               // stops in its lane for a delivery now and then, but only from free driving, never in a queue.
-              car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,speed*drive.pace*mv.boost,delay*drive.delay*(looking?3:1),drive)
+              car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,mv.boost*speed*drive.pace,delay*drive.delay*(looking?3:1),drive)
               if(moving(mv))car.speed=Math.max(car.speed,Math.min(1,gap)) // B1191: a crawl while it pulls out
               const halt=type==='Van'&&halted(seed,time)
               car.halt=halt&&(car.halt||car.speed>4)
