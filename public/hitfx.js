@@ -4,6 +4,7 @@ import {levels,labels,known,effect} from './hitfx-rules.js'
 import {releaseMaterial} from './material-release.js'
 import {T,dispose} from './art.js'
 import {toast} from './hud.js'
+import {rumble} from './rumble.js'
 import {G,onFrame,onSetup,net,w,scene,testApi} from './game.js'
 
 let level='modest'
@@ -69,7 +70,7 @@ function play(kind,at,head){
 export const fxLevel=()=>level
 const me=()=>G.actors.get('me')?.position
 // You were hit: the burst is on your own character.
-export const took=head=>play('taken',me(),head)
+export const took=head=>{rumble(head?.9:.7,head?220:160);return play('taken',me(),head)} // B1591: the pad shakes
 // You hit something at a position or a player by id.
-export const landed=(target,head)=>play('landed',target?.id!=null?w.others.find(q=>q.id===target.id)||target:target,head)
+export const landed=(target,head)=>(rumble(.3,80),play('landed',target?.id!=null?w.others.find(q=>q.id===target.id)||target:target,head))
 testApi({hitfx:{get level(){return level},choose,log,get bursts(){return bursts.length},took,landed,me:()=>net.id}})

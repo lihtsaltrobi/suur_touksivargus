@@ -5,15 +5,13 @@
 import {B,keyOf,stick,turn,drive} from './gamepad-rules.js'
 import {look,trigger,aim,nextWeapon} from './input.js'
 import {toast} from './hud.js'
+import {pad as connected,rumble} from './rumble.js'
 import {onFrame,onSetup,testApi,pad,p,w,ui,G} from './game.js'
 
 const held=new Map() // button index -> key code held for it
 let was=[],using=false,name='',fired=false,aimed=false
 const send=(code,type)=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
 const first=()=>[...(navigator.getGamepads?.()||[])].find(g=>g&&g.connected&&g.mapping==='standard')||null
-export function rumble(strength=.5,ms=120){
-  try{first()?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:strength,weakMagnitude:strength*.6})}catch{}
-}
 function release(){
   for(const [,code] of held)send(code,'keyup')
   held.clear()
@@ -23,6 +21,7 @@ function release(){
 }
 onFrame(165,dt=>{
   const g=first()
+  connected.on=!!g;connected.xbox=!!g&&/xbox|xinput|045e/i.test(g.id)
   if(!g){if(using||held.size)release();was=[];return}
   if(g.id!==name){name=g.id;toast('🎮 Pult ühendatud')}
   const down=g.buttons.map(b=>b.pressed),value=i=>g.buttons[i]?.value||0,[lx,ly,rx,ry]=g.axes

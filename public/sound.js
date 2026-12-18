@@ -6,6 +6,7 @@ import {load,level,brightness,rasp,lope,limiter,shifted,backfires} from './engin
 import {dealer} from './variety-rules.js'
 import {placed} from './spatial-rules.js'
 import {loudness,air} from './distance-rules.js'
+import {rumble} from './rumble.js'
 
 // Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
 export const profiles={
@@ -203,6 +204,7 @@ function step(quick){
 export function thud(strength){
   const level=thudLevel(strength)
   if(!level)return
+  rumble(level,140+120*level) // B1591: a crash or a blow shakes the pad
   state.thuds++
   if(!live())return
   try{

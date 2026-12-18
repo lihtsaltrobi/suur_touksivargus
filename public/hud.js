@@ -1,4 +1,5 @@
 import {weapons,grenade,drone} from './weapons.js'
+import {glyph} from './rumble.js'
 import {stops} from './rail.js'
 import {areas as skiAreas} from './ski.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
@@ -317,7 +318,7 @@ export function hud(w,city,plugins){
       const pos=center()
       label('street',city.street(pos.x,pos.z))
       // Plugin labels may contain player names, so build the prompt from text nodes.
-      const kbd=document.createElement('kbd');kbd.textContent=prompt?.[0]
+      const kbd=document.createElement('kbd');kbd.textContent=glyph(prompt?.[0]) // B1591: the pad's mark while one is connected
       $('prompt').replaceChildren(...prompt?[kbd,' '+prompt[1]]:[])
       $('objective').textContent=objective||'';$('objective').hidden=!objective
     },

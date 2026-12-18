@@ -27,3 +27,14 @@ test('the right stick turns finely near the middle and fast at the rim; triggers
   assert.deepEqual(drive(1,0,0),{forward:1,side:0})
   assert.deepEqual(drive(.2,.9,-.6),{forward:-.7,side:-.6})
 })
+
+test('B1591: prompts show the pad marks only while a pad is connected',async()=>{
+  const {pad,glyph}=await import('../public/rumble.js')
+  pad.on=false
+  assert.equal(glyph('E'),'E')
+  pad.on=true;pad.xbox=false
+  assert.equal(glyph('E'),'□');assert.equal(glyph('Space'),'✕');assert.equal(glyph('T'),'T')
+  pad.xbox=true
+  assert.equal(glyph('E'),'X');assert.equal(glyph('Space'),'A')
+  pad.on=false
+})
