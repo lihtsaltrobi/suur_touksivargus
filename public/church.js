@@ -11,27 +11,35 @@ const courses=(x,w,h,c)=>{
   x.fillStyle=c;x.fillRect(0,0,w,h)
   for(let y=0;y<h;y+=px*.4){x.fillStyle='rgba(120,110,90,.22)';x.fillRect(0,y,w,1);for(let u=(y/(px*.4)%2)*px*.5;u<w;u+=px)x.fillRect(u,y,1,px*.4)}
 }
-const arch=(x,cx,top,r,bottom)=>{x.beginPath();x.moveTo(cx-r,bottom);x.lineTo(cx-r,top+r);x.arc(cx,top+r,r,Math.PI,0);x.lineTo(cx+r,bottom);x.fill()}
+// B1607: or pointed (gothic): two arcs meeting over the middle.
+const arch=(x,cx,top,r,bottom,pointed=false)=>{
+  x.beginPath();x.moveTo(cx-r,bottom)
+  if(pointed){const k=top+r*1.6;x.lineTo(cx-r,k);x.quadraticCurveTo(cx-r,k-r*1.1,cx,top);x.quadraticCurveTo(cx+r,k-r*1.1,cx+r,k)}
+  else{x.lineTo(cx-r,top+r);x.arc(cx,top+r,r,Math.PI,0)}
+  x.lineTo(cx+r,bottom);x.fill()
+}
 // One bay 4.5 m wide and 8 m tall: a round-arched window from 1.6 m to 7 m in a deeper frame.
-const bays=c=>once('bay'+c,()=>new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9,map:paint(4.5*px,8*px,(x,w,h)=>{
+// B1607: gothic, pointed windows; open, a ruin's empty window holes (cut out of the wall, seen through).
+const bays=(c,gothic=false,open=false)=>once('bay'+c+gothic+open,()=>new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9,alphaTest:open?.5:0,map:paint(4.5*px,8*px,(x,w,h)=>{
   courses(x,w,h,c)
-  x.fillStyle='rgba(150,138,112,.9)';arch(x,w/2,h-7.3*px,.95*px,h-1.4*px)
-  x.fillStyle='#2b3542';arch(x,w/2,h-7*px,.7*px,h-1.6*px)
+  x.fillStyle=gothic?'rgba(120,70,55,.9)':'rgba(150,138,112,.9)';arch(x,w/2,h-7.3*px,.95*px,h-1.4*px,gothic)
+  if(open){x.globalCompositeOperation='destination-out';x.fillStyle='#000';arch(x,w/2,h-7*px,.7*px,h-1.6*px,gothic);x.globalCompositeOperation='source-over';return}
+  x.fillStyle='#2b3542';arch(x,w/2,h-7*px,.7*px,h-1.6*px,gothic)
   x.fillStyle='rgba(140,150,160,.8)';for(let y=h-6.2*px;y<h-1.6*px;y+=px*.6)x.fillRect(w/2-.7*px,y,1.4*px,1);x.fillRect(w/2-1,h-6.4*px,2,4.8*px)
   x.fillStyle='rgba(210,200,178,1)';x.fillRect(w/2-1.1*px,h-1.6*px,2.2*px,.18*px)
 })}))
 const stone=c=>once('stone'+c,()=>new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9,map:paint(4*px,4*px,(x,w,h)=>courses(x,w,h,c))}))
 // Belfry: paired arched openings under the tower's cornice, one 3.75 m bay stretched over the stage.
-const belfry=c=>once('belfry'+c,()=>new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9,map:paint(3.75*px,6*px,(x,w,h)=>{
+const belfry=(c,gothic=false)=>once('belfry'+c+gothic,()=>new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9,map:paint(3.75*px,6*px,(x,w,h)=>{
   courses(x,w,h,c)
-  x.fillStyle='rgba(150,138,112,.9)';arch(x,w/2,1*px,1.2*px,4.4*px)
-  x.fillStyle='#1d2127';for(const o of [-.55,.55])arch(x,w/2+o*px,1.4*px,.42*px,4.2*px)
+  x.fillStyle='rgba(150,138,112,.9)';arch(x,w/2,1*px,1.2*px,4.4*px,gothic)
+  x.fillStyle='#1d2127';for(const o of [-.55,.55])arch(x,w/2+o*px,1.4*px,.42*px,4.2*px,gothic)
 })}))
 const flat=c=>once('flat'+c,()=>new T.MeshStandardMaterial({color:c,roughness:.75,side:T.DoubleSide}))
 
 export function church(t,e){
   const c=e.church,plan=churchPlan(c),[mx,mz]=e.middle,yb=Math.min(...e.outline.map(([x,z])=>t.height(x,z)))
-  const g=group(t.g,mx,yb,mz),walls=sheet(),plain=sheet(),bell=sheet(),roofs=sheet()
+  const g=group(t.g,mx,yb,mz),walls=sheet(),plain=sheet(),bell=sheet(),roofs=sheet(),open=sheet()
   g.name=e.name
   const P=(u,v,y)=>{const [x,z]=churchAt(c,u,v);return [x-mx,y,z-mz]}
   // A wall from (u0,v0) to (u1,v1), its texture fitted to whole bays.
@@ -50,7 +58,11 @@ export function church(t,e){
     for(const a of [a0,a1])plain.tri(Q(a,b0,eaves),Q(a,b1,eaves),Q(a,m,ridge),[b0/4,eaves/4],[b1/4,eaves/4],[m/4,ridge/4])
   }
   const W=c.width,{length:L,eaves:E,ridge:R}=c
-  hall(0,L,0,W,E,R,true)
+  // B1607: a ruin's nave stands roofless up to c.ruin, its windows open holes; the rest (the choir) keeps its roof.
+  if(c.ruin){
+    ring(open,[[c.ruin,0],[0,0],[0,W],[c.ruin,W]],-.8,E,4.5,8)
+    hall(c.ruin,L,0,W,E,R,true)
+  }else hall(0,L,0,W,E,R,true)
   if(c.transept){const [u0,u1,v0,v1]=c.transept;hall(u0,u1,v0,v1,E,R,false)}
   // The apse: a half ring of walls behind the nave with a roof falling from its gable.
   if(c.apse){
@@ -70,12 +82,14 @@ export function church(t,e){
     const o=.6,out=[[u-o,v-o],[u+side+o,v-o],[u+side+o,v+side+o],[u-o,v+side+o],[u-o,v-o]],mu=u+side/2,mv=v+side/2
     ring(plain,out,shaft-.1,shaft+.7,4,4)
     roofs.quad(...out.slice(0,4).map(p=>P(...p,shaft+.7)),[0,0],[1,0],[1,1],[0,1])
+    t.solids.push(solidOf(plan.towers[k].line,yb+shaft))
+    // B1607: a tower cut off flat (a ruin) has a low parapet round its top instead of a spire.
+    if(!c.spire){ring(plain,out,shaft+.7,shaft+1.6,4,4);return}
     out.forEach((p,i)=>i&&roofs.tri(P(...out[i-1],shaft+.7),P(...p,shaft+.7),P(mu,mv,tip),[0,0],[1,0],[.5,1]))
     const [x,,z]=P(mu,mv,0),a=Math.atan2(c.axis[0],c.axis[1])
     box(g,0xc9a23c,x,tip+.35,z,.6,.6,.6)
     box(g,0xc9a23c,x,tip+1.6,z,.14,2.2,.14).rotation.y=a
     box(g,0xc9a23c,x,tip+2,z,1.1,.14,.14).rotation.y=a
-    t.solids.push(solidOf(plan.towers[k].line,yb+shaft))
   })
   // The west door between the towers (or in the one tower's front), under an arch, and a round window above it.
   const f=c.single?-c.porch-.25:0,door=P(f-.12,W/2,0),turn=Math.atan2(c.axis[0],c.axis[1])
@@ -83,6 +97,7 @@ export function church(t,e){
   box(g,0x3c2a1f,...P(f-.3,W/2,2.5),2.6,5,.12).rotation.y=turn
   const rose=new T.Mesh(new T.CircleGeometry(c.single?Math.min(2.4,side/2-1):2.4,20),flat('#2b3542'));rose.position.set(...P(f-.05,W/2,c.single?Math.max(8.6,Math.min(E-2.6,shaft-12)):E-2.6));rose.rotation.y=turn+Math.PI;g.add(rose)
   t.solids.push(solidOf(e.outline,yb+E))
-  g.add(walls.mesh(bays(e.wall)),plain.mesh(stone(e.wall)),bell.mesh(belfry(e.wall)),roofs.mesh(flat(e.roofColour)))
+  g.add(walls.mesh(bays(e.wall,c.gothic)),plain.mesh(stone(e.wall)),bell.mesh(belfry(e.wall,c.gothic)),roofs.mesh(flat(e.roofColour)))
+  if(c.ruin)g.add(open.mesh(bays(e.wall,c.gothic,true)))
 }
 const solidOf=(line,h)=>({line,h,minX:Math.min(...line.map(p=>p[0])),maxX:Math.max(...line.map(p=>p[0])),minZ:Math.min(...line.map(p=>p[1])),maxZ:Math.max(...line.map(p=>p[1]))})

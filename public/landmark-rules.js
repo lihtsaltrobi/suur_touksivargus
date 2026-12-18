@@ -86,6 +86,7 @@ export function entry(id,e){
     parking:(e.parking||[]).map((p,k)=>({line:ring(id,p.line,'parking '+k),aisles:(p.aisles||[]).filter(a=>a.length>1),roof:p.roof===true,share:num(p.share)?p.share:.55})),
     view:e.view?point(id,e.view,'view'):null,
     church:e.church?church(id,e.church):null,
+    fountain:e.fountain?fountain(id,e.fountain,outline):null, // B1607
     house:e.house?house(id,e,outline,{ring,point,snap,fail}):null // B1458
   }
 }
@@ -97,11 +98,24 @@ function church(id,c){
   const [a,b]=[point(id,c.front?.[0],'church front'),point(id,c.front?.[1],'church front')],w=Math.hypot(b[0]-a[0],b[1]-a[1])
   if(w<5)fail(id,'church front is too narrow')
   const t=[(b[0]-a[0])/w,(b[1]-a[1])/w],[length,eaves,ridge]=nums(c.nave,3,'nave'),towers=nums(c.towers,3,'towers')
-  if(!(ridge>eaves&&towers[1]>eaves&&towers[2]>towers[1]))fail(id,'church heights must rise from eaves to ridge and tower to tip')
+  // B1607: spire false, towers cut off flat at the shaft's top (a ruin); then the tip may equal the shaft.
+  const spire=c.spire!==false
+  if(!(ridge>eaves&&towers[1]>eaves&&(towers[2]>towers[1]||!spire&&towers[2]===towers[1])))fail(id,'church heights must rise from eaves to ridge and tower to tip')
+  // B1607: ruin, the nave stands roofless from the front to this many metres along it, its windows open.
+  if(c.ruin!==undefined&&!(num(c.ruin)&&c.ruin>0&&c.ruin<length))fail(id,'church ruin must be metres along the nave, inside it')
   // B1548: single, one tower in the middle of the front, standing porch metres out of it (church-plan.js).
   const single=c.single===true,porch=single&&num(c.porch)?Math.max(0,Math.min(towers[0],c.porch)):0
   if(single&&towers[0]>w)fail(id,'church tower is wider than the front')
-  return {a,t,axis:[t[1],-t[0]],width:w,length,eaves,ridge,transept:c.transept?nums(c.transept,4,'transept'):null,apse:num(c.apse)?c.apse:0,towers,single,porch}
+  return {a,t,axis:[t[1],-t[0]],width:w,length,eaves,ridge,transept:c.transept?nums(c.transept,4,'transept'):null,apse:num(c.apse)?c.apse:0,towers,single,porch,
+    gothic:c.gothic===true,spire,ruin:num(c.ruin)?c.ruin:0} // B1607: gothic, pointed windows
+}
+// B1607: a fountain on the square in front of the building (Tartu's kissing students): its middle, basin radius and
+// the way the figures face, kept off the building.
+function fountain(id,f,outline){
+  const [x,z]=point(id,f.at,'fountain'),r=num(f.r)?f.r:3.5
+  if(!(r>=1&&r<=10))fail(id,'fountain r must be 1-10 m')
+  if(within(outline,x,z)||distance(outline,x,z)<r+1)fail(id,'fountain stands in the building')
+  return {x,z,r,a:num(f.a)?f.a:0,line:[...Array(13)].map((_,k)=>[x+Math.cos(k*Math.PI/6)*r,z+Math.sin(k*Math.PI/6)*r])}
 }
 // The church's pieces in game metres: (u,v) along the nave and across it from front[0] to x,z.
 export function churchAt(c,u,v){return [c.a[0]+c.axis[0]*u+c.t[0]*v,c.a[1]+c.axis[1]*u+c.t[1]*v]}
@@ -133,7 +147,7 @@ export function replaces(list,line){
 }
 // Ground a landmark takes: its footprint and its car parks on the ground keep trees, benches and stand-in houses off.
 export function covers(list,x,z){
-  return list.some(e=>within(e.outline,x,z)||distance(e.outline,x,z)<3||e.parking.some(p=>!p.roof&&within(p.line,x,z)))
+  return list.some(e=>within(e.outline,x,z)||distance(e.outline,x,z)<3||e.parking.some(p=>!p.roof&&within(p.line,x,z))||e.fountain&&Math.hypot(x-e.fountain.x,z-e.fountain.z)<e.fountain.r+1.5)
 }
 // Parked cars along both sides of each aisle, every 2.7 m, square to it, kept inside the lot and off the other
 // aisles; a fixed share of the bays is taken, the same in every game.

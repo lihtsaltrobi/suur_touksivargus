@@ -61,6 +61,15 @@ for(const real of stationData.places){
   if(!placeTiles.has(key))placeTiles.set(key,[])
   placeTiles.get(key).push(place)
 }
+// B1607: the shops, eateries and other places of a town centre from OSM (tools/pack-town-places.mjs), businesses
+// under a made-up name.
+for(const real of JSON.parse(gunzipSync(readFileSync(new URL('./town-places.json.gz',import.meta.url)))).places){
+  const place=parody(real,'invent')
+  venues.set('place-'+place.id,place)
+  const key=Math.round(place.x/300)+','+Math.round(place.z/300)
+  if(!placeTiles.has(key))placeTiles.set(key,[])
+  placeTiles.get(key).push(place)
+}
 // B1414: big buildings with a look of their own; a broken entry stops the server here, not a player's tile.
 export const landmarkSource=JSON.parse(readFileSync(new URL('./landmarks.json',import.meta.url)))
 export const landmarks=parseLandmarks(landmarkSource)

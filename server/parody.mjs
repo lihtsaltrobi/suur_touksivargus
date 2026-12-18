@@ -410,10 +410,29 @@ const spares=['Sprotisahver','Sõõrikusaar','Kilukarbi Kohvik','Kringliklubi','
 // The made-up name and, for a chain, its sign colours. Schools, churches and other public places stay
 // as they are. By a station an unlisted business gets a spare name; elsewhere (known=true) it stays.
 // Links go too, as they lead to the real business.
+// B1607: known='invent' (a town centre from server/town-places.json.gz) makes an unlisted business a name of its own.
 export function parody(place,known=false){
   if(!business.includes(place.kind))return place
   const chain=chains.find(c=>c.match.test(place.name)),listed=chain?.name||names.get(place.name)
-  if(!listed&&known)return place
-  const name=listed||spares[Math.abs(place.id)%spares.length],{site,url,...rest}=place
+  if(!listed&&known===true)return place
+  const name=listed||(known==='invent'?invent(place):spares[Math.abs(place.id)%spares.length]),{site,url,...rest}=place
   return {...rest,name,...chain&&{sign:chain.sign}}
+}
+
+// B1607: a made-up name from the place's id: a word of the town and a noun of its kind ("Toome Poeke", "Kassi Kohvik"),
+// never a real brand: no word of the real name is kept.
+const words=['Toome','Emajõe','Kassi','Tähe','Rüütli','Kivisilla','Tudengi','Supi','Karlova','Ropka','Tähtvere','Vaksali','Annelinna',
+  'Jänese','Muhe','Lusti','Rõõmsa','Kollase','Sinise','Rohelise','Pirni','Õuna','Kaneeli','Kase','Lepa','Pärna','Vahtra','Kuu','Päikse',
+  'Tiigi','Pikk','Lai','Kitsa','Kõvera','Väikse','Suure','Kuke','Varblase','Siili','Vihmavarju','Kella','Kõnnu','Laulu','Kolme Tudengi']
+const nouns={
+  pood:['Poeke','Pood','Äri','Butiik','Laat','Kauplus','Kaubakelder','Nurgapood','Lett','Kaubalaud'],
+  toitlustus:['Kohvik','Söögituba','Pubi','Bistroo','Kõrts','Baar','Pannkoogikoda','Pagarikoda','Suupistebaar','Supiköök'],
+  apteek:['Apteek','Rohupood','Ravimilett'],pank:['Hoiupank','Rahakamber','Laenukassa'],post:['Pakikapp','Postituba'],
+  majutus:['Hostel','Külalistemaja','Võõrastemaja','Hotell','Öömaja'],ooklubi:['Ööklubi','Tantsukelder']}
+export function invent(place){
+  let h=Math.abs(place.id|0)||1
+  const pick=list=>{h=Math.imul(h^h>>>13,2654435761)>>>0;return list[h%list.length]}
+  const real=new Set(String(place.name||'').toLowerCase().split(/[^\p{L}]+/u))
+  for(let k=0;k<20;k++){const w=pick(words),n=pick(nouns[place.kind]||nouns.pood);if(!real.has(w.toLowerCase())&&!real.has(n.toLowerCase()))return w+' '+n}
+  return 'Kolme Tudengi '+(nouns[place.kind]||nouns.pood)[0]
 }

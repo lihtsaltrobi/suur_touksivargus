@@ -12,6 +12,7 @@ import {carAt} from './car-parks-rules.js'
 import {standing,park} from './parked-cars.js'
 import {church} from './church.js'
 import {townhouse} from './townhouse.js'
+import {kissFountain} from './kiss-fountain.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -163,6 +164,7 @@ export function landmarks(t){
   for(const e of t.marks||[]){
     const [ox,oz]=owner(e.middle)
     if(ox===t.x&&oz===t.z)(e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too
+    if(ox===t.x&&oz===t.z&&e.fountain)kissFountain(t,e) // B1607
     parked(t,e)
   }
 }

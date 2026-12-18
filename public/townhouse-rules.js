@@ -3,6 +3,7 @@
 // with dormers, and doors at given points. A house may stand in several blocks of their own height and look (an
 // office tower over a low hall, a corner house against its neighbour). Pure: landmark-rules.js parses it, the
 // tests check it, public/townhouse.js draws it.
+import {within} from './roadway.js'
 const colour=/^#[0-9a-f]{6}$/i,num=v=>typeof v==='number'&&Number.isFinite(v)
 export const materials=['plaster','stone','brick','panel','ribbon','glass','blank']
 export const roofs=['flat','hipped']
@@ -171,7 +172,37 @@ export function house(id,e,outline,{ring,point,snap,fail}){
     if(w<.6||w>8||dh<1.8||dh>6)fail(id,'door '+k+' is '+w+' x '+dh+' m')
     return {...s,w:Math.min(w,s.len-.4),h:dh,canopy:!!d.canopy,colour:d.colour||'#4b3a2e',gate:!!d.gate}
   })
-  return {blocks,doors}
+  // B1607: a clock tower standing out of the roof (Tartu raekoda): its middle inside the house, the side, the shaft's
+  // top with the clock faces under it and the helm's tip, all over the ground.
+  let tower=null
+  if(h.tower){
+    const t=h.tower,[x,z]=point(id,t.at,'tower'),side=num(t.side)?t.side:4
+    if(!blocks.some(b=>within(b.line,x,z)))fail(id,'tower stands outside the house')
+    const top=Math.max(...blocks.map(b=>b.h+(b.hip?b.hip.top:0)))
+    if(!(side>=2&&side<=12))fail(id,'tower side must be 2-12 m')
+    if(!(num(t.h)&&t.h>top+2&&num(t.tip)&&t.tip>t.h&&t.tip<120))fail(id,'tower h must rise 2 m over the roof and tip over h')
+    for(const k of ['colour','helm'])if(t[k]!==undefined&&!colour.test(t[k]))fail(id,'tower '+k+' is no #rrggbb colour')
+    // Turned square to the nearest wall.
+    const w=near([x,z],'tower')
+    tower={x,z,side,h:t.h,tip:t.tip,clock:t.clock!==false,colour:t.colour||base.wall,trim:blocks[w.block].trim,helm:t.helm||'#3d4a45',a:Math.atan2(w.nx,w.nz),eaves:blocks[w.block].h}
+  }
+  // B1607: a portico on a wall (the university's main building): columns standing out in front of it from the ground to
+  // the eaves under an entablature and a pediment, its middle the wall point nearest at.
+  let portico=null
+  if(h.portico){
+    const p=h.portico,s=near(point(id,p.at,'portico'),'portico'),b=blocks[s.block],columns=num(p.columns)?p.columns:6
+    const w=num(p.w)?p.w:s.len,depth=num(p.depth)?p.depth:3
+    if(!Number.isInteger(columns)||columns<2||columns>12)fail(id,'portico columns must be 2-12')
+    if(!(w>=4&&w<=s.len+.5&&depth>=1&&depth<=8))fail(id,'portico is '+w+' m wide on a '+s.len.toFixed(1)+' m wall, '+depth+' m deep')
+    if(p.colour!==undefined&&!colour.test(p.colour))fail(id,'portico colour is no #rrggbb colour')
+    portico={...s,w,depth,columns,h:b.h,rise:num(p.rise)?p.rise:Math.min(w*.18,4),colour:p.colour||b.trim}
+  }
+  return {blocks,doors,tower,portico}
+}
+// B1607: the columns of a portico as [x,z] in front of its wall, evenly from one end to the other.
+export function columnsOf(p){
+  const r=Math.min(.6,p.w/p.columns/4),out=p.depth-r-.2
+  return [...Array(p.columns)].map((_,k)=>{const s=-p.w/2+r+.2+(p.w-2*r-.4)*k/(p.columns-1);return [p.x+p.tx*s+p.nx*out,p.z+p.tz*s+p.nz*out]})
 }
 // The height of a block's roof over (x,z) above its ground, given the distance to its walls: the hip rises from
 // the eaves to the flat top.

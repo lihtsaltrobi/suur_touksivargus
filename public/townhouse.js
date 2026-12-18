@@ -3,12 +3,12 @@
 // windows and awnings, an attic band, the plinth, a cornice, a flat roof behind a parapet or a hipped one with
 // dormers, and the doors at their points. The windows light up at night like the generic houses' (lit-windows.js).
 // Walls, plinths and roofs are a few sheets a house; doors and dormers are boxes batched with the tile.
-import {T,group,box} from './art.js'
+import {T,group,box,cyl,orb,spire} from './art.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own} from './night-rules.js'
 import {distance} from './landmark-rules.js'
-import {roofRise,inset} from './townhouse-rules.js'
+import {roofRise,inset,columnsOf} from './townhouse-rules.js'
 import {frontage} from './addresses.js'
 import {within} from './roadway.js'
 
@@ -210,6 +210,44 @@ export function townhouse(t,e){
     if(!d.gate&&d.w>1.1)at(.16,d.h/2,.06,d.h-.1,.04,b.trim)
     if(b.plinth>.35&&!d.gate)at(.45,.08,d.w+.8,.16,.9,b.plinthColour)
     if(d.canopy)at(.65,d.h+.35,d.w+.9,.14,1.3,'#3b3e40')
+  }
+  // B1607: a clock tower out of the roof: the shaft in the wall colour, a cornice, a clock face on each side and an
+  // eight-sided helm with a ball on top.
+  const tw=e.house.tower
+  if(tw){
+    const {x,z,side,h,tip,eaves,a}=tw,c=Math.cos(a),s=Math.sin(a),X=x-mx,Z=z-mz
+    box(g,tw.colour,X,(eaves+h)/2,Z,side,h-eaves,side).rotation.y=a
+    box(g,tw.trim,X,h-.15,Z,side+.5,.3,side+.5).rotation.y=a
+    box(g,tw.trim,X,eaves+(h-eaves)*.45,Z,side+.2,.25,side+.2).rotation.y=a
+    if(tw.clock)for(const [dx,dz] of [[0,1],[0,-1],[1,0],[-1,0]]){
+      // The face's middle on each side, turned with the tower: local (dx,dz) to world.
+      const o=side/2+.06,ox=(dx*c+dz*s)*o,oz=(-dx*s+dz*c)*o,turn=a+Math.atan2(dx,dz),y=h-side*.42
+      const face=cyl(g,'#f4efe3',X+ox,y,Z+oz,side*.55,.1,side*.55);face.rotation.set(Math.PI/2,turn,0,'YXZ')
+      box(g,'#2a2724',X+ox*1.01,y+side*.09,Z+oz*1.01,.08,side*.2,.04).rotation.y=turn
+      box(g,'#2a2724',X+ox*1.01,y,Z+oz*1.01,side*.15,.08,.04).rotation.y=turn
+    }
+    spire(g,tw.helm,X,h+(tip-h-.6)/2,Z,side*.92,tip-h-.6,side*.92).rotation.y=a+Math.PI/8
+    orb(g,'#c9a23c',X,tip-.3,Z,.5,.5,.5)
+    const sq=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([u,v])=>[x+(u*c+v*s)*side/2,z+(-u*s+v*c)*side/2])
+    t.solids.push(solidOf(sq,yb+h))
+  }
+  // B1607: a portico: a step, columns from it to the eaves, the entablature and a pediment with its two roof slopes.
+  const po=e.house.portico
+  if(po){
+    const turn=Math.atan2(po.nx,po.nz),H=po.h,W=po.w/2+.3,D=po.depth+.2,r=Math.min(.6,po.w/po.columns/4)
+    const at=(sAlong,out,y)=>L([po.x+po.tx*sAlong+po.nx*out,po.z+po.tz*sAlong+po.nz*out],y)
+    const mid=(out,y,w,h,d,col)=>{const [px,,pz]=at(0,out,0);box(g,col,px,y,pz,w,h,d).rotation.y=turn}
+    mid(po.depth/2,.2,po.w+.8,.4,po.depth+.6,'#b9b3a8')
+    for(const [cx,cz] of columnsOf(po)){
+      cyl(g,po.colour,cx-mx,(H-1.1+.4)/2,cz-mz,r*2,H-1.1-.4,r*2)
+      box(g,po.colour,cx-mx,.55,cz-mz,r*2.4,.3,r*2.4).rotation.y=turn
+      box(g,po.colour,cx-mx,H-1.25,cz-mz,r*2.5,.3,r*2.5).rotation.y=turn
+    }
+    mid(po.depth/2,H-.55,po.w+.6,1.1,D,po.colour)
+    const ped=take(flat(po.colour)),roofs=take(flat(e.house.blocks[0].roofColour,'roof')),top=H+po.rise
+    ped.tri(at(-W,D,H),at(W,D,H),at(0,D,top))
+    roofs.quad(at(-W-.2,D+.2,H-.05),at(0,D+.2,top+.1),at(0,-.2,top+.1),at(-W-.2,-.2,H-.05),[0,0],[1,0],[1,1],[0,1])
+    roofs.quad(at(W+.2,D+.2,H-.05),at(0,D+.2,top+.1),at(0,-.2,top+.1),at(W+.2,-.2,H-.05),[0,0],[1,0],[1,1],[0,1])
   }
   // The house numbers stay on the walls the generic block had them on.
   for(const row of t.addresses||[]){
