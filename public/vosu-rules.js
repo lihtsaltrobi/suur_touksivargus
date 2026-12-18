@@ -58,6 +58,8 @@ export const memberOf=id=>members.find(m=>m.id===id)
 // Where each one is: in the studio while they record (facing the window), round the table or at the basket on a break.
 export const inside={kriss:{u:10.4,v:4.9,pose:'guitar'},liis:{u:8.7,v:5.6,pose:'guitar'},marko:{u:10.3,v:8.2,pose:'drums'},siim:{u:12.4,v:4.9,pose:'keys'}}
 export const onBreak={kriss:{u:-7,v:-1.4},siim:{u:-6.4,v:1.2},liis:{u:2.2,v:-1.75},marko:{u:3.6,v:1.5}}
+// While the player plays Liis, Kriss and Siim step off the court to watch from its south side.
+export const watch={kriss:{u:-8.4,v:5.3},siim:{u:-6.4,v:5.6}}
 export const doorStep={u:(door.u0+door.u1)/2,v:house.v0-.7}
 // Those bound west of the table go round its north side, by this point, to and from the door.
 export const gate={u:6,v:-3.2},byGate=['kriss','siim','liis']

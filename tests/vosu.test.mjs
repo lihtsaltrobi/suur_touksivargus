@@ -14,7 +14,7 @@ import {decode} from '../server/rural-tiles.mjs'
 import {voiceId} from '../public/voice-rules.js'
 import {spoken,collect} from '../tools/voice-lines.mjs'
 import {centre,frame,world,local,owns,house,window_,door,table,pole,hoop,rim,yard,onYard,spots,spotsUV,match,waitSpot,talkSpot,
-  band,vodka,members,inside,onBreak,doorStep,period,recording,phase,breakThrow,every,flight,beat,step,bars,playBars,level,hearing,
+  band,vodka,members,inside,onBreak,watch,doorStep,period,recording,phase,breakThrow,every,flight,beat,step,bars,playBars,level,hearing,
   lyrics,lyricAt,nameLine,banter,say,voiced,pay,fresh,revive,paid,won} from '../public/vosu-rules.js'
 import * as varbola from '../public/varbola-court-rules.js'
 import {browser} from './helpers/browser.mjs'
@@ -118,6 +118,10 @@ test('B1595: they record for five minutes of every seven and take a break in the
   const made=Array.from({length:200},(_,k)=>breakThrow(k*every).made).filter(Boolean).length
   assert.ok(made>70&&made<150)
   for(const id of Object.keys(onBreak))assert.ok(members.some(m=>m.id===id))
+  // Their own spots, a metre or more apart; while a match is on, the watchers stand clear of every throwing spot.
+  const at=Object.values(onBreak).map(q=>world(q.u,q.v))
+  for(let i=0;i<at.length;i++)for(let j=i+1;j<at.length;j++)assert.ok(dist(at[i],at[j])>1)
+  for(const q of Object.values(watch))for(const s of [...spots,waitSpot])assert.ok(dist(world(q.u,q.v),s)>2.5)
   assert.ok(doorStep.v<house.v0)
 })
 

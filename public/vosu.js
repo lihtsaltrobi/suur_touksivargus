@@ -8,7 +8,7 @@
 import './vosu-art.js'
 import {lamps} from './vosu-art.js'
 import {group,box,orb,sign,figure,dispose} from './art.js'
-import {centre,world,house,members,memberOf,inside,onBreak,doorStep,gate,byGate,phase,breakThrow,step,beat,level,lyricAt,
+import {centre,world,house,members,memberOf,inside,onBreak,watch,doorStep,gate,byGate,phase,breakThrow,step,beat,level,lyricAt,
   banter,speakEvery,hail,say,lineAt,band,match,waitSpot,talkSpot,reach,rim,built,fresh,revive,dayOf,won,paid,window_} from './vosu-rules.js'
 import {arc} from './plugins/horse/rules.js'
 import {horseCourt,hand} from './horse-court.js'
@@ -70,7 +70,11 @@ function place(q,t,dt,ph,fl,beatT){
   const {g,body,m}=q,j=body.userData.joints
   const where=want(q,ph)
   const round=q.mode!=='play'&&byGate.includes(m.id)?{...gateAt}:null
-  if(where==='out'&&q.where==='in'){q.where='out';q.at={...door};q.to=null;q.via=round}
+  // Out of the door one after another, not all in one file at once.
+  const turn=members.indexOf(m)*1.8
+  if(where==='out'&&q.where==='in'&&(q.mode==='play'||ph.kind!=='break'||ph.into>=turn)){q.where='out';q.at={...door};q.to=null;q.via=round}
+  // Come along well into the break (or a house built late): they are at their spots already.
+  if(q.where==='out'&&q.mode!=='play'&&ph.kind==='break'&&ph.into>turn+16&&q.at.x===door.x&&q.at.z===door.z){const b=onBreak[m.id];q.at={...world(b.u,b.v)};q.via=null}
   if(where==='in'&&q.where==='out'&&!q.to){q.to={...door};q.via=round}
   if(where==='out'&&q.mode!=='play'&&q.to&&q.to.x===door.x&&q.to.z===door.z)q.to=null // the break again: back out
   if(q.mode==='play')q.via=null
@@ -95,11 +99,12 @@ function place(q,t,dt,ph,fl,beatT){
   }
   if(q.inst)q.inst.visible=false
   // Out in the yard: walk to the spot, then face what they look at.
-  const goal=q.via||q.to||(q.mode==='play'?q.at:world(onBreak[m.id].u,onBreak[m.id].v))
+  const stand=court.game&&watch[m.id]||onBreak[m.id]
+  const goal=q.via||q.to||(q.mode==='play'?q.at:world(stand.u,stand.v))
   const dx=goal.x-q.at.x,dz=goal.z-q.at.z,d=Math.hypot(dx,dz)
   const passed=d<=.15&&!!q.via;if(passed)q.via=null
   const moving=d>.15
-  if(moving){const s=Math.min(d,dt*1.7);q.at.x+=dx/d*s;q.at.z+=dz/d*s}
+  if(moving){const s=Math.min(d,dt*(1.55+.1*members.indexOf(m)));q.at.x+=dx/d*s;q.at.z+=dz/d*s}
   else if(!passed&&q.to&&where==='in'&&q.to.x===door.x&&q.to.z===door.z){q.where='in';q.to=null;return}
   const lookAt=moving?{x:q.at.x-dx,z:q.at.z-dz}:q.face||(m.id==='kriss'||m.id==='siim'?rim:p)
   g.position.set(q.at.x,floor(q.at.x,q.at.z)+.08,q.at.z);g.rotation.y=Math.atan2(q.at.x-lookAt.x,q.at.z-lookAt.z)
@@ -212,8 +217,11 @@ onPrompt(174.2,()=>{
 })
 onSetup(()=>load())
 n=Math.floor(Math.random()*members.length*3)
-testApi({vosu:{middle,rim,talkSpot,waitSpot,door,window:windowAt,spots:match.spots,get state(){return load()},get game(){return court.game},
-  phase:()=>phaseNow(),force(kind){forced=kind?{kind,start:now()}:null},
+// Where the check stands to look at the studio window and over the yard: {x,z,a}, a facing the target.
+const view=(u,v,tu,tv)=>{const q=world(u,v),t=world(tu,tv);return {...q,a:Math.atan2(q.x-t.x,q.z-t.z)}}
+const views={studio:view((window_.u0+window_.u1)/2,house.v0-5,(window_.u0+window_.u1)/2,house.v0),yard:view(-3,-10,-3,0)}
+testApi({vosu:{middle,rim,talkSpot,waitSpot,door,window:windowAt,views,spots:match.spots,get state(){return load()},get game(){return court.game},
+  phase:()=>phaseNow(),force(kind,ago=0){forced=kind?{kind,start:now()-ago}:null},
   people:()=>Object.fromEntries(Object.entries(people).map(([k,q])=>[k,{where:q.where,mode:q.mode,x:q.at.x,z:q.at.z,visible:q.g.visible}])),
   get said(){return last},get lyric(){return lyricText},get music(){return bus.gain},get ball(){return ball?.visible?{x:ball.position.x,y:ball.position.y,z:ball.position.z}:null},
   start:startMatch,take:()=>court.take(),stop:()=>court.stop(),hold:ms=>court.hold(ms),talk,end,reset(){state=fresh();save()},day}})
