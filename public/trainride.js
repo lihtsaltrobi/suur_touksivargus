@@ -14,9 +14,13 @@ import {dispose} from './art.js'
 import {running,trip,start,point} from './transit.js'
 import {daylightAt} from './clock.js'
 import {toast} from './hud.js'
-import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera} from './game.js'
+import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera,ui} from './game.js'
+import {clear,cleared} from './train-fare-rules.js'
+import {crimes} from './chase.js'
+import {offend} from './police-play.js'
+import {releaseMouse} from './pointer.js'
 
-let seat=null,ridden=null,room=null,display=null,doors=0,was=null,extra=null,button=null
+let free2=false,clearing=0,told=0,seat=null,ridden=null,room=null,display=null,doors=0,was=null,extra=null,button=null
 const riding=()=>{const v=G.passenger;return v&&!w.game&&isTrain(v.kind)?v:null}
 // Others' spots in the same train, seated or standing, so their seat is not free.
 const others=v=>net.players.filter(q=>q.id!==net.id&&q.bus===v.id&&q.stand).map(q=>q.stand)
@@ -31,9 +35,24 @@ function stand(){
   const from=seat;take(null);up({x:from.side*.2,z:from.z+from.face*.45})
   toast('Seisad · WASD kõnnib, C või E vabal istmel istub, avatud uksest saad välja')
 }
+// B1502: a 2nd class car is full. A seat is yours only once you clear one (train-fare-rules.js clear).
+const full=()=>G.trainClass===2&&!free2
+function offerClear(){
+  if(clearing>performance.now())return toast('Oota, reisijad alles korjavad oma asju')
+  releaseMouse()
+  ui.choose('2. klass · kõik kohad on täis','Vagun on rahvast täis ja kõik istuvad.',clear.map(([label,id])=>[label,()=>{
+    const r=cleared(id,!!p.chill)
+    toast(r.text)
+    if(!r.ok)return
+    if(r.crime)offend(crimes.assault)
+    if(r.after){clearing=performance.now()+r.after;setTimeout(()=>{if(riding()){free2=true;toast('Ümberringi on nüüd vabu kohti · C istub')}},r.after)}
+    else{free2=true;sitDown()}
+  },id==='punch'&&!!p.chill]))
+}
 function sitDown(){
   const v=riding(),s=standing()
   if(!v||!s)return
+  if(full())return offerClear()
   const free=near(v,s.x,s.z)
   if(!free)return toast('Siin pole vaba istet')
   sit();take(free);G.vehicleLook=0
@@ -86,11 +105,17 @@ onFrame(230,dt=>{
   if(!v){if(seat||ridden)take(null);ridden=null;unfurnish();return}
   const c=cabin(v.kind),s=standing()
   if(ridden!==v){
-    ridden=v
+    ridden=v;free2=false;clearing=0;told=0
+    // B1502: 1st class sits at a table; 2nd class stands in the full car until a seat is cleared.
     if(!s){take(boardSeat(c,net.id,others(v)));toast('Istud aknakohal · C tõuseb püsti · T sihtjaam · K kiirkeri')}
   }
-  // Sat down with G or E (buswalk.js): the seat you sat on.
-  if(was&&!s&&!seat)take(near(v,was.x,was.z,2)||boardSeat(c,net.id,others(v)))
+  // B1502: the class is picked at the door after the seat is given: 1st class sits at the table, and a full
+  // 2nd class car puts you back on your feet in the aisle until a seat is cleared.
+  if(G.trainClass!==told){told=G.trainClass;if(told===1)toast('1. klass · istud laua taga · kohvi tuuakse')}
+  if(seat&&!s&&full()){stand();toast('2. klass · rong on täis, seisad · C otsib istekohta')}
+  // Sat down with G or E (buswalk.js): the seat you sat on, or back on your feet in a full 2nd class car.
+  if(was&&!s&&!seat&&full()){up(was);offerClear()}
+  else if(was&&!s&&!seat)take(near(v,was.x,was.z,2)||boardSeat(c,net.id,others(v)))
   if(s&&seat)take(null)
   was=s&&{x:s.x,z:s.z}
   const here=s||seat
@@ -144,7 +169,7 @@ onUi(464,()=>{
   if(button.innerHTML!==label)button.innerHTML=label
 })
 testApi({trainride:{
-  get seat(){return seat&&{...seat}},stand,sit:sitDown,
+  get seat(){return seat&&{...seat}},stand,sit:sitDown,get full(){return full()},
   get car(){return room?{id:room.v.id,i:room.i}:null},
   get doors(){return doors},
   // The nearest train standing at a station with at least min seconds left, for checks: id, where and how long.

@@ -166,9 +166,9 @@ export function hud(w,city,plugins){
     train(from,travel){
       const choices=stops.filter(s=>s!==from),slopes=skiAreas.map(a=>a.stop).filter(s=>s!==from)
       show(from.label,`<div id="train" lang="et">
-        <p>Vali sihtjaam · Kiirreis on tasuta</p>
+        <p>Vali sihtjaam · pilet sõltub kaugusest, 1. või 2. klass</p>
         <div>${choices.map(s=>'<button>'+s.name+'</button>').join('')}</div>
-        <p>⛷ Suusamäed · suusabussiga</p>
+        <p>⛷ Suusamäed · suusabussiga tasuta</p>
         <div>${slopes.map(s=>'<button>'+s.name+'</button>').join('')}</div>
         <small>Elroni sihtkohad · Mängus on ümberistumised automaatsed</small></div>`)
       choices.push(...slopes)

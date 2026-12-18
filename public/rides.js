@@ -3,7 +3,8 @@ import {arrivalFade} from './arrival-fade.js'
 import {vehicle,crate,dispose} from './art.js'
 import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
-import {arrival} from './rail.js'
+import {arrival,stops as stations} from './rail.js'
+import {fare,between,classes} from './train-fare-rules.js'
 import {offRoad,roadPitch} from './motion.js'
 import {drive,enclosed,vehicles,crashWear,fling} from './physics.js'
 import {parkedAside,carefulTrip} from './courtesy.js'
@@ -127,17 +128,30 @@ onDismount(dismount)
 export function travel(stop){
   releaseMouse()
   ui.train(stop,dest=>{
-    if(down()||G.rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)return
-    const {x,z,a}=arrival(dest,net.id)
-    w.warp(x,z,a)
-    town.update(p.x,p.z,net.now()/1000)
-    p.y=floor(p.x,p.z)+.13
-    G.grounded=true;G.wall=null;G.air=0;G.push=null;G.action=null
-    retire()
-    releasePatrol()
-    net.update()
-    toast(stop.label+' → '+dest.label)
+    if(!ready(stop))return
+    // B1502: a station is a ticket by the distance, 2nd or 1st class; the ski bus to a slope stays free.
+    if(!stations.includes(dest))return go(stop,dest)
+    const metres=between(stop,dest)
+    ui.choose('Pilet · '+stop.label+' → '+dest.label,'Elroni pilet sõltub kaugusest (umbes '+Math.round(metres/1000)+' km). Sul on €'+stats.money+'.',
+      classes.map(([cls,name])=>{const price=fare(metres,cls);return [name+' · €'+price,()=>{
+        if(!ready(stop))return
+        if(stats.money<price)return toast('Piletiks ei jätku raha')
+        stats.money-=price;go(stop,dest,name+' · €'+price+(cls===1?' · istud laua taga':' · seisad vagunis'))
+      },stats.money<price]}))
   })
+}
+const ready=stop=>!(down()||G.rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)
+function go(stop,dest,ticket=''){
+  if(!ready(stop))return
+  const {x,z,a}=arrival(dest,net.id)
+  w.warp(x,z,a)
+  town.update(p.x,p.z,net.now()/1000)
+  p.y=floor(p.x,p.z)+.13
+  G.grounded=true;G.wall=null;G.air=0;G.push=null;G.action=null
+  retire()
+  releasePatrol()
+  net.update()
+  toast(stop.label+' → '+dest.label+(ticket?' · '+ticket:''))
 }
 export function pickup(){
   if(w.game||p.ride||p.seat)return

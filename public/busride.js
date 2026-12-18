@@ -5,6 +5,8 @@ import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride
 import {distance as lineDistance} from './city.js'
 import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,distance,floor} from './game.js'
 import {ticket,check,checkedIn,inspect,inspectors} from './mupo-rules.js'
+import {fare,classes,conductors} from './train-fare-rules.js'
+import {isTrain} from './trainride-rules.js'
 import {trip,start,running,point,departuresAt,headway} from './transit.js'
 import * as transit from './transit.js'
 import {toast} from './hud.js'
@@ -36,9 +38,21 @@ export function board(v){
   }
   G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null;v.checked=v.next
   // B868: a city line asks for a ticket at the door; riding without one is a gamble with the inspectors.
-  G.ticket=!!v.r.fare
+  G.ticket=!!v.r.fare;G.trainClass=0
   if(v.r.fare)return choose(v)
   releaseMouse()
+  // B1502: a train ticket by the distance to the end of the line, 2nd or 1st class (train-fare-rules.js).
+  if(isTrain(v.kind)){
+    const metres=Math.max(0,v.r.length-(v.r.stops[v.next-1]??0))
+    return ui.choose('Pilet · Vikerrong '+v.r.ref+' → '+v.r.to,'Elroni pilet liini lõpuni. 1. klassis istud laua taga, 2. klassis on rong täis. Kontrolörid käivad vahel peal.',[
+      ...classes.map(([cls,name])=>{const price=fare(metres,cls);return [name+' · €'+price,()=>{
+        if(G.passenger!==v)return
+        if(stats.money<price){toast('Piletiks ei jätku raha');return choose(v)}
+        stats.money-=price;G.ticket=true;G.trainClass=cls;toast('Pilet ostetud · '+name+' · €'+price);choose(v)
+      },stats.money<price]}),
+      ['Sõida piletita',()=>{if(G.passenger===v){G.ticket=false;G.trainClass=2;choose(v)}}],
+    ])
+  }
   ui.choose('Pilet · '+v.k.name+' '+v.r.ref,'Ühe sõidu pilet maksab €'+ticket+'. Kontrolörid käivad vahel peal.',[
     ['Osta pilet · €'+ticket,()=>{if(G.passenger!==v)return;if(stats.money<ticket){toast('Piletiks ei jätku raha');return choose(v)}stats.money-=ticket;G.ticket=true;toast('Pilet ostetud · €'+ticket);choose(v)}],
     ['Sõida piletita',()=>{if(G.passenger===v){G.ticket=false;choose(v)}}],
@@ -48,7 +62,7 @@ export function board(v){
 // once, after it the ride counts as paid. Peaceful mode is never checked.
 function control(v,chance){
   if(p.chill||G.ticket==null||Math.random()>=chance)return
-  const r=inspect(G.ticket,stats.money,inspectors(p.x,p.z))
+  const r=inspect(G.ticket,stats.money,isTrain(v.kind)?conductors:inspectors(p.x,p.z))
   if(r.fine){stats.money-=r.fine;net.update()}
   G.ticket=true;toast(r.text)
 }
