@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {own,lampLevel,windowsLit,townGlow,rise,dusk,dawn} from '../public/night-rules.js'
+import {own,lampLevel,windowsLit,townGlow,rise,dusk,dawn,facadeRows,windowSeed,windowLit,SHOP,DARK} from '../public/night-rules.js'
+import {STRIP} from '../public/housing-rules.js'
+const STRIPS=27 // facades.js STRIPS
 import {daylightAt} from '../public/clock.js'
 
 const seeds=Array.from({length:60},(_,i)=>own(i*17.3,i*-5.1))
@@ -19,8 +21,43 @@ test('a lamp flickers, warms up and stays on',()=>{
 })
 test('windows: most in the evening, few in the small hours, none by day, and no jumps',()=>{
   const h=m=>windowsLit(m)
-  assert.deepEqual(h(720),{home:0,shop:0});assert.ok(h(1290).home>.5&&h(180).home<.1&&h(390).home>h(180).home&&h(1260).shop>.9)
-  let was=h(0);for(let m=1;m<=1440;m++){const now=h(m);for(const k of ['home','shop'])assert.ok(Math.abs(now[k]-was[k])<.03,k+m);was=now}
+  assert.deepEqual(h(720),{home:0,shop:0,office:0});assert.ok(h(1290).home>.5&&h(180).home<.1&&h(300).home>h(180).home&&h(1260).shop>.7)
+  let was=h(0);for(let m=1;m<=1440;m++){const now=h(m);for(const k of ['home','shop','office'])assert.ok(Math.abs(now[k]-was[k])<.03,k+m);was=now}
+})
+// B1540
+test('windows come on with the dusk, not before: none in daylight, a few as it dims, most once it is dark',()=>{
+  for(let m=360;m<=1200;m+=10)for(const v of Object.values(windowsLit(m)))assert.equal(v,0,String(m))
+  const dusk=[1215,1230,1245,1260,1290].map(m=>windowsLit(m).home)
+  for(let i=1;i<dusk.length;i++)assert.ok(dusk[i]>dusk[i-1],dusk.join())
+  assert.ok(dusk[0]<.1&&dusk.at(-1)>.5,dusk.join())
+  assert.ok(windowsLit(300).home>0&&windowsLit(300).home<.15,'some get up before the dawn')
+})
+test('offices are lit in the evening and dark in the small hours; homes stay fuller at night',()=>{
+  const s=m=>windowsLit(m)
+  assert.ok(s(1260).office>.4,'evening '+s(1260).office)
+  assert.ok(s(1260).office>s(1320).office&&s(1320).office>s(1380).office&&s(1380).office>s(180).office)
+  for(const m of [0,60,120,180,240])assert.ok(s(m).office<=.04&&s(m).office<s(m).home,String(m))
+  assert.ok(s(1320).home>.5&&s(180).home<.1&&s(180).home>0,'more in the evening, fewer late at night')
+  assert.ok(s(1320).shop>s(180).shop&&s(180).shop>0,'some shop windows burn all night')
+})
+test('each row of the facade atlas says what lights it; walls without windows stay dark',()=>{
+  const rows=facadeRows(STRIPS)
+  assert.equal(rows.length,STRIPS)
+  for(const r of rows)assert.ok(r.length===4&&r.slice(0,3).every(v=>v>=0&&v<=1.2)&&Number.isInteger(r[3])&&r[3]>=1,String(r))
+  assert.deepEqual(rows[6],SHOP);assert.deepEqual(rows[7],DARK);assert.deepEqual(rows[STRIP.balcony],DARK)
+  assert.ok(rows[4][2]===1&&rows[4][0]===0&&rows[4][3]===2,'office towers: office lights, two windows a bay')
+  assert.ok(rows[STRIP.panel9][0]>rows[STRIP.battens][0],'a panel block is fuller than a villa')
+  assert.equal(rows[STRIP.curtain][3],4)
+})
+test('a window is lit or dark the same every time; the lit share follows the share asked for',()=>{
+  for(const [c,r] of [[0,1],[3,77],[19,900],[-7,5]]){assert.equal(windowSeed(c,r),windowSeed(c,r));const v=windowSeed(c,r);assert.ok(v>=0&&v<1)}
+  assert.equal(windowLit(2,0,1),false,'roofs and awnings (room 0) never')
+  const count=share=>{let n=0;for(let r=1;r<=900;r++)for(let c=0;c<12;c++)n+=windowLit(c,r,share);return n/(900*12)}
+  for(const share of [.05,.2,.55])assert.ok(Math.abs(count(share)-share)<.03,share+' '+count(share))
+  // Raising the share only adds windows: none goes dark as more come on, so the evening fills in one by one.
+  for(let r=1;r<200;r++)for(let c=0;c<8;c++)if(windowLit(c,r,.2))assert.ok(windowLit(c,r,.4))
+  // Neighbours differ: not a whole storey or column at once.
+  const row=Array.from({length:16},(_,c)=>windowLit(c,321,.5));assert.ok(row.some(Boolean)&&!row.every(Boolean))
 })
 test('the sky glows all round inside a town and towards it from the country',()=>{
   const list=[['A',0,0,9000,1]]

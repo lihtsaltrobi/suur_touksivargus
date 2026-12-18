@@ -4,7 +4,7 @@ import {T} from './art.js'
 import {snowy} from './winter.js'
 import {within} from './roadway.js'
 import {maskFor,glowing} from './lit-windows.js'
-import {own} from './night-rules.js'
+import {own,HOME,SHOP} from './night-rules.js'
 import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires,toomas,toomasAt,toomasTurn} from './oldtown-rules.js'
 import {wind} from './grove.js'
 
@@ -95,7 +95,7 @@ function toomasVane(root,x,y,z){
   g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(g)
   figure.onBeforeRender=()=>{g.rotation.y=toomasTurn(wind.time.value,wind.power.value)}
 }
-const walled=([map,panes])=>glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,rows,row.shop)
+const walled=([map,panes])=>glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))
 const build=()=>materials??=[
   walled(wallAtlas()),
   snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),

@@ -81,8 +81,8 @@ function glow(night){
 onFrame(504,()=>{
   if(!sky)return
   const city=!w.game&&p.room==='city',night=city?1-daylightAt(G.minutes):0
-  const share=city?windowsLit(G.minutes):{home:0,shop:0}
-  windows.home.value=share.home;windows.shop.value=share.shop
+  const share=city?windowsLit(G.minutes):{home:0,shop:0,office:0}
+  windows.home.value=share.home;windows.shop.value=share.shop;windows.office.value=share.office
   if(city)street(G.minutes);else{count=lit=0;under.level=0}
   heads.count=count;grounds.count=lit
   for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}

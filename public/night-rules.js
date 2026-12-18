@@ -1,6 +1,8 @@
 // B1223, B1224, B1269: when the street lamps and the windows light up and how the towns glow in the night
 // sky. Pure rules for night.js and lit-windows.js, so node tests can check them. Minutes are the city clock;
 // one of them lasts 2.5 real seconds.
+import {daylightAt} from './clock.js'
+import {STRIP} from './housing-rules.js'
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 // A number 0..1 that belongs to a place and is the same for every player.
 export const own=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v)}
@@ -15,10 +17,36 @@ export function lampLevel(minutes,seed){
 }
 // The share of windows with a light on: people come home, go to bed and get up. Between two moments it
 // changes evenly, so the windows go on and off one by one.
-const home=[[0,.2],[60,.11],[120,.06],[270,.06],[330,.24],[390,.36],[480,0],[1170,0],[1230,.3],[1290,.6],[1350,.55],[1410,.34],[1440,.2]]
-const shop=[[0,.35],[300,.35],[375,.9],[480,0],[1170,0],[1220,.92],[1320,.92],[1380,.35],[1440,.35]]
+// B1540: homes, shop windows and offices each keep their own day; offices are busy into the evening and dark in the
+// small hours. A light is only switched on when it gets dark (clock.js daylightAt): the windows come on with the street
+// lamps in the dusk and go off in the dawn.
+const home=[[0,.22],[60,.13],[120,.07],[240,.05],[300,.1],[360,.3],[420,.35],[480,.2],[540,.1],[1020,.25],[1140,.5],[1260,.6],[1320,.55],[1380,.42],[1440,.22]]
+const shop=[[0,.3],[360,.3],[420,.9],[1260,.9],[1320,.6],[1380,.35],[1440,.3]]
+const office=[[0,.03],[300,.03],[390,.3],[480,.55],[1020,.75],[1140,.7],[1230,.6],[1290,.4],[1350,.18],[1410,.06],[1440,.03]]
 const along=(list,m)=>{const i=list.findIndex(([t])=>t>m),[t,a]=list[i-1],[u,b]=list[i];return a+(b-a)*(m-t)/(u-t)}
-export const windowsLit=minutes=>{const m=(minutes%1440+1440)%1440;return {home:along(home,m),shop:along(shop,m)}}
+export const dimness=day=>smooth((1-day)/.7)
+export const windowsLit=(minutes,day=daylightAt(((minutes%1440)+1440)%1440))=>{
+  const m=(minutes%1440+1440)%1440,d=dimness(day),r=v=>+(v*d).toFixed(4)
+  return {home:r(along(home,m)),shop:r(along(shop,m)),office:r(along(office,m))}
+}
+// B1540: what lights the windows of each row (strip) of a wall atlas: [home, shop, office, windows a bay]. The first
+// three weigh the shares above (a panel block is a little fuller than a villa, a church only lit in the evening), the
+// last says how many windows side by side a bay of 128 px holds, so each of them is lit on its own.
+export const HOME=[1,0,0,1],SHOP=[0,1,0,1],DARK=[0,0,0,1]
+const facadeRow={4:[0,0,1,2],5:[1.1,0,0,1],13:[1.1,0,0,1],6:SHOP,7:DARK,8:[.9,0,0,1],9:[.9,0,0,1],12:[0,0,.6,1],14:DARK,15:DARK,16:[0,0,.35,1],
+  [STRIP.brick5]:[1.1,0,0,1],[STRIP.panel9]:[1.15,0,0,1],[STRIP.balcony]:DARK,[STRIP.stoneGround]:[.9,0,0,1],[STRIP.stair]:[.6,.3,0,1],
+  [STRIP.battens]:[.85,0,0,1],[STRIP.curtain]:[.4,0,.6,4]}
+export const facadeRows=strips=>Array.from({length:strips},(_,k)=>facadeRow[k]||HOME)
+// A number 0..1 for a window: col its place along the wall, room the number its storey of that wall carries. The
+// same integer hash runs in the shader (lit-windows.js), so a window is lit or dark the same way in every game and
+// after every rebuild of its tile.
+export function windowSeed(col,room){
+  let h=(Math.imul(col|0,0x9e3779b1)^Math.imul(room|0,0x85ebca77))>>>0
+  h=(h^h>>>15)>>>0;h=Math.imul(h,0x2c1b3c6d)>>>0;h=(h^h>>>12)>>>0;h=Math.imul(h,0x297a2d39)>>>0;h=(h^h>>>15)>>>0
+  return (h>>>8)/16777216
+}
+// Whether a window is lit when share of its kind are: some storeys are fuller than others.
+export const windowLit=(col,room,share)=>room>0&&windowSeed(col,room)<share*(.65+.7*windowSeed(-7,room))
 
 // Towns whose lights show in the night sky: [name, x, z, radius in metres, brightness].
 export const reach=90000

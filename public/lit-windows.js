@@ -3,7 +3,7 @@
 // By day this costs one comparison per pixel. night.js sets the shares.
 import {T} from './art.js'
 
-export const windows={home:{value:0},shop:{value:0}}
+export const windows={home:{value:0},shop:{value:0},office:{value:0}}
 // B1529: doorways cut into the house walls where a room stands behind them (interiors.js, interior-rules.js cutOf).
 // Up to four; with none (the usual case far from any room) the walls pay one comparison per pixel.
 export const CUTS=4
@@ -28,30 +28,50 @@ export function maskFor(canvas){
   }
 }
 // Walls carry a whole number above 0 in the room attribute, roofs and awnings 0.
-export function glowing(material,mask,rows,shopRow){
-  const before=material.onBeforeCompile,key=material.customProgramCacheKey()
+// B1540: rows lists for each row (strip) of the texture what lights its windows (night-rules.js facadeRows):
+// the weights of the home, shop and office shares and how many windows a bay holds. Each window draws its number
+// from the same integer hash as night-rules.js windowSeed. Its light also shines through the fog, so a far
+// tower is a pattern of lit windows and not a dark block.
+const f=v=>(+v).toFixed(3)
+export function glowing(material,mask,rows){
+  const before=material.onBeforeCompile,key=material.customProgramCacheKey(),n=rows.length
+  const table=`const vec4 uWindowRows[${n}]=vec4[${n}](${rows.map(r=>`vec4(${f(r[0])},${f(r[1])},${f(r[2])},${f(r[3]??1)})`).join(',')});`
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b})
+    Object.assign(s.uniforms,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b})
     s.vertexShader='attribute float room;varying float vRoom;varying vec3 vCut;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvRoom=room;\n#ifdef USE_INSTANCING\nvCut=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvCut=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif')
-    s.fragmentShader=`uniform sampler2D uPanes;uniform float uHome;uniform float uShop;varying float vRoom;
+    s.fragmentShader=`uniform sampler2D uPanes;uniform float uHome;uniform float uShop;uniform float uOffice;varying float vRoom;
+      ${table}
+      float windowSeed(float col,float room){
+        uint h=(uint(int(col))*0x9e3779b1u)^(uint(int(room))*0x85ebca77u);
+        h^=h>>15u;h*=0x2c1b3c6du;h^=h>>12u;h*=0x297a2d39u;h^=h>>15u;
+        return float(h>>8u)/16777216.;
+      }
       uniform int uCutN;uniform vec4 uCutA[${CUTS}];uniform vec4 uCutB[${CUTS}];varying vec3 vCut;\n`+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
       for(int i=0;i<${CUTS};i++){
         if(i>=uCutN)break;
         vec4 a=uCutA[i],b=uCutB[i];vec2 d=vCut.xz-a.xy;
         if(abs(dot(d,a.zw))<b.x&&abs(dot(d,vec2(-a.w,a.z)))<b.w&&vCut.y>b.y&&vCut.y<b.z)discard;
       }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      if(uShop+uHome>0.){
+      vec3 windowGlow=vec3(0.);
+      if(uShop+uHome+uOffice>0.){
         float pane=texture2D(uPanes,vMapUv).r,room=floor(vRoom+.5);
-        float own=fract(sin(dot(vec2(floor(vMapUv.x*4.),room),vec2(12.9898,78.233)))*43758.5453),tone=fract(own*57.31);
-        float row=floor((1.-vMapUv.y)*${rows}.),share=row==${shopRow}.?uShop:uHome;
-        // Most rooms are warm, some have a white lamp and a few only a television.
-        vec3 light=tone>.93?vec3(.3,.46,.8):tone>.75?vec3(.95,.88,.74):mix(vec3(.95,.52,.2),vec3(1.,.72,.38),tone);
-        // The painted reflections stay faintly visible, so a window near by is not a blank sheet.
+        vec4 kind=uWindowRows[clamp(int((1.-vMapUv.y)*${n}.),0,${n-1})];
+        float col=floor(vMapUv.x*4.*kind.w),share=dot(kind.xyz,vec3(uHome,uShop,uOffice))*(.65+.7*windowSeed(-7.,room));
+        float own=windowSeed(col,room),tone=windowSeed(col+7919.,room);
+        // Most rooms are warm, some have a white lamp and a few only a television; offices are a warm white.
+        vec3 light=kind.z>kind.x+kind.y?mix(vec3(1.,.9,.72),vec3(1.,.76,.44),tone):
+          tone>.94?vec3(.3,.46,.8):tone>.8?vec3(.95,.88,.74):mix(vec3(1.,.5,.16),vec3(1.,.7,.34),tone/.8);
+        // The painted reflections stay faintly visible, so a window near by is not a blank sheet. Kept below the
+        // tone mapping's roll-off (light-rules.js), so the warm ones stay orange and do not bleach to white.
         float shade=.34+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11));
-        totalEmissiveRadiance+=light*(pane*min(shade,1.)*step(.5,room)*step(own,share)*(.6+.4*fract(tone*31.7)));
-      }`)
+        windowGlow=light*(pane*min(shade,1.)*step(.5,room)*step(own,share)*(.5+.35*fract(tone*31.7)));
+        totalEmissiveRadiance+=windowGlow;
+      }`).replace('#include <fog_fragment>',`#include <fog_fragment>
+      #ifdef USE_FOG
+      gl_FragColor.rgb+=windowGlow*fogFactor*.8;
+      #endif`)
   }
-  material.customProgramCacheKey=()=>'b1224'+rows+key
+  material.customProgramCacheKey=()=>'b1540'+table+key
   return material
 }

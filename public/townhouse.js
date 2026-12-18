@@ -6,7 +6,7 @@
 import {T,group,box,cyl,orb,spire} from './art.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
-import {own} from './night-rules.js'
+import {own,HOME,SHOP} from './night-rules.js'
 import {distance} from './landmark-rules.js'
 import {roofRise,inset,columnsOf} from './townhouse-rules.js'
 import {frontage} from './addresses.js'
@@ -92,7 +92,7 @@ function wallMaterial(look,kind,height){
       pane(g,light,x0+(bay-ww*px)/2,y,ww*px,wh*px,look,false)
     }
     const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-    return glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),light.texture(),1,-1)
+    return glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),light.texture(),[glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME])
   })
 }
 const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return kind?snowy(m,kind):m})

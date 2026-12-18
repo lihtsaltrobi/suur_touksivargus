@@ -2,13 +2,14 @@ import {edge as wallEdge,registerWalls} from './occlusion.js'
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
-import {own} from './night-rules.js'
+import {own,facadeRows} from './night-rules.js'
 import {STRIP} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
+const homeKinds=new Set(['apartments','residential','dormitory','house','detached'])
 export const STRIPS=28 // B1444: 17-27 are the housing types' walls (housing-rules.js STRIP); B1609: 27 the farm building's
 export function architecture(line,h,address){
   const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
@@ -17,7 +18,8 @@ export function architecture(line,h,address){
   let style=[0,1,2,3,5,8,9,10,11][seed%9]
   if(churchKinds.has(kind))return {style:16,shop:false,roof:7,pitched:true,church:true}
   if(kind==='industrial'||kind==='warehouse'||kind==='garage')style=12
-  else if(kind==='office'||material==='glass'||h>30)style=4
+  // B1540: a high block of flats keeps the look (and the evening lights) of a home, not an office's.
+  else if(kind==='office'||material==='glass'||h>30&&!homeKinds.has(kind))style=4
   else if(material==='wood')style=8+seed%2
   else if(material==='brick')style=0
   else if(oldTown)style=10+seed%2
@@ -119,7 +121,8 @@ function streetAtlas(){
         rect('#cfc6b0',x-24,112,48,5)
       }
     }
-    if(strip!==7&&strip<14)for(let i=0;i<4;i++){
+    if(strip===4)officeStrip(rect,light,ctx)
+    if(strip!==7&&strip!==4&&strip<14)for(let i=0;i<4;i++){
       const x=i*128,w=[64,54,76,45,115,84,104,0,51,59,38,47,94,83][strip]
       const shop=strip===6,y=shop?22:strip===12?30:strip===4?9:25,h=shop?90:strip===12?32:strip===4?107:strip>=10?81:69
       const left=x+64-w/2
@@ -163,7 +166,27 @@ function streetAtlas(){
   }
   const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),STRIPS,6) // B891: snow on roofs
+  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),facadeRows(STRIPS)) // B891: snow on roofs
+}
+// B1540: the office and high-rise wall (strip 4): two windows a bay between light piers and a dark spandrel panel
+// at each floor slab, so a tower reads as rows and columns of windows from afar. Some have their blinds half down.
+function officeStrip(rect,light,g){
+  rect('#c3cfda',0,0,512,128)
+  for(let i=0;i<4;i++){
+    const x=i*128
+    rect('#34465c',x,94,128,34);rect('#ffffff2a',x,94,128,2);rect('#00000030',x,126,128,2)
+    rect('#00000024',x,0,4,94);rect('#ffffff30',x+124,0,4,94)
+    for(let k=0;k<2;k++){
+      const wx=x+11+k*57,wy=9,ww=49,wh=79
+      rect('#26303c',wx-3,wy-3,ww+6,wh+6)
+      const grad=g.createLinearGradient(wx,wy,wx+ww*.5,wy+wh);grad.addColorStop(0,'#9fc4e0');grad.addColorStop(.45,'#3f6b94');grad.addColorStop(1,'#23466b')
+      rect(grad,wx,wy,ww,wh)
+      g.fillStyle='#ffffff1c';g.beginPath();g.moveTo(wx+ww*.55,wy);g.lineTo(wx+ww,wy);g.lineTo(wx+ww*.2,wy+wh);g.lineTo(wx,wy+wh);g.lineTo(wx,wy+wh*.7);g.fill()
+      if((i*2+k)%5===1)rect('#c8cdcf',wx,wy,ww,24+(i*7%3)*9)
+      rect('#26303c',wx,wy+wh*.62,ww,3)
+      light.pane(wx,wy,ww,wh,[[wx,wy+wh*.62,ww,3]])
+    }
+  }
 }
 // B1444: one storey of a housing type's wall, four bays of 128 px (3.3 m each), drawn pale where facades.js tints it.
 function housingStrip(strip,rect,light,g){
@@ -189,6 +212,9 @@ function housingStrip(strip,rect,light,g){
     if(strip===STRIP.panel9){
       // Large panels: a seam at every bay and at the floor, one window a panel, the panels a shade apart.
       rect(i%2?'#00000009':'#ffffff10',x,0,128,128)
+      // B1540: the panel under the windows a shade darker and the reveal's shadow, so the rows read from afar.
+      rect('#00000012',x,98,128,26);rect('#ffffff22',x,98,128,2)
+      rect('#00000038',x+24,27,80,4);rect('#00000026',x+24,31,4,62)
       rect('#5b5f6455',x,0,3,128);rect('#5b5f6455',0,124,512,4)
       pane(x+30,34,68,56,'#f2f1ee',[[x+62,34,4,56],[x+30,54,32,3]])
       sill(x+30,94,68,'#b8bab9')
