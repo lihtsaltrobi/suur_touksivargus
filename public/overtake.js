@@ -2,7 +2,7 @@
 // streets (laneIndex: a grid of its car streets and the no-change zones round its junctions and stop lines) and asks
 // steer() every frame where a car is in its lane change; the car blinks small amber lamps on the side it goes. Nothing
 // is made per frame: the lamps once per car, the first time it blinks. `overtakes` counts for the tests.
-import {mover,decide,frame,reset,moving,lanesAt,edgeAt,laneGrid,zonesOf,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
+import {mover,decide,frame,reset,moving,sideBlocked,lanesAt,edgeAt,laneGrid,zonesOf,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
 import {T} from './art.js'
 import {hulls} from './thing-rules.js'
 import {town,net,testApi} from './game.js'
@@ -29,6 +29,7 @@ const world={obstacles:null,get zones(){return here()?.zones||null},road(){
   const fx=-Math.sin(cur.a),fz=-Math.cos(cur.a),e=edgeAt(t.laneGrid,cur.x,cur.z,fx,fz)
   return e?lanesAt(e,cur.x,cur.z,fx,fz,roadOut):null
 }}
+const guard=d=>sideBlocked(world.obstacles,cur,d)
 const look=(p,a,half,v,v0,gap,lead,obstacles)=>{
   cur.x=p.x;cur.y=p.y;cur.z=p.z;cur.a=a;cur.half=half;cur.v=v;cur.v0=v0;cur.gap=gap;cur.lead=lead
   world.obstacles=obstacles;looked=false
@@ -41,7 +42,7 @@ export function steer(car,time,dt,p,a,half,gap,lead,obstacles,v0){
   const m=car.mv,c0=m.changes,p0=m.passes,b0=m.backs,a0=m.aborts,n0=m.cancels
   look(p,a,half,car.speed||0,v0,gap,lead,obstacles)
   decide(m,time,dt,cur,world)
-  frame(m,time,car.speed||0)
+  frame(m,time,car.speed||0,guard)
   if(m.changes!==c0||m.passes!==p0||m.backs!==b0||m.aborts!==a0||m.cancels!==n0){
     overtakes.changes+=m.changes-c0;overtakes.passes+=m.passes-p0;overtakes.backs+=m.backs-b0;overtakes.aborts+=m.aborts-a0;overtakes.cancels+=m.cancels-n0
   }

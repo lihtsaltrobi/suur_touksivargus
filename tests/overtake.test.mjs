@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {temper,HOT,slowLead,gapOk,needFront,needBack,worth,lateral,lateralRate,yawOf,YAW,blink,inZone,zonesOf,BEFORE,
-  passNeed,BOOST,lanesAt,laneGrid,edgeAt,scanLane,mover,decide,frame,reset,moving,mayRound} from '../public/overtake-rules.js'
+  passNeed,BOOST,lanesAt,laneGrid,edgeAt,scanLane,mover,decide,frame,reset,moving,mayRound,sideBlocked} from '../public/overtake-rules.js'
 import {follow,react} from '../public/jams-rules.js'
 import {clearance,ahead} from '../public/spacing.js'
 import {network} from '../public/traffic.js'
@@ -162,7 +162,7 @@ function simulate({edge,zones=[],spawnEast,spawnWest=()=>false,slow=[],seconds=2
       if(c.mv.sig&&!on)c.signalledSince??=time
       if(on&&!c.wasMoving){stats.moves++;if(c.signalledSince!=null&&time-c.signalledSince>=.25)stats.signalled++;c.signalledSince=null}
       c.wasMoving=on
-      frame(c.mv,time,c.v)
+      frame(c.mv,time,c.v,d=>sideBlocked(obstacles,{x:c.x,y:0,z:c.z,a:c.a,half:c.half},d))
       if(on)for(const q of zones)if(!q.line&&Math.abs(c.x-q.x)<q.r)stats.movingIn.push(c.x)
     }
     for(const c of cars){c.x+=c.dir*c.v*dt;pos(c);c.a=(c.dir>0?-Math.PI/2:Math.PI/2)}

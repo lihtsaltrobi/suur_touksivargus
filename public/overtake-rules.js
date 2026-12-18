@@ -207,16 +207,19 @@ function cancel(m){
   if(m.kind!=='pass')m.boost=1
   return false
 }
-// Where the car is in its move at time now (s, the shared clock), its speed v: sets shift and yaw.
-export function frame(m,now,v){
+// Where the car is in its move at time now (s, the shared clock), its speed v: sets shift and yaw. The move runs by
+// the shared clock, so every player sees it at the same place; only while blocked(d) says that moving d m over would
+// run into something beside it does it wait (and its move later by as much).
+export function frame(m,now,v,blocked){
   const dt=m.last<0?0:clamp(now-m.last,0,.25)
   m.last=now
   if(!m.sig||!m.checked){m.yaw=0;return m.shift}
-  const rate=v<1?.4+.6*Math.max(0,v):1
-  m.u=Math.min(1,m.u+dt*rate/m.dur)
-  m.shift=lateral(m.from,m.to,m.u);m.yaw=yawOf(lateralRate(m.from,m.to,m.u,m.dur/rate),v)
+  m.u=clamp((now-m.start)/m.dur)
+  const next=lateral(m.from,m.to,m.u)
+  if(m.u<1&&blocked&&blocked(next-m.shift)){m.start+=dt;m.yaw=0;return m.shift}
+  m.shift=next;m.yaw=yawOf(lateralRate(m.from,m.to,m.u,m.dur),v)
   if(m.u<1)return m.shift
-  m.shift=m.to;m.yaw=0;m.sig=0;m.settled=now
+  m.shift=m.to;m.yaw=0;m.sig=0;m.settled=m.start+m.dur
   if(m.kind==='back'){m.kind='';m.shift=0;m.boost=1}
   return m.shift
 }
@@ -227,16 +230,35 @@ export function reset(m){m.shift=m.from=m.to=m.u=0;m.sig=0;m.kind=m.was='';m.slo
 // c: {x, y, z, a, half, v, v0, gap, lead} the car now, its free gap and what is ahead (spacing.js clearance, ahead.p).
 // w: {obstacles, zones, road()} with road() the lanes where the car is (lanesAt) or null. Returns true when it started
 // to blink for a move.
+// Decisions are taken at the car's half seconds of the shared clock (slot), timed from them, and whether it is held up
+// is counted in those half seconds, so no player's frame rate changes a choice.
 export function decide(m,now,dt,c,w){
-  const held=slowLead(c.lead,c.gap,c.v0)
-  m.slowFor=held?m.slowFor+dt:Math.max(0,m.slowFor-2*dt)
   if(m.sig&&!m.checked&&now>=m.start)return check(m,now,c,w)
   const slot=Math.floor(now*2+m.phase)
   if(slot===m.slot)return false
+  const at=(slot-m.phase)/2,held=slowLead(c.lead,c.gap,c.v0)
+  m.slowFor=held&&m.slot===slot-1?m.slowFor+.5:held?.5:0
   m.slot=slot
   if(m.sig&&m.kind!=='pass')return false
-  if(m.kind==='')return held&&m.slowFor>=m.t.wait?away(m,now,c,w):false
-  return back(m,now,c,w)
+  if(m.kind==='')return held&&m.slowFor>=m.t.wait?away(m,at,c,w):false
+  return back(m,at,c,w)
+}
+// Whether moving d m to the right now would put the car (me: {x, z, a, half}, 1 m each side of its middle) into
+// something beside it that it does not already touch: a vehicle 2 m wide, a person, within their lengths.
+export function sideBlocked(obstacles,me,d){
+  const fx=-Math.sin(me.a),fz=-Math.cos(me.a),lo=Math.min(0,d)-1.15,hi=Math.max(0,d)+1.15
+  for(let i=0;i<obstacles.length;i++){
+    const p=obstacles[i]
+    if(p.stop!==undefined)continue
+    const dx=p.x-me.x,dz=p.z-me.z
+    if(dx>12||dx<-12||dz>12||dz<-12||dx*dx+dz*dz<.01||Math.abs((p.y??me.y)-(me.y??0))>1.65)continue
+    const along=dx*fx+dz*fz
+    if(Math.abs(along)>=me.half+(p.half??(p.ride?2.4:.4))+.3)continue
+    const right=dz*fx-dx*fz,w=p.ride?1:.3
+    if(right+w>-1&&right-w<1)continue // already alongside it: no help in stopping
+    if(right+w>lo&&right-w<hi)return true
+  }
+  return false
 }
 const why=(m,s)=>{m.why=s;return false}
 // The opposing lane off m to the right clear for an overtake past lead.
