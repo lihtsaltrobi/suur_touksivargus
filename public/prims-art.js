@@ -90,15 +90,16 @@ export function tree(g,x,y,z,s=1){
 export const colors=[yellow,0xff5469,0x13d09e,0x4988ff]
 // Each ring gives height, width, depth and optional forward offset in metres.
 // Cache the silhouettes. Animated joints keep their own transforms.
+// B1507: side -1 or 1 gives only that half (x<0 or x>0), closed by a flat wall at x=0, from n points per ring.
 const shapes=new Map()
-export function form(parent,color,rings,n=8){
-  const car=n<0,key=JSON.stringify([rings,n]);n=Math.abs(n)
+export function form(parent,color,rings,n=8,side=0){
+  const car=n<0,key=JSON.stringify([rings,n,side]);n=Math.abs(n)
   if(!shapes.has(key)){
     const vertices=[],faces=[]
     for(const [y,w,d,z=0] of rings){
       const base=vertices.length/3
       for(let i=0;i<n;i++){
-        const a=(i+.5)*Math.PI*2/n
+        const a=side?(side<0?Math.PI:0)+i*Math.PI/(n-1):(i+.5)*Math.PI*2/n
         const corner=t=>car?Math.sign(t)*(Math.abs(t)>.7?1:.87):t
         vertices.push(w*.5*corner(Math.sin(a)),y,z+d*.5*corner(Math.cos(a)))
         const j=base+i,k=base+(i+1)%n

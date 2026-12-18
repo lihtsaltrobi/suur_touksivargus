@@ -12,11 +12,11 @@ export function figure(g,look,profile){const o=person(g,look,profile);o.userData
 export function pedestrian(g,look,profile={},single=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
   const actor=person(g,look,profile)
-  const {body,arms,forearms,legs,shins}=actor.userData.joints,{eyes}=actor.userData
-  body.remove(...arms,eyes.lids);eyes.look=null // the pupils are baked into the head
+  const {body,arms,forearms,legs,shins,flaps}=actor.userData.joints,{eyes}=actor.userData
+  body.remove(...arms,...flaps,eyes.lids);eyes.look=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
   arms.forEach((arm,i)=>arm.remove(forearms[i]))
-  const parts=[body,...arms,...legs,...shins,...forearms],key='walker'+look+JSON.stringify(profile)
+  const parts=[body,...arms,...legs,...shins,...forearms,...flaps],key='walker'+look+JSON.stringify(profile)
   if(single){
     // B1351: one draw for a street walker. Keep the existing joint hierarchy
     // and blinking eyelids. Only the geometry is shared between walkers.
@@ -29,7 +29,7 @@ export function pedestrian(g,look,profile={},single=false){
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,hipHeight,0),2.4)
     actor.add(mesh)
   }else parts.forEach((part,i)=>bake(part,key+'-'+i))
-  body.add(...arms,eyes.lids)
+  body.add(...arms,...flaps,eyes.lids)
   legs.forEach((leg,i)=>leg.add(shins[i]))
   arms.forEach((arm,i)=>arm.add(forearms[i]))
   return actor
@@ -95,6 +95,28 @@ function dressSkirt(actor,[left,right],shins,color){
     T.Group.prototype.updateMatrix.call(this)
   }
 }
+// B1507: the long coat below the waist is two halves, one over each leg, hinged at the hips inside the body. Each
+// swings part of the way with its own thigh (all the way once the thigh comes up to sitting) and grows deeper as the
+// leg moves inside it, so the coat parts in front and behind over a stride instead of the legs going through it.
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t),turn=new T.Quaternion(),down=new T.Vector3()
+function coatFlaps(body,legs,shins,color,[y0,w0,d0]){
+  return legs.map((leg,i)=>{
+    const side=i?1:-1,flap=group(body,0,hipHeight,0)
+    form(flap,color,[[-.55,.72,.56],[-.31,.72,.54],[-.18,.69,.5],[y0-hipHeight,w0,d0],[.04,w0*.9,d0*.9]],6,side)
+    flap.updateMatrix=function(){
+      // Where the thigh points, in the body: forward (pitch) and out to its own side (spread).
+      down.set(0,-1,0).applyQuaternion(turn.copy(body.quaternion).invert().multiply(leg.quaternion))
+      const pitch=Math.atan2(-down.z,-down.y),spread=Math.max(0,Math.asin(Math.min(1,side*down.x))-.07)
+      const seat=smooth((Math.abs(pitch)-.6)/.8),swing=pitch*(.7+.3*seat),kick=smooth((-shins[i].rotation.x-.7)/.6)*(1-seat)
+      this.rotation.set(swing,0,side*.8*spread)
+      // Room for the thigh where it swings further than the coat; the hem rises over a calf folded back. Over the
+      // lap the coat is narrower and flatter, so it stays off the seat, and ends at the knee.
+      this.scale.set(1-.12*seat,1-.15*kick-.2*seat,(1+Math.abs(pitch-swing)*1.4)*(1-.4*seat))
+      T.Group.prototype.updateMatrix.call(this)
+    }
+    return flap
+  })
+}
 export function person(g,look=0,profile={}){
   const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
@@ -112,12 +134,12 @@ export function person(g,look=0,profile={}){
   const topColor=paint(tc),low=kit?kit[2]:paint(bc),shoe=paint(sc)
   const hoodie=top===0,dress=top===8,suit=top===10,skirt=bottom>2,shorts=bottom===2,trousers=bottom<2||suit
   const thigh=suit?topColor:skirt?skin:low,calf=suit?topColor:skirt||shorts?skin:low
-  const legs=[],arms=[],forearms=[],shins=[],body=group(o)
+  const legs=[],arms=[],forearms=[],shins=[],flaps=[],body=group(o)
   for(const d of [-1,1]){
     const leg=group(o,d*.116,.91,0);legs.push(leg)
     if(dress)form(leg,topColor,[[-.42,.181,.18],[-.24,.218,.204],[-.04,.214,.22]])
     else form(leg,thigh,[[-.43,.2,.19],[-.35,.245,.224,-.015],[-.15,.274,.285],[-.018,.205,.226]])
-    if(!dress&&(bottom===0||suit)){
+    if(!dress&&top!==9&&(bottom===0||suit)){ // B1507: no trouser pockets under the long coat, their corners stood out of it
       const pocket=box(leg,suit?trim:0x474158,d*.115,-.24,.006,.062,.187,.18)
       pocket.rotation.z=d*.075
       box(leg,suit?topColor:trim,d*.124,-.18,.006,.063,.05,.19)
@@ -168,7 +190,8 @@ export function person(g,look=0,profile={}){
     dressSkirt(o,legs,shins,topColor)
   }else if(top===2)form(body,topColor,[[.9,.6,.4],...torso.slice(2)],10)
   else if(top===9){
-    form(body,topColor,[[.36,.7,.56],[.6,.66,.5],...torso],10)
+    form(body,topColor,torso,10)
+    flaps.push(...coatFlaps(body,legs,shins,topColor,torso[0]))
     for(const d of [-1,1]){
       const lapel=box(body,trim,d*.1,1.43,-.19,.06,.2,.02);lapel.rotation.z=-d*.5
       for(const y of [.82,1.05])orb(body,ink,d*.07,y,-.205,.035,.035,.02)
@@ -340,11 +363,11 @@ export function person(g,look=0,profile={}){
   }
   const join=outline=>{
     // B1385: one mesh and one outline for each limb; the eyes, the lids and the next limb move on their own.
-    const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids])
-    weld((outline?'':'plain ')+JSON.stringify([look,profile]),[body,...arms,...forearms,...legs,...shins,...skirt?[skirt]:[]],loose,outline)
+    const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids,...flaps])
+    weld((outline?'':'plain ')+JSON.stringify([look,profile]),[body,...arms,...forearms,...legs,...shins,...flaps,...skirt?[skirt]:[]],loose,outline)
   }
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
-  o.userData.joints={body,legs,shins,arms,forearms}
+  o.userData.joints={body,legs,shins,arms,forearms,flaps}
   const seed=Math.random()*97
   o.userData.eyes={lids,seed,
     // asleep keeps them shut: a knockout, or a player who is away.

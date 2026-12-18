@@ -39,7 +39,7 @@ for(const make of [person,pedestrian])test('B1073: the dress follows the hips an
 for(const model of [0,1])test('B1497: the long coat\'s belt is a thin band on the coat, not a box through the arms ('+(model?'woman':'man')+')',()=>{
   const actor=person(new T.Group(),0,{model,fit:[9,4,0,1,0,6]}),{body}=actor.userData.joints
   const same=(m,hex)=>m.isMesh&&m.material.color.equals(new T.Color(hex))
-  const coat=body.children.find(m=>same(m,0xeeeae2)&&m.geometry.boundingBox?.min.y<.4)
+  const coat=body.children.find(m=>same(m,0xeeeae2)&&m.geometry.boundingBox?.min.y<.85) // B1507: the coat body, its skirt hangs from the hips
   const belts=body.children.filter(m=>same(m,0x2b2433)&&Math.abs(new T.Box3().setFromObject(m).getCenter(new T.Vector3()).y-1)<.1)
   assert.ok(coat);assert.equal(belts.length,1)
   const p=new T.Vector3(),q=new T.Vector3(),rings=new Map(),{position}=coat.geometry.attributes

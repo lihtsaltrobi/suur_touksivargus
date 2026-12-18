@@ -9,8 +9,8 @@ test('B1351 one street mesh follows all nine moving parts and leaves the eyelids
   const old=pedestrian(root,1,look),actor=pedestrian(root,1,look,true)
   const mesh=actor.children.find(o=>o.isSkinnedMesh)
   assert.ok(mesh.castShadow&&mesh.receiveShadow)
-  const {body,arms,legs,shins,forearms}=old.userData.joints
-  const parts=[body,...arms,...legs,...shins,...forearms]
+  const {body,arms,legs,shins,forearms,flaps}=old.userData.joints
+  const parts=[body,...arms,...legs,...shins,...forearms,...flaps] // B1507: and the long coat's two halves
   assert.equal(mesh.skeleton.bones.length,parts.length)
   for(const [phase,speed] of [[0,0],[.8,1.3],[4,3.8]]){
     for(const o of [old,actor]){
