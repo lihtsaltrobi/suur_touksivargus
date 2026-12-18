@@ -1,7 +1,10 @@
 // B1223, B1224, B1269: the city at night. Street lamps come on one after another at dusk and lay a pool of
 // light on the pavement, windows go on and off one by one (lit-windows.js) and the sky glows over the towns.
 // Lamps are two instanced meshes; the only real light is the one in lamps.js, lent to the nearest lamp.
-import {T} from './art.js'
+// B1542: the petrol stations light up with them: their lit boxes glow (prims-art.js lit) and their forecourts and
+// shop fronts get a pool of light from the same mesh as the lamps'.
+import {T,litLevel} from './art.js'
+import {litAt,underRoof} from './lit-rules.js'
 import {project} from './projection.js'
 import {windows} from './lit-windows.js'
 import {layer,texture,simple} from './lamps.js'
@@ -16,7 +19,7 @@ const towns=[['Tallinn',24.75,59.43,9000,1],['Maardu',25.02,59.47,3000,.3],['Tar
   ['Haapsalu',23.54,58.943,2000,.3],['Kuressaare',22.485,58.253,2200,.32],['Võru',27.0,57.834,2000,.32],['Valga',26.05,57.777,2000,.32],
   ['Paide',25.557,58.886,1700,.28],['Rapla',24.79,59.007,1500,.25],['Jõgeva',26.39,58.747,1500,.25],['Otepää',26.5,58.058,1100,.2]
 ].map(([name,lon,lat,r,power])=>[name,...project([lon,lat]),r,power])
-const warm=new T.Color(0xffc37a),paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion()
+const warm=new T.Color(0xffc37a),cool=new T.Color(0xfff0d6),flat=new T.Euler(0,0,0,'YXZ'),paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion()
 const glowColor=new T.Color(0xffb766),pools=56,bulbs=110,far=230
 const laid=new WeakMap()
 const under={at:new T.Vector3(),level:0}
@@ -47,6 +50,7 @@ function street(minutes){
   }
   G.streetLight=under
   const most=simple()?pools/2:pools
+  forecourts(litAt(minutes),cam,most)
   for(const [d,l] of list){
     const [x,y,z]=l,level=lampLevel(minutes,own(x,z))
     if(level<=0||count>=bulbs)continue
@@ -66,6 +70,22 @@ function street(minutes){
     grounds.setMatrixAt(lit,lay.m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(level*Math.min(1,(150-d)/40)*.4*mine))
   }
 }
+// The pools of the stations near by come first: they are few and wide. Under a canopy with no lamp near, the
+// canopy's lights borrow the real light (lamps.js) as a lamp would.
+function forecourts(level,cam,most){
+  if(level<=0)return
+  for(const t of town.tiles.values())for(const f of t.forecourts||[]){
+    const d=Math.hypot(f.x-cam.x,f.z-cam.z)
+    if(d>200||lit>=most)continue
+    if(f.roof&&!under.level){
+      const c=Math.cos(f.a),s=Math.sin(f.a),dx=p.x-f.x,dz=p.z-f.z
+      if(underRoof(dx*c-dz*s,dx*s+dz*c,...f.roof)){under.at.set(f.x,f.y+4.8,f.z);under.level=level}
+    }
+    flat.set(-Math.PI/2,f.a,0)
+    m4.compose(at.set(f.x,f.y+.16,f.z),turn.setFromEuler(flat),size.set(f.l,f.w,1))
+    grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.3:.25)))
+  }
+}
 function glow(night){
   const seconds=citySeconds(net.now(),net.epoch),cloud=forecast(seconds,now.season).cloud
   const {position,color}=sky.geometry.attributes,known=new Map()
@@ -83,6 +103,7 @@ onFrame(504,()=>{
   const city=!w.game&&p.room==='city',night=city?1-daylightAt(G.minutes):0
   const share=city?windowsLit(G.minutes):{home:0,shop:0,office:0}
   windows.home.value=share.home;windows.shop.value=share.shop;windows.office.value=share.office
+  litLevel.value=city?litAt(G.minutes):0
   if(city)street(G.minutes);else{count=lit=0;under.level=0}
   heads.count=count;grounds.count=lit
   for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}

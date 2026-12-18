@@ -4,6 +4,7 @@ import * as T from './vendor/three.module.min.js'
 import {releaseMaterial} from './material-release.js'
 import {speak} from './voice-rules.js'
 import {shine} from './car-shine.js'
+import {gain,roomLight,ROOM} from './lit-rules.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -19,6 +20,27 @@ export const box=(g,c,...args)=>part(g,boxGeo,c,...args)
 export const orb=(g,c,...args)=>part(g,ballGeo,c,...args)
 export const cyl=(g,c,...args)=>part(g,tube,c,...args)
 export const spire=(g,c,...args)=>part(g,cone,c,...args)
+// B1542: a box that glows after dark (lit-rules.js kinds). Drawn alone it is a plain box; batch() gathers the lit
+// boxes of a cell into one instanced mesh, puts the kind in the red of the instance colour, and its material glows
+// by litLevel, which night.js sets every frame.
+const litGeo=new T.BoxGeometry(),tint=new T.Color()
+export const litLevel={value:0}
+const f=v=>v.toFixed(3)
+const litMat=new T.MeshStandardMaterial({flatShading:true,roughness:.92})
+litMat.onBeforeCompile=s=>{
+  s.uniforms.litLevel=litLevel
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float litLevel;')
+    .replace('#include <color_fragment>',`float litKind=floor(vColor.r*.5),litRoom=1.-step(.5,abs(litKind-${ROOM}.));
+vec3 litOwn=vec3(vColor.r-2.*litKind,vColor.gb);diffuseColor.rgb*=litOwn;`)
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,litRoom);')
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+float litGain=litKind<.5?${f(gain[0])}:litKind<1.5?${f(gain[1])}:${f(gain[2])};
+totalEmissiveRadiance+=litLevel*litGain*mix(litOwn,vec3(${roomLight.map(f).join(',')}),litRoom);`)
+}
+litMat.customProgramCacheKey=()=>'b1542'
+export function lit(g,c,kind,...args){
+  const o=part(g,litGeo,c,...args);o.userData.lit=kind;return o
+}
 export function group(g,x=0,y=0,z=0,a=0){
   const o=new T.Group();o.position.set(x,y,z);o.rotation.y=a;g.add(o);return o
 }
@@ -31,7 +53,7 @@ export function batch(g,cell=0){
   const half=cell/2
   const inv=g.matrixWorld.clone().invert(),bins=new Map()
   g.traverse(o=>{
-    if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone].includes(o.geometry))return
+    if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone,litGeo].includes(o.geometry))return
     const {12:x,14:z}=o.matrixWorld.elements,key=cell?o.geometry.id+','+Math.floor((x+half)/cell)+','+Math.floor((z+half)/cell):o.geometry.id
     if(!bins.has(key))bins.set(key,[])
     bins.get(key).push(o)
@@ -41,10 +63,10 @@ export function batch(g,cell=0){
     if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
     // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
     // for each other, every frame.
-    const mesh=new T.InstancedMesh(geo.clone(),mats.get(0xffffff),list.length);mesh.userData.tileGeometry=true
+    const mesh=new T.InstancedMesh(geo.clone(),geo===litGeo?litMat:mats.get(0xffffff),list.length);mesh.userData.tileGeometry=true
     mesh.castShadow=mesh.receiveShadow=true
     list.forEach((o,i)=>{
-      mesh.setMatrixAt(i,o.matrixWorld.premultiply(inv));mesh.setColorAt(i,o.material.color)
+      mesh.setMatrixAt(i,o.matrixWorld.premultiply(inv));mesh.setColorAt(i,geo===litGeo?tint.copy(o.material.color).setRGB(tint.r+2*(o.userData.lit||0),tint.g,tint.b):o.material.color)
       o.userData.thing?.parts.push({mesh,i}) // B1384: to find a lamp post again when a car hits it
       o.removeFromParent()
     })

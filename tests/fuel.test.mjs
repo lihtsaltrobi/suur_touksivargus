@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {layout,site,covers,rammed,harm,reach,ramSpeed,station,bit as fuelBits,chainOf as chainOfLook} from '../public/fuel.js'
-import {T} from '../public/art.js'
+import {layout,site,covers,rammed,harm,reach,ramSpeed,station,show,overlaps,islandOf,bit as fuelBits,chainOf as chainOfLook} from '../public/fuel.js'
+import {T,batch} from '../public/art.js'
+import {SIGN,ROOM,LAMP,litAt,emitted,encode,decode,underRoof} from '../public/lit-rules.js'
+import {daylightAt} from '../public/clock.js'
 import {fuelChains} from '../public/parody-names.js'
 import {chainOf,flagsOf,bit,rect,inPolygon} from '../tools/pack-fuel.mjs'
 import {crimes,escalate} from '../public/chase.js'
@@ -120,4 +122,72 @@ test('a canopy outline gives the station its size, angle and islands; the shop f
   assert.equal(site([0,0,0,4,0,look],[{line:[[-20,-20],[20,-20]],width:7}])[4],0)
   assert.equal(layout(0,0,0,2,0,{flags:fuelBits.noShop}).shop,null)
   assert.equal(chainOfLook({chain:'nope'}).name,'TANKLA')
+})
+
+// B1542: the lit station. Layout rules for every bundled station, the move off a mapped shop, the batched islands.
+test('every bundled station keeps its kiosk off the pump islands and its pumps under the canopy',async()=>{
+  const {fuelStations}=await import('../server/geo.mjs')
+  for(const raw of fuelStations){
+    const row=site(raw,[]),{pumps,shop,width,depth}=layout(...row),[x,z,a]=row,c=Math.cos(a),s=Math.sin(a)
+    if(shop)for(const q of pumps)assert.ok(!overlaps(shop,islandOf(q)),raw.slice(0,2).join(','))
+    for(const q of pumps){
+      // The pump, which is where the wash prompt and the blast start, stands under the roof that keeps the rain off.
+      const dx=q.x-x,dz=q.z-z
+      assert.ok(Math.abs(dx*c-dz*s)<width/2&&Math.abs(dx*s+dz*c)<depth/2,raw.slice(0,2).join(','))
+      assert.ok(covers(row,q.x,q.z))
+    }
+  }
+})
+test('a forecourt on a mapped shop moves out in front of it, away from a street, or the shop is left out',()=>{
+  const row=[0,0,0,3,false,{chain:'kolmnurk',flags:0,shop:{x:0,z:0,a:0,l:20,w:8}}]
+  assert.ok(layout(...row).pumps.some(q=>overlaps(layout(...row).shop,islandOf(q))))
+  const free=site(row,[]),moved=layout(...free)
+  assert.ok(Math.abs(free[0])<1e-9&&free[1]>8&&!moved.pumps.some(q=>overlaps(moved.shop,islandOf(q))))
+  // The glass front turns to the pumps, and the old place stays clear of mapped canopies and kiosks.
+  assert.ok(Math.abs(Math.cos(moved.shop.a)-1)<1e-9&&covers(free,0,0)&&covers(free,0,free[1]))
+  const street=z=>({line:[[-60,z],[60,z]],width:7,kind:'primary'})
+  assert.ok(site(row,[street(free[1])])[1]<-8)
+  const none=site(row,[street(free[1]),street(-free[1])])
+  assert.equal(layout(...none).shop,null);assert.ok(covers(none,8,3))
+  // A shop clear of the islands keeps its station where it is.
+  const apart=[0,0,0,2,false,{flags:0,shop:{x:0,z:-14,a:0,l:12,w:8}}]
+  assert.equal(site(apart,[]),apart)
+})
+test('the islands are batched with the tile, a burnt one takes its instances out, and lit parts glow by kind',()=>{
+  const ctx=new Proxy({},{get:()=>()=>{},set:()=>true})
+  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  try{
+    const look={chain:'kolmnurk',flags:fuelBits.allDay,canopy:[20,12],shop:{x:0,z:-16,a:0,l:14,w:8}}
+    const t={height:()=>0,g:new T.Group(),dynamic:new T.Group(),solids:[],pumps:[],covers:[],forecourts:[]}
+    station(t,[0,0,0,4,false,look],(...a)=>({a}),new Map([[layout(0,0,0,4,false,look).pumps[1].id,50]]),10)
+    // One island burnt before the build waits unbatched in the dynamic group, the others go into the tile.
+    assert.equal(t.pumps.length,4);assert.equal(t.pumps.filter(q=>q.burnt.visible).length,1)
+    batch(t.g,100)
+    const [fresh,burnt]=[t.pumps[0],t.pumps[1]]
+    assert.ok(fresh.parts.length>10&&!burnt.parts.length)
+    // The only meshes left to draw one by one are the signs and the burnt island.
+    const single=[];t.g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.own)single.push(o)})
+    assert.equal(single.length,0)
+    const m=new T.Matrix4(),{mesh,i}=fresh.parts[0]
+    show(fresh,true);mesh.getMatrixAt(i,m);assert.equal(m.elements[0],0)
+    show(fresh,false);mesh.getMatrixAt(i,m);assert.notEqual(m.elements[0],0)
+    // The lit boxes share one mesh whose colours carry their kind: fascias, downlights and the warm glass.
+    const kinds=new Set(),color=new T.Color()
+    t.g.traverse(o=>{if(o.isInstancedMesh&&o.material.customProgramCacheKey()==='b1542')for(let k=0;k<o.count;k++){o.getColorAt(k,color);kinds.add(decode(color.toArray()).kind)}})
+    assert.deepEqual([...kinds].sort(),[SIGN,ROOM,LAMP].sort())
+    // A pool of light on the forecourt and one at the shop's glass front.
+    assert.equal(t.forecourts.length,2);assert.ok(t.forecourts[0].roof&&t.forecourts[0].l>20)
+  }finally{delete globalThis.document}
+})
+test('the station lights come on with the street lamps and glow by kind only after dark',()=>{
+  for(const m of [480,780,1100,1200])assert.equal(litAt(m),0,m)
+  for(const m of [1260,1380,0,200])assert.equal(litAt(m),1,m)
+  assert.ok(daylightAt(1260)>0&&litAt(1260)===1) // 21:00: the dusk sky, the lights already on
+  assert.deepEqual(emitted(SIGN,[1,0,0],0),[0,0,0])
+  // The glass gives the shop's warm light whatever its own colour; a downlight is brighter than a fascia.
+  assert.deepEqual(emitted(ROOM,[.3,.5,.6],1),emitted(ROOM,[1,1,1],1))
+  const [r,g,b]=emitted(ROOM,[.3,.5,.6],1);assert.ok(r>g&&g>b)
+  assert.ok(emitted(LAMP,[1,1,1],1)[0]>emitted(SIGN,[1,1,1],1)[0])
+  for(const kind of [SIGN,ROOM,LAMP])for(const rgb of [[0,0,0],[1,1,1],[.5,.25,.75]])assert.deepEqual(decode(encode(kind,rgb)),{kind,rgb})
+  assert.ok(underRoof(3,-2,10,6)&&!underRoof(6,0,10,6))
 })
