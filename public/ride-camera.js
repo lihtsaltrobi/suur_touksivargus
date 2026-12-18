@@ -3,6 +3,7 @@
 // With reduced motion asked for in the system, all of it is a third as strong.
 import {fresh,feel} from './lean-rules.js'
 import {start,heading,surge,strength,tremble} from './ride-camera-rules.js'
+import {shakeAmount} from './camera-settings.js'
 import {G,onFrame,p,testApi} from './game.js'
 
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
@@ -14,7 +15,7 @@ onFrame(474,dt=>{
   if(!s){s=start(p.a);body=fresh(p.x,p.z,p.a)}
   feel(body,p.x,p.z,p.a,dt)
   heading(s,p.a,dt);surge(s,body.long,dt);s.t+=dt
-  const k=calm.matches?1/3:1,[x,y,roll]=tremble(strength(G.rough||0,p.speed||0),s.t)
+  const k=calm.matches?1/3:1,[x,y,roll]=tremble(strength(G.rough||0,p.speed||0)*shakeAmount(),s.t) // B1133
   G.rideCam={yaw:wrap(s.yaw-p.a)*k,back:s.d*k,x:x*k,y:y*k,roll:roll*k}
 })
 testApi({rideCam:()=>G.rideCam&&{...G.rideCam,long:body?.long}})

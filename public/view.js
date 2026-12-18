@@ -17,6 +17,7 @@ import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from 
 import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
 import {wrap,settle,blend,back} from './ride-look.js'
+import {shakeAmount} from './camera-settings.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
@@ -153,7 +154,8 @@ export function view(minutes,dt){
   if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=chase.roll}
   if(copter.flying){copter.view(camera);d=2}
   if(G.shake>.01){
-    camera.position.x+=(Math.random()-.5)*G.shake;camera.position.y+=(Math.random()-.5)*G.shake*.6
+    const jolt=G.shake*shakeAmount() // B1133: the Controls panel's shake setting
+    camera.position.x+=(Math.random()-.5)*jolt;camera.position.y+=(Math.random()-.5)*jolt*.6
     G.shake*=Math.exp(-dt*2.4)
   }else G.shake=0
   // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.

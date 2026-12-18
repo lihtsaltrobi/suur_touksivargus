@@ -8,6 +8,8 @@ import {turn} from './ride-look.js'
 import {G,onSetup,onFrame,onUi,share,runKey,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {tiltTo,armed,gun,shoot,sightFov} from './weapons-play.js'
 import {lookAssist} from './assist.js'
+import {lookSpeed,invertY} from './camera-settings.js'
+import {scaled} from './camera-settings-rules.js'
 import {attack,blow} from './melee.js'
 import {locked,releaseMouse,onRelease} from './pointer.js'
 export {locked,releaseMouse}
@@ -29,6 +31,7 @@ export function lockFailed(){
 onRelease(()=>{drag=null})
 // source: 'mouse', or 'touch' and 'pad', which get the aim assist (B1163, assist.js).
 export function look(dx,dy,source='mouse'){
+  [dx,dy]=scaled(dx,dy,lookSpeed(),invertY()) // B1132: the Controls panel's view settings
   if(copter.flying)return copter.look(-dx*.004,dy*.004)
   const slow=1-(1-zoomed.look*sightFov()/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow
