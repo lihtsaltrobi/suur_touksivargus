@@ -43,10 +43,10 @@ export function rush(minutes){
   return r
 }
 // How many more cars a road of each class takes at the height of the rush, on top of its ordinary one.
-export const extra={main:2,arterial:1,street:.1}
+export const extra={main:5,arterial:2,street:.1}
 // The share of the ordinary rush on a weekend.
 export const weekendRush=.3
-// The traffic on a road now: 1 its ordinary busy day, up to 3 on a main road in the rush, near .2 at night.
+// The traffic on a road now: 1 its ordinary busy day, up to 6 on a main road in the rush (near the player), near .2 at night.
 export function density(minutes,cls='street',weekend=false){
   return day(minutes)+rush(minutes)*(extra[cls]??extra.street)*(weekend?weekendRush:1)
 }
@@ -55,10 +55,14 @@ export function density(minutes,cls='street',weekend=false){
 // 2 the main roads' rush hour ones). It drives while its need is below the density of its road now.
 export const need=(seed,k)=>k+unit(seed*13+k)
 // The rush hour cars a stretch of road starts with on top of its ordinary ones.
-export const rushCars=cls=>cls==='main'?2:cls==='arterial'?1:0
+export const rushCars=cls=>cls==='main'?5:cls==='arterial'?2:0
 // At most so many rush hour cars a tile, and so many cars out of all the loaded tiles, by the quality tier (0 the best).
+// The rush hour cars are spent where the player is: only those whose stretch lies within NEAR m of the player come out
+// (they go again past FAR), so the queues are where someone sees them and the far tiles keep their ordinary traffic.
 const tier=(list,level)=>list[Math.max(0,Math.min(list.length-1,level|0))]
-export const extras=[14,12,10,8,6],caps=[150,125,100,80,60]
+export const extras=[36,30,24,16,10],caps=[150,125,100,80,60]
+export const NEAR=250,FAR=300
+export const close=(d,on)=>d<(on?FAR:NEAR)
 export const extraFor=level=>tier(extras,level),capFor=level=>tier(caps,level)
 // The share of their need cars may have to be out, so that no more than `most` are (as throng-rules.js gate).
 export function gate(ratios,most){
@@ -194,8 +198,9 @@ export function queueStep(q,inflow,green,dt,sat=SAT){
 }
 // What a lane's light can let through on average, in cars a second.
 export const capacity=(split,cycle=CYCLE,sat=SAT)=>sat*Math.max(0,split*cycle-AMBER-CLEAR)/cycle
-// The cars a second that come to a lane of a road at an hour: its density times what an ordinary busy road brings.
-export const BASE=.12
+// The cars a second that come to one lane of a road at an hour: its density (spread over its lanes) times what an
+// ordinary busy road brings a lane.
+export const BASE=.06
 export const inflow=(minutes,cls,weekend)=>BASE*density(minutes,cls,weekend)
 
 // ---- Delivery vans. Every fourth van stops in its lane now and then: HALT s out of every VISIT s, at its own time.

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {roadClass,density,rush,day,need,rushCars,gate,follow,react,stuck,S0,signalled,leading,phaseOf,light,CYCLE,AMBER,CLEAR,GO,
-  stopLines,queueStep,capacity,inflow,SAT,halted,HALT,VISIT,impatientGap,IMPATIENT,offsetOf} from '../public/jams-rules.js'
+  stopLines,queueStep,close,NEAR,FAR,capacity,inflow,SAT,halted,HALT,VISIT,impatientGap,IMPATIENT,offsetOf} from '../public/jams-rules.js'
 import {clearance,ahead,detour} from '../public/spacing.js'
 import {network} from '../public/traffic.js'
 
@@ -25,7 +25,7 @@ test('main roads by name, arterials by noise, the rest streets',()=>{
 test('rush hour on a main road brings far more cars than the night, and more than a side street',()=>{
   const rushMain=cars('main',h(8,15)),nightMain=cars('main',h(3)),noonMain=cars('main',h(12)),eveMain=cars('main',h(17,30))
   const rushStreet=cars('street',h(8,15)),nightStreet=cars('street',h(3))
-  assert.ok(rushMain>2.6&&rushMain<=3,'rush main '+rushMain)
+  assert.ok(rushMain>5.4&&rushMain<=6,'rush main '+rushMain)
   assert.ok(nightMain<.25,'night main '+nightMain)
   assert.ok(rushMain>nightMain*10&&eveMain>noonMain*2.5&&rushMain>noonMain*2.5)
   assert.ok(rushStreet<1.2&&nightStreet<.25&&rushMain>rushStreet*2)
@@ -37,6 +37,12 @@ test('rush hour on a main road brings far more cars than the night, and more tha
   assert.ok(rush(h(7,15))>0&&rush(h(7,15))<1&&day(h(3))<.25)
   // Seeded: the same for every player.
   assert.equal(need(123,1),need(123,1));assert.ok(need(5,0)<1&&need(5,2)>=2)
+})
+
+test('the rush hour cars come out only near the player, with a margin so they do not flicker',()=>{
+  assert.equal(close(NEAR-1,false),true);assert.equal(close(NEAR+1,false),false)
+  assert.equal(close(FAR-1,true),true);assert.equal(close(FAR+1,true),false)
+  assert.match(readFileSync(new URL('../public/jams.js',import.meta.url),'utf8'),/close\(Math\.hypot\(car\.home\.x-px,car\.home\.z-pz\),car\.on\)/)
 })
 
 test('the cap keeps out those that need it most',()=>{

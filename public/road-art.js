@@ -183,7 +183,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
           const car={actor,type,police,mupo,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&!mupo&&type==='Car'&&seed%5===3,
-            need:walk||police||mupo?null:needOf(seed,k),cls} // B1192: out while its need is below its road's density now (jams.js); patrols always
+            need:walk||police||mupo?null:needOf(seed,k),cls,home:{x:mid[0],z:mid[1]}} // B1192: out while its need is below its road's density now (jams.js); patrols always
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(walk){

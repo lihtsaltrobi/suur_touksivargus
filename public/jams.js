@@ -4,7 +4,7 @@
 // within the quality tier's cap. A car comes back only where its route has it out of sight (car.entering) and goes away
 // only out of sight, so nobody pops up or vanishes in front of anyone. city.js calls jams() every frame before the
 // traffic moves; `jam` counts for the tests.
-import {density,gate,capFor,light,GO} from './jams-rules.js'
+import {density,gate,capFor,light,GO,close} from './jams-rules.js'
 import {shows} from './jams-art.js'
 import {weekday} from './piro-rules.js'
 import {weekendDay} from './throng-rules.js'
@@ -36,7 +36,9 @@ export function jams(tiles,time,px,pz,obstacles,watched){
   for(const t of tiles.values())for(const car of t.cars){
     if(car.need==null)continue
     const d=density(minutes,car.cls,weekend)
-    car.ratio=d>0?car.need/d:Infinity
+    // A rush hour car (need 1 and more) only near the player (jams-rules.js close).
+    const near=car.need<1||!car.home||close(Math.hypot(car.home.x-px,car.home.z-pz),car.on)
+    car.ratio=d>0&&near?car.need/d:Infinity
     ratios.push(car.ratio)
   }
   const most=capFor(G.quality),scale=gate(ratios,most)
@@ -82,8 +84,20 @@ function nearestLight(x,z,name){
   let best=null,d=Infinity
   for(const t of town.tiles.values())for(const s of t.signals||[]){
     if(name&&!new RegExp(name).test(s.name||''))continue
-    const e=Math.hypot(s.x-x,s.z-z);if(e<d){d=e;best={x:s.x,z:s.z,name:s.name,arms:s.arms.length,d:e}}
+    const e=Math.hypot(s.x-x,s.z-z);if(e<d){d=e;const arm=s.arms.filter(a=>a.phase===0).sort((a,b)=>b.points.length-a.points.length)[0]||s.arms[0];best={x:s.x,z:s.z,name:s.name,arms:s.arms.length,d:e,pole:arm.pole,phase:arm.phase,offset:s.offset,split:s.split}}
   }
   return best
 }
-testApi({jams:{jam,pin(minutes,now=true){pin=minutes;if(minutes!=null)G.minutes=minutes;next=0;force=!!now},stats,nearestLight}})
+// Per arm of the lights within r of a point: its pole and the cars queued within 50 m before its stop line.
+function queues(x,z,r=120){
+  const out=[],queued=[]
+  for(const t of town.tiles.values())for(const car of t.cars)if(car.queued&&car.on!==false)queued.push(car.actor.position)
+  for(const t of town.tiles.values())for(const s of t.signals||[])if(Math.hypot(s.x-x,s.z-z)<r)for(const arm of s.arms){
+    const q=arm.points[0],fx=Math.sin(arm.pole.a),fz=Math.cos(arm.pole.a)
+    let n=0
+    for(const c of queued){const ax=c.x-q.x,az=c.z-q.z,along=ax*fx+az*fz;if(along>0&&along<50&&Math.abs(ax*fz-az*fx)<8)n++}
+    out.push({x:s.x,z:s.z,pole:arm.pole,phase:arm.phase,offset:s.offset,split:s.split,queued:n,light:arm.shown})
+  }
+  return out.sort((a,b)=>b.queued-a.queued)
+}
+testApi({jams:{jam,queues,lightNow:l=>light(net.now()/1000,l.phase,l.offset,l.split),pin(minutes,now=true){pin=minutes;if(minutes!=null)G.minutes=minutes;next=0;force=!!now},stats,nearestLight}})
