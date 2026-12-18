@@ -7,13 +7,16 @@ import {releaseMouse} from './input.js'
 import {gate} from './employ.js'
 import {arcade} from './fps.js'
 import {title} from './fps-rules.js'
+import {skoorike} from './skoorike.js'
+import {site} from './skoorike-rules.js'
 
-let work,retro
+let work,retro,rating
 onSetup(()=>{
   retro=arcade({release:releaseMouse})
-  work=desk({w,toast,ui,sound,net,release:releaseMouse,gate,play:['Mängi · '+title,()=>retro.open()]})
+  rating=skoorike({ui,toast,sound,name:()=>w.p.name||''}) // B1589: a made-up 2005 rating site
+  work=desk({w,toast,ui,sound,net,release:releaseMouse,gate,play:['Mängi · '+title,()=>retro.open()],apps:[['Sirvi · '+site,()=>rating.open()]]})
   net.onDesk=work.receive // B1566: answers from the server and Koodiabi 3000's news
-  testApi({work,retro})
+  testApi({work,retro,skoorike:rating})
 })
 // B1492: while Raudkoridor is on the screen it takes every key, before the bug report (5) and the phone (10),
 // so WASD and the city's letters stay out of the city.

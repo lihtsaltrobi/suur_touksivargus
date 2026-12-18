@@ -12,8 +12,8 @@ const el=(tag,text,parent,cls)=>{const e=document.createElement(tag);if(text!=nu
 const euro=n=>'€'+n.toLocaleString('et-EE')
 
 // host: w, toast, ui, sound, net, release() frees the mouse, gate(ui,toast,go) runs go only for an employee (B1479),
-// play: [label, run] for the game on the same computer (B1492), open to anyone.
-export function desk({w,toast,ui,sound,release,net,gate=(ui,toast,go)=>go(),play}){
+// play: [label, run] for the game on the same computer (B1492), open to anyone; apps: more [label, run] (B1589 Skoorike.ee).
+export function desk({w,toast,ui,sound,release,net,gate=(ui,toast,go)=>go(),play,apps=[]}){
   const {p}=w
   let state=null,waiting=null
   // B867 kept finished tickets per name in this browser; a new identity's record starts after them (once, on the server).
@@ -128,9 +128,10 @@ export function desk({w,toast,ui,sound,release,net,gate=(ui,toast,go)=>go(),play
     get state(){return state},
     prompt(){
       if(w.game||p.ride||p.carry||!upstairs(p.y)||!chairs.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.1))return false
-      const label=state?.ai?.ask?'Arvuti · '+ai.name+' ootab vastust':'Arvuti · '+(play?'töö või mäng':'programmeerimistöö')
-      if(!play){w.prompt('E',label,()=>{release();gate(ui,toast,board)});return true}
-      w.prompt('E',label,()=>{release();ui.choose('Industry62 arvuti','Tööpiletid või väike paus?',[['Programmeerimistöö',()=>gate(ui,toast,board)],play])})
+      const more=[play,...apps].filter(Boolean)
+      const label=state?.ai?.ask?'Arvuti · '+ai.name+' ootab vastust':'Arvuti · '+(more.length?'töö või mäng':'programmeerimistöö')
+      if(!more.length){w.prompt('E',label,()=>{release();gate(ui,toast,board)});return true}
+      w.prompt('E',label,()=>{release();ui.choose('Industry62 arvuti','Tööpiletid või väike paus?',[['Programmeerimistöö',()=>gate(ui,toast,board)],...more])})
       return true
     },
   }
