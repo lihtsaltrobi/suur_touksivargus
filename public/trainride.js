@@ -16,11 +16,12 @@ import {daylightAt} from './clock.js'
 import {toast} from './hud.js'
 import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera,ui} from './game.js'
 import {clear,cleared} from './train-fare-rules.js'
+import {seatPeople,leave,nearest,bottle,speaker,party} from './train-crowd.js'
 import {crimes} from './chase.js'
 import {offend} from './police-play.js'
 import {releaseMouse} from './pointer.js'
 
-let free2=false,clearing=0,told=0,seat=null,ridden=null,room=null,display=null,doors=0,was=null,extra=null,button=null
+let crowd=null,free2=false,clearing=0,told=0,seat=null,ridden=null,room=null,display=null,doors=0,was=null,extra=null,button=null
 const riding=()=>{const v=G.passenger;return v&&!w.game&&isTrain(v.kind)?v:null}
 // Others' spots in the same train, seated or standing, so their seat is not free.
 const others=v=>net.players.filter(q=>q.id!==net.id&&q.bus===v.id&&q.stand).map(q=>q.stand)
@@ -35,6 +36,15 @@ function stand(){
   const from=seat;take(null);up({x:from.side*.2,z:from.z+from.face*.45})
   toast('Seisad · WASD kõnnib, C või E vabal istmel istub, avatud uksest saad välja')
 }
+// B1552: the party props and the loop, gone with the ride.
+function startParty(s){
+  stopParty()
+  crowd={loop:party(),props:[]}
+  const hand=G.actors.get('me')?.body?.userData.joints?.forearms?.[1]
+  if(hand){const b=bottle();b.position.set(0,-.33,.06);hand.add(b);crowd.props.push(b)}
+  if(room&&s){const q=carAt(trainSets[room.v.kind],s.z),sp=speaker();sp.position.set(s.x+.3,F,q.z+.3);room.g.add(sp);crowd.props.push(sp)}
+}
+function stopParty(){if(!crowd)return;crowd.loop.stop();for(const o of crowd.props){o.parent?.remove(o);dispose(o)}crowd=null}
 // B1502: a 2nd class car is full. A seat is yours only once you clear one (train-fare-rules.js clear).
 const full=()=>G.trainClass===2&&!free2
 function offerClear(){
@@ -45,8 +55,18 @@ function offerClear(){
     toast(r.text)
     if(!r.ok)return
     if(r.crime)offend(crimes.assault)
-    if(r.after){clearing=performance.now()+r.after;setTimeout(()=>{if(riding()){free2=true;toast('Ümberringi on nüüd vabu kohti · C istub')}},r.after)}
-    else{free2=true;sitDown()}
+    const v=riding(),s=standing()
+    if(r.after){
+      // B1552: the beer in hand, the speaker on the floor and its loop; the car empties when the time is up.
+      clearing=performance.now()+r.after;startParty(s)
+      setTimeout(()=>{if(!riding())return;if(room?.people){leave(room.people,2500);room.people=[]}free2=true;toast('Ümberringi on nüüd vabu kohti · C istub')},r.after)
+    }else{
+      // The punched passenger gets up and goes; you take that very seat.
+      const q=room?.people&&s&&carAt(trainSets[v.kind],s.z),o=q&&nearest(room.people,s.x,q.z)
+      free2=true
+      if(o){room.people=room.people.filter(x=>x!==o);leave([o],900);const at=near(v,o.userData.seat.x,s.z-q.z+o.userData.seat.z,1);if(at&&standing()){sit();take(at);G.vehicleLook=0;return}}
+      sitDown()
+    }
   },id==='punch'&&!!p.chill]))
 }
 function sitDown(){
@@ -83,6 +103,7 @@ onPrompt(48,()=>{
 })
 function unfurnish(){
   if(!room)return
+  stopParty()
   dispose(room.g)
   const t=room.v.parts[room.i]?.userData.train
   if(t)t.skin.visible=true
@@ -97,12 +118,13 @@ function furnish(v,i){
   v.parts[i].add(g)
   v.parts[i].userData.train.skin.visible=false
   room={v,i,g}
+  if(full())room.people=seatPeople(g,v.kind,i,i*17)
 }
 // After movement (220) has carried you: a new ride seats you, the room follows the car you are in.
 onFrame(230,dt=>{
   lights.on=daylightAt(G.minutes)<.6
   const v=riding()
-  if(!v){if(seat||ridden)take(null);ridden=null;unfurnish();return}
+  if(!v){if(seat||ridden)take(null);ridden=null;unfurnish();stopParty();return}
   const c=cabin(v.kind),s=standing()
   if(ridden!==v){
     ridden=v;free2=false;clearing=0;told=0
@@ -120,6 +142,8 @@ onFrame(230,dt=>{
   was=s&&{x:s.x,z:s.z}
   const here=s||seat
   if(here)furnish(v,carAt(trainSets[v.kind],here.z).i)
+  // B1552: the class is picked after the car is built: a full 2nd class car fills its seats then.
+  if(room&&full()&&!room.people&&!clearing)room.people=seatPeople(room.g,room.v.kind,room.i,room.i*17)
   // The doors slide open on the platform side while it stands at a station.
   const stop=at(v),side=stop>=0?v.r.sides?.[stop]??1:1
   doors=Math.max(0,Math.min(1,doors+(stop>=0&&v.wait>1.2?dt:-dt)*1.6))
@@ -169,7 +193,7 @@ onUi(464,()=>{
   if(button.innerHTML!==label)button.innerHTML=label
 })
 testApi({trainride:{
-  get seat(){return seat&&{...seat}},stand,sit:sitDown,get full(){return full()},
+  get seat(){return seat&&{...seat}},stand,sit:sitDown,get full(){return full()},get people(){return room?.people?.length??0},get party(){return !!crowd},
   get car(){return room?{id:room.v.id,i:room.i}:null},
   get doors(){return doors},
   // The nearest train standing at a station with at least min seconds left, for checks: id, where and how long.
