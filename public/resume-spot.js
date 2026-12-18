@@ -3,7 +3,7 @@ import {nearby} from './shoulder.js'
 
 // Match the clearance for walking, including open storeys and sloping roofs.
 // Only a wall enclosing the restored player can trigger a move.
-function blocked(walls,x,y,z,r){
+export function blocked(walls,x,y,z,r){
   return walls.some(b=>(!b.base||y+1.9>b.base)&&b.h>y+.32&&inside(b,x,z,r)&&(b.roofAt?.(x,z)??b.h)>y+.32)
 }
 // dry (B1482, a chosen start): standing in the sea or a pond counts as blocked too.
