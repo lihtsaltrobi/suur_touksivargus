@@ -159,6 +159,15 @@ export function fightPose(joints,act,age){
     legs.forEach((leg,i)=>{leg.rotation.x=(i?.5:-.2)*f;leg.rotation.z=act.d*(i?.22:.1)*f;shins[i].rotation.x=-.7*f})
     return true
   }
+  // B1107: before the strikes below, which return early for a kind not in moves (as stagger is not).
+  if(act.k==='stagger'){
+    // Knocked back off the guard: arms flung wide, leaning back, one foot back.
+    if(!(age>=0)||age>parry.stagger/1000)return false
+    const f=swing(age,.06,.3,parry.stagger/1000)
+    arms.forEach((arm,i)=>{arm.rotation.set(-.5*f,0,(i?1:-1)*1.1*f);if(forearms[i])forearms[i].rotation.set(.6*f,0,0)})
+    body.rotation.x=.3*f;legs[1].rotation.x=-.45*f;shins[1].rotation.x=-.3*f // + leans the torso back (sway-rules.js: - is forward)
+    return true
+  }
   const m=moves[act.k]
   if(!m||!(age>=0)||age>m.show/1000)return false
   if(act.k==='punch'){
@@ -186,14 +195,6 @@ export function fightPose(joints,act,age){
     arms[1].rotation.set(.3*load+2.3*up,-.2*up,-.15);if(forearms[1])forearms[1].rotation.set(1.9*load+.9*up,0,0)
     body.rotation.y=.35*load-.3*up;body.rotation.x=.18*load-.16*up
     legs.forEach((leg,i)=>{leg.rotation.x=.3*load*(i?1:.5);shins[i].rotation.x=-.5*load})
-    return true
-  }
-  if(act.k==='stagger'){
-    // Knocked back off the guard: arms flung wide, leaning back, one foot back.
-    if(!(age>=0)||age>parry.stagger/1000)return false
-    const f=swing(age,.06,.3,parry.stagger/1000)
-    arms.forEach((arm,i)=>{arm.rotation.set(-.5*f,0,(i?1:-1)*1.1*f);if(forearms[i])forearms[i].rotation.set(.6*f,0,0)})
-    body.rotation.x=-.3*f;legs[1].rotation.x=-.45*f;shins[1].rotation.x=-.3*f
     return true
   }
   // A front kick: chamber the knee, snap the shin out, pull back.

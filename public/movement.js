@@ -9,6 +9,7 @@ import {nearby} from './shoulder.js'
 import {tumble,slide,stride,enclosed,vehicles,crashWear} from './physics.js'
 import {glide,stopped,kept,local} from './foot-momentum-rules.js'
 import {hurt,slower} from './injury-rules.js'
+import {bonked,bounce as bonkBack,time as bonkTime,again as bonkAgain} from './stumble-rules.js'
 import {firm} from './thing-rules.js'
 import {zoomed} from './aim.js'
 import {toast} from './hud.js'
@@ -196,9 +197,17 @@ export function move(dt){
     p.climb=false
     const speed=(p.swimming?2.7:pace)*amount
     // B1086-B1088: on foot the velocity eases towards what is asked and carries on a little (foot-momentum-rules.js).
-    const v=walking?glide(kept(G.footVel,G.elapsed),[ahead*speed,across*speed],step,G.grounded!==false):null,x0=p.x,z0=p.z
+    const v=walking?glide(kept(G.footVel,G.elapsed),G.push?.bonk?[0,0]:[ahead*speed,across*speed],step,G.grounded!==false):null,x0=p.x,z0=p.z
     advance(walking?step:dt,ahead,across,speed,jump,walls,cars,walking?p.swimming:water,v)
-    if(v){const kick=G.kick>0||p.climb||Math.hypot(p.x-x0,p.z-z0)>1;G.footVel={v:kick?v:stopped(v,local((p.x-x0)/step,(p.z-z0)/step,p.a)),at:G.elapsed}}
+    if(v){
+      const kick=G.kick>0||p.climb||Math.hypot(p.x-x0,p.z-z0)>1,left=kick?v:stopped(v,local((p.x-x0)/step,(p.z-z0)/step,p.a))
+      G.footVel={v:left,at:G.elapsed}
+      // B1107: a sprint into a wall or a car knocks the player off balance for a moment (stumble-rules.js).
+      if(!kick&&G.grounded!==false&&!p.swimming&&bonked(v,left)&&!(p.act&&net.now()-p.act.t<bonkAgain)){
+        p.act={k:'stagger',t:Math.round(net.now())};G.push={angle:p.a+Math.PI,at:net.now(),duration:bonkTime,distance:bonkBack,used:0,bonk:true} // the keys wait for the bounce
+        G.footVel.v=[0,0];sound.thud(4);net.update()
+      }
+    }
     if(climbing)break
     if(p.fall&&net.now()-p.fall<1650){feet.reset();break}
     if(walking&&i===count-1)feet.after(p,tap)

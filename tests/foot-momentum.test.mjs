@@ -38,6 +38,6 @@ test('B1086 a wall that stops the player stops the velocity into it; a slope tha
 
 test('B1086 movement.js eases the velocity on foot only, tick by tick, and passes it to advance', () => {
   const m=read('movement.js')
-  assert.ok(m.includes('const v=walking?glide(kept(G.footVel,G.elapsed),[ahead*speed,across*speed],step,G.grounded!==false):null'))
+  assert.ok(m.includes('const v=walking?glide(kept(G.footVel,G.elapsed),G.push?.bonk?[0,0]:[ahead*speed,across*speed],step,G.grounded!==false):null'))
   assert.ok(m.includes('const f=((v?v[0]:ahead*speed)-G.kick)*dt,l=p.ride?0:(v?v[1]:across*speed)*dt'))
 })
