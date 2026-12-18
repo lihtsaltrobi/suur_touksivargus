@@ -111,6 +111,7 @@ import './mist.js' // B1255
 import './sparks.js' // B1297
 import './motes.js' // B1266
 import './cloudshade.js' // B1219
+import './splash.js' // B1260
 import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083

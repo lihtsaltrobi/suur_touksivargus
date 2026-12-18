@@ -19,7 +19,9 @@ import {wrap,settle,blend,back} from './ride-look.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
-const roofs=coverGrid(),roofAt=(x,z)=>topAt(roofs,x,z)
+// B1260: splashes land on the same roofs.
+const roofs=coverGrid()
+export const roofAt=(x,z)=>topAt(roofs,x,z)
 export function lights(){
   sky=new T.HemisphereLight(0xc6deff,0xd7bfde,1.75)
   sun=new T.DirectionalLight(0xfff0cc,2.1)
