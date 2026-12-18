@@ -2,6 +2,7 @@
 // silhouette or baked model). person-art.js and vehicles-art.js build on these; art.js re-exports all three.
 import * as T from './vendor/three.module.min.js'
 import {releaseMaterial} from './material-release.js'
+import {speak} from './voice-rules.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -73,7 +74,9 @@ export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false){
   ctx.fillText(label,c.width/2,c.height*.52,c.width*.88)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   const mesh=sprite?new T.Sprite(new T.SpriteMaterial({map})):new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map,transparent:true}))
-  mesh.userData.own=true;mesh.position.set(x,y,z);mesh.scale.set(w,h,1);g.add(mesh);return mesh
+  mesh.userData.own=true;mesh.position.set(x,y,z);mesh.scale.set(w,h,1);g.add(mesh)
+  if(sprite)speak(label,mesh) // B1517: a bubble over someone may be a voiced line
+  return mesh
 }
 export function tree(g,x,y,z,s=1){
   const root=group(g,x,y,z);root.scale.setScalar(s)

@@ -15,6 +15,7 @@ import {bind,toggle} from './sound.js'
 import * as music from './music.js'
 import {mapView} from './map-view.js'
 import {purse} from './purse.js'
+import {speak} from './voice-rules.js'
 const $=id=>document.getElementById(id)
 function label(id,value){
   const el=$(id),text=String(value)
@@ -48,7 +49,7 @@ export function busted(fine){
 // Map pins other modules keep up to date: {x,z,color,icon,label}.
 export {mapMarks} from './map-view.js'
 export function toast(msg){
-  $('toast').textContent=msg;$('toast').hidden=false
+  $('toast').textContent=msg;$('toast').hidden=false;speak(msg) // B1517
   clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)
 }
 let hurtTimer
@@ -244,7 +245,7 @@ export function hud(w,city,plugins){
     choose(title,text,answers){
       show(title,'<div id="choose" lang="et"><p></p></div>')
       const box=$('choose')
-      if(typeof text==='string')box.firstChild.textContent=text
+      if(typeof text==='string'){box.firstChild.textContent=text;speak(text)} // B1517
       else box.firstChild.replaceWith(text)
       return answers.map(([label,run,off])=>{
         const b=document.createElement('button');b.textContent=label;b.disabled=!!off

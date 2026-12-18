@@ -1,0 +1,102 @@
+"""B1517: voice voice/lines.json with Chatterbox Estonian (Mamsu/chatterbox-tts-et-lobiseja) into public/voice/<id>.ogg.
+
+Resumable: an id whose .ogg exists is skipped, lines.json is read again before every clip (a new extraction is picked
+up on the fly), each clip is written to a temp file and renamed. Run one worker per shard with the chatterbox venv:
+  python tools/voice-gen.py --shard 0 --shards 2 --threads 3
+Mono Ogg/Opus at 28 kbps, loudness normalised. The voice is picked per speaker type, else by the id, from the repo's
+reference clips.
+"""
+import argparse, json, os, subprocess, sys, tempfile, time, zlib
+os.environ.setdefault("TQDM_DISABLE", "1")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = "/home/karl/tts-compare/chatterbox/repo"
+SAMPLES = os.path.join(REPO, "samples")
+FEMALE = ["mari_nr"]  # the other samples in the repo are Git LFS pointers
+MALE = ["albert_nr"]
+# Speaker types (file name before ':') with a known voice.
+MEN = {"thief", "shady", "gang", "treeman", "kaarealune", "seaboss", "balta", "busker", "motorcade", "mayors", "smuggle", "secret"}
+WOMEN = {"care", "shop", "canvass"}
+
+
+def voice_for(row):
+    kind = row.get("speaker", "").split(":")[0]
+    h = zlib.crc32(row["id"].encode())
+    pool = MALE if kind in MEN else FEMALE if kind in WOMEN else (FEMALE + MALE)
+    return os.path.join(SAMPLES, pool[h % len(pool)] + ".wav")
+
+
+def shard_of(i, n):
+    return zlib.crc32(i.encode()) % n
+
+
+def todo(args, out):
+    with open(os.path.join(ROOT, "voice", "lines.json")) as f:
+        rows = json.load(f)
+    for r in rows:
+        if shard_of(r["id"], args.shards) != args.shard:
+            continue
+        if os.path.exists(os.path.join(out, r["id"] + ".ogg")) or r["id"] in failed:
+            continue
+        return r, sum(1 for x in rows if shard_of(x["id"], args.shards) == args.shard and not os.path.exists(os.path.join(out, x["id"] + ".ogg")))
+    return None, 0
+
+
+failed = set()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--shards", type=int, default=1)
+    ap.add_argument("--threads", type=int, default=3)
+    ap.add_argument("--idle", type=int, default=12, help="5-minute waits for new lines before exiting")
+    args = ap.parse_args()
+    out = os.path.join(ROOT, "public", "voice")
+    os.makedirs(out, exist_ok=True)
+
+    sys.path.insert(0, "/home/karl/tts-compare")
+    sys.path.insert(0, REPO)
+    import numpy as np
+    import soundfile as sf
+    import torch
+    torch.set_num_threads(args.threads)
+    from chatterbox_et import EstonianTTS
+    t = time.time()
+    tts = EstonianTTS.from_local(REPO, device="cpu")
+    print(f"[{args.shard}] model loaded in {time.time() - t:.0f}s", flush=True)
+
+    idle = 0
+    while True:
+        row, left = todo(args, out)
+        if row is None:
+            if idle >= args.idle:
+                print(f"[{args.shard}] nothing left, exiting", flush=True)
+                return
+            idle += 1
+            time.sleep(300)
+            continue
+        idle = 0
+        t = time.time()
+        try:
+            wav, sr = tts.synth(row["text"], audio_prompt_path=voice_for(row))
+            w = np.asarray(wav, dtype=np.float32).squeeze()
+            rms = float(np.sqrt(np.mean(w ** 2)) + 1e-9)
+            w = np.clip(w * min(10 ** (-18 / 20) / rms, 0.9 / (float(np.max(np.abs(w))) + 1e-9)), -1, 1)
+            with tempfile.TemporaryDirectory() as tmp:
+                src = os.path.join(tmp, "a.wav")
+                sf.write(src, w, sr, subtype="PCM_16")
+                part = os.path.join(out, "." + row["id"] + ".ogg.part")
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-ac", "1", "-ar", "24000", "-c:a", "libopus",
+                                "-b:a", "28k", "-application", "voip", "-f", "ogg", part], check=True)
+                os.replace(part, os.path.join(out, row["id"] + ".ogg"))
+            print(json.dumps(dict(shard=args.shard, id=row["id"], s=round(time.time() - t, 1), dur=round(len(w) / sr, 1),
+                                  left=left - 1, text=row["text"][:60]), ensure_ascii=False), flush=True)
+        except Exception as e:  # one bad line must not stop the batch
+            failed.add(row["id"])
+            import traceback
+            print(f"[{args.shard}] FAILED {row['id']}: {e!r}\n" + traceback.format_exc(limit=3), flush=True)
+
+
+if __name__ == "__main__":
+    main()

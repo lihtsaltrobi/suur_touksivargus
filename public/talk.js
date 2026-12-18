@@ -1,4 +1,5 @@
 import {stepNpc} from './npc-motion.js'
+import {speak} from './voice-rules.js'
 // Street conversations with pedestrians. The rules at the top are pure so node tests can
 // import them. talker() wires them to the city, the camera and two small HUD elements.
 // Conversations are local: other players keep seeing the walker on its shared route.
@@ -128,6 +129,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
     const name=document.createElement('b');name.textContent=state.person.name
     bubble.replaceChildren(name,...wrap(state.say).flatMap((line,i)=>i?[document.createElement('br'),line]:[line]))
     bubble.hidden=false;shown={id,until:Infinity}
+    speak(state.say,find(id)?.actor) // B1517
     blip()
     if(!state.done){chat.state=state;chat.at=clock;return menuFor(state)}
     // The last line stays up while the walker turns away and catches up with its route.

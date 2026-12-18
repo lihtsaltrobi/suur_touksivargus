@@ -1,0 +1,105 @@
+// B1517: every Estonian sentence a character says, for the Chatterbox voices. Reads the string literals of public/**/*.js,
+// keeps those that read as spoken Estonian in a speech context (lines.js, say/shout/reply/talk… code) and writes
+// voice/lines.json: [{id,text,speaker,file}] and public/voice/ids.json, id = voiceId(text) as public/voice.js computes it. UI labels, signs, menus,
+// key hints, foreign lines and lines with {placeholders} or ${…} are left out. node tools/voice-lines.mjs [--print]
+import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
+import {join,relative,basename,dirname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {voiceId,voiceText} from '../public/voice-rules.js'
+
+const root=join(dirname(fileURLToPath(import.meta.url)),'..')
+
+// String literals with the line they start on; comments and ${…} templates skipped. Regex literals are not parsed:
+// a quote inside one at worst costs the rest of that line.
+export function literals(src){
+  const out=[];let i=0,line=1
+  while(i<src.length){
+    const c=src[i]
+    if(c==='\n'){line++;i++;continue}
+    if(c==='/'&&src[i+1]==='/'){while(i<src.length&&src[i]!=='\n')i++;continue}
+    if(c==='/'&&src[i+1]==='*'){const e=src.indexOf('*/',i+2);const end=e<0?src.length:e+2;for(let k=i;k<end;k++)if(src[k]==='\n')line++;i=end;continue}
+    if(c==="'"||c==='"'||c==='`'){
+      let j=i+1,s='',dyn=false,start=line
+      while(j<src.length&&src[j]!==c){
+        if(src[j]==='\n'){if(c!=='`')break;line++}
+        if(src[j]==='\\'){const n=src[j+1];s+=n==='n'?'\n':n==='u'?String.fromCharCode(parseInt(src.slice(j+2,j+6),16)):n;j+=n==='u'?6:2;continue}
+        if(c==='`'&&src[j]==='$'&&src[j+1]==='{')dyn=true
+        s+=src[j++]
+      }
+      if(src[j]===c&&!dyn)out.push({text:s,line:start})
+      i=j+1;continue
+    }
+    i++
+  }
+  return out
+}
+
+const et=/[õäöüšž]|(?<!\p{L})(ja|on|ei|see|ma|mina|sa|sina|ta|me|te|nad|mis|kas|et|ka|oli|olen|oled|mu|mul|sul|siin|seal|nüüd|aga|kui|veel|juba|mind|sind|teda|ära|tule|pole|kus|kes|miks|jah|tere|aitäh|palun|vabandust|hea|täna|homme|eile|tõuks\w*|ole|olge|pea|mine|jälle|nii|väga|kõik|midagi|keegi|tänan|appi|varas|seis|stopp|politsei|raha|anna|võta|hei|oi|noh|kuule|vaata|kurat|ise|minu|sinu|oma)(?!\p{L})/iu
+const en=/(?<!\p{L})(the|is|you|are|and|of|to|it|what|this|that|my|your|please|thank|hello|where|how|do|not|have|me|can|see)(?!\p{L})/giu
+const ui=/[·<>=_#\\|→←↑↓⏎\[\]{}@%;]|\([A-ZÕÄÖÜ0-9]{1,5}\)|https?:|\.(js|png|json|ogg|mp3|glb)\b|\n|^[A-ZÕÄÖÜŠŽ\d\s!?.,–-]+$/
+// A string reads as a sentence: capital first, punctuation last, letters in between.
+export function spoken(t){
+  t=voiceText(t)
+  if(t.length<2||t.length>220||ui.test(t)||/[\u0400-\u04ff]/.test(t))return false
+  if(!/^[«„"'(–—-]?[A-ZÕÄÖÜŠŽ]/.test(t)||!/[.!?…][»"”')]?$/.test(t)||!/[a-zõäöüšž]/.test(t))return false
+  const words=t.split(/\s+/).length
+  if(words===1&&!/!$/.test(t))return false
+  const english=(t.match(en)||[]).length,estonian=(t.match(new RegExp(et.source.replace('[õäöüšž]|',''),'giu'))||[]).length
+  return et.test(t)&&english<2&&!(english&&!estonian)
+}
+// Code round a literal that makes it something said rather than shown.
+const talkish=/\b\w*(say|said|shout|line|talk|repl|quote|speak|spoke|greet|answer|bark|yell|cry|cries|babble|mutter|voice|dialog|chat|banter|insult|taunt|joke|phrase|words|remark|curse|plead|beg|boast|cheer|hail|call|ask|tell|told|gossip|rant|moan|scold|threat|warn|thank|sorry|hello|bye|chant|sing|pitch|offer|deny|refuse|retort|comeback|tease|hustle|patter|spiel|speech|story|tale|rumou?r|hints?|tips?|confess|whisper|order|lie|excuse|says|lines|npc|slogan|quip|nice|reasons|boss|cop|guard|seller|vendor|bartender|driver|passenger|customer|keeper|captain|thief|gang)\w*\b/i
+const notTalk=/\b(toast|notice|note|label|title|menu|button|hint|help|tooltip|placeholder|status|caption|heading|aria|errors?|warn\w*Text|confirm|alert|banner|legend|achievement|news|headline|sign|board|plate|ad|ads|poster|log|console|throw|Error|desc|description|info|tutorial|rules?Text)\b|\bhud\.|ui\.|textContent|innerHTML|\.title\b/i
+const last=(re,s)=>{let i=-1;for(const m of s.matchAll(new RegExp(re.source,'gi')))i=m.index;return i}
+const wholeFiles=new Set(['lines.js']) // all Estonian sentences here are speech
+const foreign=/\b(ru|en|fi|de|lv|tourists?)\s*:/ // a block keyed by another language: tourists, left as they are
+
+function scan(file){
+  const src=readFileSync(file,'utf8'),rows=src.split('\n'),name=basename(file),out=[]
+  // The innermost top-level declaration and the current language block, per line.
+  const decl=[],lang=[];let d='',l=''
+  rows.forEach((r,k)=>{
+    const m=r.match(/^(?:export\s+)?(?:const|let|var|function\*?|async function|class)\s+([\w$]+)/);if(m){d=m[1];l=''}
+    const g=r.match(/^\s{0,4}(et|ru|en|fi|de|lv)\s*:\s*[{[]/);if(g)l=g[1]
+    decl[k]=d;lang[k]=l
+  })
+  for(const {text,line} of literals(src)){
+    if(!spoken(text))continue
+    const k=line-1,row=rows[k]||''
+    if(lang[k]&&lang[k]!=='et')continue
+    if(!wholeFiles.has(name)){
+      const before=row.slice(0,Math.max(0,row.indexOf(text.slice(0,12)))),near=[rows[k-2],rows[k-1],before].join(' ')
+      // A sprite bubble (sign(…, true)) over someone is speech; otherwise the nearest hint before the words wins.
+      const bubble=/\bsign\([\w.]+,\s*$/.test(before)&&/,true\)/.test(row)
+      if(!bubble&&(last(notTalk,before)>last(talkish,before)||(!talkish.test(near)&&!talkish.test(decl[k]))))continue
+    }
+    out.push({text:voiceText(text),speaker:name.replace(/\.js$/,'').replace(/-rules$/,'')+(decl[k]?':'+decl[k]:''),file:relative(root,file)+':'+line})
+  }
+  return out
+}
+function walk(dir,out=[]){
+  for(const e of readdirSync(dir,{withFileTypes:true})){
+    const f=join(dir,e.name)
+    if(e.isDirectory()){if(!['vendor','voice','data','lib'].includes(e.name))walk(f,out)}
+    else if(e.name.endsWith('.js')&&!e.name.endsWith('.min.js'))out.push(f)
+  }
+  return out
+}
+// lines.js first: those are heard the most, so the generator voices them first.
+export function collect(dir=join(root,'public')){
+  const seen=new Map()
+  const files=walk(dir).sort((a,b)=>(basename(b)==='lines.js')-(basename(a)==='lines.js')||a.localeCompare(b))
+  for(const f of files)for(const r of scan(f)){const id=voiceId(r.text);if(!seen.has(id))seen.set(id,{id,...r})}
+  return [...seen.values()]
+}
+
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+  const all=collect()
+  if(process.argv.includes('--print'))for(const r of all)console.log(r.speaker.padEnd(28),r.text)
+  mkdirSync(join(root,'voice'),{recursive:true})
+  writeFileSync(join(root,'voice','lines.json'),'[\n'+all.map(r=>JSON.stringify(r)).join(',\n')+'\n]\n')
+  // The game asks only for these (public/voice.js): a line not in the list is never fetched.
+  mkdirSync(join(root,'public','voice'),{recursive:true})
+  writeFileSync(join(root,'public','voice','ids.json'),JSON.stringify(all.map(r=>r.id))+'\n')
+  console.log(all.length+' lines → voice/lines.json, public/voice/ids.json')
+}
