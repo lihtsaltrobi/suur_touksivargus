@@ -269,7 +269,7 @@ const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-En
 const bourse=investStore(process.env.GRAFFITI_DB,money)
 setInterval(()=>{if(bourse.tick(Date.now()).length)all({invest:{coins:bourse.coinList()}})},30000).unref()
 const garage=jasperStore(process.env.GRAFFITI_DB,money) // B1571: Jasper's list per identity
-const plots=farmStore(process.env.GRAFFITI_DB) // B1561: Lapitalu's plot sets
+const plots=farmStore(process.env.GRAFFITI_DB,money) // B1561: Lapitalu's plot sets (B1562: animals paid from the purse)
 // B1520: Tõuksi Tõde, the phone's news; the handlers report what they judged, everyone gets each new item.
 const desk=newsDesk(process.env.GRAFFITI_DB)
 function news(kind,o){const r=desk.report(kind,o,Date.now());if(r)all({news:r})}

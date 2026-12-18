@@ -14,7 +14,7 @@ import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,
 import {releaseMouse} from './input.js'
 
 // No benches or scooters on the beds, and no trees: every tile the cleared circle touches keeps it.
-const clear=[middle.x,middle.z,18]
+const clear=[middle.x,middle.z,24] // B1562: wide enough for the paddock, the barn and the Loomaturg stall
 clearings.push(clear)
 floors.push(t=>{if(Math.abs(t.x-middle.x)<150+clear[2]&&Math.abs(t.z-middle.z)<150+clear[2])t.keep.push(clear)})
 mapMarks.push({x:middle.x,z:middle.z,color:0x6b8e23,icon:'T',label:'Lapitalu · põllulapid, Kiili vald'})
@@ -153,7 +153,10 @@ function settle(){
 }
 
 // ---- Talking to the server.
+// B1562: the animals (farm-animals.js) read the same sets and hear the same answers.
+export const lapitalu={get view(){return view},get mine(){return mine},get root(){return root},now,send,setName:i=>setName(i),hear:[]}
 function receive(m){
+  for(const f of lapitalu.hear)f(m)
   if(Array.isArray(m.sets)){view={sets:m.sets};mine=Number.isInteger(m.mine)?m.mine:-1;if(Number.isFinite(m.at))offset=m.at-net.now();pending=0;if(root)show()}
   if(m.error){lastError=m.error;toast(m.error);pending=0}
   if(m.got){
@@ -188,7 +191,7 @@ function step(k){
 }
 function leave(i){
   releaseMouse()
-  ui.choose('Põllulapp '+(i+1),'Kui loobud, jääb lapp tühjaks ja peenrad kaovad.',[['Loobu põllulapist',()=>send({release:true})],['Jää',()=>{}]])
+  ui.choose('Põllulapp '+(i+1),'Kui loobud, jääb lapp tühjaks, peenrad kaovad ja sinu loomad lähevad tagasi Loomaturule.',[['Loobu põllulapist',()=>send({release:true})],['Jää',()=>{}]])
 }
 
 onFrame(487.6,()=>{

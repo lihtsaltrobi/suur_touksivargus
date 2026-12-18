@@ -23,6 +23,9 @@ export const recipes={
   // B1561: from the Lapitalu harvest.
   köögiviljavorm:{name:'Köögiviljavorm',need:{kartulid:2,porgandid:1,kapsas:1,või:1},heal:35,ms:5000},
   aedviljapirukas:{name:'Aedviljapirukas',need:{jahu:1,munad:1,tomatid:1,kurgid:1},heal:30,ms:4500},
+  // B1562: with milk and eggs from the Lapitalu animals (farm-animals-rules.js), or from the stand.
+  ahjuomlett:{name:'Ahjuomlett',need:{munad:2,piim:1,tomatid:1},heal:25,ms:3500},
+  kartulipuder:{name:'Kartulipuder',need:{kartulid:2,piim:1,või:1},heal:25,ms:3500},
 }
 export const most=99
 export const fresh=()=>({have:{},bakes:{},oven:null})

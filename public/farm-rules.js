@@ -8,6 +8,7 @@
 // Later, a farm bought by one player (B1559) plugs in as another entry of `farms` whose sets are granted, not taken.
 import {dayMs} from './clock.js'
 import {project} from './projection.js'
+import {reviveHerd} from './farm-animals-rules.js'
 
 export const minute=dayMs/1440 // one city minute in real ms
 const day=1440
@@ -65,10 +66,10 @@ export function postNear(q){
   return -1
 }
 
-// ---- One set: its holder (identity, shown name), when last tended and five beds. A bed: null (grass, not tilled),
-// {t:1} (tilled, empty) or a crop {k, sown, wm, from, wet}: wm the watered minutes counted so far, from when that
-// count stopped, wet the time the soil dries.
-export const freshSet=()=>({who:'',name:'',seen:0,beds:Array(beds).fill(null)})
+// ---- One set: its holder (identity, shown name), when last tended, five beds and its animals (B1562,
+// farm-animals-rules.js). A bed: null (grass, not tilled), {t:1} (tilled, empty) or a crop {k, sown, wm, from, wet}: wm the
+// watered minutes counted so far, from when that count stopped, wet the time the soil dries.
+export const freshSet=()=>({who:'',name:'',seen:0,beds:Array(beds).fill(null),animals:[]})
 const num=Number.isFinite
 export function reviveBed(q,k){
   if(!q||typeof q!=='object')return null
@@ -84,6 +85,7 @@ export function reviveSet(o){
   if(s.who&&num(o.seen))s.seen=o.seen
   const list=Array.isArray(o.beds)?o.beds:[]
   for(let k=0;k<beds;k++)s.beds[k]=reviveBed(list[k],k)
+  if(s.who)s.animals=reviveHerd(o.animals)
   return s
 }
 const growMs=q=>crops[q.k].grow*minute

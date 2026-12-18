@@ -2,7 +2,8 @@
 // the stores kept per player name ('varud', a sibling of the pantry): picked cotton, woven fabric
 // and when each plant has bolls again.
 
-export const goods={puuvill:{name:'puuvill',unit:'kupar'},kangas:{name:'Kangas',unit:'rull'},palk:{name:'Palk',unit:'tk'}} // palk: B926
+export const goods={puuvill:{name:'puuvill',unit:'kupar'},kangas:{name:'Kangas',unit:'rull'},palk:{name:'Palk',unit:'tk'},
+  vill:{name:'Vill',unit:'kott'}} // palk: B926; vill: B1562, shorn at Lapitalu, for selling later (B1564)
 // What the loom makes from what; one press makes one roll.
 export const weaves={kangas:{name:'Kangas',need:{puuvill:5}}}
 export const most=99,plants=12,regrow=90000 // a picked plant has new bolls after 90 s

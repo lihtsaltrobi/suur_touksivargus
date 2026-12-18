@@ -10,6 +10,7 @@ import {minute,crops,wetFor,stages,beds,fieldBeds,sets,lapse,site,middle,world,l
   freshSet,reviveSet,ripe,stageOf,progress,dry,wetShare,yieldOf,till,sow,water,harvest,next,free,setOf,claim,release,status,label,reach}
   from '../public/farm-rules.js'
 import {ingredients,recipes} from '../public/bake-rules.js'
+import {paddock,barn,stall} from '../public/farm-animals-rules.js'
 import {farmStore} from '../server/farm.mjs'
 import {farm as handler,farmAll} from '../server/msg/farm.mjs'
 
@@ -28,6 +29,9 @@ function corners(){
   for(let i=0;i<sets;i++){for(let k=0;k<beds;k++){const b=bedAt(i,k);rect(b.x,b.z,b.w,b.d)}const q=postAt(i);rect(q.x,q.z,.2,.2)}
   rect((glass.x0+glass.x1)/2,(glass.z0+glass.z1)/2,glass.x1-glass.x0,glass.z1-glass.z0)
   rect(signAt.x,signAt.z,2.4,.2)
+  // B1562: the paddock, the barn and the Loomaturg stall.
+  for(const r of [paddock,barn])rect((r.x0+r.x1)/2,(r.z0+r.z1)/2,r.x1-r.x0,r.z1-r.z0)
+  rect(stall.x,stall.z,stall.d,stall.w)
   return out
 }
 
@@ -40,7 +44,7 @@ test('B1561 Lapitalu stands on the open farmyard in Kiili vald, Harju county, cl
   for(const q of corners()){
     for(const h of houses){assert.ok(!within(q.x,q.z,h));assert.ok(lined(q.x,q.z,h)>25,'a house '+lined(q.x,q.z,h).toFixed(1)+' m away')}
     for(const r of ways)assert.ok(lined(q.x,q.z,r.line)-r.width/2>15,'a track '+(lined(q.x,q.z,r.line)-r.width/2).toFixed(1)+' m away')
-    assert.ok(Math.hypot(q.x-middle.x,q.z-middle.z)<18,'inside the cleared ground')
+    assert.ok(Math.hypot(q.x-middle.x,q.z-middle.z)<24,'inside the cleared ground')
     assert.ok(Math.hypot(q.x-middle.x,q.z-middle.z)<reach-5,'within the server\'s reach')
   }
 })
