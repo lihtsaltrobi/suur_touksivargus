@@ -5,6 +5,7 @@ import './input.js'
 import './keys.js'
 import './key-scheme.js' // B1174
 import './hit-react.js' // B1169
+import './startle.js' // B1180
 import './movement.js'
 import './rides.js'
 import './weapons-play.js'

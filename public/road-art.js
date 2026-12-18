@@ -1,6 +1,7 @@
 // B986: a tile's streets from city.js: stand-in houses, the road surface, scooters, traffic, walkers and
 // their animals, signs and verges.
 import {stepNpc,poseDue} from './npc-motion.js'
+import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges,fills,onIsland,inMedian} from './road-joins.js'
@@ -278,6 +279,19 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
                 }
               }else honkAt=0
             }
+            // B1180: a walker who heard a shot or a blast runs on along its way or back on it, faster on its own clock;
+            // one further off stops and looks (startle.js sets rec.fright).
+            const fright=walk&&!rec.talking?rec.fright:null
+            if(fright&&last!==null){
+              const s=time-(fright.at??=time),gap=Math.max(0,time-last)
+              if(calmed(fright,s))rec.fright=null
+              else if(fright.look)held+=gap
+              else{
+                if(fright.back==null){const c=time-held+hurry*outside.shift+offset/speed,a=path.at(c),b=path.at(c+.5);fright.back=!onward(a.x,a.z,b.x-a.x,b.z-a.z,fright.x,fright.z)}
+                const r=fleeRate(s,speed)
+                held+=fright.back?(1+r)*gap:(1-r)*gap
+              }
+            }
             const prev=last
             last=time
             const clock=time-held+hurry*outside.shift
@@ -303,6 +317,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(gone){up=-Infinity;actor.position.set(X+5e5,-60,Z);return}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below.
             up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
+            if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:actor.rotation.y // B1180
             if(walk&&!rec.talking){
               // B1475: counted, posed limbs against moves only (paced, unseen or drawn far off).
               if(!poseDue(time,prev,seed,X,Z,px,pz,players))crowd.frame.simple++
