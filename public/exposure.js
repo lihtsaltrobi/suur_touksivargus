@@ -1,11 +1,13 @@
 // B1307 + B1308: the brightness of the view follows how bright it is (exposure-rules.js). Right after the city is
 // drawn, a few patches of the frame are copied into a buffer on the graphics card without waiting for it (a pixel
 // pack buffer and a fence); a later frame reads them once they are there, at most five times a second. The
-// exposure is a CSS brightness filter on the game canvas, so the HUD is untouched, and none at all at 1.
-import {luma,adapt,exposure,filter,patches} from './exposure-rules.js'
+// exposure is a CSS brightness filter on the game canvas, so the HUD is untouched, and none at all at 1; grading.js
+// puts it there together with the colour grade (B1305).
+import {luma,adapt,exposure,patches} from './exposure-rules.js'
 import {onFrame,onDrawn,testApi,renderer,canvas} from './game.js'
 
 const v={luma:NaN,eye:NaN,shown:1,reads:0,off:''}
+export const exposed=v
 let gl=null,buffer=null,bytes=null,fence=null,last=-1,at=[]
 function start(){
   gl=renderer?.getContext?.()
@@ -41,6 +43,6 @@ onFrame(521,dt=>{
   if(!canvas)return
   v.eye=adapt(v.eye,v.luma,dt)
   const e=v.eye>0?exposure(v.eye):1
-  if(Math.abs(e-v.shown)>=.005||(e===1)!==(v.shown===1)){v.shown=e;canvas.style.filter=filter(e)}
+  if(Math.abs(e-v.shown)>=.005||(e===1)!==(v.shown===1))v.shown=e
 })
 testApi({exposure:v})

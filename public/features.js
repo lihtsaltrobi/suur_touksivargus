@@ -97,6 +97,7 @@ import './footfall.js' // B1337
 import './vignette.js' // B1313
 import './exposure.js' // B1307 B1308
 import './flare.js' // B1314
+import './grading.js' // B1305
 import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083

@@ -96,6 +96,9 @@
 body{margin:0;overflow:hidden;background:#91d9ff;user-select:none}
 #game{display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair}
 /* B1313: a gentle vignette between the view and the HUD; vignette.js sets how dark its corners get. */
+/* B1305: the colour grade's tint over the view; grading.js sets its colour. */
+#grade{position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:soft-light}
+#grade[hidden]{display:none}
 /* B1314: a moderate lens flare when the sun is in view; flare.js places and fades its pieces. */
 #flare{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;mix-blend-mode:screen;display:none}
 #flare i{position:absolute;left:0;top:0;border-radius:50%;filter:blur(1px);will-change:transform,opacity}
