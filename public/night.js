@@ -83,7 +83,7 @@ function forecourts(level,cam,most){
     }
     flat.set(-Math.PI/2,f.a,0)
     m4.compose(at.set(f.x,f.y+.16,f.z),turn.setFromEuler(flat),size.set(f.l,f.w,1))
-    grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.3:.25)))
+    grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.17:.14))) // milder: the pool adds on top of snow in winter
   }
 }
 function glow(night){
