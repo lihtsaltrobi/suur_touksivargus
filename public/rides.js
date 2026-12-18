@@ -28,7 +28,7 @@ import {grip,rumble} from './road-surface.js'
 import {now as today} from './season.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol,vans} from './police-play.js'
 import {releaseMouse} from './pointer.js'
-import {workshop} from './jobs.js'
+import {at as turboBay} from './turbo-rules.js'
 import {cars} from './parody-names.js'
 import {isBoss} from './bosscar-rules.js'
 import {rareName} from './jasper-rules.js' // B1571: Jasper's rare cars go by their own names
@@ -357,7 +357,8 @@ export function vehicleSolids(){
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.
 onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Wrecked · get out',()=>dismount()))
 onPrompt(40,()=>{
-  if(enclosed(p.ride)&&!p.turbo&&distance(workshop)<5&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
+  // B1273: in any Turbo 62 bay (turbo-rules.js).
+  if(enclosed(p.ride)&&!p.turbo&&turboBay(p.x,p.z)&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
     return ask('U','Turbo · €75 · E välju',()=>{
       if(stats.money<75)return toast('Turbo maksab €75')
       if(!p.ride||p.turbo)return

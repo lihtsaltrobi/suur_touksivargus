@@ -5,7 +5,6 @@ import {deed} from './game.js'
 import {courierJob,perkLine} from './work-rules.js'
 import {courierBlocked} from './employ.js'
 
-export const workshop={x:44/Math.SQRT2,z:-4/Math.SQRT2}
 const office={x:6/Math.SQRT2,z:14/Math.SQRT2,label:'Industry62'}
 const [tallinn,tartu]=stops
 export function routeFor(n){

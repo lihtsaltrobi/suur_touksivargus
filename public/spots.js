@@ -2,7 +2,7 @@
 // home gets one line here and then has its badge, its search result and its route.
 import {local,barber} from './city.js'
 import {spot} from './venues.js'
-import {workshop} from './jobs.js'
+import {bays as turbo,label as turboLabel} from './turbo-rules.js'
 import {gunShops,shelters} from './service-places.js'
 import {statue} from './dish.js'
 import {loco,front} from './loco.js'
@@ -41,7 +41,7 @@ export function spots(plugins,now=Date.now()){
     {kind:'shop',name:'Toidupood 62',x:shop.x,z:shop.z},
     ...[...gunShops,...shelters].map(({name,x,z})=>({kind:'shop',name,x,z,always:true})),
     {kind:'shop',name:'Juuksur '+salon.name,x:barber.x,z:barber.z},
-    {kind:'shop',name:'Turbo 62',x:workshop.x,z:workshop.z},
+    ...turbo.map(b=>({kind:'shop',name:turboLabel(b),x:b.x,z:b.z})), // B1273
     ...shops.map(s=>({kind:'shop',name:s.name+' · '+s.kind,x:s.x,z:s.z})), // B909
     ...marketOpen(now)?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
     {kind:'sight',name:column.name,x:column.x+Math.sin(column.a)*8,z:column.z+Math.cos(column.a)*8}, // B1004
