@@ -4,6 +4,7 @@
 // off the list and drops the ride for everybody, as a null 'ride:' change would (server/msg/world.mjs). An error goes
 // only to the sender.
 import {tell} from './money.mjs'
+import {storyDid} from './story.mjs'
 
 export const jasper={
   jasper(m,{s,p,now,c,w}){
@@ -26,5 +27,6 @@ export const jasper={
     w.inRoom('city',{key:'city',state})
     tell(w,p.uid,r.money)
     w.send(s,{jasper:{...r.view,sold:{item:r.item,id:o.sell,paid:r.paid,rare:r.rare,bonus:r.paidBonus||0}}})
+    storyDid(w,s,p,'jasper',now) // B1585: the story's first chapter
   }
 }

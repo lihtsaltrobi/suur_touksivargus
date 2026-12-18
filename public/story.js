@@ -1,0 +1,94 @@
+// B1585: the story „Kuldne Tõuks“ in the browser (story-rules.js; the state per identity on the server,
+// server/story.mjs). It asks for this identity's story, plays the scene that is due when the player is free to watch
+// (the intro at the first join, a chapter's start near its contact, its end right after the job) and tells the
+// server each scene played or skipped, so none plays twice. Kapajev's work is in this browser only, so its chapter is
+// claimed from here (kapajev.js fires a 'story' event on w.events). The phone's 📖 Lugu shows the chapters.
+import {cutscenes,characters,chapters,anchors,title,tidy,see,due,current,finished,started,summary,anchorOf,chapter} from './story-rules.js'
+import {play,active,situation} from './cutscene.js'
+import {canPlay} from './cutscene-rules.js'
+import {toast} from './hud.js'
+import * as sound from './sound.js'
+import {G,onSetup,onUi,testApi,p,w,net,phoneApp,distance,floor} from './game.js'
+
+let mine=tidy(null),got=false,asked=0,box=null,readyAt=-1,next=0,last=''
+// Under ?test the scenes start by themselves only for a page that opts in (sessionStorage 'story-test'), so the other
+// browser checks are not held by an intro; test.story.play() works on any.
+const auto=()=>{try{return location.search!=='?test'||sessionStorage.getItem('story-test')==='1'}catch{return false}}
+
+function ask_(){if(!net.online||!net.uid||net.now()<asked)return;asked=net.now()+8000;net.send({story:{view:true}})}
+function receive(m){
+  mine=tidy(m);got=true
+  const c=m.done&&chapter(m.done)
+  if(c){sound.ping();toast('📖 '+title+' · „'+c.title+'“ tehtud')}
+  phoneDraw()
+}
+// Close enough to a chapter's scene: its anchor, or anywhere for a scene that stands where the player is.
+function near(c,kind){
+  const s=cutscenes[c[kind]]
+  if(s.anchor==='player')return true
+  return p.room==='city'&&distance(anchors[s.anchor])<(kind==='end'?60:c.near)
+}
+// What to do next, as a toast after the intro and each chapter's end.
+function hint(){
+  const c=current(mine)
+  if(c)toast('📖 '+c.title+' · '+c.goal)
+  else if(finished(mine))toast('📖 '+title+' · lugu on läbi. Aitäh, legend!')
+}
+// Plays a scene now if the player is free; false otherwise.
+function start(id){
+  const s=cutscenes[id]
+  if(!s||active())return false
+  const a=anchorOf(id,{x:p.x,y:p.y,z:p.z,a:p.a},(x,z)=>floor(x,z))
+  return play(s,a,characters,reason=>{
+    last=id+':'+reason
+    if(reason==='cut')return // knocked down or put in a car: it plays again later
+    mine=see(mine,id);if(net.online)net.send({story:{seen:id}})
+    if(id==='intro'||id.endsWith('-end'))hint()
+    phoneDraw()
+  })
+}
+onUi(395,()=>{
+  if(G.elapsed<next)return
+  next=G.elapsed+.5
+  if(!got)return ask_()
+  if(active()||!auto())return
+  // The intro waits a moment after the city is in, so the join is not straight into a scene.
+  const s=situation()
+  if(s.loading){readyAt=-1;return}
+  if(readyAt<0)readyAt=G.elapsed+3
+  if(G.elapsed<readyAt)return
+  const id=due(mine,near)
+  if(id&&canPlay(s))start(id)
+})
+
+// ---- The phone.
+const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+const open=()=>phoneApp?.open&&phoneApp.app==='story'
+function phoneDraw(){
+  if(!box||!open())return
+  const out=[tag('h4','','📖 '+title)]
+  if(!got)out.push(tag('p','sys','Laen lugu…'))
+  else if(!started(mine))out.push(tag('p','','Lugu algab varsti. Keegi tahab sinuga rääkida.'))
+  else{
+    out.push(tag('p','','Rämpsu-Raivo otsib Kuldset Tõuksi, mille ta kunagi kaardimängus ära kaotas. Ajalugu viib neljani, kellel see on käinud.'))
+    for(const [i,c] of summary(mine).entries())out.push(tag('p',c.state==='done'?'sys':'',(c.state==='done'?'✓ ':c.state==='now'?'▶ ':'· ')+(i+1)+'. '+c.title+(c.state==='now'?' · '+c.goal:'')))
+    if(finished(mine))out.push(tag('p','sys','Lugu on läbi. Kuldne Tõuks leitud (umbes).'))
+  }
+  box.replaceChildren(...out)
+}
+onSetup(()=>{
+  net.onStory=receive
+  if(net.story)receive({...net.story,done:undefined})
+  w.events.addEventListener('story',e=>{const id=e.detail?.did;if(id&&net.online)net.send({story:{did:id}})})
+  if(!phoneApp)return
+  const b=tag('button','','📖 Lugu');b.dataset.app='story';b.setAttribute('aria-pressed','false');b.title=title
+  document.getElementById('phoneApps').append(b)
+  box=tag('div','app');box.id='storyApp';box.lang='et';box.hidden=true
+  document.getElementById('contacts').before(box)
+  phoneApp.addApp('story',{title:'Lugu',el:box,show:on=>{if(on){asked=0;ask_();phoneDraw()}}})
+})
+testApi({story:{
+  get mine(){return {...mine}},get got(){return got},get last(){return last},chapters,
+  due:()=>due(mine,near),view(){asked=0;ask_()},
+  // Plays a scene now (the check script), if the player is free: true when it started.
+  play:id=>start(id)}})

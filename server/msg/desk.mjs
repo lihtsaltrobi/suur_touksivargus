@@ -5,6 +5,7 @@
 // the position. The server pays itself (money.earn with the purse's caps); no amount in a packet counts. Answers go to
 // the sender, the AI's news (deskTick) to every tab of the identity.
 import {tell} from './money.mjs'
+import {storyDid} from './story.mjs'
 import {desks} from '../../public/desk-rules.js'
 import {spot} from '../../public/venues.js'
 import {upstairs} from '../../public/office-rules.js'
@@ -29,6 +30,7 @@ export const desk={
       const r=work.answer(p.uid,o.answer.id,o.answer.choice,now)
       if(typeof r==='string')return reply({error:r})
       if(r.money)tell(w,p.uid,r.money)
+      if(r.ok)storyDid(w,s,p,'office',now) // B1585: the story's last chapter
       return reply({result:{id:String(o.answer.id),ok:r.ok,paid:r.paid,results:r.results,up:r.up}})
     }
     if(o.ai==='start')return reply(work.delegate(p.uid,now))

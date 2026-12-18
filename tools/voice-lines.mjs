@@ -15,6 +15,7 @@ import {voiced as daam} from '../public/daam-rules.js'
 import {voiced as vosu} from '../public/vosu-rules.js'
 import {voiced as jasper} from '../public/jasper-rules.js'
 import {voiced as inkasso} from '../public/inkasso-rules.js'
+import {voiced as story} from '../public/story-rules.js'
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
 
@@ -114,6 +115,8 @@ export function collect(dir=join(root,'public')){
   for(const text of jasper){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'jasper',voice:'m',file:'public/jasper-rules.js'})}
   // B1596: Inkasso-Ilmar of Võlakotkas OÜ, a man's voice for every line.
   for(const text of inkasso){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'inkasso',voice:'m',file:'public/inkasso-rules.js'})}
+  // B1585: the story's cutscenes (story-rules.js), each line in its speaker's voice.
+  for(const {who,voice,text} of story){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'story:'+who,voice,file:'public/story-rules.js'})}
   for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:talk'+k})}
   const files=walk(dir).sort((a,b)=>(basename(b)==='lines.js')-(basename(a)==='lines.js')||a.localeCompare(b))
   for(const f of files)for(const r of scan(f)){const id=voiceId(r.text);if(!seen.has(id))seen.set(id,{id,...r})}

@@ -95,6 +95,7 @@ export function connect(player,event,onContact,notice){
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales
+    if(m.story){net.story=m.story;net.onStory?.(m.story)} // B1585: the story „Kuldne Tõuks“ (story.js)
     if(m.sniper)net.onSniper?.(m.sniper) // B1511: the pay for a balloon popped from Pikk Hermann
     if(m.farm)net.onFarm?.(m.farm) // B1561: Lapitalu's plot sets
     if(m.voice)net.onVoice?.(m.voice) // B1518: voice chat signalling (voicechat.js)

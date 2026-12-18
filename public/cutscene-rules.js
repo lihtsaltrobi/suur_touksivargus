@@ -1,0 +1,121 @@
+// B1585: the cutscenes' pure rules: a script is a list of camera shots and subtitle lines in the frame of an anchor (a
+// place and a heading), played by cutscene.js for the one player who triggered it. Node tests and story-rules.js import
+// these; nothing here touches the browser.
+//
+// The anchor frame: [side, up, forward] metres. Forward is where the anchor faces, the game's (−sin a, −cos a); side is
+// to its right, (cos a, −sin a). A script:
+//   {id, anchor:'player'|<place>, actors:[{who, at:[side,fwd], face:'anchor'|[side,fwd]}],
+//    shots:[shot…], lines:[{who, text}…]}
+// A shot: {cut:{pos,look}} holds still; {move:{from:{pos,look},to:{pos,look}}, ease} dollies or pans; {orbit:{center,
+// r, y, from, to}, look?, ease} circles round a point (degrees, 0 in front of the anchor, 90 on its right side). Each
+// shot's dur is its share of the scene: the shots are stretched or squeezed to last as long as the lines do.
+
+// Easing: t in 0…1.
+export const eases={
+  linear:t=>t,
+  in:t=>t*t,
+  out:t=>1-(1-t)*(1-t),
+  inOut:t=>t<.5?2*t*t:1-2*(1-t)*(1-t),
+  smooth:t=>t*t*(3-2*t),
+}
+export const ease=(name,t)=>(eases[name]||eases.smooth)(Math.max(0,Math.min(1,t)))
+const mix=(a,b,k)=>a+(b-a)*k
+export const lerp3=(a,b,k)=>[mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k)]
+
+// A point of the anchor frame in the world. anchor: {x, y, z, a}.
+export function toWorld(anchor,[s,y,f]){
+  const c=Math.cos(anchor.a),n=Math.sin(anchor.a)
+  return {x:anchor.x+s*c-f*n,y:(anchor.y||0)+y,z:anchor.z-s*n-f*c}
+}
+// And back: a world point in the anchor frame (tests, and actors facing the player).
+export function toLocal(anchor,{x,y=0,z}){
+  const c=Math.cos(anchor.a),n=Math.sin(anchor.a),dx=x-anchor.x,dz=z-anchor.z
+  return [dx*c-dz*n,y-(anchor.y||0),-dx*n-dz*c]
+}
+// The heading a figure (which faces its −z) turns to so it looks from `from` to `to`, both world points.
+export const facing=(from,to)=>Math.atan2(from.x-to.x,from.z-to.z)
+// The heading whose forward runs from `from` towards `to`.
+export const heading=(from,to)=>Math.atan2(-(to.x-from.x),-(to.z-from.z))
+
+// ---- Lines: each shown long enough to read, one after the other.
+export const lead=.7,gap=.25,tail=1.1
+export const lineDur=text=>Math.max(2.4,Math.min(7.5,1.3+String(text).length*.065))
+// [{who, text, from, to}] in seconds from the start of the scene.
+export function timeline(lines){
+  let t=lead
+  return lines.map(l=>{const from=t,to=t+lineDur(l.text);t=to+gap;return {...l,from,to}})
+}
+export function length(script){
+  const lines=timeline(script.lines||[]),end=lines.length?lines[lines.length-1].to+tail:0
+  return Math.max(end,(script.shots||[]).reduce((s,q)=>s+q.dur,0))
+}
+// The line on screen at t, its index in the script, or −1 between lines.
+export function lineAt(script,t,lines=timeline(script.lines||[])){
+  for(let i=0;i<lines.length;i++)if(t>=lines[i].from&&t<lines[i].to)return i
+  return -1
+}
+
+// ---- Shots.
+function shotPose(q,k){
+  if(q.cut)return {pos:q.cut.pos,look:q.cut.look}
+  const e=ease(q.ease,k)
+  if(q.move)return {pos:lerp3(q.move.from.pos,q.move.to.pos,e),look:lerp3(q.move.from.look,q.move.to.look,e)}
+  const o=q.orbit,deg=mix(o.from,o.to,e)*Math.PI/180,c=o.center
+  return {pos:[c[0]+o.r*Math.sin(deg),c[1]+o.y,c[2]+o.r*Math.cos(deg)],look:q.look||c}
+}
+// The camera at t seconds: {pos, look} in the anchor frame, the shot's index and how far through it (0…1).
+export function sample(script,t,total=length(script)){
+  const shots=script.shots,sum=shots.reduce((s,q)=>s+q.dur,0),scale=total/sum
+  let at=Math.max(0,Math.min(total,t))
+  for(let i=0;i<shots.length;i++){
+    const d=shots[i].dur*scale
+    if(at<d||i===shots.length-1){const k=d>0?Math.min(1,at/d):1;return {...shotPose(shots[i],k),shot:i,k}}
+    at-=d
+  }
+}
+
+// ---- A script is checked before it plays (and in the tests): every number finite, every speaker known.
+const vec=(v,n=3)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite)
+const pose=o=>!!o&&vec(o.pos)&&vec(o.look)
+export const most={shots:12,lines:12,text:160,seconds:60,dur:20}
+export function validate(script,characters={}){
+  const out=[],s=script
+  if(!s||typeof s!=='object')return ['no script']
+  if(typeof s.id!=='string'||!s.id)out.push('no id')
+  if(typeof s.anchor!=='string'||!s.anchor)out.push(s.id+': no anchor')
+  if(!Array.isArray(s.shots)||!s.shots.length||s.shots.length>most.shots)out.push(s.id+': 1…'+most.shots+' shots')
+  else s.shots.forEach((q,i)=>{
+    const kinds=['cut','move','orbit'].filter(k=>q&&q[k])
+    if(kinds.length!==1)return out.push(s.id+' shot '+i+': one of cut, move, orbit')
+    if(!(q.dur>0&&q.dur<=most.dur))out.push(s.id+' shot '+i+': dur')
+    if(q.ease!==undefined&&!eases[q.ease])out.push(s.id+' shot '+i+': ease '+q.ease)
+    if(q.cut&&!pose(q.cut))out.push(s.id+' shot '+i+': cut pos/look')
+    if(q.move&&!(pose(q.move.from)&&pose(q.move.to)))out.push(s.id+' shot '+i+': move from/to')
+    if(q.orbit){const o=q.orbit;if(!(vec(o.center)&&o.r>0&&Number.isFinite(o.y)&&Number.isFinite(o.from)&&Number.isFinite(o.to))||q.look!==undefined&&!vec(q.look))out.push(s.id+' shot '+i+': orbit')}
+  })
+  if(!Array.isArray(s.lines)||!s.lines.length||s.lines.length>most.lines)out.push(s.id+': 1…'+most.lines+' lines')
+  else s.lines.forEach((l,i)=>{
+    if(!l||!Object.hasOwn(characters,l.who))out.push(s.id+' line '+i+': who '+l?.who)
+    if(typeof l?.text!=='string'||!l.text.trim()||l.text.length>most.text)out.push(s.id+' line '+i+': text')
+  })
+  for(const [i,a] of (s.actors||[]).entries()){
+    if(!a||!Object.hasOwn(characters,a.who)||!characters[a.who].look)out.push(s.id+' actor '+i+': who '+a?.who)
+    if(!vec(a?.at,2))out.push(s.id+' actor '+i+': at')
+    if(a?.face!==undefined&&a.face!=='anchor'&&!vec(a.face,2))out.push(s.id+' actor '+i+': face')
+  }
+  if(!out.length&&length(s)>most.seconds)out.push(s.id+': longer than '+most.seconds+' s')
+  return out
+}
+
+// ---- When a scene may play: on foot in the city, nothing else holding the player. ctx: the flags of the moment.
+export const blockers=['game','ride','seat','passenger','heli','boat','flying','cab','flight','down','loading','modal','swimming']
+// What ends a scene already playing: the rest (loading, an open dialog) cannot start while it plays.
+export const breakers=['game','ride','seat','passenger','heli','boat','flying','cab','flight','down']
+export const broken=ctx=>!ctx||ctx.room!=='city'||breakers.some(k=>ctx[k])
+export function canPlay(ctx){
+  if(!ctx||ctx.room!=='city')return false
+  return !blockers.some(k=>ctx[k])
+}
+// Skip: Esc or Space (or a finger on the screen) held this long.
+export const skipHold=.6,skipKeys=new Set(['Escape','Space'])
+export const skipProgress=(heldSince,now)=>heldSince==null?0:Math.max(0,Math.min(1,(now-heldSince)/skipHold))

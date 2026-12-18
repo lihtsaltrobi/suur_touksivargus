@@ -3,6 +3,7 @@
 // with the earning caps), once per identity per city day, and tells everyone she is gone; an error goes only to the
 // sender. A test server takes {daam:{catch:true,test:true}} wherever the player is.
 import {tell} from './money.mjs'
+import {storyDid} from './story.mjs'
 
 export const daam={
   daam(m,{s,p,now,c,w}){
@@ -11,6 +12,8 @@ export const daam={
     if(now<(c.nextDaam||0))return
     c.nextDaam=now+1000
     const r=ladies.catch(p,now,!!w.testClock&&o.test===true)
+    // B1585: a catch is the story's third chapter, also one with no pay because today's €50 is already had.
+    if(r==='already'||typeof r!=='string')storyDid(w,s,p,'daam',now)
     if(typeof r==='string')return w.send(s,{daam:{...ladies.view(now),error:r}})
     const state=w.money.earn(p.uid,r.pay,now)
     if(state)tell(w,p.uid,state)

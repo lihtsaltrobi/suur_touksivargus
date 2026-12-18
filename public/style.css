@@ -479,3 +479,10 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 #talking{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:2;pointer-events:none;background:#152032ed;color:#75ffec;border:2px solid #75ffec;border-radius:22px;padding:6px 14px;font-weight:800;animation:talkPulse 1s ease-in-out infinite alternate}
 #talking[hidden]{display:none}
 @keyframes talkPulse{to{box-shadow:0 0 14px #75ffec88}}
+/* B1585: the cutscenes (cutscene.js): black bars, the subtitle with its speaker, the hold-to-skip bar. */
+#cutscene{position:fixed;inset:0;z-index:40;touch-action:none;user-select:none;-webkit-user-select:none}#cutscene[hidden]{display:none}
+#cutscene .bar{position:absolute;left:0;right:0;height:12vh;background:#000;transition:transform .5s ease}#cutscene .top{top:0;transform:translateY(-100%)}#cutscene .bottom{bottom:0;transform:translateY(100%)}#cutscene.on .bar{transform:none}
+#cutscene .sub{position:absolute;left:50%;bottom:calc(12vh + 16px);transform:translateX(-50%);width:max-content;max-width:min(760px,92vw);margin:0;text-align:center;color:#fff;font-size:clamp(15px,2.2vw,22px);line-height:1.35;text-shadow:0 2px 4px #000,0 0 3px #000;pointer-events:none}
+#cutscene .sub b{display:block;color:#ffd35a;font-size:.78em;letter-spacing:.04em}#cutscene .sub b:empty{display:none}
+#cutscene .skip{position:absolute;right:18px;bottom:calc(6vh - 10px);color:#aaa;font-size:12px;opacity:0;transition:opacity .5s}#cutscene.on .skip{opacity:1}#cutscene .skip i{display:block;height:3px;margin-top:4px;background:#ffd35a;width:0}
+body.cutscene :is(#objective,#prompt,#cross,#mouseHint,#tip,#area,#toast){visibility:hidden}

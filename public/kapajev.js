@@ -74,7 +74,7 @@ function step(now){
   if(!r.pay)return
   job=r.job;stats.money+=r.pay;sound.ping();put(r.step,paint(car))
   const what=parts[r.step.part].name
-  if(done(job)){deed('job');sold++;toast('Mootor väljas · +€'+r.pay+' · kokku €'+job.paid+' · Kapajev: „Ilus töö. Auto pole enam olemas.“')}
+  if(done(job)){deed('job');sold++;w.events.dispatchEvent(new CustomEvent('story',{detail:{did:'kapajev'}})) /* B1585 */;toast('Mootor väljas · +€'+r.pay+' · kokku €'+job.paid+' · Kapajev: „Ilus töö. Auto pole enam olemas.“')}
   else toast(what[0].toUpperCase()+what.slice(1)+' maas · +€'+r.pay+' · järgmine: '+parts[current(job).part].name)
 }
 // The shared ride follows the steps done: sent once a second until the server has it.
