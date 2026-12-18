@@ -2,6 +2,9 @@
 // the list for public/hospital-rules.js. Towns without bundled tiles (Pärnu, Paide, Kuressaare,
 // Haapsalu, Võru) are skipped: the world there is only the national roads. Centres are OSM amenity=hospital (© OpenStreetMap
 // contributors, ODbL 1.0, Overpass 2026-12-17). Run: OFFLINE=1 node tools/place-hospitals.mjs
+// B1306: the health centres after them are OSM amenity=clinic, amenity=doctors or healthcare=centre named after their
+// place ("… Tervisekeskus"; the chains' own clinics are left out, and Põlva's shares the hospital's house), Overpass
+// 2026-12-18. Those outside the bundled tiles are skipped like the hospitals.
 import {data,project} from '../server/geo.mjs'
 
 const list=[
@@ -24,6 +27,22 @@ const list=[
   ['Jõgeva haigla','Jõgeva',58.74732,26.38249],
   ['Põlva haigla','Põlva',58.0549,27.04766],
   ['Lõuna-Eesti haigla','Võru',57.80903,26.99673],
+  ['Haabersti Tervisekeskus','Tallinn',59.4198,24.65007,'centre'],
+  ['Mustamäe Tervisekeskus','Tallinn',59.40019,24.66894,'centre'],
+  ['Nõmme Tervisekeskus','Tallinn',59.38668,24.68591,'centre'],
+  ['Põhja-Tallinna Tervisekeskus','Tallinn',59.45022,24.69572,'centre'],
+  ['Karulaugu tervisekeskus','Tallinn',59.50644,24.83066,'centre'],
+  ['Saku Tervisekeskus','Saku',59.29221,24.66297,'centre'],
+  ['Kohila tervisekeskus','Kohila',59.17013,24.74965,'centre'],
+  ['Raatuse Tervisekeskus','Tartu',58.38162,26.73096,'centre'],
+  ['Tartu Tervisekeskus','Tartu',58.37207,26.77981,'centre'],
+  ['Rakvere tervisekeskus','Rakvere',59.34519,26.36428,'centre'],
+  ['Jõgeva Tervisekeskus','Jõgeva',58.74672,26.38182,'centre'],
+  ['Pärnu Kesklinna Tervisekeskus','Pärnu',58.38279,24.51028,'centre'],
+  ['Võru Tervisekeskus','Võru',57.85043,27.00134,'centre'],
+  ['Otepää Tervisekeskus','Otepää',58.05804,26.49459,'centre'],
+  ['Tõrva Tervisekeskus','Tõrva',58.00306,25.92293,'centre'],
+  ['Kivi-Vigala Tervisekeskus','Vigala',58.71319,24.35933,'centre'],
 ]
 function within(line,x,z){
   let c=false
@@ -39,7 +58,7 @@ function seg(x,z,[a,b],[u,v]){
 }
 const lineGap=(line,x,z)=>Math.min(...line.slice(1).map((q,k)=>seg(x,z,line[k],q)))
 const r1=v=>Math.round(v*10)/10
-for(const [name,city,lat,lon] of list){
+for(const [name,city,lat,lon,kind] of list){
   const [x,z]=project([lon,lat]),i=Math.round(x/300),j=Math.round(z/300)
   const blocks=[],ways=[]
   for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){const t=await data('tile',u,v);blocks.push(...t?.blocks||[]);ways.push(...t?.ways||[])}
@@ -69,6 +88,6 @@ for(const [name,city,lat,lon] of list){
     }
   }
   if(!best){console.error('no door',name);continue}
-  console.log(JSON.stringify({name,city,door:[best.door.x,best.door.z],at:[best.spot.x,best.spot.z],a:best.a})+',')
+  console.log(JSON.stringify({name,city,...kind&&{kind},door:[best.door.x,best.door.z],at:[best.spot.x,best.spot.z],a:best.a})+',')
 }
 process.exit(0)
