@@ -6,7 +6,7 @@
 // cars' and walkers' own routes, so every player sees the same lights; nothing is counted per page.
 import {GO,phaseOf} from './jams-rules.js'
 import {shows,showWalk} from './jams-art.js'
-import {cycleOf,plan,timing,walkOf,headPhase,kerb,KERB_MOST,runs,seedOf,turnOf,leftGo,arrival,oncoming,rightYield,
+import {plan,timing,walkOf,headPhase,kerb,KERB_MOST,runs,seedOf,turnOf,leftGo,arrival,oncoming,rightYield,
   RIGHT_MOST,giveWay,runsRed,sirenClaims,sirenBoxes,flashOn,onRoad,RUN_WINDOW} from './signals-rules.js'
 
 // Counts for the tests and the check: junctions with lights, of them flashing, walkers waiting at a kerb and on a
@@ -14,11 +14,11 @@ import {cycleOf,plan,timing,walkOf,headPhase,kerb,KERB_MOST,runs,seedOf,turnOf,l
 export const signal={lights:0,flash:0,kerb:0,crossing:0,runners:0,left:0,right:0,sirens:0}
 const turning=new Map(),held=new Map(),ran=new Set()
 let before=null
-// The plan of a junction's cycle now, kept on it for the cycle.
+// The plan of a junction's cycle now: worked out afresh every time from the shared time and the junction alone (no
+// cache that a page could have filled before a clock change), so every page gets the same.
 export function planOf(s,time,minutesAt,weekend){
-  const c=cycleOf(time,s.offset)
-  if(s.plan?.k!==c.k)s.plan=plan(time,s.offset,minutesAt,s.lead,s.cross,weekend)
-  return {pl:s.plan,u:c.u}
+  s.plan=plan(time,s.offset,minutesAt,s.lead,s.cross,weekend)
+  return {pl:s.plan,u:s.plan.u}
 }
 // What a phase of a junction shows now.
 export const stateAt=(s,time,phase,minutesAt,weekend)=>{const {pl,u}=planOf(s,time,minutesAt,weekend);return timing(u,phase,pl)}
@@ -35,22 +35,28 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   held.clear()
   for(const [car,st] of turning)if(!car.actor.parent||Math.hypot(car.actor.position.x-st.s.x,car.actor.position.z-st.s.z)>st.s.box+5)turning.delete(car)
   let lights=0,flash=0,waiting=0,crossing=0,left=0,right=0,sirens=0
+  // The cars and walkers by the tile they are in now (not the tile whose street started them: a route of 120 m and
+  // more crosses into the next tiles), so each junction sees all of them near it.
+  const cars=new Map(),walkers=new Map(),key=(x,z)=>Math.round(x/300)+','+Math.round(z/300)
+  const into=(map,x,z,o)=>{const k=key(x,z);let l=map.get(k);if(!l)map.set(k,l=[]);l.push(o)}
   for(const t of tiles.values()){
-    const signals=t.signals
-    if(!signals?.length&&!t.cars.some(c=>c.pursuit))continue
-    const cars=[]
     for(const car of t.cars){
       if(car.pursuit&&car.actor.parent){
         // A chase car with its siren: the road ahead of it is claimed, it runs red itself.
         const q=car.actor.position,pieces=sirenClaims(q.x,q.y,q.z,car.actor.rotation.y)
         obstacles.push(...pieces);boxes?.push(...sirenBoxes(pieces));sirens++
-      }else if(live(car)){const q=car.actor.position;cars.push({car,x:q.x,z:q.z,yaw:car.actor.rotation.y,speed:car.speed||0})}
+      }else if(live(car)){const q=car.actor.position;into(cars,q.x,q.z,{car,x:q.x,z:q.z,yaw:car.actor.rotation.y,speed:car.speed||0})}
     }
-    for(const s of signals||[]){
+    for(const rec of t.walkers){const q=rec.actor.position;if(q.y>-50)into(walkers,q.x,q.z,rec)}
+  }
+  for(const t of tiles.values()){
+    if(!t.signals?.length)continue
+    const tileCars=cars.get(key(t.x,t.z))||[],tileWalkers=walkers.get(key(t.x,t.z))||[]
+    for(const s of t.signals){
       lights++
       const {pl,u}=planOf(s,time,minutesAt,weekend),night=pl.mode==='flash'
       if(night)flash++
-      const near=cars.filter(c=>Math.abs(c.x-s.x)<60&&Math.abs(c.z-s.z)<60)
+      const near=tileCars.filter(c=>Math.abs(c.x-s.x)<60&&Math.abs(c.z-s.z)<60)
       // The cars' lights and stop lines.
       const yieldSide=night&&giveWay(s,near)
       for(const arm of s.arms){
@@ -81,7 +87,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
       // The walk heads, and the walkers at the kerb and on the crossings.
       for(const h of s.walks||[])showWalk(h,walkOf(u,headPhase(h.phase),pl))
       const onIt=[]
-      for(const rec of t.walkers){
+      for(const rec of tileWalkers){
         const q=rec.actor.position
         if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15)continue
         if(rec.on===false||rec.talking||!rec.route){rec.kerb=false;continue}

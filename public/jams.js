@@ -108,10 +108,10 @@ function junction(x,z){
   let best=null,d=Infinity
   for(const t of town.tiles.values())for(const s of t.signals||[]){const e=Math.hypot(s.x-x,s.z-z);if(e<d){d=e;best={s,t}}}
   if(!best)return null
-  const {s,t}=best,time=net.now()/1000,weekend=weekendDay(weekday(net.now(),net.epoch))
+  const {s}=best,time=net.now()/1000,weekend=weekendDay(weekday(net.now(),net.epoch))
   const phases=[0,1].map(ph=>{const tm=stateAt(s,time,ph,minutesAt,weekend);return {state:tm.state,into:tm.into,left:tm.left,walk:walkOf(cycleOf(time,s.offset).u,ph,s.plan)}})
   let waiting=0,crossing=0
-  for(const rec of t.walkers){const q=rec.actor.position;if(Math.hypot(q.x-s.x,q.z-s.z)>40||rec.on===false)continue;if(rec.kerb)waiting++;else if(onRoad(s,q.x,q.z))crossing++}
+  for(const u of town.tiles.values())for(const rec of u.walkers){const q=rec.actor.position;if(Math.hypot(q.x-s.x,q.z-s.z)>40||rec.on===false)continue;if(rec.kerb)waiting++;else if(onRoad(s,q.x,q.z))crossing++}
   return {x:s.x,z:s.z,d,name:s.name,lead:s.lead,cross:s.cross,offset:s.offset,mode:s.plan.mode,split:s.plan.split,k:s.plan.k,minutes:s.plan.minutes,
     phases,heads:(s.walks||[]).map(h=>h.shown),lamps:s.arms.map(a=>a.shown),walks:(s.walks||[]).length,waiting,crossing,
     lines:s.arms.map(a=>({phase:a.phase,line:a.line}))}

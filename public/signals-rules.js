@@ -9,7 +9,7 @@
 // front of the police gets the speeding star. Pure, for signals.js, jams.js and the tests.
 
 import {crimes} from './chase.js'
-import {CYCLE,AMBER,CLEAR,SPLIT,RUSH,phaseOf,unit} from './jams-rules.js'
+import {CYCLE,AMBER,CLEAR,SPLIT,RUSH,phaseOf} from './jams-rules.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const hourOf=minutes=>((minutes/60)%24+24)%24
@@ -99,7 +99,7 @@ export function kerb(s,x,z,nx,nz,u,pl){
 // A walker waits at most this long (a cycle and a bit), then crosses anyway.
 export const KERB_MOST=70
 
-// ---- Red light runners. A driver who runs red (runsRed(seed), about 3 %) runs one that has
+// ---- Red light runners. A driver who runs red (drivers-rules.js runsRed(seed), about 3 %) runs one that has
 // just turned: it keeps going if it reaches the line no later than RUN_WINDOW s into the red, else it stops as anyone.
 export const RUN_WINDOW=1.5
 // runsRed: the driver's; tm: timing() of the car's phase; dist: metres to the line; speed m/s.
@@ -109,9 +109,8 @@ export function runs(runsRed,tm,dist,speed){
   const late=tm.state==='amber'?tm.left+RUN_WINDOW:tm.state==='red'&&tm.into<RUN_WINDOW?RUN_WINDOW-tm.into:-1
   return late>=0&&dist/speed<=late
 }
-// PLACEHOLDER until drivers-rules.js (runsRed(seed), the shared driver personality) is on main: the hottest 3 % of
-// tempers by the car's seed.
-export const runsRed=seed=>unit((seed|0)*17+3)>=.97
+// Who runs red: the shared driver personality (drivers-rules.js, B1189), the hottest 3 % of tempers.
+export {runsRed} from './drivers-rules.js'
 // The seed of a traffic car from its id (road-art.js: tile x, tile z, seed).
 export const seedOf=id=>Number(String(id).split(',')[2])|0
 
