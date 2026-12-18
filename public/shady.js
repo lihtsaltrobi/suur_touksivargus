@@ -2,6 +2,7 @@
 // time stands on a pavement near you, notices you within 8 m and walks over calling a line; E or being caught
 // opens the talk with three answers. Running past (sprint, scooter, car) loses them. Local like the canvassers:
 // others do not see yours. Never in peaceful mode (p.chill), in a room or while riding.
+import {stepNpc} from './npc-motion.js'
 import {box,group,sign,figure,dispose} from './art.js'
 import {rate,kindOf,names,calls,answers,outcome,step} from './shady-rules.js'
 import {nearest,along} from './canvass-rules.js'
@@ -105,9 +106,8 @@ onFrame(321,dt=>{
   if(c.mode==='chase'||!moved&&!c.leaving)c.g.rotation.y=Math.atan2(p.x-c.x,p.z-c.z)
   else if(moved>.001)c.g.rotation.y=Math.atan2(c.x-c.g.position.x,c.z-c.g.position.z)
   c.g.position.set(c.x,floor(c.x,c.z),c.z);c.g.visible=true
-  c.phase=moved>.001?c.phase+dt*9:0
-  const legs=c.actor.userData.joints?.legs
-  if(legs)legs.forEach((l,i)=>{l.rotation.x=Math.sin(c.phase+i*Math.PI)*.55})
+  // B1551: the walkers' own gait (npc-motion.js) from where the figure stands, so the feet keep pace.
+  stepNpc({position:c.g.position,userData:c.actor.userData},performance.now()/1000)
   if(c.bubble&&now>c.quiet){dispose(c.bubble);c.bubble=null}
 })
 onPrompt(226.6,()=>{
@@ -115,7 +115,7 @@ onPrompt(226.6,()=>{
   if(Math.hypot(guy.x-p.x,guy.z-p.z)<2.5)return ask('E',guy.name+' · kahtlane tüüp · räägi',talk)
   return false
 })
-testApi({shady:{get guy(){return guy&&{x:guy.x,z:guy.z,kind:guy.kind,mode:guy.mode,name:guy.name,talked:!!guy.talked,down:!!guy.down}},
+testApi({shady:{get guy(){return guy&&{x:guy.x,z:guy.z,kind:guy.kind,mode:guy.mode,name:guy.name,talked:!!guy.talked,down:!!guy.down,leg:guy.actor.userData.joints?.legs?.[0]?.rotation.x??null}},
   rate:()=>rate(here(),p.x),line:()=>last,
   spawn(seed=7,kind){drop();guy=build(seed);if(guy&&kind)guy.kind=kind;return !!guy},
   answer(id){if(guy){const c=guy;if(!c.talked){c.talked=true;c.mode='back'}settle(c,id)}},talk,drop}})

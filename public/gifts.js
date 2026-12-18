@@ -2,6 +2,7 @@
 // from the phone contacts (online now or talked with before); the server stores it (server/gifts.mjs) and you
 // pay when it says so. The receiver's courier walks over with the parcel, at once in the game or after their
 // next join, and hands it over: only then does the server open it, once, and the money or the treat is theirs.
+import {stepNpc} from './npc-motion.js'
 import {box,group,sign,figure,dispose} from './art.js'
 import {gifts,courier,note} from './gift-rules.js'
 import {give} from './snack.js'
@@ -78,8 +79,7 @@ onFrame(323,()=>{
   const moved=Math.hypot(man.x-man.g.position.x,man.z-man.g.position.z)
   man.g.rotation.y=man.away?Math.atan2(-dx,-dz):Math.atan2(dx,dz)
   man.g.position.set(man.x,floor(man.x,man.z),man.z);man.g.visible=true
-  man.phase=moved>.001?man.phase+dt*9:0
-  const legs=man.actor.userData.joints?.legs
-  if(legs)legs.forEach((l,i)=>{l.rotation.x=Math.sin(man.phase+i*Math.PI)*.55})
+  // B1551: the walkers' own gait (npc-motion.js) from where the figure stands, so the feet keep pace.
+  stepNpc({position:man.g.position,userData:man.actor.userData},performance.now()/1000)
 })
 testApi({gifts:{counter,send,get queue(){return queue.map(q=>({...q}))},get courier(){return man&&{x:man.x,z:man.z,n:man.gift.n,asked:man.asked}},line:()=>last}})
