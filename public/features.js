@@ -91,6 +91,7 @@ import './diners.js' // B1387
 import './ambience.js' // B1331, B1332
 import './reverb.js' // B1323
 import './suspension.js' // B1329
+import './spatial.js' // B1320
 import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083

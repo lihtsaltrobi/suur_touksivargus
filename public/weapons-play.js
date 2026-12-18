@@ -39,7 +39,7 @@ export const gun=()=>weapons[armed()]
 export const restless=()=>p.ride?Math.abs(p.speed||0)>1:p.moving
 export function trace(rays,tone){
   if(!w.game)for(const [x,,z,X,Y,Z] of rays)damageMarks.add(G.elapsed,G.walls,x,z,X,Y,Z)
-  sound.shot(Math.hypot(rays[0][0]-p.x,rays[0][2]-p.z),tone)
+  sound.shot(Math.hypot(rays[0][0]-p.x,rays[0][2]-p.z),tone,{x:rays[0][0],y:rays[0][1],z:rays[0][2]}) // B1320: from the muzzle
   const geom=new T.BufferGeometry().setFromPoints(rays.flatMap(tracer))
   const o=new T.LineSegments(geom,new T.LineBasicMaterial({color:0xffe26b}));o.userData.own=true;scene.add(o)
   setTimeout(()=>dispose(o),100)
@@ -134,7 +134,7 @@ export function shootTyre(ray){
 }
 function flatten({v,wheel,player,ride,car,bus}){
   const bit=1<<wheel
-  sound.pop(distance(v))
+  sound.pop(distance(v),v)
   if(player){net.emit({tyre:{to:player.id,wheel}});return toast('Tyre · '+w.name(player.id))}
   if(ride){
     if(!(ride.tyres&bit))net.change({['ride:'+ride.id]:{...ride,tyres:(ride.tyres||0)|bit}})

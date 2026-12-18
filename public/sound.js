@@ -4,6 +4,7 @@ import {vehicles} from './motion.js'
 import {steps,fast} from './surface-rules.js'
 import {load,level,brightness,rasp,lope,limiter,shifted,backfires} from './engine-rules.js'
 import {dealer} from './variety-rules.js'
+import {placed} from './spatial-rules.js'
 
 // Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
 export const profiles={
@@ -57,7 +58,7 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{}}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,button,next=0,pedalNow=null,fresh=0
@@ -102,10 +103,35 @@ function burst(seconds,into){
   const src=ctx.createBufferSource()
   src.buffer=noise;src.connect(into);src.start(ctx.currentTime,Math.random()*.7,seconds)
 }
-// Envelope: 5 ms (or attack) rise to peak, exponential fall to silence after length seconds.
+// B1320: the ears are the camera (spatial.js sets them once a frame). A one-shot sound with a place ({x, y?, z})
+// ends in an HRTF panner that only turns it to its direction: how loud it is, the caller's distance already says,
+// so the panner does not roll off (rolloff 0). Without a place it goes straight to the master.
+const ears={x:0,y:0,z:0,fx:0,fy:0,fz:-1}
+let warm=null
+export function listen(x,y,z,fx,fy,fz){
+  Object.assign(ears,{x,y,z,fx,fy,fz})
+  if(!live())return
+  // The browser loads its head-related filters only for the first HRTF panner of a context, and until they are
+  // in, a panner passes the sound unturned: one made at once has them ready before the first shot.
+  if(warm!==ctx){warm=ctx;try{ctx.createPanner().panningModel='HRTF'}catch{}}
+  const l=ctx.listener
+  if(l.positionX){l.positionX.value=x;l.positionY.value=y;l.positionZ.value=z;l.forwardX.value=fx;l.forwardY.value=fy;l.forwardZ.value=fz;l.upX.value=0;l.upY.value=1;l.upZ.value=0}
+  else{l.setPosition(x,y,z);l.setOrientation(fx,fy,fz,0,1,0)}
+}
+function out(at){
+  if(!placed(at))return master
+  state.placed++
+  const pan=ctx.createPanner()
+  pan.panningModel='HRTF';pan.distanceModel='linear';pan.rolloffFactor=0;pan.refDistance=1;pan.maxDistance=1e4
+  const y=Number.isFinite(at.y)?at.y:ears.y
+  if(pan.positionX){pan.positionX.value=at.x;pan.positionY.value=y;pan.positionZ.value=at.z}else pan.setPosition(at.x,y,at.z)
+  pan.connect(master)
+  return pan
+}
 // B1335: the next variant of a kind of sound (variety-rules.js): factors for its pitch, loudness and brightness.
 const deal=dealer()
 function pick(kind){const v=deal(kind);state.dealt[kind]=v.n;return v}
+// Envelope: 5 ms (or attack) rise to peak, exponential fall to silence after length seconds.
 function envelope(param,t,peak,length,attack=.005){
   param.cancelScheduledValues(t);param.setValueAtTime(0,t)
   param.linearRampToValueAtTime(peak,t+attack);param.exponentialRampToValueAtTime(.0001,t+length)
@@ -120,14 +146,14 @@ export function thunder(){
   src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+2.2)
 }
 let lastHorn=-Infinity
-export function horn(distance){
+export function horn(distance,at){
   if(!live()||ctx.currentTime-lastHorn<2)return
-  const t=lastHorn=ctx.currentTime,v=pick('horn')
+  const t=lastHorn=ctx.currentTime,v=pick('horn'),dest=out(at)
   for(const hz of [365,438]){
     const gain=ctx.createGain(),osc=ctx.createOscillator()
     osc.type='triangle';osc.frequency.value=hz*v.pitch
     envelope(gain.gain,t,.14*(1-distance/24)*v.level,.4,.04)
-    osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.42)
+    osc.connect(gain);gain.connect(dest);osc.start(t);osc.stop(t+.42)
   }
 }
 // B1394: a ferry blows one long low note as it leaves.
@@ -171,7 +197,7 @@ export function thud(strength){
 }
 // An explosion is a long low roar of noise over a sine that sinks from 90 to 28 Hz, fading with distance.
 export const boomLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/220)/(1+Math.abs(metres)/40):0
-export function boom(metres){
+export function boom(metres,at){
   const level=boomLevel(metres)
   if(!level)return
   state.thuds++
@@ -181,13 +207,13 @@ export function boom(metres){
     filter.type='lowpass';filter.frequency.setValueAtTime(900*v.bright,t);filter.frequency.exponentialRampToValueAtTime(120*v.bright,t+1.6)
     osc.frequency.setValueAtTime(90*v.pitch,t);osc.frequency.exponentialRampToValueAtTime(28*v.pitch,t+1.2)
     envelope(gain.gain,t,1.1*level*v.level,2.2,.01)
-    filter.connect(gain);osc.connect(gain);gain.connect(master)
+    filter.connect(gain);osc.connect(gain);gain.connect(out(at))
     const src=ctx.createBufferSource()
     src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+2.3);osc.start(t);osc.stop(t+1.3)
   }catch{}
 }
 // A shot is band-passed noise at 1.8 kHz for 140 ms with a 160 to 60 Hz body, fading with distance.
-export function shot(metres,tone=1){
+export function shot(metres,tone=1,at){
   const level=shotLevel(metres)
   if(!level)return
   state.shots++
@@ -197,12 +223,12 @@ export function shot(metres,tone=1){
     filter.type='bandpass';filter.frequency.value=1800*tone*v.bright;filter.Q.value=.7
     osc.frequency.setValueAtTime(160*tone*v.pitch,t);osc.frequency.exponentialRampToValueAtTime(60*tone*v.pitch,t+.08)
     envelope(gain.gain,t,.55*level*v.level,.14,.001)
-    filter.connect(gain);osc.connect(gain);gain.connect(master)
+    filter.connect(gain);osc.connect(gain);gain.connect(out(at))
     burst(.15,filter);osc.start(t);osc.stop(t+.12)
   }catch{}
 }
 // B872: a tyre shot flat is a sharp crack and a short falling hiss of air.
-export function pop(metres){
+export function pop(metres,at){
   const level=shotLevel(metres)
   if(!level)return
   state.pops++
@@ -211,11 +237,11 @@ export function pop(metres){
     const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),v=pick('pop')
     filter.type='highpass';filter.frequency.setValueAtTime(3200*v.bright,t);filter.frequency.exponentialRampToValueAtTime(900*v.pitch,t+.7)
     envelope(gain.gain,t,.5*level*v.level,.75,.002)
-    filter.connect(gain);gain.connect(master);burst(.8,filter)
+    filter.connect(gain);gain.connect(out(at));burst(.8,filter)
   }catch{}
 }
 // B907: a parry rings like struck metal: inharmonic partials over a short noise tick, quieter with distance.
-export function clang(metres=0){
+export function clang(metres=0,at){
   const level=shotLevel(metres)*2.5
   if(!(level>0))return
   state.clangs++
@@ -224,7 +250,7 @@ export function clang(metres=0){
     const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),v=pick('clang')
     filter.type='highpass';filter.frequency.value=2500*v.bright
     envelope(gain.gain,t,Math.min(.5,.35*level*v.level),.55,.002)
-    filter.connect(gain);gain.connect(master);burst(.04,filter)
+    filter.connect(gain);gain.connect(out(at));burst(.04,filter)
     for(const [f,share] of [[620,1],[1490,.6],[2370,.4],[3310,.25]]){
       const osc=ctx.createOscillator(),g=ctx.createGain()
       osc.frequency.setValueAtTime(f*v.pitch,t);g.gain.value=share*.3
@@ -233,21 +259,21 @@ export function clang(metres=0){
   }catch{}
 }
 // B1384: a pane or a lamp breaking: a bright burst of noise and a handful of high tinkles after it.
-export function shatter(metres=0){
+export function shatter(metres=0,at){
   const level=shotLevel(metres)*2.5
   if(!(level>0))return
   state.clangs++
   if(!live())return
   try{
-    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),v=pick('shatter')
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),v=pick('shatter'),dest=out(at)
     filter.type='highpass';filter.frequency.value=4200*v.bright
     envelope(gain.gain,t,Math.min(.4,.3*level*v.level),.5,.002)
-    filter.connect(gain);gain.connect(master);burst(.22,filter)
+    filter.connect(gain);gain.connect(dest);burst(.22,filter)
     for(let i=0;i<7;i++){
-      const at=t+.03+Math.random()*.34,osc=ctx.createOscillator(),g=ctx.createGain()
-      osc.frequency.setValueAtTime((2600+Math.random()*3800)*v.pitch,at)
-      envelope(g.gain,at,Math.min(.07,.05*level*v.level),.11,.002)
-      osc.connect(g);g.connect(master);osc.start(at);osc.stop(at+.13)
+      const when=t+.03+Math.random()*.34,osc=ctx.createOscillator(),g=ctx.createGain()
+      osc.frequency.setValueAtTime((2600+Math.random()*3800)*v.pitch,when)
+      envelope(g.gain,when,Math.min(.07,.05*level*v.level),.11,.002)
+      osc.connect(g);g.connect(dest);osc.start(when);osc.stop(when+.13)
     }
   }catch{}
 }
@@ -274,16 +300,16 @@ export function blip(){
   }catch{}
 }
 // B856: a pet's bark (a dog's two woofs) or hiss (a cat): a falling square tone through noise.
-export function bark(cat=false,metres=0){
+export function bark(cat=false,metres=0,at){
   state.barks++
   if(!live())return
   try{
-    const v=pick('bark'),level=Math.max(0,1-metres/30)*.3*v.level
+    const v=pick('bark'),level=Math.max(0,1-metres/30)*.3*v.level,dest=out(at)
     for(let i=0;i<(cat?1:2);i++){
       const t=ctx.currentTime+i*.2*(2-v.pitch),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
       filter.type=cat?'highpass':'bandpass';filter.frequency.value=(cat?2600:700)*v.bright;filter.Q.value=cat?.7:2
       envelope(gain.gain,t,level,cat?.55:.16,.004)
-      filter.connect(gain);gain.connect(master)
+      filter.connect(gain);gain.connect(dest)
       if(cat)burst(.6,filter)
       else{
         const osc=ctx.createOscillator();osc.type='square'

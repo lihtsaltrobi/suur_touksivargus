@@ -201,7 +201,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
                 if(!honkAt)honkAt=time+1.6
                 if(time>=honkAt){
                   const d=Math.hypot(px-actor.position.x,pz-actor.position.z)
-                  if(d<22)horn?.(d)
+                  if(d<22)horn?.(d,actor.position)
                   honkAt=time+11
                 }
               }else honkAt=0

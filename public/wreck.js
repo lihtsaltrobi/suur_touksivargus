@@ -22,7 +22,7 @@ export function wrecks(root,thud,boom=thud){
     const label=sign(g,big?'KABUUM!':'PÕMM!',0,big?7:3.8,0,big?7:3.4,big?2.2:1.15,'#af2634','#fff4ac',true)
     label.material.rotation=.18
     active.push({g,clouds,label,time,big})
-    if(big)boom(distance)
+    if(big)boom(distance,{x,y,z})
     else if(distance<24)thud(13-distance*.48)
   }
   function update(time){

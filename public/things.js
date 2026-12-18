@@ -122,8 +122,8 @@ function smash({k,x,z,a,v}){
   if(d<sight){fly(q,a,v);scatter(q,a,v)}
   hide(q)
   const {made,glass}=things[k]
-  if(made==='metal'||made==='tin')sound.clang(d*.8)
-  if(glass)sound.shatter(d*.8)
+  if(made==='metal'||made==='tin')sound.clang(d*.8,q)
+  if(glass)sound.shatter(d*.8,q)
   if(d<24)sound.thud(Math.min(9,3+v*.3)-d*.3)
 }
 // Called by drive() when the player's vehicle touches a thing. A car gets the speed it drives on with. The rider of

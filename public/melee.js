@@ -126,7 +126,7 @@ function deflect(id,by){
   parries.push({id,by,at:net.now()})
   const at=spot(id),from=spot(by)
   if(!at)return
-  sound.clang(distance(at))
+  sound.clang(distance(at),at)
   if(id===net.id){counter={on:by,until:net.now()+knock.window};toast('TÕRJE! · klõpsa kohe: Nokauthaak')}
   const g=new T.Group(),a=from?Math.atan2(from.x-at.x,from.z-at.z):0
   g.position.set(at.x+Math.sin(a)*.45,at.y+1.45,at.z+Math.cos(a)*.45);g.rotation.y=a

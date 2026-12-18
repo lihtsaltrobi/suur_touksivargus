@@ -56,7 +56,7 @@ function pose(o,moving,sit,phase,act=''){
 // "Auh!" (or a cat's hiss) over a pet, with the sound when it is near enough to hear.
 function woof(o){
   const d=distance({x:o.position.x,z:o.position.z})
-  if(d<40){bark(o.kind==='cat',d);heard++}
+  if(d<40){bark(o.kind==='cat',d,o.position);heard++}
   const h=sign(o,o.kind==='cat'?'Šššš!':'Auh!',0,(o.kind==='dog'?1.05:.8)*o.size+.6,0,.8,.34,'#ffffff','#b3261e',true)
   setTimeout(()=>{h.removeFromParent();dispose(h)},1200)
 }
