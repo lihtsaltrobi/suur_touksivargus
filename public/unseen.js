@@ -5,14 +5,17 @@ import {blockers} from './occlusion.js'
 import {T} from './art.js'
 import {joinWoods} from './grove.js'
 import {cullEffects} from './effect-view.js'
-import {camera,renderer,scene,town,w,onSetup} from './game.js'
+import {standIns} from './throng-art.js'
+import {simple} from './throng-rules.js'
+import {crowd} from './throng.js'
+import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
 const hidden=[],kids=[],misty=[],quarters=[],joined=[]
 const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
-let counted=0,occluded=0,sun=null
+let counted=0,occluded=0,sun=null,figures=null
 function look(actor,[r,h],far){
   const {x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
   const deep=(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-r>far
@@ -23,6 +26,15 @@ function look(actor,[r,h],far){
   }
   actor.userData.unseen=out;counted++
   if(out&&actor.children!==none){hidden.push(actor);kids.push(actor.children)}
+}
+// B1475: a street walker seen far off is drawn as a plain figure among all the others (throng-art.js) and its own
+// limbs are neither posed nor drawn. Not one on wheels, in uniform or in a conversation (talk.js).
+function distant(rec){
+  const a=rec.actor,u=a.userData
+  if(u.unseen||!a.visible||rec.mount||rec.officer||rec.talking){u.far=false;return}
+  const {x,y,z}=a.position
+  u.far=simple(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality)&&figures.add(a)
+  if(u.far){hidden.push(a);kids.push(a.children)}
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
@@ -69,6 +81,8 @@ function prepare(){
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
   hidden.length=kids.length=misty.length=quarters.length=joined.length=counted=occluded=0
+  if(!figures){figures=standIns();scene.add(figures.mesh)}
+  figures.clear()
   if(!w.game){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -78,11 +92,12 @@ export function show(render,low=false){
     light.setFromProjectionMatrix(m.multiplyMatrices(sun.shadow.camera.projectionMatrix,sun.shadow.camera.matrixWorldInverse))
     for(const side of light.planes)side.constant+=3
     camera.getWorldDirection(way)
+    crowd.far=0
     walls.prepare(town.tiles,camera,way)
     const far=scene.fog.far
     for(const t of town.tiles.values()){
       fogged(t,far,low)
-      for(const {actor} of t.walkers)look(actor,person,far)
+      for(const rec of t.walkers){look(rec.actor,person,far);distant(rec)}
       for(const {actor,type} of t.cars)look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far)
       for(const {actor} of t.animals)look(actor,animal,far)
     }
@@ -93,6 +108,7 @@ export function show(render,low=false){
   try{render()}finally{
     for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
     for(const {o} of unready)o.visible=true
+    crowd.far=figures.mesh.count
     for(const o of misty)o.visible=true
     for(const o of quarters)o.visible=true
     for(const o of joined)o.visible=false

@@ -28,6 +28,7 @@ document.addEventListener('visibilitychange',()=>{
 onFrame(1,()=>{
   const now=performance.now(),ms=now-before;before=now
   begun||=now
+  G.quality=state.level // B1475: the street crowd's cap follows the tier (throng.js)
   // While the city is still being built around a newcomer the pace says nothing about the graphics card.
   if(now-begun<5000||document.hidden||!judge(state,ms,now,device()))return
   window.onresize?.()

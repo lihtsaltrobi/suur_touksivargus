@@ -36,7 +36,9 @@ export function stepNpc(actor,time,offset=0){
     gait.phase=(gait.phase+2*Math.PI*speed*dt/cycle)%(2*Math.PI)
   }
   // B1385: nobody sees the limbs of a walker behind the camera or in the fog (unseen.js); its step goes on.
-  if(!actor.userData.unseen)poseNpc(actor.userData.joints,gait.phase,gait.speed,time,actor.userData.stride)
+  // B1475: nor of one drawn far off as a plain figure (throng-art.js). True when the limbs were posed.
+  if(actor.userData.unseen||actor.userData.far)return false
+  poseNpc(actor.userData.joints,gait.phase,gait.speed,time,actor.userData.stride);return true
 }
 
 // style (B1519, valka-rules.js stride): {stride, arms, bounce}, a walker's own way of walking; none is the plain walk.

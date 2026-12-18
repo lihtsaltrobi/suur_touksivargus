@@ -108,6 +108,7 @@ import './tourists.js' // B1470
 import './thief.js' // B1521
 import './tv.js' // B1514
 import './chats.js' // B1334
+import './shoppers.js' // B1475
 import './jostle.js' // B1528
 import './valka.js' // B1519
 import './passing.js' // B1324

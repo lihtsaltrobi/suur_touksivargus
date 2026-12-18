@@ -380,6 +380,8 @@ export function person(g,look=0,profile={}){
   }
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms,flaps}
+  // B1475: hair, skin, top and bottom, for the plain figure a far walker is drawn as (throng-art.js).
+  o.userData.palette=[hair,skin,topColor,dress?topColor:thigh]
   const seed=Math.random()*97
   o.userData.eyes={lids,seed,
     // asleep keeps them shut: a knockout, or a player who is away.

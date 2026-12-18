@@ -5,9 +5,12 @@ import {random} from './tourists-rules.js'
 import {look} from './road-surface.js'
 import {visitor} from './valka-rules.js'
 import {pairShare,finn,path,onBeach} from './parnu-rules.js'
+import {spot as busyAt,peak,density} from './throng-rules.js'
 
 // A spot every 55 m along a street with pavements, 25 m into it; about a third of them hold a pair.
 export const every=55,first=25,share=.34
+// B1475: where it is busy at most so many times the pairs.
+export const more=2.2
 // Built within 95 m of the player, at most the nearest eight, taken away past 115 m; heard within 45 m, at most
 // three pairs at once.
 export const near=95,gone=115,most=8,heard=45,voices=3
@@ -28,7 +31,11 @@ export function spots(t,edges,season){
       const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],L=Math.hypot(bx-ax,bz-az)
       for(;L>0&&next<=run+L;next+=every){
         const k=next-run,dx=(bx-ax)/L,dz=(bz-az)/L,cx=ax+dx*k,cz=az+dz*k,seed=hash(Math.round(cx),Math.round(cz))
-        if(Math.abs(cx-t.x)>150||Math.abs(cz-t.z)>150||frac(seed)>=(street?pairShare(cx,cz,season)??share:onBeach(cx,cz)?pairShare(cx,cz,season):0))continue
+        if(Math.abs(cx-t.x)>150||Math.abs(cz-t.z)>150)continue
+        // B1475: outside Pärnu more pairs where it is busy (throng-rules.js), up to `more` times as many (the same spots
+        // in every season); each is out while the density there now is above its need (out()).
+        const own=street?pairShare(cx,cz,season):null,busy=street&&own==null&&busyAt(cx,cz,t),need=busy?frac(seed)/share:null
+        if(busy?need>=Math.min(more,peak(busy)):frac(seed)>=(street?own:onBeach(cx,cz)?pairShare(cx,cz,season):0))continue
         // Side -1 is the right of the line (pavement bit 4), +1 the left (bit 8), as in streets.js add().
         const side=seed&1?1:-1
         if(street&&!(edges(w,next)&(side<0?4:8)))continue
@@ -37,13 +44,15 @@ export function spots(t,edges,season){
         // B1519: in Valga some pairs are over from Valka and talk Latvian, more of them nearer the border.
         // B1594: in Pärnu many are Finnish tourists.
         const lang=visitor('pair:'+seed,cx,cz)?'lv':finn('pair:'+seed,cx,cz,season)?'fi':frac(Math.imul(seed,0x9e3779b1))<.28?'ru':'et'
-        out.push({x:cx+dz*o,z:cz-dx*o,dx,dz,road:[-side*dz,side*dx],seed,lang})
+        out.push({x:cx+dz*o,z:cz-dx*o,dx,dz,road:[-side*dz,side*dx],seed,lang,...busy&&{need,busy}})
       }
       run+=L
     }
   }
   return out
 }
+// B1475: whether the pair at spot s is out at `at` (throng-rules.js density: minutes, season, rain, snow, day).
+export const out=(s,at)=>s.need==null||s.need<Math.min(more,density(s.busy,at))
 // The two people of a pair, half a metre either side of the middle along the pavement, facing each other. A figure
 // faces -z (person-art.js), so one facing (fx,fz) turns by atan2(fx,fz)+π.
 export function members(s){

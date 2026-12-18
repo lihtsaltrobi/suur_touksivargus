@@ -24,7 +24,10 @@ import {group,box,vehicle,ink,white,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
 import {isDev,dev} from './devs-rules.js'
 import {visitor,stride,scarf} from './valka-rules.js'
-import {walkers as crowdOn,busy as tileBusy,finn as finnish,dress as finnLook} from './parnu-rules.js'
+import {walkers as crowdOn,busy as tileBusy,finn as finnish,dress as finnLook,inParnu} from './parnu-rules.js'
+import {spot as busyAt,peak,walkersFor,extraFor} from './throng-rules.js'
+import {crowd} from './throng.js'
+import {G} from './game.js'
 import {archLot,place as archSite} from './song-arch.js'
 import {covered} from './balta.js'
 import {stub} from './loco.js'
@@ -126,14 +129,21 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
       }
       along+=len
       // B1594: Pärnu takes more traffic in a busy summer.
-      if(len>18&&own(point(len/2))&&t.traffic.length<tileBusy(...point(len/2),today.season)){
+      // B1475: past the tile's old traffic a busy place (throng-rules.js) still starts its new walkers.
+      const mid=point(len/2),here=len>18&&own(mid),open=here&&t.traffic.length<tileBusy(...mid,today.season),parnu=here&&inParnu(...mid)
+      const busy=here&&!parnu&&busyAt(...mid,{places:t.places,stops:t.stops}),needs=busy?walkersFor(index,peak(busy,today.season)):[]
+      if(open||needs.length>1){
         // B1445: a busy street (the road traffic noise along it, busy-rules.js) starts more cars, a quiet one fewer.
         // B1594: one walker a stretch, but in Pärnu more in summer (most on the long stretches by the beach) and fewer in winter.
+        // B1475: elsewhere one, and up to two more where and when it is busy (throng-rules.js), each with its need: it
+        // walks while the density there now is above it (throng.js). The new ones, a tile at most extraFor(tier).
+        const extras=Math.max(0,extraFor(G.quality)-(t.throng||0)),people=parnu?Array(open?crowdOn(...mid,len,today.season,index):0).fill(null):[...open?needs.slice(0,1):[],...needs.slice(1,1+extras)]
+        t.throng=(t.throng||0)+people.filter(n=>n>=1).length
         let walked=0
-        for(const walk of [...Array(carsOn(way.noise,index)).fill(false),...Array(crowdOn(...point(len/2),len,today.season,index)).fill(true)]){
+        for(const [walk,need] of [...Array(open?carsOn(way.noise,index):0).fill([false,null]),...people.map(n=>[true,n])]){
           yield
           if(width<5&&!walk)continue
-          const extra=walk&&walked++>0
+          const extra=walk&&(walked++>0||!open)
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
           // B1463: now and then a MUPO patrol car instead of a plain one, or an officer on foot.
           const mupo=!walk&&mupoNext.car(seed,police),officer=walk&&mupoNext.foot(seed)
@@ -161,7 +171,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(walk){
-            t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer,coder,...lv&&{lang:'lv'},...fi&&{lang:'fi'}})
+            t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer,coder,...lv&&{lang:'lv'},...fi&&{lang:'fi'},...need!=null&&{need,spot:busy}})
             if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)
             if(lv)actor.userData.stride=stride(id)
           }
@@ -171,7 +181,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
           if(!walk){yield* surveying(streets,least(type));yield}
           let path=walk?null:drive(streets,home,[x,z],seed,least(type),320,speed),planned=-1
-          let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up
+          let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false
           const bump=car.bump={x:0,z:0}
           const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
@@ -188,6 +198,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               if(time<fallen.get(id)){actor.visible=false;return}
               fallen.delete(id);actor.visible=!!path
             }
+            // B1475: indoors at this hour (throng.js): off the map, its route and its clock run on.
+            if(walk&&rec.on===false&&!rec.talking){if(!away){away=true;actor.visible=false;actor.position.set(5e5,-60,0)}return}
+            if(away){away=false;actor.visible=!!path}
             if(walk&&planned!==walls.version&&!rec.talking){
               if(!walls.stale(legs,planned))planned=walls.version
               else if(walls.turn()){plan();actor.visible=!!path}
@@ -250,7 +263,13 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(gone){up=-Infinity;actor.position.set(X+5e5,-60,Z);return}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below.
             up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
-            if(walk&&!rec.talking&&poseDue(time,prev,seed,X,Z,px,pz,players)){if(!wheels)stepNpc(actor,time,offset);else if(!actor.userData.unseen)roll(actor,actor,wheels.type,speed,time)}
+            if(walk&&!rec.talking){
+              // B1475: counted, posed limbs against moves only (paced, unseen or drawn far off).
+              if(!poseDue(time,prev,seed,X,Z,px,pz,players))crowd.frame.simple++
+              else if(!wheels)crowd.frame[stepNpc(actor,time,offset)?'posed':'simple']++
+              else if(!actor.userData.unseen){roll(actor,actor,wheels.type,speed,time);crowd.frame.posed++}
+              else crowd.frame.simple++
+            }
           }
           t.traffic.push(tick)
           if(!walk){
@@ -260,12 +279,15 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // Every other walker shares its pavement with an animal closer to the walls (not the crowd's extra ones, B1594).
           if(walk&&seed%2===0&&!wheels&&!extra){
             const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
-            let trail=null,known=-1,lift=0
+            let trail=null,known=-1,lift=0,gone=false
             pet.visible=false
             // A petted animal stops until `until` and wriggles instead of walking.
             const friend={actor:pet,kind,until:0,held:0,last:null}
             t.animals.push(friend)
             t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
+              // B1475: indoors with its walker.
+              if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return}
+              if(gone){gone=false;pet.visible=!!trail}
               if(known!==walls.version&&!walls.stale(legs,known))known=walls.version
               if(known!==walls.version&&walls.turn()){
                 known=walls.version;const wall=walls.along(legs),hit=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z),way=walkerPath(legs,1.1,hit)||walkerPath(legs,.2,hit)

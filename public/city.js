@@ -5,6 +5,7 @@ import {bay,ponds,tide,inWater} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
+import {throngs} from './throng.js'
 import {nearby,stops,platform} from './rail.js'
 import {terrain,footing,datum,railHeight,tramHeight} from './streets.js'
 import {prepare,underDeck} from './grades.js'
@@ -566,6 +567,7 @@ export function city(root,plugins,warm=()=>()=>true){
       obstacles.push(...transit.pieces(),...transit.claims())
       for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
       const boxes=transit.boxes()
+      throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
       for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn,boxes,players)
       obstacles.length=0
     }}

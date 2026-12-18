@@ -24,8 +24,9 @@ test('pairs stand on the pavement beside the street, the same for everybody', ()
   assert.equal(spots(street(),none).length,0)
   assert.equal(spots(street({bridge:true}),both).length,0)
   assert.equal(spots({x:0,z:0,ways:[{width:3,line:[[-150,0],[150,0]]}]},both).length,0)
-  // Over many streets about a third of the spots hold a pair, and most of them speak Estonian.
-  const many=Array.from({length:200},(_,i)=>spots({x:0,z:i*7,ways:[{width:10,line:[[-150,i*7],[150,i*7]]}]},both)).flat()
+  // Over many streets about a third of the spots hold a pair, and most of them speak Estonian. B1475: out of the
+  // busy centre (throng-rules.js), which has more (throng.test.mjs).
+  const many=Array.from({length:200},(_,i)=>spots({x:-6000,z:i*7,ways:[{width:10,line:[[-6150,i*7],[-5850,i*7]]}]},both)).flat()
   const per=many.length/(200*Math.floor((300-25)/every+1))
   assert.ok(per>.25&&per<.42,'share '+per)
   const ru=many.filter(s=>s.lang==='ru').length/many.length

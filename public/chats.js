@@ -12,7 +12,8 @@ import * as sound from './sound.js'
 import {shade,tone} from './cabin-rules.js'
 import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
-import {spots,members,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries} from './chats-rules.js'
+import {spots,members,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries,out as outNow} from './chats-rules.js'
+import {at as hour} from './throng.js' // B1475
 import {say as words,line} from './valka-rules.js'
 import {bubble} from './valka.js'
 import {heard as through} from './hush.js'
@@ -36,7 +37,7 @@ function around(){
     if(!t.ways?.length||Math.abs(t.x-p.x)>300||Math.abs(t.z-p.z)>300)continue
     let f=found.get(t)
     if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges,today.season)})
-    for(const s of f.list){const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<near)out.push({s,d})}
+    for(const s of f.list){const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<near&&outNow(s,hour))out.push({s,d})}
   }
   return out.sort((a,b)=>a.d-b.d).slice(0,most).map(o=>o.s)
 }
