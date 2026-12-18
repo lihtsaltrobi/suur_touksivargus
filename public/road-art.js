@@ -4,6 +4,7 @@ import {stepNpc,poseDue} from './npc-motion.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
+import {swerve,ease as giveEase,every as giveEvery,inWay} from './give-way-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges,fills,onIsland,inMedian} from './road-joins.js'
@@ -205,6 +206,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
           if(!walk){yield* surveying(streets,least(type));yield}
           let path=walk?null:drive(streets,home,[x,z],seed,least(type),320,speed),planned=-1
+          // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
+          let stepOff=0,stepTo=0,stepAt=0,blockedAt=null
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false
           const bump=car.bump={x:0,z:0}
           const neighbors=[]
@@ -219,7 +222,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
           if(walk)Object.assign(rec,{route:time=>path?path.at(time-held+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
           // B1010: the way round the houses, planned again when the houses around have changed.
-          const plan=()=>{planned=walls.version;const wall=walls.along(legs),way=walkerPath(legs,0,(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z));path=way&&sampler(way,speed)}
+          const plan=()=>{planned=walls.version;const wall=walls.along(legs);blockedAt=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z);const way=walkerPath(legs,0,blockedAt);path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
@@ -247,8 +250,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // Not while a conversation holds it: talk.js places it then.
             if(walk&&!rec.talking&&last!==null&&px!==undefined){
               const {x:ax,z:az}=actor.position,r=actor.rotation.y
-              const ahead=(px-ax)*-Math.sin(r)+(pz-az)*-Math.cos(r)>0
-              if(ahead&&Math.hypot(px-ax,pz-az)<1.4)held+=time-last
+              if(inWay(ax,az,-Math.sin(r),-Math.cos(r),px,pz))held+=time-last // B1184: not for one it passes beside
             }
             if(walk&&rec.kerb&&!rec.talking&&last!==null)held+=time-last // B1190: at the kerb for the green walker (signals.js)
             if(!walk&&last!==null){
@@ -316,6 +318,17 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             last=time
             const clock=time-held+hurry*outside.shift
             let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering?undefined:watched)
+            // B1184: round one standing or coming in its way, where there is room (give-way-rules.js).
+            if(walk&&!gone&&!rec.talking){
+              if(time>=stepAt){
+                stepAt=time+giveEvery
+                const hx=Math.sin(heading),hz=Math.cos(heading),pass=swerve(X,Z,up,hx,hz,obstacles,actor.position)
+                const fits=off=>off!=null&&!!blockedAt&&!blockedAt(X-hz*off,Z+hx*off)&&!blockedAt(X-hz*off/2,Z+hx*off/2)
+                stepTo=!pass?0:fits(pass[0])?pass[0]:fits(pass[1])?pass[1]:0
+              }
+              stepOff=giveEase(stepOff,stepTo,Math.min(.1,Math.max(0,time-(prev??time))))
+              if(stepOff){X-=Math.cos(heading)*stepOff;Z+=Math.sin(heading)*stepOff}
+            }
             if(!walk){
               if(stopped)car.speed=0
               // A new tile can arrive with a car already on the road in
