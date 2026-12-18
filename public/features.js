@@ -164,6 +164,7 @@ import './camera-modes.js' // B1126, B1116
 import './first-person.js' // B1134
 import './look-ahead.js' // B1118, B1119
 import './cinema.js' // B1135
+import './driving-aids.js' // B1144, B1145
 import './camera-blend.js' // B1125
 import './finns.js' // B1513
 import './enn.js' // B1590

@@ -50,6 +50,7 @@ export function roadPitch(type,x,z,yaw,height){
   return Number.isFinite(rise)?Math.max(-.5,Math.min(.5,Math.atan2(rise,span))):0
 }
 import {tyreEffect} from './tyres.js'
+import {aids} from './driving-aids-rules.js'
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 // Full lock in radians; two-wheelers keep their old 0.57 rad bar.
 export const lockAngle=spec=>(spec.lock||32.7)*Math.PI/180
@@ -84,6 +85,8 @@ function held(drive,steer,u,ahead,cruise){
   return ahead&&drive>cruise?drive-(drive-cruise)*hard:drive
 }
 export const step=1/120
+// B1144, B1145: the driving aids the player chose (driving-aids.js sets the level; driving-aids-rules.js says what it does).
+export const aid={level:'normal'}
 
 // The single-track ("bicycle") model: one tyre per axle, slip angles, a
 // friction circle per axle, load moving between the axles under acceleration,
@@ -145,13 +148,14 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     // B742: with the wheel hard over the engine only pulls up to a turning
     // pace, then just holds the speed, so W+A turns round in a street.
     drive=held(drive,p.steer,u,gear>0,(.015+(1-surface)*.12+flat.drag)*m*G+.45*u*u)
+    const A=aids(aid.level,!!spec.spin&&gear>0,!!spec.spin) // B1144, B1145
     // Foot brake when the throttle opposes the motion, handbrake on the brake key.
     const footBrake=throttle*vx<0&&u>.2
     const stopping=footBrake||hand&&u<5
     const locked=hand&&u>=5
     let brakeF=0,brakeR=0
     if(stopping){
-      brakeF=-dir*spec.brake*m*.65;brakeR=-dir*spec.brake*m*.35;drive=0
+      brakeF=-dir*spec.brake*m*.65*A.brake;brakeR=-dir*spec.brake*m*.35*A.brake;drive=0
     }else if(locked){
       brakeF=-dir*spec.brake*m*.65*Math.max(0,1-Math.abs(input)*1.5);drive=0
     }
@@ -166,7 +170,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     let driveF=spec.drive==='rear'?0:spec.drive==='all'?drive*.45:drive,driveR=drive-driveF
     // Traction control keeps the driven wheels just below wheelspin, except
     // in the sports car, which can spin its rear wheels a little and slide.
-    const tc=spec.spin&&gear>0?1.12:.95
+    const tc=A.tc
     driveF=clamp(driveF,-tc*muF*Ff,tc*muF*Ff);driveR=clamp(driveR,-tc*muR*Fr*rearGrip,tc*muR*Fr*rearGrip)
     // Wheel-plane velocities and slip angles.
     const cos=Math.cos(delta),sin=Math.sin(delta),vyf=vy+a*r,vyr=vy-b*r
@@ -180,7 +184,11 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
       else fy=Math.sign(fy)*Math.min(Math.abs(fy),Math.sqrt(max*max-fx*fx))
       return [fx,fy,Math.max(spin,clamp(Math.abs(slip)/peakSlip-1,0,1))]
     }
-    const [fxf,fyf,sf]=axle(Ff,driveF+brakeF,slipF,muF)
+    // B1144: strong aids hold the foot brake just inside the grip (ABS); with the aids off a hard brake locks the
+    // front wheels, which then slide straight on instead of steering.
+    if(stopping&&A.abs){brakeF=clamp(brakeF,-.9*muF*Ff,.9*muF*Ff);brakeR=clamp(brakeR,-.9*muR*Fr*rearGrip,.9*muR*Fr*rearGrip)}
+    let [fxf,fyf,sf]=axle(Ff,driveF+brakeF,slipF,muF)
+    if(stopping&&A.lock&&Math.abs(brakeF)>muF*Ff){fyf*=.15;sf=1}
     let fxr,fyr,sr
     if(locked){
       // A locked rear axle slides: its whole friction force opposes its sliding velocity.
@@ -208,12 +216,12 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     // for, within grip; the sports car gets a looser one.
     if(!hand&&Math.abs(rearSlip)>peakSlip){
       const asked=clamp(vx*Math.tan(delta)/L,-mu*G/Math.max(u,1),mu*G/Math.max(u,1))
-      nvy-=h*k*catchUp*mu*(vy-b*r);nr-=h*k*(spec.spin?2:4)*(r-asked)
+      nvy-=h*k*catchUp*A.catch*mu*(vy-b*r);nr-=h*k*A.yaw*(r-asked)
     }
     // Past about 35 degrees of slide a stabiliser eases the spin, so a
     // handbrake turn stays a drift unless it is held for long.
     const over=Math.abs(rearSlip)-.6
-    if(over>0&&nr*rearSlip>0)nr-=Math.sign(nr)*Math.min(Math.abs(nr),h*over*k*25)
+    if(over>0&&nr*rearSlip>0)nr-=Math.sign(nr)*Math.min(Math.abs(nr),h*over*k*A.stab)
     // Brakes and drag stop the car but never push it backwards.
     if(!(drive*nvx>0)&&before*nvx<=0||!drive&&Math.abs(nvx)<.05&&!(resist*dir>0))nvx=0
     if(nvx===0&&!drive&&Math.abs(nvy)<.3){nvy=0;nr=0}
