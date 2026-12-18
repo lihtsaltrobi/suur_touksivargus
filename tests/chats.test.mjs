@@ -79,3 +79,22 @@ test('Estonian stresses the first syllable of a word, Russian reduces the vowels
   for(const p of [...et,...ru])for(const s of p.syllables)assert.ok(s.d>.06&&s.f0.every(f=>f>60&&f<220))
   assert.deepEqual(phrase('et',random(3),110),phrase('et',random(3),110))
 })
+
+test('B1583: hit, the other runs off along the pavement away from the hit, facing the run, and the pair comes back unseen',async()=>{
+  const {flee,back,away,runFor,runSpeed,cries}=await import('../public/chats-rules.js')
+  const s={x:0,z:7,dx:1,dz:0},m=members(s)
+  for(const [from,way] of [[{x:-3,z:7},1],[{x:4,z:9},-1],[null,1]])for(const k of [0,1]){
+    const a=flee(m[k],s,from,0),b=flee(m[k],s,from,1)
+    assert.deepEqual([a.x,a.z],[m[k].x,m[k].z])
+    assert.ok(Math.abs(b.x-m[k].x-way*runSpeed)<1e-9&&b.z===m[k].z)
+    // A figure looks along its -z: (-sin a, -cos a).
+    assert.ok(Math.abs(-Math.sin(b.a)-way)<1e-9)
+    assert.ok(!b.gone&&flee(m[k],s,from,runFor).gone)
+  }
+  // Far along it stops: the run is runFor seconds long.
+  assert.equal(flee(m[0],s,null,runFor+20).x,flee(m[0],s,null,runFor).x)
+  assert.ok(!back(away-1,200,-1),'not before the time is up')
+  assert.ok(!back(away+1,20,.9),'not while the player looks at the spot from near')
+  assert.ok(back(away+1,80,.9)&&back(away+1,10,-.5))
+  assert.ok(cries.length&&cries.every(c=>/[!?]$/.test(c)))
+})

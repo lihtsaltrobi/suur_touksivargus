@@ -206,6 +206,7 @@ export function blast([x,y,z],by){
     for(const o of allOfficers()){const hurt=reach(o.position);if(hurt)hitOfficer(o,true,null,hurt/25)}
     for(const [owner,mirror] of chases)for(const o of mirror.officers){const hurt=reach(o.position);if(hurt)net.emit({officerHit:{owner,id:o.userData.target.id,power:hurt/25}})}
     for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker,false,at)
+    for(const o of standing())if(reach(o.actor.position))o.hit('blast',at) // B1583: the people local-npcs.js keeps
   }
   if(!hurtBy)return
   // Bodywork takes half of the blast.

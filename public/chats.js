@@ -5,12 +5,13 @@
 import {T,group,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js' // B1528
 import {wardrobe} from './crowd.js'
-import {poseNpc} from './npc-motion.js'
+import {poseNpc,stepNpc} from './npc-motion.js'
+import {locals} from './local-npcs.js' // B1583
 import {edges} from './road-joins.js'
 import * as sound from './sound.js'
 import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
-import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices,span,from,to,hash} from './chats-rules.js'
+import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries} from './chats-rules.js'
 import {say as words,line} from './valka-rules.js'
 import {bubble} from './valka.js'
 import {heard as through} from './hush.js'
@@ -37,9 +38,41 @@ function build(s){
   const g=group(outside),people=members(s).map((m,k)=>{
     const seed=s.seed%9973*2+k,profile=wardrobe(seed),actor=stand(pedestrian(g,seed%4,profile,true))
     actor.position.set(m.x,floor(m.x,m.z),m.z);actor.rotation.y=m.a
-    return {actor,woman:profile.model===1}
+    return {actor,woman:profile.model===1,at:m}
   })
-  built.set(key(s),{s,g,people})
+  const pair={s,g,people}
+  // B1583: shots, blows, cars and blasts hit them like the passers-by (local-npcs.js).
+  people.forEach((q,k)=>{q.local={actor:q.actor,name:'Jutustaja',hit:(kind,from)=>struck(pair,k,from)};locals.add(q.local)})
+  built.set(key(s),pair)
+}
+function drop(id,pair){for(const q of pair.people)locals.delete(q.local);dispose(pair.g);built.delete(id)}
+// B1583: the one hit falls on the back, feet towards the hit, like the Christmas shoppers (xmas-panic.js); the talk
+// stops at once and the other runs off along the pavement crying out (chats-rules.js flee).
+function struck(pair,k,from){
+  const q=pair.people[k]
+  if(q.local.down)return
+  q.local.down=true
+  const {actor}=q,a=from?Math.atan2(actor.position.x-from.x,actor.position.z-from.z):actor.rotation.y
+  if(actor.userData.joints)poseNpc(actor.userData.joints,0,0,0)
+  actor.rotation.set(0,a,0);actor.rotateX(Math.PI/2);actor.position.y=floor(actor.position.x,actor.position.z)+.15
+  sound.thud(3)
+  if(pair.hit){if(pair.hit.run?.k===k)pair.hit.run=null;return}
+  const other=pair.people[1-k]
+  pair.hit={at:now(),from:from?{x:from.x,z:from.z}:null,run:other.local.down?null:{k:1-k}}
+  pair.speak=null;silence(pair)
+  if(pair.hit.run)bubble(other.actor,cries[hash(pair.s.seed,Math.floor(now()))%cries.length])
+}
+// The one who got away runs for a few seconds and is gone; the pair is back once the player cannot see the spot.
+function after(id,pair,t){
+  const h=pair.hit
+  if(h.run){
+    const q=pair.people[h.run.k],o=flee(q.at,pair.s,h.from,t-h.at)
+    if(o.gone){q.actor.visible=false;q.local.down=true;h.run=null}
+    else{q.actor.position.set(o.x,floor(o.x,o.z),o.z);q.actor.rotation.y=o.a;stepNpc(q.actor,t)}
+  }
+  const sx=pair.s.x-p.x,sz=pair.s.z-p.z,d=Math.hypot(sx,sz)
+  camera.getWorldDirection(facing)
+  if(back(t-h.at,d,d>0?(facing.x*sx+facing.z*sz)/d:1))drop(id,pair)
 }
 // Standing, the one who speaks moves a hand or both; the listener now and then nods.
 function pose(pair,t){
@@ -117,6 +150,15 @@ function speak(q,slot,clock,office){
   t.next=at+buf.duration+(i===t.lines.length-1||t.ends?.has(i)?rest:gap);t.line=i+1
   return true
 }
+// B1583: a pair that was hit goes silent at once: the playing clip and the babble stop where they are.
+function silence(pair){
+  const id=key(pair.s),slot=bus?.live.get(id)
+  if(!slot)return
+  const at=bus.ctx.currentTime
+  slot.gain.gain.cancelScheduledValues(at);slot.gain.gain.setValueAtTime(0,at)
+  slot.voices.forEach(v=>v.stop());slot.voices=[]
+  hush(id,slot)
+}
 function close(){if(bus){for(const [id,slot] of [...bus.live])hush(id,slot);bus=null}}
 function slotFor(pair){
   const {ctx,noise}=bus,master=sound.audio().master
@@ -131,7 +173,7 @@ function talk(t){
   if(bus?.ctx!==live.ctx){close();open(live)}
   const clock=live.ctx.currentTime,glass=closed(p.ride)
   // The nearest pairs within hearing, at most `voices` of them.
-  const nearest=[...built.values()].map(q=>({q,d:Math.hypot(q.s.x-p.x,q.s.z-p.z)})).filter(o=>o.d<heard).sort((a,b)=>a.d-b.d).slice(0,voices)
+  const nearest=[...built.values()].map(q=>({q,d:Math.hypot(q.s.x-p.x,q.s.z-p.z)})).filter(o=>o.d<heard&&!o.q.hit).sort((a,b)=>a.d-b.d).slice(0,voices)
   const keep=new Set(nearest.map(o=>key(o.q.s)))
   for(const [id,slot] of [...bus.live])if(!keep.has(id))hush(id,slot)
   camera.getWorldDirection(facing)
@@ -164,13 +206,14 @@ onFrame(343,()=>{
     const want=around(),keep=new Set(want.map(key))
     for(const s of want)if(!built.has(key(s)))build(s)
     // Past the eighth nearest a pair goes too, but only once it is far enough not to be seen vanishing.
-    for(const [id,pair] of [...built])if(!keep.has(id)&&built.size>most&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>60){dispose(pair.g);built.delete(id)}
+    for(const [id,pair] of [...built])if(!keep.has(id)&&built.size>most&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>60)drop(id,pair)
   }
-  for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone){dispose(pair.g);built.delete(id)}
-  for(const pair of built.values()){pose(pair,t);if(pair.s.lang==='lv'&&city)chatter(pair,t)}
+  for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone)drop(id,pair)
+  for(const [id,pair] of [...built]){if(pair.hit){after(id,pair,t);continue}pose(pair,t);if(pair.s.lang==='lv'&&city)chatter(pair,t)}
   talk(t)
 })
 testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),
-    people:q.people.map(({actor})=>({x:actor.position.x,z:actor.position.z,a:actor.rotation.y}))}))},
+    people:q.people.map(({actor,local})=>({x:actor.position.x,z:actor.position.z,a:actor.rotation.y,down:!!local.down,seen:actor.visible})),hit:!!q.hit}))},
+  hit:(i=0,k=0,kind='shot')=>{const q=[...built.values()][i];q?.people[k].local.hit(kind,p);return !!q}, // B1583
   get talks(){return [...built.values()].map(q=>q.talk?{line:q.talk.line,first:q.talk.lines[0][1]}:null)},
   get heard(){return bus?[...bus.live.entries()].map(([id,s])=>({id,level:s.gain.gain.value,muffle:s.air.frequency.value,pan:s.side.pan.value})):null}}})

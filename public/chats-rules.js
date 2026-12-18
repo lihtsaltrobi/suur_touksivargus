@@ -58,3 +58,18 @@ export const closed=ride=>!!ride&&!open.has(ride)
 // Loud beside a pair, gone at `heard` metres; quieter and duller from inside a car.
 export const level=(m,closed)=>(m>=heard?0:Math.min(1,1/(1+Math.max(0,m-1.5)/4))*Math.min(1,(heard-m)/10))*(closed?.35:1)
 export const dull=(m,closed)=>Math.min(closed?1100:9000,500+6500/(1+m/8))
+// B1583: shots, blows, cars and blasts hit the pairs like the passers-by (local-npcs.js). The one hit falls, the talk
+// stops, and the other runs off along the pavement away from the hit, crying out, and is gone after `runFor` s. The
+// pair is back `away` s after the hit, once the player is far off or looking elsewhere.
+export const away=30,runFor=4,runSpeed=5.5
+export const cries=['Appi!','Politsei! Appi!','Ei-ei-ei!','Mis sa teed?!','Appi, ta tapab meid!']
+// Where the one who runs is `since` s after the hit: m is where they stood, s the spot ({dx,dz} along the street),
+// from the hit ({x,z}) or null. a: the yaw that puts the figure's -z along the run.
+export function flee(m,s,from,since){
+  const way=from?Math.sign((m.x-from.x)*s.dx+(m.z-from.z)*s.dz)||1:1,vx=way*s.dx,vz=way*s.dz
+  const d=runSpeed*Math.max(0,Math.min(since,runFor))
+  return {x:m.x+vx*d,z:m.z+vz*d,a:Math.atan2(-vx,-vz),gone:since>=runFor}
+}
+// Whether the pair may come back: long enough after the hit, and the player is 50 m off or looks away
+// (ahead: the cosine between the camera's look and the way to the spot).
+export const back=(since,d,ahead)=>since>=away&&(d>50||ahead<.2)
