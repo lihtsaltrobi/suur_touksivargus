@@ -1,17 +1,17 @@
 // B1431: Jõgeva's station surroundings and town centre built on their OSM outlines (jogeva-rules.js) instead of the
 // generic blocks: the old station house under a low tin gable with the JÕGEVA board to the tracks, the supermarket
 // with its glass front and the made-up chain's red sign (never the real logo), Kaubahall, the cultural centre and the
-// municipal building with their real names, and the paved square between them with benches, lamps and a few trees.
+// municipal building with their real names, and the lawn of the square between them with benches, lamps and a few
+// trees (B1549: no longer paved over).
 // Walls are one canvas bay a house repeated along each wall, roofs one mesh each: a handful of draws a house.
-import {T,group,box,cyl,sign} from './art.js'
+import {T,group,box,cyl,orb,sign} from './art.js'
 import {brandSign} from './brand-sign.js'
 import {grove} from './grove.js'
 import {post,slab} from './props-rules.js'
 import {seat} from './bench-rules.js'
 import {furnish} from './verges.js'
 import {paint,sheet} from './rita-art.js'
-import {houses,square,squareMiddle,benches,lamps,trees,owner} from './jogeva-rules.js'
-import {within} from './busstation-rules.js'
+import {houses,squareMiddle,benches,lamps,trees,owner,alver} from './jogeva-rules.js'
 
 const px=32,cache=new Map()
 const wallTop=h=>h.roof==='gable'?h.eaves:h.top
@@ -54,12 +54,7 @@ let shared
 function looks(){
   return shared??={
     roof:new T.MeshStandardMaterial({color:0x6a6d70,roughness:.95,side:T.DoubleSide}),
-    tin:new T.MeshStandardMaterial({color:0x4e5458,roughness:.55,metalness:.25,side:T.DoubleSide}),
-    pavers:new T.MeshStandardMaterial({map:paint(128,128,(c,w,h)=>{
-      // 40 cm concrete slabs in a few greys with dark joints.
-      c.fillStyle='#77756f';c.fillRect(0,0,w,h)
-      for(let j=0;j<5;j++)for(let i=0;i<5;i++){c.fillStyle=['#b3b0a8','#a9a69e','#bcb9b1','#a4a199'][(i*3+j*2)%4];c.fillRect(i*25.6+1,j*25.6+1,23.6,23.6)}
-    }),roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+    tin:new T.MeshStandardMaterial({color:0x4e5458,roughness:.55,metalness:.25,side:T.DoubleSide})
   }
 }
 const bounds=line=>({minX:Math.min(...line.map(p=>p[0])),maxX:Math.max(...line.map(p=>p[0])),minZ:Math.min(...line.map(p=>p[1])),maxZ:Math.max(...line.map(p=>p[1]))})
@@ -111,17 +106,6 @@ function house(t,h){
   }
   t.solids.push({line:h.line,h:yb+h.top,...bounds(h.line)})
 }
-// The square: slabs over the mapped park in 1.5 m cells, laid on the ground.
-function paving(t){
-  const [mx,mz]=squareMiddle,b=bounds(square),c=1.5,s=sheet(),hs=new Map()
-  const y=(x,z)=>{const k=x+','+z;if(!hs.has(k))hs.set(k,t.height(x,z)+.07);return hs.get(k)}
-  for(let x=b.minX;x<b.maxX;x+=c)for(let z=b.minZ;z<b.maxZ;z+=c){
-    if(!within(square,x+c/2,z+c/2))continue
-    const q=[[x,z],[x,z+c],[x+c,z+c],[x+c,z]] // wound to face up
-    s.quad(...q.map(([u,v])=>[u-mx,y(u,v),v-mz]),...q.map(([u,v])=>[u/2.56,v/2.56]))
-  }
-  const m=s.mesh(looks().pavers);m.castShadow=false;group(t.g,mx,0,mz).add(m)
-}
 function furniture(t){
   for(const [x,z,a,side] of benches){
     const y=t.height(x,z),r=side>0?a:a+Math.PI
@@ -137,10 +121,23 @@ function furniture(t){
   }
   grove(t.g,trees.map(([x,z])=>[x,z,'broadleaf']),(x,z)=>t.height(x,z),(x,z,top)=>t.props.push(post(x,z,.3,top)))
 }
+// B1549: Betti Alver's memorial: a bronze figure in a long coat on a low granite plinth with her name and years.
+function memorial(t){
+  const {x,z,a}=alver,g=group(t.g,x,t.height(x,z),z,a),bronze=0x5e4b33,stone=0x83858a
+  g.name='Betti Alveri mälestusmärk'
+  box(g,stone,0,.25,0,2.2,.5,2.2);box(g,stone,0,.85,0,1.3,.7,1.3)
+  const f=group(g,0,1.2,0)
+  cyl(f,bronze,0,.55,0,.34,1.1,.34);cyl(f,bronze,0,1.25,0,.26,.5,.24)
+  for(const s of [-1,1]){const arm=box(f,bronze,s*.3,1.18,.02,.13,.62,.15);arm.rotation.z=s*.12}
+  orb(f,bronze,0,1.68,0,.17,.21,.18);orb(f,bronze,0,1.74,-.04,.2,.16,.2)
+  sign(g,'BETTI ALVER · 1906–1989',0,.85,.66,1.2,.24,'#2f2a24','#e7d3b0')
+  t.props.push(post(x,z,1.1,t.height(x,z)+3))
+}
 // Each house is built by the tile holding its middle, the square by the tile holding its own.
 export function jogeva(t){
   if(Math.abs(t.x-97100)>600||Math.abs(t.z-74750)>600)return
   const mine=p=>{const [x,z]=owner(p);return x===t.x&&z===t.z}
   for(const h of houses)if(mine(h.middle))house(t,h)
-  if(mine(squareMiddle)){paving(t);furniture(t)}
+  if(mine(squareMiddle))furniture(t)
+  if(mine([alver.x,alver.z]))memorial(t)
 }

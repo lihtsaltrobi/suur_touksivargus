@@ -119,7 +119,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   t.furniture=used.length
   // B931: verges.bin and greenery.json.gz (parks, woods) can map the same tree; keep one a 3 m cell.
   const cells=new Set(),plants={tree:[],shrub:[]}
-  for(const [kind,x,z] of t.details){
+  for(const [kind,x,z,size] of t.details){
     if(kind!=='tree'&&kind!=='shrub')continue
     const cell=Math.floor(x/3)+','+Math.floor(z/3)
     if(cells.size%16===0)yield
@@ -127,7 +127,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))continue
     if(t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z,w.width/2+.25)<w.width/2+.25))continue
     if(t.rails.some(l=>distance(l,x,z,2.6)<2.6))continue
-    cells.add(cell);plants[kind].push([x,z])
+    cells.add(cell);plants[kind].push(size?[x,z,undefined,size]:[x,z]) // B1549: a measured crown has its size
   }
   yield
   // B1401: woods, scrub and lone verge trees from the land cover, where no mapped tree stands within a cell

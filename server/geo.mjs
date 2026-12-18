@@ -33,6 +33,9 @@ const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.
 const carParks=JSON.parse(gunzipSync(readFileSync(new URL('./parking.json.gz',import.meta.url))))
 // Mapped trees and filled parks and woods per tile as flat [dx,dz,...] from its centre (tools/fetch-greenery.mjs).
 const greenery=JSON.parse(gunzipSync(readFileSync(new URL('./greenery.json.gz',import.meta.url)))).tiles
+// B1549: the trees of small towns as the Land Board's nDSM sees them, [dx,dz,size,...] per tile, instead of the park
+// fill above, and the heights of their bundled houses measured the same way (tools/fetch-canopy.mjs).
+const canopy=JSON.parse(gunzipSync(readFileSync(new URL('./canopy.json.gz',import.meta.url))))
 // B1012: the old town's houses with their real roofs (tools/pack-oldtown.mjs).
 const oldTown=JSON.parse(gunzipSync(readFileSync(new URL('./oldtown.json.gz',import.meta.url)))).tiles
 // Elevation grids around the ski slopes (tools/fetch-slopes.mjs), used when the WCS is out of reach.
@@ -385,6 +388,7 @@ export async function data(type,i,j){
     if(station)tile.station=station
     if(stationBlocks[i+','+j])tile.blocks=[...tile.blocks||[],...stationBlocks[i+','+j]]
     if(stationHeights[i+','+j])tile.blocks=fixHeights(tile.blocks,stationHeights[i+','+j])
+    if(canopy.heights[i+','+j])tile.blocks=fixHeights(tile.blocks,canopy.heights[i+','+j])
     if(carParks[i+','+j])tile.parking=carParks[i+','+j]
     const marks=landmarksNear(landmarkSource,landmarks,x,z)
     if(marks)tile.landmarks=marks
@@ -392,8 +396,18 @@ export async function data(type,i,j){
     tile.ponds=water[i+','+j]||[]
     const details=vergeIndex[i+','+j]
     tile.details=details?await cityTile(details,verges):[]
-    const green=greenery[i+','+j]||[]
-    for(let k=0;k<green.length;k+=2)tile.details.push(['tree',x+green[k],z+green[k+1]])
+    const crowns=canopy.tiles[i+','+j]
+    if(crowns){
+      // A street tree mapped in OSM stands where it is; the crown measured over it goes.
+      const mapped=tile.details.filter(d=>d[0]==='tree')
+      for(let k=0;k<crowns.length;k+=3){
+        const u=x+crowns[k],v=z+crowns[k+1]
+        if(!mapped.some(d=>Math.hypot(d[1]-u,d[2]-v)<3.5))tile.details.push(['tree',u,v,crowns[k+2]])
+      }
+    }else{
+      const green=greenery[i+','+j]||[]
+      for(let k=0;k<green.length;k+=2)tile.details.push(['tree',x+green[k],z+green[k+1]])
+    }
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
