@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {outline,courtyards,canopyLine,ring,yards,canopy,open,stores,east,world,local,frame,roofAt,ceilingAt,roof,sides,isFront,
   doors,walls,thick,aisle,partitions,partitionWalls,halls,panels,pieces,kinds,footprint,foyer,zone,doorAt,floorAt,depthAt,
-  runway,threshold,replaced,serves,ground,onRunway,gap,owner} from '../public/erm-rules.js'
+  runway,threshold,replaced,serves,ground,onRunway,gap,owner,clears} from '../public/erm-rules.js'
 import {within} from '../public/busstation-rules.js'
 import {inside} from '../public/shapes.js'
 import {data} from '../server/geo.mjs'
@@ -197,6 +197,11 @@ test('B1613: walking in: the room, the door strips, the floor easing from the gr
   // The trees and benches of the tiles keep off it, its canopy and the runway.
   for(const [u,v] of [[0,36],[-90,40],[200,10],[700,20],[1300,50]])assert.ok(ground(...world(u,v)),u+','+v)
   for(const [u,v] of [[60,-12],[300,36],[1500,40]])assert.ok(!ground(...world(u,v)),u+','+v)
+  // And the circles the tiles keep clear (their trees, bushes, benches, lamps) cover all of it, the halls included.
+  const kept=(u,v)=>{const [x,z]=world(u,v);return clears.some(([cx,cz,r])=>Math.hypot(x-cx,z-cz)<r)}
+  for(const r of [ring,canopy])for(let k=1;k<r.length;k++)for(let f=0;f<=1;f+=.1)assert.ok(kept(r[k-1][0]+(r[k][0]-r[k-1][0])*f,r[k-1][1]+(r[k][1]-r[k-1][1])*f),'edge '+k)
+  for(let u=-110;u<246;u+=4)for(let v=0;v<74;v+=4)if(within(ring,u,v))assert.ok(kept(u,v),u+','+v)
+  for(const r of runway)for(let u=r.u0;u<=r.u1;u+=4)for(const v of [r.v0,r.v1])assert.ok(kept(u,v),'runway '+u+','+v)
 })
 test('B1613: the runway runs on past Ermi street, off the streets, paths, car parks and houses',async()=>{
   const all=await ways(),blocks=(await tiles()).flatMap(({t})=>t.blocks||[])
@@ -238,6 +243,7 @@ test('B1613: its tile builds the museum; the way in through the glass end to the
   const {grounds}=await import('../public/clearings.js')
   const tile={x:owner[0],z:owner[1],g:new T.Group(),height:()=>60,keep:[],solids:[],props:[],covers:[],benches:[]}
   erm(tile)
+  assert.ok(tile.keep.length>=20)
   const g=tile.g.getObjectByName('Eesti Rahva Muuseum')
   assert.ok(g)
   assert.equal(built.y0,60.15)

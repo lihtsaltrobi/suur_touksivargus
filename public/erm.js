@@ -12,9 +12,9 @@ import {seat} from './bench-rules.js'
 import {slab} from './props-rules.js'
 import {solid} from './shapes.js'
 import {grounds} from './clearings.js'
-import {LAMP} from './lit-rules.js'
+import {LAMP,ROOM} from './lit-rules.js'
 import {frame,world,local,ring,open,stores,yards,canopy,roofAt,ceilingAt,doors,walls,isFront,halls,partitionWalls,partitions,aisle,
-  panels,pieces,owner,runway,threshold,east,zone,ground,thick} from './erm-rules.js'
+  panels,pieces,owner,clears,runway,threshold,east,zone,ground,thick} from './erm-rules.js'
 
 // The museum's floor level once its tile has built it, for the walk-in (erm-hall.js).
 export const built={y0:null}
@@ -24,19 +24,19 @@ let mats
 function looks(){
   return mats??={
     // The long walls: glass printed with a pale pattern of small crosses and diamonds on a 4 m repeat.
-    frit:new T.MeshStandardMaterial({roughness:.35,metalness:.15,side:T.DoubleSide,map:paint(256,256,(c,w,h)=>{
-      c.fillStyle='#8d9ca3';c.fillRect(0,0,w,h)
+    frit:new T.MeshStandardMaterial({roughness:.22,metalness:.05,side:T.DoubleSide,map:paint(256,256,(c,w,h)=>{
+      c.fillStyle='#d3dadb';c.fillRect(0,0,w,h)
       for(let j=0;j<16;j++)for(let i=0;i<16;i++){
         const x=i*16+(j%2)*8,y=j*16
-        c.fillStyle=(i+j)%3?'rgba(236,240,238,.72)':'rgba(250,250,246,.9)'
+        c.fillStyle=(i+j)%3?'rgba(246,248,246,.9)':'rgba(255,255,252,1)'
         c.beginPath();c.moveTo(x+8,y+2);c.lineTo(x+14,y+8);c.lineTo(x+8,y+14);c.lineTo(x+2,y+8);c.closePath();c.fill()
-        c.fillStyle='rgba(120,138,146,.9)';c.fillRect(x+7,y+6,2,4);c.fillRect(x+6,y+7,4,2)
+        c.fillStyle='rgba(150,164,170,.7)';c.fillRect(x+7,y+6,2,4);c.fillRect(x+6,y+7,4,2)
       }
-      c.fillStyle='rgba(60,70,76,.55)';for(let i=0;i<4;i++){c.fillRect(i*64,0,2,h);c.fillRect(0,i*64,w,2)}
+      c.fillStyle='rgba(110,122,128,.45)';for(let i=0;i<4;i++){c.fillRect(i*64,0,2,h);c.fillRect(0,i*64,w,2)}
     })}),
     // The glass end and the courtyards: clear tall panes, 1.5 m by 3 m, slim frames.
-    glass:new T.MeshStandardMaterial({roughness:.12,metalness:.55,side:T.DoubleSide,map:paint(64,128,(c,w,h)=>{
-      const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5d7c8c');g.addColorStop(1,'#2c4350')
+    glass:new T.MeshStandardMaterial({roughness:.12,metalness:.3,side:T.DoubleSide,map:paint(64,128,(c,w,h)=>{
+      const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#9cc0d2');g.addColorStop(1,'#557d92')
       c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#2a3034';c.fillRect(0,0,3,h);c.fillRect(0,0,w,3)
     })}),
     roof:new T.MeshStandardMaterial({color:0x5a5f62,roughness:.8,side:T.DoubleSide}),
@@ -112,11 +112,14 @@ function house(t){
   let s=0
   for(const w of walls()){
     const l=Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1])
-    wallQuad(w.front?clear:frit,w.a,w.b,-2,top,s,w.front?1.5:4);s+=l
+    if(w.front){wallQuad(fas,w.a,w.b,-2,()=>F,0,4);panes(g,w.a,w.b,F,top)}
+    else wallQuad(frit,w.a,w.b,-2,top,s,4)
+    s+=l
   }
   for(const d of doors){
     const a0=[d.u-d.t[0]*d.w/2,d.v-d.t[1]*d.w/2],a1=[d.u+d.t[0]*d.w/2,d.v+d.t[1]*d.w/2],front=d.id.startsWith('front')
-    wallQuad(front?clear:frit,a0,a1,F+d.h,top,0,front?1.5:4)
+    if(front)panes(g,a0,a1,F+d.h,top,false)
+    else wallQuad(frit,a0,a1,F+d.h,top,0,4)
     const th=Math.atan2(d.t[1],d.t[0])
     for(const k of [-1,1])boxAt(g,0x2a3034,d.u+d.t[0]*k*(d.w/2+.06),F+d.h/2,d.v+d.t[1]*k*(d.w/2+.06),.14,d.h,.34,th)
     boxAt(g,0x2a3034,d.u,F+d.h+.07,d.v,d.w+.26,.14,.34,th)
@@ -147,7 +150,7 @@ function house(t){
   // The name over the doors of the glass end, on both faces.
   const fn=doors[0],mid=(doors[0].v+doors[1].v)/2
   // Outside facing west (-u), inside facing the foyer (+u).
-  for(const k of [1,-1]){const o=sign(g,'EESTI RAHVA MUUSEUM',fn.u-k*.08,F+5.2,mid,9,1,'#1f2326','#f4f1ea');o.rotation.y=-k*Math.PI/2}
+  for(const k of [1,-1]){const o=sign(g,'EESTI RAHVA MUUSEUM',fn.u-k*.12,F+6.4,mid,16,1.8,'#1f2326','#f4f1ea');o.rotation.y=-k*Math.PI/2}
   // The solids: the walls in pieces with the doors open, the stores' block, the courtyards.
   const W=(u,v)=>world(u,v)
   for(const w of walls()){
@@ -164,6 +167,15 @@ function house(t){
   for(let u=-110;u<east;u+=20){const [cx,cz]=W(u+10,37);t.covers.push(solid(cx,cz,20,74,yb+under(u+20),a))}
   room(t,g,F,yb)
   g.add(inner.mesh(m.inner))
+}
+// The glass end in tall panes 3 m wide that glow with the lit foyer after dark, slim dark mullions between them.
+function panes(g,a,b,y0,top,mullions=true){
+  const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(l/3)),th=Math.atan2(b[1]-a[1],b[0]-a[0])
+  for(let k=0;k<n;k++){
+    const at=f=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],[u0]=at(k/n),[u1]=at((k+1)/n),[mu,mv]=at((k+.5)/n),y1=top(Math.min(u0,u1))
+    lit(g,0x7fa8bf,ROOM,mu,(y0+y1)/2,mv,l/n-.02,y1-y0,.08).rotation.y=-th
+    if(mullions&&k){const [pu,pv]=at(k/n);boxAt(g,0x2a3034,pu,(y0+y1)/2,pv,.14,y1-y0,.22,th)}
+  }
 }
 // The canopy's edge: a dark band from a little under its underside up to the roof's top.
 function fascia(s,p,q,top,under){
@@ -348,6 +360,8 @@ function runwayOn(t){
 function counted(){const s=sheet();let n=0;const quad=s.quad;return Object.assign(s,{quad(...a){n++;quad(...a)},count:()=>n})}
 // Built by the tile holding the middle of the part one walks in; the runway by the tiles it lies on.
 export function erm(t){
+  // B1612's way: the tiles' trees, bushes, benches, lamps and bins keep off the museum, its canopy and the runway.
+  for(const c of clears)if(Math.abs(t.x-c[0])<155+c[2]&&Math.abs(t.z-c[1])<155+c[2])t.keep?.push(c)
   if(t.x===owner[0]&&t.z===owner[1])house(t)
   runwayOn(t)
 }

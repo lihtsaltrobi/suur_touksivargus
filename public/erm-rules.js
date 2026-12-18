@@ -279,5 +279,11 @@ export function onRunway(x,z,m=0){
   const [u,v]=local(x,z)
   return runway.some(r=>u>r.u0-m&&u<r.u1+m&&v>r.v0-m&&v<r.v1+m)
 }
+// Circles [x,z,r] the tiles keep clear of their own trees and street furniture (city.js t.keep): along the museum
+// with its canopy, and along both strips of the runway.
+export const clears=[
+  ...Array.from({length:31},(_,k)=>[...world(-112+k*12,37),40]),
+  ...runway.flatMap(r=>{const out=[];for(let u=r.u0;u<=r.u1+1;u+=8)out.push([...world(u,(r.v0+r.v1)/2),(r.v1-r.v0)/2+4]);return out})
+].map(([x,z,r])=>[+x.toFixed(1),+z.toFixed(1),r])
 // The tile that draws the museum: the one holding the middle of its walk-in part.
 export const owner=(()=>{const [x,z]=world(20,36);return [Math.round(x/300)*300,Math.round(z/300)*300]})()
