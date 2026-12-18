@@ -20,6 +20,7 @@ import {cabin,toWorld} from './buswalk-rules.js'
 import {feet} from './foot-clock.js'
 import {walk} from './footfall.js'
 import {advance} from './footfall-rules.js'
+import {breathe} from './breath-rules.js'
 import {track,remote} from './interp.js'
 import {rank} from './stats-rules.js'
 
@@ -105,7 +106,10 @@ export function syncActors(dt){
       // B1337: the legs go by the ground covered: the player's by the clock that also times their steps, another's
       // by how far their figure moved this frame.
       if(q!==p){o.walk??={clock:G.elapsed,x:o.position.x,z:o.position.z};advance(o.walk,Math.hypot(o.position.x-o.walk.x,o.position.z-o.walk.z),dt,q.moving&&!q.ride);o.walk.x=o.position.x;o.walk.z=o.position.z}
-      o.body.userData.animate(q===p?walk.clock:o.walk.clock,q.moving,q.ride,q.carry)
+      // B1291: each figure breathes harder after running hard on foot, by how fast it moved.
+      const br=o.breath??={phase:Math.random()*6.28,effort:0,x:o.position.x,z:o.position.z}
+      breathe(br,dt>0?Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt:0,dt,!q.ride&&!q.seat&&!q.swimming);br.x=o.position.x;br.z=o.position.z
+      o.body.userData.animate(q===p?walk.clock:o.walk.clock,q.moving,q.ride,q.carry,br)
       if(!w.game&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving)
       else if(!q.ride){o.body.position.y=0;o.body.rotation.x=0}
       if((q.bench||q.stand?.sit)&&!q.ride&&!q.moving&&!q.swimming){ // B1438: also in a train seat
