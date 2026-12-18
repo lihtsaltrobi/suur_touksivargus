@@ -1,13 +1,13 @@
-import {T,box,cyl,orb,group,sign,pedestrian,batch,ink} from '../../art.js'
+import {T,box,cyl,orb,group,sign,pedestrian,batch,ink,vehicle} from '../../art.js'
 import {solid} from '../../city.js'
 import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
 import {audio} from '../../sound.js'
 import {plate,dish} from '../../dish.js'
 import {hush,makeNoise,musicVolume} from '../../music.js'
-import {door,normal,marker,bpm,beatAt,price,drinks,wobble,moves,dance,beat} from './party.js'
-// Triinu baar (B846): a fictional bar on Rüütli tn in Tartu where the party never stops.
-export const manifest={name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Tartu'}
+import {door,normal,marker,yard,bpm,beatAt,price,drinks,wobble,moves,dance,beat} from './party.js'
+// Triinu baar (B846): a roadside bar in Rimmi küla, Antsla vald (B1601), where the party never stops.
+export const manifest={name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Rimmi'}
 const neonPink=0xff4fd8,neonCyan=0x3ff6ff,palette=[0xff2fb4,0x2fd9ff,0xffe23f,0x7a3dff,0x37ff8b,0xff6a2f]
 let w,want,last,pending,wobbleAt,tiles,ball,specks,beams,crowd,staff,timer,girls
 // Unlit meshes with their own geometry, so dispose() frees them with the room or the tile.
@@ -25,8 +25,20 @@ function neonSign(g,label,x,y,z,width,height,fg){
   for(const d of [-1,1]){glow(g,fg,x,y+d*(height/2+.05),z+.02,width+.1,.05,.05);glow(g,fg,x+d*(width/2+.05),y,z+.02,.05,height+.1,.05)}
   return s
 }
-// The street front: a dark door with a neon frame and the sign above it, on the mapped facade.
+// A small timber house with a gable roof: walls, a diamond box whose top half is the gable (squashed to the pitch)
+// and two roof slabs. The house's +z is its front.
+function house(g,w,d,h,pitch,wall,roof){
+  box(g,0x6b6258,0,-.2,0,w+.2,.5,d+.2)
+  box(g,wall,0,h/2,0,w,h,d)
+  const s=w/Math.SQRT2,gable=group(g,0,h,0);gable.scale.y=pitch
+  box(gable,wall,0,0,0,s,s,d-.02).rotation.z=Math.PI/4
+  const a=Math.atan(pitch),rise=w/2*pitch,run=Math.hypot(w/2,rise)+.35
+  for(const k of [-1,1])box(g,roof,k*w/4,h+rise/2+.08,0,run,.12,d+.5).rotation.z=-k*a
+}
+const solidAt=(t,o,w,d,top)=>t.solids.push(solid(o.x,o.z,w,d,top,o.a||0))
+// B1601: the yard of the real place. The bar is the mapped stone house; the living quarters are its north wing.
 export function scenery(t){
+  // The bar door on the east facade: a dark door with a neon frame and the sign above it.
   const g=group(t.g,door.x,t.height(door.x,door.z),door.z,door.a)
   box(g,0x1b1024,0,1.2,.05,1.6,2.4,.1)
   box(g,0x2c1a38,0,1.3,.02,2.4,2.7,.06)
@@ -35,6 +47,47 @@ export function scenery(t){
   neonSign(g,'Triinu baar',0,4.05,.18,3.6,.78,'#ff4fd8')
   neonSign(g,'24/7 PIDU',0,2.95,.18,1.5,.32,'#3ff6ff')
   t.keep.push([door.x+normal.x*1.2,door.z+normal.z*1.2,3])
+  // The living quarters' door: a step, a little porch roof on two posts and a letterbox.
+  const {home,pole,parking,car,workshop,cabins}=yard
+  const h=group(t.g,home.x,t.height(home.x,home.z),home.z,home.a)
+  box(h,0x4a3426,0,1.05,.04,1,2.1,.08);box(h,0x8d8a84,0,.1,.6,1.8,.2,1.2)
+  box(h,0x5b2c22,0,2.55,.75,2.2,.1,1.7).rotation.x=.12
+  for(const d of [-1,1])box(h,0xeae2d0,d*.95,1.25,1.4,.1,2.5,.1)
+  box(h,0x2f6b3a,1.5,1.05,.15,.36,.3,.2);box(h,0x2f6b3a,-1.3,.9,.12,.7,.25,.2)
+  t.keep.push([home.x+1.2*Math.sin(home.a),home.z+1.2*Math.cos(home.a),2.5])
+  // The gravel car park by the lane, laid in pieces that follow the ground, with log stops and an old car.
+  for(let i=0;i<2;i++)for(let j=0;j<3;j++){
+    const w=parking.w/2,d=parking.d/3,x=parking.x-parking.w/2+w*(i+.5),z=parking.z-parking.d/2+d*(j+.5)
+    box(t.g,0xa29a8a,x,t.height(x,z)+.02,z,w+.05,.1,d+.05)
+  }
+  for(const dz of [-3.6,-1,1.6]){const x=parking.x-parking.w/2+.5,z=parking.z+dz;cyl(t.g,0x7a5a3a,x,t.height(x,z)+.12,z,.24,2,.24).rotation.x=Math.PI/2}
+  const c=group(t.g,car.x,t.height(car.x,car.z),car.z,car.a);vehicle(c,'Car',0x8a1f2b)
+  solidAt(t,car,1.9,4.4,t.height(car.x,car.z)+1.4)
+  t.keep.push([parking.x,parking.z,7])
+  // The roadside sign on two posts, lit on both faces along the lane.
+  const p=group(t.g,pole.x,t.height(pole.x,pole.z),pole.z,pole.a)
+  for(const d of [-1,1]){cyl(p,0x3b3b44,d*1.7,2.6,0,.16,5.2,.16);t.solids.push(solid(pole.x+d*1.7*Math.cos(pole.a),pole.z-d*1.7*Math.sin(pole.a),.4,.4,t.height(pole.x,pole.z)+5.2,pole.a))}
+  box(p,0x14061f,0,4.5,0,3.9,1.5,.12)
+  for(const a of [0,Math.PI]){const f=group(p,0,0,0,a);neonSign(f,'Triinu baar',0,4.75,.1,3.3,.66,'#ff4fd8');neonSign(f,'24/7 PIDU · BAAR',0,4.05,.1,2.4,.3,'#3ff6ff')}
+  t.keep.push([pole.x,pole.z,3])
+  // The workshop: a corrugated shed with a wide garage door to the south and a small window.
+  const y=t.height(workshop.x,workshop.z),k=group(t.g,workshop.x,y,workshop.z,workshop.a)
+  house(k,workshop.w,workshop.d,workshop.h,.45,0x8f9496,0x5c6366)
+  box(k,0x4d5560,0,1.35,workshop.d/2+.03,3.2,2.7,.06);for(let i=1;i<6;i++)box(k,0x3a414a,0,i*.45,workshop.d/2+.07,3.2,.04,.02)
+  box(k,0x9fc6d8,-workshop.w/2-.03,1.8,1.5,.04,.8,1.4)
+  sign(k,'TÖÖKODA',0,3.1,workshop.d/2+.05,2.2,.42,'#20262e','#f0d27a')
+  solidAt(t,workshop,workshop.w,workshop.d,y+workshop.h+workshop.w/2*.45)
+  t.keep.push([workshop.x,workshop.z,7],[workshop.x,workshop.z+workshop.d/2+3,4])
+  // Four camping cabins in a loose row south of the house, their doors to the lane side.
+  cabins.forEach((q,i)=>{
+    const y=t.height(q.x,q.z),b=group(t.g,q.x,y,q.z,q.a)
+    house(b,q.w,q.d,q.h,.85,[0x8a5a34,0x9b6a3c,0x7c5230,0x93633a][i],0x3d4a34)
+    box(b,0x4a3426,.5,.95,q.d/2+.03,.7,1.9,.06);box(b,0xcfe3ea,-.6,1.35,q.d/2+.03,.6,.6,.04)
+    box(b,0x6d5034,0,.12,q.d/2+.6,q.w,.12,1.1)
+    sign(b,'Kämping '+(i+1),0,q.h+.55,q.d/2+.05,1.1,.26,'#3b2a1c','#f3e6c4')
+    solidAt(t,q,q.w,q.d,y+q.h+q.w/2*.85)
+    t.keep.push([q.x,q.z,3.4])
+  })
 }
 
 // The room: 18 × 20 m, the street door behind the player at +z, the DJ at the far end.

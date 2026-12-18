@@ -1,19 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {project,data} from '../server/geo.mjs'
-import {spot} from '../public/venues.js'
+import {spot,owns} from '../public/venues.js'
+import {labelsAt} from '../public/areas.js'
 import {inside,distance} from '../public/city.js'
-import {stops} from '../public/rail.js'
 import {manifest} from '../public/plugins/bar/index.js'
-import {facade,door,normal,marker,beat,dance,moves,wobble,wobbleSeconds,drinks,price} from '../public/plugins/bar/party.js'
+import {site,yard,facade,door,normal,marker,beat,dance,moves,wobble,wobbleSeconds,drinks,price} from '../public/plugins/bar/party.js'
 
-test('Triinu baar stands on Rüütli tn pavement in Tartu, in front of its facade door',async()=>{
-  const at=spot(manifest.at),[rx,rz]=project([26.7225,58.3803])
+test('Triinu baar stands at the real roadside place in Rimmi küla, the door on its house facing the lane',async()=>{
+  const at=spot(manifest.at),[rx,rz]=project([26.61461,57.79039])
   assert.ok(Math.hypot(at.x-marker.x,at.z-marker.z)<.02)
-  assert.ok(Math.hypot(at.x-rx,at.z-rz)<150,'near Raekoja plats')
-  const tartu=stops.find(s=>s.name==='Tartu')
-  assert.ok(Math.hypot(at.x-tartu.x,at.z-tartu.z)<2500,'a walk from Tartu station')
+  assert.ok(Math.hypot(at.x-rx,at.z-rz)<25,'at 57°47\'25.4"N 26°36\'52.6"E')
+  assert.ok(Math.hypot(...site)&&Math.hypot(site[0]-rx,site[1]-rz)<.01)
+  const [tx,tz]=project([26.7225,58.3803])
+  assert.ok(Math.hypot(at.x-tx,at.z-tz)>50000,'no longer in Tartu')
+  assert.equal(manifest.city,'Rimmi')
   const t=await data('tile',Math.round(at.x/300),Math.round(at.z/300))
+  assert.equal(labelsAt(t.areas,at.x,at.z)[1],'Rimmi küla')
   const box=b=>({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity})
   // The marker's 1.05 m disc and a step around it are clear of every footprint.
   for(const b of t.blocks)assert.ok(!inside(box(b),at.x,at.z,1.6),'marker in a building')
@@ -21,10 +24,30 @@ test('Triinu baar stands on Rüütli tn pavement in Tartu, in front of its facad
   const owner=t.blocks.find(b=>b.line.some(([x,z])=>x===facade[0][0]&&z===facade[0][1])&&b.line.some(([x,z])=>x===facade[1][0]&&z===facade[1][1]))
   assert.ok(owner,'facade belongs to a footprint')
   assert.ok(inside(box(owner),door.x-normal.x*.5,door.z-normal.z*.5,0)&&!inside(box(owner),door.x+normal.x*.5,door.z+normal.z*.5,0))
-  // On the pedestrian street, well clear of streets that carry cars.
-  const ruutli=t.ways.find(w=>w.name==='Rüütli')
-  assert.ok(ruutli&&distance(ruutli.line,at.x,at.z)<4,'on Rüütli')
-  for(const w of t.ways)if(w.width>=4)assert.ok(distance(w.line,at.x,at.z)>w.width/2+3.5,'on '+w.name)
+  // Beside the gravel lane, not on it.
+  const lane=Math.min(...t.ways.filter(w=>w.width===4).map(w=>distance(w.line,at.x,at.z)))
+  assert.ok(lane<10,'by the lane')
+  for(const w of t.ways)assert.ok(distance(w.line,at.x,at.z)>w.width/2+2,'on '+w.name)
+})
+test('the yard: living quarters, workshop, cabins, car park and pole sign stand on open ground of the bar tile',async()=>{
+  const t=await data('tile',Math.round(marker.x/300),Math.round(marker.z/300))
+  const box=b=>({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity})
+  const rect=({x,z,w,d,a=0})=>{const c=Math.cos(a),s=Math.sin(a);return [[-1,-1],[1,-1],[1,1],[-1,1],[0,0]].map(([u,v])=>[x+u*w/2*c+v*d/2*s,z-u*w/2*s+v*d/2*c])}
+  const pieces=[{...yard.workshop},...yard.cabins,{...yard.parking},{...yard.car,w:1.9,d:4.4},{...yard.pole,w:3.8,d:.4}]
+  assert.equal(yard.cabins.length,4)
+  for(const q of pieces){
+    assert.ok(owns(Math.round(marker.x/300)*300,Math.round(marker.z/300)*300,q.x,q.z),'drawn by the marker tile')
+    for(const [x,z] of rect(q)){
+      for(const b of t.blocks)assert.ok(!inside(box(b),x,z,.3),'in a building at '+x+','+z)
+      for(const w of t.ways)assert.ok(distance(w.line,x,z)>w.width/2+.8,'on '+(w.name||'the lane')+' at '+x+','+z)
+    }
+  }
+  // No two pieces overlap (car on the car park excepted).
+  const solids=[yard.workshop,...yard.cabins]
+  for(let i=0;i<solids.length;i++)for(let j=i+1;j<solids.length;j++)assert.ok(Math.hypot(solids[i].x-solids[j].x,solids[i].z-solids[j].z)>4.5)
+  // The living quarters' door is on the house's north wing, facing the lane like the bar's.
+  const owner=t.blocks.find(b=>inside(box(b),yard.home.x-Math.sin(yard.home.a)*.5,yard.home.z-Math.cos(yard.home.a)*.5,0))
+  assert.ok(owner&&!inside(box(owner),yard.home.x+Math.sin(yard.home.a)*.5,yard.home.z+Math.cos(yard.home.a)*.5,0))
 })
 test('party music keeps four on the floor and loops every eight bars',()=>{
   for(let bar=0;bar<8;bar++)for(let s=0;s<16;s++){

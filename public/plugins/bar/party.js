@@ -1,13 +1,30 @@
 // Triinu baar (B846): pure parts of the 24/7 party, shared by the room and the tests.
-// The bar is fictional. Its door is on the east facade of an OSM footprint on Rüütli tn in
-// Tartu, between Raekoja plats and Küütri (© OpenStreetMap contributors, ODbL 1.0, 2026-12-16).
-export const facade=[[117511.4,114761.6],[117519.2,114780.2]]
+// B1601: the bar stands where the real Triinu baar is, a roadside place in Rimmi küla, Antsla vald, Võru maakond
+// (57°47'25.4"N 26°36'52.6"E), on the gravel lane that leaves the Rimmi–Keema road. The bar is the two-storey stone
+// house of the OSM footprint there (© OpenStreetMap contributors, ODbL 1.0); its door is on the east facade, to the lane.
+import {project} from '../../projection.js'
+export const site=project([26.61461,57.79039])
+export const facade=[[113823.7,180764.7],[113824.3,180778.1]]
 const [[x0,z0],[x1,z1]]=facade,len=Math.hypot(x1-x0,z1-z0)
-// Outward normal points east onto the pedestrian street; a turns a group's +z onto it.
+// Outward normal points east onto the yard and the lane; a turns a group's +z onto it.
 export const normal={x:(z1-z0)/len,z:-(x1-x0)/len}
 export const door={x:(x0+x1)/2,z:(z0+z1)/2,a:Math.atan2(normal.x,normal.z)}
-// The marker stands 2.4 m out from the door, on the street's paving.
+// The marker stands 2.4 m out from the door, on the yard's gravel.
 export const marker={x:+(door.x+normal.x*2.4).toFixed(2),z:+(door.z+normal.z*2.4).toFixed(2)}
+// The rest of the place, in world metres (+z south): the sale lists living quarters, a workshop and camping cabins.
+// The living quarters are the north wing of the same house; their door faces the lane like the bar's.
+const [sx,sz]=site,wing=[[113820.6,180745.9],[113820.8,180764.8]],wl=Math.hypot(wing[1][0]-wing[0][0],wing[1][1]-wing[0][1])
+const wn={x:(wing[1][1]-wing[0][1])/wl,z:-(wing[1][0]-wing[0][0])/wl}
+// The lane runs south from the house to the main road; the pole sign stands at its side, facing along it.
+const lane=Math.atan2(113825.8-113837.1,180802.5-180756.4)
+export const yard={
+  home:{x:(wing[0][0]+wing[1][0])/2,z:(wing[0][1]+wing[1][1])/2+1,a:Math.atan2(wn.x,wn.z)},
+  pole:{x:+(sx+14.4).toFixed(2),z:+(sz-3.2).toFixed(2),a:lane},
+  parking:{x:+(sx+13.5).toFixed(2),z:+(sz-10.5).toFixed(2),w:7,d:11},
+  car:{x:+(sx+14.2).toFixed(2),z:+(sz-13).toFixed(2),a:Math.PI/2+.05},
+  workshop:{x:+(sx-15).toFixed(2),z:+(sz+2).toFixed(2),w:7,d:9,h:3.2,a:0},
+  cabins:[[-22,26,0],[-16,27.4,.08],[-10,26.6,-.05],[-4,28,.1]].map(([dx,dz,a])=>({x:+(sx+dx).toFixed(2),z:+(sz+dz).toFixed(2),w:2.8,d:3.4,h:2.2,a}))
+}
 
 export const bpm=124,price=4
 export const beatAt=seconds=>seconds*bpm/60
