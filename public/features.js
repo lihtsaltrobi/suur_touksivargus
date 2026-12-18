@@ -157,6 +157,7 @@ import './conductor.js' // B1560
 import './turbo-art.js' // B1273
 import './ride-camera.js' // B1128-B1130
 import './shoulder-side.js' // B1123, B1124
+import './camera-modes.js' // B1126, B1116
 import './finns.js' // B1513
 import './enn.js' // B1590
 import './laulasmaa.js' // B1588

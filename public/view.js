@@ -125,13 +125,15 @@ export function view(minutes,dt){
   G.zoom+=((aiming()?1:0)-G.zoom)*(1-Math.exp(-dt*12))
   if(G.zoom<.001)G.zoom=0
   // B1117: the view widens with the driver's speed (lean.js), except while aiming.
-  const fov=copter.flying?68:59+(G.rush||0)*(1-G.zoom)+(sightFov()-59)*G.zoom
+  // B1126: running widens it a little (camera-modes.js).
+  const fov=copter.flying?68:59+((G.rush||0)+(G.camMode?.fov||0))*(1-G.zoom)+(sightFov()-59)*G.zoom
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
+  d+=(G.camMode?.d||0)*(1-G.zoom) // B1126, B1116: further back running and at speed
   d*=pull(G.pitch) // B1471
   if(chase)d+=chase.back
-  let height=at.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)
+  let height=at.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)+(G.camMode?.h||0)*(1-G.zoom)
   if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-at.y}
   else if(rode.e){d=blend(d,rode.d,rode.e);height=blend(height,at.y+rode.h,rode.e)}
   // On foot the character stands on the left third and the crosshair stays clear.
