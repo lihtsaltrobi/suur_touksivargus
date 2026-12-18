@@ -7,6 +7,7 @@ import {due,play} from './tunes.js'
 import {musicVolume} from './music.js'
 import * as sound from './sound.js'
 import {toast} from './hud.js'
+import {heard as through} from './hush.js'
 import {onFrame,onPrompt,onEvent,testApi,ask,p,w,stats,net,outside,distance,floor} from './game.js'
 
 let man=null,bus=null,heard=0,giving=false
@@ -27,9 +28,11 @@ function settle(){
 }
 function music(t,at,metres){
   const live=sound.audio(),level=p.room==='city'?loudness(metres)*musicVolume():0
-  if(!live||level<=0){if(bus){const g=bus.gain;g.gain.setTargetAtTime(0,bus.ctx.currentTime,.1);setTimeout(()=>g.disconnect(),800)}bus=null;return}
-  if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain()};bus.gain.gain.value=0;bus.gain.connect(live.master);heard=0}
-  bus.gain.gain.setTargetAtTime(level,live.ctx.currentTime,.12)
+  if(!live||level<=0){if(bus){const {gain:g,air}=bus;g.gain.setTargetAtTime(0,bus.ctx.currentTime,.1);setTimeout(()=>{g.disconnect();air.disconnect()},800)}bus=null;return}
+  if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain(),air:live.ctx.createBiquadFilter()};bus.gain.gain.value=0;bus.air.type='lowpass';bus.air.frequency.value=20000;bus.gain.connect(bus.air);bus.air.connect(live.master);heard=0}
+  // B1322: from behind a house the waltz is quieter and dull.
+  const wall=through('busker',spot.x,spot.z)
+  bus.gain.gain.setTargetAtTime(level*wall.level,live.ctx.currentTime,.12);bus.air.frequency.setTargetAtTime(wall.hz,live.ctx.currentTime,.12)
   if(at<0)return
   // Notes are booked a quarter of a second ahead on the clock everybody shares.
   const from=Math.max(heard,t),to=t+.25,zero=t-at
@@ -55,4 +58,4 @@ onFrame(341,()=>{
 })
 onPrompt(158.5,()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&distance(hatAt)<2.3&&ask('E','Anneta €'+gift+' · '+who,donate))
 onEvent(195,(e,by)=>{if(e.hat&&by!==net.id&&p.room==='city'&&distance(spot)<60)toast(e.hat.full===true?reached:w.name(by)+' annetas muusikule €'+gift)})
-testApi({busker:{spot,hatAt,get on(){return onStage(now())},get man(){return man&&{y:man.body.position.y,text:man.shown}},get gain(){return bus?.gain.gain.value??0},get sum(){return sumOf(jar())}}})
+testApi({busker:{spot,hatAt,get on(){return onStage(now())},get man(){return man&&{y:man.body.position.y,text:man.shown}},get gain(){return bus?.gain.gain.value??0},get air(){return bus?.air.frequency.value??0},get sum(){return sumOf(jar())}}})

@@ -8,6 +8,7 @@ import {driven} from './lamps.js'
 import {closed} from './chats-rules.js'
 import {pan,behind} from './tourists-rules.js'
 import {doppler,follow,nearest,voice,muffle,far} from './passing-rules.js'
+import {heard as through} from './hush.js'
 import {onFrame,testApi,p,w,net,camera} from './game.js'
 import {T} from './art.js'
 
@@ -72,8 +73,10 @@ onFrame(477,()=>{
     v.a.frequency.setTargetAtTime(Math.max(20,engine.hz*dop),clock,.05);v.b.frequency.setTargetAtTime(Math.max(20,engine.hz*engine.twin*dop),clock,.05)
     v.body.frequency.setTargetAtTime(engine.cutoff*dop,clock,.08);v.road.frequency.setTargetAtTime(tyres.hz*dop,clock,.05)
     v.engine.gain.setTargetAtTime(engine.level,clock,.08);v.tyres.gain.setTargetAtTime(tyres.level,clock,.08)
-    v.gain.gain.setTargetAtTime((glass?.45:1)*behind(facing.x,facing.z,sx,sz),clock,fresh?.12:.08)
-    v.air.frequency.setTargetAtTime(muffle(d,glass),clock,.1);v.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.05)
+    // B1322: a house in between takes the highs and some of the loudness.
+    const wall=through('pass:'+q.id,q.x,q.z)
+    v.gain.gain.setTargetAtTime((glass?.45:1)*wall.level*behind(facing.x,facing.z,sx,sz),clock,fresh?.12:.08)
+    v.air.frequency.setTargetAtTime(Math.min(muffle(d,glass),wall.hz),clock,.1);v.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.05)
   }
 })
 testApi({passing:{far,get tracked(){return tracks.size},get me(){return me},

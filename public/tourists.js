@@ -7,6 +7,7 @@ import {stepNpc,poseDue} from './npc-motion.js'
 import * as sound from './sound.js'
 import {voice,say} from './babble.js'
 import {groups,groupAt,memberAt,phrase,random,turn,loudness,muffle,pan,behind,far,loop} from './tourists-rules.js'
+import {heard as through} from './hush.js'
 import {onFrame,testApi,p,net,outside,distance,floor,camera} from './game.js'
 
 const centre={x:623,z:121}
@@ -59,8 +60,9 @@ function talk(t,metres){
   camera.getWorldDirection(look)
   bus.groups.forEach((G,i)=>{
     const lead=memberAt(i,0,t),sx=lead.x-p.x,sz=lead.z-p.z,d=Math.hypot(sx,sz)
-    const level=loudness(d)*behind(look.x,look.z,sx,sz)
-    G.gain.gain.setTargetAtTime(level,clock,.15);G.air.frequency.setTargetAtTime(muffle(d),clock,.15);G.side.pan.setTargetAtTime(pan(look.x,look.z,sx,sz),clock,.08)
+    // B1322: a house in between takes the highs and some of the loudness.
+    const wall=through('tourists:'+i,lead.x,lead.z),level=loudness(d)*wall.level*behind(look.x,look.z,sx,sz)
+    G.gain.gain.setTargetAtTime(level,clock,.15);G.air.frequency.setTargetAtTime(Math.min(muffle(d),wall.hz),clock,.15);G.side.pan.setTargetAtTime(pan(look.x,look.z,sx,sz),clock,.08)
     if(level<=0)return
     const walking=groupAt(i,t).walk>.5
     for(const v of G.voices){

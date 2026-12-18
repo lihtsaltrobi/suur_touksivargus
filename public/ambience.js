@@ -12,6 +12,7 @@ import {closed} from './chats-rules.js'
 import {pan,behind,random} from './tourists-rules.js'
 import {hear,species,ringing,far,most,each} from './ambience-rules.js'
 import {songs,gull,crow,owl,woodpecker,dog,peal,zvon,beds,noises} from './ambience-voices.js'
+import {heard as through} from './hush.js'
 import {G,onFrame,testApi,p,w,town,camera} from './game.js'
 import {T} from './art.js'
 
@@ -43,18 +44,21 @@ function close(){
   old.gain.gain.setTargetAtTime(0,old.ctx.currentTime,.15)
   setTimeout(()=>{old.beds.stop();old.gain.disconnect();old.glass.disconnect()},900)
 }
-// One call from a direction a (radians, 0 = +z) at d metres, through its own pan and level.
-function call(kind,a,d,play,cap=each){
+// One call from a direction a (radians, 0 = +z) at d metres, through its own pan and level; wall: what the houses in
+// between leave of it (hush.js), for a call from a known place.
+function call(kind,a,d,play,cap=each,wall=null){
   const t=bus.ctx.currentTime,live=bus.active.filter(o=>o.end>t)
   bus.active=live
   if(live.length>=most&&kind!=='bell'||live.filter(o=>o.kind===kind).length>=cap)return false
   const g=bus.ctx.createGain(),side=bus.ctx.createStereoPanner(),sx=Math.sin(a)*d,sz=Math.cos(a)*d
   camera.getWorldDirection(facing)
-  g.gain.value=(kind==='bell'?far(d):1/(1+d/15))*behind(facing.x,facing.z,sx,sz);side.pan.value=pan(facing.x,facing.z,sx,sz)
-  g.connect(side);side.connect(bus.gain)
+  g.gain.value=(kind==='bell'?far(d):1/(1+d/15))*(wall?.level??1)*behind(facing.x,facing.z,sx,sz);side.pan.value=pan(facing.x,facing.z,sx,sz)
+  let air=null
+  if(wall&&wall.hz<20000){air=bus.ctx.createBiquadFilter();air.type='lowpass';air.frequency.value=wall.hz;g.connect(air);air.connect(side)}else g.connect(side)
+  side.connect(bus.gain)
   const end=play(g,t+.05)
   bus.active.push({kind,end,d})
-  setTimeout(()=>{g.disconnect();side.disconnect()},(end-t+1)*1000)
+  setTimeout(()=>{g.disconnect();side.disconnect();air?.disconnect()},(end-t+1)*1000)
   return true
 }
 const around=()=>rnd()*Math.PI*2
@@ -73,7 +77,7 @@ function bells(){
   if(before==null)return
   for(const b of ringing(before,m,p.x,p.z)){
     const d=Math.hypot(b.x-p.x,b.z-p.z),a=Math.atan2(b.x-p.x,b.z-p.z)
-    call('bell',a,d,(g,t)=>(b.style==='zvon'?zvon:peal)(bus.ctx,g,t,b.pitch),2)
+    call('bell',a,d,(g,t)=>(b.style==='zvon'?zvon:peal)(bus.ctx,g,t,b.pitch),2,through('bell:'+b.name,b.x,b.z))
   }
 }
 

@@ -10,6 +10,7 @@ import * as sound from './sound.js'
 import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
 import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices,span,from,to} from './chats-rules.js'
+import {heard as through} from './hush.js'
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 
 const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3()
@@ -83,8 +84,10 @@ function talk(t){
     const id=key(q.s)
     if(!bus.live.has(id))bus.live.set(id,slotFor(q))
     const slot=bus.live.get(id),sx=q.s.x-p.x,sz=q.s.z-p.z
-    slot.gain.gain.setTargetAtTime(level(d,glass)*behind(facing.x,facing.z,sx,sz),clock,.15)
-    slot.air.frequency.setTargetAtTime(dull(d,glass),clock,.15);slot.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.08)
+    // B1322: a house in between takes the highs and some of the loudness.
+    const wall=through('chat:'+id,q.s.x,q.s.z)
+    slot.gain.gain.setTargetAtTime(level(d,glass)*wall.level*behind(facing.x,facing.z,sx,sz),clock,.15)
+    slot.air.frequency.setTargetAtTime(Math.min(dull(d,glass),wall.hz),clock,.15);slot.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.08)
     // Book this span's words once, cut to the time the speaker has, in step with the gestures.
     const turn=talker(q.s.seed,t)
     if(turn.n===slot.said)continue
