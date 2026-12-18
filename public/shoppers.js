@@ -44,21 +44,20 @@ onFrame(344,()=>{
     }
   }
   doors.sort((a,b)=>a.d-b.d)
-  let room=mostFor(G.quality)
-  const keep=new Set()
+  const most=mostFor(G.quality),keep=new Set()
+  let standing=0
+  for(const q of built.values())standing+=q.list.length
   for(const {door,t} of doors){
     const id=key(door)
     if(!decided.has(id))decided.set(id,people(door,hour,spot(door.x,door.z,t),blocked(t)))
     const list=decided.get(id)
-    if(!list.length||list.length>room)continue
-    room-=list.length;keep.add(id)
-    if(!built.has(id))build(id,list)
+    if(built.has(id))keep.add(id)
+    else if(list.length&&standing+list.length<=most){build(id,list);standing+=list.length;keep.add(id)}
   }
+  // Out of reach: gone once it is far enough off not to be seen vanishing.
   for(const id of [...built.keys()]){
-    if(keep.has(id))continue
     const [x,z]=id.split(',').map(Number)
-    // Out of reach, or past the tier's number once it is far enough off not to be seen vanishing.
-    if(Math.hypot(x-p.x,z-p.z)>55)drop(id)
+    if(!keep.has(id)&&Math.hypot(x-p.x,z-p.z)>55)drop(id)
   }
   for(const id of [...decided.keys()]){const [x,z]=id.split(',').map(Number);if(Math.hypot(x-p.x,z-p.z)>gone)decided.delete(id)}
 })
