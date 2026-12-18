@@ -1,0 +1,57 @@
+// B1334: pairs of people who stand on a pavement and talk. Where they stand comes from the streets of a tile, by a
+// hash of the spot, so every player sees the same pairs; who speaks when comes from the clock. Pure, for chats.js
+// and the tests. The voices are those of the tourists (tourists-rules.js phrase, babble.js), in Estonian or Russian.
+import {random} from './tourists-rules.js'
+import {look} from './road-surface.js'
+
+// A spot every 55 m along a street with pavements, 25 m into it; about a third of them hold a pair.
+export const every=55,first=25,share=.34
+// Built within 95 m of the player, at most the nearest eight, taken away past 115 m; heard within 45 m, at most
+// three pairs at once.
+export const near=95,gone=115,most=8,heard=45,voices=3
+const frac=n=>(n>>>0)/4294967296
+export const hash=(x,z)=>{let h=Math.imul(x|0,0x27d4eb2d)^Math.imul(z|0,0x165667b1);h=Math.imul(h^h>>>15,0x85ebca6b);return (h^h>>>13)>>>0}
+// The spots of a tile t ({x,z,ways}); edges is road-joins.js edges, so a pair stands only where a pavement is drawn.
+// Each spot belongs to the tile it lies in. x,z: the middle of the pair; dx,dz: along the street.
+export function spots(t,edges){
+  const out=[]
+  for(const w of t.ways||[]){
+    if(!(w.width>=6)||!w.line||w.line.length<2||!look(w).paved||w.bridge||w.tunnel)continue
+    let run=0,next=first
+    for(let i=1;i<w.line.length;i++){
+      const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],L=Math.hypot(bx-ax,bz-az)
+      for(;L>0&&next<=run+L;next+=every){
+        const k=next-run,dx=(bx-ax)/L,dz=(bz-az)/L,cx=ax+dx*k,cz=az+dz*k,seed=hash(Math.round(cx),Math.round(cz))
+        if(Math.abs(cx-t.x)>150||Math.abs(cz-t.z)>150||frac(seed)>=share)continue
+        // Side -1 is the right of the line (pavement bit 4), +1 the left (bit 8), as in streets.js add().
+        const side=seed&1?1:-1
+        if(!(edges(w,next)&(side<0?4:8)))continue
+        const o=side*(w.width/2+1.15)
+        // road: the way from the pair to the kerb.
+        out.push({x:cx+dz*o,z:cz-dx*o,dx,dz,road:[-side*dz,side*dx],seed,lang:frac(Math.imul(seed,0x9e3779b1))<.28?'ru':'et'})
+      }
+      run+=L
+    }
+  }
+  return out
+}
+// The two people of a pair, half a metre either side of the middle along the pavement, facing each other. A figure
+// faces -z (person-art.js), so one facing (fx,fz) turns by atan2(fx,fz)+π.
+export function members(s){
+  return [-1,1].map(k=>({x:s.x+k*.5*s.dx,z:s.z+k*.5*s.dz,a:Math.atan2(-k*s.dx,-k*s.dz)+Math.PI}))
+}
+// Who speaks: time runs in spans of 4 s; in each one of the two talks from .3 s to 3.6 s, the other may answer
+// with a short "mhm". The same for the gestures and the voice, and for every player.
+export const span=4,from=.3,to=3.6
+export function talker(seed,t){
+  const n=Math.floor(t/span),h=hash(seed,n),into=t-n*span
+  return {n,who:h&1,talking:into>=from&&into<to,nod:(h>>>3)%3===0}
+}
+// The voices' plain pitch from who they are; the same pair always sounds the same.
+export function pitch(seed,k,woman){const r=random(seed*7+k)();return (woman?192:106)+r*28}
+// Riding these the player is in the open air (players-rules.js cars); in any other vehicle behind glass.
+export const open=new Set(['Bolt','Moto','Bike','Cargo','Quad','Skate','Solo','Ski','Board'])
+export const closed=ride=>!!ride&&!open.has(ride)
+// Loud beside a pair, gone at `heard` metres; quieter and duller from inside a car.
+export const level=(m,closed)=>(m>=heard?0:Math.min(1,1/(1+Math.max(0,m-1.5)/4))*Math.min(1,(heard-m)/10))*(closed?.35:1)
+export const dull=(m,closed)=>Math.min(closed?1100:9000,500+6500/(1+m/8))

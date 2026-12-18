@@ -60,7 +60,8 @@ test('each language has its own rhythm, sounds and tune', () => {
   for(const s of [...de,...zh,...en])assert.ok(s.d>.06&&s.f0.every(f=>f>60&&f<220))
   // The same seed says the same phrase.
   assert.deepEqual(phrase('de',random(9),110),phrase('de',random(9),110))
-  for(const lang of Object.keys(tongues))assert.ok(groups.some(g=>g.lang===lang))
+  // Estonian and Russian are for the talk on the pavements (B1334, chats-rules.js).
+  for(const lang of Object.keys(tongues).filter(l=>l!=='et'&&l!=='ru'))assert.ok(groups.some(g=>g.lang===lang))
 })
 
 test('the talk fades with distance, is muffled far off and comes from its side', () => {

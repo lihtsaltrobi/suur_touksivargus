@@ -97,7 +97,15 @@ export const tongues={
     onsets:{sh:.24,s:.1,ch:.06,p:.18,n:.18,'':.24},stress:[.19,.23],weak:[.17,.2],syllables:[4,10]},
   // American English: stress-timed with reduced vowels, gliding vowels, the r, a wide tune that often rises.
   en:{vowels:[[660,1700],[640,1190],[300,2200],[570,840],[500,1400],[400,1100],[700,1250]],
-    onsets:{s:.18,sh:.05,ch:0,p:.2,n:.16,r:.14,'':.27},stress:[.2,.3],weak:[.07,.1],syllables:[4,12]}
+    onsets:{s:.18,sh:.05,ch:0,p:.2,n:.16,r:.14,'':.27},stress:[.2,.3],weak:[.07,.1],syllables:[4,12]},
+  // B1334, for the talk on the pavements. Estonian: words of two or three syllables stressed on the first, some
+  // stressed syllables overlong, nine clear vowels (õ, ä, ö, ü too), few hissed sounds, a flat tune falling at the end.
+  et:{vowels:[[700,1250],[480,1850],[290,2250],[450,850],[320,750],[460,1400],[650,1650],[450,1550],[290,1700]],
+    onsets:{s:.16,sh:.02,ch:0,p:.24,n:.18,r:.12,'':.28},stress:[.2,.28],weak:[.1,.14],syllables:[5,12],words:[2,3]},
+  // Russian: free stress with a rise and fall on it, the vowels around it reduced, many hissed sounds (sh, ch),
+  // a tune that drops at the end of a statement.
+  ru:{vowels:[[700,1300],[500,1900],[300,2300],[500,850],[330,800],[320,1500]],
+    onsets:{s:.15,sh:.11,ch:.08,p:.2,n:.14,r:.1,'':.22},stress:[.22,.3],weak:[.07,.1],syllables:[5,13],words:[1,4]}
 }
 // Mandarin tones as pitch over the syllable, high level, rising, dipping and falling.
 export const tones=[[1.25,1.25,1.25],[.95,1.1,1.3],[.92,.72,1],[1.35,1.05,.78]]
@@ -105,13 +113,20 @@ export const tones=[[1.25,1.25,1.25],[.95,1.1,1.3],[.92,.72,1],[1.35,1.05,.78]]
 // v2 (the vowel glided to), c (the opening sound), level}, and its total length in seconds.
 export function phrase(lang,rnd,f0){
   const T=tongues[lang],n=T.syllables[0]+Math.floor(rnd()*(T.syllables[1]-T.syllables[0]+1)),list=[]
-  const rise=lang==='en'&&rnd()<.35
-  let at=0
+  const rise=(lang==='en'||lang==='ru')&&rnd()<(lang==='ru'?.25:.35)
+  let at=0,word=0,stressAt=0
   for(let k=0;k<n;k++){
-    const strong=lang==='zh'?true:lang==='de'?k%2===0:rnd()<.42,last=k===n-1
-    const [lo,hi]=strong?T.stress:T.weak,d=lo+rnd()*(hi-lo)+(last?.06:0)
+    // B1334: Estonian and Russian go by words: Estonian stresses the first syllable, Russian any one of them.
+    if(T.words&&!word){word=T.words[0]+Math.floor(rnd()*(T.words[1]-T.words[0]+1));stressAt=lang==='et'?word:word-Math.floor(rnd()*word)}
+    const strong=lang==='zh'?true:lang==='de'?k%2===0:T.words?word--===stressAt:rnd()<.42,last=k===n-1
+    const [lo,hi]=strong?T.stress:T.weak,d=lo+rnd()*(hi-lo)+(last?.06:0)+(lang==='et'&&strong&&rnd()<.25?.08:0)
     let v=pick(rnd,T.vowels),v2=v,contour
     if(lang==='zh')contour=pick(rnd,tones)
+    else if(lang==='et')contour=last?[1,.86,.72]:strong?[1.1,1.07,1]:[.97,.96,.95]
+    else if(lang==='ru'){
+      contour=last?(rise?[1,1.12,1.4]:[1.08,.86,.7]):strong?[1,1.24,1.02]:[.96,.95,.94]
+      if(!strong&&rnd()<.6)v=[500,1450] // the reduced vowel
+    }
     else if(lang==='de')contour=last?[1,.9,.76]:strong?[1.12,1.14,1.05]:[1,.99,.97]
     else{
       contour=last?(rise?[1,1.15,1.42]:[1.2,1,.78]):strong?pick(rnd,[[1.1,1.32,1.2],[1.3,1.15,.98]]):[1,.98,.96]
