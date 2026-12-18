@@ -1,0 +1,98 @@
+// B1548: the LoD2 houses (real outlines, heights and roof steps) of any municipality, not only Tallinn's. Maa- ja
+// Ruumiamet publishes them as one CityGML zip per municipality; the first tile asked for in one fetches its zip
+// (Tartu linn 12 MB), indexes it in a worker thread so the game loop keeps running (about 10 s for Tartu), and keeps
+// every tile of it in the disk cache beside the elevation grids. Later tiles, and later server starts, read one row.
+import {readFileSync} from 'node:fs'
+import {Worker} from 'node:worker_threads'
+import {DatabaseSync} from 'node:sqlite'
+
+const {areas}=JSON.parse(readFileSync(new URL('./lod2-areas.json',import.meta.url)))
+
+// Whether x,z is inside a ring of flat [x0,z0,x1,z1,…] game metres.
+export function inRing(r,x,z){
+  let inside=false
+  for(let k=0,m=r.length-2;k<r.length;m=k,k+=2){
+    const [a,b,c,d]=[r[k],r[k+1],r[m],r[m+1]]
+    if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside
+  }
+  return inside
+}
+// The municipalities a 300 m tile touches, the smaller first (a town before the parish round it).
+export function areasAt(i,j,list=areas){
+  const x=i*300,z=j*300,h=150
+  const probe=[[x,z],[x-h,z-h],[x+h,z-h],[x-h,z+h],[x+h,z+h]]
+  return list.filter(a=>a.box[0]<=x+h&&a.box[2]>=x-h&&a.box[1]<=z+h&&a.box[3]>=z-h&&a.rings.some(r=>
+    probe.some(p=>inRing(r,...p))||r.some((v,k)=>k%2===0&&Math.abs(v-x)<=h&&Math.abs(r[k+1]-z)<=h))).map(a=>a.zip)
+}
+// The blocks of one tile from the municipalities it touches: the houses of the second one renumber their steps so
+// two houses never share one (city.js joins the steps of one number).
+export function mergeAreas(lists){
+  const out=[]
+  lists.forEach((blocks,n)=>{for(const b of blocks||[])out.push(n&&b.step?{...b,step:b.step+n*100000}:b)})
+  return out
+}
+
+let db,read,write,mark,isDone
+export function useLod2Cache(path=':memory:'){
+  try{
+    db?.close()
+    db=new DatabaseSync(path)
+    db.exec(`PRAGMA busy_timeout=200;
+      CREATE TABLE IF NOT EXISTS lod2_v1(tile TEXT PRIMARY KEY, blocks TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS lod2_areas_v1(zip TEXT PRIMARY KEY, at TEXT NOT NULL)`)
+    read=db.prepare('SELECT blocks FROM lod2_v1 WHERE tile=?')
+    write=db.prepare('INSERT OR REPLACE INTO lod2_v1(tile,blocks) VALUES(?,?)')
+    mark=db.prepare('INSERT OR REPLACE INTO lod2_areas_v1(zip,at) VALUES(?,?)')
+    isDone=db.prepare('SELECT at FROM lod2_areas_v1 WHERE zip=?')
+  }catch{db=null;console.warn('LoD2 disk cache unavailable')}
+}
+export function closeLod2Cache(){try{db?.close()}catch{};db=null}
+
+const url=zip=>'https://geoportaal.maaruum.ee/index.php?andmetyyp=hooned_lod2&dl=1&f=hooned_lod2-'+encodeURIComponent(zip)+'-citygml.zip&lang_id=2&page_id=837&plugin_act=otsing'
+// The zip indexed off the main thread: [tile key, blocks JSON] pairs.
+function indexInWorker(buf,E,N){
+  return new Promise((resolve,reject)=>{
+    const w=new Worker(new URL('./lod2-worker.mjs',import.meta.url),{workerData:{buf,E,N},transferList:[buf],resourceLimits:{maxOldGenerationSizeMb:1536}})
+    w.once('message',resolve);w.once('error',reject)
+    w.once('exit',code=>reject(Error('LoD2 worker exited '+code)))
+  })
+}
+const pending=new Map(),failed=new Map()
+let queue=Promise.resolve()
+// One municipality at a time: each indexing takes a few hundred MB for a moment.
+function ensure(zip,E,N,get){
+  if(isDone?.get(zip))return Promise.resolve(true)
+  if(failed.get(zip)>Date.now())return Promise.resolve(false)
+  if(!pending.has(zip)){
+    const job=queue.catch(()=>{}).then(async()=>{
+      if(isDone?.get(zip))return true
+      const t0=performance.now()
+      const buf=await (await get(url(zip),120000)).arrayBuffer()
+      const pairs=await indexInWorker(buf,E,N)
+      if(!db)useLod2Cache()
+      db.exec('BEGIN')
+      try{for(const [key,json] of pairs)write.run(zip+'|'+key,json);mark.run(zip,new Date().toISOString());db.exec('COMMIT')}
+      catch(e){db.exec('ROLLBACK');throw e}
+      console.log(JSON.stringify({ts:new Date().toISOString(),level:'info',event:'lod2-area',zip,tiles:pairs.length,ms:Math.round(performance.now()-t0)}))
+      return true
+    }).catch(e=>{
+      failed.set(zip,Date.now()+120000)
+      console.warn(JSON.stringify({ts:new Date().toISOString(),level:'warn',event:'lod2-area-failed',zip,reason:String(e?.message||e).slice(0,120)}))
+      return false
+    }).finally(()=>pending.delete(zip))
+    queue=job
+    pending.set(zip,job)
+  }
+  return pending.get(zip)
+}
+// The LoD2 blocks of a tile outside Tallinn, or null (no municipality, not fetched yet and failing, offline).
+export async function lod2Elsewhere(i,j,E,N,get){
+  const zips=areasAt(i,j)
+  if(!zips.length)return null
+  if(!db)useLod2Cache()
+  const ok=await Promise.all(zips.map(z=>ensure(z,E,N,get)))
+  if(!ok.some(Boolean))return null
+  const lists=zips.map((z,n)=>ok[n]?JSON.parse(read.get(z+'|'+i+','+j)?.blocks??'[]'):[])
+  const blocks=mergeAreas(lists)
+  return blocks.length?blocks:null
+}

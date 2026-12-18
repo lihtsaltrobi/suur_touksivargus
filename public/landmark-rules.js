@@ -98,14 +98,17 @@ function church(id,c){
   if(w<5)fail(id,'church front is too narrow')
   const t=[(b[0]-a[0])/w,(b[1]-a[1])/w],[length,eaves,ridge]=nums(c.nave,3,'nave'),towers=nums(c.towers,3,'towers')
   if(!(ridge>eaves&&towers[1]>eaves&&towers[2]>towers[1]))fail(id,'church heights must rise from eaves to ridge and tower to tip')
-  return {a,t,axis:[t[1],-t[0]],width:w,length,eaves,ridge,transept:c.transept?nums(c.transept,4,'transept'):null,apse:num(c.apse)?c.apse:0,towers}
+  // B1548: single, one tower in the middle of the front, standing porch metres out of it (church-plan.js).
+  const single=c.single===true,porch=single&&num(c.porch)?Math.max(0,Math.min(towers[0],c.porch)):0
+  if(single&&towers[0]>w)fail(id,'church tower is wider than the front')
+  return {a,t,axis:[t[1],-t[0]],width:w,length,eaves,ridge,transept:c.transept?nums(c.transept,4,'transept'):null,apse:num(c.apse)?c.apse:0,towers,single,porch}
 }
 // The church's pieces in game metres: (u,v) along the nave and across it from front[0] to x,z.
 export function churchAt(c,u,v){return [c.a[0]+c.axis[0]*u+c.t[0]*v,c.a[1]+c.axis[1]*u+c.t[1]*v]}
 export function churchPlan(c){
   const [side,shaft,tip]=c.towers,W=c.width
   return {
-    towers:[[0,0],[0,W-side]].map(([u,v])=>({line:[[u,v],[u+side,v],[u+side,v+side],[u,v+side],[u,v]].map(p=>churchAt(c,...p)),shaft,tip,middle:churchAt(c,u+side/2,v+side/2)})),
+    towers:(c.single?[[-c.porch,(W-side)/2]]:[[0,0],[0,W-side]]).map(([u,v])=>({u,v,line:[[u,v],[u+side,v],[u+side,v+side],[u,v+side],[u,v]].map(p=>churchAt(c,...p)),shaft,tip,middle:churchAt(c,u+side/2,v+side/2)})),
     nave:[[0,0],[c.length,0],[c.length,W],[0,W],[0,0]].map(p=>churchAt(c,...p))
   }
 }

@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs'
 import {open} from 'node:fs/promises'
 import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
+import {useLod2Cache,closeLod2Cache} from './lod2.mjs'
 import {patkuliGrades,patkuliGates} from './patkuli.mjs'
 import {vabaduseGrades,vabadusePlaza} from './vabaduse.mjs'
 import {elevationCache} from './elevation.mjs'
@@ -21,7 +22,8 @@ import {farStreets} from './far-streets.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
-import {parse as parseLandmarks,near as landmarksNear} from '../public/landmark-rules.js'
+import {parse as parseLandmarks,near as landmarksNear,replaces as landmarkReplaces} from '../public/landmark-rules.js'
+import {churchesNear} from './churches.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 import {route,nearest} from '../public/transit.js'
@@ -269,8 +271,8 @@ export function tileOrigin(i,j){
 const cache=new Map()
 let elevation,cover,wet
 const wetCache=path=>elevationCache(path,{table:'water_v1',valid:validWater,what:'water'})
-export function useElevationCache(path){elevation=elevationCache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'});wet=wetCache(path)}
-export function closeCaches(){elevation?.close();cover?.close();wet?.close()} // B1374: on shutdown
+export function useElevationCache(path){elevation=elevationCache(path);useLod2Cache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'});wet=wetCache(path)}
+export function closeCaches(){elevation?.close();closeLod2Cache();cover?.close();wet?.close()} // B1374: on shutdown
 function once(key,fn){
   if(!cache.has(key)){
     if(cache.size>160)cache.delete(cache.keys().next().value)
@@ -397,7 +399,9 @@ export async function data(type,i,j){
     if(canopy.heights[i+','+j])tile.blocks=fixHeights(tile.blocks,canopy.heights[i+','+j])
     if(carParks[i+','+j])tile.parking=carParks[i+','+j]
     const marks=landmarksNear(landmarkSource,landmarks,x,z)
-    if(marks)tile.landmarks=marks
+    // B1548: the mapped churches as landmarks too, where no hand-made one stands.
+    const churches=churchesNear(i,j,c=>!!landmarkSource[c.id]||landmarkReplaces(landmarks,c.line))
+    if(marks||Object.keys(churches).length)tile.landmarks={...churches,...marks}
     tile.sea=coast[i+','+j]||[]
     tile.ponds=water[i+','+j]||[]
     const details=vergeIndex[i+','+j]

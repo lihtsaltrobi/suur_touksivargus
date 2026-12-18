@@ -61,12 +61,13 @@ export function church(t,e){
   }
   // The towers: shafts with windows, a belfry stage, a cornice and a four-sided spire with a gilt ball and cross.
   const [side,shaft,tip]=c.towers
-  for(const [k,v] of [[0,0],[1,W-side]]){
+  // B1548: or one tower in the middle of the front, out of it by the porch (church-plan.js).
+  plan.towers.forEach(({u,v},k)=>{
     // A hand's breadth proud of the nave's walls, so the faces do not fight; the belfry starts where a tier of windows ends.
-    const d=.25,pts=[[-d,v-d],[side+d,v-d],[side+d,v+side+d],[-d,v+side+d],[-d,v-d]],bellow=8*Math.floor((shaft-5)/8)
+    const d=.25,pts=[[u-d,v-d],[u+side+d,v-d],[u+side+d,v+side+d],[u-d,v+side+d],[u-d,v-d]],bellow=8*Math.floor((shaft-5)/8)
     ring(walls,pts,-.8,bellow,side/2,8)
     ring(bell,pts,bellow,shaft,side/2,shaft-bellow,bellow)
-    const o=.6,out=[[-o,v-o],[side+o,v-o],[side+o,v+side+o],[-o,v+side+o],[-o,v-o]],mu=side/2,mv=v+side/2
+    const o=.6,out=[[u-o,v-o],[u+side+o,v-o],[u+side+o,v+side+o],[u-o,v+side+o],[u-o,v-o]],mu=u+side/2,mv=v+side/2
     ring(plain,out,shaft-.1,shaft+.7,4,4)
     roofs.quad(...out.slice(0,4).map(p=>P(...p,shaft+.7)),[0,0],[1,0],[1,1],[0,1])
     out.forEach((p,i)=>i&&roofs.tri(P(...out[i-1],shaft+.7),P(...p,shaft+.7),P(mu,mv,tip),[0,0],[1,0],[.5,1]))
@@ -75,12 +76,12 @@ export function church(t,e){
     box(g,0xc9a23c,x,tip+1.6,z,.14,2.2,.14).rotation.y=a
     box(g,0xc9a23c,x,tip+2,z,1.1,.14,.14).rotation.y=a
     t.solids.push(solidOf(plan.towers[k].line,yb+shaft))
-  }
-  // The west door between the towers, under an arch, and a round window above it.
-  const door=P(-.12,W/2,0),turn=Math.atan2(c.axis[0],c.axis[1])
+  })
+  // The west door between the towers (or in the one tower's front), under an arch, and a round window above it.
+  const f=c.single?-c.porch-.25:0,door=P(f-.12,W/2,0),turn=Math.atan2(c.axis[0],c.axis[1])
   box(g,0xb3a78d,door[0],2.9,door[2],3.6,5.8,.3).rotation.y=turn
-  box(g,0x3c2a1f,...P(-.3,W/2,2.5),2.6,5,.12).rotation.y=turn
-  const rose=new T.Mesh(new T.CircleGeometry(2.4,20),flat('#2b3542'));rose.position.set(...P(-.05,W/2,E-2.6));rose.rotation.y=turn+Math.PI;g.add(rose)
+  box(g,0x3c2a1f,...P(f-.3,W/2,2.5),2.6,5,.12).rotation.y=turn
+  const rose=new T.Mesh(new T.CircleGeometry(c.single?Math.min(2.4,side/2-1):2.4,20),flat('#2b3542'));rose.position.set(...P(f-.05,W/2,c.single?Math.max(8.6,Math.min(E-2.6,shaft-12)):E-2.6));rose.rotation.y=turn+Math.PI;g.add(rose)
   t.solids.push(solidOf(e.outline,yb+E))
   g.add(walls.mesh(bays(e.wall)),plain.mesh(stone(e.wall)),bell.mesh(belfry(e.wall)),roofs.mesh(flat(e.roofColour)))
 }
