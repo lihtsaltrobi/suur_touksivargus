@@ -55,6 +55,7 @@ import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
+import {laneIndex,steer,settle,mayGoRound,mover,moving} from './overtake.js'
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
@@ -83,6 +84,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   t.signals=stopLines(streets,(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z)
   for(const s of t.signals)for(const arm of s.arms)for(const q of arm.points)q.y=terrain(t,q.x,q.z)+.08
   lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z)) // and the poles with their lamps
+  laneIndex(t,streets) // B1191: where cars may change lanes (overtake.js)
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
   for(const line of t.trams){yield;surface.tram(line)}
@@ -188,6 +190,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             need:walk||police||mupo?null:needOf(seed,k),cls,home:{x:mid[0],z:mid[1]}} // B1192: out while its need is below its road's density now (jams.js); patrols always
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
+          if(!walk)car.mv=mover(seed) // B1191: its lane changes and temper (overtake-rules.js)
           if(walk){
             t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer,coder,...lv&&{lang:'lv'},...fi&&{lang:'fi'},...need!=null&&{need,spot:busy}})
             if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)
@@ -218,10 +221,11 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
             // B1193: a car in an accident stands where accident.js puts it, and comes back into the traffic out of view.
+            if(car.crash&&(car.mv.sig||car.mv.shift))settle(car) // B1191: no blinking, back in its lane
             if(car.crash){last=null;return}
             // B1192: off the road at this hour (jams.js): off the map while its route's clock runs on; it comes back
             // only where its route has it out of sight.
-            if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;actor.position.set(5e5,-60,0)}last=null;return}
+            if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return}
             if(car.off){car.off=false;car.entering=true}
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
@@ -253,17 +257,25 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               car.queued=jammed&&!!by&&(by.stop!==undefined||!!by.queued)
               car.stuckFor=jammed?(car.stuckFor||0)+dt:0
               calm.stand(time,dt,jammed?0:1)
-              const round=lane&&around.aim(dt,lane,yaw,aside,jammed?0:gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead))
+              // B1191: held up behind a slower or standing vehicle it may blink, change lanes or overtake and come back
+              // (overtake.js); meanwhile it neither goes round nor sidesteps. A halted delivery van stays where it is.
+              const reach=heavy(type)?hulls[type].size[1]/2+.1:type==='Van'?2.55:2.22,mv=car.mv
+              if(lane&&!around.on&&(!car.halt||car.mv.sig))steer(car,time,dt,actor.position,yaw,reach,gap,by,obstacles,speed)
+              else if(!lane)settle(car)
+              const changing=mv.sig||mv.shift
+              // Round something standing: over the centre line of a two-way road only with the opposing lane clear.
+              const round=!changing&&lane&&around.aim(dt,lane,yaw,aside,jammed?0:gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead)&&mayGoRound(car,lane,side,reach,by,obstacles,speed))
               const looking=drive.dreamy&&phone(seed,time) // B1189: a dreamy driver on the phone reacts late and wanders
-              const to=round??(lane?sidestep(lane,yaw,near)+(looking&&!near.length?wander(seed,time):0):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
+              const to=round??(lane&&!changing?sidestep(lane,yaw,near)+(looking&&!near.length?wander(seed,time):0):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
               neighbors.length=0
               aside+=drift
               // B1192: it keeps its gap, reacts a moment late and sets off gently (jams-rules.js follow); every fourth van
               // stops in its lane for a delivery now and then, but only from free driving, never in a queue.
-              car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,speed*drive.pace,delay*drive.delay*(looking?3:1),drive)
+              car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,speed*drive.pace*mv.boost,delay*drive.delay*(looking?3:1),drive)
+              if(moving(mv))car.speed=Math.max(car.speed,Math.min(1,gap)) // B1191: a crawl while it pulls out
               const halt=type==='Van'&&halted(seed,time)
               car.halt=halt&&(car.halt||car.speed>4)
-              if(car.halt)car.speed=0
+              if(car.halt||car.hold>time)car.speed=0 // B1191: or stopped by the test hook (overtake.js)
               if(car.slow)car.speed=Math.min(car.speed,car.slow) // B1193: past an accident slowly (accident.js)
               // Pulling out round something it nearly touches: a crawl while it turns out.
               if(round!==null&&Math.abs(to-aside)>.3)car.speed=Math.max(car.speed,around.on.ride?.5:.2)
@@ -306,8 +318,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               // front of the player. Run its route offstage until clear.
               if(car.entering&&!gone)car.entering=gone=watched({x:X,z:Z})
               lane=gone?null:{x:X,y:actor.position.y,z:Z,a:heading+Math.PI}
-              // Pulled over to the right of the heading for oncoming traffic.
-              X-=Math.cos(heading)*aside;Z+=Math.sin(heading)*aside
+              // Pulled over to the right of the heading for oncoming traffic, and over into the lane it changed to (B1191).
+              const off=aside+(car.mv.shift||0)
+              X-=Math.cos(heading)*off;Z+=Math.sin(heading)*off
               // B1001: out of the way of a bus or tram that is on it or about to be: gently in view, at once
               // far off, where one is built over a car as it comes near the player.
               if(boxes?.length||bump.x||bump.z){
@@ -318,9 +331,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             }
             // A car between two trips waits far off the map, where nobody can meet or steal it, and
             // does not start again in front of the player.
-            if(gone){up=-Infinity;actor.position.set(X+5e5,-60,Z);return}
+            if(gone){up=-Infinity;if(!walk)settle(car);actor.position.set(X+5e5,-60,Z);return}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below.
-            up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn)
+            up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn+car.mv.yaw)
             if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:actor.rotation.y // B1180
             if(walk&&!rec.talking){
               // B1475: counted, posed limbs against moves only (paced, unseen or drawn far off).

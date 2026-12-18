@@ -9,11 +9,13 @@ export function trafficObstacles(out,pool,players,tiles){
   let n=0
   for(const t of tiles){
     for(const {actor} of t.walkers)out.push(actor.position)
-    for(const {actor,stolen,type,crash,speed,queued} of t.cars)if(!stolen){
+    for(const {actor,stolen,type,crash,speed,queued,mv} of t.cars)if(!stolen){
       const car=pool[n++]??={ride:true,flow:true}
       const {x,y,z}=actor.position
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
       car.v=speed||0;car.queued=!!queued // B1192: its speed for the car behind (jams-rules.js follow), and whether it waits in a queue
+      // B1191: where a car blinking to change lanes goes (overtake-rules.js scanLane), so no two go for one gap.
+      if(mv?.sig){const d=mv.to-mv.shift,a=actor.rotation.y;car.tx=x+Math.cos(a)*d;car.tz=z-Math.sin(a)*d}else if(car.tx!==undefined)car.tx=car.tz=undefined
       // B1193: a wreck (accident.js) is no flow of traffic: nobody pushes past it or sidesteps it as oncoming.
       car.flow=!crash;if(crash)car.hard=true;else if(car.hard)delete car.hard
       if(heavy(type))car.half=hulls[type].size[1]/2;else if(car.half)delete car.half // B1396
