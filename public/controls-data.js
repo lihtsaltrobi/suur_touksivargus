@@ -70,6 +70,7 @@ export const bindings=[
   {keys:digits(1,9),group:K,where:'telefoni avalehel',text:'Ava rakendus numbriga.'},
   {keys:['KeyI'],short:'näitajad',group:K,where:'kõikjal',text:'Statistika ja maine: mis aitas, mis kahjustas ja kes sind pikali lööb.'},
   {keys:['KeyH'],short:'juhtimine',group:K,where:'kõikjal',text:'See aken.'},
+  {keys:['F2'],short:'viga',group:K,where:'kõikjal',text:'Teata veast: vali klõpsu või puudutusega asi või koht ja kirjelda, mis on valesti. Enne saatmist näed kõike, mis läheb; nime ega pilti ei saadeta.'},
   {keys:['KeyC'],short:'riided',group:K,where:'kodus või Riidepoes',text:'Vaheta riideid. Kinnita salvestab, Loobu jätab vanad.'},
   // Muu
   {keys:['KeyV'],short:'heli',group:M,where:'kõikjal',text:'Heli sisse või välja.'},
@@ -125,7 +126,7 @@ export const touch=[
   ['Kollane nupp','Tee pakutud tegevus või ava tegevuste valik.'],
   ['Väikesed nupud','6 droon, J kuller, Q granaat, R padrunid, Z kaitse ja minimängu klahvid, kui need sobivad.'],
   ['Välju, Lahku','Sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
-  ['Kaardi all','Kaart, Vaade, Abi, Telefon ja Heli.'],
+  ['Kaardi all','Kaart, Vaade, Abi, Telefon, Heli ja Viga (teata veast).'],
   ['Ainult klaviatuur','G kukkumine, N muusika ja nooleklahvid.']
 ]
 // What a key code looks like on a chip in the list.

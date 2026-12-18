@@ -55,6 +55,8 @@ import {hits} from './server/msg/hits.mjs'
 import {social} from './server/msg/social.mjs'
 import {pace} from './server/msg/pace.mjs'
 import {paceBook} from './server/pace.mjs'
+import {bug} from './server/msg/bug.mjs'
+import {bugBook} from './server/bugs.mjs'
 import {leapGuard} from './server/leap.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
@@ -128,6 +130,7 @@ const server=http.createServer(async(req,res)=>{
     if(fromTile){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(debug.tileOrigin(+fromTile[1],+fromTile[2])))}
     if(debug&&path==='/debug/spots'){res.setHeader('Content-Type','application/json');return res.end(await debug.spots())}
     if(path==='/pace'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(paces.list()))}
+    if(path==='/bugs'){res.setHeader('Content-Type','application/json; charset=utf-8');return res.end(JSON.stringify(bugs.list()))} // B1455
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
@@ -213,7 +216,8 @@ const flats=apartments(process.env.APARTMENT_DB)
 const ids=identities(process.env.GRAFFITI_DB) // B1368: who votes, owns plots and events
 const texts=messageStore(process.env.GRAFFITI_DB) // B983
 const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
-const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,paces] // B1374: closed on shutdown
+const bugs=bugBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1455
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,paces,bugs] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
 // B1369: the far jumps the server grants: respawn at a hospital, release at a police station (or the
@@ -252,9 +256,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats,ids,paces}
-const fields={...presence,...world,...contests,...hits,...social,...pace}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,flats,ids,paces,bugs}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','bug','|',
   'spray','contact','strike','change','phone','dm','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

@@ -397,3 +397,12 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 .touchList li{grid-template-columns:110px 1fr}.touchList b{color:var(--gold)}
 .ctlNote{font-size:12px;opacity:.8;margin:6px 0 0}
 @media(max-width:699px){#panel:has(#controls){padding:16px 12px}.key{height:30px;padding:2px;font-size:11px;align-items:center;justify-content:center;border-radius:5px}.key small{display:none}.kbRow{gap:2px}.kb{gap:2px}.key.half{height:14px;font-size:9px;padding:0}.ctlList li{grid-template-columns:96px 1fr}.touchList li{grid-template-columns:96px 1fr}}
+/* B1455: picking what a bug report is about, and its form. */
+#bugVeil{position:fixed;inset:0;z-index:40;cursor:crosshair;touch-action:none}
+#bugVeil p{position:absolute;top:14px;left:50%;transform:translateX(-50%);margin:0;padding:10px 16px;border-radius:18px;background:#152032ed;color:white;font-size:15px;display:flex;gap:12px;align-items:center;max-width:92vw;cursor:default}
+#bugVeil button,#bugForm button{border:0;border-radius:14px;padding:8px 14px;font:inherit;cursor:pointer}
+#bugForm{width:min(520px,94vw)}#bugForm h2{margin-top:0}
+#bugForm textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;border-radius:12px;border:0;padding:10px;font:inherit;font-size:15px;line-height:1.4;resize:vertical}
+#bugForm .note{opacity:.8;font-size:13px}
+#bugForm dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:8px 0 14px}#bugForm dt{opacity:.7}#bugForm dd{margin:0;overflow-wrap:anywhere}
+#bugForm .send{background:#59f7ac;color:#10202f;font-weight:700}#bugForm .send:disabled{opacity:.45;cursor:default}

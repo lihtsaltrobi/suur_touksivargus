@@ -109,6 +109,7 @@ export function connect(player,event,onContact,notice){
     if(m.contact&&player.room==='city')onContact?.(m.contact)
     if(m.strike&&player.room==='city')net.onStrike?.(m.strike)
     if(m.diamondWin)net.onDiamondWin?.()
+    if(m.bugged)net.onBugged?.(m.bugged) // B1455: the answer to a bug report (bugs.js)
     if(m.special)net.onSpecial?.(m.special) // B881: this player's special meter
     if(m.knock)net.onKnock?.(m.knock) // B869: a refused Nokauthaak
     if(m.rob)net.onRob?.(m.rob) // B870: a robbery asked of, refused to or settled for this player

@@ -132,7 +132,7 @@ export function touchControls({pad,fire,aim,next}){
       root.querySelector('.aim').textContent=ctx.fists?'Kick':'Aim'
       root.querySelector('.fist').textContent=ctx.fists?'🔫':'✊'
       root.querySelector('.extra').innerHTML=ctx.extras.map(k=>button(keyCode(k),k)).join('')
-      const names={KeyM:'Map',KeyC:'Style',KeyH:'Help',KeyO:'Phone',KeyI:'Stats',KeyV:'Sound'}
+      const names={KeyM:'Map',KeyC:'Style',KeyH:'Help',KeyO:'Phone',KeyI:'Stats',KeyV:'Sound',F2:'Viga'}
       root.querySelector('.util').innerHTML=(ctx.exit?button(ctx.exit,ctx.exit==='KeyE'?'Exit':'Leave','exit'):'')+ctx.utility.map(k=>button(k,names[k]||k.slice(3))).join('')
     },
     reset
