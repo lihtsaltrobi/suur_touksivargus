@@ -16,7 +16,7 @@ import {snowy} from './winter.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {now as today} from './season.js'
 import {frontage} from './addresses.js'
-import {facades,churchKinds} from './facades.js'
+import {facades,churchKinds,architecture} from './facades.js'
 import {oldTown} from './oldtown.js'
 import {inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import {unpack as unpackStreet} from './rounds.js'
@@ -131,6 +131,8 @@ function footprint(tile,b,streets,step){
   // B1444: its housing type (housing.js): a Soviet block, a Tallinna maja, a wooden house, a functionalist or a new one.
   const house=old?null:tile.house(b,own,step?.look)
   building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,own,holes,step?.whole&&cover,step?.look,house)
+  // B1480: the wall's look, so posters.js finds the piers between the ground-floor windows (a typed house's own wall).
+  if(!old)building.face=house?{y,style:house.wall,shop:false,church:false}:{y,...architecture(step?.look?.line||line,step?.look?.h||h,step?.look?step.look.address:own)}
   tile.solids.push(building)
   for(const l of house?.solids||[])tile.solids.push({...bounds(l),h:y+h}) // a Tallinna maja's stair tower
   if(address?.[3]&&h>2.6){

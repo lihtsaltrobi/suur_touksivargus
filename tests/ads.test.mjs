@@ -3,16 +3,8 @@ import assert from 'node:assert/strict'
 import {ads,categories,tagsOf,mixOf,weight,adAt,colourOf,squareOf,size} from '../public/ads-rules.js'
 import {cols,rows} from '../public/ads-art.js'
 import {parties,chains} from '../public/parody-names.js'
-
-// Real brands, banks, insurers, telecoms, shops, drinks and parties a street advert could be tempted to copy.
-const real=['Saku','A\\. Le Coq','Le Coq','Viru Valge','Vana Tallinn','Kalev','Salvest','Rimi','Maxima','Selver','Lidl','Prisma',
-  'Swedbank','SEB','LHV','Luminor','Citadele','Coop','Inbank','Bigbank','If','ERGO','Seesam','BTA','Gjensidige','Compensa','Salva',
-  'Telia','Elisa','Tele2','Wolt','Hesburger','McDonald','Coca','Pepsi','Fanta','Sprite','Red Bull','Fazer','Tere','Farmi','Valio',
-  'Rakvere','Nõo','Värska','Kelluke','Linnamäe','Premia','Balbiino','Laima','Põltsamaa','Felix','Härma','Tallegg','Ösel','Liviko',
-  'Pühaste','Põhjala','Olvi','Heineken','Carlsberg','Utenos','Kännu Kukk','Reval','Isamaa','Keskerakond','Reformierakond','EKRE',
-  'SDE','Eesti 200','Parempoolsed','Rohelised','Kallas','Ratas','Michal','Helme','Karis','Bolt','Circle K','Neste','Alexela','Olerex',
-  'Apollo','Rahva Raamat','Telliskivi Õlu','R-Kiosk','Narva Rahvapank','Kaubamaja','Stockmann','Ikea','Jysk','Pepco','Bauhof']
-const words=new RegExp('(^|[^\\p{L}])('+real.join('|')+')(?![\\p{L}])','iu')
+// Real brands, banks, insurers, telecoms, shops, drinks, parties and politicians (B1480: shared with the posters).
+import {words} from './helpers/real-names.mjs'
 
 test('many adverts in every category the row asks for, each on the atlas',()=>{
   assert.ok(ads.length>=50&&ads.length<=cols*rows,ads.length+' adverts')
