@@ -74,7 +74,7 @@ import {sniper} from './server/msg/sniper.mjs' // B1511
 import {jasperStore} from './server/jasper.mjs'
 import {storyStore} from './server/story.mjs'
 import {story as storyField} from './server/msg/story.mjs'
-import {farm as farmField} from './server/msg/farm.mjs'
+import {farm as farmField,farmTick} from './server/msg/farm.mjs'
 import {voicechat} from './server/msg/voicechat.mjs' // B1518
 import {farmStore} from './server/farm.mjs'
 import {tradeStore} from './server/farm-trade.mjs' // B1564
@@ -292,6 +292,7 @@ setInterval(()=>dunRound(w,Date.now()),20000).unref()
 // B1566: the desk tickets at Industry62, judged and paid here; Koodiabi 3000 works on the server clock.
 const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now)})
 setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unref()
+setInterval(()=>farmTick(w,Date.now()),5000).unref() // B1565: Lapitalu's nights (boars, the fox) and PÕRIA's payments
 const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,plots,tales,trade] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()

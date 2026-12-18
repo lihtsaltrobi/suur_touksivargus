@@ -8,7 +8,13 @@
 // from one driving the tractor close to that bale on the meadow; the hay to the sender only ({farm:{hay:n}}).
 // B1564: the harvest and the animals' yield are also counted as the sender's farm produce (server/farm-trade.mjs);
 // {farm:{trade:{…}}} sells it (trade() below).
-import {middle,reach} from '../../public/farm-rules.js'
+// B1565: {farm:{steal:[i,k]}} by a player at another set's ripe bed (the loot to the sender as {stole}, counted as their
+// farm produce, a story in Tõuksi Tõde, the holder's note); {farm:{chase:i, shot?}} by a player near a set's boars (or
+// shooting near them); {farm:{guard:kind}} and {farm:{poria:answers}} at the sender's own set; talgud is announced to
+// the city. farmTick() runs the nights and PÕRIA's payments (server.mjs, every few seconds). A test server may force a
+// night: {farm:{test:{night:'boar'|'fox'}}} on the sender's set.
+import {middle,reach,bedAt,world} from '../../public/farm-rules.js'
+import {fieldMiddle,serverChaseReach,shotReach} from '../../public/farm-events-rules.js'
 import {tractor,baleWorld,baleReach,bales} from '../../public/farm-machines-rules.js'
 import {tell} from './money.mjs'
 import {sets} from '../../public/farm-rules.js'
@@ -19,6 +25,19 @@ import {market,stallWorld,serverReach,isItem,validCount} from '../../public/farm
 export function farmAll(w,now){
   for(const [s,q] of w.peers)if(q.room==='city')w.send(s,{farm:w.farm.view(q.uid,now)})
 }
+// B1565: the nights and PÕRIA; whatever happened reaches the paper, the purse and everyone's view of the sets.
+export function farmTick(w,now){
+  const store=w.farm
+  if(!store?.tick)return
+  const out=store.tick(now)
+  for(const e of out){
+    if(e.kind==='boars')w.news?.('sead',{key:e.who,by:e.name,n:e.n})
+    if(e.kind==='fox')w.news?.('rebane',{key:e.who,by:e.name,n:e.n})
+    if(e.kind==='poria'){tell(w,e.who,e.money);w.news?.('poria',{key:e.who,by:e.name,n:e.n})}
+  }
+  if(out.length)farmAll(w,now)
+}
+const nearSpot=(p,q,r)=>p.room==='city'&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.hypot(p.x-q.x,p.z-q.z)<=r
 export const farm={
   farm(m,{s,p,now,c,w}){
     const o=m.farm,store=w.farm
@@ -29,12 +48,18 @@ export const farm={
       return w.send(s,{farm:store.view(p.uid,now)})
     }
     if(o.trade&&typeof o.trade==='object')return trade(o.trade,{s,p,now,c,w})
-    if(w.testClock&&Number.isFinite(o.skip)){store.skip(o.skip);return farmAll(w,now)}
+    if(w.testClock&&Number.isFinite(o.skip)){store.skip(o.skip);farmTick(w,now);return farmAll(w,now)}
+    if(w.testClock&&o.test&&typeof o.test==='object'&&typeof o.test.night==='string'){
+      const i=store.setOf(p.uid,now)
+      const ok=i>=0&&store.force(i,o.test.night,now)
+      farmTick(w,now)
+      return w.send(s,{farm:{...store.view(p.uid,now),forced:!!ok}})
+    }
     // A step right after the last one is not dropped in silence: the sender hears why and has the sets again, so the
     // client's wait for an answer ends (E soon after a sowing used to do nothing at all).
     if(now<(c.nextFarm||0))return w.send(s,{farm:{...store.view(p.uid,now),error:'Oota hetk'}})
     c.nextFarm=now+100
-    if(typeof o.crop==='string'&&o.crop.length>20||typeof o.buy==='string'&&o.buy.length>20)return
+    if(typeof o.crop==='string'&&o.crop.length>20||typeof o.buy==='string'&&o.buy.length>20||typeof o.guard==='string'&&o.guard.length>20)return
     if(Array.isArray(o.cultivate)&&o.cultivate.length>9)return
     const there=p.room==='city'&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.hypot(p.x-middle.x,p.z-middle.z)<=reach
     const bale=o.bale!==undefined&&Number.isInteger(o.bale)&&o.bale>=0&&o.bale<bales?baleWorld(o.bale):null
@@ -44,9 +69,36 @@ export const farm={
       if(p.room!=='city'||!(Math.hypot(p.x-bale.x,p.z-bale.z)<=baleReach))return w.send(s,{farm:{...store.view(p.uid,now),error:'Sõida pallile lähemale'}})
     }else if(!there)return w.send(s,{farm:{...store.view(p.uid,now),error:'Sa pole Lapitalus'}})
     if(Array.isArray(o.cultivate)&&(p.ride!==tractor.type||p.tow!=='Kultivaator'))return w.send(s,{farm:{...store.view(p.uid,now),error:'Kultivaator pole traktori taga'}})
+    // B1565: a theft from the bed you stand at; the boars of a set you stand by (or shoot near).
+    if(o.steal!==undefined){
+      const [i,k]=Array.isArray(o.steal)?o.steal:[]
+      if(!Number.isInteger(i)||!Number.isInteger(k)||i<0||i>=sets||k<0||k>4)return
+      const b=bedAt(i,k),q=b.glass?b.stand:b
+      if(!nearSpot(p,world(q.x,q.z),3))return w.send(s,{farm:{...store.view(p.uid,now),error:'Mine peenrale lähemale'}})
+    }
+    if(o.chase!==undefined){
+      if(!Number.isInteger(o.chase)||o.chase<0||o.chase>=sets)return
+      const f=fieldMiddle(o.chase)
+      if(!nearSpot(p,world(f.x,f.z),o.shot===true?shotReach:serverChaseReach))return w.send(s,{farm:{...store.view(p.uid,now),error:'Metssead on kaugel'}})
+    }
     const r=store.act(p.uid,p.name,o,now)
     if(r.error)return w.send(s,{farm:{...store.view(p.uid,now),error:r.error}})
     farmAll(w,now)
+    if(r.stole){
+      w.trade?.credit(p.uid,r.stole.crop,r.stole.n,now)
+      w.send(s,{farm:{stole:{...r.stole,from:r.ownerName}}})
+      w.news?.('vargus',{key:p.uid,by:p.name,on:r.ownerName})
+    }
+    if(r.chased!==undefined){
+      w.send(s,{farm:{chased:r.chased}})
+      if(r.owner!==p.uid)w.news?.('peletus',{key:p.uid,by:p.name,on:r.ownerName})
+    }
+    if(r.poria)w.send(s,{farm:{poria:r.poria}})
+    if(r.guard)w.send(s,{farm:{guard:r.guard}})
+    if(r.talgud){
+      for(const [q,x] of w.peers)if(x.room==='city')w.send(q,{farm:{talgud:r.talgud}})
+      w.news?.('talgud',{key:p.uid,by:r.talgud[0],on:r.talgud[1]})
+    }
     if(r.got){w.trade?.credit(p.uid,r.got.crop,r.got.n,now);w.send(s,{farm:{got:r.got}})}
     if(r.goods){for(const g of r.goods)w.trade?.credit(p.uid,g.item,g.n,now);w.send(s,{farm:{goods:r.goods}})}
     if(r.money)tell(w,p.uid,r.money)

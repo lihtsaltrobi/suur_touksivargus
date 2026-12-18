@@ -75,7 +75,11 @@ export function reviveBed(q,k){
   if(!q||typeof q!=='object')return null
   if(q.k===undefined)return q.t===1?{t:1}:null
   if(!Object.hasOwn(crops,q.k)||crops[q.k].where!==kindOf(k)||![q.sown,q.wm,q.from,q.wet].every(num)||q.wm<0)return null
-  return {k:q.k,sown:q.sown,wm:q.wm,from:q.from,wet:q.wet}
+  const b={k:q.k,sown:q.sown,wm:q.wm,from:q.from,wet:q.wet}
+  // B1565: cut, the share the wild boars rooted up; gone, the units a thief took (farm-events-rules.js).
+  if(num(q.cut)&&q.cut>0&&q.cut<1)b.cut=q.cut
+  if(Number.isInteger(q.gone)&&q.gone>0)b.gone=q.gone
+  return b
 }
 export function reviveSet(o){
   const s=freshSet()
@@ -100,8 +104,9 @@ export function wetShare(q,now){
   const end=Math.min(now,ripeAt(q),q.wet)
   return Math.max(0,Math.min(1,(q.wm+Math.max(0,end-q.from))/growMs(q)))
 }
-// What a harvest gives: from 30 % of the full crop when never watered to all of it, at least one.
-export const yieldOf=(q,now)=>Math.max(1,Math.round(crops[q.k].full*(.3+.7*wetShare(q,now))))
+// What a harvest gives: from 30 % of the full crop when never watered to all of it, at least one. B1565: less what
+// the boars rooted up (cut) and what a thief took (gone).
+export const yieldOf=(q,now)=>Math.max(1,Math.round(crops[q.k].full*(.3+.7*wetShare(q,now))*(1-(q.cut||0)))-(q.gone||0))
 
 // ---- The actions on a set's beds; each returns true when it did something (harvest: what it gave, or null).
 export function till(s,k){
@@ -155,7 +160,8 @@ export function status(q,k,now){
   if(q===null)return kindOf(k)==='glass'?'kobestamata peenar':'rohumaa'
   if(!q.k)return kindOf(k)==='glass'?'kobestatud, tühi':'üles kaevatud, tühi'
   const c=crops[q.k]
-  if(ripe(q,now))return c.name+' · valmis · saak '+yieldOf(q,now)
-  return c.name+' · '+stages[stageOf(q,now)]+' · '+pct(progress(q,now))+(dry(q,now)?' · kuiv':'')
+  const harm=(q.cut?' · sead tuhnisid':'')+(q.gone?' · osa varastati':'') // B1565
+  if(ripe(q,now))return c.name+' · valmis · saak '+yieldOf(q,now)+harm
+  return c.name+' · '+stages[stageOf(q,now)]+' · '+pct(progress(q,now))+(dry(q,now)?' · kuiv':'')+harm
 }
 export const label=(k,step)=>step==='till'&&kindOf(k)==='glass'?'Kobesta':verbs[step]

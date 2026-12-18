@@ -6,6 +6,7 @@ import {T,group,box,cyl,orb,spire,sign,dispose} from './art.js'
 import {clearings,floors} from './clearings.js'
 import {crops,sets,beds,fieldBeds,middle,world,local,glass,bedAt,postAt,signAt,bedNear,postNear,kindOf,stageOf,dry,next,
   status,label,progress,pct,site} from './farm-rules.js'
+import {stealable,stealLabel} from './farm-events-rules.js'
 import {stock} from './pantry.js'
 import {ingredients} from './bake-rules.js'
 import {toast,mapMarks} from './hud.js'
@@ -155,8 +156,9 @@ function settle(){
 // ---- Talking to the server.
 // B1562: the animals (farm-animals.js) read the same sets and hear the same answers.
 // B1563: the machines (farm-machines.js) too; ready() says whether a step may go now (no answer is awaited).
+// B1565: postItems: functions (i)=>[[label, run, off]…] for the own post's menu (farm-events.js: guards, PÕRIA).
 export const lapitalu={get view(){return view},get mine(){return mine},get root(){return root},now,send,setName:i=>setName(i),hear:[],
-  ready:()=>net.now()>=pending,look:()=>look()}
+  ready:()=>net.now()>=pending,look:()=>look(),postItems:[]}
 function receive(m){
   for(const f of lapitalu.hear)f(m)
   if(Array.isArray(m.sets)){view={sets:m.sets,bales:Array.isArray(m.bales)?m.bales:[]};mine=Number.isInteger(m.mine)?m.mine:-1;if(Number.isFinite(m.at))offset=m.at-net.now();pending=0;if(root)show()}
@@ -195,6 +197,13 @@ function leave(i){
   releaseMouse()
   ui.choose('Põllulapp '+(i+1),'Kui loobud, jääb lapp tühjaks, peenrad kaovad ja sinu loomad lähevad tagasi Loomaturule.',[['Loobu põllulapist',()=>send({release:true})],['Jää',()=>{}]])
 }
+// B1565: the own post's menu: what farm-events.js offers (guards, PÕRIA), then giving the set up.
+function postMenu(i){
+  const items=lapitalu.postItems.flatMap(f=>f(i))
+  if(!items.length)return leave(i)
+  releaseMouse()
+  ui.choose('Sinu põllulapp '+(i+1),'Mida teha?',[...items,['Loobu põllulapist…',()=>leave(i)],['Sulge',()=>{}]])
+}
 
 onFrame(487.6,()=>{
   const on=here()
@@ -208,7 +217,7 @@ onPrompt(259.61,()=>{
   if(!free()||!root?.visible||!view||distance(middle)>24)return false
   const q=local(p),i=postNear(q)
   if(i>=0){
-    if(i===mine)return ask('E','Sinu põllulapp '+(i+1),()=>leave(i))
+    if(i===mine)return ask('E','Sinu põllulapp '+(i+1),()=>postMenu(i))
     if(!setName(i))return mine<0?ask('E','Võta põllulapp '+(i+1)+' (tasuta)',()=>send({claim:i})):ask('E','Vaba põllulapp · sul on juba üks',()=>{})
     return ask('E',setName(i)+' põllulapp',()=>{})
   }
@@ -217,6 +226,8 @@ onPrompt(259.61,()=>{
   const [s,k]=at,bed=view.sets[s].beds[k],t=now()
   if(s!==mine){
     if(!setName(s)&&mine<0)return ask('E','Võta põllulapp '+(s+1)+' (tasuta)',()=>send({claim:s}))
+    // B1565: another's ripe crop: the thief's E (farm-events.js hears the loot).
+    if(setName(s)&&stealable(bed,t))return ask('E',stealLabel(bed)+' · '+setName(s)+' peenar',()=>send({steal:[s,k]}))
     return ask('E',(setName(s)?setName(s)+' · ':'Vaba lapp · ')+status(bed,k,t),()=>{})
   }
   const n=next(bed,k,t)

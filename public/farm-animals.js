@@ -7,6 +7,7 @@ import {T,group,box,orb,cyl,spire,sign,bake,dispose} from './art.js'
 import {kinds,paddock,barn,stall,stallSpot,troughAt,troughSpot,troughNear,stallAt,near,count,hungry,inBarn,next,label,
   herdText,gotText,evening,clockOf,dayOf} from './farm-animals-rules.js'
 import {sets,world,local,middle} from './farm-rules.js'
+import {doorShut} from './farm-events-rules.js'
 import {lapitalu as farm} from './farm.js'
 import {stock} from './pantry.js'
 import {ingredients,most} from './bake-rules.js'
@@ -216,6 +217,8 @@ onPrompt(259.6,()=>{
   const herd=herdOf(i),t=farm.now()
   if(i!==farm.mine)return ask('E',(farm.setName(i)||'Vaba lapp')+' · '+herdText(herd),()=>{})
   const n=next(herd,t),hungryN=herd.filter(a=>hungry(a,t)).length
+  // B1565: with everyone in, the hens' door still wants shutting against the fox (farm-events-rules.js).
+  if(n==='wait'&&evening(t)&&count(herd,'kana')&&!doorShut(farm.view.sets[i]?.ev,t))return ask('E','Sulge lauda uks · rebane luurab kanu',()=>farm.send({home:true}))
   return ask('E',label(herd,t)+(n==='feed'&&varud().have.hein>0?' heinaga':'')+' · '+herdText(herd)+(n!=='feed'&&hungryN?' · '+hungryN+' ootab sööta':''),step)
 })
 farm.hear.push(receive)

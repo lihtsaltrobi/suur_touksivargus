@@ -21,7 +21,8 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',
-  sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',world:'Linn'}
+  sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',world:'Linn',
+  sead:'Maa',rebane:'Maa',vargus:'Krimi',peletus:'Maa',talgud:'Maa',poria:'Maa'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -103,6 +104,44 @@ export const stories={
       o=>['Laenu tähtaeg möödas, Ilmar kohal: '+o.by,'Pealtnägijate sõnul oli vestlus lühike ja väga viisakas. Rahakott jäi '+euros(o.n)+' võrra kergemaks.']
     ],
     again:[(o,n)=>['Võlakotkas OÜ jälle väljas: '+o.by,'Inkasso-Ilmar tervitas vana tuttavat juba '+n+'. korda. Ta kaalub sõbrakaardi väljastamist.']]
+  },
+  // B1565: Lapitalu's countryside (farm-events-rules.js): the boars, the fox, a potato thief, the boars chased off, talgud
+  // and PÕRIA's money, all judged by the server.
+  sead:{who:['by'],
+    fresh:[
+      o=>['Metssead öises Lapitalus! Kannatanu: '+o.by,'Kartulipeenrad on läbi tuhnitud. Sead lahkusid metsa enne koitu ja jätsid maha ainult jäljed ja hea tuju.'],
+      o=>['Seakari pidas Lapitalus kartulipidu, peremees '+o.by+' magas','Kohalik jahimees soovitab elektrikarjust. Sead soovitavad rohkem kartuleid.']
+    ],
+    again:[(o,n)=>['Jälle metssead! '+o.by+' kaotas kartuleid juba '+n+'. korda','Sead on Lapitalu kandis nüüd püsikliendid.']]
+  },
+  rebane:{who:['by'],
+    fresh:[
+      o=>['Rebane kanalas! '+o.by+' jäi hommikustest munadest ilma',o.n>0?'Kadunud on '+o.n+' muna. Kanad on terved ja nõuavad uut ust.':'Kanad on terved ja nõuavad uut ust.'],
+      o=>['Lapitalu rebane tegi jälle hommikusöögi: kannatanu '+o.by,'Rebane ei kahjustanud ühtegi kana. Munade kohta ta kommentaari ei andnud.']
+    ],
+    again:[(o,n)=>['Rebane käis jälle: '+o.by+' kaotas mune '+n+'. korda','Kanad kaaluvad öise valve palkamist.']]
+  },
+  vargus:{who:['by','on'],
+    fresh:[
+      o=>['Kartulivargus Lapitalus! Kahtlusalune '+o.by+', kannatanu '+o.on,'Pealtnägija sõnul läks varas minema „kott seljas ja nägu süütu”. Politsei uurib kartuleid.'],
+      o=>['Peenrarööv: '+o.by+' korjas võõra saagi, omanik '+o.on+' on nördinud','Kohalik vanaema lubas kartulid ära tunda igal pool.']
+    ],
+    again:[(o,n)=>[o.by+' varastas jälle kartuleid, juba '+n+'. korda','Viimati jäi saagist osaliselt ilma '+o.on+'. Külarahvas hoiab peenardel silma peal.']]
+  },
+  peletus:{who:['by','on'],
+    fresh:[o=>['Naabriabi: '+o.by+' peletas metssead Lapitalust minema','Kartulid jäid terveks, peenra omanik '+o.on+' saab rahulikult magada. Sead läksid metsa solvunult.']],
+    again:[(o,n)=>[o.by+' ajas metssead jälle minema, juba '+n+'. korda','Metssead peavad teda nüüd kohalikuks vaenlaseks number üks. '+o.on+' on tänulik.']]
+  },
+  talgud:{who:['by','on'],
+    fresh:[o=>['Talgud Lapitalus! Heina ja kartulitega olid ametis '+o.by+' ja '+o.on,'Koos tehtud töö edeneb kiiremini ja saaki tuli rohkem. Supp oli ka hea.']],
+    again:[(o,n)=>['Jälle talgud Lapitalus: '+o.by+' ja '+o.on,'Naabrid kinnitavad, et koos rabada on lõbusam kui üksi.']]
+  },
+  poria:{who:['by'],
+    fresh:[
+      o=>['PÕRIA maksis! '+o.by+' sai toetust'+(o.n>0?' '+euros(o.n):''),'Ametkonna esindaja sõnul jõudis raha kohale „kunagi”, täpselt nagu lubatud.'],
+      o=>['Ime maal: PÕRIA taotlus läks läbi, rõõmus on '+o.by,'Taotlusel küsiti lehma välisreiside kohta. Vastus oli ilmselt õige.']
+    ],
+    again:[(o,n)=>['PÕRIA maksis jälle: '+o.by+' sai toetust '+n+'. korda','Teised talunikud uurivad, kuidas lehma välismaale saata.']]
   },
   rich:{who:['by'],
     fresh:[o=>['Linna rikkaim on nüüd '+o.by,banks.kalev+' pakkus kohe kuldset pangakaarti ja tasuta kringlit. Kringel oli eile tehtud.']],
