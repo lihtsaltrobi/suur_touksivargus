@@ -11,7 +11,7 @@ export const ROOFS=['','flat','gabled','hipped','skillion','pitched','round']
 export const MATERIALS=['','wood','brick','concrete','glass','stone','plaster','metal']
 
 // Wall strips of the shared facade atlas (facades.js draws them): each one storey high and four bays wide.
-export const STRIP={brick5:17,panel9:18,balcony:19,boards:20,stoneGround:21,stair:22,battens:23,plaster30:24,cladding:25,curtain:26}
+export const STRIP={brick5:17,panel9:18,balcony:19,boards:20,stoneGround:21,stair:22,battens:23,plaster30:24,cladding:25,curtain:26,barn:27}
 // Roof strips of the atlas: dark felt or tin, red tin or tiles, green tin.
 export const ROOF={dark:7,red:14,green:15}
 
@@ -33,6 +33,11 @@ export const TYPES={
     roof:'flat',roofs:[ROOF.dark],parapet:.5,balconies:{every:3,depth:.8,width:2.2,rail:1,both:false}},
   newbuild:{name:'uusarendus',storey:3.15,wall:STRIP.cladding,ground:STRIP.curtain,tints:['#ffffff','#ece6dd','#dfe4e8'],
     roof:'flat',roofs:[ROOF.dark],parapet:.4,setback:{d:2,top:STRIP.curtain}},
+  // B1609: a long low farm building (a kolhoos cowshed) in silicate brick with a few small high windows under a low
+  // eternit roof. Never picked by classify(): only a block marked style:'farmbuilding' (farm-yard-rules.js) gets it.
+  // low: one storey up to the eaves even where the roof gives none; corners: a hipped roof over plans this complex.
+  farmbuilding:{name:'laut',storey:3.6,wall:STRIP.barn,ground:STRIP.barn,tints:['#e9e7e1','#dedbd2','#d5d2ca'],
+    roof:'gable',roofs:[ROOF.dark],low:true,corners:48},
 }
 export const typeNames=Object.keys(TYPES)
 

@@ -17,14 +17,14 @@ const lasnamae=at('Lasnamäe linnaosa','Laagna asum'),mustamae=at('Mustamäe lin
 const nomme=at('Nõmme linnaosa','Nõmme asum'),centre=at('Kesklinna linnaosa','Tatari asum'),rotermann=at('Kesklinna linnaosa','Sadama asum')
 
 test('B1444 every housing type has valid parameters and its own walls',()=>{
-  assert.deepEqual(typeNames.sort(),['functionalist','khrushchovka','newbuild','panel9','tallinnamaja','woodhouse'])
+  assert.deepEqual(typeNames.sort(),['farmbuilding','functionalist','khrushchovka','newbuild','panel9','tallinnamaja','woodhouse'])
   for(const [id,t] of Object.entries(TYPES))assert.equal(invalid(t),'',id)
   assert.equal(new Set(typeNames.map(id=>TYPES[id].wall)).size,typeNames.length)
   assert.match(invalid({...TYPES.panel9,storey:6}),/storey/)
   assert.match(invalid({...TYPES.tallinnamaja,tower:{...TYPES.tallinnamaja.tower,strip:3}}),/tower/)
   assert.match(invalid({...TYPES.khrushchovka,balconies:{every:2,depth:.9,width:9,rail:1}}),/balconies/)
-  // The strips stay inside the 27-strip atlas.
-  for(const s of Object.values(STRIP))assert.ok(s>=17&&s<27)
+  // The strips stay inside the 28-strip atlas.
+  for(const s of Object.values(STRIP))assert.ok(s>=17&&s<28)
 })
 test('B1444 the plan: area, length and width of a turned box',()=>{
   const p=plan(rect(60,12,.7,100,-40))

@@ -1,6 +1,6 @@
 // B1444: the housing type of each house of a tile (housing-rules.js), with what facades.js needs to draw it. city.js
 // asks once per house; the steps of one LoD2 house share the look of the whole house.
-import {classify,look,plan,factsIn,seedOf} from './housing-rules.js'
+import {classify,look,plan,factsIn,seedOf,TYPES} from './housing-rules.js'
 import {labelsAt} from './areas.js'
 import {within} from './roadway.js'
 
@@ -23,7 +23,8 @@ export function houses(t,street=()=>0){
     for(const p of line){x+=p[0];z+=p[1]}
     x/=line.length;z/=line.length
     const facts=factsIn(t.housing,t.x,t.z,line,within)||{}
-    const type=classify({h:own.h,eaves:b.eaves,measured:lod2.has(b),levels:facts.levels,roof:facts.roof,year:facts.year,material:facts.material||(whole?whole.address:address)?.[5]||'',
+    // B1609: a block that says its own style (farm-yard-rules.js) keeps it.
+    const type=TYPES[own.style||b.style]?own.style||b.style:classify({h:own.h,eaves:b.eaves,measured:lod2.has(b),levels:facts.levels,roof:facts.roof,year:facts.year,material:facts.material||(whole?whole.address:address)?.[5]||'',
       kind:(whole?whole.address:address)?.[4]||'',labels:where(x,z),area,length,width})
     const house=type?{...look(type,seedOf(line[0])),eaves:b.eaves,length,width,front}:null
     done.set(own,house)

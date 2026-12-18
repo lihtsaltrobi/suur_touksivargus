@@ -9,7 +9,7 @@ import {within} from './roadway.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
-export const STRIPS=27 // B1444: 17-26 are the housing types' walls (housing-rules.js STRIP)
+export const STRIPS=28 // B1444: 17-27 are the housing types' walls (housing-rules.js STRIP); B1609: 27 the farm building's
 export function architecture(line,h,address){
   const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
   const kind=address?.[4],material=address?.[5]
@@ -91,7 +91,7 @@ function streetAtlas(){
     ctx.save();ctx.translate(0,strip*128);light.g.save();light.g.translate(0,strip*128)
     const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e',
       '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b34433','#397a76','#ddd5c3',
-      '#f3f1ec','#eeeeea','#ebe9e4','#f6f3ec','#efede8','#eeebe4','#f6f3ec','#f5f3ee','#3d4044','#59636b'][strip]
+      '#f3f1ec','#eeeeea','#ebe9e4','#f6f3ec','#efede8','#eeebe4','#f6f3ec','#f5f3ee','#3d4044','#59636b','#f1efe9'][strip]
     rect(color,0,0,512,128)
     if(strip===8||strip===9||strip===0)for(let y=0;y<128;y+=8){
       rect('#311f3421',0,y,512,1)
@@ -226,6 +226,11 @@ function housingStrip(strip,rect,light,g){
       for(let k=0;k<128;k+=9)rect('#ffffff0c',x,k,128,1)
       if(i%2)pane(x+16,12,96,104,'#26282b',[[x+62,12,4,104]])
       else{pane(x+46,12,36,104,'#26282b',[]);for(let k=4;k<128;k+=12)if(k<40||k>88)rect('#a07c5a66',x+k,0,6,128)}
+    }
+    if(strip===STRIP.barn){
+      // B1609: a cowshed's silicate brick, a small high window in every other bay and a dark plinth.
+      if(!i){courses(5,'#0000000d');rect('#00000024',0,112,512,16)}
+      if(i%2===0){pane(x+40,22,48,26,'#f2f0ea',[[x+62,22,4,26]]);sill(x+40,50,48,'#c9c6bf')}
     }
     if(strip===STRIP.curtain){
       // A glass curtain wall: mullions every 32 px, a dark spandrel at the floor slab.
@@ -373,7 +378,7 @@ export function facades(){
       const lift=house?.eaves&&single?h-house.eaves:undefined
       let slope=pitched&&!holes.length&&pitchedRoof(points,h,y+h,steep,lift),roof=slope?.eaves??y+h,roofAt=slope?.height
       let hip=null
-      if(house&&!slope&&pitched&&single&&points.length<=24){
+      if(house&&!slope&&pitched&&single&&points.length<=(house.corners||24)){
         const w=house.width||8,rise=lift??(steep?Math.min(w*.4,h*.4):Math.min(w*.17,2.7,h*.29))
         if(rise>=.8&&h-rise>=2.4){
           const closed=[...line];if(String(closed[0])!==String(closed.at(-1)))closed.push(closed[0])
@@ -381,6 +386,8 @@ export function facades(){
           if(hip){roof=y+h-rise;roofAt=hip}
         }
       }
+      // B1609: a low type stays one storey up to its eaves even where no roof could be laid over its plan.
+      if(house?.low&&!slope&&!hip&&house.eaves)roof=Math.min(roof,y+house.eaves)
       // A newer block's top floor stands back behind a terrace.
       const storey=house?.storey??(church?8:3.35)
       let floors=T.MathUtils.clamp(Math.round((roof-y)/storey),1,60),rise=(roof-y)/floors
