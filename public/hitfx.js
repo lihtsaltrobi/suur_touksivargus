@@ -5,6 +5,7 @@ import {releaseMaterial} from './material-release.js'
 import {T,dispose} from './art.js'
 import {toast} from './hud.js'
 import {rumble} from './rumble.js'
+import * as sound from './sound.js'
 import {G,onFrame,onSetup,net,w,scene,testApi} from './game.js'
 
 let level='modest'
@@ -29,6 +30,16 @@ onSetup(()=>{
     mark()
   }))
 })
+// B1168: the hit marker over the crosshair, four short strokes that flash and fade (style.css #hitmark).
+let marker=null
+function markHit(kind){
+  if(!marker){
+    marker=document.createElement('div');marker.id='hitmark'
+    marker.innerHTML='<svg viewBox="-15 -15 30 30"><path d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg>'
+    document.body.append(marker)
+  }
+  marker.className='';void marker.offsetWidth;marker.className='on '+kind
+}
 const shard=new T.BoxGeometry(.1,.1,.5),star=new T.OctahedronGeometry(.3)
 const mats=new Map()
 const mat=c=>mats.get(c)||mats.set(c,new T.MeshBasicMaterial({color:c,transparent:true,depthWrite:false,depthTest:false})).get(c)
@@ -59,7 +70,9 @@ onFrame(216,()=>{
 // Plays one hit and returns its parameters; callers use .flash for the vignette.
 function play(kind,at,head){
   const fx=effect(level,kind,head)
-  log.push({kind,level:fx.level,shards:fx.shards,at:G.elapsed});if(log.length>20)log.shift()
+  log.push({kind,level:fx.level,shards:fx.shards,mark:fx.mark,at:G.elapsed});if(log.length>20)log.shift()
+  if(fx.mark)markHit(fx.mark)
+  if(fx.tick)sound.tick(head)
   if(!fx.shards)return fx
   if(at)burst(at,fx)
   G.shake=Math.max(G.shake,fx.shake)

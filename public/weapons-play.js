@@ -7,7 +7,7 @@ import {inside} from './city.js'
 import {crimes} from './chase.js'
 import {enclosed} from './physics.js'
 import {missDistance,traceShot} from './shoulder.js'
-import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle,tilts,zoomed,restlessness,follow} from './aim.js'
+import {heatUp,shotSpread,hitsBody,coolDown,settle,tilts,zoomed,restlessness,follow,kickOf,burstStep} from './aim.js'
 import {weapons,grenade,roundsOf,addRounds,hitDamage,blastDamage,buyRounds} from './weapons.js'
 import {grenades,pick,lob,reach as arm} from './grenade.js'
 import {drones} from './drone.js'
@@ -42,7 +42,7 @@ export const gun=()=>weapons[armed()]
 export const sightFov=()=>(!w.game&&G.rifle?.fov)||gun().fov||zoomed.fov
 // B1165/B1167: how restless the shooter is (aim.js restlessness), eased each frame so the ring and the stray move
 // together.
-let unrestNow=0
+let unrestNow=0,burst=0
 export const restless=()=>unrestNow
 const restlessTarget=()=>restlessness({ride:!!p.ride,speed:p.speed||0,moving:!!p.moving,sprint:!!G.sprint,air:!p.ride&&!G.grounded&&!p.climb&&!p.swimming&&!p.seat&&!G.passenger})
 export function trace(rays,tone){
@@ -89,6 +89,7 @@ export function shoot(){
   const own=!w.game&&!!G.rifle // B1511: the tower rifle brings its own rounds
   if(!own&&!roundsOf(stats,index)){G.fireHeld=false;return toast('R · Buy ammo')}
   if(!own)addRounds(stats,index,-1)
+  burst=burstStep(burst,G.elapsed-G.lastShot,g.delay) // B1166
   G.lastShot=G.elapsed
   if(!w.game)offend(crimes.shooting)
   const targets=w.others.filter(q=>(w.game?(w.game.enemy?.(q.id)??true):!q.chill)&&!together(q,p,net.id))
@@ -117,8 +118,11 @@ export function shoot(){
   const [first,...rest]=struck.map(([q,{n,head}])=>({hit:q.id,head,n,w:index}))
   net.emit({...shot,...first})
   for(const hit of rest)net.emit(hit)
-  const jolt=recoil(exact)*g.kick
-  G.pitch-=jolt;G.kicked+=jolt*.75
+  // B1166: the gun's own kick (aim.js kickOf): a lift and, on foot, a sideways turn; part of it settles back.
+  const k=kickOf(g,exact,burst,Math.random())
+  G.pitch-=k.up;G.kicked+=k.up*(1-k.keep);G.kickRate=k.back
+  if(!p.ride){p.a-=k.side;G.kickedSide=(G.kickedSide||0)-k.side*(1-k.keep)}
+  if(k.shake)G.shake=Math.max(G.shake||0,k.shake)
   for(const [target,{n,head,part}] of hits)strike(target,head,hitDamage(index,n,head)/25,part)
 }
 // B872: a bullet passing through a tyre flattens it. The first tyre along the
@@ -324,8 +328,10 @@ onFrame(150,()=>{
   p.weapon=fisted||copter.flying?0:armed();p.aim=!fisted&&(aiming()||!p.ride&&G.elapsed-G.lastShot<.5)
 })
 onFrame(160,dt=>{
-  const [left,back]=settle(G.kicked,dt)
+  const [left,back]=settle(G.kicked,dt,G.kickRate||7)
   G.kicked=left;G.pitch+=back
+  const [aside,turn]=settle(G.kickedSide||0,dt,G.kickRate||7)
+  G.kickedSide=aside;if(!p.ride)p.a-=turn
 })
 onFrame(170,()=>{bubbles.tick(net.now())})
 onFrame(480,dt=>{copter.update(dt)})

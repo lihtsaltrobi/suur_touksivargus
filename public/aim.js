@@ -31,10 +31,23 @@ export const shotSpread=(unrest,heat,steady)=>steady?.01*unrest:.012+.03*unrest+
 
 // A shot lifts the view. Most of the kick settles back by itself.
 export const recoil=steady=>steady?.012:.022
-export function settle(kick,dt){
-  const back=kick*(1-Math.exp(-dt*7))
+export function settle(kick,dt,rate=7){
+  const back=kick*(1-Math.exp(-dt*rate))
   return [kick-back,back]
 }
+// B1166 (M098): each gun kicks its own way (weapons.js): kick, the lift; side, the sideways turn as a share of the
+// lift; drift, which way it turns (1 always right, -1 left, 0 either at random); climb, how much more each quick
+// shot of a burst lifts, with the sideways turns in a fixed pattern a player can learn; keep, the share of the kick
+// that stays; back, how fast the rest settles (per second); shake, a camera jolt in metres. n: the shot's place in
+// a burst (0 the first), r: a random number 0..1. Turns are in radians, + is up and to the right.
+export const sway=[.3,.6,-.4,.7,-.6,.5,-.3,.8,-.7,.4]
+export function kickOf(g,steady,n=0,r=.5){
+  const up=recoil(steady)*(g.kick??1)*(1+(g.climb||0)*Math.min(n,10)),drift=g.drift||0
+  const dir=g.climb?sway[n%sway.length]:drift+(1-Math.abs(drift))*(r*2-1)
+  return {up,side:up*(g.side||0)*dir,keep:g.keep??.25,back:g.back??7,shake:(g.shake||0)*(steady?.6:1)}
+}
+// A shot within two and a half times the gun's delay of the last one carries the burst on.
+export const burstStep=(n,since,delay)=>since<delay*2.5?n+1:0
 // An aimed shot has to pass through the body, measured from its feet.
 // drop: how steeply the shot falls for each metre ahead. Near the vertical it passes through the depth of the body.
 export const hitsBody=(side,distance,height,drop=0)=>{const deep=Math.max(0,Math.abs(drop)-1)*.3;return side<.42+distance*.006&&height>-.1-deep&&height<1.95+deep}

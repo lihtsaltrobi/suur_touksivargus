@@ -67,7 +67,7 @@ export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 // doubling, fading smoothly to nothing where the kind of sound stops carrying.
 export const shotLevel=metres=>loudness('shot',metres)
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,button,next=0,pedalNow=null,fresh=0
@@ -309,6 +309,20 @@ export function ping(){
     osc.frequency.setValueAtTime(1320,t);osc.frequency.setValueAtTime(1760,t+.1)
     envelope(gain.gain,t,.22,.32,.004)
     osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.35)
+  }catch{}
+}
+// B1168: a short dry click when your shot lands, higher and doubled for a headshot.
+export function tick(head=false){
+  state.ticks++
+  if(!live())return
+  try{
+    const t=ctx.currentTime
+    for(const [i,f] of (head?[2400,3300]:[1900]).entries()){
+      const gain=ctx.createGain(),osc=ctx.createOscillator(),at=t+i*.045
+      osc.type='triangle';osc.frequency.setValueAtTime(f,at);osc.frequency.exponentialRampToValueAtTime(f*.7,at+.05)
+      envelope(gain.gain,at,.16,.06,.002)
+      osc.connect(gain);gain.connect(master);osc.start(at);osc.stop(at+.07)
+    }
   }catch{}
 }
 // A soft two-note blip when a speech bubble appears over a pedestrian.

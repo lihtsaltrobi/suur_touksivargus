@@ -15,6 +15,13 @@ test('modest keeps the red flash only for hits taken, off shows nothing',()=>{
     for(const e of [off,mod])assert.deepEqual([e.shards,e.stars,e.shake,e.stop],[0,0,0,0])
   }
 })
+test('B1168 a hit you land marks the crosshair and ticks from modest up; one you take does not',()=>{
+  for(const l of ['modest','strong']){
+    assert.deepEqual([effect(l,'landed').mark,effect(l,'landed',true).mark,effect(l,'landed').tick],['body','head',true])
+    assert.deepEqual([effect(l,'taken').mark,effect(l,'taken').tick],['',false])
+  }
+  assert.deepEqual([effect('off','landed').mark,effect('off','landed').tick],['',false])
+})
 test('strong adds a burst, a short shake and a ~60 ms hit-stop, bigger for headshots',()=>{
   const t=effect('strong','taken'),l=effect('strong','landed'),h=effect('strong','landed',true)
   assert.equal(t.flash,true);assert.equal(l.flash,false)

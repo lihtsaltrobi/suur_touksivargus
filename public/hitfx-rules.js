@@ -9,10 +9,13 @@ const colors=[0xffe14a,0x4ad8ff,0xff8a2a,0xffffff,0xb46bff]
 // What one hit shows. kind is 'taken' (you were hit) or 'landed' (you hit something).
 // flash: the red edge vignette, shards and stars: 3D burst pieces, shake: camera
 // jolt in metres (view.js G.shake), stop: hit-stop in ms (frames not drawn).
+// B1168 (M100): a hit you land also marks the crosshair (mark: 'body', or 'head', bigger and yellow) and ticks
+// (tick: a short click, higher for a headshot), from the modest level up.
 export function effect(level,kind,head=false){
   const l=known(level),taken=kind==='taken'
-  const base={level:l,kind:taken?'taken':'landed',flash:false,shards:0,stars:0,shake:0,stop:0,size:0,colors:[]}
+  const base={level:l,kind:taken?'taken':'landed',flash:false,shards:0,stars:0,shake:0,stop:0,size:0,colors:[],mark:'',tick:false}
   if(l==='off')return base
-  if(l==='modest')return {...base,flash:taken}
-  return {...base,flash:taken,shards:(taken?10:14)+(head?6:0),stars:head?4:3,shake:taken?.3:.15,stop:60,size:head?1.3:1,colors}
+  const marked={...base,flash:taken,mark:taken?'':head?'head':'body',tick:!taken}
+  if(l==='modest')return marked
+  return {...marked,shards:(taken?10:14)+(head?6:0),stars:head?4:3,shake:taken?.3:.15,stop:60,size:head?1.3:1,colors}
 }

@@ -1,10 +1,10 @@
 // The city arsenal, kept free of the browser so it can be tested. Minigames use
 // the pistol only. Damage is per bullet or pellet; a player has 100 health.
 export const weapons=[
-  {name:'Püstol',damage:25,delay:.2,range:68,spread:1,heat:1,kick:1,pack:30,packPrice:10,tone:1},
-  {name:'Automaat',price:300,damage:12,delay:.1,range:75,spread:1.2,heat:.5,kick:.45,auto:true,pack:60,packPrice:20,tone:1.35},
-  {name:'Haavlipüss',price:450,damage:11,delay:.9,range:30,spread:.6,heat:1,kick:2.6,pellets:8,cone:.07,pack:12,packPrice:20,tone:.6},
-  {name:'Snaiper',price:900,damage:80,head:100,delay:1.5,range:200,spread:1,hip:.07,heat:1,kick:3,fov:14,scope:true,pack:10,packPrice:30,tone:.45}
+  {name:'Püstol',damage:25,delay:.2,range:68,spread:1,heat:1,kick:1,side:.25,drift:.6,keep:.2,back:9,pack:30,packPrice:10,tone:1},
+  {name:'Automaat',price:300,damage:12,delay:.1,range:75,spread:1.2,heat:.5,kick:.45,side:.5,climb:.09,keep:.35,back:4,shake:.015,auto:true,pack:60,packPrice:20,tone:1.35},
+  {name:'Haavlipüss',price:450,damage:11,delay:.9,range:30,spread:.6,heat:1,kick:2.6,side:.15,keep:.15,back:5,shake:.07,pellets:8,cone:.07,pack:12,packPrice:20,tone:.6},
+  {name:'Snaiper',price:900,damage:80,head:100,delay:1.5,range:200,spread:1,hip:.07,heat:1,kick:3,side:.2,drift:1,keep:.1,back:3,shake:.1,fov:14,scope:true,pack:10,packPrice:30,tone:.45}
 ]
 export const grenade={price:40,max:5,radius:7,damage:90,fuse:2.2,delay:.8}
 // The drone is bought once with a few bombs, and again only after it was shot

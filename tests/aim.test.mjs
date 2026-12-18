@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {shotSpread,heatUp,coolDown,recoil,settle,hitsBody,tilts,pull,level,restlessness,unrest,follow} from '../public/aim.js'
+import {shotSpread,heatUp,coolDown,recoil,settle,hitsBody,tilts,pull,level,restlessness,unrest,follow,kickOf,burstStep,sway} from '../public/aim.js'
+import {weapons} from '../public/weapons.js'
 
 test('aimed shots standing still are exact, hip shots stray more on the move and in a burst',()=>{
   assert.equal(shotSpread(0,.05,true),0)
@@ -68,4 +69,24 @@ test('B1167 the ring opens quickly and closes slower, and settles on the target'
   assert.ok(Math.abs(v-unrest.walk)<1e-3)
   assert.equal(follow(1,1,.1),1)
   assert.ok(follow(0,2.4,.5)<=2.4,'never overshoots')
+})
+test('B1166 each gun kicks its own way: the pistol to the right, the sniper hardest, the automatic climbs',()=>{
+  const [pistol,auto,shotgun,sniper]=weapons
+  for(let r=0;r<=1;r+=.25)assert.ok(kickOf(pistol,false,0,r).side>0,'the pistol always turns right')
+  assert.ok(kickOf(shotgun,false,0,0).side<0&&kickOf(shotgun,false,0,1).side>0,'the shotgun either way')
+  assert.ok(kickOf(sniper,true).up>kickOf(shotgun,true).up&&kickOf(shotgun,true).up>kickOf(pistol,true).up&&kickOf(pistol,true).up>kickOf(auto,true).up)
+  assert.ok(kickOf(auto,false,9).up>kickOf(auto,false,0).up*1.7,'a long burst climbs')
+  assert.equal(kickOf(auto,false,20).up,kickOf(auto,false,10).up,'up to a limit')
+  assert.deepEqual([0,1,2,3].map(n=>Math.sign(kickOf(auto,false,n,0).side)),[0,1,2,3].map(n=>Math.sign(sway[n])),'the same pattern every burst')
+  assert.ok(kickOf(auto,false,0).back<kickOf(pistol,false,0).back,'the automatic settles slower')
+  for(const g of weapons){const k=kickOf(g,false);assert.ok(k.keep>0&&k.keep<.5&&k.back>0&&k.shake<=.12)}
+  assert.ok(kickOf(sniper,true).shake<kickOf(sniper,false).shake)
+  const plain={kick:1},k=kickOf(plain,false)
+  assert.deepEqual([k.up,k.side,k.keep,k.back],[recoil(false),0,.25,7],'a gun without a profile kicks as before')
+})
+test('B1166 quick shots carry a burst on, a pause starts a new one',()=>{
+  assert.equal(burstStep(0,.1,.1),1);assert.equal(burstStep(4,.2,.1),5);assert.equal(burstStep(4,.3,.1),0)
+  let kick=.05,n=0;for(;n<60&&kick>.001;n++)kick=settle(kick,1/60,3)[0]
+  let fast=.05,m=0;for(;m<60&&fast>.001;m++)fast=settle(fast,1/60,9)[0]
+  assert.ok(m<n,'a higher rate settles sooner')
 })
