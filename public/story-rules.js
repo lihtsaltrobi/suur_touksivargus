@@ -45,7 +45,8 @@ export const anchors={
 // Kapajev's side of the box's middle line: the scenes look at him there.
 const ks=+toLocal(anchors.kapajev,{x:kapajevWorld(kapajev.u,kapajev.v).x,z:kapajevWorld(kapajev.u,kapajev.v).z})[0].toFixed(2)
 
-// ---- The scenes.
+// ---- The scenes. fixed: shots authored inside a small room (tested to stay in it), kept as they are; the others are
+// kept out of houses by the player (cutscene-rules.js guardShot).
 const raivoHere=(side,fwd)=>[{who:'raivo',at:[side,fwd],face:'anchor'}]
 export const cutscenes={
   intro:{id:'intro',anchor:'player',actors:raivoHere(0,2.4),
@@ -64,7 +65,7 @@ export const cutscenes={
       {who:'raivo',text:'Müü talle üks auto tema nimekirjast. Siis laulab ta nagu lõoke.'},
       {who:'raivo',text:'Ja kui keegi küsib, siis mind sa ei näinud. Ma olen siin ainult tuvide pärast.'},
     ]},
-  'jasper-start':{id:'jasper-start',anchor:'jasper',
+  'jasper-start':{id:'jasper-start',fixed:true,anchor:'jasper',
     shots:[
       {orbit:{center:[0,1.5,0],r:2.8,y:.5,from:-50,to:-10},dur:5},
       {cut:{pos:[.4,1.6,2.2],look:[0,1.6,0]},dur:4},
@@ -74,7 +75,7 @@ export const cutscenes={
       {who:'jasper',text:'Raivo saatis sind? Raivo võlgneb mulle kolm rehvi ja ühe vabanduse.'},
       {who:'jasper',text:'Kuldne Tõuks, jah? Tasuta ma ei räägi. Too mulle auto minu nimekirjast.'},
     ]},
-  'jasper-end':{id:'jasper-end',anchor:'jasper',
+  'jasper-end':{id:'jasper-end',fixed:true,anchor:'jasper',
     shots:[
       {cut:{pos:[-.6,1.5,2],look:[0,1.6,0]},dur:4},
       {orbit:{center:[0,1.4,0],r:3,y:1.2,from:30,to:-30},dur:6},
@@ -85,7 +86,7 @@ export const cutscenes={
       {who:'jasper',text:'Kuldne Tõuks läks Tartusse. Kapajev võttis selle juppideks.'},
       {who:'jasper',text:'Ära ütle talle, et mina rääkisin. Ta on tundlik mees.'},
     ]},
-  'kapajev-start':{id:'kapajev-start',anchor:'kapajev',
+  'kapajev-start':{id:'kapajev-start',fixed:true,anchor:'kapajev',
     shots:[
       {move:{from:{pos:[0,2,9],look:[ks,1.2,0]},to:{pos:[0,1.8,5.5],look:[ks,1.4,0]}},ease:'out',dur:5},
       {cut:{pos:[ks*.2,1.6,2.4],look:[ks,1.55,0]},dur:4},
@@ -95,7 +96,7 @@ export const cutscenes={
       {who:'kapajev',text:'Kuldne Tõuks? Kes seda nii valjult ütleb? Pane uks kinni.'},
       {who:'kapajev',text:'Aita mul üks auto lahti võtta. Töö käigus mälu paraneb.'},
     ]},
-  'kapajev-end':{id:'kapajev-end',anchor:'kapajev',
+  'kapajev-end':{id:'kapajev-end',fixed:true,anchor:'kapajev',
     shots:[
       {cut:{pos:[0,1.65,2.6],look:[ks,1.5,0]},dur:4},
       {move:{from:{pos:[ks*.3,1.2,1.6],look:[ks,1.6,0]},to:{pos:[ks*.3,1.4,2.2],look:[ks,1.5,0]}},dur:5},

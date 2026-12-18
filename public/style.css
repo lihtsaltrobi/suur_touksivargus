@@ -485,4 +485,4 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 #cutscene .sub{position:absolute;left:50%;bottom:calc(12vh + 16px);transform:translateX(-50%);width:max-content;max-width:min(760px,92vw);margin:0;text-align:center;color:#fff;font-size:clamp(15px,2.2vw,22px);line-height:1.35;text-shadow:0 2px 4px #000,0 0 3px #000;pointer-events:none}
 #cutscene .sub b{display:block;color:#ffd35a;font-size:.78em;letter-spacing:.04em}#cutscene .sub b:empty{display:none}
 #cutscene .skip{position:absolute;right:18px;bottom:calc(6vh - 10px);color:#aaa;font-size:12px;opacity:0;transition:opacity .5s}#cutscene.on .skip{opacity:1}#cutscene .skip i{display:block;height:3px;margin-top:4px;background:#ffd35a;width:0}
-body.cutscene :is(#objective,#prompt,#cross,#mouseHint,#tip,#area,#toast){visibility:hidden}
+body.cutscene :is(header,aside,footer,#objective,#area,#prompt,#cross,#scope,#mouseHint,#tip,#toast,#mapButton,#miniZoom,#pad,#hurt,#talking,#feed,#cash,#weapon,#wanted){visibility:hidden!important}

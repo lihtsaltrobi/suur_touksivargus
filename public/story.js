@@ -8,7 +8,7 @@ import {play,active,situation} from './cutscene.js'
 import {canPlay} from './cutscene-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onSetup,onUi,testApi,p,w,net,phoneApp,distance,floor} from './game.js'
+import {onSetup,onUi,testApi,p,w,net,phoneApp,distance,floor} from './game.js'
 
 let mine=tidy(null),got=false,asked=0,box=null,readyAt=-1,next=0,last=''
 // Under ?test the scenes start by themselves only for a page that opts in (sessionStorage 'story-test'), so the other
@@ -48,15 +48,17 @@ function start(id){
   })
 }
 onUi(395,()=>{
-  if(G.elapsed<next)return
-  next=G.elapsed+.5
+  // Wall-clock seconds: G.elapsed counts at most 75 ms a frame, so on a slow machine its 3 s took far longer.
+  const t=performance.now()/1000
+  if(t<next)return
+  next=t+.5
   if(!got)return ask_()
   if(active()||!auto())return
   // The intro waits a moment after the city is in, so the join is not straight into a scene.
   const s=situation()
   if(s.loading){readyAt=-1;return}
-  if(readyAt<0)readyAt=G.elapsed+3
-  if(G.elapsed<readyAt)return
+  if(readyAt<0)readyAt=t+2.5
+  if(t<readyAt)return
   const id=due(mine,near)
   if(id&&canPlay(s))start(id)
 })
@@ -88,7 +90,7 @@ onSetup(()=>{
   phoneApp.addApp('story',{title:'Lugu',el:box,show:on=>{if(on){asked=0;ask_();phoneDraw()}}})
 })
 testApi({story:{
-  get mine(){return {...mine}},get got(){return got},get last(){return last},chapters,
+  get mine(){return {...mine}},get got(){return got},get last(){return last},get auto(){return auto()},get waits(){return readyAt<0?-1:Math.max(0,readyAt-performance.now()/1000)},chapters,
   due:()=>due(mine,near),view(){asked=0;ask_()},
   // Plays a scene now (the check script), if the player is free: true when it started.
   play:id=>start(id)}})

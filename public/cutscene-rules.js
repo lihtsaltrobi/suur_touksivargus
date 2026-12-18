@@ -119,3 +119,43 @@ export function canPlay(ctx){
 // Skip: Esc or Space (or a finger on the screen) held this long.
 export const skipHold=.6,skipKeys=new Set(['Escape','Space'])
 export const skipProgress=(heldSince,now)=>heldSince==null?0:Math.max(0,Math.min(1,(now-heldSince)/skipHold))
+
+// ---- Keeping the camera out of houses (scenes round the player and out in the open; the authored rooms of Jasper and
+// Kapajev are marked fixed and keep their shots). blocked(x, y, z): whether a point is inside something solid.
+// From what the shot looks at towards where it wants the camera: the camera stops `pad` before the first hit.
+// Looking from inside something (a room upstairs) changes nothing: the shots there are close ones.
+export function clearShot(look,want,blocked,{step=.3,pad=.35,min=.6}={}){
+  const dx=want.x-look.x,dy=want.y-look.y,dz=want.z-look.z,d=Math.hypot(dx,dy,dz)
+  if(!(d>min)||blocked(look.x,look.y,look.z))return {pos:want,frac:1,hit:false}
+  for(let s=step;s<d+step/2;s+=step){
+    const k=Math.min(s,d)/d
+    if(blocked(look.x+dx*k,look.y+dy*k,look.z+dz*k)){
+      const keep=Math.max(min,s-step-pad)/d
+      return {pos:{x:look.x+dx*keep,y:look.y+dy*keep,z:look.z+dz*keep},frac:keep,hit:true}
+    }
+  }
+  return {pos:want,frac:1,hit:false}
+}
+// The wanted place, or if a house cuts it short: the other side of what it looks at, higher up, both, or from above; the first that
+// keeps most of the way, else the one that keeps the most.
+export const enough=.85
+export function guardShot(look,want,blocked,o){
+  const dx=want.x-look.x,dz=want.z-look.z,d=Math.hypot(dx,want.y-look.y,dz),up=Math.max(2,d*.6)
+  // Last, from above what it looks at (a narrow street between high houses).
+  const tries=[want,{x:look.x-dx,y:want.y,z:look.z-dz},{x:want.x,y:want.y+up,z:want.z},{x:look.x-dx,y:want.y+up,z:look.z-dz},
+    {x:look.x+dx*.15,y:look.y+Math.max(4,d*.8),z:look.z+dz*.15}]
+  let best=null
+  for(const [i,q] of tries.entries()){
+    const r={...clearShot(look,q,blocked,o),tried:i}
+    if(r.frac>=enough)return r
+    if(!best||r.frac>best.frac)best=r
+  }
+  return best
+}
+// The heading a scene round the player turns to so its people stand in the open: the player's own first, then a
+// quarter or half turn either way, then right round. ok(a): whether the scene fits at heading a.
+export const turns=[0,45,-45,90,-90,135,-135,180].map(d=>d*Math.PI/180)
+export function pickHeading(a,ok){
+  for(const t of turns)if(ok(a+t))return a+t
+  return a
+}

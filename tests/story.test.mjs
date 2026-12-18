@@ -27,6 +27,8 @@ test('B1585 every scene is a valid script; every speaker has a name and a voice,
   // Each chapter has a start and an end scene, and the intro starts it all.
   assert.ok(cutscenes.intro)
   for(const c of chapters){assert.ok(cutscenes[c.start]&&cutscenes[c.end],c.id);assert.ok(c.title&&c.goal&&c.near>0)}
+  // Only the scenes inside Jasper's workshop and Kapajev's box keep their authored shots; the rest are kept out of houses.
+  assert.deepEqual(sceneIds.filter(id=>cutscenes[id].fixed),['jasper-start','jasper-end','kapajev-start','kapajev-end'])
   assert.equal(chapter('daam').title,'Valge daami saladus');assert.equal(chapter('nope'),null)
 })
 test('B1585 the lines are listed for the voice tool, each in its speaker\'s voice',()=>{

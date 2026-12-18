@@ -4,13 +4,17 @@
 // gesture while they talk. The player's keys, mouse and touch do nothing meanwhile; Esc or Space held (or a finger
 // held on the screen) skips. A scene starts only on foot in the city (canPlay) and ends early if the player is knocked
 // down or put in a vehicle. Per frame: one sample, the camera, at most a few figures; the subtitle is redrawn only when
-// the line changes.
+// the line changes. Scenes not marked fixed keep the camera out of houses: from what a shot looks at to where it wants
+// the camera, the first wall stops it (or the other side, or higher up: guardShot), and the people a scene brings round
+// the player stand where there is room (pickHeading).
 import {group,figure,dispose} from './art.js'
-import {sample,length,timeline,lineAt,toWorld,facing,canPlay,broken,skipKeys,skipProgress} from './cutscene-rules.js'
+import {sample,length,timeline,lineAt,toWorld,facing,canPlay,broken,skipKeys,skipProgress,guardShot,pickHeading} from './cutscene-rules.js'
+import {inside} from './city.js'
+import {nearby} from './shoulder.js'
 import {speak} from './voice-rules.js'
 import {releaseMouse} from './pointer.js'
 import {loading} from './loading.js'
-import {G,onFrame,onSetup,testApi,p,w,ui,cab,copter,pad,camera,outside,down} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,ui,cab,copter,pad,camera,outside,down,floor,roof} from './game.js'
 
 let run=null,el=null,held=null,played=0
 const ears={x:0,y:0,z:0}
@@ -21,6 +25,19 @@ export function situation(){
     flying:!!copter?.flying,cab:!!cab?.riding,flight:!!(G.flight||G.sailing),down:!!down(),loading:loading(),modal:!!ui?.modal,swimming:!!p.swimming}
 }
 export const active=()=>!!run
+// Whether a point is in a house (the walls within r of the centre) or under the ground.
+function solidAround(c,r){
+  const close=nearby(G.walls||[],c.x,c.z,r)
+  return (x,y,z)=>y<floor(x,z,y)+.25||close.some(b=>inside(b,x,z,.2)&&y<roof(b,x,z))
+}
+// A scene round the player turns so that its people and the way to them are in the open.
+function roomFor(script,anchor){
+  if(script.fixed||script.anchor!=='player'||!script.actors?.length)return anchor
+  const blocked=solidAround(anchor,12)
+  const a=pickHeading(anchor.a,a=>script.actors.every(({at})=>[1,.5].every(k=>{
+    const q=toWorld({...anchor,a},[at[0]*k,1,at[1]*k]);return !blocked(q.x,q.y,q.z)&&!blocked(q.x,q.y+.7,q.z)})))
+  return {...anchor,a}
+}
 
 function screen(){
   if(el)return el
@@ -56,7 +73,9 @@ export function play(script,anchor,characters,onEnd=()=>{}){
   screen()
   releaseMouse();G.keys.clear();G.fireHeld=G.aimHeld=false
   if(pad){pad.forward=pad.side=0}
-  run={script,anchor,characters,onEnd,t:0,total:length(script),lines:timeline(script.lines),line:-2,actors:cast(script,anchor,characters)}
+  anchor=roomFor(script,anchor)
+  run={script,anchor,characters,onEnd,t:0,total:length(script),lines:timeline(script.lines),line:-2,actors:cast(script,anchor,characters),
+    shot:-1,cam:null,blocked:script.fixed?null:solidAround(anchor,40),fixedAt:0,guarded:0}
   held=null;played++
   el.querySelector('.sub b').textContent='';el.querySelector('.sub span').textContent=''
   el.hidden=false;document.body.classList.add('cutscene')
@@ -89,7 +108,18 @@ onFrame(507,dt=>{
   if(!run)return
   if(broken(situation()))return stop('cut')
   run.t+=dt
-  const r=run,s=sample(r.script,r.t,r.total),pos=toWorld(r.anchor,s.pos),look=toWorld(r.anchor,s.look)
+  const r=run,s=sample(r.script,r.t,r.total),look=toWorld(r.anchor,s.look)
+  let pos=toWorld(r.anchor,s.pos)
+  if(r.blocked){
+    // The walls round the scene, again every few seconds as tiles come in.
+    if(G.elapsed>=r.fixedAt){r.fixedAt=G.elapsed+2;r.blocked=solidAround(r.anchor,40)}
+    const g=guardShot(look,pos,r.blocked);if(g.hit||g.tried)r.guarded++
+    // Eased towards where the guard puts it, so a wall passing by does not jerk the view; a new shot starts there.
+    if(r.cam&&s.shot===r.shot){const k=1-Math.exp(-dt*8);for(const c of ['x','y','z'])r.cam[c]+=(g.pos[c]-r.cam[c])*k}
+    else r.cam={...g.pos}
+    pos=r.cam
+  }
+  r.shot=s.shot
   camera.position.set(pos.x,pos.y,pos.z);camera.lookAt(look.x,look.y,look.z)
   if(camera.fov!==50){camera.fov=50;camera.updateProjectionMatrix()} // view.js puts its own back next frame
   ears.x=pos.x;ears.y=pos.y;ears.z=pos.z
@@ -112,5 +142,5 @@ onFrame(507,dt=>{
 testApi({cutscene:{
   get active(){return !!run},get id(){return run?.script.id||''},get t(){return run?.t??0},get total(){return run?.total??0},
   get line(){return run&&run.line>=0?{...run.lines[run.line]}:null},get shot(){return run?sample(run.script,run.t,run.total).shot:-1},
-  get camera(){return {x:camera.position.x,y:camera.position.y,z:camera.position.z}},get played(){return played},
+  get camera(){return {x:camera.position.x,y:camera.position.y,z:camera.position.z}},get played(){return played},get guarded(){return run?.guarded??0},get anchor(){return run?{...run.anchor}:null},
   get held(){return held!=null},get player(){return {x:p.x,y:p.y,z:p.z,a:p.a}},situation,canPlay:()=>canPlay(situation()),stop}})
