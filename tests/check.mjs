@@ -406,6 +406,8 @@ const spot=await a.evaluate(()=>[test.w.p.x,test.w.p.y,test.w.p.z,test.w.p.a])
 await Promise.all([a.waitForEvent('load'),a.evaluate(()=>document.querySelector('#refresh').click())])
 await a.waitForFunction(()=>window.test?.w.net.online&&test.actors.size,null,{timeout:15000})
 assert.equal(await a.locator('#join').count(),0)
+// B1496: the money comes back from the server's purse, not from the tab.
+await a.waitForFunction(()=>test.bank.purse.ready&&test.w.stats.money===321,null,{timeout:5000})
 const resumed=await a.evaluate(()=>[test.w.p.x,test.w.p.y,test.w.p.z,test.w.p.a,test.w.stats.money,test.w.stats.ammo,document.querySelector('#toast').textContent])
 spot.forEach((v,i)=>assert.ok(Math.abs(v-resumed[i])<.05,'resumed '+resumed))
 assert.deepEqual(resumed.slice(4),[321,7,'Continuing where you left off'])

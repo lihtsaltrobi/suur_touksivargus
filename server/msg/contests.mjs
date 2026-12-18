@@ -2,10 +2,11 @@
 // the election, self-built houses and photo likes. Each keeps its own pace limit in c.
 export const contests={
   // B902: a wealth report (cash and account) for the leaderboard; the answer is the top ten.
+  // B1496: a tab with a server purse is ranked by what the server holds, not by what it reports.
   wealth(m,{s,p,now,c,w}){
     if(m.wealth&&typeof m.wealth==='object'&&p.name&&now>=c.nextWealth){
       c.nextWealth=now+1000
-      w.wealth.report(p.name,m.wealth,now)
+      w.wealth.report(p.name,s.money&&w.money.wealth(p.uid,now)||m.wealth,now)
       w.send(s,{board:w.wealth.top(now,new Set([...w.peers.values()].map(q=>q.name)))})
     }
   },

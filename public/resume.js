@@ -2,16 +2,17 @@ import {weapons,grenade,drone} from './weapons.js'
 import {crimes,maxWanted} from './chase.js'
 import {mostDebt} from './market-rules.js'
 import {validFood} from './bite-rules.js'
+import {purse,carry} from './purse.js'
 // Session resume: a reload of the same tab, above all through the update button, puts the player back where they were.
-// sessionStorage, not localStorage: it is per tab (two tabs are two players, so one tab never resumes another tab's
-// money), it survives location.reload() and F5, and it is gone once the tab closes, so a later visit starts normally.
+// sessionStorage, not localStorage: it is per tab, it survives location.reload() and F5, and it is gone once the tab
+// closes, so a later visit starts normally. Money is not in it (B1496): the server keeps it per identity (purse.js).
 const GUNS=weapons.length,KEY='resume',PLAIN=30*60e3,UPDATE=6*3600e3
 const real=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi
 const count=v=>real(v,0,1e9)?Math.floor(v):null
 // Inside a minigame room the snapshot keeps the city return position the engine restores on exit.
 export function snapshot({p,stats,w,pitch=.126,selected=0,bus=null},now=Date.now(),update=false){
   const at=w.game&&w.back||p
-  return {v:1,bus:w.game?null:bus,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,money:stats.money,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
+  return {v:1,bus:w.game?null:bus,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
     owned:stats.owned,rounds:stats.rounds,grenades:stats.grenades,drone:stats.drone===true,bombs:stats.bombs||0,debt:stats.debt||0,snack:stats.snack||null,selected}
 }
 // A plain reload resumes within 30 minutes. The update button's reload is honoured for six hours, as long as a tab can
@@ -21,10 +22,10 @@ export function validate(s,now=Date.now()){
   const age=now-s.t
   if(age< -60e3||age>(s.update===true?UPDATE:PLAIN))return null
   if(!real(s.x,-5e5,5e5)||!real(s.z,-5e5,5e5)||!real(s.y,-100,1000)||!real(s.a,-1e6,1e6)||!real(s.health,0,100))return null
-  const money=count(s.money),ammo=count(s.ammo)
-  if(money==null||ammo==null)return null
+  const ammo=count(s.ammo)
+  if(ammo==null||s.money!==undefined&&count(s.money)==null)return null
   const out={x:s.x,y:s.y,z:s.z,a:Math.atan2(Math.sin(s.a),Math.cos(s.a)),pitch:real(s.pitch,-.48,.84)?s.pitch:.126,
-    health:Math.round(s.health),money,ammo,wanted:real(s.wanted,0,maxWanted)?s.wanted:0,update:s.update===true,spawn:false}
+    health:Math.round(s.health),ammo,wanted:real(s.wanted,0,maxWanted)?s.wanted:0,update:s.update===true,spawn:false}
   // The arsenal (weapons.js): owned guns with the pistol always kept, their rounds, grenades and the selected gun.
   // Saves from before the arsenal keep only the pistol. Fists, swimming, falls and animations are not saved.
   const owned=Array.isArray(s.owned)?[...new Set([0,...s.owned.filter(i=>Number.isInteger(i)&&i>=0&&i<GUNS)])].sort():[0]
@@ -34,8 +35,10 @@ export function validate(s,now=Date.now()){
   const bombs=Number.isInteger(s.bombs)&&s.bombs>=0&&s.bombs<=drone.max?s.bombs:0
   const debt=Number.isInteger(s.debt)&&s.debt>0&&s.debt<=mostDebt?s.debt:0
   Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,debt,snack:validFood(s.snack)||null,selected:owned.includes(s.selected)?s.selected:0,bus:validBus(s.bus)})
+  // A save from before B1496 still carries the tab's cash: the purse carries it over once (purse.js legacy).
+  if(s.money!==undefined)out.money=count(s.money)
   // A knockout already respawns at once in main.js, so 0 health is a save that raced it: apply the same respawn rules.
-  if(out.health<1)Object.assign(out,{health:100,money:Math.max(0,money-15),wanted:0,crime:'',spawn:true})
+  if(out.health<1)Object.assign(out,{health:100,wanted:0,crime:'',spawn:true})
   return out
 }
 // B1085: the bus or coach departure a passenger sat in (transit.js vehicleId), their chosen stop,
@@ -104,7 +107,9 @@ export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
     if(!s.spawn)landing={x:s.x,z:s.z,seen:new WeakSet()}
     if(s.spawn)Object.assign(p,spawn)
     else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold=performance.now()}
-    Object.assign(stats,{health:s.health,money:s.money,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,debt:s.debt,snack:s.snack})
+    if(s.money!=null)carry(s.money)
+    if(s.spawn)purse.take(15,'knockout')
+    Object.assign(stats,{health:s.health,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,debt:s.debt,snack:s.snack})
     w.wanted=s.wanted;w.crime=s.crime;w.fists=true;weapon.set(s.selected)
     toast(s.spawn?'Back at Industry62 · −€15':'Continuing where you left off')
   }catch{landing=hold=null;Object.assign(p,spawn)}

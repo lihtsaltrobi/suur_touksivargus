@@ -1,41 +1,33 @@
-// B902: bank branches, the account and the wealth leaderboard. The account is kept
-// per player name in localStorage, so it outlives knockouts (wounds.js only takes
-// cash) and later visits; cash still lives in the tab session (resume.js). The
-// server keeps only the latest reported wealth per name for the top ten.
-import {banks,bankOf,revive,deposit,withdraw,choose,accrue,moveFee,depositFee,withdrawFee,withdrawable,wealthOf,euro} from './bank-rules.js'
+// B902: bank branches, the account and the wealth leaderboard. The account outlives knockouts
+// (wounds.js only takes cash). B1496: it and the cash are held by the server per player identity
+// (purse.js, server/money.mjs); every deposit, withdrawal and move is a server operation, so two
+// tabs can never spend one balance twice. The board ranks the wealth the server holds.
+import {banks,bankOf,accrue,moveFee,depositFee,withdrawFee,withdrawable,wealthOf,euro} from './bank-rules.js'
+import {purse} from './purse.js'
 import {group,box,sign} from './art.js'
 import {toast} from './hud.js'
 import {onSetup,onFrame,onPrompt,onUi,ask,testApi,p,w,net,stats,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
 import {damage} from './wounds.js'
 
-const store='pank',kood='pank-kood'
 let board=[],here=null,said='',reported=0,kiosks=null
-// Read-modify-write on every use: two tabs with one name never spend one balance twice.
-function all(){try{return JSON.parse(localStorage.getItem(store)||'{}')}catch{return {}}}
-function read(){const a=revive(all()[p.name||'']);accrue(a,Date.now());return a}
-function write(a){try{const o=all();o[p.name||'']=a;localStorage.setItem(store,JSON.stringify(o))}catch{}}
-// A cheat this tab session (survives the update reload like the cash it gave).
-const cheated=()=>{try{return sessionStorage.getItem(kood)==='1'}catch{return false}}
-// The resume save runs every 1.5 s; a reload in between must not bring back the cash just banked.
-export function keepResume(){
-  try{const s=JSON.parse(sessionStorage.getItem('resume'));if(s){s.money=stats.money;sessionStorage.setItem('resume',JSON.stringify(s))}}catch{}
-}
-function act(fn){
-  const a=read(),r=fn(a)
-  if(r.ok){write(a);keepResume();report(true)}
+// The account as the server last sent it, with the interest since then shown (the server adds it on its next look).
+function read(){const a=purse.account();accrue(a,Date.now());return a}
+const cheated=()=>read().cheat
+async function act(op){
+  const r=await purse.bank(op)
+  if(r.ok)report(true)
   said=r;toast(r.text)
   if(open())draw()
   return r
 }
-const put=n=>act(a=>deposit(a,stats,n,cheated()))
-const take=n=>act(a=>withdraw(a,stats,n))
-const pick=id=>act(a=>choose(a,id))
+const put=n=>act({deposit:n})
+const take=n=>act({withdraw:n})
+const pick=id=>act({choose:id})
 export function report(now){
   if(!net.online||!p.name||(!now&&performance.now()-reported<3000))return
   reported=performance.now()
-  const a=read();if(a.bank)write(a) // keeps the interest earned so far
-  net.send({wealth:wealthOf(a,stats,cheated())})
+  net.send({wealth:wealthOf(read(),stats,false)}) // the server ranks its own figures for a synced purse
 }
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -99,7 +91,6 @@ function build(){
   })
 }
 onSetup(()=>{
-  w.events.addEventListener('cheat',()=>{try{sessionStorage.setItem(kood,'1')}catch{};report(true)})
   net.onBoard=rows=>{board=Array.isArray(rows)?rows:[];const o=open()?.querySelector('#pankboard');if(o)o.innerHTML=leaders()}
   const line=document.createElement('div');line.id='bankline';document.getElementById('cash')?.after(line)
 })
@@ -122,4 +113,4 @@ onUi(455,()=>{
   if(el&&el.textContent!==text)el.textContent=text
   report(false)
 })
-testApi({bank:{account:read,show,put,take,pick,get board(){return board},cheated,hurt:n=>damage(n,null,'Test')}})
+testApi({bank:{account:read,show,put,take,pick,get board(){return board},cheated,purse,hurt:n=>damage(n,null,'Test')}})

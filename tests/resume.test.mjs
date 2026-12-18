@@ -9,7 +9,9 @@ const save=(o={},w={wanted:12,crime:'Shooting',fists:true})=>({...snapshot({p,st
 
 test('a fresh snapshot round-trips with position, heading, pitch, stats and wanted level',()=>{
   const s=decode(encode(save()),now)
-  assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,money:321,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
+  // B1496: money is not in the snapshot; the server keeps it (purse.js).
+  assert.equal('money' in JSON.parse(encode(save())),false)
+  assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
     owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8,snack:null,selected:2,bus:null})
   // B1069: food that was paid for is still in the hand after a reload.
   const snack={k:'purks:purks',left:2,b:0},kept=o=>validate({...save(),snack:o},now).snack
@@ -43,13 +45,14 @@ test('broken or out-of-range snapshots fall back to the normal join',()=>{
   for(const bad of [{x:NaN},{z:1e7},{y:-500},{a:Infinity},{health:120},{money:-1},{ammo:'9'},{t:'now'},{v:2}])
     assert.equal(validate(save(bad),now),null,JSON.stringify(bad))
   for(const text of [null,'','{','[]','"x"','null'])assert.equal(decode(text,now),null)
+  // A save from before B1496 still has the tab's cash, which the purse carries over once.
   const s=validate(save({money:12.7,pitch:5,wanted:-3}),now)
   assert.deepEqual([s.money,s.pitch,s.wanted],[12,.126,0])
 })
 
 test('a save with no health follows the knockout respawn rules',()=>{
-  const s=validate(save({health:0,money:10}),now)
-  assert.deepEqual([s.spawn,s.health,s.money,s.wanted],[true,100,0,0])
+  const s=validate(save({health:0}),now)
+  assert.deepEqual([s.spawn,s.health,s.wanted],[true,100,0])
 })
 
 test('falls, swimming, fists and animations are not saved, so the reload starts on foot and standing',()=>{

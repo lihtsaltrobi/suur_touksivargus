@@ -4,6 +4,7 @@ import {loadPlugins} from './plugins.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
 import {enclosed} from './physics.js'
 import {arm,roundsOf} from './weapons.js'
+import {wallet,bindNet} from './purse.js'
 import {acting} from './acts.js'
 import {join} from './join.js'
 import {connect} from './net.js'
@@ -75,7 +76,7 @@ window.onresize=size;size()
 await document.fonts.load('900 18px DM')
 const plugins=await loadPlugins()
 const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
-const stats=arm({health:100,money:250,ammo:90})
+const stats=wallet(arm({health:100,ammo:90})) // B1496: stats.money is a view of the server-held purse (purse.js)
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 share({plugins,spawn,stats,p})
 const outside=group(scene),town=city(outside,plugins,warm)
@@ -84,6 +85,7 @@ share({outside,town,wreck})
 const saved=load()
 const skipped=await join({p,scene,town,renderer,camera,sun,skip:!!saved})
 const net=connect(p,runEvent,receiveContact,toast)
+bindNet(net,{notice:toast,name:()=>p.name})
 const bubbles=pops(outside)
 const drawTags=paintWalls(outside,net)
 const damageMarks=scars(outside),comments=salonReactions(),skids=skidMarks(outside)

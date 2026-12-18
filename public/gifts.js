@@ -32,9 +32,9 @@ onSetup(()=>{
   net.onGift=m=>{
     if(m.giftFail!=null){last=m.giftFail;toast('Kink jäi saatmata · '+m.giftFail)}
     if(m.giftSent){
-      // Paid once, for the gift the server has stored.
+      // Paid once, for the gift the server has stored (on the server itself for a synced purse, B1496).
       const g=gifts[m.giftSent.item]
-      if(g){stats.money=Math.max(0,stats.money-g.price);sound.blip();last='Kink saadetud · '+g.name+' → '+m.giftSent.name+' · €'+g.price;toast(last);net.update()}
+      if(g){if(!m.giftSent.paid)stats.money=Math.max(0,stats.money-g.price);sound.blip();last='Kink saadetud · '+g.name+' → '+m.giftSent.name+' · €'+g.price;toast(last);net.update()}
     }
     for(const gift of m.gifts||[])if(!queue.some(q=>q.n===gift.n)){queue.push(gift);toast('📦 Kuller on teel · '+note(gift.from,gift.item))}
     if(m.giftOpened)opened(m.giftOpened)
@@ -45,7 +45,7 @@ function opened(r){
   const g=gifts[r.item],i=queue.findIndex(q=>q.n===r.n)
   if(i>=0)queue.splice(i,1)
   if(!g)return
-  if(g.money)stats.money+=g.money
+  if(g.money&&!r.paid)stats.money+=g.money // B1496: paid means the server put it in the purse
   if(g.food)give(g.food)
   sound.ping();last=note(r.from,r.item)+' · '+g.line;toast(last);net.update()
   if(man?.gift.n===r.n)leave()

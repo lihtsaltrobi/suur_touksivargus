@@ -9,6 +9,7 @@ import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
 import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
 import {dismount} from './dismount.js'
+import {purse} from './purse.js' // B1496: a knockout takes up to €15 of the server-held cash
 import {took} from './hitfx.js'
 import {nearestOfficer} from './officers.js'
 
@@ -25,7 +26,7 @@ export function damage(amount,by,source='Environment',head=false){
   // The knocked-out player tells the room, so everyone's feed shows the same line.
   if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head,fists:source==='Fists'}})}
   w.boostUntil=0;stats.armour=0
-  if(w.game){stats.health=100;stats.money=Math.max(0,stats.money-15);leaveBody();w.game.defeat?.(by);return}
+  if(w.game){stats.health=100;purse.take(15,'knockout');leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
   seats.out()
   // B940: in the city the player lies dead (0 health, p.dead in the snapshot) where they fell
@@ -82,7 +83,7 @@ function respawn(){
   const h=nearest(p.x,p.z),{x,z,a}=wake(h)
   Object.assign(p,{x,z,a,y:floor(x,z)+.1,dead:0,fall:0});G.vy=0
   town.update(p.x,p.z,net.now()/1000)
-  stats.health=100;stats.money=Math.max(0,stats.money-15)
+  stats.health=100;purse.take(15,'knockout')
   cover.start(true);toast('Hospital · '+h.name+' · −€15')
 }
 // Knockouts reported by the fallen player, and bodies left by others.

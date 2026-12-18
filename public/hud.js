@@ -14,6 +14,7 @@ import {pursuit} from './chase.js'
 import {bind,toggle} from './sound.js'
 import * as music from './music.js'
 import {mapView} from './map-view.js'
+import {purse} from './purse.js'
 const $=id=>document.getElementById(id)
 function label(id,value){
   const el=$(id),text=String(value)
@@ -293,7 +294,7 @@ export function hud(w,city,plugins){
       const time=clockText(minutes)
       $('clock').title=w.game?'City time':w.weather
       if($('clock').textContent!==time)$('clock').textContent=time
-      label('cash','€ '+stats.money)
+      label('cash','€ '+(purse.ready||!w.net?.online?stats.money:'…')) // B1496: until the server's purse arrives
       label('health',stats.health)
       if($('life').value!==stats.health){
         $('life').value=stats.health

@@ -1,0 +1,157 @@
+// B1496: cash and the bank account (B902) are kept here per player identity (B1368, p.uid), so closing
+// the browser keeps them and two tabs of one identity share one purse. The client sends changes, never
+// a balance: a delta with a reason, or a bank operation. Each runs in one write transaction (BEGIN
+// IMMEDIATE, so even a second server on the same file during a deploy cannot interleave), a debit
+// beyond the cash is refused (or, for fines and knockouts, takes what is there), and each tab's
+// sequence number is stored with the change, so a change resent after a reconnect counts once.
+// Earnings are still the client's word: each is capped, and an identity earns at most a bucket's worth
+// an hour (env MONEY_CREDIT_MAX, MONEY_EARN_BURST, MONEY_EARN_PER_HOUR; `free` lifts the caps on a test server).
+// Shares the graffiti database file, so the nightly backup takes it along.
+import {DatabaseSync} from 'node:sqlite'
+import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most} from '../public/bank-rules.js'
+import {loot} from '../public/rob-rules.js'
+import {bucket} from './upload-limit.mjs'
+
+export const start=250 // a new identity's cash, as a first visit always had
+// A bank balance and cash carried over from this browser's storage once, into a new identity's
+// first record only, and never more than this: an hour of the best interest on the capped sum is €200,
+// and earning €10 000 takes hours of jobs, so honest savings fit while a forged storage gains little.
+export const migrateMost=10000
+export const validTab=s=>typeof s==='string'&&/^[\w-]{8,24}$/.test(s)
+const whole=v=>Number.isSafeInteger(v)&&v>=0&&v<=most
+const why=s=>typeof s==='string'&&/^[a-z-]{1,24}$/.test(s)?s:'game'
+
+// The legacy part of a hello: {cash, balance, bank, cheat} as the browser read them. Anything off is 0.
+export function legacyOf(o){
+  if(!o||typeof o!=='object')return null
+  const cash=whole(o.cash)?o.cash:0,balance=whole(o.balance)?o.balance:0
+  if(!cash&&!balance)return null
+  const total=Math.min(migrateMost,cash+balance),bal=Math.min(balance,total)
+  return {cash:total-bal,balance:bal,bank:bankOf(o.bank)?o.bank:'',cheat:o.cheat===true}
+}
+
+export function moneyStore(path=':memory:',env=process.env,free=false){
+  const num=(k,d)=>env[k]!==undefined&&env[k]!==''&&+env[k]>=0?+env[k]:d
+  const creditMax=num('MONEY_CREDIT_MAX',2000),burst=num('MONEY_EARN_BURST',5000),rate=num('MONEY_EARN_PER_HOUR',5000)/3600000
+  const db=new DatabaseSync(path)
+  db.exec(`PRAGMA busy_timeout=2000;
+    CREATE TABLE IF NOT EXISTS money(who TEXT PRIMARY KEY, cash INTEGER NOT NULL, account TEXT NOT NULL, rev INTEGER NOT NULL, made INTEGER, updated INTEGER);
+    CREATE TABLE IF NOT EXISTS money_tabs(who TEXT NOT NULL, tab TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER, PRIMARY KEY(who,tab))`)
+  const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
+  const insert=db.prepare('INSERT INTO money(who,cash,account,rev,made,updated) VALUES (?,?,?,0,?,?)')
+  const update=db.prepare('UPDATE money SET cash=?,account=?,rev=?,updated=? WHERE who=?')
+  const getSeq=db.prepare('SELECT seq FROM money_tabs WHERE who=? AND tab=?')
+  const putSeq=db.prepare('INSERT INTO money_tabs(who,tab,seq,at) VALUES (?,?,?,?) ON CONFLICT(who,tab) DO UPDATE SET seq=excluded.seq,at=excluded.at')
+  const prune=db.prepare('DELETE FROM money_tabs WHERE at<?')
+  const earns=new Map() // identity -> bucket of euros it may still earn now
+  const tx=fn=>{
+    db.exec('BEGIN IMMEDIATE')
+    try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}
+  }
+  // A record with its interest brought up to now (written back with the change that follows).
+  function load(who,now){
+    const row=getRow.get(who)
+    if(!row)return null
+    let a;try{a=revive(JSON.parse(row.account))}catch{a=fresh()}
+    accrue(a,now)
+    return {cash:row.cash,a,rev:row.rev}
+  }
+  const save=(who,r,now,bump=true)=>update.run(r.cash,JSON.stringify(r.a),bump?++r.rev:r.rev,now,who)
+  const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat}})
+  const ackOf=(who,tab)=>validTab(tab)&&getSeq.get(who,tab)?.seq||0
+  // A sequenced change: run once per tab and seq, in order. Returns the state, the tab's ack and the result.
+  function step(who,tab,seq,now,fn){
+    if(!validTab(tab)||!Number.isSafeInteger(seq)||seq<1)return null
+    return tx(()=>{
+      const r=load(who,now)
+      if(!r)return null
+      const done=getSeq.get(who,tab)?.seq||0
+      if(seq<=done){save(who,r,now,false);return {state:view(r),ack:done,again:true}}
+      const result=fn(r)
+      save(who,r,now,result.ok)
+      putSeq.run(who,tab,seq,now)
+      return {state:view(r),ack:seq,result}
+    })
+  }
+  return {
+    close:()=>db.close(),
+    has:who=>!!getRow.get(who),
+    // The hello: the identity's record, made on first sight with the starting cash plus what this
+    // browser carried over (legacyOf, capped). may() is asked before anything is carried over (B1377).
+    open(who,tab,now,legacy=null,may=()=>true){
+      return tx(()=>{
+        let r=load(who,now),migrated=0
+        if(!r){
+          const a=fresh(),l=legacy&&may(now)?legacy:null
+          if(l){a.balance=l.balance;a.bank=l.bank;a.cheat=l.cheat&&l.balance>0;a.at=now;migrated=l.cash+l.balance}
+          insert.run(who,start+(l?.cash||0),JSON.stringify(a),now,now)
+          r=load(who,now)
+        }else save(who,r,now,false)
+        return {state:view(r),ack:ackOf(who,tab),migrated}
+      })
+    },
+    state(who,now){const r=load(who,now);return r&&view(r)},
+    ack:ackOf,
+    // Cash plus d euros (whole). A debit beyond the cash is refused, or with clamp takes all there is.
+    change(who,tab,seq,d,now,{clamp=false}={}){
+      return step(who,tab,seq,now,r=>{
+        if(!Number.isSafeInteger(d)||Math.abs(d)>most)return {ok:false,why:'bad'}
+        if(d>0){
+          if(!free&&d>creditMax)return {ok:false,why:'earn'}
+          let b=earns.get(who)
+          if(!free&&!b)earns.set(who,b=bucket(burst,rate))
+          if(!free&&b.wait(d,now))return {ok:false,why:'earn'}
+          if(!free)b.take(d,now)
+        }
+        if(r.cash+d<0){
+          if(!clamp)return {ok:false,why:'short',d}
+          d=-r.cash
+        }
+        r.cash=Math.min(most,r.cash+d)
+        return {ok:true,d}
+      })
+    },
+    // A bank operation through the shared rules (bank-rules.js): {deposit:n}, {withdraw:n} or {choose:id}.
+    // at(bank) says whether the player stands at that branch; moving cash needs the account's own branch.
+    bank(who,tab,seq,o,now,at=()=>true){
+      return step(who,tab,seq,now,r=>{
+        const stats={money:r.cash}
+        let out
+        if(o?.choose!==undefined)out=bankOf(o.choose)&&at(bankOf(o.choose))?choose(r.a,o.choose):{ok:false,text:'Mine panga kontorisse'}
+        else if(!bankOf(r.a.bank)||!at(bankOf(r.a.bank)))out={ok:false,text:'Mine oma panga kontorisse'}
+        else if(o?.deposit!==undefined)out=deposit(r.a,stats,o.deposit)
+        else if(o?.withdraw!==undefined)out=withdraw(r.a,stats,o.withdraw)
+        else out={ok:false,text:'?'}
+        r.cash=stats.money
+        return {ok:out.ok,text:out.text}
+      })
+    },
+    // B870: a robbery settled here: loot() of the victim's cash moves to the robber in one transaction.
+    rob(robber,victim,now){
+      if(robber===victim)return null
+      return tx(()=>{
+        const a=load(robber,now),b=load(victim,now)
+        if(!a||!b)return null
+        const n=Math.min(loot(b.cash),b.cash)
+        if(n>0){b.cash-=n;a.cash=Math.min(most,a.cash+n);save(victim,b,now);save(robber,a,now)}
+        return {n,robber:view(a),victim:view(b)}
+      })
+    },
+    // A change the server itself decides (B1483 gifts: the price, the envelope's euros): no tab seq,
+    // no earning cap. A debit the cash cannot cover is refused (null). Returns the new state.
+    adjust(who,d,now){
+      if(!Number.isSafeInteger(d))return null
+      return tx(()=>{
+        const r=load(who,now)
+        if(!r||r.cash+d<0)return null
+        r.cash=Math.min(most,r.cash+d);save(who,r,now)
+        return view(r)
+      })
+    },
+    // What the wealth board shows for this identity (validWealth's shape).
+    wealth(who,now){const r=load(who,now);return r&&{cash:r.cash,bank:r.a.balance,at:r.a.bank,cheat:r.a.cheat}},
+    // Tab sequence numbers older than two days are forgotten (a tab that old has long reconnected),
+    // and so are full earning buckets.
+    prune(now){prune.run(now-2*864e5);for(const [k,b] of earns)if(b.full(now))earns.delete(k)}
+  }
+}

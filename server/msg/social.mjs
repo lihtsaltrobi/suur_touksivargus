@@ -3,6 +3,8 @@
 import {messageText} from '../../public/phone.js'
 import {chatMessage,chatPlace} from '../chat.mjs'
 import {validKey,hashKey,flatId} from '../apartment.mjs'
+import {gifts,validGift} from '../../public/gift-rules.js'
+import {tell} from './money.mjs'
 
 export const social={
   // B1368: the player's identity (server/identity.mjs). The first token a connection shows, or a
@@ -46,25 +48,37 @@ export const social={
       return true
     }
   },
-  // B1483: a Christmas gift to a phone identity (server/gifts.mjs). The sender pays when giftSent comes back;
+  // B1483: a Christmas gift to a phone identity (server/gifts.mjs). The sender pays on the server (B1496), or when giftSent comes back;
   // a receiver in the game gets it at once, others at their next phone hello. One a second at most.
   gift(m,{s,p,now,c,w}){
     if(m.gift&&typeof m.gift==='object'){
       if(!p.pid||now<c.nextGift)return true
       c.nextGift=now+1000;c.credits-=3
-      const to=m.gift.to,name=typeof to==='string'&&w.texts.name(to)
-      const r=name?w.gifts.send({id:p.pid,name:p.name},to,m.gift.item,now):{error:'Saajat ei leitud'}
-      if(r.error){w.send(s,{giftFail:r.error});return true}
-      w.send(s,{giftSent:{n:r.gift.n,to,name,item:r.gift.item}})
+      const to=m.gift.to,name=typeof to==='string'&&w.texts.name(to),item=m.gift.item
+      if(!name){w.send(s,{giftFail:'Saajat ei leitud'});return true}
+      // B1496: a synced purse pays on the server before the gift is stored, and gets it back if storing fails.
+      const price=s.money&&validGift(item)?gifts[item].price:0
+      const paid=price?w.money.adjust(p.uid,-price,now):null
+      if(price&&!paid){w.send(s,{giftFail:'Raha ei jätku'});return true}
+      const r=w.gifts.send({id:p.pid,name:p.name},to,item,now)
+      if(r.error){
+        if(paid)tell(w,p.uid,w.money.adjust(p.uid,price,now))
+        w.send(s,{giftFail:r.error});return true
+      }
+      if(paid)tell(w,p.uid,paid)
+      w.send(s,{giftSent:{n:r.gift.n,to,name,item:r.gift.item,paid:!!paid||undefined}})
       for(const [c,q] of w.peers)if(q.pid===to)w.send(c,{gifts:[r.gift]})
       return true
     }
   },
   // The courier hands a parcel over: it opens once, on the device that asks first.
-  giftOpen(m,{s,p,c,w}){
+  giftOpen(m,{s,p,now,c,w}){
     if(m.giftOpen!==undefined){
       c.credits-=1
       const r=p.pid&&w.gifts.open(p.pid,m.giftOpen)
+      // B1496: the envelope's euros go into a synced purse here, as the parcel opens only once.
+      const euros=r&&s.money&&gifts[r.item]?.money
+      if(euros){const st=w.money.adjust(p.uid,euros,now);if(st){tell(w,p.uid,st);r.paid=true}}
       w.send(s,r?{giftOpened:r}:{giftGone:m.giftOpen})
       return true
     }

@@ -3,6 +3,7 @@ import {moves,judge,reach,lagSlack,parry,special,judgeSpecial,charge,knock,judge
 import {contact} from '../../public/motion.js'
 import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
 import {weapons} from '../../public/weapons.js'
+import {tell} from './money.mjs'
 
 export const hits={
   rob(m,{s,p,now,c,w}){
@@ -11,9 +12,15 @@ export const hits={
       if(Number.isSafeInteger(o.on)&&now>=c.nextRob&&!w.leaps.calm(c.leap,now)){
         c.nextRob=now+500
         const [to,q]=[...w.peers].find(([,q])=>q.id===o.on)||[]
-        const r=w.robs.start(p,q,now)
+        const r=p.uid&&p.uid===q?.uid?{error:'invalid'}:w.robs.start(p,q,now)
         if(r.error)w.send(s,{rob:{error:r.error,on:o.on,left:r.left}})
-        else{p.changing=q.changing=0;w.send(to,{rob:{ask:r.ask}})}
+        else if(s.money&&to.money){
+          // B1496: both purses are on the server, so the server moves the money itself, once.
+          p.changing=q.changing=0
+          const t=w.money.rob(p.uid,q.uid,now),done=w.robs.answer(q.id,r.ask.id,t?.n||0)
+          if(t?.n){tell(w,p.uid,t.robber);tell(w,q.uid,t.victim)}
+          if(done)w.all({rob:{done:{...done,name:r.ask.name,paid:true,at:now,x:q.x,y:q.y,z:q.z}}})
+        }else{p.changing=q.changing=0;w.send(to,{rob:{ask:r.ask}})}
       }
       // The victim's answer: n euros left its pocket. Settled once, then everyone sees it.
       if(typeof o.id==='string'&&o.id.length<40){

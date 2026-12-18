@@ -24,6 +24,7 @@ import {log,fault,throttle,ipTag} from './server/log.mjs'
 import {uploadLimit} from './server/upload-limit.mjs'
 import {createLimit} from './server/create-limit.mjs'
 import {identities} from './server/identity.mjs'
+import {moneyStore} from './server/money.mjs'
 import {connLimit} from './server/conn-limit.mjs'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
@@ -57,6 +58,7 @@ import {giftStore} from './server/gifts.mjs'
 import {pace} from './server/msg/pace.mjs'
 import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
+import {purse} from './server/msg/money.mjs'
 import {bugBook} from './server/bugs.mjs'
 import {leapGuard} from './server/leap.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
@@ -219,7 +221,9 @@ const texts=messageStore(process.env.GRAFFITI_DB) // B983
 const gifts=giftStore(process.env.GRAFFITI_DB) // B1483
 const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
 const bugs=bugBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1455
-const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs] // B1374: closed on shutdown
+const money=moneyStore(process.env.GRAFFITI_DB,process.env,testClock) // B1496: cash and bank account per identity
+money.prune(Date.now());setInterval(()=>money.prune(Date.now()),3600000).unref()
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -230,8 +234,8 @@ const landings=[...hospitals.map(wake),...stations.map(([x,z])=>({x,z})),{x:0,z:
   ...quays.map(q=>{const d=Math.hypot(q.x-q.boat.x,q.z-q.boat.z)||1;return {x:q.x+(q.x-q.boat.x)/d*4,z:q.z+(q.z-q.boat.z)/d*4}})]
 const leaps=leapGuard({free:!!debug||testClock&&process.env.LEAP!=='1',landings,
   onLine:(bus,x,z)=>{const at=parseId(bus);return !!at&&nearLine(at.index,x,z,80)}})
-// B870: robberies. Cash lives in each tab, so the victim's client hands it over under the
-// transfer id and is asked again while the answer is missing; the robber is paid once.
+// B870: robberies. With both purses on the server (B1496) it moves the cash itself; otherwise the
+// victim's client hands it over under the transfer id and is asked again while the answer is missing; the robber is paid once.
 const robs=robberyLedger()
 setInterval(()=>{for(const {on,ask} of robs.due(Date.now())){
   const c=[...peers].find(([,q])=>q.id===on)?.[0]
@@ -259,9 +263,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
