@@ -353,6 +353,8 @@ const farther=farStreets(async(i,j)=>{
   const entry=archived(i,j)
   return waysOf(i,j,entry?(await cityTile(...entry)).ways:undefined)
 })
+// B1523: whether a tile comes from the bundled archives (tests).
+export const bundled=(i,j)=>!!archived(i,j)
 export async function data(type,i,j){
   const span=type==='atlas'?1500:300
   const x=i*span,z=j*span
@@ -422,6 +424,9 @@ export async function data(type,i,j){
   // B1491: lakes and rivers past the bundled cities, whose tiles keep their own water from water.json.gz.
   if(type==='water')return index[key]||water[key]?{ponds:[],src:'bundled'}:(wet??=wetCache(':memory:'))
     .get(key,()=>waterOf(i,j,{E,N,get,inverse,project,overpass})).catch(()=>null)
+  // B1523: a tile the bundled archives hold has its streets and houses in /tile already: no Overpass round (up to
+  // 20 s per mirror) for a fresher copy that only held the loading screen and rebuilt the tile late.
+  if(type==='streets'&&archived(i,j))return null
   // Keep the combined /live response for clients running an older build.
   const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),type==='live'?gridAt():null])
   return osm||grid?{ways:osm?.ways.filter(near),blocks:osm?.blocks.filter(near),grid}:null

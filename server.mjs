@@ -6,7 +6,7 @@ import {pluginIds} from './server/plugins.mjs'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {send,broadcast} from './server/send.mjs'
-import {data,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch} from './server/geo.mjs'
+import {data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch} from './server/geo.mjs'
 import {search as addressSearch} from './public/address-search.js'
 import {elevationPath} from './server/elevation.mjs'
 import {project} from './public/projection.js'
@@ -107,7 +107,11 @@ const server=http.createServer(async(req,res)=>{
       activeTiles++
       let value
       try{value=await data(type,+i,+j)}finally{activeTiles--}
-      if(!value)throw status(404)
+      // B1523: a bundled tile has no live streets until the next release: browsers need not ask again for an hour.
+      // Other misses may be a service that failed for now, so they are asked again.
+      if(!value){if(type==='streets'&&bundled(+i,+j))res.setHeader('Cache-Control','public,max-age=3600');throw status(404)}
+      // The bundled map tile changes only with a release (the page's asset path changes then too): an hour.
+      if(type==='tile'||type==='houses')res.setHeader('Cache-Control','public,max-age=3600')
       if(['terrain','cover','water'].includes(type))res.setHeader('Cache-Control','public,max-age=86400')
       if(['roads','walks','oldtown'].includes(type))return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600',...(/\bgzip\b/.test(req.headers['accept-encoding']||'')?{'Content-Encoding':'gzip'}:{})}).end(/\bgzip\b/.test(req.headers['accept-encoding']||'')?value:gunzipSync(value))
       res.setHeader('Content-Type',(type==='photo'||type==='atlas')?'image/jpeg':'application/json')
