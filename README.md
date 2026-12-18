@@ -100,7 +100,7 @@ Once a minute every open game sends the server a few numbers about how smoothly 
 
 **A forgiving jump** (B1106, B1092; rules in `public/jump-rules.js`): a moment (0.12 s) after walking off an edge Space still jumps, though not a second time in the air after a jump; Space pressed up to 0.15 s before landing is remembered and jumps on landing.
 
-**Leaning into turns** (B1095; `public/body-lean.js`, rules in `public/body-lean-rules.js`): a player on foot, one's own figure and the others alike, leans into a turn, more running than walking, at most about 9 degrees, easing in and out; never in a vehicle, a seat, the water, a climb or a fall.
+**Leaning into turns** (B1095; `public/body-lean.js`, rules in `public/body-lean-rules.js`): a player on foot, one's own figure and the others alike, leans into a turn, more running than walking, easing in and out; the torso's own sway into turns (B1288) counts towards it, so the two together stay within about 9 degrees; never in a vehicle, a seat, the water, a climb or a fall.
 
 **Momentum on foot** (B1086, B1087, B1088; rules in `public/foot-momentum-rules.js`, used in `public/movement.js`): the player's speed on foot eases towards what the keys or the stick ask for on the 120 Hz foot clock. A key answers on the very first tick and walking pace comes in about a tenth of a second; building up to a sprint takes longer. A walker stops within about 0.2 m, a sprinter carries on about 0.6 m, turning about slows through standing still, and in the air the run carries on. A wall that stops the player dead stops that part of the speed too, so they turn away from it at once.
 

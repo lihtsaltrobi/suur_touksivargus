@@ -24,5 +24,6 @@ test('B1095 after the figures are placed, not in a vehicle, a seat, the water, a
   const mod=read('body-lean.js')
   assert.ok(mod.includes('onFrame(472,')&&read('sync.js').includes('onFrame(470,dt=>syncActors(dt))'))
   for(const k of ['q.ride','q.seat','q.swimming','q.climb','q.fall'])assert.ok(mod.includes(k),k)
+  assert.ok(mod.includes('Math.abs(want)-Math.sign(want)*(o.sway?.roll||0)'),'only what the torso sway leaves, not twice')
   assert.match(read('features.js'),/import '\.\/body-lean\.js' \/\/ B1095\r?\n/)
 })

@@ -1,5 +1,5 @@
 // B1095: after sync.js has placed the figures, each player on foot leans into the turn (body-lean-rules.js), from
-// how its heading and place changed since the last frame. Not in a vehicle, a seat, the water, a climb or a fall.
+// how its heading and place changed since the last frame, together with the torso's own sway at most ~9 degrees. Not in a vehicle, a seat, the water, a climb or a fall.
 import {lean,ease,wrap} from './body-lean-rules.js'
 import {G,onFrame,p,w,net,testApi} from './game.js'
 
@@ -13,8 +13,10 @@ onFrame(472,dt=>{
     if(upright(q)){if(s){s.lean=0;s.a=o.rotation.y;s.x=o.position.x;s.z=o.position.z}if(o.rotation.z)o.rotation.z=0;continue}
     if(!s){last.set(o,{a:o.rotation.y,x:o.position.x,z:o.position.z,lean:0});continue}
     const turn=wrap(o.rotation.y-s.a)/dt,speed=Math.hypot(o.position.x-s.x,o.position.z-s.z)/dt
-    s.lean=ease(s.lean,lean(turn,speed),dt);o.rotation.z=Math.abs(s.lean)<.002?0:s.lean
+    // B1288's sway (sync.js) already bends the torso into the turn: the whole figure leans only by what that leaves.
+    const want=lean(turn,speed),rest=Math.sign(want)*Math.min(Math.abs(want),Math.max(0,Math.abs(want)-Math.sign(want)*(o.sway?.roll||0)))
+    s.lean=ease(s.lean,rest,dt);o.rotation.z=Math.abs(s.lean)<.002?0:s.lean
     s.a=o.rotation.y;s.x=o.position.x;s.z=o.position.z
   }
 })
-testApi({bodyLean:()=>+(G.actors.get('me')?.rotation.z||0).toFixed(3)})
+testApi({bodyLean:()=>+(G.actors.get('me')?.rotation.z||0).toFixed(3),torsoRoll:()=>+(G.actors.get('me')?.sway?.roll||0).toFixed(3)})
