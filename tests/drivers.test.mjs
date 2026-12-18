@@ -38,6 +38,6 @@ test('B1189 a dreamy driver is on the phone now and then, and road-art.js drives
   let on=0;for(let t=0;t<600;t+=.1)on+=phone(42,t);assert.ok(on/6000>.08&&on/6000<.3)
   assert.ok(Math.abs(wander(3,1))<=.35)
   const r=read('road-art.js')
-  assert.ok(r.includes('const drive=walk?null:driver(seed)')&&r.includes('speed*drive.pace,delay*drive.delay*(looking?3:1),drive)'))
-  assert.ok(r.includes('calm.pushing(time),drive.amber)')&&r.includes('honkAt=time+1.6*drive.horn'))
+  assert.ok(r.includes('const mood=walk?null:driver(seed)')&&r.includes('speed*mood.pace,delay*mood.delay*(looking?3:1),mood)'))
+  assert.ok(r.includes('calm.pushing(time),mood.amber)')&&r.includes('honkAt=time+1.6*mood.horn'))
 })

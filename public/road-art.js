@@ -207,8 +207,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
           const follower={wait:0},delay=react(seed) // B1192: how it follows the one ahead (jams-rules.js)
-          const drive=walk?null:driver(seed) // B1189: its way of driving (drivers-rules.js)
-          if(drive)car.driver=drive.kind+(drive.dreamy?'+dreamy':'')
+          const mood=walk?null:driver(seed) // B1189: its way of driving (drivers-rules.js); not `drive`, the route planner
+          if(mood)car.driver=mood.kind+(mood.dreamy?'+dreamy':'')
           const rec=walk&&t.walkers.at(-1)
           // B1198: the walkers' clock runs faster in rain and slower on winter pavements (weather-npc-rules.js shift),
           // each by its own share, the same for every player.
@@ -250,7 +250,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(!walk&&last!==null){
               dt=Math.max(0,time-last)
               const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
-              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time),drive.amber)
+              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time),mood.amber)
               // B1192: what it found ahead; stuck behind it, the car waits like it did at no gap at all. In a queue at a
               // light (or behind one that is) it neither pushes on nor goes round.
               const by=ahead.p,jammed=stuckAt(gap,car.speed)
@@ -265,13 +265,13 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               const changing=mv.sig||mv.shift
               // Round something standing: over the centre line of a two-way road only with the opposing lane clear.
               const round=!changing&&lane&&around.aim(dt,lane,yaw,aside,jammed?0:gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead)&&mayGoRound(car,lane,side,reach,by,obstacles,speed))
-              const looking=drive.dreamy&&phone(seed,time) // B1189: a dreamy driver on the phone reacts late and wanders
+              const looking=mood.dreamy&&phone(seed,time) // B1189: a dreamy driver on the phone reacts late and wanders
               const to=round??(lane&&!changing?sidestep(lane,yaw,near)+(looking&&!near.length?wander(seed,time):0):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
               neighbors.length=0
               aside+=drift
               // B1192: it keeps its gap, reacts a moment late and sets off gently (jams-rules.js follow); every fourth van
               // stops in its lane for a delivery now and then, but only from free driving, never in a queue.
-              car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,mv.boost*speed*drive.pace,delay*drive.delay*(looking?3:1),drive)
+              car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,mv.boost*speed*mood.pace,delay*mood.delay*(looking?3:1),mood)
               if(moving(mv))car.speed=Math.max(car.speed,Math.min(1,gap)) // B1191: a crawl while it pulls out
               const halt=type==='Van'&&halted(seed,time)
               car.halt=halt&&(car.halt||car.speed>4)
@@ -285,7 +285,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               held+=dt*(1-car.speed/speed)
               // B1192: not at the head of a queue at a red light; in the queue only after a long wait, then often.
               if(jammed&&!(by&&by.stop!==undefined)&&(!car.queued||car.stuckFor>IMPATIENT)){
-                if(!honkAt)honkAt=time+1.6*drive.horn
+                if(!honkAt)honkAt=time+1.6*mood.horn
                 if(time>=honkAt){
                   const d=Math.hypot(px-actor.position.x,pz-actor.position.z)
                   // B1193: stuck behind an accident it honks more often, and is heard further (accident.js).
