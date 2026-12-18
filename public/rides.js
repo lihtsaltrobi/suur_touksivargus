@@ -25,7 +25,7 @@ import {wetness,hold} from './grip-rules.js'
 import {paving} from './surface.js'
 import {grip,rumble} from './road-surface.js'
 import {now as today} from './season.js'
-import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol} from './police-play.js'
+import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol,vans} from './police-play.js'
 import {releaseMouse} from './pointer.js'
 import {workshop} from './jobs.js'
 import {cars} from './parody-names.js'
@@ -34,6 +34,7 @@ import {alight} from './busride.js'
 import {walk,doorOut} from './buswalk.js'
 import {onDismount} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
+import {body} from './car-bodies.js'
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
 const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
 const {parked,blocks,chases,reactions}=G
@@ -255,20 +256,25 @@ export function ride(dt,forward,steer,brake){
 // Footprints of the vehicles, width by length in metres, for a walker to bump into.
 export const footprint=Object.fromEntries(Object.entries(hulls).map(([type,h])=>[type,h.size])) // B1398
 // Boxes of the vehicles a walking player can bump into: parked rides, nearby
-// traffic and whatever other players are driving.
+// traffic and whatever other players are driving. B1484: each from the ground
+// it stands on up to its roof (car-bodies.js), not a fixed 1.5 m above sea level.
 export function vehicleSolids(){
   const boxes=[]
-  const add=(x,z,type,a)=>{const f=footprint[type];if(f)boxes.push(solid(x,z,f[0],f[1],1.5,a))}
+  const add=(x,y,z,type,a,high)=>{const b=body(x,y,z,type,a,high);if(b)boxes.push(b)}
   // Keep the 120 m visual and weapon list intact. Only nearby parked
   // vehicles need a walking collider, reconsidered on every step.
-  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,v.z,v.type,v.a)
-  for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.z,q.ride,q.a)
+  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,v.type,v.a)
+  for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,q.ride,q.a)
   for(const t of town.tiles.values())for(const {actor,type,stolen} of t.cars){
     if(stolen)continue
-    if(distance(actor.position)<16)add(actor.position.x,actor.position.z,type,actor.rotation.y)
+    if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,type,actor.rotation.y)
   }
-  for(const piece of town.transit.pieces())if(distance(piece)<16)add(piece.x,piece.z,'Van',piece.a)
-  for(const {box:b} of G.trailers)if(distance(b)<20)boxes.push(solid(b.x,b.z,b.w,b.d,1.5,b.a)) // B1396
+  for(const piece of town.transit.pieces())if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,3)
+  for(const {box:b,pieces:[q]} of G.trailers)if(distance(b)<20)boxes.push({...solid(b.x,b.z,b.w,b.d,(q?.y??floor(b.x,b.z))+3,b.a),base:q?.y??floor(b.x,b.z)}) // B1396
+  // B1484: the taxi coming for the player or waiting for him.
+  const taxi=cab.car
+  if(taxi&&distance(taxi.position)<16)add(taxi.position.x,taxi.position.y,taxi.position.z,'Car',taxi.rotation.y)
+  for(const {position:q,rotation:r} of vans())if(distance(q)<16)add(q.x,q.y,q.z,'Van',r.y)
   return boxes
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.

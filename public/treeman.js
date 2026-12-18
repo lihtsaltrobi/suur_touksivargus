@@ -5,6 +5,8 @@ import {inside} from './city.js'
 import {toast} from './hud.js'
 import {STATION,NAME,line,crashSite} from './treeman-rules.js'
 import {G,onFrame,onPrompt,onSetup,ask,testApi,w,town,outside,distance} from './game.js'
+import {slab,toWorld,setExtras} from './props-rules.js'
+import {hulls} from './thing-rules.js'
 
 let station=null,site=null,scene=null,asked=0,tries=0
 onSetup(()=>{
@@ -28,12 +30,15 @@ function build(){
   if(arms){arms[0].rotation.set(-1.3,0,-.3);arms[1].rotation.set(-1.3,0,.3)}
   if(forearms){forearms[0].rotation.set(-.4,0,0);forearms[1].rotation.set(-.4,0,0)}
   sign(g,NAME+' · ei tule alla',0,7.6,0,3.6,.5,'#3a1c0c','#ffd9a8',true)
+  // B1484: the wreck is solid to walk into.
+  const at=toWorld(site.x,site.z,site.a,0,3.1),{size:[cw,cl],high}=hulls.Car
+  setExtras('treeman',[slab(at.x,at.z,cw,cl,y+high,site.a+Math.PI)])
   g.man=man
   return g
 }
 onFrame(241,()=>{
-  if(w.game){if(scene){dispose(scene);scene=null}return}
-  if(!station||distance(station)>320){if(scene){dispose(scene);scene=null;site=null}tries=0;return}
+  if(w.game){if(scene){dispose(scene);scene=null;setExtras('treeman',[])}return}
+  if(!station||distance(station)>320){if(scene){dispose(scene);scene=null;site=null;setExtras('treeman',[])}tries=0;return}
   if(!site){
     // Wait for the streets around the station; look again now and then.
     if(G.elapsed<tries)return

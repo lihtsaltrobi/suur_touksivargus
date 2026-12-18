@@ -115,6 +115,13 @@ export function reportChase(){
   net.emit({police:units,van,t:net.clock()})
 }
 export const allOfficers=()=>G.officers.concat(leaving.filter(l=>l.walk).map(l=>l.o))
+// B1484: the police vans about, this player's squad van and those of other players' chases, for walkers to bump into.
+export function vans(){
+  const list=leaving.filter(l=>!l.walk).map(l=>l.o)
+  if(squadVan)list.push(squadVan.van)
+  for(const mirror of chases.values())if(mirror.van)list.push(mirror.van)
+  return list
+}
 // One hit on an officer of this client's chase. An officer takes several
 // hits; the fallen one stays on the ground for a while.
 export function hitOfficer(hit,mine,knock,power=1,part=null,from=null){

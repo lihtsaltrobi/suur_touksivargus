@@ -22,6 +22,7 @@ import {carry,dismount,ride,vehicleSolids} from './rides.js'
 import {damage} from './wounds.js'
 import {fallDamage} from './fall-rules.js'
 import {now} from './season.js'
+import {bumps,pushOut} from './car-bodies.js'
 const {keys,actors,chases,reactions}=G
 
 export const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
@@ -145,12 +146,13 @@ export function move(dt){
   const amount=stick?Math.max(.35,pad.amount):1
   const [ahead,across]=stride(forward,side)
   const tap=!ui.modal&&keys.taps.size>0
+  const cars=p.ride||w.game&&!(ahead||across||G.kick)?[]:vehicleSolids()
+  if(walking)unstick(cars)
   const count=walking?feet.ticks(dt,tap):1
   if(!count){p.climb=wasClimbing;return}
   // A 75 ms frame covers under two metres even with a wall kick.
   // Leave room for the probe and the final step onto a roof.
   const walls=count>1?nearby(G.walls,p.x,p.z,4):G.walls
-  const cars=p.ride||!(ahead||across||G.kick)?[]:vehicleSolids()
   const jump=key('Space')
   for(let i=0;i<count;i++){
     if(walking&&i===count-1)feet.before(p)
@@ -196,7 +198,7 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water){
   for(const [axis,delta] of [['x',l*cos-f*sin],['z',-l*sin-f*cos]]){
     if(!delta)continue
     p[axis]+=delta
-    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32)&&roof(b,p.x,p.z)>p.y+.32)||cars.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32))
+    const b=walls.find(b=>b.h>p.y+.32&&inside(b,p.x,p.z,.32)&&roof(b,p.x,p.z)>p.y+.32)||cars.find(b=>bumps(b,axis==='x'?p.x-delta:p.x,axis==='z'?p.z-delta:p.z,p.x,p.z,p.y))
     if(b){G.wall=b;p[axis]-=delta}
     // B936: a tree or a lamp post stops the step but is nothing to climb.
     else if(stops(G.props,inside,axis==='x'?p.x-delta:p.x,axis==='z'?p.z-delta:p.z,p.x,p.z,p.y))p[axis]-=delta
@@ -224,6 +226,19 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water){
   // Inside Toompuiestee 35 the slab above each open floor is a ceiling (B910: street level and the 3rd floor).
   const top=!w.game&&inside(solid(0,0,14,36,-1,-Math.PI/4),p.x,p.z,0)&&ceiling(p.y)
   if(top&&p.y>top.body){p.y=top.body;G.vy=Math.min(0,G.vy)}
+}
+// B1484: a walker who finds himself inside a vehicle (it drove onto him, he was put down on it) steps out of it
+// to the nearest spot that walls, props and the other vehicles leave free.
+function unstick(cars){
+  if(!cars.length)return
+  let walls
+  const free=(x,z)=>!town.water(x,z)&&!(walls||=nearby(G.walls,p.x,p.z,12)).some(b=>b.h>p.y+.32&&inside(b,x,z,.32)&&roof(b,x,z)>p.y+.32)&&
+    !G.props.some(b=>b.h>p.y+.32&&inside(b,x,z,.32))
+  const out=pushOut(p.x,p.z,p.y,cars,free)
+  if(!out)return
+  p.x=out.x;p.z=out.z
+  const y=floor(p.x,p.z,p.y)+.09
+  if(p.y<y+.6)p.y=y
 }
 export function spacePeople(){
   if(w.game)return
