@@ -7,10 +7,10 @@ import {bodies,wheels,wipers} from './vehicles-art.js'
 const glass=0x1d2a3a,chrome=0xc4ccd3,red=0xd8262e,amber=0xf2a33a
 
 bodies.Wagon=(o,color)=>{
-  form(o,color,[[.22,1.8,4.62],[.4,1.88,4.78],[.78,1.88,4.72],[.93,1.8,4.56]],-8)
+  form(o,color,[[.22,1.8,4.62],[.4,1.88,4.78],[.78,1.88,4.72],[.93,1.8,4.56]],-12)
   // The glass and the long roof run almost to the back, so the tailgate stands nearly upright.
-  form(o,glass,[[.9,1.76,3.62,.42],[1.42,1.52,3.18,.62]],-8)
-  form(o,color,[[1.4,1.54,3.2,.62],[1.48,1.44,3.06,.62]],-8)
+  form(o,glass,[[.9,1.76,3.62,.42],[1.42,1.52,3.18,.62]],-12)
+  form(o,color,[[1.4,1.54,3.2,.62],[1.48,1.44,3.06,.62]],-12)
   box(o,ink,0,.36,0,1.9,.1,4.66)
   // Square face: a low grille between wide flat lamps, the bumper with its rubbing strip.
   box(o,ink,0,.64,-2.38,.56,.18,.04);for(const y of [.6,.68])box(o,chrome,0,y,-2.4,.54,.014,.02)
@@ -31,10 +31,10 @@ bodies.Wagon=(o,color)=>{
   wheels(o,.88,1.42,.68,5);wipers(o,[.9,1.76,3.62,.42],[1.42,1.52,3.18,.62])
 }
 bodies.Saloon=(o,color)=>{
-  form(o,color,[[.17,1.74,4.36],[.34,1.84,4.5],[.66,1.84,4.44],[.84,1.74,4.24]],-8)
+  form(o,color,[[.17,1.74,4.36],[.34,1.84,4.5],[.66,1.84,4.44],[.84,1.74,4.24]],-12)
   // A low glasshouse set well back, then a short level boot.
-  form(o,glass,[[.82,1.68,2.7,.12],[1.3,1.34,1.5,.22]],-8)
-  form(o,color,[[1.28,1.36,1.56,.22],[1.36,1.24,1.36,.24]],-8)
+  form(o,glass,[[.82,1.68,2.7,.12],[1.3,1.34,1.5,.22]],-12)
+  form(o,color,[[1.28,1.36,1.56,.22],[1.36,1.24,1.36,.24]],-12)
   box(o,color,0,.88,1.86,1.62,.08,.78)
   box(o,ink,0,.3,0,1.86,.08,4.4)
   // Twin round lamps each side under one glass, a narrow grille between them.

@@ -7,52 +7,73 @@ import {wheelSpots} from './tyres.js'
 import {slab} from './props-rules.js'
 import {hulls} from './thing-rules.js'
 import {roadPitch} from './motion.js'
+import {lenses,shine} from './car-shine.js'
 const glass=0x26384a,red=0xd2262c,tail=0xff2a34
 // Stands for the car's own paint; the mesh swaps it for the colour of each car.
 const paint=0x010203,code=new T.Color(paint).toArray()
 const bodies={
-  Car(o){
-    form(o,paint,[[.22,1.82,4.28],[.4,1.95,4.49],[.74,1.96,4.42],[.9,1.82,4.17]],-8)
-    form(o,glass,[[.89,1.8,2.98,.13],[1.4,1.5,1.74,.2]],-8);form(o,paint,[[1.38,1.53,1.81,.21],[1.46,1.44,1.69,.2]],-8)
+  Car(o,n){
+    form(o,paint,[[.22,1.82,4.28],[.4,1.95,4.49],[.74,1.96,4.42],[.9,1.82,4.17]],n)
+    form(o,glass,[[.89,1.8,2.98,.13],[1.4,1.5,1.74,.2]],n);form(o,paint,[[1.38,1.53,1.81,.21],[1.46,1.44,1.69,.2]],n)
   },
-  Estate(o){
-    form(o,paint,[[.24,1.79,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],-8)
-    form(o,glass,[[.9,1.77,3.45,.44],[1.4,1.5,2.75,.6]],-8);form(o,paint,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],-8)
+  Estate(o,n){
+    form(o,paint,[[.24,1.79,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],n)
+    form(o,glass,[[.9,1.77,3.45,.44],[1.4,1.5,2.75,.6]],n);form(o,paint,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],n)
   },
-  SUV(o){
-    form(o,paint,[[.4,1.88,4.4],[.56,2,4.55],[1.02,2,4.5],[1.16,1.9,4.3]],-8)
-    form(o,glass,[[1.14,1.86,3.3,.42],[1.74,1.64,2.75,.5]],-8);form(o,paint,[[1.7,1.68,2.85,.5],[1.82,1.56,2.65,.5]],-8)
+  SUV(o,n){
+    form(o,paint,[[.4,1.88,4.4],[.56,2,4.55],[1.02,2,4.5],[1.16,1.9,4.3]],n)
+    form(o,glass,[[1.14,1.86,3.3,.42],[1.74,1.64,2.75,.5]],n);form(o,paint,[[1.7,1.68,2.85,.5],[1.82,1.56,2.65,.5]],n)
     cyl(o,ink,0,1.02,2.34,.72,.2,.72).rotation.x=1.57
   },
-  Sport(o){
-    form(o,paint,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],-8)
-    form(o,glass,[[.74,1.76,2.77,.27],[1.22,1.31,1.25,.36]],-8);form(o,paint,[[1.19,1.36,1.36,.35],[1.27,1.2,1.13,.37]],-8)
+  Sport(o,n){
+    form(o,paint,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],n)
+    form(o,glass,[[.74,1.76,2.77,.27],[1.22,1.31,1.25,.36]],n);form(o,paint,[[1.19,1.36,1.36,.35],[1.27,1.2,1.13,.37]],n)
     box(o,ink,0,1.036,1.98,1.89,.06,.33);for(const d of [-1,1])box(o,ink,d*.68,.87,1.98,.062,.36,.19)
   },
-  Coupe(o){
-    form(o,paint,[[.15,1.7,4.2],[.3,1.86,4.46],[.52,1.9,4.44],[.68,1.82,4.2],[.82,1.6,2.85,.48]],-8)
-    form(o,glass,[[.8,1.6,2.35,.33],[1.03,1.43,1.72,.22],[1.22,1.2,1.12,.16]],-8);form(o,paint,[[1.19,1.23,1.16,.17],[1.285,1.02,.74,.15]],-8)
-    form(o,paint,[[.7,1.56,1.5,1.42],[1.04,1.24,.7,.92],[1.2,1.1,.3,.62]],-8)
+  Coupe(o,n){
+    form(o,paint,[[.15,1.7,4.2],[.3,1.86,4.46],[.52,1.9,4.44],[.68,1.82,4.2],[.82,1.6,2.85,.48]],n)
+    form(o,glass,[[.8,1.6,2.35,.33],[1.03,1.43,1.72,.22],[1.22,1.2,1.12,.16]],n);form(o,paint,[[1.19,1.23,1.16,.17],[1.285,1.02,.74,.15]],n)
+    form(o,paint,[[.7,1.56,1.5,1.42],[1.04,1.24,.7,.92],[1.2,1.1,.3,.62]],n)
     box(o,glass,0,1.07,1.15,.98,.025,.82).rotation.x=.42
     box(o,tail,0,.69,2.2,1.6,.07,.05)
   },
-  Crossover(o){
-    form(o,paint,[[.36,1.84,4.5],[.52,1.98,4.76],[.86,2,4.72],[1.02,1.9,4.5]],-8)
-    form(o,glass,[[1,1.84,3.4,.42],[1.36,1.66,2.75,.38],[1.6,1.46,2,.24]],-8);form(o,paint,[[1.57,1.5,2.1,.26],[1.69,1.34,1.7,.22]],-8)
+  Crossover(o,n){
+    form(o,paint,[[.36,1.84,4.5],[.52,1.98,4.76],[.86,2,4.72],[1.02,1.9,4.5]],n)
+    form(o,glass,[[1,1.84,3.4,.42],[1.36,1.66,2.75,.38],[1.6,1.46,2,.24]],n);form(o,paint,[[1.57,1.5,2.1,.26],[1.69,1.34,1.7,.22]],n)
     box(o,tail,0,.985,2.32,1.68,.07,.05)
   }
 }
 const round={Coupe:[.68,.635,-2.17,.31],Crossover:[.72,.9,-2.38,.33]},square={Car:[.611,.69,2.21,.49,.14],Estate:[.64,.64,2.33,.42,.18],SUV:[.74,.88,2.26,.36,.24],Sport:[.667,.54,2.19,.39,.1]}
+// B1537: flat pieces for the baked shape (only their colour is read): a pane and a hexagon in four triangles, facing +z.
+const sheet=new T.PlaneGeometry(),rim=0xc3ced8,colours=new Map()
+const disc=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:6},(_,i)=>[.5*Math.cos(i*Math.PI/3),.5*Math.sin(i*Math.PI/3),0]).flat(),3)).setIndex([0,1,2,0,2,3,0,3,4,0,4,5])
+function flat(o,color,geo,x,y,z,w,h,ax,ay){
+  if(!colours.has(color))colours.set(color,new T.MeshBasicMaterial({color}))
+  const m=new T.Mesh(geo,colours.get(color));m.position.set(x,y,z);m.scale.set(w,h,1);m.rotation.set(ax,ay,0);o.add(m)
+}
 function shape(type,far){
   const o=group(new T.Group()),[track,front,rear,size]=wheelSpots[type]
-  bodies[type](o)
-  // From afar the dark under the car is enough.
-  if(far)for(const z of [front,rear])box(o,ink,0,size*.36,z,track*2+.22,size*.72,size*.9)
-  else for(const d of [-1,1]){
+  // B1537: near by the body is round at the corners (prims-art.js form), from afar a box with cut ones will do.
+  bodies[type](o,far?-8:-12)
+  if(far){
+    // From afar one six-sided tyre through each axle with a flat rim on both ends (B1537: no longer a dark box), and
+    // the lamps as flat panes, so they light up at night too.
     for(const z of [front,rear]){
-      // An eight-sided wheel lying on its side: the tyre and the rim a little outside it.
+      const axle=group(o,0,size/2,z);axle.rotation.z=1.57
+      form(axle,ink,[[-track-.13,size,size],[track+.13,size,size]],6)
+      for(const d of [-1,1])flat(axle,rim,disc,0,d*(track+.135),0,size*.62,size*.62,-d*1.57,0)
+    }
+    for(const d of [-1,1]){
+      const [x,y,z,w,h]=square[type]||(([x,y,z,s])=>[x,y,-z,s*1.1,s*.9])(round[type])
+      flat(o,white,sheet,d*x,y,-z-.04,w,h,0,Math.PI)
+      if(square[type])flat(o,red,sheet,d*(x+.08),y+.08,z+.06,w*.7,h*1.2,0,0)
+    }
+  }else for(const d of [-1,1]){
+    for(const z of [front,rear]){
+      // An eight-sided wheel lying on its side: the tyre and the rim a little outside it, a dark hub in the rim.
       const hub=group(o,d*track,size/2,z);hub.rotation.z=1.57
-      form(hub,ink,[[-.13,size,size],[.13,size,size]],8);form(hub,0xc3ced8,[[-.14,size*.6,size*.6],[.14,size*.6,size*.6]],8)
+      form(hub,ink,[[-.13,size,size],[.13,size,size]],8);form(hub,rim,[[-.14,size*.6,size*.6],[.14,size*.6,size*.6]],8)
+      flat(hub,0x444253,disc,0,-d*.145,0,size*.26,size*.26,d*1.57,0)
     }
     if(round[type]){
       const [x,y,z,s]=round[type],eye=group(o,d*x,y,z);eye.rotation.x=.45-1.57
@@ -62,15 +83,15 @@ function shape(type,far){
       box(o,white,d*x,y,-z,w,h,.07);box(o,red,d*(x+.08),y+.08,z+.02,w*.7,h*1.2,.07)
     }
   }
+  // B1537: windows and lamps (car-shine.js); the paint is found by its stand-in colour below.
+  lenses(o)
   const geo=bakedGeometry([o]),c=geo.attributes.color
   for(let i=0;i<c.count;i++)if(c.getX(i)===Math.fround(code[0])&&c.getY(i)===Math.fround(code[1]))c.setX(i,-1)
   return geo
 }
-const shapes=new Map(),look=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8})
-look.onBeforeCompile=s=>{
-  s.vertexShader=s.vertexShader.replace('#include <color_vertex>','vColor=color.r<0.?instanceColor:color;')
-}
-look.customProgramCacheKey=()=>'b1459'
+// The paint (red below 0) takes each car's own colour; the other parts carry their kind (car-shine.js).
+const shapes=new Map(),look=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8}),
+  'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537')
 export const styles=Object.keys(bodies)
 const at=new T.Matrix4(),place=new T.Vector3(),turn=new T.Quaternion(),lean=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(),c=new T.Color()
 const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,0)),size.setScalar(on?1:0))

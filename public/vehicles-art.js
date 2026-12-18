@@ -1,10 +1,14 @@
 // B988: vehicles and rides (cars, the van, the motorbike, the scooter, skis and board), their wheels, wear and flat
 // tyres, the crate and the office Octavia.
 import {wheelSpots} from './tyres.js'
-import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,models,shells} from './prims-art.js'
+import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,models,shells,painted} from './prims-art.js'
+import {spots} from './lamp-rules.js'
+import {lenses,shine,darkLamps} from './car-shine.js'
 // Every paint keeps its own baked model for good, and other players choose the
 // paint. Past the limit new paints get the default one, so memory stays bounded.
 const paintLimit=96,usedPaints=new Set()
+// B1537: a wreck's lamps stay dark at night (car-shine.js).
+const wrecked=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1537-wreck',darkLamps)
 export const defaultPaint=0x3458ee
 export function limitPaint(type,color){
   const key=type+color
@@ -15,7 +19,7 @@ export function limitPaint(type,color){
 }
 // body: another coachwork on the same wheels, by its name in bodies (the patrol cars, B1038).
 export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type){
-  const o=model(g,body,limitPaint(type,color))
+  const o=model(g,body,limitPaint(type,color),type)
   if(tyres)flats(o,type,tyres)
   // B920: wear is smooth (0..3, 3 a wreck); the body shows the nearest whole dent count.
   const dents=Math.min(3,Math.round(wear))
@@ -27,7 +31,7 @@ export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type){
       orb(crushed,0x534b55,i*.11-.26,1.1+i*.36,-.09,.45+i*.14,.55,.55)
     }
     if(dents>=2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
-    if(wear===3){o.scale.y=.68;o.rotation.z=.103}
+    if(wear===3){o.scale.y=.68;o.rotation.z=.103;o.traverse(m=>{if(m.material===painted)m.material=wrecked})}
   }
   // B929: shot rays look these up to spark on the bodywork.
   if(wheelSpots[type]){o.userData.shell=type;shells.add(o)}
@@ -110,9 +114,9 @@ export const bodies={
   // A low mid-engined wedge with a rear wing.
   Sport(o,color){
     const stripe=color===white?ink:white
-    form(o,color,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],-8)
-    form(o,0x214065,[[.72,1.76,2.77,.27],[1.22,1.31,1.25,.36]],-8)
-    form(o,color,[[1.19,1.36,1.36,.35],[1.27,1.2,1.13,.37]],-8)
+    form(o,color,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],-12)
+    form(o,0x214065,[[.72,1.76,2.77,.27],[1.22,1.31,1.25,.36]],-12)
+    form(o,color,[[1.19,1.36,1.36,.35],[1.27,1.2,1.13,.37]],-12)
     box(o,ink,0,.165,-2.2,1.86,.07,.21)
     box(o,ink,0,.342,-2.242,.91,.204,.071)
     box(o,ink,0,.3,2.22,1.62,.2,.12)
@@ -138,9 +142,9 @@ export const bodies={
   },
   // Tall and upright on big wheels, with roof rails and a spare wheel.
   SUV(o,color){
-    form(o,color,[[.4,1.88,4.4],[.56,2,4.55],[1.02,2,4.5],[1.16,1.9,4.3]],-8)
-    form(o,glass,[[1.12,1.86,3.3,.42],[1.74,1.64,2.75,.5]],-8)
-    form(o,color,[[1.7,1.68,2.85,.5],[1.82,1.56,2.65,.5]],-8)
+    form(o,color,[[.4,1.88,4.4],[.56,2,4.55],[1.02,2,4.5],[1.16,1.9,4.3]],-12)
+    form(o,glass,[[1.12,1.86,3.3,.42],[1.74,1.64,2.75,.5]],-12)
+    form(o,color,[[1.7,1.68,2.85,.5],[1.82,1.56,2.65,.5]],-12)
     box(o,ink,0,.47,0,2.02,.16,4.3)
     box(o,ink,0,.86,-2.26,.95,.26,.06)
     for(let i=-3;i<=3;i++)box(o,0xb3c3cf,i*.13,.86,-2.298,.045,.21,.024)
@@ -167,9 +171,9 @@ export const bodies={
   },
   // A long, plain estate with the roof carried to the tailgate.
   Estate(o,color){
-    form(o,color,[[.22,1.78,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],-8)
-    form(o,glass,[[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6]],-8)
-    form(o,color,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],-8)
+    form(o,color,[[.22,1.78,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],-12)
+    form(o,glass,[[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6]],-12)
+    form(o,color,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],-12)
     box(o,ink,0,.6,-2.33,.8,.18,.05);box(o,ink,0,.36,0,1.93,.09,4.6)
     for(const y of [.56,.626])box(o,0xc0ccd6,0,y,-2.363,.766,.023,.025)
     box(o,white,0,.403,-2.368,.492,.124,.032)
@@ -193,7 +197,12 @@ export const bodies={
     wheels(o,.88,1.42,.68,4);wipers(o,[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6])
   }
 }
-function model(g,type,color){
+// B1537: before a model is baked its glass, lamps and paint are sorted out, if the vehicle has lamps (lamp-rules.js).
+function baked(o,key,kind,paint){
+  if(!models.has(key)){const lit=spots[kind];if(lit&&!lit.dark)lenses(o,paint,!lit.front[0])}
+  return bake(o,key)
+}
+function model(g,type,color,kind=type){
   const o=group(g)
   if(type==='Bolt'){
     box(o,ink,0,.15,0,.23,.09,1.27);box(o,mint,0,.205,0,.24,.055,.96)
@@ -268,7 +277,7 @@ function model(g,type,color){
     box(o,ink,0,1.117,-.56,.908,.067,.068)
     cyl(o,white,0,1.012,-.713,.315,.21,.315).rotation.x=1.57
     box(o,0xff283a,0,.831,.84,.285,.085,.062)
-    return bake(o,'Moto')
+    return baked(o,'Moto',kind)
   }else if(type==='Van'){
     if(models.has('Van'))return bake(o,'Van')
     const gold=0xffac20
@@ -299,19 +308,19 @@ function model(g,type,color){
       for(let i=0;i<3;i++)box(o,gold,d*1.02,1.57+i*.12,1.44,.022,.054,.91-i*.16)
     }
     wheels(o,.958,1.52,.76,3);wipers(o,[1.05,1.97,1.77,-1.32],[1.903,1.853,1.155,-1.043])
-    return bake(o,'Van')
+    return baked(o,'Van',kind)
   }else if(bodies[type]){
     const key=type+color
     if(!models.has(key))bodies[type](o,color)
-    return bake(o,key)
+    return baked(o,key,kind,color)
   }else{
     const key='car'+color
     if(models.has(key))return bake(o,key)
     const glass=0x23476c,silver=0xdce9f6
     // Chamfered bodywork, sloping windscreen and rear quarter lights.
-    form(o,color,[[.207,1.81,4.27],[.381,1.951,4.49],[.739,1.958,4.42],[.899,1.817,4.17]],-8)
-    form(o,glass,[[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201]],-8)
-    form(o,color,[[1.383,1.533,1.811,.214],[1.464,1.436,1.686,.206]],-8)
+    form(o,color,[[.207,1.81,4.27],[.381,1.951,4.49],[.739,1.958,4.42],[.899,1.817,4.17]],-12)
+    form(o,glass,[[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201]],-12)
+    form(o,color,[[1.383,1.533,1.811,.214],[1.464,1.436,1.686,.206]],-12)
     wheels(o,.921,1.35,.733,3);wipers(o,[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201])
     for(const d of [-1,1]){
       box(o,ink,d*.964,.31,0,.065,.114,2.34)
@@ -342,7 +351,7 @@ function model(g,type,color){
     box(o,white,0,.579,2.236,.483,.121,.023)
     box(o,0x166ce6,-.21,.579,2.252,.057,.12,.021)
     for(let i=-3;i<=3;i++)box(o,ink,i*.047+.025,.574,2.251,.027,.059,.009)
-    return bake(o,key)
+    return baked(o,key,kind,color)
   }
   batch(o);return o
 }

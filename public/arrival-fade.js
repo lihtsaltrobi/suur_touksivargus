@@ -7,8 +7,10 @@ export function arrivalFade(range,margin){
   const observer=new T.Vector3(0,0,range-margin),variants=new WeakMap()
   function variant(source){
     if(variants.has(source))return variants.get(source)
-    const material=source.clone()
-    material.onBeforeCompile=s=>{
+    // B1537: on top of what the source does to its shaders (the car glass and lamps, car-shine.js), which clone() drops.
+    const material=source.clone(),before=source.onBeforeCompile,key=source.customProgramCacheKey()
+    material.onBeforeCompile=(s,renderer)=>{
+      before.call(source,s,renderer)
       s.uniforms.uArrival={value:observer}
       s.vertexShader='uniform vec3 uArrival; varying float vCoverage;\n'+s.vertexShader.replace('#include <begin_vertex>',`
         #include <begin_vertex>
@@ -20,7 +22,7 @@ export function arrivalFade(range,margin){
           if(noise>=vCoverage)discard;
         }`)
     }
-    material.customProgramCacheKey=()=>'b1347'
+    material.customProgramCacheKey=()=>'b1347'+key
     variants.set(source,material)
     return material
   }

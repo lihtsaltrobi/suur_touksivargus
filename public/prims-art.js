@@ -3,6 +3,7 @@
 import * as T from './vendor/three.module.min.js'
 import {releaseMaterial} from './material-release.js'
 import {speak} from './voice-rules.js'
+import {shine} from './car-shine.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -94,16 +95,17 @@ export const colors=[yellow,0xff5469,0x13d09e,0x4988ff]
 // Each ring gives height, width, depth and optional forward offset in metres.
 // Cache the silhouettes. Animated joints keep their own transforms.
 // B1507: side -1 or 1 gives only that half (x<0 or x>0), closed by a flat wall at x=0, from n points per ring.
+// A negative n is a car's section: eight points make a box with cut corners; B1537: more make it round at the corners.
 const shapes=new Map()
 export function form(parent,color,rings,n=8,side=0){
-  const car=n<0,key=JSON.stringify([rings,n,side]);n=Math.abs(n)
+  const car=n<0,round=n<-8,key=JSON.stringify([rings,n,side]);n=Math.abs(n)
   if(!shapes.has(key)){
     const vertices=[],faces=[]
     for(const [y,w,d,z=0] of rings){
       const base=vertices.length/3
       for(let i=0;i<n;i++){
         const a=side?(side<0?Math.PI:0)+i*Math.PI/(n-1):(i+.5)*Math.PI*2/n
-        const corner=t=>car?Math.sign(t)*(Math.abs(t)>.7?1:.87):t
+        const corner=t=>round?Math.sign(t)*Math.abs(t)**.45:car?Math.sign(t)*(Math.abs(t)>.7?1:.87):t
         vertices.push(w*.5*corner(Math.sin(a)),y,z+d*.5*corner(Math.cos(a)))
         const j=base+i,k=base+(i+1)%n
         if(base)faces.push(j-n,k-n,j,k-n,k,j)
@@ -118,7 +120,8 @@ export function form(parent,color,rings,n=8,side=0){
   return part(parent,shapes.get(key),color,0,0,0,1,1,1)
 }
 // Merge rigid parts and reuse their geometry across the city.
-export const models=new Map(),painted=new T.MeshStandardMaterial({vertexColors:true,flatShading:true})
+// B1537: a part marked by car-shine.js lenses() keeps its kind in the red of its colour, which painted reads back.
+export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
 export function bakedGeometry(parts){
   const coords=[],colors=[],v=new T.Vector3(),pieces=[],ends=[]
   for(const o of parts){
@@ -128,12 +131,13 @@ export function bakedGeometry(parts){
       if(!m.isMesh)return
       const {index,attributes:{position}}=m.geometry,mat=inv.clone().multiply(m.matrixWorld)
       // B1381: a group with userData.part may move on its own close by (parts.js), so remember its vertices.
-      const held=m.parent.userData.part,count=(index||position).count
+      const held=m.parent.userData.part,count=(index||position).count,kind=m.userData.shine||0
       if(held&&pieces.at(-1)?.group===m.parent)pieces.at(-1).count+=count
       else if(held)pieces.push({...held,group:m.parent,matrix:inv.clone().multiply(m.parent.matrixWorld),from:coords.length/3,count})
       for(let i=0;i<(index||position).count;i++){
         v.fromBufferAttribute(position,index?index.getX(i):i).applyMatrix4(mat)
         coords.push(v.x,v.y,v.z);m.material.color.toArray(colors,colors.length)
+        if(kind)colors[colors.length-3]+=2*kind
       }
     })
     ends.push(coords.length/3)

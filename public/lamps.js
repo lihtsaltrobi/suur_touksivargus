@@ -3,6 +3,7 @@
 // calls; only the player's own vehicle has a real light, and not on phones or slow devices. Rules: lamp-rules.js.
 import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
+import {setLight} from './car-shine.js'
 import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace} from './lamp-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
@@ -77,6 +78,8 @@ onFrame(505,dt=>{
   mean=pace(mean,dt)
   if(beam&&mean>sluggish&&!document.hidden){beam.removeFromParent();beam.target.removeFromParent();beam.dispose();beam=null}
   count=puddles=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
+  // B1537: the lamps of every car, the standing ones too, glow on their own bodies from dusk on.
+  setLight(night,1-night)
   if(beam)beam.intensity=0
   if(!w.game&&p.room==='city'){
     const list=[]

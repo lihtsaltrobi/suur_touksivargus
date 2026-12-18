@@ -18,12 +18,15 @@ function mix(id){
 // Body style and paint of a traffic car, picked from its id. B1459: of 32 cars downtown 6 are the Põrsas coupé, 4 its
 // tall sister and 3 the wedge; in the towns 3, 2 and 1; in the country one each. The rest is the ordinary mix.
 const styles=['Sport','Coupe','Crossover','SUV','Estate']
+// B1537: the plain car and the family ones in the colours of a real street: white, silver, dark grey and black most,
+// then saturated blue, red, green and now and then yellow, no longer pastel.
 export const paints={ // B1287: car-parks-rules.js picks among these too
+  Car:[0xf1f1ec,0xc3c9cf,0x3a3f47,0x16181c,0x1f5fd6,0xd42a2a,0x2f9e5b,0xf2c12e,0x8c9399,0x1d3a6e,0xe8e6df,0x4a4f57],
   Sport:[0xe01f26,0xffc800,0xf26a1b,0x1d1f24],
   Coupe:[0xd3d8dc,0xd61f26,0x16181c,0xf4c20d,0x1f4fa8,0xf1f1ec,0x7fb2d4,0x2d6a4c],
-  Crossover:[0x16181c,0xf1f1ec,0x5a6168,0x3c2a24,0x23406b],
-  SUV:[0x2f4a3c,0x3a3f47,0xd9dde0,0x6b2230],
-  Estate:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468]
+  Crossover:[0x16181c,0xf1f1ec,0x5a6168,0x3c2a24,0x23406b,0xb3262b,0xc3c9cf],
+  SUV:[0x2f4a3c,0x3a3f47,0xd9dde0,0x6b2230,0x16181c,0xf1f1ec,0x2a5db0,0x8c9399],
+  Estate:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468,0xc3c9cf,0x1f5fd6,0xb3262b,0xf1f1ec,0x3a3f47]
 }
 export function bodywork(id){
   let h=7

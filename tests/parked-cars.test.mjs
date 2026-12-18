@@ -27,9 +27,10 @@ test('a standing car has the outline of the one that drives, in far fewer triang
     const a=mesh.geometry.boundingBox,b=new T.Box3().setFromObject(full),count=o=>{let n=0;o.traverse(m=>{if(m.isMesh)n+=m.geometry.attributes.position.count/3});return n}
     // Mirrors, roof rails and the like are left out.
     for(const k of ['x','y','z'])assert.ok(Math.abs(a.max[k]-b.max[k])<.26&&Math.abs(a.min[k]-b.min[k])<.26,type+' '+k+' '+[a.min[k],b.min[k],a.max[k],b.max[k]])
-    assert.ok(count(mesh)<560&&count(mesh)*2.5<count(full),type+' '+count(mesh))
-    // From afar, when hundreds are in sight, half of that will do.
-    assert.ok(count(q.mesh)<250,type+' '+count(q.mesh))
+    // B1537: round corners and hub caps near by, six-sided wheels with rims and flat lamps from afar.
+    assert.ok(count(mesh)<700&&count(mesh)*2.5<count(full),type+' '+count(mesh))
+    // From afar, when hundreds are in sight, under half of that will do.
+    assert.ok(count(q.mesh)<300,type+' '+count(q.mesh))
     dispose(g)
   }
 })
