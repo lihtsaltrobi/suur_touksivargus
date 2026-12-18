@@ -101,7 +101,7 @@ test('the Endla rail bridge reaches the tiles around it and nothing else',async(
   const tiles=gradeTiles(file.fixes.filter(f=>f.id==='endla-rail-bridge'))
   assert.deepEqual([...tiles.keys()].sort(),['-1,4','-2,3','-2,4'])
   const t=await data('tile',-2,4)
-  assert.equal(t.grades.filter(g=>!g.smooth).length,3,'B1505: smoothed road profiles (road-smooth.mjs) aside')
+  assert.equal(t.grades.length,3)
   assert.equal((await data('tile',0,0)).grades,undefined)
 })
 

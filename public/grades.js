@@ -38,7 +38,7 @@ export function nearest(line,x,z){
 }
 
 // The line's height at the closest point, eased into the ground model over its ends.
-export function level(g,x,z,base,reach){
+function level(g,x,z,base,reach){
   const p=nearest(g.line,x,z)
   if(!p||p.d>reach)return null
   // blend [start, end]: B1421, a deck line that meets another deck does not ease down at that end.
@@ -54,8 +54,7 @@ export function surface(grades,kind,x,z,base,ground=base){
   for(const g of grades){
     if(g.kind!==kind||g.walk)continue
     if(kind==='rail'){const p=level(g,x,z,base,g.half);if(p&&(y===null||p.h>y))y=p.h;continue}
-    // B1505: a smoothed road profile (server/road-smooth.mjs) eases into the ground as the game has it, ramps included.
-    const p=level(g,x,z,g.smooth?ground:base,g.half+edge(g))
+    const p=level(g,x,z,base,g.half+edge(g))
     if(!p)continue
     const w=Math.min(1,(g.half+edge(g)-p.d)/edge(g))
     sum+=w*p.h;weight+=w
@@ -77,9 +76,8 @@ export function shape(grades,x,z,base){
     y=Math.max(y,h)
     if(g.kind==='ground')bank=Math.max(bank,h)
   }
-  const raised=y
   for(const g of grades)if(g.kind==='road'){
-    const p=level(g,x,z,g.smooth?raised:base,g.half+edge(g)+fall)
+    const p=level(g,x,z,base,g.half+edge(g)+fall)
     if(p)y=Math.min(y,Math.max(p.h-sink*p.w+Math.max(0,p.d-g.half-edge(g))*slope,p.d>g.half+edge(g)?bank:-Infinity))
   }
   return y
