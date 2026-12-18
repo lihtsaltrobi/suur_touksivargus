@@ -37,6 +37,7 @@ export const bindings=[
   {keys:digits(1,9),group:S,where:'peatuste nimekirjas',text:'Vali peatus numbriga.'},
   {keys:['KeyG','KeyW','KeyA','KeyS','KeyD','KeyE'],group:S,where:'bussis',text:'G tõuseb püsti ja istub, püsti WASD kõnnib bussis ringi, E vabal istmel istub.'},
   {keys:['KeyC'],group:S,where:'Kaugliinibussis',text:'Aknakoht või vaade väljast.'},
+  {keys:['KeyE','KeyG'],group:S,where:'traktoris',text:'Lapitalus tagurda haakeseade haagise või kultivaatori tiisli juurde, E haagib külge ja G lahti. Kultivaator kaevab sinu peenrad üles, E heinapalli juures laadib selle varudesse.'}, // B1563
   {keys:['KeyC','KeyG','KeyE'],group:S,where:'rongis',text:'C või G tõuseb aknakohalt püsti ja istub vabale kohale, E avatud uksel väljub. T sihtjaam, K kiirkeri.'},
   {keys:['KeyE','KeyX'],group:S,where:'tellitud taksos',text:'Välju enne kohale jõudmist, makstes läbitud maa eest.'},
   {keys:['KeyW','KeyS','KeyA','KeyD','KeyE'],group:S,where:'paadis',text:'W ja S gaas, A ja D tüür, E astub kai või ranna ääres maha.'},

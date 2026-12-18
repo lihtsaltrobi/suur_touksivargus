@@ -4,6 +4,7 @@ import {weapons,drone,grenade as bomb} from '../public/weapons.js'
 import {validTable} from '../public/plugins/poker/rules.js'
 import {validCraft} from '../public/heli-rules.js'
 import {validDeck} from '../public/ferry-rules.js'
+import {validTow} from '../public/farm-machines-rules.js'
 import {validRep} from '../public/stats-rules.js'
 export {validRep}
 import {validWealth,ranking} from '../public/bank-rules.js'
@@ -78,7 +79,8 @@ export function validState(room,v){
   if(room==='city')return Object.entries(v).every(([key,o])=>point(o)&&(
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key==='jar:ootesaal'?Number.isSafeInteger(o.sum)&&o.sum>0&&o.sum<1e7: // B1080: the accordion player's hat
-    key==='heli'||key==='heli2'||key==='plane'||key==='plane2'?validCraft(o): // B933, B1395, B1572: the parked helicopters and planes and their pilots
+    key==='heli'||key==='heli2'||key==='plane'||key==='plane2'?validCraft(o):
+    key.startsWith('tow:')?validTow(key,o): // B1563: Lapitalu's trailer and cultivator where they were left // B933, B1395, B1572: the parked helicopters and planes and their pilots
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&typeof o.type==='string'&&Object.hasOwn(vehicles,o.type)&&
       (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.mupo===undefined||o.mupo===true)&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&
       (o.charge===undefined||Number.isFinite(o.charge)&&o.charge>=0&&o.charge<=1)&&(o.parked===undefined||Number.isFinite(o.parked))&&(o.deck===undefined||validDeck(o.deck))&&Number.isFinite(o.a))) // B1512: on a ferry's deck // B1028: scooter battery

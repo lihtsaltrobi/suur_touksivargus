@@ -165,6 +165,11 @@ function receive(m){
     if(mine>=0&&had>=0&&herd.length>had)toast(kinds[herd.at(-1).k].name+' on sinu · sööda künas põllulapi all')
     had=mine>=0?herd.length:-1
   }
+  // B1563: hay loaded from the meadow (farm-machines.js) or fed to the animals.
+  if(Number.isInteger(m.hay)){
+    const v=varud();v.have.hein=Math.max(0,Math.min(most,(v.have.hein||0)+m.hay));if(!v.have.hein)delete v.have.hein;saveVarud()
+    if(m.hay<0)toast('Loomad said heina · varudes '+(v.have.hein||0)+' palli')
+  }
   if(!Array.isArray(m.goods))return
   lastGoods=m.goods
   for(const g of m.goods){
@@ -185,7 +190,7 @@ function shop(){
 function step(){
   const herd=herdOf(farm.mine),t=farm.now(),s=next(herd,t)
   if(s==='collect')farm.send({collect:true})
-  else if(s==='feed')farm.send({feed:true})
+  else if(s==='feed')farm.send(varud().have.hein>0?{feed:true,hay:true}:{feed:true}) // B1563: a bale of hay when there is one
   else if(s==='home')farm.send({home:true})
   else if(s==='none')toast('Loomaturg on põldude lääneservas')
   else toast(label(herd,t))
@@ -211,7 +216,7 @@ onPrompt(259.6,()=>{
   const herd=herdOf(i),t=farm.now()
   if(i!==farm.mine)return ask('E',(farm.setName(i)||'Vaba lapp')+' · '+herdText(herd),()=>{})
   const n=next(herd,t),hungryN=herd.filter(a=>hungry(a,t)).length
-  return ask('E',label(herd,t)+' · '+herdText(herd)+(n!=='feed'&&hungryN?' · '+hungryN+' ootab sööta':''),step)
+  return ask('E',label(herd,t)+(n==='feed'&&varud().have.hein>0?' heinaga':'')+' · '+herdText(herd)+(n!=='feed'&&hungryN?' · '+hungryN+' ootab sööta':''),step)
 })
 farm.hear.push(receive)
 

@@ -34,7 +34,8 @@ export const profiles={
   Rig:{wave:'sawtooth',twin:.5,idle:25,top:76,gears:6,cutoff:360,quiet:.12,loud:.25},
   Timber:{wave:'sawtooth',twin:.5,idle:25,top:80,gears:6,cutoff:370,quiet:.12,loud:.25},
   Dozer:{wave:'square',twin:.5,idle:27,top:58,gears:2,cutoff:340,quiet:.13,loud:.24},
-  Tank:{wave:'sawtooth',twin:.5,idle:22,top:60,gears:4,cutoff:300,quiet:.15,loud:.27} // B1572
+  Tank:{wave:'sawtooth',twin:.5,idle:22,top:60,gears:4,cutoff:300,quiet:.15,loud:.27}, // B1572
+  Tractor:{wave:'square',twin:.5,idle:24,top:52,gears:4,cutoff:320,quiet:.13,loud:.24} // B1563: a slow diesel
 }
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 const share=(type,speed)=>clamp(Math.abs(speed||0)/vehicles[type].speed,0,1)

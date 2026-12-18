@@ -20,6 +20,7 @@ import {validFood} from '../../public/bite-rules.js'
 import {validHeli} from '../../public/heli-rules.js'
 import {validBoat} from '../../public/boat-rules.js'
 import {validGlide} from '../../public/glider-rules.js'
+import {towOf} from '../../public/farm-machines-rules.js'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
 const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
@@ -67,6 +68,7 @@ export const presence={
       seat:ride?undefined:seatOf(m.pos)||undefined,
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
       hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
+      tow:towOf(ride,m.pos.tow), // B1563: the implement a tractor pulls, drawn behind it for everyone
       drone:p.chill?undefined:droneOf(m.pos),
       // B933: a helicopter pilot's rotor and tilt, only on foot in the city.
       heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,

@@ -4,9 +4,14 @@
 // B1562: the set's animals (public/farm-animals-rules.js) live in the same row. A purchase is paid from the purse
 // (money.adjust, the server's own debit) before the animal is added; feeding, collecting and driving in act on the
 // whole herd of the asker's set.
+// B1563: the farm machines (public/farm-machines-rules.js). {cultivate:[k…]} digs up every listed field bed of the
+// asker's set that is still grass, in one step (the cultivator behind the tractor); {bale:j} loads a hay bale from the
+// meadow (anyone with a tractor, no set needed); the bales taken are kept in memory for the game day only. {feed,
+// hay:true} feeds the herd with a bale of hay from the asker's stores, which the answer tells the client to take.
 import {DatabaseSync} from 'node:sqlite'
-import {sets,freshSet,reviveSet,claim,release,setOf,till,sow,water,harvest,free,minute} from '../public/farm-rules.js'
+import {sets,fieldBeds,freshSet,reviveSet,claim,release,setOf,till,sow,water,harvest,free,minute} from '../public/farm-rules.js'
 import {kinds,buy,count,feed,collect,driveIn} from '../public/farm-animals-rules.js'
+import {balesOf,take,hay} from '../public/farm-machines-rules.js'
 
 export function farmStore(path=':memory:',money=null){
   const db=new DatabaseSync(path)
@@ -19,19 +24,26 @@ export function farmStore(path=':memory:',money=null){
     if(!Number.isInteger(r.slot)||r.slot<0||r.slot>=sets)continue
     try{list[r.slot]=reviveSet(JSON.parse(r.data))}catch{}
   }
-  let skew=0
+  let skew=0,bales=null
   const save=(i,now)=>put.run(i,JSON.stringify(list[i]),now)
   const clock=now=>now+skew
   // What everyone sees: per set the holder's name (no identity) and the beds; mine: the asker's set or -1.
   function view(who,now){
     const t=clock(now)
-    return {at:t,mine:setOf(list,who,t),sets:list.map(s=>free(s,t)?{name:'',beds:Array(s.beds.length).fill(null),animals:[]}:{name:s.name||'Talunik',beds:s.beds,animals:s.animals})}
+    bales=balesOf(bales,t)
+    return {at:t,mine:setOf(list,who,t),bales:[...bales.taken],sets:list.map(s=>free(s,t)?{name:'',beds:Array(s.beds.length).fill(null),animals:[]}:{name:s.name||'Talunik',beds:s.beds,animals:s.animals})}
   }
   // One step by identity who; o: {claim:i} | {release:true} | {till|water|harvest:k} | {sow:k, crop} |
-  // {buy:kind} | {feed:true} | {collect:true} | {home:true}.
-  // Returns {error} or {ok:true, got?, goods?, money?} (got: the harvest; goods: the animals' yield; money: the purse).
+  // {buy:kind} | {feed:true, hay?} | {collect:true} | {home:true} | {cultivate:[k…]} | {bale:j}.
+  // Returns {error} or {ok:true, got?, goods?, money?, hay?} (got: the harvest; goods: the animals' yield; money: the
+  // purse; hay: bales of hay to add to the asker's stores, less than 0 to take).
   function act(who,name,o,now){
     const t=clock(now)
+    if(o.bale!==undefined){
+      bales=balesOf(bales,t)
+      if(!take(bales,o.bale))return {error:'Seda palli enam pole'}
+      return {ok:true,hay:hay.perBale}
+    }
     if(Number.isInteger(o.claim)){
       if(setOf(list,who,t)>=0)return {error:'Sul on juba põllulapp'}
       if(!claim(list,o.claim,who,name,t))return {error:'See põllulapp on võetud'}
@@ -51,6 +63,8 @@ export function farmStore(path=':memory:',money=null){
       done=buy(s.animals,o.buy,t)
     }
     else if(o.feed===true)done=feed(s.animals,t)>0
+    else if(Array.isArray(o.cultivate))done=o.cultivate.length<=fieldBeds&&o.cultivate.every(k=>Number.isInteger(k)&&k>=0&&k<fieldBeds)&&
+      [...new Set(o.cultivate)].filter(k=>till(s,k)).length>0
     else if(o.collect===true)done=(goods=collect(s.animals,t)).length>0
     else if(o.home===true)done=driveIn(s.animals,t)>0
     else if(Number.isInteger(o.till))done=till(s,o.till)
@@ -61,7 +75,7 @@ export function farmStore(path=':memory:',money=null){
     if(!done)return {error:'Seda ei saa praegu teha'}
     s.seen=t;if(name)s.name=String(name).slice(0,24)
     save(i,now)
-    return {ok:true,...got&&{got},...goods&&{goods},...paid&&{money:paid}}
+    return {ok:true,...got&&{got},...goods&&{goods},...paid&&{money:paid},...o.feed===true&&o.hay===true&&{hay:-hay.perMeal}}
   }
   return {
     close:()=>db.close(),

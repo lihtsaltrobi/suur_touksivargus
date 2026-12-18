@@ -154,10 +154,12 @@ function settle(){
 
 // ---- Talking to the server.
 // B1562: the animals (farm-animals.js) read the same sets and hear the same answers.
-export const lapitalu={get view(){return view},get mine(){return mine},get root(){return root},now,send,setName:i=>setName(i),hear:[]}
+// B1563: the machines (farm-machines.js) too; ready() says whether a step may go now (no answer is awaited).
+export const lapitalu={get view(){return view},get mine(){return mine},get root(){return root},now,send,setName:i=>setName(i),hear:[],
+  ready:()=>net.now()>=pending,look:()=>look()}
 function receive(m){
   for(const f of lapitalu.hear)f(m)
-  if(Array.isArray(m.sets)){view={sets:m.sets};mine=Number.isInteger(m.mine)?m.mine:-1;if(Number.isFinite(m.at))offset=m.at-net.now();pending=0;if(root)show()}
+  if(Array.isArray(m.sets)){view={sets:m.sets,bales:Array.isArray(m.bales)?m.bales:[]};mine=Number.isInteger(m.mine)?m.mine:-1;if(Number.isFinite(m.at))offset=m.at-net.now();pending=0;if(root)show()}
   if(m.error){lastError=m.error;toast(m.error);pending=0}
   if(m.got){
     got=m.got

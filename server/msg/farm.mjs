@@ -4,7 +4,10 @@
 // marked); a harvest and an error go only to the sender. A test server may move the farm's clock: {farm:{skip:min}}.
 // B1562: {farm:{buy:kind}} (paid from the purse, the new cash to the identity's tabs), {farm:{feed|collect|home:true}}
 // for the set's animals; what the animals gave goes to the sender only ({farm:{goods}}).
+// B1563: {farm:{cultivate:[k…]}} only from a player driving the tractor with the cultivator hitched; {farm:{bale:j}}
+// from one driving the tractor close to that bale on the meadow; the hay to the sender only ({farm:{hay:n}}).
 import {middle,reach} from '../../public/farm-rules.js'
+import {tractor,baleWorld,baleReach,bales} from '../../public/farm-machines-rules.js'
 import {tell} from './money.mjs'
 
 // Every player in the city gets the sets, each with their own set marked.
@@ -26,13 +29,21 @@ export const farm={
     if(now<(c.nextFarm||0))return w.send(s,{farm:{...store.view(p.uid,now),error:'Oota hetk'}})
     c.nextFarm=now+100
     if(typeof o.crop==='string'&&o.crop.length>20||typeof o.buy==='string'&&o.buy.length>20)return
+    if(Array.isArray(o.cultivate)&&o.cultivate.length>9)return
     const there=p.room==='city'&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.hypot(p.x-middle.x,p.z-middle.z)<=reach
-    if(!there)return w.send(s,{farm:{...store.view(p.uid,now),error:'Sa pole Lapitalus'}})
+    const bale=o.bale!==undefined&&Number.isInteger(o.bale)&&o.bale>=0&&o.bale<bales?baleWorld(o.bale):null
+    if(o.bale!==undefined){
+      if(!bale)return
+      if(p.ride!==tractor.type)return w.send(s,{farm:{...store.view(p.uid,now),error:'Heinapalli laadib traktor'}})
+      if(p.room!=='city'||!(Math.hypot(p.x-bale.x,p.z-bale.z)<=baleReach))return w.send(s,{farm:{...store.view(p.uid,now),error:'Sõida pallile lähemale'}})
+    }else if(!there)return w.send(s,{farm:{...store.view(p.uid,now),error:'Sa pole Lapitalus'}})
+    if(Array.isArray(o.cultivate)&&(p.ride!==tractor.type||p.tow!=='Kultivaator'))return w.send(s,{farm:{...store.view(p.uid,now),error:'Kultivaator pole traktori taga'}})
     const r=store.act(p.uid,p.name,o,now)
     if(r.error)return w.send(s,{farm:{...store.view(p.uid,now),error:r.error}})
     farmAll(w,now)
     if(r.got)w.send(s,{farm:{got:r.got}})
     if(r.goods)w.send(s,{farm:{goods:r.goods}})
     if(r.money)tell(w,p.uid,r.money)
+    if(r.hay)w.send(s,{farm:{hay:r.hay}})
   }
 }

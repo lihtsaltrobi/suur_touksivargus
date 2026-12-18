@@ -59,7 +59,8 @@ const doors={
   Rig:{half:1.25,hinge:-2.75,length:1.2,sill:.85,waist:1.95,top:2.75,inset:.03},
   Timber:{half:1.25,hinge:-4.35,length:1.2,sill:.85,waist:1.95,top:2.75,inset:.03},
   Dozer:{half:.82,hinge:-.15,length:.95,sill:1.25,waist:1.9,top:2.65,inset:.05},
-  Tank:{half:.9,hinge:-.4,length:.9,sill:1.3,waist:1.8,top:2.4,inset:.05} // B1572
+  Tank:{half:.9,hinge:-.4,length:.9,sill:1.3,waist:1.8,top:2.4,inset:.05}, // B1572
+  Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
 const doorOf=type=>doors[type]||doors.Car
 // A taxi (B744) is a green Car whatever its paint.

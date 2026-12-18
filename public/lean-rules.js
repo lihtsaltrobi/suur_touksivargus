@@ -2,7 +2,7 @@
 // how much wider the driver sees at speed. Pure rules for lean.js.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 // How soft each body stands: a van sways most, the sports car least.
-export const soft={Car:1,Sport:.62,Coupe:.66,Crossover:1.05,SUV:1.35,Estate:1.1,Wagon:1.15,Saloon:.8,Van:1.5,Truck:.8,Rig:.6,Timber:.7,Dozer:.2,Tank:.12}
+export const soft={Car:1,Sport:.62,Coupe:.66,Crossover:1.05,SUV:1.35,Estate:1.1,Wagon:1.15,Saloon:.8,Van:1.5,Truck:.8,Rig:.6,Timber:.7,Dozer:.2,Tank:.12,Tractor:.7}
 export const fresh=(x,z,a)=>({x,z,a,v:null,lat:0,long:0,roll:0,pitch:0,dr:0,dp:0})
 const turn=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
 // The pull on the body in m/s², from where the car was and is: lat to its right, long forwards.
