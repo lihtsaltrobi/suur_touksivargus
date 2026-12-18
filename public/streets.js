@@ -5,11 +5,11 @@ import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deck
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
 import {lanesOf} from './traffic.js'
-import {pointAt} from './road-joins.js'
+import {pointAt,edges as edgesAt} from './road-joins.js'
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebras,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {bridgeLift,liftAt,wet} from './water-rules.js'
-import {wear as wearOf,code as streetCode} from './asphalt-rules.js'
+import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
 
 const step=300/16,coarse=step
@@ -274,7 +274,7 @@ export function pavement(t){
   }
   // B1411: the pattern of what is laid now (road-surface.js), 0 for asphalt, pavements and markings.
   let crossings,paving=0,tarmac
-  // B1241: the code of the asphalt carriageway laid now (asphalt-rules.js): how worn it is.
+  // B1241, B1278: the code of the asphalt carriageway laid now (asphalt-rules.js): its wear and which kerbs it has.
   let street=0
   const worn=new Map()
   const codeOf=(way,kerbs=0)=>{
@@ -355,6 +355,21 @@ export function pavement(t){
       if(!free&&start!==null){const e=a+step*i;strip(point,(start+e)/2,e-start+.04,side,width,h,paint,ground,marking,touch);start=null}
     }
   }
+  // B1278: where a zebra crossing meets a pavement the kerb drops flush, with studded warning tiles behind it: a surface
+  // piece over the kerb and the pavement there, under the asphalt (asphalt-rules.js DROP). Its slush says how far from
+  // the road each corner lies (DROP.code + DROP.scale a metre), its along how far along the street.
+  function drop(z,ground){
+    const {way,p,dir}=z,w=way.width
+    if(w<6||!look(way).paved)return
+    const bits=edgesAt(way,(z.near+z.far)/2),half=Math.abs(z.far-z.near)/2+DROP.margin,[nx,nz]=[dir[1],-dir[0]]
+    for(const s of [-1,1]){
+      if(!(bits&(s<0?4:8)))continue
+      const at=(d,o)=>[p[0]+dir[0]*d+nx*s*o,p[1]+dir[1]*d+nz*s*o],o1=w/2,o2=w/2+DROP.flush+DROP.tactile
+      const cover=(X,Z)=>DROP.code+DROP.scale*Math.max(0,s*((X-p[0])*nx+(Z-p[1])*nz)-w/2)
+      cover.along=(X,Z)=>(X-p[0])*dir[0]+(Z-p[1])*dir[1]+half
+      area([at(-half,o1),at(half,o1),at(half,o2),at(-half,o2)],DROP.h,DROP.color,ground,cover)
+    }
+  }
   return {
     rail(line){
       // On the ground, or on a measured embankment and bridge.
@@ -428,8 +443,9 @@ export function pavement(t){
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=look(way),top=lift(way)
       const [path,film]=pathOf(way)
       paving=film===swept?0:pattern(way)
-      street=width>3?codeOf(way):0
+      street=width>3?codeOf(way,width>=6&&made.paved?kerbsOf(edges):0):0
       strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:path,ground,width>3?lane:film,touch)
+      street=width>3?codeOf(way):0
       for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,top,made.color,ground,1,touch)}
       paving=street=0
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
@@ -442,7 +458,7 @@ export function pavement(t){
       for(const side of [-1,1]){
         const bit=side<0?1:2
         if(edges&bit<<2){strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway);strip(point,d,len+.04,side*(width/2+.25),.5,.067,granite,ground,kerbstone)}
-        if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-.24),way,ground,touch)
+        if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
       }
     },
     // B1447: what makes a piece of a path or a street one for cyclists: the red or grey half of a divided path, the
@@ -502,6 +518,7 @@ export function pavement(t){
         for(const poly of stripes(z))area(poly,layer.symbol,paint,ground,marking)
         const stop=stopLine(z)
         if(stop)area(stop,layer.symbol,paint,ground,marking)
+        drop(z,ground)
       }
     },
     // A fork's entry (road-joins.js): the asphalt from the stem's end out to both branches, kerb lines and
@@ -520,7 +537,7 @@ export function pavement(t){
       for(const k of kerbs)along(k,(point,len,dx,dz,x,z)=>{
         // Outwards: the side away from the middle of the patch.
         const out=(dz*(mid[0]-x)-dx*(mid[1]-z))>0?-1:1
-        kerb(point,0,len,out*-.24,null,ground,touch) // B1418: not where a third branch's asphalt covers it
+        kerb(point,0,len,out*-EDGE_LINE,null,ground,touch) // B1418: not where a third branch's asphalt covers it
         strip(point,len/2,len+.04,out*1,2,.061,0xcabeb8,ground,walkway)
         strip(point,len/2,len+.04,out*.25,.5,.067,granite,ground,kerbstone)
       })
@@ -556,7 +573,7 @@ export function pavement(t){
       const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way),made=look(way)
       const [path,film]=pathOf(way)
       paving=film===swept?0:pattern(way)
-      street=width>3?codeOf(way):0
+      street=width>3?codeOf(way,width>=6&&made.paved?3:0):0 // B1278: the wedge's slush runs out to its kerb, side +1
       for(const p of mitre(at,from,to,0,width/2))area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0
       if(width>=6&&made.paved){

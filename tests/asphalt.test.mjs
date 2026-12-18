@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {pavement,terrain} from '../public/streets.js'
-import {wear,code,decode,chances} from '../public/asphalt-rules.js'
+import {rank,rankOf,lift} from '../public/road-layers.js'
+import {wear,code,decode,kerbsOf,kerbed,chances,grates,GRATE,lidFits,LID,GUTTER,EDGE_LINE,DROP,dropFits} from '../public/asphalt-rules.js'
 
 const at=(district,quarter)=>['Harju maakond','Tallinn',district,quarter]
 test('B1241: new quarters and main roads wear least, Soviet-era districts most, the same for everyone',()=>{
@@ -25,6 +26,14 @@ test('B1241: the street code survives a float32 vertex attribute and never reads
   assert.equal(decode(0),null)
   assert.equal(decode(3),null) // a sett street's pattern (road-surface.js)
 })
+test('B1278: a gutter only on the sides with a pavement, as streets.js add() draws them',()=>{
+  assert.equal(kerbsOf(31),3);assert.equal(kerbsOf(4),1);assert.equal(kerbsOf(8),2);assert.equal(kerbsOf(3|16),0)
+  assert.ok(kerbed(1,-1)&&!kerbed(1,1)&&kerbed(2,1)&&!kerbed(2,-1)&&kerbed(3,-1)&&kerbed(3,1))
+  // The white edge line stays clear of the gutter.
+  assert.ok(EDGE_LINE-.065>GUTTER&&GUTTER>=.3&&GUTTER<=.5)
+  // A grate lies in the gutter.
+  assert.ok(GRATE.at-GRATE.half[1]>=0&&GRATE.at+GRATE.half[1]<=GUTTER)
+})
 test('B1241: patches, frost cracks and alligator cracks grow with wear; a new street is clean',()=>{
   const ws=[.02,.2,.4,.6,.8,.96],c=ws.map(chances)
   for(const k of ['patch','section','trench','transverse','alligator','network','ringed'])
@@ -34,19 +43,63 @@ test('B1241: patches, frost cracks and alligator cracks grow with wear; a new st
   assert.ok(old.patch>.4&&old.transverse>.6&&old.alligator>.9&&old.network>fresh.network)
   for(const v of [...Object.values(fresh),...Object.values(old)])assert.ok(v>=0&&v<=1)
 })
-test('B1241: a carriageway carries its street code; pavements and the rest keep theirs',()=>{
-  for(const edges of [31,31&~12]){
+test('B1278: a drain every 27 m along a kerb, one just past each junction and none in its crossing',()=>{
+  const junctions=[{at:0,r:5},{at:300,r:6}]
+  for(const side of [-1,1]){
+    const list=grates(0,300,side,junctions)
+    assert.ok(list.length>=10)
+    // About every 20..30 m: a periodic one by the junction gives way to the corner one.
+    for(let i=1;i<list.length;i++){const gap=list[i]-list[i-1];assert.ok(gap<=30&&gap>=5,`gap ${gap} at ${list[i]}`)}
+    for(const j of junctions){
+      assert.ok(list.some(s=>Math.abs(Math.abs(s-j.at)-(j.r*1.3+GRATE.corner))<1e-9),'corner grate')
+      // Between the patch and the corner grate lie the zebra and its stop line: nothing else there.
+      assert.ok(list.every(s=>Math.abs(s-j.at)>=j.r*1.3+GRATE.corner-1e-9))
+    }
+  }
+  // The two kerbs are out of step, so drains do not line up across the street.
+  assert.notDeepEqual(grates(0,300,-1),grates(0,300,1))
+})
+test('B1278: lids lie in the middle of a lane, never in the gutter, on a lane line or by a junction',()=>{
+  assert.ok(lidFits(.5,3.5)) // one lane each way: its middle
+  assert.ok(!lidFits(.97,3.5)&&!lidFits(.05,3.5)) // the gutter, the centre line
+  assert.ok(lidFits(.25,7)&&lidFits(.75,7)&&!lidFits(.5,7)) // two lanes each way: not on the line between them
+  assert.ok(!lidFits(.5,3.5,LID.clear-1)&&lidFits(.5,3.5,LID.clear+1)) // the crossing and stop line past the patch
+})
+test('B1278: the dropped kerb is a surface piece of the road mesh on the ladder, between the kerb and the asphalt',()=>{
+  assert.ok(dropFits())
+  assert.equal(rank(DROP.h,'surface'),rankOf.surface)
+  assert.ok(DROP.h>.067&&DROP.h<lift.surface)
+  // A T junction of 8 m streets gets zebras; where they meet a pavement the kerb drops, in the one road mesh.
+  const A={line:[[-100,0],[100,0]],width:8},B={line:[[0,0],[0,100]],width:8}
+  const t={x:0,z:0,g:new T.Group(),grid:Array(289).fill(0),ways:[A,B]};t.height=(u,v)=>terrain(t,u,v)
+  const s=pavement(t)
+  s.crossings();s.finish()
+  assert.equal(t.g.children.length,1)
+  const g=t.g.children[0].geometry,{slush,rank:ranks,position:p}=g.attributes
+  const pads=[...Array(slush.count).keys()].filter(i=>slush.getX(i)>=DROP.code-1e-6&&slush.getX(i)<6.5)
+  assert.ok(pads.length>=12)
+  for(const i of pads){
+    assert.equal(ranks.getX(i),rankOf.surface)
+    const m=(slush.getX(i)-DROP.code)/DROP.scale
+    assert.ok(m>-1e-4&&m<DROP.flush+DROP.tactile+1e-4,'across '+m)
+    assert.ok(p.getY(i)<0||Math.abs(p.getY(i)-DROP.h)<1e-6)
+  }
+})
+test('B1241: a carriageway carries its street code with its kerbs; pavements and the rest keep theirs',()=>{
+  for(const [edges,kerbs] of [[31,3],[31&~8,1],[31&~4,2],[31&~12,0]]){
     const t={x:0,z:0,g:new T.Group(),grid:Array(289).fill(0)};t.height=(u,v)=>terrain(t,u,v)
     const road=pavement(t)
     road.add((d,s)=>[d,-s],20,10,8,-Infinity,Infinity,{line:[[0,0],[40,0]],width:8},[0],edges)
     road.finish()
     assert.equal(t.g.children.length,1) // still one mesh, one draw
-    const g=t.g.children[0].geometry,{slush,paving}=g.attributes
+    const g=t.g.children[0].geometry,{slush,paving,position:p}=g.attributes
     let lanes=0
     for(let i=0;i<slush.count;i++){
       const s=slush.getX(i)
-      if(Math.abs(s)<=1){lanes++;assert.equal(decode(paving.getX(i))?.kerbs,0)}
+      if(Math.abs(s)<=1){lanes++;assert.equal(decode(paving.getX(i))?.kerbs,kerbs)}
       else assert.equal(paving.getX(i),0)
+      // B1278: the white edge line moved in, clear of the gutter.
+      if(s===3&&Math.abs(Math.abs(p.getZ(i))-(4-EDGE_LINE))>.07)assert.ok(Math.abs(p.getZ(i))<.2,'paint at '+p.getZ(i))
     }
     assert.ok(lanes>0)
   }
