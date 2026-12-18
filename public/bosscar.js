@@ -3,7 +3,7 @@
 import {G,net,p,w,onFrame,testApi,distance} from './game.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {bossCar,home,rest,astray,parked,fires} from './bosscar-rules.js'
+import {bossCar,home,rest,astray,parked,fires,blocked} from './bosscar-rules.js'
 import {sack,job} from './employ.js'
 
 const key='ride:'+bossCar.id
@@ -21,6 +21,11 @@ onFrame(205,()=>{
   if(!astray(v,driven)){since=0;return}
   since||=Date.now()
   // Only a client that has the office around puts it back; the revision check lets one of them win.
-  if(Date.now()-since>rest&&distance(home)<400){since=0;net.change({[key]:parked()})}
+  if(Date.now()-since<=rest||distance(home)>=400)return
+  // B1479: not into another car parked in the bay; it comes back once the bay is free.
+  const cars=Object.entries(net.state).filter(([k])=>k.startsWith('ride:')&&k!==key).map(([,c])=>c)
+  if(G.rideId&&G.rideId!==bossCar.id)cars.push({x:p.x,z:p.z})
+  if(blocked(cars))return
+  since=0;net.change({[key]:parked()})
 })
 testApi({bosscar:{home,id:bossCar.id,job,get ride(){return net.state[key]||null}}})

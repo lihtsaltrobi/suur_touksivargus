@@ -28,5 +28,8 @@ export function astray(v,driven,at=home){
   if(!v||driven)return false
   return Math.hypot(v.x-at.x,v.z-at.z)>1||Math.abs(v.a-at.a)>.05||!!v.wear||!!v.sank||!!v.tyres
 }
+// Whether another car stands in the bay (a parked shared ride, or the car the player sits in): then the boss's
+// car waits, or it would appear inside it.
+export const blocked=(cars,at=home,r=4.5)=>cars.some(c=>c&&Number.isFinite(c.x)&&Number.isFinite(c.z)&&Math.hypot(c.x-at.x,c.z-at.z)<r)
 // The ride as it stands in the bay, fresh and unlocked.
 export const parked=(at=home)=>({id:bossCar.id,type:bossCar.type,color:bossCar.color,x:at.x,z:at.z,a:at.a})

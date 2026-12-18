@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {office} from '../public/office-lot.js'
-import {bossCar,home,fresh,revive,employed,fire,left,rehire,wait,fires,astray,parked} from '../public/bosscar-rules.js'
+import {bossCar,home,fresh,revive,employed,fire,left,rehire,wait,fires,astray,parked,blocked} from '../public/bosscar-rules.js'
 import {vehicles} from '../public/motion.js'
 import {cars} from '../public/parody-names.js'
 import {hulls} from '../public/thing-rules.js'
@@ -50,4 +50,10 @@ test('the car goes back to its bay once it is left elsewhere or damaged, not whi
   assert.equal(astray(moved,true),false);assert.equal(astray(moved,false),true)
   assert.equal(astray({...at,wear:3},false),true);assert.equal(astray({...at,sank:5},false),true)
   assert.deepEqual(Object.keys(at).sort(),['a','color','id','type','x','z'])
+})
+
+test('B1479: the boss car waits while another car stands in its bay', () => {
+  assert.equal(blocked([{x:home.x+1,z:home.z-1}]),true)
+  assert.equal(blocked([{x:home.x+20,z:home.z}]),false)
+  assert.equal(blocked([null,{}]),false)
 })
