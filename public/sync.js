@@ -20,7 +20,7 @@ import {leans} from './cycle-rules.js'
 import {cabin,toWorld} from './buswalk-rules.js'
 import {feet} from './foot-clock.js'
 import {walk} from './footfall.js'
-import {advance} from './footfall-rules.js'
+import {advance,reach} from './footfall-rules.js'
 import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {track,remote} from './interp.js'
@@ -111,8 +111,10 @@ export function syncActors(dt){
       if(q!==p){o.walk??={clock:G.elapsed,x:o.position.x,z:o.position.z};advance(o.walk,Math.hypot(o.position.x-o.walk.x,o.position.z-o.walk.z),dt,q.moving&&!q.ride);o.walk.x=o.position.x;o.walk.z=o.position.z}
       // B1291: each figure breathes harder after running hard on foot, by how fast it moved.
       const br=o.breath??={phase:Math.random()*6.28,effort:0,x:o.position.x,z:o.position.z}
+      // B1100: the figure's own speed, smoothed, sets how far its legs swing.
+      if(dt>0)o.pace=(o.pace||0)+(Math.min(12,Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt)-(o.pace||0))*(1-Math.exp(-dt*8))
       breathe(br,dt>0?Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt:0,dt,!q.ride&&!q.seat&&!q.swimming);br.x=o.position.x;br.z=o.position.z
-      o.body.userData.animate(q===p?walk.clock:o.walk.clock,q.moving,q.ride,q.carry,br)
+      o.body.userData.animate(q===p?walk.clock:o.walk.clock,q.moving,q.ride,q.carry,br,reach(o.pace||0))
       // B1288: the upper body sways on top of the pose (sway-rules.js): a run lean, a moment's stumble forward when
       // stopping short, a lean into turns. A pose below (a jump, a blow) sets its own.
       const sw=sway(o.sway??={},o.position.x,o.position.z,o.rotation.y,dt,!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand?.sit,!!q.moving),torso=o.body.userData.joints?.body

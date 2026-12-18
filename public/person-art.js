@@ -388,23 +388,27 @@ export function person(g,look=0,profile={}){
     blink(t,asleep=false){lids.visible=asleep||closed(t,seed)},
     look(x,y){pupils.forEach((m,i)=>m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168))}}
   // B1291: breath is the figure's own breathing (breath-rules.js) when sync.js keeps one; otherwise a calm one.
-  o.userData.animate=(t,moving,ride,carry,breath)=>{
+  // B1100: reach scales the swing of the legs and arms with the length of the step (footfall-rules.js).
+  o.userData.animate=(t,moving,ride,carry,breath,reach=1)=>{
     o.userData.eyes.blink(t)
     const phase=t*11,walking=moving&&!ride,standing=!walking&&!ride
     const b=breathing(breath||{phase:t*2*Math.PI*calm/60,effort:0})
-    body.position.set(0,walking?.019*Math.cos(phase*2):b.rise,0)
+    // B1100: a longer stride lowers the hips as the legs spread (about 5 cm at a walk), so the back foot keeps nearer the ground.
+    const sink=walking?.55*(Math.cos(.42)-Math.cos(Math.max(.42,.52*reach-.1)))*Math.abs(Math.sin(phase)):0
+    body.position.set(0,(walking?.019*Math.cos(phase*2):b.rise)-sink,0)
+    legs.forEach(l=>{l.userData.hip??=l.position.y;l.position.y=l.userData.hip-sink})
     body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=standing?-b.lean:0;body.rotation.z=0
     forearms.forEach(f=>f.rotation.set(0,0,0))
     legs.forEach((l,i)=>{
       const stride=phase+i*Math.PI,side=i?1:-1
       l.rotation.z=side*.067
-      l.rotation.x=walking?.52*Math.sin(stride)+.1:ride?side*.25:side*.055
-      shins[i].rotation.x=walking?-.67*Math.max(0,Math.cos(stride)):-.055
+      l.rotation.x=walking?.52*reach*Math.sin(stride)+.1:ride?side*.25:side*.055
+      shins[i].rotation.x=walking?-.67*Math.min(1.3,reach)*Math.max(0,Math.cos(stride)):-.055
       if(ride==='Moto'){
         l.rotation.x=1.16;shins[i].rotation.x=-1.52;l.rotation.z=side*.37
       }
       arms[i].rotation.z=side*(ride?.035:.129+(standing?b.shoulders:0))
-      arms[i].rotation.x=ride==='Moto'?1.16:ride||carry?1.32:walking?-.52*Math.sin(stride):.03
+      arms[i].rotation.x=ride==='Moto'?1.16:ride||carry?1.32:walking?-.52*reach*Math.sin(stride):.03
       // Knees bent over skis or a board: poles forward on skis, arms out for balance on a board.
       if(ride==='Ski'||ride==='Board'){
         l.rotation.x=.45;shins[i].rotation.x=-.85
