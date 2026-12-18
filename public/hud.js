@@ -176,7 +176,8 @@ export function hud(w,city,plugins){
         travel(choices[i])
       })
     },
-    place(places,enter){
+    // B1453: the record of an information post, which has no door. A door enters at once (prompts.js).
+    place(places){
       show('Huvipunkt','<section id="venue" lang="et"></section>')
       const section=$('venue')
       for(const place of places){
@@ -192,11 +193,6 @@ export function hud(w,city,plugins){
           a.style.color='#66edcb'
           section.append(a,' ')
         }
-        if(!enter)continue
-        const button=document.createElement('button')
-        button.textContent='Sisene'
-        button.onclick=()=>{panel.close();enter(place)}
-        section.append(button)
       }
     },
     purchase(price,buy){

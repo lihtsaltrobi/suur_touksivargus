@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {data,venues} from '../server/geo.mjs'
 import {inside} from '../public/city.js'
-import {frontageFor,visit} from '../public/places.js'
+import {readFileSync} from 'node:fs'
+import {frontageFor,visit,doorway} from '../public/places.js'
 
 test('Rapla listing has provenance, an exterior door and a unique shared room',async()=>{
   const {places,blocks}=await data('tile',13,161)
@@ -26,4 +27,19 @@ test('public venue cards only carry selected public fields and web links',()=>{
     for(const url of [place.site,place.url])if(url)assert.match(url,/^https?:\/\//)
     assert.ok(!('telefon' in place||'email' in place))
   }
+})
+test('B1453: E at a door goes straight in, with no Huvipunkt card and no Sisene button',()=>{
+  const kino={id:155666,name:'Apollo Kino Kristiine'},other={id:73832,name:'5D Cinema'}
+  assert.equal(doorway({x:0,z:0,places:[kino]}),'enter')
+  assert.equal(doorway({x:0,z:0,places:[kino,other]}),'choose')
+  assert.equal(doorway({x:0,z:0,places:[kino],info:true}),'info')
+  const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8')
+  // The card is for an information post only: no enter callback, no button to press.
+  assert.match(src('hud.js'),/place\(places\)\{/)
+  assert.doesNotMatch(src('hud.js'),/'Sisene'/)
+  const prompt=src('prompts.js').match(/onPrompt\(170,[\s\S]*?\n\}\)\)/)[0]
+  assert.match(prompt,/if\(kind==='enter'\)return go\(door\.places\[0\]\)/)
+  assert.match(prompt,/ui\.place\(door\.places\)/)
+  // The attribution the card carried stays in the map footer.
+  assert.match(src('map-view.js'),/\$\('sources'\)\.textContent=.*Maa- ja Ruumiamet/)
 })

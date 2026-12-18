@@ -6,7 +6,7 @@ import {price} from './policy.js'
 import {gunShops} from './service-places.js'
 import {buyRounds,buyWeapon,buyGrenade,buyDrone,buyBomb} from './weapons.js'
 import {statue,quips} from './dish.js'
-import {visit} from './places.js'
+import {visit,doorway} from './places.js'
 import {wallSpot} from './graffiti.js'
 import {toast} from './hud.js'
 import {salon,haircut,upstairs} from './office-rules.js'
@@ -67,13 +67,17 @@ onPrompt(160,()=>{
   const shut=game.manifest.lock?.()
   return ask('E',shut||game.manifest.name,()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))
 })
+// B1453: E at a place's door goes straight in. Only a door that several places share asks which
+// one, and an information post, which has no door, shows its record.
 onPrompt(170,()=>G.venueDoor&&distance(G.venueDoor)<2.4&&ask('E',G.venueDoor.places[0].name,()=>{
   const door=G.venueDoor
   if(!door)return
+  const go=place=>{if(!w.game&&distance(door)<2.4)enter(visit(place))}
+  const kind=doorway(door)
+  if(kind==='enter')return go(door.places[0])
   releaseMouse()
-  ui.place(door.places,door.info?null:place=>{
-    if(!w.game&&distance(door)<2.4)enter(visit(place))
-  })
+  if(kind==='info')return ui.place(door.places)
+  ui.choose('Sisene','Vali, kuhu siseneda',door.places.map(place=>[place.name,()=>go(place)]))
 }))
 onPrompt(220,()=>{
   const spot=G.grounded&&net.online&&wallSpot(p,G.walls)

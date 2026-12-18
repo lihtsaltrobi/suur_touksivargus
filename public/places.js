@@ -73,6 +73,9 @@ export function entrances(town,p,inside){
   }
   return closest
 }
+// B1453: what E does at a door from entrances(). One place is entered at once, a door that
+// several places share asks which one, and an information post shows its record.
+export const doorway=door=>door.info?'info':door.places.length>1?'choose':'enter'
 
 function furnish(w,place,menu){
   const g=w.root,kind=place.kind,club=kind==='ooklubi',dark=club||kind==='kino'
