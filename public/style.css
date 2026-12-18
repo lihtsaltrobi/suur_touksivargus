@@ -496,3 +496,9 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 #cutscene .sub b{display:block;color:#ffd35a;font-size:.78em;letter-spacing:.04em}#cutscene .sub b:empty{display:none}
 #cutscene .skip{position:absolute;right:18px;bottom:calc(6vh - 10px);color:#aaa;font-size:12px;opacity:0;transition:opacity .5s}#cutscene.on .skip{opacity:1}#cutscene .skip i{display:block;height:3px;margin-top:4px;background:#ffd35a;width:0}
 body.cutscene :is(header,aside,footer,#objective,#area,#prompt,#cross,#scope,#mouseHint,#tip,#toast,#mapButton,#miniZoom,#pad,#hurt,#talking,#feed,#cash,#weapon,#wanted){visibility:hidden!important}
+/* B1135: the cinematic camera's black bars (cinema.js) */
+#cinebars{position:fixed;inset:0;pointer-events:none;z-index:0}
+#cinebars::before,#cinebars::after{content:'';position:absolute;left:0;right:0;height:0;background:#000;transition:height .4s ease}
+#cinebars::before{top:0}#cinebars::after{bottom:0}
+#cinebars.on::before,#cinebars.on::after{height:9vh}
+body.cinema :is(#cross,#scope){visibility:hidden}

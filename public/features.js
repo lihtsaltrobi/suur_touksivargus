@@ -163,6 +163,7 @@ import './shoulder-side.js' // B1123, B1124
 import './camera-modes.js' // B1126, B1116
 import './first-person.js' // B1134
 import './look-ahead.js' // B1118, B1119
+import './cinema.js' // B1135
 import './camera-blend.js' // B1125
 import './finns.js' // B1513
 import './enn.js' // B1590

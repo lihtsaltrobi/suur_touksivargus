@@ -10,4 +10,8 @@ export function bonnet(type,enclosed,bulk=0){
 // Who may be in first person: not a passenger, a seated rider, the drone or the binoculars, which have views of
 // their own.
 export const allowed=({passenger=false,seated=false,drone=false,bino=false})=>!passenger&&!seated&&!drone&&!bino
-export const label=on=>on?'Esimese isiku vaade':'Kolmanda isiku vaade'
+// B1135: the , key goes round three views: third person, first person, the cinematic camera (cinema.js).
+export const views=['third','first','cine']
+export const next=v=>views[(views.indexOf(v)+1)%views.length]
+const names={third:'Kolmanda isiku vaade',first:'Esimese isiku vaade',cine:'Kinokaamera'}
+export const label=v=>names[v===true?'first':v===false?'third':v]||names.third

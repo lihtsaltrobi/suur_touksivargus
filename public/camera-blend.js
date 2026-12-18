@@ -4,6 +4,7 @@ import {T} from './art.js'
 import {mode,glides,smooth,time} from './camera-blend-rules.js'
 import {firstPerson} from './first-person.js'
 import {active} from './cutscene.js'
+import {filming} from './cinema.js'
 import {G,onFrame,p,w,camera,copter,testApi} from './game.js'
 
 const from={at:new T.Vector3(),turn:new T.Quaternion(),fov:59},last={at:new T.Vector3(),turn:new T.Quaternion(),fov:59,x:0,y:0,z:0,key:''}
@@ -12,10 +13,10 @@ let t=1,started=false
 onFrame(595,dt=>{
   const key=mode({ride:p.ride||'',seat:p.seat?.type||'',passenger:!!G.passenger,first:firstPerson(),drone:copter.flying,
     boat:!!G.boat,heli:!!G.heli,cabin:!!G.cabin,bino:!!G.bino,room:w.game?.manifest?.name||''})
-  const moved=Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z)
+  const moved=Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z),cuts=active()||filming() // B1135: the cinematic camera cuts
   if(started&&key!==last.key){
-    if(glides(moved,active())){from.at.copy(last.at);from.turn.copy(last.turn);from.fov=last.fov;t=0}else t=1
-  }else if(!glides(moved,active()))t=1
+    if(glides(moved,cuts)){from.at.copy(last.at);from.turn.copy(last.turn);from.fov=last.fov;t=0}else t=1
+  }else if(!glides(moved,cuts))t=1
   if(t<1){
     t=Math.min(1,t+dt/time)
     const s=smooth(t)

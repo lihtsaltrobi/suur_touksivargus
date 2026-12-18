@@ -21,7 +21,7 @@ export const bindings=[
   {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],short:'vaata',group:L,where:'ilma hiireta',text:'Pööra ja vaata ringi, kui hiir pole mängu küljes.'},
   {keys:['KeyE','Space','KeyA','KeyD','KeyW','KeyS'],group:L,where:'paraplaaniga',text:'E laenutab Patkuli vaateplatvormil või Toompuiestee 35 katusel (trepikojast üles) paraplaani €5 eest. Hüppa alla ja vajuta õhus Space: kuppel avaneb. A ja D pööravad, W lendab kiiremini, S aeglasemalt. Maandu maale, katusele või vette; sein paneb kupli korraks kokku.'},
   {keys:['KeyG'],short:'kuku',group:L,where:'jalgsi linnas',text:'Kuku pikali ja tõuse uuesti.'},
-  {keys:['Comma'],short:'vaade',group:L,where:'jalgsi ja sõidukis',text:'Vaheta esimese ja kolmanda isiku vaadet. Autos on kaamera kapotil.'}, // B1134
+  {keys:['Comma'],short:'vaade',group:L,where:'jalgsi ja sõidukis',text:'Vaheta vaadet ringiratast: kolmas isik, esimene isik (autos kapotil) ja kinokaamera.'}, // B1134, B1135
   {keys:['Period'],short:'õlg',group:L,where:'jalgsi',text:'Vaheta kaamera õlga (ka hiire keskmine nupp). Seina ees läheb kaamera ise teise õla taha.'}, // B1124
   {keys:['Hiir'],group:L,where:'kõikjal',text:'Klõpsa mängu, et hiir kinni püüda, siis liiguta vaatamiseks. Ilma püüdmata lohista.'},
   {keys:['Escape'],short:'vabasta',group:L,where:'kõikjal',text:'Vabasta hiir. Sulgeb ka akna, vestluse ja telefoni.'},
