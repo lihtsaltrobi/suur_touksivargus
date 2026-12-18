@@ -1,6 +1,7 @@
 // B1326, B1328, B1333: how loud the wind, the tyres and the rain are and how they sound. Pure rules for whoosh.js.
 // Each layer is noise through one filter: {gain, hz}. A layer that is not heard has gain 0.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+const shade=(g,open,shut)=>open+(shut-open)*g
 // Wheels: how much rubber meets the road, and whether the rider sits behind glass.
 export const rides={Bolt:[.3,false],Moto:[.6,false],Bike:[.35,false],Cargo:[.5,false],Quad:[1.1,false],Skate:[.95,false],Solo:[.4,false],Car:[1,true],Sport:[1.15,true],Coupe:[1.15,true],Crossover:[1.2,true],SUV:[1.2,true],Estate:[1,true],Wagon:[1.05,true],Saloon:[1.05,true],Van:[1.25,true],Truck:[1.4,true],Rig:[1.5,true],Timber:[1.5,true],Dozer:[1.55,true],Tank:[1.6,true],Tractor:[1.45,true]}
 // What the tyres do on each surface (surface-rules.js): pitch of the rumble in Hz, its loudness, and the hiss over it.
@@ -11,18 +12,19 @@ export const roads={
   cobbles:[120,1.6,900,.2],gravel:[280,1.3,2400,.5],dirt:[170,1.2,800,.14],
 }
 // speed in m/s as really travelled. blow: the wind of the weather, 0 to about 2. outside: under the open sky.
-export function hear({ride='',speed=0,kind='asphalt',rain=0,snow=false,blow=0,outside=true,ground=true,wreck=false}={}){
-  const [rubber,glass]=rides[ride]||[0,false],v=Math.min(70,Math.abs(speed)||0)
-  const air=outside?clamp(v/34,0,1.3)**1.6:0,open=ride?glass?.42:1:.85
+// cabin: how much of the cabin mix applies (cabin-rules.js, B1330), by default all of it behind glass.
+export function hear({ride='',speed=0,kind='asphalt',rain=0,snow=false,blow=0,outside=true,ground=true,wreck=false,cabin}={}){
+  const [rubber,glass]=rides[ride]||[0,false],v=Math.min(70,Math.abs(speed)||0),g=glass?clamp(cabin??1,0,1):0
+  const air=outside?clamp(v/34,0,1.3)**1.6:0,open=ride?shade(g,1,.42):.85
   const roll=rubber&&ground&&!wreck?clamp(v/26,0,1.15)**.85*rubber:0,[hz,loud,hissHz,hiss]=roads[kind]||roads.asphalt
   const drops=outside&&!snow?clamp(rain,0,1):0
   return {
     // A walker hears the weather, a driver mostly the speed; behind glass both are dull.
-    wind:{gain:outside?open*(.9*air+.11*blow*(glass?.5:1)):0,hz:(glass?210:330)+v*(glass?7:15)+60*blow},
-    tyre:{gain:.58*roll*loud*(glass?1:.7),hz:hz*(1+v/70)},
+    wind:{gain:outside?open*(.9*air+.11*blow*shade(g,1,.5)):0,hz:shade(g,330,210)+v*shade(g,15,7)+60*blow},
+    tyre:{gain:.58*roll*loud*shade(g,.7,1),hz:hz*(1+v/70)},
     hiss:{gain:.42*roll*hiss,hz:hissHz||2000},
     // Rain rustles on the street and drums on a roof.
-    rain:{gain:drops*(glass?.5:.34),hz:glass?640:2600},
+    rain:{gain:drops*shade(g,.34,.5),hz:2600*(640/2600)**g},
   }
 }
 export const layers={wind:['bandpass',.7],tyre:['bandpass',.8],hiss:['bandpass',.6],rain:['bandpass',.5]}

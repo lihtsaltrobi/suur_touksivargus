@@ -5,7 +5,6 @@
 // player goes into another kind of space (a narrower street, a passage, a room).
 import {spaces,roomSpace,rays,reach,hit,street,under,glassed,impulse} from './reverb-rules.js'
 import {inside} from './hush-rules.js'
-import {closed} from './chats-rules.js'
 import * as sound from './sound.js'
 import {onFrame,testApi,p,w,town} from './game.js'
 
@@ -70,7 +69,7 @@ onFrame(479,dt=>{
   since+=dt
   if(since<.5&&room===p.room)return
   since=0;room=p.room
-  const s=glassed(sense(),p.room==='city'&&(closed(p.ride)||closed(p.seat?.type)))
+  const s=glassed(sense(),p.room==='city'&&sound.heardFrom().amount)
   state=s
   // In the open there is too little echo to be worth a convolver.
   use(s.wet>=.03?s.key:'',s.tail,s.hz)

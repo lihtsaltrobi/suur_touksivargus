@@ -1,7 +1,7 @@
 // B1326, B1328, B1333: the wind that roars with speed and weather, the tyres on asphalt, slush, snow and grass,
 // and the rain. One endless noise feeds four filters for the whole session, so nothing piles up; only their
 // levels change. Muting, a hidden tab and the first gesture are handled by sound.js. Rules: whoosh-rules.js.
-import {audio,ground} from './sound.js'
+import {audio,ground,heardFrom} from './sound.js'
 import {hear,layers} from './whoosh-rules.js'
 import {blow} from './wind-rules.js'
 import {wind} from './grove.js'
@@ -44,7 +44,7 @@ onFrame(476,dt=>{
   if(dt>0&&moved<Math.max(1.5,dt*75))speed+=(moved/dt-speed)*(1-Math.exp(-dt*6))
   const outside=!w.game&&p.room==='city'
   const levels=hear({ride:vehicles[p.ride]?p.ride:'',speed:outside||p.ride?speed:0,kind:ground.kind,rain:today.rain,snow:today.snow,
-    blow:(G.wind||0)*blow(p.x,p.z,wind.time.value),outside,ground:G.grounded!==false,wreck:p.wear>=3})
+    blow:(G.wind||0)*blow(p.x,p.z,wind.time.value),outside,ground:G.grounded!==false,wreck:p.wear>=3,cabin:heardFrom().amount})
   Object.assign(heard,levels)
   const a=audio()
   if(!a||a.ctx.currentTime<next)return

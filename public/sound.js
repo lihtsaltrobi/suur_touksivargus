@@ -7,6 +7,7 @@ import {dealer} from './variety-rules.js'
 import {placed} from './spatial-rules.js'
 import {loudness,air} from './distance-rules.js'
 import {rumble} from './rumble.js'
+import {amount,door as doorAt,glide,glideParams,mix,shut} from './cabin-rules.js'
 
 // Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
 export const profiles={
@@ -67,12 +68,14 @@ export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 // doubling, fading smoothly to nothing where the kind of sound stops carrying.
 export const shotLevel=metres=>loudness('shot',metres)
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0,engines:0,cabin:mix(0),view:'chase',door:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
-let ctx=null,master,noise,engine,screech,button,next=0,pedalNow=null,fresh=0
+let ctx=null,master,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
 const last={x:NaN,z:NaN,walked:.9}
 export const status=()=>({...state,context:ctx?.state||'none'})
+// B1330: the cabin nodes as they are now, for the browser check.
+export const cabinNodes=()=>cabin&&{engineHz:cabin.hull.frequency.value,engineGain:cabin.trim.gain.value,streetHz:cabin.dull.frequency.value,streetGain:cabin.street.gain.value,engines:state.engines}
 
 function build(){
   const AC=globalThis.AudioContext||globalThis.webkitAudioContext
@@ -86,6 +89,12 @@ function build(){
     shelf.type='highshelf';shelf.frequency.value=4000;shelf.gain.value=-5
     glue.threshold.value=-20;glue.knee.value=14;glue.ratio.value=3;glue.attack.value=.008;glue.release.value=.25
     master.connect(shelf);shelf.connect(glue);glue.connect(ctx.destination)
+    // B1330: the street bus: what is heard from outside the player's ride goes through one gain and one low-pass,
+    // and the own engine and tyres through another low-pass and trim (cabin-rules.js). Made once per context.
+    const lane=ctx.createGain(),dull=ctx.createBiquadFilter(),hull=ctx.createBiquadFilter(),trim=ctx.createGain()
+    dull.type=hull.type='lowpass';dull.Q.value=hull.Q.value=.5;dull.frequency.value=16000;hull.frequency.value=20000
+    lane.connect(dull);dull.connect(master);hull.connect(trim);trim.connect(master)
+    street=lane;cabin={street:lane,dull,hull,trim}
     noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
     const data=noise.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -96,13 +105,13 @@ function build(){
     filter.type='lowpass';filter.Q.value=1.6;gain.gain.value=0;mix.gain.value=.55
     c.type='sawtooth';edge.type='bandpass';edge.Q.value=1.2;raspGain.gain.value=0;lfo.frequency.value=20;depth.gain.value=0
     a.connect(filter);b.connect(mix);mix.connect(filter);filter.connect(pulse);c.connect(edge);edge.connect(raspGain);raspGain.connect(pulse)
-    lfo.connect(depth);depth.connect(pulse.gain);pulse.connect(gain);gain.connect(master)
+    lfo.connect(depth);depth.connect(pulse.gain);pulse.connect(gain);gain.connect(hull)
     a.start();b.start();c.start();lfo.start()
-    engine={a,b,c,filter,edge,rasp:raspGain,lfo,depth,gain,type:'',bounce:false}
+    engine={a,b,c,filter,edge,rasp:raspGain,lfo,depth,gain,type:'',bounce:false};state.engines++
     // Screech: looping noise through a narrow band-pass, silent until the tyres slide.
     const squeal=ctx.createBiquadFilter(),squealGain=ctx.createGain(),src=ctx.createBufferSource()
     squeal.type='bandpass';squeal.frequency.value=1250;squeal.Q.value=5;squealGain.gain.value=0
-    src.buffer=noise;src.loop=true;src.connect(squeal);squeal.connect(squealGain);squealGain.connect(master);src.start()
+    src.buffer=noise;src.loop=true;src.connect(squeal);squeal.connect(squealGain);squealGain.connect(hull);src.start()
     screech={filter:squeal,gain:squealGain}
   }catch{ctx=null}
 }
@@ -114,6 +123,11 @@ function start(){
 const live=()=>ctx&&!state.muted&&ctx.state==='running'
 // The running context and master gain for music.js, or null while muted, suspended or before the first gesture.
 export const audio=()=>live()?{ctx,master}:null
+// B1330: the same for sounds of the street around the player (traffic, sirens, people, music out there): they are
+// dull and quieter from inside a shut ride (cabin-rules.js).
+export const outside=()=>live()?{ctx,master:street}:null
+// The cabin mix now (amount 0 to 1 and its levels), for the street sounds that keep their own filters.
+export const heardFrom=()=>state.cabin
 function burst(seconds,into){
   const src=ctx.createBufferSource()
   src.buffer=noise;src.connect(into);src.start(ctx.currentTime,Math.random()*.7,seconds)
@@ -135,19 +149,19 @@ export function listen(x,y,z,fx,fy,fz){
 }
 // B1321: a sound from further away than a few metres first loses its highs to the air (a low-pass by distance).
 function out(at,metres=0){
-  const far=air(metres),end=placed(at)?panner(at):master
+  const far=air(metres),into=metres>2?street:master,end=placed(at)?panner(at,into):into
   if(far>=19000)return end
   const low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=far;low.Q.value=.5;low.connect(end)
   state.dulled++
   return low
 }
-function panner(at){
+function panner(at,into=master){
   state.placed++
   const pan=ctx.createPanner()
   pan.panningModel='HRTF';pan.distanceModel='linear';pan.rolloffFactor=0;pan.refDistance=1;pan.maxDistance=1e4
   const y=Number.isFinite(at.y)?at.y:ears.y
   if(pan.positionX){pan.positionX.value=at.x;pan.positionY.value=y;pan.positionZ.value=at.z}else pan.setPosition(at.x,y,at.z)
-  pan.connect(master)
+  pan.connect(into)
   return pan
 }
 // B1335: the next variant of a kind of sound (variety-rules.js): factors for its pitch, loudness and brightness.
@@ -163,7 +177,7 @@ export function thunder(){
   const t=ctx.currentTime,filter=ctx.createBiquadFilter(),gain=ctx.createGain(),v=pick('thunder')
   filter.type='lowpass';filter.frequency.value=185*v.bright
   envelope(gain.gain,t,.72*v.level,2.1*(2-v.pitch),.12)
-  filter.connect(gain);gain.connect(master)
+  filter.connect(gain);gain.connect(street)
   const src=ctx.createBufferSource()
   src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+2.2)
 }
@@ -181,7 +195,7 @@ export function horn(distance,at){
 // B1394: a ferry blows one long low note as it leaves.
 export function foghorn(metres){
   if(!live())return
-  const t=ctx.currentTime,loud=Math.max(0,1-metres/450)*.3,low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=420;low.connect(master)
+  const t=ctx.currentTime,loud=Math.max(0,1-metres/450)*.3,low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=420;low.connect(street)
   for(const [hz,share] of [[87,1],[110,.7],[174,.35]]){
     const gain=ctx.createGain(),osc=ctx.createOscillator()
     osc.type='sawtooth';osc.frequency.value=hz;envelope(gain.gain,t,loud*share,3.4,.35)
@@ -400,8 +414,20 @@ function backfire(){
 let timed=false
 export const timeSteps=on=>{timed=!!on}
 export const footstep=quick=>step(quick)
-// Called once a frame with the local player and whether they stand on a floor.
-export function update(dt,p,grounded){
+// B1330: what the cabin mix hears from: view 'inside' (ears in the cabin) or 'chase', aboard (a passenger of public
+// transport). force: test overrides {view, door, window}.
+const force={}
+export const listenFrom=o=>{for(const k of ['view','door','window'])if(o&&k in o)force[k]=o[k];else if(!o)delete force[k]}
+function hearCabin(dt,p,ear){
+  const ride=p.ride||'',clock=last.clock||0
+  if(shut(ride)&&!shut(last.ride||''))last.enteredAt=clock
+  last.ride=ride
+  const view=force.view??ear.view??'chase',door=force.door??(shut(ride)?doorAt(clock-(last.enteredAt??-9)):0)
+  const target=amount({ride,aboard:!!ear.aboard,view,door,window:force.window??0})
+  state.view=view;state.door=door;state.cabin=mix(glide(state.cabin.amount,target,dt))
+}
+// Called once a frame with the local player and whether they stand on a floor; ear: where the ears are (B1330).
+export function update(dt,p,grounded,ear={}){
   const moved=Math.hypot(p.x-last.x,p.z-last.z)||0
   last.x=p.x;last.z=p.z
   if(pace(last,moved,dt,grounded&&p.moving&&!p.ride)&&!timed)step(moved/dt>6)
@@ -419,6 +445,7 @@ export function update(dt,p,grounded){
   state.rasp=rasp(spec0,r,state.load);state.lope=p.ride?lope(spec0,r):0;state.limit=!!spec0&&!spec0.electric&&limiter(r)
   if(p.ride&&state.engine>0&&backfires(p.ride,r,before,state.load)&&last.clock-(last.popAt??-9)>1.2){last.popAt=last.clock;backfire()}
   state.screech=p.ride?screechLevel(p.skid||0,Math.hypot(p.speed||0,p.side||0)):0
+  hearCabin(dt,p,ear)
   if(!live()||ctx.currentTime<next)return
   // Engine parameters move at 20 Hz with short glides instead of every frame.
   const t=ctx.currentTime,spec=profiles[state.ride];next=t+.05
@@ -439,6 +466,10 @@ export function update(dt,p,grounded){
   engine.gain.gain.setTargetAtTime(state.engine*(bounce?.3:1),t,spec?(state.limit?.01:.1):.25)
   screech.gain.gain.setTargetAtTime(state.screech,t,.04)
   screech.filter.frequency.setTargetAtTime(1100+500*(p.skid||0),t,.08)
+  // B1330: the cabin mix glides; no step, so no click when the view, the door or the ride changes.
+  const m=state.cabin
+  cabin.hull.frequency.setTargetAtTime(m.engineHz,t,glideParams);cabin.trim.gain.setTargetAtTime(m.engineGain,t,glideParams)
+  cabin.dull.frequency.setTargetAtTime(m.streetHz,t,glideParams);cabin.street.gain.setTargetAtTime(m.streetGain,t,glideParams)
 }
 // A drone's rotors, level 0 (out of earshot) to 1 (right here).
 let rotor=null,nextBuzz=0
@@ -450,7 +481,7 @@ export function buzz(level){
     const filter=ctx.createBiquadFilter(),gain=ctx.createGain()
     filter.type='bandpass';filter.frequency.value=900;filter.Q.value=.8;gain.gain.value=0
     for(const hz of [187,194,281]){const osc=ctx.createOscillator();osc.type='sawtooth';osc.frequency.value=hz;osc.connect(filter);osc.start()}
-    filter.connect(gain);gain.connect(master);rotor=gain
+    filter.connect(gain);gain.connect(street);rotor=gain
   }
   rotor.gain.setTargetAtTime(.16*level*level,t,.08)
 }
@@ -464,7 +495,7 @@ export function roar(level){
     const low=ctx.createBiquadFilter(),gain=ctx.createGain(),src=ctx.createBufferSource(),whine=ctx.createOscillator(),thin=ctx.createGain()
     low.type='lowpass';low.frequency.value=500;low.Q.value=.4;gain.gain.value=0;src.buffer=noise;src.loop=true;src.playbackRate.value=.6
     whine.type='triangle';whine.frequency.value=1150;thin.gain.value=.03
-    src.connect(low);whine.connect(thin);thin.connect(low);low.connect(gain);gain.connect(master);src.start();whine.start();jets={gain,low}
+    src.connect(low);whine.connect(thin);thin.connect(low);low.connect(gain);gain.connect(street);src.start();whine.start();jets={gain,low}
   }
   jets.gain.gain.setTargetAtTime(.9*level*level,t,.25);jets.low.frequency.setTargetAtTime(260+level*900,t,.3)
 }

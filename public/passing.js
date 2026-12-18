@@ -5,7 +5,7 @@
 // rooms and in a game, and is dull from inside a closed ride. The player's own ride is sound.js's.
 import * as sound from './sound.js'
 import {driven} from './lamps.js'
-import {closed} from './chats-rules.js'
+import {shade,tone} from './cabin-rules.js'
 import {pan,behind} from './tourists-rules.js'
 import {doppler,follow,nearest,voice,muffle,far} from './passing-rules.js'
 import {heard as through} from './hush.js'
@@ -55,7 +55,7 @@ onFrame(477,()=>{
   if(bus?.ctx!==live.ctx){close();open(live)}
   // The ride the player sits in as a passenger, or a bus or tram they move with, is not passing them.
   const skip=(q,d)=>q.id===p.seat?.with||d<6&&Math.hypot(q.vx-me.vx,q.vz-me.vz)<1.5&&Math.hypot(me.vx,me.vz)>3
-  const near=nearest(list,p.x,p.z,skip),clock=live.ctx.currentTime,glass=closed(p.ride)||closed(p.seat?.type)
+  const near=nearest(list,p.x,p.z,skip),clock=live.ctx.currentTime,cab=sound.heardFrom().amount
   const keep=new Set(near.map(o=>o.q.id))
   for(const v of bus.voices)if(v.id!==null&&!keep.has(v.id)){v.id=null;v.gain.gain.setTargetAtTime(0,clock,.08)}
   camera.getWorldDirection(facing)
@@ -75,8 +75,8 @@ onFrame(477,()=>{
     v.engine.gain.setTargetAtTime(engine.level,clock,.08);v.tyres.gain.setTargetAtTime(tyres.level,clock,.08)
     // B1322: a house in between takes the highs and some of the loudness.
     const wall=through('pass:'+q.id,q.x,q.z)
-    v.gain.gain.setTargetAtTime((glass?.45:1)*wall.level*behind(facing.x,facing.z,sx,sz),clock,fresh?.12:.08)
-    v.air.frequency.setTargetAtTime(Math.min(muffle(d,glass),wall.hz),clock,.1);v.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.05)
+    v.gain.gain.setTargetAtTime(shade(cab,1,.45)*wall.level*behind(facing.x,facing.z,sx,sz),clock,fresh?.12:.08)
+    v.air.frequency.setTargetAtTime(Math.min(muffle(d,false),tone(cab,12000,900),wall.hz),clock,.1);v.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.05)
   }
 })
 testApi({passing:{far,get tracked(){return tracks.size},get me(){return me},

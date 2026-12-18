@@ -60,7 +60,7 @@ function teardown(){
 
 // ---- The siren: two tones, high and low, through a low-pass; louder the nearer the camp.
 function wail(level){
-  const live=sound.audio()
+  const live=sound.outside()
   if(!live||level<=0)return hush()
   try{
     if(!siren){

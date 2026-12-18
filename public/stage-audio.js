@@ -2,7 +2,7 @@
 // the roaming singer). Each frame schedules the sixteenths of the next 0.2 s at the time the server
 // clock gives them, so every player hears the same bar. It plays through the master gain (V mutes it),
 // scales by the music volume (H panel) and hushes the N music while it is loud.
-import {audio} from './sound.js'
+import {outside as audio} from './sound.js'
 import {hush,makeNoise,musicVolume} from './music.js'
 
 const mtof=n=>440*2**((n-69)/12)

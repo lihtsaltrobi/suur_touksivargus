@@ -29,7 +29,7 @@ const keep=()=>save(store,owner,empties)
 
 // ---- The sound of bottles: a few short glassy tinkles, quieter further off (near 3 m, gone at 40 m).
 function clink(metres,n=3){
-  const a=sound.audio(),level=fall(metres,3,reach.hear)
+  const a=sound.outside(),level=fall(metres,3,reach.hear)
   if(!a||!(level>0))return
   try{
     const {ctx,master}=a,t=ctx.currentTime

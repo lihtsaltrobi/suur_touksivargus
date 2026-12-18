@@ -175,7 +175,7 @@ function silence(){
   setTimeout(()=>{try{src.stop()}catch{};src.disconnect();gain.disconnect();side.disconnect()},500)
 }
 function tuneAt(metres,at){
-  const live=sound.audio(),level=p.room==='city'?tuneLevel(metres)*musicVolume():0
+  const live=sound.outside(),level=p.room==='city'?tuneLevel(metres)*musicVolume():0
   if(!live||level<=0){silence();return}
   if(music.state==='idle')load(live.ctx)
   if(music.state!=='ready')return

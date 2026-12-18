@@ -8,7 +8,7 @@ import * as sound from './sound.js'
 import {labelsAt} from './areas.js'
 import {now as calendar} from './season.js'
 import {today} from './weather.js'
-import {closed} from './chats-rules.js'
+import {shade,tone} from './cabin-rules.js'
 import {pan,behind,random} from './tourists-rules.js'
 import {hear,species,ringing,far,most,each} from './ambience-rules.js'
 import {songs,gull,crow,owl,woodpecker,dog,peal,zvon,beds,noises} from './ambience-voices.js'
@@ -90,9 +90,9 @@ onFrame(478,dt=>{
   if(bus?.ctx!==live.ctx){close();open(live)}
   sensed-=step;if(sensed<=0){sensed=1;sense()}
   Object.assign(state,{minutes:G.minutes??720,season:calendar.season,rain:today.rain||0,snow:!!today.snow})
-  const h=hear(state),t=bus.ctx.currentTime,glass=closed(p.ride)||closed(p.seat?.type)
+  const h=hear(state),t=bus.ctx.currentTime,cab=sound.heardFrom().amount
   bus.beds.hum.setTargetAtTime(h.beds.hum*.6,t,1.5);bus.beds.crickets.setTargetAtTime(h.beds.crickets*.05,t,1.5);bus.beds.waves.setTargetAtTime(h.beds.waves*.35,t,1.5)
-  bus.glass.frequency.setTargetAtTime(glass?700:16000,t,.2);bus.gain.gain.setTargetAtTime(glass?.4:1,t,.2)
+  bus.glass.frequency.setTargetAtTime(tone(cab,16000,700),t,.2);bus.gain.gain.setTargetAtTime(shade(cab,1,.4),t,.2)
   calls(step,h)
   bells()
 })

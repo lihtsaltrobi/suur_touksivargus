@@ -10,7 +10,7 @@ import {roll} from './cycle-pose.js'
 import {ruupor,who,speed,out,reach,at,catchUp,conducting,pieces,playing,current,due,loudness,verdicts,complaint,fallen} from './maestro-rules.js'
 import {play} from './tunes.js'
 import {musicVolume} from './music.js'
-import {closed} from './chats-rules.js'
+import {shade,tone} from './cabin-rules.js'
 import {locals} from './local-npcs.js'
 import {heard as through} from './hush.js'
 import * as sound from './sound.js'
@@ -86,10 +86,10 @@ function music(t,metres,x,y,z){
   if(!live||p.room!=='city'||w.game||metres>reach.quiet||!out(G.minutes??720)){close();return}
   if(metres>reach.hear&&!bus)return
   if(bus?.ctx!==live.ctx){close();open(live)}
-  const clock=bus.ctx.currentTime,wall=through('maestro',x,z),glass=closed(p.ride)||closed(p.seat?.type)
-  const level=loudness(metres)*musicVolume()*wall.level*(glass?.4:1)
+  const clock=bus.ctx.currentTime,wall=through('maestro',x,z),cab=sound.heardFrom().amount
+  const level=loudness(metres)*musicVolume()*wall.level*shade(cab,1,.4)
   bus.gain.gain.setTargetAtTime(level,clock,.12)
-  bus.muffle.frequency.setTargetAtTime(Math.min(wall.hz,glass?700:16000),clock,.15)
+  bus.muffle.frequency.setTargetAtTime(Math.min(wall.hz,tone(cab,16000,700)),clock,.15)
   const q=bus.pan
   if(q.positionX){q.positionX.value=x;q.positionY.value=y;q.positionZ.value=z}else q.setPosition(x,y,z)
   // Notes are booked a quarter of a second ahead on the shared clock, as the accordion player's.

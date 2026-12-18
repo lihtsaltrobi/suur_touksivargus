@@ -27,7 +27,7 @@ function settle(){
   man.shown=text;man.notice=sign(man.stand,text,0,1.05,.05,2.36,.46,'#c99a5b','#2b1a0c')
 }
 function music(t,at,metres){
-  const live=sound.audio(),level=p.room==='city'?loudness(metres)*musicVolume():0
+  const live=sound.outside(),level=p.room==='city'?loudness(metres)*musicVolume():0
   if(!live||level<=0){if(bus){const {gain:g,air}=bus;g.gain.setTargetAtTime(0,bus.ctx.currentTime,.1);setTimeout(()=>{g.disconnect();air.disconnect()},800)}bus=null;return}
   if(bus?.ctx!==live.ctx){bus={ctx:live.ctx,gain:live.ctx.createGain(),air:live.ctx.createBiquadFilter()};bus.gain.gain.value=0;bus.air.type='lowpass';bus.air.frequency.value=20000;bus.gain.connect(bus.air);bus.air.connect(live.master);heard=0}
   // B1322: from behind a house the waltz is quieter and dull.

@@ -5,7 +5,7 @@
 // banner's own button hushes it). The phone keeps the latest alerts in its 🚨 Hoiatused app.
 import {agency,title,alarm,sweep,remember} from './alarm-rules.js'
 import {ago} from './news-rules.js'
-import {audio} from './sound.js'
+import {outside as audio} from './sound.js'
 import {onSetup,onUi,net,phoneApp} from './game.js'
 
 const storeKey='alerts',seenKey='alerts.seen'

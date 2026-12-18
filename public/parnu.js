@@ -186,7 +186,7 @@ function hellos(t){
 // ---- The Finnish mumble under the words of the E talk: there is no Finnish voice, so it sounds like the tourists.
 let noise=null,heard=''
 function mumble(text,at){
-  const live=sound.audio()
+  const live=sound.outside()
   if(!live)return
   const {ctx,master}=live
   if(noise?.ctx!==ctx){const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise={ctx,b}}

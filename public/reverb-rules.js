@@ -87,4 +87,5 @@ export function impulse(ctx,seconds,hz){
   return buf
 }
 // From a closed vehicle the world's echo is mostly shut out.
-export const glassed=(s,glass)=>glass?{...s,wet:s.wet*.3}:s
+// glass: true, or how much of the cabin mix applies (0 to 1, cabin-rules.js, B1330).
+export const glassed=(s,glass)=>glass?{...s,wet:s.wet*(1-.7*Math.min(1,+glass))}:s

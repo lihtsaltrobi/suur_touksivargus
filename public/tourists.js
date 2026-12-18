@@ -54,7 +54,7 @@ function close(){
   setTimeout(()=>{for(const G of old.groups){G.voices.forEach(v=>v.stop());G.gain.disconnect();G.air.disconnect();G.side.disconnect()}},600)
 }
 function talk(t,metres){
-  const live=sound.audio()
+  const live=sound.outside()
   if(!live||p.room!=='city'||metres>far+30){close();return}
   if(bus?.ctx!==live.ctx){close();open(live)}
   const clock=live.ctx.currentTime

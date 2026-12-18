@@ -9,9 +9,10 @@ import {poseNpc,stepNpc} from './npc-motion.js'
 import {locals} from './local-npcs.js' // B1583
 import {edges} from './road-joins.js'
 import * as sound from './sound.js'
+import {shade,tone} from './cabin-rules.js'
 import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
-import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries} from './chats-rules.js'
+import {spots,members,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries} from './chats-rules.js'
 import {say as words,line} from './valka-rules.js'
 import {bubble} from './valka.js'
 import {heard as through} from './hush.js'
@@ -179,7 +180,7 @@ function talk(t){
   // Andres #21262: up in the Industry62 office the street talk is not heard through the glass.
   if(!live||p.room!=='city'||indoors()){close();return}
   if(bus?.ctx!==live.ctx){close();open(live)}
-  const clock=live.ctx.currentTime,glass=closed(p.ride)
+  const clock=live.ctx.currentTime,cab=sound.heardFrom().amount
   // The nearest pairs within hearing, at most `voices` of them.
   const nearest=[...built.values()].map(q=>({q,d:Math.hypot(q.s.x-p.x,q.s.z-p.z)})).filter(o=>o.d<heard&&!o.q.hit).sort((a,b)=>a.d-b.d).slice(0,voices)
   const keep=new Set(nearest.map(o=>key(o.q.s)))
@@ -192,8 +193,8 @@ function talk(t){
     const slot=bus.live.get(id),sx=q.s.x-p.x,sz=q.s.z-p.z
     // B1322: a house in between takes the highs and some of the loudness.
     const wall=through('chat:'+id,q.s.x,q.s.z)
-    slot.gain.gain.setTargetAtTime(level(d,glass)*wall.level*behind(facing.x,facing.z,sx,sz),clock,.15)
-    slot.air.frequency.setTargetAtTime(Math.min(dull(d,glass),wall.hz),clock,.15);slot.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.08)
+    slot.gain.gain.setTargetAtTime(level(d,false)*shade(cab,1,.35)*wall.level*behind(facing.x,facing.z,sx,sz),clock,.15)
+    slot.air.frequency.setTargetAtTime(Math.min(dull(d,false),tone(cab,9000,1100),wall.hz),clock,.15);slot.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.08)
     if(speak(q,slot,{ctx:live.ctx,at:clock},q===told))continue
     // Book this span's words once, cut to the time the speaker has, in step with the gestures.
     const turn=talker(q.s.seed,t)

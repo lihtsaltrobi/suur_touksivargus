@@ -162,7 +162,13 @@ onFrame(175,()=>{help.tick(net.now())})
 onFrame(230,()=>{wreck.update(G.elapsed);acts.update(G.elapsed);G.action=null})
 let fare
 onFrame(240,dt=>{fare=fares.tick(dt)})
-onFrame(250,dt=>{sound.update(dt,seats.heard(),G.grounded)})
+// B1330: the ears are inside when the camera sits in a cabin (a window seat, a train or plane seat, buswalk) or a
+// wall has pushed it into the body of the ride; aboard: a passenger of public transport (last frame's camera).
+const ears=heard=>{
+  const c=camera.position,inBody=!!heard.ride&&Math.hypot(c.x-heard.x,c.z-heard.z)<1.3
+  return {view:G.cabin||inBody?'inside':'chase',aboard:!!G.passenger||!!G.cabin}
+}
+onFrame(250,dt=>{const q=seats.heard();sound.update(dt,q,G.grounded,ears(q))})
 onFrame(260,()=>{skids.update(p,!w.game&&enclosed(p.ride))})
 // The HUD's objective line. In the city the prompt hooks run here first.
 onFrame(300,dt=>{
