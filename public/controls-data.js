@@ -17,7 +17,7 @@ export const bindings=[
   // Liikumine
   {keys:['KeyW','KeyA','KeyS','KeyD'],short:['edasi','vasakule','taha','paremale'],group:L,where:'jalgsi',text:'Kõnni. Kaks kiiret A, D või S vajutust teevad põike.'},
   {keys:['Shift'],short:'jookse',group:L,where:'jalgsi',text:'Jookse. Kohv ja energiajook teevad jooksu kiiremaks.'},
-  {keys:['Space'],short:'hüppa',group:L,where:'jalgsi',text:'Hüppa. Seina ees hoia all, et katusele ronida; lase lahti ja vajuta uuesti seinahüppeks.'},
+  {keys:['Space'],short:'hüppa',group:L,where:'jalgsi',text:'Hüppa. Seina ees hoia all, et katusele ronida; lase lahti ja vajuta uuesti seinahüppeks. Auto, madala müüri või aia ees hoia all, et üles või üle ronida. Auto katusel ja kapotil saab seista ning sõitev auto või buss viib kaasa.'},
   {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],short:'vaata',group:L,where:'ilma hiireta',text:'Pööra ja vaata ringi, kui hiir pole mängu küljes.'},
   {keys:['KeyG'],short:'kuku',group:L,where:'jalgsi linnas',text:'Kuku pikali ja tõuse uuesti.'},
   {keys:['Hiir'],group:L,where:'kõikjal',text:'Klõpsa mängu, et hiir kinni püüda, siis liiguta vaatamiseks. Ilma püüdmata lohista.'},
@@ -121,7 +121,7 @@ export const touch=[
   ['Vasak pöial','Juhtkang tuleb sinna, kuhu puudutad: kerge lükkamine kõnnib, ääreni jookseb. Sõidukis üles gaas, alla pidur, küljed rool.'],
   ['Parem pool','Lohista, et ringi vaadata.'],
   ['Tuli','Tulista, hoia automaadiga. Rusikatega löök.'],
-  ['Hüppa','Hoia, et seinale ronida. Sõidukis käsipidur.'],
+  ['Hüppa','Hoia, et seinale, autole või aiast üle ronida. Sõidukis käsipidur.'],
   ['Sihi','Puuduta sihtimiseks ja uuesti lõpetamiseks. Rusikatega jalahoop.'],
   ['Relv, ✊','Vaheta relva või võta rusikad.'],
   ['Kollane nupp','Tee pakutud tegevus või ava tegevuste valik.'],

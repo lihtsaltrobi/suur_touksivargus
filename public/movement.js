@@ -17,14 +17,19 @@ import {seatOf} from './seats.js'
 import {holding,checkLanding} from './resume.js'
 import {freeLanding} from './resume-spot.js'
 import {loading} from './loading.js'
-import {G,onFrame,onKey,ask,onPrompt,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
+import {G,onFrame,onKey,ask,onPrompt,testApi,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
 import {aiming,tiltTo} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
 import {damage} from './wounds.js'
 import {fallDamage} from './fall-rules.js'
 import {now} from './season.js'
-import {bumps,pushOut} from './car-bodies.js'
+import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
+import {mantle,ledge,climbAt} from './climb-rules.js'
 const {keys,actors,chases,reactions}=G
+// B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
+// on with after leaving a moving one; a climb under way; the vehicle under him after the last step.
+let aboard=null,drift=null,climbing=null,under=null,left=''
+testApi({roofRide:{get aboard(){return aboard&&{ref:aboard.ref,slot:aboard.slot,vx:aboard.vx,vz:aboard.vz}},get drift(){return drift},get climbing(){return !!climbing},get left(){return left}}})
 
 export const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
 let student
@@ -78,7 +83,7 @@ export function contacts(){
       hit.pose(actor,age)
     }
   }
-  if(p.ride||p.seat||down()||G.push)return
+  if(p.ride||p.seat||down()||G.push||aboard||climbing)return
   // Ambient traffic is simulated locally. The player's fall then travels
   // through the normal player snapshot, just like a fall from a roof.
   for(const t of town.tiles.values())for(const {actor,type,stolen,speed,pursuit} of t.cars){
@@ -151,7 +156,12 @@ export function move(dt){
   const [ahead,across]=stride(forward,side)
   const tap=!ui.modal&&keys.taps.size>0
   const cars=p.ride||w.game&&!(ahead||across||G.kick)?[]:vehicleSolids()
-  if(walking)unstick(cars)
+  if(!walking){aboard=drift=null;if(climbing)letGo()}
+  else{
+    rideAlong(cars);flyOn(dt)
+    if(climbing)return pull(cars)
+    unstick(cars)
+  }
   const count=walking?feet.ticks(dt,tap):1
   if(!count){p.climb=wasClimbing;return}
   // A 75 ms frame covers under two metres even with a wall kick.
@@ -165,9 +175,11 @@ export function move(dt){
     p.climb=false
     const speed=(p.swimming?2.7:pace)*amount
     advance(walking?step:dt,ahead,across,speed,jump,walls,cars,walking?p.swimming:water)
+    if(climbing)break
     if(p.fall&&net.now()-p.fall<1650){feet.reset();break}
     if(walking&&i===count-1)feet.after(p,tap)
   }
+  if(walking&&!climbing)settle(cars)
 }
 function advance(dt,ahead,across,speed,jump,walls,cars,water){
   const f=(ahead*speed-G.kick)*dt,l=p.ride?0:across*speed*dt
@@ -177,22 +189,19 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water){
   // Probe directly ahead before axis separation can slide us sideways
   // along a diagonal facade. Let go of W once attached to the wall.
   if(!w.game&&!p.ride&&G.kick===0&&ahead>=0&&!across){
+    // B1527: Space held walking into a car pulls the player up onto its roof, bonnet or boot.
+    const ledged=jump&&!p.carry&&G.vy>-3&&ledge(cars,p.x,p.z,p.y,p.a)
+    if(ledged)return climb(ledged,ledged.y,ledged.b)
     const x=p.x-.75*sin,z=p.z-.75*cos
     G.wall=walls.find(b=>!b.key&&b.h>p.y-.05&&inside(b,x,z,.05)&&!inside(b,p.x,p.z,0))
     if(G.wall&&jump){
       const top=roof(G.wall,x,z)
+      // A low wall or a fence (B1527) is climbed onto or over in one pull, a higher one hand over hand.
+      const spot=top<=p.y+mantle.high&&(onto(walls,top,sin,cos)||top>p.y+.62&&!p.carry&&beyond(walls,top,sin,cos))
       if(top<=p.y+.62){
-        // Narrow facade colliders may share an edge with a separate roof.
-        for(const depth of [1.08,.75]){
-          const u=p.x-depth*sin,v=p.z-depth*cos
-          const landing=walls.find(b=>inside(b,u,v,0)&&Math.abs(roof(b,u,v)-top)<.42)
-          if(!landing)continue
-          const h=roof(landing,u,v)
-          if(walls.some(b=>b!==landing&&inside(b,u,v)&&roof(b,u,v)>h+.32))continue
-          Object.assign(p,{x:u,z:v,y:h});G.vy=0;G.air=0;G.grounded=true;G.wall=null
-          return
-        }
-      }else{
+        if(spot){Object.assign(p,spot);G.vy=0;G.air=0;G.grounded=true;G.wall=null;return}
+      }else if(spot&&!p.carry)return climb(spot,top)
+      else{
         p.moving=p.climb=true;G.grounded=false;G.air+=dt
         G.vy=5.6;p.y=Math.min(top,p.y+G.vy*dt)
         return
@@ -212,6 +221,10 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water){
     const top=roof(b,p.x,p.z)
     if(top<=p.y+.32)y=Math.max(y,top)
   }
+  // B1527: a vehicle's roof, bonnet or boot holds one up like any roof.
+  const held=support(cars,p.x,p.z,p.y)
+  under=held&&held.y>y?held.b:null
+  if(under)y=held.y
   if(G.wall&&jump&&!p.ride&&G.kick===0){G.vy=4.8;p.climb=!w.game&&!p.carry}
   G.vy-=dt*19;p.y+=G.vy*dt
   // Stick to floors that drop away faster than one frame of gravity (slopes, kerbs), so sprint+jump works downhill.
@@ -230,6 +243,85 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water){
   // Inside Toompuiestee 35 the slab above each open floor is a ceiling (B910: street level and the 3rd floor).
   const top=!w.game&&inside(solid(0,0,14,36,-1,-Math.PI/4),p.x,p.z,0)&&ceiling(p.y)
   if(top&&p.y>top.body){p.y=top.body;G.vy=Math.min(0,G.vy)}
+}
+// B1527: where a wall's top `top` high goes on ahead of the player: a roof or the top of a wall to stand on.
+// Narrow facade colliders may share an edge with a separate roof.
+function onto(walls,top,sin,cos){
+  for(const depth of [1.08,.75]){
+    const u=p.x-depth*sin,v=p.z-depth*cos
+    const landing=walls.find(b=>inside(b,u,v,0)&&Math.abs(roof(b,u,v)-top)<.42)
+    if(!landing)continue
+    const h=roof(landing,u,v)
+    if(walls.some(b=>b!==landing&&inside(b,u,v)&&roof(b,u,v)>h+.32))continue
+    return {x:u,z:v,y:h}
+  }
+  return null
+}
+// The ground on the far side of a thin wall or a fence, when it is about as low as this side.
+function beyond(walls,top,sin,cos){
+  for(const depth of [1.15,1.45]){
+    const u=p.x-depth*sin,v=p.z-depth*cos,h=floor(u,v,p.y)+.09
+    if(Math.abs(h-p.y)>.6||walls.some(b=>inside(b,u,v,.32)&&roof(b,u,v)>h+.32))continue
+    return {x:u,z:v,y:h}
+  }
+  return null
+}
+const blocked=(x,z,y)=>nearby(G.walls,x,z,4).some(b=>b.h>y+.32&&inside(b,x,z,.32)&&roof(b,x,z)>y+.32)
+const same=(b,q)=>b.ref===q.ref&&b.slot===q.slot
+// Traffic, buses and other players move by the wall clock, also when a slow frame cuts the game's own step short.
+const wall=()=>performance.now()/1000
+// B1527: standing on a vehicle, or in the air over it after a jump from it, the player goes along with it and turns with
+// it. Too fast (car-bodies.js ride.slip) he loses his footing and it drives on under him; swept against a wall he stays.
+function rideAlong(cars){
+  if(!aboard)return
+  const b=cars.find(b=>same(b,aboard)),dt=wall()-aboard.t,f=b&&dt<3&&fare(aboard.pose,b,dt,aboard.fast)
+  if(f?.how!=='carry'){left=b?f?.how||'stale':'gone';aboard=null;return}
+  const q=carried(aboard.pose,b,p.x,p.y,p.z)
+  if(dt>0){aboard.vx=(q.x-p.x)/dt;aboard.vz=(q.z-p.z)/dt}
+  aboard.pose=pose(b);aboard.t=wall();aboard.fast=f.fast
+  if(blocked(q.x,q.z,q.y)){left='swept';aboard=null;return}
+  p.x=q.x;p.y=q.y;p.z=q.z;p.a+=q.turn
+}
+// Off the edge of a moving one he keeps its speed until he lands.
+function flyOn(dt){
+  if(!drift||aboard)return
+  const x=p.x+drift.x*dt,z=p.z+drift.z*dt
+  if(G.grounded||blocked(x,z,p.y))drift=null
+  else{p.x=x;p.z=z}
+}
+// After the steps: standing on a vehicle he rides on it; in the air he stays with it while over it.
+function settle(cars){
+  if(G.grounded){
+    drift=null
+    if(!under){aboard=null;return}
+    if(!aboard||!same(under,aboard))aboard={ref:under.ref,slot:under.slot,vx:0,vz:0,fast:0}
+    aboard.pose=pose(under);aboard.t=wall()
+    return
+  }
+  if(!aboard)return
+  const b=cars.find(b=>same(b,aboard))
+  if(b&&inside(b,p.x,p.z,.3))return
+  drift={x:aboard.vx,z:aboard.vz};aboard=null
+}
+// B1527: pulling oneself up onto a car or a low wall, or over a fence (climb-rules.js): about two thirds of a second
+// from where he stands over the edge crest high to the spot to. On a vehicle the whole climb goes along with it.
+function climb(to,crest,b){
+  climbing={at:wall(),from:{x:p.x,y:p.y,z:p.z},to:{x:to.x,y:to.y,z:to.z},crest,a:p.a,ref:b?.ref,slot:b?.slot,pose:b&&pose(b)}
+  p.mantle=net.clock();delete p.jump;delete p.landed
+  p.climb=false;p.moving=false;G.vy=G.air=G.kick=0;G.wall=null;aboard=drift=null
+  feet.reset()
+}
+function letGo(){climbing=null;delete p.mantle}
+function pull(cars){
+  const c=climbing,f=Math.min(1,(wall()-c.at)/mantle.time),b=c.pose&&cars.find(b=>same(b,c))
+  if(wall()-c.at>mantle.time+.5||c.pose&&!b)return letGo()
+  const from=b?carried(c.pose,b,c.from.x,c.from.y,c.from.z):c.from,to=b?carried(c.pose,b,c.to.x,c.to.y,c.to.z):c.to
+  Object.assign(p,climbAt(from,c.crest+to.y-c.to.y,to,f))
+  p.a=c.a+(b?from.turn:0);p.moving=false;p.climb=false
+  G.vy=0;G.air=0;G.grounded=false;G.wall=null
+  if(f<1)return
+  letGo();G.grounded=true
+  if(b)aboard={ref:c.ref,slot:c.slot,pose:pose(b),t:wall(),vx:0,vz:0,fast:0}
 }
 // B1484: a walker who finds himself inside a vehicle (it drove onto him, he was put down on it) steps out of it
 // to the nearest spot that walls, props and the other vehicles leave free.
@@ -275,6 +367,7 @@ onKey(70,e=>{if(e.code==='KeyG'&&!w.game&&!p.carry&&!p.ride&&!p.seat&&G.grounded
 onKey(100,e=>{
   if(e.code==='Space'&&!p.ride&&!p.swimming){
     e.preventDefault()
+    if(climbing)return
     if(G.grounded||G.air<.1&&G.vy<=0)G.vy=7.6
     else if(G.wall){G.vy=8;G.kick=9}
     else return

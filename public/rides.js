@@ -284,21 +284,22 @@ export const footprint=Object.fromEntries(Object.entries(hulls).map(([type,h])=>
 // it stands on up to its roof (car-bodies.js), not a fixed 1.5 m above sea level.
 export function vehicleSolids(){
   const boxes=[]
-  const add=(x,y,z,type,a,high)=>{const b=body(x,y,z,type,a,high);if(b)boxes.push(b)}
+  // B1527: ref and slot name the vehicle (and the piece of a bus) from frame to frame, for one riding on its roof.
+  const add=(x,y,z,type,a,high,ref,slot=0)=>{const b=body(x,y,z,type,a,high);if(b){b.ref=ref;b.slot=slot;boxes.push(b)}}
   // Keep the 120 m visual and weapon list intact. Only nearby parked
   // vehicles need a walking collider, reconsidered on every step.
-  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,v.type,v.a)
-  for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,q.ride,q.a)
+  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,v.type,v.a,undefined,'ride:'+v.id)
+  for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,q.ride,q.a,undefined,'player:'+q.id)
   for(const t of town.tiles.values())for(const {actor,type,stolen} of t.cars){
     if(stolen)continue
-    if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,type,actor.rotation.y)
+    if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,type,actor.rotation.y,undefined,actor)
   }
-  for(const piece of town.transit.pieces())if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,3)
-  for(const {box:b,pieces:[q]} of G.trailers)if(distance(b)<20)boxes.push({...solid(b.x,b.z,b.w,b.d,(q?.y??floor(b.x,b.z))+3,b.a),base:q?.y??floor(b.x,b.z)}) // B1396
+  for(const v of town.transit.live)for(const [i,piece] of v.pieces.entries())if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,3,v,i)
+  for(const {id,box:b,pieces:[q]} of G.trailers)if(distance(b)<20)boxes.push({...solid(b.x,b.z,b.w,b.d,(q?.y??floor(b.x,b.z))+3,b.a),base:q?.y??floor(b.x,b.z),stand:true,ref:'trailer:'+id,slot:0}) // B1396
   // B1484: the taxi coming for the player or waiting for him.
   const taxi=cab.car
-  if(taxi&&distance(taxi.position)<16)add(taxi.position.x,taxi.position.y,taxi.position.z,'Car',taxi.rotation.y)
-  for(const {position:q,rotation:r} of vans())if(distance(q)<16)add(q.x,q.y,q.z,'Van',r.y)
+  if(taxi&&distance(taxi.position)<16)add(taxi.position.x,taxi.position.y,taxi.position.z,'Car',taxi.rotation.y,undefined,taxi)
+  for(const {position:q,rotation:r} of vans())if(distance(q)<16)add(q.x,q.y,q.z,'Van',r.y,undefined,q)
   return boxes
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.

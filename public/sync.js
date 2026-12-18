@@ -5,6 +5,7 @@ import {holdGun,raiseArms} from './guns.js'
 import {serveHand} from './snack.js'
 import {swim} from './sea.js'
 import {jumpPose} from './jump.js'
+import {mantlePose} from './climb-rules.js'
 import {fightPose} from './fists.js'
 import {fallen} from './bodies.js'
 import {buckler} from './melee.js'
@@ -126,6 +127,7 @@ export function syncActors(dt){
         }
       }
       if(q.jump&&!o.act)jumpPose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0))
+      if(q.mantle&&!o.act)mantlePose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0)) // B1527
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
       hinge(o.body.userData.joints.body)
       buckler(o.body,q.act?.k==='block'&&!q.ride)
