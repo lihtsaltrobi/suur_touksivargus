@@ -40,4 +40,5 @@ test('B1189 a dreamy driver is on the phone now and then, and road-art.js drives
   const r=read('road-art.js')
   assert.ok(r.includes('const mood=walk?null:driver(seed)')&&r.includes('speed*mood.pace,delay*mood.delay*(looking?3:1),mood)'))
   assert.ok(r.includes('calm.pushing(time),mood.amber)')&&r.includes('honkAt=time+1.6*mood.horn'))
+  assert.ok(!/(const|let) drive\b/.test(r),'drive is the route planner of road-art.js: shadowing it in the tile builder threw and built no traffic at all')
 })

@@ -1,4 +1,5 @@
 // Vehicles and crates: parked rides, getting in and out, driving, stealing, the train.
+import {remember} from './grudge.js'
 import {arrivalFade} from './arrival-fade.js'
 import {vehicle,crate,dispose} from './art.js'
 import {inside,distance as lineDistance,solid,local} from './city.js'
@@ -300,6 +301,7 @@ export function ride(dt,forward,steer,brake){
         return
       }
       net.send({pos:p,contact:{id,x,y,z}})
+      if(typeof id==='string')remember(id,hit.strength>=3?'hit':'scared') // B1181: the walker remembers
       if(typeof id==='string'&&hit.strength>=3){offend(crimes.pedestrian);deed('npc')}
       if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
     }

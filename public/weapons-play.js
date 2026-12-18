@@ -47,9 +47,9 @@ export const sightFov=()=>(!w.game&&G.rifle?.fov)||gun().fov||zoomed.fov
 let unrestNow=0,burst=0
 export const restless=()=>unrestNow
 const restlessTarget=()=>restlessness({ride:!!p.ride,speed:p.speed||0,moving:!!p.moving,sprint:!!G.sprint,air:!p.ride&&!G.grounded&&!p.climb&&!p.swimming&&!p.seat&&!G.passenger})
-export function trace(rays,tone){
+export function trace(rays,tone,mine=false){
   if(!w.game)for(const [x,,z,X,Y,Z] of rays)damageMarks.add(G.elapsed,G.walls,x,z,X,Y,Z)
-  startle(rays[0][0],rays[0][2],'shot') // B1180: passers-by hear it
+  startle(rays[0][0],rays[0][2],'shot',mine) // B1180: passers-by hear it; B1181: and remember one's own shot
   sound.shot(Math.hypot(rays[0][0]-p.x,rays[0][2]-p.z),tone,{x:rays[0][0],y:rays[0][1],z:rays[0][2]}) // B1320: from the muzzle
   const geom=new T.BufferGeometry().setFromPoints(rays.flatMap(tracer))
   const o=new T.LineSegments(geom,new T.LineBasicMaterial({color:0xffe26b}));o.userData.own=true;scene.add(o)
@@ -118,7 +118,7 @@ export function shoot(){
     hit.n++;hit.head||=head;if(part==='head'||hit.part==='leg')hit.part=part;hits.set(target,hit)
   }
   G.heat+=(heatUp(G.heat)-G.heat)*g.heat
-  trace(rays,g.tone)
+  trace(rays,g.tone,true)
   if(!w.game)hitThings(rays.filter(ray=>!shootTyre(ray)),index) // B1398
   // One message per player hit. The first one also carries the traces.
   const struck=[...hits].filter(([q])=>q.id!=null),shot={trace:rays[0],w:index}
@@ -214,7 +214,7 @@ export function throwGrenade(){
 // Every client applies the blast to its own player. The thrower's client also
 // handles the officers and walkers around it.
 export function blast([x,y,z],by){
-  startle(x,z,'blast') // B1180
+  startle(x,z,'blast',by===net.id) // B1180
   if(![x,y,z].every(Number.isFinite))return
   // B849: the range check comes first, so only the few people within the
   // radius pay for a line-of-sight walk, not every walker in nine tiles.

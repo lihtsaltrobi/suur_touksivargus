@@ -30,7 +30,7 @@ test('B1180 every shot, blast and blow frightens the walkers; road-art.js moves 
   const r=read('road-art.js'),wp=read('weapons-play.js')
   assert.ok(r.includes('held+=fright.back?(1+r)*gap:(1-r)*gap')&&r.includes('else if(fright.look)held+=gap'))
   assert.ok(r.includes('actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:actor.rotation.y'))
-  assert.ok(wp.includes("startle(rays[0][0],rays[0][2],'shot')")&&wp.includes("startle(x,z,'blast')"))
+  assert.ok(wp.includes("startle(rays[0][0],rays[0][2],'shot',mine)")&&wp.includes("startle(x,z,'blast',by===net.id)"),'B1181 tells whose shot it was')
   assert.ok(read('melee.js').includes("startle(s.x,s.z,'fight')"))
   const s=read('startle.js');assert.ok(s.includes('o.talking')&&s.includes('G.reactions.has(o.id)'))
   assert.match(read('features.js'),/import '\.\/startle\.js' \/\/ B1180\r?\n/)

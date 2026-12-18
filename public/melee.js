@@ -1,6 +1,7 @@
 // B794: fists in the city: punches, kicks, guard and strikes from others.
 import {struck} from './hit-react.js'
 import {startle} from './startle.js'
+import {remember} from './grudge.js'
 import {crimes} from './chase.js'
 import {toast,ko} from './hud.js'
 import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer,special,knock,knocked,aimAt} from './fists.js'
@@ -79,7 +80,7 @@ export function land(kind){
     if(local){if(!local.lawful)offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(local.actor.position);splat(local.actor.position,p.a);local.hit('blow',p);return}
     // B1554: a passer-by still reeling from the last blow can be hit again.
     const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
-    if(walker){offend(crimes.assault);deed('npc');splat(walker,p.a);return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
+    if(walker){offend(crimes.assault);deed('npc');splat(walker,p.a);remember(walker.id,'hit');return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
     bash(kind) // B1398
   }
   // B881: a special that met no player or passer-by is still used up on the server.
