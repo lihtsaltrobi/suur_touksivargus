@@ -7,7 +7,7 @@ import {inside} from './city.js'
 import {crimes} from './chase.js'
 import {enclosed} from './physics.js'
 import {missDistance,traceShot} from './shoulder.js'
-import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle,tilts,zoomed} from './aim.js'
+import {heatUp,shotSpread,recoil,hitsBody,coolDown,settle,tilts,zoomed,restlessness,follow} from './aim.js'
 import {weapons,grenade,roundsOf,addRounds,hitDamage,blastDamage,buyRounds} from './weapons.js'
 import {grenades,pick,lob,reach as arm} from './grenade.js'
 import {drones} from './drone.js'
@@ -40,7 +40,11 @@ export const armed=()=>w.game?0:G.rifle?3:G.selected
 export const gun=()=>weapons[armed()]
 // The view's width while aimed: the tower rifle's zoom level, else the weapon's own.
 export const sightFov=()=>(!w.game&&G.rifle?.fov)||gun().fov||zoomed.fov
-export const restless=()=>p.ride?Math.abs(p.speed||0)>1:p.moving
+// B1165/B1167: how restless the shooter is (aim.js restlessness), eased each frame so the ring and the stray move
+// together.
+let unrestNow=0
+export const restless=()=>unrestNow
+const restlessTarget=()=>restlessness({ride:!!p.ride,speed:p.speed||0,moving:!!p.moving,sprint:!!G.sprint,air:!p.ride&&!G.grounded&&!p.climb&&!p.swimming&&!p.seat&&!G.passenger})
 export function trace(rays,tone){
   if(!w.game)for(const [x,,z,X,Y,Z] of rays)damageMarks.add(G.elapsed,G.walls,x,z,X,Y,Z)
   sound.shot(Math.hypot(rays[0][0]-p.x,rays[0][2]-p.z),tone,{x:rays[0][0],y:rays[0][1],z:rays[0][2]}) // B1320: from the muzzle
@@ -312,7 +316,7 @@ onKey(150,e=>{
 })
 // Each frame: the barrel cools, automatic fire repeats, grenades fly, the
 // snapshot shows the weapon in hand, the recoil settles, bubbles drift.
-onFrame(120,dt=>{G.heat=coolDown(G.heat,dt)})
+onFrame(120,dt=>{G.heat=coolDown(G.heat,dt);unrestNow=follow(unrestNow,restlessTarget(),dt)})
 onFrame(130,()=>{if(G.fireHeld&&gun().auto)shoot()})
 onFrame(140,dt=>{if(!w.game)thrown.update(dt,g=>{const at=[g.x,g.y,g.z].map(n=>Math.round(n*100)/100);net.emit({boom:at});blast(at,net.id)})})
 onFrame(150,()=>{

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {shotSpread,heatUp,coolDown,recoil,settle,hitsBody,tilts,pull,level} from '../public/aim.js'
+import {shotSpread,heatUp,coolDown,recoil,settle,hitsBody,tilts,pull,level,restlessness,unrest,follow} from '../public/aim.js'
 
-test('aimed shots are exact, hip shots stray more on the move and in a burst',()=>{
-  assert.equal(shotSpread(true,.05,true),0)
+test('aimed shots standing still are exact, hip shots stray more on the move and in a burst',()=>{
+  assert.equal(shotSpread(0,.05,true),0)
   assert.ok(shotSpread(false,0)<shotSpread(true,0))
   let heat=0
   for(let i=0;i<20;i++)heat=heatUp(heat)
@@ -36,4 +36,36 @@ test('a shot straight up hits whoever is overhead, a level one is as strict as b
 test('an aimed shot hits the body and misses beside, above and below it',()=>{
   assert.ok(hitsBody(.2,30,1));assert.ok(hitsBody(0,5,1.6))
   for(const [side,height] of [[.9,1],[0,2.2],[0,-.5]])assert.equal(hitsBody(side,20,height),false)
+})
+// B1165 (M097), B1167 (M099)
+test('B1165 standing, walking, sprinting and the air are steps; a vehicle grows with its speed',()=>{
+  const r=restlessness
+  assert.equal(r(),0)
+  assert.equal(r({moving:true}),unrest.walk)
+  assert.equal(r({moving:true,sprint:true}),unrest.sprint)
+  assert.equal(r({sprint:true}),0,'Shift held still is standing')
+  assert.equal(r({air:true}),unrest.air)
+  assert.ok(0<unrest.walk&&unrest.walk<unrest.sprint&&unrest.sprint<unrest.air)
+  assert.equal(r({ride:true,speed:.5,air:true}),0,'a parked car steadies you')
+  const kmh=v=>r({ride:true,speed:v/3.6})
+  assert.ok(kmh(10)<kmh(30)&&kmh(30)<kmh(60)&&kmh(60)<=kmh(120))
+  assert.ok(Math.abs(kmh(30)-unrest.walk)<.15)
+  assert.equal(kmh(120),unrest.air)
+  assert.equal(r({ride:true,speed:-12}),r({ride:true,speed:12}),'reversing counts the same')
+})
+test('B1165 the stray grows with each step, from the hip and aimed; aimed stays tighter',()=>{
+  const steps=[0,unrest.walk,unrest.sprint,unrest.air]
+  for(const steady of [false,true])for(let i=1;i<steps.length;i++)assert.ok(shotSpread(steps[i-1],0,steady)<shotSpread(steps[i],0,steady))
+  for(const u of steps.slice(1))assert.ok(shotSpread(u,0,true)<shotSpread(u,0,false)/3)
+  assert.equal(shotSpread(true,0),shotSpread(1,0),'a boolean still reads as a walk')
+  assert.ok(Math.tan(shotSpread(unrest.air,0))*20>1.5,'a jumping hip shot at 20 m strays over a metre and a half')
+})
+test('B1167 the ring opens quickly and closes slower, and settles on the target',()=>{
+  let open=0,shut=unrest.sprint
+  for(let i=0;i<6;i++){open=follow(open,unrest.sprint,1/60);shut=follow(shut,0,1/60)}
+  assert.ok(open/unrest.sprint>1-shut/unrest.sprint,'after 0.1 s it has opened more than closed')
+  let v=0;for(let i=0;i<120;i++)v=follow(v,unrest.walk,1/60)
+  assert.ok(Math.abs(v-unrest.walk)<1e-3)
+  assert.equal(follow(1,1,.1),1)
+  assert.ok(follow(0,2.4,.5)<=2.4,'never overshoots')
 })

@@ -163,7 +163,7 @@ export function move(dt){
     student=p.name;G.trained=false
     try{G.trained=localStorage.getItem(skillKey())==='1'}catch{}
   }
-  const sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint)
+  const sprint=G.sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint) // B1165: aim.js restlessness
   const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.pace??1)
   const amount=stick?Math.max(.35,pad.amount):1
   const [ahead,across]=stride(forward,side)
