@@ -12,6 +12,7 @@ import {voiced as laulasmaa} from '../public/laulasmaa-rules.js'
 import {voiced as piro} from '../public/piro-rules.js'
 import {voiced as clubGirls} from '../public/club-girls-rules.js'
 import {voiced as daam} from '../public/daam-rules.js'
+import {voiced as vosu} from '../public/vosu-rules.js'
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
 
@@ -105,6 +106,8 @@ export function collect(dir=join(root,'public')){
   for(const {voice,text} of piro){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'piro:'+voice,voice,file:'public/piro-rules.js'})}
   // B1576: the girls in the clubs (a woman's voice) and the boyfriend who turns up (a man's).
   for(const {text,voice} of clubGirls){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'club-girls:'+voice,voice,file:'public/club-girls-rules.js'})}
+  // B1595: the band Pudelipost at Võsu, each line in its speaker's voice (Liis a woman's, the men m and m2).
+  for(const {voice,text} of vosu){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'vosu:'+voice,voice,file:'public/vosu-rules.js'})}
   for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:talk'+k})}
   const files=walk(dir).sort((a,b)=>(basename(b)==='lines.js')-(basename(a)==='lines.js')||a.localeCompare(b))
   for(const f of files)for(const r of scan(f)){const id=voiceId(r.text);if(!seen.has(id))seen.set(id,{id,...r})}

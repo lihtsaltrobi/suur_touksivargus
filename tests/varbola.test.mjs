@@ -128,7 +128,9 @@ const at=(q,da=0)=>({x:q.x,z:q.z,a:aimAt(q,rim)+da})
 const held=(g,who)=>({...g,owner:who})
 test('B1570: viis miinust with Andrus is scored by the horse rules: the throw, the gold spot and the minuses',()=>{
   const src=readFileSync(new URL('../public/varbola-court.js',import.meta.url),'utf8')
-  assert.match(src,/from '\.\/plugins\/horse\/rules\.js'/)
+  // B1595: the match is the shared horse-court.js, which plays on the horse rules.
+  const shared=readFileSync(new URL('../public/horse-court.js',import.meta.url),'utf8')
+  assert.match(src,/from '\.\/horse-court\.js'/);assert.match(shared,/from '\.\/plugins\/horse\/rules\.js'/)
   assert.doesNotMatch(src,/meter|sweet|powerErr|launch\(|step\(/) // the old swing meter and ball physics are gone
   for(const q of spots){
     const d=toHoop(q,rim)

@@ -3,7 +3,7 @@
 // two cars on the verge of the school road, which they defend with pistols. Pure rules, so node tests can import them;
 // varbola-court-art.js builds the court and varbola-court.js plays it.
 
-import {judge,after,aimAt,toHoop,spotSlack} from './plugins/horse/rules.js'
+import {court} from './plugins/horse/rules.js'
 
 // B1499: the court's own frame, measured on the Maa-amet orthophoto (0.1 m a pixel): the pale paved rectangle is
 // 28.2 × 14.8 m, its long side 10.2° south of east. u runs along it from the west hoop to the east one, v across it,
@@ -131,31 +131,7 @@ export const rim=(()=>{const q=world(hoop.u,hoop.v);return {x:q.x,y:rimHeight,z:
 const ring=[[2.4,0],[ft-rimIn,0],[ft-rimIn,-key],[ft-rimIn,key],[2.6,4],[r3+.45,0],[5.1,-5.1],[1,s3+.45]]
 export const spotsUV=ring.map(([du,dv])=>({u:hoop.u+du,v:hoop.v+dv}))
 export const spots=spotsUV.map(q=>world(q.u,q.v))
-export const players=['player','andrus']
-// owner: who holds the ball; attempt: the last throw {x,z,X,Z,hit,by}; done: the winner once the other has five minuses.
-export const startGame=()=>({scores:{},turn:'player',owner:null,challenge:false,attempt:null,round:0,done:null})
-// Where the loose ball waits for the player: on the gold spot when matching, else on the free-throw line.
-export const ballSpot=g=>g.challenge?g.attempt:spots[1]
-// One throw by `who` from x,z with heading a and power pw, scored by the horse rules.
-export function shoot(g,who,{x,z,a},pw){
-  if(g.done||g.turn!==who||g.owner!==who)return g
-  const {hit,X,Z}=judge({x,z,a},pw,rim),{scores,out,challenge,next}=after(g,players,who,hit)
-  return {...g,scores,challenge,turn:next,owner:null,attempt:{x,z,X,Z,hit,out,by:who},
-    round:g.round+(who==='andrus'&&!g.challenge?1:0),done:out?players.find(q=>q!==who):null}
-}
-// Where Andrus throws from: his next spot, or the gold spot when he must match (a step aside while the player stands
-// on it, still within the spot's reach).
-export const andrusSpot=(g,player)=>g.challenge?botSpot(g.attempt,player):spots[g.round%spots.length]
-export function botSpot(s,player){
-  if(Math.hypot(player.x-s.x,player.z-s.z)>1.2)return {x:s.x,z:s.z}
-  const dx=rim.x-s.x,dz=rim.z-s.z,d=Math.hypot(dx,dz),m=spotSlack*.85,at=k=>({x:s.x+dz/d*m*k,z:s.z-dx/d*m*k})
-  const k=(player.x-s.x)*dz-(player.z-s.z)*dx>0?-1:1
-  return onPad(local(at(k).x,at(k).z),.3)?at(k):at(-k) // stay on the court
-}
-// Andrus makes about half: better close in, worse far out.
-export const botChance=d=>Math.max(.3,Math.min(.68,.82-d*.075))
-// His throw from `at` (r random in 0…1): facing the hoop with the true power, or a clear miss, short or long.
-export function andrusThrow(at,made,r=0){
-  const d=toHoop(at,rim)
-  return {x:at.x,z:at.z,a:aimAt(at,rim),pw:made?d:Math.max(.5,d+(r<.5?-1:1)*(1.8+r))}
-}
+// The match itself is the shared court of plugins/horse/rules.js (B1595), with Andrus as the bot.
+export const match=court({rim,spots,bot:'andrus',keep:q=>onPad(local(q.x,q.z),.3)})
+export const {players,startGame,ballSpot,shoot,botSpot,botChance}=match
+export const andrusSpot=match.spotFor,andrusThrow=match.botThrow
