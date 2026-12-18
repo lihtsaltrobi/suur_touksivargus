@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {voiceId,voiceText} from '../public/voice-rules.js'
 import {talks} from '../public/chats-talk.js'
 import {more as office} from '../public/office-talk-rules.js'
+import {voiced as laulasmaa} from '../public/laulasmaa-rules.js'
 
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')
 
@@ -93,6 +94,8 @@ export function collect(dir=join(root,'public')){
   // The pavement pairs' talks first (chats-talk.js), each line with its speaker's voice, m or w.
   // The office pair's extra talks first (Andres #21197: the one office talk repeated too soon).
   for(const [k,t] of office.entries())for(const [g,text] of t){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'office:'+g,voice:g,file:'public/office-talk-rules.js:more'+k})}
+  // B1588: the old gentleman on the Laulasmaa pine, a man's voice for every line.
+  for(const text of laulasmaa){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'laulasmaa',voice:'m',file:'public/laulasmaa-rules.js'})}
   for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:talk'+k})}
   const files=walk(dir).sort((a,b)=>(basename(b)==='lines.js')-(basename(a)==='lines.js')||a.localeCompare(b))
   for(const f of files)for(const r of scan(f)){const id=voiceId(r.text);if(!seen.has(id))seen.set(id,{id,...r})}
