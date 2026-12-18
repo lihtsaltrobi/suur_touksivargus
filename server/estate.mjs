@@ -1,0 +1,77 @@
+// B1559: Maakler Mõnus's homes (public/plugins/maakler/rules.js) are owned here per player identity (p.uid),
+// with each home's furniture, in the graffiti database file like the purse, so the nightly backup takes them along.
+// A purchase is the server's own debit (money.adjust): refused, nothing is written; if the deed could not be
+// written, the money goes back. Before B1559 deeds and furniture were in the browser's localStorage per name:
+// adopt() takes such a list once per identity, at most migrateMost euros of homes, as money.mjs does with cash.
+import {DatabaseSync} from 'node:sqlite'
+import {listings,byId,validId,buy as rule,starter,validHomeLayout} from '../public/plugins/maakler/rules.js'
+import {migrateMost} from './money.mjs'
+
+const byIdCount=listings.length
+const order=Object.fromEntries(listings.map((l,i)=>[l.id,i]))
+
+export function estateStore(path=':memory:',money){
+  const db=new DatabaseSync(path)
+  db.exec(`PRAGMA busy_timeout=2000;
+    CREATE TABLE IF NOT EXISTS estate(who TEXT NOT NULL, home TEXT NOT NULL, layout TEXT, price INTEGER NOT NULL, bought INTEGER NOT NULL, updated INTEGER, PRIMARY KEY(who,home));
+    CREATE TABLE IF NOT EXISTS estate_moved(who TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`)
+  const rows=db.prepare('SELECT home,layout FROM estate WHERE who=?')
+  const insert=db.prepare('INSERT OR IGNORE INTO estate(who,home,layout,price,bought,updated) VALUES (?,?,NULL,?,?,?)')
+  const write=db.prepare('UPDATE estate SET layout=?,updated=? WHERE who=? AND home=?')
+  const moved=db.prepare('SELECT n FROM estate_moved WHERE who=?')
+  const move=db.prepare('INSERT OR IGNORE INTO estate_moved(who,n,at) VALUES (?,?,?)')
+  const homes=who=>rows.all(who).filter(r=>validId(r.home)).sort((a,b)=>order[a.home]-order[b.home])
+  const owned=who=>homes(who).map(r=>r.home)
+  // A home's furniture: the saved one if it still fits the room, else the class's starter furniture.
+  const layoutOf=r=>{
+    try{return r.layout&&validHomeLayout(JSON.parse(r.layout),r.home)||starter(byId[r.home])}catch{return starter(byId[r.home])}
+  }
+  return {
+    close:()=>db.close(),
+    owned,
+    // What the client shows and furnishes: the ids in listing order and each home's furniture.
+    view(who){
+      const list=homes(who)
+      return {owned:list.map(r=>r.home),layouts:Object.fromEntries(list.map(r=>[r.home,layoutOf(r)]))}
+    },
+    // Returns {error} or {id, money: the purse state}.
+    buy(who,id,now){
+      if(!who)return {error:'Oota, ühendus alles käib'}
+      const mine=owned(who),cash=money.state(who,now)?.cash??0
+      const r=rule(mine,id,cash,who)
+      if(r.error)return {error:r.error}
+      const st=money.adjust(who,-r.cost,now)
+      if(!st)return {error:'Raha ei jätku · vaja €'+r.cost}
+      if(!insert.run(who,id,r.cost,now,now).changes){
+        money.adjust(who,r.cost,now)
+        return {error:'See kodu on juba sinu'}
+      }
+      return {id,money:money.state(who,now)}
+    },
+    // Returns {error} or {layout} (the clean copy).
+    save(who,id,layout,now){
+      if(!validId(id)||!owned(who).includes(id))return {error:'See kodu pole sinu'}
+      const clean=validHomeLayout(layout,id)
+      if(!clean)return {error:'Mööbel ei mahu'}
+      write.run(JSON.stringify(clean),now,who,id)
+      return {layout:clean}
+    },
+    // The deeds this browser kept before B1559, once per identity; layouts: their furniture by id. Returns the ids taken.
+    adopt(who,ids,layouts,now){
+      if(!who||!Array.isArray(ids)||!ids.length||ids.length>byIdCount||moved.get(who))return []
+      let sum=0
+      const took=[]
+      for(const id of new Set(ids.filter(validId))){
+        if(sum+byId[id].price>migrateMost)continue
+        sum+=byId[id].price
+        if(insert.run(who,id,0,now,now).changes){
+          took.push(id)
+          const clean=layouts&&typeof layouts==='object'&&validHomeLayout(layouts[id],id)
+          if(clean)write.run(JSON.stringify(clean),now,who,id)
+        }
+      }
+      move.run(who,took.length,now)
+      return took
+    }
+  }
+}

@@ -57,6 +57,9 @@ export function canPlace(item,items,rm=room){
   const {w,d}=bounds(item),{x,z}=item
   if(Math.abs(x)+w/2>rm.width/2+1e-6||Math.abs(z)+d/2>rm.depth/2+1e-6||!onGrid(item))return false
   if(!catalog[item.t].flat&&Math.abs(x-rm.spawn.x)<w/2+.5&&Math.abs(z-rm.spawn.z)<d/2+.5)return false
+  // B1559: a home with a floor plan: nothing across a partition, in the sauna or in a door's passage.
+  const across=b=>Math.abs(x-b.x)<(w+b.w)/2-1e-6&&Math.abs(z-b.z)<(d+b.d)/2-1e-6
+  if(rm.walls?.some(across)||rm.keep?.some(across))return false
   return !items.some(other=>other!==item&&overlaps(item,other))
 }
 // Returns a clean copy of a layout from the network, or null. Unknown fields are dropped.

@@ -6,9 +6,10 @@ import {agency,listings,byId,roomOf,readLayout,layoutKey} from './rules.js'
 // B912: Maakler Mõnus on Kaarli puiestee. One room id serves two places: the agency office (the
 // marker's E), where the desk opens the listings, and a bought home, which estate.js picks with
 // pick(id) at the home's own door before entering. A home reuses the Korter 62 room (plugins/home)
-// with the listing's size, and keeps its furniture in localStorage under its own key.
+// with the listing's size and floor plan; its furniture is kept on the server (B1559, estate.js).
 export const manifest={name:agency.name,at:along(agency.x,agency.z),icon:'M',color:0x2f9e6e,peaceful:true}
 let w,mode,next=null,desk,agent
+const board=['Tallinn','Tartu','Pärnu'].flatMap(c=>['luksus','keskmine','peldik'].map(k=>listings.find(l=>l.city===c&&l.cls===k))).filter(Boolean).slice(0,8)
 const green=0x2f9e6e
 export const pick=id=>{next=byId[id]?id:null}
 // B926: a home that is not a listing (a self-built house): a listing-like object with id, title, street, w, d.
@@ -39,7 +40,8 @@ function office(){
   box(g,0x2b2f38,.6,.8,-1.7,.5,.02,.35);box(g,0x2b2f38,.6,.95,-1.88,.5,.3,.02)
   for(const x of [-.7,.7]){box(g,0x2f6f9e,x,.45,-.4,.5,.08,.5);box(g,0x2f6f9e,x,.72,-.18,.5,.5,.06)}
   box(g,0x2b2f38,0,.5,-2.6,.6,.08,.6);box(g,0x2b2f38,0,.85,-2.9,.6,.7,.06)
-  listings.forEach((l,i)=>{
+  // B1559: the board shows one home of each class in the three big towns, the rest are in the panel.
+  board.forEach((l,i)=>{
     const x=-4.5+(i%4)*3,y=i<4?2.4:1.55
     sign(g,l.title,x,y,-4.95,2.6,.34,'#1d5f44','#ffffff')
     sign(g,l.city+' · '+l.m2+' m² · €'+l.price,x,y-.36,-4.95,2.6,.3,'#ffffff','#1d5f44')
@@ -59,10 +61,14 @@ export function enter(world){
   const l=next&&(typeof next==='object'?next:byId[next]);next=null
   if(!l){mode='office';office();return w.warp(0,3.5,0)}
   mode='home'
-  const store=key=>{try{return localStorage.getItem(key)}catch{return null}}
+  // B1559: a listed home's furniture is on the server (estate.js keeps the copy); a self-built house (B926) keeps its own here.
+  const own=byId[l.id]===l&&w.estateHome,store=key=>{try{return localStorage.getItem(key)}catch{return null}}
   home.enter(w,{room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
-    load:()=>readLayout(store(layoutKey(w.p.name,l.id)),l),
-    save:layout=>{try{localStorage.setItem(layoutKey(w.p.name,l.id),JSON.stringify(layout))}catch{w.toast('Mööbel jääb alles selle mängukorra lõpuni')}}})
+    load:()=>own?own.load(l.id):readLayout(store(layoutKey(w.p.name,l.id)),l),
+    save:layout=>{
+      if(own)return own.save(l.id,layout)
+      try{localStorage.setItem(layoutKey(w.p.name,l.id),JSON.stringify(layout))}catch{w.toast('Mööbel jääb alles selle mängukorra lõpuni')}
+    }})
 }
 export function tick(dt){
   if(mode==='home')return home.tick(dt)

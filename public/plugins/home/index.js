@@ -183,6 +183,47 @@ function furniture(g,t){
   }
 }
 const shade=(hex,f)=>new T.Color(hex).multiplyScalar(f).getHex()
+// B1559: a home's floor plan (plugins/maakler/rules.js plan): partitions with door gaps, the terrace's glass wall
+// and deck, the sauna with its benches and stove, and in a peldik the worn wallpaper and a bare bulb.
+function drawPlan(plan,H,wall){
+  const W=rm.width,D=rm.depth,wood=0xb98a55,dark=0x7d5a36
+  for(const b of plan.walls){
+    const width=b.w||.12,depth=b.d||.12
+    if(b.glass&&!design){
+      for(let i=0;i<=Math.round(width/1.5);i++)box(shell,0xdfe5ea,b.x-width/2+Math.min(width,i*1.5),H/2,b.z,.06,H,.08)
+      box(shell,0xdfe5ea,b.x,H-.05,b.z,width,.1,.08);box(shell,opts?.sky||0x9fd3ef,b.x,H/2,b.z,width,H,.02)
+    }else box(shell,b.wood?wood:wall,b.x,H/2,b.z,width,H,depth)
+    w.solids.push(solid(b.x,b.z,width,depth,4))
+  }
+  if(design)return
+  for(const z of plan.zones){
+    if(z.kind==='terrass'){
+      box(shell,0x9a7350,z.x,.012,z.z,z.w,.024,z.d)
+      for(let x=-z.w/2+.15;x<z.w/2;x+=.3)box(shell,dark,z.x+x,.026,z.z,.02,.004,z.d)
+    }
+    if(z.kind==='saun'){
+      const x0=z.x-z.w/2,z0=z.z-z.d/2
+      box(shell,wood,z.x,.006,z.z,z.w,.012,z.d)
+      // Two tiers of benches along the outer wall, the stove with its stones by the door, a bucket.
+      box(shell,wood,x0+.35,.45,z.z,.7,.08,z.d);box(shell,dark,x0+.35,.22,z.z,.66,.44,z.d-.1)
+      box(shell,wood,x0+.95,.9,z.z-.2,.5,.08,z.d-.4);box(shell,dark,x0+.95,.45,z.z-.2,.46,.9,z.d-.5)
+      box(shell,0x3a3a3c,x0+1.8,.4,z0+.4,.6,.8,.6)
+      for(let i=0;i<6;i++)orb(shell,0x8b8b88,x0+1.6+(i%3)*.2,.86,z0+.3+Math.floor(i/3)*.2,.1,.08,.1)
+      cyl(shell,0x8a5a3c,x0+1.7,.15,z.z+z.d/2-.5,.25,.3,.25)
+      w.solids.push(solid(x0+.65,z.z,1.3,z.d,1),solid(x0+1.8,z0+.4,.6,.6,1))
+    }
+  }
+  if(plan.worn){
+    // Worn wallpaper: faded patches and a torn strip on each wall; a bare bulb on its wire.
+    const patch=(x,z,a,wd,ht,y,c)=>{const g=group(shell,x,y,z,a);box(g,c,0,0,0,wd,ht,.012)}
+    patch(-W/2+.6,-D/2+.01,0,.8,1.1,1.6,0xb9a56f);patch(W/2-.45,-D/2+.01,0,.5,.7,.9,0xe3d6aa)
+    patch(-W/2+.01,D/4,Math.PI/2,.7,1,1.5,0xb9a56f);patch(W/2-.01,-D/4,-Math.PI/2,.6,.4,2.1,0xe8dcb4)
+    patch(W/2-.01,D/4,-Math.PI/2,.3,1.4,1.2,0xa8925e);patch(-W/2+.7,D/2-.01,Math.PI,.6,.5,2,0xb9a56f)
+    box(shell,ink,0,H-.25,0,.01,.5,.01);orb(shell,0xfff2b0,0,H-.55,0,.1,.13,.1)
+    // The old radiator under the window.
+    box(shell,0xd8d2c4,W>=8?W/4:0,.45,-D/2+.1,.9,.5,.08)
+  }
+}
 function build(){
   if(shell)dispose(shell)
   shell=group(w.root);w.solids.length=0
@@ -192,14 +233,19 @@ function build(){
   if(f==='wood')for(let z=-D/2+.25;z<D/2;z+=.25)box(shell,line,0,.002,z,W,.004,.015)
   if(f==='tile')for(const [n,len,across] of [[W,D,1],[D,W,0]])for(let i=-n/2+.5;i<n/2;i+=.5)box(shell,line,across?i:0,.002,across?0:i,across?.02:len,.004,across?len:.02)
   if(f==='concrete')for(let x=-W/2+2;x<W/2;x+=2)box(shell,line,x,.002,0,.03,.004,D)
+  const plan=rm.plan
   for(const [x,z,width,depth,inner] of [[0,-D/2-.1,W+.4,.2,[0,1]],[0,D/2+.1,W+.4,.2,[0,-1]],[-W/2-.1,0,.2,D,[1,0]],[W/2+.1,0,.2,D,[-1,0]]]){
-    box(shell,wall,x,H/2,z,width,H,depth)
+    // B1559: a terrace's outer wall is a railing with the sky above it.
+    if(plan?.terrace&&inner[1]===1&&!design){
+      box(shell,white,x,.55,z,width,1.1,depth);box(shell,opts?.sky||0x9fd3ef,x,1.1+(H-1.1)/2,z-.05,width,H-1.1,.04)
+    }else box(shell,wall,x,H/2,z,width,H,depth)
     box(shell,white,x+inner[0]*.11,.06,z+inner[1]*.11,inner[0]?.02:width,.12,inner[1]?.02:depth)
     w.solids.push(solid(x,z,width,depth,4))
   }
+  if(plan)drawPlan(plan,H,wall)
   if(!design){
-    // Two windows a quarter in from each side (x=±3 in Korter 62), one in a narrow room.
-    for(const s of W>=8?[-1,1]:[0]){
+    // Two windows a quarter in from each side (x=±3 in Korter 62), one in a narrow room; none on a terrace's railing.
+    for(const s of plan?.terrace?[]:W>=8?[-1,1]:[0]){
       box(shell,opts?.sky||0x9fd3ef,s*W/4,1.6,-D/2+.01,2,1.3,.03)
       box(shell,white,s*W/4,1.6,-D/2+.03,.06,1.3,.03)
       box(shell,white,s*W/4,.93,-D/2+.08,2.2,.06,.16)

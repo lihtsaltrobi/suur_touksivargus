@@ -1,31 +1,63 @@
-// B912: Maakler Mõnus. The listings panel (filter by city and price class, show on the map, buy
-// after a confirmation, "Minu kodud"), a door at each listed home's real building and the way in.
+// B912: Maakler Mõnus. The listings panel (filter by city and price class, grouped by town and class, show on
+// the map, buy after a confirmation, "Minu kodud"), a door at each listed home's real building and the way in.
 // Rules and listings are in plugins/maakler/rules.js, the agency room and the homes in its index.js.
+// B1559: the deeds and each home's furniture live on the server per player identity (server/estate.mjs,
+// {estate:…} messages); this tab keeps the last answer. Deeds this browser kept before move over once.
 import {group,box,orb,sign,batch,dispose,ink} from './art.js'
 import {local,inside} from './city.js'
 import {frontageFor} from './places.js'
-import {listings,byId,classes,cities,filter,buy,reviveOwned,ownedKey,starterHome,agency} from './plugins/maakler/rules.js'
+import {listings,byId,classes,cities,filter,grouped,buy,reviveOwned,ownedKey,layoutKey,starterHome,agency,starter,planText,validHomeLayout} from './plugins/maakler/rules.js'
 import {enter} from './rooms.js'
 import {toast,mapMarks} from './hud.js'
 import {ping} from './sound.js'
-import {onSetup,onUi,onPrompt,ask,testApi,p,w,stats,town,outside,plugins,ui,distance} from './game.js'
+import {onSetup,onUi,onPrompt,ask,testApi,p,w,net,stats,town,outside,plugins,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
 
-let owner,owned=[],view={city:'',cls:''},confirm=null,panelEl=null
+let owned=[],layouts={},got=false,gotOn=null,asked=0,legacySent=null,view={city:'',cls:''},confirm=null,panelEl=null,buying=null
 const doors=new Map() // listing id → {g,x,z,a,y,stamp}
 const marks=[]
 // B926: other homes (a self-built house) list themselves under Minu kodud: functions returning homes or [].
 export const moreHomes=[]
 const eur=n=>'€'+n.toLocaleString('et-EE')
-function load(){
-  const name=p.name||''
-  if(owner===name)return
-  owner=name
-  try{owned=reviveOwned(localStorage.getItem(ownedKey(name)))}catch{owned=[]}
-  mark()
+const store={
+  get(k){try{return localStorage.getItem(k)}catch{return null}},
+  drop(k){try{localStorage.removeItem(k)}catch{}}
 }
-function save(){try{localStorage.setItem(ownedKey(owner),JSON.stringify(owned))}catch{toast('Kodu jääb sinu omaks selle mängukorra lõpuni')}}
-const flatDeed=()=>{try{return localStorage.getItem('apartment:'+(p.name||'').trim().toLowerCase())==='1'}catch{return false}}
+// What this browser kept before B1559 under the player's name: the deeds and their furniture.
+function legacy(){
+  const name=p.name||'',ids=reviveOwned(store.get(ownedKey(name)))
+  if(!ids.length)return null
+  const saved={}
+  for(const id of ids){try{const v=validHomeLayout(JSON.parse(store.get(layoutKey(name,id))),id);if(v)saved[id]=v}catch{}}
+  return {name,ids,saved}
+}
+// Asks the server for this identity's homes: once a connection (again after a reconnect), and again if unanswered.
+function load(){
+  if(!net?.online||got&&gotOn===net.id||Date.now()<asked)return
+  asked=Date.now()+5000
+  const old=legacy()
+  legacySent=old
+  net.send({estate:{view:true,...old?{legacy:old.ids,layouts:old.saved}:{}}})
+}
+function receive(m){
+  if(m.op==='save'){if(m.error)toast('Mööbel jäi salvestamata · '+m.error);return}
+  if(Array.isArray(m.owned)){
+    owned=m.owned.filter(id=>Object.hasOwn(byId,id))
+    layouts=m.layouts&&typeof m.layouts==='object'?m.layouts:{}
+    got=true;gotOn=net.id
+    // The old browser copy has moved (or was refused once and for all): it is not sent again.
+    if(legacySent){store.drop(ownedKey(legacySent.name));for(const id of legacySent.ids)store.drop(layoutKey(legacySent.name,id));legacySent=null}
+    if(m.adopted?.length)toast('Sinu kodud on nüüd serveris: '+m.adopted.map(id=>byId[id]?.title).join(', '))
+    mark()
+  }
+  if(m.bought&&byId[m.bought]){
+    const l=byId[m.bought]
+    if(buying===m.bought){ping();toast('Ostetud: '+l.title+' · uks on aadressil '+l.street+', '+l.city)}
+  }
+  if(m.error&&buying&&m.id===buying)toast(m.error)
+  if(m.bought===buying||m.id===buying)buying=null
+  draw()
+}
 // Owned homes get a pin on both maps.
 function mark(){
   marks.length=0
@@ -36,12 +68,13 @@ function mark(){
 function show(l){
   w.destination={x:l.x,z:l.z,label:l.title};toast('Kaardil: '+l.title+' · '+l.street+', '+l.city)
 }
+// The panel checks what it can (name, money, not yet owned); the server decides and takes the money.
 function purchase(id){
-  load()
   const r=buy(owned,id,stats.money,p.name)
   if(r.error){toast(r.error);return false}
-  stats.money-=r.cost;owned=r.owned;save();mark();ping()
-  toast('Ostetud: '+r.listing.title+' · uks on aadressil '+r.listing.street+', '+r.listing.city)
+  if(!net?.online){toast('Ostuks on vaja ühendust serveriga');return false}
+  buying=id
+  net.send({estate:{buy:id}})
   return true
 }
 
@@ -55,22 +88,23 @@ function select(name,label,options,value,set){
 }
 function card(l){
   const own=owned.includes(l.id),box=el('div',null,'border:1px solid #2f9e6e55;border-radius:8px;padding:6px 8px;margin:6px 0')
-  box.dataset.home=l.id
-  box.append(el('b',l.title),el('small',' · '+l.city+', '+l.area+' · '+l.street,'display:inline'),
-    el('div',l.m2+' m² · '+l.floor+'. korrus ('+l.floors+'-korruseline maja) · '+l.rooms+' tuba'+(l.furnished?' · möbleeritud':'')+' · '+eur(l.price)+' · '+classes.find(c=>c.id===l.cls).name),
+  box.dataset.home=l.id;box.dataset.cls=l.cls;box.dataset.city=l.city
+  box.append(el('b',l.title),el('small',' · '+l.area+' · '+l.street,'display:inline'),
+    el('div',l.m2+' m² · '+l.floor+'. korrus ('+l.floors+'-korruseline maja) · '+l.rooms+' tuba · '+eur(l.price)),
+    el('small',planText(l),'display:block;opacity:.8'),
     el('small',l.note,'display:block;opacity:.8'))
   const row=el('div')
   row.append(button('Näita kaardil',()=>show(l)))
   if(confirm===l.id){
     row.append(el('span',' Kinnita ost '+eur(l.price)+'? Sul on '+eur(stats.money)+'. '),
-      button('Kinnita ost',()=>{confirm=null;purchase(l.id);draw()},stats.money<l.price),button('Loobu',()=>{confirm=null;draw()}))
-  }else row.append(own?el('span',' ✓ Sinu kodu','color:#2f9e6e;font-weight:700'):button('Osta · '+eur(l.price),()=>{confirm=l.id;draw()}))
+      button('Kinnita ost',()=>{confirm=null;purchase(l.id);draw()},stats.money<l.price||!!buying),button('Loobu',()=>{confirm=null;draw()}))
+  }else row.append(own?el('span',' ✓ Sinu kodu','color:#2f9e6e;font-weight:700'):buying===l.id?el('span',' Ostan…'):button('Osta · '+eur(l.price),()=>{confirm=l.id;draw()}))
   box.append(row)
   return box
 }
+const range=([a,b])=>a===b?eur(a):eur(a)+'–'+eur(b)
 function draw(){
   if(!panelEl?.isConnected)return
-  load()
   const list=filter(listings,view)
   const filters=el('div',null,'display:flex;gap:8px;flex-wrap:wrap;align-items:center')
   filters.append(el('span','Linn'),select('city','Linn',[['','Kõik linnad'],...cities.map(c=>[c,c])],view.city,v=>{view.city=v}),
@@ -86,10 +120,22 @@ function draw(){
     mine.append(row)
   }
   const results=el('div');results.id='estateList'
-  results.append(el('p','Raha: '+eur(stats.money)+' · '+list.length+' kuulutust','margin:6px 0'),...list.map(card))
+  results.append(el('p','Raha: '+eur(stats.money)+' · '+list.length+' kuulutust'+(got?'':' · laen sinu kodusid…'),'margin:6px 0'))
+  // Town by town, in each the classes from luxury to peldik with their price range.
+  for(const t of grouped(list)){
+    const town=el('section');town.dataset.town=t.city
+    town.append(el('h3',t.city+' · '+t.count+' kodu','margin:10px 0 2px'))
+    for(const g of t.groups){
+      const cls=el('div');cls.dataset.group=g.cls
+      cls.append(el('h4',g.name+' · '+range(g.range),'margin:6px 0 0;color:#1d5f44'),...g.homes.map(card))
+      town.append(cls)
+    }
+    results.append(town)
+  }
   if(!list.length)results.append(el('p','Selle valikuga kuulutusi pole.'))
-  panelEl.replaceChildren(el('p','Vali kodu linna ja hinnaklassi järgi. Ostu järel avab uks kodu aadressil, mööbel jääb iga kodu enda omaks.'),filters,results,mine)
+  panelEl.replaceChildren(el('p','Vali kodu linna ja hinnaklassi järgi: luksus, keskmine või peldik. Ostu järel avab uks kodu aadressil; kodu ja mööbel jäävad serverisse sinu nimele.'),filters,results,mine)
 }
+const flatDeed=()=>store.get('apartment:'+(p.name||'').trim().toLowerCase())==='1'
 function open(){
   releaseMouse();load();confirm=null
   panelEl=el('div',null,'max-height:62vh;overflow:auto;text-align:left');panelEl.id='estate'
@@ -124,7 +170,12 @@ export function goHome(id){
   if(!game?.pick||!owned.includes(id))return false
   game.pick(id);enter(game);return true
 }
-onSetup(()=>{w.estate=open})
+// The home's furniture for the room (plugins/maakler/index.js): the server's copy, kept here after each save.
+const home={
+  load:id=>validHomeLayout(layouts[id],id)||starter(byId[id]),
+  save(id,layout){layouts[id]=layout;if(net?.online)net.send({estate:{save:{id,layout}}});else toast('Mööbel jääb alles selle mängukorra lõpuni')}
+}
+onSetup(()=>{w.estate=open;w.estateHome=home;net.onEstate=receive})
 onUi(60,()=>{load();doorsNear()})
 // After the stairwell (145), before the plugin markers (160).
 onPrompt(151,()=>{
@@ -135,4 +186,5 @@ onPrompt(151,()=>{
     return owned.includes(id)?ask('E','Kodu · '+l.title,()=>goHome(id)):ask('E',l.street+' · müügil '+eur(l.price)+' · '+agency.name,()=>toast(l.title+' · osta Maakler Mõnusest, '+agency.street))
   }
 })
-testApi({estate:{open,draw,purchase,goHome,owned:()=>[...owned],door:id=>{const d=doors.get(id);return d&&{x:d.x,z:d.z,a:d.a}},listings,set money(v){stats.money=v}}})
+testApi({estate:{open,draw,purchase,goHome,owned:()=>[...owned],layouts:()=>JSON.parse(JSON.stringify(layouts)),get got(){return got},
+  door:id=>{const d=doors.get(id);return d&&{x:d.x,z:d.z,a:d.a}},listings,set money(v){stats.money=v}}})
