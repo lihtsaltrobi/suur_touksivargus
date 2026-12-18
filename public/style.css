@@ -475,3 +475,7 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 #flightfade{position:fixed;inset:0;z-index:30;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}#flightfade.black{opacity:1}#flightfade.white{opacity:1;background:#fff;transition:opacity .12s}
 #flightwin{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}#flightwin i{position:absolute;inset:9% 22%;border-radius:44%/40%;box-shadow:0 0 0 100vmax #e6e1d5,inset 0 0 28px 8px #0000004d}
 @media(max-width:760px){#flightwin i{inset:16% 8%}#flightsay{top:30%;font-size:13px}}
+/* B1518: push-to-talk badge while this player talks (voicechat.js) */
+#talking{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:2;pointer-events:none;background:#152032ed;color:#75ffec;border:2px solid #75ffec;border-radius:22px;padding:6px 14px;font-weight:800;animation:talkPulse 1s ease-in-out infinite alternate}
+#talking[hidden]{display:none}
+@keyframes talkPulse{to{box-shadow:0 0 14px #75ffec88}}

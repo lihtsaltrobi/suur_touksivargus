@@ -11,7 +11,7 @@ export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E
 
 // s: {mode:'foot'|'drive'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
 //   weapon (its short label), grenades, drone (owned), empty (the gun has no rounds), snack, passenger (bus or tram),
-//   skip (a ride can be fast-forwarded), exit (key code or null), prompt ([key,label] or null)}
+//   skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}
 // A main button: {id,label,big?,hold:'fire'|'aim'} or {id,label,big?,key}; key buttons hold the key while pressed.
 // A chip: {id,label,key} or {id,label,step:true} (the weapon: next weapon, fists at the end).
 export function layout(s){
@@ -32,6 +32,7 @@ export function layout(s){
   const keys=s.room?roomKeys[s.room]??['E','F']:[]
   // B1570: viis miinust at Varbola brings its own keys while a game is on.
   if(city&&s.court)for(const k of s.court)if(!keys.includes(k))keys.push(k)
+  if(s.voice&&s.mode!=='drone')chips.push({id:'talk',label:'🎙 Räägi',key:'Backquote',title:'Hoia all ja räägi'}) // B1518
   if(city&&s.skip)chips.push({id:'skip',label:'⏩',key:'KeyK',title:'Kiirkeri'})
   if(city&&['foot','drive','seat'].includes(s.mode)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
   if(city&&s.mode==='foot'&&s.grenades)chips.push({id:'grenade',label:'💣 '+s.grenades,key:'KeyQ',title:'Granaat'})

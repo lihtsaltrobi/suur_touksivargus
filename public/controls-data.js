@@ -61,6 +61,7 @@ export const bindings=[
   {keys:['KeyW','KeyA','KeyS','KeyD','Space','Shift','KeyZ','KeyQ','Digit6','KeyX'],group:V,where:'droon lendab',text:'WASD lendab, Space üles, Shift või Z alla, klõps või Q heidab pommi punasele ringile, 6 või X kutsub tagasi.'},
   {keys:['KeyP'],short:'rahu',group:V,where:'linnas',text:'Rahulik režiim sisse või välja. 5 s loendus katkeb, kui tulistatakse.'},
   // Suhtlus
+  {keys:['Backquote'],short:'räägi',group:U,where:'teiste lähedal',text:'Hoia all ja räägi: kuulevad mängijad kuni 30 m kaugusel samas kohas, mida lähemal, seda valjemalt. Mikrofoni luba küsitakse esimesel vajutusel. Eesti klaviatuuril ˇ-klahv 1 vasakul. Rääkija pea kohal on 🎙.'},
   {keys:['Enter'],short:'vestlus',group:U,where:'kõikjal',text:'Vestle lähedal olevate mängijatega. Enter saadab, Esc sulgeb.'},
   {keys:['KeyE',...digits(1,3)],group:U,where:'jalakäija juures',text:'E alustab juttu, 1–3 valib vastuse. Eemaldu 4 m, et lõpetada.'},
   {keys:['KeyT'],short:'grafiti',group:U,where:'seina ees',text:'Kirjuta seinale grafitit, vali värv, Enter pihustab, Esc tühistab.'},
@@ -137,11 +138,12 @@ export const touch=[
   ['Droon, kopter','Üles ja Alla; droonil Pomm.'],
   ['Raudkoridor','Kontori arvuti mängus liigub vasak pool, parem pool pöörab, Tuli tulistab, Relv vahetab ja ✕ väljub.'],
   ['☰','Kaart, Riietus, Telefon, Statistika, Tegevused (sh kullertöö), Heli, Muusika, Viga ja Juhtimine. Kaart avaneb ka minikaardi puudutusest.'],
+  ['🎙 Räägi','Hoia all ja räägi lähedal olevate mängijatega (kuni 30 m). Ilmub, kui keegi on lähedal.'],
   ['Ainult klaviatuur','G kukkumine ja nooleklahvid.']
 ]
 // What a key code looks like on a chip in the list.
 const names={Space:'Space',Shift:'Shift',Enter:'Enter',Escape:'Esc',Delete:'Del',Equal:'+',Minus:'−',
-  ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
+  Backquote:'ˇ',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
 export const keyName=c=>names[c]||c.replace(/^(Key|Digit)/,'')
 // The labels per key code, first binding first: the key cap shows the first short word.
 export function byKey(){

@@ -5,7 +5,7 @@ import {groups,bindings,touch,keyName,byKey} from './controls-data.js'
 
 // Main block of a QWERTY keyboard: [code, cap, width in key units]; every row is 15 units.
 const rows=[
-  [['Escape','Esc',1],...'1234567890'.split('').map(d=>['Digit'+d,d,1]),['Minus','−',1],['Equal','+',1],['Delete','Del',2]],
+  [['Escape','Esc',1],['Backquote','ˇ',1],...'1234567890'.split('').map(d=>['Digit'+d,d,1]),['Minus','−',1],['Equal','+',1],['Delete','Del',1]],
   [['Tab','Tab',1.5],...'QWERTYUIOP'.split('').map(c=>['Key'+c,c,1]),['BracketLeft','[',1],['BracketRight',']',1],['Backslash','\\',1.5]],
   [['CapsLock','Caps',1.75],...'ASDFGHJKL'.split('').map(c=>['Key'+c,c,1]),['Semicolon',';',1],['Quote',"'",1],['Enter','Enter',2.25]],
   [['Shift','Shift',2.25],...'ZXCVBNM'.split('').map(c=>['Key'+c,c,1]),['Comma',',',1],['Period','.',1],['Slash','/',1],['Shift','Shift',2.75]],

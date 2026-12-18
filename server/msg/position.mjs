@@ -85,6 +85,7 @@ export const presence={
       // B940: dead until the ambulance respawns them (a few seconds), so every client keeps the body down.
       dead:r==='city'&&Number.isFinite(m.pos.dead)&&m.pos.dead>0&&Math.abs(now-m.pos.dead)<30000?m.pos.dead:undefined,
       food:ride?undefined:validFood(m.pos.food), // B1069: what this player holds and how many bites are left
+      talk:m.pos.talk===true||undefined, // B1518: holding the push-to-talk key
       carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
     p.stand=standOf(p.bus,m.pos.stand,transitModes) // B1362: standing inside it, clamped to the cabin
     // B1375: room changes reach only those inside or at the door, so entering (or nearing the door) brings the current state.
