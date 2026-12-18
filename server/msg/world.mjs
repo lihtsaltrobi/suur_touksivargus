@@ -77,6 +77,9 @@ export const world={
         w.inRoom(p.room,{key:p.room,state,by:id,seq:m.seq})
         if(p.room==='diamond'&&values.won){
           for(const [client,q] of w.peers)if(role(values,q.id)>=0)w.send(client,{diamondWin:true})
+          // B1520: the pair the server let through the gallery.
+          const [a,b]=values.crew.map(id=>[...w.peers.values()].find(q=>q.id===id))
+          if(a&&b)w.news?.('diamond',{key:a.uid,by:a.name,on:b.name})
         }
       }else w.send(s,{key:p.room,state,retry:m.seq})
     }

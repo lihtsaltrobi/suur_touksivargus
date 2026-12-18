@@ -20,12 +20,17 @@ export const hits={
           const t=w.money.rob(p.uid,q.uid,now),done=w.robs.answer(q.id,r.ask.id,t?.n||0)
           if(t?.n){tell(w,p.uid,t.robber);tell(w,q.uid,t.victim)}
           if(done)w.all({rob:{done:{...done,name:r.ask.name,paid:true,at:now,x:q.x,y:q.y,z:q.z}}})
+          // B1520: news with the amount the server itself moved.
+          if(done&&t?.n)w.news?.('rob',{key:p.uid,by:p.name,on:q.name,n:t.n})
         }else{p.changing=q.changing=0;w.send(to,{rob:{ask:r.ask}})}
       }
       // The victim's answer: n euros left its pocket. Settled once, then everyone sees it.
       if(typeof o.id==='string'&&o.id.length<40){
         const done=w.robs.answer(p.id,o.id,o.n)
         if(done)w.all({rob:{done:{...done,at:now,x:p.x,y:p.y,z:p.z}}})
+        // B1520: the victim's client told the amount, so the news leaves it out; the robber is the one the server matched.
+        const robber=done?.n>0&&[...w.peers.values()].find(q=>q.id===done.by)
+        if(robber)w.news?.('rob',{key:robber.uid,by:robber.name,on:p.name})
       }
     }
   },
@@ -59,7 +64,7 @@ export const hits={
         if(ruling==='unready'){w.send(s,{knock:{error:'unready'}});return true}
         if(ruling==='cooldown'||ruling==='invalid')return true
         c.lastStrike=now;p.counter=null;p.changing=0
-        if(ruling==='ko')target.ko=now
+        if(ruling==='ko'){target.ko=now;w.news?.('ko',{key:p.uid,by:p.name,on:target.name})} // B1520
         if(ruling==='ko'||ruling==='blocked')target.struck={by:p.id,at:now}
         if(['ko','blocked','shielded','dodged'].includes(ruling))
           w.all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a,ko:ruling==='ko'||undefined,shield:ruling==='shielded'||undefined,

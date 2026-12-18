@@ -96,6 +96,7 @@ export function connect(player,event,onContact,notice){
     if(m.builds){net.builds=m.builds;net.onBuilds?.(m.builds)} // B926
     if(m.election){net.election=m.election;net.onElection?.(m.election)} // B918
     if(m.memorial){net.memorial=m.memorial;net.onMemorial?.(m.memorial)} // B882
+    if(m.news)net.onNews?.(m.news) // B1520: a new story in Tõuksi Tõde (news.js)
     if(m.tags)net.tags=m.tags
     if(m.sprayResult)notice(m.sprayResult)
     if(m.apartment)net.apartment=m.apartment

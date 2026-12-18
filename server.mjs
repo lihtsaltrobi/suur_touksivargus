@@ -26,6 +26,10 @@ import {createLimit} from './server/create-limit.mjs'
 import {identities} from './server/identity.mjs'
 import {moneyStore} from './server/money.mjs'
 import {connLimit} from './server/conn-limit.mjs'
+import {newsDesk} from './server/news.mjs'
+import {paper} from './public/news-rules.js'
+import {partyOf} from './public/election-rules.js'
+import {who as seaKey} from './public/seaboss-rules.js'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // B1363: a stray throw in a timer or callback is logged and the game keeps serving; only a server that
@@ -138,6 +142,7 @@ const server=http.createServer(async(req,res)=>{
     const fromTile=debug&&/^\/debug\/origin\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(fromTile){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(debug.tileOrigin(+fromTile[1],+fromTile[2])))}
     if(debug&&path==='/debug/spots'){res.setHeader('Content-Type','application/json');return res.end(await debug.spots())}
+    if(path==='/news'){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify({paper,items:desk.list()}))} // B1520
     if(path==='/pace'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(paces.list()))}
     if(path==='/bugs'){res.setHeader('Content-Type','application/json; charset=utf-8');return res.end(JSON.stringify(bugs.list()))} // B1455
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
@@ -213,13 +218,24 @@ setInterval(()=>{const now=Date.now();if(board.prune(now))all({events:board.view
 const builds=buildBoard(process.env.GRAFFITI_DB)
 // B890: the sea boss runs on the server clock; everyone gets the same start, HP, shots and ending.
 const sea=seaBoss()
-setInterval(()=>{const now=Date.now();for(const o of sea.tick(now,[...peers.values()]))all({seaboss:o})},250).unref()
+setInterval(()=>{const now=Date.now();for(const o of sea.tick(now,[...peers.values()])){all({seaboss:o});if(o.view?.result)seaNews(o.view)}},250).unref()
+// B1520: the end of a sea-boss run is news once; the top gunner by the name the server counted his hits under.
+function seaNews(v){
+  const hits=Object.entries(sea.state?.hits||{}).sort((a,b)=>b[1]-a[1]),top=hits[0]?.[0]
+  const by=top&&([...peers.values()].find(q=>seaKey(q.name)===top)?.name||top)
+  news('sea',{caught:v.result==='caught',crew:v.crew,by,once:'sea:'+v.id})
+}
 // B918: the weekly city election; each player gets the shared view plus their own membership and ballot.
 // A test server may move the election clock (shift) and count the week early.
 const elect=electionBoard(process.env.GRAFFITI_DB)
 let shift=0
 const electNow=()=>Date.now()+shift
-const showElection=extra=>{const now=electNow();for(const [c,q] of peers)send(c,{election:{...elect.view(q,now),...extra}})}
+const showElection=extra=>{
+  const now=electNow()
+  for(const [c,q] of peers)send(c,{election:{...elect.view(q,now),...extra}})
+  const last=extra?.fresh&&elect.view({},now).last // B1520: a counted week is news, once
+  if(last)news('vote',{party:partyOf(last.winner)?.name||'',once:'vote:'+last.week})
+}
 setInterval(()=>{if(elect.tick(electNow()))showElection({fresh:true})},30000).unref()
 const flats=apartments(process.env.APARTMENT_DB)
 const ids=identities(process.env.GRAFFITI_DB) // B1368: who votes, owns plots and events
@@ -229,13 +245,22 @@ const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
 const bugs=bugBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1455
 const money=moneyStore(process.env.GRAFFITI_DB,process.env,testClock) // B1496: cash and bank account per identity
 money.prune(Date.now());setInterval(()=>money.prune(Date.now()),3600000).unref()
-const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money] // B1374: closed on shutdown
+// B1520: Tõuksi Tõde, the phone's news; the handlers report what they judged, everyone gets each new item.
+const desk=newsDesk(process.env.GRAFFITI_DB)
+function news(kind,o){const r=desk.report(kind,o,Date.now());if(r)all({news:r})}
+setInterval(()=>{const r=desk.tick(Date.now());if(r)all({news:r})},30000).unref()
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
 // B1521: the shoplifter at the Pelgulinn corner shop, one for everyone; handed over at a real police station.
 const thieves=thiefRun({stations})
-setInterval(()=>{const ids=new Set([...peers.values()].map(q=>q.id));if(thieves.tick(Date.now(),id=>ids.has(id)))all({thief:thieves.view()})},5000).unref()
+setInterval(()=>{
+  const ids=new Set([...peers.values()].map(q=>q.id)),was=thieves.state
+  if(!thieves.tick(Date.now(),id=>ids.has(id)))return
+  all({thief:thieves.view()})
+  if(thieves.view().escaped)news('escape',{by:was.name}) // B1520: he got away from his catcher
+},5000).unref()
 // B1369: the far jumps the server grants: respawn at a hospital, release at a police station (or the
 // office's), the fast-travel landings and stepping off a timetabled vehicle near its line. A debug
 // server grants every jump, and so does a test server unless LEAP=1, for the browser check's warps.
@@ -272,7 +297,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,news}
 const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief}
 const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']

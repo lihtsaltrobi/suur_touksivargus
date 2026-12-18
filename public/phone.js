@@ -68,15 +68,21 @@ export function phone(w){
   const {net}=w,$=id=>document.getElementById(id)
   const box=$('phone'),list=$('contacts'),thread=$('thread'),form=$('compose'),input=form.elements.text,badge=$('unread')
   const threads=new Map(),unread=new Map(),names=new Map() // B983: filled from the server
+  const marks=new Map() // B1520: other apps' unread counts (mark()), shown on their tiles and as a dot on the phone button
   let current=null,shown='',app='home'
   // B923: other phone apps (camera, photo wall) register a screen; Messages is built in.
   const apps=new Map(),nav=$('phoneApps')
   const item=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=text;return el}
+  const count=n=>n>9?'9+':String(n)
   function badges(){
-    const n=unreadTotal(unread)
-    badge.textContent=n>9?'9+':n;badge.hidden=!n
-    const dot=nav.querySelector('[data-app=messages] .dot')
-    if(dot){dot.textContent=badge.textContent;dot.hidden=!n}
+    const n=unreadTotal(unread),other=[...marks.values()].reduce((a,b)=>a+b,0)
+    // Messages show their count; news and the like only a small dot when nothing else is waiting.
+    badge.textContent=n?count(n):other?'':'0';badge.hidden=!n&&!other;badge.classList.toggle('soft',!n&&!!other)
+    badge.setAttribute('aria-label',n?'Unread messages':'Uued uudised')
+    for(const dot of nav.querySelectorAll('.tile .dot')){
+      const k=dot.parentElement.dataset.app==='messages'?n:marks.get(dot.parentElement.dataset.app)||0
+      dot.textContent=count(k);dot.hidden=!k
+    }
   }
   // Other modules append plain "emoji Name" buttons; the home screen draws them as icon tiles.
   function tiles(){
@@ -84,7 +90,7 @@ export function phone(w){
       const {icon,label}=iconLabel(b.textContent)
       b.className='tile';b.title||=label
       b.replaceChildren(item('i','ico',icon),item('span','',label))
-      if(b.dataset.app==='messages'){const d=item('b','dot','');d.hidden=true;b.append(d)}
+      const d=item('b','dot','');d.hidden=true;b.append(d)
     }
     badges()
   }
@@ -252,6 +258,6 @@ export function phone(w){
   badges()
   // B1483: the same people as the contact list (online players and past conversations), for the gift counter.
   const people=()=>contacts(net.players,net.pid,threads,unread,names)
-  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),use,toggle,close,back,key,threads,unread,people,onOpen:null,onClose:null}
+  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,key,threads,unread,people,onOpen:null,onClose:null}
   return api
 }

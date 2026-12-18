@@ -154,3 +154,18 @@
 #taxiApp ol button i{grid-row:span 2;font-style:normal;align-self:center}#taxiApp ol button small{color:#9fb0c8;font-size:12px}
 #taxiApp .info{margin:0;font-size:13px;line-height:1.4}#taxiApp .note{font-size:12px;color:#9fb0c8}
 #taxiApp button.go{padding:8px;border-radius:10px;background:#27c46f;color:var(--ink);font-weight:900}#taxiApp button.go:disabled{opacity:.45}
+/* B1520: Uudised, the made-up city paper Tõuksi Tõde */
+#phoneApps [data-app=news]{--tile:linear-gradient(160deg,#f4f1e6,#b9b29b)}
+#unread.soft{min-width:11px;height:11px;padding:0;top:-5px;right:-6px}
+#newsApp{padding:0 0 10px;gap:0;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#newsApp .masthead{position:sticky;top:0;z-index:1;display:flex;flex-direction:column;align-items:center;padding:10px 14px 8px;background:#f4f1e6;color:#1b1b1b;border-bottom:3px double #1b1b1b;text-align:center}
+#newsApp .masthead b{font:900 27px/1.05 Georgia,'Times New Roman',serif;letter-spacing:.5px}
+#newsApp .masthead small{font-size:11px;font-style:italic;color:#555}
+#newsApp .news{list-style:none;margin:0;padding:8px 12px;display:flex;flex-direction:column;gap:8px}
+#newsApp .news li{padding:9px 11px;border-radius:12px;background:var(--ph-card);border-left:3px solid #ffffff30}
+#newsApp .news li b{display:block;font:800 15px/1.3 Georgia,'Times New Roman',serif;overflow-wrap:anywhere}
+#newsApp .news li p{margin:4px 0 0;font-size:13px;color:#c9d4e4;overflow-wrap:anywhere}
+#newsApp .news .meta{display:block;margin-bottom:2px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--ph-dim)}
+#newsApp .news li:not([data-kind=world]){border-left-color:#ff6b5a}
+#newsApp .news li:not([data-kind=world]) .meta{color:#ff9d8f}
+#newsApp .news li.mine{background:#59f7ac1f;border-left-color:var(--ph-go)}

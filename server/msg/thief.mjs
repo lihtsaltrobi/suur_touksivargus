@@ -22,6 +22,7 @@ export const thief={
       const state=w.money.earn(p.uid,r.reward,now)
       if(state)tell(w,p.uid,state)
       w.send(s,{thief:{...thieves.view(),done:{paid:state?r.reward:0,station:r.station,round:r.round,text:lines.done}}})
+      w.news?.('thief',{key:p.uid,by:p.name}) // B1520: the server's own name for the catcher, never one in the packet
       for(const [t] of w.peers)if(t!==s)w.send(t,{thief:thieves.view()})
       return
     }

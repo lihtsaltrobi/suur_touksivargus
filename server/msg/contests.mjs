@@ -1,3 +1,5 @@
+import {done} from '../../public/build-rules.js'
+import {news} from '../../public/news-rules.js'
 // B989: boards and contests: wealth, the fallen, the math contest, events, the sea boss,
 // the election, self-built houses and photo likes. Each keeps its own pace limit in c.
 export const contests={
@@ -6,8 +8,13 @@ export const contests={
   wealth(m,{s,p,now,c,w}){
     if(m.wealth&&typeof m.wealth==='object'&&p.name&&now>=c.nextWealth){
       c.nextWealth=now+1000
-      w.wealth.report(p.name,s.money&&w.money.wealth(p.uid,now)||m.wealth,now)
-      w.send(s,{board:w.wealth.top(now,new Set([...w.peers.values()].map(q=>q.name)))})
+      const was=w.wealth.top(now,undefined,1)[0]?.name,held=s.money&&w.money.wealth(p.uid,now)
+      w.wealth.report(p.name,held||m.wealth,now)
+      const board=w.wealth.top(now,new Set([...w.peers.values()].map(q=>q.name)))
+      w.send(s,{board})
+      // B1520: news only when the server's own purse puts this player first.
+      const first=board[0]
+      if(held&&first?.name===p.name&&was!==p.name&&!first.cheat&&first.cash+first.bank>=news.rich)w.news?.('rich',{key:p.uid,by:p.name})
     }
   },
   // B882: a knocked-out city player is written in the book of the fallen; a candle needs the memorial.
@@ -32,9 +39,11 @@ export const contests={
       c.nextMath=now+300
       if(m.math.start===true)w.send(s,{math:{round:contest.start(p,now),...contest.view(now)}})
       else if(m.math.submit&&typeof m.math.submit==='object'){
-        const result=contest.submit(p,m.math.submit.answers,now)
+        const top=contest.view(now).board[0]?.score||0,result=contest.submit(p,m.math.submit.answers,now)
         w.send(s,{math:{result,...contest.view(now)}})
         if(!result.error)w.all({math:contest.view(now)})
+        // B1520: a score the server counted that tops the week's board is news.
+        if(!result.error&&result.score>top)w.news?.('math',{key:p.uid,by:p.name,score:result.score})
       }else if(w.testClock&&Number.isFinite(m.math.shift)){contest.shift(m.math.shift);w.all({math:contest.view(now)})}
     }
   },
@@ -90,7 +99,10 @@ export const contests={
       c.nextBuild=now+200
       const error=typeof b.claim==='string'?builds.claim(p,b.claim,now):b.step&&typeof b.step.plot==='string'&&Number.isInteger(b.step.stage)?builds.step(p,b.step.plot,b.step.stage,now):'Bad request'
       if(error)w.send(s,{builds:{...builds.view(),error}})
-      else w.all({builds:builds.view()})
+      else{
+        w.all({builds:builds.view()})
+        if(b.step?.stage===done)w.news?.('build',{key:p.uid,by:p.name}) // B1520: a finished house
+      }
     }
   },
   // B923: one like per player per photo; the server counts them.
