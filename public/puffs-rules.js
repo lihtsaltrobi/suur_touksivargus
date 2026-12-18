@@ -2,13 +2,19 @@
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // life in seconds, size in metres at birth and at the end, alpha at its strongest, up and back as the speed of
 // a new puff (back as a share of the vehicle's), fall in m/s² and drag per second. Colours are daylight ones.
+// wind: the puff drifts with the wind (B1300); glow: it gives its own light and is as bright at night.
 export const kinds={
-  smoke:{life:1.7,size:[.55,3],alpha:.5,up:.9,back:.06,fall:-.25,drag:1.6,color:0xe9ebee},
-  dust:{life:1.3,size:[.45,2.4],alpha:.42,up:.8,back:.12,fall:.1,drag:1.7,color:0xb49a74},
+  smoke:{life:1.7,size:[.55,3],alpha:.5,up:.9,back:.06,fall:-.25,drag:1.6,color:0xe9ebee,wind:true},
+  dust:{life:1.3,size:[.45,2.4],alpha:.42,up:.8,back:.12,fall:.1,drag:1.7,color:0xb49a74,wind:true},
   snow:{life:1,size:[.35,1.8],alpha:.7,up:1.5,back:.14,fall:2.2,drag:1.5,color:0xf4f8ff},
   spray:{life:.62,size:[.25,1.3],alpha:.5,up:1.9,back:.2,fall:5.5,drag:1.1,color:0xcfdbe6},
   slush:{life:.6,size:[.22,1],alpha:.55,up:2,back:.2,fall:7,drag:1,color:0x9aa0a8},
   mud:{life:.65,size:[.2,.9],alpha:.6,up:1.7,back:.18,fall:6.5,drag:1.1,color:0x5e4a36},
+  // B1300: a damaged engine steams, then smokes; a wreck burns and its smoke climbs dark and thick.
+  steam:{life:2.2,size:[.25,1.5],alpha:.3,up:.6,back:0,fall:-.3,drag:1.3,color:0xe2e4e6,wind:true},
+  fume:{life:2.8,size:[.35,2.6],alpha:.42,up:.8,back:0,fall:-.45,drag:1.1,color:0x8d8c8e,wind:true},
+  soot:{life:3.1,size:[.6,4.4],alpha:.62,up:1.3,back:0,fall:-.7,drag:.9,color:0x2c2a2d,wind:true},
+  flame:{life:.5,size:[.6,.95],alpha:.95,up:1.7,back:0,fall:-2.2,drag:2,color:0xff9a35,wind:true,glow:true},
 }
 // What the wheels throw up, as [kind, puffs a second from each rear wheel]. skid 0..1, speed in m/s, road
 // true on a carriageway, snow true in winter, rain 0..1 as in weather.js. loose: a gravel or dirt road
@@ -38,8 +44,9 @@ export const stride=1.15
 export const sliding=(side,speed,slowing)=>Math.hypot(side,speed)<3?0:clamp(Math.max((Math.abs(side)-1.2)/3.4,(slowing-8.5)/6))
 
 export function step(q,dt){
-  const k=kinds[q.kind],drag=Math.exp(-k.drag*dt)
-  q.age+=dt;q.vx*=drag;q.vz*=drag;q.vy=q.vy*(k.fall>1?1:drag)-k.fall*dt
+  // B1300: across the ground a puff settles to the wind it was born in (wx, wz; none for most).
+  const k=kinds[q.kind],drag=Math.exp(-k.drag*dt),wx=q.wx||0,wz=q.wz||0
+  q.age+=dt;q.vx=wx+(q.vx-wx)*drag;q.vz=wz+(q.vz-wz)*drag;q.vy=q.vy*(k.fall>1?1:drag)-k.fall*dt
   q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt
   if(q.y<q.floor){q.y=q.floor;q.vy=0}
   return q.age<q.life

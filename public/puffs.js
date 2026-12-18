@@ -15,6 +15,8 @@ import {G,onFrame,onSetup,testApi,p,w,scene,camera,floor} from './game.js'
 
 const most=280,live=[],spare=[],paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3()
 const colours=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,new T.Color(v.color)]))
+// B1300: the wind the drifting kinds are born into, [x, z] in m/s, set by blaze.js each frame.
+export const breeze=[0,0]
 const single={Moto:[0,.75],Bolt:[0,.6],Quad:[.46,.75]},seen=new Map(),total={}
 let mesh=null,fade=null
 onSetup(()=>{
@@ -30,12 +32,12 @@ onSetup(()=>{
   registerEffects(mesh,fade)
   mesh.frustumCulled=false;mesh.renderOrder=2;mesh.name='Suits ja tolm';scene.add(mesh)
 })
-function puff(kind,x,y,z,vx,vz,scale=1){
+export function puff(kind,x,y,z,vx,vz,scale=1){
   const k=kinds[kind],r=Math.random
   if(live.length>=most)spare.push(live.shift())
   const q=spare.pop()||{}
   live.push(Object.assign(q,{kind,x:x+(r()-.5)*.3,y:y+.12,z:z+(r()-.5)*.3,floor:y+.05,age:0,life:k.life*(.75+r()*.5),scale:scale*(.75+r()*.5),
-    vx:vx+(r()-.5)*1.3,vy:k.up*(.6+r()*.8),vz:vz+(r()-.5)*1.3}))
+    vx:vx+(r()-.5)*1.3,vy:k.up*(.6+r()*.8),vz:vz+(r()-.5)*1.3,wx:k.wind?breeze[0]:0,wz:k.wind?breeze[1]:0}))
   total[kind]=(total[kind]||0)+1
 }
 // What one thing that moves did since the last frame: its speed along and across its nose and its slowing.
@@ -96,7 +98,7 @@ onFrame(506,dt=>{
     live[kept++]=q
     const [s,alpha]=look(q)
     m4.compose(at.set(q.x,q.y+s*.28,q.z),camera.quaternion,size.set(s,s,s))
-    mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.copy(colours[q.kind]).multiplyScalar(day));fade.setX(n++,alpha)
+    mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.copy(colours[q.kind]).multiplyScalar(kinds[q.kind].glow?1:day));fade.setX(n++,alpha)
   }
   live.length=kept;mesh.count=n;mesh.visible=n>0
   if(n)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=fade.needsUpdate=true

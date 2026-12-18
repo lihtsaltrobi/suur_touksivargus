@@ -4,11 +4,14 @@ import {group,orb,sign,dispose} from './art.js'
 // effect, including the caption texture, even when the player leaves town.
 // A big one is a petrol pump going up: a fireball, flames that linger on the
 // island and a smoke column that climbs for a few seconds.
+// B1300: the wrecks that went up, {x,y,z,time}, for blaze.js to set burning; a petrol pump has its own fire.
+export const kindled=[]
 export function wrecks(root,thud,boom=thud){
   const active=[]
   function burst({x,y,z},player,time,big=false){
     if(![x,y,z].every(Number.isFinite)||active.length>=6)return
     const distance=Math.hypot(x-player.x,z-player.z)
+    if(!big){kindled.push({x,y,z,time});if(kindled.length>8)kindled.shift()}
     if(distance>(big?260:110))return
     const g=group(root,x,y+.7,z)
     g.name=big?'fuel-blast':'wreck-burst'
