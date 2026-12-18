@@ -94,6 +94,7 @@ export function connect(player,event,onContact,notice){
     if(m.seaboss)net.onSeaboss?net.onSeaboss(m.seaboss):(net.seaEarly??=[]).push(m.seaboss) // B890
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.tv)net.onTv?.(m.tv) // B1514: whether the interview with the TV crew airs
+    if(m.desk)net.onDesk?.(m.desk) // B1566: the desk tickets and Koodiabi 3000 (desk.js)
     if(m.builds){net.builds=m.builds;net.onBuilds?.(m.builds)} // B926
     if(m.election){net.election=m.election;net.onElection?.(m.election)} // B918
     if(m.memorial){net.memorial=m.memorial;net.onMemorial?.(m.memorial)} // B882

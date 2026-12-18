@@ -17,6 +17,9 @@ import {plots} from '../public/build-rules.js'
 import {bossAt} from '../public/seaboss-rules.js'
 import {vehicles} from '../public/motion.js'
 import {prefix} from '../public/photo-rules.js'
+import {tickets,desks,minRead} from '../public/desk-rules.js'
+import {spot} from '../public/venues.js'
+import {level} from '../public/office-rules.js'
 
 let server,port,log=''
 const open=new Set()
@@ -304,6 +307,26 @@ test('B1546: a car knocks a player off a scooter, not out of a car',async()=>{
     assert.equal(back.some(m=>m.contact?.id===q.id),hit,ride)
   }
   c.close();q.close()
+})
+
+test('desk (B1566): a ticket only at a desk upstairs; the server judges and pays the answer, a forged amount counts for nothing',async()=>{
+  const c=await join(),chair=spot(desks[0]),sleep=ms=>new Promise(r=>setTimeout(r,ms))
+  c.send({money:{hello:{tab:'tab-deskdesk'}}});await c.wait(m=>m.money?.hello)
+  const ask=async(o,pred=m=>m.desk)=>{await sleep(260);const mark=c.got.length;c.send({desk:o});return (await c.wait(pred,mark)).desk}
+  const s=await ask({hello:true,done:0})
+  assert.deepEqual([s.hello,s.level,s.solved,s.ticket,s.ai.on],[true,0,0,null,false])
+  assert.match((await ask({next:true})).error,/arvuti taha/,'in the street')
+  c.send({pos:pos(chair.x,chair.z,{y:level})});await c.since(c.got.length)
+  const t=(await ask({next:true})).ticket
+  assert.equal(t.id,tickets[0].id);assert.ok(!('answer' in t))
+  const good=tickets[0].options.findIndex((_,i)=>tickets[0].tests.every(([a,want])=>Object.is(tickets[0].options[i][1](...a),want)))
+  assert.match((await ask({answer:{id:t.id,choice:good}})).error,/Loe pilet/)
+  for(const bad of [{id:t.id,choice:'1'},{id:t.id,choice:[good]},{id:{},choice:good}])assert.match((await ask({answer:bad})).error,/Loe pilet|Vali vastus|pole enam/)
+  await sleep(minRead)
+  const r=await ask({answer:{id:t.id,choice:good,paid:99999},paid:99999})
+  assert.deepEqual([r.result.ok,r.result.paid,r.solved],[true,tickets[0].pay,1])
+  assert.equal(c.got.findLast(m=>m.money)?.money.cash,250+tickets[0].pay)
+  c.close()
 })
 
 test('HTTP: whole-data routes, tiles, stations, 405 and traversal paths',async()=>{
