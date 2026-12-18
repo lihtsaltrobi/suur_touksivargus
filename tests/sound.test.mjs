@@ -56,7 +56,7 @@ test('impacts and shots scale with strength and distance',()=>{
   assert.equal(thudLevel(.5),0)
   assert.ok(thudLevel(2)<thudLevel(10)&&thudLevel(30)===1)
   assert.equal(shotLevel(0),1)
-  assert.ok(shotLevel(10)<shotLevel(2)&&shotLevel(95)===0)
+  assert.ok(shotLevel(10)<shotLevel(2)&&shotLevel(125)===0) // B1321: a shot carries 120 m
   assert.equal(shotLevel(NaN),0)
 })
 
