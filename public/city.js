@@ -18,6 +18,7 @@ import {frontage} from './addresses.js'
 import {facades,churchKinds} from './facades.js'
 import {oldTown} from './oldtown.js'
 import {inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
+import * as model from './citymodel.js'
 import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
@@ -409,7 +410,11 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield
-    t.old.finish(t.g);delete t.faces;delete t.old;yield
+    // B1534: in a tile with Tallinn's city model the old town houses give way to it once it has arrived.
+    const before=t.g.children.length
+    t.old.finish(t.g);delete t.faces;delete t.old
+    model.attach(t,(x,z)=>terrain(t,x,z),t.g.children.slice(before).filter(m=>m.userData.tileGeometry))
+    yield
     batch(t.g,100);yield
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
