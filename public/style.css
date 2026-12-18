@@ -432,3 +432,19 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 #loading .bar{width:min(420px,80vw);height:14px;background:#1a2841;border:2px solid #ffffff30;border-radius:12px;overflow:hidden}
 #loading .bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:10px;transition:width .25s}
 #loading small{font-size:13px;opacity:.85;min-height:1.3em}
+/* B1525: the Hädaolukorra Hüüdja's emergency alert, like a phone's cell-broadcast warning, over the city */
+#alert{position:fixed;z-index:6;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(540px,94vw);box-sizing:border-box;padding:12px 16px 12px;border-radius:16px;background:#2a0c0ef2;border:2px solid #ff4b3e;color:#fff;box-shadow:0 8px 28px #000a,0 0 0 4px #ff4b3e33;font:15px/1.4 DM,Arial}
+#alert[hidden]{display:none}
+#alert header{position:static;z-index:auto;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px}
+#alert header b{font-size:18px;font-weight:900;letter-spacing:1.2px;color:#ffd84d}
+#alert .meta{font-size:12px;font-weight:700;color:#ffb3aa}
+#alert p{margin:6px 0 10px;overflow-wrap:anywhere}
+#alert .row{display:flex;justify-content:flex-end;gap:8px}
+#alert button{padding:6px 14px;border-radius:10px;border:0;font:800 14px DM,Arial;cursor:pointer;background:#ffffff1f;color:#fff}
+#alert button.ok{background:#ffd84d;color:#2a0c0e;min-width:64px}
+#alert button:disabled{opacity:.6;cursor:default}
+.quake{animation:quake .11s linear 14 alternate}
+#alert.quake{animation-name:quakeMid}
+@keyframes quake{from{translate:-3px 0;rotate:-1.5deg}to{translate:3px 0;rotate:1.5deg}}
+@keyframes quakeMid{from{transform:translateX(calc(-50% - 4px))}to{transform:translateX(calc(-50% + 4px))}}
+@media (prefers-reduced-motion:reduce){.quake{animation:none}}

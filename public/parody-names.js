@@ -21,6 +21,8 @@ export const iceTea='Tsitrus-Tiiu'
 export const spare=['Sprotisahver','Tõuksitankla','Kilukarbi Kohvik']
 // B903: pension sellers on the street; made-up funds, no real fund or bank.
 export const pensions={porsas:'Pensionipõrsas',kiik:'Kindla Kiiktooli Fond',kuld:'Kuldsete Aastate Kassa'}
+// B1525: the made-up crisis agency behind the city's emergency alert (alarm-rules.js). No real agency.
+export const agency={name:'Hädaolukorra Hüüdja',motto:'Kui meie hüüame, on juba natuke hilja'}
 // B923/B918: the four made-up game parties (photo adverts, the campaign bus, city elections). No real party.
 export const parties=[
   {id:'tousk',name:'Tõukside Liit',color:'#59f7ac'},

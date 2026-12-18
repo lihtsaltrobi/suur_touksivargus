@@ -27,6 +27,7 @@ import {identities} from './server/identity.mjs'
 import {moneyStore} from './server/money.mjs'
 import {connLimit} from './server/conn-limit.mjs'
 import {newsDesk} from './server/news.mjs'
+import {alarmDesk} from './server/alarm.mjs'
 import {paper} from './public/news-rules.js'
 import {partyOf} from './public/election-rules.js'
 import {who as seaKey} from './public/seaboss-rules.js'
@@ -226,6 +227,8 @@ function seaNews(v){
   const hits=Object.entries(sea.state?.hits||{}).sort((a,b)=>b[1]-a[1]),top=hits[0]?.[0]
   const by=top&&([...peers.values()].find(q=>seaKey(q.name)===top)?.name||top)
   news('sea',{caught:v.result==='caught',crew:v.crew,by,once:'sea:'+v.id})
+  const q=by&&[...peers.values()].find(q=>q.name===by)
+  if(v.result==='caught'&&by)alarm('sea',{key:q?.uid,by,caught:true}) // B1525
 }
 // B918: the weekly city election; each player gets the shared view plus their own membership and ballot.
 // A test server may move the election clock (shift) and count the week early.
@@ -251,6 +254,10 @@ money.prune(Date.now());setInterval(()=>money.prune(Date.now()),3600000).unref()
 const desk=newsDesk(process.env.GRAFFITI_DB)
 function news(kind,o){const r=desk.report(kind,o,Date.now());if(r)all({news:r})}
 setInterval(()=>{const r=desk.tick(Date.now());if(r)all({news:r})},30000).unref()
+// B1525: the Hädaolukorra Hüüdja's city-wide alert and siren for something wild the handlers judged themselves;
+// it goes to everyone and makes a story in the paper too.
+const sirens=alarmDesk()
+function alarm(kind,o){const a=sirens.raise(kind,o,Date.now());if(!a)return;all({alert:a});news('alarm',{key:o.key,by:a.who})}
 const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
@@ -300,7 +307,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,studio,news}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,studio,news,alarm}
 const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...tv}
 const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','tv','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']

@@ -80,6 +80,7 @@ export const world={
           // B1520: the pair the server let through the gallery.
           const [a,b]=values.crew.map(id=>[...w.peers.values()].find(q=>q.id===id))
           if(a&&b)w.news?.('diamond',{key:a.uid,by:a.name,on:b.name})
+          if(a&&b)w.alarm?.('diamond',{key:a.uid,by:a.name,on:b.name}) // B1525
         }
       }else w.send(s,{key:p.room,state,retry:m.seq})
     }

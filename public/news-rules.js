@@ -3,7 +3,7 @@
 // a math round it scored…), with the name the server already shows for that player. Between stories, made-up
 // filler about the game world keeps the paper going. No real person, brand, party or outlet; the shops, banks,
 // cars and parties come from parody-names.js. Pure rules for the server, the phone app and the tests.
-import {parties,shops,banks,cars,pensions} from './parody-names.js'
+import {parties,shops,banks,cars,pensions,agency} from './parody-names.js'
 import {thief} from './thief-rules.js'
 import {boss} from './seaboss-rules.js'
 import {show,crew} from './tv-rules.js'
@@ -21,7 +21,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',
-  sea:'Meri',build:'Kodu',rich:'Raha',tv:'Teler',world:'Linn'}
+  sea:'Meri',build:'Kodu',rich:'Raha',tv:'Teler',alarm:'Linn',world:'Linn'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -87,6 +87,14 @@ export const stories={
       o=>[o.by+' rääkis saate „'+show.name+'“ kaamera ees mullidest','Lugu Tervisekassa ukse eest on eetris '+show.air+'. Mulliveekraane ei leitud ka seekord.']
     ],
     again:[(o,n)=>[o.by+' jälle telekas! Intervjuu saatele „'+show.name+'“ juba '+n+'. korda',crew.reporter.name+' kaalub talle oma saadet.']]
+  },
+  // B1525: the city-wide alert (alarm-rules.js) that the player's wild deed set off.
+  alarm:{who:['by'],
+    fresh:[
+      o=>['Sireenid üle linna! '+agency.name+' hoiatas kõiki: '+o.by,'Hädaohuteade jõudis igasse telefoni. Kajakad tõusid lendu, pensionär pingil ei liigutanud kulmugi.'],
+      o=>['Linn ärkas sireeni peale, süüdi on '+o.by,agency.name+' palus kodanikel jääda rahulikuks. Enamik jäi, mõni peitis tõuksi kappi.']
+    ],
+    again:[(o,n)=>['Jälle sireenid! '+o.by+' ajas linna ärevile juba '+n+'. korda',agency.name+' kaalub tema nime lisamist sireeni tekstile.']]
   },
   rich:{who:['by'],
     fresh:[o=>['Linna rikkaim on nüüd '+o.by,banks.kalev+' pakkus kohe kuldset pangakaarti ja tasuta kringlit. Kringel oli eile tehtud.']],
