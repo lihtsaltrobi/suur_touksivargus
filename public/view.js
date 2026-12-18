@@ -85,7 +85,9 @@ export function drawCross(){
   cross.style.setProperty('--ring',size+'px');cross.classList.toggle('spread',size>0)
 }
 export function view(minutes,dt){
-  const day=w.game?1:daylightAt(minutes)
+  // B1529: a room inside its house in the city keeps the light of the separate rooms, eased in through its door.
+  const lit=G.indoor&&!w.game?G.indoor.lit:0,outdoors=w.game?1:daylightAt(minutes)
+  const day=outdoors+(1-outdoors)*lit
   const twilight=4*day*(1-day)
   const light=.05+.95*day
   // B1573: in the city a stronger, golden-afternoon sun as the key and a weaker sky as the fill (light-rules.js);
@@ -142,6 +144,7 @@ export function view(minutes,dt){
   if(riding)y=Math.max(y,floor(at.x+vx*d,at.z+vz*d)+.5)
   const top=!w.game&&ceiling(at.y)
   if(top&&inside(solid(0,0,14,36,0,-Math.PI/4),at.x+vx*d,at.z+vz*d))y=Math.min(y,top.eye)
+  if(G.indoor&&G.indoor.lit>.5)y=Math.min(y,G.indoor.y0+G.indoor.h-.3) // under the room's ceiling
   camera.position.set(at.x+vx*d,y,at.z+vz*d)
   camera.rotation.set(-G.pitch,yaw,0,'YXZ')
   if(copter.flying){copter.view(camera);d=2}

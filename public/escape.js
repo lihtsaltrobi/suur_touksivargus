@@ -5,7 +5,7 @@ import {toast} from './hud.js'
 import {G,onPrompt,testApi,ask,p,w,net,town,floor,down} from './game.js'
 
 const walls=()=>nearby(G.solids||G.walls,p.x,p.z,40)
-const stuck=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!G.passenger&&!down()&&G.grounded&&trapped(walls(),p.x,p.y,p.z,(x,z)=>town.onRoad(x,z))
+const stuck=()=>p.room==='city'&&!w.game&&!G.indoor&&!p.ride&&!p.seat&&!G.passenger&&!down()&&G.grounded&&trapped(walls(),p.x,p.y,p.z,(x,z)=>town.onRoad(x,z))
 function out(){
   const spot=wayOut(nearby(G.solids||G.walls,p.x,p.z,121),p.x,p.z,(x,z)=>floor(x,z),(x,z)=>town.onRoad(x,z))
   if(!spot)return toast('Väljapääsu ei leitud')

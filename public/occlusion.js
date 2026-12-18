@@ -30,6 +30,12 @@ export function covered(s,x,y,z,radius){
     s.d*y-s.b*depth>r*s.bottom&&s.t*depth-s.d*y>r*s.top
 }
 
+// B1529: the doorways open in a wall (interiors.js) {x,z}: such a wall hides nothing, as one sees through its door.
+export const doorways=[]
+const opened=e=>doorways.some(o=>{
+  const x=o.x-e.x,z=o.z-e.z,l=x*e.tx+z*e.tz
+  return l>-1&&l<e.width+1&&Math.abs(x*e.tz-z*e.tx)<.8
+})
 export function blockers(){
   const pool=Array.from({length:32},()=>({}))
   let count=0
@@ -43,7 +49,7 @@ export function blockers(){
         const batch=walls.get(g)
         if(!batch||batch.mesh.parent!==g||!batch.mesh.visible||batch.mesh.material.transparent)continue
         for(const e of batch.edges){
-          if(screen(e,eye,way,camera.near,pool[count])&&++count===pool.length)return
+          if((!doorways.length||!opened(e))&&screen(e,eye,way,camera.near,pool[count])&&++count===pool.length)return
         }
       }
     },

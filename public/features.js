@@ -11,6 +11,7 @@ import './police-play.js'
 import './wounds.js'
 import './rooms.js'
 import './prompts.js'
+import './interiors.js' // B1529
 import './sync.js'
 import './city-events.js'
 import './city-run.js'

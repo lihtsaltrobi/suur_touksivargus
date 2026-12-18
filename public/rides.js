@@ -59,6 +59,10 @@ export function objects(){
   // B1465: canopies, awnings and shelter roofs one walks under; only rain and snow look at them.
   G.covers=w.game?[]:tiles.flatMap(t=>t.covers||[])
   G.walls=G.solids.filter(b=>!b.base||p.y+1.9>b.base)
+  // B1529: in a room inside a house, or at its door, the houses round it give way to the room's own walls (interiors.js).
+  // The facades keep their graffiti and bullet marks meanwhile (main.js): those look at the city's walls.
+  G.cityWalls=G.walls
+  if(G.indoor&&!w.game)G.walls=G.walls.filter(b=>!G.indoor.houses.has(b)).concat(G.indoor.solids)
   const live=new Set()
   G.rides=[]
   if(!w.game){

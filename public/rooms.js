@@ -47,6 +47,8 @@ export function eat(key='praad'){
   sound.clang();give(key);net.emit({eat:key==='praad'?1:key})
 }
 onEvent(150,(e,by)=>{
+  // B1529: in the city (a room inside its house) only those near by hear who ordered what.
+  if(e.eat&&!w.game){const q=net.players.find(o=>o.id===by);if(by!==net.id&&!(q&&q.room==='city'&&distance(q)<30))return}
   if(e.eat===1)toast(w.name(by)+' sööb seapraadi')
   else if(e.eat){
     const item=meal(e.eat)

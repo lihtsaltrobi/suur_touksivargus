@@ -57,12 +57,12 @@ export function entrances(town,p,inside){
         if(same){same.places.push(place);continue}
         const {x,z,a}=door,y=town.height(x,z)
         const g=group(t.entryGroup,x,y,z,a)
-        box(g,0x125967,0,1.22,-.97,1.56,2.44,.19)
-        box(g,0x56cabb,0,1.25,-.86,1.26,2.23,.064)
-        box(g,0x173b4d,0,1.73,-.81,1.06,.98,.06)
-        orb(g,0xffd57a,.41,.92,-.78,.17,.17,.17)
+        // B1529: the shut door's parts, so a room built behind it (interiors.js) can take them away for its open one.
+        const shut={parts:[]}
+        for(const o of [box(g,0x125967,0,1.22,-.97,1.56,2.44,.19),box(g,0x56cabb,0,1.25,-.86,1.26,2.23,.064),
+          box(g,0x173b4d,0,1.73,-.81,1.06,.98,.06),orb(g,0xffd57a,.41,.92,-.78,.17,.17,.17)])o.userData.thing=shut
         brandSign(g,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
-        t.doors.push({...door,y,places:[place]})
+        t.doors.push({...door,y,places:[place],shut})
       }
       batch(t.entryGroup)
     }
@@ -77,14 +77,20 @@ export function entrances(town,p,inside){
 // several places share asks which one, and an information post shows its record.
 export const doorway=door=>door.info?'info':door.places.length>1?'choose':'enter'
 
-function furnish(w,place,menu){
+// B1529: open, the room stands in its house in the city (interiors.js): the front wall has the street door's opening
+// instead of a painted door, the floor ends at the facade and the room is h metres tall, as low as the house allows.
+export function furnish(w,place,menu,{open=false,h=7}={}){
   const g=w.root,kind=place.kind,club=kind==='ooklubi',dark=club||kind==='kino'
   const color=dark?0x342551:0xe9ba83,trim=dark?0xe362b0:0x157679
-  box(g,dark?0x20203a:0xbf865f,0,-.12,0,15,.24,16)
+  box(g,dark?0x20203a:0xbf865f,0,-.12,open?-.1:0,15,.24,open?15.7:16)
   for(const d of [-1,1]){
-    w.wall(7*d,0,.4,15,7,color)
-    w.wall(0,7.5*d,14,.4,7,color)
-    box(g,trim,7*d,3.65,0,.5,.22,14.8)
+    w.wall(7*d,0,.4,15,h,color)
+    if(open&&d>0){
+      // Both sides of the opening, 1.6 m wide, and the wall over it.
+      for(const s of [-1,1])w.wall(s*3.9,7.5,6.2,.4,h,color)
+      box(g,color,0,(2.5+h)/2,7.5,1.6,h-2.5,.4)
+    }else w.wall(0,7.5*d,14,.4,h,color)
+    box(g,trim,7*d,Math.min(3.65,h-.6),0,.5,.22,14.8)
     for(let i=0;i<5;i++){
       const z=-5.4+i*2.7
       box(g,ink,6.76*d,2,z,.17,2.56,2.22)
@@ -92,10 +98,10 @@ function furnish(w,place,menu){
       box(g,trim,6.56*d,2,z,.12,2.36,.1)
     }
   }
-  box(g,color,0,6.91,0,14,.2,15)
-  box(g,trim,0,1.4,7.21,2.24,2.8,.17)
-  sign(g,'TÄNAVALE · X',0,3.25,7.06,3,.54,'#12565a').rotation.y=Math.PI
-  brandSign(g,place,0,3.8,-7.12,place.sign?6:8,place.sign?1.15:.95,'#14283b','#ffe6ab')
+  box(g,color,0,h-.09,0,14,.2,15)
+  if(!open)box(g,trim,0,1.4,7.21,2.24,2.8,.17)
+  sign(g,open?'TÄNAVALE':'TÄNAVALE · X',0,3.25,7.06,3,.54,'#12565a').rotation.y=Math.PI
+  brandSign(g,place,0,Math.min(3.8,h-.7),-7.12,place.sign?6:8,place.sign?1.15:.95,'#14283b','#ffe6ab')
   if(club){
     const panels=[]
     for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)
@@ -105,7 +111,7 @@ function furnish(w,place,menu){
       w.wall(x,-5,1.45,1.6,2.8,ink)
       for(const y of [.8,2])orb(g,trim,x,y,-4.18,1.03,1.03,.22)
     }
-    const ball=orb(g,0xacf4ff,0,4.7,0,1.5,1.5,1.5)
+    const ball=orb(g,0xacf4ff,0,Math.min(4.7,h-.85),0,1.5,1.5,1.5)
     return t=>{ball.rotation.y=t;panels.forEach((m,i)=>m.visible=(Math.floor(t*2)+i)%5!==0)}
   }
   if(['kino','teater','kontserdimaja','kultuurikeskus'].includes(kind)){

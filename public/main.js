@@ -178,7 +178,7 @@ onFrame(512,dt=>{witness.update(dt)})
 onFrame(514,()=>{cover.update()})
 onUi(100,()=>{
   if(w.game)return
-  drawTags(p,G.walls);damageMarks.trim(G.elapsed,G.walls)
+  drawTags(p,G.cityWalls||G.walls);damageMarks.trim(G.elapsed,G.cityWalls||G.walls)
   G.venueDoor=entrances(town,p,inside)
   G.leader=mayor(town,p,inside,lineDistance)
   if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=Math.atan2(G.leader.x-p.x,G.leader.z-p.z)

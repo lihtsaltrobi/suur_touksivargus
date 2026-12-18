@@ -68,8 +68,9 @@ onPrompt(160,()=>{
   return ask('E',shut||game.manifest.name,()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))
 })
 // B1453: E at a place's door goes straight in. Only a door that several places share asks which
-// one, and an information post, which has no door, shows its record.
-onPrompt(170,()=>G.venueDoor&&distance(G.venueDoor)<2.4&&ask('E',G.venueDoor.places[0].name,()=>{
+// one, and an information post, which has no door, shows its record. B1529: a door with its room built behind it
+// (interiors.js) is walked through instead.
+onPrompt(170,()=>G.venueDoor&&!G.venueDoor.live&&distance(G.venueDoor)<2.4&&ask('E',G.venueDoor.places[0].name,()=>{
   const door=G.venueDoor
   if(!door)return
   const go=place=>{if(!w.game&&distance(door)<2.4)enter(visit(place))}
@@ -80,7 +81,7 @@ onPrompt(170,()=>G.venueDoor&&distance(G.venueDoor)<2.4&&ask('E',G.venueDoor.pla
   ui.choose('Sisene','Vali, kuhu siseneda',door.places.map(place=>[place.name,()=>go(place)]))
 }))
 onPrompt(220,()=>{
-  const spot=G.grounded&&net.online&&wallSpot(p,G.walls)
+  const spot=G.grounded&&net.online&&!G.indoor&&wallSpot(p,G.walls) // B1529: not on a room's walls inside a house
   if(spot)return ask('T',G.wall?'Graffiti · hoia Space, et ronida':'Graffiti',()=>{
     releaseMouse()
     ui.graffiti((text,color)=>{

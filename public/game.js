@@ -21,7 +21,7 @@ export const G={
   pitch:.126,vehicleLook:0,aimSide:0,shake:0,
   // Weapon: chosen slot, trigger and aim buttons, zoom 0…1, heat, recoil still to settle, sight line.
   selected:0,fireHeld:false,aimHeld:false,zoom:0,heat:0,kicked:0,lastShot:-1,sight:{y:0,drop:0},
-  elapsed:0,action:undefined,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,minutes:0,
+  elapsed:0,action:undefined,indoor:null,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,minutes:0,
   keys:new DirectionKeys(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
 }
 // Each list runs in ascending order; equal orders keep registration order.
@@ -91,7 +91,8 @@ export const deed=(kind,o={})=>w?.events.dispatchEvent(new CustomEvent('deed',{d
 // Small helpers nearly every feature needs.
 export const distance=(q,u=p)=>Math.hypot(q.x-u.x,q.z-u.z)
 // y: the height it stands at now, so a deck overhead is not stepped onto (B1419).
-export const floor=(x,z,y)=>p.room==='city'?town.height(x,z,y):0
+// B1529: in a room standing in its house (interiors.js) its own floor, and the ramp up to it at the door.
+export const floor=(x,z,y)=>p.room==='city'?G.indoor?.floor(x,z)??town.height(x,z,y):0
 export const roof=(b,x,z)=>b.roofAt?.(x,z)??b.h
 // Knocked down: the fall lasts 1.65 s, a B869 knockout longer, a death (B940) until the respawn.
 export const down=()=>p.dead>0||p.fall&&net.now()-p.fall<1650||knocked(p,net.now())

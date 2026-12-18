@@ -1,0 +1,174 @@
+// B1529: the places of the map (places.js) open like the houses of a big open-world game: the room stands inside its
+// own house in the city and one walks in through the door, with no loading, fade or move to a separate room. The
+// player stays in the city (p.room 'city'), so those outside see them go in and can follow. Rooms are built only
+// for the nearest doors (interior-rules.js budget) and released again further off, so far away nothing is spent.
+//
+// Not every place can: the room must fit in the houses behind the door (and under their roofs) on level enough
+// ground, its door must be its own (not shared by several places) and the concert club keeps its old room. Those,
+// and every place whose room is not built yet, keep E at the door (prompts.js).
+import {group,box,orb,dispose,batch} from './art.js'
+import {solid} from './city.js'
+import {furnish,extras} from './places.js'
+import {menuFor,atCounter,label} from './eatery.js'
+import {clubId} from './concerts.js'
+import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,budget,room,door as gap,facade} from './interior-rules.js'
+import {setCuts} from './lit-windows.js'
+import {doorways} from './occlusion.js'
+import {G,onUi,onFrame,onPrompt,testApi,p,w,net,town,outside,witness,cover} from './game.js'
+
+const live=new Map() // door (places.js entrances) -> the built room
+const hidden=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+let built=0,released=0
+
+// Whether this door may get a room inside its house: one place of its own behind a real door.
+const eligible=d=>!d.info&&d.places.length===1&&d.places[0].id!==clubId
+// The houses that stand where the room would, and whether it fits there: once a door, kept on it (a rebuilt tile
+// makes new doors, measured again).
+function measure(d){
+  const f=frameOf(d),street=town.height(d.x,d.z),near=[]
+  // Another place's room on the same ground: both keep their separate rooms.
+  for(const t of town.tiles.values())for(const o of t.doors||[])
+    if(o!==d&&eligible(o)&&Math.hypot(o.x-d.x,o.z-d.z)<45&&overlaps(f,frameOf(o)))return {ok:false}
+  for(const t of town.tiles.values())for(const b of t.solids)
+    if(b.line&&!b.base&&b.maxX>f.x-12&&b.minX<f.x+12&&b.maxZ>f.z-12&&b.minZ<f.z+12)near.push(b)
+  const r=fits(f,near.map(b=>({line:b.line,holes:b.holes,top:b.h-street})))
+  const houses=r.houses.map(i=>near[i])
+  // A passage under a house (B1468) stays open ground; a room there would close it.
+  if(!r.ok||houses.some(b=>b.gaps))return {ok:false}
+  const y0=level(f,(x,z)=>town.height(x,z),street)
+  const h=y0==null?0:Math.min(r.h,+(r.h-(y0-street)).toFixed(2))
+  return h>=room.low?{ok:true,f,y0,h,street,houses:new Set(houses)}:{ok:false}
+}
+// The shut door's parts drawn with the tile (places.js entrances) go while the open one stands.
+function shut(d,away){
+  for(const {mesh,i} of d.shut?.parts||[]){
+    if(away){const m=mesh.instanceMatrix.array.slice(i*16,i*16+16);(d.saved??=[]).push(m);mesh.instanceMatrix.array.set(hidden,i*16)}
+    else{const m=d.saved?.shift();if(m)mesh.instanceMatrix.array.set(m,i*16)}
+    mesh.instanceMatrix.needsUpdate=true
+  }
+}
+function build(d){
+  const {f,y0,h}=d.seam,place=d.places[0],menu=menuFor(place)
+  const g=group(outside,f.x,y0,f.z,f.a)
+  g.name='interior:'+place.id
+  let rec
+  // The room's world for furnish() and the extras: its own root, walls that block in the city, the player in the
+  // room's frame, prompts only while inside.
+  const me={get x(){return f.local(p.x,p.z).x},get z(){return f.local(p.x,p.z).z},get y(){return p.y-y0},
+    get a(){return p.a-f.a},get room(){return p.room},get name(){return p.name},get profile(){return p.profile}}
+  const v=Object.assign(Object.create(w),{root:g,solids:[],p:me,
+    wall(x,z,width,d,top,c){box(g,c,x,top/2,z,width,top,d);const q=f.world(x,z);this.solids.push(solid(q.x,q.z,width,d,y0+top,f.a))},
+    prompt(key,text,fn){if(G.indoor===rec&&rec.where==='room')w.prompt(key,text,fn)}})
+  furnish(v,place,menu,{open:true,h})
+  // The open door: a frame standing a hand out of the facade, the step in and the leaf on its hinge, opening inwards.
+  const frame=group(g),teal=0x125967
+  for(const s of [-1,1])box(frame,teal,s*.88,1.27,facade-.15,.16,2.54,.5)
+  box(frame,teal,0,2.58,facade-.15,1.92,.16,.5)
+  box(frame,0x9a9184,0,-.1,facade+.25,1.9,.2,.5)
+  batch(frame)
+  const hinge=group(g,gap.half,0,room.front-.2)
+  box(hinge,0x56cabb,-.78,1.2,0,1.54,2.4,.06);box(hinge,0x173b4d,-.78,1.7,0,1.06,.98,.075);orb(hinge,0xffd57a,-1.37,.95,-.06,.15,.15,.15)
+  // The jambs hold the player to the opening until clear of the facade (rules: door.side).
+  for(const s of [-1,1]){const q=f.world(s*1.2,facade-.175);v.solids.push(solid(q.x,q.z,.8,.55,y0+2.6,f.a))}
+  const more=extras.map(x=>x(v,place)).filter(Boolean)
+  // Inside a house the house's own shadow would darken it all; the room is lit as the separate rooms are (view.js).
+  g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false})
+  const at=f.world(0,facade+.6)
+  rec={door:d,place,f,y0,h,g,v,hinge,open:0,more,menu,where:'',lit:0,text:'',at,
+    houses:d.seam.houses,solids:v.solids,cut:cutOf(f,Math.min(y0,d.seam.street)-1,Math.max(y0,d.seam.street)+gap.top),
+    floor:(x,z)=>floorOf(f,y0,x,z,(u,q)=>town.height(u,q))}
+  shut(d,true);d.live=true;built++
+  live.set(d,rec);changed()
+}
+function release(d){
+  const rec=live.get(d)
+  if(!rec)return
+  if(G.indoor===rec)G.indoor=null
+  rec.more.forEach(m=>m.exit?.());rec.more=[]
+  dispose(rec.g);shut(d,false);d.live=false;released++
+  live.delete(d);changed()
+}
+function adopt(old,d){
+  const rec=live.get(old),seam=d&&(d.seam??=measure(d))
+  if(!seam?.ok||Math.abs(seam.y0-rec.y0)>.01||seam.h<rec.h){release(old);return}
+  live.delete(old);old.live=false
+  rec.door=d;rec.houses=seam.houses;d.live=true;shut(d,true)
+  live.set(d,rec)
+}
+function changed(){
+  const list=[...live.values()]
+  setCuts(list.map(r=>r.cut))
+  doorways.length=0;for(const r of list)doorways.push({x:r.cut.x,z:r.cut.z})
+}
+// A few times a second: measure the doors close by, then build the nearest rooms and release those left behind.
+onUi(101,()=>{
+  if(w.game)return
+  const doors=[],seen=new Set()
+  let next=null,best=budget.scan
+  for(const t of town.tiles.values())for(const d of t.doors||[]){
+    if(!eligible(d)||Math.abs(d.x-p.x)>budget.scan||Math.abs(d.z-p.z)>budget.scan)continue
+    seen.add(d)
+    const far=Math.hypot(d.x-p.x,d.z-p.z)
+    if(!d.seam&&far<best){best=far;next=d}
+    doors.push({id:d,x:d.x,z:d.z,door:d})
+  }
+  // One new door a check, the nearest: measuring is the dearest step.
+  if(next)next.seam=measure(next)
+  // A rebuilt tile makes new doors. The room moves over to its door's successor when that is the same door and the room
+  // still fits there (with the new houses); otherwise it goes.
+  for(const d of [...live.keys()])if(!seen.has(d))adopt(d,doors.find(q=>!q.door.live&&q.door.places[0].id===d.places[0].id&&
+    Math.hypot(q.x-d.x,q.z-d.z)<.01&&Math.abs(q.door.a-d.a)<1e-6)?.door)
+  for(const q of doors)q.ok=!!q.door.seam?.ok
+  const r=plan(doors,p,new Set(live.keys()),G.indoor?.door) // never the room the player is in
+  for(const d of r.drop)release(d)
+  for(const d of r.build)build(d)
+})
+// Where the player is: in a room, at its door or outside. Before objects() (rides.js, 200) picks the walls.
+onFrame(195,()=>{
+  let now=null
+  // On foot only, as at the separate rooms' doors: a ride, a seat or a crate stays outside at the facade.
+  const foot=!w.game&&!p.ride&&!p.seat&&!p.carry
+  for(const rec of live.values()){
+    rec.where=foot&&p.y<rec.y0+rec.h-1.2?zone(rec.f,p.x,p.z):''
+    if(rec.where&&!now)now=rec
+    rec.lit=rec.where?depth(rec.f,p.x,p.z):0
+  }
+  G.indoor=now
+})
+// The rooms' life: the door opens for anyone near it, the people inside work, the counter answers.
+onFrame(299,dt=>{
+  if(w.game||!live.size)return
+  const t=net.now()/1000,others=net.players.filter(q=>q.id!==net.id&&q.room==='city')
+  for(const rec of live.values()){
+    const near=Math.hypot(p.x-rec.at.x,p.z-rec.at.z)<2.6||rec.where||others.some(q=>Math.hypot(q.x-rec.at.x,q.z-rec.at.z)<2.6)
+    rec.open+=((near?1:0)-rec.open)*(1-Math.exp(-dt*7))
+    rec.hinge.rotation.y=-rec.open*Math.PI*.47
+    // As in the separate room (places.js visit): the counter first, then what the extras offer.
+    if(G.indoor===rec&&rec.where==='room'){
+      const key=atCounter(rec.menu,rec.v.p.x,rec.v.p.z)
+      if(key)w.prompt('E',label(key),()=>w.eat?.(key))
+    }
+    const said=rec.more.map(m=>m.tick?.(t)).filter(Boolean)
+    rec.text=[rec.place.type+(rec.menu?' · vali leti ees liikudes · E telli · F söö või joo':''),...said,'uks tänavale'].join(' · ')
+  }
+})
+// The counter's or the staff's prompt set above wins over the city's own ones inside the room.
+onPrompt(46,()=>!!(G.indoor?.where==='room'&&G.action))
+onFrame(306,()=>{if(G.indoor?.where==='room'&&!w.game)G.objective=witness.status()||cover.status()||G.indoor.text})
+
+testApi({interiors:{
+  get live(){return live.size},
+  get built(){return built},get released(){return released},
+  // The meshes the live rooms hold (0 when none are built).
+  get meshes(){let n=0;for(const r of live.values())r.g.traverse(o=>{if(o.isMesh)n++});return n},
+  get list(){return [...live.values()].map(r=>({id:r.place.id,name:r.place.name,kind:r.place.kind,door:{x:r.door.x,z:r.door.z,a:r.door.a},y0:r.y0,h:r.h,where:r.where,open:+r.open.toFixed(2),inScene:!!r.g.parent}))},
+  get indoor(){return G.indoor?{id:G.indoor.place.id,where:G.indoor.where,lit:+G.indoor.lit.toFixed(2)}:null},
+  // The doors near by, measured or not: {id, name, x, z, a, ok}.
+  doors(range=budget.scan){
+    const out=[]
+    for(const t of town.tiles.values())for(const d of t.doors||[])if(eligible(d)&&Math.hypot(d.x-p.x,d.z-p.z)<range)
+      out.push({id:d.places[0].id,name:d.places[0].name,kind:d.places[0].kind,x:d.x,z:d.z,a:d.a,ok:d.seam?d.seam.ok:null,live:!!d.live})
+    return out
+  },
+  budget,
+}})
