@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {outline,shelterOutline,frame,world,local,house,veranda,deck,shelter,door,front,gap,replaced,roadAt,edge,onLot,lot} from '../public/puhvet-rules.js'
-import {shopOf,buy} from '../public/shop-rules.js'
+import {shopOf,buy,offer,priceOf} from '../public/shop-rules.js'
+import {foodOf} from '../public/foods.js'
+import {moneyStore} from '../server/money.mjs'
 import {within} from '../public/busstation-rules.js'
 
 test('B1403: Puhvet 24h stands on its OSM outline at Vaimõisa, east of the E67',()=>{
@@ -37,4 +39,22 @@ test('B1403: the café sells food and drink round the clock through the usual co
   assert.ok(s.menu.some(i=>i.heal)&&s.menu.some(i=>i.boost&&!i.heal))
   const stats={money:20,health:50},r=buy(stats,s,'seljanka')
   assert.ok(r.ok&&r.food==='puhvet:seljanka'&&stats.money<20)
+})
+test('B1579: Kati putka sells a burger: the counter offers it, the purse pays it, it goes into the hand and heals',()=>{
+  const s=shopOf('puhvet'),i=s.menu.find(i=>i.id==='burks')
+  assert.ok(i&&i.look==='burger'&&i.heal>=20&&i.price===5)
+  assert.ok(s.menu.filter(m=>m.look==='burger').length===1)
+  // The menu button: priced, not greyed out for a player with money and nothing in the hand.
+  const stats={money:10,health:40},o=offer(stats,i)
+  assert.equal(o.why,'');assert.ok(Number.isSafeInteger(o.price)&&o.price<=stats.money)
+  const r=buy(stats,s,'burks')
+  assert.ok(r.ok&&r.food==='puhvet:burks');assert.equal(stats.money,10-priceOf(i))
+  const f=foodOf(r.food);assert.ok(f&&f.look==='burger'&&f.heal===i.heal&&!f.drink)
+  // The server's purse takes the debit as the client's stats.money setter sends it (purse.js).
+  const m=moneyStore(':memory:',{},true);m.open('u1','tab-abcdefgh',0,null)
+  const d=m.change('u1','tab-abcdefgh',1,-priceOf(i),1)
+  assert.ok(d.result.ok,JSON.stringify(d));assert.equal(d.state.cash,250-priceOf(i));m.close()
+  // Short of money or with food still in the hand, nothing is taken.
+  const poor={money:3,health:40};assert.equal(buy(poor,s,'burks').ok,false);assert.equal(poor.money,3)
+  const full={money:10,health:40,snack:'puhvet:seljanka'};assert.equal(buy(full,s,'burks').ok,false);assert.equal(full.money,10)
 })
