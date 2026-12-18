@@ -17,6 +17,7 @@ export const bindings=[
   // Liikumine
   {keys:['KeyW','KeyA','KeyS','KeyD'],short:['edasi','vasakule','taha','paremale'],group:L,where:'jalgsi',text:'Kõnni. Kaks kiiret A, D või S vajutust teevad põike.'},
   {keys:['Shift'],short:'jookse',group:L,where:'jalgsi',text:'Jookse. Kohv ja energiajook teevad jooksu kiiremaks.'},
+  {keys:['CapsLock'],short:'aeglaselt',group:L,where:'jalgsi',text:'Aeglane kõnd sisse või välja. Shift jookseb ka siis.'},
   {keys:['Space'],short:'hüppa',group:L,where:'jalgsi',text:'Hüppa. Seina ees hoia all, et katusele ronida; lase lahti ja vajuta uuesti seinahüppeks. Auto, madala müüri või aia ees hoia all, et üles või üle ronida. Auto katusel ja kapotil saab seista ning sõitev auto või buss viib kaasa.'},
   {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],short:'vaata',group:L,where:'ilma hiireta',text:'Pööra ja vaata ringi, kui hiir pole mängu küljes.'},
   {keys:['KeyE','Space','KeyA','KeyD','KeyW','KeyS'],group:L,where:'paraplaaniga',text:'E laenutab Patkuli vaateplatvormil või Toompuiestee 35 katusel (trepikojast üles) paraplaani €5 eest. Hüppa alla ja vajuta õhus Space: kuppel avaneb. A ja D pööravad, W lendab kiiremini, S aeglasemalt. Maandu maale, katusele või vette; sein paneb kupli korraks kokku.'},
