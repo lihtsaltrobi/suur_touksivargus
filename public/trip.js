@@ -45,7 +45,7 @@ export function trips({w,town,plugins,toast,center}){
     if(data||loading||performance.now()<failed)return loading
     return loading=countryData().then(d=>{
       net=network(d);d.shapes=d.land.map(unpack)
-      nation=[...d.towns.map(([name,x,z,people])=>({kind:'town',name,x,z,people})),...d.places.map(([name,x,z])=>({kind:'place',name,x,z}))]
+      nation=[...d.towns.map(([name,x,z,people])=>({kind:'town',name,x,z,people})),...d.places.map(([name,x,z,shop])=>shop?{kind:'shop',name,x,z,small:true}:{kind:'place',name,x,z})]
       data=d;if(goal)route()
     }).catch(e=>{console.warn('Country map:',e);failed=performance.now()+15000}).finally(()=>{loading=null})
   }
@@ -172,9 +172,14 @@ export function trips({w,town,plugins,toast,center}){
       c.font='900 14px DM';const wide=c.measureText(s.name).width
       if(scale>.015&&free(u+12,v-10,wide,20)){taken.push([u+12,v-10,wide,20]);label(c,s.name,u+14,v+5,14)}
     }
-    if(scale>.02)for(const s of nation)if(s.kind==='place'){
+    // B1442: the shops from the map's data (server/shops.json.gz) as small squares of the shops' colour.
+    if(scale>.02)for(const s of nation)if(s.kind==='place'||s.small){
       const u=X(s.x),v=Z(s.z)
-      if(free(u-3,v-3,6,6)){c.fillStyle=kinds.place[1];c.strokeStyle='#152033';c.lineWidth=1.5;c.beginPath();c.arc(u,v,3.5,0,Math.PI*2);c.fill();c.stroke()}
+      if(free(u-3,v-3,6,6)){
+        c.fillStyle=kinds[s.kind][1];c.strokeStyle='#152033';c.lineWidth=1.5;c.beginPath()
+        if(s.small)c.rect(u-3,v-3,6,6);else c.arc(u,v,3.5,0,Math.PI*2)
+        c.fill();c.stroke()
+      }
     }
   }
   // A tap on the map takes the named place under it, or the spot itself.
@@ -182,7 +187,7 @@ export function trips({w,town,plugins,toast,center}){
     const near=Math.min(16/scale,6000);let best=null,range=near
     const far=scale<.2
     for(const s of [...known(),...nation]){
-      if(s.kind==='place'&&scale<.02)continue
+      if((s.kind==='place'||s.small)&&scale<.02)continue
       const d=Math.hypot(s.x-x,s.z-z)*(s.kind==='town'&&far?.5:1);if(d<range){range=d;best=s}
     }
     choose(best||{kind:'place',name:town.street?.(x,z)||'Valitud koht',x,z,reach:25})

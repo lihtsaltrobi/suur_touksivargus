@@ -186,7 +186,46 @@ export const shops=[
       {id:'piim',name:'Pelgu piim',price:2,stock:{piim:1}},
     ]},
 ]
-export const shopOf=id=>shops.find(s=>s.id===id)
+// B1442: what the shops from the map sell at the till, by their kind (shop-room-rules.js types), with the same kinds of
+// goods as the shops above: food and drink for the hand, groceries for the pantry. Kinds without goods of the game
+// (clothes, electronics, hardware…) sell nothing new: their till has the gift counter or the talk, the clothes shops
+// the fitting room's mirror. A ware list stands in for its shops in the food keys ("toit:leib").
+export const wares={
+  toit:{id:'toit',line:'Kõik vajalik, ka see, mida ei vajanud.',menu:[
+    {id:'leib',name:'Rukkileib',price:2,heal:12,look:'sandwich'},
+    {id:'kilusai',name:'Kiluvõileib',price:3,heal:15,look:'sandwich'},
+    {id:'mahl',name:'Õunamahl',price:2,boost:20,look:'soda'},
+    {id:'komm',name:'Kommikott',price:1,heal:5,look:'sweets'},
+    {id:'piim',name:'Piim',price:2,stock:{piim:1}},
+    {id:'munad',name:'Munad',price:3,stock:{munad:1}},
+    {id:'jahu',name:'Jahu',price:2,stock:{jahu:1}},
+    {id:'või',name:'Või',price:3,stock:{või:1}}]},
+  kiosk:{id:'kiosk',line:'Ajaleht, pirukas ja limps. Mida veel?',menu:[
+    {id:'pirukas',name:'Kioski pirukas',price:2,heal:12,look:'pasty'},
+    {id:'šokolaad',name:'Šokolaaditahvel',price:2,heal:7,look:'sweets'},
+    {id:'limps',name:'Limonaad',price:2,boost:20,look:'soda'},
+    {id:'jäätis',name:'Pulgajäätis',price:2,heal:5,boost:20,look:'icecream'},
+    {id:'kohv',name:'Kohv topsis',price:2,boost:25,look:'cup'}]},
+  apteek:{id:'apteek',line:'Retsepti pole vaja. Hea tuju on käsimüügis.',menu:[
+    {id:'vitamiin',name:'Vitamiinikommid',price:6,heal:22,look:'sweets'},
+    {id:'pastill',name:'Kurgupastillid',price:3,heal:9,look:'sweets'},
+    {id:'tee',name:'Kummelitee',price:2,boost:15,look:'cup'}]},
+  pagar:{id:'pagar',line:'Täna hommikul küpsetatud. Või eile õhtul.',menu:[
+    {id:'rull',name:'Kaneelirull',price:3,heal:14,look:'roll'},
+    {id:'kringel',name:'Rosinakringel',price:4,heal:20,look:'ring'},
+    {id:'sõõrik',name:'Sõõrik',price:2,heal:9,look:'donut'},
+    {id:'pirukas',name:'Kapsapirukas',price:2,heal:12,look:'pasty'},
+    {id:'kohv',name:'Kohv kaasa',price:2,boost:30,look:'cup'}]},
+  alko:{id:'alko',line:'Kali on külm ja mahl on magus.',menu:[
+    {id:'kali',name:'Leivakali',price:2,boost:20,look:'soda'},
+    {id:'siider',name:'Õunasiider (alkoholivaba)',price:3,boost:25,look:'soda'},
+    {id:'mahl',name:'Mustsõstramahl',price:2,boost:15,look:'glass'}]},
+  loom:{id:'loom',line:'Kassile, koerale ja natuke ka omanikule.',menu:[
+    {id:'küpsis',name:'Koerte maiuspala (inimesele ka sobib)',price:2,heal:6,look:'sweets'}]},
+}
+// Kinds that sell the Christmas gifts at the till (gifts.js counter, B1483).
+export const giftKinds=['lilled','raamat','ilu','kalts','sisustus']
+export const shopOf=id=>shops.find(s=>s.id===id)||(Object.hasOwn(wares,id)?wares[id]:undefined)
 export const itemOf=(s,id)=>s?.menu.find(i=>i.id===id)
 const MOST=90 // seconds a sprint boost can stack up to, as with drinks (boost.js)
 export const boostUntil=(until,now,seconds)=>Math.min(now+MOST*1000,Math.max(until,now)+seconds*1000)

@@ -98,6 +98,26 @@ export const parnu={
 }
 // Spare names for the next shops, so new ones stay in the same voice.
 export const spare=['Sprotisahver','Tõuksitankla','Kilukarbi Kohvik']
+// B1442: the Tallinn shops from OpenStreetMap (tools/pack-shops.mjs) go by a made-up name of a homely word and a
+// shop word of their kind, "Kapsa Kamber" or "Siili Rohukapp"; a chain keeps its parody (chains below). No real name.
+export const shopWords={
+  stems:['Kilu','Kapsa','Porgandi','Vorstikese','Kama','Leivakõrre','Sepiku','Kringli','Piruka','Kartuli','Hapukurgi',
+    'Tatra','Kohukese','Mustika','Pohla','Muraka','Kadaka','Varese','Siili','Mutionu','Rebase','Jänku','Põdra','Mõmmi',
+    'Kärbse','Sipelga','Konna','Käo','Rästa','Tiku','Nööbi','Pliiatsi','Lusika','Kahvli','Kausi','Tassi','Kannu','Paja',
+    'Panni','Sussi','Sokikese','Kindakese','Mütsi','Salli','Kuuse','Kase','Vahtra','Pärna','Tamme','Sõnajala','Nurme',
+    'Laine','Tuule','Vihma','Lume','Udu','Pilve','Kivi','Liiva','Ranna','Silla','Nurga','Hoovi','Akna','Trepi','Korstna',
+    'Katuse','Pööningu','Keldri','Kaevu','Värava','Postkasti','Kella','Tellise','Vurri','Tuti','Pätu','Muki','Tipsu','Nupsu',
+    'Lontu','Sipsiku','Kribu','Mõnusa','Krõbeda','Sooja','Rõõmsa','Unise','Kiire','Targa','Krutski','Vunki'],
+  // By the kind of shop (shop-room-rules.js types).
+  nouns:{toit:['Toidupood','Poeke','Kauplus','Toidukamber','Sahver','Turuke'],kiosk:['Kiosk','Putka','Lehekiosk','Kioskike'],
+    riided:['Butiik','Moepood','Garderoob','Rõivakamber','Riidekapp'],kingad:['Kingakamber','Saapapood','Tallapood','Kingakapp'],
+    apteek:['Apteek','Rohukapp','Rohupood','Rohutuba'],ilu:['Ilutuba','Ilupood','Peeglikamber','Säravpood'],
+    elektroonika:['Vidinapood','Juhtmekamber','Pistikupood','Akupood'],raud:['Rauapood','Naelakamber','Tööriistapood','Kruvikamber'],
+    sisustus:['Sisustus','Mööblikamber','Padjapood','Lambipood'],pagar:['Pagarikoda','Leivakoda','Saiakamber','Koogituba'],
+    lilled:['Lillepood','Õiekamber','Lillekiosk','Kimbutuba'],raamat:['Raamatukamber','Lehekülg','Kirjatuba','Vidinatuba'],
+    alko:['Pudelipood','Veinikelder','Joogikamber','Korgikamber'],kalts:['Kaltsukas','Vanakraam','Taaskasutus','Kirbukamber'],
+    loom:['Loomapood','Kutsu-Kiisu','Konutuba','Krõbinakamber'],sport:['Spordipood','Higipood','Tossukamber','Trenn']}
+}
 // B903: pension sellers on the street; made-up funds, no real fund or bank.
 export const pensions={porsas:'Pensionipõrsas',kiik:'Kindla Kiiktooli Fond',kuld:'Kuldsete Aastate Kassa'}
 // B1525: the made-up crisis agency behind the city's emergency alert (alarm-rules.js). No real agency.

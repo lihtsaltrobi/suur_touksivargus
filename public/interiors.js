@@ -7,37 +7,70 @@
 // ground, its door must be its own (not shared by several places) and the concert club keeps its old room. Those,
 // and every place whose room is not built yet, keep E at the door (prompts.js).
 import {group,box,orb,dispose,batch} from './art.js'
-import {solid} from './city.js'
+import {solid,inside} from './city.js'
 import {furnish,extras} from './places.js'
 import {menuFor,atCounter,label} from './eatery.js'
 import {clubId} from './concerts.js'
-import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,budget,room,door as gap,facade} from './interior-rules.js'
+import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,budget,room,door as gap,facade} from './interior-rules.js'
 import {setCuts} from './lit-windows.js'
+import {sizes,typeOf} from './shop-room-rules.js'
 import {doorways} from './occlusion.js'
 import {G,onUi,onFrame,onPrompt,testApi,p,w,net,town,outside,witness,cover} from './game.js'
 
 const live=new Map() // door (places.js entrances) -> the built room
+// B1442: the built rooms, for the shops' tills (shop-rooms.js).
+export const rooms=()=>[...live.values()]
 const hidden=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 let built=0,released=0
 
 // Whether this door may get a room inside its house: one place of its own behind a real door.
 const eligible=d=>!d.info&&d.places.length===1&&d.places[0].id!==clubId
 // The houses that stand where the room would, and whether it fits there: once a door, kept on it (a rebuilt tile
-// makes new doors, measured again).
+// makes new doors, measured again). B1442: a shop tries its sizes from the largest down (shop-room-rules.js).
+const shopOf=d=>!!typeOf(d.places[0])
+// The ground another door's room takes: its own when measured, else the smallest a shop could take, else the plain room.
+const sizesOf=d=>typeOf(d.places[0])?.sizes||sizes
+const claim=o=>o.seam?.ok?o.seam.f:shopOf(o)?o.seam?null:frameOf(o,sizesOf(o).at(-1)):frameOf(o)
 function measure(d){
-  const f=frameOf(d),street=town.height(d.x,d.z),near=[]
-  // Another place's room on the same ground: both keep their separate rooms.
-  for(const t of town.tiles.values())for(const o of t.doors||[])
-    if(o!==d&&eligible(o)&&Math.hypot(o.x-d.x,o.z-d.z)<45&&overlaps(f,frameOf(o)))return {ok:false}
+  // A shop takes the largest size within one house first (no party wall of the city's showing inside), then the
+  // largest across houses that stand together.
+  let wide=null
+  for(const size of shopOf(d)?sizesOf(d):[null]){
+    const r=measureAt(d,size)
+    if(r.ok&&(!size||r.houses.size===1))return r
+    if(r.ok)wide??=r
+  }
+  return wide||{ok:false}
+}
+function measureAt(d,size){
+  const f=frameOf(d,size||undefined),street=town.height(d.x,d.z),near=[]
+  // Another place's room on the same ground: both keep their separate rooms (a shop's measured room keeps its ground).
+  for(const t of town.tiles.values())for(const o of t.doors||[]){
+    if(o===d||!eligible(o)||Math.hypot(o.x-d.x,o.z-d.z)>=45)continue
+    const g=size||shopOf(o)?claim(o):frameOf(o)
+    if(g&&overlaps(f,g))return {ok:false}
+  }
+  // B1442: the mall's gallery stands behind the landmark's own door (place.fixed): every solid of the landmark under it
+  // (the walls, the raised parts and the glass porch the door is in) gives way inside, no fitting asked.
+  if(typeOf(d.places[0])?.fixed)return fixed(d,f,street,size)
+  const reach=Math.max(12,Math.hypot(f.r.half,f.r.back)+2)
   for(const t of town.tiles.values())for(const b of t.solids)
-    if(b.line&&!b.base&&b.maxX>f.x-12&&b.minX<f.x+12&&b.maxZ>f.z-12&&b.minZ<f.z+12)near.push(b)
+    if(b.line&&!b.base&&b.maxX>f.x-reach&&b.minX<f.x+reach&&b.maxZ>f.z-reach&&b.minZ<f.z+reach)near.push(b)
   const r=fits(f,near.map(b=>({line:b.line,holes:b.holes,top:b.h-street})))
   const houses=r.houses.map(i=>near[i])
   // A passage under a house (B1468) stays open ground; a room there would close it.
   if(!r.ok||houses.some(b=>b.gaps))return {ok:false}
   const y0=level(f,(x,z)=>town.height(x,z),street)
   const h=y0==null?0:Math.min(r.h,+(r.h-(y0-street)).toFixed(2))
-  return h>=room.low?{ok:true,f,y0,h,street,houses:new Set(houses)}:{ok:false}
+  return h>=room.low?{ok:true,f,y0,h,street,houses:new Set(houses),size}:{ok:false}
+}
+function fixed(d,f,street,size){
+  const points=samples(f,1.5),houses=new Set()
+  let hi=-Infinity
+  for(const q of points)hi=Math.max(hi,town.height(q.x,q.z))
+  for(const t of town.tiles.values())for(const b of t.solids)if(points.some(q=>inside(b,q.x,q.z,0)))houses.add(b)
+  const y0=+(Math.max(hi,street)+.03).toFixed(3)
+  return y0-street>.6?{ok:false}:{ok:true,f,y0,h:room.tall,street,houses,size}
 }
 // The shut door's parts drawn with the tile (places.js entrances) go while the open one stands.
 function shut(d,away){
@@ -48,7 +81,7 @@ function shut(d,away){
   }
 }
 function build(d){
-  const {f,y0,h}=d.seam,place=d.places[0],menu=menuFor(place)
+  const {f,y0,h,size}=d.seam,place=d.places[0],menu=menuFor(place)
   const g=group(outside,f.x,y0,f.z,f.a)
   g.name='interior:'+place.id
   let rec
@@ -56,10 +89,10 @@ function build(d){
   // room's frame, prompts only while inside.
   const me={get x(){return f.local(p.x,p.z).x},get z(){return f.local(p.x,p.z).z},get y(){return p.y-y0},
     get a(){return p.a-f.a},get room(){return p.room},get name(){return p.name},get profile(){return p.profile}}
-  const v=Object.assign(Object.create(w),{root:g,solids:[],p:me,
+  const v=Object.assign(Object.create(w),{root:g,solids:[],p:me,dims:size,
     wall(x,z,width,d,top,c){box(g,c,x,top/2,z,width,top,d);const q=f.world(x,z);this.solids.push(solid(q.x,q.z,width,d,y0+top,f.a))},
     prompt(key,text,fn){if(G.indoor===rec&&rec.where==='room')w.prompt(key,text,fn)}})
-  furnish(v,place,menu,{open:true,h})
+  furnish(v,place,menu,{open:true,h,size})
   // The open door: a frame standing a hand out of the facade, the step in and the leaf on its hinge, opening inwards.
   // It stays drawn while the room behind is built; the room itself is drawn only while its door is open or the player
   // is in it (a shut door shows nothing of it, so it costs nothing to draw from the street).
@@ -78,7 +111,7 @@ function build(d){
   for(const o of [g,entry])o.traverse(o=>{if(o.isMesh)o.castShadow=false})
   g.visible=false
   const at=f.world(0,facade+.6)
-  rec={door:d,place,f,y0,h,g,entry,v,hinge,open:0,more,menu,where:'',lit:0,text:'',at,
+  rec={door:d,place,f,y0,h,size,g,entry,v,hinge,open:0,more,menu,where:'',lit:0,text:'',at,
     houses:d.seam.houses,solids:v.solids,cut:cutOf(f,Math.min(y0,d.seam.street)-1,Math.max(y0,d.seam.street)+gap.top),
     floor:(x,z)=>floorOf(f,y0,x,z,(u,q)=>town.height(u,q))}
   shut(d,true);d.live=true;built++
@@ -94,7 +127,7 @@ function release(d){
 }
 function adopt(old,d){
   const rec=live.get(old),seam=d&&(d.seam??=measure(d))
-  if(!seam?.ok||Math.abs(seam.y0-rec.y0)>.01||seam.h<rec.h){release(old);return}
+  if(!seam?.ok||Math.abs(seam.y0-rec.y0)>.01||seam.h<rec.h||seam.size!==rec.size&&seam.size?.half+','+seam.size?.back!==rec.size?.half+','+rec.size?.back){release(old);return}
   live.delete(old);old.live=false
   rec.door=d;rec.houses=seam.houses;d.live=true;shut(d,true)
   live.set(d,rec)
@@ -168,7 +201,7 @@ testApi({interiors:{
   get meshes(){let n=0;for(const r of live.values())for(const g of [r.g,r.entry])g.traverse(o=>{if(o.isMesh)n++});return n},
   // The meshes drawn now: the room's only while its door is open or the player is in it.
   get drawn(){let n=0;for(const r of live.values())for(const g of [r.g,r.entry])g.traverseVisible(o=>{if(o.isMesh)n++});return n},
-  get list(){return [...live.values()].map(r=>({id:r.place.id,name:r.place.name,kind:r.place.kind,door:{x:r.door.x,z:r.door.z,a:r.door.a},y0:r.y0,h:r.h,where:r.where,open:+r.open.toFixed(2),inScene:!!r.g.parent,shown:r.g.visible,
+  get list(){return [...live.values()].map(r=>({id:r.place.id,name:r.place.name,kind:r.place.kind,shop:r.place.shop,size:r.size||null,door:{x:r.door.x,z:r.door.z,a:r.door.a},y0:r.y0,h:r.h,where:r.where,open:+r.open.toFixed(2),inScene:!!r.g.parent,shown:r.g.visible,
     cut:r.cut,face:r.f.world(0,facade)}))},
   get indoor(){return G.indoor?{id:G.indoor.place.id,where:G.indoor.where,lit:+G.indoor.lit.toFixed(2)}:null},
   // The doors near by, measured or not: {id, name, x, z, a, ok}.

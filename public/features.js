@@ -114,6 +114,7 @@ import './valka.js' // B1519
 import './passing.js' // B1324
 import './diners.js' // B1387
 import './staff.js' // B1524
+import './shop-rooms.js' // B1442
 import './ambience.js' // B1331, B1332
 import './reverb.js' // B1323
 import './suspension.js' // B1329

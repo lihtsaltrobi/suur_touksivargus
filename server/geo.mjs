@@ -72,6 +72,16 @@ for(const real of JSON.parse(gunzipSync(readFileSync(new URL('./town-places.json
   if(!placeTiles.has(key))placeTiles.set(key,[])
   placeTiles.get(key).push(place)
 }
+// B1442: the shops of central Tallinn from OSM with made-up names and their doors on the street (tools/pack-shops.mjs).
+export const shopSource=JSON.parse(gunzipSync(readFileSync(new URL('./shops.json.gz',import.meta.url))))
+for(const place of shopSource.shops){
+  venues.set('place-'+place.id,place)
+  const key=Math.round(place.x/300)+','+Math.round(place.z/300)
+  if(!placeTiles.has(key))placeTiles.set(key,[])
+  placeTiles.get(key).push(place)
+}
+// The map's list: [name, x, z] and a 1 for a shop or pharmacy, which the map (trip.js) lists under its shops.
+const listed=q=>[q.name,Math.round(q.x),Math.round(q.z),...q.kind==='pood'||q.kind==='apteek'?[1]:[]]
 // B1414: big buildings with a look of their own; a broken entry stops the server here, not a player's tile.
 export const landmarkSource=JSON.parse(readFileSync(new URL('./landmarks.json',import.meta.url)))
 export const landmarks=parseLandmarks(landmarkSource)
@@ -184,7 +194,7 @@ network.routes.forEach((x,i)=>{if(x[0]===1||x[0]===2){const runs=busRuns(unpack(
 export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes,busLanes}))
 // Main roads, towns and outline of the whole country for the map (tools/pack-country.mjs), with the named places.
 const {query,...nation}=JSON.parse(gunzipSync(readFileSync(new URL('./country.json.gz',import.meta.url))))
-export const country=gzipSync(JSON.stringify({...nation,places:[...venues.values()].map(q=>[q.name,Math.round(q.x),Math.round(q.z)])}))
+export const country=gzipSync(JSON.stringify({...nation,places:[...venues.values()].map(listed)}))
 // Rural fallback when there is no detailed tile. Index short stretches of
 // the national map in 3 km cells. Keep ferries out of the street network.
 const highways=new Map()

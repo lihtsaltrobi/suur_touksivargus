@@ -3,6 +3,8 @@ import {menuFor,meal,label,atCounter} from './eatery.js'
 import {looks} from './food-art.js'
 import {brandSign} from './brand-sign.js'
 import {museum} from './raeapteek-rules.js'
+import {typeOf} from './shop-room-rules.js'
+import {shopRoom} from './shop-room-art.js'
 
 // Choose an exterior edge of the containing building, or the nearest
 // footprint when the registry point is on the pavement.
@@ -43,7 +45,8 @@ export function entrances(town,p,inside){
       const walls=tiles.flatMap(o=>o.solids)
       for(const place of t.places){
         if(place.id===museum)continue // B1473: Raeapteek's own door (shop-art.js) serves this house
-        const door=frontageFor(place,walls,inside)
+        // B1442: the mall's door stands where its landmark's walk-in porch is (tools/pack-shops.mjs).
+        const door=place.fixed?{x:place.door[0],z:place.door[1],a:place.door[2]}:frontageFor(place,walls,inside)
         if(!door){
           // A point without a mapped building still has a source card.
           const {x,z}=place,y=town.height(x,z)
@@ -79,7 +82,9 @@ export const doorway=door=>door.info?'info':door.places.length>1?'choose':'enter
 
 // B1529: open, the room stands in its house in the city (interiors.js): the front wall has the street door's opening
 // instead of a painted door, the floor ends at the facade and the room is h metres tall, as low as the house allows.
-export function furnish(w,place,menu,{open=false,h=7}={}){
+export function furnish(w,place,menu,{open=false,h=7,size}={}){
+  // B1442: a shop from the map has a room of its own kind and size (shop-room-art.js).
+  if(typeOf(place))return shopRoom(w,place,{open,h,size})
   const g=w.root,kind=place.kind,club=kind==='ooklubi',dark=club||kind==='kino'
   const color=dark?0x342551:0xe9ba83,trim=dark?0xe362b0:0x157679
   box(g,dark?0x20203a:0xbf865f,0,-.12,open?-.1:0,15,.24,open?15.7:16)
@@ -161,7 +166,7 @@ export const extras=[]
 export function visit(place){
   const menu=menuFor(place)
   let animate,world,more=[]
-  return {id:'place-'+place.id,manifest:{name:place.name,peaceful:true},
+  return {id:'place-'+place.id,manifest:{name:place.name,peaceful:true},canDress:()=>!!typeOf(place)?.dress,
     enter(w){world=w;w.warp((w.net.id%5-2)*.7,5.5);animate=furnish(w,place,menu);more=extras.map(f=>f(w,place)).filter(Boolean)},
     tick(){
       const now=world.now()/1000

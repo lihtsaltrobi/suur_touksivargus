@@ -35,8 +35,9 @@ export function order(s,id){
   toast(r.text)
   return r
 }
-const at=s=>p.room===(s.room?'shop-'+s.id:'city')
-function menu(s){
+// B1442: a shop from the map says itself where its till is (shop-rooms.js here).
+const at=s=>s.here?s.here():p.room===(s.room?'shop-'+s.id:'city')
+export function menu(s){
   releaseMouse()
   const mine=shelf()
   ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>{

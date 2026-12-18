@@ -132,12 +132,16 @@ export const roles={
 // The shops with a room (shop-rules.js) and the place kinds of the map (places.js, tools/pack-places.mjs and the
 // station places of tools/stations.mjs).
 export const shopRoles={kribu:'cashier',kolde:'cashier',rita:'cashier',purks:'server',kunn:'server',puhvet:'server',
-  kringel:'barista',alma:'clerk',raeapteek:'pharmacist',saun:'sauna'}
+  kringel:'barista',alma:'clerk',raeapteek:'pharmacist',saun:'sauna',
+  // B1442: the kinds of the shops from the map (shop-room-rules.js types), whose till is a counter of that id.
+  toit:'cashier',kiosk:'cashier',alko:'cashier',loom:'cashier',apteek:'pharmacist',pagar:'barista',riided:'stylist',kingad:'stylist',
+  kalts:'stylist',sport:'stylist',ilu:'stylist',elektroonika:'clerk',raud:'clerk',sisustus:'clerk',lilled:'clerk',raamat:'clerk'}
 export const placeRoles={majutus:'receptionist',toitlustus:'server',pood:'cashier',apteek:'pharmacist',pank:'teller',post:'postal',
   vald:'official',kool:'secretary',kirik:'verger',raamatukogu:'librarian',muuseum:'guard',kino:'ticket',teater:'ticket',
   kontserdimaja:'ticket',kultuurikeskus:'host',ooklubi:'bartender'}
 // An eatery from the map: a café gets a barista, a pub a bartender, the rest someone serving.
 export function placeRole(place){
+  if(place.shop&&shopRoles[place.shop])return shopRoles[place.shop] // B1442: the shops from the map by their kind
   if(place.kind!=='toitlustus')return placeRoles[place.kind]||'clerk'
   const type=String(place.type||'').toLowerCase(),name=String(place.name||'').toLowerCase()
   if(type==='kohvik'||/kohvik|café|cafe|pagar|kondiit/.test(name))return 'barista'

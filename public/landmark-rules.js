@@ -74,7 +74,7 @@ export function entry(id,e){
       const span=num(f.span)?f.span:s.len
       return {glass:f.glass,from:Math.max(0,s.s-span/2),to:Math.min(s.len,s.s+span/2)}
     }),
-    entrances:onWall(e.entrances,'entrance',(f,s,k)=>{signColour(f,'entrance '+k);return {main:!!f.main,sign:text(f.sign,'entrance '+k),w:num(f.w)?Math.min(f.w,s.len-1):Math.min(12,s.len-1),bg:f.bg,fg:f.fg}}),
+    entrances:onWall(e.entrances,'entrance',(f,s,k)=>{signColour(f,'entrance '+k);return {main:!!f.main,sign:text(f.sign,'entrance '+k),w:num(f.w)?Math.min(f.w,s.len-1):Math.min(12,s.len-1),bg:f.bg,fg:f.fg,walkin:!!f.walkin}}),
     signs:onWall(e.signs,'sign',(f,s,k)=>{
       signColour(f,'sign '+k)
       if(typeof f.text!=='string')fail(id,'sign '+k+' needs a text')

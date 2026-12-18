@@ -17,28 +17,30 @@ export const door={half:.8,top:2.5,strip:1.2,side:1.3}
 export const budget={live:40,drop:55,most:3,perTick:1,scan:60}
 
 // The room's frame for a door {x,z,a}: room-local x across, z out towards the street (+z), as a group turned by a.
-export function frameOf(d){
+// B1442: size {half, back} (outer half width and outer back wall) makes a smaller room for a shop (shop-room-rules.js
+// sizes); f.r is the room's extent, room itself when none is given. The street wall is the same for all.
+export function frameOf(d,size){
   const s=Math.sin(d.a),c=Math.cos(d.a)
-  return frame(d.x-behind*s,d.z-behind*c,d.a)
+  return Object.assign(frame(d.x-behind*s,d.z-behind*c,d.a),{r:size?{...room,half:size.half,back:size.back}:room})
 }
 // Where a world point is: 'room' within the outer walls, 'door' in the strip before the opening, else ''.
 export function zone(f,x,z){
-  const l=f.local(x,z)
-  if(Math.abs(l.x)<room.half&&l.z>room.back&&l.z<facade)return 'room'
+  const l=f.local(x,z),r=f.r||room
+  if(Math.abs(l.x)<r.half&&l.z>r.back&&l.z<facade)return 'room'
   if(Math.abs(l.x)<door.side&&l.z>=facade&&l.z<facade+door.strip)return 'door'
   return ''
 }
 // How far in: 1 inside the front wall, easing to 0 at the outer end of the door strip (light and the floor ramp).
 export function depth(f,x,z){
-  const l=f.local(x,z)
-  if(Math.abs(l.x)>=room.half||l.z<=room.back||l.z>=facade&&Math.abs(l.x)>=door.side)return 0
+  const l=f.local(x,z),r=f.r||room
+  if(Math.abs(l.x)>=r.half||l.z<=r.back||l.z>=facade&&Math.abs(l.x)>=door.side)return 0
   return Math.max(0,Math.min(1,(facade+door.strip-l.z)/(door.strip+.45)))
 }
 // The floor under a point: the room's own level inside, a ramp from the street up (or down) to it in the strip.
 // street(x,z) is the ground of the city. Undefined outside both.
 export function floorOf(f,y0,x,z,street){
-  const l=f.local(x,z)
-  if(Math.abs(l.x)<room.half&&l.z>room.back&&l.z<facade)return y0
+  const l=f.local(x,z),r=f.r||room
+  if(Math.abs(l.x)<r.half&&l.z>r.back&&l.z<facade)return y0
   if(Math.abs(l.x)<door.side&&l.z>=facade&&l.z<facade+door.strip){
     const k=(l.z-facade)/door.strip,out=f.world(l.x,facade+door.strip)
     return y0+(street(out.x,out.z)-y0)*k
@@ -57,9 +59,9 @@ function within(line,x,z){
 export const covers=(b,x,z)=>within(b.line,x,z)&&!b.holes?.some(h=>within(h,x,z))
 // The points the room is checked at: a grid over its whole floor and walls, at most `step` m apart.
 export function samples(f,step=.6){
-  const out=[],nx=Math.ceil(2*room.half/step),nz=Math.ceil((room.front-room.back)/step)
+  const r=f.r||room,out=[],nx=Math.ceil(2*r.half/step),nz=Math.ceil((r.front-r.back)/step)
   for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
-    const x=-room.half+2*room.half*i/nx,z=room.back+(room.front-room.back)*j/nz
+    const x=-r.half+2*r.half*i/nx,z=r.back+(r.front-r.back)*j/nz
     out.push(f.world(x,z))
   }
   return out
@@ -87,9 +89,10 @@ export function fits(f,houses){
   }
   // A corner of a house inside the room could be a notch of open ground between two samples: the ground round it
   // must be covered too.
+  const r=f.r||room
   for(const {b} of near)for(const [x,z] of [b.line,...(b.holes||[])].flat()){
     const l=f.local(x,z)
-    if(Math.abs(l.x)>room.half||l.z<room.back||l.z>room.front)continue
+    if(Math.abs(l.x)>r.half||l.z<r.back||l.z>r.front)continue
     for(const [dx,dz] of [[.12,0],[-.12,0],[0,.12],[0,-.12]])if(!near.some(o=>on(o,x+dx,z+dz)))return miss
   }
   const h=Math.min(room.tall,+(top-room.clear).toFixed(2))
@@ -124,7 +127,7 @@ export function cutOf(f,bottom,top){
 // Whether two rooms (with the strips before their doors) would take the same ground: the outlines of both as turned
 // rectangles, separated on none of their four axes. Two places in one house whose rooms would meet keep their old rooms.
 export function overlaps(fa,fb){
-  const corners=f=>[[-room.half,room.back],[room.half,room.back],[room.half,facade+door.strip],[-room.half,facade+door.strip]].map(([x,z])=>f.world(x,z))
+  const corners=f=>{const r=f.r||room;return [[-r.half,r.back],[r.half,r.back],[r.half,facade+door.strip],[-r.half,facade+door.strip]].map(([x,z])=>f.world(x,z))}
   const a=corners(fa),b=corners(fb)
   for(const f of [fa,fb])for(const [ux,uz] of [[Math.cos(f.a),-Math.sin(f.a)],[Math.sin(f.a),Math.cos(f.a)]]){
     const span=q=>{let lo=Infinity,hi=-Infinity;for(const {x,z} of q){const t=x*ux+z*uz;if(t<lo)lo=t;if(t>hi)hi=t}return [lo,hi]}
@@ -136,9 +139,9 @@ export function overlaps(fa,fb){
 // The solids of the front: the wall on both sides of the opening (room-local x .8 … 7.2, inside the facade) and the
 // jambs that reach 0.1 m out of it, as city.js solid() makes them (world centre, size, top, turn).
 export function front(f,y0,h){
-  const out=[],put=(x,z,w,d,top)=>{const q=f.world(x,z);out.push({x:q.x,z:q.z,w,d,h:y0+top,a:f.a,c:Math.cos(f.a),s:Math.sin(f.a)})}
+  const {half}=f.r||room,out=[],put=(x,z,w,d,top)=>{const q=f.world(x,z);out.push({x:q.x,z:q.z,w,d,h:y0+top,a:f.a,c:Math.cos(f.a),s:Math.sin(f.a)})}
   for(const s of [-1,1]){
-    put(s*(door.half+room.half)/2,room.front-.2,room.half-door.half,.4,h)
+    put(s*(door.half+half)/2,room.front-.2,half-door.half,.4,h)
     put(s*1.2,facade-.175,.8,.55,door.top+.1)
   }
   return out

@@ -55,7 +55,8 @@
     "at": [-467.3,1407.5],
     "main": true,
     "sign": "KRISTIINE KESKUS",
-    "w": 14
+    "w": 14,
+    "walkin": true
    }
   ],
   "signs": [

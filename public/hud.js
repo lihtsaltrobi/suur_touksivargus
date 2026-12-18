@@ -112,7 +112,7 @@ export function hud(w,city,plugins){
     v.oninput=()=>{music.setVolume(v.value);say()}
   }
   $('looks').onclick=()=>{
-    if(!w.game?.canDress?.())return toast('Riideid saad vahetada kodus või riidepoes · M → Riidepood')
+    if(!w.game?.canDress?.()&&!w.fitting?.())return toast('Riideid saad vahetada kodus või riidepoes · M → Riidepood')
     if(document.getElementById('robe'))return
     show('Riietus',`<form id="outfit" lang="et">
       <canvas width="496" height="480" aria-label="Riietus eest ja tagant"></canvas>
@@ -129,7 +129,7 @@ export function hud(w,city,plugins){
     form.querySelector('button').onclick=()=>panel.close()
     form.onsubmit=e=>{
       e.preventDefault()
-      if(!w.game?.canDress?.())return panel.close()
+      if(!w.game?.canDress?.()&&!w.fitting?.())return panel.close()
       Object.assign(p,draft());saveOutfit(p);net.update();panel.close()
       toast('Uus riietus selga')
     }

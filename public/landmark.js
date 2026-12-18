@@ -85,14 +85,21 @@ function building(t,e){
   // Entrances: a glass box out of the wall, taller than the roof at a main door, doors, a canopy and the name.
   for(const d of e.entrances){
     const W=d.w,D=2.4,Hp=d.main?H+1.6:Math.min(H,7),a=rot(d),[cx,cz]=at(d,0,D/2)
-    box(g,e.trim,cx,Hp/2,cz,W,Hp,D).rotation.y=a
     const P=(u,y,v)=>{const [x,z]=at(d,u,v);return [x,y,z]}
     const g0=.25,g1=Hp-(d.sign?2.4:.6)
-    glass.quad(P(-W/2+.5,g0,D+.03),P(W/2-.5,g0,D+.03),P(W/2-.5,g1,D+.03),P(-W/2+.5,g1,D+.03),[0,0],[(W-1)/3,0],[(W-1)/3,(g1-g0)/3.6],[0,(g1-g0)/3.6])
+    const pane=(u0,u1,y0,y1)=>glass.quad(P(u0,y0,D+.03),P(u1,y0,D+.03),P(u1,y1,D+.03),P(u0,y1,D+.03),[0,0],[(u1-u0)/3,0],[(u1-u0)/3,(y1-y0)/3.6],[0,(y1-y0)/3.6])
+    if(d.walkin){
+      // B1442: the porch one walks through into the mall's gallery (interiors.js, shop-room-rules.js keskus): hollow below
+      // the gallery's ceiling, the glass front open where the door is; the gallery's room stands inside it.
+      const [tx,tz]=at(d,0,D/2);box(g,e.trim,tx,(Hp+7.3)/2,tz,W,Hp-7.3,D).rotation.y=a
+      pane(-W/2+.5,-.9,g0,g1);pane(.9,W/2-.5,g0,g1);pane(-.9,.9,2.7,g1)
+    }else{
+      box(g,e.trim,cx,Hp/2,cz,W,Hp,D).rotation.y=a
+      pane(-W/2+.5,W/2-.5,g0,g1)
+    }
     for(const u of [-W/2-.03,W/2+.03])glass.quad(P(u,g0,.4),P(u,g0,D-.4),P(u,g1,D-.4),P(u,g1,.4),[0,0],[(D-.8)/3,0],[(D-.8)/3,(g1-g0)/3.6],[0,(g1-g0)/3.6])
     const [ox,oz]=at(d,0,D+.08),[kx,kz]=at(d,0,D+1.9)
-    box(g,0x1c252c,ox,1.4,oz,4.4,2.8,.12).rotation.y=a
-    box(g,0xb9bec1,ox,1.4,oz,.08,2.8,.16).rotation.y=a
+    if(!d.walkin){box(g,0x1c252c,ox,1.4,oz,4.4,2.8,.12).rotation.y=a;box(g,0xb9bec1,ox,1.4,oz,.08,2.8,.16).rotation.y=a}
     box(g,e.trim,kx,4.3,kz,W+3,.32,3.8).rotation.y=a
     for(const u of [-W/2-1,W/2+1]){const [px,pz]=at(d,u,D+3.4);cyl(g,0x9aa1a5,px,2.1,pz,.16,4.2,.16)}
     if(d.sign){const [sx,sz]=at(d,0,D+.06);sign(g,d.sign,sx,Hp-1.2,sz,W-1,1.5,d.bg||'#1f2f3c',d.fg||'#ffffff').rotation.y=a}
