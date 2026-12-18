@@ -39,7 +39,7 @@ export const vehicles={
   Tank:{speed:8.5,r:1.7,length:1.8,wheelbase:3.4,lock:55,mass:42000,power:1100,cg:1,front:.5,grip:1.15,drive:'all',gears:4,brake:9,offRoad:1,label:'Sõida tankiga'},
   // B1563: the farm tractor (farm-machines-rules.js): slow and heavy, all four wheels driven, at home on a field. Less
   // with an implement hitched (farm-machines.js caps it).
-  Tractor:{speed:8,r:1.05,length:.95,wheelbase:2.35,lock:42,mass:5200,power:48,cg:1.05,front:.4,grip:1,drive:'all',gears:4,brake:7,offRoad:1,label:'Sõida traktoriga'}
+  Tractor:{speed:6.5,r:1.05,length:.95,wheelbase:2.35,lock:42,mass:5200,power:48,cg:1.05,front:.4,grip:1,drive:'all',gears:4,brake:7,offRoad:1,label:'Sõida traktoriga'}
 }
 // Vehicles face local -Z. Limit the visual pitch at cliffs and unloaded tile seams.
 export function roadPitch(type,x,z,yaw,height){

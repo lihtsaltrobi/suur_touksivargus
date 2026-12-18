@@ -1,6 +1,6 @@
 // B1563: farm machines. A tractor of the made-up make Vagur (parody-names.js) stands at Lapitalu (farm-rules.js) and
 // in four other real farmyards of Harju and Rapla county. It drives and is stolen like any vehicle (rides.js), but
-// slowly (motion.js: 8 m/s, 29 km/h; less with something hitched), and the traffic queues behind it like behind any
+// slowly (motion.js: 6.5 m/s, 23 km/h, under the traffic's 7 m/s so cars queue behind it; less with something hitched), and the traffic queues behind it like behind any
 // slow vehicle (spacing.js clearance). At Lapitalu a trailer (Haagis) and a cultivator (Kultivaator) stand by the
 // fields: reverse the tractor's hitch up to an implement's drawbar and E hitches it, G unhitches it; it follows behind
 // on its drawbar like a lorry's trailer (trucks-rules.js). Pulling the cultivator over your own field beds digs up
@@ -14,7 +14,7 @@ import {dayOf} from './farm-animals-rules.js'
 
 export const tractor={type:'Tractor',hitch:2.15} // hitch: metres behind the tractor's middle
 // Top speed in m/s by what is hitched: bare, with the trailer, with the cultivator working the ground.
-export const tops={'':8,Haagis:7.5,Kultivaator:4.5}
+export const tops={'':6.5,Haagis:6,Kultivaator:4.5}
 export const top=tow=>tops[tow]??tops['']
 export const kmh=v=>Math.round(Math.abs(v)*3.6)
 export const capSpeed=(speed,tow)=>Math.max(-top(tow),Math.min(top(tow),speed||0))
