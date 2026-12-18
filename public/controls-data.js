@@ -97,11 +97,12 @@ export const bindings=[
   {keys:['KeyF'],group:M,where:'Elva hiphopifestival',text:'Löö rütmi.'},
   {keys:['KeyG',...digits(1,3)],group:M,where:'Triinu baar',text:'G tantsi, 1–3 tantsuliigutused, E leti juures ostab joogi.'},
   {keys:['KeyG'],group:M,where:'Tõukside Liidu kontor',text:'Tee pilti.'},
+  {keys:['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','Space','Digit1','Digit2','Escape'],group:M,where:'Raudkoridor',text:'Mäng kontori arvutis: WASD liigub, hiir või ← → pöörab, klõps, Space või Ctrl tulistab, 1 klammerdaja, 2 naelapüss, Esc väljub. Rekord jääb brauserisse.'},
   // E at one place: shown apart, under "E kohtades".
   {keys:['KeyE'],spot:true,where:'kohvikus, restoranis, pubis',text:'Vali leti ees liikudes, telli E-ga ja söö või joo F-iga.'},
   {keys:['KeyE'],spot:true,where:'kaugbussi keskel',text:'Tasuta kohv: tõuse G-ga püsti, pöördu automaadi poole, E. Joo F-iga.'},
   {keys:['KeyE'],spot:true,where:'sinine koolimarker',text:'Viktoriin: viis õiget annab 10% kiirema jooksu.'},
-  {keys:['KeyE'],spot:true,where:'kontori arvuti',text:'Programmeerimistöö: vali õige rida, käivita testid, anna pilet üle.'},
+  {keys:['KeyE'],spot:true,where:'kontori arvuti',text:'Programmeerimistöö: vali õige rida, käivita testid, anna pilet üle. Või Mängi: Raudkoridor.'},
   {keys:['KeyE'],spot:true,where:'kontori külmik',text:'Poeskäik Toidupoodi Kupee tänaval.'},
   {keys:['KeyE'],spot:true,where:'roosa kaar Toompuiesteel',text:'Linnajooks: start iga täisminut.'},
   {keys:['KeyE'],spot:true,where:'Balti jaam ja jaamad',text:'Rongiga teise linna või suusamäele.'},
@@ -127,6 +128,7 @@ export const touch=[
   ['Väikesed nupud','6 droon, J kuller, Q granaat, R padrunid, Z kaitse ja minimängu klahvid, kui need sobivad.'],
   ['Välju, Lahku','Sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
   ['⏩','Kiirkeri bussi, trolli, trammi, rongi või kaugbussi sõit sihtpeatusse (ilma sihtpeatuseta vali see enne) või tellitud takso sõit kohale, nagu K.'],
+  ['Raudkoridor','Kontori arvuti mängus liigub vasak pool, parem pool pöörab, Tuli tulistab, Relv vahetab ja ✕ väljub.'],
   ['Kaardi all','Kaart, Vaade, Abi, Telefon, Heli ja Viga (teata veast).'],
   ['Ainult klaviatuur','G kukkumine, N muusika ja nooleklahvid.']
 ]
