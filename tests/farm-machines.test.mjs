@@ -114,7 +114,7 @@ test('B1563 the cultivator works each field bed it passes over, only beds it rea
 
 // The houses and tracks round the farmyard, as tests/farm.test.mjs has them.
 const src=readFileSync(new URL('./farm.test.mjs',import.meta.url),'utf8')
-const houses=JSON.parse(src.match(/const houses=(\[.*?\])\n/s)[1]),ways=JSON.parse(src.match(/const ways=(\[.*?\])\n/s)[1])
+const houses=JSON.parse(src.match(/const houses=(\[.*?\])\r?\n/s)[1]),ways=JSON.parse(src.match(/const ways=(\[.*?\])\r?\n/s)[1])
 const seg=(px,pz,[ax,az],[bx,bz])=>{const dx=bx-ax,dz=bz-az,L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((px-ax)*dx+(pz-az)*dz)/L));return Math.hypot(px-ax-dx*t,pz-az-dz*t)}
 const lined=(x,z,l)=>{let m=1e9;for(let k=1;k<l.length;k++)m=Math.min(m,seg(x,z,l[k-1],l[k]));return m}
 const within=(x,z,ring)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,zi]=ring[i],[xj,zj]=ring[j];if(zi>z!==zj>z&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
