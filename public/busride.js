@@ -74,7 +74,7 @@ onFrame(109,()=>{
 // B999: like the train, skip the ride: only this passenger moves to the chosen stop after a short
 // fade and steps out there. The vehicle keeps the shared timetable, so it and other riders go on.
 // Without a chosen stop the list opens and the pick fast-forwards.
-function hurry(v){
+export function hurry(v){
   if(G.passenger!==v||fade.classList.contains('on'))return
   const i=hurryTo(v)
   if(i==null)return choose(v,true)

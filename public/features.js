@@ -142,4 +142,5 @@ import './start.js' // B1482
 import './loading.js' // B1493
 import './kaarealune.js' // B1488
 import './voice.js' // B1517
+import './conductor.js' // B1560
 import './debug-gate.js' // debug tools, DEBUG=1 servers only

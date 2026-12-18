@@ -17,6 +17,9 @@ let stand=null,room=null,seated=null,chair=null
 // B1438: the train seat you sit in (trainride.js sets it), in the cabin frame; null in a bus or standing.
 export const seatIn=s=>{seated=s}
 export const standing=()=>stand
+// B1560: held by the collar (conductor.js): she moves you, not your keys; null lets go.
+let held=null
+export const hold=at=>{held=at}
 // B1478: the bus or tram seat you sat down in from the aisle (E Istu), in the cabin frame; you look out from it.
 export const sitting=()=>chair
 const local=()=>{const c=G.passenger&&!w.game&&cabin(G.passenger.kind);return c||null}
@@ -80,6 +83,12 @@ export function walk(v,dt){
     return true
   }
   if(!stand||stand.v!==v||!c)return false
+  if(held){
+    Object.assign(stand,clamp(c,held.x,held.z));stand.a=G.vehicleLook
+    const at=toWorld(c,v.boxes,stand.x,stand.z)
+    p.x=at.x;p.y=at.y;p.z=at.z;p.a=at.a+stand.a;p.moving=false
+    return true
+  }
   const key=k=>!ui.modal&&G.keys.has(k)?1:0
   const stick=!ui.modal&&pad.on
   const [ahead,across]=stride(stick?pad.forward:key('KeyW')-key('KeyS'),stick?pad.side:key('KeyD')-key('KeyA'))

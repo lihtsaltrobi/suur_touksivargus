@@ -22,6 +22,8 @@ import {now as today} from './season.js'
 import {crimes} from './chase.js'
 import {offend} from './police-play.js'
 import {releaseMouse} from './pointer.js'
+import {firstCar,intruder,cheek,say} from './conductor-rules.js'
+import {call} from './conductor.js'
 
 let crowd=null,free2=false,clearing=0,told=0,seat=null,ridden=null,room=null,display=null,doors=0,was=null,extra=null,button=null
 const riding=()=>{const v=G.passenger;return v&&!w.game&&isTrain(v.kind)?v:null}
@@ -49,7 +51,27 @@ function startParty(s){
 function stopParty(){if(!crowd)return;crowd.loop.stop();for(const o of crowd.props){o.parent?.remove(o);dispose(o)}crowd=null}
 // B1502: a 2nd class car is full. A seat is yours only once you clear one (train-fare-rules.js clear).
 const full=()=>G.trainClass===2&&!free2
+// B1560: on a 2nd class ticket, or none, in the 1st class car: every seat there is taken, and getting cheeky calls
+// the ticket inspector (conductor.js).
+const cheeky=()=>!!room?.first&&intruder(G.trainClass,room.i)
+function offerCheek(){
+  releaseMouse()
+  ui.choose('1. klass · sinu pilet on 2. klassi','Siin istuvad ärimehed läpakatega ja kõik kohad on võetud. Piletitädi käib siin tihti.',cheek.map(([label,id])=>[label,()=>{
+    const v=riding(),s=standing()
+    if(!v||!s||!room?.first)return
+    if(id==='back')return toast('Lähed tagasi 2. klassi poole')
+    if(id==='punch'){
+      offend(crimes.assault)
+      const q=carAt(trainSets[v.kind],s.z),o=room.people&&nearest(room.people,s.x,q.z)
+      if(o){room.people=room.people.filter(x=>x!==o);leave([o],900)}
+      toast('Virutad ärimehele, ta komberdab koos läpakaga vestibüüli.')
+    }else{startParty(s);toast('Avad õlle ja keerad muusika põhja. Ärimehed tõstavad pilgu läpakatelt.')}
+    const g=room.g,i=room.i
+    setTimeout(()=>{if(riding()===v&&room?.g===g)call(v,g,i)},1500)
+  },id==='punch'&&!!p.chill]))
+}
 function offerClear(){
+  if(cheeky())return offerCheek()
   if(clearing>performance.now())return toast('Oota, reisijad alles korjavad oma asju')
   releaseMouse()
   ui.choose('2. klass · kõik kohad on täis','Vagun on rahvast täis ja kõik istuvad.',clear.map(([label,id])=>[label,()=>{
@@ -74,7 +96,7 @@ function offerClear(){
 function sitDown(){
   const v=riding(),s=standing()
   if(!v||!s)return
-  if(full())return offerClear()
+  if(full()||cheeky())return offerClear()
   const free=near(v,s.x,s.z)
   if(!free)return toast('Siin pole vaba istet')
   sit();take(free);G.vehicleLook=0
@@ -124,11 +146,11 @@ const mine=(v,i,s,reach=.35,view=false)=>{
   const z=s.z+i*(trainSets[v.kind].L+gap)
   return [seat,...others(v)].some(q=>q&&(Math.hypot(q.x-s.x,q.z-z)<reach||view&&q===seat&&Math.abs(q.x-s.x)<.1&&Math.abs(q.z-z)<1.4))
 }
-// The inside of the car you are in, and that car's outside hidden around you. B1556: a 1st class ticket gets the
-// 1st class car, its seats full of people at their laptops.
+// The inside of the car you are in, and that car's outside hidden around you. B1556: the 1st class car has its
+// seats full of people at their laptops. B1560: that is the front car (conductor-rules.js).
 let heard=0,talk=8
 function furnish(v,i){
-  const first=G.trainClass===1
+  const first=i===firstCar
   if(room?.v===v&&room.i===i&&room.first===first)return
   unfurnish()
   display??=screen()
@@ -137,7 +159,8 @@ function furnish(v,i){
   v.parts[i].userData.train.skin.visible=false
   room={v,i,g,first}
   if(first)room.people=businessPeople(g,v.kind,i,i*17,s=>mine(v,i,s,.35,true))
-  else if(full())room.people=seatPeople(g,v.kind,i,i*17)
+  if(first&&intruder(G.trainClass,i)&&G.trainClass)toast(say.enter)
+  else if(!first&&full())room.people=seatPeople(g,v.kind,i,i*17)
 }
 // After movement (220) has carried you: a new ride seats you, the room follows the car you are in.
 onFrame(230,dt=>{
@@ -152,17 +175,18 @@ onFrame(230,dt=>{
   }
   // B1502: the class is picked at the door after the seat is given: 1st class sits at the table, and a full
   // 2nd class car puts you back on your feet in the aisle until a seat is cleared.
-  if(G.trainClass!==told){told=G.trainClass;if(told===1)toast('1. klass · istud laua taga · kohvi tuuakse')}
+  // B1560: a 1st class ticket seats you in the 1st class car at the front.
+  if(G.trainClass!==told){told=G.trainClass;if(told===1){if(seat&&!s)take(boardSeat({...c,n:1,seats:c.seats.filter(q=>carAt(trainSets[v.kind],q.z).i===firstCar)},net.id,others(v)));toast('1. klass · istud laua taga · kohvi tuuakse')}}
   if(seat&&!s&&full()){stand();toast('2. klass · rong on täis, seisad · C otsib istekohta')}
   // Sat down with G or E (buswalk.js): the seat you sat on, or back on your feet in a full 2nd class car.
-  if(was&&!s&&!seat&&full()){up(was);offerClear()}
+  if(was&&!s&&!seat&&(full()||cheeky())){up(was);offerClear()}
   else if(was&&!s&&!seat)take(near(v,was.x,was.z,2)||boardSeat(c,net.id,others(v)))
   if(s&&seat)take(null)
   was=s&&{x:s.x,z:s.z}
   const here=s||seat
   if(here)furnish(v,carAt(trainSets[v.kind],here.z).i)
   // B1552: the class is picked after the car is built: a full 2nd class car fills its seats then.
-  if(room&&full()&&!room.people&&!clearing)room.people=seatPeople(room.g,room.v.kind,room.i,room.i*17)
+  if(room&&!room.first&&full()&&!room.people&&!clearing)room.people=seatPeople(room.g,room.v.kind,room.i,room.i*17)
   // B1556: in 1st class nobody sits where you sit down, and now and then a line drifts over from the next table.
   if(room?.first){
     for(const o of room.people||[])o.visible=!mine(v,room.i,o.userData.seat,.3)
