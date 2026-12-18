@@ -22,6 +22,7 @@ import {shoulderSide} from './shoulder-side.js'
 import {pick} from './shoulder-side-rules.js'
 import {firstPerson} from './first-person.js'
 import {eyes,bonnet,allowed} from './first-person-rules.js'
+import {spring,follow,reach} from './camera-follow-rules.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
@@ -74,6 +75,8 @@ export function lights(){
 let shoulder=.135
 // B943: the last passenger view, which the walking camera eases out of after the ride.
 const rode={on:false,yaw:0,d:0,h:0,e:0}
+// B1114: the camera's soft anchor and its speed; B1115: the arm's length after a wall let go.
+const anchor={x:0,y:0,z:0,vx:0,vy:0,vz:0,set:false},arm={d:null}
 export const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
 export const dayFog=new T.Color(hazyFog),twilightFog=new T.Color(0xd69591)
 export const twilightSun=new T.Color(0xffad74)
@@ -154,9 +157,12 @@ export function view(minutes,dt){
   const lean=Math.sign(shoulder)||1
   shoulder=lean*Math.min(Math.abs(shoulder),measureRoom(at,yaw,Math.abs(shoulder)*d,height,close,lean)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
+  let blocked=false
   for(let u=.25;u<d;u+=.16){
-    if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,at.x+vx*u,at.z+vz*u,.16)&&roof(b,at.x+vx*u,at.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
+    if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,at.x+vx*u,at.z+vz*u,.16)&&roof(b,at.x+vx*u,at.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);blocked=true;break}
   }
+  // B1115: pulled in at once by a wall, slid back out once clear (not while aiming, which has its own ease).
+  d=arm.d=G.zoom>.01||riding?d:reach(arm.d,d,blocked,dt)
   let y=Math.max(at.y+.44,height+d*Math.tan(G.pitch))
   // A passenger looking up from a hillside street keeps the camera above the ground.
   if(riding)y=Math.max(y,floor(at.x+vx*d,at.z+vz*d)+.5)
@@ -164,6 +170,18 @@ export function view(minutes,dt){
   if(top&&inside(solid(0,0,14,36,0,-Math.PI/4),at.x+vx*d,at.z+vz*d))y=Math.min(y,top.eye)
   if(G.indoor&&G.indoor.lit>.5)y=Math.min(y,G.indoor.y0+G.indoor.h-.3) // under the room's ceiling
   camera.position.set(at.x+vx*d,y,at.z+vz*d)
+  // B1114: the camera follows a soft anchor: up and down gently, sideways on foot only a touch behind.
+  const k=kind?follow.ride:follow.walk,steadyAim=1-G.zoom
+  if(!anchor.set||riding||G.passenger||Math.hypot(at.x-anchor.x,at.y-anchor.y,at.z-anchor.z)>follow.snap){Object.assign(anchor,{x:at.x,y:at.y,z:at.z,vx:0,vy:0,vz:0,set:true})}
+  else{
+    ;[anchor.y,anchor.vy]=spring(anchor.y,anchor.vy,at.y,k.up,dt)
+    if(k.side){;[anchor.x,anchor.vx]=spring(anchor.x,anchor.vx,at.x,k.side,dt);[anchor.z,anchor.vz]=spring(anchor.z,anchor.vz,at.z,k.side,dt)}
+    else{anchor.x=at.x;anchor.z=at.z;anchor.vx=anchor.vz=0}
+    const ox=anchor.x-at.x,oz=anchor.z-at.z,o=Math.hypot(ox,oz),cap=o>follow.cap?follow.cap/o:1
+    camera.position.x+=ox*cap*steadyAim;camera.position.z+=oz*cap*steadyAim
+    camera.position.y=Math.max(at.y+.44,camera.position.y+(anchor.y-at.y)*steadyAim)
+    if(top||G.indoor)camera.position.y=Math.min(camera.position.y,y) // never up through a ceiling
+  }
   camera.rotation.set(-G.pitch+(chase?G.lookAhead?.lift||0:0),yaw,0,'YXZ') // B1118: more road ahead at speed
   if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=chase.roll}
   if(copter.flying){copter.view(camera);d=2}

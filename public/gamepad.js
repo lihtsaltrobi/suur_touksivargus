@@ -3,6 +3,7 @@
 // L2 the brake, and R1/L1 change the weapon. Every other button holds the key the keyboard would, sent the way the
 // touch buttons send theirs. A short rumble on a hit, where the pad can.
 import {B,keyOf,stick,turn,drive} from './gamepad-rules.js'
+import {inertia} from './camera-follow-rules.js'
 import {look,trigger,aim,nextWeapon} from './input.js'
 import {toast} from './hud.js'
 import {pad as connected,rumble} from './rumble.js'
@@ -10,6 +11,7 @@ import {onFrame,onSetup,testApi,pad,p,w,ui,G} from './game.js'
 
 const held=new Map() // button index -> key code held for it
 let was=[],using=false,name='',fired=false,aimed=false
+const swing=[0,0] // B1127: the eased turn of the right stick, per second
 const send=(code,type)=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
 const first=()=>[...(navigator.getGamepads?.()||[])].find(g=>g&&g.connected&&g.mapping==='standard')||null
 function release(){
@@ -33,7 +35,10 @@ onFrame(165,dt=>{
   if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;using=true}
   else if(using){pad.on=false;pad.forward=pad.side=pad.amount=0;pad.sprint=false;using=false}
   // The view.
-  if(!ui.modal){const [dx,dy]=turn(rx||0,ry||0,dt);if(dx||dy)look(dx,dy,'pad')}
+  // B1127: with a little weight: the turn gathers speed and coasts briefly to a stop.
+  const [sx,sy]=ui.modal?[0,0]:turn(rx||0,ry||0,1)
+  swing[0]=inertia(swing[0],sx,dt);swing[1]=inertia(swing[1],sy,dt)
+  if(!ui.modal&&(swing[0]||swing[1]))look(swing[0]*dt,swing[1]*dt,'pad')
   // Fire and aim on foot.
   if(!riding){
     if(edge(B.r2)){trigger(true);fired=true}else if(up(B.r2)&&fired){trigger(false);fired=false}
