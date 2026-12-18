@@ -1,7 +1,8 @@
 // B794: fists in the city: punches, kicks, guard and strikes from others.
 import {crimes} from './chase.js'
 import {toast,ko} from './hud.js'
-import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer,special,knock,knocked} from './fists.js'
+import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer,special,knock,knocked,aimAt} from './fists.js'
+import {splat} from './blood.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
 import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi,stats} from './game.js'
@@ -58,19 +59,25 @@ export function land(kind){
   // B869: the counter goes only at the parried fighter; the server judges reach and guard.
   if(kind===knock.kind){const on=counter?.on;counter=null;if(on!=null){offend(crimes.assault);net.send({pos:p,strike:{id:on,k:kind}})}return}
   // B881: a special still goes for calm players, so everyone sees it whiff on them.
+  // B1554: face the person the player was going for, so a blow that was a hair off still lands.
+  const near=[...w.others.filter(q=>!q.ride&&!(q.dead>0)),...G.officers.map(o=>o.position),...standing().map(o=>o.actor.position),
+    ...[...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible).map(o=>o.actor.position)]
+  const aim=aimAt(p,near,kind)
+  if(aim!=null&&kind!==special.kind)p.a=aim
   const fighter=close(w.others.filter(q=>!q.ride&&!(q.chill&&kind!==special.kind)&&!(q.fall&&net.now()-q.fall<1650)&&!knocked(q,net.now())&&!(q.dead>0)&&reach(p,q,kind)))
-  if(fighter){offend(crimes.assault);return net.send({pos:p,strike:{id:fighter.id,k:kind}})}
+  if(fighter){offend(crimes.assault);splat(fighter,p.a);return net.send({pos:p,strike:{id:fighter.id,k:kind}})}
   const officer=G.officers.filter(o=>reach(p,o.position,kind)).sort((a,b)=>distance(a.position)-distance(b.position))[0]
   if(officer){
-    offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(officer.position);hitOfficer(officer,true)
+    offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(officer.position);splat(officer.position,p.a);hitOfficer(officer,true)
     if(kind!=='punch'&&G.officers.includes(officer))hitOfficer(officer,true)
   }else{
     // B1504: a shady type of shady.js takes the blow like a passer-by.
     const local=standing().filter(o=>reach(p,o.actor.position,kind)).sort((a,b)=>distance(a.actor.position)-distance(b.actor.position))[0]
     // B1521: holding a shoplifter (lawful) is no assault.
-    if(local){if(!local.lawful)offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(local.actor.position);local.hit('blow',p);return}
-    const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&!reactions.has(o.id)&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
-    if(walker){offend(crimes.assault);deed('npc');return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
+    if(local){if(!local.lawful)offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(local.actor.position);splat(local.actor.position,p.a);local.hit('blow',p);return}
+    // B1554: a passer-by still reeling from the last blow can be hit again.
+    const walker=close([...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>o.actor.visible&&reach(p,o.actor.position,kind)).map(o=>({id:o.id,x:o.actor.position.x,y:o.actor.position.y,z:o.actor.position.z})))
+    if(walker){offend(crimes.assault);deed('npc');splat(walker,p.a);return net.send({pos:p,strike:{id:walker.id,k:kind,x:walker.x,y:walker.y,z:walker.z}})}
     bash(kind) // B1398
   }
   // B881: a special that met no player or passer-by is still used up on the server.

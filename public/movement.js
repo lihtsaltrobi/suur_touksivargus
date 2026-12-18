@@ -12,6 +12,7 @@ import {zoomed} from './aim.js'
 import {toast} from './hud.js'
 import {guard} from './fists.js'
 import {separate} from './spacing.js'
+import {standing} from './local-npcs.js'
 import {stops} from './props-rules.js'
 import * as sound from './sound.js'
 import {seatOf} from './seats.js'
@@ -90,6 +91,8 @@ export function contacts(){
       actor.rotation.y=hit.angle
       hit.pose(actor,age)
     }
+    // B1554: a light blow makes a passer-by reel: lean back away from it and sway, then stand straight.
+    else if(!hit.pose){const k=Math.max(0,1-age/.7);actor.rotation.x=-.32*Math.sin(Math.min(1,age/.18)*Math.PI/2)*k;actor.rotation.z=Math.sin(age*17)*.16*k}
   }
   if(p.ride||p.seat||down()||G.push||aboard||climbing)return
   // Ambient traffic is simulated locally. The player's fall then travels
@@ -357,6 +360,10 @@ export function spacePeople(){
   if(!p.ride&&!p.seat&&!down()){
     const blocked=free(p)
     for(const q of others)separate(p,q,blocked,net.id<q.id?-1:1)
+    // B1554: a passer-by reeling from a blow and the local characters (local-npcs.js) do not step aside,
+    // so the player stops against them instead of walking through.
+    for(const t of town.tiles.values())for(const {actor,id} of t.walkers)if(reactions.has(id)&&actor.visible&&distance(actor.position)<3)separate(p,actor.position,blocked)
+    for(const o of standing())if(distance(o.actor.position)<3)separate(p,o.actor.position,blocked)
     others.push(p)
   }
   for(const q of people){

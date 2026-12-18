@@ -62,6 +62,23 @@ export function reach(from,to,kind,slack=0){
   // Standing inside each other: always a hit.
   return d<.35||-(u*Math.sin(from.a)+v*Math.cos(from.a))/d>=Math.cos(m.arc)
 }
+// B1554: a little aim help. A fighter or passer-by just outside the strike's arc or reach is what the player
+// meant to hit: turn to face the best one (closest, most in front). Returns the facing angle a, or null.
+export const assist={range:.35,arc:1.5}
+export function aimAt(from,targets,kind){
+  const m=moves[kind]
+  if(!m||!m.range)return null
+  let best=null,score=Infinity
+  for(const t of targets){
+    const u=t.x-from.x,v=t.z-from.z,d=Math.hypot(u,v)
+    if(d>m.range+assist.range||Math.abs(t.y-from.y)>1.2)continue
+    const off=d<.01?0:Math.acos(Math.max(-1,Math.min(1,-(u*Math.sin(from.a)+v*Math.cos(from.a))/d)))
+    if(off>assist.arc)continue
+    const k=d+off*.9
+    if(k<score){score=k;best=d<.01?from.a:Math.atan2(-u,-v)}
+  }
+  return best
+}
 // A guard only covers strikes from the front.
 export function guarded(victim,from){
   if(victim.act?.k!=='block')return false

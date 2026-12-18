@@ -223,3 +223,15 @@ test('B869: Nokauthaak only right after a parry, at the parried fighter; guard, 
   assert.equal(fightPose(j,{k:'upper',t:0},.3),true);assert.ok(j.arms[1].rotation.x>1.5)
   assert.equal(fightPose(j,{k:'upper',t:0},1),false)
 })
+
+test('B1554: the aim help turns to a person just outside the arc or reach, not to one behind',async()=>{
+  const {aimAt,reach}=await import('../public/fists.js')
+  const me={x:0,y:0,z:0,a:0} // facing -z
+  const side={x:1.2,y:0,z:-.9} // about 53° off, 1.5 m: outside the punch's arc
+  assert.equal(reach(me,side,'punch'),false)
+  const a=aimAt(me,[side,{x:0,y:0,z:1.2}],'punch')
+  assert.ok(a!=null)
+  assert.ok(reach({...me,a},side,'punch'))
+  assert.equal(aimAt(me,[{x:0,y:0,z:1.2}],'punch'),null)
+  assert.equal(aimAt(me,[{x:0,y:0,z:-2.6}],'punch'),null)
+})
