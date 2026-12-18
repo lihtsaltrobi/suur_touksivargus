@@ -8,6 +8,9 @@ permissions:
   contents: read
 
 jobs:
+  # Karl and Rob, 18.12 (#20998, #21014): this pipeline only deploys. Do NOT add a test job or a test step here,
+  # and do not make deploy wait for one. Tests run locally before a push to main (npm test, page load, the row's
+  # own check). A test job here blocked every release on 18.12 when a slow test timed out.
   deploy:
     if: github.ref == 'refs/heads/main' && github.repository == 'lihtsaltrobi/suur_touksivargus'
     runs-on: ubuntu-latest
