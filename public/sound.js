@@ -76,7 +76,13 @@ function build(){
   if(!AC)return
   try{
     ctx=new AC()
-    master=ctx.createGain();master.gain.value=.35;master.connect(ctx.destination)
+    master=ctx.createGain();master.gain.value=.35
+    // B1586: easier on the ears: a gentle cut of the hiss above 4 kHz and a soft compressor that holds back
+    // the peaks (a shot, a crash) so the quiet things (steps, distant cars) need not be loud to be heard.
+    const shelf=ctx.createBiquadFilter(),glue=ctx.createDynamicsCompressor()
+    shelf.type='highshelf';shelf.frequency.value=4000;shelf.gain.value=-5
+    glue.threshold.value=-20;glue.knee.value=14;glue.ratio.value=3;glue.attack.value=.008;glue.release.value=.25
+    master.connect(shelf);shelf.connect(glue);glue.connect(ctx.destination)
     noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate)
     const data=noise.getChannelData(0)
     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -84,7 +90,7 @@ function build(){
     // octave up joins under load at high revs, and a slow wave makes the idle lope (`pulse` wobbles by `depth`).
     const filter=ctx.createBiquadFilter(),gain=ctx.createGain(),a=ctx.createOscillator(),b=ctx.createOscillator(),mix=ctx.createGain()
     const pulse=ctx.createGain(),c=ctx.createOscillator(),edge=ctx.createBiquadFilter(),raspGain=ctx.createGain(),lfo=ctx.createOscillator(),depth=ctx.createGain()
-    filter.type='lowpass';filter.Q.value=4;gain.gain.value=0;mix.gain.value=.55
+    filter.type='lowpass';filter.Q.value=1.6;gain.gain.value=0;mix.gain.value=.55
     c.type='sawtooth';edge.type='bandpass';edge.Q.value=1.2;raspGain.gain.value=0;lfo.frequency.value=20;depth.gain.value=0
     a.connect(filter);b.connect(mix);mix.connect(filter);filter.connect(pulse);c.connect(edge);edge.connect(raspGain);raspGain.connect(pulse)
     lfo.connect(depth);depth.connect(pulse.gain);pulse.connect(gain);gain.connect(master)
@@ -92,7 +98,7 @@ function build(){
     engine={a,b,c,filter,edge,rasp:raspGain,lfo,depth,gain,type:'',bounce:false}
     // Screech: looping noise through a narrow band-pass, silent until the tyres slide.
     const squeal=ctx.createBiquadFilter(),squealGain=ctx.createGain(),src=ctx.createBufferSource()
-    squeal.type='bandpass';squeal.frequency.value=1250;squeal.Q.value=9;squealGain.gain.value=0
+    squeal.type='bandpass';squeal.frequency.value=1250;squeal.Q.value=5;squealGain.gain.value=0
     src.buffer=noise;src.loop=true;src.connect(squeal);squeal.connect(squealGain);squealGain.connect(master);src.start()
     screech={filter:squeal,gain:squealGain}
   }catch{ctx=null}
@@ -188,7 +194,7 @@ function step(quick){
     for(const [delay,hz,spread,q,loud,length] of steps[ground.kind]||steps.asphalt){
       const t=ctx.currentTime+delay,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),src=ctx.createBufferSource()
       filter.type='bandpass';filter.Q.value=q;filter.frequency.value=(hz+Math.random()*spread)*(quick?fast.pitch:1)
-      envelope(gain.gain,t,loud*(quick?fast.loud:1)*(.85+Math.random()*.3),length)
+      envelope(gain.gain,t,loud*(quick?fast.loud:1)*(.68+Math.random()*.18),length) // B1586: a little softer, less uneven
       src.buffer=noise;src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,Math.random()*.7,length+.03)
     }
   }catch{}
@@ -407,7 +413,7 @@ export function update(dt,p,grounded){
   if(spec){
     const pitch=state.pitch*(bounce?.97:1),open=brightness(spec,revs(p),state.load)
     engine.a.frequency.setTargetAtTime(pitch,t,.06);engine.b.frequency.setTargetAtTime(pitch*spec.twin,t,.06)
-    engine.filter.frequency.setTargetAtTime(open,t,.06);engine.filter.Q.setTargetAtTime(spec.q??4,t,.06)
+    engine.filter.frequency.setTargetAtTime(open,t,.06);engine.filter.Q.setTargetAtTime(spec.q??1.6,t,.06)
     engine.c.frequency.setTargetAtTime(pitch*2,t,.06);engine.edge.frequency.setTargetAtTime(open*1.5,t,.06);engine.rasp.gain.setTargetAtTime(state.rasp,t,.08)
     engine.lfo.frequency.setTargetAtTime(Math.max(4,pitch/2),t,.06);engine.depth.gain.setTargetAtTime(state.lope,t,.1)
   }

@@ -22,7 +22,7 @@ function open(live){
   bus={ctx,voices:[0,1,2].map(()=>{
     const a=ctx.createOscillator(),b=ctx.createOscillator(),body=ctx.createBiquadFilter(),engine=ctx.createGain()
     const hiss=ctx.createBufferSource(),road=ctx.createBiquadFilter(),tyres=ctx.createGain(),gain=ctx.createGain(),air=ctx.createBiquadFilter(),side=ctx.createStereoPanner()
-    body.type='lowpass';body.Q.value=3;road.type='bandpass';road.Q.value=1.2;air.type='lowpass';air.frequency.value=8000
+    body.type='lowpass';body.Q.value=1.4;road.type='bandpass';road.Q.value=.9;air.type='lowpass';air.frequency.value=5200 // B1586: rounder, less hiss
     engine.gain.value=tyres.gain.value=gain.gain.value=0
     a.connect(body);b.connect(body);body.connect(engine);engine.connect(gain)
     hiss.buffer=noise;hiss.loop=true;hiss.connect(road);road.connect(tyres);tyres.connect(gain)
