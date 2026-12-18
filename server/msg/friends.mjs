@@ -1,0 +1,39 @@
+// B1503: the 🤝 Sõbrad app (server/friends.mjs). {friends:{}} asks for the view; {friends:{ride:{friend,to}}},
+// {friends:{perk:id}} and {friends:{vote:true|false}} act (the vote's outcome comes back as cast, beside the view's voted). Only these fields are read: a sum, a seat or a result in
+// the packet is ignored. Money moves through the purse here, and the vote is a story in Tõuksi Tõde under the
+// server's own name for the player. The answer goes to the sender only.
+import {tell} from './money.mjs'
+import {billOf,friendOf} from '../../public/friends-rules.js'
+
+export const friends={
+  friends(m,{s,p,now,c,w}){
+    const o=m.friends,{pals}=w
+    if(!o||typeof o!=='object'||!pals)return
+    const acting=o.ride!==undefined||o.perk!==undefined||o.vote!==undefined
+    const answer=extra=>w.send(s,{friends:{...pals.view(p,now),...extra}})
+    if(!acting){
+      // A test server may seat the player ('mp', 'minister'), unseat him (null) or go back to the election ('election').
+      if(w.testClock&&o.test&&typeof o.test==='object'&&'office' in o.test)pals.force(p,o.test.office==='election'?undefined:o.test.office)
+      return answer({})
+    }
+    if(now<(c.nextFriends||0))return answer({error:'Too fast'})
+    c.nextFriends=now+300
+    if(o.ride!==undefined){
+      const r=o.ride&&typeof o.ride==='object'?pals.ride(p,o.ride.friend,o.ride.to,now):'Bad request'
+      return answer(typeof r==='string'?{error:r}:{ride:r})
+    }
+    if(o.perk!==undefined){
+      const r=pals.perk(p,o.perk,now)
+      if(typeof r==='string')return answer({error:r})
+      if(r.state)tell(w,p.uid,r.state)
+      return answer({perk:{perk:r.perk,friend:r.friend,paid:r.paid}})
+    }
+    const r=pals.vote(p,o.vote,now)
+    if(typeof r==='string')return answer({error:r})
+    if(r.state)tell(w,p.uid,r.state)
+    // B1520: the server judged the vote, so it is news (a vote is once a game day per player).
+    const friend=r.pleased.map(id=>friendOf(id).name)[0]||''
+    w.news?.('bill',{key:p.uid,by:p.name,title:billOf(now).title,yes:r.yes,friend})
+    answer({cast:{bill:r.bill,yes:r.yes,pleased:r.pleased,offended:r.offended,paid:r.paid}})
+  }
+}

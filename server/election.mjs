@@ -27,6 +27,9 @@ export function electionBoard(path=':memory:'){
   const result=db.prepare('SELECT * FROM election_results WHERE week=?')
   const latest=db.prepare('SELECT * FROM election_results ORDER BY week DESC LIMIT 1')
   const store=db.prepare('INSERT OR IGNORE INTO election_results(week,winner,rows,at) VALUES (?,?,?,?)')
+  // B1503: who sits for the last counted winner: its members who voted or leafleted for it that week.
+  const tookPart=db.prepare('SELECT 1 FROM election_votes WHERE week=? AND who=? AND party=? UNION ALL SELECT 1 FROM election_acts WHERE week=? AND who=? AND party=? AND n>0 LIMIT 1')
+  const busiest=db.prepare('SELECT who,SUM(n) n FROM election_acts WHERE week=? AND party=? GROUP BY who HAVING n>0 ORDER BY n DESC,who LIMIT ?')
   const old=[db.prepare('DELETE FROM election_votes WHERE week<?'),db.prepare('DELETE FROM election_acts WHERE week<?'),db.prepare('DELETE FROM election_results WHERE week<?')]
   // Rows from before B1368 are keyed by the lower-cased name; the first identity acting under it adopts them.
   const adopts=['election_members','election_votes','election_acts'].map(t=>db.prepare(`UPDATE OR IGNORE ${t} SET who=? WHERE who=? AND ${legacy}`))
@@ -84,6 +87,17 @@ export function electionBoard(path=':memory:'){
       const ph=phaseOf(now)
       for(const q of old)q.run(phaseOf(now-28*864e5).week)
       return ph.phase==='result'&&close(ph.week,now)
+    },
+    // B1503: the player's seat from the last counted week: null, or {kind:'mp'|'minister', party, week, seat}.
+    // A member of the winner who voted or leafleted for it that week is an MP; the winner's `ministers` busiest
+    // leafleters are ministers (seat: their rank). Switching party gives the seat up.
+    office(p,ministers=3){
+      const w=whoOf(p),last=latest.get()
+      if(!w||!last?.winner)return null
+      const m=member.get(w)
+      if(m?.party!==last.winner||!tookPart.get(last.week,w,last.winner,last.week,w,last.winner))return null
+      const seat=busiest.all(last.week,last.winner,ministers).findIndex(r=>r.who===w)
+      return {kind:seat>=0?'minister':'mp',party:last.winner,week:last.week,seat:Math.max(0,seat)}
     },
     // A test server may count the current week early.
     force:now=>close(phaseOf(now).week,now),

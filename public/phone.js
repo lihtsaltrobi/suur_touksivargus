@@ -94,7 +94,7 @@ export function phone(w){
     }
     badges()
   }
-  const order=()=>[...nav.querySelectorAll('button')].map(b=>b.dataset.app)
+  const order=()=>[...nav.querySelectorAll('button:not([hidden])')].map(b=>b.dataset.app) // B1503: a hidden tile has no digit
   function render(force){
     $('phoneClock').textContent=$('clock').textContent
     $('phoneCash').textContent=$('cash').textContent

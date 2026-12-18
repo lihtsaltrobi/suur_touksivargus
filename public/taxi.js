@@ -249,6 +249,9 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
   // B976: speed, metres moved left of the lane (out is the aim), seconds held up, the vehicle
   // being passed, the path distance up to which vehicles are driven through, what is ahead.
   let v=0,aside=0,out=0,held=0,passing=null,ghostTo=-1,by=null
+  // B1503: a friend's ride (friends.js) instead of the taxi: {name, type, color, model(root), here, board, bye}.
+  // His own car comes and drives the same way, for free, and the player sits in it as that vehicle type.
+  let pal=null
   const ways=()=>[...town.tiles.values()].flatMap(t=>t.ways)
   const away=q=>Math.hypot(q.x-p.x,q.z-p.z)
   // Without the map (node tests) the loaded streets alone.
@@ -268,7 +271,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
   }
   function clear(){
     if(car)dispose(car)
-    car=null;phase='';path=route=null;done=v=aside=out=held=0;passing=by=null;ghostTo=-1
+    car=null;phase='';path=route=null;done=v=aside=out=held=0;passing=by=null;ghostTo=-1;pal=null
   }
   // The taxi's place at distance d, moved aside to pass.
   const at=d=>{const q=path.at(d);return {...q,x:q.x+q.dz*aside,z:q.z-q.dx*aside}}
@@ -297,15 +300,16 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     if(act==='ghost'){ghostTo=done+2.3+r.gap+9;held=0}
   }
   function getOut(note,full,q=path?at(done):{x:p.x,z:p.z,dx:0,dz:-1}){
-    const price=Math.min(stats.money,full?quote:charge(quote,driven()))
+    const friend=pal,price=friend?0:Math.min(stats.money,full?quote:charge(quote,driven()))
     stats.money-=price
     // Out on the kerb side, to the right of the taxi.
     Object.assign(p,{ride:'',cab:false,speed:0,x:q.x-q.dz*1.9,z:q.z+q.dx*1.9})
+    if(friend)delete p.color
     p.y=floor(p.x,p.z)+.09
     if(leaving)dispose(leaving.o)
-    leaving={o:cab(root),t:3.5};leaving.o.position.set(q.x,floor(q.x,q.z)+.08,q.z);leaving.o.rotation.y=Math.atan2(-q.dx,-q.dz)
+    leaving={o:(friend?.model||cab)(root),t:3.5};leaving.o.position.set(q.x,floor(q.x,q.z)+.08,q.z);leaving.o.rotation.y=Math.atan2(-q.dx,-q.dz)
     clear();pin=null
-    toast((note?note+' · ':'')+'Taxi fare €'+price)
+    toast((note?note+' · ':'')+(friend?friend.bye:'Taxi fare €'+price))
   }
   const api={
     router:null,
@@ -314,6 +318,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     // Why the pinned place cannot be ordered, said before ordering.
     get why(){return why},
     get phase(){return phase},
+    get friend(){return pal},
     get riding(){return phase==='ride'},
     // The coming taxi's line; the ride itself is the map's blue line.
     get route(){return phase==='ride'&&api.router?null:route?.points},
@@ -332,7 +337,8 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       const r=ride(way(from,pin),pin);why=r.why;quote=r.quote||0
     },
     unset(){if(!phase){pin=null;quote=0;why=''}},
-    order(){
+    // friend: a friend's ride (B1503), free and in his car.
+    order(friend=null){
       if(phase){api.cancel();return 'Taxi cancelled'}
       if(!pin)return 'Tap the map to drop a pin first'
       const busy=ready()
@@ -340,12 +346,12 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       // The roads may have loaded since the pin was dropped.
       if(why)api.set(pin.x,pin.z)
       if(why)return why
-      if(stats.money<quote)return 'Need €'+quote+' for the taxi'
+      if(!friend&&stats.money<quote)return 'Need €'+quote+' for the taxi'
       const g=graph(ways()),stop=nearest(g,p.x,p.z)
       if(!stop||stop.d>60)return 'No street nearby for a taxi'
       if(Math.hypot(pin.x-p.x,pin.z-p.z)<25)return 'The pin is right here'
       const start=depot(g,p.x,p.z)
-      car=cab(root);phase='come';timer=0
+      pal=friend;car=(pal?.model||cab)(root);phase='come';timer=0
       if(!start||!drive(start,stop)){route=null;path=follower([[stop.x,stop.z+.01],[stop.x,stop.z]]);done=path.length;phase='wait'}
       return ''
     },
@@ -358,8 +364,9 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       if(!drive({x:q.x,z:q.z},pin,true)){clear();return toast('The taxi finds no way there')}
       phase='ride';tries=base=next=v=0;timer=0
       dispose(car);car=null
-      Object.assign(p,{ride:'Car',cab:true,wear:0,tyres:0,speed:0,x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)})
-      toast('Takso · to the pin · €'+quote)
+      Object.assign(p,{ride:pal?pal.type:'Car',cab:!pal,wear:0,tyres:0,speed:0,x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)})
+      if(pal)p.color=pal.color
+      toast(pal?pal.board:'Takso · to the pin · €'+quote)
     },
     leave(){if(phase==='ride')getOut('Got out early')},
     // B1460: fast-forward like the coach (K): out at the end of the way for the full fare, or at the pin
@@ -374,8 +381,8 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     },
     // Interaction prompts, called by the game's interact step.
     prompt(w){
-      if(phase==='ride'){w.prompt('E','Get out · €'+charge(quote,driven())+' · K fast-forward',api.leave);return true}
-      if(phase==='wait'&&car&&away(car.position)<20){w.prompt('E','Get in taxi',api.board);return true}
+      if(phase==='ride'){w.prompt('E',pal?'Välju · '+pal.name+' sõidutab tasuta · K kiirkerib':'Get out · €'+charge(quote,driven())+' · K fast-forward',api.leave);return true}
+      if(phase==='wait'&&car&&away(car.position)<20){w.prompt('E',pal?'Istu '+pal.name+' autosse':'Get in taxi',api.board);return true}
       return false
     },
     // Moves the taxi. Returns true while the player rides, so the game skips
@@ -406,10 +413,10 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       }
       car.position.set(q.x,floor(q.x,q.z)+.08,q.z);car.rotation.y=Math.atan2(-q.dx,-q.dz)
       // Somebody standing in its way near the pickup: it stops there.
-      if(phase==='come'&&(done>=path.length||by&&!by.ride&&v<.5&&path.length-done<15)){phase='wait';timer=0;toast('Your taxi is here · E to get in')}
+      if(phase==='come'&&(done>=path.length||by&&!by.ride&&v<.5&&path.length-done<15)){phase='wait';timer=0;toast(pal?pal.here:'Your taxi is here · E to get in')}
       if(phase==='wait'){
         if(away(car.position)<4)api.board()
-        else if(timer>60||away(car.position)>200){clear();toast('The taxi left without you')}
+        else if(timer>60||away(car.position)>200){const gone=pal?pal.name+' ei jõudnud oodata ja sõitis ära':'The taxi left without you';clear();toast(gone)}
       }
       return false
     }

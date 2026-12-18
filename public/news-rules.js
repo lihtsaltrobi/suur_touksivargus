@@ -20,7 +20,7 @@ export const newsName=s=>typeof s==='string'?[...s.replace(/\p{C}/gu,'').replace
 const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.length>n?c.slice(0,n-1).join('').trimEnd()+'…':c.join('')}
 
 // The section shown above a story.
-export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',
+export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',bill:'Poliitika',
   sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',world:'Linn',
   sead:'Maa',rebane:'Maa',vargus:'Krimi',peletus:'Maa',talgud:'Maa',poria:'Maa'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
@@ -71,6 +71,14 @@ export const stories={
     fresh:[o=>o.party?['Valimised läbi: võitis '+o.party+'!','Kaotajad lubasid järgmisel nädalal jagada rohkem voldikuid ja vähem lubadusi.']:
       ['Valimistel ei hääletanud keegi','Linn jääb nädalaks ilma uue otsuseta. Valimiskast ütles, et tal oli igav.']],
     again:[o=>['Valimised läbi','Tulemus on Valimiste äpis.']]
+  },
+  // B1503: an MP or minister voted on the game day's bill (friends-rules.js); friend: a made-up friend it pleased.
+  bill:{who:['by'],
+    fresh:[
+      o=>['Riigikogu: '+o.by+' hääletas eelnõu „'+o.title+'“ '+(o.yes?'poolt':'vastu'),o.friend?'Kuluaarides naeratas laialt '+o.friend+'. Juhus, kinnitavad kõik osapooled.':'Kuluaarides on vaikne. Keegi ei saanud ümbrikut, räägivad kajakad.'],
+      o=>['Eelnõu „'+o.title+'“: '+o.by+' ütles '+(o.yes?'jah':'ei'),o.friend?'Sõber '+o.friend+' saatis kohe lilled. Lillepoe sõnul „täiesti tavaline neljapäev”.':'Lobistid lahkusid saalist pahaselt ja unustasid vihmavarjud.']
+    ],
+    again:[o=>['Riigikogu hääletas jälle: '+o.by,'Eelnõu „'+o.title+'“ sai hääle '+(o.yes?'poolt':'vastu')+'. Kohvik on kuluaarides avatud.']]
   },
   sea:{who:[],
     fresh:[o=>o.caught?[boss.short+' taas trellide taga!',(o.crew>0?'Merekarvast piraati taltsutas '+o.crew+(o.crew===1?' meremees':' meremeest'):'Merekarvane piraat on tabatud')+(o.by?', kõige rohkem pauke andis '+o.by+'.':'.')]:
@@ -216,6 +224,9 @@ export function write(kind,o={},n=1,rand=Math.random){
   clean.score=Number.isSafeInteger(o.score)?o.score:0
   clean.crew=Number.isSafeInteger(o.crew)?o.crew:0
   clean.party=typeof o.party==='string'?cut(o.party,40):''
+  clean.title=typeof o.title==='string'?cut(o.title,60):''
+  clean.friend=typeof o.friend==='string'?cut(o.friend,30):''
+  clean.yes=o.yes===true
   const list=n>1?s.again:s.fresh,[headline,body]=list[Math.floor(rand()*list.length)%list.length](clean,n)
   return {kind,section:sections[kind],headline:cut(headline,news.headline),body:cut(body,news.body),who:clean.by||undefined}
 }

@@ -74,6 +74,7 @@ import './slush.js' // B891
 import './kutse.js' // B888
 import './benches.js'
 import './election.js' // B918
+import './friends.js' // B1503
 import './news.js' // B1520
 import './alarm.js' // B1525
 import './props.js' // B936

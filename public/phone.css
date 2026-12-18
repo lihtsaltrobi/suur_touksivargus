@@ -34,6 +34,8 @@
 #phoneApps .tile span{max-width:100%;font-size:12px;font-weight:600;color:#e6edf7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #phoneApps .dot{position:absolute;top:-2px;right:calc(50% - 36px);min-width:21px;padding:0 6px;border-radius:11px;background:#ff3b4f;font-size:12px;line-height:21px;box-shadow:0 0 0 2px var(--ph-bg)}
 #phoneApps .dot[hidden]{display:none}
+#phoneApps .tile[hidden]{display:none}
+#phoneApps [data-app=friends]{--tile:linear-gradient(160deg,#ffd36b,#b8862a)}
 #phoneApps [data-app=messages]{--tile:linear-gradient(160deg,#5df08f,#22a85a)}
 #phoneApps [data-app=camera]{--tile:linear-gradient(160deg,#9aa5b8,#4d586c)}
 #phoneApps [data-app=wall]{--tile:linear-gradient(160deg,#ffbe55,#f07b1c)}
@@ -193,3 +195,15 @@
 #bankApp .neg{color:#e5484d}#bankApp .pos{color:#30a46c}
 #bankApp input{width:6em}
 #bankApp .late{color:#e5484d;font-weight:700}#bankApp .due{font-weight:700}
+/* B1503: the Sõbrad app of an MP or minister (friends.js). */
+#friendsApp{display:flex;flex-direction:column;gap:6px;overflow:auto}#friendsApp[hidden]{display:none}
+#friendsApp .head,#friendsApp .bill,#friendsApp .where{display:flex;flex-direction:column;gap:3px;padding:6px 8px;border-radius:12px;background:#ffffff12}
+#friendsApp .bill{border:2px solid #ffd36b66}#friendsApp small{font-size:12px;color:#9fb0c8}#friendsApp b{font-size:13px}#friendsApp .wish{color:#ffd88a}
+#friendsApp ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+#friendsApp li{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:12px;border-left:5px solid #ffd36b;background:#ffffff0d}
+#friendsApp li .sore{margin:2px 0;font-size:13px;color:#ff9b9b}
+#friendsApp .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#friendsApp button{padding:6px 10px;border-radius:10px;background:#ffffff18;font-size:13px;font-weight:800}#friendsApp button:disabled{opacity:.4}
+#friendsApp button.go{background:#ffd36b;color:var(--ink)}#friendsApp .where button{padding:4px 8px;font-size:12px}#friendsApp .where button.on{background:#59f7ac;color:var(--ink)}
+#friendsApp .said{margin:0;padding:6px 8px;border-radius:12px;background:#ffd36b22;font-size:13px;line-height:1.35}
+#friendsApp .tag{font-size:13px;font-weight:800;color:#ffd88a}#friendsApp .note{text-align:center}

@@ -105,6 +105,7 @@ export function connect(player,event,onContact,notice){
     if(m.desk)net.onDesk?.(m.desk) // B1566: the desk tickets and Koodiabi 3000 (desk.js)
     if(m.builds){net.builds=m.builds;net.onBuilds?.(m.builds)} // B926
     if(m.election){net.election=m.election;net.onElection?.(m.election)} // B918
+    if(m.friends){net.friends=m.friends;net.onFriends?.(m.friends)} // B1503: an MP's influential friends (friends.js)
     if(m.memorial){net.memorial=m.memorial;net.onMemorial?.(m.memorial)} // B882
     if(m.news)net.onNews?.(m.news) // B1520: a new story in Tõuksi Tõde (news.js)
     if(m.alert)net.onAlert?.(m.alert) // B1525: the city-wide emergency alert (alarm.js)
