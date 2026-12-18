@@ -1,5 +1,7 @@
 import {T} from './art.js'
-import {terrain,deck} from './streets.js'
+import {terrain,deck,overWater} from './streets.js'
+import {crosses,cover,cuts,rise,clearance,shoulder} from './water-rules.js'
+import {carrier} from './grades.js'
 import {now} from './season.js'
 import {onJetty} from './fish-rules.js'
 
@@ -8,16 +10,6 @@ export function inBay(tile,x,z){
     deck(tile,x,z)==null
 }
 
-// Inland water (B860): each pond is flat [x,z,...] rings, the outline first and any
-// islands after it. Even-odd over all rings, so islands and clipped seams stay dry.
-function crosses(r,x,z){
-  let odd=false
-  for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){
-    const a=r[i],b=r[i+1],u=r[j],v=r[j+1]
-    if((b>z)!==(v>z)&&x<a+(u-a)*(z-b)/(v-b))odd=!odd
-  }
-  return odd
-}
 // Paths and bridges over or along a pond stay walkable within their mapped width.
 function onWay(tile,x,z){
   for(const {line,width} of tile.ways||[]){
@@ -42,7 +34,7 @@ export const icy=(tile,x,z)=>pond(tile,x,z,true)&&!pond(tile,x,z,false)
 export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)
 
 export const tide={value:0}
-export const seaMaterial=new T.ShaderMaterial({
+const water=calm=>new T.ShaderMaterial({
   uniforms:{time:tide,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide,
   vertexShader:`
     #include <fog_pars_vertex>
@@ -50,7 +42,7 @@ export const seaMaterial=new T.ShaderMaterial({
     varying vec3 world;
     void main(){
       world=position;
-      world.y+=.055*sin(.61*position.x+time)+.043*sin(.83*position.z+1.6*time);
+      ${calm?'':'world.y+=.055*sin(.61*position.x+time)+.043*sin(.83*position.z+1.6*time);'}
       vec4 mvPosition=modelViewMatrix*vec4(world,1.);
       gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
@@ -73,6 +65,10 @@ export const seaMaterial=new T.ShaderMaterial({
       #include <fog_fragment>
     }`
 })
+export const seaMaterial=water(false)
+// B1500: a pond's surface does not heave, its ripples are in the shading only. Its pieces meet along grid lines where
+// a wave bends between their corners, so waves opened thin cracks to the ground across the water.
+const pondMaterial=water(true)
 
 // The spans used by the map and swimming are subdivided only for wave motion.
 export function bay(t){
@@ -95,35 +91,54 @@ export function bay(t){
 
 let ice
 const iceMaterial=()=>ice||=new T.MeshStandardMaterial({color:0xd3ebf5,roughness:.28,flatShading:true,side:T.DoubleSide})
-// Ponds use the bay's surface, split until no edge is longer than 8 m so it follows the ground.
+// Ponds use the bay's surface. Inland water (B860) is flat [x,z,...] rings, the outline first and any islands after
+// it, even-odd over all rings (water-rules.js), so islands and clipped seams stay dry.
 export function ponds(t){
   const solid=t.ponds?.filter(frozen)||[],open=t.ponds?.filter(p=>!solid.includes(p))||[]
-  surface(t,open,.23,seaMaterial,'Tiigid')
+  surface(t,open,rise,pondMaterial,'Tiigid')
   // Ice lies just over the ground that people walk on.
   if(solid.length)surface(t,solid,.07,iceMaterial(),'Jää').receiveShadow=true
 }
+// B1500: the water of the tile's own square, out of the roads over it, on the ground mesh's own grid (water-rules.js
+// cover): the old ear-cut triangles split at their middles left cracks and slivers, and the seams overlapped.
 function surface(t,polys,height,material,name){
   if(!polys.length)return
+  const box=[t.x-150,t.z-150,t.x+150,t.z+150],cell=t.grades?.length?300/96:300/48
+  const skip=w=>!!(t.grades?.length&&carrier(t.grades,w))
+  const cut=[...cuts([...t.ways||[],...t.reach||[]],box,skip),...bridgeCuts(t)]
+  const nodes=new Map(),node=(i,j)=>{const k=i*1e6+j;let h=nodes.get(k);if(h===undefined)nodes.set(k,h=terrain(t,i*cell,j*cell)+height);return h}
   const points=[]
-  const lift=(a,b,c)=>{
-    const long=[[a,b],[b,c],[c,a]].reduce((m,[p,q])=>Math.max(m,Math.hypot(p[0]-q[0],p[1]-q[1])),0)
-    if(long>8){
-      const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a)
-      for(const tri of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])lift(...tri)
-    }else for(const [x,z] of [a,b,c])points.push(x,terrain(t,x,z)+height,z)
+  for(const poly of polys)for(const [a,b,c,col,row,upper] of cover(poly,box,cut,cell))for(const [x,z] of [a,b,c]){
+    // Linear in the ground mesh's triangle, so pieces meet without a step and a crack between them.
+    const u=x/cell-col,v=z/cell-row
+    points.push(x,upper?node(col+1,row+1)*(u+v-1)+node(col+1,row)*(1-v)+node(col,row+1)*(1-u):node(col,row)*(1-u-v)+node(col+1,row)*u+node(col,row+1)*v,z)
   }
-  for(const poly of polys){
-    const [outline,...islands]=poly.map(r=>{
-      const v=[];for(let i=0;i<r.length;i+=2)v.push(new T.Vector2(r[i],r[i+1]))
-      return v
-    })
-    const all=[outline,...islands].flat()
-    for(const tri of T.ShapeUtils.triangulateShape(outline,islands))lift(...tri.map(i=>[all[i].x,all[i].y]))
-  }
+  if(!points.length)return
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.computeVertexNormals()
   const mesh=new T.Mesh(geo,material)
   mesh.name=name;mesh.userData.tileGeometry=true;t.g.add(mesh);return mesh
+}
+// B1500: where an OSM bridge over water stays under clearance over it (by its ends, where the hump of overWater
+// eases into the road), the water is cut under it like under a road, a metre at a time.
+export function bridgeCuts(t){
+  const out=[]
+  for(const w of t.ways||[]){
+    if(!w.bridge||!overWater(t,w).over)continue
+    const r=w.width/2+shoulder(w)
+    for(let i=1;i<w.line.length;i++){
+      const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],l=Math.hypot(bx-ax,bz-az),n=Math.ceil(l)
+      if(l<.1)continue
+      const ux=(bx-ax)/l,uz=(bz-az)/l
+      for(let k=0;k<=n;k++){
+        const s=l*k/n,x=ax+ux*s,z=az+uz*s
+        if(deck(t,x,z,w)>=terrain(t,x,z)+rise+clearance-.05)continue
+        const s0=Math.max(0,s-.6),s1=Math.min(l,s+.6),nx=-uz*r,nz=ux*r
+        out.push([[ax+ux*s0+nx,az+uz*s0+nz],[ax+ux*s1+nx,az+uz*s1+nz],[ax+ux*s1-nx,az+uz*s1-nz],[ax+ux*s0-nx,az+uz*s0-nz]])
+      }
+    }
+  }
+  return out
 }
 
 export function swim(body,time,moving){

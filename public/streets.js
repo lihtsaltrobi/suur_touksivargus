@@ -6,10 +6,11 @@ import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
 import {lanesOf,laneOffset} from './traffic.js'
 import {pointAt} from './road-joins.js'
+import {bridgeLift,liftAt,wet} from './water-rules.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
-const fine=300/96
+const fine=300/96,humped=300/288 // B1500: a bridge humped over water is laid a metre at a time
 export function terrain(tile,x,z){
   if(!tile.grid||!tile.grades?.length)return model(tile,x,z)
   // A tile with a measured crossing: its finer ground mesh (city.js), shaped at each vertex, so what
@@ -47,18 +48,32 @@ function model(tile,x,z){
 // over a railway cutting or a river stays up where the ground model dips.
 const spans=new WeakMap()
 const bridges=ways=>{let list=spans.get(ways);if(!list)spans.set(ways,list=ways.filter(w=>w.bridge));return list}
-function span({line,width},tile,x,z){
-  const reach=width/2+.8
+function span(way,tile,x,z,reach=way.width/2+.8){
+  const {line}=way
   for(let i=1;i<line.length;i++){
     const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
     if(len2<.01)continue
     const f=T.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1)
     if(Math.hypot(x-ax-dx*f,z-az-dz*f)>reach)continue
     const start=terrain(tile,...line[0]),end=terrain(tile,...line.at(-1))
-    return start+(end-start)*(i-1+f)/(line.length-1)
+    const lift=overWater(tile,way)
+    return start+(end-start)*(i-1+f)/(line.length-1)+(lift.lift?liftAt(lift,lift.cum[i-1]+(lift.cum[i]-lift.cum[i-1])*f):0)
   }
   return null
 }
+// B1500: how far an OSM bridge rises over the tile's water (water-rules.js), once per way, water and ground.
+const lifts=new WeakMap(),dry={over:false,lift:0}
+export function overWater(tile,way){
+  if(!tile.ponds?.length||!way.bridge||tile.grades?.length&&carrier(tile.grades,way))return dry
+  const known=lifts.get(way)
+  if(known?.ponds===tile.ponds&&known.grid===tile.grid&&known.grades===tile.grades)return known.value
+  const {line}=way,start=terrain(tile,...line[0]),end=terrain(tile,...line.at(-1))
+  const value=bridgeLift(line,(s,i,f)=>start+(end-start)*(i-1+f)/(line.length-1),(x,z)=>terrain(tile,x,z),(x,z)=>wet(tile.ponds,x,z))
+  lifts.set(way,{ponds:tile.ponds,grid:tile.grid,grades:tile.grades,value})
+  return value
+}
+// B1500: a bridge's own strips reach its pavements, 2 m past the carriageway, so they ride its deck too.
+const sides=w=>w.width/2+2.6
 // B1421: a way along a measured deck (grades.js) takes its height, bridge or ramp alike.
 const measured=(tile,way,x,z)=>{
   const g=tile.grid&&tile.grades?.length?carrier(tile.grades,way)??abutment(tile.grades,way,x,z):null
@@ -72,7 +87,7 @@ const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,
 const onDeckRoad=(tile,x,z)=>(tile.ways||[]).some(w=>carrier(tile.grades,w)&&nearest(w.line.map(([u,v])=>[u,v,0,0]),x,z)?.d<=w.width/2+3)
 // With a way: B1419, only that way's own deck, so a road passing under a bridge keeps to the ground.
 export function deck(tile,x,z,way){
-  if(way!==undefined){if(!way)return null;const h=measured(tile,way,x,z);return h!==undefined?h:way.bridge?span(way,tile,x,z):null}
+  if(way!==undefined){if(!way)return null;const h=measured(tile,way,x,z);return h!==undefined?h:way.bridge?span(way,tile,x,z,sides(way)):null}
   const [m]=overhead(tile,x,z)
   if(m!=null)return onDeckRoad(tile,x,z)?m:null
   for(const w of bridges(tile.ways)){const h=own(w,tile,x,z);if(h!=null)return h}
@@ -255,7 +270,8 @@ export function pavement(t){
   const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
   const under=(x,z,self,margin)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]]))(x,z,self,margin)
   // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
-  const on=way=>(u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v)
+  // B1500: a bridge humped over water (overWater) is laid in pieces of a metre, so its strips follow the hump.
+  const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0})
   function strip(point,d,length,offset,width,h,color,ground=false,cover=bare,touch=away){
     // A carriageway knows how far across it each corner lies.
     // B1446: a kerb knows how far from the road each corner lies: 4.05 at the road, 4.55 at the pavement.
@@ -271,7 +287,7 @@ export function pavement(t){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
     const [x0,x1,z0,z1]=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]
     // Near a measured crossing the ground mesh is finer (city.js), and so is everything on it.
-    const step=t.grades?.length&&graded(t.grades,(x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2)?fine:coarse
+    const step=ground?.fine?humped:t.grades?.length&&graded(t.grades,(x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2)?fine:coarse
     const start=v=>Math.floor((v+150)/step)*step-150
     for(let x=Math.max(t.x-150,start(x0));x<Math.min(t.x+150,x1);x+=step){
       for(let z=Math.max(t.z-150,start(z0));z<Math.min(t.z+150,z1);z+=step){
@@ -289,7 +305,7 @@ export function pavement(t){
           if(!sign)continue
           // Only compare surfaces within the same triangle of terrain.
           const col=Math.round((x-t.x+150)/step),row=Math.round((z-t.z+150)/step)
-          const key=(col*96+row)*4+(step===fine?2:0)+(side>0?1:0)
+          const key=step===humped?1e7+(col*289+row)*2+(side>0?1:0):(col*96+row)*4+(step===fine?2:0)+(side>0?1:0)
           let group=layers.get(key)
           if(!group)layers.set(key,group=[])
           group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,sign,left:x0,right:x1,top:z0,bottom:z1})

@@ -9,6 +9,7 @@ import {nearby,stops,platform} from './rail.js'
 import {terrain,footing,datum,railHeight,tramHeight} from './streets.js'
 import {prepare,underDeck} from './grades.js'
 import {railBridges} from './rail-bridge.js'
+import {waterBridges} from './water-bridges.js'
 import {roadDecks} from './road-deck.js'
 import {pistes} from './slopes.js'
 import {snowy} from './winter.js'
@@ -375,7 +376,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
     t.plates=[]
-    bay(t);ponds(t)
+    bay(t);ponds(t);waterBridges(t) // B1500: a deck and railings for a bridge over water
     platform(t,solid)
     yield
     if(!t.x&&!t.z)office(t,plugins)
