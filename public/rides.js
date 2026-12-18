@@ -36,6 +36,8 @@ import {walk,doorOut} from './buswalk.js'
 import {onDismount} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
 import {body} from './car-bodies.js'
+import {riderHurt} from './crash-rules.js'
+import {damage} from './wounds.js'
 import {standing} from './local-npcs.js'
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
 const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
@@ -257,7 +259,12 @@ export function ride(dt,forward,steer,brake){
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
   if(pump)return fuelBlast(pump,net.id)
   if(impact>6){
-    if(!enclosed(p.ride))dismount(true)
+    if(!enclosed(p.ride)){
+      // B1536: the ride keeps the damage when it is left lying, and the rider takes the blow.
+      p.wear=crashWear(p.wear||0,impact,firm(p.ride))
+      dismount(true)
+      if(!w.game){const hurt=riderHurt(impact);if(hurt)damage(hurt,null,'Crash');deed('crash')}
+    }
     else{
       const previous=p.wear||0
       p.wear=crashWear(previous,impact,firm(p.ride))
