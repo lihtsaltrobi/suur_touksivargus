@@ -77,7 +77,8 @@ test('the server accepts the new types and nothing else',()=>{
   assert.equal(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:'red'}}),false)
   // A stolen taxi or patrol car stays one for everybody (B1005, B1020).
   for(const mark of ['taxi','police'])for(const [value,ok] of [[true,true],[undefined,true],['x',false],[false,false]])assert.equal(validState('city',{'ride:a':{...ride('Sport')['ride:a'],[mark]:value}}),ok)
-  for(const type of ['Tank','toString',undefined])assert.equal(validState('city',ride(type)),false)
+  // B1572: a Tank is a real type now, so a made-up hovercraft stands for the unknown one.
+  for(const type of ['Hõljuk','toString',undefined])assert.equal(validState('city',ride(type)),false)
 })
 test('endless paints from other players do not pile up models in memory',()=>{
   const scene=new T.Group(),shapes=new Set()

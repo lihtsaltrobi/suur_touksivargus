@@ -162,3 +162,26 @@ export function swallow(){
   own={skin:joined(g),prop:joined(prop),at:[0,1.2,-3.2]}
   return own
 }
+
+// ---- B1572: the jet at Ämari, "Kiirkajakas K-9" (parody-names.js army): a small grey two-seat trainer jet with
+// swept wings, two fins and one engine; no roundel, number or any other marking. prop is the glowing nozzle ring.
+let gull=null
+export function kajakas(){
+  if(gull)return gull
+  const g=new T.Group(),grey=0x8e979f,belly=0xb9c0c6,edge=0x5d666e,prop=new T.Group()
+  const levels=[[-5.2,1.45,.04,.04],[-4.6,1.45,.3,.3],[-3.4,1.5,.55,.55],[-1.8,1.55,.7,.72],[0,1.55,.78,.74],[2.4,1.55,.72,.66],[4.2,1.55,.5,.5],[4.7,1.55,.44,.44]]
+  hull(g,levels,(i,up)=>up<-25?belly:i===0?edge:grey,14)
+  const glass=box(g,0x2a4a66,0,2.2,-2.3,.86,.42,2.2);glass.rotation.x=-.06;box(g,edge,0,2.24,-1.2,.9,.06,.06)
+  for(const d of [-1,1]){
+    wing(g,grey,d,[[.6,1.25,-.6,2.6,.22],[4.6,1.3,1.7,3.1,.08]])
+    wing(g,grey,d,[[.4,1.55,3.6,4.6,.1],[2,1.6,4.3,4.9,.05]])
+    wing(g,grey,d,[[.35,1.95,3.2,4.6,.1],[.6,3.2,4.2,4.9,.05]],true)
+    // Intakes beside the cockpit, the main legs under the wings.
+    box(g,edge,d*.78,1.45,-.8,.3,.5,1.4)
+    const leg=box(g,steel,d*1.5,.66,1.2,.1,.9,.14);leg.rotation.z=d*.12;cyl(g,tyre,d*1.56,.3,1.2,.6,.22,.6).rotation.z=Math.PI/2
+  }
+  box(g,steel,0,.7,-3.6,.09,1.1,.12);cyl(g,tyre,0,.24,-3.6,.48,.16,.48).rotation.z=Math.PI/2
+  cyl(prop,0xff8a3c,0,0,0,.62,.12,.62).rotation.x=Math.PI/2;cyl(prop,0x3a2f2a,0,0,-.05,.4,.14,.4).rotation.x=Math.PI/2
+  gull={skin:joined(g),prop:joined(prop),at:[0,1.55,4.75]}
+  return gull
+}

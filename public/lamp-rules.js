@@ -16,6 +16,7 @@ export const spots={
   Rig:{front:[.93,.9,-3.08],rear:[.95,.86,3.04]},
   Timber:{front:[.93,.9,-4.68],rear:[1.02,.86,4.62]},
   Dozer:{front:[.55,2.78,-.6],rear:[.5,2.78,1.35]},
+  Tank:{front:[1.05,1.25,-3.45],rear:[1.2,1.3,3.45]}, // B1572
   Moto:{front:[0,1.012,-.85],rear:[0,.831,.9]},
   // A bicycle has lamps, a one-wheeled board light bars; dark: a skateboard has none.
   Bike:{front:[0,.9,-.5],rear:[0,.72,.8]},

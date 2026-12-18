@@ -34,7 +34,9 @@ export const vehicles={
   Truck:{speed:25,r:1.25,length:2.85,wheelbase:5,lock:42,mass:9000,power:210,cg:1.1,front:.42,grip:.82,drive:'rear',gears:6,brake:7,offRoad:.5,label:'Sõida kaubaautoga'},
   Rig:{speed:25,r:1.25,length:1.8,wheelbase:3.8,lock:42,mass:15000,power:330,cg:1.1,front:.4,grip:.8,drive:'rear',gears:6,brake:6.5,offRoad:.45,label:'Sõida rekkaga'},
   Timber:{speed:25,r:1.25,length:3.4,wheelbase:5.6,lock:42,mass:17000,power:360,cg:1.15,front:.38,grip:.82,drive:'rear',gears:6,brake:6.5,offRoad:.65,label:'Sõida metsaveoautoga'},
-  Dozer:{speed:3.2,r:1.45,length:1.25,wheelbase:2.2,lock:50,mass:19000,power:140,cg:.9,front:.5,grip:1,drive:'all',gears:3,brake:8,offRoad:1,label:'Sõida buldooseriga'}
+  Dozer:{speed:3.2,r:1.45,length:1.25,wheelbase:2.2,lock:50,mass:19000,power:140,cg:.9,front:.5,grip:1,drive:'all',gears:3,brake:8,offRoad:1,label:'Sõida buldooseriga'},
+  // B1572: the tank of the military camps (camps-rules.js): slow, very heavy, turns on its tracks with a wide lock.
+  Tank:{speed:8.5,r:1.7,length:1.8,wheelbase:3.4,lock:55,mass:42000,power:1100,cg:1,front:.5,grip:1.15,drive:'all',gears:4,brake:9,offRoad:1,label:'Sõida tankiga'}
 }
 // Vehicles face local -Z. Limit the visual pitch at cliffs and unloaded tile seams.
 export function roadPitch(type,x,z,yaw,height){

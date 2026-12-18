@@ -9,7 +9,7 @@ export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Ra
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js).
 export const cars={Car:'Kärbes 1.4',Estate:'Kombi-Kalle',Wagon:'Kobakas Kombi',Saloon:'Vurr Sportline',Van:'Pakipunn',SUV:'Põdramobiil',Sport:'Tuulispask GT',Coupe:'Põrsas 119',Crossover:'Põrsas Tšilli',Moto:'Pirita Pörr',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
-  Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',Dozer:'Mullamutt D6'}
+  Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',Dozer:'Mullamutt D6',Tank:'Kilpkonn KK-1'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
   kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus',raeapteek:'Raeapteek',saun:'Kalamaja Leililaev',kolde:'Pelgu Poeke'}
@@ -102,6 +102,10 @@ export const spare=['Sprotisahver','Tõuksitankla','Kilukarbi Kohvik']
 export const pensions={porsas:'Pensionipõrsas',kiik:'Kindla Kiiktooli Fond',kuld:'Kuldsete Aastate Kassa'}
 // B1525: the made-up crisis agency behind the city's emergency alert (alarm-rules.js). No real agency.
 export const agency={name:'Hädaolukorra Hüüdja',motto:'Kui meie hüüame, on juba natuke hilja'}
+// B1572: the made-up army of the military camps in Paldiski, Tapa and at Ämari (camps-rules.js), its units, the tank and
+// the jet. No real unit, insignia, flag or symbol, and no real make of tank or aircraft.
+export const army={name:'Tõuksivägi',motto:'Sõidame, kuni aku vastu peab',tank:'Kilpkonn KK-1',jet:'Kiirkajakas K-9',
+  units:{paldiski:'Tõuksiväe 1. Rattapataljon',tapa:'Tõuksiväe Soomuskapsa Pataljon',amari:'Tõuksiväe Õhutiib „Kajakas“'}}
 // B923/B918: the four made-up game parties (photo adverts, the campaign bus, city elections). No real party.
 export const parties=[
   {id:'tousk',name:'Tõukside Liit',color:'#59f7ac'},

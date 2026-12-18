@@ -62,11 +62,11 @@ export function tilt(h){
   return {p:clamp(-ahead/heli.speed*.3,-.3,.3),r:clamp(h.turnRate*.25,-.3,.3)}
 }
 // The snapshot field others draw: rotor speed and tilt, finite and bounded. k: 1 marks the plane (plane.js), which
-// banks further.
+// banks further; k: 2 the jet at Ämari (B1572).
 export function validHeli(o){
   if(!o||typeof o!=='object'||![o.s,o.p,o.r].every(Number.isFinite))return undefined
-  const most=o.k===1?1:.5,q={s:clamp(o.s,0,1),p:clamp(o.p,-.5,.5),r:clamp(o.r,-most,most)}
-  return o.k===1?{...q,k:1}:q
+  const plane=o.k===1||o.k===2,most=plane?1:.5,q={s:clamp(o.s,0,1),p:clamp(o.p,-.5,.5),r:clamp(o.r,-most,most)}
+  return plane?{...q,k:o.k}:q
 }
 // The shared parked craft in the city state: where it stands and who flies it.
 export const validCraft=o=>!!o&&[o.x,o.y,o.z,o.a].every(Number.isFinite)&&(o.owner===undefined||Number.isSafeInteger(o.owner))&&Object.keys(o).every(k=>['x','y','z','a','owner'].includes(k))

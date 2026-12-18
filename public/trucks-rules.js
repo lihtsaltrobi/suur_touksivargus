@@ -63,4 +63,4 @@ export const yards=[ // by the office, the harbour, the building site in Rapla
   ['Dozer',6280,49240,3.93,0xffb21c],['Timber',6320,49245.6,0,0xc8392f]
 ]
 // How much further back the camera stands than behind a car, in metres.
-export const bulk=type=>({Truck:3.4,Rig:9,Timber:9,Dozer:2.4})[type]||0
+export const bulk=type=>({Truck:3.4,Rig:9,Timber:9,Dozer:2.4,Tank:3})[type]||0

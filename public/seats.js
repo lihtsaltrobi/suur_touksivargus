@@ -15,6 +15,7 @@ export const layouts={
   Rig:{seats:[[.6,-2]],y:1.1,scale:.95,side:1.9,back:3.6},
   Timber:{seats:[[.6,-3.6]],y:1.1,scale:.95,side:1.9,back:5.2},
   Dozer:{seats:[[.42,.5]],y:1.05,scale:.9,side:2.3,back:3.2},
+  Tank:{seats:[[.45,.6]],y:1.45,scale:.9,side:2.4,back:4}, // B1572
   Moto:{seats:[[0,.45]],y:.02,scale:1,side:1,back:1.4},
   // B1393: on the carrier of a bicycle; nobody fits on a board.
   Bike:{seats:[[0,.56]],y:-.03,scale:1,side:1,back:1.3},
