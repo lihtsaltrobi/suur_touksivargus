@@ -7,6 +7,9 @@ import {vehicles,controls,contact} from './motion.js'
 import {normalAt,split,throwDistance} from './crash.js'
 export {crashWear} from './crash.js'
 const twoWheels=type=>!enclosed(type)
+// B1297: the last hit, for the sparks (sparks.js): where (x, z, inside the solid), the solid's normal towards the
+// vehicle, the way it went (ux, uz) and the speeds into and along the solid (m/s). n counts the hits.
+export const lastHit={n:0}
 
 // B1359: broad phase once per frame, before the 18 cm contact steps.
 // The centre travels at most travel metres. The nose and tail may turn
@@ -63,6 +66,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
         if(left>=0){
           walls=walls.filter(w=>w.thing!==b.thing)
           if(speed){p.speed*=left/speed;if(p.side)p.side*=left/speed}
+          Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:Math.sin(p.a)*back,nz:Math.cos(p.a)*back,ux:-Math.sin(p.a)*back,uz:-Math.cos(p.a)*back,normal:speed-left,along:0})
           i--;continue step
         }
         const ux=go?stepX/go:-Math.sin(p.a)*back,uz=go?stepZ/go:-Math.cos(p.a)*back
@@ -78,6 +82,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
           const wall=walls.includes(b),bounce=.25*normal,k=wall?into+bounce/speed:0
           p.hurl={speed:wall?Math.hypot(along,bounce):speed,a:Math.atan2(-ux-n[0]*k,-uz-n[1]*k),at:Date.now(),x:p.x,z:p.z}
         }
+        Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:n[0],nz:n[1],ux,uz,normal,along})
         return normal
       }
     }
