@@ -179,3 +179,9 @@
 #alertsApp .alerts li p{margin:2px 0 0;font-size:13px;overflow-wrap:anywhere}
 #alertsApp .alerts .meta{display:block;font-size:11px;font-weight:800;letter-spacing:.4px;color:#ffb3aa}
 #alertsApp .alerts li.sys{border:0;background:none;text-align:center;color:#9fb0c8;font-size:13px}
+/* B1569: the Börs */
+#bourseApp section{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#bourseApp section>:is(h4,small,p){flex-basis:100%;margin:0}
+#bourseApp .coin{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #8883}
+#bourseApp .coin>:is(b,small){flex-basis:100%}
+#bourseApp input{width:7em}

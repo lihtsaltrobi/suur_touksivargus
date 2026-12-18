@@ -65,6 +65,8 @@ import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
 import {purse} from './server/msg/money.mjs'
 import {thief} from './server/msg/thief.mjs'
+import {invest} from './server/msg/invest.mjs'
+import {investStore} from './server/invest.mjs'
 import {thiefRun} from './server/thief.mjs'
 import {tv} from './server/msg/tv.mjs'
 import {tvStudio} from './server/tv.mjs'
@@ -250,6 +252,9 @@ const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
 const bugs=bugBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1455
 const money=moneyStore(process.env.GRAFFITI_DB,process.env,testClock) // B1496: cash and bank account per identity
 money.prune(Date.now());setInterval(()=>money.prune(Date.now()),3600000).unref()
+// B1569: the Börs, the share and the players' coins; a running pump's crypto bros buy every half minute.
+const bourse=investStore(process.env.GRAFFITI_DB,money)
+setInterval(()=>{if(bourse.tick(Date.now()).length)all({invest:{coins:bourse.coinList()}})},30000).unref()
 // B1520: Tõuksi Tõde, the phone's news; the handlers report what they judged, everyone gets each new item.
 const desk=newsDesk(process.env.GRAFFITI_DB)
 function news(kind,o){const r=desk.report(kind,o,Date.now());if(r)all({news:r})}
@@ -258,7 +263,7 @@ setInterval(()=>{const r=desk.tick(Date.now());if(r)all({news:r})},30000).unref(
 // it goes to everyone and makes a story in the paper too.
 const sirens=alarmDesk()
 function alarm(kind,o){const a=sirens.raise(kind,o,Date.now());if(!a)return;all({alert:a});news('alarm',{key:o.key,by:a.who})}
-const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk] // B1374: closed on shutdown
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -307,9 +312,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,studio,news,alarm}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...tv}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','tv','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,studio,news,alarm,bourse}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...tv,...invest}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','tv','invest','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

@@ -1,0 +1,133 @@
+// B1569: the Börs (public/invest-rules.js) kept per identity in the graffiti database file, like the purse.
+// Holdings of the share and of the coins, and the coins themselves with their supply and pool. Money moves
+// only through the purse (server/money.mjs): a buy is debited first and the holding follows, a sale drops the
+// holding first and is credited after, so a failure never makes euros. Dividends are earnings and go through
+// money.earn, under its hourly caps; a dump pays from the coin's pool, which only buyers and the NPC
+// crypto bros of a pump have filled.
+import {DatabaseSync} from 'node:sqlite'
+import {share,priceCents,most,tradeCost,tradeGain,dividend,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym} from '../public/invest-rules.js'
+
+export function investStore(path=':memory:',money,rand=Math.random){
+  const db=new DatabaseSync(path)
+  db.exec(`PRAGMA busy_timeout=2000;
+    CREATE TABLE IF NOT EXISTS invest_hold(who TEXT NOT NULL, asset TEXT NOT NULL, qty INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,asset));
+    CREATE TABLE IF NOT EXISTS invest_coin(sym TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL, by TEXT NOT NULL, supply INTEGER NOT NULL,
+      pool INTEGER NOT NULL, hype INTEGER NOT NULL, hypeUntil INTEGER NOT NULL, made INTEGER NOT NULL, dumped INTEGER)`)
+  const hold=db.prepare('SELECT qty,at FROM invest_hold WHERE who=? AND asset=?')
+  const holds=db.prepare('SELECT asset,qty,at FROM invest_hold WHERE who=? AND qty>0')
+  const put=db.prepare('INSERT INTO invest_hold(who,asset,qty,at) VALUES (?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at')
+  const getCoin=db.prepare('SELECT * FROM invest_coin WHERE sym=?')
+  const coins=db.prepare('SELECT * FROM invest_coin ORDER BY made DESC LIMIT 30')
+  const ownCoin=db.prepare('SELECT sym FROM invest_coin WHERE owner=? AND dumped IS NULL')
+  const addCoin=db.prepare('INSERT INTO invest_coin(sym,name,owner,by,supply,pool,hype,hypeUntil,made) VALUES (?,?,?,?,?,0,0,0,?)')
+  const setCoin=db.prepare('UPDATE invest_coin SET supply=?,pool=?,hype=?,hypeUntil=?,dumped=? WHERE sym=?')
+  const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
+  const qtyOf=(who,asset)=>hold.get(who,asset)?.qty||0
+  const coinView=c=>({sym:c.sym,name:c.name,by:c.by,price:coinPrice(c.supply),supply:c.supply,pool:c.pool,pumping:c.hypeUntil>Date.now(),dumped:!!c.dumped})
+  const whole=n=>Number.isSafeInteger(n)&&n>0
+
+  // What the app shows one identity: the share, its holdings with the dividend so far, the coins.
+  function view(who,now){
+    const mine=holds.all(who),s=mine.find(h=>h.asset===share.id)
+    return {now,share:{...share,cents:priceCents(now),qty:s?.qty||0,due:s?dividend(s.qty,s.at,now):0},
+      coins:coins.all().map(coinView),hold:Object.fromEntries(mine.filter(h=>h.asset!==share.id).map(h=>[h.asset,h.qty])),own:ownCoin.get(who)?.sym||''}
+  }
+  // Pay out the share's dividend so far and restart its clock (also before a trade changes the quantity).
+  function claim(who,now){
+    const h=hold.get(who,share.id)
+    if(!h?.qty)return {paid:0}
+    const due=dividend(h.qty,h.at,now)
+    if(due<=0){return {paid:0}}
+    const st=money.earn(who,due,now)
+    if(!st)return {error:'Dividend ootab · selle tunni teenimise piir on täis'}
+    put.run(who,share.id,h.qty,now)
+    return {paid:due,state:st}
+  }
+  function buyShare(who,n,now){
+    if(!whole(n))return {error:'Mitu aktsiat?'}
+    const have=qtyOf(who,share.id)
+    if(have+n>most)return {error:'Kuni '+most+' aktsiat inimese kohta'}
+    const cost=tradeCost(priceCents(now),n)
+    claim(who,now)
+    const st=money.adjust(who,-cost,now)
+    if(!st)return {error:'Raha ei jätku · vaja €'+cost}
+    put.run(who,share.id,have+n,now)
+    return {state:st,text:'Ostsid '+n+' '+share.id+' · €'+cost}
+  }
+  function sellShare(who,n,now){
+    if(!whole(n))return {error:'Mitu aktsiat?'}
+    const have=qtyOf(who,share.id)
+    if(n>have)return {error:'Sul on '+have+' aktsiat'}
+    const gain=tradeGain(priceCents(now),n)
+    claim(who,now)
+    put.run(who,share.id,have-n,now)
+    const st=money.adjust(who,gain,now)
+    return {state:st,text:'Müüsid '+n+' '+share.id+' · €'+gain}
+  }
+  function make(who,by,name,sym,now){
+    if(!validName(name)||!validSym(sym))return {error:'Nimi 3–20 tähte, sümbol 3–5 suurtähte'}
+    if(sym===share.id||getCoin.get(sym))return {error:'Sümbol '+sym+' on juba võetud'}
+    if(ownCoin.get(who))return {error:'Sul on juba oma münt · dumpi see enne uut'}
+    const st=money.adjust(who,-coin.make,now)
+    if(!st)return {error:'Mündi loomine maksab €'+coin.make}
+    tx(()=>{addCoin.run(sym,name.trim(),who,String(by||'Keegi').slice(0,24),coin.premine,now);put.run(who,sym,coin.premine,now)})
+    return {state:st,text:'🪙 '+sym+' on loodud · sul on '+coin.premine.toLocaleString('et-EE')+' münti'}
+  }
+  function buyCoin(who,sym,euros,now){
+    const c=getCoin.get(sym)
+    if(!c||c.dumped)return {error:'Seda münti enam ei ole'}
+    if(!whole(euros))return {error:'Mitme euro eest?'}
+    const n=coinsFor(c.supply,euros)
+    if(n<1)return {error:'Selle eest ei saa ühtegi münti'}
+    const cost=buyCost(c.supply,n)
+    const st=money.adjust(who,-cost,now)
+    if(!st)return {error:'Raha ei jätku'}
+    tx(()=>{const d=getCoin.get(sym);setCoin.run(d.supply+n,d.pool+cost,d.hype,d.hypeUntil,null,sym);put.run(who,sym,qtyOf(who,sym)+n,now)})
+    return {state:st,text:'Ostsid '+n.toLocaleString('et-EE')+' '+sym+' · €'+cost}
+  }
+  function sellCoin(who,sym,n,now){
+    const c=getCoin.get(sym),have=qtyOf(who,sym)
+    if(!c)return {error:'Seda münti enam ei ole'}
+    if(!whole(n)||n>have)return {error:'Sul on '+have+' '+sym}
+    let pay=0,dump=false
+    tx(()=>{
+      const d=getCoin.get(sym)
+      pay=sellPay(d.supply,n,d.pool)
+      dump=d.owner===who&&n>=coin.premine/2
+      setCoin.run(Math.max(0,d.supply-n),d.pool-pay,d.hype,dump?0:d.hypeUntil,dump?now:d.dumped,sym)
+      put.run(who,sym,have-n,now)
+    })
+    const st=pay>0?money.adjust(who,pay,now):money.state(who,now)
+    return {state:st,text:'Müüsid '+n.toLocaleString('et-EE')+' '+sym+' · €'+pay,dump:dump?{sym,name:c.name,by:c.by,pay}:null}
+  }
+  // A pump: Telegram adverts bought by the creator bring NPC crypto bros, who buy `share` times the spend
+  // in small lots over the next minutes (tick).
+  function pump(who,euros,now){
+    const sym=ownCoin.get(who)?.sym
+    if(!sym)return {error:'Sul pole oma münti'}
+    if(!Number.isSafeInteger(euros)||euros<coin.pump.min||euros>coin.pump.max)return {error:'Reklaam €'+coin.pump.min+'–'+coin.pump.max}
+    const c=getCoin.get(sym)
+    if(c.hypeUntil>now)return {error:'Reklaam juba jookseb'}
+    const st=money.adjust(who,-euros,now)
+    if(!st)return {error:'Raha ei jätku'}
+    setCoin.run(c.supply,c.pool,Math.round(euros*coin.pump.share),now+coin.pump.minutes*60000,null,sym)
+    return {state:st,text:'📣 Telegrami reklaam jookseb '+coin.pump.minutes+' min · krüptovennad tulevad'}
+  }
+  // Every half minute: the bros of each running pump buy a lot. Returns the coins whose price moved.
+  function tick(now){
+    const moved=[]
+    for(const c of coins.all()){
+      if(c.dumped||c.hypeUntil<=now||c.hype<=0)continue
+      const left=Math.max(1,Math.ceil((c.hypeUntil-now)/30000)),spend=Math.min(c.hype,Math.max(1,Math.round(c.hype/left*(.5+rand()))))
+      const n=coinsFor(c.supply,spend)
+      if(n<1)continue
+      const cost=buyCost(c.supply,n)
+      // The bros' coins are bought and kept: they count in the supply (the price rises) and their euros fill the pool.
+      setCoin.run(c.supply+n,c.pool+cost,Math.max(0,c.hype-cost),c.hypeUntil,null,c.sym)
+      moved.push(c.sym)
+    }
+    return moved
+  }
+  const coinList=()=>coins.all().map(coinView)
+  return {view,claim,buyShare,sellShare,make,buyCoin,sellCoin,pump,tick,coinList,close:()=>db.close()}
+}

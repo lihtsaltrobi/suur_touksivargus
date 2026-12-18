@@ -99,6 +99,7 @@ export function connect(player,event,onContact,notice){
     if(m.memorial){net.memorial=m.memorial;net.onMemorial?.(m.memorial)} // B882
     if(m.news)net.onNews?.(m.news) // B1520: a new story in Tõuksi Tõde (news.js)
     if(m.alert)net.onAlert?.(m.alert) // B1525: the city-wide emergency alert (alarm.js)
+    if(m.invest)net.onInvest?.(m.invest) // B1569: the Börs (bourse.js)
     if(m.tags)net.tags=m.tags
     if(m.sprayResult)notice(m.sprayResult)
     if(m.apartment)net.apartment=m.apartment
