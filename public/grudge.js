@@ -7,6 +7,8 @@ import {G,onFrame,p,town,w,testApi} from './game.js'
 
 const book=new Map()
 export const remember=(id,what)=>keep(book,id,what,G.elapsed)
+// B1185: whether walker id holds something against this player now (eyes.js looks away then).
+export const grudgeOf=id=>book.has(id)?recall(book,id,G.elapsed):null
 let next=0
 onFrame(474,()=>{
   if(!book.size||G.elapsed<next||w.game)return
