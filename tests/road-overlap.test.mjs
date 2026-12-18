@@ -12,7 +12,8 @@ function areas(roads,tile={}){
   for(let i=0;i<geo.index.count;i+=3){
     const [a,b,c]=[0,1,2].map(j=>geo.index.getX(i+j))
     const part=Math.abs((p.getX(b)-p.getX(a))*(p.getZ(c)-p.getZ(a))-(p.getZ(b)-p.getZ(a))*(p.getX(c)-p.getX(a)))/2
-    const key=slush.getX(a)===3?'paint':paving.getX(a)
+    // B1241: an asphalt carriageway's paving is its street code (asphalt-rules.js), below 0: asphalt like the rest.
+    const key=slush.getX(a)===3?'paint':Math.max(0,paving.getX(a))
     area[key]=(area[key]||0)+part
   }
   geo.dispose()

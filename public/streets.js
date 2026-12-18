@@ -9,6 +9,8 @@ import {pointAt} from './road-joins.js'
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebras,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {bridgeLift,liftAt,wet} from './water-rules.js'
+import {wear as wearOf,code as streetCode} from './asphalt-rules.js'
+import {labelsAt} from './areas.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -241,12 +243,13 @@ const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 export function pavement(t){
   const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[],runs=[],ranks=[]
   const layers=new Map()
-  function emit(tri,h,paint,ground,cover,touch,kind){
+  // B1241: a carriageway's corners carry its street's code (asphalt-rules.js) where other pieces have their pattern.
+  function emit(tri,h,paint,ground,cover,touch,kind,code=0){
     const base=points.length/3,order=rank(h,cover===marking?'paint':cover===bare?'bare':'surface') // B1610
     for(const [u,v] of tri){
       points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
       // B1446: a cover may also say how far along its strip each corner lies, for stones and drains along it.
-      slush.push(typeof cover==='function'?cover(u,v):cover);ranks.push(order);runs.push(cover?.along?cover.along(u,v):0);kinds.push(kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
+      slush.push(typeof cover==='function'?cover(u,v):cover);ranks.push(order);runs.push(cover?.along?cover.along(u,v):0);kinds.push(code||kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
     }
     for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
   }
@@ -266,11 +269,19 @@ export function pavement(t){
         for(const piece of parts)next.push(...subtract(piece,q))
         parts=next
       }
-      for(const tri of parts)emit(tri,p.h,p.paint,p.ground,p.cover,p.touch,p.kind)
+      for(const tri of parts)emit(tri,p.h,p.paint,p.ground,p.cover,p.touch,p.kind,p.code)
     }
   }
   // B1411: the pattern of what is laid now (road-surface.js), 0 for asphalt, pavements and markings.
   let crossings,paving=0,tarmac
+  // B1241: the code of the asphalt carriageway laid now (asphalt-rules.js): how worn it is.
+  let street=0
+  const worn=new Map()
+  const codeOf=(way,kerbs=0)=>{
+    if(pattern(way))return 0
+    if(!worn.has(way)){const m=way?.line?.[way.line.length>>1];worn.set(way,wearOf(way,m&&t.areas?.length?labelsAt(t.areas,m[0],m[1]):[]))}
+    return streetCode(worn.get(way),kerbs)
+  }
   const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
   const under=(x,z,self,margin)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]]))(x,z,self,margin)
   // B1539: the zebra crossings of the junctions round the tile (markings-rules.js), by way, each with its middle and
@@ -328,7 +339,7 @@ export function pavement(t){
           const key=step===humped?1e7+(col*289+row)*2+(side>0?1:0):(col*96+row)*4+(step===fine?2:0)+(side>0?1:0)
           let group=layers.get(key)
           if(!group)layers.set(key,group=[])
-          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,sign,left:x0,right:x1,top:z0,bottom:z1})
+          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,sign,left:x0,right:x1,top:z0,bottom:z1})
         }
       }
     }
@@ -417,9 +428,10 @@ export function pavement(t){
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=look(way),top=lift(way)
       const [path,film]=pathOf(way)
       paving=film===swept?0:pattern(way)
+      street=width>3?codeOf(way):0
       strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:path,ground,width>3?lane:film,touch)
       for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,top,made.color,ground,1,touch)}
-      paving=0
+      paving=street=0
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
       if(width<6||!made.paved)return
       if(!made.lined)edges&=~19
@@ -497,7 +509,7 @@ export function pavement(t){
     fork({patch,kerbs,centre,solid,a,b}){
       const ground=on(a?.way?.bridge?a.way:b?.way??null)
       const touch=patches(around(near(),null,...centre[0],8)),stem=a?.way??b?.way
-      paving=pattern(stem);area(patch,lift(stem),look(stem).color,ground,0,touch);paving=0
+      paving=pattern(stem);street=codeOf(stem);area(patch,lift(stem),look(stem).color,ground,0,touch);paving=street=0
       const mid=[patch.reduce((s,p)=>s+p[0],0)/4,patch.reduce((s,p)=>s+p[1],0)/4]
       const along=(line,fn)=>{for(let i=1;i<line.length;i++){
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
@@ -544,8 +556,9 @@ export function pavement(t){
       const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way),made=look(way)
       const [path,film]=pathOf(way)
       paving=film===swept?0:pattern(way)
+      street=width>3?codeOf(way):0
       for(const p of mitre(at,from,to,0,width/2))area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
-      paving=0
+      paving=street=0
       if(width>=6&&made.paved){
         for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
         const kerbside=(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-width/2)),wedge=mitre(at,from,to,width/2,width/2+.5)
