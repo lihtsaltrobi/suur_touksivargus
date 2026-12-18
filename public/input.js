@@ -133,6 +133,7 @@ export function touchState(objective){
   if(city&&!G.passenger&&!fists&&!copter.flying&&!roundsOf(stats,armed()))extras.push('R')
   if(fists&&foot&&!copter.flying)extras.push('Z')
   if(stats.snack&&!G.passenger&&!extras.includes('F'))extras.push('F')
+  if(city&&G.courtKeys)for(const k of G.courtKeys)if(!extras.includes(k))extras.push(k) // B1570: viis miinust at Varbola
   return {prompt:actionHint(true),mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
     exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(objective||'')?'KeyX':null,

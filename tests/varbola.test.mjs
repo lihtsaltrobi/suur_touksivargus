@@ -4,9 +4,11 @@ import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {floors} from '../public/clearings.js'
 import '../public/varbola-court-art.js'
-import {frame,world,local,pad,onPad,paint,lines,posts,reachOut,hoop,spotsUV,backboard,goal,bin,bench,lads,seatOf,talkSpot,cars,carOf,roadLine,rest,parked,astray,home,dayOf,dayMs,pay,tea,
-  fresh,revive,offer,sealed,handOver,won,stolen,sulking,grudgeMs,hostile,range,hitChance,rim,spots,startGame,spotOf,record,target,
-  botChance,botSpot,missErr,goesIn,launch,step,meter,sweet,powerErr,release} from '../public/varbola-court-rules.js'
+import {readFileSync} from 'node:fs'
+import {frame,world,local,pad,onPad,paint,lines,posts,reachOut,hoop,spotsUV,goal,bin,bench,lads,seatOf,talkSpot,cars,carOf,roadLine,rest,parked,astray,home,dayOf,dayMs,pay,tea,
+  fresh,revive,offer,sealed,handOver,won,stolen,sulking,grudgeMs,hostile,range,hitChance,rim,spots,startGame,shoot,ballSpot,andrusSpot,
+  andrusThrow,botChance,botSpot,players} from '../public/varbola-court-rules.js'
+import {judge,after,power,msPerMetre,aimAt,toHoop,offSpot,spotSlack,outAt} from '../public/plugins/horse/rules.js'
 import {vehicles} from '../public/motion.js'
 import {cars as makes,iceTea} from '../public/parody-names.js'
 import {hulls} from '../public/thing-rules.js'
@@ -49,7 +51,6 @@ test('B1499: the court is the paved rectangle of the aerial photo, painted, hoop
   // Hoops: posts on the pavement behind the middle of each baseline, the rims 1.575 m in, the board in front of the post.
   for(const u of posts)assert.ok(onPad({u,v:0})&&!onPad({u,v:0},.5)&&Math.abs(u)>lines.end)
   assert.ok(Math.abs(hoop.u-(-lines.end+1.575))<1e-9&&hoop.v===0&&reachOut>1.5)
-  const b=local(backboard.x,backboard.z);assert.ok(b.u>posts[0]&&b.u<hoop.u&&Math.abs(b.v)<1e-9)
   // Lines: all on the pavement; the three-point arc 6.75 m round the rim, its straight parts 0.9 m in from the sides.
   const ps=paint().flat();assert.ok(ps.length>100&&ps.every(([u,v])=>onPad({u,v},.25)))
   const arc=ps.filter(([u,v])=>Math.abs(Math.hypot(u-hoop.u,v)-6.75)<1e-6&&u>hoop.u+2);assert.ok(arc.length>10)
@@ -122,31 +123,61 @@ test('B1486: the Puhvet 24h sells the lemon iced tea under a made-up brand, as a
   assert.ok(r.ok&&r.food===tea.key&&stats.money<10)
   const f=foodOf(tea.key);assert.ok(f.drink&&looks[f.look])
 })
-test('B1486: viis miinust: turns from the same spot, the first to five wins',()=>{
-  let g=startGame()
-  assert.equal(record(g,'bot',true),g) // not his turn
-  g=record(g,'player',true);assert.equal(g.turn,'bot');assert.equal(g.round,0)
-  g=record(g,'bot',false);assert.equal(g.turn,'player');assert.equal(g.round,1);assert.notEqual(spotOf(g),spots[0])
-  for(let i=0;i<3;i++){g=record(g,'player',true);g=record(g,'bot',true)}
-  assert.deepEqual(g.score,{player:4,bot:3})
-  g=record(g,'player',true);assert.equal(g.done,'player');assert.equal(g.score.player,target)
-  assert.equal(record(g,'bot',true),g)
-  assert.ok(botChance(2.5)>botChance(6.5)&&botChance(4)>.4&&botChance(4)<.65)
-})
-test('B1486: the ball drops in on a true throw from every spot and misses well off, rim and board in the way',()=>{
-  for(const s of spots){
-    const hand=release(s.x,s.z)
-    assert.ok(goesIn(hand),'true from '+s.x+','+s.z)
-    for(const r of [0,.49,.5,.74,.75,.99])for(const k of [0,1])assert.ok(!goesIn(hand,missErr(r,k)),'miss '+r+','+k)
-    const side=botSpot(s,s),b=release(side.x,side.z)
-    assert.ok(Math.hypot(side.x-s.x,side.z-s.z)>1);assert.ok(goesIn(b))
-    for(const r of [0,.6,.9])for(const k of [0,1])assert.ok(!goesIn(b,missErr(r,k)))
+// B1570: the Varbola game plays on the rules of the Vana-Kalamaja court (plugins/horse/rules.js).
+const at=(q,da=0)=>({x:q.x,z:q.z,a:aimAt(q,rim)+da})
+const held=(g,who)=>({...g,owner:who})
+test('B1570: viis miinust with Andrus is scored by the horse rules: the throw, the gold spot and the minuses',()=>{
+  const src=readFileSync(new URL('../public/varbola-court.js',import.meta.url),'utf8')
+  assert.match(src,/from '\.\/plugins\/horse\/rules\.js'/)
+  assert.doesNotMatch(src,/meter|sweet|powerErr|launch\(|step\(/) // the old swing meter and ball physics are gone
+  for(const q of spots){
+    const d=toHoop(q,rim)
+    // The same throw as on the Vana-Kalamaja court: power within 1.45 m of the distance, facing the hoop.
+    for(const [pw,da,hit] of [[d,0,true],[d+1.3,0,true],[d-2,0,false],[d+2,0,false],[d,.4,false]]){
+      const g=shoot(held(startGame(),'player'),'player',at(q,da),pw)
+      assert.equal(g.attempt.hit,hit,q.x+' '+pw+' '+da);assert.equal(g.attempt.hit,judge(at(q,da),pw,rim).hit)
+    }
+    assert.ok(shoot(held(startGame(),'player'),'player',at(q),power(d*msPerMetre)).attempt.hit) // F held d·85 ms
   }
-  assert.equal(botSpot(spots[0],{x:0,z:0}),spots[0])
-  // Thrown long it hits the board and comes back; a ball never sinks under the ground.
-  const b=launch(release(spots[3].x,spots[3].z),rim,{power:.12})
-  let back=false;for(let t=0;t<5;t+=1/240){const vx=b.vx;step(b,1/240);if(Math.sign(vx)!==Math.sign(b.vx))back=true;assert.ok(b.y>=.11)}
-  assert.ok(back&&!b.made)
-  // The meter peaks on time and a throw on the mark is true.
-  assert.equal(meter(0),0);assert.ok(Math.abs(meter(1.1)-1)<1e-9);assert.equal(powerErr(sweet),0)
+  let g=startGame()
+  assert.equal(shoot(g,'player',at(spots[0]),5),g) // the ball must be in the hand first
+  assert.equal(shoot(held(g,'andrus'),'andrus',at(spots[0]),5).turn,'player') // not his turn: unchanged
+  // A plain miss costs nothing; a basket makes Andrus match it from the gold spot, where the ball then waits.
+  g=shoot(held(g,'player'),'player',at(spots[1]),toHoop(spots[1],rim)+3)
+  assert.deepEqual(g.scores,{});assert.equal(g.turn,'andrus');assert.equal(g.challenge,false);assert.equal(g.owner,null)
+  g=shoot(held(g,'andrus'),'andrus',at(spots[2]),0);assert.equal(g.round,1);assert.deepEqual(ballSpot(g),spots[1])
+  g=shoot(held(g,'player'),'player',at(spots[3]),toHoop(spots[3],rim))
+  assert.equal(g.challenge,true);assert.deepEqual(andrusSpot(g,{x:0,z:0}),{x:spots[3].x,z:spots[3].z})
+  const side=andrusSpot(g,spots[3]);assert.ok(!offSpot(side,g.attempt)&&Math.hypot(side.x-spots[3].x,side.z-spots[3].z)>.9)
+  g=shoot(held(g,'andrus'),'andrus',at(spots[3]),1);assert.deepEqual(g.scores,{andrus:1});assert.equal(g.challenge,false)
+  // Same bookkeeping as the room's after(): the next shooter, the minus, the gold spot.
+  const r=after({scores:{andrus:1},challenge:true},players,'player',false)
+  assert.deepEqual(r,{scores:{andrus:1,player:1},out:false,challenge:false,next:'andrus'})
+  assert.ok(!offSpot({x:1,z:spotSlack-.01},{x:1,z:0})&&offSpot({x:1,z:spotSlack+.01},{x:1,z:0}))
+})
+test('B1570: five minuses end the game; the winner reaches the mission as before',()=>{
+  // Player makes every basket, Andrus misses every match: after five he is out and the player has won.
+  const play=(mine,his)=>{
+    let g=startGame()
+    for(let i=0;i<40&&!g.done;i++){
+      const who=g.turn,q=who==='player'?spots[1]:andrusSpot(g,{x:0,z:0}),made=who==='player'?mine:his
+      const t=andrusThrow(q,made,.3);g=shoot(held(g,who),who,t,t.pw)
+    }
+    return g
+  }
+  let g=play(true,false);assert.equal(g.done,'player');assert.equal(g.scores.andrus,outAt);assert.ok(!g.scores.player)
+  {const h=held(g,g.turn);assert.equal(shoot(h,g.turn,at(spots[0]),5),h)} // over
+  const s=fresh(),stats={money:0},d=3,now=1e12
+  assert.equal(won(s,stats,d,now),pay.hoops);assert.equal(offer(s,'andrus',d,now),'done')
+  // Lost: no pay, Andrus still offers a rematch today.
+  g=play(false,true);assert.equal(g.done,'andrus');assert.equal(g.scores.player,outAt)
+  const s2=fresh();assert.equal(offer(s2,'andrus',d,now),'open')
+})
+test('B1570: Andrus makes about half, a made throw goes in and a missed one clearly misses',()=>{
+  for(const q of spots)for(const r of [0,.3,.49,.5,.8,.99]){
+    const y=andrusThrow(q,true,r),n=andrusThrow(q,false,r)
+    assert.ok(judge(y,y.pw,rim).hit);assert.ok(!judge(n,n.pw,rim).hit,q.x+' '+r)
+  }
+  assert.ok(botChance(2.5)>botChance(6.5)&&botChance(4)>.4&&botChance(4)<.65)
+  for(const s of spots){const b=botSpot(s,s);assert.ok(onPad(local(b.x,b.z),.3))}
 })

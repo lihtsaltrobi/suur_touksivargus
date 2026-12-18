@@ -1,6 +1,7 @@
 import {T,box,cyl,group,batch,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
+import {reach,power,toHoop,judge,after,offSpot,arc,flightMs,prize} from './rules.js'
 // The basketball court at Vana-Kalamaja 9 in Kalamaja, OSM way 26904027 (leisure=pitch,
 // sport=basketball, two hoops; © OpenStreetMap contributors, ODbL 1.0, retrieved 2026-12-16).
 // It is 30 × 18.5 m. The room uses the court's own frame: the west hoop's rim at (0,-6), its
@@ -12,6 +13,7 @@ export const manifest={name:'Viis miinust',at:along(door.x,door.z),icon:'●',co
 let w,ball,charging,shot,seen,spot,ground
 // The loose ball waits on the court just inside the side gap, within reach of a player who walks in.
 const rest=[-7.8,.37,7.4]
+const hoop={x:0,z:-6} // the west rim, where every throw goes
 function ring(g,r,y,z,c,arc=Math.PI*2,turn=0){
   const ring=new T.Mesh(new T.TorusGeometry(r,.05,8,56,arc).rotateZ(turn),new T.MeshStandardMaterial({color:c}))
   ring.userData.own=true;ring.rotation.x=Math.PI/2;ring.position.set(0,y,z);g.add(ring)
@@ -106,7 +108,7 @@ export function enter(world){
 }
 function turn(){return w.members.includes(w.state.turn)?w.state.turn:w.members[0]}
 function take(){
-  if(w.distance(ball.position)>2.7)return w.toast('Move closer to the ball')
+  if(w.distance(ball.position)>reach)return w.toast('Move closer to the ball')
   w.change({owner:w.net.id,turn:w.net.id})
 }
 export function key(k){
@@ -114,17 +116,13 @@ export function key(k){
 }
 export function release(k){
   if(k!=='KeyF'||!charging||turn()!==w.net.id)return
-  const {x,z,a}=w.p,d=Math.hypot(x,z+6)
-  const power=Math.min(18,(w.now()-charging)/85),aim=Math.atan2(x,z+6)
-  if(w.state.challenge&&w.distance(w.state.attempt)>1.25){charging=null;return w.toast("Return to the gold spot")}
-  const hit=Math.abs(power-d)<1.45&&Math.cos(a-aim)>.96
+  const pw=power(w.now()-charging)
+  if(w.state.challenge&&offSpot(w.p,w.state.attempt)){charging=null;return w.toast("Return to the gold spot")}
+  const {x,z}=w.p,{hit,X,Z}=judge(w.p,pw,hoop)
   charging=null
-  const players=w.members,next=players[(players.indexOf(w.net.id)+1)%players.length]
-  const scores={...w.state.scores},challenge=w.state.challenge
-  if(!hit&&(challenge||players.length===1))scores[w.net.id]=(scores[w.net.id]||0)+1
-  const out=scores[w.net.id]>=5
-  const attempt={t:w.now(),x,z,X:hit?0:x-Math.sin(a)*power,Z:hit?-6:z-Math.cos(a)*power,hit,out,by:w.net.id}
-  w.change({owner:null,turn:next,scores:out?{}:scores,challenge:hit&&!out,attempt},()=>{if(hit)w.stats.money+=5})
+  const {scores,out,challenge,next}=after(w.state,w.members,w.net.id,hit)
+  const attempt={t:w.now(),x,z,X,Z,hit,out,by:w.net.id}
+  w.change({owner:null,turn:next,scores:out?{}:scores,challenge,attempt},()=>{if(hit)w.stats.money+=prize})
 }
 export function tick(){
   const s=w.state,t=turn(),mine=t===w.net.id,held=s.owner===t
@@ -134,20 +132,20 @@ export function tick(){
     seen=s.attempt.t;shot=s.attempt
     w.toast(w.name(shot.by)+(shot.out?' · Five misses! New game':shot.hit?' · Basket!':' · Miss'))
   }
-  const f=shot?(w.now()-shot.t)/1100:2
+  const f=shot?(w.now()-shot.t)/flightMs:2
   if(f<1){
-    const u=Math.max(0,f)
+    const u=Math.max(0,f),q=arc(shot,u)
     ball.rotation.x=u*Math.PI*4
-    ball.position.set(shot.x+(shot.X-shot.x)*u,1.6+1.45*u+11*u*(1-u),shot.z+(shot.Z-shot.z)*u)
+    ball.position.set(q.x,q.y,q.z)
   }else if(held){
     const owner=mine?w.p:w.others.find(p=>p.id===t)
     if(owner)ball.position.set(owner.x+.52,owner.y+1.22,owner.z)
   }else{
     ball.position.set(...rest)
-    if(mine&&w.distance(ball.position)<2.7)w.prompt('E','Pick up ball',take)
+    if(mine&&w.distance(ball.position)<reach)w.prompt('E','Pick up ball',take)
   }
-  const d=Math.hypot(w.p.x,w.p.z+6)
-  const goal=charging?'Power '+Math.min(18,(w.now()-charging)/85).toFixed(1)+' / '+d.toFixed(1)+' m':held?'Aim at hoop · Hold F for distance':'Collect the ball'
+  const d=toHoop(w.p,hoop)
+  const goal=charging?'Power '+power(w.now()-charging).toFixed(1)+' / '+d.toFixed(1)+' m':held?'Aim at hoop · Hold F for distance':'Collect the ball'
   return (mine?goal:w.name(t)+' shooting')+' · '+(s.challenge?'Match from gold spot · ':'')+w.members.map(id=>w.name(id)+' −'+(s.scores?.[id]||0)).join('  ')+' · X leave'
 }
 export function exit(){w.outside.position.set(0,0,0);w.outside.rotation.y=0;w=ball=spot=null;charging=null}

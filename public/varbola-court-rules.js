@@ -3,6 +3,8 @@
 // two cars on the verge of the school road, which they defend with pistols. Pure rules, so node tests can import them;
 // varbola-court-art.js builds the court and varbola-court.js plays it.
 
+import {judge,after,aimAt,toHoop,spotSlack} from './plugins/horse/rules.js'
+
 // B1499: the court's own frame, measured on the Maa-amet orthophoto (0.1 m a pixel): the pale paved rectangle is
 // 28.2 × 14.8 m, its long side 10.2° south of east. u runs along it from the west hoop to the east one, v across it,
 // +v to the south, where the bench and the goal stand on the grass.
@@ -119,88 +121,41 @@ export const fireEvery=[.9,1.5]
 export const hitChance=(d,riding)=>Math.max(.08,Math.min(.55,.62-d*.006))*(riding?.6:1)
 export const shotDamage=7
 
-// ---- "Viis miinust": a 1-on-1 shooting game at the west hoop. Each round both shoot from the same spot, the
-// player first; the first to five baskets wins. Spots are [du,dv] from the rim, on the painted court: close in,
-// the free-throw line and its two ends, a wing, the top of the three-point arc, a wing three and a corner three.
+// ---- B1570: "viis miinust" with Andrus on the rules of the Vana-Kalamaja court (plugins/horse/rules.js): the same keys
+// (E takes the ball, F held gathers power, let go throws), the same throw and the same minuses, at the west hoop. A basket
+// makes the other match it from the gold spot; a missed match is a minus; five minuses lose. Andrus's spots are [du,dv]
+// from the rim, on the painted court: close in, the free-throw line and its two ends, a wing, the top of the arc, a wing
+// three and a corner three.
 export const hoop={u:posts[0]+reachOut,v:0}
 export const rim=(()=>{const q=world(hoop.u,hoop.v);return {x:q.x,y:rimHeight,z:q.z}})()
 const ring=[[2.4,0],[ft-rimIn,0],[ft-rimIn,-key],[ft-rimIn,key],[2.6,4],[r3+.45,0],[5.1,-5.1],[1,s3+.45]]
 export const spotsUV=ring.map(([du,dv])=>({u:hoop.u+du,v:hoop.v+dv}))
 export const spots=spotsUV.map(q=>world(q.u,q.v))
-export const target=5
-export const startGame=()=>({turn:'player',round:0,score:{player:0,bot:0},done:null})
-export const spotOf=g=>spots[g.round%spots.length]
-// Where Andrus throws from: the spot, or a step beside it while the player still stands there.
+export const players=['player','andrus']
+// owner: who holds the ball; attempt: the last throw {x,z,X,Z,hit,by}; done: the winner once the other has five minuses.
+export const startGame=()=>({scores:{},turn:'player',owner:null,challenge:false,attempt:null,round:0,done:null})
+// Where the loose ball waits for the player: on the gold spot when matching, else on the free-throw line.
+export const ballSpot=g=>g.challenge?g.attempt:spots[1]
+// One throw by `who` from x,z with heading a and power pw, scored by the horse rules.
+export function shoot(g,who,{x,z,a},pw){
+  if(g.done||g.turn!==who||g.owner!==who)return g
+  const {hit,X,Z}=judge({x,z,a},pw,rim),{scores,out,challenge,next}=after(g,players,who,hit)
+  return {...g,scores,challenge,turn:next,owner:null,attempt:{x,z,X,Z,hit,out,by:who},
+    round:g.round+(who==='andrus'&&!g.challenge?1:0),done:out?players.find(q=>q!==who):null}
+}
+// Where Andrus throws from: his next spot, or the gold spot when he must match (a step aside while the player stands
+// on it, still within the spot's reach).
+export const andrusSpot=(g,player)=>g.challenge?botSpot(g.attempt,player):spots[g.round%spots.length]
 export function botSpot(s,player){
-  if(Math.hypot(player.x-s.x,player.z-s.z)>1.2)return s
-  const dx=rim.x-s.x,dz=rim.z-s.z,d=Math.hypot(dx,dz),at=k=>({x:s.x+dz/d*1.3*k,z:s.z-dx/d*1.3*k})
+  if(Math.hypot(player.x-s.x,player.z-s.z)>1.2)return {x:s.x,z:s.z}
+  const dx=rim.x-s.x,dz=rim.z-s.z,d=Math.hypot(dx,dz),m=spotSlack*.85,at=k=>({x:s.x+dz/d*m*k,z:s.z-dx/d*m*k})
   const k=(player.x-s.x)*dz-(player.z-s.z)*dx>0?-1:1
   return onPad(local(at(k).x,at(k).z),.3)?at(k):at(-k) // stay on the court
 }
-export function record(g,who,made){
-  if(g.done||g.turn!==who)return g
-  const score={...g.score,[who]:g.score[who]+(made?1:0)}
-  if(score[who]>=target)return {...g,score,done:who}
-  return who==='player'?{...g,score,turn:'bot'}:{...g,score,turn:'player',round:g.round+1}
-}
 // Andrus makes about half: better close in, worse far out.
 export const botChance=d=>Math.max(.3,Math.min(.68,.82-d*.075))
-// His miss (r, k random in 0…1): short of the ring, or pulled to one side. Long ones would bank in off the board.
-export const missErr=(r,k)=>r<.5?{power:-(.06+k*.03)}:{aim:(r<.75?-1:1)*(.08+k*.04)}
-
-// ---- The ball. Positions are world metres; the rim lies level at rim.y, the board stands behind it towards the post.
-export const gravity=9.81
-// Steeper from close in, so the ball still comes down into the ring.
-const launchAngle=d=>(55+Math.max(0,4.5-d)*5)*Math.PI/180
-// The throw from a hand at `from` that drops through the middle of the rim; err.power scales the speed, err.aim
-// turns the throw sideways (radians).
-export function launch(from,to=rim,err={}){
-  const dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz),h=to.y-from.y
-  const th=launchAngle(d),c=Math.cos(th),v=Math.sqrt(gravity*d*d/(2*c*c*(d*Math.tan(th)-h)))*(1+(err.power||0))
-  const yaw=Math.atan2(dx,dz)+(err.aim||0),flat=v*c
-  return {x:from.x,y:from.y,z:from.z,vx:Math.sin(yaw)*flat,vy:v*Math.sin(th),vz:Math.cos(yaw)*flat}
+// His throw from `at` (r random in 0…1): facing the hoop with the true power, or a clear miss, short or long.
+export function andrusThrow(at,made,r=0){
+  const d=toHoop(at,rim)
+  return {x:at.x,z:at.z,a:aimAt(at,rim),pw:made?d:Math.max(.5,d+(r<.5?-1:1)*(1.8+r))}
 }
-// The board: a plane behind the rim, facing the court (n points from the post to the rim).
-const N=[U[0],U[1]],board=(()=>{const q=world(posts[0]+reachOut-rimR-.16,0);return {x:q.x,z:q.z,w:1.2,y0:2.85,y1:3.8}})()
-export const backboard=board
-// One step of dt seconds: gravity, the rim (a thin ring), the board and the ground. b.made turns true as the
-// ball's middle drops through the ring, b.landed once it has touched the ground, b.rest once it has stopped bouncing.
-export function step(b,dt,ground=0){
-  const was=b.y
-  b.vy-=gravity*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt
-  // The rim: the nearest point of the ring, then bounce off it.
-  const rx=b.x-rim.x,rz=b.z-rim.z,h=Math.hypot(rx,rz)||1e-6
-  const qx=rim.x+rx/h*rimR,qz=rim.z+rz/h*rimR,ex=b.x-qx,ey=b.y-rim.y,ez=b.z-qz,e=Math.hypot(ex,ey,ez),reach=ballR+.012
-  if(e<reach){
-    const nx=ex/e,ny=ey/e,nz=ez/e,vn=b.vx*nx+b.vy*ny+b.vz*nz
-    b.x=qx+nx*reach;b.y=rim.y+ny*reach;b.z=qz+nz*reach
-    if(vn<0){b.vx-=1.6*vn*nx;b.vy-=1.6*vn*ny;b.vz-=1.6*vn*nz;b.touched=(b.touched||0)+1}
-  }
-  // The board: within its face, the ball's front may not pass behind it.
-  const bx=b.x-board.x,bz=b.z-board.z,front=bx*N[0]+bz*N[1],side=-bx*N[1]+bz*N[0]
-  if(front<ballR&&front>-.3&&Math.abs(side)<board.w/2&&b.y>board.y0&&b.y<board.y1){
-    const vn=b.vx*N[0]+b.vz*N[1]
-    b.x+=(ballR-front)*N[0];b.z+=(ballR-front)*N[1]
-    if(vn<0){b.vx-=1.65*vn*N[0];b.vz-=1.65*vn*N[1];b.touched=(b.touched||0)+1}
-  }
-  if(!b.made&&was>=rim.y&&b.y<rim.y&&b.vy<0&&Math.hypot(b.x-rim.x,b.z-rim.z)<rimR)b.made=true
-  if(b.y<ground+ballR){
-    b.y=ground+ballR;b.landed=true
-    if(b.vy<0)b.vy*=-.62
-    b.vx*=.8;b.vz*=.8
-    if(Math.abs(b.vy)<.4&&Math.hypot(b.vx,b.vz)<.3)b.rest=true
-  }
-  return b
-}
-// The whole flight, for the tests and the bot: true when it goes in within `seconds`.
-export function goesIn(from,err={},seconds=4,ground=0,dt=1/240){
-  const b=launch(from,rim,err)
-  for(let t=0;t<seconds&&!b.rest;t+=dt){step(b,dt,ground);if(b.made)return true}
-  return false
-}
-// The swing meter: E starts it, it fills over `fill` seconds and drains again; E at `sweet` throws true.
-export const fill=1.1,sweet=.8
-export const meter=t=>{const k=(t/fill)%2;return k<1?k:2-k}
-export const powerErr=m=>(m-sweet)*.1
-// The hand: a step in front of the chest, at shooting height.
-export const release=(x,z,y=0)=>{const dx=rim.x-x,dz=rim.z-z,d=Math.hypot(dx,dz)||1;return {x:x+dx/d*.35,y:y+2.15,z:z+dz/d*.35}}

@@ -1,5 +1,5 @@
 // B1486: Kaarel and Andrus on the bench by the Varbola school court. E by them opens the talk: Andrus plays "viis miinust"
-// (take turns from the same spot, first to five baskets) and Kaarel wants a new lemon iced tea from the Puhvet 24h at
+// (B1570: on the rules and keys of the Vana-Kalamaja court, plugins/horse/rules.js) and Kaarel wants a new lemon iced tea from the Puhvet 24h at
 // Vaimõisa. Each pays once a city day; the map pin and the objective line show the way. B1487: their cars stand on the
 // verge of the school road; whoever takes one is shot at with pistols until 120 m away or both cars are back (30 s
 // after being left), and the lads will not talk for a few minutes. Local like the other street people; rules in
@@ -14,12 +14,13 @@ import {foodOf} from './foods.js'
 import {bitesIn} from './bite-rules.js'
 import {front as puhvet} from './puhvet-rules.js'
 import {lads,seatOf,talkSpot,reach,frame,world,cars,carOf,rest,parked,astray,home,dayOf,pay,tea,fresh,revive,sulking,offer,sealed,
-  handOver,won,stolen,hostile,range,fireEvery,hitChance,shotDamage,rim,spots,startGame,spotOf,record,botChance,target,launch,step,
-  meter,fill,sweet,powerErr,release,bench,botSpot,missErr} from './varbola-court-rules.js'
+  handOver,won,stolen,hostile,range,fireEvery,hitChance,shotDamage,rim,spots,startGame,shoot,ballSpot,andrusSpot,andrusThrow,botChance,
+  bench} from './varbola-court-rules.js'
+import {reach as ballReach,power,toHoop,offSpot,arc,flightMs,prize,outAt} from './plugins/horse/rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import * as named from './name-store.js'
-import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,stats,outside,distance,floor,down,deed} from './game.js'
+import {G,onPrompt,onFrame,onSetup,onKey,testApi,ask,p,w,net,ui,stats,outside,distance,floor,down,deed} from './game.js'
 import {releaseMouse} from './input.js'
 
 const store='varbola'
@@ -79,7 +80,7 @@ function talk(){
   const a=offer(state,'andrus',d,now),k=offer(state,'kaarel',d,now),hand=sealed(stats.snack,full())
   const lines=[],answers=[]
   if(a==='open'){
-    lines.push('Andrus: „Viskame viis miinust? Kordamööda samast kohast, kes enne viis korvi saab. Võidad, saad €'+pay.hoops+'.“')
+    lines.push('Andrus: „Viskame viis miinust? Kui keegi korvi viskab, peab teine samast kohast järele tegema, mööda on miinus. Viis miinust ja oled väljas. Võidad, saad €'+pay.hoops+'.“')
     answers.push(['Andrus · viis miinust',startGame_])
   }else lines.push('Andrus: „Täna said mu juba kätte. Homme revanš.“')
   if(k==='errand'&&hand){lines.push('Kaarel: „Oo, see on see jäätee!“');answers.push(['Anna Kaarlile jäätee',give])}
@@ -99,76 +100,101 @@ function give(){
   toast('Kaarel lööb pudeli lahti · +€'+sum)
 }
 
-// ---- Viis miinust. phase: walk (to the spot), aim (the meter runs), ball (in the air), andrus (walks and throws).
-let game=null,ball=null,ring=null
+// ---- B1570: viis miinust on the rules and keys of the Vana-Kalamaja court (plugins/horse/rules.js): E takes the ball,
+// F held gathers power, letting go throws; a basket makes the other match it from the gold spot, a missed match is a
+// minus, five minuses lose. In his turn Andrus walks to his spot (or the gold one) and throws.
+let game=null,ball=null,ring=null,charging=null
 function ballModel(){
   const g=group(outside);orb(g,0xd8621f,0,0,0,.24,.24,.24)
   box(g,0x1a1a1a,0,0,0,.245,.012,.012);box(g,0x1a1a1a,0,0,0,.012,.245,.012);box(g,0x1a1a1a,0,0,0,.012,.012,.245)
   return g
 }
-const ground=()=>floor(rim.x,rim.z)
+function spotRing(){const g=group(outside);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;box(g,0xffce36,Math.cos(a)*.7,.05,Math.sin(a)*.7,.28,.04,.1).rotation.y=-a}return g}
+const minus=s=>'sina −'+(s.scores.player||0)+' : −'+(s.scores.andrus||0)+' Andrus'
+const flying=()=>!!game?.shot&&!game.shot.landed
 function startGame_(){
   load()
   if(offer(state,'andrus',day(),Date.now())!=='open')return
-  game={s:startGame(),phase:'walk',t:0,b:null,said:''}
+  game={s:startGame(),t:0,shot:null};charging=null
   ball??=ballModel();ring??=spotRing()
   const q=people.andrus;if(q){q.mode='play';q.to=waitSpot;q.face=rim}
-  toast('Viis miinust · sina viskad esimesena · mine rõngasse')
+  toast('Viis miinust · sina alustad · E võtab palli, hoia F ja lase lahti · '+outAt+' miinust kaotab')
 }
-function spotRing(){const g=group(outside);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;box(g,0xffce36,Math.cos(a)*.7,.05,Math.sin(a)*.7,.28,.04,.1).rotation.y=-a}return g}
 function stop(text){
   if(text)toast(text)
-  game=null;if(ball)ball.visible=false;if(ring)ring.visible=false
+  game=null;charging=null;G.courtKeys=null;if(ball)ball.visible=false;if(ring)ring.visible=false
   const q=people.andrus;if(q){q.mode='sit';q.to=null}
 }
-function throwFrom(x,z,err){game.b=launch(release(x,z,0),rim,err);game.phase='ball';game.t=0;sound.blip()}
-function shoot(m){
-  if(!game||game.phase!=='aim')return
-  game.m=m;throwFrom(p.x,p.z,{power:powerErr(m)})
+function take(){
+  if(!game||game.s.turn!=='player'||game.s.owner||flying())return
+  const b=ballSpot(game.s)
+  if(Math.hypot(p.x-b.x,p.z-b.z)>ballReach)return toast('Mine pallile lähemale')
+  game.s={...game.s,owner:'player'}
 }
-function settle(){
-  const who=game.s.turn,made=!!game.b.made
-  game.s=record(game.s,who,made)
-  const {player,bot}=game.s.score,score=player+':'+bot
-  toast((who==='player'?made?'Korv!':'Mööda':made?'Andrus tabas':'Andrus viskas mööda')+' · '+score)
+function throwBy(who,from,pw){
+  const s=shoot(game.s,who,from,pw)
+  if(s===game.s)return
+  game.s=s;game.shot={...s.attempt,t:performance.now()};game.t=0
+  sound.blip()
+  if(who==='player'&&s.attempt.hit)stats.money+=prize
+  toast((who==='player'?'Sina':'Andrus')+(s.attempt.out?' · viis miinust!':s.attempt.hit?' · korv!':' · mööda')+' · '+minus(s))
+}
+const holding=()=>!!game&&game.s.turn==='player'&&game.s.owner==='player'&&!flying()&&!p.ride&&!ui.modal
+function letGo(){
+  if(!charging||!game)return
+  const pw=power(performance.now()-charging);charging=null
+  if(!holding())return
+  if(game.s.challenge&&offSpot(p,game.s.attempt))return toast('Mine tagasi kuldsesse ringi')
+  throwBy('player',{x:p.x,z:p.z,a:p.a},pw)
+}
+// The hand: beside the shooter, a little ahead.
+const hand=(x,z,a)=>({x:x+Math.cos(a)*.45-Math.sin(a)*.2,z:z-Math.sin(a)*.45-Math.cos(a)*.2})
+function end(){
   if(game.s.done==='player'){
     load();const sum=won(state,stats,day(),Date.now())
     if(sum){save();sound.ping();deed('job')}
-    return stop('Võitsid Andrust '+score+'! „Hea küll, said mu kätte.“ +€'+sum)
+    return stop('Võitsid Andrust · tal on viis miinust! „Hea küll, said mu kätte.“'+(sum?' +€'+sum:''))
   }
-  if(game.s.done==='bot')return stop('Andrus võitis '+bot+':'+player+'. „Tule revanši!“')
-  game.b=null;game.t=0;game.phase=game.s.turn==='player'?'walk':'andrus'
-  const q=people.andrus
-  if(q)q.to=game.phase==='andrus'?{...botSpot(spotOf(game.s),p)}:waitSpot
+  stop('Andrus võitis · sul on viis miinust. „Tule revanši!“')
 }
 function play(dt){
+  G.courtKeys=game?['E','F']:null
   if(!game)return
   if(p.room!=='city'||w.game||p.ride||down()||distance(rim)>40)return stop('Viis miinust jäi pooleli')
   game.t+=dt
-  const base=ground(),spot=spotOf(game.s),q=people.andrus
-  ring.visible=game.phase==='walk'||game.phase==='aim';ring.position.set(spot.x,floor(spot.x,spot.z),spot.z)
+  const s=game.s,q=people.andrus,base=floor(rim.x,rim.z)
+  ring.visible=!!s.challenge
+  if(s.challenge)ring.position.set(s.attempt.x,floor(s.attempt.x,s.attempt.z),s.attempt.z)
   ball.visible=true
-  if(game.phase==='walk'||game.phase==='aim'){
-    const h=release(p.x,p.z,0);ball.position.set(h.x,p.y+h.y-.55,h.z)
-    if(game.phase==='aim'&&game.t>fill*2)shoot(0) // held too long: it falls short
-  }else if(game.phase==='andrus'){
-    const at=q?.at||spot,h=release(at.x,at.z,0);ball.position.set(h.x,base+h.y-.55,h.z)
-    if(q&&Math.hypot(q.at.x-q.to.x,q.at.z-q.to.z)<.2&&game.t>1.8){
-      // He makes about half: a sure throw or a clear miss, and the ball's own flight shows it.
-      const d=Math.hypot(at.x-rim.x,at.z-rim.z),made=Math.random()<botChance(d)
-      throwFrom(at.x,at.z,made?{}:missErr(Math.random(),Math.random()))
-    }else if(!q&&game.t>1.8)throwFrom(spot.x,spot.z,{})
-  }else if(game.phase==='ball'){
-    // Small fixed steps, so a slow frame does not let the ball slip through the ring.
-    const b=game.b,n=Math.min(60,Math.ceil(dt*240))
-    for(let i=0;i<n;i++)step(b,dt/n,floor(b.x,b.z)-base)
-    ball.position.set(b.x,base+b.y,b.z);ball.rotation.x+=dt*8
-    if(b.made&&!game.swish){game.swish=true;sound.clang()}
-    b.down??=b.landed?game.t:null
-    if(b.rest||game.t>3.5||b.made&&game.t>1.6||b.down!=null&&game.t-b.down>.8){game.swish=false;settle()}
+  if(game.shot&&!game.shot.landed){
+    const u=(performance.now()-game.shot.t)/flightMs
+    if(u<1){const b=arc(game.shot,Math.max(0,u));ball.position.set(b.x,base+b.y,b.z);ball.rotation.x+=dt*8;return}
+    game.shot.landed=true;game.t=0
+    if(game.shot.hit)sound.clang()
+    if(s.done)return end()
+    if(q)q.to=s.turn==='andrus'?andrusSpot(s,p):waitSpot
+  }
+  if(s.turn==='player'){
+    if(s.owner==='player'){const h=hand(p.x,p.z,p.a);ball.position.set(h.x,p.y+1.22,h.z)}
+    else{const b=ballSpot(s);ball.position.set(b.x,floor(b.x,b.z)+.24,b.z)}
+    return
+  }
+  // Andrus's turn: he takes the ball, walks to his spot and throws; he makes about half.
+  const at=q?q.at:andrusSpot(s,p),h=hand(at.x,at.z,Math.atan2(at.x-rim.x,at.z-rim.z))
+  ball.position.set(h.x,floor(at.x,at.z)+1.22,h.z)
+  if(s.owner!=='andrus')game.s={...s,owner:'andrus'}
+  if((!q||!q.to||Math.hypot(q.at.x-q.to.x,q.at.z-q.to.z)<.2)&&game.t>1.8){
+    const from={x:at.x,z:at.z},t=andrusThrow(from,Math.random()<botChance(toHoop(from,rim)),Math.random())
+    throwBy('andrus',t,t.pw)
   }
 }
-function meterText(m){const n=14,k=Math.round(m*n),s=Math.round(sweet*n);return [...Array(n+1)].map((_,i)=>i===s?'|':i<k?'■':'·').join('')}
+// F with the ball in the hand gathers power before the snack (59) or a crate (1000) take the key; letting go throws.
+onKey(58,e=>{
+  if(e.code!=='KeyF'||!holding())return
+  charging??=performance.now()
+  return true
+})
+onSetup(()=>addEventListener('keyup',e=>{if(e.code==='KeyF')letGo()}))
 
 // ---- The cars and the anger.
 let was='',angry=false,shots=0,hits=0
@@ -245,8 +271,8 @@ onFrame(304,()=>{
   let line=''
   if(angry)line='Kaarel ja Andrus tulistavad · jookse üle '+range+' m või jäta auto maha'
   else if(game){
-    const {player,bot}=game.s.score
-    line='Viis miinust · sina '+player+' : '+bot+' Andrus · '+(game.phase==='walk'?'mine kollasesse rõngasse, E':game.phase==='aim'?'E õigel hetkel '+meterText(meter(game.t)):game.phase==='andrus'?'Andrus viskab':'…')
+    const g=game.s,d=toHoop(p,rim)
+    line='Viis miinust · '+minus(g)+' · '+(flying()?'…':g.turn==='andrus'?'Andrus viskab':charging?'Jõud '+power(performance.now()-charging).toFixed(1)+' / '+d.toFixed(1)+' m':g.owner==='player'?'sihi korvi · hoia F kauguse jaoks':'võta pall (E)')+(g.challenge?' · korda kuldsest ringist':'')
   }else if(load().errand&&!sulking(state,Date.now())){
     const hand=sealed(stats.snack,full())
     line=hand?'Vii jäätee Kaarlile · Varbola kooli korvpalliplats · '+far(distance(talkSpot)):'Too Kaarlile sidruni jäätee · Puhvet 24h, Vaimõisa · '+far(distance(puhvet))
@@ -255,10 +281,9 @@ onFrame(304,()=>{
 })
 onPrompt(174,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||angry)return false
-  if(game&&(game.phase==='walk'||game.phase==='aim')){
-    const s=spotOf(game.s)
-    if(game.phase==='aim')return ask('E','Viska!',()=>shoot(meter(game.t)))
-    if(Math.hypot(p.x-s.x,p.z-s.z)<.9)return ask('E','Võta hoogu · '+target+' korvi võidab',()=>{game.phase='aim';game.t=0})
+  if(game&&game.s.turn==='player'&&!game.s.owner&&!flying()){
+    const b=ballSpot(game.s)
+    if(Math.hypot(p.x-b.x,p.z-b.z)<ballReach)return ask('E','Võta pall · viis miinust',take)
   }
   if(distance(talkSpot)>reach)return false
   load()
@@ -268,4 +293,6 @@ onPrompt(174,()=>{
 onSetup(()=>load())
 testApi({varbola:{lads,cars,spots,rim,talkSpot,get state(){return load()},get game(){return game},get angry(){return angry},get shots(){return {shots,hits}},
   people:()=>Object.fromEntries(Object.entries(people).map(([k,q])=>[k,{mode:q.mode,x:q.at.x,z:q.at.z,gun:!!q.gun}])),
-  start:startGame_,shoot,sweet,give,talk,reset(){state=fresh();save()},day}})
+  start:startGame_,take,stop,
+  // Throws as if F were held for ms milliseconds.
+  hold(ms){if(!holding())return false;charging=performance.now()-ms;letGo();return true},give,talk,reset(){state=fresh();save()},day}})
