@@ -1,0 +1,217 @@
+// B1198 (rob #20009 M133): the street reacts to the weather. Before the traffic moves each frame this sets what
+// road-art.js goes by (weather-npc-rules.js live: who is out, the walkers' clock), then dresses the walkers near the
+// player: an umbrella opens over the head in rain (and now and then turns inside out in a storm), hands go into the
+// pockets in the cold, people lean into the wind, and on a clear warm day some eat an ice cream. Some benches get a
+// sitter on a sunny day, the bus shelters somebody waiting out the rain, and in winter a child pulls a sledge by a
+// few open benches. All of it from the shared clock and the ids, so two players see the same street.
+// Cheap: one umbrella geometry per colour and state, shared by all; props only within `near` metres; no per-frame
+// allocation per walker.
+import {T,group,pedestrian,dispose,box,cyl,spire,orb,bakedGeometry,painted} from './art.js'
+import {wardrobe} from './crowd.js'
+import {stepNpc} from './npc-motion.js'
+import {holdArm,holdFore} from './npc-motion.js'
+import {stand} from './bystanders.js'
+import {place} from './bench-rules.js'
+import {now} from './season.js'
+import {citySeconds,pinned} from './clock.js'
+import {forecast,weatherPeriod} from './weather.js'
+import {live,moodAt,density,shift,react,flip,benchUse,offView,sledgeLoop,frac} from './weather-npc-rules.js'
+import {onFrame,testApi,p,net,town,outside,camera,floor} from './game.js'
+
+const near=70,benchNear=55,mostOnBenches=8,way=new T.Vector3()
+let sampled=-Infinity,run=null
+// ---- Shared props, baked once: the umbrella in six colours, open and inside out; an ice cream; a sledge.
+const colors=[0x1d1f26,0x1d1f26,0x23355e,0xb3262e,0xe2b227,0x2f6b4a,0x7a3d8c]
+const baked=new Map()
+function bakeOnce(key,make){
+  let geo=baked.get(key)
+  if(!geo){const g=new T.Group();make(g);geo=bakedGeometry([g]);baked.set(key,geo)}
+  return geo
+}
+// Its stick stands up from the hand; the canopy (an open cone, twice with the inside facing in) rides on top.
+// Inside out the canopy is a narrower cone opening upwards from the tip of the stick.
+function umbrellaGeo(color,inverted){
+  return bakeOnce('umbrella'+color+(inverted?'-out':''),g=>{
+    cyl(g,0x2a2a2a,0,.52,0,.024,1.05,.024)
+    cyl(g,0x5a3a24,0,.02,.04,.03,.06,.1)
+    for(const k of [1,-1]){
+      const c=inverted?spire(g,color,0,1.2,0,.84*k,.3,.84):spire(g,color,0,.92,0,1.16*k,.26,1.16)
+      if(inverted)c.rotation.x=Math.PI
+    }
+  })
+}
+const iceGeo=()=>bakeOnce('ice',g=>{const c=spire(g,0xd9a35b,0,0,0,.075,.16,.075);c.rotation.x=Math.PI;orb(g,0xf6d2df,0,.09,0,.1,.09,.1)})
+const sledgeGeo=()=>bakeOnce('sledge',g=>{
+  box(g,0xb3262e,0,.16,0,.42,.05,.85)
+  for(const x of [-.17,.17])box(g,0x2a2a2a,x,.05,.02,.04,.04,.95)
+  for(const x of [-.17,.17])for(const z of [-.3,.3])box(g,0x2a2a2a,x,.1,z,.03,.1,.03)
+})
+const meshOf=(geo,parent)=>{const m=new T.Mesh(geo,painted);m.castShadow=true;parent.add(m);return m}
+
+// ---- The walkers of the tiles.
+function start(o){
+  const actor=o.actor,base=actor.userData.stride
+  const s={version:-1,want:{},open:0,umbrella:null,ice:null,color:colors[Math.floor(frac(o.id,'color')*colors.length)],
+    base,style:{stride:base?.stride??1,arms:base?.arms??1,bounce:base?.bounce??0,pockets:0,umbrella:false,lean:0}}
+  actor.userData.stride=s.style
+  return s
+}
+function restyle(o,s){
+  react(o.id,live.mood,s.want,!!o.mount,!!o.officer)
+  const {style,base,want}=s
+  style.stride=(base?.stride??1)*want.stride;style.arms=(base?.arms??1)*want.arms
+  style.pockets=want.pockets;style.lean=want.lean
+  s.version=live.version
+}
+// The umbrella sits in the right hand; it undoes the arm's lift so the stick stands upright.
+function umbrellaOf(o,s){
+  if(s.umbrella)return s.umbrella
+  const hand=group(o.actor.userData.joints.forearms[1],0,-.27,-.02)
+  hand.rotation.set(-(holdArm+holdFore),0,-.05)
+  const mesh=meshOf(umbrellaGeo(s.color,false),hand)
+  s.umbrella={hand,mesh,out:false}
+  return s.umbrella
+}
+function iceOf(o,s){
+  if(s.ice)return s.ice
+  const hand=group(o.actor.userData.joints.forearms[0],0,-.3,-.06)
+  meshOf(iceGeo(),hand);s.ice=hand
+  return hand
+}
+function dress(o,dt,px,pz){
+  const s=o.weather??=start(o)
+  if(s.version!==live.version)restyle(o,s)
+  const {want,style}=s,a=o.actor.position
+  const close=Math.abs(a.x-px)<near&&Math.abs(a.z-pz)<near
+  // The umbrella opens over about half a second and closes again; out of reach it simply is (no prop built).
+  const to=want.umbrella?1:0
+  if(s.open!==to)s.open=close?Math.max(0,Math.min(1,s.open+(to?2:-2)*dt)):to
+  style.umbrella=s.open>.3&&!!s.umbrella
+  if(s.umbrella||(close&&s.open>0)){
+    const u=umbrellaOf(o,s)
+    u.hand.visible=s.open>0
+    if(u.hand.visible&&!o.actor.userData.unseen){
+      // A gust turns it inside out and back (the geometry swaps at the middle of the flip).
+      const f=live.mood.wind>.45?flip(o.id,live.seconds,live.mood.wind):0,out=f>.5
+      if(out!==u.out){u.out=out;u.mesh.geometry=umbrellaGeo(s.color,out)}
+      const spread=(.15+.85*s.open)*(1-.6*Math.abs(Math.sin(Math.PI*f)))
+      u.mesh.scale.set(spread,.4+.6*s.open,spread)
+      u.mesh.rotation.z=.35*f*Math.sin(live.seconds*14)
+    }
+  }
+  if(want.ice&&close)iceOf(o,s).visible=true
+  else if(s.ice)s.ice.visible=false
+}
+
+// ---- Benches: sitters on a sunny day, somebody waiting in a shelter in rain, a child with a sledge in winter.
+const benchFolk=new Map(),loop={}
+function benchesAround(){
+  const out=[]
+  for(const t of town.tiles?.values?.()||[]){
+    if(Math.abs(t.x-p.x)>200||Math.abs(t.z-p.z)>200)continue
+    for(const b of t.benches||[])if(Math.abs(b.x-p.x)<benchNear&&Math.abs(b.z-p.z)<benchNear&&Number.isFinite(b.y))out.push(b)
+  }
+  return out
+}
+const benchKey=b=>Math.round(b.x*2)+','+Math.round(b.z*2)
+function seatFolk(b,kind,key){
+  const seed=Math.floor(frac(key,'who')*9973),g=group(outside),actor=pedestrian(g,seed%4,wardrobe(seed),true)
+  const q={g,actor,kind,b,seed,key}
+  if(kind==='sledge'){
+    actor.scale.setScalar(.6)
+    const sled=group(actor,0,0,1.35);meshOf(sledgeGeo(),sled)
+    stand(actor)
+    const c=place(b,b,1),off=2.6
+    q.at={x:c.x-Math.sin(b.a)*off,z:c.z-Math.cos(b.a)*off}
+  }else{
+    // Seated as the players sit (sync.js): the whole figure .73 m down, thighs forward, shins down.
+    const at=place(b,b,frac(key,'end')<.5?-1:1),j=actor.userData.joints
+    actor.position.set(at.x,b.y-.73,at.z);actor.rotation.y=at.a
+    for(const i of [0,1]){j.legs[i].rotation.set(1.53,0,(i?1:-1)*.06);j.shins[i].rotation.set(-1.52,0,0);j.arms[i].rotation.set(.45,0,0);j.forearms[i].rotation.set(.5,0,0)}
+    if(kind==='sit'&&frac(key,'ice')<.35){const hand=group(j.forearms[0],0,-.3,-.06);meshOf(iceGeo(),hand)}
+  }
+  benchFolk.set(key,q)
+}
+function benches(){
+  const view=live.view,wanted=new Set()
+  for(const b of benchesAround()){
+    const kind=benchUse(b,live.mood),key=benchKey(b)
+    if(!kind)continue
+    wanted.add(key)
+    const had=benchFolk.get(key)
+    if(had&&had.kind===kind)continue
+    if(!offView(view,b.x,b.z))continue
+    if(had){dispose(had.g);benchFolk.delete(key)}
+    if(benchFolk.size<mostOnBenches)seatFolk(b,kind,key)
+  }
+  // The sitters get up and go once nobody looks (or straight away once the player is well off).
+  for(const [key,q] of benchFolk){
+    const far=Math.hypot(q.b.x-p.x,q.b.z-p.z)>benchNear+25
+    if(far||!wanted.has(key)&&offView(view,q.b.x,q.b.z)){dispose(q.g);benchFolk.delete(key)}
+  }
+}
+function sledges(t){
+  for(const q of benchFolk.values()){
+    if(q.kind!=='sledge')continue
+    const o=sledgeLoop(q.at.x,q.at.z,q.seed,t,loop)
+    q.actor.position.set(o.x,floor(o.x,o.z),o.z);q.actor.rotation.y=o.a
+    stepNpc(q.actor,t)
+  }
+}
+
+onFrame(97,dt=>{
+  if(run){pinned.seconds=run.at;run.at+=dt*run.rate}
+  const seconds=citySeconds(net.now(),net.epoch)
+  live.seconds=seconds
+  live.shift=shift(seconds,now.season)
+  camera.getWorldDirection(way)
+  const flat=Math.hypot(way.x,way.z)||1
+  live.view.x=camera.position.x;live.view.z=camera.position.z;live.view.fx=way.x/flat;live.view.fz=way.z/flat
+  // The weather and how many are out change slowly: twice a second is plenty.
+  if(Math.abs(seconds-sampled)>=.5){
+    sampled=seconds
+    moodAt(seconds,now.season,live.mood)
+    live.density=density(seconds,now.season)
+    live.version++
+  }
+  if(p.room!=='city'||!town?.tiles)return
+  const px=p.x,pz=p.z,step=Math.min(dt,.1)
+  for(const t of town.tiles.values())for(const o of t.walkers){
+    if(o.on===false||!o.actor.visible){if(o.weather?.umbrella)o.weather.umbrella.hand.visible=false;continue}
+    dress(o,step,px,pz)
+  }
+  if(live.version!==benches.version){benches.version=live.version;benches()}
+  sledges(net.now()/1000)
+})
+
+// ---- For the checks: the street round the player, and the weather clock pinned to a kind of weather.
+// seek(name): the first second of the plain cycle with that weather at its height; run(from, rate): the pinned
+// clock runs on from there; free(): back to the real clock.
+function seek(kind){
+  const test={clear:f=>f.rain===0&&f.cloud<.05,rain:f=>f.rain>.5&&!/Äike/.test(f.name),storm:f=>/Äike/.test(f.name)&&f.rain>.9}[kind]
+  for(let s=0;s<weatherPeriod;s++)if(test(forecast(s,now.season)))return s
+  return null
+}
+function street(r=60){
+  const out=[]
+  for(const t of town.tiles.values())for(const o of t.walkers)
+    if(o.on!==false&&o.actor.visible&&Math.hypot(o.actor.position.x-p.x,o.actor.position.z-p.z)<=r)out.push(o)
+  return {
+    out:out.length,
+    umbrellas:out.filter(o=>o.weather?.open>.5).length,
+    pockets:out.filter(o=>o.weather?.want.pockets).length,
+    ice:out.filter(o=>o.weather?.want.ice).length,
+    riders:out.filter(o=>o.mount).length,
+    flipped:out.filter(o=>o.weather?.umbrella?.out).length,
+    ids:out.filter(o=>o.weather?.want.umbrella).map(o=>o.id).sort()
+  }
+}
+testApi({weatherNpc:{live,seek,
+  pin(s){run=null;pinned.seconds=s},
+  run(from,rate=1){run={at:from,rate}},
+  free(){run=null;pinned.seconds=null},
+  season(s){now.season=s;sampled=-Infinity},
+  street,
+  tiles:()=>[...town.tiles.values()].reduce((n,t)=>n+t.walkers.length,0),
+  get away(){return [...town.tiles.values()].reduce((n,t)=>n+t.walkers.filter(o=>o.on===false).length,0)},
+  get benches(){return [...benchFolk.values()].map(q=>({kind:q.kind,x:q.b.x,z:q.b.z}))}}})

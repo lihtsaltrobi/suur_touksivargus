@@ -48,6 +48,7 @@ import {bends} from './road-bends.js'
 import {carsOn} from './busy-rules.js'
 import {adBoards} from './ads.js'
 import {posters} from './posters.js'
+import {live as outside,keen} from './weather-npc-rules.js'
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
@@ -186,8 +187,11 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
           const rec=walk&&t.walkers.at(-1)
+          // B1198: the walkers' clock runs faster in rain and slower on winter pavements (weather-npc-rules.js shift),
+          // each by its own share, the same for every player.
+          const hurry=walk?keen(id):0
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
-          if(walk)Object.assign(rec,{route:time=>path?path.at(time-held+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
+          if(walk)Object.assign(rec,{route:time=>path?path.at(time-held+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
           // B1010: the way round the houses, planned again when the houses around have changed.
           const plan=()=>{planned=walls.version;const wall=walls.along(legs),way=walkerPath(legs,0,(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z));path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
@@ -240,7 +244,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             }
             const prev=last
             last=time
-            const clock=time-held
+            const clock=time-held+hurry*outside.shift
             let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering?undefined:watched)
             if(!walk){
               if(stopped)car.speed=0

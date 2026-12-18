@@ -1,5 +1,8 @@
 import {hinge,hipHeight} from './art.js'
 
+// B1198: the right arm that holds an umbrella: the upper arm a little forward, the forearm up and forward; the
+// umbrella (weather-npc.js) sits in the hand and undoes their sum so its stick stands upright.
+export const holdArm=.2,holdFore=1.6
 const unit=x=>Math.min(1,Math.max(0,x))
 
 // B1358: only limb poses may skip frames. Traffic still samples every route,
@@ -64,7 +67,16 @@ export function poseNpc({body,legs,shins,arms,forearms},phase,speed,time,style){
   const bounce=run*.062*swing*swing+(style?.bounce??0)*move*(1-run)*lift*lift
   const hip=hipHeight+move*(floor-hipHeight)+bounce
   legs[0].position.set(-.116,hip,0);legs[1].position.set(.116,hip,0)
-  body.rotation.set(-.036*move-.216*run,.22*reach*swing,.032*move*lift)
+  // B1198 (weather-npc-rules.js react): hands in the pockets in the cold, the right hand holding up an umbrella.
+  const pockets=style?.pockets??0
+  if(pockets)for(let i=0;i<2;i++){
+    const side=i?1:-1
+    arms[i].rotation.set(arms[i].rotation.x*(1-pockets)-.06*pockets,0,side*(.129+.06*pockets))
+    forearms[i].rotation.set(forearms[i].rotation.x*(1-pockets)+.42*pockets,0,0)
+  }
+  if(style?.umbrella){arms[1].rotation.set(holdArm,0,.05);forearms[1].rotation.set(holdFore,0,0)}
+  // A lean into the wind (style.lean, radians), on top of the walk's own.
+  body.rotation.set(-.036*move-.216*run-(style?.lean??0),.22*reach*swing,.032*move*lift)
   body.position.set(0,hip-hipHeight+.004*(1-move)*Math.sin(time*3),0)
   hinge(body)
 }

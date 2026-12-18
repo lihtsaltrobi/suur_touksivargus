@@ -25,11 +25,14 @@ import {talksFor} from './chats-talk.js'
 import {voiceId} from './voice-rules.js'
 import {chatLines,dress} from './parnu-rules.js' // B1594
 import {now as today} from './season.js'
+import {live as weather,chatStays,offView} from './weather-npc-rules.js' // B1198
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 
 const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3(),lettered=22
 let bus=null
 const key=s=>s.seed+':'+s.x.toFixed(1)
+// B1198: pairs the rain sent home; they come back only where the camera does not look.
+const rained=new Set()
 // The spots of the tiles about the player, found again whenever a tile's streets change (they arrive after the tile).
 function around(){
   const out=[]
@@ -37,7 +40,14 @@ function around(){
     if(!t.ways?.length||Math.abs(t.x-p.x)>300||Math.abs(t.z-p.z)>300)continue
     let f=found.get(t)
     if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges,today.season)})
-    for(const s of f.list){const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<near&&outNow(s,hour))out.push({s,d})}
+    for(const s of f.list){
+      const d=Math.hypot(s.x-p.x,s.z-p.z)
+      if(d>=near||!outNow(s,hour))continue
+      // B1198: in rain most pairs break up sooner and go, in snowfall some (weather-npc-rules.js chatStays).
+      if(!chatStays(s.seed,weather.mood)){rained.add(key(s));continue}
+      if(rained.has(key(s))&&!offView(weather.view,s.x,s.z))continue
+      rained.delete(key(s));out.push({s,d})
+    }
   }
   return out.sort((a,b)=>a.d-b.d).slice(0,most).map(o=>o.s)
 }
@@ -217,6 +227,8 @@ onFrame(343,()=>{
     for(const s of want)if(!built.has(key(s)))build(s)
     // Past the eighth nearest a pair goes too, but only once it is far enough not to be seen vanishing.
     for(const [id,pair] of [...built])if(!keep.has(id)&&built.size>most&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>60)drop(id,pair)
+    // B1198: a pair the weather ends goes once nobody looks.
+    else if(!keep.has(id)&&!pair.hit&&!chatStays(pair.s.seed,weather.mood)&&offView(weather.view,pair.s.x,pair.s.z))drop(id,pair)
   }
   for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone)drop(id,pair)
   for(const [id,pair] of [...built]){if(pair.hit){after(id,pair,t);continue}pose(pair,t);if((pair.s.lang==='lv'||pair.s.lang==='fi')&&city)chatter(pair,t)}

@@ -7,6 +7,7 @@ import {density,gate,cap} from './throng-rules.js'
 import {weekday} from './piro-rules.js'
 import {now as calendar} from './season.js'
 import {today} from './weather.js'
+import {live as weather,factor,riders} from './weather-npc-rules.js' // B1198
 import {G,net,testApi} from './game.js'
 
 // out: walkers out; loaded: all the tiles' walkers that have a need; scale: the cap's share (1 while under it);
@@ -30,8 +31,11 @@ export function throngs(all,time,px,pz){
   for(const t of tiles)for(const rec of t.walkers){
     if(rec.need==null)continue
     let d=dens.get(rec.spot)
-    if(d===undefined)dens.set(rec.spot,d=density(rec.spot,at))
-    rec.ratio=d>0?rec.need/d:Infinity
+    // B1198: on top, the smoothed weather of the shared clock (weather-npc-rules.js factor): a clear warm day brings
+    // a few more out, rain, snowfall and mist keep more in and they come back gradually; fewer ride in snow and rain.
+    if(d===undefined)dens.set(rec.spot,d=density(rec.spot,at)*factor(weather.density))
+    const here=rec.mount?d*riders(weather.mood):d
+    rec.ratio=here>0?rec.need/here:Infinity
     ratios.push(rec.ratio)
   }
   const most=cap(G.quality),scale=gate(ratios,most)
