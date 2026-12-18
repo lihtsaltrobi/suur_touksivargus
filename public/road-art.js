@@ -4,7 +4,7 @@ import {stepNpc,poseDue} from './npc-motion.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges,fills,onIsland,inMedian} from './road-joins.js'
-import {nearbyTraffic,clearance,travelSpeed,sidestep,patience,detour} from './spacing.js'
+import {nearbyTraffic,clearance,sidestep,patience,detour,ahead} from './spacing.js'
 import {nearby} from './rail.js'
 import {terrain,pavement} from './streets.js'
 import {mud} from './winter.js'
@@ -51,6 +51,7 @@ import {adBoards} from './ads.js'
 import {posters} from './posters.js'
 import {live as outside,keen} from './weather-npc-rules.js'
 import {HEAR} from './accident-rules.js'
+import {roadClass,rushCars,need as needOf,extraFor as rushFor,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
@@ -75,6 +76,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0
   const mupoNext=patrols(t.x,t.z) // B1463
+  // B1192: the lights of the tile's busy junctions, their stop lines on the ground (jams.js puts them up at red).
+  t.signals=stopLines(streets,(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z)
+  for(const s of t.signals)for(const arm of s.arms)for(const q of arm.points)q.y=terrain(t,q.x,q.z)+.08
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
   for(const line of t.trams){yield;surface.tram(line)}
@@ -99,7 +103,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   }
   for(const way of t.ways){
     yield
-    const {line,width}=way,marks=laneMarks(way)
+    const {line,width}=way,marks=laneMarks(way),cls=roadClass(way) // B1192
     // Scooters stand every 45 m or so along a street, however its line is cut up.
     let along=0,nextBolt=20
     const [trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
@@ -137,7 +141,10 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
       // B1475: past the tile's old traffic a busy place (throng-rules.js) still starts its new walkers.
       const mid=point(len/2),here=len>18&&own(mid),open=here&&t.traffic.length<tileBusy(...mid,today.season),parnu=here&&inParnu(...mid)
       const busy=here&&!parnu&&busyAt(...mid,{places:t.places,stops:t.stops}),needs=busy?walkersFor(index,peak(busy,today.season)):[]
-      if(open||needs.length>1){
+      // B1192: a main or arterial road starts its rush hour cars as well, out only while its density is high enough.
+      const rushing=here&&!parnu&&width>=5?Math.min(rushCars(cls),Math.max(0,rushFor(G.quality)-(t.jams||0))):0
+      t.jams=(t.jams||0)+rushing
+      if(open||needs.length>1||rushing){
         // B1445: a busy street (the road traffic noise along it, busy-rules.js) starts more cars, a quiet one fewer.
         // B1594: one walker a stretch, but in Pärnu more in summer (most on the long stretches by the beach) and fewer in winter.
         // B1475: elsewhere one, and up to two more where and when it is busy (throng-rules.js), each with its need: it
@@ -145,7 +152,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
         const extras=Math.max(0,extraFor(G.quality)-(t.throng||0)),people=parnu?Array(open?crowdOn(...mid,len,today.season,index):0).fill(null):[...open?needs.slice(0,1):[],...needs.slice(1,1+extras)]
         t.throng=(t.throng||0)+people.filter(n=>n>=1).length
         let walked=0
-        for(const [walk,need] of [...Array(open?carsOn(way.noise,index):0).fill([false,null]),...people.map(n=>[true,n])]){
+        // B1192: each car with its k (jams-rules.js need): 0 the stretch's ordinary ones, 1 and 2 its rush hour ones.
+        for(const [walk,need,k] of [...Array(open?carsOn(way.noise,index):0).fill([false,null,0]),...Array.from({length:rushing},(_,j)=>[false,null,j+1]),...people.map(n=>[true,n])]){
           yield
           if(width<5&&!walk)continue
           const extra=walk&&(walked++>0||!open)
@@ -172,7 +180,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           else if(today.season==='winter')mud(actor,type,seed%5/4)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
-          const car={actor,type,police,mupo,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&!mupo&&type==='Car'&&seed%5===3}
+          const car={actor,type,police,mupo,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&!mupo&&type==='Car'&&seed%5===3,
+            need:walk||police||mupo?null:needOf(seed,k),cls} // B1192: out while its need is below its road's density now (jams.js); patrols always
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(walk){
@@ -190,6 +199,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const bump=car.bump={x:0,z:0}
           const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
+          const follower={wait:0},delay=react(seed) // B1192: how it follows the one ahead (jams-rules.js)
           const rec=walk&&t.walkers.at(-1)
           // B1198: the walkers' clock runs faster in rain and slower on winter pavements (weather-npc-rules.js shift),
           // each by its own share, the same for every player.
@@ -203,6 +213,10 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(car.pursuit||car.stolen)return
             // B1193: a car in an accident stands where accident.js puts it, and comes back into the traffic out of view.
             if(car.crash){last=null;return}
+            // B1192: off the road at this hour (jams.js): off the map while its route's clock runs on; it comes back
+            // only where its route has it out of sight.
+            if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;actor.position.set(5e5,-60,0)}last=null;return}
+            if(car.off){car.off=false;car.entering=true}
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
               if(time<fallen.get(id)){actor.visible=false;return}
@@ -227,12 +241,22 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               dt=Math.max(0,time-last)
               const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
               const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time))
-              calm.stand(time,dt,gap)
-              const round=lane&&around.aim(dt,lane,yaw,aside,gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead))
+              // B1192: what it found ahead; stuck behind it, the car waits like it did at no gap at all. In a queue at a
+              // light (or behind one that is) it neither pushes on nor goes round.
+              const by=ahead.p,jammed=stuckAt(gap,car.speed)
+              car.queued=jammed&&!!by&&(by.stop!==undefined||!!by.queued)
+              car.stuckFor=jammed?(car.stuckFor||0)+dt:0
+              calm.stand(time,dt,jammed?0:1)
+              const round=lane&&around.aim(dt,lane,yaw,aside,jammed?0:gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead))
               const to=round??(lane?sidestep(lane,yaw,near):0),drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
               neighbors.length=0
               aside+=drift
-              car.speed=travelSpeed(car.speed,dt,gap)
+              // B1192: it keeps its gap, reacts a moment late and sets off gently (jams-rules.js follow); every fourth van
+              // stops in its lane for a delivery now and then, but only from free driving, never in a queue.
+              car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,speed,delay)
+              const halt=type==='Van'&&halted(seed,time)
+              car.halt=halt&&(car.halt||car.speed>4)
+              if(car.halt)car.speed=0
               if(car.slow)car.speed=Math.min(car.speed,car.slow) // B1193: past an accident slowly (accident.js)
               // Pulling out round something it nearly touches: a crawl while it turns out.
               if(round!==null&&Math.abs(to-aside)>.3)car.speed=Math.max(car.speed,around.on.ride?.5:.2)
@@ -240,13 +264,15 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               // Shot tyres (B872) hold the car to a limp.
               if(car.tyres)car.speed=Math.min(car.speed,speed*tyreEffect(car.tyres).speed)
               held+=dt*(1-car.speed/speed)
-              if(gap<.15){
+              // B1192: not at the head of a queue at a red light; in the queue only after a long wait, then often.
+              if(jammed&&!(by&&by.stop!==undefined)&&(!car.queued||car.stuckFor>IMPATIENT)){
                 if(!honkAt)honkAt=time+1.6
                 if(time>=honkAt){
                   const d=Math.hypot(px-actor.position.x,pz-actor.position.z)
                   // B1193: stuck behind an accident it honks more often, and is heard further (accident.js).
                   if(d<(car.jam?HEAR:22))horn?.(d,actor.position)
                   honkAt=time+(car.jam||11)
+                  if(!car.jam&&car.stuckFor>IMPATIENT)honkAt=time+impatientGap(seed)
                 }
               }else honkAt=0
             }

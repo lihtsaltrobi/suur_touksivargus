@@ -9,10 +9,11 @@ export function trafficObstacles(out,pool,players,tiles){
   let n=0
   for(const t of tiles){
     for(const {actor} of t.walkers)out.push(actor.position)
-    for(const {actor,stolen,type,crash} of t.cars)if(!stolen){
+    for(const {actor,stolen,type,crash,speed,queued} of t.cars)if(!stolen){
       const car=pool[n++]??={ride:true,flow:true}
       const {x,y,z}=actor.position
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
+      car.v=speed||0;car.queued=!!queued // B1192: its speed for the car behind (jams-rules.js follow), and whether it waits in a queue
       // B1193: a wreck (accident.js) is no flow of traffic: nobody pushes past it or sidesteps it as oncoming.
       car.flow=!crash;if(crash)car.hard=true;else if(car.hard)delete car.hard
       if(heavy(type))car.half=hulls[type].size[1]/2;else if(car.half)delete car.half // B1396
@@ -35,9 +36,13 @@ export function nearbyTraffic(obstacles,car,lane,out){
 // Only obstacles on the same road level and ahead of us count.
 // pushing (patience below): crossing and oncoming traffic is let be, but never a player, a pedestrian or
 // the queue ahead. van: true for a van, or how far any other vehicle reaches ahead of its middle, in metres.
+// B1192: a stop line at a red light (jams.js) has `stop`: a car whose middle is closer to it than that goes on.
+// ahead.p is whatever the last call found nearest, for the car's following speed and whether it queues.
+export const ahead={p:null}
 export function clearance(origin,yaw,van,obstacles,pushing=false){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
   let gap=Infinity
+  ahead.p=null
   for(const p of obstacles){
     const x=p.x-origin.x,z=p.z-origin.z
     if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65)continue
@@ -46,8 +51,9 @@ export function clearance(origin,yaw,van,obstacles,pushing=false){
     // or behind keeps its gap to the body itself.
     if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
     const along=x*dx+z*dz
-    if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:1.43))continue
-    gap=Math.min(gap,along-(typeof van==='number'?van:van?2.55:2.22)-(p.half??(p.ride?2.4:.38))-.65)
+    if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:1.43)||p.stop!==undefined&&along<p.stop)continue
+    const g=along-(typeof van==='number'?van:van?2.55:2.22)-(p.half??(p.ride?2.4:.38))-.65
+    if(g<gap){gap=g;ahead.p=p}
   }
   return Math.max(0,gap)
 }
@@ -114,7 +120,8 @@ export function detour(wait){
       const seen=p=>{const x=p.x-lane.x,z=p.z-lane.z;return {p,along:x*dx+z*dz,right:z*dx-x*dz}}
       stood=gap<.15?stood+dt:0
       if(!past&&stood<wait)return null
-      const near=obstacles.filter(p=>Math.abs(p.x-lane.x)<32&&Math.abs(p.z-lane.z)<32&&Math.abs(p.y-lane.y)<1.65).map(seen)
+      // B1192: a red light's stop line is no hindrance to drive round.
+      const near=obstacles.filter(p=>p.stop===undefined&&Math.abs(p.x-lane.x)<32&&Math.abs(p.z-lane.z)<32&&Math.abs(p.y-lane.y)<1.65).map(seen)
         .filter(q=>Math.hypot(q.along,q.right-aside)>.6) // not the car itself
       // Whoever waits right behind in the same lane is no hindrance.
       const clear=(to,from,ahead,but)=>near.every(q=>q.p===but||q.along<from||q.along>ahead||q.along<0&&Math.abs(q.right-aside)<1.5||Math.abs(q.right-to)>(q.p.ride?2:1.45))
@@ -127,7 +134,8 @@ export function detour(wait){
       }
       const by=near.filter(q=>q.along>0&&q.along<10&&Math.abs(q.right-aside)<2).sort((a,b)=>a.along-b.along)[0]
       stood=wait-1 // look again in a second when there is no room
-      if(!by){tries=0;return null}
+      // B1192: nor is a queue that waits at a light: nobody overtakes it on the wrong side.
+      if(!by||by.p.queued){tries=0;return null}
       const room=by.p.ride?2.4:1.9,far=Math.max(6,16-3*tries++)
       // The middle of the road first, with a look at who is coming, then the kerb side.
       for(const [to,ahead] of [[by.right-room,by.along+far],[by.right+room,by.along+Math.min(9,far)]]){
