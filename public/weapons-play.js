@@ -1,5 +1,6 @@
 // Guns, grenades, the bomb drone and the blasts they cause, as the player uses them.
 import {tracer} from './guns.js'
+import {standing} from './local-npcs.js' // B1504
 import {T,flats,dispose} from './art.js'
 import {wheelSpots,wheelHit} from './tyres.js'
 import {inside} from './city.js'
@@ -85,6 +86,7 @@ export function shoot(){
     targets.push(...copter.targets(),...G.officers.map(o=>o.position))
     for(const mirror of chases.values())targets.push(...mirror.officers.map(o=>o.position))
     for(const t of town.tiles.values())for(const {actor} of t.walkers)if(actor.visible&&distance(actor.position)<g.range+2)targets.push(actor.position)
+    for(const o of standing())if(distance(o.actor.position)<g.range+2)targets.push(o.actor.position) // B1504
   }
   if(w.game?.bot)targets.push(w.game.bot())
   const exact=steady(),either=()=>Math.random()*2-1,spread=strayNow(exact),cone=coneNow(exact)
@@ -162,6 +164,7 @@ export function strike(target,head,power,part='body'){
   }
   const officer=allOfficers().find(o=>o.position===target)
   if(officer)return hitOfficer(officer,true,null,power,part,p)
+  for(const o of standing())if(o.actor.position===target){o.hit('shot',p);return toast('Hit · '+o.name)} // B1504
   for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker,false,p)
 }
 export function makeArms(){
@@ -315,4 +318,4 @@ onFrame(160,dt=>{
 })
 onFrame(170,()=>{bubbles.tick(net.now())})
 onFrame(480,dt=>{copter.update(dt)})
-testApi({shootWalker})
+testApi({shootWalker,shoot,castShot,shotTargets:()=>standing().map(o=>o.actor.position)})

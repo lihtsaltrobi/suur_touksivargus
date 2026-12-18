@@ -11,6 +11,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down} from './game.js'
 import {releaseMouse} from './input.js'
+import {locals} from './local-npcs.js'
 
 let guy=null,nextAt=0,speed=0,lx=0,lz=0,last=''
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!p.chill&&!(p.dead>0)
@@ -38,11 +39,23 @@ function build(seed){
   const kind=kindOf(seed>>>3),name=names[(seed>>>5)%names.length]
   const g=group(outside,q.x,floor(q.x,q.z),q.z);g.name='Kahtlane tüüp'
   const actor=figure(g,seed%4,{model:0,hair:seed%8,hairColor:(seed>>>2)%10,skin:seed%4,gear:1,fit:[0,2,1,5,0,2],bag:0,jewel:0})
-  box(g,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood
-  sign(g,name,0,2.15,0,1.2,.28,'#3a3d44','#f2f2f2',true)
-  return {x:q.x,z:q.z,hx:q.x,hz:q.z,mode:'idle',until:0,kind,name,seed,g,actor,phase:0,bubble:null,quiet:0}
+  box(actor,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood, on the body so it falls with him
+  const tag=sign(g,name,0,2.15,0,1.2,.28,'#3a3d44','#f2f2f2',true)
+  const c={x:q.x,z:q.z,hx:q.x,hz:q.z,mode:'idle',until:0,kind,name,seed,g,actor,tag,phase:0,bubble:null,quiet:0}
+  // B1504: shots, blows and cars hit him like a passer-by (local-npcs.js); he goes down and stays down.
+  c.local={actor:g,name,hit:(kind,from)=>fell(c,from)}
+  locals.add(c.local)
+  return c
 }
-function drop(){if(guy){dispose(guy.g);guy=null}}
+function fell(c,from){
+  if(c.down)return
+  c.down=c.local.down=true;c.talked=true;c.leaving=net.now()+20000
+  if(c.bubble){dispose(c.bubble);c.bubble=null}
+  if(from)c.g.rotation.y=Math.atan2(c.x-from.x,c.z-from.z)
+  c.actor.rotation.x=-Math.PI/2;c.actor.position.y=.2;c.tag.visible=false
+  sound.thud(3)
+}
+function drop(){if(guy){locals.delete(guy.local);dispose(guy.g);guy=null}}
 function say(text){
   if(guy.bubble)dispose(guy.bubble)
   guy.bubble=sign(guy.g,text,0,2.6,0,Math.min(4.4,.16*text.length+.6),.34,'#ffffff','#172537',true)
@@ -81,6 +94,7 @@ onFrame(321,dt=>{
     if(!guy)return
   }
   const c=guy,pl={x:p.x,z:p.z,speed,free:free()&&!c.talked}
+  if(c.down){c.g.visible=true;return} // lying where he fell until he is dropped
   const ev=c.talked?null:step(c,pl,dt,now)
   if(ev==='notice')say(calls[c.kind][(c.seed>>>7)%3])
   else if(ev==='caught')talk()
@@ -101,7 +115,7 @@ onPrompt(226.6,()=>{
   if(Math.hypot(guy.x-p.x,guy.z-p.z)<2.5)return ask('E',guy.name+' · kahtlane tüüp · räägi',talk)
   return false
 })
-testApi({shady:{get guy(){return guy&&{x:guy.x,z:guy.z,kind:guy.kind,mode:guy.mode,name:guy.name,talked:!!guy.talked}},
+testApi({shady:{get guy(){return guy&&{x:guy.x,z:guy.z,kind:guy.kind,mode:guy.mode,name:guy.name,talked:!!guy.talked,down:!!guy.down}},
   rate:()=>rate(here(),p.x),line:()=>last,
   spawn(seed=7,kind){drop();guy=build(seed);if(guy&&kind)guy.kind=kind;return !!guy},
   answer(id){if(guy){const c=guy;if(!c.talked){c.talked=true;c.mode='back'}settle(c,id)}},talk,drop}})

@@ -36,6 +36,7 @@ import {walk,doorOut} from './buswalk.js'
 import {onDismount} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
 import {body} from './car-bodies.js'
+import {standing} from './local-npcs.js'
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
 const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
 const {parked,blocks,chases,reactions}=G
@@ -218,6 +219,7 @@ export function ride(dt,forward,steer,brake){
   for(const q of G.trailers)if(!q.mine)for(const piece of q.pieces)if(distance(piece)<10)traffic.push(piece) // B1396
   // Officers of this chase and the mirrors of other players' chases can be run over too.
   for(const o of allOfficers())if(distance(o.position)<9&&!o.userData.knock)walkers.push({officer:o,...o.position})
+  for(const o of standing())if(distance(o.actor.position)<9)walkers.push({local:o,...o.actor.position}) // B1504
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
     if(vehicles[q.ride])traffic.push({...q,type:q.ride})
@@ -231,10 +233,11 @@ export function ride(dt,forward,steer,brake){
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game||!road?1:wetHold()*grip(made),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
-    onContact({id,x,y,z,officer,mirror},hit){
+    onContact({id,x,y,z,officer,mirror,local},hit){
       trip?.contact()
       nextReport=G.elapsed+.42
       sound.thud(hit.strength)
+      if(local){if(hit.strength>=3){offend(crimes.pedestrian);local.hit('car',p)}return}
       if(officer||mirror){
         if(hit.strength<3)return
         offend(crimes.pedestrian)
