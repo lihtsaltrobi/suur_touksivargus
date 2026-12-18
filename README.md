@@ -112,6 +112,8 @@ Once a minute every open game sends the server a few numbers about how smoothly 
 
 **Blending between poses** (B1089; rules in `public/pose-blend-rules.js`, used in `public/sync.js`): when a figure starts or stops walking, sits, jumps, climbs, is struck or picks something up, its legs, arms and torso no longer snap to the new pose. The difference between the last pose drawn and the new one fades out over about a tenth of a second (inertialization), while the new pose's own motion goes on underneath, so a walk or a run is never damped. Raising a weapon to aim stays instant.
 
+**Stopping by speed** (B1097; rules in `public/brace-rules.js`, used in `public/sync.js`): a walker just stops, the upper body swinging forward a little (B1288). A runner stopping from above about 5 m/s braces through the slide: the leading leg goes out straight in front, the back knee bends, the hips sink and the upper body leans back, and the forward swing comes after. It goes by the speed the braking began from, for every figure.
+
 **The same at any frame rate** (B1113; `public/motion.js`, `public/foot-clock.js`): walking, jumping and falling run on the fixed 120 Hz foot clock, and every vehicle, the two-wheelers, boards and quads now as well as the cars, takes steps of at most 1/120 s however long the frame. A bicycle turning for four seconds at 30 frames a second ends within a third of a degree of one at 240 (it was two degrees).
 
 **Progressive pedals** (B1137; rules in `public/pedal-rules.js`): driving with the keys, the throttle opens over about a third of a second and the brake a little faster, and letting go is quick; going from throttle to brake eases off the gas first. A gamepad's triggers are analog already and pass straight through.

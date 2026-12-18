@@ -24,6 +24,7 @@ import {advance,reach,rate} from './footfall-rules.js'
 import {idle,fresh,fidget,shuffle} from './idle-rules.js'
 import {hurt,limp} from './injury-rules.js'
 import {blend} from './pose-blend-rules.js'
+import {brace,pose as braced,mix} from './brace-rules.js'
 import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {track,remote} from './interp.js'
@@ -128,7 +129,7 @@ export function syncActors(dt){
       // B1291: each figure breathes harder after running hard on foot, by how fast it moved.
       const br=o.breath??={phase:Math.random()*6.28,effort:0,x:o.position.x,z:o.position.z}
       // B1100: the figure's own speed, smoothed, sets how far its legs swing.
-      if(dt>0)o.pace=(o.pace||0)+(Math.min(12,Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt)-(o.pace||0))*(1-Math.exp(-dt*8))
+      if(dt>0){o.raw=Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt;o.pace=(o.pace||0)+(Math.min(12,o.raw)-(o.pace||0))*(1-Math.exp(-dt*8))}
       breathe(br,dt>0?Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt:0,dt,!q.ride&&!q.seat&&!q.swimming);br.x=o.position.x;br.z=o.position.z
       // B1094: turning on the spot steps round on the feet; B1111: standing a while, a look round or a shift of weight.
       const still=!q.moving&&!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand&&!q.act&&!o.act&&!o.pose&&!q.jump&&!falling
@@ -161,6 +162,15 @@ export function syncActors(dt){
       if(q.jump&&!o.act)jumpPose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0))
       if(q.mantle&&!o.act)mantlePose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0)) // B1527
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
+      // B1097: a runner shedding speed braces through the slide (brace-rules.js).
+      const bw=brace(o.brake??={},o.raw||0,dt,!q.ride&&!q.seat&&!q.swimming&&!q.act&&!o.act&&!q.jump&&!falling)
+      if(bw&&j){
+        j.legs[0].rotation.x=mix(j.legs[0].rotation.x,braced.lead,bw);j.shins[0].rotation.x=mix(j.shins[0].rotation.x,braced.leadShin,bw)
+        j.legs[1].rotation.x=mix(j.legs[1].rotation.x,braced.back,bw);j.shins[1].rotation.x=mix(j.shins[1].rotation.x,braced.backShin,bw)
+        j.body.rotation.x+=braced.torso*bw;j.body.position.y-=braced.drop*bw
+        // The legs sink with the hips; person-art.js puts them back the next frame (the sunk mark of B1100).
+        for(const l of j.legs){l.userData.hip??=l.position.y;l.position.y-=braced.drop*bw;l.userData.sunk=true}
+      }
       // B1089: a change of state blends from the last pose drawn instead of snapping (pose-blend-rules.js).
       const key=[q.moving||o.idle?.on,q.ride,q.seat,q.bench,q.stand?.sit,!!q.jump,!!q.mantle,q.act?.k,q.swimming,!!q.carry,!!w.game?.pose].join()
       put(o,blend(o.blend??={},key,pose(o),G.elapsed))
