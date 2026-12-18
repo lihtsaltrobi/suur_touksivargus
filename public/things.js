@@ -1,32 +1,40 @@
 // B1384: lamp posts, street signs, stop posts, shelters, benches and bins. One that is hit hard enough breaks off
 // and flies out of the way, and the car drives on a little slower; B1546: a lamp post stops a car at town speed and
 // dents it (mass-rules.js). Everybody nearby sees the same flight. After a few minutes a new one stands in its
-// place. Weights: mass-rules.js, flights: thing-rules.js.
+// place. Weights: mass-rules.js, flights: thing-rules.js. B1200: the loose ones too (cones, boxes, crates, café chairs),
+// lifted and thrown (breakables.js); what is broken is kept in the room state for those who come later, and the
+// splinters and bodies are capped (breakables-rules.js).
 import {T,box,dispose,group} from './art.js'
 import {join,paint} from './weld.js'
 import {things,mended,clear,restore,same,weight,lean,hurt,whole,crashBlow,chance,flight,pose} from './thing-rules.js'
 import {impact} from './mass-rules.js'
+import {bitsOf,debris,sets,bodies as most,due,MOST,keyOf,validBroke,validToss,liftable,hands,resetAfter} from './breakables-rules.js'
 import {enclosed,vehicles,slide} from './physics.js'
 import * as sound from './sound.js'
-import {G,w,p,net,town,outside,distance,onFrame,onEvent,testApi} from './game.js'
+import {G,w,p,net,town,outside,distance,onFrame,onUi,onEvent,testApi} from './game.js'
 
-const sight=260,most=70,gone=new T.Matrix4().makeScale(0,0,0)
+const sight=260,gone=new T.Matrix4().makeScale(0,0,0)
 // What is broken now, by place, so that a tile that is built anew leaves it out too.
 const broken=[],bodies=[],shards=[],seen=new WeakMap()
+// B1200: breakables.js listens here for what the player breaks himself (the police). held: the body in his hands.
+export const on={broke:null}
+let held=null
 
 // The drawn pieces of a thing with their places in the world, taken before it disappears.
 function pieces(q){
   const list=[],m=new T.Matrix4()
-  for(const {mesh,i} of q.parts){
-    mesh.getMatrixAt(i,m);const color=new T.Color();mesh.getColorAt(i,color)
+  q.parts.forEach(({mesh,i},k)=>{
+    // Taken out of the tile already (lifted, B1200): where it stood.
+    if(q.was)m.copy(q.was[k]);else mesh.getMatrixAt(i,m)
+    const color=new T.Color();mesh.getColorAt(i,color)
     list.push({m:{geometry:mesh.geometry,material:{color}},matrix:mesh.matrixWorld.clone().multiply(m)})
-  }
+  })
   const plates=q.meshes.filter(o=>o.parent&&!q.parts.some(x=>x.mesh===o)).map(o=>({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()}))
   if(q.plate?.mesh){
     const {mesh,from,count}=q.plate,geometry=new T.BufferGeometry()
     for(const name of ['position','uv']){
-      const a=mesh.geometry.attributes[name]
-      geometry.setAttribute(name,new T.BufferAttribute(a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize))
+      const a=mesh.geometry.attributes[name],was=name==='position'&&q.plate.was
+      geometry.setAttribute(name,new T.BufferAttribute(was?was.slice():a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize))
     }
     geometry.setIndex(Array.from({length:count/4},(_,k)=>[0,1,2,2,1,3].map(n=>n+k*4)).flat())
     plates.push({geometry,material:mesh.material,matrix:mesh.matrixWorld.clone(),own:true})
@@ -78,7 +86,9 @@ function body(list,plates,q,angle,speed,n,count){
   // A wall stops it. The pieces of a bench part a little on their way.
   const away=angle+(chance(q.x,q.z,n+40)-.5)*(count>1?.9:.35)
   const reach=pose(f,f.time).go,end=slide({x:start.x,y:start.y,z:start.z},away,reach,G.walls)
-  bodies.push({g,spin,f,q,start,away,angle,size,far:Math.hypot(end.x-start.x,end.z-start.z),since:G.elapsed,yaw:(chance(q.x,q.z,n+80)-.5)*(tall?.8:5)})
+  const b={g,spin,f,q,start,away,angle,size,lie,far:Math.hypot(end.x-start.x,end.z-start.z),since:G.elapsed,yaw:(chance(q.x,q.z,n+80)-.5)*(tall?.8:5)}
+  bodies.push(b)
+  return b
 }
 function fly(q,angle,speed){
   const {list,plates}=pieces(q),{apart}=things[q.kind]
@@ -94,18 +104,20 @@ function fly(q,angle,speed){
     const groups=[...long.map(part=>[part]),...ends.filter(l=>l.length)]
     groups.forEach((l,n)=>body(l,[],q,angle,speed,n,groups.length))
   }
-  // The oldest wreckage makes room.
-  while(bodies.length>most)dispose(bodies.shift().g)
+  // The oldest wreckage makes room; never what is in the hands.
+  while(bodies.length>most){const i=bodies.findIndex(b=>b!==held);dispose(bodies[i].g);bodies.splice(i,1)}
 }
 // Splinters of glass from a lamp or a pane, paper and cups out of a bin.
-const bits={glass:[0xd8f3f6,0xb5dde5,0xffe9a8],litter:[0xf4efe2,0xd9603b,0x4c8bb8,0xc9a15d]}
+// B1200: wooden splinters of a crate; how many of them all: breakables-rules.js debris().
+const bits={glass:[0xd8f3f6,0xb5dde5,0xffe9a8],litter:[0xf4efe2,0xd9603b,0x4c8bb8,0xc9a15d],splinters:[0x8e6034,0x6a4424,0xc89a62]}
 function scatter(q,angle,speed){
-  const kind=things[q.kind].litter?'litter':things[q.kind].glass?'glass':null
-  if(!kind)return
-  const g=group(outside,q.x,q.y,q.z),high=q.kind==='lamp'?5:q.kind==='bin'?.9:1.4,list=[];g.name='Killud'
-  for(let i=0;i<14;i++){
-    const s=kind==='glass'?.07+.1*Math.random():.13+.1*Math.random()
-    const o=box(g,bits[kind][i%bits[kind].length],0,high,0,s,kind==='glass'?.015:s*.6,s*.8);o.castShadow=false
+  const kind=bitsOf(q.kind),n=debris(q.kind,speed)
+  if(!kind||!n)return
+  while(shards.length>=sets)dispose(shards.shift().g)
+  const g=group(outside,q.x,q.y,q.z),high=q.kind==='lamp'?5:things[q.kind].loose?.3:q.kind==='bin'?.9:1.4,list=[];g.name='Killud'
+  for(let i=0;i<n;i++){
+    const s=kind==='glass'?.07+.1*Math.random():kind==='splinters'?.05+.05*Math.random():.13+.1*Math.random()
+    const o=kind==='splinters'?box(g,bits[kind][i%3],0,high,0,s*4,s*.4,s):box(g,bits[kind][i%bits[kind].length],0,high,0,s,kind==='glass'?.015:s*.6,s*.8);o.castShadow=false
     const a=angle+(Math.random()-.5)*2.4,v=(.3+Math.random()*.7)*(speed*.7+2)
     list.push({o,x:-Math.sin(a)*v,z:-Math.cos(a)*v,y:1+Math.random()*(2+speed*.2),spin:(Math.random()-.5)*16})
   }
@@ -115,14 +127,22 @@ const find=(kind,x,z)=>{
   for(const t of town.tiles.values())if(Math.abs(t.x-x)<152&&Math.abs(t.z-z)<152){const q=t.things?.find(q=>same(q,kind,x,z));if(q)return q}
 }
 // The thing at this place breaks, for everyone. Wherever it is not drawn yet it is at least remembered.
-function smash({k,x,z,a,v}){
+// B1200: old, from the room state: it broke a while ago, so it is only gone (or lies there, if near); h: lifted.
+function smash({k,x,z,a,v,h,until},old=false){
   if(broken.some(b=>b.kind===k&&Math.hypot(b.x-x,b.z-z)<1.5))return
-  const until=net.now()/1000+mended,q=find(k,x,z)
-  broken.push({kind:k,x,z,until})
+  const q=find(k,x,z)
+  broken.push({kind:k,x,z,until:until??net.now()/1000+mended})
   if(!q||q.was)return
   const d=distance(q)
-  if(d<sight){fly(q,a,v);scatter(q,a,v)}
+  if(h){hide(q);return d<24&&sound.thud(2-d*.1)}
+  if(d<sight){
+    fly(q,a,old?0:v)
+    // Seen long after: it lies where it came to rest.
+    if(old){for(const b of bodies)if(b.q===q)b.since=-1e9}
+    else scatter(q,a,v)
+  }
   hide(q)
+  if(old)return
   const {made,glass}=things[k]
   if(made==='metal'||made==='tin')sound.clang(d*.8,q)
   if(glass)sound.shatter(d*.8,q)
@@ -133,7 +153,8 @@ function smash({k,x,z,a,v}){
 // leaning on it pushes it over in about a second.
 export function knock(q,speed,angle,dt){
   const type=p.ride,car=enclosed(type),o=impact(weight(type),speed,q.kind,undefined,whole(q))
-  hurt(q,o.gives==='breaks'?Infinity:crashBlow(q.kind,o.spent)+(car?lean(vehicles[type].power)*dt:0))
+  // B1200: a loose thing that is knocked away goes like one that breaks.
+  hurt(q,o.gives!=='stops'?Infinity:crashBlow(q.kind,o.spent)+(car?lean(vehicles[type].power)*dt:0))
   if(q.left>0)return o
   if(o.gives==='stops'){o.gives='breaks';o.after=0}
   // Hit off the middle of the bumper, it leaves to that side.
@@ -142,16 +163,75 @@ export function knock(q,speed,angle,dt){
   return o
 }
 // Breaks a thing for everyone and sends it off that way. Angles as for people: 0 looks along -z.
-export function fell(q,angle,speed){
+export function fell(q,angle,speed,h=false){
   const round=n=>Math.round(n*100)/100
-  const e={k:q.kind,x:round(q.x),z:round(q.z),a:round(angle),v:round(Math.max(speed,1.5))}
-  smash(e);net.emit({broke:e})
+  const e={k:q.kind,x:round(q.x),z:round(q.z),a:round(angle),v:h?0:round(Math.max(speed,1.5)),...h&&{h:true}}
+  smash(e);net.emit({broke:e});share(e)
+  on.broke?.(q,e)
+}
+// B1200: into the room state, unless it is full (then only those here now saw it).
+function share(e){
+  const state=net.state,key=keyOf(e.k,e.x,e.z)
+  if(w.game||p.room!=='city'||state[key])return
+  let n=0;for(const k in state)if(k.startsWith('broke:'))n++
+  if(n>=MOST)return
+  const b=broken.find(b=>b.kind===e.k&&Math.hypot(b.x-e.x,b.z-e.z)<1.5)
+  net.change({[key]:{...e,until:Math.round(b?b.until:net.now()/1000+mended)}},null,()=>{})
+}
+// B1200: a loose thing into the player's hands, for everyone gone from its place.
+export function lift(q){
+  if(held||q.was||!liftable(q.kind))return false
+  fell(q,p.a,0,true)
+  const {list,plates}=pieces(q)
+  held=body(list,plates,q,p.a,0,0,1);held.held=true
+  return true
+}
+export const holding=()=>held&&{kind:held.q.kind,x:held.q.x,z:held.q.z}
+// Throws what is in the hands ahead at speed v, for everyone.
+export function hurl(v,a=p.a){
+  if(!held)return false
+  const at=hands(p,a),round=n=>Math.round(n*100)/100,q=held.q
+  const e={k:q.kind,x:round(q.x),z:round(q.z),X:round(at.x),Y:round(at.y),Z:round(at.z),a:round(a),v:round(v)}
+  toss(e);net.emit({toss:e})
+  return true
+}
+function toss(e){
+  let b=held&&same(held.q,e.k,e.x,e.z)?held:bodies.find(b=>same(b.q,e.k,e.x,e.z))
+  if(b===held)held=null
+  if(!b){
+    const q=find(e.k,e.x,e.z)
+    if(!q||!q.was||distance(q)>sight)return
+    const {list,plates}=pieces(q);b=body(list,plates,q,e.a,0,0,1)
+  }
+  b.held=false;b.rest=false;b.since=G.elapsed;b.away=b.angle=e.a;b.yaw=(chance(e.X,e.Z,9)-.5)*4
+  b.start.set(e.X,e.Y,e.Z)
+  b.f=flight({kg:things[e.k].kg,speed:e.v,high:Math.max(b.lie,e.Y-town.height(e.X,e.Z)),lie:b.lie,tall:false,luck:.5})
+  const end=slide({x:e.X,y:e.Y,z:e.Z},e.a,pose(b.f,b.f.time,at).go,G.walls)
+  b.far=Math.hypot(end.x-e.X,end.z-e.Z)
 }
 onEvent(122,e=>{
   const b=e.broke
-  if(!w.game&&b&&typeof b==='object'&&Object.hasOwn(things,b.k)&&[b.x,b.z,b.a,b.v].every(Number.isFinite))smash({...b,v:Math.max(1,Math.min(60,b.v))})
+  if(!w.game&&b&&typeof b==='object'&&Object.hasOwn(things,b.k)&&[b.x,b.z,b.a,b.v].every(Number.isFinite))smash({k:b.k,x:b.x,z:b.z,a:b.a,v:b.h?0:Math.max(1,Math.min(60,b.v)),h:b.h===true})
+  if(!w.game&&validToss(e.toss))toss(e.toss)
 })
-const turn=new T.Euler()
+// B1200: what others broke before we came, from the room state; and what nobody has put back for long, out of it.
+let rev=-1,tidied=0
+onUi(141,()=>{
+  const room=net.rooms.city
+  if(w.game||p.room!=='city'||!room||room.rev===rev)return
+  rev=room.rev
+  const now=net.now()/1000
+  for(const key in room.values){
+    if(!key.startsWith('broke:'))continue
+    const o=room.values[key]
+    if(!validBroke(key,o))continue
+    if(now>o.until+resetAfter+30){if(now>tidied){tidied=now+3;rev=-1;net.change({[key]:null},null,()=>{})}continue}
+    // A fresh one comes as an event too, with its flight: wait for that a moment.
+    if(now<o.until&&now<o.until-mended+2)rev=-1
+    else if(now<o.until)smash(o,true)
+  }
+})
+const turn=new T.Euler(),at={go:0,up:0,turn:0}
 onFrame(206,dt=>{
   if(w.game)return
   // A tile that was built anew: what is broken there stays broken.
@@ -163,14 +243,23 @@ onFrame(206,dt=>{
   const now=net.now()/1000
   for(let i=broken.length;i--;){
     const b=broken[i]
-    if(now<b.until||distance(b)<70&&now<b.until+mended)continue
+    if(!due(b.until,now,distance(b)))continue
     broken.splice(i,1);const q=find(b.kind,b.x,b.z);if(q)mend(q)
-    for(let k=bodies.length;k--;)if(same(bodies[k].q,b.kind,b.x,b.z)){dispose(bodies[k].g);bodies.splice(k,1)}
+    for(let k=bodies.length;k--;)if(same(bodies[k].q,b.kind,b.x,b.z)){if(bodies[k]===held)held=null;dispose(bodies[k].g);bodies.splice(k,1)}
+    const key=keyOf(b.kind,b.x,b.z);if(net.state[key])net.change({[key]:null},null,()=>{})
+  }
+  // In the hands: before the chest, turned with the player. Into a car or onto a seat, it is let fall.
+  if(held){
+    if(p.ride||p.seat||p.room!=='city')hurl(1)
+    else{
+      const h=hands(p,p.a);held.g.position.set(h.x,h.y,h.z);held.g.rotation.y=p.a;held.spin.rotation.set(0,0,0)
+    }
   }
   for(let i=bodies.length;i--;){
     const b=bodies[i],t=G.elapsed-b.since
+    if(b.held)continue
     if(b.rest){if(distance(b.g.position)>sight*1.3){dispose(b.g);bodies.splice(i,1)}continue}
-    const {go,up,turn:pitch}=pose(b.f,t),far=Math.min(go,b.far)
+    const {go,up,turn:pitch}=pose(b.f,t,at),far=Math.min(go,b.far)
     const x=b.start.x-Math.sin(b.away)*far,z=b.start.z-Math.cos(b.away)*far
     // Neither end digs into the ground while it turns over.
     const low=b.size.y*Math.abs(Math.cos(pitch))+b.size.z*Math.abs(Math.sin(pitch))
@@ -190,4 +279,7 @@ onFrame(206,dt=>{
     }
   }
 })
-testApi({things:{broken,bodies,all:()=>[...town.tiles.values()].flatMap(t=>t.things||[]),smash,knock}})
+// B1200: mendAll puts everything back at once, as the timer would (for the checks).
+function mendAll(){for(const b of broken)b.until=net.now()/1000-resetAfter-1}
+testApi({things:{broken,bodies,shards,all:()=>[...town.tiles.values()].flatMap(t=>t.things||[]),smash,knock,fell,lift,hurl,holding,mendAll,
+  debris:()=>shards.reduce((n,s)=>n+s.list.length,0)}})

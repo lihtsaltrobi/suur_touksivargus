@@ -1,10 +1,11 @@
 import {grove,species,quarter} from './grove.js'
 import {plantings,roadside} from './landcover-rules.js'
-import {box,cyl,orb,group,sign} from './art.js'
+import {box,cyl,orb,spire,group,sign} from './art.js'
 import {waterbed} from './sea.js'
-import {post,slab} from './props-rules.js'
+import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
-import {thing,stand,keep} from './thing-rules.js'
+import {thing,stand,keep,chance} from './thing-rules.js'
+import {strewn} from './breakables-rules.js'
 import {benchLooks,binLooks,bushLooks,furnitureLook,furnitureReach,nudge,apart} from './repeat-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
@@ -51,6 +52,32 @@ export function furnish(g,kind,look=0){
     for(const z of [-.23,.23])box(g,frame,0,.86,z,.06,.23,.05)
     cyl(g,lid,0,.96,0,.62,.08,.62)
   }
+}
+
+// B1200: a loose thing on the ground of group g, and the box of it that is in the way of a car (things.js knock()).
+export function strew(g,kind,x,y,z,a){
+  if(kind==='cone'){
+    box(g,0xf05a19,0,.02,0,.4,.04,.4)
+    spire(g,0xf05a19,0,.34,0,.3,.62,.3)
+    cyl(g,0xf2f1ea,0,.4,0,.2,.1,.2)
+    return post(x,z,.18,y+.65)
+  }
+  if(kind==='box'){
+    box(g,0xb38552,0,.2,0,.5,.4,.42)
+    box(g,0xd9c08e,0,.402,0,.5,.012,.09)
+    return slab(x,z,.5,.42,y+.4,a)
+  }
+  if(kind==='crate'){
+    box(g,0x8e6034,0,.21,0,.6,.42,.4)
+    for(const h of [.1,.24,.38])box(g,0x6a4424,0,h,0,.615,.035,.415)
+    return slab(x,z,.6,.4,y+.42,a)
+  }
+  // A white plastic café chair, its back at +z.
+  const white=0xe9e5da
+  for(const u of [-.18,.18])for(const v of [-.18,.18])cyl(g,white,u,.22,v,.04,.44,.04)
+  box(g,white,0,.45,0,.44,.04,.44)
+  box(g,white,0,.7,.2,.44,.42,.035)
+  return slab(x,z,.46,.46,y+.9,a)
 }
 
 export function vergeDetails(...all){for(const _ of growVerge(...all));}
@@ -122,6 +149,13 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     const q=stand(t,thing(['lamp','bench','bin'][kind],x,y,z),[g],kind===0?post(x,z,.12,y+5.5):kind===1?slab(x,z,.62,1.9,y+.9,a):post(x,z,.3,y+1))
     if(kind===0)keep(q,t.lamps,[x+Math.sin(a),y+5.13,z+Math.cos(a)]) // B1223: the head of the lamp
     if(kind===1)keep(q,t.benches??=[],seat(x,z,a,0,0,y+.555,1.82,Math.PI/2)) // the back is at +x
+    // B1200: cones left by a lamp post, a café chair by a bench, a box or a crate by a bin (breakables-rules.js).
+    for(const [k,u,v] of strewn(kind,x,z)){
+      const at=toWorld(x,z,a,u,v)
+      if(t.solids.some(o=>inside(o,at.x,at.z,.4))||t.ways.some(w=>distance(w.line,at.x,at.z,w.width/2+.4)<w.width/2+.4)||t.rails.some(l=>distance(l,at.x,at.z,1.5)<1.5))continue
+      const h=ground(at.x,at.z),turn=a+(chance(at.x,at.z,74)-.5)*1.2,o=group(t.g,at.x,h,at.z,turn)
+      stand(t,thing(k,at.x,h,at.z),[o],strew(o,k,at.x,h,at.z,turn))
+    }
   }
   t.furniture=used.length
   // B931: verges.bin and greenery.json.gz (parks, woods) can map the same tree; keep one a 3 m cell.

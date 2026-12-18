@@ -44,6 +44,8 @@ test('a scooter does not break a lamp post, a wall without a thing stops the car
 })
 test('B1546: every thing has a weight and a strength; at 30 km/h a car breaks a bin, a bench, a sign and a pavement board, not a lamp post or a big board',()=>{
   for(const [kind,q] of Object.entries(things)){
+    // B1200: the loose ones stand on no foot; breakables.test.mjs has them.
+    if(q.loose){assert.ok(q.kg>0&&q.holds>0&&q.kg===masses[kind].kg&&!masses[kind].fixed,kind);continue}
     assert.ok(q.kg>0&&q.holds>0&&q.name&&q.kg===masses[kind].kg&&masses[kind].strength>0&&masses[kind].fixed,kind)
     assert.equal(impact(vehicles.Car.mass,30/3.6,kind).gives,['bin','bench','sign','adSmall'].includes(kind)?'breaks':'stops',kind)
   }

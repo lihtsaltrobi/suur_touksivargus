@@ -1,0 +1,79 @@
+// B1200 (M135): the player and the things of the street, on foot. E at a bin kicks it over, E at a cone, a box, a crate
+// or a café chair lifts it, E again throws it ahead. Breaking public property where the police see it raises the
+// wanted level a little. Driving into them and shooting them is things.js and blows.js; the rules are in
+// breakables-rules.js.
+import {things,thing,stand} from './thing-rules.js'
+import {post} from './props-rules.js'
+import {reach,kick,kickable,liftable,throwSpeed,property,policeReach,vandalism,bumpGap} from './breakables-rules.js'
+import {fell,lift,hurl,holding,on} from './things.js'
+import {furnish,strew} from './verges.js'
+import {watchers} from './police-play.js'
+import {witnessed} from './police.js'
+import {crimes} from './chase.js'
+import {group} from './art.js'
+import * as sound from './sound.js'
+import {G,w,p,town,ask,onPrompt,testApi,down} from './game.js'
+
+const free=()=>!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!down()&&!G.boat&&!G.heli&&!G.rescue&&!G.passenger
+// The nearest standing thing within reach that ok() takes.
+function nearest(ok){
+  let best=null,d0=reach
+  for(const t of town.tiles.values()){
+    if(Math.abs(t.x-p.x)>152||Math.abs(t.z-p.z)>152||!t.things)continue
+    for(const q of t.things){
+      if(q.was||!ok(q.kind)||Math.abs(q.y-p.y)>1.2)continue
+      const d=Math.hypot(q.x-p.x,q.z-p.z)
+      if(d<d0){d0=d;best=q}
+    }
+  }
+  return best
+}
+function kickOver(q){
+  sound.thud(5)
+  fell(q,Math.atan2(p.x-q.x,p.z-q.z),kick)
+}
+function throwIt(){
+  const h=holding()
+  if(h)hurl(throwSpeed(h.kind))
+}
+// In the hands, E throws it before anything else is asked.
+onPrompt(89,()=>{
+  const h=holding()
+  return !!h&&!w.game&&ask('E','Viska · '+things[h.kind].name,throwIt)
+})
+// After sitting down on a bench (195) and robbing (196).
+onPrompt(198,()=>{
+  if(!free()||!G.grounded||holding())return false
+  const q=nearest(kickable)
+  if(!q)return false
+  if(liftable(q.kind))return ask('E','Tõsta üles · '+things[q.kind].name,()=>lift(q))
+  return ask('E','Löö ümber · '+things[q.kind].name,()=>kickOver(q))
+})
+
+// What the player breaks himself: public property where an officer or a patrol car sees it.
+let bumped=-Infinity
+on.broke=(q,e)=>{
+  if(e.h||!property(q.kind)||G.elapsed-bumped<bumpGap)return
+  if(!witnessed({x:q.x,y:q.y+1,z:q.z},watchers(),G.walls,policeReach))return
+  bumped=G.elapsed
+  const was=w.wanted
+  w.wanted=vandalism(w.wanted)
+  if(!(was>0))w.crime=crimes.vandalism
+}
+
+// Checks: a thing of kind at x,z (turned a), drawn on its own in its tile, as the street has them.
+function place(kind,x,z,a=0){
+  const t=town.current(x,z)
+  if(!t?.things||!t.g)return null
+  const y=t.height?t.height(x,z):town.height(x,z),g=group(t.g,x,y,z,a)
+  let solid
+  if(things[kind]?.loose)solid=strew(g,kind,x,y,z,a)
+  else if(kind==='bin'){furnish(g,2);solid=post(x,z,.3,y+1)}
+  else if(kind==='lamp'){furnish(g,0);solid=post(x,z,.12,y+5.5)}
+  else return null
+  stand(t,thing(kind,x,y,z),[g],solid)
+  if(t.props)t.props.version=(t.props.version||0)+1
+  return {kind,x,y,z}
+}
+testApi({breakables:{place,kick:()=>{const q=nearest(k=>k==='bin');if(q)kickOver(q);return q&&{kind:q.kind,x:q.x,z:q.z}},
+  lift:()=>{const q=nearest(liftable);return !!q&&lift(q)},throw:()=>{throwIt();return !holding()},holding}})

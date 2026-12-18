@@ -15,7 +15,12 @@ export const things={
   bin:{name:'Prügikast',holds:3,made:'tin',litter:true},
   // B1550: the advert boards (ads.js): a big one on two steel legs beside a main road, a pavement board.
   adBig:{name:'Reklaamtahvel',holds:16,made:'metal'},
-  adSmall:{name:'Reklaamistend',holds:4,made:'tin'}
+  adSmall:{name:'Reklaamistend',holds:4,made:'tin'},
+  // B1200: loose things (loose): a car knocks them away, one on foot kicks them over or carries and throws them.
+  cone:{name:'Liikluskoonus',holds:2,made:'plastic',loose:true},
+  box:{name:'Papkast',holds:1,made:'card',litter:true,loose:true},
+  crate:{name:'Puukast',holds:3,made:'wood',loose:true},
+  chair:{name:'Kohvikutool',holds:2,made:'plastic',loose:true}
 }
 for(const [kind,q] of Object.entries(things))q.kg=masses[kind].kg
 // B1398: the vehicles in the same terms. Their weight is in mass-rules.js, size is width by length in metres. holds is
@@ -51,6 +56,8 @@ export const takes={
   tin:{fist:3,bullet:1,blast:1},      // a few kicks tip a bin over
   wood:{fist:3,bullet:1,blast:1.2},
   glass:{fist:8,bullet:6,blast:2},
+  plastic:{fist:4,bullet:2,blast:1.5}, // B1200: a cone or a café chair
+  card:{fist:6,bullet:3,blast:2},
   body:{fist:0,bullet:2,blast:1}      // thin sheet with an engine behind it
 }
 // How many kilojoules a blow carries, from the damage it would do to a person.
@@ -134,11 +141,13 @@ export function flight({kg,speed,high,lie,tall,luck=.5}){
   const turn=speed<5?(tall?-.5:0):(tall?.5:0)+halves
   return {v,u,fall,hop,u2,high,lie,turn:turn*Math.PI,time:fall+hop+.5}
 }
-export function pose(f,t){
+// out: an object to fill instead of a new one, so a frame of many flying things makes no garbage (B1200).
+export function pose(f,t,out={}){
   t=Math.max(0,Math.min(f.time,t))
   const air=Math.min(t,f.fall),second=Math.max(0,Math.min(f.hop,t-f.fall)),drag=Math.max(0,t-f.fall-f.hop)/.5
   const go=f.v*air+f.v*.45*second+f.v*.45*.25*(1-(1-drag)**2)
   const up=t<f.fall?f.high+f.u*t-g*t*t/2:f.lie+f.u2*second-g*second*second/2
   const done=Math.min(1,t/(f.fall+f.hop))
-  return {go,up:Math.max(f.lie*.5,up),turn:f.turn*(1-(1-done)**1.35)}
+  out.go=go;out.up=Math.max(f.lie*.5,up);out.turn=f.turn*(1-(1-done)**1.35)
+  return out
 }
