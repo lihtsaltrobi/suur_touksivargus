@@ -12,6 +12,7 @@ import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
 import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices,span,from,to} from './chats-rules.js'
 import {heard as through} from './hush.js'
+import {talk as script,clip,gap,rest,pick,speaker} from './office-talk-rules.js'
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 
 const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3()
@@ -38,11 +39,11 @@ function build(s){
 }
 // Standing, the one who speaks moves a hand or both; the listener now and then nods.
 function pose(pair,t){
-  const turn=talker(pair.s.seed,t)
+  const turn=talker(pair.s.seed,t),said=pair.speak&&performance.now()/1000<pair.speak.end?pair.speak.who:-1
   pair.people.forEach(({actor},k)=>{
     if(actor.userData.unseen)return
     const j=actor.userData.joints;poseNpc(j,0,0,t)
-    const speaking=turn.talking&&turn.who===k,wave=Math.sin((t+k)*3.1+pair.s.seed%7)
+    const speaking=pair.speak?said===k:turn.talking&&turn.who===k,wave=Math.sin((t+k)*3.1+pair.s.seed%7)
     if(speaking){
       const both=(pair.s.seed>>k)&1
       j.arms[1].rotation.x=-.38-.12*wave;j.forearms[1].rotation.x=1.05+.25*wave
@@ -63,6 +64,26 @@ function hush(id,slot){
   setTimeout(()=>{slot.voices.forEach(v=>v.stop());slot.gain.disconnect();slot.air.disconnect();slot.side.disconnect()},500)
   bus.live.delete(id)
 }
+// B1517: the pair in front of the office speaks the Chatterbox talk (office-talk-rules.js) instead of babble.
+const office={bufs:null,ctx:null,next:0,line:0}
+function load(ctx){
+  if(office.ctx===ctx)return
+  office.ctx=ctx;office.bufs=null
+  Promise.all(script.map((_,i)=>fetch(clip(i)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ctx.decodeAudioData(b)).catch(()=>null)))
+    .then(bufs=>{if(office.ctx===ctx&&bufs.every(Boolean))office.bufs=bufs})
+}
+function speak(q,slot,clock){
+  load(clock.ctx)
+  if(!office.bufs)return false
+  if(office.next>clock.at+rest+gap)office.next=0
+  if(clock.at<office.next)return true
+  const i=office.line%script.length,buf=office.bufs[i],src=clock.ctx.createBufferSource(),at=clock.at+.05
+  src.buffer=buf;src.connect(slot.gain);src.start(at)
+  slot.voices.push({stop(){try{src.stop()}catch{}}})
+  q.speak={who:speaker(q.people,script[i][0]),end:performance.now()/1000+.05+buf.duration}
+  office.next=at+buf.duration+(i===script.length-1?rest:gap);office.line=i+1
+  return true
+}
 function close(){if(bus){for(const [id,slot] of [...bus.live])hush(id,slot);bus=null}}
 function slotFor(pair){
   const {ctx,noise}=bus,master=sound.audio().master
@@ -81,6 +102,8 @@ function talk(t){
   const keep=new Set(nearest.map(o=>key(o.q.s)))
   for(const [id,slot] of [...bus.live])if(!keep.has(id))hush(id,slot)
   camera.getWorldDirection(facing)
+  const told=pick([...built.values()].map(q=>({x:q.s.x,z:q.s.z,q})))?.q
+  for(const q of built.values())if(q!==told)q.speak=null
   for(const {q,d} of nearest){
     const id=key(q.s)
     if(!bus.live.has(id))bus.live.set(id,slotFor(q))
@@ -89,6 +112,7 @@ function talk(t){
     const wall=through('chat:'+id,q.s.x,q.s.z)
     slot.gain.gain.setTargetAtTime(level(d,glass)*wall.level*behind(facing.x,facing.z,sx,sz),clock,.15)
     slot.air.frequency.setTargetAtTime(Math.min(dull(d,glass),wall.hz),clock,.15);slot.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.08)
+    if(q===told&&speak(q,slot,{ctx:live.ctx,at:clock}))continue
     // Book this span's words once, cut to the time the speaker has, in step with the gestures.
     const turn=talker(q.s.seed,t)
     if(turn.n===slot.said)continue
@@ -116,4 +140,5 @@ onFrame(343,()=>{
 })
 testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),
     people:q.people.map(({actor})=>({x:actor.position.x,z:actor.position.z,a:actor.rotation.y}))}))},
+  get office(){return {line:office.line,ready:!!office.bufs}},
   get heard(){return bus?[...bus.live.entries()].map(([id,s])=>({id,level:s.gain.gain.value,muffle:s.air.frequency.value,pan:s.side.pan.value})):null}}})
