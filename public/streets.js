@@ -4,9 +4,10 @@ import {junctions,around} from './junctions.js'
 import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deckAlong} from './grades.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
-import {lanesOf,laneOffset} from './traffic.js'
+import {lanesOf} from './traffic.js'
 import {pointAt} from './road-joins.js'
 import {rank,lift as layer} from './road-layers.js'
+import {crossings as zebras,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {bridgeLift,liftAt,wet} from './water-rules.js'
 
 const step=300/16,coarse=step
@@ -191,6 +192,8 @@ const roadPaint=snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.Doubl
 const [lane,marking,walkway,bare,coat,swept]=[0,3,5,9,3.5,7]
 // B1446: 4.05..4.55 a kerb: 30 cm of granite at the road, then a course of dark pavers; just over the pavement.
 const kerbstone=4.3,granite=0x9d9c99
+// B1539: crisp white paint, as fresh as the car parks' bays (B1538): edge and lane lines, arrows and crossings.
+const paint=0xf6f3ea
 // The surface of a path: a cycle path is asphalt, grey or red; one with a footway beside it starts as the footway.
 const pathOf=way=>way?.bike&&way.bike[0]!==cyclePaths.split&&look(way).paved?[way.bike[1]?red:grey,swept]:[look(way).path,walkway]
 // B1411: asphalt lies a few millimetres over other surfaces, so where a cobbled or gravel street meets it
@@ -270,6 +273,22 @@ export function pavement(t){
   let crossings,paving=0,tarmac
   const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
   const under=(x,z,self,margin)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]]))(x,z,self,margin)
+  // B1539: the zebra crossings of the junctions round the tile (markings-rules.js), by way, each with its middle and
+  // heading, so the lane lines leave them and their stop lines clear.
+  let crossed
+  const zebrasOf=way=>{
+    if(!crossed){
+      crossed=new Map()
+      for(const z of zebras(near(),under)){
+        const {p,dir}=pointAt(z.way.line,(z.near+z.far)/2)
+        if(!crossed.has(z.way))crossed.set(z.way,[])
+        crossed.get(z.way).push({...z,p,dir})
+      }
+    }
+    return crossed.get(way)||[]
+  }
+  // Whether x,z on a way lies within reach (metres along it) of its crossings' paint.
+  const onZebra=(way,x,z,reach=0)=>zebrasOf(way).some(({p,dir})=>Math.abs((x-p[0])*dir[0]+(z-p[1])*dir[1])<zebra.long/2+zebra.gap+zebra.stop+.4+reach)
   // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
   // B1500: a bridge humped over water (overWater) is laid in pieces of a metre, so its strips follow the hump.
   const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0})
@@ -314,14 +333,15 @@ export function pavement(t){
       }
     }
   }
-  // The yellow kerb line from a to b along a piece, in 2 m steps, left out wherever another carriageway's
+  // The kerb line from a to b along a piece, in 2 m steps, left out wherever another carriageway's
   // asphalt covers it (B1418): where branches fan out, each one's kerb would cut across its neighbours.
-  function kerb(point,a,b,side,way,ground,touch){
+  // B1539: white, a little wider; and the same for a solid line along the middle (crossings left clear).
+  function kerb(point,a,b,side,way,ground,touch,width=.13,h=layer.paint,clear=false){
     const n=Math.max(1,Math.ceil((b-a)/2)),step=(b-a)/n
     for(let i=0,start=null;i<=n;i++){
-      const free=i<n&&!under(...point(a+step*(i+.5),side),way)
+      const at=point(a+step*(i+.5),side),free=i<n&&!under(...at,way)&&!(clear&&way&&onZebra(way,...at))
       if(free&&start===null)start=a+step*i
-      if(!free&&start!==null){const e=a+step*i;strip(point,(start+e)/2,e-start+.04,side,.09,.089,0xffcf6a,ground,marking,touch);start=null}
+      if(!free&&start!==null){const e=a+step*i;strip(point,(start+e)/2,e-start+.04,side,width,h,paint,ground,marking,touch);start=null}
     }
   }
   return {
@@ -403,8 +423,10 @@ export function pavement(t){
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
       if(width<6||!made.paved)return
       if(!made.lined)edges&=~19
-      const dash=Math.min(3,len*.65),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to)
-      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!under(...point(d,m),way,.3))strip(point,d,dash,m,.119,.092,0xfff7df,ground,marking,touch)
+      // B1539: longer and wider dashes; between two lanes each way a solid double line instead, and none on a crossing.
+      const dash=Math.min(4,len*.6),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to),double=!!way&&!way.oneway&&lanesOf(way)>1
+      if(edges&16&&b>a&&double)for(const m of [-.11,.11])kerb(point,a,b,m,way,ground,touch,.1,layer.line,true)
+      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
         if(edges&bit<<2){strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway);strip(point,d,len+.04,side*(width/2+.25),.5,.067,granite,ground,kerbstone)}
@@ -444,21 +466,31 @@ export function pavement(t){
     },
     // B1418: the turn arrows of a way with turn:lanes, a few metres before the stop line at each end it is driven
     // to (from/to as in add(): where its kerb lines stop). Left to right as OSM lists them, as the lanes lie.
+    // B1539: before a zebra crossing's stop line where there is one, and where OSM has no turn lanes, arrows for the
+    // turns the junction at that end opens, on streets with two lanes or more each way (markings-rules.js).
     arrows(way,from,to){
-      const made=look(way),n=lanesOf(way),total=to-from
-      if(!way.turns||way.width<6||!made.paved||total<16)return
-      const ground=on(way)
-      way.turns.forEach((list,back)=>{
-        const lanes=list?list.split('|'):[],m=lanes.length
-        if(!m||back&&way.oneway)return
-        const {p,dir}=pointAt(way.line,back?from+6:to-6),f=back?[-dir[0],-dir[1]]:dir,r=[-f[1],f[0]]
-        lanes.forEach((letters,j)=>{
-          if(!letters)return
-          const k=m===n?m-1-j:Math.round((m-1-j)*(n-1)/Math.max(1,m-1)),side=laneOffset(way,k)
-          for(const poly of arrowShape(letters))
-            area(poly.map(([a,s])=>[p[0]+f[0]*a+r[0]*(side+s),p[1]+f[1]*a+r[1]*(side+s)]),.093,0xfff7df,ground,marking)
-        })
+      if(way.width<6)return
+      const ground=on(way),list=zebrasOf(way),ends=[way.line.at(-1),way.line[0]]
+      const plan=[0,1].map(back=>{
+        const z=list.find(z=>z.stop!=null&&z.sign===(back?1:-1)&&Math.hypot(z.j.x-ends[back][0],z.j.z-ends[back][1])<z.j.r+2)
+        const j=z?.j??near().find(j=>Math.hypot(j.x-ends[back][0],j.z-ends[back][1])<1&&j.ways.has(way))
+        return {stop:z?.stop,turns:way.turns?null:defaultTurns(way,back,j)}
       })
+      for(const {p,f,side,letters} of arrowSpots(way,from,to,plan)){
+        const r=[-f[1],f[0]]
+        for(const poly of arrowShape(letters))
+          area(poly.map(([a,s])=>[p[0]+f[0]*a+r[0]*(side+s),p[1]+f[1]*a+r[1]*(side+s)]),layer.symbol,paint,ground,marking)
+      }
+    },
+    // B1539: the zebra crossings and their stop lines, all of them round the tile; each tile lays its own part.
+    crossings(){
+      zebrasOf(null)
+      for(const list of crossed.values())for(const z of list){
+        const ground=on(z.way)
+        for(const poly of stripes(z))area(poly,layer.symbol,paint,ground,marking)
+        const stop=stopLine(z)
+        if(stop)area(stop,layer.symbol,paint,ground,marking)
+      }
     },
     // A fork's entry (road-joins.js): the asphalt from the stem's end out to both branches, kerb lines and
     // pavement along its outer sides, and the line between the branches, solid between opposite traffic.
@@ -481,8 +513,8 @@ export function pavement(t){
         strip(point,len/2,len+.04,out*.25,.5,.067,granite,ground,kerbstone)
       })
       along(centre,(point,len)=>{
-        if(solid)strip(point,len/2,len+.02,0,.12,.092,0xfff7df,ground,marking,touch)
-        else for(let d=1.5;d<len;d+=6)strip(point,d,Math.min(3,len-d+1.5),0,.119,.092,0xfff7df,ground,marking,touch)
+        if(solid)strip(point,len/2,len+.02,0,.13,layer.line,paint,ground,marking,touch)
+        else for(let d=1.5;d<len;d+=6)strip(point,d,Math.min(3,len-d+1.5),0,.15,layer.line,paint,ground,marking,touch)
       })
     },
     // B1538: a block standing on the ground, such as a kerbstone or a piece of hedge of a car park: x,z its middle, y

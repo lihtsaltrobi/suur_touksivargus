@@ -38,6 +38,7 @@ import {covers as onLandmark} from './landmark-rules.js'
 import {rings,parkable} from './parking.js'
 import {linesOf} from './car-parks-rules.js'
 import {fillers} from './roadway.js'
+import {roadLamps} from './road-lamps.js'
 import {hulls} from './thing-rules.js'
 import {load,least,heavy} from './trucks-rules.js'
 import {mount,parkedAs} from './cycle-rules.js'
@@ -85,6 +86,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield
   const trims=yield* bends(t,surface)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165)surface.fork(f)
+  surface.crossings() // B1539: zebra crossings and stop lines at the junctions
   // Stand-in houses until the tile's buildings load, on its address points and free land (B951).
   if(!t.blocks){
     const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -328,6 +330,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield
   streetSigns(t,inside,distance)
   yield* growVerge(t,sites,inside,distance,clearVerge)
+  yield* roadLamps(t,inside,distance) // B1539: after the verges' furniture, which keeps its spots
   yield
   platforms(t,distance)
   yield* adBoards(t,clearVerge,distance) // B1457, clear of the furniture and shelters above

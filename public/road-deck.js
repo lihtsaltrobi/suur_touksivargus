@@ -5,7 +5,7 @@ import {group,box} from './art.js'
 import {deckPieces} from './piers.js'
 import {terrain} from './streets.js'
 
-const concrete=0x9c9a92,edge=0x7f7d77
+const concrete=0x9c9a92,edge=0x7f7d77,steel=0x6f7378
 export function roadDecks(t){
   // Drawn by the tile that holds the piece, so the tiles a line reaches draw it once.
   const here=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -18,7 +18,13 @@ export function roadDecks(t){
     // Too low to pass under and no road below: a ramp on a retaining wall, filled to the ground.
     if(p.wall){box(o,concrete,0,fill(ground-.5,gap+.5),0,g.width-1,gap+.5,long);continue}
     box(o,concrete,0,-slab/2,0,g.width-1,slab,long)
-    for(const side of [-1,1])box(o,edge,side*(g.width/2-.6),.55,0,.3,1.1,long)
+    // B1539: the parapet with a steel rail on posts along its top, as on Tallinn's viaducts.
+    for(const side of [-1,1]){
+      const u=side*(g.width/2-.6)
+      box(o,edge,u,.55,0,.3,1.1,long)
+      box(o,steel,u,1.38,0,.07,.07,long+.02)
+      for(const e of [-long/4,long/4])box(o,steel,u,1.24,e,.05,.28,.05)
+    }
     // A pier every so often under the middle, off the roads below (piers.js).
     if(p.pier)box(o,edge,0,fill(ground-.3,gap-slab+.3),0,2.2,gap-slab+.3,1.4)
   }
