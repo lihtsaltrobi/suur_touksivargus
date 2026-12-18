@@ -4,7 +4,8 @@ import {owns} from './venues.js'
 // plate, a crackling pork belly block on sauerkraut, five baby potatoes, an orange sauce pool and dill.
 export const dish={name:'Seapraad hapukapsaga',price:9,heal:35}
 // A giant plate on a plinth in the open middle of Vabaduse väljak (59.4334 N, 24.7437 E).
-export const statue={x:540,z:556,a:.5,r:4.2,h:1.1}
+// B1481: west of the sunken ramp, whose rim ran through the old spot (540, 556).
+export const statue={x:529,z:552,a:.5,r:4.2,h:1.1}
 export const quips=['Legendaarne. Nagu alati.','Krõmps! Seapraad on seapraad.','Kaste jäi taldrikule? Ei jäänud.','Tilli on täpselt õige kogus.','Kartulid olid jälle viis. Alati viis.']
 
 // Pay and pick a line; the plate goes into the hands (snack.js). Changes stats only when the money is there.

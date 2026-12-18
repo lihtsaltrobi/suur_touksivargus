@@ -1,0 +1,96 @@
+# B1481: server/vabaduse.json, the measured ground of Vabaduse väljak, from the Land Board's ALS point cloud and OSM.
+# Needs numpy and laspy with lazrs. Map sheet 588542 (tava LAZ, 2024) from
+# https://geoportaal.maaruum.ee/est/ruumiandmed/korgusandmed/laadi-korgusandmed-alla-p614.html and the OSM ways of
+# https://api.openstreetmap.org/api/0.6/map.json?bbox=24.7395,59.4322,24.7490,59.4352
+#   python3 -I tools/pack-vabaduse.py 588542_2024_tava.laz osm-map.json
+# The ground is a patch on the 3.125 m vertices of the ground mesh of tile 2,2 (city.js), so every vertex gets a measured
+# height and nothing is smoothed twice. Only ground points (class 2) count; in a node the points more than 0.4 m off its
+# median are dropped (a car, a bench or the column misclassified as ground), and a node that stands more than 1 m off
+# all its neighbours, with no other node agreeing, is dropped and filled from round it. Pits the game cannot enter (the
+# stairs down to the bastion passages, the stairwell to the car park, the car park ramp in the middle of Kaarli pst)
+# are filled the same way. Steps are OSM flights at the heights measured past their ends; retaining walls are cut into
+# 2 m pieces with the ground measured on both sides.
+import sys,json,math,datetime,laspy,numpy as np
+
+rad=math.pi/180;e=math.sqrt(0.0066943800229)
+t_=lambda p:math.tan(math.pi/4-p/2)*((1+e*math.sin(p))/(1-e*math.sin(p)))**(e/2)
+m_=lambda p:math.cos(p)/math.sqrt(1-(e*math.sin(p))**2)
+A,B=59+20/60,58;n=math.log(m_(A*rad)/m_(B*rad))/math.log(t_(A*rad)/t_(B*rad));F=6378137*m_(A*rad)/(n*t_(A*rad)**n);r0=F*t_(57.51755393055556*rad)**n
+def est(lon,lat):u=n*(lon-24)*rad;r=F*t_(lat*rad)**n;return 500000+r*math.sin(u),6375000+r0-r*math.cos(u)
+E0,N0=est(24.734286,59.43847) # public/projection.js
+step=300/96;X0,Z0,cols,rows=450+2*step,450+step,83,60 # x 456.25-712.5, z 453.125-637.5, all in tile 2,2
+# [x0, x1, z0, z1], level: nodes under it are dropped, or over it for a negative level. The last one is the granite base
+# of the Victory Column, which the scanner calls ground; victory.js builds it on the terrace.
+fills=[([510,530,474,490],17.5),([498,530,500,530],17.6),([538,592,594,612],17.8),([497,507,482,494],-21.6)]
+widths={96205328:16.4,28487875:4,136279281:3} # the stair to the column terrace is as wide as its OSM area
+skip={95258768,95258757} # the steps into the filled bastion pit; the wall behind the column (victory.js draws it)
+
+las=laspy.read(sys.argv[1]);x=np.asarray(las.x)-E0;z=N0-np.asarray(las.y);h=np.asarray(las.z);c=np.asarray(las.classification)
+k=(c==2)&(x>X0-4)&(x<X0+cols*step+4)&(z>Z0-4)&(z<Z0+rows*step+4);x,z,h=x[k],z[k],h[k]
+cell={}
+for i,(u,v) in enumerate(zip(np.floor(x).astype(int),np.floor(z).astype(int))):cell.setdefault((u,v),[]).append(i)
+def ground(px,pz,r=1.0):
+  idx=[i for u in range(int(px-r)-1,int(px+r)+1) for v in range(int(pz-r)-1,int(pz+r)+1) for i in cell.get((u,v),[])]
+  idx=[i for i in idx if (x[i]-px)**2+(z[i]-pz)**2<=r*r]
+  if len(idx)<3:return math.nan
+  q=h[idx];med=np.median(q);q=q[abs(q-med)<.4]
+  return float(np.median(q)) if len(q)>=3 else math.nan
+H=np.array([[ground(X0+i*step,Z0+j*step) for i in range(cols)] for j in range(rows)])
+raw=H.copy();spikes=0
+for j in range(rows):
+  for i in range(cols):
+    near=[raw[b,a] for b in range(max(0,j-1),min(rows,j+2)) for a in range(max(0,i-1),min(cols,i+2)) if (a,b)!=(i,j) and np.isfinite(raw[b,a])]
+    if np.isfinite(raw[j,i]) and len(near)>=4 and min(abs(v-raw[j,i]) for v in near)>1:H[j,i]=math.nan;spikes+=1
+filled=0
+for (a,b,c0,d),below in fills:
+  for j in range(rows):
+    for i in range(cols):
+      px,pz=X0+i*step,Z0+j*step
+      if a<=px<=b and c0<=pz<=d and not (H[j,i]>=below if below>0 else H[j,i]<=-below):H[j,i]=math.nan;filled+=1
+hole=np.isnan(H);gaps=int(hole.sum());H[hole]=np.nanmean(H)
+for _ in range(3000): # Laplace fill from the rim
+  P=np.pad(H,1,mode='edge');H[hole]=((P[:-2,1:-1]+P[2:,1:-1]+P[1:-1,:-2]+P[1:-1,2:])/4)[hole]
+def at(px,pz):
+  u=min(max((px-X0)/step,0),cols-1.001);v=min(max((pz-Z0)/step,0),rows-1.001);i,j=int(u),int(v);a,b=u-i,v-j
+  return H[j,i]*(1-a)*(1-b)+H[j,i+1]*a*(1-b)+H[j+1,i]*(1-a)*b+H[j+1,i+1]*a*b
+inside=lambda p,m=3:X0+m<p[0]<X0+(cols-1)*step-m and Z0+m<p[1]<Z0+(rows-1)*step-m
+
+osm=json.load(open(sys.argv[2]));nodes={o['id']:o for o in osm['elements'] if o['type']=='node'}
+def P(i):E,N=est(nodes[i]['lon'],nodes[i]['lat']);return [round(E-E0,2),round(N0-N,2)]
+ways=[(o['id'],o.get('tags',{}),[P(i) for i in o['nodes']]) for o in osm['elements'] if o['type']=='way']
+flights=[]
+for id,tg,line in ways:
+  if tg.get('highway')!='steps' or tg.get('tunnel') or id in skip or line[0]==line[-1] or not all(inside(p) for p in line):continue
+  # Past each end by 0.6 m, so the edge of the flight itself does not count.
+  def end(p,q):l=math.hypot(p[0]-q[0],p[1]-q[1]) or 1;return ground(p[0]+(p[0]-q[0])/l*.6,p[1]+(p[1]-q[1])/l*.6,.9)
+  h0,h1=end(line[0],line[1]),end(line[-1],line[-2])
+  if not(np.isfinite(h0) and np.isfinite(h1)):h0,h1=at(*line[0]),at(*line[-1])
+  seg=[math.hypot(b[0]-a[0],b[1]-a[1]) for a,b in zip(line,line[1:])];total=sum(seg);s=0;pts=[]
+  for p,d in zip(line,[0]+seg):s+=d;pts.append([*p,round(h0+(h1-h0)*s/total,2)])
+  count=int(tg.get('step_count') or max(2,round(abs(h1-h0)/.15)))
+  # A flight whose measured rise is no step (down into an underpass the scanner did not see, a mapping slip) is left out.
+  if count<2 or not .08<abs(h1-h0)/count<.21:print('left out flight',id,count,'steps',round(h0,2),'->',round(h1,2));continue
+  flights.append({'id':id,'steps':count,'width':widths.get(id,2.4),'line':pts,**({'rail':1} if tg.get('handrail')=='yes' else {})})
+  print('flight',id,count,'steps',round(h0,2),'->',round(h1,2),'rise',round(abs(h1-h0)/count,3),'length',round(total,1))
+walls=[]
+for id,tg,line in ways:
+  if tg.get('barrier') not in ('retaining_wall','wall') or id in skip:continue
+  pts=[]
+  for a,b in zip(line,line[1:]):
+    l=math.hypot(b[0]-a[0],b[1]-a[1]);k=max(1,math.ceil(l/2));nx,nz=-(b[1]-a[1])/(l or 1),(b[0]-a[0])/(l or 1)
+    for q in range(k+(b==line[-1])):
+      f=q/k;px,pz=a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f
+      if not inside((px,pz)):continue
+      side=[at(px+nx*d,pz+nz*d) for d in (-1.6,1.6)];pts.append([round(px,2),round(pz,2),round(min(side),2),round(max(side),2)])
+  # A wall round a filled pit stands on nothing now.
+  if any(a<=p[0]<=b and c0<=p[1]<=d for p in pts for (a,b,c0,d),_ in fills):continue
+  if len(pts)>1 and max(p[3]-p[2] for p in pts)>=.4:walls.append({'id':id,'line':pts});print('wall',id,len(pts),'pieces, drop up to',round(max(p[3]-p[2] for p in pts),2))
+# Paving: the square and the column terrace (OSM pedestrian areas), and the sunken ramp down to the underpass, closed
+# along the edge of the square.
+rings=[line for id,tg,line in ways if id in (8075399,96205329)]
+pit=next(line for id,tg,line in ways if id==95258785);rings.append(pit+[[545.9,549.2],[580.1,535.6]])
+source=f"Maa- ja Ruumiamet, ALS IV 2024 point cloud (tava LAZ, sheet 588542, class 2 ground), {datetime.date.today()}; © OpenStreetMap contributors"
+r2=lambda v:round(float(v),2)
+out={'source':source,'patch':{'x':X0,'z':Z0,'step':step,'cols':cols,'rows':rows,'h':[r2(v) for v in H.ravel()]},'flights':flights,'walls':walls,'paving':rings}
+json.dump(out,open(__file__.rsplit('/tools/',1)[0]+'/server/vabaduse.json','w'),separators=(',',':'))
+print('nodes',cols*rows,'spikes dropped',spikes,'filled pit and base nodes',filled,'filled in all',gaps,'range',r2(H.min()),r2(H.max()))

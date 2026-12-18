@@ -3,6 +3,7 @@ import {open} from 'node:fs/promises'
 import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
 import {heights,houses} from './land.mjs'
 import {patkuliGrades,patkuliGates} from './patkuli.mjs'
+import {vabaduseGrades,vabadusePlaza} from './vabaduse.mjs'
 import {elevationCache} from './elevation.mjs'
 import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
@@ -396,9 +397,10 @@ export async function data(type,i,j){
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
-    const graded=[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j)]
+    const graded=[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j)]
     if(graded.length)tile.grades=graded
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
+    const plaza=vabadusePlaza(i,j);if(plaza)tile.plaza=plaza // B1481
     tile.fuel=pumps.get(i+','+j)||[]
     tile.trams=trams.get(i+','+j)||[]
     tile.stops=platforms.get(i+','+j)||[]

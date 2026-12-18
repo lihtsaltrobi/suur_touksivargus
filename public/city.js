@@ -33,6 +33,7 @@ import {arch} from './run.js'
 import {grocery} from './errand.js'
 import {portals} from './tunnel.js'
 import {patkuli} from './patkuli.js'
+import {plaza} from './plaza.js'
 import {crossings,reach} from './patkuli-rules.js'
 import {songArch} from './song-arch.js'
 import {pier} from './fishing.js'
@@ -306,6 +307,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.pending={};t.dirty=false
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates'])t[field]=tile[field]||[]
+      t.plaza=tile.plaza||null // B1481
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
@@ -397,6 +399,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const stepped=steps(t,t.blocks||[],surfaceStreets)
     for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets,stepped.get(b))}
     patkuli(t) // B1467, B1468: after the houses, for the passage through one
+    plaza(t) // B1481
     yield
     storefronts(t,solid,inside) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.

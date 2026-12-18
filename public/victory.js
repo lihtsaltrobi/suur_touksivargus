@@ -1,12 +1,14 @@
 // B1004: the War of Independence Victory Column (Vabadussõja võidusammas) at the west end of Vabaduse
 // väljak: 23.5 m of white glass panels with the Cross of Liberty on top. Place and height are from
-// OpenStreetMap (59.43404 N, 24.74306 E); it faces the square with Harjumägi behind it.
+// OpenStreetMap (59.43404 N, 24.74306 E); it faces the square with Harjumägi behind it. B1481: the shaft's middle and the
+// base from the ALS point cloud (tools/pack-vabaduse.py): 1.1 m west of the OSM node, on a granite base 0.5 m over the
+// terrace (21.3 m), 3 m in front of the wall that holds the upper terrace (24.2 m) with its parapet at 25.2 m.
 import {T,group,box,sign} from './art.js'
 import {owns} from './venues.js'
 
-export const column={name:'Vabadussõja võidusammas',x:503.1,z:488.3,a:1.297,height:23.5}
-// Metres above the ground: three steps, the granite plinth, the shaft and the middle of the cross.
-export const parts={step:.22,steps:[9.6,8,6.4],plinth:3.3,shaft:17.45,arm:3.05,centre:column.height-3.05}
+export const column={name:'Vabadussõja võidusammas',x:502,z:488,a:1.297,height:23.5}
+// Metres above the terrace: two granite steps, the plinth, the shaft and the middle of the cross; the wall behind.
+export const parts={step:.25,steps:[6,5.2],wall:{back:3.35,length:21.8,top:3.9},plinth:3.3,shaft:17.45,arm:3.05,centre:column.height-3.05}
 
 function canvas(w,h,draw){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'))
@@ -39,12 +41,12 @@ export function victory(t,solid){
   t.keep.push([x,z,13])
   const y=t.height(x,z),g=group(t.g,x,y,z,a)
   const put=(geo,mat,px,py,pz)=>{const m=new T.Mesh(geo,mat);m.position.set(px,py,pz);m.castShadow=m.receiveShadow=true;m.userData.own=true;g.add(m);return m}
-  // Grey granite steps reach below the ground, because the square drops a little towards the front.
+  // Grey granite steps reach below the ground, because the terrace drops a little towards the front.
   parts.steps.forEach((w,i)=>{
     const top=parts.step*(i+1)
     box(g,[0x9a9c9f,0xa7a9ab,0xb3b5b6][i],0,top/2-.8,0,w,top+1.6,w);t.solids.push(solid(x,z,w,w,y+top,a))
   })
-  const low=parts.step*3,mid=(parts.plinth+low)/2
+  const low=parts.step*parts.steps.length,mid=(parts.plinth+low)/2
   box(g,0x3b3e44,0,mid,0,3.5,parts.plinth-low,3.1);box(g,0x565a61,0,parts.plinth-.06,0,3.7,.12,3.3)
   t.solids.push(solid(x,z,3.5,3.1,y+column.height,a))
   sign(g,'EESTI VABADUSSÕDA',0,mid+.4,1.57,3.5,.62,'#00000000','#f4f7f9')
@@ -55,6 +57,7 @@ export function victory(t,solid){
   put(new T.ExtrudeGeometry(s,{depth:1.1,bevelEnabled:true,bevelSize:.07,bevelThickness:.07,bevelSegments:1}),glass(null),0,parts.centre,-.55)
   for(const side of [1,-1])put(new T.CircleGeometry(1.12,28),new T.MeshStandardMaterial({map:medal()}),0,parts.centre,side*.64).rotation.y=side<0?Math.PI:0
   // The granite wall that holds the foot of Harjumägi.
-  box(g,0x8d8f93,0,.4,-6.4,17,4,.7);box(g,0xb3b5b6,0,2.45,-6.4,17.3,.14,.95)
-  t.solids.push(solid(x-Math.sin(a)*6.4,z-Math.cos(a)*6.4,17,.7,y+2.5,a))
+  const {back,length,top}=parts.wall
+  box(g,0x8d8f93,0,(top-1.6)/2,-back,length,top+1.6,.7);box(g,0xb3b5b6,0,top+.05,-back,length+.3,.14,.95)
+  t.solids.push(solid(x-Math.sin(a)*back,z-Math.cos(a)*back,length,.7,y+top+.1,a))
 }
