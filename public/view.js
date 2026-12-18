@@ -18,6 +18,8 @@ import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
 import {wrap,settle,blend,back} from './ride-look.js'
 import {shakeAmount} from './camera-settings.js'
+import {shoulderSide} from './shoulder-side.js'
+import {pick} from './shoulder-side-rules.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
@@ -135,10 +137,17 @@ export function view(minutes,dt){
   // On foot the character stands on the left third and the crosshair stays clear.
   // A wall on the right holds the camera in at once. It eases back out.
   const full=G.passenger||enclosed(kind)?0:kind?.135:frameShoulder(camera.fov,camera.aspect)
-  shoulder+=(full-shoulder)*(1-Math.exp(-dt*6))
   // B1385: only the walls the camera could meet on its way out, not every house in nine tiles at each step.
   const close=nearby(G.walls,at.x,at.z,d*1.1+.5)
-  shoulder=Math.min(shoulder,measureRoom(at,yaw,shoulder*d,height,close)/d)
+  // B1123, B1124: on foot, over the shoulder the player chose, or the other one while a wall is in the way.
+  let side=1
+  if(!kind&&full){
+    const want=full*d,room=s=>measureRoom(at,yaw,want,height,close,s)/want
+    side=G.shoulderUsed=pick(shoulderSide(),room(1),room(-1),G.shoulderUsed??shoulderSide())
+  }
+  shoulder+=(full*side-shoulder)*(1-Math.exp(-dt*6))
+  const lean=Math.sign(shoulder)||1
+  shoulder=lean*Math.min(Math.abs(shoulder),measureRoom(at,yaw,Math.abs(shoulder)*d,height,close,lean)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   for(let u=.25;u<d;u+=.16){
     if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,at.x+vx*u,at.z+vz*u,.16)&&roof(b,at.x+vx*u,at.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);break}
