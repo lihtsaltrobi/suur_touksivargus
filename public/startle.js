@@ -4,9 +4,11 @@
 import {heed,kinds} from './startle-rules.js'
 import {G,town,w,testApi} from './game.js'
 import {remember} from './grudge.js'
+import {spook} from './animal-fear.js'
 
 export function startle(x,z,kind,mine=false){
   if(w.game||!kinds[kind]||!Number.isFinite(x)||!Number.isFinite(z))return 0
+  spook(x,z,kind) // B1187: the street animals hear it too
   let n=0
   for(const t of town.tiles.values())for(const o of t.walkers){
     if(!o.actor?.visible||o.talking||!o.route||G.reactions.has(o.id))continue

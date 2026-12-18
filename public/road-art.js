@@ -2,6 +2,7 @@
 // their animals, signs and verges.
 import {stepNpc,poseDue} from './npc-motion.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
+import {scamper} from './animal-fear-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges,fills,onIsland,inMedian} from './road-joins.js'
@@ -356,7 +357,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             let trail=null,known=-1,lift=0,gone=false
             pet.visible=false
             // A petted animal stops until `until` and wriggles instead of walking.
-            const friend={actor:pet,kind,until:0,held:0,last:null}
+            // B1187: shift moves it along its trail while it runs from a fright (animal-fear.js sets fright).
+            const friend={actor:pet,kind,until:0,held:0,last:null,shift:0,fright:null}
             t.animals.push(friend)
             t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
               // B1475: indoors with its walker.
@@ -371,14 +373,23 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               if(friend.last!==null)friend.held+=Math.max(0,Math.min(time,friend.until)-friend.last)
               const prev=friend.last
               friend.last=time
-              const clock=time-friend.held
+              let scared=friend.fright
+              if(scared&&prev!==null){
+                if(scared.until==null){
+                  const c=time-friend.held+friend.shift+offset/pace+40,a=trail.at(c),b=trail.at(c+.5)
+                  scared.until=time+scared.for;scared.back=!onward(a.x,a.z,b.x-a.x,b.z-a.z,scared.x,scared.z);friend.until=Math.min(friend.until,time)
+                }
+                if(time<scared.until)friend.shift+=scamper(scared.back,scared.run)*Math.min(.1,Math.max(0,time-prev))
+                else scared=friend.fright=null
+              }
+              const clock=time-friend.held+friend.shift
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               pet.userData.ground=heightAt(X,Z,pet.userData.ground==null?undefined:pet.userData.ground-.02)+.02
-              pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+Math.PI
+              pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+(scared?.back?0:Math.PI)
               if(pet.userData.unseen)return // B1385
               if(time<friend.until&&pet.userData.pleased){pet.userData.pleased(time);lift=0}
-              else if(prev<friend.until||poseDue(time,prev,seed+7,X,Z,px,pz,players)){
-                pet.userData.calm?.();pet.userData.animate(clock*pace*6)
+              else if(scared||prev<friend.until||poseDue(time,prev,seed+7,X,Z,px,pz,players)){
+                pet.userData.calm?.();pet.userData.animate(scared?time*pace*6*scared.run:clock*pace*6)
                 lift=pet.position.y-pet.userData.ground
               }else pet.position.y+=lift
             })
