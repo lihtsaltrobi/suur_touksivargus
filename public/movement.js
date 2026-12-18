@@ -7,6 +7,7 @@ import {contact,step} from './motion.js'
 import {feet} from './foot-clock.js'
 import {nearby} from './shoulder.js'
 import {tumble,slide,stride,enclosed,vehicles,crashWear} from './physics.js'
+import {glide,stopped,kept,local} from './foot-momentum-rules.js'
 import {firm} from './thing-rules.js'
 import {zoomed} from './aim.js'
 import {toast} from './hud.js'
@@ -193,15 +194,18 @@ export function move(dt){
     if(i)p.swimming=town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
     p.climb=false
     const speed=(p.swimming?2.7:pace)*amount
-    advance(walking?step:dt,ahead,across,speed,jump,walls,cars,walking?p.swimming:water)
+    // B1086-B1088: on foot the velocity eases towards what is asked and carries on a little (foot-momentum-rules.js).
+    const v=walking?glide(kept(G.footVel,G.elapsed),[ahead*speed,across*speed],step,G.grounded!==false):null,x0=p.x,z0=p.z
+    advance(walking?step:dt,ahead,across,speed,jump,walls,cars,walking?p.swimming:water,v)
+    if(v){const kick=G.kick>0||p.climb||Math.hypot(p.x-x0,p.z-z0)>1;G.footVel={v:kick?v:stopped(v,local((p.x-x0)/step,(p.z-z0)/step,p.a)),at:G.elapsed}}
     if(climbing)break
     if(p.fall&&net.now()-p.fall<1650){feet.reset();break}
     if(walking&&i===count-1)feet.after(p,tap)
   }
   if(walking&&!climbing)settle(cars)
 }
-function advance(dt,ahead,across,speed,jump,walls,cars,water){
-  const f=(ahead*speed-G.kick)*dt,l=p.ride?0:across*speed*dt
+function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
+  const f=((v?v[0]:ahead*speed)-G.kick)*dt,l=p.ride?0:(v?v[1]:across*speed)*dt
   p.moving=!!(f||l||p.speed);G.kick=Math.max(0,G.kick-dt*21)
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   G.wall=null
