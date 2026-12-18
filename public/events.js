@@ -4,6 +4,7 @@
 // RSVP, the organiser can cancel, and a map pin with a countdown stands at the place until it ends.
 import {plan,types,typeOf,places,ideaPage,clean,key,countdown,endOf,nextAt,tallinnMinutes,tallinnTime} from './events-rules.js'
 import {cityMinutes,dayMs} from './clock.js'
+import {regulars,when} from './concert-calendar.js'
 import {toast,mapMarks} from './hud.js'
 import {onSetup,onFrame,onUi,testApi,p,w,net,phoneApp} from './game.js'
 
@@ -63,7 +64,14 @@ function draw(force){
   const now=net.now(),v=view(),k=JSON.stringify([v,p.name,Math.floor(now/30e3)])
   if(!force&&k===drawn)return
   drawn=k
-  list.replaceChildren(...v.map(e=>{
+  // B1508: the concerts that come round by themselves, first.
+  const fixed=regulars.map(r=>{
+    const li=tag('li','event regular'+(r.on(now)?' on':''))
+    li.append(tag('b','',r.icon+' '+r.who),tag('small','',r.where+' · '+r.when),tag('em','',when(r,now)))
+    const row=tag('div','row'),b=tag('button','','🧭 Tee');b.onclick=()=>{w.destination={x:r.x,z:r.z};toast('Tee: '+r.where)};row.append(b)
+    li.append(row);return li
+  })
+  list.replaceChildren(...fixed,...v.map(e=>{
     const li=tag('li','event'+(e.cancelled?' off':'')),t=typeOf(e.type)
     li.append(tag('b','',t.icon+' '+e.title),tag('small','',e.where+' · '+timeText(e)+' · '+e.len+' min'))
     if(e.text)li.append(tag('span','',e.text))
@@ -75,7 +83,7 @@ function draw(force){
     if(!e.cancelled&&mine(e)){const b=tag('button','cancel','Tühista');b.dataset.cancel=e.id;b.onclick=()=>cancel(e.id);row.append(b)}
     li.append(row);return li
   }))
-  if(!v.length)list.append(tag('li','sys','Ühtegi sündmust pole. Korralda esimene või vaata Ideid!'))
+  if(!v.length)list.append(tag('li','sys','Mängijate sündmusi pole. Korralda esimene või vaata Ideid!'))
 }
 const rsvp=id=>net.send({gather:{rsvp:id}})
 const cancel=id=>net.send({gather:{cancel:id}})
@@ -147,5 +155,6 @@ testApi({events:{
   note:()=>note.textContent,
   view,
   pins:()=>mapMarks.filter(m=>m.icon==='📅').map(m=>m.label),
-  list:()=>[...list.children].map(li=>li.textContent)
+  list:()=>[...list.children].map(li=>li.textContent),
+  regulars:()=>[...list.querySelectorAll('li.regular')].map(li=>li.textContent)
 }})

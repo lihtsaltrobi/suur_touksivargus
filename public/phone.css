@@ -139,6 +139,7 @@
 #eventList .event{display:flex;flex-direction:column;gap:2px;padding:7px 8px;border-radius:12px;background:#ffffff0d;font-size:13px}
 #eventList .event b{color:var(--gold);font-size:14px}#eventList small{font-size:12px;color:#b8c6dc}#eventList em{font-style:normal;color:#59f7ac;font-weight:800}
 #eventList .off b{text-decoration:line-through;opacity:.7}#eventList em.gone{color:#ff9d94}#eventList .sys{color:#9fb0c8;font-size:13px}
+#eventList .regular{background:#ff4fa01a}#eventList .regular.on em{color:#ff8fc4}
 #eventsApp .when select{padding:5px 2px;font-size:13px}
 /* B918 Valimised */
 #electionApp{display:flex;flex-direction:column;gap:6px;overflow:auto}#electionApp[hidden]{display:none}

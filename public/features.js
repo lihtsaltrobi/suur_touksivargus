@@ -178,4 +178,5 @@ import './inkasso.js' // B1596
 import './voicechat.js' // B1518
 import './story.js' // B1585
 import './toompark.js' // B1602
+import './stadium.js' // B1508
 import './debug-gate.js' // debug tools, DEBUG=1 servers only
