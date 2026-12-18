@@ -3,7 +3,8 @@
 import {group,box,orb,cyl,sign,white} from './art.js'
 
 const gold=0xffc83a
-function crown(g,x,y,z,s){
+// B1464: also over the second Burgerikunn front on the Balti jaam waiting pavilion (balta.js).
+export function crown(g,x,y,z,s){
   const c=group(g,x,y,z);c.scale.setScalar(s)
   cyl(c,gold,0,.2,0,1.5,.4,1.5);cyl(c,0xc8452f,0,.42,0,1.2,.1,1.2)
   for(let i=0;i<7;i++){

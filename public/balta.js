@@ -1,7 +1,8 @@
 import {group,box,cyl,orb,sign,ink,white,yellow,pedestrian} from './art.js'
 import {terrain} from './streets.js'
 import {hall,front,gunStall} from './market-front.js'
-import {gunStall as stallName} from './parody-names.js'
+import {gunStall as stallName,shops as brands} from './parody-names.js'
+import {crown} from './shop-looks.js'
 import {tracks as lines} from './trains-data.js'
 
 // Balti jaam, its market and the Kopli tram stop, built by hand after the real
@@ -161,6 +162,38 @@ function pavilion(t){
   }
   sign(g,'OOTEPAVILJON',-14.85,5.2,0,8,1.2,'#1d2a3a','#f6efe0').rotation.y=-Math.PI/2
   rect(t,'jaam',86.7,-24.4,29.5,45.5,g.position.y+7)
+  burgerFront(g);burgerSolids(t,g.position.y)
+}
+// B1464: a player asked for a burger chain right behind the accordion player (busker-rules.js). The game's own
+// made-up chain Burgerikunn (parody-names.js) with its crown, in warm fast-food colours and with no logo. Only the
+// front: the restaurant with its menu and room is in the station's wing. u is the outside of the pavilion's glass,
+// v0…v1 the front along the wall, door the middle of the door.
+export const burger={u:71.86,v0:-20,v1:-8.6,door:-11.3,deep:.3}
+export function burgerSolids(t,y){
+  const {u,v0,v1,door,deep}=burger
+  rect(t,'jaam',u-deep/2,(v0+v1)/2,deep,v1-v0,y+5.4)
+  cover(t,'jaam',u-.9,door,1.2,2.4,y+2.9)
+}
+function burgerFront(g){
+  const {u,v0,v1,door}=burger,W=v1-v0,mid=(v0+v1)/2,d=door-mid
+  const brown=0x4a2717,red=0xc63a26,orange=0xf08c28,cream=0xf6e7c8,warm=0xf7cf86
+  // Local x runs along the wall towards larger v, +z out of it.
+  const f=face(g,u-86.7,mid+24.4,-Math.PI/2)
+  box(f,brown,0,2.05,.1,W,4.7,.2)
+  box(f,orange,0,4.2,.22,W+.2,.2,.16)
+  box(f,red,0,4.85,.18,W+.2,1.1,.36)
+  sign(f,brands.kunn.toUpperCase(),0,4.85,.37,W-2.4,.8,'#c63a26','#fff1d6')
+  crown(f,0,5.4,.15,.75)
+  // Windows onto a warm-lit room, a poster of the burger, and the door under a red canopy.
+  for(const [x,w] of [[-3.95,2.7],[-.85,2.7],[4.8,1.2]]){box(f,cream,x,2,.22,w+.24,2.84,.08);box(f,warm,x,2,.25,w,2.6,.04)}
+  box(f,cream,1.3,2,.22,1.2,1.6,.04)
+  orb(f,0xe0a24a,1.3,2.3,.25,.8,.36,.1);box(f,0x6fbf3a,1.3,2.07,.25,.84,.06,.08)
+  box(f,0x5a2e1a,1.3,1.96,.25,.78,.16,.08);box(f,0xd99a3e,1.3,1.8,.25,.74,.14,.08)
+  sign(f,'KROONBURGER',1.3,1.45,.25,1.1,.22,'#f6e7c8','#c63a26')
+  box(f,cream,d,1.3,.22,1.84,2.7,.08);box(f,0x2e1a10,d,1.25,.25,1.5,2.5,.04)
+  box(f,warm,d,1.5,.28,1.1,1.4,.02);orb(f,0xffc83a,d+.5,1.2,.3,.1,.1,.1)
+  const c=group(f,d,2.9,.3);c.rotation.x=.12
+  box(c,red,0,0,.6,2.4,.1,1.2);box(c,orange,0,-.08,1.2,2.4,.2,.06)
 }
 
 // Platforms of tracks 3 to 9 between the rails, as in OpenStreetMap. Their top
