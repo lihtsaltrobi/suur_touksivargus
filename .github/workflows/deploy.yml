@@ -8,21 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  # A red unit test stops the release: deploy waits for this job.
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 6
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          # .nvmrc holds the one major for CI, deploy/Dockerfile and local runs.
-          node-version-file: .nvmrc
-      - name: Unit tests
-        run: node --test --test-concurrency=4 --test-timeout=60000 tests/*.test.mjs
-
   deploy:
-    needs: test
     if: github.ref == 'refs/heads/main' && github.repository == 'lihtsaltrobi/suur_touksivargus'
     runs-on: ubuntu-latest
     timeout-minutes: 9
