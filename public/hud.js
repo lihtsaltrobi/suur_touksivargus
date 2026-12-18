@@ -164,16 +164,19 @@ export function hud(w,city,plugins){
       next()
     },
     // Stations, then the ski slopes, which the free ski bus serves.
-    train(from,travel){
+    train(from,travel,platform){
       const choices=stops.filter(s=>s!==from),slopes=skiAreas.map(a=>a.stop).filter(s=>s!==from)
       show(from.label,`<div id="train" lang="et">
+        ${platform?'<p><button id="toPlatform">🚆 Mine rongile · sõida päriselt</button></p>':''}
         <p>Vali sihtjaam · pilet sõltub kaugusest, 1. või 2. klass</p>
         <div>${choices.map(s=>'<button>'+s.name+'</button>').join('')}</div>
         <p>⛷ Suusamäed · suusabussiga tasuta</p>
         <div>${slopes.map(s=>'<button>'+s.name+'</button>').join('')}</div>
         <small>Elroni sihtkohad · Mängus on ümberistumised automaatsed</small></div>`)
       choices.push(...slopes)
-      $('train').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+      // B1555: the platform first, then the fast travel destinations.
+      if(platform)$('toPlatform').onclick=()=>{panel.close();platform()}
+      $('train').querySelectorAll('button:not(#toPlatform)').forEach((b,i)=>b.onclick=()=>{
         panel.close()
         travel(choices[i])
       })

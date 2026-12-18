@@ -37,6 +37,7 @@ import {onDismount} from './dismount.js'
 import {charged,drain,power,label,LOW} from './battery-rules.js'
 import {body} from './car-bodies.js'
 import {riderHurt} from './crash-rules.js'
+import {isTrain} from './trainride-rules.js'
 import {damage} from './wounds.js'
 import {standing} from './local-npcs.js'
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
@@ -170,7 +171,18 @@ export function travel(stop){
         if(stats.money<price)return toast('Piletiks ei jätku raha')
         stats.money-=price;go(stop,dest,name+' · €'+price+(cls===1?' · istud laua taga':' · seisad vagunis'))
       },stats.money<price]}))
-  })
+  },()=>platform(stop))
+}
+// B1555: beside the door of a Vikerrong standing at this station, on its platform side, to board it (trainride.js).
+function platform(stop){
+  if(!ready(stop))return
+  const v=town.transit.live.filter(v=>isTrain(v.kind)&&v.wait>2&&Math.hypot(v.boxes[0].x-stop.x,v.boxes[0].z-stop.z)<500)
+    .sort((a,b)=>Math.hypot(a.boxes[0].x-stop.x,a.boxes[0].z-stop.z)-Math.hypot(b.boxes[0].x-stop.x,b.boxes[0].z-stop.z))[0]
+  if(!v)return toast('Praegu ei seisa perroonil ühtegi rongi · proovi hetke pärast uuesti')
+  const b=v.boxes[0],side=v.r.sides?.[v.next-1]??1,k=side*2.6,x=b.x+k*Math.cos(b.a),z=b.z-k*Math.sin(b.a)
+  w.warp(x,z,Math.atan2(x-b.x,z-b.z))
+  p.y=floor(p.x,p.z)+.13;G.grounded=true;G.vy=0;net.update()
+  toast('Perroonil · '+v.r.ref+' → '+v.r.to+' · E läheb rongile')
 }
 const ready=stop=>!(down()||G.rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)
 function go(stop,dest,ticket=''){
