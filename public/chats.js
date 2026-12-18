@@ -15,6 +15,9 @@ import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices
 import {say as words,line} from './valka-rules.js'
 import {bubble} from './valka.js'
 import {heard as through} from './hush.js'
+import {upstairs} from './office-rules.js'
+import {home as office} from './bosscar-rules.js'
+const indoors=()=>upstairs(p.y)&&Math.hypot(p.x-office.x,p.z-office.z)<80
 import {talk as script,clip,more,gap,rest,pick,speaker} from './office-talk-rules.js'
 import {talksFor} from './chats-talk.js'
 import {voiceId} from './voice-rules.js'
@@ -169,7 +172,8 @@ function slotFor(pair){
 }
 function talk(t){
   const live=sound.audio()
-  if(!live||p.room!=='city'){close();return}
+  // Andres #21262: up in the Industry62 office the street talk is not heard through the glass.
+  if(!live||p.room!=='city'||indoors()){close();return}
   if(bus?.ctx!==live.ctx){close();open(live)}
   const clock=live.ctx.currentTime,glass=closed(p.ride)
   // The nearest pairs within hearing, at most `voices` of them.
