@@ -17,11 +17,56 @@ export const banks=[
 export const cap=10000,most=1e9,lag=24 // interest stops counting after a day away
 export const bankOf=id=>banks.find(b=>b.id===id)
 const whole=v=>Number.isSafeInteger(v)&&v>=0&&v<=most
-export const fresh=()=>({bank:'',balance:0,frac:0,at:0,cheat:false})
+export const fresh=()=>({bank:'',balance:0,frac:0,at:0,cheat:false,terms:[],log:[]})
+// B1592: term deposits and the statement. A term locks euros of the balance for 1, 6 or 24 real hours at a
+// multiple of the bank's rate and pays them back with the interest when it ends (collect). The statement keeps
+// the last entries: {t: when, k: what, n: euros (+ in, - out)}.
+export const terms=[{hours:1,times:1.5},{hours:6,times:2},{hours:24,times:3}],mostTerms=3,logSize=20
+const kinds=['in','out','fee','interest','term','back','move']
+const validTerm=t=>t&&whole(t.n)&&t.n>0&&Number.isFinite(t.rate)&&t.rate>=0&&t.rate<=10&&Number.isFinite(t.from)&&Number.isFinite(t.to)&&t.to>t.from
+const validLog=e=>e&&Number.isFinite(e.t)&&kinds.includes(e.k)&&Number.isSafeInteger(e.n)
+export function note(a,k,n,t){
+  if(!n)return
+  a.log||=[]
+  const last=a.log[a.log.length-1]
+  // Interest comes every look; one line an hour is enough.
+  if(k==='interest'&&last?.k==='interest'&&t-last.t<3600e3){last.n+=n;return}
+  a.log.push({t,k,n});if(a.log.length>logSize)a.log.splice(0,a.log.length-logSize)
+}
+// What a term pays back at its end: the euros and the interest for its whole length.
+export const termPay=t=>t.n+Math.floor(t.n*t.rate/100*(t.to-t.from)/3600e3)
+export function lock(a,n,hours,now){
+  const b=bankOf(a.bank),k=terms.find(o=>o.hours===hours)
+  if(!b)return fail('Vali enne pank')
+  if(!k)return fail('Vali tähtaeg')
+  if(!Number.isSafeInteger(n)||n<=0)return fail('Sisesta summa')
+  if(n>a.balance)return fail('Kontol on €'+a.balance)
+  if(n>cap)return fail('Hoius kuni €'+cap)
+  if((a.terms||=[]).length>=mostTerms)return fail('Korraga kuni '+mostTerms+' hoiust')
+  const t={n,rate:b.rate*k.times,from:now,to:now+hours*3600e3}
+  a.balance-=n;a.terms.push(t);note(a,'term',-n,now)
+  return {ok:true,text:'Hoius €'+n+' · '+hours+' h · tagasi €'+termPay(t)}
+}
+// Every ended term back to the balance with its interest; break: one running term back now, without interest.
+export function collect(a,now){
+  let got=0
+  a.terms=(a.terms||[]).filter(t=>{if(t.to>now)return true;got+=termPay(t);return false})
+  if(!got)return fail('Ükski hoius pole veel lõppenud')
+  a.balance=Math.min(most,a.balance+got);note(a,'back',got,now)
+  return {ok:true,text:'Hoiused kontole · €'+got}
+}
+export function unlock(a,i,now){
+  const t=(a.terms||[])[i]
+  if(!t)return fail('Sellist hoiust pole')
+  if(t.to<=now)return collect(a,now)
+  a.terms.splice(i,1);a.balance=Math.min(most,a.balance+t.n);note(a,'back',t.n,now)
+  return {ok:true,text:'Hoius katkestatud · €'+t.n+' tagasi ilma intressita'}
+}
 // An account read back from localStorage: anything out of range starts over.
 export function revive(o){
   if(!o||typeof o!=='object'||!whole(o.balance))return fresh()
-  return {bank:bankOf(o.bank)?o.bank:'',balance:o.balance,frac:o.frac>=0&&o.frac<1?o.frac:0,at:Number.isFinite(o.at)?o.at:0,cheat:o.cheat===true}
+  return {bank:bankOf(o.bank)?o.bank:'',balance:o.balance,frac:o.frac>=0&&o.frac<1?o.frac:0,at:Number.isFinite(o.at)?o.at:0,cheat:o.cheat===true,
+    terms:Array.isArray(o.terms)?o.terms.filter(validTerm).slice(0,mostTerms):[],log:Array.isArray(o.log)?o.log.filter(validLog).slice(-logSize):[]}
 }
 export const depositFee=(b,n)=>n>0?Math.ceil(n*b.fee/100):0
 export const withdrawFee=(b,n)=>n>0?b.out[0]+Math.ceil(n*b.out[1]/100):0
@@ -44,6 +89,7 @@ export function deposit(a,stats,n,cheat=false){
   const fee=depositFee(b,n)
   if(n<=fee)return fail('Summa ei kata tasu')
   stats.money-=n;a.balance+=n-fee;if(cheat)a.cheat=true
+  note(a,'in',n-fee,Date.now())
   return {ok:true,fee,text:'Kontole €'+(n-fee)+(fee?' · tasu €'+fee:'')}
 }
 export function withdraw(a,stats,n){
@@ -54,6 +100,7 @@ export function withdraw(a,stats,n){
   const fee=withdrawFee(b,n)
   if(n+fee>a.balance)return fail('Kontol pole €'+(n+fee)+(fee?' (koos tasuga)':''))
   a.balance-=n+fee;stats.money+=n
+  note(a,'out',-(n+fee),Date.now())
   if(!a.balance)a.cheat=false
   return {ok:true,fee,text:'Välja €'+n+(fee?' · tasu €'+fee:'')}
 }
@@ -64,6 +111,7 @@ export function choose(a,id){
   if(!b||a.bank===id)return fail('Juba '+(b?.name||'?'))
   const fee=moveFee(a)
   a.balance-=fee;a.bank=id
+  note(a,'move',-fee,Date.now())
   return {ok:true,fee,text:'Pank: '+b.name+(fee?' · üleviimise tasu €'+fee:'')}
 }
 // Interest for the real time since the last look, on the first `cap` euros only.
@@ -74,6 +122,7 @@ export function accrue(a,now){
   const hours=Math.min(lag,(now-a.at)/3600e3)
   const gain=Math.min(a.balance,cap)*b.rate/100*hours+a.frac,n=Math.floor(gain)
   a.frac=gain-n;a.balance=Math.min(most,a.balance+n);a.at=now
+  note(a,'interest',n,now)
   return n
 }
 // What travels to the server's leaderboard (validated there with validWealth).

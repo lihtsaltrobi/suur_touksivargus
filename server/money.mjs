@@ -8,7 +8,7 @@
 // an hour (env MONEY_CREDIT_MAX, MONEY_EARN_BURST, MONEY_EARN_PER_HOUR; `free` lifts the caps on a test server).
 // Shares the graffiti database file, so the nightly backup takes it along.
 import {DatabaseSync} from 'node:sqlite'
-import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most} from '../public/bank-rules.js'
+import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,collect,unlock} from '../public/bank-rules.js'
 import {loot} from '../public/rob-rules.js'
 import {bucket} from './upload-limit.mjs'
 
@@ -67,7 +67,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     return {cash:row.cash,a,rev:row.rev}
   }
   const save=(who,r,now,bump=true)=>update.run(r.cash,JSON.stringify(r.a),bump?++r.rev:r.rev,now,who)
-  const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat}})
+  const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat,terms:r.a.terms,log:r.a.log}})
   const ackOf=(who,tab)=>validTab(tab)&&getSeq.get(who,tab)?.seq||0
   // A sequenced change: run once per tab and seq, in order. Returns the state, the tab's ack and the result.
   function step(who,tab,seq,now,fn){
@@ -121,7 +121,11 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       return step(who,tab,seq,now,r=>{
         const stats={money:r.cash}
         let out
-        if(o?.choose!==undefined)out=bankOf(o.choose)&&at(bankOf(o.choose))?choose(r.a,o.choose):{ok:false,text:'Mine panga kontorisse'}
+        // B1592: the phone bank moves money only inside the account, so it needs no branch.
+        if(o?.term&&typeof o.term==='object')out=lock(r.a,o.term.n,o.term.hours,now)
+        else if(o?.collect===true)out=collect(r.a,now)
+        else if(o?.unlock!==undefined)out=Number.isSafeInteger(o.unlock)?unlock(r.a,o.unlock,now):{ok:false,text:'?'}
+        else if(o?.choose!==undefined)out=bankOf(o.choose)&&at(bankOf(o.choose))?choose(r.a,o.choose):{ok:false,text:'Mine panga kontorisse'}
         else if(!bankOf(r.a.bank)||!at(bankOf(r.a.bank)))out={ok:false,text:'Mine oma panga kontorisse'}
         else if(o?.deposit!==undefined)out=deposit(r.a,stats,o.deposit)
         else if(o?.withdraw!==undefined)out=withdraw(r.a,stats,o.withdraw)

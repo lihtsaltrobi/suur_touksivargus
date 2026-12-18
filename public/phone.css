@@ -185,3 +185,10 @@
 #bourseApp .coin{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #8883}
 #bourseApp .coin>:is(b,small){flex-basis:100%}
 #bourseApp input{width:7em}
+/* B1592: the Pank */
+#bankApp section{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#bankApp section>:is(h4,small,p,big){flex-basis:100%;margin:0}
+#bankApp big{font-size:26px;font-weight:800}
+#bankApp .log p{display:flex;justify-content:space-between;font-size:13px}
+#bankApp .neg{color:#e5484d}#bankApp .pos{color:#30a46c}
+#bankApp input{width:6em}
