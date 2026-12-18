@@ -14,7 +14,7 @@ test('ids are short, stable hashes of the tidied text, the same on every run',()
   assert.equal(new Set(all.map(r=>r.id)).size,all.length,'no two lines share an id')
   for(const r of all){assert.equal(r.id,voiceId(r.text));assert.match(r.id,/^[0-9a-z]{6,12}$/);assert.ok(r.speaker&&r.file)}
   assert.deepEqual(collect().map(r=>r.id),all.map(r=>r.id),'a second run gives the same list in the same order')
-  assert.ok(['public/lines.js','public/chats-talk.js'].includes(all[0].file.split(':')[0]),'the street talks and lines are voiced first')
+  assert.ok(['public/lines.js','public/chats-talk.js','public/office-talk-rules.js'].includes(all[0].file.split(':')[0]),'the street talks and lines are voiced first')
 })
 
 test('what people say is in, Estonian only, nothing with blanks to fill',()=>{

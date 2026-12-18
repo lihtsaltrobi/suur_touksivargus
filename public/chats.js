@@ -14,8 +14,8 @@ import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices
 import {say as words,line} from './valka-rules.js'
 import {bubble} from './valka.js'
 import {heard as through} from './hush.js'
-import {talk as script,clip,gap,rest,pick,speaker} from './office-talk-rules.js'
-import {talkFor} from './chats-talk.js'
+import {talk as script,clip,more,gap,rest,pick,speaker} from './office-talk-rules.js'
+import {talksFor} from './chats-talk.js'
 import {voiceId} from './voice-rules.js'
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 
@@ -88,9 +88,17 @@ function clipFor(ctx,url,now){
   return c
 }
 // The talk of a pair: {lines:[[g,text]], url(i)} and its place in it.
+// Several talks one after another: their lines in a row, each clip by its text, a rest after each talk.
+function turns(list){
+  const lines=list.flat(),ends=new Set();let n=0
+  for(const l of list){n+=l.length;ends.add(n-1)}
+  return {lines,url:i=>'voice/'+voiceId(lines[i][1])+'.ogg',ends}
+}
 function scriptOf(q,office){
   if(q.talk&&q.talk.office===office)return q.talk
-  const t=office?{lines:script,url:clip}:q.s.lang==='et'?(t=>({lines:t.lines,url:i=>'voice/'+voiceId(t.lines[i][1])+'.ogg'}))(talkFor(q.s.seed,q.people)):null
+  // The office pair: its first talk (kontor-N.ogg), then the others, each voiced by its text.
+  const t=office?(o=>({lines:[...script,...o.lines],url:i=>i<script.length?clip(i):o.url(i-script.length),
+    ends:new Set([script.length-1,...[...o.ends].map(e=>e+script.length)])}))(turns(more)):q.s.lang==='et'?turns(talksFor(q.s.seed,q.people).map(t=>t.lines)):null
   q.talk=t&&{...t,office,next:0,line:0};return q.talk
 }
 function speak(q,slot,clock,office){
@@ -106,7 +114,7 @@ function speak(q,slot,clock,office){
   src.buffer=buf;src.connect(slot.gain);src.start(at)
   slot.voices.push({stop(){try{src.stop()}catch{}}})
   q.speak={who:speaker(q.people,t.lines[i][0]),end:now+.05+buf.duration}
-  t.next=at+buf.duration+(i===t.lines.length-1?rest:gap);t.line=i+1
+  t.next=at+buf.duration+(i===t.lines.length-1||t.ends?.has(i)?rest:gap);t.line=i+1
   return true
 }
 function close(){if(bus){for(const [id,slot] of [...bus.live])hush(id,slot);bus=null}}

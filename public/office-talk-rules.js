@@ -11,6 +11,16 @@ export const talk=[
   ['w','Andku neile jõudu. Ja vahel päikest ka.']
 ]
 export const clip=i=>'voice/kontor-'+(i+1)+'.ogg'
+// More office talks after the first, so it does not repeat so soon (Andres, #21197). Voiced like the street talks:
+// public/voice/<voiceId(text)>.ogg (tools/voice-lines.mjs lists them).
+export const more=[
+  [['w','Näed seda musta autot seal ülemuse kohal?'],['m','Ülemuse oma. Keegi ei julge sinna parkida.'],
+   ['w','Eile parkis üks kuller. Täna on ta kuller ainult jala.'],['m','Karm firma. Aga kohv on neil tasuta.']],
+  [['m','Kuule, nad müüvad seal mingit tarkvara.'],['w','Mis tarkvara?'],['m','Ma küsisin. Ta rääkis kümme minutit.'],
+   ['w','Ja?'],['m','Ma ei tea siiani. Aga pilt oli ilus.']],
+  [['w','Reedeti tulevad nad välja ja söövad pitsat.'],['m','Kõik korraga? Terve kontor?'],
+   ['w','Terve kontor. Pitsamees teab juba nende uksekoodi.'],['m','Siis tean, kus ma reedel olen.']]
+]
 // Gaps: after a line, before the next one; after the last line before it starts again.
 export const gap=.7,rest=9
 // The pair it is: the nearest pair to the office front within reach (metres), or none.

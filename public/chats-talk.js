@@ -15,11 +15,26 @@ export const talks=[
   {pair:'ww',lines:[['w','Kas sa jõulukingid oled juba ostnud?'],['w2','Ei ole. Ma alustan alati kakskümmend kolmandal.'],['w','Siis on poed ju täis.'],['w2','Just see ongi traditsioon.']]},
   {pair:'ww',lines:[['w','Mu kass ei tulnud eile õhtul koju.'],['w2','Oh ei. Kas ta on nüüd tagasi?'],['w','Jah, hommikul istus ukse taga, nagu midagi poleks juhtunud.'],['w2','Kassid on sellised. Elavad oma elu.']]},
   {pair:'ww',lines:[['w','Turul olid täna maasikad.'],['w2','Detsembris? Kust nad need said?'],['w','Ma ei küsinud. Hind oli selline, et parem ei küsi.'],['w2','Targalt tehtud. Mõned asjad jäägu saladuseks.']]},
-  {pair:'ww',lines:[['w','Kas sa uut kohvikut vanalinnas proovisid?'],['w2','Proovisin. Kook oli hea, aga tool oli kõva.'],['w','Toolid on alati kõvad, et keegi kauaks ei jääks.'],['w2','Siis ma võtan järgmine kord kaasa padja.']]}
+  {pair:'ww',lines:[['w','Kas sa uut kohvikut vanalinnas proovisid?'],['w2','Proovisin. Kook oli hea, aga tool oli kõva.'],['w','Toolid on alati kõvad, et keegi kauaks ei jääks.'],['w2','Siis ma võtan järgmine kord kaasa padja.']]},
+  // More talks, so a pair goes from one to the next and does not repeat so soon (Andres #21207).
+  {pair:'mw',lines:[['m','Lumi tuli jälle maha.'],['w','Ja keegi pole veel kõnniteed lükanud.'],['m','Ma lükkasin oma maja eest ära.'],['w','Siis sa oled tänava kangelane.']]},
+  {pair:'mw',lines:[['w','Kas sa ka kuulsid, et bussiliini muudetakse?'],['m','Jälle? Ma alles harjusin vanaga.'],['w','Uus läheb ümber terve linna.'],['m','Siis ma võtan raamatu kaasa.']]},
+  {pair:'mw',lines:[['m','Mis sa õhtul teed?'],['w','Mõtlesin, et lähen sauna.'],['m','Hea mõte. Mina vaatan telekat.'],['w','Sina vaatad alati telekat.']]},
+  {pair:'mw',lines:[['w','Poes oli täna nii pikk järjekord.'],['m','Kõik ostavad pühadeks.'],['w','Üks mees ostis kakskümmend pakki verivorsti.'],['m','Tal on kas suur pere või suur isu.']]},
+  {pair:'mm',lines:[['m','Kas su suvila katus pidas vastu?'],['m2','Pidas. Ainult üks ämber oli all.'],['m','Üks ämber on täitsa hea tulemus.'],['m2','Kevadel panen teise ämbri.']]},
+  {pair:'mm',lines:[['m','Kuule, kas sa oled seda uut grilli proovinud?'],['m2','Detsembris? Ei ole.'],['m','Mina grillisin eile. Lumi ümberringi.'],['m2','Eestlane grillib alati, kui tahab.']]},
+  {pair:'mm',lines:[['m','Mu poeg tahab tõuksi jõuludeks.'],['m2','Osta talle siis tõuks.'],['m','Ta tahab kahte. Üks on varuks, kui esimene ära varastatakse.'],['m2','Tark poiss. Mõtleb ette.']]},
+  {pair:'mm',lines:[['m','Kas sa töölt said vaba päeva?'],['m2','Sain. Aga ülemus helistas kaks korda.'],['m','Siis see polnud päris vaba.'],['m2','Pool vaba. Telefon oli hääletu peal.']]},
+  {pair:'ww',lines:[['w','Ma hakkasin hommikuti jooksmas käima.'],['w2','Tõesti? Mitu korda oled käinud?'],['w','Üks kord. Aga tossud on mul uued.'],['w2','Tossud on kõige tähtsam osa.']]},
+  {pair:'ww',lines:[['w','Mu ema saatis jälle hoidiseid.'],['w2','Jälle? Sul on ju kapp juba täis.'],['w','Nüüd on ka voodi all kurgid.'],['w2','Talveks oled sa küll valmis.']]},
+  {pair:'ww',lines:[['w','Kas sa oled seda uut sarja näinud?'],['w2','Kolm osa vaatasin. Siis jäin magama.'],['w','Mina vaatasin kõik ühe õhtuga.'],['w2','Siis räägi mulle, kes mõrvar on. Ei, ära räägi!']]},
+  {pair:'ww',lines:[['w','Ma värvisin köögi seinad ümber.'],['w2','Mis värvi?'],['w','Pakil oli „päikeseline hommik“. Päriselt on see väga kollane.'],['w2','Siis sul on köögis alati päike.']]}
 ]
 // The talk a pair of people (people: [{woman}]) says: one whose pattern fits them, picked by seed.
-export function talkFor(seed,people){
+export function talkFor(seed,people){return talksFor(seed,people)[0]}
+// All the talks that fit them, starting from the one picked by seed: the pair goes through them in turn.
+export function talksFor(seed,people){
   const w=people.filter(q=>q.woman).length,pair=w===0?'mm':w===2?'ww':'mw'
-  const fit=talks.filter(t=>t.pair===pair)
-  return fit[(seed>>>0)%fit.length]
+  const fit=talks.filter(t=>t.pair===pair),k=(seed>>>0)%fit.length
+  return [...fit.slice(k),...fit.slice(0,k)]
 }
