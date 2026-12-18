@@ -33,6 +33,7 @@ export function office(tile,plugins){
   const address=tile.addresses.find(a=>a[2]==='Toompuiestee'&&a[3]==='35')
   const block=address&&tile.blocks?.find(b=>inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},address[0],address[1],0))
   const real=look(address,block?.h),{top,stone}=real
+  tile.officeTop=top // B1510: the roof the paraglider rental stands on (glider.js)
   // A wall on a floor at height y: drawn in that floor's group, its collider starts just below.
   const floorWall=(host,y)=>(x,z,w,d,h,color)=>{
     box(host,color,x,h/2,z,w,h,d)

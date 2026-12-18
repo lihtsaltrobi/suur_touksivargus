@@ -19,6 +19,7 @@ import {away,isAway,activity} from '../../public/away-rules.js'
 import {validFood} from '../../public/bite-rules.js'
 import {validHeli} from '../../public/heli-rules.js'
 import {validBoat} from '../../public/boat-rules.js'
+import {validGlide} from '../../public/glider-rules.js'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
 const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
@@ -69,6 +70,7 @@ export const presence={
       drone:p.chill?undefined:droneOf(m.pos),
       // B933: a helicopter pilot's rotor and tilt, only on foot in the city.
       heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
+      glide:r==='city'&&!ride&&!seatOf(m.pos)?validGlide(m.pos.glide):undefined, // B1510: the paraglider's bank
       boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
       bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
       safe:p.away?now+away.shield:r==='city'?validCover(m.pos.safe,now,c.attacked):undefined,

@@ -25,6 +25,7 @@ import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {track,remote} from './interp.js'
 import {rank} from './stats-rules.js'
+import {drawWing} from './glider.js'
 
 const {actors}=G
 // B916: each other player's snapshot track, drawn ~100 ms behind the synced clock.
@@ -143,6 +144,7 @@ export function syncActors(dt){
     serveHand(o,q)
     acts.play(o,q,G.elapsed)
     slope.pose(o,q)
+    drawWing(o,q) // B1510: the paraglider's canopy and the harness pose
   }
   for(const id of tracks.keys())if(!online.has(id))tracks.delete(id)
   for(const [id,o] of actors)if(!online.has(id)){

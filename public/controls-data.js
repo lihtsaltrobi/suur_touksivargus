@@ -19,6 +19,7 @@ export const bindings=[
   {keys:['Shift'],short:'jookse',group:L,where:'jalgsi',text:'Jookse. Kohv ja energiajook teevad jooksu kiiremaks.'},
   {keys:['Space'],short:'hüppa',group:L,where:'jalgsi',text:'Hüppa. Seina ees hoia all, et katusele ronida; lase lahti ja vajuta uuesti seinahüppeks. Auto, madala müüri või aia ees hoia all, et üles või üle ronida. Auto katusel ja kapotil saab seista ning sõitev auto või buss viib kaasa.'},
   {keys:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],short:'vaata',group:L,where:'ilma hiireta',text:'Pööra ja vaata ringi, kui hiir pole mängu küljes.'},
+  {keys:['KeyE','Space','KeyA','KeyD','KeyW','KeyS'],group:L,where:'paraplaaniga',text:'E laenutab Patkuli vaateplatvormil või Toompuiestee 35 katusel (trepikojast üles) paraplaani €5 eest. Hüppa alla ja vajuta õhus Space: kuppel avaneb. A ja D pööravad, W lendab kiiremini, S aeglasemalt. Maandu maale, katusele või vette; sein paneb kupli korraks kokku.'},
   {keys:['KeyG'],short:'kuku',group:L,where:'jalgsi linnas',text:'Kuku pikali ja tõuse uuesti.'},
   {keys:['Hiir'],group:L,where:'kõikjal',text:'Klõpsa mängu, et hiir kinni püüda, siis liiguta vaatamiseks. Ilma püüdmata lohista.'},
   {keys:['Escape'],short:'vabasta',group:L,where:'kõikjal',text:'Vabasta hiir. Sulgeb ka akna, vestluse ja telefoni.'},

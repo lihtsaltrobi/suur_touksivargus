@@ -154,6 +154,7 @@ export function move(dt){
   const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}
+  if(G.glide?.(dt,{forward,side,arrow}))return // B1510 glider.js: the paraglider flies the player
   if(slope.move(dt,{steer:arrow-side,push:forward>0,brake:forward<0,jump:!!key('Space')},acts.boarding(actors.get('me'),G.elapsed)))return
   if(G.skate?.(dt,{forward,side,arrow}))return // B1474 rink.js: skates on the Harju ice
   // The vehicle waits until the player has got in.

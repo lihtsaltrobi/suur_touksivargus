@@ -43,14 +43,18 @@ export function outline(bay=1.35){
 export const crown=()=>outline().map(([u,v])=>u>3.6&&v<17&&v>-36?[3.6,v]:[u,v])
 // Floors offered at either stairwell door, the same on every floor: [label, where to stand
 // (office frame, y above the plaza), the way to face].
-export function stops(){
+export function stops(top=0){
   return [
     ['Juuksur '+salon.name+' (0. korrus)',{u:-3.7,v:-6,y:0,face:[-1,0]}],
     ['Industry62 (3. korrus)',{u:-3.4,v:stair.v,y:level,face:[1,0]}],
     ['Korter 62 (0. korrus)',{u:-3.9,v:7,y:0,face:[-1,0]}],
     ['Tänavale · Toompuiestee',{u:9,v:0,y:0,face:[1,0]}],
+    // B1510: up to the roof, where the paraglider rental stands (glider-rules.js), once the roof's height is known.
+    ...top>0?[['Katus · paraplaan',{...roofDoor,y:top,face:[1,0]}]]:[],
   ]
 }
+// B1510: where the stairwell comes out on the roof, beside the paraglider rental.
+export const roofDoor={u:0,v:-9}
 // A new style costs the fee once; the same style again is free.
 export function haircut(stats,changed){
   if(!changed)return {ok:true,paid:0}

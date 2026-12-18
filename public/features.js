@@ -62,6 +62,7 @@ import './work.js'
 import './club-girls.js' // B1576
 import './concerts-play.js'
 import './office.js' // B910
+import './glider.js' // B1510
 import './idavirumaa.js'
 import './events.js' // B897
 import './estate.js' // B912
