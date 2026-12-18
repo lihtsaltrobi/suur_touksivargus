@@ -4,6 +4,7 @@
 // Where no round is possible (a main road through the fields, a cul-de-sac) a car drives from one end of the mapped
 // road to the other and starts over out of sight. Pure and the same for every player.
 import {seen} from './cycle-ways-rules.js'
+import {choose} from './busy-rules.js'
 const key=([x,z])=>x+','+z
 const gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
 const dirOf=(a,b)=>{const l=gap(a,b)||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]}
@@ -167,7 +168,7 @@ export function round(nodes,first,from,seed,fit,length){
     const trip=[start],used=new Set([start.e]);let total=start.e.len,at=start
     while(total<out&&(at!==start||trip.length<2)){
       const on=at.next.map(i=>s.list[i]).filter(q=>q.comp===start.comp),fresh=on.filter(q=>!used.has(q.e)),pick=fresh.length?fresh:on
-      at=pick[(seed+trip.length*31)%pick.length]
+      at=choose(pick,q=>q.e.way?.noise,seed+trip.length*31) // B1445: the busier street more often
       if(at===start)break
       trip.push(at);used.add(at.e);total+=at.e.len
     }

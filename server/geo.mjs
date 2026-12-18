@@ -6,6 +6,7 @@ import {patkuliGrades,patkuliGates} from './patkuli.mjs'
 import {elevationCache} from './elevation.mjs'
 import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
+import {noisy} from './noise.mjs'
 import {parody} from './parody.mjs'
 import {direct,traffic,bansAt,busRuns} from './oneway.mjs'
 import {cycle} from './cycle.mjs'
@@ -344,7 +345,7 @@ function waysOf(i,j,mapped){
   const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
   const free=ways.length?cell.filter(w=>uncovered(w.line,ways,x,z)):cell
   if(ways.length)cycle(direct(widen(ways))) // B1447
-  return [...ways,...free.map(w=>({...w,line:w.line.slice()}))]
+  return noisy([...ways,...free.map(w=>({...w,line:w.line.slice()}))]) // B1445
 }
 const farther=farStreets(async(i,j)=>{
   const entry=archived(i,j)

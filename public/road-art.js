@@ -40,6 +40,7 @@ import {roll} from './cycle-pose.js'
 import {solid,inside,distance} from './shapes.js'
 import {kept,clearVerge} from './clearings.js'
 import {bends} from './road-bends.js'
+import {carsOn} from './busy-rules.js'
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
@@ -121,7 +122,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
       }
       along+=len
       if(len>18&&own(point(len/2))&&t.traffic.length<18){
-        for(const walk of [false,true]){
+        // B1445: a busy street (the road traffic noise along it, busy-rules.js) starts more cars, a quiet one fewer.
+        for(const walk of [...Array(carsOn(way.noise,index)).fill(false),true]){
           yield
           if(width<5&&!walk)continue
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
