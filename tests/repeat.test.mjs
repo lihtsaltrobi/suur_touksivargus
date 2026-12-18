@@ -107,7 +107,8 @@ test('on the measured tiles, no car in a car park looks like the one in the bay 
     }
   }
   assert.ok(cars>300,String(cars))
-  assert.ok(before>=5,String(before))
-  // Measured 18.12.2026: 5 of 357 cars before, none after.
+  // B1537's wider car palette leaves fewer chance repeats in the naive pick (3 of 357 measured 18.12.2026).
+  assert.ok(before>=2,String(before))
+  // Measured 18.12.2026: 5 of 357 cars before (3 after B1537's palette), none after.
   assert.equal(after,0)
 })
