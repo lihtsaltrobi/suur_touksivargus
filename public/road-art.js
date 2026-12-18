@@ -41,6 +41,7 @@ import {solid,inside,distance} from './shapes.js'
 import {kept,clearVerge} from './clearings.js'
 import {bends} from './road-bends.js'
 import {carsOn} from './busy-rules.js'
+import {adBoards} from './ads.js'
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
@@ -281,4 +282,5 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield* growVerge(t,sites,inside,distance,clearVerge)
   yield
   platforms(t,distance)
+  yield* adBoards(t,clearVerge,distance) // B1457, clear of the furniture and shelters above
 }
