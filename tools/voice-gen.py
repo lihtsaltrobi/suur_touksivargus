@@ -20,6 +20,9 @@ WOMEN = {"care", "shop", "canvass"}
 
 
 def voice_for(row):
+    # A line that names its voice (the pavement talks, chats-talk.js) gets it.
+    if row.get("voice") in ("m", "w"):
+        return os.path.join(SAMPLES, (MALE if row["voice"] == "m" else FEMALE)[0] + ".wav")
     kind = row.get("speaker", "").split(":")[0]
     h = zlib.crc32(row["id"].encode())
     pool = MALE if kind in MEN else FEMALE if kind in WOMEN else (FEMALE + MALE)

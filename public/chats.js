@@ -13,6 +13,8 @@ import {phrase,random,pan,behind} from './tourists-rules.js'
 import {spots,members,talker,pitch,level,dull,closed,near,gone,most,heard,voices,span,from,to} from './chats-rules.js'
 import {heard as through} from './hush.js'
 import {talk as script,clip,gap,rest,pick,speaker} from './office-talk-rules.js'
+import {talkFor} from './chats-talk.js'
+import {voiceId} from './voice-rules.js'
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 
 const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3()
@@ -64,25 +66,36 @@ function hush(id,slot){
   setTimeout(()=>{slot.voices.forEach(v=>v.stop());slot.gain.disconnect();slot.air.disconnect();slot.side.disconnect()},500)
   bus.live.delete(id)
 }
-// B1517: the pair in front of the office speaks the Chatterbox talk (office-talk-rules.js) instead of babble.
-const office={bufs:null,ctx:null,next:0,line:0,failed:false}
-function load(ctx){
-  if(office.ctx===ctx)return
-  office.ctx=ctx;office.bufs=null;office.failed=false
-  Promise.all(script.map((_,i)=>fetch(clip(i)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ctx.decodeAudioData(b)).catch(()=>null)))
-    .then(bufs=>{if(office.ctx!==ctx)return;if(bufs.every(Boolean))office.bufs=bufs;else office.failed=true})
+// B1517: the pairs speak real Estonian talks voiced by Chatterbox instead of babble: the pair in front of the office
+// its office talk (office-talk-rules.js), every other Estonian pair a talk that fits them (chats-talk.js). A talk
+// whose clips are not all there yet (the generator is still at it) falls back to babble and is tried again later.
+const clips=new Map() // url -> {ctx, buf|null, failed, at}
+function clipFor(ctx,url,now){
+  let c=clips.get(url)
+  if(c&&c.ctx===ctx&&!(c.failed&&now-c.at>60))return c
+  c={ctx,buf:null,failed:false,at:now};clips.set(url,c)
+  fetch(url).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ctx.decodeAudioData(b)).then(buf=>{if(buf)c.buf=buf;else c.failed=true}).catch(()=>{c.failed=true})
+  return c
 }
-function speak(q,slot,clock){
-  load(clock.ctx)
-  // Silent while the clips load, so the babble never comes first; babble only if they cannot be had.
-  if(!office.bufs)return !office.failed
-  if(office.next>clock.at+rest+gap)office.next=0
-  if(clock.at<office.next)return true
-  const i=office.line%script.length,buf=office.bufs[i],src=clock.ctx.createBufferSource(),at=clock.at+.05
+// The talk of a pair: {lines:[[g,text]], url(i)} and its place in it.
+function scriptOf(q,office){
+  if(q.talk&&q.talk.office===office)return q.talk
+  const t=office?{lines:script,url:clip}:q.s.lang==='et'?(t=>({lines:t.lines,url:i=>'voice/'+voiceId(t.lines[i][1])+'.ogg'}))(talkFor(q.s.seed,q.people)):null
+  q.talk=t&&{...t,office,next:0,line:0};return q.talk
+}
+function speak(q,slot,clock,office){
+  const t=scriptOf(q,office);if(!t)return false
+  const now=performance.now()/1000,got=t.lines.map((_,i)=>clipFor(clock.ctx,t.url(i),now))
+  if(got.some(c=>c.failed))return false
+  // Silent while the clips load, so the babble never comes first.
+  if(got.some(c=>!c.buf))return true
+  if(t.next>clock.at+rest+gap)t.next=0
+  if(clock.at<t.next)return true
+  const i=t.line%t.lines.length,buf=got[i].buf,src=clock.ctx.createBufferSource(),at=clock.at+.05
   src.buffer=buf;src.connect(slot.gain);src.start(at)
   slot.voices.push({stop(){try{src.stop()}catch{}}})
-  q.speak={who:speaker(q.people,script[i][0]),end:performance.now()/1000+.05+buf.duration}
-  office.next=at+buf.duration+(i===script.length-1?rest:gap);office.line=i+1
+  q.speak={who:speaker(q.people,t.lines[i][0]),end:now+.05+buf.duration}
+  t.next=at+buf.duration+(i===t.lines.length-1?rest:gap);t.line=i+1
   return true
 }
 function close(){if(bus){for(const [id,slot] of [...bus.live])hush(id,slot);bus=null}}
@@ -104,7 +117,6 @@ function talk(t){
   for(const [id,slot] of [...bus.live])if(!keep.has(id))hush(id,slot)
   camera.getWorldDirection(facing)
   const told=pick([...built.values()].map(q=>({x:q.s.x,z:q.s.z,q})))?.q
-  for(const q of built.values())if(q!==told)q.speak=null
   for(const {q,d} of nearest){
     const id=key(q.s)
     if(!bus.live.has(id))bus.live.set(id,slotFor(q))
@@ -113,7 +125,7 @@ function talk(t){
     const wall=through('chat:'+id,q.s.x,q.s.z)
     slot.gain.gain.setTargetAtTime(level(d,glass)*wall.level*behind(facing.x,facing.z,sx,sz),clock,.15)
     slot.air.frequency.setTargetAtTime(Math.min(dull(d,glass),wall.hz),clock,.15);slot.side.pan.setTargetAtTime(pan(facing.x,facing.z,sx,sz),clock,.08)
-    if(q===told&&speak(q,slot,{ctx:live.ctx,at:clock}))continue
+    if(speak(q,slot,{ctx:live.ctx,at:clock},q===told))continue
     // Book this span's words once, cut to the time the speaker has, in step with the gestures.
     const turn=talker(q.s.seed,t)
     if(turn.n===slot.said)continue
@@ -141,5 +153,5 @@ onFrame(343,()=>{
 })
 testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),
     people:q.people.map(({actor})=>({x:actor.position.x,z:actor.position.z,a:actor.rotation.y}))}))},
-  get office(){return {line:office.line,ready:!!office.bufs}},
+  get talks(){return [...built.values()].map(q=>q.talk?{line:q.talk.line,first:q.talk.lines[0][1]}:null)},
   get heard(){return bus?[...bus.live.entries()].map(([id,s])=>({id,level:s.gain.gain.value,muffle:s.air.frequency.value,pan:s.side.pan.value})):null}}})
