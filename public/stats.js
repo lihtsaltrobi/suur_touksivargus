@@ -64,7 +64,7 @@ onSetup(()=>{
   w.events.addEventListener('deed',e=>{const {kind,...o}=e.detail;note(kind,o)})
   document.getElementById('statsButton').onclick=open
 })
-// I: the panel, also from the footer button and the touch Stats button.
+// I: the panel, also from the ☰ menu's Statistika (B1574).
 onKey(15,e=>{if(e.code==='KeyI'){open();return true}})
 onUi(450,()=>load())
 // wake(): the ambulance leaves on the next frame, so a slow test browser need not wait 5 s of frames.

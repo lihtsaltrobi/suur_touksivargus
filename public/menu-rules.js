@@ -1,0 +1,37 @@
+// B1574: the one menu (☰, Tab) instead of the bottom bar and the phone's column of buttons.
+// Each entry is a button in index.html's #menu with this id; its key stays a shortcut and is
+// written on the entry. stay: the entry switches something and the menu stays open.
+export const entries=[
+  {id:'openMap',key:'KeyM',cap:'M',icon:'🗺️',label:'Kaart'},
+  {id:'looks',key:'KeyC',cap:'C',icon:'👕',label:'Riietus'},
+  {id:'phoneButton',key:'KeyO',cap:'O',icon:'📱',label:'Telefon'},
+  {id:'statsButton',key:'KeyI',cap:'I',icon:'📊',label:'Statistika'},
+  {id:'actionsButton',key:'KeyE',cap:'E',icon:'✋',label:'Tegevused'},
+  {id:'sound',key:'KeyV',cap:'V',icon:'',label:'Heli',stay:true},
+  {id:'music',key:'KeyN',cap:'N',icon:'🎵',label:'Muusika',stay:true},
+  {id:'bugButton',key:'F2',cap:'F2',icon:'🐞',label:'Viga'},
+  {id:'keys',key:'KeyH',cap:'H',icon:'⌨️',label:'Juhtimine'}
+]
+// The entry a key press in the open menu means, or null. Tab and Esc close it.
+export const entryFor=code=>entries.find(e=>e.key===code)||null
+
+// A short hint line for a new player's first minutes, one step at a time, then never again.
+export const TUTORIAL={seconds:120,step:15}
+const desk=[
+  'Klõpsa mängu, et hiir püüda · WASD liigu · Shift jookse · Space hüppa',
+  'Klõps lööb või tulistab · parem klõps sihib · 1–4 relv · 0 rusikad',
+  'Kollane vihje näitab, mida saab teha · vajuta selle klahvi, nt E autosse',
+  'Tab avab menüü: kaart, telefon, riietus, heli, juhtimine'
+]
+const thumbs=[
+  'Vasak pöial liigub · paremal lohista, et ringi vaadata',
+  'Paremal Löö ja Hüppa · relva nupp vahetab relva',
+  'Kollane nupp ilmub, kui lähedal saab midagi teha',
+  '☰ avab menüü · kaardi puudutus avab suure kaardi'
+]
+// seconds: how long this browser has played with the hint on; null once it is done.
+export function tutorialLine(touch,seconds){
+  if(!(seconds>=0)||seconds>=TUTORIAL.seconds)return null
+  const lines=touch?thumbs:desk
+  return lines[Math.floor(seconds/TUTORIAL.step)%lines.length]
+}

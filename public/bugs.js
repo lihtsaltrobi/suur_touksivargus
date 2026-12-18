@@ -1,4 +1,4 @@
-// B1455: report a bug about something in the game. F2, the footer's Viga button or the touch Viga button
+// B1455: report a bug about something in the game. F2 or the ☰ menu's Viga (B1574)
 // starts it: a click or a tap then picks the thing or the spot, and a form shows exactly what will be sent,
 // the description, what was picked and where, the view and the version, before anything is sent.
 // No name and no picture go with it. The rules are in bugs-rules.js, the server keeps them at /bugs.

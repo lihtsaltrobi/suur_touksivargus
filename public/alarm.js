@@ -43,7 +43,7 @@ function hush(){
   try{gain.gain.cancelScheduledValues(t);gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.linearRampToValueAtTime(0,t+.4);for(const o of oscs)o.stop(t+.5)}catch{}
 }
 function shake(){
-  for(const el of [document.getElementById('phoneButton'),document.getElementById('phone'),banner]){
+  for(const el of [document.getElementById('menuButton'),document.getElementById('phone'),banner]){
     if(!el)continue
     el.classList.remove('quake');void el.offsetWidth;el.classList.add('quake')
   }

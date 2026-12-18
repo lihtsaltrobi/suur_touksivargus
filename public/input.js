@@ -5,7 +5,7 @@ import {roundsOf,cycle} from './weapons.js'
 import {touchControls} from './touch.js'
 import {canHurry} from './busride-rules.js'
 import {turn} from './ride-look.js'
-import {G,onSetup,onFrame,onUi,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
+import {G,onSetup,onFrame,onUi,share,runKey,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {tiltTo,armed,gun,shoot} from './weapons-play.js'
 import {attack,blow} from './melee.js'
 import {locked,releaseMouse,onRelease} from './pointer.js'
@@ -14,8 +14,9 @@ const {keys}=G
 
 export const mouseHint=document.querySelector('#mouseHint')
 let drag=null,fallback,everLocked=false
+// B1574: only while the mouse is free; the first minutes' hint line (menu.js) tells about Esc.
 export function updateHint(){
-  mouseHint.textContent=locked()?'Esc · Vabasta hiir':fallback?'Lohista vaate pööramiseks':'Klõpsa vaatamiseks'
+  mouseHint.textContent=locked()?'':fallback?'Lohista vaate pööramiseks':'Klõpsa vaatamiseks'
 }
 // Browsers refuse a lock request for a moment after Esc. That is not a reason to
 // switch to dragging for good, where a click fires a shot. Only a browser that
@@ -94,7 +95,7 @@ onSetup(()=>{
   }
   updateHint()
   share({pad:{on:false,forward:0,side:0,amount:0,sprint:false}})
-  share({touch:touchControls({pad,fire:trigger,aim:()=>aim(!G.aimHeld),next:()=>{if(!w.game)nextWeapon(1)}})})
+  share({touch:touchControls({pad,fire:trigger,aim:()=>aim(!G.aimHeld),next:()=>{if(!w.game)weaponStep()}})})
   canvas.oncontextmenu=e=>e.preventDefault()
 })
 // The mouse buttons and the touch buttons share these. With fists the trigger
@@ -114,6 +115,15 @@ export function aim(on){
   else G.aimHeld=on
 }
 export function nextWeapon(step){if(copter.flying)return;G.selected=cycle(stats,G.selected,step);w.fists=false}
+// B1574: the touch weapon chip: the next weapon, after the last one fists, then the first weapon again.
+// B (melee.js) swaps fists and the gun, with its toast.
+export function weaponStep(){
+  if(copter.flying)return
+  const {owned}=stats,last=owned.indexOf(G.selected)===owned.length-1
+  if(w.fists&&owned.length&&G.selected!==owned[0])G.selected=owned[0]
+  if(w.fists||last||!owned.length){runKey(new KeyboardEvent('keydown',{code:'KeyB'}));G.keys.delete('KeyB')}
+  else nextWeapon(1)
+}
 let nextWheel=0
 // Rooms read WASD from w.keys themselves (the skateboard), so the stick holds those keys too.
 export const stickKeys=new Set()
@@ -123,27 +133,21 @@ export function stickToKeys(){
     else if(stickKeys.delete(code))keys.delete(code)
   }
 }
-// Extra keys a room needs on a phone. Poker brings its own buttons.
-export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],boutique:['E'],poker:[],jaakeegel:['F','Q'],touksiliit:['E','G']}
-export function touchState(objective){
-  const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger,fists=w.fists&&city
-  const extras=w.game?roomKeys[p.room]||['E','F']:copter.flying?['Z']:G.passenger?[]:['J']
-  if(city&&foot&&stats.grenades&&!copter.flying)extras.push('Q')
-  if(city&&foot&&stats.drone&&!copter.flying)extras.push('6')
-  if(city&&!G.passenger&&!fists&&!copter.flying&&!roundsOf(stats,armed()))extras.push('R')
-  if(fists&&foot&&!copter.flying)extras.push('Z')
-  if(stats.snack&&!G.passenger&&!extras.includes('F'))extras.push('F')
-  if(city&&G.courtKeys)for(const k of G.courtKeys)if(!extras.includes(k))extras.push(k) // B1570: viis miinust at Varbola
-  return {prompt:actionHint(true),mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
+// B1574: the situation the touch buttons follow (touch-rules.js decides which show).
+export function touchState(){
+  const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger&&!cab.riding,fists=!!w.fists&&city
+  const mode=copter.flying?'drone':G.heli?'craft':G.boat?'boat':p.ride?'drive':foot?'foot':'seat'
+  // Only something to do here shows the yellow button; the street's general list is ☰ → Tegevused.
+  const prompt=actionHint()
+  return {mode,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
-    exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(objective||'')?'KeyX':null,
+    weapon:fists?'✊ Rusikad':city&&stats.owned.length?'🔫 '+gun().name:'',
+    grenades:city&&!copter.flying?stats.grenades|0:0,drone:city&&!copter.flying&&!!stats.drone,
+    empty:city&&!fists&&!roundsOf(stats,armed()),snack:!!stats.snack,passenger:!!G.passenger,
+    exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(G.objective||'')?'KeyX':null,
     // B1490: ⏩ presses K, the fast-forward of a bus, tram, train or coach ride and of an ordered taxi.
     skip:city&&(cab.riding||canHurry(G.passenger)),
-    extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyI','KeyV','F2']}
+    prompt}
 }
 onFrame(180,()=>stickToKeys())
-onUi(400,()=>{
-  const state=touchState(G.objective)
-  mouseHint.classList.toggle('more',!G.action&&state.prompt?.[1]==='Tegevused')
-  touch.update(state)
-})
+onUi(400,()=>{if(touch.on)touch.update(touchState())})

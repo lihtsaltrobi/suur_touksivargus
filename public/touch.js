@@ -1,6 +1,11 @@
 // B844: on-screen controls for phones and tablets. They appear only on a coarse
 // pointer or after the first touch, so a desktop never sees them. Buttons send
 // the same key codes as the keyboard, so every action runs through pressKey.
+// B1574: which buttons show comes from touch-rules.js: a stick on the left, two or three
+// big buttons on the right, small chips above them, the yellow action button only when
+// something is near, and the rest in the ☰ menu (menu.js).
+import {layout,keyCode} from './touch-rules.js'
+export {keyCode}
 
 // The stick's travel as a move vector. Up on the screen is forward. A small
 // dead zone stops drift, and an axis that is barely used snaps to zero so a
@@ -15,25 +20,25 @@ export function stickVector(dx,dy,radius,dead=.18){
   if(Math.abs(side)<.22*amount)side=0
   return {forward:forward||0,side:side||0,amount,sprint:reach>=.92}
 }
-// The prompt's key letter as a key code: 'E' is KeyE, '6' is Digit6, 'Space' stays Space.
-export const keyCode=k=>/^\d$/.test(k)?'Digit'+k:k.length===1?'Key'+k:k
 // Clamp a knob offset to the rim.
 export function knob(dx,dy,radius){
   const d=Math.hypot(dx,dy)
   return d>radius?[dx/d*radius,dy/d*radius]:[dx,dy]
 }
+// Holding the fist button this long guards (Z) until it is let go.
+export const GUARD_MS=320
 
 const html=`<div class=stick><i></i></div>
 <div class=util></div>
-<button class=act hidden></button>
-<div class=cluster>
-<button class=fire data-hold=fire>Fire</button>
-<button class=jump data-key=Space>Jump</button>
-<button class=aim data-hold=aim>Aim</button>
-<button class=gun data-hold=gun aria-label="Next weapon">⟳</button>
-<button class=fist data-key=KeyB aria-label="Fists or gun">✊</button>
-<div class=extra></div>
-</div>`
+<div class=side><button class=act hidden></button><div class=chips></div></div>
+<div class=cluster></div>`
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
+function draw(b,i){
+  const data=b.hold?' data-hold='+b.hold:b.step?' data-step=1':' data-key='+b.key
+  const cls=[b.id,i==null?'chip':'b'+i,b.big?'big':'',b.small?'small':'',b.id==='skip'?'skip':''].filter(Boolean).join(' ')
+  return '<button class="'+cls+'"'+data+(b.title?' aria-label="'+esc(b.title)+'"':'')+'>'+esc(b.label)+'</button>'
+}
 
 export function touchControls({pad,fire,aim,next}){
   let root=null,stick=null,last=''
@@ -46,19 +51,24 @@ export function touchControls({pad,fire,aim,next}){
     // ⏩ may open the stop list too (B1490).
     if(!root.dataset.game&&b.matches('.act[data-key="KeyE"]')||b.matches('.skip'))return
     e.preventDefault();b.setPointerCapture?.(e.pointerId)
-    const code=b.dataset.key,hold=b.dataset.hold
+    const code=b.dataset.key,hold=b.dataset.hold,entry={b,code,hold,guard:null}
     b.classList.add('on')
-    if(hold==='fire')fire(true)
+    if(hold==='fire'){
+      fire(true)
+      if(root.classList.contains('fists'))entry.guard=setTimeout(()=>{entry.guard='on';press('KeyZ')},GUARD_MS)
+    }
     else if(hold==='aim')aim()
-    else if(hold==='gun')next()
+    else if(b.dataset.step)next()
     else if(code)press(code)
-    held.set(e.pointerId,b)
+    held.set(e.pointerId,entry)
   }
+  // On the window: a button redrawn under a finger (getting out of a car) still lets go of its key.
   function up(e){
-    const b=held.get(e.pointerId);if(!b)return
-    held.delete(e.pointerId);b.classList.remove('on')
-    if(b.dataset.hold==='fire')fire(false)
-    else if(b.dataset.key)press(b.dataset.key,'keyup')
+    const h=held.get(e.pointerId);if(!h)return
+    held.delete(e.pointerId);h.b.classList.remove('on')
+    if(h.guard==='on')press('KeyZ','keyup');else clearTimeout(h.guard)
+    if(h.hold==='fire')fire(false)
+    else if(h.code)press(h.code,'keyup')
   }
   // The stick is centred where the thumb lands, inside the left zone.
   const zone=()=>root.querySelector('.stick'),dot=()=>root.querySelector('.stick i')
@@ -83,7 +93,7 @@ export function touchControls({pad,fire,aim,next}){
   }
   function reset(){
     drop()
-    for(const [id,b] of held)up({pointerId:id,target:b})
+    for(const id of [...held.keys()])up({pointerId:id})
   }
   function enable(){
     if(root)return
@@ -95,11 +105,11 @@ export function touchControls({pad,fire,aim,next}){
         press('KeyE');press('KeyE','keyup')
       }
     })
-    root.querySelector('.extra').addEventListener('click',e=>{
+    root.querySelector('.chips').addEventListener('click',e=>{
       const b=e.target.closest('.skip');if(b){press(b.dataset.key);press(b.dataset.key,'keyup')}
     })
     root.addEventListener('pointerdown',down)
-    root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up)
+    addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
     const z=zone()
     z.addEventListener('pointerdown',grab);z.addEventListener('pointermove',steer)
     z.addEventListener('pointerup',drop);z.addEventListener('pointercancel',drop)
@@ -110,34 +120,31 @@ export function touchControls({pad,fire,aim,next}){
   }
   if(matchMedia('(pointer:coarse)').matches)enable()
   else addEventListener('touchstart',enable,{once:true,passive:true})
-  const button=(code,label,cls='')=>'<button data-key='+code+(cls?' class='+cls:'')+'>'+label+'</button>'
   return {
     get on(){return !!root},
-    // ctx comes from the game each HUD tick. Only changed parts touch the DOM.
-    update(ctx){
+    // s comes from the game each HUD tick (input.js touchState). Only changed parts touch the DOM.
+    update(s){
       if(!root)return
-      const act=root.querySelector('.act')
-      act.hidden=!ctx.prompt
-      if(ctx.prompt){
-        const code=keyCode(ctx.prompt[0])
-        if(act.dataset.key!==code)act.dataset.key=code
+      const {main,chips,exit,act}=layout(s)
+      const button=root.querySelector('.act')
+      button.hidden=!act
+      if(act){
+        const code=keyCode(act[0])
+        if(button.dataset.key!==code)button.dataset.key=code
         // Plugin labels may contain player names: text nodes only.
-        const kbd=document.createElement('kbd');kbd.textContent=ctx.prompt[0]
-        if(act.textContent!==ctx.prompt[0]+' '+ctx.prompt[1])act.replaceChildren(kbd,' '+ctx.prompt[1])
+        const kbd=document.createElement('kbd');kbd.textContent=act[0]
+        if(button.textContent!==act[0]+' '+act[1])button.replaceChildren(kbd,' '+act[1])
       }
-      const state=[ctx.mode,ctx.game,ctx.fists,ctx.aiming,ctx.armed,ctx.exit,ctx.skip,ctx.extras.join(),ctx.utility.join()].join('|')
-      if(state===last)return
-      last=state
-      root.dataset.mode=ctx.mode;root.dataset.game=ctx.game||''
-      root.classList.toggle('fists',ctx.fists);root.classList.toggle('armed',ctx.armed)
-      root.querySelector('.aim').classList.toggle('held',ctx.aiming)
-      root.querySelector('.jump').textContent=ctx.mode==='drive'?'Brake':'Jump'
-      root.querySelector('.fire').textContent=ctx.fists?'Punch':'Fire'
-      root.querySelector('.aim').textContent=ctx.fists?'Kick':'Aim'
-      root.querySelector('.fist').textContent=ctx.fists?'🔫':'✊'
-      root.querySelector('.extra').innerHTML=(ctx.skip?'<button data-key=KeyK class=skip aria-label="Fast-forward">⏩</button>':'')+ctx.extras.map(k=>button(keyCode(k),k)).join('')
-      const names={KeyM:'Map',KeyC:'Style',KeyH:'Help',KeyO:'Phone',KeyI:'Stats',KeyV:'Sound',F2:'Viga'}
-      root.querySelector('.util').innerHTML=(ctx.exit?button(ctx.exit,ctx.exit==='KeyE'?'Exit':'Leave','exit'):'')+ctx.utility.map(k=>button(k,names[k]||k.slice(3))).join('')
+      const state=JSON.stringify([s.mode,s.room,s.fists,main,chips,exit])
+      if(state!==last){
+        last=state
+        root.dataset.mode=s.mode;root.dataset.game=s.room||''
+        root.classList.toggle('fists',!!s.fists)
+        root.querySelector('.cluster').innerHTML=main.map(draw).join('')
+        root.querySelector('.chips').innerHTML=chips.map(b=>draw(b)).join('')
+        root.querySelector('.util').innerHTML=exit?draw({id:'exit',label:exit.label,key:exit.key}):''
+      }
+      root.querySelector('[data-hold=aim]')?.classList.toggle('held',!!s.aiming)
     },
     reset
   }

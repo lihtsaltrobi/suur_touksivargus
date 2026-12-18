@@ -140,7 +140,8 @@ export function move(dt){
     if(ui.modal)return 0
     return w.game||copter.flying?key(a)-key(b):keys.axis(a,b,p.ride)
   }
-  const forward=stick?pad.forward:axis('KeyW','KeyS'),side=stick?pad.side:axis('KeyD','KeyA')
+  // B1574: a stick held only sideways leaves forward to the keys, so the touch Gaas and Pidur buttons drive while it steers.
+  const forward=stick&&pad.forward||axis('KeyW','KeyS'),side=stick?pad.side:axis('KeyD','KeyA')
   const arrow=axis('ArrowLeft','ArrowRight'),tilt=axis('ArrowDown','ArrowUp')
   if(copter.flying){
     p.moving=false

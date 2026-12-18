@@ -48,9 +48,10 @@ function current(){
     taxi:p.cab&&p.ride==='Car'&&p.wear!==3,fare:fares.phase,
     snack:foot&&stats.snack,parcel:jobs.action,air:foot&&help.ready,pet:w.petAction?.()})
 }
-export function actionHint(touch=false){
+// B1574: the general street list alone shows no hint on a phone either; it is ☰ → Tegevused there.
+export function actionHint(){
   const rows=current()
-  if(!touch&&!G.action&&!G.passenger&&rows.length>1&&!jobs.action&&!stats.snack)return null
+  if(!G.action&&!G.passenger&&rows.length>1&&!jobs.action&&!stats.snack)return null
   if(rows.length>1)return ['E',G.passenger?'Sõiduvalikud':p.ride?'Sõiduki tegevused':'Tegevused']
   if(rows.length===1)return ['E',rows[0].label]
   return G.action?[G.action.key,G.action.label]:null
@@ -101,6 +102,12 @@ function open(rows){
   }
   menu.showModal()
   box.firstChild.focus()
+}
+// B1574: ☰ → Tegevused lists what can be done here, a single choice too, and never runs it unasked.
+export function showActions(){
+  const rows=current()
+  if(!rows.length)return w.toast('Siin pole praegu midagi teha')
+  open(rows)
 }
 onFrame(309,()=>{if(menu?.open&&!valid())menu.close()})
 onKey(33,e=>{

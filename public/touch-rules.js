@@ -1,0 +1,74 @@
+// B1574: which on-screen buttons a phone shows, per situation. A few big buttons on the right,
+// small chips above them only for what the player has or can do right now, the yellow action
+// button only when something is near, and everything else in the ☰ menu (menu-rules.js).
+// Pure: input.js gathers the state, touch.js draws the result.
+
+// The prompt's key letter as a key code: 'E' is KeyE, '6' is Digit6, 'Space' stays Space,
+// 'Shift' is the left Shift (the helicopter and plane read ShiftLeft).
+export const keyCode=k=>/^\d$/.test(k)?'Digit'+k:k==='Shift'?'ShiftLeft':k.length===1?'Key'+k:k
+// Extra keys a room needs on a phone. Poker brings its own buttons.
+export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],boutique:['E'],poker:[],jaakeegel:['F','Q'],touksiliit:['E','G']}
+
+// s: {mode:'foot'|'drive'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
+//   weapon (its short label), grenades, drone (owned), empty (the gun has no rounds), snack, passenger (bus or tram),
+//   skip (a ride can be fast-forwarded), exit (key code or null), prompt ([key,label] or null)}
+// A main button: {id,label,big?,hold:'fire'|'aim'} or {id,label,big?,key}; key buttons hold the key while pressed.
+// A chip: {id,label,key} or {id,label,step:true} (the weapon: next weapon, fists at the end).
+export function layout(s){
+  const city=!s.room,main=[],chips=[]
+  const fire=label=>({id:'fire',label,big:true,hold:'fire'})
+  const jump={id:'jump',label:'Hüppa',key:'Space'}
+  if(s.mode==='drone')main.push({id:'fire',label:'Pomm',big:true,hold:'fire'},{id:'up',label:'Üles',key:'Space'},{id:'down',label:'Alla',key:'KeyZ'})
+  else if(s.mode==='craft')main.push({id:'up',label:'Üles',big:true,key:'Space'},{id:'down',label:'Alla',key:'ShiftLeft'})
+  else if(s.mode==='drive'){
+    main.push({id:'gas',label:'Gaas',big:true,key:'KeyW'},{id:'brake',label:'Pidur',key:'KeyS'},{id:'handbrake',label:'Käsipidur',small:true,key:'Space'})
+    if(s.armed&&!s.fists)main.push({id:'fire',label:'Tulista',small:true,hold:'fire'})
+  }
+  else if(s.mode==='seat'){if(s.armed&&!s.fists)main.push(fire('Tulista'))}
+  else if(s.mode==='foot'){
+    if(s.armed)main.push(fire(s.fists?'Löö':'Tulista'),{id:'aim',label:s.fists?'Jalahoop':'Siht',hold:'aim'})
+    main.push(jump)
+  }
+  const keys=s.room?roomKeys[s.room]??['E','F']:[]
+  // B1570: viis miinust at Varbola brings its own keys while a game is on.
+  if(city&&s.court)for(const k of s.court)if(!keys.includes(k))keys.push(k)
+  if(city&&s.skip)chips.push({id:'skip',label:'⏩',key:'KeyK',title:'Kiirkeri'})
+  if(city&&['foot','drive','seat'].includes(s.mode)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
+  if(city&&s.mode==='foot'&&s.grenades)chips.push({id:'grenade',label:'💣 '+s.grenades,key:'KeyQ',title:'Granaat'})
+  if(city&&s.mode==='foot'&&s.drone)chips.push({id:'drone',label:'Droon',key:'Digit6'})
+  if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})
+  if(s.snack&&!s.passenger&&!keys.includes('F'))chips.push({id:'snack',label:'Amps',key:'KeyF'})
+  // A boat eats the other keys; 8 (and B) still raise the binoculars there.
+  if(city&&s.mode==='boat')chips.push({id:'bino',label:'🔭 Kiikar',key:'Digit8'})
+  for(const k of keys)chips.push({id:'room'+k,label:k,key:keyCode(k)})
+  // The yellow button already leaves the vehicle when its key is the exit key.
+  const exit=s.exit&&!(s.prompt&&keyCode(s.prompt[0])===s.exit)?{key:s.exit,label:s.exit==='KeyE'?'Välju':'Lahku'}:null
+  return {main,chips,exit,act:s.prompt||null}
+}
+// What a layout lets the thumbs press: key codes, 'fire' and 'aim', 'step' for the weapon chip,
+// plus what a long press on the fist button holds (guard, Z).
+export function reachable(s){
+  const {main,chips,exit,act}=layout(s),out=new Set()
+  for(const b of [...main,...chips]){out.add(b.hold||b.key||(b.step?'step':''))}
+  if(s.mode==='foot'&&s.fists&&s.armed&&!s.room)out.add('KeyZ')
+  if(exit)out.add(exit.key)
+  if(act)out.add(keyCode(act[0]))
+  out.delete('')
+  return out
+}
+// Where every button of the old phone layout went (B844 … B1490).
+export const moved=[
+  ['Fire / Punch','fire','The big red button on the right: Tulista with a gun, Löö with fists, Pomm on a drone; a small Tulista in a car with a gun.'],
+  ['Jump','Space','Hüppa on foot, Üles on a drone or helicopter, Käsipidur in a vehicle.'],
+  ['Brake (in a vehicle)','Space','Käsipidur; Gaas (W) and Pidur (S) are new big buttons, the stick still steers and drives.'],
+  ['Aim / Kick','aim','Siht with a gun, Jalahoop with fists.'],
+  ['⟳ next weapon','step','Tap the weapon chip above the buttons: next weapon, after the last one fists.'],
+  ['✊ / 🔫 fists or gun','step','The same weapon chip: fists come after the last weapon, a tap on fists takes the gun.'],
+  ['Z (guard with fists)','KeyZ','Keep holding Löö: after a moment it guards until you let go.'],
+  ['Z (drone down)','KeyZ','Alla on a drone.'],
+  ['J (courier)','menu','☰ → Tegevused → Alusta or Katkesta kulleritöö; a parcel to pick up or deliver shows as the yellow button.'],
+  ['Q, 6, R, F, ⏩, room keys','chips','Small chips above the buttons, only while you have or need them.'],
+  ['Exit / Leave','exit','Red button under ☰ at the top left; hidden when the yellow button already leaves (E).'],
+  ['Map, Style, Help, Phone, Stats, Sound, Viga','menu','☰ menu: Kaart, Riietus, Juhtimine, Telefon, Statistika, Heli, Viga (+ Muusika and Tegevused). The minimap still opens the map.'],
+  ['Yellow action (E …)','act','Right side above the chips, only when something can be done here; the general street list is ☰ → Tegevused.']
+]

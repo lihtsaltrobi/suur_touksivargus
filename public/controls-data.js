@@ -22,6 +22,7 @@ export const bindings=[
   {keys:['KeyG'],short:'kuku',group:L,where:'jalgsi linnas',text:'Kuku pikali ja tõuse uuesti.'},
   {keys:['Hiir'],group:L,where:'kõikjal',text:'Klõpsa mängu, et hiir kinni püüda, siis liiguta vaatamiseks. Ilma püüdmata lohista.'},
   {keys:['Escape'],short:'vabasta',group:L,where:'kõikjal',text:'Vabasta hiir. Sulgeb ka akna, vestluse ja telefoni.'},
+  {keys:['Tab'],short:'menüü',group:K,where:'kõikjal',text:'Ava või sulge menüü: kaart, riietus, telefon, statistika, tegevused, heli, muusika, viga ja juhtimine. Nende klahvid töötavad ka menüüta.'},
   // Sõidukid
   {keys:['KeyE'],short:'kasuta',group:S,where:'kõikjal',text:'Kasuta kollase vihje tegevust. Mitme valiku korral liigu nooltega ja kinnita E või Enteriga. Ilma vihjeta avab E tänaval tegevuste menüü.'},
   {keys:['KeyW','KeyS','KeyA','KeyD'],group:S,where:'sõidukis',text:'W gaas, S pidur ja tagurpidi, A ja D rool. Hiir vaatab ringi.'},
@@ -120,17 +121,19 @@ export const bindings=[
 export const touch=[
   ['Vasak pöial','Juhtkang tuleb sinna, kuhu puudutad: kerge lükkamine kõnnib, ääreni jookseb. Sõidukis üles gaas, alla pidur, küljed rool.'],
   ['Parem pool','Lohista, et ringi vaadata.'],
-  ['Tuli','Tulista, hoia automaadiga. Rusikatega löök.'],
-  ['Hüppa','Hoia, et seinale, autole või aiast üle ronida. Sõidukis käsipidur.'],
-  ['Sihi','Puuduta sihtimiseks ja uuesti lõpetamiseks. Rusikatega jalahoop.'],
-  ['Relv, ✊','Vaheta relva või võta rusikad.'],
-  ['Kollane nupp','Tee pakutud tegevus või ava tegevuste valik.'],
-  ['Väikesed nupud','6 droon, J kuller, Q granaat, R padrunid, Z kaitse ja minimängu klahvid, kui need sobivad.'],
-  ['Välju, Lahku','Sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
+  ['Löö, Tulista','Rusikatega löök, hoia kauem, et kaitsta. Relvaga tulista, automaadiga hoia.'],
+  ['Hüppa','Hoia, et seinale, autole või aiast üle ronida.'],
+  ['Siht, Jalahoop','Puuduta sihtimiseks ja uuesti lõpetamiseks. Rusikatega jalahoop.'],
+  ['Gaas, Pidur','Sõidukis: hoia gaasi või pidurit, juhtkang keerab rooli. Käsipidur triivib.'],
+  ['Relva nupp','Järgmine relv, viimase järel rusikad.'],
+  ['Kollane nupp','Ilmub, kui lähedal saab midagi teha (autosse, uksest sisse…).'],
+  ['Väikesed nupud','Granaat, droon, padrunid, amps, ⏩ ja minimängu klahvid, kui need sobivad.'],
+  ['Välju, Lahku','☰ all: sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
   ['⏩','Kiirkeri bussi, trolli, trammi, rongi või kaugbussi sõit sihtpeatusse (ilma sihtpeatuseta vali see enne) või tellitud takso sõit kohale, nagu K.'],
+  ['Droon, kopter','Üles ja Alla; droonil Pomm.'],
   ['Raudkoridor','Kontori arvuti mängus liigub vasak pool, parem pool pöörab, Tuli tulistab, Relv vahetab ja ✕ väljub.'],
-  ['Kaardi all','Kaart, Vaade, Abi, Telefon, Heli ja Viga (teata veast).'],
-  ['Ainult klaviatuur','G kukkumine, N muusika ja nooleklahvid.']
+  ['☰','Kaart, Riietus, Telefon, Statistika, Tegevused (sh kullertöö), Heli, Muusika, Viga ja Juhtimine. Kaart avaneb ka minikaardi puudutusest.'],
+  ['Ainult klaviatuur','G kukkumine ja nooleklahvid.']
 ]
 // What a key code looks like on a chip in the list.
 const names={Space:'Space',Shift:'Shift',Enter:'Enter',Escape:'Esc',Delete:'Del',Equal:'+',Minus:'−',
