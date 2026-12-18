@@ -5,12 +5,14 @@ import {waterbed} from './sea.js'
 import {post,slab} from './props-rules.js'
 import {seat} from './bench-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
+import {benchLooks,binLooks,bushLooks,furnitureLook,furnitureReach,nudge,apart} from './repeat-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
 
-// 0 lamp (head towards +z), 1 bench (back at +x), 2 bin; also the Jõgeva square's (B1431).
-export function furnish(g,kind){
+// 0 lamp (head towards +z), 1 bench (back at +x), 2 bin; also the Jõgeva square's (B1431). B1287: look picks the
+// paint of a bench or bin (repeat-rules.js), 0 the one of before.
+export function furnish(g,kind,look=0){
   const frame=0x304353
   if(kind===0){
     cyl(g,frame,0,2.7,0,.115,5.4,.115)
@@ -30,29 +32,31 @@ export function furnish(g,kind){
       }
       box(g,frame,.24,.63,z,.08,.68,.09)
     }
-    for(let i=0;i<3;i++)box(g,0xd18c52,i*.18-.18,.51,0,.16,.09,1.82)
+    const [seat,back,top]=benchLooks[look]||benchLooks[0]
+    for(let i=0;i<3;i++)box(g,seat,i*.18-.18,.51,0,.16,.09,1.82)
     for(let i=0;i<3;i++){
       const y=.67+i*.13
-      box(g,i===2?0xffba65:0xce7834,.21,y,0,.08,.113,1.82)
+      box(g,i===2?top:back,.21,y,0,.08,.113,1.82)
       for(const z of [-.68,.68])box(g,frame,.167,y,z,.014,.028,.028)
     }
   }else{
-    cyl(g,0x126258,0,.4,0,.54,.8,.54)
+    const [body,rib,lid]=binLooks[look]||binLooks[0]
+    cyl(g,body,0,.4,0,.54,.8,.54)
     cyl(g,frame,0,.085,0,.59,.17,.59)
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4
-      box(g,0x238070,.27*Math.sin(a),.44,.27*Math.cos(a),.07,.59,.037).rotation.y=a
+      box(g,rib,.27*Math.sin(a),.44,.27*Math.cos(a),.07,.59,.037).rotation.y=a
     }
     cyl(g,0x172b32,0,.81,0,.51,.12,.51)
     for(const z of [-.23,.23])box(g,frame,0,.86,z,.06,.23,.05)
-    cyl(g,0x285951,0,.96,0,.62,.08,.62)
+    cyl(g,lid,0,.96,0,.62,.08,.62)
   }
 }
 
 export function vergeDetails(...all){for(const _ of growVerge(...all));}
 // B1385: the same, stopping at every yield so that the work can be spread over several frames.
 export function* growVerge(t,sites,inside,distance,clearVerge){
-  const used=[],posts=t.posts||[],ground=(x,z)=>t.height(x,z)
+  const used=[],looks=[],posts=t.posts||[],ground=(x,z)=>t.height(x,z)
   t.schools=[];t.lamps??=[]
   for(const [kind,x,z,u,v] of t.details){
     if(kind==='school'||kind==='wire')yield
@@ -103,14 +107,17 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
       }
     }
   }
-  for(const [x,z,a] of sites){
+  for(const [x,z,road] of sites){
     if(used.length>=24)break
     yield
     if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
     if(!clearVerge(t,x,z)||t.rails.some(l=>distance(l,x,z,3)<3))continue
     const kind=used.length%3,y=ground(x,z)
+    // B1287: a bench or bin not in the paint of the nearest of its kind, and not quite square to the street.
+    const taken=looks.filter(([k,u,v])=>k===kind&&Math.hypot(x-u,z-v)<furnitureReach).map(l=>l[3])
+    const {look,turn}=furnitureLook(kind,x,z,taken),a=road+turn
     const g=group(t.g,x,y,z,a)
-    furnish(g,kind);used.push([x,z])
+    furnish(g,kind,look);used.push([x,z]);looks.push([kind,x,z,look])
     // B936: the lamp post, bench and bin are solid. B1384: for a car only until it hits them.
     const q=stand(t,thing(['lamp','bench','bin'][kind],x,y,z),[g],kind===0?post(x,z,.12,y+5.5):kind===1?slab(x,z,.62,1.9,y+.9,a):post(x,z,.3,y+1))
     if(kind===0)keep(q,t.lamps,[x+Math.sin(a),y+5.13,z+Math.cos(a)]) // B1223: the head of the lamp
@@ -119,14 +126,18 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   t.furniture=used.length
   // B931: verges.bin and greenery.json.gz (parks, woods) can map the same tree; keep one a 3 m cell.
   const cells=new Set(),plants={tree:[],shrub:[]}
-  for(const [kind,x,z,size] of t.details){
+  const open=(x,z)=>!(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9)||
+    t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z)||
+    t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z,w.width/2+.25)<w.width/2+.25)||
+    t.rails.some(l=>distance(l,x,z,2.6)<2.6))
+  for(const [kind,X,Z,size] of t.details){
     if(kind!=='tree'&&kind!=='shrub')continue
-    const cell=Math.floor(x/3)+','+Math.floor(z/3)
+    const cell=Math.floor(X/3)+','+Math.floor(Z/3)
     if(cells.size%16===0)yield
-    if(cells.has(cell)||Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9))continue
-    if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))continue
-    if(t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z,w.width/2+.25)<w.width/2+.25))continue
-    if(t.rails.some(l=>distance(l,x,z,2.6)<2.6))continue
+    if(cells.has(cell))continue
+    // B1287: a mapped tree a little off its spot (a measured crown stays put), where that is open ground too.
+    let [x,z]=size?[X,Z]:nudge(X,Z)
+    if(!open(x,z)){if(x===X&&z===Z||!open(X,Z))continue;x=X;z=Z}
     cells.add(cell);plants[kind].push(size?[x,z,undefined,size]:[x,z]) // B1549: a measured crown has its size
   }
   yield
@@ -145,10 +156,11 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   }
   const trees=[...thin(plants.tree,450),...thin(grown,1100)],bushes=thin(plants.shrub,60)
   grove(t.g,trees,ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
-  for(const [x,z] of bushes){
-    const y=ground(x,z)
-    orb(t.g,0x53913e,x,y+.51,z,1.87,1.33,1.88)
-    orb(t.g,0x89b949,x+.54,y+.64,z-.15,1.1,.96,1.2)
-  }
+  const shades=apart(bushes,bushLooks.length,8,41) // B1287
+  bushes.forEach(([x,z],i)=>{
+    const y=ground(x,z),[low,high]=bushLooks[shades[i]]
+    orb(t.g,low,x,y+.51,z,1.87,1.33,1.88)
+    orb(t.g,high,x+.54,y+.64,z-.15,1.1,.96,1.2)
+  })
   t.greens={trees:trees.length,bushes:bushes.length,cover:grown.length,at:trees}
 }

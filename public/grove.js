@@ -1,6 +1,7 @@
 // One instanced draw per species in each quarter of the tile.
 import {T} from './art.js'
 import {gust} from './wind-rules.js'
+import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
 
 function treeGeometry(kind,distant=false){
   const points=[],colors=[]
@@ -211,7 +212,7 @@ export function joinWoods(root,view,hidden,joined){
   }
 }
 
-const shapes=new Map()
+const shapes=new Map(),tint=new T.Color()
 let paint,shade,fadePaint
 export function grove(root,trees,ground,collide){
   if(!trees.length)return
@@ -235,13 +236,15 @@ export function grove(root,trees,ground,collide){
     const mesh=new T.InstancedMesh(shapes.get(kind).clone(),paint,places.length) // B1385: see batch()
     mesh.userData.tileGeometry=true
     mesh.name=kind
+    // B1287: neighbours of a species never share a tint while one is left, and each has a turn and width of its own.
+    const variants=apart(places,tints[kind].length,treeReach,kind.length)
     places.forEach(([x,z,size],i)=>{
-      const y=ground(x,z),h=(3+Math.abs(x*1.7+z)%2+2)*size-2
-      const width=((kind==='birch'?.78:1)+.13*Math.sin(x-z))*Math.sqrt(size)
-      pose.position.set(x,y,z);pose.rotation.y=x+z;pose.scale.set(width,(h+2)/6,width)
+      const y=ground(x,z),h=(3+Math.abs(x*1.7+z)%2+2)*size-2,look=treeLook(x,z,kind,variants[i])
+      const width=(kind==='birch'?.78:1)*look.width*Math.sqrt(size)
+      pose.position.set(x,y,z);pose.rotation.y=look.turn;pose.scale.set(width,(h+2)/6,width)
       pose.updateMatrix()
       mesh.setMatrixAt(i,pose.matrix)
-      mesh.setColorAt(i,new T.Color(kind==='birch'?0xfff597:Math.sin(x+z)>0?0xffffff:0xd9f5ff))
+      mesh.setColorAt(i,tint.setHex(look.tint).multiplyScalar(look.bright))
       if(kind!=='bush')collide(x,z,y+h+2)
     })
     mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade

@@ -18,7 +18,7 @@ function mix(id){
 // Body style and paint of a traffic car, picked from its id. B1459: of 32 cars downtown 6 are the Põrsas coupé, 4 its
 // tall sister and 3 the wedge; in the towns 3, 2 and 1; in the country one each. The rest is the ordinary mix.
 const styles=['Sport','Coupe','Crossover','SUV','Estate']
-const paints={
+export const paints={ // B1287: car-parks-rules.js picks among these too
   Sport:[0xe01f26,0xffc800,0xf26a1b,0x1d1f24],
   Coupe:[0xd3d8dc,0xd61f26,0x16181c,0xf4c20d,0x1f4fa8,0xf1f1ec,0x7fb2d4,0x2d6a4c],
   Crossover:[0x16181c,0xf1f1ec,0x5a6168,0x3c2a24,0x23406b],

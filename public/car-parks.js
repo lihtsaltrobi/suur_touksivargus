@@ -1,6 +1,6 @@
 // B959, B1443: the car parks of a tile. The asphalt and the lines are laid with the streets (streets.js lot());
 // the cars are light shapes that become real beside the player (parked-cars.js, parked-real.js).
-import {outlines,rowsOf,places,parkedIn} from './car-parks-rules.js'
+import {outlines,rowsOf,places,parkedBeside} from './car-parks-rules.js'
 import {standing,park} from './parked-cars.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {kept} from './clearings.js'
@@ -20,12 +20,14 @@ export function* carParks(t){
   const list=[],clear=[]
   for(const r of rowsOf(t.parking,t.x,t.z)){
     yield
-    const ps=places(r);let any=false
+    const ps=places(r);let any=false,prev=null
     for(const q of ps){
+      const before=prev;prev=null
       if(kept(t,q.x,q.z)||built(q.x,q.z)||covered(q.x,q.z,2)||waterbed(t,q.x,q.z))continue
       any=true;clear.push([q.x,q.z,2.2])
-      const car=parkedIn(q);if(!car||t.solids.some(b=>inside(b,q.x,q.z,1.7))||t.rides.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<4))continue
-      car.y=t.height(q.x,q.z)+.09;list.push(car)
+      // B1287: not the same body and paint as the car in the bay before.
+      const car=parkedBeside(q,before);if(!car||t.solids.some(b=>inside(b,q.x,q.z,1.7))||t.rides.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<4))continue
+      car.y=t.height(q.x,q.z)+.09;list.push(prev=car)
     }
     if(any)t.lots.push({row:r})
   }
