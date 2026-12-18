@@ -13,6 +13,14 @@ export function leaveDiamond(w,p){
   w.inRoom('diamond',{key:'diamond',state})
 }
 
+// B1568: a city ride set to null is gone for good (a car taken apart at Kapajev's); a parked car of the map stands
+// at its own place again. Other null values stay invalid, as before.
+function gone(values,room){
+  if(room!=='city')return values
+  for(const [key,v] of Object.entries(values))if(v===null&&key.startsWith('ride:'))delete values[key]
+  return values
+}
+
 export const world={
   air(m,{s,p,now,c,w}){
     if(m.air==='take'&&!c.hasRadio&&pickupAllowed(p,now,c.nextAir)){
@@ -70,7 +78,7 @@ export const world={
       const state=w.room(p.room)
       c.credits-=2
       if(!Number.isSafeInteger(m.seq))return true
-      const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):{...state.values,...m.change}
+      const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):gone({...state.values,...m.change},p.room)
       if(values && state.rev===m.rev && validState(p.room,values)){
         state.values=values
         state.rev++
