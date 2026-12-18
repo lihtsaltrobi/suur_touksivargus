@@ -17,7 +17,7 @@ import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from 
 import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
 import {wrap,settle,blend,back} from './ride-look.js'
-import {shakeAmount} from './camera-settings.js'
+import {shakeAmount,levelHorizon} from './camera-settings.js'
 import {shoulderSide} from './shoulder-side.js'
 import {pick} from './shoulder-side-rules.js'
 import {firstPerson} from './first-person.js'
@@ -187,7 +187,7 @@ export function view(minutes,dt){
   // B1121: not into the hillside behind you; a ground far above the feet is a bridge deck, which the camera keeps under.
   if(!w.game&&!G.indoor&&!riding){const c=camera.position,g=floor(c.x,c.z,at.y+1);if(aboveGround(g,at.y,c.y))c.y=g+clearance}
   camera.rotation.set(-G.pitch+(chase?G.lookAhead?.lift||0:0),yaw,0,'YXZ') // B1118: more road ahead at speed
-  if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=chase.roll}
+  if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=levelHorizon()?0:chase.roll} // B1131
   if(copter.flying){copter.view(camera);d=2}
   if(G.shake>.01){
     const jolt=G.shake*shakeAmount() // B1133: the Controls panel's shake setting

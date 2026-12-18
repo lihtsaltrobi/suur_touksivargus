@@ -22,6 +22,7 @@ import {toast,mapMarks} from './hud.js'
 import {releaseMouse} from './pointer.js'
 import {loading} from './loading.js'
 import * as sound from './sound.js'
+import {levelHorizon} from './camera-settings.js'
 import {G,onFrame,onKey,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,stats,ui,camera,outside,cover,distance,floor} from './game.js'
 
 let f=null,last='',forced=null,note=null,view='chase',fade=null,say=null,frame=null,kiosk=null,border=null,puffs=[],clouds=[]
@@ -222,7 +223,7 @@ onFrame(507,()=>{
     const [x,y,z]=q.kind==='prop'?[-1.42,2.75,-.6]:q.kind==='small'?[-.95,1.98,-1.4]:[-2.05,3.98,.27]
     const eye=local(q,x,y,z)
     camera.position.set(eye.x+jolt(),eye.y+jolt(),eye.z+jolt())
-    camera.rotation.set(-.12-(G.pitch-.16)*.6,q.a+Math.PI/2+G.vehicleLook,-(q.bank||0)*.6,'YXZ')
+    camera.rotation.set(-.12-(G.pitch-.16)*.6,q.a+Math.PI/2+G.vehicleLook,levelHorizon()?0:-(q.bank||0)*.6,'YXZ') // B1131
   }else{
     const yaw=q.a+G.vehicleLook,d=q.length*1.15+10,dx=Math.sin(yaw),dz=Math.cos(yaw),x=q.x+dx*d,z=q.z+dz*d
     let y=q.y+5+d*Math.tan(Math.max(-.2,G.pitch))

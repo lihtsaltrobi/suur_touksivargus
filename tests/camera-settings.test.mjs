@@ -25,3 +25,26 @@ test('B1132 B1133 every look goes through the settings and every shake is scaled
   assert.ok(view.includes('const jolt=G.shake*shakeAmount()')&&!/\(Math\.random\(\)-\.5\)\*G\.shake/.test(view))
   assert.ok(ride.includes('*shakeAmount(),s.t)'))
 })
+
+// B1131 (M049): the horizon stays straight: no camera rolls, except the plane's cockpit and the shaking chase camera,
+// and those two only while "Horisont alati otse" is off.
+test('B1131 no camera rolls the horizon unless the setting allows it', async () => {
+  const {readdirSync}=await import('node:fs')
+  const dir=new URL('../public/',import.meta.url),rolls=[]
+  for(const f of readdirSync(dir).filter(f=>f.endsWith('.js'))){
+    const text=readFileSync(new URL(f,dir),'utf8')
+    for(const line of text.split(/\r?\n/)){
+      for(const m of line.matchAll(/camera\.rotation\.set\(([^;]*?),'YXZ'\)/g)){
+        const args=m[1];let depth=0,last=0
+        for(let i=0;i<args.length;i++){const c=args[i];if(c==='('||c==='[')depth++;else if(c===')'||c===']')depth--;else if(c===','&&!depth)last=i}
+        const roll=args.slice(last+1).trim()
+        if(roll!=='0'&&!roll.startsWith('levelHorizon()?0:'))rolls.push(f+': '+roll)
+      }
+      for(const m of line.matchAll(/camera\.rotation\.z=([^;}]*)/g))if(!m[1].startsWith('levelHorizon()?0:'))rolls.push(f+': z='+m[1])
+      if(/camera\.up\.set\(/.test(line))rolls.push(f+': camera.up')
+    }
+  }
+  assert.deepEqual(rolls,[])
+  const mod=readFileSync(new URL('camera-settings.js',dir),'utf8')
+  assert.ok(mod.includes('data-view="levelHorizon"')&&mod.includes("levelHorizon:saved('levelHorizon')==='1'"),'a checkbox, kept, off at first')
+})
