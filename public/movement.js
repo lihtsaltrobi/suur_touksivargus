@@ -27,6 +27,7 @@ import {fallDamage} from './fall-rules.js'
 import {now} from './season.js'
 import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
 import {mantle,ledge,climbAt} from './climb-rules.js'
+import {canJump,buffered,lift} from './jump-rules.js'
 const {keys,actors,chases,reactions}=G
 // B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
 // on with after leaving a moving one; a climb under way; the vehicle under him after the last step.
@@ -254,6 +255,8 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water){
       if(harm)damage(harm,null,'Kukkumine')
     }
     G.vy=0;p.y=y;G.air=0
+    // B1092: Space pressed just before landing jumps now.
+    if(buffered(G.jumpAsked,G.elapsed)&&!water&&!p.ride){G.jumpAsked=null;G.vy=lift;G.grounded=false;p.jump=net.clock();delete p.landed}
   }else G.air+=dt
   // Inside Toompuiestee 35 the slab above each open floor is a ceiling (B910: street level and the 3rd floor).
   const top=!w.game&&inside(solid(0,0,14,36,-1,-Math.PI/4),p.x,p.z,0)&&ceiling(p.y)
@@ -387,9 +390,10 @@ onKey(100,e=>{
   if(e.code==='Space'&&!p.ride&&!p.swimming){
     e.preventDefault()
     if(climbing)return
-    if(G.grounded||G.air<.1&&G.vy<=0)G.vy=7.6
+    // B1106: a moment after walking off an edge still counts as standing (jump-rules.js).
+    if(canJump(G.grounded,G.air,G.vy))G.vy=lift
     else if(G.wall){G.vy=8;G.kick=9}
-    else return
+    else{G.jumpAsked=G.elapsed;return} // B1092: remembered, jumps on landing
     p.jump=net.clock();delete p.landed
   }
 })
