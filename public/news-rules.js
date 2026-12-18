@@ -6,6 +6,7 @@
 import {parties,shops,banks,cars,pensions} from './parody-names.js'
 import {thief} from './thief-rules.js'
 import {boss} from './seaboss-rules.js'
+import {show,crew} from './tv-rules.js'
 
 export const paper={name:'Tõuksi Tõde',motto:'Kajakas nägi, meie kirjutasime'}
 // keep: items in the ring. window: the per-player span; perPlayer: different stories a player may get in it;
@@ -20,7 +21,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',
-  sea:'Meri',build:'Kodu',rich:'Raha',world:'Linn'}
+  sea:'Meri',build:'Kodu',rich:'Raha',tv:'Teler',world:'Linn'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -78,6 +79,14 @@ export const stories={
   build:{who:['by'],
     fresh:[o=>['Rapla sai uue maja! Ehitaja: '+o.by,'Naabrid kinnitavad, et kirvekolin on lõpuks vaibunud. Soolaleiba oodatakse laupäeval.']],
     again:[(o,n)=>[o.by+' ehitas jälle maja','Ehitaja sõnul oli see '+n+'. maja ja „iga järgmine läheb kiiremini”.']]
+  },
+  // B1514: an interview at the Tervisekassa door that the server let air (server/tv.mjs).
+  tv:{who:['by'],
+    fresh:[
+      o=>['Teler: '+o.by+' andis saatele „'+show.name+'“ intervjuu mulliveekraanidest','Saade on eetris '+show.air+'. Reporter '+crew.reporter.name+' lubab mullid üles leida, maksku mis maksab.'],
+      o=>[o.by+' rääkis saate „'+show.name+'“ kaamera ees mullidest','Lugu Tervisekassa ukse eest on eetris '+show.air+'. Mulliveekraane ei leitud ka seekord.']
+    ],
+    again:[(o,n)=>[o.by+' jälle telekas! Intervjuu saatele „'+show.name+'“ juba '+n+'. korda',crew.reporter.name+' kaalub talle oma saadet.']]
   },
   rich:{who:['by'],
     fresh:[o=>['Linna rikkaim on nüüd '+o.by,banks.kalev+' pakkus kohe kuldset pangakaarti ja tasuta kringlit. Kringel oli eile tehtud.']],

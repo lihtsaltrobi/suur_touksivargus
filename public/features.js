@@ -94,6 +94,7 @@ import './rooftops.js' // B1026
 import './busker.js' // B1080
 import './tourists.js' // B1470
 import './thief.js' // B1521
+import './tv.js' // B1514
 import './chats.js' // B1334
 import './jostle.js' // B1528
 import './passing.js' // B1324

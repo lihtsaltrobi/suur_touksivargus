@@ -65,6 +65,8 @@ import {bug} from './server/msg/bug.mjs'
 import {purse} from './server/msg/money.mjs'
 import {thief} from './server/msg/thief.mjs'
 import {thiefRun} from './server/thief.mjs'
+import {tv} from './server/msg/tv.mjs'
+import {tvStudio} from './server/tv.mjs'
 import {bugBook} from './server/bugs.mjs'
 import {leapGuard} from './server/leap.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
@@ -255,6 +257,7 @@ gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
 // B1521: the shoplifter at the Pelgulinn corner shop, one for everyone; handed over at a real police station.
 const thieves=thiefRun({stations})
+const studio=tvStudio() // B1514: the Mullijaht interview airs once in 30 min per identity
 setInterval(()=>{
   const ids=new Set([...peers.values()].map(q=>q.id)),was=thieves.state
   if(!thieves.tick(Date.now(),id=>ids.has(id)))return
@@ -297,9 +300,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,news}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,studio,news}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...tv}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','tv','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
