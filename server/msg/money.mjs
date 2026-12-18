@@ -20,6 +20,14 @@ export const purse={
       return
     }
     if(!s.money)return
+    // B1596: Inkasso-Ilmar reached this player (inkasso.js). The server decides whether he takes anything now.
+    if(o.caught===true){
+      if(now<(c.nextDun||0))return
+      c.nextDun=now+2000
+      return visit(w,p,w.money.dun(p.uid,now,'caught'),'caught')
+    }
+    // A test server's loan clock moves on (the browser check's overdue loan).
+    if(w.testClock&&Number.isFinite(o.test?.loan))return tell(w,p.uid,money.hurry(p.uid,Math.min(o.test.loan,7*864e5),now))
     const tab=s.money.tab
     let r
     if(o.bank&&typeof o.bank==='object'){
@@ -36,4 +44,24 @@ export const purse={
 export function tell(w,uid,state,skip){
   if(!state)return
   for(const [t,q] of w.peers)if(t!==skip&&t.money&&q.uid===uid)w.send(t,{money:{...state,ack:w.money.ack(uid,t.money.tab)}})
+}
+// B1596: a visit of Võlakotkas OÜ goes to every tab of the debtor with what he took; the first visit of a loan
+// that takes anything is a story in Tõuksi Tõde (the server saw it), a few seconds later so the debtor first reads
+// what he took (w.newsDelay: 0 in the node tests).
+export function visit(w,p,r,how){
+  if(!r)return
+  tell(w,p.uid,{...r.state,dun:{...r.dun,how}})
+  const got=r.dun.cash+r.dun.account,uid=p.uid,name=p.name
+  if(!(got>0)||!w.news)return
+  const story=()=>w.news('debt',{key:uid,by:name,n:got,once:'debt:'+uid+':'+r.dun.from}),delay=w.newsDelay??4000
+  if(delay>0)setTimeout(story,delay).unref?.();else story()
+}
+// The server's own round: an overdue debtor who is online gets a visit every lending.selfGap even if he never catches them.
+export function dunRound(w,now){
+  const done=new Set()
+  for(const [s,p] of w.peers){
+    if(!s.money||!p.uid||done.has(p.uid))continue
+    done.add(p.uid)
+    visit(w,p,w.money.dun(p.uid,now,'self'),'self')
+  }
 }

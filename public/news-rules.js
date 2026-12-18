@@ -21,7 +21,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',
-  sea:'Meri',build:'Kodu',rich:'Raha',tv:'Teler',alarm:'Linn',world:'Linn'}
+  sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',world:'Linn'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -95,6 +95,14 @@ export const stories={
       o=>['Linn ärkas sireeni peale, süüdi on '+o.by,agency.name+' palus kodanikel jääda rahulikuks. Enamik jäi, mõni peitis tõuksi kappi.']
     ],
     again:[(o,n)=>['Jälle sireenid! '+o.by+' ajas linna ärevile juba '+n+'. korda',agency.name+' kaalub tema nime lisamist sireeni tekstile.']]
+  },
+  // B1596: Võlakotkas OÜ's Inkasso-Ilmar caught an overdue debtor (server/money.mjs dun), once a loan.
+  debt:{who:['by'],
+    fresh:[
+      o=>['Inkasso tänaval! Võlakotkas OÜ jõudis järele: '+o.by,'Inkasso-Ilmar võttis kaasa '+euros(o.n)+' ja jättis visiitkaardi. „Meil on alati aega,” ütles ta viisakalt.'],
+      o=>['Laenu tähtaeg möödas, Ilmar kohal: '+o.by,'Pealtnägijate sõnul oli vestlus lühike ja väga viisakas. Rahakott jäi '+euros(o.n)+' võrra kergemaks.']
+    ],
+    again:[(o,n)=>['Võlakotkas OÜ jälle väljas: '+o.by,'Inkasso-Ilmar tervitas vana tuttavat juba '+n+'. korda. Ta kaalub sõbrakaardi väljastamist.']]
   },
   rich:{who:['by'],
     fresh:[o=>['Linna rikkaim on nüüd '+o.by,banks.kalev+' pakkus kohe kuldset pangakaarti ja tasuta kringlit. Kringel oli eile tehtud.']],

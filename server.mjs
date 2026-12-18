@@ -63,7 +63,7 @@ import {giftStore} from './server/gifts.mjs'
 import {pace} from './server/msg/pace.mjs'
 import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
-import {purse} from './server/msg/money.mjs'
+import {purse,dunRound} from './server/msg/money.mjs'
 import {thief} from './server/msg/thief.mjs'
 import {daam} from './server/msg/daam.mjs'
 import {invest} from './server/msg/invest.mjs'
@@ -278,6 +278,8 @@ setInterval(()=>{const r=desk.tick(Date.now());if(r)all({news:r})},30000).unref(
 // it goes to everyone and makes a story in the paper too.
 const sirens=alarmDesk()
 function alarm(kind,o){const a=sirens.raise(kind,o,Date.now());if(!a)return;all({alert:a});news('alarm',{key:o.key,by:a.who})}
+// B1596: Võlakotkas OÜ's own round over the online debtors whose loan is overdue.
+setInterval(()=>dunRound(w,Date.now()),20000).unref()
 // B1566: the desk tickets at Industry62, judged and paid here; Koodiabi 3000 works on the server clock.
 const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now)})
 setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unref()

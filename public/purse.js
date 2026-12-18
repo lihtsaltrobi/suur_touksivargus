@@ -36,6 +36,7 @@ export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={})
     get cash(){return cash()},
     get pending(){return pending.length+(unsent?1:0)},
     account:()=>({...account}),
+    onDun:null,
     // stats.money = v: the difference to what is shown becomes one change.
     set(v){
       v=Math.round(+v)
@@ -70,6 +71,7 @@ export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={})
       if(m.bank)account=revive(m.bank)
       if(Number.isSafeInteger(m.ack))pending=pending.filter(e=>e.seq>m.ack)
       if(m.hello){ready=true;for(const e of pending)out(e);onHello(m)}
+      if(m.dun&&typeof m.dun==='object')me.onDun?.(m.dun) // B1596: Võlakotkas OÜ's visit (inkasso.js)
       const r=m.result
       if(r&&Number.isSafeInteger(r.seq)){
         const fn=waiters.get(r.seq)

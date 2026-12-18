@@ -192,3 +192,4 @@
 #bankApp .log p{display:flex;justify-content:space-between;font-size:13px}
 #bankApp .neg{color:#e5484d}#bankApp .pos{color:#30a46c}
 #bankApp input{width:6em}
+#bankApp .late{color:#e5484d;font-weight:700}#bankApp .due{font-weight:700}

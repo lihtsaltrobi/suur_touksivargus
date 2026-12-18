@@ -6,9 +6,11 @@
 // sequence number is stored with the change, so a change resent after a reconnect counts once.
 // Earnings are still the client's word: each is capped, and an identity earns at most a bucket's worth
 // an hour (env MONEY_CREDIT_MAX, MONEY_EARN_BURST, MONEY_EARN_PER_HOUR; `free` lifts the caps on a test server).
+// B1596: the loan lives in the same account record (bank-rules.js borrow, repay, owe, dun): the client asks for a sum
+// or a repayment, the server decides the offer, the interest, the due time and Võlakotkas OÜ's visits (dun).
 // Shares the graffiti database file, so the nightly backup takes it along.
 import {DatabaseSync} from 'node:sqlite'
-import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,collect,unlock} from '../public/bank-rules.js'
+import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,collect,unlock,borrow,repay,owe,dun,earned} from '../public/bank-rules.js'
 import {loot} from '../public/rob-rules.js'
 import {bucket} from './upload-limit.mjs'
 
@@ -63,11 +65,12 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     const row=getRow.get(who)
     if(!row)return null
     let a;try{a=revive(JSON.parse(row.account))}catch{a=fresh()}
-    accrue(a,now)
+    accrue(a,now);owe(a,now)
     return {cash:row.cash,a,rev:row.rev}
   }
   const save=(who,r,now,bump=true)=>update.run(r.cash,JSON.stringify(r.a),bump?++r.rev:r.rev,now,who)
-  const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat,terms:r.a.terms,log:r.a.log}})
+  const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat,terms:r.a.terms,log:r.a.log,
+    loan:r.a.loan,credit:r.a.credit,week:r.a.week}})
   const ackOf=(who,tab)=>validTab(tab)&&getSeq.get(who,tab)?.seq||0
   // A sequenced change: run once per tab and seq, in order. Returns the state, the tab's ack and the result.
   function step(who,tab,seq,now,fn){
@@ -112,6 +115,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
           d=-r.cash
         }
         r.cash=Math.min(most,r.cash+d)
+        if(d>0)earned(r.a,d,now) // B1596: the week's earnings for the loan offer
         return {ok:true,d}
       })
     },
@@ -125,6 +129,9 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         if(o?.term&&typeof o.term==='object')out=lock(r.a,o.term.n,o.term.hours,now)
         else if(o?.collect===true)out=collect(r.a,now)
         else if(o?.unlock!==undefined)out=Number.isSafeInteger(o.unlock)?unlock(r.a,o.unlock,now):{ok:false,text:'?'}
+        // B1596: the loan, from anywhere too: it comes into the account and is paid back from it.
+        else if(o?.borrow!==undefined)out=borrow(r.a,o.borrow,now)
+        else if(o?.repay!==undefined)out=repay(r.a,o.repay,now)
         else if(o?.choose!==undefined)out=bankOf(o.choose)&&at(bankOf(o.choose))?choose(r.a,o.choose):{ok:false,text:'Mine panga kontorisse'}
         else if(!bankOf(r.a.bank)||!at(bankOf(r.a.bank)))out={ok:false,text:'Mine oma panga kontorisse'}
         else if(o?.deposit!==undefined)out=deposit(r.a,stats,o.deposit)
@@ -163,12 +170,39 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       return tx(()=>{
         const r=load(who,now)
         if(!r||!may(who,d,now))return null
-        r.cash=Math.min(most,r.cash+d);save(who,r,now)
+        r.cash=Math.min(most,r.cash+d);earned(r.a,d,now);save(who,r,now)
         return view(r)
       })
     },
-    // What the wealth board shows for this identity (validWealth's shape).
-    wealth(who,now){const r=load(who,now);return r&&{cash:r.cash,bank:r.a.balance,at:r.a.bank,cheat:r.a.cheat}},
+    // B1596: Võlakotkas OÜ's visit to an overdue debtor (bank-rules.js dun): how is 'caught' when the client's
+    // collector reached the player (only ever takes the player's own money for the player's own debt, so a
+    // forged catch gains nothing), 'self' from the server's own round. Null when he does not come now.
+    dun(who,now,how){
+      const peek=load(who,now)
+      if(!peek?.a.loan||now<peek.a.loan.due)return null
+      return tx(()=>{
+        const r=load(who,now)
+        if(!r)return null
+        const stats={money:r.cash},d=dun(r.a,stats,now,how==='caught'?'caught':'self')
+        if(!d)return null
+        r.cash=stats.money;save(who,r,now)
+        return {state:view(r),dun:d}
+      })
+    },
+    // A test server's loan clock: the running loan as if ms more had passed (its interest follows on the next look).
+    hurry(who,ms,now){
+      if(!Number.isFinite(ms)||ms<=0)return null
+      return tx(()=>{
+        const r=load(who,now),l=r?.a.loan
+        if(!l)return null
+        for(const k of ['from','due','at'])l[k]-=ms
+        if(l.visit)l.visit-=ms
+        owe(r.a,now);save(who,r,now)
+        return view(r)
+      })
+    },
+    // What the wealth board shows for this identity (validWealth's shape); a loan's debt is not wealth (B1596).
+    wealth(who,now){const r=load(who,now);return r&&{cash:r.cash,bank:Math.max(0,r.a.balance-(r.a.loan?.owed||0)),at:r.a.bank,cheat:r.a.cheat}},
     // Tab sequence numbers older than two days are forgotten (a tab that old has long reconnected),
     // and so are full earning buckets.
     prune(now){prune.run(now-2*864e5);for(const [k,b] of earns)if(b.full(now))earns.delete(k)}
