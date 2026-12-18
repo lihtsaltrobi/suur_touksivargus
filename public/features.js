@@ -99,6 +99,7 @@ import './exposure.js' // B1307 B1308
 import './flare.js' // B1314
 import './grading.js' // B1305
 import './blaze.js' // B1300
+import './sharpen.js' // B1317
 import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083
