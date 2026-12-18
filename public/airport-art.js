@@ -10,7 +10,8 @@ export const looks=[
   {top:0xf2a33a,belly:0xd97f1e,tail:white,stripe:white,engine:white,text:'#ffffff'},           // Pilvevedu
   {top:0x27325e,belly:white,tail:0x27325e,stripe:0xd8dde6,engine:0x27325e,text:'#ffffff'},     // Põhjakonn
   {top:0xd9dcdf,belly:0xb8bdc2,tail:0xb4452f,stripe:0xb4452f,engine:0xb4452f,text:'#b4452f'},  // Kastivedu
-  {top:white,belly:0xdfe3e6,tail:0x7a2d3c,stripe:0x7a2d3c,engine:white,text:''},{top:0x39414d,belly:0x2b313b,tail:0x39414d,stripe:0xc9a24a,engine:0x39414d,text:''}
+  {top:white,belly:0xdfe3e6,tail:0x7a2d3c,stripe:0x7a2d3c,engine:white,text:''},{top:0x39414d,belly:0x2b313b,tail:0x39414d,stripe:0xc9a24a,engine:0x39414d,text:''},
+  {top:white,belly:0xc9ccd1,tail:0x7d848c,stripe:0xc2362f,engine:0x7d848c,text:'#c2362f'}                // Kurelend (B1575)
 ]
 function add(g,c,at){
   if(!at.length)return

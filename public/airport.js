@@ -1,11 +1,13 @@
 // B1395: the planes at Tallinn airport on the shared timetable (airport-rules.js): six airliners that land, taxi to
 // their stands at the pier, are pushed out and take off, and others that stay parked. Also the lamps along the runway.
+// B1575: the timetable is Tallinn's own week (flights-rules.js) on the city clock; planes in the air are drawn over the
+// whole city while they are this side of the horizon.
 import {T,group,sign} from './art.js'
 import {plane,propeller,props,nameplate,looks} from './airport-art.js'
 import {traffic,parked,runway,width,tips,level} from './airport-rules.js'
 import {paint} from './weld.js'
 import {datum} from './streets.js'
-import {daylightAt} from './clock.js'
+import {daylightAt,cityEpoch} from './clock.js'
 import {clearFar} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks,toast} from './hud.js'
@@ -66,12 +68,16 @@ function strike(q){
   toast('Lennuväljal on lennukitel eesõigus')
 }
 const noise={'tõuseb õhku':1,maandub:.6,rajal:.5,'käivitab mootorid':.35,'lükatakse välja':.12}
+// Seconds of the city clock, the same for everyone; a test may hold it still.
+let pinned=null
+const clockNow=()=>pinned??(net.now()-(net.epoch??cityEpoch))/1000
 onFrame(205,dt=>{
   near=[]
-  if(w.game||!town||p.room!=='city'||p.x<-500||p.x>10200||Math.abs(p.z-2700)>1700){
+  if(w.game||!town||p.room!=='city'){
     if(drawn.size)clear();lamps(false);if(list.length)sound.roar(0);list=[];return
   }
-  lit=daylightAt(G.minutes)<.6;list=[...traffic(net.now()/1000),...parked];let loud=0
+  const field=p.x>-500&&p.x<10200&&Math.abs(p.z-2700)<1700
+  lit=daylightAt(G.minutes)<.6;list=[...traffic(clockNow()),...field?parked:[]];let loud=0
   for(const q of list){
     const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),own=distance(q)
     if(!q.standing)loud=Math.max(loud,(noise[q.doing]??(q.speed?.3:0))*Math.max(0,1-Math.hypot(own,q.alt)/650))
@@ -81,7 +87,7 @@ onFrame(205,dt=>{
   }
   sound.roar(loud)
   for(const [id,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(id)}
-  lamps(true)
+  lamps(field)
 })
 // ---- Lamps: white along the runway, green where it begins and red where it ends. In pieces of 300 m.
 const [wx,wz,ex,ez]=runway,long=Math.hypot(ex-wx,ez-wz),ux=(ex-wx)/long,uz=(ez-wz)/long,pieces=[],step=60
@@ -106,4 +112,7 @@ function lamps(on){
 onSetup(()=>{town.movers.push(()=>near.filter(q=>q.alt<3).flatMap(q=>[-.42,-.2,0,.2,.42,.6].map(f=>({x:q.x-Math.sin(q.a)*q.length*f,z:q.z-Math.cos(q.a)*q.length*f,y:q.y,a:q.a,ride:true,hard:true,claim:true,half:f===0?q.span*.4:2.6}))))})
 const mark={x:4250,z:2400,color:0x1fa37a,icon:'✈',label:'Lennuväli · lennukid'}
 onUi(465,()=>{if(!mapMarks.includes(mark))mapMarks.push(mark)})
-testApi({airport:{get list(){return list},get near(){return near},get drawn(){return [...drawn.keys()]},solids}})
+testApi({airport:{get list(){return list},get near(){return near},get drawn(){return [...drawn.keys()]},solids,
+  get time(){return clockNow()},pin(t){pinned=t},look(pitch){G.pitch=pitch},
+  // The first moment from `from` on when a plane passes the test, and that plane.
+  next(test,from=clockNow(),span=2700){for(let t=from;t<from+span;t+=1){const q=traffic(t).find(test);if(q)return {t,q}}return null}}})
