@@ -155,4 +155,5 @@ import './menu.js' // B1574
 import './kapajev.js' // B1568
 import './piro.js' // B1580
 import './parnu.js' // B1594
+import './daam.js' // B1598
 import './debug-gate.js' // debug tools, DEBUG=1 servers only

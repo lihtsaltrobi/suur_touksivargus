@@ -65,9 +65,11 @@ import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
 import {purse} from './server/msg/money.mjs'
 import {thief} from './server/msg/thief.mjs'
+import {daam} from './server/msg/daam.mjs'
 import {invest} from './server/msg/invest.mjs'
 import {investStore} from './server/invest.mjs'
 import {thiefRun} from './server/thief.mjs'
+import {daamRun} from './server/daam.mjs'
 import {tv} from './server/msg/tv.mjs'
 import {desk as deskField,deskTick} from './server/msg/desk.mjs'
 import {deskWork} from './server/desk.mjs'
@@ -274,6 +276,8 @@ gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
 // B1521: the shoplifter at the Pelgulinn corner shop, one for everyone; handed over at a real police station.
 const thieves=thiefRun({stations})
+const ladies=daamRun() // B1598: Valge daam in the Haapsalu castle yard
+setInterval(()=>ladies.prune(Date.now()),3600000).unref()
 const studio=tvStudio() // B1514: the Mullijaht interview airs once in 30 min per identity
 setInterval(()=>{
   const ids=new Set([...peers.values()].map(q=>q.id)),was=thieves.state
@@ -317,9 +321,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,studio,news,alarm,bourse,work}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...tv,...invest,...deskField}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','tv','invest','desk','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,ladies,studio,news,alarm,bourse,work}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...daam,...tv,...invest,...deskField}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','daam','tv','invest','desk','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -342,6 +346,7 @@ sockets.on('connection',(s,req)=>{
   send(s,{builds:builds.view()})
   send(s,{seaboss:{view:sea.view(),next:sea.next()}})
   send(s,{thief:thieves.view()})
+  send(s,{daam:ladies.view(Date.now())})
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
     nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,nextGift:0,owner:'',faults:0,made:creates.conn(req)}

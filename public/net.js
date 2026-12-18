@@ -93,6 +93,7 @@ export function connect(player,event,onContact,notice){
     if(m.events){net.events=m.events;net.onEvents?.(m.events)} // B897
     if(m.seaboss)net.onSeaboss?net.onSeaboss(m.seaboss):(net.seaEarly??=[]).push(m.seaboss) // B890
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
+    if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.tv)net.onTv?.(m.tv) // B1514: whether the interview with the TV crew airs
     if(m.desk)net.onDesk?.(m.desk) // B1566: the desk tickets and Koodiabi 3000 (desk.js)
     if(m.builds){net.builds=m.builds;net.onBuilds?.(m.builds)} // B926
