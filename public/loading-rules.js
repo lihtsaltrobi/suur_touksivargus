@@ -11,19 +11,27 @@ export const words={tile:'kaart',terrain:'maapind',cover:'maakate',water:'veekog
 export const limit=20000
 // How long everything must have stayed ready before the screen lifts, so the first frames are drawn under it.
 export const hold=400
+// B1523: what must be in before the screen lifts: the bundled map tile (streets and blocks from the archives) and
+// the ground, both from this server. The rest comes from outside services (Overpass streets and land cover, Maa-amet
+// houses and photos) and may hang for half a minute: it is waited for only this long, then it arrives in play.
+export const core=['tile','terrain','oldtown']
+export const soft=6000
 // Jumps longer than this in one frame are a teleport, not walking or driving (a plane covers under 10 m a frame).
 export const jump=150
 
 // A tile is ready when all its layers are in and it is built from all of them with no rebuild waiting.
 // Tiles from before B1493 (no layer list) count on being built alone.
-export function tileReady(t){
-  return !!t&&!!t.built&&!t.dirty&&(!t.layers||t.layers.every(l=>t.arrived?.has(l)))
+// With relaxed (past soft) only the core layers count.
+export function tileReady(t,relaxed=false){
+  return !!t&&!!t.built&&!t.dirty&&(!t.layers||t.layers.every(l=>t.arrived?.has(l)||relaxed&&!core.includes(l)))
 }
 // Every tile around the view (the 3×3 city.js keeps) is ready. dev/debug.js ready() is this plus its own landing.
-export function cityReady(tiles){
+export function cityReady(tiles,relaxed=false){
   const list=[...tiles]
-  return list.length>=9&&list.every(tileReady)
+  return list.length>=9&&list.every(t=>tileReady(t,relaxed))
 }
+// Whether the screen has waited long enough for the outside services (soft).
+export const relaxed=(s,now)=>now-s.since>=soft
 // How far the 3×3 is, 0…1: each tile's layers that are in plus one step for being built, missing tiles at zero.
 // The names of what is still awaited, in the order of words.
 export function progress(tiles){

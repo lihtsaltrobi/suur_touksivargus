@@ -1,10 +1,11 @@
 // B1493: the loading screen. After joining (or a session resume), and after a teleport, a respawn or a fast travel
 // that lands where the tiles are not in yet, a bar shows how far the 3×3 tiles round the player are (map, ground,
 // roads, houses, aerial photos, models; loading-rules.js) and the player is held until they are all built. The tiles
-// get most of each frame meanwhile (city.js rush) and the hidden view is not drawn. At most 20 s, then the game goes on whatever the network does.
+// get most of each frame meanwhile (city.js rush) and the hidden view is not drawn. At most 20 s, then the game goes on whatever the network does; after 6 s only the map tile and the ground are
+// awaited (B1523), so a hanging Overpass or Maa-amet request no longer keeps the player at the screen.
 // Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
-import {cityReady,progress,start,step,shown,caption,jumped} from './loading-rules.js'
+import {cityReady,progress,start,step,shown,caption,jumped,relaxed} from './loading-rules.js'
 
 let el=null,state=null,last=null
 const log=[]
@@ -44,10 +45,11 @@ onFrame(101,()=>{
   if(!state&&jumped(last,p)&&optIn())begin('jump')
   last={x:p.x,z:p.z}
   if(!state)return
-  const ok=cityReady(town.tiles.values())
+  // B1523: past soft only the map tile and the ground are awaited; slow outside services fill in during play.
+  const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now))
   // Ready on the first look: no screen at all.
   if(!state.visible&&ok)return end()
-  if(!step(state,ok,performance.now()))return end()
+  if(!step(state,ok,now))return end()
   if(!state.visible){state.visible=true;screen().hidden=false;draw()}
   // The screen covers the view: skip drawing it (main.js, like a hit-stop) until all is built, then draw the
   // last moments underneath so textures and shadows are up before it lifts.

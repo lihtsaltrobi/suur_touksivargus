@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {tileReady,cityReady,progress,start,step,shown,caption,jumped,limit,hold} from '../public/loading-rules.js'
+import {tileReady,cityReady,progress,start,step,shown,caption,jumped,limit,hold,relaxed,soft,core} from '../public/loading-rules.js'
 
 const LAYERS=['tile','terrain','cover','photo','streets','houses']
 const tile=(arrived=LAYERS,built=1,dirty=false)=>({layers:LAYERS,arrived:new Set(arrived),built,dirty})
@@ -48,4 +48,17 @@ test('the bar never runs backwards and a jump is a long move in one frame',()=>{
   assert.equal(jumped({x:0,z:0},{x:3,z:4}),false)
   assert.equal(jumped({x:0,z:0},{x:-2400,z:1500}),true)
   assert.equal(jumped(null,{x:900,z:0}),false,'nothing to compare with on the first frame')
+})
+test('B1523: after a short wait only the map tile and the ground hold the screen, not slow outside services',()=>{
+  const hung=tile(['tile','terrain','cover','photo','houses'])
+  assert.equal(tileReady(hung),false,'Overpass streets still awaited at first')
+  assert.equal(tileReady(hung,true),true,'past soft the hanging streets no longer hold it')
+  assert.equal(cityReady(nine(hung),true),true)
+  assert.equal(tileReady(tile(['terrain','cover','photo','streets','houses']),true),false,'the map tile is always awaited')
+  assert.equal(tileReady(tile(['tile','cover','photo','streets','houses']),true),false,'and the ground')
+  assert.equal(tileReady(tile(['tile','terrain'],0),true),false,'and the build')
+  assert.deepEqual(core,['tile','terrain','oldtown'])
+  const s=start(1000)
+  assert.equal(relaxed(s,1000+soft-1),false);assert.equal(relaxed(s,1000+soft),true)
+  assert.ok(soft<limit)
 })
