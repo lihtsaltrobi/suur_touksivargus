@@ -74,10 +74,10 @@ test('a wanted level up to five stars and its crime survive; an unknown crime is
 
 // B1085: a passenger comes back to the same departure, chosen stop and boarding stop.
 test('a bus or coach passenger keeps the departure, the chosen stop and the boarding stop',()=>{
-  const bus={id:'412:493731',dest:8,boarded:1,off:false}
+  const bus={id:'412:493731',dest:8,boarded:1,off:false,ticket:true}
   assert.deepEqual(decode(encode(snapshot({p,stats,w:{},bus},now)),now).bus,bus)
   assert.equal(decode(encode(snapshot({p,stats,w:{}},now)),now).bus,null)
   assert.equal(snapshot({p,stats,w:{game:{},back:p},bus},now).bus,null,'not from inside a room')
-  assert.deepEqual(validBus({id:'1:2',dest:'x',boarded:0,off:1}),{id:'1:2',dest:null,boarded:0,off:false})
+  assert.deepEqual(validBus({id:'1:2',dest:'x',boarded:0,off:1}),{id:'1:2',dest:null,boarded:0,off:false,ticket:false})
   for(const b of [{id:'x:2',boarded:0},{id:'1:2'},{id:'1:2',boarded:-1},{id:1,boarded:0},'1:2'])assert.equal(validBus(b),null)
 })

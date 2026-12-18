@@ -3,7 +3,8 @@
 // ends there by itself. The end of the line always drops them. Rules in busride-rules.js.
 import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride-rules.js'
 import {distance as lineDistance} from './city.js'
-import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,distance,floor} from './game.js'
+import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,distance,floor} from './game.js'
+import {ticket,check,checkedIn,inspect,inspectors} from './mupo-rules.js'
 import {trip,start,running,point,departuresAt,headway} from './transit.js'
 import * as transit from './transit.js'
 import {toast} from './hud.js'
@@ -33,9 +34,29 @@ export function board(v){
     if(stats.money<v.r.fare)return toast('Pilet maksab €'+v.r.fare)
     stats.money-=v.r.fare;toast('Pilet · '+v.k.name+' → '+v.r.to+' · €'+v.r.fare)
   }
-  G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null
-  choose(v)
+  G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null;v.checked=v.next
+  // B868: a city line asks for a ticket at the door; riding without one is a gamble with the inspectors.
+  G.ticket=!!v.r.fare
+  if(v.r.fare)return choose(v)
+  releaseMouse()
+  ui.choose('Pilet · '+v.k.name+' '+v.r.ref,'Ühe sõidu pilet maksab €'+ticket+'. Kontrolörid käivad vahel peal.',[
+    ['Osta pilet · €'+ticket,()=>{if(G.passenger!==v)return;if(stats.money<ticket){toast('Piletiks ei jätku raha');return choose(v)}stats.money-=ticket;G.ticket=true;toast('Pilet ostetud · €'+ticket);choose(v)}],
+    ['Sõida piletita',()=>{if(G.passenger===v){G.ticket=false;choose(v)}}],
+  ])
 }
+// B868: inspectors on board. Each stop the vehicle reaches after yours gives one chance (mupo-rules.js check); a fine is paid
+// once, after it the ride counts as paid. Peaceful mode is never checked.
+function control(v,chance){
+  if(p.chill||G.ticket==null||Math.random()>=chance)return
+  const r=inspect(G.ticket,stats.money,inspectors(p.x,p.z))
+  if(r.fine){stats.money-=r.fine;net.update()}
+  G.ticket=true;toast(r.text)
+}
+onFrame(109,()=>{
+  const v=G.passenger
+  if(!v||w.game||v.r.fare)return
+  if(v.next>v.checked){if(v.next>v.boarded)control(v,check);v.checked=v.next}
+})
 // B999: like the train, skip the ride: only this passenger moves to the chosen stop after a short
 // fade and steps out there. The vehicle keeps the shared timetable, so it and other riders go on.
 // Without a chosen stop the list opens and the pick fast-forwards.
@@ -49,7 +70,8 @@ function hurry(v){
   setTimeout(()=>{
     if(G.passenger===v&&!w.game){
       const {x,z,a}=stopExit(v.r,i,v.k.rail?v.k.sections*(v.k.length+.4):v.k.length,v.k.side)
-      G.passenger=null;v.rider=false;v.dest=null;v.off=false
+      if(!v.r.fare)control(v,checkedIn(i-v.next))
+      G.passenger=null;G.ticket=null;v.rider=false;v.dest=null;v.off=false
       if(list.open)list.close()
       w.warp(x,z,a)
       town.update(p.x,p.z,net.now()/1000)
@@ -115,7 +137,7 @@ onPrompt(60,()=>{
 // B1085: a reload (above all the update button after a deploy) keeps the passenger on the same
 // departure: resume.js saves seated() and main.js hands it back to reseat(). The vehicle is placed
 // from the shared timetable, so it is found again once the routes are in, if it is still running.
-export const seated=()=>{const v=G.passenger;return v&&!w.game?{id:v.id,dest:v.dest??null,boarded:v.boarded,off:!!v.off}:null}
+export const seated=()=>{const v=G.passenger;return v&&!w.game?{id:v.id,dest:v.dest??null,boarded:v.boarded,off:!!v.off,ticket:!!G.ticket}:null}
 let back=null
 export function reseat(b){back={...b,until:performance.now()+15000}}
 // After town.update (100) has the fleet on the shared clock, before the passenger is carried (movement).
@@ -124,7 +146,7 @@ onFrame(108,()=>{
   if(!town.transit.network.routes.length&&performance.now()<back.until)return
   const b=back,v=town.transit.network.routes.length&&town.transit.ride(b.id);back=null
   if(!v||v.state==='end')return toast('Sõit lõppes vahepeal · jätkad jalgsi')
-  G.passenger=v;v.rider=true;v.boarded=b.boarded;v.dest=b.dest!=null&&b.dest<v.r.stops.length?b.dest:null;v.off=b.off
+  G.passenger=v;v.rider=true;v.boarded=b.boarded;v.dest=b.dest!=null&&b.dest<v.r.stops.length?b.dest:null;v.off=b.off;v.checked=v.next;G.ticket=!!v.r.fare||b.ticket===true
   toast('Sõit jätkub · '+v.k.name+' '+v.r.ref+' → '+v.r.to)
 })
 // The snapshot names the vehicle (line:departure) so others draw the rider inside it (sync.js).

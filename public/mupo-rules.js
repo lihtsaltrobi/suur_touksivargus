@@ -24,3 +24,30 @@ export const patrols=(x,z)=>{
 }
 // The uniform: dark navy jacket and trousers, black boots and a cap (see appearance.js).
 export const uniform=look=>({...look,fit:[6,3,1,3,2,2],gear:3,bag:3,jewel:0,kit:0})
+
+// B868: what MUPO does. A city bus, trolleybus or tram ride takes a ticket or not (busride.js), and now and
+// then inspectors come on between two stops: a rider without a ticket pays the fine there. Outside Tallinn
+// they are the town's own ticket inspectors. On a scooter on the pavement within sight of a MUPO officer on
+// foot (mupo-fines.js) you are fined too, at most once a minute. Peaceful mode (p.chill) is never fined.
+export const ticket=2,fare=40,scooter=30,check=.2,sight=15,again=60000,pavementSpeed=3
+export const inspectors=(x,z)=>inTallinn(x,z)?'MUPO':'Piletikontroll'
+// The chance that at least one check comes in n stops, for a fast-forwarded ride (busride.js hurry).
+export const checkedIn=n=>1-(1-check)**Math.max(0,n)
+// What a check does: {fine, text}. ticketed: bought one on this ride; money: what the rider has.
+export function inspect(ticketed,money,who='MUPO'){
+  if(ticketed)return {fine:0,text:who+' piletikontroll · pilet korras ✓'}
+  const fine=Math.min(fare,Math.max(0,money))
+  return {fine,text:who+' piletikontroll · piletita sõit · trahv €'+fine}
+}
+// On the pavement of a street: off its carriageway but within 3 m of its edge, and on no other street's
+// carriageway (a junction). ways: [{line,width}], dist(line,x,z) the distance to a polyline (city.js).
+export function onPavement(ways,x,z,dist){
+  let side=false
+  for(const w of ways){
+    if(w.width<4)continue
+    const d=dist(w.line,x,z),half=w.width/2
+    if(d<half)return false
+    if(d>half+.3&&d<half+3)side=true
+  }
+  return side
+}
