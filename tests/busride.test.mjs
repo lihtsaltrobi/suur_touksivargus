@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {route} from '../public/transit.js'
-import {stopNames,at,upcoming,ahead,left,leave} from '../public/busride-rules.js'
+import {stopNames,at,upcoming,ahead,left,leave,canHurry} from '../public/busride-rules.js'
 
 // A straight 500 m line with stops at 100, 200, 300 and 400 m; one named platform beside each but the third.
 const r=()=>route([1,'5','Männiku',[0,0,500,0],[100,200,300,400]])
@@ -37,4 +37,12 @@ test('the passenger rides past stops until the chosen one, E, or the end of the 
   assert.equal(leave(bus({wait:4,off:true})),'asked')
   assert.equal(leave(bus({next:2,off:true})),'')
   assert.equal(leave(bus({next:3,wait:6,off:true})),'asked')
+})
+
+test('B1490: a ride can be fast-forwarded (K, touch ⏩) while a stop is left ahead',()=>{
+  assert.equal(canHurry(null),false)
+  assert.equal(canHurry(bus()),true)
+  assert.equal(canHurry(bus({next:3,dest:3})),true)
+  // Standing at the last stop, or past it: nothing left to skip to.
+  assert.equal(canHurry(bus({next:4,wait:4})),false)
 })

@@ -3,6 +3,7 @@ import {actionHint} from './actions.js'
 import {zoomed} from './aim.js'
 import {roundsOf,cycle} from './weapons.js'
 import {touchControls} from './touch.js'
+import {canHurry} from './busride-rules.js'
 import {turn} from './ride-look.js'
 import {G,onSetup,onFrame,onUi,share,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {tiltTo,armed,gun,shoot} from './weapons-play.js'
@@ -135,6 +136,8 @@ export function touchState(objective){
   return {prompt:actionHint(true),mode:p.ride?'drive':foot?'foot':'seat',game:w.game?p.room:'',fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
     exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(objective||'')?'KeyX':null,
+    // B1490: ⏩ presses K, the fast-forward of a bus, tram, train or coach ride and of an ordered taxi.
+    skip:city&&(cab.riding||canHurry(G.passenger)),
     extras,utility:['KeyM','KeyC','KeyH','KeyO','KeyI','KeyV','F2']}
 }
 onFrame(180,()=>stickToKeys())

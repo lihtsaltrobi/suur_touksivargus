@@ -126,6 +126,7 @@ export const touch=[
   ['Kollane nupp','Tee pakutud tegevus või ava tegevuste valik.'],
   ['Väikesed nupud','6 droon, J kuller, Q granaat, R padrunid, Z kaitse ja minimängu klahvid, kui need sobivad.'],
   ['Välju, Lahku','Sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
+  ['⏩','Kiirkeri bussi, trolli, trammi, rongi või kaugbussi sõit sihtpeatusse (ilma sihtpeatuseta vali see enne) või tellitud takso sõit kohale, nagu K.'],
   ['Kaardi all','Kaart, Vaade, Abi, Telefon, Heli ja Viga (teata veast).'],
   ['Ainult klaviatuur','G kukkumine, N muusika ja nooleklahvid.']
 ]

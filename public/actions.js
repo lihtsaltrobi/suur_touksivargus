@@ -4,6 +4,7 @@ import {G,w,p,stats,jobs,fares,help,copter,cab,down,runKey,onKey,onFrame} from '
 import {releaseMouse} from './pointer.js'
 import {dismount} from './dismount.js'
 import {cabin} from './buswalk-rules.js'
+import {canHurry} from './busride-rules.js'
 
 export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,pet}){
   const rows=[]
@@ -11,7 +12,7 @@ export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,p
   if(bus){
     // sole: what is right in front of you, such as the coffee machine of a coach (B1408), goes without the menu.
     if(standing&&(a?.label==='Istu'||a?.sole))return [{code:'local',label:a.label}]
-    if(bus.next<bus.r.stops.length){
+    if(canHurry(bus)){
       add('KeyK',bus.dest==null?'Kiirkeri peatusse…':'Kiirkeri · '+(bus.r.names?.[bus.dest]||'sihtpeatus'))
       add('KeyT','Vali sihtpeatus')
     }

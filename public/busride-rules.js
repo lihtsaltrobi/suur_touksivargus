@@ -40,6 +40,9 @@ export function leave(v){
 }
 // B999: the stop a fast-forward goes to: the chosen one while it is still ahead, else null.
 export const hurryTo=v=>v.dest!=null&&v.dest>=v.next&&v.dest<v.r.stops.length?v.dest:null
+// B1490: K (and the touch ⏩) can still fast-forward this ride: a stop is left ahead. Without a chosen
+// stop it opens the list first.
+export const canHurry=v=>!!v&&v.next<v.r.stops.length
 // Where a passenger stands after leaving at stop i, as carry() in rides.js steps them out of a vehicle
 // of the given length standing there: beside the front section's doors, facing along the line.
 export function stopExit(r,i,length,side){

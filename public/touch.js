@@ -43,7 +43,8 @@ export function touchControls({pad,fire,aim,next}){
     const b=e.target.closest('button');if(!b||!root.contains(b))return
     // Opening a dialog on touch-down lets the same tap click a choice
     // under the finger. Complete a city interaction on the click instead.
-    if(!root.dataset.game&&b.matches('.act[data-key="KeyE"]'))return
+    // ⏩ may open the stop list too (B1490).
+    if(!root.dataset.game&&b.matches('.act[data-key="KeyE"]')||b.matches('.skip'))return
     e.preventDefault();b.setPointerCapture?.(e.pointerId)
     const code=b.dataset.key,hold=b.dataset.hold
     b.classList.add('on')
@@ -94,6 +95,9 @@ export function touchControls({pad,fire,aim,next}){
         press('KeyE');press('KeyE','keyup')
       }
     })
+    root.querySelector('.extra').addEventListener('click',e=>{
+      const b=e.target.closest('.skip');if(b){press(b.dataset.key);press(b.dataset.key,'keyup')}
+    })
     root.addEventListener('pointerdown',down)
     root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up)
     const z=zone()
@@ -121,7 +125,7 @@ export function touchControls({pad,fire,aim,next}){
         const kbd=document.createElement('kbd');kbd.textContent=ctx.prompt[0]
         if(act.textContent!==ctx.prompt[0]+' '+ctx.prompt[1])act.replaceChildren(kbd,' '+ctx.prompt[1])
       }
-      const state=[ctx.mode,ctx.game,ctx.fists,ctx.aiming,ctx.armed,ctx.exit,ctx.extras.join(),ctx.utility.join()].join('|')
+      const state=[ctx.mode,ctx.game,ctx.fists,ctx.aiming,ctx.armed,ctx.exit,ctx.skip,ctx.extras.join(),ctx.utility.join()].join('|')
       if(state===last)return
       last=state
       root.dataset.mode=ctx.mode;root.dataset.game=ctx.game||''
@@ -131,7 +135,7 @@ export function touchControls({pad,fire,aim,next}){
       root.querySelector('.fire').textContent=ctx.fists?'Punch':'Fire'
       root.querySelector('.aim').textContent=ctx.fists?'Kick':'Aim'
       root.querySelector('.fist').textContent=ctx.fists?'🔫':'✊'
-      root.querySelector('.extra').innerHTML=ctx.extras.map(k=>button(keyCode(k),k)).join('')
+      root.querySelector('.extra').innerHTML=(ctx.skip?'<button data-key=KeyK class=skip aria-label="Fast-forward">⏩</button>':'')+ctx.extras.map(k=>button(keyCode(k),k)).join('')
       const names={KeyM:'Map',KeyC:'Style',KeyH:'Help',KeyO:'Phone',KeyI:'Stats',KeyV:'Sound',F2:'Viga'}
       root.querySelector('.util').innerHTML=(ctx.exit?button(ctx.exit,ctx.exit==='KeyE'?'Exit':'Leave','exit'):'')+ctx.utility.map(k=>button(k,names[k]||k.slice(3))).join('')
     },
