@@ -1,6 +1,6 @@
 // B989: player against player: robberies, ramming, fists and the shot/grenade events.
 import {moves,judge,reach,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from '../../public/fists.js'
-import {contact} from '../../public/motion.js'
+import {contact,vehicles} from '../../public/motion.js'
 import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
 import {weapons} from '../../public/weapons.js'
 import {tell} from './money.mjs'
@@ -40,7 +40,9 @@ export const hits={
     if(m.contact&&m.pos&&p.room==='city'&&p.ride&&!p.chill&&now>=c.nextContact&&!w.leaps.calm(c.leap,now)){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
-      const target=npc?m.contact:[...w.peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.away&&!q.ride&&!q.seat&&!q.heli&&now-(q.fall||0)>=1650)
+      // B1546: one riding a scooter, a bicycle or a board is knocked off it like one on foot (mass-rules.js).
+      const open=r=>!r||Object.hasOwn(vehicles,r)&&!vehicles[r].mass
+      const target=npc?m.contact:[...w.peers.values()].find(q=>q.id===id&&q.room==='city'&&!q.chill&&!q.away&&open(q.ride)&&!q.seat&&!q.heli&&now-(q.fall||0)>=1650)
       if(target&&[target.x,target.y,target.z].every(Number.isFinite)){
         const hit=contact({...p,speed:m.pos.speed},target,.4)
         if(hit){

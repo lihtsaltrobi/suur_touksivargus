@@ -5,6 +5,8 @@ export const enclosed=type=>Object.hasOwn(vehicles,type)&&!!vehicles[type].mass
 export {vehicles} from './motion.js'
 import {vehicles,controls,contact} from './motion.js'
 import {normalAt,split,throwDistance} from './crash.js'
+import {impact as crashRule,weight} from './mass-rules.js'
+import {threshold} from './crash-rules.js'
 export {crashWear} from './crash.js'
 const twoWheels=type=>!enclosed(type)
 // B1297: the last hit, for the sparks (sparks.js): where (x, z, inside the solid), the solid's normal towards the
@@ -40,11 +42,13 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
   // Five metres bounds a parked van's diagonal half-extent padded by r.
   // Include our own overhang and the whole step even at turbo speed.
   const range=Math.max(10,travel+length+5)
-  const obstacles=nearby.filter(v=>(v.x-p.x)**2+(v.z-p.z)**2<range*range&&
+  let obstacles=nearby.filter(v=>(v.x-p.x)**2+(v.z-p.z)**2<range*range&&
     (v.y===undefined||Math.abs(v.y-p.y)<1.6)).map(v=>{
-    const spec=vehicles[v.type]
-    return solid(v.x,v.z,spec.r*2,(spec.length+spec.r)*2,p.y+2,v.a)
+    const spec=vehicles[v.type],b=solid(v.x,v.z,spec.r*2,(spec.length+spec.r)*2,p.y+2,v.a)
+    b.ride=v;return b
   })
+  // B1546: the hardest blow of what gave way on the way (mass-rules.js), for the damage.
+  let felt=0
   // B1396: a lorry is too long for three probes.
   const probes=length>2?[length,length/2,0,-length/2,-length]:[length,0,-length]
   const s0=Math.sin(p.a),c0=Math.cos(p.a)
@@ -60,13 +64,22 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
       if(b){
         // B920: only the speed into the wall counts as impact. A shallow
         // scrape keeps most of the speed along the wall and turns onto it.
-        const speed=Math.hypot(p.speed,p.side||0),go=Math.hypot(stepX,stepZ),back=p.speed<0?-1:1
-        // B1384: a lamp post or a bench gives way. knock() answers with the speed the car drives on with.
-        const left=b.thing&&options.knock?.(b.thing,speed,go?Math.atan2(-stepX,-stepZ):p.a)
-        if(left>=0){
-          walls=walls.filter(w=>w.thing!==b.thing)
-          if(speed){p.speed*=left/speed;if(p.side)p.side*=left/speed}
-          Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:Math.sin(p.a)*back,nz:Math.cos(p.a)*back,ux:-Math.sin(p.a)*back,uz:-Math.cos(p.a)*back,normal:speed-left,along:0})
+        const speed=Math.hypot(p.speed,p.side||0),go=Math.hypot(stepX,stepZ),back=p.speed<0?-1:1,angle=go?Math.atan2(-stepX,-stepZ):p.a
+        // B1384, B1546: what a lamp post, a bench or a parked scooter does is the one crash rule of mass-rules.js.
+        // knock() breaks the thing, bump() sends the light vehicle flying; one that stands stops the car like a wall.
+        const o=b.thing?options.knock?.(b.thing,speed,angle):b.ride&&speed?crashRule(weight(p.ride),speed,b.ride.type,weight(b.ride.type,!!b.ride.ride)):null
+        if(o&&o.gives!=='stops'&&(b.thing||options.bump?.(b.ride,o,angle))){
+          if(b.thing)walls=walls.filter(w=>w.thing!==b.thing)
+          else obstacles=obstacles.filter(s=>s!==b)
+          if(speed){p.speed*=o.after/speed;if(p.side)p.side*=o.after/speed}
+          felt=Math.max(felt,o.blow)
+          Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:Math.sin(p.a)*back,nz:Math.cos(p.a)*back,ux:-Math.sin(p.a)*back,uz:-Math.cos(p.a)*back,normal:speed-o.after,along:0})
+          // B1536: a rider who feels it goes down there and flies on over it.
+          if(twoWheels(p.ride)&&o.blow>threshold){
+            p.speed=p.side=p.yaw=0;delete p.move
+            p.hurl={speed,a:angle,at:Date.now(),x:p.x,z:p.z}
+            return felt
+          }
           i--;continue step
         }
         const ux=go?stepX/go:-Math.sin(p.a)*back,uz=go?stepZ/go:-Math.cos(p.a)*back
@@ -83,7 +96,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
           p.hurl={speed:wall?Math.hypot(along,bounce):speed,a:Math.atan2(-ux-n[0]*k,-uz-n[1]*k),at:Date.now(),x:p.x,z:p.z}
         }
         Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:n[0],nz:n[1],ux,uz,normal,along})
-        return normal
+        return Math.max(normal,felt)
       }
     }
     p.x=x;p.z=z;p.a=a
@@ -96,10 +109,10 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
       if(p.side)p.side*=impact.strength<3?1:.72
       if(twoWheels(p.ride)&&impact.strength>=3)p.hurl={speed:Math.abs(p.speed),a:p.a+(p.speed<0?Math.PI:0),at:Date.now(),x:p.x,z:p.z}
       p.speed=impact.strength<3?Math.sign(p.speed)*Math.min(Math.abs(p.speed),2.5):p.speed*(twoWheels(p.ride)?0:.72)
-      return 0
+      return felt
     }
   }
-  return 0
+  return felt
 }
 
 // B920: a rider thrown off a two-wheeler flies on along the crash path, as

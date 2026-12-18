@@ -6,7 +6,7 @@ import {crimes} from './chase.js'
 import {arrival,stops as stations} from './rail.js'
 import {fare,between,classes} from './train-fare-rules.js'
 import {offRoad,roadPitch} from './motion.js'
-import {drive,enclosed,vehicles,crashWear,fling} from './physics.js'
+import {drive,enclosed,vehicles,crashWear,fling,slide} from './physics.js'
 import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
 import {rammed} from './fuel.js'
@@ -48,6 +48,8 @@ const cargo=arrivalFade(150,1)
 let held=''
 export const starter=Object.fromEntries([[8.1,10],[8.1,11.3],[9,-5],[11,-13],[9,-12]].map(([x,z],i)=>['crate'+i,{...local(x,z),y:.1}]))
 export function objects(){
+  // B1546: once a knocked ride has landed and everyone has its new place, it is in the way again.
+  for(const [id,k] of knocked)if(G.elapsed-k.t>(k.time||0)+1.5)knocked.delete(id)
   const tiles=[...town.tiles.values()]
   // B1055: all of them stay in G.solids, so the weather sees the storeys overhead.
   G.solids=w.game?[...w.solids]:tiles.flatMap(t=>t.solids)
@@ -66,12 +68,13 @@ export function objects(){
       if(depth>3)continue
       if(!v.sank)G.rides.push(v)
       live.add(v.id)
+      const flying=knocked.get(v.id);if(flying)flown(v,flying)
       if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police||!!parked.get(v.id)?.mupo!==!!v.mupo){
         if(parked.has(v.id))dispose(parked.get(v.id))
         const ride=v.taxi?taxiCar(outside,v.wear,v.tyres):v.police?patrolCar(outside,v.wear,v.tyres,v.type):v.mupo?mupoCar(outside,v.wear,v.tyres):vehicle(outside,v.type,v.color,v.wear,v.tyres)
         ride.wear=v.wear||0;ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
-      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth,v.z)
+      const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth+(flying?.lift||0),v.z)
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
       o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,o.rotation.z,'YXZ')
     }
@@ -86,6 +89,32 @@ export function objects(){
     }
     for(const [id,o] of blocks)if(!live.has(id)){dispose(o);blocks.delete(id)}
   }
+}
+// B1546: a parked scooter, bicycle or board the player drives into flies out of the way (mass-rules.js): here it
+// slides and hops to where it lands, and then it lies there for everybody, a little damaged. Another player riding
+// one is thrown off it (movement.js receiveContact). Either way the car passes it and does not meet it again at once.
+const knocked=new Map() // id → {X,Z,A: where it stood, to, turn, t: when, time: of its flight, lift, wear, sent}
+function bump(v,o,angle){
+  if(knocked.has(v.id))return true
+  if(typeof v.ride==='string'&&Number.isFinite(v.id)){
+    knocked.set(v.id,{t:G.elapsed,sent:true})
+    net.send({pos:p,contact:{id:v.id,x:v.x,y:v.y,z:v.z}})
+    return true
+  }
+  if(w.game||!G.rides.includes(v))return false
+  const a=angle+(Math.random()-.5)*.5,end=slide({x:v.x,y:p.y,z:v.z},a,Math.min(12,o.away*.45),G.walls)
+  knocked.set(v.id,{X:v.x,Z:v.z,A:v.a,to:end,turn:(Math.random()-.5)*4,t:G.elapsed,lift:0,sent:false,
+    wear:crashWear(v.wear||0,o.away,firm(v.type)),time:.35+Math.min(.5,o.away*.03)})
+  sound.thud(Math.min(6,1+o.away*.25))
+  return true
+}
+function flown(v,k){
+  if(!k.to)return
+  const f=Math.min(1,(G.elapsed-k.t)/k.time),e=1-(1-f)**2
+  v.x=k.X+(k.to.x-k.X)*e;v.z=k.Z+(k.to.z-k.Z)*e;v.a=k.A+k.turn*e;k.lift=Math.sin(f*Math.PI)*Math.min(.8,k.time*.9)
+  if(f<1||k.sent)return
+  k.sent=true
+  net.change({['ride:'+v.id]:{...v,wear:k.wear}},null,()=>{})
 }
 // Riding along in a bus or tram: stand in the middle until the passenger leaves (busride.js), then step out of the doors.
 // B1362: a standing passenger walks in the cabin (buswalk.js) and steps out beside the nearest door.
@@ -224,17 +253,18 @@ export function ride(dt,forward,steer,brake){
   for(const o of standing())if(distance(o.actor.position)<9)walkers.push({local:o,...o.actor.position}) // B1504
   for(const [owner,mirror] of chases)for(const o of mirror.officers)if(distance(o.position)<9)walkers.push({mirror:{owner,id:o.userData.target.id},...o.position})
   for(const q of w.others){
-    if(vehicles[q.ride])traffic.push({...q,type:q.ride})
+    if(vehicles[q.ride]){if(!knocked.has(q.id))traffic.push({...q,type:q.ride})}
     else if(!q.ride&&!q.heli&&!p.chill&&!q.chill&&!seatOf(q)&&!(q.dead>0)&&(!q.fall||net.now()-q.fall>=1650))walkers.push(q)
   }
   const grade=floor(p.x-Math.sin(p.a),p.z-Math.cos(p.a))-floor(p.x,p.z)
   const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)
   // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
   const made=road&&!w.game?paving(p.x,p.z):null
-  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(G.pushed.size?G.rides.filter(v=>!G.pushed.has(v.id)):G.rides).concat(traffic),{ // B936: props count as walls
+  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!knocked.has(v.id)):G.rides).concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game||!road?1:wetHold()*grip(made),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
+    bump, // B1546
     onContact({id,x,y,z,officer,mirror,local},hit){
       trip?.contact()
       nextReport=G.elapsed+.42

@@ -1,9 +1,11 @@
-// B1384: lamp posts, street signs, stop posts, shelters, benches and bins are lighter and weaker than a car. One
-// that is hit breaks off and flies out of the way, and the car drives on a little slower. Everybody nearby sees
-// the same flight. After a few minutes a new one stands in its place. Weights and flights: thing-rules.js.
+// B1384: lamp posts, street signs, stop posts, shelters, benches and bins. One that is hit hard enough breaks off
+// and flies out of the way, and the car drives on a little slower; B1546: a lamp post stops a car at town speed and
+// dents it (mass-rules.js). Everybody nearby sees the same flight. After a few minutes a new one stands in its
+// place. Weights: mass-rules.js, flights: thing-rules.js.
 import {T,box,dispose,group} from './art.js'
 import {join,paint} from './weld.js'
-import {things,mended,clear,restore,same,weight,energy,lean,hurt,onward,chance,flight,pose} from './thing-rules.js'
+import {things,mended,clear,restore,same,weight,lean,hurt,whole,crashBlow,chance,flight,pose} from './thing-rules.js'
+import {impact} from './mass-rules.js'
 import {enclosed,vehicles,slide} from './physics.js'
 import * as sound from './sound.js'
 import {G,w,p,net,town,outside,distance,onFrame,onEvent,testApi} from './game.js'
@@ -126,15 +128,18 @@ function smash({k,x,z,a,v}){
   if(glass)sound.shatter(d*.8,q)
   if(d<24)sound.thud(Math.min(9,3+v*.3)-d*.3)
 }
-// Called by drive() when the player's vehicle touches a thing. A car gets the speed it drives on with. The rider of
-// a scooter or motorbike goes down as before, but a hard hit takes the thing along.
+// Called by drive() when the player's vehicle touches a thing; answers what the crash does (mass-rules.js impact).
+// It stands and stops the vehicle, which takes the blow, or it breaks and flies off. The engine of a car that stands
+// leaning on it pushes it over in about a second.
 export function knock(q,speed,angle,dt){
-  const type=p.ride,car=enclosed(type),kg=weight(type,vehicles[type])
-  if(hurt(q,energy(kg,speed)+(car?lean(vehicles[type].power)*dt:0))>0)return
+  const type=p.ride,car=enclosed(type),o=impact(weight(type),speed,q.kind,undefined,whole(q))
+  hurt(q,o.gives==='breaks'?Infinity:crashBlow(q.kind,o.spent)+(car?lean(vehicles[type].power)*dt:0))
+  if(q.left>0)return o
+  if(o.gives==='stops'){o.gives='breaks';o.after=0}
   // Hit off the middle of the bumper, it leaves to that side.
   const side=((q.x-p.x)*Math.cos(angle)-(q.z-p.z)*Math.sin(angle))/vehicles[type].r
   fell(q,angle-Math.max(-1,Math.min(1,side))*.5,speed)
-  return car?onward(kg,speed,q.kind):undefined
+  return o
 }
 // Breaks a thing for everyone and sends it off that way. Angles as for people: 0 looks along -z.
 export function fell(q,angle,speed){

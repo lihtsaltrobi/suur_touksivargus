@@ -292,6 +292,19 @@ test('contact: a moving car touching a walker reports the hit; on foot, unknown 
   assert.equal(hit.id,front.id);assert.ok(hit.strength>0)
   c.close()
 })
+test('B1546: a car knocks a player off a scooter, not out of a car',async()=>{
+  const car=vehicles.Car,c=await join(),q=await join()
+  const ahead=200-car.length-.6
+  for(const [ride,hit] of [['Bolt',true],['Van',false]]){
+    q.send({pos:pos(200,ahead,{ride,speed:0})});await q.since(q.got.length)
+    c.send({pos:pos(200,200,{ride:'Car',speed:10})});await c.since(c.got.length)
+    await sleep(400) // the contact cooldown
+    const mark=c.got.length;c.send({pos:pos(200,200,{ride:'Car',speed:10}),contact:{id:q.id,x:200,y:0,z:ahead}})
+    const back=await c.since(mark)
+    assert.equal(back.some(m=>m.contact?.id===q.id),hit,ride)
+  }
+  c.close();q.close()
+})
 
 test('HTTP: whole-data routes, tiles, stations, 405 and traversal paths',async()=>{
   for(const path of ['/transit','/country']){

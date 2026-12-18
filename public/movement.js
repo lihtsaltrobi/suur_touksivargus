@@ -6,7 +6,8 @@ import {moveSpeed} from './boost.js'
 import {contact,step} from './motion.js'
 import {feet} from './foot-clock.js'
 import {nearby} from './shoulder.js'
-import {tumble,slide,stride} from './physics.js'
+import {tumble,slide,stride,enclosed,vehicles,crashWear} from './physics.js'
+import {firm} from './thing-rules.js'
 import {zoomed} from './aim.js'
 import {toast} from './hud.js'
 import {guard} from './fists.js'
@@ -43,6 +44,13 @@ export function receiveContact(hit){
   const hard=hit.strength>=3
   const duration=hard?.62:.35
   const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
+  // B1546: a car that drives into one's scooter, bicycle or board throws him off it, and the ride takes a knock.
+  if(hit.id===net.id&&hard&&!p.chill&&Object.hasOwn(vehicles,p.ride)&&!enclosed(p.ride)&&distance(hit)<3){
+    p.hurl={speed:hit.strength,a:hit.angle,at:Date.now(),x:p.x,z:p.z}
+    p.wear=crashWear(p.wear||0,hit.strength,firm(p.ride))
+    sound.thud(hit.strength)
+    return dismount(true)
+  }
   if(hit.id===net.id&&!p.chill&&!cover.on&&!p.ride&&!p.seat&&!down()&&distance(hit)<2){
     G.push={...reaction,used:0}
     sound.thud(hit.strength)
