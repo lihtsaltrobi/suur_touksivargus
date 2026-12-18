@@ -1,14 +1,15 @@
 // B1402: Meie Toidukaubad (Rita pood) in Varbola after Karl's photos: a one-storey house in dark brown-olive
-// horizontal boards on a concrete plinth, a steep grey corrugated roof, the lower annex with the black door and
-// steps, the white banner with pink "meie toidukaubad" and flowers on the road gable under a small green RITA
-// sign, white windows (one blue), an AC unit, a few broadleaf trees. Inside: yellowish tiles, a plank ceiling on
+// horizontal boards on a concrete plinth, a steep grey corrugated roof, white windows (one blue), a few broadleaf
+// trees. B1485, after Street View from the road: the long front with the entrance porch (RITA sign, dark door,
+// steps) faces the road over a gravel yard with striped barriers and a big gas bottle, the lower annex with
+// its double gate behind on the left, the white "meie toidukaubad" banner on the west gable. Inside: yellowish tiles, a plank ceiling on
 // beams with tube lights, shelves with yellow price tags, the counter with till and scales, a yellow ice-cream
 // chest, drinks fridges under red and blue panels (made-up names), crates, water, a bin of woolly socks, a cart.
 // Boards, tin, tiles and planks are canvas textures; boxes are batched, so the house is a handful of draws.
 import {T,group,box,cyl,orb,sign,ink,batch,figure} from './art.js'
 import {grove} from './grove.js'
 import {post} from './props-rules.js'
-import {outline,frame,world,main,annex,door,front} from './rita-rules.js'
+import {outline,frame,world,main,porch,annex,door,gate,yard,barriers,bottle,front} from './rita-rules.js'
 
 let cache=null
 export function paint(w,h,draw,repeat=true){
@@ -104,53 +105,80 @@ function windowOn(g,axis,at,n,s,y,w,h,glass=0x2c3a44){
   P(.03,w+.16,h+.16,.06,0x5a4b30);P(.06,w,h,.06,0xf4f4f0);P(.08,w-.14,h-.14,.04,glass)
   P(.09,.06,h-.14,.04,0xf4f4f0);P(.1,w+.12,.06,.16,0xe9e9e4,y-h/2-.06)
 }
+// The striped steel U barrier on the yard (B1485): two legs and a bar in red, yellow and black bands, set in concrete.
+function barrier(g,u,y,v){
+  const c=[0xd8312a,0xf2c230,0x1c1c1e]
+  for(const d of [-.42,.42]){for(let i=0;i<5;i++)box(g,c[i%3],u,y+.1+i*.19,v+d,.07,.19,.07);orb(g,0x9d9a92,u,y,v+d,.42,.22,.42)}
+  for(let i=0;i<5;i++)box(g,c[(i+1)%3],u,y+1.02,v-.38+i*.19,.07,.07,.19)
+}
+// A big orange gas bottle as a road sign for the village (B1485), a made-up name on its side.
+function gasBottle(g,u,y,v){
+  const o=0xe8661f
+  cyl(g,0x4a4a48,u,y+.1,v,1.3,.2,1.3);cyl(g,o,u,y+1.15,v,1.5,1.9,1.5)
+  orb(g,o,u,y+2.1,v,1.5,.75,1.5);orb(g,o,u,y+.25,v,1.5,.4,1.5)
+  cyl(g,o,u,y+2.6,v,.7,.45,.7);for(const d of [-.33,.33])box(g,o,u,y+2.7,v+d,.5,.42,.08)
+  cyl(g,0x9aa0a4,u,y+2.55,v,.16,.3,.16);cyl(g,0xc8202a,u,y+2.72,v,.22,.06,.22)
+  sign(g,'KÜLAGAAS',u+.78,y+1.45,v,1.1,.34,'#e8661f','#ffffff').rotation.y=Math.PI/2
+  sign(g,'VARBOLA',u+.78,y+1.05,v,.8,.22,'#e8661f','#7a1e0c').rotation.y=Math.PI/2
+}
 // Built by the tile that holds the shop's front. Returns the front for the door prompt (shops.js).
 export function ritaHouse(t,solid){
   const m=looks(),grounds=outline.map(([x,z])=>t.height(x,z)),yb=Math.min(...grounds),f=Math.max(...grounds)-yb+.45
   const g=group(t.g,frame.x,yb,frame.z,frame.a);g.name='Meie Toidukaubad'
-  const s=sheet(),r=sheet(),M=main,A=annex,E=f+M.eaves,Ea=f+A.eaves
-  // Concrete plinth under both parts, down into the ground.
-  box(g,0x9d9a92,(M.u0+M.u1)/2,(f-.6)/2,(M.v0+M.v1)/2,M.u1-M.u0+.1,f+.6,M.v1-M.v0+.1)
-  box(g,0x9d9a92,(A.u0+A.u1)/2,(f-.6)/2,(A.v0+A.v1)/2,A.u1-A.u0+.1,f+.6,A.v1-A.v0+.1)
-  // Board walls: the two 14 m gables with their tall peaks, the long sides, the annex and its gable.
-  wall(s,[M.u1,M.v0],[M.u1,M.v1],f,E,M.rise);wall(s,[M.u0,M.v1],[M.u0,M.v0],f,E,M.rise)
-  wall(s,[M.u0,M.v0],[M.u1,M.v0],f,E)
-  wall(s,[M.u1,M.v1],[A.u1,M.v1],f,E);wall(s,[A.u0,M.v1],[M.u0,M.v1],f,E)
+  const s=sheet(),r=sheet(),M=main,P=porch,A=annex,E=f+M.eaves,Ea=f+A.eaves
+  const ground=(u,v)=>{const q=world(u,v);return t.height(q.x,q.z)-yb}
+  // Concrete plinth under all three parts, down into the ground.
+  for(const B of [M,{...P,u0:P.u0-.1},A])box(g,0x9d9a92,(B.u0+B.u1)/2,(f-.6)/2,(B.v0+B.v1)/2,B.u1-B.u0+.1,f+.6,B.v1-B.v0+.1)
+  // Board walls: the long front and back under the eaves, the two gables at the ends, the porch, the annex.
+  wall(s,[M.u1,M.v0],[M.u1,M.v1],f,E);wall(s,[M.u0,M.v1],[M.u0,M.v0],f,E)
+  wall(s,[M.u0,M.v0],[M.u1,M.v0],f,E,M.rise);wall(s,[M.u1,M.v1],[M.u0,M.v1],f,E,M.rise)
+  wall(s,[P.u0,P.v0],[P.u1,P.v0],f,E);wall(s,[P.u1,P.v0],[P.u1,P.v1],f,E,P.rise);wall(s,[P.u1,P.v1],[P.u0,P.v1],f,E)
   wall(s,[A.u1,A.v0],[A.u1,A.v1],f,Ea);wall(s,[A.u0,A.v1],[A.u0,A.v0],f,Ea);wall(s,[A.u1,A.v1],[A.u0,A.v1],f,Ea,A.rise)
   g.add(s.mesh(m.boards))
-  // Grey tin: the main roof's ridge runs across, the annex roof runs into its slope.
-  roof(r,g,M,E,M.rise,'u',.45);roof(r,g,{...A,v0:12},Ea,A.rise,'v',.35,[0,.35])
+  // Grey tin: the main ridge along the road, the porch's little ridge runs back into its slope, the annex lower beside.
+  roof(r,g,M,E,M.rise,'v',.45);roof(r,g,{...P,u0:8.3},E,P.rise,'u',.3,[0,.3]);roof(r,g,A,Ea,A.rise,'v',.35,[0,.35])
   g.add(r.mesh(m.tin))
   // Dark corner boards and the trim under the eaves.
-  for(const [u,v,h] of [[M.u0,M.v0,M.eaves],[M.u1,M.v0,M.eaves],[M.u0,M.v1,M.eaves],[M.u1,M.v1,M.eaves],[A.u0,A.v1,A.eaves],[A.u1,A.v1,A.eaves]])
+  for(const [u,v,h] of [[M.u0,M.v0,M.eaves],[M.u1,M.v0,M.eaves],[M.u0,M.v1,M.eaves],[M.u1,M.v1,M.eaves],[P.u1,P.v0,M.eaves],[P.u1,P.v1,M.eaves],[A.u0,A.v1,A.eaves],[A.u1,A.v1,A.eaves]])
     box(g,0x5c4c2f,u,f+h/2,v,.16,h,.16)
-  // The road gable (+u): banner, RITA sign, blue window, white window, AC unit with its pipes.
-  const G=M.u1
-  // The banner's top follows under the roof edge, its corner where the slope comes down to it.
-  const ban=new T.Mesh(new T.PlaneGeometry(4.6,2.9),m.banner);ban.userData.tileGeometry=true;ban.position.set(G+.08,E+1.2,8.6);ban.rotation.y=Math.PI/2;g.add(ban)
-  box(g,0xdedbd2,G+.05,E+1.2,8.6,.04,3,4.7)
-  const rs=new T.Mesh(new T.PlaneGeometry(1.2,.62),m.rita);rs.userData.tileGeometry=true;rs.position.set(G+.08,E+3.2,9);rs.rotation.y=Math.PI/2;g.add(rs)
-  windowOn(g,'u',G,1,8.3,f+1.45,.95,1.45,0x2d5fb8)
-  windowOn(g,'u',G,1,2.4,f+1.45,.85,1.35)
-  box(g,0xf2f2ee,G+.2,f+2.05,6.6,.32,.62,.88);cyl(g,0x9aa0a4,G+.37,f+2.05,6.75,.42,.02,.42).rotation.z=Math.PI/2
-  box(g,0xf2f2ee,G+.07,(f+2.36+E+1.2)/2,6.1,.08,E+1.2-f-2.36,.08)
-  // The back gable and the long sides: a few white windows.
+  box(g,0x2f5a2a,M.u1+.05,E-.06,(M.v0+P.v0)/2,.08,.12,P.v0-M.v0);box(g,0x2f5a2a,M.u1+.05,E-.06,(P.v1+M.v1)/2,.08,.12,M.v1-P.v1)
+  // The porch (+u, to the road): RITA sign under its gable, the dark door, a small window right of it, two steps.
+  const rs=new T.Mesh(new T.PlaneGeometry(1.1,.55),m.rita);rs.userData.tileGeometry=true;rs.position.set(P.u1+.06,E+.45,(P.v0+P.v1)/2);rs.rotation.y=Math.PI/2;g.add(rs)
+  box(g,0x26272b,door.u+.04,f+door.h/2,door.v,.08,door.h,door.w);box(g,0xb8b8b4,door.u+.1,f+1.02,door.v-.36,.05,.18,.05)
+  box(g,0x5c4c2f,door.u+.06,f+door.h+.06,door.v,.12,.1,door.w+.2)
+  windowOn(g,'u',P.u1,1,6.1,f+1.5,.55,.8)
+  for(const [k,h] of [[0,f],[1,f*.5]])box(g,0xa9a69e,P.u1+.225+k*.45,h/2-.15,door.v-.2,.45,h+.3,2)
+  // Two white windows each side of the porch on the front, a few on the back and the gables.
+  for(const v of [1.6,3.6,10.2,12.4])windowOn(g,'u',M.u1,1,v,f+1.55,.75,1.05)
   for(const v of [4,10])windowOn(g,'u',M.u0,-1,v,f+1.45,.9,1.4)
-  for(const u of [2.2,5,7.9])windowOn(g,'v',M.v0,-1,u,f+1.45,.9,1.4)
   for(const u of [8.2,9.3])windowOn(g,'v',M.v1,1,u,f+1.45,.55,1.4)
-  windowOn(g,'u',A.u1,1,17.4,f+1.4,.8,1.2)
-  // The entrance: black door in the annex gable, two concrete steps out from it.
-  box(g,0x1c1c1e,door.u,f+door.h/2,A.v1+.04,door.w,door.h,.08);box(g,0xb8b8b4,door.u+.36,f+1.02,A.v1+.11,.05,.18,.05)
-  box(g,0x5c4c2f,door.u,f+door.h+.06,A.v1+.06,door.w+.2,.1,.12)
-  for(const [k,h] of [[0,f],[1,f*.5]])box(g,0xa9a69e,door.u,h/2-.15,A.v1+.225+k*.45,1.8,h+.3,.45)
-  // Trees round the lot, bare-ish broadleaves and a birch, clear of the house and the road.
-  const trees=[[-6,3],[-7.5,13],[3,-7],[-4,24],[-3,-9]].map(([u,v])=>{const q=world(u,v);return [q.x,q.z,u===-7.5?'birch':'broadleaf']})
+  // The west gable towards Rapla keeps B1402's banner and the blue window, the AC unit on the back.
+  const ban=new T.Mesh(new T.PlaneGeometry(4.4,2.75),m.banner);ban.userData.tileGeometry=true;ban.position.set(5.05,E+.3,M.v0-.08);ban.rotation.y=Math.PI;g.add(ban)
+  box(g,0xdedbd2,5.05,E+.3,M.v0-.05,4.5,2.85,.04)
+  windowOn(g,'v',M.v0,-1,2.1,f+1.45,.85,1.35);windowOn(g,'v',M.v0,-1,8.1,f+1.45,.95,1.45,0x2d5fb8)
+  box(g,0xf2f2ee,M.u0-.2,f+2.05,7,.32,.62,.88)
+  // The annex: the big brown double gate to the road on a concrete apron, a window at its end.
+  box(g,0x4a2e22,A.u1+.04,f-.2+gate.h/2+.1,gate.v,.06,gate.h+.2,gate.w+.2)
+  for(const d of [-1,1])box(g,0x6e3b2a,A.u1+.08,f-.2+gate.h/2+.1,gate.v+d*gate.w/4,.06,gate.h,gate.w/2-.06)
+  box(g,0xa9a69e,A.u1+.8,f/2-.25,gate.v,1.6,f+.1,gate.w+.6)
+  windowOn(g,'v',A.v1,1,4.3,f+1.4,.8,1)
+  // Gravel between the front and the road, following the ground.
+  const gs=sheet(),Y=yard,du=(Y.u1-Y.u0)/4,dv=(Y.v1-Y.v0)/10
+  for(let i=0;i<4;i++)for(let j=0;j<10;j++){
+    const u0=Y.u0+i*du,u1=u0+du,v0=Y.v0+j*dv,v1=v0+dv,Q=(u,v)=>[u,ground(u,v)+.04,v]
+    gs.quad(Q(u0,v0),Q(u0,v1),Q(u1,v1),Q(u1,v0),[u0,v0],[u0,v1],[u1,v1],[u1,v0])
+  }
+  const gravel=gs.mesh(new T.MeshStandardMaterial({color:0xb4a892,roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));gravel.castShadow=false;g.add(gravel)
+  for(const [u,v] of barriers){barrier(g,u,ground(u,v),v);for(const d of [-.42,.42]){const q=world(u,v+d);t.solids.push(solid(q.x,q.z,.2,.2,yb+ground(u,v)+1.05,frame.a))}}
+  {const [u,v]=bottle,q=world(u,v);gasBottle(g,u,ground(u,v),v);t.solids.push(solid(q.x,q.z,1.5,1.5,yb+ground(u,v)+2.8,frame.a))}
+  // Trees round the lot, broadleaves and a birch behind and beside, the yard and the road left open.
+  const trees=[[-6,3],[-7.5,13],[3,-7],[-4,24],[-3,-9],[13.5,-7.5],[9.5,25],[-1,19]].map(([u,v])=>{const q=world(u,v);return [q.x,q.z,u===-7.5?'birch':'broadleaf']})
   grove(t.g,trees,(x,z)=>t.height(x,z),(x,z,top)=>t.props?.push(post(x,z,.3,top)))
-  // Walls the player bumps into: main house, annex, steps.
+  // Walls the player bumps into: main house, porch, annex, steps.
   const ring=(u0,v0,u1,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>{const q=world(u,v);return [q.x,q.z]})
   const lineSolid=(line,h)=>({line,h,minX:Math.min(...line.map(q=>q[0])),maxX:Math.max(...line.map(q=>q[0])),minZ:Math.min(...line.map(q=>q[1])),maxZ:Math.max(...line.map(q=>q[1]))})
-  t.solids.push(lineSolid(ring(M.u0,M.v0,M.u1,M.v1),yb+E+M.rise),lineSolid(ring(A.u0,A.v0,A.u1,A.v1),yb+Ea+A.rise))
-  for(const [k,h] of [[0,f],[1,f*.5]]){const st=world(door.u,A.v1+.225+k*.45);t.solids.push(solid(st.x,st.z,1.8,.45,yb+h,frame.a))}
+  t.solids.push(lineSolid(ring(M.u0,M.v0,M.u1,M.v1),yb+E+M.rise),lineSolid(ring(P.u0,P.v0,P.u1,P.v1),yb+E+P.rise),lineSolid(ring(A.u0,A.v0,A.u1,A.v1),yb+Ea+A.rise))
+  for(const [k,h] of [[0,f],[1,f*.5]]){const st=world(P.u1+.225+k*.45,door.v-.2);t.solids.push(solid(st.x,st.z,.45,2,yb+h,frame.a))}
   return {x:front.x,y:t.height(front.x,front.z),z:front.z,a:front.a,building:true}
 }
 
