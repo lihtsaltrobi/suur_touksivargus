@@ -197,6 +197,7 @@ function drive(rec,dt){
   for(const o of [p,...w.others])if(ahead(o))blocked=true
   for(const car of cars())if(car!==rec.car&&!car.stolen&&car.actor.visible&&ahead(car.actor.position))blocked=true
   const way=follow(lines(q.x,q.z),q.x,q.z,fx,fz,rec.keep||0)
+  rec.block=blocked?'blocked':way?'':'off-street'
   rec.speed=leaveSpeed(rec.speed,dt,blocked||!way)
   if(way&&rec.speed>0){
     const want=Math.atan2(-way.dx,-way.dz),turn=Math.atan2(Math.sin(want-a.rotation.y),Math.cos(want-a.rotation.y))
@@ -208,10 +209,12 @@ function drive(rec,dt){
   if(!town.seen(q))finish(rec)
 }
 
-onFrame(105,dt=>{
+let last=0
+onFrame(105,()=>{
+  // The step by the shared clock, as the traffic moves, not by the frame's (capped) step.
+  const t=now()/1000,dt=Math.max(0,Math.min(.6,t-last||0));last=t
   if(!wrecks.size&&!lookers.size)return
   if(!city())return
-  const t=now()/1000
   for(const rec of [...wrecks.values()]){
     const s=t-rec.at/1000
     // Long past its time with nobody's car to hold: forgotten.
@@ -309,7 +312,7 @@ testApi({accident:{
         bound:!!rec.car,hazard:!!a?.userData.lamps,lampsOn:!!a?.userData.lamps?.visible,smoke:!!a?.userData.smoke?.visible,
         driverOut:!!rec.driver?.parent,said:rec.bubble?true:false,called:Number.isFinite(rec.called),queue:rec.queue,around:rec.around.size,
         lookers:[...lookers.values()].filter(l=>l.wreck===rec.id&&t<l.until).length,photos:[...lookers.values()].filter(l=>l.wreck===rec.id&&l.phone).length,
-        at:{x:+rec.x.toFixed(1),z:+rec.z.toFixed(1)},car:a?{x:+a.position.x.toFixed(1),z:+a.position.z.toFixed(1)}:null,driven:+rec.driven.toFixed(1),left:+((rec.until-now())/1000).toFixed(0)}
+        at:{x:+rec.x.toFixed(1),z:+rec.z.toFixed(1)},car:a?{x:+a.position.x.toFixed(1),z:+a.position.z.toFixed(1)}:null,driven:+rec.driven.toFixed(1),block:rec.block||'',driver:rec.driver?{x:+rec.driver.position.x.toFixed(1),z:+rec.driver.position.z.toFixed(1)}:null,left:+((rec.until-now())/1000).toFixed(0)}
     })
   },
   flow(){const out={slow:0,jam:0};for(const c of flagged){if(c.slow)out.slow++;if(c.jam)out.jam++}return out},
