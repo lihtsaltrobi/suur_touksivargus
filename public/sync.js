@@ -21,6 +21,7 @@ import {cabin,toWorld} from './buswalk-rules.js'
 import {feet} from './foot-clock.js'
 import {walk} from './footfall.js'
 import {advance,reach} from './footfall-rules.js'
+import {idle,fresh,fidget,shuffle} from './idle-rules.js'
 import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {track,remote} from './interp.js'
@@ -114,7 +115,14 @@ export function syncActors(dt){
       // B1100: the figure's own speed, smoothed, sets how far its legs swing.
       if(dt>0)o.pace=(o.pace||0)+(Math.min(12,Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt)-(o.pace||0))*(1-Math.exp(-dt*8))
       breathe(br,dt>0?Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt:0,dt,!q.ride&&!q.seat&&!q.swimming);br.x=o.position.x;br.z=o.position.z
-      o.body.userData.animate(q===p?walk.clock:o.walk.clock,q.moving,q.ride,q.carry,br,reach(o.pace||0))
+      // B1094: turning on the spot steps round on the feet; B1111: standing a while, a look round or a shift of weight.
+      const still=!q.moving&&!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand&&!q.act&&!o.act&&!o.pose&&!q.jump&&!falling
+      const s=idle(o.idle??=fresh(o.rotation.y),o.rotation.y,dt,still)
+      o.body.userData.animate(q===p?walk.clock:o.walk.clock,q.moving||s.on,q.ride,q.carry,br,s.on&&!q.moving?shuffle:reach(o.pace||0))
+      if(still&&!s.on&&s.still>0){
+        const f=fidget(s.still,o.body.userData.eyes?.seed||0),j=o.body.userData.joints
+        if(j&&(f.twist||f.knee)){j.body.rotation.y+=f.twist;j.body.rotation.z+=f.roll;j.shins[f.side].rotation.x-=f.knee;j.legs[f.side].rotation.x+=f.knee*.45}
+      }
       // B1288: the upper body sways on top of the pose (sway-rules.js): a run lean, a moment's stumble forward when
       // stopping short, a lean into turns. A pose below (a jump, a blow) sets its own.
       const sw=sway(o.sway??={},o.position.x,o.position.z,o.rotation.y,dt,!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand?.sit,!!q.moving),torso=o.body.userData.joints?.body

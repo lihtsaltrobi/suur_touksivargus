@@ -16,7 +16,7 @@ test('B1100 a slow shuffle swings the legs less, a walk and a run more, up to a 
 
 test('B1100 sync.js passes each figure its own smoothed speed; person-art.js scales the legs and arms by it', () => {
   const s=read('sync.js'),a=read('person-art.js')
-  assert.ok(s.includes('q.carry,br,reach(o.pace||0))')&&s.includes('o.pace=(o.pace||0)+'))
+  assert.ok(s.includes('?shuffle:reach(o.pace||0))')&&s.includes('o.pace=(o.pace||0)+'))
   assert.ok(a.includes('o.userData.animate=(t,moving,ride,carry,breath,reach=1)=>'))
   assert.ok(a.includes('.52*reach*Math.sin(stride)+.1')&&a.includes('-.52*reach*Math.sin(stride)'))
   assert.ok(a.includes('const sink=walking?'),'the hips go down with a long stride')
