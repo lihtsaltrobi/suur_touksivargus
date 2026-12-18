@@ -3,20 +3,41 @@
 // two cars on the verge of the school road, which they defend with pistols. Pure rules, so node tests can import them;
 // varbola-court-art.js builds the court and varbola-court.js plays it.
 
-// The court's own frame after the aerial photo and the paths that end at it: u along the gravel strip from the west
-// hoop to the east one (10° south of east), v across it, +v to the south, where the bench and the goal stand.
-const C={x:-15640.6,z:43875.4},th=10*Math.PI/180,U=[Math.cos(th),Math.sin(th)],V=[-Math.sin(th),Math.cos(th)]
+// B1499: the court's own frame, measured on the Maa-amet orthophoto (0.1 m a pixel): the pale paved rectangle is
+// 28.2 × 14.8 m, its long side 10.2° south of east. u runs along it from the west hoop to the east one, v across it,
+// +v to the south, where the bench and the goal stand on the grass.
+const C={x:-15640.6,z:43875.7},th=10.2*Math.PI/180,U=[Math.cos(th),Math.sin(th)],V=[-Math.sin(th),Math.cos(th)]
 export const frame={...C,a:Math.atan2(-U[1],U[0])}
 export const world=(u,v)=>({x:C.x+u*U[0]+v*V[0],z:C.z+u*U[1]+v*V[1]})
 export const local=(x,z)=>{const dx=x-C.x,dz=z-C.z;return {u:dx*U[0]+dz*U[1],v:dx*V[0]+dz*V[1]}}
-// Green steel posts at the ends of the grey strip, the boards facing each other; the small goal on the grass in
-// front, the little green bin at the strip's edge and the bench beside it, looking over the strip (to -v).
-export const strip={u0:-12.6,u1:12.6,v0:-1.3,v1:1.3}
-export const posts=[-13.7,13.7]
-export const rimHeight=3.05,rimR=.23,ballR=.12,reachOut=1.2 // the rim's middle hangs 1.2 m out from its post
-export const goal={u:-1.2,v:8.2,w:2,h:1.2,d:.9}
-export const bin={u:-4.2,v:1.9}
-export const bench={u:-6.2,v:2.6,w:1.9,h:.46}
+export const pad={u0:-14.1,u1:14.1,v0:-7.4,v1:7.4}
+export const onPad=({u,v},m=0)=>u>pad.u0+m&&u<pad.u1-m&&v>pad.v0+m&&v<pad.v1-m
+// The painted court 30 cm in from the edge, FIBA sizes: the rim 1.575 m in from the baseline, the key 4.9 m wide to
+// the free-throw line 5.8 m out, circles of 1.8 m, the three-point arc of 6.75 m round the rim meeting straight
+// lines 0.9 m in from the sidelines.
+const end=pad.u1-.3,side=pad.v1-.3,rimIn=1.575,key=2.45,ft=5.8,r3=6.75,s3=side-.9
+export const lines={end,side,width:.07,r3,ft}
+export const posts=[-end-.2,end+.2] // green steel posts on the pavement just behind the baselines, boards facing in
+export const rimHeight=3.05,rimR=.23,ballR=.12,reachOut=posts[1]-end+rimIn // from the post to the rim's middle
+// Polylines [[u,v]…] of the white lines; the art draws them as strips.
+export function paint(){
+  const arc=(cu,cv,r,a0,a1,n=24)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return [cu+Math.cos(a)*r,cv+Math.sin(a)*r]})
+  const out=[[[-end,-side],[end,-side],[end,side],[-end,side],[-end,-side]],[[0,-side],[0,side]],arc(0,0,1.8,0,Math.PI*2,40)]
+  for(const s of [-1,1]){
+    const b=s*end,rim=b-s*rimIn,line=b-s*ft,k=Math.sqrt(r3*r3-s3*s3)
+    out.push([[b,-key],[line,-key],[line,key],[b,key]])
+    out.push(s<0?arc(line,0,1.8,-Math.PI/2,Math.PI/2):arc(line,0,1.8,Math.PI/2,Math.PI*1.5))
+    for(const v of [-s3,s3])out.push([[b,v],[rim-s*k,v]])
+    out.push(s<0?arc(rim,0,r3,-Math.atan2(s3,k),Math.atan2(s3,k),32):arc(rim,0,r3,Math.PI-Math.atan2(s3,k),Math.PI+Math.atan2(s3,k),32))
+    out.push(s<0?arc(rim,0,1.25,-Math.PI/2,Math.PI/2,12):arc(rim,0,1.25,Math.PI/2,Math.PI*1.5,12)) // no-charge semicircle
+  }
+  return out
+}
+// On the grass south of the court, where the photo shows them: the small goal, the bench at the south-west corner
+// looking over the court (to -v), the little green bin beside it.
+export const goal={u:4,v:12.2,w:2,h:1.2,d:.9}
+export const bin={u:-7.9,v:8.8}
+export const bench={u:-10.2,v:9.2,w:1.9,h:.46}
 // Who sits where on the bench (u along it), and how they look: young men, made up.
 export const lads=[
   {id:'andrus',name:'Andrus',du:-.42,look:2,profile:{model:0,skin:0,hair:0,hairColor:1,gear:3,bag:3,jewel:0}},
@@ -26,7 +47,7 @@ export const seatOf=l=>world(bench.u+l.du,bench.v)
 export const talkSpot=world(bench.u,bench.v-1.1)
 export const reach=2.4
 // Trees, benches and parked scooters of the tile keep off the lawn.
-export const clear=[...Object.values(world(-1,2.5)),19]
+export const clear=[...Object.values(world(0,2)),18]
 export const owns=(t,x=C.x,z=C.z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
 
 // ---- B1487: the two cars, nose to the north on the grass east of the school road (way from -15680.2,43865.1 to
@@ -99,19 +120,22 @@ export const hitChance=(d,riding)=>Math.max(.08,Math.min(.55,.62-d*.006))*(ridin
 export const shotDamage=7
 
 // ---- "Viis miinust": a 1-on-1 shooting game at the west hoop. Each round both shoot from the same spot, the
-// player first; the first to five baskets wins. Spots are [u,v] in the court frame.
+// player first; the first to five baskets wins. Spots are [du,dv] from the rim, on the painted court: close in,
+// the free-throw line and its two ends, a wing, the top of the three-point arc, a wing three and a corner three.
 export const hoop={u:posts[0]+reachOut,v:0}
 export const rim=(()=>{const q=world(hoop.u,hoop.v);return {x:q.x,y:rimHeight,z:q.z}})()
-const ring=[[2.4,0],[3.6,-2.2],[3.8,2.4],[5,0],[4.6,-3.4],[4.8,3.2],[6.2,-1.2],[6.4,1.6]]
-export const spots=ring.map(([du,dv])=>world(hoop.u+du,hoop.v+dv))
+const ring=[[2.4,0],[ft-rimIn,0],[ft-rimIn,-key],[ft-rimIn,key],[2.6,4],[r3+.45,0],[5.1,-5.1],[1,s3+.45]]
+export const spotsUV=ring.map(([du,dv])=>({u:hoop.u+du,v:hoop.v+dv}))
+export const spots=spotsUV.map(q=>world(q.u,q.v))
 export const target=5
 export const startGame=()=>({turn:'player',round:0,score:{player:0,bot:0},done:null})
 export const spotOf=g=>spots[g.round%spots.length]
 // Where Andrus throws from: the spot, or a step beside it while the player still stands there.
 export function botSpot(s,player){
   if(Math.hypot(player.x-s.x,player.z-s.z)>1.2)return s
-  const dx=rim.x-s.x,dz=rim.z-s.z,d=Math.hypot(dx,dz),side=(player.x-s.x)*dz-(player.z-s.z)*dx>0?-1:1
-  return {x:s.x+dz/d*1.3*side,z:s.z-dx/d*1.3*side}
+  const dx=rim.x-s.x,dz=rim.z-s.z,d=Math.hypot(dx,dz),at=k=>({x:s.x+dz/d*1.3*k,z:s.z-dx/d*1.3*k})
+  const k=(player.x-s.x)*dz-(player.z-s.z)*dx>0?-1:1
+  return onPad(local(at(k).x,at(k).z),.3)?at(k):at(-k) // stay on the court
 }
 export function record(g,who,made){
   if(g.done||g.turn!==who)return g

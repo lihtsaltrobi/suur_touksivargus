@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {floors} from '../public/clearings.js'
 import '../public/varbola-court-art.js'
-import {frame,world,local,strip,posts,goal,bin,bench,lads,seatOf,talkSpot,cars,carOf,roadLine,rest,parked,astray,home,dayOf,dayMs,pay,tea,
+import {frame,world,local,pad,onPad,paint,lines,posts,reachOut,hoop,spotsUV,backboard,goal,bin,bench,lads,seatOf,talkSpot,cars,carOf,roadLine,rest,parked,astray,home,dayOf,dayMs,pay,tea,
   fresh,revive,offer,sealed,handOver,won,stolen,sulking,grudgeMs,hostile,range,hitChance,rim,spots,startGame,spotOf,record,target,
   botChance,botSpot,missErr,goesIn,launch,step,meter,sweet,powerErr,release} from '../public/varbola-court-rules.js'
 import {vehicles} from '../public/motion.js'
@@ -30,19 +30,40 @@ test('B1486: the court lies on the lawn at Karl\'s spot, clear of the school roa
   const ends=[world(posts[0],0),world(posts[1],0)]
   assert.ok(Math.min(...ends.map(e=>Math.hypot(e.x-court[0],e.z-court[1])))<8)
   assert.ok(Math.hypot(ends[0].x-ends[1].x,ends[0].z-ends[1].z)>24)
-  for(const [u,v] of [[strip.u0,strip.v0],[strip.u1,strip.v1],[goal.u,goal.v],[bench.u,bench.v],[posts[0],0]]){
+  for(const [u,v] of [[pad.u0,pad.v0],[pad.u1,pad.v1],[pad.u0,pad.v1],[goal.u,goal.v],[bench.u,bench.v],[posts[0],0]]){
     const q=world(u,v);assert.ok(toLine(roadLine,q.x,q.z)>20,u+','+v);assert.ok(q.x>Math.max(...school.map(p=>p[0])))
   }
   const q=local(...Object.values(world(3,-2)));assert.ok(Math.abs(q.u-3)<1e-9&&Math.abs(q.v+2)<1e-9)
-  // The bin stands by the strip, the bench next to it, both on the goal's side; the lads sit on the bench.
-  assert.ok(Math.hypot(bin.u-bench.u,bin.v-bench.v)<3&&bench.v>strip.v1&&goal.v>bench.v)
+  // The bin stands by the court, the bench next to it, both on the goal's side; the lads sit on the bench.
+  assert.ok(Math.hypot(bin.u-bench.u,bin.v-bench.v)<3&&bench.v>pad.v1&&goal.v>bench.v)
   assert.deepEqual(lads.map(l=>l.name).sort(),['Andrus','Kaarel'])
   for(const l of lads){const s=seatOf(l),b=world(bench.u,bench.v);assert.ok(Math.hypot(s.x-b.x,s.z-b.z)<bench.w/2)}
   assert.ok(Math.hypot(talkSpot.x-world(bench.u,bench.v).x,talkSpot.z-world(bench.u,bench.v).z)<1.5)
 })
+test('B1499: the court is the paved rectangle of the aerial photo, painted, hoops at its short ends',()=>{
+  // Measured on the Maa-amet orthophoto at 0.1 m a pixel: 28.2 x 14.8 m, the long side 10.2° south of east, middle at
+  // -15640.6,43875.7.
+  assert.ok(Math.abs(pad.u1-pad.u0-28.2)<.3&&Math.abs(pad.v1-pad.v0-14.8)<.3)
+  const e=world(1,0),deg=Math.atan2(e.z-frame.z,e.x-frame.x)*180/Math.PI
+  assert.ok(Math.abs(deg-10.2)<.5,deg);assert.ok(Math.hypot(frame.x+15640.6,frame.z-43875.7)<.5)
+  // Hoops: posts on the pavement behind the middle of each baseline, the rims 1.575 m in, the board in front of the post.
+  for(const u of posts)assert.ok(onPad({u,v:0})&&!onPad({u,v:0},.5)&&Math.abs(u)>lines.end)
+  assert.ok(Math.abs(hoop.u-(-lines.end+1.575))<1e-9&&hoop.v===0&&reachOut>1.5)
+  const b=local(backboard.x,backboard.z);assert.ok(b.u>posts[0]&&b.u<hoop.u&&Math.abs(b.v)<1e-9)
+  // Lines: all on the pavement; the three-point arc 6.75 m round the rim, its straight parts 0.9 m in from the sides.
+  const ps=paint().flat();assert.ok(ps.length>100&&ps.every(([u,v])=>onPad({u,v},.25)))
+  const arc=ps.filter(([u,v])=>Math.abs(Math.hypot(u-hoop.u,v)-6.75)<1e-6&&u>hoop.u+2);assert.ok(arc.length>10)
+  assert.ok(ps.some(([u,v])=>Math.abs(Math.abs(v)-(lines.side-.9))<1e-9&&u===-lines.end))
+  // The shooting spots on the court: the free-throw line, behind the arc, a corner three; bench, bin and goal off it.
+  assert.ok(spotsUV.every(q=>onPad(q,.3)))
+  assert.ok(spotsUV.some(q=>Math.abs(q.u-(-lines.end+lines.ft))<1e-9&&q.v===0))
+  assert.ok(spotsUV.filter(q=>Math.hypot(q.u-hoop.u,q.v)>lines.r3||Math.abs(q.v)>lines.side-.9).length>=3)
+  for(const q of [bench,bin,goal,{u:goal.u,v:goal.v-goal.d}])assert.ok(!onPad(q,-.8),JSON.stringify(q))
+})
 test('B1486, B1487: the tile with the court builds it, keeps trees off and parks both cars',()=>{
   const t=tile()
   assert.ok(t.g.children.length===1&&t.solids.length>=5)
+  assert.ok(t.g.children[0].children.filter(m=>m.isMesh&&!m.isInstancedMesh).length===2) // the asphalt and its lines
   assert.ok(t.keep.some(([x,z,r])=>Math.hypot(x-frame.x,z-frame.z)<5&&r>15))
   assert.deepEqual(t.rides.map(v=>v.id).sort(),cars.map(c=>c.id).sort())
   assert.ok(!tile(-15300).rides.some(v=>v.id.startsWith('varbola:'))) // only the tile that holds it

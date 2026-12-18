@@ -29,6 +29,7 @@ const save=()=>named.save(store,owner,state)
 const day=()=>dayOf(net.now(),net.epoch??0)
 const full=()=>bitesIn(foodOf(tea.key))
 const middle=world(-4,1)
+const waitSpot=world(-9,8.2) // B1499: Andrus waits off the court, on the bench side
 const minutes=ms=>Math.max(1,Math.ceil(ms/60e3))
 
 // ---- Kaarel and Andrus: seated on the bench, up with pistols when angry, Andrus on the court during a game.
@@ -40,7 +41,7 @@ function build(){
     people[l.id]={l,g,body,gun:null,next:0,mode:'sit',at:{...seatOf(l)}}
   }
 }
-const ahead=frame.a // the group's -z is the court frame's -v: over the strip
+const ahead=frame.a // the group's -z is the court frame's -v: over the court
 function sit(o,t,seed){
   const {body,arms,forearms,legs,shins}=o.userData.joints
   o.userData.animate(t,false)
@@ -111,7 +112,7 @@ function startGame_(){
   if(offer(state,'andrus',day(),Date.now())!=='open')return
   game={s:startGame(),phase:'walk',t:0,b:null,said:''}
   ball??=ballModel();ring??=spotRing()
-  const q=people.andrus;if(q){q.mode='play';q.to=world(-9,2.2);q.face=rim}
+  const q=people.andrus;if(q){q.mode='play';q.to=waitSpot;q.face=rim}
   toast('Viis miinust · sina viskad esimesena · mine rõngasse')
 }
 function spotRing(){const g=group(outside);for(let i=0;i<16;i++){const a=i/16*Math.PI*2;box(g,0xffce36,Math.cos(a)*.7,.05,Math.sin(a)*.7,.28,.04,.1).rotation.y=-a}return g}
@@ -138,7 +139,7 @@ function settle(){
   if(game.s.done==='bot')return stop('Andrus võitis '+bot+':'+player+'. „Tule revanši!“')
   game.b=null;game.t=0;game.phase=game.s.turn==='player'?'walk':'andrus'
   const q=people.andrus
-  if(q)q.to=game.phase==='andrus'?{...botSpot(spotOf(game.s),p)}:world(-9,2.2)
+  if(q)q.to=game.phase==='andrus'?{...botSpot(spotOf(game.s),p)}:waitSpot
 }
 function play(dt){
   if(!game)return
