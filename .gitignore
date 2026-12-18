@@ -7,3 +7,4 @@ buildings.gml
 *.sqlite-*
 .debug/
 public/voice/.*.part
+.cache/

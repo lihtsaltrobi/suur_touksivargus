@@ -67,6 +67,7 @@ import {contests} from './server/msg/contests.mjs'
 import {hits} from './server/msg/hits.mjs'
 import {social} from './server/msg/social.mjs'
 import {giftStore} from './server/gifts.mjs'
+import {cityModel} from './server/citymodel.mjs'
 import {pace} from './server/msg/pace.mjs'
 import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
@@ -161,6 +162,15 @@ const server=http.createServer(async(req,res)=>{
     let path
     try{path=new URL(req.url,'http://localhost').pathname}catch{throw status(400)}
     if(testClock&&path==='/test/fail')throw Error('forced by test') // a test server's real failure
+    // B1534: Tallinn's city model (tools/pack-i3s.mjs): which tiles have it, and a tile's pieces as stored, gzip.
+    if(path==='/citymodel/index'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=3600');return res.end(JSON.stringify(model.keys))}
+    const piece=/^\/citymodel\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
+    if(piece){
+      const buf=model.tile(+piece[1],+piece[2])
+      if(!buf)throw status(404)
+      if(!/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'public,max-age=86400'}).end(gunzipSync(buf))
+      return res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Encoding':'gzip','Cache-Control':'public,max-age=86400'}).end(buf)
+    }
     const match=/^\/(tile|photo|atlas|live|terrain|cover|water|streets|houses|roads|walks|oldtown)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(match){
       const [,type,i,j]=match
@@ -315,6 +325,7 @@ const flats=apartments(process.env.APARTMENT_DB)
 const ids=identities(process.env.GRAFFITI_DB) // B1368: who votes, owns plots and events
 const texts=messageStore(process.env.GRAFFITI_DB) // B983
 const gifts=giftStore(process.env.GRAFFITI_DB) // B1483
+const model=cityModel('citymodel-oldtown') // B1534
 const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
 const bugs=bugBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1455
 const money=moneyStore(process.env.GRAFFITI_DB,process.env,testClock) // B1496: cash and bank account per identity
