@@ -369,11 +369,15 @@ function backfire(){
     }
   }catch{}
 }
+// B1337: footfall.js times the player's steps to the heels of the figure; until it does, the distance does.
+let timed=false
+export const timeSteps=on=>{timed=!!on}
+export const footstep=quick=>step(quick)
 // Called once a frame with the local player and whether they stand on a floor.
 export function update(dt,p,grounded){
   const moved=Math.hypot(p.x-last.x,p.z-last.z)||0
   last.x=p.x;last.z=p.z
-  if(pace(last,moved,dt,grounded&&p.moving&&!p.ride))step(moved/dt>6)
+  if(pace(last,moved,dt,grounded&&p.moving&&!p.ride)&&!timed)step(moved/dt>6)
   // B1327: revs, load and the gearbox set the engine. The pull (smoothed change of speed) stands in for a
   // passenger's pedal; a ride without a gearbox model shifts where its revs fall in one step.
   const spec0=profiles[p.ride],r=p.ride?revs(p):0,speed=p.speed||0,model=vehicles[p.ride]?.mass&&Number.isFinite(p.rpm)

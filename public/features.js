@@ -93,6 +93,7 @@ import './reverb.js' // B1323
 import './suspension.js' // B1329
 import './spatial.js' // B1320
 import './mood.js' // B1336
+import './footfall.js' // B1337
 import './bugs.js' // B1455
 import './away.js' // B1081
 import './busstation.js' // B1083
