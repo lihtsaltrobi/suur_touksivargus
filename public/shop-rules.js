@@ -132,6 +132,7 @@ export const shops=[
       {id:'karbonaad',name:'Karbonaad kartulitega',price:7,heal:36,look:'fries'},
       // B1579: Karl found no burger at Kati putka; the same bun as Purksikunn's (food-art.js burger).
       {id:'burks',name:'Puhveti burks',price:5,heal:28,look:'burger'},
+      {id:'friisealiha',name:'Friikad sealihaga',price:6,heal:32,look:'fries'}, // B1605: karl (#21350)
       {id:'pirukas',name:'Puhveti pirukas',price:2,heal:12,look:'pasty'},
       {id:'saiake',name:'Kohupiimasaiake',price:2,heal:8,look:'roll'},
       {id:'kohv',name:'Masinakohv',price:2,boost:25,look:'cup'},

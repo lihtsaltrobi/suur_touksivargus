@@ -58,3 +58,10 @@ test('B1579: Kati putka sells a burger: the counter offers it, the purse pays it
   const poor={money:3,health:40};assert.equal(buy(poor,s,'burks').ok,false);assert.equal(poor.money,3)
   const full={money:10,health:40,snack:'puhvet:seljanka'};assert.equal(buy(full,s,'burks').ok,false);assert.equal(full.money,10)
 })
+test('B1605: Kati putka sells fries with pork: offered, paid and in the hand',()=>{
+  const s=shopOf('puhvet'),i=s.menu.find(i=>i.id==='friisealiha')
+  assert.ok(i&&i.name==='Friikad sealihaga'&&i.look==='fries'&&i.heal>0)
+  const stats={money:20,health:40},r=buy(stats,s,'friisealiha')
+  assert.ok(r.ok&&r.food==='puhvet:friisealiha');assert.equal(stats.money,20-priceOf(i))
+  const f=foodOf(r.food);assert.ok(f&&f.look==='fries'&&f.heal===i.heal)
+})
