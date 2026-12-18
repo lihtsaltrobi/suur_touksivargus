@@ -2,6 +2,7 @@ import {colors,person,vehicle,dispose,group} from './art.js'
 import {appearance,wear,jewelFor} from './appearance.js'
 import {hairFields,saveProfile,gymLook,fitFields} from './hair.js'
 import {local} from './city.js'
+import {startPicker} from './start-map.js'
 
 // The actual world and models double as the character preview. Only connect
 // the WebSocket once the player confirms, so previews never occupy a slot.
@@ -14,7 +15,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   }catch{}
   options.forEach((o,i)=>o.parentElement.style.setProperty('--swatch','#'+colors[i].toString(16).padStart(6,'0')))
   options[p.look].checked=true
-  const fields=[...form.querySelectorAll('select')]
+  const fields=[...form.querySelectorAll('.appearance select')]
   let profile
   try{profile=JSON.parse(localStorage.getItem('appearance'))}catch{}
   profile=appearance(profile,p.look)
@@ -28,6 +29,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
     p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex])),fit:fit(),...gymLook(saved)}
     form.remove();document.body.classList.remove('joining');return true
   }
+  const start=startPicker(form) // B1482: where to start
   const stage=group(scene)
   const bolt=vehicle(stage,'Bolt')
   const park=local(11.62,6.12)
@@ -98,5 +100,6 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   previewEvents.abort()
   cancelAnimationFrame(frame)
   dispose(stage);camera.clearViewOffset()
+  start.apply(p)
   form.remove();document.body.classList.remove('joining')
 }

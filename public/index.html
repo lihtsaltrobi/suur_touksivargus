@@ -28,6 +28,11 @@
     <label>Ehted<select name="jewel"></select></label>
     <div class="dyes" role="radiogroup" aria-label="Juuksevärv"><span>Juuksevärv</span></div>
   </div>
+  <div id="start" class="start">
+    <label>Alguskoht<select name="start"><option value="">Kontor (Industry62)</option><option value="last">Viimane asukoht</option><option value="map">Vali kaardilt…</option></select></label>
+    <div class="map"><canvas aria-label="Alguskoha kaart: klõpsa või puuduta kohta, kust alustada; ratas või kaks sõrme suumivad"></canvas></div>
+    <output aria-live="polite"></output>
+  </div>
   <button type="submit">Liitu mänguga <span aria-hidden="true">→</span></button>
 </form>
 <canvas id="game"></canvas>

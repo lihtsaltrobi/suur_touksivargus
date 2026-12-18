@@ -86,11 +86,16 @@ export function checkLanding(town,p,find){
     landing.seen.add(t.solids);changed=true
   }
   if(!changed)return
-  const spot=find()
+  const spot=find(landing.dry)
   if(spot){
     landing.x=spot.x;landing.z=spot.z
     return spot
   }
+}
+// B1482: a start chosen on the welcome screen (start-map.js) lands the same way, and off the water as well.
+export function arrive({x,z,a},p){
+  Object.assign(p,{x,z,a,y:.1})
+  landing={x,z,dry:true,seen:new WeakSet()};hold=performance.now()
 }
 export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
   try{

@@ -6,8 +6,9 @@ import {nearby} from './shoulder.js'
 function blocked(walls,x,y,z,r){
   return walls.some(b=>(!b.base||y+1.9>b.base)&&b.h>y+.32&&inside(b,x,z,r)&&(b.roofAt?.(x,z)??b.h)>y+.32)
 }
-export function freeLanding(p,town,solids,props,vehicles){
-  if(!blocked(solids,p.x,p.y,p.z,.32))return
+// dry (B1482, a chosen start): standing in the sea or a pond counts as blocked too.
+export function freeLanding(p,town,solids,props,vehicles,dry=false){
+  if(!blocked(solids,p.x,p.y,p.z,.32)&&!(dry&&town.water(p.x,p.z)))return
   const walls=nearby(solids,p.x,p.z,121),obstacles=props.concat(vehicles())
   // Search from the saved door outwards. Leave enough room to step
   // away, including when a second building touches the first one.

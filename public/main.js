@@ -28,6 +28,7 @@ import {fares as taxiJob} from './fares.js'
 import {passengers} from './seats.js'
 import {talker} from './talk.js'
 import {load,restore,watch} from './resume.js'
+import {started} from './start-map.js'
 import {slopes} from './slopes.js'
 import {witnesses} from './witness.js'
 import {covers} from './cover.js'
@@ -122,6 +123,7 @@ share({slope})
 // Session resume (resume.js): a reload of this tab continues from the saved spot and stats.
 const tilt={get:()=>G.pitch,set:v=>{G.pitch=v}},weapon={get:()=>G.selected,set:v=>{G.selected=v}}
 if(skipped){restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast});if(saved.bus&&!saved.spawn)reseat(saved.bus)}
+else if(started)net.spread=false // B1482: a start chosen on the welcome screen (start-map.js) is not shifted
 watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>p.seat?seats.out():dismount(),bus:seated})
 // B878: no player can hurt another who has just joined or woken up, or who is
 // still waiting for the ambulance.

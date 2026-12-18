@@ -104,7 +104,7 @@ export function move(dt){
   // B1085: a passenger put back in their seat after a reload rides on; the vehicle sits on the ground.
   if(down()||G.rescue||p.seat||!G.passenger&&holding(town,p)){p.moving=false;return}
   if(G.passenger)return carry(G.passenger,dt)
-  const spot=checkLanding(town,p,()=>freeLanding(p,town,G.solids,G.props,vehicleSolids))
+  const spot=checkLanding(town,p,dry=>freeLanding(p,town,G.solids,G.props,vehicleSolids,dry))
   if(spot){
     Object.assign(p,spot)
     G.vy=G.air=G.kick=0;G.grounded=true;G.wall=null
