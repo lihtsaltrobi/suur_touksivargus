@@ -54,6 +54,7 @@ import {chatLimiter} from './server/chat.mjs'
 import {robberyLedger} from './public/rob-rules.js'
 import {attacks} from './public/cover-rules.js'
 import {away,isAway} from './public/away-rules.js'
+import {crowds} from './public/start-rules.js' // B1509
 import {presence} from './server/msg/position.mjs'
 import {world,leaveDiamond} from './server/msg/world.mjs'
 import {contests} from './server/msg/contests.mjs'
@@ -167,6 +168,8 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/pace'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(paces.list()))}
     if(path==='/bugs'){res.setHeader('Content-Type','application/json; charset=utf-8');return res.end(JSON.stringify(bugs.list()))} // B1455
     if(path==='/plugins')return res.end(JSON.stringify(plugins))
+    // B1509: how many players stand round each start place of the welcome screen, never where exactly.
+    if(path==='/here'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(crowds(peers.values())))}
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
     const versioned=assets&&path.startsWith(assets)&&/\.(js|css|ttf|json)$/.test(path)
