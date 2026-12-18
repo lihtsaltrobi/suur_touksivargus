@@ -396,7 +396,8 @@ export function person(g,look=0,profile={}){
     // B1100: a longer stride lowers the hips as the legs spread (about 5 cm at a walk), so the back foot keeps nearer the ground.
     const sink=walking?.55*(Math.cos(.42)-Math.cos(Math.max(.42,.52*reach-.1)))*Math.abs(Math.sin(phase)):0
     body.position.set(0,(walking?.019*Math.cos(phase*2):b.rise)-sink,0)
-    legs.forEach(l=>{l.userData.hip??=l.position.y;l.position.y=l.userData.hip-sink})
+    // Only while it sinks (and once back): the legs keep wherever other poses (npc-motion.js, cycle-pose.js) put them.
+    legs.forEach(l=>{const u=l.userData;if(sink){u.hip??=l.position.y;l.position.y=u.hip-sink;u.sunk=true}else if(u.sunk){l.position.y=u.hip;u.sunk=false}})
     body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=standing?-b.lean:0;body.rotation.z=0
     forearms.forEach(f=>f.rotation.set(0,0,0))
     legs.forEach((l,i)=>{
