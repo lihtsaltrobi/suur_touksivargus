@@ -32,7 +32,7 @@ import {slopes} from './slopes.js'
 import {witnesses} from './witness.js'
 import {covers} from './cover.js'
 import './features.js'
-import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runUi,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
+import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runUi,runDrawn,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
 import {armed,gun,shoot,makeArms} from './weapons-play.js'
 import {exit,eat} from './rooms.js'
@@ -176,7 +176,7 @@ function loop(now){
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now))show(()=>renderer.render(scene,camera),level()>=2) // B879: hit-stop keeps the last frame
+  if(!(G.stop>now)){show(()=>renderer.render(scene,camera),level()>=2);runDrawn()} // B879: hit-stop keeps the last frame
   G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }

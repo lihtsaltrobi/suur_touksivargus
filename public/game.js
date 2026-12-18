@@ -25,7 +25,7 @@ export const G={
   keys:new DirectionKeys(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
 }
 // Each list runs in ascending order; equal orders keep registration order.
-const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[]},api={}
+const hooks={key:[],frame:[],ui:[],afterUi:[],event:[],prompt:[],setup:[],drawn:[]},api={}
 // B1372: where a hook was registered (file:line), read once so an error can name it.
 const where=()=>(new Error().stack||'').split('\n').find(l=>/\.m?js/.test(l)&&!/\/game\.js/.test(l))?.trim().replace(/^at\s+/,'').replace(/^.*\//,'').replace(/\)$/,'')||'?'
 // at: the registering file:line, also for named handlers, so tests can check the chain order (B1379).
@@ -39,6 +39,8 @@ export const onUi=(order,fn)=>add(hooks.ui,order,fn)
 // B1339: expensive map drawing runs once on the frame after the HUD.
 // A frame step is at most 75 ms, shorter than the HUD interval of 90 ms.
 export const afterUi=(order,fn)=>add(hooks.afterUi,order,fn)
+// B1307: onDrawn(order, ()=>{}): right after the city is drawn to the screen, while that frame can still be read.
+export const onDrawn=(order,fn)=>add(hooks.drawn,order,fn)
 // onEvent(order, (e,by)=>stop): every room event from net; return true to stop.
 export const onEvent=(order,fn)=>add(hooks.event,order,fn)
 // onPrompt(order, ()=>shown): the E/F prompt chain in the city; return true once one is shown.
@@ -80,6 +82,7 @@ export function runUi(){
   pendingUi=true
 }
 export const runSetup=()=>each(hooks.setup)
+export const runDrawn=()=>each(hooks.drawn)
 export const testObject=()=>api
 // B915: a deed for the statistics and reputation (stats.js): deed('hitch') or
 // deed('floored',{name}). It rides w.events, so pure modules may call it too.
