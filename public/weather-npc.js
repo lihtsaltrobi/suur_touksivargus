@@ -48,6 +48,30 @@ const sledgeGeo=()=>bakeOnce('sledge',g=>{
 })
 const meshOf=(geo,parent)=>{const m=new T.Mesh(geo,painted);m.castShadow=true;parent.add(m);return m}
 
+// B1475 draws the far walkers as plain standing figures (throng-art.js) without their own children, so the umbrella
+// of one held up in rain is drawn here instead: one instanced mesh for all of them (unseen.js fills it each picture),
+// the stick at the figure's right hand, raised so the canopy clears the head. White canopy, tinted per instance.
+const farLift=new T.Matrix4().makeTranslation(.22,1.02,-.08),farTint=new T.Color()
+export function farUmbrellas(max=400){
+  const mesh=new T.InstancedMesh(umbrellaGeo(0xffffff,false),painted,max)
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  mesh.setColorAt(0,farTint.set(0xffffff))
+  mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=true;mesh.name='far umbrellas'
+  const m=new T.Matrix4()
+  return {mesh,
+    clear(){mesh.count=0;mesh.visible=false},
+    // A far walker (its matrix just updated by the figures) with its umbrella open.
+    add(rec){
+      const s=rec.weather,i=mesh.count
+      if(!s||s.open<=.5||i>=max)return false
+      mesh.setMatrixAt(i,m.multiplyMatrices(rec.actor.matrix,farLift))
+      mesh.setColorAt(i,farTint.setHex(s.color))
+      mesh.count=i+1;mesh.visible=true
+      mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true
+      return true
+    }}
+}
+
 // ---- The walkers of the tiles.
 function start(o){
   const actor=o.actor,base=actor.userData.stride
@@ -206,7 +230,7 @@ function street(r=60){
     ids:out.filter(o=>o.weather?.want.umbrella).map(o=>o.id).sort()
   }
 }
-testApi({weatherNpc:{live,seek,
+testApi({weatherNpc:{live,seek,at:s=>forecast(s,now.season),
   pin(s){run=null;pinned.seconds=s},
   run(from,rate=1){run={at:from,rate}},
   free(){run=null;pinned.seconds=null},

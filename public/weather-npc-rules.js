@@ -42,7 +42,7 @@ export const moodAt=(seconds,season,into)=>mood(forecast(seconds,season),season,
 // already has the hour (the night empties the city) and a plain rain and snow share, so these are the extra.
 export const base=.92,least=.3
 export function target(m){
-  const d=base+(1-base)*m.sun-.3*clamp(m.rain/.6)-.2*clamp(m.snowfall/.6)-.04*m.cold-.15*m.fog
+  const d=base+(1-base)*m.sun-.15*clamp(m.rain/.6)-.1*clamp(m.snowfall/.6)-.04*m.cold-.15*m.fog
   return Math.max(least,Math.min(1,d))
 }
 // The street empties and refills gradually: the mean of the target over the last `span` seconds, the latest weighing

@@ -55,8 +55,8 @@ test('sunny warm days: everybody out, some with an ice cream; the night and mist
   assert.equal(target(plain),base)
   const ice=share(ids,id=>react(id,sunny,{}).ice)
   assert.ok(ice>.08&&ice<.16,'ice '+ice)
-  assert.ok(target(wet)<.7,'rain sends more indoors')
-  assert.ok(target(snowy)<.8)
+  assert.ok(target(wet)<.8,'rain sends more indoors')
+  assert.ok(target(snowy)<.85)
   assert.ok(target({...plain,fog:1})<target(plain))
   assert.ok(target({...wet,snowfall:1,fog:1,cold:1})>=least)
   // Mood from the real forecast: rain in autumn, snow in winter, sun only on clear spring or summer days.
@@ -73,7 +73,7 @@ test('sunny warm days: everybody out, some with an ice cream; the night and mist
 test('the weather multiplies B1475\'s density (throng.js): 1 on a grey day, more in sun, less in rain',()=>{
   assert.equal(factor(target(plain)),1)
   assert.ok(factor(target(sunny))>1.05)
-  assert.ok(factor(target(wet))<.75&&factor(target(snowy))<.85)
+  assert.ok(factor(target(wet))<.85&&factor(target(snowy))<.9)
   const throng=readFileSync(new URL('../public/throng.js',import.meta.url),'utf8')
   assert.match(throng,/density\(rec\.spot,at\)\*factor\(weather\.density\)/)
   assert.match(throng,/riders\(weather\.mood\)/)
@@ -87,12 +87,12 @@ test('the density changes gradually with the shared weather and fills up again a
       assert.ok(Math.abs(d-prev)<.02,season+' jump at '+s+': '+prev+' -> '+d)
       prev=d;lo=Math.min(lo,d);hi=Math.max(hi,d)
     }
-    assert.ok(hi-lo>.1,season+' the weather shows in the crowd')
+    assert.ok(hi-lo>.05,season+' the weather shows in the crowd')
   }
   // After the storm (ends 258 s, rain stops by ~300 s): it takes a minute or more to fill up again.
   const wetAt=density(240,'autumn'),soon=density(310,'autumn'),later=density(420,'autumn')
   assert.ok(wetAt<soon&&soon<later,[wetAt,soon,later].join(' '))
-  assert.ok(later-wetAt>.15)
+  assert.ok(later-wetAt>.1)
 })
 
 test('the walkers\' clock shift follows the pace: ahead after rain, behind on winter pavements, continuous',()=>{
