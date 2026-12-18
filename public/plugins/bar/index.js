@@ -9,7 +9,7 @@ import {door,normal,marker,bpm,beatAt,price,drinks,wobble,moves,dance,beat} from
 // Triinu baar (B846): a fictional bar on Rüütli tn in Tartu where the party never stops.
 export const manifest={name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Tartu'}
 const neonPink=0xff4fd8,neonCyan=0x3ff6ff,palette=[0xff2fb4,0x2fd9ff,0xffe23f,0x7a3dff,0x37ff8b,0xff6a2f]
-let w,want,last,pending,wobbleAt,tiles,ball,specks,beams,crowd,staff,timer
+let w,want,last,pending,wobbleAt,tiles,ball,specks,beams,crowd,staff,timer,girls
 // Unlit meshes with their own geometry, so dispose() frees them with the room or the tile.
 function glow(g,c,x,y,z,sx,sy,sz,opacity=1){
   const m=new T.Mesh(new T.BoxGeometry(sx,sy,sz),new T.MeshBasicMaterial({color:c,transparent:opacity<1,opacity,fog:false}))
@@ -174,6 +174,8 @@ export function enter(world){
   w=world;want=0;last=1;pending=false;wobbleAt=-1e9
   w.warp(0,8.2,0)
   room();people()
+  // B1576: the girls by the side tables (club-girls.js), reached through the world object like w.hire.
+  girls=w.clubGirls?.(w,'bar','bar')
   hush(true);music.bar=music.step=0;music.at=0;timer=setInterval(play,25)
 }
 const danceOf=id=>id===w.net.id?want:moves[w.state['dance:'+id]]?w.state['dance:'+id]:0
@@ -217,6 +219,7 @@ export function tick(){
   const dj=staff.dj.joints,bt=staff.bar.joints
   dance(dj,0,b);dj.body.rotation.x=.12*Math.abs(Math.sin(b*Math.PI));dj.arms[0].rotation.x=1.2;dj.arms[1].rotation.x=b%8<1?2.8:1.1
   dance(bt,0,b);bt.arms[0].rotation.x=1.3+.15*Math.sin(t*6);bt.arms[1].rotation.x=1.3+.15*Math.cos(t*6)
+  girls?.tick()
   const {x,z}=w.p
   if(x<-4.2&&x>-6.3&&z>-3.6&&z<-.8)w.prompt('E',dish.name+' · €'+dish.price,()=>w.eat?.())
   else if(x<-4.2&&x>-6.3&&z>-3.6&&z<5.6)w.prompt('E','Jook · €'+price,buy)
@@ -229,7 +232,7 @@ export function view(camera){
   return false
 }
 export function exit(){
-  clearInterval(timer);timer=0;hush(false)
+  clearInterval(timer);timer=0;hush(false);girls?.exit();girls=null
   if(music.out){const o=music.out;o.gain.setTargetAtTime(0,music.owner.currentTime,.05);setTimeout(()=>o.disconnect(),600);music.owner=music.out=null}
   if(want&&w)w.change({['dance:'+w.net.id]:0})
   w=tiles=ball=specks=beams=crowd=staff=null

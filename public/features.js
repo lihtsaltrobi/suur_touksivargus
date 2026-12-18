@@ -58,6 +58,7 @@ import './gamepad.js'
 import './bankapp.js'
 import './hiphop.js'
 import './work.js'
+import './club-girls.js' // B1576
 import './concerts-play.js'
 import './office.js' // B910
 import './idavirumaa.js'
