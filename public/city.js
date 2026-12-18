@@ -52,6 +52,7 @@ import {jogeva} from './jogeva.js'
 import {landmarks,marks} from './landmark.js'
 import {replaces} from './landmark-rules.js'
 import {onRoad} from './roadway.js'
+import {houses as housingTypes} from './housing.js'
 import './trucks-art.js'
 import './cycle-art.js'
 // B986: geometry helpers, the clear-ground registries, the streets and the office live in their own modules;
@@ -115,7 +116,8 @@ function churchOf(tile,line){
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
   return tile.churches.find(({b})=>inside(b,x,z,0))?.a
 }
-function footprint(tile,{line,h,holes,old,cover},streets,step){
+function footprint(tile,b,streets,step){
+  let {line,h,holes,old,cover}=b
   if(!stands(tile,{line,h,holes},streets))return
   let [x,z]=line[0]
   h=castleHeight(line,h)
@@ -125,9 +127,12 @@ function footprint(tile,{line,h,holes,old,cover},streets,step){
   // B1468: a mapped passage under the house stays open on foot.
   const gaps=(tile.gates||[]).flatMap(gate=>{const long=reach(gate.line);return crossings(long,line).length>1?[{line:long,half:gate.half,gate}]:[]})
   if(gaps.length)building.gaps=gaps
-  const address=tile.addresses.find(([u,v])=>inside(building,u,v,0))
-  building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,address??churchOf(tile,line),holes,step?.whole&&cover,step?.look)
+  const address=tile.addresses.find(([u,v])=>inside(building,u,v,0)),own=address??churchOf(tile,line)
+  // B1444: its housing type (housing.js): a Soviet block, a Tallinna maja, a wooden house, a functionalist or a new one.
+  const house=old?null:tile.house(b,own,step?.look)
+  building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,own,holes,step?.whole&&cover,step?.look,house)
   tile.solids.push(building)
+  for(const l of house?.solids||[])tile.solids.push({...bounds(l),h:y+h}) // a Tallinna maja's stair tower
   if(address?.[3]&&h>2.6){
     const plate=frontage(line,address,tile.names,y)
     if(plate)tile.plates.push(plate)
@@ -309,7 +314,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const {tile,streets,houses,oldtown,terrain:grid,cover,water}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates'])t[field]=tile[field]||[]
+      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing'])t[field]=tile[field]||[]
       t.plaza=tile.plaza||null // B1481
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       // B1421: nothing grows through a measured deck or out of its ramp walls.
@@ -400,6 +405,7 @@ export function city(root,plugins,warm=()=>()=>true){
     roadDecks(t)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     const stepped=steps(t,t.blocks||[],surfaceStreets)
+    t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))
     for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets,stepped.get(b))}
     patkuli(t) // B1467, B1468: after the houses, for the passage through one
     plaza(t) // B1481

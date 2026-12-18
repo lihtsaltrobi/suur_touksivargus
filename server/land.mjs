@@ -36,7 +36,17 @@ export function bottom(rings,E,N,measured){
   let top=-Infinity,sum=0
   for(const f of roofs){sum-=f.a;if(sum>=total*.1){top=f.hi;break}}
   const h=roofs.length?Math.min(measured,+(top-ground).toFixed(2)):measured
-  return {lines,h,parts:towers(roofs.filter(f=>f.hi>top+1),ground,top-ground),steps:roofs.length&&h===+(top-ground).toFixed(2)?steps(roofs,lines,ground,h):null}
+  return {lines,h,eaves:eaves(roofs,ground,h),parts:towers(roofs.filter(f=>f.hi>top+1),ground,top-ground),steps:roofs.length&&h===+(top-ground).toFixed(2)?steps(roofs,lines,ground,h):null}
+}
+// B1444: the height of the walls under a pitched roof, or undefined for a flat one: when most of the roof (by area)
+// slopes at least 0.6 m from its low edge to its high one, the eaves are where the lowest quarter of that sloping
+// roof starts. public/facades.js stands the walls up to there and the roof on them.
+export function eaves(roofs,ground,h){
+  const sloped=roofs.filter(f=>f.hi-f.lo>=.6).sort((p,q)=>p.lo-q.lo),total=roofs.reduce((s,f)=>s-f.a,0)
+  const area=sloped.reduce((s,f)=>s-f.a,0)
+  if(!total||area<total*.5)return
+  let sum=0
+  for(const f of sloped){sum-=f.a;if(sum>=area*.25){const e=+(f.lo-ground).toFixed(2);return e>=2&&h-e>=.8&&h-e<=Math.max(8,e)?e:undefined}}
 }
 // B1413: the roof levels of one house as height steps. The roof faces, by height, fall into at most five
 // levels 3 m apart, each with 30 m² and 2% of the roof; the top one is the main roof above. A grid of
@@ -276,7 +286,7 @@ export async function indexBuildings(input,E,N){
       }
       // B951: a bottom face wound the other way is a courtyard or light well inside the outline,
       // not a building of its own: it used to stand as a second solid filling the yard and its driveway.
-      const outer=lines.filter(l=>area(l)>0),blocks=found.steps||(outer.length?outer:lines).map(line=>({line,h}))
+      const outer=lines.filter(l=>area(l)>0),blocks=found.steps||(outer.length?outer:lines).map(line=>found.eaves?{line,h,eaves:found.eaves}:{line,h})
       if(outer.length&&!found.steps)for(const hole of lines.filter(l=>area(l)<0)){
         const b=blocks.find(b=>within(b.line,...hole[0]))
         if(b)(b.holes||=[]).push(hole)

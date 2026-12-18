@@ -1,0 +1,32 @@
+// B1444: the housing type of each house of a tile (housing-rules.js), with what facades.js needs to draw it. city.js
+// asks once per house; the steps of one LoD2 house share the look of the whole house.
+import {classify,look,plan,factsIn,seedOf} from './housing-rules.js'
+import {labelsAt} from './areas.js'
+import {within} from './roadway.js'
+
+// t: the tile (x, z, areas, housing rows); street(x,z): metres to the nearest street. Returns house(block, address,
+// whole) → {type, …look, eaves, front} or null; front(wall) scores a wall by how near the street it faces.
+export function houses(t,street=()=>0){
+  const front=s=>street((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4)
+  const places=new Map(),done=new WeakMap(),lod2=new Set(t.sources?.houses||[])
+  // The district and quarter, the same for a 40 m cell.
+  const where=(x,z)=>{
+    const key=Math.round(x/40)+','+Math.round(z/40)
+    if(!places.has(key))places.set(key,t.areas?.length?labelsAt(t.areas,x,z):['','','',''])
+    return places.get(key)
+  }
+  return (b,address,whole)=>{
+    const own=whole||b
+    if(done.has(own))return done.get(own)
+    const line=own.line,{area,length,width}=plan(line)
+    let x=0,z=0
+    for(const p of line){x+=p[0];z+=p[1]}
+    x/=line.length;z/=line.length
+    const facts=factsIn(t.housing,t.x,t.z,line,within)||{}
+    const type=classify({h:own.h,eaves:b.eaves,measured:lod2.has(b),levels:facts.levels,roof:facts.roof,year:facts.year,material:facts.material||(whole?whole.address:address)?.[5]||'',
+      kind:(whole?whole.address:address)?.[4]||'',labels:where(x,z),area,length,width})
+    const house=type?{...look(type,seedOf(line[0])),eaves:b.eaves,length,width,front}:null
+    done.set(own,house)
+    return house
+  }
+}

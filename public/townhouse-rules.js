@@ -46,12 +46,14 @@ export function inset(line,d){
 // the moving stops where two walls of a bent plan would cross. owner gives each outline corner its corner on top.
 // Small steps and notches in the plan stop that early, so the roof may stand on the plan simplified by up to 3.6 m
 // (ring); a flat roof at the eaves under it covers what it leaves open.
-export function hipped(line,rise){
+// B1444: tols and step (the inset per round) may be given: the many small houses of a tile (facades.js) try fewer
+// simplifications in coarser steps.
+export function hipped(line,rise,{tols=[0,.8,1.6,2.6,3.6],step=.1}={}){
   let best=null
-  for(const tol of [0,.8,1.6,2.6,3.6]){
+  for(const tol of tols){
     const ring=tol?simplify(line,tol):line
     if(ring.length<4||Math.abs(area(ring))<1)continue
-    const h=hipRing(ring,rise)
+    const h=hipRing(ring,rise,step)
     if(h&&(!best||h.d>best.d+.2))best={...h,ring}
     if(best&&best.d>=rise/.85*.8)break
   }
@@ -71,11 +73,11 @@ function simplify(line,tol){
   pts.forEach((p,k)=>{const e=Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1]);if(e>best){best=e;far=k}})
   return [...run(line.slice(0,far+1)).slice(0,-1),...run(line.slice(far))]
 }
-function hipRing(line,rise){
+function hipRing(line,rise,step=.1){
   const want=rise/.85,dir=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);return [(q[0]-p[0])/l,(q[1]-p[1])/l]}
   let ring=line.slice(0,-1).map((p,i)=>({p:[...p],own:[i]})),d=0
   while(d<want-1e-6){
-    const s=Math.min(.1,want-d),closed=[...ring.map(v=>v.p),ring[0].p],next=inset(closed,s)
+    const s=Math.min(step,want-d),closed=[...ring.map(v=>v.p),ring[0].p],next=inset(closed,s)
     if(!next){
       // Some edge turned over: drop the edges whose corners would cross, the rest move on.
       const moved=mitre(closed,s)

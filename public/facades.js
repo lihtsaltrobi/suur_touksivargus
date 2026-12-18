@@ -3,10 +3,13 @@ import {T} from './art.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own} from './night-rules.js'
+import {STRIP} from './housing-rules.js'
+import {hipped,inset} from './townhouse-rules.js'
+import {within} from './roadway.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
-export const STRIPS=17
+export const STRIPS=27 // B1444: 17-26 are the housing types' walls (housing-rules.js STRIP)
 export function architecture(line,h,address){
   const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
   const kind=address?.[4],material=address?.[5]
@@ -26,7 +29,8 @@ export function architecture(line,h,address){
 
 // Use a ridge only on a near-rectangular plan. Sample the same two
 // slopes for the character's feet; complex footprints keep their flat roof.
-export function pitchedRoof(points,h,top,steep=false){
+// B1444: lift is the measured rise (LoD2: the top over the eaves), else it follows the width.
+export function pitchedRoof(points,h,top,steep=false,lift){
   if(points.length!==4)return
   let [a,b,c,d]=points
   if(a.distanceTo(b)>a.distanceTo(d))[a,b,c,d]=[b,c,d,a]
@@ -34,7 +38,7 @@ export function pitchedRoof(points,h,top,steep=false){
   if(width<4||length>50||a.clone().add(c).sub(b).sub(d).length()>.24)return
   const dx=(b.x-a.x)/width,dz=(b.y-a.y)/width
   if(Math.abs((d.x-a.x)*dx+(d.y-a.y)*dz)>.2)return
-  const rise=steep?Math.min(width*.4,h*.4):Math.min(width*.17,2.7,h*.29)
+  const rise=lift??(steep?Math.min(width*.4,h*.4):Math.min(width*.17,2.7,h*.29))
   const left=a.clone().lerp(b,.5),right=c.clone().lerp(d,.5)
   const height=(x,z)=>top-rise*Math.min(1,Math.abs((x-left.x)*dx+(z-left.y)*dz)*2/width)
   return {height,eaves:top-rise,triangles:[[a,b,left],[d,c,right],[a,left,d],[left,right,d],[b,c,left],[left,c,right]]}
@@ -86,7 +90,8 @@ function streetAtlas(){
   for(let strip=0;strip<STRIPS;strip++){
     ctx.save();ctx.translate(0,strip*128);light.g.save();light.g.translate(0,strip*128)
     const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e',
-      '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b34433','#397a76','#ddd5c3'][strip]
+      '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b34433','#397a76','#ddd5c3',
+      '#f3f1ec','#eeeeea','#ebe9e4','#f6f3ec','#efede8','#eeebe4','#f6f3ec','#f5f3ee','#3d4044','#59636b'][strip]
     rect(color,0,0,512,128)
     if(strip===8||strip===9||strip===0)for(let y=0;y<128;y+=8){
       rect('#311f3421',0,y,512,1)
@@ -149,6 +154,7 @@ function streetAtlas(){
         rect('#ffe5a0',x+18,32,14,6);rect('#ffe5a0',x+87,32,14,6)
       }
     }
+    if(strip>=17)housingStrip(strip,rect,light,ctx)
     const shade=ctx.createLinearGradient(0,0,0,128)
     shade.addColorStop(0,'#1b2b5560');shade.addColorStop(.21,'#29355100')
     shade.addColorStop(.96,'#fff6d600');shade.addColorStop(1,'#fff7dd80')
@@ -159,17 +165,97 @@ function streetAtlas(){
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),STRIPS,6) // B891: snow on roofs
 }
+// B1444: one storey of a housing type's wall, four bays of 128 px (3.3 m each), drawn pale where facades.js tints it.
+function housingStrip(strip,rect,light,g){
+  // A window: frame, glass darker at the bottom, its bars; registered for the night lights.
+  const pane=(x,y,w,h,frame,bars)=>{
+    rect(frame,x-4,y-4,w+8,h+8)
+    const grad=g.createLinearGradient(x,y,x+w*.3,y+h);grad.addColorStop(0,'#7c97ad');grad.addColorStop(.5,'#2f4256');grad.addColorStop(1,'#3e566b')
+    rect(grad,x,y,w,h)
+    rect('#ffffff1f',x+2,y+2,w*.35,h*.25)
+    for(const b of bars)rect(frame,...b)
+    light.pane(x,y,w,h,bars)
+  }
+  const sill=(x,y,w,c='#d9d6cf')=>rect(c,x-6,y,w+12,5)
+  const courses=(step,c)=>{for(let y=0;y<128;y+=step)rect(c,0,y,512,1)}
+  for(let i=0;i<4;i++){
+    const x=i*128
+    if(strip===STRIP.brick5){
+      // Silicate brick: faint courses, one small two-sash window with a vent pane a bay.
+      if(!i)courses(4,'#00000010')
+      pane(x+38,32,52,60,'#f7f5f0',[[x+62,32,4,60],[x+38,52,24,3]])
+      sill(x+38,96,52,'#c9c6bf')
+    }
+    if(strip===STRIP.panel9){
+      // Large panels: a seam at every bay and at the floor, one window a panel, the panels a shade apart.
+      rect(i%2?'#00000009':'#ffffff10',x,0,128,128)
+      rect('#5b5f6455',x,0,3,128);rect('#5b5f6455',0,124,512,4)
+      pane(x+30,34,68,56,'#f2f1ee',[[x+62,34,4,56],[x+30,54,32,3]])
+      sill(x+30,94,68,'#b8bab9')
+    }
+    if(strip===STRIP.balcony){
+      // A balcony front: a ribbed sheet under a rail cap, the slab edge below.
+      for(let k=4;k<124;k+=7)rect('#0000001a',x+k,14,3,100)
+      rect('#ffffff',x,4,128,10);rect('#7a7d80',x,114,128,14)
+      rect('#00000040',x,0,2,128);rect('#00000040',x+126,0,2,128)
+    }
+    if(strip===STRIP.boards||strip===STRIP.battens){
+      // Weatherboarding, across (Tallinna maja) or upright with battens (a small house), and a tall framed window.
+      if(!i)if(strip===STRIP.boards){for(let y=0;y<128;y+=7){rect('#00000022',0,y,512,1);rect('#ffffff30',0,y+1,512,1)}}
+      else for(let k=0;k<512;k+=10)rect('#00000020',k,0,2,128)
+      rect('#fbfaf6',x+33,18,62,92);rect('#fbfaf6',x+27,14,74,8)
+      pane(x+40,26,48,74,'#fbfaf6',[[x+62,26,4,74],[x+40,50,48,3],[x+40,74,48,3]])
+      sill(x+36,102,56,'#f0ede6')
+      if(strip===STRIP.boards&&!i)rect('#00000028',0,0,4,128)
+    }
+    if(strip===STRIP.stoneGround||strip===STRIP.stair){
+      // Rubble limestone under plaster: uneven courses; the ground floor's windows, the tower's narrow one between floors.
+      for(let y=0,k=0;y<128;y+=11,k++)for(let u=(k*37+i*53)%30-30;u<128;u+=22+(u*7+k)%14)rect('#0000000e',x+u,y,1,11)
+      courses(11,'#0000000c')
+      if(strip===STRIP.stoneGround){pane(x+42,30,44,58,'#f3f1ea',[[x+62,30,4,58],[x+42,50,44,3]]);sill(x+42,92,44,'#cbc6ba')}
+      else{pane(x+52,52,24,46,'#e9e5dc',[[x+52,72,24,3]]);rect('#cbc6ba',x+48,102,32,4)}
+    }
+    if(strip===STRIP.plaster30){
+      // Smooth plaster, a wide three-pane window, a groove band at the floor line.
+      rect('#00000012',0,120,512,2);rect('#ffffff30',0,122,512,2)
+      pane(x+18,40,92,50,'#f8f7f3',[[x+46,40,3,50],[x+79,40,3,50],[x+18,56,92,2]])
+      sill(x+18,94,92,'#d2d0ca')
+    }
+    if(strip===STRIP.cladding){
+      // Dark cladding in long boards, a floor-to-ceiling window every other bay and a narrow one between.
+      for(let k=0;k<128;k+=9)rect('#ffffff0c',x,k,128,1)
+      if(i%2)pane(x+16,12,96,104,'#26282b',[[x+62,12,4,104]])
+      else{pane(x+46,12,36,104,'#26282b',[]);for(let k=4;k<128;k+=12)if(k<40||k>88)rect('#a07c5a66',x+k,0,6,128)}
+    }
+    if(strip===STRIP.curtain){
+      // A glass curtain wall: mullions every 32 px, a dark spandrel at the floor slab.
+      const grad=g.createLinearGradient(x,0,x+128,128);grad.addColorStop(0,'#8fb0c8');grad.addColorStop(.6,'#3b5870');grad.addColorStop(1,'#5f7f97')
+      rect(grad,x,0,128,108);light.pane(x,0,128,108,[[x,0,3,108],[x+32,0,3,108],[x+64,0,3,108],[x+96,0,3,108]])
+      for(let k=0;k<128;k+=32)rect('#2b3036',x+k,0,3,108)
+      rect('#30353b',x,108,128,20);rect('#ffffff18',x,108,128,2)
+    }
+  }
+}
 let material
 export function facades(){
   const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[]
-  function wall(a,b,low,high,strip,bays,base=false){
-    const n=xyz.length/3,top=1-(strip+.02)/STRIPS,bottom=1-(strip+.98)/STRIPS
+  const white=[1,1,1],dim=[.48,.57,.72]
+  // A wall quad of strip, bays wide; tint multiplies the texture, the street level of a base wall is shaded cool.
+  // v0..v1 is the part of the storey drawn (a parapet takes only the plain top of it).
+  function wall(a,b,low,high,strip,bays,base=false,tint=white,v0=0,v1=1,lit=true){
+    const n=xyz.length/3,top=1-(strip+.02+.96*v0)/STRIPS,bottom=1-(strip+.02+.96*v1)/STRIPS
     xyz.push(a[0],low,a[1],b[0],low,b[1],a[0],high,a[1],b[0],high,b[1])
     // Cool occlusion at street level fades out towards the first floor.
-    for(let i=0;i<4;i++)if(base&&i<2)tones.push(.48,.57,.72);else tones.push(1,1,1)
+    for(let i=0;i<4;i++)if(base&&i<2)tones.push(dim[0]*tint[0],dim[1]*tint[1],dim[2]*tint[2]);else tones.push(...tint)
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
-    const room=1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900);rooms.push(room,room,room,room)
+    const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0;rooms.push(room,room,room,room)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
+  }
+  // A flat face of the roof strip (plain colour) through four corners [x,y,z].
+  function face(strip,tint,...corners){
+    const n=xyz.length/3
+    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0)}
+    indices.push(n,n+1,n+2);if(corners.length===4)indices.push(n,n+2,n+3)
   }
   // A projecting canopy and front valance. Reuse the striped border of
   // the shop texture so all awnings stay in the shared building draw.
@@ -185,26 +271,129 @@ export function facades(){
     }
     for(const i of [n,n+2])indices.push(i,i+2,i+1,i+1,i+2,i+3)
   }
+  // Roof triangles over a ring at height y (flat), with its courtyards.
+  function flatRoof(points,yards,y,strip,tint=white){
+    const all=[...points,...yards.flat()]
+    for(const tri of T.ShapeUtils.triangulateShape(points,yards))face(strip,tint,...tri.map(i=>[all[i].x,y,all[i].y]))
+  }
+  // B1444: a hipped roof over a plan of any shape (townhouse-rules.js hipped): slopes from the eaves at y to a
+  // flat top; null where the plan gives none. Returns the roof's height at a point.
+  function hipRoof(line,y,rise,strip,tint){
+    const hip=hipped(line,rise,{tols:[.5,1.5],step:.25})
+    if(!hip)return null
+    const {ring,inner,owner,d,k}=hip,top=y+hip.top,n=ring.length-1
+    for(let i=1;i<ring.length;i++){
+      const p=[ring[i-1][0],y,ring[i-1][1]],q=[ring[i][0],y,ring[i][1]],r=inner[owner[i%n]],s=inner[owner[i-1]]
+      if(owner[i%n]===owner[i-1])face(strip,tint,p,q,[s[0],top,s[1]])
+      else face(strip,tint,p,q,[r[0],top,r[1]],[s[0],top,s[1]])
+    }
+    flatRoof(inner.slice(0,-1).map(([x,z])=>new T.Vector2(x,z)),[],top,strip,tint)
+    if(ring!==line)flatRoof(line.slice(0,-1).map(([x,z])=>new T.Vector2(x,z)),[],y-.05,strip,tint)
+    return (x,z)=>y+(within(ring,x,z)?Math.min(edgeDistance(ring,x,z),d)*k:0)
+  }
+  // A box of walls (no floor) from low to high on the ground plan a,b,c,d, each face one bay of strip.
+  function boxWalls(corners,low,high,strip,tint,v0=0,v1=1){
+    for(let i=0;i<4;i++)wall(corners[i],corners[(i+1)%4],low,high,strip,1,false,tint,v0,v1)
+  }
+  // B1444: the balconies, stair tower, lift rooms and setback storey of a housing type.
+  function extras(house,outer,line,y,roof,floors,rise,side,tint){
+    const n=outer.length,sides=[]
+    for(let i=0;i<n;i++){
+      const a=outer[i],b=outer[(i+1)%n],len=a.distanceTo(b)
+      if(len<.01)continue
+      // The outward normal: the plan is wound clockwise when side is -1.
+      const tx=(b.x-a.x)/len,tz=(b.y-a.y)/len
+      sides.push({a,b,len,tx,tz,nx:tz*side,nz:-tx*side})
+    }
+    const longest=sides.reduce((m,s)=>s.len>m.len?s:m,sides[0])
+    if(!longest)return
+    // The long walls: the longest, then those facing the other way along it.
+    const along=sides.filter(s=>s.len>=longest.len*.7&&Math.abs(s.tx*longest.tx+s.tz*longest.tz)>.95)
+    const front=house.front?along.reduce((m,s)=>house.front(s)<house.front(m)?s:m,longest):longest
+    const at=(s,u,out)=>[s.a.x+s.tx*u+s.nx*out,s.a.y+s.tz*u+s.nz*out]
+    const b=house.balconies
+    if(b&&floors>=2)for(const s of b.both?along:[front]){
+      const bays=Math.max(1,Math.round(s.len/3.3)),step=s.len/bays
+      for(let k=1;k<bays-1;k++){
+        if((k-1)%b.every)continue
+        const u=(k+.5)*step,w=Math.min(b.width,step*b.every-.4)/2,p0=at(s,u-w,0),p1=at(s,u+w,0),q0=at(s,u-w,b.depth),q1=at(s,u+w,b.depth)
+        for(let j=1;j<floors;j++){
+          const f=y+j*rise
+          wall(q0,q1,f-.18,f+b.rail,STRIP.balcony,1,false,tint,0,1,false)
+          wall(p0,q0,f-.18,f+b.rail,STRIP.balcony,b.depth/3.3,false,tint,0,1,false)
+          wall(q1,p1,f-.18,f+b.rail,STRIP.balcony,b.depth/3.3,false,tint,0,1,false)
+          face(STRIP.balcony,tint,[p0[0],f,p0[1]],[q0[0],f,q0[1]],[q1[0],f,q1[1]],[p1[0],f,p1[1]])
+        }
+      }
+    }
+    const tw=house.tower
+    if(tw&&front.len>=tw.w+3){
+      // The stair tower out of the middle of the front wall, a little higher than the eaves, under a low pyramid.
+      const u=front.len/2,w=tw.w/2,c=[at(front,u-w,-.05),at(front,u+w,-.05),at(front,u+w,tw.out),at(front,u-w,tw.out)]
+      const top=roof+tw.lift,tint2=new T.Color(tw.tint).toArray()
+      for(let i=0;i<4;i++)wall(c[i],c[(i+1)%4],y-4,y,7,1)
+      for(let j=0;j<floors;j++)boxWalls(c,y+j*rise,y+(j+1)*rise,tw.strip,tint2)
+      boxWalls(c,roof,top,tw.strip,tint2,0,Math.min(1,tw.lift/rise*.3))
+      const apex=[at(front,u,tw.out/2)[0],top+1.1,at(front,u,tw.out/2)[1]],r=house.roofTint
+      for(let i=0;i<4;i++)face(house.roofStrip,r,[c[i][0],top,c[i][1]],[c[(i+1)%4][0],top,c[(i+1)%4][1]],apex)
+      house.solids=[[...c,c[0]]]
+    }
+    if(house.machine){
+      // Lift and machine rooms on the roof, one for each 26 m of the block along its middle.
+      let cx=0,cz=0
+      for(const p of outer){cx+=p.x;cz+=p.y}
+      cx/=n;cz/=n
+      const count=Math.max(1,Math.floor((longest.len-6)/26))
+      for(let k=0;k<count;k++){
+        const off=(k-(count-1)/2)*26,mx=cx+longest.tx*off,mz=cz+longest.tz*off
+        const c=[[-2,-1.6],[2,-1.6],[2,1.6],[-2,1.6]].map(([u,v])=>[mx+longest.tx*u-longest.tz*v,mz+longest.tz*u+longest.tx*v])
+        if(!c.every(p=>within(line,...p)))continue
+        boxWalls(c,roof,roof+2.4,house.wall,tint,0,.18)
+        face(7,white,...c.map(p=>[p[0],roof+2.4,p[1]]))
+      }
+    }
+  }
   return {
     // B951: holes are courtyards, left open in the roof and walled like the outline.
     // B1413: cover holds runs [first edge, count, neighbour's height] of edges against another step of the
     // same house (edges count on from the outline through the holes); look is the house's line, height and
     // address, so all its steps share one style.
-    add(line,y,h,address,holes=[],cover,look){
-      const {style,shop,roof:color,pitched,church}=architecture(look?.line||line,look?.h||h,look?look.address:address)
+    // B1444: house is its housing type (housing.js), or null for the general look.
+    add(line,y,h,address,holes=[],cover,look,house){
+      const general=!house&&architecture(look?.line||line,look?.h||h,look?look.address:address)
+      const {style,shop,roof:color,pitched,church}=general||{style:house.wall,shop:false,roof:house.roofStrip,church:false,pitched:house.roof!=='flat'||!!house.eaves}
+      const tint=house?new T.Color(house.tint).toArray():white,groundTint=house?.groundTint?new T.Color(house.groundTint).toArray():tint
+      if(house)house.roofTint=house.roofStrip===7?white:[.9,.9,.9]
       const hidden=new Map()
       for(let k=0;cover&&k<cover.length;k+=3)for(let e=cover[k];e<cover[k]+cover[k+1];e++)hidden.set(e,cover[k+2])
       const ring=l=>{const p=l.map(([x,z])=>new T.Vector2(x,z));if(p[0].equals(p.at(-1)))p.pop();return p}
-      const points=ring(line),yards=holes.map(ring)
-      const slope=pitched&&!holes.length&&pitchedRoof(points,h,y+h,church),roof=slope?.eaves??y+h
-      // A church window runs some 8 m up the wall instead of one floor.
-      const floors=T.MathUtils.clamp(Math.round((roof-y)/(church?8:3.35)),1,60),rise=(roof-y)/floors
-      const flat=!slope&&T.ShapeUtils.triangulateShape(points,yards),all=[...points,...yards.flat()]
-      const triangles=slope?slope.triangles:flat.map(t=>t.map(i=>all[i]))
-      for(const tri of triangles)for(const p of tri){
-        indices.push(xyz.length/3);tones.push(1,1,1);rooms.push(0)
-        xyz.push(p.x,slope?slope.height(p.x,p.y):roof,p.y);uv.push(.5,1-(color+.5)/STRIPS)
+      const points=ring(line),yards=holes.map(ring),single=!holes.length&&!cover
+      // The house's own roof: the LoD2 eaves when it has them, the type's pitch otherwise; a rectangle gets a gable.
+      const steep=church||house?.roof==='steep'
+      const lift=house?.eaves&&single?h-house.eaves:undefined
+      let slope=pitched&&!holes.length&&pitchedRoof(points,h,y+h,steep,lift),roof=slope?.eaves??y+h,roofAt=slope?.height
+      let hip=null
+      if(house&&!slope&&pitched&&single&&points.length<=24){
+        const w=house.width||8,rise=lift??(steep?Math.min(w*.4,h*.4):Math.min(w*.17,2.7,h*.29))
+        if(rise>=.8&&h-rise>=2.4){
+          const closed=[...line];if(String(closed[0])!==String(closed.at(-1)))closed.push(closed[0])
+          hip=hipRoof(closed,y+h-rise,rise,color,house.roofTint)
+          if(hip){roof=y+h-rise;roofAt=hip}
+        }
       }
+      // A newer block's top floor stands back behind a terrace.
+      const storey=house?.storey??(church?8:3.35)
+      let floors=T.MathUtils.clamp(Math.round((roof-y)/storey),1,60),rise=(roof-y)/floors
+      let back=null
+      if(house?.setback&&single&&!slope&&!hip&&floors>=4){
+        const closed=[...line];if(String(closed[0])!==String(closed.at(-1)))closed.push(closed[0])
+        const r=inset(closed,house.setback.d),a=l=>Math.abs(l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2)
+        if(r&&a(r)>=a(closed)*.35)back=r
+      }
+      const top=roof
+      if(back){floors--;roof=y+rise*floors}
+      if(!slope&&!hip)flatRoof(points,yards,roof,color,house?.roofTint)
+      else if(slope)for(const tri of slope.triangles)face(color,house?.roofTint||white,...tri.map(p=>[p.x,slope.height(p.x,p.y),p.y]))
       const outer=ring(line),side=T.ShapeUtils.isClockWise(outer)?-1:1
       let edge=0
       for(const points of [outer,...yards])for(let i=0;i<points.length;i++){
@@ -215,15 +404,30 @@ export function facades(){
         if(next===undefined&&width>=7&&roof>y+2.6)edges.push(wallEdge(a,b,y-4,roof,width))
         const bays=Math.max(1,Math.round(width/(church?4.5:3.3)))
         if(next===undefined)wall(a,b,y-4,y,7,1)
-        if(width<1.6||h<2.6){wall(a,b,y,roof,7,1);continue}
+        if(width<1.6||h<2.6){wall(a,b,y,roof,house?style:7,1,false,tint,0,house?.3:1);continue}
         for(let j=0;j<floors;j++){
           const bottom=y+j*rise
-          if(bottom+rise>y+(next??-1)+.01)wall(a,b,bottom,bottom+rise,j===0&&shop?6:style,bays,j===0)
+          if(bottom+rise>y+(next??-1)+.01)wall(a,b,bottom,bottom+rise,j===0?(shop?6:house?house.ground:style):style,bays,j===0,j===0?groundTint:tint)
         }
         if(points===outer&&next===undefined&&shop&&width>3&&rise>=3)canopy(a,b,y+rise-.08,width,bays,side)
-        wall(a,b,roof,roof+(slope?.09:.21),color,1)
+        // The eaves band, or a flat roof's parapet in the wall's own plain top.
+        if(house&&!slope&&!hip)wall(a,b,roof,roof+house.parapet,style,bays,false,tint,0,.06,false)
+        else wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
       }
-      return slope?.height
+      if(back){
+        // The top storey on the inset ring, its own roof and parapet.
+        const inner=ring(back)
+        flatRoof(inner,[],top,color,house.roofTint)
+        for(let i=0;i<inner.length;i++){
+          const a=[inner[i].x,inner[i].y],b=[inner[(i+1)%inner.length].x,inner[(i+1)%inner.length].y],width=inner[i].distanceTo(inner[(i+1)%inner.length])
+          if(width<.01)continue
+          wall(a,b,roof,top,house.setback.top,Math.max(1,Math.round(width/3.3)),false,white)
+          wall(a,b,top,top+.3,color,1,false,house.roofTint)
+        }
+        roofAt=(x,z)=>within(back,x,z)?top:roof
+      }
+      if(house&&single)extras(house,outer,line,y,roof,floors,rise,side,tint)
+      return roofAt
     },
     finish(root){
       if(!xyz.length)return
@@ -237,4 +441,13 @@ export function facades(){
       registerWalls(root,m,edges)
     }
   }
+}
+// The distance from a point to the nearest edge of a closed ring.
+function edgeDistance(line,x,z){
+  let best=Infinity
+  for(let i=1;i<line.length;i++){
+    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,f=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
+    best=Math.min(best,Math.hypot(x-a-dx*f,z-b-dz*f))
+  }
+  return best
 }

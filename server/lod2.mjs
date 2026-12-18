@@ -38,12 +38,12 @@ export function useLod2Cache(path=':memory:'){
     db?.close()
     db=new DatabaseSync(path)
     db.exec(`PRAGMA busy_timeout=200;
-      CREATE TABLE IF NOT EXISTS lod2_v1(tile TEXT PRIMARY KEY, blocks TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS lod2_areas_v1(zip TEXT PRIMARY KEY, at TEXT NOT NULL)`)
-    read=db.prepare('SELECT blocks FROM lod2_v1 WHERE tile=?')
-    write=db.prepare('INSERT OR REPLACE INTO lod2_v1(tile,blocks) VALUES(?,?)')
-    mark=db.prepare('INSERT OR REPLACE INTO lod2_areas_v1(zip,at) VALUES(?,?)')
-    isDone=db.prepare('SELECT at FROM lod2_areas_v1 WHERE zip=?')
+      CREATE TABLE IF NOT EXISTS lod2_v2(tile TEXT PRIMARY KEY, blocks TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS lod2_areas_v2(zip TEXT PRIMARY KEY, at TEXT NOT NULL)`)
+    read=db.prepare('SELECT blocks FROM lod2_v2 WHERE tile=?')
+    write=db.prepare('INSERT OR REPLACE INTO lod2_v2(tile,blocks) VALUES(?,?)')
+    mark=db.prepare('INSERT OR REPLACE INTO lod2_areas_v2(zip,at) VALUES(?,?)')
+    isDone=db.prepare('SELECT at FROM lod2_areas_v2 WHERE zip=?')
   }catch{db=null;console.warn('LoD2 disk cache unavailable')}
 }
 export function closeLod2Cache(){try{db?.close()}catch{};db=null}

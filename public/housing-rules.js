@@ -1,0 +1,151 @@
+// B1444: the Estonian housing types and which house gets which. Soviet five-storey blocks ("hruštšovka"), the nine-
+// storey panel blocks of Lasnamäe and Mustamäe, the wooden "Tallinna maja" with its stone stair tower, small wooden
+// houses with steep roofs (Nõmme, Supilinn, Karlova), the plastered functionalist blocks of the 1930s centre and
+// new developments in glass and dark cladding (Rotermann, Kalasadam, Ülemiste). What decides it: the storeys and roof
+// shape and year mapped in OSM (server/housing.json.gz), the roof the LoD2 model has (its eaves), the footprint's
+// size and proportions, the height, the building tag and material from the address archive, and the district and
+// quarter the house stands in. Pure: public/housing.js looks the facts up, public/facades.js draws the type.
+
+// Codes of tools/pack-housing.mjs.
+export const ROOFS=['','flat','gabled','hipped','skillion','pitched','round']
+export const MATERIALS=['','wood','brick','concrete','glass','stone','plaster','metal']
+
+// Wall strips of the shared facade atlas (facades.js draws them): each one storey high and four bays wide.
+export const STRIP={brick5:17,panel9:18,balcony:19,boards:20,stoneGround:21,stair:22,battens:23,plaster30:24,cladding:25,curtain:26}
+// Roof strips of the atlas: dark felt or tin, red tin or tiles, green tin.
+export const ROOF={dark:7,red:14,green:15}
+
+// What each type looks like. storey: metres a floor; wall/ground: strips of the upper floors and the ground floor;
+// tints: wall colours, one per house (the strips are drawn pale so the tint shows); roof: flat, gable (low) or steep,
+// with its strips; balconies: a column every so many bays on the long walls from the first floor up; tower: the stair
+// tower in the middle of the long street wall; setback: the top floor stands this far in; machine: lift rooms on
+// the roof.
+export const TYPES={
+  khrushchovka:{name:'hruštšovka',storey:2.75,wall:STRIP.brick5,ground:STRIP.brick5,tints:['#f2f0ea','#dedad2','#ebe0c8','#cfcac0','#ece4bd','#d6dbd8'],
+    roof:'flat',roofs:[ROOF.dark],parapet:.35,balconies:{every:2,depth:.95,width:2.5,rail:1.05,both:false},machine:false},
+  panel9:{name:'üheksakordne paneelmaja',storey:2.8,wall:STRIP.panel9,ground:STRIP.panel9,tints:['#ebe8e1','#d8d5cd','#cdd1d4','#e6dece','#d9d2c3'],
+    roof:'flat',roofs:[ROOF.dark],parapet:.6,balconies:{every:3,depth:1.15,width:3,rail:1.1,both:true},machine:true},
+  tallinnamaja:{name:'Tallinna maja',storey:3.1,wall:STRIP.boards,ground:STRIP.stoneGround,tints:['#ead79c','#aac4a2','#a3bccd','#d9a57f','#e9e2d2','#cf9a76','#c7cfa0'],
+    groundTints:['#ddd7cb','#cfc3ab','#d6cdbd'],roof:'gable',roofs:[ROOF.dark,ROOF.green,ROOF.red],tower:{w:3.4,out:1.1,lift:1.4,strip:STRIP.stair,tint:'#d9d2c4'}},
+  woodhouse:{name:'puumaja',storey:2.9,wall:STRIP.battens,ground:STRIP.battens,tints:['#e7c973','#93b08d','#b7c9d8','#c9785a','#f0eadc','#aab68e','#d8b48c'],
+    roof:'steep',roofs:[ROOF.red,ROOF.dark,ROOF.green]},
+  functionalist:{name:'funktsionalistlik kivimaja',storey:3.2,wall:STRIP.plaster30,ground:STRIP.plaster30,tints:['#f3eee2','#ebdfc2','#dadcd6','#ecd5b6','#d3dbd1','#e9e4d6'],
+    roof:'flat',roofs:[ROOF.dark],parapet:.5,balconies:{every:3,depth:.8,width:2.2,rail:1,both:false}},
+  newbuild:{name:'uusarendus',storey:3.15,wall:STRIP.cladding,ground:STRIP.curtain,tints:['#ffffff','#ece6dd','#dfe4e8'],
+    roof:'flat',roofs:[ROOF.dark],parapet:.4,setback:{d:2,top:STRIP.curtain}},
+}
+export const typeNames=Object.keys(TYPES)
+
+// Quarters (asum) and districts (linnaosa) as areas.js labelsAt names them.
+const q=s=>new Set(s.split(',').map(n=>n.trim()+' asum'))
+// Wooden Tallinna maja quarters (Tallinn only).
+export const tallinnWood=q('Kalamaja,Pelgulinna,Kassisaba,Uue Maailma,Kitseküla,Kelmiküla,Raua,Kadrioru,Lilleküla,Kopli,Veerenni')
+// Pre-war stone centres: a flat 3-5 storey house there is functionalist.
+export const prewar=q('Südalinna,Kompassi,Tatari,Tõnismäe,Keldrimäe,Juhkentali,Sadama,Maakri,Torupilli,Kesklinna,Vanalinna,Kastani-Filosoofi,Toometaguse,Vaksali,Ülejõe')
+// Where new building is the rule rather than the exception.
+export const newQuarters=q('Ülemiste,Maakri,Sadama,Ülemistejärve')
+// Small wooden houses in gardens.
+export const woodDistricts=new Set(['Nõmme linnaosa'])
+export const woodQuarters=q('Supilinna,Ees-Karlova,Taga-Karlova,All-Karlova,Vana-Tammelinna,Uus-Tammelinna,Tähtvere,Ropkamõisa,Variku,Merivälja,Kose,Mähe,Pirita')
+// Building tags that are not homes: these keep the general look (facades.js architecture).
+const notHomes=/^(church|cathedral|chapel|industrial|warehouse|garage|garages|shed|retail|commercial|office|school|university|college|hospital|kindergarten|public|civic|government|train_station|transportation|hotel|service|roof|kiosk|supermarket|sports_hall|stadium|hangar|barn|farm_auxiliary|greenhouse|carport|parking|toilets|hut|bunker|power|religious|ruins|construction)$/
+
+const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
+// The plan's area, and the length and width of its tightest box turned to one of its walls.
+export function plan(line){
+  const pts=line.slice(0,-1)
+  let best=null
+  for(let i=0;i<pts.length;i++){
+    const [a,b]=pts[i],[c,d]=pts[(i+1)%pts.length],len=Math.hypot(c-a,d-b)
+    if(len<.5)continue
+    const tx=(c-a)/len,tz=(d-b)/len
+    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity
+    for(const [x,z] of pts){const u=x*tx+z*tz,v=-x*tz+z*tx;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+    const box=(u1-u0)*(v1-v0)
+    if(!best||box<best.box)best={box,length:Math.max(u1-u0,v1-v0),width:Math.min(u1-u0,v1-v0)}
+  }
+  return {area:Math.abs(area(line)),length:best?.length??0,width:best?.width??0}
+}
+// The facts of the mapped house whose point stands in the plan: [dx,dz,storeys,roof,year,material] rows in decimetres
+// from the tile centre (tx,tz). inside(line,x,z) is the plan test.
+export function factsIn(rows,tx,tz,line,inside){
+  if(!rows?.length)return null
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+  for(const [x,z] of line){if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+  for(let k=0;k+5<rows.length;k+=6){
+    const x=tx+rows[k]/10,z=tz+rows[k+1]/10
+    if(x<x0||x>x1||z<z0||z>z1||!inside(line,x,z))continue
+    return {levels:rows[k+2],roof:ROOFS[rows[k+3]]||'',year:rows[k+4],material:MATERIALS[rows[k+5]]||''}
+  }
+  return null
+}
+
+// The type of a house, or '' for the general look. h: height to the top (the roof's ridge for a LoD2 house with a
+// pitched roof), measured: the house is a LoD2 model (so no eaves means a flat roof), eaves: the wall height its
+// pitched roof starts at, levels/roof/year/material: the OSM facts (0 or '' unknown), kind/material from the address
+// archive, labels: [county, city, district, quarter], area/length/width: plan().
+export function classify({h,eaves,measured=false,levels=0,roof='',year=0,material='',kind='',labels=['','','',''],area:size,length,width}){
+  const [,city,district,quarter]=labels
+  if(kind&&notHomes.test(kind))return ''
+  if(!(size>=25)||!(h>=2.5))return ''
+  const wall=eaves||h,floors=levels||Math.max(1,Math.round(wall/2.9))
+  const pitched=!!eaves||['gabled','hipped','pitched'].includes(roof),flat=!pitched
+  const long=width>0?length/width:1,core=prewar.has(quarter),wooden=tallinnWood.has(quarter)&&city==='Tallinn'
+  const known=year>0
+  // Where wooden houses stand and nothing says what the roof is, the mapped height likely runs to the ridge.
+  const woodArea=woodDistricts.has(district)||woodQuarters.has(quarter)||wooden||material==='wood'
+  const ridge=woodArea&&!measured&&!roof&&!levels
+  // New: built this century, all glass, or a large flat-roofed block where new building is the rule.
+  if(known&&year>=2000&&floors>=2)return 'newbuild'
+  if(material==='glass'&&floors>=2)return 'newbuild'
+  if(flat&&!known&&newQuarters.has(quarter)&&h>=10&&size>=250)return 'newbuild'
+  if(flat&&!known&&!ridge&&(core||wooden)&&size>=900&&h>=12&&floors<=12)return 'newbuild'
+  if(flat&&!known&&(core||wooden)&&h>=30)return 'newbuild'
+  // The wooden Tallinn house: two or three storeys, a long plan, in the quarters it was built for (1890-1940).
+  const old=!known||year<1945,timber=material!=='brick'&&material!=='concrete'&&material!=='glass'
+  if(wooden&&old&&timber&&(floors>=2&&floors<=3&&h<=13.5||ridge&&h>=6&&h<=14.5)&&size>=90&&size<=700)return 'tallinnamaja'
+  // Small wooden houses: Nõmme, Supilinn, Karlova and their like, or any small house mapped as wood.
+  const small=size>=30&&size<=320&&(floors<=2&&h<=10.5||ridge&&h<=12.5)
+  if(small&&woodArea&&(!known||year<1990)&&timber)return 'woodhouse'
+  if(!flat||ridge)return ''
+  // Soviet blocks: long flat-roofed slabs, nine storeys or more, or four to six.
+  const soviet=!known||year>=1955&&year<=1992
+  if(soviet&&floors>=7&&floors<=17&&length>=18&&long>=1.6&&!core)return 'panel9'
+  if(soviet&&floors>=7&&floors<=17&&length>=30&&long>=2.5)return 'panel9'
+  if(soviet&&floors>=4&&floors<=6&&length>=22&&width<=17&&long>=1.8&&!core&&!wooden)return 'khrushchovka'
+  // Plastered functionalist blocks of the 1930s: three to five storeys in the old stone centres and wooden quarters.
+  const thirties=!known||year>=1920&&year<1950
+  if(thirties&&floors>=3&&floors<=5&&size>=120&&(core||wooden||known))return 'functionalist'
+  if(soviet&&floors>=4&&floors<=6&&length>=22&&width<=17&&long>=1.8&&!core)return 'khrushchovka'
+  return ''
+}
+
+// One house's look: the type's parameters with its own wall tint, roof strip and for a Tallinna maja its ground
+// floor colour, picked by seed (the same house looks the same in every game).
+export function look(type,seed){
+  const t=TYPES[type]
+  if(!t)return null
+  const pick=(list,k)=>list[(seed>>>k)%list.length]
+  return {type,...t,tint:pick(t.tints,0),groundTint:t.groundTints?pick(t.groundTints,5):null,roofStrip:pick(t.roofs,9)}
+}
+// The seed facades.js architecture uses: from the plan's first corner.
+export const seedOf=([x,z])=>Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
+
+// Why a type's parameters are wrong, or '' (the tests check every type).
+export function invalid(t){
+  const colour=/^#[0-9a-f]{6}$/i,strips=Object.values(STRIP),roofs=Object.values(ROOF)
+  if(!(t.storey>=2.4&&t.storey<=4))return 'storey must be 2.4-4 m'
+  if(!strips.includes(t.wall)||!strips.includes(t.ground))return 'wall and ground must be wall strips'
+  if(!t.tints?.length||!t.tints.every(c=>colour.test(c)))return 'tints must be #rrggbb colours'
+  if(t.groundTints&&!t.groundTints.every(c=>colour.test(c)))return 'groundTints must be #rrggbb colours'
+  if(!['flat','gable','steep'].includes(t.roof))return 'roof must be flat, gable or steep'
+  if(!t.roofs?.length||!t.roofs.every(r=>roofs.includes(r)))return 'roofs must be roof strips'
+  if(t.roof==='flat'&&!(t.parapet>=0&&t.parapet<=1.5))return 'a flat roof needs a parapet of 0-1.5 m'
+  const b=t.balconies
+  if(b&&!(Number.isInteger(b.every)&&b.every>=1&&b.depth>=.5&&b.depth<=2&&b.width>=1.2&&b.width<=3.3*b.every&&b.rail>=.8&&b.rail<=1.4))return 'balconies need every (bays), depth, width and rail in metres'
+  const w=t.tower
+  if(w&&!(w.w>=2&&w.w<=6&&w.out>=.3&&w.out<=3&&w.lift>=0&&w.lift<=4&&strips.includes(w.strip)&&colour.test(w.tint)))return 'tower needs w, out, lift, strip and tint'
+  const s=t.setback
+  if(s&&!(s.d>=.8&&s.d<=5&&strips.includes(s.top)))return 'setback needs d 0.8-5 m and a top strip'
+  return ''
+}
