@@ -3,6 +3,7 @@
 import {network,wayTo,walks,joined,follow,find,distanceText,steps,stepped,unpack} from './trip-rules.js'
 import {kinds,spots} from './spots.js'
 import {graph} from './taxi.js'
+import {plain as plainText} from './address-search.js'
 
 // Asked for before the first tiles, which can hold every connection for half a minute. It is
 // 400 kB and stays plain text until the map or a route needs it.
@@ -208,7 +209,23 @@ export function trips({w,town,plugins,toast,center}){
   }
   mark_()
   input.onfocus=()=>load()
-  input.oninput=async()=>{shown=null;mark_();await load();offer(find([...known(),...nation],input.value,12))}
+  // B1530: addresses too, from the server's street index with OSM house numbers (B1460 address-search.js):
+  // a house, a street or a town, with the town or the distance to it. Asked for once typing pauses.
+  let typed=0,addresses
+  async function lookup(text){
+    const me=++typed,q=center()
+    if(plainText(text).length<3)return
+    await new Promise(r=>setTimeout(r,250))
+    if(me!==typed)return
+    try{
+      const list=await fetch('/address?q='+encodeURIComponent(text)+'&x='+Math.round(q.x)+'&z='+Math.round(q.z)).then(r=>r.ok?r.json():[])
+      if(me!==typed)return
+      addresses=list.filter(a=>a.kind==='house'||a.kind==='street').slice(0,5)
+        .map(a=>({kind:'place',name:a.name+(a.town?', '+a.town:''),x:a.x,z:a.z,reach:25,address:true,note:a.note}))
+      offer([...addresses,...find([...known(),...nation],text,12)].slice(0,14))
+    }catch{}
+  }
+  input.oninput=async()=>{shown=null;mark_();addresses=[];await load();offer(find([...known(),...nation],input.value,12));lookup(input.value)}
   // Typing must neither move the player nor zoom the map.
   input.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();results.firstChild?.click()}}
   remove.onclick=()=>clear()
