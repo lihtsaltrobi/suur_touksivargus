@@ -425,7 +425,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
     building=null
   }
-  let idle
+  let idle,rushing=false
   function construct(x,z,slack){
     // New data for the tile, or a tile left behind: what stands half done is of no use.
     if(building&&(building.t.dirty||![...tiles.values()].includes(building.t))){const {t}=building;drop();t.dirty=true}
@@ -440,7 +440,8 @@ export function city(root,plugins,warm=()=>()=>true){
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
     building.work??=assemble(building.t)
-    const start=performance.now(),budget=slack??(!building.t.built&&standing(building.t,x,z,40)?Infinity:done<4?30:3)
+    // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
+    const start=performance.now(),budget=slack??(!building.t.built&&standing(building.t,x,z,40)?Infinity:rushing?40:done<4?30:3)
     try{
       for(let step=0;;step++){
         const {done:over,value}=building.work.next()
@@ -478,7 +479,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const railAt=(x,z)=>{const t=current(x,z);return t?.grid?railHeight(t,x,z)??terrain(t,x,z):heightAt(x,z)}
   const transit=fleet(root,heightAt,wires,railAt)
   const movers=[]
-  return {root,tiles,current,transit,movers,water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
+  return {root,tiles,current,transit,movers,rush(on){rushing=!!on},water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}

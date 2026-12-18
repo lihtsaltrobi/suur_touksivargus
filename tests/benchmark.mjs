@@ -14,7 +14,7 @@ try{
   await page.goto(url+'/?test')
   await page.fill('#nickname','Benchmark')
   await page.click('#join button')
-  await page.waitForFunction(()=>window.test?.w.net.online&&test.town.tiles.size===9&&[...test.town.tiles.values()].every(t=>t.built))
+  await page.waitForFunction(()=>window.test?.w.net.online&&test.town.tiles.size===9&&[...test.town.tiles.values()].every(t=>t.built)&&!test.loading.active)
   const results=await page.evaluate(async()=>{
     const {w,town,renderer}=test,gl=renderer.getContext()
     const info=gl.getExtension('WEBGL_debug_renderer_info')

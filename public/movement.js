@@ -16,6 +16,7 @@ import * as sound from './sound.js'
 import {seatOf} from './seats.js'
 import {holding,checkLanding} from './resume.js'
 import {freeLanding} from './resume-spot.js'
+import {loading} from './loading.js'
 import {G,onFrame,onKey,ask,onPrompt,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
 import {aiming,tiltTo} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
@@ -112,6 +113,9 @@ export function move(dt){
     feet.reset();net.update()
     return
   }
+  // B1493: held where they are while the loading screen is up (loading.js); a landing above still moves them.
+  // Ground coming in under a player warped onto the flat lifts them onto it, as walking would.
+  if(loading()){p.moving=false;p.y=Math.max(p.y,floor(p.x,p.z));G.vy=0;return}
   delete p.fallAngle
   const key=k=>!ui.modal&&keys.has(k)?1:0
   // The touch stick is analog: a light push walks slower, the rim sprints.

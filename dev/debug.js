@@ -12,6 +12,7 @@ import {carriageway} from './roadway.js'
 import {grip} from './road-surface.js'
 import {dismount} from './dismount.js'
 import {toast} from './hud.js'
+import {cityReady} from './loading-rules.js'
 import {rank,parseAt,formatAt,withAt,nudge,viewpoint,pick,lineDistance,orbit,weathers,clockMinutes,verdicts,within} from './debug-rules.js'
 
 const cats={bridges:'Viaduktid',footbridges:'Kergliiklussillad',buildings:'Hooned',landmarks:'Suured hooned',grades:'Mõõdetud ristumised',places:'Paigad',fuel:'Tanklad',roads:'Maanteede ääred'}
@@ -330,8 +331,9 @@ $('dbgClock').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
 function lookAt(x,z,dist=60,heading=0,pitch=30){
   flyMode(true,orbit({x,y:terrainAt(x,z),z},dist,heading,pitch))
 }
-// Every tile around the player or the free camera built from all its data and not waiting for a rebuild.
-const ready=()=>!landing&&town.tiles.size>=9&&[...town.tiles.values()].every(t=>t.built&&!t.dirty)
+// Every tile around the player or the free camera built from all its data and not waiting for a rebuild: the
+// loading screen's rule (loading-rules.js, B1493), and the debug landing done.
+const ready=()=>!landing&&cityReady(town.tiles.values())
 
 // --- links: ?at= follows the view, so a reload lands in the same place and camera ------------------------
 const here=()=>formatAt(fly.held||p,fly.on?fly:null)

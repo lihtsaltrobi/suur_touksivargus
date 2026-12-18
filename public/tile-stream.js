@@ -1,7 +1,10 @@
 // B1353: each visit owns its requests, timers and decoded image. Leaving
 // cancels the visit even if the same coordinates are loaded again immediately.
+// B1493: t.layers lists what the tile asks for and t.arrived what is in (came, failed or empty), for the loading
+// screen (loading-rules.js).
 export function streamTile(t,i,j,oldTown,paint,preview){
   const {signal}=t.controller
+  t.layers=['tile','terrain','cover','water','photo','streets','houses',...oldTown?['oldtown']:[]];t.arrived=new Set()
   const settle=()=>{
     clearTimeout(timeout)
     if(!signal.aborted)t.ready=t.dirty=true
@@ -28,6 +31,7 @@ export function streamTile(t,i,j,oldTown,paint,preview){
     }catch(e){
       if(!signal.aborted)console.warn(layer,e.message)
     }finally{
+      if(!signal.aborted)t.arrived.add(layer)
       if(layer==='terrain'&&!t.ready)settle()
     }
   }

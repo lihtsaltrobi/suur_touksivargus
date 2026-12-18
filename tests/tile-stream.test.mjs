@@ -54,6 +54,10 @@ test('B1353 re-entering the same tile rejects old layers and releases a late pho
   assert.equal(photos,0)
   assert.ok(b.ready&&b.dirty&&b.img)
   assert.deepEqual(b.pending,{tile:{ways:[1]},terrain:[7],cover:{},water:{ponds:[[[0,0,9,0,9,9]]]},streets:{ways:[2]},houses:[3],oldtown:[4]})
+  // B1493: every layer the tile asked for is in, for the loading screen; the left visit counts none.
+  assert.deepEqual([...b.arrived].sort(),[...b.layers].sort())
+  assert.equal(b.layers.length,8)
+  assert.equal(a.arrived.size,0)
   assert.ok(!paints.includes(a))
   b.controller.abort()
   assert.equal(photos,1)
@@ -67,6 +71,7 @@ test('B1353 elevation timeout allows a first build and a late elevation refresh'
   t.mock.timers.tick(1499)
   await flush()
   assert.ok(!a.ready)
+  assert.ok(!a.arrived.has('terrain'),'elevation still on its way')
   t.mock.timers.tick(1)
   assert.ok(a.ready&&a.dirty)
   a.dirty=false
@@ -74,5 +79,6 @@ test('B1353 elevation timeout allows a first build and a late elevation refresh'
   await flush()
   assert.ok(a.dirty)
   assert.deepEqual(a.pending.terrain,[4,5])
+  assert.ok(a.arrived.has('terrain')&&a.arrived.has('houses'),'a failed layer counts as in')
   a.controller.abort()
 })

@@ -1,0 +1,57 @@
+// B1493: when the city around the player is ready, for the loading screen after joining, a teleport, a respawn or a
+// fast travel (loading.js) and for the debug tools' pictures (dev/debug.js ready, dev/cli.mjs). Pure, so node tests
+// can import it.
+// A tile (city.js load, tile-stream.js) asks the server for its layers; tile-stream.js lists them in t.layers and
+// moves each to t.arrived once it came, failed or was empty. City.js then builds the tile over several frames (B1385)
+// and stamps t.built; new data marks it dirty again until the rebuild is in.
+
+// What each layer brings, in the words of the loading screen.
+export const words={tile:'kaart',terrain:'maapind',cover:'maakate',water:'veekogud',photo:'aerofotod',streets:'teed',houses:'majad',oldtown:'vanalinn',build:'mudelid'}
+// The longest the screen holds the player: a slow network never keeps them out of the game.
+export const limit=20000
+// How long everything must have stayed ready before the screen lifts, so the first frames are drawn under it.
+export const hold=400
+// Jumps longer than this in one frame are a teleport, not walking or driving (a plane covers under 10 m a frame).
+export const jump=150
+
+// A tile is ready when all its layers are in and it is built from all of them with no rebuild waiting.
+// Tiles from before B1493 (no layer list) count on being built alone.
+export function tileReady(t){
+  return !!t&&!!t.built&&!t.dirty&&(!t.layers||t.layers.every(l=>t.arrived?.has(l)))
+}
+// Every tile around the view (the 3×3 city.js keeps) is ready. dev/debug.js ready() is this plus its own landing.
+export function cityReady(tiles){
+  const list=[...tiles]
+  return list.length>=9&&list.every(tileReady)
+}
+// How far the 3×3 is, 0…1: each tile's layers that are in plus one step for being built, missing tiles at zero.
+// The names of what is still awaited, in the order of words.
+export function progress(tiles){
+  const list=[...tiles],waiting=new Set()
+  let sum=0
+  for(const t of list){
+    const layers=t.layers||[],got=layers.filter(l=>t.arrived?.has(l)).length,built=t.built&&!t.dirty?1:0
+    sum+=(got+built)/(layers.length+1)
+    for(const l of layers)if(!t.arrived?.has(l))waiting.add(l)
+    if(!built)waiting.add('build')
+  }
+  const share=sum/Math.max(9,list.length)
+  return {share:Math.min(1,share),done:list.filter(tileReady).length,total:Math.max(9,list.length),
+    waiting:Object.keys(words).filter(l=>waiting.has(l))}
+}
+// One step of the screen: state {since,ready,shown} from start(); ok is cityReady now. Returns whether the screen
+// stays. It lifts after hold ms of readiness on end, or at the time limit whatever the network does.
+export const start=now=>({since:now,ready:0,shown:0})
+export function step(s,ok,now){
+  if(!ok)s.ready=0
+  else s.ready||=now
+  return !(s.ready&&now-s.ready>=hold||now-s.since>=limit)
+}
+// The bar never runs backwards when late data has a finished tile rebuilt.
+export const shown=(s,share)=>(s.shown=Math.max(s.shown,Math.min(1,share)))
+// The line under the bar: what is still on its way.
+export function caption({done,total,waiting}){
+  return waiting.length?`${done}/${total} ruutu valmis · ootan: ${waiting.map(l=>words[l]).join(', ')}`:`${done}/${total} ruutu valmis`
+}
+// Whether the player moved so far since the last frame that it was a teleport, a respawn or a fast travel.
+export const jumped=(a,b)=>!!a&&!!b&&Math.hypot(a.x-b.x,a.z-b.z)>jump

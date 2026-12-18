@@ -1,0 +1,59 @@
+// B1493: the loading screen. After joining (or a session resume), and after a teleport, a respawn or a fast travel
+// that lands where the tiles are not in yet, a bar shows how far the 3×3 tiles round the player are (map, ground,
+// roads, houses, aerial photos, models; loading-rules.js) and the player is held until they are all built. The tiles
+// get most of each frame meanwhile (city.js rush) and the hidden view is not drawn. At most 20 s, then the game goes on whatever the network does.
+// Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
+import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
+import {cityReady,progress,start,step,shown,caption,jumped} from './loading-rules.js'
+
+let el=null,state=null,last=null
+const log=[]
+const optIn=()=>{try{return location.search!=='?test'||sessionStorage.getItem('loading-test')==='1'}catch{return false}}
+// Whether the screen holds the player (movement.js).
+export const loading=()=>!!state?.visible
+
+function screen(){
+  if(el)return el
+  el=document.createElement('div');el.id='loading';el.lang='et';el.hidden=true
+  el.setAttribute('role','progressbar');el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax','100')
+  el.innerHTML='<div class="logo" aria-hidden="true"><span>SUUR</span><i></i><br>TÕUKSIVARGUS</div><strong></strong><div class="bar"><i></i></div><small></small>'
+  document.body.append(el)
+  return el
+}
+function begin(reason){
+  state={...start(performance.now()),reason,visible:false}
+  town.rush(true)
+}
+function end(){
+  const ms=Math.round(performance.now()-state.since)
+  if(state.visible)log.push({reason:state.reason,ms,ready:state.ready?Math.round(state.ready-state.since):null,timedOut:!state.ready})
+  state=null;town.rush(false)
+  if(el)el.hidden=true
+}
+function draw(){
+  const s=progress(town.tiles.values()),share=shown(state,s.share),pct=Math.round(share*100)
+  el.querySelector('strong').textContent=state.reason==='join'?'Laadin linna… teed, majad':'Laadin sihtkohta… teed, majad'
+  el.querySelector('.bar i').style.width=pct+'%'
+  el.querySelector('small').textContent=caption(s)
+  el.setAttribute('aria-valuenow',String(pct))
+}
+onSetup(()=>begin('join'))
+// After town.update (100) has the tiles round where the player is now.
+onFrame(101,()=>{
+  if(w.game){if(state)end();last=null;return}
+  if(!state&&jumped(last,p)&&optIn())begin('jump')
+  last={x:p.x,z:p.z}
+  if(!state)return
+  const ok=cityReady(town.tiles.values())
+  // Ready on the first look: no screen at all.
+  if(!state.visible&&ok)return end()
+  if(!step(state,ok,performance.now()))return end()
+  if(!state.visible){state.visible=true;screen().hidden=false;draw()}
+  // The screen covers the view: skip drawing it (main.js, like a hit-stop) until all is built, then draw the
+  // last moments underneath so textures and shadows are up before it lifts.
+  if(!state.ready)G.stop=Math.max(G.stop||0,performance.now())
+})
+onUi(5,()=>{if(state?.visible)draw()})
+// Keys wait too, so nothing starts behind the screen; F2 (bugs.js, 5) still reports a bug.
+onKey(6,()=>loading())
+testApi({loading:{get active(){return !!state},get shown(){return loading()},log,progress:()=>progress(town.tiles.values()),ready:()=>cityReady(town.tiles.values())}})

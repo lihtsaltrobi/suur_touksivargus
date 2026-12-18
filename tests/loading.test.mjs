@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {tileReady,cityReady,progress,start,step,shown,caption,jumped,limit,hold} from '../public/loading-rules.js'
+
+const LAYERS=['tile','terrain','cover','photo','streets','houses']
+const tile=(arrived=LAYERS,built=1,dirty=false)=>({layers:LAYERS,arrived:new Set(arrived),built,dirty})
+const nine=(...first)=>[...first,...Array(9-first.length).fill(0).map(()=>tile())]
+
+test('a tile is ready once every layer is in and it is built from them with no rebuild waiting',()=>{
+  assert.equal(tileReady(tile()),true)
+  assert.equal(tileReady(tile(LAYERS.slice(0,5))),false,'houses still on the way')
+  assert.equal(tileReady(tile(LAYERS,0)),false,'not built yet')
+  assert.equal(tileReady(tile(LAYERS,1,true)),false,'late data waits for a rebuild')
+  assert.equal(tileReady({built:1,dirty:false}),true,'no layer list: built is enough')
+  assert.equal(tileReady(undefined),false)
+})
+test('the city is ready only with all nine tiles round the view ready',()=>{
+  assert.equal(cityReady(nine()),true)
+  assert.equal(cityReady(nine().slice(1)),false,'a tile still missing')
+  assert.equal(cityReady(nine(tile(LAYERS,0))),false)
+  assert.equal(cityReady(new Map(nine().map((t,i)=>[i,t])).values()),true,'takes the tiles map values')
+})
+test('progress counts layers and the build per tile and names what is still awaited',()=>{
+  assert.deepEqual(progress(nine()),{share:1,done:9,total:9,waiting:[]})
+  const p=progress(nine(tile(['tile','terrain'],0),tile(LAYERS,0,true)))
+  assert.equal(p.done,7)
+  assert.ok(Math.abs(p.share-(7+2/7+6/7)/9)<1e-9)
+  assert.deepEqual(p.waiting,['cover','photo','streets','houses','build'])
+  assert.deepEqual(progress([]),{share:0,done:0,total:9,waiting:[]},'no tiles yet: nothing done')
+  assert.equal(caption(p),'7/9 ruutu valmis · ootan: maakate, aerofotod, teed, majad, mudelid')
+  assert.equal(caption(progress(nine())),'9/9 ruutu valmis')
+})
+test('the screen lifts after a short spell of readiness, or at the time limit',()=>{
+  const s=start(1000)
+  assert.equal(step(s,false,1100),true)
+  assert.equal(step(s,true,1200),true,'just ready: wait a moment')
+  assert.equal(step(s,false,1300),true,'a rebuild started over')
+  assert.equal(step(s,true,1400),true)
+  assert.equal(step(s,true,1400+hold),false)
+  const slow=start(0)
+  assert.equal(step(slow,false,limit-1),true)
+  assert.equal(step(slow,false,limit),false,'a slow network never keeps the player out')
+  assert.equal(limit,20000)
+})
+test('the bar never runs backwards and a jump is a long move in one frame',()=>{
+  const s=start(0)
+  assert.equal(shown(s,.5),.5);assert.equal(shown(s,.4),.5);assert.equal(shown(s,1.2),1)
+  assert.equal(jumped({x:0,z:0},{x:3,z:4}),false)
+  assert.equal(jumped({x:0,z:0},{x:-2400,z:1500}),true)
+  assert.equal(jumped(null,{x:900,z:0}),false,'nothing to compare with on the first frame')
+})

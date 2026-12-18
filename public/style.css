@@ -424,3 +424,11 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 #bugForm .note{opacity:.8;font-size:13px}
 #bugForm dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:8px 0 14px}#bugForm dt{opacity:.7}#bugForm dd{margin:0;overflow-wrap:anywhere}
 #bugForm .send{background:#59f7ac;color:#10202f;font-weight:700}#bugForm .send:disabled{opacity:.45;cursor:default}
+/* B1493: the loading screen after joining, a teleport, a respawn or a fast travel (loading.js). */
+#loading{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(160deg,#0d182b,#12203d)}
+#loading[hidden]{display:none}
+#loading .logo{font-size:clamp(26px,4vw,45px);margin-bottom:clamp(10px,4vh,36px)}
+#loading strong{font-size:clamp(17px,2.2vw,21px)}
+#loading .bar{width:min(420px,80vw);height:14px;background:#1a2841;border:2px solid #ffffff30;border-radius:12px;overflow:hidden}
+#loading .bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:10px;transition:width .25s}
+#loading small{font-size:13px;opacity:.85;min-height:1.3em}

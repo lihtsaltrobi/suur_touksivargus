@@ -30,7 +30,8 @@ async function open(name='Test Õun',look=0){
     await page.selectOption('#appearance select[name=gear]',{index:1})
   }
   await page.locator('#join button').click()
-  await page.waitForFunction(()=>window.test?.w.net.online&&test.town.tiles.get('0,0')?.ways.length&&test.actors.size,null,{timeout:15000})
+  // B1493: and the loading screen is gone (at most 20 s).
+  await page.waitForFunction(()=>window.test?.w.net.online&&test.town.tiles.get('0,0')?.ways.length&&test.actors.size&&!test.loading.active,null,{timeout:25000})
   if(!process.env.PREVIEW)await lightweight(page)
   return page
 }
@@ -74,7 +75,7 @@ assert.equal(await b.locator('#join input[name=character]:checked').inputValue()
 assert.deepEqual(await b.locator('#appearance select').evaluateAll(fields=>fields.map(f=>f.selectedIndex)),[1,3,4,0,1,0,1])
 assert.equal(await b.locator('#appearance input:checked').inputValue(),'4')
 await b.locator('#nickname').press('Enter')
-await b.waitForFunction(()=>window.test?.w.net.online)
+await b.waitForFunction(()=>window.test?.w.net.online&&!test.loading.active,null,{timeout:25000})
 await a.waitForFunction(()=>test.w.others.some(q=>q.look===2&&q.profile?.model===1&&q.profile.hair===4&&q.profile.hairColor===4&&
   q.profile.skin===3&&q.profile.gear===1&&test.actors.get(q.id)?.body?.scale.y===.95))
 console.log('Joined with character and restored profile after reload')
@@ -404,7 +405,7 @@ const kept=await a.evaluate(()=>{
 await a.waitForTimeout(300)
 const spot=await a.evaluate(()=>[test.w.p.x,test.w.p.y,test.w.p.z,test.w.p.a])
 await Promise.all([a.waitForEvent('load'),a.evaluate(()=>document.querySelector('#refresh').click())])
-await a.waitForFunction(()=>window.test?.w.net.online&&test.actors.size,null,{timeout:15000})
+await a.waitForFunction(()=>window.test?.w.net.online&&test.actors.size&&!test.loading.active,null,{timeout:25000})
 assert.equal(await a.locator('#join').count(),0)
 // B1496: the money comes back from the server's purse, not from the tab.
 await a.waitForFunction(()=>test.bank.purse.ready&&test.w.stats.money===321,null,{timeout:5000})
