@@ -43,6 +43,7 @@ import {balta,excluded} from './balta.js'
 import {replaced} from './busstation-rules.js'
 import {replaced as ritaLot,clear as ritaClear} from './rita-rules.js'
 import {replaced as puhvetLot,clears as puhvetClears} from './puhvet-rules.js'
+import {replaced as kaarealuneLot} from './kaarealune-rules.js'
 import {replaced as jogevaLot,clears as jogevaClears} from './jogeva-rules.js'
 import {jogeva} from './jogeva.js'
 import {landmarks,marks} from './landmark.js'
@@ -76,7 +77,7 @@ export function dropped(tile,{line,h,holes},streets){
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return 'jaam on peal'
   // Hand-built models stand in for the generic blocks around Balti jaam.
-  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line))return 'käsitsi tehtud mudel on peal' // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva
+  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line)||kaarealuneLot(line))return 'käsitsi tehtud mudel on peal' // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva, B1488: the kaarealune
   if(tile.marks?.length&&replaces(tile.marks,line))return 'landmarks.json joonistab selle' // B1414: landmark.js draws it from landmarks.json
   // A low canopy or kiosk on a mapped forecourt gives way to the drawn petrol station.
   if(h<12&&tile.fuel?.length){

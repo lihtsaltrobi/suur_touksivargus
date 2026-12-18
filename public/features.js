@@ -124,4 +124,5 @@ import './speeding.js' // B1450
 import './rink.js' // B1474
 import './varbola-court.js' // B1486, B1487
 import './start.js' // B1482
+import './kaarealune.js' // B1488
 import './debug-gate.js' // debug tools, DEBUG=1 servers only
