@@ -18,3 +18,13 @@ test('runners loop round their place at their own radius, and every line is abou
   assert.ok(lines.includes(lineOf(3,5)))
   assert.ok(lines.every(l=>/[!?…]$/.test(l)))
 })
+
+test('B1577: runners face the way they run, round the square and along a shopfront',()=>{
+  for(const place of [{x:10,z:20},{x:0,z:0,a:.7},{x:5,z:-3,a:-2.1}])for(const k of [0,1])for(const t of [0,.9,2.6,7.3]){
+    const q=loop(place,k,t),r=loop(place,k,t+.02),vx=r.x-q.x,vz=r.z-q.z,v=Math.hypot(vx,vz)
+    if(v<1e-6)continue
+    // A figure looks along its -z: (-sin a, -cos a).
+    const dot=(-Math.sin(q.a)*vx-Math.cos(q.a)*vz)/v
+    assert.ok(dot>.95,JSON.stringify({place,k,t,dot}))
+  }
+})

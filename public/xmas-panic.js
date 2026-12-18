@@ -1,7 +1,8 @@
 // B1557: shoppers in a Christmas panic round the shops and the Christmas market in December (xmas-panic-rules.js).
 // Each runs a loop at its own radius with a bag or two, muttering about presents in turn. Local to each browser.
 import {group,box,sign,figure,dispose} from './art.js'
-import {season,near,perPlace,most,lineOf,loop} from './xmas-panic-rules.js'
+import {season,near,perPlace,most,lineOf,loop,downFor} from './xmas-panic-rules.js'
+import {locals} from './local-npcs.js'
 import {shops} from './shop-rules.js'
 import {fronts} from './shop-art.js'
 import {square} from './market-rules.js'
@@ -16,21 +17,37 @@ function build(place,k,seed){
   const g=group(outside);g.name='Jõulupaanik'
   const body=figure(g,seed%4,{model:seed%2,hair:seed%8,hairColor:seed%10,skin:seed%4,gear:seed%3?2:0,fit:[seed%8,(seed>>2)%12,seed%2,(seed>>3)%12,0,2],bag:0,jewel:0})
   // Shopping bags in both hands.
-  for(const x of [-.3,.3])box(g,[0xc8102e,0x1f6f3a,0xf2c14e][(seed+(x>0))%3],x,.75,.05,.22,.28,.1)
-  return {g,body,place,k,seed,bubble:null}
+  const bags=[-.3,.3].map(x=>box(g,[0xc8102e,0x1f6f3a,0xf2c14e][(seed+(x>0))%3],x,.75,.05,.22,.28,.1))
+  const c={g,body,bags,place,k,seed,bubble:null}
+  // B1577: shots, blows and cars hit them like the passers-by (local-npcs.js): down they go and the bags fly.
+  c.local={actor:g,name:'Jõulupaanik',hit:(kind,from)=>fall(c,from)}
+  locals.add(c.local)
+  return c
 }
-const drop=()=>{for(const c of crowd)dispose(c.g);crowd=[]}
+const downAt=new Map() // key -> when that runner fell
+function fall(c,from){
+  if(c.local.down)return
+  c.local.down=true;downAt.set(c.key,net.now())
+  const a=from?Math.atan2(c.g.position.x-from.x,c.g.position.z-from.z):c.g.rotation.y
+  c.g.rotation.set(0,a,0);c.g.rotateX(Math.PI/2) // flat on the back, feet towards the hit
+  c.bags.forEach((b,i)=>{b.position.set((i?1:-1)*.9,.1,-.8-i*.5);b.rotation.set(.4,i,1.2)})
+  if(c.bubble){dispose(c.bubble);c.bubble=null}
+}
+const drop=()=>{for(const c of crowd){locals.delete(c.local);dispose(c.g)}crowd=[]}
 onFrame(327,()=>{
   if(!season()||p.room!=='city'||w.game){if(crowd.length)drop();return}
   places=placeList()
   const want=places.map((q,i)=>({q,i,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<near).sort((a,b)=>a.d-b.d)
+  const now=net.now()
+  for(const [k,at] of downAt)if(now-at>downFor)downAt.delete(k)
   const keys=want.flatMap(o=>[...Array(perPlace)].map((_,k)=>o.q.id+':'+k)).slice(0,most)
   if(crowd.map(c=>c.key).join()!==keys.join()){
     drop()
-    crowd=keys.map(key=>{const [id,k]=key.split(':'),i=places.findIndex(q=>q.id===id),c=build(places[i],+k,i*13+k*5+1);c.key=key;return c})
+    crowd=keys.map(key=>{const [id,k]=key.split(':'),i=places.findIndex(q=>q.id===id),c=build(places[i],+k,i*13+k*5+1);c.key=key;if(downAt.has(key))c.local.down=true,c.g.visible=false;return c})
   }
   const t=net.now()/1000,say=Math.floor(t/3.5)
   for(const c of crowd){
+    if(c.local.down){if(now-downAt.get(c.key)>downFor){c.local.down=false;c.g.rotation.set(0,0,0);c.bags.forEach((b,i)=>{b.position.set(i?.3:-.3,.75,.05);b.rotation.set(0,0,0)})}else continue}
     const q=loop(c.place,c.k,t)
     c.g.position.set(q.x,floor(q.x,q.z),q.z);c.g.rotation.y=q.a;c.g.visible=true
     stepNpc({position:c.g.position,userData:c.body.userData},t)
@@ -39,7 +56,8 @@ onFrame(327,()=>{
     turn=say
     for(const c of crowd)if(c.bubble){dispose(c.bubble);c.bubble=null}
     const c=crowd[say%crowd.length],line=lineOf(c.seed,say)
+    if(c.local.down)return
     c.bubble=sign(c.g,line,0,2.3,0,Math.min(4.4,.15*line.length+.6),.32,'#ffffff','#172537',true)
   }
 })
-testApi({xmasPanic:{get crowd(){return crowd.map(c=>({x:c.g.position.x,z:c.g.position.z}))},season}})
+testApi({xmasPanic:{get crowd(){return crowd.map(c=>({x:c.g.position.x,z:c.g.position.z,a:c.g.rotation.y,down:!!c.local.down}))},season}})

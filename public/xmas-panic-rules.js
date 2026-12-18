@@ -12,8 +12,11 @@ export const lineOf=(seed,t)=>lines[Math.abs((seed|0)*7+t)%lines.length]
 export function loop(place,k,t){
   if(place.a==null){
     const r=6.5+k*1.6,w=speed/r*(k%2?1:-1),a=t*w+k*2.1
-    return {x:place.x+Math.sin(a)*r,z:place.z+Math.cos(a)*r,a:a+(w>0?Math.PI/2:-Math.PI/2)}
+    // B1577: a figure faces its -z (person-art.js), so the yaw puts -z along the way it runs.
+    return {x:place.x+Math.sin(a)*r,z:place.z+Math.cos(a)*r,a:Math.atan2(-w*Math.cos(a),w*Math.sin(a))}
   }
   const span=6,u=(t*speed/span*(1+k*.13)+k*.37)%2,f=u<1?u:2-u,s=(f-.5)*span,dir=u<1?1:-1
-  return {x:place.x+Math.cos(place.a)*s,z:place.z-Math.sin(place.a)*s,a:place.a+Math.PI/2*dir}
+  return {x:place.x+Math.cos(place.a)*s,z:place.z-Math.sin(place.a)*s,a:Math.atan2(-dir*Math.cos(place.a),dir*Math.sin(place.a))}
 }
+// B1577: how long a runner who was shot, struck or run over stays down before another takes the place.
+export const downFor=30000
