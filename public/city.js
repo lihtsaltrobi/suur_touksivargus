@@ -410,10 +410,8 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield
-    // B1534: in a tile with Tallinn's city model the old town houses give way to it once it has arrived.
-    const before=t.g.children.length
     t.old.finish(t.g);delete t.faces;delete t.old
-    model.attach(t,(x,z)=>terrain(t,x,z),t.g.children.slice(before).filter(m=>m.userData.tileGeometry))
+    model.attach(t,datum) // B1534: the city model's bridges and viaducts
     yield
     batch(t.g,100);yield
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'

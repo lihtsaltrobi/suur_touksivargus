@@ -1,7 +1,7 @@
 // B1534: pack an I3S 3DObject scene layer of Tallinn's city model (gis.tallinn.ee/linnamudel) into the game's
 // 300 m tiles: node -> game coordinates, a colour per vertex sampled from the node's texture, simplified by
 // vertex clustering, split into buildings (connected pieces) that the browser stands on the game's own ground.
-// node tools/pack-i3s.mjs <layer url> <out name> [--level 5] [--grid .4] [--bbox lon0,lat0,lon1,lat1] [--area oldtown]
+// node tools/pack-i3s.mjs <layer url | @file of urls> <out name> [--level 5|leaf] [--grid .4] [--bbox …] [--area oldtown]
 // Writes server/<out>.bin (gzip per tile) and server/<out>.json ({key:[offset,size]}); see public/i3s-rules.js.
 // The geometry buffer read is the uncompressed one (position, normal, uv0, color, featureId, faceRange);
 // textures are the gzip DDS (DXT1/DXT5) form, so nothing outside Node is needed. Downloads are cached.
@@ -79,13 +79,8 @@ export function pieces(verts,tris){
   })
 }
 
-if(import.meta.url===`file://${process.argv[1]}`){
-const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv.splice(i,2)[1]}
-  const level=+opt('level',5),grid=+opt('grid',.4),bbox=opt('bbox','')||null,box=bbox?.split(',').map(Number),area=opt('area','')
-  // --area oldtown: only the pieces standing in the old town (oldtown-rules.js), which the browser then replaces.
-  const keep=area==='oldtown'?(x,z)=>inOldTown(x,z):()=>true
-  const [url,name]=argv
-  if(!url||!name)throw Error('usage: pack-i3s.mjs <layer url> <out name> [--level N] [--grid m] [--bbox lon0,lat0,lon1,lat1]')
+// One scene layer: its nodes at the chosen level (or the leaves, level 'leaf'), each simplified and split into pieces.
+async function layer(url,{level,grid,box,keep},tiles,count){
   const cache='.cache/i3s/'+createHash('sha1').update(url).digest('hex').slice(0,12)
   mkdirSync(cache,{recursive:true})
   async function get(path,binary){
@@ -101,29 +96,37 @@ const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return
       }catch(e){if(tries>=3)throw e;await new Promise(r=>setTimeout(r,2000*(tries+1)))}
     }
   }
-  const layer=await get('?f=json')
-  const nodes=[]
-  for(let p=0;;p++){const d=await get('nodepages/'+p+'?f=json').catch(()=>null);if(!d?.nodes?.length)break;nodes.push(...d.nodes);if(d.nodes.length<(layer.nodePages?.nodesPerPage||64))break}
+  const info=await get('?f=json'),nodes=[]
+  for(let p=0;;p++){const d=await get('nodepages/'+p+'?f=json').catch(()=>null);if(!d?.nodes?.length)break;nodes.push(...d.nodes);if(d.nodes.length<(info.nodePages?.nodesPerPage||64))break}
   const depth=new Map([[0,0]]);for(const n of nodes)for(const c of n.children||[])depth.set(c,(depth.get(n.index)||0)+1)
   const inBox=n=>!box||n.obb.center[0]>=box[0]&&n.obb.center[1]>=box[1]&&n.obb.center[0]<=box[2]&&n.obb.center[1]<=box[3]
-  // The chosen level, or a leaf above it where the tree ends sooner.
-  const pick=nodes.filter(n=>n.mesh&&inBox(n)&&(depth.get(n.index)===level||depth.get(n.index)<level&&!n.children?.length))
-  console.log(nodes.length,'nodes,',pick.length,'at level',level)
-  const tiles=new Map()
-  let done=0,before=0,after=0
+  // The chosen level, or a leaf above it where the tree ends sooner; 'leaf' takes the finest everywhere.
+  const pick=nodes.filter(n=>n.mesh&&inBox(n)&&(level==='leaf'?!n.children?.length:depth.get(n.index)===+level||depth.get(n.index)<+level&&!n.children?.length))
+  console.log(url.split('/services/')[1]?.split('/')[0]||url,nodes.length,'nodes,',pick.length,'picked')
   for(const n of pick){
     const {pos,col}=await node(n,get)
-    before+=pos.length/3
+    count.before+=pos.length/3
     const {verts,tris}=cluster(pos,col,grid)
     for(const piece of pieces(verts,tris)){
       const xs=piece.verts.map(v=>v[0]),zs=piece.verts.map(v=>v[2])
       const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2,key=Math.round(cx/300)+','+Math.round(cz/300)
       if(!keep(cx,cz))continue
       if(!tiles.has(key))tiles.set(key,[])
-      tiles.get(key).push(piece);after+=piece.verts.length
+      tiles.get(key).push(piece);count.after+=piece.verts.length
     }
-    if(++done%20===0)console.log(done,'/',pick.length,'nodes,',before,'->',after,'vertices')
   }
+}
+
+if(import.meta.url===`file://${process.argv[1]}`){
+  const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv.splice(i,2)[1]}
+  const level=opt('level','5'),grid=+opt('grid',.4),bbox=opt('bbox','')||null,box=bbox?.split(',').map(Number),area=opt('area','')
+  // --area oldtown: only the pieces standing in the old town (oldtown-rules.js).
+  const keep=area==='oldtown'?(x,z)=>inOldTown(x,z):()=>true
+  const [source,name]=argv
+  if(!source||!name)throw Error('usage: pack-i3s.mjs <layer url | @file of urls> <out name> [--level N|leaf] [--grid m] [--bbox lon0,lat0,lon1,lat1] [--area oldtown]')
+  const urls=source.startsWith('@')?readFileSync(source.slice(1),'utf8').split('\n').map(s=>s.trim()).filter(Boolean):[source]
+  const tiles=new Map(),count={before:0,after:0}
+  for(const url of urls)await layer(url,{level,grid,box,keep},tiles,count)
   const index={},parts=[];let offset=0
   for(const [key,list] of tiles){
     const [i,j]=key.split(',').map(Number),buf=gzipSync(encodeTile(i*300,j*300,list))
@@ -131,5 +134,5 @@ const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return
   }
   writeFileSync('server/'+name+'.bin',Buffer.concat(parts))
   writeFileSync('server/'+name+'.json',JSON.stringify(index))
-  console.log(tiles.size,'tiles,',before,'->',after,'vertices,',(offset/1e6).toFixed(1),'MB')
+  console.log(tiles.size,'tiles,',count.before,'->',count.after,'vertices,',(offset/1e6).toFixed(1),'MB')
 }
