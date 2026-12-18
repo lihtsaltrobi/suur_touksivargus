@@ -1,0 +1,222 @@
+// B1458: draws a street house from its landmarks.json "house" plan (townhouse-rules.js) instead of the generic block:
+// each block's storeys in its own wall material and colour with the windows in their real size and rhythm, shop
+// windows and awnings, an attic band, the plinth, a cornice, a flat roof behind a parapet or a hipped one with
+// dormers, and the doors at their points. The windows light up at night like the generic houses' (lit-windows.js).
+// Walls, plinths and roofs are a few sheets a house; doors and dormers are boxes batched with the tile.
+import {T,group,box} from './art.js'
+import {snowy} from './winter.js'
+import {maskFor,glowing} from './lit-windows.js'
+import {own} from './night-rules.js'
+import {distance} from './landmark-rules.js'
+import {roofRise,inset} from './townhouse-rules.js'
+import {frontage} from './addresses.js'
+import {within} from './roadway.js'
+
+const px=32,mats=new Map()
+const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
+// A seeded random per texture, so a wall looks the same in every game.
+const seeded=text=>{let r=[...text].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261)>>>0;return ()=>(r=Math.imul(r^r>>>15,2246822507)+0x6d2b79f5>>>0)/4294967296}
+const shade=(c,l)=>'#'+new T.Color(c).offsetHSL(0,0,l).getHexString()
+
+// The wall surface of a material over w x h pixels.
+function surface(g,material,c,w,h,rand){
+  const rect=(col,x,y,a,b)=>{g.fillStyle=col;g.fillRect(x,y,a,b)}
+  rect(c,0,0,w,h)
+  if(material==='plaster')for(let i=0;i<w*h/700;i++)rect(rand()<.5?'#00000007':'#ffffff0c',rand()*w,rand()*h,3+rand()*14,2+rand()*6)
+  if(material==='stone'){
+    // Rubble limestone: courses of uneven blocks, each its own shade, in pale mortar.
+    for(let y=0;y<h;){
+      const row=6+rand()*7
+      for(let x=-rand()*20;x<w;){const bw=10+rand()*18;rect(shade(c,(rand()-.5)*.09),x+1,y+1,bw-1.5,row-1.5);x+=bw}
+      y+=row
+    }
+  }
+  if(material==='brick'){
+    for(let y=0,k=0;y<h;y+=4,k++){
+      for(let x=k%2?-4:0;x<w;x+=8)rect(shade(c,(rand()-.5)*.06),x+.5,y+.5,7,3)
+      rect('#ffffff18',0,y,w,.6)
+    }
+  }
+  if(material==='panel'||material==='blank'){rect('#00000026',0,0,1.5,h);rect('#00000020',0,h-1.5,w,1.5);rect('#ffffff14',0,h/2,w,1)}
+}
+// One window: frame, glass with a lighter sky at the top, a centre post, a transom and a sill; moulded when surround.
+function pane(g,light,x,y,w,h,look,lit){
+  const rect=(col,a,b,c,d)=>{g.fillStyle=col;g.fillRect(a,b,c,d)},f=.09*px
+  if(look.surround){rect(shade(look.trim,.02),x-.2*px,y-.2*px,w+.4*px,h+.3*px);rect(shade(look.trim,-.06),x-.32*px,y-.42*px,w+.64*px,.18*px)}
+  rect(look.frame,x-f,y-f,w+2*f,h+2*f)
+  const grad=g.createLinearGradient(x,y,x+w*.4,y+h)
+  if(lit){grad.addColorStop(0,'#f1c27a');grad.addColorStop(1,'#9c6a3e')}else{grad.addColorStop(0,'#6f8aa3');grad.addColorStop(.45,'#2e3f50');grad.addColorStop(1,'#3b5164')}
+  g.fillStyle=grad;g.fillRect(x,y,w,h)
+  const bars=[[x+w/2-1.5,y,3,h],[x,y+h*.32,w,2.5]]
+  for(const b of bars)rect(look.frame,...b)
+  rect(shade(look.trim,.04),x-f-2,y+h+f,w+2*f+4,.1*px)
+  light.pane(x,y,w,h,bars)
+}
+// A wall texture four bays wide and one storey high: kind 'window', 'plain', 'shop' or 'attic'.
+function wallMaterial(look,kind,height){
+  const key=[kind,look.material,look.wall,look.frame,look.trim,look.window,look.bay,height.toFixed(2),look.surround].join('|')
+  return once(key,()=>{
+    const c=document.createElement('canvas'),bay=look.bay*px;c.width=Math.round(bay*4);c.height=Math.max(8,Math.round(height*px))
+    const g=c.getContext('2d'),light=maskFor(c),rand=seeded(key),w=c.width,h=c.height
+    const glassy=look.material==='glass'
+    surface(g,glassy?'plain':look.material,look.wall,w,h,rand)
+    for(let i=0;i<4&&kind!=='plain';i++){
+      const x0=i*bay
+      if(glassy){
+        // Curtain wall: glass from floor to floor in 1.5 m panes between mullions.
+        const n=Math.max(1,Math.round(look.bay/1.5)),pw=bay/n
+        for(let k=0;k<n;k++)pane(g,light,x0+k*pw+3,4,pw-6,h-10,{...look,surround:false,frame:'#9aa4aa'},(i+k)%7===3)
+        continue
+      }
+      if(kind==='shop'){
+        // A shop window in a dark frame under a fascia, its door in the middle bay.
+        const sw=Math.min(bay-.5*px,bay*.82),top=.55*px,bottom=h-.35*px
+        g.fillStyle='#2d2b29';g.fillRect(x0+(bay-sw)/2-4,top-4,sw+8,bottom-top+4)
+        pane(g,light,x0+(bay-sw)/2,top,sw,bottom-top-.15*px,{...look,surround:false,frame:'#3a3633'},i%2===1)
+        continue
+      }
+      const [ww,wh]=kind==='attic'?[Math.min(1,look.window[0]),Math.min(.8,height*.45)]:look.window
+      if(look.material==='ribbon'){
+        // A band of glass the whole bay wide, posts at the bay edges and in the middle.
+        const top=Math.max(.15,(height-wh)*.55)*px
+        g.fillStyle=look.frame;g.fillRect(x0,top-.08*px,bay,wh*px+.16*px)
+        g.fillStyle='#24323e';g.fillRect(x0+2,top,bay-4,wh*px)
+        const grad=g.createLinearGradient(0,top,0,top+wh*px);grad.addColorStop(0,'#7a93a8aa');grad.addColorStop(.5,'#2a3946');grad.addColorStop(1,'#3d5468aa')
+        g.fillStyle=grad;g.fillRect(x0+2,top,bay-4,wh*px)
+        g.fillStyle=look.frame;g.fillRect(x0+bay/2-1.5,top,3,wh*px)
+        light.pane(x0+2,top,bay-4,wh*px,[[x0+bay/2-1.5,top,3,wh*px]])
+        continue
+      }
+      // Punched windows with the sill some 0.85 m over the floor, less in a low storey.
+      const sill=Math.min(.85,Math.max(.25,height-wh-.35)),y=(height-sill-wh)*px
+      pane(g,light,x0+(bay-ww*px)/2,y,ww*px,wh*px,look,false)
+    }
+    const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+    return glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),light.texture(),1,-1)
+  })
+}
+const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return kind?snowy(m,kind):m})
+
+// Quads with uv and the room each storey's windows belong to (lit-windows.js).
+function sheet(){
+  const pos=[],uv=[],room=[],idx=[]
+  const put=(p,t,r)=>{pos.push(...p);uv.push(...t);room.push(r)}
+  return {
+    quad(a,b,c,d,ta,tb,tc,td,r=0){const n=pos.length/3;put(a,ta,r);put(b,tb,r);put(c,tc,r);put(d,td,r);idx.push(n,n+1,n+2,n,n+2,n+3)},
+    tri(a,b,c,r=0){const n=pos.length/3;put(a,[a[0]/4,a[2]/4],r);put(b,[b[0]/4,b[2]/4],r);put(c,[c[0]/4,c[2]/4],r);idx.push(n,n+1,n+2)},
+    mesh(material){
+      const g=new T.BufferGeometry()
+      g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+      g.setAttribute('room',new T.Float32BufferAttribute(room,1));g.setIndex(idx);g.computeVertexNormals()
+      const m=new T.Mesh(g,material);m.userData.tileGeometry=true;m.castShadow=m.receiveShadow=true;return m
+    },
+    get empty(){return !idx.length}
+  }
+}
+const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
+const solidOf=(line,h,more)=>({line,h,minX:Math.min(...line.map(p=>p[0])),maxX:Math.max(...line.map(p=>p[0])),minZ:Math.min(...line.map(p=>p[1])),maxZ:Math.max(...line.map(p=>p[1])),...more})
+
+export function townhouse(t,e){
+  const [mx,mz]=e.middle,yb=Math.min(...e.outline.map(([x,z])=>t.height(x,z))),g=group(t.g,mx,yb,mz)
+  g.name=e.name
+  const sheets=new Map(),take=m=>sheets.get(m)||sheets.set(m,sheet()).get(m)
+  const L=([x,z],y)=>[x-mx,y,z-mz]
+  // A strip of wall between s0 and s1 metres along the edge a→c, y0 to y1, out metres in front of it.
+  const strip=(m,a,c,s0,s1,y0,y1,u0,u1,r=0,out=0,n=[0,0])=>{
+    const len=Math.hypot(c[0]-a[0],c[1]-a[1]),tx=(c[0]-a[0])/len,tz=(c[1]-a[1])/len
+    const P=(s,y)=>L([a[0]+tx*s+n[0]*out,a[1]+tz*s+n[1]*out],y)
+    take(m).quad(P(s0,y0),P(s1,y0),P(s1,y1),P(s0,y1),[u0,0],[u1,0],[u1,1],[u0,1],r)
+  }
+  for(const b of e.house.blocks){
+    const sign=area(b.line)>0?-1:1,H=b.h
+    // Storeys from the plinth up: the ground floor, the others, then the attic band under the eaves.
+    const levels=[]
+    for(let j=0;j<b.floors;j++){const y0=b.plinth+(j?b.ground+(j-1)*b.storey:0);levels.push([y0,y0+(j?b.storey:b.ground),j?'window':'ground'])}
+    if(b.attic)levels.push([H-b.attic,H,'attic'])
+    for(let i=1;i<b.line.length;i++){
+      const a=b.line[i-1],c=b.line[i],len=Math.hypot(c[0]-a[0],c[1]-a[1])
+      if(len<.05)continue
+      const o=b.walls.get(i-1)||{},look={...b,material:o.material||b.material,wall:o.wall||b.wall,frame:o.frame||b.frame}
+      const shop=o.shop??b.shop,margin=o.margin??b.margin,nx=(c[1]-a[1])/len*-sign,nz=(a[0]-c[0])/len*-sign
+      // Windows between the margins in whole bays; the rest of the wall is plain.
+      let s0=margin,s1=len-margin
+      if(s1-s0<look.bay*.75||len<1.6){s0=0;s1=0}
+      const bays=s1>s0?Math.max(1,Math.round((s1-s0)/look.bay)):0
+      for(const [y0,y1,kind] of levels){
+        const r=1+Math.floor(own(a[0]+c[0]+y0*.37,a[1]+c[1])*900)
+        const plainLook=kind==='attic'?{...look,wall:b.atticColour,material:'plaster'}:kind==='ground'&&b.groundWall?{...look,wall:b.groundWall,material:look.material==='ribbon'?'plaster':look.material}:look
+        const plain=wallMaterial(plainLook,'plain',y1-y0)
+        if(s0>0)strip(plain,a,c,0,s0,y0,y1,0,s0/look.bay/4)
+        if(s1<len||!bays)strip(plain,a,c,bays?s1:0,len,y0,y1,0,(len-(bays?s1:0))/look.bay/4)
+        if(!bays)continue
+        const k=kind==='ground'?(shop?'shop':'window'):kind
+        strip(wallMaterial(plainLook,k,y1-y0),a,c,s0,s1,y0,y1,0,bays/4,r)
+        // An awning over each shop window.
+        if(kind==='ground'&&shop&&b.awning)for(let q=0;q<bays;q++){
+          const s=s0+(q+.5)*(s1-s0)/bays,x=a[0]+(c[0]-a[0])/len*s+nx*.7,z=a[1]+(c[1]-a[1])/len*s+nz*.7
+          box(g,b.awning,x-mx,y1-.35,z-mz,Math.min(look.bay*.85,(s1-s0)/bays-.3),.5,1.3).rotation.y=Math.atan2(nx,nz)
+        }
+      }
+      // Plinth (and the ground below a slope), cornice under the eaves.
+      strip(flat(b.plinthColour),a,c,0,len,-.8,Math.max(.12,b.plinth),0,0,0,.02,[nx,nz])
+      if(b.cornice)strip(flat(b.trim),a,c,-.1,len+.1,H-.32,H+.02,0,0,0,b.hip?.12:.06,[nx,nz])
+      if(!b.hip){
+        // A parapet round the flat roof.
+        strip(wallMaterial({...look,material:look.material==='glass'||look.material==='ribbon'?'panel':look.material},'plain',.55),a,c,0,len,H,H+.55,0,len/look.bay/4)
+        strip(flat(b.trim),a,c,0,len,H+.5,H+.62,0,0,0,.04,[nx,nz])
+      }
+    }
+    // The roof: slopes from an eave just outside the walls up to the flat top, or a flat roof inside the parapet.
+    const roof=take(flat(b.roofColour,'roof'))
+    const tri=(ring,y)=>{
+      const pts=ring.slice(0,-1).map(([x,z])=>new T.Vector2(x-mx,z-mz))
+      for(let [p,q,s] of T.ShapeUtils.triangulateShape(pts,[])){
+        if((pts[q].x-pts[p].x)*(pts[s].y-pts[p].y)-(pts[q].y-pts[p].y)*(pts[s].x-pts[p].x)>0)[q,s]=[s,q]
+        roof.tri(...[p,q,s].map(i=>[pts[i].x,y,pts[i].y]))
+      }
+    }
+    if(b.hip){
+      // The slopes stand on the roof's own ring (the plan, or the plan simplified), its eave 0.4 m out.
+      const ring=b.hip.ring,eave=inset(ring,-.4)||ring,top=H+b.hip.top,inner=b.hip.inner,own=b.hip.owner,ys=area(ring)>0?-1:1
+      for(let i=1;i<eave.length;i++){
+        const p=L(eave[i-1],H-.3),q=L(eave[i],H-.3),r=L(inner[own[i%(eave.length-1)]],top),s=L(inner[own[i-1]],top)
+        if(own[i%(eave.length-1)]===own[i-1])roof.tri(p,q,s);else roof.quad(p,q,r,s,[p[0]/4,p[2]/4],[q[0]/4,q[2]/4],[r[0]/4,r[2]/4],[s[0]/4,s[2]/4])
+      }
+      tri(inner,top)
+      if(ring!==b.line)tri(b.line,H-.05)
+      // Dormers along the longer walls, set into the slope a metre in.
+      if(b.dormers&&b.hip.d>1.4)for(let i=1;i<ring.length;i++){
+        const a=ring[i-1],c=ring[i],len=Math.hypot(c[0]-a[0],c[1]-a[1])
+        if(len<8)continue
+        const n=Math.floor((len-3)/b.dormers),tx=(c[0]-a[0])/len,tz=(c[1]-a[1])/len,nx=tz*ys,nz=-tx*ys,turn=Math.atan2(-nx,-nz)
+        for(let q=0;q<n;q++){
+          const s=(len-(n-1)*b.dormers)/2+q*b.dormers,x=a[0]+tx*s+nx*1.1,z=a[1]+tz*s+nz*1.1,y=H+1.1*b.hip.k
+          box(g,b.roofColour,x-mx,y+.5,z-mz,1.6,1.5,1.4).rotation.y=turn
+          box(g,b.frame,x-nx*.71-mx,y+.45,z-nz*.71-mz,1.05,1,.04).rotation.y=turn
+          box(g,0x2c3a47,x-nx*.73-mx,y+.45,z-nz*.73-mz,.85,.8,.04).rotation.y=turn
+        }
+      }
+      t.solids.push(solidOf(b.line,yb+top,{roofAt:(x,z)=>yb+H+roofRise(b,within(ring,x,z)?distance(ring,x,z):0)}))
+    }else{
+      tri(b.line,H+.08)
+      t.solids.push(solidOf(b.line,yb+H+.08))
+    }
+  }
+  // Doors: a frame, the leaf (or the dark opening of a gate), a step up to a raised plinth and a canopy.
+  for(const d of e.house.doors){
+    const b=e.house.blocks[d.block],turn=Math.atan2(d.nx,d.nz),at=(out,y,w,h,dd,c)=>box(g,c,d.x+d.nx*out-mx,y,d.z+d.nz*out-mz,w,h,dd).rotation.y=turn
+    at(.05,d.h/2+.05,d.w+.3,d.h+.12,.12,b.trim)
+    at(.1,d.h/2,d.w,d.h,.1,d.gate?'#26221f':d.colour)
+    if(!d.gate&&d.w>1.1)at(.16,d.h/2,.06,d.h-.1,.04,b.trim)
+    if(b.plinth>.35&&!d.gate)at(.45,.08,d.w+.8,.16,.9,b.plinthColour)
+    if(d.canopy)at(.65,d.h+.35,d.w+.9,.14,1.3,'#3b3e40')
+  }
+  // The house numbers stay on the walls the generic block had them on.
+  for(const row of t.addresses||[]){
+    if(row.length<5||!within(e.outline,row[0],row[1]))continue
+    const b=e.house.blocks.find(b=>within(b.line,row[0],row[1]))||e.house.blocks[0]
+    const plate=frontage(b.line,row,t.names||[],yb+Math.max(b.plinth,.2))
+    if(plate)t.plates.push(plate)
+  }
+  for(const [m,s] of sheets)if(!s.empty)g.add(s.mesh(m))
+}

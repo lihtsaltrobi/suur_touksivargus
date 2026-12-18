@@ -50,7 +50,7 @@ test('B1414: Kristiine keskus replaces the generic box on its lot, its neighbour
   // The tile carries the entry, and so do the tiles its car park and walls reach into; a far one does not.
   assert.ok(tile.landmarks['osm:way/26866303'])
   for(const [i,j] of [[-2,5],[-1,4],[-1,5]])assert.ok((await data('tile',i,j)).landmarks?.['osm:way/26866303'],i+','+j)
-  assert.equal(near(json,list,0,0),null)
+  assert.equal(near(json,list,3000,-3000),null)
   // The archived OSM block (19 m, apartment windows) gives way; Endla 43 next door stays.
   const mall=tile.blocks.filter(b=>replaces(list,b.line))
   assert.equal(mall.length,1);assert.equal(mall[0].h,19)

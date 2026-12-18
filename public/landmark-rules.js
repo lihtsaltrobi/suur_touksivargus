@@ -2,8 +2,10 @@
 // id (osm:way/…, osm:relation/… or ehr:…) and holds its outline and height from OSM and the LoD2 steps, the
 // raised parts, colours, the share of glass on chosen facades, entrances, sign bands, loading docks, rooftop
 // units and car parks. Things on a wall are given as a point near that wall and snap to it here. Pure: the
-// server, the tests and public/landmark.js share it.
+// server, the tests and public/landmark.js share it. B1458: an entry with a house plan is a street house
+// (townhouse-rules.js).
 import {within} from './roadway.js'
+import {house} from './townhouse-rules.js'
 
 const colour=/^#[0-9a-f]{6}$/i,num=v=>typeof v==='number'&&Number.isFinite(v)
 const fail=(id,what)=>{throw Error('landmarks.json '+id+': '+what)}
@@ -83,7 +85,8 @@ export function entry(id,e){
     units:Math.max(0,Math.min(60,e.roof?.units|0)),
     parking:(e.parking||[]).map((p,k)=>({line:ring(id,p.line,'parking '+k),aisles:(p.aisles||[]).filter(a=>a.length>1),roof:p.roof===true,share:num(p.share)?p.share:.55})),
     view:e.view?point(id,e.view,'view'):null,
-    church:e.church?church(id,e.church):null
+    church:e.church?church(id,e.church):null,
+    house:e.house?house(id,e,outline,{ring,point,snap,fail}):null // B1458
   }
 }
 // B1456: a church is drawn from its plan instead of panel walls: front is the west front's two corners (the
