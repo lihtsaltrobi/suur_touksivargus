@@ -4,8 +4,10 @@
 // within the quality tier's cap. A car comes back only where its route has it out of sight (car.entering) and goes away
 // only out of sight, so nobody pops up or vanishes in front of anyone. city.js calls jams() every frame before the
 // traffic moves; `jam` counts for the tests.
-import {density,gate,capFor,light,GO,close} from './jams-rules.js'
-import {shows} from './jams-art.js'
+import {density,gate,capFor,close} from './jams-rules.js'
+import {lights,signal,stateAt} from './signals.js'
+import {walkOf,cycleOf,onRoad} from './signals-rules.js'
+import {cityMinutes} from './clock.js'
 import {weekday} from './piro-rules.js'
 import {weekendDay} from './throng-rules.js'
 import {G,net,town,onFrame,testApi} from './game.js'
@@ -14,24 +16,22 @@ import {G,net,town,onFrame,testApi} from './game.js'
 // points standing at red or amber in the last frame; scale: the cap's share (1 while under it).
 export const jam={out:0,loaded:0,lights:0,stops:0,cap:0,scale:1}
 let next=0,force=false,pin=null
+// B1190: the city minutes at a shared time t (s): the shared clock's, or the pinned ones while the test pins them.
+export const minutesAt=t=>pin??cityMinutes(t*1000,net?.epoch)
 const ratios=[]
 // tiles: the Map of loaded tiles (its values are walked more than once).
-export function jams(tiles,time,px,pz,obstacles,watched){
-  let lights=0,stops=0
-  for(const t of tiles.values())for(const s of t.signals||[]){
-    lights++
-    for(const arm of s.arms){
-      const l=light(time,arm.phase,s.offset,s.split)
-      shows(arm,l) // the lamps on its pole (jams-art.js)
-      if(l==='green')continue
-      const go=GO[l]
-      for(const q of arm.points){q.stop=go;obstacles.push(q);stops++}
-    }
-  }
-  jam.lights=lights;jam.stops=stops
+export function jams(tiles,time,px,pz,obstacles,watched,boxes){
+  // B1190: the lights react (signals.js): each junction's cycle takes its split from the hour, flashes at night, has
+  // walk heads, runners, turning cars that wait and the siren's claim. The stop lines at amber and red go among the
+  // obstacles there.
+  const weekend=weekendDay(net?.now?weekday(net.now(),net.epoch):3),from=obstacles.length
+  lights(tiles,time,obstacles,boxes,minutesAt,weekend)
+  let stops=0
+  for(let i=from;i<obstacles.length;i++)if(obstacles[i].stop!==undefined)stops++
+  jam.lights=signal.lights;jam.stops=stops
   if(time<next&&time>next-2)return
   next=time+.5
-  const minutes=G.minutes??720,weekend=weekendDay(net?.now?weekday(net.now(),net.epoch):3)
+  const minutes=G.minutes??720
   ratios.length=0
   for(const t of tiles.values())for(const car of t.cars){
     if(car.need==null)continue
@@ -84,7 +84,7 @@ function nearestLight(x,z,name){
   let best=null,d=Infinity
   for(const t of town.tiles.values())for(const s of t.signals||[]){
     if(name&&!new RegExp(name).test(s.name||''))continue
-    const e=Math.hypot(s.x-x,s.z-z);if(e<d){d=e;const arm=s.arms.filter(a=>a.phase===0).sort((a,b)=>b.points.length-a.points.length)[0]||s.arms[0];best={x:s.x,z:s.z,name:s.name,arms:s.arms.length,d:e,pole:arm.pole,phase:arm.phase,offset:s.offset,split:s.split}}
+    const e=Math.hypot(s.x-x,s.z-z);if(e<d){d=e;const arm=s.arms.filter(a=>a.phase===0).sort((a,b)=>b.points.length-a.points.length)[0]||s.arms[0];best={x:s.x,z:s.z,name:s.name,lead:s.lead,cross:s.cross,arms:s.arms.length,d:e,pole:arm.pole,phase:arm.phase,offset:s.offset,split:s.split}}
   }
   return best
 }
@@ -100,4 +100,20 @@ function queues(x,z,r=120){
   }
   return out.sort((a,b)=>b.queued-a.queued)
 }
-testApi({jams:{jam,queues,lightNow:l=>light(net.now()/1000,l.phase,l.offset,l.split),pin(minutes,now=true){pin=minutes;if(minutes!=null)G.minutes=minutes;next=0;force=!!now},stats,nearestLight}})
+testApi({jams:{jam,queues,lightNow:l=>stateAt(l,net.now()/1000,l.phase,minutesAt,weekendDay(weekday(net.now(),net.epoch))).state,pin(minutes,now=true){pin=minutes;if(minutes!=null)G.minutes=minutes;next=0;force=!!now},stats,nearestLight}})
+// B1190: the nearest loaded junction with lights to a point, as the check sees it: its plan for the cycle (mode, split,
+// the minutes it was chosen at), each phase's light and walk, its walk heads shown, and the walkers within 40 m of it
+// waiting at a kerb or on its crossings; with the counts of signals.js.
+function junction(x,z){
+  let best=null,d=Infinity
+  for(const t of town.tiles.values())for(const s of t.signals||[]){const e=Math.hypot(s.x-x,s.z-z);if(e<d){d=e;best={s,t}}}
+  if(!best)return null
+  const {s,t}=best,time=net.now()/1000,weekend=weekendDay(weekday(net.now(),net.epoch))
+  const phases=[0,1].map(ph=>{const tm=stateAt(s,time,ph,minutesAt,weekend);return {state:tm.state,into:tm.into,left:tm.left,walk:walkOf(cycleOf(time,s.offset).u,ph,s.plan)}})
+  let waiting=0,crossing=0
+  for(const rec of t.walkers){const q=rec.actor.position;if(Math.hypot(q.x-s.x,q.z-s.z)>40||rec.on===false)continue;if(rec.kerb)waiting++;else if(onRoad(s,q.x,q.z))crossing++}
+  return {x:s.x,z:s.z,d,name:s.name,lead:s.lead,cross:s.cross,offset:s.offset,mode:s.plan.mode,split:s.plan.split,k:s.plan.k,minutes:s.plan.minutes,
+    phases,heads:(s.walks||[]).map(h=>h.shown),lamps:s.arms.map(a=>a.shown),walks:(s.walks||[]).length,waiting,crossing,
+    lines:s.arms.map(a=>({phase:a.phase,line:a.line}))}
+}
+testApi({signals:{signal,junction}})

@@ -248,6 +248,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               const ahead=(px-ax)*-Math.sin(r)+(pz-az)*-Math.cos(r)>0
               if(ahead&&Math.hypot(px-ax,pz-az)<1.4)held+=time-last
             }
+            if(walk&&rec.kerb&&!rec.talking&&last!==null)held+=time-last // B1190: at the kerb for the green walker (signals.js)
             if(!walk&&last!==null){
               dt=Math.max(0,time-last)
               const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)

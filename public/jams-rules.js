@@ -183,9 +183,29 @@ export function stopLines(nodes,own=()=>true){
       }
       // B1192: the pole with the light for this arm stands on the kerb at the stop line, its lamps towards the cars.
       const kerb=arm.width/2+.7
-      list.push({phase:arm.phase,points,pole:{x:sx-hz*kerb,z:sz+hx*kerb,a:Math.atan2(-hx,-hz)}})
+      // B1190: the stop line itself, for the player's red light check (signals-rules.js crossed): its middle, the
+      // heading in and the reach of its lanes to the right of the middle (lo..hi).
+      const sides=points.map(q=>(q.x-sx)*-hz+(q.z-sz)*hx),line={x:sx,z:sz,hx,hz,lo:Math.min(...sides)-1.8,hi:Math.max(...sides)+1.8}
+      list.push({phase:arm.phase,points,line,pole:{x:sx-hz*kerb,z:sz+hx*kerb,a:Math.atan2(-hx,-hz)}})
     }
-    if(list.length)out.push({x,z,name:lead.name,offset:offsetOf(lead.name),split:SPLIT[lead.cls]??SPLIT.arterial,arms:list})
+    if(!list.length)continue
+    // B1190: the carriageways out from the node (where a walker is on the road), the crossing road's class, and
+    // the walk heads: a pair on the kerbs of each arm's crossing, at its corner of the junction, facing across.
+    const crossArms=arms.filter(a=>a.phase===1),crossCls=leading(crossArms)?.cls??'street'
+    const roads=arms.map(a=>({dx:a.dx,dz:a.dz,width:a.width,phase:a.phase,len:Math.min(a.run,30)}))
+    const walks=[]
+    for(const arm of arms){
+      if(arm.run<LINK)continue
+      const cross=Math.max(7,...arms.filter(a=>a.phase!==arm.phase).map(a=>a.width)),d=Math.min(cross/2+1.2,arm.run*.4)
+      for(const side of [1,-1]){
+        const k=side*(arm.width/2+.9),hx=arm.dx*d-arm.dz*k,hz=arm.dz*d+arm.dx*k
+        // Facing the other kerb: across the arm, towards -side.
+        walks.push({phase:arm.phase,x:x+hx,z:z+hz,a:Math.atan2(arm.dz*side,-arm.dx*side)})
+      }
+    }
+    const box=Math.max(...arms.map(a=>a.width))/2+3
+    out.push({x,z,name:lead.name,offset:offsetOf(lead.name),split:SPLIT[lead.cls]??SPLIT.arterial,arms:list,
+      lead:lead.cls,cross:crossCls,axis:{dx:lead.dx,dz:lead.dz},roads,walks,box})
   }
   return out
 }

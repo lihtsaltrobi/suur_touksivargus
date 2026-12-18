@@ -1,0 +1,123 @@
+// B1190 (M123): the lights and junctions react (signals-rules.js). jams.js calls lights() every frame before the
+// traffic moves: each junction's plan for its cycle (the split by the hour's rush, flashing amber at night), the lamps
+// and the walk heads, the stop lines at amber and red (with the odd red light runner let through), the side road's
+// give way at night, the walkers who wait at the kerb, the cars turning left that wait for a gap and those turning
+// right that wait for walkers, and the road a car with its siren on claims. All of it from the shared clock and the
+// cars' and walkers' own routes, so every player sees the same lights; nothing is counted per page.
+import {GO,phaseOf} from './jams-rules.js'
+import {shows,showWalk} from './jams-art.js'
+import {cycleOf,plan,timing,walkOf,headPhase,kerb,KERB_MOST,runs,seedOf,turnOf,leftGo,arrival,oncoming,rightYield,
+  RIGHT_MOST,giveWay,runsRed,sirenClaims,sirenBoxes,flashOn,onRoad,RUN_WINDOW} from './signals-rules.js'
+
+// Counts for the tests and the check: junctions with lights, of them flashing, walkers waiting at a kerb and on a
+// crossing, red light runners let through, cars waiting to turn left and right, cars with a siren.
+export const signal={lights:0,flash:0,kerb:0,crossing:0,runners:0,left:0,right:0,sirens:0}
+const turning=new Map(),held=new Map(),ran=new Set()
+let before=null
+// The plan of a junction's cycle now, kept on it for the cycle.
+export function planOf(s,time,minutesAt,weekend){
+  const c=cycleOf(time,s.offset)
+  if(s.plan?.k!==c.k)s.plan=plan(time,s.offset,minutesAt,s.lead,s.cross,weekend)
+  return {pl:s.plan,u:c.u}
+}
+// What a phase of a junction shows now.
+export const stateAt=(s,time,phase,minutesAt,weekend)=>{const {pl,u}=planOf(s,time,minutesAt,weekend);return timing(u,phase,pl)}
+// Holds a car: it brakes firmly to a crawl (road-art.js honours car.slow, as for an accident).
+function hold(car,dt){
+  const v=Math.max(.01,(car.speed||0)-6*dt)
+  car.slow=car.slow?Math.min(car.slow,v):v
+  held.set(car,car.slow)
+}
+const live=car=>car.on!==false&&!car.stolen&&!car.crash&&!car.pursuit&&car.actor.parent&&car.actor.position.y>-50
+export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
+  const dt=before==null?0:Math.max(0,Math.min(.1,time-before));before=time
+  for(const [car,v] of held)if(car.slow===v)car.slow=0
+  held.clear()
+  for(const [car,st] of turning)if(!car.actor.parent||Math.hypot(car.actor.position.x-st.s.x,car.actor.position.z-st.s.z)>st.s.box+5)turning.delete(car)
+  let lights=0,flash=0,waiting=0,crossing=0,left=0,right=0,sirens=0
+  for(const t of tiles.values()){
+    const signals=t.signals
+    if(!signals?.length&&!t.cars.some(c=>c.pursuit))continue
+    const cars=[]
+    for(const car of t.cars){
+      if(car.pursuit&&car.actor.parent){
+        // A chase car with its siren: the road ahead of it is claimed, it runs red itself.
+        const q=car.actor.position,pieces=sirenClaims(q.x,q.y,q.z,car.actor.rotation.y)
+        obstacles.push(...pieces);boxes?.push(...sirenBoxes(pieces));sirens++
+      }else if(live(car)){const q=car.actor.position;cars.push({car,x:q.x,z:q.z,yaw:car.actor.rotation.y,speed:car.speed||0})}
+    }
+    for(const s of signals||[]){
+      lights++
+      const {pl,u}=planOf(s,time,minutesAt,weekend),night=pl.mode==='flash'
+      if(night)flash++
+      const near=cars.filter(c=>Math.abs(c.x-s.x)<60&&Math.abs(c.z-s.z)<60)
+      // The cars' lights and stop lines.
+      const yieldSide=night&&giveWay(s,near)
+      for(const arm of s.arms){
+        const tm=timing(u,arm.phase,pl)
+        shows(arm,night?(flashOn(time)?'flash':'dark'):tm.state)
+        if(night){
+          if(arm.phase===1&&yieldSide)for(const q of arm.points){q.stop=GO.red;obstacles.push(q)}
+          continue
+        }
+        if(tm.state==='green')continue
+        const go=GO[tm.state]
+        for(const q of arm.points)q.stop=go
+        // A runner (by its seed and the cycle) that reaches the line in the first moments of the red goes on: its
+        // lane's line lets it by, not the car behind it.
+        if(arm.line&&(tm.state==='amber'||tm.into<RUN_WINDOW)){
+          const {x,z,hx,hz,lo,hi}=arm.line
+          for(const c of near){
+            const dist=(x-c.x)*hx+(z-c.z)*hz,side=(c.x-x)*-hz+(c.z-z)*hx
+            if(dist<=0||dist>35||side<lo-1||side>hi+1||-Math.sin(c.yaw)*hx-Math.cos(c.yaw)*hz<.8)continue
+            if(!runs(runsRed(seedOf(c.car.id)),tm,dist,c.speed))continue
+            let best=null,bd=Infinity
+            for(const q of arm.points){const d=Math.abs((q.x-x)*-hz+(q.z-z)*hx-side);if(d<bd){bd=d;best=q}}
+            if(best){best.stop=Math.max(best.stop,dist+1.5);ran.add(c.car.id+'@'+pl.k)}
+          }
+        }
+        for(const q of arm.points)obstacles.push(q)
+      }
+      // The walk heads, and the walkers at the kerb and on the crossings.
+      for(const h of s.walks||[])showWalk(h,walkOf(u,headPhase(h.phase),pl))
+      const onIt=[]
+      for(const rec of t.walkers){
+        const q=rec.actor.position
+        if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15)continue
+        if(rec.on===false||rec.talking||!rec.route){rec.kerb=false;continue}
+        if(onRoad(s,q.x,q.z)){onIt.push(q);crossing++;rec.kerb=false;rec.kerbSince=null;continue}
+        const next=rec.route(time+.8)
+        const wait=kerb(s,q.x,q.z,next.x,next.z,u,pl)
+        if(wait){
+          rec.kerbSince??=time
+          rec.kerb=time-rec.kerbSince<KERB_MOST
+          if(rec.kerb)waiting++
+        }else{rec.kerb=false;rec.kerbSince=null}
+        rec.kerbAt=s
+      }
+      // Cars turning in the junction box: left for a gap in the oncoming traffic, right for the walkers.
+      for(const c of near){
+        if(Math.hypot(c.x-s.x,c.z-s.z)>s.box)continue
+        let st=turning.get(c.car)
+        if(!st||st.s!==s)turning.set(c.car,st={s,yaw0:c.yaw,since:time})
+        const turn=turnOf(st.yaw0,c.yaw)
+        if(turn==='straight')continue
+        const from=phaseOf({dx:Math.sin(st.yaw0),dz:Math.cos(st.yaw0)},s.axis),tm=timing(u,from,pl)
+        if(turn==='left'){
+          const gaps=[]
+          for(const o of near)if(o!==c&&oncoming(st.yaw0,o.yaw)&&Math.hypot(o.x-s.x,o.z-s.z)<50){
+            const g=arrival(o.x,o.z,o.yaw,o.speed,s.x,s.z);if(g<Infinity)gaps.push(g)
+          }
+          if(!leftGo(gaps,tm.state,time-st.since)){hold(c.car,dt);left++}
+        }else if(onIt.length&&time-st.since<RIGHT_MOST&&rightYield(c.x,c.z,c.yaw,onIt)){hold(c.car,dt);right++}
+      }
+    }
+  }
+  // Walkers that left a junction's reach stop waiting.
+  for(const t of tiles.values())for(const rec of t.walkers)if(rec.kerb&&rec.kerbAt){
+    const q=rec.actor.position,s=rec.kerbAt
+    if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15){rec.kerb=false;rec.kerbSince=null;rec.kerbAt=null}
+  }
+  if(ran.size>500)ran.clear()
+  Object.assign(signal,{lights,flash,kerb:waiting,crossing,runners:ran.size,left,right,sirens})
+}
