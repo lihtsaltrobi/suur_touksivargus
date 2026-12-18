@@ -152,4 +152,5 @@ import './finns.js' // B1513
 import './laulasmaa.js' // B1588
 import './menu.js' // B1574
 import './kapajev.js' // B1568
+import './piro.js' // B1580
 import './debug-gate.js' // debug tools, DEBUG=1 servers only

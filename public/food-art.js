@@ -3,6 +3,7 @@
 import {group,box,orb,cyl,spire} from './art.js'
 import {plate} from './dish.js'
 import {hold} from './market.js'
+import {bottles} from './piro-rules.js'
 
 const few=(n,f)=>Math.max(1,Math.ceil(n*f))
 // Bitten from the left: the rest stays at the right end, with crumbs at the bite.
@@ -39,6 +40,12 @@ export const looks={
     cyl(g,0xe9e3c8,0,0,0,.13,.3,.13);cyl(g,0xc9892a,0,-.15+.14*f,0,.125,.28*f,.125)
     cyl(g,0xf6d23c,0,.01,0,.137,.13,.137);orb(g,0xffe84a,0,.01,-.07,.07,.06,.02);cyl(g,0xe9e3c8,0,.19,0,.07,.08,.07)
     if(f>=1)cyl(g,0xf7f7f2,0,.24,0,.075,.04,.075)
+  },
+  // B1580: a student's bottle from Pirogovi plats (piro-rules.js bottles: glass and label colours by i).
+  beer(g,f,i=0){
+    const b=bottles[i]??bottles[0]
+    cyl(g,b.glass,0,0,0,.13,.3,.13);cyl(g,b.glass,0,.2,0,.06,.12,.06);cyl(g,b.label,0,-.01,0,.137,.12,.137)
+    if(f>=1)cyl(g,0xc9a227,0,.265,0,.07,.02,.07)
   },
   glass(g,f){cyl(g,0xdfeaf0,0,0,0,.13,.18,.13);cyl(g,0xb5601d,0,-.085+.08*f,0,.135,.16*f,.135);cyl(g,0x9aa4ad,0,-.06,0,.15,.05,.15);box(g,0x9aa4ad,.1,-.03,0,.05,.09,.02)},
   pasty:(g,f)=>bitten(g,f,.34,0xf3dca4,b=>{
