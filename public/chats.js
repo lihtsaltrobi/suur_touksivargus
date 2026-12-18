@@ -65,16 +65,17 @@ function hush(id,slot){
   bus.live.delete(id)
 }
 // B1517: the pair in front of the office speaks the Chatterbox talk (office-talk-rules.js) instead of babble.
-const office={bufs:null,ctx:null,next:0,line:0}
+const office={bufs:null,ctx:null,next:0,line:0,failed:false}
 function load(ctx){
   if(office.ctx===ctx)return
-  office.ctx=ctx;office.bufs=null
+  office.ctx=ctx;office.bufs=null;office.failed=false
   Promise.all(script.map((_,i)=>fetch(clip(i)).then(r=>r.ok?r.arrayBuffer():null).then(b=>b&&ctx.decodeAudioData(b)).catch(()=>null)))
-    .then(bufs=>{if(office.ctx===ctx&&bufs.every(Boolean))office.bufs=bufs})
+    .then(bufs=>{if(office.ctx!==ctx)return;if(bufs.every(Boolean))office.bufs=bufs;else office.failed=true})
 }
 function speak(q,slot,clock){
   load(clock.ctx)
-  if(!office.bufs)return false
+  // Silent while the clips load, so the babble never comes first; babble only if they cannot be had.
+  if(!office.bufs)return !office.failed
   if(office.next>clock.at+rest+gap)office.next=0
   if(clock.at<office.next)return true
   const i=office.line%script.length,buf=office.bufs[i],src=clock.ctx.createBufferSource(),at=clock.at+.05
