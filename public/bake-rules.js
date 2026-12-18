@@ -8,6 +8,9 @@ export const ingredients={
   // B864: grown in the Toompark garden (garden-rules.js), not sold at the stand.
   rabarber:{name:'rabarber',unit:'kimp',garden:true},maasikad:{name:'maasikad',unit:'karp',garden:true},
   sõstrad:{name:'sõstrad',unit:'karp',garden:true},viinamarjad:{name:'viinamarjad',unit:'kobar',garden:true},
+  // B1561: grown at Lapitalu in Kiili (farm-rules.js), not sold at the stand.
+  kartulid:{name:'kartulid',unit:'kilo',farm:true},porgandid:{name:'porgandid',unit:'kimp',farm:true},kapsas:{name:'kapsas',unit:'pea',farm:true},
+  tomatid:{name:'tomatid',unit:'karp',farm:true},kurgid:{name:'kurgid',unit:'tükk',farm:true},
 }
 // heal: health the bake gives back when eaten; ms: time in the oven.
 export const recipes={
@@ -17,6 +20,9 @@ export const recipes={
   piparkoogid:{name:'Piparkoogid',need:{jahu:2,suhkur:1,või:1,mesi:1,kaneel:1},heal:25,ms:5000},
   rabarberikook:{name:'Rabarberikook',need:{jahu:1,suhkur:2,munad:1,või:1,rabarber:2},heal:35,ms:4500},
   marjapirukas:{name:'Marjapirukas',need:{jahu:2,suhkur:1,või:1,sõstrad:1,maasikad:1,viinamarjad:1},heal:40,ms:5000},
+  // B1561: from the Lapitalu harvest.
+  köögiviljavorm:{name:'Köögiviljavorm',need:{kartulid:2,porgandid:1,kapsas:1,või:1},heal:35,ms:5000},
+  aedviljapirukas:{name:'Aedviljapirukas',need:{jahu:1,munad:1,tomatid:1,kurgid:1},heal:30,ms:4500},
 }
 export const most=99
 export const fresh=()=>({have:{},bakes:{},oven:null})

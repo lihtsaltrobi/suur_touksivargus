@@ -96,6 +96,7 @@ export function connect(player,event,onContact,notice){
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales
     if(m.sniper)net.onSniper?.(m.sniper) // B1511: the pay for a balloon popped from Pikk Hermann
+    if(m.farm)net.onFarm?.(m.farm) // B1561: Lapitalu's plot sets
     if(m.tv)net.onTv?.(m.tv) // B1514: whether the interview with the TV crew airs
     if(m.taara){net.taara=m.taara;net.onTaara?.(m.taara)} // B1590: street rep from Pudeli-Enn (enn.js, stats.js)
     if(m.desk)net.onDesk?.(m.desk) // B1566: the desk tickets and Koodiabi 3000 (desk.js)
