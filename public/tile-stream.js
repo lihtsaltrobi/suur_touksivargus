@@ -22,6 +22,7 @@ export function streamTile(t,i,j,oldTown,paint,preview){
       if(layer==='photo'){t.img=d;if(!t.dirty)paint(t);return}
       if(layer==='streets'&&!d.ways?.length&&!d.blocks?.length)return
       if(layer==='houses'&&!d.length){t.lod=true;return}
+      if(layer==='water'&&!d?.ponds?.length)return // B1491: a dry tile or a city's own water: no rebuild
       t.pending[layer]=d
       if(t.ready)t.dirty=true
     }catch(e){
@@ -36,7 +37,7 @@ export function streamTile(t,i,j,oldTown,paint,preview){
   queueMicrotask(()=>{request('tile');if(preview)request('terrain')})
   const details=setTimeout(()=>{
     if(!preview)request('terrain')
-    request('cover');request('photo');request('streets') // cover: B1401 land cover
+    request('cover');request('water');request('photo');request('streets') // cover: B1401 land cover, water: B1491
     if(oldTown)request('oldtown')
   },60)
   const houses=setTimeout(()=>request('houses'),350)

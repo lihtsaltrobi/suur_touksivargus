@@ -12,6 +12,7 @@ import {direct,traffic,bansAt,busRuns} from './oneway.mjs'
 import {cycle} from './cycle.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
+import {waterOf,validWater} from './water.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
 import {farStreets} from './far-streets.mjs'
@@ -256,9 +257,10 @@ export function tileOrigin(i,j){
   return e?(e[1]===rural?'rural.bin (OSM Geofabrik, kogu Eesti)':e[1]===belt?'belt.bin (OSM, 10–11 km vöönd)':'cities.bin (OSM Geofabrik)'):'country.json.gz (riigiteed, varuvariant)'
 }
 const cache=new Map()
-let elevation,cover
-export function useElevationCache(path){elevation=elevationCache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'})}
-export function closeCaches(){elevation?.close();cover?.close()} // B1374: on shutdown
+let elevation,cover,wet
+const wetCache=path=>elevationCache(path,{table:'water_v1',valid:validWater,what:'water'})
+export function useElevationCache(path){elevation=elevationCache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'});wet=wetCache(path)}
+export function closeCaches(){elevation?.close();cover?.close();wet?.close()} // B1374: on shutdown
 function once(key,fn){
   if(!cache.has(key)){
     if(cache.size>160)cache.delete(cache.keys().next().value)
@@ -417,6 +419,9 @@ export async function data(type,i,j){
   // B1401: forest, field, meadow… per 10 m cell (server/landcover.mjs), kept on disk like the elevation.
   if(type==='cover')return (cover??=elevationCache(':memory:',{table:'cover_v1',valid:validCover,what:'land cover'}))
     .get(key,()=>landcover(i,j,{E,N,get,inverse,project,overpass})).catch(()=>null)
+  // B1491: lakes and rivers past the bundled cities, whose tiles keep their own water from water.json.gz.
+  if(type==='water')return index[key]||water[key]?{ponds:[],src:'bundled'}:(wet??=wetCache(':memory:'))
+    .get(key,()=>waterOf(i,j,{E,N,get,inverse,project,overpass})).catch(()=>null)
   // Keep the combined /live response for clients running an older build.
   const [osm,grid]=await Promise.all([streets(Math.round(i/3),Math.round(j/3)),type==='live'?gridAt():null])
   return osm||grid?{ways:osm?.ways.filter(near),blocks:osm?.blocks.filter(near),grid}:null

@@ -302,10 +302,10 @@ export function city(root,plugins,warm=()=>()=>true){
   // are complete: those grow on `next`, which answers everything else from the tile itself.
   function* assemble(tile0){
     let t=tile0
-    const {tile,streets,houses,oldtown,terrain:grid,cover}=t.pending
+    const {tile,streets,houses,oldtown,terrain:grid,cover,water}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','ponds','places','areas','bans','gates'])t[field]=tile[field]||[]
+      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates'])t[field]=tile[field]||[]
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
@@ -322,6 +322,10 @@ export function city(root,plugins,warm=()=>()=>true){
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
     if(cover)t.cover=cover.grid
+    // B1491: the bundled ponds and the lakes and rivers fetched for a tile past the cities, whichever came first.
+    if(tile)t.sources.ponds=tile.ponds||[]
+    if(water)t.sources.water=water.ponds
+    if(tile||water)t.ponds=[...t.sources.ponds||[],...t.sources.water||[]]
     // Merge once per build, keeping the previous geometry and collisions together until now.
     if(oldtown)t.sources.old=oldtown.map(unpack)
     if(tile||streets||houses||oldtown)t.blocks=shelterLots(mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses),t.x,t.z)
