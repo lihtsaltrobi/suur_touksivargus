@@ -6,21 +6,22 @@ import {car,trainSets,floor as F} from './trainride-rules.js'
 import {audio} from './sound.js'
 import {business} from './train-inside-rules.js'
 
-// Seated passengers in car i: one figure per seat, legs bent, facing the way the seat does.
+// Seated passengers in car i: one figure per seat, legs bent, facing the way the seat does. A figure looks down its
+// own -z (person-art.js: the pupils sit at z -.168): turned half round for a seat that faces +z (karl.s #21064).
 export function seatPeople(g,mode,i,seed=0){
   const c=car(trainSets[mode],i),people=[]
   c.seats.forEach((s,k)=>{
     const n=seed+i*41+k*7,o=new T.Group()
     const body=figure(o,n%4,{model:n%2,hair:n%8,hairColor:n%10,skin:n%4,gear:n%5===0?1:0,fit:[n%8,(n>>3)%12,n%3,(n>>2)%12,n%3,2],bag:0,jewel:0})
-    o.position.set(s.x,F-.38,s.z);o.rotation.y=s.face>0?0:Math.PI
+    o.position.set(s.x,F-.38,s.z);o.rotation.y=s.face>0?Math.PI:0
     o.userData.body=body
     const j=body.userData.joints
-    if(j){for(const l of j.legs)l.rotation.x=-1.5;for(const sh of j.shins)sh.rotation.x=1.5;for(const a of j.arms)a.rotation.x=-.35}
+    if(j){for(const l of j.legs)l.rotation.x=1.5;for(const sh of j.shins)sh.rotation.x=-1.5;for(const a of j.arms)a.rotation.x=.35}
     o.userData.seat=s;g.add(o);people.push(o)
   })
   return people
 }
-// B1556: a laptop, open, its screen lit; in the frame of someone sitting with +z ahead.
+// B1556: a laptop, open, its screen lit; in the frame of someone sitting with +z ahead (turn it half round for a figure).
 const screenLit=new T.MeshBasicMaterial({color:0xcfe6ff}),flat=new T.PlaneGeometry()
 export function laptop(){
   const g=new T.Group()
@@ -38,17 +39,17 @@ export function businessPeople(g,mode,i,seed=0,skip=()=>false){
     if(skip(s))return
     const who=business(seed+i*41+k*7),o=new T.Group()
     const body=figure(o,who.look,who.profile)
-    o.position.set(s.x,F-.38,s.z);o.rotation.y=s.face>0?0:Math.PI
+    o.position.set(s.x,F-.38,s.z);o.rotation.y=s.face>0?Math.PI:0
     o.userData.body=body
     const j=body.userData.joints
     if(j){
-      for(const l of j.legs)l.rotation.x=-1.5;for(const sh of j.shins)sh.rotation.x=1.5
+      // Sat as at an office desk (desk-pose.js): thighs forward, shins down.
+      j.legs.forEach((l,n)=>{l.rotation.set(1.5,0,(n?1:-1)*.08);j.shins[n].rotation.x=-1.5})
       // Typing: both hands forward on the keys; on the phone the right hand is up at the ear.
-      for(const a of j.arms)a.rotation.x=-.9
-      for(const f of j.forearms||[])f.rotation.x=-.55
-      if(who.phone&&j.arms[1]){j.arms[1].rotation.set(-2.3,0,-.35);if(j.forearms?.[1]){j.forearms[1].rotation.x=-1.6;const ph=new T.Group();box(ph,0x15171a,0,-.3,.05,.07,.14,.012);j.forearms[1].add(ph)}}
+      j.arms.forEach((a,n)=>{a.rotation.set(.62,0,(n?1:-1)*.06);if(j.forearms?.[n])j.forearms[n].rotation.x=.75})
+      if(who.phone&&j.arms[1]){j.arms[1].rotation.set(.35,0,.5);if(j.forearms?.[1]){j.forearms[1].rotation.set(2.6,0,-.9);const ph=new T.Group();box(ph,0x15171a,0,-.3,-.03,.07,.14,.012);j.forearms[1].add(ph)}}
     }
-    const pc=laptop();pc.position.set(0,F+.76-(F-.38),0);o.add(pc)
+    const pc=laptop();pc.position.set(0,F+.76-(F-.38),0);pc.rotation.y=Math.PI;o.add(pc)
     o.userData.seat=s;g.add(o);people.push(o)
   })
   return people
@@ -61,8 +62,8 @@ export function leave(people,ms,done){
     people.forEach((o,n)=>{
       o.position.y=from[n].y+Math.min(1,k*4)*.38
       const j=o.userData.body?.userData.joints
-      if(j&&k>.1){for(const l of j.legs)l.rotation.x=Math.sin(k*40+n)*.4;for(const sh of j.shins)sh.rotation.x=.2}
-      if(k>.15){o.position.x=from[n].x*(1-(k-.15)*1.2);o.position.z=from[n].z+(o.userData.seat.face>0?-1:1)*(k-.15)*6;o.rotation.y=o.userData.seat.face>0?Math.PI:0}
+      if(j&&k>.1){for(const l of j.legs)l.rotation.x=Math.sin(k*40+n)*.4;for(const sh of j.shins)sh.rotation.x=-.2}
+      if(k>.15){o.position.x=from[n].x*(1-(k-.15)*1.2);o.position.z=from[n].z+(o.userData.seat.face>0?-1:1)*(k-.15)*6;o.rotation.y=o.userData.seat.face>0?0:Math.PI}
       o.visible=k<1
     })
     if(k<1)requestAnimationFrame(tick);else{for(const o of people)dispose(o);done?.()}

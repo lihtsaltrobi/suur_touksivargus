@@ -44,3 +44,12 @@ test('the car is built by class and the 1st class one filled with laptops', () =
   assert.ok(ride.includes('inside(v.kind,i,display,first)')&&ride.includes('businessPeople(g,v.kind,i,i*17,s=>mine(v,i,s,.35,true))')&&ride.includes('room.first===first'))
   assert.ok(crowd.includes('export function businessPeople(')&&crowd.includes('const pc=laptop()'))
 })
+
+test('seated people face the way their seat does, not into its back (karl.s #21064)', () => {
+  // A figure looks down its own -z (the pupils in person-art.js), so a seat facing +z turns it half round.
+  assert.ok(read('person-art.js').includes('1.733+y*.008,-.168)'),'pupils on -z')
+  const crowd=read('train-crowd.js')
+  assert.equal(crowd.split('o.rotation.y=s.face>0?Math.PI:0').length-1,2,'both crowds')
+  assert.ok(!crowd.includes('o.rotation.y=s.face>0?0:Math.PI'))
+  assert.ok(crowd.includes('pc.rotation.y=Math.PI'),'the laptop screen towards its owner')
+})
