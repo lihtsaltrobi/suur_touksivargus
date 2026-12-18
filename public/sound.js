@@ -61,7 +61,7 @@ export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 // doubling, fading smoothly to nothing where the kind of sound stops carrying.
 export const shotLevel=metres=>loudness('shot',metres)
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,button,next=0,pedalNow=null,fresh=0
@@ -210,7 +210,7 @@ export const boomLevel=metres=>loudness('boom',metres)
 export function boom(metres,at){
   const level=boomLevel(metres)
   if(!level)return
-  state.thuds++
+  state.thuds++;state.booms++
   if(!live())return
   try{
     const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator(),v=pick('boom')

@@ -2,12 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {styles,labels,nextStyle,known,freq,stepSeconds,stepAt,hits,drive,events,bpm,status,choose,cycle} from '../public/music.js'
 
-test('N cycles off, chill house, hard rock, classical and back to off',()=>{
-  assert.deepEqual(styles,['off','house','rock','classical'])
+test('N cycles off, chill house, hard rock, classical, by the situation and back to off',()=>{
+  assert.deepEqual(styles,['off','house','rock','classical','auto'])
   let s='off'
   const seen=[]
-  for(let i=0;i<4;i++){s=nextStyle(s);seen.push(labels[s])}
-  assert.deepEqual(seen,['Chill house','Hard rock','Klassika','Off'])
+  for(let i=0;i<5;i++){s=nextStyle(s);seen.push(labels[s])}
+  assert.deepEqual(seen,['Chill house','Hard rock','Klassika','Olukorra järgi','Off'])
   assert.equal(nextStyle('nonsense'),'off')
   assert.equal(known('rock'),'rock')
   assert.equal(known(null),'off')

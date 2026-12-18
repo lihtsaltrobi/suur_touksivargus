@@ -1,9 +1,11 @@
 // Background music generated with Web Audio: chill house, hard rock and a classical piece, all original patterns.
 // Pure rules (style cycling, note maths, pattern lookup) come first so they can be tested without a browser.
 import {audio} from './sound.js'
+import {styleFor,layersFor,heard,change} from './mood-rules.js'
 
-export const styles=['off','house','rock','classical']
-export const labels={off:'Off',house:'Chill house',rock:'Hard rock',classical:'Klassika'}
+// B1336: 'auto' plays one of the three by the situation (mood.js gives the tension, mood-rules.js the choice).
+export const styles=['off','house','rock','classical','auto']
+export const labels={off:'Off',house:'Chill house',rock:'Hard rock',classical:'Klassika',auto:'Olukorra järgi'}
 export const bpm={house:120,rock:140,classical:84}
 // Bus gains that bring the three styles to about the same loudness.
 const level={house:1,rock:.42,classical:2.2}
@@ -197,9 +199,9 @@ export function makeNoise(ctx){
   for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
   return b
 }
-function play(o,style,bar,step,t){
+function play(o,style,bar,step,t,layers=3){
   const s=stepSeconds(style)
-  for(const e of events(style,bar,step))try{voices[e.v](o,e,t,s)}catch{}
+  for(const e of events(style,bar,step))if(layers>=3||heard(e.v,layers))try{voices[e.v](o,e,t,s)}catch{}
 }
 // Render seconds of a style into any context (an OfflineAudioContext for listening tests).
 export function render(ctx,style,seconds,out=ctx.destination){
@@ -209,7 +211,7 @@ export function render(ctx,style,seconds,out=ctx.destination){
 
 // Live player: a 25 ms timer schedules every sixteenth that starts in the next 0.1 s of audio time.
 const browser=typeof window!=='undefined'
-const state={style:'off',bar:0,step:0,at:0,tick:0,skipped:0,volume:100}
+const state={style:'off',bar:0,step:0,at:0,tick:0,skipped:0,volume:100,feel:0,playing:'',layers:3,bars:0,turns:0}
 try{state.style=browser?known(localStorage.getItem('music')):'off'}catch{}
 // B893: the music volume (H panel), 0–100 %, for the N music and every stage and street singer.
 export const knownVolume=v=>Number.isFinite(+v)&&v!==null&&v!==''?Math.max(0,Math.min(100,Math.round(+v))):100
@@ -221,12 +223,17 @@ export function setVolume(v){
   if(gain&&owner)gain.gain.setTargetAtTime(.35*musicVolume(),owner.currentTime,.05)
 }
 let gain=null,current=null,timer=0,button=null,noiseBuffer=null,owner=null,hushed=false
-export const status=()=>({style:state.style,live:counts.live,started:counts.started,bar:state.bar,skipped:state.skipped})
-function retire(){
+export const status=()=>({style:state.style,live:counts.live,started:counts.started,bar:state.bar,skipped:state.skipped,
+  playing:current?.style||'',layers:state.style==='auto'?state.layers:3,feel:state.feel,turns:state.turns})
+// B1336: how tense the game is now, 0–1 (mood.js sets it once a frame).
+export function feel(t){if(Number.isFinite(t))state.feel=Math.max(0,Math.min(1,t))}
+// A bus fades out from when (by default now): quickly when the style is changed by hand, over a second or so
+// when the situation changes it at a bar line, so the long notes of the old style die away under the new one.
+function retire(when,tau=.08){
   if(!current)return
-  const o=current,t=o.ctx.currentTime
+  const o=current,t=Math.max(o.ctx.currentTime,when||0)
   current=null
-  o.bus.gain.setTargetAtTime(0,t,.08)
+  o.bus.gain.setTargetAtTime(0,t,tau)
   setTimeout(()=>{o.bus.disconnect();for(const n of o.extra||[])n.disconnect()},4000)
 }
 function tick(){
@@ -235,18 +242,32 @@ function tick(){
   const {ctx,master}=a
   if(owner!==ctx){owner=ctx;gain=ctx.createGain();gain.gain.value=.35*musicVolume();gain.connect(master);noiseBuffer=makeNoise(ctx);current=null}
   const now=ctx.currentTime
-  if(!current){current=makeBus(ctx,gain,state.style,noiseBuffer);current.style=state.style;state.bar=state.step=0;state.at=now+.06}
+  if(!current){
+    const style=state.style==='auto'?styleFor(state.feel):state.style
+    current=makeBus(ctx,gain,style,noiseBuffer);current.style=style;state.bar=state.step=state.bars=0;state.at=now+.06
+    state.layers=layersFor(state.feel,style)
+  }
   // Look 0.1 s ahead, further when a busy main thread delays the timer. After a suspend, skip the backlog.
   const wall=performance.now(),ahead=Math.min(.6,Math.max(.1,(wall-state.tick)/1000*2.5))
   state.tick=wall
   if(state.at<now-.3){state.at=now+.02;state.skipped++}
   else if(state.at<now)state.at=now
-  const s=stepSeconds(state.style)
   while(state.at<now+ahead){
-    play(current,state.style,state.bar,state.step,state.at)
-    state.at+=s
-    if(++state.step===16){state.step=0;state.bar++}
+    play(current,current.style,state.bar,state.step,state.at,state.style==='auto'?state.layers:3)
+    state.at+=stepSeconds(current.style)
+    if(++state.step===16){state.step=0;state.bar++;if(state.style==='auto')turn(ctx)}
   }
+}
+// B1336: at each bar line of 'auto', the layers follow the tension, and the style changes when it may.
+function turn(ctx){
+  state.bars++
+  const next=change(current.style,styleFor(state.feel),state.bars)
+  if(next!==current.style){
+    retire(state.at,.35)
+    current=makeBus(ctx,gain,next,noiseBuffer);current.style=next
+    state.bar=state.bars=0;state.turns++
+  }
+  state.layers=layersFor(state.feel,current.style)
 }
 function show(){
   if(!button)return
