@@ -1,0 +1,60 @@
+// B1553: Tallinna Reaalkool on Estonia pst. Three made-up alumni stand on the pavement in front of it in the
+// school cap (karl.s #20996: black, two gold bands, a gold star on top, a black patent peak) and take turns to
+// mention that they finished the Reaalkool, by the way. E talks to them. Local to each browser.
+import {T,group,box,cyl,sign,figure,dispose} from './art.js'
+import {nearest,along} from './canvass-rules.js'
+import {toast} from './hud.js'
+import {onFrame,onPrompt,testApi,ask,p,w,net,town,outside,floor} from './game.js'
+
+export const school={x:868.9,z:499.5} // Estonia pst 6 (projection.js)
+export const lines=['Ma lõpetasin muide reaalkooli, btw.','Reaal, lend 2009. Lihtsalt mainin.','Kas ma juba ütlesin, et ma olen reaali vilistlane?',
+  'Reaalikad ei kiitle. Me lihtsalt mainime. Btw.','See maja? Siin ma lõpetasin. Btw.','Reaalkool. Mitte et see oluline oleks. Aga reaalkool.',
+  'Mul on reaali müts kodus ka, btw.','Matemaatikaklass, muide. Reaalis.']
+export const replies=['„Ah et lõpetasid reaali?“ · „Jaa, kuidas sa teadsid?!“','„Mina lõpetasin Gustav Adolfi.“ · Kolm pead pöörduvad aeglaselt sinu poole.',
+  '„Btw, mina ka.“ · Kõik kolm kallistavad sind ja laulavad koolilaulu.']
+let crew=null,turn=-1,bubble=null,line=''
+// The school cap: a black crown, two gold bands, a gold star on top and a shiny peak.
+function cap(g){
+  const c=group(g,0,1.8,0);c.scale.setScalar(1.25)
+  cyl(c,0x14161a,0,.06,0,.13,.12,.13);for(const y of [.02,.05])cyl(c,0xd8b13a,0,y,0,.132,.012,.132)
+  box(c,0xd8b13a,0,.125,0,.07,.004,.07).rotation.y=Math.PI/4;box(c,0xd8b13a,0,.125,0,.07,.004,.07)
+  const peak=box(c,0x050505,0,-.01,.12,.2,.015,.1);peak.rotation.x=.25
+  return c
+}
+// The pavement of the nearest street to the school, three of them a metre apart facing one another.
+function build(){
+  let best=null
+  for(const way of town.current(school.x,school.z)?.ways||[]){
+    if(way.width<4||way.line.length<2)continue
+    const n=nearest(way.line,school.x,school.z)
+    if(n.d<60&&(!best||n.d<best.n.d))best={way,n}
+  }
+  if(!best)return null
+  const o=along(best.way.line,best.n.s),side=Math.sign((school.x-o.x)*Math.cos(o.a)-(school.z-o.z)*Math.sin(o.a))||1,k=best.way.width/2+2.2
+  const cx=o.x+Math.cos(o.a)*k*side,cz=o.z-Math.sin(o.a)*k*side,g=group(outside,cx,floor(cx,cz),cz)
+  g.name='Reaali vilistlased'
+  const people=[0,1,2].map(i=>{
+    const a=i*Math.PI*2/3,x=Math.sin(a)*.9,z=Math.cos(a)*.9,q=group(g,x,0,z)
+    figure(q,(i*3+1)%4,{model:i%2,hair:i*3%8,hairColor:i*4%10,skin:i%4,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
+    cap(q);q.rotation.y=Math.atan2(-x,-z);return q
+  })
+  sign(g,'Reaali vilistlased',0,2.5,0,2.2,.28,'#14161a','#d8b13a',true)
+  return {g,people,x:cx,z:cz}
+}
+onFrame(326,()=>{
+  if(p.room!=='city'||w.game||Math.hypot(p.x-school.x,p.z-school.z)>160){if(crew){dispose(crew.g);crew=null;bubble=null}return}
+  crew??=build()
+  if(!crew)return
+  const t=Math.floor(net.now()/4000)
+  if(t!==turn){
+    turn=t;line=lines[t%lines.length]
+    if(bubble)dispose(bubble)
+    const who=crew.people[t%3]
+    bubble=sign(who,line,0,2.35,0,Math.min(4.6,.15*line.length+.6),.34,'#ffffff','#172537',true)
+  }
+})
+onPrompt(226.9,()=>{
+  if(!crew||p.ride||Math.hypot(p.x-crew.x,p.z-crew.z)>3)return false
+  return ask('E','Räägi reaali vilistlastega',()=>{const r=replies[Math.floor(net.now()/1000)%replies.length];toast(r)})
+})
+testApi({reaalkool:{get crew(){return crew&&{x:crew.x,z:crew.z,people:crew.people.length}},get line(){return line},school}})
