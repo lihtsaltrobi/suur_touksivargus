@@ -198,7 +198,14 @@ export const filler=[
   ['Raha',pensions.kiik+' investeerib kiiktoolidesse','Tootlus käib edasi-tagasi, aga fond on rahul.'],
   ['Söök',shops.kunn+' lubab burgerit, mis ei kuku laiali','Tõotust kontrollitakse homme kell 12. Kaasa võtta salvrätik.'],
   ['Liiklus','Lumesahk ajas Lasnamäel tänavat taga, aga tänav pääses','Sahajuht lubab homme uuesti proovida.'],
-  ['Linn','Kalamaja kassid valisid endale linnapea','Linnapea magab ja võtab vastu ainult krõbuskitega.']
+  ['Linn','Kalamaja kassid valisid endale linnapea','Linnapea magab ja võtab vastu ainult krõbuskitega.'],
+  // B1196: the street events (street-events-rules.js kinds[].line), now and then in the paper too.
+  ['Linn','Tänavamuusik mängib „Mu isamaa armas“ lõõtsal, väike rahvas koguneb','Kübarasse kogunes kaks eurot, üks nööp ja trammipilet.'],
+  ['Söök','Jäätiseauto peatus, järjekord tekkis kohe','Müüja sõnul ostetakse jäätist ka lörtsiga. „Eriti lörtsiga.”'],
+  ['Linn','Kolimisauto seisab sõidurajal, kaks meest tassivad diivanit','Diivan ei mahtunud uksest sisse. Nüüd proovitakse aknast.'],
+  ['Linn','Koer Muri pääses rihma otsast, peremees jookseb järele','Muri oli kogu aeg kahe meetri kaugusel ja väga rahul.'],
+  ['Liiklus','Veetoru purunes, tänaval on lomp ja veevärgi mehed kaevavad','Kohalikud pardid kolisid juba sisse.'],
+  ['Kultuur','Võttegrupp filmib, silt ütleb „Vaikust! Võte käib“','Režissöör palus kajakatel vaiksemalt karjuda. Kajakad keeldusid.']
 ]
 
 // The next filler: a shuffled pass through the pool, so nothing repeats before all have come (deck: kept between calls).

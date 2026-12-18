@@ -66,6 +66,7 @@ import './office.js' // B910
 import './glider.js' // B1510
 import './idavirumaa.js'
 import './events.js' // B897
+import './street-events.js' // B1196: random street events on the shared clock
 import './estate.js' // B912
 import './build.js' // B926
 import './boats.js' // B889

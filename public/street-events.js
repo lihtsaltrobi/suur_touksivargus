@@ -1,0 +1,232 @@
+// B1196 (M130): random street events in the shared world (street-events-rules.js): a street musician with a small
+// crowd, an ice-cream van with a queue, movers and a sofa, a dog on the loose, a burst water pipe, a film crew. The
+// schedule comes from the shared clock and the tile's streets, so everybody near one sees the same thing; what a
+// player does there (a coin, an ice cream, a hand with the sofa, catching the dog, standing in as an extra, racing
+// through) and the cast's answer stay in this browser. At most three are drawn, the nearest; one is only started
+// while its people are still walking in from afar or out of the player's sight, and they walk and drive off at the end.
+// The frame step allocates nothing: the schedule is looked at once a second, the figures are built when one begins.
+import {group,box,cyl,orb,spire,sign,vehicle,pedestrian,figure,dispose} from './art.js'
+import {animal} from './animals.js'
+import {stand} from './bystanders.js'
+import {wardrobe} from './crowd.js'
+import {stepNpc} from './npc-motion.js'
+import * as R from './street-events-rules.js'
+import {toast} from './hud.js'
+import * as sound from './sound.js'
+import {give} from './snack.js'
+import {G,onFrame,onPrompt,testApi,ask,p,w,net,town,outside,stats,ui,floor,down} from './game.js'
+
+let root=null,skew=0,lastLook=-1e9,last=''
+const drawn=[],found=[],forced=[],done=new Set(),seen=new Set(),spotCache=new Map()
+const now=()=>net.now()+skew
+const pose={x:0,z:0,a:0,moving:false,shown:false,size:0,lift:0},st={stage:'',f:0}
+const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!p.chill
+
+// The street spots of cell i,j once its tile is built (the same data everywhere), kept per tile.
+function spotsOf(i,j){
+  const t=town?.tiles?.get(i+','+j)
+  if(!t?.built)return null
+  const had=spotCache.get(t)
+  if(had)return had
+  if(spotCache.size>40)spotCache.clear()
+  const s=R.spotsIn(i,j,t.ways);spotCache.set(t,s);return s
+}
+
+// ---- The look of each role.
+const vest=0xff7a1a,hat=0xffd21a
+function person(g,seed,role){
+  const look=wardrobe(seed)
+  if(role.role==='tööline')Object.assign(look,{gear:0,bag:0})
+  const o=stand(pedestrian(g,seed%4,look,true),true)
+  if(role.role==='tööline'){box(o,vest,0,1.22,0,.52,.5,.32);box(o,hat,0,1.83,0,.3,.12,.32)}
+  if(role.role==='muusik'){const a=group(o,0,1.1,-.28);box(a,0xb3222c,0,0,0,.5,.34,.2);box(a,0xf3eee2,.27,0,0,.05,.3,.19)} // the accordion
+  if(role.role==='režissöör'){box(o,0x1e1e22,0,1.82,-.04,.3,.08,.34);box(o,0x1e1e22,0,1.79,-.2,.3,.02,.14)} // a cap
+  if(role.role==='kolija')box(o,0x2a5fa8,0,1.22,0,.5,.5,.31)
+  if(role.small)o.scale.multiplyScalar(.68)
+  return o
+}
+function prop(g,role,ev){
+  const o=group(g)
+  if(role.role==='kast'){box(o,0x4a2c1c,0,.06,0,.95,.1,.38);box(o,0x9c1d2a,0,.11,0,.85,.02,.3);for(const x of [-.2,.1,.25])orb(o,0xf2c94c,x,.13,0,.05,.02,.05)}
+  else if(role.role==='diivan'){box(o,0x3d6b4f,0,0,0,2,.42,.85);box(o,0x3d6b4f,0,.35,.33,2,.4,.2);for(const x of [-.95,.95])box(o,0x335a43,x,.2,0,.16,.5,.85)}
+  else if(role.role==='kastid'){for(const [x,y,z] of [[0,.22,0],[.55,.22,.1],[.25,.62,.05]])box(o,0xc49a62,x,y,z,.5,.42,.45)}
+  else if(role.role==='lomp'){const s=cyl(o,0x4d6c8a,0,.02,0,6.4,.03,4.2);s.receiveShadow=true}
+  else if(role.role==='purse'){for(let k=0;k<5;k++)orb(o,0xcfe6f5,Math.sin(k*1.3)*.15,.3+k*.28,Math.cos(k*1.3)*.15,.18,.3,.18)}
+  else if(role.role==='koonused'){
+    for(const [u,v] of [[-3.6,-1.6],[3.6,-1.6],[-3.6,1.6],[3.6,1.6]]){spire(o,0xff5a1a,u,.36,v,.32,.72,.32);cyl(o,0xffffff,u,.42,v,.22,.08,.22)}
+    const b=group(o,0,0,-2.2);box(b,0xffffff,0,.8,0,2.2,.3,.06);for(const x of [-1,1])cyl(b,0x333333,x,.4,0,.05,.8,.05)
+    for(const turn of [0,Math.PI])sign(b,'REMONT',0,.8,turn?-.04:.04,2.1,.28,'#d42a1e','#ffffff').rotation.y=turn
+  }else if(role.role==='kaamera'){
+    for(let k=0;k<3;k++){const l=cyl(o,0x222226,Math.sin(k*2.1)*.25,.7,Math.cos(k*2.1)*.25,.03,1.45,.03);l.rotation.z=Math.sin(k*2.1)*.17;l.rotation.x=-Math.cos(k*2.1)*.17}
+    box(o,0x1b1b1f,0,1.5,0,.32,.3,.55);cyl(o,0x111111,0,1.52,-.36,.13,.2,.13).rotation.x=Math.PI/2
+  }else if(role.role==='silt'){
+    cyl(o,0x333333,0,.75,0,.05,1.5,.05)
+    for(const turn of [0,Math.PI])sign(o,'VAIKUST! VÕTE KÄIB',0,1.6,turn?-.03:.03,1.9,.42,'#b3121b','#ffffff').rotation.y=turn
+  }
+  return o
+}
+function build(ev){
+  const g=group(root);g.name='Tänavasündmus · '+R.kinds[ev.kind].name
+  const objs=R.casts[ev.kind].map((role,n)=>{
+    const seed=ev.seed+n*7
+    let o
+    if(role.kind==='van'){
+      o=group(g);vehicle(o,'Van',ev.kind==='jaatis'?0xf6b6d0:0xe9e9ee)
+      const label=ev.kind==='jaatis'?'JÄÄTIS':'KOLIMINE · 24/7'
+      for(const s of [-1,1])sign(o,label,s*1.02,1.7,0,2.6,.42,ev.kind==='jaatis'?'#ffffff':'#1c3d6e',ev.kind==='jaatis'?'#d6336c':'#ffffff').rotation.y=s*Math.PI/2
+    }else if(role.kind==='dog')o=animal(g,'dog',seed)
+    else if(role.kind==='prop')o=prop(g,role,ev)
+    else if(role.kind==='inside')o=figure(g,seed%4,wardrobe(seed))
+    else o=person(g,seed,role)
+    o.visible=false
+    return o
+  })
+  // Lines said over and over, built once and shown in turn; a reaction's bubble is made when it is said.
+  const main=objs[0]
+  const lines={
+    muusik:['♪ ♫ ♪',objs[0]],jaatis:['Jäätis! Värske jäätis!',objs[1]],koer:['Muri! Muri, tule siia!',objs[1]],
+    film:['Kaamera! Võtame!',objs[2]],kolimine:['Üks, kaks, tõsta!',objs[1]],toru:['Kus see kraan on?',objs[2]],
+  }[ev.kind]
+  const cue=sign(lines[1],lines[0],0,2.35,0,Math.min(3.6,.15*lines[0].length+.6),.32,'#ffffff','#172537',true);cue.visible=false
+  return {ev,g,objs,main,cue,bubble:null,quiet:0,upset:0,near:0,caught:-1,shouted:0}
+}
+function drop(k){const v=drawn[k];dispose(v.g);drawn.splice(k,1)}
+function say(v,o,text){
+  if(v.bubble)dispose(v.bubble)
+  v.bubble=sign(o,text,0,2.6,0,Math.min(4.2,.15*text.length+.7),.34,'#ffffff','#172537',true)
+  v.quiet=performance.now()+3500;last=text
+}
+
+// ---- Once a second: which events are near, which to start drawing and which to let go.
+function look(t){
+  R.eventsNear(p.x,p.z,t,spotsOf,{epoch:net.epoch??undefined,busy:net.events?.list,out:found})
+  for(const ev of forced)if(t<ev.end+R.tail*1000&&!found.some(e=>e.id===ev.id))found.push(ev)
+  for(let k=drawn.length-1;k>=0;k--){
+    const v=drawn[k]
+    if(R.mustGo(R.stageAt(v.ev,t,st).stage,Math.hypot(v.ev.x-p.x,v.ev.z-p.z)))drop(k)
+  }
+  for(const ev of R.nearest(found,p.x,p.z)){
+    if(drawn.length>=R.most||drawn.some(v=>v.ev.id===ev.id))continue
+    const s=R.stageAt(ev,t,st)
+    if(!R.mayShow(s.stage,s.f,Math.hypot(ev.x-p.x,ev.z-p.z)))continue
+    drawn.push(build(ev))
+    if(!seen.has(ev.id)&&s.stage==='arrive'&&Math.hypot(ev.x-p.x,ev.z-p.z)<150){seen.add(ev.id);toast('📍 '+R.kinds[ev.kind].line)}
+  }
+}
+
+// ---- Every frame: the poses, the lines, the local reactions.
+function step(v,t,secs,dt){
+  const ev=v.ev,cast=R.casts[ev.kind],stage=R.stageAt(ev,t,st).stage,on=stage==='on'
+  const metres=Math.hypot(ev.x-p.x,ev.z-p.z),r=R.kinds[ev.kind].radius
+  const shotAgo=G.lastShot>=0?G.elapsed-G.lastShot:-1
+  if(on&&R.disturbs(metres,Math.abs(p.speed||0),shotAgo,r)&&performance.now()>v.upset){
+    v.upset=performance.now()+5000;say(v,v.main,R.shouts[ev.kind])
+    if(ev.kind==='koer')sound.bark(false,metres)
+  }
+  const upset=performance.now()<v.upset
+  // The film crew: walking through a running take stops it.
+  if(on&&ev.kind==='film'&&R.rolling((t-ev.middle)/1000)&&performance.now()>v.shouted){
+    const a=v.objs[3].position,b=v.objs[4].position
+    if(Math.hypot((a.x+b.x)/2-p.x,(a.z+b.z)/2-p.z)<3.5){v.shouted=performance.now()+8000;say(v,v.objs[2],R.shouts.film)}
+  }
+  // Watching quietly for a while.
+  if(on&&metres<R.watchAt&&Math.abs(p.speed||0)<1){v.near+=dt;if(v.near>R.watchFor&&!done.has(ev.id+':watch')){done.add(ev.id+':watch');toast(R.watched[ev.kind])}}
+  else v.near=0
+  if(v.bubble&&performance.now()>v.quiet){dispose(v.bubble);v.bubble=null}
+  const s=(t-ev.middle)/1000
+  v.cue.visible=on&&!v.bubble&&!upset&&(ev.kind==='film'?R.rolling(s)&&s%20<2.5:ev.kind==='muusik'||s%7<2.6)
+  for(let n=0;n<cast.length;n++){
+    const role=cast[n],o=v.objs[n]
+    R.poseAt(ev,role,v.caught>=0&&on&&ev.kind==='koer'?v.caught:t,pose)
+    o.visible=pose.shown
+    if(!pose.shown)continue
+    let x=pose.x,z=pose.z
+    if(v.caught>=0&&on&&role.kind==='dog'){const q=v.objs[1].position;x=q.x+.9;z=q.z+.4}
+    const y=floor(x,z)+(role.with==='kolija'?.95:role.kind==='inside'?.55:0)
+    o.position.set(x,y,z)
+    o.rotation.y=(upset&&!role.kind&&!pose.moving?Math.atan2(p.x-x,p.z-z):pose.a)+Math.PI
+    if(role.kind==='prop'){
+      if(role.puddle)o.scale.set(pose.size||.001,1,pose.size||.001)
+      else if(role.spray)o.scale.set(1,.6+.4*Math.abs(Math.sin(secs*9)),1)
+      else o.scale.setScalar(Math.max(.001,pose.size))
+    }else if(role.kind==='dog'){o.userData.ground=y;if(pose.moving)o.userData.animate(secs*16+n)}
+    else if(!role.kind){
+      stepNpc(o,secs,n*.7+ev.seed%5)
+      if(pose.lift)for(const arm of o.userData.joints.arms)arm.rotation.x=1.32
+      if(role.role==='muusik'&&on&&!upset)o.userData.joints.arms[0].rotation.x=1.1+.25*Math.sin(secs*3)
+    }
+  }
+  if(on&&ev.kind==='koer'&&metres<40&&Math.floor(secs/4)!==Math.floor((secs-dt)/4)&&v.caught<0)sound.bark(false,metres)
+}
+let tick=0
+onFrame(327,()=>{
+  const ms=performance.now(),dt=tick?Math.min(.25,(ms-tick)/1000):0;tick=ms
+  if(!root){if(!outside)return;root=group(outside);root.name='Tänavasündmused'}
+  const city=p.room==='city'&&!w.game
+  root.visible=city
+  if(!city)return
+  const t=now()
+  if(ms-lastLook>1000){lastLook=ms;look(t)}
+  for(let k=0;k<drawn.length;k++)step(drawn[k],t,ms/1000,dt)
+})
+
+// ---- E: the act of the nearest running event, once each.
+const actors={muusik:6,jaatis:0,kolimine:1,koer:0,film:3}
+function doAct(v){
+  const ev=v.ev,a=R.acts[ev.kind],r=R.outcome(ev.kind,a?.key,{money:stats.money,done:done.has(ev.id)})
+  if(!r)return false
+  if(r.money<0&&stats.money< -r.money||r.text.startsWith('Sul pole')){toast(r.text);return true}
+  done.add(ev.id);stats.money+=r.money;if(r.food)give(r.food)
+  sound.ping();toast(r.text+(r.money>0?' · +€'+r.money:r.money<0?' · −€'+(-r.money):''))
+  say(v,ev.kind==='film'?v.objs[2]:ev.kind==='koer'?v.objs[1]:v.main,a.say)
+  if(ev.kind==='koer')v.caught=now()
+  return true
+}
+onPrompt(226.85,()=>{
+  if(!free())return false
+  const t=now()
+  for(let k=0;k<drawn.length;k++){
+    const v=drawn[k],ev=v.ev,a=R.acts[ev.kind]
+    if(!a||done.has(ev.id)||R.stageAt(ev,t,st).stage!=='on')continue
+    const o=v.objs[actors[ev.kind]]
+    if(!o?.visible)continue
+    const reach=R.reach+(ev.kind==='jaatis'?1.6:ev.kind==='kolimine'?1.2:0)
+    if(Math.hypot(o.position.x-p.x,o.position.z-p.z)>reach)continue
+    return ask('E',a.label,()=>doAct(v))
+  }
+  return false
+})
+
+// ---- For the browser check (?test): start one near the player now, move the clock, read the state.
+function nearSpot(kind,x,z){
+  let best=null
+  for(let i=R.cellOf(x)-1;i<=R.cellOf(x)+1;i++)for(let j=R.cellOf(z)-1;j<=R.cellOf(z)+1;j++)for(const q of spotsOf(i,j)||[]){
+    if(R.kinds[kind].where.includes(q.type)&&(!best||Math.hypot(q.x-x,q.z-z)<Math.hypot(best.x-x,best.z-z)))best=q
+  }
+  return best&&Math.hypot(best.x-x,best.z-z)<120?best:{x:Math.round(x),z:Math.round(z)+8,a:0,w:0,type:'square'}
+}
+const view=v=>{
+  const t=now(),s=R.stageAt(v.ev,t,{stage:'',f:0})
+  return {id:v.ev.id,kind:v.ev.kind,stage:s.stage,f:+s.f.toFixed(3),x:v.ev.x,z:v.ev.z,a:v.ev.a,side:v.ev.side,
+    metres:+Math.hypot(v.ev.x-p.x,v.ev.z-p.z).toFixed(1),
+    roles:R.casts[v.ev.kind].map((role,n)=>({role:role.role,shown:v.objs[n].visible,x:+v.objs[n].position.x.toFixed(2),z:+v.objs[n].position.z.toFixed(2)}))}
+}
+testApi({streetEvents:{
+  get drawn(){return drawn.map(view)},
+  get found(){return found.map(e=>({id:e.id,kind:e.kind,x:e.x,z:e.z,start:e.start,end:e.end}))},
+  kinds:R.kindIds,
+  // kind near x,z (the player's spot) starting at `at` (now): the same arguments give every page the same event.
+  force(kind,{at,x=p.x,z=p.z}={}){
+    if(!R.kinds[kind])return null
+    const start=Math.round(at??now()),q=nearSpot(kind,x,z),ev=R.make(kind,q,start,'test:'+kind+':'+start+':'+Math.round(q.x)+','+Math.round(q.z),.3)
+    if(!forced.some(e=>e.id===ev.id))forced.push(ev)
+    lastLook=-1e9
+    return {id:ev.id,kind,x:ev.x,z:ev.z,start:ev.start,middle:ev.middle,leave:ev.leave,end:ev.end}
+  },
+  // Moves this page's event clock by ms (from now), so the middle and the end come without waiting.
+  skew(ms){skew=ms;lastLook=-1e9;return now()},
+  clear(){forced.length=0;while(drawn.length)drop(0);skew=0;done.clear()},
+  act(id){const v=drawn.find(v=>v.ev.id===id);return v?doAct(v):false},
+  said:()=>last,
+  get objects(){return root?root.children.length:0},
+}})
