@@ -125,7 +125,7 @@ export function person(g,look=0,profile={}){
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
   const bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
   // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
-  const o=group(g),coat=kit?kit[1]:colors[look%colors.length],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??(look%4)]
+  const o=group(g),coat=kit?kit[1]:profile.coat??colors[look%colors.length],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??(look%4)]
   o.scale.setScalar(.9)
   const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],trim=0x282639
   if(woman)o.scale.set(.93,.95,.97)

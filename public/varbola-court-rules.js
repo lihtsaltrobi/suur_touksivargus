@@ -42,7 +42,7 @@ export const bin={u:-7.9,v:8.8}
 export const bench={u:-10.2,v:9.2,w:1.9,h:.46}
 // Who sits where on the bench (u along it), and how they look: young men, made up.
 export const lads=[
-  {id:'andrus',name:'Andrus',du:-.42,look:2,profile:{model:0,skin:0,hair:0,hairColor:1,gear:3,bag:3,jewel:0}},
+  {id:'andrus',name:'Andrus',du:-.42,look:2,profile:{model:0,skin:0,hair:0,hairColor:1,gear:3,bag:3,jewel:0,coat:0xff8fc8}},
   {id:'kaarel',name:'Kaarel',du:.42,look:1,profile:{model:0,skin:2,hair:0,hairColor:4,gear:0,bag:3,jewel:0}},
 ]
 export const seatOf=l=>world(bench.u+l.du,bench.v)
