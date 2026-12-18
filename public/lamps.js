@@ -7,6 +7,7 @@ import {setLight} from './car-shine.js'
 import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace} from './lamp-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
+import {decal} from './road-layers.js'
 
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
 const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
@@ -24,7 +25,7 @@ export function texture(width,height,value){
 export function layer(map,max,name,offset){
   // Added to what is behind it, so it lightens the road, snow and fog alike and never darkens.
   const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false,
-    ...offset&&{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}}),max)
+    ...offset&&{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:decal}}),max) // B1610: decals over every layer of the road (road-layers.js)
   mesh.setColorAt(0,paint.set(0));mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.name=name
   registerEffects(mesh)
   scene.add(mesh);return mesh

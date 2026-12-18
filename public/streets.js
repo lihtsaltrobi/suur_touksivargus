@@ -6,6 +6,7 @@ import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
 import {lanesOf,laneOffset} from './traffic.js'
 import {pointAt} from './road-joins.js'
+import {rank,lift as layer} from './road-layers.js'
 import {bridgeLift,liftAt,wet} from './water-rules.js'
 
 const step=300/16,coarse=step
@@ -235,14 +236,14 @@ export function arrowShape(letters){
 // B957: the centres and radii of up to two junction patches a piece of road lies in (radius 0: none).
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 export function pavement(t){
-  const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[],runs=[]
+  const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[],runs=[],ranks=[]
   const layers=new Map()
   function emit(tri,h,paint,ground,cover,touch,kind){
-    const base=points.length/3
+    const base=points.length/3,order=rank(h,cover===marking?'paint':cover===bare?'bare':'surface') // B1610
     for(const [u,v] of tri){
       points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
       // B1446: a cover may also say how far along its strip each corner lies, for stones and drains along it.
-      slush.push(typeof cover==='function'?cover(u,v):cover);runs.push(cover?.along?cover.along(u,v):0);kinds.push(kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
+      slush.push(typeof cover==='function'?cover(u,v):cover);ranks.push(order);runs.push(cover?.along?cover.along(u,v):0);kinds.push(kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
     }
     for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
   }
@@ -378,7 +379,7 @@ export function pavement(t){
     // B1538: clear white, as fresh paint is in a shopping centre's car park.
     bays(lines,[dx,dz]){
       const point=at=>(d,side)=>[at[0]+dx*d+dz*side,at[1]+dz*d-dx*side]
-      for(const at of lines)strip(point(at),0,4.7,0,.12,.06,0xf4f2ea,true,marking)
+      for(const at of lines)strip(point(at),0,4.7,0,.12,layer.paint,0xf4f2ea,true,marking) // B1610: paint's lift
     },
     // Any polygon on the bare terrain, such as an apron (B1395).
     field(ring,h,color){
@@ -495,7 +496,7 @@ export function pavement(t){
         const [u,v]=[1,2].map(n=>q[n].map((e,i)=>e-q[0][i])),cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
         if(cross[0]*out[0]+cross[1]*out[1]+cross[2]*out[2]<0)q.reverse()
         const base=points.length/3
-        for(const e of q){points.push(...e);paint.toArray(colors,colors.length);slush.push(bare);runs.push(0);kinds.push(0);meet.push(0,0,0,0);reach.push(0,0)}
+        for(const e of q){points.push(...e);paint.toArray(colors,colors.length);slush.push(bare);ranks.push(0);runs.push(0);kinds.push(0);meet.push(0,0,0,0);reach.push(0,0)}
         faces.push(base,base+1,base+2,base,base+2,base+3)
       }
       face([p(-1,1,-1),p(1,1,-1),p(1,1,1),p(-1,1,1)],[0,1,0])
@@ -539,6 +540,7 @@ export function pavement(t){
       geo.setAttribute('reach',new T.Float32BufferAttribute(reach,2))
       geo.setAttribute('paving',new T.Float32BufferAttribute(kinds,1))
       geo.setAttribute('along',new T.Float32BufferAttribute(runs,1))
+      geo.setAttribute('rank',new T.Float32BufferAttribute(ranks,1)) // B1610: road-layers.js
       geo.setIndex(faces);geo.computeVertexNormals()
       const m=new T.Mesh(geo,roadPaint)
       m.renderOrder=.5 // B1385: after the houses in front of it, before the ground under it

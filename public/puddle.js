@@ -2,6 +2,7 @@
 // it fills into a puddle that mirrors the sky, more so the flatter one looks across it, and shrinks as it dries.
 // One instanced, soft-edged blob for all of them. None in snow or in the minigames.
 import {T} from './art.js'
+import {lift,decal} from './road-layers.js'
 import {cell,reach,most,wetness,hollow,size,fits,mirror} from './puddle-rules.js'
 import {forecast} from './weather.js'
 import {citySeconds,daylightAt} from './clock.js'
@@ -26,7 +27,7 @@ function blob(n=28){
   g.setIndex(index);return g
 }
 const sky={value:new T.Color()},zenith={value:new T.Color()},deep={value:new T.Color()}
-const material=new T.MeshBasicMaterial({transparent:true,opacity:.88,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+const material=new T.MeshBasicMaterial({transparent:true,opacity:.88,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:decal})
 material.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{puddleSky:sky,puddleZenith:zenith,puddleDeep:deep})
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float edge;\nvarying float vEdge;\nvarying vec3 vPuddleView;')
@@ -80,7 +81,7 @@ onFrame(506,dt=>{
     }
     puddles.shown=list
     list.forEach((h,k)=>{
-      q.setFromAxisAngle(up,h.turn);at.set(h.x,h.y+.03,h.z);scale.set(h.rx*h.s,1,h.rz*h.s)
+      q.setFromAxisAngle(up,h.turn);at.set(h.x,h.y+lift.symbol+.01,h.z) // B1610: over the road and its paint (road-layers.js);scale.set(h.rx*h.s,1,h.rz*h.s)
       mesh.setMatrixAt(k,m.compose(at,q,scale))
     })
     mesh.count=list.length;mesh.instanceMatrix.needsUpdate=true

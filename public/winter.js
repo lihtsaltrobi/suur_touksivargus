@@ -3,6 +3,7 @@
 import {T,vehicle,shells} from './art.js'
 import {now} from './season.js'
 import {level,levels} from './dirt-rules.js'
+import {bias} from './road-layers.js'
 
 // 1 in winter: snow on grass and roofs, slush on the roads. Autumn turns the grass yellow-brown.
 export const cover={snow:{value:now.season==='winter'?1:0},autumn:{value:now.season==='autumn'?1:0}}
@@ -32,7 +33,8 @@ const patches={
   // Carriageways go grey-brown slush with darker wheel tracks and snow banks at the kerb,
   // markings fade under it, pavements stay lightly snowy. Pistes and rails keep their colour.
   road(s){
-    head(s,'attribute float slush;attribute vec4 meet;attribute vec2 reach;attribute float paving;attribute float along;varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;varying float vAlong;','vSlush=slush;vMeet=meet;vReach=reach;vPaving=paving;vAlong=along;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;',
+    // B1610: each layer pulled its rank's depth steps towards the camera (road-layers.js), so none fights another.
+    head(s,'attribute float slush;attribute vec4 meet;attribute vec2 reach;attribute float paving;attribute float along;attribute float rank;varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;varying float vAlong;','vSlush=slush;vMeet=meet;vReach=reach;vPaving=paving;vAlong=along;vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;gl_Position.z-=rank*'+bias.toExponential(6)+'*gl_Position.w;',
       `varying float vSlush;varying vec4 vMeet;varying vec2 vReach;varying vec3 vSnowAt;varying float vPaving;varying float vAlong;
       float inPatch(vec2 c,float r,float edge){return step(.1,r)*(1.-smoothstep(r,r*edge,distance(vSnowAt.xz,c)));}
       float hash(vec2 c){return fract(52.982*fract(dot(c,vec2(.06711,.00584))));}
