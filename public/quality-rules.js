@@ -6,6 +6,25 @@ export const most=1.6,least=.62
 export const ratio=(level,device=1)=>{const full=Math.min(most,device||1);return Math.max(Math.min(full,least),full*steps[level])}
 // A step further that draws no fewer pixels is no step.
 export const last=device=>{let n=0;while(n<steps.length-1&&ratio(n+1,device)<ratio(n,device)-.01)n++;return n}
+// B1582: the drawing buffer holds at most so many pixels, whatever the screen size and ratio. A 3600×1640 window
+// drew 5.9 MP (15 MP at ratio 1.6), 4× multisampled, until the integrated graphics ran out of memory and the browser
+// took the 3D away. Above the budget the canvas is stretched by CSS, as on a slow card. Each time the browser takes the
+// graphics away anyway the budget drops by a quarter of what was drawn then, never below 1280×720; it is remembered
+// for a week (quality.js).
+export const budget=2560*1440,floor=1280*720,keep=7*864e5
+// The ratio at which w×h page pixels fill area pixels.
+export const room=(w,h,area=budget)=>Math.sqrt(area/Math.max(1,w*h))
+// The screen's own ratio, as far as the budget allows. It goes to ratio() and fit() in place of the screen's.
+export const capped=(device,w,h,area=budget)=>Math.min(device||1,room(w,h,area))
+// The budget after a loss, with drawn the pixels in the buffer when it happened.
+export const shrink=(area,drawn)=>Math.round(Math.min(area,Math.max(floor,Math.min(area,drawn||area)*.75)))
+export const remember=(area,now)=>JSON.stringify({area,at:now})
+export function recall(text,now){
+  try{
+    const {area,at}=JSON.parse(text)
+    return area>=floor&&area<budget&&now-at>=0&&now-at<keep?area:budget
+  }catch{return budget}
+}
 export const slow=23,quick=17.6,frames=40
 export const fresh=(level=0)=>({level,times:[],calm:0,wait:8000,after:0})
 // B1357: a suspended tab supplies no evidence that a sharper picture

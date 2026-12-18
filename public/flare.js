@@ -5,7 +5,7 @@
 import {T} from './art.js'
 import {pieces,at,inView,strength,sky,ease} from './flare-rules.js'
 import {sunWay,daylightAt} from './clock.js'
-import {onFrame,onDrawn,testApi,G,p,camera,renderer} from './game.js'
+import {onFrame,onDrawn,onSetup,testApi,G,p,camera,renderer} from './game.js'
 
 const layer=typeof document!=='undefined'?document.getElementById('flare'):null
 const v={sun:null,seen:0,shown:0,reads:0,off:''}
@@ -28,6 +28,8 @@ onFrame(522,dt=>{
     el.style.transform=`translate(${((c.x+1)/2*W-d/2).toFixed(1)}px,${((1-c.y)/2*H-d/2).toFixed(1)}px)`
     el.style.opacity=(q.alpha*v.shown).toFixed(3)})
 })
+// B1582: as in exposure.js, a fence of the graphics taken away never signals.
+onSetup(()=>renderer.domElement.addEventListener('webglcontextrestored',()=>{gl=buffer=fence=null}))
 onDrawn(510,()=>{
   if(v.off||!v.sun||!inView(v.sun))return
   if(!gl){gl=renderer?.getContext?.();if(!gl||typeof WebGL2RenderingContext==='undefined'||!(gl instanceof WebGL2RenderingContext)){v.off='no WebGL2';return}buffer=gl.createBuffer()}

@@ -4,7 +4,7 @@
 // exposure is a CSS brightness filter on the game canvas, so the HUD is untouched, and none at all at 1; grading.js
 // puts it there together with the colour grade (B1305).
 import {luma,adapt,exposure,patches} from './exposure-rules.js'
-import {onFrame,onDrawn,testApi,renderer,canvas} from './game.js'
+import {onFrame,onDrawn,onSetup,testApi,renderer,canvas} from './game.js'
 
 const v={luma:NaN,eye:NaN,shown:1,reads:0,off:''}
 export const exposed=v
@@ -14,6 +14,8 @@ function start(){
   if(!gl||typeof WebGL2RenderingContext==='undefined'||!(gl instanceof WebGL2RenderingContext)){v.off='no WebGL2';return false}
   buffer=gl.createBuffer();return true
 }
+// B1582: the buffer and the fence belonged to the graphics the browser took away; the old fence never signals.
+onSetup(()=>canvas.addEventListener('webglcontextrestored',()=>{gl=buffer=fence=bytes=null}))
 onDrawn(500,()=>{
   if(v.off||!canvas||(!gl&&!start()))return
   const PACK=gl.PIXEL_PACK_BUFFER

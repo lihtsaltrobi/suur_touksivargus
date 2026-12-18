@@ -6,6 +6,6 @@ import {readFileSync} from 'node:fs'
 
 test('the renderer asks for a multisampled canvas', () => {
   const main=readFileSync(new URL('../public/main.js',import.meta.url),'utf8')
-  assert.match(main,/new T\.WebGLRenderer\(\{canvas,antialias:true\}\)/)
+  assert.match(main,/new T\.WebGLRenderer\(\{canvas,antialias:true[,}]/)
   assert.doesNotMatch(main,/antialias:false/)
 })

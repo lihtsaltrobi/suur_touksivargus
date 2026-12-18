@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {ratio,steps,last,fresh,judge,frames,fit,interrupt} from '../public/quality-rules.js'
+import * as rules from '../public/quality-rules.js'
 
 test('a suspended tab must earn the full calm interval again before raising resolution',()=>{
   for(const pause of [s=>interrupt(s),s=>judge(s,15000,17000)]){
@@ -47,4 +48,53 @@ test('hitches and a hidden tab change nothing, and the picture is never coarser 
   for(let i=0;i<200;i++)assert.equal(judge(s,900,now+=900),false)
   for(const device of [1,1.25,1.5,2,3])for(let n=0;n<steps.length;n++)assert.ok(ratio(n,device)>=.62&&ratio(n,device)<=1.6)
   assert.ok(last(1)>=2)
+})
+
+// B1582: the drawing buffer stays within the pixel budget whatever the screen, and shrinks after each loss.
+const drawn=(w,h,r)=>Math.floor(w*r)*Math.floor(h*r)
+test('the drawing buffer stays within 2560×1440 pixels on a very large screen',()=>{
+  const {budget,capped}=rules
+  for(const dpr of [1,1.25,1.5,2]){
+    const r=fit(fresh(),capped(dpr,3600,1640))
+    assert.ok(drawn(3600,1640,r)<=budget,dpr+': '+drawn(3600,1640,r))
+    assert.ok(drawn(3600,1640,r)>budget*.98,'and not much fewer')
+  }
+  // The reporter's window drew 5.9 MP at ratio 1 and 15.1 MP at ratio 1.6.
+  assert.equal(drawn(3600,1640,fit(fresh(),3)),5760*2624)
+  assert.equal(capped(1,3600,1640).toFixed(3),'0.790')
+})
+test('ordinary screens and phones keep their full sharpness',()=>{
+  const {capped}=rules
+  for(const [w,h,dpr,r] of [[1920,1080,1,1],[1920,1080,1.25,1.25],[1536,864,1.25,1.25],[2560,1440,1,1],[1280,720,2,1.6],[412,915,2.625,1.6],[390,844,3,1.6],[1024,1366,2,1.6]])
+    assert.equal(fit(fresh(),capped(dpr,w,h)),r,w+'x'+h+'@'+dpr)
+})
+test('a slow card still gets fewer pixels than the budget, never below the agreed floor of the ratio',()=>{
+  const {capped}=rules,device=capped(1,3600,1640)
+  assert.ok(last(device)>=2)
+  for(let n=1;n<=last(device);n++)assert.ok(ratio(n,device)<ratio(n-1,device))
+  assert.equal(ratio(last(device),device),.62)
+  // A budget below the floor ratio is kept as it is.
+  assert.equal(ratio(4,capped(1,3600,1640,rules.floor)).toFixed(3),'0.395')
+})
+test('each loss of the graphics drops the budget by a quarter of what was drawn, down to 1280×720',()=>{
+  const {budget,floor,shrink}=rules
+  let area=budget,d=drawn(3600,1640,fit(fresh(),rules.capped(1,3600,1640,area)))
+  area=shrink(area,d);assert.ok(Math.abs(area-budget*.75)<budget*.01,''+area)
+  area=shrink(area,drawn(3600,1640,fit(fresh(),rules.capped(1,3600,1640,area))));assert.ok(Math.abs(area-budget*.5625)<budget*.01,''+area)
+  for(let i=0;i<9;i++)area=shrink(area,area)
+  assert.equal(area,floor)
+  // A small window that crashed: a quarter fewer than it drew, not a quarter of an unused budget.
+  assert.equal(shrink(budget,1920*1080),Math.round(1920*1080*.75))
+  // A phone below the floor: the budget goes to the floor, never above what it was.
+  assert.equal(shrink(budget,412*915),floor)
+  assert.equal(shrink(floor,412*915),floor)
+  for(const d of [0,NaN,undefined])assert.ok(shrink(budget,d)<=budget&&shrink(budget,d)>=floor)
+})
+test('the lowered budget is remembered for a week, and anything odd means the full budget',()=>{
+  const {budget,floor,keep,remember,recall}=rules,now=1.8e12
+  assert.equal(recall(remember(2e6,now),now+1000),2e6)
+  assert.equal(recall(remember(2e6,now),now+keep+1),budget)
+  for(const text of [null,'','{','5','{"area":100,"at":0}',remember(budget*2,now),remember(floor-1,now),remember(2e6,now+5000),remember('x',now)])
+    assert.equal(recall(text,now),budget,String(text))
+  assert.equal(recall(remember(floor,now),now),floor)
 })

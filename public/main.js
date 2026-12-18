@@ -41,7 +41,7 @@ import {exit,eat} from './rooms.js'
 import {receiveContact} from './movement.js'
 import {dismount,travel} from './rides.js'
 import {damage} from './wounds.js'
-import {level,pixels} from './quality.js'
+import {level,pixels,lost} from './quality.js'
 import {show,counts,warm} from './unseen.js'
 
 const canvas=document.querySelector('#game')
@@ -53,15 +53,28 @@ function gpuNote(text){
   if(!n){n=document.createElement('div');n.id='gpuLost';n.setAttribute('role','alert');n.style.cssText='position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#142039e6;color:#fff;font:700 18px/1.4 DM,Arial,sans-serif;text-align:center';document.body.append(n)}
   n.textContent=text;n.hidden=!text
 }
+// B1582: a reload right after a loss made Chrome block 3D for the page after a few crashes. Now the game waits for
+// the graphics to come back and goes on with fewer pixels (quality.js lost()); only if they stay away 20 s is the game
+// loaded again, and at most once in two minutes, so a card that keeps failing does not end up in a crash loop.
 let gpuTimer=0
 canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault()
-  gpuNote('Brauser võttis mängult graafika ära (tõenäoliselt sai graafikamälu otsa). Laen mängu uuesti…')
-  clearTimeout(gpuTimer);gpuTimer=setTimeout(()=>location.reload(),5000)
+  lost(canvas.width*canvas.height);size()
+  gpuNote('Brauser võttis mängult graafika ära (tõenäoliselt sai graafikamälu otsa). Ootan, kuni see tagasi tuleb…')
+  clearTimeout(gpuTimer);gpuTimer=setTimeout(()=>{
+    let last=0;try{last=+sessionStorage.getItem('gpuReload')||0;sessionStorage.setItem('gpuReload',Date.now())}catch{}
+    if(Date.now()-last>120000)location.reload()
+    else gpuNote('Brauser ei anna graafikat tagasi. Sulge teised mänguga vahelehed või taaskäivita brauser ja proovi uuesti.')
+  },20000)
 })
-canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(gpuTimer);gpuNote('')})
+canvas.addEventListener('webglcontextrestored',()=>{
+  clearTimeout(gpuTimer);gpuNote('')
+  // After three.js has set its state up again (its own listener comes later).
+  setTimeout(()=>{size();toast('Graafika on tagasi, pilt on nüüd veidi pehmem.')})
+})
 let renderer
-try{renderer=new T.WebGLRenderer({canvas,antialias:true})}
+// B1582: a computer with two graphics cards uses the stronger one, which has its own memory.
+try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
 catch(e){gpuNote('Brauser ei luba praegu 3D-graafikat. Sulge teised mänguga vahelehed või taaskäivita brauser ja proovi uuesti.');throw e}
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.05,1100)
@@ -69,7 +82,7 @@ scene.background=new T.Color(0x86d6ff);scene.fog=new T.Fog(0xcce6eb,58,365)
 share({canvas,renderer,scene,camera})
 const sun=lights()
 function size(){
-  renderer.setPixelRatio(pixels()) // B1385: fewer on a slow graphics card
+  renderer.setPixelRatio(pixels()) // B1385: fewer on a slow graphics card, B1582: and within the pixel budget
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 window.onresize=size;size()
