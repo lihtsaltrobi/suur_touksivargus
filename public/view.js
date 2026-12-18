@@ -115,7 +115,9 @@ export function view(minutes,dt){
   if(rode.on&&!riding&&!p.ride){p.a=rode.yaw;G.vehicleLook=0;rode.e=1}
   rode.on=riding;rode.e=riding?0:settle(rode.e,dt)
   const at=feet.pose(p)
-  const yaw=at.a+(kind||riding?G.vehicleLook:0)
+  // B1128-B1130: the chase camera of the vehicle you drive (ride-camera.js).
+  const chase=p.ride&&!riding?G.rideCam:null
+  const yaw=at.a+(kind||riding?G.vehicleLook:0)+(chase?.yaw||0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   G.zoom+=((aiming()?1:0)-G.zoom)*(1-Math.exp(-dt*12))
   if(G.zoom<.001)G.zoom=0
@@ -125,6 +127,7 @@ export function view(minutes,dt){
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
   d*=pull(G.pitch) // B1471
+  if(chase)d+=chase.back
   let height=at.y+(G.passenger?3.6:enclosed(kind)?1.65+bulk(kind)*.14:1.63)
   if(riding){rode.yaw=wrap(yaw);rode.d=d;rode.h=height-at.y}
   else if(rode.e){d=blend(d,rode.d,rode.e);height=blend(height,at.y+rode.h,rode.e)}
@@ -147,6 +150,7 @@ export function view(minutes,dt){
   if(G.indoor&&G.indoor.lit>.5)y=Math.min(y,G.indoor.y0+G.indoor.h-.3) // under the room's ceiling
   camera.position.set(at.x+vx*d,y,at.z+vz*d)
   camera.rotation.set(-G.pitch,yaw,0,'YXZ')
+  if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=chase.roll}
   if(copter.flying){copter.view(camera);d=2}
   if(G.shake>.01){
     camera.position.x+=(Math.random()-.5)*G.shake;camera.position.y+=(Math.random()-.5)*G.shake*.6

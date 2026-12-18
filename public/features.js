@@ -155,6 +155,7 @@ import './kaarealune.js' // B1488
 import './voice.js' // B1517
 import './conductor.js' // B1560
 import './turbo-art.js' // B1273
+import './ride-camera.js' // B1128-B1130
 import './finns.js' // B1513
 import './enn.js' // B1590
 import './laulasmaa.js' // B1588

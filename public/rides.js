@@ -305,7 +305,7 @@ export function ride(dt,forward,steer,brake){
     }
   })
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
-  if(made)G.shake=Math.max(G.shake,rumble(made,p.speed))
+  G.rough=w.game?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
   if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
