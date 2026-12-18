@@ -95,6 +95,7 @@ export function connect(player,event,onContact,notice){
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.tv)net.onTv?.(m.tv) // B1514: whether the interview with the TV crew airs
+    if(m.taara){net.taara=m.taara;net.onTaara?.(m.taara)} // B1590: street rep from Pudeli-Enn (enn.js, stats.js)
     if(m.desk)net.onDesk?.(m.desk) // B1566: the desk tickets and Koodiabi 3000 (desk.js)
     if(m.builds){net.builds=m.builds;net.onBuilds?.(m.builds)} // B926
     if(m.election){net.election=m.election;net.onElection?.(m.election)} // B918

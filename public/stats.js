@@ -3,6 +3,7 @@
 // the score travels in the snapshot as p.rep, so others see the label.
 import {fresh,revive,saved,record,rank,counted,signed,fame} from './stats-rules.js'
 import {cover as rules} from './cover-rules.js'
+import {validView,title as streetTitle} from './enn-rules.js'
 import {toast} from './hud.js'
 import {G,onSetup,onKey,onUi,testApi,p,w,net,cover} from './game.js'
 import {releaseMouse} from './input.js'
@@ -30,7 +31,7 @@ export function note(kind,o){
   if(panelOpen())draw()
   return r
 }
-const labels={npc:'Jalakäijad pikali',police:'Politseinikud pikali',given:'Mängijad pikali',taken:'Sind lõid pikali',crashes:'Avariid',wrecks:'Lõhutud sõidukid',arrests:'Vahistamised',jobs:'Tehtud tööd',careful:'Viisakad sõidud'}
+const labels={npc:'Jalakäijad pikali',police:'Politseinikud pikali',given:'Mängijad pikali',taken:'Sind lõid pikali',crashes:'Avariid',wrecks:'Lõhutud sõidukid',arrests:'Vahistamised',jobs:'Tehtud tööd',careful:'Viisakad sõidud',taara:'Taara Pudeli-Ennule'}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const panel=()=>document.getElementById('panel')
 const panelOpen=()=>panel()?.open&&panel().querySelector('#tulemused')
@@ -46,11 +47,18 @@ function draw(){
   const log=book.log.map(e=>'<li class='+(e.d<0?'bad':'ok')+'>'+signed(e.d)+' · '+esc(e.why)+(e.n>1?' ×'+e.n:'')+'</li>').join('')||'<li>Muutusi veel pole</li>'
   panel().querySelector('section').innerHTML='<div id=tulemused><h2>Mängija · '+esc(p.name||'?')+'</h2>'+
     '<p class=rank><b style="color:'+color+'">'+label+'</b> <span>maine '+signed(book.score)+'</span></p>'+
-    (cover.on?'<p>'+esc(cover.status())+'</p>':'')+
+    (cover.on?'<p>'+esc(cover.status())+'</p>':'')+street()+
     '<h3>Mis mainet muutis</h3><ul class=log>'+log+'</ul>'+
     '<table><tr><th></th><th>Seanss</th><th>Kokku</th></tr>'+rows+'</table>'+
     (foes?'<h3>Vastased</h3><table class=foes><tr><th></th><th>Lõi sind</th><th>Lõid teda</th></tr>'+foes+'</table>':'')+
     '<p class=hint>Abi (takso, hääletaja, tööd, viisakas sõit) tõstab mainet, rünnakud, kuriteod ja avariid langetavad. Kui sama mängija lööb sind '+fame.repeat+' korda '+fame.window/60000+' minuti jooksul pikali, saad pikema kaitse ja tema kaotab lisaks mainet.</p></div>'
+}
+// B1590: the street rep the server keeps for this identity (server/rep.mjs), with its title.
+function street(){
+  const v=validView(net.taara)
+  if(!v)return ''
+  const t=streetTitle(v.rep)
+  return '<p class=street>Tänavarepp <b>'+v.rep+'</b>'+(t?' · <b style="color:#ffd27a">'+t+'</b>':'')+(v.given?' <span>· Pudeli-Ennule '+v.bottles+' pudelit, '+v.given+' korda</span>':'')+'</p>'
 }
 export function open(){
   load()
@@ -68,4 +76,4 @@ onSetup(()=>{
 onKey(15,e=>{if(e.code==='KeyI'){open();return true}})
 onUi(450,()=>load())
 // wake(): the ambulance leaves on the next frame, so a slow test browser need not wait 5 s of frames.
-testApi({stats:{get book(){return book},open,note,rank,wake(){if(G.rescue)G.rescue.since=-1e9}}})
+testApi({stats:{get book(){return book},open,note,rank,street,wake(){if(G.rescue)G.rescue.since=-1e9}}})

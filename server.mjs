@@ -71,6 +71,8 @@ import {investStore} from './server/invest.mjs'
 import {thiefRun} from './server/thief.mjs'
 import {daamRun} from './server/daam.mjs'
 import {tv} from './server/msg/tv.mjs'
+import {taara} from './server/msg/enn.mjs'
+import {repStore} from './server/rep.mjs'
 import {desk as deskField,deskTick} from './server/msg/desk.mjs'
 import {deskWork} from './server/desk.mjs'
 import {tvStudio} from './server/tv.mjs'
@@ -256,6 +258,7 @@ const paces=paceBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1385
 const bugs=bugBook(process.env.GRAFFITI_DB,revision.slice(0,7)) // B1455
 const money=moneyStore(process.env.GRAFFITI_DB,process.env,testClock) // B1496: cash and bank account per identity
 money.prune(Date.now());setInterval(()=>money.prune(Date.now()),3600000).unref()
+const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
 // B1569: the Börs, the share and the players' coins; a running pump's crypto bros buy every half minute.
 const bourse=investStore(process.env.GRAFFITI_DB,money)
 setInterval(()=>{if(bourse.tick(Date.now()).length)all({invest:{coins:bourse.coinList()}})},30000).unref()
@@ -270,7 +273,7 @@ function alarm(kind,o){const a=sirens.raise(kind,o,Date.now());if(!a)return;all(
 // B1566: the desk tickets at Industry62, judged and paid here; Koodiabi 3000 works on the server clock.
 const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now)})
 setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unref()
-const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work] // B1374: closed on shutdown
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -321,9 +324,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,ladies,studio,news,alarm,bourse,work}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...daam,...tv,...invest,...deskField}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','daam','tv','invest','desk','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,ladies,studio,reps,news,alarm,bourse,work}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...daam,...tv,...taara,...invest,...deskField}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','build','like','pop','rob','thief','daam','tv','taara','invest','desk','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

@@ -26,6 +26,8 @@ function bite(){
   sound.munch(food.drink)
   // The last bite still goes to the mouth with an empty hand.
   if(r.last)toast(food.name+(food.drink?' on joodud':' on söödud'))
+  // B1590: a bottle or a can left over goes to the empties (enn.js).
+  if(r.last&&food.look==='soda')w.events.dispatchEvent(new CustomEvent('empty',{detail:{name:food.name}}))
   p.food=stats.snack||undefined;net.update()
 }
 // Before F picks up a crate (60). A room that uses the keys itself keeps its F.

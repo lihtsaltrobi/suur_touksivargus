@@ -20,6 +20,7 @@ import {prefix} from '../public/photo-rules.js'
 import {tickets,desks,minRead} from '../public/desk-rules.js'
 import {spot} from '../public/venues.js'
 import {level} from '../public/office-rules.js'
+import {where} from '../public/enn-rules.js'
 
 let server,port,log=''
 const open=new Set()
@@ -358,6 +359,24 @@ test('HTTP: whole-data routes, tiles, stations, 405 and traversal paths',async()
     assert.ok(!String(r.body).includes('createServer'),path)
   }
   assert.equal((await get('/healthz')).status,200)
+})
+
+test('taara: the identity hears its street rep; Pudeli-Enn counts empties only next to him, never a forged rep',async()=>{
+  const c=await join()
+  assert.deepEqual(c.got.find(m=>m.taara).taara,{rep:0,given:0,bottles:0},'with the identity')
+  c.send({pos:pos(0,0)})
+  await ignored(c,[{taara:null},{taara:1},{taara:'give'},{taara:{}},{taara:{rep:500}}],m=>m.taara,'nothing to give')
+  let mark=c.got.length;c.send({taara:{give:3,rep:9999}})
+  assert.match((await c.wait(m=>m.taara,mark)).taara.error,/lähemale/,'far from him')
+  // By day he is somewhere in Jõgeva: next to him it counts once (the server's clock; at night he is home).
+  const q=where(Date.now()+300)
+  if(q){
+    await new Promise(r=>setTimeout(r,1100)) // the pace limit
+    c.send({pos:pos(q.x,q.z)});mark=c.got.length;c.send({taara:{give:2}})
+    const back=(await c.wait(m=>m.taara,mark)).taara
+    assert.deepEqual([back.rep,back.d,back.n],[10,10,2],JSON.stringify(back))
+  }
+  c.close()
 })
 
 test('no handler threw while the fields above were tested',()=>{
