@@ -12,7 +12,10 @@ export const things={
   stop:{name:'Peatuse post',holds:4,made:'metal'},
   shelter:{name:'Ootekoda',holds:24,made:'glass',glass:true,apart:true},
   bench:{name:'Pink',holds:5,made:'wood',apart:true},
-  bin:{name:'Prügikast',holds:3,made:'tin',litter:true}
+  bin:{name:'Prügikast',holds:3,made:'tin',litter:true},
+  // B1550: the advert boards (ads.js): a big one on two steel legs beside a main road, a pavement board.
+  adBig:{name:'Reklaamtahvel',holds:16,made:'metal'},
+  adSmall:{name:'Reklaamistend',holds:4,made:'tin'}
 }
 for(const [kind,q] of Object.entries(things))q.kg=masses[kind].kg
 // B1398: the vehicles in the same terms. Their weight is in mass-rules.js, size is width by length in metres. holds is

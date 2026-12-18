@@ -28,6 +28,10 @@ export const masses={
   bench:post(60,10,.3),
   fence:post(40,25,.5),
   bin:post(30,5,.3),
+  // B1550: a big advert board on two steel legs gives way at about town speed and dents the car a little, a pavement
+  // board on a light frame hardly at all.
+  adBig:post(250,120,.9),
+  adSmall:post(40,15,.5),
   tree:post(800,Infinity),
   wall:post(Infinity,Infinity),
   house:post(Infinity,Infinity)
