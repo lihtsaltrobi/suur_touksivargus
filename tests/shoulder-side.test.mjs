@@ -32,7 +32,7 @@ test('B1123 a wall on the chosen side sends the camera over the other shoulder w
 test('B1123 B1124 view.js picks the side, the keys and the panel know it', () => {
   const view=read('view.js')
   assert.ok(view.includes('side=G.shoulderUsed=pick(shoulderSide(),room(1),room(-1),G.shoulderUsed??shoulderSide())'))
-  assert.ok(view.includes('shoulder+=(full*side-shoulder)*(1-Math.exp(-dt*6))'))
+  assert.ok(view.includes('shoulder+=(full*side+(!kind&&full?G.lookAhead?.pan||0:0)-shoulder)*(1-Math.exp(-dt*6))'),'the chosen side, plus the B1118 sidestep lead')
   const mod=read('shoulder-side.js')
   assert.ok(mod.includes("e.code==='Period'")&&mod.includes('e.button===1'))
   assert.ok(read('controls-data.js').includes("{keys:['Period'],short:'õlg'"))

@@ -46,7 +46,7 @@ test('B1163 only a finger or a stick gets it, the mouse never; the shot and the 
   assert.ok(input.includes("export function look(dx,dy,source='mouse')")&&input.includes("if(source!=='mouse'){const k=lookAssist(dx,.005)"))
   assert.ok(input.includes("look(dx,dy,e.pointerType==='mouse'?'mouse':'touch')"))
   assert.ok(/locked\(\)&&!ui\.modal\)look\(e\.movementX,e\.movementY\)/.test(input),'pointer lock stays plain mouse')
-  assert.ok(pad.includes("look(dx,dy,'pad')"))
+  assert.ok(pad.includes("look(swing[0]*dt,swing[1]*dt,'pad')"),'the stick, eased by B1127')
   assert.ok(play.includes('const targets=targetsNow(g.range)')&&help.includes('targetsNow(range)'))
   assert.ok(help.includes('G.aimHeld||G.elapsed-G.lastShot<2'))
 })
