@@ -100,6 +100,8 @@ Once a minute every open game sends the server a few numbers about how smoothly 
 
 **A forgiving jump** (B1106, B1092; rules in `public/jump-rules.js`): a moment (0.12 s) after walking off an edge Space still jumps, though not a second time in the air after a jump; Space pressed up to 0.15 s before landing is remembered and jumps on landing.
 
+**Leaning into turns** (B1095; `public/body-lean.js`, rules in `public/body-lean-rules.js`): a player on foot, one's own figure and the others alike, leans into a turn, more running than walking, at most about 9 degrees, easing in and out; never in a vehicle, a seat, the water, a climb or a fall.
+
 **Progressive pedals** (B1137; rules in `public/pedal-rules.js`): driving with the keys, the throttle opens over about a third of a second and the brake a little faster, and letting go is quick; going from throttle to brake eases off the gas first. A gamepad's triggers are analog already and pass straight through.
 
 **Driving aids** (B1144, B1145; `public/driving-aids.js`, rules in `public/driving-aids-rules.js`): a row in the Controls panel (H) sets the ABS, traction control and stability control the car physics already had. Tavaline is the car as it always drove. Väljas lets a hard brake lock the front wheels, which then slide straight on, the driven wheels spin, and a slide goes on rotating. Tugev holds the brakes just inside the grip, keeps the wheels from spinning and catches slides harder. Kept in the browser.
