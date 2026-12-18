@@ -53,6 +53,8 @@ import {replaced as stadiumLot} from './stadium-rules.js'
 import {jogeva} from './jogeva.js'
 import {replaced as tartuJaamLot,clears as tartuJaamClears} from './tartu-jaam-rules.js'
 import {tartuJaam} from './tartu-jaam.js'
+import {replaced as ermLot} from './erm-rules.js'
+import {erm} from './erm.js'
 import {landmarks,marks} from './landmark.js'
 import {replaces} from './landmark-rules.js'
 import {onRoad} from './roadway.js'
@@ -84,6 +86,8 @@ export function dropped(tile,{line,h,holes},streets){
   h=castleHeight(line,h)
   // B1612: Tartu's station house, 4 m from its stop, is drawn by hand (tartu-jaam.js), not dropped for the platform.
   if(tartuJaamLot(line))return 'käsitsi tehtud mudel on peal'
+  // B1613: and Eesti Rahva Muuseum, which the archives miss (a multipolygon in OSM), on its own outline (erm.js).
+  if(ermLot(line))return 'käsitsi tehtud mudel on peal'
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return 'jaam on peal'
   // Hand-built models stand in for the generic blocks around Balti jaam.
@@ -408,6 +412,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     jogeva(t) // B1431
     tartuJaam(t) // B1612
+    erm(t) // B1613
     landmarks(t) // B1414
     serviceBuildings(t,solid)
     pistes(t,solid)

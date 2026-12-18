@@ -3,6 +3,7 @@ import {menuFor,meal,label,atCounter} from './eatery.js'
 import {looks} from './food-art.js'
 import {brandSign} from './brand-sign.js'
 import {museum} from './raeapteek-rules.js'
+import {serves as ermServes} from './erm-rules.js'
 import {typeOf} from './shop-room-rules.js'
 import {shopRoom} from './shop-room-art.js'
 
@@ -45,6 +46,7 @@ export function entrances(town,p,inside){
       const walls=tiles.flatMap(o=>o.solids)
       for(const place of t.places){
         if(place.id===museum)continue // B1473: Raeapteek's own door (shop-art.js) serves this house
+        if(ermServes(place))continue // B1613: Eesti Rahva Muuseum's own doors (erm.js) serve it and its theatre
         // B1442: the mall's door stands where its landmark's walk-in porch is (tools/pack-shops.mjs).
         const door=place.fixed?{x:place.door[0],z:place.door[1],a:place.door[2]}:frontageFor(place,walls,inside)
         if(!door){
