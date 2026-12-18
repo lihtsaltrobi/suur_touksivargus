@@ -57,9 +57,9 @@ function inRing(cu,cv,turn){
 export const spots=[
   onStep(1,0,-.8),onStep(1,0,.8),
   onRim(Math.PI*.15),onRim(Math.PI*.45),
-  inRing(8,-4,0),inRing(8,-4,Math.PI*.7),inRing(8,-4,Math.PI*1.35),
+  inRing(7,-7,0),inRing(7,-7,Math.PI*.7),inRing(7,-7,Math.PI*1.35),
   onStep(1,0,-2.4),onStep(1,0,2.4),onStep(2,0,-1.6),onStep(2,0,1.6),
-  inRing(9,4.5,.4),inRing(9,4.5,2.4),inRing(9,4.5,4.3),
+  inRing(8,7,.4),inRing(8,7,2.4),inRing(8,7,4.3),
   onStep(1,1.2,0,-1),onStep(1,1.2,0,1),
 ]
 export const most=spots.length

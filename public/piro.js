@@ -54,7 +54,8 @@ function talkOver(c,text,y){
   if(c.bubble)dispose(c.bubble)
   // Flat on the back (rotateX(π/2)) the figure's -z is up: the bubble just above the face.
   const flat=c.pose==='down'||c.local.down
-  c.bubble=sign(c.g,text,0,flat?0:y,flat?-1:0,Math.min(4.6,.13*text.length+.6),.32,c.s.woman?'#fff4f8':'#f4f8ff','#1d2233',true)
+  // The size of the street people's bubbles (valka.js, chats.js): at most 3.4 m wide, .38 high.
+  c.bubble=sign(c.g,text,0,flat?0:y,flat?-1:0,Math.min(3.4,.17*text.length+.6),.38,c.s.woman?'#fff4f8':'#f4f8ff','#1d2233',true)
   c.until=net.now()+4200
   if(text.length>8)said=text
 }
@@ -98,7 +99,7 @@ function knock(c,from){
   const near=crew.filter(o=>o!==c&&o.g.visible&&!o.local.down).sort((a,b)=>distance(a.g.position,c.g.position)-distance(b.g.position,c.g.position))[0]
   if(near)talkOver(near,lineFor(lines.hurt,c.i,near.s.voice),2.15)
 }
-const lift=st=>st.pose==='sit'?1.75:2.2
+const lift=st=>st.pose==='sit'?1.9:2.35
 onFrame(211,()=>{
   const d=distance(bust)
   if(p.room!=='city'||w.game||d>built){
@@ -156,7 +157,7 @@ onFrame(211,()=>{
     songSaid=sing.n
     const lead=crew[sing.lead]
     if(up.includes(lead))talkOver(lead,sing.line[1],lift(lead))
-    for(const c of up.filter(c=>c!==lead).slice(0,sing.singers-1)){hush(c);c.bubble=sign(c.g,'♪ ♫ ♪',0,lift(c),0,1.1,.32,'#fffbe8','#5a4a10',true);c.until=now+4200}
+    for(const c of up.filter(c=>c!==lead).slice(0,sing.singers-1)){hush(c);c.bubble=sign(c.g,'♪ ♫ ♪',0,lift(c),0,1.1,.38,'#fffbe8','#5a4a10',true);c.until=now+4200}
     return
   }
   const turn=speaker(t,count)
