@@ -31,10 +31,10 @@ const M=n=>n*dayMs/1440
 const at=(d,hh,mm=0)=>{const m=d*1440+360+((hh*60+mm-360)%1440+1440)%1440;return cityEpoch+M(m-720)}
 const run=(seconds,tow='')=>{const p={ride:'Tractor',x:0,y:0,z:0,a:0,speed:0};let most=0;for(let i=0;i<seconds*60;i++){controls(p,1,0,false,1/60,0,1,1);p.speed=capSpeed(p.speed,tow);most=Math.max(most,p.speed)}return most}
 
-test('B1563 the tractor is slow and heavy: top speed 25-30 km/h, less with an implement, an enclosed cab, its own make',()=>{
+test('B1563 the tractor is slow and heavy: top speed 20-24 km/h, under the traffic cruise of 25, less with an implement, an enclosed cab, its own make',()=>{
   const bare=run(40)
-  assert.ok(kmh(bare)>=25&&kmh(bare)<=30,'bare '+kmh(bare)+' km/h')
-  assert.ok(run(3)<bare*.8,'it takes a while to get there: '+run(3).toFixed(1))
+  assert.ok(kmh(bare)>=20&&kmh(bare)<=24,'bare '+kmh(bare)+' km/h')
+  assert.ok(run(2)<bare*.8,'it takes a while to get there: '+run(2).toFixed(1))
   assert.ok(kmh(run(40,'Kultivaator'))<=17&&kmh(run(40,'Haagis'))<=27)
   assert.ok(top('Kultivaator')<top('Haagis')&&top('Haagis')<top('')&&top('x')===tops[''])
   assert.equal(capSpeed(-20,''),-tops['']);assert.equal(capSpeed(undefined,''),0)
