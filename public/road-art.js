@@ -51,6 +51,7 @@ import {adBoards} from './ads.js'
 import {posters} from './posters.js'
 import {live as outside,keen} from './weather-npc-rules.js'
 import {HEAR} from './accident-rules.js'
+import {lightArt} from './jams-art.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
@@ -79,6 +80,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   // B1192: the lights of the tile's busy junctions, their stop lines on the ground (jams.js puts them up at red).
   t.signals=stopLines(streets,(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z)
   for(const s of t.signals)for(const arm of s.arms)for(const q of arm.points)q.y=terrain(t,q.x,q.z)+.08
+  lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z)) // and the poles with their lamps
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
   for(const line of t.trams){yield;surface.tram(line)}

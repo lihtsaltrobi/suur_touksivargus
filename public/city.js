@@ -569,7 +569,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
       const boxes=transit.boxes()
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
-      jams(tiles.values(),time,x,z,obstacles,watched) // B1192: the red lights' stop lines, and which cars are out now
+      jams(tiles,time,x,z,obstacles,watched) // B1192: the red lights' stop lines, and which cars are out now
       for(const t of tiles.values())for(const fn of t.traffic)fn(time,x,z,obstacles,horn,boxes,players)
       obstacles.length=0
     }}

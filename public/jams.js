@@ -5,6 +5,7 @@
 // only out of sight, so nobody pops up or vanishes in front of anyone. city.js calls jams() every frame before the
 // traffic moves; `jam` counts for the tests.
 import {density,gate,capFor,light,GO} from './jams-rules.js'
+import {shows} from './jams-art.js'
 import {weekday} from './piro-rules.js'
 import {weekendDay} from './throng-rules.js'
 import {G,net,town,onFrame,testApi} from './game.js'
@@ -14,12 +15,14 @@ import {G,net,town,onFrame,testApi} from './game.js'
 export const jam={out:0,loaded:0,lights:0,stops:0,cap:0,scale:1}
 let next=0,force=false,pin=null
 const ratios=[]
-export function jams(all,time,px,pz,obstacles,watched){
+// tiles: the Map of loaded tiles (its values are walked more than once).
+export function jams(tiles,time,px,pz,obstacles,watched){
   let lights=0,stops=0
-  for(const t of all)for(const s of t.signals||[]){
+  for(const t of tiles.values())for(const s of t.signals||[]){
     lights++
     for(const arm of s.arms){
       const l=light(time,arm.phase,s.offset,s.split)
+      shows(arm,l) // the lamps on its pole (jams-art.js)
       if(l==='green')continue
       const go=GO[l]
       for(const q of arm.points){q.stop=go;obstacles.push(q);stops++}
@@ -30,7 +33,7 @@ export function jams(all,time,px,pz,obstacles,watched){
   next=time+.5
   const minutes=G.minutes??720,weekend=weekendDay(net?.now?weekday(net.now(),net.epoch):3)
   ratios.length=0
-  for(const t of all)for(const car of t.cars){
+  for(const t of tiles.values())for(const car of t.cars){
     if(car.need==null)continue
     const d=density(minutes,car.cls,weekend)
     car.ratio=d>0?car.need/d:Infinity
@@ -38,7 +41,7 @@ export function jams(all,time,px,pz,obstacles,watched){
   }
   const most=capFor(G.quality),scale=gate(ratios,most)
   let out=0
-  for(const t of all)for(const car of t.cars){
+  for(const t of tiles.values())for(const car of t.cars){
     if(car.need==null){out++;continue}
     const want=car.ratio<scale
     if(car.on===undefined)car.on=want

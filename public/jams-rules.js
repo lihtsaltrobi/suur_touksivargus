@@ -131,7 +131,7 @@ export const stopBack=(cross,len)=>Math.min(cross/2+2.5,len*.4)
 export const LINK=20
 
 // The lights of the nodes of a street network (traffic.js network) for which own(x, z) holds: a list of
-// {x, z, name, offset, split, arms: [{phase, points}]}, points the stop line's lane middles ({x, z, y, stop}) on each arm a car
+// {x, z, name, offset, split, arms: [{phase, points, pole: {x, z, a}}]}, points the stop line's lane middles ({x, z, y, stop}) on each arm a car
 // can come in by. y is set by the caller (the ground there).
 export function stopLines(nodes,own=()=>true){
   const out=[],cars=list=>(list||[]).filter(e=>e.width>=5)
@@ -176,7 +176,9 @@ export function stopLines(nodes,own=()=>true){
         const side=laneOffset(leg,j)
         points.push({x:sx-hz*side,z:sz+hx*side,y:0,stop:GO.red})
       }
-      list.push({phase:arm.phase,points})
+      // B1192: the pole with the light for this arm stands on the kerb at the stop line, its lamps towards the cars.
+      const kerb=arm.width/2+.7
+      list.push({phase:arm.phase,points,pole:{x:sx-hz*kerb,z:sz+hx*kerb,a:Math.atan2(-hx,-hz)}})
     }
     if(list.length)out.push({x,z,name:lead.name,offset:offsetOf(lead.name),split:SPLIT[lead.cls]??SPLIT.arterial,arms:list})
   }
