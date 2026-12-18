@@ -79,6 +79,7 @@ import './things.js' // B1384
 import './blows.js' // B1398
 import './trains.js' // B1391
 import './ships.js' // B1394
+import './ferry.js' // B1512
 import './airport.js' // B1395
 import './plane.js' // B1395
 import './trucks.js' // B1396

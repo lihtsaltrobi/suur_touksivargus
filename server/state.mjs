@@ -3,6 +3,7 @@ import {validTyres} from '../public/tyres.js'
 import {weapons,drone,grenade as bomb} from '../public/weapons.js'
 import {validTable} from '../public/plugins/poker/rules.js'
 import {validCraft} from '../public/heli-rules.js'
+import {validDeck} from '../public/ferry-rules.js'
 import {validRep} from '../public/stats-rules.js'
 export {validRep}
 import {validWealth,ranking} from '../public/bank-rules.js'
@@ -80,7 +81,7 @@ export function validState(room,v){
     key==='heli'||key==='heli2'||key==='plane'?validCraft(o): // B933, B1395: the parked helicopters and plane and their pilots
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&typeof o.type==='string'&&Object.hasOwn(vehicles,o.type)&&
       (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.mupo===undefined||o.mupo===true)&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&
-      (o.charge===undefined||Number.isFinite(o.charge)&&o.charge>=0&&o.charge<=1)&&(o.parked===undefined||Number.isFinite(o.parked))&&Number.isFinite(o.a))) // B1028: scooter battery
+      (o.charge===undefined||Number.isFinite(o.charge)&&o.charge>=0&&o.charge<=1)&&(o.parked===undefined||Number.isFinite(o.parked))&&(o.deck===undefined||validDeck(o.deck))&&Number.isFinite(o.a))) // B1512: on a ferry's deck // B1028: scooter battery
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&
     (v.teams===undefined||v.teams&&Object.values(v.teams).every(t=>t===0||t===1))&&Number.isFinite(v.end)&&
     (v.round===undefined||Number.isSafeInteger(v.round))

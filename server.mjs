@@ -84,6 +84,7 @@ import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
 import {quays} from './public/math-rules.js'
+import {lines as ferryLines,landing as ferryLanding} from './public/ferry-rules.js'
 import {parseId} from './public/transit.js'
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
@@ -295,7 +296,8 @@ setInterval(()=>{
 // office's), the fast-travel landings and stepping off a timetabled vehicle near its line. A debug
 // server grants every jump, and so does a test server unless LEAP=1, for the browser check's warps.
 const landings=[...hospitals.map(wake),...stations.map(([x,z])=>({x,z})),{x:0,z:0},arrive,home,...busStops.map(alight),
-  ...quays.map(q=>{const d=Math.hypot(q.x-q.boat.x,q.z-q.boat.z)||1;return {x:q.x+(q.x-q.boat.x)/d*4,z:q.z+(q.z-q.boat.z)/d*4}})]
+  ...quays.map(q=>{const d=Math.hypot(q.x-q.boat.x,q.z-q.boat.z)||1;return {x:q.x+(q.x-q.boat.x)/d*4,z:q.z+(q.z-q.boat.z)/d*4}}),
+  ...ferryLines.flatMap(q=>[0,1].map(end=>ferryLanding(q,end)))] // B1512: K skips a ferry crossing to the quay
 const leaps=leapGuard({free:!!debug||testClock&&process.env.LEAP!=='1',landings,
   onLine:(bus,x,z)=>{const at=parseId(bus);return !!at&&nearLine(at.index,x,z,80)}})
 // B870: robberies. With both purses on the server (B1496) it moves the cash itself; otherwise the

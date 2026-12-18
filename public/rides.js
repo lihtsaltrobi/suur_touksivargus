@@ -39,6 +39,7 @@ import {charged,drain,power,label,LOW} from './battery-rules.js'
 import {body} from './car-bodies.js'
 import {riderHurt} from './crash-rules.js'
 import {isTrain} from './trainride-rules.js'
+import {deckOf,onBoard} from './ferry-rules.js'
 import {damage} from './wounds.js'
 import {standing} from './local-npcs.js'
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
@@ -65,6 +66,7 @@ export function objects(){
     const vehicles=new Map(tiles.flatMap(t=>t.rides).map(v=>[v.id,v]))
     for(const [key,v] of Object.entries(net.state))if(key.startsWith('ride:')&&v)vehicles.set(v.id,v)
     for(const v of vehicles.values()){
+      if(v.deck)Object.assign(v,onBoard(v.deck,net.now()/1000)) // B1512: parked on a ferry's deck
       if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id)continue
       const depth=v.sank?Math.max(0,(net.now()-v.sank)/700):0
       if(depth>3)continue
@@ -142,6 +144,9 @@ export function dismount(crash=false,water=false){
   const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.mupo&&{mupo:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}}
   const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
   if(water)v.sank=net.now()
+  // B1512: left on a ferry's deck, it keeps its place there (ferry-rules.js) and crosses with the ferry.
+  const deck=!water&&deckOf(p.x,p.z,p.a,net.now()/1000)
+  if(deck)v.deck=deck
   const leave=()=>{
     sinking=false;trip=null
     if(thanks)deed('careful')

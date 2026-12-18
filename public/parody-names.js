@@ -161,3 +161,7 @@ export const fuelChains={
   gaasikoll:{name:'Gaasikoll',look:['#00857c','#9bd34f','#ffffff']},
   '':{name:'TANKLA',look:['#17725c','#ffc21a','#ffffff']}
 }
+// B1512: the island ferries. The real lines are run by TS Laevad and Kihnu Veeteed; here a made-up company sails
+// them, and each ferry has a name that only winks at a real one (Piret, Tõll, Leiger, Tiiu, Ormsö, Kihnu Virve).
+export const ferries={company:'Praamipraam AS',short:'PRAAMIPRAAM',
+  ships:{VK:['PIRUKAS','TÕLLAKAS'],RH:['LEIVAKAS','TIIBUKE'],RS:['ORMSÖÖK'],MK:['KIHNU VIRVENDUS']}}
