@@ -11,8 +11,9 @@ import {weather} from './weather.js'
 import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunPower,citySeconds} from './clock.js'
+import {key,fill,sunColor,dayFog as hazyFog,shadow,exposureAt} from './light-rules.js'
 import * as sound from './sound.js'
-import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof} from './game.js'
+import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
 import {wrap,settle,blend,back} from './ride-look.js'
@@ -25,9 +26,9 @@ export const roofAt=(x,z)=>topAt(roofs,x,z)
 export function lights(){
   sky=new T.HemisphereLight(0xc6deff,0xd7bfde,1.75)
   sun=new T.DirectionalLight(0xfff0cc,2.1)
-  sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
-  Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:160})
-  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;sun.shadow.radius=1.65
+  sun.castShadow=true;sun.shadow.mapSize.set(shadow.size,shadow.size)
+  Object.assign(sun.shadow.camera,{left:-shadow.reach,right:shadow.reach,top:shadow.reach,bottom:-shadow.reach,near:1,far:160})
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;sun.shadow.radius=shadow.radius
   scene.add(sky,sun,sun.target)
   const domeGeo=new T.SphereGeometry(680,32,36)
   const tints=[],mist=new T.Color(0x7dc7ff),horizon=new T.Color(0xfff0d7),blue=new T.Color(0x0974e7)
@@ -36,7 +37,8 @@ export function lights(){
     horizon.clone().lerp(mist,T.MathUtils.smoothstep(y,-62,65)).lerp(blue,T.MathUtils.smoothstep(y,0,290)).toArray(tints,tints.length)
   }
   domeGeo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
-  dome=new T.Mesh(domeGeo,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false}))
+  // B1573: the sky is its own colour, not tone mapped with the lit world.
+  dome=new T.Mesh(domeGeo,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false,toneMapped:false}))
   // B1385: the sky is drawn last and at the very back, so only where nothing else stands.
   dome.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=gl_Position.w;')}
   dome.renderOrder=2;scene.add(dome)
@@ -68,7 +70,7 @@ let shoulder=.135
 // B943: the last passenger view, which the walking camera eases out of after the ride.
 const rode={on:false,yaw:0,d:0,h:0,e:0}
 export const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
-export const dayFog=new T.Color(0xe0ded8),twilightFog=new T.Color(0xd69591)
+export const dayFog=new T.Color(hazyFog),twilightFog=new T.Color(0xd69591)
 export const twilightSun=new T.Color(0xffad74)
 // The ring around the crosshair shows how far a shot may stray. It closes while aiming.
 export const cross=document.querySelector('#cross')
@@ -86,8 +88,12 @@ export function view(minutes,dt){
   const day=w.game?1:daylightAt(minutes)
   const twilight=4*day*(1-day)
   const light=.05+.95*day
-  sky.intensity=.46+light*1.18;sun.intensity=sunPower(day)
-  sun.color.set(0xffdfb1).lerp(twilightSun,twilight)
+  // B1573: in the city a stronger, golden-afternoon sun as the key and a weaker sky as the fill (light-rules.js);
+  // the rooms keep the light and exposure they were made for.
+  const room=!!w.game
+  renderer.toneMappingExposure=exposureAt(day,room)
+  sky.intensity=(.46+light*1.18)*(room?1:fill(day));sun.intensity=sunPower(day)*(room?1:key(day))
+  sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)
   dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
   const eye=copter.at||p
   dome.position.set(eye.x,eye.y,eye.z)

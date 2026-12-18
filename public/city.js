@@ -275,7 +275,8 @@ export function city(root,plugins,warm=()=>()=>true){
     let map=photos.get(signal)
     if(!map){
       map=new T.Texture(t.img)
-      map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
+      // B1573: anisotropic, so the grass of a slope seen at a low angle (Toompea from Toompuiestee) stays sharp.
+      map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.needsUpdate=true
       photos.set(signal,map)
       signal.addEventListener('abort',()=>{photos.delete(signal);map.dispose()},{once:true})
     }

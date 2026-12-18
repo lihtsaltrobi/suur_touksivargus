@@ -36,6 +36,7 @@ import {covers} from './cover.js'
 import './features.js'
 import {G,witness,cover,onFrame,onUi,afterUi,runFrame,runUi,runDrawn,runPrompt,testObject,runEvent,distance,floor,down,share,runSetup,copter,acts,talk} from './game.js'
 import {lights} from './view.js'
+import {tone,rolloff} from './light-rules.js'
 import {armed,gun,shoot,makeArms} from './weapons-play.js'
 import {exit,eat} from './rooms.js'
 import {receiveContact} from './movement.js'
@@ -77,6 +78,9 @@ let renderer
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
 catch(e){gpuNote('Brauser ei luba praegu 3D-graafikat. Sulge teised mänguga vahelehed või taaskäivita brauser ja proovi uuesti.');throw e}
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+// B1573: tone mapped, so the bright end rolls off instead of burning out (light-rules.js).
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',rolloff)
+renderer.toneMapping=T[tone.mapping];renderer.toneMappingExposure=tone.exposure
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.05,1100)
 scene.background=new T.Color(0x86d6ff);scene.fog=new T.Fog(0xcce6eb,58,365)
 share({canvas,renderer,scene,camera})

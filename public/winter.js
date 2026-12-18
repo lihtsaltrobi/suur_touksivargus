@@ -18,6 +18,12 @@ const patches={
   ground(s){
     head(s,'varying vec3 vSnowAt;','vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;')
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      // B1573: the photo's olive grass turns a fresh green in two tones, light and dark patches a few metres across;
+      // sand (too much blue), bare soil and roofs (too much red) and grey paving keep their colour.
+      float veg=smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2));
+      float tuft=slushNoise(vSnowAt.xz*.15)*.65+slushNoise(vSnowAt.xz*.7)*.35;
+      vec3 fresh=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.62,1.22,.42)*(.84+.36*tuft);
+      diffuseColor.rgb=mix(diffuseColor.rgb,fresh,veg*.6*(1.-uAutumn));
       float green=diffuseColor.g-max(diffuseColor.r,diffuseColor.b);
       diffuseColor.rgb+=uAutumn*max(green,0.)*vec3(1.6,.25,-.2);
       float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
@@ -180,9 +186,10 @@ function head(s,vertexHead,vertexBody,fragmentHead=vertexHead.replace(/attribute
   s.vertexShader=vertexHead+'\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+vertexBody)
   s.fragmentShader='uniform float uSnow;uniform float uAutumn;\n'+noise+fragmentHead+'\n'+s.fragmentShader
 }
-// Pavers and asphalt are visible year round. Other surfaces only need seasonal shaders.
+// Pavers and asphalt are visible year round, and so is the grass of the ground (B1573). Other surfaces only need
+// seasonal shaders.
 export function snowy(material,kind){
-  if(!active()&&kind!=='road')return material
+  if(!active()&&kind!=='road'&&kind!=='ground')return material
   material.onBeforeCompile=patches[kind];material.customProgramCacheKey=()=>'b891'+kind
   return material
 }
