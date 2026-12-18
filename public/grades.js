@@ -157,6 +157,21 @@ export function abutment(grades,way,x,z){
   }
   return null
 }
+// B1545: the deck a line (a tram track) runs along at a point: inside the deck's corridor, between its ends and
+// heading along it. Unlike carrier() the rest of the line need not lie on the deck, so a track that runs on past
+// where a viaduct's ramp begins rides the ramp; a track crossing under the deck does not.
+export function deckAlong(grades,line,x,z){
+  const b=heading(line,x,z)
+  if(!b)return null
+  for(const g of grades){
+    if(g.kind!=='deck')continue
+    const p=nearest(g.line,x,z)
+    if(!p||p.d>g.half||p.s<.01||p.s>g.length-.01)continue
+    const a=heading(g.line,x,z)
+    if(Math.abs(a.u*b.u+a.v*b.v)>.7)return g
+  }
+  return null
+}
 // The deck line a way rides on: every point of the way within its corridor and every piece of it
 // along the line, so a road crossing under it or running beside it at the ground stays down.
 const rides=new WeakMap()

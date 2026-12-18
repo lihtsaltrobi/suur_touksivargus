@@ -6,7 +6,7 @@ import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
 import {nearby,stops,platform} from './rail.js'
-import {terrain,footing,datum,railHeight} from './streets.js'
+import {terrain,footing,datum,railHeight,tramHeight} from './streets.js'
 import {prepare,underDeck} from './grades.js'
 import {railBridges} from './rail-bridge.js'
 import {roadDecks} from './road-deck.js'
@@ -480,7 +480,9 @@ export function city(root,plugins,warm=()=>()=>true){
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
   // B1438: trains on the rail top, a bridge's too.
   const railAt=(x,z)=>{const t=current(x,z);return t?.grid?railHeight(t,x,z)??terrain(t,x,z):heightAt(x,z)}
-  const transit=fleet(root,heightAt,wires,railAt)
+  // B1545: trams on the deck their track rides, so none drives under a viaduct it should cross.
+  const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
+  const transit=fleet(root,heightAt,wires,railAt,tramAt)
   const movers=[]
   return {root,tiles,current,transit,movers,rush(on){rushing=!!on},water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){

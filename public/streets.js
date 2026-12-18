@@ -1,7 +1,7 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {junctions,around} from './junctions.js'
-import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks} from './grades.js'
+import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deckAlong} from './grades.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
 import {lanesOf,laneOffset} from './traffic.js'
@@ -91,6 +91,25 @@ export function footing(tile,x,z,y){
   if(tile.grades?.length)for(const h of walks(tile.grades,x,z))take(h) // B1467
   for(const w of bridges(tile.ways))take(own(w,tile,x,z))
   return best
+}
+// B1545: the measured deck a tram track rides at a point (grades.js deckAlong), or null: the B1420 deck of the
+// whole track, else of the piece there, so the rails climb a viaduct's ramps though the track runs on past them.
+const tracks=new WeakMap(),track=line=>{let w=tracks.get(line);if(!w)tracks.set(line,w={line,points:line.map(([x,z])=>[x,z,0,0])});return w}
+function tramDeck(tile,line,x,z){
+  const g=carrier(tile.grades,track(line))??deckAlong(tile.grades,line,x,z)
+  return g?deckLevel(g,x,z,model(tile,x,z),Infinity):null
+}
+// B1545: where a tram stands: on the deck its nearest track (within 4 m) rides, wherever it came from, so it
+// climbs onto a viaduct even when it was placed or its tile built on the ramp; elsewhere footing() at y, so one
+// passing under a deck stays down.
+export function tramHeight(tile,x,z,y){
+  if(tile.grid&&tile.grades?.some(g=>g.kind==='deck')){
+    let near=null,best=4
+    for(const line of tile.trams||[]){const d=nearest(track(line).points,x,z)?.d;if(d<best){best=d;near=line}}
+    const h=near&&tramDeck(tile,near,x,z)
+    if(h!=null)return h
+  }
+  return footing(tile,x,z,y)
 }
 
 // Cut a strip at the same grid edges as the terrain. No flat highway slabs
@@ -310,7 +329,8 @@ export function pavement(t){
     // A street tram track: a darker paved band with two rails, 1067 mm gauge as in Tallinn.
     tram(line){
       // B1420: a track along a measured deck rides it like the carriageways beside it, not the ground under it.
-      const g=t.grid&&t.grades?.length?carrier(t.grades,{line}):null,bed=g?(u,v)=>deckLevel(g,u,v,model(t,u,v),Infinity):false
+      // B1545: so does the piece of a track that runs on past the deck's ends, up its ramps.
+      const bed=t.grid&&t.grades?.some(g=>g.kind==='deck')?(u,v)=>tramDeck(t,line,u,v)??t.height(u,v):false
       for(let i=1;i<line.length;i++){
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
         if(len<.1)continue

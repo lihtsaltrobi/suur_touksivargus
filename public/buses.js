@@ -123,8 +123,8 @@ function poles(g){
 // The fleet near the player. Routes come once from /transit. B979: which vehicles exist and where
 // they are comes from the shared timetable (transit.js trip()) and the server clock, so every
 // player sees the same bus at the same place; only the nearest few are built as models.
-// B1438: railAt(x,z) is the rail top, for the trains.
-export function fleet(root,heightAt,wires,railAt=heightAt){
+// B1438: railAt(x,z) is the rail top, for the trains. B1545: tramAt(x,z,y) where a tram stands, on the deck its track rides.
+export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
   const net={stops:[],routes:[]},live=[]
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{})if(net.routes[i])net.routes[i].lanes=d.busLanes[i]}).catch(()=>{})
   let near=[],seen=null,nextLook=0,now=0
@@ -168,7 +168,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt){
     for(let i=0;i<k.sections;i++){
       // A train car stands on its two bogies, a road vehicle on axles 7 m apart.
       const front=v.d-i*(k.length+.4),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,laneSide(r,v.d,k.side)),o=v.parts[i]
-      const y=k.rail?railAt(c.x,c.z)+.04:heightAt(c.x,c.z,placed?o.position.y-.02:undefined)
+      const y=k.rail?railAt(c.x,c.z)+.04:(r.mode===4?tramAt:heightAt)(c.x,c.z,placed?o.position.y-.02:undefined)
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
       v.boxes.push({x:c.x,y,z:c.z,a:c.a,hl:k.length/2,hw:1.27})

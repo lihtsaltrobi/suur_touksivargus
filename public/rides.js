@@ -125,7 +125,7 @@ export function carry(v,dt=0){
     const door=doorOut(v)
     G.passenger=null;v.rider=false
     if(door){p.x=door.x;p.z=door.z}else{p.x=v.x+Math.cos(v.a)*2.3;p.z=v.z-Math.sin(v.a)*2.3}
-    p.y=floor(p.x,p.z)
+    p.y=floor(p.x,p.z,v.y) // B1545: onto the deck the vehicle stands on, not the ground under a viaduct
     return toast(out)
   }
   if(walk(v,dt))return
