@@ -29,7 +29,7 @@ export function spook(x,z,kind){
   for(const t of town.tiles.values())for(const f of t.animals){
     const v=f.actor.position
     if(!f.actor.visible||!close(v))continue
-    const act=react(f.kind,kind,Math.hypot(v.x-x,v.z-z))
+    const act=react(f.kind,kind,Math.hypot(v.x-x,v.z-z)*(f.ways?.bold??1)) // B1186: a shy one hears it from further off
     if(act&&scare(f,act,x,z,G.elapsed))n++
   }
   return n
@@ -53,7 +53,7 @@ onFrame(476,()=>{
     const v=f.actor.position
     if(f.fright||!f.actor.visible||!close(v))continue
     for(const m of movers){
-      const act=react(f.kind,m.what,Math.hypot(v.x-m.x,v.z-m.z))
+      const act=react(f.kind,m.what,Math.hypot(v.x-m.x,v.z-m.z)*(f.ways?.bold??1))
       if(act&&scare(f,act,m.x,m.z,now))break
     }
   }

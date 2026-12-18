@@ -42,8 +42,8 @@ test('B1187 a frightened animal goes along its trail faster, or back, away from 
 test('B1187 road-art.js runs a frightened animal by friend.fright; startle.js and the town cars\' horns spook them', () => {
   const r=read('road-art.js')
   assert.ok(r.includes("import {scamper} from './animal-fear-rules.js'")&&!/(const|let|function)\s+scamper\b|[,{]\s*scamper\s*=/.test(r),'scamper is the rule\'s, not shadowed')
-  assert.ok(r.includes('const clock=time-friend.held+friend.shift')&&r.includes('pet.rotation.y=heading+(scared?.back?0:Math.PI)'))
-  assert.ok(r.includes('friend.shift+=scamper(scared.back,scared.run)*Math.min(.1,Math.max(0,time-prev))'))
+  assert.ok(r.includes('const clock=time-friend.held-restedFor(time,manner)+friend.shift')&&r.includes('pet.rotation.y=heading+(scared?.back?0:Math.PI)'))
+  assert.ok(r.includes('friend.shift+=(scamper(scared.back,scared.run)+(restingNow(time,manner)?1:0))*Math.min(.1,Math.max(0,time-prev))'),'B1186: a run from a rest adds the walk the rest leaves out')
   assert.ok(read('startle.js').includes('spook(x,z,kind) // B1187'))
   assert.match(read('main.js'),/\.\.\.cab\.solid\],honk\)\}\)/)
   assert.match(read('features.js'),/import '\.\/animal-fear\.js' \/\/ B1187\r?\n/)

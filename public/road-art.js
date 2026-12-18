@@ -3,6 +3,7 @@
 import {stepNpc,poseDue} from './npc-motion.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {scamper} from './animal-fear-rules.js'
+import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges,fills,onIsland,inMedian} from './road-joins.js'
@@ -353,12 +354,14 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           }
           // Every other walker shares its pavement with an animal closer to the walls (not the crowd's extra ones, B1594).
           if(walk&&seed%2===0&&!wheels&&!extra){
-            const kind=animalKind(seed>>1),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed
+            // B1186: its own pace, boldness and rests (animal-ways-rules.js); a rest pitches it, so yaw first.
+            const kind=animalKind(seed>>1),manner=animalWays(kind,seed+t.x*.0137+t.z*.0291),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed*(manner?.pace??1)
+            pet.rotation.order='YXZ'
             let trail=null,known=-1,lift=0,gone=false
             pet.visible=false
             // A petted animal stops until `until` and wriggles instead of walking.
             // B1187: shift moves it along its trail while it runs from a fright (animal-fear.js sets fright).
-            const friend={actor:pet,kind,until:0,held:0,last:null,shift:0,fright:null}
+            const friend={actor:pet,kind,until:0,held:0,last:null,shift:0,fright:null,ways:manner}
             t.animals.push(friend)
             t.traffic.push((time,px,pz,obstacles,horn,boxes,players)=>{
               // B1475: indoors with its walker.
@@ -370,26 +373,30 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
                 trail=way&&sampler(way,pace);pet.visible=!!trail
               }
               if(!trail){pet.position.set(5e5,-60,0);return}
-              if(friend.last!==null)friend.held+=Math.max(0,Math.min(time,friend.until)-friend.last)
+              // Petted, it stands still; a rest in that time stood it still already (B1186).
+              if(friend.last!==null){const e=Math.min(time,friend.until),s=friend.last;if(e>s)friend.held+=Math.max(0,e-s-(restedFor(e,manner)-restedFor(s,manner)))}
               const prev=friend.last
               friend.last=time
               let scared=friend.fright
               if(scared&&prev!==null){
                 if(scared.until==null){
-                  const c=time-friend.held+friend.shift+offset/pace+40,a=trail.at(c),b=trail.at(c+.5)
+                  const c=time-friend.held-restedFor(time,manner)+friend.shift+offset/pace+40,a=trail.at(c),b=trail.at(c+.5)
                   scared.until=time+scared.for;scared.back=!onward(a.x,a.z,b.x-a.x,b.z-a.z,scared.x,scared.z);friend.until=Math.min(friend.until,time)
                 }
-                if(time<scared.until)friend.shift+=scamper(scared.back,scared.run)*Math.min(.1,Math.max(0,time-prev))
+                // A rest's clock stands still, so a run from a rest adds the walk it leaves out.
+                if(time<scared.until)friend.shift+=(scamper(scared.back,scared.run)+(restingNow(time,manner)?1:0))*Math.min(.1,Math.max(0,time-prev))
                 else scared=friend.fright=null
               }
-              const clock=time-friend.held+friend.shift
+              const clock=time-friend.held-restedFor(time,manner)+friend.shift,dozing=!scared&&restingNow(time,manner)
               const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
               pet.userData.ground=heightAt(X,Z,pet.userData.ground==null?undefined:pet.userData.ground-.02)+.02
               pet.position.set(X,pet.userData.ground,Z);pet.rotation.y=heading+(scared?.back?0:Math.PI)
               if(pet.userData.unseen)return // B1385
               if(time<friend.until&&pet.userData.pleased){pet.userData.pleased(time);lift=0}
               else if(scared||prev<friend.until||poseDue(time,prev,seed+7,X,Z,px,pz,players)){
-                pet.userData.calm?.();pet.userData.animate(scared?time*pace*6*scared.run:clock*pace*6)
+                pet.userData.calm?.()
+                if(dozing&&pet.userData.rest)pet.userData.rest(time)
+                else pet.userData.animate(scared?time*pace*6*scared.run:clock*pace*6)
                 lift=pet.position.y-pet.userData.ground
               }else pet.position.y+=lift
             })

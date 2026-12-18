@@ -96,17 +96,29 @@ function companion(parent,kind,seed,breed,mood={}){
   if(breed)o.scale.set(breed.size,breed.size,breed.size*(breed.long||1))
   Object.assign(o.userData,{ground:0,tail,ears,animate(phase){
     const step=Math.sin(phase)
+    o.rotation.x=0
     for(const {leg,side,end} of legs)leg.rotation.x=side*end*step*.51
     o.position.y=o.userData.ground+.014*Math.abs(step)
     if(!breed)tail.rotation.y=.27*step
   },
   // B1082: petted it stands still, leans up into the hand and swings its tail, a cat slowly.
   pleased(t){
+    o.rotation.x=0
     for(const {leg} of legs)leg.rotation.x=0
     o.position.y=o.userData.ground
     tail.rotation.y=(cat ? .22:.55)*Math.sin(t*(cat?2.2:13));torso.rotation.z=.045*Math.sin(t*2.6)
   },
-  calm(){torso.rotation.z=0}})
+  calm(){torso.rotation.z=0},
+  // B1186: a rest on its way (animal-ways-rules.js): a cat sits, the front raised on straight legs and the hind ones
+  // folded forward under it, and sways its tail slowly; a dog puts its nose to the ground and wags. Needs
+  // rotation.order YXZ (road-art.js).
+  rest(t){
+    const pitch=cat?.5:-.12
+    o.rotation.x=pitch
+    for(const {leg,end} of legs)leg.rotation.x=cat&&end>0?1.1-pitch:-pitch
+    o.position.y=o.userData.ground+(cat?-.03:.015)
+    tail.rotation.y=cat?.3*Math.sin(t*1.3):.5*Math.sin(t*12)
+  }})
   return o
 }
 
@@ -157,12 +169,22 @@ export function animal(g,kind,seed=0,breed,mood){
   finish(tail,'tail')
   Object.assign(o.userData,{ground:0,tail,ears,animate(phase){
     const step=Math.sin(phase),lift=Math.abs(step)
+    o.rotation.x=0
     // Hares tuck both hind legs together. Squirrels alternate diagonal paws.
     for(const {leg,end,side} of legs)leg.rotation.x=end*(hare?step:side*step)*.6
     o.position.y=o.userData.ground+lift*(hare?.18:.03)
     for(const ear of ears)ear.rotation.x=(hare?.32:.08)+lift*.23
     tail.rotation.x=step*(hare?.12:.31)
     tail.rotation.y=step*(hare?.06:.23)
+  },
+  // B1186: a rest on its way: it sits up on its haunches, ears up, a squirrel with its tail raised behind it.
+  rest(t){
+    const pitch=hare?.45:.8
+    o.rotation.x=pitch
+    for(const {leg,end} of legs)leg.rotation.x=end>0?-pitch:-pitch*.4
+    o.position.y=o.userData.ground+(hare?.045:.055)
+    for(const ear of ears)ear.rotation.x=-.15+.06*Math.sin(t*(hare?3:7))
+    tail.rotation.x=hare?0:-.5;tail.rotation.y=hare?0:.12*Math.sin(t*2)
   }})
   o.userData.animate(0)
   return o
