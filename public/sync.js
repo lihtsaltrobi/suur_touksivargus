@@ -23,6 +23,7 @@ import {walk} from './footfall.js'
 import {advance,reach,rate} from './footfall-rules.js'
 import {idle,fresh,fidget,shuffle} from './idle-rules.js'
 import {hurt,limp} from './injury-rules.js'
+import {blend} from './pose-blend-rules.js'
 import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {track,remote} from './interp.js'
@@ -50,6 +51,19 @@ export function updateBar(o,hp){
   ctx.fillStyle=hp>50?'#72f6ad':hp>25?'#ffca28':'#ff5268'
   ctx.fillRect(12,10,(canvas.width-24)*hp/100,canvas.height-20)
   map.needsUpdate=true
+}
+// B1089: a figure's pose as numbers (each joint's angles, the torso's and the whole figure's height), and back.
+const parts=j=>[...j.legs||[],...j.shins||[],...j.arms||[],...j.forearms||[],j.body]
+function pose(o){
+  const j=o.body.userData.joints,out=[]
+  for(const b of parts(j))out.push(b.rotation.x,b.rotation.y,b.rotation.z)
+  out.push(j.body.position.y,o.body.position.y)
+  return out
+}
+function put(o,v){
+  const j=o.body.userData.joints;let i=0
+  for(const b of parts(j)){b.rotation.x=v[i++];b.rotation.y=v[i++];b.rotation.z=v[i++]}
+  j.body.position.y=v[i++];o.body.position.y=v[i++]
 }
 export function syncActors(dt){
   const online=new Set()
@@ -147,6 +161,9 @@ export function syncActors(dt){
       if(q.jump&&!o.act)jumpPose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0))
       if(q.mantle&&!o.act)mantlePose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0)) // B1527
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
+      // B1089: a change of state blends from the last pose drawn instead of snapping (pose-blend-rules.js).
+      const key=[q.moving||o.idle?.on,q.ride,q.seat,q.bench,q.stand?.sit,!!q.jump,!!q.mantle,q.act?.k,q.swimming,!!q.carry,!!w.game?.pose].join()
+      put(o,blend(o.blend??={},key,pose(o),G.elapsed))
       hinge(o.body.userData.joints.body)
       buckler(o.body,q.act?.k==='block'&&!q.ride)
       // A room may pose its characters after the walk cycle, as Triinu baar does for dancing.
