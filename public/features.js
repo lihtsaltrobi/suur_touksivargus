@@ -8,6 +8,7 @@ import './hit-react.js' // B1169
 import './startle.js' // B1180
 import './grudge.js' // B1181
 import './animal-fear.js' // B1187
+import './held-up.js' // B1179
 import './movement.js'
 import './rides.js'
 import './weapons-play.js'

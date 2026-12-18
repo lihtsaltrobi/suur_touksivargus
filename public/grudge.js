@@ -15,7 +15,7 @@ onFrame(474,()=>{
   next=G.elapsed+.25
   for(const t of town.tiles.values())for(const o of t.walkers){
     const e=book.has(o.id)&&recall(book,o.id,G.elapsed)
-    if(!e||!o.actor.visible||o.talking||G.reactions.has(o.id))continue
+    if(!e||!o.actor.visible||o.talking||G.reactions.has(o.id)||o.fright?.held)continue // B1179: one held up has its hands full
     const v=o.actor.position,d=Math.hypot(v.x-p.x,v.z-p.z)
     if(!shies(e,d,G.elapsed))continue
     e.armed=false;e.met=G.elapsed
