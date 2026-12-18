@@ -20,6 +20,8 @@ import {wrap,settle,blend,back} from './ride-look.js'
 import {shakeAmount} from './camera-settings.js'
 import {shoulderSide} from './shoulder-side.js'
 import {pick} from './shoulder-side-rules.js'
+import {firstPerson} from './first-person.js'
+import {eyes,bonnet,allowed} from './first-person-rules.js'
 const {actors}=G
 
 let sky,sun,dome,updateWeather
@@ -170,13 +172,19 @@ export function view(minutes,dt){
     G.shake*=Math.exp(-dt*2.4)
   }else G.shake=0
   // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.
-  if(w.game?.manifest.firstPerson&&!p.ride){d=0;camera.position.set(p.x,p.y+1.6,p.z);camera.rotation.set(-Math.atan(G.pitch-.126)-.029,yaw,0,'YXZ')}
+  // B1134: the same on foot after the , key (first-person.js); in a vehicle the camera sits on its bonnet.
+  const first=firstPerson()&&allowed({passenger:!!G.passenger||riding,seated:!!p.seat,drone:copter.flying,bino:!!G.bino})
+  if((w.game?.manifest.firstPerson||first&&!kind)&&!p.ride){d=0;camera.position.set(p.x,p.y+eyes,p.z);camera.rotation.set(-Math.atan(G.pitch-.126)-.029,yaw,0,'YXZ')}
+  else if(first&&p.ride){
+    const b=bonnet(kind,enclosed(kind),bulk(kind)),look=at.a+G.vehicleLook
+    d=0;camera.position.set(at.x-Math.sin(at.a)*b.ahead,at.y+b.up,at.z-Math.cos(at.a)*b.ahead);camera.rotation.set(-Math.atan(G.pitch-.126)*.7-.08,look,0,'YXZ')
+  }
   // A room may take over the camera, as the apartment's design view does.
   if(w.game?.view?.(camera))d=2
   G.aimSide=kind?0:shoulder*d
   G.sight.drop=Math.tan(-camera.rotation.x);G.sight.y=camera.position.y-G.sight.drop*d
   drawCross()
-  actors.get('me').visible=d>1.03&&!G.passenger
+  actors.get('me').visible=(d>1.03||first&&!!p.ride)&&!G.passenger // B1134: the car stays in the bonnet view
 }
 // B1380: the driver's view goes back behind the vehicle only after it has been left alone for a while.
 onFrame(110,dt=>{
