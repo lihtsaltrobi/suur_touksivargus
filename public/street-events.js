@@ -16,9 +16,9 @@ import * as sound from './sound.js'
 import {give} from './snack.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,town,outside,stats,ui,floor,down} from './game.js'
 
-let root=null,skew=0,lastLook=-1e9,last=''
+let root=null,skew=0,pinned=null,lastLook=-1e9,last=''
 const drawn=[],found=[],forced=[],done=new Set(),seen=new Set(),spotCache=new Map()
-const now=()=>net.now()+skew
+const now=()=>pinned??net.now()+skew
 const pose={x:0,z:0,a:0,moving:false,shown:false,size:0,lift:0},st={stage:'',f:0}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!p.chill
 
@@ -29,7 +29,7 @@ function spotsOf(i,j){
   const had=spotCache.get(t)
   if(had)return had
   if(spotCache.size>40)spotCache.clear()
-  const s=R.spotsIn(i,j,t.ways);spotCache.set(t,s);return s
+  const s=R.spotsIn(i,j,t.ways,t.rails);spotCache.set(t,s);return s
 }
 
 // ---- The look of each role.
@@ -221,11 +221,13 @@ testApi({streetEvents:{
     const start=Math.round(at??now()),q=nearSpot(kind,x,z),ev=R.make(kind,q,start,'test:'+kind+':'+start+':'+Math.round(q.x)+','+Math.round(q.z),.3)
     if(!forced.some(e=>e.id===ev.id))forced.push(ev)
     lastLook=-1e9
-    return {id:ev.id,kind,x:ev.x,z:ev.z,start:ev.start,middle:ev.middle,leave:ev.leave,end:ev.end}
+    return {id:ev.id,kind,x:ev.x,z:ev.z,a:ev.a,side:ev.side,start:ev.start,middle:ev.middle,leave:ev.leave,end:ev.end}
   },
   // Moves this page's event clock by ms (from now), so the middle and the end come without waiting.
   skew(ms){skew=ms;lastLook=-1e9;return now()},
-  clear(){forced.length=0;while(drawn.length)drop(0);skew=0;done.clear()},
+  // Holds this page's event clock at t (null: back to the shared clock), so two pages show the very same moment.
+  pin(t){pinned=t==null?null:+t;lastLook=-1e9;return now()},
+  clear(){forced.length=0;while(drawn.length)drop(0);skew=0;pinned=null;done.clear()},
   act(id){const v=drawn.find(v=>v.ev.id===id);return v?doAct(v):false},
   said:()=>last,
   get objects(){return root?root.children.length:0},

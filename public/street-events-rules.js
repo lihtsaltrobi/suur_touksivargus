@@ -72,7 +72,18 @@ const byFixed=(x,z)=>fixed.some(q=>Math.abs(q.x-x)<clearOf&&Math.abs(q.z-z)<clea
 // not on a bridge, in a passage, on a ferry or a cycle path; a wide one (≥ 7 m) is a 'street', a narrower one ≥ 4 m
 // a 'side' street. x,z on the middle line, a its direction, w its width. Only points well inside the cell.
 export const step=35
-export function streetSpots(ways,i,j,out=[]){
+// rails: the tile's railway lines ([[x,z],…]); a spot whose pavement lies within `railGap` m of one is left out, so
+// nobody carries a sofa onto the tracks.
+export const railGap=10
+function toLine(line,x,z){
+  let best=Infinity
+  for(let k=1;k<line.length;k++){
+    const [a,b]=line[k-1],dx=line[k][0]-a,dz=line[k][1]-b,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)))
+    best=Math.min(best,Math.hypot(x-a-dx*f,z-b-dz*f))
+  }
+  return best
+}
+export function streetSpots(ways,i,j,out=[],rails=null){
   for(const way of ways||[]){
     const line=way?.line
     if(!line||line.length<2||!way.name||way.bridge||way.passage||way.ferry||way.bike||!(way.width>=4))continue
@@ -82,7 +93,7 @@ export function streetSpots(ways,i,j,out=[]){
       const [x0,z0]=line[k-1],dx=line[k][0]-x0,dz=line[k][1]-z0,len=Math.hypot(dx,dz)
       while(len>0&&next<=run+len){
         const f=(next-run)/len,x=x0+dx*f,z=z0+dz*f
-        if(inside(x,z,i,j)&&!byFixed(x,z))out.push({x:Math.round(x*10)/10,z:Math.round(z*10)/10,a:Math.round(Math.atan2(dx,dz)*1000)/1000,w:way.width,type})
+        if(inside(x,z,i,j)&&!byFixed(x,z)&&!rails?.some(l=>l?.length>1&&toLine(l,x,z)<way.width/2+railGap))out.push({x:Math.round(x*10)/10,z:Math.round(z*10)/10,a:Math.round(Math.atan2(dx,dz)*1000)/1000,w:way.width,type})
         next+=step
       }
       run+=len
@@ -91,7 +102,7 @@ export function streetSpots(ways,i,j,out=[]){
   return out
 }
 // All the spots of cell i,j: its fixed ones first, then its streets (null while its tile has not loaded).
-export const spotsIn=(i,j,ways)=>ways?streetSpots(ways,i,j,fixedIn(i,j)):null
+export const spotsIn=(i,j,ways,rails)=>ways?streetSpots(ways,i,j,fixedIn(i,j),rails):null
 
 // ---- When. Does cell i,j host an event in period n? The block's cells in the hash's order, the first perBlock.
 export function hosts(i,j,n){

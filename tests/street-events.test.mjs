@@ -29,6 +29,9 @@ test('street spots: named streets only, well inside the cell, away from the squa
   const near=[{name:'Tänav',width:8,line:[[raekoda.x-200,raekoda.z-10],[raekoda.x+200,raekoda.z-10]]}]
   for(const q of R.streetSpots(near,i,j))assert.ok(Math.hypot(q.x-raekoda.x,q.z-raekoda.z)>=R.clearOf)
   assert.equal(R.spotsIn(1,1,null),null,'no tile, no spots: unknown, not empty')
+  // A street beside the railway gives no spots near the tracks.
+  const rail=[[1050,2120+12],[1350,2120+12]],by=R.streetSpots(waysOf(4,7),4,7,[],[rail])
+  assert.ok(by.length>0&&by.length<s.length&&by.every(q=>q.type==='side'||Math.abs(q.z-2120)>15))
 })
 
 test('the same clock gives two browsers the same events, whatever else they have loaded',()=>{
