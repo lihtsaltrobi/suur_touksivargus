@@ -142,6 +142,7 @@ export function move(dt){
   }
   // B1574: a stick held only sideways leaves forward to the keys, so the touch Gaas and Pidur buttons drive while it steers.
   const forward=stick&&pad.forward||axis('KeyW','KeyS'),side=stick?pad.side:axis('KeyD','KeyA')
+  G.walkSide=side // B1118: look-ahead.js leads the view a little towards a sidestep
   const arrow=axis('ArrowLeft','ArrowRight'),tilt=axis('ArrowDown','ArrowUp')
   if(copter.flying){
     p.moving=false

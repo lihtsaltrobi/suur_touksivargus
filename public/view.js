@@ -122,7 +122,8 @@ export function view(minutes,dt){
   const at=feet.pose(p)
   // B1128-B1130: the chase camera of the vehicle you drive (ride-camera.js).
   const chase=p.ride&&!riding?G.rideCam:null
-  const yaw=at.a+(kind||riding?G.vehicleLook:0)+(chase?.yaw||0)
+  // B1118: in a sliding vehicle the view turns towards where it is going (look-ahead.js).
+  const yaw=at.a+(kind||riding?G.vehicleLook:0)+(chase?.yaw||0)+(chase?G.lookAhead?.yaw||0:0)
   const dx=Math.sin(yaw),dz=Math.cos(yaw)
   G.zoom+=((aiming()?1:0)-G.zoom)*(1-Math.exp(-dt*12))
   if(G.zoom<.001)G.zoom=0
@@ -149,7 +150,7 @@ export function view(minutes,dt){
     const want=full*d,room=s=>measureRoom(at,yaw,want,height,close,s)/want
     side=G.shoulderUsed=pick(shoulderSide(),room(1),room(-1),G.shoulderUsed??shoulderSide())
   }
-  shoulder+=(full*side-shoulder)*(1-Math.exp(-dt*6))
+  shoulder+=(full*side+(!kind&&full?G.lookAhead?.pan||0:0)-shoulder)*(1-Math.exp(-dt*6)) // B1118: a sidestep leads
   const lean=Math.sign(shoulder)||1
   shoulder=lean*Math.min(Math.abs(shoulder),measureRoom(at,yaw,Math.abs(shoulder)*d,height,close,lean)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
@@ -163,7 +164,7 @@ export function view(minutes,dt){
   if(top&&inside(solid(0,0,14,36,0,-Math.PI/4),at.x+vx*d,at.z+vz*d))y=Math.min(y,top.eye)
   if(G.indoor&&G.indoor.lit>.5)y=Math.min(y,G.indoor.y0+G.indoor.h-.3) // under the room's ceiling
   camera.position.set(at.x+vx*d,y,at.z+vz*d)
-  camera.rotation.set(-G.pitch,yaw,0,'YXZ')
+  camera.rotation.set(-G.pitch+(chase?G.lookAhead?.lift||0:0),yaw,0,'YXZ') // B1118: more road ahead at speed
   if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=chase.roll}
   if(copter.flying){copter.view(camera);d=2}
   if(G.shake>.01){
