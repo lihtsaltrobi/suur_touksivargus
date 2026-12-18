@@ -1,0 +1,317 @@
+// B1193 (M126): the traffic reacts to an accident; the rules are in accident-rules.js. A player's vehicle that hits a
+// car of the traffic hard enough (physics.js lastHit) makes it an accident for everyone: the room state crash:<id>
+// holds where the car stands, when it happened and until when, so a player who comes later sees it too. Each client
+// then holds that car of its own traffic there (road-art.js leaves a car with .crash alone), blinks its hazard lights,
+// lets its driver out, slows and queues the traffic behind it (spacing.js sees it as a hard obstacle, detour drives
+// round it) and stops the passers-by around it to look. Cleared, the driver gets back in, the car drives off slowly
+// along the street and returns to the traffic once nobody sees it.
+import {T,figure,sign,dispose,orb,box,hinge} from './art.js'
+import {wardrobe} from './crowd.js'
+import {stepNpc} from './npc-motion.js'
+import {hulls} from './thing-rules.js'
+import {lastHit} from './physics.js'
+import {crimes} from './chase.js'
+import {stand} from './bystanders.js'
+import {toast} from './hud.js'
+import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,calls,report,passSpeed,relative,queued,past,hornGap,
+  onlooker,line,follow,offset,leaveSpeed,OUT,CALL,MOST} from './accident-rules.js'
+import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi} from './game.js'
+
+const wrecks=new Map(),lookers=new Map(),flagged=new Set(),done=new Set()
+const lampMat=new T.MeshBasicMaterial({color:0xffa21a}),lampGeo=new T.BoxGeometry(.24,.12,.08)
+let seen=-1,scan=0,tidied=0
+const now=()=>net.now()
+const cars=function*(){for(const t of town.tiles.values())for(const car of t.cars)yield car}
+const seedOf=id=>Number(String(id).split(',')[2])||0
+const city=()=>!w.game&&p.room==='city'
+function find(id){for(const car of cars())if(car.id===id&&!car.stolen)return car}
+// The player nearest to a point, of all in the city room.
+const nearest=q=>Math.min(...[p,...w.others].map(o=>Math.hypot(o.x-q.x,o.z-q.z)))
+
+// The car's own frame: forward (-sin, -cos) of its rotation, right (-fz, fx), its width and length.
+function frame(rec){
+  const fx=-Math.sin(rec.a),fz=-Math.cos(rec.a),[wide,long]=hulls[rec.type]?.size||[1.8,4.4]
+  return {fx,fz,rx:-fz,rz:fx,wide,long}
+}
+const at=(rec,along,right)=>{const f=frame(rec);return {x:rec.x+f.fx*along+f.rx*right,z:rec.z+f.fz*along+f.rz*right}}
+
+// A record of the room state, or a new one, as an accident here.
+function add(o,mine){
+  if(wrecks.has(o.id))return wrecks.get(o.id)
+  const rec={...o,mine,phase:'stand',said:'',saidAt:-9,behind:new Set(),around:new Set(),queue:0,shared:false,speed:0,driven:0,checked:false}
+  wrecks.set(o.id,rec)
+  return rec
+}
+// Hold this client's car of the traffic in the accident's place, with lamps and, after a hard hit, smoke.
+function bind(rec){
+  if(rec.car&&rec.car.actor.parent&&!rec.car.stolen&&rec.car.crash===rec)return rec.car
+  const car=find(rec.id)
+  if(!car||rec.car&&rec.phase==='drive'){rec.car=null;return null}
+  rec.car=car;car.crash=rec;car.speed=0
+  // Another client's copy of the car may have been a little elsewhere: it stands where the accident happened.
+  const a=car.actor
+  a.position.set(rec.x,town.height(rec.x,rec.z,a.position.y)+.08,rec.z);a.rotation.y=rec.a
+  if(!a.userData.lamps){
+    const {wide,long}=frame(rec),g=new T.Group()
+    for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const m=new T.Mesh(lampGeo,lampMat);m.position.set(u*(wide/2-.14),.78,v*(long/2-.02));g.add(m)}
+    a.add(g);a.userData.lamps=g
+  }
+  if(rec.hard&&!a.userData.smoke){
+    const g=new T.Group(),{long}=frame(rec)
+    g.position.set(0,.95,-long/2+.6)
+    for(let i=0;i<6;i++)orb(g,i%2?0x55515a:0x8a8490,0,0,0,.5,.5,.5).castShadow=false
+    a.add(g);a.userData.smoke=g
+  }
+  return car
+}
+function unbind(rec){
+  const car=rec.car
+  if(car){
+    for(const k of ['lamps','smoke'])if(car.actor.userData[k]){dispose(car.actor.userData[k]);delete car.actor.userData[k]}
+    if(car.crash===rec)car.crash=null
+  }
+  if(rec.driver){dispose(rec.driver);rec.driver=null}
+  if(rec.bubble){dispose(rec.bubble);rec.bubble=null}
+}
+function finish(rec){
+  unbind(rec)
+  if(rec.car&&!rec.car.stolen)rec.car.entering=true // back on its route, but only where nobody sees it come
+  wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at)
+}
+
+// B1193: a hit on a car of the traffic, by the player's vehicle.
+export function crash(car,hard,by=net.id){
+  if(!car||car.crash||car.stolen||car.pursuit||car.police||car.mupo||wrecks.size>=MOST)return null
+  const {x,z}=car.actor.position,start=now()
+  const o={id:car.id,type:car.type,x,z,a:car.actor.rotation.y,at:start,until:start+clearTime(car.id)*1000,hard:!!hard,by,...Number.isInteger(car.color)&&{color:car.color}}
+  const rec=add(o,true)
+  bind(rec)
+  share(rec,o,3)
+  return rec
+}
+// Into the room state; a change that lost a race with another one is sent again.
+function share(rec,o,tries){
+  net.change({['crash:'+o.id]:o},()=>{rec.shared=true},()=>{if(tries>1&&net.online&&wrecks.get(o.id)===rec)setTimeout(()=>share(rec,o,tries-1),400)})
+}
+function clear(rec){
+  if(rec.phase==='stand')rec.phase='leave'
+  if(rec.shared&&!rec.asked){rec.asked=true;net.change({['crash:'+rec.id]:null},null,()=>{rec.asked=false})}
+}
+
+// The player's own hits, as physics.js reports them.
+onFrame(104,()=>{
+  if(lastHit.n===seen)return
+  seen=lastHit.n
+  if(!city()||!p.ride||!hulls[p.ride])return
+  const hit=accident(lastHit.normal)
+  if(!hit)return
+  let best=null,d0=4.2
+  for(const car of cars()){
+    if(car.stolen||!car.actor.visible)continue
+    const d=Math.hypot(car.actor.position.x-lastHit.x,car.actor.position.z-lastHit.z)
+    if(d<d0){d0=d;best=car}
+  }
+  if(best)crash(best,hit.hard)
+})
+
+// The room state: accidents others caused, and those cleared.
+onUi(140,()=>{
+  if(!city())return
+  const state=net.state,t=now()
+  for(const [key,o] of Object.entries(state)){
+    if(!key.startsWith('crash:')||!o)continue
+    // One left behind by a player who has gone: whoever sees it first takes it out of the room.
+    if(t>o.until+5000&&!wrecks.has(o.id)){if(t>tidied){tidied=t+3000;net.change({[key]:null},null,()=>{})}continue}
+    const rec=wrecks.get(o.id)||(t<o.until&&!done.has(o.id+'@'+o.at)&&add(o,o.by===net.id))
+    if(!rec)continue
+    rec.shared=true
+    if(Number.isFinite(o.called))rec.called=o.called
+  }
+  for(const rec of wrecks.values()){
+    if(rec.shared&&!state['crash:'+rec.id])rec.phase==='stand'&&(rec.phase='leave')
+    const s=(t-rec.at)/1000
+    if(clearing(s,(rec.until-rec.at)/1000,nearest(rec)))clear(rec)
+  }
+})
+
+function say(rec,text,t){
+  if(rec.bubble){dispose(rec.bubble);rec.bubble=null}
+  if(!rec.driver||Math.hypot(rec.x-p.x,rec.z-p.z)>60)return
+  rec.bubble=sign(rec.driver,text,0,2.35,0,Math.min(3.4,.17*text.length+.6),.38,'#ffffff','#172537',true)
+  rec.saidAt=t
+}
+// The driver, from the car's seed: out of the door, round to the front, then by the kerb.
+function driver(rec,t,dt,s){
+  const {rx,rz,wide,long}=frame(rec),door=at(rec,.3,-(wide/2+.7)),front=at(rec,long/2+.9,-wide/2+.1),kerb=at(rec,long/2+1.4,wide/2+.6)
+  const away=Math.hypot(rec.x-p.x,rec.z-p.z)>150
+  if(rec.phase==='leave'&&(!rec.driver||away))return start(rec)
+  if(rec.phase==='stand'&&(s<OUT||away)){if(rec.driver){dispose(rec.driver);rec.driver=null}return}
+  if(!rec.driver){
+    const seed=seedOf(rec.id)
+    rec.driver=stand(figure(town.root,seed%4,wardrobe(seed+3)))
+    rec.driver.position.set(door.x,town.height(door.x,door.z)+.08,door.z);rec.driver.rotation.y=rec.a+Math.PI/2
+  }
+  const d=rec.driver,step=stage(s,Number.isFinite(rec.called))
+  let goal=rec.phase==='leave'?door:step==='wait'?kerb:front
+  // To the other side of the car round its front, never through it.
+  const side=o=>(o.x-rec.x)*rx+(o.z-rec.z)*rz,v=side(d.position),g=side(goal)
+  if(Math.sign(v)!==Math.sign(g)&&Math.abs(v)>.3)goal=at(rec,long/2+1.1,Math.sign(g)*(wide/2+.5))
+  const dx=goal.x-d.position.x,dz=goal.z-d.position.z,gap=Math.hypot(dx,dz),move=Math.min(gap,1.5*dt)
+  if(gap>.05){
+    d.position.x+=dx/gap*move;d.position.z+=dz/gap*move
+    d.rotation.y=Math.atan2(dx,dz)
+  }
+  d.position.y=town.height(d.position.x,d.position.z)+.08
+  stepNpc(d,t)
+  if(rec.phase==='leave'){if(Math.hypot(door.x-d.position.x,door.z-d.position.z)<.25)start(rec);return}
+  if(gap>.2)return
+  // Standing: facing the damage, the player who did it, or the car.
+  const caused=rec.by===net.id?p:w.others.find(o=>o.id===rec.by),near=!!caused&&Math.hypot(caused.x-d.position.x,caused.z-d.position.z)<25
+  const look=step==='shout'&&near?caused:rec
+  d.rotation.y=Math.atan2(look.x-d.position.x,look.z-d.position.z)
+  const {body,arms,forearms}=d.userData.joints
+  if(step==='look'){body.rotation.x=-.42;hinge(body)}
+  else if(step==='shout'){for(let i=0;i<2;i++){arms[i].rotation.set(.85+.35*Math.sin(t*7+i*2),0,(i?1:-1)*.28);forearms[i].rotation.set(.75,0,0)}}
+  else if(step==='call'){arms[1].rotation.set(.3,0,.2);forearms[1].rotation.set(2.35,0,0)}
+  if(step!==rec.said){
+    rec.said=step
+    if(step==='look')say(rec,line(rec.id,'look'),t)
+    else if(step==='shout')say(rec,line(rec.id,near?'blame':'shout'),t)
+    else if(step==='call')say(rec,line(rec.id,'call'),t)
+  }else if(step==='shout'&&t-rec.saidAt>4.5)say(rec,line(rec.id,near?'blame':'shout',Math.floor(t)),t)
+  if(rec.bubble&&t-rec.saidAt>2.4){dispose(rec.bubble);rec.bubble=null}
+}
+// The driver is in: off it goes, keeping to its side of the street.
+function start(rec){
+  const {fx,fz}=frame(rec)
+  rec.phase='drive';rec.keep=offset(lines(rec.x,rec.z),rec.x,rec.z,fx,fz)
+  if(rec.driver){dispose(rec.driver);rec.driver=null}
+  if(rec.bubble){dispose(rec.bubble);rec.bubble=null}
+}
+const lines=(x,z)=>(town.current(x,z)?.ways||[]).filter(w=>w.width>=3).map(w=>w.line)
+// Cleared: slowly along the street, waiting for whoever stands in the way, until out of sight.
+function drive(rec,dt){
+  const a=rec.car.actor,fx=-Math.sin(a.rotation.y),fz=-Math.cos(a.rotation.y),q=a.position
+  let blocked=false
+  const ahead=o=>{const r=relative(q,a.rotation.y,o);return r.ahead>0&&r.ahead<7&&r.side<1.9}
+  for(const o of [p,...w.others])if(ahead(o))blocked=true
+  for(const car of cars())if(car!==rec.car&&!car.stolen&&car.actor.visible&&ahead(car.actor.position))blocked=true
+  const way=follow(lines(q.x,q.z),q.x,q.z,fx,fz,rec.keep||0)
+  rec.speed=leaveSpeed(rec.speed,dt,blocked||!way)
+  if(way&&rec.speed>0){
+    const want=Math.atan2(-way.dx,-way.dz),turn=Math.atan2(Math.sin(want-a.rotation.y),Math.cos(want-a.rotation.y))
+    a.rotation.y+=Math.max(-dt,Math.min(dt,turn))
+    q.x+=-Math.sin(a.rotation.y)*rec.speed*dt;q.z+=-Math.cos(a.rotation.y)*rec.speed*dt
+    q.y=town.height(q.x,q.z,q.y)+.08;rec.driven+=rec.speed*dt
+  }
+  rec.car.speed=rec.speed
+  if(!town.seen(q))finish(rec)
+}
+
+onFrame(105,dt=>{
+  if(!wrecks.size&&!lookers.size)return
+  if(!city())return
+  const t=now()/1000
+  for(const rec of [...wrecks.values()]){
+    const s=t-rec.at/1000
+    // Long past its time with nobody's car to hold: forgotten.
+    if(s>(rec.until-rec.at)/1000+90&&rec.phase!=='drive'||s<-5){finish(rec);continue}
+    const car=bind(rec)
+    if(!car){if(rec.phase!=='stand'){unbind(rec);wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at)}continue}
+    const {lamps,smoke}=car.actor.userData
+    if(lamps)lamps.visible=blink(s)
+    if(smoke){
+      const k=smokeOf(rec.hard,s)
+      smoke.visible=k>0
+      smoke.children.forEach((o,i)=>{const f=(t*.45+i/6)%1;o.position.set(Math.sin(i*2.4)*.3*f,f*2.4,Math.cos(i*2.4)*.3*f);o.scale.setScalar((.35+f*.9)*k)})
+    }
+    if(rec.phase!=='drive')driver(rec,t,dt,s)
+    if(rec.phase==='drive')drive(rec,dt)
+    // The driver calls the police on the player who caused it, when that player is still close.
+    if(rec.mine&&!rec.checked&&s>=CALL&&rec.phase==='stand'){
+      rec.checked=true
+      if(calls(rec.id,Math.hypot(rec.x-p.x,rec.z-p.z))){
+        rec.called=s;const was=w.wanted
+        w.wanted=report(w.wanted);if(!(was>0))w.crime=crimes.crash
+        deed('crime',{crime:crimes.crash});toast('Juht helistas politseisse')
+        const o=net.state['crash:'+rec.id]
+        if(o)net.change({['crash:'+rec.id]:{...o,called:s}},null,()=>{})
+      }
+    }
+  }
+})
+
+// Five times a second: who passes slowly, who queues and honks, who got round, who stops to look.
+onFrame(106,()=>{
+  const clock=performance.now()/1000
+  if(clock<scan)return
+  scan=clock+.2
+  for(const car of flagged){car.slow=0;car.jam=0}
+  flagged.clear()
+  if(!city()||!wrecks.size)return
+  const t=now()/1000
+  for(const rec of wrecks.values()){
+    if(!rec.car||rec.phase==='drive')continue
+    let queue=0
+    for(const car of cars()){
+      if(car===rec.car||car.stolen||car.crash||!car.actor.visible)continue
+      const q=car.actor.position,d=Math.hypot(q.x-rec.x,q.z-rec.z)
+      if(d>50)continue
+      const r=relative(q,car.actor.rotation.y,rec),slow=passSpeed(d)
+      if(Number.isFinite(slow)){car.slow=car.slow?Math.min(car.slow,slow):slow;flagged.add(car)}
+      if(queued(r,car.speed)){queue++;car.jam=hornGap(seedOf(car.id));flagged.add(car);rec.behind.add(car.id)}
+      else if(past(r)&&rec.behind.has(car.id))rec.around.add(car.id)
+    }
+    rec.queue=queue
+    const s=t-rec.at/1000
+    for(const tile of town.tiles.values())for(const o of tile.walkers){
+      if(lookers.has(o.id)||o.mount||!o.actor.visible||!o.route||talk.held.has(o.id)||G.reactions.has(o.id))continue
+      const q=o.actor.position,look=onlooker(o.id,Math.hypot(q.x-rec.x,q.z-rec.z),s)
+      if(!look){continue}
+      lookers.set(o.id,{o,until:t+look.look,photo:look.photo,wreck:rec.id,phone:null})
+      talk.held.set(o.id,{since:t,back:0,lag:0,rate:.7,until:t+look.look,last:t,angle:o.actor.rotation.y,face:{x:rec.x,z:rec.z}})
+    }
+  }
+})
+// After talk.js has posed the held walkers (frame 510): a phone raised for a photo.
+onFrame(515,()=>{
+  if(!lookers.size)return
+  const t=now()/1000
+  for(const [id,l] of lookers){
+    const joints=l.o.actor.userData.joints
+    if(t>=l.until||!talk.held.has(id)||!joints){if(l.phone){dispose(l.phone);l.phone=null}if(t>=l.until+30)lookers.delete(id);continue}
+    if(!l.photo)continue
+    const {arms,forearms}=joints
+    arms[1].rotation.set(1.25,0,.08);forearms[1].rotation.set(.55,0,0)
+    if(!l.phone){l.phone=box(forearms[1],0x16181d,0,-.27,.05,.075,.14,.018);l.flash=box(l.phone,0xffffff,0,.3,.6,.4,.25,1.2)}
+    l.flash.visible=(t*.7+id.length*.13)%1<.06
+  }
+})
+
+testApi({accident:{
+  crash(id,hard=false){
+    let car=id?find(id):null
+    if(!car){
+      let d0=90
+      for(const c of cars()){
+        const q=c.actor.position,d=Math.hypot(q.x-p.x,q.z-p.z)
+        if(!c.stolen&&!c.crash&&!c.police&&!c.mupo&&!c.pursuit&&c.actor.visible&&q.y>-50&&d<d0){d0=d;car=c}
+      }
+    }
+    return crash(car,hard)?.id??null
+  },
+  clear(id){for(const rec of wrecks.values())if(!id||rec.id===id){rec.until=now();clear(rec)}},
+  list(){
+    const t=now()/1000
+    return [...wrecks.values()].map(rec=>{
+      const s=t-rec.at/1000,a=rec.car?.actor
+      return {id:rec.id,t:+s.toFixed(1),phase:rec.phase,stage:stage(s,Number.isFinite(rec.called)),hard:rec.hard,shared:rec.shared,mine:rec.mine,
+        bound:!!rec.car,hazard:!!a?.userData.lamps,lampsOn:!!a?.userData.lamps?.visible,smoke:!!a?.userData.smoke?.visible,
+        driverOut:!!rec.driver?.parent,said:rec.bubble?true:false,called:Number.isFinite(rec.called),queue:rec.queue,around:rec.around.size,
+        lookers:[...lookers.values()].filter(l=>l.wreck===rec.id&&t<l.until).length,photos:[...lookers.values()].filter(l=>l.wreck===rec.id&&l.phone).length,
+        at:{x:+rec.x.toFixed(1),z:+rec.z.toFixed(1)},car:a?{x:+a.position.x.toFixed(1),z:+a.position.z.toFixed(1)}:null,driven:+rec.driven.toFixed(1),left:+((rec.until-now())/1000).toFixed(0)}
+    })
+  },
+  flow(){const out={slow:0,jam:0};for(const c of flagged){if(c.slow)out.slow++;if(c.jam)out.jam++}return out},
+  wrecks,lookers
+}})

@@ -111,6 +111,7 @@ import './chats.js' // B1334
 import './shoppers.js' // B1475
 import './weather-npc.js' // B1198
 import './jostle.js' // B1528
+import './accident.js' // B1193
 import './valka.js' // B1519
 import './passing.js' // B1324
 import './diners.js' // B1387

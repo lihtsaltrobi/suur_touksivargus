@@ -49,6 +49,7 @@ import {carsOn} from './busy-rules.js'
 import {adBoards} from './ads.js'
 import {posters} from './posters.js'
 import {live as outside,keen} from './weather-npc-rules.js'
+import {HEAR} from './accident-rules.js'
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
@@ -198,6 +199,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           if(walk)actor.visible=false
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
+            // B1193: a car in an accident stands where accident.js puts it, and comes back into the traffic out of view.
+            if(car.crash){last=null;return}
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.has(id)){
               if(time<fallen.get(id)){actor.visible=false;return}
@@ -228,6 +231,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               neighbors.length=0
               aside+=drift
               car.speed=travelSpeed(car.speed,dt,gap)
+              if(car.slow)car.speed=Math.min(car.speed,car.slow) // B1193: past an accident slowly (accident.js)
               // Pulling out round something it nearly touches: a crawl while it turns out.
               if(round!==null&&Math.abs(to-aside)>.3)car.speed=Math.max(car.speed,around.on.ride?.5:.2)
               turn+=((dt&&Math.abs(to-aside)>.05?Math.max(-.4,Math.min(.4,drift/dt/Math.max(car.speed,3)*(car.speed>.1?1:0))):0)-turn)*Math.min(1,dt*5)
@@ -238,8 +242,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
                 if(!honkAt)honkAt=time+1.6
                 if(time>=honkAt){
                   const d=Math.hypot(px-actor.position.x,pz-actor.position.z)
-                  if(d<22)horn?.(d,actor.position)
-                  honkAt=time+11
+                  // B1193: stuck behind an accident it honks more often, and is heard further (accident.js).
+                  if(d<(car.jam?HEAR:22))horn?.(d,actor.position)
+                  honkAt=time+(car.jam||11)
                 }
               }else honkAt=0
             }

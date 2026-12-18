@@ -9,10 +9,12 @@ export function trafficObstacles(out,pool,players,tiles){
   let n=0
   for(const t of tiles){
     for(const {actor} of t.walkers)out.push(actor.position)
-    for(const {actor,stolen,type} of t.cars)if(!stolen){
+    for(const {actor,stolen,type,crash} of t.cars)if(!stolen){
       const car=pool[n++]??={ride:true,flow:true}
       const {x,y,z}=actor.position
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
+      // B1193: a wreck (accident.js) is no flow of traffic: nobody pushes past it or sidesteps it as oncoming.
+      car.flow=!crash;if(crash)car.hard=true;else if(car.hard)delete car.hard
       if(heavy(type))car.half=hulls[type].size[1]/2;else if(car.half)delete car.half // B1396
       out.push(car)
     }
