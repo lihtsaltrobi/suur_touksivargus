@@ -5,6 +5,7 @@ import {areas as skiAreas} from './ski.js'
 import {hairFields,saveProfile,mirror} from './hair.js'
 import {outfitFields,saveOutfit} from './outfit.js'
 import {paintTag} from './graffiti.js'
+import {shown} from './key-scheme-rules.js'
 import {controls} from './controls.js'
 import {salon} from './office-rules.js'
 import {boostLeft} from './boost.js'
@@ -319,7 +320,7 @@ export function hud(w,city,plugins){
       const pos=center()
       label('street',city.street(pos.x,pos.z))
       // Plugin labels may contain player names, so build the prompt from text nodes.
-      const kbd=document.createElement('kbd');kbd.textContent=glyph(prompt?.[0]) // B1591: the pad's mark while one is connected
+      const kbd=document.createElement('kbd');const g=glyph(prompt?.[0]);kbd.textContent=g!==prompt?.[0]?g:shown(g) // B1591: the pad's mark while one is connected; B1174: else the player's own key
       $('prompt').replaceChildren(...prompt?[kbd,' '+prompt[1]]:[])
       $('objective').textContent=objective||'';$('objective').hidden=!objective
     },

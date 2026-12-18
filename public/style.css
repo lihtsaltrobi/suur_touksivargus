@@ -434,6 +434,9 @@ body:not(.touch):has(#busride:not([hidden])) #toast{bottom:calc(12% + 112px)}
 .key.on{background:color-mix(in srgb,var(--c) 26%,var(--k));color:white;box-shadow:inset 0 -3px var(--c),0 2px #0a1220;cursor:pointer}
 .key.on.half{box-shadow:inset 0 -2px var(--c)}
 .key small{font:700 10.5px/1.1 DM,Arial;letter-spacing:-.01em;color:#e8f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* B1174: a key that the player's scheme moved (key-scheme.js) */
+.key.moved{outline:1px dashed #ffd21f;outline-offset:-3px}
+.scheme button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .scheme button{margin:0 2px;padding:3px 9px;font-size:13px}#controlsSettings .scheme output{margin-left:6px;opacity:.85}
 .key.sel,.key.on:hover{outline:2px solid var(--c);outline-offset:1px}
 .kbTip{min-height:44px;margin:8px 0 4px;padding:7px 10px;border-radius:10px;background:#ffffff12;font-size:13px;line-height:1.45}
 .kbTip b{margin-right:8px;color:var(--gold);font-size:15px}.kbTip>span{display:block}.kbTip .where,.ctlList .where{display:inline;font-weight:800;color:#9fd0ff;margin-right:6px}

@@ -2,6 +2,7 @@
 // everything it does; below it the same table (controls-data.js) as a grouped list. On a phone
 // the touch controls come first and the keyboard folds away.
 import {groups,bindings,touch,keyName,byKey} from './controls-data.js'
+import {scheme,logical,physical} from './key-scheme-rules.js' // B1174: the keys as the player has them
 
 // Main block of a QWERTY keyboard: [code, cap, width in key units]; every row is 15 units.
 const rows=[
@@ -19,8 +20,8 @@ function chips(keys){
   const box=el('span','chips')
   // Runs of digits read better as 1–4 than as four chips.
   const out=[]
-  for(const k of keys){
-    const d=/^Digit(\d)$/.exec(k),last=out.at(-1)
+  for(const k0 of keys){
+    const k=physical(scheme.map,k0)||k0,d=/^Digit(\d)$/.exec(k),last=out.at(-1)
     if(d&&last?.d!=null&&+d[1]===last.to+1)last.to=+d[1]
     else out.push(d?{d:+d[1],to:+d[1]}:{k})
   }
@@ -37,7 +38,7 @@ function keyboard(info){
   const map=byKey(),board=el('div','kb'),tip=el('p','kbTip','Vii hiir klahvile või puuduta seda, et näha, mida see teeb.')
   tip.setAttribute('aria-live','polite')
   const say=(code,cap)=>{
-    const e=map.get(code);tip.replaceChildren()
+    const e=map.get(logical(scheme.map,code));tip.replaceChildren()
     if(!e)return tip.append(el('b',null,cap),' · pole kasutusel')
     tip.append(el('b',null,cap))
     const spots=e.list.filter(b=>b.spot),rest=e.list.filter(b=>!b.spot)
@@ -57,7 +58,7 @@ function keyboard(info){
     board.append(line)
   }
   function cap_(code,cap,wide,half){
-    const e=map.get(code),k=el('button','key'+(e?' on':'')+(half?' half':''))
+    const e=map.get(logical(scheme.map,code)),k=el('button','key'+(e?' on':'')+(half?' half':'')+(scheme.map[code]?' moved':''))
     k.type='button';k.style.flex=wide;k.dataset.code=code
     k.append(el('b',null,cap))
     if(e){k.append(el('small',null,e.short||'…'));k.style.setProperty('--c',color(e.group||e.list[0].group))}
@@ -83,8 +84,13 @@ export function controls(box){
   const settings=el('div');settings.id='controlsSettings'
   settings.innerHTML='<p class="volume"><label>Muusika helitugevus <input type="range" id="musicVolume" min="0" max="100" step="5"> <output></output></label></p><p id="roofSong" lang="et"></p>'
   const sect=(title,open)=>{const d=el('details','ctlSect');d.open=open;d.append(el('summary',null,title));return d}
-  const kb=sect('Klaviatuur',!phone);keyboard(kb)
+  const kb=sect('Klaviatuur',!phone);kb.classList.add('ctlKeyboard');keyboard(kb)
   const t=sect('Puuteekraanil',phone);t.append(touchList())
+  const list=lists()
+  const note=el('p','ctlNote','Sõbrad: avage sama serveri aadress. Minimängud ootavad värviliste markerite juures, M näitab neid kaardil. Helmi Neoon esineb Ööklubis Madhouse Raplas iga tund :45.')
+  box.append(settings,...(phone?[t,kb]:[kb]),list,...(phone?[]:[t]),note)
+}
+function lists(){
   const list=el('div','ctlGroups')
   for(const g of groups){
     const items=bindings.filter(b=>b.group===g.name&&!b.spot);if(!items.length)continue
@@ -95,6 +101,12 @@ export function controls(box){
   const spots=el('section','ctlGroup ctlSpots');spots.style.setProperty('--c',color('Sõidukid'))
   const ul=el('ul','ctlList');for(const b of bindings.filter(b=>b.spot))ul.append(row(b))
   spots.append(el('h3',null,'E kohtades'),ul);list.append(spots)
-  const note=el('p','ctlNote','Sõbrad: avage sama serveri aadress. Minimängud ootavad värviliste markerite juures, M näitab neid kaardil. Helmi Neoon esineb Ööklubis Madhouse Raplas iga tund :45.')
-  box.append(settings,...(phone?[t,kb]:[kb]),list,...(phone?[]:[t]),note)
+  return list
+}
+// B1174: after the key scheme changes, the keyboard and the lists of the open panel are drawn again.
+export function redraw(){
+  const box=document.getElementById('controls'),kb=box?.querySelector('.ctlKeyboard')
+  if(!kb)return
+  kb.replaceChildren(kb.querySelector('summary'));keyboard(kb)
+  box.querySelector('.ctlGroups')?.replaceWith(lists())
 }
