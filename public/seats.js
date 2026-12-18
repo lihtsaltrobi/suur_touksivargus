@@ -1,5 +1,6 @@
 // Passengers ride along in a car, van, motorbike or scooter that another player drives.
 // The rules are pure so they can be tested without a browser.
+import {validKey,makeKey,driverOf,keep} from './seatkeep-rules.js'
 
 // Seats are [x, z] in metres in the vehicle's frame: +x is the right-hand side,
 // +z is towards the back, and the driver sits front left. The front passenger
@@ -41,11 +42,14 @@ export const capacity=type=>typeof type==='string'&&Object.hasOwn(layouts,type)?
 export const walkPace=2.5
 const reach=type=>layouts[type].back<2?2.55:Math.max(3,layouts[type].back+.2)
 
-// The broadcast seat field is {with: driver id, at: seat number from 1}.
-// Anything else, including a missing field from an older client, means on foot.
+// The broadcast seat field is {with: driver id, at: seat number from 1, key: the driver's ride key}.
+// Anything else, including a missing field from an older client, means on foot. The key (B1604,
+// seatkeep-rules.js) is optional: it finds the driver again after a reconnect has changed every id.
 export function seatOf(q){
   const s=q?.seat
-  return s&&Number.isSafeInteger(s.with)&&s.with>0&&Number.isSafeInteger(s.at)&&s.at>=1&&s.at<=3?{with:s.with,at:s.at}:null
+  if(!(s&&Number.isSafeInteger(s.with)&&s.with>0&&Number.isSafeInteger(s.at)&&s.at>=1&&s.at<=3))return null
+  const key=validKey(s.key)
+  return key?{with:s.with,at:s.at,key}:{with:s.with,at:s.at}
 }
 // The vehicle a player is in, named by its driver's id, or 0 on foot.
 export const crew=(q,id)=>seatOf(q)?.with||(q?.ride?id:0)
@@ -72,8 +76,8 @@ export function offer(players,me,p){
     if(q.id===me||!capacity(q.ride)||seatOf(q)||q.wear===3||q.room!==p.room||Math.abs(q.speed||0)>walkPace)continue
     const d=Math.hypot(q.x-p.x,q.z-p.z)
     if(d>reach(q.ride)||Math.abs(q.y-p.y)>1.5||best&&d>=best.d)continue
-    const at=choose(players,me,q.id,q.ride)
-    if(at)best={with:q.id,at,type:q.ride,d}
+    const at=choose(players,me,q.id,q.ride),key=validKey(q.rideKey)
+    if(at)best={with:q.id,at,type:q.ride,d,...key&&{key}}
   }
   return best
 }
@@ -113,16 +117,25 @@ export function sit(o,car,type,n,t){
 
 // The local passenger: boarding, following the driver's vehicle, getting out,
 // and the driver's notices when someone gets in or out.
-export function passengers({p,net,others,actors,blocked,toast,name,reset}){
-  let aboard=[]
-  const driver=()=>p.seat&&others().find(q=>q.id===p.seat.with)
+// players: everyone online in every room (net.players), so a driver who went through a door is told
+// apart from one whose connection dropped. B1604: across a reconnect (a server restart renumbers every
+// connection) the passenger stays seated where the vehicle was and finds the driver again by ride key;
+// a driver who is not back within the grace leaves them standing beside that spot, never thrown.
+export function passengers({p,net,others,players=others,actors,blocked,toast,name,reset}){
+  let aboard=[],link=net.id,hush=0,lost=0,boardedOn=net.id,who='',last=null
+  // The key this tab's vehicles go by while it drives (sent with the position, see server/msg/position.mjs).
+  p.rideKey??=makeKey()
+  const online=()=>net.online!==false
+  const driver=()=>p.seat&&driverOf(p.seat,players(),net.id,net.id===boardedOn)
   function out(crash=false,msg=''){
     const s=p.seat
     if(!s)return
-    const car=actors.get(s.with),v=car?poseOf(car):p
+    // The vehicle as drawn, else where it last was: a driver who vanished took the actor along.
+    const car=s.with&&actors.get(s.with),v=car?poseOf(car):last||p
     const spot=exits(v,s.type,s.at).find(([x,z])=>!blocked(x,z,v.y))
     if(spot){p.x=spot[0];p.z=spot[1]}
-    p.a=v.a;p.seat=undefined;reset()
+    if(!car&&last)p.y=v.y
+    p.a=v.a;p.seat=undefined;last=null;lost=0;reset()
     if(crash)p.fall=net.now()
     if(msg)toast(msg)
     net.update()
@@ -130,25 +143,45 @@ export function passengers({p,net,others,actors,blocked,toast,name,reset}){
   return {
     out,
     offer:()=>offer(others(),net.id,p),
-    board(lift){p.seat={with:lift.with,at:lift.at,type:lift.type};p.moving=false;reset();net.update()},
+    board(lift){
+      p.seat={with:lift.with,at:lift.at,type:lift.type,...validKey(lift.key)&&{key:lift.key}}
+      boardedOn=net.id;who=name(lift.with);last=null;lost=0
+      p.moving=false;reset();net.update()
+    },
     // A passenger hears the engine of the vehicle they sit in.
     heard(){const d=driver();return d?{...p,ride:p.seat.type,speed:d.speed||0,wear:d.wear||0,moving:false}:p},
+    // The line under the map while seated.
+    label:()=>p.seat?(p.seat.with?'Riding with ':'Waiting for ')+who+' · E get out':'',
     // Once a frame, after the actors moved: follow the vehicle or get out.
     update(){
-      const list=others()
-      const now=p.ride?list.filter(q=>seatOf(q)?.with===net.id).map(q=>q.id):[]
-      for(const id of now)if(!aboard.includes(id))toast(name(id)+' got in')
-      for(const id of aboard)if(p.ride&&!now.includes(id))toast(name(id)+' got out')
-      aboard=now
+      const list=others(),now=net.now()
+      if(online()){
+        // After a reconnect every id is new: no notices while the crew finds its seats again.
+        if(net.id!==link){link=net.id;hush=now+15000}
+        const ids=p.ride?list.filter(q=>seatOf(q)?.with===net.id).map(q=>q.id):[]
+        if(now>=hush){
+          for(const id of ids)if(!aboard.includes(id))toast(name(id)+' got in')
+          for(const id of aboard)if(p.ride&&!ids.includes(id))toast(name(id)+' got out')
+        }
+        aboard=ids
+      }
       const s=p.seat
       if(!s)return
-      const why=riding(driver(),s.type,net.now())
-      if(why)return out(why==='crash',why==='gone'?name(s.with)+' left':why==='wreck'?'Wrecked · everyone out':why==='crash'?'Thrown off':name(s.with)+' got out')
+      const d=driver(),k=keep({found:!!d,online:online(),lost,now})
+      lost=k.lost
+      if(k.act!=='ride'){
+        // Nobody's seat on the wire until the driver is found again: an old id may now be someone else.
+        s.with=0
+        return k.act==='gone'?out(false,who+' left'):undefined
+      }
+      s.with=d.id;who=name(d.id)
+      const why=riding(d,s.type,now)
+      if(why)return out(why==='crash',why==='gone'?who+' left':why==='wreck'?'Wrecked · everyone out':why==='crash'?'Thrown off':who+' got out')
       const at=choose(list,net.id,s.with,s.type,s.at)
       if(!at)return out(false,'No free seat')
       s.at=at
       const car=actors.get(s.with)
-      if(car)Object.assign(p,seatPose(poseOf(car),s.type,s.at))
+      if(car){last=poseOf(car);Object.assign(p,seatPose(last,s.type,s.at))}
     }
   }
 }

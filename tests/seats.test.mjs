@@ -116,9 +116,9 @@ test('a passenger model sits in its seat, posed and scaled, and leans with a mot
 test('a local passenger follows the vehicle and steps out beside it when the driver gets out',()=>{
   const p={x:0,y:0,z:0,a:0,room:'city'},toasts=[],sent=[]
   const driver={id:2,name:'Mari',ride:'Car',room:'city',x:2,y:0,z:0,a:0,speed:0}
-  let list=[driver],wall=false
+  let list=[driver],wall=false,all=null
   const actors=new Map([[2,actor(2,0)]])
-  const seats=passengers({p,actors,net:{id:9,now:()=>0,update:()=>sent.push({...p})},others:()=>list,toast:m=>toasts.push(m),
+  const seats=passengers({p,actors,net:{id:9,now:()=>0,update:()=>sent.push({...p})},others:()=>list,players:()=>all||list,toast:m=>toasts.push(m),
     name:id=>id===2?'Mari':'P'+id,blocked:x=>wall&&x>5,reset(){}})
   const lift=seats.offer()
   seats.board(lift)
@@ -134,8 +134,9 @@ test('a local passenger follows the vehicle and steps out beside it when the dri
   assert.ok(near([p.x,p.z],[3.5,-3.05]))
   assert.deepEqual(toasts,['Mari got out'])
   assert.equal(seats.heard(),p)
-  // Losing the driver from the room also puts the passenger out.
+  // A driver who went through a door (still online, another room) puts the passenger out at once.
   seats.board(lift);list=[]
+  all=[{...driver,room:'shop-1'}]
   seats.update()
   assert.equal(p.seat,undefined)
   assert.equal(toasts.at(-1),'Mari left')

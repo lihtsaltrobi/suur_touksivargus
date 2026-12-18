@@ -133,8 +133,8 @@ const fares=w.fares=taxiJob({p,stats,town,root:outside,toast,street:town.street,
   driving:()=>!w.game&&p.ride==='Car'&&!!p.cab&&!cab.riding&&!p.seat})
 share({fares})
 const phoneApp=phone(w)
-const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,
-  blocked:(x,z,y)=>G.walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{G.vehicleLook=G.vy=0}})
+const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,players:()=>net.players,
+  blocked:(x,z,y)=>G.walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{G.vehicleLook=G.vy=G.kick=0}})
 share({phoneApp,seats})
 // Ski slopes (slopes.js): the hut, lifts and bus stop, and gliding on skis or a snowboard.
 const slope=slopes({p,w,net,toast,floor,solids:()=>G.walls,inside,travel})
@@ -167,7 +167,7 @@ onFrame(260,()=>{skids.update(p,!w.game&&enclosed(p.ride))})
 // The HUD's objective line. In the city the prompt hooks run here first.
 onFrame(300,dt=>{
   if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'
-  else{if(!copter.flying)runPrompt();G.objective=jobs.tick()||fare;if(copter.flying)G.objective=copter.status();if(p.seat)G.objective='Riding with '+w.name(p.seat.with)+' · E get out'}
+  else{if(!copter.flying)runPrompt();G.objective=jobs.tick()||fare;if(copter.flying)G.objective=copter.status();if(p.seat)G.objective=seats.label()}
 })
 // B875, B878: a witness's call and the protection override the objective line.
 onFrame(305,()=>{if(!w.game)G.objective=witness.status()||cover.status()||G.objective})

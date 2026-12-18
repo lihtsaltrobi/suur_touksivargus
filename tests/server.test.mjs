@@ -61,10 +61,11 @@ test('public server accepts two same-origin players and broadcasts shared positi
   b.send(JSON.stringify({event:{hit:first.id}}))
   await until(a,msg=>msg.players?.some(p=>p.id===first.id&&!p.changing&&!p.chill))
   // A driver's speed and a passenger's seat reach the others; a malformed seat or one beside a ride is dropped.
-  a.send(JSON.stringify({pos:{x:13,y:0,z:30,a:0,look:1,room:'city',ride:'Car',speed:99,seat:{with:2,at:1}}}))
-  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===13&&p.speed===40&&p.seat===undefined))
-  a.send(JSON.stringify({pos:{x:14,y:0,z:30,a:0,look:1,room:'city',speed:3,seat:{with:second.id,at:2,type:'Car',junk:'x'.repeat(200)}}}))
-  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===14&&p.speed===undefined&&JSON.stringify(p.seat)===JSON.stringify({with:second.id,at:2})))
+  // B1604: the driver's ride key goes along only while driving; a valid key rides in the seat field.
+  a.send(JSON.stringify({pos:{x:13,y:0,z:30,a:0,look:1,room:'city',ride:'Car',speed:99,seat:{with:2,at:1},rideKey:'abcd1234efgh'}}))
+  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===13&&p.speed===40&&p.seat===undefined&&p.rideKey==='abcd1234efgh'))
+  a.send(JSON.stringify({pos:{x:14,y:0,z:30,a:0,look:1,room:'city',speed:3,rideKey:'abcd1234efgh',seat:{with:second.id,at:2,type:'Car',key:'abcd1234efgh',junk:'x'.repeat(200)}}}))
+  await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===14&&p.speed===undefined&&p.rideKey===undefined&&JSON.stringify(p.seat)===JSON.stringify({with:second.id,at:2,key:'abcd1234efgh'})))
   for(const seat of [{with:'2',at:1},{with:2,at:4},{with:-1,at:1},[2,1],'2:1']){
     a.send(JSON.stringify({pos:{x:15,y:0,z:30,a:0,look:1,room:'city',seat}}))
     await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===15&&p.seat===undefined))

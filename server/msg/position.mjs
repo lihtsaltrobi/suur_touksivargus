@@ -11,6 +11,7 @@ import {validAct} from '../../public/fists.js'
 import {validColor,playerName,validRep,petOf,droneOf,validBus,standOf} from '../state.mjs'
 import {transitModes} from '../geo.mjs'
 import {seatOf} from '../../public/seats.js'
+import {validKey} from '../../public/seatkeep-rules.js'
 import {shops} from '../../public/shop-rules.js'
 import {hitchOf} from '../../public/hitch-rules.js'
 import {skiing} from '../../public/ski.js'
@@ -66,6 +67,7 @@ export const presence={
       // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
       speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(40,m.pos.speed)):undefined,
       seat:ride?undefined:seatOf(m.pos)||undefined,
+      rideKey:ride?validKey(m.pos.rideKey):undefined, // B1604: passengers find this driver again by it after a reconnect
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
       hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
       tow:towOf(ride,m.pos.tow), // B1563: the implement a tractor pulls, drawn behind it for everyone
