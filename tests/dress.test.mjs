@@ -35,3 +35,26 @@ for(const make of [person,pedestrian])test('B1073: the dress follows the hips an
   assert.ok(skirt.position.distanceTo(p.lerpVectors(legs[0].position,legs[1].position,.5))<1e-6)
   assert.ok(!make(new T.Group(),1,{outfit:0}).getObjectByName('dress-skirt'))
 })
+
+for(const model of [0,1])test('B1497: the long coat\'s belt is a thin band on the coat, not a box through the arms ('+(model?'woman':'man')+')',()=>{
+  const actor=person(new T.Group(),0,{model,fit:[9,4,0,1,0,6]}),{body}=actor.userData.joints
+  const same=(m,hex)=>m.isMesh&&m.material.color.equals(new T.Color(hex))
+  const coat=body.children.find(m=>same(m,0xeeeae2)&&m.geometry.boundingBox?.min.y<.4)
+  const belts=body.children.filter(m=>same(m,0x2b2433)&&Math.abs(new T.Box3().setFromObject(m).getCenter(new T.Vector3()).y-1)<.1)
+  assert.ok(coat);assert.equal(belts.length,1)
+  const p=new T.Vector3(),q=new T.Vector3(),rings=new Map(),{position}=coat.geometry.attributes
+  for(let i=0;i<position.count;i++){p.fromBufferAttribute(position,i);if(!rings.has(p.y))rings.set(p.y,[]);rings.get(p.y).push(p.clone())}
+  const ys=[...rings.keys()].sort((a,b)=>a-b),belt=belts[0],bp=belt.geometry.attributes.position
+  let low=Infinity,high=-Infinity
+  for(let i=0;i<bp.count;i++){
+    belt.localToWorld(p.fromBufferAttribute(bp,i));body.worldToLocal(p)
+    low=Math.min(low,p.y);high=Math.max(high,p.y)
+    // The coat's surface at this height in the belt vertex's direction.
+    const j=ys.findIndex(y=>y>=p.y),k=(p.y-ys[j-1])/(ys[j]-ys[j-1]),a=Math.atan2(p.x,p.z)
+    const at=y=>rings.get(y).reduce((b,v)=>Math.abs(Math.atan2(v.x,v.z)-a)<Math.abs(Math.atan2(b.x,b.z)-a)?v:b)
+    q.lerpVectors(at(ys[j-1]),at(ys[j]),k)
+    const out=Math.hypot(p.x,p.z)-Math.hypot(q.x,q.z)
+    assert.ok(out>=0&&out<.015,`belt vertex ${p.toArray()} stands ${out} m off the coat`)
+  }
+  assert.ok(high-low<.05&&low>.95&&high<1.05)
+})

@@ -166,6 +166,12 @@ export function person(g,look=0,profile={}){
     }
   }else if(bottom===4&&!dress)form(body,low,[[.1,.84,.7],[.4,.76,.62],[.7,.66,.5],[.96,.6,.43]],10)
   if(dress)form(body,0x2b2433,[[.97,.643,.45],[1.032,.609,.425]],10)
+  // B1497: the long coat's belt is a thin band just outside the coat at the waist. It used to be a box whose
+  // corners stood out of the round coat and through the arms.
+  else if(top===9)form(body,0x2b2433,[.978,1.022].map(y=>{
+    const i=torso.findIndex(r=>r[0]>=y),[y0,w0,d0]=torso[i-1],[y1,w1,d1]=torso[i],k=(y-y0)/(y1-y0)
+    return [y,(w0+(w1-w0)*k)*1.03,(d0+(d1-d0)*k)*1.03]
+  }),10)
   else if(top>8)box(body,suit?trim:0x2b2433,0,1,0,woman?.6:.58,.06,woman?.42:.4)
   if(suit)for(const y of [1.12,1.27,1.42])orb(body,ink,0,y,-.19,.03,.03,.02)
   cyl(body,skin,0,1.58,0,.2,.19,.19)
