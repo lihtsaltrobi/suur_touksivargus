@@ -28,6 +28,7 @@ import {now} from './season.js'
 import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
 import {mantle,ledge,climbAt} from './climb-rules.js'
 import {canJump,buffered,lift} from './jump-rules.js'
+import {press} from './pedal-rules.js'
 const {keys,actors,chases,reactions}=G
 // B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
 // on with after leaving a moving one; a climb under way; the vehicle under him after the last step.
@@ -160,7 +161,9 @@ export function move(dt){
   if(slope.move(dt,{steer:arrow-side,push:forward>0,brake:forward<0,jump:!!key('Space')},acts.boarding(actors.get('me'),G.elapsed)))return
   if(G.skate?.(dt,{forward,side,arrow}))return // B1474 rink.js: skates on the Harju ice
   // The vehicle waits until the player has got in.
-  if(p.ride&&!water)acts.boarding(actors.get('me'),G.elapsed)?ride(dt,0,0,1):ride(dt,forward,arrow-side,key('Space')||ui.modal)
+  // B1137: the keys press the pedals progressively; the gamepad's triggers pass straight through (pedal-rules.js).
+  const pedal=G.pedal=p.ride?press(G.pedal||0,forward,dt,stick):0
+  if(p.ride&&!water)acts.boarding(actors.get('me'),G.elapsed)?ride(dt,0,0,1):ride(dt,pedal,arrow-side,key('Space')||ui.modal)
   if(student!==p.name){
     student=p.name;G.trained=false
     try{G.trained=localStorage.getItem(skillKey())==='1'}catch{}

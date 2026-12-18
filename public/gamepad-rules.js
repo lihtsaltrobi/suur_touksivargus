@@ -24,17 +24,18 @@ export function keyOf(i,{modal=false}={}){
 }
 export const dead=.15
 // A stick axis pair as a move vector: up is forward, a dead zone round the middle, rescaled to 0..1 beyond it.
-export function stick(x,y){
+// B1175: d is the dead zone the player chose in the Controls panel (camera-settings.js), 0.15 unless set.
+export function stick(x,y,d=dead){
   const len=Math.hypot(x,y)
-  if(!(len>dead))return {forward:0,side:0,amount:0,sprint:false}
-  const amount=(Math.min(1,len)-dead)/(1-dead)
+  if(!(len>d))return {forward:0,side:0,amount:0,sprint:false}
+  const amount=(Math.min(1,len)-d)/(1-d)
   return {forward:-y/len*amount,side:x/len*amount,amount,sprint:len>.95}
 }
 // The right stick as a turn of the view, in the mouse's pixels for look(): about 3 rad/s at full tilt
 // (look() turns .005 rad a pixel), the square of the tilt so small moves aim finely.
-export function turn(x,y,dt){
-  const f=v=>Math.abs(v)>dead?Math.sign(v)*((Math.abs(v)-dead)/(1-dead))**2:0
+export function turn(x,y,dt,d=dead){
+  const f=v=>Math.abs(v)>d?Math.sign(v)*((Math.abs(v)-d)/(1-d))**2:0
   return [f(x)*600*dt,f(y)*420*dt]
 }
 // Driving: R2 is the throttle, L2 the brake and reverse, the left stick steers.
-export const drive=(r2,l2,x)=>({forward:Math.max(-1,Math.min(1,(r2||0)-(l2||0))),side:Math.abs(x)>dead?x:0})
+export const drive=(r2,l2,x,d=dead)=>({forward:Math.max(-1,Math.min(1,(r2||0)-(l2||0))),side:Math.abs(x)>d?x:0})

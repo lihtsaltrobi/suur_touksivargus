@@ -38,3 +38,10 @@ test('B1591: prompts show the pad marks only while a pad is connected',async()=>
   assert.equal(glyph('E'),'X');assert.equal(glyph('Space'),'A')
   pad.on=false
 })
+
+test('B1175 the dead zone the player chose: a bigger one ignores more, the default is 0.15', () => {
+  assert.deepEqual(stick(.2,0).side>0,true);assert.equal(stick(.2,0,.3).side,0,'inside a 30% zone')
+  assert.ok(stick(1,0,.3).side>.99,'full tilt is still full')
+  assert.deepEqual(turn(.25,0,1/60,.3),[0,0]);assert.ok(turn(.25,0,1/60)[0]>0)
+  assert.equal(drive(0,0,.2,.3).side,0);assert.equal(drive(0,0,.2).side,.2)
+})

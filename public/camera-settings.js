@@ -7,18 +7,19 @@ import {onSetup,testApi} from './game.js'
 
 const saved=k=>{try{return localStorage.getItem(k)}catch{return null}}
 const flags=['invertY','levelHorizon']
-const state={lookSpeed:percent('lookSpeed',saved('lookSpeed')),shake:percent('shake',saved('shake')),invertY:saved('invertY')==='1',levelHorizon:saved('levelHorizon')==='1'}
+const state={lookSpeed:percent('lookSpeed',saved('lookSpeed')),shake:percent('shake',saved('shake')),deadZone:percent('deadZone',saved('deadZone')),invertY:saved('invertY')==='1',levelHorizon:saved('levelHorizon')==='1'}
 export const lookSpeed=()=>state.lookSpeed
 export const invertY=()=>state.invertY
 export const shakeAmount=()=>state.shake/100
 export const levelHorizon=()=>state.levelHorizon
+export const deadZone=()=>state.deadZone/100 // B1175
 export function set(name,v){
   const flag=flags.includes(name)
   state[name]=flag?!!v:percent(name,v)
   try{localStorage.setItem(name,flag?(state[name]?'1':'0'):String(state[name]))}catch{}
 }
 const slider=(name,label)=>{const [lo,hi]=range[name];return '<p class="volume"><label>'+label+' <input type="range" data-view="'+name+'" min="'+lo+'" max="'+hi+'" step="5" value="'+state[name]+'"> <output>'+state[name]+' %</output></label></p>'}
-const row=()=>'<div class=viewSettings>'+slider('lookSpeed','Vaate tundlikkus')+'<p><label><input type="checkbox" data-view="invertY"'+(state.invertY?' checked':'')+'> Vaade üles-alla vastupidi</label></p>'+slider('shake','Kaamera raputus')+'<p><label><input type="checkbox" data-view="levelHorizon"'+(state.levelHorizon?' checked':'')+'> Horisont alati otse</label></p></div>'
+const row=()=>'<div class=viewSettings>'+slider('lookSpeed','Vaate tundlikkus')+'<p><label><input type="checkbox" data-view="invertY"'+(state.invertY?' checked':'')+'> Vaade üles-alla vastupidi</label></p>'+slider('shake','Kaamera raputus')+'<p><label><input type="checkbox" data-view="levelHorizon"'+(state.levelHorizon?' checked':'')+'> Horisont alati otse</label></p>'+slider('deadZone','Puldi surnud tsoon')+'</div>'
 onSetup(()=>{
   document.addEventListener('input',e=>{
     const name=e.target.dataset?.view
