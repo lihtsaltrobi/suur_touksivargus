@@ -1,0 +1,19 @@
+// B1557: shoppers in a Christmas panic. In December (Tallinn time) a few people run round outside the shops and
+// the Christmas market muttering about presents. Pure rules for xmas-panic.js and the tests.
+export const month=(date=new Date())=>+new Intl.DateTimeFormat('en',{timeZone:'Europe/Tallinn',month:'numeric'}).format(date)
+export const season=(date=new Date())=>month(date)===12
+export const near=150,perPlace=2,most=6,speed=3.4
+export const lines=['Kus see kink on?!','Kõik on läbi müüdud!','Mul on veel kuus kinki!','Ämmale veel midagi!','Kas sokid on liiga igav kink?!',
+  'Eelmisel aastal kinkisin ka küünla…','Kas e-pood jõuab veel õigeks ajaks?!','Kingikaart! Kingikaart on alati hea!','Lapsed tahavad mingit tõuksi!',
+  'Ma lubasin, et see aasta alustan varem…','Kas see on ikka õige suurus?!','Pakkepaber on otsas!']
+export const lineOf=(seed,t)=>lines[Math.abs((seed|0)*7+t)%lines.length]
+// Where runner k of a place is at time t (s). Round the open market square: a loop at its own radius, clear of the
+// tree. In front of a shop (a is its facing): back and forth along the shopfront, never into the building.
+export function loop(place,k,t){
+  if(place.a==null){
+    const r=6.5+k*1.6,w=speed/r*(k%2?1:-1),a=t*w+k*2.1
+    return {x:place.x+Math.sin(a)*r,z:place.z+Math.cos(a)*r,a:a+(w>0?Math.PI/2:-Math.PI/2)}
+  }
+  const span=6,u=(t*speed/span*(1+k*.13)+k*.37)%2,f=u<1?u:2-u,s=(f-.5)*span,dir=u<1?1:-1
+  return {x:place.x+Math.cos(place.a)*s,z:place.z-Math.sin(place.a)*s,a:place.a+Math.PI/2*dir}
+}
