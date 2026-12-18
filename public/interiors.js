@@ -15,6 +15,7 @@ import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,
 import {setCuts} from './lit-windows.js'
 import {sizes,typeOf} from './shop-room-rules.js'
 import {doorways} from './occlusion.js'
+import {openNow} from './daypart.js' // B1197
 import {G,onUi,onFrame,onPrompt,testApi,p,w,net,town,outside,witness,cover} from './game.js'
 
 const live=new Map() // door (places.js entrances) -> the built room
@@ -177,7 +178,8 @@ onFrame(299,dt=>{
   if(w.game||!live.size)return
   const t=net.now()/1000,others=net.players.filter(q=>q.id!==net.id&&q.room==='city')
   for(const rec of live.values()){
-    const near=Math.hypot(p.x-rec.at.x,p.z-rec.at.z)<2.6||rec.where||others.some(q=>Math.hypot(q.x-rec.at.x,q.z-rec.at.z)<2.6)
+    // B1197: a shut place (daypart.js opening hours) keeps its door closed, but lets out whoever is still inside.
+    const near=rec.where||openNow(rec.place)&&(Math.hypot(p.x-rec.at.x,p.z-rec.at.z)<2.6||others.some(q=>Math.hypot(q.x-rec.at.x,q.z-rec.at.z)<2.6))
     rec.open+=((near?1:0)-rec.open)*(1-Math.exp(-dt*7))
     rec.hinge.rotation.y=-rec.open*Math.PI*.47
     rec.g.visible=rec.open>.02||!!rec.where

@@ -192,7 +192,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
           if(!walk)car.mv=mover(seed) // B1191: its lane changes and temper (overtake-rules.js)
           if(walk){
-            t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer,coder,...lv&&{lang:'lv'},...fi&&{lang:'fi'},...need!=null&&{need,spot:busy}})
+            // B1197: at, the stretch's middle, for the walker's role by the hour (daypart.js).
+            t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,at:mid,mount:wheels,officer,coder,...lv&&{lang:'lv'},...fi&&{lang:'fi'},...need!=null&&{need,spot:busy}})
             if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)
             if(lv)actor.userData.stride=stride(id)
           }

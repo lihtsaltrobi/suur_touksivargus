@@ -3,6 +3,7 @@
 // door at lunch and dinner time, more of them where and when the street is busy (throng-rules.js). Each door decides
 // from a hash of where it is, so every player sees the same. Pure, for shoppers.js and the tests.
 import {density,hours} from './throng-rules.js'
+import {nightGroup} from './daypart-rules.js'
 
 const frac=n=>(n>>>0)/4294967296
 export const hash=(x,z)=>{let h=Math.imul(Math.round(x*2)|0,0x2f6b2d4b)^Math.imul(Math.round(z*2)|0,0x5bd1e995);h=Math.imul(h^h>>>15,0x85ebca6b);return (h^h>>>13)>>>0}
@@ -16,7 +17,7 @@ const meals=m=>{const h=((m/60)%24+24)%24;return h>=11.5&&h<14?1:h>=17.5&&h<20.5
 const food=new Set(['toitlustus'])
 // Who stands at a door ({x, z, a: the way out from the wall, places: [{kind}]}) at `at` (throng-rules.js density);
 // busy: the spot (throng-rules.js spot) there; blocked(x, z): true inside a house or on the carriageway.
-// [{x, z, a, kind: 'window' | 'queue', seed}]; a figure faces -z, so `a` turns it to the wall or the door.
+// [{x, z, a, kind: 'window' | 'queue' | 'group', seed}]; a figure faces -z, so `a` turns it to the wall or the door.
 export function people(door,at,busy,blocked){
   const out=[],h=hash(door.x,door.z),n=density(busy,at),m=at.minutes??720
   const nx=Math.sin(door.a),nz=Math.cos(door.a),tx=nz,tz=-nx
@@ -29,6 +30,14 @@ export function people(door,at,busy,blocked){
       if(!fits(x,z))break
       out.push({x,z,a:door.a+s,kind:'queue',seed:h+k})
     }
+  }
+  // B1197: late at night a group stands talking outside a busy bar or club of the Old Town or Telliskivi
+  // (daypart-rules.js nightGroup), in a ring two metres out from the door, each facing its middle.
+  const ring=nightGroup(door,m,at.day??3)
+  for(let k=0;k<ring;k++){
+    const cx=door.x+nx*2.3+tx*(h&1?1.6:-1.6),cz=door.z+nz*2.3+tz*(h&1?1.6:-1.6),b=k/ring*2*Math.PI+(h>>>3)%7,x=cx+Math.sin(b)*.62,z=cz+Math.cos(b)*.62
+    if(!fits(x,z))continue
+    out.push({x,z,a:Math.atan2(x-cx,z-cz),kind:'group',seed:h+31+k})
   }
   if(frac(Math.imul(h,0x9e3779b1))<share.window*n*hours.mall(m)){
     // At the window on one side of the door, half a metre from the wall, looking at it; now and then a pair.

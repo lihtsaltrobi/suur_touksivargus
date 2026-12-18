@@ -117,6 +117,7 @@ import './thief.js' // B1521
 import './tv.js' // B1514
 import './chats.js' // B1334
 import './shoppers.js' // B1475
+import './daypart.js' // B1197
 import './weather-npc.js' // B1198
 import './jostle.js' // B1528
 import './accident.js' // B1193

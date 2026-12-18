@@ -7,6 +7,7 @@ import {gunShops} from './service-places.js'
 import {buyRounds,buyWeapon,buyGrenade,buyDrone,buyBomb} from './weapons.js'
 import {statue,quips} from './dish.js'
 import {visit,doorway} from './places.js'
+import {openNow,openText} from './daypart.js' // B1197
 import {wallSpot} from './graffiti.js'
 import {toast} from './hud.js'
 import {salon,haircut,upstairs} from './office-rules.js'
@@ -75,6 +76,8 @@ onPrompt(170,()=>G.venueDoor&&!G.venueDoor.live&&distance(G.venueDoor)<2.4&&ask(
   if(!door)return
   const go=place=>{if(!w.game&&distance(door)<2.4)enter(visit(place))}
   const kind=doorway(door)
+  // B1197: a shut place (daypart.js opening hours) says when it opens instead.
+  if(kind==='enter'&&!openNow(door.places[0]))return toast(door.places[0].name+': '+openText(door.places[0]))
   if(kind==='enter')return go(door.places[0])
   releaseMouse()
   if(kind==='info')return ui.place(door.places)
