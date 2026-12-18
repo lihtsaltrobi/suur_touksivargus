@@ -1,4 +1,4 @@
-import {grove} from './grove.js'
+import {grove,species,quarter} from './grove.js'
 import {plantings,roadside} from './landcover-rules.js'
 import {box,cyl,orb,group,sign} from './art.js'
 import {waterbed} from './sea.js'
@@ -155,6 +155,10 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     grown.push(p)
   }
   const trees=[...thin(plants.tree,450),...thin(grown,1100)],bushes=thin(plants.shrub,60)
+  // B1538: and the few in the hedge strips of the car parks (car-parks.js), of a kind with a high crown that already
+  // grows in that quarter of the tile, so they add no wood of their own to draw.
+  const grows=new Set(trees.map(([x,z,k])=>species(x,z,k)+','+quarter(x,z)))
+  for(const [x,z] of t.lotTrees||[]){const k=['broadleaf','birch'].find(k=>grows.has(k+','+quarter(x,z)));if(k)trees.push([x,z,k])}
   grove(t.g,trees,ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
   const shades=apart(bushes,bushLooks.length,8,41) // B1287
   bushes.forEach(([x,z],i)=>{

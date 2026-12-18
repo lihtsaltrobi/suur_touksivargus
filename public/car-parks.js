@@ -1,37 +1,92 @@
 // B959, B1443: the car parks of a tile. The asphalt and the lines are laid with the streets (streets.js lot());
 // the cars are light shapes that become real beside the player (parked-cars.js, parked-real.js).
-import {outlines,rowsOf,places,parkedBeside} from './car-parks-rules.js'
+// B1538: kerbstones round them, and a kerbed strip with a low hedge between rows that stand nose to nose.
+import {outlines,rowsOf,places,parkedBeside,islands,hedges,rims,strip} from './car-parks-rules.js'
 import {standing,park} from './parked-cars.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {kept} from './clearings.js'
 import {covered} from './balta.js'
 import {waterbed} from './sea.js'
-import {inside} from './shapes.js'
+import {inside,distance} from './shapes.js'
 import {parkingHouses} from './parking-house.js'
+import {terrain} from './streets.js'
+import {slab} from './props-rules.js'
+import {bushLooks} from './repeat-rules.js'
 
 const middle=r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length]
+const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
 // Built after the houses and before the streets, so that trees and lamps keep off the places.
 export function* carParks(t){
   parkingHouses(t)
   const built=(x,z)=>Math.hypot(x,z)<40||kept(t,x,z)&&!onLandmark(t.marks||[],x,z)
-  t.lots=[]
+  t.lots=[];t.lotTrees=[]
   // A feature with a yard of its own there has laid its ground already.
-  for(const ring of outlines(t.parking,t.x,t.z))if(!built(...middle(ring)))t.lots.push({ring})
-  const list=[],clear=[]
-  for(const r of rowsOf(t.parking,t.x,t.z)){
+  const rings=outlines(t.parking,t.x,t.z).filter(ring=>!built(...middle(ring))),ways=[...t.ways,...t.reach||[]]
+  for(const ring of rings)t.lots.push({ring})
+  const {rows,strips}=islands(rowsOf(t.parking,t.x,t.z)),list=[],clear=[]
+  for(const r of rows){
     yield
     const ps=places(r);let any=false,prev=null
     for(const q of ps){
       const before=prev;prev=null
       if(kept(t,q.x,q.z)||built(q.x,q.z)||covered(q.x,q.z,2)||waterbed(t,q.x,q.z))continue
       any=true;clear.push([q.x,q.z,2.2])
-      // B1287: not the same body and paint as the car in the bay before.
-      const car=parkedBeside(q,before);if(!car||t.solids.some(b=>inside(b,q.x,q.z,1.7))||t.rides.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<4))continue
-      car.y=t.height(q.x,q.z)+.09;list.push(prev=car)
+      // B1287: not the same body and paint as the car in the bay before. B1538: the car of the place as it was
+      // before its row stepped back for a hedge, so the same cars stand there.
+      const home=r.back?{...q,x:q.x+r.nose[0]*r.back,z:q.z+r.nose[1]*r.back}:q
+      const car=parkedBeside(home,before);if(!car||t.solids.some(b=>inside(b,q.x,q.z,1.7))||t.rides.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<4))continue
+      if(r.back){car.x-=r.nose[0]*r.back;car.z-=r.nose[1]*r.back}
+      car.y=t.height(car.x,car.z)+.09;list.push(prev=car)
     }
     if(any)t.lots.push({row:r})
+  }
+  // Where a path, a street, a house or a feature's ground lies there is no strip and no kerb. Asked before the places
+  // keep the verges off themselves (t.keep), which kept() also reads.
+  const open=(x,z,r=.6)=>!built(x,z)&&!covered(x,z,.5)&&!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,.3))&&
+    !ways.some(w=>distance(w.line,x,z,w.width/2+r)<w.width/2+r)
+  for(const s of strips){yield;const blocks=island(t,s,open);if(blocks.length)t.lots.push({blocks})}
+  for(const ring of rings){
+    yield
+    const blocks=rims(ring,ways,rings.filter(o=>o!==ring)).filter(k=>open(k.x,k.z,0)).map(k=>[k.x,k.z,terrain(t,k.x,k.z)-.04,.14,.2,k.len+.02,k.a,granite,.8])
+    if(blocks.length)t.lots.push({blocks})
   }
   t.keep.push(...clear)
   yield
   park(t,standing(t.g,list,(x,z)=>t.height(x,z)))
+}
+// B1538: the blocks of one strip ([x,z,foot,across,up,along,angle,colour,taper], streets.js block()): kerbstones round
+// it, mulch inside a wide one, and a hedge of about 0.7 m with gaps to walk through, its top lumpy with low-poly
+// bushes; now and then a tree in it (verges.js). Pieces of at most two places follow the ground. The blocks are laid
+// with the surface of the tile, so a car park costs no draw more.
+function island(t,s,open){
+  const {kerb,high}=strip,[ux,uz]=s.along,[nx,nz]=s.nose,turn=Math.atan2(ux,uz),out=[]
+  const at=(d,v=0)=>[s.x+ux*d+nx*v,s.z+uz*d+nz*v],floor=(x,z)=>terrain(t,x,z)+.045
+  const block=(d,v,foot,w,h,l,color,taper)=>{const [x,z]=at(d,v);out.push([x,z,floor(x,z)+foot,w,h,l,turn,color,taper])}
+  const n=Math.max(1,Math.ceil(s.len/2.6)),each=s.len/n,free=Array.from({length:n},(_,k)=>[.1,.5,.9].every(f=>open(...at((k+f)*each))))
+  for(let k=0;k<n;){
+    if(!free[k]){k++;continue}
+    let e=k;while(e<n&&free[e])e++
+    run(k*each,(e-k)*each);k=e
+  }
+  return out
+  function run(from,len){
+    if(len<2)return
+    const m=Math.ceil(len/5.2),piece=len/m
+    for(let i=0;i<m;i++){
+      const d=from+(i+.5)*piece
+      for(const v of [-1,1])block(d,v*(s.w-kerb)/2,-.06,kerb,.2,piece+.01,granite,.8)
+      if(s.w>1.2)block(d,0,-.02,s.w-2*kerb,.12,piece,mulch,1)
+    }
+    for(const d of [from+kerb/2,from+len-kerb/2])block(d,0,-.06,s.w-.02,.2,kerb,granite,.8)
+    const wide=Math.min(1.1,s.w-2*kerb-.02)
+    hedges(len).forEach(([a,b],k)=>{
+      const parts=Math.ceil((b-a)/5.2),l=(b-a)/parts
+      for(let i=0;i<parts;i++)block(from+a+(i+.5)*l,0,.06,wide,high-.3,l,leaves,.9)
+      const lumps=Math.max(1,Math.round((b-a)/1.1)),size=(b-a)/lumps
+      for(let i=0;i<lumps;i++)block(from+a+(i+.5)*size,0,high-.34,wide*1.08,.34,size*1.04,bushLooks[(k+i)%bushLooks.length][0],.45)
+      const [x,z]=at(from+(a+b)/2),top=Math.max(...[a,b].map(d=>floor(...at(from+d))))
+      t.props.push(slab(x,z,wide,b-a,top+high,turn))
+      if(k%3===1&&len>12)t.lotTrees.push([x,z])
+    })
+  }
 }

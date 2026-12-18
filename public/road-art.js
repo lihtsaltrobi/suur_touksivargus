@@ -79,7 +79,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield
   if(t.ways.some(w=>w.width>=5))yield* surveying(streets,5) // B1441: the rounds cars can drive
   yield
-  for(const {ring,row} of t.lots||[]){yield;if(ring)surface.lot(ring);else surface.bays(linesOf(row),row.nose)} // B959
+  // B959; B1538: and the kerbs and hedge strips of the car parks, as blocks of the surface.
+  for(const {ring,row,blocks} of t.lots||[]){yield;if(ring)surface.lot(ring);else if(row)surface.bays(linesOf(row),row.nose);else for(const b of blocks)surface.block(...b)}
   yield
   const trims=yield* bends(t,surface)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165)surface.fork(f)

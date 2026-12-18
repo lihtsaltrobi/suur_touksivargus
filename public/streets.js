@@ -375,9 +375,10 @@ export function pavement(t){
       const pts=ring.map(([x,z])=>new T.Vector2(x,z)),{color}=look()
       for(const tri of T.ShapeUtils.triangulateShape(pts,[]))area(tri.map(i=>ring[i]),.045,color,(u,v)=>terrain(t,u,v),.5)
     },
+    // B1538: clear white, as fresh paint is in a shopping centre's car park.
     bays(lines,[dx,dz]){
       const point=at=>(d,side)=>[at[0]+dx*d+dz*side,at[1]+dz*d-dx*side]
-      for(const at of lines)strip(point(at),0,4.7,0,.11,.06,0xd9d6cc,true,marking)
+      for(const at of lines)strip(point(at),0,4.7,0,.12,.06,0xf4f2ea,true,marking)
     },
     // Any polygon on the bare terrain, such as an apron (B1395).
     field(ring,h,color){
@@ -482,6 +483,24 @@ export function pavement(t){
         if(solid)strip(point,len/2,len+.02,0,.12,.092,0xfff7df,ground,marking,touch)
         else for(let d=1.5;d<len;d+=6)strip(point,d,Math.min(3,len-d+1.5),0,.119,.092,0xfff7df,ground,marking,touch)
       })
+    },
+    // B1538: a block standing on the ground, such as a kerbstone or a piece of hedge of a car park: x,z its middle, y
+    // its foot, w across, h up and d along, turned by a as a three.js object is; its top `taper` times its foot. Laid
+    // with the surface, so it costs no draw of its own, and untouched by winter.
+    block(x,z,y,w,h,d,a,color,taper=1){
+      const paint=new T.Color(color),c=Math.cos(a),s=Math.sin(a)
+      const p=(i,j,k)=>{const f=j?taper:1;return [x+(c*i*w+s*k*d)*f/2,y+j*h,z+(c*k*d-s*i*w)*f/2]}
+      // Each face turned out (counter-clockwise seen from outside), so the flat shading lights it from its side.
+      const face=(q,out)=>{
+        const [u,v]=[1,2].map(n=>q[n].map((e,i)=>e-q[0][i])),cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
+        if(cross[0]*out[0]+cross[1]*out[1]+cross[2]*out[2]<0)q.reverse()
+        const base=points.length/3
+        for(const e of q){points.push(...e);paint.toArray(colors,colors.length);slush.push(bare);runs.push(0);kinds.push(0);meet.push(0,0,0,0);reach.push(0,0)}
+        faces.push(base,base+1,base+2,base,base+2,base+3)
+      }
+      face([p(-1,1,-1),p(1,1,-1),p(1,1,1),p(-1,1,1)],[0,1,0])
+      for(const i of [-1,1])face([p(i,0,-1),p(i,0,1),p(i,1,1),p(i,1,-1)],[i*c,0,-i*s])
+      for(const k of [-1,1])face([p(-1,0,k),p(1,0,k),p(1,1,k),p(-1,1,k)],[k*s,0,k*c])
     },
     // Fill the wedge a bend leaves open on its outer side between the
     // rectangles of two straight pieces, for the carriageway and pavement.

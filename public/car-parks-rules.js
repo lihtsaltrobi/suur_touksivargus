@@ -34,3 +34,109 @@ export function parkedBeside(q,prev){
 }
 // The painted lines of a row of cars side by side, as [middle x, z]: one before each car and one after the last.
 export const linesOf=r=>r.tail||r.n<2?[]:Array.from({length:r.n+1},(_,k)=>[r.x+r.along[0]*r.pitch*(k-.5),r.z+r.along[1]*r.pitch*(k-.5)])
+// B1538: a kerbed strip with a low hedge between two rows of cars that stand nose to nose, as in a shopping centre's car
+// park. The rows of tools/parking-layout.mjs touch there, so each such row steps back towards its lane by up to `back`
+// metres (the lane keeps over five) and the strip fills the gap, `edge` deeper than the gap on either side: a car of
+// 4.8 m stands 10 cm inside its 5 m place. Rows further apart than `far` have a lane or a path between them.
+export const strip={back:.35,room:5.7,near:4.8,far:7.5,edge:.03,kerb:.12,high:.72,widest:3}
+const placeDepth=5
+// Whether the bodies (2.1 by 4.8 m) of two places overlap, by the separating axes of the two rectangles.
+function crowd(p,q){
+  if(Math.hypot(p.x-q.x,p.z-q.z)>5.3)return false
+  return [p.a,p.a+Math.PI/2,q.a,q.a+Math.PI/2].every(t=>{
+    const reach=r=>1.05*Math.abs(Math.cos(r.a-t))+2.4*Math.abs(Math.sin(r.a-t))
+    return Math.abs((q.x-p.x)*Math.cos(t)-(q.z-p.z)*Math.sin(t))<reach(p)+reach(q)-.02
+  })
+}
+// The rows as they stand now (a row that stepped back has `back`) and the strips: {x,z} the middle of the strip at its
+// start, along and nose of the first row, a its angle, len and w in metres.
+export function islands(list){
+  const pairs=[],back=new Map(),taken=new Map()
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+    let a=list[i],b=list[j]
+    if(a.tail||b.tail||a.n<2||b.n<2||Math.cos(a.a-b.a)>-.999)continue
+    let dx=b.x-a.x,dz=b.z-a.z,f=dx*a.nose[0]+dz*a.nose[1]
+    if(f<0){[a,b]=[b,a];dx=-dx;dz=-dz;f=-f}
+    if(f<strip.near-.5||f>strip.far+.5)continue
+    // Where along the first row the places of both lie: the second runs the other way.
+    const s=dx*a.along[0]+dz*a.along[1],lo=Math.max(-a.pitch/2,s-b.pitch*(b.n-.5)),hi=Math.min(a.pitch*(a.n-.5),s+b.pitch/2)
+    if(hi-lo<4.5)continue
+    // Rows that are not quite parallel: how far apart they are at either end of that stretch, the nearest counts.
+    const turn=(b.along[0]*a.nose[0]+b.along[1]*a.nose[1])/(b.along[0]*a.along[0]+b.along[1]*a.along[1]),[f0,f1]=[lo,hi].map(d=>f+(d-s)*turn)
+    if(Math.abs(f1-f0)<.3&&Math.min(f0,f1)>=strip.near&&Math.max(f0,f1)<=strip.far)pairs.push({a,b,f:Math.min(f0,f1),lo,hi,s})
+  }
+  // The nearest pairs first: a row that already has a strip along a stretch takes no second one there.
+  pairs.sort((p,q)=>p.f-q.f)
+  const free=(r,lo,hi)=>!(taken.get(r)||[]).some(([u,v])=>u<hi-.01&&v>lo+.01),take=(r,lo,hi)=>{if(!taken.has(r))taken.set(r,[]);taken.get(r).push([lo,hi])}
+  const kept=pairs.filter(({a,b,lo,hi,s})=>{
+    if(!free(a,lo,hi)||!free(b,s-hi,s-lo))return false
+    take(a,lo,hi);take(b,s-hi,s-lo);return true
+  })
+  for(const {a,b,f} of kept){const d=Math.max(0,Math.min(strip.back,(strip.room-f)/2));for(const r of [a,b])back.set(r,Math.max(back.get(r)||0,d))}
+  const step=r=>{const d=back.get(r);return d?{...r,x:r.x-r.nose[0]*d,z:r.z-r.nose[1]*d,back:d}:r},was=new Map(list.map(r=>[r,places(r)]))
+  // A row stays where it was where stepping back would bring one of its cars onto a car behind it.
+  for(let round=0,changed=true;changed&&round<3;round++){
+    changed=false
+    for(const r of list){
+      if(!back.get(r))continue
+      const mine=places(step(r)),old=was.get(r),reach=r.pitch*r.n+6
+      if(list.some(o=>o!==r&&Math.hypot(o.x-r.x,o.z-r.z)<reach+o.pitch*o.n+6&&places(step(o)).some((p,l)=>mine.some((q,k)=>crowd(q,p)&&!crowd(old[k],was.get(o)[l]))))){back.delete(r);changed=true}
+    }
+  }
+  const moved=new Map(list.map(r=>[r,step(r)])),strips=[]
+  for(const {a,b,f,lo,hi} of kept){
+    const near=placeDepth/2-(back.get(a)||0),far=f+(back.get(b)||0)-placeDepth/2,w=Math.min(strip.widest,far-near+2*strip.edge),mid=(near+far)/2
+    if(w<.5)continue
+    // The ends stop at the sides of the cars in the end places, clear of any car across them; a place of another
+    // row that reaches into the strip cuts it there.
+    const x=a.x+a.nose[0]*mid,z=a.z+a.nose[1]*mid,[ux,uz]=a.along,[nx,nz]=a.nose,cuts=[]
+    for(const r of list){
+      if(r===a||r===b)continue
+      const m=moved.get(r),half=[[r.nose,placeDepth/2],[r.along,r.tail?3:Math.max(1.3,r.pitch/2)]]
+      for(const q of places(m)){
+        const dx=q.x-x,dz=q.z-z,u=dx*ux+dz*uz,v=dx*nx+dz*nz
+        if(u<lo-4||u>hi+4||Math.abs(v)>w/2+4)continue
+        const du=half.reduce((s,[[p,o],h])=>s+Math.abs(p*ux+o*uz)*h,0),dv=half.reduce((s,[[p,o],h])=>s+Math.abs(p*nx+o*nz)*h,0)
+        if(Math.abs(v)<dv+w/2)cuts.push([u-du-.1,u+du+.1])
+      }
+    }
+    let start=lo+.25
+    for(const [u,v] of [...cuts.sort((p,q)=>p[0]-q[0]),[hi-.25,Infinity]]){
+      const len=Math.min(u,hi-.25)-start
+      if(len>=2)strips.push({x:x+ux*start,z:z+uz*start,along:a.along,nose:a.nose,a:a.a,len,w})
+      start=Math.max(start,v)
+    }
+  }
+  return {rows:list.map(r=>moved.get(r)),strips}
+}
+// The stretches of a strip of len metres that the hedge covers, [from,to]: at most `most` long with a gap to walk
+// through between them, and clear of the kerbs at the ends.
+export function hedges(len,most=8,gap=1.2,end=.25){
+  const room=len-2*end;if(room<1.5)return []
+  const n=Math.ceil((room+gap)/(most+gap)),each=(room-(n-1)*gap)/n
+  return Array.from({length:n},(_,k)=>[end+k*(each+gap),end+k*(each+gap)+each])
+}
+const inRing=(ring,x,z)=>{let on=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[c,d]=ring[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)on=!on}return on}
+function away(line,x,z){
+  let best=Infinity
+  for(let i=1;i<line.length;i++){const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,f=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,Math.hypot(x-a-dx*f,z-b-dz*f))}
+  return best
+}
+// B1538: the kerbstones round a car park's outline in pieces of at most `step` metres, {x,z} the middle, a the angle
+// of the way it runs, len: none where a way ({line,width}) comes within a metre of its carriageway or path (the
+// entrances, and the streets with kerbs of their own) and none between two car parks that meet.
+export function rims(ring,ways=[],others=[],step=4){
+  const r=ring[0][0]===ring.at(-1)[0]&&ring[0][1]===ring.at(-1)[1]?ring:[...ring,ring[0]],out=[],lots=[r,...others]
+  const open=(x,z)=>!ways.some(w=>away(w.line,x,z)<=w.width/2+1)
+  for(let i=1;i<r.length;i++){
+    const [x0,z0]=r[i-1],[x1,z1]=r[i],len=Math.hypot(x1-x0,z1-z0);if(len<.3)continue
+    const ux=(x1-x0)/len,uz=(z1-z0)/len,n=Math.ceil(len/step),each=len/n
+    for(let k=0;k<n;k++){
+      const at=d=>[x0+ux*d,z0+uz*d],[x,z]=at((k+.5)*each)
+      if(![k*each,(k+.5)*each,(k+1)*each].every(d=>open(...at(d))))continue
+      if(lots.some(l=>inRing(l,x+uz*.6,z-ux*.6))&&lots.some(l=>inRing(l,x-uz*.6,z+ux*.6)))continue
+      out.push({x,z,a:Math.atan2(ux,uz),len:each})
+    }
+  }
+  return out
+}

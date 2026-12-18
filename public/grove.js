@@ -214,6 +214,13 @@ export function joinWoods(root,view,hidden,joined){
 
 const shapes=new Map(),tint=new T.Color()
 let paint,shade,fadePaint
+// The kind of a tree [x,z,chosen]: the land cover's choice, else one of three picked by where it stands.
+export function species(x,z,chosen){
+  const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
+  return chosen||(seed===1||seed===2?'spruce':seed===3||seed===6?'birch':'broadleaf')
+}
+// The quarter of a 300 m tile a tree stands in (edges at ±150): each kind has one wood a quarter.
+export const quarter=(x,z)=>Math.floor((x+150)/150)+','+Math.floor((z+150)/150)
 export function grove(root,trees,ground,collide){
   if(!trees.length)return
   paint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}))
@@ -223,11 +230,10 @@ export function grove(root,trees,ground,collide){
   const kinds=woods.get(root)
   // A tree is [x,z], or [x,z,kind,size] where the land cover chose it (landcover-rules.js).
   for(const [x,z,chosen,size=1] of trees){
-    const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
-    const kind=chosen||(seed===1||seed===2?'spruce':seed===3||seed===6?'birch':'broadleaf')
+    const kind=species(x,z,chosen)
     // B1385: a wood of its own for every square, so those out of sight are not drawn. B1401: the quarters of a
     // 300 m tile (edges at ±150), not 100 m squares that cut it in 16: a forest tile in 4 kinds made 64 draws.
-    const key=kind+','+Math.floor((x+150)/150)+','+Math.floor((z+150)/150)
+    const key=kind+','+quarter(x,z)
     if(!groups.has(key))groups.set(key,{kind,places:[]})
     groups.get(key).places.push([x,z,size])
   }
