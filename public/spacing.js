@@ -39,7 +39,7 @@ export function nearbyTraffic(obstacles,car,lane,out){
 // B1192: a stop line at a red light (jams.js) has `stop`: a car whose middle is closer to it than that goes on.
 // ahead.p is whatever the last call found nearest, for the car's following speed and whether it queues.
 export const ahead={p:null}
-export function clearance(origin,yaw,van,obstacles,pushing=false){
+export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
   let gap=Infinity
   ahead.p=null
@@ -51,7 +51,7 @@ export function clearance(origin,yaw,van,obstacles,pushing=false){
     // or behind keeps its gap to the body itself.
     if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
     const along=x*dx+z*dz
-    if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:1.43)||p.stop!==undefined&&along<p.stop)continue
+    if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:1.43)||p.stop!==undefined&&along<p.stop*(p.stop>5?bold:1))continue // B1189: bold scales the amber reach (11 m), not the red one (2.6 m, jams-rules GO)
     const g=along-(typeof van==='number'?van:van?2.55:2.22)-(p.half??(p.ride?2.4:.38))-.65
     if(g<gap){gap=g;ahead.p=p}
   }

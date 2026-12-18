@@ -82,12 +82,13 @@ export const react=seed=>.6+unit(seed*5+1)*.8
 export const STUCK=S0+.25
 export const stuck=(gap,v)=>gap<STUCK&&v<.3
 // state: {wait} of the car, kept between frames, so nothing is made each frame. Returns the new speed.
-export function follow(state,v,dt,gap,lead=0,v0=7,delay=1){
+// B1189: drive is the driver's way (drivers-rules.js driver): its time gap and acceleration.
+export function follow(state,v,dt,gap,lead=0,v0=7,delay=1,drive=null){
   if(dt<=0)return v
-  const free=Number.isFinite(gap)
-  const want=free?S0+Math.max(0,v*T+v*(v-lead)/(2*Math.sqrt(A*B))):0
+  const free=Number.isFinite(gap),t=T*(drive?.gap??1),a=A*(drive?.accel??1)
+  const want=free?S0+Math.max(0,v*t+v*(v-lead)/(2*Math.sqrt(a*B))):0
   const s=Math.max(.05,gap+.05)
-  let acc=A*(1-(v/v0)**4-(free?(want/s)**2:0))
+  let acc=a*(1-(v/v0)**4-(free?(want/s)**2:0))
   // Standing: wait for the driver to react before setting off.
   if(v<.2){
     if(acc<=0)state.wait=0
