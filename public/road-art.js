@@ -22,6 +22,7 @@ import {mupoCar,uniform} from './mupo.js'
 import {patrols,uniform as uniformed} from './mupo-rules.js'
 import {group,box,vehicle,ink,white,pedestrian} from './art.js'
 import {wardrobe,gait} from './crowd.js'
+import {isDev,dev} from './devs-rules.js'
 import {archLot,place as archSite} from './song-arch.js'
 import {covered} from './balta.js'
 import {stub} from './loco.js'
@@ -125,7 +126,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           if(width<5&&!walk)continue
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
           // B1463: now and then a MUPO patrol car instead of a plain one, or an officer on foot.
-          const mupo=!walk&&mupoNext.car(seed,police),officer=walk&&mupoNext.foot(seed),look=officer?uniformed(wardrobe(seed)):wardrobe(seed)
+          const mupo=!walk&&mupoNext.car(seed,police),officer=walk&&mupoNext.foot(seed)
+          // B1410: about the IT offices every other walker is a front-end developer in cat ears and knee socks.
+          const coder=walk&&!officer&&isDev(seed,...point(len/2)),look=officer?uniformed(wardrobe(seed)):coder?dev(wardrobe(seed),seed):wardrobe(seed)
           const wheels=walk&&!officer&&mount(seed) // B1393
           const style=police?{type:patrolType(seed)}:mupo?{type:'Car'}:seed%8===2?load(id,width,country(id)):bodywork(id) // B1396
           const type=style.type,color=police||mupo?patrolPaint:style.color??paint[seed%6]
@@ -142,7 +145,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const car={actor,type,police,mupo,speed:7,color,pursuit:false,stolen:false,id,taxi:!walk&&!police&&!mupo&&type==='Car'&&seed%5===3}
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
-          if(walk){t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer});if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)}
+          if(walk){t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,mount:wheels,officer,coder});if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)}
           else t.cars.push(car)
           const offset=index++*29,speed=wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.

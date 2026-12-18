@@ -2,6 +2,7 @@
 import {dyes,hats,jewelFor,kits,brawn,fitOf,shades} from './appearance.js'
 import {closed} from './eyes-rules.js'
 import {weld} from './weld.js'
+import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,models,painted} from './prims-art.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
@@ -90,6 +91,12 @@ export function person(g,look=0,profile={}){
     }
     const shin=group(leg,0,-.415,0);shins.push(shin)
     form(shin,calf,[[-.365,.143,.155],[-.31,.214,.21,.012],[-.24,.194,.214],[-.1,.234,.237,.018],[.042,.193,.18]])
+    // B1410: knee socks over a bare calf, a little wider than it, with two stripes at the top.
+    const sock=sockColors[profile.socks]
+    if(sock&&calf===skin&&!dress){
+      form(shin,sock[0],[[-.37,.155,.167],[-.31,.226,.222,.012],[-.24,.206,.226],[-.1,.246,.249,.018],[-.05,.24,.236,.018]])
+      for(const y of [-.075,-.125])cyl(shin,sock[1],0,y,.017,.252,.026,.254)
+    }
     if(trousers&&feet!==2)cyl(shin,suit?topColor:trim,0,-.342,0,.171,.075,.174)
     // Shoes: 0 trainers, 1 shoes, 2 boots, 3 heels, 4 sandals (a bare foot with a sole and straps).
     form(shin,feet===4?skin:shoe,[[-.46,.204,.36,-.055],[-.408,.21,.362,-.06],[-.383,.185,.27,-.036],[-.333,.16,.185]])
@@ -209,6 +216,12 @@ export function person(g,look=0,profile={}){
       orb(body,hair,d*.231,2.033,.062,.27,.249,.255)
       orb(body,hair,d*.162,1.764,-.088,.065,.247,.086)
     }
+  }
+  // B1410: cat ears, flat cones tilted out with a pink inside, standing out of the hair; none under a hat.
+  const ear=earColors[profile.ears]
+  if(ear!=null&&!hat)for(const d of [-1,1]){
+    spire(body,ear,d*.15,2.085,.04,.16,.19,.15).rotation.z=-d*.3
+    spire(body,earInside,d*.152,2.075,-.04,.09,.125,.02).rotation.z=-d*.3
   }
   if(woman){
     for(const d of [-1,1])box(body,hair,d*.082,1.751,-.163,.056,.012,.014).rotation.z=d*.18
