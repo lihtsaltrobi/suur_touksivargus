@@ -33,18 +33,24 @@ export function layout(x,z,a,islands,flipped=false,look=null){
 }
 // The OSM axis has no front or back. Face the shop towards the same
 // pumps from the opposite side if the usual site blocks a street (B1023).
+// B1547: a shop that would stand on a carriageway either way, or a mapped one that does, is left out.
+const onStreet=(line,ways)=>ways.some(w=>carriageway(w)&&roadGap({line},w)<w.width/2+.5)
+const rect=(x,z,a,l,w)=>{const c=Math.cos(a),s=Math.sin(a);return [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>{const u=i*l/2,v=j*w/2;return [x+u*c+v*s,z-u*s+v*c]})}
+const noShop=row=>[...row.slice(0,5),...Array(Math.max(0,5-row.length)).fill(false),{...row[5]||{},shop:undefined,flags:(row[5]?.flags||0)|bit.noShop},...row.slice(6)]
 export function site(row,ways){
   const [x,z,a,,,look]=row,c=Math.cos(a),s=Math.sin(a)
-  if(look?.shop||look&&look.flags&bit.noShop)return row
+  if(look&&look.flags&bit.noShop)return row
+  if(look?.shop){const o=look.shop;return onStreet(rect(o.x,o.z,o.a,o.l,o.w),ways)?noShop(row):row}
   const d=(look?.canopy?.[1]??9)/2+5.5
   const blocked=side=>{
     const line=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([i,j])=>{
       const u=i*5.65,v=d*side+j*3.15
       return [x+u*c+v*s,z-u*s+v*c]
     })
-    return ways.some(w=>carriageway(w)&&roadGap({line},w)<w.width/2+.5)
+    return onStreet(line,ways)
   }
-  return blocked(-1)&&!blocked(1)?[x,z,a,row[3],true,...row.slice(5)]:row
+  if(!blocked(-1))return row
+  return blocked(1)?noShop(row):[x,z,a,row[3],true,...row.slice(5)]
 }
 // True when (u,v) lies on the forecourt or the shop plot, so a mapped canopy
 // or kiosk footprint makes way for the drawn station.

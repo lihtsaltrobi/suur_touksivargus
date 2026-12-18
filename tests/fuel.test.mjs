@@ -32,7 +32,14 @@ test('Järvekalda shop clears Paldiski mnt without moving pumps or blocking the 
   assert.ok(covers(placed,after.shop.x,after.shop.z)&&!covers(placed,before.shop.x,before.shop.z))
   assert.equal(site(row,[]),row)
   const blocked=[-10,10].map(z=>({line:[[-20,z],[20,z]],width:7}))
-  assert.deepEqual(site([0,0,0,2],blocked),[0,0,0,2])
+  // B1547: a street on both sides leaves the shop out instead of putting it on the road.
+  const both=site([0,0,0,2],blocked)
+  assert.equal(layout(...both).shop,null)
+  assert.deepEqual(layout(...both).pumps,layout(0,0,0,2).pumps)
+  // A mapped shop on a carriageway is left out too; one beside it stays.
+  const mapped=(z)=>[0,0,0,2,false,{shop:{x:0,z,a:0,l:12,w:8}}]
+  assert.equal(layout(...site(mapped(10),blocked)).shop,null)
+  assert.ok(layout(...site(mapped(-25),blocked)).shop)
 })
 test('only a fast vehicle hitting a fresh island sets it off',()=>{
   const pumps=layout(0,0,0,2).pumps,[left]=pumps
