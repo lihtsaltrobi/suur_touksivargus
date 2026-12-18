@@ -2,12 +2,14 @@
 // short sounds, the rattle a bed that only changes level; all go through one gain into the master, so mute and
 // the closed audio context stop them, and nothing sounds for a passenger, on foot or after getting out.
 import {sprung,heft,landing,kerb,rattle,lean,creaks,most,gap} from './suspension-rules.js'
+import {dealer} from './variety-rules.js'
 import {surfaces} from './road-surface.js'
 import {paving} from './surface.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w} from './game.js'
 
 let bus=null,was=null,heard={thumps:0,knocks:0,creaks:0,rattle:0}
+const deal=dealer() // B1335: no two thumps, knocks or creaks alike
 const live=[],last={thump:-9,knock:-9,creak:-9}
 function build({ctx,master}){
   const gain=ctx.createGain(),n=ctx.sampleRate*2,noise=ctx.createBuffer(1,n,ctx.sampleRate),d=noise.getChannelData(0)
@@ -42,8 +44,9 @@ const env=(g,t,peak,decay,attack=.004)=>{g.setValueAtTime(0,t);g.linearRampToVal
 function thump(l){
   play('thump',.6,(ctx,t)=>{
     const o=ctx.createOscillator(),g=ctx.createGain(),n=ctx.createBufferSource(),low=ctx.createBiquadFilter(),ng=ctx.createGain()
-    o.frequency.setValueAtTime(l.hz,t);o.frequency.exponentialRampToValueAtTime(l.hz*.6,t+.3);env(g.gain,t,.5*l.level,.4)
-    low.type='lowpass';low.frequency.value=320;n.buffer=bus.noise;env(ng.gain,t,.35*l.level,.15)
+    const v=deal('thump')
+    o.frequency.setValueAtTime(l.hz*v.pitch,t);o.frequency.exponentialRampToValueAtTime(l.hz*.6*v.pitch,t+.3);env(g.gain,t,.5*l.level*v.level,.4)
+    low.type='lowpass';low.frequency.value=320*v.bright;n.buffer=bus.noise;env(ng.gain,t,.35*l.level*v.level,.15)
     o.connect(g);g.connect(bus.gain);n.connect(low);low.connect(ng);ng.connect(bus.gain);o.start(t);o.stop(t+.5);n.start(t,Math.random(),.25)
     if(l.bottom){
       const c=ctx.createBufferSource(),band=ctx.createBiquadFilter(),cg=ctx.createGain()
@@ -56,8 +59,9 @@ function thump(l){
 function knock(level){
   play('knock',.25,(ctx,t)=>{
     const o=ctx.createOscillator(),g=ctx.createGain(),n=ctx.createBufferSource(),band=ctx.createBiquadFilter(),ng=ctx.createGain()
-    o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(70,t+.12);env(g.gain,t,.32*level,.13)
-    band.type='bandpass';band.frequency.value=900;band.Q.value=1.5;n.buffer=bus.noise;env(ng.gain,t,.18*level,.04,.002)
+    const v=deal('knock')
+    o.frequency.setValueAtTime(115*v.pitch,t);o.frequency.exponentialRampToValueAtTime(70*v.pitch,t+.12);env(g.gain,t,.32*level*v.level,.13)
+    band.type='bandpass';band.frequency.value=900*v.bright;band.Q.value=1.5;n.buffer=bus.noise;env(ng.gain,t,.18*level,.04,.002)
     o.connect(g);g.connect(bus.gain);n.connect(band);band.connect(ng);ng.connect(bus.gain);o.start(t);o.stop(t+.2);n.start(t,Math.random(),.08)
   })&&heard.knocks++
 }
@@ -65,9 +69,10 @@ function knock(level){
 function creak(heavy){
   play('creak',.8,(ctx,t)=>{
     const o=ctx.createOscillator(),band=ctx.createBiquadFilter(),g=ctx.createGain()
-    o.type='sawtooth';o.frequency.setValueAtTime(28+Math.random()*10,t);o.frequency.linearRampToValueAtTime(42+Math.random()*12,t+.6)
-    band.type='bandpass';band.Q.value=7;band.frequency.setValueAtTime(820-260*heavy,t);band.frequency.linearRampToValueAtTime(680-220*heavy,t+.6)
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.18);g.gain.linearRampToValueAtTime(0,t+.65)
+    const v=deal('creak')
+    o.type='sawtooth';o.frequency.setValueAtTime((28+Math.random()*10)*v.pitch,t);o.frequency.linearRampToValueAtTime((42+Math.random()*12)*v.pitch,t+.6)
+    band.type='bandpass';band.Q.value=7;band.frequency.setValueAtTime((820-260*heavy)*v.bright,t);band.frequency.linearRampToValueAtTime((680-220*heavy)*v.bright,t+.6)
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12*v.level,t+.18);g.gain.linearRampToValueAtTime(0,t+.65)
     o.connect(band);band.connect(g);g.connect(bus.gain);o.start(t);o.stop(t+.7)
   })&&heard.creaks++
 }

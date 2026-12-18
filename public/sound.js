@@ -3,6 +3,7 @@
 import {vehicles} from './motion.js'
 import {steps,fast} from './surface-rules.js'
 import {load,level,brightness,rasp,lope,limiter,shifted,backfires} from './engine-rules.js'
+import {dealer} from './variety-rules.js'
 
 // Engine voices. idle and top are oscillator pitches in Hz, quiet and loud the gain at rest and at top speed.
 export const profiles={
@@ -56,7 +57,7 @@ export function pace(s,moved,dt,walking){
 export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 export const shotLevel=metres=>Number.isFinite(metres)?Math.max(0,1-Math.abs(metres)/90)/(1+Math.abs(metres)/8):0
 
-const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0}
+const state={muted:false,steps:0,thuds:0,shots:0,pings:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{}}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,noise,engine,screech,button,next=0,pedalNow=null,fresh=0
@@ -102,15 +103,18 @@ function burst(seconds,into){
   src.buffer=noise;src.connect(into);src.start(ctx.currentTime,Math.random()*.7,seconds)
 }
 // Envelope: 5 ms (or attack) rise to peak, exponential fall to silence after length seconds.
+// B1335: the next variant of a kind of sound (variety-rules.js): factors for its pitch, loudness and brightness.
+const deal=dealer()
+function pick(kind){const v=deal(kind);state.dealt[kind]=v.n;return v}
 function envelope(param,t,peak,length,attack=.005){
   param.cancelScheduledValues(t);param.setValueAtTime(0,t)
   param.linearRampToValueAtTime(peak,t+attack);param.exponentialRampToValueAtTime(.0001,t+length)
 }
 export function thunder(){
   if(!live())return
-  const t=ctx.currentTime,filter=ctx.createBiquadFilter(),gain=ctx.createGain()
-  filter.type='lowpass';filter.frequency.value=185
-  envelope(gain.gain,t,.72,2.1,.12)
+  const t=ctx.currentTime,filter=ctx.createBiquadFilter(),gain=ctx.createGain(),v=pick('thunder')
+  filter.type='lowpass';filter.frequency.value=185*v.bright
+  envelope(gain.gain,t,.72*v.level,2.1*(2-v.pitch),.12)
   filter.connect(gain);gain.connect(master)
   const src=ctx.createBufferSource()
   src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+2.2)
@@ -118,11 +122,11 @@ export function thunder(){
 let lastHorn=-Infinity
 export function horn(distance){
   if(!live()||ctx.currentTime-lastHorn<2)return
-  const t=lastHorn=ctx.currentTime
+  const t=lastHorn=ctx.currentTime,v=pick('horn')
   for(const hz of [365,438]){
     const gain=ctx.createGain(),osc=ctx.createOscillator()
-    osc.type='triangle';osc.frequency.value=hz
-    envelope(gain.gain,t,.14*(1-distance/24),.4,.04)
+    osc.type='triangle';osc.frequency.value=hz*v.pitch
+    envelope(gain.gain,t,.14*(1-distance/24)*v.level,.4,.04)
     osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.42)
   }
 }
@@ -157,10 +161,10 @@ export function thud(strength){
   state.thuds++
   if(!live())return
   try{
-    const t=ctx.currentTime,length=.18+.17*level,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator()
-    filter.type='lowpass';filter.frequency.value=220+380*level
-    osc.frequency.setValueAtTime(120,t);osc.frequency.exponentialRampToValueAtTime(45,t+length)
-    envelope(gain.gain,t,.9*level,length,.004)
+    const t=ctx.currentTime,length=.18+.17*level,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator(),v=pick('thud')
+    filter.type='lowpass';filter.frequency.value=(220+380*level)*v.bright
+    osc.frequency.setValueAtTime(120*v.pitch,t);osc.frequency.exponentialRampToValueAtTime(45*v.pitch,t+length)
+    envelope(gain.gain,t,.9*level*v.level,length,.004)
     filter.connect(gain);osc.connect(gain);gain.connect(master)
     burst(length,filter);osc.start(t);osc.stop(t+length+.05)
   }catch{}
@@ -173,10 +177,10 @@ export function boom(metres){
   state.thuds++
   if(!live())return
   try{
-    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator()
-    filter.type='lowpass';filter.frequency.setValueAtTime(900,t);filter.frequency.exponentialRampToValueAtTime(120,t+1.6)
-    osc.frequency.setValueAtTime(90,t);osc.frequency.exponentialRampToValueAtTime(28,t+1.2)
-    envelope(gain.gain,t,1.1*level,2.2,.01)
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator(),v=pick('boom')
+    filter.type='lowpass';filter.frequency.setValueAtTime(900*v.bright,t);filter.frequency.exponentialRampToValueAtTime(120*v.bright,t+1.6)
+    osc.frequency.setValueAtTime(90*v.pitch,t);osc.frequency.exponentialRampToValueAtTime(28*v.pitch,t+1.2)
+    envelope(gain.gain,t,1.1*level*v.level,2.2,.01)
     filter.connect(gain);osc.connect(gain);gain.connect(master)
     const src=ctx.createBufferSource()
     src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+2.3);osc.start(t);osc.stop(t+1.3)
@@ -189,10 +193,10 @@ export function shot(metres,tone=1){
   state.shots++
   if(!live())return
   try{
-    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator()
-    filter.type='bandpass';filter.frequency.value=1800*tone;filter.Q.value=.7
-    osc.frequency.setValueAtTime(160*tone,t);osc.frequency.exponentialRampToValueAtTime(60*tone,t+.08)
-    envelope(gain.gain,t,.55*level,.14,.001)
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),osc=ctx.createOscillator(),v=pick('shot')
+    filter.type='bandpass';filter.frequency.value=1800*tone*v.bright;filter.Q.value=.7
+    osc.frequency.setValueAtTime(160*tone*v.pitch,t);osc.frequency.exponentialRampToValueAtTime(60*tone*v.pitch,t+.08)
+    envelope(gain.gain,t,.55*level*v.level,.14,.001)
     filter.connect(gain);osc.connect(gain);gain.connect(master)
     burst(.15,filter);osc.start(t);osc.stop(t+.12)
   }catch{}
@@ -204,9 +208,9 @@ export function pop(metres){
   state.pops++
   if(!live())return
   try{
-    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter()
-    filter.type='highpass';filter.frequency.setValueAtTime(3200,t);filter.frequency.exponentialRampToValueAtTime(900,t+.7)
-    envelope(gain.gain,t,.5*level,.75,.002)
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),v=pick('pop')
+    filter.type='highpass';filter.frequency.setValueAtTime(3200*v.bright,t);filter.frequency.exponentialRampToValueAtTime(900*v.pitch,t+.7)
+    envelope(gain.gain,t,.5*level*v.level,.75,.002)
     filter.connect(gain);gain.connect(master);burst(.8,filter)
   }catch{}
 }
@@ -217,13 +221,13 @@ export function clang(metres=0){
   state.clangs++
   if(!live())return
   try{
-    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter()
-    filter.type='highpass';filter.frequency.value=2500
-    envelope(gain.gain,t,Math.min(.5,.35*level),.55,.002)
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),v=pick('clang')
+    filter.type='highpass';filter.frequency.value=2500*v.bright
+    envelope(gain.gain,t,Math.min(.5,.35*level*v.level),.55,.002)
     filter.connect(gain);gain.connect(master);burst(.04,filter)
     for(const [f,share] of [[620,1],[1490,.6],[2370,.4],[3310,.25]]){
       const osc=ctx.createOscillator(),g=ctx.createGain()
-      osc.frequency.setValueAtTime(f,t);g.gain.value=share*.3
+      osc.frequency.setValueAtTime(f*v.pitch,t);g.gain.value=share*.3
       osc.connect(g);g.connect(gain);osc.start(t);osc.stop(t+.6)
     }
   }catch{}
@@ -235,14 +239,14 @@ export function shatter(metres=0){
   state.clangs++
   if(!live())return
   try{
-    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter()
-    filter.type='highpass';filter.frequency.value=4200
-    envelope(gain.gain,t,Math.min(.4,.3*level),.5,.002)
+    const t=ctx.currentTime,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),v=pick('shatter')
+    filter.type='highpass';filter.frequency.value=4200*v.bright
+    envelope(gain.gain,t,Math.min(.4,.3*level*v.level),.5,.002)
     filter.connect(gain);gain.connect(master);burst(.22,filter)
     for(let i=0;i<7;i++){
       const at=t+.03+Math.random()*.34,osc=ctx.createOscillator(),g=ctx.createGain()
-      osc.frequency.setValueAtTime(2600+Math.random()*3800,at)
-      envelope(g.gain,at,Math.min(.07,.05*level),.11,.002)
+      osc.frequency.setValueAtTime((2600+Math.random()*3800)*v.pitch,at)
+      envelope(g.gain,at,Math.min(.07,.05*level*v.level),.11,.002)
       osc.connect(g);g.connect(master);osc.start(at);osc.stop(at+.13)
     }
   }catch{}
@@ -274,16 +278,16 @@ export function bark(cat=false,metres=0){
   state.barks++
   if(!live())return
   try{
-    const level=Math.max(0,1-metres/30)*.3
+    const v=pick('bark'),level=Math.max(0,1-metres/30)*.3*v.level
     for(let i=0;i<(cat?1:2);i++){
-      const t=ctx.currentTime+i*.2,gain=ctx.createGain(),filter=ctx.createBiquadFilter()
-      filter.type=cat?'highpass':'bandpass';filter.frequency.value=cat?2600:700;filter.Q.value=cat?.7:2
+      const t=ctx.currentTime+i*.2*(2-v.pitch),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+      filter.type=cat?'highpass':'bandpass';filter.frequency.value=(cat?2600:700)*v.bright;filter.Q.value=cat?.7:2
       envelope(gain.gain,t,level,cat?.55:.16,.004)
       filter.connect(gain);gain.connect(master)
       if(cat)burst(.6,filter)
       else{
         const osc=ctx.createOscillator();osc.type='square'
-        osc.frequency.setValueAtTime(520,t);osc.frequency.exponentialRampToValueAtTime(240,t+.14)
+        osc.frequency.setValueAtTime(520*v.pitch,t);osc.frequency.exponentialRampToValueAtTime(240*v.pitch,t+.14)
         osc.connect(filter);osc.start(t);osc.stop(t+.17)
       }
     }
