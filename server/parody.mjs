@@ -401,6 +401,7 @@ Kohvik Tops > Kohvik Kops
 Baar Depeche Mode > Baar Kiirmood
 Jazziklubi Philly Joe's > Džässiklubi Villi Juss
 Veinibaar Paar Veini > Veinibaar Laar Veini
+Original Sokos Hotel Viru Karaokebaar > Karaoke Hölsinki
 `
 const names=new Map(lines.trim().split('\n').map(l=>l.split(' > ')))
 const spares=['Sprotisahver','Sõõrikusaar','Kilukarbi Kohvik','Kringliklubi','Räimeraudtee']

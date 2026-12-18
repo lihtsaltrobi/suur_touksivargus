@@ -17,6 +17,38 @@ export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardib
 export const gunStall='Padrunipunker'
 // B1486: the bottled lemon iced tea that Kaarel wants from the Puhvet 24h; a made-up brand, no real label.
 export const iceTea='Tsitrus-Tiiu'
+// B1513: the Finnish tourists (finns-rules.js). The karaoke bar by the Viru hotel, the shops the trolleys leave from,
+// the made-up drinks on their crates (lonkero is long drink) and what is said. No real bar, brand or song.
+export const finns={
+  bar:'Karaoke Hölsinki',
+  shops:{rotermann:'Kastikuningas',portofranco:'Sadamasahver',sadamaturg:'Laevalaadung'},
+  // crate: the crate's colour, label: [background, letters] of the name on its side.
+  brands:[
+    {name:'Lonkku Longero',kind:'lonkero',crate:0x2f8f4e,label:['#f4d03f','#123d22']},
+    {name:'Greippi-Gunnar',kind:'lonkero',crate:0xd9607e,label:['#ffe1e8','#7a1c34']},
+    {name:'Gini Gini',kind:'gini',crate:0x2f6fd8,label:['#ffffff','#163a7a']},
+    {name:'Katajakuningas',kind:'gini',crate:0x1f5a4a,label:['#d8efe4','#0f2e25']},
+    {name:'Kaljakeiju',kind:'kalja',crate:0x8a5a2b,label:['#f6deb0','#3d2410']},
+    {name:'Siideri-Sirkka',kind:'siideri',crate:0xd9a62e,label:['#fff4cf','#6b4a05']}
+  ],
+  // The lines by language, so the Estonian voices (tools/voice-lines.mjs) take only the Estonian ones.
+  lines:{
+    fi:{
+      // Made-up silly snippets, sung to no real tune.
+      song:['Laalaa, Tallinna, Tallinna!','Oi Tallinna, satama ja laiva!','Lonkero-oo, sydämeni lonkero!','Laiva lähtee, minä jään!',
+        'Hölsinki, Hölsinki, laulan sulle!','Vanha kaupunki, uusi rakkaus!','Laalaa-laa, ja yksi vielä!','Humppa, humppa, koko yö!'],
+      shout:['Kippis!','Yksi vielä!','Moi moi!','Tallinna on paras!','Missä mun lonkero?','Vielä yksi biisi!','Kaikki laulamaan!'],
+      toast:['Kippis!','Kippis kaikille!','Skool ja kippis!'],
+      hug:['Sinä olet paras ystävä…','Älä mene minnekään, tolppa.','Tolppa ymmärtää minua.'],
+      kerb:['Mä istun vähän…','Missä meidän hotelli?','Jalat on väsyneet.','Pieni tauko vaan.'],
+      haul:['Moi!','Halpaa!','Missä satama?','Kippis!','Laiva lähtee kohta!','Vielä yksi laatikko!','Hyvä hinta, hyvä mieli!','Anteeksi, tulossa!','Kiitos, Tallinna!'],
+      oops:['Hups!','Voi ei, laatikko!','Hups, hups…'],
+      fixed:['Ei hätää, ehjä on!','Kaikki hyvin!'],
+      thanks:['Kiitos, ystävä!','Kiitos paljon! Kippis!','Olet kultaa!']},
+    // The Estonians who watch them: weary, never unkind.
+    et:{local:['Jälle soomlased…','Ja jälle üks kärutäis…','Sadam on sinnapoole, sõbrad.','Neil on vähemalt lõbus.','Igal reedel sama pilt.','Kippis-kippis, jah, jah.']}
+  }
+}
 // Spare names for the next shops, so new ones stay in the same voice.
 export const spare=['Sprotisahver','Tõuksitankla','Kilukarbi Kohvik']
 // B903: pension sellers on the street; made-up funds, no real fund or bank.
