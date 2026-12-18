@@ -95,6 +95,8 @@
 :root{--ink:#172233;--gold:#ffca28;--pad:clamp(16px,2.4vw,36px);color:white;font:800 16px DM,Arial}
 body{margin:0;overflow:hidden;background:#91d9ff;user-select:none}
 #game{display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair}
+/* B1313: a gentle vignette between the view and the HUD; vignette.js sets how dark its corners get. */
+#vignette{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 78% at 50% 50%,transparent 55%,rgb(0 0 0/var(--vignette,.16)) 100%)}
 header,aside,footer,#mapButton,#prompt,#toast,#objective,#cross{position:absolute;z-index:1}
 header{left:var(--pad);top:var(--pad);pointer-events:none}
 .logo{font:1000 clamp(20px,2.5vw,39px)/.93 DM,Arial;letter-spacing:-.055em;transform:skew(-10deg) rotate(-3deg);paint-order:stroke fill;-webkit-text-stroke:.18em var(--ink);filter:drop-shadow(0 .11em var(--ink)) drop-shadow(0 3px 4px #17223338)}
