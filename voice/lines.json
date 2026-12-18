@@ -650,6 +650,8 @@
 {"id":"1t3q2l3jx57","text":"Kuussada aastat rohtusid. Krokodill on ka müügis.","speaker":"shop:shops","file":"public/shop-rules.js:155"},
 {"id":"iv3cnhfig8","text":"Leil on valmis. Rätik jääb ümber.","speaker":"shop:shops","file":"public/shop-rules.js:170"},
 {"id":"25h3culutwe","text":"Väike pood, suur valik. Ja jälle see räppar ukse taga…","speaker":"shop:shops","file":"public/shop-rules.js:179"},
+{"id":"2evxseknh55","text":"Keskmine. Nagu kartulisalat sünnipäeval.","speaker":"skoorike:thanks","file":"public/skoorike-rules.js:44"},
+{"id":"de8ne6dmxg","text":"Tere tulemast! Hinda teisi 1–10 või mängi VV-d: kaks profiili, vali välja parem. Kõik profiilid on väljamõeldud.","speaker":"skoorike:skoorike","file":"public/skoorike.js:58"},
 {"id":"hbf67yuyyh","text":"Rong sõidab Tamsallu igast jaamast.","speaker":"smuggle:buildHut","file":"public/smuggle.js:67"},
 {"id":"2auu04lwjsp","text":"Täpselt õigel ajal.","speaker":"smuggle:dealerPanel","file":"public/smuggle.js:118"},
 {"id":"23xfuq1wmrf","text":"Ja politsei on su kannul, võtan odavamalt.","speaker":"smuggle:dealerPanel","file":"public/smuggle.js:118"},
