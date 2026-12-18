@@ -7,11 +7,12 @@ import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
 import {frameShoulder,measureRoom,nearby} from './shoulder.js'
 import {zoomed,pull} from './aim.js'
-import {weather} from './weather.js'
+import {weather,today} from './weather.js'
 import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunPower,citySeconds} from './clock.js'
-import {key,fill,sunColor,dayFog as hazyFog,shadow,exposureAt} from './light-rules.js'
+import {key,fill,sunColor,shadow,exposureAt} from './light-rules.js'
+import {skyAt,cloudsAt,sunInSky,skyShader} from './sky-rules.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
@@ -26,6 +27,35 @@ import {spring,follow,reach,aboveGround,clearance} from './camera-follow-rules.j
 const {actors}=G
 
 let sky,sun,dome,updateWeather
+// B1541: the sky's colours this frame (sky-rules.js), shared by the dome and the clouds; skyNow for puddle.js.
+const skyUniforms={skyZenith:{value:new T.Color()},skyMid:{value:new T.Color()},skyHorizon:{value:new T.Color()},
+  skyGlow:{value:new T.Color()},skySun:{value:new T.Vector4(0,1,0,0)}}
+const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color()},cloudUnder:{value:new T.Color()},cloudRim:{value:new T.Color()}}
+export const skyNow={zenith:skyUniforms.skyZenith.value}
+const cloudMaterial=new T.MeshBasicMaterial({fog:false,toneMapped:false})
+cloudMaterial.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,skyUniforms,cloudUniforms)
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCloudAt;')
+    .replace('#include <project_vertex>',`#include <project_vertex>
+	vec4 cloudAt = vec4( transformed, 1.0 );
+	#ifdef USE_INSTANCING
+		cloudAt = instanceMatrix * cloudAt;
+	#endif
+	vCloudAt = ( modelMatrix * cloudAt ).xyz;`)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+${skyShader}
+uniform vec3 cloudTop;
+uniform vec3 cloudSide;
+uniform vec3 cloudUnder;
+uniform vec3 cloudRim;
+varying vec3 vCloudAt;`).replace('#include <opaque_fragment>',`vec3 cloudNormal = normalize( cross( dFdx( vCloudAt ), dFdy( vCloudAt ) ) );
+	vec3 cloudColor = mix( cloudSide, cloudTop, smoothstep( -0.1, 0.7, cloudNormal.y ) );
+	cloudColor = mix( cloudColor, cloudUnder, smoothstep( -0.05, -0.6, cloudNormal.y ) );
+	cloudColor += cloudRim * max( dot( cloudNormal, normalize( skySun.xyz ) ), 0.0 ) * ( 1.0 - max( cloudNormal.y, 0.0 ) );
+	vec3 cloudWay = vCloudAt - cameraPosition;
+	outgoingLight = mix( cloudColor, skyAt( cloudWay ), smoothstep( 520.0, 1060.0, length( cloudWay ) ) );
+	#include <opaque_fragment>`)
+}
 // B1260: splashes land on the same roofs.
 const roofs=coverGrid()
 export const roofAt=(x,z)=>topAt(roofs,x,z)
@@ -36,17 +66,24 @@ export function lights(){
   Object.assign(sun.shadow.camera,{left:-shadow.reach,right:shadow.reach,top:shadow.reach,bottom:-shadow.reach,near:1,far:160})
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;sun.shadow.radius=shadow.radius
   scene.add(sky,sun,sun.target)
-  const domeGeo=new T.SphereGeometry(680,32,36)
-  const tints=[],mist=new T.Color(0x7dc7ff),horizon=new T.Color(0xfff0d7),blue=new T.Color(0x0974e7)
-  for(let i=0;i<domeGeo.attributes.position.count;i++){
-    const y=domeGeo.attributes.position.getY(i)
-    horizon.clone().lerp(mist,T.MathUtils.smoothstep(y,-62,65)).lerp(blue,T.MathUtils.smoothstep(y,0,290)).toArray(tints,tints.length)
-  }
-  domeGeo.setAttribute('color',new T.Float32BufferAttribute(tints,3))
-  // B1573: the sky is its own colour, not tone mapped with the lit world.
-  dome=new T.Mesh(domeGeo,new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true,fog:false,depthWrite:false,toneMapped:false}))
-  // B1385: the sky is drawn last and at the very back, so only where nothing else stands.
-  dome.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z=gl_Position.w;')}
+  // B1541: the sky is a gradient worked out for each pixel from the direction it is seen in (sky-rules.js), with the
+  // sunset's glow round the sun's side of the horizon. B1573: its own colour, not tone mapped with the lit world.
+  dome=new T.Mesh(new T.SphereGeometry(680,32,36),new T.ShaderMaterial({uniforms:skyUniforms,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false,
+    // B1385: the sky is drawn last and at the very back, so only where nothing else stands.
+    vertexShader:`varying vec3 vSkyWay;
+void main() {
+	vec4 at = modelMatrix * vec4( position, 1.0 );
+	vSkyWay = at.xyz - cameraPosition;
+	gl_Position = projectionMatrix * viewMatrix * at;
+	gl_Position.z = gl_Position.w;
+}`,
+    fragmentShader:`${skyShader}
+varying vec3 vSkyWay;
+void main() {
+	gl_FragColor = vec4( skyAt( vSkyWay ), 1.0 );
+	#include <colorspace_fragment>
+	gl_FragColor.rgb += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5 ) / 255.0; // no bands
+}`}))
   dome.renderOrder=2;scene.add(dome)
   // Clouds stand still over the whole playable area and drift with the wind,
   // so moving players pass under them instead of carrying them along.
@@ -62,13 +99,14 @@ export function lights(){
     }
   }
   batch(clouds)
-  // Clouds are beyond the street fog. Shade the facets, including at sunset.
+  // Clouds are beyond the street fog. B1541: each facet takes the colour of the way it faces (sky-rules.js
+  // cloudsAt): white tops by day, at sunset lilac tops, pink undersides lit by the sun from below and a warm rim
+  // on the sun's side, dim at night. Far off they fade into the sky behind them.
   for(const cloud of clouds.children){
     cloud.castShadow=cloud.receiveShadow=false
-    cloud.material=cloud.material.clone();cloud.material.fog=false
-    cloud.material.emissive.set(0x354980)
+    cloud.material=cloudMaterial
   }
-  updateWeather=weather(scene,sky,sun,dome,clouds,sound.thunder)
+  updateWeather=weather(scene,sky,sun,clouds,sound.thunder)
   return sun
 }
 // Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
@@ -77,8 +115,6 @@ let shoulder=.135
 const rode={on:false,yaw:0,d:0,h:0,e:0}
 // B1114: the camera's soft anchor and its speed; B1115: the arm's length after a wall let go.
 const anchor={x:0,y:0,z:0,vx:0,vy:0,vz:0,set:false},arm={d:null}
-export const daySky=new T.Color(0xffffff),twilightSky=new T.Color(0xff9f90)
-export const dayFog=new T.Color(hazyFog),twilightFog=new T.Color(0xd69591)
 export const twilightSun=new T.Color(0xffad74)
 // The ring around the crosshair shows how far a shot may stray. It closes while aiming.
 export const cross=document.querySelector('#cross')
@@ -104,10 +140,8 @@ export function view(minutes,dt){
   renderer.toneMappingExposure=exposureAt(day,room)
   sky.intensity=(.46+light*1.18)*(room?1:fill(day));sun.intensity=sunPower(day)*(room?1:key(day))
   sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)
-  dome.material.color.set(0x132452).lerp(daySky,light).lerp(twilightSky,twilight)
   const eye=copter.at||p
   dome.position.set(eye.x,eye.y,eye.z)
-  scene.fog.color.set(0x1b1b20).lerp(dayFog,day).lerp(twilightFog,twilight)
   const time=net.now(),seconds=citySeconds(time,net.epoch)
   // B1055: no snow or rain where the camera is inside a building (last frame's camera).
   // B1083: and in the coach's window seat, which sits under the coach's own roof.
@@ -118,6 +152,12 @@ export function view(minutes,dt){
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
   sun.target.position.set(eye.x,low,eye.z);const way=sunWay(minutes);sun.position.set(eye.x+83*way.x,low+83*way.y,eye.z+83*way.z)
+  // B1541: the sky, the fog (the horizon's colour) and the clouds by the daylight and the weather (sky-rules.js).
+  const weathered={day,cloud:today.cloud,flash:today.flash},s=skyAt(weathered),tone=cloudsAt(weathered),u=skyUniforms
+  u.skyZenith.value.setHex(s.zenith);u.skyMid.value.setHex(s.mid);u.skyHorizon.value.setHex(s.horizon);u.skyGlow.value.setHex(s.glow)
+  const shown=sunInSky(way,day);u.skySun.value.set(shown.x,shown.y,shown.z,s.glowStrength)
+  scene.fog.color.setHex(s.fog)
+  cloudUniforms.cloudTop.value.setHex(tone.top);cloudUniforms.cloudSide.value.setHex(tone.side);cloudUniforms.cloudUnder.value.setHex(tone.under);cloudUniforms.cloudRim.value.setHex(tone.rim)
   const kind=p.ride||p.seat?.type,riding=aboard()
   // B943: out of the ride the player faces where they looked, so the camera stays put behind them.
   if(rode.on&&!riding&&!p.ride){p.a=rode.yaw;G.vehicleLook=0;rode.e=1}

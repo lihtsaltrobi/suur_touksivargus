@@ -8,7 +8,7 @@ import {forecast} from './weather.js'
 import {citySeconds,daylightAt} from './clock.js'
 import {now} from './season.js'
 import {paving} from './surface.js'
-import {roofAt} from './view.js'
+import {roofAt,skyNow} from './view.js'
 import {onFrame,testApi,G,w,net,town,scene,camera} from './game.js'
 
 // A blob: a centre, an inner ring that is fully wet and a ragged rim that fades out.
@@ -43,8 +43,7 @@ const mesh=new T.InstancedMesh(blob(),material,most)
 mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=1;mesh.name='puddles'
 // What each cell holds, worked out once: its hollow and whether a puddle fits there.
 const cells=new Map(),m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),at=new T.Vector3(),scale=new T.Vector3()
-const wetSky=new T.Color(0xc4ccd6),darkWater=new T.Color(0x1a1d22),overhead=new T.Color(0x0974e7)
-let dome
+const wetSky=new T.Color(0xc4ccd6),darkWater=new T.Color(0x1a1d22)
 function spotIn(ix,iz){
   const key=ix+','+iz
   if(cells.has(key))return cells.get(key)
@@ -86,12 +85,11 @@ onFrame(506,dt=>{
     })
     mesh.count=list.length;mesh.instanceMatrix.needsUpdate=true
   }
-  // The sky they mirror: the fog's colour, a little paler by day, and overhead the top of the sky dome (view.js:
-  // its blue, tinted by the hour and the weather); the water itself dark, darker at night.
+  // The sky they mirror: the fog's colour, a little paler by day, and overhead the top of the sky (view.js skyNow,
+  // by the hour and the weather, B1541); the water itself dark, darker at night.
   const day=daylightAt(G.minutes)
-  dome??=scene.children.find(o=>o.material?.side===T.BackSide&&o.material.vertexColors)
   sky.value.copy(scene.fog?.color||wetSky).lerp(wetSky,.25*day)
-  zenith.value.copy(overhead).multiply(dome?.material.color||wetSky).lerp(sky.value,.35)
+  zenith.value.copy(skyNow.zenith).lerp(sky.value,.35)
   deep.value.copy(darkWater).multiplyScalar(.4+.6*day)
   mesh.visible=mesh.count>0
 })

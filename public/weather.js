@@ -45,14 +45,15 @@ export function visibility(fog,indoors,rain){
 }
 
 // What the sky does now, for features that react to it (B891: rain rinses cars).
-export const today={rain:0,snow:false}
-export function weather(scene,sky,sun,dome,clouds,rumble){
+// B1541: and how cloudy it is and the lightning's flash, which grey the sky, the fog and the clouds (view.js, sky-rules.js).
+export const today={rain:0,snow:false,cloud:0,flash:0}
+export function weather(scene,sky,sun,clouds,rumble){
   const geo=new T.BufferGeometry(),data=new Float32Array(900*6)
   const position=new T.BufferAttribute(data,3).setUsage(T.DynamicDrawUsage)
   geo.setAttribute('position',position)
   const rain=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xc2e4ff,transparent:true,depthWrite:false}))
   rain.name='rain';rain.frustumCulled=false;scene.add(rain)
-  const grey=new T.Color(0x9ca7b6),lightning=new T.Color(0xddeaff),cold=new T.Color(0xc8dcff)
+  const cold=new T.Color(0xc8dcff)
   // Snowflakes are short white dashes drifting down slowly instead of streaks.
   const winter=now.season==='winter',fall=winter?2.2:19,len=winter?.16:.68
   if(winter)rain.material.color.set(0xffffff)
@@ -60,7 +61,7 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
   // B1465: drops fall around the camera (eye) and those under a roof (roofAt) are left out.
   return (time,p,indoors,sheltered,dt=0,eye=p,roofAt=null)=>{
     const f=forecast(indoors?0:time,now.season)
-    today.rain=indoors?0:f.rain;today.snow=!!f.snow
+    today.rain=indoors?0:f.rain;today.snow=!!f.snow;today.cloud=f.cloud;today.flash=f.flash
     // Low winter sun: colder and weaker light.
     if(winter){sun.color.lerp(cold,.24);sun.intensity*=.82}
     // Re-centre by a whole period on long journeys, so no cloud jumps.
@@ -69,8 +70,6 @@ export function weather(scene,sky,sun,dome,clouds,rumble){
     clouds.visible=!indoors
     sun.intensity*=1-.76*f.cloud
     sky.intensity=sky.intensity*(1-.23*f.cloud)+f.flash*1.6
-    dome.material.color.lerp(grey,.48*f.cloud).lerp(lightning,f.flash*.52)
-    scene.fog.color.lerp(grey,.42*f.cloud).lerp(lightning,f.flash*.42)
     visibility(scene.fog,indoors,f.rain)
     const age=f.thunder
     if(age!==null&&age!==last){last=age;rumble()}
