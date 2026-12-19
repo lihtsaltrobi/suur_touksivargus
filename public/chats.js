@@ -12,7 +12,7 @@ import * as sound from './sound.js'
 import {shade,tone} from './cabin-rules.js'
 import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
-import {spots,members,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries,out as outNow} from './chats-rules.js'
+import {spots,members,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries,out as outNow,meeting,parting} from './chats-rules.js'
 import {at as hour} from './throng.js' // B1475
 import {say as words,line} from './valka-rules.js'
 import {bubble} from './valka.js'
@@ -27,6 +27,7 @@ import {chatLines,dress} from './parnu-rules.js' // B1594
 import {now as today} from './season.js'
 import {live as weather,chatStays,offView} from './weather-npc-rules.js' // B1198
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
+import {pose as habitPose} from './walker-habits-rules.js' // B1178: the one left behind looks at the phone
 
 const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3(),lettered=22
 let bus=null
@@ -76,7 +77,7 @@ function struck(pair,k,from){
   sound.thud(3)
   if(pair.hit){if(pair.hit.run?.k===k)pair.hit.run=null;return}
   const other=pair.people[1-k]
-  pair.hit={at:now(),from:from?{x:from.x,z:from.z}:null,run:other.local.down?null:{k:1-k}}
+  pair.hit={at:now(),from:from?{x:from.x,z:from.z}:null,run:other.local.down||!other.actor.visible?null:{k:1-k,start:{x:other.actor.position.x,z:other.actor.position.z}}}
   pair.speak=null;silence(pair)
   if(pair.hit.run)bubble(other.actor,cries[hash(pair.s.seed,Math.floor(now()))%cries.length])
 }
@@ -84,7 +85,7 @@ function struck(pair,k,from){
 function after(id,pair,t){
   const h=pair.hit
   if(h.run){
-    const q=pair.people[h.run.k],o=flee(q.at,pair.s,h.from,t-h.at)
+    const q=pair.people[h.run.k],o=flee(h.run.start||q.at,pair.s,h.from,t-h.at)
     if(o.gone){q.actor.visible=false;q.local.down=true;h.run=null}
     else{q.actor.position.set(o.x,floor(o.x,o.z),o.z);q.actor.rotation.y=o.a;stepNpc(q.actor,t)}
   }
@@ -94,10 +95,15 @@ function after(id,pair,t){
 }
 // Standing, the one who speaks moves a hand or both; the listener now and then nods.
 function pose(pair,t){
-  const turn=talker(pair.s.seed,t),said=pair.speak&&performance.now()/1000<pair.speak.end?pair.speak.who:-1
+  const turn=talker(pair.s.seed,t),said=pair.speak&&performance.now()/1000<pair.speak.end?pair.speak.who:-1,life=pair.life
   pair.people.forEach(({actor},k)=>{
-    if(actor.userData.unseen)return
+    if(actor.userData.unseen||!actor.visible)return
+    // B1178: walking in or out, alone with the phone, or waving with a greeting or a goodbye.
+    const me=life?.people[k]
+    if(me?.walking){stepNpc(actor,t);return}
     const j=actor.userData.joints;poseNpc(j,0,0,t)
+    if(me?.alone){habitPose('phone',j,t);return}
+    if(life&&!life.together){if(life.say?.by===k){j.arms[1].rotation.x=2.5;j.arms[1].rotation.z=-.25+.25*Math.sin(t*9);j.forearms[1].rotation.x=.3}return}
     const speaking=pair.speak?said===k:turn.talking&&turn.who===k,wave=Math.sin((t+k)*3.1+pair.s.seed%7)
     if(speaking){
       const both=(pair.s.seed>>k)&1
@@ -108,6 +114,22 @@ function pose(pair,t){
   })
 }
 
+// B1178: where the meeting puts each of the two (chats-rules.js meeting) and the greeting or goodbye in a bubble when
+// the player is near. Out of sight a person cannot be hit (local-npcs.js standing()).
+function meet(pair,t,city){
+  const life=pair.life=meeting(pair.s.seed,t),{dx,dz}=pair.s
+  pair.people.forEach((q,k)=>{
+    const me=life.people[k],side=k?1:-1,x=q.at.x+side*me.out*dx,z=q.at.z+side*me.out*dz
+    q.actor.visible=me.shown
+    if(!me.shown)return
+    q.actor.position.set(x,floor(x,z),z);q.actor.rotation.y=me.face==='in'?q.at.a:q.at.a+Math.PI
+  })
+  const s=life.say
+  if(s&&city&&pair.told!==s.key&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)<lettered){
+    const actor=pair.people[s.by].actor
+    if(actor.visible&&!actor.userData.unseen&&bubble(actor,parting(pair.s.lang,s.kind,pair.s.seed,life.c)))pair.told=s.key
+  }
+}
 // B1519: a pair over from Valka says its Latvian lines in bubbles too, one each turn, when the player is near.
 // B1594: so does a pair of Finnish tourists in Pärnu, in Finnish.
 function chatter(pair,t){
@@ -193,7 +215,7 @@ function talk(t){
   if(bus?.ctx!==live.ctx){close();open(live)}
   const clock=live.ctx.currentTime,cab=sound.heardFrom().amount
   // The nearest pairs within hearing, at most `voices` of them.
-  const nearest=[...built.values()].map(q=>({q,d:Math.hypot(q.s.x-p.x,q.s.z-p.z)})).filter(o=>o.d<heard&&!o.q.hit).sort((a,b)=>a.d-b.d).slice(0,voices)
+  const nearest=[...built.values()].map(q=>({q,d:Math.hypot(q.s.x-p.x,q.s.z-p.z)})).filter(o=>o.d<heard&&!o.q.hit&&o.q.life?.together!==false).sort((a,b)=>a.d-b.d).slice(0,voices)
   const keep=new Set(nearest.map(o=>key(o.q.s)))
   for(const [id,slot] of [...bus.live])if(!keep.has(id))hush(id,slot)
   camera.getWorldDirection(facing)
@@ -231,11 +253,12 @@ onFrame(343,()=>{
     else if(!keep.has(id)&&!pair.hit&&!chatStays(pair.s.seed,weather.mood)&&offView(weather.view,pair.s.x,pair.s.z))drop(id,pair)
   }
   for(const [id,pair] of [...built])if(!city||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>gone)drop(id,pair)
-  for(const [id,pair] of [...built]){if(pair.hit){after(id,pair,t);continue}pose(pair,t);if((pair.s.lang==='lv'||pair.s.lang==='fi')&&city)chatter(pair,t)}
+  for(const [id,pair] of [...built]){if(pair.hit){after(id,pair,t);continue}meet(pair,t,city);pose(pair,t);if((pair.s.lang==='lv'||pair.s.lang==='fi')&&city&&pair.life.together)chatter(pair,t)}
   talk(t)
 })
 testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),
     people:q.people.map(({actor,local})=>({x:actor.position.x,z:actor.position.z,a:actor.rotation.y,down:!!local.down,seen:actor.visible})),hit:!!q.hit}))},
   hit:(i=0,k=0,kind='shot')=>{const q=[...built.values()][i];q?.people[k].local.hit(kind,p);return !!q}, // B1583
   get talks(){return [...built.values()].map(q=>q.talk?{line:q.talk.line,first:q.talk.lines[0][1]}:null)},
+  get meetings(){return [...built.values()].map(q=>q.life&&{seed:q.s.seed,x:q.s.x,z:q.s.z,phase:q.life.phase,early:q.life.early,together:q.life.together,shown:q.people.map(o=>o.actor.visible),told:q.told||null})}, // B1178
   get heard(){return bus?[...bus.live.entries()].map(([id,s])=>({id,level:s.gain.gain.value,muffle:s.air.frequency.value,pan:s.side.pan.value})):null}}})

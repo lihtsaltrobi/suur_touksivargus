@@ -88,3 +88,54 @@ export function flee(m,s,from,since){
 // Whether the pair may come back: long enough after the hit, and the player is 50 m off or looks away
 // (ahead: the cosine between the camera's look and the way to the spot).
 export const back=(since,d,ahead)=>since>=away&&(d>50||ahead<.2)
+// B1178 (M110): a pair is not there all the time. The two come along the pavement from either side and greet, stand
+// and talk, then say goodbye and each walks off the way they came; after a while a pair meets there again. In about
+// a third of the meetings one leaves first (a call, a bus): the talk ends at once, the one left behind says a word,
+// stands a while with the phone, then goes too. All by the shared clock and the pair's seed, so every player sees
+// the same; the talk is heard only while both stand together (chats.js). Seconds: come and walk are the walks in and
+// out, bye the goodbye, alone the wait of the one left behind; talk and empty by the seed.
+export const life={come:6,walk:7,bye:3,alone:9,greet:3,talk:[120,240],empty:[20,45],speed:1.25}
+const pick=(list,h)=>list[(h>>>0)%list.length]
+const spanOf=([a,b],u)=>Math.round(a+(b-a)*u)
+// The meeting going on at t: phase, each person's place (out: metres from their own spot along the way they came,
+// facing 'in' to the other or 'out' along their way), whether they talk together and the line one says now.
+export function meeting(seed,t){
+  const talk=spanOf(life.talk,frac(hash(seed,11))),empty=spanOf(life.empty,frac(hash(seed,13)))
+  const period=life.come+talk+life.bye+life.walk+life.alone+empty,shifted=t+frac(hash(seed,7))*period
+  const c=Math.floor(shifted/period),u=shifted-c*period,h=hash(seed,c),early=h%3===0,first=(h>>>4)&1
+  const stand={out:0,face:'in',shown:true,walking:false},gone={out:0,face:'out',shown:false,walking:false}
+  const going=since=>since>=life.walk?gone:{out:life.speed*since,face:'out',shown:true,walking:true}
+  const res=(phase,people,say=null)=>({phase,c,early,people,together:phase==='talk',say:say&&{...say,by:say.kind.endsWith('Back')?1-say.k:say.k}})
+  if(u<life.come){const o={out:life.speed*(life.come-u),face:'in',shown:true,walking:true};return res('come',[o,o])}
+  const into=u-life.come
+  if(into<life.greet)return res('greet',[stand,stand],{k:first,kind:into<1.5?'hi':'hiBack',key:c+(into<1.5?'h':'H')})
+  // The early leaver goes after three fifths of the talk; the other stays alone, then walks off too.
+  const stop=early?Math.round(talk*.6):talk
+  if(into<stop)return res('talk',[stand,stand])
+  const after=into-stop,who=early?(h>>>5)&1:first
+  if(!early){
+    if(after<life.bye)return res('bye',[stand,stand],{k:who,kind:after<1.4?'bye':'byeBack',key:c+(after<1.4?'b':'B')})
+    const g=going(after-life.bye);return res(g.shown?'leave':'empty',[g,g])
+  }
+  const other=1-who,people=[null,null]
+  if(after<life.bye){people[who]=people[other]=stand;return res('bye',people,{k:who,kind:after<1.4?'early':'earlyBack',key:c+(after<1.4?'e':'E')})}
+  const left=after-life.bye
+  people[who]=going(left)
+  people[other]=left<life.alone?{...stand,alone:true}:going(left-life.alone)
+  return res(people[0].shown||people[1].shown?'alone':'empty',people)
+}
+// What they say meeting and parting, by language; kind: hi (the first greets), hiBack, bye, byeBack, early (the one
+// who must go at once), earlyBack (the one left behind). A line goes to the one who speaks it: the first greeter and
+// the leaver say hi, bye and early, the other the replies.
+export const partings={
+  et:{hi:['Tere-tere!','Oo, tere! Kaua pole näinud!','Tšau! Kuidas läheb?','No tere! Kas sa ka siin?'],hiBack:['Tere! Hästi läheb.','Oi, tere! Mis teed?','Tervist! Just sinust mõtlesin.'],
+    bye:['Noh, mina lähen siis. Head aega!','Pean minema, buss tuleb. Nägemist!','Okei, kohtume! Ole tubli!'],byeBack:['Head aega!','Nägemist, hoia end!','Tšau-tšau!'],
+    early:['Oi, telefon … Pean kohe minema!','Ah, mu buss! Pean jooksma!','Issand, ma unustasin pliidi sisse!'],earlyBack:['No hästi siis …','Oot, aga lugu jäi pooleli!','Helista siis hiljem!']},
+  ru:{hi:['Привет!','О, привет! Сколько лет!','Здравствуй! Как дела?'],hiBack:['Привет! Всё хорошо.','О, привет! Ты как?'],bye:['Ну, я пошёл. Пока!','Мне пора. До встречи!'],byeBack:['Пока!','Давай, до встречи!'],
+    early:['Ой, звонят … Мне надо бежать!','Мой автобус! Бегу!'],earlyBack:['Ну ладно …','Позвони потом!']},
+  lv:{hi:['Sveiki!','Čau! Kā iet?'],hiBack:['Sveiki! Labi iet.','Čau! Viss kārtībā.'],bye:['Nu, es eju. Uz redzēšanos!','Man jāiet. Atā!'],byeBack:['Atā!','Uz redzēšanos!'],
+    early:['Ak, zvana … Man jāskrien!'],earlyBack:['Nu labi …']},
+  fi:{hi:['Moi!','Hei! Mitä kuuluu?'],hiBack:['Moi! Hyvää kuuluu.','Hei hei!'],bye:['No niin, minä lähden. Nähdään!','Pitää mennä. Hei hei!'],byeBack:['Nähdään!','Hei hei!'],
+    early:['Voi, puhelin … Pitää lähteä heti!'],earlyBack:['No, okei …']}
+}
+export const parting=(lang,kind,seed,c)=>pick((partings[lang]||partings.et)[kind],hash(seed,c*31+kind.length))
