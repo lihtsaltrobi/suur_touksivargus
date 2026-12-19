@@ -187,6 +187,7 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 #area small:empty{display:none}
 #area .feel{display:block;width:max-content;max-width:min(40vw,480px);margin:6px 0 0 auto;text-align:right;background:var(--ink);border-right:4px solid var(--accent);border-radius:8px 0 0 8px;padding:4px 10px;font:700 clamp(11px,1vw,15px)/1.3 DM,Arial;font-style:normal;color:#fff} /* B941 */
 #area .feel[hidden]{display:none}
+body.padmenu dialog[open] :focus{outline:3px solid var(--gold)!important;outline-offset:2px} /* B1614: the pad's focus in a menu */
 #area strong{display:block;font:1000 italic clamp(26px,3.8vw,60px)/1.08 DM,Arial;letter-spacing:-.04em;paint-order:stroke fill;-webkit-text-stroke:.13em var(--ink);text-shadow:0 .085em var(--ink);overflow-wrap:anywhere}
 .touch #area{bottom:32%;max-width:38vw}
 @media(max-width:600px){#area,.touch #area{bottom:30%;max-width:72vw}}

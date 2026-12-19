@@ -3,28 +3,24 @@
 // Button indexes of the standard mapping, named after the PlayStation pad (Xbox: A, B, X, Y in their place).
 export const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:8,options:9,l3:10,r3:11,up:12,down:13,left:14,right:15,ps:16,touchpad:17}
 // The keys a button holds down while pressed, the same codes the keyboard sends (touch.js does the same).
-// Circle is the way back: Esc in a menu, X (leave a game or a ride's job) otherwise.
+// Circle is the way back: X (leave a game or a ride's job). B1614: in a menu (any open window) the D-pad, ✕, □, △ and ○
+// hold no key: gamepad.js moves the focus and presses with them (menuMove, menuPress). Options opens the ☰ menu (Tab).
 export function keyOf(i,{modal=false}={}){
-  // B1614: in an open menu the d-pad moves between the choices and cross picks one (B1155: arrows, E/Enter).
-  if(modal){
-    if(i===B.up)return 'ArrowUp'
-    if(i===B.down)return 'ArrowDown'
-    if(i===B.left)return 'ArrowLeft'
-    if(i===B.right)return 'ArrowRight'
-    if(i===B.cross)return 'Enter'
-  }
+  // B1614 (after 72c0775, which sent the arrows and Enter here): the menu buttons are gamepad.js's own in a window,
+  // and △ (E) holds nothing there either, so it never presses an answer twice (B1155 takes E as well).
+  if(modal&&(menuMove(i)||menuPress(i)||i===B.triangle))return null
   switch(i){
     case B.cross:return 'Space'
     case B.square:return 'KeyE'
     case B.triangle:return 'KeyE'
-    case B.circle:return modal?'Escape':'KeyX'
+    case B.circle:return 'KeyX'
     case B.l3:return 'ShiftLeft'
     case B.r3:return 'KeyV'
     case B.up:return 'KeyB'
     case B.down:return 'KeyR'
     case B.left:return 'KeyQ'
     case B.right:return 'KeyZ'
-    case B.options:return 'Escape'
+    case B.options:return 'Tab'
     case B.create:return 'KeyO'
     case B.touchpad:return 'KeyM'
     default:return null
@@ -47,3 +43,39 @@ export function turn(x,y,dt,d=dead){
 }
 // Driving: R2 is the throttle, L2 the brake and reverse, the left stick steers.
 export const drive=(r2,l2,x,d=dead)=>({forward:Math.max(-1,Math.min(1,(r2||0)-(l2||0))),side:Math.abs(x)>d?x:0})
+
+// B1614: in a menu the D-pad and the left stick go to the nearest choice that way, ✕ and □ take it, ○ goes back.
+export const menuMove=i=>i===B.up?'up':i===B.down?'down':i===B.left?'left':i===B.right?'right':null
+export const menuPress=i=>i===B.cross||i===B.square?'take':i===B.circle?'back':null
+// The left stick as a direction, only pushed well over to one side.
+export function stickDir(x,y,d=.6){
+  const ax=Math.abs(x||0),ay=Math.abs(y||0)
+  if(Math.max(ax,ay)<d)return null
+  return ay>=ax?(y<0?'up':'down'):(x<0?'left':'right')
+}
+// Holding a direction: one step at once, the next after 0.4 s, then one every 0.13 s.
+export const hold={first:.4,every:.13}
+export const steps=t=>t<0?0:t<hold.first?1:2+Math.floor((t-hold.first)/hold.every)
+const ways={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}
+// The choice to go to from the focused one: boxes are {x,y,w,h} on the screen, from the focused box or null (then the
+// first). A box counts as that way when all of it lies past the focused box's edge; the nearest wins, its middle's
+// distance plus three times the gap beside (0 when they overlap across), so a list goes to the next line and a grid
+// keeps to its row or column. With none that way, up and down go round to the far end (the furthest the other way,
+// nearest in line); left and right stay (-1).
+export function nearest(from,boxes,dir){
+  if(!boxes.length)return -1
+  if(!from)return 0
+  const [ux,uy]=ways[dir],mid=b=>[b.x+b.w/2,b.y+b.h/2],[fx,fy]=mid(from),e=2
+  const ahead=b=>ux>0?b.x>=from.x+from.w-e:ux<0?b.x+b.w<=from.x+e:uy>0?b.y>=from.y+from.h-e:b.y+b.h<=from.y+e
+  const behind=b=>ux>0?b.x+b.w<=from.x+e:ux<0?b.x>=from.x+from.w-e:uy>0?b.y+b.h<=from.y+e:b.y>=from.y+from.h-e
+  const measure=b=>{
+    const [cx,cy]=mid(b)
+    return {along:(cx-fx)*ux+(cy-fy)*uy,off:uy?Math.abs(cx-fx):Math.abs(cy-fy),
+      gap:uy?Math.max(0,b.x-from.x-from.w,from.x-b.x-b.w):Math.max(0,b.y-from.y-from.h,from.y-b.y-b.h)}
+  }
+  let best=-1,score=Infinity
+  boxes.forEach((b,i)=>{if(!ahead(b))return;const m=measure(b),s=m.along+3*m.gap+.1*m.off;if(s<score){score=s;best=i}})
+  if(best>=0||!uy)return best
+  boxes.forEach((b,i)=>{if(!behind(b))return;const m=measure(b),s=m.along*1e4+m.gap*10+m.off*.1;if(s<score){score=s;best=i}})
+  return best
+}

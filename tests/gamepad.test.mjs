@@ -8,7 +8,7 @@ test('buttons hold the keyboard keys, circle goes back',()=>{
   assert.equal(keyOf(B.square),'KeyE')
   assert.equal(keyOf(B.triangle),'KeyE')
   assert.equal(keyOf(B.circle),'KeyX')
-  assert.equal(keyOf(B.circle,{modal:true}),'Escape')
+  assert.equal(keyOf(B.circle,{modal:true}),null) // B1614: gamepad.js goes back in a menu itself
   assert.equal(keyOf(B.touchpad),'KeyM')
   assert.equal(keyOf(B.create),'KeyO')
   assert.equal(keyOf(B.r2),null) // the triggers are analog, gamepad.js handles them
@@ -46,11 +46,11 @@ test('B1175 the dead zone the player chose: a bigger one ignores more, the defau
   assert.equal(drive(0,0,.2,.3).side,0);assert.equal(drive(0,0,.2).side,.2)
 })
 
-test('B1614: in a menu the d-pad sends arrows and cross Enter; outside it they keep their game keys',()=>{
-  assert.equal(keyOf(B.up,{modal:true}),'ArrowUp')
-  assert.equal(keyOf(B.down,{modal:true}),'ArrowDown')
-  assert.equal(keyOf(B.cross,{modal:true}),'Enter')
-  assert.equal(keyOf(B.square,{modal:true}),'KeyE')
+test('B1614: in a menu the d-pad, cross and square are gamepad.js\'s own (gamepad-menu.test); outside it they keep their game keys',()=>{
+  assert.equal(keyOf(B.up,{modal:true}),null)
+  assert.equal(keyOf(B.down,{modal:true}),null)
+  assert.equal(keyOf(B.cross,{modal:true}),null)
+  assert.equal(keyOf(B.square,{modal:true}),null)
   assert.equal(keyOf(B.up),'KeyB')
   assert.equal(keyOf(B.cross),'Space')
 })

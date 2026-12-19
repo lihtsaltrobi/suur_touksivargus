@@ -2,7 +2,7 @@
 // stick looks round, R2 fires and L2 aims on foot (with fists: punch and kick), in a vehicle R2 is the throttle and
 // L2 the brake, and R1/L1 change the weapon. Every other button holds the key the keyboard would, sent the way the
 // touch buttons send theirs. A short rumble on a hit, where the pad can.
-import {B,keyOf,stick,turn,drive} from './gamepad-rules.js'
+import {B,keyOf,stick,turn,drive,menuMove,menuPress,stickDir,steps,nearest} from './gamepad-rules.js'
 import {inertia} from './camera-follow-rules.js'
 import {deadZone} from './camera-settings.js'
 import {look,trigger,aim,nextWeapon} from './input.js'
@@ -17,7 +17,7 @@ const swing=[0,0] // B1127: the eased turn of the right stick, per second
 // (one on document.body would never reach it). A synthetic Enter or E does not press a button by itself, so the
 // focused button is clicked; a synthetic Escape does not cancel a dialog, so one still open afterwards is closed.
 function send(code,type){
-  const dialog=document.querySelector('dialog[open]')
+  const dialog=top() // the window on top, not the first open one in the page (the phone under a panel)
   if(!dialog)return document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
   const at=dialog.contains(document.activeElement)?document.activeElement:dialog
   if(type==='keydown'&&(code==='ArrowUp'||code==='ArrowDown')&&!dialog.contains(document.activeElement))dialog.querySelector('button:not(.close)')?.focus()
@@ -28,6 +28,58 @@ function send(code,type){
   else if(code==='Escape'&&dialog.open)dialog.close()
 }
 const first=()=>[...(navigator.getGamepads?.()||[])].find(g=>g&&g.connected&&g.mapping==='standard')||null
+// B1614: menus. The window on top: a modal one (showModal) before the phone (show), the one holding the focus first.
+function top(){
+  const open=[...document.querySelectorAll('dialog[open]')],modal=open.filter(d=>d.matches(':modal'))
+  const list=modal.length?modal:open
+  return list.find(d=>d.contains(document.activeElement))||list.at(-1)||null
+}
+const focusable='button,a[href],input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"])'
+// The choices of a window, the × and the phone's back arrow left out (○ is both), unless nothing else is there.
+const shut='.close,[aria-label^="Sulge"],#phoneBack'
+function choices(d){
+  const all=[...d.querySelectorAll(focusable)].filter(e=>!e.disabled&&e.getClientRects().length&&!e.closest('[hidden],[inert]')&&getComputedStyle(e).visibility!=='hidden')
+  const real=all.filter(e=>!e.matches(shut))
+  return real.length?real:all
+}
+function show(e){document.body.classList.add('padmenu');e.focus();e.scrollIntoView?.({block:'nearest'})}
+function move(dir){
+  const d=top(),a=document.activeElement;if(!d)return
+  // A slider under the focus takes left and right itself.
+  if(d.contains(a)&&a.matches('input[type=range]')&&(dir==='left'||dir==='right')){
+    dir==='right'?a.stepUp():a.stepDown();a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}));return
+  }
+  const list=choices(d),box=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}},at=list.indexOf(a)
+  const i=nearest(at>=0?box(a):null,list.map(box),dir)
+  if(i>=0)show(list[i])
+}
+function take(){
+  const d=top(),a=document.activeElement;if(!d)return
+  if(a===d||!d.contains(a)){const one=choices(d)[0];if(one)show(one);return}
+  if(a.matches('select')){a.selectedIndex=(a.selectedIndex+1)%a.options.length;a.dispatchEvent(new Event('change',{bubbles:true}));return}
+  if(a.matches('textarea,input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=color])'))return
+  a.click()
+}
+function back(){
+  const d=top();if(!d)return
+  // The phone goes back a level on Esc itself (phone.js); any other window shuts the way its × shuts it.
+  if(d.id==='phone'){send('Escape','keydown');send('Escape','keyup');return}
+  const x=[...d.querySelectorAll(':scope>.close,[aria-label="Sulge"]')].find(b=>!b.disabled&&b.getClientRects().length)
+  if(x)return x.click()
+  if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()
+}
+const way={dir:null,t:0} // the direction held in a menu and for how long
+let shown=null // the window on top when the pad last looked
+function menu(g,down,dt){
+  // A window that came up while the pad is in use (its last press was the pad's) starts on its first choice.
+  const d=top()
+  if(d!==shown){shown=d;if(d&&document.body.classList.contains('padmenu')&&!d.contains(document.activeElement)){const one=choices(d)[0];if(one)show(one)}}
+  const dir=[B.up,B.down,B.left,B.right].map(i=>down[i]&&menuMove(i)).find(Boolean)||stickDir(g.axes[0],g.axes[1])
+  if(dir!==way.dir){way.dir=dir;way.t=0;if(dir)move(dir);return}
+  if(!dir)return
+  const before=steps(way.t);way.t+=dt
+  if(steps(way.t)>before)move(dir)
+}
 function release(){
   for(const [,code] of held)send(code,'keyup')
   held.clear()
@@ -45,7 +97,9 @@ onFrame(165,dt=>{
   // Movement: the touch stick's pad, or the triggers in a vehicle.
   const riding=!!(p.ride&&!G.passenger)
   const zone=deadZone() // B1175
-  const m=riding?{...drive(value(B.r2),value(B.l2),lx||0,zone),amount:1,sprint:false}:stick(lx||0,ly||0,zone)
+  // B1614: in a menu the left stick moves the focus (menu), so it neither walks nor drives.
+  const modal=!!ui.modal,none={forward:0,side:0,amount:0,sprint:false}
+  const m=modal?none:riding?{...drive(value(B.r2),value(B.l2),lx||0,zone),amount:1,sprint:false}:stick(lx||0,ly||0,zone)
   const moving=Math.abs(m.forward)+Math.abs(m.side)>0
   if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;using=true}
   else if(using){pad.on=false;pad.forward=pad.side=pad.amount=0;pad.sprint=false;using=false}
@@ -55,20 +109,29 @@ onFrame(165,dt=>{
   swing[0]=inertia(swing[0],sx,dt);swing[1]=inertia(swing[1],sy,dt)
   if(!ui.modal&&(swing[0]||swing[1]))look(swing[0]*dt,swing[1]*dt,'pad')
   // Fire and aim on foot.
-  if(!riding){
+  if(!riding&&!modal){
     if(edge(B.r2)){trigger(true);fired=true}else if(up(B.r2)&&fired){trigger(false);fired=false}
     if(edge(B.l2)){aim(true);aimed=true}else if(up(B.l2)&&aimed){aim(false);aimed=false}
     if(edge(B.r1)&&!w.game)nextWeapon(1)
     if(edge(B.l1)&&!w.game)nextWeapon(-1)
   }
+  // In a menu: the D-pad and the stick move the focus, ✕ and □ take, ○ goes back.
+  if(down.some((b,i)=>b&&!was[i]))document.body.classList.add('padmenu') // the pad is in use: its focus ring shows
+  if(modal){
+    menu(g,down,dt)
+    for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()
+  }else{way.dir=null;shown=null}
   // Every other button holds its key.
   for(let i=0;i<down.length;i++){
-    if(edge(i)){const code=keyOf(i,{modal:!!ui.modal});if(code){held.set(i,code);send(code,'keydown')}}
+    if(edge(i)){const code=keyOf(i,{modal});if(code){held.set(i,code);send(code,'keydown')}}
     else if(up(i)&&held.has(i)){send(held.get(i),'keyup');held.delete(i)}
   }
   was=down
 })
 onSetup(()=>{
   addEventListener('gamepaddisconnected',()=>{release();name='';toast('🎮 Pult lahti ühendatud')})
+  // B1614: the pad's focus ring stays only until the mouse, a finger or a real key takes over.
+  const plain=e=>{if(e.isTrusted)document.body.classList.remove('padmenu')}
+  addEventListener('pointerdown',plain,true);addEventListener('keydown',plain,true)
 })
-testApi({gamepad:{get using(){return using},get held(){return [...held.values()]},rumble}})
+testApi({gamepad:{get using(){return using},get held(){return [...held.values()]},rumble,get top(){return top()?.id||null}}})
