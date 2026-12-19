@@ -34,10 +34,15 @@ import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
 import {mantle,vault,runOn,ledge,climbAt} from './climb-rules.js'
 import {canJump,buffered,lift} from './jump-rules.js'
 import {press} from './pedal-rules.js'
+import {ahead as aheadOf,motion,decide,landingAt,keptRun,vaultAt} from './vault-rules.js'
 const {keys,actors,chases,reactions}=G
 // B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
 // on with after leaving a moving one; a climb under way; the vehicle under him after the last step.
 let aboard=null,drift=null,climbing=null,under=null,left=''
+// B1103: the last half second of the walk ({t,x,z,a}), for vault-rules.js motion(); the last press's outcome.
+const track=[]
+let vaulted=null,vaults=0
+testApi({vault:{get last(){return vaulted},get count(){return vaults},get on(){return climbing?.arc||(climbing?'climb':null)},get pose(){return p.vault??null}}})
 testApi({roofRide:{get aboard(){return aboard&&{ref:aboard.ref,slot:aboard.slot,vx:aboard.vx,vz:aboard.vz}},get drift(){return drift},get climbing(){return !!climbing},get left(){return left}}})
 
 // B1622: the school's sprint, per identity on the server (progress.js; this browser's copy was 'schoolSprint:'+name).
@@ -217,7 +222,44 @@ export function move(dt){
     if(walking&&i===count-1)feet.after(p,tap)
   }
   if(walking&&!climbing)settle(cars)
+  remember(walking&&!climbing&&G.grounded!==false&&!p.swimming)
 }
+function remember(on){
+  if(!on){track.length=0;return}
+  const t=wall()
+  track.push({t,x:p.x,z:p.z,a:p.a})
+  while(track.length&&t-track[0].t>.5)track.shift()
+}
+// B1103 (M018): Space pressed while going at something low and thin ahead vaults over it (vault-rules.js): a hand
+// planted on top and a hop to the far side, quicker at a sprint and keeping the run. Something taller is climbed over
+// only at a sprint. A stop, a sharp turn or a sidestep just before, or no room behind, leaves a plain jump.
+function tryVault(){
+  if(climbing||p.carry||p.hide||p.ride||p.seat||G.passenger||p.swimming||w.game||ui.modal||down()||G.heli||G.boat||copter.flying||G.rescue)return false
+  if(!canJump(G.grounded,G.air,G.vy))return false
+  const boxes=[]
+  for(const b of nearby(G.walls,p.x,p.z,4))if(!b.line&&!b.key&&!b.roofAt)boxes.push(b)
+  for(const b of G.props||[])if(Math.abs(b.x-p.x)<5&&Math.abs(b.z-p.z)<5)boxes.push(b)
+  for(const b of vehicleSolids())boxes.push(b)
+  const hit=aheadOf(boxes,p.x,p.z,p.y,p.a),go=motion(track,wall())
+  let landing=null,to=null
+  if(hit){
+    const s=landingAt(hit,p.x,p.z,p.a),y=floor(s.x,s.z,p.y)+.09
+    if(!walled(s.x,s.z,y,boxes))landing=y-p.y,to={x:s.x,y,z:s.z}
+  }
+  const d=decide(hit,go,{sprint:!!G.sprint,landing})
+  vaulted={...d,speed:+go.speed.toFixed(2),turn:+go.turn.toFixed(2),slip:+go.slip.toFixed(2),height:hit&&+hit.height.toFixed(2),thick:hit&&+hit.thick.toFixed(2),from:{x:p.x,y:p.y,z:p.z},to,at:wall()}
+  if(!d.kind)return false
+  vaults++
+  const crest=p.y+hit.height
+  if(d.kind==='climb'){climb(to,crest);return true} // a sprint's quick climb (B1105)
+  climbing={at:wall(),from:{x:p.x,y:p.y,z:p.z},to,crest,a:p.a,time:d.time,arc:d.kind,run:keptRun(go.speed,d.kind)}
+  p.mantle=net.clock();p.vault=d.kind;delete p.jump;delete p.landed
+  p.climb=false;p.moving=false;G.vy=G.air=G.kick=0;G.wall=null;aboard=drift=null
+  feet.reset();track.length=0;net.update()
+  return true
+}
+// Something standing in the landing spot: a wall, a prop or a vehicle higher than a step over the ground there.
+const walled=(x,z,y,boxes)=>blocked(x,z,y)||boxes.some(b=>b.h>y+.32&&!(b.base>y+1.8)&&inside(b,x,z,.32))
 function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   const f=((v?v[0]:ahead*speed)-G.kick)*dt,l=p.ride?0:(v?v[1]:across*speed)*dt
   p.moving=!!(f||l||p.speed);G.kick=Math.max(0,G.kick-dt*21)
@@ -357,7 +399,7 @@ function pull(cars){
   const c=climbing,f=Math.min(1,(wall()-c.at)/c.time),b=c.pose&&cars.find(b=>same(b,c))
   if(wall()-c.at>c.time+.5||c.pose&&!b)return letGo()
   const from=b?carried(c.pose,b,c.from.x,c.from.y,c.from.z):c.from,to=b?carried(c.pose,b,c.to.x,c.to.y,c.to.z):c.to
-  Object.assign(p,climbAt(from,c.crest+to.y-c.to.y,to,f))
+  Object.assign(p,c.arc?vaultAt(from,c.crest+to.y-c.to.y,to,f,c.arc):climbAt(from,c.crest+to.y-c.to.y,to,f))
   p.a=c.a+(b?from.turn:0);p.moving=false;p.climb=false
   G.vy=0;G.air=0;G.grounded=false;G.wall=null
   if(f<1)return
@@ -414,6 +456,7 @@ onKey(100,e=>{
   if(e.code==='Space'&&!p.ride&&!p.swimming){
     e.preventDefault()
     if(climbing)return
+    if(tryVault())return // B1103
     // B1106: a moment after walking off an edge still counts as standing (jump-rules.js).
     if(canJump(G.grounded,G.air,G.vy))G.vy=lift
     else if(G.wall){G.vy=8;G.kick=9}

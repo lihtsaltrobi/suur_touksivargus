@@ -18,6 +18,7 @@ import {shops} from '../../public/shop-rules.js'
 import {hitchOf} from '../../public/hitch-rules.js'
 import {skiing} from '../../public/ski.js'
 import {validCover} from '../../public/cover-rules.js'
+import {validVault} from '../../public/vault-rules.js'
 import {away,isAway,activity} from '../../public/away-rules.js'
 import {validFood} from '../../public/bite-rules.js'
 import {validHide} from '../../public/takecover-rules.js'
@@ -93,7 +94,7 @@ export const presence={
       landed:!ride&&Number.isFinite(m.pos.landed)&&Math.abs(now-m.pos.landed)<1000?m.pos.landed:undefined,
       // B1105: the pull over a wall or onto a car (B1527), and whether it is a sprint's quick vault, for the others' figures.
       mantle:!ride&&Number.isFinite(m.pos.mantle)&&Math.abs(now-m.pos.mantle)<3000?m.pos.mantle:undefined,
-      vault:!ride&&m.pos.vault===true||undefined,
+      vault:!ride?validVault(m.pos.vault):undefined, // B1103: 'walk' or 'run' is a hand-plant vault (vault-rules.js)
       hide:r==='city'&&!ride&&!seatOf(m.pos)?validHide(m.pos.hide):undefined, // B1170: the cover pose (takecover.js)
       fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
       fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,

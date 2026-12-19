@@ -24,5 +24,5 @@ test('B1105 movement.js vaults at a sprint and lands running; the server passes 
   const m=read('public/movement.js')
   for(const s of ['const quick=!!G.sprint&&!p.carry','time:quick?vault:mantle.time,run:runOn(kept(G.footVel,G.elapsed)[0],quick)}',
     'f=Math.min(1,(wall()-c.at)/c.time)','if(c.run)G.footVel={v:[c.run,0],at:G.elapsed}','p.vault=quick||undefined'])assert.ok(m.includes(s),s)
-  const s=read('server/msg/position.mjs');assert.ok(s.includes('mantle:!ride&&Number.isFinite(m.pos.mantle)&&Math.abs(now-m.pos.mantle)<3000?m.pos.mantle:undefined'));assert.ok(s.includes('vault:!ride&&m.pos.vault===true||undefined'))
+  const s=read('server/msg/position.mjs');assert.ok(s.includes('mantle:!ride&&Number.isFinite(m.pos.mantle)&&Math.abs(now-m.pos.mantle)<3000?m.pos.mantle:undefined'));assert.ok(s.includes('vault:!ride?validVault(m.pos.vault):undefined'))
 })
