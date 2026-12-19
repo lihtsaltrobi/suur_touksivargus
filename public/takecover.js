@@ -119,4 +119,5 @@ onKey(116,e=>{
   return true
 })
 testApi({takeCover:{toggle,enter,leave,get on(){return !!spot},get spot(){return spot&&{kind:spot.kind,t:spot.t,lo:spot.lo,hi:spot.hi,nx:spot.nx,nz:spot.nz,peek:spot.peek?.kind||null}},
-  get edge(){return edge},get lastWhy(){return lastWhy},get count(){return count},shields,get hide(){return p.hide||null}}})
+  get edge(){return edge},get lastWhy(){return lastWhy},get count(){return count},shields,get hide(){return p.hide||null},
+  aim:on=>{G.aimHeld=on},get shot(){return {last:G.lastShot,held:!!G.fireHeld,aim:!!G.aimHeld}}}})
