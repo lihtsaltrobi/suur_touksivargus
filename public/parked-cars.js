@@ -90,6 +90,8 @@ function shape(type,far){
   for(let i=0;i<c.count;i++)if(c.getX(i)===Math.fround(code[0])&&c.getY(i)===Math.fround(code[1]))c.setX(i,-1)
   return geo
 }
+// B1027: the near shape of a style on its own, for stickers.js to find the back window and bumper on.
+export const bodyShape=type=>shape(type)
 // The paint (red below 0) takes each car's own colour; the other parts carry their kind (car-shine.js).
 const shapes=new Map(),look=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8}),
   'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537')
