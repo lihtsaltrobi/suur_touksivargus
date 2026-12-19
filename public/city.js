@@ -327,7 +327,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const {tile,streets,houses,oldtown,terrain:grid,cover,water}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','crossings'])t[field]=tile[field]||[] // B978: crossings
+      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','crossings','signs'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       // B1421: nothing grows through a measured deck or out of its ramp walls.

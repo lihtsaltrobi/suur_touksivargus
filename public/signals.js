@@ -9,12 +9,14 @@ import {shows,showWalk} from './jams-art.js'
 import {plan,timing,walkOf,headPhase,kerb,KERB_MOST,runs,seedOf,turnOf,leftGo,arrival,oncoming,rightYield,
   RIGHT_MOST,giveWay,runsRed,sirenClaims,sirenBoxes,flashOn,onRoad,RUN_WINDOW} from './signals-rules.js'
 import {holds,atKerb,LOOK} from './crossings-rules.js'
+import {holds as signHolds,GIVE as SIGN_REACH} from './signs-rules.js'
 
 // Counts for the tests and the check: junctions with lights, of them flashing, walkers waiting at a kerb and on a
 // crossing, red light runners let through, cars waiting to turn left and right, cars with a siren.
 // B978: zebras where the traffic gives way (unsignalled, or lights flashing at night), and of them those holding it now.
-export const signal={lights:0,flash:0,kerb:0,crossing:0,runners:0,left:0,right:0,sirens:0,zebras:0,yielding:0}
-const turning=new Map(),held=new Map(),ran=new Set(),look=[]
+// B977: side roads with a give way or stop sign (signs-rules.js), and of them those whose line holds now.
+export const signal={lights:0,flash:0,kerb:0,crossing:0,runners:0,left:0,right:0,sirens:0,zebras:0,yielding:0,signed:0,giving:0}
+const turning=new Map(),held=new Map(),ran=new Set(),look=[],seen=[]
 let before=null
 // The plan of a junction's cycle now: worked out afresh every time from the shared time and the junction alone (no
 // cache that a page could have filled before a clock change), so every page gets the same.
@@ -143,11 +145,26 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
       if(y.holding){yielding++;for(const q of y.points)obstacles.push(q)}
     }
   }
+  // B977: the side roads with a give way or stop sign wait while the main road's traffic comes, and at a stop sign the
+  // first car stands at the line first (signs-rules.js holds): from the cars' places and speeds and the shared time.
+  let signed=0,giving=0
+  for(const t of tiles.values()){
+    if(!t.signRules?.length)continue
+    const i=Math.round(t.x/300),j=Math.round(t.z/300),around=[]
+    for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const c of cars.get(u+','+v)||[])around.push(c)
+    for(const r of t.signRules){
+      signed++
+      seen.length=0
+      for(const c of around)if(Math.abs(c.x-r.x)<SIGN_REACH&&Math.abs(c.z-r.z)<SIGN_REACH)seen.push(c)
+      r.holding=signHolds(r,seen,time)
+      if(r.holding){giving++;for(const q of r.points)obstacles.push(q)}
+    }
+  }
   // Walkers that left a junction's reach stop waiting.
   for(const t of tiles.values())for(const rec of t.walkers)if(rec.kerb&&rec.kerbAt){
     const q=rec.actor.position,s=rec.kerbAt
     if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15){rec.kerb=false;rec.kerbSince=null;rec.kerbAt=null}
   }
   if(ran.size>500)ran.clear()
-  Object.assign(signal,{lights,flash,kerb:waiting,crossing,runners:ran.size,left,right,sirens,zebras,yielding})
+  Object.assign(signal,{lights,flash,kerb:waiting,crossing,runners:ran.size,left,right,sirens,zebras,yielding,signed,giving})
 }

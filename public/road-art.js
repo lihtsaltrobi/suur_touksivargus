@@ -61,6 +61,8 @@ import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
 import {plan as crossingPlan,switchAt,viaCrossings} from './crossings-rules.js'
 import {signArt} from './crossing-signs.js'
+import {junctionSigns} from './signs-rules.js'
+import {signPoles,signArt as roadSignArt} from './road-signs.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
 import {laneIndex,steer,settle,mayGoRound,mover,moving} from './overtake.js'
@@ -103,6 +105,11 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   for(const y of t.yields)for(const q of y.points)q.y=terrain(t,q.x,q.z)+.08
   signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z))
   t.crossWalks=crossings.walks
+  // B977: the give way and stop signs of the junctions without lights (signs-rules.js), the map's or by the rules, and
+  // where their side road waits for the main road's traffic (signals.js); the signs are put up below, after the posts.
+  const junction=junctionSigns(streets,[...lit,...crossings.lights],ownTile,t.signs||[])
+  t.signRules=junction.rules
+  for(const r of t.signRules)for(const q of r.points)q.y=terrain(t,q.x,q.z)+.08
   laneIndex(t,streets) // B1191: where cars may change lanes (overtake.js)
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
@@ -492,6 +499,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield* surface.build()
   yield
   streetSigns(t,inside,distance)
+  // B977: the traffic signs, clear of the street name posts and bus stops; the lamps and adverts below keep clear of them.
+  roadSignArt(t,signPoles(t,junction.signs,crossings.signs,streets,surface.under,inside),(x,z)=>terrain(t,x,z))
   yield* growVerge(t,sites,inside,distance,clearVerge)
   yield* roadLamps(t,inside,distance) // B1539: after the verges' furniture, which keeps its spots
   yield

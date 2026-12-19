@@ -7,7 +7,7 @@ import {witnessed} from './police.js'
 import {watchers} from './police-play.js'
 import {toast} from './hud.js'
 import {countryData} from './trip.js'
-import {builtUp,carriageways,onCarriageway,limitAt,speeding,ticket} from './speeding-rules.js'
+import {builtUp,carriageways,onCarriageway,limitAt,speeding,ticket,mappedNear} from './speeding-rules.js'
 
 let grid=null,asked=false,limit=null,next=0,last=-Infinity,sign
 // Motor vehicles only: bicycles, boards and scooters have no limit to break.
@@ -20,7 +20,9 @@ function blocks(){
 function look(){
   // The country map is parsed only once someone drives (about 1 MB).
   if(!asked){asked=true;countryData().then(d=>{grid=carriageways(d.roads)}).catch(()=>{asked=false})}
-  return limitAt({road:town.onRoad(p.x,p.z),town:builtUp(blocks(),p.x,p.z),motorway:onCarriageway(grid,p.x,p.z)})
+  // B977: the street's mapped limit first, the one its signs show (signs-rules.js).
+  const ways=[];for(const t of town.tiles.values())if(t.ways&&Math.abs(t.x-p.x)<200&&Math.abs(t.z-p.z)<200)ways.push(...t.ways)
+  return limitAt({road:town.onRoad(p.x,p.z),town:builtUp(blocks(),p.x,p.z),motorway:onCarriageway(grid,p.x,p.z),mapped:mappedNear(ways,p.x,p.z)})
 }
 onUi(60,()=>{
   sign??=document.getElementById('limit')
