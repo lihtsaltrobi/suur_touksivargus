@@ -100,6 +100,14 @@ export function hud(w,city,plugins){
   const view=mapView(w,city,plugins,toast),center=view.center
   bind($('sound'));music.bind($('music'))
   for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.parentElement.close()
+  // B1155 (M086): in a list of answers (choose) E takes the focused one, the arrows move between them.
+  function choosing(k){
+    if(!panel.open||!['KeyE','ArrowUp','ArrowDown'].includes(k))return false
+    const list=[...content.querySelectorAll('#choose button:not(:disabled)')],i=list.indexOf(document.activeElement)
+    if(!list.length)return false
+    if(k==='KeyE'){if(i>=0)list[i].click();return true}
+    list[(i+(k==='ArrowDown'?1:-1)+list.length)%list.length].focus();return true
+  }
   function show(title,body){
     atlas.close()
     if(panel.open&&content.firstChild?.textContent===title)return panel.close()
@@ -137,7 +145,7 @@ export function hud(w,city,plugins){
       toast('Uus riietus selga')
     }
   }
-  return {key(k){if(k==='KeyM')view.open();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
+  return {key(k){if(choosing(k))return true;if(k==='KeyM')view.open();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
     get modal(){for(const d of dialogs)if(d.open)return true;return false},
     school(success){
       const tasks=[
@@ -260,10 +268,14 @@ export function hud(w,city,plugins){
       const box=$('choose')
       if(typeof text==='string'){box.firstChild.textContent=text;speak(text)} // B1517
       else box.firstChild.replaceWith(text)
-      return answers.map(([label,run,off])=>{
+      const buttons=answers.map(([label,run,off])=>{
         const b=document.createElement('button');b.textContent=label;b.disabled=!!off
         b.onclick=()=>{panel.close();run()};box.append(b);return b
       })
+      // B1155 (M086): the first answer has the focus, not the × (showModal's pick), so Enter or E takes it, as in the
+      // ☰ Tegevused list (actions.js); Escape or × still closes without a choice.
+      buttons.find(b=>!b.disabled)?.focus()
+      return buttons
     },
     arms(buy,title='Relvapood'){
       show(title,'<p>Relvad töötavad linnas, minimängudes jääb püstol.</p><div id="arms"></div>')

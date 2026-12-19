@@ -19,7 +19,8 @@ onSetup(()=>{
   window.onkeyup=e=>{keys.delete(e.code);w.game?.release?.(e.code)}
 })
 onKey(10,e=>phoneApp.key(e))
-onKey(20,e=>{ui.key(e.code);if(ui.modal){releaseMouse();return true}})
+// B1155: a key the open list used up (an answer taken with E) goes no further, so it never opens the same list again.
+onKey(20,e=>{if(ui.key(e.code))return true;if(ui.modal){releaseMouse();return true}})
 onKey(30,()=>down())
 // City errands: skis off, courier jobs, taxi fares, the airlift, the turbo prompt's E.
 onKey(50,function errands(e){
