@@ -6,6 +6,7 @@ import {lanesOf,laneOffset,paints as bodyPaints} from './traffic.js'
 import {carAt} from './car-parks-rules.js'
 import {unlike,askew} from './repeat-rules.js'
 import {look} from './road-surface.js'
+import {halfStreet,halfSide,HALF} from './half-parking-rules.js'
 
 // Metres. half: half a parked car's width; gutter: from the kerb to its side; mover: half a moving car's width and
 // clear the room between them; pitch: one place along the kerb, take: the share of places taken. junction: how far a
@@ -61,9 +62,12 @@ function crossed(others,way,points,dx,dz){
 // The places along one way's kerbs within a box [x0,z0,x1,z1] (a tile's square, so each car is laid once):
 // [{x,z,a,side,way}], a the three.js turn of a car whose nose points along the traffic of its side.
 // o: {others: ways round it, loops: roundabouts (parking.js rings), crossings: [[x,z],…], stops: [[x,z],…],
-//  trams: lines, front(x,z,nx,nz): a house wall within K.front of the pavement there, free(x,z): nothing stands there}.
+//  trams: lines, front(x,z,nx,nz): a house wall within K.front of the pavement there, free(x,z): nothing stands there,
+//  pavement(way,s,side): a pavement runs along that side s metres along the way}.
+// B1618: on a narrow two-way street (half-parking-rules.js) the cars stand on one side, half up on its pavement
+// (half: true), where it has one.
 export function places(way,box,o={}){
-  const at=bay(way);if(!at)return []
+  const half=!bay(way)&&halfStreet(way),at=half?way.width/2+HALF.onto:bay(way);if(!at)return []
   const out=[],line=way.line,total=lengthOf(line),{others=[],loops=[],crossings=[],stops=[],trams=[]}=o
   for(let s=Math.ceil(K.end/K.pitch)*K.pitch;s<=total-K.end;s+=K.pitch){
     // The car's length as a chord of the line, which must run nearly straight under it.
@@ -76,11 +80,14 @@ export function places(way,box,o={}){
     if(crossings.some(c=>Math.hypot(cx-c[0],cz-c[1])<K.crossing+way.width/2))continue
     if(stops.some(c=>Math.hypot(cx-c[0],cz-c[1])<K.stop))continue
     // A junction keeps the cars K.junction off its carriageway, a path only off the car's own length.
+    // B1618: so does an unnamed drive into a yard (Kalamaja's streets have one every few houses).
     const reach=[]
     for(let k=-K.junction-2.25;k<=K.junction+2.25;k+=1.5)reach.push([cx+dx*k,cz+dz*k])
     const own=reach.filter((_,i)=>Math.abs(-K.junction-2.25+i*1.5)<=3)
-    if(crossed(others.filter(w=>w.width>=4),way,reach,dx,dz)||crossed(others.filter(w=>w.width<4),way,own,dx,dz))continue
+    const street=w=>w.width>=4&&(w.name||w.width>=6)
+    if(crossed(others.filter(street),way,reach,dx,dz)||crossed(others.filter(w=>!street(w)),way,own,dx,dz))continue
     for(const side of [1,-1]){
+      if(half&&(side!==halfSide(way,p,q)||o.pavement&&!o.pavement(way,s,side)))continue
       // Right of the heading is (-dz, dx) (traffic.js turnOf).
       const nx=-dz*side,nz=dx*side,x=cx+nx*at,z=cz+nz*at
       if(hash(x,z,5)%1000>=K.take*1000)continue
@@ -89,7 +96,7 @@ export function places(way,box,o={}){
       if(o.free&&!o.free(x,z))continue
       // On a two-way street the left kerb's cars face the other way.
       const back=side<0&&!way.oneway
-      out.push({x,z,a:Math.atan2(-dx,-dz)+(back?Math.PI:0),side,way})
+      out.push({x,z,a:Math.atan2(-dx,-dz)+(back?Math.PI:0),side,way,...half&&{half:true,nx,nz}})
     }
   }
   return out

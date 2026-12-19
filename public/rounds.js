@@ -4,6 +4,7 @@
 // Where no round is possible (a main road through the fields, a cul-de-sac) a car drives from one end of the mapped
 // road to the other and starts over out of sight. Pure and the same for every player.
 import {seen} from './cycle-ways-rules.js'
+import {parkSeen} from './half-parking-rules.js'
 import {choose} from './busy-rules.js'
 const key=([x,z])=>x+','+z
 const gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
@@ -132,7 +133,7 @@ export function survey(nodes,fit){
   do step=work.next();while(!step.done)
   return step.value
 }
-const leg=({e,p,q})=>({from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,p)})
+const leg=({e,p,q})=>({from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,p),park:parkSeen(e,p)}) // B1618
 // The cheapest way from state `from` on to one for which done() holds. cost(state) in metres. The state it starts from
 // counts as reached only when the car has come round to it.
 function way(list,from,done,cost,limit=Infinity,inside=()=>true){

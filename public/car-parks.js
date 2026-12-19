@@ -14,6 +14,7 @@ import {slab} from './props-rules.js'
 import {bushLooks} from './repeat-rules.js'
 import {places as kerbPlaces,kerbCars} from './kerb-parking-rules.js'
 import {rings} from './parking.js'
+import {edges} from './road-joins.js'
 
 const middle=r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length]
 const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
@@ -68,10 +69,14 @@ function kerbside(t,built,present,clear){
   const houses=t.solids.filter(b=>b.line)
   const front=(x,z,nx,nz)=>houses.some(b=>inside(b,x+nx*9,z+nz*9,9))
   const free=(x,z)=>!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,1.2))&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)
-  const spots=t.ways.flatMap(way=>kerbPlaces(way,box,{others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free}))
+  // B1618: a car half on the pavement only where the street has one on that side (road-joins.js edges).
+  const pavement=(way,s,side)=>(edges(way,s)&(side>0?4:8))!==0
+  const spots=t.ways.flatMap(way=>kerbPlaces(way,box,{others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free,pavement}))
   const cars=kerbCars(spots,present.size?[...present]:plain)
+  cars.forEach((car,i)=>{const q=spots[i];if(q.half)Object.assign(car,{half:true,nx:q.nx,nz:q.nz})})
   for(const car of cars){
-    car.y=t.height(car.x,car.z)+.09
+    // B1618: one side up on the kerb: halfway between the heights under its two sides (standing() rolls it).
+    car.y=(car.half?(t.height(car.x+car.nx*.8,car.z+car.nz*.8)+t.height(car.x-car.nx*.8,car.z-car.nz*.8))/2:t.height(car.x,car.z))+.09
     for(const f of [-1.3,1.3])clear.push([car.x-Math.sin(car.a)*f,car.z-Math.cos(car.a)*f,1.1])
   }
   return cars

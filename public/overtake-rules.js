@@ -11,6 +11,7 @@
 import {unit,B} from './jams-rules.js'
 import {lanesOf,laneOffset} from './traffic.js'
 import {seen} from './cycle-ways-rules.js'
+import {parkSeen} from './half-parking-rules.js'
 import {driver,impatient,IMPATIENT} from './drivers-rules.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
@@ -97,7 +98,7 @@ export function passNeed(vp,vSlow,len,own=4.6,vOn=ONCOMING){
 // and those of the other way (opp, in the same frame, so below zero). out gets {info, k: its lane, right: where it is}.
 const sideOf=(e,fwd)=>{
   const from=fwd?e.a:e.b,to=fwd?e.b:e.a
-  const leg={from,to,width:e.width,oneway:e.oneway,lanes:e.lanes||0,cycle:seen(e,from)}
+  const leg={from,to,width:e.width,oneway:e.oneway,lanes:e.lanes||0,cycle:seen(e,from),park:parkSeen(e,from)} // B1618
   const n=lanesOf(leg),offs=[]
   for(let j=0;j<n;j++)offs.push(laneOffset(leg,j))
   return {n,offs,from,dx:(to[0]-from[0])/e.len,dz:(to[1]-from[1])/e.len,oneway:e.oneway,width:e.width}

@@ -7,6 +7,7 @@
 
 import {lanesOf,laneOffset} from './traffic.js'
 import {seen} from './cycle-ways-rules.js'
+import {parkSeen} from './half-parking-rules.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // A number from 0 up to 1 for each whole number, the same for every player.
@@ -195,7 +196,7 @@ export function stopLines(nodes,own=()=>true){
       if(!arm.in||arm.run<LINK)continue
       const cross=Math.max(7,...arms.filter(a=>a.phase!==arm.phase).map(a=>a.width)),back=stopBack(cross,arm.run)
       const {s,x:sx,z:sz,hx,hz}=along(arm.r,back),e=s.edge
-      const leg={from:s.far,to:s.near,width:e.width,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,s.far)},points=[]
+      const leg={from:s.far,to:s.near,width:e.width,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,s.far),park:parkSeen(e,s.far)},points=[] // B1618
       // The lane middles across the arm, to the right of the heading in: (-hz, hx), as traffic.js beside().
       for(let n=lanesOf(leg),j=0;j<n;j++){
         const side=laneOffset(leg,j)
