@@ -44,11 +44,50 @@ export function appearance(profile,look=0){
     fit:fitOf(profile),bag:choice(profile?.bag,wear.bag.length),
     jewel:choice(profile?.jewel,wear.jewel.length,jewelFor(model)),
     // Only set when non-zero, so untrained players keep their old profile (and cached models).
-    ...gymFields(profile)}
+    ...gymFields(profile),...bodyFields(profile)}
 }
 export function gymFields(profile){
   const gym=choice(profile?.gym,10000),kit=choice(profile?.kit,kits.length)
   return {...gym&&{gym},...kit&&{kit}}
+}
+// B1074, B1078: height, weight and body shape, for a man or a woman alike. Indices into these lists, like the rest of
+// the look. The defaults are a man of 180 cm and 80 kg and a woman of 170 cm and 65 kg; a profile carries a field only
+// when it differs from its model's default, so profiles saved before keep their look (and cached models).
+export const statures=[155,160,165,170,175,180,185,190,195,200],masses=[45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140]
+export const shapes=['Tavaline','Kurvikas','Sportlik']
+export const body={tall:statures.map(n=>n+' cm'),mass:masses.map(n=>n+' kg'),shape:shapes}
+export const bodyDefaults=[{tall:5,mass:7,shape:0},{tall:3,mass:4,shape:0}]
+// Every body field of a profile, its model's default where it has none.
+export function bodyOf(profile){
+  const d=bodyDefaults[choice(profile?.model,2)]
+  return {tall:choice(profile?.tall,statures.length,d.tall),mass:choice(profile?.mass,masses.length,d.mass),shape:choice(profile?.shape,shapes.length,d.shape)}
+}
+export function bodyFields(profile){
+  const b=bodyOf(profile),d=bodyDefaults[choice(profile?.model,2)],o={}
+  for(const k of ['tall','mass','shape'])if(b[k]!==d[k])o[k]=b[k]
+  return o
+}
+// How the figure is drawn: h scales it whole against its model's default height; girth widens the torso and the limbs
+// by the body mass index against the default's (square root, so twice the index is 1.41 times as wide).
+export function frameOf(profile){
+  const b=bodyOf(profile),d=bodyDefaults[choice(profile?.model,2)]
+  const cm=statures[b.tall],kg=masses[b.mass],bmi=kg/(cm/100)**2,base=masses[d.mass]/(statures[d.tall]/100)**2
+  return {h:cm/statures[d.tall],girth:Math.min(1.45,Math.max(.8,Math.sqrt(bmi/base))),shape:b.shape}
+}
+// The figure's scale before height: a man 0.9 all round; a woman was drawn 0.95 tall, taller than a man (B1074 checked
+// the default proportions), and is now 170/180 of a man's height and a little narrower.
+export const baseScale=[[.9,.9,.9],[.832,.85,.868]]
+// The torso's width and depth at height y (model metres) for a shape: curvy is fuller at the hips and the seat and a
+// little narrower at the waist (B1078); athletic is broader at the shoulders and narrower at the waist.
+export function shapeAt(shape,y){
+  if(shape===1)return y<1?[1.1,1.16]:y<1.2?[.95,.98]:[1,1]
+  if(shape===2)return y>1.25?[1.1,1.04]:y>=1&&y<=1.2?[.94,.96]:[1,1]
+  return [1,1]
+}
+// How much thicker each limb is drawn: thighs, shins, upper arms, forearms.
+export function limbsOf(f){
+  const g=f.girth
+  return {legs:g**.85*(f.shape===1?1.1:1),shins:g**.5,arms:g**.6*(f.shape===2?1.06:1),forearms:g**.5}
 }
 // B858: the apartment wardrobe changes the clothes and the gym kit, nothing else of the look.
 export const clothes=['fit','gear','bag','jewel']

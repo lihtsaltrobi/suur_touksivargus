@@ -20,6 +20,7 @@ import * as music from './music.js'
 import {mapView} from './map-view.js'
 import {purse} from './purse.js'
 import {speak} from './voice-rules.js'
+import {shapes,bodyOf} from './appearance.js'
 const $=id=>document.getElementById(id)
 function label(id,value){
   const el=$(id),text=String(value)
@@ -223,18 +224,23 @@ export function hud(w,city,plugins){
     },
     // pay(changed) charges the salon and returns false when the style may not be saved.
     barber(pay){
+      // B1078: the salon (the game's beauty salon) shapes the body too (curvy, athletic), at the same fee.
       show('Juuksur '+salon.name,`<form id="salon" lang="et">
         <canvas width="700" height="400" aria-label="Eest ja tagant"></canvas>
         <div class="appearance"><label>Soeng<select name="hair"></select></label>
+        <label>Kehakuju<select name="shape"></select></label>
         <div class="dyes" role="radiogroup" aria-label="Juuksevärv"><span>Juuksevärv</span></div></div>
-        <button>Salvesta soeng · €${salon.fee}</button></form>`)
-      const form=$('salon'),hair=hairFields(form,p.profile)
+        <button>Salvesta · €${salon.fee}</button></form>`)
+      const form=$('salon'),hair=hairFields(form,p.profile),shape=form.elements.shape
+      for(const name of shapes)shape.add(new Option(name))
+      shape.selectedIndex=bodyOf(p.profile).shape
+      const look=()=>({...hair(),shape:shape.selectedIndex}),was={...p.profile,shape:bodyOf(p.profile).shape}
       form.onkeydown=e=>e.stopPropagation()
-      form.onchange=()=>{preview=renderer=>mirror(form.querySelector('canvas'),p.look,{...p.profile,...hair()},renderer)}
+      form.onchange=()=>{preview=renderer=>mirror(form.querySelector('canvas'),p.look,{...p.profile,...look()},renderer)}
       form.onsubmit=e=>{
         e.preventDefault()
-        const style=hair()
-        if(pay&&!pay(Object.keys(style).some(k=>style[k]!==p.profile[k])))return
+        const style=look()
+        if(pay&&!pay(Object.keys(style).some(k=>style[k]!==was[k])))return
         Object.assign(p.profile,style)
         keepLook(p.profile) // B873: the hair goes to the everyday look, the clothes stay in their set
         panel.close()

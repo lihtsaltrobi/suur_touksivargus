@@ -1,5 +1,5 @@
 import {colors,person,vehicle,dispose,group} from './art.js'
-import {appearance,wear,jewelFor} from './appearance.js'
+import {appearance,wear,jewelFor,body,bodyOf,bodyDefaults} from './appearance.js'
 import {hairFields,gymLook,fitFields} from './hair.js'
 import {local} from './city.js'
 import {startPicker} from './start-map.js'
@@ -20,9 +20,10 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   let profile
   try{profile=JSON.parse(localStorage.getItem('appearance'))}catch{}
   profile=appearance(wearing(profile),p.look) // B873: in the clothes of the season's set, if it has one
-  for(const field of fields)for(const name of wear[field.name]||[])field.add(new Option(name))
+  // B1074: height, weight and shape are lists of their own (body), for a man or a woman alike.
+  for(const field of fields)for(const name of wear[field.name]||body[field.name]||[])field.add(new Option(name))
   const hair=hairFields(form,profile)
-  for(const field of fields)field.selectedIndex=profile[field.name]
+  for(const field of fields)field.selectedIndex=profile[field.name]??bodyOf(profile)[field.name]
   const fit=fitFields(form.elements.jewel.parentElement,profile.fit)
   // A session resume (resume.js) with a saved name skips the screen and keeps the saved profile. True means skipped.
   const saved=input.value.trim().replace(/\s+/g,' ')
@@ -56,6 +57,8 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
     // Switching between man and woman swaps the default jewellery too.
     const {model,jewel}=form.elements
     if(e.target===model&&jewel.selectedIndex===jewelFor(1-model.selectedIndex))jewel.selectedIndex=jewelFor(model.selectedIndex)
+    // B1074: so do the height and the weight, while they are at the other model's default.
+    if(e.target===model)for(const k of ['tall','mass'])if(form.elements[k].selectedIndex===bodyDefaults[1-model.selectedIndex][k])form.elements[k].selectedIndex=bodyDefaults[model.selectedIndex][k]
     select()
   }
   sun.position.set(p.x+5,35,p.z+55)

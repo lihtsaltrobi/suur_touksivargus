@@ -1,5 +1,5 @@
 // B988: the character model: people, their clothes, hair and gear, and the walking pose.
-import {dyes,hats,jewelFor,kits,brawn,fitOf,shades} from './appearance.js'
+import {dyes,hats,jewelFor,kits,brawn,fitOf,shades,frameOf,baseScale,shapeAt,limbsOf} from './appearance.js'
 import {closed} from './eyes-rules.js'
 import {pose as breathing,calm} from './breath-rules.js'
 import {weld} from './weld.js'
@@ -126,9 +126,10 @@ export function person(g,look=0,profile={}){
   const bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
   // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
   const o=group(g),coat=kit?kit[1]:profile.coat??colors[look%colors.length],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??(look%4)]
-  o.scale.setScalar(.9)
+  // B1074: the height a player chose scales the figure whole; a woman's default is shorter than a man's.
+  const frame=frameOf(profile),[sx,sy,sz]=baseScale[woman?1:0]
+  o.scale.set(sx*frame.h,sy*frame.h,sz*frame.h)
   const hair=dyes[profile.hairColor??profile.skin??look]?.[1]??dyes[0][1],trim=0x282639
-  if(woman)o.scale.set(.93,.95,.97)
   // B857: top, bottom and shoes are separate slots (see appearance.js); gym clothes are a tee or tank with leggings.
   // Colour 0 is the jacket colour, so players still tell each other apart.
   const [top,tc,bottom,bc,feet,sc]=kit?[tank?3:1,0,1,0,0,6]:fitOf(profile)
@@ -187,6 +188,8 @@ export function person(g,look=0,profile={}){
   }
   const torso=(woman?[[.81,.61,.397],[.895,.634,.41],[1.025,.573,.39],[1.16,.5,.36],[1.36,.573,.385],[1.455,.599,.36],[1.55,.416,.31]]:[[.821,.574,.367],[.9,.567,.372],[.945,.61,.41],[1.025,.552,.349],[1.265,.54,.36],[1.445,.641,.386],[1.55,.429,.31]])
     .map(([y,w,d])=>y>1.2?[y,w*bulk,d*(1+(bulk-1)*.7)]:[y,w,d])
+    // B1074, B1078: the weight widens the torso (deeper than wide, as a belly does), the shape moves it.
+    .map(([y,w,d])=>{const [a,b]=shapeAt(frame.shape,y);return [y,w*frame.girth*a,d*frame.girth**1.1*b]})
   if(dress){
     form(body,topColor,[[.759,.58,.382],[.826,.637,.426],...torso.slice(1)],10)
     dressSkirt(o,legs,shins,topColor)
@@ -373,6 +376,13 @@ export function person(g,look=0,profile={}){
     box(tote,0x5a3a2a,-.05,.06,0,.004,.05,.4)
     for(const z of [-.1,.1])box(tote,0x5a3a2a,.06,.3,z,.03,.32,.04).rotation.z=-.35
   }
+  // B1074, B1078: the weight and the shape thicken the limbs about the bone; parts off the middle move out with them.
+  const thick=limbsOf(frame)
+  for(const [list,f] of [[legs,thick.legs],[shins,thick.shins],[arms,thick.arms],[forearms,thick.forearms]])if(f!==1)
+    for(const limb of list)for(const m of limb.children)if(m.isMesh){m.scale.x*=f;m.scale.z*=f;m.position.x*=f;m.position.z*=f}
+  // The shoulders sit as far out as the torso is wide there; the hips spread less, so the stance stays natural.
+  for(const a of arms)a.position.x*=frame.girth*shapeAt(frame.shape,1.45)[0]
+  for(const l of legs)l.position.x*=frame.girth**.5*(frame.shape===1?1.05:1)
   const join=outline=>{
     // B1385: one mesh and one outline for each limb; the eyes, the lids and the next limb move on their own.
     const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids,...flaps])
