@@ -159,6 +159,8 @@ function dress(door,t){
   dressed.set(door,rec)
   return rec
 }
+// B1160: the shutter of a shut door, which rattles with it (doors.js).
+export const shutterOf=door=>dressed.get(door)?.shutter
 function undress(door){const rec=dressed.get(door);if(rec){dispose(rec.g);dressed.delete(door)}}
 function doors(m,day){
   const seen=new Set(),list=[]

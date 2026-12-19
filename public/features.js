@@ -20,6 +20,7 @@ import './wounds.js'
 import './rooms.js'
 import './prompts.js'
 import './interiors.js' // B1529
+import './doors.js' // B1160
 import './tartu-jaam-hall.js' // B1612
 import './erm-hall.js' // B1613
 import './sync.js'

@@ -15,13 +15,12 @@ import {frameOf,zone,depth,floorOf,fits,level,plan,cutOf,overlaps,front,samples,
 import {setCuts} from './lit-windows.js'
 import {sizes,typeOf} from './shop-room-rules.js'
 import {doorways} from './occlusion.js'
-import {openNow} from './daypart.js' // B1197
+import {cover as hideParts} from './door-parts.js' // B1160
 import {G,onUi,onFrame,onPrompt,testApi,p,w,net,town,outside,witness,cover} from './game.js'
 
 const live=new Map() // door (places.js entrances) -> the built room
 // B1442: the built rooms, for the shops' tills (shop-rooms.js).
 export const rooms=()=>[...live.values()]
-const hidden=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 let built=0,released=0
 
 // Whether this door may get a room inside its house: one place of its own behind a real door.
@@ -73,14 +72,8 @@ function fixed(d,f,street,size){
   const y0=+(Math.max(hi,street)+.03).toFixed(3)
   return y0-street>.6?{ok:false}:{ok:true,f,y0,h:room.tall,street,houses,size}
 }
-// The shut door's parts drawn with the tile (places.js entrances) go while the open one stands.
-function shut(d,away){
-  for(const {mesh,i} of d.shut?.parts||[]){
-    if(away){const m=mesh.instanceMatrix.array.slice(i*16,i*16+16);(d.saved??=[]).push(m);mesh.instanceMatrix.array.set(hidden,i*16)}
-    else{const m=d.saved?.shift();if(m)mesh.instanceMatrix.array.set(m,i*16)}
-    mesh.instanceMatrix.needsUpdate=true
-  }
-}
+// The shut door's parts drawn with the tile (places.js entrances) go while the open one stands (B1160: door-parts.js).
+const shut=(d,away)=>hideParts(d,'room',away)
 function build(d){
   const {f,y0,h,size}=d.seam,place=d.places[0],menu=menuFor(place)
   const g=group(outside,f.x,y0,f.z,f.a)
@@ -176,12 +169,10 @@ onFrame(195,()=>{
 // The rooms' life: the door opens for anyone near it, the people inside work, the counter answers.
 onFrame(299,dt=>{
   if(w.game||!live.size)return
-  const t=net.now()/1000,others=net.players.filter(q=>q.id!==net.id&&q.room==='city')
+  const t=net.now()/1000
   for(const rec of live.values()){
-    // B1197: a shut place (daypart.js opening hours) keeps its door closed, but lets out whoever is still inside.
-    const near=rec.where||openNow(rec.place)&&(Math.hypot(p.x-rec.at.x,p.z-rec.at.z)<2.6||others.some(q=>Math.hypot(q.x-rec.at.x,q.z-rec.at.z)<2.6))
-    rec.open+=((near?1:0)-rec.open)*(1-Math.exp(-dt*7))
-    rec.hinge.rotation.y=-rec.open*Math.PI*.47
+    // B1160: the door swings by doors.js (E, walking into it, shut a few seconds after the doorway is clear; a shut
+    // place's door, B1197, stays closed but lets out whoever is still inside), which sets rec.open and the hinge.
     rec.g.visible=rec.open>.02||!!rec.where
     // As in the separate room (places.js visit): the counter first, then what the extras offer.
     if(G.indoor===rec&&rec.where==='room'){
