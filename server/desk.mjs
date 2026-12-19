@@ -5,6 +5,7 @@
 // hand-written ones, in order; then each comes from a fresh random seed at the player's level. Pay goes through the
 // purse's earn() (server/money.mjs: each credit capped, the hourly bucket), never anything the client says.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {randomInt} from 'node:crypto'
 import {tickets,check,solves,levels,levelOf,cooldown,minRead,today,ai,oops,questions} from '../public/desk-rules.js'
 import {generate,judge,view} from './desk-gen.mjs'
@@ -26,8 +27,9 @@ function valid(t,choice){
 // earn(who,euros,now): the purse's earning, returning its new state or null when refused.
 export function deskWork(path=':memory:',{earn=()=>null,rand=Math.random,seed=()=>randomInt(2**32)}={}){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
-    CREATE TABLE IF NOT EXISTS desk(who TEXT PRIMARY KEY, solved INTEGER NOT NULL, day TEXT NOT NULL, today INTEGER NOT NULL, earned INTEGER NOT NULL, updated INTEGER)`)
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'desk',[`
+    CREATE TABLE IF NOT EXISTS desk(who TEXT PRIMARY KEY, solved INTEGER NOT NULL, day TEXT NOT NULL, today INTEGER NOT NULL, earned INTEGER NOT NULL, updated INTEGER)`]) // B1621: step 1 is the schema from before the ledger
   const get=db.prepare('SELECT solved,day,today,earned FROM desk WHERE who=?')
   const put=db.prepare(`INSERT INTO desk(who,solved,day,today,earned,updated) VALUES (?,?,?,?,?,?)
     ON CONFLICT(who) DO UPDATE SET solved=excluded.solved,day=excluded.day,today=excluded.today,earned=excluded.earned,updated=excluded.updated`)

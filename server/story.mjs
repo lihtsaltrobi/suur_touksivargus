@@ -2,12 +2,14 @@
 // Jasper's list: how many chapters are done and which scenes were played. The jobs themselves are judged where they
 // always were; did() only moves the story on when the job is the current chapter's.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {tidy,see,advance} from '../public/story-rules.js'
 
 export function storyStore(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
-    CREATE TABLE IF NOT EXISTS story(who TEXT PRIMARY KEY, step INTEGER NOT NULL, seen TEXT NOT NULL, at INTEGER NOT NULL)`)
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'story',[`
+    CREATE TABLE IF NOT EXISTS story(who TEXT PRIMARY KEY, step INTEGER NOT NULL, seen TEXT NOT NULL, at INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
   const get=db.prepare('SELECT step,seen FROM story WHERE who=?')
   const put=db.prepare('INSERT INTO story(who,step,seen,at) VALUES (?,?,?,?) ON CONFLICT(who) DO UPDATE SET step=excluded.step,seen=excluded.seen,at=excluded.at')
   function load(who){

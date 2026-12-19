@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {randomInt} from 'node:crypto'
 import {math,scoreRound,weekKey,rollover,ranked,holds,sunday} from '../public/math-rules.js'
 import {whoOf,byOf,legacy} from './identity.mjs'
@@ -8,9 +9,10 @@ import {whoOf,byOf,legacy} from './identity.mjs'
 // identity (B1368) is kept, and at the week's end its winner becomes the Prangli house holder.
 export function mathContest(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'math',[`
     CREATE TABLE IF NOT EXISTS math_scores(week TEXT, who TEXT, name TEXT, score INTEGER, correct INTEGER, at INTEGER, PRIMARY KEY(week,who));
-    CREATE TABLE IF NOT EXISTS math_meta(k TEXT PRIMARY KEY, v TEXT)`)
+    CREATE TABLE IF NOT EXISTS math_meta(k TEXT PRIMARY KEY, v TEXT)`]) // B1621: step 1 is the schema from before the ledger
   const get=db.prepare('SELECT v FROM math_meta WHERE k=?'),put=db.prepare('INSERT OR REPLACE INTO math_meta(k,v) VALUES (?,?)')
   const rows=db.prepare('SELECT who,name,score,correct,at FROM math_scores WHERE week=?')
   const adopt=db.prepare(`UPDATE OR IGNORE math_scores SET who=? WHERE who=? AND ${legacy}`) // scores from before B1368

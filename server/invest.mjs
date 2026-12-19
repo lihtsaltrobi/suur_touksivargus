@@ -5,14 +5,16 @@
 // money.earn, under its hourly caps; a dump pays from the coin's pool, which only buyers and the NPC
 // crypto bros of a pump have filled.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {share,priceCents,most,tradeCost,tradeGain,dividend,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym} from '../public/invest-rules.js'
 
 export function investStore(path=':memory:',money,rand=Math.random){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'invest',[`
     CREATE TABLE IF NOT EXISTS invest_hold(who TEXT NOT NULL, asset TEXT NOT NULL, qty INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,asset));
     CREATE TABLE IF NOT EXISTS invest_coin(sym TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT NOT NULL, by TEXT NOT NULL, supply INTEGER NOT NULL,
-      pool INTEGER NOT NULL, hype INTEGER NOT NULL, hypeUntil INTEGER NOT NULL, made INTEGER NOT NULL, dumped INTEGER)`)
+      pool INTEGER NOT NULL, hype INTEGER NOT NULL, hypeUntil INTEGER NOT NULL, made INTEGER NOT NULL, dumped INTEGER)`]) // B1621: step 1 is the schema from before the ledger
   const hold=db.prepare('SELECT qty,at FROM invest_hold WHERE who=? AND asset=?')
   const holds=db.prepare('SELECT asset,qty,at FROM invest_hold WHERE who=? AND qty>0')
   const put=db.prepare('INSERT INTO invest_hold(who,asset,qty,at) VALUES (?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at')

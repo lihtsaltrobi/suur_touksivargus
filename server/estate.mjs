@@ -4,6 +4,7 @@
 // written, the money goes back. Before B1559 deeds and furniture were in the browser's localStorage per name:
 // adopt() takes such a list once per identity, at most migrateMost euros of homes, as money.mjs does with cash.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {listings,byId,validId,buy as rule,starter,validHomeLayout} from '../public/plugins/maakler/rules.js'
 import {migrateMost} from './money.mjs'
 
@@ -12,9 +13,10 @@ const order=Object.fromEntries(listings.map((l,i)=>[l.id,i]))
 
 export function estateStore(path=':memory:',money){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'estate',[`
     CREATE TABLE IF NOT EXISTS estate(who TEXT NOT NULL, home TEXT NOT NULL, layout TEXT, price INTEGER NOT NULL, bought INTEGER NOT NULL, updated INTEGER, PRIMARY KEY(who,home));
-    CREATE TABLE IF NOT EXISTS estate_moved(who TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`)
+    CREATE TABLE IF NOT EXISTS estate_moved(who TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
   const rows=db.prepare('SELECT home,layout FROM estate WHERE who=?')
   const insert=db.prepare('INSERT OR IGNORE INTO estate(who,home,layout,price,bought,updated) VALUES (?,?,NULL,?,?,?)')
   const write=db.prepare('UPDATE estate SET layout=?,updated=? WHERE who=? AND home=?')

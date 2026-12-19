@@ -13,6 +13,7 @@
 // meadow (anyone with a tractor, no set needed); the bales taken are kept in memory for the game day only. {feed,
 // hay:true} feeds the herd with a bale of hay from the asker's stores, which the answer tells the client to take.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {sets,fieldBeds,freshSet,reviveSet,claim,release,setOf,till,sow,water,harvest,free,minute} from '../public/farm-rules.js'
 import {kinds,buy,count,feed,collect,driveIn} from '../public/farm-animals-rules.js'
 import {balesOf,take,hay} from '../public/farm-machines-rules.js'
@@ -22,8 +23,9 @@ import {freshEv,reviveEv,note,step,boarsAt,chase,closeDoor,doorShut,hens,steal,g
 
 export function farmStore(path=':memory:',money=null,{rand=Math.random}={}){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
-    CREATE TABLE IF NOT EXISTS farm(slot INTEGER PRIMARY KEY, data TEXT NOT NULL, at INTEGER NOT NULL)`)
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'farm',[`
+    CREATE TABLE IF NOT EXISTS farm(slot INTEGER PRIMARY KEY, data TEXT NOT NULL, at INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
   const all=db.prepare('SELECT slot,data FROM farm')
   const put=db.prepare('INSERT INTO farm(slot,data,at) VALUES (?,?,?) ON CONFLICT(slot) DO UPDATE SET data=excluded.data,at=excluded.at')
   const list=Array.from({length:sets},freshSet)

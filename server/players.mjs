@@ -9,6 +9,7 @@
 // name for display only. A row not refreshed in 30 days is forgotten (karl's poll #19453).
 // Shares the graffiti database file, so the volume keeps it across deploys and the nightly backup takes it along.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {appearance} from '../public/appearance.js'
 import {inWorld} from '../public/start-rules.js'
 import {validUid} from './identity.mjs'
@@ -36,9 +37,10 @@ const profileText=(profile,look)=>{
 export function playerStore(path=':memory:',{days=keepDays}={}){
   const keep=days*864e5
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'players',[`
     CREATE TABLE IF NOT EXISTS players(who TEXT PRIMARY KEY, x REAL, y REAL, z REAL, a REAL, at INTEGER,
-      look INTEGER, profile TEXT, name TEXT, updated INTEGER NOT NULL)`)
+      look INTEGER, profile TEXT, name TEXT, updated INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
   const getRow=db.prepare('SELECT x,y,z,a,at,look,profile,name,updated FROM players WHERE who=?')
   // The newer spot wins (two tabs of one identity may save in either order); the look and name are the last saved.
   const put=db.prepare(`INSERT INTO players(who,x,y,z,a,at,look,profile,name,updated) VALUES (?,?,?,?,?,?,?,?,?,?)

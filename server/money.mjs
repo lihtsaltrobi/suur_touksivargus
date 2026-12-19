@@ -10,6 +10,7 @@
 // or a repayment, the server decides the offer, the interest, the due time and Võlakotkas OÜ's visits (dun).
 // Shares the graffiti database file, so the nightly backup takes it along.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,collect,unlock,borrow,repay,owe,dun,earned} from '../public/bank-rules.js'
 import {loot} from '../public/rob-rules.js'
 import {bucket} from './upload-limit.mjs'
@@ -38,11 +39,12 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   const num=(k,d)=>env[k]!==undefined&&env[k]!==''&&+env[k]>=0?+env[k]:d
   const creditMax=num('MONEY_CREDIT_MAX',2000),burst=num('MONEY_EARN_BURST',5000),rate=num('MONEY_EARN_PER_HOUR',5000)/3600000
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'money',[`
     CREATE TABLE IF NOT EXISTS money(who TEXT PRIMARY KEY, cash INTEGER NOT NULL, account TEXT NOT NULL, rev INTEGER NOT NULL, made INTEGER, updated INTEGER);
     CREATE TABLE IF NOT EXISTS money_tabs(who TEXT NOT NULL, tab TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER, PRIMARY KEY(who,tab));
     CREATE TABLE IF NOT EXISTS money_log(who TEXT NOT NULL, at INTEGER NOT NULL, d INTEGER NOT NULL, why TEXT NOT NULL, ok INTEGER NOT NULL, note TEXT);
-    CREATE INDEX IF NOT EXISTS money_log_who ON money_log(who,at)`)
+    CREATE INDEX IF NOT EXISTS money_log_who ON money_log(who,at)`]) // B1621: step 1 is the schema from before the ledger
   const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
   const insert=db.prepare('INSERT INTO money(who,cash,account,rev,made,updated) VALUES (?,?,?,0,?,?)')
   const update=db.prepare('UPDATE money SET cash=?,account=?,rev=?,updated=? WHERE who=?')

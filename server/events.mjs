@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
+import {migrate,hasColumn} from './migrate.mjs'
 import {plan,validate,endOf,key} from '../public/events-rules.js'
 import {whoOf,byOf,legacy} from './identity.mjs'
 
@@ -7,14 +8,16 @@ import {whoOf,byOf,legacy} from './identity.mjs'
 // RSVPs keep one row per identity. Ended events are pruned.
 export function eventBoard(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'events',[`
     CREATE TABLE IF NOT EXISTS events(
       id INTEGER PRIMARY KEY AUTOINCREMENT, host TEXT, type TEXT, title TEXT, text TEXT, place TEXT, "where" TEXT,
       x REAL, z REAL, at INTEGER, len INTEGER, clock TEXT, cityAt TEXT, cancelled INTEGER DEFAULT 0, made INTEGER
     );
-    CREATE TABLE IF NOT EXISTS event_rsvps(event INTEGER, who TEXT, name TEXT, PRIMARY KEY(event,who))`)
-  // B1368: a board from before has no owner column; its events are adopted by the host's name (own below).
-  if(!db.prepare('PRAGMA table_info(events)').all().some(c=>c.name==='owner'))db.exec('ALTER TABLE events ADD COLUMN owner TEXT')
+    CREATE TABLE IF NOT EXISTS event_rsvps(event INTEGER, who TEXT, name TEXT, PRIMARY KEY(event,who))`,
+    // B1368: a board from before has no owner column; its events are adopted by the host's name (own below).
+    // B1621: the check stays, as files from before the ledger may have had the column added already.
+    db=>{if(!hasColumn(db,'events','owner'))db.exec('ALTER TABLE events ADD COLUMN owner TEXT')}])
   const unowned=db.prepare('SELECT id,host FROM events WHERE owner IS NULL'),adopt=db.prepare('UPDATE events SET owner=? WHERE id=? AND owner IS NULL')
   const adoptRsvp=db.prepare(`UPDATE OR IGNORE event_rsvps SET who=? WHERE who=? AND ${legacy}`)
   const own=p=>{

@@ -5,6 +5,7 @@
 // and a connection keeps the first identity it proves. A cleared storage or another browser is
 // another identity: without accounts that is the limit. Shares the graffiti database file.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {randomBytes,createHash} from 'node:crypto'
 
 export const validToken=s=>typeof s==='string'&&/^[\w-]{32}$/.test(s)
@@ -20,8 +21,9 @@ export const legacy="who NOT LIKE 'id:%'"
 
 export function identities(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
-    CREATE TABLE IF NOT EXISTS player_ids(id TEXT PRIMARY KEY, key TEXT UNIQUE, seen INTEGER)`)
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'identity',[`
+    CREATE TABLE IF NOT EXISTS player_ids(id TEXT PRIMARY KEY, key TEXT UNIQUE, seen INTEGER)`]) // B1621: step 1 is the schema from before the ledger
   const byKey=db.prepare('SELECT id FROM player_ids WHERE key=?')
   const seen=db.prepare('UPDATE player_ids SET seen=? WHERE id=?')
   const add=db.prepare('INSERT INTO player_ids(id,key,seen) VALUES (?,?,?)')

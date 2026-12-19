@@ -2,16 +2,18 @@
 // and is removed when it is opened, so a parcel opens once however many devices the receiver has. The sender's
 // money is a client matter: the client pays only when send() has stored the gift.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {validGift,perDay,waiting,keepDays} from '../public/gift-rules.js'
 import {validId,dayMs} from './messages.mjs'
 
 export function giftStore(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'gifts',[`
     CREATE TABLE IF NOT EXISTS gifts(n INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, sender_name TEXT, receiver TEXT, item TEXT, at INTEGER);
     CREATE TABLE IF NOT EXISTS gifts_sent(sender TEXT, at INTEGER);
     CREATE INDEX IF NOT EXISTS gifts_receiver ON gifts(receiver,n);
-    CREATE INDEX IF NOT EXISTS gifts_sent_sender ON gifts_sent(sender,at)`)
+    CREATE INDEX IF NOT EXISTS gifts_sent_sender ON gifts_sent(sender,at)`]) // B1621: step 1 is the schema from before the ledger
   const q={
     put:db.prepare('INSERT INTO gifts(sender,sender_name,receiver,item,at) VALUES (?,?,?,?,?)'),
     sent:db.prepare('INSERT INTO gifts_sent(sender,at) VALUES (?,?)'),

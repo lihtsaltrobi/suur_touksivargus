@@ -4,12 +4,14 @@
 // player's server identity (key), which never leaves the server: a player gets at most news.perPlayer stories
 // in news.window, and the same story again in that time replaces the old item with a "jälle" one.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {news,write,nextFiller} from '../public/news-rules.js'
 
 export function newsDesk(path=':memory:',{rand=Math.random,now=Date.now()}={}){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
-    CREATE TABLE IF NOT EXISTS news(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, kind TEXT, section TEXT, headline TEXT, body TEXT, who TEXT)`)
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'news',[`
+    CREATE TABLE IF NOT EXISTS news(id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, kind TEXT, section TEXT, headline TEXT, body TEXT, who TEXT)`]) // B1621: step 1 is the schema from before the ledger
   const q={
     put:db.prepare('INSERT INTO news(at,kind,section,headline,body,who) VALUES (?,?,?,?,?,?)'),
     drop:db.prepare('DELETE FROM news WHERE id=?'),

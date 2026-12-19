@@ -5,15 +5,17 @@
 // market, under the market's day cap and the purse's own earning caps; money.transfer from buyer to stall holder), and
 // only then the count, the stall and the supply change. Node runs one message at a time, so nothing comes in between.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {isItem,reviveHave,add,takeOut,reviveStall,put as putRow,off,validCount,decay,quote,fit,dayCap,gameDay,priceList,
   policyOf,unitPrice} from '../public/farm-trade-rules.js'
 
 export function tradeStore(path=':memory:',money=null){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'farm-trade',[`
     CREATE TABLE IF NOT EXISTS farm_goods(who TEXT PRIMARY KEY, have TEXT NOT NULL, at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS farm_stalls(who TEXT PRIMARY KEY, rows TEXT NOT NULL, at INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS farm_supply(item TEXT PRIMARY KEY, n REAL NOT NULL, at INTEGER NOT NULL)`)
+    CREATE TABLE IF NOT EXISTS farm_supply(item TEXT PRIMARY KEY, n REAL NOT NULL, at INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
   const getHave=db.prepare('SELECT have FROM farm_goods WHERE who=?')
   const putHave=db.prepare('INSERT INTO farm_goods(who,have,at) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET have=excluded.have,at=excluded.at')
   const getStall=db.prepare('SELECT rows FROM farm_stalls WHERE who=?')

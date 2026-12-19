@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {rules,phaseOf,canVote,canCampaign,tally,partyOf} from '../public/election-rules.js'
 import {busAt} from '../public/canvass-rules.js'
 import {whoOf,legacy} from './identity.mjs'
@@ -10,11 +11,12 @@ import {key} from '../public/build-rules.js'
 // Tallinn day, and one stored result per week. The name is kept for show only.
 export function electionBoard(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'election',[`
     CREATE TABLE IF NOT EXISTS election_members(who TEXT PRIMARY KEY, name TEXT, party TEXT, week TEXT, switched INTEGER);
     CREATE TABLE IF NOT EXISTS election_votes(week TEXT, who TEXT, party TEXT, PRIMARY KEY(week,who));
     CREATE TABLE IF NOT EXISTS election_acts(week TEXT, who TEXT, day TEXT, party TEXT, n INTEGER, PRIMARY KEY(week,who,day,party));
-    CREATE TABLE IF NOT EXISTS election_results(week TEXT PRIMARY KEY, winner TEXT, rows TEXT, at INTEGER)`)
+    CREATE TABLE IF NOT EXISTS election_results(week TEXT PRIMARY KEY, winner TEXT, rows TEXT, at INTEGER)`]) // B1621: step 1 is the schema from before the ledger
   const member=db.prepare('SELECT * FROM election_members WHERE who=?')
   const enrol=db.prepare('INSERT INTO election_members(who,name,party,week,switched) VALUES (?,?,?,?,0)')
   const change=db.prepare('UPDATE election_members SET name=?,party=?,week=?,switched=1 WHERE who=?')

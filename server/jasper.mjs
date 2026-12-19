@@ -4,12 +4,14 @@
 // car stays and nothing is struck off. The whole list done pays the bonus once; refused by the caps, it is tried
 // again at the next look at the list.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {tidy,complete,match,refuse,inBay,middle,sellReach,bonus,lines,rareOf} from '../public/jasper-rules.js'
 
 export function jasperStore(path=':memory:',money){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
-    CREATE TABLE IF NOT EXISTS jasper(who TEXT PRIMARY KEY, done TEXT NOT NULL, bonus INTEGER NOT NULL, at INTEGER NOT NULL)`)
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'jasper',[`
+    CREATE TABLE IF NOT EXISTS jasper(who TEXT PRIMARY KEY, done TEXT NOT NULL, bonus INTEGER NOT NULL, at INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
   const get=db.prepare('SELECT done,bonus FROM jasper WHERE who=?')
   const put=db.prepare('INSERT INTO jasper(who,done,bonus,at) VALUES (?,?,?,?) ON CONFLICT(who) DO UPDATE SET done=excluded.done,bonus=excluded.bonus,at=excluded.at')
   function load(who){

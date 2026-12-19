@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {canClaim,canStep,key} from '../public/build-rules.js'
 import {whoOf,byOf,legacy} from './identity.mjs'
 
@@ -7,8 +8,9 @@ import {whoOf,byOf,legacy} from './identity.mjs'
 // holds one plot, only it builds there, and a stage only goes up by one.
 export function buildBoard(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
-    CREATE TABLE IF NOT EXISTS builds(plot TEXT PRIMARY KEY, owner TEXT, who TEXT UNIQUE, stage INTEGER, updated INTEGER)`)
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'build',[`
+    CREATE TABLE IF NOT EXISTS builds(plot TEXT PRIMARY KEY, owner TEXT, who TEXT UNIQUE, stage INTEGER, updated INTEGER)`]) // B1621: step 1 is the schema from before the ledger
   const rows=db.prepare('SELECT plot,owner,who,stage FROM builds ORDER BY plot')
   const adopt=db.prepare(`UPDATE OR IGNORE builds SET who=? WHERE who=? AND ${legacy}`) // a plot from before B1368
   const insert=db.prepare('INSERT OR IGNORE INTO builds(plot,owner,who,stage,updated) VALUES (?,?,?,0,?)')

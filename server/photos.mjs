@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {photo,prefix,caption,partyOf,dayOf,photoOfDay} from '../public/photo-rules.js'
 import {whoOf} from './identity.mjs'
 
@@ -14,12 +15,12 @@ export function decode(url){
 }
 export function photoWall(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
-    PRAGMA secure_delete=ON;
+  db.exec('PRAGMA busy_timeout=1000;PRAGMA secure_delete=ON')
+  migrate(db,'photos',[`
     CREATE TABLE IF NOT EXISTS photos(
       id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT, caption TEXT, party TEXT, image BLOB, at INTEGER, day TEXT
     );
-    CREATE TABLE IF NOT EXISTS likes(photo INTEGER, voter TEXT, PRIMARY KEY(photo,voter))`)
+    CREATE TABLE IF NOT EXISTS likes(photo INTEGER, voter TEXT, PRIMARY KEY(photo,voter))`]) // B1621: step 1 is the schema from before the ledger
   const insert=db.prepare('INSERT INTO photos(author,caption,party,image,at,day) VALUES (?,?,?,?,?,?)')
   const drop=db.prepare('DELETE FROM photos WHERE id NOT IN (SELECT id FROM photos ORDER BY id DESC LIMIT ?)')
   const orphans=db.prepare('DELETE FROM likes WHERE photo NOT IN (SELECT id FROM photos)')

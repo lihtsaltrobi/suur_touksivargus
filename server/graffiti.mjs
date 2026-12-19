@@ -1,14 +1,15 @@
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {dayMs} from '../public/clock.js'
 
 export function graffiti(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
-    PRAGMA secure_delete=ON;
+  db.exec('PRAGMA busy_timeout=1000;PRAGMA secure_delete=ON')
+  migrate(db,'graffiti',[`
     CREATE TABLE IF NOT EXISTS tags(
       id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT, color INTEGER,
       x REAL, y REAL, z REAL, a REAL, expires INTEGER
-    )`)
+    )`]) // B1621: step 1 is the schema from before the ledger
   const prune=db.prepare('DELETE FROM tags WHERE expires<=?')
   const insert=db.prepare('INSERT INTO tags(text,color,x,y,z,a,expires) VALUES (?,?,?,?,?,?,?)')
   const nearby=db.prepare('SELECT * FROM tags WHERE expires>? AND abs(x-?)<451 AND abs(z-?)<451')

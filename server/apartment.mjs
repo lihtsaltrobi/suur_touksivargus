@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {createHash} from 'node:crypto'
 import {validLayout,fresh} from '../public/plugins/home/layout.js'
 
@@ -10,8 +11,9 @@ export const flatId=hash=>hash.slice(0,12)
 
 export function apartments(path=':memory:',limit=20000){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
-    CREATE TABLE IF NOT EXISTS apartments(owner TEXT PRIMARY KEY, layout TEXT NOT NULL, updated INTEGER)`)
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'apartment',[`
+    CREATE TABLE IF NOT EXISTS apartments(owner TEXT PRIMARY KEY, layout TEXT NOT NULL, updated INTEGER)`]) // B1621: step 1 is the schema from before the ledger
   const read=db.prepare('SELECT layout FROM apartments WHERE owner=?')
   const write=db.prepare('UPDATE apartments SET layout=?,updated=? WHERE owner=?')
   const insert=db.prepare('INSERT OR IGNORE INTO apartments(owner,layout,updated) VALUES (?,?,?)')

@@ -1,12 +1,14 @@
 // B966: the minigames' shared leaderboards (public/scores-rules.js), kept in the graffiti database file. One row per
 // game and identity holds that identity's best and the name it played under then; a tie goes to the earlier result.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {games,board,fair,beats,tidyName} from '../public/scores-rules.js'
 
 export function scoreBook(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
-    CREATE TABLE IF NOT EXISTS scores(game TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, value REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(game,who))`)
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'scores',[`
+    CREATE TABLE IF NOT EXISTS scores(game TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, value REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(game,who))`]) // B1621: step 1 is the schema from before the ledger
   const one=db.prepare('SELECT * FROM scores WHERE game=? AND who=?')
   const put=db.prepare('INSERT INTO scores(game,who,name,value,at) VALUES (?,?,?,?,?) ON CONFLICT(game,who) DO UPDATE SET name=excluded.name,value=excluded.value,at=excluded.at')
   const up=db.prepare(`SELECT game,who,name,value,at FROM scores WHERE game=? ORDER BY value ASC,at ASC LIMIT ${board.size}`)

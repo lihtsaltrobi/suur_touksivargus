@@ -5,16 +5,18 @@
 // are the browser's own state, so for those perks the server keeps only the daily count and the client applies
 // them. Shares the graffiti database file.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {whoOf} from './identity.mjs'
 import {rules,friends,friendOf,placeOf,perks,billOf,judge,capKey,dayKey,dayEnds,offendedNow} from '../public/friends-rules.js'
 
 // office(p): the player's seat or null; earn(uid,d,now): the purse's new state or null when refused.
 export function friendStore(path=':memory:',{office=()=>null,earn=()=>null}={}){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
+  db.exec('PRAGMA busy_timeout=1000')
+  migrate(db,'friends',[`
     CREATE TABLE IF NOT EXISTS friend_uses(who TEXT, perk TEXT, day TEXT, n INTEGER, at INTEGER, PRIMARY KEY(who,perk,day));
     CREATE TABLE IF NOT EXISTS friend_votes(who TEXT, day TEXT, bill TEXT, yes INTEGER, at INTEGER, PRIMARY KEY(who,day));
-    CREATE TABLE IF NOT EXISTS friend_moods(who TEXT, friend TEXT, until INTEGER, PRIMARY KEY(who,friend))`)
+    CREATE TABLE IF NOT EXISTS friend_moods(who TEXT, friend TEXT, until INTEGER, PRIMARY KEY(who,friend))`]) // B1621: step 1 is the schema from before the ledger
   const used=db.prepare('SELECT n FROM friend_uses WHERE who=? AND perk=? AND day=?')
   const use=db.prepare('INSERT INTO friend_uses(who,perk,day,n,at) VALUES (?,?,?,1,?) ON CONFLICT DO UPDATE SET n=n+1,at=excluded.at')
   const ballot=db.prepare('SELECT yes FROM friend_votes WHERE who=? AND day=?')

@@ -4,13 +4,15 @@
 // payment (money.earn, with its caps; refused, they are tried again on the next tick), offline holders too, and drops
 // contracts that have run out and are paid.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {insure,streetOf,dayOf,agrees,owns,due,pay,premium,said} from '../public/insure-rules.js'
 
 export function insureStore(path=':memory:',money,shops=[]){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=2000;
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'insure',[`
     CREATE TABLE IF NOT EXISTS insure(shop TEXT PRIMARY KEY, who TEXT NOT NULL, since INTEGER NOT NULL, until INTEGER NOT NULL, paid INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS insure_log(who TEXT NOT NULL, at INTEGER NOT NULL, sum INTEGER NOT NULL, n INTEGER NOT NULL)`)
+    CREATE TABLE IF NOT EXISTS insure_log(who TEXT NOT NULL, at INTEGER NOT NULL, sum INTEGER NOT NULL, n INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
   const byId=new Map(),streets=new Map()
   for(const s of shops){
     const street=streetOf(s.address),k=String(s.id)

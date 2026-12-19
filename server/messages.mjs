@@ -5,6 +5,7 @@
 // Each side has its own copy of a message: deleting yours leaves theirs, and a query by owner
 // can never return another identity's rows.
 import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
 import {randomBytes,createHash} from 'node:crypto'
 import {messageText,threadLength} from '../public/phone.js'
 import {playerName} from './state.mjs'
@@ -16,13 +17,13 @@ export const validId=s=>typeof s==='string'&&/^[\w-]{12}$/.test(s)
 
 export function messageStore(path=':memory:'){
   const db=new DatabaseSync(path)
-  db.exec(`PRAGMA busy_timeout=1000;
-    PRAGMA secure_delete=ON;
+  db.exec('PRAGMA busy_timeout=1000;PRAGMA secure_delete=ON')
+  migrate(db,'messages',[`
     CREATE TABLE IF NOT EXISTS phone_ids(id TEXT PRIMARY KEY, key TEXT UNIQUE, name TEXT, seen INTEGER);
     CREATE TABLE IF NOT EXISTS phone_links(owner TEXT, peer TEXT, at INTEGER, PRIMARY KEY(owner,peer));
     CREATE TABLE IF NOT EXISTS phone_msgs(n INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, peer TEXT,
       me INTEGER, text TEXT, at INTEGER, unread INTEGER);
-    CREATE INDEX IF NOT EXISTS phone_msgs_owner ON phone_msgs(owner,peer,n)`)
+    CREATE INDEX IF NOT EXISTS phone_msgs_owner ON phone_msgs(owner,peer,n)`]) // B1621: step 1 is the schema from before the ledger
   const q={
     byKey:db.prepare('SELECT id,name FROM phone_ids WHERE key=?'),
     byId:db.prepare('SELECT id,name FROM phone_ids WHERE id=?'),
