@@ -34,15 +34,15 @@ import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
 import {mantle,vault,runOn,ledge,climbAt} from './climb-rules.js'
 import {canJump,buffered,lift} from './jump-rules.js'
 import {press} from './pedal-rules.js'
-import {ahead as aheadOf,motion,decide,landingAt,keptRun,vaultAt} from './vault-rules.js'
+import {ahead as aheadOf,motion,decide,landingAt,keptRun,vaultAt,keep} from './vault-rules.js'
 const {keys,actors,chases,reactions}=G
 // B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
 // on with after leaving a moving one; a climb under way; the vehicle under him after the last step.
 let aboard=null,drift=null,climbing=null,under=null,left=''
-// B1103: the last half second of the walk ({t,x,z,a}), for vault-rules.js motion(); the last press's outcome.
+// B1103: the last half second of the walk ({t,x,z,a}, t in game time G.elapsed), for vault-rules.js motion(); the last press's outcome.
 const track=[]
 let vaulted=null,vaults=0
-testApi({vault:{get last(){return vaulted},get count(){return vaults},get on(){return climbing?.arc||(climbing?'climb':null)},get pose(){return p.vault??null}}})
+testApi({vault:{get last(){return vaulted},get count(){return vaults},get on(){return climbing?.arc||(climbing?'climb':null)},get pose(){return p.vault??null},get track(){return track.map(s=>({t:+s.t.toFixed(3),x:+s.x.toFixed(2),z:+s.z.toFixed(2)}))}}})
 testApi({roofRide:{get aboard(){return aboard&&{ref:aboard.ref,slot:aboard.slot,vx:aboard.vx,vz:aboard.vz}},get drift(){return drift},get climbing(){return !!climbing},get left(){return left}}})
 
 // B1622: the school's sprint, per identity on the server (progress.js; this browser's copy was 'schoolSprint:'+name).
@@ -226,9 +226,9 @@ export function move(dt){
 }
 function remember(on){
   if(!on){track.length=0;return}
-  const t=wall()
+  const t=G.elapsed // game time: at a slow frame rate the steps are cut short, and so is the way gone
   track.push({t,x:p.x,z:p.z,a:p.a})
-  while(track.length&&t-track[0].t>.5)track.shift()
+  keep(track,t)
 }
 // B1103 (M018): Space pressed while going at something low and thin ahead vaults over it (vault-rules.js): a hand
 // planted on top and a hop to the far side, quicker at a sprint and keeping the run. Something taller is climbed over
@@ -240,7 +240,7 @@ function tryVault(){
   for(const b of nearby(G.walls,p.x,p.z,4))if(!b.line&&!b.key&&!b.roofAt)boxes.push(b)
   for(const b of G.props||[])if(Math.abs(b.x-p.x)<5&&Math.abs(b.z-p.z)<5)boxes.push(b)
   for(const b of vehicleSolids())boxes.push(b)
-  const hit=aheadOf(boxes,p.x,p.z,p.y,p.a),go=motion(track,wall())
+  const hit=aheadOf(boxes,p.x,p.z,p.y,p.a),go=motion(track,G.elapsed,p.a)
   let landing=null,to=null
   if(hit){
     const s=landingAt(hit,p.x,p.z,p.a),y=floor(s.x,s.z,p.y)+.09

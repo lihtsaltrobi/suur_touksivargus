@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {rule,through,ahead,motion,decide,landingAt,keptRun,vaultAt,validVault,vaultTime,vaultPose} from '../public/vault-rules.js'
+import {rule,through,ahead,motion,keep,decide,landingAt,keptRun,vaultAt,validVault,vaultTime,vaultPose} from '../public/vault-rules.js'
 import {climbTime,mantlePose,vault as quickClimb} from '../public/climb-rules.js'
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -30,7 +30,12 @@ test('B1103 the first thing ahead within reach, with its height over the feet an
 test('B1103 how the player was going: speed, turn of the heading and slip off it', () => {
   const m=motion(run(4.5),.3);assert.ok(Math.abs(m.speed-4.5)<1e-9&&m.turn===0&&m.slip<1e-6)
   assert.ok(motion(run(4.5,{turn:1.8}),.3).turn>1.4);assert.ok(motion(run(0,{side:3}),.3).slip>1.5,'a sidestep')
-  assert.deepEqual(motion([],1),{speed:0,turn:0,slip:0})
+  assert.deepEqual(motion([],1),{speed:0,turn:0,slip:0});assert.equal(motion(run(4.5),1.5).speed,0,'stale')
+  const slow=[{t:0,x:0,z:0,a:0},{t:.3,x:0,z:-1.5,a:0}];assert.ok(Math.abs(motion(slow,.35).speed-5)<1e-9,'two samples at 3 fps')
+  const long=keep([...Array(20)].map((_,i)=>({t:i*.1,x:0,z:0,a:0})),1.9);assert.ok(long.length===6&&long[0].t>=1.4-1e-9)
+  assert.ok(motion(run(4.5),.3,1.6).turn>1.5&&motion(run(4.5),.3,1.6).slip>1.5,'a flick of the mouse at the press')
+  assert.deepEqual(keep([{t:0,x:0,z:0},{t:.1,x:0,z:-.5},{t:.2,x:30,z:0}],.2),[{t:.2,x:30,z:0}],'a warp starts again')
+  assert.equal(keep([{t:.8,x:0,z:0},{t:1.4,x:0,z:0},{t:2,x:0,z:0}],2.1).length,3,'at least three at a slow rate');assert.equal(keep([{t:0,x:0,z:0},{t:1,x:0,z:0}],2).length,1)
 })
 
 test('B1103 walking or sprinting at a low thin obstacle vaults, at their own times', () => {

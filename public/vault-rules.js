@@ -50,18 +50,31 @@ export function ahead(boxes,x,z,y,a,reach=rule.reach){
   }
   return best
 }
-// How the player was going over the last moment: track is [{t,x,z,a}] oldest first, now the latest time.
-// speed in m/s, turn: how far the heading turned, slip: the angle between where the body went and the heading now.
-export function motion(track,now,recent=rule.recent){
+// How the player was going over the last moment: track is [{t,x,z,a}] oldest first, now the time of the press and a
+// the heading then (a mouse flick since the last frame counts). speed in m/s, turn: how far the heading turned,
+// slip: the angle between where the body went and the heading now.
+// Measured from the newest sample at least `recent` before the last one (or the oldest), so a slow frame rate that
+// leaves only a sample or two still sees the run; a track gone stale (no frame for half a second) is a stop.
+export function motion(track,now,a,recent=rule.recent){
   const last=track[track.length-1]
-  if(!last)return {speed:0,turn:0,slip:0}
-  const first=track.find(s=>now-s.t<=recent)||last
+  if(!last||now-last.t>.5)return {speed:0,turn:0,slip:0}
+  let first=track[0]
+  for(const s of track)if(last.t-s.t>=recent)first=s
   const dt=last.t-first.t,dx=last.x-first.x,dz=last.z-first.z,d=Math.hypot(dx,dz)
   const speed=dt>0?d/dt:0
-  const turn=Math.abs(Math.atan2(Math.sin(last.a-first.a),Math.cos(last.a-first.a)))
-  const fx=-Math.sin(last.a),fz=-Math.cos(last.a)
+  a??=last.a
+  const turn=Math.abs(Math.atan2(Math.sin(a-first.a),Math.cos(a-first.a)))
+  const fx=-Math.sin(a),fz=-Math.cos(a)
   const slip=d>1e-6?Math.acos(Math.max(-1,Math.min(1,(dx*fx+dz*fz)/d))):0
   return {speed,turn,slip}
+}
+// The walk's track: samples kept for half a second, and at least the last three at a slow frame rate. A jump of
+// more than 2 m between two samples (a warp, a respawn) starts it again.
+export function keep(track,t){
+  const n=track.length,q=track[n-1],o=track[n-2]
+  if(o&&Math.hypot(q.x-o.x,q.z-o.z)>2)track.splice(0,n-1)
+  while(track.length>3&&t-track[0].t>.5||track.length&&t-track[0].t>1.5)track.shift()
+  return track
 }
 // Whether a press of Space vaults: hit from ahead(), go from motion(), sprint, landing: the far side's ground height
 // relative to the feet (null when there is no room). {kind:'walk'|'run'|'climb',time} or {no:reason}.
