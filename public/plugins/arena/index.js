@@ -2,6 +2,7 @@ import {box,sign,group,batch,figure,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 import {earn} from '../../earn.js'
+import {prizes} from '../../earn-rules.js'
 // Telliskivi Loomelinnak, the old railway depot yard off Telliskivi tänav.
 export const manifest={name:'Depot 62',at:along(-305,-169),icon:'✛',color:0xff584b}
 let w,dummy,hp,next,round,team
@@ -55,7 +56,8 @@ export function tick(){
     w.change({teams:Object.fromEntries(players.map((id,i)=>[id,i%2])),end:s.end||w.now()+60000})
   }
   if(round!==(s.round||0)||s.teams?.[w.net.id]!==undefined&&team!==s.teams[w.net.id]){
-    if(round>=0&&s.scores?.[team]>(w.lastScore||0)){earn(w.stats,20,'arena');w.toast('Round won · +€20')}
+    // B1633: with the server's rules on (server/minigames.mjs) the server pays the prize; else this page does.
+    if(round>=0&&s.scores?.[team]>(w.lastScore||0)){if(!w.net.games?.has('arena'))earn(w.stats,prizes.arena,'arena');w.toast('Round won · +€'+prizes.arena)}
     round=s.round||0;respawn();w.lastScore=s.scores?.[team]||0
   }
   dummy.visible=players.length===1

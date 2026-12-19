@@ -242,7 +242,7 @@ test('shadow: the pages\' own table writes are checked against the game\'s moves
 
 test('the page asks a server-run table and moves no money itself; net.js says poker:1',()=>{
   const net=read('public/net.js'),page=read('public/plugins/poker/index.js')
-  assert.match(net,/arrest:1,poker:1\}/)
+  assert.match(net,/arrest:1,poker:1[,}]/)
   assert.match(net,/m\.poker\.on===true\)net\.pokerOn=true/)
   assert.match(page,/if\(server\(\)\)\{\s*if\(mine>=0\)\{cash=g\.seats\[mine\]\.s;w\.net\.send\(\{poker:\{seq:\+\+askSeq,leave:true\}\}\)\}\s*\}else if/)
   assert.match(page,/validTable\(w\.state\.g,on\)/)

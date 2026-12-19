@@ -3,10 +3,12 @@ import {solid,aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 import {shotLine} from '../../shot-line.js'
 import {earn} from '../../earn.js'
+import {prizes} from '../../earn-rules.js'
+import {GOAL} from './rules.js'
 // Balti Jaama Turg, in the courtyard in front of the market stalls.
 export const manifest={name:'Klotsisõda',at:along(-3.3,-253.5),icon:'■',color:0xffbc18}
 // Blocks are 1.5 m cubes: tall enough to stop a shot fired from the floor, low enough to jump onto.
-const S=1.5,HALF=S/2,REACH=1.7,EDGE=13,GOAL=5
+const S=1.5,HALF=S/2,REACH=1.7,EDGE=13
 const START=[[0,4.5],[-3.5,5],[3.5,5.5],[9.5,1],[6,10]].flatMap(([x,z])=>[[x,z],[-x,-z]])
 let w,team,round,held,busy,blocks,rects,dummy,hp,nextShot,nextSend,seenWin,slams,lastScore
 const teamOf=id=>w.state.teams?.[id]??w.members.indexOf(id)%2
@@ -184,13 +186,14 @@ export function tick(dt){
     w.change({teams:Object.fromEntries(players.map((id,i)=>[id,i%2]))})
   }
   if(round!==(s.round||0)||s.teams?.[me]!==undefined&&team!==s.teams[me]){
-    if(round>=0&&s.scores?.[team]>lastScore){earn(w.stats,10,'blocks');w.toast('Point · +€10')}
+    // B1633: with the server's rules on (server/minigames.mjs) the server pays the prizes; else this page does.
+    if(round>=0&&s.scores?.[team]>lastScore){if(!w.net.games?.has('blocks'))earn(w.stats,prizes.blocks.point,'blocks');w.toast('Point · +€'+prizes.blocks.point)}
     respawn(round>=0&&round!==(s.round||0));round=s.round||0;lastScore=s.scores?.[team]||0
   }
   if(s.won&&s.won.t!==seenWin){
     seenWin=s.won.t
-    if(s.won.team===team)earn(w.stats,40,'blocks')
-    w.toast((s.won.team?'Red':'Blue')+' wins the match'+(s.won.team===team?' · +€40':''))
+    if(s.won.team===team&&!w.net.games?.has('blocks'))earn(w.stats,prizes.blocks.match,'blocks')
+    w.toast((s.won.team?'Red':'Blue')+' wins the match'+(s.won.team===team?' · +€'+prizes.blocks.match:''))
   }
   blocks.forEach((b,i)=>place(b,i,dt))
   if(held>=0)drag()

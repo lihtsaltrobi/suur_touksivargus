@@ -15,7 +15,9 @@
 //   on                a race lap goes on the board only as the server's own lap: the page's value is replaced by it, and a
 //                     put with no lap of the server's is refused. Pages need no change (older pages too).
 //   off               as before.
-import {track,progress,fresh,gateCount} from '../public/plugins/race/laps.js'
+// B1633: a racer's finish (its last lap done) is told once per race to onFinish(p, values, now): server/minigames.mjs takes
+// the race's places and prizes from it.
+import {track,progress,fresh,gateCount,finished} from '../public/plugins/race/laps.js'
 import {log,throttle} from './log.mjs'
 
 export const modeOf=env=>env==='on'||env==='off'?env:'shadow'
@@ -24,9 +26,9 @@ export const LATE=15000,KEEP=6
 export const slack=v=>Math.max(400,v*.03)
 const RACE='race'
 
-export function lapKeeper({mode='shadow',diffLog=throttle(60000)}={}){
+export function lapKeeper({mode='shadow',diffLog=throttle(60000),onFinish=()=>{}}={}){
   const recs=new WeakMap()
-  const counts={mode,laps:0,puts:0,used:0,refused:0,shadow:{puts:0,agree:0,diffs:{}},errors:0}
+  const counts={mode,laps:0,finishes:0,puts:0,used:0,refused:0,shadow:{puts:0,agree:0,diffs:{}},errors:0}
   let reported=''
   const me={
     counts,mode,
@@ -49,6 +51,7 @@ export function lapKeeper({mode='shadow',diffLog=throttle(60000)}={}){
         r.since=now
         r.laps.push(lap);if(r.laps.length>KEEP)r.laps.shift()
         counts.laps++
+        if(finished(t,next)&&next.passed-1===t.laps*gateCount){counts.finishes++;onFinish(p,values,now)}
         return lap
       }
       return null

@@ -3,6 +3,7 @@ import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
 import {HALF,GATE,corner,out,next,knock,rivals,score} from './rules.js'
 import {earn} from '../../earn.js'
+import {prizes} from '../../earn-rules.js'
 // B925: a boxing-style ring on the open lot between the Liinivahe streets in Kopli liinid. It stands
 // in the city, so the duel spot shows before anyone joins. The room keeps the ring's own frame.
 export const ring=frame(-3499,-2568,0)
@@ -80,7 +81,8 @@ export function tick(){
   if(d.winner){
     if(shown!==key){
       shown=key
-      if(d.winner===w.net.id){earn(w.stats,30,'duel');w.toast((d.forfeit?'Vastane lahkus · ':'')+'Võit! · +€30')}
+      // B1633: with the server's rules on (server/minigames.mjs) the server pays the prize; else this page does.
+      if(d.winner===w.net.id){if(!w.net.games?.has('duel'))earn(w.stats,prizes.duel,'duel');w.toast((d.forfeit?'Vastane lahkus · ':'')+'Võit! · +€'+prizes.duel)}
       else w.toast(w.name(d.winner)+' võitis')
     }
     // Both fighters step out of the ring at the gate, side by side.

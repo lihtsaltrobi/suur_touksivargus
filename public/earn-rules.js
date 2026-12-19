@@ -41,3 +41,6 @@ export const caps={
   // poker and rob are bounded only by the overall caps: a table's stack and a victim's cash have no fixed top.
 }
 export const capOf=why=>Object.hasOwn(caps,why)?caps[why]:null
+// B1633: the minigames' prizes (plugins duel, arena, ctf, blocks, race), each within its reason's caps above. Paid by the
+// server (server/minigames.mjs) to a page that says games:1 when the game's mode is on, else by the page itself.
+export const prizes={duel:30,arena:20,ctf:{capture:10,round:40},blocks:{point:10,match:40},race:[50,20,10]}

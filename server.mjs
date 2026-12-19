@@ -116,6 +116,8 @@ import {ridesField} from './server/msg/rides.mjs'
 import {pokerKeeper,recover as pokerRecover,modeOf as pokerMode} from './server/poker.mjs'
 import {pokerField,pokerTell} from './server/msg/poker.mjs'
 import {lapKeeper,modeOf as lapMode} from './server/laps.mjs'
+import {gamesKeeper,modesOf as gameModesOf} from './server/minigames.mjs'
+import {gamesField} from './server/msg/games.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
@@ -425,8 +427,23 @@ function pokerBack(){try{for(const b of pokerRecover(money,Date.now()))pokerTell
 setTimeout(pokerBack,0);setInterval(pokerBack,300000).unref()
 // B1631 (doc step 12, part 3): the race's lap time measured by the server (server/laps.mjs). LAPS_SERVER=shadow (the default)
 // compares the page's lap with the server's and logs the difference; =on puts only the server's lap on the board; =off as before.
-const laps=lapMode(process.env.LAPS_SERVER)==='off'?null:lapKeeper({mode:lapMode(process.env.LAPS_SERVER)})
+const laps=lapMode(process.env.LAPS_SERVER)==='off'?null:lapKeeper({mode:lapMode(process.env.LAPS_SERVER),
+  onFinish:(p,values,now)=>games?.guard(()=>games.finish(p,values,now))})
 if(laps)setInterval(()=>laps.summary(),600000).unref()
+// B1633 (doc step 12, part 2): the money minigames by the server's rules (server/minigames.mjs): duel, arena, ctf, blocks and
+// race. GAMES_SERVER (or DUEL_SERVER, ARENA_SERVER, CTF_SERVER, BLOCKS_SERVER, RACE_SERVER for one) =shadow (the default)
+// checks the room writes and the pages' own prizes and logs the difference; =on refuses a write the rules do not explain
+// and pays the prizes itself to pages that say games:1; =off is as before. The race takes its places from the laps above.
+const gameModes=gameModesOf(process.env)
+if(!laps)gameModes.race='off'
+const games=Object.values(gameModes).every(m=>m==='off')?null:gamesKeeper({modes:gameModes,money,
+  tell:(uid,st)=>tellPurse(w,uid,st),send:(p,o)=>{const s=sockOf(p);if(s)send(s,o)},
+  members:room=>[...peers.values()].filter(q=>q.room===room).map(q=>q.id).sort((a,b)=>a-b),
+  peer:id=>{for(const q of peers.values())if(q.id===id)return q;return null}})
+if(games){
+  setInterval(()=>games.summary(),600000).unref()
+  setInterval(()=>games.guard(()=>games.sweep(Date.now())),5000).unref()
+}
 if(poker){
   setInterval(()=>poker.summary(),600000).unref()
   if(poker.owns())setInterval(()=>poker.guard(()=>poker.tick(Date.now())),200).unref()
@@ -461,11 +478,11 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted,arrests,rides,poker,laps}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted,arrests,rides,poker,laps,games}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField,...gamesField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','rides','poker','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','rides','poker','games','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -580,6 +597,7 @@ function shutdown(signal){
   poker?.guard(()=>poker.close(Date.now())) // B1631: the chips at a server-run table back to their purses, before the sockets go
   poker?.summary() // B1631: the poker counters
   laps?.summary() // B1631: the lap counters
+  games?.summary() // B1633: the minigames' counters
   server.close();server.closeIdleConnections()
   for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
   const until=Date.now()+3000

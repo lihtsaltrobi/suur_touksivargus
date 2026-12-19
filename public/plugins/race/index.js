@@ -2,9 +2,10 @@ import {box,cyl,sign,group,batch,ink,white,yellow,tree,vehicle,dispose} from '..
 import {solid,aside} from '../../city.js'
 import {cars as carNames} from '../../parody-names.js'
 import {tracks,track,lapLength,gates,grid,at,fresh,progress,lapsDone,finished,gateCount,
-  rivals,pace,distanceAt,rivalPassed,clock} from './laps.js'
+  rivals,pace,distanceAt,rivalPassed,clock,field} from './laps.js'
 import {along,spot} from '../../venues.js'
 import {earn} from '../../earn.js'
+import {prizes as purses} from '../../earn-rules.js'
 
 // Ringrada (B1047): three short tracks, four cars to choose from and made-up rivals who
 // fill the grid up to four cars. The first member arms the countdown; during it T changes
@@ -14,7 +15,7 @@ import {earn} from '../../earn.js'
 export const manifest={name:'Ringrada',at:along(1342,-705),icon:'⚐',color:0xff3b30,peaceful:true}
 const paints=[0xff3b30,0x2f80ff,0xffc400,0x19c37d,0xff8c1a,0xb34dff]
 const garage=['Sport','Car','SUV','Estate']
-const field=4,prizes=[50,20,10]
+const prizes=purses.race
 let w,run,round,seat,myFinish=0,scene,walls=[],shownTrack=-1,cars=[],paces=[],lapStart=0,best=0,paid=-1,place=0,resetAt=0,car='Sport'
 
 const store={
@@ -164,7 +165,8 @@ export function tick(dt){
   if(finished(t,run)&&paid!==round){
     paid=round;place=mine
     const prize=prizes[place-1]||0
-    if(prize)earn(w.stats,prize,'race')
+    // B1633: with the server's rules on (server/minigames.mjs) the server pays the place by its own finish times; else this page does.
+    if(prize&&!w.net.games?.has('race'))earn(w.stats,prize,'race')
     w.toast('Lõpetasid '+place+'. kohal'+(prize?' · +€'+prize:'')+' · aeg '+clock(now-s.start))
   }
   // The host closes the race when every player is home or 20 s after the first finisher.

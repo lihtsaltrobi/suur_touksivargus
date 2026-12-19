@@ -98,6 +98,8 @@ export function radii(t,span=3){
   })
 }
 
+// The cars on the grid: players first, rivals fill the rest (B1633: the server works out the places with it too).
+export const field=4
 // Rivals: made-up drivers who fill the grid up to four cars. Their pace is a speed profile
 // along the race (bends limit it, braking and accelerating are finite), so every client
 // works out the same position from the start time alone and nothing has to be sent.

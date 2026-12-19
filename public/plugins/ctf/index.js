@@ -4,6 +4,7 @@ import {GOAL,side,stand,assign,flag,touch,drop,news} from './rules.js'
 import {along,spot} from '../../venues.js'
 import {shotLine} from '../../shot-line.js'
 import {earn} from '../../earn.js'
+import {prizes} from '../../earn-rules.js'
 // Lennusadam, outside the big seaplane hangar on Vesilennuki tänav.
 export const manifest={name:'Lipuvargus',at:along(186,-1476),icon:'⚑',color:0x5a6dff,firstPerson:true}
 const COLORS=[0x3f8cff,0xff4f4f],NAMES=['Blue','Red'],WAIT=3000
@@ -150,15 +151,16 @@ export function tick(){
   if(captured){
     seenCapture=s.last?.t
     if(s.last){
+      // B1633: with the server's rules on (server/minigames.mjs) the server pays the prizes; else this page does.
       const ours=s.last.team===team
-      if(ours)earn(w.stats,10,'ctf')
-      w.toast(w.name(s.last.by)+' captured the '+NAMES[1-s.last.team]+' flag'+(ours?' · +€10':''))
+      if(ours&&!w.net.games?.has('ctf'))earn(w.stats,prizes.ctf.capture,'ctf')
+      w.toast(w.name(s.last.by)+' captured the '+NAMES[1-s.last.team]+' flag'+(ours?' · +€'+prizes.ctf.capture:''))
     }
   }
   if(s.won&&s.won.t!==seenWin){
     seenWin=s.won.t
-    if(s.won.team===team)earn(w.stats,40,'ctf')
-    w.toast(NAMES[s.won.team]+' wins the round'+(s.won.team===team?' · +€40':''))
+    if(s.won.team===team&&!w.net.games?.has('ctf'))earn(w.stats,prizes.ctf.round,'ctf')
+    w.toast(NAMES[s.won.team]+' wins the round'+(s.won.team===team?' · +€'+prizes.ctf.round:''))
   }
   // A claim left over from an earlier visit is handed back instead of teleporting the flag.
   if(fresh&&!busy){

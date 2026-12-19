@@ -38,6 +38,8 @@ export const purse={
     }else{
       // B1631: shadow, a page's poker cash-out against the stack of its seat on the room's table (server/poker.mjs).
       if(o.why==='poker'&&w.poker&&!(money.ack(p.uid,tab)>=o.seq))w.poker.guard(()=>w.poker.cashOut(p,o.d,w.room('poker').values.g))
+      // B1633: a minigame's prize a page paid itself, against the one the server worked out (server/minigames.mjs).
+      if(w.games&&o.d>0&&!(money.ack(p.uid,tab)>=o.seq))w.games.guard(()=>w.games.earned(p,o.why,o.d,now))
       r=money.change(p.uid,tab,o.seq,o.d,now,{clamp:o.clamp===true,why:o.why})
     }
     if(!r)return

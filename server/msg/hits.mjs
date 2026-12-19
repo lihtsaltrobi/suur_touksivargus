@@ -142,6 +142,8 @@ export const hits={
     }
     if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now)){
       w.inRoom(p.room,{event:m.event,by:id,key:p.room},false)
+      // B1633: a hit in a minigame room, which a duel's knock by the opponent and a knockout's point follow (server/minigames.mjs).
+      if(w.games&&p.room!=='city'&&m.event.hit!=null)w.games.guard(()=>w.games.hit(p,m.event.hit,now))
       // B1627 (doc step 8): the damage of what went out, worked out by the server (server/health.mjs).
       const e=m.event
       if(w.health&&p.room==='city'&&!p.chill){
