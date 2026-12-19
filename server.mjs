@@ -115,6 +115,7 @@ import {rideKeeper,modeOf as rideMode} from './server/rides.mjs'
 import {ridesField} from './server/msg/rides.mjs'
 import {pokerKeeper,recover as pokerRecover,modeOf as pokerMode} from './server/poker.mjs'
 import {pokerField,pokerTell} from './server/msg/poker.mjs'
+import {lapKeeper,modeOf as lapMode} from './server/laps.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
@@ -422,6 +423,10 @@ const poker=pokerMode(process.env.POKER_SERVER)==='off'?null:pokerKeeper({mode:p
   tell:(uid,st)=>pokerTell(w)(uid,st),viewers:()=>peers.entries(),send:(s,o)=>send(s,o),online:id=>{for(const q of peers.values())if(q.id===id)return true;return false}})
 function pokerBack(){try{for(const b of pokerRecover(money,Date.now()))pokerTell(w)(b.who,b.state)}catch(e){quiet.hit('error','poker-recover',fault(e),'poker-recover')}}
 setTimeout(pokerBack,0);setInterval(pokerBack,300000).unref()
+// B1631 (doc step 12, part 3): the race's lap time measured by the server (server/laps.mjs). LAPS_SERVER=shadow (the default)
+// compares the page's lap with the server's and logs the difference; =on puts only the server's lap on the board; =off as before.
+const laps=lapMode(process.env.LAPS_SERVER)==='off'?null:lapKeeper({mode:lapMode(process.env.LAPS_SERVER)})
+if(laps)setInterval(()=>laps.summary(),600000).unref()
 if(poker){
   setInterval(()=>poker.summary(),600000).unref()
   if(poker.owns())setInterval(()=>poker.guard(()=>poker.tick(Date.now())),200).unref()
@@ -456,7 +461,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted,arrests,rides,poker}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted,arrests,rides,poker,laps}
 const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField,...pokerField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
@@ -574,6 +579,7 @@ function shutdown(signal){
   rides?.summary() // B1630: the ride counters
   poker?.guard(()=>poker.close(Date.now())) // B1631: the chips at a server-run table back to their purses, before the sockets go
   poker?.summary() // B1631: the poker counters
+  laps?.summary() // B1631: the lap counters
   server.close();server.closeIdleConnections()
   for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
   const until=Date.now()+3000

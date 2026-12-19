@@ -10,7 +10,15 @@ export const scoresField={
     if(write){
       const {game,value}=o.put||{}
       if(typeof game!=='string')return
-      const r=book.put(game,p.uid,p.name,Number(value),now)
+      // B1631: a race lap is the server's own (server/laps.mjs): with LAPS_SERVER=on its value replaces the page's, and a lap
+      // the server did not see is refused; in shadow the page's lap is compared and logged.
+      let v=Number(value)
+      if(w.laps){
+        const got=w.laps.guard(()=>w.laps.put(p,game,v,now),v)
+        if(got===null)return void w.send(s,{scores:{error:'Serveri ringiaeg puudub'}})
+        v=got
+      }
+      const r=book.put(game,p.uid,p.name,v,now)
       w.send(s,{scores:r})
       if(r.first)w.all({scores:{firsts:book.firsts()}})
       return

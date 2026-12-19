@@ -104,6 +104,8 @@ export const presence={
       talk:m.pos.talk===true||undefined, // B1518: holding the push-to-talk key
       carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
     p.stand=standOf(p.bus,m.pos.stand,transitModes) // B1362: standing inside it, clamped to the cabin
+    // B1631: the race's gates and lap time on the server's clock (server/laps.mjs), from the positions let through above.
+    if(w.laps&&(r==='race'||was==='race'))w.laps.guard(()=>w.laps.pos(p,w.room('race').values,now))
     p.spot=spotOf(p,now)||p.spot // B1620: the last plain spot on foot outdoors, kept for this identity (server/players.mjs)
     // B1627: the page's health against the server's (server/health.mjs). With HEALTH_SERVER=on everyone sees the
     // server's number (a lower report is taken, a higher one only as an allowed heal) and its death.
