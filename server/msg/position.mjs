@@ -84,6 +84,9 @@ export const presence={
       t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
       jump:!ride&&Number.isFinite(m.pos.jump)&&Math.abs(now-m.pos.jump)<3000?m.pos.jump:undefined,
       landed:!ride&&Number.isFinite(m.pos.landed)&&Math.abs(now-m.pos.landed)<1000?m.pos.landed:undefined,
+      // B1105: the pull over a wall or onto a car (B1527), and whether it is a sprint's quick vault, for the others' figures.
+      mantle:!ride&&Number.isFinite(m.pos.mantle)&&Math.abs(now-m.pos.mantle)<3000?m.pos.mantle:undefined,
+      vault:!ride&&m.pos.vault===true||undefined,
       fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
       fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
       // B940: dead until the ambulance respawns them (a few seconds), so every client keeps the body down.

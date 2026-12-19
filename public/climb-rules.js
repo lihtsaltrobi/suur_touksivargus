@@ -5,6 +5,12 @@ import {inside} from './shapes.js'
 import {top} from './car-bodies.js'
 // low..high: how far above the feet a top may be to pull oneself onto it (lower is a step or a hop); time in seconds.
 export const mantle={low:.45,high:1.8,time:.65}
+// B1105 (M021): at a sprint the pull over is a quick vault, and the run goes on from it (movement.js climb); q.vault
+// says so in the snapshot, so everyone's figure takes the same time.
+export const vault=.42,carry=.9
+// The forward run kept through a vault: most of what it was going in at, never backwards.
+export const runOn=(ahead,quick)=>quick?Math.max(0,ahead)*carry:0
+export const climbTime=q=>q?.vault?vault:mantle.time
 export const reachable=rise=>rise>mantle.low&&rise<=mantle.high
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 const mix=(a,b,t)=>a+(b-a)*t
@@ -36,7 +42,7 @@ export function ledge(boxes,x,z,y,a){
 // now and q.mantle are net.clock() milliseconds, as for the jump (jump.js).
 export function mantlePose(actor,q,now){
   if(!q.mantle||q.ride||q.swimming||q.seat||q.bus)return
-  const f=(now-q.mantle)/1000/mantle.time
+  const f=(now-q.mantle)/1000/climbTime(q)
   if(f<=0||f>=1)return
   const w=smooth(f/.1)*(1-smooth((f-.82)/.18)),hump=(a,b)=>Math.sin(Math.PI*Math.min(1,Math.max(0,(f-a)/b)))
   const reach=1-smooth((f-.3)/.35),pull=hump(.22,.45),knee=hump(.4,.45)

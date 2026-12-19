@@ -30,7 +30,7 @@ import {damage} from './wounds.js'
 import {fallDamage} from './fall-rules.js'
 import {now} from './season.js'
 import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
-import {mantle,ledge,climbAt} from './climb-rules.js'
+import {mantle,vault,runOn,ledge,climbAt} from './climb-rules.js'
 import {canJump,buffered,lift} from './jump-rules.js'
 import {press} from './pedal-rules.js'
 const {keys,actors,chases,reactions}=G
@@ -342,21 +342,24 @@ function settle(cars){
 // B1527: pulling oneself up onto a car or a low wall, or over a fence (climb-rules.js): about two thirds of a second
 // from where he stands over the edge crest high to the spot to. On a vehicle the whole climb goes along with it.
 function climb(to,crest,b){
-  climbing={at:wall(),from:{x:p.x,y:p.y,z:p.z},to:{x:to.x,y:to.y,z:to.z},crest,a:p.a,ref:b?.ref,slot:b?.slot,pose:b&&pose(b)}
-  p.mantle=net.clock();delete p.jump;delete p.landed
+  // B1105: a sprint vaults over quicker (climb-rules.js vault) and runs on.
+  const quick=!!G.sprint&&!p.carry
+  climbing={at:wall(),from:{x:p.x,y:p.y,z:p.z},to:{x:to.x,y:to.y,z:to.z},crest,a:p.a,ref:b?.ref,slot:b?.slot,pose:b&&pose(b),time:quick?vault:mantle.time,run:runOn(kept(G.footVel,G.elapsed)[0],quick)}
+  p.mantle=net.clock();p.vault=quick||undefined;delete p.jump;delete p.landed
   p.climb=false;p.moving=false;G.vy=G.air=G.kick=0;G.wall=null;aboard=drift=null
   feet.reset()
 }
-function letGo(){climbing=null;delete p.mantle}
+function letGo(){climbing=null;delete p.mantle;delete p.vault}
 function pull(cars){
-  const c=climbing,f=Math.min(1,(wall()-c.at)/mantle.time),b=c.pose&&cars.find(b=>same(b,c))
-  if(wall()-c.at>mantle.time+.5||c.pose&&!b)return letGo()
+  const c=climbing,f=Math.min(1,(wall()-c.at)/c.time),b=c.pose&&cars.find(b=>same(b,c))
+  if(wall()-c.at>c.time+.5||c.pose&&!b)return letGo()
   const from=b?carried(c.pose,b,c.from.x,c.from.y,c.from.z):c.from,to=b?carried(c.pose,b,c.to.x,c.to.y,c.to.z):c.to
   Object.assign(p,climbAt(from,c.crest+to.y-c.to.y,to,f))
   p.a=c.a+(b?from.turn:0);p.moving=false;p.climb=false
   G.vy=0;G.air=0;G.grounded=false;G.wall=null
   if(f<1)return
   letGo();G.grounded=true
+  if(c.run)G.footVel={v:[c.run,0],at:G.elapsed} // B1105: the vault lands running
   if(b)aboard={ref:c.ref,slot:c.slot,pose:pose(b),t:wall(),vx:0,vz:0,fast:0}
 }
 // B1484: a walker who finds himself inside a vehicle (it drove onto him, he was put down on it) steps out of it
