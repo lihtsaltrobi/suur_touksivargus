@@ -60,7 +60,10 @@ export function surface(grades,kind,x,z,base,ground=base){
     const p=level(g,x,z,g.smooth?ground:base,g.half+edge(g))
     if(!p)continue
     const w=Math.min(1,(g.half+edge(g)-p.d)/edge(g))
-    sum+=w*p.h;weight+=w
+    // B958: a smoothed profile's verge never pulls a bank beside it (the ramp of the other carriageway's bridge) down:
+    // across the verge it eases from the profile to the ground where that stands higher.
+    const t=g.smooth?Math.min(1,Math.max(0,(p.d-g.half)/edge(g))):0
+    sum+=w*(p.h+Math.max(0,ground-p.h)*t);weight+=w
   }
   return kind==='rail'||!weight?y:ground+(sum/weight-ground)*Math.min(1,weight)
 }
@@ -85,7 +88,11 @@ export function shape(grades,x,z,base){
   for(const g of grades)if(g.kind==='road'){
     if(far(g,x,z,g.half+edge(g)+fall))continue
     const p=level(g,x,z,g.smooth?raised:base,g.half+edge(g)+fall)
-    if(p)y=Math.min(y,Math.max(p.h-sink*p.w+Math.max(0,p.d-g.half-edge(g))*slope,p.d>g.half+edge(g)?bank:-Infinity))
+    if(!p)continue
+    // B958: across a smoothed profile's verge a ground line comes in too, eased from the profile's edge: the ramp of
+    // a bridge beside it.
+    const cut=p.h-sink*p.w+Math.max(0,p.d-g.half-edge(g))*slope,t=g.smooth?Math.min(1,Math.max(0,(p.d-g.half)/edge(g))):p.d>g.half+edge(g)?1:0
+    y=Math.min(y,bank>cut?cut+(bank-cut)*t:cut)
   }
   return y
 }

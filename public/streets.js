@@ -86,7 +86,14 @@ const measured=(tile,way,x,z)=>{
   return g?deckLevel(g,x,z,model(tile,x,z),Infinity):undefined // its kerbs and pavements too
 }
 // An OSM bridge's own level deck, unless it rides a measured deck: overhead() has that one, within its corridor.
-const own=(w,tile,x,z)=>tile.grades?.length&&carrier(tile.grades,w)?null:span(w,tile,x,z)
+// B958: a bridge heading along a deck's end (abutment(), a pavement bridge beside a viaduct) stands on that deck, as
+// its strip is drawn (deck() with the way), not on the line between its own ends down in the cut.
+const own=(w,tile,x,z)=>{
+  if(!tile.grades?.length)return span(w,tile,x,z)
+  if(carrier(tile.grades,w))return null
+  const h=span(w,tile,x,z),g=h!=null&&tile.grid?abutment(tile.grades,w,x,z):null
+  return g?deckLevel(g,x,z,model(tile,x,z),Infinity):h
+}
 const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,model(tile,x,z)):[]
 // A spot on the road or pavement of a way that rides a measured deck: only there does a fixed spot
 // stand on it, everything else under the deck keeps to the ground.
@@ -102,15 +109,53 @@ export function deck(tile,x,z,way){
 // The surface under something standing at y: the highest deck no more than a step above it, else the
 // ground, so whoever walks on a deck stays up and whoever passes under it stays down (B1419).
 // Without y (a fixed spot placed once) the first deck, as before; a measured deck only on its own road (B1421).
-export const climb=1.2
-export function footing(tile,x,z,y){
+// B958: an OSM bridge narrower than a car (a footbridge, a pavement or cycle bridge) is taken only within a kerb: its
+// level deck meets the ground at its ends, so whoever comes up more than a kerb onto it came from under or beside it,
+// as a car does on the road passing under it.
+// With a heading (a car or walker starting out, y unknown or -Infinity): start(), so one starting under a viaduct or
+// beside it stays on its own road (B958).
+export const climb=1.2,kerb=.5
+export function footing(tile,x,z,y,heading){
   const ground=road(tile,x,z)??terrain(tile,x,z)
+  if((y==null||y===-Infinity)&&Number.isFinite(heading))return start(tile,x,z,heading,ground)
   if(y==null)return deck(tile,x,z)??ground
   let best=ground
-  const take=h=>{if(h!=null&&h<=y+climb&&h>best)best=h}
+  const take=(h,up=climb)=>{if(h!=null&&h<=y+up&&h>best)best=h}
   if(tile.grades?.length)for(const h of overhead(tile,x,z))take(h)
   if(tile.grades?.length)for(const h of walks(tile.grades,x,z))take(h) // B1467
-  for(const w of bridges(tile.ways))take(own(w,tile,x,z))
+  for(const w of bridges(tile.ways))take(own(w,tile,x,z),w.width<4?kerb:climb)
+  return best
+}
+// B958: the closest piece of a line to x,z: its distance and how straight along it heading (hx,hz) runs (|cosine|).
+const across=(line,x,z,hx,hz)=>{
+  let best=null
+  for(let i=1;i<line.length;i++){
+    const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
+    if(len2<1e-4)continue
+    const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)),d=Math.hypot(x-ax-dx*f,z-az-dz*f)
+    if(!best||d<best.d)best={d,c:Math.abs(dx*hx+dz*hz)/Math.sqrt(len2)}
+  }
+  return best
+}
+// B958: the surface under one starting out at x,z heading along `heading` (the game's yaw: x += sin, z += cos): the
+// highest measured deck or bridge it heads along there (within 45 degrees), else the ground.
+export function start(tile,x,z,heading,ground=road(tile,x,z)??terrain(tile,x,z)){
+  const hx=Math.sin(heading),hz=Math.cos(heading)
+  let best=ground
+  if(tile.grid&&tile.grades?.length)for(const g of tile.grades){
+    if(g.kind!=='deck')continue
+    const p=across(g.line,x,z,hx,hz)
+    if(!p||p.d>g.half||p.c<.7)continue
+    const h=deckLevel(g,x,z,model(tile,x,z))
+    if(h!=null&&h>best)best=h
+  }
+  for(const w of bridges(tile.ways)){
+    // A footbridge only on its own path: a car on a road beside it keeps to the road.
+    const p=across(w.line,x,z,hx,hz)
+    if(!p||p.d>(w.width<4?w.width/2:w.width/2+.8)||p.c<.7)continue
+    const h=own(w,tile,x,z)
+    if(h!=null&&h>best)best=h
+  }
   return best
 }
 // B1545: the measured deck a tram track rides at a point (grades.js deckAlong), or null: the B1420 deck of the

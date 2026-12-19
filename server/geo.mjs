@@ -156,7 +156,9 @@ export const railDefaults=candidates(rails,measured,project)
 const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>null))
 // B1425: default decks, ramps and cuts at OSM road bridges over roads and rails that grades.json does not measure.
 export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())]
-const bridgesAt=roadDefaults({ways:archiveWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines})
+// B958: with the tiles' water, so a 4 m way under a bridge counts only where the bridge crosses no river.
+const pondsAt=async(i,j)=>ownWater(i,j,index,water)?water[i+','+j]||[]:(await data('water',i,j).catch(()=>null))?.ponds??null
+const bridgesAt=roadDefaults({ways:archiveWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
 export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j)]
 // B1505: smooth profiles along the out-of-town car roads the elevation model lays in steps, worked out once

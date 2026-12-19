@@ -252,7 +252,7 @@ export function city(root,plugins,warm=()=>()=>true){
     return view.intersectsSphere(ball)
   }
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
-  const heightAt=(x,z,y)=>current(x,z)?.height(x,z,y)||0
+  const heightAt=(x,z,y,heading)=>current(x,z)?.height(x,z,y,heading)||0 // B958: a heading where it starts out
   // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
   // B1385: after a change only those near it plan again, and far fewer a frame once the game has got going.
@@ -489,8 +489,8 @@ export function city(root,plugins,warm=()=>()=>true){
   const preview=previewTiles()
   function load(i,j,initial){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y){
-      return footing(t,X,Z,y)
+    const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
+      return footing(t,X,Z,y,heading)
     }}
     tiles.set(key,t)
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))
