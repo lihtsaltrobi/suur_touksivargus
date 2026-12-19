@@ -24,6 +24,7 @@ import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
 import {parse as parseLandmarks,near as landmarksNear,replaces as landmarkReplaces} from '../public/landmark-rules.js'
 import {churchesNear} from './churches.mjs'
+import {crossingsAt} from './crossings.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 import {route,nearest} from '../public/transit.js'
@@ -413,6 +414,7 @@ export async function data(type,i,j){
     tile.reach=await farther.reach(i,j,tile.ways)
     tile.beyond=await farther.beyond(i,j,[...tile.ways,...tile.reach])
     const bans=bansAt(i,j,undefined,600);if(bans.length)tile.bans=bans // B1418
+    const crossings=crossingsAt(i,j);if(crossings.length)tile.crossings=crossings // B978: the mapped pedestrian crossings
     tile.places=placeTiles.get(i+','+j)||[]
     if(housing[i+','+j])tile.housing=housing[i+','+j]
     tile.areas=areasAt(i,j)

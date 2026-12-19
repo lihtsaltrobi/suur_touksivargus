@@ -59,6 +59,8 @@ import {posters} from './posters.js'
 import {live as outside,keen} from './weather-npc-rules.js'
 import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
+import {plan as crossingPlan,switchAt,viaCrossings} from './crossings-rules.js'
+import {signArt} from './crossing-signs.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
 import {laneIndex,steer,settle,mayGoRound,mover,moving} from './overtake.js'
@@ -87,9 +89,20 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   let index=0
   const mupoNext=patrols(t.x,t.z) // B1463
   // B1192: the lights of the tile's busy junctions, their stop lines on the ground (jams.js puts them up at red).
-  t.signals=stopLines(streets,(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z)
+  // B978: those of the junctions just past the tile too, to tell which crossings their walk heads cover.
+  const ownTile=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+  const lit=t.signals=stopLines(streets,(x,z)=>Math.abs(x-t.x)<200&&Math.abs(z-t.z)<200)
+  t.signals=lit.filter(s=>ownTile(s.x,s.z))
+  // B978: the tile's crossings (crossings-rules.js): lights of their own out on a street, run as a junction's; the
+  // stop points of the zebras where traffic gives way to walkers (signals.js); the signs; the crossings walkers use.
+  const crossings=crossingPlan(surface.zebras(),lit,ownTile,surface.under)
+  t.signals.push(...crossings.lights)
   for(const s of t.signals)for(const arm of s.arms)for(const q of arm.points)q.y=terrain(t,q.x,q.z)+.08
   lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z)) // and the poles with their lamps
+  t.yields=crossings.yields
+  for(const y of t.yields)for(const q of y.points)q.y=terrain(t,q.x,q.z)+.08
+  signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z))
+  t.crossWalks=crossings.walks
   laneIndex(t,streets) // B1191: where cars may change lanes (overtake.js)
   // B1361: many tracks converge by the station. Let the frame end between lines.
   for(const line of t.rails){yield;if(!stub(line))surface.rail(line)} // B1451: the locomotive's stub is on its plinth
@@ -232,11 +245,13 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           let matePlace=0,mateAt=0,mateWide=true,mateOut=1,mateAcross=null,mateBack=0,mateYaw=null
           if(walk){
             if(mate){mate.members++;matePlace=mate.members-1;rec.mate=mate.rec;mate.crew.push(actor.position);rec.crew=mate.crew;if(mate.members>=3)company=null}
-            else if(!officer&&!coder&&!wheels){company={rec,legs,offset,speed,hurry,habit,need,members:1,crew:[actor.position]};rec.crew=company.crew}
+            else if(!officer&&!coder&&!wheels){company={rec,legs,offset,speed,hurry,habit,need,seed,members:1,crew:[actor.position]};rec.crew=company.crew}
             else company=null
           }
           // B1010: the way round the houses, planned again when the houses around have changed.
-          const plan=()=>{planned=walls.version;const wall=walls.along(legs);blockedAt=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z);const way=walkerPath(legs,0,blockedAt);path=way&&sampler(way,speed)}
+          // B978: over the street at a crossing out on it now and then, and over the side streets at their zebras.
+          const crossSeed=mate?mate.seed:seed
+          const plan=()=>{planned=walls.version;const wall=walls.along(legs);blockedAt=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z);const way=walkerPath(legs,0,blockedAt,leg=>switchAt(leg,t.crossWalks,crossSeed));path=way&&sampler(viaCrossings(way,t.crossWalks,surface.under,wall),speed)}
           if(walk)actor.visible=false
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return

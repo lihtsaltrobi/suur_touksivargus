@@ -213,7 +213,9 @@ const open=(points,hit)=>points.every((p,i)=>!i||freeFor(points[i-1],p,hit)>=Mat
 // stands (B1010): the walker changes side or goes round by the junction, and turns back where nothing
 // is free. null when there is no room to walk at all.
 // extra moves the path further from the road, for animals near the walls.
-export function walkerPath(legs,extra=0,hit=()=>false){
+// B978: cross(leg) may tell how far along a leg the walker goes over to the other pavement (a crossing out on the
+// street, crossings-rules.js switchAt); it keeps to that side then.
+export function walkerPath(legs,extra=0,hit=()=>false,cross=null){
   const out=[];let last=-1,length=0
   for(const leg of legs){
     const at=out.at(-1),lanes=lanesFor(leg,extra,last)
@@ -224,6 +226,11 @@ export function walkerPath(legs,extra=0,hit=()=>false){
       return via?[{s,a,b,via}]:[]
     })
     const whole=ways.find(o=>open([o.a,o.b],hit))
+    const d=whole&&cross?.(leg)
+    if(d>0&&d<leg.len){
+      const over=[beside(leg,d,whole.s),beside(leg,d,-whole.s),beside(leg,leg.len,-whole.s)]
+      if(open(over,hit)){out.push(...whole.via,whole.a,...over);last=-whole.s;length+=leg.len;continue}
+    }
     if(whole){out.push(...whole.via,whole.a,whole.b);last=whole.s;length+=leg.len;continue}
     // As far as the wall, and from there back again. A trip may also start beyond a wall.
     let best=null

@@ -8,6 +8,7 @@ import {lanesOf} from './traffic.js'
 import {pointAt,edges as edgesAt} from './road-joins.js'
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebras,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
+import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
 import {bridgeLift,liftAt,wet} from './water-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
@@ -286,11 +287,14 @@ export function pavement(t){
   const under=(x,z,self,margin)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]]))(x,z,self,margin)
   // B1539: the zebra crossings of the junctions round the tile (markings-rules.js), by way, each with its middle and
   // heading, so the lane lines leave them and their stop lines clear.
+  // B978: and the crossings OpenStreetMap maps (tile.crossings), which replace the derived ones where they meet
+  // (crossings-rules.js merge); unmarked ones and lights over plain asphalt carry no stripes.
   let crossed
   const zebrasOf=way=>{
     if(!crossed){
       crossed=new Map()
-      for(const z of zebras(near(),under)){
+      const list=near()
+      for(const z of crossingsOf(zebras(list,under),mapped(t.crossings||[],[...t.ways||[],...t.reach||[]],under),list)){
         const {p,dir}=pointAt(z.way.line,(z.near+z.far)/2)
         if(!crossed.has(z.way))crossed.set(z.way,[])
         crossed.get(z.way).push({...z,p,dir})
@@ -299,7 +303,7 @@ export function pavement(t){
     return crossed.get(way)||[]
   }
   // Whether x,z on a way lies within reach (metres along it) of its crossings' paint.
-  const onZebra=(way,x,z,reach=0)=>zebrasOf(way).some(({p,dir})=>Math.abs((x-p[0])*dir[0]+(z-p[1])*dir[1])<zebra.long/2+zebra.gap+zebra.stop+.4+reach)
+  const onZebra=(way,x,z,reach=0)=>zebrasOf(way).some(({p,dir,near,far,paint})=>paint&&Math.abs((x-p[0])*dir[0]+(z-p[1])*dir[1])<Math.abs(far-near)/2+zebra.gap+zebra.stop+.4+reach)
   // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
   // B1500: a bridge humped over water (overWater) is laid in pieces of a metre, so its strips follow the hump.
   const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0})
@@ -500,7 +504,7 @@ export function pavement(t){
       if(way.width<6)return
       const ground=on(way),list=zebrasOf(way),ends=[way.line.at(-1),way.line[0]]
       const plan=[0,1].map(back=>{
-        const z=list.find(z=>z.stop!=null&&z.sign===(back?1:-1)&&Math.hypot(z.j.x-ends[back][0],z.j.z-ends[back][1])<z.j.r+2)
+        const z=list.find(z=>z.stop!=null&&z.j&&z.sign===(back?1:-1)&&Math.hypot(z.j.x-ends[back][0],z.j.z-ends[back][1])<z.j.r+2)
         const j=z?.j??near().find(j=>Math.hypot(j.x-ends[back][0],j.z-ends[back][1])<1&&j.ways.has(way))
         return {stop:z?.stop,turns:way.turns?null:defaultTurns(way,back,j)}
       })
@@ -515,12 +519,15 @@ export function pavement(t){
       zebrasOf(null)
       for(const list of crossed.values())for(const z of list){
         const ground=on(z.way)
-        for(const poly of stripes(z))area(poly,layer.symbol,paint,ground,marking)
-        const stop=stopLine(z)
-        if(stop)area(stop,layer.symbol,paint,ground,marking)
+        if(z.paint)for(const poly of stripes(z))area(poly,layer.symbol,paint,ground,marking)
+        for(const {sign,at} of z.stops){const stop=stopLine({...z,sign,stop:at});if(stop)area(stop,layer.symbol,paint,ground,marking)}
         drop(z,ground)
       }
     },
+    // B978: every crossing round the tile (crossings-rules.js merge), with its middle and heading, for the lights,
+    // the signs, the walkers and the traffic that gives way (road-art.js); and the carriageways' asphalt.
+    zebras(){zebrasOf(null);return [...crossed.values()].flat()},
+    under,
     // A fork's entry (road-joins.js): the asphalt from the stem's end out to both branches, kerb lines and
     // pavement along its outer sides, and the line between the branches, solid between opposite traffic.
     fork({patch,kerbs,centre,solid,a,b}){

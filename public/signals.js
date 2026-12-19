@@ -8,11 +8,13 @@ import {GO,phaseOf} from './jams-rules.js'
 import {shows,showWalk} from './jams-art.js'
 import {plan,timing,walkOf,headPhase,kerb,KERB_MOST,runs,seedOf,turnOf,leftGo,arrival,oncoming,rightYield,
   RIGHT_MOST,giveWay,runsRed,sirenClaims,sirenBoxes,flashOn,onRoad,RUN_WINDOW} from './signals-rules.js'
+import {holds,atKerb,LOOK} from './crossings-rules.js'
 
 // Counts for the tests and the check: junctions with lights, of them flashing, walkers waiting at a kerb and on a
 // crossing, red light runners let through, cars waiting to turn left and right, cars with a siren.
-export const signal={lights:0,flash:0,kerb:0,crossing:0,runners:0,left:0,right:0,sirens:0}
-const turning=new Map(),held=new Map(),ran=new Set()
+// B978: zebras where the traffic gives way (unsignalled, or lights flashing at night), and of them those holding it now.
+export const signal={lights:0,flash:0,kerb:0,crossing:0,runners:0,left:0,right:0,sirens:0,zebras:0,yielding:0}
+const turning=new Map(),held=new Map(),ran=new Set(),look=[]
 let before=null
 // The plan of a junction's cycle now: worked out afresh every time from the shared time and the junction alone (no
 // cache that a page could have filled before a clock change), so every page gets the same.
@@ -93,7 +95,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
         if(rec.on===false||rec.talking||!rec.route){rec.kerb=false;continue}
         if(onRoad(s,q.x,q.z)){onIt.push(q);crossing++;rec.kerb=false;rec.kerbSince=null;continue}
         const next=rec.route(time+.8)
-        const wait=kerb(s,q.x,q.z,next.x,next.z,u,pl)
+        const wait=kerb(s,q.x,q.z,next.x,next.z,u,pl)&&(!s.mid||atKerb(s,q.x,q.z)) // B978: at lights out on a street, only on its kerb
         if(wait){
           rec.kerbSince??=time
           rec.kerb=time-rec.kerbSince<KERB_MOST
@@ -119,11 +121,33 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
       }
     }
   }
+  // B978: the traffic gives way at the zebras (crossings-rules.js holds): while a walker is on one, or will be within
+  // LOOK s, by where its route has it on the shared clock, the stop points before it on both sides stand. Lights out
+  // on a street rule their crossing, but at night, when they flash, it is a zebra.
+  let zebras=0,yielding=0
+  for(const t of tiles.values()){
+    if(!t.yields?.length)continue
+    const tileWalkers=walkers.get(key(t.x,t.z))||[]
+    for(const y of t.yields){
+      if(y.lit&&y.lit.plan?.mode!=='flash'){y.holding=false;continue}
+      zebras++
+      const {w}=y
+      look.length=0
+      for(const rec of tileWalkers){
+        const q=rec.actor.position
+        if(Math.abs(q.x-w.x)>20||Math.abs(q.z-w.z)>20||rec.on===false||!rec.route)continue
+        const a=rec.route(time),b=rec.route(time+LOOK)
+        look.push({x:a.x,z:a.z,nx:b.x,nz:b.z})
+      }
+      y.holding=holds(w,look)
+      if(y.holding){yielding++;for(const q of y.points)obstacles.push(q)}
+    }
+  }
   // Walkers that left a junction's reach stop waiting.
   for(const t of tiles.values())for(const rec of t.walkers)if(rec.kerb&&rec.kerbAt){
     const q=rec.actor.position,s=rec.kerbAt
     if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15){rec.kerb=false;rec.kerbSince=null;rec.kerbAt=null}
   }
   if(ran.size>500)ran.clear()
-  Object.assign(signal,{lights,flash,kerb:waiting,crossing,runners:ran.size,left,right,sirens})
+  Object.assign(signal,{lights,flash,kerb:waiting,crossing,runners:ran.size,left,right,sirens,zebras,yielding})
 }
