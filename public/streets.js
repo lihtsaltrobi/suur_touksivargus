@@ -7,12 +7,15 @@ import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bic
 import {lanesOf} from './traffic.js'
 import {pointAt,edges as edgesAt} from './road-joins.js'
 import {rank,lift as layer} from './road-layers.js'
-import {crossings as zebras,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
+import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
 import {bridgeLift,liftAt,wet} from './water-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
 import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
+import {field as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
+import {prewar,tallinnWood} from './housing-rules.js'
+import {slab} from './props-rules.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -116,7 +119,7 @@ export function deck(tile,x,z,way){
 // beside it stays on its own road (B958).
 export const climb=1.2,kerb=.5
 export function footing(tile,x,z,y,heading){
-  const ground=road(tile,x,z)??terrain(tile,x,z)
+  const ground=(road(tile,x,z)??terrain(tile,x,z))+kerbs(tile).raise(x,z) // B1618: up on the kerb and pavement
   if((y==null||y===-Infinity)&&Number.isFinite(heading))return start(tile,x,z,heading,ground)
   if(y==null)return deck(tile,x,z)??ground
   let best=ground
@@ -125,6 +128,31 @@ export function footing(tile,x,z,y,heading){
   if(tile.grades?.length)for(const h of walks(tile.grades,x,z))take(h) // B1467
   for(const w of bridges(tile.ways))take(own(w,tile,x,z),w.width<4?kerb:climb)
   return best
+}
+// B1618: whether x,z lies in a ring of points, and its distance from a line.
+const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
+const lineGap=(line,x,z)=>{let best=Infinity;for(let i=1;i<line.length;i++){const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,Math.hypot(x-a-dx*f,z-b-dz*f))}return best}
+// B1618: what the streets of a tile share: their junctions, their asphalt (asphalt()), every crossing round the tile
+// with its middle and heading (markings-rules.js, crossings-rules.js merge) and the kerb's lift (kerb-rules.js field),
+// made once for a tile's ways and asked by the road surface and by footing().
+const tileStreets=new WeakMap(),none=[]
+export function kerbs(t){
+  const ways=t.ways||none,known=tileStreets.get(ways)
+  if(known&&known.reach===t.reach&&known.mapped===t.crossings&&known.grades===t.grades&&known.areas===t.areas)return known
+  const all=[...ways,...t.reach||[]],under=asphalt(all)
+  const list=junctions(ways,(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
+  const zebras=crossingsOf(zebraPlan(list,under),mapped(t.crossings||[],all,under),list).map(z=>({...z,...pointAt(z.way.line,(z.near+z.far)/2)}))
+  const widths=new WeakMap()
+  const width=w=>{
+    if(!widths.has(w)){const m=w.line?.[w.line.length>>1];widths.set(w,walkWidth(w,m&&t.areas?.length?labelsAt(t.areas,m[0],m[1]):[]))}
+    return widths.get(w)
+  }
+  const deckWays=t.grid&&t.grades?.length?t.grades:null
+  const raise=kerbField({ways:all,edges:edgesAt,width,level:w=>!!deckWays&&!!carrier(deckWays,w),
+    crossings:zebras.filter(z=>z.way.width>=6&&look(z.way).paved).map(z=>({x:z.p[0],z:z.p[1],dx:z.dir[0],dz:z.dir[1],half:Math.abs(z.far-z.near)/2+DROP.margin,reach:z.way.width/2+width(z.way)+.5}))})
+  const made={reach:t.reach,mapped:t.crossings,grades:t.grades,areas:t.areas,under,junctions:list,zebras,raise,width}
+  tileStreets.set(ways,made)
+  return made
 }
 // B958: the closest piece of a line to x,z: its distance and how straight along it heading (hx,hz) runs (|cosine|).
 const across=(line,x,z,hx,hz)=>{
@@ -303,10 +331,11 @@ export function pavement(t){
   const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[],runs=[],ranks=[]
   const layers=new Map()
   // B1241: a carriageway's corners carry its street's code (asphalt-rules.js) where other pieces have their pattern.
-  function emit(tri,h,paint,ground,cover,touch,kind,code=0){
+  // B1618: a lifted piece (a pavement, its kerb, a dropped kerb) stands on the kerb's lift (kerb-rules.js) as well.
+  function emit(tri,h,paint,ground,cover,touch,kind,code=0,lifted=false){
     const base=points.length/3,order=rank(h,cover===marking?'paint':cover===bare?'bare':'surface') // B1610
     for(const [u,v] of tri){
-      points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h,v);paint.toArray(colors,colors.length)
+      points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h+(lifted?raiseAt(u,v):0),v);paint.toArray(colors,colors.length)
       // B1446: a cover may also say how far along its strip each corner lies, for stones and drains along it.
       slush.push(typeof cover==='function'?cover(u,v):cover);ranks.push(order);runs.push(cover?.along?cover.along(u,v):0);kinds.push(code||kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
     }
@@ -331,11 +360,11 @@ export function pavement(t){
         for(const piece of parts)next.push(...subtract(piece,q))
         parts=next
       }
-      for(const tri of parts)emit(tri,p.h,p.paint,p.ground,p.cover,p.touch,p.kind,p.code)
+      for(const tri of parts)emit(tri,p.h,p.paint,p.ground,p.cover,p.touch,p.kind,p.code,p.lifted)
     }
   }
   // B1411: the pattern of what is laid now (road-surface.js), 0 for asphalt, pavements and markings.
-  let crossings,paving=0,tarmac
+  let paving=0
   // B1241, B1278: the code of the asphalt carriageway laid now (asphalt-rules.js): its wear and which kerbs it has.
   // B981: and which of its edges meet a fork partner's asphalt (no kerb, bank or dark edge there).
   let street=0
@@ -350,9 +379,11 @@ export function pavement(t){
   // The tile's forks: each carriageway with the others whose strip runs into its own at a sharp angle.
   let pairs
   const partnersOf=way=>way?(pairs??=forkPairs([...t.ways||[],...t.reach||[]],undefined,[t.x-200,t.z-200,t.x+200,t.z+200])).get(way):undefined
-  const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
-  const under=(x,z,self,margin)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]]))(x,z,self,margin)
-  const capsNear=(x0,z0,x1,z1,self)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]])).near(x0,z0,x1,z1,self)
+  // B1618: the junctions, asphalt and crossings round the tile and the kerb's lift, shared with footing() (kerbs()).
+  const shared=kerbs(t),raiseAt=shared.raise
+  const near=()=>shared.junctions
+  const under=(x,z,self,margin)=>shared.under(x,z,self,margin)
+  const capsNear=(x0,z0,x1,z1,self)=>shared.under.near(x0,z0,x1,z1,self)
   // B1539: the zebra crossings of the junctions round the tile (markings-rules.js), by way, each with its middle and
   // heading, so the lane lines leave them and their stop lines clear.
   // B978: and the crossings OpenStreetMap maps (tile.crossings), which replace the derived ones where they meet
@@ -361,11 +392,9 @@ export function pavement(t){
   const zebrasOf=way=>{
     if(!crossed){
       crossed=new Map()
-      const list=near()
-      for(const z of crossingsOf(zebras(list,under),mapped(t.crossings||[],[...t.ways||[],...t.reach||[]],under),list)){
-        const {p,dir}=pointAt(z.way.line,(z.near+z.far)/2)
+      for(const z of shared.zebras){
         if(!crossed.has(z.way))crossed.set(z.way,[])
-        crossed.get(z.way).push({...z,p,dir})
+        crossed.get(z.way).push(z)
       }
     }
     return crossed.get(way)||[]
@@ -375,18 +404,111 @@ export function pavement(t){
   // A way's own deck, else the measured road or the ground (B1419): never the deck of a bridge above it.
   // B1500: a bridge humped over water (overWater) is laid in pieces of a metre, so its strips follow the hump.
   const on=way=>Object.assign((u,v)=>deck(t,u,v,way)??road(t,u,v)??terrain(t,u,v),{fine:!!way?.bridge&&overWater(t,way).lift>0})
-  function strip(point,d,length,offset,width,h,color,ground=false,cover=bare,touch=away){
+  // B1618: a pavement strip's inner edge, metres from its carriageway (its slush counts from there).
+  let walkFrom=0
+  // Whether a way's pavements and kerbs stand on the kerb's lift: not a bridge's, nor a measured deck's (B958).
+  const onGrades=t.grid&&t.grades?.length?t.grades:null,raised=way=>!!way&&!way.bridge&&!(onGrades&&carrier(onGrades,way))
+  // B1618: the granite face of a raised kerb from a to b (points on the carriageway's edge), from under the asphalt's
+  // edge up to the kerb's top; run: metres along the kerb at each end, for its stones. Triangles of the same mesh.
+  const face=new T.Color(granite)
+  function wall(a,b,runA,runB,ground){
+    const ra=raiseAt(...a),rb=raiseAt(...b)
+    if(ra<.004&&rb<.004)return
+    const ga=ground(...a),gb=ground(...b),base=points.length/3,order=rank(.067,'surface')
+    for(const [[u,v],y,run] of [[a,ga+.055,runA],[b,gb+.055,runB],[b,gb+.067+rb,runB],[a,ga+.067+ra,runA]]){
+      points.push(u,y,v);face.toArray(colors,colors.length);slush.push(4.12);ranks.push(order);runs.push(run);kinds.push(0);meet.push(0,0,0,0);reach.push(0,0)
+    }
+    faces.push(base,base+1,base+2,base,base+2,base+3)
+  }
+  // B1618: where along a piece (from a to b metres, at offset o) the kerb's lift changes: runs of one lift, and half
+  // metre steps where it eases, so the pieces' corners follow it.
+  function steps(point,a,b,o){
+    const n=Math.max(1,Math.ceil((b-a)/.5)),at=i=>a+(b-a)*i/n,r=[],out=[]
+    for(let i=0;i<=n;i++)r.push(raiseAt(...point(at(i),o)))
+    let start=0
+    for(let i=1;i<=n;i++){
+      if(Math.abs(r[i]-r[i-1])<.001&&Math.abs(r[i]-r[start])<.001)continue
+      if(i-1>start)out.push([at(start),at(i-1)])
+      out.push([at(i-1),at(i)]);start=i
+    }
+    if(start<n)out.push([at(start),at(n)])
+    return out
+  }
+  // B1618: the houses of the tile by 20 m cell, for the walls a pavement meets (kerb-rules.js wallAhead).
+  let homes=null
+  const housesNear=(x0,z0,x1,z1)=>{
+    if(!homes){
+      homes=new Map()
+      for(const b of t.solids||[])if(b.line?.length>2&&b.minX!=null)for(let i=Math.floor(b.minX/20);i<=Math.floor(b.maxX/20);i++)for(let j=Math.floor(b.minZ/20);j<=Math.floor(b.maxZ/20);j++){const k=i*65536+j;if(!homes.has(k))homes.set(k,[]);homes.get(k).push(b)}
+    }
+    const out=new Set()
+    for(let i=Math.floor(x0/20);i<=Math.floor(x1/20);i++)for(let j=Math.floor(z0/20);j<=Math.floor(z1/20);j++)for(const b of homes.get(i*65536+j)||[])out.add(b)
+    return out
+  }
+  const ownTile=([x,z])=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+  const lotAt=(x,z)=>(t.lots||[]).some(l=>l.ring&&inRing(l.ring,x,z))
+  const trackNear=(x,z,r)=>[...t.rails||[],...t.trams||[]].some(l=>lineGap(l,x,z)<r)
+  const wayNear=(x,z,r)=>[...t.ways||[]].some(w=>w.line&&lineGap(w.line,x,z)<w.width/2+r)
+  // B1618: a street's pavement on one side of a piece (from-to metres along it): as wide as its class (kerb-rules.js
+  // walkWidth) but never into a house, with its kerb and the kerb's face; and what lies between it and a house's wall
+  // close by (frontage): paving to the wall, or a front garden behind a low edge and a hedge or fence.
+  function walk(point,d,len,width,side,way,ground){
+    const W=way?shared.width(way):2,lifted=raised(way),half=width/2,from=d-len/2-.02,to=d+len/2+.02,reachOut=W+12
+    const probes=[0,1/3,2/3,1].map(f=>{const s=from+(to-from)*f,[x,z]=point(s,side*half),[u,v]=point(s,side*(half+1));return {s,hit:wallAhead(housesNear,x,z,u-x,v-z,reachOut)}})
+    const room=Math.min(...probes.map(p=>p.hit?p.hit.d:Infinity)),Wp=Math.max(KERB.stone,Math.min(W,room-.03))
+    for(const [s0,s1] of lifted?steps(point,from,to,side*(half+.25)):[[from,to]]){
+      const m=(s0+s1)/2,l=s1-s0
+      strip(point,m,l,side*(half+Wp/2),Wp,.061,pave,ground,sidewalk,away,lifted)
+      strip(point,m,l,side*(half+.25),.5,.067,granite,ground,kerbstone,away,lifted)
+      if(lifted)wall(point(s0,side*half),point(s1,side*half),s0,s1,ground)
+    }
+    if(!ownTile(point(d)))return
+    const m=point(d,0),labels=t.areas?.length?labelsAt(t.areas,m[0],m[1]):[],town=prewar.has(labels[3])||tallinnWood.has(labels[3])
+    for(let i=0;i<3;i++){
+      const p=probes[i],q=probes[i+1]
+      if(!p.hit||!q.hit)continue
+      const near=p.hit.d<=q.hit.d?p.hit:q.hit,outer=near.d-.03,gap=outer-Wp,rule=frontage(near.house.kind||'',gap,{town})
+      if(!rule.fill)continue
+      const mid=point((p.s+q.s)/2,side*(half+Wp+gap/2))
+      if(lotAt(...mid)||trackNear(...mid,gap/2+2))continue
+      if(rule.fill==='paving'){walkFrom=Wp;strip(point,(p.s+q.s)/2,q.s-p.s,side*(half+Wp+gap/2),gap,.061,pave,ground,sidewalk,away,lifted);walkFrom=0;continue}
+      garden(point,p.s,q.s,side,half+Wp,rule.edge,near.house)
+    }
+  }
+  // B1618: a front garden's edge along a pavement from s0 to s1 at offset o: a low concrete edging and a hedge or a low
+  // fence of posts and rails, as blocks of the surface (no draw call), with gaps where a path or drive comes through.
+  function garden(point,s0,s1,side,o,edge,house){
+    const [ax,az]=point(0,0),[bx,bz]=point(1,0),a=Math.atan2(bx-ax,bz-az)
+    const seed=Math.abs(Math.round((house.minX||0)*7+(house.minZ||0)*3))
+    const wood=[0xe9e4d6,0x6b4a32,0x5b7a5a,0xd9cfb8][seed%4]
+    const n=Math.max(1,Math.round((s1-s0)/1.8)),step=(s1-s0)/n
+    for(let i=0;i<n;i++){
+      const c=s0+step*(i+.5),[x,z]=point(c,side*(o+.06)),[hx,hz]=point(c,side*(o+.45))
+      if(wayNear(x,z,.9)||wayNear(hx,hz,.9))continue
+      const y=terrain(t,x,z)
+      block(x,z,y-.02,.08,.12,step+.01,a,0xa8a7a2)
+      if(edge==='hedge'){block(hx,hz,y-.02,.6,.78,step+.02,a,0x3b7031,.88);t.props?.push(slab(hx,hz,.6,step,y+.8,a))}
+      else{
+        const [px,pz]=point(c-step/2+.05,side*(o+.25))
+        block(px,pz,y-.02,.07,.95,.07,a,wood)
+        const [rx,rz]=point(c,side*(o+.25))
+        for(const h of [.35,.8])block(rx,rz,y+h,.035,.07,step,a,wood)
+        t.props?.push(slab(rx,rz,.1,step,y+.95,a))
+      }
+    }
+  }
+  function strip(point,d,length,offset,width,h,color,ground=false,cover=bare,touch=away,lifted=false){
     // A carriageway knows how far across it each corner lies.
     // B1446: a kerb knows how far from the road each corner lies: 4.05 at the road, 4.55 at the pavement.
     if(cover===lane||cover===kerbstone||cover===sidewalk){
       const [x,z]=point(d,offset),[u,v]=point(d,offset+1),[f,g]=point(d+1,offset),s=Math.sign(offset),c=cover
-      cover=c===lane?(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2):c===kerbstone?(X,Z)=>4.3+s*((X-x)*(u-x)+(Z-z)*(v-z)):(X,Z)=>walkAt(1+s*((X-x)*(u-x)+(Z-z)*(v-z)))
+      cover=c===lane?(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2):c===kerbstone?(X,Z)=>4.3+s*((X-x)*(u-x)+(Z-z)*(v-z)):(X,Z)=>walkAt(walkFrom+width/2+s*((X-x)*(u-x)+(Z-z)*(v-z)))
       cover.along=(X,Z)=>d+(X-x)*(f-x)+(Z-z)*(g-z)
     }
-    area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover,touch)
+    area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover,touch,lifted)
   }
   // Any convex polygon, cut along the terrain grid like the strips.
-  function area(poly,h,color,ground=false,cover=bare,touch=away){
+  function area(poly,h,color,ground=false,cover=bare,touch=away,lifted=false){
     const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
     const [x0,x1,z0,z1]=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]
     // Near a measured crossing the ground mesh is finer (city.js), and so is everything on it.
@@ -403,7 +525,7 @@ export function pavement(t){
         for(const side of [-1,1]){
           const tri=clip(cell,p=>side*(p[0]+p[1]-x-z-step))
           if(tri.length<3)continue
-          if(cover===bare||cover===marking){emit(tri,h,paint,ground,cover,touch,paving);continue}
+          if(cover===bare||cover===marking){emit(tri,h,paint,ground,cover,touch,paving,0,lifted);continue}
           const sign=winding(tri)
           if(!sign)continue
           // Only compare surfaces within the same triangle of terrain.
@@ -411,7 +533,7 @@ export function pavement(t){
           const key=step===humped?1e7+(col*289+row)*2+(side>0?1:0):(col*96+row)*4+(step===fine?2:0)+(side>0?1:0)
           let group=layers.get(key)
           if(!group)layers.set(key,group=[])
-          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,road:roadway,prio,sign,left:x0,right:x1,top:z0,bottom:z1})
+          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,road:roadway,prio,sign,left:x0,right:x1,top:z0,bottom:z1,lifted})
         }
       }
     }
@@ -449,8 +571,23 @@ export function pavement(t){
       const at=(d,o)=>[p[0]+dir[0]*d+nx*s*o,p[1]+dir[1]*d+nz*s*o],o1=w/2,o2=w/2+DROP.flush+DROP.tactile
       const cover=(X,Z)=>DROP.code+DROP.scale*Math.max(0,s*((X-p[0])*nx+(Z-p[1])*nz)-w/2)
       cover.along=(X,Z)=>(X-p[0])*dir[0]+(Z-p[1])*dir[1]+half
-      area([at(-half,o1),at(half,o1),at(half,o2),at(-half,o2)],DROP.h,DROP.color,ground,cover)
+      area([at(-half,o1),at(half,o1),at(half,o2),at(-half,o2)],DROP.h,DROP.color,ground,cover,away,raised(way)) // B1618: flush, by the kerb's lift
     }
+  }
+  function block(x,z,y,w,h,d,a,color,taper=1){
+    const paint=new T.Color(color),c=Math.cos(a),s=Math.sin(a)
+    const p=(i,j,k)=>{const f=j?taper:1;return [x+(c*i*w+s*k*d)*f/2,y+j*h,z+(c*k*d-s*i*w)*f/2]}
+    // Each face turned out (counter-clockwise seen from outside), so the flat shading lights it from its side.
+    const face=(q,out)=>{
+      const [u,v]=[1,2].map(n=>q[n].map((e,i)=>e-q[0][i])),cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
+      if(cross[0]*out[0]+cross[1]*out[1]+cross[2]*out[2]<0)q.reverse()
+      const base=points.length/3
+      for(const e of q){points.push(...e);paint.toArray(colors,colors.length);slush.push(bare);ranks.push(0);runs.push(0);kinds.push(0);meet.push(0,0,0,0);reach.push(0,0)}
+      faces.push(base,base+1,base+2,base,base+2,base+3)
+    }
+    face([p(-1,1,-1),p(1,1,-1),p(1,1,1),p(-1,1,1)],[0,1,0])
+    for(const i of [-1,1])face([p(i,0,-1),p(i,0,1),p(i,1,1),p(i,1,-1)],[i*c,0,-i*s])
+    for(const k of [-1,1])face([p(-1,0,k),p(1,0,k),p(1,1,k),p(-1,1,k)],[k*s,0,k*c])
   }
   return {
     rail(line){
@@ -552,7 +689,7 @@ export function pavement(t){
       if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3)&&clear(m)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
-        if(edges&bit<<2){strip(point,d,len+.04,side*(width/2+1),2,.061,pave,ground,sidewalk);strip(point,d,len+.04,side*(width/2+.25),.5,.067,granite,ground,kerbstone)}
+        if(edges&bit<<2)walk(point,d,len,width,side,way,ground) // B1618: raised kerb, width by class, to the houses
         if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
       }
     },
@@ -625,7 +762,7 @@ export function pavement(t){
       const ground=on(a?.way?.bridge?a.way:b?.way??null)
       const touch=patches(around(near(),null,...centre[0],8)),stem=a?.way??b?.way
       paving=pattern(stem);street=codeOf(stem);area(patch,lift(stem),look(stem).color,ground,0,touch);paving=street=0
-      const mid=[patch.reduce((s,p)=>s+p[0],0)/4,patch.reduce((s,p)=>s+p[1],0)/4]
+      const mid=[patch.reduce((s,p)=>s+p[0],0)/4,patch.reduce((s,p)=>s+p[1],0)/4],W=stem?shared.width(stem):2,up=raised(stem)
       const along=(line,fn)=>{for(let i=1;i<line.length;i++){
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
         if(len<.1)continue
@@ -636,8 +773,12 @@ export function pavement(t){
         // Outwards: the side away from the middle of the patch.
         const out=(dz*(mid[0]-x)-dx*(mid[1]-z))>0?-1:1
         kerb(point,0,len,out*-EDGE_LINE,null,ground,touch) // B1418: not where a third branch's asphalt covers it
-        strip(point,len/2,len+.04,out*1,2,.061,pave,ground,sidewalk)
-        strip(point,len/2,len+.04,out*.25,.5,.067,granite,ground,kerbstone)
+        // B1618: as wide as the stem's pavement, on the kerb's lift, with the kerb's face.
+        for(const [s0,s1] of up?steps(point,-.02,len+.02,out*.25):[[-.02,len+.02]]){
+          strip(point,(s0+s1)/2,s1-s0,out*W/2,W,.061,pave,ground,sidewalk,away,up)
+          strip(point,(s0+s1)/2,s1-s0,out*.25,.5,.067,granite,ground,kerbstone,away,up)
+          if(up)wall(point(s0),point(s1),s0,s1,ground)
+        }
       })
       along(centre,(point,len)=>{
         if(solid)strip(point,len/2,len+.02,0,.13,layer.line,paint,ground,marking,touch)
@@ -647,21 +788,7 @@ export function pavement(t){
     // B1538: a block standing on the ground, such as a kerbstone or a piece of hedge of a car park: x,z its middle, y
     // its foot, w across, h up and d along, turned by a as a three.js object is; its top `taper` times its foot. Laid
     // with the surface, so it costs no draw of its own, and untouched by winter.
-    block(x,z,y,w,h,d,a,color,taper=1){
-      const paint=new T.Color(color),c=Math.cos(a),s=Math.sin(a)
-      const p=(i,j,k)=>{const f=j?taper:1;return [x+(c*i*w+s*k*d)*f/2,y+j*h,z+(c*k*d-s*i*w)*f/2]}
-      // Each face turned out (counter-clockwise seen from outside), so the flat shading lights it from its side.
-      const face=(q,out)=>{
-        const [u,v]=[1,2].map(n=>q[n].map((e,i)=>e-q[0][i])),cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
-        if(cross[0]*out[0]+cross[1]*out[1]+cross[2]*out[2]<0)q.reverse()
-        const base=points.length/3
-        for(const e of q){points.push(...e);paint.toArray(colors,colors.length);slush.push(bare);ranks.push(0);runs.push(0);kinds.push(0);meet.push(0,0,0,0);reach.push(0,0)}
-        faces.push(base,base+1,base+2,base,base+2,base+3)
-      }
-      face([p(-1,1,-1),p(1,1,-1),p(1,1,1),p(-1,1,1)],[0,1,0])
-      for(const i of [-1,1])face([p(i,0,-1),p(i,0,1),p(i,1,1),p(i,1,-1)],[i*c,0,-i*s])
-      for(const k of [-1,1])face([p(-1,0,k),p(1,0,k),p(1,1,k),p(-1,1,k)],[k*s,0,k*c])
-    },
+    block,
     // Fill the wedge a bend leaves open on its outer side between the
     // rectangles of two straight pieces, for the carriageway and pavement.
     bend(at,from,to,width,way=null){
@@ -680,12 +807,15 @@ export function pavement(t){
       for(const p of fan)area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0;roadway=null;prio=0
       if(width>=6&&made.paved){
-        for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,pave,ground,(u,v)=>walkAt(Math.hypot(u-at[0],v-at[1])-width/2))
+        // B1618: as wide as the way's pavement, on the kerb's lift, with the kerb's face round the outer corner.
+        const W=way?shared.width(way):2,up=raised(way)
+        for(const p of mitre(at,from,to,width/2,width/2+W))area(p,.061,pave,ground,(u,v)=>walkAt(Math.hypot(u-at[0],v-at[1])-width/2),away,up)
         const kerbside=(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-width/2)),wedge=mitre(at,from,to,width/2,width/2+.5)
         // Along the kerb: the angle from the wedge's first edge, as metres at the middle of the kerb.
         const [rx,rz]=wedge[0]?.[0]||[0,0],ref=Math.atan2(rz-at[1],rx-at[0])
         kerbside.along=(u,v)=>{const d=Math.atan2(v-at[1],u-at[0])-ref;return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))*(width/2+.25)}
-        for(const p of wedge)area(p,.067,granite,ground,kerbside)
+        for(const p of wedge)area(p,.067,granite,ground,kerbside,away,up)
+        if(up)for(const p of wedge)wall(p[0],p[3],kerbside.along(...p[0]),kerbside.along(...p[3]),ground)
       }
     },
     finish(){for(const _ of this.build()){}},

@@ -142,6 +142,7 @@ function footprint(tile,b,streets,step){
   const address=tile.addresses.find(([u,v])=>inside(building,u,v,0)),own=address??churchOf(tile,line)
   // B1444: its housing type (housing.js): a Soviet block, a Tallinna maja, a wooden house, a functionalist or a new one.
   const house=old?null:tile.house(b,own,step?.look)
+  building.kind=house?.type||'' // B1618: what fills the strip between its wall and the pavement (kerb-rules.js)
   building.roofAt=old?old.roofAt??=tile.old.draw(old):tile.faces.add(line,y,h,own,holes,step?.whole&&cover,step?.look,house)
   // B1480: the wall's look, so posters.js finds the piers between the ground-floor windows (a typed house's own wall).
   if(!old)building.face=house?{y,style:house.wall,shop:false,church:false}:{y,...architecture(step?.look?.line||line,step?.look?.h||h,step?.look?step.look.address:own)}
