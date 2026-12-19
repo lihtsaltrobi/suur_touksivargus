@@ -2,6 +2,7 @@ import {done,claim as plot,stages} from '../../public/build-rules.js'
 import {cost} from '../../public/election-rules.js'
 import {tell} from './money.mjs'
 import {news} from '../../public/news-rules.js'
+import {whoOf} from '../identity.mjs'
 // B989: boards and contests: wealth, the fallen, the math contest, events, the sea boss,
 // the election, self-built houses and photo likes. Each keeps its own pace limit in c.
 export const contests={
@@ -10,13 +11,16 @@ export const contests={
   wealth(m,{s,p,now,c,w}){
     if(m.wealth&&typeof m.wealth==='object'&&p.name&&now>=c.nextWealth){
       c.nextWealth=now+1000
-      const was=w.wealth.top(now,undefined,1)[0]?.name,held=s.money&&w.money.wealth(p.uid,now)
-      w.wealth.report(p.name,held||m.wealth,now)
-      const board=w.wealth.top(now,new Set([...w.peers.values()].map(q=>q.name)))
+      // B1622: one row per identity under its last name (server/state.mjs), so same-named players stay apart.
+      const key=whoOf(p)
+      if(!key)return
+      const was=w.wealth.leader(now),held=s.money&&w.money.wealth(p.uid,now)
+      w.wealth.report(key,p.name,held||m.wealth,now)
+      const board=w.wealth.top(now,new Set([...w.peers.values()].map(whoOf)),10,key)
       w.send(s,{board})
       // B1520: news only when the server's own purse puts this player first.
       const first=board[0]
-      if(held&&first?.name===p.name&&was!==p.name&&!first.cheat&&first.cash+first.bank>=news.rich)w.news?.('rich',{key:p.uid,by:p.name})
+      if(held&&first?.me&&was!==key&&!first.cheat&&first.cash+first.bank>=news.rich)w.news?.('rich',{key:p.uid,by:p.name})
     }
   },
   // B882: a knocked-out city player is written in the book of the fallen; a candle needs the memorial.
@@ -74,7 +78,7 @@ export const contests={
       else if(testClock&&sb.test==='start')w.all({seaboss:sea.start(now)})
       else if(testClock&&sb.test==='timeout')sea.timeout(now)
       else if(testClock&&sb.test==='shoot'&&sea.state)for(const shot of sea.fire([...w.peers.values()],now,true))w.all({seaboss:{shot}})
-      else if(testClock&&Number.isFinite(sb.test?.hit))sea.damage(p.name,Math.min(5000,sb.test.hit),now)
+      else if(testClock&&Number.isFinite(sb.test?.hit))sea.damage(p,Math.min(5000,sb.test.hit),now)
     }
   },
   election(m,{s,p,now,c,w}){

@@ -104,16 +104,19 @@ function got(m){
     s=null;next=m.next
   }
   if(m.shot&&p.room==='city')shots.push({...m.shot,mesh:null,fx:null})
+  if(m.share&&Number.isFinite(m.share.id))pay(m.share.id,m.share.n,results.caught)
 }
 function end(v){
   const text=results[v.result]
-  const mine=v.rewards?.[who(p.name)]
   say(text+' · '+(v.result==='caught'?boss.short+' on tagasi Aegna saarevanglas'+(v.crew?' · '+boss.pool+' € jagati '+v.crew+' püüdja vahel':''):'ta kadus Soome lahe udusse'))
-  if(mine&&!paid.has(v.id)){
-    paid.add(v.id);localStorage.setItem('seabossPaid',JSON.stringify([...paid].slice(-20)))
-    earn(stats,mine,'seaboss');sound.ping()
-    setTimeout(()=>say(text+' Sinu osa: +€'+mine),2500)
-  }
+  // B1622: a server that counts by identity sends this player's own share ({share}); an older one only the shares by name.
+  if(!v.shares)pay(v.id,v.rewards?.[who(p.name)],text)
+}
+function pay(id,mine,text){
+  if(!(mine>0)||paid.has(id))return
+  paid.add(id);try{localStorage.setItem('seabossPaid',JSON.stringify([...paid].slice(-20)))}catch{}
+  earn(stats,mine,'seaboss');sound.ping()
+  setTimeout(()=>say(text+' Sinu osa: +€'+mine),2500)
 }
 
 // ---- Hits: a ray from one of my shots passing his hull, or my bow into his.

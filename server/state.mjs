@@ -135,19 +135,24 @@ export function pickupLedger(){
     snapshot(now){tidy(now);return {taken:Object.fromEntries(taken),drops:[...drops.values()]}}
   }
 }
-// B902: the latest wealth each player name reported. Names online now and those
-// seen within the last hour are ranked; older ones and overflow are dropped.
+// B902: the latest wealth each player reported. Those online now and those seen within the last hour are ranked;
+// older ones and overflow are dropped. B1622: a row is a player identity's (key, e.g. 'id:'+uid, B1368), shown under
+// the name it last reported with, so two players called Mari are two rows. Nothing is stored: there are no
+// name-keyed rows from before to carry over, the board fills again from the reports after a restart.
 export function wealthBoard(keep=3600e3,size=200){
   const rows=new Map()
   const tidy=now=>{
-    for(const [name,r] of rows)if(now-r.seen>keep)rows.delete(name)
-    while(rows.size>size)rows.delete([...rows.values()].reduce((u,v)=>v.seen<u.seen?v:u).name)
+    for(const [key,r] of rows)if(now-r.seen>keep)rows.delete(key)
+    while(rows.size>size)rows.delete([...rows.values()].reduce((u,v)=>v.seen<u.seen?v:u).key)
   }
   return {
-    report(name,o,now){const v=name&&validWealth(o);if(v){rows.set(name,{name,...v,seen:now});tidy(now)};return !!v},
-    top(now,online=new Set(),n=10){
+    report(key,name,o,now){const v=key&&name&&validWealth(o);if(v){rows.set(key,{key,name,...v,seen:now});tidy(now)};return !!v},
+    // The top n; online is a set of keys, mine the asking player's key (its row says me: true).
+    top(now,online=new Set(),n=10,mine){
       tidy(now)
-      return ranking([...rows.values()],n).map(({name,cash,bank,at,cheat})=>({name,cash,bank,at,cheat,online:online.has(name)}))
-    }
+      return ranking([...rows.values()],n).map(({key,name,cash,bank,at,cheat})=>({name,cash,bank,at,cheat,online:online.has(key),...key===mine&&{me:true}}))
+    },
+    // The key of the richest row, or undefined.
+    leader(now){tidy(now);return ranking([...rows.values()],1)[0]?.key}
   }
 }

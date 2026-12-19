@@ -29,8 +29,12 @@ export function at(start,i,now){
 }
 
 export const who=name=>String(name||'').trim().toLowerCase()
+// B1622: whose hits they are: the player's identity (B1368, 'id:'+uid) when the server knows it, so two players
+// called Mari are two fighters with a share each; else the lower-cased name as before. A name alone (tests) is its key.
+export const hitter=q=>typeof q==='string'?who(q):q?.uid?'id:'+q.uid:who(q?.name)
+const label=q=>String(typeof q==='string'?q:q?.name||'').trim()
 export const fresh=(start,now=start)=>({id:start,start,end:start+mob.len,phase:'gang',lads:lads.map(()=>mob.hp),boss:null,
-  hits:{},last:{},result:null,over:0,rewards:{},fires:now+mob.fire.gap})
+  hits:{},names:{},last:{},result:null,over:0,rewards:{},fires:now+mob.fire.gap})
 export const standing=s=>s?s.lads.filter(h=>h>0).length:0
 // The boss's HP for the fighters who came: more of them, a tougher fight.
 export const bossHp=fighters=>Math.min(mob.boss.most,mob.boss.hp+mob.boss.each*Math.max(0,fighters))
@@ -51,22 +55,23 @@ export function hit(s,q,i,kind,now){
   const tag=kind+'#'+q.id
   if(now-(s.last[tag]??-Infinity)<k.gap*.85)return 'Too soon'
   s.last[tag]=now
-  return damage(s,q.name,i,k.dmg,now)
+  return damage(s,q,i,k.dmg,now)
 }
-// HP down by n for this name: a lad who drops leaves the boss to come out when none stands; the boss's last hit wins.
-export function damage(s,name,i,n,now){
+// HP down by n for this player ({uid,name}) or name: a lad who drops leaves the boss to come out when none stands;
+// the boss's last hit wins.
+export function damage(s,q,i,n,now){
   if(!s||s.result||!(n>0))return 0
-  const k=who(name),boss=i===lads.length
-  if(!k)return 0
+  const k=hitter(q),boss=i===lads.length
+  if(!k||!label(q))return 0
   const left=boss?s.boss?.hp??0:s.lads[i]??0,d=Math.min(left,Math.round(n))
   if(!d)return 0
   if(boss)s.boss.hp-=d;else s.lads[i]-=d
-  s.hits[k]=(s.hits[k]||0)+d
+  s.hits[k]=(s.hits[k]||0)+d;(s.names??={})[k]=label(q)
   if(!boss&&!standing(s)){const hp=bossHp(Object.keys(s.hits).length);s.phase='boss';s.boss={hp,max:hp}}
   if(boss&&!s.boss.hp)finish(s,now)
   return d
 }
-// Equal shares of the pool for every name that hit a lad or the boss; money goes out in whole euros.
+// Equal shares of the pool for every fighter that hit a lad or the boss; money goes out in whole euros.
 export function split(pool,hits){
   const names=Object.keys(hits).filter(k=>hits[k]>0)
   return Object.fromEntries(names.map(k=>[k,Math.floor(pool/names.length)]))
@@ -97,5 +102,7 @@ export function targets(s,players,now){
   return out
 }
 // What clients see: no per-player cooldowns.
+// The shares by lower-cased name (identities stay off the wire; the server pays each identity itself, server/mob.mjs).
+export const byName=s=>Object.fromEntries(Object.entries(s.rewards).map(([k,n])=>[who(s.names?.[k]??k),n]))
 export const view=s=>s&&{id:s.id,start:s.start,end:s.end,phase:s.phase,lads:[...s.lads],boss:s.boss&&{...s.boss},result:s.result,
-  over:s.over,rewards:s.rewards,crew:Object.keys(s.hits).length}
+  over:s.over,rewards:byName(s),crew:Object.keys(s.hits).length}

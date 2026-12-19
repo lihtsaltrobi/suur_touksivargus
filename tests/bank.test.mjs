@@ -71,14 +71,22 @@ test('money from a cheat marks the account until it is emptied',()=>{
   assert.equal(wealthOf(a,s,false).cheat,false)
   assert.equal(wealthOf(a,s,true).cheat,true)
 })
-test('the board ranks by cash + account, keeps one row per name and forgets after an hour',()=>{
+test('the board ranks by cash + account, keeps one row per identity and forgets after an hour',()=>{
   const b=wealthBoard(3600e3,3)
-  b.report('A',{cash:10,bank:100},0);b.report('B',{cash:500,bank:0,cheat:true},0);b.report('C',{cash:110,bank:0},0)
-  assert.equal(b.report('D',{cash:-1,bank:0},0),false)
-  b.report('A',{cash:10,bank:200},1)
-  assert.deepEqual(b.top(2,new Set(['A'])).map(r=>[r.name,r.cash+r.bank,r.cheat,r.online]),[['B',500,true,false],['A',210,false,true],['C',110,false,false]])
-  b.report('E',{cash:1,bank:0},3)
+  b.report('id:a','A',{cash:10,bank:100},0);b.report('id:b','B',{cash:500,bank:0,cheat:true},0);b.report('id:c','C',{cash:110,bank:0},0)
+  assert.equal(b.report('id:d','D',{cash:-1,bank:0},0),false)
+  assert.equal(b.report('','D',{cash:1,bank:0},0),false) // no identity, no row
+  b.report('id:a','A',{cash:10,bank:200},1)
+  assert.deepEqual(b.top(2,new Set(['id:a']),10,'id:a').map(r=>[r.name,r.cash+r.bank,r.cheat,r.online,!!r.me]),[['B',500,true,false,false],['A',210,false,true,true],['C',110,false,false,false]])
+  assert.equal(b.leader(2),'id:b')
+  b.report('id:e','E',{cash:1,bank:0},3)
   assert.equal(b.top(3).length,3) // the oldest row made room
   assert.deepEqual(b.top(3600e3+2).map(r=>r.name),['E'])
+  // B1622: two players called Mari are two rows; a rename moves the identity's row to the new name.
+  const m=wealthBoard()
+  m.report('id:1','Mari',{cash:5,bank:0},0);m.report('id:2','Mari',{cash:7,bank:0},0)
+  assert.deepEqual(m.top(1,new Set(),10,'id:1').map(r=>[r.name,r.cash,!!r.me]),[['Mari',7,false],['Mari',5,true]])
+  m.report('id:1','Kati',{cash:5,bank:0},2)
+  assert.deepEqual(m.top(3).map(r=>r.name),['Mari','Kati'])
   assert.deepEqual(ranking([{name:'b',cash:1,bank:0},{name:'a',cash:0,bank:1}]).map(r=>r.name),['a','b'])
 })

@@ -76,3 +76,17 @@ test('server run: scheduled start, shots, shared view, ending, back to prison',(
   b.start(start+H);b.timeout(start+H+1000)
   assert.equal(b.tick(start+H+1250,[])[0].view.result,'escaped')
 })
+// B1622: hits are counted by identity, so two players called Mari are two catchers with a share each; the view names
+// nobody's identity and the server gives each identity only its own share.
+test('two players with the same name are two hitters, each with its own share',()=>{
+  const start=day+30*60000,b=seaBoss(start-1000);b.tick(start,[])
+  const mari=o=>{const q={id:o.id,name:'Mari',room:'city'};Object.defineProperty(q,'uid',{value:o.uid});return q}
+  const one=mari({id:1,uid:'aaaaaaaaaaaa'}),two=mari({id:2,uid:'bbbbbbbbbbbb'}),nameless={id:3,name:'Mari'}
+  b.damage(one,1000,start+1);b.damage(two,1000,start+2);b.damage(nameless,boss.hp,start+3)
+  const v=b.tick(start+250,[])[0].view
+  assert.equal(v.crew,3);assert.equal(v.shares,true)
+  assert.deepEqual(v.rewards,{mari:boss.pool/3}) // what a page from before looks up by name
+  assert.ok(!JSON.stringify(v).includes('aaaa'),'no identities on the wire')
+  assert.deepEqual(b.shares(),{aaaaaaaaaaaa:boss.pool/3,bbbbbbbbbbbb:boss.pool/3})
+  assert.equal(b.state.names['id:aaaaaaaaaaaa'],'Mari')
+})

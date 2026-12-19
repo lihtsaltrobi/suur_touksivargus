@@ -111,7 +111,7 @@ test('pickup: an item within reach is taken once; far, unknown, huge or malforme
 
 test('wealth: a whole-euro report joins the board; negative, fractional, string or nameless reports do not',async()=>{
   const ok=await reply({wealth:{cash:10,bank:20,at:'kalev'}},m=>m.board,pos(5,5,{name:'Rikas'}))
-  assert.deepEqual(ok.board.find(r=>r.name==='Rikas'),{name:'Rikas',cash:10,bank:20,at:'kalev',cheat:false,online:true})
+  assert.deepEqual(ok.board.find(r=>r.name==='Rikas'),{name:'Rikas',cash:10,bank:20,at:'kalev',cheat:false,online:true,me:true})
   for(const [i,wealth] of [{cash:-5,bank:1},{cash:1.5,bank:1},{cash:'10',bank:1},{cash:1e308,bank:0},{bank:1},{cash:evil,bank:evil}].entries()){
     const r=await reply({wealth},m=>m.board,pos(5,5,{name:'Vale'+i}))
     assert.ok(!r.board.some(q=>q.name==='Vale'+i),JSON.stringify(wealth))

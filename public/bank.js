@@ -45,7 +45,7 @@ function terms(a){
   return '<table class=terms><tr><th>Pank</th><th>Sissemakse tasu</th><th>Väljamakse tasu</th><th>Intress tunnis</th><th>Korraga välja</th><th>Üleviimine</th><th></th></tr>'+rows+'</table>'
 }
 function leaders(){
-  const rows=board.map((r,i)=>'<li'+(r.name===p.name?' class=me':'')+'><span>'+(i+1)+'. '+esc(r.name)+(r.cheat?' <i class=kood title="Kasutas rahakoodi (HESOYAM/MOTHERLODE)">kood</i>':'')+
+  const rows=board.map((r,i)=>'<li'+((r.me??r.name===p.name)?' class=me':'') /* B1622: the server marks this player's own row */+'><span>'+(i+1)+'. '+esc(r.name)+(r.cheat?' <i class=kood title="Kasutas rahakoodi (HESOYAM/MOTHERLODE)">kood</i>':'')+
     (r.online?'':' <small>võrgust väljas</small>')+'</span><b>'+euro(r.cash+r.bank)+'</b></li>').join('')
   return rows||'<li>Edetabel laeb…</li>'
 }

@@ -33,7 +33,6 @@ import {newsDesk} from './server/news.mjs'
 import {alarmDesk} from './server/alarm.mjs'
 import {paper} from './public/news-rules.js'
 import {partyOf} from './public/election-rules.js'
-import {who as seaKey} from './public/seaboss-rules.js'
 
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 // B1363: a stray throw in a timer or callback is logged and the game keeps serving; only a server that
@@ -268,14 +267,17 @@ function payGang(now){
     for(const [t,q] of peers)if(q.uid===uid)send(t,{mob:{paid:n}})
   }
 }
-setInterval(()=>{const now=Date.now();for(const o of sea.tick(now,[...peers.values()])){all({seaboss:o});if(o.view?.result)seaNews(o.view)}},250).unref()
-// B1520: the end of a sea-boss run is news once; the top gunner by the name the server counted his hits under.
+setInterval(()=>{const now=Date.now();for(const o of sea.tick(now,[...peers.values()])){all({seaboss:o});if(o.view?.result){seaShares(o.view);seaNews(o.view)}}},250).unref()
+// B1622: each identity that hit him hears its own share (its page pays it once per run); nobody hears another's.
+function seaShares(v){
+  for(const [uid,n] of Object.entries(sea.shares()))for(const [t,q] of peers)if(q.uid===uid)send(t,{seaboss:{share:{id:v.id,n}}})
+}
+// B1520: the end of a sea-boss run is news once; the top gunner under the name his hits were counted with.
 function seaNews(v){
-  const hits=Object.entries(sea.state?.hits||{}).sort((a,b)=>b[1]-a[1]),top=hits[0]?.[0]
-  const by=top&&([...peers.values()].find(q=>seaKey(q.name)===top)?.name||top)
+  const s=sea.state,hits=Object.entries(s?.hits||{}).sort((a,b)=>b[1]-a[1]),top=hits[0]?.[0]
+  const by=top&&(s.names?.[top]||top)
   news('sea',{caught:v.result==='caught',crew:v.crew,by,once:'sea:'+v.id})
-  const q=by&&[...peers.values()].find(q=>q.name===by)
-  if(v.result==='caught'&&by)alarm('sea',{key:q?.uid,by,caught:true}) // B1525
+  if(v.result==='caught'&&by)alarm('sea',{key:top.startsWith('id:')?top.slice(3):undefined,by,caught:true}) // B1525
 }
 // B918: the weekly city election; each player gets the shared view plus their own membership and ballot.
 // A test server may move the election clock (shift) and count the week early.

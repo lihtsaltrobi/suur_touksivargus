@@ -1,7 +1,8 @@
-import {boss,fresh,hit,damage,settle,targets,view,nextStart,runningSince,bossAt} from '../public/seaboss-rules.js'
+import {boss,fresh,hit,damage,settle,targets,view,nextStart,runningSince,bossAt,byId} from '../public/seaboss-rules.js'
 
 // B890: the shared sea-boss run. The server owns his HP, the hits, his cannon and the ending;
-// tick() returns the messages for everyone. Nothing is stored: a restart lets him go early.
+// tick() returns the messages for everyone. B1622: the hits are kept by identity (seaboss-rules.js hitter) and
+// shares() gives each identity's share for its own tabs. Nothing is stored: a restart lets him go early.
 export function seaBoss(now=Date.now()){
   let s=null,dirty=false,next=nextStart(now)
   // Started a run late (a server restart mid-run): join it with full HP.
@@ -13,7 +14,9 @@ export function seaBoss(now=Date.now()){
     next:()=>next,
     start,
     hit(q,kind,t){const r=hit(s,q,kind,t);if(typeof r==='number'&&r)dirty=true;return r},
-    damage(name,n,t){const r=damage(s,name,n,t);if(r)dirty=true;return r},
+    damage(q,n,t){const r=damage(s,q,n,t);if(r)dirty=true;return r},
+    // The ended run's shares by identity: {uid: euros}.
+    shares:()=>s?byId(s):{},
     timeout(t){if(s&&!s.result){s.end=t;dirty=true}},
     // Shots now at these players (all: the test hook, regardless of boats and range).
     fire(players,t,all=false){

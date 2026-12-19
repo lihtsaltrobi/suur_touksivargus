@@ -90,3 +90,14 @@ test('B880 the server wires the run, the field, its first state and the pay; the
   assert.ok(readFileSync(new URL('../public/features.js',import.meta.url),'utf8').includes("import './mob.js' // B880"))
   assert.ok(readFileSync(new URL('../public/net.js',import.meta.url),'utf8').includes('if(m.mob)net.onMob?'))
 })
+
+test('B1622 two players with the same name are two fighters, each paid into its own purse',()=>{
+  const g=mobRun(day-1000),t=day+1000;g.tick(t,[])
+  const mari=uid=>{const q={id:uid.length,name:'Mari',room:'city'};Object.defineProperty(q,'uid',{value:uid});return q}
+  const one=mari('aaaaaaaaaaaa'),two=mari('bbbbbbbbbbbb')
+  g.damage(one,0,mob.hp,t);g.down(two,t)
+  g.damage(two,B,g.state.boss.hp,t+1)
+  const end=g.tick(t+500,[]).find(o=>o.ended)
+  assert.equal(end.view.crew,2);assert.deepEqual(end.view.rewards,{mari:mob.pool/2})
+  assert.deepEqual(g.payouts(),{aaaaaaaaaaaa:mob.pool/2,bbbbbbbbbbbb:mob.pool/2})
+})

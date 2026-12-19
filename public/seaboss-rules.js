@@ -30,8 +30,12 @@ export function bossAt(start,now){
   return {x:a.x,z:a.z,a:Math.atan2(-(b.x-a.x),-(b.z-a.z))}
 }
 
-export const fresh=(start,now=start)=>({id:start,start,end:start+boss.len,hp:boss.hp,max:boss.hp,hits:{},last:{},result:null,over:0,rewards:{},shots:now})
+export const fresh=(start,now=start)=>({id:start,start,end:start+boss.len,hp:boss.hp,max:boss.hp,hits:{},names:{},last:{},result:null,over:0,rewards:{},shots:now})
 export const who=name=>String(name||'').trim().toLowerCase()
+// B1622: whose hits they are: the player's identity (B1368, 'id:'+uid) when the server knows it, so two players
+// called Mari are two hitters; else the lower-cased name as before. A name alone (the tests) is its own key.
+export const hitter=q=>typeof q==='string'?who(q):q?.uid?'id:'+q.uid:who(q?.name)
+const label=q=>String(typeof q==='string'?q:q?.name||'').trim()
 
 // A hit judged here: the damage comes from the kind, never from the client. Returns the damage or an error.
 // q {id,name,x,z,boat,chill}; kind 'gun' or 'ram'.
@@ -47,18 +51,19 @@ export function hit(s,q,kind,now,slack=30){
   const tag=kind+'#'+q.id
   if(now-(s.last[tag]??-Infinity)<k.gap*.85)return 'Too soon'
   s.last[tag]=now
-  return damage(s,q.name,k.dmg,now)
+  return damage(s,q,k.dmg,now)
 }
-// HP down by n for this name; the last hit catches him.
-export function damage(s,name,n,now){
+// HP down by n for this player ({uid,name}) or name; the last hit catches him. names keeps the name each hitter
+// last hit under, for the news and the rewards by name.
+export function damage(s,q,n,now){
   if(!s||s.result||!(n>0))return 0
-  const d=Math.min(s.hp,Math.round(n)),k=who(name)
-  if(!k||!d)return 0
-  s.hp-=d;s.hits[k]=(s.hits[k]||0)+d
+  const d=Math.min(s.hp,Math.round(n)),k=hitter(q)
+  if(!k||!d||!label(q))return 0
+  s.hp-=d;s.hits[k]=(s.hits[k]||0)+d;(s.names??={})[k]=label(q)
   if(!s.hp)finish(s,now)
   return d
 }
-// Equal shares of the pool for every name that hit him; money goes out in whole euros.
+// Equal shares of the pool for every hitter; money goes out in whole euros.
 export function split(pool,hits){
   const names=Object.keys(hits).filter(k=>hits[k]>0)
   return Object.fromEntries(names.map(k=>[k,Math.floor(pool/names.length)]))
@@ -79,5 +84,10 @@ export function targets(s,players,now,all=false){
   return players.filter(q=>q.room==='city'&&!q.chill&&!(q.safe>now)&&(all||q.boat&&Math.hypot(q.x-at.x,q.z-at.z)<boss.shot.range))
     .sort((u,v)=>Math.hypot(u.x-at.x,u.z-at.z)-Math.hypot(v.x-at.x,v.z-at.z)).slice(0,boss.shot.max)
 }
-// What clients see: no per-player cooldowns.
-export const view=s=>s&&{id:s.id,start:s.start,end:s.end,hp:s.hp,max:s.max,result:s.result,over:s.over,rewards:s.rewards,crew:Object.keys(s.hits).length}
+// The shares by lower-cased name, as pages from before B1622 look theirs up (same-named hitters have equal shares).
+export const byName=s=>Object.fromEntries(Object.entries(s.rewards).map(([k,n])=>[who(s.names?.[k]??k),n]))
+// The shares by identity: {uid: euros}. The server tells each identity its own (server.mjs); never on the wire whole.
+export const byId=s=>Object.fromEntries(Object.entries(s.rewards).filter(([k])=>k.startsWith('id:')).map(([k,n])=>[k.slice(3),n]))
+// What clients see: no per-player cooldowns and no identities. shares: true says each identity's share comes to its
+// own tabs in {seaboss:{share:{id,n}}} (B1622), so a page pays itself only that, never another same-named player's.
+export const view=s=>s&&{id:s.id,start:s.start,end:s.end,hp:s.hp,max:s.max,result:s.result,over:s.over,rewards:byName(s),shares:true,crew:Object.keys(s.hits).length}
