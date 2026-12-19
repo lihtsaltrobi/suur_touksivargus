@@ -3,8 +3,11 @@
 // teleport does not. A granted jump (room door, transit stop, hospital, police station, fast
 // travel landing, debug/test server) is taken at once; any other jump is held at the last accepted
 // spot until the client has stayed there for settle ms. After either, pickups and hits wait calm ms.
+// B1626 (doc step 7): every granted jump is counted by its reason and, with a log, written as a line (one a minute per
+// reason; an unexplained one that settled, one a minute per connection), with a leap-shadow summary of the counters.
 import {vehicles} from '../public/motion.js'
 import {skiing} from '../public/ski.js'
+import {log as write} from './log.mjs'
 
 export const leap={bank:2,grace:.15,step:3,settle:1500,calm:1000,back:300,land:80,line:80}
 // Top speed (m/s) a state can honestly reach, with room for downhill, boost and passengers.
@@ -16,11 +19,30 @@ export function topSpeed(s){
   const v=vehicles[s.ride]
   return v?Math.max(20,v.speed*1.6):20
 }
+// The reasons a jump is granted: free (a debug or test server), door (out of a room near where one went in or near its
+// door), landing (fast travel, respawn, release spots), home (the spot the who reply gave back), line (off a timetabled
+// vehicle near its line), settle (unexplained, but the client stayed there for leap.settle ms).
+export const reasons=['free','door','landing','home','line','settle']
 // free: grant every jump (debug and test servers); landings: [{x,z}] fast-travel and respawn
 // spots; onLine(bus,x,z): whether a rider of that timetabled vehicle may step off there.
-export function leapGuard({free=false,landings=[],onLine=()=>false}={}){
+// log: a throttle (log.mjs) for the grant lines, or null for counters only (SHOT_CHECK=off, the pure tests).
+export function leapGuard({free=false,landings=[],onLine=()=>false,log=null}={}){
   const landed=(x,z)=>landings.some(q=>Math.hypot(q.x-x,q.z-z)<=leap.land)
-  const grant=(g,now)=>{g.calm=now+leap.calm;g.bank=0;g.pend=null;return 'jump'}
+  const counts={...Object.fromEntries(reasons.map(k=>[k,0])),held:0}
+  let reported=''
+  // prev is the accepted player (server: p, with its conn id and name); d the jump's length when both ends are in the city.
+  const grant=(g,now,why,prev,d)=>{
+    const since=g.pend?.since
+    g.calm=now+leap.calm;g.bank=0;g.pend=null
+    counts[why]++
+    const who={conn:prev.id,name:prev.name||undefined,d:d==null?undefined:Math.round(d)}
+    // TODO(B1626 enforce, doc step 7 'Liikumise usutavus'): settle would no longer grant; the page gets {pos:{held}} and
+    // hops back. Only once the leap-settle lines show which honest moves still end up here (the reasons above should
+    // explain every honest jump) and those get a reason of their own.
+    if(why==='settle')log?.hit('warn','leap-settle',{...who,held:since==null?undefined:now-since,mode:'shadow'},'leap-settle:'+prev.id)
+    else if(why!=='free')log?.hit('info','leap',{why,...who},'leap:'+why)
+    return 'jump'
+  }
   // B1620: the spot the server itself gave back in the who reply (server/players.mjs, g.home), once, within a minute.
   const home=(g,x,z,now)=>{
     const h=g.home
@@ -42,23 +64,34 @@ export function leapGuard({free=false,landings=[],onLine=()=>false}={}){
       if(prev.room!=='city'){
         // Out of a room: near where the player went in or near the venue's door.
         const near=q=>q&&Math.hypot(next.x-q.x,next.z-q.z)<=leap.back
-        if(free||near(g.left)||near(venue)||landed(next.x,next.z))return grant(g,now)
+        const why=free?'free':near(g.left)||near(venue)?'door':landed(next.x,next.z)?'landing':null
+        if(why)return grant(g,now,why,prev)
       }else{
         const d=Math.hypot(next.x-prev.x,next.z-prev.z)
         if(d/top<=g.bank+leap.grace){
           g.bank=Math.max(-leap.grace,g.bank-d/top);g.pend=null
           return 'ok'
         }
-        if(free||landed(next.x,next.z)||home(g,next.x,next.z,now)||[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z)))return grant(g,now)
+        const why=free?'free':landed(next.x,next.z)?'landing':home(g,next.x,next.z,now)?'home':[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z))?'line':null
+        if(why)return grant(g,now,why,prev,d)
       }
       // Unexplained: others keep seeing the old spot until the client stays at the new one.
       const p=g.pend
       if(p&&Math.hypot(next.x-p.x,next.z-p.z)<=leap.step+top*(now-p.t)/1000)Object.assign(p,{x:next.x,z:next.z,t:now})
-      else g.pend={x:next.x,z:next.z,t:now,since:now}
-      if(now-g.pend.since>=leap.settle)return grant(g,now)
+      else{g.pend={x:next.x,z:next.z,t:now,since:now};counts.held++}
+      if(now-g.pend.since>=leap.settle)return grant(g,now,'settle',prev,prev.room==='city'?Math.hypot(next.x-prev.x,next.z-prev.z):null)
       return 'held'
     },
     // Pickups, robberies and hits wait while a jump is held and for a moment after one.
-    calm:(g,now)=>!!g&&(now<(g.calm||0)||!!g.pend)
+    calm:(g,now)=>!!g&&(now<(g.calm||0)||!!g.pend),
+    // The grants by reason and how many jumps were held; one summary line when they moved (server.mjs, every 10 minutes
+    // and at shutdown).
+    counts,
+    summary(){
+      const t=JSON.stringify(counts)
+      if(t===reported)return false
+      reported=t;write('info','leap-shadow',counts)
+      return true
+    }
   }
 }

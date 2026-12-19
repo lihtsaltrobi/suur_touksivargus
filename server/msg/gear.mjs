@@ -12,7 +12,8 @@ export const gearField={
     c.credits-=1
     if(!p.uid)return // who comes first
     gear.select(c,o.sel)
-    if(o.have!==undefined)gear.report(c,p,o.have,now)
+    // B1626: the shots seen since the last record are held against the report first (server/shot-check.mjs kept).
+    if(o.have!==undefined){w.shots?.guard(()=>w.shots.report(c,p,o.have));gear.report(c,p,o.have,now)}
     // A test server tells its counters (tests/gear.test.mjs).
     if(w.testClock&&o.test==='counts')w.send(s,{gear:{counts:gear.counts}})
     if(!o.buy||typeof o.buy!=='object'||!Number.isSafeInteger(o.seq))return

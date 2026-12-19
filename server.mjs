@@ -104,6 +104,7 @@ import {deskWork} from './server/desk.mjs'
 import {tvStudio} from './server/tv.mjs'
 import {bugBook} from './server/bugs.mjs'
 import {leapGuard} from './server/leap.mjs'
+import {shotChecker,modeOf as shotMode} from './server/shot-check.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
@@ -370,8 +371,12 @@ setInterval(()=>{
 const landings=[...hospitals.map(wake),...stations.map(([x,z])=>({x,z})),{x:0,z:0},arrive,home,...busStops.map(alight),
   ...quays.map(q=>{const d=Math.hypot(q.x-q.boat.x,q.z-q.boat.z)||1;return {x:q.x+(q.x-q.boat.x)/d*4,z:q.z+(q.z-q.boat.z)/d*4}}),
   ...ferryLines.flatMap(q=>[0,1].map(end=>ferryLanding(q,end)))] // B1512: K skips a ferry crossing to the quay
-const leaps=leapGuard({free:!!debug||testClock&&process.env.LEAP!=='1',landings,
+// B1626 (doc step 7): every shot looked at in shadow mode (server/shot-check.mjs) and every granted jump logged with
+// its reason; counted, logged, nothing refused. SHOT_CHECK=off turns both off (the jumps are still guarded as before).
+const shots=shotMode(process.env.SHOT_CHECK)==='off'?null:shotChecker()
+const leaps=leapGuard({free:!!debug||testClock&&process.env.LEAP!=='1',landings,log:shots&&throttle(60000),
   onLine:(bus,x,z)=>{const at=parseId(bus);return !!at&&nearLine(at.index,x,z,80)}})
+if(shots)setInterval(()=>{shots.summary();leaps.summary()},600000).unref() // the shadow counters, one line each when they moved
 // B870: robberies. With both purses on the server (B1496) it moves the cash itself; otherwise the
 // victim's client hands it over under the transfer id and is asked again while the answer is missing; the robber is paid once.
 const robs=robberyLedger()
@@ -402,10 +407,10 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots}
 const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField}
 const fieldOrder=['ping','who','toggleChill','pos','air','gear','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
-  'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
+  'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','shots','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
 sockets.on('connection',(s,req)=>{
@@ -509,6 +514,7 @@ function shutdown(signal){
   log('notice','stop',{signal,players:peers.size})
   keepPlayer(()=>keeper.save(peers.values(),Date.now())) // B1620: everyone's spot before the sockets go
   if(gear){keepGear(()=>gear.save(Date.now()));gear.summary()} // B1623: and their gear
+  if(shots){shots.summary();leaps.summary()} // B1626: the shot and jump counters
   server.close();server.closeIdleConnections()
   for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
   const until=Date.now()+3000

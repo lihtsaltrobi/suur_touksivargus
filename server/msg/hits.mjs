@@ -107,9 +107,13 @@ export const hits={
     if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.boom||m.event.tyre||m.event.dent)){
       const victim=m.event.hit??m.event.droneHit?.id??m.event.tyre?.to??m.event.dent?.to
       const target=victim!==undefined&&victim!==null&&[...w.peers.values()].find(q=>q.id===victim&&q.room==='city')
+      const e=m.event
+      // B1626 (doc step 7): the shot looked at in shadow mode (server/shot-check.mjs), before anything below refuses
+      // it, since the page has fired it either way. Flags are counted and logged only.
+      // TODO(B1626 enforce, see ENFORCE in server/shot-check.mjs): with AUTH_SHOTS=enforce a flagged hit would end here.
+      if(w.shots&&!p.chill)w.shots.guard(()=>w.shots.shot(c,p,e,target||null,now,w.leaps.calm(c.leap,now)))
       if(p.chill||target?.chill)return true
       // B1369: no shot lands straight after a jump, nor on a player beyond the weapon's range.
-      const e=m.event
       if((e.hit!=null||e.droneHit||e.tyre||e.dent||e.grenade||e.bomb)&&w.leaps.calm(c.leap,now))return true
       const k=e.dent?e.dent.w:e.w,reach=(Number.isInteger(k)&&weapons[k]?.range||Math.max(...weapons.map(g=>g.range)))+25
       if(target&&!e.droneHit&&Math.hypot(target.x-p.x,target.z-p.z)>reach)return true
@@ -123,5 +127,9 @@ export const hits={
       p.counter={on:attacker.id,until:now+knock.window} // B869: the Nokauthaak chance
     }
     if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now))w.inRoom(p.room,{event:m.event,by:id,key:p.room},false)
+  },
+  // B1626: a test server tells the shot and leap counters (tests/shot-check.test.mjs).
+  shots(m,{s,w}){
+    if(w.testClock&&m.shots?.test==='counts')w.send(s,{shots:{counts:w.shots?.counts||null,leaps:w.leaps.counts}})
   },
 }

@@ -67,7 +67,10 @@ export function gearStore(path=':memory:',{days=keepDays}={}){
 // told so. Turn it on only after the gear-diff lines and the gear-shadow counters show that honest play never goes
 // over: diffs near zero against reports (a pack's ammo going to the gun in hand when the pack arrives, not when it was
 // asked for, is the one known honest cause), no seeds over the start kit except tabs resumed from before B1623, and
-// the shots of step 7 counted against the record. Until then the mode is 'shadow' and nothing is refused.
+// the shots of step 7 counted against the record: since B1626 server/shot-check.mjs counts each gun's shots between two
+// reports, so its ammo (more shots than the record's rounds) and kept (a report whose rounds did not go down by the
+// shots seen) flags must be near zero as well; enforcing then cuts a report to the record less the shots seen, not just
+// to the record. Until then the mode is 'shadow' and nothing is refused.
 export const modes=['shadow','off']
 export const modeOf=env=>env==='off'?'off':'shadow'
 
