@@ -1,0 +1,55 @@
+// B1616: most taxis are ride-hailing cars: a compact hatch or its estate (the Touring, with roof rails) in the plain
+// white, silver, dark grey or black of the drivers' own cars, the brand's wordmark on both front doors and a small
+// sticker in the windscreen. The rest stay the green TAKSO with the roof light. Pure, so node tests check them and
+// every client picks the same car for the same taxi.
+//
+// The brand on the doors and the sticker: change it here and every car and label follows.
+export const brand={name:'Bolt',of:'Bolti',green:'#34d186',ink:'#ffffff'} // of: the Estonian genitive (Bolti juht)
+// The classic taxi's green (taxi.js draws it with the roof light).
+export const takso=0x27c46f
+// Of all taxis about this share is a ride-hailing car.
+export const share=.8
+// [paint, body, weight]. The paint names the body: the ride and the player snapshots already carry the colour, so a
+// stolen, parked or driven one stays the same car for everybody without a field of its own. Street paints of
+// traffic.js (white, silver, dark grey, black); the estate is the more common one.
+export const fleet=[
+  [0xf1f1ec,'Touring',6],[0xc3c9cf,'Touring',3],[0x3a3f47,'Touring',3],[0x16181c,'Touring',3],
+  [0xe8e6df,'Hatch',2],[0x8c9399,'Hatch',1],[0x4a4f57,'Hatch',1],[0x1d1f24,'Hatch',1]
+]
+const bodies=new Map(fleet.map(([paint,body])=>[paint,body])),total=fleet.reduce((n,f)=>n+f[2],0)
+function hash(id){
+  let h=2166136261
+  for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)
+  h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16
+  return h>>>0
+}
+// The ride-hailing look of the taxi with this id, {paint, body}, or null for a classic green TAKSO.
+export function taxiLook(id){
+  const h=hash(id)
+  if(h%1000>=share*1000)return null
+  let k=(h>>>10)%total
+  for(const [paint,body,weight] of fleet){if(k<weight)return {paint,body};k-=weight}
+  return null
+}
+// The paint a taxi with this id carries (its ride's colour): the ride-hailing car's, or the TAKSO green.
+export const taxiPaint=id=>taxiLook(id)?.paint??takso
+// The body a taxi of this colour is drawn with, 'Hatch' or 'Touring', or null for the classic TAKSO.
+export const bodyOf=color=>bodies.get(color)??null
+export const isBolt=(taxi,color)=>!!taxi&&bodies.has(color)
+// A taxi's colour as it goes into a ride: its own if it is a ride-hailing car, otherwise the TAKSO green.
+export const cabPaint=color=>bodies.has(color)?color:takso
+// What the game calls it in prompts and toasts.
+export const cabName=(taxi,color)=>isBolt(taxi,color)?brand.name:'taxi'
+
+// The decals on the model (hatch-art.js), shared by both bodies (same front half): centre, half of its width as a
+// vector (along which the word reads, so it reads from outside), half of its height as a vector, and which picture: 0
+// the wordmark, 1 the sticker.
+// The model faces -z; the flanks stand at |x| .965 (the front door from z -.72 to .4, acts.js doors.Car).
+// The windscreen runs from (y .95, z -1.3) up to (y 1.34, z -.55); the sticker sits low on the passenger's (right) side.
+export const screen={low:[.95,-1.3],high:[1.34,-.55]}
+const dy=screen.high[0]-screen.low[0],dz=screen.high[1]-screen.low[1],len=Math.hypot(dy,dz),up=[0,dy/len,dz/len],out=[0,up[2],-up[1]]
+export const plates=[
+  [[.976,.64,-.17],[0,0,-.4],[0,.12,0],0],
+  [[-.976,.64,-.17],[0,0,.4],[0,.12,0],0],
+  [[.34,screen.low[0]+up[1]*.11+out[1]*.012,screen.low[1]+up[2]*.11+out[2]*.012],[-.11,0,0],up.map(v=>v*.055),1]
+].map(([c,u,v,part])=>[c.map(n=>+n.toFixed(4)),u,v.map(n=>+n.toFixed(4)),part])

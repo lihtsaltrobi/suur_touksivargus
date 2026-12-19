@@ -3,6 +3,7 @@ import {enclosed,tumble} from './physics.js'
 import {dress,patrolBlue} from './patrol.js'
 import {uniform} from './mupo.js'
 import * as stroke from './stroke-rules.js'
+import {cabPaint} from './bolt-rules.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
@@ -65,8 +66,8 @@ const doors={
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
 const doorOf=type=>doors[type]||doors.Car
-// A taxi (B744) is a green Car whatever its paint.
-const paintOf=q=>q.cab?0x27c46f:q.patrol?patrolBlue:q.color
+// A taxi (B744) is a green Car whatever its paint; B1616: a ride-hailing one keeps its own (bolt-rules.js).
+const paintOf=q=>q.cab?cabPaint(q.color):q.patrol?patrolBlue:q.color
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 function door(parent,type,color,side){
   const d=doorOf(type),g=group(parent)

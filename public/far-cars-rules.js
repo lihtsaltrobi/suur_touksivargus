@@ -3,11 +3,13 @@
 // body and roof in its own paint, a band of glass, tyres, and lamps that glow from dusk on like its own (car-shine.js).
 // Pure, for far-cars.js, unseen.js and the tests.
 import {hulls} from './thing-rules.js'
+import {isBolt} from './bolt-rules.js'
 
 // The ordinary cars and vans; patrol cars (their light bars), taxis (their roof sign), lorries and whatever is crashed,
-// chased or stolen keep their own model at any distance.
+// chased or stolen keep their own model at any distance. B1616: a ride-hailing taxi has no roof sign, only door
+// lettering too small to see from there, so far off it is a plain car in its paint like the others.
 export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Van'])
-export const stands=car=>types.has(car.type)&&!car.police&&!car.mupo&&!car.taxi&&!car.crash&&!car.pursuit&&!car.stolen
+export const stands=car=>types.has(car.type)&&!car.police&&!car.mupo&&(!car.taxi||isBolt(car.taxi,car.color))&&!car.crash&&!car.pursuit&&!car.stolen
 // From how far, a little nearer on the slower tiers; `slack` m either way so no car flickers at the edge.
 const tier=(list,level)=>list[Math.max(0,Math.min(list.length-1,level|0))]
 export const far=[60,54,48,42,36],slack=4

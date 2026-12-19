@@ -14,7 +14,8 @@ import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
 import {rammed} from './fuel.js'
 import * as sound from './sound.js'
-import {cab as taxiCar,green} from './taxi.js'
+import {cab as taxiCar} from './taxi.js'
+import {cabPaint,cabName,isBolt,brand} from './bolt-rules.js'
 import {patrolCar} from './patrol.js'
 import {mupoCar} from './mupo.js'
 import {seatOf} from './seats.js'
@@ -82,7 +83,7 @@ export function objects(){
       const flying=knocked.get(v.id);if(flying)flown(v,flying)
       if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.crush!==String(v.crush||'')||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police||!!parked.get(v.id)?.mupo!==!!v.mupo){
         if(parked.has(v.id))dispose(parked.get(v.id))
-        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush)
+        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush)
         ride.wear=v.wear||0;ride.crush=String(v.crush||'');ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth+(flying?.lift||0),v.z)
@@ -231,14 +232,14 @@ export function pickup(){
 // the police take notice, twice over for a patrol car.
 export function steal(car){
   const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
-  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
+  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,color:car.taxi?cabPaint(car.color):car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
   net.change({['ride:'+id]:ride},()=>{
     dropPatrol(car)
     town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,G.elapsed)
     p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police,mupo:car.mupo||undefined})
     if(car.police)robPatrol(x-Math.cos(a)*2.1,z+Math.sin(a)*2.1)
     else offend(crimes.theft)
-    toast(car.taxi?'Driver thrown out · L for taxi fares':car.police?'Officer thrown out · the police are after you':car.mupo?'MUPO officer thrown out':'Driver thrown out')
+    toast(car.taxi?(isBolt(true,car.color)?brand.name+' driver':'Driver')+' thrown out · L for taxi fares':car.police?'Officer thrown out · the police are after you':car.mupo?'MUPO officer thrown out':'Driver thrown out')
   },()=>toast('Could not take the car'))
 }
 let nextReport=0,seenHit=0 // B1148: the physics hit last turned into a dent
@@ -392,7 +393,7 @@ onPrompt(180,()=>{
     net.change({['ride:'+v.id]:{...v,wear:0,tyres:0}},()=>{stats.money-=15})
   })
   // B909: made-up makes (parody-names.js), Bolt stays Bolt.
-  if(v)return ask('E',v.taxi?'Drive taxi · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(rareName(v.id)||cars[v.type]?' · '+(rareName(v.id)||cars[v.type]):'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
+  if(v)return ask('E',v.taxi?'Drive '+cabName(true,v.color)+' · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(rareName(v.id)||cars[v.type]?' · '+(rareName(v.id)||cars[v.type]):'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})

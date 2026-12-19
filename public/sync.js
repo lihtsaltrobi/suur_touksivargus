@@ -86,7 +86,7 @@ export function syncActors(dt){
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
       if(leans(q.ride))o.bike=group(o)
-      if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres,q.crush):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush) // B1148: crush
+      if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres,q.crush,q.color):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush) // B1148: crush
       if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle))
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()

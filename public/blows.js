@@ -8,7 +8,7 @@ import {moves,reach} from './fists.js'
 import {weapons} from './weapons.js'
 import {dropPatrol} from './police-play.js'
 import {together} from './seats.js'
-import {green} from './taxi.js'
+import {cabPaint} from './bolt-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,w,p,net,town,wreck,cab,distance,floor,onFrame,onEvent,testApi} from './game.js'
@@ -59,7 +59,7 @@ function wear(o,more){
   car.wear=wearAfter(car.wear,more)
   if(car.wear<3)return car.wear
   const id='traffic:'+car.id
-  net.change({['ride:'+id]:{type:car.type,id,x:o.at.x,z:o.at.z,a:o.a,wear:3,tyres:car.tyres||0,color:car.taxi?green:car.color,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}},()=>{
+  net.change({['ride:'+id]:{type:car.type,id,x:o.at.x,z:o.at.z,a:o.a,wear:3,tyres:car.tyres||0,color:car.taxi?cabPaint(car.color):car.color,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}},()=>{
     dropPatrol(car);town.steal(car.id);net.emit({stolen:car.id});bang(o.at)
   },()=>{car.wear=2.9})
   return 3
