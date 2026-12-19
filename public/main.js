@@ -193,7 +193,7 @@ const ears=heard=>{
   return {view:G.cabin||inBody?'inside':'chase',aboard:!!G.passenger||!!G.cabin}
 }
 onFrame(250,dt=>{const q=seats.heard();sound.update(dt,q,G.grounded,ears(q))})
-onFrame(260,()=>{skids.update(p,!w.game&&enclosed(p.ride))})
+onFrame(260,dt=>{skids.update(p,!w.game&&enclosed(p.ride),dt)})
 // The HUD's objective line. In the city the prompt hooks run here first.
 onFrame(300,dt=>{
   if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'
