@@ -189,3 +189,14 @@ export function board(routes,x,z,now,n=3,reach=30){
   }
   return out.sort((a,b)=>(a.etas[0]??Infinity)-(b.etas[0]??Infinity)||String(a.ref).localeCompare(String(b.ref),'et',{numeric:true}))
 }
+// B1543: whether a vehicle s (trip()'s fields) has its doors open: standing at a stop, from DOORS s after it stopped
+// until DOORS s before it pulls away, so they are seen to open and to close. The same for every player (the clock).
+export const DOORS=.8
+export function doorsOpen(r,s){
+  if(s?.state!=='wait'||!(s.next>=1))return false
+  const stay=wait(r,s.next-1)
+  return stay-s.wait>=DOORS&&s.wait>=DOORS
+}
+// B1543: how many vehicles near the player are built as models, by the quality tier (0 the full picture).
+export const fleet=[12,10,8,7,6]
+export const fleetFor=level=>fleet[Math.max(0,Math.min(fleet.length-1,level|0))]

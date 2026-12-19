@@ -46,9 +46,14 @@ export function rush(minutes){
 export const extra={main:5,arterial:2,street:.1}
 // The share of the ordinary rush on a weekend.
 export const weekendRush=.3
+// B1543: a main road and an arterial one carry steady traffic all day long, not only in the rush: so many more cars on
+// top of their ordinary one while the day curve is up, from none at .4 (late evening and night) to all of it from .9
+// (the working day). Weekends too: shopping and visits. Out of the same curve, so it cannot drift away from it.
+export const steady={main:1,arterial:.6,street:0}
+export const daytime=minutes=>clamp((day(minutes)-.4)/.5)
 // The traffic on a road now: 1 its ordinary busy day, up to 6 on a main road in the rush (near the player), near .2 at night.
 export function density(minutes,cls='street',weekend=false){
-  return day(minutes)+rush(minutes)*(extra[cls]??extra.street)*(weekend?weekendRush:1)
+  return day(minutes)+daytime(minutes)*(steady[cls]??0)+rush(minutes)*(extra[cls]??extra.street)*(weekend?weekendRush:1)
 }
 
 // ---- Who. Every car of a stretch gets a need: k and a fraction from its seed (k = 0 the stretch's ordinary car, 1 and
@@ -56,14 +61,29 @@ export function density(minutes,cls='street',weekend=false){
 export const need=(seed,k)=>k+unit(seed*13+k)
 // The rush hour cars a stretch of road starts with on top of its ordinary ones.
 export const rushCars=cls=>cls==='main'?5:cls==='arterial'?2:0
+// B1543: a tile's rush hour cars (its extraFor) shared out along its main and arterial roads by length, so that all of
+// them get some, not the first ones listed all: a stretch of `metres` takes its share of the budget (total: the metres of
+// such road on the tile, each weighed by rushCars of its class, as the stretch's own), what is left over carries on to
+// the next stretch (state.owed), never more than rushCars(cls) at once and never more than the budget in all.
+export function allot(state,budget,metres,cls,total){
+  if(!(total>0)||!(budget>0))return 0
+  state.owed=(state.owed||0)+budget*metres*rushCars(cls)/total
+  const n=Math.max(0,Math.min(rushCars(cls),Math.floor(state.owed+1e-9)))
+  state.owed-=n
+  return n
+}
 // At most so many rush hour cars a tile, and so many cars out of all the loaded tiles, by the quality tier (0 the best).
 // The rush hour cars are spent where the player is: only those whose stretch lies within NEAR m of the player come out
 // (they go again past FAR), so the queues are where someone sees them and the far tiles keep their ordinary traffic.
 const tier=(list,level)=>list[Math.max(0,Math.min(list.length-1,level|0))]
-export const extras=[36,30,24,16,10],caps=[150,125,100,80,60]
+// B1543: a little more of both on the better tiers, where the far cars cost one draw together (far-cars.js); the
+// slowest tier keeps what it had. room: the ordinary cars a tile's main and arterial roads may start past its busy count.
+export const extras=[42,34,26,16,10],caps=[170,140,110,84,60],room=[14,10,7,4,0]
 export const NEAR=250,FAR=300
+// B1543: metres of a main or arterial road between the stretches that start cars where it is cut into short pieces.
+export const STRETCH=30
 export const close=(d,on)=>d<(on?FAR:NEAR)
-export const extraFor=level=>tier(extras,level),capFor=level=>tier(caps,level)
+export const extraFor=level=>tier(extras,level),capFor=level=>tier(caps,level),roomFor=level=>tier(room,level)
 // The share of their need cars may have to be out, so that no more than `most` are (as throng-rules.js gate).
 export function gate(ratios,most){
   let n=0

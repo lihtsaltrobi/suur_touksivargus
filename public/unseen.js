@@ -9,6 +9,8 @@ import {standIns} from './throng-art.js'
 import {simple} from './throng-rules.js'
 import {crowd} from './throng.js'
 import {farUmbrellas} from './weather-npc.js' // B1198
+import {standIns as carStandIns} from './far-cars.js'
+import {stands,simple as plainCar} from './far-cars-rules.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
@@ -16,7 +18,7 @@ const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sp
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
 const hidden=[],kids=[],misty=[],quarters=[],joined=[]
 const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
-let counted=0,occluded=0,sun=null,figures=null,umbrellas=null
+let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
 function look(actor,[r,h],far){
   const {x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
   const deep=(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-r>far
@@ -36,6 +38,14 @@ function distant(rec){
   const {x,y,z}=a.position
   u.far=simple(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality)&&figures.add(a)
   if(u.far){hidden.push(a);kids.push(a.children);umbrellas.add(rec)}
+}
+// B1543: a traffic car seen far off is one plain car among all the others (far-cars.js); its own model is not drawn.
+function distantCar(car){
+  const a=car.actor,u=a.userData
+  if(u.unseen||!a.visible||!stands(car)){u.far=false;return}
+  const {x,y,z}=a.position
+  u.far=plainCar(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality)&&cars.add(car)
+  if(u.far){hidden.push(a);kids.push(a.children)}
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
@@ -82,8 +92,8 @@ function prepare(){
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
   hidden.length=kids.length=misty.length=quarters.length=joined.length=counted=occluded=0
-  if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh)}
-  figures.clear();umbrellas.clear()
+  if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
+  figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -99,7 +109,7 @@ export function show(render,low=false){
     for(const t of town.tiles.values()){
       fogged(t,far,low)
       for(const rec of t.walkers){look(rec.actor,person,far);distant(rec)}
-      for(const {actor,type} of t.cars)look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far)
+      for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far);distantCar(c)}
       for(const {actor} of t.animals)look(actor,animal,far)
     }
   }

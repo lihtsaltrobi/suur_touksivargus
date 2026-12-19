@@ -1,5 +1,6 @@
 import {T,box,cyl,group,sign,bake,form,dispose,wheel,ink,white} from './art.js'
-import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId,laneSide} from './transit.js'
+import {lines,point,pose,nearest,trip,start,running,vehicleId,parseId,laneSide,doorsOpen,fleetFor} from './transit.js'
+import {G} from './game.js'
 import {post,slab,toWorld} from './props-rules.js'
 import {seat} from './bench-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
@@ -18,7 +19,6 @@ const kinds={
   4:{name:'Tramm',title:'tram',color:0xd8432b,trim:0xf6d64a,length:9.6,sections:3,side:0},
   8:intercity,...trainKinds
 }
-const limit=8
 const flown={1:true,2:true,4:true} // B1535: the city's own buses, trolleybuses and trams
 export function coach(root,kind,ref,to,first,last){
   const k=kinds[kind],L=k.length,g=group(root),body=group(g)
@@ -102,6 +102,21 @@ export function coach(root,kind,ref,to,first,last){
     box(body,0x39424b,0,4,-.1,1.5,.06,.12)
   }
   bake(body,'coach-'+kind+'-'+first+'-'+last)
+  // B1543: the doors open at a stop: each doorway dark inside, its two glass leaves swung out and aside along the body.
+  // Baked as one mesh of its own, shown only while the vehicle stands there (fleet place(), transit.js doorsOpen).
+  const doors=group(g),n=tram?7:9,pitch=L*.865/n
+  for(const i of [0,(n-1)/2,n-1]){
+    const z=(i+.5-n/2)*pitch
+    box(doors,0x1d2329,1.284,1.43,z,.05,2.2,pitch*.86)
+    box(doors,0x8f9a8a,1.286,.44,z,.05,.1,pitch*.86)
+    for(const leaf of [-1,1]){
+      box(doors,ink,1.44,1.5,z+leaf*pitch*.66,.07,2.05,pitch*.42)
+      box(doors,glass,1.48,1.56,z+leaf*pitch*.66,.025,1.75,pitch*.34)
+      box(doors,0xffcb32,1.495,1.2,z+leaf*pitch*.66-leaf*pitch*.14,.012,.43,.036)
+    }
+  }
+  bake(doors,'coach-doors-'+kind)
+  doors.visible=false;g.userData.doors=doors
   if(first){
     const front=sign(g,ref+'  '+to,0,2.6,-L/2-.06,2.1,.34,'#151b22','#ffb21e');front.rotation.y=Math.PI
     sign(g,ref,1.292,2.596,-L/2+2.6,.7,.34,'#151b22','#ffb21e').rotation.y=Math.PI/2
@@ -156,7 +171,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
     }
     found.sort((a,b)=>a.g-b.g)
     const keep=new Set()
-    for(const {r,dep} of found.slice(0,limit)){
+    for(const {r,dep} of found.slice(0,fleetFor(G.quality))){ // B1543: by the tier
       const id=vehicleId(r,dep);keep.add(id)
       if(!live.some(v=>v.id===id))sync(make(r,dep))
     }
@@ -184,6 +199,9 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
     v.claim=k.rail?[]:claim(r,v.d,reach(v),laneSide(r,v.d,k.side),v.y)
     if(!k.rail)v.boxes.push(...claimBoxes(v.claim))
     k.update?.(v)
+    // B1543: the doors stand open from a moment after it stops until a moment before it pulls away (transit.js).
+    const open=!k.rail&&doorsOpen(v.r,v)
+    if(open!==!!v.open){v.open=open;for(const o of v.parts)if(o.userData.doors)o.userData.doors.visible=open}
     if(v.poles&&v.checked!==Math.round(v.d/6)){
       v.checked=Math.round(v.d/6)
       const wire=wires(v.x,v.z,k.side+1.2)

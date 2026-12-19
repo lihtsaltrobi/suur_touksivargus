@@ -61,7 +61,7 @@ import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
 import {plan as crossingPlan,switchAt,viaCrossings} from './crossings-rules.js'
 import {signArt} from './crossing-signs.js'
-import {roadClass,rushCars,need as needOf,extraFor as rushFor,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
+import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
 import {laneIndex,steer,settle,mayGoRound,mover,moving} from './overtake.js'
 
@@ -126,11 +126,20 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
       house(t,f.x,f.z,f.a,f.w,f.d,f.h+seed%3*3.2,seed)
     }
   }
+  // B1543: the metres of main and arterial road on the tile, weighed by class (jams-rules.js allot), for sharing out
+  // its rush hour cars along all of them.
+  const mine=(X,Z)=>Math.round(X/300)*300===t.x&&Math.round(Z/300)*300===t.z,owed={}
+  let weighed=0
+  for(const w of t.ways){
+    const c=roadClass(w)
+    if(w.width<5||c==='street')continue
+    for(let k=1;k<w.line.length;k++){const [a,b]=w.line[k-1],[u,v]=w.line[k];if(mine((a+u)/2,(b+v)/2))weighed+=Math.hypot(u-a,v-b)*rushCars(c)}
+  }
   for(const way of t.ways){
     yield
     const {line,width}=way,marks=laneMarks(way),cls=roadClass(way) // B1192
     // Scooters stand every 45 m or so along a street, however its line is cut up.
-    let along=0,nextBolt=20
+    let along=0,nextBolt=20,run=0
     const [trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
     surface.arrows(way,trimStart,total-trimEnd) // B1418
     for(let k=1;k<line.length;k++){
@@ -164,21 +173,30 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
       along+=len
       // B1594: Pärnu takes more traffic in a busy summer.
       // B1475: past the tile's old traffic a busy place (throng-rules.js) still starts its new walkers.
-      const mid=point(len/2),here=len>18&&own(mid),open=here&&t.traffic.length<tileBusy(...mid,today.season),parnu=here&&inParnu(...mid)
+      // B1543: a main or arterial road drawn as a curve of many short pieces (Paldiski mnt by Haabersti, 1–2 m each)
+      // starts its traffic every STRETCH m along it as well, not only on its pieces longer than 18 m.
+      run+=len
+      const due=len>18||cls!=='street'&&width>=5&&run>=STRETCH,piece=run
+      if(due)run=0
+      const mid=point(len/2),here=due&&own(mid),open=here&&t.traffic.length<tileBusy(...mid,today.season),parnu=here&&inParnu(...mid)
       const busy=here&&!parnu&&busyAt(...mid,{places:t.places,stops:t.stops}),needs=busy?walkersFor(index,peak(busy,today.season)):[]
       // B1192: a main or arterial road starts its rush hour cars as well, out only while its density is high enough.
-      const rushing=here&&!parnu&&width>=5?Math.min(rushCars(cls),Math.max(0,rushFor(G.quality)-(t.jams||0))):0
+      // B1543: its share of the tile's (allot), so that every main road of the tile gets some.
+      const rushing=here&&!parnu&&width>=5?Math.min(allot(owed,rushFor(G.quality),piece,cls,weighed),Math.max(0,rushFor(G.quality)-(t.jams||0))):0
       t.jams=(t.jams||0)+rushing
-      if(open||needs.length>1||rushing){
+      // B1543: a main or arterial road keeps its ordinary cars and its walker past the tile's busy count (which the side
+      // streets listed before it may have used up), a few more by the tier (jams-rules.js roomFor).
+      const roomy=!open&&here&&!parnu&&width>=5&&cls!=='street'&&t.traffic.length<tileBusy(...mid,today.season)+roomFor(G.quality)
+      if(open||roomy||needs.length>1||rushing){
         // B1445: a busy street (the road traffic noise along it, busy-rules.js) starts more cars, a quiet one fewer.
         // B1594: one walker a stretch, but in Pärnu more in summer (most on the long stretches by the beach) and fewer in winter.
         // B1475: elsewhere one, and up to two more where and when it is busy (throng-rules.js), each with its need: it
         // walks while the density there now is above it (throng.js). The new ones, a tile at most extraFor(tier).
-        const extras=Math.max(0,extraFor(G.quality)-(t.throng||0)),people=parnu?Array(open?crowdOn(...mid,len,today.season,index):0).fill(null):[...open?needs.slice(0,1):[],...needs.slice(1,1+extras)]
+        const extras=Math.max(0,extraFor(G.quality)-(t.throng||0)),people=parnu?Array(open?crowdOn(...mid,len,today.season,index):0).fill(null):[...open||roomy?needs.slice(0,1):[],...needs.slice(1,1+extras)]
         t.throng=(t.throng||0)+people.filter(n=>n>=1).length
         let walked=0,company=null // B1183: the group the stretch's next walker may join
         // B1192: each car with its k (jams-rules.js need): 0 the stretch's ordinary ones, 1 and 2 its rush hour ones.
-        for(const [walk,need,k] of [...Array(open?carsOn(way.noise,index):0).fill([false,null,0]),...Array.from({length:rushing},(_,j)=>[false,null,j+1]),...people.map(n=>[true,n])]){
+        for(const [walk,need,k] of [...Array(open||roomy?carsOn(way.noise,index):0).fill([false,null,0]),...Array.from({length:rushing},(_,j)=>[false,null,j+1]),...people.map(n=>[true,n])]){
           yield
           if(width<5&&!walk)continue
           const extra=walk&&(walked++>0||!open)
