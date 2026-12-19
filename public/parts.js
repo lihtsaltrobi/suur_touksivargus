@@ -7,9 +7,11 @@ import {detailRange,start,follow,steered,roll,blurred,wipe,sweep} from './parts-
 import {driven} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
 import {today} from './weather.js'
-import {G,onFrame,testApi,p,w,camera,renderer} from './game.js'
+import {G,onFrame,testApi,p,w,camera,renderer,floor} from './game.js'
+import {travels,follow as spring} from './wheel-travel-rules.js'
+import {wheelSpots} from './tyres.js'
 
-const states=new Map(),base=new T.Quaternion(),own=new T.Quaternion(),e=new T.Euler()
+const states=new Map(),base=new T.Quaternion(),own=new T.Quaternion(),e=new T.Euler(),spot=new T.Vector3()
 const body=o=>{let mesh=null;o.traverse(m=>{if(!mesh&&m.isMesh&&(m.userData.whole||m.geometry.userData.pieces))mesh=m});return mesh}
 function open(s){
   const mesh=body(s.o);s.mesh=mesh
@@ -18,7 +20,7 @@ function open(s){
   s.hold=new T.Group();s.pieces=cut.pieces.map(piece=>{
     const m=new T.Mesh(piece.geometry,mesh.material)
     piece.matrix.decompose(m.position,m.quaternion,m.scale);m.castShadow=m.receiveShadow=true;s.hold.add(m)
-    return {...piece,m,rest:m.quaternion.clone(),angle:0}
+    return {...piece,m,rest:m.quaternion.clone(),home:m.position.clone(),angle:0,travel:0}
   })
   // Beside the body, so a leaning or dented car keeps them in place.
   mesh.parent.add(s.hold)
@@ -53,6 +55,23 @@ function move(id,v,o,dt,range,steer=true){
     }
     q.m.quaternion.multiplyQuaternions(base.copy(q.rest),own)
   }
+  if(wheelSpots[v.type])springs(s,dt)
+}
+// B1140: each wheel up or down on its own spring, to its own ground under the leaning body (wheel-travel-rules.js).
+function springs(s,dt){
+  const shown=s.hold.parent,still=shown.userData.shell?shown:shown.parent,wheels=s.pieces.filter(q=>q.kind==='wheel')
+  if(!still||!wheels.length)return
+  shown.updateWorldMatrix(true,false)
+  const at=q=>spot.set(q.home.x,q.home.y-q.radius,q.home.z),a=[],b=[],g=[]
+  for(const q of wheels){
+    at(q).applyMatrix4(still.matrixWorld);a.push(spot.y);g.push(floor(spot.x,spot.z,spot.y+1))
+    at(q).applyMatrix4(shown.matrixWorld);b.push(spot.y)
+  }
+  const want=travels(a,b,g)
+  wheels.forEach((q,i)=>{q.travel=spring(q.travel,Number.isFinite(want[i])?want[i]:0,dt);q.m.position.copy(q.home);q.m.position.y+=q.travel})
+  // For the tests: how far each wheel is off its ground (+ above, - into it) beyond the average ride height, without and with its spring.
+  const ride=a.reduce((t,y,i)=>t+y-g[i],0)/a.length
+  s.gaps={without:b.map((y,i)=>y-g[i]-ride),with:b.map((y,i)=>y+wheels[i].travel-g[i]-ride)}
 }
 // After the traffic and the players (470) have moved and the bodies lean (472), before the camera (500).
 onFrame(473,dt=>{
@@ -64,4 +83,4 @@ onFrame(473,dt=>{
   }
   for(const [id,s] of states)if(s.frame!==G.elapsed){close(s);states.delete(id)}
 })
-testApi({parts:{of:id=>{const s=states.get(id);return s?.mesh&&{v:s.v,turn:s.turn,wipe:s.wipe,arm:sweep(s.wipe),wheels:s.pieces.filter(q=>q.kind==='wheel').map(q=>({angle:q.angle,fast:!!q.fast,front:!!q.front})),wipers:s.pieces.filter(q=>q.kind==='wiper').length}},get count(){return states.size},ids:()=>[...states.keys()]}})
+testApi({parts:{of:id=>{const s=states.get(id);return s?.mesh&&{v:s.v,turn:s.turn,wipe:s.wipe,arm:sweep(s.wipe),gaps:s.gaps,wheels:s.pieces.filter(q=>q.kind==='wheel').map(q=>({travel:q.travel,angle:q.angle,fast:!!q.fast,front:!!q.front})),wipers:s.pieces.filter(q=>q.kind==='wiper').length}},get count(){return states.size},ids:()=>[...states.keys()]}})
