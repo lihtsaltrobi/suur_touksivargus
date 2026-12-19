@@ -241,6 +241,9 @@ const roadPaint=snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.Doubl
 const [lane,marking,walkway,bare,coat,swept]=[0,3,5,9,3.5,7]
 // B1446: 4.05..4.55 a kerb: 30 cm of granite at the road, then a course of dark pavers; just over the pavement.
 const kerbstone=4.3,granite=0x9d9c99
+// B964: a street's pavement knows how far from the carriageway each corner lies: 5.3 at the road, a tenth more a metre
+// (5.3..5.5 over its 2 m), so winter can bank the plough's snow along the kerb and grit the rest; a path stays 5.
+const sidewalk=5.4,pave=0xcabeb8,walkAt=m=>5.3+.1*Math.min(2.4,Math.max(0,m))
 // B1539: crisp white paint, as fresh as the car parks' bays (B1538): edge and lane lines, arrows and crossings.
 const paint=0xf6f3ea
 // The surface of a path: a cycle path is asphalt, grey or red; one with a footway beside it starts as the footway.
@@ -375,9 +378,9 @@ export function pavement(t){
   function strip(point,d,length,offset,width,h,color,ground=false,cover=bare,touch=away){
     // A carriageway knows how far across it each corner lies.
     // B1446: a kerb knows how far from the road each corner lies: 4.05 at the road, 4.55 at the pavement.
-    if(cover===lane||cover===kerbstone){
-      const [x,z]=point(d,offset),[u,v]=point(d,offset+1),[f,g]=point(d+1,offset),s=Math.sign(offset)
-      cover=cover===lane?(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2):(X,Z)=>4.3+s*((X-x)*(u-x)+(Z-z)*(v-z))
+    if(cover===lane||cover===kerbstone||cover===sidewalk){
+      const [x,z]=point(d,offset),[u,v]=point(d,offset+1),[f,g]=point(d+1,offset),s=Math.sign(offset),c=cover
+      cover=c===lane?(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2):c===kerbstone?(X,Z)=>4.3+s*((X-x)*(u-x)+(Z-z)*(v-z)):(X,Z)=>walkAt(1+s*((X-x)*(u-x)+(Z-z)*(v-z)))
       cover.along=(X,Z)=>d+(X-x)*(f-x)+(Z-z)*(g-z)
     }
     area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover,touch)
@@ -549,7 +552,7 @@ export function pavement(t){
       if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3)&&clear(m)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
-        if(edges&bit<<2){strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway);strip(point,d,len+.04,side*(width/2+.25),.5,.067,granite,ground,kerbstone)}
+        if(edges&bit<<2){strip(point,d,len+.04,side*(width/2+1),2,.061,pave,ground,sidewalk);strip(point,d,len+.04,side*(width/2+.25),.5,.067,granite,ground,kerbstone)}
         if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
       }
     },
@@ -633,7 +636,7 @@ export function pavement(t){
         // Outwards: the side away from the middle of the patch.
         const out=(dz*(mid[0]-x)-dx*(mid[1]-z))>0?-1:1
         kerb(point,0,len,out*-EDGE_LINE,null,ground,touch) // B1418: not where a third branch's asphalt covers it
-        strip(point,len/2,len+.04,out*1,2,.061,0xcabeb8,ground,walkway)
+        strip(point,len/2,len+.04,out*1,2,.061,pave,ground,sidewalk)
         strip(point,len/2,len+.04,out*.25,.5,.067,granite,ground,kerbstone)
       })
       along(centre,(point,len)=>{
@@ -677,7 +680,7 @@ export function pavement(t){
       for(const p of fan)area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0;roadway=null;prio=0
       if(width>=6&&made.paved){
-        for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
+        for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,pave,ground,(u,v)=>walkAt(Math.hypot(u-at[0],v-at[1])-width/2))
         const kerbside=(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-width/2)),wedge=mitre(at,from,to,width/2,width/2+.5)
         // Along the kerb: the angle from the wedge's first edge, as metres at the middle of the kerb.
         const [rx,rz]=wedge[0]?.[0]||[0,0],ref=Math.atan2(rz-at[1],rx-at[0])

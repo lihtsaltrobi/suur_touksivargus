@@ -228,9 +228,26 @@ const patches={
           vec2 hb=herring(vec2(xz.x+xz.y,xz.x-xz.y)*7.071);float fade=1.-smoothstep(.008,.03,pix);
           tone=.84+.14*(hb.x-.5)*fade+.06*n-.28*joint(hb.y*.1,pix,.003,.1);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.4);
+          // B964: a street's pavement (5.3 at the road, a tenth more a metre, streets.js walkAt): the road's spray
+          // greys its first half metre, and patches of a few square metres were relaid in another year, so it reads
+          // as paving from afar too, not one pale band.
+          if(vSlush>5.25){
+            float walk=clamp((vSlush-5.3)*10.,0.,2.4);vec2 lot=floor(xz/vec2(2.2,1.8));
+            tone*=(.84+.16*smoothstep(.05,.8,walk))*(1.+.09*(step(.78,hash(lot+.37))-step(hash(lot.yx+5.1),.12)));
+          }
         }
         diffuseColor.rgb*=tone;
-        diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*(.39+.34*n));
+        if(vSlush<4.6)diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite*(.88+.1*n),uSnow*.88); // B964: the plough's bank on the kerb
+        else{
+          // B964: winter pavements are cleared and gritted: packed grey snow with sand in it, trodden darker in places;
+          // on a street's pavement the plough's white bank lies along the kerb, up to a metre into it, and the snow
+          // stays whiter at its outer edge. A path is trodden snow, lighter.
+          float walk=vSlush>5.25?clamp((vSlush-5.3)*10.,0.,2.4):-1.,trod=slushNoise(xz*.9+3.),wide=slushNoise(xz*.35+7.);
+          vec3 packed=vec3(.53,.51,.48)*(.84+.14*n+.1*trod)*(1.-.18*step(.8,grain(xz*55.))*(1.-smoothstep(.004,.012,pix)));
+          float bank=walk>=0.?1.-smoothstep(.3+.5*wide,.55+.6*wide,walk):0.,rim=walk>=0.?.55*smoothstep(1.5,2.2,walk):0.;
+          vec3 winterWalk=walk>=0.?packed:mix(packed*1.06,snowWhite*.95,.4+.2*n);
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(winterWalk,snowWhite*(.9+.08*n),max(bank,rim)),uSnow);
+        }
       // B1278: a dropped kerb at a zebra crossing (asphalt-rules.js DROP; slush 6.2 at the road, a tenth more a metre):
       // flush speckled granite, then warning tiles of 30 cm, ochre with rows of studs, gone to their tone far off.
       }else if(vSlush<6.5){

@@ -12,6 +12,8 @@ import {parkingHouses} from './parking-house.js'
 import {terrain} from './streets.js'
 import {slab} from './props-rules.js'
 import {bushLooks} from './repeat-rules.js'
+import {places as kerbPlaces,kerbCars} from './kerb-parking-rules.js'
+import {rings} from './parking.js'
 
 const middle=r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.length]
 const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
@@ -50,9 +52,29 @@ export function* carParks(t){
     const blocks=rims(ring,ways,rings.filter(o=>o!==ring)).filter(k=>open(k.x,k.z,0)).map(k=>[k.x,k.z,terrain(t,k.x,k.z)-.04,.14,.2,k.len+.02,k.a,granite,.8])
     if(blocks.length)t.lots.push({blocks})
   }
+  yield
+  // B964: and cars along the kerbs of the town's side streets, in the body styles the tile draws already.
+  list.push(...kerbside(t,built,new Set(list.map(q=>q.type)),clear))
   t.keep.push(...clear)
   yield
   park(t,standing(t.g,list,(x,z)=>t.height(x,z)))
+}
+// A tile without a car park draws its kerb's cars in two styles, two meshes.
+const plain=['Car','Estate']
+// B964: the tile's cars at the kerb (kerb-parking-rules.js): along streets with houses close by, clear of the houses,
+// the features' ground and the cars already there; each keeps the verges' trees and lamps off its place (clear).
+function kerbside(t,built,present,clear){
+  const others=[...t.ways,...t.reach||[]],loops=rings(t.ways),box=[t.x-150,t.z-150,t.x+150,t.z+150]
+  const houses=t.solids.filter(b=>b.line)
+  const front=(x,z,nx,nz)=>houses.some(b=>inside(b,x+nx*9,z+nz*9,9))
+  const free=(x,z)=>!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,1.2))&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)
+  const spots=t.ways.flatMap(way=>kerbPlaces(way,box,{others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free}))
+  const cars=kerbCars(spots,present.size?[...present]:plain)
+  for(const car of cars){
+    car.y=t.height(car.x,car.z)+.09
+    for(const f of [-1.3,1.3])clear.push([car.x-Math.sin(car.a)*f,car.z-Math.cos(car.a)*f,1.1])
+  }
+  return cars
 }
 // B1538: the blocks of one strip ([x,z,foot,across,up,along,angle,colour,taper], streets.js block()): kerbstones round
 // it, mulch inside a wide one, and a hedge of about 0.7 m with gaps to walk through, its top lumpy with low-poly

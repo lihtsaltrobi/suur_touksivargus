@@ -35,6 +35,11 @@
     {"name":"ad-screen","look":[-1851,1458,30,158,6],"shows":"B1617 LED advert screen at a Kristiine junction"},
     {"name":"ad-blade","look":[732,857,17,3,5],"shows":"B1617 blade sign on a Kesklinn shop front"},
     {"name":"ad-gable","cam":[5570.8,28.107,284.6,-1.178,-0.279],"shows":"B1617 painted advert on a Lasnamäe gable end"},
-    {"name":"ad-gable-2","cam":[5790.6,28.321,144.2,1.975,-0.25],"shows":"B1617 painted advert on another Lasnamäe gable end"}
+    {"name":"ad-gable-2","cam":[5790.6,28.321,144.2,1.975,-0.25],"shows":"B1617 painted advert on another Lasnamäe gable end"},
+    {"name":"parnu-vabaduse","town":"Tallinn","look":[862,344,40,234,12],"shows":"Pärnu mnt by Vabaduse väljak at street level (B964 street cross-section)"},
+    {"name":"kalamaja-side","town":"Tallinn","look":[330,-492,30,270,12],"shows":"Kotzebue tn, a Kalamaja side street (B964)"},
+    {"name":"lasnamae-main","town":"Tallinn","look":[7550,-430,45,158,12],"shows":"Mustakivi tee, a Lasnamäe main road (B964)"},
+    {"name":"tartu-riia","town":"Tartu","look":[117740,115368,45,210,12],"shows":"Riia tn in Tartu at street level (B964)"},
+    {"name":"narva-mnt","town":"Tallinn","look":[1600,118,35,80,12],"shows":"Narva mnt in Kesklinn, pavements and kerbs (B964)"}
   ]
 }

@@ -9,7 +9,7 @@ import {hulls} from './thing-rules.js'
 import {roadPitch} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
 import {lenses,shine} from './car-shine.js'
-const glass=0x26384a,red=0xd2262c,tail=0xff2a34
+const glass=0x26384a,red=0xd2262c,tail=0xff2a34,under=0x16171a
 // Stands for the car's own paint; the mesh swaps it for the colour of each car.
 const paint=0x010203,code=new T.Color(paint).toArray()
 const bodies={
@@ -69,6 +69,10 @@ function shape(type,far){
       flat(o,white,sheet,d*x,y,-z-.04,w,h,0,Math.PI)
       if(square[type])flat(o,red,sheet,d*(x+.08),y+.08,z+.06,w*.7,h*1.2,0,0)
     }
+    // B964: the dark ground under the body, as the shade there looks (these cars cast no shadow of their own): a pane
+    // just over the asphalt, a little inside the body, so it shows only between the wheels and under the sills.
+    const [w,l]=hulls[type].size
+    flat(o,under,sheet,0,.005,0,w*.9,l*.93,-Math.PI/2,0)
   }else for(const d of [-1,1]){
     for(const z of [front,rear]){
       // An eight-sided wheel lying on its side: the tyre and the rim a little outside it, a dark hub in the rim.
