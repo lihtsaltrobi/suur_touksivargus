@@ -80,13 +80,13 @@ export function syncActors(dt){
     const label=q===p?'':(q.away&&!w.game?'💤 ':q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1]].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,String(q.crush||''),q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1]].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
       o=group(scene);o.style=style;actors.set(id,o)
       if(leans(q.ride))o.bike=group(o)
-      if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride):q.mupo?mupoCar(o,q.wear,q.tyres):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres)
+      if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres,q.crush):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush) // B1148: crush
       if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle))
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()

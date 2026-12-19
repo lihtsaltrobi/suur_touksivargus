@@ -21,8 +21,8 @@ function picture(){
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   return new T.MeshStandardMaterial({map})
 }
-export function mupoCar(g,wear=0,tyres=0){
-  const o=vehicle(g,'Car',mupoPaint,wear,0,'Mupo')
+export function mupoCar(g,wear=0,tyres=0,crush){
+  const o=vehicle(g,'Car',mupoPaint,wear,0,'Mupo',crush)
   o.add(letters('Patrol',paint??=picture()))
   return tyres?flats(o,'Car',tyres):o
 }

@@ -7,6 +7,7 @@ import {appearance} from '../../public/appearance.js'
 import {vehicles} from '../../public/motion.js'
 import {leans} from '../../public/cycle-rules.js'
 import {wheelSpots,validTyres} from '../../public/tyres.js'
+import {validCrush} from '../../public/crush-rules.js'
 import {validAct} from '../../public/fists.js'
 import {validColor,playerName,validRep,petOf,droneOf,validBus,standOf} from '../state.mjs'
 import {transitModes} from '../geo.mjs'
@@ -57,6 +58,7 @@ export const presence={
       swimming:r==='city'&&!ride&&!!m.pos.swimming,
       bench:r==='city'&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
       wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear
+      crush:ride&&wheelSpots[ride]&&validCrush(m.pos.crush)?m.pos.crush.map(x=>Math.round(x*100)/100):undefined, // B1148: where it is dented
       // B872: flat tyres, one bit a wheel, only on a four-wheeled ride (not p.flat: that is the apartment).
       tyres:ride&&Object.hasOwn(wheelSpots,ride)&&validTyres(m.pos.tyres)?m.pos.tyres:0,
       dirt:ride&&Object.hasOwn(wheelSpots,ride)&&Number.isFinite(m.pos.dirt)?Math.round(Math.max(0,Math.min(1,m.pos.dirt))*100)/100:0, // B891: winter slush on the car

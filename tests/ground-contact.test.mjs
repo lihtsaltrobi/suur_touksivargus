@@ -39,7 +39,7 @@ test('B1142 a wall or a seam is cut at the most roll, nothing is no roll, a kerb
 
 test('B1142 the players\', the parked and the traffic\'s vehicles are rolled, and the figure lean leaves a vehicle\'s roll alone', () => {
   assert.ok(read('sync.js').includes("o.roll=tiltTo(o.roll,roadRoll(q.ride,o.position.x,o.position.z,a,floor),dt)\n      o.rotation.set(pitch,a,o.roll,'YXZ')".replace(/\n/g,read('sync.js').includes('\r\n')?'\r\n':'\n')))
-  assert.ok(read('rides.js').includes("v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor),'YXZ')"))
+  assert.ok(read('rides.js').includes("v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor)+(v.wear===3?.103:0),'YXZ')"))
   const pc=read('parked-cars.js');assert.ok(pc.includes('q.roll=roadRoll(q.type,q.x,q.z,q.a,height)')&&pc.includes('lean.set(q.tilt||0,q.a,q.roll||0)'))
   assert.ok(read('road-art.js').includes("const g=groundLie(type,X,Z,actor.rotation.y,(x,z)=>heightAt(x,z,up+1.5));actor.rotation.order='YXZ'"))
   assert.ok(read('body-lean.js').includes('if(o.rotation.z&&!q?.ride)o.rotation.z=0'))

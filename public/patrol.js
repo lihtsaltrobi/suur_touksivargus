@@ -94,8 +94,8 @@ export function letters(body,look=null){
   }
   return new T.Mesh(decals.get(body),look??(paint??=picture()))
 }
-export function patrolCar(g,wear=0,tyres=0,type='Car'){
-  const o=vehicle(g,type,patrolPaint,wear,0,looks[type])
+export function patrolCar(g,wear=0,tyres=0,type='Car',crush){
+  const o=vehicle(g,type,patrolPaint,wear,0,looks[type],crush)
   o.add(letters(looks[type]))
   return tyres?flats(o,type,tyres):o
 }

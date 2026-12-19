@@ -1,6 +1,8 @@
 // B988: vehicles and rides (cars, the van, the motorbike, the scooter, skis and board), their wheels, wear and flat
 // tyres, the crate and the office Octavia.
 import {wheelSpots} from './tyres.js'
+import {hulls} from './thing-rules.js'
+import {crushShown} from './crush-rules.js'
 import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,models,shells,painted} from './prims-art.js'
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
@@ -18,24 +20,31 @@ export function limitPaint(type,color){
   return color
 }
 // body: another coachwork on the same wheels, by its name in bodies (the patrol cars, B1038).
-export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type){
+export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type,crush){
   const o=model(g,body,limitPaint(type,color),type)
   if(tyres)flats(o,type,tyres)
-  // B920: wear is smooth (0..3, 3 a wreck); the body shows the nearest whole dent count.
-  const dents=Math.min(3,Math.round(wear))
-  if(dents>0){
-    const crushed=group(o,0,0,-1.69)
-    for(let i=0;i<dents;i++){
-      const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)
-      dent.rotation.z=.31*i
-      orb(crushed,0x534b55,i*.11-.26,1.1+i*.36,-.09,.45+i*.14,.55,.55)
-    }
-    if(dents>=2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
+  // B920: wear is smooth (0..3, 3 a wreck); the body shows the nearest whole dent count. B1148: a car on four wheels
+  // shows them on the side that was hit (crush-rules.js); what no side carries, and any other vehicle's, at the front.
+  const shown=crushShown(wheelSpots[type]?crush:undefined,wear)
+  if(shown){
+    shown.forEach((n,i)=>{if(n)dentSide(o,type,i,n)})
     if(wear===3){o.scale.y=.68;o.rotation.z=.103;o.traverse(m=>{if(m.material===painted)m.material=wrecked})}
   }
   // B929: shot rays look these up to spark on the bodywork.
   if(wheelSpots[type]){o.userData.shell=type;shells.add(o)}
   return o
+}
+// B1148: n whole dents (1..3) on one side: 0 the front, as it always was, 1 the rear, 2 the left and 3 the right doors.
+function dentSide(o,type,side,n){
+  const [w,l]=hulls[type]?.size||[1.95,4.5],x=w/2-.556,z=l/2-.56
+  const [u,v,turn]=[[0,-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
+  const crushed=group(o,u,0,v);crushed.rotation.y=turn
+  for(let i=0;i<n;i++){
+    const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)
+    dent.rotation.z=.31*i
+    if(side<2)orb(crushed,0x534b55,i*.11-.26,1.1+i*.36,-.09,.45+i*.14,.55,.55)
+  }
+  if(n>=2&&side<2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
 }
 // B872: flat tyres. The baked body leans into the flat corners and each flat
 // gets a squashed tyre bulging on the road with its rim sunk low. Calling it

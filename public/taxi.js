@@ -208,8 +208,8 @@ function roofSign(){
   return roof={geo:new T.PlaneGeometry(.78,.22),mat:new T.MeshBasicMaterial({map})}
 }
 // A green car with a TAKSO roof light, facing -z like every vehicle.
-export function cab(g,wear=0,tyres=0){
-  const o=vehicle(g,'Car',green,wear)
+export function cab(g,wear=0,tyres=0,crush){
+  const o=vehicle(g,'Car',green,wear,0,undefined,crush)
   const trim=group(o)
   box(trim,ink,0,1.49,.1,.94,.062,.371)
   box(trim,0xfafff6,0,1.6,.1,.82,.2,.3)
