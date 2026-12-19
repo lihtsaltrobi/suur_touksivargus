@@ -9,6 +9,8 @@ import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires,toomas,toom
 import {wind} from './grove.js'
 import {grimy} from './grime.js'
 import {OLD_TOWN} from './grime-rules.js'
+import {wallDetails} from './facade-details.js'
+import {clearOfPlaces} from './facade-kits-rules.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
@@ -86,6 +88,14 @@ function texture(c){
   return map
 }
 let materials
+// B960: the normal out of a wall of an Old Town house: the side of it that no block of the house covers.
+function outward(house,a,b,width){
+  if(width<1.6||!house.blocks?.length)return null
+  const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,nx=(b[1]-a[1])/width,nz=-(b[0]-a[0])/width
+  const under=(x,z)=>house.blocks.some(bl=>within(bl.line,x,z))
+  if(!under(mx+nx*.3,mz+nz*.3))return under(mx-nx*.3,mz-nz*.3)?[nx,nz]:null
+  return under(mx-nx*.3,mz-nz*.3)?null:[-nx,-nz]
+}
 // B1472: Vana Toomas, one shared shape for every build of the tile; it turns as it is drawn.
 let vane
 function toomasVane(root,x,y,z){
@@ -105,7 +115,8 @@ const build=()=>materials??=[
 ]
 
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.
-export function oldTown(){
+// B960: kits collects the 3D window reveals and doors (facade-kits.js), when given.
+export function oldTown(kits=null){
   const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[],dirt:[]})),colour=new T.Color()
   // B1243: the walls' grime (grime.js): the house's ground height and its strength, the town wall's the strongest.
   let foot=0,grime=0
@@ -147,7 +158,11 @@ export function oldTown(){
         const [ax,az,bx,bz,low,high,blind]=house.walls.slice(i,i+7).map((v,k)=>k<6?v/10:v)
         const a=[ox+ax,oz+az],b=[ox+bx,oz+bz],width=Math.hypot(ax-bx,az-bz)
         if(low<.5)quad(a,b,y0-4,y0+low,kind===kinds.fort?row.stone:row.plain,1,paint,true)
-        for(const f of fronts(house,width,low,high,blind))quad(a,b,y0+f.low,y0+f.high,f.row,f.bays,paint,f.low<.5)
+        const n=kits&&kind!==kinds.fort&&kind!==kinds.church?outward(house,a,b,width):null
+        for(const f of fronts(house,width,low,high,blind)){
+          quad(a,b,y0+f.low,y0+f.high,f.row,f.bays,paint,f.low<.5)
+          if(n){kits.house(y0,grime);wallDetails(kits,{a,b,low:y0+f.low,high:y0+f.high,strip:f.row,bays:f.bays,n,foot:y0,old:true,free:(x,z,m)=>clearOfPlaces(x,z,house.blocks[0]?.line||[],kits.places,within)&&!kits.blocked?.(x+m[0]*1.6,z+m[1]*1.6)})}
+        }
       }
       const plain=kind===kinds.fort?row.stone:row.plain,mid=1-(plain+.5)/rows
       for(let i=0;i<house.gables.length;i+=9){

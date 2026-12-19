@@ -9,6 +9,8 @@ import {within} from './roadway.js'
 import {grimy} from './grime.js'
 import {strength} from './grime-rules.js'
 import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
+import {kitFor,clearOfPlaces} from './facade-kits-rules.js'
+import {wallDetails,houseDetails,balconyColumn,coping,roofVents,chimney,sidesOf} from './facade-details.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
@@ -271,7 +273,8 @@ function housingStrip(strip,rect,light,g){
   }
 }
 let material
-export function facades(){
+// B960: kits collects the 3D parts of the walls (facade-kits.js); without it (the tests) the walls stay flat.
+export function facades(kits=null){
   const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[],dirt=[]
   // B1617: the blank ends of the house added last (gable-rules.js): [{a, b, low, high}], for its wall adverts.
   let blank=[]
@@ -279,6 +282,9 @@ export function facades(){
   // B1243: the grime at a wall's foot (grime.js): the house's ground height and the wall's strength; near(x,z) gives
   // metres to the nearest street (city.js), Infinity until it is known.
   let foot=0,grime=0,near=()=>Infinity
+  // B960: the outward normal [nx, nz] of the walls being drawn, null where the details are not wanted; skip(k, low)
+  // the bays a stairwell or gate takes; free(x, z, n) whether a door of ours may stand there (facade-details.js).
+  let facing=null,skip=null,free=null
   // A wall quad of strip, bays wide; tint multiplies the texture, the street level of a base wall is shaded cool.
   // v0..v1 is the part of the storey drawn (a parapet takes only the plain top of it).
   function wall(a,b,low,high,strip,bays,base=false,tint=white,v0=0,v1=1,lit=true){
@@ -290,6 +296,7 @@ export function facades(){
     const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0;rooms.push(room,room,room,room)
     dirt.push(foot,grime,foot,grime,foot,grime,foot,grime)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
+    if(kits&&facing&&lit&&v0===0&&v1===1){kits.house(foot,grime);wallDetails(kits,{a,b,low,high,strip,bays,n:facing,tint,foot,skip,free})}
   }
   // A flat face of the roof strip (plain colour) through four corners [x,y,z].
   function face(strip,tint,...corners){
@@ -332,8 +339,16 @@ export function facades(){
     return (x,z)=>y+(within(ring,x,z)?Math.min(edgeDistance(ring,x,z),d)*k:0)
   }
   // A box of walls (no floor) from low to high on the ground plan a,b,c,d, each face one bay of strip.
-  function boxWalls(corners,low,high,strip,tint,v0=0,v1=1){
-    for(let i=0;i<4;i++)wall(corners[i],corners[(i+1)%4],low,high,strip,1,false,tint,v0,v1)
+  function boxWalls(corners,low,high,strip,tint,v0=0,v1=1,details=false){
+    const cx=corners.reduce((s,p)=>s+p[0],0)/4,cz=corners.reduce((s,p)=>s+p[1],0)/4
+    for(let i=0;i<4;i++){
+      const a=corners[i],b=corners[(i+1)%4],len=Math.hypot(b[0]-a[0],b[1]-a[1])||1
+      let nx=(b[1]-a[1])/len,nz=-(b[0]-a[0])/len
+      if(nx*((a[0]+b[0])/2-cx)+nz*((a[1]+b[1])/2-cz)<0){nx=-nx;nz=-nz}
+      facing=details?[nx,nz]:null
+      wall(a,b,low,high,strip,1,false,tint,v0,v1)
+    }
+    facing=null
   }
   // B1444: the balconies, stair tower, lift rooms and setback storey of a housing type.
   function extras(house,outer,line,y,roof,floors,rise,side,tint){
@@ -357,6 +372,8 @@ export function facades(){
       for(let k=1;k<bays-1;k++){
         if((k-1)%b.every)continue
         const u=(k+.5)*step,w=Math.min(b.width,step*b.every-.4)/2,p0=at(s,u-w,0),p1=at(s,u+w,0),q0=at(s,u-w,b.depth),q1=at(s,u+w,b.depth)
+        // B960: a slab under each, rail caps, and on a panel block the loggia walls up the column.
+        if(kits)balconyColumn(kits,{at:at(s,u,0),n:[s.nx,s.nz],w,depth:b.depth,rail:b.rail,y,rise,floors,tint,fins:!!kitFor({type:house.type}).fins})
         for(let j=1;j<floors;j++){
           const f=y+j*rise
           wall(q0,q1,f-.18,f+b.rail,STRIP.balcony,1,false,tint,0,1,false)
@@ -372,7 +389,8 @@ export function facades(){
       const u=front.len/2,w=tw.w/2,c=[at(front,u-w,-.05),at(front,u+w,-.05),at(front,u+w,tw.out),at(front,u-w,tw.out)]
       const top=roof+tw.lift,tint2=new T.Color(tw.tint).toArray()
       for(let i=0;i<4;i++)wall(c[i],c[(i+1)%4],y-4,y,7,1)
-      for(let j=0;j<floors;j++)boxWalls(c,y+j*rise,y+(j+1)*rise,tw.strip,tint2)
+      // B960: the tower's windows framed from the first floor up; its door is at the foot (facade-details.js).
+      for(let j=0;j<floors;j++)boxWalls(c,y+j*rise,y+(j+1)*rise,tw.strip,tint2,0,1,j>0)
       boxWalls(c,roof,top,tw.strip,tint2,0,Math.min(1,tw.lift/rise*.3))
       const apex=[at(front,u,tw.out/2)[0],top+1.1,at(front,u,tw.out/2)[1]],r=house.roofTint
       for(let i=0;i<4;i++)face(house.roofStrip,r,[c[i][0],top,c[i][1]],[c[(i+1)%4][0],top,c[(i+1)%4][1]],apex)
@@ -390,6 +408,8 @@ export function facades(){
         if(!c.every(p=>within(line,...p)))continue
         boxWalls(c,roof,roof+2.4,house.wall,tint,0,.18)
         face(7,white,...c.map(p=>[p[0],roof+2.4,p[1]]))
+        // B960: a concrete lid over the lift room, a little wider than it.
+        kits?.solid([mx,roof+2.47,mz],[longest.tx,0,longest.tz],[0,1,0],[-longest.tz,0,longest.tx],4.3,.14,3.5,'#a9aaa6')
       }
     }
   }
@@ -444,11 +464,26 @@ export function facades(){
       // B1243: dirtier on the walls along a street; the extras take the house's nearest wall's.
       const kind=house?{type:house.type}:{style:church?16:style}
       let edge=0,closest=Infinity;foot=y
-      for(const points of [outer,...yards])for(let i=0;i<points.length;i++){
+      // B960: the house's kit of 3D parts (facade-kits-rules.js): its entrances and stairwells first, so its walls'
+      // frames leave their bays to them.
+      const kit=kits&&!church?kitFor(kind):null,plain=outer.map(p=>[p.x,p.y]),sides=kit?sidesOf(plain,side):[]
+      let skipOf=()=>null
+      if(kit){
+        const closed=[...plain,plain[0]]
+        free=(x,z,n)=>clearOfPlaces(x,z,closed,kits.places,within)&&!kits.blocked?.(x+n[0]*1.6,z+n[1]*1.6)
+        kits.house(y,strength(kind,Math.min(...sides.map(s=>near((s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2)))))
+        if(single&&h>=2.6)skipOf=houseDetails(kits,{house,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet:house?.parapet??.21,
+          tint,free,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
+      }
+      for(const points of [outer,...yards]){
+       const turn=(T.ShapeUtils.isClockWise(points)?-1:1)*(points===outer?1:-1)
+       for(let i=0;i<points.length;i++){
         const a=[points[i].x,points[i].y],b=[points[(i+1)%points.length].x,points[(i+1)%points.length].y]
         const width=points[i].distanceTo(points[(i+1)%points.length]),next=hidden.get(edge++)
         // Against a higher step the wall is inside it; against a lower one only the floors above it show.
         if(width<.01||next>=h)continue
+        facing=kit?[(b[1]-a[1])/width*turn,-(b[0]-a[0])/width*turn]:null
+        skip=points===outer?skipOf(i):null
         if(next===undefined&&width>=7&&roof>y+2.6)edges.push(wallEdge(a,b,y-4,roof,width))
         const bays=Math.max(1,Math.round(width/(church?4.5:3.3))),road=near((a[0]+b[0])/2,(a[1]+b[1])/2)
         closest=Math.min(closest,road);grime=strength(kind,road)
@@ -464,19 +499,26 @@ export function facades(){
         // The eaves band, or a flat roof's parapet in the wall's own plain top.
         if(house&&!slope&&!hip)wall(a,b,roof,roof+house.parapet,style,bays,false,tint,0,.06,false)
         else wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
+        if(kit?.coping&&!slope&&!hip)coping(kits,a,b,facing,roof+(house?house.parapet:.21))
+       }
       }
+      facing=skip=null
       grime=strength(kind,closest)
+      if(kit&&single)roofThings(kits,kit,{plain,sides,y,h,roof,slope,hip,flat:!slope&&!hip&&!back,house})
       blank=plan.walls.map(([a,b])=>({a,b,low:y,high:roof}))
       if(back){
         // The top storey on the inset ring, its own roof and parapet.
-        const inner=ring(back)
+        const inner=ring(back),turn=T.ShapeUtils.isClockWise(inner)?-1:1
         flatRoof(inner,[],top,color,house.roofTint)
         for(let i=0;i<inner.length;i++){
           const a=[inner[i].x,inner[i].y],b=[inner[(i+1)%inner.length].x,inner[(i+1)%inner.length].y],width=inner[i].distanceTo(inner[(i+1)%inner.length])
           if(width<.01)continue
+          facing=kits?[(b[1]-a[1])/width*turn,-(b[0]-a[0])/width*turn]:null
           wall(a,b,roof,top,house.setback.top,Math.max(1,Math.round(width/3.3)),false,white)
           wall(a,b,top,top+.3,color,1,false,house.roofTint)
+          if(facing)coping(kits,a,b,facing,top+.3)
         }
+        facing=null
         roofAt=(x,z)=>within(back,x,z)?top:roof
       }
       if(house&&single)extras(house,outer,line,y,roof,floors,rise,side,tint)
@@ -494,6 +536,27 @@ export function facades(){
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       registerWalls(root,m,edges)
     }
+  }
+}
+// B960: the vents of a flat roof and the chimney of a pitched one (facade-details.js), by the house's kit.
+function roofThings(kits,kit,{plain,sides,y,h,roof,slope,hip,flat,house}){
+  const line=[...plain,plain[0]],longest=sides.reduce((m,s)=>!m||s.len>m.len?s:m,null)
+  if(!longest)return
+  let cx=0,cz=0
+  for(const [x,z] of plain){cx+=x;cz+=z}
+  cx/=plain.length;cz/=plain.length
+  let lo=Infinity,hi=-Infinity
+  for(const [x,z] of plain){const v=-(x-cx)*longest.tz+(z-cz)*longest.tx;lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  const n=[longest.tx,longest.tz],pick=Math.abs(Math.imul(Math.round(cx*10),73856093)^Math.imul(Math.round(cz*10),19349663))
+  if(kit.vents&&flat&&h>=6)roofVents(kits,{c:[cx,cz],longest,roof,line,inside:within,width:hi-lo})
+  if(!kit.chimney||h>16||!house&&pick%3===0)return
+  if(slope){
+    const [l,r]=[slope.triangles[0][2],slope.triangles[1][2]],f=pick%2?.3:.7,off=pick%4<2?.75:-.75
+    const len=Math.hypot(r.x-l.x,r.y-l.y)||1,x=l.x+(r.x-l.x)*f+(r.y-l.y)/len*off,z=l.y+(r.y-l.y)*f-(r.x-l.x)/len*off
+    chimney(kits,{x,z,n,roofAt:slope.height,ridge:y+h})
+  }else if(hip&&within(line,cx,cz)){
+    const at=hip(cx,cz)
+    if(at!==undefined)chimney(kits,{x:cx,z:cz,n,roofAt:hip,ridge:at})
   }
 }
 // The distance from a point to the nearest edge of a closed ring.

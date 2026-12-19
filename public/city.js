@@ -20,6 +20,7 @@ import {now as today} from './season.js'
 import {frontage} from './addresses.js'
 import {facades,churchKinds,architecture} from './facades.js'
 import {oldTown} from './oldtown.js'
+import {kits as facadeKits} from './facade-kits.js'
 import {inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
@@ -154,6 +155,11 @@ function footprint(tile,b,streets,step){
   }
 }
 
+// B960: whether x, z stands in one of the tile's houses (their plans with a box round each, made on the first ask).
+function standsIn(t){
+  let boxes=null
+  return (x,z)=>(boxes??=(t.blocks||[]).map(b=>bounds(b.line))).some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ&&inside(b,x,z,0))
+}
 // Each minigame marker is drawn by the tile it stands in, with any scenery its plugin adds there.
 function markers(t,plugins){
   for(const game of plugins){
@@ -375,7 +381,8 @@ export function city(root,plugins,warm=()=>()=>true){
       t.ways=j.ways.slice(0,n);t.reach=j.ways.slice(n);t.beyond=beyond;t.forks=j.forks;t.medians=medians
       delete t.unjoined;yield
     }
-    t=Object.assign(Object.create(tile0),{faces:facades(),old:oldTown(),g:group(root),dynamic:group(root),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[]})
+    const parts=facadeKits() // B960: the walls' 3D parts, near the camera
+    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:group(root),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[]})
     // B1402: Rita pood's lot straddles a tile seam; no tree or bench of either tile grows on it.
     if(Math.abs(t.x-ritaClear[0])<170&&Math.abs(t.z-ritaClear[1])<170)t.keep.push(ritaClear)
     // B1403: so does the Puhvet's yard and car park by the E67.
@@ -398,6 +405,8 @@ export function city(root,plugins,warm=()=>()=>true){
     paintGround(t)
     t.names=t.labels.filter(r=>r.length===4)
     t.addresses=t.labels.filter(r=>r.length===6)
+    t.kits.places=(t.places||[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))
+    t.kits.blocked=standsIn(t) // B960: no door of ours against the next house
     t.plates=[]
     bay(t);ponds(t);waterBridges(t) // B1500: a deck and railings for a bridge over water
     platform(t,solid)
@@ -439,6 +448,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield
     t.old.finish(t.g);delete t.faces;delete t.old;yield
+    t.kits.finish(t.g,t.keep);delete t.kits;yield
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.

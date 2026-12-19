@@ -12,6 +12,7 @@ import {farUmbrellas} from './weather-npc.js' // B1198
 import {standIns as carStandIns} from './far-cars.js'
 import {stands,simple as plainCar} from './far-cars-rules.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
+import {kitView} from './facade-kits.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -49,12 +50,15 @@ function distantCar(car){
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
+// B960: the walls' 3D parts (facade-kits.js) only within their range of the camera.
+let kitRange=Infinity
 function fogged(t,far,low){
   if(!t.g?.visible)return
   for(const o of t.g.children){
     if(!o.isInstancedMesh||!o.visible)continue
     if(!o.boundingSphere)o.computeBoundingSphere()
     const {center:{x,y,z},radius}=o.boundingSphere
+    if(o.userData.facadeKit&&Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)-radius>kitRange){o.visible=false;misty.push(o);continue}
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
     else o.userData.treeRange?.(sun.target.position,low,camera.fov<55)
   }
@@ -103,6 +107,7 @@ export function show(render,low=false){
     light.setFromProjectionMatrix(m.multiplyMatrices(sun.shadow.camera.projectionMatrix,sun.shadow.camera.matrixWorldInverse))
     for(const side of light.planes)side.constant+=3
     camera.getWorldDirection(way)
+    kitRange=kitView(camera.position,G.quality)
     crowd.far=0
     walls.prepare(town.tiles,camera,way)
     const far=scene.fog.far

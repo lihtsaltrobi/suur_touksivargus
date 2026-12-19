@@ -40,6 +40,15 @@
     {"name":"kalamaja-side","town":"Tallinn","look":[330,-492,30,270,12],"shows":"Kotzebue tn, a Kalamaja side street (B964)"},
     {"name":"lasnamae-main","town":"Tallinn","look":[7550,-430,45,158,12],"shows":"Mustakivi tee, a Lasnamäe main road (B964)"},
     {"name":"tartu-riia","town":"Tartu","look":[117740,115368,45,210,12],"shows":"Riia tn in Tartu at street level (B964)"},
-    {"name":"narva-mnt","town":"Tallinn","look":[1600,118,35,80,12],"shows":"Narva mnt in Kesklinn, pavements and kerbs (B964)"}
+    {"name":"narva-mnt","town":"Tallinn","look":[1600,118,35,80,12],"shows":"Narva mnt in Kesklinn, pavements and kerbs (B964)"},
+    {"name":"panel9-stairs","look":[-3646,3523,30,90,8],"shows":"B960 Mustamäe nine-storey panel block: stairwells, doors, loggias"},
+    {"name":"panel9-far","look":[-3646,3523,105,90,10],"shows":"B960 the same panel block from about 100 m (facade details fade)"},
+    {"name":"khrushchovka-stairs","look":[-3556,3482,22,180,8],"shows":"B960 Mustamäe khrushchovka: stairwell, door and canopy on the yard side"},
+    {"name":"khrushchovka-balconies","look":[-3556,3482,22,0,10],"shows":"B960 khrushchovka street side: framed windows, small balconies"},
+    {"name":"tallinna-maja","look":[73,-705,30,180,15],"shows":"B960 Kalamaja Tallinna maja: stair tower door, trimmed windows, chimney"},
+    {"name":"wooden-house","look":[-2544,6118,14,220,12],"shows":"B960 Nõmme wooden house: porch, trimmed windows"},
+    {"name":"office-fins","look":[1156,343,30,177,10],"shows":"B960 Maakri office: fins and spandrel ledges"},
+    {"name":"industrial-gate","look":[2354,-410,9,272,6],"shows":"B960 warehouse: gate in its bay, ribbon window sills"},
+    {"name":"old-town-street","cam":[829.9,-2.6,192.4,0.9,0.05],"shows":"B960 Old Town street: deep stone window reveals, sills, vaulted doors"}
   ]
 }

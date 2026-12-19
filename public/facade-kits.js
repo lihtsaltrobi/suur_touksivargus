@@ -1,0 +1,221 @@
+// B960: the 3D details of the house walls (facade-kits-rules.js has the rules): two shapes, a window surround with its
+// sill and a box with chamfered edges, drawn as instances, one mesh of each shape for every 100 m square of a tile.
+// The shapes stretch like a nine-slice: each vertex has a corner of the unit shape and an offset in metres, so a
+// frame keeps its width and a chamfer its size on a window of any size. Near the camera the parts stand out of the
+// wall; towards the range they flatten into it and beyond it they are not drawn (unseen.js leaves out whole squares).
+// The material keeps the shared shader patches: snow on what faces up (winter.js), the grime band at the foot
+// (grime.js), doorways cut for rooms (lit-windows.js cuts) and the lit-box kinds after dark (lit-rules.js).
+import {T,litLevel} from './art.js'
+import {snowy} from './winter.js'
+import {grimy} from './grime.js'
+import {cuts,CUTS} from './lit-windows.js'
+import {gain,roomLight} from './lit-rules.js'
+import {cellOf,MOST,NEAR,detailRange,KITS} from './facade-kits-rules.js'
+
+// The camera and the distances the parts flatten between; unseen.js sets them every frame.
+export const kitEye={value:new T.Vector3(0,-1e5,0)},kitLod={value:new T.Vector2(detailRange(0)*NEAR,detailRange(0))}
+export function kitView(position,tier){
+  const range=detailRange(tier)
+  kitEye.value.copy(position);kitLod.value.set(range*NEAR,range)
+  return range
+}
+// Reference sizes of the window surround: frame face F, depth D, front chamfer C, sill ends SE, height SH, depth SD.
+const F=.1,D=.1,C=.02,SE=.06,SH=.07,SD=.08,CH=.015
+// Builds a shape from quads (or triangles) of vertices [ux,uy,uz, ox,oy,oz]; hint points out of each so it faces
+// outwards in the reference shape (unit × ref + offset). Indexed, each face with its own corners and normal.
+function shape(quads,ref){
+  const pos=[],ofs=[],real=[],index=[]
+  const at=v=>[v[0]*ref[0]+v[3],v[1]*ref[1]+v[4],v[2]*ref[2]+v[5]]
+  for(const [q,hint] of quads){
+    const p=q.map(v=>new T.Vector3(...at(v))),n=new T.Vector3().subVectors(p[1],p[0]).cross(new T.Vector3().subVectors(p[2],p[0]))
+    const list=n.dot(new T.Vector3(...hint))<0?[...q].reverse():q,base=pos.length/3
+    for(const v of list){pos.push(v[0],v[1],v[2]);ofs.push(v[3],v[4],v[5]);real.push(...at(v))}
+    index.push(base,base+1,base+2);if(list.length===4)index.push(base,base+2,base+3)
+  }
+  const g=new T.BufferGeometry()
+  g.setIndex(index)
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('kitOfs',new T.Float32BufferAttribute(ofs,3))
+  // Normals of the reference shape (for the snow and grime tests of which way a face looks).
+  const r=new T.BufferGeometry();r.setIndex(index);r.setAttribute('position',new T.Float32BufferAttribute(real,3));r.computeVertexNormals()
+  g.setAttribute('normal',r.getAttribute('normal'))
+  g.boundingBox=new T.Box3(new T.Vector3(-.6,-.7,0),new T.Vector3(.6,.6,1.2))
+  return g
+}
+// The window surround: unit x, y from -.5 to .5 is its outside, the frame F wide inside it, standing D out of the
+// wall with a chamfered front edge, and a sill under it, wider and deeper. Open at the back, against the wall.
+function surround(){
+  const v=(x,y,ox,oy,z)=>[x,y,0,ox,oy,z],q=[]
+  const L=-.5,R=.5,B=-.5,Tp=.5
+  // Outer sides: left, right, top.
+  q.push([[v(L,B,0,0,0),v(L,Tp,0,0,0),v(L,Tp,0,0,D-C),v(L,B,0,0,D-C)],[-1,0,0]])
+  q.push([[v(R,B,0,0,0),v(R,Tp,0,0,0),v(R,Tp,0,0,D-C),v(R,B,0,0,D-C)],[1,0,0]])
+  q.push([[v(L,Tp,0,0,0),v(R,Tp,0,0,0),v(R,Tp,0,0,D-C),v(L,Tp,0,0,D-C)],[0,1,0]])
+  // The chamfer of the front edge, mitred at the top corners.
+  q.push([[v(L,B,0,0,D-C),v(L,Tp,0,0,D-C),v(L,Tp,C,-C,D),v(L,B,C,0,D)],[-1,0,1]])
+  q.push([[v(R,B,0,0,D-C),v(R,Tp,0,0,D-C),v(R,Tp,-C,-C,D),v(R,B,-C,0,D)],[1,0,1]])
+  q.push([[v(L,Tp,0,0,D-C),v(R,Tp,0,0,D-C),v(R,Tp,-C,-C,D),v(L,Tp,C,-C,D)],[0,1,1]])
+  // The front face round the opening.
+  q.push([[v(L,Tp,C,-C,D),v(R,Tp,-C,-C,D),v(R,Tp,-F,-F,D),v(L,Tp,F,-F,D)],[0,0,1]])
+  q.push([[v(L,B,C,0,D),v(R,B,-C,0,D),v(R,B,-F,F,D),v(L,B,F,F,D)],[0,0,1]])
+  q.push([[v(L,B,C,0,D),v(L,Tp,C,-C,D),v(L,Tp,F,-F,D),v(L,B,F,F,D)],[0,0,1]])
+  q.push([[v(R,B,-C,0,D),v(R,Tp,-C,-C,D),v(R,Tp,-F,-F,D),v(R,B,-F,F,D)],[0,0,1]])
+  // The reveals, back to the painted window on the wall.
+  q.push([[v(L,Tp,F,-F,D),v(R,Tp,-F,-F,D),v(R,Tp,-F,-F,0),v(L,Tp,F,-F,0)],[0,-1,0]])
+  q.push([[v(L,B,F,F,D),v(R,B,-F,F,D),v(R,B,-F,F,0),v(L,B,F,F,0)],[0,1,0]])
+  q.push([[v(L,B,F,F,D),v(L,Tp,F,-F,D),v(L,Tp,F,-F,0),v(L,B,F,F,0)],[1,0,0]])
+  q.push([[v(R,B,-F,F,D),v(R,Tp,-F,-F,D),v(R,Tp,-F,-F,0),v(R,B,-F,F,0)],[-1,0,0]])
+  // The sill, its top falling a little to the front.
+  const Z=D+SD,drop=-SH*.2
+  q.push([[v(L,B,-SE,0,0),v(R,B,SE,0,0),v(R,B,SE,drop,Z),v(L,B,-SE,drop,Z)],[0,1,0]])
+  q.push([[v(L,B,-SE,drop,Z),v(R,B,SE,drop,Z),v(R,B,SE,-SH,Z),v(L,B,-SE,-SH,Z)],[0,0,1]])
+  q.push([[v(L,B,-SE,-SH,0),v(R,B,SE,-SH,0),v(R,B,SE,-SH,Z),v(L,B,-SE,-SH,Z)],[0,-1,0]])
+  q.push([[v(L,B,-SE,0,0),v(L,B,-SE,drop,Z),v(L,B,-SE,-SH,Z),v(L,B,-SE,-SH,0)],[-1,0,0]])
+  q.push([[v(R,B,SE,0,0),v(R,B,SE,drop,Z),v(R,B,SE,-SH,Z),v(R,B,SE,-SH,0)],[1,0,0]])
+  return shape(q,[1.2,1.4,1])
+}
+// A box from x, y -.5 to .5 and z 0 to 1, the four edges of its front (+z) face chamfered by CH at 45°, mitred at the
+// corners: the edges seen from the street catch the light, for 20 triangles.
+function chamfered(){
+  const v=(x,y,z,ox=0,oy=0,oz=0)=>[x,y,z,ox,oy,oz],L=-.5,R=.5,B=-.5,Tp=.5,q=[]
+  const f=(x,y)=>v(x,y,1,x<0?CH:-CH,y<0?CH:-CH,0),e=(x,y)=>v(x,y,1,0,0,-CH)
+  q.push([[f(L,B),f(R,B),f(R,Tp),f(L,Tp)],[0,0,1]])
+  q.push([[v(L,B,0),v(R,B,0),v(R,Tp,0),v(L,Tp,0)],[0,0,-1]])
+  q.push([[e(R,B),e(R,Tp),f(R,Tp),f(R,B)],[1,0,1]],[[e(L,B),e(L,Tp),f(L,Tp),f(L,B)],[-1,0,1]])
+  q.push([[e(L,Tp),e(R,Tp),f(R,Tp),f(L,Tp)],[0,1,1]],[[e(L,B),e(R,B),f(R,B),f(L,B)],[0,-1,1]])
+  q.push([[v(R,B,0),v(R,Tp,0),e(R,Tp),e(R,B)],[1,0,0]],[[v(L,B,0),v(L,Tp,0),e(L,Tp),e(L,B)],[-1,0,0]])
+  q.push([[v(L,Tp,0),v(R,Tp,0),e(R,Tp),e(L,Tp)],[0,1,0]],[[v(L,B,0),v(R,B,0),e(R,B),e(L,B)],[0,-1,0]])
+  return shape(q,[1,1,1])
+}
+const BEGIN=`vec3 transformed=vec3(position);
+#ifdef USE_INSTANCING
+vec3 kitS=max(vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),vec3(1e-4));
+transformed+=clamp(kitOfs*kitScale/kitS,vec3(-.42),vec3(.42,.42,8.));
+float kitD=distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,uKitEye);
+float kitT=clamp((kitD-uKitLod.x)/max(uKitLod.y-uKitLod.x,1.),0.,1.),kitF=1.-kitT*kitT*(3.-2.*kitT);
+transformed.z*=kitF;
+if(kitF<.2)transformed=vec3(0.);
+#endif`
+const HEAD='attribute vec3 kitOfs;attribute vec3 kitScale;uniform vec3 uKitEye;uniform vec2 uKitLod;\n'
+function stretch(s){
+  s.uniforms.uKitEye=kitEye;s.uniforms.uKitLod=kitLod
+  s.vertexShader=HEAD+s.vertexShader.replace('#include <begin_vertex>',BEGIN)
+}
+const f=v=>(+v).toFixed(3)
+let shapes,material,depth
+function build(){
+  if(shapes)return
+  shapes=[surround(),chamfered()]
+  const m=snowy(new T.MeshStandardMaterial({flatShading:true,roughness:.86}),'roof')
+  const before=m.onBeforeCompile,key=m.customProgramCacheKey()
+  m.onBeforeCompile=function(s,renderer){
+    before.call(this,s,renderer)
+    stretch(s)
+    Object.assign(s.uniforms,{litLevel,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b})
+    s.vertexShader='varying vec3 vKitAt;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvKitAt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;')
+    s.fragmentShader=`uniform float litLevel;uniform int uCutN;uniform vec4 uCutA[${CUTS}];uniform vec4 uCutB[${CUTS}];varying vec3 vKitAt;\n`+s.fragmentShader
+      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      for(int i=0;i<${CUTS};i++){
+        if(i>=uCutN)break;
+        vec4 a=uCutA[i],b=uCutB[i];vec2 d=vKitAt.xz-a.xy;
+        if(abs(dot(d,a.zw))<b.x&&abs(dot(d,vec2(-a.w,a.z)))<b.w+.35&&vKitAt.y>b.y-.2&&vKitAt.y<b.z)discard;
+      }`)
+      // A lit part keeps its kind in the red of its colour: red + 2 × (kind + 1) (lit-rules.js kinds).
+      .replace('#include <color_fragment>',`#include <color_fragment>
+      float kitKind=floor(vColor.r*.5);vec3 kitOwn=vec3(vColor.r-2.*kitKind,vColor.gb);
+      if(kitKind>.5)diffuseColor.r*=kitOwn.r/vColor.r;`)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      if(kitKind>.5){
+        float kitGain=kitKind<1.5?${f(gain[0])}:kitKind<2.5?${f(gain[1])}:${f(gain[2])};
+        totalEmissiveRadiance+=litLevel*kitGain*(kitKind>1.5&&kitKind<2.5?vec3(${roomLight.map(f).join(',')}):kitOwn);
+      }`)
+  }
+  m.customProgramCacheKey=()=>'b960'+key
+  material=grimy(m)
+  depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  depth.onBeforeCompile=stretch
+  depth.customProgramCacheKey=()=>'b960depth'
+}
+const SURROUND=0,BOX=1,STRIDE=26
+const colours=new Map(),tone=new T.Color()
+function linear(c){
+  if(Array.isArray(c))return c
+  if(!colours.has(c))colours.set(c,tone.set(c).toArray())
+  return colours.get(c)
+}
+// The parts of one tile.
+export function kits(){
+  const cells=new Map()
+  let count=0,foot=0,grime=0
+  const counts=[0,0]
+  function put(kind,o,X,Y,Z,sx,sy,sz,colour,k,{lit=-1,low=false,first=false}={}){
+    if(count>=MOST&&!first)return false
+    const key=cellOf(o[0],o[2])
+    if(!cells.has(key))cells.set(key,[[],[]])
+    const list=cells.get(key)[kind]
+    let [r,g,b]=linear(colour)
+    if(lit>=0)r+=2*(lit+1)
+    list.push(X[0]*sx,X[1]*sx,X[2]*sx,0,Y[0]*sy,Y[1]*sy,Y[2]*sy,0,Z[0]*sz,Z[1]*sz,Z[2]*sz,0,o[0],o[1],o[2],1,
+      r,g,b,k[0],k[1],k[2],foot,grime,low?1:0,0)
+    count++;counts[kind]++
+    return true
+  }
+  const up=[0,1,0]
+  return {
+    get count(){return count},
+    counts,
+    // The tile's places (city.js): their doors are the game's own (places.js entrances), ours keep clear of them.
+    places:[],
+    // The house the next parts belong to: the world height of its ground and its walls' grime (grime-rules.js).
+    house(y,g){foot=y;grime=g},
+    // A window surround on the wall at x, z (its middle) facing n=[nx,nz]: outside w × h metres round an opening,
+    // centred at height y, in kit (facade-kits-rules.js KITS) and colour.
+    frame(x,y,z,n,w,h,kit,colour,opts){
+      const K=KITS[kit]||kit,t=[n[1],0,-n[0]],s=[K.f/F,K.f/F,K.d/D]
+      return put(SURROUND,[x,y,z],t,up,[n[0],0,n[1]],w,h,1,colour,s,opts)
+    },
+    // A box against the wall at x, z (the middle of its back face, `out` metres off the wall) facing n: w along the
+    // wall, h high (centred at y), d deep.
+    slab(x,y,z,n,w,h,d,colour,opts={}){
+      // A few millimetres off the wall, so its back is never in the wall's plane.
+      const t=[n[1],0,-n[0]],out=opts.out||.006
+      return put(BOX,[x+n[0]*out,y,z+n[1]*out],t,up,[n[0],0,n[1]],w,h,d,colour,opts.chamfer?[opts.chamfer,opts.chamfer,opts.chamfer]:[1,1,1],opts)
+    },
+    // A box from its middle and its own axes X (w), Y (h) and Z (d); X × Y must be Z.
+    solid(c,X,Y,Z,w,h,d,colour,opts={}){
+      const o=[c[0]-Z[0]*d/2,c[1]-Z[1]*d/2,c[2]-Z[2]*d/2],ch=opts.chamfer||1
+      return put(BOX,o,X,Y,Z,w,h,d,colour,[ch,ch,ch],opts)
+    },
+    // One mesh of each shape for every square; a low part (a door, a ground floor frame) gives way to what keeps a
+    // spot free at street level (t.keep: shop fronts, markers, cleared lots).
+    finish(root,keep=[]){
+      if(!count)return
+      build()
+      for(const [key,lists] of cells)lists.forEach((list,kind)=>{
+        const rows=[]
+        for(let i=0;i<list.length;i+=STRIDE){
+          if(list[i+24]&&keep.some(([x,z,r=0])=>Math.hypot(list[i+12]-x,list[i+14]-z)<r+1.2))continue
+          rows.push(i)
+        }
+        if(!rows.length)return
+        const n=rows.length,base=shapes[kind],geo=new T.BufferGeometry()
+        for(const name of ['position','normal','kitOfs'])geo.setAttribute(name,base.getAttribute(name).clone())
+        geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
+        const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2)
+        rows.forEach((i,j)=>{
+          for(let k=0;k<16;k++)matrix[j*16+k]=list[i+k]
+          for(let k=0;k<3;k++){colour[j*3+k]=list[i+16+k];scale[j*3+k]=list[i+19+k]}
+          dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23]
+        })
+        geo.setAttribute('kitScale',new T.InstancedBufferAttribute(scale,3))
+        geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2))
+        const mesh=new T.InstancedMesh(geo,material,n)
+        mesh.instanceMatrix.array.set(matrix);mesh.instanceColor=new T.InstancedBufferAttribute(colour,3)
+        mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=depth
+        mesh.userData.tileGeometry=true;mesh.userData.facadeKit=key;mesh.name='facade kits '+key
+        mesh.computeBoundingSphere()
+        root.add(mesh)
+      })
+    }
+  }
+}
