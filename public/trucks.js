@@ -64,7 +64,7 @@ onFrame(199.5,()=>{
 function tell(end){
   if(!moved.size||!end&&G.elapsed-told<.35)return
   told=G.elapsed;const change={}
-  for(const [id,{v,far}] of moved)change['ride:'+id]={...v,wear:Math.min(2.4,Math.round(((v.wear||0)+far*.06)*10)/10)}
+  for(const [id,{v,far}] of moved)change['ride:'+id]={...v,wear:Math.max(v.wear||0,Math.min(2.4,Math.round(((v.wear||0)+far*.06)*10)/10))} // B1630: a push never mends
   moved.clear();net.change(change,null,()=>{})
 }
 // ---- Where lorries and bulldozers stand.

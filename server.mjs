@@ -111,6 +111,8 @@ import {wantedKeeper,modeOf as wantedMode} from './server/wanted.mjs'
 import {wantedField} from './server/msg/wanted.mjs'
 import {arrestKeeper,modeOf as arrestMode} from './server/arrest.mjs'
 import {arrestField} from './server/msg/arrest.mjs'
+import {rideKeeper,modeOf as rideMode} from './server/rides.mjs'
+import {ridesField} from './server/msg/rides.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
@@ -405,6 +407,11 @@ if(wanted)setInterval(()=>wanted.summary(),600000).unref()
 // the server's for pages that ask it; =off (or no wanted level: WANTED_SERVER=off) is the way back to before.
 const arrests=!wanted||arrestMode(process.env.ARREST_SERVER)==='off'?null:arrestKeeper({mode:arrestMode(process.env.ARREST_SERVER),wanted,money,gear})
 if(arrests)setInterval(()=>arrests.summary(),600000).unref()
+// B1630 (doc step 11): who may write a city ride (server/rides.mjs). RIDES_SERVER=shadow (the default) sets the owner
+// and logs the writes to someone else's car it would refuse, letting them through; =on refuses them; =off is as before.
+const rides=rideMode(process.env.RIDES_SERVER)==='off'?null:rideKeeper({mode:rideMode(process.env.RIDES_SERVER),
+  online:id=>{for(const q of peers.values())if(q.id===id)return true;return false}})
+if(rides)setInterval(()=>rides.summary(),600000).unref()
 // B870: robberies. With both purses on the server (B1496) it moves the cash itself; otherwise the
 // victim's client hands it over under the transfer id and is asked again while the answer is missing; the robber is paid once.
 const robs=robberyLedger()
@@ -435,11 +442,11 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted,arrests}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted,arrests,rides}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...ridesField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','rides','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -506,7 +513,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
+    peers.delete(s);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)
@@ -550,6 +557,7 @@ function shutdown(signal){
   health?.summary() // B1627: the health counters
   wanted?.summary() // B1628: the wanted counters
   arrests?.summary() // B1629: the arrest counters
+  rides?.summary() // B1630: the ride counters
   server.close();server.closeIdleConnections()
   for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
   const until=Date.now()+3000

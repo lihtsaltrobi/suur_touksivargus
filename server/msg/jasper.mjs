@@ -24,6 +24,7 @@ export const jasper={
     if(r.error)return w.send(s,{jasper:{...garage.view(p.uid,now).view,error:r.error}})
     const values={...state.values};delete values[key]
     state.values=values;state.rev++
+    w.rides?.gone(o.sell) // B1630: a server flow's delete
     w.inRoom('city',{key:'city',state})
     tell(w,p.uid,r.money)
     w.send(s,{jasper:{...r.view,sold:{item:r.item,id:o.sell,paid:r.paid,rare:r.rare,bonus:r.paidBonus||0}}})

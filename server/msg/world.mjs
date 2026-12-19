@@ -83,10 +83,15 @@ export const world={
       const state=w.room(p.room)
       c.credits-=2
       if(!Number.isSafeInteger(m.seq))return true
-      const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):gone({...state.values,...m.change},p.room)
+      // B1630: the city's rides by the server's rules (server/rides.mjs): the owner it sets, and in RIDES_SERVER=on a
+      // write to someone else's car refused whole, the room's state back to the writer so its page puts the car back.
+      const rides=p.room==='city'&&w.rides&&state.rev===m.rev?w.rides.guard(()=>w.rides.judge(p,state.values,m.change,now)):null
+      if(rides?.drop)return void w.send(s,{key:p.room,state,retry:m.seq})
+      const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):gone({...state.values,...rides?.change||m.change},p.room)
       if(values && state.rev===m.rev && validState(p.room,values)){
         state.values=values
         state.rev++
+        if(rides)w.rides.guard(()=>w.rides.commit(rides,p))
         w.inRoom(p.room,{key:p.room,state,by:id,seq:m.seq})
         if(p.room==='diamond'&&values.won){
           for(const [client,q] of w.peers)if(role(values,q.id)>=0)w.send(client,{diamondWin:true})
