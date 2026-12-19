@@ -62,10 +62,12 @@ function deck(){
 
 const axis=new T.Vector3(1,0,0),tilt=new T.Quaternion()
 const boardRate=rateOf(.45)
-function draw(q,id,dt){
+// B1636: another skater's board rides on them as drawn (w.drawn, sync.js), not on their newest packet, which is
+// the buffer's 100-300 ms ahead; without that pose it still eases toward the packet.
+function draw(q,id,dt,exact=false){
   if(!boards.has(id))boards.set(id,deck())
   const {o,board,queue}=boards.get(id)
-  if(id===w.net.id||!o.userData.ready)o.position.set(q.x,q.y,q.z)
+  if(id===w.net.id||!o.userData.ready||exact)o.position.set(q.x,q.y,q.z)
   else o.position.lerp(q,toward(boardRate,dt)) // B1052: 45 % a 60 Hz frame, alike at any frame rate
   o.userData.ready=true
   o.rotation.set(0,q.a,0)
@@ -124,7 +126,7 @@ export function tick(dt){
   const members=w.members
   for(const [id,b] of boards)if(!members.includes(id)){dispose(b.o);boards.delete(id)}
   draw(p,w.net.id,dt)
-  for(const q of w.others)draw(q,q.id,dt)
+  for(const q of w.others){const at=w.drawn?.(q.id);draw(at||q,q.id,dt,!!at)}
   const leaders=members.sort((a,b)=>(w.state.scores?.[b]||0)-(w.state.scores?.[a]||0))
   const top=leaders.filter(id=>id!==w.net.id).slice(0,2)
   const scores=[w.net.id,...top].map(id=>w.name(id)+' '+(w.state.scores?.[id]||0)).join('  ·  ')

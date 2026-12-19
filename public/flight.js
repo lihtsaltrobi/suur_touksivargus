@@ -23,6 +23,9 @@ import {releaseMouse} from './pointer.js'
 import {loading} from './loading.js'
 import * as sound from './sound.js'
 import {levelHorizon} from './camera-settings.js'
+import {toward,linearRate} from './frame-rules.js'
+// B1636: the nose eases at the rate of the old min(1,dt) at 60 Hz, alike at any frame rate.
+const nose=linearRate(1)
 import {G,onFrame,onKey,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,stats,ui,camera,outside,cover,distance,floor} from './game.js'
 
 let f=null,last='',forced=null,note=null,view='chase',fade=null,say=null,frame=null,kiosk=null,border=null,puffs=[],clouds=[]
@@ -181,7 +184,7 @@ onFrame(204,dt=>{
   }
   const c=f.c;c.t+=dt
   if(f.phase==='cruise'){
-    c.v=Math.min(cruise,c.v+4*dt);c.alt=Math.min(top,c.alt+climb*dt);c.pitch+=((c.alt<top?.08:0)-c.pitch)*Math.min(1,dt)
+    c.v=Math.min(cruise,c.v+4*dt);c.alt=Math.min(top,c.alt+climb*dt);c.pitch+=((c.alt<top?.08:0)-c.pitch)*toward(nose,dt) // B1636
     c.s+=c.v*dt
     if(c.t>4&&!f.said.hello){f.said.hello=1;speak('📢 Kapten '+f.lines.captain,f.lines.hello)}
     if(c.t>24&&c.s<c.D-9000&&!f.said.auto){f.said.auto=1;skip()}

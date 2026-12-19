@@ -228,7 +228,7 @@ function loop(now){
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now)){show(()=>renderer.render(scene,camera),level()>=2);runDrawn()} // B879: hit-stop keeps the last frame
+  if(!(G.stop>now)){show(()=>renderer.render(scene,camera),level()>=2);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
   G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }

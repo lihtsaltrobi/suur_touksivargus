@@ -8,7 +8,7 @@ export const nextLevel=v=>levels[(levels.indexOf(known(v))+1)%levels.length]
 const colors=[0xffe14a,0x4ad8ff,0xff8a2a,0xffffff,0xb46bff]
 // What one hit shows. kind is 'taken' (you were hit) or 'landed' (you hit something).
 // flash: the red edge vignette, shards and stars: 3D burst pieces, shake: camera
-// jolt in metres (view.js G.shake), stop: hit-stop in ms (frames not drawn).
+// jolt in metres (view.js G.shake), stop: hit-stop in ms (the game at 5 % speed, B1636).
 // B1168 (M100): a hit you land also marks the crosshair (mark: 'body', or 'head', bigger and yellow) and ticks
 // (tick: a short click, higher for a headshot), from the modest level up.
 export function effect(level,kind,head=false){

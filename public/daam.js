@@ -8,6 +8,9 @@ import {name,path,present,night,reach,low,dodge,dodgeAt,haunts,taunts,spits,alre
 import {cityMinutes,daylightAt} from './clock.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {toward,linearRate} from './frame-rules.js'
+// B1636: her dodge eases at the rate of the old min(1,dt*3) at 60 Hz, alike at any frame rate.
+const dodging=linearRate(3)
 import {G,onFrame,onSetup,testApi,p,w,net,outside,floor,down} from './game.js'
 
 const seen=320 // drawn within this of the player
@@ -103,7 +106,7 @@ onFrame(212,dt=>{
   if(!lady)lady=build()
   lady.g.visible=true
   // The local dodge: up and aside from whoever comes close; it eases in and out.
-  const d=dodge(far,q),ax=far>.01?(q.x-p.x)/far:0,az=far>.01?(q.z-p.z)/far:0,e=Math.min(1,dt*3)
+  const d=dodge(far,q),ax=far>.01?(q.x-p.x)/far:0,az=far>.01?(q.z-p.z)/far:0,e=toward(dodging,dt) // B1636
   aside.up+=(d.up-aside.up)*e;aside.x+=(ax*d.aside-aside.x)*e;aside.z+=(az*d.aside-aside.z)*e
   const x=q.x+aside.x,z=q.z+aside.z,ground=floor(x,z),y=ground+q.y+aside.up
   lady.g.position.set(x,y,z);lady.g.rotation.y=q.face

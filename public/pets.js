@@ -16,6 +16,8 @@ import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 import {G,p,w,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof} from './game.js'
 import {toward,rateOf} from './frame-rules.js'
+import {track,alongside} from './interp.js'
+import {tracks} from './sync.js'
 
 const store='pets'
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()
@@ -172,9 +174,10 @@ function stand(x,z,y){
   for(const b of G.walls)if((b.roofAt||b.h<=y+.32)&&!(b.base>y+1)&&inside(b,x,z,0)){const r=roof(b,x,z);if(r<=y+.32)top=Math.max(top,r)}
   return top
 }
-// Other players' pets, eased towards each snapshot.
-// B1052: others' pets close a quarter of the gap per 60 Hz frame, the same share of it per second at any frame rate.
-const petRate=rateOf(.25)
+// Other players' pets. B1636: each in its own snapshot track drawn at its owner's track time (interp.js alongside),
+// so it walks beside the owner as drawn and not the buffer's 100-300 ms ahead with the newest packet.
+// B1052: without a drawn owner (remote.on off) it closes a quarter of the gap per 60 Hz frame, alike at any frame rate.
+const petRate=rateOf(.25),paths=new Map()
 onFrame(475,dt=>{
   const seen=new Set(),f=toward(petRate,dt)
   for(const q of w.game?[]:w.others){
@@ -186,16 +189,27 @@ onFrame(475,dt=>{
     // B1064: the floor it walks on comes with the snapshot (the office upstairs), else the ground.
     const y=v.y??floor(v.x,v.z)
     if(o?.style!==style){if(o)dispose(o);o=build(scene,v.k,v.b,v.n,v.m);o.position.set(v.x,y+.02,v.z);others.set(q.id,o)}
-    const dx=v.x-o.position.x,dz=v.z-o.position.z,far=Math.hypot(dx,dz)
-    if(far>8||Math.abs(y+.02-o.position.y)>2)o.position.set(v.x,y+.02,v.z)
-    else{o.position.x+=dx*f;o.position.z+=dz*f;o.position.y+=(y+.02-o.position.y)*f}
-    o.rotation.y=v.a
+    let k=paths.get(q.id)
+    if(!k)paths.set(q.id,k=track({behind:0}))
+    const at=alongside(tracks.get(q.id),k,Number.isFinite(q.t)?{t:q.t,x:v.x,y,z:v.z,a:v.a}:null,dt)
+    let moving
+    if(at){
+      // Moving faster than .6 m/s, where the old quarter-a-frame easing at 60 Hz trailed more than 3 cm.
+      moving=Math.hypot(at.x-o.position.x,at.z-o.position.z)>.6*dt
+      o.position.set(at.x,at.y+.02,at.z);o.rotation.y=at.a
+    }else{
+      const dx=v.x-o.position.x,dz=v.z-o.position.z,far=Math.hypot(dx,dz)
+      if(far>8||Math.abs(y+.02-o.position.y)>2)o.position.set(v.x,y+.02,v.z)
+      else{o.position.x+=dx*f;o.position.z+=dz*f;o.position.y+=(y+.02-o.position.y)*f}
+      o.rotation.y=v.a;moving=far>.03
+    }
     // Each new bark from its owner's game shows and sounds here too.
     if(v.e==='bark'&&o.act!=='bark')woof(o)
     o.act=v.e
-    pose(o,far>.03&&!v.s,!!v.s&&v.e!=='lie',G.elapsed*14,v.e)
+    pose(o,moving&&!v.s,!!v.s&&v.e!=='lie',G.elapsed*14,v.e)
   }
   for(const [id,o] of others)if(!seen.has(id)){dispose(o);others.delete(id)}
+  for(const id of paths.keys())if(!seen.has(id))paths.delete(id)
 })
 onUi(312,()=>{
   if(!line)return

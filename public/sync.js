@@ -16,7 +16,7 @@ import {seatOf,sit} from './seats.js'
 import {gone} from './glass-rules.js'
 import {shards} from './glass-shards.js'
 import {skiing} from './ski.js'
-import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
+import {G,onFrame,onSetup,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
 import {roadRoll,settle as tiltTo} from './ground-contact-rules.js'
 import {banking,follow,riderLean} from './cycle-lean-rules.js'
@@ -52,6 +52,16 @@ function smoothed(q){
   }
   return remote.on&&k.list.length?k.draw(net.clock(),frame):null
 }
+// B1636: every other player's pose for this frame, drawn before the minigames' tick (main.js, 300), so what they
+// carry (the CTF flag, the skateboard: w.drawn) and their pet (pets.js, by the track's time) follow the player as
+// drawn, not the newest packet, which is the buffer's 100-300 ms ahead.
+const poses=new Map()
+onFrame(290,dt=>{
+  frame=dt;poses.clear()
+  for(const q of w.others)poses.set(q.id,smoothed(q))
+})
+export const drawn=id=>poses.get(id)||null
+onSetup(()=>{w.drawn=drawn})
 // B1634: the others' buffers for tests and tuning: each delay (ms) and the share of frames drawn past the newest snapshot.
 const interp={
   get delay(){const d=[...tracks.values()].map(k=>k.behind);return d.length?Math.round(d.reduce((u,v)=>u+v)/d.length):null},
@@ -132,7 +142,7 @@ export function syncActors(dt){
     // B1151: the bank another player sends is followed over time, so it rolls in alike at any frame rate; the rider
     // hangs a little further into the bend than the frame.
     if(o.bike){o.bike.rotation.z=q===p?q.lean||0:follow(o.bike.rotation.z,q.lean||0,dt);if(o.body)o.body.rotation.z=riderLean(q.ride,o.bike.rotation.z)}
-    const at=q===p?feet.pose(p):smoothed(q),a=at?at.a:q.a
+    const at=q===p?feet.pose(p):poses.has(q.id)?poses.get(q.id):smoothed(q),a=at?at.a:q.a
     // B1096: a sharp turn about on foot is drawn over 0.2-0.3 s through the shorter side, for this player and others.
     const faced=turnAbout(o.turn??={},a,dt,o.pace||0,!q.ride&&!q.aim&&!q.seat&&!q.bus&&!q.bench&&!q.swimming&&!falling&&!w.game)
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:faced

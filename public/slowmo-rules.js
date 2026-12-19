@@ -26,6 +26,11 @@ export function speed(m,t){
   return k>=1?1:m.scale+(1-m.scale)*smooth(k)
 }
 export const length=m=>ramp.in+m.hold+ramp.out
+// B1636: a hit-stop (hitfx.js) all but stops the game for its few milliseconds instead of skipping the drawing,
+// which let the game run on unseen and the picture jump 60 ms ahead afterwards. held: its speed.
+export const held=.05
+// The speed of the next frame: the moment's, or the hit-stop's while left (real seconds of it) is still to run.
+export const frameSpeed=(m,t,left=0)=>Math.min(speed(m,t),left>0?held:1)
 // The look of it, added after the colour grade (grading.js): the colours drain as the game slows, back as it speeds up.
 export function look(s){
   const k=Math.min(1,Math.max(0,(1-s)/.75))

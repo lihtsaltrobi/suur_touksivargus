@@ -14,6 +14,9 @@ import {ingredients,most} from './bake-rules.js'
 import {varud,save as saveVarud} from './cotton.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {toward,linearRate} from './frame-rules.js'
+// B1636: an animal turns at the rate of the old min(1,dt*4) at 60 Hz, alike at any frame rate.
+const turning=linearRate(4)
 import {G,onPrompt,onFrame,testApi,ask,p,w,ui,stats,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
 
@@ -140,7 +143,7 @@ function animate(dt,t){
       const s=Math.min(d,speed[a.k]*dt)
       o.position.x+=dx/d*s;o.position.z+=dz/d*s
       const want=Math.atan2(dx,dz);let turn=want-o.rotation.y
-      turn=Math.atan2(Math.sin(turn),Math.cos(turn));o.rotation.y+=turn*Math.min(1,dt*4)
+      turn=Math.atan2(Math.sin(turn),Math.cos(turn));o.rotation.y+=turn*toward(turning,dt) // B1636
       o.rotation.x=0
     }else o.rotation.x=a.k==='kana'?.25*Math.max(0,Math.sin(t/300+j)):0 // a hen pecks while it rests
     o.position.y=o.userData.gy

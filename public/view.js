@@ -19,12 +19,15 @@ import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
 import {wrap,settle,blend,back} from './ride-look.js'
 import {shakeAmount,levelHorizon} from './camera-settings.js'
+import {wobble,phases} from './shake-rules.js'
 import {shoulderSide} from './shoulder-side.js'
 import {pick} from './shoulder-side-rules.js'
 import {firstPerson} from './first-person.js'
 import {eyes,bonnet,allowed} from './first-person-rules.js'
 import {spring,follow,reach,aboveGround,clearance} from './camera-follow-rules.js'
 const {actors}=G
+// B1636: the phases of the shake under way (shake-rules.js), drawn anew when one starts.
+let shook=null
 
 let sky,sun,dome,updateWeather
 // B1541: the sky's colours this frame (sky-rules.js), shared by the dome and the clouds; skyNow for puddle.js.
@@ -231,9 +234,10 @@ export function view(minutes,dt){
   if(copter.flying){copter.view(camera);d=2}
   if(G.shake>.01){
     const jolt=G.shake*shakeAmount() // B1133: the Controls panel's shake setting
-    camera.position.x+=(Math.random()-.5)*jolt;camera.position.y+=(Math.random()-.5)*jolt*.6
+    const n=wobble(G.elapsed,shook??=phases()) // B1636: smooth in time, alike at any frame rate
+    camera.position.x+=n.x*jolt;camera.position.y+=n.y*jolt*.6
     G.shake*=Math.exp(-dt*2.4)
-  }else G.shake=0
+  }else{G.shake=0;shook=null}
   // firstPerson rooms: eyes at 1.6 m, tilted so the cross meets the 1.25 m shot line about 12 m ahead.
   // B1134: the same on foot after the , key (first-person.js); in a vehicle the camera sits on its bonnet.
   const first=firstPerson()&&allowed({passenger:!!G.passenger||riding,seated:!!p.seat,drone:copter.flying,bino:!!G.bino})

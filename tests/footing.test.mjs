@@ -28,7 +28,7 @@ test('B1112 on ice short steps with the arms out, in snow the knee comes up, in 
 
 test('B1112 it eases in and out', () => {
   let w=0;for(let k=0;k<10;k++)w=toward(w,1,.05);assert.ok(w>.7&&w<1)
-  assert.equal(toward(.5,0,10),0)
+  assert.ok(Math.abs(toward(.5,0,10))<1e-9) // B1636: by the frame time (frame-rules.js), so all but there
 })
 
 test('B1112 footing.js lays it between the walk and the lean, and movement.js slows the player by it', () => {

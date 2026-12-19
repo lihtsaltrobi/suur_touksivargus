@@ -67,6 +67,9 @@ import {junctionSigns} from './signs-rules.js'
 import {signPoles,signArt as roadSignArt} from './road-signs.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopLines} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
+import {toward,linearRate} from './frame-rules.js'
+// B1636: a car's steering eases at the rate of the old min(1,dt*5) at 60 Hz, alike at any frame rate.
+const steering=linearRate(5)
 import {laneIndex,steer,settle,mayGoRound,mover,moving} from './overtake.js'
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
@@ -343,7 +346,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               if(car.slow)car.speed=Math.min(car.speed,car.slow) // B1193: past an accident slowly (accident.js)
               // Pulling out round something it nearly touches: a crawl while it turns out.
               if(round!==null&&Math.abs(to-aside)>.3)car.speed=Math.max(car.speed,around.on.ride?.5:.2)
-              turn+=((dt&&Math.abs(to-aside)>.05?Math.max(-.4,Math.min(.4,drift/dt/Math.max(car.speed,3)*(car.speed>.1?1:0))):0)-turn)*Math.min(1,dt*5)
+              turn+=((dt&&Math.abs(to-aside)>.05?Math.max(-.4,Math.min(.4,drift/dt/Math.max(car.speed,3)*(car.speed>.1?1:0))):0)-turn)*toward(steering,dt) // B1636
               // Shot tyres (B872) hold the car to a limp.
               if(car.tyres)car.speed=Math.min(car.speed,speed*tyreEffect(car.tyres).speed)
               held+=dt*(1-car.speed/speed)

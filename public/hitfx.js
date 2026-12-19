@@ -1,6 +1,7 @@
 // B879: hit effects on your own screen only: off, modest (the B770 flash) or a strong
 // stylised burst with a short shake and hit-stop. Chosen in Controls (H, or Help on touch).
 import {levels,labels,known,effect} from './hitfx-rules.js'
+import {held} from './slowmo-rules.js'
 import {releaseMaterial} from './material-release.js'
 import {T,dispose} from './art.js'
 import {toast} from './hud.js'
@@ -76,7 +77,8 @@ function play(kind,at,head){
   if(!fx.shards)return fx
   if(at)burst(at,fx)
   G.shake=Math.max(G.shake,fx.shake)
-  G.stop=performance.now()+fx.stop // main.js skips drawing until then
+  // B1636: the game runs at 5 % for fx.stop ms (slowmo.js, view-clock.js), from the very next frame; the drawing goes on.
+  G.hitStop=Math.max(G.hitStop||0,performance.now()/1000+fx.stop/1000);G.slow=Math.min(G.slow??1,held)
   return fx
 }
 // B881: other modules size their own hit effects by this viewer's setting.

@@ -39,7 +39,7 @@ test('B1182 feelings show: hands to the chest in fear, the left fist shaken in a
 
 test('B1182 meeting the eye, and the player standing still, as eyes.js and the moves say', () => {
   assert.equal(meeting({at:3,done:false}),true);assert.equal(meeting({at:null,done:false}),false);assert.equal(meeting({at:3,done:true}),false);assert.equal(meeting(null),false)
-  assert.equal(paced(4,(warp+1)*.02,.02),0,'a teleport is no run');assert.ok(Math.abs(paced(0,.02,.02)-.06)<1e-9);assert.equal(paced(2,1,0),2)
+  assert.equal(paced(4,(warp+1)*.02,.02),0,'a teleport is no run');assert.ok(Math.abs(paced(0,1/60,1/60)-.05)<1e-9) /* B1636: a 60 Hz frame as before */;assert.equal(paced(2,1,0),2)
 })
 
 test('B1182 startle.js hears by the temper and stirs the feeling; temper.js runs after the eyes and spares the held', () => {

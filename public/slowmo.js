@@ -1,7 +1,7 @@
 // B1171 (M103): slow motion for a moment on your own screen (slowmo-rules.js): a crash at speed, a blast close by,
 // being knocked out or killed. main.js runs each frame's time at G.slow, so everything here (traffic, people, the
 // player, the effects) slows alike; nothing is sent and the others play on at full speed.
-import {moment,speed,length,look} from './slowmo-rules.js'
+import {moment,speed,length,look,frameSpeed} from './slowmo-rules.js'
 import {knocked} from './fists.js'
 import {fxLevel} from './hitfx.js'
 import {G,onFrame,onSetup,testApi,net,p,w} from './game.js'
@@ -23,8 +23,9 @@ onFrame(3,()=>{
   if(out&&!was)slow('down')
   was=out
   const t=now?clock()-now.start:0
-  G.slow=now?speed(now,t):1
+  // B1636: a hit-stop (G.hitStop, hitfx.js) holds it at 5 % for its length; the colours drain only for a moment.
+  G.slow=frameSpeed(now,t,(G.hitStop||0)-clock())
+  G.slowLook=look(now?speed(now,t):1)
   if(now&&t>=length(now))now=null
-  G.slowLook=look(G.slow)
 })
 testApi({slowmo:{slow,get speed(){return G.slow??1},get on(){return !!now},log,reset(){last=-Infinity;now=null}}})

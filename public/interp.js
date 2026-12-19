@@ -29,6 +29,14 @@ export function missed(was,prev,next,most=3){
   return [...(was||[]),[prev.t,r(prev.x),r(prev.y),r(prev.z),Math.round((prev.a||0)*1000)/1000]].slice(-most)
 }
 
+// B1636: something another player's snapshots carry at its own place (their pet): k is its own track, drawn at
+// the time the owner's track was drawn this frame, so it keeps beside the owner as drawn instead of running the
+// buffer's 100-300 ms ahead with the newest packet. s: the newest {t,x,y,z,a} or null; null until the owner is drawn.
+export function alongside(owner,k,s,dt){
+  if(s)k.push(s)
+  return owner&&owner.time>-Infinity?k.step(owner.time,dt):null
+}
+
 // behind: ms the view trails the present, fixed; leave it out to adapt it to the network (B1634). lead: ms it may
 // extrapolate past the newest snapshot. tau: s for a correction to settle. fast: m/s above which a
 // jump between snapshots is a teleport (warp, room change) and snaps. B1052: above

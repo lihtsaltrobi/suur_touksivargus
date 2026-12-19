@@ -123,13 +123,19 @@ function guard(){
   }
 }
 // B1052: a carried flag closes 45 % of the gap per 60 Hz frame and a standing one turns 1.2 rad/s, at any frame rate.
-const carried=rateOf(.45)
+// B1636: on another player it rides with them as drawn (w.drawn, sync.js), not with their newest packet, which is the
+// buffer's 100-300 ms ahead; only a flag still more than a metre off (just taken) flies over at that rate.
+const carried=rateOf(.45),hold=new T.Vector3()
 function place(o,f,t,me,dt){
   if(f.by!==undefined){
     const q=f.by===me?w.p:w.others.find(q=>q.id===f.by)
     o.visible=f.by!==me&&!!q
     if(!q)return
-    o.position.lerp(new T.Vector3(q.x+Math.sin(q.a)*.32,q.y+.25,q.z+Math.cos(q.a)*.32),toward(carried,dt));o.rotation.y=q.a
+    const at=q===w.p?q:w.drawn?.(q.id)||q
+    hold.set(at.x+Math.sin(at.a)*.32,at.y+.25,at.z+Math.cos(at.a)*.32)
+    if(at!==q&&o.position.distanceTo(hold)<1)o.position.copy(hold)
+    else o.position.lerp(hold,toward(carried,dt))
+    o.rotation.y=at.a
   }else{
     const at=f.home?stand(t):f
     o.visible=true;o.position.set(at.x,at.y+(f.home?.08:0),at.z)

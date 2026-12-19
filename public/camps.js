@@ -18,6 +18,7 @@ import {crimes} from './chase.js'
 import {locals} from './local-npcs.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
+import {toward,linearRate} from './frame-rules.js'
 import {camps,nearest,inside,middle,roster,beat,look,gateOf,booth,onFence,sees,reach,daylight,eye,watch,mark,interest,atGate,
   alarm as rule,raise,sounding,shut,hitChance,shotDamage,known,knownNear,truckAt,bed,olive,tankId,lines,say,gateWide,fenceHigh} from './camps-rules.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,outside,distance,floor,down} from './game.js'
@@ -175,9 +176,11 @@ function fire(q){
 }
 
 // ---- The gate: open, or shut while the alarm sounds; a tank going through breaks it.
+// B1636: it swings at the rate of the old min(1,dt*2.2) at 60 Hz, alike at any frame rate.
+const swing=linearRate(2.2)
 function stepGate(dt){
   const closed=shut(state,now(),broken),g=gate.g
-  gate.open+=((closed?0:1)-gate.open)*Math.min(1,dt*2.2)
+  gate.open+=((closed?0:1)-gate.open)*toward(swing,dt)
   gate.arm.rotation.z=broken?-.5:gate.open*1.35
   gate.leaf.position.x=broken?0:gate.open*(gateWide+.6);gate.leaf.rotation.x=broken?-1.2:0
   const flash=sounding(state,now())&&Math.floor(clock*3)%2

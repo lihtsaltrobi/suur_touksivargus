@@ -113,7 +113,7 @@ onFrame(345,dt=>{
   const held=c.down||ms<c.hold
   // Held (a talk, a fall) he stays put on the clock: the lag grows with the time held, however slow the frames.
   if(held){if(c.since==null){c.since=t;c.lag0=c.lag}c.lag=c.lag0+speed*(t-c.since)}
-  else{c.since=null;c.lag=catchUp(c.lag,Math.min(1,dt))}
+  else{c.since=null;c.lag=catchUp(c.lag,Math.min(1,dt))} // B1636: a linear step with a capped dt, already alike at any frame rate
   const q=at(t,c.lag),y=floor(q.x,q.z),v=held?0:speed*(1+.6*Math.sign(c.lag))
   c.rider.position.set(q.x,y,q.z);c.rider.rotation.set(0,q.a,c.down?1.42:.15)
   c.over.position.set(q.x,y+(c.down?-1.4:0),q.z)

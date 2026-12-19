@@ -4,6 +4,7 @@
 // eye they meet. A feeling lasts a few seconds and shows as a pose: hands to the chest in fear, a fist shaken in
 // anger, a wave in joy. Pure rules for temper.js and startle.js.
 import {kinds} from './startle-rules.js'
+import {toward,linearRate} from './frame-rules.js'
 
 // share: of the passers-by; run, look: how far it hears a shot or blast, times startle-rules.js kinds.
 export const tempers={
@@ -67,5 +68,7 @@ export function pose(feel,j,since){
 export const greetAgain=120,wayAgain=30,greetNear=7,squeeze=1,still=.5,crowd=.4
 // The player's speed, eased over about a third of a second, from its moves (m/s); a jump faster than warp m/s is a
 // teleport (a respawn, a door), not a run.
+// B1636: at the rate of the old min(1,dt*3) at 60 Hz, alike at any frame rate.
 export const warp=12
-export const paced=(was,moved,dt)=>!(dt>0)?was:moved/dt>warp?0:was+(moved/dt-was)*Math.min(1,dt*3)
+const easing=linearRate(3)
+export const paced=(was,moved,dt)=>!(dt>0)?was:moved/dt>warp?0:was+(moved/dt-was)*toward(easing,dt)
