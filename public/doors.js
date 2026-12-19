@@ -218,7 +218,7 @@ testApi({doors:{
   get live(){return live.size},get made(){return made},get freed(){return freed},get sent(){return sent},
   // The moving doors near by: {key, kind, x, z, a, half, phase, k (how far open), drawn, room (a room behind it), far}.
   get list(){const t=now();return [...live.values()].map(o=>({key:o.key,kind:o.kind,x:o.x,z:o.z,a:o.a,half:o.half,
-    phase:phase(o.s,t,o.kind,lockedOf(o)),k:+progress(o.s,t,o.kind).toFixed(2),drawn:!!o.g?.visible,room:!!o.src?.live,
+    phase:phase(o.s,t,o.kind,lockedOf(o)),k:+progress(o.s,t,o.kind).toFixed(2),drawn:!!o.g?.visible,leaf:!!o.g,room:!!o.src?.live,
     name:o.src?.places?.[0]?.name||null,far:+Math.hypot(o.x-p.x,o.z-p.z).toFixed(1)}))},
   // A point in front of a door, out metres on its street side, and the way to face it.
   front(key,out=1.2){const o=live.get(key);if(!o)return null;const c=Math.cos(o.a),s=Math.sin(o.a);return {x:o.x+s*out,z:o.z+c*out,a:o.a}},
