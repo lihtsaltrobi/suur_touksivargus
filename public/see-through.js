@@ -1,0 +1,268 @@
+// B1122 (M040): a tree, pole, sign, shelter or parked car between the camera and the player turns see-through and back
+// (see-through-rules.js). A few rays go from the camera to the player's head, chest and hips (in a vehicle its roof and
+// middle); what they meet fades. Local only: nothing is sent over the network.
+// A thing of its own (a group, a car) gets a see-through copy of each of its materials. One copy of a part batched with
+// many others (an instance) is put away while a see-through stand-in of that one copy is drawn in its place.
+import {T} from './art.js'
+import {G,onFrame,p,camera,copter,scene,town,testApi} from './game.js'
+import {enclosed} from './physics.js'
+import {bulk} from './trucks-rules.js'
+import {aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,cap,partReach} from './see-through-rules.js'
+
+const rc=new T.Raycaster(),hits=[],probe=new T.Mesh(),m=new T.Matrix4(),world=new T.Matrix4(),box=new T.Box3(),ball=new T.Sphere(),inv=new T.Matrix4()
+const heights=[],rays=Array.from({length:3},()=>({x:0,y:0,z:0,ex:0,ey:0,ez:0,way:new T.Vector3(),far:0}))
+const eye=new T.Vector3()
+let fresh=0,rayCount=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,looked=0,tested=0
+// Faded things: a mesh of its own with its see-through material, or one instance with its stand-in.
+const entries=Array.from({length:160},()=>({on:false,inst:false,src:null,i:0,unit:null,orig:null,mat:null,ghost:null,local:new T.Matrix4(),k:0,seenAt:0,missed:0,ver:-1}))
+const ghosts=new T.Group();ghosts.name='see-through'
+const stand=[],spare=new WeakMap(),bounds=new WeakMap(),instBounds=new WeakMap(),checked=new WeakMap(),containers=new WeakSet()
+const stack=[]
+// A see-through copy of a material, reused once its thing is clear again.
+function copyOf(mat){
+  const free=spare.get(mat)
+  if(free?.length)return free.pop()
+  let c
+  try{c=mat.clone()}catch{return null}
+  c.onBeforeCompile=mat.onBeforeCompile;c.customProgramCacheKey=mat.customProgramCacheKey
+  c.transparent=true;c.userData.seeThrough=mat;c.userData.base=mat.opacity
+  return c
+}
+function giveBack(c){
+  const mat=c.userData.seeThrough
+  if(!spare.has(mat))spare.set(mat,[])
+  spare.get(mat).push(c)
+}
+const fadeable=o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.visible&&!Array.isArray(o.material)&&o.material&&!o.material.isShaderMaterial&&!(o.material.transparent&&o.material.opacity<.6)
+const attached=o=>{for(let q=o;q;q=q.parent)if(q===scene)return true;return false}
+// The rays of this look: from the camera to points over the player (or the ride).
+function aim(){
+  const at=me.position,list=aims(kind,kind&&enclosed(kind)?bulk(kind):0,heights)
+  eye.copy(camera.position);rayCount=0
+  for(const h of list){
+    const r=rays[rayCount],x=at.x-eye.x,y=at.y+h-eye.y,z=at.z-eye.z,l=Math.hypot(x,y,z)
+    if(l<.3)continue
+    r.way.set(x/l,y/l,z/l);r.far=l-margin(kind)
+    r.ex=eye.x+r.way.x*r.far;r.ey=eye.y+r.way.y*r.far;r.ez=eye.z+r.way.z*r.far
+    if(r.far>0)rayCount++
+  }
+}
+const near=s=>{
+  for(let j=0;j<rayCount;j++){const r=rays[j];if(touches(eye.x,eye.y,eye.z,r.ex,r.ey,r.ez,s.center.x,s.center.y,s.center.z,s.radius))return true}
+  return false
+}
+// The exact test of one mesh shape at a world matrix: does a ray meet it before the player?
+function meets(geometry,material,matrix){
+  budget--;tested++
+  probe.geometry=geometry;probe.material=material;probe.matrixWorld.copy(matrix)
+  for(let j=0;j<rayCount;j++){
+    const r=rays[j];rc.set(eye,r.way);rc.near=0;rc.far=r.far+margin(kind)
+    hits.length=0;probe.raycast(rc,hits)
+    for(const h of hits)if(blocks(h.distance,r.far+margin(kind),kind))return true
+  }
+  return false
+}
+// A thing's sphere, kept in its own frame (it may drive about) and put into the world here.
+function sphereOf(o){
+  let b=bounds.get(o)
+  if(!b||b.n!==o.children.length){
+    // A first sight costs a walk through the whole thing: only so many per look.
+    if(fresh--<=0)return false
+    box.setFromObject(o)
+    let skinned=false;o.traverse(q=>{if(q.isSkinnedMesh||q.userData.walker)skinned=true})
+    b={n:o.children.length,skip:skinned||box.isEmpty(),x:0,y:0,z:0,r:0}
+    if(!b.skip){
+      box.getBoundingSphere(ball);inv.copy(o.matrixWorld).invert();ball.center.applyMatrix4(inv)
+      b.x=ball.center.x;b.y=ball.center.y;b.z=ball.center.z;b.r=ball.radius/(o.matrixWorld.getMaxScaleOnAxis()||1)
+    }
+    bounds.set(o,b)
+  }
+  if(b.skip)return false
+  ball.center.set(b.x,b.y,b.z).applyMatrix4(o.matrixWorld);ball.radius=b.r*o.matrixWorld.getMaxScaleOnAxis()
+  return true
+}
+// Each instance's sphere in the world, worked out again only when the instances change.
+function instSpheres(mesh){
+  let c=instBounds.get(mesh)
+  const v=mesh.instanceMatrix.version
+  if(c&&c.v===v&&c.n===mesh.count&&c.at===mesh.matrixWorld.elements[12]+mesh.matrixWorld.elements[14])return c
+  if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
+  const g=mesh.geometry.boundingSphere,n=mesh.count
+  if(!c||c.s.length<n*4)c={s:new Float32Array(Math.max(4,n*4)),v:0,n:0,at:0,x:0,y:0,z:0,r:0}
+  box.makeEmpty()
+  for(let i=0;i<n;i++){
+    mesh.getMatrixAt(i,m);world.multiplyMatrices(mesh.matrixWorld,m)
+    ball.center.copy(g.center).applyMatrix4(world);const r=g.radius*world.getMaxScaleOnAxis()
+    c.s[i*4]=ball.center.x;c.s[i*4+1]=ball.center.y;c.s[i*4+2]=ball.center.z;c.s[i*4+3]=r
+    if(r>0&&r<=partReach){box.expandByPoint(ball.center)}
+  }
+  if(box.isEmpty())c.r=-1
+  else{box.getBoundingSphere(ball);c.x=ball.center.x;c.y=ball.center.y;c.z=ball.center.z;c.r=ball.radius+partReach}
+  c.v=v;c.n=n;c.at=mesh.matrixWorld.elements[12]+mesh.matrixWorld.elements[14]
+  instBounds.set(mesh,c)
+  return c
+}
+function instances(mesh){
+  if(!mesh.visible||!mesh.count||mesh.userData.distant||mesh.material?.transparent)return
+  const c=instSpheres(mesh)
+  if(c.r<0)return
+  ball.center.set(c.x,c.y,c.z);ball.radius=c.r
+  if(!near(ball))return
+  for(let i=0;i<c.n&&budget>0;i++){
+    const r=c.s[i*4+3]
+    if(!(r>0)||r>partReach)continue
+    ball.center.set(c.s[i*4],c.s[i*4+1],c.s[i*4+2]);ball.radius=r
+    if(!near(ball))continue
+    mesh.getMatrixAt(i,m);world.multiplyMatrices(mesh.matrixWorld,m)
+    if(meets(mesh.geometry,mesh.material,world))fadeInstance(mesh,i,m)
+  }
+}
+// Does any ray meet a mesh of this thing?
+function unitMeets(o){
+  checked.set(o,pass)
+  stack.length=0;stack.push(o)
+  while(stack.length&&budget>0){
+    const q=stack.pop()
+    if(!q.visible)continue
+    for(const k of q.children)stack.push(k)
+    if(!q.isMesh||q.isInstancedMesh||!q.geometry)continue
+    if(!q.geometry.boundingSphere)q.geometry.computeBoundingSphere()
+    ball.copy(q.geometry.boundingSphere).applyMatrix4(q.matrixWorld)
+    if(near(ball)&&meets(q.geometry,q.material,q.matrixWorld)){stack.length=0;return true}
+  }
+  stack.length=0
+  return false
+}
+function unit(o,depth){
+  if(!o.visible||o===me||o===ghosts||o.userData.building||o.isLight||o.isPoints||o.isLine||o.isSprite||containers.has(o))return
+  if(o.isInstancedMesh){instances(o);return}
+  if(checked.get(o)===pass||!sphereOf(o)||!near(ball))return
+  if(sizeOf(ball.radius)==='open'){
+    if(depth<2&&!o.isMesh)for(const k of o.children)if(budget>0)unit(k,depth+1)
+    return
+  }
+  if(unitMeets(o))fadeUnit(o)
+}
+function free(){for(const e of entries)if(!e.on)return e;return null}
+function find(src,i){for(const e of entries)if(e.on&&e.src===src&&(!e.inst||e.i===i))return e;return null}
+function fadeUnit(o){
+  stack.length=0;stack.push(o);let n=0
+  while(stack.length&&n<40){
+    const q=stack.pop()
+    for(const k of q.children)stack.push(k)
+    if(!fadeable(q))continue
+    const had=find(q,0)
+    if(had){had.missed=0;had.seenAt=clock;n++;continue}
+    const e=free(),c=e&&copyOf(q.material)
+    if(!c)break
+    Object.assign(e,{on:true,inst:false,src:q,i:0,unit:o,orig:q.material,mat:c,ghost:null,k:0,seenAt:clock,missed:0})
+    c.opacity=c.userData.base;q.material=c;n++
+  }
+  stack.length=0
+}
+// A stand-in for one instance: drawn see-through where the instance was, while the instance itself is put away.
+function ghostFor(){
+  for(const g of stand)if(!g.userData.busy)return g
+  if(stand.length>=cap)return null
+  const g=new T.InstancedMesh(probe.geometry,probe.material,1)
+  g.userData.color=new T.InstancedBufferAttribute(new Float32Array(3),3)
+  g.matrixAutoUpdate=false;g.frustumCulled=false;g.visible=false
+  stand.push(g);ghosts.add(g)
+  return g
+}
+const color=new T.Color()
+function hide(mesh,i,local){
+  const a=mesh.instanceMatrix.array,o=i*16
+  for(let j=0;j<16;j++)a[o+j]=j<12?0:local.elements[j]
+  a[o+15]=1
+  mesh.instanceMatrix.needsUpdate=true
+}
+function fadeInstance(mesh,i,local){
+  const had=find(mesh,i)
+  if(had){had.missed=0;had.seenAt=clock;return}
+  const e=free(),g=e&&ghostFor(),c=g&&copyOf(mesh.material)
+  if(!c)return
+  g.userData.busy=true;g.geometry=mesh.geometry;g.material=c
+  g.matrix.copy(mesh.matrixWorld);g.setMatrixAt(0,local);g.instanceMatrix.needsUpdate=true
+  if(mesh.instanceColor){mesh.getColorAt(i,color);g.instanceColor=g.userData.color;g.setColorAt(0,color);g.instanceColor.needsUpdate=true}
+  else g.instanceColor=null
+  g.castShadow=mesh.castShadow;g.receiveShadow=mesh.receiveShadow;g.customDepthMaterial=mesh.customDepthMaterial;g.visible=true
+  Object.assign(e,{on:true,inst:true,src:mesh,i,unit:null,orig:mesh.material,mat:c,ghost:g,k:0,seenAt:clock,missed:0})
+  e.local.copy(local);c.opacity=c.userData.base
+  hide(mesh,i,local);e.ver=mesh.instanceMatrix.version
+}
+// Another module may have moved the instances about (grove.js sorts trees by distance): find ours again.
+function still(e){
+  const mesh=e.src,a=mesh.instanceMatrix.array
+  if(mesh.instanceMatrix.version===e.ver)return true
+  const l=e.local.elements,at=i=>a[i*16]===0&&a[i*16+5]===0&&a[i*16+10]===0&&a[i*16+12]===l[12]&&a[i*16+13]===l[13]&&a[i*16+14]===l[14]
+  if(!at(e.i)){
+    let found=-1
+    for(let i=0,n=a.length/16;i<n;i++)if(at(i)){found=i;break}
+    if(found<0)return false
+    e.i=found
+  }
+  e.ver=mesh.instanceMatrix.version
+  return true
+}
+function drop(e,restore){
+  if(e.inst){
+    if(restore&&attached(e.src)&&still(e)){e.src.setMatrixAt(e.i,e.local);e.src.instanceMatrix.needsUpdate=true}
+    e.ghost.userData.busy=false;e.ghost.visible=false;e.ghost.material=probe.material
+  }else if(e.src.material===e.mat&&restore)e.src.material=e.orig
+  giveBack(e.mat)
+  e.on=false;e.src=e.unit=e.orig=e.mat=e.ghost=null
+}
+// One look along the rays: what is in the way now.
+function look(){
+  pass++;looked++;budget=cap
+  for(const e of entries)if(e.on)e.missed++
+  me=G.actors?.get('me')
+  kind=p.ride||p.seat?.type||''
+  if(!me||!looks({near:!me.visible,passenger:!!G.passenger,drone:copter.flying,bino:!!G.bino}))return
+  aim()
+  if(!rayCount)return
+  // What is already faded is looked at first, and always, so it does not blink when there is much to test.
+  budget=Infinity
+  for(const e of entries){
+    if(!e.on)continue
+    if(e.inst){
+      if(!still(e))continue
+      world.multiplyMatrices(e.src.matrixWorld,e.local)
+      if(meets(e.src.geometry,e.orig,world)){e.missed=0;e.seenAt=clock}
+    }else if(checked.get(e.unit)!==pass&&unitMeets(e.unit))fadeUnit(e.unit)
+  }
+  budget=cap;fresh=60
+  if(town?.tiles){
+    for(const t of town.tiles.values()){
+      if(t.g)containers.add(t.g)
+      if(t.dynamic)containers.add(t.dynamic)
+    }
+    for(const t of town.tiles.values()){
+      if(!t.g?.visible||Math.abs(t.x-eye.x)>170||Math.abs(t.z-eye.z)>170)continue
+      for(const o of t.g.children)if(budget>0)unit(o,0)
+      if(t.dynamic)for(const o of t.dynamic.children)if(budget>0)unit(o,0)
+    }
+    if(town.root)for(const o of town.root.children)if(budget>0)unit(o,0)
+  }
+  for(const o of scene.children)if(budget>0&&o!==town?.root&&(o.isGroup||o.type==='Object3D'))unit(o,0)
+}
+onFrame(600,dt=>{
+  if(!ghosts.parent)scene.add(ghosts)
+  clock+=dt
+  if(due(wait,dt)){wait=0;look()}else wait+=dt
+  for(const e of entries){
+    if(!e.on)continue
+    if(!attached(e.src)||(e.inst?!still(e):e.src.material!==e.mat)){drop(e,false);continue}
+    const want=wanted(clock-e.seenAt,e.missed)
+    e.k=step(e.k,want,dt)
+    if(!want&&e.k===0){drop(e,true);continue}
+    e.mat.opacity=e.mat.userData.base*opacity(e.k)
+    if(e.inst)e.ghost.matrix.copy(e.src.matrixWorld)
+  }
+})
+testApi({seeThrough:{
+  get faded(){return entries.filter(e=>e.on).map(e=>({inst:e.inst,i:e.i,what:e.unit?.name||e.src.name||e.src.type,opacity:+e.mat.opacity.toFixed(3),k:+e.k.toFixed(3)}))},
+  get looks(){return looked},get tested(){return tested},
+  rays:()=>rays.slice(0,rayCount).map(r=>({far:r.far,x:r.ex,y:r.ey,z:r.ez}))
+}})
