@@ -32,13 +32,15 @@ export function toWorld(car,{x,z}){
   return {x:car.x+x*c+z*s,z:car.z-x*s+z*c}
 }
 // Where the player is while getting in, in the car's frame: walk to the door,
-// open it, with a theft drag the driver out, climb in and shut it.
-export function boarding(kind,age,start,side,seat){
+// open it, with a theft drag the driver out, climb in and shut it. B1153: heading (the player's, in the car's frame)
+// turns to the door over the first steps instead of at once.
+const turned=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
+export function boarding(kind,age,start,side,seat,heading){
   const wait=kind==='steal'?.8:0
   const walk=smooth(age,0,.3),inside=smooth(age,.45+wait,.8+wait)
   return {
     x:mix(mix(start.x,side*1.5,walk),side*.45,inside),z:mix(start.z,seat,walk),y:-.3*inside,
-    turn:side*Math.PI/2*(1-inside),walking:age<.3,visible:age<.8+wait,
+    turn:mix(side*Math.PI/2+(Number.isFinite(heading)?turned(heading-side*Math.PI/2)*(1-smooth(age,0,.22)):0),0,inside),walking:age<.3,visible:age<.8+wait,
     door:smooth(age,.18,.45)*(1-smooth(age,.75+wait,.95+wait)),
     pull:wait?smooth(age,.4,.6)*(1-smooth(age,1,1.2)):0
   }
@@ -120,7 +122,7 @@ export function acting(world){
     const act=o.act={kind,at:now,rest:o.body?.position.clone()}
     if(kind==='enter'||kind==='steal'){
       const from=toLocal(q,before),side=from.x>0?1:-1
-      Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o)})
+      Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
       act.door=door(act.props,q.ride,paintOf(q),side)
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
       if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now,q.patrol,q.mupo)
@@ -137,7 +139,7 @@ export function acting(world){
   function perform(o,q,age){
     const {kind,from}=o.act,u=clamp(age/lengths[kind])
     if(kind==='enter'||kind==='steal'){
-      const {side,seat,figure}=o.act,b=boarding(kind,age,from,side,seat)
+      const {side,seat,figure,heading}=o.act,b=boarding(kind,age,from,side,seat,heading)
       figure.visible=b.visible;o.act.door.swing(b.door)
       figure.position.set(b.x,b.y,b.z);figure.rotation.y=b.turn
       figure.userData.animate(age*1.3,b.walking)
