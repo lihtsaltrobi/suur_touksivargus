@@ -3,9 +3,11 @@
 // F8 panel and category stepping, F9 free camera, F4 source-data overlay, F10 inspect at the crosshair,
 // F2 note with a screenshot. The URL keeps ?at= in step, so a reload after a code change lands in the same view.
 import {T} from './art.js'
-import {G,onKey,onFrame,onUi,p,w,town,scene,camera,renderer,seats,floor,roof} from './game.js'
+import {G,onKey,onFrame,onUi,runUi,p,w,net,town,scene,camera,renderer,seats,floor,roof} from './game.js'
 import {inside,dropped} from './city.js'
-import {pinned} from './clock.js'
+import {pinned,cityEpoch} from './clock.js'
+import {wind} from './grove.js'
+import {active as cutting,stop as cut} from './cutscene.js'
 import {now} from './season.js'
 import {deck,terrain} from './streets.js'
 import {carriageway} from './roadway.js'
@@ -13,7 +15,7 @@ import {grip} from './road-surface.js'
 import {dismount} from './dismount.js'
 import {toast} from './hud.js'
 import {cityReady} from './loading-rules.js'
-import {rank,parseAt,formatAt,withAt,nudge,viewpoint,pick,lineDistance,orbit,weathers,clockMinutes,verdicts,within} from './debug-rules.js'
+import {rank,parseAt,formatAt,withAt,nudge,viewpoint,pick,lineDistance,orbit,weathers,clockMinutes,verdicts,within,frozenAt} from './debug-rules.js'
 
 const cats={bridges:'Viaduktid',footbridges:'Kergliiklussillad',buildings:'Hooned',landmarks:'Suured hooned',grades:'Mõõdetud ristumised',places:'Paigad',fuel:'Tanklad',roads:'Maanteede ääred'}
 const short={bridges:'viadukt',footbridges:'kergsild',buildings:'hoone',landmarks:'suur hoone',grades:'ristumine',places:'paik',fuel:'tankla',roads:'teeäär'}
@@ -94,6 +96,7 @@ onFrame(102,()=>{
 const update=town.update
 town.update=(x,z,...rest)=>fly.on?update(fly.x,fly.z,...rest):update(x,z,...rest)
 const sun=(()=>{let s;scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)s=o});return s})()
+const dome=scene.children.find(o=>o.isMesh&&o.material?.uniforms?.skyZenith)
 function flyMode(on,view){
   fly.on=on;hint.hidden=!on;$('dbgFly').setAttribute('aria-pressed',on);$('dbgHere').disabled=!on
   fly.keys.clear();G.keys.clear()
@@ -115,6 +118,8 @@ onFrame(505,dt=>{
   camera.position.set(fly.x,fly.y,fly.z);camera.rotation.set(-fly.pitch,fly.yaw,0,'YXZ')
   if(fly.held){Object.assign(p,fly.held);G.vy=0}
   G.fireHeld=G.aimHeld=false
+  // The sky dome (view.js, 680 m round the player) too, or a far camera looks out of it at the bare clear colour.
+  if(dome)dome.position.set(fly.x,fly.y,fly.z)
   // The sun's shadow box follows the camera, so the place looked at has its shadows.
   if(sun){const dx=fly.x-sun.target.position.x,dz=fly.z-sun.target.position.z;sun.position.x+=dx;sun.position.z+=dz;sun.target.position.x+=dx;sun.target.position.z+=dz;sun.target.updateMatrixWorld()}
 })
@@ -405,7 +410,49 @@ if(big){
     document.getElementById('atlas')?.close();if(fly.on)flyMode(false);teleport(x,z)
   },true)
 }
-window.debug={lookAt,ready,lock,teleport,fly,flyMode,go,visit,inspect,layer,overlay,get landing(){return landing},get spots(){return spots},get picked(){return picked},here,playerHere,save,listSpots}
+
+// --- freeze: one still, repeatable frame for before/after pictures (dev/shots.mjs, docs/screenshots.md) ----------
+// Only here, so only on a DEBUG=1 server and only through window.debug. The server clock stops at one fixed moment
+// (frozenAt): traffic, walkers, buses, trams, trains, lights, clouds, the sea and the wind's gusts are all functions
+// of it. Each frame's step shrinks to almost nothing (G.slow, after slowmo.js sets it), so what moves by the frame
+// (animals, effects) stands too, and the HUD tick runs on real time instead. Cars of a tile built while frozen stand
+// where their route has them at once instead of waiting out of sight first (car.entering), and no story scene
+// (cutscene.js) takes the camera. Tiles build at the loading screen's pace and nothing is drawn until they are.
+const freezer={on:false,ms:0,nextUi:0,run:null}
+// While a run is on (freeze({run}) below) the clock goes on from the frozen moment at `pace` times real time.
+const frozenNow=()=>{const r=freezer.run;if(!r)return freezer.ms;const t=Math.min(performance.now(),r.until)-r.start;return freezer.ms+t*r.pace}
+const realNow=net.now,realClock=net.clock
+net.now=()=>freezer.on?frozenNow():realNow()
+net.clock=()=>freezer.on?frozenNow():realClock() // the buses' and trams' clock (busride.js)
+w.now=net.now
+// freeze({clock:'HH:MM',weather}) stops the world at that city time; freeze(false) lets it go. freeze({run:s}) lets the
+// frozen world play on for s game seconds (at `pace`× real time, default 4) and stops it again where it got to, for what
+// only builds up over time, like a queue at a red light; such a picture is close between runs, not identical.
+function freeze(o){
+  if(o===false||o?.on===false){freezer.on=false;freezer.run=null;town.rush(false);return {on:false}}
+  if(o?.run>0&&freezer.on){
+    const pace=o.pace||4,start=performance.now()
+    if(freezer.run)freezer.ms=frozenNow()
+    freezer.run={start,until:start+o.run*1000/pace,pace}
+    return {on:true,running:true,ms:freezer.ms}
+  }
+  const minutes=clockMinutes(o?.clock)??lock.minutes??720
+  freezer.ms=frozenAt(minutes,net.epoch??cityEpoch);freezer.on=true;freezer.run=null
+  lock.minutes=minutes
+  if(o?.weather!==undefined||pinned.seconds==null)pinned.seconds=weathers[o?.weather||'clear']??weathers.clear
+  return {on:true,ms:freezer.ms,minutes,weather:pinned.seconds}
+}
+const running=()=>!!freezer.run&&performance.now()<freezer.run.until
+onFrame(4,()=>{if(freezer.on)G.slow=running()?freezer.run.pace:1e-6}) // after slowmo.js (3); main.js uses it for the next frame's step
+onFrame(99,()=>{if(freezer.on&&cutting())cut('debug') // a story scene would take the camera (story.js)
+  if(!freezer.on)return
+  for(const t of town.tiles.values())for(const car of t.cars)car.entering=false
+  town.rush(true)}) // tiles build 40 ms a frame, as behind the loading screen
+// Nothing is drawn until the tiles round the camera are built, like behind the loading screen (loading.js): faster.
+onFrame(102,()=>{if(freezer.on&&!ready())G.stop=Math.max(G.stop||0,performance.now()+1)})
+onFrame(313,()=>{if(freezer.on&&G.wind!=null)wind.power.value=G.wind}) // the gusts' strength without the easing
+onFrame(996,()=>{const now=performance.now();if(freezer.on&&now>=freezer.nextUi){freezer.nextUi=now+90;runUi()}})
+window.debug={lookAt,ready,lock,freeze,get frozen(){return freezer.on},get running(){return running()},teleport,fly,flyMode,go,visit,inspect,layer,overlay,get landing(){return landing},get spots(){return spots},get picked(){return picked},here,playerHere,save,listSpots}
 $('dbgFly').onclick=()=>flyMode(!fly.on);$('dbgLayer').onclick=()=>layer(!overlay.on);$('dbgLook').onclick=inspect;$('dbgHere').onclick=playerHere
 listSpots();if(!ui.hidden)show(true)
 console.info('Silur laetud: F8 paneel, F9 lendkaamera, F4 lähteandmed, F10 uuri, F2 märkus, PgUp/PgDn samm')

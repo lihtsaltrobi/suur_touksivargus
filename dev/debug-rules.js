@@ -117,3 +117,10 @@ function overlaps(a,b){
   const [ax0,ax1,az0,az1]=box(a),[bx0,bx1,bz0,bz1]=box(b)
   return ax0<bx1&&ax1>bx0&&az0<bz1&&az1>bz0
 }
+// Shots (dev/shots.mjs): the one moment every frozen picture is taken at, in server milliseconds. A fixed city day
+// (day 1000 after the epoch), at the given city minutes, so two servers freeze traffic, walkers and the weather
+// cycle at the same moment and before/after pictures compare. dayMs and epoch as clock.js has them.
+export function frozenAt(minutes,epoch,dayMs=45*60*1000,day=1000){
+  const m=((Number(minutes)||0)%1440+1440)%1440
+  return epoch+day*dayMs+((m-720+1440)%1440)/1440*dayMs
+}

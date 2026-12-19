@@ -1,0 +1,25 @@
+{
+  "about": "Named views for dev/shots.mjs (docs/screenshots.md). look: [x, z, dist m, compass heading the camera looks along (0 north, 90 east), pitch down in degrees] round a ground point; ground: that point's height, so the pose is final before the tiles load; lift: metres above it to aim at; cam: [x, y, z, yaw, pitch], an exact free-camera pose; time: HH:MM for this spot only; run: game seconds the world plays on before the freeze (for what builds up, like a queue).",
+  "spots": [
+    {"name":"panel-block","town":"Tallinn","look":[2773,1089,200,180,22],"ground":18.79,"shows":"Lasnamäe panel blocks"},
+    {"name":"old-town-wall","town":"Tallinn","look":[380,330,90,45,15],"ground":20.63,"shows":"Old Town wall and towers by Neitsitorn"},
+    {"name":"kesklinn-street","town":"Tallinn","look":[1480,124,45,90,8],"ground":-11.09,"lift":2,"shows":"Narva mnt in Kesklinn at street level"},
+    {"name":"parnu-zebra","town":"Tallinn","look":[483,1756,40,0,25],"ground":3.36,"shows":"Pärnu mnt zebra crossing without lights"},
+    {"name":"parnu-crossing-lights","town":"Tallinn","look":[493,1504,45,0,20],"ground":2.73,"shows":"Pärnu mnt crossing with its own lights by Vineeri stop"},
+    {"name":"junction-lights","town":"Tallinn","look":[488,1245,80,0,35],"ground":4.79,"shows":"Pärnu mnt and Liivalaia junction with B1190 lights"},
+    {"name":"give-way","town":"Tallinn","look":[470,1654,35,90,15],"ground":2.66,"lift":1,"shows":"side road give-way sign at Pärnu mnt"},
+    {"name":"car-park-rear","town":"Tallinn","look":[547,1793,8,130,12],"ground":4.12,"lift":1,"shows":"parked cars close behind, rear windows visible"},
+    {"name":"red-light-queue","town":"Tallinn","look":[-655,1468,75,0,30],"ground":-7.42,"time":"17:15","run":60,"shows":"cars waiting at the lights by the Kristiine roundabout (evening rush)","notes":"run: the queue builds up for 60 game s before the freeze, so it is close between runs, not identical"},
+    {"name":"bus-stop","town":"Tallinn","look":[506,1536,30,90,15],"ground":2.98,"lift":1,"shows":"Vineeri bus stop on Pärnu mnt"},
+    {"name":"petrol-station","town":"Tallinn","look":[1408,1020,32,312,18],"ground":-1.71,"shows":"Kolmnurk petrol station on Juhkentali"},
+    {"name":"kristiine-keskus","town":"Tallinn","look":[-691,1206,140,0,25],"ground":-7.19,"shows":"Kristiine keskus and Tulika junction"},
+    {"name":"tram-line","town":"Tallinn","look":[1900,715,60,112,20],"ground":-5.92,"shows":"tram line on Tartu mnt at Keskturg"},
+    {"name":"bridge","town":"Tallinn","look":[437,2130,220,90,28],"ground":4.89,"shows":"Pärnu mnt viaduct over the railway"},
+    {"name":"shop-front","town":"Tallinn","cam":[829.9,-2.6,192.4,-0.196,0.12],"shows":"shop windows with awnings on Viru street (Old Town)"},
+    {"name":"evening-lamps","town":"Tallinn","look":[1480,124,60,90,12],"ground":-11.09,"time":"22:30","shows":"Narva mnt in the evening with street lamps"},
+    {"name":"lasnamae-give-way","town":"Tallinn","look":[2845,938,45,180,25],"ground":18.78,"shows":"give-way sign at a Lasnamäe side road"},
+    {"name":"farm","town":"Kiili","look":[6650,13990,80,0,30],"ground":35.75,"shows":"Lapitalu farm and fields"},
+    {"name":"parnu-town","town":"Pärnu","look":[-12610,117480,60,0,25],"ground":-10,"shows":"Pärnu centre by Rüütli street: church, car park, zebras"},
+    {"name":"tartu-town","town":"Tartu","look":[117570,114874,110,270,25],"ground":22.99,"shows":"Tartu town hall square"}
+  ]
+}
