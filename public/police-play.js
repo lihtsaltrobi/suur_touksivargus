@@ -323,7 +323,7 @@ export function police(dt){
     o.rotation.y=a
     // B1048: armed, an officer who sees the player stops at the stand-off distance and fires.
     const d=distance(q),seen=to===p&&!down()&&Math.abs(p.y-q.y)<3&&lineOfSight(q,p,G.walls)
-    const step=closeIn(w.armed,d,seen,Math.min(to===p?d:Math.hypot(q.x-to.x,q.z-to.z),dt*(o.userData.speed+w.wanted*.05)*flinchPace(o)))
+    const step=closeIn(w.armed,d,seen,Math.min(to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z),dt*(o.userData.speed+w.wanted*.05)*flinchPace(o)))
     approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
     stepNpc(o,G.elapsed);flinching(o)
     if(w.armed)armed(o,d,seen)
