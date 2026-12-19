@@ -188,6 +188,8 @@ Once a minute every open game sends the server a few numbers about how smoothly 
 
 **Something to do in every place** (B1003; rules in `public/activities-rules.js`, game in `public/activities.js`): in the room of any place from the map (its own room or the one behind its door) E away from its counter does the kind's activity, for all 16 kinds in the data: look at an exhibition, watch a trailer or a rehearsal, read the notices or the paper, light a candle, dance, sit in a lesson, send a postcard (€1), rest at a hotel (+10 health once a minute) and so on, each with lines of its own in turn. Shops from the map keep their till and mirror as their activities. The Energia avastuskeskus has two stands: a plasma ball whose lightning moves and bends towards the player, and a static electricity generator that makes the player's hair stand up for six seconds.
 
+**Lehola linnus · 1217** (B998; plugin `lembitu`, rules in `public/plugins/lembitu/rules.js`): a carved post and a marker on Lembitu puiestee in Suure-Jaani are a time jump to 1217, to the field before the gate of Lehola hillfort, where Lembitu, the elder of Sakala, stands with three of his men. After his words three waves of made-up crusaders (4, 6 and 8 foot soldiers with helmets and pale tunics, no symbols) come out of the woods and walk to the gate; at the gate they batter it, and each takes 2.5% of it a second. Everyone in the room defends it together: three pistol hits fell a raider, and a raider within reach hits a defender. When all 18 have fallen the fort is saved and each defender gets €30; if the gate breaks the fort is lost. Either way the jump back brings everyone to the marker after a few seconds. The whole run follows from its start time, so the room state holds only the start, the hits and the falls (one `run` object, sent from the revision the sender saw and tried again if another defender changed it first). A game may now give several targets to the guns (`bots()`), and a hit tells the game which one it was (`hitBot(target,power)`).
+
 **The same at any frame rate** (B1113; `public/motion.js`, `public/foot-clock.js`): walking, jumping and falling run on the fixed 120 Hz foot clock, and every vehicle, the two-wheelers, boards and quads now as well as the cars, takes steps of at most 1/120 s however long the frame. A bicycle turning for four seconds at 30 frames a second ends within a third of a degree of one at 240 (it was two degrees).
 
 **Progressive pedals** (B1137; rules in `public/pedal-rules.js`): driving with the keys, the throttle opens over about a third of a second and the brake a little faster, and letting go is quick; going from throttle to brake eases off the gas first. A gamepad's triggers are analog already and pass straight through.
@@ -323,6 +325,7 @@ and add a row here so players can find its entrance.
 | `jaakeegel` | Jääkeegel | Šnelli tiik in winter |
 | `kaevandus` | Kaevandusrong | Lift house at Estonia mine, by works bus from Jõhvi station |
 | `laulupidu` | Laulupidu | Song arch at Tallinna Lauluväljak |
+| `lembitu` | Lehola linnus · 1217 | Carved post on Lembitu puiestee in Suure-Jaani |
 | `maakler` | Maakler Mõnus | Estate agency on Kaarli pst |
 | `poker` | Pokker | Vana-Viru by Viru väljak |
 | `prangli` | Prangli maja | Lääneotsa on Prangli, for the weekly Peastarvutus winner |

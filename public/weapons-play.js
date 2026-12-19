@@ -94,6 +94,7 @@ export function targetsNow(range){
     for(const o of standing())if(distance(o.actor.position)<range+2)targets.push(o.actor.position) // B1504
   }
   if(w.game?.bot)targets.push(w.game.bot())
+  if(w.game?.bots)targets.push(...w.game.bots()) // B998: a game with several foes (lembitu)
   return targets
 }
 export function shoot(){
@@ -178,7 +179,7 @@ export function strike(target,head,power,part='body'){
   landed(target,head)
   if(target.id)return toast((head?'Headshot · ':'Hit · ')+w.name(target.id))
   if(target.pilot!=null){net.emit({droneHit:{id:target.pilot,power}});return toast('Hit · Droon')}
-  if(w.game)return w.game.hitBot?.()
+  if(w.game)return w.game.hitBot?.(target,power)
   // A mirror of another player's officer: the hit goes to the client that
   // runs that chase, and the next chase report shows the result to everyone.
   for(const [owner,mirror] of chases){
