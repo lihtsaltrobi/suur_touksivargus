@@ -27,6 +27,7 @@ import {shot as hitThings,blown} from './blows.js'
 import {damage,placeBody} from './wounds.js'
 import {recharge} from './pop-rules.js'
 import {covered} from './cover-rules.js'
+import {shielded} from './takecover-rules.js'
 import {hitPart,awayFrom} from './flinch-rules.js'
 const {keys,chases}=G
 
@@ -66,7 +67,7 @@ export function castShot(targets,exact,turn,rise){
   // The range is measured along the shot, so an aimed one straight up does not fly on for a kilometre.
   let length=exact?range/Math.hypot(1,G.sight.drop):range,target
   for(const q of targets){
-    if(!q)continue
+    if(!q||q.hide&&shielded(q.hide,q,p))continue // B1170: in cover, seen from its far side
     const u=q.x-p.x,v=q.z-p.z,d=u*dx+v*dz
     if(d<=0||d>=length)continue
     const miss=missDistance(u,v,dx,dz,G.aimSide),height=heightAt(d)-q.y

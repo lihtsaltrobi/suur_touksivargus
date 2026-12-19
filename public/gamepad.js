@@ -1,6 +1,6 @@
 // B1587: play with a game controller (gamepad-rules.js). The left stick moves like the touch stick (pad), the right
 // stick looks round, R2 fires and L2 aims on foot (with fists: punch and kick), in a vehicle R2 is the throttle and
-// L2 the brake, and R1/L1 change the weapon. Every other button holds the key the keyboard would, sent the way the
+// L2 the brake, and L1 changes the weapon, R1 takes cover (B1170). Every other button holds the key the keyboard would, sent the way the
 // touch buttons send theirs. A short rumble on a hit, where the pad can.
 import {B,keyOf,stick,turn,drive,menuMove,menuPress,stickDir,steps,nearest} from './gamepad-rules.js'
 import {inertia} from './camera-follow-rules.js'
@@ -112,8 +112,7 @@ onFrame(165,dt=>{
   if(!riding&&!modal){
     if(edge(B.r2)){trigger(true);fired=true}else if(up(B.r2)&&fired){trigger(false);fired=false}
     if(edge(B.l2)){aim(true);aimed=true}else if(up(B.l2)&&aimed){aim(false);aimed=false}
-    if(edge(B.r1)&&!w.game)nextWeapon(1)
-    if(edge(B.l1)&&!w.game)nextWeapon(-1)
+    if(edge(B.l1)&&!w.game)nextWeapon(1) // B1170: R1 takes cover (gamepad-rules.js)
   }
   // In a menu: the D-pad and the stick move the focus, ✕ and □ take, ○ goes back.
   if(down.some((b,i)=>b&&!was[i]))document.body.classList.add('padmenu') // the pad is in use: its focus ring shows

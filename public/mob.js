@@ -12,6 +12,7 @@ import {locals} from './local-npcs.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {damage} from './wounds.js'
+import {shielded} from './takecover-rules.js' // B1170
 import {mob,lads,den,at,standing,results} from './mob-rules.js'
 import {G,onFrame,onSetup,onUi,testApi,p,w,net,outside,cover,distance,floor} from './game.js'
 
@@ -80,7 +81,7 @@ function shoot(o){
   const q=o.to===net.id?p:w.others.find(q=>q.id===o.to)
   if(!q||distance(from)>300)return
   shotLine(outside,{x:from.x,y:from.y+1.4,z:from.z},{x:q.x,y:(q.y||0)+1.1,z:q.z},90);sound.shot(distance(from))
-  if(q===p&&!p.chill&&!cover.on&&!w.game)damage(o.dmg,null,o.i===boss?mob.boss.name:'Sukkmask')
+  if(q===p&&!p.chill&&!cover.on&&!w.game&&!shielded(p.hide,p,from))damage(o.dmg,null,o.i===boss?mob.boss.name:'Sukkmask')
 }
 
 // ---- Drawing: the lads while the gang stands, then the boss; down ones stay where they fell.

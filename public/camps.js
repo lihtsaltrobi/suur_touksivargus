@@ -11,6 +11,7 @@ import './camps-art.js'
 import {holdGun,raiseArms} from './guns.js'
 import {shotLine} from './shot-line.js'
 import {damage} from './wounds.js'
+import {shielded} from './takecover-rules.js' // B1170
 import {lineOfSight} from './police.js'
 import {offend} from './police-play.js'
 import {crimes} from './chase.js'
@@ -164,7 +165,7 @@ function fire(q){
   q.next=clock+rule.fire[0]+Math.random()*(rule.fire[1]-rule.fire[0])
   const from={x:q.at.x,y:floor(q.at.x,q.at.z)+1.4,z:q.at.z},d=distance(from)
   shots++
-  const hit=Math.random()<hitChance(d,!!p.ride),miss=hit?0:1+Math.random()*2.2,b=Math.random()*6.28
+  const hit=Math.random()<hitChance(d,!!p.ride)&&!shielded(p.hide,p,from),miss=hit?0:1+Math.random()*2.2,b=Math.random()*6.28
   shotLine(outside,from,{x:p.x+Math.cos(b)*miss,y:p.y+1.1,z:p.z+Math.sin(b)*miss},90)
   sound.shot(d)
   if(!hit)return

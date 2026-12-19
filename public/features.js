@@ -193,6 +193,7 @@ import './look-ahead.js' // B1118, B1119
 import './cinema.js' // B1135
 import './driving-aids.js' // B1144, B1145
 import './lockon.js' // B1164
+import './takecover.js' // B1170
 import './body-lean.js' // B1095
 import './footing.js' // B1112
 import './sit-ease.js' // B1162

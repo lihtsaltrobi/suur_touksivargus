@@ -165,6 +165,8 @@ export function move(dt){
   if(G.glide?.(dt,{forward,side,arrow}))return // B1510 glider.js: the paraglider flies the player
   if(slope.move(dt,{steer:arrow-side,push:forward>0,brake:forward<0,jump:!!key('Space')},acts.boarding(actors.get('me'),G.elapsed)))return
   if(G.skate?.(dt,{forward,side,arrow}))return // B1474 rink.js: skates on the Harju ice
+  // B1170 takecover.js: in cover the player slides along it; a sprint or a jump leaves it.
+  if(!p.ride&&G.inCover?.(dt,{forward,side,sprint:!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint),jump:!!key('Space')}))return
   // The vehicle waits until the player has got in.
   // B1137: the keys press the pedals progressively; the gamepad's triggers pass straight through (pedal-rules.js).
   const pedal=G.pedal=p.ride?press(G.pedal||0,forward,dt,stick):0

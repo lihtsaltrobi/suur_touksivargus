@@ -1,4 +1,5 @@
 import {stepNpc} from './npc-motion.js'
+import {shielded} from './takecover-rules.js' // B1170: cover stops a shot from its far side
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
 import {T,cyl,orb,group,figure,vehicle,sign,dispose} from './art.js'
 import {inside,station} from './city.js'
@@ -350,7 +351,7 @@ function armed(o,d,seen){
   const hand=new T.Vector3();o.userData.joints.forearms[1].getWorldPosition(hand)
   shotLine(outside,{x:hand.x,y:hand.y,z:hand.z},{x:p.x,y:(p.y||0)+1.1,z:p.z},90);sound.shot(d)
   shots++
-  if(Math.random()<fire.hit&&!p.chill&&!cover.on)damage(fire.dmg[u.label]??fire.dmg.POLITSEI,null,u.label)
+  if(Math.random()<fire.hit&&!shielded(p.hide,p,o.position)&&!p.chill&&!cover.on)damage(fire.dmg[u.label]??fire.dmg.POLITSEI,null,u.label)
 }
 let shots=0
 // Other players' chase reports, and their hits on this client's officers through its mirrors.

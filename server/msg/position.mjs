@@ -20,6 +20,7 @@ import {skiing} from '../../public/ski.js'
 import {validCover} from '../../public/cover-rules.js'
 import {away,isAway,activity} from '../../public/away-rules.js'
 import {validFood} from '../../public/bite-rules.js'
+import {validHide} from '../../public/takecover-rules.js'
 import {validHeli} from '../../public/heli-rules.js'
 import {validBoat} from '../../public/boat-rules.js'
 import {validGlide} from '../../public/glider-rules.js'
@@ -93,6 +94,7 @@ export const presence={
       // B1105: the pull over a wall or onto a car (B1527), and whether it is a sprint's quick vault, for the others' figures.
       mantle:!ride&&Number.isFinite(m.pos.mantle)&&Math.abs(now-m.pos.mantle)<3000?m.pos.mantle:undefined,
       vault:!ride&&m.pos.vault===true||undefined,
+      hide:r==='city'&&!ride&&!seatOf(m.pos)?validHide(m.pos.hide):undefined, // B1170: the cover pose (takecover.js)
       fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,
       fall:Number.isFinite(m.pos.fall)&&Math.abs(now-m.pos.fall)<2000?m.pos.fall:0,
       // B940: dead until the ambulance respawns them (a few seconds), so every client keeps the body down.
