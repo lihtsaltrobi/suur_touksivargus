@@ -505,6 +505,6 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield* roadLamps(t,inside,distance) // B1539: after the verges' furniture, which keeps its spots
   yield
   platforms(t,distance)
-  yield* adBoards(t,clearVerge,distance) // B1457, clear of the furniture and shelters above
+  yield* adBoards(t,clearVerge,distance,inside) // B1457, clear of the furniture and shelters above; B1617 the other sites
   yield* posters(t,distance,inside) // B1480: election posters on its lamp posts, shelters and walls
 }

@@ -12,6 +12,8 @@ import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
 import {own,lampLevel,windowsLit,townGlow,rise} from './night-rules.js'
+import {adClock} from './ads.js'
+import {slotOf} from './ads-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,camera,floor} from './game.js'
 
 const towns=[['Tallinn',24.75,59.43,9000,1],['Maardu',25.02,59.47,3000,.3],['Tartu',26.72,58.378,5200,.8],['Narva',28.18,59.376,4200,.6],
@@ -104,6 +106,7 @@ onFrame(504,()=>{
   const share=city?windowsLit(G.minutes):{home:0,shop:0,office:0}
   windows.home.value=share.home;windows.shop.value=share.shop;windows.office.value=share.office
   litLevel.value=city?litAt(G.minutes):0
+  adClock.value=slotOf(citySeconds(net.now(),net.epoch)) // B1617: the screens' advert of the moment
   if(city)street(G.minutes);else{count=lit=0;under.level=0}
   heads.count=count;grounds.count=lit
   for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}

@@ -167,12 +167,16 @@ export function shelterSpots(t,share){
   const out=[],houses=(t.things||[]).filter(q=>q.kind==='shelter')
   for(const p of t.platforms||[]){
     const b=toWorld(p.x,p.z,p.a,0,-1.82),q=houses.find(q=>Math.hypot(q.x-b.x,q.z-b.z)<.05)
-    if(!q||Math.max(Math.abs(p.x-t.x),Math.abs(p.z-t.z))>=150||spotHash(p.x,p.z,2)>=share)continue
+    if(!q||Math.max(Math.abs(p.x-t.x),Math.abs(p.z-t.z))>=150||!posterIn(p,share))continue
     const c=toWorld(p.x,p.z,p.a,panel.u,panel.v)
     out.push({type:'shelter',x:c.x,y:p.y,z:c.z,a:p.a,stop:p,thing:q})
   }
   return out
 }
+// The share of shelters with an election poster in their panel, by the heat of the vote and the place's density.
+// B1617: the others carry a lit advert (ad-sites-rules.js), so both ask here.
+export const shelterShare=(h,d)=>Math.min(1,(.55+.4*h)*Math.min(1,d))
+export const posterIn=(stop,share)=>spotHash(stop.x,stop.z,2)<share
 // The house walls (facades.js): each wall is cut into bays of about 3.3 m with a window in the middle of each; a
 // poster goes on the pier between two windows of the ground floor, where it covers no glass. Glass widths of the
 // facade strips in texture pixels of a 128 px bay, and the frame round it; strips not listed are never used (glass

@@ -8,6 +8,7 @@ import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
 import {grimy} from './grime.js'
 import {strength} from './grime-rules.js'
+import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
@@ -16,7 +17,7 @@ export const STRIPS=28 // B1444: 17-27 are the housing types' walls (housing-rul
 export function architecture(line,h,address){
   const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
   const kind=address?.[4],material=address?.[5]
-  const oldTown=Math.hypot((x-640)*1.3,z+90)<535
+  const oldTown=inOldTown(x,z)
   let style=[0,1,2,3,5,8,9,10,11][seed%9]
   if(churchKinds.has(kind))return {style:16,shop:false,roof:7,pitched:true,church:true}
   if(kind==='industrial'||kind==='warehouse'||kind==='garage')style=12
@@ -272,6 +273,8 @@ function housingStrip(strip,rect,light,g){
 let material
 export function facades(){
   const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[],dirt=[]
+  // B1617: the blank ends of the house added last (gable-rules.js): [{a, b, low, high}], for its wall adverts.
+  let blank=[]
   const white=[1,1,1],dim=[.48,.57,.72]
   // B1243: the grime at a wall's foot (grime.js): the house's ground height and the wall's strength; near(x,z) gives
   // metres to the nearest street (city.js), Infinity until it is known.
@@ -392,6 +395,7 @@ export function facades(){
   }
   return {
     streets(fn){near=fn},
+    get blank(){return blank},
     // B951: holes are courtyards, left open in the roof and walled like the outline.
     // B1413: cover holds runs [first edge, count, neighbour's height] of edges against another step of the
     // same house (edges count on from the outline through the holes); look is the house's line, height and
@@ -435,6 +439,8 @@ export function facades(){
       if(!slope&&!hip)flatRoof(points,yards,roof,color,house?.roofTint)
       else if(slope)for(const tri of slope.triangles)face(color,house?.roofTint||white,...tri.map(p=>[p.x,slope.height(p.x,p.y),p.y]))
       const outer=ring(line),side=T.ShapeUtils.isClockWise(outer)?-1:1
+      const plan=single&&!shop&&!church?blankPlan(outer.map(p=>[p.x,p.y]),h,house?{type:house.type}:{style}):{edges:[],walls:[]}
+      const ends=plan.edges
       // B1243: dirtier on the walls along a street; the extras take the house's nearest wall's.
       const kind=house?{type:house.type}:{style:church?16:style}
       let edge=0,closest=Infinity;foot=y
@@ -448,7 +454,9 @@ export function facades(){
         closest=Math.min(closest,road);grime=strength(kind,road)
         if(next===undefined)wall(a,b,y-4,y,7,1)
         if(width<1.6||h<2.6){wall(a,b,y,roof,house?style:7,1,false,tint,0,house?.3:1);continue}
-        for(let j=0;j<floors;j++){
+        // B1617: a blank end in the wall's own plaster, the plain band over the windows stretched over it, unlit.
+        if(points===outer&&next===undefined&&ends.includes(i))wall(a,b,y,roof,style,.5,false,tint,...GABLE.band,false)
+        else for(let j=0;j<floors;j++){
           const bottom=y+j*rise
           if(bottom+rise>y+(next??-1)+.01)wall(a,b,bottom,bottom+rise,j===0?(shop?6:house?house.ground:style):style,bays,j===0,j===0?groundTint:tint)
         }
@@ -458,6 +466,7 @@ export function facades(){
         else wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
       }
       grime=strength(kind,closest)
+      blank=plan.walls.map(([a,b])=>({a,b,low:y,high:roof}))
       if(back){
         // The top storey on the inset ring, its own roof and parapet.
         const inner=ring(back)

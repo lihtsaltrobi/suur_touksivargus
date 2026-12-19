@@ -32,8 +32,9 @@ function pieces(q){
   const plates=q.meshes.filter(o=>o.parent&&!q.parts.some(x=>x.mesh===o)).map(o=>({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()}))
   if(q.plate?.mesh){
     const {mesh,from,count}=q.plate,geometry=new T.BufferGeometry()
-    for(const name of ['position','uv']){
+    for(const name of ['position','uv','normal']){
       const a=mesh.geometry.attributes[name],was=name==='position'&&q.plate.was
+      if(!a)continue // B1617: the advert mesh is lit, so its plates take their normals along
       geometry.setAttribute(name,new T.BufferAttribute(was?was.slice():a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize))
     }
     geometry.setIndex(Array.from({length:count/4},(_,k)=>[0,1,2,2,1,3].map(n=>n+k*4)).flat())

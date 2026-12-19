@@ -6,7 +6,7 @@
 // goes when a car knocks that over (things.js, its plate).
 import {T,box,cyl,group} from './art.js'
 import {labelsAt} from './areas.js'
-import {tagsOf,heat,density,scribbled,assign,lampSpots,shelterSpots,wallSpots,bannerSpots,bannerAt,quadsOf,formats,panel,squareOf} from './posters-rules.js'
+import {tagsOf,heat,density,scribbled,assign,lampSpots,shelterSpots,wallSpots,bannerSpots,bannerAt,quadsOf,formats,panel,squareOf,shelterShare} from './posters-rules.js'
 import {cellUv,bannerUv,paintPosters} from './posters-art.js'
 import {post} from './props-rules.js'
 import {main} from './ads.js'
@@ -29,7 +29,7 @@ const own=(q,m)=>{if(q){m.userData.thing=q;q.meshes.push(m)}return m}
 export function* posters(t,distance,inside,now=Date.now()){
   const where=tagsOf(labelsAt(t.areas||[],t.x,t.z)),h=heat(now),d=density(where),places=new Map()
   const tagsAt=(x,z)=>{const k=squareOf(x,z).join();if(!places.has(k))places.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return places.get(k)}
-  const spots=[...lampSpots(t,Math.min(.95,.6*h*d)),...shelterSpots(t,Math.min(1,(.55+.4*h)*Math.min(1,d)))]
+  const spots=[...lampSpots(t,Math.min(.95,.6*h*d)),...shelterSpots(t,shelterShare(h,d))]
   yield
   for(const s of wallSpots(t,inside,distance,[],Math.round(7*h*d)))spots.push({...s,y:t.height(s.x+s.nx*.6,s.z+s.nz*.6)})
   yield

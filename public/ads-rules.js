@@ -78,9 +78,42 @@ export const ads=[
   vote('kass','Miisu Lõvisüda',303),
   vote('ratas','Raivo Rattur',404),
   vote('tousk','Kalle Kiivrita',117),
-  vote('seapraad','Malle Hapukapsas',218)
+  vote('seapraad','Malle Hapukapsas',218),
+  // B1617: more of town life on the new sites (ad-sites-rules.js): a sprat cannery, a quick-loan bank, a phone
+  // operator, a scooter app, a sauna, a dentist, furniture, a driving school, a casino, a cat café, a radio, a talent
+  // show, a theatre, festivals and the game's own scooter rally, and on the advertising columns the notices of
+  // the street: a lost cat, a found umbrella, a choir. All made up. tall: also drawn upright (city-light boxes,
+  // columns, wall banners); on: only on these kinds of site.
+  ad('toit','Kiluprints','Kilu, kes käis enne purki saunas','Vürtsikilu · 2 purki €3',['#0f4c5c','#fff7e0','#f2b84b'],'fish',{home:['pohja','kalamaja','kopli'],tall:true}),
+  ad('pank','Laenupank','Raha kohe, mure hiljem','Laenamine on vastutusrikas kohustus',['#ffd400','#1a1a1a','#e4002b'],'coin',{home:['lasnamae','kopli'],tall:true}),
+  ad('teenus','Signaalisiil','Viis kriipsu ka rabas ja keldris','Piiramatu mobiilinet €9 kuus',['#ff4f9a','#ffffff','#2b1055'],'phone',{tall:true}),
+  ad('teenus','Vuhh','Tõuks lahti telefoniga, mitte kruvikeerajaga','Vuhh-äpp · esimene sõit tasuta',['#7b2ff7','#ffffff','#c6ff3a'],'scooter',{home:['kesklinn','kalamaja','tartu'],tall:true}),
+  ad('teenus','Leiliilm','Kuum nagu jaanipäev, kogu aasta','Saunapäev €15 · rätik kaasa',['#6d2b12','#ffe8cc','#ff8a3d'],'steam',{home:['mustamae','lasnamae'],tall:true}),
+  ad('teenus','Hambahaldjas','Naerata julgelt, puurime hellalt','Esimene läbivaatus €0',['#e8f7ff','#0b4f71','#28c2d1'],'tooth',{tall:true}),
+  ad('pood','Kapimaailm','Kapp, kuhu mahub ka äi','Kokkupanek ja kruvid kaasa',['#f4efe6','#3b2f2f','#d97b29'],'chair',{home:['kristiine','mustamae','lasnamae'],tall:true}),
+  ad('teenus','Autokool Rooliroos','Load kätte enne jaanipäeva','Kursus algab esmaspäeval',['#1e88e5','#ffffff','#ffca28'],'car',{home:['mustamae','haabersti']}),
+  ad('vaba aeg','Õnneratas Kasiino','Keeruta õnneratast, kuni õnn keerutab sind','Mängi vastutustundlikult · 18+',['#2a0845','#ffd700','#ff2e63'],'wheel',{home:['kesklinn'],tall:true,jingle:true}),
+  ad('vaba aeg','Nurrumaja Kassikohvik','Kohv tuleb nurruga','Kaheksa kassi, üks kohvimasin',['#fde2e4','#5a3d5c','#e07a5f'],'cat',{home:['kalamaja','vanalinn','tartu'],tall:true}),
+  ad('vaba aeg','Raadio Ritsikas','Ummikus on alati hea muusika','99,9 FM · ka tõuksi peal',['#111111','#ffe600','#ff3d7f'],'radio',{tall:true}),
+  ad('vaba aeg','Talendilaat','Laulad duši all? Laula meile!','Eelvoorud laupäeval',['#ff6b00','#ffffff','#2d0a4e'],'mic',{tall:true}),
+  ad('vaba aeg','Pööningteater','Komöödia, kus ka suflöör naerab','Esietendus reedel',['#3d1c4f','#ffe9b3','#e94f37'],'mask',{home:['vanalinn','kesklinn','tartu'],tall:true}),
+  ad('üritus','Kapsakarneval','Kolm päeva kapsast ja kannelt','Laululaval · pääse €19',['#5fa83f','#ffffff','#ffde59'],'note',{tall:true}),
+  ad('üritus','Sooõhtu','Konnad laulavad, rahvas ka','Rabafestival · telk kaasa',['#2f5233','#e8f5c8','#94c973'],'note',{home:['town','country','nomme'],tall:true}),
+  ad('üritus','Suur Tõuksiralli','Kiireim tõuks saab kuldkiivri','Pühapäeval kesklinnas',['#0ae08b','#172537','#ffbc18'],'scooter',{home:['kesklinn','vanalinn'],tall:true}),
+  ad('kuulutus','Kadunud kass Nurri','Triibuline, kardab tõukse, armastab kilu','Leidjale kringel!',['#ffffff','#1a1a1a','#ff8c00'],'cat',{tall:true,on:['column']}),
+  ad('kuulutus','Leitud vihmavari','Roheline, täpiline, väga üksik','Küsi nurgakohvikust',['#fff8e1','#333333','#2e7d32'],'umbrella',{tall:true,on:['column']}),
+  ad('kuulutus','Segakoor Kägu','Otsime tenoreid, ka kõrged bassid sobivad','Teisipäeviti kell 19',['#f1f8e9','#33691e','#8bc34a'],'note',{tall:true,on:['column']})
 ].map((q,i)=>({...q,id:i,cls:i%9}))
 export const categories=[...new Set(ads.map(q=>q.cat))]
+// B1617: the adverts also drawn upright, each with its own cell of the upright part of the atlas: the new ones,
+// a few of each kind and one poster for every party.
+const upright=new Set(['Pardiburger','Pitsapõrgu','Kiluleib Ekspress',iceTea,'Turbotõuks','Sprotipruul','Õunaaia Siider',
+  'Rahulik Rebane','Kilpkonna Kindlustus',banks.kalev,pensions.porsas,'Pelver','Ärrkiosk','Kõnekaru','Tõuksitankla',
+  'Lihaskloostri Jõusaal','Takso Tähnik'])
+const parties1=new Set()
+for(const q of ads)if(upright.has(q.brand)||q.party&&!parties1.has(q.party)&&parties1.add(q.party))q.tall=true
+export const tall=ads.filter(q=>q.tall)
+tall.forEach((q,k)=>{q.tallId=k})
 
 // Where a point is, as tags (labels from areas.js labelsAt: county, town, district, quarter).
 const districtTags={'Kesklinna linnaosa':'kesklinn','Põhja-Tallinna linnaosa':'pohja','Lasnamäe linnaosa':'lasnamae',
@@ -93,27 +126,28 @@ export function tagsOf([,city='',district='',quarter='']=[]){
   return tags
 }
 // The mix of categories in a place: a town-wide base, changed by the district and quarter.
-const base={toit:3,jook:2,alkohol:1.4,kindlustus:1.5,pank:1.5,pood:2,teenus:2,valimised:1.6}
+const base={toit:3,jook:2,alkohol:1.4,kindlustus:1.5,pank:1.5,pood:2,teenus:2,valimised:1.6,'vaba aeg':1.6,'üritus':1.2,kuulutus:1}
 const lean={
-  kesklinn:{pank:2,kindlustus:1.5,teenus:1.3,pood:.7},
-  vanalinn:{toit:1.6,alkohol:1.5,pank:.6,valimised:.6,pood:.6},
+  kesklinn:{pank:2,kindlustus:1.5,teenus:1.3,pood:.7,'vaba aeg':1.4},
+  vanalinn:{toit:1.6,alkohol:1.5,pank:.6,valimised:.6,pood:.6,'üritus':1.8,'vaba aeg':1.3,kuulutus:1.5},
   pohja:{alkohol:1.5,toit:1.3,pank:.6,kindlustus:.8},
-  kalamaja:{alkohol:1.3,toit:1.3,teenus:1.2,pank:.6},
+  kalamaja:{alkohol:1.3,toit:1.3,teenus:1.2,pank:.6,'üritus':1.4,kuulutus:1.4},
   kopli:{pood:1.4,valimised:1.4},
-  lasnamae:{pood:1.8,kindlustus:1.4,valimised:1.5,alkohol:.7,pank:1.2},
+  lasnamae:{pood:1.8,kindlustus:1.4,valimised:1.5,alkohol:.7,pank:1.2,'vaba aeg':.8},
   mustamae:{teenus:1.8,toit:1.2,alkohol:.8},
   nomme:{toit:1.2,alkohol:.8,teenus:1.2},
-  tartu:{alkohol:1.3,teenus:1.4,toit:1.2,pank:.8},
+  tartu:{alkohol:1.3,teenus:1.4,toit:1.2,pank:.8,'üritus':1.5},
   town:{pood:1.4,pank:.8},
-  country:{pood:1.5,kindlustus:1.4,valimised:.6}
+  country:{pood:1.5,kindlustus:1.4,valimised:.6,'vaba aeg':.6}
 }
 export function mixOf(tags){
   const mix={...base}
   for(const t of tags)for(const [k,f] of Object.entries(lean[t]||{}))mix[k]*=f
   return mix
 }
-const allowed=(q,tags)=>!q.only||q.only.some(t=>tags.includes(t))
-export const weight=(q,tags,mix=mixOf(tags))=>allowed(q,tags)?mix[q.cat]*(q.home?.some(t=>tags.includes(t))?3:1):0
+// B1617: site is the kind of place (ad-sites-rules.js kinds; 'board' for the boards of ads.js).
+const allowed=(q,tags,site)=>(!q.only||q.only.some(t=>tags.includes(t)))&&(!q.on||q.on.includes(site))
+export const weight=(q,tags,mix=mixOf(tags),site='board')=>allowed(q,tags,site)?mix[q.cat]*(q.home?.some(t=>tags.includes(t))?3:1):0
 
 // No two boards side by side show the same advert. The ground is cut into squares of `size` metres, which divides the
 // 300 m tile, so each square belongs to one tile. A square's colour is (i mod 3, j mod 3): the eight squares round it
@@ -130,8 +164,39 @@ export function hash(i,j){
 export function adAt(i,j,tags){
   const own=ads.filter(q=>q.cls===colourOf(i,j)),mix=mixOf(tags)
   const w=own.map(q=>weight(q,tags,mix)),sum=w.reduce((a,b)=>a+b,0)
-  if(!sum)return own[Math.floor(hash(i,j)*own.length)]
+  if(!sum){const any=own.filter(q=>!q.on);return any[Math.floor(hash(i,j)*any.length)]}
   let r=hash(i,j)*sum
   for(let k=0;k<own.length;k++){r-=w[k];if(r<0)return own[k]}
-  return own.at(-1)
+  return own.findLast((q,k)=>w[k]>0)
+}
+
+// --- B1617: the other sites (ad-sites-rules.js) ----------------------------------------------------------------
+// An advert for a site of kind `site` at x,z: by the place's mix and a hash of the spot, upright ones from the upright
+// set; never one of `avoid` (the ids of the sites near by) while another will do.
+export function pick(x,z,tags,site,upright=false,avoid=[],salt=0){
+  const pool=(upright?tall:ads).filter(q=>!avoid.includes(q.id)),mix=mixOf(tags)
+  const w=pool.map(q=>weight(q,tags,mix,site)),sum=w.reduce((a,b)=>a+b,0)
+  if(!sum)return null
+  let r=hash(Math.round(x*4)+salt*7919,Math.round(z*4)-salt*104729)*sum
+  for(let k=0;k<pool.length;k++){r-=w[k];if(r<0)return pool[k]}
+  return pool.findLast((q,k)=>w[k]>0)
+}
+// The big lit screens change advert every SCREEN seconds of the shared clock (clock.js citySeconds), all in step: a
+// screen shows its four adverts in turn, from its own phase. The shader (ads.js) does the same with slotOf.
+export const SCREEN=8,FRAMES=4
+export const slotOf=seconds=>Math.floor(Math.max(0,seconds)/SCREEN)%FRAMES
+export const screenAd=(screen,seconds)=>screen.cycle[(slotOf(seconds)+screen.phase)%FRAMES]
+// The casino's song (karl.s in the B1617 thread): a short made-up jingle played once while its advert is on a screen
+// the player is near; louder the nearer, silent past reach. notes: [semitones over A4, start, length] in seconds.
+export const JINGLE={reach:45,notes:[[3,0,.18],[7,.2,.18],[10,.4,.18],[15,.6,.42],[12,1.1,.18],[15,1.3,.18],[19,1.5,.7]]}
+export const jingleLevel=metres=>metres>=JINGLE.reach?0:Math.min(1,(JINGLE.reach-metres)/(JINGLE.reach-10))
+// Whether a screen sings now: the casino's slot began less than two seconds ago and the song was not sung for this
+// slot yet (last: the slot number it was sung in). seconds: the shared clock.
+export const singing=(screen,seconds,last)=>!!ads[screenAd(screen,seconds)].jingle&&seconds%SCREEN<2&&Math.floor(seconds/SCREEN)!==last
+// Four different adverts for a screen: the casino on half of them (its song, ads-jingle.js), the rest by the place.
+export function cycleOf(x,z,tags){
+  const out=[]
+  if(hash(Math.round(x),Math.round(z)+17)<.5)out.push(ads.find(q=>q.jingle))
+  for(let salt=1;out.length<FRAMES&&salt<40;salt++){const q=pick(x,z,tags,'screen',false,out.map(q=>q.id),salt);if(q)out.push(q)}
+  return out.map(q=>q.id)
 }
