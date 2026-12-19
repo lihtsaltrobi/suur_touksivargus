@@ -200,7 +200,7 @@ let last=performance.now(),nextUI=0
 function loop(now){
   requestAnimationFrame(loop) // B1372: first, so nothing below can end the loop
   const sample=window.test?.sample,start=performance.now()
-  const dt=Math.max(.001,Math.min(.075,(now-last)/1000));last=now;G.elapsed+=dt
+  const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt // B1171: slowmo.js
   runFrame(dt)
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)

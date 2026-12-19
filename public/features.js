@@ -219,4 +219,5 @@ import './voicechat.js' // B1518
 import './story.js' // B1585
 import './toompark.js' // B1602
 import './stadium.js' // B1508
+import './slowmo.js' // B1171: a moment of slow motion on a hard crash, a blast close by or a knockout
 import './debug-gate.js' // debug tools, DEBUG=1 servers only

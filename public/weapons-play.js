@@ -226,6 +226,7 @@ export function blast([x,y,z],by){
   wreck.burst(at,p,G.elapsed)
   blown(at,blastDamage,by===net.id,q=>lineOfSight(at,q,G.walls)) // B1398: things and vehicles
   const own=by===net.id,hurtBy=p.chill||down()||G.rescue?0:reach(p)
+  w.slowmo?.('blast',Math.hypot(p.x-x,p.y-y,p.z-z)) // B1171
   if(own){
     offend(crimes.explosion)
     for(const o of allOfficers()){const hurt=reach(o.position);if(hurt)hitOfficer(o,true,null,hurt/25)}

@@ -315,6 +315,7 @@ export function ride(dt,forward,steer,brake){
   const pump=!w.game&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
   if(pump)return fuelBlast(pump,net.id)
   if(impact>6){
+    w.slowmo?.('crash',impact) // B1171
     if(!enclosed(p.ride)){
       // B1536: the ride keeps the damage when it is left lying, and the rider takes the blow.
       p.wear=crashWear(p.wear||0,impact,firm(p.ride))
