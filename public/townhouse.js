@@ -11,6 +11,8 @@ import {distance} from './landmark-rules.js'
 import {roofRise,inset,columnsOf} from './townhouse-rules.js'
 import {frontage} from './addresses.js'
 import {within} from './roadway.js'
+import {grimy} from './grime.js'
+import {TOWNHOUSE} from './grime-rules.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -92,22 +94,24 @@ function wallMaterial(look,kind,height){
       pane(g,light,x0+(bay-ww*px)/2,y,ww*px,wh*px,look,false)
     }
     const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-    return glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),light.texture(),[glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME])
+    return grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),light.texture(),[glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME]))
   })
 }
-const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return kind?snowy(m,kind):m})
+const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return grimy(kind?snowy(m,kind):m)})
 
 // Quads with uv and the room each storey's windows belong to (lit-windows.js).
-function sheet(){
-  const pos=[],uv=[],room=[],idx=[]
-  const put=(p,t,r)=>{pos.push(...p);uv.push(...t);room.push(r)}
+// B1243: and the grime of the block being drawn (grime.js): the house's ground height and the strength.
+function sheet(mark){
+  const pos=[],uv=[],room=[],idx=[],dirt=[]
+  const put=(p,t,r)=>{pos.push(...p);uv.push(...t);room.push(r);dirt.push(mark.foot,mark.k)}
   return {
     quad(a,b,c,d,ta,tb,tc,td,r=0){const n=pos.length/3;put(a,ta,r);put(b,tb,r);put(c,tc,r);put(d,td,r);idx.push(n,n+1,n+2,n,n+2,n+3)},
     tri(a,b,c,r=0){const n=pos.length/3;put(a,[a[0]/4,a[2]/4],r);put(b,[b[0]/4,b[2]/4],r);put(c,[c[0]/4,c[2]/4],r);idx.push(n,n+1,n+2)},
     mesh(material){
       const g=new T.BufferGeometry()
       g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-      g.setAttribute('room',new T.Float32BufferAttribute(room,1));g.setIndex(idx);g.computeVertexNormals()
+      g.setAttribute('room',new T.Float32BufferAttribute(room,1));g.setAttribute('grime',new T.Float32BufferAttribute(dirt,2))
+      g.setIndex(idx);g.computeVertexNormals()
       const m=new T.Mesh(g,material);m.userData.tileGeometry=true;m.castShadow=m.receiveShadow=true;return m
     },
     get empty(){return !idx.length}
@@ -119,7 +123,7 @@ const solidOf=(line,h,more)=>({line,h,minX:Math.min(...line.map(p=>p[0])),maxX:M
 export function townhouse(t,e){
   const [mx,mz]=e.middle,yb=Math.min(...e.outline.map(([x,z])=>t.height(x,z))),g=group(t.g,mx,yb,mz)
   g.name=e.name
-  const sheets=new Map(),take=m=>sheets.get(m)||sheets.set(m,sheet()).get(m)
+  const mark={foot:yb,k:TOWNHOUSE.other},sheets=new Map(),take=m=>sheets.get(m)||sheets.set(m,sheet(mark)).get(m)
   const L=([x,z],y)=>[x-mx,y,z-mz]
   // A strip of wall between s0 and s1 metres along the edge a→c, y0 to y1, out metres in front of it.
   const strip=(m,a,c,s0,s1,y0,y1,u0,u1,r=0,out=0,n=[0,0])=>{
@@ -129,6 +133,7 @@ export function townhouse(t,e){
   }
   for(const b of e.house.blocks){
     const sign=area(b.line)>0?-1:1,H=b.h
+    mark.k=b.material==='glass'?TOWNHOUSE.glass:TOWNHOUSE.other
     // Storeys from the plinth up: the ground floor, the others, then the attic band under the eaves.
     const levels=[]
     for(let j=0;j<b.floors;j++){const y0=b.plinth+(j?b.ground+(j-1)*b.storey:0);levels.push([y0,y0+(j?b.storey:b.ground),j?'window':'ground'])}

@@ -6,6 +6,8 @@ import {own,facadeRows} from './night-rules.js'
 import {STRIP} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
+import {grimy} from './grime.js'
+import {strength} from './grime-rules.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
@@ -269,8 +271,11 @@ function housingStrip(strip,rect,light,g){
 }
 let material
 export function facades(){
-  const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[]
+  const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[],dirt=[]
   const white=[1,1,1],dim=[.48,.57,.72]
+  // B1243: the grime at a wall's foot (grime.js): the house's ground height and the wall's strength; near(x,z) gives
+  // metres to the nearest street (city.js), Infinity until it is known.
+  let foot=0,grime=0,near=()=>Infinity
   // A wall quad of strip, bays wide; tint multiplies the texture, the street level of a base wall is shaded cool.
   // v0..v1 is the part of the storey drawn (a parapet takes only the plain top of it).
   function wall(a,b,low,high,strip,bays,base=false,tint=white,v0=0,v1=1,lit=true){
@@ -280,12 +285,13 @@ export function facades(){
     for(let i=0;i<4;i++)if(base&&i<2)tones.push(dim[0]*tint[0],dim[1]*tint[1],dim[2]*tint[2]);else tones.push(...tint)
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
     const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0;rooms.push(room,room,room,room)
+    dirt.push(foot,grime,foot,grime,foot,grime,foot,grime)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
   }
   // A flat face of the roof strip (plain colour) through four corners [x,y,z].
   function face(strip,tint,...corners){
     const n=xyz.length/3
-    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0)}
+    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0);dirt.push(0,0)}
     indices.push(n,n+1,n+2);if(corners.length===4)indices.push(n,n+2,n+3)
   }
   // A projecting canopy and front valance. Reuse the striped border of
@@ -297,7 +303,7 @@ export function facades(){
       for(const p of [a,b]){
         xyz.push(p[0]+dx*offset,top-drop,p[1]+dz*offset)
         uv.push(p===a?0:bays/4,1-(6+v)/STRIPS)
-        tones.push(light,light,light);rooms.push(0)
+        tones.push(light,light,light);rooms.push(0);dirt.push(0,0)
       }
     }
     for(const i of [n,n+2])indices.push(i,i+2,i+1,i+1,i+2,i+3)
@@ -385,6 +391,7 @@ export function facades(){
     }
   }
   return {
+    streets(fn){near=fn},
     // B951: holes are courtyards, left open in the roof and walled like the outline.
     // B1413: cover holds runs [first edge, count, neighbour's height] of edges against another step of the
     // same house (edges count on from the outline through the holes); look is the house's line, height and
@@ -428,14 +435,17 @@ export function facades(){
       if(!slope&&!hip)flatRoof(points,yards,roof,color,house?.roofTint)
       else if(slope)for(const tri of slope.triangles)face(color,house?.roofTint||white,...tri.map(p=>[p.x,slope.height(p.x,p.y),p.y]))
       const outer=ring(line),side=T.ShapeUtils.isClockWise(outer)?-1:1
-      let edge=0
+      // B1243: dirtier on the walls along a street; the extras take the house's nearest wall's.
+      const kind=house?{type:house.type}:{style:church?16:style}
+      let edge=0,closest=Infinity;foot=y
       for(const points of [outer,...yards])for(let i=0;i<points.length;i++){
         const a=[points[i].x,points[i].y],b=[points[(i+1)%points.length].x,points[(i+1)%points.length].y]
         const width=points[i].distanceTo(points[(i+1)%points.length]),next=hidden.get(edge++)
         // Against a higher step the wall is inside it; against a lower one only the floors above it show.
         if(width<.01||next>=h)continue
         if(next===undefined&&width>=7&&roof>y+2.6)edges.push(wallEdge(a,b,y-4,roof,width))
-        const bays=Math.max(1,Math.round(width/(church?4.5:3.3)))
+        const bays=Math.max(1,Math.round(width/(church?4.5:3.3))),road=near((a[0]+b[0])/2,(a[1]+b[1])/2)
+        closest=Math.min(closest,road);grime=strength(kind,road)
         if(next===undefined)wall(a,b,y-4,y,7,1)
         if(width<1.6||h<2.6){wall(a,b,y,roof,house?style:7,1,false,tint,0,house?.3:1);continue}
         for(let j=0;j<floors;j++){
@@ -447,6 +457,7 @@ export function facades(){
         if(house&&!slope&&!hip)wall(a,b,roof,roof+house.parapet,style,bays,false,tint,0,.06,false)
         else wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
       }
+      grime=strength(kind,closest)
       if(back){
         // The top storey on the inset ring, its own roof and parapet.
         const inner=ring(back)
@@ -468,8 +479,9 @@ export function facades(){
       geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
       geo.setAttribute('color',new T.Float32BufferAttribute(tones,3))
       geo.setAttribute('room',new T.Float32BufferAttribute(rooms,1))
+      geo.setAttribute('grime',new T.Float32BufferAttribute(dirt,2))
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
-      const m=new T.Mesh(geo,material??=streetAtlas())
+      const m=new T.Mesh(geo,material??=grimy(streetAtlas()))
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       registerWalls(root,m,edges)
     }

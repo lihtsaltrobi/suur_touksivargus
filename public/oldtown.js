@@ -7,6 +7,8 @@ import {maskFor,glowing} from './lit-windows.js'
 import {own,HOME,SHOP} from './night-rules.js'
 import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires,toomas,toomasAt,toomasTurn} from './oldtown-rules.js'
 import {wind} from './grove.js'
+import {grimy} from './grime.js'
+import {OLD_TOWN} from './grime-rules.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
@@ -95,7 +97,7 @@ function toomasVane(root,x,y,z){
   g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(g)
   figure.onBeforeRender=()=>{g.rotation.y=toomasTurn(wind.time.value,wind.power.value)}
 }
-const walled=([map,panes])=>glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))
+const walled=([map,panes])=>grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME)))
 const build=()=>materials??=[
   walled(wallAtlas()),
   snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),
@@ -104,8 +106,10 @@ const build=()=>materials??=[
 
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.
 export function oldTown(){
-  const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[]})),colour=new T.Color()
-  const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
+  const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[],dirt:[]})),colour=new T.Color()
+  // B1243: the walls' grime (grime.js): the house's ground height and its strength, the town wall's the strongest.
+  let foot=0,grime=0
+  const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.dirt.push(foot,grime);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
   const tone=hex=>colour.set(hex).toArray()
   const walls=parts[0],vanes=[]
   function quad(a,b,low,high,strip,bays,paint,base){
@@ -138,6 +142,7 @@ export function oldTown(){
     // Returns the roof's height under a pair of feet, as facades.js does.
     draw(house){
       const {x:ox,z:oz,kind}=house,y0=house.ground,paint=tone(frontTone(house))
+      foot=y0;grime=kind===kinds.fort?OLD_TOWN.fort:OLD_TOWN.house
       for(let i=0;i<house.walls.length;i+=7){
         const [ax,az,bx,bz,low,high,blind]=house.walls.slice(i,i+7).map((v,k)=>k<6?v/10:v)
         const a=[ox+ax,oz+az],b=[ox+bx,oz+bz],width=Math.hypot(ax-bx,az-bz)
@@ -174,6 +179,7 @@ export function oldTown(){
         geo.setAttribute('position',new T.Float32BufferAttribute(part.xyz,3))
         geo.setAttribute('color',new T.Float32BufferAttribute(part.tone,3))
         if(!k)geo.setAttribute('room',new T.Float32BufferAttribute(part.room,1))
+        if(!k)geo.setAttribute('grime',new T.Float32BufferAttribute(part.dirt,2))
         geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2));geo.computeVertexNormals()
         const m=new T.Mesh(geo,build()[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       })

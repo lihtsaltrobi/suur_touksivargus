@@ -59,6 +59,7 @@ import {landmarks,marks} from './landmark.js'
 import {replaces} from './landmark-rules.js'
 import {onRoad} from './roadway.js'
 import {houses as housingTypes} from './housing.js'
+import {cached as cachedNear} from './grime-rules.js'
 import './trucks-art.js'
 import './cycle-art.js'
 // B986: geometry helpers, the clear-ground registries, the streets and the office live in their own modules;
@@ -422,6 +423,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     const stepped=steps(t,t.blocks||[],surfaceStreets)
     t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))
+    t.faces.streets(cachedNear((x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))) // B1243: grime by the road
     for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets,stepped.get(b))}
     patkuli(t) // B1467, B1468: after the houses, for the passage through one
     plaza(t) // B1481
@@ -435,7 +437,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield
     t.old.finish(t.g);delete t.faces;delete t.old;yield
-    batch(t.g,100);yield
+    batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)

@@ -5,6 +5,8 @@ import {releaseMaterial} from './material-release.js'
 import {speak} from './voice-rules.js'
 import {shine} from './car-shine.js'
 import {gain,roomLight,ROOM} from './lit-rules.js'
+import {grimy} from './grime.js'
+import {THINGS} from './grime-rules.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -46,7 +48,10 @@ export function group(g,x=0,y=0,z=0,a=0){
 }
 // B1385: with a cell (metres) every square of that size gets meshes of its own, so that the squares behind the camera
 // or beyond the fog are not sent to the graphics card at all (unseen.js).
-export function batch(g,cell=0){
+// B1243: with ground(x,z) (the tile's terrain) each part carries the ground under it, so the foot of a post, a shelter
+// or a kiosk gets the grime band (grime.js); a part up in the air is too high for it.
+const grimed=grimy(new T.MeshStandardMaterial({flatShading:true}))
+export function batch(g,cell=0,ground=null){
   g.updateWorldMatrix(true,true)
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
   // the 100 m cells too, so both tile edges are cuts instead of half cells.
@@ -63,13 +68,17 @@ export function batch(g,cell=0){
     if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
     // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
     // for each other, every frame.
-    const mesh=new T.InstancedMesh(geo.clone(),geo===litGeo?litMat:mats.get(0xffffff),list.length);mesh.userData.tileGeometry=true
+    const dirty=ground&&geo!==litGeo,mesh=new T.InstancedMesh(geo.clone(),geo===litGeo?litMat:dirty?grimed:mats.get(0xffffff),list.length);mesh.userData.tileGeometry=true
     mesh.castShadow=mesh.receiveShadow=true
+    const foot=dirty&&new Float32Array(list.length*2)
     list.forEach((o,i)=>{
+      // The world height of the ground under the part's middle: the shader compares world heights.
+      if(foot){const {12:x,14:z}=o.matrixWorld.elements;foot[2*i]=ground(x,z);foot[2*i+1]=THINGS}
       mesh.setMatrixAt(i,o.matrixWorld.premultiply(inv));mesh.setColorAt(i,geo===litGeo?tint.copy(o.material.color).setRGB(tint.r+2*(o.userData.lit||0),tint.g,tint.b):o.material.color)
       o.userData.thing?.parts.push({mesh,i}) // B1384: to find a lamp post again when a car hits it
       o.removeFromParent()
     })
+    if(foot)mesh.geometry.setAttribute('grime',new T.InstancedBufferAttribute(foot,2))
     g.add(mesh)
   }
 }
