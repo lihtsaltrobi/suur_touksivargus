@@ -4,14 +4,15 @@
 // is ten bodies at the 100 kB cap.
 import {clientIp} from './conn-limit.mjs'
 
-// Up to cap tokens, rate more a millisecond. wait() says how long until n are there; take() spends them.
+// Up to cap tokens, rate more a millisecond. wait() says how long until n are there; take() spends them; level() is what is there.
 export function bucket(cap,rate){
   let have=cap,at=0
   const level=now=>Math.min(cap,have+Math.max(0,now-at)*rate)
   return {
     wait:(n,now)=>{const l=level(now);return l>=n?0:Math.ceil((n-l)/rate)},
     take(n,now){have=level(now)-n;at=now},
-    full:now=>level(now)>=cap
+    full:now=>level(now)>=cap,
+    level // B1633: the tokens there now (server/money.mjs room: how much of an earning the caps let through)
   }
 }
 

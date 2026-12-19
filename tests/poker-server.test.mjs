@@ -357,3 +357,77 @@ test('over the socket: shadow (the default) lets the pages write and logs a forg
   x.send({change:{g:sit(empty(),0,x.id,BUY,0)},rev:0,seq:1})
   await x.box.next(m=>m.key==='poker'&&m.seq===1)
 })
+
+// B1633: winnings from the house's bots are an earning under the caps; a player's own chips and other players' are not.
+test('on: what a player won from the bots above its buy-in is a capped poker earning; the rest is forfeited, never made',()=>{
+  // A purse with tight earning caps: 3 euros at once, no refill.
+  const money=moneyStore(':memory:',{MONEY_EARN_BURST:'3',MONEY_EARN_PER_HOUR:'0'})
+  const peers=new Map(),logs=[]
+  const k=pokerKeeper({mode:'on',money,viewers:()=>peers.entries(),online:id=>[...peers.values()].some(q=>q.id===id),
+    rand:()=>.5,host:'h2',diffLog:{hit:(...a)=>{logs.push(a);return true}}})
+  let n=0
+  const join=uid=>{const p={id:++n,room:'poker',name:'P'+n,uid},s={id:n};money.open(uid,'tab-'+uid.padEnd(8,'x'),0);peers.set(s,p);k.hello(p,true);return p}
+  const cash=uid=>money.state(uid,0).cash,held=()=>[...money.heldOf('poker','h2').values()].reduce((a,b)=>a+b,0)
+  const a=join('ua')
+  assert.ok(k.ask(a,{seq:1,sit:true},0).ok)
+  // Alone: two bots sit after LONE ms with the house's chips. A holds the nuts and calls every street: it cannot lose.
+  k.test({deck:rig(['As Ah','2d 3h','4s 5h'],'Ac Ad 8c 7d 9h')})
+  let now=LONE+10
+  k.tick(now)
+  assert.equal(k.test().table.h.n,1)
+  for(let i=0;i<200&&k.test().table.h.st<4;i++){
+    const g=k.test().table
+    now+=1300
+    if(g.h.turn===0)assert.ok(k.ask(a,{seq:10+i,act:'call'},now).ok);else k.tick(now)
+  }
+  const g=k.test().table,won=g.seats[0].s-BUY
+  assert.ok(won>=5,'A won at least a blind from the bots')
+  // A cashes out: its buy-in back as poker-out, the winnings as a 'poker' earning the caps cut to 3, the rest kept by the house.
+  const r=k.ask(a,{seq:99,leave:true},now+1)
+  assert.deepEqual(r,{ack:99,ok:true,cash:BUY+3,lost:won-3})
+  assert.equal(cash('ua'),startCash+3)
+  assert.deepEqual(money.log('ua').map(x=>[x.why,x.d,x.ok,x.note]),[['poker',won-3,0,'earn'],['poker',3,1,'leave'],['poker-out',BUY,1,'leave'],['poker-in',-BUY,1,null]])
+  assert.deepEqual([k.counts.on.capped,k.counts.on.forfeit,k.counts.on.audit],[3,won-3,0])
+  assert.equal(held(),0)
+  assert.equal(logs.filter(l=>l[1]==='poker-forfeit').length,1)
+})
+
+test('on: winnings from another player stay a plain return, even when no earning is allowed at all',()=>{
+  const money=moneyStore(':memory:',{MONEY_EARN_BURST:'0',MONEY_EARN_PER_HOUR:'0'}) // no earning at all
+  const peers=new Map()
+  const k=pokerKeeper({mode:'on',money,viewers:()=>peers.entries(),online:id=>[...peers.values()].some(q=>q.id===id),rand:()=>.5,host:'h3',diffLog:{hit:()=>true}})
+  let n=0
+  const join=uid=>{const p={id:++n,room:'poker',name:'P'+n,uid},s={id:n};money.open(uid,'tab-'+uid.padEnd(8,'x'),0);peers.set(s,p);k.hello(p,true);return p}
+  const cash=uid=>money.state(uid,0).cash
+  const a=join('ua'),b=join('ub')
+  k.ask(a,{seq:1,sit:true},0);k.ask(b,{seq:1,sit:true},0)
+  k.test({deck:rig(['As Ah','Kd Kc'],'2c 7d 9h Js 3s')})
+  k.tick(1)
+  assert.ok(k.ask(a,{seq:2,act:'raise',to:40},2).ok)
+  assert.ok(k.ask(b,{seq:2,act:'call'},3).ok)
+  for(let i=0;k.test().table.h.st<4;i++){const g=k.test().table;assert.ok(k.ask(g.h.turn===0?a:b,{seq:10+i,act:'call'},4+i).ok)}
+  // A won 40 from B: all of it comes back, though no earning is allowed at all.
+  assert.deepEqual(k.ask(a,{seq:50,leave:true},100),{ack:50,ok:true,cash:BUY+40})
+  assert.deepEqual(k.ask(b,{seq:50,leave:true},100),{ack:50,ok:true,cash:BUY-40})
+  assert.deepEqual([cash('ua'),cash('ub')],[startCash+40,startCash-40])
+  assert.ok(!money.log('ua').some(x=>x.why==='poker'))
+  assert.deepEqual([k.counts.on.capped,k.counts.on.forfeit,k.counts.on.audit],[0,0,0])
+})
+
+test('the server\'s own earnings keep their reason\'s caps (money.earn), and held() pays an earn move only within them',()=>{
+  const m=moneyStore(':memory:',{})
+  m.open('x','tab-xxxxxxxx',0)
+  assert.equal(m.earn('x',31,1,'duel'),null,'over one duel prize')
+  assert.ok(m.earn('x',30,1,'duel'))
+  let got=30
+  for(let i=0;i<40;i++)if(m.earn('x',30,2,'duel'))got+=30
+  assert.equal(got,600,'an hour of duels at most')
+  assert.ok(m.earn('x',30,2,'race'),'another kind still pays')
+  // A held() earn move cut to what the caps allow; a debit as an earning is malformed.
+  const t=moneyStore(':memory:',{MONEY_EARN_BURST:'7',MONEY_EARN_PER_HOUR:'0'})
+  t.open('y','tab-yyyyyyyy',0)
+  const r=t.held('poker','h',new Map(),[{who:'y',d:5,why:'poker-out'},{who:'y',d:10,why:'poker',earn:true}],1)
+  assert.deepEqual([r.states.get('y').cash,r.lost.get('y')],[startCash+12,3])
+  assert.equal(t.held('poker','h',null,[{who:'y',d:-5,why:'poker',earn:true}],2).error,'bad')
+  m.close();t.close()
+})

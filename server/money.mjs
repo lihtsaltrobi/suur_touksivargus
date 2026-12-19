@@ -87,6 +87,14 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     b.take(d,now);k?.take(d,now)
     return true
   }
+  // B1633: how many of d euros the caps let who earn now for why (whole euros, 0 to d); takes nothing (may() does).
+  function room(who,d,now,why){
+    if(free)return d
+    const cap=why&&capOf(why)
+    let n=Math.min(d,creditMax,earns.get(who)?.level(now)??burst)
+    if(cap)n=Math.min(n,cap.each,kinds.get(who+'\n'+why)?.level(now)??cap.hour)
+    return Math.max(0,Math.floor(n))
+  }
   const tx=fn=>{
     db.exec('BEGIN IMMEDIATE')
     try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}
@@ -217,26 +225,44 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // B1631: a game table's chips (server/poker.mjs) in one transaction with the purse moves that bring them there or back:
     // moves [{who,d,why,note?}] (a buy-in is d<0, a cash-out d>0; never capped as an earning, since a cash-out returns the
     // player's own chips) and then the rows of this game and host set to claims (Map who -> chips; who is missing or 0 has
-    // none left). A buy-in beyond the cash refuses the whole step: {error:'short', who}. Otherwise {states: Map who -> state}.
-    // The moves go to money_log with their reasons. claims null leaves the rows as they are.
+    // none left). A buy-in beyond the cash refuses the whole step: {error:'short', who}. Otherwise {states: Map who -> state,
+    // lost: Map who -> euros}. The moves go to money_log with their reasons. claims null leaves the rows as they are.
+    // B1633: a move with earn:true (d>0, the part of a cash-out won from the house's bots) is an earning under the caps
+    // (overall and its reason's, as earn): what they let through now is paid, the rest is lost to the house (lost, and a
+    // refused row with note 'earn' in money_log). Nothing is ever paid twice or made: the chips have left the table either way.
     held(game,host,claims,moves,now){
-      for(const m of moves)if(!Number.isSafeInteger(m.d)||!m.d||Math.abs(m.d)>most)return {error:'bad',who:m.who}
+      for(const m of moves)if(!Number.isSafeInteger(m.d)||!m.d||Math.abs(m.d)>most||m.earn&&m.d<0)return {error:'bad',who:m.who}
       let out
+      const paid=new Map()
       try{out=tx(()=>{
-        const states=new Map()
+        const states=new Map(),lost=new Map()
         for(const m of moves){
           const r=load(m.who,now)
           if(!r||r.cash+m.d<0)throw Object.assign(Error('short'),{short:m.who})
-          r.cash=Math.min(most,r.cash+m.d);save(m.who,r,now)
+          let d=m.d
+          if(m.earn){
+            d=room(m.who,m.d,now,why(m.why))
+            if(d>0&&!may(m.who,d,now,why(m.why)))d=0
+            if(d<m.d)lost.set(m.who,(lost.get(m.who)||0)+m.d-d)
+            if(d>0)earned(r.a,d,now)
+          }
+          paid.set(m,d)
+          r.cash=Math.min(most,r.cash+d);save(m.who,r,now)
           states.set(m.who,view(r))
         }
         if(claims){
           for(const {who} of heldRows.all(game,host))if(!(claims.get(who)>0))heldDel.run(who,game,host)
           for(const [who,n] of claims)if(n>0)heldPut.run(who,game,host,n,now)
         }
-        return {states}
+        return {states,lost}
       })}catch(e){if(e.short)return {error:'short',who:e.short};throw e}
-      for(const m of moves)try{logRow.run(m.who,now,m.d,why(m.why),1,m.note||null)}catch(e){console.error('money_log',e.message)}
+      for(const m of moves){
+        const d=paid.get(m)
+        try{
+          if(d)logRow.run(m.who,now,d,why(m.why),1,m.note||null)
+          if(d<m.d)logRow.run(m.who,now,m.d-d,why(m.why),0,'earn')
+        }catch(e){console.error('money_log',e.message)}
+      }
       return out
     },
     // The rows of one game and host (Map who -> chips), for the tests and the keeper's own check.
@@ -256,11 +282,13 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     },
     // B1521: an earning the server itself decides (the shoplifter's reward): no tab seq, but the same caps as
     // the client's earnings (each credit, the hourly bucket). Returns the new state, or null when refused.
+    // B1633: and its reason's own caps (earn-rules.js), as a page's earning of that reason has: a minigame's prize the
+    // server pays (server/minigames.mjs) shares the hour's bucket with the same prize a page from before pays itself.
     earn(who,d,now,reason='server'){
       if(!Number.isSafeInteger(d)||d<=0)return null
       const st=tx(()=>{
         const r=load(who,now)
-        if(!r||!may(who,d,now))return null
+        if(!r||!may(who,d,now,why(reason)))return null
         r.cash=Math.min(most,r.cash+d);earned(r.a,d,now);save(who,r,now)
         return view(r)
       })

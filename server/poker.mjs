@@ -23,6 +23,14 @@
 //                     running hand stay in the pot, as before. At shutdown every player gets all held chips back (a running
 //                     hand is called off); after a crash the next start returns rows nobody renewed (unheld). Bots' chips are
 //                     the house's: what players win from them is counted (counts.on.house).
+//                     B1633: bots come with €100 each and a busted bot is replaced, so their chips are money the house
+//                     makes. The part of a cash-out that is both above the player's own buy-in and won from the bots
+//                     (books: each ended hand's result split between the players and the bots, winners taking from losers
+//                     in proportion) is therefore an earning ('poker', money.mjs held earn): the caps pay what they let
+//                     through now and the rest stays with the house (counts.on.capped, counts.on.forfeit, poker-forfeit in
+//                     the log, a refused 'poker' row in money_log). The player's own chips and what it won from other
+//                     players come back as before (poker-out): those are not new money. Holding the refused part for later
+//                     would be a store of house money to pay out under fresh caps, so it is forfeited, not kept.
 //                     A page from before (no poker:1) cannot sit at a server-run table (its writes are refused, so it pays
 //                     nothing either) and draws an empty table.
 //   off               none of this; the room's shape check (state.mjs) only, as before.
@@ -92,12 +100,13 @@ export function explain(g0,g1,p,now,online=()=>true,cash=null){
 // online; send(socket, o); online(id); rand: the deck's random numbers (crypto); host: this process's rows in chips_held.
 export function pokerKeeper({mode='shadow',money,tell=()=>{},viewers=()=>[],send=()=>{},online=()=>false,
   rand=()=>randomInt(2**31)/2**31,host=randomBytes(6).toString('hex'),diffLog=throttle(60000)}={}){
-  const counts={mode,on:{sits:0,acts:0,leaves:0,deals:0,bots:0,timeouts:0,moves:0,boughtIn:0,paidOut:0,house:0,audit:0,
+  const counts={mode,on:{sits:0,acts:0,leaves:0,deals:0,bots:0,timeouts:0,moves:0,boughtIn:0,paidOut:0,house:0,audit:0,capped:0,forfeit:0,
     refused:{turn:0,seated:0,short:0,full:0,room:0,bad:0,write:0}},shadow:{writes:0,kinds:{},diffs:{},cashouts:0},errors:0}
   const bump=(o,k)=>{o[k]=(o[k]||0)+1}
   const caps=new WeakMap()
   let g=empty(),rev=0,beat=0,skew=0,nextDeck=null,reported=''
   const owners=new Map() // a seat's connection id -> its identity (p.uid), for the money
+  const books=new Map() // B1633: identity -> {inn: its buy-in, bots: chips it won from the bots, less what it lost to them}
   const gone=new Map() // connection id -> since when it is not in the room
   const auth=p=>mode==='on'&&caps.get(p)===true
   const seatOf=id=>seatList(g).find(s=>g.seats[s].id===id)??-1
@@ -111,13 +120,40 @@ export function pokerKeeper({mode='shadow',money,tell=()=>{},viewers=()=>[],send
   // Chips of bots that sat down (or, the other way round, stood up) between two tables: the house's.
   const joined=(a,b)=>seatList(b).filter(s=>!human(b.seats[s].id)&&a.seats[s]?.id!==b.seats[s].id)
     .reduce((n,s)=>n+b.seats[s].s+(b.h&&b.h.st<4&&b.h.p[s]?.id===b.seats[s].id?b.h.p[s].in:0),0)
+  // B1633: a hand that ended between t0 and t1: each seat's result (won less put in) split between players and bots, the
+  // winners taking from the losers in proportion to what they won. Each seated identity's book takes its share from the bots.
+  function settle(t0,t1){
+    const h=t1.h
+    if(!t0.h||t0.h.st>3||!h||h.n!==t0.h.n||h.st!==4)return
+    const net=h.order.map(s=>({id:h.p[s].id,n:(h.end.win[s]||0)-h.p[s].in}))
+    const won=net.reduce((a,x)=>a+Math.max(0,x.n),0)
+    if(!won)return
+    const bot=net.filter(x=>!human(x.id)),botLost=bot.reduce((a,x)=>a+Math.max(0,-x.n),0),botWon=bot.reduce((a,x)=>a+Math.max(0,x.n),0)
+    for(const x of net){
+      const b=human(x.id)&&books.get(owners.get(x.id))
+      if(b)b.bots+=x.n*(x.n>0?botLost:botWon)/won
+    }
+  }
+  // B1633: chips going back to identity who: its own and other players' part as poker-out, the part won from the bots above
+  // its buy-in as an earning (money.mjs held earn).
+  function payBack(who,chips,note){
+    const b=books.get(who),house=b?Math.min(Math.max(0,chips-b.inn),Math.max(0,Math.floor(b.bots))):0
+    return [{who,d:chips-house,why:'poker-out',note},{who,d:house,why:'poker',note,earn:true}].filter(m=>m.d>0)
+  }
+  // Purse moves counted: bought in, paid out, the part paid as an earning and the part the caps kept for the house.
+  function tally(moves,lost){
+    const kept=[...(lost||new Map()).values()].reduce((n,x)=>n+x,0)
+    for(const m of moves){if(m.d<0)counts.on.boughtIn-=m.d;else counts.on.paidOut+=m.d;if(m.earn)counts.on.capped+=m.d}
+    counts.on.paidOut-=kept;counts.on.capped-=kept;counts.on.forfeit+=kept
+  }
   // A new table with the purse moves that go with it, in one transaction; then every viewer gets its view.
   function commit(next,moves,now){
     const r=money.held(GAME,host,claimsOf(next),moves,now)
     if(r.error)return r
     // Chips are neither made nor lost: the table changes by the buy-ins less the cash-outs, plus the bots' own.
     if(chipsOf(next)-chipsOf(g)!==moves.reduce((n,m)=>n-m.d,0)+joined(g,next)-joined(next,g))counts.on.audit++
-    for(const m of moves)if(m.d<0)counts.on.boughtIn-=m.d;else counts.on.paidOut+=m.d
+    tally(moves,r.lost)
+    settle(g,next)
     // What the players have won from the bots so far (what came back and is still on the table, less what went in).
     counts.on.house=counts.on.paidOut+[...claimsOf(next).values()].reduce((n,x)=>n+x,0)-counts.on.boughtIn
     g=next;rev++
@@ -135,9 +171,14 @@ export function pokerKeeper({mode='shadow',money,tell=()=>{},viewers=()=>[],send
   function publish(){for(const [s,p] of viewers())if(p.room===GAME||s.near===GAME)send(s,{key:GAME,state:stateFor(p)})}
   function cashOut(seat,now,note){
     const st=g.seats[seat],uid=owners.get(st.id)
-    const moves=st.s>0&&uid?[{who:uid,d:st.s,why:'poker-out',note}]:[]
+    const moves=st.s>0&&uid?payBack(uid,st.s,note):[]
     counts.on.leaves++
-    return commit(leave(g,seat,now),moves,now)
+    const r=commit(leave(g,seat,now),moves,now)
+    if(r.error)return r
+    if(uid)books.delete(uid)
+    const lost=r.lost?.get(uid)||0
+    if(lost)diffLog.hit('warn','poker-forfeit',{conn:st.id,chips:st.s,lost,mode},'poker-forfeit')
+    return {...r,lost}
   }
   const me={
     counts,mode,host,
@@ -162,13 +203,15 @@ export function pokerKeeper({mode='shadow',money,tell=()=>{},viewers=()=>[],send
         owners.set(p.id,p.uid)
         const r=commit(sit(g,seat,p.id,chips,now),[{who:p.uid,d:-chips,why:'poker-in'}],now)
         if(r.error){tidy();return no('short')}
+        books.set(p.uid,{inn:chips,bots:0})
         counts.on.sits++
         return {ack,ok:true,seat,chips}
       }
       if(o.leave===true){
         if(mine<0)return no('seated')
-        const st=g.seats[mine].s
-        return cashOut(mine,now,'leave').error?no('bad'):{ack,ok:true,cash:st}
+        const st=g.seats[mine].s,r=cashOut(mine,now,'leave')
+        // cash: what came to the purse; lost: the part won from the bots the earning caps kept back (B1633).
+        return r.error?no('bad'):r.lost?{ack,ok:true,cash:st-r.lost,lost:r.lost}:{ack,ok:true,cash:st}
       }
       if(typeof o.act==='string'){
         if(!KINDS.has(o.act)||o.to!==undefined&&!Number.isSafeInteger(o.to))return no('bad')
@@ -245,11 +288,12 @@ export function pokerKeeper({mode='shadow',money,tell=()=>{},viewers=()=>[],send
     // Shutdown: every player gets all its chips back (a running hand is called off) and the table is empty.
     close(now){
       if(mode!=='on')return
-      const moves=[...claimsOf(g)].map(([who,d])=>({who,d,why:'poker-out',note:'shutdown'}))
+      const moves=[...claimsOf(g)].flatMap(([who,d])=>payBack(who,d,'shutdown'))
       g=empty();rev++
       const r=money.held(GAME,host,new Map(),moves,now)
       for(const [u,st] of r.states||[])tell(u,st)
-      owners.clear()
+      if(!r.error)tally(moves,r.lost)
+      owners.clear();books.clear()
     },
     // A test server: the next deck, the clock moved on, the table itself (with its deck).
     test(o){
