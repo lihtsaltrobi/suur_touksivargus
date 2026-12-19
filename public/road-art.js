@@ -6,6 +6,7 @@ import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
 import {swerve,ease as giveEase,every as giveEvery,inWay} from './give-way-rules.js'
 import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restInto,turn as habitTurn} from './walker-habits-rules.js'
+import {joins as joinsGroup,outward as awayFromRoad,swing as companySwing,spot as companySpot,pull as companyPull,towards as companyEase,every as companyEvery} from './company-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges,fills,onIsland,inMedian} from './road-joins.js'
@@ -161,7 +162,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
         // walks while the density there now is above it (throng.js). The new ones, a tile at most extraFor(tier).
         const extras=Math.max(0,extraFor(G.quality)-(t.throng||0)),people=parnu?Array(open?crowdOn(...mid,len,today.season,index):0).fill(null):[...open?needs.slice(0,1):[],...needs.slice(1,1+extras)]
         t.throng=(t.throng||0)+people.filter(n=>n>=1).length
-        let walked=0
+        let walked=0,company=null // B1183: the group the stretch's next walker may join
         // B1192: each car with its k (jams-rules.js need): 0 the stretch's ordinary ones, 1 and 2 its rush hour ones.
         for(const [walk,need,k] of [...Array(open?carsOn(way.noise,index):0).fill([false,null,0]),...Array.from({length:rushing},(_,j)=>[false,null,j+1]),...people.map(n=>[true,n])]){
           yield
@@ -178,6 +179,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const fi=walk&&!officer&&!coder&&!lv&&finnish(id,...point(len/2),today.season)
           const look=officer?uniformed(wardrobe(seed)):coder?dev(wardrobe(seed),seed):lv&&scarf(id)?{...wardrobe(seed),scarf:1}:fi?finnLook(wardrobe(seed),id,today.season):wardrobe(seed)
           const wheels=walk&&!officer&&mount(seed) // B1393
+          const mate=walk&&!officer&&!coder&&!wheels&&company&&joinsGroup(id,company.members)?company:null // B1183
           const style=police?{type:patrolType(seed)}:mupo?{type:'Car'}:seed%8===2?load(id,width,country(id)):bodywork(id) // B1396
           const type=style.type,color=police||mupo?patrolPaint:style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
@@ -197,14 +199,14 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           if(!walk)car.mv=mover(seed) // B1191: its lane changes and temper (overtake-rules.js)
           if(walk){
             // B1197: at, the stretch's middle, for the walker's role by the hour (daypart.js).
-            t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,at:mid,mount:wheels,officer,coder,...lv&&{lang:'lv'},...fi&&{lang:'fi'},...need!=null&&{need,spot:busy}})
+            t.walkers.push({actor,look:officer?3:seed%4,profile:look,id,at:mid,mount:wheels,officer,coder,...lv&&{lang:'lv'},...fi&&{lang:'fi'},...(mate?mate.need:need)!=null&&{need:mate?mate.need:need,spot:busy}})
             if(wheels)actor.userData.bike=vehicle(actor,wheels.type,wheels.color)
             if(lv)actor.userData.stride=stride(id)
           }
           else t.cars.push(car)
-          const offset=index++*29,speed=wheels?wheels.speed:walk?step.speed:7
+          const offset=mate?(index++,mate.offset):index++*29,speed=mate?mate.speed:wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
-          const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&route(streets,home,[x,z],seed,()=>true,120)
+          const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,()=>true,120))
           if(!walk){yield* surveying(streets,least(type));yield}
           let path=walk?null:drive(streets,home,[x,z],seed,least(type),320,speed),planned=-1
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
@@ -219,12 +221,19 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const rec=walk&&t.walkers.at(-1)
           // B1198: the walkers' clock runs faster in rain and slower on winter pavements (weather-npc-rules.js shift),
           // each by its own share, the same for every player.
-          const hurry=walk?keen(id):0
+          const hurry=mate?mate.hurry:walk?keen(id):0
           // B1176: its habit of stopping now and then (walker-habits-rules.js), by the shared clock; the window it turns to.
-          const habit=walk?walkerHabit(id):null
+          const habit=mate?mate.habit:walk?walkerHabit(id):null
           let restSide=0,restSlot=-1
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
-          if(walk)Object.assign(rec,{route:time=>path?path.at(time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
+          if(walk)Object.assign(rec,{route:time=>path?path.at(time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed,lag:()=>held})
+          // B1183: in a group its place beside the leader, and where it walks now (beside, or behind on a narrow pavement).
+          let matePlace=0,mateAt=0,mateWide=true,mateOut=1,mateAcross=null,mateBack=0,mateYaw=null
+          if(walk){
+            if(mate){mate.members++;matePlace=mate.members-1;rec.mate=mate.rec;mate.crew.push(actor.position);rec.crew=mate.crew;if(mate.members>=3)company=null}
+            else if(!officer&&!coder&&!wheels){company={rec,legs,offset,speed,hurry,habit,need,members:1,crew:[actor.position]};rec.crew=company.crew}
+            else company=null
+          }
           // B1010: the way round the houses, planned again when the houses around have changed.
           const plan=()=>{planned=walls.version;const wall=walls.along(legs);blockedAt=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z);const way=walkerPath(legs,0,blockedAt);path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
@@ -251,7 +260,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             }
             if(!path){actor.position.set(5e5,-60,0);return} // no room to walk here
             // B1176: a stop of its habit in this frame's time; whatever else holds it still uses it up first.
-            let restLeft=habit&&last!==null?restedFor(time,habit)-restedFor(last,habit):0
+            let restLeft=habit&&last!==null?restedFor(time,habit)-restedFor(last,habit):0,heldWas=held // B1183: held grows below when it waits itself
             // A walker waits while a player stands in its way, then carries on.
             // Not while a conversation holds it: talk.js places it then.
             if(walk&&!rec.talking&&last!==null&&px!==undefined){
@@ -322,18 +331,30 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             }
             const prev=last
             last=time
+            // B1183: one held back by something of its own catches up with its leader's clock.
+            if(rec.mate&&!fright&&!rec.talking&&held===heldWas&&prev!==null)held=companyPull(held,rec.mate.lag(),Math.min(.1,Math.max(0,time-prev)))
             const clock=time-held-restedFor(time,habit)+hurry*outside.shift
             let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering?undefined:watched)
             // B1184: round one standing or coming in its way, where there is room (give-way-rules.js).
             if(walk&&!gone&&!rec.talking){
               if(time>=stepAt){
                 stepAt=time+giveEvery
-                const hx=Math.sin(heading),hz=Math.cos(heading),pass=swerve(X,Z,up,hx,hz,obstacles,actor.position)
+                const hx=Math.sin(heading),hz=Math.cos(heading),pass=swerve(X,Z,up,hx,hz,obstacles,actor.position,rec.crew)
                 const fits=off=>off!=null&&!!blockedAt&&!blockedAt(X-hz*off,Z+hx*off)&&!blockedAt(X-hz*off/2,Z+hx*off/2)
                 stepTo=!pass?0:fits(pass[0])?pass[0]:fits(pass[1])?pass[1]:0
               }
               stepOff=giveEase(stepOff,stepTo,Math.min(.1,Math.max(0,time-(prev??time))))
               if(stepOff){X-=Math.cos(heading)*stepOff;Z+=Math.sin(heading)*stepOff}
+            }
+            // B1183: beside its leader where the pavement is wide enough for it, else behind.
+            if(rec.mate&&!gone){
+              const g=Math.min(.1,Math.max(0,time-(prev??time))),hx=Math.sin(heading),hz=Math.cos(heading)
+              if(time>=mateAt){mateAt=time+companyEvery;mateOut=awayFromRoad(legs,X,Z,hx,hz);const s=companySpot(matePlace,true,mateOut);mateWide=!blockedAt||!blockedAt(X-hz*s.across,Z+hx*s.across)}
+              const s=companySpot(matePlace,mateWide,mateOut)
+              mateAcross=mateAcross==null?s.across:companyEase(mateAcross,s.across,g);mateBack=companyEase(mateBack,s.back,g)
+              mateYaw=mateYaw==null?heading:companySwing(mateYaw,heading,g)
+              const yx=Math.sin(mateYaw),yz=Math.cos(mateYaw)
+              X-=yz*mateAcross+yx*mateBack;Z+=yx*mateAcross-yz*mateBack
             }
             if(!walk){
               if(stopped)car.speed=0

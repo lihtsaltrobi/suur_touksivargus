@@ -5,13 +5,13 @@
 // a player as before. Pure rules, so node tests can check them.
 export const look=3.2,keep=.8,most=.9,slide=1.4,every=.25
 // x,z,y: the walker's point on its way; dx,dz: its way (unit); others: positions {x,y,z} (cars have ride and are
-// left to the road); self: its own, to skip. Returns null when the way is clear, else [first, other]: how far to the
+// left to the road); self: its own, to skip; also: its company's (B1183), who walk with it and are no obstacle. Returns null when the way is clear, else [first, other]: how far to the
 // right (+) or left (-) of its way to walk to pass the nearest one in it, first choice and the other side (null
 // when that is too far).
-export function swerve(x,z,y,dx,dz,others,self){
+export function swerve(x,z,y,dx,dz,others,self,also=null){
   let first=look,side=null
   for(const o of others){
-    if(o===self||o.ride)continue
+    if(o===self||o.ride||also?.includes(o))continue
     const rx=o.x-x,rz=o.z-z
     if(Math.abs(rx)>look||Math.abs(rz)>look||Math.abs((o.y??y)-y)>1.5)continue
     const along=rx*dx+rz*dz
