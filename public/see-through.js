@@ -12,7 +12,7 @@ import {aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,cap,part
 const rc=new T.Raycaster(),hits=[],probe=new T.Mesh(),m=new T.Matrix4(),world=new T.Matrix4(),box=new T.Box3(),ball=new T.Sphere(),inv=new T.Matrix4()
 const heights=[],rays=Array.from({length:3},()=>({x:0,y:0,z:0,ex:0,ey:0,ez:0,way:new T.Vector3(),far:0}))
 const eye=new T.Vector3()
-let fresh=0,rayCount=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,looked=0,tested=0
+let off=false,fresh=0,rayCount=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,looked=0,tested=0
 // Faded things: a mesh of its own with its see-through material, or one instance with its stand-in.
 const entries=Array.from({length:160},()=>({on:false,inst:false,src:null,i:0,unit:null,orig:null,mat:null,ghost:null,local:new T.Matrix4(),k:0,seenAt:0,missed:0,ver:-1}))
 const ghosts=new T.Group();ghosts.name='see-through'
@@ -183,7 +183,7 @@ function fadeInstance(mesh,i,local){
   const e=free(),g=e&&ghostFor(),c=g&&copyOf(mesh.material)
   if(!c)return
   g.userData.busy=true;g.geometry=mesh.geometry;g.material=c
-  g.matrix.copy(mesh.matrixWorld);g.setMatrixAt(0,local);g.instanceMatrix.needsUpdate=true
+  g.matrix.copy(mesh.matrixWorld);g.matrixWorldNeedsUpdate=true;g.setMatrixAt(0,local);g.instanceMatrix.needsUpdate=true
   if(mesh.instanceColor){mesh.getColorAt(i,color);g.instanceColor=g.userData.color;g.setColorAt(0,color);g.instanceColor.needsUpdate=true}
   else g.instanceColor=null
   g.castShadow=mesh.castShadow;g.receiveShadow=mesh.receiveShadow;g.customDepthMaterial=mesh.customDepthMaterial;g.visible=true
@@ -219,7 +219,7 @@ function look(){
   for(const e of entries)if(e.on)e.missed++
   me=G.actors?.get('me')
   kind=p.ride||p.seat?.type||''
-  if(!me||!looks({near:!me.visible,passenger:!!G.passenger,drone:copter.flying,bino:!!G.bino}))return
+  if(off||!me||!looks({near:!me.visible,passenger:!!G.passenger,drone:copter.flying,bino:!!G.bino}))return
   aim()
   if(!rayCount)return
   // What is already faded is looked at first, and always, so it does not blink when there is much to test.
@@ -258,11 +258,12 @@ onFrame(600,dt=>{
     e.k=step(e.k,want,dt)
     if(!want&&e.k===0){drop(e,true);continue}
     e.mat.opacity=e.mat.userData.base*opacity(e.k)
-    if(e.inst)e.ghost.matrix.copy(e.src.matrixWorld)
+    if(e.inst){e.ghost.matrix.copy(e.src.matrixWorld);e.ghost.matrixWorldNeedsUpdate=true}
   }
 })
 testApi({seeThrough:{
   get faded(){return entries.filter(e=>e.on).map(e=>({inst:e.inst,i:e.i,what:e.unit?.name||e.src.name||e.src.type,opacity:+e.mat.opacity.toFixed(3),k:+e.k.toFixed(3)}))},
-  get looks(){return looked},get tested(){return tested},
+  get looks(){return looked},set off(v){off=!!v},get off(){return off},
+  raw:()=>entries.filter(e=>e.on).map(e=>({src:e.src,i:e.i,inst:e.inst,orig:e.orig})),get tested(){return tested},
   rays:()=>rays.slice(0,rayCount).map(r=>({far:r.far,x:r.ex,y:r.ey,z:r.ez}))
 }})
