@@ -1,5 +1,7 @@
 // B986: a tile's streets from city.js: stand-in houses, the road surface, scooters, traffic, walkers and
 // their animals, signs and verges.
+import {streetBins} from './street-bins.js'
+import {contactPads} from './contact-pads.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
@@ -508,4 +510,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   platforms(t,distance)
   yield* adBoards(t,clearVerge,distance,inside) // B1457, clear of the furniture and shelters above; B1617 the other sites
   yield* posters(t,distance,inside) // B1480: election posters on its lamp posts, shelters and walls
+  yield
+  // B1618: more bins and bollards, last, clear of all the rest; then a contact pad under everything that stands there,
+  // the traffic lights' poles and the crossings' sign posts too.
+  streetBins(t,inside)
+  contactPads(t,[...t.signals.flatMap(s=>s.arms.filter(a=>a.pole).map(a=>[a.pole.x,a.pole.z,.12])),...crossings.signs.map(q=>[q.x,q.z,.06])].filter(([x,z])=>ownTile(x,z)))
 }
