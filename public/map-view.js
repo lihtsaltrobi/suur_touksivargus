@@ -20,6 +20,8 @@ const color=c=>'#'+c.toString(16).padStart(6,'0')
 const near=[],boxes=[],dir={},box={},nearest=(a,b)=>a.d-b.d
 // Map pins other modules keep up to date: {x,z,color,icon,label}.
 export const mapMarks=[]
+// B1195: rings on the map, {x,z,r,color,fill} in metres (the police search, police-sight.js).
+export const mapAreas=[]
 // toast comes from hud.js, which imports this module.
 export function mapView(w,city,plugins,toast){
   const {p,net}=w
@@ -283,6 +285,7 @@ export function mapView(w,city,plugins,toast){
       if(large||Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',large&&zoom>=5?d.places[0].name:'',large?5:6)
     }
     w.trip?.badges(c,X,Y,large,x,z)
+    for(const a of mapAreas){c.beginPath();c.arc(X(a.x,a.z),Y(a.x,a.z),a.r*scale,0,Math.PI*2);c.fillStyle=a.fill;c.fill();c.strokeStyle=a.color;c.lineWidth=2;c.stroke()}
     // B932: local tasks in the settlements (chores.js), as small pins.
     for(const m of mapMarks)if(large?Math.abs(X(m.x,m.z)-W/2)<W/2+20&&Math.abs(Y(m.x,m.z)-H/2)<H/2+20:Math.hypot(m.x-x,m.z-z)<W/2/scale)pin(c,X(m.x,m.z),Y(m.x,m.z),m,large&&zoom>=2?m.label:'',large?8:7)
     for(const b of banks)dot(b.x,b.z,'#f2c94c',large?'€ '+b.name:'',large?8:10) // B902

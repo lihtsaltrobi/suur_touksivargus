@@ -14,6 +14,7 @@ import {dismount} from './dismount.js'
 import {damage,placeBody} from './wounds.js'
 import {track,remote} from './interp.js'
 import {pose,apply,pace,awayFrom,LIMP} from './flinch-rules.js'
+import {look,target} from './police-sight.js'
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -258,7 +259,8 @@ export function police(dt){
   stepOut()
   walkHome(dt)
   const chasing=w.wanted>0
-  w.wanted=Math.max(0,w.wanted-dt)
+  // B1195: slower while the police see the player, faster once it is out of the ring they search (police-sight.js).
+  w.wanted=Math.max(0,w.wanted-dt*look(watchers))
   if(w.wanted<=0){
     if(chasing&&!down())toast('The police gave up')
     retire();releasePatrol();robbed=null;return
@@ -304,16 +306,17 @@ export function police(dt){
       }
     }
   }
-  let reach=false
+  let reach=false,n=0
   for(const o of G.officers){
     const knock=o.userData.knock
     if(knock){
       if(G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);continue}
       o.userData.knock=null
     }
-    const q=o.position,a=Math.atan2(q.x-p.x,q.z-p.z)
+    // B1195: to the player while in sight, else to search round where they saw it last.
+    const q=o.position,to=target(n++),a=Math.atan2(q.x-to.x,q.z-to.z)
     o.rotation.y=a
-    const step=Math.min(distance(q),dt*(o.userData.speed+w.wanted*.05)*flinchPace(o))
+    const step=Math.min(to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z),dt*(o.userData.speed+w.wanted*.05)*flinchPace(o))
     approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
     stepNpc(o,G.elapsed);flinching(o)
     if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,G.walls))reach=true

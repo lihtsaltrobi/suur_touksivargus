@@ -311,7 +311,7 @@ export function hud(w,city,plugins){
       updateSpeed(p)
       if($('weapon').textContent!==w.weapon)$('weapon').textContent=w.weapon
       label('wanted','★'.repeat(Math.ceil(w.wanted/10)))
-      label('reason',pursuit(w.wanted,w.crime))
+      label('reason',pursuit(w.wanted,w.crime,w.sight))
       const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''
       if($('boost').textContent!==boostText){$('boost').textContent=boostText;$('boost').hidden=!boost}
       label('mode',w.game?.manifest.name||(p.changing?'P · '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Free roam'))

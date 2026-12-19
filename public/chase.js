@@ -3,8 +3,10 @@
 export const crimes={shooting:'Shooting',pedestrian:'Hit a pedestrian',theft:'Car theft',explosion:'Explosion',arson:'Arson',assault:'Assault',shoplifting:'Shoplifting',robbery:'Robbery',speeding:'Speeding',cropTheft:'Crop theft',crash:'Traffic accident',vandalism:'Vandalism',redLight:'Red light'}
 
 // The line under the stars: what the police are after and for how long.
-export function pursuit(wanted,crime){
-  return wanted>0?crime+' · '+Math.ceil(wanted)+' s':''
+// B1195: and whether the police see the player (police-sight.js w.sight).
+export const sightText={seen:'in sight',search:'searching',lost:'lost you'}
+export function pursuit(wanted,crime,sight=null){
+  return wanted>0?crime+' · '+Math.ceil(wanted)+' s'+(sightText[sight]?' · '+sightText[sight]:''):''
 }
 
 // An officer who keeps a player on foot within reach this long makes the arrest.
