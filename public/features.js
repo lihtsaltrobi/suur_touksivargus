@@ -82,6 +82,7 @@ import './build.js' // B926
 import './boats.js' // B889
 import './seaboss.js' // B890
 import './mob.js' // B880: the masked gang and Don Kilu
+import './insure.js' // B886: insuring the shops of a street
 import './slush.js' // B891
 import './kutse.js' // B888
 import './benches.js'
