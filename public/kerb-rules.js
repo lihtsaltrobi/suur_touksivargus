@@ -220,6 +220,9 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
       if(other.flat){
         const ends=q.seg.first&&q.f<0||q.seg.last&&q.f>q.seg.len
         if(ends&&Math.abs(q.lat)<=other.half+other.W+.5)k*=smooth(0,KERB.bridge,Math.max(-q.f,q.f-q.seg.len))
+        // On the bridge or deck itself, past the end of the street whose pavement this would be: no kerb there (a
+        // street passing under it keeps its own, that point lies along its own piece).
+        else if(!o.corner&&(o.f<0||o.f>o.seg.len)&&q.f>=0&&q.f<=q.seg.len&&Math.abs(q.lat)<=other.half+other.W+.5)return 0
         continue
       }
       if(along>KERB.parallel)continue

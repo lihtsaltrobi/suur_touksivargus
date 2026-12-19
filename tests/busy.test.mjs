@@ -26,5 +26,5 @@ test('at a junction the busier street more often; the old pick where nothing is 
 test('the traffic builders use it', () => {
   const art=readFileSync(new URL('../public/road-art.js',import.meta.url),'utf8'),rounds=readFileSync(new URL('../public/rounds.js',import.meta.url),'utf8')
   assert.match(art,/carsOn\(way\.noise,index\)/);assert.match(rounds,/choose\(pick,q=>q\.e\.way\?\.noise/)
-  assert.match(readFileSync(new URL('../server/geo.mjs',import.meta.url),'utf8'),/return noisy\(/)
+  assert.match(readFileSync(new URL('../server/geo.mjs',import.meta.url),'utf8'),/return (?:layLimits\()?noisy\(/) // B977 wraps it in the mapped limits
 })
