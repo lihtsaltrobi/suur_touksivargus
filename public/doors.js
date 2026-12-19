@@ -20,7 +20,7 @@ import {G,onFrame,onUi,onPrompt,ask,testApi,p,w,net,town,outside,ui,down} from '
 
 const live=new Map() // key -> the opening: {key, kind, x, z, y, a, half, src, g, leaves, s, clear, rattled, then}
 let calmFrom=-Infinity,made=0,freed=0,sent=0,rev=-1,tidied=0
-const now=()=>net.now()/1000
+const now=()=>net.now()/1000,clock=()=>performance.now()/1000 // the calm after a menu goes by the real clock
 const gateList=cemeteries.flatMap(c=>gates(c).map(q=>({x:q.x,z:q.z,a:q.a+Math.PI/2})))
 
 // The frame of an opening: u along it, v across it (v>0 the street side of a place's door).
@@ -159,12 +159,12 @@ onUi(103,()=>{
 // Every frame: who stands in the doorways, who walks or rides into them, the swing closing them, the leaves.
 let lastX=0,lastZ=0,lastT=0
 onFrame(296,dt=>{
-  if(ui.modal)calmFrom=G.elapsed
+  if(ui.modal)calmFrom=clock()
   if(w.game||!live.size){lastX=p.x;lastZ=p.z;return}
   const t=now(),others=net.players.filter(q=>q.id!==net.id&&q.room==='city')
   const step=G.elapsed-lastT>.5?null:{x:(p.x-lastX)/Math.max(dt,1e-3),z:(p.z-lastZ)/Math.max(dt,1e-3)}
   lastX=p.x;lastZ=p.z;lastT=G.elapsed
-  const calm=settled(calmFrom,G.elapsed)&&!down()
+  const calm=settled(calmFrom,clock())&&!down()
   const foot=!p.ride&&!p.seat&&!p.carry&&!p.swimming,kg=p.ride?weight(p.ride):0
   for(const o of live.values()){
     const me=local(o,p.x,p.z),near=Math.abs(p.y-o.y)<2
@@ -200,7 +200,7 @@ onPrompt(168,()=>{
   const o=nearest()
   if(!o)return false
   const t=now(),ph=phase(o.s,t,o.kind,lockedOf(o)),name=kinds[o.kind].name,cap=name[0].toUpperCase()+name.slice(1)
-  const go=f=>()=>{if(settled(calmFrom,G.elapsed))f()}
+  const go=f=>()=>{if(settled(calmFrom,clock()))f()}
   if(o.src&&!o.src.live){
     const kind=doorway(o.src),place=o.src.places[0],door=o.src
     if(kind!=='enter')return false
@@ -224,6 +224,6 @@ testApi({doors:{
   front(key,out=1.2){const o=live.get(key);if(!o)return null;const c=Math.cos(o.a),s=Math.sin(o.a);return {x:o.x+s*out,z:o.z+c*out,a:o.a}},
   get nearest(){return nearest()?.key||null},
   state(key){return net.state[key]||null},
-  get calm(){return settled(calmFrom,G.elapsed)},
+  get calm(){return settled(calmFrom,clock())},
   kinds,
 }})
