@@ -7,11 +7,15 @@ import {vehicles,controls,contact} from './motion.js'
 import {normalAt,split,throwDistance} from './crash.js'
 import {impact as crashRule,weight} from './mass-rules.js'
 import {threshold} from './crash-rules.js'
+import {body,collide,own} from './collide-rules.js'
 export {crashWear} from './crash.js'
 const twoWheels=type=>!enclosed(type)
 // B1297: the last hit, for the sparks (sparks.js): where (x, z, inside the solid), the solid's normal towards the
 // vehicle, the way it went (ux, uz) and the speeds into and along the solid (m/s). n counts the hits.
-export const lastHit={n:0}
+// B1147: after a hit on a vehicle that was shoved (collide-rules.js), other is that vehicle and hit the answer.
+export const lastHit={n:0,other:null,hit:null}
+// B1147: a vehicle still sliding from a shove, ride → {vx, vz, w}, so a second hit meets it moving (rides.js).
+export const sliding=new WeakMap()
 
 // B1359: broad phase once per frame, before the 18 cm contact steps.
 // The centre travels at most travel metres. The nose and tail may turn
@@ -73,7 +77,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
           else obstacles=obstacles.filter(s=>s!==b)
           if(speed){p.speed*=o.after/speed;if(p.side)p.side*=o.after/speed}
           felt=Math.max(felt,o.blow)
-          Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:Math.sin(p.a)*back,nz:Math.cos(p.a)*back,ux:-Math.sin(p.a)*back,uz:-Math.cos(p.a)*back,normal:speed-o.after,along:0})
+          Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:Math.sin(p.a)*back,nz:Math.cos(p.a)*back,ux:-Math.sin(p.a)*back,uz:-Math.cos(p.a)*back,normal:speed-o.after,along:0,other:null,hit:null})
           // B1536: a rider who feels it goes down there and flies on over it.
           if(twoWheels(p.ride)&&o.blow>threshold){
             p.speed=p.side=p.yaw=0;delete p.move
@@ -84,6 +88,20 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
         }
         const ux=go?stepX/go:-Math.sin(p.a)*back,uz=go?stepZ/go:-Math.cos(p.a)*back
         const n=normalAt(b,oldX,oldZ),{normal,along,into}=split(speed,ux,uz,n)
+        // B1147: a car, van or lorry that meets another vehicle shares the blow by weight (collide-rules.js): both
+        // move on, each dented by its own share. shove() moves the other one and says whether it could.
+        if(b.ride&&options.shove&&!twoWheels(p.ride)){
+          const moving=sliding.get(b.ride),B=body(b.ride.type,{x:b.ride.x,z:b.ride.z,a:b.ride.a||0,speed:b.ride.speed||0,kg:b.ride.kg,ridden:!!b.ride.ride})
+          if(moving)Object.assign(B,moving)
+          const A=body(p.ride,{x:p.x,z:p.z,a:p.a,speed:p.speed,side:p.side||0,yaw:p.yaw||0})
+          const cx=u-n[0]*r,cz=v-n[1]*r,hit=collide(A,B,cx,cz,n[0],n[1])
+          if(hit.j&&options.shove(b.ride,hit,B,{x:cx,z:cz,nx:n[0],nz:n[1]})){
+            const after=own(A,hit.a.vx,hit.a.vz)
+            p.speed=after.speed;p.side=after.side;p.yaw=hit.a.w;delete p.move
+            Object.assign(lastHit,{n:lastHit.n+1,x:cx,z:cz,nx:n[0],nz:n[1],ux,uz,normal:hit.closing,along,other:b.ride,hit})
+            return Math.max(felt,hit.a.blow)
+          }
+        }
         const heading=Math.atan2(-(ux+into*n[0])*back,-(uz+into*n[1])*back)
         // Turning must not swing the nose or tail into a solid.
         const clear=[length,0,-length].every(o=>!walls.concat(obstacles).some(s=>s.h>p.y+.32&&inside(s,p.x-Math.sin(heading)*o,p.z-Math.cos(heading)*o,r)))
@@ -95,7 +113,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
           const wall=walls.includes(b),bounce=.25*normal,k=wall?into+bounce/speed:0
           p.hurl={speed:wall?Math.hypot(along,bounce):speed,a:Math.atan2(-ux-n[0]*k,-uz-n[1]*k),at:Date.now(),x:p.x,z:p.z}
         }
-        Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:n[0],nz:n[1],ux,uz,normal,along})
+        Object.assign(lastHit,{n:lastHit.n+1,x:u,z:v,nx:n[0],nz:n[1],ux,uz,normal,along,other:null,hit:null})
         return Math.max(normal,felt)
       }
     }
