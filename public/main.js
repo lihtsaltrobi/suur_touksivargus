@@ -4,8 +4,9 @@ import {loadPlugins} from './plugins.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
 import {enclosed} from './physics.js'
 import {arm,roundsOf} from './weapons.js'
-import {wallet,bindNet} from './purse.js'
+import {wallet,bindNet,purse} from './purse.js'
 import {bindNet as bindProgress} from './progress.js'
+import {bindNet as bindGear} from './gear.js'
 import {acting} from './acts.js'
 import {join,blank} from './join.js'
 import {connect} from './net.js'
@@ -108,6 +109,7 @@ const skipped=await join({p,scene,town,renderer,camera,sun,skip:!!saved})
 const net=connect(p,runEvent,receiveContact,toast)
 bindNet(net,{notice:toast,name:()=>p.name})
 bindProgress(net,{name:()=>p.name}) // B1622: missions, collections and records per identity on the server
+bindGear(net,{stats,purse,resumed:()=>skipped}) // B1623: weapons, rounds and the vest per identity; a resumed tab keeps its own
 const bubbles=pops(outside)
 const drawTags=paintWalls(outside,net)
 const damageMarks=scars(outside),comments=salonReactions(),skids=skidMarks(outside)

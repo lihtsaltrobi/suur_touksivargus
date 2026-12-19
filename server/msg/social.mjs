@@ -31,6 +31,12 @@ export const social={
     let kept=null
     try{kept=w.progress?.view(me.id,now)}catch{}
     if(kept)w.send(s,{progress:kept})
+    // B1623: this identity's gear (server/gear.mjs); on:true also tells the page that purchases go through here.
+    if(w.gear){
+      let have=null
+      try{have=w.gear.view(c,me.id,now)}catch{}
+      w.send(s,{gear:{on:true,have}})
+    }
   },
   // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
   // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.

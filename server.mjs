@@ -30,6 +30,8 @@ import {moneyStore} from './server/money.mjs'
 import {playerStore,playerKeeper} from './server/players.mjs'
 import {progressStore} from './server/progress.mjs'
 import {progressField} from './server/msg/progress.mjs'
+import {gearStore,gearKeeper,modeOf as gearMode} from './server/gear.mjs'
+import {gearField} from './server/msg/gear.mjs'
 import {connLimit} from './server/conn-limit.mjs'
 import {newsDesk} from './server/news.mjs'
 import {alarmDesk} from './server/alarm.mjs'
@@ -309,6 +311,15 @@ kept.prune(Date.now());setInterval(()=>kept.prune(Date.now()),3600000).unref()
 // page keeps using its own browser copy, which it has kept writing all along.
 const progress=process.env.PROGRESS_SERVER==='off'?null:progressStore(process.env.GRAFFITI_DB)
 if(progress){progress.prune(Date.now());setInterval(()=>progress.prune(Date.now()),3600000).unref()}
+// B1623: each identity's gear (weapons, rounds, grenades, drone, vest): purchases priced and packs added here, the
+// rest reported by the page and checked in shadow mode (server/gear.mjs). GEAR_SERVER=off is the way back: no gear
+// is sent or taken, and every page buys and keeps its gear itself as before.
+const gearSaved=gearMode(process.env.GEAR_SERVER)==='off'?null:gearStore(process.env.GRAFFITI_DB)
+const gear=gearSaved&&gearKeeper(gearSaved)
+if(gear){
+  gearSaved.prune(Date.now());setInterval(()=>gearSaved.prune(Date.now()),3600000).unref()
+  setInterval(()=>gear.summary(),600000).unref() // the shadow counters, one line when they moved
+}
 const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
 // B1569: the Börs, the share and the players' coins; a running pump's crypto bros buy every half minute.
 const bourse=investStore(process.env.GRAFFITI_DB,money)
@@ -338,7 +349,7 @@ setInterval(()=>dunRound(w,Date.now()),20000).unref()
 const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now)})
 setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unref()
 setInterval(()=>farmTick(w,Date.now()),5000).unref() // B1565: Lapitalu's nights (boars, the fox) and PÕRIA's payments
-const stores=[kept,progress,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,pals] // B1374: closed on shutdown
+const stores=[kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,pals] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -391,9 +402,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField}
+const fieldOrder=['ping','who','toggleChill','pos','air','gear','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -459,7 +470,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);keepPlayer(()=>keeper.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
+    peers.delete(s);keepPlayer(()=>keeper.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)
@@ -486,7 +497,8 @@ setInterval(()=>{
 // B1620: the kept spots and looks of everyone online whose spot or look changed, in one transaction every 30 s.
 // A failed write is logged and tried again next round; it never takes a connection or the server down.
 function keepPlayer(fn){try{fn()}catch(e){quiet.hit('error','players-save',fault(e),'players-save')}}
-setInterval(()=>keepPlayer(()=>keeper.save(peers.values(),Date.now())),30000).unref()
+function keepGear(fn){try{fn()}catch(e){quiet.hit('error','gear-save',fault(e),'gear-save')}} // B1623: the same for gear
+setInterval(()=>{keepPlayer(()=>keeper.save(peers.values(),Date.now()));if(gear)keepGear(()=>gear.save(Date.now()))},30000).unref()
 // B1374: a deploy starts the new task first, then stops this one with SIGTERM (Swarm kills it 10 s later).
 // Take no one new, tell everyone it is an update, close with 1012 so browsers come back with a random
 // delay, close the databases and exit 0 within 3 s.
@@ -496,6 +508,7 @@ function shutdown(signal){
   closing=true
   log('notice','stop',{signal,players:peers.size})
   keepPlayer(()=>keeper.save(peers.values(),Date.now())) // B1620: everyone's spot before the sockets go
+  if(gear){keepGear(()=>gear.save(Date.now()));gear.summary()} // B1623: and their gear
   server.close();server.closeIdleConnections()
   for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
   const until=Date.now()+3000

@@ -260,7 +260,7 @@ export function hud(w,city,plugins){
       if(preview&&panel.open)preview(renderer)
       preview=null
     },
-    // buy(i) takes a weapon number, 'grenade', 'drone' or 'bomb' and tells whether it went through.
+    // buy(i) takes a weapon number, 'grenade', 'drone' or 'bomb' and tells whether it went through (or a promise of it).
     // A short question, or an element of its own, with a button for each answer:
     // [label, what it does, disabled]. Returns the buttons.
     choose(title,text,answers){
@@ -291,7 +291,7 @@ export function hud(w,city,plugins){
       }
       list.onclick=e=>{
         const id=e.target.dataset.buy
-        if(id&&buy(/^\d$/.test(id)?Number(id):id))draw()
+        if(id)Promise.resolve(buy(/^\d$/.test(id)?Number(id):id)).then(ok=>{if(ok)draw()}) // B1623: the server may answer
       }
       draw()
     },

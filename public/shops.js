@@ -1,7 +1,8 @@
 // B909: buying at Kalamaja Kribu-Krabu, Purksikunn and Pardiburger. The two shops are
 // rooms (rooms.js enter) with a counter, the kiosk serves on the street. Food heals or
 // speeds up the sprint as it is eaten from the hand (snack.js), the corner shop's groceries go to the pantry (pantry.js).
-import {shops,shopOf,buy,offer,priceOf} from './shop-rules.js'
+import {shops,shopOf,buy,offer,priceOf,itemOf} from './shop-rules.js'
+import {gear as kit} from './gear.js'
 import {fronts,room} from './shop-art.js'
 import {solid} from './city.js'
 import {enter,exit} from './rooms.js'
@@ -20,10 +21,19 @@ import {releaseMouse} from './input.js'
 const kogud='kogud'
 const shelf=()=>named.load(kogud,p.name||'',revive,fresh)
 shelves.push(()=>{const l=list(shelf());return l?'<h3>Kogud</h3><div class=r><b>'+l+'</b></div>':''})
-// One purchase; true when it went through.
+// One purchase: its result ({ok, text, …}). B1623: gear (Alma äri's guns, grenades and vests) is priced, charged and
+// handed over through the server when it keeps gear (gear.js), so its result comes later, as a promise.
 export function order(s,id){
+  const i=itemOf(s,id)
+  if(i&&(i.gun!==undefined||i.grenade||i.armour)&&kit.on){
+    let r={ok:false,text:''}
+    return kit.buy(s.id,id,()=>(r=buy(stats,s,id)).ok).then(o=>done(o.local?r:{...o,item:i}))
+  }
   const mine=shelf(),r=buy(stats,s,id,mine)
   if(r.curio)named.save(kogud,p.name||'',mine)
+  return done(r)
+}
+function done(r){
   if(r.ok){
     if(r.food)give(r.food)
     if(r.stock)for(const [k,n] of Object.entries(r.stock))stock(k,n)
@@ -42,7 +52,7 @@ export function menu(s){
   const mine=shelf()
   ui.choose(s.name+' · '+s.kind,'„'+s.line+'“ Sul on €'+stats.money+'.',s.menu.map(i=>{
     const o=offer(stats,i,mine)
-    return [o.name+' · €'+o.price+' · '+(o.why||(stats.money<o.price?'raha ei jätku':o.effect)),()=>{if(at(s)){order(s,i.id);if(s.id==='alma')menu(s)}},!!o.why||stats.money<o.price]
+    return [o.name+' · €'+o.price+' · '+(o.why||(stats.money<o.price?'raha ei jätku':o.effect)),()=>{if(at(s))Promise.resolve(order(s,i.id)).then(()=>{if(s.id==='alma'&&at(s))menu(s)})},!!o.why||stats.money<o.price]
   }).concat(s.gifts?[['🎁 Jõulukink teisele mängijale…',()=>{if(at(s))counter(s)}]]:[], // B1483
     chats.map(f=>f(s)).filter(Boolean).map(([label,run])=>[label,()=>{if(at(s))run()}])))
 }

@@ -14,6 +14,7 @@ import {weapons,grenade,roundsOf,addRounds,hitDamage,blastDamage,buyRounds} from
 import {grenades,pick,lob,reach as arm} from './grenade.js'
 import {drones} from './drone.js'
 import {toast} from './hud.js'
+import {gear} from './gear.js'
 import {headshot} from './feed.js'
 import {lineOfSight} from './police.js'
 import {harm,reach as blastReach,burnSeconds} from './fuel.js'
@@ -305,7 +306,11 @@ onKey(40,function droneKeys(e){
   }
   return true
 })
-onKey(110,e=>{if(e.code==='KeyR'&&!w.game?.manifest.peaceful)buyRounds(stats,armed())})
+onKey(110,e=>{
+  if(e.code!=='KeyR'||w.game?.manifest.peaceful)return
+  const i=armed() // B1623: a pack is bought through the server when it keeps gear (gear.js)
+  gear.buy('rounds',i,()=>buyRounds(stats,i)).then(r=>{if(!r.ok&&r.text&&!r.local)toast(r.text)})
+})
 onKey(120,e=>{
   if(!w.game&&!talk.busy&&/^Digit[1-4]$/.test(e.code)){
     const i=e.code[5]-1

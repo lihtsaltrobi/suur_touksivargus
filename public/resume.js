@@ -8,6 +8,7 @@ import {inWorld} from './start-rules.js'
 // Session resume: a reload of the same tab, above all through the update button, puts the player back where they were.
 // sessionStorage, not localStorage: it is per tab, it survives location.reload() and F5, and it is gone once the tab
 // closes, so a later visit starts normally. Money is not in it (B1496): the server keeps it per identity (purse.js).
+// B1623: the server keeps the gear per identity too (gear.js); a tab resumed from here keeps this snapshot's gear.
 const GUNS=weapons.length,KEY='resume',PLAIN=30*60e3,UPDATE=6*3600e3
 const real=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi
 const count=v=>real(v,0,1e9)?Math.floor(v):null

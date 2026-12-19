@@ -7,6 +7,7 @@ import {toast} from './hud.js'
 import {items,cityPickups,officerLoot,apply,reach,respawn,stepReach,useful,afoot} from './pickup-rules.js'
 import * as sound from './sound.js'
 import {weapons,grenade} from './weapons.js'
+import {gear as kit} from './gear.js'
 import {G,p,w,net,stats,town,copter,outside,down,onSetup,onFrame,onUi,onPrompt,ask,testApi,distance} from './game.js'
 import {spawnSquad,hitOfficer} from './police-play.js'
 import {onOfficerDown} from './officers.js'
@@ -94,7 +95,7 @@ function receive({state,taken:id,by,until,item,fail,error,dropped}){
 function claim(q){
   if(!live(q))return toast('Juba võetud')
   if(!net.online)return toast('Pole ühendust')
-  net.send({pos:p,pickup:{take:q.id}})
+  net.send({pos:p,gear:kit.wire(G.selected),pickup:{take:q.id}}) // B1623: the server adds the pack to this gear
 }
 // The chased player's client reports a downed officer's gear to the server.
 export function officerDrop(o){

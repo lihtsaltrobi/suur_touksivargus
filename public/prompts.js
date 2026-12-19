@@ -5,6 +5,7 @@ import {DRINKS,drinkUntil} from './boost.js'
 import {price} from './policy.js'
 import {gunShops} from './service-places.js'
 import {buyRounds,buyWeapon,buyGrenade,buyDrone,buyBomb} from './weapons.js'
+import {gear} from './gear.js'
 import {statue,quips} from './dish.js'
 import {visit,doorway} from './places.js'
 import {openNow,openText} from './daypart.js' // B1197
@@ -55,11 +56,12 @@ onPrompt(150,function gunShop(){
   const shop=gunShops.find(s=>distance(s)<2.4&&Math.abs(p.y-town.height(s.x,s.z))<2)
   return !!shop&&ask('E',shop.name,()=>{
   releaseMouse()
-  ui.arms(i=>{
-    const ok=i==='grenade'?buyGrenade(stats):i==='drone'?buyDrone(stats):i==='bomb'?buyBomb(stats):stats.owned.includes(i)?buyRounds(stats,i):buyWeapon(stats,i)
-    if(ok&&Number.isInteger(i))G.selected=i
-    return ok
-  },shop.name)
+  // B1623: priced and charged by the server when it keeps gear (gear.js); the page's own purchase otherwise.
+  ui.arms(i=>gear.buy('arms',i,()=>i==='grenade'?buyGrenade(stats):i==='drone'?buyDrone(stats):i==='bomb'?buyBomb(stats):stats.owned.includes(i)?buyRounds(stats,i):buyWeapon(stats,i)).then(r=>{
+    if(r.ok&&Number.isInteger(i))G.selected=i
+    if(!r.ok&&r.text)toast(r.text)
+    return r.ok
+  }),shop.name)
 })})
 onPrompt(160,()=>{
   const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)

@@ -97,6 +97,7 @@ export function connect(player,event,onContact,notice){
     }
     if(m.money)net.onMoney?.(m.money)
     if(m.progress)net.onProgress?.(m.progress) // B1622: this identity's progress (progress.js)
+    if(m.gear)net.onGear?.(m.gear) // B1623: this identity's gear and purchase answers (gear.js)
     if(m.players){
       net.players=m.players.map(readPlayerRow)
       const me=net.players.find(q=>q.id===net.id)

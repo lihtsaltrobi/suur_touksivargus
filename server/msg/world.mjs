@@ -43,7 +43,10 @@ export const world={
       if(typeof take==='string'&&take.length<24){
         const got=w.leaps.calm(c.leap,now)?{error:'far'}:w.loot.take(take,p,now) // B1369: not straight after a jump
         if(got.error)w.send(s,{pickup:{fail:take,error:got.error}})
-        else w.all({pickup:{taken:take,by:id,until:got.until,item:got.item}})
+        else{
+          w.all({pickup:{taken:take,by:id,until:got.until,item:got.item}})
+          if(p.uid)w.gear?.pack(c,p,got.item,now) // B1623: the pack's gear goes into the server's record
+        }
       }
       if(drop&&now>=c.nextDrop){
         const item=w.loot.drop(drop,p,now)
