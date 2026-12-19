@@ -1,5 +1,5 @@
 // The actors drawn for every player in the room, from their snapshots.
-import {T,group,person,hinge,vehicle,crate,sign,dispose} from './art.js'
+import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose} from './art.js'
 import {enclosed,tumble} from './physics.js'
 import {holdGun,raiseArms} from './guns.js'
 import {serveHand} from './snack.js'
@@ -13,6 +13,8 @@ import {cab as taxiCar} from './taxi.js'
 import {patrolCar,vest} from './patrol.js'
 import {mupoCar} from './mupo.js'
 import {seatOf,sit} from './seats.js'
+import {gone} from './glass-rules.js'
+import {shards} from './glass-shards.js'
 import {skiing} from './ski.js'
 import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
@@ -80,13 +82,17 @@ export function syncActors(dt){
     const label=q===p?'':(q.away&&!w.game?'💤 ':q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,String(q.crush||''),q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1]].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,String(q.crush||''),q.glass||0,q.lamps||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1]].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
-      o=group(scene);o.style=style;actors.set(id,o)
+      o=group(scene);o.style=style;o.glassOf=q.ride;actors.set(id,o)
       if(leans(q.ride))o.bike=group(o)
-      if(q.ride)q.cab?taxiCar(o,q.wear,q.tyres,q.crush):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush) // B1148: crush
+      if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
+        q.glass,q.lamps) // B1148: crush, B1149: glass and lamps
+      // B1149: another player's pane that went since flies in shards here too (the driver's own client throws its own).
+      o.glass=q.glass||0
+      if(q!==p&&q.ride===before?.glassOf&&before?.glass!==undefined)for(const i of gone(before.glass,o.glass))shards({type:q.ride,x:q.x,y:q.y,z:q.z,a:q.a},i)
       if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle))
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()

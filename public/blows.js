@@ -6,6 +6,10 @@ import {things,hulls,takes,felt,worn,wearAfter,health,hurt,crossing,nearest,spec
 import {fell} from './things.js'
 import {moves,reach} from './fists.js'
 import {weapons} from './weapons.js'
+import {wheelSpots} from './tyres.js'
+import {hitAt,struck,gone,merge} from './glass-rules.js'
+import {shards} from './glass-shards.js'
+import {breakage} from './vehicles-art.js'
 import {dropPatrol} from './police-play.js'
 import {together} from './seats.js'
 import {green} from './taxi.js'
@@ -14,7 +18,7 @@ import * as sound from './sound.js'
 import {G,w,p,net,town,wreck,cab,distance,floor,onFrame,onEvent,testApi} from './game.js'
 
 // What a shooter has done to a parked vehicle and not told the others yet: a burst of fire is one message.
-const pending=new Map()
+const pending=new Map(),parts=new Map(),told=new Map() // B1149: id -> {glass, lamps} not told yet, and last told
 let checked=0
 const near=function*(far){
   for(const t of town.tiles.values())for(const q of t.things||[])if(!q.was&&q.solids.length&&distance(q)<far)yield {kind:q.kind,q,base:q.y,boxes:q.solids,at:q}
@@ -59,21 +63,48 @@ function wear(o,more){
   car.wear=wearAfter(car.wear,more)
   if(car.wear<3)return car.wear
   const id='traffic:'+car.id
-  net.change({['ride:'+id]:{type:car.type,id,x:o.at.x,z:o.at.z,a:o.a,wear:3,tyres:car.tyres||0,color:car.taxi?green:car.color,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}},()=>{
+  net.change({['ride:'+id]:{type:car.type,id,x:o.at.x,z:o.at.z,a:o.a,wear:3,tyres:car.tyres||0,...car.glass&&{glass:car.glass},...car.lamps&&{lamps:car.lamps},color:car.taxi?green:car.color,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}},()=>{
     dropPatrol(car);town.steal(car.id);net.emit({stolen:car.id});bang(o.at)
   },()=>{car.wear=2.9})
   return 3
 }
+// B1149: a change the server turned down (the room moved on meanwhile) goes again with the next flush, a few times.
+const tries=new Map()
 function flush(id){
-  const more=pending.get(id),v=G.rides.find(v=>v.id===id)
-  pending.delete(id)
-  if(v)net.change({['ride:'+id]:{...v,wear:wearAfter(v.wear,more)}})
+  const more=pending.get(id),v=G.rides.find(v=>v.id===id),broke=parts.get(id)
+  pending.delete(id);parts.delete(id);if(broke)told.set(id,{...broke,at:G.elapsed})
+  if(v)net.change({['ride:'+id]:{...v,...more&&{wear:wearAfter(v.wear,more)},...broke}},()=>tries.delete(id),()=>{
+    const n=(tries.get(id)||0)+1
+    if(n>3)return tries.delete(id)
+    tries.set(id,n)
+    if(more)pending.set(id,(pending.get(id)||0)+more)
+    if(broke)parts.set(id,merge(broke,parts.get(id)))
+  })
 }
 onFrame(207,()=>{
-  if(!pending.size||G.elapsed-checked<.4)return
+  if(!pending.size&&!parts.size||G.elapsed-checked<.4)return
   checked=G.elapsed
-  for(const id of [...pending.keys()])flush(id)
+  for(const id of new Set([...pending.keys(),...parts.keys()]))flush(id)
 })
+// B1149: what a bullet meets where it enters a car's body (glass-rules.js hitAt): a code, or -1 for paint.
+export function partHit(o,ray,t){
+  const spot=wheelSpots[o.kind]
+  if(!spot||!hulls[o.kind]||!(t>=0))return -1
+  const [x,y,z,X,Y,Z]=ray,px=x+(X-x)*t-o.at.x,pz=z+(Z-z)*t-o.at.z,c=Math.cos(o.a),s=Math.sin(o.a)
+  const [w,l]=hulls[o.kind].size
+  return hitAt(w,l,spot[4],px*c-pz*s,y+(Y-y)*t-o.at.y,px*s+pz*c)
+}
+// The glass and lamps of a car the shooter looks after: a parked ride (told with the next flush) or a traffic car.
+function breakParts(o,codes){
+  // A parked ride's state may not be back from the server yet after the last flush: what was told just now counts too.
+  const v=o.ride||o.car,id=o.ride?.id,sent=told.get(id),was=merge(v,o.ride?parts.get(id)||(G.elapsed-sent?.at<2?sent:undefined):undefined)
+  const now=codes.reduce(struck,was)
+  if(now.glass===was.glass&&now.lamps===was.lamps)return
+  // A parked ride's shards fly on every client when its new state comes (rides.js), this one's too.
+  if(o.ride)return parts.set(id,now)
+  for(const i of gone(was.glass,now.glass))shards({type:o.kind,...o.at,a:o.a},i)
+  Object.assign(o.car,now);breakage(o.car.actor,now.glass,now.lamps)
+}
 
 // Bullets: rays as they were drawn, damage of one of them as in weapons.js. Each stops in the first thing it meets.
 export function shot(rays,weapon){
@@ -81,11 +112,14 @@ export function shot(rays,weapon){
   for(const ray of rays){
     let best=null,at=Infinity
     for(const o of all)for(const b of o.boxes){const t=crossing(b,o.base,ray);if(t<at){at=t;best=o}}
-    if(best)hits.set(best,{n:(hits.get(best)?.n||0)+1,angle:Math.atan2(ray[0]-ray[3],ray[2]-ray[5])})
+    if(!best)continue
+    const was=hits.get(best),code=partHit(best,ray,at)
+    hits.set(best,{n:(was?.n||0)+1,angle:Math.atan2(ray[0]-ray[3],ray[2]-ray[5]),codes:code>=0?[...was?.codes||[],code]:was?.codes||[]})
   }
-  for(const [o,{n,angle}] of hits){
+  for(const [o,{n,angle,codes}] of hits){
     const damage=weapons[weapon].damage*n
-    if(o.player){net.emit({dent:{to:o.player.id,w:weapon,n}});continue}
+    if(o.player){net.emit({dent:{to:o.player.id,w:weapon,n,...codes.length&&{parts:codes.slice(0,8)}}});continue}
+    if(codes.length&&!o.q)breakParts(o,codes)
     if(o.q)use(o,'bullet',damage,angle,2.5)
     else{const now=wear(o,worn(o.kind,'bullet',damage));if(now!==undefined)shown(o.kind,health({wear:now},o.kind))}
   }
@@ -137,6 +171,13 @@ export function blown(at,damage,own,open=()=>true){
 onEvent(124,e=>{
   const d=e.dent
   if(w.game||p.chill||d?.to!==net.id||!weapons[d.w])return
-  if(Number.isInteger(d.n)&&d.n>0&&d.n<=(weapons[d.w].pellets||1))batter(worn(p.ride,'bullet',weapons[d.w].damage*d.n))
+  if(!(Number.isInteger(d.n)&&d.n>0&&d.n<=(weapons[d.w].pellets||1)))return
+  batter(worn(p.ride,'bullet',weapons[d.w].damage*d.n))
+  // B1149: the glass and lamps the shooter saw the bullets meet.
+  if(wheelSpots[p.ride]&&!cab.riding&&Array.isArray(d.parts)&&d.parts.length<=d.n&&d.parts.every(c=>Number.isInteger(c)&&c>=0&&c<8)){
+    const was=p.glass||0;Object.assign(p,d.parts.reduce(struck,{glass:was,lamps:p.lamps||0}))
+    for(const i of gone(was,p.glass))shards({type:p.ride,x:p.x,y:p.y,z:p.z,a:p.a},i)
+    net.update()
+  }
 })
-testApi({blows:{shot,bash,blown,batter,pending,near:far=>[...near(far)],rides:far=>[...rides(far)]}})
+testApi({blows:{shot,bash,blown,batter,pending,parts,partHit,near:far=>[...near(far)],rides:far=>[...rides(far)]}})

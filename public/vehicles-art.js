@@ -3,6 +3,7 @@
 import {wheelSpots} from './tyres.js'
 import {hulls} from './thing-rules.js'
 import {crushShown} from './crush-rules.js'
+import {looks,brokenKey} from './glass-rules.js'
 import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,models,shells,painted} from './prims-art.js'
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
@@ -33,6 +34,28 @@ export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type,crush
   }
   // B929: shot rays look these up to spark on the bodywork.
   if(wheelSpots[type]){o.userData.shell=type;shells.add(o)}
+  return o
+}
+// B1149: the broken glass and lamps of a car (glass-rules.js) on its baked body: the same program with the state in two
+// uniforms, one material per state that is seen (and per wreck or not), made once and shared by every such car.
+const brokenLooks=new Map()
+export function breakage(o,glass=0,lamps=0){
+  const key=brokenKey(glass,lamps)
+  if(!o||!key&&!o.userData.broken)return o
+  o.traverse(m=>{
+    const whole=m.userData.whole||(m.material===painted||m.material===wrecked?m.material:null)
+    if(!whole)return
+    m.userData.whole=whole
+    if(!key){m.material=whole;return}
+    const wreck=whole===wrecked,k=key+(wreck?'w':'')
+    if(!brokenLooks.has(k)){
+      const {panes,lamps:out}=looks(glass,lamps)
+      brokenLooks.set(k,shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1149-broken',wreck?darkLamps:undefined,
+        {panes:new T.Vector4(...panes),lamps:new T.Vector4(...out)}))
+    }
+    m.material=brokenLooks.get(k)
+  })
+  o.userData.broken=key
   return o
 }
 // B1148: n whole dents (1..3) on one side: 0 the front, as it always was, 1 the rear, 2 the left and 3 the right doors.

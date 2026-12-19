@@ -1,7 +1,7 @@
 // Vehicles and crates: parked rides, getting in and out, driving, stealing, the train.
 import {remember} from './grudge.js'
 import {arrivalFade} from './arrival-fade.js'
-import {vehicle,crate,dispose} from './art.js'
+import {vehicle,breakage,crate,dispose} from './art.js'
 import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
 import {arrival,stops as stations} from './rail.js'
@@ -10,6 +10,8 @@ import {offRoad,roadPitch} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
 import {drive,enclosed,vehicles,crashWear,fling,slide,lastHit} from './physics.js'
 import {crushSide,crushAdd} from './crush-rules.js'
+import {crashed,gone} from './glass-rules.js'
+import {shards} from './glass-shards.js'
 import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
 import {rammed} from './fuel.js'
@@ -80,10 +82,12 @@ export function objects(){
       if(!v.sank)G.rides.push(v)
       live.add(v.id)
       const flying=knocked.get(v.id);if(flying)flown(v,flying)
-      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.crush!==String(v.crush||'')||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police||!!parked.get(v.id)?.mupo!==!!v.mupo){
+      if(parked.get(v.id)?.wear!==(v.wear||0)||parked.get(v.id)?.crush!==String(v.crush||'')||parked.get(v.id)?.broken!==(v.glass||0)*16+(v.lamps||0)||parked.get(v.id)?.tyres!==(v.tyres||0)||parked.get(v.id)?.color!==v.color||!!parked.get(v.id)?.taxi!==!!v.taxi||!!parked.get(v.id)?.police!==!!v.police||!!parked.get(v.id)?.mupo!==!!v.mupo){
+        const before=parked.get(v.id)?.glass // B1149: a pane that went since flies in shards
+        if(before!==undefined)for(const i of gone(before,v.glass||0))shards({type:v.type,x:v.x,z:v.z,a:v.a},i)
         if(parked.has(v.id))dispose(parked.get(v.id))
-        const ride=v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush)
-        ride.wear=v.wear||0;ride.crush=String(v.crush||'');ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
+        const ride=breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps) // B1149
+        ride.broken=(v.glass||0)*16+(v.lamps||0);ride.glass=v.glass||0;ride.wear=v.wear||0;ride.crush=String(v.crush||'');ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth+(flying?.lift||0),v.z)
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
@@ -148,7 +152,7 @@ export function dismount(crash=false,water=false){
   if(skiing(p.ride))return slope.off(crash)
   if(sinking)return
   sinking=water
-  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,...p.crush&&{crush:p.crush},tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.mupo&&{mupo:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}}
+  const v={type:p.ride,id:G.rideId,x:p.x,z:p.z,a:p.a,wear:p.wear||0,...p.crush&&{crush:p.crush},...p.glass&&{glass:p.glass},...p.lamps&&{lamps:p.lamps},tyres:p.tyres||0,color:p.color,turbo:!!p.turbo,...p.cab&&{taxi:true},...p.patrol&&{police:true},...p.mupo&&{mupo:true},...p.dirt&&{dirt:p.dirt},...typeof p.charge==='number'&&{charge:p.charge,parked:net.now()}}
   const thanks=!water&&!crash&&trip?.qualifies(p.speed,parkedAside(p,town,lineDistance))
   if(water)v.sank=net.now()
   // B1512: left on a ferry's deck, it keeps its place there (ferry-rules.js) and crosses with the ferry.
@@ -158,7 +162,7 @@ export function dismount(crash=false,water=false){
     sinking=false;trip=null
     if(thanks)deed('careful')
     if(thanks)toast('Aitäh, et jätsid tee vabaks! · Markus Villig (mängus)')
-    p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush
+    p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.side=p.yaw=p.skid=p.rpm=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left.
     for(const dir of enclosed(v.type)?[-1,1]:[1,-1]){
@@ -231,11 +235,11 @@ export function pickup(){
 // the police take notice, twice over for a patrol car.
 export function steal(car){
   const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
-  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
+  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,...car.glass&&{glass:car.glass},...car.lamps&&{lamps:car.lamps},color:car.taxi?green:car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
   net.change({['ride:'+id]:ride},()=>{
     dropPatrol(car)
     town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,G.elapsed)
-    p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police,mupo:car.mupo||undefined})
+    p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,glass:ride.glass||0,lamps:ride.lamps||0,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police,mupo:car.mupo||undefined})
     if(car.police)robPatrol(x-Math.cos(a)*2.1,z+Math.sin(a)*2.1)
     else offend(crimes.theft)
     toast(car.taxi?'Driver thrown out · L for taxi fares':car.police?'Officer thrown out · the police are after you':car.mupo?'MUPO officer thrown out':'Driver thrown out')
@@ -328,6 +332,8 @@ export function ride(dt,forward,steer,brake){
       // B1148: on the side that met it (crush-rules.js), from this frame's hit, or the front.
       const fresh=lastHit.n!==seenHit;seenHit=lastHit.n
       p.crush=crushAdd(p.crush,previous,p.wear-previous,fresh?crushSide(lastHit.nx,lastHit.nz,p.a):0)
+      // B1149: the glass and lamps on that side crack and break (glass-rules.js), shards fly from what went.
+      if(wheelSpots[p.ride]){const was=p.glass||0;Object.assign(p,crashed(p,fresh?crushSide(lastHit.nx,lastHit.nz,p.a):0,p.wear-previous));for(const i of gone(was,p.glass))shards({type:p.ride,x:p.x,y:p.y,z:p.z,a:p.a},i)}
       if(!w.game&&previous<3&&p.wear===3){
         const {x,y,z}=p
         wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}});deed('wreck')
@@ -389,13 +395,13 @@ onPrompt(180,()=>{
   if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Steal car',()=>steal(passing))
   if(v?.wear===3)return ask('E','Repair · €15',()=>{
     if(stats.money<15)return toast('Need €15')
-    net.change({['ride:'+v.id]:{...v,wear:0,tyres:0}},()=>{stats.money-=15})
+    net.change({['ride:'+v.id]:{...v,wear:0,tyres:0,glass:undefined,lamps:undefined}},()=>{stats.money-=15}) // B1149: new glass and lamps too
   })
   // B909: made-up makes (parody-names.js), Bolt stays Bolt.
   if(v)return ask('E',v.taxi?'Drive taxi · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(rareName(v.id)||cars[v.type]?' · '+(rareName(v.id)||cars[v.type]):'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
     net.change({['ride:'+v.id]:{...v,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
-      p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
+      p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
       if(v.type==='Bolt'){p.charge=charged(v,net.now());p.power=power(p.charge)}
     },()=>toast('Ride unavailable'))
   })

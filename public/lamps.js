@@ -8,6 +8,7 @@ import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace} from './lamp-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
 import {decal} from './road-layers.js'
+import {lit} from './glass-rules.js'
 
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
 const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
@@ -42,12 +43,12 @@ const kindOf=(type,police)=>police?type==='Van'?'PatrolVan':'Patrol':type
 // Everything with an engine running: {id, o the drawn group at pos, back its last section, kind, speed, wear}.
 export function* driven(){
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
-    yield {id:c.id,type:c.type,o:c.actor,pos:c.actor.position,kind:kindOf(c.type,c.police||c.mupo),speed:c.speed,wear:0}
+    yield {id:c.id,type:c.type,o:c.actor,pos:c.actor.position,kind:kindOf(c.type,c.police||c.mupo),speed:c.speed,wear:0,lamps:c.lamps||0}
   for(const t of town.tiles.values())for(const o of t.walkers)if(o.mount&&o.actor.visible&&!o.actor.userData.unseen) // B1393
     yield {id:o.id,type:o.mount.type,o:o.actor,pos:o.actor.position,kind:o.mount.type,speed:o.mount.speed,wear:0}
   for(const [id,o] of G.actors){
     const q=id==='me'?p:w.others.find(q=>q.id===id)
-    if(q?.ride&&q.room==='city'&&spots[q.ride])yield {id,type:q.ride,o:o.bike||o,pos:o.position,kind:kindOf(q.ride,q.patrol||q.mupo),speed:q.speed||0,wear:q.wear||0,me:id==='me',player:true}
+    if(q?.ride&&q.room==='city'&&spots[q.ride])yield {id,type:q.ride,o:o.bike||o,pos:o.position,kind:kindOf(q.ride,q.patrol||q.mupo),speed:q.speed||0,wear:q.wear||0,lamps:q.lamps||0,me:id==='me',player:true}
   }
   for(const v of town.transit.live)
     yield {id:v.id,type:v.kind===4?'':'Bus',o:v.parts[0],pos:v.parts[0].position,back:v.parts.at(-1),kind:v.kind===4?'tram':v.k.build?'coach':'bus',half:v.k.build?v.k.length/2:0,speed:v.speed,wear:0}
@@ -92,18 +93,20 @@ onFrame(505,dt=>{
       if(spots[v.kind].dark)continue
       const on=brake(s,v.speed,dt),g=glow(night,on,v.wear),{front:f,rear:r}=spots[v.kind],h=v.half||0
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)
-      const sides=f[0]?[1,-1]:[1],small=f[0]?1:.75
-      for(const q of sides)halo(v.o,q*f[0],f[1],f[2]-h,q>0?g.front:g.other,(.5+.75*night)*small,white)
-      for(const q of r[0]?[1,-1]:[1])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear,(on?.75:.42)*(1+.35*night)*small,red)
+      // B1149: a broken lamp (glass-rules.js, bit 0 front left .. 3 rear right; +x is right) has no halo, and the
+      // pool on the road and the real beam shrink with the headlights left.
+      const sides=f[0]?[1,-1]:[1],small=f[0]?1:.75,out=v.lamps||0,ahead=lit(out,0),behind=lit(out,1)
+      for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead),(.5+.75*night)*small,white)
+      for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),(on?.75:.42)*(1+.35*night)*small,red)
       if(night>.05&&puddles<pools*2-1&&d<110){
-        puddle(v.o,f[2]-h,f[0]?30:16,f[0]?17:8,g.road*(v.me&&beam?.45:.55)*small,white)
-        puddle(v.back||v.o,r[2]+h,3.4,3.2,g.red*.5,red)
+        if(ahead)puddle(v.o,f[2]-h,f[0]?30:16,f[0]?17:8,g.road*(v.me&&beam?.45:.55)*small*ahead,white)
+        if(behind)puddle(v.back||v.o,r[2]+h,3.4,3.2,g.red*.5*behind,red)
       }
       if(v.me&&beam){
         const e=v.o.matrixWorld
         beam.angle=.6;beam.distance=70;beam.decay=.35
         beam.position.set(0,f[1]+.35,f[2]+.1).applyMatrix4(e);beam.target.position.set(0,f[1]-1.2,f[2]-22).applyMatrix4(e)
-        beam.target.updateMatrixWorld();beam.intensity=g.road*2.9
+        beam.target.updateMatrixWorld();beam.intensity=g.road*2.9*ahead
       }
     }
     states=seen

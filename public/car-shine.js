@@ -17,17 +17,35 @@ const fragment=`
 float carGlass=1.-step(.5,abs(vShine-1.)),carPaint=1.-step(.5,abs(vShine-4.));`
 // light: the numbers it reads; a wreck's are dark for good.
 export const darkLamps={...carLight,carHead:{value:0},carTail:{value:0}}
-export function shine(material,decode=plain,key='b1537',light=carLight){
+// B1149: broken, when given, is {panes, lamps} (two vec4 uniforms, glass-rules.js looks): the pane a glass face belongs
+// to comes from its normal in the model (windscreen -z, rear +z, left -x, right +x); a cracked one gets a pale web of
+// cracks, one that is gone is a dark hole without the sky in it; a broken lamp (left of the middle or right, front or
+// back) is a dark lens that never glows. Without it the program is exactly the one before.
+const brokenVertex='vSpotN=normal;'
+const brokenFragment=`
+vec3 nAbs=abs(vSpotN);
+vec4 paneOn=nAbs.z>=nAbs.x?(vSpotN.z<0.?vec4(1,0,0,0):vec4(0,1,0,0)):(vSpotN.x<0.?vec4(0,0,1,0):vec4(0,0,0,1));
+float paneState=dot(paneOn,carPanes),paneGone=carGlass*step(1.5,paneState),paneCracked=carGlass*step(.5,paneState)*(1.-paneGone);
+vec2 web=nAbs.z>=nAbs.x?vec2(vSpot.x+.2,vSpot.y-1.1):vec2(vSpot.z-.3,vSpot.y-1.1);
+float webR=length(web),webA=atan(web.y,web.x);
+float webLine=max(1.-smoothstep(.0,.035,abs(fract(webA*1.43+webR*.7)-.5)*webR*2.),1.-smoothstep(.0,.02,abs(fract(webR*3.3)-.5)*.6))*(1.-smoothstep(.4,.9,webR));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.8,.82),paneCracked*webLine*.85);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.018,.02),paneGone);
+float lampOut=(1.-step(.5,abs(vShine-2.)))*(vSpot.x<0.?carLamps.x:carLamps.y)+(1.-step(.5,abs(vShine-3.)))*(vSpot.x<0.?carLamps.z:carLamps.w);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.09,.1),lampOut);`
+export function shine(material,decode=plain,key='b1537',light=carLight,broken=null){
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,light)
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot;')
-      .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}vSpot=position;`)
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot;uniform float carHead,carTail;uniform vec3 carSky;')
-      .replace('#include <color_fragment>',`#include <color_fragment>${fragment}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22,carGlass),.5,carPaint);')
+    if(broken)Object.assign(s.uniforms,{carPanes:{value:broken.panes},carLamps:{value:broken.lamps}})
+    const head=broken?'varying vec3 vSpotN;uniform vec4 carPanes,carLamps;':'',lampsOff=broken?'*(1.-lampOut)':'',glassOn=broken?'carGlass>.5&&paneGone<.5':'carGlass>.5'
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot;'+(broken?'varying vec3 vSpotN;':''))
+      .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}vSpot=position;${broken?brokenVertex:''}`)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot;uniform float carHead,carTail;uniform vec3 carSky;'+head)
+      .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22,carGlass),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-totalEmissiveRadiance+=vColor.rgb*((1.-step(.5,abs(vShine-2.)))*carHead+(1.-step(.5,abs(vShine-3.)))*carTail);
-if(carGlass>.5){
+totalEmissiveRadiance+=vColor.rgb*((1.-step(.5,abs(vShine-2.)))*carHead+(1.-step(.5,abs(vShine-3.)))*carTail)${lampsOff};
+if(${glassOn}){
   float fres=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.),s=fract(vSpot.x*.21+vSpot.y*.85+vSpot.z*.55);
   totalEmissiveRadiance+=carSky*(.15+.7*fres+1.1*smoothstep(0.,.05,s)*(1.-smoothstep(.13,.2,s)));
 }`)
