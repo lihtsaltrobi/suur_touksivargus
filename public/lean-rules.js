@@ -1,9 +1,9 @@
-// B1117, B1138, B1139: how a car's body leans in a bend, dips when braking and squats when speeding up, and
-// how much wider the driver sees at speed. Pure rules for lean.js.
+// B1117, B1138, B1139, B1141: how a car's body leans in a bend, dips when braking, squats when speeding up and gives
+// on its springs over a kerb, and how much wider the driver sees at speed. Pure rules for lean.js.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 // How soft each body stands: a van sways most, the sports car least.
 export const soft={Car:1,Sport:.62,Coupe:.66,Crossover:1.05,SUV:1.35,Estate:1.1,Wagon:1.15,Saloon:.8,Van:1.5,Truck:.8,Rig:.6,Timber:.7,Dozer:.2,Tank:.12,Tractor:.7}
-export const fresh=(x,z,a)=>({x,z,a,v:null,lat:0,long:0,roll:0,pitch:0,dr:0,dp:0})
+export const fresh=(x,z,a)=>({x,z,a,v:null,lat:0,long:0,roll:0,pitch:0,dr:0,dp:0,y:null,vy:0,h:0,dh:0})
 const turn=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
 // The pull on the body in m/s², from where the car was and is: lat to its right, long forwards.
 // Cars face -z: forward is (-sin a, -cos a).
@@ -31,9 +31,28 @@ export function swing(s,type,dt){
   }
   return s
 }
+// B1141 (M068): the springs up and down too. A sudden change in how fast the car rises or sinks (up a kerb, onto a
+// deck, through a hollow taken fast) presses the body down or lets it rise, and the springs bring it back with a
+// little rock. h > 0 is pressed down, as a share of the body's height. A jump of over a metre in one frame is a new
+// place (a deck chosen, a respawn), not a bump.
+export const heaveLimit={down:.07,up:.035},heaveGain=.26
+export function heave(s,y,dt,k=1){
+  s.h??=0;s.dh??=0
+  if(s.y==null||!(dt>0)||Math.abs(y-s.y)>1){s.y=y;s.vy=0;return s}
+  const vy=clamp((y-s.y)/dt,-150,150)
+  s.dh+=clamp((vy-(s.vy||0))*heaveGain*k,-40,40)
+  s.y=y;s.vy=vy
+  for(let left=Math.min(dt,.1);left>0;left-=1/120){
+    const h=Math.min(left,1/120)
+    s.dh+=(-s.h*stiff-s.dh*damp)*h;s.h+=s.dh*h
+  }
+  if(s.h>heaveLimit.down||s.h<-heaveLimit.up){s.h=clamp(s.h,-heaveLimit.up,heaveLimit.down);s.dh*=.3}
+  return s
+}
 // The body as a 3×3 shape, by rows: it slants over the wheels, which keep standing on the road, and one side
-// or end goes down a little. roll > 0 leans to the right, pitch > 0 squats on the rear wheels.
-export const shape=({roll,pitch})=>[1,roll,0, -roll*.3,1,-pitch*.55, 0,pitch*.9,1]
+// or end goes down a little. roll > 0 leans to the right, pitch > 0 squats on the rear wheels. B1141: h presses
+// the whole body down over its wheels (or lets it rise), the roof most.
+export const shape=({roll,pitch,h=0})=>[1,roll,0, -roll*.3,1-h,-pitch*.55, 0,pitch*.9,1]
 
 // Degrees added to the field of view, by speed in m/s.
 export const widest=11

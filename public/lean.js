@@ -2,7 +2,7 @@
 // the player's own, other players' and the traffic's alike. B1117: the faster you drive, the wider you see.
 // Nothing is sent: every screen works it out from how the car moves. Rules: lean-rules.js.
 import {T} from './art.js'
-import {soft,fresh,feel,swing,shape,widen} from './lean-rules.js'
+import {soft,fresh,feel,swing,heave,shape,widen} from './lean-rules.js'
 import {driven} from './lamps.js'
 import {G,onFrame,testApi,p,w,camera} from './game.js'
 
@@ -24,8 +24,8 @@ onFrame(472,dt=>{
   for(const v of driven()){
     if(!soft[v.type]||v.pos.distanceTo(camera.position)>near)continue
     const a=v.o.rotation.y;let s=states.get(v.id)
-    if(!s||s.o!==v.o){const old=s;s=Object.assign(fresh(v.pos.x,v.pos.z,a),old&&{roll:old.roll,pitch:old.pitch,v:old.v,lat:old.lat,long:old.long,x:old.x,z:old.z,a:old.a},{o:v.o});states.set(v.id,s)}
-    swing(feel(s,v.pos.x,v.pos.z,a,dt),v.type,dt);s.frame=G.elapsed
+    if(!s||s.o!==v.o){const old=s;s=Object.assign(fresh(v.pos.x,v.pos.z,a),old&&{roll:old.roll,pitch:old.pitch,v:old.v,lat:old.lat,long:old.long,x:old.x,z:old.z,a:old.a,y:old.y,vy:old.vy,h:old.h,dh:old.dh},{o:v.o});states.set(v.id,s)}
+    swing(feel(s,v.pos.x,v.pos.z,a,dt),v.type,dt);heave(s,v.pos.y,dt,soft[v.type]);s.frame=G.elapsed // B1141
     const lean=body(v.o)
     if(!lean)continue
     const [a1,a2,a3,b1,b2,b3,c1,c2,c3]=shape(s)
@@ -37,4 +37,4 @@ onFrame(472,dt=>{
     states.delete(id)
   }
 })
-testApi({lean:{of:id=>{const s=states.get(id);return s&&{roll:s.roll,pitch:s.pitch,lat:s.lat,long:s.long}},get count(){return states.size},get wide(){return G.rush}}})
+testApi({lean:{of:id=>{const s=states.get(id);return s&&{roll:s.roll,pitch:s.pitch,lat:s.lat,long:s.long,h:s.h}},get count(){return states.size},get wide(){return G.rush}}})
