@@ -1,6 +1,7 @@
 // B1628 (docs/architecture-review.md step 9): the page's side of the wanted level the server keeps (server/wanted.mjs).
 // The police chase itself stays here (police-play.js, police-sight.js); the rules are shared (wanted-rules.js).
-// - Every crime that raises this page's level is told to the server ({crime:{k,how}}), and so is an arrest; a death
+// - Every crime that raises this page's level is told to the server ({crime:{k,how}}), and so is an arrest the page
+//   made itself (an arrest the server makes, B1629 arrest.js, ends the chase there); a death
 //   goes with the snapshot's dead stamp and a friend's favour is the server's own.
 // - The snapshot says the level (pos.wanted) and what the police see (pos.sight, 'game' in a minigame), so the server
 //   runs its level down at the same rate and compares.
@@ -21,7 +22,8 @@ export function tell(name,how){
   const k=keyOf(name)
   if(k)net.send({crime:{k,how}})
 }
-// Caught (police-play.js arrest): the server ends its chase too. B1629 makes the arrest itself the server's.
+// Caught (police-play.js arrest, made by this page): the server ends its chase too. B1629: an arrest the server made
+// (ARREST_SERVER=on, arrest.js) ended it there already, so this is not sent then.
 export function arrested(){if(net.online&&!w.game)net.send({crime:{arrest:true}})}
 // The server's level for this page ({wanted:{lv,k,armed}}).
 export function serverWanted(o){

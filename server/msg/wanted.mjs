@@ -1,4 +1,5 @@
-// B1628: a page's crime report or arrest ({crime:{k,how}}, {crime:{arrest:true}}) for the wanted level the server keeps
+// B1628: a page's crime report or arrest ({crime:{k,how}}, {crime:{arrest:true}}: B1629 keeps the latter for shadow,
+// off and pages from before) for the wanted level the server keeps
 // (server/wanted.mjs), and a test server's look at the counters and one player's level (tests/wanted.test.mjs), answered
 // as wantedTest so a page never takes it for its level.
 export const wantedField={
@@ -14,6 +15,9 @@ export const wantedField={
       }
       return
     }
+    // B1629: with ARREST_SERVER=on a capable page's arrest is the server's own ({arrest}, server/arrest.mjs); its
+    // {crime:{arrest:true}} ends nothing.
+    if(o.arrest===true&&w.arrests&&!w.arrests.mayClear(p))return
     if(w.wanted)w.wanted.guard(()=>w.wanted.crime(p,o,now))
   },
 }

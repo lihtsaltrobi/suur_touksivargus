@@ -193,6 +193,21 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         return view(r)
       })
     },
+    // B1629: a fine the server itself decides (an arrest's bail, server/arrest.mjs): at most n euros, all the cash there
+    // is when it is less (never below 0), in one transaction, logged in money_log with its reason. Returns {took, state}
+    // or null without a record.
+    fine(who,n,now,reason='arrest'){
+      if(!Number.isSafeInteger(n)||n<0)return null
+      const out=tx(()=>{
+        const r=load(who,now)
+        if(!r)return null
+        const took=Math.min(n,Math.max(0,r.cash))
+        if(took>0){r.cash-=took;save(who,r,now)}
+        return {took,state:view(r)}
+      })
+      if(out?.took>0)try{logRow.run(who,now,-out.took,why(reason),1,null)}catch(e){console.error('money_log',e.message)}
+      return out
+    },
     // B1521: an earning the server itself decides (the shoplifter's reward): no tab seq, but the same caps as
     // the client's earnings (each credit, the hourly bucket). Returns the new state, or null when refused.
     earn(who,d,now,reason='server'){

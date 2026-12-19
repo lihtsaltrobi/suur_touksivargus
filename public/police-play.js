@@ -3,7 +3,7 @@ import {shielded} from './takecover-rules.js' // B1170: cover stops a shot from 
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
 import {T,cyl,orb,group,figure,vehicle,sign,dispose} from './art.js'
 import {inside,station} from './city.js'
-import {grabbed,bail,response,escalate,crimes,violent,fire,shoots,closeIn} from './chase.js'
+import {grabbed,response,escalate,crimes,violent,fire,shoots,closeIn} from './chase.js'
 import {enclosed,tumble,slide} from './physics.js'
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
@@ -21,6 +21,9 @@ import {shotLine} from './shot-line.js'
 import * as sound from './sound.js'
 import {earn} from './earn.js'
 import {tell,arrested} from './wanted.js' // B1628: the server keeps the level too
+import {fineOf,seize} from './arrest-rules.js' // B1629: the bail and what is seized, the same rules as the server's
+import {gearOf} from './gear-rules.js'
+import {arrests,bindNet as bindArrest} from './arrest.js'
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -235,17 +238,36 @@ export function robPatrol(x,z){
   robbed={x,z,at:G.elapsed+5}
 }
 // Caught on foot: the fine and the ammunition go, and the player wakes up at the station.
+// B1629: with the server's arrest (ARREST_SERVER=on, arrest.js) the catch is a request: the server checks the chase,
+// takes the bail from the server purse and the ammunition from its gear record, and answers; the arrest below then
+// shows its bail. A refusal (the server has no chase for this player) lets the player go and ends the chase here
+// too. Otherwise the page takes them itself as before and tells the server what it did (shadow).
+onSetup(()=>bindArrest(net,w))
 export function arrest(){
+  if(arrests.on){
+    if(arrests.ask(o=>o.ok?jail(o.bail,true):letGo()))grab=0
+    return
+  }
+  const fine=fineOf(stats.money)
+  arrests.told(fine,seize(gearOf(stats))?.took,w.wanted) // before the money and the gear change go out
+  stats.money-=fine
+  jail(fine,false)
+}
+function letGo(){
+  retire();releasePatrol();policeReturn=G.elapsed+6
+  w.wanted=0;w.crime='';w.armed=false;toast('The police let you go')
+}
+// server: the bail is already gone from the server purse and the chase ended there (no {crime:{arrest}}).
+function jail(fine,server){
   retire();policeReturn=G.elapsed+6;releasePatrol()
-  const fine=Math.min(bail,stats.money)
-  stats.money-=fine;confiscate(stats);copter.stop()
+  confiscate(stats);copter.stop()
   busted(fine);deed('arrest')
   if(p.ride)dismount()
   seats.out()
   const home=nearestHome(p.x,p.z)
   w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
   release={home,until:G.elapsed+12,out:false};stepOut()
-  toast(home.name);w.wanted=0;w.crime='';w.armed=false;G.vy=0;cover.start();arrested()
+  toast(home.name);w.wanted=0;w.crime='';w.armed=false;G.vy=0;cover.start();if(!server)arrested()
 }
 // B850: the station point lies inside the building, so the released player is
 // put on the pavement in front of it once the tile's walls are there, and again

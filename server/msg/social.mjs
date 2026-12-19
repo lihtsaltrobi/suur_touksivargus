@@ -45,6 +45,10 @@ export const social={
     // the server has for this identity (a reload keeps it: server/wanted.mjs).
     const chase=w.wanted?.guard(()=>w.wanted.hello(p,m.wanted===1,now))
     if(chase)w.send(s,{wanted:chase})
+    // B1629: a page that asks the server for its arrest says arrest:1; with ARREST_SERVER=on it is told so
+    // (server/arrest.mjs), and from then on the bail and the confiscation are the server's.
+    const caught=w.arrests?.guard(()=>w.arrests.hello(p,m.arrest===1))
+    if(caught)w.send(s,{arrest:caught})
   },
   // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
   // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.

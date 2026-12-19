@@ -8,7 +8,9 @@
 // purchase), charged from the server purse and only then handed over (the page's price is never read), and refunded
 // if handing over fails; a found pack's contents (pickup-rules.js) are added here when the server gives the pack.
 //
-// SHADOW MODE for everything the page still does itself (shots, throws, the vest soaking, an arrest): the page reports
+// An arrest's seizure is the server's too with ARREST_SERVER=on (server/arrest.mjs, seize below).
+//
+// SHADOW MODE for everything the page still does itself (shots, throws, the vest soaking, an arrest in shadow): the page reports
 // what it holds, the server keeps it as the record and checks it against the most this connection could hold (its
 // last accepted record plus what the server handed over since; the game itself only ever lowers gear). A claim over
 // that is counted and logged (gear-diff, one line a minute per kind), never refused yet: see ENFORCE below.
@@ -165,6 +167,14 @@ export function gearKeeper(store,{diffLog=throttle(60000)}={}){
       const g=c?.gear?.most||c?.gear?.base
       if(!g||!p?.uid||!Number.isInteger(armour))return null
       const next={...g,armour:Math.max(0,armour)}
+      c.gear.most=next;keep(p.uid,next,true)
+      return next
+    },
+    // B1629: an arrest the server made (server/arrest.mjs, ARREST_SERVER=on): the record after the seizure
+    // (arrest-rules.js seize) is this connection's and identity's record now. Returns the new record, or null without one.
+    seize(c,p,g,now){
+      if(!c?.gear||!p?.uid||!cleanGear(g))return null
+      const next=cleanGear(g)
       c.gear.most=next;keep(p.uid,next,true)
       return next
     },

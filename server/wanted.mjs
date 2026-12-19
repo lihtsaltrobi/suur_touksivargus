@@ -16,7 +16,8 @@
 //                server has no walls, so who saw what stays the page's word.
 //   the same     a server-seen crime and a page report of the same kind within tol.pair of each other are one crime,
 //                paired one to one, whichever came first, so a witnessed shot that hits is not counted twice.
-//   ends         an arrest the page reports ({crime:{arrest:true}}, until B1629 makes it the server's), a death (the
+//   ends         an arrest: the server's own with ARREST_SERVER=on for a page that asks it (server/arrest.mjs, B1629),
+//                else the one the page reports ({crime:{arrest:true}}: shadow, off, pages from before); a death (the
 //                snapshot's dead stamp, or the server's own with HEALTH_SERVER=on), a Kadrioru friend's favour (the
 //                server grants it: msg/friends.mjs), and the level running down to 0 (escape).
 // Cool-down: the level runs down at the rate for what the police see, as the page says it in each snapshot
@@ -36,10 +37,10 @@
 //                     sees the server's stars. A page from before is kept in shadow, as is every page in shadow.
 //   off               none of this; no stars in the snapshot.
 //
-// For B1629 (arrest, fine and confiscation on the server): level(p, now) is the server's chase ({lv, crime, armed,
-// stars}, run down to now) and clear(p, 'arrest', now) ends it; an arrest request is to be accepted only while
-// level(p).lv > 0, with the fine min(bail, cash) taken through money.adjust and the gear record confiscated, and the
-// {crime:{arrest}} report below then goes away.
+// B1629 (arrest, fine and confiscation on the server, server/arrest.mjs): level(p, now) is the server's chase ({lv,
+// crime, armed, stars}, run down to now) that an arrest is checked against (accepted only while lv > 0), and
+// clear(p, 'arrest', now) ends it. With ARREST_SERVER=on the {crime:{arrest}} report of a page that asks the server for
+// its arrest is not taken (server/msg/wanted.mjs); shadow, off and pages from before keep it.
 import {raise,cool,forgive,none,kinds,hows,sights,away,starsOf,keyOf,maxWanted,modeOf} from '../public/wanted-rules.js'
 import {crimes} from '../public/chase.js'
 import {log,throttle} from './log.mjs'

@@ -109,6 +109,8 @@ import {healthKeeper,modeOf as healthMode} from './server/health.mjs'
 import {healthField} from './server/msg/health.mjs'
 import {wantedKeeper,modeOf as wantedMode} from './server/wanted.mjs'
 import {wantedField} from './server/msg/wanted.mjs'
+import {arrestKeeper,modeOf as arrestMode} from './server/arrest.mjs'
+import {arrestField} from './server/msg/arrest.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
@@ -398,6 +400,11 @@ if(health)setInterval(()=>health.summary(),600000).unref()
 const wanted=wantedMode(process.env.WANTED_SERVER)==='off'?null:wantedKeeper({mode:wantedMode(process.env.WANTED_SERVER),
   send:(p,o)=>{const s=sockOf(p);if(s)send(s,o)}})
 if(wanted)setInterval(()=>wanted.summary(),600000).unref()
+// B1629 (doc step 10): the arrest on the server (server/arrest.mjs). ARREST_SERVER=shadow (the default) compares the
+// page's own arrest with what the server would take and logs the difference; =on makes the bail and the confiscation
+// the server's for pages that ask it; =off (or no wanted level: WANTED_SERVER=off) is the way back to before.
+const arrests=!wanted||arrestMode(process.env.ARREST_SERVER)==='off'?null:arrestKeeper({mode:arrestMode(process.env.ARREST_SERVER),wanted,money,gear})
+if(arrests)setInterval(()=>arrests.summary(),600000).unref()
 // B870: robberies. With both purses on the server (B1496) it moves the cash itself; otherwise the
 // victim's client hands it over under the transfer id and is asked again while the answer is missing; the robber is paid once.
 const robs=robberyLedger()
@@ -428,9 +435,11 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField}
-const fieldOrder=['ping','who','toggleChill','pos','air','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted,arrests}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField,...arrestField}
+// B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
+// before its own changes in the same packet.
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -540,6 +549,7 @@ function shutdown(signal){
   if(shots){shots.summary();leaps.summary()} // B1626: the shot and jump counters
   health?.summary() // B1627: the health counters
   wanted?.summary() // B1628: the wanted counters
+  arrests?.summary() // B1629: the arrest counters
   server.close();server.closeIdleConnections()
   for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
   const until=Date.now()+3000

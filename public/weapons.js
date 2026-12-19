@@ -54,6 +54,7 @@ export function cycle(stats,selected,step){
   const {owned}=stats,n=owned.length
   return owned[(owned.indexOf(selected)+step+n)%n]
 }
+// An arrest takes the ammunition; the guns, the drone and the vest stay (B1629: arrest-rules.js seize, the same rule).
 export function confiscate(stats){stats.ammo=0;stats.rounds.fill(0);stats.grenades=stats.bombs=0}
 
 // The victim works out the damage from the table, so a message cannot ask for more.

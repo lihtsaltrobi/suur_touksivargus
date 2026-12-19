@@ -255,7 +255,7 @@ test('reload: a closed connection\'s level goes to the same identity\'s next one
 
 test('the page tells every crime that raises its level and the arrest; others\' stars are drawn from the snapshot',()=>{
   assert.match(read('public/police-play.js'),/w\.wanted=escalate\(w\.wanted,crime,w\.crime\);w\.crime=crime;tell\(crime,'seen'\)/)
-  assert.match(read('public/police-play.js'),/cover\.start\(\);arrested\(\)/)
+  assert.match(read('public/police-play.js'),/cover\.start\(\);if\(!server\)arrested\(\)/) // B1629: an arrest the page made
   assert.match(read('public/witness.js'),/for\(const crime of crimes\)tell\(crime,'call'\)/)
   assert.match(read('public/main.js'),/away:\(\)=>down\(\)\|\|!!G\.rescue,tell\}\)/)
   assert.match(read('public/accident.js'),/tell\(crimes\.crash,'crash'\)/)

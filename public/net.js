@@ -87,7 +87,7 @@ export function connect(player,event,onContact,notice){
       const offset=(m.slot%4)*1.45
       player.x+=offset;player.z-=offset
     }
-    net.id=m.id;net.epoch=m.epoch;net.online=true;net.hurts=false;net.wantedOn=false;net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()
+    net.id=m.id;net.epoch=m.epoch;net.online=true;net.hurts=false;net.wantedOn=false;net.arrestOn=false;net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()
     if(net.restarted){net.restarted=false;dispatchEvent(new Event('touks-back'))}} // updates.js asks for the new version now
     if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
       if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
@@ -103,6 +103,8 @@ export function connect(player,event,onContact,notice){
     if(m.hurt&&player.room==='city')net.onHurt?.(m.hurt)
     // B1628: the server keeps this player's wanted level (WANTED_SERVER=on): its word on the level (wanted.js).
     if(m.wanted){if(m.wanted.on===true)net.wantedOn=true;net.onWanted?.(m.wanted)}
+    // B1629: the server makes this player's arrest (ARREST_SERVER=on), and its answer to one (arrest.js).
+    if(m.arrest){if(m.arrest.on===true)net.arrestOn=true;net.onArrest?.(m.arrest)}
     if(m.players){
       net.players=m.players.map(readPlayerRow)
       const me=net.players.find(q=>q.id===net.id)
@@ -174,7 +176,7 @@ export function connect(player,event,onContact,notice){
     dispatchEvent(new CustomEvent('touks-outdated',{detail:{to,notice}}))
   }
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
-  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token,playerRows:1,hurt:1,wanted:1})}
+  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token,playerRows:1,hurt:1,wanted:1,arrest:1})}
   const ping=()=>net.send({ping:Date.now()})
   open();setInterval(net.update,60);setInterval(ping,2000);setTimeout(ping,300);return net
 }
