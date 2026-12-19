@@ -10,7 +10,8 @@ onFrame(472,dt=>{
   const others=new Map(w.others.map(q=>[q.id,q]))
   for(const [id,o] of G.actors){
     const q=id==='me'?p:others.get(id),s=last.get(o)
-    if(upright(q)){if(s){s.lean=0;s.a=o.rotation.y;s.x=o.position.x;s.z=o.position.z}if(o.rotation.z)o.rotation.z=0;continue}
+    // B1142: a vehicle's roll is its ground's (sync.js), so only a figure's lean is undone here.
+    if(upright(q)){if(s){s.lean=0;s.a=o.rotation.y;s.x=o.position.x;s.z=o.position.z}if(o.rotation.z&&!q?.ride)o.rotation.z=0;continue}
     if(!s){last.set(o,{a:o.rotation.y,x:o.position.x,z:o.position.z,lean:0});continue}
     const turn=wrap(o.rotation.y-s.a)/dt,speed=Math.hypot(o.position.x-s.x,o.position.z-s.z)/dt
     // B1288's sway (sync.js) already bends the torso into the turn: the whole figure leans only by what that leaves.

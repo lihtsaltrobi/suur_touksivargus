@@ -16,6 +16,7 @@ import {seatOf,sit} from './seats.js'
 import {skiing} from './ski.js'
 import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
+import {roadRoll,settle as tiltTo} from './ground-contact-rules.js'
 import {leans} from './cycle-rules.js'
 import {cabin,toWorld} from './buswalk-rules.js'
 import {feet} from './foot-clock.js'
@@ -120,7 +121,9 @@ export function syncActors(dt){
     if(o.tag&&o.lift!==lift){o.lift=lift;for(const [m,y] of [[o.tag,2.52],[o.bar,2.17],[o.fame,1.99]])if(m)m.position.y=y+lift}
     if(q.ride&&q.room==='city'&&!skiing(q.ride)){
       const pitch=roadPitch(q.ride,o.position.x,o.position.z,a,floor)
-      o.rotation.set(pitch,a,0,'YXZ')
+      // B1142: and rolled with the ground across, eased over a kerb (ground-contact-rules.js).
+      o.roll=tiltTo(o.roll,roadRoll(q.ride,o.position.x,o.position.z,a,floor),dt)
+      o.rotation.set(pitch,a,o.roll,'YXZ')
     }
     if(o.pose)o.pose(o.body,down.age)
     else if(o.body){

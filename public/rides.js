@@ -7,6 +7,7 @@ import {crimes} from './chase.js'
 import {arrival,stops as stations} from './rail.js'
 import {fare,between,classes} from './train-fare-rules.js'
 import {offRoad,roadPitch} from './motion.js'
+import {roadRoll} from './ground-contact-rules.js'
 import {drive,enclosed,vehicles,crashWear,fling,slide} from './physics.js'
 import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
@@ -85,7 +86,7 @@ export function objects(){
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth+(flying?.lift||0),v.z)
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
-      o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,o.rotation.z,'YXZ')
+      o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor),'YXZ') // B1142
     }
     for(const [id,o] of parked)if(!live.has(id)){dispose(o);parked.delete(id)}
     for(const [key,base] of Object.entries(starter)){

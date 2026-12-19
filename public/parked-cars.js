@@ -7,6 +7,7 @@ import {wheelSpots} from './tyres.js'
 import {slab} from './props-rules.js'
 import {hulls} from './thing-rules.js'
 import {roadPitch} from './motion.js'
+import {roadRoll} from './ground-contact-rules.js'
 import {lenses,shine} from './car-shine.js'
 const glass=0x26384a,red=0xd2262c,tail=0xff2a34
 // Stands for the car's own paint; the mesh swaps it for the colour of each car.
@@ -94,7 +95,7 @@ const shapes=new Map(),look=shine(new T.MeshStandardMaterial({vertexColors:true,
   'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537')
 export const styles=Object.keys(bodies)
 const at=new T.Matrix4(),place=new T.Vector3(),turn=new T.Quaternion(),lean=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(),c=new T.Color()
-const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,0)),size.setScalar(on?1:0))
+const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),size.setScalar(on?1:0))
 // Shows or hides one standing car.
 export function show(q,on=true){q.mesh.setMatrixAt(q.i,pose(q,on));q.mesh.instanceMatrix.needsUpdate=true}
 // The cars nearest to the player with their wheels and lamps: one mesh a style for the whole city. fill() returns the
@@ -117,7 +118,7 @@ export function closeUps(g,most=200){
 // list: [{x,y,z,a,type,color}] in the frame of g. Adds one mesh a style and notes in each car where it is drawn.
 // height: of the ground, when the cars should lean with it.
 export function standing(g,list,height=null){
-  if(height)for(const q of list)q.tilt=roadPitch(q.type,q.x,q.z,q.a,height)
+  if(height)for(const q of list){q.tilt=roadPitch(q.type,q.x,q.z,q.a,height);q.roll=roadRoll(q.type,q.x,q.z,q.a,height)} // B1142
   for(const type of styles){
     const cars=list.filter(q=>q.type===type);if(!cars.length)continue
     if(!shapes.has(type))shapes.set(type,shape(type,true))
