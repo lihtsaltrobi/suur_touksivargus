@@ -168,7 +168,7 @@ export function farmStore(path=':memory:',money=null,{rand=Math.random}={}){
       }
       const a=due(ev,t)
       if(a){
-        const st=money?.earn(a.who,a.sum,now)
+        const st=money?.earn(a.who,a.sum,now,'farm')
         if(st){
           a.paid=true;changed=true
           note(ev,'PÕRIA kandis taotluse '+a.no+' alusel üle €'+a.sum+'. Kunagi saabus.')

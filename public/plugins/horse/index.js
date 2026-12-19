@@ -2,6 +2,7 @@ import {T,box,cyl,group,batch,ink,white} from '../../art.js'
 import {solid} from '../../city.js'
 import {along,frame} from '../../venues.js'
 import {reach,power,toHoop,judge,after,offSpot,arc,flightMs,prize} from './rules.js'
+import {earn} from '../../earn.js'
 // The basketball court at Vana-Kalamaja 9 in Kalamaja, OSM way 26904027 (leisure=pitch,
 // sport=basketball, two hoops; © OpenStreetMap contributors, ODbL 1.0, retrieved 2026-12-16).
 // It is 30 × 18.5 m. The room uses the court's own frame: the west hoop's rim at (0,-6), its
@@ -122,7 +123,7 @@ export function release(k){
   charging=null
   const {scores,out,challenge,next}=after(w.state,w.members,w.net.id,hit)
   const attempt={t:w.now(),x,z,X,Z,hit,out,by:w.net.id}
-  w.change({owner:null,turn:next,scores:out?{}:scores,challenge,attempt},()=>{if(hit)w.stats.money+=prize})
+  w.change({owner:null,turn:next,scores:out?{}:scores,challenge,attempt},()=>{if(hit)earn(w.stats,prize,'horse')})
 }
 export function tick(){
   const s=w.state,t=turn(),mine=t===w.net.id,held=s.owner===t

@@ -4,6 +4,7 @@ import {cars as carNames} from '../../parody-names.js'
 import {tracks,track,lapLength,gates,grid,at,fresh,progress,lapsDone,finished,gateCount,
   rivals,pace,distanceAt,rivalPassed,clock} from './laps.js'
 import {along,spot} from '../../venues.js'
+import {earn} from '../../earn.js'
 
 // Ringrada (B1047): three short tracks, four cars to choose from and made-up rivals who
 // fill the grid up to four cars. The first member arms the countdown; during it T changes
@@ -163,7 +164,7 @@ export function tick(dt){
   if(finished(t,run)&&paid!==round){
     paid=round;place=mine
     const prize=prizes[place-1]||0
-    if(prize)w.stats.money+=prize
+    if(prize)earn(w.stats,prize,'race')
     w.toast('Lõpetasid '+place+'. kohal'+(prize?' · +€'+prize:'')+' · aeg '+clock(now-s.start))
   }
   // The host closes the race when every player is home or 20 s after the first finisher.

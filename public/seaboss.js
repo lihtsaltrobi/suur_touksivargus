@@ -10,6 +10,7 @@ import * as sound from './sound.js'
 import {damage} from './wounds.js'
 import {boss,meet,bossAt,results,who} from './seaboss-rules.js'
 import {G,onFrame,onSetup,onUi,testApi,p,w,stats,net,outside,cover,distance} from './game.js'
+import {earn} from './earn.js'
 
 let s=null,next=0,model=null,bar=null,lastRam=-9,shots=[],said=[]
 const paid=new Set(JSON.parse(localStorage.getItem('seabossPaid')||'[]'))
@@ -110,7 +111,7 @@ function end(v){
   say(text+' · '+(v.result==='caught'?boss.short+' on tagasi Aegna saarevanglas'+(v.crew?' · '+boss.pool+' € jagati '+v.crew+' püüdja vahel':''):'ta kadus Soome lahe udusse'))
   if(mine&&!paid.has(v.id)){
     paid.add(v.id);localStorage.setItem('seabossPaid',JSON.stringify([...paid].slice(-20)))
-    stats.money+=mine;sound.ping()
+    earn(stats,mine,'seaboss');sound.ping()
     setTimeout(()=>say(text+' Sinu osa: +€'+mine),2500)
   }
 }

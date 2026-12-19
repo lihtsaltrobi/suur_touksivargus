@@ -9,6 +9,7 @@ import {stops} from './rail.js'
 import {ping,blip} from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {G,w,p,stats,town,outside,onFrame,onKey,onPrompt,ask,testApi,distance} from './game.js'
+import {earn} from './earn.js'
 
 const near=220
 let run=null,props=[],ui=0
@@ -68,7 +69,7 @@ function stop(msg){
 }
 function finish(){
   const sum=reward(run)
-  stats.money+=sum;ping()
+  earn(stats,sum,'chores');ping()
   done.set(run.task.id,G.elapsed+cooldown)
   stop(run.k.who+': Aitäh! · +€'+sum)
 }

@@ -1,6 +1,7 @@
 import {box,sign,group,batch,figure,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
+import {earn} from '../../earn.js'
 // Telliskivi Loomelinnak, the old railway depot yard off Telliskivi tänav.
 export const manifest={name:'Depot 62',at:along(-305,-169),icon:'✛',color:0xff584b}
 let w,dummy,hp,next,round,team
@@ -54,7 +55,7 @@ export function tick(){
     w.change({teams:Object.fromEntries(players.map((id,i)=>[id,i%2])),end:s.end||w.now()+60000})
   }
   if(round!==(s.round||0)||s.teams?.[w.net.id]!==undefined&&team!==s.teams[w.net.id]){
-    if(round>=0&&s.scores?.[team]>(w.lastScore||0)){w.stats.money+=20;w.toast('Round won · +€20')}
+    if(round>=0&&s.scores?.[team]>(w.lastScore||0)){earn(w.stats,20,'arena');w.toast('Round won · +€20')}
     round=s.round||0;respawn();w.lastScore=s.scores?.[team]||0
   }
   dummy.visible=players.length===1

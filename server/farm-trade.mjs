@@ -55,7 +55,7 @@ export function tradeStore(path=':memory:',money=null){
       if(m<1)return {error:left<1?'Turg ostab sinult täna juba küll · €'+dayCap+' päevas':'Nii vähest turg ei osta'}
       const q=quote(k,m,ctx.season,ctx.party,sold)
       if(q.euros<1)return {error:'Nii vähest turg ei osta'}
-      const st=money?.earn(who,q.euros,now)
+      const st=money?.earn(who,q.euros,now,'farm')
       if(!st)return {error:'Täna oled juba küllalt teeninud · proovi hiljem'}
       const r=days.get(who),day=gameDay(now)
       days.set(who,{day,paid:(r?.day===day?r.paid:0)+q.euros})
@@ -98,7 +98,7 @@ export function tradeStore(path=':memory:',money=null){
       if(!isItem(k)||!validCount(n))return {error:'?'}
       const row=stallOf(owner).find(q=>q.k===k)
       if(!row||row.n<n)return {error:'Seda letil enam pole'}
-      const d=row.price*n,r=money?.transfer(who,owner,d,now)
+      const d=row.price*n,r=money?.transfer(who,owner,d,now,'farm-stall')
       if(!r||r.error)return {error:r?.error==='short'?'Raha ei jätku':r?.error==='earn'?'Müüja ei saa täna rohkem raha vastu võtta':'?'}
       tx(()=>{
         const rows=stallOf(owner);off(rows,k,n);putStall.run(owner,JSON.stringify(rows),now)

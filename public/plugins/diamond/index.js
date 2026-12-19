@@ -2,6 +2,7 @@ import {group,box,cyl,spire,sign,batch,ink,white} from '../../art.js'
 import {along,spot} from '../../venues.js'
 import {ping} from '../../sound.js'
 import {gates,roles,stones,finish,live,role,target,near,prize} from './rules.js'
+import {earn} from '../../earn.js'
 
 export const manifest={name:'Teemandirööv',at:along(490,240),icon:'◆',color:0x42ebdb,peaceful:true}
 const gold=0xffc246,mint=manifest.color,trim=[gold,mint]
@@ -76,7 +77,7 @@ export function enter(world){
   w=world;previous=null
   w.warp((w.net.id%3-1)*.64,8.9)
   w.net.onDiamondWin=()=>{
-    world.stats.money+=prize
+    earn(world.stats,prize,'diamond')
     world.toast('Teemandirööv õnnestus · +€'+prize)
     ping()
   }

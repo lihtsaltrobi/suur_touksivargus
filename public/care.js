@@ -10,6 +10,7 @@ import {ping,blip} from './sound.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
 import {G,p,w,ui,stats,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance} from './game.js'
+import {earn} from './earn.js'
 
 const every=30,wait=240
 let n=0,t=null,fig=null,props=[],next=every,line=null,later=0,leaving=null
@@ -56,7 +57,7 @@ function quit(){
 }
 function thank(){
   const sum=reward(t)
-  stats.money+=sum;ping();n++
+  earn(stats,sum,'care');ping();n++
   toast(say(t.need.thanks)+' · +€'+sum)
   fig.mark.visible=false;sign(fig,'♥',0,2.45,0,.5,.5,'#ff5469','#ffffff',true)
   leaving={o:fig,until:G.elapsed+4};fig=null;t=null;clear()

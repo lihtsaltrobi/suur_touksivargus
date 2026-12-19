@@ -38,7 +38,7 @@ export function investStore(path=':memory:',money,rand=Math.random){
     if(!h?.qty)return {paid:0}
     const due=dividend(h.qty,h.at,now)
     if(due<=0){return {paid:0}}
-    const st=money.earn(who,due,now)
+    const st=money.earn(who,due,now,'dividend')
     if(!st)return {error:'Dividend ootab · selle tunni teenimise piir on täis'}
     put.run(who,share.id,h.qty,now)
     return {paid:due,state:st}

@@ -76,7 +76,7 @@ export function insureStore(path=':memory:',money,shops=[]){
       }
       const out=[]
       for(const [who,o] of by){
-        const state=money?.earn(who,o.sum,now)
+        const state=money?.earn(who,o.sum,now,'insurance')
         if(!state)continue
         for(const [r,d] of o.rows)put.run(r.shop,r.who,r.since,r.until,r.paid+d)
         note.run(who,now,o.sum,o.n);out.push({who,sum:o.sum,n:o.n,state})

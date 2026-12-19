@@ -18,6 +18,7 @@ import {look,target} from './police-sight.js'
 import {holdGun} from './guns.js'
 import {shotLine} from './shot-line.js'
 import * as sound from './sound.js'
+import {earn} from './earn.js'
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -153,7 +154,7 @@ export function hitOfficer(hit,mine,knock,power=1,part=null,from=null){
   const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:from?awayFrom(from,q):hit.rotation.y,look:3,since:net.now(),directed:!!from}
   placeBody(body);net.emit({body});officerDown(hit)
   dispose(hit);G.officers=G.officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
-  if(mine){stats.money+=3;deed('officer')}
+  if(mine){earn(stats,3,'police');deed('officer')}
   if(!G.officers.length)policeReturn=G.elapsed+6
 }
 let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0,flinchSerial=0

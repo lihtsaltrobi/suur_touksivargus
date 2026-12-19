@@ -14,6 +14,7 @@ import * as sound from './sound.js'
 import {karaoke,isKaraoke,crowdSize,listeners,member,pole,local,spot,said,toasting,grumble,lines,brands,
   routes,pullers,shout,fallen,helpReach,helpFor,stray,tip} from './finns-rules.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,outside,floor} from './game.js'
+import {earn} from './earn.js'
 
 const near=150,gone=170,most=6
 const now=()=>net.now()/1000
@@ -237,7 +238,7 @@ function finish(ok,c=live.get(helping?.k)){
   if(!helping)return
   const n=tip(helping.seed);helping=null
   if(!ok)return toast('Soomlane jäi üksi kärutama')
-  stats.money+=n;sound.ping()
+  earn(stats,n,'finns');sound.ping()
   if(c){c.thanks=lines.thanks[1+n%2];c.until=now()+4}
   toast('Kiitos! Kippis! · aitasid käru terminali poole · +€'+n)
 }

@@ -7,6 +7,7 @@ import {now as season} from './season.js'
 import * as sound from './sound.js'
 import {jetty,stand,float,cast,biting,pull,weight,known} from './fish-rules.js'
 import {score} from './scores.js'
+import {earn} from './earn.js'
 
 const time=()=>net.now()/1000,rods=new Map(),catches=new Map(),key=()=>'kala:'+p.name.trim().toLowerCase()
 let s=null,rest=0
@@ -59,7 +60,7 @@ function tug(){
   const c=pull(s,time(),season.season);rest=G.elapsed+.8
   if(c.early)return stop('Liiga vara · kala ujus minema')
   if(c.late)return stop('Kala sõi sööda ära')
-  stats.money+=c.pay;sound.ping()
+  earn(stats,c.pay,'fishing');sound.ping()
   const best=record(),top=c.kg>best
   if(top)try{localStorage.setItem(key(),c.kg)}catch{}
   showCatch('me',p,c.name,c.kg)

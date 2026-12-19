@@ -9,6 +9,7 @@ import {toast} from './hud.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
 import {G,onSetup,onPrompt,onFrame,ask,testApi,p,w,net,stats,scene,distance,down} from './game.js'
+import {earn} from './earn.js'
 
 const give=pocket(),paid=new Set(),log=[],pops=[]
 // Players robbed lately (id → server time it ends), so the prompt skips them.
@@ -49,7 +50,7 @@ function settled(d){
   }
   if(d.by===net.id&&!paid.has(d.id)){
     paid.add(d.id)
-    if(d.n>0){if(!d.paid)stats.money+=d.n;report(true);offend(crimes.robbery);sound.ping()}
+    if(d.n>0){if(!d.paid)earn(stats,d.n,'rob');report(true);offend(crimes.robbery);sound.ping()}
     toast(d.n?'Röövisid '+d.n+' € · '+w.name(d.on):w.name(d.on)+' taskud on tühjad · alla '+rob.least+' €')
   }
   if(d.n>0)pop(d)

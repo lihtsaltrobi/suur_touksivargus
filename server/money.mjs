@@ -19,6 +19,7 @@ export const start=250 // a new identity's cash, as a first visit always had
 // first record only, and never more than this: an hour of the best interest on the capped sum is €200,
 // and earning €10 000 takes hours of jobs, so honest savings fit while a forged storage gains little.
 export const migrateMost=10000
+export const logDays=14 // B1624: how long money_log keeps a row
 export const validTab=s=>typeof s==='string'&&/^[\w-]{8,24}$/.test(s)
 const whole=v=>Number.isSafeInteger(v)&&v>=0&&v<=most
 const why=s=>typeof s==='string'&&/^[a-z-]{1,24}$/.test(s)?s:'game'
@@ -38,13 +39,28 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   const db=new DatabaseSync(path)
   db.exec(`PRAGMA busy_timeout=2000;
     CREATE TABLE IF NOT EXISTS money(who TEXT PRIMARY KEY, cash INTEGER NOT NULL, account TEXT NOT NULL, rev INTEGER NOT NULL, made INTEGER, updated INTEGER);
-    CREATE TABLE IF NOT EXISTS money_tabs(who TEXT NOT NULL, tab TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER, PRIMARY KEY(who,tab))`)
+    CREATE TABLE IF NOT EXISTS money_tabs(who TEXT NOT NULL, tab TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER, PRIMARY KEY(who,tab));
+    CREATE TABLE IF NOT EXISTS money_log(who TEXT NOT NULL, at INTEGER NOT NULL, d INTEGER NOT NULL, why TEXT NOT NULL, ok INTEGER NOT NULL, note TEXT);
+    CREATE INDEX IF NOT EXISTS money_log_who ON money_log(who,at)`)
   const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
   const insert=db.prepare('INSERT INTO money(who,cash,account,rev,made,updated) VALUES (?,?,?,0,?,?)')
   const update=db.prepare('UPDATE money SET cash=?,account=?,rev=?,updated=? WHERE who=?')
   const getSeq=db.prepare('SELECT seq FROM money_tabs WHERE who=? AND tab=?')
   const putSeq=db.prepare('INSERT INTO money_tabs(who,tab,seq,at) VALUES (?,?,?,?) ON CONFLICT(who,tab) DO UPDATE SET seq=excluded.seq,at=excluded.at')
   const prune=db.prepare('DELETE FROM money_tabs WHERE at<?')
+  // B1624: every earning and every refused change with its reason, kept for logDays (the review's evidence for caps).
+  const logRow=db.prepare('INSERT INTO money_log(who,at,d,why,ok,note) VALUES (?,?,?,?,?,?)')
+  const logOf=db.prepare('SELECT at,d,why,ok,note FROM money_log WHERE who=? ORDER BY at DESC, rowid DESC LIMIT ?')
+  const logPrune=db.prepare('DELETE FROM money_log WHERE at<?')
+  let logPruned=0
+  function note(who,d,reason,ok,why2,now){
+    if(!Number.isSafeInteger(d)||ok&&d<=0)return // a malformed change is refused unlogged
+    try{
+      logRow.run(who,now,d,reason,ok?1:0,why2||null)
+      if(now-logPruned>3600000){logPruned=now;logPrune.run(now-logDays*864e5)}
+    }catch(e){console.error('money_log',e.message)} // the log never stops a payment
+    if(!ok&&why2==='earn')console.log('money: refused €'+d+' for '+reason+' ('+String(who).slice(0,8)+')')
+  }
   const earns=new Map() // identity -> bucket of euros it may still earn now
   // An earning within the caps takes its euros from the identity's hourly bucket; over them, nothing changes.
   function may(who,d,now){
@@ -106,8 +122,9 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     state(who,now){const r=load(who,now);return r&&view(r)},
     ack:ackOf,
     // Cash plus d euros (whole). A debit beyond the cash is refused, or with clamp takes all there is.
-    change(who,tab,seq,d,now,{clamp=false}={}){
-      return step(who,tab,seq,now,r=>{
+    change(who,tab,seq,d,now,{clamp=false,why:reason}={}){
+      reason=why(reason)
+      const out=step(who,tab,seq,now,r=>{
         if(!Number.isSafeInteger(d)||Math.abs(d)>most)return {ok:false,why:'bad'}
         if(d>0&&!may(who,d,now))return {ok:false,why:'earn'}
         if(r.cash+d<0){
@@ -118,7 +135,11 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         if(d>0)earned(r.a,d,now) // B1596: the week's earnings for the loan offer
         return {ok:true,d}
       })
+      if(out?.result)note(who,out.result.d??d,reason,out.result.ok,out.result.why,now)
+      return out
     },
+    // B1624: the identity's latest log rows, newest first.
+    log:(who,n=50)=>logOf.all(who,n),
     // A bank operation through the shared rules (bank-rules.js): {deposit:n}, {withdraw:n} or {choose:id}.
     // at(bank) says whether the player stands at that branch; moving cash needs the account's own branch.
     bank(who,tab,seq,o,now,at=()=>true){
@@ -165,21 +186,23 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     },
     // B1521: an earning the server itself decides (the shoplifter's reward): no tab seq, but the same caps as
     // the client's earnings (each credit, the hourly bucket). Returns the new state, or null when refused.
-    earn(who,d,now){
+    earn(who,d,now,reason='server'){
       if(!Number.isSafeInteger(d)||d<=0)return null
-      return tx(()=>{
+      const st=tx(()=>{
         const r=load(who,now)
         if(!r||!may(who,d,now))return null
         r.cash=Math.min(most,r.cash+d);earned(r.a,d,now);save(who,r,now)
         return view(r)
       })
+      note(who,d,why(reason),!!st,st?null:'earn',now)
+      return st
     },
     // B1564: one identity pays another a sum the server decided (a farm stall's sale): both purses in one transaction,
     // the payee's side an earning under the same caps (it may be offline: its record changes all the same).
     // Returns {from, to} (the new states) or {error: 'short' | 'earn' | 'bad'}.
-    transfer(from,to,d,now){
+    transfer(from,to,d,now,reason='transfer'){
       if(from===to||!Number.isSafeInteger(d)||d<=0||d>most)return {error:'bad'}
-      return tx(()=>{
+      const out=tx(()=>{
         const a=load(from,now),b=load(to,now)
         if(!a||!b)return {error:'bad'}
         if(a.cash<d)return {error:'short'}
@@ -188,6 +211,8 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         save(from,a,now);save(to,b,now)
         return {from:view(a),to:view(b)}
       })
+      if(out.error!=='bad'&&out.error!=='short')note(to,d,why(reason),!out.error,out.error,now)
+      return out
     },
     // B1596: Võlakotkas OÜ's visit to an overdue debtor (bank-rules.js dun): how is 'caught' when the client's
     // collector reached the player (only ever takes the player's own money for the player's own debt, so a

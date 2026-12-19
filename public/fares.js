@@ -5,6 +5,7 @@ import {fare,graph,plan} from './taxi.js'
 import {group,orb,cyl,sign,figure,dispose} from './art.js'
 import {deed} from './game.js'
 import {payFor,perkLine} from './work-rules.js'
+import {earn} from './earn.js'
 
 export const reach=4,crawl=1.6,arrive=12
 // Boarding needs the taxi nearly stopped right beside the walker.
@@ -76,7 +77,7 @@ export function fares({p,stats,town,root,toast,driving,street}){
   }
   function pay(){
     const {total:meter,bonus,penalty}=payout(metres,clock-started,crashes),total=payFor('taxi',meter),tip=total-meter
-    stats.money+=total;deed('fare')
+    earn(stats,total,'taxi');deed('fare')
     toast('+€'+total+(bonus?' · fast +€'+bonus:'')+(penalty?' · crash −€'+penalty:'')+(tip?' · tips +€'+tip:'')) // B911 upgrade tips
     // The passenger gets out on the kerb side and walks off.
     if(who){

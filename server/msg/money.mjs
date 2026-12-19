@@ -34,7 +34,7 @@ export const purse={
       c.credits-=1
       const at=b=>p.room==='city'&&Math.hypot(p.x-b.x,p.z-b.z)<=reach
       r=money.bank(p.uid,tab,o.seq,o.bank,now,at)
-    }else r=money.change(p.uid,tab,o.seq,o.d,now,{clamp:o.clamp===true})
+    }else r=money.change(p.uid,tab,o.seq,o.d,now,{clamp:o.clamp===true,why:o.why})
     if(!r)return
     w.send(s,{money:{...r.state,ack:r.ack,result:r.result&&{seq:o.seq,...r.result}}})
     if(!r.again&&r.result?.ok)tell(w,p.uid,r.state,s)

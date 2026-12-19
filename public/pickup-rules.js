@@ -1,5 +1,6 @@
 // B906: things to pick up in the city: seeded city items every client and the
 // server agree on, and gear a downed officer drops. Free of the browser for tests.
+import {earn} from './earn.js'
 export const items={
   cash:{name:'Raha',color:0x72f6ad},
   ammo:{name:'Padrunid',color:0xffca31},
@@ -54,7 +55,7 @@ export function soak(stats,amount){
 // Applies a picked-up item to the player's stats and returns the toast text.
 export function apply(stats,item,selected=0,weapons=[]){
   const it=items[item.kind]
-  if(item.kind==='cash'){const n=item.cash||10;stats.money+=n;return '+€'+n}
+  if(item.kind==='cash'){const n=item.cash||10;earn(stats,n,'pickup');return '+€'+n}
   if(it.heal){stats.health=Math.min(100,stats.health+it.heal);return it.name+' · +'+it.heal+' tervist'}
   if(it.armour){stats.armour=Math.min(maxArmour,(stats.armour||0)+it.armour);return it.name+' · kaitse '+stats.armour}
   const gun=it.gun??selected,pack=Math.ceil((weapons[gun]?.pack||30)/(it.gun?1:2))

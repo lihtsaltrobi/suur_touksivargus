@@ -19,7 +19,7 @@ export const sniper={
     if(!r||r.day!==day)book.set(p.uid,r={day,paid:0})
     const euros=payFor(o.pop,r.paid)
     if(!euros)return w.send(s,{sniper:{paid:0,left:Math.max(0,dayCap-r.paid)}})
-    const state=w.money.earn(p.uid,euros,now)
+    const state=w.money.earn(p.uid,euros,now,'sniper')
     if(!state)return w.send(s,{sniper:{paid:0,left:Math.max(0,dayCap-r.paid)}})
     r.paid+=euros
     tell(w,p.uid,state)

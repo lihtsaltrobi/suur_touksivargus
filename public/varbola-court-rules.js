@@ -4,6 +4,7 @@
 // varbola-court-art.js builds the court and varbola-court.js plays it.
 
 import {court} from './plugins/horse/rules.js'
+import {earn} from './earn.js'
 
 // B1499: the court's own frame, measured on the Maa-amet orthophoto (0.1 m a pixel): the pale paved rectangle is
 // 28.2 × 14.8 m, its long side 10.2° south of east. u runs along it from the west hoop to the east one, v across it,
@@ -98,12 +99,12 @@ export function offer(s,who,day,now){
 export const sealed=(snack,full)=>snack?.k===tea.key&&snack.left>=full
 export function handOver(s,stats,day,now,full){
   if(offer(s,'kaarel',day,now)!=='errand'||!sealed(stats.snack,full))return 0
-  stats.snack=null;s.errand=false;s.tea=day;stats.money+=pay.tea
+  stats.snack=null;s.errand=false;s.tea=day;earn(stats,pay.tea,'varbola')
   return pay.tea
 }
 export function won(s,stats,day,now){
   if(offer(s,'andrus',day,now)!=='open')return 0
-  s.hoops=day;stats.money+=pay.hoops
+  s.hoops=day;earn(stats,pay.hoops,'varbola')
   return pay.hoops
 }
 // Taking either car: the grudge starts and Kaarel forgets the errand.

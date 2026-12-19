@@ -15,6 +15,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {give} from './snack.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,town,outside,stats,ui,floor,down} from './game.js'
+import {earn} from './earn.js'
 
 let root=null,skew=0,pinned=null,lastLook=-1e9,last=''
 const drawn=[],found=[],forced=[],done=new Set(),seen=new Set(),spotCache=new Map()
@@ -176,7 +177,7 @@ function doAct(v){
   const ev=v.ev,a=R.acts[ev.kind],r=R.outcome(ev.kind,a?.key,{money:stats.money,done:done.has(ev.id)})
   if(!r)return false
   if(r.money<0&&stats.money< -r.money||r.text.startsWith('Sul pole')){toast(r.text);return true}
-  done.add(ev.id);stats.money+=r.money;if(r.food)give(r.food)
+  done.add(ev.id);earn(stats,r.money,'event');if(r.food)give(r.food)
   sound.ping();toast(r.text+(r.money>0?' · +€'+r.money:r.money<0?' · −€'+(-r.money):''))
   say(v,ev.kind==='film'?v.objs[2]:ev.kind==='koer'?v.objs[1]:v.main,a.say)
   if(ev.kind==='koer')v.caught=now()

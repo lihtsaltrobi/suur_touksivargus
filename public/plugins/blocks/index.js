@@ -2,6 +2,7 @@ import {box,sign,group,batch,bake,ink,figure,yellow} from '../../art.js'
 import {solid,aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 import {shotLine} from '../../shot-line.js'
+import {earn} from '../../earn.js'
 // Balti Jaama Turg, in the courtyard in front of the market stalls.
 export const manifest={name:'Klotsisõda',at:along(-3.3,-253.5),icon:'■',color:0xffbc18}
 // Blocks are 1.5 m cubes: tall enough to stop a shot fired from the floor, low enough to jump onto.
@@ -183,12 +184,12 @@ export function tick(dt){
     w.change({teams:Object.fromEntries(players.map((id,i)=>[id,i%2]))})
   }
   if(round!==(s.round||0)||s.teams?.[me]!==undefined&&team!==s.teams[me]){
-    if(round>=0&&s.scores?.[team]>lastScore){w.stats.money+=10;w.toast('Point · +€10')}
+    if(round>=0&&s.scores?.[team]>lastScore){earn(w.stats,10,'blocks');w.toast('Point · +€10')}
     respawn(round>=0&&round!==(s.round||0));round=s.round||0;lastScore=s.scores?.[team]||0
   }
   if(s.won&&s.won.t!==seenWin){
     seenWin=s.won.t
-    if(s.won.team===team)w.stats.money+=40
+    if(s.won.team===team)earn(w.stats,40,'blocks')
     w.toast((s.won.team?'Red':'Blue')+' wins the match'+(s.won.team===team?' · +€40':''))
   }
   blocks.forEach((b,i)=>place(b,i,dt))

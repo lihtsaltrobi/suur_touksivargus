@@ -13,6 +13,7 @@ import {toast,mapMarks} from './hud.js'
 import {ping,blip} from './sound.js'
 import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor} from './game.js'
 import * as named from './name-store.js'
+import {earn} from './earn.js'
 
 const store='tood',office={x:6/Math.SQRT2,z:14/Math.SQRT2}
 let state=fresh(),owner,run=null,props=[],el=null,sig=''
@@ -130,7 +131,7 @@ function stop(msg){
 }
 function finish(){
   const id=run.id,sum=run.pay
-  stats.money+=sum;state=done(state,id,Date.now());save();ping()
+  earn(stats,sum,'work');state=done(state,id,Date.now());save();ping()
   stop(byId[id].title+' · tehtud! +'+eur(sum)+perkLine(id))
 }
 

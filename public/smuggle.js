@@ -10,6 +10,7 @@ import * as sound from './sound.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,G,stats,ui,net,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
+import {earn} from './earn.js'
 
 // Tamsalu joins the train menu, the map and the platform builder as one more stop. It lives here and
 // not in rail.js because the OSM station checks (B908) and rail tests cover the 18 bundled towns.
@@ -113,7 +114,7 @@ function dealerPanel(town){
   const t=towns[town]
   if(!state.run||state.run.town!==town)return show(t.dealer+' · '+town,state.run?'"See kast pole minu jaoks. '+towns[state.run.town].dealer+' ootab seda '+state.run.town+'s."':'"Mul pole sulle midagi. Kuuldavasti on Tamsalus üks garaaž…"',[['Selge',()=>{}]])
   const r=deliver(state,town,now(),w.wanted)
-  stats.money+=r.paid;save();sound.ping()
+  earn(stats,r.paid,'smuggle');save();sound.ping()
   if(w.destination===dealers[town])w.destination=null
   show(t.dealer+' · '+town,(r.late?'"Hilinesid! Pool kaupa on rikutud." ':'"Täpselt õigel ajal." ')+(r.hot?'"Ja politsei on su kannul, võtan odavamalt." ':'')+
     '\n\nLubatud kasum '+euro(r.quoted)+'\nTegelik kasum '+euro(r.profit)+'\n\nOst €'+r.cost+' · makstud €'+r.paid,[['Aitäh',()=>{}]])

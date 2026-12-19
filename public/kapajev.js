@@ -15,6 +15,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {G,onPrompt,onFrame,testApi,ask,p,w,net,ui,stats,outside,distance,floor,down,deed} from './game.js'
 import {releaseMouse} from './input.js'
+import {earn} from './earn.js'
 
 let man=null,body=null,rack=null,job=null,car=null,next=0,synced=0,pass=null,lastPass=-1e9,flagged=false,sold=0
 const name='Kapajev'
@@ -72,7 +73,7 @@ function step(now){
   if(p.ride||down()||!near()||p.room!=='city')return quit('Töö jäi pooleli')
   const r=finish(job,now)
   if(!r.pay)return
-  job=r.job;stats.money+=r.pay;sound.ping();put(r.step,paint(car))
+  job=r.job;earn(stats,r.pay,'kapajev');sound.ping();put(r.step,paint(car))
   const what=parts[r.step.part].name
   if(done(job)){deed('job');sold++;w.events.dispatchEvent(new CustomEvent('story',{detail:{did:'kapajev'}})) /* B1585 */;toast('Mootor väljas · +€'+r.pay+' · kokku €'+job.paid+' · Kapajev: „Ilus töö. Auto pole enam olemas.“')}
   else toast(what[0].toUpperCase()+what.slice(1)+' maas · +€'+r.pay+' · järgmine: '+parts[current(job).part].name)

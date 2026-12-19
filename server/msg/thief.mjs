@@ -19,7 +19,7 @@ export const thief={
     if(o.handover===true){
       const r=thieves.handover(p,now)
       if(typeof r==='string')return w.send(s,{thief:{...thieves.view(),error:r}})
-      const state=w.money.earn(p.uid,r.reward,now)
+      const state=w.money.earn(p.uid,r.reward,now,'thief')
       if(state)tell(w,p.uid,state)
       w.send(s,{thief:{...thieves.view(),done:{paid:state?r.reward:0,station:r.station,round:r.round,text:lines.done}}})
       w.news?.('thief',{key:p.uid,by:p.name}) // B1520: the server's own name for the catcher, never one in the packet

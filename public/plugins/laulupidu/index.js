@@ -7,6 +7,7 @@ import {rhythmPanel} from '../../rhythm-panel.js'
 import {press,pass,percent,together} from '../../rhythm.js'
 import {place,level,drawArch,flame,stand,rows,square} from '../../song-arch.js'
 import {song,title,lyric,parts,partOf,begin,firstNote,letter,lead,tuning,current,nextFestival,mayRehearse,pay,rank,toNext} from './rules.js'
+import {earn} from '../../earn.js'
 // B894: the song and dance festival at Lauluväljak. On every full and half hour all players hear
 // one song: they sing one of four voices on the stand, dance on the square or watch.
 const door=place.world(0,square.to+2.5)
@@ -81,7 +82,7 @@ function finish(s){
   const n=percent(run);results.push(n);w.emit({result:[n,run.best]})
   done={lines:['Sinu osa '+n+' % · pikim jada '+run.best],until:now()+14}
   const sum=s.festival&&paid!==s.start?pay(n):0
-  if(sum){paid=s.start;book=read()+1;try{localStorage.setItem(key_(),book)}catch{};w.stats.money+=sum;sound.ping();done.lines.push('+€'+sum+' · '+rank(book)+(toNext(book)?' · järgmine tase '+toNext(book)+' peo pärast':''))}
+  if(sum){paid=s.start;book=read()+1;try{localStorage.setItem(key_(),book)}catch{};earn(w.stats,sum,'laulupidu');sound.ping();done.lines.push('+€'+sum+' · '+rank(book)+(toNext(book)?' · järgmine tase '+toNext(book)+' peo pärast':''))}
   run=null
 }
 function tally(s){

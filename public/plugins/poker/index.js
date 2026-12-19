@@ -3,6 +3,7 @@ import {solid,aside} from '../../city.js'
 import {SB,BB,BUY,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
 import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
 import {along,spot as marker} from '../../venues.js'
+import {earn} from '../../earn.js'
 // The Olympic casino on Vana-Viru, a block from Viru väljak.
 export const manifest={name:'Pokker',at:along(1021,125),icon:'♠',color:0x1fa35a,peaceful:true}
 // Seats ring the table. A seated player stands at the ring facing the centre, so p.a is the seat angle.
@@ -266,7 +267,7 @@ export function exit(){
   let cash=0
   if(seated&&mine>=0){
     cash=Math.max(0,g.seats[mine].s-pending)
-    w.stats.money+=cash
+    earn(w.stats,cash,'poker')
     w.change({g:leave(g,mine,w.now())})
   }
   if(buyIns)w.toast('Pokker · Net '+netResult(cash,buyIns)+' · In €'+buyIns+' · Out €'+cash)

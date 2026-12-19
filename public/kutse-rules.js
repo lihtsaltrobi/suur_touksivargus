@@ -1,6 +1,7 @@
 // B888: the Patarei sea view and the "Ootamatu kutse" mission. Pure data and step logic, so node
 // tests can check them. The letter, its sender and the camp are made up: no real people, units or marks.
 import {project} from './projection.js'
+import {earn} from './earn.js'
 
 const at=(lon,lat)=>{const [x,z]=project([lon,lat]);return {x,z}}
 // A frame on the ground: u runs along, v runs out (seaward / ahead), a is the group's rotation.
@@ -133,7 +134,7 @@ export function check(s,q,now){
 export function finish(s,stats){
   if(stepOf(s)!=='run')return 0
   Object.assign(s,{on:false,sticks:[],fire:false,tent:false,water:false,run:null})
-  s.done++;s.badge=true;stats.money+=pay
+  s.done++;s.badge=true;earn(stats,pay,'kutse')
   return pay
 }
 export function quit(s,now){

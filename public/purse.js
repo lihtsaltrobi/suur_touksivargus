@@ -7,6 +7,7 @@
 // tab spent the money first) or an earning over its caps is dropped from the view. Bank moves are
 // server operations (bank()). Without a server (offline) the purse works locally from the start sum.
 import {fresh,revive} from './bank-rules.js'
+import {bindEarn} from './earn.js'
 
 export const start=250
 const tabId=()=>{
@@ -107,6 +108,7 @@ export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={})
 export const purse=makePurse()
 export function wallet(stats,p=purse){
   Object.defineProperty(stats,'money',{get:()=>p.cash,set:v=>p.set(v),enumerable:true,configurable:true})
+  bindEarn(stats,(n,why)=>p.change(n,why)) // B1624: earn() sends its reason along
   return stats
 }
 

@@ -10,6 +10,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onFrame,onSetup,testApi,p,w,stats,ui,net,outside,floor,phoneApp} from './game.js'
 import {releaseMouse} from './input.js'
+import {earn} from './earn.js'
 
 const queue=[],asked=new Map()
 let man=null,last=''
@@ -46,7 +47,7 @@ function opened(r){
   const g=gifts[r.item],i=queue.findIndex(q=>q.n===r.n)
   if(i>=0)queue.splice(i,1)
   if(!g)return
-  if(g.money&&!r.paid)stats.money+=g.money // B1496: paid means the server put it in the purse
+  if(g.money&&!r.paid)earn(stats,g.money,'gift') // B1496: paid means the server put it in the purse
   if(g.food)give(g.food)
   sound.ping();last=note(r.from,r.item)+' · '+g.line;toast(last);net.update()
   if(man?.gift.n===r.n)leave()

@@ -4,6 +4,7 @@ import {group,cyl,sign} from './art.js'
 import {deed} from './game.js'
 import {courierJob,perkLine} from './work-rules.js'
 import {courierBlocked} from './employ.js'
+import {earn} from './earn.js'
 
 const office={x:6/Math.SQRT2,z:14/Math.SQRT2,label:'Industry62'}
 const [tallinn,tartu]=stops
@@ -41,7 +42,7 @@ export function courier(w){
         return w.toast('Pakk käes · '+job.to.label)
       }
       if(w.now()<=deadline){
-        w.stats.money+=job.pay;deed('job');w.toast('Kohal! +€'+job.pay);n++
+        earn(w.stats,job.pay,'parcel');deed('job');w.toast('Kohal! +€'+job.pay);n++
       }else w.toast('Aeg läbi')
       clear()
     },

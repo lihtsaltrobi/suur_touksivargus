@@ -2,6 +2,7 @@ import {box,cyl,orb,group,sign,figure,batch,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 import {fort,plan,marker,list,where,gateLeft,outcome,waveAt,fresh,restart,hit,words,line} from './rules.js'
+import {earn} from '../../earn.js'
 // B998: Lehola linnus · 1217 (rules.js). Enter at the marker on Lembitu puiestee in Suure-Jaani: a time jump to the
 // field before Lembitu's gate, where three waves of crusaders come out of the woods. Shoot them before they batter
 // the gate down; Lembitu and his men stand by the gate. The jump back brings you to the marker.
@@ -110,7 +111,7 @@ export function tick(){
   if(k&&!said.has(run.n+k)){said.add(run.n+k);w.toast(words[k])}
   if(o!=='on'){
     if(!ended)ended=now
-    if(o==='won'&&paid!==run.n){paid=run.n;w.stats.money+=plan.prize}
+    if(o==='won'&&paid!==run.n){paid=run.n;earn(w.stats,plan.prize,'lembitu')}
     if(now-ended>plan.linger&&!leaving){leaving=true;w.leave?.()}
   }else ended=0
   return line(run,now)

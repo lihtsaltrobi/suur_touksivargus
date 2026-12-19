@@ -3,6 +3,7 @@
 // into a jug in the flat's kitchen, the jug ferments in game time (also offline), the cider
 // is bottled and handed over at the office for money and a toast. Repeatable after a cooldown.
 import {minute} from './garden-rules.js'
+import {earn} from './earn.js'
 
 export const apples=6,pay=45
 export const brew=120 // game minutes in the jug (about 3¾ real minutes)
@@ -61,6 +62,6 @@ export function bottle(s,now){
 export function handOver(s,stats,now){
   if(!s.on||!s.bottle)return 0
   s.on=false;s.bottle=false;s.jug=null;s.next=now+rest*minute;s.done++
-  stats.money+=pay;return pay
+  earn(stats,pay,'cider');return pay
 }
 export function quit(s){s.on=false;s.jug=null;s.bottle=false}

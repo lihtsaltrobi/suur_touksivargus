@@ -1,5 +1,6 @@
 // B861: an everyday errand for the Industry62 office: take the list from the fridge,
 // buy what is on it and bring it back. Pure rules; prices in euros, distances in metres.
+import {earn} from './earn.js'
 
 export const goods={
   milk:{name:'piim',price:2},bread:{name:'leib',price:2},coffee:{name:'kohv',price:6},cheese:{name:'juust',price:4},
@@ -43,7 +44,7 @@ export function pay(e,stats){
 export function deliver(e,stats){
   if(total(missing(e.errand.list,e.bag)))return 0
   const sum=cost(e.errand.list)+e.errand.pay
-  stats.money+=sum;return sum
+  earn(stats,sum,'errand');return sum
 }
 
 // The shop by Kupee street: a is its rotation, and its open front faces -z in its own frame.

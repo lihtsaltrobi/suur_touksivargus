@@ -3,6 +3,7 @@ import {solid,inside,aside} from '../../city.js'
 import {GOAL,side,stand,assign,flag,touch,drop,news} from './rules.js'
 import {along,spot} from '../../venues.js'
 import {shotLine} from '../../shot-line.js'
+import {earn} from '../../earn.js'
 // Lennusadam, outside the big seaplane hangar on Vesilennuki tänav.
 export const manifest={name:'Lipuvargus',at:along(186,-1476),icon:'⚑',color:0x5a6dff,firstPerson:true}
 const COLORS=[0x3f8cff,0xff4f4f],NAMES=['Blue','Red'],WAIT=3000
@@ -150,13 +151,13 @@ export function tick(){
     seenCapture=s.last?.t
     if(s.last){
       const ours=s.last.team===team
-      if(ours)w.stats.money+=10
+      if(ours)earn(w.stats,10,'ctf')
       w.toast(w.name(s.last.by)+' captured the '+NAMES[1-s.last.team]+' flag'+(ours?' · +€10':''))
     }
   }
   if(s.won&&s.won.t!==seenWin){
     seenWin=s.won.t
-    if(s.won.team===team)w.stats.money+=40
+    if(s.won.team===team)earn(w.stats,40,'ctf')
     w.toast(NAMES[s.won.team]+' wins the round'+(s.won.team===team?' · +€40':''))
   }
   // A claim left over from an earlier visit is handed back instead of teleporting the flag.

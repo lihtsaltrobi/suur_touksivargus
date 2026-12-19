@@ -6,6 +6,7 @@ import * as sound from '../../sound.js'
 import {accordionist,hat,squeeze} from '../../accordion.js'
 import {musicVolume} from '../../music.js'
 import {arms,nunne,park,jaam,half,height,along,heading,outside,nearestArm,leaving,stairs,stepHeight,walls,players,onStage,loudness,gift,collected,run,course,onCourse,progress,crowd,judge,prize} from './rules.js'
+import {earn} from '../../earn.js'
 // B885: Balti jaama tunnel. People walk through it from any end to any other, street musicians
 // take turns in it and a dodging run goes against the crowd. The entrances are in tunnel.js.
 const at=outside(jaam)
@@ -188,7 +189,7 @@ export function tick(){
       const r=judge(mine,p,t)
       if(r==='hit'){const q=onCourse(Math.max(0,progress(p)-1.8));p.x=q.x;p.z=q.z;sound.thud(7);w.toast('Müks! '+mine.hits.size+' / '+run.lives)}
       if(r==='lost'){sound.thud(9);end('Rahvas viis su kaasa · proovi uuesti')}
-      if(r==='done'){const pay=prize(mine),time=+(t-mine.start).toFixed(1),clean=!mine.hits.size;best(time);w.score?.('tunnel',time);w.stats.money+=pay;sound.ping();end((clean?'Puhas läbimine':'Läbi')+' · '+String(time).replace('.',',')+' s · +€'+pay)}
+      if(r==='done'){const pay=prize(mine),time=+(t-mine.start).toFixed(1),clean=!mine.hits.size;best(time);w.score?.('tunnel',time);earn(w.stats,pay,'tunnel');sound.ping();end((clean?'Puhas läbimine':'Läbi')+' · '+String(time).replace('.',',')+' s · +€'+pay)}
     }
   }
   people(t)

@@ -7,6 +7,7 @@ import {reach as ballReach,power,toHoop,offSpot,arc,flightMs,prize,outAt} from '
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,onKey,onSetup,onFrame,ask,p,w,ui,stats,outside,distance,floor,down} from './game.js'
+import {earn} from './earn.js'
 
 const courts=[]
 function ballModel(){
@@ -48,7 +49,7 @@ export function horseCourt({rules,name,bot,wait,end,home=q=>{q.mode='';q.to=null
     if(s===game.s)return
     game.s=s;game.shot={...s.attempt,t:performance.now()};game.t=0
     sound.blip()
-    if(who==='player'&&s.attempt.hit)stats.money+=prize
+    if(who==='player'&&s.attempt.hit)earn(stats,prize,'horse')
     toast((who==='player'?'Sina':name)+(s.attempt.out?' · viis miinust!':s.attempt.hit?' · korv!':' · mööda')+' · '+minus(s))
   }
   const holding=()=>!!game&&game.s.turn==='player'&&game.s.owner==='player'&&!flying()&&!p.ride&&!ui.modal

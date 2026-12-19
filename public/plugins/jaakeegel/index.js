@@ -4,6 +4,7 @@ import {along} from '../../venues.js'
 import {now as today} from '../../season.js'
 import * as sound from '../../sound.js'
 import {tee,hack,hog,back,side,house,radius,teamNames,teePower,launch,swing,slide,frameTime,start,teamOf,teamToThrow,thrower,admit,thrown,settle,computer,count,pay,ends,perTeam,turnTime} from './rules.js'
+import {earn} from '../../earn.js'
 // B892: curling on the ice of Šnelli tiik in winter. Two teams throw in turn; alone you play the computer.
 const here={x:158.5,z:65}
 export const manifest={name:'Jääkeegel',at:along(here.x,here.z),icon:'◎',color:0x7fd3f2,peaceful:true}
@@ -136,7 +137,7 @@ export function tick(dt){
   aimLine(mineNow)
   if(g.over){
     const won=g.score[0]===g.score[1]?-1:+(g.score[1]>g.score[0])
-    if(paid!==g.over){paid=g.over;const sum=t-g.over<20?pay(g,me):0;if(sum){w.stats.money+=sum;sound.ping()}w.toast(won<0?'Viik '+row:teamNames[won]+' võitis '+row+(sum?' · +€'+sum:''))}
+    if(paid!==g.over){paid=g.over;const sum=t-g.over<20?pay(g,me):0;if(sum){earn(w.stats,sum,'jaakeegel');sound.ping()}w.toast(won<0?'Viik '+row:teamNames[won]+' võitis '+row+(sum?' · +€'+sum:''))}
     w.prompt('E','Uus mäng',()=>commit(start(w.members,now())))
     return (won<0?'Viik':teamNames[won]+' võitis')+' · '+row+' · X tagasi'
   }

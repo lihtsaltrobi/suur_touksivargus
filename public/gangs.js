@@ -11,6 +11,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down} from './game.js'
 import {releaseMouse} from './input.js'
+import {earn} from './earn.js'
 
 let clash=null,nextAt=0,line=''
 const calm=()=>p.room==='city'&&!w.game&&!p.chill&&!(p.dead>0)
@@ -58,7 +59,7 @@ function settle(id){
   if(!clash)return
   const r=outcome(id,Math.random())
   line=r.text
-  if(r.money){stats.money+=r.money;sound.ping()}
+  if(r.money){earn(stats,r.money,'gang');sound.ping()}
   if(r.health)damage(r.health,null,'Fists')
   toast(r.text);net.update()
   clash.winner=r.winner||(id==='walk'?'':'brawl')

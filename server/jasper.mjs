@@ -21,7 +21,7 @@ export function jasperStore(path=':memory:',money){
   // The bonus, once the list is done and it is not paid yet. Returns the purse state when paid.
   function settle(who,s,now){
     if(!complete(s.done)||s.bonus)return null
-    const st=money.earn(who,bonus,now)
+    const st=money.earn(who,bonus,now,'jasper')
     if(!st)return null
     s.bonus=true;save(who,s,now)
     return st
@@ -42,7 +42,7 @@ export function jasperStore(path=':memory:',money){
       if(driven)return {error:lines.out}
       const s=load(p.uid),q=match(v,s.done)
       if(!q)return {error:refuse(v,s.done)}
-      const st=money.earn(p.uid,q.pay,now)
+      const st=money.earn(p.uid,q.pay,now,'jasper')
       if(!st)return {error:lines.broke}
       s.done=tidy([...s.done,q.id]);save(p.uid,s,now)
       const b=settle(p.uid,s,now)

@@ -15,7 +15,7 @@ export const daam={
     // B1585: a catch is the story's third chapter, also one with no pay because today's €50 is already had.
     if(r==='already'||typeof r!=='string')storyDid(w,s,p,'daam',now)
     if(typeof r==='string')return w.send(s,{daam:{...ladies.view(now),error:r}})
-    const state=w.money.earn(p.uid,r.pay,now)
+    const state=w.money.earn(p.uid,r.pay,now,'daam')
     if(state)tell(w,p.uid,state)
     for(const [t] of w.peers)if(t!==s)w.send(t,{daam:ladies.view(now)})
     w.send(s,{daam:{...ladies.view(now),paid:state?r.pay:0,mine:true}})

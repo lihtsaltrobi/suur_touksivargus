@@ -13,6 +13,7 @@ import {releaseMouse} from './input.js'
 import {policy} from './policy.js'
 import {platforms,partyOf} from './election-rules.js'
 import * as named from './name-store.js'
+import {earn} from './earn.js'
 
 const store='libe-angerjas',near=400
 const names={party:['Mati','Kärt','Ülle','Sander','Piret','Rasmus'],pension:['Konsultant Kaido','Nõustaja Merle','Konsultant Tõnis','Nõustaja Ene']}
@@ -102,7 +103,7 @@ const clear=()=>{for(const c of crew)dispose(c.g);crew=[];crewN=-1;built.clear()
 function handle(ev,c){
   load()
   const was=state.paid,pay=tally(state,ev,day());save()
-  if(pay){stats.money+=pay;sound.ping();return toast('Libe nagu angerjas! Möödusid '+goal+' agitaatorist · +€'+pay)}
+  if(pay){earn(stats,pay,'canvass');sound.ping();return toast('Libe nagu angerjas! Möödusid '+goal+' agitaatorist · +€'+pay)}
   if(was)return
   if(ev==='dodged')toast('Libe nagu angerjas · '+state.n+'/'+goal)
   if(ev==='caught'){sound.blip();toast((c?c.name+' sai su kätte: ':'')+'"Ainult üks minut!" · angerjas algab otsast')}

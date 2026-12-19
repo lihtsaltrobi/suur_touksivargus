@@ -8,6 +8,7 @@
 import {project} from './projection.js'
 import {court} from './plugins/horse/rules.js'
 import {dayOf} from './varbola-court-rules.js'
+import {earn} from './earn.js'
 
 // The plot: the grass between Ranna tänav and the houses to its east, just south of the beach promenade (OSM footway,
 // paving stones, in server/rural.bin tile 230,-56; © OpenStreetMap contributors, ODbL 1.0), about 59.5780 N 25.9599 E.
@@ -156,6 +157,6 @@ export const paid=(s,day)=>s.won===day
 export function won(s,stats,day,name){
   s.song=String(name||'sõber').slice(0,24)
   if(paid(s,day))return 0
-  s.won=day;stats.money+=pay
+  s.won=day;earn(stats,pay,'vosu')
   return pay
 }
