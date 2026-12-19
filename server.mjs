@@ -67,6 +67,8 @@ import {paceBook} from './server/pace.mjs'
 import {bug} from './server/msg/bug.mjs'
 import {purse,dunRound} from './server/msg/money.mjs'
 import {thief} from './server/msg/thief.mjs'
+import {mobField} from './server/msg/mob.mjs'
+import {tell as tellPurse} from './server/msg/money.mjs'
 import {daam} from './server/msg/daam.mjs'
 import {invest} from './server/msg/invest.mjs'
 import {investStore} from './server/invest.mjs'
@@ -83,6 +85,7 @@ import {friends as friendsField} from './server/msg/friends.mjs' // B1503
 import {farmStore} from './server/farm.mjs'
 import {tradeStore} from './server/farm-trade.mjs' // B1564
 import {thiefRun} from './server/thief.mjs'
+import {mobRun} from './server/mob.mjs'
 import {daamRun} from './server/daam.mjs'
 import {tv} from './server/msg/tv.mjs'
 import {taara} from './server/msg/enn.mjs'
@@ -246,6 +249,18 @@ setInterval(()=>{const now=Date.now();if(board.prune(now))all({events:board.view
 const builds=buildBoard(process.env.GRAFFITI_DB)
 // B890: the sea boss runs on the server clock; everyone gets the same start, HP, shots and ending.
 const sea=seaBoss()
+// B880: the masked gang runs on the server clock too; when Don Kilu is down the server pays each fighter's share
+// into the purse of the identity that hit (money.earn, with its caps) and tells that player's tabs.
+const gang=mobRun()
+setInterval(()=>{const now=Date.now();for(const o of gang.tick(now,[...peers.values()])){all({mob:o});if(o.ended&&o.view?.result==='won')payGang(now)}},500).unref()
+function payGang(now){
+  for(const [uid,n] of Object.entries(gang.payouts())){
+    const state=money.earn(uid,n,now)
+    if(!state)continue
+    tellPurse(w,uid,state)
+    for(const [t,q] of peers)if(q.uid===uid)send(t,{mob:{paid:n}})
+  }
+}
 setInterval(()=>{const now=Date.now();for(const o of sea.tick(now,[...peers.values()])){all({seaboss:o});if(o.view?.result)seaNews(o.view)}},250).unref()
 // B1520: the end of a sea-boss run is news once; the top gunner by the name the server counted his hits under.
 function seaNews(v){
@@ -352,10 +367,10 @@ function room(key){
 }
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
-const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,elect,electNow,
+const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,elect,electNow,
   setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','bug','|',
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -377,6 +392,7 @@ sockets.on('connection',(s,req)=>{
   send(s,{events:board.view(Date.now())})
   send(s,{builds:builds.view()})
   send(s,{seaboss:{view:sea.view(),next:sea.next()}})
+  send(s,{mob:{view:gang.view(),next:gang.next()}}) // B880
   send(s,{thief:thieves.view()})
   send(s,{daam:ladies.view(Date.now())})
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.

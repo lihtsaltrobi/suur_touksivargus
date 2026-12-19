@@ -92,6 +92,7 @@ export function connect(player,event,onContact,notice){
     if(m.math){net.math=m.math;net.onMath?.(m.math)} // B924
     if(m.events){net.events=m.events;net.onEvents?.(m.events)} // B897
     if(m.seaboss)net.onSeaboss?net.onSeaboss(m.seaboss):(net.seaEarly??=[]).push(m.seaboss) // B890
+    if(m.mob)net.onMob?net.onMob(m.mob):(net.mobEarly??=[]).push(m.mob) // B880: the masked gang
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales
