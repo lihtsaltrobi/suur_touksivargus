@@ -184,6 +184,7 @@ import './body-lean.js' // B1095
 import './footing.js' // B1112
 import './sit-ease.js' // B1162
 import './foot-plant.js' // B1098
+import './hand-place.js' // B1158
 import './stroll.js' // B1093
 import './camera-blend.js' // B1125
 import './finns.js' // B1513
