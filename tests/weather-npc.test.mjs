@@ -160,7 +160,7 @@ test('poses: umbrella arm up, hands in pockets, lean into the wind',()=>{
 
 test('wired: road-art.js shifts the walkers\' clock, chats.js lets the rain end talks, features load it',()=>{
   const road=readFileSync(new URL('../public/road-art.js',import.meta.url),'utf8')
-  assert.match(road,/time-held\+hurry\*outside\.shift/)
+  assert.match(road,/time-held(-restedFor\(time,habit\))?\+hurry\*outside\.shift/) // B1176: a habit's stops in the clock too
   assert.match(readFileSync(new URL('../public/chats.js',import.meta.url),'utf8'),/chatStays\(/)
   assert.match(readFileSync(new URL('../public/features.js',import.meta.url),'utf8'),/import '\.\/weather-npc\.js'/)
 })

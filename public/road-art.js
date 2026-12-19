@@ -5,6 +5,7 @@ import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
 import {swerve,ease as giveEase,every as giveEvery,inWay} from './give-way-rules.js'
+import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restInto,turn as habitTurn} from './walker-habits-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges,fills,onIsland,inMedian} from './road-joins.js'
@@ -219,8 +220,11 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // B1198: the walkers' clock runs faster in rain and slower on winter pavements (weather-npc-rules.js shift),
           // each by its own share, the same for every player.
           const hurry=walk?keen(id):0
+          // B1176: its habit of stopping now and then (walker-habits-rules.js), by the shared clock; the window it turns to.
+          const habit=walk?walkerHabit(id):null
+          let restSide=0,restSlot=-1
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
-          if(walk)Object.assign(rec,{route:time=>path?path.at(time-held+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
+          if(walk)Object.assign(rec,{route:time=>path?path.at(time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed})
           // B1010: the way round the houses, planned again when the houses around have changed.
           const plan=()=>{planned=walls.version;const wall=walls.along(legs);blockedAt=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z);const way=walkerPath(legs,0,blockedAt);path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
@@ -246,13 +250,15 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               else if(walls.turn()){plan();actor.visible=!!path}
             }
             if(!path){actor.position.set(5e5,-60,0);return} // no room to walk here
+            // B1176: a stop of its habit in this frame's time; whatever else holds it still uses it up first.
+            let restLeft=habit&&last!==null?restedFor(time,habit)-restedFor(last,habit):0
             // A walker waits while a player stands in its way, then carries on.
             // Not while a conversation holds it: talk.js places it then.
             if(walk&&!rec.talking&&last!==null&&px!==undefined){
               const {x:ax,z:az}=actor.position,r=actor.rotation.y
-              if(inWay(ax,az,-Math.sin(r),-Math.cos(r),px,pz))held+=time-last // B1184: not for one it passes beside
+              if(inWay(ax,az,-Math.sin(r),-Math.cos(r),px,pz)){held+=time-last-restLeft;restLeft=0} // B1184: not for one it passes beside
             }
-            if(walk&&rec.kerb&&!rec.talking&&last!==null)held+=time-last // B1190: at the kerb for the green walker (signals.js)
+            if(walk&&rec.kerb&&!rec.talking&&last!==null){held+=time-last-restLeft;restLeft=0} // B1190: at the kerb for the green walker (signals.js)
             if(!walk&&last!==null){
               dt=Math.max(0,time-last)
               const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
@@ -307,16 +313,16 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(fright&&last!==null){
               const s=time-(fright.at??=time),gap=Math.max(0,time-last)
               if(calmed(fright,s))rec.fright=null
-              else if(fright.look)held+=gap
+              else if(fright.look){held+=gap-restLeft;restLeft=0}
               else{
-                if(fright.back==null){const c=time-held+hurry*outside.shift+offset/speed,a=path.at(c),b=path.at(c+.5);fright.back=!onward(a.x,a.z,b.x-a.x,b.z-a.z,fright.x,fright.z)}
+                if(fright.back==null){const c=time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed,a=path.at(c),b=path.at(c+.5);fright.back=!onward(a.x,a.z,b.x-a.x,b.z-a.z,fright.x,fright.z)}
                 const r=fleeRate(s,speed)
-                held+=fright.back?(1+r)*gap:(1-r)*gap
+                held+=(fright.back?(1+r)*gap:(1-r)*gap)-restLeft;restLeft=0
               }
             }
             const prev=last
             last=time
-            const clock=time-held+hurry*outside.shift
+            const clock=time-held-restedFor(time,habit)+hurry*outside.shift
             let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering?undefined:watched)
             // B1184: round one standing or coming in its way, where there is room (give-way-rules.js).
             if(walk&&!gone&&!rec.talking){
@@ -352,10 +358,17 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below.
             up=heightAt(X,Z,up);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn+car.mv.yaw)
             if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:actor.rotation.y // B1180
+            // B1176: stopped by its habit, as its role lets it (B1197 rec.role): a window on the houses' side, found once a stop.
+            const pausing=walk&&!fright&&!rec.talking&&!rec.kerb?restInto(time,habit):-1,doing=pausing>=0?habitShown(habit.kind,rec.role):null
+            if(doing==='window'){
+              const slot=Math.floor(time/habit.every)
+              if(slot!==restSlot){restSlot=slot;const rx=-Math.cos(heading)*2.5,rz=Math.sin(heading)*2.5;restSide=blockedAt?.(X+rx,Z+rz)?1:blockedAt?.(X-rx,Z-rz)?-1:1}
+              actor.rotation.y+=habitTurn(doing,restSide,pausing,habit)
+            }
             if(walk&&!rec.talking){
               // B1475: counted, posed limbs against moves only (paced, unseen or drawn far off).
               if(!poseDue(time,prev,seed,X,Z,px,pz,players))crowd.frame.simple++
-              else if(!wheels)crowd.frame[stepNpc(actor,time,offset)?'posed':'simple']++
+              else if(!wheels){const posed=stepNpc(actor,time,offset);crowd.frame[posed?'posed':'simple']++;if(posed&&doing)habitPose(doing,actor.userData.joints,time)}
               else if(!actor.userData.unseen){roll(actor,actor,wheels.type,speed,time);crowd.frame.posed++}
               else crowd.frame.simple++
             }

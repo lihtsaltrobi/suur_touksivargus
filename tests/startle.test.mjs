@@ -28,7 +28,7 @@ test('B1180 one runs on along its way when that leads away, else turns back on i
 
 test('B1180 every shot, blast and blow frightens the walkers; road-art.js moves them on their own clock', () => {
   const r=read('road-art.js'),wp=read('weapons-play.js')
-  assert.ok(r.includes('held+=fright.back?(1+r)*gap:(1-r)*gap')&&r.includes('else if(fright.look)held+=gap'))
+  assert.ok(r.includes('held+=(fright.back?(1+r)*gap:(1-r)*gap)-restLeft;restLeft=0')&&r.includes('else if(fright.look){held+=gap-restLeft;restLeft=0}'),'B1176: a habit\'s stop is used up first')
   assert.ok(r.includes('actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:actor.rotation.y'))
   assert.ok(wp.includes("startle(rays[0][0],rays[0][2],'shot',mine)")&&wp.includes("startle(x,z,'blast',by===net.id)"),'B1181 tells whose shot it was')
   assert.ok(read('melee.js').includes("startle(s.x,s.z,'fight')"))

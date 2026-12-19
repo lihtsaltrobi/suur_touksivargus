@@ -44,5 +44,5 @@ test('B1184 road-art.js steps walkers aside where walls leave room, set up befor
   assert.ok(!/(const|let|function)\s+(swerve|giveEase|giveEvery|inWay)\b|[,{]\s*(swerve|giveEase|giveEvery|inWay)\s*=/.test(r),'not shadowed')
   const declared=r.indexOf('let stepOff=0,stepTo=0,stepAt=0,blockedAt=null'),plan=r.indexOf('const plan=()=>{planned=walls.version')
   assert.ok(declared>0&&declared<plan,'declared before plan() can set blockedAt')
-  assert.ok(r.includes('stepTo=!pass?0:fits(pass[0])?pass[0]:fits(pass[1])?pass[1]:0')&&r.includes('if(inWay(ax,az,-Math.sin(r),-Math.cos(r),px,pz))held+=time-last'))
+  assert.ok(r.includes('stepTo=!pass?0:fits(pass[0])?pass[0]:fits(pass[1])?pass[1]:0')&&r.includes('if(inWay(ax,az,-Math.sin(r),-Math.cos(r),px,pz)){held+=time-last-restLeft;restLeft=0}'))
 })
