@@ -20,6 +20,14 @@
     {"name":"lasnamae-give-way","town":"Tallinn","look":[2845,938,45,180,25],"ground":18.78,"shows":"give-way sign at a Lasnamäe side road"},
     {"name":"farm","town":"Kiili","look":[6650,13990,80,0,30],"ground":35.75,"shows":"Lapitalu farm and fields"},
     {"name":"parnu-town","town":"Pärnu","look":[-12610,117480,60,0,25],"ground":-10,"shows":"Pärnu centre by Rüütli street: church, car park, zebras"},
-    {"name":"tartu-town","town":"Tartu","look":[117570,114874,110,270,25],"ground":22.99,"shows":"Tartu town hall square"}
+    {"name":"tartu-town","town":"Tartu","look":[117570,114874,110,270,25],"ground":22.99,"shows":"Tartu town hall square"},
+    {"name":"laagna-fork-top","look":[2975,650,45,0,75],"shows":"Laagna tee slip road leaving the main carriageway at a sharp angle (B981), from above"},
+    {"name":"laagna-fork-drive","look":[2975,650,25,61,10],"shows":"Laagna tee slip road fork (B981), a driver's view"},
+    {"name":"haabersti-fork-top","look":[-5035,1832,45,0,75],"shows":"Paldiski mnt and its slip road by Haabersti overlapping for 50 m (B981), from above"},
+    {"name":"haabersti-fork-drive","look":[-5035,1832,25,60,10],"shows":"Paldiski mnt slip road fork by Haabersti (B981), a driver's view"},
+    {"name":"parnu-fork-top","look":[-469,4940,45,0,75],"shows":"Pärnu mnt parting from its slip road (B981), from above"},
+    {"name":"parnu-fork-drive","look":[-469,4940,25,180,10],"shows":"Pärnu mnt slip road fork (B981), a driver's view"},
+    {"name":"vao-exit-top","look":[10086,-712,45,0,75],"shows":"Peterburi tee motorway exit by Väo (B981), from above"},
+    {"name":"vao-exit-drive","look":[10086,-712,25,70,10],"shows":"Peterburi tee exit by Väo (B981), a driver's view"}
   ]
 }
