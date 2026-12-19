@@ -9,7 +9,8 @@ import {T,figure,sign,dispose,orb,box,hinge} from './art.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import {hulls} from './thing-rules.js'
-import {lastHit} from './physics.js'
+import {lastHit,slide,sliding} from './physics.js'
+import {rest} from './collide-rules.js'
 import {crimes} from './chase.js'
 import {stand} from './bystanders.js'
 import {toast} from './hud.js'
@@ -80,14 +81,35 @@ function finish(rec){
 }
 
 // B1193: a hit on a car of the traffic, by the player's vehicle.
-export function crash(car,hard,by=net.id){
+// B1147: move, when the hit shoved it (shove below): where it slid from, and in how many seconds, to x, z, a.
+export function crash(car,hard,by=net.id,move=null){
   if(!car||car.crash||car.stolen||car.pursuit||car.police||car.mupo||wrecks.size>=MOST)return null
   const {x,z}=car.actor.position,start=now()
-  const o={id:car.id,type:car.type,x,z,a:car.actor.rotation.y,at:start,until:start+clearTime(car.id)*1000,hard:!!hard,by,...Number.isInteger(car.color)&&{color:car.color}}
+  const o={id:car.id,type:car.type,x,z,a:car.actor.rotation.y,at:start,until:start+clearTime(car.id)*1000,hard:!!hard,by,...Number.isInteger(car.color)&&{color:car.color},...move}
   const rec=add(o,true)
+  rec.o=o
   bind(rec)
   share(rec,o,3)
   return rec
+}
+// B1147: the player's vehicle meets a car of the traffic (physics.js drive(), collide-rules.js): hard enough by the
+// car's own share of the blow, it is an accident, and the car slides from where it was hit to where it stops and
+// stands. That is in the accident's record (from, slide, shoved: when), so every client slides it the same way and
+// nothing more is sent while it slides. Hit again while it stands there, by the one who hit it, it is shoved on.
+// Answers whether it was shoved; when not, the player's vehicle meets it like a wall, as before.
+export function shove(car,hit,B){
+  if(!city()||!car?.actor||car.stolen)return false
+  const h=accident(hit.b.blow)
+  let rec=car.crash
+  if(rec?(!rec.mine||rec.phase!=='stand'||!rec.o):!h)return false
+  const q=car.actor.position,a=car.actor.rotation.y,r=rest(hit.b,B.size),end=slide({x:q.x,y:q.y,z:q.z},r.angle,r.far,G.walls)
+  const got=r.far?Math.hypot(end.x-q.x,end.z-q.z)/r.far:1
+  const move={from:[+q.x.toFixed(2),+q.z.toFixed(2),+a.toFixed(3)],x:end.x,z:end.z,a:a+r.turn*got,slide:+Math.max(.15,r.time*Math.sqrt(got)).toFixed(2),shoved:now()}
+  if(!rec)return !!crash(car,h.hard,net.id,move)
+  const o={...rec.o,...move,hard:rec.o.hard||!!h?.hard}
+  Object.assign(rec,move,{hard:o.hard});rec.o=o
+  share(rec,o,3)
+  return true
 }
 // Into the room state; a change that lost a race with another one is sent again.
 function share(rec,o,tries){
@@ -102,6 +124,7 @@ function clear(rec){
 onFrame(104,()=>{
   if(lastHit.n===seen)return
   seen=lastHit.n
+  if(lastHit.other)return // B1147: shoved, it is one already (shove)
   if(!city()||!p.ride||!hulls[p.ride])return
   const hit=accident(lastHit.normal)
   if(!hit)return
@@ -126,6 +149,7 @@ onUi(140,()=>{
     if(!rec)continue
     rec.shared=true
     if(Number.isFinite(o.called))rec.called=o.called
+    if(o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,shoved:o.shoved}) // B1147: shoved on
   }
   for(const rec of wrecks.values()){
     if(rec.shared&&!state['crash:'+rec.id])rec.phase==='stand'&&(rec.phase='leave')
@@ -209,6 +233,14 @@ function drive(rec,dt){
   if(!town.seen(q))finish(rec)
 }
 
+function slid(rec,car){
+  const T=Math.max(.05,rec.slide||0),f=Math.min(1,Math.max(0,(now()-(rec.shoved||rec.at))/1000/T)),e=1-(1-f)**2
+  const [X,Z,A]=rec.from,q=car.actor.position
+  q.x=X+(rec.x-X)*e;q.z=Z+(rec.z-Z)*e;q.y=town.height(q.x,q.z,q.y)+.08;car.actor.rotation.y=A+(rec.a-A)*e
+  // How fast it still goes, for a second hit (physics.js drive()).
+  if(f<1)sliding.set(car,{vx:(rec.x-X)*2*(1-f)/T,vz:(rec.z-Z)*2*(1-f)/T,w:(rec.a-A)*2*(1-f)/T})
+  else sliding.delete(car)
+}
 let last=0
 onFrame(105,()=>{
   // The step by the shared clock, as the traffic moves, not by the frame's (capped) step.
@@ -221,6 +253,8 @@ onFrame(105,()=>{
     if(s>(rec.until-rec.at)/1000+90&&rec.phase!=='drive'||s<-5){finish(rec);continue}
     const car=bind(rec)
     if(!car){if(rec.phase!=='stand'){unbind(rec);wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at)}continue}
+    // B1147: shoved, it slides from where it was hit to where it stands, slowing evenly, on every client alike.
+    if(rec.from&&rec.phase==='stand')slid(rec,car)
     const {lamps,smoke}=car.actor.userData
     if(lamps)lamps.visible=blink(s)
     if(smoke){

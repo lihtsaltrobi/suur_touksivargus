@@ -5,6 +5,7 @@ import {collide,body,own,rest,meet,bounce,farthest,spinCap} from '../public/coll
 import {crashWear} from '../public/crash.js'
 import {firm} from '../public/thing-rules.js'
 import {drive} from '../public/physics.js'
+import {validCrash} from '../public/accident-rules.js'
 
 const kmh=50,v=kmh/3.6
 const momentum=(r)=>[r.A.kg*r.hit.a.vx+r.B.kg*r.hit.b.vx,r.A.kg*r.hit.a.vz+r.B.kg*r.hit.b.vz]
@@ -95,4 +96,19 @@ test('drive(): a car shoves a parked one when the game lets it (shove), and stop
   const r={ride:'Car',x:0,y:0,z:0,a:0,speed:v}
   for(let i=0;i<30&&r.speed;i++)drive(r,0,1/60,[],[{type:'Car',x:0,z:-6,a:0}])
   assert.equal(r.speed,0)
+})
+
+test('drive(): a lorry shoves a parked car too, it does not knock it away like a scooter',()=>{
+  const q={ride:'Truck',x:0,y:0,z:0,a:0,speed:v},seen=[]
+  for(let i=0;i<30&&!seen.length;i++)drive(q,0,1/60,[],[{type:'Car',x:0,z:-8,a:0}],{shove:(ride,hit)=>{seen.push(hit);return true},bump:()=>{seen.push('bump');return true}})
+  assert.equal(seen.length,1);assert.notEqual(seen[0],'bump')
+})
+
+test('the room state keeps where a shoved car of the traffic slid from, and no farther than a slide goes',()=>{
+  const o={id:'1,2,3',type:'Car',x:10,z:5,a:1,at:1000,until:61000,hard:false,by:1}
+  assert.ok(validCrash('crash:1,2,3',o))
+  assert.ok(validCrash('crash:1,2,3',{...o,from:[6,5,.5],slide:1.2,shoved:1000}))
+  assert.ok(!validCrash('crash:1,2,3',{...o,from:[60,5,.5],slide:1.2,shoved:1000}))
+  assert.ok(!validCrash('crash:1,2,3',{...o,from:[6,5],slide:1.2,shoved:1000}))
+  assert.ok(!validCrash('crash:1,2,3',{...o,from:[6,5,0],slide:9,shoved:1000}))
 })

@@ -123,7 +123,10 @@ export function validCrash(key,o){
   return !!o&&typeof o==='object'&&typeof o.id==='string'&&o.id.length<=64&&key==='crash:'+o.id&&typeof o.type==='string'&&o.type.length<=24&&
     finite(o.x,o.z,o.a,o.at,o.until)&&o.until>o.at&&o.until-o.at<=120000&&typeof o.hard==='boolean'&&
     (o.by===undefined||Number.isSafeInteger(o.by))&&(o.color===undefined||Number.isInteger(o.color)&&o.color>=0&&o.color<=0xffffff)&&
-    (o.called===undefined||Number.isFinite(o.called))
+    (o.called===undefined||Number.isFinite(o.called))&&
+    // B1147: shoved, it slid from where it was hit (from: x, z, a; not far) in slide seconds since shoved.
+    (o.from===undefined||Array.isArray(o.from)&&o.from.length===3&&finite(...o.from)&&Math.hypot(o.from[0]-o.x,o.from[1]-o.z)<=20)&&
+    (o.slide===undefined||Number.isFinite(o.slide)&&o.slide>=0&&o.slide<=3)&&(o.shoved===undefined||Number.isFinite(o.shoved))
 }
 // At most this many accidents stand in the city at once.
 export const MOST=12

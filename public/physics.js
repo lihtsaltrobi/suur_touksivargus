@@ -71,7 +71,10 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
         const speed=Math.hypot(p.speed,p.side||0),go=Math.hypot(stepX,stepZ),back=p.speed<0?-1:1,angle=go?Math.atan2(-stepX,-stepZ):p.a
         // B1384, B1546: what a lamp post, a bench or a parked scooter does is the one crash rule of mass-rules.js.
         // knock() breaks the thing, bump() sends the light vehicle flying; one that stands stops the car like a wall.
-        const o=b.thing?options.knock?.(b.thing,speed,angle):b.ride&&speed?crashRule(weight(p.ride),speed,b.ride.type,weight(b.ride.type,!!b.ride.ride)):null
+        // B1147: one vehicle on another is the shove below, even a lorry on a car, not a light thing knocked away
+        // (another player's car still gets bump(), which tells them).
+        const meets=b.ride&&options.shove&&!twoWheels(p.ride)&&enclosed(b.ride.type)&&typeof b.ride.ride!=='string'
+        const o=b.thing?options.knock?.(b.thing,speed,angle):b.ride&&speed&&!meets?crashRule(weight(p.ride),speed,b.ride.type,weight(b.ride.type,!!b.ride.ride)):null
         if(o&&o.gives!=='stops'&&(b.thing||options.bump?.(b.ride,o,angle))){
           if(b.thing)walls=walls.filter(w=>w.thing!==b.thing)
           else obstacles=obstacles.filter(s=>s!==b)
@@ -91,7 +94,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
         // B1147: a car, van or lorry that meets another vehicle shares the blow by weight (collide-rules.js): both
         // move on, each dented by its own share. shove() moves the other one and says whether it could.
         if(b.ride&&options.shove&&!twoWheels(p.ride)){
-          const moving=sliding.get(b.ride),B=body(b.ride.type,{x:b.ride.x,z:b.ride.z,a:b.ride.a||0,speed:b.ride.speed||0,kg:b.ride.kg,ridden:!!b.ride.ride})
+          const moving=sliding.get(b.ride)||b.ride.car&&sliding.get(b.ride.car),B=body(b.ride.type,{x:b.ride.x,z:b.ride.z,a:b.ride.a||0,speed:b.ride.speed||0,kg:b.ride.kg,ridden:!!b.ride.ride})
           if(moving)Object.assign(B,moving)
           const A=body(p.ride,{x:p.x,z:p.z,a:p.a,speed:p.speed,side:p.side||0,yaw:p.yaw||0})
           const cx=u-n[0]*r,cz=v-n[1]*r,hit=collide(A,B,cx,cz,n[0],n[1])

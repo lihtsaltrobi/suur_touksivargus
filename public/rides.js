@@ -8,7 +8,9 @@ import {arrival,stops as stations} from './rail.js'
 import {fare,between,classes} from './train-fare-rules.js'
 import {offRoad,roadPitch} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
-import {drive,enclosed,vehicles,crashWear,fling,slide,lastHit} from './physics.js'
+import {drive,enclosed,vehicles,crashWear,fling,slide,lastHit,sliding} from './physics.js'
+import {rest} from './collide-rules.js'
+import {shove as shoveTraffic} from './accident.js'
 import {crushSide,crushAdd} from './crush-rules.js'
 import {crashed,gone} from './glass-rules.js'
 import {shards} from './glass-shards.js'
@@ -123,13 +125,38 @@ function bump(v,o,angle){
   sound.thud(Math.min(6,1+o.away*.25))
   return true
 }
+// B1147: a parked car, van or lorry the player's vehicle meets is shoved by the share of the blow its weight gives
+// (collide-rules.js): it slides on its locked tyres and turns, stops at a wall, and then stands there for everybody
+// (one change of the room state when it has stopped), dented, crushed and cracked on the side it was hit by its own
+// blow. It stays in the way while it slides: the car that shoved it can meet it again. A car of the traffic is shoved
+// by accident.js; another player's car stands like a wall as before.
+function shove(v,hit,B,c){
+  if(v.car)return !w.game&&shoveTraffic(v.car,hit,B)
+  if(typeof v.ride==='string'||v.flow||w.game||!G.rides.includes(v)||!hulls[v.type])return false
+  const r=rest(hit.b,B.size),end=slide({x:v.x,y:p.y,z:v.z},r.angle,r.far,G.walls)
+  // Stopped short by a wall: it turns only as far as it got.
+  const got=r.far?Math.hypot(end.x-v.x,end.z-v.z)/r.far:1
+  const was=knocked.get(v.id),wear0=was?.kept?was.wear:v.wear||0,wear=crashWear(wear0,hit.b.blow,firm(v.type))
+  const side=crushSide(-c.nx,-c.nz,v.a||0),marks={crush:crushAdd(was?.marks?.crush??v.crush,wear0,wear-wear0,side)}
+  if(wheelSpots[v.type]){
+    const before={glass:was?.marks?.glass??v.glass??0,lamps:was?.marks?.lamps??v.lamps??0},after=crashed(before,side,wear-wear0)
+    Object.assign(marks,after)
+    for(const i of gone(before.glass,after.glass))shards({type:v.type,x:v.x,y:p.y,z:v.z,a:v.a||0},i)
+  }
+  knocked.set(v.id,{X:v.x,Z:v.z,A:v.a||0,to:end,turn:r.turn*got,t:G.elapsed,lift:0,sent:false,kept:true,
+    vx:hit.b.vx,vz:hit.b.vz,w:hit.b.w,wear,marks,time:Math.max(.15,r.time*Math.sqrt(got))})
+  sound.thud(Math.min(6,1+hit.b.blow*.3))
+  return true
+}
 function flown(v,k){
   if(!k.to)return
   const f=Math.min(1,(G.elapsed-k.t)/k.time),e=1-(1-f)**2
-  v.x=k.X+(k.to.x-k.X)*e;v.z=k.Z+(k.to.z-k.Z)*e;v.a=k.A+k.turn*e;k.lift=Math.sin(f*Math.PI)*Math.min(.8,k.time*.9)
+  v.x=k.X+(k.to.x-k.X)*e;v.z=k.Z+(k.to.z-k.Z)*e;v.a=k.A+k.turn*e;k.lift=k.kept?0:Math.sin(f*Math.PI)*Math.min(.8,k.time*.9)
+  // B1147: how fast it still slides, for a second hit (physics.js drive()).
+  if(k.kept){if(f<1)sliding.set(v,{vx:k.vx*(1-f),vz:k.vz*(1-f),w:k.w*(1-f)});else sliding.delete(v)}
   if(f<1||k.sent)return
   k.sent=true
-  net.change({['ride:'+v.id]:{...v,wear:k.wear}},null,()=>{})
+  net.change({['ride:'+v.id]:{...v,wear:k.wear,...k.marks}},null,()=>{})
 }
 // Riding along in a bus or tram: stand in the middle until the passenger leaves (busride.js), then step out of the doors.
 // B1362: a standing passenger walks in the cabin (buswalk.js) and steps out beside the nearest door.
@@ -267,9 +294,10 @@ export function ride(dt,forward,steer,brake){
   sound.pedal(forward) // B1327: the engine's load
   const traffic=[],walkers=[]
   for(const t of town.tiles.values()){
-    for(const {actor,type,stolen} of t.cars){
+    for(const car of t.cars){
+      const {actor,type,stolen}=car
       if(stolen)continue
-      if(distance(actor.position)<10)traffic.push({type,...actor.position,a:actor.rotation.y})
+      if(distance(actor.position)<10)traffic.push({type,...actor.position,a:actor.rotation.y,speed:car.crash?0:car.speed||0,car}) // B1147: car, to shove it
     }
     for(const {actor,id} of t.walkers){
       if(distance(actor.position)<9&&!reactions.has(id)&&actor.visible)walkers.push({id,...actor.position})
@@ -289,11 +317,12 @@ export function ride(dt,forward,steer,brake){
   const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)
   // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
   const made=road&&!w.game?paving(p.x,p.z):null
-  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!knocked.has(v.id)):G.rides).concat(traffic),{ // B936: props count as walls
+  const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!(knocked.has(v.id)&&!knocked.get(v.id).kept)):G.rides).concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
     steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game||!road?1:wetHold()*grip(made),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     bump, // B1546
+    shove, // B1147
     onContact({id,x,y,z,officer,mirror,local},hit){
       trip?.contact()
       nextReport=G.elapsed+.42
