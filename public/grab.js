@@ -5,15 +5,16 @@
 // A menu drops nothing, and the key or click that closed it does nothing for a moment (door-rules.js calm).
 import {things} from './thing-rules.js'
 import {classOf,free,nearest,throwOf,dropOf,burden,settled} from './grab-rules.js'
-import {lift,hurl,holding} from './things.js'
+import {lift,regrab,lying,hurl,holding} from './things.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,p,w,ui,town,onFrame,onUi,testApi,down} from './game.js'
+import {G,p,w,ui,town,onFrame,onUi,onKey,onSetup,testApi,down} from './game.js'
 
-let calmFrom=-Infinity,near=null,lastX=0,lastZ=0,vx=0,vz=0
+let calmFrom=-Infinity,wasModal=false,near=null,lastX=0,lastZ=0,vx=0,vz=0
 const clock=()=>performance.now()/1000
 const state=()=>({game:!!w.game,room:p.room,ride:p.ride,seat:p.seat,carry:p.carry,swimming:p.swimming,down:down()||!!G.rescue||!!G.boat||!!G.heli||!!G.passenger,modal:!!ui.modal,holding:!!holding()})
-const calm=()=>!ui.modal&&settled(calmFrom,clock())
+// wasModal: no frame has gone by yet since a window closed (the key or click that closed it is still being handled).
+const calm=()=>!ui.modal&&!wasModal&&settled(calmFrom,clock())
 // A crate of rides.js (the big ones by the start) keeps its own F.
 const crateNear=()=>p.carry||[...G.blocks.values()].some(o=>Math.hypot(o.position.x-p.x,o.position.z-p.z)<2.7)
 function candidates(){
@@ -22,11 +23,13 @@ function candidates(){
     if(!t.things||Math.abs(t.x-p.x)>152||Math.abs(t.z-p.z)>152)continue
     for(const q of t.things)if(Math.abs(q.x-p.x)<3&&Math.abs(q.z-p.z)<3)out.push(q)
   }
+  // Again: what lies where it was dropped or thrown.
+  for(const o of lying())if(Math.abs(o.x-p.x)<3&&Math.abs(o.z-p.z)<3)out.push(o)
   return out
 }
 export function grab(q=nearest(candidates(),p)){
   if(!q||!free(state())||!calm())return false
-  if(!lift(q))return false
+  if(!(q.body?regrab(q):lift(q)))return false
   sound.thud(1)
   if(classOf(q.kind)==='drag')toast('Lohistad · '+things[q.kind].name+' · F laseb lahti')
   return true
@@ -56,10 +59,16 @@ export function press(){
   return grab()
 }
 G.grabThrow=toss // input.js trigger(): fire while carrying throws
+// Any key or click while a window is open (the one that closes it too) starts the calm again; so does every frame.
+const mark=()=>{if(ui.modal)calmFrom=clock()}
+onKey(1,e=>{mark()})
+onSetup(()=>{for(const k of ['pointerdown','mousedown','keydown'])addEventListener(k,mark,true)})
 onUi(104,()=>{near=!w.game&&p.room==='city'&&!holding()&&free(state())?nearest(candidates(),p):null;G.grabNear=!!near||!!holding()})
 onFrame(225,dt=>{
   // B1164's pattern: a window coming up marks the time, so its closing key or click does nothing.
-  if(ui.modal)calmFrom=clock()
+  // and the first frame after it closed too, so a slow frame between the closing key and the next one is no gap.
+  if(ui.modal||wasModal)calmFrom=clock()
+  wasModal=!!ui.modal
   if(dt>0){const k=Math.min(1,dt*8);vx+=((p.x-lastX)/dt-vx)*k;vz+=((p.z-lastZ)/dt-vz)*k}
   if(Math.abs(p.x-lastX)>5||Math.abs(p.z-lastZ)>5)vx=vz=0
   lastX=p.x;lastZ=p.z

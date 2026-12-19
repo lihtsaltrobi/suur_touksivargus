@@ -193,6 +193,14 @@ export function lift(q){
   held=body(list,plates,q,p.a,0,0,1);held.held=true;held.mode=mode
   return true
 }
+// B1159: what lies at rest after a throw or a drop can be grabbed again (grab.js): {kind,x,y,z,body}.
+export const lying=()=>bodies.filter(b=>b.rest&&b.arc&&!b.held).map(b=>({kind:b.q.kind,x:b.g.position.x,y:b.g.position.y-b.size.y,z:b.g.position.z,body:b}))
+export function regrab(o){
+  const b=o?.body,mode=b&&classOf(b.q.kind)
+  if(held||!mode||!bodies.includes(b)||!b.rest)return false
+  held=b;b.held=true;b.rest=false;b.mode=mode
+  return true
+}
 export const holding=()=>held&&{kind:held.q.kind,x:held.q.x,z:held.q.z,mode:held.mode}
 // Throws what is in the hands ahead at speed v (u up), for everyone. B1159: from where it is held, so a dragged bin
 // let go (v 0) stays standing where it was.
