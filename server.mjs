@@ -48,7 +48,7 @@ process.on('unhandledRejection',survive('unhandledRejection'))
 const plugins=await pluginIds('public/plugins')
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
-const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml',mp3:'audio/mpeg'}
+const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml',mp3:'audio/mpeg',glb:'model/gltf-binary'}
 import {pickupLedger,wealthBoard,memorialBook} from './server/state.mjs'
 import {messageStore} from './server/messages.mjs'
 import {chatLimiter} from './server/chat.mjs'
@@ -184,7 +184,7 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/here'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(crowds(peers.values())))}
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
-    const versioned=assets&&path.startsWith(assets)&&/\.(js|css|ttf|json)$/.test(path)
+    const versioned=assets&&path.startsWith(assets)&&/\.(js|css|ttf|json|glb)$/.test(path)
     const file=versioned?path.slice(assets.length-1):path==='/'?'/index.html':path
     if(!/^\/[\w./-]{1,200}$/.test(file)||file.includes('..'))throw status(400)
     res.setHeader('Content-Type',mime[file.split('.').pop()]||'text/plain')

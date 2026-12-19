@@ -9,6 +9,7 @@ import {hulls} from './thing-rules.js'
 import {roadPitch} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
 import {lenses,shine} from './car-shine.js'
+import {blender,addParts} from './sport-model.js'
 const glass=0x26384a,red=0xd2262c,tail=0xff2a34,under=0x16171a
 // Stands for the car's own paint; the mesh swaps it for the colour of each car.
 const paint=0x010203,code=new T.Color(paint).toArray()
@@ -54,8 +55,10 @@ function flat(o,color,geo,x,y,z,w,h,ax,ay){
 }
 function shape(type,far){
   const o=group(new T.Group()),[track,front,rear,size]=wheelSpots[type]
+  // B1619: the sports car's plainer Blender bodies (sport-model.js), each with its own lamps.
+  const own=type==='Sport'&&blender.sport
   // B1537: near by the body is round at the corners (prims-art.js form), from afar a box with cut ones will do.
-  bodies[type](o,far?-8:-12)
+  if(own)addParts(o,blender.sport,far?'lod2_':'lod1_',paint,glass);else bodies[type](o,far?-8:-12)
   if(far){
     // From afar one six-sided tyre through each axle with a flat rim on both ends (B1537: no longer a dark box), and
     // the lamps as flat panes, so they light up at night too.
@@ -64,7 +67,7 @@ function shape(type,far){
       form(axle,ink,[[-track-.13,size,size],[track+.13,size,size]],6)
       for(const d of [-1,1])flat(axle,rim,disc,0,d*(track+.135),0,size*.62,size*.62,-d*1.57,0)
     }
-    for(const d of [-1,1]){
+    if(!own)for(const d of [-1,1]){
       const [x,y,z,w,h]=square[type]||(([x,y,z,s])=>[x,y,-z,s*1.1,s*.9])(round[type])
       flat(o,white,sheet,d*x,y,-z-.04,w,h,0,Math.PI)
       if(square[type])flat(o,red,sheet,d*(x+.08),y+.08,z+.06,w*.7,h*1.2,0,0)
@@ -80,6 +83,7 @@ function shape(type,far){
       form(hub,ink,[[-.13,size,size],[.13,size,size]],8);form(hub,rim,[[-.14,size*.6,size*.6],[.14,size*.6,size*.6]],8)
       flat(hub,0x444253,disc,0,-d*.145,0,size*.26,size*.26,d*1.57,0)
     }
+    if(own)continue
     if(round[type]){
       const [x,y,z,s]=round[type],eye=group(o,d*x,y,z);eye.rotation.x=.45-1.57
       form(eye,paint,[[-.35,s*1.2,s*1.3],[.01,s*1.2,s*1.3]],8);form(eye,0xf4fbff,[[0,s,s*1.1],[.03,s,s*1.1]],8)

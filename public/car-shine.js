@@ -48,7 +48,8 @@ export function lenses(o,paint=null,single=false){
     parts.push([m,b]);all.union(b)
   })
   for(const [m,b] of parts){
-    const k=kindOf(m.material.color.getHex(),b.getCenter(centre),b.getSize(size),all.min,all.max,paint,single)
+    // B1619: a part that knows what it is (the Blender models, sport-model.js) says so itself.
+    const k=m.userData.kind??kindOf(m.material.color.getHex(),b.getCenter(centre),b.getSize(size),all.min,all.max,paint,single)
     if(k)m.userData.shine=k;else delete m.userData.shine
   }
   return o

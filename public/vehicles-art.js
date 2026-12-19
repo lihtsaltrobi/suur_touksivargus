@@ -6,6 +6,7 @@ import {crushShown} from './crush-rules.js'
 import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,models,shells,painted} from './prims-art.js'
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
+import {blender,addParts} from './sport-model.js'
 // Every paint keeps its own baked model for good, and other players choose the
 // paint. Past the limit new paints get the default one, so memory stays bounded.
 const paintLimit=96,usedPaints=new Set()
@@ -120,8 +121,11 @@ export const bodies={
       box(binding,yellow,-.04,.034,0,.045,.045,.147)
     }
   },
-  // A low mid-engined wedge with a rear wing.
+  // B1619: a 911-like rear-engined coupe made in Blender (sport-model.js); the hand-built wedge below stands in when
+  // that file could not be loaded.
   Sport(o,color){
+    if(blender.sport)return blenderSport(o,color)
+    // A low mid-engined wedge with a rear wing.
     const stripe=color===white?ink:white
     form(o,color,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],-12)
     form(o,0x214065,[[.72,1.76,2.77,.27],[1.22,1.31,1.25,.36]],-12)
@@ -205,6 +209,18 @@ export const bodies={
     box(o,white,0,.6,2.34,.5,.12,.03)
     wheels(o,.88,1.42,.68,4);wipers(o,[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6])
   }
+}
+// B1619: the Blender body, its one wheel at each corner (turned round on the left, so its face looks out) rolling and
+// steering like the others (parts.js), and wipers at the foot of the windscreen.
+function blenderSport(o,color){
+  const parts=blender.sport,[track,front,rear,size]=wheelSpots.Sport
+  addParts(o,parts,'',color)
+  for(const d of [-1,1])for(const z of [front,rear]){
+    const hub=wheel(o,d*track,size/2,z,size/2,2*Math.PI/5,z<0)
+    addParts(hub,parts,'wheel_')
+    if(d<0)for(const m of hub.children)m.rotation.y=Math.PI
+  }
+  wipers(o,[.8,1.2,0,-.6],[1.19,0,0,.18])
 }
 // B1537: before a model is baked its glass, lamps and paint are sorted out, if the vehicle has lamps (lamp-rules.js).
 function baked(o,key,kind,paint){

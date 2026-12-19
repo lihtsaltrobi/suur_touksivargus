@@ -89,7 +89,7 @@ test('B1390: only published assets of this exact build are immutable', {timeout:
   const html=await page.text()
   for(const name of ['main.js','updates.js','style.css','phone.css'])
     assert.ok(html.includes('"/build/'+rev+'/'+name+'"'),name)
-  for(const name of ['main.js','plugins/arena/index.js','style.css','vendor/dmsans.ttf','slopes.json']){
+  for(const name of ['main.js','plugins/arena/index.js','style.css','vendor/dmsans.ttf','slopes.json','models/sportcar.glb']){ // B1619: models too
     const asset=await fetch(base+name),plain=await fetch(url+'/'+name)
     assert.equal(asset.status,200,name)
     assert.match(asset.headers.get('cache-control'),/immutable/)
