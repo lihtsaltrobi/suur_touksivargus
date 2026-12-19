@@ -2,8 +2,9 @@ import {weapons,grenade,drone} from './weapons.js'
 import {glyph} from './rumble.js'
 import {stops} from './rail.js'
 import {areas as skiAreas} from './ski.js'
-import {hairFields,saveProfile,mirror} from './hair.js'
+import {hairFields,mirror} from './hair.js'
 import {outfitFields,saveOutfit} from './outfit.js'
+import {keepLook} from './season-wear.js'
 import {paintTag} from './graffiti.js'
 import {shown} from './key-scheme-rules.js'
 import {controls} from './controls.js'
@@ -235,7 +236,7 @@ export function hud(w,city,plugins){
         const style=hair()
         if(pay&&!pay(Object.keys(style).some(k=>style[k]!==p.profile[k])))return
         Object.assign(p.profile,style)
-        saveProfile(p.profile)
+        keepLook(p.profile) // B873: the hair goes to the everyday look, the clothes stay in their set
         panel.close()
       }
       form.onchange()

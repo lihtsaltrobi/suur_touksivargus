@@ -1,5 +1,6 @@
-import {wear,kits,TRAINING,dressed,fitOf} from './appearance.js'
-import {saveProfile,gymRecord,saveGym,fitFields} from './hair.js'
+import {wear,kits,TRAINING,dressed,fitOf,gymFields} from './appearance.js'
+import {gymRecord,saveGym,fitFields} from './hair.js'
+import {keepLook} from './season-wear.js'
 
 // The apartment and the C panel read the same outfit. The caller decides
 // whether to put a draft on the player or only on the preview models.
@@ -24,9 +25,11 @@ export function outfitFields(form,p){
     return {look:+look.value,profile:dressed(profile,pick)}
   }
 }
-export function saveOutfit(p){
+// B873: into the set key (by default the one worn now); returns the look to wear now.
+export function saveOutfit(p,key){
   const {gym,kit,...plain}=p.profile,rec=gymRecord(p.name)
-  saveProfile(plain)
+  const worn=keepLook(plain,key)
   try{localStorage.setItem('look',String(p.look))}catch{}
   if(rec.n>0||rec.kit>0)saveGym(p.name,{...rec,kit:kit||rec.kit,keep:!!kit})
+  return {...worn,...gymFields({gym,kit})}
 }
