@@ -1,4 +1,6 @@
-import {done} from '../../public/build-rules.js'
+import {done,claim as plot,stages} from '../../public/build-rules.js'
+import {cost} from '../../public/election-rules.js'
+import {tell} from './money.mjs'
 import {news} from '../../public/news-rules.js'
 // B989: boards and contests: wealth, the fallen, the math contest, events, the sea boss,
 // the election, self-built houses and photo likes. Each keeps its own pace limit in c.
@@ -97,9 +99,17 @@ export const contests={
     const b=m.build,{builds}=w
     if(b&&typeof b==='object'&&now>=c.nextBuild){
       c.nextBuild=now+200
-      const error=typeof b.claim==='string'?builds.claim(p,b.claim,now):b.step&&typeof b.step.plot==='string'&&Number.isInteger(b.step.stage)?builds.step(p,b.step.plot,b.step.stage,now):'Bad request'
-      if(error)w.send(s,{builds:{...builds.view(),error}})
-      else{
+      const claiming=typeof b.claim==='string',stepping=!claiming&&b.step&&typeof b.step.plot==='string'&&Number.isInteger(b.step.stage)
+      // B1624: a synced purse pays the plot (at the city policy's price) or the stage here, before the board moves,
+      // and gets it back if the board refuses. The client then takes nothing itself (paid).
+      const euros=!s.money||!p.uid?0:claiming?cost(w.elect?.view({},now).policy??null,'plot',plot.price):stepping?stages[b.step.stage-1]?.money||0:0
+      const paid=euros?w.money.adjust(p.uid,-euros,now):null
+      const error=euros&&!paid?'Raha ei jätku':claiming?builds.claim(p,b.claim,now):stepping?builds.step(p,b.step.plot,b.step.stage,now):'Bad request'
+      if(error){
+        if(paid)tell(w,p.uid,w.money.adjust(p.uid,euros,now))
+        w.send(s,{builds:{...builds.view(),error}})
+      }else{
+        if(paid){tell(w,p.uid,paid);w.send(s,{builds:{...builds.view(),paid:euros}})}
         w.all({builds:builds.view()})
         if(b.step?.stage===done)w.news?.('build',{key:p.uid,by:p.name}) // B1520: a finished house
       }

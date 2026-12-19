@@ -1,6 +1,6 @@
 import {T,box,cyl,orb,group,batch,dispose,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
-import {catalog,room,maxItems,fresh,snap,rotate,bounds,canPlace} from './layout.js'
+import {catalog,room,maxItems,flatPrice,fresh,snap,rotate,bounds,canPlace} from './layout.js'
 import {panel} from './panel.js'
 import {wardrobe} from './wardrobe.js'
 
@@ -8,7 +8,7 @@ import {wardrobe} from './wardrobe.js'
 // (the only payment); the first entry with it claims an empty flat on the
 // server. The server keeps one layout per browser key. Everyone in the room
 // sees only their own flat, so other players' flats stay private.
-export const manifest={name:'Korter',at:[-5.3,7],door:true,price:75,icon:'⌂',color:0xbb7eff,peaceful:true}
+export const manifest={name:'Korter',at:[-5.3,7],door:true,price:flatPrice,icon:'⌂',color:0xbb7eff,peaceful:true}
 // B912: a bought home from the estate agency (plugins/maakler) reuses this room with its own size,
 // title and storage: opts={room,title,load,save}; without opts it is Korter 62 on the server.
 let opts=null,rm=room
@@ -390,7 +390,7 @@ function colour(name,value,final){
     layout[name]=value;build()
   }
 }
-// The key was paid for at the door, so claiming the flat costs nothing more.
+// B1624: the server charges the key's price when it makes the flat (the door only checks the cash).
 function claim(){
   if(buying)return
   buying=true;send({buy:true})

@@ -19,7 +19,9 @@ export function visitHome(game){
   ui.purchase(price,()=>{
     if(w.game||p.ride||p.seat||p.carry||distance(local(...game.manifest.at))>=2.1||deeds.has(key))return
     if(stats.money<price)return toast('Korteri jaoks on vaja €'+price)
-    stats.money-=price;deeds.add(key)
+    // B1624: with a server purse the flat's price is charged when the server makes it (home plugin claim).
+    if(!net.online)stats.money-=price
+    deeds.add(key)
     try{localStorage.setItem(key,'1')}catch{toast('Võti kehtib selle mängukorra lõpuni')}
     enter(game)
   })

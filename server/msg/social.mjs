@@ -3,6 +3,7 @@
 import {messageText} from '../../public/phone.js'
 import {chatMessage,chatPlace} from '../chat.mjs'
 import {validKey,hashKey,flatId} from '../apartment.mjs'
+import {flatPrice} from '../../public/plugins/home/layout.js'
 import {gifts,validGift} from '../../public/gift-rules.js'
 import {tell} from './money.mjs'
 
@@ -104,7 +105,11 @@ export const social={
       if(!buy&&!save){w.send(s,{apartment:{op:'open',flat:p.flat,layout:flats.get(c.owner)}});return true}
       const op=buy?'buy':'save'
       if(p.room!=='home'){w.send(s,{apartment:{op,error:'Enter your flat first'}});return true}
-      const {layout,error}=buy?flats.buy(c.owner,now,c.made.may):flats.save(c.owner,save,now)
+      // B1624: a new flat costs flatPrice from a synced purse, paid before it is made and given back if making fails.
+      const fee=buy&&s.money&&p.uid&&!flats.get(c.owner)?flatPrice:0
+      const paid=fee?w.money.adjust(p.uid,-fee,now):null
+      const {layout,error}=fee&&!paid?{error:'Korteri jaoks on vaja €'+fee}:buy?flats.buy(c.owner,now,c.made.may):flats.save(c.owner,save,now)
+      if(paid)tell(w,p.uid,error?w.money.adjust(p.uid,fee,now):paid)
       w.send(s,{apartment:{op,flat:p.flat,error,layout:buy?layout:undefined}})
       return true
     }

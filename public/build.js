@@ -58,9 +58,10 @@ function settle(v){
   const b=mine()
   if(pending&&b&&b.plot===pending.plot&&b.stage===pending.stage){
     if(!pending.restore){
-      if(pending.stage===0){stats.money-=plotPrice();toast('Krunt '+plotOf(b.plot).n+' on sinu · raiu Metsatukas palke ja ehita')}
+      // B1624: a synced purse was charged by the server (v.paid); offline the price is taken here.
+      if(pending.stage===0){if(!v.paid)stats.money-=plotPrice();toast('Krunt '+plotOf(b.plot).n+' on sinu · raiu Metsatukas palke ja ehita')}
       else{
-        pay(pending.stage-1,varud().have);saveVarud();stats.money-=stages[pending.stage-1].money
+        pay(pending.stage-1,varud().have);saveVarud();if(!v.paid)stats.money-=stages[pending.stage-1].money
         toast(pending.stage>=done?'Maja on valmis! Uks avab kodu, see on ka Minu kodude all':stageName(pending.stage)+' valmis · järgmine: '+stageName(pending.stage+1))
       }
       sound.ping()

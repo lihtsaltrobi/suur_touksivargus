@@ -27,6 +27,7 @@ export const catalog={
 export const floors={wood:'Wood',tile:'Tiles',carpet:'Carpet',concrete:'Concrete'}
 export const room={width:12,depth:10,spawn:{x:0,z:3.5}}
 export const maxItems=60
+export const flatPrice=75 // B1624: the key at the door; the server charges it when the flat is made
 export const fresh=()=>({wall:'#e9dcc6',floor:'wood',tint:'#b98457',items:[]})
 export const hex=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s)
 export const half=n=>Math.round(n*2)/2
