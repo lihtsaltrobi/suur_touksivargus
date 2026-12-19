@@ -28,6 +28,8 @@ import {createLimit} from './server/create-limit.mjs'
 import {identities} from './server/identity.mjs'
 import {moneyStore} from './server/money.mjs'
 import {playerStore,playerKeeper} from './server/players.mjs'
+import {progressStore} from './server/progress.mjs'
+import {progressField} from './server/msg/progress.mjs'
 import {connLimit} from './server/conn-limit.mjs'
 import {newsDesk} from './server/news.mjs'
 import {alarmDesk} from './server/alarm.mjs'
@@ -302,6 +304,11 @@ money.prune(Date.now());setInterval(()=>money.prune(Date.now()),3600000).unref()
 // B1620: where each identity last stood on foot and how it looked; saved on disconnect, every 30 s and on shutdown.
 const kept=playerStore(process.env.GRAFFITI_DB),keeper=playerKeeper(kept)
 kept.prune(Date.now());setInterval(()=>kept.prune(Date.now()),3600000).unref()
+// B1622: each identity's progress (missions, collections, stats, records), written as each change comes.
+// PROGRESS_SERVER=off is the way back (docs/architecture-review.md step 3): no progress is sent or taken, and every
+// page keeps using its own browser copy, which it has kept writing all along.
+const progress=process.env.PROGRESS_SERVER==='off'?null:progressStore(process.env.GRAFFITI_DB)
+if(progress){progress.prune(Date.now());setInterval(()=>progress.prune(Date.now()),3600000).unref()}
 const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
 // B1569: the Börs, the share and the players' coins; a running pump's crypto bros buy every half minute.
 const bourse=investStore(process.env.GRAFFITI_DB,money)
@@ -331,7 +338,7 @@ setInterval(()=>dunRound(w,Date.now()),20000).unref()
 const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now)})
 setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unref()
 setInterval(()=>farmTick(w,Date.now()),5000).unref() // B1565: Lapitalu's nights (boars, the fox) and PÕRIA's payments
-const stores=[kept,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,pals] // B1374: closed on shutdown
+const stores=[kept,progress,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,pals] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -384,9 +391,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

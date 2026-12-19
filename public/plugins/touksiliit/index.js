@@ -1,3 +1,4 @@
+import {progress} from '../../progress.js'
 import {dispose,T,box,cyl,orb,group,sign,pedestrian,batch,white,ink} from '../../art.js'
 import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
@@ -85,7 +86,7 @@ function speak(pair,text,who){
   // Close to the camera a bubble shrinks, so that it never covers the screen.
   b.onBeforeRender=(r,s,camera)=>{const k=Math.min(1,Math.max(.2,camera.position.distanceTo(b.position)/6.5));b.scale.set(wide*k,.36*k,1)}
 }
-const store=()=>'touksiliit.load.'+w.p.name
+// B1622: the permits held, per identity on the server (progress.js; this browser's copy was 'touksiliit.load.'+name).
 function wall(){
   const text=held.length+'/'+permits.length
   if(shown===text)return
@@ -98,12 +99,12 @@ function grease(){
   if(i===null)return w.toast('Kõik load on käes · nõunik pakub sulle hoopis kohta nimekirjas')
   if(w.stats.money<fee)return w.toast('Ümbrikusse on vaja €'+fee)
   w.stats.money-=fee;held.push(i);sound.blip()
-  try{localStorage.setItem(store(),JSON.stringify(held))}catch{}
+  progress.set('touksiliit',w.p.name,held)
   w.toast('Asi on õlitatud · luba '+permits[i]+' ('+held.length+'/'+permits.length+')');wall()
 }
 const snap=()=>{quiet=performance.now()+hush*1000;sound.blip()}
 export function enter(world){
-  w=world;quiet=0;board=null;shown='';try{held=readHeld(localStorage.getItem(store()))}catch{held=[]}
+  w=world;quiet=0;board=null;shown='';try{held=readHeld(JSON.stringify(progress.get('touksiliit',w.p.name)??[]))}catch{held=[]}
   room();people();wall();w.warp(0,4.4,0)
 }
 export function key(code){if(code!=='KeyG'||performance.now()<quiet)return;snap();w.emit({pilt:1})}

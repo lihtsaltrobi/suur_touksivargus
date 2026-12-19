@@ -1,5 +1,5 @@
 // B855: your own cat or dog. Adopt one at the Varjupaik on Paljassaare tee (E), pick
-// kind, breed, name and birth date; the pet is kept per player name in localStorage.
+// kind, breed, name and birth date; the pet is kept per identity on the server (B1622).
 // "Jaluta" or 7 starts a walk: the pet heels behind you, sits when you stop and
 // reappears beside you after a ride, a room or a long run. Others see it through the
 // `pet` field of your snapshot (pet-rules.js, checked in server/state.mjs).
@@ -13,6 +13,7 @@ import {breeds,breedOf,petKinds,petName,validPet,birthday,ageText,follow,heel,na
 import {toast} from './hud.js'
 import {ping,bark} from './sound.js'
 import {releaseMouse} from './input.js'
+import * as named from './name-store.js'
 import {G,p,w,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof} from './game.js'
 
 const store='pets'
@@ -25,10 +26,10 @@ const others=new Map()
 
 function load(){
   owner=p.name
-  try{pet=validPet(JSON.parse(localStorage.getItem(store)||'{}')[owner])}catch{pet=null}
+  pet=named.load(store,owner,v=>validPet(v),()=>null) // B1622: the server's copy per identity (progress.js)
 }
 function save(){
-  try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=pet;localStorage.setItem(store,JSON.stringify(all))}catch{}
+  named.save(store,owner,pet)
 }
 // A pet model with its name tag; the inner body tilts back to sit.
 function build(parent,k,b,n,m){
@@ -131,7 +132,7 @@ onKey(56,e=>{
 // The shelter takes precedence over graffiti on the kennel wall.
 onPrompt(149,()=>!w.game&&!p.ride&&shelters.some(s=>distance(s)<2.4&&Math.abs(p.y-floor(s.x,s.z))<2)&&ask('E',pet?'Varjupaik · '+pet.n:'Varjupaik · võta lemmikloom',panel))
 onFrame(244,dt=>{
-  if(owner!==p.name)load()
+  if(owner!==p.name||named.stale(store))load()
   // Off the street (rides, rooms, games, the helicopter) the pet waits and reappears beside you.
   const off=!pet?.walk||w.game||p.room!=='city'||p.ride||p.seat||G.passenger||copter?.flying
   if(off){if(mine||p.pet)hide();return}

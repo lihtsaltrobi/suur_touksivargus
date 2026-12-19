@@ -8,7 +8,7 @@ import {group,box,orb,cyl,sign,pedestrian,dispose,hinge} from './art.js'
 import {stand} from './bystanders.js'
 import {stepNpc,poseNpc} from './npc-motion.js'
 import {fall} from './distance-rules.js'
-import {load,save} from './name-store.js'
+import {load,save,stale} from './name-store.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {enn,machine,where,said,lines,litter,lying,pick,drained,hand,revive,words,reach,bag,validView,title} from './enn-rules.js'
@@ -22,7 +22,7 @@ const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!
 let empties=revive(),owner
 function mine(){
   const name=p.name||''
-  if(owner!==name){owner=name;empties=load(store,name,revive,revive)}
+  if(owner!==name||stale(store)){owner=name;empties=load(store,name,revive,revive)}
   return empties
 }
 const keep=()=>save(store,owner,empties)

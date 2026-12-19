@@ -3,15 +3,17 @@ import {T,group,cyl,form,bake,ink,white,dispose} from './art.js'
 import {catchFish} from './animals.js'
 import {G,p,w,net,stats,outside,distance,onFrame,onPrompt,onEvent,ask,testApi} from './game.js'
 import {toast} from './hud.js'
+import {progress} from './progress.js'
 import {now as season} from './season.js'
 import * as sound from './sound.js'
 import {jetty,stand,float,cast,biting,pull,weight,known} from './fish-rules.js'
 import {score} from './scores.js'
 import {earn} from './earn.js'
 
-const time=()=>net.now()/1000,rods=new Map(),catches=new Map(),key=()=>'kala:'+p.name.trim().toLowerCase()
+const time=()=>net.now()/1000,rods=new Map(),catches=new Map()
 let s=null,rest=0
-const record=()=>{try{return +localStorage.getItem(key())||0}catch{return 0}}
+// B1622: the biggest own catch, per identity on the server (progress.js; this browser's copy was 'kala:'+name).
+const record=()=>{try{return +progress.get('kala',p.name)||0}catch{return 0}}
 // The rod, the line and the float of one player. Drawn in the city's own frame.
 function rod(){
   const g=group(outside),pole=group(g),bob=group(g)
@@ -62,7 +64,7 @@ function tug(){
   if(c.late)return stop('Kala sõi sööda ära')
   earn(stats,c.pay,'fishing');sound.ping()
   const best=record(),top=c.kg>best
-  if(top)try{localStorage.setItem(key(),c.kg)}catch{}
+  if(top)progress.set('kala',p.name,c.kg)
   showCatch('me',p,c.name,c.kg)
   net.emit({fish:{got:c.name,kg:c.kg}})
   if(c.kg>0)score('kala',c.kg) // B966: the biggest fish on the shared board

@@ -22,7 +22,7 @@ const roads=new Map(),hex=c=>parseInt(c.slice(1),16)
 const mark={x:0,z:0,color:0,icon:'V',label:'Valimisbuss'}
 function load(){
   const name=p.name||''
-  if(owner===name)return
+  if(owner===name&&!named.stale(store))return // B1622: or the server's copy changed under it
   owner=name
   state=named.load(store,name,revive,fresh)
 }

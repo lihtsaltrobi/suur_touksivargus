@@ -1,6 +1,6 @@
 // B862: the player's pantry and the baking panel. Ingredients are bought at the
 // baking stand in Toidupood 62; the flat's kitchen counter or stove opens the same
-// panel with recipes (plugins/home). Kept per player name in localStorage.
+// panel with recipes (plugins/home). Kept per identity on the server (B1622, name-store.js).
 import {ingredients,recipes,most,revive,fresh,rows,canBake,buy,bake,collect,progress,eat,standSpot} from './bake-rules.js'
 import {shop} from './errand-rules.js'
 import {frame} from './venues.js'
@@ -8,16 +8,17 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onSetup,onPrompt,onUi,testApi,ask,p,w,stats,distance} from './game.js'
 import {releaseMouse} from './input.js'
+import * as named from './name-store.js'
 
 const store='sahver'
 let pantry=fresh(),owner,mode
 function load(){
   const name=p.name||''
-  if(owner===name)return
+  if(owner===name&&!named.stale(store))return
   owner=name
-  try{pantry=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{pantry=fresh()}
+  pantry=named.load(store,name,revive,fresh) // B1622: the server's copy per identity (progress.js)
 }
-function save(){try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=pantry;localStorage.setItem(store,JSON.stringify(all))}catch{}}
+function save(){named.save(store,owner,pantry)}
 const dialog=()=>document.getElementById('panel')
 const shown=()=>dialog()?.open&&dialog().querySelector('#sahver')
 const CSS=`#sahver{display:grid;gap:10px}#sahver .r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:12px;background:#ffffff10}

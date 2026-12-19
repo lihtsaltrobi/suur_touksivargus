@@ -1,7 +1,7 @@
 // B926: Ehitusplats at the edge of Rapla. Claim one of three plots at its sign (€50), chop logs with
 // the axe in the Metsatukk behind them (E at a tree, the logs go to 'varud', the tree regrows per
 // player), and pay logs and a little money for each stage: vundament → seinad → katus → aknad/uks.
-// The deed is kept per player name in localStorage like the estate (B912); the server keeps who
+// The deed is kept per identity on the server (B1622, progress.js; this browser's copy per name until then); the server keeps who
 // owns which plot at which stage (graffiti DB, server/build.mjs), so everyone sees the house grow.
 // A finished house's door opens a home room of the house's size (B912's room) and is under Minu kodud.
 import {group,box,cyl,orb,sign,tree,batch,dispose} from './art.js'
@@ -11,6 +11,7 @@ import {varud,save as saveVarud} from './cotton.js'
 import {moreHomes} from './estate.js'
 import {enter} from './rooms.js'
 import {toast,mapMarks} from './hud.js'
+import {progress} from './progress.js'
 import {price} from './policy.js'
 import * as sound from './sound.js'
 import {onSetup,onUi,onFrame,onPrompt,ask,testApi,p,w,net,stats,outside,plugins,distance,floor} from './game.js'
@@ -35,15 +36,14 @@ const doorOf=q=>at(q,0,3.1)
 
 function load(){
   const name=p.name||''
-  if(owner===name)return
+  if(owner===name&&!progress.stale('ehitus')&&!progress.stale('metsatukk'))return
   owner=name;pending=null;lost=''
-  try{deed=reviveDeed(JSON.parse(localStorage.getItem('ehitus:'+key(name))))}catch{deed=null}
-  try{grove=reviveGrove(JSON.parse(localStorage.getItem('metsatukk:'+key(name))))}catch{grove=freshGrove()}
+  try{deed=reviveDeed(progress.get('ehitus',name)??null)}catch{deed=null}
+  try{grove=reviveGrove(progress.get('metsatukk',name))}catch{grove=freshGrove()}
   mark()
 }
 function save(){
-  try{localStorage.setItem('ehitus:'+key(owner),JSON.stringify(deed));localStorage.setItem('metsatukk:'+key(owner),JSON.stringify(grove))}
-  catch{toast('Ehitus jääb alles selle mängukorra lõpuni')}
+  progress.set('ehitus',owner,deed);progress.set('metsatukk',owner,grove)
 }
 function mark(){
   for(let i=mapMarks.length-1;i>=0;i--)if(mapMarks[i].build)mapMarks.splice(i,1)

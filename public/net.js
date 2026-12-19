@@ -96,6 +96,7 @@ export function connect(player,event,onContact,notice){
       net.onWho?.() // B1496: the purse says hello for this identity (purse.js)
     }
     if(m.money)net.onMoney?.(m.money)
+    if(m.progress)net.onProgress?.(m.progress) // B1622: this identity's progress (progress.js)
     if(m.players){
       net.players=m.players.map(readPlayerRow)
       const me=net.players.find(q=>q.id===net.id)

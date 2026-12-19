@@ -24,7 +24,7 @@ import {releaseMouse} from './input.js'
 
 const store='varbola'
 let state=fresh(),owner
-function load(){const name=p.name||'';if(owner!==name){owner=name;state=named.load(store,name,revive,fresh)}return state}
+function load(){const name=p.name||'';if(owner!==name||named.stale(store)){owner=name;state=named.load(store,name,revive,fresh)}return state}
 const save=()=>named.save(store,owner,state)
 const day=()=>dayOf(net.now(),net.epoch??0)
 const full=()=>bitesIn(foodOf(tea.key))

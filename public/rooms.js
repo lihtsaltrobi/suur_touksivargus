@@ -4,6 +4,7 @@ import {local} from './city.js'
 import {order,meal} from './eatery.js'
 import {give} from './snack.js'
 import {toast} from './hud.js'
+import {progress} from './progress.js'
 import * as sound from './sound.js'
 import {G,testApi,onEvent,p,stats,w,net,scene,outside,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
@@ -12,7 +13,7 @@ import {visits} from './visit-rules.js'
 export const deeds=new Set()
 export function visitHome(game){
   const key='apartment:'+p.name.trim().toLowerCase()
-  try{if(localStorage.getItem(key)==='1')deeds.add(key)}catch{}
+  try{if(progress.get('apartment',p.name)===true)deeds.add(key)}catch{} // B1622: per identity on the server (progress.js)
   if(deeds.has(key))return enter(game)
   releaseMouse()
   const price=game.manifest.price
@@ -22,7 +23,7 @@ export function visitHome(game){
     // B1624: with a server purse the flat's price is charged when the server makes it (home plugin claim).
     if(!net.online)stats.money-=price
     deeds.add(key)
-    try{localStorage.setItem(key,'1')}catch{toast('Võti kehtib selle mängukorra lõpuni')}
+    progress.set('apartment',p.name,true)
     enter(game)
   })
 }

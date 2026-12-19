@@ -20,7 +20,7 @@ let state=fresh(),owner,skew=0,npc=null,jug=null
 const now=()=>Date.now()+skew // the test hook moves this clock forward instead of waiting
 function load(){
   const name=p.name||''
-  if(owner===name)return
+  if(owner===name&&!named.stale(store))return // B1622: or the server's copy changed under it
   owner=name
   state=named.load(store,name,v=>revive(v,now()),fresh)
 }

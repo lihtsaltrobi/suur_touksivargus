@@ -21,7 +21,7 @@ import {releaseMouse} from './input.js'
 
 const store='vosu'
 let state=fresh(),owner
-function load(){const name=p.name||'';if(owner!==name){owner=name;state=named.load(store,name,revive,fresh)}return state}
+function load(){const name=p.name||'';if(owner!==name||named.stale(store)){owner=name;state=named.load(store,name,revive,fresh)}return state}
 const save=()=>named.save(store,owner,state)
 const now=()=>net.now()/1000
 const day=()=>dayOf(net.now(),net.epoch??0)

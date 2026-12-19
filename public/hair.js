@@ -1,5 +1,6 @@
 import {T,person,dispose} from './art.js'
 import {cuts,dyes,gymFields,wear,slots,presetOf,presets} from './appearance.js'
+import * as named from './name-store.js'
 
 export function hairFields(form,profile){
   const {hair}=form.elements
@@ -37,13 +38,11 @@ export function fitFields(after,fit){
 export function saveProfile(profile){
   try{localStorage.setItem('appearance',JSON.stringify(profile))}catch{}
 }
-// B863: workouts and gym clothes, kept per player name in this browser: {[name]:{n,kit,keep}}.
-export function gymRecord(name){
-  try{return JSON.parse(localStorage.getItem('gym'))?.[name]||{n:0,kit:0,keep:false}}catch{return {n:0,kit:0,keep:false}}
-}
-export function saveGym(name,rec){
-  try{const all=JSON.parse(localStorage.getItem('gym'))||{};all[name]=rec;localStorage.setItem('gym',JSON.stringify(all))}catch{}
-}
+// B863: workouts and gym clothes, {n,kit,keep}; B1622: kept per identity on the server, this browser's copy per name
+// (localStorage 'gym', {[name]:record}) until then and offline (name-store.js).
+const noGym=()=>({n:0,kit:0,keep:false})
+export function gymRecord(name){return named.load('gym',name,v=>v&&typeof v==='object'?v:noGym(),noGym)}
+export function saveGym(name,rec){named.save('gym',name,rec)}
 // The look the city sees: the workout count always, the clothes only if the player kept them on.
 export const gymLook=name=>{const r=gymRecord(name);return gymFields({gym:r.n,kit:r.keep?r.kit:0})}
 

@@ -16,7 +16,7 @@ let state=fresh(),owner,skew=0,root=null,drawn=[]
 const now=()=>Date.now()+skew
 function load(){
   const name=p.name||''
-  if(owner===name)return
+  if(owner===name&&!named.stale(store))return // B1622: or the server's copy changed under it
   owner=name;drawn=[]
   state=named.load(store,name,revive,fresh)
 }
@@ -163,7 +163,7 @@ onFrame(487,()=>{
   root.visible=distance(garden)<300
   root.position.y=floor(garden.x,garden.z)
   // Growth is saved now and then; actions save at once.
-  if(performance.now()-saved>5000){saved=performance.now();if(owner!==undefined)save()}
+  if(performance.now()-saved>5000){saved=performance.now();if(owner!==undefined){load();save()}} // B1622: load first, the server's copy may be newer
 })
 onPrompt(259,()=>{
   if(!free()||distance(garden)>14)return false

@@ -27,6 +27,10 @@ export const social={
     w.send(s,back?{who:me,proto:PROTOCOL,resume:back}:{who:me,proto:PROTOCOL}) // B1621: the protocol this server speaks
     w.send(s,{election:w.elect.view(p,w.electNow())});w.send(s,{photos:w.wall.view(now,p)})
     if(w.reps)w.send(s,{taara:w.reps.view(me.id)}) // B1590: this identity's street rep (server/rep.mjs)
+    // B1622: this identity's progress (server/progress.mjs); a failed read leaves it out, the page keeps its own copy.
+    let kept=null
+    try{kept=w.progress?.view(me.id,now)}catch{}
+    if(kept)w.send(s,{progress:kept})
   },
   // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
   // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.

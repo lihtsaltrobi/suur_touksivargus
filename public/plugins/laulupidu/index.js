@@ -1,3 +1,4 @@
+import {progress} from '../../progress.js'
 import {box,cyl,orb,group,sign,batch,pedestrian} from '../../art.js'
 import {solid} from '../../city.js'
 import {along} from '../../venues.js'
@@ -76,13 +77,13 @@ function leave(){
   const q=mine==='steps'?{x:0,z:20}:{x:mid[mine]*22,z:9};mine=run=null
   w.change({['laul:'+w.net.id]:''},()=>{},()=>{});w.warp(q.x,q.z,0)
 }
-const key_=()=>'laulupidu:'+w.p.name.trim().toLowerCase()
-const read=()=>{try{return Math.max(0,Math.floor(+localStorage.getItem(key_())||0))}catch{return book||0}}
+// B1622: the festivals sung, per identity on the server (progress.js; this browser's copy was 'laulupidu:'+name).
+const read=()=>{try{return Math.max(0,Math.floor(+(progress.get('laulupidu',w.p.name)??0)||0))}catch{return book||0}}
 function finish(s){
   const n=percent(run);results.push(n);w.emit({result:[n,run.best]})
   done={lines:['Sinu osa '+n+' % · pikim jada '+run.best],until:now()+14}
   const sum=s.festival&&paid!==s.start?pay(n):0
-  if(sum){paid=s.start;book=read()+1;try{localStorage.setItem(key_(),book)}catch{};earn(w.stats,sum,'laulupidu');sound.ping();done.lines.push('+€'+sum+' · '+rank(book)+(toNext(book)?' · järgmine tase '+toNext(book)+' peo pärast':''))}
+  if(sum){paid=s.start;book=read()+1;progress.set('laulupidu',w.p.name,book);earn(w.stats,sum,'laulupidu');sound.ping();done.lines.push('+€'+sum+' · '+rank(book)+(toNext(book)?' · järgmine tase '+toNext(book)+' peo pärast':''))}
   run=null
 }
 function tally(s){

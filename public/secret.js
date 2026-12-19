@@ -14,7 +14,7 @@ const store='saladus'
 let state=fresh(),owner,stall=null,hatch=null,marker=null,last=''
 function load(){
   const name=p.name||''
-  if(owner===name)return
+  if(owner===name&&!named.stale(store))return // B1622: or the server's copy changed under it
   owner=name
   state=named.load(store,name,revive,fresh)
 }

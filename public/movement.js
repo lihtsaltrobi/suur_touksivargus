@@ -14,6 +14,7 @@ import {bonked,bounce as bonkBack,time as bonkTime,again as bonkAgain} from './s
 import {firm} from './thing-rules.js'
 import {zoomed} from './aim.js'
 import {toast} from './hud.js'
+import {progress as saved} from './progress.js'
 import {guard} from './fists.js'
 import {separate} from './spacing.js'
 import {standing} from './local-npcs.js'
@@ -39,11 +40,11 @@ const {keys,actors,chases,reactions}=G
 let aboard=null,drift=null,climbing=null,under=null,left=''
 testApi({roofRide:{get aboard(){return aboard&&{ref:aboard.ref,slot:aboard.slot,vx:aboard.vx,vz:aboard.vz}},get drift(){return drift},get climbing(){return !!climbing},get left(){return left}}})
 
-export const skillKey=()=> 'schoolSprint:'+p.name.trim().toLowerCase()
+// B1622: the school's sprint, per identity on the server (progress.js; this browser's copy was 'schoolSprint:'+name).
 let student
 export function learnSprint(){
   G.trained=true
-  try{localStorage.setItem(skillKey(),'1')}catch{}
+  saved.set('schoolSprint',p.name,true)
   toast('Kool läbitud · jooks +10%')
 }
 export function receiveContact(hit){
@@ -168,9 +169,9 @@ export function move(dt){
   // B1137: the keys press the pedals progressively; the gamepad's triggers pass straight through (pedal-rules.js).
   const pedal=G.pedal=p.ride?press(G.pedal||0,forward,dt,stick):0
   if(p.ride&&!water)acts.boarding(actors.get('me'),G.elapsed)?ride(dt,0,0,1):ride(dt,pedal,arrow-side,key('Space')||ui.modal)
-  if(student!==p.name){
+  if(student!==p.name||saved.stale('schoolSprint')){
     student=p.name;G.trained=false
-    try{G.trained=localStorage.getItem(skillKey())==='1'}catch{}
+    try{G.trained=saved.get('schoolSprint',p.name)===true}catch{}
   }
   const sprint=G.sprint=!aiming()&&!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint) // B1165: aim.js restlessness
   const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.footing??1)*(G.pace??1)*slower(hurt(w.stats?.health))*share(G.stroll,sprint) // B1108: a hurt player limps slower; B1093: CapsLock strolls

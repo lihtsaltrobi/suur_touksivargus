@@ -1,5 +1,5 @@
 // B915: the player's statistics and reputation. Deeds arrive on w.events
-// (deed() in game.js); the book is kept per player name in localStorage and
+// (deed() in game.js); the book is kept per identity on the server (B1622, name-store.js) and
 // the score travels in the snapshot as p.rep, so others see the label.
 import {fresh,revive,saved,record,rank,counted,signed,fame} from './stats-rules.js'
 import {cover as rules} from './cover-rules.js'
@@ -7,19 +7,20 @@ import {validView,title as streetTitle} from './enn-rules.js'
 import {toast} from './hud.js'
 import {G,onSetup,onKey,onUi,testApi,p,w,net,cover} from './game.js'
 import {releaseMouse} from './input.js'
+import * as named from './name-store.js'
 
 const store='tulemused'
 let book=fresh(),owner
 // Loads the book of the current name once it is known (join sets p.name late).
 function load(){
   const name=p.name||''
-  if(owner===name)return
+  if(owner===name&&!named.stale(store))return
   owner=name
-  try{book=revive(JSON.parse(localStorage.getItem(store)||'{}')[name])}catch{book=fresh()}
+  book=named.load(store,name,revive,fresh) // B1622: the server's copy per identity (progress.js)
   p.rep=book.score
 }
 function save(){
-  try{const all=JSON.parse(localStorage.getItem(store)||'{}');all[owner]=saved(book);localStorage.setItem(store,JSON.stringify(all))}catch{}
+  named.save(store,owner,saved(book))
 }
 export function note(kind,o){
   load()

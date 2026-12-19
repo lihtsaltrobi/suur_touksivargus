@@ -1,7 +1,8 @@
 // B1589: Skoorike.ee on the Industry62 office computer, a made-up rating site in 2005 web style (rob #21109).
 // The rules, profiles and lines are in skoorike-rules.js; this draws the pages inside the game's panel.
-// Everything stays in this browser (localStorage 'skoorike:'+name); nothing goes to the server.
+// Kept per identity on the server (B1622, progress.js; this browser's copy was 'skoorike:'+name).
 import {site,slogan,profiles,average,rate,top,nextProfile,duel,pick,visit,ownAverage,readSave,avatar} from './skoorike-rules.js'
+import {progress} from './progress.js'
 
 const css={
   page:'background:#fff;color:#222;font:12px/1.35 Verdana,Tahoma,Arial,sans-serif;border:2px outset #ccc;border-radius:0;text-align:left;max-width:560px;margin:0 auto',
@@ -25,8 +26,10 @@ function face(profile,parent,size=72){
   return c
 }
 
-// host: ui (the game's panel), toast, sound, name() the player's name, store (localStorage).
-export function skoorike({ui,toast,sound,name=()=>'',store=globalThis.localStorage}){
+// host: ui (the game's panel), toast, sound, name() the player's name, store (getItem/setItem; tests give their own).
+// B1622: by default the identity's copy on the server (progress.js), offered as the storage this module reads.
+const kept=name=>({getItem:()=>{const v=progress.get('skoorike',name());return v===undefined?null:JSON.stringify(v)},setItem:(k,t)=>progress.set('skoorike',name(),JSON.parse(t))})
+export function skoorike({ui,toast,sound,name=()=>'',store=kept(name)}){
   let root,body,data=null,page='home',current=0,round=null,said=''
   const key=()=>'skoorike:'+(name()||'')
   const load=()=>{let t=null;try{t=store?.getItem(key())}catch{};data=readSave(t)}

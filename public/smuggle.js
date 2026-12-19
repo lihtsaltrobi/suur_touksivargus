@@ -21,7 +21,7 @@ let state=fresh(),owner,shed=null,marker=null,last=''
 const huts={},pin={x:market.x,z:market.z,color:0x4cff7a,icon:'€',label:'Tamsalu salaturg'}
 function load(){
   const name=p.name||''
-  if(owner===name)return
+  if(owner===name&&!named.stale(store))return // B1622: or the server's copy changed under it
   owner=name
   state=named.load(store,name,revive,fresh)
 }

@@ -1,3 +1,4 @@
+import {progress} from '../../progress.js'
 import {group,box,dispose} from '../../art.js'
 import {along} from '../../venues.js'
 import {project} from '../../projection.js'
@@ -8,7 +9,7 @@ import {fresh,press,step,windAt,ramp,hill,slope,gap,target,leaders} from './rule
 const location=project([26.516873,58.04909])
 export const manifest={name:'Tehvandi K90',city:'Otepää',at:along(...location),icon:'⛷',color:0x148cd8,peaceful:true,bus:true}
 export const scenery=t=>entrance(t,...location)
-let w,j,hud,lane,record,keyName,gear
+let w,j,hud,lane,record,gear
 function reset(){
   j=fresh(windAt(w.now()))
   w.warp(lane,62,0)
@@ -17,9 +18,8 @@ function reset(){
 export function enter(world){
   w=world;gear=new Map()
   lane=w.net.id%2?1.35:-1.35
-  keyName='tehvandi.best.'+w.p.name
-  record=0
-  try{record=Number(localStorage.getItem(keyName))||0}catch{}
+  record=0 // B1622: the best jump, per identity on the server (progress.js; this browser's copy was 'tehvandi.best.'+name)
+  try{record=Number(progress.get('tehvandi',w.p.name))||0}catch{}
   reset();build(w.root)
   hud=document.createElement('section')
   hud.id='tehvandi';hud.lang='et'
@@ -77,7 +77,7 @@ export function tick(dt){
   Object.assign(w.p,{x:lane,y:j.y+.115,z:-j.s,a:0,moving:false})
   if(!result&&j.result){
     record=Math.max(record,j.result.points)
-    try{localStorage.setItem(keyName,String(record))}catch{}
+    progress.set('tehvandi',w.p.name,record)
     submit(j.result)
     w.score?.('tehvandi',j.result.points) // B966: the shared board
   }
