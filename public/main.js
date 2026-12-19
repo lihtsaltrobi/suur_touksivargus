@@ -45,6 +45,7 @@ import {dismount,travel} from './rides.js'
 import {damage} from './wounds.js'
 import {level,pixels,lost} from './quality.js'
 import {show,counts,warm} from './unseen.js'
+import {feelOf} from './town-lore-rules.js' // B941
 
 const canvas=document.querySelector('#game')
 // B1383: when the browser takes the 3D graphics away (its GPU memory ran out or the GPU process crashed),
@@ -190,7 +191,7 @@ onUi(100,()=>{
   G.leader=mayor(town,p,inside,lineDistance)
   if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=Math.atan2(G.leader.x-p.x,G.leader.z-p.z)
 })
-const showArea=areaBanner(document.querySelector('#area'))
+const showArea=areaBanner(document.querySelector('#area'),feelOf) // B941: the town's line of character
 onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
 onUi(300,()=>{ui.update(actionHint(),G.objective,G.minutes)})

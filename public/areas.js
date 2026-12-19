@@ -27,15 +27,19 @@ export function crossings(){
   }
 }
 
-export function areaBanner(el){
+// B941: feel(town) is the line of character under a town's name (town-lore-rules.js), shown when one comes into it.
+export function areaBanner(el,feel=()=>''){
   const crossing=crossings()
-  let animation
+  let animation,town=''
   return (tile,player,now)=>{
     if(!tile)animation?.cancel()
     const result=crossing(tile?.areas&&labelsAt(tile.areas,player.x,player.z),now)
     if(!result)return
     el.querySelector('small').textContent=result.context
     el.querySelector('strong').textContent=result.title
+    const em=el.querySelector('.feel'),line=result.city&&result.city!==town?feel(result.city):''
+    town=result.city||town
+    if(em){em.textContent=line;em.hidden=!line}
     el.dataset.city=result.city
     animation?.cancel()
     animation=el.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.74},{opacity:0}],3800)
