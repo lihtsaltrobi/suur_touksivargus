@@ -1,0 +1,42 @@
+// B1098 (M013): every figure on foot near the camera stands with each foot on its own ground (foot-plant-rules.js):
+// the players after sync.js has posed them, the walkers of the street after road-art.js has. Nothing is sent: every
+// screen works it out from the ground.
+import {G,onFrame,p,w,net,town,camera,floor,testApi} from './game.js'
+import {footAt,plant,upright} from './foot-plant-rules.js'
+import {fallen} from './bodies.js'
+
+const near=40
+let mine=null,off=false
+// Bends the legs of a posed figure at x,z (yaw a) for its ground; returns the drop to let it down by, or 0.
+function stand(j,x,y,z,a){
+  if(!j?.legs||!upright(j.legs,j.shins))return null
+  const c=Math.cos(a),s=Math.sin(a),g=floor(x,z,y+.6)
+  const rise=j.legs.map((l,i)=>{const f=footAt(i?1:-1,l.rotation.x,j.shins[i].rotation.x,l.rotation.z);return floor(x+f.x*c+f.z*s,z-f.x*s+f.z*c,y+.6)-g})
+  if(!rise.every(Number.isFinite))return null
+  const put=plant(rise)
+  if(!put)return null
+  put.bend.forEach((t,i)=>{if(t){j.legs[i].rotation.x+=t;j.shins[i].rotation.x-=2*t}})
+  return {...put,rise,ground:g}
+}
+const airborne=q=>q===p?G.air>0||G.grounded===false:!!q.jump&&!q.landed
+const busy=q=>!q||q.ride||q.seat||q.bench||q.stand||q.swimming||q.climb||q.mantle||q.dead>0||fallen(q,net.now())
+// After the figures are posed and lean (470-473), before the camera (500).
+onFrame(474,()=>{
+  mine=null
+  if(off||w.game||p.room!=='city')return
+  const others=new Map(w.others.map(q=>[q.id,q]))
+  for(const [id,o] of G.actors){
+    const q=id==='me'?p:others.get(id)
+    if(!o.body||busy(q)||airborne(q)||o.body.position.y!==0)continue
+    if(o.position.distanceTo(camera.position)>near)continue
+    const r=stand(o.body.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y)
+    if(r){o.body.position.y=-r.drop;if(id==='me')mine=r}
+  }
+  for(const t of town.tiles.values())for(const rec of t.walkers){
+    const o=rec.actor
+    if(!o?.visible||rec.mount||o.position.distanceTo(camera.position)>near)continue
+    const r=stand(o.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y)
+    if(r)o.position.y=r.ground+.08-r.drop // set, not added: road-art.js puts it at the ground +0.08
+  }
+})
+testApi({footPlant:{get mine(){return mine},set off(v){off=!!v}}})
