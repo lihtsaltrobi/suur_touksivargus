@@ -114,9 +114,13 @@ export const fadeAt=d=>Math.max(0,Math.min(1,(fade[1]-d)/(fade[1]-fade[0])))
 
 // The kind (car-shine-rules.js) of each triangle of a baked model from its first vertex's red: 2 × kind on top of the
 // colour; the standing cars mark their paint with a red below 0 (parked-cars.js).
-export function kindsOf(color){
+// pieces: the parts that move on their own close by (prims-art.js bakedGeometry, parts.js: wheels, wipers, a spare
+// wheel that rolls along): they hide what is behind them, but no sticker goes on them.
+export const MOVING=-3
+export function kindsOf(color,pieces=[]){
   const n=color.length/9,out=new Int8Array(n)
   for(let t=0;t<n;t++){const r=color[t*9];out[t]=r<0?PAINT:Math.floor(r*.5)}
+  for(const {from,count} of pieces)out.fill(MOVING,Math.floor(from/3),Math.ceil((from+count)/3))
   return out
 }
 // The back of a model as seen from far behind it (the model faces -z): on a grid of step metres across x and y, the

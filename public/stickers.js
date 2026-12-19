@@ -47,7 +47,7 @@ function placeOn(shape,geometry,size,place,side){
   let b=bodies.get(shape)
   if(!b){
     const g=geometry()
-    b={view:rearView(g.attributes.position.array,kindsOf(g.attributes.color.array)),at:new Map()};bodies.set(shape,b)
+    b={view:rearView(g.attributes.position.array,kindsOf(g.attributes.color.array,g.userData.pieces)),at:new Map()};bodies.set(shape,b)
   }
   const key=size+place+side
   if(!b.at.has(key)){
@@ -96,12 +96,13 @@ function gather(cx,cz){
   near.length=0
   const by=(x,z,r)=>Math.abs(x-cx)<r&&Math.abs(z-cz)<r
   for(const t of town.tiles.values()){
-    if(!by(t.x,t.z,150+fade[1]+30))continue
+    // A tile's cars drive on well past its edge; only its standing ones keep to it.
     for(const car of t.cars){
       if(car.stolen||!by(car.actor.position.x,car.actor.position.z,fade[1]+30))continue
       car.b1027??=stickersOf(car.id,car.type,car)
       if(car.b1027.length)near.push({car})
     }
+    if(!by(t.x,t.z,150+fade[1]+5))continue
     for(const q of t.standing||[]){
       if(!by(q.x,q.z,fade[1]+5))continue
       q.b1027??=stickersOf(q.id,q.type)

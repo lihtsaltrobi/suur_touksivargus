@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,vehicle,models} from '../public/art.js'
 import {bodyShape,styles} from '../public/parked-cars.js'
-import {stickers,sizes,cells,layout,unit,columns,rows,uvOf,textArea,share,stickersOf,carKey,fadeAt,kindsOf,rearView,spotOn} from '../public/stickers-rules.js'
+import {stickers,sizes,cells,layout,unit,columns,rows,uvOf,textArea,share,stickersOf,carKey,fadeAt,kindsOf,rearView,spotOn,MOVING} from '../public/stickers-rules.js'
 import {GLASS} from '../public/car-shine-rules.js'
 import {parties} from '../public/parody-names.js'
 import {words} from './helpers/real-names.mjs'
@@ -89,7 +89,7 @@ test('a sticker fades out from 30 m and is gone by 40 m',()=>{
   assert.ok(fadeAt(35)>0&&fadeAt(35)<1)
 })
 // The baked body of a model and its back as seen from behind.
-const viewOf=geo=>rearView(geo.attributes.position.array,kindsOf(geo.attributes.color.array))
+const viewOf=geo=>rearView(geo.attributes.position.array,kindsOf(geo.attributes.color.array,geo.userData.pieces))
 function driven(type){
   let body=null
   const o=vehicle(new T.Group(),type,0x1f5fd6),known=new Set(models.values())
@@ -130,4 +130,9 @@ test('nothing fits where the back is not flat or not the right surface',()=>{
   const s=spotOn(v,.4,.1,'bumper','left')
   assert.ok(s&&s.c[0]+.2<=0,'left of the step')
   assert.ok(!spotOn(v,.9,.1,'bumper','left'))
+  // A piece that moves on its own close by (a wheel, a wiper, a spare wheel) hides what is behind it and takes none.
+  const moving=kindsOf(new Float32Array(36).fill(8.5),[{from:6,count:6}])
+  assert.deepEqual([...moving],[4,4,MOVING,MOVING])
+  const covered=rearView(new Float32Array([...pane(-.8,.8,.4,.7,2),...pane(-.8,.8,.4,.7,2.1)]),moving)
+  assert.equal(spotOn(covered,.4,.1,'bumper','left'),null)
 })
