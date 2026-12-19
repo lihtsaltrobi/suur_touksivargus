@@ -7,6 +7,7 @@ import {toast,ko} from './hud.js'
 import {moves,reach,guarded,strikeDamage,dodgeSlack,dodge,dodgeTurn,doubleTap,evading,parry,parryTimer,special,knock,knocked,aimAt} from './fists.js'
 import {splat} from './blood.js'
 import {canFeint,guardFeint} from './feint-rules.js'
+import {kept,stale} from './chain-rules.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
 import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi,stats} from './game.js'
@@ -39,7 +40,12 @@ export function blow(kind){
   if(now<reel)return
   if(kind===knock.kind&&!countering())return toast('Nokauthaak · ainult kohe pärast tõrjet (Z)')
   if(kind===special.kind&&meter<special.need)return toast('Tuulerattalöök laeb · '+meter+'/'+special.need+' tabamust')
-  if(now-lastStrike<m.cooldown||evading(p.act,now))return
+  if(now-lastStrike<m.cooldown||evading(p.act,now)){
+    // B1161: pressed a moment early, it waits and goes as soon as it may (chain-rules.js).
+    if(kept(kind,m.cooldown-(now-lastStrike),evading(p.act,now)))queued={kind,at:now}
+    return
+  }
+  queued=null
   let t=Math.round(now)
   if(kind==='punch'&&t%2===lastHand)t++
   if(kind==='punch')lastHand=t%2
@@ -48,7 +54,7 @@ export function blow(kind){
 }
 // B852: A, D or S tapped twice with fists up steps out of the way of a blow.
 const tapped=doubleTap()
-let lastDodge=-1e9,feints=0
+let lastDodge=-1e9,feints=0,queued=null,chained=0
 export function evade(code){
   const turn=dodgeTurn(code),now=net.now()
   if(turn===undefined||!tapped(code,now))return
@@ -92,6 +98,12 @@ export function land(kind){
 export function fight(){
   // B1091: the guard pressed during a wind-up calls the blow off (feint-rules.js).
   if(guardFeint(pending,G.elapsed,guarding())){pending=null;feints++;p.act={k:'block'};net.update();return}
+  // B1161: the blow kept from a press a moment early goes the moment it may.
+  if(queued){
+    const n=net.now()
+    if(stale(queued,n)||w.game||p.ride||p.seat)queued=null
+    else if(!pending&&n-lastStrike>=moves[queued.kind].cooldown&&!evading(p.act,n)){const k=queued.kind;queued=null;chained++;blow(k)}
+  }
   if(pending&&G.elapsed>=pending.at){land(pending.kind);pending=null}
   if(w.game||p.ride||p.seat)pending=null
   const k=p.act?.k,show=moves[k]?.show??{dodge:dodge.show,stagger:parry.stagger}[k]
@@ -186,6 +198,7 @@ export function buckler(body,on){
 }
 testApi({parry:{list:parries,get reel(){return reel},spec:parry}})
 testApi({feint:{get count(){return feints},get pending(){return pending},evade}})
+testApi({chain:{get queued(){return queued},get chained(){return chained},get last(){return lastStrike}}})
 onKey(160,e=>{
   if((e.code==='KeyB'||e.code==='Digit0')&&!w.game){
     w.fists=e.code==='Digit0'||!w.fists;G.aimHeld=G.fireHeld=false
