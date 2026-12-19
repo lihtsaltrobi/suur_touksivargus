@@ -17,7 +17,7 @@ export function damage(amount,by,source='Environment',head=false){
   if(!(amount>0)||p.dead>0||p.away&&!w.game||by!=null&&!w.game&&(cover.on||G.rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN,took(head).flash)
-  if(!w.game)amount=soak(stats,amount) // B906: a vest takes most of a hit
+  if(!w.game)amount=soak(stats,amount)*(G.toughness??1) // B906: a vest takes most of a hit; B1042: Kilbinahk (powers.js) most of the rest
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
   knockout(by==null?source:w.name(by))
