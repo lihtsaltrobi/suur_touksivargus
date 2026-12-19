@@ -10,10 +10,10 @@ export const vehicles={
   Bolt:{speed:11,r:.32,length:.42,accel:3.5,wheelbase:1.1,label:'Ride Bolt'},
   // B1393: a bicycle, a skateboard and a one-wheeled electric board.
   Bike:{speed:9.5,r:.32,length:.56,accel:2.4,wheelbase:1.06,label:'Sõida jalgrattaga'},
-  // B1448: a cargo bike is long, slow to start and to lean over (ease) and takes a
+  // B1448: a cargo bike is long, slow to start and to lean over (its roll: cycle-lean-rules.js) and takes a
   // bend wide (side: the sideways pull in m/s² it stands); a quad bike does not lean, and its knobbly
   // tyres (knobs) give away little on a wet or icy road.
-  Cargo:{speed:7.4,r:.38,length:.98,accel:1.5,wheelbase:1.94,lock:38,brake:7,ease:4.2,side:4.6,label:'Sõida kastirattaga'},
+  Cargo:{speed:7.4,r:.38,length:.98,accel:1.5,wheelbase:1.94,lock:38,brake:7,side:4.6,label:'Sõida kastirattaga'},
   Quad:{speed:22,r:.58,length:.46,accel:5.2,wheelbase:1.28,lock:30,brake:9,knobs:true,label:'Sõida ATV-ga'},
   Skate:{speed:7,r:.28,length:.2,accel:2.4,wheelbase:.85,label:'Sõida rulaga'},
   Solo:{speed:8.5,r:.28,length:.2,accel:3,wheelbase:.85,label:'Sõida ühe rattaga laual'},
