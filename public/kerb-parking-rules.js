@@ -94,6 +94,8 @@ export function places(way,box,o={}){
       if(trams.some(t=>near(t,x,z)<3))continue
       if(o.front&&!o.front(cx+nx*(way.width/2+2),cz+nz*(way.width/2+2),nx,nz))continue
       if(o.free&&!o.free(x,z))continue
+      // B1618: up on the pavement its ends come near the houses, so they must be clear too.
+      if(half&&o.free&&![-2,2].every(k=>o.free(x+dx*k,z+dz*k)))continue
       // On a two-way street the left kerb's cars face the other way.
       const back=side<0&&!way.oneway
       out.push({x,z,a:Math.atan2(-dx,-dz)+(back?Math.PI:0),side,way,...half&&{half:true,nx,nz}})

@@ -49,6 +49,9 @@
     {"name":"wooden-house","look":[-2544,6118,14,220,12],"shows":"B960 Nõmme wooden house: porch, trimmed windows"},
     {"name":"office-fins","look":[1156,343,30,177,10],"shows":"B960 Maakri office: fins and spandrel ledges"},
     {"name":"industrial-gate","look":[2354,-410,9,272,6],"shows":"B960 warehouse: gate in its bay, ribbon window sills"},
-    {"name":"old-town-street","cam":[829.9,-2.6,192.4,0.9,0.05],"shows":"B960 Old Town street: deep stone window reveals, sills, vaulted doors"}
+    {"name":"old-town-street","cam":[829.9,-2.6,192.4,0.9,0.05],"shows":"B960 Old Town street: deep stone window reveals, sills, vaulted doors"},
+    {"name":"kerb-corner","look":[330,-492,7,200,12],"shows":"B1618 raised kerb dropping flush at a Kalamaja side street mouth, close up"},
+    {"name":"half-parking","look":[-73,-520,14,150,35],"shows":"B1618 cars half on the pavement on Valgevase tn (Kalamaja)"},
+    {"name":"stop-bins","look":[506,1536,9,200,18],"shows":"B1618 Vineeri bus stop close up: bin, contact pads, raised kerb"}
   ]
 }

@@ -30,9 +30,10 @@ export function streetBins(t,inside){
   const tryBin=(f,from,along)=>{
     if(!f||f.e<-.2||!(f.way.width>=6))return
     const W=shared.width(f.way)
-    for(const k of [1,-1]){
-      const q=binAt(f,from+k*along,W)
-      if(own(q.x,q.z)&&paved(f,q.x,q.z)&&!onCrossing(q.x,q.z,1)&&!busy(q.x,q.z,.35)){bins.push(q);return}
+    // Next to it, or a step further if a shelter or a bench stands there.
+    for(const [k,m] of [[1,0],[-1,0],[1,1.6],[-1,1.6]]){
+      const q=binAt(f,from+k*(along+m),W)
+      if(own(q.x,q.z)&&paved(f,q.x,q.z)&&!onCrossing(q.x,q.z,1)&&!busy(q.x,q.z,.5)){bins.push(q);return}
     }
   }
   // By a bus stop's pole, half the benches and shops, a share of the crossings.
