@@ -84,6 +84,16 @@ export const looks={
     for(let i=0;i<few(5,f);i++)box(g,i%2?0xe88a5a:0xf7f1df,Math.cos(i*2.2)*.05,.042,Math.sin(i*2.2)*.05,.04,.02,.03)
     box(g,0xc9ccd2,.09,.09,.02,.02,.16,.02).rotation.z=-.5
   },
+  // B1615: a slice of delivered pizza and a tray of sushi rolls.
+  pizza:(g,f)=>bitten(g,f,.3,0xe2b25a,b=>{
+    for(let i=0;i<4;i++){const w=.3-i*.065;box(b,0xe9c27a,0,-.02,-.11+i*.07,w,.025,.075);box(b,0xf3d36a,0,.0,-.11+i*.07,w*.9,.012,.07)}
+    box(b,0xc98d3e,0,-.005,-.15,.32,.04,.04)
+    for(const [x,z] of [[-.07,-.08],[.06,-.06],[0,.02],[-.02,.1]])cyl(b,0xb8352b,x,.012,z,.05,.01,.05)
+  }),
+  sushi(g,f){
+    box(g,0x2b2b2b,0,-.04,0,.32,.02,.14)
+    for(let i=0;i<few(6,f);i++){const x=-.125+(i%3)*.125,z=i<3?-.035:.035;cyl(g,0x1f3d2a,x,0,z,.07,.06,.07);cyl(g,0xf7f3ea,x,.032,z,.055,.01,.055);orb(g,0xf08a5d,x,.04,z,.025,.015,.025)}
+  },
   // Built-in shapes of other modules: the market's goods and the legendary plate.
   market(g,f,i){const h=hold(g,i);h.position.set(0,0,0);if(i)h.scale.setScalar(.55+.45*f)},
   plate(g,f){const p=plate(g,.42),n=2+Math.ceil((p.children.length-2)*f);p.children.forEach((c,i)=>{c.visible=i<n})},

@@ -52,6 +52,20 @@ export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={})
       flush();push({d,why,clamp})
     },
     take:(n,why)=>me.change(-n,why,true),
+    // B1615: a payment that waits for the server's word, for what must not come before the money is gone (a courier's
+    // delivery, foodapp.js). Resolves {ok, text}. Without a connection it is taken at once, as stats.money is; a server
+    // that does not answer in time leaves it on its way, so it counts as paid.
+    pay(n,why='game'){
+      if(!Number.isSafeInteger(n)||n<=0)return Promise.resolve({ok:false,text:'?'})
+      if(cash()<n)return Promise.resolve({ok:false,text:notes.short})
+      flush()
+      const e=push({d:-n,why})
+      if(!ready||!link?.online())return Promise.resolve({ok:true,text:''})
+      return new Promise(resolve=>{
+        waiters.set(e.seq,r=>resolve(r.ok?r:{ok:false,text:notes.short}))
+        wait(()=>{if(waiters.delete(e.seq))resolve({ok:true,text:'',late:true})},8000)
+      })
+    },
     // A bank operation ({deposit:n}, {withdraw:n} or {choose:id}); resolves {ok,text} from the server.
     bank(op){
       if(!ready||!link?.online())return Promise.resolve({ok:false,text:'Pank vajab ühendust serveriga'})

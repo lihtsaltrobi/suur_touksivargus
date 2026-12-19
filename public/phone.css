@@ -211,3 +211,18 @@
 #friendsApp button.go{background:#ffd36b;color:var(--ink)}#friendsApp .where button{padding:4px 8px;font-size:12px}#friendsApp .where button.on{background:#59f7ac;color:var(--ink)}
 #friendsApp .said{margin:0;padding:6px 8px;border-radius:12px;background:#ffd36b22;font-size:13px;line-height:1.35}
 #friendsApp .tag{font-size:13px;font-weight:800;color:#ffd88a}#friendsApp .note{text-align:center}
+/* B1615: Bolt Food and Wolt (foodapp.js). --brand is the brand's colour from delivery-brands.js. */
+#phone .food h4{margin:2px 0 0;padding-bottom:6px;border-bottom:3px solid var(--brand)}
+#phone .food>button{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;padding:8px 11px;border-radius:12px;background:#ffffff14}
+#phone .food>button small{grid-column:1;color:#9fb0c8;font-size:12px}
+#phone .food>button.shut{opacity:.5}
+#phone .food>button .price{grid-column:2;grid-row:1/span 2;align-self:center;font-weight:800}
+#phone .food>button.on{box-shadow:inset 0 0 0 2px var(--brand)}
+#phone .food>button.back{display:block;width:max-content;padding:4px 10px;font-size:13px;background:none;color:var(--brand)}
+#phone .food>button.go{display:block;text-align:center;padding:9px;background:var(--brand);color:#06131d;font-weight:900}
+#phone .food>button.cancel{display:block;text-align:center;background:#e5484d2e;color:#ffb3b5;font-weight:700}
+#phone .food>button.cancel:disabled{opacity:.45}
+#phone .food .sum{margin:4px 0 0;font-weight:700}
+#phone .food .eta{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--brand) 22%,transparent);font-weight:800;line-height:1.35}
+#phone .food .sys,#phone .food .note{font-size:12px;color:#9fb0c8}
+#phone .food .warn{color:#ffd36b}

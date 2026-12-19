@@ -67,6 +67,8 @@ import './blood.js'
 import './bourse.js'
 import './gamepad.js'
 import './bankapp.js'
+import './couriers.js' // B1615: Bolt and Wolt couriers on the streets
+import './foodapp.js' // B1615: ordering food on the phone
 import './simulation.js'
 import './hiphop.js'
 import './work.js'

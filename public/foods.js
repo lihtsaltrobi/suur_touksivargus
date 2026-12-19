@@ -1,9 +1,10 @@
 // B1069: everything that can be in a hand, by key: "shop:item" of shop-rules.js, "turg:number" of the
-// Christmas market, "buss:kohv" from the machine in the coaches (B1408) and "praad", the legendary dish. look is how food-art.js draws it.
+// Christmas market, "kuller:n" delivered by a courier (B1615), "buss:kohv" from the machine in the coaches (B1408) and "praad", the legendary dish. look is how food-art.js draws it.
 import {shopOf,itemOf} from './shop-rules.js'
 import {goods} from './market-rules.js'
 import {dish} from './dish.js'
 import {bottles,boost as beerBoost} from './piro-rules.js'
+import {dishOf} from './delivery-rules.js'
 export const edible=i=>!!(i?.heal||i?.boost)
 const b2=b=>/^\d+$/.test(b??'')?+b:-1
 export function foodOf(key){
@@ -11,6 +12,8 @@ export function foodOf(key){
   if(a==='praad'&&b===undefined)return {name:dish.name,heal:dish.heal,look:'plate'}
   if(a==='buss'&&b==='kohv')return {name:'Bussikohv',heal:0,boost:20,look:'cup',drink:true}
   // B1580: a bottle bummed off a student on Pirogovi plats, by its made-up label.
+  // B1615: a dish a courier brought (delivery-rules.js).
+  if(a==='kuller'){const d=dishOf(key);return d?{name:d.name,heal:d.heal||0,boost:d.boost||0,look:d.look,drink:!d.heal||['cup','soda','glass'].includes(d.look)}:null}
   if(a==='piro'){const n=b2(b),o=bottles[n];return o?{name:o.name,heal:0,boost:beerBoost,look:'beer',i:n,drink:true}:null}
   if(a==='turg'){const good=goods[b];return good?{name:good.name,heal:good.heal,look:'market',i:+b,drink:+b===0}:null}
   const item=itemOf(shopOf(a),b)

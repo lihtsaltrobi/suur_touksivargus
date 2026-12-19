@@ -52,6 +52,8 @@
     {"name":"old-town-street","cam":[829.9,-2.6,192.4,0.9,0.05],"shows":"B960 Old Town street: deep stone window reveals, sills, vaulted doors"},
     {"name":"kerb-corner","look":[330,-492,7,200,12],"shows":"B1618 raised kerb dropping flush at a Kalamaja side street mouth, close up"},
     {"name":"half-parking","look":[-73,-520,14,150,35],"shows":"B1618 cars half on the pavement on Valgevase tn (Kalamaja)"},
-    {"name":"stop-bins","look":[506,1536,9,200,18],"shows":"B1618 Vineeri bus stop close up: bin, contact pads, raised kerb"}
+    {"name":"stop-bins","look":[506,1536,9,200,18],"shows":"B1618 Vineeri bus stop close up: bin, contact pads, raised kerb"},
+    {"name":"couriers-narva","cam":[1585.57,-9.59,100.86,-2.006,0.161],"shows":"B1615 Narva mnt pavement cycle path at lunch: Bolt and Wolt couriers"},
+    {"name":"couriers-kalamaja","cam":[-14.89,1.91,-402.14,0.573,0.161],"shows":"B1615 Kalamaja side street at lunch: a courier at the right edge of the lane"}
   ]
 }
