@@ -61,7 +61,7 @@ import {robberyLedger} from './public/rob-rules.js'
 import {attacks} from './public/cover-rules.js'
 import {away,isAway} from './public/away-rules.js'
 import {crowds} from './public/start-rules.js' // B1509
-import {presence} from './server/msg/position.mjs'
+import {presence,broadcasted} from './server/msg/position.mjs'
 import {world,leaveDiamond} from './server/msg/world.mjs'
 import {contests} from './server/msg/contests.mjs'
 import {hits} from './server/msg/hits.mjs'
@@ -572,7 +572,7 @@ setInterval(()=>{
   // A frozen tab sends little or nothing, so being away does not wait for its next message.
   for(const p of peers.values())if(p.room==='city'&&isAway(p.active,time,awayAfter)){p.away=true;p.safe=time+away.shield}
   health?.guard(()=>health.due(time)) // B1627: punches and blasts whose victim did not answer in time
-  if(peers.size)all({players:[...peers.values()],time})
+  if(peers.size){const players=[...peers.values()];all({players,time});broadcasted(players)} // B1634: p.was went out
 },66).unref()
 // B1620: the kept spots and looks of everyone online whose spot or look changed, in one transaction every 30 s.
 // A failed write is logged and tried again next round; it never takes a connection or the server down.

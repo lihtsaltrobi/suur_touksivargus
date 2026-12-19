@@ -27,9 +27,14 @@ import {validBoat} from '../../public/boat-rules.js'
 import {validGlide} from '../../public/glider-rules.js'
 import {towOf} from '../../public/farm-machines-rules.js'
 import {spotOf} from '../players.mjs'
+import {missed} from '../../public/interp.js'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
 const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
+// B1634: the players whose newest snapshot has not gone out in a 66 ms broadcast yet. A newer one that comes
+// first keeps the older in p.was (public/interp.js missed), so the others still get every 60 ms step.
+const unsent=new WeakSet()
+export function broadcasted(players){for(const p of players){unsent.delete(p);if(p.was!==undefined)p.was=undefined}}
 
 export const presence={
   // B916: clock sync for snapshot stamps.
@@ -53,6 +58,8 @@ export const presence={
     p.venue=venue?{x:venue.x,z:venue.z}:undefined
     const active=activity(p.active,m.pos,c.trail,now);if(active>p.active||Math.hypot(x-c.trail.x,z-c.trail.z)>1)c.trail={x,z}
     p.active=active;p.away=r==='city'&&isAway(active,now,w.awayAfter)||undefined
+    const t=Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined
+    const kept=unsent.has(p)&&p.room===r&&t!==undefined?missed(p.was,p,{t,x,y,z,a}):undefined
     const profile=m.pos.profile
     p.profile=profile?appearance(profile):undefined
     Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:go,
@@ -89,7 +96,7 @@ export const presence={
       rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label
       pet:petOf(m.pos.pet,{room:r,ride,x,y,z},!!seatOf(m.pos)),
       // B916: when the sender took this snapshot, in synced server time, for interpolation.
-      t:Number.isFinite(m.pos.t)&&Math.abs(now-m.pos.t)<30000?m.pos.t:undefined,
+      t,was:kept,
       jump:!ride&&Number.isFinite(m.pos.jump)&&Math.abs(now-m.pos.jump)<3000?m.pos.jump:undefined,
       landed:!ride&&Number.isFinite(m.pos.landed)&&Math.abs(now-m.pos.landed)<1000?m.pos.landed:undefined,
       // B1105: the pull over a wall or onto a car (B1527), and whether it is a sprint's quick vault, for the others' figures.
@@ -104,6 +111,7 @@ export const presence={
       talk:m.pos.talk===true||undefined, // B1518: holding the push-to-talk key
       carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
     p.stand=standOf(p.bus,m.pos.stand,transitModes) // B1362: standing inside it, clamped to the cabin
+    unsent.add(p)
     // B1631: the race's gates and lap time on the server's clock (server/laps.mjs), from the positions let through above.
     if(w.laps&&(r==='race'||was==='race'))w.laps.guard(()=>w.laps.pos(p,w.room('race').values,now))
     p.spot=spotOf(p,now)||p.spot // B1620: the last plain spot on foot outdoors, kept for this identity (server/players.mjs)

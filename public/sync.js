@@ -38,15 +38,28 @@ import {drawWing} from './glider.js'
 import {toward,rateOf} from './frame-rules.js'
 
 const {actors}=G
-// B916: each other player's snapshot track, drawn ~100 ms behind the synced clock.
+// B916: each other player's snapshot track, drawn behind the synced clock. B1634: by as much as that player's
+// snapshots need to arrive (interp.js buffer, 100-300 ms), with the ones the server's beat skipped (q.was) put in.
 export const tracks=new Map()
 let frame=0
 // Where to draw another player this frame, or null to fall back to the newest packet.
 function smoothed(q){
   let k=tracks.get(q.id)
   if(!k)tracks.set(q.id,k=track())
-  if(Number.isFinite(q.t))k.push(q)
-  return remote.on&&k.list.length?k.step(net.clock()-k.behind,frame):null
+  if(Number.isFinite(q.t)){
+    if(Array.isArray(q.was))for(const [t,x,y,z,a] of q.was)k.push({t,x,y,z,a})
+    k.push(q,net.clock())
+  }
+  return remote.on&&k.list.length?k.draw(net.clock(),frame):null
+}
+// B1634: the others' buffers for tests and tuning: each delay (ms) and the share of frames drawn past the newest snapshot.
+const interp={
+  get delay(){const d=[...tracks.values()].map(k=>k.behind);return d.length?Math.round(d.reduce((u,v)=>u+v)/d.length):null},
+  get frames(){let n=0;for(const k of tracks.values())n+=k.frames;return n},
+  get extrapolatedShare(){let n=0,e=0;for(const k of tracks.values()){n+=k.frames;e+=k.extrapolated};return n?e/n:0},
+  get players(){return [...tracks].map(([id,k])=>({id,delay:Math.round(k.behind),target:Math.round(k.target),frames:k.frames,extrapolated:k.extrapolated}))},
+  get offset(){return net.synced?.target==null?null:{target:net.synced.target,used:net.synced.offset(Date.now())}},
+  reset(){for(const k of tracks.values())k.count()},
 }
 
 export function updateBar(o,hp){
@@ -233,4 +246,4 @@ export function syncActors(dt){
   }
 }
 onFrame(470,dt=>syncActors(dt))
-testApi({remote,tracks})
+testApi({remote,tracks,interp})

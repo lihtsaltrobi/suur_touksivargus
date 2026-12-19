@@ -8,7 +8,7 @@ import {follow} from '../public/wheel-travel-rules.js'
 import {settle} from '../public/ground-contact-rules.js'
 import {track} from '../public/interp.js'
 
-const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8').replace(/\r\n/g,'\n') // a Windows checkout has CRLF
 const rates=[30,60,144]
 // Steps x toward want for seconds at hz with step(x,dt) and returns where it ends.
 function run(step,hz,seconds,x=0){

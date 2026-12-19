@@ -2,10 +2,11 @@ import {readPlayerRow} from './player-rows.js'
 import {believes} from './away-rules.js'
 import {retryDelay,restarting} from './reconnect-rules.js'
 import {PROTOCOL,verdict,PATIENCE} from './protocol.js'
+import {clockSync} from './clock-sync.js'
 
 export function connect(player,event,onContact,notice){
-  let socket,next=0,offset=0,synced=null
-  const queue=new Map(),pongs=[],out={at:0},inbox={at:0},door={id:'',until:0}
+  let socket,next=0,offset=0
+  const queue=new Map(),synced=clockSync(),out={at:0},inbox={at:0},door={id:'',until:0}
   // B916: test hook. net.lag={ms,jitter} delays every message both ways, in order like TCP.
   const later=(q,fn)=>{
     if(!net.lag)return fn()
@@ -14,8 +15,10 @@ export function connect(player,event,onContact,notice){
   }
   const net={id:0,tags:[],players:[],rooms:{},online:false,
     now:()=>Date.now()+offset,
-    // B916: server time from the fastest recent ping, steadier than now() for snapshot stamps.
-    clock:()=>Date.now()+(synced??offset),
+    // B916: server time from the fastest recent ping, steadier than now() for snapshot stamps. B1634: eased toward
+    // a new fastest ping, never stepping (clock-sync.js).
+    clock:()=>{const t=Date.now();return t+(synced.offset(t)??offset)},
+    synced,
     get state(){return net.rooms[player.room]?.values||{}},
     send(data){if(hold)return;const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1&&!hold)socket.send(text)})},
     // B1375: a room's state only reaches those inside or at its door; a door prompt calls watch(id) so the room opens current.
@@ -82,9 +85,8 @@ export function connect(player,event,onContact,notice){
     if(m.bye)bye=m.bye // B1374: the server is about to close for an update
     if(m.time)offset=m.time-Date.now()
     if(m.pong){
-      const rtt=Date.now()-m.pong
-      pongs.push({rtt,offset:m.time+rtt/2-Date.now()});if(pongs.length>6)pongs.shift()
-      synced=pongs.reduce((u,v)=>v.rtt<u.rtt?v:u).offset
+      const now=Date.now(),rtt=now-m.pong
+      synced.pong(rtt,m.time+rtt/2-now,now)
     }
     if(m.id){if(!net.id&&m.slot&&net.spread!==false){
       const offset=(m.slot%4)*1.45
