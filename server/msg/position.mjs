@@ -5,7 +5,7 @@ import {leaveDiamond} from './world.mjs'
 import {validBench} from '../../public/bench-rules.js'
 import {appearance} from '../../public/appearance.js'
 import {vehicles} from '../../public/motion.js'
-import {leans} from '../../public/cycle-rules.js'
+import {sentLean} from '../../public/cycle-lean-rules.js'
 import {wheelSpots,validTyres} from '../../public/tyres.js'
 import {validCrush} from '../../public/crush-rules.js'
 import {validGlass,validLamps} from '../../public/glass-rules.js'
@@ -56,7 +56,7 @@ export const presence={
     Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:go,
       health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
       color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
-      lean:leans(ride)&&Number.isFinite(m.pos.lean)?Math.max(-.69,Math.min(.69,m.pos.lean)):undefined,
+      lean:sentLean(ride,m.pos.lean), // B1151: within the ride's steepest bank
       swimming:r==='city'&&!ride&&!!m.pos.swimming,
       bench:r==='city'&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
       wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear

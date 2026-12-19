@@ -19,7 +19,7 @@ import {skiing} from './ski.js'
 import {G,onFrame,testApi,p,w,net,town,scene,slope,acts,copter,distance,cover,floor} from './game.js'
 import {roadPitch} from './motion.js'
 import {roadRoll,settle as tiltTo} from './ground-contact-rules.js'
-import {leans} from './cycle-rules.js'
+import {banking,follow,riderLean} from './cycle-lean-rules.js'
 import {cabin,toWorld} from './buswalk-rules.js'
 import {feet} from './foot-clock.js'
 import {walk} from './footfall.js'
@@ -87,7 +87,7 @@ export function syncActors(dt){
       const before=o
       if(o)dispose(o)
       o=group(scene);o.style=style;o.glassOf=q.ride;actors.set(id,o)
-      if(leans(q.ride))o.bike=group(o)
+      if(banking(q.ride))o.bike=group(o) // B1151: everything that banks into a bend, the kick scooter too
       if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
         q.glass,q.lamps) // B1148: crush, B1149: glass and lamps
       // B1149: another player's pane that went since flies in shards here too (the driver's own client throws its own).
@@ -111,7 +111,9 @@ export function syncActors(dt){
       acts.change(o,q,q===p?net.id:q.id,before,G.elapsed)
     }
     if(o.bar)updateBar(o,q.health??100)
-    if(o.bike)o.bike.rotation.z=T.MathUtils.lerp(o.bike.rotation.z,q.lean||0,q===p?1:.45)
+    // B1151: the bank another player sends is followed over time, so it rolls in alike at any frame rate; the rider
+    // hangs a little further into the bend than the frame.
+    if(o.bike){o.bike.rotation.z=q===p?q.lean||0:follow(o.bike.rotation.z,q.lean||0,dt);if(o.body)o.body.rotation.z=riderLean(q.ride,o.bike.rotation.z)}
     const at=q===p?feet.pose(p):smoothed(q),a=at?at.a:q.a
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:a
     if(q.bench&&!q.aim&&!q.moving&&!falling)o.rotation.y=q.bench // B1077: the back stays against the bench

@@ -1,4 +1,5 @@
 import {leans} from './cycle-rules.js'
+import {banking,bankOfYaw,rollToward,pullOf} from './cycle-lean-rules.js'
 // Shared by the game and the multiplayer relay. Distances are in metres.
 // Cars, vans, SUVs and the sports car also carry a simplified driving model:
 // mass in kg, peak engine power in kW, cg the height of the centre of mass,
@@ -274,14 +275,17 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   const yaw=p.speed*Math.tan(p.steer*lockAngle(spec))/spec.wheelbase
   const grip=(spec.side||8)*hold/Math.max(1,Math.abs(p.speed))
   if(leans(p.ride)){
-    // Bank into the turn, then derive curvature from the lateral acceleration.
-    const target=Math.atan(clamp(yaw,-grip,grip)*p.speed/9.81)
-    p.lean=(p.lean||0)+(target-(p.lean||0))*(1-Math.exp(-(spec.ease||8)*dt))
+    // Bank into the turn, then derive curvature from the lateral acceleration. B1151: the bank is v·yaw/g, as steep
+    // as the kind allows, and rolls in and back up over its own time (cycle-lean-rules.js).
+    p.lean=rollToward(p.ride,p.lean,bankOfYaw(p.ride,p.speed,clamp(yaw,-grip,grip)),dt)
     if(Math.abs(p.speed)<.1)return 0
     const limit=Math.min(grip,Math.abs(p.speed)*Math.tan(lockAngle(spec))/spec.wheelbase)
-    return clamp(9.81*Math.tan(p.lean)/p.speed,-limit,limit)*dt
+    return clamp(pullOf(p.lean)/p.speed,-limit,limit)*dt
   }
-  return clamp(yaw,-grip,grip)*dt
+  const turn=clamp(yaw,-grip,grip)
+  // B1151: a kick scooter turns as it steers, and its rider banks with the bend it takes.
+  if(banking(p.ride))p.lean=rollToward(p.ride,p.lean,bankOfYaw(p.ride,p.speed,turn),dt)
+  return turn*dt
 }
 // Diameter in metres of the circle the vehicle's centre drives with W and A
 // held from rest (or kept at a steady speed), measured over its second lap.
