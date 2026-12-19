@@ -105,6 +105,7 @@ import {busStops,alight} from './public/idavirumaa-rules.js'
 import {quays} from './public/math-rules.js'
 import {lines as ferryLines,landing as ferryLanding} from './public/ferry-rules.js'
 import {parseId} from './public/transit.js'
+import {serverPerf} from './server/perf.mjs' // B1578
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
@@ -364,6 +365,7 @@ let serial=0
 const wealth=wealthBoard() // B902
 const memorial=memorialBook() // B882
 const peers=new Map(), rooms=new Map()
+serverPerf({conns:()=>peers.size,log}) // B1578: memory, event loop delay and connections in the log
 function all(obj){broadcast(peers.keys(),obj)}
 // B1375: a room's state and events go only to those inside it, and its state also to anyone standing
 // at its door (s.near), so the room opens with the current state; nobody else hears of it.
