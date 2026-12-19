@@ -10,6 +10,7 @@ import {lift,regrab,lying,hurl,holding} from './things.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,p,w,ui,town,onFrame,onUi,onKey,onSetup,testApi,down} from './game.js'
+import {toward,linearRate} from './frame-rules.js'
 
 let calmFrom=-Infinity,wasModal=false,near=null,lastX=0,lastZ=0,vx=0,vz=0
 const clock=()=>performance.now()/1000
@@ -73,7 +74,7 @@ onFrame(225,dt=>{
   // and the first frame after it closed too, so a slow frame between the closing key and the next one is no gap.
   if(ui.modal||wasModal)calmFrom=clock()
   wasModal=!!ui.modal
-  if(dt>0){const k=Math.min(1,dt*8);vx+=((p.x-lastX)/dt-vx)*k;vz+=((p.z-lastZ)/dt-vz)*k}
+  if(dt>0){const k=toward(linearRate(8),dt);vx+=((p.x-lastX)/dt-vx)*k;vz+=((p.z-lastZ)/dt-vz)*k}
   if(Math.abs(p.x-lastX)>5||Math.abs(p.z-lastZ)>5)vx=vz=0
   lastX=p.x;lastZ=p.z
   const h=holding()

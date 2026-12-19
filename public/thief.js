@@ -14,6 +14,7 @@ import * as sound from './sound.js'
 import {musicVolume} from './music.js'
 import {G,onFrame,onPrompt,onSetup,onUi,testApi,ask,p,w,ui,net,outside,floor,down,camera} from './game.js'
 import {releaseMouse} from './input.js'
+import {toward,linearRate} from './frame-rules.js'
 
 let view=null,me=null,hits=0,slipUntil=0,pending=0,said='',last=''
 const t=()=>net.now()/1000
@@ -124,7 +125,8 @@ onFrame(343,dt=>{
     // Led by the arm: at the catcher's right side, half a step behind, hands behind his back.
     const bx=lead.x+Math.sin(lead.a)*.35+Math.cos(lead.a)*.8,bz=lead.z+Math.cos(lead.a)*.35-Math.sin(lead.a)*.8
     const moved=Math.hypot(bx-c.x,bz-c.z)
-    c.x+=(bx-c.x)*Math.min(1,dt*8);c.z+=(bz-c.z)*Math.min(1,dt*8)
+    const k=toward(linearRate(8),dt) // B1052: the same at any frame rate
+    c.x+=(bx-c.x)*k;c.z+=(bz-c.z)*k
     c.g.rotation.y=lead.a
     c.phase=moved>.05?c.phase+dt*8:0
     c.local.down=true;c.g.visible=true

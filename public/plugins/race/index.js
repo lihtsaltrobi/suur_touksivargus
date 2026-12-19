@@ -6,6 +6,7 @@ import {tracks,track,lapLength,gates,grid,at,fresh,progress,lapsDone,finished,ga
 import {along,spot} from '../../venues.js'
 import {earn} from '../../earn.js'
 import {prizes as purses} from '../../earn-rules.js'
+import {keepFor} from '../../frame-rules.js'
 
 // Ringrada (B1047): three short tracks, four cars to choose from and made-up rivals who
 // fill the grid up to four cars. The first member arms the countdown; during it T changes
@@ -153,7 +154,7 @@ export function tick(dt){
   rivalsNow.forEach((r,i)=>{
     const c=cars[i];c.position.set(r.x,w.ground(r),r.z);c.rotation.y=r.a
     const dx=p.x-r.x,dz=p.z-r.z,d=Math.hypot(dx,dz)
-    if(started&&d<2.4&&d>0){p.x=r.x+dx/d*2.4;p.z=r.z+dz/d*2.4;p.speed*=.7}
+    if(started&&d<2.4&&d>0){p.x=r.x+dx/d*2.4;p.z=r.z+dz/d*2.4;p.speed*=keepFor(.7,dt)} // B1052: per second, not per frame
   })
   // Standings: a finish time first, then gates passed.
   const racers=[

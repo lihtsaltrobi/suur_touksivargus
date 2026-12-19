@@ -15,6 +15,7 @@ import {ping,bark} from './sound.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 import {G,p,w,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,floor,roof} from './game.js'
+import {toward,rateOf} from './frame-rules.js'
 
 const store='pets'
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()
@@ -172,8 +173,10 @@ function stand(x,z,y){
   return top
 }
 // Other players' pets, eased towards each snapshot.
-onFrame(475,()=>{
-  const seen=new Set()
+// B1052: others' pets close a quarter of the gap per 60 Hz frame, the same share of it per second at any frame rate.
+const petRate=rateOf(.25)
+onFrame(475,dt=>{
+  const seen=new Set(),f=toward(petRate,dt)
   for(const q of w.game?[]:w.others){
     const v=q.pet
     if(!v||!breedOf(v.k,v.b))continue
@@ -185,7 +188,7 @@ onFrame(475,()=>{
     if(o?.style!==style){if(o)dispose(o);o=build(scene,v.k,v.b,v.n,v.m);o.position.set(v.x,y+.02,v.z);others.set(q.id,o)}
     const dx=v.x-o.position.x,dz=v.z-o.position.z,far=Math.hypot(dx,dz)
     if(far>8||Math.abs(y+.02-o.position.y)>2)o.position.set(v.x,y+.02,v.z)
-    else{o.position.x+=dx*.25;o.position.z+=dz*.25;o.position.y+=(y+.02-o.position.y)*.25}
+    else{o.position.x+=dx*f;o.position.z+=dz*f;o.position.y+=(y+.02-o.position.y)*f}
     o.rotation.y=v.a
     // Each new bark from its owner's game shows and sounds here too.
     if(v.e==='bark'&&o.act!=='bark')woof(o)

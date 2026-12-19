@@ -10,8 +10,9 @@ const mix=(u,v,f)=>({x:u.x+(v.x-u.x)*f,y:u.y+(v.y-u.y)*f,z:u.z+(v.z-u.z)*f,a:u.a
 
 // behind: ms the view trails the present. lead: ms it may extrapolate past the
 // newest snapshot. tau: s for a correction to settle. fast: m/s above which a
-// jump between snapshots is a teleport (warp, room change) and snaps.
-export function track({behind=100,lead=250,tau=.1,fast=60,keep=1000}={}){
+// jump between snapshots is a teleport (warp, room change) and snaps. B1052: above
+// the fastest ride (Sport 72 m/s, the jet 68 m/s), so a late packet from one does not snap it.
+export function track({behind=100,lead=250,tau=.1,fast=100,keep=1000}={}){
   const list=[]
   let shown=null
   function sample(T){

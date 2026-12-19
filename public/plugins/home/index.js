@@ -3,6 +3,7 @@ import {solid} from '../../city.js'
 import {catalog,room,maxItems,flatPrice,fresh,snap,rotate,bounds,canPlace} from './layout.js'
 import {panel} from './panel.js'
 import {wardrobe} from './wardrobe.js'
+import {toward,linearRate} from '../../frame-rules.js'
 
 // Your own flat behind the KORTER door in the office. main.js sells the key
 // (the only payment); the first entry with it claims an empty flat on the
@@ -458,7 +459,7 @@ export function tick(dt){
     send(dirty&&status==='ready'?{save:layout}:{})
   }
   ui.show({ready:status==='ready'&&!design,holding,layout})
-  turned+=(yaw-turned)*Math.min(1,dt*8)
+  turned+=(yaw-turned)*toward(linearRate(8),dt) // B1052
   if(design){
     Object.assign(w.p,stand);w.p.moving=false
     const item=drag?drag.item:holding?ghost?.userData.item:layout.items[selected]

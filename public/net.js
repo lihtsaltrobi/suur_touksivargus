@@ -19,7 +19,10 @@ export function connect(player,event,onContact,notice){
     get state(){return net.rooms[player.room]?.values||{}},
     send(data){if(hold)return;const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1&&!hold)socket.send(text)})},
     // B1375: a room's state only reaches those inside or at its door; a door prompt calls watch(id) so the room opens current.
-    update(){net.send({pos:{...player,t:net.clock(),near:door.until>Date.now()?door.id:undefined}})},
+    // B1052: the 60 ms timer stamps with the frame that moved the player (main.js sets net.stamp), not the moment it
+    // fires, so the others' interpolation sees the true speed whatever this tab's frame rate. A direct call (a warp,
+    // a seat) stamps now, so it is never older than what the timer sent before.
+    update(t){net.send({pos:{...player,t:t??net.clock(),near:door.until>Date.now()?door.id:undefined}})},
     watch(id){door.id=id;door.until=Date.now()+1500},
     change(change,ok,fail){
       const seq=++next
@@ -181,5 +184,5 @@ export function connect(player,event,onContact,notice){
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
   function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token,playerRows:1,hurt:1,wanted:1,arrest:1,poker:1,games:1})}
   const ping=()=>net.send({ping:Date.now()})
-  open();setInterval(net.update,60);setInterval(ping,2000);setTimeout(ping,300);return net
+  open();setInterval(()=>net.update(net.stamp),60);setInterval(ping,2000);setTimeout(ping,300);return net
 }

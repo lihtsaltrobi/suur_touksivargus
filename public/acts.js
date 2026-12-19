@@ -236,8 +236,9 @@ export function acting(world){
     },
     // The player stepped into a marker: shrink into it instead of vanishing.
     depart(o,now){
-      const scale=o.scale.x
-      extra(o,now,now+.4,age=>{o.scale.setScalar(Math.max(.001,scale*(1-smooth(age,0,.4))));o.rotation.y+=.2})
+      const scale=o.scale.x,turn=o.rotation.y
+      // B1052: the spin follows the time (12 rad/s, 0.2 a 60 Hz frame as before), not the number of frames.
+      extra(o,now,now+.4,age=>{o.scale.setScalar(Math.max(.001,scale*(1-smooth(age,0,.4))));o.rotation.y=turn+12*age})
     },
     update(now){
       for(let i=extras.length-1;i>=0;i--){

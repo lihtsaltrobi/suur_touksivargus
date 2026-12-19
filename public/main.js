@@ -223,6 +223,7 @@ function loop(now){
   const sample=window.test?.sample,start=performance.now()
   const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);last=now;G.elapsed+=dt // B1171: slowmo.js
   runFrame(dt)
+  net.stamp=net.clock() // B1052: the time of the state the next position message carries (net.js update)
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()

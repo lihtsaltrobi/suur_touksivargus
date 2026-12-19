@@ -14,6 +14,9 @@ import {met} from './valka.js' // B1519
 import {gather,near,shoulder,closing,reaction,line,away,SCAN,EVERY,QUIET} from './jostle-rules.js'
 import {loading} from './loading.js'
 import {G,onFrame,testApi,p,w,net,town,copter,floor,roof,down} from './game.js'
+import {toward,linearRate} from './frame-rules.js'
+
+const velocityRate=linearRate(12)
 const {chases,reactions}=G
 
 // {walker} for a tile walker (free while it is not talking), {actor} for anyone else (they only block).
@@ -68,7 +71,7 @@ function jostle(dt){
   // The player's velocity, smoothed over a few frames (the foot clock moves in whole steps).
   const moved=Math.hypot(p.x-lx,p.z-lz),stepped=moved<3
   if(stepped&&dt>0){
-    const k=Math.min(1,dt*12)
+    const k=toward(velocityRate,dt) // B1052: the same at any frame rate
     vx+=((p.x-lx)/dt-vx)*k;vz+=((p.z-lz)/dt-vz)*k
   }else vx=vz=0
   people.length=0

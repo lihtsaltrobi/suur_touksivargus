@@ -116,7 +116,7 @@ function place(q,t,dt,ph,fl,beatT){
   }
 }
 // Kriss and Siim throw in turns on a break, while no match is on.
-function hoops(ph,t){
+function hoops(ph,t,dt){
   if(ph.kind!=='break'||court.game){ball.visible=false;return}
   const b=breakThrow(ph.into),q=people[b.who]
   if(!q||q.where!=='out'||Math.hypot(q.at.x-world(onBreak[b.who].u,onBreak[b.who].v).x,q.at.z-world(onBreak[b.who].u,onBreak[b.who].v).z)>.5){ball.visible=false;return}
@@ -125,7 +125,7 @@ function hoops(ph,t){
   if(b.u===null){ball.position.set(h.x,floor(q.at.x,q.at.z)+1.22,h.z);return}
   const dx=rim.x-q.at.x,dz=rim.z-q.at.z,d=Math.hypot(dx,dz),miss=b.made?0:(b.k%2?.7:-.5)
   const s={x:h.x,z:h.z,X:rim.x+dx/d*miss,Z:rim.z+dz/d*miss},a=arc(s,b.u)
-  ball.position.set(a.x,base+a.y,a.z);ball.rotation.x+=.2
+  ball.position.set(a.x,base+a.y,a.z);ball.rotation.x+=12*dt // B1052: 12 rad/s, not 0.2 a frame
   if(b.u>.9&&b.made&&hoops.k!==b.k){hoops.k=b.k;sound.clang()}
   // The thrower's arms up as it leaves the hands.
   if(b.u<.3){const j=q.body.userData.joints;j.arms.forEach(a=>{a.rotation.x=2.6});j.forearms.forEach(f=>{f.rotation.x=.2})}
@@ -185,7 +185,7 @@ onFrame(212,dt=>{
     if(q.bubble&&ms>q.until){dispose(q.bubble);q.bubble=null}
   }
   court.play(dt)
-  hoops(ph,t)
+  hoops(ph,t,dt)
   // The words of the song over the roof while they record.
   const words=ph.kind==='rec'?lyricAt(into,load().song):''
   if(words!==lyricText){

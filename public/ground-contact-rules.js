@@ -4,6 +4,7 @@
 // is a wall or a tile seam, not a road, and is cut there. Pure, for sync.js, rides.js, parked-cars.js and road-art.js.
 import {vehicles,roadPitch} from './motion.js'
 import {hulls} from './thing-rules.js'
+import {toward,linearRate} from './frame-rules.js'
 export const maxRoll=.35,ease=10
 // Between the left and the right wheels (m); 0 for what runs on one track (a bike, a scooter, a board).
 export const track=type=>{const w=hulls[type]?.size?.[0];return vehicles[type]&&w>=1.1?w-.3:0}
@@ -17,5 +18,7 @@ export function roadRoll(type,x,z,yaw,height){
 }
 // Both, for a body drawn with the rotation order YXZ.
 export const lie=(type,x,z,yaw,height)=>({pitch:roadPitch(type,x,z,yaw,height),roll:roadRoll(type,x,z,yaw,height)})
-// Eased towards: the step of a kerb tips the body over a moment, not in one frame.
-export const settle=(now,want,dt)=>!Number.isFinite(now)||!(dt>0)?want:now+(want-now)*Math.min(1,dt*ease)
+// Eased towards: the step of a kerb tips the body over a moment, not in one frame. B1052: exact for any frame time
+// (frame-rules.js), as quick at 60 Hz as the old min(1,dt*ease).
+const rate=linearRate(ease)
+export const settle=(now,want,dt)=>!Number.isFinite(now)||!(dt>0)?want:now+(want-now)*toward(rate,dt)

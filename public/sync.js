@@ -35,6 +35,7 @@ import {track,remote} from './interp.js'
 import {turn as turnAbout} from './turn-about-rules.js'
 import {rank} from './stats-rules.js'
 import {drawWing} from './glider.js'
+import {toward,rateOf} from './frame-rules.js'
 
 const {actors}=G
 // B916: each other player's snapshot track, drawn ~100 ms behind the synced clock.
@@ -72,6 +73,8 @@ function put(o,v){
   j.body.position.y=v[i++];o.body.position.y=v[i++]
 }
 const starsAt=2.95
+// B1052: without a snapshot track a figure chases the newest packet, 45 % of the gap per 60 Hz frame at any rate.
+const chaseRate=rateOf(.45)
 export function syncActors(dt){
   const online=new Set()
   frame=dt
@@ -122,7 +125,7 @@ export function syncActors(dt){
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:faced
     if(q.bench&&!q.aim&&!q.moving&&!falling)o.rotation.y=q.bench // B1077: the back stays against the bench
     if(at)o.position.set(at.x,at.y,at.z)
-    else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)
+    else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:toward(chaseRate,dt)) // B1052
     // B979: a bus rider stands in the same timetabled vehicle here, however late their snapshot is.
     const bus=q!==p&&q.bus&&q.room==='city'&&!q.ride&&!w.game&&town.transit.ride(q.bus)
     const up=bus&&q.stand&&cabin(bus.kind) // B1362: standing in the aisle

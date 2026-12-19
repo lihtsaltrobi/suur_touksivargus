@@ -2,6 +2,7 @@ import {T,box,cyl,group,tree,sign,ink,white,yellow,batch,dispose} from '../../ar
 import {rider,ride,jump,trick,tricks,slope,floor} from './run.js'
 import {along,spot} from '../../venues.js'
 import {aside} from '../../city.js'
+import {toward,rateOf} from '../../frame-rules.js'
 
 const aqua=0x22dbd4,coral=0xff6067
 // The skatepark off Rannamäe tee by Kalaranna.
@@ -60,11 +61,12 @@ function deck(){
 }
 
 const axis=new T.Vector3(1,0,0),tilt=new T.Quaternion()
+const boardRate=rateOf(.45)
 function draw(q,id,dt){
   if(!boards.has(id))boards.set(id,deck())
   const {o,board,queue}=boards.get(id)
   if(id===w.net.id||!o.userData.ready)o.position.set(q.x,q.y,q.z)
-  else o.position.lerp(q,.45)
+  else o.position.lerp(q,toward(boardRate,dt)) // B1052: 45 % a 60 Hz frame, alike at any frame rate
   o.userData.ready=true
   o.rotation.set(0,q.a,0)
   const onBank=Math.abs(q.z)<4&&q.y<=floor(q.z)+.03

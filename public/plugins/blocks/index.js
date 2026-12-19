@@ -5,6 +5,7 @@ import {shotLine} from '../../shot-line.js'
 import {earn} from '../../earn.js'
 import {prizes} from '../../earn-rules.js'
 import {GOAL} from './rules.js'
+import {toward,linearRate} from '../../frame-rules.js'
 // Balti Jaama Turg, in the courtyard in front of the market stalls.
 export const manifest={name:'Klotsisõda',at:along(-3.3,-253.5),icon:'■',color:0xffbc18}
 // Blocks are 1.5 m cubes: tall enough to stop a shot fired from the floor, low enough to jump onto.
@@ -118,7 +119,7 @@ function place(b,i,dt){
     b.x=u<1?st.fx+(x-st.fx)*u:x;b.z=u<1?st.fz+(z-st.fz)*u:z
   }
   b.body.x=b.x;b.body.z=b.z
-  const f=held===i?1:Math.min(1,dt*20)
+  const f=held===i?1:toward(linearRate(20),dt) // B1052: alike at any frame rate
   b.mesh.position.x+=(b.x-b.mesh.position.x)*f;b.mesh.position.z+=(b.z-b.mesh.position.z)*f
   b.mesh.position.y=HALF+(b.owner?.06:0)
 }

@@ -5,11 +5,12 @@ import {inside} from './city.js'
 import {shove} from './transit-yield.js'
 import {footprint} from './rides.js'
 import * as sound from './sound.js'
+import {keepFor} from './frame-rules.js'
 
 const size=type=>{const f=footprint[type]||[1,2];return [f[1]/2,f[0]/2]}
 
 let thudAt=0
-onFrame(222,()=>{
+onFrame(222,dt=>{
   if(!p.ride||p.seat||w.game||G.heli||G.boat||p.room!=='city')return
   const boxes=town.transit.bodies().filter(b=>Math.abs(b.y-p.y)<2)
   if(!boxes.length)return
@@ -18,7 +19,7 @@ onFrame(222,()=>{
   const x=p.x+out.x,z=p.z+out.z
   if(G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3))return
   p.x=x;p.z=z
-  p.speed*=.7
+  p.speed*=keepFor(.7,dt) // B1052: 30 % a 60 Hz frame of pushing, the same per second at any frame rate
   if(G.elapsed>thudAt){sound.thud(3);thudAt=G.elapsed+.8}
 })
 testApi({transitYield:{shove}})

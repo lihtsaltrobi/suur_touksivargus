@@ -5,6 +5,7 @@ import {along,spot} from '../../venues.js'
 import {shotLine} from '../../shot-line.js'
 import {earn} from '../../earn.js'
 import {prizes} from '../../earn-rules.js'
+import {toward,rateOf} from '../../frame-rules.js'
 // Lennusadam, outside the big seaplane hangar on Vesilennuki tänav.
 export const manifest={name:'Lipuvargus',at:along(186,-1476),icon:'⚑',color:0x5a6dff,firstPerson:true}
 const COLORS=[0x3f8cff,0xff4f4f],NAMES=['Blue','Red'],WAIT=3000
@@ -121,19 +122,21 @@ function guard(){
     if(w.distance(q)<28&&sight(q,w.p)){shotLine(w.root,q,w.p);w.damage(10,null,'Bot')}
   }
 }
-function place(o,f,t,me){
+// B1052: a carried flag closes 45 % of the gap per 60 Hz frame and a standing one turns 1.2 rad/s, at any frame rate.
+const carried=rateOf(.45)
+function place(o,f,t,me,dt){
   if(f.by!==undefined){
     const q=f.by===me?w.p:w.others.find(q=>q.id===f.by)
     o.visible=f.by!==me&&!!q
     if(!q)return
-    o.position.lerp(new T.Vector3(q.x+Math.sin(q.a)*.32,q.y+.25,q.z+Math.cos(q.a)*.32),.45);o.rotation.y=q.a
+    o.position.lerp(new T.Vector3(q.x+Math.sin(q.a)*.32,q.y+.25,q.z+Math.cos(q.a)*.32),toward(carried,dt));o.rotation.y=q.a
   }else{
     const at=f.home?stand(t):f
     o.visible=true;o.position.set(at.x,at.y+(f.home?.08:0),at.z)
-    o.rotation.y+=.02
+    o.rotation.y+=1.2*dt
   }
 }
-export function tick(){
+export function tick(dt=1/60){
   const s=w.state,members=w.members,me=w.net.id,p=w.p,now=w.now()
   if(members[0]===me&&!busy&&assign(s.teams,members))commit(()=>{const teams=assign(w.state.teams,w.members);return teams&&{teams}},0)
   if(round!==(s.round||0)||s.teams?.[me]!==undefined&&team!==s.teams[me]){
@@ -145,7 +148,7 @@ export function tick(){
   for(const t of [0,1]){
     const msg=news(seen[t],fl[t],NAMES[t],w.name,captured&&s.last.team!==t)
     if(msg)w.toast(msg)
-    place(flags[t],fl[t],t,me)
+    place(flags[t],fl[t],t,me,dt)
   }
   seen=fl
   if(captured){

@@ -34,7 +34,7 @@ test('B1142 on a sloping plane all four wheels touch it, whichever way the car f
 test('B1142 a wall or a seam is cut at the most roll, nothing is no roll, a kerb tips over a moment', () => {
   assert.equal(roadRoll('Car',0,0,0,(x)=>x>0?5:0),maxRoll);assert.equal(roadRoll('Car',0,0,0,()=>NaN),0);assert.equal(roadRoll('Moto',0,0,0,x=>x),0)
   assert.ok(roadRoll('Car',0,0,0,x=>x>0?.12:0)>.05,'one side up on a kerb')
-  assert.equal(settle(undefined,.2,.016),.2);const s=settle(0,.2,.016);assert.ok(s>0&&s<.2);assert.equal(settle(0,.2,1),.2)
+  assert.equal(settle(undefined,.2,.016),.2);const s=settle(0,.2,.016);assert.ok(s>0&&s<.2);assert.ok(Math.abs(settle(0,.2,1)-.2)<1e-4) // B1052: exact decay, there after a long frame
 })
 
 test('B1142 the players\', the parked and the traffic\'s vehicles are rolled, and the figure lean leaves a vehicle\'s roll alone', () => {
