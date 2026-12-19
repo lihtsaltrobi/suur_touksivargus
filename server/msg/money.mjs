@@ -35,7 +35,11 @@ export const purse={
       c.credits-=1
       const at=b=>p.room==='city'&&Math.hypot(p.x-b.x,p.z-b.z)<=reach
       r=money.bank(p.uid,tab,o.seq,o.bank,now,at)
-    }else r=money.change(p.uid,tab,o.seq,o.d,now,{clamp:o.clamp===true,why:o.why})
+    }else{
+      // B1631: shadow, a page's poker cash-out against the stack of its seat on the room's table (server/poker.mjs).
+      if(o.why==='poker'&&w.poker&&!(money.ack(p.uid,tab)>=o.seq))w.poker.guard(()=>w.poker.cashOut(p,o.d,w.room('poker').values.g))
+      r=money.change(p.uid,tab,o.seq,o.d,now,{clamp:o.clamp===true,why:o.why})
+    }
     if(!r)return
     w.send(s,{money:{...r.state,ack:r.ack,result:r.result&&{seq:o.seq,...r.result}}})
     if(!r.again&&r.result?.ok)tell(w,p.uid,r.state,s)

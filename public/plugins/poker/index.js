@@ -1,6 +1,6 @@
 import {T,box,cyl,sign,person,group,dispose,ink,batch} from '../../art.js'
 import {solid,aside} from '../../city.js'
-import {SB,BB,BUY,empty,seatList,free,sit,start,act,leave,timeout,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
+import {SB,BB,BUY,BOT,LONE,pause as rest,empty,seatList,free,sit,act,leave,timeout,deal as dealNext,legal,hole,board,rank,shuffle,botMove,blinds,handName,validTable} from './rules.js'
 import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
 import {along,spot as marker} from '../../venues.js'
 import {earn} from '../../earn.js'
@@ -12,6 +12,18 @@ const angle=s=>s*Math.PI/3
 const spot=(s,r=RING)=>[Math.sin(angle(s))*r,Math.cos(angle(s))*r]
 let w,view,shown,bots,seated,busy,pending,size,turnKey,seen,lastSeen,nextDrive,auto,myId,ui,log,prev,intro,buy
 let buyIns
+// B1631: with POKER_SERVER=on (net.js pokerOn) the server deals and runs the table (server/poker.mjs): this page asks it to
+// seat, act and cash out ({poker:{seq,…}}, answered {poker:{ack,ok,…}}), sees only its own cards, and moves no money itself.
+let askSeq=0
+const asks=new Map()
+const server=()=>!!w?.net.pokerOn
+function ask(o,cb){
+  const seq=++askSeq
+  asks.set(seq,cb);w.net.send({poker:{seq,...o}})
+  setTimeout(()=>{if(asks.delete(seq))cb({ok:false,why:'late'})},6000)
+}
+function answer(m){const cb=asks.get(m?.ack);if(cb){asks.delete(m.ack);cb(m)}}
+const refusal={short:'Need €'+BB+' to sit down',full:'The table is full',seated:'Already seated',turn:'Not your turn',late:'The table does not answer'}
 const mySeat=g=>seatList(g).find(s=>g.seats[s].id===w.net.id)??-1
 const nameOf=(g,s)=>{const id=g.seats[s]?.id??g.h?.p[s]?.id;return typeof id==='string'?BOTS[s]:id==null?'Seat '+(s+1):w.name(id)}
 // "You" for this player in the HUD, the name otherwise.
@@ -45,6 +57,7 @@ function events(a,b){
 export function enter(world){
   w=world;shown='';bots=new Map();seated=busy=false;pending=0;size=0;turnKey='';seen=w.state.g?.h?.n;lastSeen=new Map();nextDrive=0;auto=4
   log=[];prev=w.state.g;intro=true;buy=buyIns=0;ui=mount(command)
+  w.net.onPoker=answer
   box(w.root,0x4b3328,0,-.12,0,17,.24,17)
   cyl(w.root,0x7b2a36,0,.01,0,9.6,.02,9.6)
   for(const d of [-1,1]){w.wall(0,d*8.25,17,.5,4.5,0x2b4a3d);w.wall(d*8.25,0,.5,17,4.5,0x2b4a3d)}
@@ -79,6 +92,14 @@ function sitDown(quiet){
   if(busy||seated||mySeat(g)>=0)return
   if(chips<BB||seat==null){auto=0;return quiet||w.toast(chips<BB?'Need €'+BB+' to sit down':'The table is full')}
   busy=true
+  if(server())return ask({sit:true},r=>{
+    done()
+    if(!w)return
+    if(!r.ok){auto=0;if(!quiet||r.why!=='seated')w.toast(refusal[r.why]||'Cannot sit down');return}
+    seated=true;auto=0;myId=w.net.id
+    const [x,z]=spot(r.seat);w.warp(x,z,angle(r.seat))
+    buy=r.chips;buyIns+=r.chips;note('<b>You</b> buy in for €'+num(r.chips))
+  })
   w.change({g:sit(g,seat,w.net.id,chips,w.now())},()=>{
     done();seated=true;auto=0;myId=w.net.id;w.stats.money-=chips
     const [x,z]=spot(seat);w.warp(x,z,angle(seat))
@@ -91,7 +112,12 @@ function play(kind,tries=4){
   if(busy||!h||h.st>3||h.turn!==mine)return
   const L=legal(g,mine)
   if(kind==='raise'&&!L.sizes.length)return w.toast('Cannot raise')
-  const next=act(g,mine,kind,L.sizes[Math.min(size,L.sizes.length-1)],w.now())
+  const to=L.sizes[Math.min(size,L.sizes.length-1)]
+  if(server()){
+    intro=false;busy=true
+    return ask({act:kind,...kind==='raise'&&{to}},r=>{done();if(w&&!r.ok&&r.why!=='turn')w.toast(refusal[r.why]||'Not now')})
+  }
+  const next=act(g,mine,kind,to,w.now())
   if(!next)return
   intro=false;busy=true;pending=Math.max(0,g.seats[mine].s-(next.seats[mine]?.s||0))
   w.change({g:next},done,()=>{done();if(tries)setTimeout(()=>w&&play(kind,tries-1),60)})
@@ -109,24 +135,13 @@ function drive(g,now,grace){
     if(now-lastSeen.get(id)>3000+grace){next=leave(g,s,now);break}
   }
   if(!next&&h&&h.st<4){
-    if(typeof g.seats[h.turn]?.id==='string'){if(now>h.at+1200+grace)next=act(g,h.turn,...botMove(g,h.turn),now)}
+    if(typeof g.seats[h.turn]?.id==='string'){if(now>h.at+BOT+grace)next=act(g,h.turn,...botMove(g,h.turn),now)}
     else if(timeout(g,now-grace))next=timeout(g,now)
   }
-  if(!next&&(!h||h.st===4&&now>h.end.t+grace+(h.end.show.length?6000:3500)))next=deal(g,now)
+  if(!next&&(!h||h.st===4&&now>h.end.t+grace+rest(h)))next=dealNext(g,now,shuffle())
   if(!next)return
   busy=true;nextDrive=now+150
   w.change({g:next},done,done)
-}
-// Between hands: busted seats stand up, bots join a lone player after 4 s and leave when a second human sits.
-function deal(g,now){
-  const t=JSON.parse(JSON.stringify(g))
-  for(const s of seatList(t))if(t.seats[s].s<=0)delete t.seats[s]
-  const humans=seatList(t).filter(s=>typeof t.seats[s].id==='number'),robots=seatList(t).filter(s=>typeof t.seats[s].id==='string')
-  if(humans.length!==1)for(const s of robots)delete t.seats[s]
-  else if(robots.length<2&&now-t.seats[humans[0]].t>4000){
-    for(const s of free(t).slice(0,2-robots.length))t.seats[s]={id:'b'+s,s:BUY,t:now}
-  }
-  return start(t,shuffle(),now)||(JSON.stringify(t)===JSON.stringify(g)?null:t)
 }
 // HUD buttons run the same actions as the keys. Leaving goes through the game's own X handler.
 function command(c){
@@ -230,11 +245,13 @@ function syncBots(g){
 }
 export function tick(){
   // A table the server would refuse is never drawn (it validates the same shape before sharing it).
-  const now=w.now(),g=validTable(w.state.g)?w.state.g:empty(),h=g.h,mine=mySeat(g)
+  const now=w.now(),on=server(),g=validTable(w.state.g,on)?w.state.g:empty(),h=g.h,mine=mySeat(g)
   for(const id of w.members)lastSeen.set(id,now)
+  // A server-run table keeps a returning player's seat (and moves it to a new connection) itself.
+  if(on&&mine>=0&&!seated){seated=true;myId=w.net.id}
   // A seat left over from an earlier visit was paid out when that visit ended, so it is freed without paying again.
-  if(mine>=0&&!seated&&!busy){busy=true;w.change({g:leave(g,mine,now)},done,done)}
-  const old=seated&&myId!==w.net.id?seatList(g).find(s=>g.seats[s].id===myId):undefined
+  if(!on&&mine>=0&&!seated&&!busy){busy=true;w.change({g:leave(g,mine,now)},done,done)}
+  const old=!on&&seated&&myId!==w.net.id?seatList(g).find(s=>g.seats[s].id===myId):undefined
   if(old!=null&&!busy){
     // A reconnect brings a new player ID: move the seat over before the dealer frees it.
     const next=JSON.parse(JSON.stringify(g)),id=w.net.id
@@ -244,15 +261,15 @@ export function tick(){
   }else if(mine<0&&seated&&!busy){seated=false;w.toast('Out of chips · E to buy in again')}
   if(auto&&mine<0&&!busy){auto--;sitDown(true)}
   if(seated&&mine>=0){const [x,z]=spot(mine);w.p.x=x;w.p.z=z}
-  if(w.net.online&&!busy&&now>nextDrive)drive(g,now,w.members.indexOf(w.net.id)*2500)
+  if(!on&&w.net.online&&!busy&&now>nextDrive)drive(g,now,w.members.indexOf(w.net.id)*2500)
   if(g!==prev){if(JSON.stringify(g)!==JSON.stringify(prev))events(prev,g);prev=g}
   if(h?.end&&h.n!==seen){seen=h.n;if(h.order.includes(mine))intro=false}
   syncBots(g);draw(g,mine)
   const p=h?.p[mine],live=h&&h.st<4,st=g.seats[mine]
   if(live&&h.turn===mine){const tk=[h.n,h.st,h.cur].join();if(tk!==turnKey){turnKey=tk;size=0}}
   // When the next deal is due: after the result pause, or when bots join a lone player.
-  const humans=seatList(g).filter(s=>typeof g.seats[s].id==='number'),robots=seatList(g).length-humans.length,pause=h?.end?.show.length?6000:3500
-  const lone=st&&humans.length===1&&robots<2,wait=h?.end?Math.max(h.end.t+pause,lone?st.t+4000:0):!h&&lone?st.t+4000:0
+  const humans=seatList(g).filter(s=>typeof g.seats[s].id==='number'),robots=seatList(g).length-humans.length,pause=rest(h)
+  const lone=st&&humans.length===1&&robots<2,wait=h?.end?Math.max(h.end.t+pause,lone?st.t+LONE:0):!h&&lone?st.t+LONE:0
   render(ui,{g,mine,playerId:w.net.id,now,size,name:s=>you(g,s),you:s=>you(g,s),money:w.stats.money,locked:!!document.pointerLockElement,intro,log,buy,wait,span:pause,bots:lone})
   ui.tick(now)
   if(live&&h.turn===mine)return 'Your turn · '+(legal(g,mine).toCall?'call, raise or fold':'check, bet or fold')
@@ -262,15 +279,20 @@ export function tick(){
   return mine<0&&w.stats.money>=BB?'Pokker · E to sit down':'Pokker'
 }
 // Leaving cashes out the chips behind. Chips already bet stay in the pot. Pending action chips are held back in case it lands.
+// A server-run table (B1631) pays the stack it holds into the purse itself; this page only asks it to.
 export function exit(){
   const g=w.state.g,mine=g?mySeat(g):-1
   let cash=0
-  if(seated&&mine>=0){
+  if(server()){
+    if(mine>=0){cash=g.seats[mine].s;w.net.send({poker:{seq:++askSeq,leave:true}})}
+  }else if(seated&&mine>=0){
     cash=Math.max(0,g.seats[mine].s-pending)
     earn(w.stats,cash,'poker')
     w.change({g:leave(g,mine,w.now())})
   }
   if(buyIns)w.toast('Pokker · Net '+netResult(cash,buyIns)+' · In €'+buyIns+' · Out €'+cash)
+  if(w.net.onPoker===answer)w.net.onPoker=null
+  asks.clear()
   ui?.remove();w=view=bots=lastSeen=ui=prev=null
 }
 

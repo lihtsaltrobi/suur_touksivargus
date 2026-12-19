@@ -98,7 +98,7 @@ test('real stores on a production-like file: rows survive the first run, a secon
   const db=new DatabaseSync(path)
   assert.equal(db.prepare('SELECT text FROM tags').get().text,'tere')
   assert.deepEqual({...db.prepare('SELECT host,title,owner FROM events').get()},{host:'Mari',title:'Pidu',owner:null})
-  assert.deepEqual(Object.fromEntries(db.prepare('SELECT store,step FROM schema_steps').all().map(r=>[r.store,r.step])),{graffiti:1,events:2,money:1})
+  assert.deepEqual(Object.fromEntries(db.prepare('SELECT store,step FROM schema_steps').all().map(r=>[r.store,r.step])),{graffiti:1,events:2,money:2}) // B1631: money step 2, chips_held
   assert.equal(version(db),LEDGER)
   // The next start of the same release (or the other task of a deploy) changes nothing.
   const at=db.prepare("SELECT at FROM schema_steps WHERE store='events'").get().at

@@ -117,8 +117,10 @@ export const presence={
     }
     // B1375: room changes reach only those inside or at the door, so entering (or nearing the door) brings the current state.
     const near=typeof m.pos.near==='string'&&m.pos.near!==r&&m.pos.near!=='prangli'&&(w.venues.has(m.pos.near)||w.plugins.includes(m.pos.near))?m.pos.near:undefined
-    if(r!==was)w.send(s,{key:r,state:w.room(r)})
-    if(near&&near!==s.near)w.send(s,{key:near,state:w.room(near)})
+    // B1631: a server-run poker table comes as this player's own view (server/poker.mjs).
+    const roomOf=k=>k==='poker'&&w.poker?.state(p)||w.room(k)
+    if(r!==was)w.send(s,{key:r,state:roomOf(r)})
+    if(near&&near!==s.near)w.send(s,{key:near,state:roomOf(near)})
     s.near=near
     if(r!=='city')s.tx=undefined
     else w.sendTags(s,p,now)

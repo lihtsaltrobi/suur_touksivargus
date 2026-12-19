@@ -44,7 +44,9 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     CREATE TABLE IF NOT EXISTS money(who TEXT PRIMARY KEY, cash INTEGER NOT NULL, account TEXT NOT NULL, rev INTEGER NOT NULL, made INTEGER, updated INTEGER);
     CREATE TABLE IF NOT EXISTS money_tabs(who TEXT NOT NULL, tab TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER, PRIMARY KEY(who,tab));
     CREATE TABLE IF NOT EXISTS money_log(who TEXT NOT NULL, at INTEGER NOT NULL, d INTEGER NOT NULL, why TEXT NOT NULL, ok INTEGER NOT NULL, note TEXT);
-    CREATE INDEX IF NOT EXISTS money_log_who ON money_log(who,at)`]) // B1621: step 1 is the schema from before the ledger
+    CREATE INDEX IF NOT EXISTS money_log_who ON money_log(who,at)`, // B1621: step 1 is the schema from before the ledger
+    // B1631: step 2, chips a player has at a server-run game table (poker), per server process (host), so a crash returns them.
+    `CREATE TABLE IF NOT EXISTS chips_held(who TEXT NOT NULL, game TEXT NOT NULL, host TEXT NOT NULL, chips INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,game,host))`])
   const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
   const insert=db.prepare('INSERT INTO money(who,cash,account,rev,made,updated) VALUES (?,?,?,0,?,?)')
   const update=db.prepare('UPDATE money SET cash=?,account=?,rev=?,updated=? WHERE who=?')
@@ -55,6 +57,10 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   const logRow=db.prepare('INSERT INTO money_log(who,at,d,why,ok,note) VALUES (?,?,?,?,?,?)')
   const logOf=db.prepare('SELECT at,d,why,ok,note FROM money_log WHERE who=? ORDER BY at DESC, rowid DESC LIMIT ?')
   const logPrune=db.prepare('DELETE FROM money_log WHERE at<?')
+  const heldRows=db.prepare('SELECT who,chips FROM chips_held WHERE game=? AND host=?')
+  const heldPut=db.prepare('INSERT INTO chips_held(who,game,host,chips,at) VALUES (?,?,?,?,?) ON CONFLICT(who,game,host) DO UPDATE SET chips=excluded.chips,at=excluded.at')
+  const heldDel=db.prepare('DELETE FROM chips_held WHERE who=? AND game=? AND host=?')
+  const heldOld=db.prepare('SELECT who,host,chips FROM chips_held WHERE game=? AND at<?')
   let logPruned=0
   function note(who,d,reason,ok,why2,now){
     if(!Number.isSafeInteger(d)||ok&&d<=0)return // a malformed change is refused unlogged
@@ -207,6 +213,46 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       })
       if(out?.took>0)try{logRow.run(who,now,-out.took,why(reason),1,null)}catch(e){console.error('money_log',e.message)}
       return out
+    },
+    // B1631: a game table's chips (server/poker.mjs) in one transaction with the purse moves that bring them there or back:
+    // moves [{who,d,why,note?}] (a buy-in is d<0, a cash-out d>0; never capped as an earning, since a cash-out returns the
+    // player's own chips) and then the rows of this game and host set to claims (Map who -> chips; who is missing or 0 has
+    // none left). A buy-in beyond the cash refuses the whole step: {error:'short', who}. Otherwise {states: Map who -> state}.
+    // The moves go to money_log with their reasons. claims null leaves the rows as they are.
+    held(game,host,claims,moves,now){
+      for(const m of moves)if(!Number.isSafeInteger(m.d)||!m.d||Math.abs(m.d)>most)return {error:'bad',who:m.who}
+      let out
+      try{out=tx(()=>{
+        const states=new Map()
+        for(const m of moves){
+          const r=load(m.who,now)
+          if(!r||r.cash+m.d<0)throw Object.assign(Error('short'),{short:m.who})
+          r.cash=Math.min(most,r.cash+m.d);save(m.who,r,now)
+          states.set(m.who,view(r))
+        }
+        if(claims){
+          for(const {who} of heldRows.all(game,host))if(!(claims.get(who)>0))heldDel.run(who,game,host)
+          for(const [who,n] of claims)if(n>0)heldPut.run(who,game,host,n,now)
+        }
+        return {states}
+      })}catch(e){if(e.short)return {error:'short',who:e.short};throw e}
+      for(const m of moves)try{logRow.run(m.who,now,m.d,why(m.why),1,m.note||null)}catch(e){console.error('money_log',e.message)}
+      return out
+    },
+    // The rows of one game and host (Map who -> chips), for the tests and the keeper's own check.
+    heldOf:(game,host)=>new Map(heldRows.all(game,host).map(r=>[r.who,r.chips])),
+    // Rows not renewed since before (a server that stopped without paying out: a crash, a kill): each goes back to its purse
+    // as reason (logged, note 'restart'). Returns [{who, chips, state}].
+    unheld(game,before,now,reason){
+      const back=tx(()=>heldOld.all(game,before).map(({who,host,chips})=>{
+        heldDel.run(who,game,host)
+        const r=load(who,now)
+        if(!r||!(chips>0))return null
+        r.cash=Math.min(most,r.cash+chips);save(who,r,now)
+        return {who,chips,state:view(r)}
+      }).filter(Boolean))
+      for(const b of back)try{logRow.run(b.who,now,b.chips,why(reason),1,'restart')}catch(e){console.error('money_log',e.message)}
+      return back
     },
     // B1521: an earning the server itself decides (the shoplifter's reward): no tab seq, but the same caps as
     // the client's earnings (each credit, the hourly bucket). Returns the new state, or null when refused.

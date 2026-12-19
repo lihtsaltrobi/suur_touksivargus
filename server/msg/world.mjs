@@ -87,11 +87,16 @@ export const world={
       // write to someone else's car refused whole, the room's state back to the writer so its page puts the car back.
       const rides=p.room==='city'&&w.rides&&state.rev===m.rev?w.rides.guard(()=>w.rides.judge(p,state.values,m.change,now)):null
       if(rides?.drop)return void w.send(s,{key:p.room,state,retry:m.seq})
+      // B1631: with POKER_SERVER=on the server runs the table (server/poker.mjs): no page writes it, and the writer gets its view back.
+      if(p.room==='poker'&&w.poker?.guard(()=>w.poker.refuse(p)))return void w.send(s,{key:p.room,state:w.poker.state(p),retry:m.seq})
+      const was=state.values.g
       const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):gone({...state.values,...rides?.change||m.change},p.room)
       if(values && state.rev===m.rev && validState(p.room,values)){
         state.values=values
         state.rev++
         if(rides)w.rides.guard(()=>w.rides.commit(rides,p))
+        // B1631: shadow, the pages' own table write checked against the game's moves (and a buy-in against the purse).
+        if(p.room==='poker'&&w.poker&&was!==values.g)w.poker.guard(()=>w.poker.observe(p,was,values.g,now,p.uid?w.money.state(p.uid,now)?.cash:null))
         w.inRoom(p.room,{key:p.room,state,by:id,seq:m.seq})
         if(p.room==='diamond'&&values.won){
           for(const [client,q] of w.peers)if(role(values,q.id)>=0)w.send(client,{diamondWin:true})

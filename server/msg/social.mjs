@@ -49,6 +49,9 @@ export const social={
     // (server/arrest.mjs), and from then on the bail and the confiscation are the server's.
     const caught=w.arrests?.guard(()=>w.arrests.hello(p,m.arrest===1))
     if(caught)w.send(s,{arrest:caught})
+    // B1631: a page that plays a server-run poker table says poker:1; with POKER_SERVER=on it is told so (server/poker.mjs).
+    const dealer=w.poker?.guard(()=>w.poker.hello(p,m.poker===1))
+    if(dealer)w.send(s,{poker:dealer})
   },
   // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
   // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.

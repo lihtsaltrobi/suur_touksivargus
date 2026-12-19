@@ -1,6 +1,10 @@
 // No-limit Texas hold'em as pure functions over plain JSON, with no DOM or Three.js, so node:test can load it.
-// The table lives in shared room state. Every client can read it by design (trust-based prototype, README).
+// The table lives in shared room state. With POKER_SERVER=on (B1631, server/poker.mjs) the server deals and runs it with these
+// same functions and every page gets a view with the cards it may not see masked (viewOf); otherwise the pages run it.
 export const SB=5,BB=10,BUY=100,SEATS=6,TURN=20000
+// B1631: how long a bot thinks, the pause after a hand (longer after a showdown), how long a lone player waits for bots.
+export const BOT=1200,LONE=4000,pause=h=>h?.end?.show.length?6000:3500
+export const modeOf=env=>env==='on'||env==='off'?env:'shadow'
 export const RANKS='23456789TJQKA',SUITS='shdc'
 export const NAMES=['High card','Pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush']
 const copy=o=>JSON.parse(JSON.stringify(o))
@@ -103,8 +107,11 @@ const seatNo=x=>int(x,0,SEATS-1),SEAT_KEYS=['0','1','2','3','4','5']
 const who=id=>int(id,1,CHIPS)||typeof id==='string'&&/^b[0-5]$/.test(id)
 const seatsOf=(a,most)=>Array.isArray(a)&&a.length<=most&&a.every(seatNo)&&new Set(a).size===a.length
 export const validDeck=d=>typeof d==='string'&&/^([2-9TJQKA][shdc]){52}$/.test(d)&&new Set(d.match(/../g)).size===52
-function validHand(h){
-  if(!only(h,['n','deck','order','btn','b','st','cur','min','turn','at','p','end'])||!int(h.n,1,CHIPS)||!validDeck(h.deck)||
+// B1631: a deck as a page sees it from a server-run table: the cards it may not see are '??' (viewOf).
+export const HIDDEN='??'
+const validMasked=d=>typeof d==='string'&&/^([2-9TJQKA][shdc]|\?\?){52}$/.test(d)&&(c=>new Set(c).size===c.length)(d.match(/../g).filter(c=>c!==HIDDEN))
+function validHand(h,masked){
+  if(!only(h,['n','deck','order','btn','b','st','cur','min','turn','at','p','end'])||!int(h.n,1,CHIPS)||!(masked?validMasked(h.deck):validDeck(h.deck))||
     !seatsOf(h.order,SEATS)||h.order.length<2||!h.order.includes(h.btn)||![0,3,4,5].includes(h.b)||!int(h.st,0,4)||
     !stake(h.cur)||!stake(h.min)||!(h.turn===-1||h.order.includes(h.turn))||!time(h.at))return false
   if(!only(h.p,h.order.map(String))||Object.keys(h.p).length!==h.order.length||
@@ -113,11 +120,25 @@ function validHand(h){
   return e===undefined||only(e,['t','win','show'])&&time(e.t)&&only(e.win,h.order.map(String))&&Object.values(e.win).every(stake)&&
     seatsOf(e.show,SEATS)&&e.show.every(s=>h.order.includes(s))
 }
-export function validTable(g){
+// masked: a page's view of a server-run table (some cards '??').
+export function validTable(g,masked=false){
   return only(g,['seats','btn','n','h'])&&only(g.seats,SEAT_KEYS)&&
     Object.values(g.seats).every(s=>only(s,['id','s','t'])&&who(s.id)&&stake(s.s)&&time(s.t))&&
-    int(g.btn,-1,SEATS-1)&&int(g.n,0,CHIPS)&&(g.h==null||validHand(g.h))
+    int(g.btn,-1,SEATS-1)&&int(g.n,0,CHIPS)&&(g.h==null||validHand(g.h,masked))
 }
+// B1631: the table as player id may see it: the board dealt so far, its own two cards and, after the hand, the cards shown
+// at the showdown. Every other card of the deck is '??', so nobody can read another hand or the cards to come.
+export function viewOf(g,id){
+  const h=g?.h
+  if(!h)return g
+  const v=copy(g),seen=new Set()
+  for(let i=0;i<h.b;i++)seen.add(12+i)
+  h.order.forEach((s,i)=>{if(h.p[s]?.id===id&&id!=null||h.st===4&&h.end?.show.includes(s)){seen.add(2*i);seen.add(2*i+1)}})
+  v.h.deck=Array.from({length:52},(_,i)=>seen.has(i)?at(h.deck,i):HIDDEN).join('')
+  return v
+}
+// B1631: all chips on the table: the stacks behind and, while a hand runs, what each seat has put in it.
+export const chipsOf=g=>Object.values(g?.seats||{}).reduce((n,s)=>n+s.s,0)+(g?.h&&g.h.st<4?Object.values(g.h.p).reduce((n,p)=>n+p.in,0):0)
 export function sit(g,seat,id,chips,now){
   g=copy(g||empty())
   if(g.seats[seat]||!(seat>=0&&seat<SEATS)||g.h&&g.h.st<4&&g.h.order.includes(seat))return null
@@ -191,6 +212,18 @@ export function act(g,seat,kind,to,now){
   }else pay(g,seat,h.cur-p.bet)
   p.ok=1
   return proceed(g,seat,now)
+}
+// Between hands (B1631: moved here from index.js, the server deals with it too): busted seats stand up, bots join a lone
+// player after LONE ms and leave when a second human sits. Returns the next table, or null when nothing changes.
+export function deal(g,now,deck){
+  const t=copy(g)
+  for(const s of seatList(t))if(t.seats[s].s<=0)delete t.seats[s]
+  const humans=seatList(t).filter(s=>typeof t.seats[s].id==='number'),robots=seatList(t).filter(s=>typeof t.seats[s].id==='string')
+  if(humans.length!==1)for(const s of robots)delete t.seats[s]
+  else if(robots.length<2&&now-t.seats[humans[0]].t>LONE){
+    for(const s of free(t).slice(0,2-robots.length))t.seats[s]={id:'b'+s,s:BUY,t:now}
+  }
+  return start(t,deck,now)||(JSON.stringify(t)===JSON.stringify(g)?null:t)
 }
 // A seat leaves: it folds, its chips already in the pot stay there, the seat is freed. The caller pays out the stack.
 export function leave(g,seat,now){
