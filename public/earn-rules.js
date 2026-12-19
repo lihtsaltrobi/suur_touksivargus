@@ -1,0 +1,43 @@
+// B1624: the caps of each kind of earning the client reports (public/earn.js), checked by the server
+// (server/money.mjs) on top of the identity's overall caps. each: the most one credit may bring (euros);
+// hour: the most that kind may bring an hour (a bucket that fills at hour/h, up to hour). Set from the
+// largest payout in the code with some room (the B1624 survey); a reason not listed (an untagged
+// stats.money write is 'game') has only the overall caps.
+export const caps={
+  arena:{each:20,hour:600},      // a round won; a solo round vs the bot takes seconds
+  blocks:{each:40,hour:800},     // +10 a point, +40 a match
+  canvass:{each:25,hour:60},     // once a day
+  care:{each:25,hour:250},
+  chores:{each:20,hour:300},
+  cider:{each:45,hour:300},
+  ctf:{each:40,hour:600},        // +10 a capture, +40 a round
+  diamond:{each:45,hour:600},
+  duel:{each:30,hour:600},
+  errand:{each:60,hour:400},     // goods back plus pay
+  event:{each:5,hour:100},
+  finns:{each:10,hour:150},
+  fishing:{each:8,hour:900},
+  gang:{each:15,hour:600},
+  gift:{each:20,hour:400},       // envelopes waiting at a join
+  hitch:{each:15,hour:400},
+  horse:{each:5,hour:400},
+  jaakeegel:{each:15,hour:300},
+  kapajev:{each:150,hour:1500},  // one car part
+  kutse:{each:35,hour:200},
+  laulupidu:{each:30,hour:100},
+  lembitu:{each:30,hour:600},
+  parcel:{each:150,hour:1200},
+  pickup:{each:30,hour:600},
+  police:{each:3,hour:200},
+  race:{each:50,hour:1000},
+  seaboss:{each:900,hour:900},   // once every 2 h
+  smuggle:{each:250,hour:1000},  // the gross sale
+  taxi:{each:100,hour:1200},
+  tunnel:{each:10,hour:1200},
+  varbola:{each:40,hour:150},
+  varvitehas:{each:30,hour:600},
+  vosu:{each:25,hour:100},
+  work:{each:40,hour:1000}
+  // poker and rob are bounded only by the overall caps: a table's stack and a victim's cash have no fixed top.
+}
+export const capOf=why=>Object.hasOwn(caps,why)?caps[why]:null

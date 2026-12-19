@@ -13,6 +13,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,collect,unlock,borrow,repay,owe,dun,earned} from '../public/bank-rules.js'
 import {loot} from '../public/rob-rules.js'
 import {bucket} from './upload-limit.mjs'
+import {capOf} from '../public/earn-rules.js'
 
 export const start=250 // a new identity's cash, as a first visit always had
 // A bank balance and cash carried over from this browser's storage once, into a new identity's
@@ -62,14 +63,20 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     if(!ok&&why2==='earn')console.log('money: refused €'+d+' for '+reason+' ('+String(who).slice(0,8)+')')
   }
   const earns=new Map() // identity -> bucket of euros it may still earn now
-  // An earning within the caps takes its euros from the identity's hourly bucket; over them, nothing changes.
-  function may(who,d,now){
+  const kinds=new Map() // B1624: identity and reason -> that kind's hourly bucket (earn-rules.js)
+  // An earning within the caps takes its euros from the identity's hourly bucket (and its kind's, for a capped
+  // reason); over them, nothing changes.
+  function may(who,d,now,why){
     if(free)return true
     if(d>creditMax)return false
+    const cap=why&&capOf(why)
+    if(cap&&d>cap.each)return false
     let b=earns.get(who)
     if(!b)earns.set(who,b=bucket(burst,rate))
-    if(b.wait(d,now))return false
-    b.take(d,now)
+    let k=null
+    if(cap){const id=who+'\n'+why;k=kinds.get(id);if(!k)kinds.set(id,k=bucket(cap.hour,cap.hour/3600000))}
+    if(b.wait(d,now)||k?.wait(d,now))return false
+    b.take(d,now);k?.take(d,now)
     return true
   }
   const tx=fn=>{
@@ -126,7 +133,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       reason=why(reason)
       const out=step(who,tab,seq,now,r=>{
         if(!Number.isSafeInteger(d)||Math.abs(d)>most)return {ok:false,why:'bad'}
-        if(d>0&&!may(who,d,now))return {ok:false,why:'earn'}
+        if(d>0&&!may(who,d,now,reason))return {ok:false,why:'earn'}
         if(r.cash+d<0){
           if(!clamp)return {ok:false,why:'short',d}
           d=-r.cash
