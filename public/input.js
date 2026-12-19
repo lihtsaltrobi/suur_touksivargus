@@ -8,6 +8,7 @@ import {turn} from './ride-look.js'
 import {G,onSetup,onFrame,onUi,share,runKey,pad,touch,p,stats,w,canvas,ui,cab,copter} from './game.js'
 import {tiltTo,armed,gun,shoot,sightFov} from './weapons-play.js'
 import {lookAssist} from './assist.js'
+import {lockLook,locked as lockedOn} from './lockon.js'
 import {lookSpeed,invertY} from './camera-settings.js'
 import {scaled} from './camera-settings-rules.js'
 import {attack,blow} from './melee.js'
@@ -35,7 +36,9 @@ export function look(dx,dy,source='mouse'){
   if(copter.flying)return copter.look(-dx*.004,dy*.004)
   const slow=1-(1-zoomed.look*sightFov()/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow
-  if(source!=='mouse'){const k=lookAssist(dx,.005);dy*=dx?Math.min(1,Math.abs(k/dx)):1;dx=k}
+  // B1164: locked on, a flick switches the target and a hard lock keeps the sideways turn; no aim assist on top.
+  if(lockedOn()&&!(p.ride||p.seat||G.heli||G.boat||G.passenger))dx=lockLook(dx)
+  else if(source!=='mouse'){const k=lookAssist(dx,.005);dy*=dx?Math.min(1,Math.abs(k/dx)):1;dx=k}
   if(G.bino){dx*=.2;dy*=.2} // B889: a steady hand through the binoculars
   // B943, B1380: passengers and drivers look the whole way round.
   if(p.ride||p.seat||G.heli||G.boat||G.passenger){G.vehicleLook=turn(G.vehicleLook,-dx*.005);G.lookedAt=G.elapsed}

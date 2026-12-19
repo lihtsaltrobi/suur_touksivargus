@@ -118,6 +118,9 @@ onFrame(165,dt=>{
   // In a menu: the D-pad and the stick move the focus, ✕ and □ take, ○ goes back.
   if(down.some((b,i)=>b&&!was[i]))document.body.classList.add('padmenu') // the pad is in use: its focus ring shows
   if(modal){
+    // B1164: a window lets go of R2 and L2, so neither shoots nor aims by itself once it closes.
+    if(fired){trigger(false);fired=false}
+    if(aimed){aim(false);aimed=false}
     menu(g,down,dt)
     for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()
   }else{way.dir=null;shown=null}

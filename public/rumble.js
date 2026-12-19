@@ -7,6 +7,6 @@ export function rumble(strength=.5,ms=120){
   try{const s=Math.max(0,Math.min(1,strength));first()?.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:s,weakMagnitude:s*.6})}catch{}
 }
 // The button for a keyboard key (gamepad-rules.js keyOf), PlayStation or Xbox marks; the key itself without a pad.
-const ps={E:'□',Space:'✕',X:'○',M:'Touchpad',O:'Create',B:'D-pad ▲',R:'D-pad ▼',Q:'D-pad ◀',Z:'D-pad ▶',V:'R3',Shift:'L3',Esc:'Options'}
-const xbox={E:'X',Space:'A',X:'B',M:'View',O:'View',B:'D-pad ▲',R:'D-pad ▼',Q:'D-pad ◀',Z:'D-pad ▶',V:'RS',Shift:'LS',Esc:'Menu'}
+const ps={E:'□',Space:'✕',X:'○',M:'Touchpad',O:'Create',B:'D-pad ▲',R:'D-pad ▼',Q:'D-pad ◀',Z:'D-pad ▶',Shift:'L3',Esc:'Options'}
+const xbox={E:'X',Space:'A',X:'B',M:'View',O:'View',B:'D-pad ▲',R:'D-pad ▼',Q:'D-pad ◀',Z:'D-pad ▶',Shift:'LS',Esc:'Menu'}
 export const glyph=key=>pad.on&&typeof key==='string'?(pad.xbox?xbox:ps)[key]??key:key

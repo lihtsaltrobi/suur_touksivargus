@@ -55,6 +55,7 @@ export const bindings=[
   {keys:digits(1,4),short:['püstol','automaat','haavel','snaiper'],group:V,where:'linnas',text:'Püstol, automaat, haavlipüss või snaiperipüss. Osta relvapoest Ringraja ja haigla vahel.'},
   {keys:['Digit0','KeyB'],short:['rusikad','rusikad'],group:V,where:'linnas',text:'0 võtab rusikad, B vahetab rusikate ja relva vahel.'},
   {keys:['KeyK'],short:'jalahoop',group:V,where:'rusikatega',text:'Jalahoop.'},
+  {keys:['Semicolon'],short:'lukusta',group:V,where:'jalgsi',text:'Lukustu sihtmärgile risti lähedal (puldil R3): raam näitab, kelle peal, ja vaade jälgib teda. Hiire või pulgaga kiire tõmme vahetab sihtmärgi, uus vajutus laseb lahti. Kaugus, sein vahel või kadunud sihtmärk lõpetab luku. Tugevus juhtimise seadetes: väljas, pehme või kõva.'}, // B1164
   {keys:['KeyZ'],short:'kaitse',group:V,where:'jalgsi',text:'Hoia, et kaitsta. Vajuta just enne lööki, et tõrjuda.'},
   {keys:['Digit9'],short:'erilöök',group:V,where:'rusikatega',text:'Tuulerattalöök: kolm tabavat lööki laevad selle.'},
   {keys:['KeyR'],short:'padrunid',group:V,where:'kõikjal',text:'Osta käesolevale relvale 30 padrunit €10 eest.'},
@@ -147,7 +148,7 @@ export const touch=[
 ]
 // What a key code looks like on a chip in the list.
 const names={Space:'Space',Shift:'Shift',Enter:'Enter',Escape:'Esc',Delete:'Del',Equal:'+',Minus:'−',
-  Backquote:'ˇ',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
+  Backquote:'ˇ',Semicolon:'Ö',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'}
 export const keyName=c=>names[c]||c.replace(/^(Key|Digit)/,'')
 // The labels per key code, first binding first: the key cap shows the first short word.
 export function byKey(){
