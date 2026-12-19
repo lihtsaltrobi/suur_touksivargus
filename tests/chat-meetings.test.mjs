@@ -45,5 +45,5 @@ test('B1178 greetings and goodbyes in each language the pairs speak, said by the
 test('B1178 chats.js places the two by the meeting, hides them when away and hears only those together',()=>{
   const src=readFileSync(new URL('../public/chats.js',import.meta.url),'utf8')
   assert.ok(src.includes('const life=pair.life=meeting(pair.s.seed,t)'));assert.ok(src.includes('q.actor.visible=me.shown'))
-  assert.ok(src.includes('!o.q.hit&&o.q.life?.together!==false'));assert.ok(src.includes("habitPose('phone',j,t)"))
+  assert.ok(src.includes('!o.q.hit&&o.q.life?.together!==false'));assert.ok(src.includes('if(pair.met!==life.c){pair.met=life.c;'),'a new meeting starts a whole talk');assert.ok(src.includes("habitPose('phone',j,t)"))
 })

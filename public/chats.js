@@ -118,6 +118,8 @@ function pose(pair,t){
 // the player is near. Out of sight a person cannot be hit (local-npcs.js standing()).
 function meet(pair,t,city){
   const life=pair.life=meeting(pair.s.seed,t),{dx,dz}=pair.s
+  // A new meeting starts its voiced talk from the beginning of the next whole talk, never in the middle of one.
+  if(pair.met!==life.c){pair.met=life.c;const q=pair.talk;if(q&&q.line%q.lines.length){const starts=[0,...[...(q.ends||[])].map(e=>e+1)].filter(i=>i<q.lines.length).sort((a,b)=>a-b);q.line=starts.find(i=>i>=q.line%q.lines.length)??0;q.next=0}}
   pair.people.forEach((q,k)=>{
     const me=life.people[k],side=k?1:-1,x=q.at.x+side*me.out*dx,z=q.at.z+side*me.out*dz
     q.actor.visible=me.shown
