@@ -2,7 +2,7 @@
 // the players after sync.js has posed them, the walkers of the street after road-art.js has. Nothing is sent: every
 // screen works it out from the ground.
 import {G,onFrame,p,w,net,town,camera,floor,testApi} from './game.js'
-import {footAt,plant,upright} from './foot-plant-rules.js'
+import {footAt,plant,upright,stepAt} from './foot-plant-rules.js'
 import {fallen} from './bodies.js'
 
 const near=40
@@ -11,7 +11,9 @@ let mine=null,off=false
 function stand(j,x,y,z,a){
   if(!j?.legs||!upright(j.legs,j.shins))return null
   const c=Math.cos(a),s=Math.sin(a),g=floor(x,z,y+.6)
-  const rise=j.legs.map((l,i)=>{const f=footAt(i?1:-1,l.rotation.x,j.shins[i].rotation.x,l.rotation.z);return floor(x+f.x*c+f.z*s,z-f.x*s+f.z*c,y+.6)-g})
+  // B1101: on a stair the foot stands on its tread, not on the walk line over the treads' edges.
+  const under=(u,v)=>stepAt(town.current(u,v)?.grades,u,v,g)??floor(u,v,y+.6)
+  const rise=j.legs.map((l,i)=>{const f=footAt(i?1:-1,l.rotation.x,j.shins[i].rotation.x,l.rotation.z);return under(x+f.x*c+f.z*s,z-f.x*s+f.z*c)-g})
   if(!rise.every(Number.isFinite))return null
   const put=plant(rise)
   if(!put)return null

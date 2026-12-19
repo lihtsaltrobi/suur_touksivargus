@@ -13,7 +13,8 @@ test('B1098 the sole lies under the hip, forward with the swing, out with the sp
 
 test('B1098 on a slope the lower foot reaches its ground and the higher leg bends by as much as its ground is higher', () => {
   const p=plant([-.07,.08]);assert.ok(Math.abs(p.drop-.07)<1e-9);assert.equal(p.bend[0],0);assert.ok(Math.abs(lift(p.bend[1])-.15)<1e-9)
-  const q=plant([.05,.02]);assert.equal(q.drop,0);assert.ok(Math.abs(lift(q.bend[0])-.05)<1e-9&&Math.abs(lift(q.bend[1])-.02)<1e-9)
+  // B1101: both feet higher (a stair): lifted until the lower one stands, the other bent by the rest.
+  const q=plant([.05,.02]);assert.ok(Math.abs(q.drop+.02)<1e-9);assert.ok(Math.abs(lift(q.bend[0])-.03)<1e-9);assert.equal(q.bend[1],0)
   assert.equal(plant([.004,-.006]),null,'level ground: nothing changes')
   const r=plant([-1,1]);assert.equal(r.drop,most);assert.ok(lift(r.bend[1])<=most+1e-9,'a step or a wall is not stood on')
 })
