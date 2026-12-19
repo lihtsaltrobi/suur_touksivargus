@@ -12,6 +12,7 @@ import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
 import {bridgeLift,liftAt,wet} from './water-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
+import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
 
 const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
@@ -211,15 +212,24 @@ export function asphalt(ways){
     for(let i=Math.floor((Math.min(x,u)-r)/C);i<=Math.floor((Math.max(x,u)+r)/C);i++)
       for(let j=Math.floor((Math.min(z,v)-r)/C);j<=Math.floor((Math.max(z,v)+r)/C);j++){const q=i*8192+j;if(!grid.has(q))grid.set(q,[]);grid.get(q).push(seg)}
   }
+  const other=(w,self)=>!(w===self||w.passage||self&&(self.passage||!!w.bridge!==!!self.bridge))
   // A way other than self (and not across a bridge or tunnel from it) whose asphalt covers x,z by margin.
-  return (x,z,self,margin=.35)=>{
+  const covers=(x,z,self,margin=.35)=>{
     for(const [w,a,b,u,v] of grid.get(Math.floor(x/C)*8192+Math.floor(z/C))||[]){
-      if(w===self||w.passage||self&&(self.passage||!!w.bridge!==!!self.bridge))continue
+      if(!other(w,self))continue
       const dx=u-a,dz=v-b,l2=dx*dx+dz*dz,f=l2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2)):0
       if(Math.hypot(x-a-dx*f,z-b-dz*f)<w.width/2-margin)return w
     }
     return null
   }
+  // B981: the pieces of those ways near a box, as capsules {way, a, b, r} for overlap-rules.js clip().
+  covers.near=(x0,z0,x1,z1,self)=>{
+    const out=new Set()
+    for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)
+      for(const seg of grid.get(i*8192+j)||[])if(other(seg[0],self))out.add(seg)
+    return [...out].map(([way,a,b,u,v])=>({way,a:[a,b],b:[u,v],r:way.width/2}))
+  }
+  return covers
 }
 // B1418: turn arrows as convex pieces in a lane's frame (metres along, metres right), from turn:lanes letters
 // (server/oneway.mjs): a shared shaft, a head straight on and an arm with a head to each side it turns.
@@ -254,14 +264,17 @@ export function pavement(t){
     }
     for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
   }
+  // B981: two carriageways in a fork (overlap-rules.js) are one surface: the one with the higher priority keeps its
+  // asphalt where both lie, the other is cut away there, though their colour is the same.
+  const merged=(p,q)=>!!p.road&&!!q.road&&p.road!==q.road&&!!partnersOf(p.road)?.has(q.road)
   function lay(cell){
-    cell.sort((a,b)=>b.h-a.h||a.kind-b.kind)
+    cell.sort((a,b)=>b.h-a.h||a.kind-b.kind||b.prio-a.prio)
     for(let i=0;i<cell.length;i++){
       const p=cell[i]
       let parts=[p.poly]
       for(let j=0;j<i&&parts.length;j++){
         const q=cell[j]
-        if(p.color===q.color||p.left>=q.right||p.right<=q.left||p.top>=q.bottom||p.bottom<=q.top)continue
+        if(p.color===q.color&&!merged(p,q)||p.left>=q.right||p.right<=q.left||p.top>=q.bottom||p.bottom<=q.top)continue
         // A bridge and the street under it must both survive.
         const x=(Math.max(p.left,q.left)+Math.min(p.right,q.right))/2
         const z=(Math.max(p.top,q.top)+Math.min(p.bottom,q.bottom))/2
@@ -276,15 +289,22 @@ export function pavement(t){
   // B1411: the pattern of what is laid now (road-surface.js), 0 for asphalt, pavements and markings.
   let crossings,paving=0,tarmac
   // B1241, B1278: the code of the asphalt carriageway laid now (asphalt-rules.js): its wear and which kerbs it has.
+  // B981: and which of its edges meet a fork partner's asphalt (no kerb, bank or dark edge there).
   let street=0
   const worn=new Map()
-  const codeOf=(way,kerbs=0)=>{
+  const codeOf=(way,kerbs=0,meets=0)=>{
     if(pattern(way))return 0
     if(!worn.has(way)){const m=way?.line?.[way.line.length>>1];worn.set(way,wearOf(way,m&&t.areas?.length?labelsAt(t.areas,m[0],m[1]):[]))}
-    return streetCode(worn.get(way),kerbs)
+    return streetCode(worn.get(way),kerbs&~meets,meets)
   }
+  // B981: the carriageway laid now and its priority (overlap-rules.js), for lay(); null for everything else.
+  let roadway=null,prio=0
+  // The tile's forks: each carriageway with the others whose strip runs into its own at a sharp angle.
+  let pairs
+  const partnersOf=way=>way?(pairs??=forkPairs([...t.ways||[],...t.reach||[]],undefined,[t.x-200,t.z-200,t.x+200,t.z+200])).get(way):undefined
   const near=()=>crossings??=junctions(t.ways||[],(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
   const under=(x,z,self,margin)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]]))(x,z,self,margin)
+  const capsNear=(x0,z0,x1,z1,self)=>(tarmac??=asphalt([...t.ways||[],...t.reach||[]])).near(x0,z0,x1,z1,self)
   // B1539: the zebra crossings of the junctions round the tile (markings-rules.js), by way, each with its middle and
   // heading, so the lane lines leave them and their stop lines clear.
   // B978: and the crossings OpenStreetMap maps (tile.crossings), which replace the derived ones where they meet
@@ -343,20 +363,30 @@ export function pavement(t){
           const key=step===humped?1e7+(col*289+row)*2+(side>0?1:0):(col*96+row)*4+(step===fine?2:0)+(side>0?1:0)
           let group=layers.get(key)
           if(!group)layers.set(key,group=[])
-          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,sign,left:x0,right:x1,top:z0,bottom:z1})
+          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,road:roadway,prio,sign,left:x0,right:x1,top:z0,bottom:z1})
         }
       }
     }
   }
-  // The kerb line from a to b along a piece, in 2 m steps, left out wherever another carriageway's
-  // asphalt covers it (B1418): where branches fan out, each one's kerb would cut across its neighbours.
-  // B1539: white, a little wider; and the same for a solid line along the middle (crossings left clear).
+  // The kerb line from a to b along a piece, left out wherever another carriageway's asphalt covers it (B1418):
+  // where branches fan out, each one's kerb would cut across its neighbours.
+  // B1539: white, a little wider; and the same for a solid line along the middle (crossings left clear, in 2 m steps).
+  // B981: cut exactly where it enters the other asphalt (overlap-rules.js clip), at once where that is a fork partner's,
+  // so the lines of a fork end at the outline of its two carriageways together.
   function kerb(point,a,b,side,way,ground,touch,width=.13,h=layer.paint,clear=false){
-    const n=Math.max(1,Math.ceil((b-a)/2)),step=(b-a)/n
-    for(let i=0,start=null;i<=n;i++){
-      const at=point(a+step*(i+.5),side),free=i<n&&!under(...at,way)&&!(clear&&way&&onZebra(way,...at))
-      if(free&&start===null)start=a+step*i
-      if(!free&&start!==null){const e=a+step*i;strip(point,(start+e)/2,e-start+.04,side,width,h,paint,ground,marking,touch);start=null}
+    if(b<=a)return
+    const p=point(a,side),q=point(b,side),partners=partnersOf(way)
+    const caps=capsNear(Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),way)
+      .map(c=>({...c,r:c.r-(partners?.has(c.way)?MARGIN.partner:MARGIN.other)}))
+    for(const [t0,t1] of clipLine(p,q,caps,.3/(b-a))){
+      const s0=a+(b-a)*t0,s1=a+(b-a)*t1
+      if(!(clear&&way)){strip(point,(s0+s1)/2,s1-s0+.04,side,width,h,paint,ground,marking,touch);continue}
+      const n=Math.max(1,Math.ceil((s1-s0)/2)),step=(s1-s0)/n
+      for(let i=0,start=null;i<=n;i++){
+        const free=i<n&&!onZebra(way,...point(s0+step*(i+.5),side))
+        if(free&&start===null)start=s0+step*i
+        if(!free&&start!==null){const e=s0+step*i;strip(point,(start+e)/2,e-start+.04,side,width,h,paint,ground,marking,touch);start=null}
+      }
     }
   }
   // B1278: where a zebra crossing meets a pavement the kerb drops flush, with studded warning tiles behind it: a surface
@@ -447,18 +477,31 @@ export function pavement(t){
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=look(way),top=lift(way)
       const [path,film]=pathOf(way)
       paving=film===swept?0:pattern(way)
-      street=width>3?codeOf(way,width>=6&&made.paved?kerbsOf(edges):0):0
-      strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:path,ground,width>3?lane:film,touch)
-      street=width>3?codeOf(way):0
+      const kerbs=width>=6&&made.paved?kerbsOf(edges):0,partners=width>3&&partnersOf(way)
+      if(width>3){roadway=way;prio=priority(way)}
+      // B981: in a fork the piece goes in runs of about 2 m, each knowing which of its edges meet the partner's asphalt;
+      // the ends keep their few centimetres over the next piece.
+      if(partners)for(const run of edgeRuns(point,d-len/2,d+len/2,width,[...partners])){
+        const s0=run.from-(run.from<=d-len/2+1e-6?.03:0),s1=run.to+(run.to>=d+len/2-1e-6?.03:0)
+        street=codeOf(way,kerbs,run.meets)
+        strip(point,(s0+s1)/2,s1-s0,0,width,top,made.color,ground,lane,touch)
+      }else{
+        street=width>3?codeOf(way,kerbs):0
+        strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:path,ground,width>3?lane:film,touch)
+      }
+      // B981: a fill reaches a carriageway beside this one, so neither of its edges is the road's.
+      street=width>3?codeOf(way,0,3):0
       for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,top,made.color,ground,1,touch)}
-      paving=street=0
+      paving=street=0;roadway=null;prio=0
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
       if(width<6||!made.paved)return
       if(!made.lined)edges&=~19
       // B1539: longer and wider dashes; between two lanes each way a solid double line instead, and none on a crossing.
       const dash=Math.min(4,len*.6),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to),double=!!way&&!way.oneway&&lanesOf(way)>1
       if(edges&16&&b>a&&double)for(const m of [-.11,.11])kerb(point,a,b,m,way,ground,touch,.1,layer.line,true)
-      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
+      // B981: a dash that would reach into a fork partner's asphalt is left out, so the lanes end before the overlap.
+      const clear=m=>!partners||[-.5,-.25,0,.25,.5].every(f=>{const [x,z]=point(d+f*dash,m);return ![...partners].some(w=>inside(w,x,z))})
+      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3)&&clear(m)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
         if(edges&bit<<2){strip(point,d,len+.04,side*(width/2+1),2,.061,0xcabeb8,ground,walkway);strip(point,d,len+.04,side*(width/2+.25),.5,.067,granite,ground,kerbstone)}
@@ -580,9 +623,14 @@ export function pavement(t){
       const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way),made=look(way)
       const [path,film]=pathOf(way)
       paving=film===swept?0:pattern(way)
-      street=width>3?codeOf(way,width>=6&&made.paved?3:0):0 // B1278: the wedge's slush runs out to its kerb, side +1
-      for(const p of mitre(at,from,to,0,width/2))area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
-      paving=street=0
+      // B1278: the wedge's slush runs out to its kerb, side +1. B981: unless a fork partner's asphalt lies past its rim.
+      const fan=mitre(at,from,to,0,width/2),partners=width>3&&partnersOf(way),rim=fan[0]?.[2]
+      const out=rim&&Math.hypot(rim[0]-at[0],rim[1]-at[1]),past=out&&[at[0]+(rim[0]-at[0])*(out+.3)/out,at[1]+(rim[1]-at[1])*(out+.3)/out]
+      const meets=partners&&past&&[...partners].some(w=>inside(w,...past))?2:0
+      street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):0
+      if(width>3){roadway=way;prio=priority(way)}
+      for(const p of fan)area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
+      paving=street=0;roadway=null;prio=0
       if(width>=6&&made.paved){
         for(const p of mitre(at,from,to,width/2,width/2+2))area(p,.061,0xcabeb8,ground,walkway)
         const kerbside=(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-width/2)),wedge=mitre(at,from,to,width/2,width/2+.5)

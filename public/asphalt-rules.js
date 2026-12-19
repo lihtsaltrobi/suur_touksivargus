@@ -47,11 +47,13 @@ export const kerbsOf=edges=>(edges&4?1:0)|(edges&8?2:0)
 // The number the shader reads: minus one, minus the kerbs, minus the wear (kept off whole numbers, so a float32 that
 // arrives a hair off still floors to its kerbs). Other surfaces keep their positive pattern number (road-surface.js),
 // plain asphalt without a street 0.
-export const code=(w,kerbs=0)=>-(1+kerbs+clamp(w,.02,.96))
+// B981: and minus four times the edges that meet a fork partner's asphalt (overlap-rules.js; bit 1 the right, 2 the
+// left), where the shader draws no kerb bank and no dark edge, for they lie inside the fork's one surface.
+export const code=(w,kerbs=0,meets=0)=>-(1+kerbs+4*meets+clamp(w,.02,.96))
 export function decode(v){
   if(!(v<-.5))return null
-  const c=-v-1,kerbs=Math.floor(c)
-  return {kerbs,wear:c-kerbs}
+  const c=-v-1,bits=Math.floor(c)
+  return {kerbs:bits&3,meets:bits>>2,wear:c-bits}
 }
 // Whether side (-1 right, +1 left) of a piece with these kerbs has one.
 export const kerbed=(kerbs,side)=>side<0?(kerbs&1)===1:(kerbs&2)===2

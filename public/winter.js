@@ -114,14 +114,15 @@ const patches={
         // B1241, B1278: the street's code (asphalt-rules.js): which kerbs it has (bit 1 the right, 2 the left) and how
         // worn it is; a carriageway without one wears like a street. What follows the strip's own frame (own) fades in
         // junctions, where two strips share one plane; what lies on the world's axes fades there too (calm).
-        float code=-vPaving-1.,known=step(-.5,code),kb=floor(max(code,0.)),wear=mix(${A.BASE.street},fract(max(code,0.)),known);
+        // B981: and which of its edges meet a fork partner's asphalt (4 the right, 8 the left): no bank or dark edge there.
+        float code=-vPaving-1.,known=step(-.5,code),bits=floor(max(code,0.)),kb=mod(bits,4.),mb=floor(bits/4.+.01),wear=mix(${A.BASE.street},fract(max(code,0.)),known);
         float own=(1.-junction)*step(1e-4,rate),calm=1.-junction,metres=rate>1e-4?(1.-a)/rate:9.,side=sign(vSlush);
-        float hw=1./max(rate,1e-4),cm=vSlush*hw,kerb=known*(side<0.?mod(kb,2.):step(1.5,kb))*own;
+        float hw=1./max(rate,1e-4),cm=vSlush*hw,kerb=known*(side<0.?mod(kb,2.):step(1.5,kb))*own,joined=known*(side<0.?mod(mb,2.):step(1.5,mb));
         // The gutter along a kerb, and the asphalt beside it.
         float gut=kerb*(1.-smoothstep(${A.GUTTER}-.5*pix,${A.GUTTER}+.5*pix,metres)),road=1.-gut;
         // Slight changes of asphalt tone between passes of the paver.
         float seams=abs(fract(a*2.)-.5);
-        float edge=smoothstep(.88,1.,a);
+        float edge=smoothstep(.88,1.,a)*(1.-joined);
         float variation=.92+.12*n+.05*smoothstep(.17,.21,seams)-.34*edge*(1.-.6*kerb);
         // B1446: Tallinn asphalt. Studded tyres wear two paler ruts into each lane; stone chips show close up;
         // cracks are sealed with black bitumen, dug-up trenches patched with darker asphalt; cast-iron manhole lids
@@ -203,7 +204,7 @@ const patches={
         vec3 iron=vec3(.05,.048,.046)*(1.+.7*rim+near*(1.-rim)*(.5*smoothstep(.36,.46,knurl)+.5*(smoothstep(.1,.11,r)-smoothstep(.13,.14,r))));
         diffuseColor.rgb=mix(diffuseColor.rgb,iron,lid);
         slushy=mix(slushy,vec3(.07,.075,.09),wheel*.85*(1.-junction));
-        slushy=mix(slushy,snowWhite*.92,smoothstep(.84,1.,a)*.8*(1.-bank));
+        slushy=mix(slushy,snowWhite*.92,smoothstep(.84,1.,a)*.8*(1.-bank)*(1.-joined));
         diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow);
         // The sewer keeps a lid and a wet ring round it free of snow; a drain keeps its grate.
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(iron,vec3(.06,.065,.075),1.-lid),uSnow*max(lid,.6*(1.-smoothstep(.33,.7,r))*fits));
