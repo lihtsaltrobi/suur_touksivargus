@@ -4,7 +4,8 @@
 // aims. The holding, the flight and the shared rest spot are things.js (lift, hurl), the E prompts breakables.js.
 // A menu drops nothing, and the key or click that closed it does nothing for a moment (door-rules.js calm).
 import {things} from './thing-rules.js'
-import {classOf,free,nearest,throwOf,dropOf,burden,settled} from './grab-rules.js'
+import {classOf,free,throwOf,dropOf,burden,settled,grabbable,reach,step} from './grab-rules.js'
+import {chooser} from './nearest.js'
 import {lift,regrab,lying,hurl,holding} from './things.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -27,6 +28,9 @@ function candidates(){
   for(const o of lying())if(Math.abs(o.x-p.x)<3&&Math.abs(o.z-p.z)<3)out.push(o)
   return out
 }
+// B1156: of several within reach the one in front, none behind a wall, the last one held (nearest.js).
+const picks=chooser('grab')
+const nearest=(list,me)=>picks.pick(list.filter(q=>!q.was&&grabbable(q.kind)&&Math.abs((q.y??me.y)-me.y)<=step),{reach})
 export function grab(q=nearest(candidates(),p)){
   if(!q||!free(state())||!calm())return false
   if(!(q.body?regrab(q):lift(q)))return false

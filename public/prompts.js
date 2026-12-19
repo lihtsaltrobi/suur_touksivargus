@@ -18,7 +18,11 @@ import {learnSprint} from './movement.js'
 import {travel} from './rides.js'
 import {releaseMouse} from './input.js'
 import {doorLabel} from './scores.js'
+import {chooser,mark} from './nearest.js'
 const {actors}=G
+// B1156: where several gun counters or rooms are within reach, the one the player faces (nearest.js); their spots
+// stand in a house's walls, so no sight line is asked.
+const shops=chooser('gun shops'),games=chooser('rooms'),xz=q=>({x:q.x,z:q.z})
 
 // Each hook shows at most one prompt with ask() and returns true; the first one
 // in order wins. Vehicle and crate prompts live in rides.js, climbing in movement.js.
@@ -53,7 +57,7 @@ onPrompt(140,()=>p.y<1&&distance(barber)<2.1&&ask('E','Juuksur '+salon.name+' ·
 }))
 // B1449: every gun counter (Kopli, Balti jaama turg) opens the same list at the same prices.
 onPrompt(150,function gunShop(){
-  const shop=gunShops.find(s=>distance(s)<2.4&&Math.abs(p.y-town.height(s.x,s.z))<2)
+  const shop=shops.pick(gunShops.filter(s=>distance(s)<2.4&&Math.abs(p.y-town.height(s.x,s.z))<2),{walls:false})
   return !!shop&&ask('E',shop.name,()=>{
   releaseMouse()
   // B1623: priced and charged by the server when it keeps gear (gear.js); the page's own purchase otherwise.
@@ -62,15 +66,15 @@ onPrompt(150,function gunShop(){
     if(!r.ok&&r.text)toast(r.text)
     return r.ok
   }),shop.name)
-})})
+})&&mark(shop)})
 onPrompt(160,()=>{
-  const game=plugins.find(g=>distance(local(...g.manifest.at))<2.1)
+  const at=games.pick(plugins.map(g=>({key:g.id,...xz(local(...g.manifest.at)),g})).filter(c=>distance(c)<2.1),{walls:false}),game=at?.g
   if(!game||game.manifest.door&&p.y>=1)return
   net.watch(game.id)
   // B924: a locked room (Prangli maja) says who holds it instead of opening.
   const shut=game.manifest.lock?.()
   // B966: the game's leader on its shared board stands by the name.
-  return ask('E',shut||game.manifest.name+doorLabel(game.id),()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))
+  return ask('E',shut||game.manifest.name+doorLabel(game.id),()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))&&mark(at)
 })
 // B1453: E at a place's door goes straight in. Only a door that several places share asks which
 // one, and an information post, which has no door, shows its record. B1529: a door with its room built behind it

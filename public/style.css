@@ -512,11 +512,12 @@ body.cinema :is(#cross,#scope){visibility:hidden}
 .aids button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .aids button{margin:0 2px;padding:3px 9px;font-size:13px}
 /* B1164: lock-on, the Controls row and the frame round the locked target (yellow soft, red hard) */
 .lockon button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .lockon button{margin:0 2px;padding:3px 9px;font-size:13px}
-#lockMark{position:fixed;left:0;top:0;pointer-events:none;z-index:5;--c:#ffd21f;
+#lockMark,#pickMark{position:fixed;left:0;top:0;pointer-events:none;z-index:5;--c:#ffd21f;
   background:linear-gradient(var(--c),var(--c)) top left/30% 2px,linear-gradient(var(--c),var(--c)) top left/2px 30%,
   linear-gradient(var(--c),var(--c)) top right/30% 2px,linear-gradient(var(--c),var(--c)) top right/2px 30%,
   linear-gradient(var(--c),var(--c)) bottom left/30% 2px,linear-gradient(var(--c),var(--c)) bottom left/2px 30%,
   linear-gradient(var(--c),var(--c)) bottom right/30% 2px,linear-gradient(var(--c),var(--c)) bottom right/2px 30%;
   background-repeat:no-repeat;filter:drop-shadow(0 0 2px #000)}
 #lockMark[data-level=hard]{--c:#ff5a4a}
-#lockMark[hidden]{display:none}
+#lockMark[hidden],#pickMark[hidden]{display:none}
+#pickMark{--c:#fff;opacity:.85}

@@ -24,7 +24,7 @@ test('B1449: a gun stall at Balti jaama turg, on the map and in search',()=>{
 test('B1449: the stall sells the Kopli list through the same counter code',()=>{
   // One prompt serves every gun counter with ui.arms and the weapons.js prices, no menu of its own.
   const src=readFileSync(new URL('../public/prompts.js',import.meta.url),'utf8')
-  assert.match(src,/gunShops\.find\(/)
+  assert.match(src,/gunShops\.(find|filter)\(/) // B1156: filter, then the faced one (nearest.js)
   assert.doesNotMatch(src,/distance\(armory\)/)
   assert.equal(stall.menu,undefined)
 })

@@ -14,21 +14,23 @@ import {group} from './art.js'
 import * as sound from './sound.js'
 import {dismount} from './rides.js'
 import {grab,release,toss} from './grab.js'
+import {chooser,mark} from './nearest.js'
 import {G,w,p,net,town,ask,onPrompt,testApi,down} from './game.js'
 
 const free=()=>!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!down()&&!G.boat&&!G.heli&&!G.rescue&&!G.passenger
-// The nearest standing thing within reach that ok() takes.
+// The standing thing within reach that ok() takes: B1156, of several the one in front, none behind a wall, the last one
+// held (nearest.js).
+const picks=chooser('kick')
 function nearest(ok){
-  let best=null,d0=reach
+  const list=[]
   for(const t of town.tiles.values()){
     if(Math.abs(t.x-p.x)>152||Math.abs(t.z-p.z)>152||!t.things)continue
     for(const q of t.things){
-      if(q.was||!ok(q.kind)||Math.abs(q.y-p.y)>1.2)continue
-      const d=Math.hypot(q.x-p.x,q.z-p.z)
-      if(d<d0){d0=d;best=q}
+      if(q.was||!ok(q.kind)||Math.abs(q.y-p.y)>1.2||Math.abs(q.x-p.x)>reach||Math.abs(q.z-p.z)>reach)continue
+      list.push(q)
     }
   }
-  return best
+  return picks.pick(list,{reach})
 }
 function kickOver(q){
   sound.thud(5)
@@ -49,8 +51,8 @@ onPrompt(198,()=>{
   if(!free()||!G.grounded||holding())return false
   const q=nearest(kickable)
   if(!q)return false
-  if(liftable(q.kind))return ask('E','Tõsta üles · '+things[q.kind].name,()=>grab(q))
-  return ask('E','Löö ümber · '+things[q.kind].name+' · F lohistab',()=>kickOver(q)) // B1159: F drags a bin (grab.js)
+  if(liftable(q.kind))return ask('E','Tõsta üles · '+things[q.kind].name,()=>grab(q))&&mark(q)
+  return ask('E','Löö ümber · '+things[q.kind].name+' · F lohistab',()=>kickOver(q))&&mark(q) // B1159: F drags a bin (grab.js)
 })
 
 // What the player breaks himself: public property where an officer or a patrol car sees it.

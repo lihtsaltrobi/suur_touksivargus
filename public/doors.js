@@ -14,6 +14,7 @@ import {openNow,openText,shutterOf} from './daypart.js'
 import {cemeteries,gates} from './cemetery-rules.js'
 import {weight} from './mass-rules.js'
 import {toast} from './hud.js'
+import {chooser,mark} from './nearest.js'
 import * as sound from './sound.js'
 import {kinds,shut,progress,phase,angle,use,push,settle,inDoorway,pushing,pushes,rattle,settled,budget,MOST,stale,keyOf,validDoor,entry,newer} from './door-rules.js'
 import {G,onFrame,onUi,onPrompt,ask,testApi,p,w,net,town,outside,ui,down} from './game.js'
@@ -186,14 +187,25 @@ onFrame(296,dt=>{
 // The nearest door or gate within reach of its doorway: E opens it, E again (or mid-swing) shuts it. A place's door
 // with no room behind it opens and then goes in (places.js visit); a door shared by several places keeps its old
 // prompt (prompts.js), a counter inside a room wins (interiors.js 46).
+// B1156: of several within reach the one the player faces, never one behind a wall, the last one held (nearest.js);
+// each is measured at the point of its doorway nearest to the player.
+const picks=chooser('doors')
+let pickAt=null
+const show=(key,label,fn)=>ask(key,label,fn)&&mark(pickAt)
 function nearest(){
-  let best=null,d0=1.9
+  const list=[]
   for(const o of live.values()){
     if(Math.abs(p.y-o.y)>2)continue
     const l=local(o,p.x,p.z),d=Math.hypot(Math.max(0,Math.abs(l.u)-o.half),l.v)
-    if(d<d0){d0=d;best=o}
+    if(d>=1.9)continue
+    const u=Math.max(-o.half,Math.min(o.half,l.u)),c=Math.cos(o.a),s=Math.sin(o.a)
+    // On the player's side of the leaf, near the wall's face: a place's leaf stands 0.86 m in the house.
+    const v=Math.sign(l.v||1)*Math.min(Math.abs(l.v),.9)
+    list.push({key:o.key,x:o.x+u*c+v*s,z:o.z-u*s+v*c,y:o.y,o})
   }
-  return best
+  const c=picks.pick(list)
+  pickAt=c
+  return c?.o||null
 }
 onPrompt(168,()=>{
   if(w.game||p.room!=='city'||p.ride||p.seat||p.carry||down())return false
@@ -204,14 +216,14 @@ onPrompt(168,()=>{
   if(o.src&&!o.src.live){
     const kind=doorway(o.src),place=o.src.places[0],door=o.src
     if(kind!=='enter')return false
-    if(ph==='locked')return ask('E',place.name+' · suletud',go(()=>act(o,'use')))
-    if(ph==='opening')return ask('E','Sulge uks',go(()=>act(o,'use')))
+    if(ph==='locked')return show('E',place.name+' · suletud',go(()=>act(o,'use')))
+    if(ph==='opening')return show('E','Sulge uks',go(()=>act(o,'use')))
     const inside=()=>{if(!w.game&&Math.hypot(door.x-p.x,door.z-p.z)<2.6)enter(visit(place))}
-    if(ph==='open')return ask('E',place.name,go(inside))
-    return ask('E',place.name,go(()=>act(o,'use',inside)))
+    if(ph==='open')return show('E',place.name,go(inside))
+    return show('E',place.name,go(()=>act(o,'use',inside)))
   }
-  if(ph==='locked')return ask('E',cap+' on lukus',go(()=>act(o,'use')))
-  return ask('E',(ph==='open'||ph==='opening'?'Sulge ':'Ava ')+name,go(()=>act(o,'use')))
+  if(ph==='locked')return show('E',cap+' on lukus',go(()=>act(o,'use')))
+  return show('E',(ph==='open'||ph==='opening'?'Sulge ':'Ava ')+name,go(()=>act(o,'use')))
 })
 
 testApi({doors:{
