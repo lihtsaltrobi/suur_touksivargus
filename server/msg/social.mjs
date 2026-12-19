@@ -41,6 +41,10 @@ export const social={
     // the server has for it), and from then on the server decides its PvP damage and death (server/health.mjs).
     const hello=w.health?.guard(()=>w.health.hello(p,m.hurt===1,now))
     if(hello)w.send(s,{health:hello})
+    // B1628: a page that takes the server's wanted level says wanted:1; with WANTED_SERVER=on it is told so and the level
+    // the server has for this identity (a reload keeps it: server/wanted.mjs).
+    const chase=w.wanted?.guard(()=>w.wanted.hello(p,m.wanted===1,now))
+    if(chase)w.send(s,{wanted:chase})
   },
   // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
   // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.

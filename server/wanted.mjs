@@ -1,0 +1,211 @@
+// B1628 (docs/architecture-review.md step 9): the wanted level on the server. Before this it lived only in each page
+// (w.wanted, main.js), the server never saw it and nobody else saw anyone's stars.
+//
+// Now the server keeps a level for each connection with the game's own rules (public/wanted-rules.js: raise, cool,
+// forgive). The police chase itself (officers, vans, sight lines, the grab) stays in the chased player's page.
+//
+// Where the crimes come from:
+//   server-seen  what the server judges or lets through itself: a shot that hit another player and a grenade or drone
+//                bomb burst near one (hits.mjs event), a punch or kick at another player that it ruled within reach
+//                (hits.mjs strike), a robbery it settled with money moved (hits.mjs rob). These count without the page:
+//                the victim is the witness. They raise the level as 'seen' (escalate, a violent crime arms the police).
+//                A kill counts through the hit that made it; the game has no extra step for a kill.
+//   page         every crime that raised the page's own level ({crime:{k,how}}, wanted.js tell): what police or a
+//                pedestrian saw (seen, call), an accident call (crash), vandalism (vandal), speeding or a red light
+//                (ticket). Only known kinds and hows, at most tol.bucket.rate a second (burst tol.bucket.burst); the
+//                server has no walls, so who saw what stays the page's word.
+//   the same     a server-seen crime and a page report of the same kind within tol.pair of each other are one crime,
+//                paired one to one, whichever came first, so a witnessed shot that hits is not counted twice.
+//   ends         an arrest the page reports ({crime:{arrest:true}}, until B1629 makes it the server's), a death (the
+//                snapshot's dead stamp, or the server's own with HEALTH_SERVER=on), a Kadrioru friend's favour (the
+//                server grants it: msg/friends.mjs), and the level running down to 0 (escape).
+// Cool-down: the level runs down at the rate for what the police see, as the page says it in each snapshot
+// (pos.sight: seen 0.4 a second, search 1, lost 2.5, game 0; a page from before says nothing: 1, or 0 outside the city).
+// 'lost' is the fast one, so it is taken only when the player really is outside the ring round where the police last
+// saw it (wanted-rules.js away), else counted (wanted-sight) and run as 'search'. A slower claim only hurts its sender.
+// Reload: a closed connection's level is kept for the same identity for tol.memory (the page's own resume keeps it as
+// long, resume.js), frozen like the page's, so a reload or a new tab does not clear it.
+//
+// WANTED_SERVER (wanted-rules.js modeOf):
+//   shadow (default)  the server keeps its level, compares it with every snapshot's pos.wanted and counts and logs the
+//                     difference (wanted-diff), one line a minute per cause. Others see the stars the page says
+//                     (snapshot stars), as the page's own HUD; nothing in play changes.
+//   on                for a page that says it can (who wanted:1): the server's level is the game's. It tells the page
+//                     {wanted:{on,lv,k,armed}} at hello, at once after a crime the page did not report, and as a
+//                     correction (at most once per tol.fix) when the page's level is more than tol.drift away; everyone
+//                     sees the server's stars. A page from before is kept in shadow, as is every page in shadow.
+//   off               none of this; no stars in the snapshot.
+//
+// For B1629 (arrest, fine and confiscation on the server): level(p, now) is the server's chase ({lv, crime, armed,
+// stars}, run down to now) and clear(p, 'arrest', now) ends it; an arrest request is to be accepted only while
+// level(p).lv > 0, with the fine min(bail, cash) taken through money.adjust and the gear record confiscated, and the
+// {crime:{arrest}} report below then goes away.
+import {raise,cool,forgive,none,kinds,hows,sights,away,starsOf,keyOf,maxWanted,modeOf} from '../public/wanted-rules.js'
+import {crimes} from '../public/chase.js'
+import {log,throttle} from './log.mjs'
+export {modeOf}
+
+// pair     ms within which a server-seen crime and a page report of the same kind are the same crime.
+// grace    ms after the server's level changed in which a different page level is the news still on its way.
+// drift    level seconds the page may be away from the server's without a difference.
+// fix      ms between two corrections to one page ('on').
+// memory   ms a closed connection's level is kept for the same identity (resume.js PLAIN).
+// bucket   page crime reports: rate a second, burst.
+export const tol={pair:12000,grace:1500,drift:1.5,fix:1000,memory:30*60000,bucket:{rate:15,burst:30}}
+const r2=n=>Math.round(n*100)/100
+
+// send(p, msg) to that player's socket.
+export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}={}){
+  const recs=new WeakMap(),memory=new Map()
+  const counts={mode,server:{},page:{},paired:0,ends:{arrest:0,death:0,friend:0,escape:0},idle:0,diffs:{},fixes:0,told:0,
+    refused:{kind:0,rate:0},sight:0,restored:0,reports:0,errors:0}
+  let reported=''
+  const rec=p=>{
+    let r=recs.get(p)
+    if(!r)recs.set(p,r={...none(),at:null,sight:null,last:null,cap:false,changed:-Infinity,fixAt:-Infinity,cause:'',off:false,
+      page:[],seen:[],bucket:tol.bucket.burst,bucketAt:0,dead:0})
+    return r
+  }
+  const auth=p=>mode==='on'&&rec(p).cap
+  const chase=r=>({lv:r.lv,crime:r.crime,armed:r.armed})
+  const wire=r=>({lv:r2(r.lv),k:keyOf(r.crime)||'',armed:r.armed})
+  function tell(p,r,now){r.fixAt=now;counts.told++;send(p,{wanted:wire(r)})}
+  // The level run down to now at the sight the page last said; outside the city a page from before holds it.
+  function settle(p,r,now){
+    const from=r.at??now
+    r.at=now
+    if(!(r.lv>0))return
+    const was=r.lv,next=cool(chase(r),(now-from)/1000,r.sight??(p.room==='city'?null:'game'))
+    r.lv=next.lv;r.crime=next.crime;r.armed=next.armed
+    if(was>0&&!(r.lv>0)){counts.ends.escape++;r.last=null;r.cause='escape'}
+  }
+  function change(p,r,s,cause,now,toPage){
+    r.lv=s.lv;r.crime=s.crime;r.armed=s.armed;r.changed=now;r.cause=cause
+    if(!(r.lv>0))r.last=null
+    if(toPage&&auth(p))tell(p,r,now)
+  }
+  // The other side's unpaired crime of kind k within tol.pair, taken off its list.
+  function pair(list,k,now){
+    while(list.length&&now-list[0].at>tol.pair)list.shift()
+    const i=list.findIndex(e=>e.k===k)
+    if(i<0)return false
+    list.splice(i,1)
+    return true
+  }
+  function end(p,why,now){
+    const r=rec(p)
+    settle(p,r,now)
+    if(!(r.lv>0)){counts.idle++;return false}
+    counts.ends[why]=(counts.ends[why]||0)+1
+    change(p,r,why==='friend'?forgive(chase(r)):none(),why,now,false)
+    return true
+  }
+  const me={
+    counts,mode,
+    authoritative:auth,
+    // The server's chase for p, run down to now (B1629 reads it).
+    level(p,now){const r=rec(p);settle(p,r,now);return {lv:r2(r.lv),crime:r.crime,armed:r.armed,stars:starsOf(r.lv)}},
+    // Ends p's chase: 'arrest', 'death'; 'friend' takes a star off. Returns whether there was one.
+    clear:(p,why,now)=>end(p,why,now),
+    forgive:(p,now)=>end(p,'friend',now),
+    // The who of a connection: wanted:1 says its page takes the server's level. A closed connection of the same identity
+    // within tol.memory passes its level on. Returns the hello for the page, or null.
+    hello(p,capable,now){
+      const r=rec(p)
+      r.cap=capable===true
+      const m=p.uid&&memory.get(p.uid)
+      if(m&&now-m.left<tol.memory){r.lv=m.lv;r.crime=m.crime;r.armed=m.armed;r.at=now;r.changed=now;r.cause='reload';counts.restored++}
+      if(p.uid)memory.delete(p.uid)
+      for(const [uid,v] of memory)if(now-v.left>=tol.memory)memory.delete(uid)
+      return auth(p)?{on:true,...wire(r)}:null
+    },
+    leave(p,now){
+      const r=recs.get(p)
+      if(!r)return
+      settle(p,r,now)
+      if(p.uid&&r.lv>0)memory.set(p.uid,{...chase(r),left:now})
+    },
+    // A crime the server saw itself (k: a chase.js crimes key) by p.
+    seen(p,k,now){
+      if(!Object.hasOwn(crimes,k)||p.room!=='city'||p.chill)return null
+      const r=rec(p)
+      settle(p,r,now)
+      counts.server[k]=(counts.server[k]||0)+1
+      if(pair(r.page,k,now)){counts.paired++;return wire(r)}
+      r.seen.push({k,at:now})
+      change(p,r,raise(chase(r),k,'seen'),'server-'+k,now,true)
+      return wire(r)
+    },
+    // A page's report ({crime:{k,how}} or {crime:{arrest:true}}). Returns whether it was taken.
+    crime(p,o,now){
+      if(!o||typeof o!=='object')return false
+      if(o.arrest===true)return end(p,'arrest',now)
+      const r=rec(p)
+      if(!kinds.includes(o.k)||!hows.includes(o.how)){
+        counts.refused.kind++
+        diffLog.hit('info','wanted-refused',{conn:p.id,name:p.name||undefined,why:'kind'},'wanted-refused:kind')
+        return false
+      }
+      r.bucket=Math.min(tol.bucket.burst,r.bucket+Math.max(0,now-r.bucketAt)/1000*tol.bucket.rate);r.bucketAt=now
+      if(r.bucket<1){
+        counts.refused.rate++
+        diffLog.hit('info','wanted-refused',{conn:p.id,name:p.name||undefined,why:'rate'},'wanted-refused:rate')
+        return false
+      }
+      r.bucket--
+      settle(p,r,now)
+      counts.page[o.how]=(counts.page[o.how]||0)+1
+      if(pair(r.seen,o.k,now)){counts.paired++;return true}
+      r.page.push({k:o.k,at:now})
+      change(p,r,raise(chase(r),o.k,o.how),'page-'+o.how,now,false)
+      return true
+    },
+    // A position report: the page's level (pos.wanted), what its police see (pos.sight) and its dead stamp. Returns the
+    // stars everyone sees (undefined for none): the server's for a page it decides for ('on'), else the page's own.
+    report(p,claim,sight,dead,now){
+      const r=rec(p)
+      counts.reports++
+      settle(p,r,now)
+      if(dead>0&&dead!==r.dead){r.dead=dead;if(r.lv>0)end(p,'death',now)}
+      else if(!(dead>0))r.dead=0
+      // What the police see from now on; where they last saw the player, as police-sight.js keeps it.
+      let s=sights.includes(sight)?sight:null
+      if(r.lv>0){if(s==='seen'||!r.last)r.last={x:p.x,z:p.z}}else r.last=null
+      if(s==='lost'&&r.lv>0&&!away(r.last,p.x,p.z,r.lv)){
+        s='search';counts.sight++
+        diffLog.hit('info','wanted-sight',{conn:p.id,name:p.name||undefined},'wanted-sight')
+      }
+      r.sight=s
+      const page=Number.isFinite(claim)?Math.max(0,Math.min(maxWanted,claim)):null
+      if(page!=null){
+        const gap=Math.abs(page-r.lv)
+        if(gap<=tol.drift)r.off=false
+        else if(now-r.changed>=tol.grace){
+          const kind=r.cause||'none'
+          if(!r.off){
+            r.off=true;counts.diffs[kind]=(counts.diffs[kind]||0)+1
+            diffLog.hit('warn','wanted-diff',{conn:p.id,name:p.name||undefined,server:r2(r.lv),client:r2(page),kind,mode:auth(p)?'on':'shadow'},'wanted-diff:'+kind)
+          }
+          if(auth(p)&&now-r.fixAt>=tol.fix){counts.fixes++;tell(p,r,now)}
+        }
+      }
+      if(auth(p))return starsOf(r.lv)||undefined
+      return page!=null&&starsOf(page)||undefined
+    },
+    // One summary line when anything was counted since the last one (server.mjs, every 10 minutes and at shutdown).
+    summary(){
+      const t=JSON.stringify(counts)
+      if(t===reported)return false
+      reported=t
+      log('info','wanted-shadow',{...counts,server:JSON.stringify(counts.server),page:JSON.stringify(counts.page),ends:JSON.stringify(counts.ends),
+        diffs:JSON.stringify(counts.diffs),refused:JSON.stringify(counts.refused)})
+      return true
+    },
+    // Runs a step so that a fault in it is counted and logged but never reaches the packet.
+    guard(fn){
+      try{return fn()}
+      catch(e){counts.errors++;diffLog.hit('error','wanted-error',{error:String(e?.message||e).slice(0,120)},'wanted-error');return null}
+    }
+  }
+  return me
+}

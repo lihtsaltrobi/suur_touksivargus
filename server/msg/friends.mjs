@@ -26,6 +26,7 @@ export const friends={
       const r=pals.perk(p,o.perk,now)
       if(typeof r==='string')return answer({error:r})
       if(r.state)tell(w,p.uid,r.state)
+      if(r.perk==='wanted')w.wanted?.guard(()=>w.wanted.forgive(p,now)) // B1628: the favour takes the server's star off too
       return answer({perk:{perk:r.perk,friend:r.friend,paid:r.paid}})
     }
     const r=pals.vote(p,o.vote,now)

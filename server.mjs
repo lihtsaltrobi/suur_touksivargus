@@ -107,6 +107,8 @@ import {leapGuard} from './server/leap.mjs'
 import {shotChecker,modeOf as shotMode} from './server/shot-check.mjs'
 import {healthKeeper,modeOf as healthMode} from './server/health.mjs'
 import {healthField} from './server/msg/health.mjs'
+import {wantedKeeper,modeOf as wantedMode} from './server/wanted.mjs'
+import {wantedField} from './server/msg/wanted.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
@@ -390,6 +392,12 @@ const health=healthMode(process.env.HEALTH_SERVER)==='off'?null:healthKeeper({mo
   gearOf:p=>{const c=conns.get(p);return c?.gear?.most||c?.gear?.base||null},
   wear:(p,n,now)=>gear?.wear(conns.get(p),p,n,now)||null})
 if(health)setInterval(()=>health.summary(),600000).unref()
+// B1628 (doc step 9): the wanted level of each player on the server (server/wanted.mjs). WANTED_SERVER=shadow (the
+// default) keeps it with the game's rules, compares it with the page's and logs the difference; =on makes it the game's
+// for pages that can take it (and the stars everyone sees); =off is the way back to before.
+const wanted=wantedMode(process.env.WANTED_SERVER)==='off'?null:wantedKeeper({mode:wantedMode(process.env.WANTED_SERVER),
+  send:(p,o)=>{const s=sockOf(p);if(s)send(s,o)}})
+if(wanted)setInterval(()=>wanted.summary(),600000).unref()
 // B870: robberies. With both purses on the server (B1496) it moves the cash itself; otherwise the
 // victim's client hands it over under the transfer id and is asked again while the answer is missing; the robber is paid once.
 const robs=robberyLedger()
@@ -420,9 +428,9 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField}
-const fieldOrder=['ping','who','toggleChill','pos','air','gear','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health,wanted}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField,...wantedField}
+const fieldOrder=['ping','who','toggleChill','pos','air','gear','pickup','money','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -489,7 +497,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
+    peers.delete(s);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)
@@ -531,6 +539,7 @@ function shutdown(signal){
   if(gear){keepGear(()=>gear.save(Date.now()));gear.summary()} // B1623: and their gear
   if(shots){shots.summary();leaps.summary()} // B1626: the shot and jump counters
   health?.summary() // B1627: the health counters
+  wanted?.summary() // B1628: the wanted counters
   server.close();server.closeIdleConnections()
   for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
   const until=Date.now()+3000

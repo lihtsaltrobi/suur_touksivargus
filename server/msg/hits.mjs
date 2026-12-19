@@ -4,6 +4,7 @@ import {contact,vehicles} from '../../public/motion.js'
 import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
 import {weapons} from '../../public/weapons.js'
 import {tell} from './money.mjs'
+import {blastHurt} from '../../public/health-rules.js'
 
 export const hits={
   rob(m,{s,p,now,c,w}){
@@ -20,6 +21,7 @@ export const hits={
           const t=w.money.rob(p.uid,q.uid,now),done=w.robs.answer(q.id,r.ask.id,t?.n||0)
           if(t?.n){tell(w,p.uid,t.robber);tell(w,q.uid,t.victim)}
           if(done)w.all({rob:{done:{...done,name:r.ask.name,paid:true,at:now,x:q.x,y:q.y,z:q.z}}})
+          if(done&&t?.n)w.wanted?.guard(()=>w.wanted.seen(p,'robbery',now)) // B1628: a robbery the server settled
           // B1520: news with the amount the server itself moved.
           if(done&&t?.n)w.news?.('rob',{key:p.uid,by:p.name,on:q.name,n:t.n})
           if(done&&t?.n)w.alarm?.('rob',{key:p.uid,by:p.name,on:q.name,n:t.n}) // B1525: a big sum sets off the city alert
@@ -32,6 +34,7 @@ export const hits={
         // B1520: the victim's client told the amount, so the news leaves it out; the robber is the one the server matched.
         const robber=done?.n>0&&[...w.peers.values()].find(q=>q.id===done.by)
         if(robber)w.news?.('rob',{key:robber.uid,by:robber.name,on:p.name})
+        if(robber)w.wanted?.guard(()=>w.wanted.seen(robber,'robbery',now)) // B1628
       }
     }
   },
@@ -71,6 +74,7 @@ export const hits={
         if(ruling==='ko'){target.ko=now;w.news?.('ko',{key:p.uid,by:p.name,on:target.name});w.alarm?.('ko',{key:p.uid,by:p.name})} // B1520, B1525: a streak
         if(ruling==='ko'||ruling==='blocked')target.struck={by:p.id,at:now}
         if(ruling==='ko'||ruling==='blocked')w.health?.guard(()=>w.health.ko(p,target,ruling,now,k)) // B1627
+        if(['ko','blocked','shielded','dodged'].includes(ruling))w.wanted?.guard(()=>w.wanted.seen(p,'assault',now)) // B1628: a blow at a player
         if(['ko','blocked','shielded','dodged'].includes(ruling))
           w.all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a,ko:ruling==='ko'||undefined,shield:ruling==='shielded'||undefined,
             blocked:ruling==='blocked'||undefined,dodged:ruling==='dodged'||undefined}})
@@ -102,6 +106,7 @@ export const hits={
         w.all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a,shield:ruling==='shielded'||undefined}})
         // B1627: the blow's damage, once the victim has answered (a dodge, a parry) or the answer is late.
         if(ruling==='hit')w.health?.guard(()=>w.health.blow(p,target,k,now))
+        if(p.room==='city')w.wanted?.guard(()=>w.wanted.seen(p,'assault',now)) // B1628: a blow at a player, in reach
       }
     }
   },
@@ -142,6 +147,15 @@ export const hits={
       if(w.health&&p.room==='city'&&!p.chill){
         if(e.hit!=null){const q=[...w.peers.values()].find(q=>q.id===e.hit&&q.room==='city');if(q&&q!==p)w.health.guard(()=>w.health.shot(p,q,e,now))}
         if(e.boom)w.health.guard(()=>w.health.blast(p,e.boom,w.peers.values(),now))
+      }
+      // B1628 (doc step 9): a shot that hit another player, or a blast that reached one, raises the shooter's wanted level
+      // without waiting for its page (server/wanted.mjs); the victim is the witness. One shot is one crime: only its first
+      // message carries the trace (weapons-play.js shoot), the other players a pellet hit come after it without.
+      if(w.wanted&&p.room==='city'&&!p.chill){
+        const other=id=>[...w.peers.values()].some(q=>q!==p&&q.id===id&&q.room==='city')
+        const near=at=>[...w.peers.values()].some(q=>q!==p&&q.room==='city'&&[q.x,q.y,q.z].every(Number.isFinite)&&blastHurt(Math.hypot(q.x-at[0],q.y-at[1],q.z-at[2]),q.ride)>0)
+        if(e.hit!=null&&e.trace&&other(e.hit))w.wanted.guard(()=>w.wanted.seen(p,'shooting',now))
+        else if(Array.isArray(e.boom)&&e.boom.length>=3&&near(e.boom))w.wanted.guard(()=>w.wanted.seen(p,'explosion',now))
       }
     }
   },

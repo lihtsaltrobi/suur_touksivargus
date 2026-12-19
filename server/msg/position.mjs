@@ -109,6 +109,12 @@ export const presence={
     // server's number (a lower report is taken, a higher one only as an allowed heal) and its death.
     const held=w.health?.guard(()=>w.health.report(p,p.health,p.dead,now))
     if(held){p.health=held.hp;if(held.dead)p.dead=held.dead}
+    // B1628: the page's wanted level against the server's (server/wanted.mjs), and the stars everyone sees: the server's
+    // with WANTED_SERVER=on, else what the page says. Only in the city; none with WANTED_SERVER=off.
+    if(w.wanted){
+      const stars=w.wanted.guard(()=>w.wanted.report(p,m.pos.wanted,m.pos.sight,p.dead,now))
+      p.stars=r==='city'&&Number.isInteger(stars)&&stars>0?stars:undefined
+    }
     // B1375: room changes reach only those inside or at the door, so entering (or nearing the door) brings the current state.
     const near=typeof m.pos.near==='string'&&m.pos.near!==r&&m.pos.near!=='prangli'&&(w.venues.has(m.pos.near)||w.plugins.includes(m.pos.near))?m.pos.near:undefined
     if(r!==was)w.send(s,{key:r,state:w.room(r)})
