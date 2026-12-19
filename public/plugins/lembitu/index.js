@@ -5,7 +5,7 @@ import {fort,plan,marker,list,where,gateLeft,outcome,waveAt,fresh,restart,hit,wo
 // B998: Lehola linnus · 1217 (rules.js). Enter at the marker on Lembitu puiestee in Suure-Jaani: a time jump to the
 // field before Lembitu's gate, where three waves of crusaders come out of the woods. Shoot them before they batter
 // the gate down; Lembitu and his men stand by the gate. The jump back brings you to the marker.
-export const manifest={name:'Lehola linnus · 1217',at:along(marker.x,marker.z),icon:'♜',color:0xb07a3c,city:'Suure-Jaani'}
+export const manifest={name:'Lehola linnus · 1217',at:along(marker.x,marker.z),icon:'♜',color:0xe6a92e,city:'Suure-Jaani'}
 const wood=0x7a5432,dark=0x4e3520,steel=0x9aa1a8,cloth=0xe9e4d6
 let w,men,byPos,said,paid,ended,nextBlow,leaving,trying
 

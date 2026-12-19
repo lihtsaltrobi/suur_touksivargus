@@ -13,7 +13,7 @@
 export const fort={gate:{x:0,z:-1.3},spawnZ:-46,lanes:[-18,-9,0,9,18],gateHp:100,batter:2.5,start:{x:0,z:-8,a:0},lembitu:{x:4.2,z:-1.6}}
 // Times in ms from the run's start: a lead for Lembitu's words, then a wave every 40 s.
 export const plan={lead:8000,waves:[4,6,8],every:40000,gap:3000,speed:1.3,hp:3,reach:1.6,blow:8,blowEvery:1400,prize:30,linger:9000,stale:240000}
-export const marker={x:44190,z:99455}
+export const marker={x:44183,z:99469}
 
 // Every raider of a run: wave, start, path and arrival at the gate. The same for every run.
 export function raiders(){
