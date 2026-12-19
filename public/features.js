@@ -182,6 +182,7 @@ import './cinema.js' // B1135
 import './driving-aids.js' // B1144, B1145
 import './body-lean.js' // B1095
 import './footing.js' // B1112
+import './sit-ease.js' // B1162
 import './stroll.js' // B1093
 import './camera-blend.js' // B1125
 import './finns.js' // B1513

@@ -152,6 +152,8 @@ Once a minute every open game sends the server a few numbers about how smoothly 
 
 **Feints** (B1091; rules in `public/feint-rules.js`): in a fist fight a punch or a kick still winding up can be called off into a dodge (A, D or S tapped twice) or into the guard (Z pressed during the wind-up; held from before it does not count). The blow does not land and its cooldown stands, so feints come no faster than blows; the spinning kick and the counter uppercut are committed once begun. Others see the dodge or the guard take over from the blow, as the act travels in the player's snapshot.
 
+**Sitting down and getting up** (B1162; rules in `public/sit-ease-rules.js`): sitting down on a bench or a train seat and getting up again, with E or by walking off, take about 0.4 seconds instead of snapping from one pose to the other: the legs fold and unfold, the hips go down and up from where the figure stood to the seat and back, and the torso leans forward half way. Every figure does it, by the bench or seat in its snapshot.
+
 **The same at any frame rate** (B1113; `public/motion.js`, `public/foot-clock.js`): walking, jumping and falling run on the fixed 120 Hz foot clock, and every vehicle, the two-wheelers, boards and quads now as well as the cars, takes steps of at most 1/120 s however long the frame. A bicycle turning for four seconds at 30 frames a second ends within a third of a degree of one at 240 (it was two degrees).
 
 **Progressive pedals** (B1137; rules in `public/pedal-rules.js`): driving with the keys, the throttle opens over about a third of a second and the brake a little faster, and letting go is quick; going from throttle to brake eases off the gas first. A gamepad's triggers are analog already and pass straight through.
