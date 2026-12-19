@@ -37,6 +37,10 @@ export const social={
       try{have=w.gear.view(c,me.id,now)}catch{}
       w.send(s,{gear:{on:true,have}})
     }
+    // B1627: a page that applies the server's {hurt} says hurt:1; with HEALTH_SERVER=on it is told so (and the health
+    // the server has for it), and from then on the server decides its PvP damage and death (server/health.mjs).
+    const hello=w.health?.guard(()=>w.health.hello(p,m.hurt===1,now))
+    if(hello)w.send(s,{health:hello})
   },
   // B983: the phone's identity and stored conversations (server/messages.mjs). The hello's token
   // proves the identity; p.pid is its public id, which others use to message it. Text is never logged.

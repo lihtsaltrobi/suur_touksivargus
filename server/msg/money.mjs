@@ -3,6 +3,7 @@
 // carries the identity's cash, account and revision and the tab's last applied seq (ack); the other
 // tabs of the same identity get the same state with their own ack.
 import {legacyOf,validTab} from '../money.mjs'
+import {coach} from '../../public/powers-rules.js'
 
 const reach=3.2+3 // the bank prompt's reach plus lag
 export const purse={
@@ -38,6 +39,8 @@ export const purse={
     if(!r)return
     w.send(s,{money:{...r.state,ack:r.ack,result:r.result&&{seq:o.seq,...r.result}}})
     if(!r.again&&r.result?.ok)tell(w,p.uid,r.state,s)
+    // B1627: Kilbinahk bought from Treener Välk (powers.js) at its price: the server's damage takes it into account.
+    if(!r.again&&r.result?.ok&&typeof o.why==='string'&&o.why.startsWith('power-')&&o.d===-coach.price)w.health?.power(p,o.why.slice(6),now)
   }
 }
 // The same identity's other tabs, each with its own ack.

@@ -159,6 +159,15 @@ export function gearKeeper(store,{diffLog=throttle(60000)}={}){
       ;(c.gear??={base:null,most:null,sel:0}).most=g;keep(p.uid,g,true)
       return g
     },
+    // B1627: the vest's armour after a hit the server applied (server/health.mjs, HEALTH_SERVER=on): the record takes it
+    // as the page will report it. Returns the new record, or null without one.
+    wear(c,p,armour,now){
+      const g=c?.gear?.most||c?.gear?.base
+      if(!g||!p?.uid||!Number.isInteger(armour))return null
+      const next={...g,armour:Math.max(0,armour)}
+      c.gear.most=next;keep(p.uid,next,true)
+      return next
+    },
     select(c,i){if(Number.isInteger(i)&&i>=0&&i<GUNS)(c.gear??={base:null,most:null,sel:0}).sel=i},
     // Writes the changed records (the 30 s round, shutdown). Returns how many.
     save(now){

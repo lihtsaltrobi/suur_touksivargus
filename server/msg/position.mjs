@@ -105,6 +105,10 @@ export const presence={
       carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
     p.stand=standOf(p.bus,m.pos.stand,transitModes) // B1362: standing inside it, clamped to the cabin
     p.spot=spotOf(p,now)||p.spot // B1620: the last plain spot on foot outdoors, kept for this identity (server/players.mjs)
+    // B1627: the page's health against the server's (server/health.mjs). With HEALTH_SERVER=on everyone sees the
+    // server's number (a lower report is taken, a higher one only as an allowed heal) and its death.
+    const held=w.health?.guard(()=>w.health.report(p,p.health,p.dead,now))
+    if(held){p.health=held.hp;if(held.dead)p.dead=held.dead}
     // B1375: room changes reach only those inside or at the door, so entering (or nearing the door) brings the current state.
     const near=typeof m.pos.near==='string'&&m.pos.near!==r&&m.pos.near!=='prangli'&&(w.venues.has(m.pos.near)||w.plugins.includes(m.pos.near))?m.pos.near:undefined
     if(r!==was)w.send(s,{key:r,state:w.room(r)})

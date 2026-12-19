@@ -105,6 +105,8 @@ import {tvStudio} from './server/tv.mjs'
 import {bugBook} from './server/bugs.mjs'
 import {leapGuard} from './server/leap.mjs'
 import {shotChecker,modeOf as shotMode} from './server/shot-check.mjs'
+import {healthKeeper,modeOf as healthMode} from './server/health.mjs'
+import {healthField} from './server/msg/health.mjs'
 import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
@@ -377,6 +379,17 @@ const shots=shotMode(process.env.SHOT_CHECK)==='off'?null:shotChecker()
 const leaps=leapGuard({free:!!debug||testClock&&process.env.LEAP!=='1',landings,log:shots&&throttle(60000),
   onLine:(bus,x,z)=>{const at=parseId(bus);return !!at&&nearLine(at.index,x,z,80)}})
 if(shots)setInterval(()=>{shots.summary();leaps.summary()},600000).unref() // the shadow counters, one line each when they moved
+// B1627 (doc step 8): health and death of city players on the server (server/health.mjs). HEALTH_SERVER=shadow (the
+// default) works the damage out and logs the difference only; =on decides PvP damage and death for pages that can take
+// it; =off is the way back to before. conns finds a player's connection state (its gear record) from its snapshot.
+const conns=new WeakMap()
+const sockOf=p=>{for(const [s,q] of peers)if(q===p)return s}
+const health=healthMode(process.env.HEALTH_SERVER)==='off'?null:healthKeeper({mode:healthMode(process.env.HEALTH_SERVER),
+  send:(p,o)=>{const s=sockOf(p);if(s)send(s,o)},
+  feed:(p,f)=>inRoom('city',{event:{feed:f},by:p.id,key:'city'},false),
+  gearOf:p=>{const c=conns.get(p);return c?.gear?.most||c?.gear?.base||null},
+  wear:(p,n,now)=>gear?.wear(conns.get(p),p,n,now)||null})
+if(health)setInterval(()=>health.summary(),600000).unref()
 // B870: robberies. With both purses on the server (B1496) it moves the cash itself; otherwise the
 // victim's client hands it over under the transfer id and is asked again while the answer is missing; the robber is paid once.
 const robs=robberyLedger()
@@ -407,10 +420,10 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField}
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals,shots,health}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField,...progressField,...gearField,...healthField}
 const fieldOrder=['ping','who','toggleChill','pos','air','gear','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','progress','bug','|',
-  'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','shots','pace']
+  'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
 sockets.on('connection',(s,req)=>{
@@ -442,6 +455,7 @@ sockets.on('connection',(s,req)=>{
   // B989: this connection's own pace limits and state; the field handlers in server/msg read and change it.
   const c={thrown:[],chatAllow:chatLimiter(),attacked:0,trail:p,nextPop:0,nextAir:0,hasRadio:false,nextDrop:0,
     nextVote:0,nextLike:0,nextMath:0,nextPlan:0,nextBuild:0,credits:100,updated:Date.now(),nextWealth:0,nextFallen:0,nextCandle:0,nextContact:0,nextSpray:0,nextRob:0,lastStrike:0,meter:0,nextText:0,nextGift:0,owner:'',faults:0,made:creates.conn(req)}
+  conns.set(p,c)
   s.on('error',e=>{
     c.error=e?.code
     // B1429: ws has already queued the 1009 close and armed its timeout.
@@ -475,7 +489,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);keepPlayer(()=>keeper.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
+    peers.delete(s);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));if(gear)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size)rooms.clear()
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)
@@ -497,6 +511,7 @@ setInterval(()=>{
   }
   // A frozen tab sends little or nothing, so being away does not wait for its next message.
   for(const p of peers.values())if(p.room==='city'&&isAway(p.active,time,awayAfter)){p.away=true;p.safe=time+away.shield}
+  health?.guard(()=>health.due(time)) // B1627: punches and blasts whose victim did not answer in time
   if(peers.size)all({players:[...peers.values()],time})
 },66).unref()
 // B1620: the kept spots and looks of everyone online whose spot or look changed, in one transaction every 30 s.
@@ -515,6 +530,7 @@ function shutdown(signal){
   keepPlayer(()=>keeper.save(peers.values(),Date.now())) // B1620: everyone's spot before the sockets go
   if(gear){keepGear(()=>gear.save(Date.now()));gear.summary()} // B1623: and their gear
   if(shots){shots.summary();leaps.summary()} // B1626: the shot and jump counters
+  health?.summary() // B1627: the health counters
   server.close();server.closeIdleConnections()
   for(const s of peers.keys()){send(s,{bye:'update'});s.close(1012,'update')}
   const until=Date.now()+3000

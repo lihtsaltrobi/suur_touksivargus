@@ -3,6 +3,7 @@ import {pickupAllowed,inReach} from '../../public/air-rules.js'
 import {popPoint,caught,recharge} from '../../public/pop-rules.js'
 import {validState} from '../state.mjs'
 import {advance,role} from '../../public/plugins/diamond/rules.js'
+import {items} from '../../public/pickup-rules.js'
 
 // A disconnect or a trip back to the city releases both slots immediately.
 export function leaveDiamond(w,p){
@@ -31,7 +32,7 @@ export const world={
       const flight={x:p.x,y:p.y,z:p.z,start:now,owner:p.id}
       w.all({air:{flight}})
       setTimeout(()=>{
-        for(const [client,q] of w.peers)if(inReach(q,flight))w.send(client,{air:{heal:50}})
+        for(const [client,q] of w.peers)if(inReach(q,flight)){w.send(client,{air:{heal:50}});w.health?.heal(q,50,Date.now())} // B1627: a heal the server knows
       },5000).unref()
     }
   },
@@ -46,6 +47,7 @@ export const world={
         else{
           w.all({pickup:{taken:take,by:id,until:got.until,item:got.item}})
           if(p.uid)w.gear?.pack(c,p,got.item,now) // B1623: the pack's gear goes into the server's record
+          if(items[got.item?.kind]?.heal)w.health?.heal(p,items[got.item.kind].heal,now) // B1627: a medkit or snack the server handed over
         }
       }
       if(drop&&now>=c.nextDrop){

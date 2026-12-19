@@ -59,6 +59,7 @@ export const hits={
     if(m.strike&&m.pos&&typeof m.strike.k==='string'&&Object.hasOwn(moves,m.strike.k)){
       const {id,k}=m.strike,spin=k===special.kind
       if(p.chill||p.room==='city'&&w.leaps.calm(c.leap,now))return true // B1369: no blow straight after a jump
+      if(w.health?.ghost(p))return true // B1627: a player the server has dead strikes nobody
       // B869: Nokauthaak, only right after this player's own parry and at the parried fighter.
       // One throw uses the chance; a knockout is kept on the target for every snapshot.
       if(k===knock.kind){
@@ -69,6 +70,7 @@ export const hits={
         c.lastStrike=now;p.counter=null;p.changing=0
         if(ruling==='ko'){target.ko=now;w.news?.('ko',{key:p.uid,by:p.name,on:target.name});w.alarm?.('ko',{key:p.uid,by:p.name})} // B1520, B1525: a streak
         if(ruling==='ko'||ruling==='blocked')target.struck={by:p.id,at:now}
+        if(ruling==='ko'||ruling==='blocked')w.health?.guard(()=>w.health.ko(p,target,ruling,now,k)) // B1627
         if(['ko','blocked','shielded','dodged'].includes(ruling))
           w.all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a,ko:ruling==='ko'||undefined,shield:ruling==='shielded'||undefined,
             blocked:ruling==='blocked'||undefined,dodged:ruling==='dodged'||undefined}})
@@ -98,12 +100,19 @@ export const hits={
       if(ruling==='hit'||ruling==='shielded'){
         if(ruling==='hit')target.struck={by:p.id,at:now}
         w.all({strike:{by:p.id,id,k,at:now,x:p.x,y:p.y,z:p.z,a:p.a,shield:ruling==='shielded'||undefined}})
+        // B1627: the blow's damage, once the victim has answered (a dodge, a parry) or the answer is late.
+        if(ruling==='hit')w.health?.guard(()=>w.health.blow(p,target,k,now))
       }
     }
   },
   // Shots, hits, grenades and the like: they end peace on both sides, a parry sets the
   // Nokauthaak chance, and a valid event goes to everyone.
   event(m,{p,id,now,raw,c,w}){
+    // B1627: with HEALTH_SERVER=on the server tells the room who floored whom (server/health.mjs); the victim's page
+    // does so only for a death it reported itself (mayTell), and a player the server has dead fires nothing. Its
+    // grenade already thrown still bursts.
+    if(p.room==='city'&&m.event?.feed&&w.health?.authoritative(p)&&!w.health.mayTell(p,now))return true
+    if(p.room==='city'&&w.health?.ghost(p)&&m.event&&(m.event.trace||m.event.hit!=null||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.tyre))return true
     if(p.room==='city'&&m.event&&(m.event.trace||m.event.hit||m.event.grenade||m.event.bomb||m.event.droneHit||m.event.boom||m.event.tyre||m.event.dent)){
       const victim=m.event.hit??m.event.droneHit?.id??m.event.tyre?.to??m.event.dent?.to
       const target=victim!==undefined&&victim!==null&&[...w.peers.values()].find(q=>q.id===victim&&q.room==='city')
@@ -126,7 +135,15 @@ export const hits={
       p.struck=null;attacker.reel=now+parry.stagger
       p.counter={on:attacker.id,until:now+knock.window} // B869: the Nokauthaak chance
     }
-    if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now))w.inRoom(p.room,{event:m.event,by:id,key:p.room},false)
+    if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now)){
+      w.inRoom(p.room,{event:m.event,by:id,key:p.room},false)
+      // B1627 (doc step 8): the damage of what went out, worked out by the server (server/health.mjs).
+      const e=m.event
+      if(w.health&&p.room==='city'&&!p.chill){
+        if(e.hit!=null){const q=[...w.peers.values()].find(q=>q.id===e.hit&&q.room==='city');if(q&&q!==p)w.health.guard(()=>w.health.shot(p,q,e,now))}
+        if(e.boom)w.health.guard(()=>w.health.blast(p,e.boom,w.peers.values(),now))
+      }
+    }
   },
   // B1626: a test server tells the shot and leap counters (tests/shot-check.test.mjs).
   shots(m,{s,w}){
