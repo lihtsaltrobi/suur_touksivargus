@@ -45,3 +45,12 @@ test('B1175 the dead zone the player chose: a bigger one ignores more, the defau
   assert.deepEqual(turn(.25,0,1/60,.3),[0,0]);assert.ok(turn(.25,0,1/60)[0]>0)
   assert.equal(drive(0,0,.2,.3).side,0);assert.equal(drive(0,0,.2).side,.2)
 })
+
+test('B1614: in a menu the d-pad sends arrows and cross Enter; outside it they keep their game keys',()=>{
+  assert.equal(keyOf(B.up,{modal:true}),'ArrowUp')
+  assert.equal(keyOf(B.down,{modal:true}),'ArrowDown')
+  assert.equal(keyOf(B.cross,{modal:true}),'Enter')
+  assert.equal(keyOf(B.square,{modal:true}),'KeyE')
+  assert.equal(keyOf(B.up),'KeyB')
+  assert.equal(keyOf(B.cross),'Space')
+})

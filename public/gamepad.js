@@ -13,7 +13,20 @@ import {onFrame,onSetup,testApi,pad,p,w,ui,G} from './game.js'
 const held=new Map() // button index -> key code held for it
 let was=[],using=false,name='',fired=false,aimed=false
 const swing=[0,0] // B1127: the eased turn of the right stick, per second
-const send=(code,type)=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
+// B1614: with a menu or panel open the key goes to its focused element, so the dialog's own key handler hears it
+// (one on document.body would never reach it). A synthetic Enter or E does not press a button by itself, so the
+// focused button is clicked; a synthetic Escape does not cancel a dialog, so one still open afterwards is closed.
+function send(code,type){
+  const dialog=document.querySelector('dialog[open]')
+  if(!dialog)return document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
+  const at=dialog.contains(document.activeElement)?document.activeElement:dialog
+  if(type==='keydown'&&(code==='ArrowUp'||code==='ArrowDown')&&!dialog.contains(document.activeElement))dialog.querySelector('button:not(.close)')?.focus()
+  const e=new KeyboardEvent(type,{code,key:code.startsWith('Arrow')?code:'',bubbles:true,cancelable:true})
+  at.dispatchEvent(e)
+  if(type!=='keydown'||e.defaultPrevented)return
+  if((code==='Enter'||code==='KeyE')&&at instanceof HTMLButtonElement)at.click()
+  else if(code==='Escape'&&dialog.open)dialog.close()
+}
 const first=()=>[...(navigator.getGamepads?.()||[])].find(g=>g&&g.connected&&g.mapping==='standard')||null
 function release(){
   for(const [,code] of held)send(code,'keyup')

@@ -5,6 +5,14 @@ export const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:
 // The keys a button holds down while pressed, the same codes the keyboard sends (touch.js does the same).
 // Circle is the way back: Esc in a menu, X (leave a game or a ride's job) otherwise.
 export function keyOf(i,{modal=false}={}){
+  // B1614: in an open menu the d-pad moves between the choices and cross picks one (B1155: arrows, E/Enter).
+  if(modal){
+    if(i===B.up)return 'ArrowUp'
+    if(i===B.down)return 'ArrowDown'
+    if(i===B.left)return 'ArrowLeft'
+    if(i===B.right)return 'ArrowRight'
+    if(i===B.cross)return 'Enter'
+  }
   switch(i){
     case B.cross:return 'Space'
     case B.square:return 'KeyE'
