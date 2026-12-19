@@ -68,14 +68,19 @@ function wear(o,more){
   },()=>{car.wear=2.9})
   return 3
 }
-// B1149: a change the server turned down (the room moved on meanwhile) goes again with the next flush, a few times.
-const tries=new Map()
+// B1149: one change of a ride in flight at a time, so two quick ones do not turn each other down; one the server turned
+// down (the room moved on meanwhile) goes again with the next flush, a few times.
+const tries=new Map(),flying=new Set()
 function flush(id){
+  if(flying.has(id))return
   const more=pending.get(id),v=G.rides.find(v=>v.id===id),broke=parts.get(id)
   pending.delete(id);parts.delete(id);if(broke)told.set(id,{...broke,at:G.elapsed})
-  if(v)net.change({['ride:'+id]:{...v,...more&&{wear:wearAfter(v.wear,more)},...broke}},()=>tries.delete(id),()=>{
+  if(!v)return
+  flying.add(id)
+  net.change({['ride:'+id]:{...v,...more&&{wear:wearAfter(v.wear,more)},...broke}},()=>{flying.delete(id);tries.delete(id)},()=>{
+    flying.delete(id)
     const n=(tries.get(id)||0)+1
-    if(n>3)return tries.delete(id)
+    if(n>5)return tries.delete(id)
     tries.set(id,n)
     if(more)pending.set(id,(pending.get(id)||0)+more)
     if(broke)parts.set(id,merge(broke,parts.get(id)))
