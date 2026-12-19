@@ -3,7 +3,7 @@
 import {local,barber} from './city.js'
 import {spot} from './venues.js'
 import {bays as turbo,label as turboLabel} from './turbo-rules.js'
-import {gunShops,shelters} from './service-places.js'
+import {gunShops,shelters,healthPoint} from './service-places.js'
 import {statue} from './dish.js'
 import {loco,front} from './loco.js'
 import {column} from './victory.js'
@@ -30,7 +30,8 @@ import {hospitals} from './hospital-rules.js'
 // [badge, colour, name of the kind, badge ink where it is not the default]
 export const kinds={
   job:['!','#ffcf21','Tööd'],game:['◆','#8f7bff','Mängud'],shop:['€','#3ddc97','Poed'],home:['⌂','#bb7eff','Kodud'],
-  station:['R','#ff7827','Jaamad'],sight:['★','#ff9a3c','Vaated'],town:['●','#ffffff','Linnad'],hospital:['+','#ffffff','Haiglad','#d5262b'],place:['·','#55e1bd','Kohad'],
+  station:['R','#ff7827','Jaamad'],sight:['★','#ff9a3c','Vaated'],town:['●','#ffffff','Linnad'],hospital:['+','#ffffff','Haiglad','#d5262b'],
+  health:['+','#1f8a80','Tervisepunktid','#ffffff'],place:['·','#55e1bd','Kohad'],
 }
 // plugins: the loaded games. badge:false leaves drawing to the marker the map already has.
 export function spots(plugins,now=Date.now()){
@@ -60,6 +61,7 @@ export function spots(plugins,now=Date.now()){
     ...ida.map(q=>({kind:'sight',...q})),{kind:'place',name:'Tööstusbuss · '+busStops[0].name,x:busStops[0].x,z:busStops[0].z}, // B898
     {kind:'sight',name:seaView.name,x:seaView.x,z:seaView.z}, // B888
     ...hospitals.map(h=>({kind:'hospital',name:h.name,x:h.x,z:h.z})), // B1079
+    {kind:'health',name:healthPoint.name,x:healthPoint.x,z:healthPoint.z,always:true}, // B1070
     ...areas.map(a=>({kind:'sight',name:a.name+' suusanõlv',x:a.x,z:a.z,badge:false})),
   ]
 }

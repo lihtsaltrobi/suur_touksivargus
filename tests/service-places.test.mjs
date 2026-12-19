@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {data} from '../server/geo.mjs'
 import {distance,inside,solid} from '../public/city.js'
-import {services,shelterLots,shelters} from '../public/service-places.js'
+import {services,shelterLots,shelters,healthPoint} from '../public/service-places.js'
 import {spots} from '../public/spots.js'
 
-for(const site of services)test(site.name+' has a clear lot and a reachable pavement pin',async()=>{
+for(const site of [...services,healthPoint])test(site.name+' has a clear lot and a reachable pavement pin',async()=>{
   const {name,cx,cz,angle,w,d,h,x,z,door}=site
   assert.ok(Math.hypot(x,z)>300)
   const pin=spots([]).find(s=>s.name===name)

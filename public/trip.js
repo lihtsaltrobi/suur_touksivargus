@@ -28,6 +28,8 @@ export function badge(c,u,v,kind,r=9){
   c.fill();c.stroke()
   // B1079: a hospital is a red cross on white.
   if(kind==='hospital'){const a=r*.62,b=r*.22;c.fillStyle='#d5262b';c.fillRect(u-a,v-b,a*2,b*2);c.fillRect(u-b,v-a,b*2,a*2);return}
+  // B1070: a health point is a white cross on teal.
+  if(kind==='health'){const a=r*.62,b=r*.22;c.fillStyle='#ffffff';c.fillRect(u-a,v-b,a*2,b*2);c.fillRect(u-b,v-a,b*2,a*2);return}
   c.fillStyle='#152033';c.font='900 '+Math.round(r*1.5)+'px DM, sans-serif';c.textAlign='center';c.textBaseline='middle'
   c.fillText(text,u,v+1);c.textAlign='start';c.textBaseline='alphabetic'
 }

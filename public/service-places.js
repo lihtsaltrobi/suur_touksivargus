@@ -33,6 +33,10 @@ export const shelters=[
 }))
 export const shelter=shelters[0]
 export const services=[hospital,armory,...shelters]
+// B1070: a fictional harm-reduction health point (needle exchange, advice, first aid) in a converted container on the
+// green inside the Kopli tram terminus loop, its door to the footpath from the stop. The lot holds the container
+// (6.06 × 2.44 m) with the sharps box at one end and the bench at the other. Drawn by service-art.js healthPointArt.
+export const healthPoint=site('Tervisepunkt Kajakas',-3784.4,-2507.1,.0669,9.2,2.44,2.59)
 
 // A footprint belongs to the tile of its first vertex, sometimes next door.
 // Replace only the building containing the address, never its neighbours.
