@@ -6,6 +6,7 @@ import {toast} from './hud.js'
 import {now as season} from './season.js'
 import * as sound from './sound.js'
 import {jetty,stand,float,cast,biting,pull,weight,known} from './fish-rules.js'
+import {score} from './scores.js'
 
 const time=()=>net.now()/1000,rods=new Map(),catches=new Map(),key=()=>'kala:'+p.name.trim().toLowerCase()
 let s=null,rest=0
@@ -63,6 +64,7 @@ function tug(){
   if(top)try{localStorage.setItem(key(),c.kg)}catch{}
   showCatch('me',p,c.name,c.kg)
   net.emit({fish:{got:c.name,kg:c.kg}})
+  if(c.kg>0)score('kala',c.kg) // B966: the biggest fish on the shared board
   stop(c.kg?'Püüdsid '+c.whom+' · '+weight(c.kg)+' · +€'+c.pay+(top&&best?' · sinu rekord!':''):'Õnge otsa jäi '+c.name+' · koristustasu +€'+c.pay)
 }
 onFrame(331,()=>{

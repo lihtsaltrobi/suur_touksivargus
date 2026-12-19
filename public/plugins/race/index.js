@@ -4,6 +4,7 @@ import {cars as carNames} from '../../parody-names.js'
 import {tracks,track,lapLength,gates,grid,at,fresh,progress,lapsDone,finished,gateCount,
   rivals,pace,distanceAt,rivalPassed,clock} from './laps.js'
 import {along,spot} from '../../venues.js'
+import {score} from '../../scores.js'
 
 // Ringrada (B1047): three short tracks, four cars to choose from and made-up rivals who
 // fill the grid up to four cars. The first member arms the countdown; during it T changes
@@ -138,6 +139,7 @@ export function tick(dt){
         const lap=now-lapStart,record=!best||lap<best
         lapStart=now
         if(record){best=lap;store.set(bestKey(t),String(lap))}
+        score('race-'+t.id,lap) // B966: the shared board keeps the best lap of the track
         w.toast((finished(t,run)?'Finiš! ':'Ring '+(lapsDone(run)+1)+'/'+t.laps+' · ')+'ring '+clock(lap)+(record?' · uus rekord!':''))
       }
       if(finished(t,run))myFinish=now

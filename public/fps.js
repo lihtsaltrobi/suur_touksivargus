@@ -74,7 +74,8 @@ const items={
 }
 
 // host: release() frees the city's mouse and keys; store is localStorage.
-export function arcade({release=()=>{},store=globalThis.localStorage}={}){
+// B966: score() puts a finished game on the shared board.
+export function arcade({release=()=>{},store=globalThis.localStorage,score=()=>{}}={}){
   let root,frame,canvas,ctx,img,buf,menu,pad,hint
   let s=null,on=false,raf=0,last=0,best=0,turn=0,pick=null,mouseFire=false,touchFire=false,stick=null,drag=null,letting=false,wasLocked=false
   const held=new Set(),zbuf=new Float32Array(W)
@@ -165,7 +166,7 @@ export function arcade({release=()=>{},store=globalThis.localStorage}={}){
     screen()
     if(pad.style.display!=='block')lock()
   }
-  function ended(){save();unlock();screen()}
+  function ended(){save();if(s?.score>0)score('raudkoridor',s.score);unlock();screen()} // B966: the shared board
 
   function input(dt){
     const f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),side=down('KeyD')-down('KeyA')

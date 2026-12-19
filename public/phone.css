@@ -84,6 +84,9 @@
 #shot{width:100%;border-radius:10px}
 #cameraApp input,#cameraApp select{width:100%;padding:7px 10px;border-radius:12px;border:0;background:#ffffff17;color:inherit;font:inherit;font-size:13px}
 #cameraApp select option{color:#000}
+/* B966: the leaderboards' game list */
+#scoresApp select{width:100%;padding:7px 10px;border-radius:12px;border:0;background:#ffffff17;color:inherit;font:inherit;font-size:13px}
+#scoresApp select option{color:#000}
 #snapShare{padding:8px;border-radius:14px;background:#59f7ac;color:var(--ink);font-weight:900}
 #snapShare:disabled{opacity:.4}
 #snapNote{color:#9fb0c8;font-size:13px;text-align:center}

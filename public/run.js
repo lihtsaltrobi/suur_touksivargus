@@ -21,8 +21,9 @@ export function arch(t){
   for(let i=0;i<10;i++)for(let j=0;j<2;j++)box(g,(i+j)%2?0x1d2230:0xf6f7fb,-2.03+i*.45,.06,(j-.5)*.45,.45,.04,.45)
 }
 
-// host: w, net, toast, ui, sound, release() frees the mouse, vehicle() says what moves the player.
-export function running({w,net,toast,ui,sound,release,vehicle}){
+// host: w, net, toast, ui, sound, release() frees the mouse, vehicle() says what moves the player, score() puts a
+// finish on the shared board (B966; given here, as city.js imports this file before the game's modules).
+export function running({w,net,toast,ui,sound,release,vehicle,score=()=>{}}){
   const {p}=w,races=new Map()
   let mine=null,last=0,shown=0,beeps=0,best={}
   try{best=JSON.parse(localStorage.linnajooks||'{}')||{}}catch{}
@@ -42,6 +43,7 @@ export function running({w,net,toast,ui,sound,release,vehicle}){
     tell(course.length,time)
     const place=ranking(race(at),mode).findIndex(q=>q.id===net.id)+1,record=!(best[mode]<=time)
     if(record){best[mode]=time;try{localStorage.linnajooks=JSON.stringify(best)}catch{}}
+    score('run-'+mode,time) // B966: the shared board
     toast('Finiš! '+modes[mode]+' '+timeText(time)+' · '+place+'. koht'+(record?' · sinu uus rekord':''))
     sound.ping();last=at;shown=now+25e3;mine=null
   }

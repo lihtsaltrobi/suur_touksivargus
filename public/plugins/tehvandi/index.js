@@ -3,6 +3,7 @@ import {along} from '../../venues.js'
 import {project} from '../../projection.js'
 import {build,entrance} from './hill.js'
 import {fresh,press,step,windAt,ramp,hill,slope,gap,target,leaders} from './rules.js'
+import {score} from '../../scores.js'
 
 // Hill location: https://www.skisprungschanzen.com/EN/Ski%2BJumps/EST-Estonia/Otep%C3%A4%C3%A4/0125-Tehvandi
 const location=project([26.516873,58.04909])
@@ -79,6 +80,7 @@ export function tick(dt){
     record=Math.max(record,j.result.points)
     try{localStorage.setItem(keyName,String(record))}catch{}
     submit(j.result)
+    score('tehvandi',j.result.points) // B966: the shared board
   }
   for(const [id,g] of gear)if(!w.members.includes(id)){dispose(g);gear.delete(id)}
   draw()

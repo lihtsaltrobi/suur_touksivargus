@@ -77,6 +77,8 @@ import {sniper} from './server/msg/sniper.mjs' // B1511
 import {jasperStore} from './server/jasper.mjs'
 import {insureStore} from './server/insure.mjs'
 import {insureField,insureTick} from './server/msg/insure.mjs'
+import {scoreBook} from './server/scores.mjs'
+import {scoresField} from './server/msg/scores.mjs'
 import {estateStore} from './server/estate.mjs'
 import {estate as estateField} from './server/msg/estate.mjs'
 import {storyStore} from './server/story.mjs'
@@ -298,6 +300,7 @@ const bourse=investStore(process.env.GRAFFITI_DB,money)
 setInterval(()=>{if(bourse.tick(Date.now()).length)all({invest:{coins:bourse.coinList()}})},30000).unref()
 const garage=jasperStore(process.env.GRAFFITI_DB,money) // B1571: Jasper's list per identity
 const insured=insureStore(process.env.GRAFFITI_DB,money,shopSource.shops) // B886: insured shops per identity
+const scores=scoreBook(process.env.GRAFFITI_DB) // B966: the minigames' shared leaderboards
 setInterval(()=>insureTick(w,Date.now()),15000).unref()
 const homes=estateStore(process.env.GRAFFITI_DB,money) // B1559: Maakler Mõnus's homes per identity
 const tales=storyStore(process.env.GRAFFITI_DB) // B1585: the story „Kuldne Tõuks“ per identity
@@ -320,7 +323,7 @@ setInterval(()=>dunRound(w,Date.now()),20000).unref()
 const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now)})
 setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unref()
 setInterval(()=>farmTick(w,Date.now()),5000).unref() // B1565: Lapitalu's nights (boars, the fox) and PÕRIA's payments
-const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,plots,tales,trade,homes,pals] // B1374: closed on shutdown
+const stores=[paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,money,desk,bourse,work,reps,garage,insured,scores,plots,tales,trade,homes,pals] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -371,10 +374,10 @@ function room(key){
 }
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
-const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,elect,electNow,
+const w={peers,send,all,inRoom,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
   setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,thieves,ladies,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,pals}
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField}
-const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','bug','|',
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...tv,...taara,...invest,...deskField,...jasper,...estateField,...sniper,...farmField,...voicechat,...storyField,...friendsField}
+const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','build','like','pop','rob','thief','daam','tv','taara','invest','desk','jasper','estate','sniper','farm','voice','story','bug','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

@@ -1,0 +1,34 @@
+// B966: the shared leaderboards of the minigames. Each game sends its result with one line (scores.js score()); the
+// server keeps the best of every identity (not name: two players of the same name are two rows, B917) and gives the
+// top ten and your own best. Results are the browser's word, so each game has bounds that stop only absurd values.
+// low: a smaller value is better (times). unit: s seconds with a tenth, ms a time in milliseconds, p points, kg.
+export const games={
+  tehvandi:{name:'Tehvandi suusahüpe',unit:'p',min:0,max:400,plugin:'tehvandi'},
+  'race-ovaal':{name:'Võidusõit · Ovaal (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
+  'race-sadam':{name:'Võidusõit · Sadama ring (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
+  'race-kopli':{name:'Võidusõit · Kopli kiirrada (ring)',unit:'ms',low:true,min:3000,max:6e5,plugin:'race'},
+  tunnel:{name:'Tunnel · põiklemine',unit:'s',low:true,min:2,max:3600,plugin:'tunnel'},
+  skate:{name:'Rulahoov · parim trikk',unit:'p',min:1,max:20000,plugin:'skate'},
+  varvitehas:{name:'Värvitehas · vahetus',unit:'p',min:1,max:5000,plugin:'varvitehas'},
+  raudkoridor:{name:'Raudkoridor',unit:'p',min:1,max:1e6},
+  'run-run':{name:'Linnajooks · jooks',unit:'ms',low:true,min:10000,max:36e5},
+  'run-scooter':{name:'Linnajooks · tõuks',unit:'ms',low:true,min:10000,max:36e5},
+  kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50}
+}
+export const board={size:10,gap:1000,name:24}
+// Whether a sent result can stand: a known game and a finite value within its bounds.
+export const fair=(game,value)=>Object.hasOwn(games,game)&&Number.isFinite(value)&&value>=games[game].min&&value<=games[game].max
+// Whether a beats b in this game (b missing: anything beats it).
+export const beats=(game,a,b)=>b==null||!Number.isFinite(b)||(games[game]?.low?a<b:a>b)
+// A value as the player reads it.
+export function shown(game,v){
+  const u=games[game]?.unit,comma=t=>String(t).replace('.',',')
+  if(u==='ms'){const t=Math.round(v/100),m=Math.floor(t/600),s=(t%600)/10;return m+':'+comma(s.toFixed(1).padStart(4,'0'))}
+  if(u==='s')return comma((Math.round(v*10)/10).toFixed(1))+' s'
+  if(u==='kg')return comma((Math.round(v*100)/100).toFixed(2))+' kg'
+  return Math.round(v)+' p'
+}
+// The games shown at a plugin's door.
+export const ofPlugin=id=>Object.keys(games).filter(k=>games[k].plugin===id)
+// A name as it may stand on a board.
+export const tidyName=n=>String(n||'').replace(/\s+/g,' ').trim().slice(0,board.name)||'Mängija'

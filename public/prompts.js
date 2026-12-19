@@ -16,6 +16,7 @@ import {visitHome,enter} from './rooms.js'
 import {learnSprint} from './movement.js'
 import {travel} from './rides.js'
 import {releaseMouse} from './input.js'
+import {doorLabel} from './scores.js'
 const {actors}=G
 
 // Each hook shows at most one prompt with ask() and returns true; the first one
@@ -66,7 +67,8 @@ onPrompt(160,()=>{
   net.watch(game.id)
   // B924: a locked room (Prangli maja) says who holds it instead of opening.
   const shut=game.manifest.lock?.()
-  return ask('E',shut||game.manifest.name,()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))
+  // B966: the game's leader on its shared board stands by the name.
+  return ask('E',shut||game.manifest.name+doorLabel(game.id),()=>shut?toast(shut):game.manifest.door?visitHome(game):enter(game))
 })
 // B1453: E at a place's door goes straight in. Only a door that several places share asks which
 // one, and an information post, which has no door, shows its record. B1529: a door with its room built behind it

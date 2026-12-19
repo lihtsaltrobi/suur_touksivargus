@@ -4,6 +4,7 @@ import {along as inMarker} from '../../venues.js'
 import * as sound from '../../sound.js'
 import {works} from '../../idavirumaa-rules.js'
 import {colors,sort,fresh,expire,front,press,settle,reward,along} from './rules.js'
+import {score} from '../../scores.js'
 // B898: Sillamäe värvitehas. An abstract, made-up works in the Sillamäe industrial area: coloured
 // blocks ride a belt and the player sorts each into its bin with 1–4 or a click. The belt speeds up;
 // a finished 45 s shift pays once by its score.
@@ -161,6 +162,7 @@ export function tick(){
   const pay=settle(round,s)
   if(round.over){
     if(pay){w.stats.money+=pay;sound.ping?.()}
+    if(pay&&round.score>0)score('varvitehas',round.score) // B966: once, when the shift pays
     last='Vahetus läbi · '+round.score+' punkti · '+round.right+' õiget · €'+reward(round.score)
     w.toast(last)
     return last

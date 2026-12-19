@@ -4,10 +4,11 @@ import * as sound from './sound.js'
 import {toast} from './hud.js'
 import {G,p,w,net,ui,cab,witness,cover,onSetup,onFrame,onEvent,onKey,onPrompt,testApi} from './game.js'
 import {releaseMouse} from './input.js'
+import {score} from './scores.js'
 
 let run
 onSetup(()=>{
-  run=w.run=running({w,net,toast,ui,sound,release:releaseMouse,vehicle:()=>p.seat||cab.riding||G.passenger?'passenger':p.ride})
+  run=w.run=running({w,net,toast,ui,sound,score,release:releaseMouse,vehicle:()=>p.seat||cab.riding||G.passenger?'passenger':p.ride})
   testApi({run})
 })
 // A witness's call and the protection (305) are more urgent than the run's own line.

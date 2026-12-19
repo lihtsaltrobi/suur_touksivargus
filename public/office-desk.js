@@ -9,10 +9,11 @@ import {arcade} from './fps.js'
 import {title} from './fps-rules.js'
 import {skoorike} from './skoorike.js'
 import {site} from './skoorike-rules.js'
+import {score} from './scores.js'
 
 let work,retro,rating
 onSetup(()=>{
-  retro=arcade({release:releaseMouse})
+  retro=arcade({release:releaseMouse,score})
   rating=skoorike({ui,toast,sound,name:()=>w.p.name||''}) // B1589: a made-up 2005 rating site
   work=desk({w,toast,ui,sound,net,release:releaseMouse,gate,play:['Mängi · '+title,()=>retro.open()],apps:[['Sirvi · '+site,()=>rating.open()]]})
   net.onDesk=work.receive // B1566: answers from the server and Koodiabi 3000's news
