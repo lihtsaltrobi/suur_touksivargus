@@ -6,6 +6,7 @@ import {pluginIds} from './server/plugins.mjs'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {send,broadcast} from './server/send.mjs'
+import {PROTOCOL,admits,asked} from './public/protocol.js' // B1621
 import {data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,streetSearch,shopSource} from './server/geo.mjs'
 import {search as addressSearch} from './public/address-search.js'
 import {elevationPath} from './server/elevation.mjs'
@@ -388,6 +389,10 @@ const fieldOrder=['ping','who','toggleChill','pos','air','pickup','money','wealt
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
 sockets.on('connection',(s,req)=>{
+  // B1621: a tab whose protocol is older than this server's is told so before it can send anything, and reloads
+  // itself (public/protocol.js admits, updates.js). Tabs from before B1621 send no number and are still let in.
+  const proto=asked(req.url)
+  if(!admits(proto)){quiet.hit('info','ws-outdated',{proto:String(proto).slice(0,12),ip:ipTag(req)},'ws outdated');send(s,{bye:'update',proto:PROTOCOL});return s.close(4426,'update')}
   // B1370: over the address's cap the socket opens only to say why, so the browser can show it and wait.
   const {ip,why:over}=perIp.admit(req)
   if(over){quiet.hit('warn','ws-rejected',{why:over,ip:ipTag(req)},'ws '+over);return s.close(1008,over)}
@@ -397,7 +402,7 @@ sockets.on('connection',(s,req)=>{
   Object.defineProperty(p,'active',{value:Date.now(),writable:true})
   Object.defineProperty(p,'spot',{value:null,writable:true}) // B1620: the last plain spot on foot (server/players.mjs)
   peers.set(s,p)
-  send(s,{id,slot:peers.size-1,epoch:cityEpoch,time:Date.now(),rooms:{city:room('city')},...debug&&{debug:true}})
+  send(s,{id,proto:PROTOCOL,slot:peers.size-1,epoch:cityEpoch,time:Date.now(),rooms:{city:room('city')},...debug&&{debug:true}})
   send(s,{pickup:{state:loot.snapshot(Date.now())}})
   send(s,{memorial:memorial.view(Date.now())})
   const snapKey=randomBytes(18).toString('base64url');snapKeys.set(snapKey,p)

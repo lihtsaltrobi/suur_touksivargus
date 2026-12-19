@@ -1,6 +1,7 @@
 import {readPlayerRow} from './player-rows.js'
 import {believes} from './away-rules.js'
 import {retryDelay,restarting} from './reconnect-rules.js'
+import {PROTOCOL,verdict,PATIENCE} from './protocol.js'
 
 export function connect(player,event,onContact,notice){
   let socket,next=0,offset=0,synced=null
@@ -16,7 +17,7 @@ export function connect(player,event,onContact,notice){
     // B916: server time from the fastest recent ping, steadier than now() for snapshot stamps.
     clock:()=>Date.now()+(synced??offset),
     get state(){return net.rooms[player.room]?.values||{}},
-    send(data){const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1)socket.send(text)})},
+    send(data){if(hold)return;const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1&&!hold)socket.send(text)})},
     // B1375: a room's state only reaches those inside or at its door; a door prompt calls watch(id) so the room opens current.
     update(){net.send({pos:{...player,t:net.clock(),near:door.until>Date.now()?door.id:undefined}})},
     watch(id){door.id=id;door.until=Date.now()+1500},
@@ -32,15 +33,26 @@ export function connect(player,event,onContact,notice){
   }
   // B1370/B1374: failed tries back off with a random wait (reconnect-rules.js) so a restart isn't one
   // stampede; a per-address refusal says so in Estonian and waits a minute or so.
-  let fails=0,bye=null
+  // B1621: nothing is sent while hold is set: 'hello' until the server's first message says its protocol fits, 'wait'
+  // (the server is older: a deploy is swapping, come back in a moment) or 'reload' (this tab's code is older:
+  // updates.js reloads it). behind counts the waits in a row.
+  let fails=0,bye=null,hold=null,behind=0
   const refused={'ip-open':'Sinu võrgust on liiga palju mängijaid korraga · proovin hiljem uuesti',
     'ip-rate':'Liiga palju ühendusi lühikese ajaga · proovin minuti pärast uuesti'}
   function open(){
-    socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)
+    hold='hello'
+    socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?proto='+PROTOCOL)
     socket.onclose=({code,reason})=>{
       net.online=false;net.players=[];net.air?.({reset:true})
       for(const q of queue.values())q.fail?.()
       queue.clear()
+      if(hold==='hello')hold=null // closed before the server said anything: the usual retry
+      if(hold==='reload')return // updates.js takes over; no new socket for old code
+      if(hold==='wait'){
+        bye=null;behind++
+        if(behind>=PATIENCE)return outdated(0) // still older after 1–2 minutes: a rollback, so take the server's own page
+        hold=null;return setTimeout(open,retryDelay(behind))
+      }
       const over=code===1008&&refused[reason]
       if(over)notice(over)
       // B1374: a deploy closes with 1012 after a bye; the player, ride and room stay in this tab and are sent again on reconnect.
@@ -53,6 +65,17 @@ export function connect(player,event,onContact,notice){
   }
   function receive(data){
     const m=JSON.parse(data)
+    // B1621: the server's protocol comes with its first message and with a refusal (public/protocol.js).
+    if(hold&&hold!=='hello')return
+    if(m.id||m.bye&&m.proto!=null){
+      const v=verdict(m.proto)
+      if(v==='reload')return outdated(m.proto)
+      if(v==='wait'){
+        if(!behind)notice('Uuendus, ühendan uuesti…')
+        hold='wait';return socket.close(4000,'wait')
+      }
+      hold=null;behind=0
+    }
     if(m.bye)bye=m.bye // B1374: the server is about to close for an update
     if(m.time)offset=m.time-Date.now()
     if(m.pong){
@@ -136,6 +159,12 @@ export function connect(player,event,onContact,notice){
     if(m.knock)net.onKnock?.(m.knock) // B869: a refused Nokauthaak
     if(m.rob)net.onRob?.(m.rob) // B870: a robbery asked of, refused to or settled for this player
     if(m.event&&m.key===player.room&&m.by!==net.id)event(m.event,m.by)
+  }
+  // B1621: the tab runs older code than the server: stop talking and let updates.js save the spot and reload (with its guard).
+  function outdated(to){
+    hold='reload'
+    try{if(socket.readyState<2)socket.close(4000,'update')}catch{}
+    dispatchEvent(new CustomEvent('touks-outdated',{detail:{to,notice}}))
   }
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
   function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token,playerRows:1})}

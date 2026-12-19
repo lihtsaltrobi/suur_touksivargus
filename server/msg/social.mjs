@@ -6,6 +6,7 @@ import {validKey,hashKey,flatId} from '../apartment.mjs'
 import {flatPrice} from '../../public/plugins/home/layout.js'
 import {gifts,validGift} from '../../public/gift-rules.js'
 import {tell} from './money.mjs'
+import {PROTOCOL} from '../../public/protocol.js'
 
 export const social={
   // B1368: the player's identity (server/identity.mjs). The first token a connection shows, or a
@@ -23,7 +24,7 @@ export const social={
     let back=null
     try{back=w.keeper?.load(me.id,now,[...w.peers.values()].filter(q=>q!==p))}catch{}
     if(back?.t!=null)(c.leap??={}).home={x:back.x,z:back.z,until:now+60000}
-    w.send(s,back?{who:me,resume:back}:{who:me})
+    w.send(s,back?{who:me,proto:PROTOCOL,resume:back}:{who:me,proto:PROTOCOL}) // B1621: the protocol this server speaks
     w.send(s,{election:w.elect.view(p,w.electNow())});w.send(s,{photos:w.wall.view(now,p)})
     if(w.reps)w.send(s,{taara:w.reps.view(me.id)}) // B1590: this identity's street rep (server/rep.mjs)
   },
