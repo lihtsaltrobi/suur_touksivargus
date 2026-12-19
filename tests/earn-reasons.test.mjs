@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
 import {earn} from '../public/earn.js'
 import {makePurse,wallet} from '../public/purse.js'
 import {moneyStore,start} from '../server/money.mjs'
@@ -43,7 +44,7 @@ test('the server logs each earning and refusal with its reason; spending is not 
 test('every client earning site names its reason (no bare stats.money+=)',()=>{
   const files=[]
   const walk=d=>{for(const e of readdirSync(d,{withFileTypes:true})){const f=d+'/'+e.name;if(e.isDirectory())walk(f);else if(f.endsWith('.js'))files.push(f)}}
-  walk(new URL('../public',import.meta.url).pathname)
+  walk(fileURLToPath(new URL('../public',import.meta.url)))
   const bare=files.filter(f=>!/(bank-rules|earn)\.js$/.test(f)&&/\b(?:w|world)?\.?stats\.money\+=/.test(readFileSync(f,'utf8')))
   assert.deepEqual(bare,[])
 })
@@ -68,7 +69,7 @@ test('every reason the client uses is a known kind, and the caps are sane',async
   const {caps}=await import('../public/earn-rules.js')
   const used=new Set(),walk=d=>{for(const e of readdirSync(d,{withFileTypes:true})){const f=d+'/'+e.name
     if(e.isDirectory())walk(f);else if(f.endsWith('.js'))for(const x of readFileSync(f,'utf8').matchAll(/\bearn\([^,]+,[^,]+,'([a-z-]+)'\)/g))used.add(x[1])}}
-  walk(new URL('../public',import.meta.url).pathname)
+  walk(fileURLToPath(new URL('../public',import.meta.url)))
   const open=['poker','rob'] // bounded only by the overall caps
   assert.deepEqual([...used].filter(w=>!caps[w]&&!open.includes(w)),[])
   for(const [k,c] of Object.entries(caps))assert.ok(c.each>0&&c.hour>=c.each,k)
