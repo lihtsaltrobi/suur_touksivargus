@@ -7,6 +7,7 @@ import {STRIP} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
 import {grimy} from './grime.js'
+import {wetted} from './wet.js'
 import {strength} from './grime-rules.js'
 import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
 import {kitFor,clearOfPlaces} from './facade-kits-rules.js'
@@ -532,7 +533,7 @@ export function facades(kits=null){
       geo.setAttribute('room',new T.Float32BufferAttribute(rooms,1))
       geo.setAttribute('grime',new T.Float32BufferAttribute(dirt,2))
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
-      const m=new T.Mesh(geo,material??=grimy(streetAtlas()))
+      const m=new T.Mesh(geo,material??=wetted(grimy(streetAtlas()),'building'))
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       registerWalls(root,m,edges)
     }

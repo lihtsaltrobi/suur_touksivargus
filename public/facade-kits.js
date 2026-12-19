@@ -8,6 +8,7 @@
 import {T,litLevel} from './art.js'
 import {snowy} from './winter.js'
 import {grimy} from './grime.js'
+import {wetted} from './wet.js'
 import {cuts,CUTS} from './lit-windows.js'
 import {gain,roomLight} from './lit-rules.js'
 import {cellOf,MOST,NEAR,detailRange,KITS} from './facade-kits-rules.js'
@@ -131,7 +132,7 @@ function build(){
       }`)
   }
   m.customProgramCacheKey=()=>'b960'+key
-  material=grimy(m)
+  material=wetted(grimy(m),'building') // B1244: wet at the foot after rain
   depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
   depth.onBeforeCompile=stretch
   depth.customProgramCacheKey=()=>'b960depth'

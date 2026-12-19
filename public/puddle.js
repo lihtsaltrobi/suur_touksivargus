@@ -4,12 +4,14 @@
 import {T} from './art.js'
 import {lift,decal} from './road-layers.js'
 import {cell,reach,most,wetness,hollow,size,fits,mirror} from './puddle-rules.js'
-import {forecast} from './weather.js'
+import {forecast,today} from './weather.js'
+import {wetness as soaking} from './grip-rules.js'
+import {wet} from './wet.js'
 import {citySeconds,daylightAt} from './clock.js'
 import {now} from './season.js'
 import {paving} from './surface.js'
 import {roofAt,skyNow} from './view.js'
-import {onFrame,testApi,G,w,net,town,scene,camera} from './game.js'
+import {onFrame,testApi,G,w,p,net,town,scene,camera} from './game.js'
 
 // A blob: a centre, an inner ring that is fully wet and a ragged rim that fades out.
 function blob(n=28){
@@ -59,13 +61,22 @@ function spotIn(ix,iz){
   if(cells.size>4000)cells.clear()
   cells.set(key,found);return found
 }
-let wetAt=-1,lastX=NaN,lastZ=NaN,lastT=-1
+// B1244: the sky's colour is a display colour, much brighter than the light dark asphalt sends back; scaled to it.
+const SKY=.35
+let wetAt=-1,soakedAt=-1,streets=0,lastX=NaN,lastZ=NaN,lastT=-1
 export const puddles={on:true,wet:0,shown:[],cells}
 onFrame(506,dt=>{
   if(!scene||!camera||!town)return
   if(!mesh.parent)scene.add(mesh)
-  const t=G.elapsed??0
-  if(t-wetAt>1||wetAt<0){wetAt=t;puddles.wet=wetness(citySeconds(net.now(),net.epoch),now.season,forecast)}
+  const t=G.elapsed??0,city=!w.game&&p.room==='city'
+  const seconds=citySeconds(net.now(),net.epoch)
+  if(t-wetAt>1||wetAt<0){wetAt=t;puddles.wet=wetness(seconds,now.season,forecast)}
+  // B1244: the streets, roofs and wall feet themselves (wet.js): the shared wetness, asked four times a city second so
+  // its steps never show, the sun that dries them, and the sky they mirror, as the puddles do.
+  if(Math.abs(seconds-soakedAt)>=.25){soakedAt=seconds;streets=soaking(seconds,now.season)}
+  const s=wet.state.value;s.x=city?streets:0
+  s.y=daylightAt(G.minutes)*(1-today.cloud)
+  wet.sky.value.copy(scene.fog?.color||wetSky).lerp(skyNow.zenith,.3).multiplyScalar(SKY)
   const off=!puddles.on||!!w.game||puddles.wet<=0
   if(off){mesh.visible=false;puddles.shown=[];return}
   const {x:cx,z:cz}=camera.position
@@ -93,4 +104,4 @@ onFrame(506,dt=>{
   deep.value.copy(darkWater).multiplyScalar(.4+.6*day)
   mesh.visible=mesh.count>0
 })
-testApi({puddles})
+testApi({puddles,wet:{get streets(){return wet.state.value.x},get sun(){return wet.state.value.y}}})

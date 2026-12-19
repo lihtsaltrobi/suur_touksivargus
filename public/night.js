@@ -13,6 +13,8 @@ import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
 import {own,lampLevel,windowsLit,townGlow,rise} from './night-rules.js'
 import {adClock} from './ads.js'
+import {wet} from './wet.js'
+import {pool} from './wet-rules.js'
 import {slotOf} from './ads-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,camera,floor} from './game.js'
 
@@ -51,7 +53,9 @@ function street(minutes){
     if(d<nearest){nearest=d;under.at.set(...l);under.level=lampLevel(minutes,own(l[0],l[2]))*Math.min(1,(9-d)/3)}
   }
   G.streetLight=under
-  const most=simple()?pools/2:pools
+  const most=simple()?pools/2:pools,g=wet.gloss.value
+  // B1244: on a wet street a lamp's pool shines brighter and is drawn out towards the viewer, as its reflection is.
+  sheen=pool(wet.state.value.x*Math.min(g.x,g.y))
   forecourts(litAt(minutes),cam,most)
   for(const [d,l] of list){
     const [x,y,z]=l,level=lampLevel(minutes,own(x,z))
@@ -69,8 +73,18 @@ function street(minutes){
       lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(15,15,1)),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
     }
     const mine=x===under.at.x&&z===under.at.z&&!simple()?1-.45*under.level:1
-    grounds.setMatrixAt(lit,lay.m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(level*Math.min(1,(150-d)/40)*.4*mine))
+    grounds.setMatrixAt(lit,sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(level*Math.min(1,(150-d)/40)*.4*mine*sheen.boost))
   }
+}
+// The pool laid by m, stretched along the line from it to the camera and moved towards it (wet-rules.js pool).
+const stretched=new T.Matrix4(),moved=new T.Matrix4()
+let sheen=pool(0)
+function drawn(m,cam,{stretch,shift}){
+  const e=m.elements,cx=e[12],cz=e[14],dx=cam.x-cx,dz=cam.z-cz,l=Math.hypot(dx,dz)||1,u=dx/l,v=dz/l,k=stretch-1
+  // Scale by stretch along (u,v) about the pool's centre, then move it shift metres towards the camera.
+  stretched.set(1+k*u*u,0,k*u*v,0, 0,1,0,0, k*u*v,0,1+k*v*v,0, 0,0,0,1)
+  moved.makeTranslation(cx+u*shift,0,cz+v*shift).multiply(stretched)
+  return m4.makeTranslation(-cx,0,-cz).premultiply(moved).multiply(m)
 }
 // The pools of the stations near by come first: they are few and wide. Under a canopy with no lamp near, the
 // canopy's lights borrow the real light (lamps.js) as a lamp would.

@@ -8,6 +8,7 @@ import {own,HOME,SHOP} from './night-rules.js'
 import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires,toomas,toomasAt,toomasTurn} from './oldtown-rules.js'
 import {wind} from './grove.js'
 import {grimy} from './grime.js'
+import {wetted} from './wet.js'
 import {OLD_TOWN} from './grime-rules.js'
 import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
@@ -107,11 +108,11 @@ function toomasVane(root,x,y,z){
   g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(g)
   figure.onBeforeRender=()=>{g.rotation.y=toomasTurn(wind.time.value,wind.power.value)}
 }
-const walled=([map,panes])=>grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME)))
+const walled=([map,panes])=>wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))),'building') // B1244
 const build=()=>materials??=[
   walled(wallAtlas()),
-  snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),
-  snowy(new T.MeshStandardMaterial({map:roofTexture(false),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.7}),'roof')
+  wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),'building'),
+  wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(false),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.7}),'roof'),'building')
 ]
 
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.

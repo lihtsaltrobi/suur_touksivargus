@@ -1,0 +1,87 @@
+// B1244: rain wets the streets themselves. The carriageway, pavements, kerbs, cobbles, roofs and the splash zone at the
+// foot of walls go darker and glossier while it rains and dry again after it, the high and sunlit spots first and the
+// gutters and the shade last. How wet the city is comes from the shared weather (grip-rules.js wetness, 0..1), so every
+// player sees the same streets. Pure: wet.js puts the same numbers into the shared materials' shaders, puddle.js feeds
+// the weather to them and the lamp pools (night.js, lamps.js) shine brighter on wet asphalt.
+
+// What each group of surfaces does when soaked: how much of its colour it loses (dark), the roughness it falls to
+// (rough; a dry road is 1) and how much of the sky it mirrors at a grazing angle (sheen).
+export const LOOK={
+  road:{dark:.5,rough:.2,sheen:.2}, // asphalt carriageways, markings and cycle paths
+  walk:{dark:.4,rough:.38,sheen:.12}, // pavements, kerbs, cobbles and pavers
+  roof:{dark:.34,rough:.32,sheen:.12},
+  wall:{dark:.38,rough:.6,sheen:.04} // only the splash zone (SPLASH)
+}
+export const GROUPS=Object.keys(LOOK)
+// A spot dries once the city's wetness has fallen below SPREAD × its spot value (0 the last to dry, 1 the first); over
+// SOFT more it goes from dry to soaked, so in full rain (wetness 1) every spot is soaked.
+export const SPREAD=.6,SOFT=.4
+// What makes a spot dry early: its height in the ground's small hills and hollows (a world-placed noise), the sun on
+// it. A gutter by the kerb is the last to dry, whatever else.
+export const HIGH=.62,SUN=.38
+// The noise of the high and low spots: three octaves, metres⁻¹, turned against each other so nothing repeats.
+export const NOISE=[.045,.17,.53]
+// The splash zone at a wall's foot: soaked to SPLASH.low metres, dry from SPLASH.high, its top edge wandering.
+export const SPLASH={low:.45,high:.95,wander:.25}
+// Gloss and the sun's sharp highlight fade out between FADE.near and FADE.far metres from the camera, where a glossy
+// road would only shimmer; the darkening and the sky's soft sheen stay.
+export const FADE={near:45,far:160}
+// Loose ground (gravel, dirt, grass tracks) darkens but hardly shines.
+export const LOOSE=.2
+
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+
+// How early a spot dries, 0..1: high a 0..1 height from the noise, sun 0..1 how sunlit it is now (the daylight on it
+// times its shadow), gutter 0..1 how much of it lies in the gutter.
+export const spot=(high,sun=0,gutter=0)=>clamp(HIGH*clamp(high)+SUN*clamp(sun))*(1-clamp(gutter))
+// How wet a spot is, 0..1, when the city's wetness is w.
+export const local=(w,s)=>smooth(SPREAD*clamp(s),SPREAD*clamp(s)+SOFT,clamp(w))
+// The share of the wet gloss left d metres from the camera.
+export const glossFade=d=>1-smooth(FADE.near,FADE.far,d)
+// How much of a wall's height h (metres over its foot) lies in the splash zone; n 0..1 wanders its top edge.
+export const splash=(h,n=.5)=>h<0?0:1-smooth(SPLASH.low,SPLASH.high+SPLASH.wander*(n-.5)*2,h)
+
+// B891: what the season lets show, for each group: dark (the darkening) and gloss (the lower roughness and the sheen).
+// Winter keeps its snow and slush (winter.js) as they are: snow does not go dark, and only the carriageway's slush,
+// which is wet already, shines. The salted streets stay damp all winter (grip-rules.js damp), so the gloss is milder.
+export function gates(season){
+  const all={road:1,walk:1,roof:1,wall:1}
+  if(season!=='winter')return {dark:{...all},gloss:{...all}}
+  return {dark:{road:0,walk:0,roof:0,wall:0},gloss:{road:.6,walk:0,roof:0,wall:0}}
+}
+// What a soaked share wet of a surface of group does to it: the factor on its colour, its roughness (from r, the dry
+// one) and the share of the sky it mirrors, d metres from the camera.
+export function look(group,wet,{season='spring',r=1,d=0,loose=false}={}){
+  const k=LOOK[group],g=gates(season),shine=g.gloss[group]*(loose?LOOSE:1)*clamp(wet)
+  return {
+    colour:1-k.dark*g.dark[group]*clamp(wet),
+    rough:r+(Math.min(r,k.rough)-r)*shine*glossFade(d),
+    sheen:k.sheen*shine
+  }
+}
+// The street lamps' and headlights' pools of light on a wet road: brighter, and a lamp's drawn out towards the viewer
+// as its reflection is (stretch along the line to the camera, shift metres towards it).
+export const POOL={boost:.9,stretch:1.4,shift:3}
+export const pool=w=>({boost:1+POOL.boost*clamp(w),stretch:1+POOL.stretch*clamp(w),shift:POOL.shift*clamp(w)})
+
+const f=v=>(+v).toFixed(4)
+// The shader's own copy of spot, local, glossFade and splash; wetNoise is the world-placed high/low noise. pix is the
+// ground's metres per pixel, which fades out the finest octave before it could flicker.
+export const glsl=`
+float wetHash(vec2 c){return fract(sin(dot(mod(c,289.),vec2(127.1,311.7)))*43758.5);}
+float wetValue(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(wetHash(i),wetHash(i+vec2(1,0)),f.x),mix(wetHash(i+vec2(0,1)),wetHash(i+vec2(1,1)),f.x),f.y);}
+float wetNoise(vec2 q,float pix){
+  float a=wetValue(q*${f(NOISE[0])}+vec2(3.7,11.2)),b=wetValue(mat2(.8,.6,-.6,.8)*q*${f(NOISE[1])}+vec2(17.1,5.3));
+  float c=mix(wetValue(mat2(.6,-.8,.8,.6)*q*${f(NOISE[2])}+vec2(41.,29.)),.5,smoothstep(.4,1.6,pix*${f(NOISE[2])}*4.));
+  return smoothstep(.22,.78,.4*a+.35*b+.25*c);
+}
+float wetSpot(float high,float sun,float gutter){return clamp(${f(HIGH)}*clamp(high,0.,1.)+${f(SUN)}*clamp(sun,0.,1.),0.,1.)*(1.-clamp(gutter,0.,1.));}
+float wetLocal(float w,float s){float e=${f(SPREAD)}*clamp(s,0.,1.);return smoothstep(e,e+${f(SOFT)},clamp(w,0.,1.));}
+float wetGlossFade(float d){return 1.-smoothstep(${f(FADE.near)},${f(FADE.far)},d);}
+float wetSplash(float h,float n){return h<0.?0.:1.-smoothstep(${f(SPLASH.low)},${f(SPLASH.high)}+${f(SPLASH.wander)}*(n-.5)*2.,h);}
+const vec4 wetDarkK=vec4(${GROUPS.map(g=>f(LOOK[g].dark)).join(',')});
+const vec4 wetRoughK=vec4(${GROUPS.map(g=>f(LOOK[g].rough)).join(',')});
+const vec4 wetSheenK=vec4(${GROUPS.map(g=>f(LOOK[g].sheen)).join(',')});
+const float wetLoose=${f(LOOSE)};`

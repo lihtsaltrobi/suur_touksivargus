@@ -9,6 +9,8 @@ import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace} from '
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
 import {decal} from './road-layers.js'
 import {lit} from './glass-rules.js'
+import {wet} from './wet.js'
+import {pool as wetPool} from './wet-rules.js'
 
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
 const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
@@ -72,7 +74,9 @@ function puddle(o,z,long,wide,level,color){
   const near=Math.abs(z)+.2,x0=X+s*near,z0=Z+c*near,x1=X+s*(near+long),z1=Z+c*(near+long),h0=floor(x0,z0),h1=floor(x1,z1)
   flat.set(-Math.PI/2+Math.atan2(h1-h0,long),a,0)
   m4.compose(at.set((x0+x1)/2,(h0+h1)/2+.13,(z0+z1)/2),turn.setFromEuler(flat),size.set(wide,long,1))
-  roads.setMatrixAt(puddles,m4);roads.setColorAt(puddles++,paint.copy(color).multiplyScalar(level))
+  // B1244: brighter on a wet road (wet-rules.js pool).
+  const g=wet.gloss.value
+  roads.setMatrixAt(puddles,m4);roads.setColorAt(puddles++,paint.copy(color).multiplyScalar(level*wetPool(wet.state.value.x*Math.min(g.x,g.y)).boost))
 }
 // After the traffic, the actors and the camera of this frame.
 onFrame(505,dt=>{
