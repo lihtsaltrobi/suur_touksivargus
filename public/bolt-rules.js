@@ -53,3 +53,16 @@ export const plates=[
   [[-.976,.64,-.17],[0,0,.4],[0,.12,0],0],
   [[.34,screen.low[0]+up[1]*.11+out[1]*.012,screen.low[1]+up[2]*.11+out[2]*.012],[-.11,0,0],up.map(v=>v*.055),1]
 ].map(([c,u,v,part])=>[c.map(n=>+n.toFixed(4)),u,v.map(n=>+n.toFixed(4)),part])
+// B1616: a front door that swings open (acts.js door(), getting in or out) carries its own wordmark, so the word goes
+// with the door and never hangs over the opening; the dark opening drawn behind it is deep enough to cover the body's
+// own wordmark there. d: the door of acts.js doors.Car ({half, hinge, length, sill, waist}), side -1 left or 1 right.
+// opening: [x, y, z, width, height, depth] of the dark box in the car's frame; plate: the wordmark in the frame of the
+// leaf (at side * (half + .02), 0, hinge, swinging about y), whose outer skin is .03 out from its middle.
+export function doorDecal(d,side){
+  const [c,u,v,part]=plates.find(([m,,,k])=>k===0&&Math.sign(m[0])===side),x=side*(d.half+.02)
+  return {
+    opening:[side*(d.half+.014),(d.sill+d.waist)/2,d.hinge+d.length/2,.04,d.waist-d.sill,d.length],
+    plate:[[side*.036,c[1],c[2]-d.hinge],u,v,part],
+    leaf:[x,0,d.hinge]
+  }
+}

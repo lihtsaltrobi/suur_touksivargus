@@ -1,7 +1,7 @@
 // B1616: most taxis are ride-hailing hatches and estates with the brand's wordmark on the front doors.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {brand,takso,share,fleet,taxiLook,taxiPaint,bodyOf,isBolt,cabPaint,cabName,plates,screen} from '../public/bolt-rules.js'
+import {brand,takso,share,fleet,taxiLook,taxiPaint,bodyOf,isBolt,cabPaint,cabName,plates,screen,doorDecal} from '../public/bolt-rules.js'
 import {hsl,GLASS,HEAD,TAIL,PAINT} from '../public/car-shine-rules.js'
 import {T,vehicle,painted} from '../public/art.js'
 import {decalGeometry} from '../public/hatch-art.js'
@@ -96,4 +96,24 @@ test('both bodies ride as a Car and keep glass, lamps and paint in their one bak
     assert.ok(max.z-min.z>4.2&&max.z-min.z<4.7&&max.y<1.55,body+' '+(max.z-min.z)+' '+max.y)
   }
   assert.ok(wheelSpots.Car)
+})
+
+test('an opened front door takes its wordmark with it and the opening hides the body\'s copy',()=>{
+  // acts.js doors.Car; the leaf is a .06 thick panel swinging about y at its hinge.
+  const d={half:.97,hinge:-.72,length:1.12,sill:.32,waist:.9}
+  for(const side of [-1,1]){
+    const {opening:[x,y,z,w,h,l],plate:[c,u,v],leaf}=doorDecal(d,side),[body]=plates.filter(([m,,,k])=>k===0&&Math.sign(m[0])===side)
+    // Shut (swing 0) the leaf's wordmark lies over the body's, just outside the leaf's skin, reading the same way.
+    const shut=c.map((n,i)=>n+leaf[i])
+    assert.ok(Math.abs(shut[1]-body[0][1])<1e-9&&Math.abs(shut[2]-body[0][2])<1e-9)
+    assert.ok(side*shut[0]>side*leaf[0]+.03&&side*shut[0]<side*leaf[0]+.04)
+    assert.deepEqual(u,body[1]);assert.deepEqual(v,body[2])
+    // Swung open (acts.js leaf.rotation.y = side * 1.15) its centre moves away from the car with the door.
+    const a=side*1.15,open=[leaf[0]+c[0]*Math.cos(a)+c[2]*Math.sin(a),c[1],leaf[2]-c[0]*Math.sin(a)+c[2]*Math.cos(a)]
+    assert.ok(side*open[0]>side*body[0][0]+.3,String(open))
+    // The body's wordmark is inside the dark opening, so nothing of it hangs in the air while the door is open.
+    assert.ok(Math.abs(x)-w/2<Math.abs(body[0][0])-.005&&Math.abs(x)+w/2>Math.abs(body[0][0])+.01)
+    assert.ok(y-h/2<=body[0][1]-body[2][1]&&y+h/2>=body[0][1]+body[2][1])
+    assert.ok(z-l/2<=body[0][2]-Math.abs(body[1][2])&&z+l/2>=body[0][2]+Math.abs(body[1][2]))
+  }
 })

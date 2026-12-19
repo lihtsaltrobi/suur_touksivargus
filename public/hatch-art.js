@@ -2,7 +2,7 @@
 // on the plain car's wheels, doors and handling (it rides as a Car). A low swept nose with slim lamps, a wide dark lower
 // grille, a long glasshouse, the brand's wordmark on both front doors and a small sticker low in the windscreen.
 import {T,bodies,wheels,wipers,form,box,vehicle,flats,ink,white} from './art.js'
-import {brand,bodyOf,plates} from './bolt-rules.js'
+import {brand,bodyOf,plates,doorDecal} from './bolt-rules.js'
 
 const glass=0x23476c,silver=0xc9d3dc,red=0xff3638,lamp=0xfff9e9
 // A ring of form() by where its section starts and ends along z (a round section reaches .984 of its depth).
@@ -75,6 +75,7 @@ bodies.Hatch=(o,color)=>{
 // where the TAKSO's roof light and trim cost three).
 const word=Math.round(512*.24/.8),tag=Math.round(512*.11/.22),split=tag/(word+tag)
 let look=null,shape=null
+const leaves=new Map()
 function picture(){
   const c=document.createElement('canvas'),w=512;c.width=w;c.height=word+tag
   const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle'
@@ -82,21 +83,26 @@ function picture(){
   x.beginPath();x.roundRect(4,word+4,w-8,tag-8,tag*.22);x.fill()
   x.fillStyle=brand.ink;x.font='800 '+Math.round(tag*.6)+'px DM, Arial';x.fillText(brand.name,w/2,word+tag*.54,w*.8)
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
-  return new T.MeshStandardMaterial({map,alphaTest:.5,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+  return new T.MeshStandardMaterial({map,alphaTest:.5,roughness:.55,polygonOffset:true,polygonOffsetUnits:-4})
 }
-// The plates of bolt-rules.js in one geometry; v of each part: the wordmark on top of the picture, the sticker below.
-export function decalGeometry(){
-  if(shape)return shape
+// Plates (bolt-rules.js) in one geometry; v of each part: the wordmark on top of the picture, the sticker below.
+function plateGeometry(list){
   const parts=[[split,1],[0,split]],at=[],uv=[],normal=[]
-  for(const [m,u,v,part] of plates){
+  for(const [m,u,v,part] of list){
     const n=new T.Vector3(...u).cross(new T.Vector3(...v)).normalize()
     for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
       at.push(...m.map((c,i)=>c+s*u[i]+t*v[i]));normal.push(n.x,n.y,n.z);uv.push((s+1)/2,parts[part][t<0?0:1])
     }
   }
-  shape=new T.BufferGeometry()
-  for(const [k,list,size] of [['position',at,3],['normal',normal,3],['uv',uv,2]])shape.setAttribute(k,new T.Float32BufferAttribute(list,size))
-  return shape
+  const geo=new T.BufferGeometry()
+  for(const [k,list,size] of [['position',at,3],['normal',normal,3],['uv',uv,2]])geo.setAttribute(k,new T.Float32BufferAttribute(list,size))
+  return geo
+}
+export const decalGeometry=()=>shape??=plateGeometry(plates)
+// B1616: the wordmark on a front door leaf that swings open (acts.js door()), shared like the rest.
+export function leafDecal(leaf,d,side){
+  if(!leaves.has(side))leaves.set(side,plateGeometry([doorDecal(d,side).plate]))
+  const m=new T.Mesh(leaves.get(side),look??=picture());m.receiveShadow=true;leaf.add(m);return m
 }
 // The ride-hailing taxi in its paint (bolt-rules.js fleet), facing -z like every vehicle.
 export function hailCar(g,color,wear=0,tyres=0,crush){
