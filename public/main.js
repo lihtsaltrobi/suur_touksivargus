@@ -6,7 +6,7 @@ import {enclosed} from './physics.js'
 import {arm,roundsOf} from './weapons.js'
 import {wallet,bindNet} from './purse.js'
 import {acting} from './acts.js'
-import {join} from './join.js'
+import {join,blank} from './join.js'
 import {connect} from './net.js'
 import {entrances} from './places.js'
 import {areaBanner} from './areas.js'
@@ -29,7 +29,8 @@ import {taxis} from './taxi.js'
 import {fares as taxiJob} from './fares.js'
 import {passengers} from './seats.js'
 import {talker} from './talk.js'
-import {load,restore,watch} from './resume.js'
+import {load,restore,watch,kept,arrive} from './resume.js'
+import {keepLook} from './season-wear.js'
 import {started} from './start-map.js'
 import {slopes} from './slopes.js'
 import {witnesses} from './witness.js'
@@ -146,6 +147,21 @@ const tilt={get:()=>G.pitch,set:v=>{G.pitch=v}},weapon={get:()=>G.selected,set:v
 if(skipped){restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast});if(saved.bus&&!saved.spawn)reseat(saved.bus)}
 else if(started)net.spread=false // B1482: a start chosen on the welcome screen (start-map.js) is not shifted
 watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>p.seat?seats.out():dismount(),bus:seated})
+// B1620: the spot and look the server kept for this identity (resume.js kept), offered once per page with the who
+// reply. Taken only by a page that joined at the office spawn and is still there; a reconnect later changes nothing.
+let offered=skipped||started
+net.onResume=r=>{
+  if(offered)return
+  offered=true
+  const k=kept(r)
+  if(k?.look&&blank){
+    p.look=k.look.look;p.profile={...k.look.profile};keepLook(p.profile)
+    try{localStorage.setItem('look',String(p.look))}catch{}
+  }
+  if(!k?.spot||w.game||p.ride||p.seat||p.room!=='city'||Math.hypot(p.x-spawn.x,p.z-spawn.z)>8)return
+  arrive(k.spot,p);net.spread=false
+  toast('Continuing where you left off')
+}
 // B878: no player can hurt another who has just joined or woken up, or who is
 // still waiting for the ambulance.
 share({cover:covers({p,net,toast,w,resumed:skipped})})

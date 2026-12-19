@@ -5,6 +5,9 @@ import {local} from './city.js'
 import {startPicker} from './start-map.js'
 import {wearing,keepLook} from './season-wear.js'
 
+// B1620: true when this browser had no look of its own and the player joined with the screen's defaults untouched:
+// then the look the server kept for this identity (main.js, resume.js kept) is taken instead.
+export let blank=false
 // The actual world and models double as the character preview. Only connect
 // the WebSocket once the player confirms, so previews never occupy a slot.
 export async function join({p,scene,town,renderer,camera,sun,skip}){
@@ -17,8 +20,8 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   options.forEach((o,i)=>o.parentElement.style.setProperty('--swatch','#'+colors[i].toString(16).padStart(6,'0')))
   options[p.look].checked=true
   const fields=[...form.querySelectorAll('.appearance select')]
-  let profile
-  try{profile=JSON.parse(localStorage.getItem('appearance'))}catch{}
+  let profile,own=true
+  try{own=localStorage.getItem('appearance')!==null;profile=JSON.parse(localStorage.getItem('appearance'))}catch{}
   profile=appearance(wearing(profile),p.look) // B873: in the clothes of the season's set, if it has one
   // B1074: height, weight and shape are lists of their own (body), for a man or a woman alike.
   for(const field of fields)for(const name of wear[field.name]||body[field.name]||[])field.add(new Option(name))
@@ -53,6 +56,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
     actor.userData.outline()
   }
   select()
+  const first=JSON.stringify([p.look,p.profile])
   form.onchange=e=>{
     // Switching between man and woman swaps the default jewellery too.
     const {model,jewel}=form.elements
@@ -92,6 +96,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
         return
       }
       p.name=name
+      blank=!own&&JSON.stringify([p.look,p.profile])===first // B1620: before keepLook stores this look
       try{
         localStorage.setItem('name',name)
         localStorage.setItem('look',String(p.look))

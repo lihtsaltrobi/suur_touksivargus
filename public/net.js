@@ -69,6 +69,7 @@ export function connect(player,event,onContact,notice){
     if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
       if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
       net.uid=m.who.id
+      net.onResume?.(m.resume||null) // B1620: where this identity last stood and how it looked (main.js, resume.js kept)
       net.onWho?.() // B1496: the purse says hello for this identity (purse.js)
     }
     if(m.money)net.onMoney?.(m.money)

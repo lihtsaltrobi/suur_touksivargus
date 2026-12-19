@@ -3,6 +3,8 @@ import {crimes,maxWanted} from './chase.js'
 import {mostDebt} from './market-rules.js'
 import {validFood} from './bite-rules.js'
 import {purse,carry} from './purse.js'
+import {appearance} from './appearance.js'
+import {inWorld} from './start-rules.js'
 // Session resume: a reload of the same tab, above all through the update button, puts the player back where they were.
 // sessionStorage, not localStorage: it is per tab, it survives location.reload() and F5, and it is gone once the tab
 // closes, so a later visit starts normally. Money is not in it (B1496): the server keeps it per identity (purse.js).
@@ -51,6 +53,19 @@ export function validBus(b){
 export const encode=s=>JSON.stringify(s)
 export function decode(text,now=Date.now()){
   try{return validate(JSON.parse(text),now)}catch{return null}
+}
+
+// B1620: what the server kept for this identity (server/players.mjs), sent once with the who reply: the last spot on
+// foot in the city {x,z,a} and the look {look,profile}. Null when neither is usable. main.js decides whether to take it:
+// a tab that resumed its own snapshot (newer, and with health, weapons and the bus seat) or a start picked on the
+// welcome screen keeps its place, and so does a player who has already walked off the spawn; the look comes only to a
+// browser that had none of its own (join.js blank).
+export function kept(r){
+  if(!r||typeof r!=='object')return null
+  const out={}
+  if(inWorld(r.x,r.z))out.spot={x:r.x,z:r.z,a:real(r.a,-1e6,1e6)?Math.atan2(Math.sin(r.a),Math.cos(r.a)):0}
+  if(Number.isInteger(r.look)&&r.profile&&typeof r.profile==='object')out.look={look:r.look&3,profile:appearance(r.profile,r.look&3)}
+  return out.spot||out.look?out:null
 }
 
 // Browser side. Tests under ?test start at the spawn unless a page opts in with sessionStorage 'resume-test'.

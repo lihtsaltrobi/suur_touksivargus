@@ -21,6 +21,12 @@ export function topSpeed(s){
 export function leapGuard({free=false,landings=[],onLine=()=>false}={}){
   const landed=(x,z)=>landings.some(q=>Math.hypot(q.x-x,q.z-z)<=leap.land)
   const grant=(g,now)=>{g.calm=now+leap.calm;g.bank=0;g.pend=null;return 'jump'}
+  // B1620: the spot the server itself gave back in the who reply (server/players.mjs, g.home), once, within a minute.
+  const home=(g,x,z,now)=>{
+    const h=g.home
+    if(!h||now>h.until||Math.hypot(x-h.x,z-h.z)>leap.land)return false
+    g.home=null;return true
+  }
   return {
     // g: this connection's guard state; prev: the accepted player; next: {room,x,y,z,ride,seat,bus,heli,boat}.
     // 'ok' and 'jump' accept next, 'held' keeps prev's room and position.
@@ -43,7 +49,7 @@ export function leapGuard({free=false,landings=[],onLine=()=>false}={}){
           g.bank=Math.max(-leap.grace,g.bank-d/top);g.pend=null
           return 'ok'
         }
-        if(free||landed(next.x,next.z)||[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z)))return grant(g,now)
+        if(free||landed(next.x,next.z)||home(g,next.x,next.z,now)||[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z)))return grant(g,now)
       }
       // Unexplained: others keep seeing the old spot until the client stays at the new one.
       const p=g.pend

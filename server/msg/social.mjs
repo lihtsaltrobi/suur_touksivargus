@@ -17,7 +17,13 @@ export const social={
     const me=w.ids.claim(m.who,now)
     s.playerRows=m.playerRows===1 // B1427: only peers opting in understand compact snapshots
     Object.defineProperty(p,'uid',{value:me.id,enumerable:false})
-    w.send(s,{who:me})
+    // B1620: where this identity last stood on foot and how it looked (server/players.mjs); a client from before ignores it.
+    // The leap guard lets this connection go there once, within a minute, without the held jump's wait. A failed read
+    // only leaves it out: the identity reply itself must always go.
+    let back=null
+    try{back=w.keeper?.load(me.id,now,[...w.peers.values()].filter(q=>q!==p))}catch{}
+    if(back?.t!=null)(c.leap??={}).home={x:back.x,z:back.z,until:now+60000}
+    w.send(s,back?{who:me,resume:back}:{who:me})
     w.send(s,{election:w.elect.view(p,w.electNow())});w.send(s,{photos:w.wall.view(now,p)})
     if(w.reps)w.send(s,{taara:w.reps.view(me.id)}) // B1590: this identity's street rep (server/rep.mjs)
   },
