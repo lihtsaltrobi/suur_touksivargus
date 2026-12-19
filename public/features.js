@@ -85,6 +85,7 @@ import './mob.js' // B880: the masked gang and Don Kilu
 import './insure.js' // B886: insuring the shops of a street
 import './scores.js' // B966: the minigames' shared leaderboards
 import './powers.js' // B1042: Treener Välk and his superpowers
+import './activities.js' // B1003: something to do in every kind of place
 import './slush.js' // B891
 import './kutse.js' // B888
 import './benches.js'
