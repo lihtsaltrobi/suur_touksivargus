@@ -174,7 +174,7 @@ function buy(s){
 let settle=null
 function land(x,z,a){
   w.warp(x,z,a);p.speed=0
-  town.update(p.x,p.z,net.now()/1000)
+  town.update(p.x,p.z,viewNow()/1000)
   p.y=floor(p.x,p.z)+.13;G.grounded=true;G.vy=0;G.wall=null;G.push=null
   settle={x,z,until:G.elapsed+40}
 }

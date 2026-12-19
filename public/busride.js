@@ -88,7 +88,7 @@ export function hurry(v){
       G.passenger=null;G.ticket=null;v.rider=false;v.dest=null;v.off=false
       if(list.open)list.close()
       w.warp(x,z,a)
-      town.update(p.x,p.z,net.now()/1000)
+      town.update(p.x,p.z,viewNow()/1000)
       p.y=floor(p.x,p.z)+.13
       G.grounded=true;G.wall=null;G.air=0;G.push=null;G.action=null
       net.update()

@@ -50,6 +50,7 @@ import {damage} from './wounds.js'
 import {level,pixels,lost} from './quality.js'
 import {show,counts,warm} from './unseen.js'
 import {feelOf} from './town-lore-rules.js' // B941
+import {viewNow} from './view-clock.js' // B1635
 
 const canvas=document.querySelector('#game')
 // B1383: when the browser takes the 3D graphics away (its GPU memory ran out or the GPU process crashed),
@@ -180,7 +181,7 @@ share({witness:witnesses({w,town,net,toast,held:talk.held,reactions,walls:()=>G.
 runSetup()
 // The engine's own frame steps. Features register theirs with onFrame/onUi
 // (game.js) in their own module; the numbers give the order of the frame.
-onFrame(100,()=>{if(!w.game)town.update(p.x,p.z,net.now()/1000,[p,...w.others,...G.officers.map(o=>o.position),...cab.solid],honk)}) // B1187: town cars' horns frighten animals too
+onFrame(100,()=>{if(!w.game)town.update(p.x,p.z,viewNow()/1000,[p,...w.others,...G.officers.map(o=>o.position),...cab.solid],honk)}) // B1187: town cars' horns frighten animals too
 onFrame(175,()=>{help.tick(net.now())})
 onFrame(230,()=>{wreck.update(G.elapsed);acts.update(G.elapsed);G.action=null})
 let fare
