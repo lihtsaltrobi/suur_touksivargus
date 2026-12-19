@@ -2,7 +2,6 @@ import {T,box,cyl,group,tree,sign,ink,white,yellow,batch,dispose} from '../../ar
 import {rider,ride,jump,trick,tricks,slope,floor} from './run.js'
 import {along,spot} from '../../venues.js'
 import {aside} from '../../city.js'
-import {score} from '../../scores.js'
 
 const aqua=0x22dbd4,coral=0xff6067
 // The skatepark off Rannamäe tee by Kalaranna.
@@ -113,7 +112,7 @@ export function tick(dt){
   const result=ride(s,dt,p.a,held('W')-held('S'))
   Object.assign(p,{x:s.x,y:s.y,z:s.z,moving:false})
   if(result){
-    if(result.points){award(result.points,round);score('skate',result.points)} // B966: the best trick on the shared board
+    if(result.points){award(result.points,round);w.score?.('skate',result.points)} // B966: the best trick on the shared board
     w.toast(result.label+(result.points?' · +'+result.points:' · Combo lost'))
   }
   if(round!==(w.state.round||0)){

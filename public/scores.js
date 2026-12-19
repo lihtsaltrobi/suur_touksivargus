@@ -1,9 +1,10 @@
 // B966: the minigames' shared leaderboards (scores-rules.js, server/scores.mjs). A game sends its result with one line,
-// score(game,value); the server keeps every identity's best. A plugin's door shows the game's leader (doorLabel, in
+// score(game,value), or w.score(game,value) in a plugin (plugins import no browser modules); the server keeps every
+// identity's best. A plugin's door shows the game's leader (doorLabel, in
 // prompts.js) and the phone's Edetabelid shows the top ten of a game and your own best.
 import {games,shown,ofPlugin} from './scores-rules.js'
 import {toast} from './hud.js'
-import {onSetup,testApi,net,phoneApp} from './game.js'
+import {onSetup,testApi,w,net,phoneApp} from './game.js'
 
 const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let box=null,pick=null,firsts=null,asked=0
@@ -51,6 +52,7 @@ function draw(){
   box.append(tag('small','',b.mine?'Sinu parim: '+shown(pick,b.mine.value)+' · '+b.mine.rank+'. koht':'Sul pole selles mängus veel tulemust.'))
 }
 onSetup(()=>{
+  w.score=score
   pick=Object.keys(games)[0]
   const b=tag('button','','🏆 Edetabelid');b.dataset.app='scores';b.setAttribute('aria-pressed','false');b.title='Edetabelid'
   document.getElementById('phoneApps').append(b)

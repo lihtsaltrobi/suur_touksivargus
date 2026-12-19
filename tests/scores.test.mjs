@@ -52,8 +52,8 @@ test('B966 the handler needs an identity, waits a second between results and tel
 
 test('B966 every game sends its result with one line, the doors show the leader, the server wires the board',()=>{
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  for(const [f,line] of [['plugins/tehvandi/index.js',"score('tehvandi',j.result.points)"],['plugins/race/index.js',"score('race-'+t.id,lap)"],
-    ['plugins/tunnel/index.js',"score('tunnel',time)"],['plugins/skate/index.js',"score('skate',result.points)"],['plugins/varvitehas/index.js',"score('varvitehas',round.score)"],
+  for(const [f,line] of [['plugins/tehvandi/index.js',"w.score?.('tehvandi',j.result.points)"],['plugins/race/index.js',"w.score?.('race-'+t.id,lap)"],
+    ['plugins/tunnel/index.js',"w.score?.('tunnel',time)"],['plugins/skate/index.js',"w.score?.('skate',result.points)"],['plugins/varvitehas/index.js',"w.score?.('varvitehas',round.score)"],
     ['fps.js',"score('raudkoridor',s.score)"],['run.js',"score('run-'+mode,time)"],['city-run.js','running({w,net,toast,ui,sound,score,'],['office-desk.js','arcade({release:releaseMouse,score})'],['city-fishing.js',"score('kala',c.kg)"],['prompts.js','game.manifest.name+doorLabel(game.id)'],
     ['features.js',"import './scores.js' // B966"]])assert.ok(src(f).includes(line),f+': '+line)
   for(const id of new Set(Object.values(games).map(g=>g.plugin).filter(Boolean)))assert.ok(src('plugins/'+id+'/index.js'),id)
