@@ -10,6 +10,7 @@ import './grudge.js' // B1181
 import './animal-fear.js' // B1187
 import './held-up.js' // B1179
 import './temper.js' // B1182
+import './rescue.js' // B1194
 import './movement.js'
 import './rides.js'
 import './weapons-play.js'

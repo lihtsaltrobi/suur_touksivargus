@@ -44,6 +44,21 @@ bodies.Truck=(o,color)=>{
   cyl(o,steel,-.9,.75,-1.2,.5,.9,.5).rotation.x=1.57
   axles(o,1.05,[[-2.95,true],[2.35,false]],.96,.2);tail(o,4.08)
 }
+// B1194: the rescue service's fire engine (rescue.js): a red cab and locker body with a white band and roller
+// shutters, a ladder on the roof and a hose reel at the back. Its blue lights flash on their own (rescue.js).
+bodies.FireEngine=(o,color)=>{
+  cab(o,color,-4.1,false);frame(o,-3.8,3.6)
+  box(o,color,0,1.86,.8,2.5,1.9,5.7);box(o,0xd3d8db,0,2.83,.8,2.44,.06,5.64);box(o,dark,0,1,.8,2.4,.1,5.7)
+  for(const d of [-1,1]){
+    box(o,white,d*1.262,1.45,.8,.02,.22,5.6);box(o,0xffd23f,d*1.264,1.27,.8,.02,.08,5.6)
+    for(const z of [-1.2,.55,2.3]){box(o,0xb9c1c8,d*1.258,2.15,z,.02,1.05,1.55);for(let i=0;i<5;i++)box(o,0x9aa3ab,d*1.262,1.72+i*.2,z,.02,.03,1.5)}
+    box(o,steel,d*.42,2.98,.6,.07,.07,6.2)
+  }
+  for(let z=-2.4;z<3.6;z+=.42)box(o,steel,0,2.98,z,.84,.05,.05)
+  box(o,dark,0,2.9,-2.2,.3,.12,.3);box(o,dark,0,2.9,3.2,.3,.12,.3)
+  cyl(o,0x8a1d22,0,1.7,3.72,.9,.24,.9).rotation.x=1.57;cyl(o,dark,0,1.7,3.72,.4,.27,.4).rotation.x=1.57
+  axles(o,1.05,[[-2.95,true],[2.35,false]],.96,.2);tail(o,3.66)
+}
 bodies.Rig=(o,color)=>{
   cab(o,color,-3.04,true);frame(o,-2.7,3)
   box(o,dark,0,1.12,1.55,1.1,.1,1.3);cyl(o,steel,0,1.2,1.55,.95,.08,.95)

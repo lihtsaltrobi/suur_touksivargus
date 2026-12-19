@@ -12,6 +12,9 @@ import {wind} from './grove.js'
 import {G,onFrame,testApi,p,w,town,camera,floor} from './game.js'
 
 const fires=[],due=new Map(),v={fires,sources:0,made:{}}
+// B1194: the fires, for the fire engines (rescue.js); water on one makes its flames die down within left seconds.
+export const burning=()=>fires
+export function douse(f,left=2){f.life=Math.max(0,Math.min(f.life,G.elapsed-f.time+left))}
 // The vehicles with a damaged engine near the camera: where the smoke comes from and which way it faces.
 function* sources(){
   const cam=camera.position,close=(x,z)=>Math.hypot(x-cam.x,z-cam.z)<far
