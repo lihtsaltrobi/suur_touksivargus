@@ -114,6 +114,7 @@ onSetup(()=>{
 export function trigger(on){
   if(!on){G.fireHeld=false;return}
   if(ui.modal)return // B938: the touch fire button stays quiet while the phone or a menu is open
+  if(!w.game&&G.grabThrow?.())return // B1159: fire while carrying a thing throws it (grab.js)
   if(copter.flying)return copter.drop()
   if(G.heli||G.boat)return
   if(w.fists&&!w.game)blow('punch')

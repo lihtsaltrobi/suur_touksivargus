@@ -10,6 +10,7 @@ import {validTow} from '../public/farm-machines-rules.js'
 import {validCrash,MOST as crashes} from '../public/accident-rules.js'
 import {validBroke,MOST as brokenMost} from '../public/breakables-rules.js'
 import {validDoor,MOST as doorsMost} from '../public/door-rules.js'
+import {validMoved,MOST as movedMost} from '../public/grab-rules.js'
 import {validRep} from '../public/stats-rules.js'
 export {validRep}
 import {validWealth,ranking} from '../public/bank-rules.js'
@@ -81,13 +82,14 @@ export function allowGrenade(thrown,{grenade,bomb:dropped,boom},player,now){
 export const validColor=c=>Number.isInteger(c)&&c>=0&&c<=0xffffff
 export function validState(room,v){
   if(!bounded(v)||JSON.stringify(v).length>24000)return false
-  if(room==='city')return Object.keys(v).filter(k=>k.startsWith('crash:')).length<=crashes&&Object.keys(v).filter(k=>k.startsWith('broke:')).length<=brokenMost&&Object.keys(v).filter(k=>k.startsWith('door:')).length<=doorsMost&&Object.entries(v).every(([key,o])=>point(o)&&(
+  if(room==='city')return Object.keys(v).filter(k=>k.startsWith('crash:')).length<=crashes&&Object.keys(v).filter(k=>k.startsWith('broke:')).length<=brokenMost&&Object.keys(v).filter(k=>k.startsWith('door:')).length<=doorsMost&&Object.keys(v).filter(k=>k.startsWith('moved:')).length<=movedMost&&Object.entries(v).every(([key,o])=>point(o)&&(
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key==='jar:ootesaal'?Number.isSafeInteger(o.sum)&&o.sum>0&&o.sum<1e7: // B1080: the accordion player's hat
     key==='heli'||key==='heli2'||key==='plane'||key==='plane2'?validCraft(o):
     key.startsWith('crash:')?validCrash(key,o): // B1193: an accident in the traffic
     key.startsWith('broke:')?validBroke(key,o): // B1200: a thing of the street that is broken or carried off
     key.startsWith('door:')?validDoor(key,o): // B1160: a door or a gate last opened or shut
+    key.startsWith('moved:')?validMoved(key,o): // B1159: where a thing moved by hand came to rest
     key.startsWith('tow:')?validTow(key,o): // B1563: Lapitalu's trailer and cultivator where they were left // B933, B1395, B1572: the parked helicopters and planes and their pilots
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&typeof o.type==='string'&&Object.hasOwn(vehicles,o.type)&&
       (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.mupo===undefined||o.mupo===true)&&(o.crush===undefined||validCrush(o.crush))&&(o.glass===undefined||validGlass(o.glass))&&(o.lamps===undefined||validLamps(o.lamps))&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&

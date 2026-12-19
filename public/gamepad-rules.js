@@ -5,13 +5,14 @@ export const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:
 // The keys a button holds down while pressed, the same codes the keyboard sends (touch.js does the same).
 // R3 locks on to a target (B1164), R1 takes cover (B1170). Circle is the way back: X (leave a game or a ride's job). B1614: in a menu (any open window) the D-pad, ✕, □, △ and ○
 // hold no key: gamepad.js moves the focus and presses with them (menuMove, menuPress). Options opens the ☰ menu (Tab).
-export function keyOf(i,{modal=false}={}){
+// B1159: grab (a thing within reach or in the hands): □ is F, grabbing and letting go (grab.js); △ stays E.
+export function keyOf(i,{modal=false,grab=false}={}){
   // B1614 (after 72c0775, which sent the arrows and Enter here): the menu buttons are gamepad.js's own in a window,
   // and △ (E) holds nothing there either, so it never presses an answer twice (B1155 takes E as well).
   if(modal&&(menuMove(i)||menuPress(i)||i===B.triangle))return null
   switch(i){
     case B.cross:return 'Space'
-    case B.square:return 'KeyE'
+    case B.square:return grab?'KeyF':'KeyE'
     case B.triangle:return 'KeyE'
     case B.circle:return 'KeyX'
     case B.l3:return 'ShiftLeft'

@@ -115,9 +115,9 @@ test('the room state entry: checked on the server, at most MOST of them',()=>{
   assert.ok(validState('city',many(MOST)));assert.ok(!validState('city',many(MOST+1)))
   assert.ok(!validState('city',{[key]:{...o,k:'lamp'}}))
 })
-test('a throw in an event: only of a loose thing, at a throwing speed, near where it was taken',()=>{
+test('a throw in an event: only of a loose thing (or a dragged bin, B1159), at a throwing speed, near where it was taken',()=>{
   const e={k:'cone',x:5,z:5,X:6,Y:1,Z:4,a:.5,v:9}
-  assert.ok(validToss(e));assert.ok(!validToss({...e,k:'bin'}));assert.ok(!validToss({...e,v:40}));assert.ok(!validToss({...e,X:NaN}))
+  assert.ok(validToss(e));assert.ok(validToss({...e,k:'bin',v:0}));assert.ok(!validToss({...e,k:'lamp'}));assert.ok(!validToss({...e,u:40}));assert.ok(!validToss({...e,v:40}));assert.ok(!validToss({...e,X:NaN}))
   assert.ok(!validToss(null))
 })
 test('the loose things along a street: the same everywhere, by the right piece, a share of them',()=>{

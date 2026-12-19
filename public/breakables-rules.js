@@ -64,8 +64,10 @@ export function validBroke(key,o){
     Object.keys(o).every(k=>['k','x','z','a','v','until','h'].includes(k))&&(o.h===undefined||o.h===true)
 }
 // A thrown thing in an event: where it was taken from (k,x,z) and where it leaves the hands (X,Y,Z), way a, speed v.
-export const validToss=o=>!!o&&typeof o==='object'&&Object.hasOwn(things,o.k)&&liftable(o.k)&&
-  [o.x,o.z,o.X,o.Y,o.Z,o.a,o.v].every(Number.isFinite)&&Math.hypot(o.X-o.x,o.Z-o.z)<400&&o.v>0&&o.v<=11
+// B1159: u its speed up; a dragged bin let go too (v 0, grab-rules.js classOf), and a drop with no speed at all.
+export const validToss=o=>!!o&&typeof o==='object'&&Object.hasOwn(things,o.k)&&(liftable(o.k)||o.k==='bin')&&
+  [o.x,o.z,o.X,o.Y,o.Z,o.a,o.v].every(Number.isFinite)&&Math.hypot(o.X-o.x,o.Z-o.z)<400&&o.v>=0&&o.v<=11&&
+  (o.u===undefined||Number.isFinite(o.u)&&Math.abs(o.u)<=12)
 
 // Where the loose things stand along a street, beside the furniture of verges.js. kind: 0 lamp, 1 bench, 2 bin.
 // Answers [kind of thing, u across, v along] in the frame of the piece (verges.js toWorld), the same on every computer.

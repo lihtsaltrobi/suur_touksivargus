@@ -125,7 +125,7 @@ onFrame(165,dt=>{
   }else{way.dir=null;shown=null}
   // Every other button holds its key.
   for(let i=0;i<down.length;i++){
-    if(edge(i)){const code=keyOf(i,{modal});if(code){held.set(i,code);send(code,'keydown')}}
+    if(edge(i)){const code=keyOf(i,{modal,grab:!!G.grabNear});if(code){held.set(i,code);send(code,'keydown')}}
     else if(up(i)&&held.has(i)){send(held.get(i),'keyup');held.delete(i)}
   }
   was=down

@@ -1,0 +1,70 @@
+// B1159 (M091): grabbing and moving the loose things of the street (grab-rules.js). F, or the pad's □ when one is
+// within reach, grabs the nearest: a cone, a box, a crate or a café chair is carried, a wheelie bin dragged on a
+// slower walk. F again lets it go with the player's own speed; fire (click, R2) while carrying throws it the way one
+// aims. The holding, the flight and the shared rest spot are things.js (lift, hurl), the E prompts breakables.js.
+// A menu drops nothing, and the key or click that closed it does nothing for a moment (door-rules.js calm).
+import {things} from './thing-rules.js'
+import {classOf,free,nearest,throwOf,dropOf,burden,settled} from './grab-rules.js'
+import {lift,hurl,holding} from './things.js'
+import {toast} from './hud.js'
+import * as sound from './sound.js'
+import {G,p,w,ui,town,onFrame,onUi,testApi,down} from './game.js'
+
+let calmFrom=-Infinity,near=null,lastX=0,lastZ=0,vx=0,vz=0
+const clock=()=>performance.now()/1000
+const state=()=>({game:!!w.game,room:p.room,ride:p.ride,seat:p.seat,carry:p.carry,swimming:p.swimming,down:down()||!!G.rescue||!!G.boat||!!G.heli||!!G.passenger,modal:!!ui.modal,holding:!!holding()})
+const calm=()=>!ui.modal&&settled(calmFrom,clock())
+// A crate of rides.js (the big ones by the start) keeps its own F.
+const crateNear=()=>p.carry||[...G.blocks.values()].some(o=>Math.hypot(o.position.x-p.x,o.position.z-p.z)<2.7)
+function candidates(){
+  const out=[]
+  for(const t of town.tiles.values()){
+    if(!t.things||Math.abs(t.x-p.x)>152||Math.abs(t.z-p.z)>152)continue
+    for(const q of t.things)if(Math.abs(q.x-p.x)<3&&Math.abs(q.z-p.z)<3)out.push(q)
+  }
+  return out
+}
+export function grab(q=nearest(candidates(),p)){
+  if(!q||!free(state())||!calm())return false
+  if(!lift(q))return false
+  sound.thud(1)
+  if(classOf(q.kind)==='drag')toast('Lohistad · '+things[q.kind].name+' · F laseb lahti')
+  return true
+}
+// Let go: it falls with the player's own velocity.
+export function release(){
+  const h=holding()
+  if(!h||!calm())return false
+  const d=dropOf(vx,vz,p.a)
+  return hurl(h.mode==='drag'?0:d.v,h.mode==='drag'?p.a:d.a,0)
+}
+// Fire while carrying: thrown the way one aims, up as far as the view looks up.
+export function toss(){
+  const h=holding()
+  if(!h||w.game)return false
+  if(!calm())return true
+  const t=throwOf(h.kind,.2-(G.pitch||0))
+  if(!t){toast(things[h.kind].name+' on viskamiseks liiga raske · F laseb lahti');return true}
+  sound.thud(2)
+  return hurl(t.v,p.a,t.u)
+}
+// keys.js: F. True when it was ours.
+export function press(){
+  if(w.game)return false
+  if(holding())return release()||true
+  if(crateNear())return false
+  return grab()
+}
+G.grabThrow=toss // input.js trigger(): fire while carrying throws
+onUi(104,()=>{near=!w.game&&p.room==='city'&&!holding()&&free(state())?nearest(candidates(),p):null;G.grabNear=!!near||!!holding()})
+onFrame(225,dt=>{
+  // B1164's pattern: a window coming up marks the time, so its closing key or click does nothing.
+  if(ui.modal)calmFrom=clock()
+  if(dt>0){const k=Math.min(1,dt*8);vx+=((p.x-lastX)/dt-vx)*k;vz+=((p.z-lastZ)/dt-vz)*k}
+  if(Math.abs(p.x-lastX)>5||Math.abs(p.z-lastZ)>5)vx=vz=0
+  lastX=p.x;lastZ=p.z
+  const h=holding()
+  if(h)G.pace=(G.pace??1)*burden(h.kind) // after uphill.js (223) and powers.js (224)
+})
+testApi({grab:{press,grab:()=>grab(),release,toss,holding,near:()=>near&&{kind:near.kind,x:near.x,z:near.z,mode:classOf(near.kind)},
+  get calm(){return calm()},get pace(){return G.pace},get velocity(){return [vx,vz]}}})

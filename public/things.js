@@ -8,10 +8,12 @@ import {T,box,dispose,group} from './art.js'
 import {join,paint} from './weld.js'
 import {things,mended,clear,restore,same,weight,lean,hurt,whole,crashBlow,chance,flight,pose} from './thing-rules.js'
 import {impact} from './mass-rules.js'
-import {bitsOf,debris,sets,bodies as most,due,MOST,keyOf,validBroke,validToss,liftable,hands,resetAfter} from './breakables-rules.js'
+import {bitsOf,debris,sets,bodies as most,due,MOST,keyOf,validBroke,validToss,hands,resetAfter} from './breakables-rules.js'
+import {classOf,holdAt,arc,arcAt,meets,keyOf as movedKey,entry as movedEntry,validMoved,change as movedChange} from './grab-rules.js'
+import {startle} from './startle.js'
 import {enclosed,vehicles,slide} from './physics.js'
 import * as sound from './sound.js'
-import {G,w,p,net,town,outside,distance,onFrame,onUi,onEvent,testApi} from './game.js'
+import {G,w,p,net,town,outside,distance,floor,onFrame,onUi,onEvent,testApi} from './game.js'
 
 const sight=260,gone=new T.Matrix4().makeScale(0,0,0)
 // What is broken now, by place, so that a tile that is built anew leaves it out too.
@@ -182,23 +184,26 @@ function share(e,tries=4){
   net.change({[key]:{...e,until:Math.round(b.until)}},null,()=>{if(tries>1&&net.online)setTimeout(()=>share(e,tries-1),300+Math.random()*400)})
 }
 // B1200: a loose thing into the player's hands, for everyone gone from its place.
+// B1159: a wheelie bin too, dragged along the ground (grab-rules.js classOf); held.mode is 'carry' or 'drag'.
 export function lift(q){
-  if(held||q.was||!liftable(q.kind))return false
+  const mode=classOf(q.kind)
+  if(held||q.was||!mode)return false
   fell(q,p.a,0,true)
   const {list,plates}=pieces(q)
-  held=body(list,plates,q,p.a,0,0,1);held.held=true
+  held=body(list,plates,q,p.a,0,0,1);held.held=true;held.mode=mode
   return true
 }
-export const holding=()=>held&&{kind:held.q.kind,x:held.q.x,z:held.q.z}
-// Throws what is in the hands ahead at speed v, for everyone.
-export function hurl(v,a=p.a){
+export const holding=()=>held&&{kind:held.q.kind,x:held.q.x,z:held.q.z,mode:held.mode}
+// Throws what is in the hands ahead at speed v (u up), for everyone. B1159: from where it is held, so a dragged bin
+// let go (v 0) stays standing where it was.
+export function hurl(v,a=p.a,u=1.2){
   if(!held)return false
-  const at=hands(p,a),round=n=>Math.round(n*100)/100,q=held.q
-  const e={k:q.kind,x:round(q.x),z:round(q.z),X:round(at.x),Y:round(at.y),Z:round(at.z),a:round(a),v:round(v)}
-  toss(e);net.emit({toss:e})
+  const drag=held.mode==='drag',at=drag?held.g.position:hands(p,a),round=n=>Math.round(n*100)/100,q=held.q
+  const e={k:q.kind,x:round(q.x),z:round(q.z),X:round(at.x),Y:round(drag?town.height(at.x,at.z)+held.size.y:at.y),Z:round(at.z),a:round(a),v:round(v),u:round(drag?0:u)}
+  toss(e,true);net.emit({toss:e})
   return true
 }
-function toss(e){
+function toss(e,mine=false){
   let b=held&&same(held.q,e.k,e.x,e.z)?held:bodies.find(b=>same(b.q,e.k,e.x,e.z))
   if(b===held)held=null
   if(!b){
@@ -206,11 +211,55 @@ function toss(e){
     if(!q||!q.was||distance(q)>sight)return
     const {list,plates}=pieces(q);b=body(list,plates,q,e.a,0,0,1)
   }
-  b.held=false;b.rest=false;b.since=G.elapsed;b.away=b.angle=e.a;b.yaw=(chance(e.X,e.Z,9)-.5)*4
+  b.held=false;b.rest=false;b.since=G.elapsed;b.away=b.angle=e.a;b.yaw=(chance(e.X,e.Z,9)-.5)*(e.v>.5?4:0)
+  b.mine=mine;b.met=false;b.shared=false;b.arc=true
   b.start.set(e.X,e.Y,e.Z)
-  b.f=flight({kg:things[e.k].kg,speed:e.v,high:Math.max(b.lie,e.Y-town.height(e.X,e.Z)),lie:b.lie,tall:false,luck:.5})
-  const end=slide({x:e.X,y:e.Y,z:e.Z},e.a,pose(b.f,b.f.time,at).go,G.walls)
+  // B1159: a thrown or dropped thing flies a ballistic arc with a bounce (grab-rules.js arc); it turns over once in
+  // the air when thrown hard, and lands the right way up.
+  const ground=town.height(e.X,e.Z)
+  b.f=arc({kind:e.k,v:e.v,u:e.u??1.2,high:e.Y-ground-b.size.y})
+  b.f.flips=e.v>3?1:0
+  const end=slide({x:e.X,y:e.Y,z:e.Z},e.a,b.f.far,G.walls)
   b.far=Math.hypot(end.x-e.X,end.z-e.Z)
+}
+// B1159: where a moved thing came to rest, from the room state (others, and those who come later): a body lying there.
+function rest(o){
+  let b=bodies.find(b=>same(b.q,o.k,o.x,o.z))
+  if(b===held||b&&!b.rest)return
+  if(!b){
+    const q=find(o.k,o.x,o.z)
+    if(!q||!q.was||Math.hypot(o.X-p.x,o.Z-p.z)>sight)return
+    const {list,plates}=pieces(q);b=body(list,plates,q,o.a,0,0,1)
+  }
+  b.rest=true;b.held=false
+  b.g.position.set(o.X,town.height(o.X,o.Z)+b.size.y,o.Z);b.g.rotation.y=o.a;b.spin.rotation.set(0,0,0)
+}
+// The thrower tells where it lies now, once; and what it met on the way.
+function landed(b){
+  b.shared=true
+  if(w.game||p.room!=='city'||!net.online)return
+  const q=b.q,until=broken.find(x=>x.kind===q.kind&&Math.hypot(x.x-q.x,x.z-q.z)<1.5)?.until??net.now()/1000+mended
+  const e=movedEntry(q.kind,q.x,q.z,b.g.position.x,b.g.position.z,b.g.rotation.y%(2*Math.PI),until)
+  if(!validMoved(movedKey(e.k,e.x,e.z),e))return
+  net.change(movedChange(net.state,e),null,()=>{})
+}
+function struck(b,at,v){
+  if(b.met)return
+  const props=[],people=[]
+  for(const t of town.tiles.values()){
+    if(Math.abs(t.x-at.x)>152||Math.abs(t.z-at.z)>152)continue
+    if(t.things)for(const q of t.things)if(q!==b.q&&Math.abs(q.x-at.x)<2&&Math.abs(q.z-at.z)<2)props.push(q)
+    for(const o of t.walkers||[]){const v=o.actor?.position;if(o.actor?.visible&&v&&Math.abs(v.x-at.x)<2&&Math.abs(v.z-at.z)<2)people.push({o,x:v.x,z:v.z})}
+  }
+  const m=meets(at,props,people)
+  if(m.prop){b.met=true;fell(m.prop,b.away,Math.max(1.5,v*.6))}
+  if(m.person&&!G.reactions.has(m.person.o.id)){
+    b.met=true
+    const {o}=m.person,v0=o.actor.position,origin={x:v0.x,z:v0.z,y:floor(v0.x,v0.z)},end=slide({...origin},b.away,.5,G.walls)
+    G.reactions.set(o.id,{at:net.now(),x:v0.x,z:v0.z,angle:b.away,hard:false,duration:.6,distance:.5,origin,end,pose:null})
+    startle(at.x,at.z,'fight',true);sound.thud(3)
+    b.far=Math.min(b.far,Math.hypot(at.x-b.start.x,at.z-b.start.z)) // it drops there
+  }
 }
 onEvent(122,e=>{
   const b=e.broke
@@ -233,6 +282,12 @@ onUi(141,()=>{
     if(now<o.until&&now<o.until-mended+2)rev=-1
     else if(now<o.until)smash(o,true)
   }
+  // B1159: those that were moved lie where they came to rest.
+  for(const key in room.values){
+    if(!key.startsWith('moved:'))continue
+    const o=room.values[key]
+    if(validMoved(key,o)&&now<o.until)rest(o)
+  }
 })
 const turn=new T.Euler(),at={go:0,up:0,turn:0}
 onFrame(206,dt=>{
@@ -250,18 +305,32 @@ onFrame(206,dt=>{
     broken.splice(i,1);const q=find(b.kind,b.x,b.z);if(q)mend(q)
     for(let k=bodies.length;k--;)if(same(bodies[k].q,b.kind,b.x,b.z)){if(bodies[k]===held)held=null;dispose(bodies[k].g);bodies.splice(k,1)}
     const key=keyOf(b.kind,b.x,b.z);if(net.state[key])net.change({[key]:null},null,()=>{})
+    const moved=movedKey(b.kind,b.x,b.z);if(net.state[moved])net.change({[moved]:null},null,()=>{}) // B1159
   }
   // In the hands: before the chest, turned with the player. Into a car or onto a seat, it is let fall.
   if(held){
-    if(p.ride||p.seat||p.room!=='city')hurl(1)
+    if(p.ride||p.seat||p.room!=='city')hurl(held.mode==='drag'?0:1)
     else{
-      const h=hands(p,p.a);held.g.position.set(h.x,h.y,h.z);held.g.rotation.y=p.a;held.spin.rotation.set(0,0,0)
+      // B1159: carried before the chest, or dragged a metre ahead on the ground, tipped back on its wheels.
+      const h=holdAt(held.q.kind,p,p.a)
+      held.g.position.set(h.x,h.y??town.height(h.x,h.z)+held.size.y,h.z);held.g.rotation.y=p.a;held.spin.rotation.set(-h.tilt,0,0)
     }
   }
   for(let i=bodies.length;i--;){
     const b=bodies[i],t=G.elapsed-b.since
     if(b.held)continue
     if(b.rest){if(distance(b.g.position)>sight*1.3){dispose(b.g);bodies.splice(i,1)}continue}
+    if(b.arc){
+      // B1159: thrown or dropped by hand (grab-rules.js arc).
+      const a=arcAt(b.f,t,at),far=Math.min(a.go,b.far)
+      const x=b.start.x-Math.sin(b.away)*far,z=b.start.z-Math.cos(b.away)*far
+      b.g.position.set(x,town.height(x,z)+b.size.y+a.up,z)
+      b.g.rotation.y=b.angle+b.yaw*Math.min(1,t/b.f.time)
+      b.spin.rotation.set(-2*Math.PI*b.f.flips*Math.min(1,t/Math.max(.01,b.f.fall)),0,0)
+      if(b.mine&&!a.done&&b.f.v>.5)struck(b,{x,z,up:a.up+b.size.y},b.f.v)
+      if(a.done){b.rest=true;if(b.mine&&!b.shared)landed(b)}
+      continue
+    }
     const {go,up,turn:pitch}=pose(b.f,t,at),far=Math.min(go,b.far)
     const x=b.start.x-Math.sin(b.away)*far,z=b.start.z-Math.cos(b.away)*far
     // Neither end digs into the ground while it turns over.

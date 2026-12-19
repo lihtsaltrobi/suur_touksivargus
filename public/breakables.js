@@ -13,6 +13,7 @@ import {crimes} from './chase.js'
 import {group} from './art.js'
 import * as sound from './sound.js'
 import {dismount} from './rides.js'
+import {grab,release,toss} from './grab.js'
 import {G,w,p,net,town,ask,onPrompt,testApi,down} from './game.js'
 
 const free=()=>!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!down()&&!G.boat&&!G.heli&&!G.rescue&&!G.passenger
@@ -37,18 +38,19 @@ function throwIt(){
   const h=holding()
   if(h)hurl(throwSpeed(h.kind))
 }
-// In the hands, E throws it before anything else is asked.
+// In the hands, E throws it before anything else is asked (B1159: as fire does, grab.js); a dragged bin is let go.
 onPrompt(89,()=>{
   const h=holding()
-  return !!h&&!w.game&&ask('E','Viska · '+things[h.kind].name,throwIt)
+  if(!h||w.game)return false
+  return h.mode==='drag'?ask('E','Lase lahti · '+things[h.kind].name,release):ask('E','Viska · '+things[h.kind].name+' · F paneb maha',toss)
 })
 // After sitting down on a bench (195) and robbing (196).
 onPrompt(198,()=>{
   if(!free()||!G.grounded||holding())return false
   const q=nearest(kickable)
   if(!q)return false
-  if(liftable(q.kind))return ask('E','Tõsta üles · '+things[q.kind].name,()=>lift(q))
-  return ask('E','Löö ümber · '+things[q.kind].name,()=>kickOver(q))
+  if(liftable(q.kind))return ask('E','Tõsta üles · '+things[q.kind].name,()=>grab(q))
+  return ask('E','Löö ümber · '+things[q.kind].name+' · F lohistab',()=>kickOver(q)) // B1159: F drags a bin (grab.js)
 })
 
 // What the player breaks himself: public property where an officer or a patrol car sees it.

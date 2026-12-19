@@ -5,6 +5,7 @@ import {skiing} from './ski.js'
 import {G,onSetup,onKey,runKey,p,w,net,ui,cab,copter,help,jobs,fares,phoneApp,slope,down} from './game.js'
 import {exit} from './rooms.js'
 import {dismount,pickup} from './rides.js'
+import {press as grabPress} from './grab.js'
 import {locked,releaseMouse} from './input.js'
 const {keys}=G
 
@@ -44,9 +45,9 @@ onKey(80,e=>{
   else keys.press(e.code,p.ride)
 })
 onKey(90,function leaveRide(e){if(e.code==='KeyX')cab.riding?cab.leave():exit()})
-// The prompt's key, else F for crates, else the room's own key handler.
+// The prompt's key, else F for crates or (B1159) to grab a loose thing, else the room's own key handler.
 onKey(1000,e=>{
   if(G.action&&e.code==='Key'+G.action.key){e.preventDefault();G.action.fn()}
-  else if(!w.game&&e.code==='KeyF')pickup()
+  else if(!w.game&&e.code==='KeyF'){if(!grabPress())pickup()}
   else w.game?.key?.(e.code)
 })
