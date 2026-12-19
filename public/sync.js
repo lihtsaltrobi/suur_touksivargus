@@ -32,6 +32,7 @@ import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {settle,rest} from './hit-react-rules.js'
 import {track,remote} from './interp.js'
+import {turn as turnAbout} from './turn-about-rules.js'
 import {rank} from './stats-rules.js'
 import {drawWing} from './glider.js'
 
@@ -115,7 +116,9 @@ export function syncActors(dt){
     // hangs a little further into the bend than the frame.
     if(o.bike){o.bike.rotation.z=q===p?q.lean||0:follow(o.bike.rotation.z,q.lean||0,dt);if(o.body)o.body.rotation.z=riderLean(q.ride,o.bike.rotation.z)}
     const at=q===p?feet.pose(p):smoothed(q),a=at?at.a:q.a
-    o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:a
+    // B1096: a sharp turn about on foot is drawn over 0.2-0.3 s through the shorter side, for this player and others.
+    const faced=turnAbout(o.turn??={},a,dt,o.pace||0,!q.ride&&!q.aim&&!q.seat&&!q.bus&&!q.bench&&!q.swimming&&!falling&&!w.game)
+    o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:faced
     if(q.bench&&!q.aim&&!q.moving&&!falling)o.rotation.y=q.bench // B1077: the back stays against the bench
     if(at)o.position.set(at.x,at.y,at.z)
     else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:.45)

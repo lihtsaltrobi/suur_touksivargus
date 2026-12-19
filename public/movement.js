@@ -34,6 +34,7 @@ import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
 import {mantle,vault,runOn,ledge,climbAt} from './climb-rules.js'
 import {canJump,buffered,lift} from './jump-rules.js'
 import {press} from './pedal-rules.js'
+import {pivot} from './turn-about-rules.js'
 import {ahead as aheadOf,motion,decide,landingAt,keptRun,vaultAt,keep} from './vault-rules.js'
 const {keys,actors,chases,reactions}=G
 // B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
@@ -199,6 +200,9 @@ export function move(dt){
   // Leave room for the probe and the final step onto a roof.
   const walls=count>1?nearby(G.walls,p.x,p.z,4):G.walls
   const jump=key('Space')
+  // B1096: a sharp turn of the heading while running plants the feet: the speed dips and builds up again (turn-about-rules.js).
+  if(walking&&G.footVel&&G.grounded!==false)G.footVel.v=pivot(G.footVel.v,G.footHeading,p.a)
+  G.footHeading=walking?p.a:undefined
   for(let i=0;i<count;i++){
     if(walking&&i===count-1)feet.before(p)
     if(walking)p.a+=arrow*step*2
