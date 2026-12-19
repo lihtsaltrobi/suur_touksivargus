@@ -28,6 +28,13 @@
     {"name":"parnu-fork-top","look":[-469,4940,45,0,75],"shows":"Pärnu mnt parting from its slip road (B981), from above"},
     {"name":"parnu-fork-drive","look":[-469,4940,25,180,10],"shows":"Pärnu mnt slip road fork (B981), a driver's view"},
     {"name":"vao-exit-top","look":[10086,-712,45,0,75],"shows":"Peterburi tee motorway exit by Väo (B981), from above"},
-    {"name":"vao-exit-drive","look":[10086,-712,25,70,10],"shows":"Peterburi tee exit by Väo (B981), a driver's view"}
+    {"name":"vao-exit-drive","look":[10086,-712,25,70,10],"shows":"Peterburi tee exit by Väo (B981), a driver's view"},
+    {"name":"ad-billboard","look":[3722,1823,28,204,4],"shows":"B1617 roadside billboard by Ülemiste"},
+    {"name":"ad-city-light","look":[985,685,9,141,8],"shows":"B1617 lit city-light box on a Kesklinn pavement"},
+    {"name":"ad-column","look":[921,312,24,200,12],"shows":"B1617 advert column and city-light boxes by Vabaduse väljak"},
+    {"name":"ad-screen","look":[-1851,1458,30,158,6],"shows":"B1617 LED advert screen at a Kristiine junction"},
+    {"name":"ad-blade","look":[732,857,17,3,5],"shows":"B1617 blade sign on a Kesklinn shop front"},
+    {"name":"ad-gable","cam":[5570.8,28.107,284.6,-1.178,-0.279],"shows":"B1617 painted advert on a Lasnamäe gable end"},
+    {"name":"ad-gable-2","cam":[5790.6,28.321,144.2,1.975,-0.25],"shows":"B1617 painted advert on another Lasnamäe gable end"}
   ]
 }
