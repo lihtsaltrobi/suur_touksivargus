@@ -2,7 +2,7 @@ import {stepNpc} from './npc-motion.js'
 // The police in the city: wanted level, officers, squad vans, chases and arrest.
 import {T,cyl,orb,group,figure,vehicle,sign,dispose} from './art.js'
 import {inside,station} from './city.js'
-import {grabbed,bail,response,escalate,crimes} from './chase.js'
+import {grabbed,bail,response,escalate,crimes,violent,fire,shoots,closeIn} from './chase.js'
 import {enclosed,tumble,slide} from './physics.js'
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
@@ -15,6 +15,9 @@ import {damage,placeBody} from './wounds.js'
 import {track,remote} from './interp.js'
 import {pose,apply,pace,awayFrom,LIMP} from './flinch-rules.js'
 import {look,target} from './police-sight.js'
+import {holdGun} from './guns.js'
+import {shotLine} from './shot-line.js'
+import * as sound from './sound.js'
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -219,6 +222,8 @@ export function offend(crime,seen=false){
   deed('crime',{crime})
   if(!seen&&!witnessed(p,watchers(),G.walls))return witness.crime(crime)
   w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
+  // B1048: violence makes it an armed response for the rest of the chase.
+  if(violent.has(crime)&&!w.armed){w.armed=true;toast('Armed police · they will shoot')}
 }
 // B1002: the officer thrown out of a patrol car has seen it all. They get up after the fall and give chase.
 let robbed=null
@@ -237,7 +242,7 @@ export function arrest(){
   const home=nearestHome(p.x,p.z)
   w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
   release={home,until:G.elapsed+12,out:false};stepOut()
-  toast(home.name);w.wanted=0;w.crime='';G.vy=0;cover.start()
+  toast(home.name);w.wanted=0;w.crime='';w.armed=false;G.vy=0;cover.start()
 }
 // B850: the station point lies inside the building, so the released player is
 // put on the pavement in front of it once the tile's walls are there, and again
@@ -263,7 +268,7 @@ export function police(dt){
   w.wanted=Math.max(0,w.wanted-dt*look(watchers))
   if(w.wanted<=0){
     if(chasing&&!down())toast('The police gave up')
-    retire();releasePatrol();robbed=null;return
+    retire();releasePatrol();robbed=null;w.armed=false;return
   }
   const unit=response(w.wanted)
   if(robbed&&G.elapsed>=robbed.at){
@@ -316,9 +321,12 @@ export function police(dt){
     // B1195: to the player while in sight, else to search round where they saw it last.
     const q=o.position,to=target(n++),a=Math.atan2(q.x-to.x,q.z-to.z)
     o.rotation.y=a
-    const step=Math.min(to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z),dt*(o.userData.speed+w.wanted*.05)*flinchPace(o))
+    // B1048: armed, an officer who sees the player stops at the stand-off distance and fires.
+    const d=distance(q),seen=to===p&&!down()&&Math.abs(p.y-q.y)<3&&lineOfSight(q,p,G.walls)
+    const step=closeIn(w.armed,d,seen,Math.min(to===p?d:Math.hypot(q.x-to.x,q.z-to.z),dt*(o.userData.speed+w.wanted*.05)*flinchPace(o)))
     approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
     stepNpc(o,G.elapsed);flinching(o)
+    if(w.armed)armed(o,d,seen)
     if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,G.walls))reach=true
   }
   // In a car the officers only get hits in; on a bike or scooter they pull the rider off.
@@ -329,6 +337,21 @@ export function police(dt){
   grab=held.grab
   if(held.busted)arrest()
 }
+// B1048: an armed officer holds a pistol, raises it at the player in sight and fires every so often; a shot lands by
+// chance, and not on a calm or protected player.
+function armed(o,d,seen){
+  const u=o.userData
+  if(!u.pistol)u.pistol=holdGun(o,0)
+  const aim=shoots(true,d,seen)
+  if(aim){o.userData.joints.arms[1].rotation.x=1.45;o.userData.joints.forearms[1].rotation.x=0} // raised forward at the player
+  if(!aim||G.elapsed<(u.nextShot??=G.elapsed+.6+Math.random()*.8))return
+  u.nextShot=G.elapsed+fire.gap*(.8+Math.random()*.4)
+  const hand=new T.Vector3();o.userData.joints.forearms[1].getWorldPosition(hand)
+  shotLine(outside,{x:hand.x,y:hand.y,z:hand.z},{x:p.x,y:(p.y||0)+1.1,z:p.z},90);sound.shot(d)
+  shots++
+  if(Math.random()<fire.hit&&!p.chill&&!cover.on)damage(fire.dmg[u.label]??fire.dmg.POLITSEI,null,u.label)
+}
+let shots=0
 // Other players' chase reports, and their hits on this client's officers through its mirrors.
 onEvent(160,(e,by)=>{if(Array.isArray(e.police))showChase(by,e.police,e.van,e.t)})
 onEvent(170,e=>{if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)),
@@ -337,5 +360,5 @@ onFrame(400,dt=>police(dt))
 onFrame(410,dt=>tidyChases(dt))
 onFrame(430,()=>reportChase())
 onFrame(460,()=>showStations())
-testApi({arrest,offend,watchers})
+testApi({arrest,offend,watchers,armedPolice:{get shots(){return shots},get armed(){return !!w.armed}}})
 onEvent(125,e=>{if(e.witness&&!w.game)witness.receive(e.witness)})

@@ -44,3 +44,13 @@ export function threatAngle(player,from){
   const turn=player.a-heading
   return Math.atan2(Math.sin(turn),Math.cos(turn))
 }
+
+// B1048: after a violent crime the police come armed: shooting, assault, an explosion, a robbery or arson. Seen
+// within range they hold off at a stand-off distance and fire their pistols; a lighter crime is still a chase that
+// ends in a grab. Each unit hits harder, and a shot lands by chance.
+export const violent=new Set([crimes.shooting,crimes.assault,crimes.explosion,crimes.robbery,crimes.arson])
+export const fire={gap:1.6,range:24,least:2.5,standoff:7,hit:.55,dmg:{POLITSEI:7,'K-KOMANDO':10,KAPO:13}}
+// Whether an armed officer at d metres who sees the player opens fire.
+export const shoots=(armed,d,seen)=>!!armed&&!!seen&&d>=fire.least&&d<=fire.range
+// How far an officer steps this frame: an armed one who sees the player stops at the stand-off distance.
+export const closeIn=(armed,d,seen,step)=>armed&&seen&&d<=fire.standoff?0:step
