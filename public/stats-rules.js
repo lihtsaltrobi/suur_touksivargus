@@ -26,7 +26,8 @@ export const deeds={
 }
 const crimeRep={[crimes.shooting]:[-2,'tulistasid linnas'],[crimes.pedestrian]:[-4,'sõitsid inimesele otsa'],[crimes.theft]:[-3,'varastasid sõiduki'],
   [crimes.explosion]:[-4,'plahvatus'],[crimes.arson]:[-5,'süütamine'],[crimes.assault]:[-1,'ründasid'],[crimes.shoplifting]:[-3,'poevargus'],[crimes.speeding]:[-1,'kihutasid'],
-  [crimes.cropTheft]:[-3,'varastasid naabri peenralt']} // B1565: Lapitalu's potato thief
+  [crimes.cropTheft]:[-3,'varastasid naabri peenralt'], // B1565: Lapitalu's potato thief
+  [crimes.burglary]:[-3,'murdsid korterisse']} // B871: an NPC flat's lock picked
 export const counted=['npc','police','given','taken','crashes','wrecks','arrests','jobs','careful','taara']
 export const fresh=()=>({score:0,log:[],all:{},session:{},beat:{},lost:{},times:{}})
 const clamp=n=>Math.max(fame.low,Math.min(fame.high,Math.round(n)))

@@ -27,6 +27,8 @@ export function connect(player,event,onContact,notice){
     // a seat) stamps now, so it is never older than what the timer sent before.
     update(t){net.send({pos:{...player,t:t??net.clock(),near:door.until>Date.now()?door.id:undefined}})},
     watch(id){door.id=id;door.until=Date.now()+1500},
+    // B871: the menu's Lahku: close for good (no reconnect); the server drops the character from the world and keeps its spot.
+    leave(){hold='left';net.left=true;try{if(socket.readyState<2)socket.close(1000,'leave')}catch{}},
     change(change,ok,fail){
       const seq=++next
       if(!net.online)return fail?.()
@@ -54,6 +56,7 @@ export function connect(player,event,onContact,notice){
       queue.clear()
       if(hold==='hello')hold=null // closed before the server said anything: the usual retry
       if(hold==='reload')return // updates.js takes over; no new socket for old code
+      if(hold==='left')return // B871: the player left the game (leave.js)
       if(hold==='wait'){
         bye=null;behind++
         if(behind>=PATIENCE)return outdated(0) // still older after 1–2 minutes: a rollback, so take the server's own page
@@ -140,6 +143,7 @@ export function connect(player,event,onContact,notice){
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales
     if(m.estate)net.onEstate?.(m.estate) // B1559: Maakler Mõnus's homes, owned on the server
+    if(m.door)net.onDoor?.(m.door) // B871: home locks, visits and break-ins (homelock.js, burglary.js)
     if(m.story){net.story=m.story;net.onStory?.(m.story)} // B1585: the story „Kuldne Tõuks“ (story.js)
     if(m.sniper)net.onSniper?.(m.sniper) // B1511: the pay for a balloon popped from Pikk Hermann
     if(m.farm)net.onFarm?.(m.farm) // B1561: Lapitalu's plot sets

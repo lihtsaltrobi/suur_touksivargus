@@ -1,9 +1,10 @@
 import {T,box,cyl,orb,group,batch,dispose,white,ink} from '../../art.js'
 import {solid} from '../../city.js'
-import {catalog,room,maxItems,flatPrice,fresh,snap,rotate,bounds,canPlace} from './layout.js'
+import {catalog,room,maxItems,flatPrice,fresh,snap,rotate,bounds,canPlace,validLayout} from './layout.js'
 import {panel} from './panel.js'
 import {wardrobe} from './wardrobe.js'
 import {toward,linearRate} from '../../frame-rules.js'
+import {korter,validHome} from '../../homelock-rules.js'
 
 // Your own flat behind the KORTER door in the office. main.js sells the key
 // (the only payment); the first entry with it claims an empty flat on the
@@ -16,6 +17,13 @@ let opts=null,rm=room
 let w,layout,status,flat,shell,things,plate,ghost,ui,design,holding,turn,selected,drag,undo,timer,dirty,asked,seen,netId,yaw,turned,distance,stand,cam,buying,robe
 const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0),pointer=new T.Vector2()
 let sessionKey
+// B871: the door's lock (homelock.js, reached as w.homelock so this file still loads in node). lockId: the home whose
+// door this is, for its owner; visitor: in someone else's open home (homelock.js visit), only to look: no design,
+// wardrobe, kitchen or saving. pending: Korter 62's visit, for enter.
+let lockId=null,visitor=false,lamp=null,pending=null,doorNet=null,guestNet=null
+const door=()=>w?.homelock
+export function guest(o){pending=o}
+const doorAt=()=>({x:0,z:rm.depth/2-.6})
 // A random key made once and kept in this browser. It never leaves it except to this server.
 function secret(){
   const make=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g,'-').replace(/\//g,'_')
@@ -255,6 +263,11 @@ function build(){
     box(shell,0xe6d3a8,.38,1.05,D/2-.04,.05,.05,.05)
   }else box(shell,0xffca28,rm.spawn.x,.003,rm.spawn.z,.5,.006,.5)
   batch(shell)
+  // B871: the lock's lamp by the handle: red locked, green open (tick keeps its colour).
+  if(!design){
+    lamp=new T.Mesh(new T.BoxGeometry(.1,.16,.03),new T.MeshBasicMaterial({color:0xd03030}))
+    lamp.position.set(.38,1.3,D/2-.05);lamp.userData.own=true;shell.add(lamp)
+  }else lamp=null
   things=layout.items.map((item,i)=>{
     const g=group(shell,item.x,0,item.z,item.r*Math.PI/2),{w:width,d}=bounds(item),spec=catalog[item.t]
     furniture(g,item.t);batch(g);g.userData.i=i;g.userData.t=item.t
@@ -268,6 +281,7 @@ function changed(){
 }
 function save(){
   clearTimeout(timer);timer=null
+  if(visitor)return
   if(dirty&&status==='ready'&&opts){opts.save(layout);dirty=false}
   else if(dirty&&status==='ready')send({save:layout})
 }
@@ -397,6 +411,10 @@ function claim(){
   buying=true;send({buy:true})
 }
 export function enter(world,o=null){
+  // B871: a visit to someone's Korter 62 comes with its owner's furniture (homelock.js), not this browser's flat.
+  if(!o&&pending){const g=pending;o={guest:true,id:korter,title:'Korter 62 · '+(g.host||'')+' kodu',load:()=>validLayout(g.layout)||fresh()}}
+  pending=null
+  visitor=!!o?.guest;lockId=visitor?null:o?(validHome(o.id)?o.id:null):korter
   opts=o;rm=o?.room||room
   w=world;layout=o?o.load():fresh();status=o?'ready':'loading';flat=null;design=false;holding=null;selected=null;drag=null;undo=[];dirty=false;buying=false
   yaw=turned=0;distance=Math.max(8,Math.min(22,1.3*Math.max(rm.width,rm.depth)));seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
@@ -413,6 +431,7 @@ export function enter(world,o=null){
   ui.pad.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(8,Math.min(22,distance+e.deltaY*.01))},{passive:false})
   robe=wardrobe(w,rm)
   asked=performance.now()
+  doorNet=null;guestNet=w.net.id
   if(!o)send({})
 }
 // B912: place one item from code (tests and the agency's furnished homes), with the same checks as a click.
@@ -423,8 +442,9 @@ export function place(t,x,z,r=0){
 }
 export const items=()=>layout?.items.map(o=>({...o}))||[]
 // Players in other flats share the room ID but not the flat.
-export const hidden=q=>opts?true:!!flat&&q.flat!==flat
-export function key(k){if(k==='KeyB')setDesign(!design)}
+// B871: with a home's tag (homelock.js) those who share it are in, owner and visitors alike.
+export const hidden=q=>{const t=door()?.homeTag();return t?q.home!==t:opts?true:!!flat&&q.flat!==flat}
+export function key(k){if(k==='KeyB'&&!visitor)setDesign(!design)}
 // The design view looks down at the floor plan from one of four corners.
 export function view(camera){
   cam=camera
@@ -458,7 +478,11 @@ export function tick(dt){
     netId=w.net.id;asked=performance.now()
     send(dirty&&status==='ready'?{save:layout}:{})
   }
-  ui.show({ready:status==='ready'&&!design,holding,layout})
+  // B871: the server learns which home this is once it is open here (Korter 62: after its key, above), and again after
+  // a reconnect; a visit ends with the connection it was granted on.
+  if(lockId&&status==='ready'&&w.net.online&&w.net.id!==doorNet){doorNet=w.net.id;door()?.entered(lockId)}
+  if(visitor&&w.net.id!==guestNet){guestNet=w.net.id;w.toast('Ühendus katkes · külaskäik lõppes');w.leave?.()}
+  ui.show({ready:status==='ready'&&!design&&!visitor,holding,layout})
   turned+=(yaw-turned)*toward(linearRate(8),dt) // B1052
   if(design){
     Object.assign(w.p,stand);w.p.moving=false
@@ -473,12 +497,24 @@ export function tick(dt){
   }
   plate.visible=false
   robe.tick()
+  const shut=lockId?door()?.locked(lockId)??true:true
+  lamp?.material.color.setHex(shut?0xd03030:0x2fbf5a)
   if(robe.on)return 'Riidekapp · vali riided · Enter kinnita · Esc loobu'
   if(status==='none'){
     w.prompt('E','Try again',claim)
     return 'Your flat could not be opened · X leave'
   }
   if(status==='loading')return 'Opening your flat · X leave'
+  if(visitor){
+    const seat=layout.items.find(o=>['sofa','armchair'].includes(o.t)&&w.distance(o)<1.7)
+    if(seat)w.prompt('E','Istu',()=>w.toast('Mõnus'))
+    return 'Külas · '+opts.title+' · vaata ringi · X lahku'
+  }
+  // B871: the door's lock, from inside by the door.
+  if(lockId&&w.distance(doorAt())<1.4){
+    w.prompt('E',shut?'Ava uks lukust · külalised pääsevad sisse':'Lukusta uks',()=>door()?.setLock(lockId,!shut))
+    return (opts?opts.title:'Korter 62')+' · '+(shut?'🔒 uks on lukus · keegi teine sisse ei pääse':'🔓 uks on lahti · külalised pääsevad sisse')+' · X leave'
+  }
   const rest=layout.items.find(o=>['sofa','armchair','bed'].includes(o.t)&&w.distance(o)<1.7)
   // B858: the wardrobe opens the clothes panel; its centre is a metre from the front of it.
   const robeAt=layout.items.find(o=>o.t==='wardrobe'&&w.distance(o)<1.6)
@@ -487,12 +523,12 @@ export function tick(dt){
   if(robeAt)w.prompt('E','Riidekapp',()=>robe.open(robeAt))
   else if(cook)w.prompt('E','Küpseta',()=>w.bake('kitchen'))
   else if(rest)w.prompt('E',rest.t==='bed'?'Nap':'Sit down',()=>{w.stats.health=Math.min(100,w.stats.health+10);w.toast(rest.t==='bed'?'Rested':'Comfy')})
-  return (opts?opts.title:'Your flat')+' · '+layout.items.length+' items · B design · X leave'
+  return (opts?opts.title:'Your flat')+(lockId?' · '+(shut?'🔒 lukus':'🔓 lahti'):'')+' · '+layout.items.length+' items · B design · X leave'
 }
 export const canDress=()=>!!w&&!design&&!robe.on
 export function exit(){
   if(design){removeEventListener('keydown',designKey,true);design=false}
   robe.close(false)
-  save();ui.remove();clearTimeout(timer)
-  w=layout=shell=things=plate=ghost=ui=cam=stand=drag=robe=opts=null;rm=room
+  save();ui.remove();clearTimeout(timer);door()?.left()
+  w=layout=shell=things=plate=ghost=ui=cam=stand=drag=robe=opts=lamp=lockId=null;rm=room;visitor=false
 }

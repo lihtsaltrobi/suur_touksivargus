@@ -81,6 +81,8 @@ import './idavirumaa.js'
 import './events.js' // B897
 import './street-events.js' // B1196: random street events on the shared clock
 import './estate.js' // B912
+import './homelock.js' // B871: home door locks and visits
+import './burglary.js' // B871: break-ins into the NPC flats
 import './build.js' // B926
 import './boats.js' // B889
 import './seaboss.js' // B890
@@ -207,6 +209,7 @@ import './finns.js' // B1513
 import './enn.js' // B1590
 import './laulasmaa.js' // B1588
 import './menu.js' // B1574
+import './leave.js' // B871: the protection line and Lahku in the menu
 import './kapajev.js' // B1568
 import './jasper.js' // B1571
 import './farm.js' // B1561

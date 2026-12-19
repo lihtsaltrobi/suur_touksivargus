@@ -12,12 +12,15 @@ import {toast,mapMarks} from './hud.js'
 import {ping} from './sound.js'
 import {onSetup,onUi,onPrompt,ask,testApi,p,w,net,stats,town,outside,plugins,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
+import {locked,hostsOf,visit} from './homelock.js'
 
 let owned=[],layouts={},got=false,gotOn=null,asked=0,legacySent=null,view={city:'',cls:''},confirm=null,panelEl=null,buying=null
 const doors=new Map() // listing id → {g,x,z,a,y,stamp}
 const marks=[]
 // B926: other homes (a self-built house) list themselves under Minu kodud: functions returning homes or [].
 export const moreHomes=[]
+// B871: the listings this identity owns, for the Lahku dialog's lock check (leave.js).
+export const ownedHomes=()=>owned.map(id=>({id,title:byId[id].title}))
 const eur=n=>'€'+n.toLocaleString('et-EE')
 const store={
   get(k){try{return localStorage.getItem(k)}catch{return null}},
@@ -183,7 +186,11 @@ onPrompt(151,()=>{
   for(const [id,d] of doors){
     if(distance(d)>1.8||Math.abs(d.y-p.y)>2)continue
     const l=byId[id]
-    return owned.includes(id)?ask('E','Kodu · '+l.title,()=>goHome(id)):ask('E',l.street+' · müügil '+eur(l.price)+' · '+agency.name,()=>toast(l.title+' · osta Maakler Mõnusest, '+agency.street))
+    if(owned.includes(id))return ask('E','Kodu · '+l.title+(locked(id)?' · 🔒 lukus':' · 🔓 lahti'),()=>goHome(id))
+    // B871: someone at home behind an open door of this home lets a visitor in (homelock.js).
+    const host=hostsOf(id)[0]
+    if(host)return ask('E','Koputa · '+(host.name||'keegi')+' on kodus · uks on lahti',()=>visit(host))
+    return ask('E',l.street+' · müügil '+eur(l.price)+' · '+agency.name,()=>toast(l.title+' · osta Maakler Mõnusest, '+agency.street))
   }
 })
 testApi({estate:{open,draw,purchase,goHome,owned:()=>[...owned],layouts:()=>JSON.parse(JSON.stringify(layouts)),get got(){return got},

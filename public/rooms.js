@@ -9,9 +9,18 @@ import * as sound from './sound.js'
 import {G,testApi,onEvent,p,stats,w,net,scene,outside,ui,distance} from './game.js'
 import {releaseMouse} from './input.js'
 import {visits} from './visit-rules.js'
+import {hostsOf,visit as visitHost} from './homelock.js'
+import {korter} from './homelock-rules.js'
 
 export const deeds=new Set()
+// B871: at the KORTER door, an owner at home behind an open door lets a visitor in (homelock.js); else one's own flat.
 export function visitHome(game){
+  const hosts=hostsOf(korter)
+  if(!hosts.length)return ownFlat(game)
+  releaseMouse()
+  ui.choose('Korter 62','Kuhu lähed?',[['Minu korter',()=>ownFlat(game)],...hosts.slice(0,4).map(q=>['Külla · '+(q.name||'keegi'),()=>visitHost(q)]),['Tagasi',()=>{}]])
+}
+function ownFlat(game){
   const key='apartment:'+p.name.trim().toLowerCase()
   try{if(progress.get('apartment',p.name)===true)deeds.add(key)}catch{} // B1622: per identity on the server (progress.js)
   if(deeds.has(key))return enter(game)

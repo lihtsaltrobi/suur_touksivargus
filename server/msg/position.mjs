@@ -28,6 +28,7 @@ import {validGlide} from '../../public/glider-rules.js'
 import {towOf} from '../../public/farm-machines-rules.js'
 import {spotOf} from '../players.mjs'
 import {missed} from '../../public/interp.js'
+import {moved as movedHome} from './homelock.mjs'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
 const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
@@ -54,6 +55,7 @@ export const presence={
     if(w.leaps.step(c.leap??={},p,next,now,p.venue)==='held')({room:r,x,y,z}=p)
     const was=p.room
     if(was!==r)leaveDiamond(w,p)
+    movedHome(w,p,r,now) // B871: out of the home rooms is out of a home (and an owner's visitors with it)
     venue=w.venues.get(r)
     p.venue=venue?{x:venue.x,z:venue.z}:undefined
     const active=activity(p.active,m.pos,c.trail,now);if(active>p.active||Math.hypot(x-c.trail.x,z-c.trail.z)>1)c.trail={x,z}

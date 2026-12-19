@@ -2,7 +2,7 @@ import {box,cyl,orb,group,sign,batch,white,ink} from '../../art.js'
 import {aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 import * as home from '../home/index.js'
-import {agency,listings,byId,roomOf,readLayout,layoutKey} from './rules.js'
+import {agency,listings,byId,roomOf,readLayout,layoutKey,validHomeLayout,starter} from './rules.js'
 // B912: Maakler Mõnus on Kaarli puiestee. One room id serves two places: the agency office (the
 // marker's E), where the desk opens the listings, and a bought home, which estate.js picks with
 // pick(id) at the home's own door before entering. A home reuses the Korter 62 room (plugins/home)
@@ -14,6 +14,8 @@ const green=0x2f9e6e
 export const pick=id=>{next=byId[id]?id:null}
 // B926: a home that is not a listing (a self-built house): a listing-like object with id, title, street, w, d.
 export const pickHome=l=>{next=l}
+// B871: a visit to another player's open home (homelock.js): {id, host, layout} with the owner's furniture to look at.
+export const pickGuest=g=>{next=byId[g?.id]?{guest:true,...g}:null}
 export const current=()=>mode==='home'?home:null
 
 // Outside: a small glass office with the agency's sign and a board of cards.
@@ -58,12 +60,17 @@ function office(){
 }
 export function enter(world){
   w=world
+  if(next?.guest){
+    const g=next,l=byId[g.id];next=null;mode='home'
+    return home.enter(w,{guest:true,id:l.id,room:roomOf(l),sky:l.sky,title:(g.host||'')+' kodu · '+l.title+' · '+l.street,
+      load:()=>validHomeLayout(g.layout,l.id)||starter(l)})
+  }
   const l=next&&(typeof next==='object'?next:byId[next]);next=null
   if(!l){mode='office';office();return w.warp(0,3.5,0)}
   mode='home'
   // B1559: a listed home's furniture is on the server (estate.js keeps the copy); a self-built house (B926) keeps its own here.
   const own=byId[l.id]===l&&w.estateHome,store=key=>{try{return localStorage.getItem(key)}catch{return null}}
-  home.enter(w,{room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
+  home.enter(w,{id:own?l.id:null,room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
     load:()=>own?own.load(l.id):readLayout(store(layoutKey(w.p.name,l.id)),l),
     save:layout=>{
       if(own)return own.save(l.id,layout)
@@ -79,7 +86,8 @@ export function tick(dt){
 export const canDress=()=>mode==='home'&&home.canDress()
 export const key=k=>mode==='home'&&home.key(k)
 export const view=camera=>mode==='home'&&home.view(camera)
-export const hidden=q=>mode==='home'&&home.hidden(q)
+// B871: in the office, those in their homes (the same room id) are not standing in it.
+export const hidden=q=>mode==='home'?home.hidden(q):!!q.home
 export function exit(){
   if(mode==='home')home.exit()
   agent?.exit()
