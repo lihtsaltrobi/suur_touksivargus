@@ -27,7 +27,9 @@ test('B1042 the coach stands in Otepää by Lipuväljak and on Elva street in Ta
 test('B1042 the game wires the coach, the jump, the pace and the tougher skin',()=>{
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.ok(src('features.js').includes("import './powers.js' // B1042"))
-  assert.ok(src('wounds.js').includes('amount=soak(stats,amount)*(G.toughness??1)'))
+  // B1627: the vest and the skin through the rule the server shares (health-rules.js taken).
+  assert.ok(src('wounds.js').includes('taken(amount,stats.armour,G.toughness)'))
+  assert.ok(src('powers.js').includes("purse.change(-coach.price,'power-'+kind)"),'paid with its reason, so the server knows the skin is on')
   const m=src('powers.js');assert.ok(m.includes('G.vy+=lift*(kinds.jump.jump-1)'));assert.ok(m.includes('G.pace=(G.pace??1)*kinds.speed.pace'));assert.ok(m.includes('onFrame(224,'))
   assert.ok(src('uphill.js').includes('onFrame(223,'),'the pace is multiplied after uphill.js sets it')
 })

@@ -4,35 +4,44 @@ import {nearest,wake} from './hospital-rules.js'
 import {threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {tumble} from './physics.js'
-import {soak} from './pickup-rules.js'
+import {taken} from './health-rules.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
-import {G,onFrame,onEvent,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
+import {G,onFrame,onEvent,onSetup,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
 import {dismount} from './dismount.js'
 import {purse} from './purse.js' // B1496: a knockout takes up to €15 of the server-held cash
 import {took} from './hitfx.js'
 import {nearestOfficer} from './officers.js'
 
+// B1627: with HEALTH_SERVER=on the server works out the damage other players do and decides the death (net.hurts,
+// server/health.mjs); this page then shows its {hurt} instead of working the hit out itself. Minigames keep their own.
+export const serverSide=()=>!!net.hurts&&!w.game
 export function damage(amount,by,source='Environment',head=false){
   if(!(amount>0)||p.dead>0||p.away&&!w.game||by!=null&&!w.game&&(cover.on||G.rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN,took(head).flash)
-  if(!w.game)amount=soak(stats,amount)*(G.toughness??1) // B906: a vest takes most of a hit; B1042: Kilbinahk (powers.js) most of the rest
+  if(!w.game){const t=taken(amount,stats.armour,G.toughness);stats.armour=t.armour;amount=t.dmg} // B906: a vest takes most of a hit; B1042: Kilbinahk (powers.js) most of the rest
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
+  die(by,source,head,true)
+}
+// Down at 0 health. tell: this page tells the room who floored it (the server does when it decided the death).
+function die(by,source,head,tell){
   knockout(by==null?source:w.name(by))
   if(!w.game)deed('down',{by,name:by==null?undefined:w.name(by),source})
   if(source==='Fists')ko()
-  // The knocked-out player tells the room, so everyone's feed shows the same line.
-  if(by!=null){feed(w.name(by),w.name(net.id),head);net.emit({feed:{by,head,fists:source==='Fists'}})}
+  // The knocked-out player tells the room, so everyone's feed shows the same line. B1627: after the snapshot that says
+  // it is down, so a server that keeps health knows the death is this page's own (a pump blast) and lets the line through.
+  if(by!=null)feed(w.name(by),w.name(net.id),head)
+  const say=()=>{if(by!=null&&tell)net.emit({feed:{by,head,fists:source==='Fists'}})}
   w.boostUntil=0;stats.armour=0
-  if(w.game){stats.health=100;purse.take(15,'knockout');leaveBody();w.game.defeat?.(by);return}
+  if(w.game){say();stats.health=100;purse.take(15,'knockout');leaveBody();w.game.defeat?.(by);return}
   if(p.ride)dismount()
   seats.out()
   // B940: in the city the player lies dead (0 health, p.dead in the snapshot) where they fell
   // until the ambulance takes them; they never stand up there. A reload meanwhile respawns (resume.js).
   p.dead=p.fall=net.now();w.wanted=0;w.crime='';G.vy=0
-  net.update()
+  net.update();say()
   callAmbulance()
 }
 // A fallen copy of a character stays where they went down, newest few only.
@@ -86,6 +95,25 @@ function respawn(){
   stats.health=100;purse.take(15,'knockout')
   cover.start(true);toast('Hospital · '+h.name+' · −€15')
 }
+// B1627: the server's word. {hurt:{by,dmg,hp,armour,kind,head,dead}}: the same flash as damage(), the health it says
+// (less what this page lost meanwhile on its own: a fall, traffic), and its death. {health:{on,hp}}: the server keeps
+// this player's health from now on, or a heal it did not take.
+const sources={shot:'Environment',blow:'Fists',ko:'Fists',blast:'Granaat'}
+export function serverHurt(o){
+  if(!serverSide()||!o||!Number.isFinite(o.hp)||p.dead>0)return
+  const by=Number.isSafeInteger(o.by)?o.by:null,head=o.head===true
+  if(o.dmg>0){const from=by!=null&&w.others.find(q=>q.id===by);hurt(from?threatAngle(p,from):NaN,took(head).flash)}
+  if(Number.isInteger(o.armour))stats.armour=Math.min(stats.armour||0,o.armour)
+  if(o.dead!==true){stats.health=Math.max(1,Math.min(o.hp,stats.health-(o.dmg||0)));return}
+  stats.health=0
+  die(by,sources[o.kind]||'Environment',head,false)
+}
+onSetup(()=>{
+  net.onHurt=serverHurt
+  net.onHealth=o=>{
+    if(serverSide()&&Number.isFinite(o?.hp)&&!(p.dead>0))stats.health=Math.min(stats.health,o.hp)
+  }
+})
 // Knockouts reported by the fallen player, and bodies left by others.
 onEvent(70,(e,by)=>{
   if(e.feed){

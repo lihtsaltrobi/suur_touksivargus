@@ -7,6 +7,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {coach,spots,kinds,power,on,left} from './powers-rules.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
+import {purse} from './purse.js'
 
 const built=new Map()
 let mine=null,lastJump=null,warned=false
@@ -36,7 +37,8 @@ onFrame(224,()=>{
 const nearSpot=()=>spots.find(s=>built.has(s.id)&&distance(s)<coach.reach)
 function sell(kind){
   if(stats.money<coach.price)return toast(coach.drink+' maksab €'+coach.price)
-  stats.money-=coach.price;mine=power(kind,now());warned=false;lastJump=p.jump
+  // B1627: paid with its own reason, so the server knows Kilbinahk is on when it works out damage (server/health.mjs).
+  purse.change(-coach.price,'power-'+kind);mine=power(kind,now());warned=false;lastJump=p.jump
   sound.ping?.();toast('⚡ '+kinds[kind].name+' · '+coach.seconds+' s · '+kinds[kind].text)
 }
 onPrompt(154,()=>{

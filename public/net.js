@@ -87,7 +87,7 @@ export function connect(player,event,onContact,notice){
       const offset=(m.slot%4)*1.45
       player.x+=offset;player.z-=offset
     }
-    net.id=m.id;net.epoch=m.epoch;net.online=true;net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()
+    net.id=m.id;net.epoch=m.epoch;net.online=true;net.hurts=false;net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()
     if(net.restarted){net.restarted=false;dispatchEvent(new Event('touks-back'))}} // updates.js asks for the new version now
     if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
       if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
@@ -98,6 +98,9 @@ export function connect(player,event,onContact,notice){
     if(m.money)net.onMoney?.(m.money)
     if(m.progress)net.onProgress?.(m.progress) // B1622: this identity's progress (progress.js)
     if(m.gear)net.onGear?.(m.gear) // B1623: this identity's gear and purchase answers (gear.js)
+    // B1627: the server keeps this player's health (HEALTH_SERVER=on): its word on a hit and on the health (wounds.js).
+    if(m.health){if(m.health.on===true)net.hurts=true;net.onHealth?.(m.health)}
+    if(m.hurt&&player.room==='city')net.onHurt?.(m.hurt)
     if(m.players){
       net.players=m.players.map(readPlayerRow)
       const me=net.players.find(q=>q.id===net.id)
@@ -169,7 +172,7 @@ export function connect(player,event,onContact,notice){
     dispatchEvent(new CustomEvent('touks-outdated',{detail:{to,notice}}))
   }
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
-  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token,playerRows:1})}
+  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({who:token,playerRows:1,hurt:1})}
   const ping=()=>net.send({ping:Date.now()})
   open();setInterval(net.update,60);setInterval(ping,2000);setTimeout(ping,300);return net
 }

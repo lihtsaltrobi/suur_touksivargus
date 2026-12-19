@@ -25,7 +25,7 @@ import {dismount} from './dismount.js'
 import {allOfficers,hitOfficer,offend} from './police-play.js'
 import {landed} from './hitfx.js'
 import {shot as hitThings,blown} from './blows.js'
-import {damage,placeBody} from './wounds.js'
+import {damage,placeBody,serverSide} from './wounds.js'
 import {recharge} from './pop-rules.js'
 import {covered} from './cover-rules.js'
 import {shielded} from './takecover-rules.js'
@@ -236,6 +236,12 @@ export function blast([x,y,z],by){
     for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker,false,at)
     for(const o of standing())if(reach(o.actor.position))o.hit('blast',at) // B1583: the people local-npcs.js keeps
   }
+  // B1627: someone else's blast: the server works its damage out (server/health.mjs) and only asks whether a wall
+  // stood between (shelter) or it took it; one near enough answers either way, so the server need not wait.
+  if(!own&&serverSide()){
+    if(Math.hypot(p.x-x,p.y-y,p.z-z)<grenade.radius+3)net.send({pos:p,ward:{by,k:'blast',how:hurtBy?'took':'shelter'}})
+    return
+  }
   if(!hurtBy)return
   // Bodywork takes half of the blast.
   damage(enclosed(p.ride)?Math.ceil(hurtBy/2):hurtBy,own?null:by,'Granaat')
@@ -281,7 +287,8 @@ export function fuelBlast({x,y,z,id},by){
 }
 // Room events about shots, blasts, the drone and the bubble bazooka.
 onEvent(10,(e,by)=>{if(by===null&&e.pop){bubbles.add(e.pop);return true}})
-onEvent(20,(e,by)=>{if(e.hit===net.id&&(w.game||!p.chill))damage(hitDamage(w.game?0:e.w,e.n,e.head===true),by,'Environment',e.head===true)})
+// B1627: a page whose health the server keeps gets the hit's damage as {hurt} instead (wounds.js serverHurt).
+onEvent(20,(e,by)=>{if(e.hit===net.id&&(w.game||!p.chill)&&!serverSide())damage(hitDamage(w.game?0:e.w,e.n,e.head===true),by,'Environment',e.head===true)})
 onEvent(30,(e,by)=>{if(!w.game&&Array.isArray(e.grenade))thrown.add(e.grenade,by,false)})
 onEvent(40,(e,by)=>{if(!w.game&&Array.isArray(e.bomb))thrown.add(e.bomb,by,false,true)})
 onEvent(50,(e,by)=>{if(e.droneHit?.id===net.id&&!w.game){const at=copter.hit(e.droneHit.power,w.name(by));if(at){wreck.burst(at,p,G.elapsed);net.emit({wreck:at})}}})

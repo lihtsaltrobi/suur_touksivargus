@@ -13,7 +13,7 @@ import * as sound from './sound.js'
 import {G,onFrame,onKey,onEvent,p,w,net,town,ui,copter,onSetup,distance,down,cover,deed,scene,testApi,stats} from './game.js'
 import {shoot,gun} from './weapons-play.js'
 import {hitOfficer,offend} from './police-play.js'
-import {damage} from './wounds.js'
+import {damage,serverSide} from './wounds.js'
 import {landed,fxLevel} from './hitfx.js'
 import {bash} from './blows.js'
 import {standing} from './local-npcs.js'
@@ -129,16 +129,20 @@ onSetup(()=>{
     struck(s) // B1169: the body gives with the blow, on every client
     startle(s.x,s.z,'fight') // B1180: passers-by stop and watch
     if(s.id!==net.id||p.chill||cover.on||p.ride||down()||G.rescue)return
+    // B1627: with the server keeping health it holds the blow for this answer (with where this player stands now) and
+    // then sends its damage as {hurt} (wounds.js serverHurt).
+    const ward=how=>{if(serverSide())net.send({pos:p,ward:{by:s.by,k:'blow',how}})}
     // A quick step, a step back during the wind-up, or a turn of the attacker is a dodge.
-    if(evading(p.act,net.now())||!reach(s,p,s.k,dodgeSlack)){toast('Dodged');return net.emit({dodged:s.by})}
+    if(evading(p.act,net.now())||!reach(s,p,s.k,dodgeSlack)){toast('Dodged');ward('dodged');return net.emit({dodged:s.by})}
     // B907: a guard raised just in time parries: no damage, the attacker reels.
     if(guarding()&&guarded({...p,act:{k:'block'}},s)&&parrying.take(net.now())){
-      deflect(net.id,s.by);return net.emit({parry:{to:s.by,k:s.k}})
+      deflect(net.id,s.by);ward('parry');return net.emit({parry:{to:s.by,k:s.k}})
     }
     const blocked=guarded(p,s)
     if(blocked&&spin){broken=net.now()+special.broken;toast('Kaitse murdus!')}
     else if(blocked)toast('Blocked')
     G.push={angle:s.a,at:s.at,duration:.25,distance:moves[s.k].push*(blocked?.4:1),used:0}
+    if(serverSide())return ward('took')
     damage(strikeDamage(s.k,blocked),s.by,'Fists')
   }
 })
@@ -276,6 +280,7 @@ function counterBlow(s){
     if(s.id!==net.id||p.chill)return
     broken=net.now()+special.broken;toast('Kaitse murdus!')
     G.push={angle:s.a,at:s.at,duration:.25,distance:moves.upper.push*.4,used:0}
+    if(serverSide())return // B1627: the server sends the guarded uppercut's damage as {hurt}
     return damage(strikeDamage(s.k,true),s.by,'Fists')
   }
   if(!s.ko)return
@@ -283,7 +288,7 @@ function counterBlow(s){
   if(s.id!==net.id)return
   p.ko=p.fall=s.at;p.fallAngle=s.a;pending=null;p.act=undefined;G.vy=0
   G.push={angle:s.a,at:s.at,duration:.3,distance:moves.upper.push,used:0}
-  stats.health=Math.max(1,Math.min(stats.health,knock.health))
+  if(!serverSide())stats.health=Math.max(1,Math.min(stats.health,knock.health)) // B1627: else the server's {hurt} says it
   // The fight is over: the B878 protection covers lying down and getting up.
   cover.start()
   ko();toast('NOKAUT · '+w.name(s.by)+' · tõused kohe');net.update()
