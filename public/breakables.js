@@ -10,6 +10,7 @@ import {furnish,strew} from './verges.js'
 import {watchers} from './police-play.js'
 import {witnessed} from './police.js'
 import {crimes} from './chase.js'
+import {tell} from './wanted.js' // B1628: the server keeps the level too
 import {group} from './art.js'
 import * as sound from './sound.js'
 import {dismount} from './rides.js'
@@ -64,6 +65,7 @@ on.broke=(q,e)=>{
   const was=w.wanted
   w.wanted=vandalism(w.wanted)
   if(!(was>0))w.crime=crimes.vandalism
+  tell(crimes.vandalism,'vandal') // B1628
 }
 
 // Checks: a thing of kind at x,z (turned a), drawn on its own in its tile, as the street has them.

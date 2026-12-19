@@ -3,6 +3,7 @@
 import {G,onUi,testApi,p,w,town,deed} from './game.js'
 import {vehicles} from './motion.js'
 import {crimes} from './chase.js'
+import {tell} from './wanted.js' // B1628: the server keeps the level too
 import {witnessed} from './police.js'
 import {watchers} from './police-play.js'
 import {toast} from './hud.js'
@@ -37,7 +38,7 @@ onUi(60,()=>{
   // The sight line is the dear part, so it is only cast once the speed alone would earn the star.
   const t=speeding(kmh,limit,G.elapsed,last)&&ticket({wanted:w.wanted,crime:w.crime,last},kmh,limit,G.elapsed,witnessed(p,watchers(),G.walls))
   if(!t)return
-  last=t.last;w.wanted=t.wanted;w.crime=t.crime;deed('crime',{crime:crimes.speeding})
+  last=t.last;w.wanted=t.wanted;w.crime=t.crime;deed('crime',{crime:crimes.speeding});tell(crimes.speeding,'ticket') // B1628
   toast('Politsei nägi kiiruseületamist · '+Math.round(kmh)+' km/h, lubatud '+limit)
 })
 testApi({speedLimit:()=>limit})

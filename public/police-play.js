@@ -20,6 +20,7 @@ import {holdGun} from './guns.js'
 import {shotLine} from './shot-line.js'
 import * as sound from './sound.js'
 import {earn} from './earn.js'
+import {tell,arrested} from './wanted.js' // B1628: the server keeps the level too
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -223,7 +224,7 @@ export function watchers(){
 export function offend(crime,seen=false){
   deed('crime',{crime})
   if(!seen&&!witnessed(p,watchers(),G.walls))return witness.crime(crime)
-  w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime
+  w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime;tell(crime,'seen')
   // B1048: violence makes it an armed response for the rest of the chase.
   if(violent.has(crime)&&!w.armed){w.armed=true;toast('Armed police · they will shoot')}
 }
@@ -244,7 +245,7 @@ export function arrest(){
   const home=nearestHome(p.x,p.z)
   w.warp(home.x,home.z,station.a);town.update(p.x,p.z,net.now()/1000);p.y=floor(p.x,p.z)+.1
   release={home,until:G.elapsed+12,out:false};stepOut()
-  toast(home.name);w.wanted=0;w.crime='';w.armed=false;G.vy=0;cover.start()
+  toast(home.name);w.wanted=0;w.crime='';w.armed=false;G.vy=0;cover.start();arrested()
 }
 // B850: the station point lies inside the building, so the released player is
 // put on the pavement in front of it once the tile's walls are there, and again

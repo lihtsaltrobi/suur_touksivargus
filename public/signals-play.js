@@ -3,6 +3,7 @@
 import {G,onFrame,testApi,p,w,town,net,deed} from './game.js'
 import {vehicles} from './motion.js'
 import {crimes} from './chase.js'
+import {tell} from './wanted.js' // B1628: the server keeps the level too
 import {witnessed} from './police.js'
 import {watchers} from './police-play.js'
 import {toast} from './hud.js'
@@ -30,7 +31,7 @@ export function look(a,b,time){
       const near=[...watchers(),...extra].filter(q=>Math.hypot(q.x-b.x,q.z-b.z)<=SEEN)
       const tk=redTicket({wanted:w.wanted,crime:w.crime,last},state,G.elapsed,near.length>0&&witnessed(p,near,G.walls,SEEN))
       if(!tk)continue
-      last=tk.last;w.wanted=tk.wanted;w.crime=tk.crime;red.ticket={...tk};red.count++
+      last=tk.last;w.wanted=tk.wanted;w.crime=tk.crime;red.ticket={...tk};red.count++;tell(crimes.redLight,'ticket') // B1628
       deed('crime',{crime:crimes.redLight})
       toast('Politsei nägi punase tule eiramist')
     }

@@ -71,6 +71,7 @@ function put(o,v){
   for(const b of parts(j)){b.rotation.x=v[i++];b.rotation.y=v[i++];b.rotation.z=v[i++]}
   j.body.position.y=v[i++];o.body.position.y=v[i++]
 }
+const starsAt=2.95
 export function syncActors(dt){
   const online=new Set()
   frame=dt
@@ -129,7 +130,15 @@ export function syncActors(dt){
     else if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
     // The name tag would sit in the roof, so it floats above the vehicle while they ride (higher over a coach).
     const lift=bus?bus.k.tag??.9:0
-    if(o.tag&&o.lift!==lift){o.lift=lift;for(const [m,y] of [[o.tag,2.52],[o.bar,2.17],[o.fame,1.99]])if(m)m.position.y=y+lift}
+    if(o.tag&&o.lift!==lift){o.lift=lift;for(const [m,y] of [[o.tag,2.52],[o.bar,2.17],[o.fame,1.99],[o.stars,starsAt]])if(m)m.position.y=y+lift}
+    // B1628: another player's wanted stars over the name tag, from the snapshot (the server's level, or in shadow mode
+    // what their page says); drawn anew only when the count changes.
+    const stars=o.tag&&q!==p&&!w.game&&Number.isInteger(q.stars)?Math.max(0,Math.min(5,q.stars)):0
+    if(o.starN!==stars){
+      if(o.stars){dispose(o.stars);o.stars=null}
+      o.starN=stars
+      if(stars)o.stars=sign(o,'★'.repeat(stars),0,starsAt+(o.lift||0),0,.3+stars*.2,.3,'#122c43','#ffd23f',true)
+    }
     if(q.ride&&q.room==='city'&&!skiing(q.ride)){
       const pitch=roadPitch(q.ride,o.position.x,o.position.z,a,floor)
       // B1142: and rolled with the ground across, eased over a kerb (ground-contact-rules.js).

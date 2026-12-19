@@ -37,7 +37,8 @@ export function phonePose({arms,forearms}){
 
 // host: w, town, net, toast, held (talk.js stops and turns a walker that is
 // listed there), reactions, walls(), away() while the player cannot be seen.
-export function witnesses({w,town,net,toast,held,reactions,walls,away}){
+// B1628: tell(name, how) tells the server about each crime the call brought in (wanted.js).
+export function witnesses({w,town,net,toast,held,reactions,walls,away,tell=()=>{}}){
   const {p}=w,calls=new Map(),crimes=new Set()
   let clock=0,nextScan=0,nextLook=0
   const all=()=>[...town.tiles.values()].flatMap(t=>t.walkers)
@@ -111,6 +112,7 @@ export function witnesses({w,town,net,toast,held,reactions,walls,away}){
         if(!result){draw(id,c,o);continue}
         if(result==='done'){
           const r=report(w.wanted,w.crime,[...crimes])
+          for(const crime of crimes)tell(crime,'call')
           w.wanted=r.wanted;w.crime=r.crime
           toast('Tunnistaja kutsus politsei');stop()
           return

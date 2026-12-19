@@ -12,6 +12,7 @@ import {hulls} from './thing-rules.js'
 import {lastHit,slide,sliding} from './physics.js'
 import {rest} from './collide-rules.js'
 import {crimes} from './chase.js'
+import {tell} from './wanted.js' // B1628: the server keeps the level too
 import {stand} from './bystanders.js'
 import {toast} from './hud.js'
 import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,calls,report,passSpeed,relative,queued,past,hornGap,
@@ -270,6 +271,7 @@ onFrame(105,()=>{
       if(calls(rec.id,Math.hypot(rec.x-p.x,rec.z-p.z))){
         rec.called=s;const was=w.wanted
         w.wanted=report(w.wanted);if(!(was>0))w.crime=crimes.crash
+        tell(crimes.crash,'crash') // B1628
         deed('crime',{crime:crimes.crash});toast('Juht helistas politseisse')
         const o=net.state['crash:'+rec.id]
         if(o)net.change({['crash:'+rec.id]:{...o,called:s}},null,()=>{})

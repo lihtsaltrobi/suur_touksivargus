@@ -253,6 +253,27 @@ test('reload: a closed connection\'s level goes to the same identity\'s next one
   assert.match(read('public/resume.js'),/PLAIN=30\*60e3/)
 })
 
+test('the page tells every crime that raises its level and the arrest; others\' stars are drawn from the snapshot',()=>{
+  assert.match(read('public/police-play.js'),/w\.wanted=escalate\(w\.wanted,crime,w\.crime\);w\.crime=crime;tell\(crime,'seen'\)/)
+  assert.match(read('public/police-play.js'),/cover\.start\(\);arrested\(\)/)
+  assert.match(read('public/witness.js'),/for\(const crime of crimes\)tell\(crime,'call'\)/)
+  assert.match(read('public/main.js'),/away:\(\)=>down\(\)\|\|!!G\.rescue,tell\}\)/)
+  assert.match(read('public/accident.js'),/tell\(crimes\.crash,'crash'\)/)
+  assert.match(read('public/breakables.js'),/tell\(crimes\.vandalism,'vandal'\)/)
+  assert.match(read('public/speeding.js'),/tell\(crimes\.speeding,'ticket'\)/)
+  assert.match(read('public/signals-play.js'),/tell\(crimes\.redLight,'ticket'\)/)
+  // Every page site that sets w.wanted higher is one of those (or the test hook and the resume).
+  const sites=['police-play.js','witness.js','accident.js','breakables.js','speeding.js','signals-play.js','friends.js','wounds.js','resume.js','pickups.js','wanted.js']
+  for(const f of readdirSync(new URL('../public/',import.meta.url)).filter(f=>f.endsWith('.js'))){
+    if(/\bw\.wanted=(?!=)/.test(read('public/'+f)))assert.ok(sites.includes(f),f+' sets w.wanted: tell the server (wanted.js)')
+  }
+  const net=read('public/net.js')
+  assert.match(net,/who:token,playerRows:1,hurt:1,wanted:1/)
+  assert.match(net,/if\(m\.wanted\)\{if\(m\.wanted\.on===true\)net\.wantedOn=true;net\.onWanted\?\.\(m\.wanted\)\}/)
+  assert.match(read('public/sync.js'),/Number\.isInteger\(q\.stars\)/)
+  assert.match(read('public/wanted.js'),/p\.sight=w\.game\?'game'/)
+})
+
 // Over the socket: a test server (OFFLINE, :memory:).
 async function server(t,extra={}){
   const {spawn}=await import('node:child_process')
