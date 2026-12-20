@@ -12,6 +12,7 @@ import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunPower,citySeconds} from './clock.js'
 import {key,fill,sunColor,shadow} from './light-rules.js'
+import {cascades} from './csm.js'
 import {exposureFor} from './tone-rules.js'
 import {toneMode} from './tone.js'
 import {skyAt,cloudsAt,sunInSky,skyShader} from './sky-rules.js'
@@ -73,6 +74,8 @@ export function lights(){
   Object.assign(sun.shadow.camera,{left:-shadow.reach,right:shadow.reach,top:shadow.reach,bottom:-shadow.reach,near:1,far:160})
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;sun.shadow.radius=shadow.radius
   scene.add(sky,sun,sun.target)
+  // B1215: further maps of the sun's shadow ahead of the camera on the better tiers (csm.js), after the sun in the scene.
+  cascades(scene,sun,renderer)
   // B1541: the sky is a gradient worked out for each pixel from the direction it is seen in (sky-rules.js), with the
   // sunset's glow round the sun's side of the horizon. B1573: its own colour, not tone mapped with the lit world.
   dome=new T.Mesh(new T.SphereGeometry(680,32,36),new T.ShaderMaterial({uniforms:skyUniforms,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false,

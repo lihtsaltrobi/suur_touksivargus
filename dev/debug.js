@@ -95,7 +95,7 @@ onFrame(102,()=>{
 // Tiles stream in around the camera while it flies; the player waits where it was.
 const update=town.update
 town.update=(x,z,...rest)=>fly.on?update(fly.x,fly.z,...rest):update(x,z,...rest)
-const sun=(()=>{let s;scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)s=o});return s})()
+const sun=(()=>{let s;scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)s??=o});return s})() // the sun, not a cascade after it (B1215)
 const dome=scene.children.find(o=>o.isMesh&&o.material?.uniforms?.skyZenith)
 function flyMode(on,view){
   fly.on=on;hint.hidden=!on;$('dbgFly').setAttribute('aria-pressed',on);$('dbgHere').disabled=!on

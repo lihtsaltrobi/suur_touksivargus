@@ -1,0 +1,149 @@
+// B1215: cascaded shadow maps. Pure rules for csm.js and the tests. The sun's own map (view.js, light-rules.js shadow)
+// stays the near cascade, as sharp as before: 1536 px over 68 m round the player. Behind it, on the better graphics
+// tiers, one or two more maps of the same light reach out to the fog (scene.fog.far, 365 m), so houses and trees far
+// off cast their shadows too. Each is a square of fixed size (so turning never changes its texels and the shadows do
+// not shimmer) set ahead of the camera along its view and snapped to its own texels (so moving does not make the
+// edges crawl). A point takes the first map that holds it; over the last `band` of a map's width it blends into the
+// next one, and the last one fades out, so no line shows where one ends.
+import {shadow} from './light-rules.js'
+
+// The share of a map's width over which it blends into the next (4 m of the near map, 24 m of the far one).
+export const band=.06
+// reach: half the square in metres, size: its texels, radius: the PCF softening in texels, ahead: metres from the
+// camera along its view to the square's middle, every: looked at every so many frames (phase spreads them), idle:
+// drawn at least every so many frames when nothing has moved, least: the radius in metres from which a thing casts
+// into it (smaller things keep the near map and their contact shadows; trees and others marked farShadow always).
+export const near={reach:shadow.reach,size:shadow.size,radius:shadow.radius,ahead:0,every:1,phase:0,idle:1,least:0}
+const mid={reach:64,size:1536,radius:1.8,ahead:52,every:2,phase:1,idle:2,least:2}
+const far={reach:200,size:1536,radius:1.5,ahead:170,every:4,phase:2,idle:32,least:4}
+const farOnly={reach:190,size:1024,radius:1.4,ahead:160,every:4,phase:2,idle:32,least:4}
+// By the quality tier (quality.js, 0 the full picture): three maps, two, and from tier 2 the near one alone as before.
+export const tiers=[[near,mid,far],[near,farOnly]]
+export const cascadesFor=tier=>tiers[Math.max(0,Math.trunc(tier)||0)]??[near]
+// The maps are made once, for the tier the game starts on (a new map size would compile every material anew). A
+// later, lower tier turns the middle ones off and keeps the near and the farthest; a higher one keeps what there is.
+// built: the specs made; returns the spec of each in use, or null.
+export function plan(built,tier){
+  const want=cascadesFor(tier).length,keep=Math.max(0,want-1)
+  return built.map((s,i)=>i===0||i>=built.length-keep?s:null)
+}
+// Metres per texel.
+export const texel=c=>2*c.reach/c.size
+
+const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z
+const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x})
+const unit=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return {x:a.x/l,y:a.y/l,z:a.z/l}}
+// The shadow camera's axes as three.js's lookAt makes them from the light to its target: z towards the light (way,
+// the unit vector to the sun), x level, y up the map.
+export function axes(way){
+  const z=unit(way)
+  let x=cross({x:0,y:1,z:0},z)
+  if(Math.hypot(x.x,x.y,x.z)<1e-6)x={x:1,y:0,z:0} // the sun straight above (never in Estonia)
+  x=unit(x)
+  return {x,y:cross(z,x),z}
+}
+// The point moved across the light, never along it, to the nearest whole texel of a map step metres a texel.
+export function snap(p,way,step){
+  const {x,y,z}=axes(way),u=Math.round(dot(p,x)/step)*step,v=Math.round(dot(p,y)/step)*step,w=dot(p,z)
+  return {x:x.x*u+y.x*v+z.x*w,y:x.y*u+y.y*v+z.y*w,z:x.z*u+y.z*v+z.z*w}
+}
+// The middle of a map: `ahead` metres along the camera's view, over the level ground at `ground` (the player's
+// feet). Looking down it comes in under the camera; level it lies ahead. eye: the camera, look: its unit view.
+export const centre=(eye,look,ahead,ground)=>({x:eye.x+look.x*ahead,y:ground,z:eye.z+look.z*ahead})
+// The light's distance from the middle and its near and far planes, so everything the map's square holds is in its
+// box: the ground across the square (reach × cot of the sun's height either way), what stands up to `lift` m above
+// it (Oleviste, 124 m) towards the sun and down to `below` m under it. wayY: the sine of the sun's height.
+export const lift=150,below=60
+export function depth(reach,wayY){
+  const s=Math.max(.2,Math.min(1,wayY)),across=reach*Math.sqrt(1-s*s)/s
+  const distance=Math.ceil(across+lift/s+1)
+  return {distance,near:1,far:Math.ceil(distance+across+below/s)}
+}
+// The biases: the near map keeps its own (normalBias .025 m, bias -.00015 of 159 m of depth). The far ones, whose
+// texels are many centimetres wide, lift the point mostly towards the light (`deep` texels) and only a little along
+// its normal (`lean` texels): the city model's houses (citymodel.js) are double-sided with their normals inwards, and
+// a normal bias pushed their sunny roofs into themselves (rings of shadow acne, the whole roof dark).
+export const lean=.45,deep=2.5
+export function biases(c,box){
+  if(c===near)return {normalBias:.025,bias:-.00015}
+  const t=texel(c)
+  return {normalBias:+(lean*t).toFixed(4),bias:-deep*t/(box.far-box.near)}
+}
+// Whether a map is drawn anew in frame number `frame`. last: {at, way, frame} as it was drawn, now: {at, way} as it
+// would be. At once when it has not been drawn yet or its middle has jumped more than a tenth of its reach (a
+// teleport, the free camera); else only on its turn (every), and then when its snapped middle has moved, the sun has
+// turned more than `turned` radians or `idle` frames have gone by (what moves in it: buses, new tiles).
+export const turned=.002
+export function due(c,frame,last,now){
+  if(!last)return true
+  const a=last.at,b=now.at
+  if(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>c.reach*.1)return true
+  if(c.every>1&&(frame+c.phase)%c.every!==0)return false
+  if(a.x!==b.x||a.y!==b.y||a.z!==b.z)return true
+  if(dot(last.way,now.way)<Math.cos(turned))return true
+  return frame-last.frame>=(c.idle??c.every)
+}
+// What casts into a map that is not the near one: what is marked farShadow (true or false), else a single mesh
+// (not instanced: those are the crowds of small props, cars and facade details of a whole tile) at least `least`
+// metres round.
+export const caster=({flag,instanced,radius},least)=>flag===true||flag!==false&&!instanced&&radius>=least
+// The list of such things is gathered again every so many frames (and checked as still shown each time it is used).
+export const gather=20
+// A map that is off: every point maps outside it, so the shader passes over it (row-major, for Matrix4.set).
+export const off=[0,0,0,-1,0,0,0,-1,0,0,0,-1,0,0,0,1]
+
+// The shader, as the JavaScript below. smoothstep as GLSL's.
+export const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+// How far inside a map's square a point is, in shares of its width (0 at the edge, .5 in the middle), or -1 when
+// outside it or outside its depth. p: the point in the map's coordinates (0–1).
+export const edge=p=>p.z>1||p.z<0?-1:Math.min(p.x,1-p.x,p.y,1-p.y)
+// The weight of each map at a point, from the edges in order: each takes what the nearer ones left, as much as it
+// holds the point; what no map takes is lit. The weights and the lit share add up to 1.
+export function weights(edges){
+  let left=1
+  const out=edges.map(e=>{
+    if(left<=0||e<=0)return 0
+    const k=smooth(0,band,e),w=left*k
+    left*=1-k
+    return w
+  })
+  return {weights:out,lit:left}
+}
+// The GLSL: csmShadow() for the sun, appended to three.js's shadowmap_pars_fragment (four maps at most).
+export const pars=`
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+	// B1215: the cascades of the sun's shadow (shadow-rules.js): each map takes what the nearer ones left, as much as it
+	// holds the point; over the last ${band} of its width it gives way to the next one; what no map holds is lit.
+	float csmEdge( vec4 c ) {
+		vec3 p = c.xyz / c.w;
+		if ( p.z > 1.0 || p.z < 0.0 ) return - 1.0;
+		return min( min( p.x, 1.0 - p.x ), min( p.y, 1.0 - p.y ) );
+	}
+	float csmShadow() {
+		float lit = 0.0, left = 1.0, csmE, csmK;
+		DirectionalLightShadow csmS;
+${[0,1,2,3].map(i=>`		#if NUM_DIR_LIGHT_SHADOWS > ${i}
+		csmE = csmEdge( vDirectionalShadowCoord[ ${i} ] );
+		if ( left > 0.0 && csmE > 0.0 ) {
+			csmK = smoothstep( 0.0, ${band.toFixed(3)}, csmE );
+			csmS = directionalLightShadows[ ${i} ];
+			lit += left * csmK * getShadow( directionalShadowMap[ ${i} ], csmS.shadowMapSize, csmS.shadowIntensity, csmS.shadowBias, csmS.shadowRadius, vDirectionalShadowCoord[ ${i} ] );
+			left *= 1.0 - csmK;
+		}
+		#endif`).join('\n')}
+		return lit + left;
+	}
+#endif
+`
+export const patchPars=chunk=>chunk.includes('csmShadow')?chunk:chunk+pars
+// three.js's directional light loop: the first light (the sun) takes its shadow from csmShadow(); the cascades after
+// it, black lights that only carry the maps, are passed over (no light, no samples). Throws if three.js changed.
+const loop='for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {'
+const call='getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )'
+export function patchLights(chunk){
+  if(chunk.includes('csmShadow'))return chunk
+  const a=chunk.indexOf(loop),b=chunk.indexOf(call,a),c=chunk.indexOf('RE_Direct(',b),d=chunk.indexOf('\n',c)
+  if(a<0||b<0||c<0||d<0)throw Error('B1215: three.js directional light loop not found')
+  const open='\n\t\t#if ( UNROLLED_LOOP_INDEX == 0 ) || ! defined( USE_SHADOWMAP ) || ( UNROLLED_LOOP_INDEX >= NUM_DIR_LIGHT_SHADOWS )'
+  return chunk.slice(0,a+loop.length)+open+chunk.slice(a+loop.length,b)+'csmShadow()'+chunk.slice(b+call.length,d)+'\n\t\t#endif'+chunk.slice(d)
+}

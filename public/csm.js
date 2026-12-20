@@ -1,0 +1,130 @@
+// B1215: cascaded shadow maps (shadow-rules.js). The sun (view.js) keeps its own map round the player as the near
+// cascade; behind it one or two black directional lights of the same way carry further maps ahead of the camera, out
+// to the fog. Every lit material takes the sun's shadow from all of them (csmShadow, patched into three.js's chunks
+// here), while the black lights add no light and are passed over in the shader. Their maps are drawn less often and
+// only with the big casters: single meshes of a few metres and more (houses, buses) and what is marked
+// userData.farShadow (the trees, grove.js). ao.js, wet.js, cloudshade.js and unseen.js keep using the sun's own map.
+import {T} from './art.js'
+import {near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchLights} from './shadow-rules.js'
+import {level} from './quality.js'
+import {G,w,onFrame,testApi} from './game.js'
+
+const C=T.ShaderChunk
+C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
+C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
+
+const outside=new T.Matrix4().set(...off),look=new T.Vector3(),way=new T.Vector3(),offset=new T.Vector3()
+const parts=[],stats={near:{calls:0,triangles:0},cascades:[]}
+let frame=0,built=[near]
+onFrame(600,()=>{frame++})
+
+// Makes the cascades the tier the game starts on asks for, behind the sun, and takes over the drawing of the shadow
+// maps of the scene. Returns the cascades' lights.
+export function cascades(scene,sun,renderer){
+  built=cascadesFor(Math.min(2,level()))
+  sun.shadow.camera.userData.cascade=0
+  for(let i=1;i<built.length;i++){
+    const s=built[i],light=new T.DirectionalLight(0x000000,0)
+    light.name='Varjukaskaad '+i
+    light.castShadow=true;light.shadow.autoUpdate=false;light.shadow.needsUpdate=false
+    light.shadow.mapSize.set(s.size,s.size);light.shadow.radius=s.radius
+    Object.assign(light.shadow.camera,{left:-s.reach,right:s.reach,top:s.reach,bottom:-s.reach})
+    light.shadow.camera.userData.cascade=i
+    scene.add(light)
+    parts.push({light,spec:s,last:null,on:false,list:[]})
+    stats.cascades.push({calls:0,triangles:0,draws:0})
+  }
+  if(!parts.length)return []
+  const sm=renderer.shadowMap,draw=sm.render,info=renderer.info.render
+  // The far maps are drawn from this stand-in for the scene, holding only their casters.
+  const only={visible:true,layers:new T.Layers(),children:[],traverse:f=>scene.traverse(f)}
+  let found=[],foundAt=-gather,placed=-1
+  const nearList=[],dueList=[],lit=[]
+  sm.render=function(lights,root,camera){
+    if(root!==scene||!lights.length)return draw.call(this,lights,root,camera)
+    nearList.length=dueList.length=0
+    for(const l of lights)if(!l.shadow.camera.userData.cascade)nearList.push(l)
+    snapSun(sun)
+    if(placed!==frame){placed=frame;place(sun,camera,dueList)}
+    let a=info.calls,t=info.triangles
+    draw.call(this,nearList,root,camera)
+    stats.near.calls=info.calls-a;stats.near.triangles=info.triangles-t
+    if(dueList.length){
+      if(frame-foundAt>=gather){found=collect(scene,Math.min(...parts.map(p=>p.spec.least)));foundAt=frame}
+      for(const part of dueList){
+        const list=only.children=part.list;list.length=0
+        for(const f of found)if(f.radius>=part.spec.least&&shown(f.o,scene))list.push(f.o)
+        // What casts only far off (trees with none near) casts here.
+        for(const o of list)if(!o.castShadow){o.castShadow=true;lit.push(o)}
+        a=info.calls;t=info.triangles
+        try{draw.call(this,[part.light],only,camera)}
+        finally{for(const o of lit)o.castShadow=false;lit.length=0}
+        const s=stats.cascades[parts.indexOf(part)];s.calls=info.calls-a;s.triangles=info.triangles-t;s.draws++
+        list.length=0
+      }
+      dueList.length=0
+    }
+    // three.js puts each map's matrix in the shader after this: a cascade that is off maps everything outside it.
+    for(const part of parts)if(!part.on)part.light.shadow.matrix.copy(outside)
+  }
+  return parts.map(p=>p.light)
+}
+// The sun's map snapped to its texels, so its edges do not crawl as the player walks.
+function snapSun(sun){
+  const t=sun.target.position,step=texel(near)
+  offset.subVectors(sun.position,t);way.copy(offset).normalize()
+  const s=snap(t,way,step)
+  if(s.x===t.x&&s.y===t.y&&s.z===t.z)return
+  t.set(s.x,s.y,s.z);sun.position.copy(t).add(offset)
+  sun.updateMatrixWorld();sun.target.updateMatrixWorld()
+}
+// Each cascade in use set ahead of this camera along the sun's way; those whose turn it is go on the list to draw.
+function place(sun,camera,list){
+  const using=plan(built,G.quality).slice(1)
+  way.subVectors(sun.position,sun.target.position).normalize()
+  camera.getWorldDirection(look)
+  for(const [i,part] of parts.entries()){
+    const spec=using[i],light=part.light,shadow=light.shadow
+    // Off in the rooms and minigames, and on a tier that does not want it.
+    if(!spec||w?.game){if(part.on){part.on=false;part.last=null}continue}
+    const at=snap(centre(camera.position,look,spec.ahead,sun.target.position.y),way,texel(spec))
+    const now={at,way:{x:way.x,y:way.y,z:way.z}}
+    if(!due(spec,frame,part.on?part.last:null,now))continue
+    part.on=true;part.last={...now,frame}
+    const box=depth(spec.reach,way.y),cam=shadow.camera,b=biases(spec,box)
+    if(cam.near!==box.near||cam.far!==box.far){cam.near=box.near;cam.far=box.far;cam.updateProjectionMatrix()}
+    shadow.normalBias=b.normalBias;shadow.bias=b.bias;shadow.intensity=sun.shadow.intensity
+    light.target.position.set(at.x,at.y,at.z)
+    light.position.set(at.x+way.x*box.distance,at.y+way.y*box.distance,at.z+way.z*box.distance)
+    light.updateMatrixWorld();light.target.updateMatrixWorld()
+    shadow.needsUpdate=true
+    list.push(part)
+  }
+}
+// The meshes that may cast into a far map, with their radius in metres, from what is shown.
+const sphere=new T.Sphere()
+function collect(scene,least){
+  const out=[]
+  const walk=o=>{
+    if(!o.visible)return
+    if(o.isMesh&&(o.castShadow||o.userData.farShadow)){
+      const flag=o.userData.farShadow,instanced=!!o.isInstancedMesh
+      let radius=0
+      if(!instanced&&flag==null){
+        const g=o.geometry
+        if(!g.boundingSphere)g.computeBoundingSphere()
+        radius=(g.boundingSphere?.radius||0)*o.matrixWorld.getMaxScaleOnAxis()
+      }
+      if(caster({flag,instanced,radius},least)){out.push({o,radius:flag===true?Infinity:radius});return}
+    }
+    for(const c of o.children)walk(c)
+  }
+  walk(scene)
+  return out
+}
+// Still in the scene and shown.
+function shown(o,scene){
+  for(;o;o=o.parent){if(!o.visible)return false;if(o===scene)return true}
+  return false
+}
+testApi({csm:{stats,get parts(){return parts.map(p=>({name:p.light.name,on:p.on,spec:p.spec,at:p.last?.at,size:p.light.shadow.mapSize.x}))},axes}})

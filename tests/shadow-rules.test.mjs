@@ -1,0 +1,168 @@
+// B1215: cascaded shadow maps (public/shadow-rules.js, public/csm.js).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import * as T from '../public/vendor/three.module.min.js'
+import {band,near,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchLights} from '../public/shadow-rules.js'
+import {shadow} from '../public/light-rules.js'
+
+const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
+const close=(a,b,e=1e-9)=>Math.abs(a-b)<=e
+
+test('three maps on the full tier, two on the next, the near one alone below; the near one as sharp as before',()=>{
+  assert.deepEqual([0,1,2,3,4].map(t=>cascadesFor(t).length),[3,2,1,1,1])
+  for(const t of [0,1,2,4])assert.equal(cascadesFor(t)[0],near)
+  assert.equal(near.size,shadow.size);assert.equal(near.reach,shadow.reach);assert.equal(near.radius,shadow.radius)
+  const fog=365 // main.js scene.fog far
+  for(const list of tiers){
+    // Each map further out reaches further and is coarser, and the last one reaches about the fog.
+    for(let i=1;i<list.length;i++){
+      assert.ok(list[i].reach>list[i-1].reach&&texel(list[i])>=texel(list[i-1]),'tier map '+i)
+      assert.ok(list[i].ahead-list[i].reach<=list[i-1].ahead+list[i-1].reach*.6,'overlaps the one before')
+      assert.ok(list[i].least>0&&list[i].every>=2)
+    }
+    const last=list.at(-1)
+    assert.ok(last.ahead+last.reach>=fog-20&&last.ahead+last.reach<=fog+60,'to the fog: '+(last.ahead+last.reach))
+    assert.ok(texel(last)<.4,'far shadows still a house wide: '+texel(last))
+  }
+  // Memory: no more than two maps beyond the near one, none over 1536 px.
+  for(const list of tiers)for(const c of list)assert.ok(c.size<=1536)
+})
+
+test('a later, lower tier keeps the near and the farthest maps; a higher one keeps what there is',()=>{
+  const full=cascadesFor(0),[n,m,f]=full
+  assert.deepEqual(plan(full,0),[n,m,f])
+  assert.deepEqual(plan(full,1),[n,null,f])
+  assert.deepEqual(plan(full,3),[n,null,null])
+  const two=cascadesFor(1)
+  assert.deepEqual(plan(two,0),two)
+  assert.deepEqual(plan(two,2),[two[0],null])
+  assert.deepEqual(plan([near],0),[near])
+})
+
+test('the map\'s axes are three.js\'s, and snapping moves a point across the light to whole texels only',()=>{
+  const way=new T.Vector3(.4,.62,-.5).normalize(),cam=new T.OrthographicCamera()
+  cam.position.copy(way).multiplyScalar(80);cam.lookAt(0,0,0);cam.updateMatrixWorld()
+  const e=cam.matrixWorld.elements,a=axes(way)
+  for(const [k,o] of [['x',0],['y',4],['z',8]])for(const [c,j] of [['x',0],['y',1],['z',2]])assert.ok(close(a[k][c],e[o+j],1e-9),k+c)
+  const step=texel(cascadesFor(0)[2])
+  for(const p of [{x:12.34,y:3.2,z:-71.9},{x:-1500.2,y:-11,z:920.77}]){
+    const s=snap(p,way,step),d={x:s.x-p.x,y:s.y-p.y,z:s.z-p.z}
+    const along=d.x*a.z.x+d.y*a.z.y+d.z*a.z.z,u=s.x*a.x.x+s.y*a.x.y+s.z*a.x.z,v=s.x*a.y.x+s.y*a.y.y+s.z*a.y.z
+    assert.ok(close(along,0,1e-9),'not along the light')
+    assert.ok(Math.hypot(d.x,d.y,d.z)<=step*Math.SQRT1_2+1e-9,'at most half a texel each way')
+    assert.ok(close(u/step,Math.round(u/step),1e-6)&&close(v/step,Math.round(v/step),1e-6),'on the texel grid')
+    // Moving less than a texel's worth may move the map only by whole texels: the shadows stay put on the ground.
+    const q=snap({x:p.x+step*.3,y:p.y,z:p.z-step*.2},way,step),m={x:q.x-s.x,y:q.y-s.y,z:q.z-s.z}
+    const mu=(m.x*a.x.x+m.y*a.x.y+m.z*a.x.z)/step,mv=(m.x*a.y.x+m.y*a.y.y+m.z*a.y.z)/step
+    assert.ok(close(mu,Math.round(mu),1e-6)&&close(mv,Math.round(mv),1e-6))
+  }
+  // Straight above (never in Estonia) still gives axes.
+  const up=axes({x:0,y:1,z:0});assert.ok(close(Math.hypot(up.x.x,up.x.y,up.x.z),1))
+})
+
+test('the square lies ahead along the view, under the camera looking down; its size never changes as it turns',()=>{
+  const eye={x:100,y:40,z:-20}
+  const level=centre(eye,{x:0,y:0,z:-1},170,3);assert.deepEqual(level,{x:100,y:3,z:-190})
+  const down=centre(eye,{x:0,y:-1,z:0},170,3);assert.deepEqual(down,{x:100,y:3,z:-20})
+  // Turning moves the middle on a circle; the reach and texel are the spec's, whatever the view.
+  const far=cascadesFor(0)[2]
+  for(let a=0;a<6.3;a+=.7){const c=centre(eye,{x:Math.sin(a),y:0,z:Math.cos(a)},far.ahead,0);assert.ok(close(Math.hypot(c.x-eye.x,c.z-eye.z),far.ahead,1e-9))}
+})
+
+test('the box holds the ground across the square and what stands 150 m up towards the sun, at any sun',()=>{
+  for(const s of [.41,.6,.83,1]){
+    const reach=200,box=depth(reach,s),cot=Math.sqrt(1-s*s)/s
+    // The light's ray from a point at height h, across the square at its edge: depth = distance - (along the way).
+    const deepest=box.distance-(-reach*cot-60/s),shallowest=box.distance-(reach*cot+150/s)
+    assert.ok(shallowest>=box.near-1e-9,'the tallest top at the far edge is in front of the near plane '+s)
+    assert.ok(deepest<=box.far+1e-9,'the lowest ground at the near edge is before the far plane '+s)
+    assert.ok(box.far-box.near<1600)
+  }
+  // The near map keeps its biases; the far ones lift mostly towards the light, a little along the normal.
+  const b=biases(near,{near:1,far:160});assert.equal(b.normalBias,.025);assert.equal(b.bias,-.00015)
+  for(const f of cascadesFor(0).slice(1)){
+    const box=depth(f.reach,.6),fb=biases(f,box)
+    assert.ok(close(fb.normalBias,.45*texel(f),1e-4)&&fb.normalBias<.15)
+    assert.ok(close(-fb.bias*(box.far-box.near),2.5*texel(f),1e-9))
+  }
+})
+
+test('far maps are drawn on their turn when something changed, at once after a jump, and not all in one frame',()=>{
+  const [,m,f]=cascadesFor(0),way={x:0,y:.8,z:.6},at={x:0,y:0,z:0}
+  assert.ok(due(f,7,null,{at,way}),'never drawn')
+  const last={at,way,frame:10}
+  const turns=c=>[...Array(16).keys()].map(k=>10+k).filter(n=>due(c,n,{...last,frame:n-1},{at:{x:1,y:0,z:0},way}))
+  assert.deepEqual(turns(m).map(n=>n%2),turns(m).map(()=>1))
+  assert.deepEqual(turns(f).map(n=>n%4),turns(f).map(()=>2))
+  assert.ok(turns(m).every(n=>!turns(f).includes(n)),'the middle and far maps take turns')
+  // Nothing moved: only after idle frames.
+  const still=n=>due(f,n,last,{at,way})
+  assert.ok(!still(14)&&!still(38)&&still(42))
+  // The sun turned enough, or a jump.
+  assert.ok(due(f,14,last,{at,way:{x:0,y:.8-.003,z:Math.sqrt(1-(.8-.003)**2)}}))
+  assert.ok(due(f,13,last,{at:{x:f.reach*.2,y:0,z:0},way}),'a jump does not wait')
+  assert.ok(!due(f,13,last,{at:{x:1,y:0,z:0},way}),'a step does')
+})
+
+test('far maps take houses, buses and trees, not the instanced props, facade details or people',()=>{
+  const least=cascadesFor(0)[2].least
+  assert.ok(caster({instanced:false,radius:60},least),'a tile\'s houses')
+  assert.ok(caster({instanced:false,radius:6},least),'a bus')
+  assert.ok(!caster({instanced:false,radius:.9},least),'a limb')
+  assert.ok(!caster({instanced:true,radius:80},least),'a tile\'s facade kits')
+  assert.ok(caster({flag:true,instanced:true,radius:0},least),'trees')
+  assert.ok(!caster({flag:false,instanced:false,radius:90},least),'marked off')
+  assert.ok(caster({instanced:false,radius:2.4},cascadesFor(0)[1].least),'a car in the middle map')
+})
+
+test('the maps blend over their last band and the last fades out: no step anywhere, the near map wins inside',()=>{
+  assert.equal(edge({x:.5,y:.5,z:.5}),.5);assert.equal(edge({x:.5,y:.5,z:1.2}),-1);assert.ok(edge({x:-.1,y:.5,z:.5})<0)
+  // A walk from the middle of the near map out through two more maps: the near map spans 68 m, the others more.
+  const widths=[68,128,400],mids=[0,40,150]
+  const edgesAt=x=>widths.map((w,i)=>edge({x:.5+(x-mids[i])/w,y:.5,z:.5}))
+  let prev=null
+  for(let x=0;x<=360;x+=.1){
+    const {weights:ws,lit}=weights(edgesAt(x)),sum=ws.reduce((a,b)=>a+b,0)+lit
+    assert.ok(close(sum,1,1e-9))
+    if(x<34-68*band)assert.deepEqual([ws[0],lit],[1,0],'only the near map inside it at '+x)
+    if(prev)for(let i=0;i<3;i++)assert.ok(Math.abs(ws[i]-prev.weights[i])<.05,'smooth at '+x)
+    prev={weights:ws,lit}
+  }
+  assert.equal(weights(edgesAt(400)).lit,1,'lit past the last map')
+  assert.ok(close(smooth(0,band,band/2),.5))
+})
+
+test('the shader: three.js\'s loop takes csmShadow for the sun and passes over the black cascades',()=>{
+  const lights=T.ShaderChunk.lights_fragment_begin,patched=patchLights(lights)
+  assert.equal(patchLights(patched),patched,'once')
+  assert.equal(patched.split('csmShadow()').length,2)
+  assert.ok(!patched.includes('getShadow( directionalShadowMap[ i ]'))
+  // three.js unrolls the loop up to the first } followed by its end pragma: the guard stays inside it.
+  const unroll=/#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*(\d+)\s*;\s*i\s*<\s*NUM_DIR_LIGHTS\s*;\s*i\s*\+\+\s*\)\s*{([\s\S]+?)}\s+#pragma unroll_loop_end/
+  const body=patched.match(unroll)[2]
+  assert.match(body,/^\s*#if \( UNROLLED_LOOP_INDEX == 0 \) \|\| ! defined\( USE_SHADOWMAP \) \|\| \( UNROLLED_LOOP_INDEX >= NUM_DIR_LIGHT_SHADOWS \)/)
+  assert.match(body,/RE_Direct\([^\n]*\n\t\t#endif\n\t$/)
+  // cloudshade.js's hook still finds its place, before or after.
+  assert.equal(patched.split('getDirectionalLightInfo( directionalLight, directLight );').length,2)
+  assert.throws(()=>patchLights('void main(){}'))
+  const p=patchPars(T.ShaderChunk.shadowmap_pars_fragment)
+  assert.ok(p.endsWith(pars)&&patchPars(p)===p)
+  for(const i of [0,1,2,3])assert.ok(pars.includes(`#if NUM_DIR_LIGHT_SHADOWS > ${i}`)&&pars.includes(`directionalShadowMap[ ${i} ]`))
+  assert.ok(pars.includes(`smoothstep( 0.0, ${band.toFixed(3)}, csmE )`))
+  // Balanced preprocessor blocks.
+  const ifs=s=>(s.match(/#if/g)||[]).length-(s.match(/#endif/g)||[]).length
+  assert.equal(ifs(patched),ifs(lights));assert.equal(ifs(pars),0)
+})
+
+test('wired: the sun stays first and the near map, the others find it; trees and far woods cast far; a cascade off maps outside',()=>{
+  const view=read('public/view.js')
+  assert.ok(view.indexOf('scene.add(sky,sun,sun.target)')<view.indexOf('cascades(scene,sun,renderer)'))
+  for(const f of ['public/ao.js','public/cloudshade.js','public/unseen.js'])assert.match(read(f),/children\.find\(o=>o\.isDirectionalLight&&o\.castShadow\)/,f)
+  assert.match(read('dev/debug.js'),/if\(o\.isDirectionalLight&&o\.castShadow\)s\?\?=o/)
+  const grove=read('public/grove.js')
+  assert.ok(grove.includes('mesh.count=light?.userData.cascade?total:near')&&grove.includes('mesh.userData.farShadow=true')&&grove.includes('parent.userData.farShadow=true'))
+  const m=new T.Matrix4().set(...off)
+  for(const p of [new T.Vector4(0,0,0,1),new T.Vector4(1500,-20,900,1)]){const c=p.applyMatrix4(m);assert.ok(edge({x:c.x/c.w,y:c.y/c.w,z:c.z/c.w})<0)}
+  assert.match(read('public/features.js')+read('public/main.js')+view,/csm\.js/)
+})

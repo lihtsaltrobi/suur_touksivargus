@@ -271,7 +271,8 @@ function treeRange(mesh,season){
     for(const shape of [full,simple,pair])if(shape&&shape!==mesh.geometry)shape.dispose()
   })
   let near=total,lastX=Infinity,lastZ=Infinity,lastRadius,lastFull
-  mesh.onBeforeShadow=()=>{mesh.count=near}
+  // B1215: the far cascades (csm.js) take every tree of the group.
+  mesh.onBeforeShadow=(r,o,c,light)=>{mesh.count=light?.userData.cascade?total:near}
   mesh.onAfterShadow=()=>{mesh.count=total}
   // B1640: whole up to `upTo` m (lod-rules.js: where a tree is still big in the picture, 95 m at least), then the
   // silhouettes cross-fade in over `band` m.
@@ -343,6 +344,8 @@ export function joinWoods(root,view,hidden,joined){
       parent.name=parts[0].name
       parent.instanceColor=new T.InstancedBufferAttribute(new Float32Array(size*3),3)
       parent.frustumCulled=false;parent.receiveShadow=true
+      // B1215: these far trees cast into the far cascades only (csm.js).
+      parent.userData.farShadow=true;if(shade)parent.customDepthMaterial=shade
       root.add(parent)
     }
     const {parent}=set
@@ -408,7 +411,7 @@ export function grove(root,trees,ground,collide,season=now.season){
       // B1277: and its crown's colour, which its leaves take.
       if(kind!=='bush')(root.userData.trunks??=[]).push([x,z,width,kind,y,h+2,colour])
     })
-    mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade
+    mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade;mesh.userData.farShadow=true
     treeRange(mesh,season)
     if(!kinds.has(kind))kinds.set(kind,{parts:[],visible:[],previous:[]})
     kinds.get(kind).parts.push(mesh)
