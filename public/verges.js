@@ -7,13 +7,16 @@ import {seat} from './bench-rules.js'
 import {thing,stand,keep,chance} from './thing-rules.js'
 import {strewn} from './breakables-rules.js'
 import {benchLooks,binLooks,bushLooks,furnitureLook,furnitureReach,nudge,apart} from './repeat-rules.js'
+import {levelOn,benchFeet,FOOT} from './contact-rules.js'
 
 // An even share of a list, so a full tile thins out instead of leaving its last areas bare.
 export const thin=(list,cap)=>list.length<=cap?list:Array.from({length:cap},(_,i)=>list[Math.floor(i*list.length/cap)])
 
 // 0 lamp (head towards +z), 1 bench (back at +x), 2 bin; also the Jõgeva square's (B1431). B1287: look picks the
 // paint of a bench or bin (repeat-rules.js), 0 the one of before.
-export function furnish(g,kind,look=0){
+// B1284: drops, how far the ground lies below each foot on a slope (contact-rules.js levelOn: a bench's four feet in
+// benchFeet order, a bin's one), so the foot reaches down to it.
+export function furnish(g,kind,look=0,drops=[]){
   const frame=0x304353
   if(kind===0){
     cyl(g,frame,0,2.7,0,.115,5.4,.115)
@@ -30,6 +33,8 @@ export function furnish(g,kind,look=0){
       for(const d of [-1,1]){
         box(g,frame,d*.18,.22,z,.07,.44,.09).rotation.z=d*.22
         box(g,frame,d*.22,.05,z,.13,.1,.14)
+        const drop=drops[(z>0?2:0)+(d>0?1:0)]||0
+        if(drop>FOOT)box(g,frame,d*.22,.01-drop/2,z,.11,drop+.02,.12)
       }
       box(g,frame,.24,.63,z,.08,.68,.09)
     }
@@ -44,6 +49,7 @@ export function furnish(g,kind,look=0){
     const [body,rib,lid]=binLooks[look]||binLooks[0]
     cyl(g,body,0,.4,0,.54,.8,.54)
     cyl(g,frame,0,.085,0,.59,.17,.59)
+    if(drops[0]>FOOT)cyl(g,frame,0,.01-drops[0]/2,0,.57,drops[0]+.02,.57)
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4
       box(g,rib,.27*Math.sin(a),.44,.27*Math.cos(a),.07,.59,.037).rotation.y=a
@@ -140,12 +146,16 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     yield
     if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
     if(!clearVerge(t,x,z)||t.rails.some(l=>distance(l,x,z,3)<3))continue
-    const kind=used.length%3,y=ground(x,z)
+    const kind=used.length%3
     // B1287: a bench or bin not in the paint of the nearest of its kind, and not quite square to the street.
     const taken=looks.filter(([k,u,v])=>k===kind&&Math.hypot(x-u,z-v)<furnitureReach).map(l=>l[3])
     const {look,turn}=furnitureLook(kind,x,z,taken),a=road+turn
+    // B1284: a bench or bin on a slope stands level on its highest foot; the others reach down to the ground.
+    const feet=kind===1?benchFeet:kind===2?[[.27,0],[-.27,0],[0,.27],[0,-.27]]:[[0,0]]
+    const level=levelOn(feet.map(([u,v])=>{const q=toWorld(x,z,a,u,v);return ground(q.x,q.z)}))
+    const y=level.y,drops=kind===2?[Math.max(...level.drops)]:level.drops
     const g=group(t.g,x,y,z,a)
-    furnish(g,kind,look);used.push([x,z]);looks.push([kind,x,z,look])
+    furnish(g,kind,look,drops);used.push([x,z]);looks.push([kind,x,z,look])
     // B936: the lamp post, bench and bin are solid. B1384: for a car only until it hits them.
     const q=stand(t,thing(['lamp','bench','bin'][kind],x,y,z),[g],kind===0?post(x,z,.12,y+5.5):kind===1?slab(x,z,.62,1.9,y+.9,a):post(x,z,.3,y+1))
     if(kind===0)keep(q,t.lamps,[x+Math.sin(a),y+5.13,z+Math.cos(a)]) // B1223: the head of the lamp

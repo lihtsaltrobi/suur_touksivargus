@@ -16,6 +16,7 @@ import {strength} from './grime-rules.js'
 import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
 import {kitFor,clearOfPlaces} from './facade-kits-rules.js'
 import {wallDetails,houseDetails,balconyColumn,coping,roofVents,chimney,sidesOf} from './facade-details.js'
+import {skirtBottom,PLINTH} from './contact-rules.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
@@ -286,7 +287,8 @@ export function facades(kits=null){
   const white=[1,1,1],dim=[.48,.57,.72]
   // B1243: the grime at a wall's foot (grime.js): the house's ground height and the wall's strength; near(x,z) gives
   // metres to the nearest street (city.js), Infinity until it is known.
-  let foot=0,grime=0,near=()=>Infinity
+  // B1284: ground(x,z) the ground's height (city.js), so the grime and the plinth's foot follow a slope; null in tests.
+  let foot=0,grime=0,near=()=>Infinity,ground=null
   // B1238: the house's own seed (material-variety-rules.js): its tone, wear and gloss, its roof's and its parts'.
   let seed=0
   // B1234: the house's kind of wear (wear-rules.js), the top of its walls (the eaves, or a parapet's top) and whether
@@ -304,7 +306,8 @@ export function facades(kits=null){
     for(let i=0;i<4;i++)if(base&&i<2)tones.push(dim[0]*tint[0],dim[1]*tint[1],dim[2]*tint[2]);else tones.push(...tint)
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
     const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0;rooms.push(room,room,room,room)
-    dirt.push(foot,grime,foot,grime,foot,grime,foot,grime);seeds.push(seed,seed,seed,seed)
+    const fa=ground?ground(a[0],a[1]):foot,fb=ground?ground(b[0],b[1]):foot
+    dirt.push(fa,grime,fb,grime,fa,grime,fb,grime);seeds.push(seed,seed,seed,seed)
     const wc=wearCode(wearKind,bays,v0===0&&v1===1,wearAbove);wears.push(wearTop,wc,wearTop,wc,wearTop,wc,wearTop,wc)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
     if(kits&&facing&&lit&&v0===0&&v1===1){kits.house(foot,grime,seed);wallDetails(kits,{a,b,low,high,strip,bays,n:facing,tint,foot,skip,free})}
@@ -426,6 +429,7 @@ export function facades(kits=null){
   }
   return {
     streets(fn){near=fn},
+    grounds(fn){ground=fn},
     get blank(){return blank},
     // B951: holes are courtyards, left open in the roof and walled like the outline.
     // B1413: cover holds runs [first edge, count, neighbour's height] of edges against another step of the
@@ -500,7 +504,8 @@ export function facades(kits=null){
         if(next===undefined&&width>=7&&roof>y+2.6)edges.push(wallEdge(a,b,y-4,roof,width))
         const bays=Math.max(1,Math.round(width/(church?4.5:3.3))),road=near((a[0]+b[0])/2,(a[1]+b[1])/2)
         closest=Math.min(closest,road);grime=strength(kind,road)
-        if(next===undefined)wall(a,b,y-4,y,7,1)
+        // The plinth: from the base down to below the ground (B1284: a house on a slope shows it on its downhill side).
+        if(next===undefined)wall(a,b,ground?skirtBottom(y,Math.min(ground(a[0],a[1]),ground(b[0],b[1]))):y-PLINTH.deep,y,7,1)
         if(width<1.6||h<2.6){wall(a,b,y,roof,house?style:7,1,false,tint,0,house?.3:1);continue}
         // B1617: a blank end in the wall's own plaster, the plain band over the windows stretched over it, unlit.
         if(points===outer&&next===undefined&&ends.includes(i))wall(a,b,y,roof,style,.5,false,tint,...GABLE.band,false)

@@ -10,6 +10,7 @@ import {trainKinds} from './trainride-art.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {visit} from './flags-rules.js'
 import {dress,wave} from './flags-art.js'
+import {shelterFeet,FOOT} from './contact-rules.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
@@ -326,6 +327,11 @@ export function platforms(t,distance){
       for(let i=0;i<5;i++)box(g,i?0x8498a8:0x2872ab,-1.05,1.81-i*.11,-1.69,.42,i?.026:.072,.02)
       for(let i=0;i<3;i++)box(g,0xea9849,0,.48,-1.69+i*.15,2.2,.08,.135)
       for(const x of [-.87,.87])box(g,0x3d4a55,x,.24,-1.55,.08,.48,.3)
+      // B1284: on a slope each post and bench foot reaches down to the ground (contact-rules.js shelterFeet).
+      shelterFeet.forEach(([u,v],i)=>{
+        const q=at(u,v),drop=y-t.height(q.x,q.z)
+        if(drop>FOOT)box(g,0x3d4a55,u,.01-drop/2,v,.08,drop+.02,i<2?.08:.3)
+      })
       const b=at(0,-1.82),s=at(-1.55,-1.2),r=at(0,-1.1)
       ;(t.covers??=[]).push(slab(r.x,r.z,3.3,1.6,y+2.57,a)) // B1465: the roof keeps rain off the bench
       const house=stand(t,thing('shelter',b.x,y,b.z),g.children.slice(sign),slab(b.x,b.z,3.1,.14,y+2.6,a),slab(s.x,s.z,.14,1.2,y+2.6,a))

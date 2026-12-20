@@ -252,6 +252,7 @@ export function grove(root,trees,ground,collide){
       mesh.setMatrixAt(i,pose.matrix)
       mesh.setColorAt(i,tint.setHex(look.tint).multiplyScalar(look.bright))
       if(kind!=='bush')collide(x,z,y+h+2)
+      if(kind!=='bush')(root.userData.trunks??=[]).push([x,z,width]) // B1284: a contact pad round the trunk (contact-pads.js)
     })
     mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade
     treeRange(mesh)

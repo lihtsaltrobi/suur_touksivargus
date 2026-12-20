@@ -3,16 +3,23 @@
 // shade. One pad a solid of a thing (thing-rules.js: posts and slabs, props-rules.js), and one for each pole that is
 // not a thing (traffic lights, crossing signs). A pad is dark at its foot and fades out over `fade` metres; all of a
 // tile's pads are one mesh (contact-pads.js), one draw call a tile. Pure, for contact-pads.js and the tests.
+// B1284, B1212: and one round each street tree's trunk. How dark and how wide a pad shows follows the light
+// (contact-rules.js lightOf, profile): each point carries how far out it lies (0 at the foot, 1 at the end of the
+// fade), how near a street lamp it is, how dark its kind is and whether it is round (a post's or trunk's foot ring).
+import {KINDS,FADE,MOST,lampNear,nearestLamp} from './contact-rules.js'
 
-// How dark a pad is at its foot (alpha) by what stands there, and how far it fades out (metres).
-export const PADS={dark:{lamp:.42,sign:.36,stop:.36,pole:.38,bench:.4,bin:.45,bollard:.4,shelter:.32,adBig:.36,adSmall:.36},fallback:.34,fade:.38,most:.7,segments:10}
-// The pads of a list of things ({kind, solids:[{x,z,w,d,a}]}) and loose poles ([x,z,r]):
+// How dark a pad is at its foot (alpha) by what stands there, and how far it fades out at most (metres).
+export const PADS={dark:Object.fromEntries(Object.entries(KINDS).map(([k,v])=>[k,v.dark])),fallback:.34,fade:FADE,most:MOST,segments:10}
+// Trees a tile pads at most, the trunk's radius for a tree of width 1 (grove.js) and how far past it the ground is
+// fully dark (the root flare and the litter round it).
+export const TREES={most:900,trunk:.16,flare:.14}
+// The pads of a list of things ({kind, solids:[{x,z,w,d,a}]}), loose poles ([x,z,r]) and trees ([x,z,width]):
 // [{x,z,w,d,a,round,dark}] w,d the footprint the pad is darkest over (a round one: w its diameter).
-export function padsOf(things=[],poles=[]){
+export function padsOf(things=[],poles=[],trees=[]){
   const out=[]
   for(const q of things){
     const dark=PADS.dark[q.kind]
-    if(dark==null)continue // loose things (cones, boxes) are moved about
+    if(dark==null||q.kind==='person'||q.kind==='body'||q.kind==='wheel')continue // loose things (cones, boxes) are moved about
     for(const b of q.solids||[]){
       const w=Math.min(b.w||0,8),d=Math.min(b.d||0,8)
       if(!(w>0&&d>0))continue
@@ -21,18 +28,20 @@ export function padsOf(things=[],poles=[]){
     }
   }
   for(const [x,z,r=.12] of poles)out.push({x,z,w:2*r,d:2*r,a:0,round:true,dark:PADS.dark.pole})
+  for(const [x,z,width=1] of trees.slice(0,TREES.most)){const r=TREES.trunk*Math.sqrt(width)+TREES.flare;out.push({x,z,w:2*r,d:2*r,a:0,round:true,dark:PADS.dark.tree})}
   return out
 }
-// The triangles of one pad in its own frame: points [u,v,alpha] (u across, v along, turned by a) and faces.
+// The triangles of one pad in its own frame: points [x,z,alpha,out,dark] and faces; alpha is the pad's dark at its
+// foot and 0 faded out, out 0 at the foot to 1 at the end of the fade, dark the pad's own.
 // A round pad: a ring at its foot (the post's edge) at full dark round its middle, then a ring PADS.fade further out
 // at none. A box: the footprint at full dark and a frame round it fading out.
 export function padShape(p){
-  const fade=PADS.fade,pts=[],faces=[]
+  const fade=PADS.fade,pts=[],faces=[],dark=Math.min(PADS.most,p.dark)
   if(p.round){
     const n=PADS.segments,r=p.w/2
-    pts.push([0,0,p.dark])
-    for(let i=0;i<n;i++){const t=i/n*Math.PI*2;pts.push([Math.cos(t)*r,Math.sin(t)*r,p.dark])}
-    for(let i=0;i<n;i++){const t=i/n*Math.PI*2;pts.push([Math.cos(t)*(r+fade),Math.sin(t)*(r+fade),0])}
+    pts.push([0,0,0])
+    for(let i=0;i<n;i++){const t=i/n*Math.PI*2;pts.push([Math.cos(t)*r,Math.sin(t)*r,0])}
+    for(let i=0;i<n;i++){const t=i/n*Math.PI*2;pts.push([Math.cos(t)*(r+fade),Math.sin(t)*(r+fade),1])}
     for(let i=0;i<n;i++){
       const j=(i+1)%n
       faces.push(0,1+i,1+j)
@@ -40,12 +49,20 @@ export function padShape(p){
     }
   }else{
     const w=p.w/2,d=p.d/2,W=w+fade,D=d+fade
-    for(const [u,v] of [[-w,-d],[w,-d],[w,d],[-w,d]])pts.push([u,v,p.dark])
-    for(const [u,v] of [[-W,-D],[W,-D],[W,D],[-W,D]])pts.push([u,v,0])
+    for(const [u,v] of [[-w,-d],[w,-d],[w,d],[-w,d]])pts.push([u,v,0])
+    for(const [u,v] of [[-W,-D],[W,-D],[W,D],[-W,D]])pts.push([u,v,1])
     faces.push(0,1,2,0,2,3)
     for(let i=0;i<4;i++){const j=(i+1)%4;faces.push(i,4+i,4+j,i,4+j,j)}
   }
+  // B1284: each triangle wound counter-clockwise seen from above (x east, z south), so it faces up: wound the other
+  // way, as B1618 laid them, they faced down and the renderer culled every pad as a back face.
+  for(let k=0;k<faces.length;k+=3){const t=faces[k+1];faces[k+1]=faces[k+2];faces[k+2]=t}
   // Turned as a three.js group turned by a: local (u,v) to world (x+u cos a+v sin a, z-u sin a+v cos a).
   const c=Math.cos(p.a),s=Math.sin(p.a)
-  return {points:pts.map(([u,v,k])=>[p.x+u*c+v*s,p.z-u*s+v*c,Math.min(PADS.most,k)]),faces}
+  return {points:pts.map(([u,v,k])=>[p.x+u*c+v*s,p.z-u*s+v*c,k?0:dark,k,dark]),faces}
 }
+// How near a street lamp a pad is, 0..1 (once a pad, from its middle). lamps: the tile's [[x,y,z]] lamp heads.
+export const padLamp=(p,lamps)=>lampNear(nearestLamp(lamps,p.x,p.z))
+// What a pad's point carries to the shader (contact-pads.js colour): [out, near a lit lamp 0..1, dark], the dark
+// negative for a round pad, whose foot gets the occlusion ring.
+export const padColour=(point,lamp,round)=>[point[3],lamp,point[4]*(round?-1:1)]

@@ -5,6 +5,8 @@ import {now} from './season.js'
 import {level,levels} from './dirt-rules.js'
 import {bias} from './road-layers.js'
 import * as A from './asphalt-rules.js'
+import {creaseOn} from './grime.js'
+import {CREASE} from './contact-rules.js'
 // A number as a GLSL float.
 const F=v=>Number.isInteger(v)?v+'.':String(v)
 
@@ -63,7 +65,8 @@ const patches={
         if(e<2.)return vec2(hash(vec2(r,floor((p.x-r)/4.))+.31),min(min(e,2.-e),min(fract(p.y),1.-fract(p.y))));
         float c=floor(p.x),f=mod(p.y-c-1.,4.);
         return vec2(hash(vec2(c+.5,floor((p.y-c-1.)/4.)*1.7)),min(min(f,2.-f),min(fract(p.x),1.-fract(p.x))));}`)
-    s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    s.uniforms.uCrease=creaseOn // B1284
+    s.fragmentShader='uniform float uCrease;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float n=slushNoise(vSnowAt.xz*.8);
       vec3 slushy=vec3(.135,.15,.19)+.05*n*n;
       // B1446: the strip's frame: rate (slush per metre across), metres along it (from the strip's corners, streets.js)
@@ -190,6 +193,8 @@ const patches={
         vec3 conc=vec3(.2,.196,.185)*(.9+.14*hash(vec2(floor(run),side+21.))*(1.-smoothstep(.08,.3,pix))+.08*(n-.5))*(1.-.35*slab)*(1.-.22*wet)*(1.-.45*(1.-smoothstep(0.,.03,metres)));
         vec3 sand=vec3(.2,.18,.15)*(.75+.5*slushNoise(xz*vec2(3.1,1.3)));
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(conc,sand,.55*smoothstep(.4,.9,wear)*smoothstep(.35,.6,slushNoise(xz*.7+5.))),gut);
+        // B1284: the crease of shade where the kerb's face meets the road, a hand's width (contact-rules.js CREASE).
+        diffuseColor.rgb*=1.-uCrease*${CREASE.dark}*kerb*(1.-smoothstep(0.,${CREASE.kerb}+pix,metres));
         // Drain grates in the gutter: every 27 m along each kerb (6.5 and -7 m into each piece of its line) and one
         // just past each junction's patch, before its crossing; the periodic ones keep clear of the junction. A light
         // iron frame round dark slots across the gutter, which merge into one dark hole far off.

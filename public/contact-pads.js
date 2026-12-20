@@ -1,24 +1,59 @@
 // B1618: the contact pads of a tile's street things (contact-pads-rules.js) as one mesh: dark, see-through, drawn
 // over the road's every layer (road-layers.js decal) and following the ground and the kerb's lift under each corner.
 // One draw call a tile, however many things stand on it.
+// B1284, B1212: and round the street trees' trunks; how dark and how wide they show follows the light each frame
+// (contact.js sets the uniforms below from contact-rules.js lightOf), with a ring of occlusion at a post's foot.
 import {T} from './art.js'
 import {decal} from './road-layers.js'
-import {padsOf,padShape} from './contact-pads-rules.js'
+import {padsOf,padShape,padColour,padLamp} from './contact-pads-rules.js'
+import {glsl,RING,FADE,MOST} from './contact-rules.js'
 
-const material=new T.MeshBasicMaterial({color:0x000000,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:decal})
-export function contactPads(t,poles=[]){
-  const pads=padsOf(t.things||[],poles)
+// The light the contact shadows follow: strength and soft (contact-rules.js lightOf), lamp the extra under a lit lamp,
+// ring the foot ring's share (0 on the low setting), on 0 to switch them all off (a page comparing with and without).
+export const contactLight={uContactStrength:{value:1},uContactSoft:{value:0},uContactLamp:{value:0},uContactRing:{value:1},uContactOn:{value:1}}
+const f=v=>(+v).toFixed(3)
+const head=`uniform float uContactStrength;uniform float uContactSoft;uniform float uContactLamp;uniform float uContactRing;uniform float uContactOn;
+${glsl}`
+// A dark see-through overlay fades into the fog by its alpha, not by turning the fog's colour.
+const fog=`#ifdef USE_FOG
+	#ifdef FOG_EXP2
+		float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+	#else
+		float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+	#endif
+	gl_FragColor.a *= 1.0 - fogFactor;
+#endif`
+// For contact.js too: the shared uniforms, the profile and the fog, round a body that sets float contactAlpha.
+export function contactShader(s,body,vertexHead='',vertexBody=''){
+  Object.assign(s.uniforms,contactLight)
+  if(vertexHead)s.vertexShader=vertexHead+'\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n'+vertexBody)
+  s.fragmentShader=s.fragmentShader.replace('void main() {',head+'\nvoid main() {')
+    .replace('#include <color_fragment>',`#include <color_fragment>
+	float contactAlpha=0.;
+	{${body}}
+	diffuseColor=vec4(0.,0.,0.,min(contactAlpha,${f(MOST)})*uContactOn);`)
+    .replace('#include <fog_fragment>',fog)
+}
+const material=new T.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:decal})
+// vColor: out (0 at the foot, 1 faded out), near a lamp, dark (negative: a round pad, ringed at its foot).
+material.onBeforeCompile=s=>contactShader(s,`float dark=abs(vColor.b),ringed=step(vColor.b,0.);
+	contactAlpha=dark*(uContactStrength+uContactLamp*vColor.g)*contactProfile(vColor.r,uContactSoft)
+	  +ringed*uContactRing*${f(RING.dark)}*(1.-smoothstep(0.,${f(RING.width/FADE)},vColor.r));`)
+material.customProgramCacheKey=()=>'b1284pads'
+// trees: [[x,z,width]] the street trees' trunks (grove.js records them on t.g).
+export function contactPads(t,poles=[],trees=t.g?.userData.trunks||[]){
+  const pads=padsOf(t.things||[],poles,trees)
   if(!pads.length)return null
-  const pos=[],col=[],index=[]
+  const pos=[],col=[],index=[],lamps=t.lamps||[]
   for(const p of pads){
-    const {points,faces}=padShape(p),base=pos.length/3
+    const {points,faces}=padShape(p),base=pos.length/3,lamp=padLamp(p,lamps)
     // Over the pavement's top (.061 over the ground and the kerb's lift t.height has) and the asphalt (.074).
-    for(const [x,z,k] of points){pos.push(x,t.height(x,z)+.078,z);col.push(0,0,0,k)}
-    for(const f of faces)index.push(base+f)
+    for(const q of points){pos.push(q[0],t.height(q[0],q[1])+.078,q[1]);col.push(...padColour(q,lamp,p.round))}
+    for(const i of faces)index.push(base+i)
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(col,4))
+  geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
   geo.setIndex(index)
   const mesh=new T.Mesh(geo,material)
   mesh.name='Kontaktvarjud';mesh.renderOrder=1;mesh.userData.tileGeometry=true

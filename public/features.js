@@ -235,4 +235,5 @@ import './toompark.js' // B1602
 import './stadium.js' // B1508
 import './view-clock.js' // B1635: the town's clock slows with slow motion and catches up after
 import './slowmo.js' // B1171: a moment of slow motion on a hard crash, a blast close by or a knockout
+import './contact.js' // B1284, B1212: contact shadows of what moves, and the light of them all
 import './debug-gate.js' // debug tools, DEBUG=1 servers only

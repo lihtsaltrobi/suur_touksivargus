@@ -28,6 +28,7 @@ import {station as fuelStation,site,covers,show} from './fuel.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batch,dispose} from './art.js'
+import {plinthOf,footprintSamples} from './contact-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
 import {locomotive} from './loco.js'
@@ -110,10 +111,11 @@ function steps(tile,blocks,streets){
   const houses=new Map(),out=new Map()
   for(const b of blocks)if(b.step)(houses.get(b.step)||houses.set(b.step,[]).get(b.step)).push(b)
   for(const parts of houses.values()){
-    const ground=terrain(tile,...parts[0].line[0]),whole=parts.every(b=>stands(tile,b,streets))
+    // B1284: on its highest point, with a plinth down to the lowest (contact-rules.js plinthOf).
+    const {base:ground,need}=plinthOf(parts.flatMap(b=>footprintSamples(b.line)).map(q=>terrain(tile,...q))),whole=parts.every(b=>stands(tile,b,streets))
     const address=tile.addresses.find(([u,v])=>parts.some(b=>inside({line:b.line,holes:b.holes},u,v,0)))??churchOf(tile,parts[0].line)
     const look={line:parts[0].line,h:Math.max(...parts.map(b=>b.h)),address}
-    for(const b of parts)out.set(b,{ground,whole,look})
+    for(const b of parts)out.set(b,{ground,need,whole,look})
   }
   return out
 }
@@ -134,7 +136,11 @@ function footprint(tile,b,streets,step){
   if(!stands(tile,{line,h,holes},streets))return
   let [x,z]=line[0]
   h=castleHeight(line,h)
-  const y=old?old.ground:step?step.ground:terrain(tile,x,z)
+  // B1284: a house on sloping ground stands on its uphill side (contact-rules.js plinthOf); facades.js draws the plinth
+  // down to the ground on the other.
+  const plinth=old||step?null:plinthOf(footprintSamples(line).map(q=>terrain(tile,...q)))
+  const y=old?old.ground:step?step.ground:plinth.base
+  if(plinth?.need||!old&&step?.need&&step.look?.line===line)tile.plinths=(tile.plinths||0)+1
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}
   // B1468: a mapped passage under the house stays open on foot.
@@ -436,6 +442,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     const stepped=steps(t,t.blocks||[],surfaceStreets)
     t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))
+    t.faces.grounds((x,z)=>terrain(t,x,z)) // B1284: the plinth's foot and the grime's follow the ground
     t.faces.streets(cachedNear((x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))) // B1243: grime by the road
     for(const b of t.blocks||[]){yield;footprint(t,b,surfaceStreets,stepped.get(b))}
     patkuli(t) // B1467, B1468: after the houses, for the passage through one
