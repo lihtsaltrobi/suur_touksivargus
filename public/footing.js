@@ -8,7 +8,7 @@ import {G,onFrame,p,w,net,testApi} from './game.js'
 
 const state=new WeakMap(),every=.15
 let forced=null
-const off=q=>!q||q.ride||q.seat||q.swimming||q.climb||q.dead>0||q.fall&&net.now()-q.fall<1650||q.bench||q.stand||q.act
+const off=q=>!q||q.ride||q.seat||q.swimming||q.climb||q.hang||q.dead>0||q.fall&&net.now()-q.fall<1650||q.bench||q.stand||q.act
 onFrame(471,dt=>{
   if(!(dt>0))return
   const city=!w.game&&p.room==='city',others=new Map(w.others.map(q=>[q.id,q]))

@@ -4,7 +4,7 @@ import {lean,ease,wrap} from './body-lean-rules.js'
 import {G,onFrame,p,w,net,testApi} from './game.js'
 
 const last=new WeakMap()
-const upright=q=>!q||q.ride||q.seat||q.swimming||q.climb||q.dead>0||q.fall&&net.now()-q.fall<1650||q.bench||q.stand
+const upright=q=>!q||q.ride||q.seat||q.swimming||q.climb||q.hang||q.dead>0||q.fall&&net.now()-q.fall<1650||q.bench||q.stand
 onFrame(472,dt=>{
   if(!(dt>0))return
   const others=new Map(w.others.map(q=>[q.id,q]))

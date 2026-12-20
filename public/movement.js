@@ -37,13 +37,17 @@ import {press} from './pedal-rules.js'
 import {pivot} from './turn-about-rules.js'
 import {ahead as aheadOf,motion,decide,landingAt,keptRun,vaultAt,keep} from './vault-rules.js'
 import {stepUp,stepTime,stepAt} from './step-rules.js'
+import {hang,catches,hangY,hold,safeDrop} from './hang-rules.js'
 const {keys,actors,chases,reactions}=G
 // B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
 // on with after leaving a moving one; a climb under way; the vehicle under him after the last step.
 let aboard=null,drift=null,climbing=null,under=null,left=''
 // B1102: the last step taken by itself and how many.
 let stepped=null,steps=0
+// B1104: the edge the player hangs from ({top,ready,at}), how he got there and how many times.
+let hanging=null,grabbed=null,grabs=0
 testApi({stepUp:{get last(){return stepped},get count(){return steps}}})
+testApi({hang:{get on(){return hanging&&{top:hanging.top,ready:hanging.ready}},get last(){return grabbed},get count(){return grabs}}})
 // B1103: the last half second of the walk ({t,x,z,a}, t in game time G.elapsed), for vault-rules.js motion(); the last press's outcome.
 const track=[]
 let vaulted=null,vaults=0
@@ -137,7 +141,7 @@ export function move(dt){
   if(!w.game)contacts()
   else{G.push=null;reactions.clear()}
   // B1085: a passenger put back in their seat after a reload rides on; the vehicle sits on the ground.
-  if(down()||G.rescue||p.seat||!G.passenger&&holding(town,p)){p.moving=false;return}
+  if(down()||G.rescue||p.seat||!G.passenger&&holding(town,p)){p.moving=false;if(hanging)release();return}
   if(G.passenger)return carry(G.passenger,dt)
   const spot=checkLanding(town,p,dry=>freeLanding(p,town,G.solids,G.props,vehicleSolids,dry))
   if(spot){
@@ -192,7 +196,7 @@ export function move(dt){
   const tap=!ui.modal&&keys.taps.size>0
   const cars=p.ride||w.game&&!(ahead||across||G.kick)?[]:vehicleSolids()
   G.footCars=cars // B1120: the walking camera meets the same parked cars, buses and trailers (view.js)
-  if(!walking){aboard=drift=null;if(climbing)letGo()}
+  if(!walking){aboard=drift=null;if(climbing)letGo();if(hanging)release()}
   else{
     rideAlong(cars);flyOn(dt)
     if(climbing)return pull(cars)
@@ -273,6 +277,7 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   p.moving=!!(f||l||p.speed);G.kick=Math.max(0,G.kick-dt*21)
   const sin=Math.sin(p.a),cos=Math.cos(p.a)
   G.wall=null
+  if(hanging)return holdOn(walls,jump,ahead<0,sin,cos)
   // Probe directly ahead before axis separation can slide us sideways
   // along a diagonal facade. Let go of W once attached to the wall.
   if(!w.game&&!p.ride&&G.kick===0&&ahead>=0&&!across){
@@ -293,12 +298,16 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
       if(top<=p.y+.62){
         if(spot){Object.assign(p,spot);G.vy=0;G.air=0;G.grounded=true;G.wall=null;return}
       }else if(spot&&!p.carry)return climb(spot,top)
+      // B1104: no room on top: he takes hold of the edge and hangs from it.
+      else if(!p.carry&&top-p.y<=hang.reach&&G.grounded===false&&room(top)&&!onto(walls,top,sin,cos)&&!beyond(walls,top,sin,cos))return grab(top,'full')
       else{
         p.moving=p.climb=true;G.grounded=false;G.air+=dt
         G.vy=5.6;p.y=Math.min(top,p.y+G.vy*dt)
         return
       }
     }
+    // B1104: in the air at a wall (Space let go of on the way up, a jump or a fall) the hands catch its edge.
+    if(G.wall&&!jump&&!p.carry&&ahead>0&&G.grounded===false&&catches(roof(G.wall,x,z)-p.y,G.vy)&&room(roof(G.wall,x,z)))return grab(roof(G.wall,x,z),'air')
   }
   for(const [axis,delta] of [['x',l*cos-f*sin],['z',-l*sin-f*cos]]){
     if(!delta)continue
@@ -323,7 +332,8 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   G.grounded=p.y<=y||G.grounded&&G.vy<=0&&p.y<y+.25
   if(G.grounded){
     if(p.jump&&!p.landed)p.landed=net.clock()
-    if(G.vy< -12&&!water&&!w.game&&!p.ride&&!p.carry){
+    const dropped=G.letGo!=null&&safeDrop(G.letGo-y);G.letGo=null // B1104: a let-go from hanging lands softly
+    if(G.vy< -12&&!water&&!w.game&&!p.ride&&!p.carry&&!dropped){
       p.fall=net.now()
       // B1009: a hard landing costs health; snow on open ground (not a roof) softens it.
       const ground=now.season==='winter'&&y<=floor(p.x,p.z,p.y)+.1?'snow':'hard'
@@ -427,6 +437,31 @@ function climb(to,crest,b){
   feet.reset()
 }
 function letGo(){climbing=null;delete p.mantle;delete p.vault}
+// B1104: taking hold of an edge `top` high (hang-rules.js): the feet hang below it, nothing falls or climbs meanwhile.
+function grab(top,how){
+  hanging={top,ready:false,at:wall(),x:p.x,z:p.z};grabs++;grabbed={how,top:+top.toFixed(2),y:+hangY(top).toFixed(2)}
+  p.y=hangY(top);p.hang=true;p.climb=false;p.moving=false;G.vy=G.air=G.kick=0;G.grounded=false;G.wall=null;aboard=drift=null
+  delete p.jump;delete p.landed;feet.reset()
+}
+function release(){hanging=null;delete p.hang}
+// Whether the feet hanging below an edge `top` high are clear of the ground.
+const room=top=>hangY(top)>floor(p.x,p.z,p.y)+.3
+// Hanging: a new Space pulls up onto the top when there is room, S lets go (the drop from there is safe).
+function holdOn(walls,jump,back,sin,cos){
+  if(Math.hypot(p.x-hanging.x,p.z-hanging.z)>1)return release() // put somewhere else (a warp, a respawn)
+  const h=hold(hanging,jump,back)
+  hanging={...hanging,ready:h.ready}
+  p.y=hangY(hanging.top);p.moving=false;p.climb=false;G.vy=G.air=0;G.grounded=false
+  if(h.act==='up'){
+    const spot=onto(walls,hanging.top,sin,cos)
+    if(spot){const top=hanging.top;release();grabbed={...grabbed,out:'up'};return climb(spot,top)}
+    if(!hanging.told){hanging.told=true;toast('Üleval pole ruumi · S laseb lahti')}
+  }
+  if(h.act==='drop'){
+    G.letGo=p.y;release();grabbed={...grabbed,out:'drop'}
+    p.x+=.12*sin;p.z+=.12*cos // a hand's breadth off the face, so the feet do not catch on it
+  }
+}
 function pull(cars){
   const c=climbing,f=Math.min(1,(wall()-c.at)/c.time),b=c.pose&&cars.find(b=>same(b,c))
   // B1102: a step is short and on firm ground, so a long frame (a hitch, a slow machine) finishes it instead of dropping it.

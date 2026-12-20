@@ -6,6 +6,7 @@ import {serveHand} from './snack.js'
 import {swim} from './sea.js'
 import {jumpPose} from './jump.js'
 import {mantlePose} from './climb-rules.js'
+import {hangPose} from './hang-rules.js'
 import {fightPose} from './fists.js'
 import {fallen} from './bodies.js'
 import {buckler} from './melee.js'
@@ -211,6 +212,7 @@ export function syncActors(dt){
       }
       if(q.jump&&!o.act)jumpPose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0))
       if(q.mantle&&!o.act)mantlePose(o.body,q,net.clock()-(q!==p&&at?tracks.get(q.id).behind:0)) // B1527
+      if(q.hang&&!q.mantle&&!o.act)hangPose(o.body.userData.joints,G.elapsed) // B1104
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
       // B1097: a runner shedding speed braces through the slide (brace-rules.js).
       const bw=brace(o.brake??={},o.raw||0,dt,!q.ride&&!q.seat&&!q.swimming&&!q.act&&!o.act&&!q.jump&&!falling)
@@ -222,7 +224,7 @@ export function syncActors(dt){
         for(const l of j.legs){l.userData.hip??=l.position.y;l.position.y-=braced.drop*bw;l.userData.sunk=true}
       }
       // B1089: a change of state blends from the last pose drawn instead of snapping (pose-blend-rules.js).
-      const key=[q.moving||o.idle?.on,q.ride,q.seat,q.bench,q.stand?.sit,!!q.jump,!!q.mantle,q.act?.k,q.swimming,!!q.carry,!!w.game?.pose].join()
+      const key=[q.moving||o.idle?.on,q.ride,q.seat,q.bench,q.stand?.sit,!!q.jump,!!q.mantle,!!q.hang,q.act?.k,q.swimming,!!q.carry,!!w.game?.pose].join()
       put(o,blend(o.blend??={},key,pose(o),G.elapsed))
       // B1169: the torso gives with a blow or a bullet (hit-react.js) and swings back.
       if(o.hitReact){const t=o.body.userData.joints.body;o.hitReact=settle(o.hitReact,dt);const r=o.hitReact||rest();t.rotation.x+=r.x;t.rotation.z+=r.z;t.rotation.y+=r.y}

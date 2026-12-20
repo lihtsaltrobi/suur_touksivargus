@@ -103,6 +103,7 @@ export const presence={
       landed:!ride&&Number.isFinite(m.pos.landed)&&Math.abs(now-m.pos.landed)<1000?m.pos.landed:undefined,
       // B1105: the pull over a wall or onto a car (B1527), and whether it is a sprint's quick vault, for the others' figures.
       mantle:!ride&&Number.isFinite(m.pos.mantle)&&Math.abs(now-m.pos.mantle)<3000?m.pos.mantle:undefined,
+      hang:!ride&&m.pos.hang===true||undefined, // B1104: hanging from an edge (hang-rules.js)
       vault:!ride?validVault(m.pos.vault):undefined, // B1103: 'walk' or 'run' is a hand-plant vault (vault-rules.js)
       hide:r==='city'&&!ride&&!seatOf(m.pos)?validHide(m.pos.hide):undefined, // B1170: the cover pose (takecover.js)
       fallAngle:Number.isFinite(m.pos.fallAngle)?m.pos.fallAngle:undefined,

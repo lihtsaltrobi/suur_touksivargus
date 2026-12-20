@@ -21,7 +21,7 @@ function stand(j,x,y,z,a){
   return {...put,rise,ground:g}
 }
 const airborne=q=>q===p?G.air>0||G.grounded===false:!!q.jump&&!q.landed
-const busy=q=>!q||q.ride||q.seat||q.bench||q.stand||q.swimming||q.climb||q.mantle||q.dead>0||fallen(q,net.now())
+const busy=q=>!q||q.ride||q.seat||q.bench||q.stand||q.swimming||q.climb||q.hang||q.mantle||q.dead>0||fallen(q,net.now())
 // After the figures are posed and lean (470-473), before the camera (500).
 onFrame(474,()=>{
   mine=null
