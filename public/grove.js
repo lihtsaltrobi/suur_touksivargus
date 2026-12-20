@@ -5,6 +5,7 @@ import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
 import {form,look as seasonLook,crownColour,SPRING,SNOW} from './tree-rules.js'
 import {now} from './season.js'
 import {SPECS} from './lod-rules.js'
+import {noise,turning} from './fade-art.js'
 
 // B1277: the parts of a tree are wood (trunk, branches, berries) or crown. Only a crown takes the tree's tint and its
 // autumn colour (treeCrown 1); the wood keeps its bark. Its shading: 'cone' a conifer's tiers, dark inside; 'round' a
@@ -233,8 +234,9 @@ function swaying(material,blend=false){
         '#include <begin_vertex>\n vFade=treeFade;')
       s.fragmentShader='varying float vFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>',`
         #include <clipping_planes_fragment>
-        float noise=fract(52.982 * fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+        float noise=${noise()};
         if((noise<abs(vFade))==(vFade>0.))discard;`)
+      turning(s) // B1315: the pattern turns each frame with TAA on (fade-art.js)
     }
   }
   material.customProgramCacheKey=()=>blend?'b1346b1277':'b1259b1277'

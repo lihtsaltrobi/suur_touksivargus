@@ -10,6 +10,10 @@
 //  4. one pass to the screen: the picture plus the glow in linear light, back to sRGB.
 // B1213: with the ambient occlusion on (ao.js) the city goes into the same picture even with the bloom off, keeping
 // its depth, and step 4 also multiplies it by the occlusion. Both off: straight to the screen, as before.
+// B1315: with the temporal anti-aliasing on (taa.js) the city goes into the same picture as well, nudged by a fraction
+// of a pixel each frame and keeping its depth; with TAA alone it is not multisampled. Step 4 then ends in a picture of
+// its own (or step 1's picture is used as it is when bloom and occlusion are off), which taa.js resolves against the
+// history onto the screen. All three off: straight to the screen, as before.
 // The HUD is HTML over the canvas and untouched; the exposure (B1307) reads the canvas after step 4, the sharpening
 // and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
 import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-rules.js'
@@ -17,6 +21,7 @@ import {T} from './art.js'
 import {level} from './quality.js'
 import {lightNow} from './view.js'
 import {aoMode,occlude,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
+import {taaOn,aaSamples,begin,unjitter,resolve,composite,idle} from './taa.js'
 import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 let choice=null
@@ -58,17 +63,18 @@ const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 // The targets: the city at full size, then the glow's levels (A going down, B coming back up).
 let city=null,downs=[],ups=[],size=new T.Vector2()
 const stats={frame:0,calls:0,triangles:0,points:0,lines:0}
-const target=(w,h,type,samples=0)=>new T.WebGLRenderTarget(w,h,{type,samples,depthBuffer:samples>0,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false})
+const target=(w,h,type,samples=0,depthBuffer=false)=>new T.WebGLRenderTarget(w,h,{type,samples,depthBuffer,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false})
 function release(){
   city?.depthTexture?.dispose()
   for(const t of [city,...downs,...ups])t?.dispose()
   city=null;downs=[];ups=[]
 }
-// glow: the bloom's levels too; depth: the city's depth as a texture, for the ambient occlusion.
-function fit(width,height,glow,depth){
-  if(city&&city.width===width&&city.height===height&&!!downs.length===glow&&!!city.depthTexture===depth)return
+// glow: the bloom's levels too; depth: the city's depth as a texture, for the ambient occlusion and the TAA;
+// samples: 4 as the canvas, 0 with TAA alone (B1315).
+function fit(width,height,glow,depth,samples=4){
+  if(city&&city.width===width&&city.height===height&&!!downs.length===glow&&!!city.depthTexture===depth&&city.samples===samples)return
   release()
-  city=target(width,height,T.UnsignedByteType,4)
+  city=target(width,height,T.UnsignedByteType,samples,true)
   // Resolved from the multisampled depth with the colour (three.js blits both, resolveDepthBuffer).
   if(depth)city.depthTexture=new T.DepthTexture(width,height)
   // Drawn as the screen is: three.js tone maps and encodes sRGB only for the screen and XR targets (r182
@@ -84,23 +90,28 @@ function run(material,to){
   renderer.setRenderTarget(to)
   renderer.render(flat,lens)
 }
-const look={mode:'off',ao:'off',settings:null}
+const look={mode:'off',ao:'off',taa:false,settings:null}
 // The city drawn to the screen, with the bloom when it is on (main.js via unseen.js show(), snaps.js).
 export function draw(){
-  const mode=bloomMode(),ao=aoMode()
-  look.mode=mode;look.ao=ao
-  if(mode==='off'&&ao==='off'){if(city)release();occlude(null);renderer.render(scene,camera);return}
+  const mode=bloomMode(),ao=aoMode(),aa=taaOn()
+  look.mode=mode;look.ao=ao;look.taa=aa
+  if(mode==='off'&&ao==='off'&&!aa){if(city)release();occlude(null);idle();renderer.render(scene,camera);return}
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)
   if(s)look.settings=s
   renderer.getDrawingBufferSize(size)
-  fit(size.x,size.y,!!s,ao!=='off')
+  fit(size.x,size.y,!!s,ao!=='off'||aa,aa?aaSamples():4)
   const before=renderer.getRenderTarget(),clear=renderer.autoClear
-  renderer.setRenderTarget(city)
-  renderer.render(scene,camera)
-  Object.assign(stats,renderer.info.render) // the counts for the city, not the passes (pace.js, main.js sample)
-  renderer.autoClear=false
+  if(!aa)idle()
+  const jittered=aa&&begin(size.x,size.y)
   try{
+    renderer.setRenderTarget(city)
+    renderer.render(scene,camera)
+    Object.assign(stats,renderer.info.render) // the counts for the city, not the passes (pace.js, main.js sample)
+    renderer.autoClear=false
     occlude(city,size.x,size.y)
+    unjitter()
+    // B1315: with bloom and occlusion off the TAA takes the city's picture as it is.
+    if(jittered&&!s&&ao==='off'){resolve(city.texture,city.depthTexture,before);return}
     if(s){
       bright.uniforms.src.value=city.texture;bright.uniforms.texel.value.set(1/size.x,1/size.y)
       bright.uniforms.threshold.value=s.threshold;bright.uniforms.knee.value=s.knee;bright.uniforms.colour.value=s.colour
@@ -118,8 +129,10 @@ export function draw(){
     }
     join.uniforms.src.value=city.texture;join.uniforms.glow.value=s?(ups[0]||downs[0]).texture:null
     join.uniforms.strength.value=s?s.strength/Math.max(1,downs.length):0
-    run(join,before)
+    if(jittered){const end=composite(size.x,size.y);run(join,end);resolve(end.texture,city.depthTexture,before)}
+    else run(join,before)
   }finally{
+    unjitter()
     renderer.autoClear=clear
     renderer.setRenderTarget(before)
     Object.assign(renderer.info.render,stats)

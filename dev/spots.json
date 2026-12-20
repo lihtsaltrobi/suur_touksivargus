@@ -139,6 +139,7 @@
     {"name":"b1646-tartu","town":"Tartu","look":[117510,114709,14,78,45],"shows":"B1646 Tartu old town: Gildi (no surface on the map, a narrow street) in cobbles","ground":22.34},
     {"name":"b1646-parnu","town":"Pärnu","look":[-12400,117506,14,275,45],"shows":"B1646 Pärnu old town: the Rüütli pedestrian street in cobbles","ground":-9.6},
     {"name":"b1646-viljandi","town":"Viljandi","look":[51794,118945,14,180,50],"shows":"B1646 Viljandi old town: Pikk in cobbles","ground":69.84},
-    {"name":"b1646-kalamaja","town":"Tallinn","look":[648,-1087,12,307,45],"shows":"B1646 Kalaranna promenaad on Kalamaja's edge: a pedestrian street in pavers","ground":-11.43}
+    {"name":"b1646-kalamaja","town":"Tallinn","look":[648,-1087,12,307,45],"shows":"B1646 Kalaranna promenaad on Kalamaja's edge: a pedestrian street in pavers","ground":-11.43},
+    {"name":"b1315-wires","town":"Tallinn","cam":[8.872,1.4,43.794,-0.765,-0.06],"shows":"B1315 Toompuiestee trolleybus wires and their poles at a driver's eye (thin lines against the sky, for anti-aliasing)"}
   ]
 }

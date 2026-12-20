@@ -4,14 +4,27 @@
 // of 0 draws all of it, v > 0 a model going (where the pattern is at least v), v < 0 one coming (where it is under -v).
 // Two ways in: an instanced stand-in carries v per instance (attribute standFade, fadeByInstance), a model drawn on its
 // own takes, for the frames it fades, a copy of its material with v in a uniform (faded, one copy a step).
+// B1315: with TAA on (taa-rules.js) the pattern turns every frame (dither, set by taa.js), so the history averages the
+// two models into a smooth blend; off it stands still as before. The shadows' pattern always stands still.
 import * as T from './vendor/three.module.min.js'
+import {DITHER_STEP} from './taa-rules.js'
 
-const pattern='float fadeNoise=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));'
+// The pattern's turn this frame, one uniform shared by every material that draws it (grove.js too).
+export const dither={value:0}
+// The screen-door noise at this pixel (interleaved gradient noise), turned by fadeFrame when it is declared.
+export const noise=(turn=true)=>`fract(52.982*fract(dot(floor(gl_FragCoord.xy)${turn?`+${DITHER_STEP}*fadeFrame`:''},vec2(.06711056,.00583715))))`
+// Declares the turn in a shader being compiled (onBeforeCompile) and binds it to the shared uniform.
+export function turning(s){
+  s.uniforms.fadeFrame=dither
+  s.fragmentShader='uniform float fadeFrame;\n'+s.fragmentShader
+}
+const pattern=turn=>`float fadeNoise=${noise(turn)};`
 const cut=v=>`if(${v}!=0.&&((fadeNoise<abs(${v}))==(${v}>0.)))discard;`
 const clip='#include <clipping_planes_fragment>'
-function instanced(s){
+function instanced(s,turn=true){
   s.vertexShader='attribute float standFade;\nvarying float vStandFade;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvStandFade=standFade;')
-  s.fragmentShader='varying float vStandFade;\n'+s.fragmentShader.replace(clip,`${clip}\n${pattern}${cut('vStandFade')}`)
+  s.fragmentShader='varying float vStandFade;\n'+s.fragmentShader.replace(clip,`${clip}\n${pattern(turn)}${cut('vStandFade')}`)
+  if(turn)turning(s)
 }
 // Teaches an instanced mesh's material the per-instance share. Geometries drawn with it carry standFade (fadeAttribute).
 export function fadeByInstance(material){
@@ -31,7 +44,7 @@ let depth=null
 export function fadeDepth(){
   if(!depth){
     depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
-    depth.onBeforeCompile=instanced
+    depth.onBeforeCompile=s=>instanced(s,false)
     depth.customProgramCacheKey=()=>'b1647d'
   }
   return depth
@@ -53,7 +66,8 @@ export function faded(material,v){
     copy.onBeforeCompile=(s,r)=>{
       before.call(material,s,r)
       s.uniforms.standFade={value:v}
-      s.fragmentShader='uniform float standFade;\n'+s.fragmentShader.replace(clip,`${clip}\n${pattern}${cut('standFade')}`)
+      s.fragmentShader='uniform float standFade;\n'+s.fragmentShader.replace(clip,`${clip}\n${pattern(true)}${cut('standFade')}`)
+      turning(s)
     }
     copy.customProgramCacheKey=()=>key+'|b1647u'
     steps.set(v,copy)

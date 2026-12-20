@@ -1,0 +1,147 @@
+// B1315: temporal anti-aliasing: modes and defaults per graphics setting, the jitter sequence, the turning screen-door
+// pattern, the blend and the neighbourhood clip, when the history is thrown away (taa-rules.js); and the wiring in
+// taa.js, bloom.js, fade-art.js and grove.js.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {modes,labels,storeKey,LOW,known,defaultFor,active,temporal,samplesFor,halton,SAMPLES,sequence,jitter,ndc,
+  DITHER,DITHER_STEP,ditherFrame,blend,blendFor,clamp,sharpen,kernel,toYCoCg,fromYCoCg,clip,box,cut,reset} from '../public/taa-rules.js'
+import {LOW as bloomLow} from '../public/bloom-rules.js'
+
+const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+const near=(a,b,e=1e-9)=>Math.abs(a-b)<=e
+
+test('three modes with labels under their own key; TAA by default, plain MSAA from the low graphics setting up', () => {
+  assert.deepEqual(modes,['msaa','taa','both'])
+  assert.deepEqual(labels,{msaa:'MSAA',taa:'TAA',both:'TAA + MSAA'})
+  assert.equal(storeKey,'aa')
+  assert.equal(LOW,bloomLow)
+  for(const m of modes)assert.equal(known(m),m)
+  for(const v of [null,undefined,'','TAA','off','fxaa'])assert.equal(known(v),null)
+  assert.equal(defaultFor(0),'taa');assert.equal(defaultFor(1),'taa')
+  assert.equal(defaultFor(2),'msaa');assert.equal(defaultFor(5),'msaa')
+  assert.equal(active(null,0),'taa');assert.equal(active('junk',3),'msaa')
+  // A choice wins on any setting.
+  assert.equal(active('taa',4),'taa');assert.equal(active('msaa',0),'msaa');assert.equal(active('both',2),'both')
+  assert.deepEqual(modes.map(temporal),[false,true,true])
+  // TAA alone drops the multisampled picture, with MSAA it keeps the canvas's 4×.
+  assert.deepEqual(modes.map(samplesFor),[4,0,4])
+})
+
+test('the jitter is Halton 2,3: low discrepancy, inside the pixel, centred, cycling', () => {
+  assert.equal(halton(1,2),.5);assert.equal(halton(2,2),.25);assert.equal(halton(3,2),.75)
+  assert.ok(near(halton(1,3),1/3));assert.ok(near(halton(2,3),2/3));assert.ok(near(halton(3,3),1/9))
+  assert.equal(halton(0,2),0)
+  assert.ok(SAMPLES>=8&&SAMPLES<=16)
+  const s=sequence()
+  assert.equal(s.length,SAMPLES)
+  for(const [x,y] of s){assert.ok(x>-.5&&x<.5);assert.ok(y>-.5&&y<.5)}
+  // Distinct offsets whose mean is near the pixel's middle.
+  assert.equal(new Set(s.map(v=>v.join())).size,SAMPLES)
+  const mean=s.reduce((m,[x,y])=>[m[0]+x/SAMPLES,m[1]+y/SAMPLES],[0,0])
+  assert.ok(Math.abs(mean[0])<.07&&Math.abs(mean[1])<.07,String(mean))
+  // Each half of the pixel gets half of them on each axis.
+  assert.equal(s.filter(([x])=>x<0).length,SAMPLES/2)
+  assert.ok(Math.abs(s.filter(([,y])=>y<0).length-SAMPLES/2)<=1)
+  assert.deepEqual(jitter(1),s[1]);assert.deepEqual(jitter(SAMPLES+3),s[3]);assert.deepEqual(jitter(-1),s[SAMPLES-1])
+  // In normalised device coordinates: 2 units across the picture.
+  assert.deepEqual(ndc([.5,-.25],1000,500),[.001,-.001])
+  assert.deepEqual(ndc([.5,.5],0,0),[1,1])
+})
+
+test('the screen-door pattern turns each frame with TAA on and stands still off', () => {
+  assert.equal(DITHER,16);assert.ok(DITHER_STEP>5&&DITHER_STEP<6)
+  for(const f of [0,1,7,100])assert.equal(ditherFrame(f,false),0)
+  assert.deepEqual([1,2,15,16,17].map(f=>ditherFrame(f,true)),[1,2,15,0,1])
+  assert.equal(ditherFrame(-1,true),15)
+  // The turned noise (as the shaders work it out) gives each pixel thresholds spread over 0..1 across the cycle, so
+  // a share v of the pixels is shown on average: no pixel stays always in or always out.
+  const ign=(x,y,f)=>{const a=(x+DITHER_STEP*f)*.06711056+(y+DITHER_STEP*f)*.00583715;return ((52.982*(a-Math.floor(a)))%1+1)%1}
+  for(const [x,y] of [[0,0],[13,7],[640,360],[1919,1079]]){
+    const t=Array.from({length:DITHER},(_,f)=>ign(x,y,f))
+    for(const v of [.25,.5,.75]){const shown=t.filter(n=>n<v).length/DITHER;assert.ok(Math.abs(shown-v)<=.25,`${x},${y} ${v}: ${shown}`)}
+  }
+})
+
+test('the blend: a tenth of the new frame when still, more as the history moves, never all of it', () => {
+  assert.equal(blendFor(0),blend.base)
+  assert.ok(blend.base>=.05&&blend.base<=.15)
+  assert.ok(blendFor(4)>blendFor(1))
+  assert.equal(blendFor(1e6),blend.most);assert.ok(blend.most<1)
+  assert.equal(blendFor(NaN),blend.base);assert.equal(blendFor(-3),blend.base)
+  assert.ok(clamp.gamma>=1&&clamp.gamma<=1.5)
+  assert.ok(sharpen>0&&sharpen<.3)
+  // The sharpening keeps the brightness.
+  assert.ok(near(kernel(sharpen).reduce((a,b)=>a+b,0),1))
+})
+
+test('YCoCg round trip; the history is clipped towards the neighbours, kept when inside their box', () => {
+  for(const c of [[0,0,0],[1,1,1],[.2,.5,.9],[1,0,0]]){
+    const back=fromYCoCg(toYCoCg(c));c.forEach((v,i)=>assert.ok(near(back[i],v,1e-12)))
+  }
+  assert.deepEqual(toYCoCg([1,1,1]),[1,0,0])
+  // A grey neighbourhood: a red ghost from a car that drove away is pulled back to it.
+  const grey=Array.from({length:9},(_,i)=>toYCoCg([.4+i*.005,.4+i*.005,.4+i*.005])),b=box(grey)
+  const ghost=toYCoCg([.9,.1,.1]),kept=clip(ghost,b.mean,b.extent)
+  for(let i=0;i<3;i++)assert.ok(Math.abs(kept[i]-b.mean[i])<=b.extent[i]+1e-5)
+  assert.ok(Math.abs(kept[1])<.05,'the red is gone')
+  // The averaged stipple of a fade lies between the two models' colours, inside their box: kept as it is.
+  const stipple=Array.from({length:9},(_,i)=>toYCoCg(i%2?[.2,.3,.4]:[.6,.5,.4])),s=box(stipple),blendOf=toYCoCg([.4,.4,.4])
+  assert.deepEqual(clip(blendOf,s.mean,s.extent),blendOf)
+  // A flat neighbourhood has no spread: the history becomes the mean.
+  const flat=box(Array(9).fill([.5,0,0]))
+  assert.deepEqual(flat.extent,[0,0,0])
+  clip([.7,.1,0],flat.mean,flat.extent).forEach((v,i)=>assert.ok(near(v,flat.mean[i],1e-5)))
+})
+
+test('the history is thrown away on a new size, setting, mode or room, a gap, a teleport or a cut', () => {
+  const a={width:960,height:600,level:0,mode:'taa',room:'city',x:0,y:2,z:0,dx:0,dy:0,dz:-1,t:10}
+  assert.equal(reset(null,a),'first')
+  assert.equal(reset(a,{...a,t:10.016,z:-.3}),'')
+  // A fast car at 10 frames a second, a quick turn of the head: kept.
+  assert.equal(reset(a,{...a,t:10.1,z:-6}),'')
+  const turned=Math.PI/6
+  assert.equal(reset(a,{...a,t:10.016,dx:-Math.sin(turned),dz:-Math.cos(turned)}),'')
+  assert.equal(reset(a,{...a,width:961}),'size')
+  assert.equal(reset(a,{...a,height:599}),'size')
+  assert.equal(reset(a,{...a,level:1}),'level')
+  assert.equal(reset(a,{...a,mode:'both'}),'mode')
+  assert.equal(reset(a,{...a,room:'game'}),'room')
+  assert.equal(reset(a,{...a,t:10+cut.seconds+.01}),'gap')
+  assert.equal(reset(a,{...a,t:NaN}),'gap')
+  assert.equal(reset(a,{...a,t:10.016,x:cut.metres+1}),'jump')
+  assert.equal(reset(a,{...a,t:10.016,dx:-1,dz:0}),'turn')
+})
+
+test('wired: taa.js nudges the camera, resolves against the history, the row in the Controls panel; bloom.js runs it', () => {
+  const taa=src('taa.js'),bloom=src('bloom.js')
+  assert.match(taa,/from '\.\/taa-rules\.js'/)
+  for(const n of ['jitter','ndc','ditherFrame','blend','clamp','sharpen','reset','samplesFor'])assert.match(taa,new RegExp('\\b'+n+'\\b'))
+  assert.match(taa,/Silumine/)
+  assert.match(taa,/#controlsSettings/)
+  assert.match(src('style.css'),/#controlsSettings \.aa button/)
+  // The projection is put back after the city is drawn; the history is half-float where it can be.
+  assert.match(taa,/projectionMatrix\.copy\(saved\)/)
+  assert.match(taa,/HalfFloatType/)
+  // Catmull-Rom history, YCoCg variance clip.
+  assert.match(taa,/catmull\(prev\)/);assert.match(taa,/clipBox\(ycc\(/)
+  // The sharpening stays within the five pixels' range: no halo round a wire.
+  assert.match(taa,/clamp\(c\*\(1\.\+4\.\*amount\)-amount\*\(e\+w\+n\+s\),lo,hi\)/)
+  assert.match(bloom,/from '\.\/taa\.js'/)
+  assert.match(bloom,/begin\(size\.x,size\.y\)/)
+  assert.match(bloom,/unjitter\(\)/)
+  assert.match(bloom,/resolve\(/)
+  // The canvas keeps its own multisampling (B1316): the plain draw is unchanged.
+  assert.match(src('main.js'),/new T\.WebGLRenderer\(\{canvas,antialias:true[,}]/)
+})
+
+test('wired: the fades turn their pattern with the shared uniform; the shadows keep theirs still', () => {
+  const fade=src('fade-art.js'),grove=src('grove.js')
+  assert.match(fade,/export const dither=\{value:0\}/)
+  assert.match(fade,/fadeFrame/)
+  assert.match(fade,/instanced\(s,false\)/)
+  assert.match(grove,/import \{noise,turning\} from '\.\/fade-art\.js'/)
+  assert.match(grove,/turning\(s\)/)
+  assert.match(src('taa.js'),/dither\.value=ditherFrame\(/)
+  assert.match(src('taa.js'),/dither\.value=0/)
+})
