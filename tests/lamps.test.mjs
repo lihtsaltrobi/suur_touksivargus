@@ -60,3 +60,47 @@ test('B1641 a car\'s headlight pool is a patch of beam in front of it, never a w
   assert.match(lamps,/lie\(roads,puddles,m4,\.13\)/)
   assert.match(src('night.js'),/lie\(grounds,lit,m,\.14\)/)
 })
+
+// B1643: a pool's grid corners alone let a pavement on its kerb's lift between them rise through the pool, and the
+// unlit pavement showed as a long dark wedge up to the sign standing on it. Each cell now rides over its highest ground.
+test('B1643 a pool lies over every bit of ground in its cells, so a kerb\'s lift between its corners never hides it',async()=>{
+  const {GRID,COVER,samples,overGround:cover}=await import('../public/lamp-rules.js')
+  const T=await import('../public/vendor/three.module.min.js')
+  // The surface three.js draws: the grid's own triangles, corner (i,j) at local (i/GRID-.5, j/GRID-.5).
+  const geo=new T.PlaneGeometry(1,1,GRID,GRID),pos=geo.attributes.position.array,idx=geo.index.array
+  const cornerOf=v=>[Math.round((pos[v*3]+.5)*GRID),Math.round((pos[v*3+1]+.5)*GRID)]
+  function drawn(r,x,y){
+    for(let k=0;k<idx.length;k+=3){
+      const [a,b,c]=[idx[k],idx[k+1],idx[k+2]].map(v=>[pos[v*3],pos[v*3+1],r[cornerOf(v)[1]*(GRID+1)+cornerOf(v)[0]]])
+      const d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]),l1=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/d
+      const l2=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/d,l3=1-l1-l2
+      if(l1>-1e-9&&l2>-1e-9&&l3>-1e-9)return l1*a[2]+l2*b[2]+l3*c[2]
+    }
+    throw Error('outside '+x+','+y)
+  }
+  const lattice=(su,sv,f)=>{const W=GRID*su+1,H=GRID*sv+1,r=[];for(let q=0;q<H;q++)for(let p=0;p<W;p++)r.push(f(p/(W-1)-.5,q/(H-1)-.5));return r}
+  const over=(su,sv,f,r)=>{const W=GRID*su+1,H=GRID*sv+1;let low=Infinity;for(let q=0;q<H;q++)for(let p=0;p<W;p++){const x=p/(W-1)-.5,y=q/(H-1)-.5;low=Math.min(low,drawn(r,x,y)-f(x,y))}return low}
+  // A street lamp's 15 m pool: 4 samples a 5 m cell; a car's 20 x 10 m beam: 6 along, 3 across; never 0, capped.
+  assert.equal(samples(15),4);assert.equal(samples(20),6);assert.equal(samples(10),3);assert.equal(samples(.5),1);assert.equal(samples(500),COVER.most)
+  // Flat and evenly sloping ground: the corners stay where the ground is.
+  for(const f of [()=>0,(x,y)=>.3*x-.2*y+1]){
+    const r=cover(lattice(4,4,f),4,4)
+    for(let j=0;j<=GRID;j++)for(let i=0;i<=GRID;i++)assert.ok(Math.abs(r[j*(GRID+1)+i]-f(i/GRID-.5,j/GRID-.5))<1e-9)
+  }
+  // Toompuiestee: a pavement on its kerb's lift (.14 m, 2 m wide of 15) runs between corners on the plaza and the road.
+  // Laid by its corners alone the pool sank under it; covered, it lies on or over every sample of it.
+  const kerb=(x,y)=>Math.abs(x*15-1.3)<1?.14:0
+  const corners=lattice(4,4,kerb).filter((_,n)=>n%(GRID*4+1)%4===0&&Math.floor(n/(GRID*4+1))%4===0)
+  assert.ok(over(4,4,kerb,corners)<-.1,'the corners alone leave the lifted pavement over the pool')
+  const r=cover(lattice(4,4,kerb),4,4)
+  assert.ok(over(4,4,kerb,r)>=-1e-9,'covered: never under a sample')
+  assert.ok(Math.max(...r)<=.14+1e-9,'and no higher than the lift')
+  // A wall or a deck in a cell is another level, not a bump: the pool rises at most COVER.cap for it.
+  const wall=(x,y)=>x>.3&&x<.35?3:0
+  assert.ok(Math.max(...cover(lattice(4,4,wall),4,4))<=COVER.cap+1e-9)
+  // A beam's lattice (6 along x, 3 across) over a bumpy street is covered too.
+  const bumps=(x,y)=>.05*Math.sin(x*17)+.14*(Math.abs(y*10-2)<.8)
+  assert.ok(over(6,3,bumps,cover(lattice(6,3,bumps),6,3))>=-1e-9)
+  const src=readFileSync(new URL('../public/lamps.js',import.meta.url),'utf8')
+  assert.match(src,/r=overGround\(rises,su,sv\)/)
+})

@@ -75,6 +75,35 @@ export const beamLevel=(level,snow=0)=>level*(1-(1-BEAM.snow)*clamp(snow))
 // streaks, wet-reflect-rules.js ROWS). Corner (i, j) of the grid lies at local (i/GRID - .5, j/GRID - .5).
 export const GRID=3
 export const corner=(i,j)=>[i/GRID-.5,j/GRID-.5]
+// B1643: a grid cell is 5 m across under a street lamp (6.7 x 3.3 under a car's beam), and its corners alone left
+// whatever rose between them under the pool: a pavement on its kerb's lift (kerb-rules.js KERB.rise .14) between
+// corners on the road or a plaza hid the pool there, and the unlit pavement showed as a long dark wedge running up to
+// whatever stood at its end (a sign by the cycle lane, Toompuiestee). So the ground is sampled every COVER.step
+// metres at most (most samples a cell's side), and each cell's corners are raised together by as much as the ground
+// rises over the pool's plane anywhere in the cell, up to COVER.cap (a deck or a wall is another level, not a bump).
+export const COVER={step:1.25,most:6,cap:.4}
+// Samples per cell along a side of `metres` (the pool's size along it): at least 1, at most COVER.most.
+export const samples=metres=>Math.max(1,Math.min(COVER.most,Math.ceil(Math.abs(metres)/GRID/COVER.step)))
+// rises: how far each sample point must rise along the pool's up to lie on the ground there, a lattice of
+// (GRID*su+1) by (GRID*sv+1) points, row by row from local y -.5 (index q*(GRID*su+1)+p at local
+// (p/(GRID*su)-.5, q/(GRID*sv)-.5)). Returns the (GRID+1)² corner rises (index j*(GRID+1)+i) such that the pool, drawn
+// as three.js PlaneGeometry(1,1,GRID,GRID) splits each cell (its diagonal from corner (i,j) to (i+1,j+1)), lies on or
+// over every sample.
+export function overGround(rises,su,sv){
+  const N=GRID+1,W=GRID*su+1,at=(p,q)=>rises[q*W+p],base=new Float64Array(N*N),up=new Float64Array(N*N)
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++)base[j*N+i]=at(i*su,j*sv)
+  for(let cj=0;cj<GRID;cj++)for(let ci=0;ci<GRID;ci++){
+    const p00=base[cj*N+ci],p10=base[cj*N+ci+1],p01=base[(cj+1)*N+ci],p11=base[(cj+1)*N+ci+1]
+    let most=0
+    for(let b=0;b<=sv;b++)for(let a=0;a<=su;a++){
+      const s=a/su,t=b/sv,plane=t>=s?p00+s*(p11-p01)+t*(p01-p00):p00+s*(p10-p00)+t*(p11-p10)
+      most=Math.max(most,at(ci*su+a,cj*sv+b)-plane)
+    }
+    most=Math.min(most,COVER.cap)
+    for(const k of [cj*N+ci,cj*N+ci+1,(cj+1)*N+ci,(cj+1)*N+ci+1])up[k]=Math.max(up[k],most)
+  }
+  return Array.from(base,(v,k)=>v+up[k])
+}
 // A device that draws slower than this many seconds a frame on average gets the simple lamps.
 export const sluggish=.045
 export const pace=(mean,dt)=>mean+(Math.min(dt,.2)-mean)*.01

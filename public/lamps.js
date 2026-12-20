@@ -5,7 +5,7 @@ import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
 import {setLight} from './car-shine.js'
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,GRID,corner} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,GRID,COVER,samples,overGround} from './lamp-rules.js'
 import {cover} from './winter.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
 import {decal} from './road-layers.js'
@@ -61,20 +61,33 @@ function groundAt(x,z){
   if(h===undefined){h=floor(x,z);heights.set(key,h)}
   return h
 }
-const corner3=new T.Vector3()
+// B1643: the corner rises of a pool already laid with the same matrix on the cached ground (a street lamp's pool
+// stays put for seconds), and the sample lattice they are worked out from.
+const covered=new Map(),rises=new Float64Array((GRID*COVER.most+1)**2)
 // B1641: lays pool i of mesh (a layer() with offset), placed by matrix m, on the ground: each grid corner rises or
 // sinks to lift metres over the ground under it (height(x,z), the ground by default).
+// B1643: over the highest ground anywhere in its cells, not only at its corners (lamp-rules.js overGround).
 export function lie(mesh,i,m,lift,height=groundAt){
   const now=performance.now()
-  if(now-heightsAt>5000||heights.size>20000){heightsAt=now;heights.clear()}
+  if(now-heightsAt>5000||heights.size>20000||covered.size>4000){heightsAt=now;heights.clear();covered.clear()}
   const lies=mesh.userData.lies,e=m.elements
   const ny=e[9] // a unit along local z moves a corner this much up
+  if(Math.abs(ny)<=.2){for(let j=0;j<=GRID;j++)lies[j].array.fill(0,i*4,i*4+GRID+1);return}
+  const su=samples(Math.hypot(e[0],e[1],e[2])),sv=samples(Math.hypot(e[4],e[5],e[6]))
+  const key=height===groundAt?Array.from(e,v=>Math.round(v*100)).join():null
+  let r=key&&covered.get(key)
+  if(!r){
+    const W=GRID*su+1,H=GRID*sv+1
+    for(let row=0;row<H;row++)for(let col=0;col<W;col++){
+      const x=col/(W-1)-.5,y=row/(H-1)-.5,wx=e[0]*x+e[4]*y+e[12],wy=e[1]*x+e[5]*y+e[13],wz=e[2]*x+e[6]*y+e[14]
+      rises[row*W+col]=(height(wx,wz)-wy)/ny
+    }
+    r=overGround(rises,su,sv)
+    if(key)covered.set(key,r)
+  }
   for(let j=0;j<=GRID;j++){
     const a=lies[j].array
-    for(let k=0;k<=GRID;k++){
-      const [x,y]=corner(k,j);corner3.set(x,y,0).applyMatrix4(m)
-      a[i*4+k]=Math.abs(ny)>.2?(height(corner3.x,corner3.z)+lift-corner3.y)/ny:0
-    }
+    for(let k=0;k<=GRID;k++)a[i*4+k]=r[j*(GRID+1)+k]+lift/ny
   }
 }
 onSetup(()=>{
