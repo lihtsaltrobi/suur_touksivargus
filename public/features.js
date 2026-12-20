@@ -156,6 +156,7 @@ import './flare.js' // B1314
 import './grading.js' // B1305
 import './blaze.js' // B1300
 import './sharpen.js' // B1317
+import './tone.js' // B1303, B1304
 import './mist.js' // B1255
 import './sparks.js' // B1297
 import './motes.js' // B1266

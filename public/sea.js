@@ -61,6 +61,7 @@ const water=calm=>new T.ShaderMaterial({
       vec3 sky=mix(fogColor,vec3(.39,.73,.92),.28);
       vec3 color=mix(vec3(.016,.195,.267),sky,.16+gloss*.72)+spark*.75;
       gl_FragColor=vec4(color,1.);
+      #include <tonemapping_fragment> // B1303, B1304: the same curve and exposure as the shore around it
       #include <colorspace_fragment>
       #include <fog_fragment>
     }`

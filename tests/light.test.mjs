@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
 import {tone,exposureAt,roll,rolloff,key,fill,golden,sunColor,noonSun,lowSun,dayFog,shadow} from '../public/light-rules.js'
 import {sunPower} from '../public/clock.js'
+import {mappings,fallback} from '../public/tone-rules.js'
 
 const rgb=c=>[(c>>16)&255,(c>>8)&255,c&255]
 
@@ -15,7 +16,9 @@ test('the view is tone mapped with a mapping three.js has, brighter only by day 
   assert.equal(exposureAt(0),1);assert.equal(exposureAt(1,true),1)
   for(let d=0;d<1;d+=.05)assert.ok(exposureAt(d+.05)>=exposureAt(d))
   const main=readFileSync(new URL('../public/main.js',import.meta.url),'utf8')
-  assert.match(main,/renderer\.toneMapping=T\[tone\.mapping\]/)
+  // B1303, B1304: the roll-off is the default of the tone mapping choice (tone-rules.js, tone.js).
+  assert.match(main,/renderer\.toneMapping=toneMapping\(\)/)
+  assert.equal(mappings[fallback],tone.mapping)
   // The roll-off takes three.js's place-holder for a custom mapping.
   assert.ok(T.ShaderChunk.tonemapping_pars_fragment.includes('vec3 CustomToneMapping( vec3 color ) { return color; }'))
   assert.match(main,/tonemapping_pars_fragment\.replace\('vec3 CustomToneMapping\( vec3 color \) \{ return color; \}',rolloff\)/)
