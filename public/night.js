@@ -6,7 +6,8 @@
 import {T,litLevel} from './art.js'
 import {litAt,underRoof} from './lit-rules.js'
 import {project} from './projection.js'
-import {windows} from './lit-windows.js'
+import {windows,rooms} from './lit-windows.js'
+import {roomsOn} from './room-rules.js'
 import {layer,texture,simple} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
@@ -104,6 +105,7 @@ function forecourts(level,cam,most){
     grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.17:.14))) // milder: the pool adds on top of snow in winter
   }
 }
+let roomForce=null // B1282: a test's or a debug page's on/off for the rooms, null to follow the setting
 function glow(night){
   const seconds=citySeconds(net.now(),net.epoch),cloud=forecast(seconds,now.season).cloud
   const {position,color}=sky.geometry.attributes,known=new Map()
@@ -121,6 +123,7 @@ onFrame(504,()=>{
   const city=!w.game&&p.room==='city',night=city?1-daylightAt(G.minutes):0
   const share=city?windowsLit(G.minutes):{home:0,shop:0,office:0}
   windows.home.value=share.home;windows.shop.value=share.shop;windows.office.value=share.office
+  rooms.on.value=+(roomForce??roomsOn(G.quality)) // B1282: the rooms behind the glass, off on the low graphics setting
   litLevel.value=city?litAt(G.minutes):0
   adClock.value=slotOf(citySeconds(net.now(),net.epoch)) // B1617: the screens' advert of the moment
   if(city)street(G.minutes);else{count=lit=0;under.level=0}
@@ -132,4 +135,4 @@ onFrame(504,()=>{
   // The glow changes slowly: twice a second is enough.
   if(G.elapsed>=next){next=G.elapsed+.5;glow(night)}
 })
-testApi({night:{get lamps(){return count},get pools(){return lit},get under(){return under.level},get sky(){return sky.visible?strength:0},windows,far:()=>[...lamps()].length}})
+testApi({night:{rooms:v=>{roomForce=v??null;return rooms.on.value},get lamps(){return count},get pools(){return lit},get under(){return under.level},get sky(){return sky.visible?strength:0},windows,far:()=>[...lamps()].length}})

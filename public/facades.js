@@ -3,6 +3,7 @@ import {T} from './art.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,facadeRows} from './night-rules.js'
+import {roomRows} from './room-rules.js'
 import {STRIP} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
@@ -180,7 +181,7 @@ function streetAtlas(){
   }
   const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),facadeRows(STRIPS)) // B891: snow on roofs
+  return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),light.texture(),facadeRows(STRIPS),roomRows(STRIPS)) // B891: snow on roofs; B1282: rooms
 }
 // B1540: the office and high-rise wall (strip 4): two windows a bay between light piers and a dark spandrel panel
 // at each floor slab, so a tower reads as rows and columns of windows from afar. Some have their blinds half down.

@@ -1,0 +1,206 @@
+// B1282: a room behind every window of the shared wall atlas (facades.js). In the glass the wall's shader casts the
+// view ray into a box behind the wall, one bay wide (an office or a glass wall: the whole bay, open plan), one storey
+// high and a few metres deep, and colours the face it meets: the back wall, the floor, the ceiling, a side wall, or one
+// piece of furniture standing in the room. So the room moves against the window frame as the camera passes. Each
+// window draws its own room from the same integer hash as its night light (night-rules.js windowSeed). Pure: the numbers,
+// the picks (mirrored here for the tests) and the GLSL that lit-windows.js puts into the walls' material patch.
+import {facadeRows,windowSeed} from './night-rules.js'
+import {STRIP} from './housing-rules.js'
+
+export const NONE=0,HOME=1,SHOP=2,OFFICE=3
+// What a row of the atlas holds behind its glass, from its night-light weights [home, shop, office, windows a bay]:
+// the same test the glow uses for its office colour.
+export function kindOf(row){
+  const [h=0,s=0,o=0]=row||[]
+  if(h+s+o<=0)return NONE
+  return o>h+s?OFFICE:s>h?SHOP:HOME
+}
+// Metres: a bay of the atlas (facades.js rounds walls to 3.3 m bays), the room's depth by its kind, the storey by the
+// strip (the housing types' own, housing-rules.js), 3.35 m for the general looks.
+export const BAY=3.3
+export const DEPTH={[HOME]:4.2,[SHOP]:5,[OFFICE]:6}
+const STOREY={[STRIP.brick5]:2.75,[STRIP.panel9]:2.8,[STRIP.boards]:3.1,[STRIP.stoneGround]:3.1,[STRIP.stair]:3.1,
+  [STRIP.battens]:2.9,[STRIP.plaster30]:3.2,[STRIP.cladding]:3.15,[STRIP.curtain]:3.15,[STRIP.barn]:3.6}
+export const storeyOf=strip=>STOREY[strip]??3.35
+// Rooms a bay: an office floor and a glass curtain wall are one open room a bay behind two or four panes.
+const OPEN=new Set([4,STRIP.curtain])
+// The glass of one window, in pixels of the strip's 128 px bay: [left, width, top, height] (facades.js draws them).
+const GENERAL_W=[64,54,76,45,115,84,104,0,51,59,38,47,94,83]
+export function windowPixels(strip){
+  if(strip===4)return [8,49,9,79] // two a bay, each in its 64 px half
+  if(strip===STRIP.curtain)return [0,32,0,108]
+  if(strip===STRIP.brick5)return [38,52,32,60]
+  if(strip===STRIP.panel9)return [30,68,34,56]
+  if(strip===STRIP.boards||strip===STRIP.battens)return [40,48,26,74]
+  if(strip===STRIP.stoneGround)return [42,44,30,58]
+  if(strip===STRIP.stair)return [52,24,52,46]
+  if(strip===STRIP.plaster30)return [18,92,40,50]
+  if(strip===STRIP.cladding)return [16,96,12,104]
+  if(strip===STRIP.barn)return [40,48,22,26]
+  if(strip<14&&strip!==7&&GENERAL_W[strip]){
+    const w=GENERAL_W[strip],shop=strip===6
+    return [64-w/2,w,shop?22:strip===12?30:25,shop?90:strip===12?32:strip>=10?81:69]
+  }
+  return null
+}
+// The strip's 128 px storey is drawn between MARGIN and 1-MARGIN of its row (facades.js wall()).
+export const MARGIN=.02
+// A row's room: [kind, rooms a bay, depth/room width, depth/storey] and the window's glass in its own slot of the bay,
+// as fractions [left, right, bottom, top] (bottom 0 the storey's floor, 1 its ceiling): curtains and blinds hang there.
+// Churches (strip 16) and the unlit rows (plinth, roofs, balcony fronts) have none.
+export function roomRow(strip,row){
+  const kind=strip===16?NONE:kindOf(row),px=windowPixels(strip)
+  if(!kind||!px)return {room:[0,1,1,1],glass:[0,1,0,1]}
+  const perBay=row[3]||1,cells=OPEN.has(strip)?1:perBay,slot=128/perBay,depth=DEPTH[kind]
+  const [x,w,y,h]=px,f=v=>+v.toFixed(4)
+  const up=py=>(128*(1-MARGIN)-py)/(128*(1-2*MARGIN))
+  return {room:[kind,cells,f(depth/(BAY/cells)),f(depth/storeyOf(strip))],
+    glass:[f((x%slot)/slot),f(((x%slot)+w)/slot),f(Math.max(0,up(y+h))),f(Math.min(1,up(y)))]}
+}
+export const roomRows=strips=>facadeRows(strips).map((row,k)=>roomRow(k,row))
+
+// Rooms show near by and fade to the painted window between FADE.near and FADE.far metres, where a room would be a few
+// pixels; on the low graphics setting (quality.js level 2 and up) they stay off.
+export const FADE={near:45,far:75}
+const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
+export const fadeAt=d=>1-smooth((d-FADE.near)/(FADE.far-FADE.near))
+export const roomsOn=level=>!((level??0)>=2)
+// The painted glass (its reflections) over the room: some of it face on, nearly all of it at a grazing angle (the
+// angle term of Schlick's Fresnel). cos: of the angle between the view ray and the wall's normal.
+// An office's glass is coated and mirrors more of the sky (office: its base).
+export const FRESNEL={base:.24,office:.42,power:3}
+export const reflection=(cos,kind=HOME)=>{const b=kind===OFFICE?FRESNEL.office:FRESNEL.base;return b+(1-b)*(1-clamp(cos))**FRESNEL.power}
+// By day a room is darker than the street: the face it shows keeps DIM of its colour, less at the back.
+export const DIM={front:.5,back:.24}
+
+// Each kind's looks: wall colours (8), floors (4, [colour, plank lines 0..1]), furniture (4 boxes in the room:
+// [x0,y0,z0, x1,y1,z1, shelves 0/1], z 0 the glass, 1 the back wall), furniture colours (8), curtain colours (8).
+export const LOOKS={
+  [HOME]:{walls:['#d9cfb4','#c3d0b4','#b5c7d6','#dcbca6','#e4dfd0','#cbb391','#b9a5b6','#d6c98f'],
+    floors:[['#8a5c38',1],['#6b4a30',1],['#a2966c',0],['#7a4a43',0]],
+    furniture:[[.1,0,.74,.72,.26,1,0],[.6,0,.8,.94,.8,1,0],[.26,0,.38,.74,.27,.68,0],[.06,0,.84,.44,.74,1,1]],
+    colours:['#6e4b3a','#3f5a74','#8b3f39','#5d6b45','#a37b4e','#4a4550','#c2a376','#2f3d3a'],
+    curtains:['#b4473c','#e9dfc6','#6d8a5a','#3f5f8a','#d8b54a','#8c5a7a','#f1ece0','#c77a3e']},
+  [SHOP]:{walls:['#ecebe6','#e8e2d4','#dfe6e8','#ece4e4','#ecebe6','#f2efe6','#e4e9e0','#ecebe6'],
+    floors:[['#c9c5bb',0],['#b9b2a2',0],['#a7aaa8',0],['#cfc8b6',0]],
+    furniture:[[.04,0,.78,.96,.66,1,1],[.04,0,.78,.96,.5,1,1],[.5,0,.34,.96,.24,.56,0],[.04,0,.7,.6,.6,1,1]],
+    colours:['#d9573f','#e8b13c','#4b8a4f','#3d6fa8','#efe3c2','#b5487a','#f08a3a','#5bb0b8'],
+    curtains:['#ecebe6','#ecebe6','#ecebe6','#ecebe6','#ecebe6','#ecebe6','#ecebe6','#ecebe6']},
+  [OFFICE]:{walls:['#dcdcd6','#cfd5d8','#e2ded4','#d4d8cc','#dcdcd6','#c9cfd6','#e6e4de','#d8d2c8'],
+    floors:[['#6d7378',0],['#7d7a70',0],['#5d6670',0],['#8c8478',0]],
+    furniture:[[.08,0,.5,.92,.23,.82,0],[.08,0,.56,.62,.23,.86,0],[.4,0,.5,.92,.23,.8,0],[.06,0,.86,.5,.6,1,1]],
+    colours:['#e8e4da','#b59a74','#5c6066','#e8e4da','#9a8466','#d6d2c8','#4f5a66','#c9b28c'],
+    curtains:['#d8d8d2','#c8ccd0','#e4e0d6','#b8bec4','#d8d8d2','#c8ccd0','#e4e0d6','#b8bec4']}
+}
+// The k-th 4-bit part of a seed 0..1 (k 0..5): exact in float32 as well, so the shader picks the same.
+export const nibble=(a,k)=>Math.floor((a*16**(k+1))%16)
+// A room's look: picked from the hash of its room cell (col: the cell's place along the wall, room: its wall's number).
+export function roomLook(kind,col,room){
+  const a=windowSeed(col+5003,room),n=k=>nibble(a,k)
+  return {wall:n(0)%8,floor:n(1)%4,furniture:n(2)%4,colour:n(3)%8,picture:n(4)}
+}
+// A window's curtains or blinds, from the hash of the window itself (its night light's col): style 0 none, 1 drapes
+// at the sides (amount: the share of the width each covers), 2 a blind down from the top (amount: of the height),
+// 3 office slats down from the top. Shops show their goods.
+export function curtainOf(kind,col,room){
+  const b=windowSeed(col+9001,room),s=nibble(b,0),m=nibble(b,1),colour=nibble(b,2)%8
+  if(kind===HOME){
+    if(s<5)return {style:0,amount:0,colour}
+    if(s<12)return {style:1,amount:.1+.03*(m%6),colour}
+    if(s<14)return {style:1,amount:.34+.01*(m%6),colour}
+    return {style:2,amount:.2+.03*(m%8),colour}
+  }
+  if(kind===OFFICE&&s>=6)return {style:3,amount:.12+.04*(m%9),colour}
+  return {style:0,amount:0,colour}
+}
+
+// GLSL. sRGB colours to the linear light the shader works in.
+const lin=c=>{const v=parseInt(c.slice(1),16),ch=k=>{const x=(v>>k&255)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4};return [ch(16),ch(8),ch(0)]}
+const n3=v=>`vec3(${v.map(x=>(+x).toFixed(4)).join(',')})`,n4=v=>`vec4(${v.map(x=>(+x).toFixed(4)).join(',')})`
+const arr=(type,name,list)=>`const ${type} ${name}[${list.length}]=${type}[${list.length}](${list.join(',')});`
+const kinds=[HOME,SHOP,OFFICE]
+// rows: roomRows(strips). Returns the declarations (after lit-windows.js's windowSeed) and the lines that run in the
+// glass before the glow: they change diffuseColor and set roomGlow, the light pattern the lit window's glow takes.
+export function roomGlsl(rows){
+  const n=rows.length,f=v=>(+v).toFixed(4)
+  const head=[
+    'uniform float uRoomsOn;',
+    arr('vec4','uRoomA',rows.map(r=>n4(r.room))),
+    arr('vec4','uRoomB',rows.map(r=>n4(r.glass))),
+    arr('vec3','uRoomWall',kinds.flatMap(k=>LOOKS[k].walls.map(c=>n3(lin(c))))),
+    arr('vec4','uRoomFloor',kinds.flatMap(k=>LOOKS[k].floors.map(([c,p])=>n4([...lin(c),p])))),
+    arr('vec4','uRoomBoxA',kinds.flatMap(k=>LOOKS[k].furniture.map(b=>n4([b[0],b[1],b[2],b[6]])))),
+    arr('vec3','uRoomBoxB',kinds.flatMap(k=>LOOKS[k].furniture.map(b=>n3([b[3],b[4],b[5]])))),
+    arr('vec3','uRoomStuff',kinds.flatMap(k=>LOOKS[k].colours.map(c=>n3(lin(c))))),
+    arr('vec3','uRoomCloth',kinds.flatMap(k=>LOOKS[k].curtains.map(c=>n3(lin(c))))),
+    // m: 16 to the k-th power, so the product stays exact.
+    'float roomNib(float a,float m){return floor(fract(a*m)*16.);}'
+  ].join('\n')
+  const body=`
+      // B1282: the room behind the glass (room-rules.js). The derivatives first, outside any branch.
+      vec3 roomGlow=vec3(1.);float roomPainted=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+      {
+        vec3 rP=-vViewPosition,rDx=dFdx(rP),rDy=dFdy(rP);vec2 rUx=dFdx(vMapUv),rUy=dFdy(vMapUv);
+        float rFade=uRoomsOn*(1.-smoothstep(${f(FADE.near)},${f(FADE.far)},length(rP)));
+        float rRow=(1.-vMapUv.y)*${n}.;int ri=clamp(int(rRow),0,${n-1});vec4 ra=uRoomA[ri];
+        if(rFade>0.&&vRoom>.5&&ra.x>.5){
+          float rGlass=smoothstep(.2,.45,textureGrad(uPanes,vMapUv,rUx,rUy).r);
+          if(rGlass>0.){
+            vec4 rb=uRoomB[ri];float rPer=uWindowRows[ri].w,rId=floor(vRoom+.5);int rk=int(ra.x+.5)-1;
+            float fy=clamp((1.-fract(rRow)-${f(MARGIN)})/${f(1-2*MARGIN)},0.,1.),cu=vMapUv.x*4.*ra.y;
+            // The wall's frame in view space: its normal towards the eye, up, and along it the way its u grows.
+            vec3 V=normalize(rP),N=normalize(cross(rDx,rDy));N=dot(N,V)>0.?-N:N;
+            vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz,B=normalize(up-N*dot(up,N)),Tu=cross(B,N);
+            Tu*=dot(Tu,rDx)*rUx.x+dot(Tu,rDy)*rUy.x<0.?-1.:1.;
+            // The ray in the room's own units: x a room's width, y a storey, z the depth (1 the back wall).
+            vec3 rd=vec3(dot(V,Tu)*ra.z,dot(V,B)*ra.w,-dot(V,N)),rs=step(0.,rd),ir=(rs*2.-1.)/max(abs(rd),vec3(1e-4));
+            vec3 p0=vec3(fract(cu),fy,0.),tw=(rs-p0)*ir;float t=min(min(tw.x,tw.y),tw.z);vec3 h=p0+rd*t;
+            float a=windowSeed(floor(cu)+5003.,rId);
+            vec3 wallC=uRoomWall[rk*8+int(roomNib(a,1.))%8];vec4 floorC=uRoomFloor[rk*4+int(roomNib(a,16.))%4];
+            int fi=rk*4+int(roomNib(a,256.))%4;vec4 ba=uRoomBoxA[fi];vec3 bb=uRoomBoxB[fi];
+            vec3 stuff=uRoomStuff[rk*8+int(roomNib(a,4096.))%8];
+            // The face of the box room the ray meets.
+            vec3 alb=wallC*.8;float lamp=0.;
+            if(tw.z<=t+1e-5){
+              alb=wallC;
+              float px=.25+.5*roomNib(a,65536.)/15.;
+              if(rk==0&&abs(h.x-px)<.09&&abs(h.y-.62)<.08)alb=abs(h.x-px)<.075&&abs(h.y-.62)<.065?stuff*1.3:vec3(.12,.1,.09);
+              if(rk==2&&abs(h.x-.5)<.24&&abs(h.y-.58)<.12)alb=vec3(.85);
+            }else if(tw.y<=t+1e-5){
+              if(rd.y<0.)alb=floorC.rgb*(1.-.14*floorC.w*step(.5,fract(h.x*7.)));
+              else{alb=vec3(.78,.77,.74);if(rk==2&&abs(h.x-.5)<.3&&abs(h.z-.45)<.18){alb=vec3(.95);lamp=1.;}}
+            }
+            // One piece of furniture: a box from the floor, its faces shaded apart; shelves carry goods or books.
+            vec3 b0=ba.xyz,ta=(b0-p0)*ir,tb=(bb-p0)*ir,tn3=min(ta,tb),tf3=max(ta,tb);
+            float tn=max(max(tn3.x,tn3.y),tn3.z),tf=min(min(tf3.x,tf3.y),tf3.z);
+            if(tn<tf&&tn>0.&&tn<t){
+              h=p0+rd*tn;lamp=0.;
+              alb=stuff*(tn3.y>=tn?1.15:tn3.x>=tn?.72:.92);
+              if(ba.w>.5&&tn3.z>=tn){
+                float band=fract(h.y/max(bb.y,.01)*3.);
+                alb=band<.18?stuff*.6:uRoomStuff[rk*8+int(floor(h.x*9.)+floor(h.y/max(bb.y,.01)*3.)*3.+roomNib(a,1048576.))%8];
+              }
+            }
+            // Curtains and blinds just behind the glass of this window (its own seed, like its light).
+            float sw=vMapUv.x*4.*rPer,su=fract(sw),qx=(su-rb.x)/max(rb.y-rb.x,1e-3),qy=(fy-rb.z)/max(rb.w-rb.z,1e-3);
+            float c=windowSeed(floor(sw)+9001.,rId),cs=roomNib(c,1.),cm=roomNib(c,16.),cloth=0.;
+            if(rk==0){
+              float side=cs<5.?0.:cs<12.?.1+.03*mod(cm,6.):cs<14.?.34+.01*mod(cm,6.):0.;
+              cloth=side>0.?max(step(qx,side),step(1.-side,qx)):0.;
+              if(cs>=14.)cloth=step(1.-(.2+.03*mod(cm,8.)),qy);
+            }else if(rk==2&&cs>=6.)cloth=step(1.-(.12+.04*mod(cm,9.)),qy)*(.82+.18*step(.3,fract(qy*16.)));
+            vec3 clothC=uRoomCloth[rk*8+int(roomNib(c,256.))%8];
+            // Day: what the room shows, darker inside and towards the back. Night: the glow takes the lamp's pattern.
+            vec3 roomDay=alb*mix(${f(DIM.front)},${f(DIM.back)},clamp(h.z,0.,1.));
+            vec3 lampAt=h-vec3(.5,.96,.5);float fall=1./(1.+4.*dot(lampAt,lampAt));
+            vec3 roomNight=alb*(.5+1.9*fall)*1.5+lamp*1.2;
+            if(cloth>0.){float fold=.88+.12*step(.5,fract(qx*10.));roomDay=mix(roomDay,clothC*.62*fold,cloth);roomNight=mix(roomNight,clothC*1.15*fold,cloth);}
+            float rCos=abs(dot(V,N)),rBase=rk==2?${f(FRESNEL.office)}:${f(FRESNEL.base)},refl=rBase+(1.-rBase)*pow(1.-rCos,${f(FRESNEL.power)});
+            float show=rGlass*rFade;
+            diffuseColor.rgb=mix(diffuseColor.rgb,roomDay,show*(1.-refl));
+            roomGlow=mix(vec3(1.),roomNight,show*(1.-.5*refl));
+          }
+        }
+      }`
+  return {head,body}
+}

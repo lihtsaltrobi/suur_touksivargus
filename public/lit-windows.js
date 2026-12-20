@@ -2,8 +2,11 @@
 // white where the glass is; every window keeps its own number from the wall it is in and its place there.
 // By day this costs one comparison per pixel. night.js sets the shares.
 import {T} from './art.js'
+import {roomGlsl} from './room-rules.js'
 
 export const windows={home:{value:0},shop:{value:0},office:{value:0}}
+// B1282: the rooms behind the glass (room-rules.js), 1 on, 0 off; night.js follows the graphics setting.
+export const rooms={on:{value:1}}
 // B1529: doorways cut into the house walls where a room stands behind them (interiors.js, interior-rules.js cutOf).
 // Up to four; with none (the usual case far from any room) the walls pay one comparison per pixel.
 export const CUTS=4
@@ -32,13 +35,16 @@ export function maskFor(canvas){
 // the weights of the home, shop and office shares and how many windows a bay holds. Each window draws its number
 // from the same integer hash as night-rules.js windowSeed. Its light also shines through the fog, so a far
 // tower is a pattern of lit windows and not a dark block.
+// B1282: rooms, roomRows() of the same strips (room-rules.js), puts a room behind each window; without it the glass
+// stays as painted.
 const f=v=>(+v).toFixed(3)
-export function glowing(material,mask,rows){
+export function glowing(material,mask,rows,roomRows=null){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey(),n=rows.length
+  const room=roomRows?roomGlsl(roomRows):{head:'',body:'vec3 roomGlow=vec3(1.);float roomPainted=dot(diffuseColor.rgb,vec3(.3,.59,.11));'}
   const table=`const vec4 uWindowRows[${n}]=vec4[${n}](${rows.map(r=>`vec4(${f(r[0])},${f(r[1])},${f(r[2])},${f(r[3]??1)})`).join(',')});`
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b})
+    Object.assign(s.uniforms,{uPanes:{value:mask},uHome:windows.home,uShop:windows.shop,uOffice:windows.office,uCutN:cuts.n,uCutA:cuts.a,uCutB:cuts.b,uRoomsOn:rooms.on})
     s.vertexShader='attribute float room;varying float vRoom;varying vec3 vCut;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvRoom=room;\n#ifdef USE_INSTANCING\nvCut=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvCut=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif')
     s.fragmentShader=`uniform sampler2D uPanes;uniform float uHome;uniform float uShop;uniform float uOffice;varying float vRoom;
       ${table}
@@ -47,12 +53,14 @@ export function glowing(material,mask,rows){
         h^=h>>15u;h*=0x2c1b3c6du;h^=h>>12u;h*=0x297a2d39u;h^=h>>15u;
         return float(h>>8u)/16777216.;
       }
+      ${room.head}
       uniform int uCutN;uniform vec4 uCutA[${CUTS}];uniform vec4 uCutB[${CUTS}];varying vec3 vCut;\n`+s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
       for(int i=0;i<${CUTS};i++){
         if(i>=uCutN)break;
         vec4 a=uCutA[i],b=uCutB[i];vec2 d=vCut.xz-a.xy;
         if(abs(dot(d,a.zw))<b.x&&abs(dot(d,vec2(-a.w,a.z)))<b.w&&vCut.y>b.y&&vCut.y<b.z)discard;
       }`).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      ${room.body}
       vec3 windowGlow=vec3(0.);
       if(uShop+uHome+uOffice>0.){
         float pane=texture2D(uPanes,vMapUv).r,room=floor(vRoom+.5);
@@ -64,14 +72,15 @@ export function glowing(material,mask,rows){
           tone>.94?vec3(.3,.46,.8):tone>.8?vec3(.95,.88,.74):mix(vec3(1.,.5,.16),vec3(1.,.7,.34),tone/.8);
         // The painted reflections stay faintly visible, so a window near by is not a blank sheet. Kept below the
         // tone mapping's roll-off (light-rules.js), so the warm ones stay orange and do not bleach to white.
-        float shade=.34+1.5*dot(diffuseColor.rgb,vec3(.3,.59,.11));
-        windowGlow=light*(pane*min(shade,1.)*step(.5,room)*step(own,share)*(.5+.35*fract(tone*31.7)));
+        // B1282: from the painted glass, before a room took its place, and in the pattern of that room's lamp.
+        float shade=.34+1.5*roomPainted;
+        windowGlow=light*roomGlow*(pane*min(shade,1.)*step(.5,room)*step(own,share)*(.5+.35*fract(tone*31.7)));
         totalEmissiveRadiance+=windowGlow;
       }`).replace('#include <fog_fragment>',`#include <fog_fragment>
       #ifdef USE_FOG
       gl_FragColor.rgb+=windowGlow*fogFactor*.8;
       #endif`)
   }
-  material.customProgramCacheKey=()=>'b1540'+table+key
+  material.customProgramCacheKey=()=>'b1540'+(roomRows?'b1282':'')+table+key
   return material
 }
