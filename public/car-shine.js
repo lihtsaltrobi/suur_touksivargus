@@ -7,9 +7,11 @@ import {kindOf,lensGlow,skyIn} from './car-shine-rules.js'
 
 // One set of numbers for every car material, so all the programs see the same level.
 export const carLight={carHead:{value:0},carTail:{value:0},carSky:{value:new T.Color().fromArray(skyIn(1))}}
+// B1208: k, how much of the hand-made sky the glass keeps when the environment map mirrors the real one (skylight.js).
+export const mirrored={k:1}
 export function setLight(night,day){
   const {head,tail}=lensGlow(night)
-  carLight.carHead.value=head;carLight.carTail.value=tail;carLight.carSky.value.fromArray(skyIn(day))
+  carLight.carHead.value=head;carLight.carTail.value=tail;carLight.carSky.value.fromArray(skyIn(day)).multiplyScalar(mirrored.k)
 }
 // The kind from the colour of a baked vertex: its own colour back in vColor, the kind in vShine.
 const plain='vShine=floor(color.r*.5);vColor.r-=2.*vShine;'

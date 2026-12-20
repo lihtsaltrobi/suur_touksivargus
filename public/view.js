@@ -11,11 +11,12 @@ import {weather,today} from './weather.js'
 import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunPower,citySeconds} from './clock.js'
-import {key,fill,sunColor,shadow} from './light-rules.js'
+import {key,sunColor,shadow} from './light-rules.js'
 import {cascades} from './csm.js'
 import {exposureFor} from './tone-rules.js'
 import {toneMode} from './tone.js'
 import {skyAt,cloudsAt,sunInSky,skyShader} from './sky-rules.js'
+import {skylit} from './skylight.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
@@ -143,13 +144,12 @@ export function view(minutes,dt){
   const lit=G.indoor&&!w.game?G.indoor.lit:0,outdoors=w.game?1:daylightAt(minutes)
   const day=outdoors+(1-outdoors)*lit
   const twilight=4*day*(1-day)
-  const light=.05+.95*day
   // B1573: in the city a stronger, golden-afternoon sun as the key and a weaker sky as the fill (light-rules.js);
   // the rooms keep the light and exposure they were made for.
   const room=!!w.game
   lightNow.day=day;lightNow.room=room
   renderer.toneMappingExposure=exposureFor(toneMode(),day,room) // B1303, B1304: for the chosen curve (tone.js)
-  sky.intensity=(.46+light*1.18)*(room?1:fill(day));sun.intensity=sunPower(day)*(room?1:key(day))
+  sun.intensity=sunPower(day)*(room?1:key(day))
   sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)
   const eye=copter.at||p
   dome.position.set(eye.x,eye.y,eye.z)
@@ -168,6 +168,9 @@ export function view(minutes,dt){
   u.skyZenith.value.setHex(s.zenith);u.skyMid.value.setHex(s.mid);u.skyHorizon.value.setHex(s.horizon);u.skyGlow.value.setHex(s.glow)
   const shown=sunInSky(way,day);u.skySun.value.set(shown.x,shown.y,shown.z,s.glowStrength)
   scene.fog.color.setHex(s.fog)
+  // B1207, B1208: the fill from this sky and the ground below, and the environment map of it on the better tiers
+  // (skylight.js); a room keeps its own fill, a lit room in a house as far as its light reaches.
+  skylit(sky,{day,cloud:today.cloud,flash:today.flash,snow:today.snow,game:room,lit:room?1:lit,way,sun:sun.color.getHex()})
   cloudUniforms.cloudTop.value.setHex(tone.top);cloudUniforms.cloudSide.value.setHex(tone.side);cloudUniforms.cloudUnder.value.setHex(tone.under);cloudUniforms.cloudRim.value.setHex(tone.rim)
   const kind=p.ride||p.seat?.type,riding=aboard()
   // B943: out of the ride the player faces where they looked, so the camera stays put behind them.

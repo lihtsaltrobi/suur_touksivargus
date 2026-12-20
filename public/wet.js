@@ -16,6 +16,8 @@ export const wet={
   // (wet-reflect.js), whose walls the low part of the mirrored sky shows.
   zenith:{value:new T.Color(0)},
   built:{value:0},
+  // B1208: how much of this hand-made mirror stays when the environment map mirrors the sky as well (skylight.js).
+  mirror:{value:1},
   dark:{value:new T.Vector4(...GROUPS.map(k=>g.dark[k]))},
   gloss:{value:new T.Vector4(...GROUPS.map(k=>g.gloss[k]))}
 }
@@ -65,7 +67,7 @@ export function wetted(material,kind){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey()
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,{uWet:wet.state,uWetSky:wet.sky,uWetZenith:wet.zenith,uWetBuilt:wet.built,uWetDark:wet.dark,uWetGloss:wet.gloss})
+    Object.assign(s.uniforms,{uWet:wet.state,uWetSky:wet.sky,uWetZenith:wet.zenith,uWetBuilt:wet.built,uWetMirror:wet.mirror,uWetDark:wet.dark,uWetGloss:wet.gloss})
     const foot=s.vertexShader.includes('attribute vec2 grime')
     s.vertexShader='varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
       #ifdef USE_INSTANCING
@@ -75,7 +77,7 @@ export function wetted(material,kind){
       #endif
       vWetAt=wetAt.xyz;vWetUp=wetN.y/max(length(wetN),1e-4);
       vWetFoot=${foot?'vec2(grime.x,step(1e-6,abs(grime.x)+abs(grime.y)))':'vec2(0.)'};`)
-    s.fragmentShader='uniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+s.fragmentShader
+    s.fragmentShader='uniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt,uWetMirror;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       float wetSheen=0.;
       if(uWet.x>.001){
@@ -106,7 +108,7 @@ export function wetted(material,kind){
         float wetC=1.-clamp(dot(normal,wetV),0.,1.),wetC2=wetC*wetC,wetE=clamp(wetR.y,0.,1.),wetWall=0.;
         ${MIRROR[kind].wall}
         vec3 wetMirror=mix(mix(uWetSky,uWetZenith,smoothstep(.05,.7,wetE)),uWetSky*${WALL},wetWall*uWetBuilt);
-        totalEmissiveRadiance+=wetMirror*wetSheen*wetC2*wetC2*wetC*${BRIGHTER};}`)
+        totalEmissiveRadiance+=wetMirror*wetSheen*wetC2*wetC2*wetC*${BRIGHTER}*uWetMirror;}`)
   }
   material.customProgramCacheKey=()=>'b1244'+kind+key
   return material

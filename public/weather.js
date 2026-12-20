@@ -69,7 +69,7 @@ export function weather(scene,sky,sun,clouds,rumble){
     clouds.position.set(680+near(p.x-drift)+drift,0,near(p.z))
     clouds.visible=!indoors
     sun.intensity*=1-.76*f.cloud
-    sky.intensity=sky.intensity*(1-.23*f.cloud)+f.flash*1.6
+    // B1207: the sky's fill (clouds and the lightning's flash too) is skylight.js's.
     visibility(scene.fog,indoors,f.rain)
     const age=f.thunder
     if(age!==null&&age!==last){last=age;rumble()}
