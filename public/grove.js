@@ -13,7 +13,7 @@ function treeGeometry(kind,distant=false,season='summer'){
   const points=[],colors=[],crowns=[],snowy=[]
   const {bare,turned,fresh,snow}=seasonLook(kind,season)
   const neutral=new T.Color(),spring=new T.Color(SPRING.colour)
-  let lo=2.7,hi=6.1
+  let lo=2.7,hi=6.1,drift=null
   function add(shape,x,y,z,tint,twist=0,tilt=0,part='crown',mode=part==='crown'?'round':'low'){
     const geo=shape.index?shape.toNonIndexed():shape
     geo.rotateZ(tilt).rotateY(twist).translate(x,y,z)
@@ -34,7 +34,7 @@ function treeGeometry(kind,distant=false,season='summer'){
       }else if(part==='crown'&&fresh)color.lerp(spring,kind==='birch'?SPRING.birch:SPRING.share)
       color.toArray(colors,colors.length)
       crowns.push(part==='crown'?1:0)
-      snowy.push(snow&&(part==='crown'?!bare:bare)?snow:0)
+      snowy.push(drift??(snow&&(part==='crown'?!bare:bare)?snow:0))
     }
   }
   // A branch of length len from x,y,z, leaning tilt from upright towards twist; r0 at its foot, r1 at its tip.
@@ -48,16 +48,27 @@ function treeGeometry(kind,distant=false,season='summer'){
     // B1277: winter. A bare crown of branches and twigs; the snow lies on their upper sides.
     const b=bareForm[kind]||bareForm.broadleaf,[r0,r1,trunk]=b.trunk
     add(new T.CylinderGeometry(r1,r0,trunk,distant?4:6,1,true),0,trunk/2,0,b.bark,0,0,'wood')
-    const n=distant?3:b.limbs
+    const n=distant?3:b.limbs,mid=(b.from+b.to)/2+b.len*.55,mass=new T.Color(b.twig).multiplyScalar(.72).getHex()
     for(let i=0;i<n;i++){
       const twist=i*2.4+.3,y=b.from+(b.to-b.from)*i/Math.max(1,n-1),tilt=b.tilt*(.8+.4*((i*7)%5)/4),len=b.len*(.85+.3*((i*3)%4)/3)
       limb(0,y,0,len,b.r,b.r*.45,tilt,twist,b.twig,distant?3:4)
       if(distant)continue
-      for(const d of [-1,1]){
-        const [px,py,pz]=along(0,y,0,len*.62,tilt,twist)
-        limb(px,py,pz,len*.5,b.r*.5,b.r*.2,tilt+d*.38+b.droop,twist+d*.5,b.twig,3)
+      for(const d of [-1,0,1]){
+        const [px,py,pz]=along(0,y,0,len*(.5+.12*(d+1)),tilt,twist)
+        limb(px,py,pz,len*(.45+.08*d),b.r*.5,b.r*.2,tilt+d*.42+b.droop,twist+d*.55,b.twig,3)
       }
     }
+    // The fine twigs as one sparse, darker mass: a few thin sticks criss-crossing the crown, so a bare tree reads
+    // from a street away. Far off it is a dark silhouette of the crown with a dusting of snow.
+    drift=distant?.25:null
+    if(distant){
+      const f=farForm[kind]||farForm.broadleaf
+      add(new T.IcosahedronGeometry(1).scale(f.crown[0]*.85,f.crown[1]*.8,f.crown[2]*.85),0,f.y,0,0x4e443c,0,0,'wood')
+    }else for(let i=0;i<10;i++){
+      const a=i*2.39996,r=b.len*(.35+.4*((i*5)%7)/6),y=mid+b.len*(((i*3)%5)/4-.5)*.8
+      add(new T.BoxGeometry(.045,b.len*.9,.045),Math.cos(a)*r,y,Math.sin(a)*r,mass,a,.5+((i*7)%5)*.25,'wood')
+    }
+    drift=null
     if(!distant){
       limb(0,trunk-.1,0,b.len*.7,b.r*.8,b.r*.3,.12,1.1,b.twig)
       if(birch)for(let i=0;i<6;i++){
@@ -72,8 +83,8 @@ function treeGeometry(kind,distant=false,season='summer'){
     if(kind==='bush'){
       add(new T.IcosahedronGeometry(1).scale(2.05,.95,1.8),.2,.83,0,0x679c40,0,0,'crown','low')
     }else if(kind==='pine'){
-      add(new T.CylinderGeometry(.11,.19,4.8,4,1,true),0,2.4,0,0x8a4a2e,0,0,'wood')
-      add(new T.IcosahedronGeometry(1).scale(1.8,.62,1.6),0,5.25,0,0x2f6a3c,0,0,'crown','cone')
+      add(new T.CylinderGeometry(.16,.27,4.4,4,1,true),0,2.2,0,0x8a4a2e,0,0,'wood')
+      add(new T.IcosahedronGeometry(1).scale(2.3,1.15,2),0,4.85,0,0x2f6a3c,0,0,'crown','cone')
     }else{
       const f=farForm[kind]||farForm.broadleaf
       add(new T.CylinderGeometry(f.trunk[0],f.trunk[1],f.trunk[2],4,1,true),f.lean,f.ty??f.trunk[2]/2,0,f.bark,0,0,'wood',kind==='spruce'?'cone':'low')
@@ -96,12 +107,13 @@ function treeGeometry(kind,distant=false,season='summer'){
       add(new T.ConeGeometry(radius,2.4,8),0,2.1+i*.9,0,[0x105342,0x207447,0x418749,0x78a647][i],i*.31,0,'crown','cone')
     }
   }else if(kind==='pine'){
-    // Mänd: a tall bare trunk, rust-orange high up, a few stubs and a flat, layered crown.
-    add(new T.CylinderGeometry(.12,.2,3,6,1,true),0,1.5,0,0x6e4a36,0,0,'wood')
-    add(new T.CylinderGeometry(.09,.12,2,6,1,true),0,3.95,0,0xc0703a,0,0,'wood','cone')
-    for(const [y,twist,len] of [[2.6,.4,.7],[3.4,2.6,.8],[4.5,1.3,1.2],[4.7,4.1,1.1]])limb(0,y,0,len,.06,.03,1.15,twist,0x8a5236)
-    for(const [x,y,z,sx,sy,sz,c,t] of [[0,5.35,0,1.75,.55,1.55,0x2f6a3c,.3],[.95,4.85,.45,1.2,.45,1.05,0x3a7a40,1.1],
-      [-.85,5.05,-.4,1.15,.42,1.1,0x356f3e,2],[.1,5.85,-.15,1.05,.4,.95,0x4a8a48,.7]])
+    // Mänd: a tall bare trunk, rust-orange high up, a few stubs and a full crown of irregular layered clumps over
+    // the top two fifths of the tree.
+    add(new T.CylinderGeometry(.17,.28,3,6,1,true),0,1.5,0,0x6e4a36,0,0,'wood')
+    add(new T.CylinderGeometry(.12,.17,2,6,1,true),0,3.95,0,0xc0703a,0,0,'wood','cone')
+    for(const [y,twist,len] of [[2.5,.4,.8],[3.2,2.6,.9],[3.6,4.6,1]])limb(0,y,0,len,.08,.04,1.15,twist,0x8a5236)
+    for(const [x,y,z,sx,sy,sz,c,t] of [[.2,4.2,.1,2.3,.85,2,0x2c6438,.3],[-.35,4.9,-.2,2,.8,1.75,0x356f3e,1.1],
+      [.25,5.55,.15,1.5,.7,1.35,0x3f8044,2],[1.45,4.55,-.6,1.2,.6,1.05,0x2f6a3c,.7],[-1.3,4.15,.8,1.1,.55,1,0x336c3c,2.6]])
       add(new T.IcosahedronGeometry(1).scale(sx,sy,sz),x,y,z,c,t,0,'crown','cone')
   }else if(kind==='broadleaf'||birch){
     add(new T.CylinderGeometry(.13,.21,3,6,1,true),0,1.35,0,birch?0xfff5e4:0x904933,0,0,'wood')
@@ -175,13 +187,13 @@ function treeGeometry(kind,distant=false,season='summer'){
 // B1277: the bare winter crowns: trunk [foot, top radius, height], bark and twig colours, limbs between heights
 // from..to leaning tilt, of length len and radius r; droop bends the twigs down (a birch's hang).
 const bareForm={
-  broadleaf:{trunk:[.21,.13,3.1],bark:0x6e4a38,twig:0x5a4234,limbs:5,from:2.2,to:3.3,tilt:.62,len:2.3,r:.085,droop:0},
-  birch:{trunk:[.17,.1,3.8],bark:0xf2ebe0,twig:0x4a3438,limbs:6,from:2.2,to:3.8,tilt:.42,len:2.1,r:.06,droop:.5},
-  linden:{trunk:[.22,.14,3],bark:0x4e3e32,twig:0x4a3a30,limbs:6,from:2.3,to:3.6,tilt:.45,len:2.5,r:.08,droop:0},
-  maple:{trunk:[.22,.14,2.6],bark:0x5e4a3c,twig:0x56443a,limbs:5,from:2,to:3,tilt:.75,len:2.3,r:.09,droop:0},
-  oak:{trunk:[.36,.22,2.4],bark:0x4e4036,twig:0x4a3c32,limbs:5,from:1.9,to:2.5,tilt:1,len:2.6,r:.14,droop:-.2},
-  rowan:{trunk:[.13,.08,2.8],bark:0x6e6052,twig:0x5e4e44,limbs:4,from:2.2,to:2.9,tilt:.5,len:1.5,r:.05,droop:0},
-  willow:{trunk:[.27,.16,2.4],bark:0x5e5040,twig:0x9a8a3a,limbs:7,from:2,to:2.6,tilt:.4,len:2.4,r:.07,droop:.8}
+  broadleaf:{trunk:[.21,.13,3.1],bark:0x6e4a38,twig:0x5a4234,limbs:5,from:2.2,to:3.3,tilt:.62,len:2.3,r:.128,droop:0},
+  birch:{trunk:[.17,.1,3.8],bark:0xf2ebe0,twig:0x4a3438,limbs:6,from:2.2,to:3.8,tilt:.42,len:2.1,r:.09,droop:.5},
+  linden:{trunk:[.22,.14,3],bark:0x4e3e32,twig:0x4a3a30,limbs:6,from:2.3,to:3.6,tilt:.45,len:2.5,r:.12,droop:0},
+  maple:{trunk:[.22,.14,2.6],bark:0x5e4a3c,twig:0x56443a,limbs:5,from:2,to:3,tilt:.75,len:2.3,r:.135,droop:0},
+  oak:{trunk:[.36,.22,2.4],bark:0x4e4036,twig:0x4a3c32,limbs:5,from:1.9,to:2.5,tilt:1,len:2.6,r:.21,droop:-.2},
+  rowan:{trunk:[.13,.08,2.8],bark:0x6e6052,twig:0x5e4e44,limbs:4,from:2.2,to:2.9,tilt:.5,len:1.5,r:.075,droop:0},
+  willow:{trunk:[.27,.16,2.4],bark:0x5e5040,twig:0x9a8a3a,limbs:7,from:2,to:2.6,tilt:.4,len:2.4,r:.105,droop:.8}
 }
 // B1277: the distant shapes of the new species: trunk [top, foot, height], bark, crown scale, height and colour.
 const farForm={

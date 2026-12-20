@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,dispose} from '../public/art.js'
 import {KINDS,evergreen,form,fromTags,placeOf,settingOf,choose,rowKind,limit,most,grove as groveField,parkShare,CLEARING,
-  understory,isFill,CLEAR,ROW,streetSpot,rowSeed,look,crownColour,autumn,leafColour,browned,bushColours,SNOW} from '../public/tree-rules.js'
+  understory,sapling,CAP,isFill,CLEAR,ROW,streetSpot,rowSeed,look,crownColour,autumn,leafColour,browned,bushColours,SNOW} from '../public/tree-rules.js'
 import {tagsOf} from '../public/ads-rules.js'
 import {plantings,SIDE,FOREST,PARK} from '../public/landcover-rules.js'
 import {fill} from '../tools/greenery.mjs'
@@ -43,7 +43,9 @@ test('B1277: pine woods in Nõmme and Pirita, oaks and lindens in Kadriorg, will
   const bases=['spruce','broadleaf','birch','broadleaf','spruce']
   const mixOf=(setting,place)=>count(spots(400,(x,z,i)=>choose(bases[i%5],{setting,place,x,z})))
   const nomme=mixOf('forest','pinewood'),park=mixOf('park','pinewood')
-  assert.ok(nomme.pine>200&&nomme.pine>(nomme.spruce||0)*3,'Nõmme woods are pine: '+JSON.stringify(nomme))
+  // A pine wood stays a forest: about 55 % pine, 30 % spruce, 15 % birch.
+  const near=(n,share)=>Math.abs(n/400-share)<.08
+  assert.ok(near(nomme.pine,.55)&&near(nomme.spruce,.3)&&near(nomme.birch,.15)&&Object.keys(nomme).length===3,'Nõmme woods: '+JSON.stringify(nomme))
   assert.ok(park.pine>150)
   const kadriorg=mixOf('park','kadriorg')
   assert.ok(kadriorg.oak+kadriorg.linden>220&&kadriorg.oak>60&&kadriorg.linden>60,JSON.stringify(kadriorg))
@@ -104,6 +106,13 @@ test('B1277: a park forest dense and layered, a city park sparse with clearings 
   assert.ok(clear>cells*.2&&clear<cells*.75,'clearings '+clear+'/'+cells)
   assert.ok(tall(park).every(([x,z])=>groveField(x,z)>=CLEARING-.02))
   const s=understory(3,4);assert.deepEqual(s,understory(3,4))
+  // In winter no bare young sticks: half go, the rest are conifer saplings (pines in a pine wood).
+  const young=spots(200,(x,z)=>sapling('birch','winter','pinewood',x,z))
+  assert.ok(young.filter(k=>k===null).length>70&&young.filter(k=>k===null).length<130)
+  assert.ok(young.every(k=>k===null||k==='pine'));assert.ok(spots(50,(x,z)=>sapling('oak','winter','city',x,z)).every(k=>k===null||k==='spruce'))
+  assert.equal(sapling('birch','summer','city',1,2),'birch');assert.equal(sapling('spruce','winter','city',1,2),'spruce')
+  // The canopy is capped as before B1277; the under-storey comes on top of it.
+  assert.equal(CAP.canopy,1100);assert.ok(CAP.under>0)
 })
 
 test('B1277: the trees tools/greenery.mjs filled into a park are told from mapped ones',()=>{
@@ -188,7 +197,25 @@ test('B1277: autumn crowns in the species\' colours, bare broadleaf trees with s
     }
   }
   const pine=shape('pine','winter'),[pr,pg]=mean(pine.a,i=>pine.a.treeCrown.getX(i)===1);assert.ok(pg>pr,'a pine stays green')
+  // A full pine crown: over the top two fifths of the tree, about 2 m across each way at full size, not a disc.
+  {
+    const box=new T.Box3(),top=new T.Box3(),p=pine.a.position
+    for(let i=0;i<p.count;i++){const v=new T.Vector3().fromBufferAttribute(p,i);box.expandByPoint(v);if(pine.a.treeCrown.getX(i)===1)top.expandByPoint(v)}
+    const h=box.max.y,crownShare=(top.max.y-top.min.y)/h,radius=(top.max.x-top.min.x)/2*form.pine.wide
+    assert.ok(crownShare>.33&&crownShare<.45,'crown share '+crownShare);assert.ok(radius>1.6&&radius<2.6,'crown radius '+radius)
+  }
   assert.ok([...pine.a.color.array].some((v,i)=>i%3===0&&v>.6),'with a little snow');dispose(pine.g)
+  // A bare tree reads from a street away: a twig mass in the crown, and far off a dark crown silhouette, not a stick.
+  for(const kind of ['broadleaf','linden','oak','birch']){
+    const w=shape(kind,'winter'),p=w.a.position,box=new T.Box3()
+    for(let i=0;i<p.count;i++)box.expandByPoint(new T.Vector3().fromBufferAttribute(p,i))
+    assert.ok(box.max.x-box.min.x>2.5,kind+' bare crown spreads '+(box.max.x-box.min.x))
+    w.m.userData.treeRange({x:250,z:0},false)
+    const far=w.m.geometry.attributes,dark=[]
+    for(let i=0;i<far.position.count;i++)if(far.position.getY(i)>3.2)dark.push(far.color.getX(i)+far.color.getY(i)+far.color.getZ(i))
+    assert.ok(dark.length>=40,kind+' far silhouette '+dark.length);assert.ok(dark.filter(v=>v<.3).length>dark.length/2,kind+' dark twig mass far off')
+    dispose(w.g)
+  }
   assert.deepEqual(bushColours([1,2],'winter'),[0x5e4c40,SNOW]);assert.deepEqual(bushColours([1,2],'summer'),[1,2])
 })
 

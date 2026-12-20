@@ -57,8 +57,10 @@ export function settingOf({cover=0,street=false,shore=false}={}){
 // Weighted choices for the kind the land cover or position gave (base): [kind, share, …].
 const mixes={
   pinewood:{
-    forest:{spruce:['pine',.8,'spruce',.2],broadleaf:['pine',.5,'broadleaf',.3,'rowan',.2],birch:['birch',.7,'pine',.3]},
-    park:{spruce:['pine',.85,'spruce',.15],broadleaf:['pine',.45,'maple',.2,'linden',.2,'rowan',.15],birch:['birch',.75,'pine',.25]}
+    // A pine wood stays a forest: about 55 % pine, 30 % spruce, 15 % birch, whatever the land cover planted.
+    forest:{spruce:['pine',.55,'spruce',.3,'birch',.15],broadleaf:['pine',.55,'spruce',.3,'birch',.15],birch:['pine',.55,'spruce',.3,'birch',.15]},
+    park:{spruce:['pine',.6,'spruce',.4],broadleaf:['pine',.45,'spruce',.15,'birch',.15,'maple',.1,'linden',.1,'rowan',.05],
+      birch:['birch',.6,'pine',.25,'spruce',.15]}
   },
   kadriorg:{
     forest:{spruce:['spruce',.5,'oak',.25,'linden',.25],broadleaf:['oak',.4,'linden',.4,'maple',.2],birch:['birch',.5,'linden',.5]},
@@ -142,6 +144,14 @@ export function understory(a,b){
   if(roll<.6)return ['bush',.6+.5*unit(a,b,97),unit(a,b,98),unit(a,b,99)]
   return null
 }
+// In winter a bare young tree under the canopy reads as a stick lying about: half of them go, the rest are conifer
+// saplings (a pine in a pine wood). kind: the species chosen; null when it goes.
+export function sapling(kind,season,place,x,z){
+  if(season!=='winter'||evergreen(kind)||kind==='bush')return kind
+  return unit(x,z,94)<.5?null:place==='pinewood'?'pine':'spruce'
+}
+// The most of each layer a tile draws (verges.js): the canopy as many as before B1277, the under-storey on top.
+export const CAP={canopy:1100,under:500}
 // tools/greenery.mjs fill(): the trees filled into a mapped park, wood or cemetery stand on a world grid of these
 // spacings, each nudged by its own hash. A tree that stands on such a spot (within .6 m) came from a fill, not a map.
 const fillHash=(i,j,s)=>{const v=Math.sin(i*127.1+j*311.7+s*74.7)*43758.5453;return v-Math.floor(v)}

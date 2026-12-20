@@ -1,6 +1,6 @@
 import {grove,species,quarter} from './grove.js'
 import {plantings,roadside,classAt,FOREST,PARK} from './landcover-rules.js'
-import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,choose,settingOf,placeOf,streetSpot,rowSeed,isFill,parkShare,limit,bushColours} from './tree-rules.js'
+import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,CAP,sapling,choose,settingOf,placeOf,streetSpot,rowSeed,isFill,parkShare,limit,bushColours} from './tree-rules.js'
 import {tagsOf} from './ads-rules.js'
 import {labelsAt} from './areas.js'
 import {walkWidth} from './kerb-rules.js'
@@ -227,10 +227,10 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   // B1401: woods, scrub and lone verge trees from the land cover, where no mapped tree stands within a cell
   // and clear of the carriageway and its shoulder. B1277: and a forest's understory, among the mapped trees too; off a
   // street's pavement, and away from a street outside the woods, so its row stays even.
-  const mapped=new Set([...cells].map(k=>k.split(',').map(n=>Math.floor(n*3/10)).join(','))),grown=[]
+  const mapped=new Set([...cells].map(k=>k.split(',').map(n=>Math.floor(n*3/10)).join(','))),grown=[],under=[]
   for(const p of plantings(t.cover,x0,z0)){
     const [x,z,kind,size,layer]=p,a=Math.floor(x/10),b=Math.floor(z/10)
-    if(grown.length%32===0)yield
+    if((grown.length+under.length)%32===0)yield
     if(layer?cells.has(Math.floor(x/3)+','+Math.floor(z/3)):
       mapped.has(a+','+b)||mapped.has(a+1+','+b)||mapped.has(a+','+(b+1))||mapped.has(a-1+','+b)||mapped.has(a+','+(b-1)))continue
     if(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<2.5))continue
@@ -239,9 +239,13 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     const pave=w=>(walkOf.get(w)??0)+(bush?.5:cover===FOREST?1.5:CLEAR.grown.street)
     if(t.solids.some(o=>inside(o,x,z,c.house))||t.ways.some(w=>{const r=w.width/2+Math.max(roadside(kind,w.width),w.width>=4?pave(w):0);return distance(w.line,x,z,r)<r}))continue
     if(t.rails.some(l=>distance(l,x,z,4)<4))continue
-    grown.push(bush?p:[x,z,choose(kind,{setting:settingOf({cover,shore:shore(x,z)}),place:placeAt(x,z),x,z}),size])
+    if(bush){(layer?under:grown).push(p);continue}
+    const place=placeAt(x,z),k=choose(kind,{setting:settingOf({cover,shore:shore(x,z)}),place,x,z})
+    // The under-storey apart, so a full tile's cap never thins the canopy for it; no bare saplings in winter.
+    if(!layer)grown.push([x,z,k,size])
+    else{const young=sapling(k,now.season,place,x,z);if(young)under.push([x,z,young,size])}
   }
-  const trees=limit([...thin(plants.tree,450),...thin(grown,1300)],quarter),bushes=thin(plants.shrub,60)
+  const trees=limit([...thin(plants.tree,450),...thin(grown,CAP.canopy),...thin(under,CAP.under)],quarter),bushes=thin(plants.shrub,60)
   // B1538: and the few in the hedge strips of the car parks (car-parks.js), of a kind with a high crown that already
   // grows in that quarter of the tile, so they add no wood of their own to draw.
   const grows=new Set(trees.map(([x,z,k])=>species(x,z,k)+','+quarter(x,z)))
