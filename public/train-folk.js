@@ -1,0 +1,35 @@
+// B1637: people getting off and on the trains at Balti jaam. Who walks where is in train-folk-rules.js; here they are
+// drawn, near the station only. A walker's look follows from its seed, so every player sees the same person.
+import {group,pedestrian,dispose} from './art.js'
+import {stand} from './bystanders.js'
+import {wardrobe} from './crowd.js'
+import {stepNpc,poseDue} from './npc-motion.js'
+import {passengers} from './train-folk-rules.js'
+import {frames,world} from './balta.js'
+import {onFrame,testApi,p,w,net,outside,distance,floor} from './game.js'
+
+const [cx,cz]=world(frames.jaam,0,-45),centre={x:cx,z:cz}
+let crowd=null,list=[]
+function draw(t){
+  list=passengers(t)
+  const seen=new Set()
+  for(const q of list){
+    seen.add(q.id)
+    let o=crowd.people.get(q.id)
+    if(!o){
+      const look=q.seed%40,profile=wardrobe(look)
+      o={actor:stand(pedestrian(crowd.g,look%4,q.way==='off'?{...profile,bag:1+look%3}:profile,true)),posed:null}
+      crowd.people.set(q.id,o)
+    }
+    o.actor.position.set(q.x,floor(q.x,q.z,o.actor.position.y||undefined),q.z);o.actor.rotation.y=q.a
+    if(poseDue(t,o.posed,q.seed,q.x,q.z,p.x,p.z)){o.posed=t;stepNpc(o.actor,t,q.seed%100*.07)}
+  }
+  for(const [id,o] of crowd.people)if(!seen.has(id)){o.actor.removeFromParent();crowd.people.delete(id)}
+}
+onFrame(342.5,()=>{
+  const near=p.room==='city'&&!w.game&&distance(centre)<200
+  if(near&&!crowd)crowd={g:group(outside),people:new Map()}
+  if(crowd&&!near&&distance(centre)>230||crowd&&(p.room!=='city'||w.game)){dispose(crowd.g);crowd=null;list=[]}
+  if(crowd)draw(net.now()/1000)
+})
+testApi({trainFolk:{get list(){return list},get drawn(){return crowd?crowd.people.size:0},centre}})

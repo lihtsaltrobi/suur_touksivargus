@@ -1,0 +1,78 @@
+// B1637: passengers at Balti jaam. When a train comes to a stand, people step out of its doors onto the platform and
+// walk off to the head concourse; before it leaves, others come from the concourse and get in. Pure rules: who walks
+// where follows from the server clock and the timetable alone (trains-rules.js), so every player sees the same people.
+import {trains,cars,dwell} from './trains-rules.js'
+import {frames,world,local,platforms,between} from './balta.js'
+
+const f=frames.jaam
+export const concourse=52 // station u where people come from and go to, under the concourse roof beyond the buffers
+export const opens=3,closes=10 // seconds after the stand the doors open; seconds before leaving the last one is in
+export const walk=1.25,lane=1.8,doorStep=.5
+const hash=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
+const seedOf=(id,car,door,k,way)=>{let h=way*977+car*131+door*31+k*7;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0}
+
+// The platform a door at station (u, v) opens onto: the nearer edge within reach, one that runs on to the concourse
+// first. side: +1 when the platform lies at larger v. Null when no platform is there.
+export function platformAt(u,v,only=0){
+  let best=null
+  for(const [u0,u1,v0,v1] of platforms){
+    if(u<u0+.5||u>u1+4)continue
+    const edges=between(Math.min(u,u1)-1,Math.min(u,u1)+1,v0,v1);if(!edges)continue
+    const [near,far]=edges,side=(near+far)/2>v?1:-1,edge=side>0?near:far,gap=Math.abs(edge-v)
+    if(gap>3.5||only&&side!==only)continue
+    const score=gap+(u1<40?10:0)
+    if(!best||score<best.score)best={score,side,edge,lane:edge+side*lane,u1}
+  }
+  return best
+}
+// The doors of a standing train: two to a car, near its ends, all on one side: the one most of them face a platform
+// on (between two platforms that is the side that runs on to the concourse).
+export function doors(train){
+  const spots=cars(train).flatMap((c,i)=>[-1,1].map((s,j)=>{
+    const off=s*c.length*.3,[u,v]=local(f,c.x+Math.cos(c.a)*off,c.z-Math.sin(c.a)*off)
+    return {car:i,door:j,u,v}
+  }))
+  const votes={'-1':0,'1':0}
+  for(const d of spots){const deck=platformAt(d.u,d.v);if(deck)votes[deck.side]+=deck.u1<40?1:2}
+  const side=votes[1]>votes[-1]?1:-1
+  return spots.flatMap(d=>{const deck=platformAt(d.u,d.v,side);return deck?[{...d,...deck}]:[]})
+}
+// The way from inside a door to the concourse, as station points.
+// spread: metres off the lane, so a file of people does not walk in one another's footsteps.
+export function path(d,spread=0){
+  const l=d.lane+d.side*spread
+  const pts=[[d.u,d.v+d.side*1],[d.u,d.edge+d.side*doorStep],[d.u,l],[Math.max(d.u,46),l],[concourse,l]]
+  let length=0;for(let i=1;i<pts.length;i++)length+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])
+  return {pts,length}
+}
+function at({pts},s){
+  for(let i=1;i<pts.length;i++){
+    const [a,b]=pts[i-1],[c,e]=pts[i],l=Math.hypot(c-a,e-b)
+    if(s<=l||i===pts.length-1){const k=l?Math.min(1,Math.max(0,s/l)):1;return {u:a+(c-a)*k,v:b+(e-b)*k,du:c-a,dv:e-b}}
+    s-=l
+  }
+}
+// Everyone getting off or on at this time: {id, seed, x, z, a (heading as for an actor), way 'off'|'on'}.
+export function passengers(time){
+  const out=[]
+  for(const train of trains(time)){
+    if(!train.standing)continue
+    const since=dwell-train.leaves
+    for(const d of doors(train)){
+      for(const way of [0,1]){
+        const count=(way?1:2)+Math.floor(hash(seedOf(train.id,d.car,d.door,9,way))*(way?3:4))
+        for(let k=0;k<count;k++){
+          const seed=seedOf(train.id,d.car,d.door,k,way),r=hash(seed),route=path(d,(hash(seed+2)-.5)*1.1),speed=walk+r*.35,takes=route.length/speed
+          // Off: out of the door one after another once it opens. On: in at the door some time before departure.
+          const start=way?dwell-closes-hash(seed+1)*60-k*1.5-takes:opens+r*6+k*1.6
+          const s=(since-start)*speed
+          if(s<0||s>route.length)continue
+          const q=at(route,way?route.length-s:s),[x,z]=world(f,q.u,q.v)
+          const [dx,dz]=world({x:0,z:0,a:f.a},way?-q.du:q.du,way?-q.dv:q.dv)
+          out.push({id:`${train.id}:${d.car}:${d.door}:${way}:${k}`,seed,x,z,a:Math.atan2(dx,dz)+Math.PI,way:way?'on':'off'})
+        }
+      }
+    }
+  }
+  return out
+}

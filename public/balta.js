@@ -198,7 +198,7 @@ function burgerFront(g){
 
 // Platforms of tracks 3 to 9 between the rails, as in OpenStreetMap. Their top
 // sits 1 cm above the boarding platform in rail.js and hides it in one slab.
-const platforms=[[-110,40,-27.5,-21.1],[-110,40,-37.6,-31],[-110,40,-47.1,-40.4],[-110,40,-57,-48.6],[-110,46,-66.2,-58.2],[-74,1,-76,-70]]
+export const platforms=[[-110,40,-27.5,-21.1],[-110,40,-37.6,-31],[-110,40,-47.1,-40.4],[-110,40,-57,-48.6],[-110,46,-66.2,-58.2],[-74,1,-76,-70]]
 const rails=[-19.1,-29.2,-39,-48.7,-58.5,-67.8]
 // B1391: how much of a platform is left between u0 and u1 when the trains on both sides have their room, or null.
 const ways=lines.map(({in:l})=>Array.from({length:l.length/2},(_,i)=>local(frames.jaam,l[i*2],l[i*2+1])))
