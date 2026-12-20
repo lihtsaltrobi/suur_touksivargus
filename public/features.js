@@ -106,6 +106,7 @@ import './breakables.js' // B1200
 import './grab.js' // B1159
 import './trains.js' // B1391
 import './train-folk.js' // B1637
+import './transit-folk.js' // B1638
 import './ships.js' // B1394
 import './ferry.js' // B1512
 import './airport.js' // B1395

@@ -1,0 +1,64 @@
+// B1638: people getting off and on the buses, trolleybuses, trams, coaches and regional trains near the player, and the
+// foot passengers of a ferry at its quay. Who walks where is in transit-folk-rules.js; a walker's look follows from its
+// seed, so every player sees the same person.
+import {group,pedestrian,dispose} from './art.js'
+import {stand} from './bystanders.js'
+import {wardrobe} from './crowd.js'
+import {stepNpc,poseDue} from './npc-motion.js'
+import {atStop,stopsOf,doorsAt,atBerth} from './transit-folk-rules.js'
+import {seaLevel,ships} from './ferry.js'
+import {onFrame,testApi,p,w,net,town,outside,distance,floor} from './game.js'
+
+const sight=160,poles=new Map()
+let crowd=null,list=[]
+// The pole of stop i of line r, if its tile is in and has one within 18 m of the doors.
+function pole(r,i){
+  const key=r.index+':'+i
+  if(poles.has(key))return poles.get(key)
+  const d=doorsAt(r,i)[0];if(!d)return null
+  const t=town.current(d.ox,d.oz);if(!t?.platforms)return null
+  let best=null,gap=18
+  for(const q of t.platforms){const g=Math.hypot(q.x-d.ox,q.z-d.oz);if(g<gap){gap=g;best={x:q.x,z:q.z}}}
+  poles.set(key,best);return best
+}
+function gather(){
+  const now=town.transit.clock?.()??net.now()/1000,out=[]
+  for(const v of town.transit.live){
+    if(Math.hypot(v.x-p.x,v.z-p.z)>sight+60)continue
+    for(const i of stopsOf(v))for(const q of atStop(v.r,v.dep,i,now,pole(v.r,i)))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push(q)
+  }
+  const t=net.now()/1000
+  for(const s of ships()){
+    if(s.doing!=='kai'||distance(s)>sight+s.length)continue
+    for(const q of atBerth(s,t))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push({...q,ship:s})
+  }
+  return out
+}
+function draw(t){
+  list=gather()
+  const seen=new Set()
+  for(const q of list){
+    if(seen.has(q.id))continue
+    seen.add(q.id)
+    let o=crowd.people.get(q.id)
+    if(!o){
+      const look=q.seed%48,profile=wardrobe(look)
+      o={actor:stand(pedestrian(crowd.g,look%4,profile,true)),posed:null}
+      crowd.people.set(q.id,o)
+    }
+    const ground=floor(q.x,q.z,o.actor.position.y||undefined)
+    const y=q.deck!=null&&q.ship?Math.max(ground,ground+(seaLevel()+q.ship.deck-ground)*q.deck):ground
+    o.actor.position.set(q.x,y,q.z);o.actor.rotation.y=q.a
+    if(poseDue(t,o.posed,q.seed,q.x,q.z,p.x,p.z)){o.posed=t;stepNpc(o.actor,t,q.seed%100*.07)}
+  }
+  for(const [id,o] of crowd.people)if(!seen.has(id)){o.actor.removeFromParent();crowd.people.delete(id)}
+}
+onFrame(342.6,()=>{
+  const on=p.room==='city'&&!w.game&&!!town
+  if(on&&!crowd)crowd={g:group(outside),people:new Map()}
+  if(crowd&&!on){dispose(crowd.g);crowd=null;list=[];return}
+  if(crowd)draw(net.now()/1000)
+  if(poles.size>4000)poles.clear()
+})
+testApi({transitFolk:{get list(){return list.map(({ship,...q})=>q)},get drawn(){return crowd?crowd.people.size:0},
+  get standing(){return town?town.transit.live.filter(v=>v.state==="wait").map(v=>({id:v.id,kind:v.kind,x:v.x,z:v.z,a:v.a,wait:v.wait})):[]}}})

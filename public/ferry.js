@@ -17,6 +17,8 @@ import * as sound from './sound.js'
 import {G,p,w,net,town,outside,camera,distance,floor,stats,down,ask,onFrame,onPrompt,onKey,onUi,testApi} from './game.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffdf9e}),drawn=new Map(),seas=new Map(),boards=new Map(),last=new Map()
+// B1638: for transit-folk.js, the sea level here and the ferries worked out this frame.
+export const seaLevel=()=>sea,ships=()=>list
 let sea=0,list=[],aboard=null,near=null,lastRide='',horn=''
 // Tickets paid, by trip (the ferry and the moment it leaves): what was paid. Vehicles this player parked on a deck.
 const paid=new Map(),mine=new Set()

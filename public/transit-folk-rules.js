@@ -1,0 +1,133 @@
+// B1638: people getting off and on buses, trolleybuses, trams, coaches, regional trains and the island ferries.
+// At a stop the doors open, a few people step out and walk off along the pavement, and those who waited at the pole
+// get in. Each stop of each departure has its own people, picked from the line, the departure and the stop, and every
+// move follows from the shared clock, so all players see the same people. Pure rules; transit-folk.js draws them.
+import {point,timetable,start,wait,DOORS,laneSide} from './transit.js'
+import {trainSets,car,isTrain} from './trainride-rules.js'
+import {toWorld,lower,raise,berth,lines as ferryLines} from './ferry-rules.js'
+
+export const pace=1.3,early=45 // m/s on foot; seconds before the vehicle comes that the first ones wait at the stop
+const hash=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
+const mix=(...a)=>{let h=2166136261;for(const x of a)h=Math.imul(h^(x|0),16777619);return h>>>0}
+// Road kinds: section length, sections, lane offset and door places along a section (metres from its middle, to the
+// front positive). Buses and trolleybuses have three doors, a tram section three too, the coach one at the front.
+export const bodies={
+  1:{length:12,sections:1,side:1.75,doors:[4.61,0,-4.61]},
+  2:{length:12,sections:1,side:1.75,doors:[4.61,0,-4.61]},
+  4:{length:9.6,sections:3,side:0,doors:[3.56,0,-3.56]},
+  8:{length:13.6,sections:1,side:1.75,doors:[5.6]}
+}
+const lineOf=a=>{let l=0;for(let i=1;i<a.length;i++)l+=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);return l}
+function at(pts,s){
+  for(let i=1;i<pts.length;i++){
+    const [a,b]=pts[i-1],[c,e]=pts[i],l=Math.hypot(c-a,e-b)
+    if(s<=l||i===pts.length-1){const k=l?Math.min(1,Math.max(0,s/l)):1;return {x:a+(c-a)*k,z:b+(e-b)*k,dx:c-a,dz:e-b,i,k,deck:pts[i-1][2]!=null?pts[i-1][2]+((pts[i][2]??0)-pts[i-1][2])*k:undefined}}
+    s-=l
+  }
+}
+// A walker on pts: s metres along (clamped), facing the way it goes (back=true: walking the path backwards).
+function walker(id,seed,way,pts,s,back){
+  const L=lineOf(pts),q=at(pts,back?L-s:s),dx=back?-q.dx:q.dx,dz=back?-q.dz:q.dz
+  return {id,seed,way,x:q.x,z:q.z,a:Math.atan2(dx,dz)+Math.PI,...(q.deck!=null?{deck:q.deck}:{})}
+}
+const still=(id,seed,way,[x,z],a)=>({id,seed,way,x,z,a,still:true})
+
+// The doors of departure k of line r standing at stop i: [{x, z} inside the doorway, out: unit vector to the kerb or
+// platform]. pole: the stop's pole {x, z} if one is drawn near, so people go to it and come from it.
+export function doorsAt(r,i){
+  const d=r.stops[i]
+  if(isTrain(r.mode)){
+    const set=trainSets[r.mode],side=r.sides?.[i]??1,list=[]
+    for(let c=0;c<set.n;c++){
+      const mid=d-set.L/2-c*(set.L+.4)
+      for(const z of car(set,c).doors){const q=point(r,mid-z,side*1.3),o=point(r,mid-z,side*2.6);list.push({x:q.x,z:q.z,ox:o.x,oz:o.z,dx:q.dx,dz:q.dz,side})}
+    }
+    return list
+  }
+  const b=bodies[r.mode]||bodies[1],lane=laneSide(r,d,b.side),list=[]
+  for(let c=0;c<b.sections;c++){
+    const mid=d-b.length/2-c*(b.length+.4)
+    for(const z of b.doors){const q=point(r,mid+z,lane+1.3),o=point(r,mid+z,lane+2.6);list.push({x:q.x,z:q.z,ox:o.x,oz:o.z,dx:q.dx,dz:q.dz,side:1})}
+  }
+  return list
+}
+// Everyone at stop i of departure k of line r at server time now. pole: {x, z} of the stop's pole or null.
+export function atStop(r,k,i,now,pole=null){
+  const {arrive}=timetable(r)
+  if(!(i>=0&&i<r.stops.length))return []
+  const came=start(r,k)+arrive[i],stay=wait(r,i),since=now-came
+  if(since<-early||since>stay+40)return []
+  const doors=doorsAt(r,i),out=[],train=isTrain(r.mode)
+  if(!doors.length)return out
+  // The first and the last stop: everyone gets off at the end, nobody at the start.
+  const first=i===0,last=i===r.stops.length-1,base=mix(r.index??0,k,i)
+  const offs=first?0:last?3+Math.floor(hash(base)*4):Math.floor(hash(base+1)*(train?6:4))
+  const ons=last?0:Math.floor(hash(base+2)*(train?6:4))
+  for(let n=0;n<offs;n++){
+    const seed=mix(base,n,1),r1=hash(seed),door=doors[Math.floor(hash(seed+3)*doors.length)]
+    const t0=since-DOORS-.3-n*1.1-r1*.6
+    if(t0<0)continue
+    // Out of the door, onto the pavement or platform, to the pole or a few metres along, and on away.
+    const sx=door.ox-door.x,sz=door.oz-door.z,sl=Math.hypot(sx,sz)||1,ux=sx/sl,uz=sz/sl,along=(hash(seed+4)<.5?-1:1)
+    const kerb=[door.ox+ux*(train?2.5:1.2)+door.dx*along*.8,door.oz+uz*(train?2.5:1.2)+door.dz*along*.8]
+    const away=[kerb[0]+door.dx*along*(9+r1*8)+ux*(train?3:.5),kerb[1]+door.dz*along*(9+r1*8)+uz*(train?3:.5)]
+    const pts=[[door.x,door.z],[door.ox,door.oz],kerb,away],s=t0*(pace+r1*.3)
+    if(s>lineOf(pts))continue
+    out.push(walker(`${r.index}:${k}:${i}:off:${n}`,seed,'off',pts,s,false))
+  }
+  // Those getting on wait near the pole (or beside the stop), then walk in as soon as the doors open; the last is in
+  // a second before they shut.
+  const open=stay-2*DOORS-1
+  for(let n=0;n<ons;n++){
+    const seed=mix(base,n,2),r1=hash(seed),r2=hash(seed+5),door=doors[Math.floor(hash(seed+3)*doors.length)]
+    const sx=door.ox-door.x,sz=door.oz-door.z,sl=Math.hypot(sx,sz)||1,ux=sx/sl,uz=sz/sl
+    const near=pole&&Math.hypot(pole.x-door.ox,pole.z-door.oz)<18
+    const spot=near?[pole.x+ux*(.8+r1*1.4)+door.dx*(r2-.5)*3,pole.z+uz*(.8+r1*1.4)+door.dz*(r2-.5)*3]
+      :[door.ox+ux*(1.5+r1*1.5)+door.dx*(r2-.5)*4,door.oz+uz*(1.5+r1*1.5)+door.dz*(r2-.5)*4]
+    const pts=[spot,[door.ox,door.oz],[door.x,door.z]],L=lineOf(pts)
+    const go=DOORS+.2+n*Math.min(1.1,open/Math.max(1,ons)*.5),speed=Math.max(pace,L/Math.max(.8,stay-DOORS-.6-go))
+    const s=(since-go)*speed
+    if(since<-early*(.35+.65*r2))continue // they turn up one by one
+    if(s>L)continue
+    const face=Math.atan2(door.x-spot[0],door.z-spot[1])+Math.PI
+    out.push(s<=0?still(`${r.index}:${k}:${i}:on:${n}`,seed,'on',spot,face):walker(`${r.index}:${k}:${i}:on:${n}`,seed,'on',pts,s,false))
+  }
+  return out
+}
+// The stops of a vehicle worth asking about: the one it left, the one it is at and the one it is coming to.
+export function stopsOf(s){
+  if(!s)return []
+  const i=s.state==='wait'?s.next-1:s.next
+  return [i-1,i,i+1].filter(j=>j>=0)
+}
+
+// ---- Ferries. Foot passengers come out of the passenger house onto the car deck, walk out over the ramp onto the quay
+// and inland; the new ones wait on the quay and walk aboard to the house before the ramp comes up. deck: 1 on the
+// deck, 0 on the quay (the ramp between).
+export function atBerth(s,t){
+  if(s.doing!=='kai')return []
+  const q=ferryLines[s.line],b=berth(q,s.at),since=q.dock-s.leaves,end=s.at?1:-1,L=s.length,house=s.beam/2-.3-(s.size==='big'?2.6:1.7)
+  const w=(u,v)=>{const p=toWorld(s,u,v);return [p.x,p.z]}
+  const base=mix(s.line,s.k,Math.round(s.departs)),out=[]
+  const inland=k=>[b.shore[0]-b.d[0]*k,b.shore[1]-b.d[1]*k]
+  for(let n=0;n<10;n++){
+    const seed=mix(base,n,1),r1=hash(seed),lane=(r1-.5)*4
+    const pts=[[...w(0,house),1],[...w(end*L*.25,lane),1],[...w(end*(L/2-1),lane),1],[...w(end*(L/2+7),lane*.5),0],[...inland(r1*3).map((x,j)=>x+(j?b.d[0]:-b.d[1])*lane),0],[...inland(25+r1*15),0]]
+    const t0=since-lower-1-n*1.6-r1
+    const s1=t0*(pace+r1*.25)
+    if(t0<0||s1>lineOf(pts))continue
+    out.push(walker(`f${s.line}:${s.k}:${Math.round(s.departs)}:off:${n}`,seed,'off',pts,s1,false))
+  }
+  for(let n=0;n<8;n++){
+    const seed=mix(base,n,2),r1=hash(seed),lane=(r1-.5)*4
+    const spot=inland(3+r1*6).map((x,j)=>x+(j?b.d[0]:-b.d[1])*lane*1.5)
+    const pts=[[...spot,0],[...w(end*(L/2+7),lane*.5),0],[...w(end*(L/2-1),lane),1],[...w(end*L*.25,lane),1],[...w(0,house),1]]
+    const len=lineOf(pts),arrive=q.dock-raise-3-n*2-r1*8,go=arrive-len/pace
+    // They wait on the quay from when the ferry comes in until they walk aboard (after the others are off).
+    const t=since-Math.max(go,lower+20)
+    if(t>len/pace)continue
+    if(t<=0)out.push({...still(`f${s.line}:${s.k}:${Math.round(s.departs)}:on:${n}`,seed,'on',spot,b.a),deck:0})
+    else out.push(walker(`f${s.line}:${s.k}:${Math.round(s.departs)}:on:${n}`,seed,'on',pts,t*pace,false))
+  }
+  return out
+}
