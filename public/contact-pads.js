@@ -42,7 +42,7 @@ material.onBeforeCompile=s=>contactShader(s,`float dark=abs(vColor.b),ringed=ste
 material.customProgramCacheKey=()=>'b1284pads'
 // trees: [[x,z,width]] the street trees' trunks (grove.js records them on t.g).
 export function contactPads(t,poles=[],trees=t.g?.userData.trunks||[]){
-  const pads=padsOf(t.things||[],poles,trees)
+  const pads=padsOf(t.things||[],poles,trees,t.utilityPads||[]) // B1279: and the street's cabinets
   if(!pads.length)return null
   const pos=[],col=[],index=[],lamps=t.lamps||[]
   for(const p of pads){

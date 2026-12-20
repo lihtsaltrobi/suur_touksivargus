@@ -1,0 +1,127 @@
+// B1279: the street's utilities (utility-rules.js has the rules): the grey power and green telecom distribution
+// cabinets at the back edge of the town's pavements, and the small brick transformer houses (alajaam) in the yards of
+// the blocks of flats where the map has none (OSM building=service or power ones are drawn as houses, facades.js and
+// utilities.js). Put up after the bins (street-bins.js), clear of everything standing there; drawn into the tile's
+// facade kits (facade-kits.js), so they cost instances, not draw calls. Each is solid (props-rules.js) and gets its
+// contact pad (contact-pads.js reads t.utilityPads).
+import {kerbs} from './streets.js'
+import {edges} from './road-joins.js'
+import {waterbed} from './sea.js'
+import {slab as propSlab} from './props-rules.js'
+import {seedOf} from './material-variety-rules.js'
+import {spaced} from './street-bins-rules.js'
+import {places as placesOf} from './car-parks-rules.js'
+import {sidesOf,fronts} from './facade-details.js'
+import {CABINET,SUBSTATION,SERVED,PAINTS,alongLine,cabinetAt,roomFor,yardSpots,hash,farOf} from './utility-rules.js'
+
+const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
+const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
+
+export function streetUtilities(t,inside,distance){
+  const kits=t.kits
+  if(!kits)return {cabinets:0,substations:0}
+  const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+  const shared=kerbs(t),things=t.things||[],trunks=t.g?.userData?.trunks||[],lots=(t.lots||[]).filter(l=>l.ring).map(l=>l.ring)
+  const bays=(t.lots||[]).filter(l=>l.row).flatMap(l=>placesOf(l.row))
+  const busy=(x,z,r)=>things.some(q=>Math.hypot(q.x-x,q.z-z)<r+.8)||(t.props||[]).some(b=>Math.abs(b.x-x)<8&&Math.abs(b.z-z)<8&&inBox(b,x,z,r))||
+    (t.keep||[]).some(([u,v,k])=>Math.hypot(u-x,v-z)<k+r)||(t.rides||[]).some(v=>Math.hypot(v.x-x,v.z-z)<r+1.5)||
+    t.solids.some(b=>b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))||waterbed(t,x,z)||(t.schools||[]).some(d=>Math.hypot(d.x-x,d.z-z)<r+3)||
+    trunks.some(q=>Math.hypot(q[0]-x,q[1]-z)<r+.9)||[[0,0],[r,r],[r,-r],[-r,r],[-r,-r]].some(([u,v])=>lots.some(l=>inRing(l,x+u,z+v)))||(t.standing||[]).some(c=>Math.hypot(c.x-x,c.z-z)<r+2.5)||
+    bays.some(q=>Math.abs(q.x-x)<r+4&&Math.abs(q.z-z)<r+4&&Math.hypot(q.x-x,q.z-z)<r+3)
+  const pads=t.utilityPads=[] // fresh each build: a rebuilt tile starts from its old one as prototype
+  // --- the distribution cabinets, along the streets with pavements
+  const ways=(t.ways||[]).filter(w=>w.width>=6&&!w.bridge&&!w.tunnel&&w.passage!==true),crossings=shared.zebras||[]
+  const found=[]
+  for(const way of ways){
+    const W=shared.width(way)
+    if(!roomFor(W))continue
+    const spots=alongLine(way.line,CABINET.step,hash(way.line[0][0],way.line[0][1],62)*CABINET.step)
+    for(const p of spots)for(const s of [1,-1]){
+      if(hash(p.x+s,p.z,63)>=CABINET.share)continue
+      const q=cabinetAt(p,way.width,W,s)
+      if(!own(q.x,q.z)||!(edges(way,p.at)&(s>0?8:4))||shared.under(q.x,q.z,null,-.3))continue
+      if(crossings.some(c=>Math.hypot(c.p[0]-q.x,c.p[1]-q.z)<c.way.width/2+6))continue
+      // Off a corner: no other street within a few metres (the sight lines at a junction).
+      if(t.ways.some(w=>w!==way&&w.width>=3&&distance(w.line,q.x,q.z)<w.width/2+3))continue
+      if(busy(q.x,q.z,Math.max(q.w,q.d)/2+.3))continue
+      found.push(q)
+    }
+  }
+  found.sort((p,q)=>hash(p.x,p.z,64)-hash(q.x,q.z,64))
+  const cabinets=spaced(found,CABINET.apart).slice(0,CABINET.most)
+  for(const q of cabinets){
+    const y=t.height(q.x,q.z),a=Math.atan2(q.nx,q.nz)
+    cabinet(kits,q,y)
+    t.props.push(propSlab(q.x,q.z,q.w+.08,q.d+.08,y+q.h+.15,a))
+    pads.push({x:q.x,z:q.z,w:q.w+.08,d:q.d+.08,a,kind:'cabinet'})
+  }
+  // --- the transformer houses, in the yards behind the blocks
+  const mapped=(t.addresses||[]).filter(r=>r[4]==='service'||r[4]==='power').map(r=>({x:r[0],z:r[1]}))
+  const streets=t.ways.filter(w=>w.width>=6),near=(x,z)=>Math.min(60,...streets.map(w=>distance(w.line,x,z,60)-w.width/2))
+  const S=SUBSTATION,reach=Math.hypot(S.w,S.d)/2,yards=[]
+  for(const b of t.solids){
+    if(!b.line||!SERVED.has(b.kind)||hash(b.minX,b.minZ,65)>=S.share)continue
+    const plain=b.line.slice(0,String(b.line[0])===String(b.line.at(-1))?-1:undefined)
+    if(plain.length<3)continue
+    const area=plain.reduce((s,p,k)=>s+plain[(k+plain.length-1)%plain.length][0]*p[1]-p[0]*plain[(k+plain.length-1)%plain.length][1],0)
+    const {back}=fronts(sidesOf(plain,area<0?-1:1),s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))
+    if(!back)continue
+    for(const q of yardSpots([(back.a.x+back.b.x)/2,(back.a.y+back.b.y)/2],[back.nx,back.nz],back.len)){
+      if(!own(q.x,q.z)||mapped.some(m=>Math.hypot(m.x-q.x,m.z-q.z)<S.apart))continue
+      if(t.ways.some(w=>distance(w.line,q.x,q.z)<w.width/2+S.path+reach)||(t.rails||[]).some(l=>distance(l,q.x,q.z)<8+reach))continue
+      if(t.solids.some(o=>o.line&&inside(o,q.x,q.z,S.house+reach))||busy(q.x,q.z,reach+S.clear-.8))continue
+      const ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([u,v])=>t.height(q.x+q.nz*u*S.w/2+q.nx*v*S.d/2,q.z-q.nx*u*S.w/2+q.nz*v*S.d/2))
+      if(Math.max(...ys)-Math.min(...ys)>.6)continue
+      yards.push({...q,y:Math.min(...ys)});break
+    }
+  }
+  yards.sort((p,q)=>hash(p.x,p.z,66)-hash(q.x,q.z,66))
+  const houses=spaced(yards,S.apart).slice(0,S.most)
+  for(const q of houses){
+    const a=Math.atan2(q.nx,q.nz)
+    substation(kits,q)
+    t.props.push(propSlab(q.x,q.z,S.w+.4,S.d+.4,q.y+S.h+.3,a))
+    pads.push({x:q.x,z:q.z,w:S.w+.12,d:S.d+.12,a,kind:'substation'})
+  }
+  return {cabinets:cabinets.length,substations:houses.length}
+}
+
+// A cabinet q (utility-rules.js cabinetAt) standing at y: plinth, body, lid, the seam of its doors, the lock and on a
+// power cabinet the high voltage sign. Kept whole while its square is drawn (far 0), not flattened as a wall's part.
+export function cabinet(kits,q,y){
+  const n=[q.nx,q.nz],t=[n[1],-n[0]],bx=q.x-q.nx*q.d/2,bz=q.z-q.nz*q.d/2,colour=q.green?PAINTS.green:PAINTS.grey,P=CABINET.plinth,o={far:0}
+  kits.house(y,.5,seedOf(q.x,q.z))
+  kits.slab(bx,y+P/2-.05,bz,n,q.w+.08,P+.1,q.d+.08,PAINTS.plinth,{...o,out:-.04})
+  kits.slab(bx,y+P+q.h/2,bz,n,q.w,q.h,q.d,colour,o)
+  kits.slab(bx,y+P+q.h+.03,bz,n,q.w+.07,.06,q.d+.07,colour,{...o,out:-.035})
+  if(!q.green)kits.slab(bx,y+P+q.h/2,bz,n,.025,q.h-.12,.012,PAINTS.fan,{out:q.d,far:farOf(.06)})
+  kits.slab(bx+t[0]*.08,y+P+q.h*.55,bz+t[1]*.08,n,.03,.09,.025,PAINTS.fan,{out:q.d,far:farOf(.09)})
+  if(!q.green)kits.slab(bx-t[0]*q.w*.26,y+P+q.h*.74,bz-t[1]*q.w*.26,n,.15,.15,.01,PAINTS.sign,{out:q.d,far:farOf(.15)})
+}
+// A transformer house q {x, z (its middle), nx, nz (its door's side), y}: on a concrete plinth, brick walls under a
+// flat roof with its eaves, a steel double door with the sign, louvres in its sides.
+export function substation(kits,q){
+  const S=SUBSTATION,n=[q.nx,q.nz],t=[n[1],-n[0]],y=q.y,o={far:0}
+  const bx=q.x-n[0]*S.d/2,bz=q.z-n[1]*S.d/2,wall=hash(q.x,q.z,67)<.6?PAINTS.silicate:PAINTS.brick
+  kits.house(y,.7,seedOf(q.x,q.z))
+  kits.slab(bx,y+.025,bz,n,S.w+.12,.65,S.d+.12,PAINTS.plinth,{...o,out:-.06})
+  kits.slab(bx,y+.35+(S.h-.35)/2,bz,n,S.w,S.h-.35,S.d,wall,o)
+  kits.slab(bx,y+S.h+.1,bz,n,S.w+.45,.2,S.d+.45,PAINTS.roof,{...o,out:-.225})
+  // The door off-centre on the front, its seam, the sign; a louvre beside it.
+  const dx=bx-t[0]*.8,dz=bz-t[1]*.8
+  kits.slab(dx,y+.35+1.1,dz,n,1.78,2.28,.04,'#4c5558',{...o,out:S.d})
+  kits.slab(dx,y+.35+1.08,dz,n,1.66,2.16,.05,PAINTS.door,{...o,out:S.d})
+  kits.slab(dx,y+.35+1.08,dz,n,.03,2.1,.06,'#3b4245',{out:S.d,far:farOf(.06)})
+  kits.slab(dx+t[0]*.4,y+1.95,dz+t[1]*.4,n,.3,.3,.07,PAINTS.sign,{out:S.d,far:farOf(.3)})
+  const lx=bx+t[0]*1.3,lz=bz+t[1]*1.3
+  louvreAt(kits,[lx,lz],n,y+2.15,S.d)
+  // And one high in each end wall.
+  for(const s of [-1,1]){
+    const m=[q.x+t[0]*s*S.w/2,q.z+t[1]*s*S.w/2],e=[t[0]*s,t[1]*s]
+    louvreAt(kits,m,e,y+2.15,0)
+  }
+}
+function louvreAt(kits,[x,z],n,yy,out){
+  kits.slab(x,yy,z,n,.9,.6,.04,PAINTS.louvre,{out,far:0})
+  for(const k of [-1,0,1])kits.slab(x,yy+k*.17,z,n,.86,.05,.08,PAINTS.plinth,{out:out+.02,far:farOf(.05)})
+}

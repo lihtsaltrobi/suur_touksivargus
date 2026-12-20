@@ -1,6 +1,7 @@
 // B986: a tile's streets from city.js: stand-in houses, the road surface, scooters, traffic, walkers and
 // their animals, signs and verges.
 import {streetBins} from './street-bins.js'
+import {streetUtilities} from './street-utilities.js'
 import {contactPads} from './contact-pads.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
@@ -519,6 +520,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   // B1618: more bins and bollards, last, clear of all the rest; then a contact pad under everything that stands there,
   // the traffic lights' poles and the crossings' sign posts too.
   streetBins(t,inside)
+  streetUtilities(t,inside,distance) // B1279: distribution cabinets and yard transformer houses, padded below too
   contactPads(t,[...t.signals.flatMap(s=>s.arms.filter(a=>a.pole).map(a=>[a.pole.x,a.pole.z,.12])),...crossings.signs.map(q=>[q.x,q.z,.06])].filter(([x,z])=>ownTile(x,z)))
   yield
   yield* decals(t,distance,inside) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts

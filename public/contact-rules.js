@@ -15,6 +15,7 @@ const clamp=v=>Math.max(0,Math.min(1,v)),smooth=(a,b,x)=>{const t=clamp((x-a)/(b
 export const KINDS={
   lamp:{dark:.44},sign:{dark:.38},stop:{dark:.38},pole:{dark:.4},bench:{dark:.48},bin:{dark:.5},bollard:{dark:.42},
   shelter:{dark:.4},adBig:{dark:.38},adSmall:{dark:.38},
+  cabinet:{dark:.5},substation:{dark:.42}, // B1279: the street's utilities (street-utilities.js)
   tree:{dark:.5,core:.2},
   person:{dark:.55,core:.16,fade:.34},
   body:{dark:.42,fade:.55}, // under a vehicle's body, past its sills

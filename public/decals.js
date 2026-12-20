@@ -170,8 +170,11 @@ export function* decals(t,distance,inside){
   const list=walls(t,inside,own)
   yield
   const posters=(t.posters||[]).filter(s=>s.type==='wall'),plates=t.plates||[],shops=(t.places||[]).filter(q=>Number.isFinite(q.x))
-  const keep=(x,z,w)=>!posters.some(s=>Math.hypot(s.x-x,s.z-z)<w/2+.7)&&!plates.some(p=>Math.hypot(p.x-x,p.z-z)<w/2+.8)
-  const homeKeep=(x,z,w)=>keep(x,z,w)&&!shops.some(q=>Math.hypot(q.x-x,q.z-z)<5)
+  // B1279: and off the pipes, gas pipes and cabinets on the walls (utilities.js, recorded in the tile's kits).
+  const fixed=t.kits?.wall||[]
+  const keep=(x,z,w,y,h=0)=>!posters.some(s=>Math.hypot(s.x-x,s.z-z)<w/2+.7)&&!plates.some(p=>Math.hypot(p.x-x,p.z-z)<w/2+.8)&&
+    !fixed.some(q=>Math.abs(q.x-x)<8&&Math.abs(q.z-z)<8&&Math.hypot(q.x-x,q.z-z)<(w+q.w)/2+.2&&(y==null||y-h/2<q.y1+.1&&y+h/2>q.y0-.1))
+  const homeKeep=(x,z,w,y,h)=>keep(x,z,w,y,h)&&!shops.some(q=>Math.hypot(q.x-x,q.z-z)<5)
   const tags1=wallSpots(list.filter(w=>!w.windows),world,{keep})
   const tags2=wallSpots(list.filter(w=>w.windows),world,{keep:homeKeep})
   const tagSpots=[...tags1,...tags2].slice(0,MOST.wall)

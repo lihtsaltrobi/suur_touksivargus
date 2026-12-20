@@ -15,7 +15,8 @@ export const PADS={dark:Object.fromEntries(Object.entries(KINDS).map(([k,v])=>[k
 export const TREES={most:900,trunk:.16,flare:.14}
 // The pads of a list of things ({kind, solids:[{x,z,w,d,a}]}), loose poles ([x,z,r]) and trees ([x,z,width]):
 // [{x,z,w,d,a,round,dark}] w,d the footprint the pad is darkest over (a round one: w its diameter).
-export function padsOf(things=[],poles=[],trees=[]){
+// B1279: boxes [{x,z,w,d,a,kind}] the street's utilities (street-utilities.js: cabinets, transformer houses).
+export function padsOf(things=[],poles=[],trees=[],boxes=[]){
   const out=[]
   for(const q of things){
     const dark=PADS.dark[q.kind]
@@ -27,6 +28,7 @@ export function padsOf(things=[],poles=[],trees=[]){
       out.push({x:b.x,z:b.z,w,d,a:b.a||0,round,dark})
     }
   }
+  for(const b of boxes)if(b.w>0&&b.d>0)out.push({x:b.x,z:b.z,w:Math.min(b.w,8),d:Math.min(b.d,8),a:b.a||0,round:false,dark:PADS.dark[b.kind]??PADS.fallback})
   for(const [x,z,r=.12] of poles)out.push({x,z,w:2*r,d:2*r,a:0,round:true,dark:PADS.dark.pole})
   for(const [x,z,width=1] of trees.slice(0,TREES.most)){const r=TREES.trunk*Math.sqrt(width)+TREES.flare;out.push({x,z,w:2*r,d:2*r,a:0,round:true,dark:PADS.dark.tree})}
   return out

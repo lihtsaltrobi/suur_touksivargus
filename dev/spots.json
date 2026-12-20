@@ -75,6 +75,15 @@
     {"name":"b1277-street-row","look":[1628,-133,40,90,14],"shows":"B1277 Narva mnt: street trees in an even row off the pavement"},
     {"name":"b1277-shore","look":[2950,-95,55,200,26],"shows":"B1277 Kadriorg swan pond: willows on the shore"},
     {"name":"b1277-forest","look":[-3880,5218,45,30,16],"shows":"B1277 Mustamäe park forest: dense and layered"},
-    {"name":"b1277-far","look":[3000,0,350,0,16],"shows":"B1277 far view over Kadriorg: distant tree shapes"}
+    {"name":"b1277-far","look":[3000,0,350,0,16],"shows":"B1277 far view over Kadriorg: distant tree shapes"},
+    {"name":"b1279-panel","look":[-3606,3600,22,250,12],"shows":"B1279 Mustamäe panel block: downpipes, AC units, balcony dishes"},
+    {"name":"b1279-panel-corner","look":[-3606,3587,12,215,8],"shows":"B1279 panel block corner: downpipe with shoe and splash block"},
+    {"name":"b1279-yard","look":[5345,303,22,0,30],"shows":"B1279 khrushchovka yard: yellow gas pipes, AC, dishes, brick substation"},
+    {"name":"b1279-office-roof","look":[2354,-410,38,250,42],"shows":"B1279 commercial flat roof: HVAC units, duct, cable tray, mast"},
+    {"name":"b1279-kalamaja","look":[73,-705,18,180,10],"shows":"B1279 Kalamaja Tallinna maja: gas pipe to the door, meter box"},
+    {"name":"b1279-cabinet","look":[-3695,3708,12,180,20],"shows":"B1279 grey distribution cabinet at the pavement edge"},
+    {"name":"b1279-cabinet-far","look":[-3695,3708,70,180,8],"shows":"B1279 the cabinet street from 70 m"},
+    {"name":"b1279-cabinet-far-moved","look":[-3695,3708,70.3,180,8],"shows":"B1279 the same, camera 0.3 m back (one frame at ~65 km/h)"},
+    {"name":"b1279-panel-far","look":[-3606,3600,110,250,8],"shows":"B1279 panel blocks from 110 m"}
   ]
 }

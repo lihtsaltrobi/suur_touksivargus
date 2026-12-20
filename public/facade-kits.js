@@ -97,12 +97,14 @@ const BEGIN=`vec3 transformed=vec3(position);
 #ifdef USE_INSTANCING
 vec3 kitS=max(vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),vec3(1e-4));
 transformed+=clamp(kitOfs*kitScale/kitS,vec3(-.42),vec3(.42,.42,8.));
-float kitD=distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,uKitEye);
+float kitD=distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,uKitEye)*kitFar;
 float kitT=clamp((kitD-uKitLod.x)/max(uKitLod.y-uKitLod.x,1.),0.,1.),kitF=1.-kitT*kitT*(3.-2.*kitT);
 transformed.z*=kitF;
 if(kitF<.2)transformed=vec3(0.);
 #endif`
-const HEAD='attribute vec3 kitOfs;attribute vec3 kitScale;uniform vec3 uKitEye;uniform vec2 uKitLod;\n'
+// B1279: kitFar, a part's own distance factor: a thin one (a pipe) flattens and goes nearer (utility-rules.js farOf),
+// 0 keeps a free-standing one (a street cabinet) whole as long as its square is drawn.
+const HEAD='attribute vec3 kitOfs;attribute vec3 kitScale;attribute float kitFar;uniform vec3 uKitEye;uniform vec2 uKitLod;\n'
 function stretch(s){
   s.uniforms.uKitEye=kitEye;s.uniforms.uKitLod=kitLod
   s.vertexShader=HEAD+s.vertexShader.replace('#include <begin_vertex>',BEGIN)
@@ -142,7 +144,7 @@ function build(){
   depth.onBeforeCompile=stretch
   depth.customProgramCacheKey=()=>'b960depth'
 }
-const SURROUND=0,BOX=1,STRIDE=26
+const SURROUND=0,BOX=1,STRIDE=27
 const colours=new Map(),tone=new T.Color()
 function linear(c){
   if(Array.isArray(c))return c
@@ -154,7 +156,7 @@ export function kits(){
   const cells=new Map()
   let count=0,foot=0,grime=0,seed=0
   const counts=[0,0]
-  function put(kind,o,X,Y,Z,sx,sy,sz,colour,k,{lit=-1,low=false,first=false}={}){
+  function put(kind,o,X,Y,Z,sx,sy,sz,colour,k,{lit=-1,low=false,first=false,far=1}={}){
     if(count>=MOST&&!first)return false
     const key=cellOf(o[0],o[2])
     if(!cells.has(key))cells.set(key,[[],[]])
@@ -162,7 +164,7 @@ export function kits(){
     let [r,g,b]=linear(colour)
     if(lit>=0)r+=2*(lit+1)
     list.push(X[0]*sx,X[1]*sx,X[2]*sx,0,Y[0]*sy,Y[1]*sy,Y[2]*sy,0,Z[0]*sz,Z[1]*sz,Z[2]*sz,0,o[0],o[1],o[2],1,
-      r,g,b,k[0],k[1],k[2],foot,grime,low?1:0,seed)
+      r,g,b,k[0],k[1],k[2],foot,grime,low?1:0,seed,far)
     count++;counts[kind]++
     return true
   }
@@ -170,6 +172,8 @@ export function kits(){
   return {
     get count(){return count},
     counts,
+    // B1279: the utilities on the walls [{x, z, w, y0, y1}], so the tags (decals.js) keep clear of them.
+    wall:[],
     // The tile's places (city.js): their doors are the game's own (places.js entrances), ours keep clear of them.
     places:[],
     // The house the next parts belong to: the world height of its ground and its walls' grime (grime-rules.js);
@@ -208,14 +212,15 @@ export function kits(){
         const n=rows.length,base=shapes[kind],geo=new T.BufferGeometry()
         for(const name of ['position','normal','kitOfs','wearShape'])if(base.getAttribute(name))geo.setAttribute(name,base.getAttribute(name).clone())
         geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
-        const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2),seeds=new Float32Array(n)
+        const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2),seeds=new Float32Array(n),far=new Float32Array(n)
         rows.forEach((i,j)=>{
           for(let k=0;k<16;k++)matrix[j*16+k]=list[i+k]
           for(let k=0;k<3;k++){colour[j*3+k]=list[i+16+k];scale[j*3+k]=list[i+19+k]}
-          dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23];seeds[j]=list[i+25]
+          dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23];seeds[j]=list[i+25];far[j]=list[i+26]
         })
         geo.setAttribute('kitScale',new T.InstancedBufferAttribute(scale,3))
         geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2));geo.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
+        geo.setAttribute('kitFar',new T.InstancedBufferAttribute(far,1))
         const mesh=new T.InstancedMesh(geo,material,n)
         mesh.instanceMatrix.array.set(matrix);mesh.instanceColor=new T.InstancedBufferAttribute(colour,3)
         mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=depth

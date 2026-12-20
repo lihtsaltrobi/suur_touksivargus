@@ -14,8 +14,9 @@ import {wallKind,code as wearCode} from './wear-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {strength} from './grime-rules.js'
 import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
-import {kitFor,clearOfPlaces} from './facade-kits-rules.js'
+import {kitFor,clearOfPlaces,MOST} from './facade-kits-rules.js'
 import {wallDetails,houseDetails,balconyColumn,coping,roofVents,chimney,sidesOf} from './facade-details.js'
+import {houseUtilities,roofUtilities} from './utilities.js'
 import {skirtBottom,PLINTH} from './contact-rules.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
@@ -28,7 +29,8 @@ export function architecture(line,h,address){
   const oldTown=inOldTown(x,z)
   let style=[0,1,2,3,5,8,9,10,11][seed%9]
   if(churchKinds.has(kind))return {style:16,shop:false,roof:7,pitched:true,church:true}
-  if(kind==='industrial'||kind==='warehouse'||kind==='garage')style=12
+  // B1279: a building=service or power one is a transformer house, in the works' cladding (utilities.js adds its sign).
+  if(kind==='industrial'||kind==='warehouse'||kind==='garage'||kind==='service'||kind==='power')style=12
   // B1540: a high block of flats keeps the look (and the evening lights) of a home, not an office's.
   else if(kind==='office'||material==='glass'||h>30&&!homeKinds.has(kind))style=4
   else if(material==='wood')style=8+seed%2
@@ -525,6 +527,24 @@ export function facades(kits=null){
       facing=skip=null
       grime=strength(kind,closest)
       if(kit&&single)roofThings(kits,kit,{plain,sides,y,h,roof,slope,hip,flat:!slope&&!hip&&!back,house})
+      // B1279: the house's pipes, gas pipe, air conditioners, dishes and meter cabinet, and what stands on its flat
+      // roof (utilities.js), while the tile's kits have room left for them.
+      if(kit&&h>=2.6&&!(kits.count>=MOST*.92)){
+        const util={look:house?{type:house.type}:{style,shop},tag:(look?look.address:address)?.[4]}
+        kits.house(y,grime,seed)
+        if(single){
+          const ridge=slope?[slope.triangles[1][2].x-slope.triangles[0][2].x,slope.triangles[1][2].y-slope.triangles[0][2].y]:null
+          houseUtilities(kits,{...util,plain,side,y,roof,top:roof+(slope||hip?0:house?house.parapet:.21),flat:!slope&&!hip,
+            ridge:ridge&&ridge.map(v=>v/(Math.hypot(...ridge)||1)),floors,rise,ground:shop?6:house?house.ground:style,upper:style,style,
+            doors:skipOf.doors||[],ends,balconies:house?.balconies,free,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
+        }
+        // A roof round courtyards too (its things kept off them), and each flat step of a LoD2 house its own.
+        if(!slope&&!hip&&h>=6){
+          const inner=back&&back.slice(0,String(back[0])===String(back.at(-1))?-1:undefined),open=holes.map(r=>String(r[0])===String(r.at(-1))?r:[...r,r[0]])
+          roofUtilities(kits,{...util,plain:inner||plain,inside:(l,x,z)=>within(l,x,z)&&!open.some(r=>within(r,x,z)),roof:back?top:roof,vents:!back&&!!kit.vents&&single,
+            lifts:!back&&single&&house?.machine?Math.max(1,Math.floor((Math.max(...sides.map(s=>s.len))-6)/26)):0})
+        }
+      }
       blank=plan.walls.map(([a,b])=>({a,b,low:y,high:roof}))
       if(back){
         // The top storey on the inset ring, its own roof and parapet.

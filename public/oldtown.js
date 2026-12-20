@@ -16,6 +16,7 @@ import {worn} from './wear.js'
 import {kindIndex,OLD_TOWN_KIND,code as wearCode} from './wear-rules.js'
 import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
+import {oldTownPipe} from './utilities.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
@@ -171,10 +172,13 @@ export function oldTown(kits=null){
         const a=[ox+ax,oz+az],b=[ox+bx,oz+bz],width=Math.hypot(ax-bx,az-bz)
         if(low<.5)quad(a,b,y0-4,y0+low,kind===kinds.fort?row.stone:row.plain,1,paint,true)
         const n=kits&&kind!==kinds.fort&&kind!==kinds.church?outward(house,a,b,width):null
-        for(const f of fronts(house,width,low,high,blind)){
+        const rows=fronts(house,width,low,high,blind)
+        for(const f of rows){
           quad(a,b,y0+f.low,y0+f.high,f.row,f.bays,paint,f.low<.5)
           if(n){kits.house(y0,grime,seed);wallDetails(kits,{a,b,low:y0+f.low,high:y0+f.high,strip:f.row,bays:f.bays,n,foot:y0,old:true,free:(x,z,m)=>clearOfPlaces(x,z,house.blocks[0]?.line||[],kits.places,within)&&!kits.blocked?.(x+m[0]*1.6,z+m[1]*1.6)})}
         }
+        // B1279: a downpipe at a corner of a share of the walls, and nothing more in the Old Town.
+        if(n&&!blind&&low<.5)oldTownPipe(kits,{a,b,n,y:y0,rows})
       }
       const plain=kind===kinds.fort?row.stone:row.plain,mid=1-(plain+.5)/rows
       for(let i=0;i<house.gables.length;i+=9){

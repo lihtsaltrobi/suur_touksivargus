@@ -244,7 +244,8 @@ function finish(list,most){
 // (WALLS), windows: whether it has windows low down, sill: the height over base where a works' ribbon windows begin
 // (tags stay under it), piers: [{at: metres from x0,z0, clear: width}] of the plain wall
 // between two of them, or null}. Walls are cut into slots of 3.2 m; a slot gets a tag with chance rate × 3.2, so no two tags of a wall overlap.
-// keep(x,z): false where something hangs on the wall already (a poster, a house number, a shop front).
+// keep(x,z,w,y,h): false where something hangs on the wall already (a poster, a house number, a shop front; B1279: a
+// pipe, a meter cabinet), for a tag w wide and h high with its middle y.
 // Returns [{kind:'tag',x,y,z (the middle, on the wall),nx,nz,w,h,a,alpha,tint,i,wall}].
 export const SLOT=3.2,OFF=.012
 export function wallSpots(walls,world,{most=MOST.wall,keep=()=>true}={}){
@@ -272,9 +273,9 @@ export function wallSpots(walls,world,{most=MOST.wall,keep=()=>true}={}){
       const lo=base+.4+spot.h/2,hi=Math.min(base+2.2,top-.15-spot.h/2,wall.sill?base+wall.sill-.05-spot.h/2:Infinity)
       if(hi<lo)return
       const along=(hash(px,pz,22)-.5)*Math.max(0,room-spot.w)
-      const x=px+dx*along+nx*OFF,z=pz+dz*along+nz*OFF
-      if(!keep(x,z,spot.w))return
-      out.push({...spot,x,z,y:lerp(lo,hi,hash(px,pz,23)),nx,nz,wall:kind})
+      const x=px+dx*along+nx*OFF,z=pz+dz*along+nz*OFF,y=lerp(lo,hi,hash(px,pz,23))
+      if(!keep(x,z,spot.w,y,spot.h))return
+      out.push({...spot,x,z,y,nx,nz,wall:kind})
     })
   }
   out.sort((p,q)=>hash(p.x,p.z,78)-hash(q.x,q.z,78))
