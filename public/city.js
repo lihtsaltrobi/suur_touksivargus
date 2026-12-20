@@ -140,6 +140,7 @@ function footprint(tile,b,streets,step){
   // down to the ground on the other.
   const plinth=old||step?null:plinthOf(footprintSamples(line).map(q=>terrain(tile,...q)))
   const y=old?old.ground:step?step.ground:plinth.base
+  b.ground=y // B1284: the base the house stands on, for what is built round it (parking-house.js)
   if(plinth?.need||!old&&step?.need&&step.look?.line===line)tile.plinths=(tile.plinths||0)+1
   const xs=line.map(p=>p[0]),zs=line.map(p=>p[1])
   const building={line,holes,h:y+h,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}

@@ -7,7 +7,7 @@ import {terrain} from './streets.js'
 export function parkingHouses(t){
   for(const [dx,dz,levels] of t.parking?.h||[]){
     const x=t.x+dx/10,z=t.z+dz/10,b=t.blocks?.find(b=>b.h>3.5&&within(b.line,x,z));if(!b)continue
-    const line=b.line,y=terrain(t,...line[0]),n=levels>1&&b.h/levels>2.2?levels:Math.max(1,Math.round(b.h/3)),storey=b.h/n
+    const line=b.line,y=b.ground??terrain(t,...line[0]),n=levels>1&&b.h/levels>2.2?levels:Math.max(1,Math.round(b.h/3)),storey=b.h/n
     const turn=line.reduce((s,p,k)=>k?s+line[k-1][0]*p[1]-p[0]*line[k-1][1]:0,0)>0?1:-1
     let longest=null
     for(let k=1;k<line.length;k++){
