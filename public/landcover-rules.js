@@ -1,3 +1,5 @@
+import {parkShare,understory} from './tree-rules.js'
+
 // B1401: land cover per 300 m tile as a 30×30 grid of 10 m cells, one digit a cell (server/landcover.mjs).
 // Row r runs along +x from the tile's west edge, rows from its north (−z) edge.
 export const CELL=10,SIDE=30
@@ -27,18 +29,24 @@ const hash=(a,b,k)=>{
   return (h>>>0)/4294967296
 }
 // What grows on a tile: [x,z,kind,size] in world metres, from the cell grid and the tile's west/north edge.
+// B1277: a forest is layered, a young tree or a bush under most cells' tree (tree-rules.js understory), marked
+// 'under' as the fifth: it may stand among mapped trees too. A park has groves and clearings (tree-rules.js parkShare).
 export function plantings(grid,x0,z0){
   const out=[]
   if(!grid)return out
   for(let r=0;r<SIDE;r++)for(let c=0;c<SIDE;c++){
-    const [tree,bush,spruce,size]=growth[+grid[r*SIDE+c]]||growth[0]
+    const cls=+grid[r*SIDE+c]
+    let [tree,bush,spruce,size]=growth[cls]||growth[0]
     if(!tree&&!bush)continue
     const a=Math.round((x0+c*CELL)/CELL),b=Math.round((z0+r*CELL)/CELL),roll=hash(a,b,1)
-    const x=x0+c*CELL+1.5+7*hash(a,b,2),z=z0+r*CELL+1.5+7*hash(a,b,3)
+    const dx=1.5+7*hash(a,b,2),dz=1.5+7*hash(a,b,3),x=x0+c*CELL+dx,z=z0+r*CELL+dz
+    if(cls===PARK){const s=parkShare(x,z);tree*=s;bush*=s?1.5:.4}
     if(roll<tree){
       const k=hash(a,b,4)
       out.push([x,z,k<spruce?'spruce':k<spruce+(1-spruce)*.45?'birch':'broadleaf',size*(.8+.4*hash(a,b,5))])
     }else if(roll<tree+bush)out.push([x,z,'bush',.7+.6*hash(a,b,5)])
+    const under=cls===FOREST&&understory(a,b)
+    if(under)out.push([x0+c*CELL+(dx+3.5+3*under[2])%CELL,z0+r*CELL+(dz+3.5+3*under[3])%CELL,under[0],under[1],'under'])
   }
   return out
 }

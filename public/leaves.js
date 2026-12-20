@@ -45,7 +45,7 @@ function lookUp(c,range){
   for(const t of town.tiles.values()){
     if(Math.abs(t.x-c.x)>150+range||Math.abs(t.z-c.z)>150+range)continue
     for(const q of t.g?.userData.trunks||[])if(sheds(q[3])&&Math.abs(q[0]-c.x)<range&&Math.abs(q[1]-c.z)<range&&Math.hypot(q[0]-c.x,q[1]-c.z)<range)
-      trees.push({x:q[0],z:q[1],width:q[2],kind:q[3],y:q[4]??floor(q[0],q[1]),top:q[5]??6})
+      trees.push({x:q[0],z:q[1],width:q[2],kind:q[3],y:q[4]??floor(q[0],q[1]),top:q[5]??6,colour:q[6]})
   }
   eyeHeight=c.y-floor(c.x,c.z)
 }

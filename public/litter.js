@@ -11,7 +11,7 @@ import {distance} from './shapes.js'
 import {decal} from './road-layers.js'
 import {wet} from './wet.js'
 import {now} from './season.js'
-import {underTrees,alongKerbs,litterShare,wetDark,cellOf,LITTER} from './leaves-rules.js'
+import {underTrees,alongKerbs,litterShare,wetDark,cellOf,LITTER,sheds} from './leaves-rules.js'
 
 // --- the atlas: four leaf shapes in a 2 × 2 grid, white with grey veins, the tip up. Tinted by vertex or instance colour.
 const SHAPES=[
@@ -90,7 +90,7 @@ export function* litter(t){
   const trees=(t.g.userData.trunks||[]).filter(q=>own(q[0],q[1]))
   // The trees within 14 m of a point of the kerb, from a grid of 14 m squares.
   const grid=new Map(),key=(i,j)=>i+','+j
-  for(const q of trees){if(q[3]==='spruce')continue;const k=key(Math.floor(q[0]/14),Math.floor(q[1]/14));(grid.get(k)||grid.set(k,[]).get(k)).push(q)}
+  for(const q of trees){if(!sheds(q[3]))continue;const k=key(Math.floor(q[0]/14),Math.floor(q[1]/14));(grid.get(k)||grid.set(k,[]).get(k)).push(q)}
   const near=(x,z)=>{
     let n=0;const i=Math.floor(x/14),j=Math.floor(z/14)
     for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const q of grid.get(key(a,b))||[])if(Math.hypot(q[0]-x,q[1]-z)<14)n++

@@ -5,6 +5,7 @@
 // player kicks them up again. All of them are one instanced draw, up to `caps` of them by the quality level.
 // On the ground: in autumn the litter under the trees, along the pavement's edge and in the gutter, placed from the
 // tile's own data (the same for every player), one mesh a tile; darker when the street is wet.
+import {autumn as crowns,evergreen,leafColour,browned} from './tree-rules.js'
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 
 // --- the season
@@ -24,13 +25,16 @@ export const litterPalettes={
   autumn:[0xd2a536,0xc79a2a,0xb8641e,0x9c3a1e,0x8a4a22,0x7a4a24,0x5e3c22,0xa8822e,0xe0b02c],
   summer:[0x6f8a32,0x8a7a34,0x5c4a2a,0x7a6a30]
 }
-export const palette=(season,kind)=>!share(season)?[]:season==='autumn'&&kind==='birch'?birchPalette:palettes[season]||[]
+// B1277: the other species their own crown colours (tree-rules.js autumn): linden yellow, maple orange and red, oak rust.
+export const palette=(season,kind)=>!share(season)?[]:season!=='autumn'?palettes[season]||[]:
+  kind==='birch'?birchPalette:kind&&kind!=='broadleaf'&&crowns[kind]?crowns[kind]:palettes.autumn
 // The leaf shapes on the atlas (leaves.js): 0 a birch's oval, 1 a maple's, 2 an oak's, 3 a linden's heart. All of one
-// tree are of one shape.
+// tree are of one shape: B1277 a maple's, oak's and linden's their own, a rowan's and willow's narrow ones the oval.
 export const shapes=4
-export const shapeOf=(kind,x,z)=>kind==='birch'?0:1+Math.floor(hash(x,z,7)*3)%3
-// Conifers keep their needles; a bush's leaves stay in it.
-export const sheds=kind=>kind!=='spruce'&&kind!=='bush'
+const shapeKinds={birch:0,rowan:0,willow:0,maple:1,oak:2,linden:3}
+export const shapeOf=(kind,x,z)=>shapeKinds[kind]??1+Math.floor(hash(x,z,7)*3)%3
+// Conifers (spruce, pine) keep their needles; a bush's leaves stay in it.
+export const sheds=kind=>!evergreen(kind)&&kind!=='bush'
 
 // --- in the air
 // How windy, 0..1, from the wind's strength (wind-rules.js strength: about .45 calm to 2 in a storm).
@@ -56,7 +60,9 @@ export const rest=10,fade=1.2
 // A new leaf in a tree's crown. tree: {x,z,width,top} (top: the crown's top over the ground at y). rand() in 0..1.
 export function spawn(rand,tree,{season='autumn',y=0,kind='broadleaf',breeze=[0,0]}={}){
   const r=2.2*(tree.width||1)*Math.sqrt(rand()),a=rand()*6.283,top=tree.top||6
-  const colours=palette(season,kind),c=colours[Math.floor(rand()*colours.length)]??0x7a4a24
+  // B1277: in autumn mostly the colour of the tree's own crown (tree.colour, grove.js), so the leaves match it.
+  const colours=palette(season,kind),pick=rand(),c=season==='autumn'&&tree.colour!=null?leafColour(kind,tree.colour,pick,rand()):
+    colours[Math.floor(pick*colours.length)]??0x7a4a24
   return {x:tree.x+Math.cos(a)*r,y:y+top*(.5+.4*rand()),z:tree.z+Math.sin(a)*r,
     vx:breeze[0]*carry,vy:0,vz:breeze[1]*carry,
     phase:rand()*6.283,freq:1.3+rand()*1.4,swing:.45+rand()*.4,spin:(rand()-.5)*5,ry:rand()*6.283,rx:0,rz:0,
@@ -131,19 +137,23 @@ function leafAt(x,z,k,season,shape){
   return {x,z,a:hash(x,z,k+1)*6.283,size:.26+hash(x,z,k+2)*.16,cell:shape??Math.floor(hash(x,z,k+4)*shapes),colour:c,bright:.75+hash(x,z,k+5)*.35}
 }
 // Under the trees: a ring that thins out past the crown and leans the way the wind blows (wind-rules.js, the city's
-// one way). trees: [[x,z,width,kind]]; ok(x,z) false where none may lie (another tile's ground, water).
+// one way). trees: [[x,z,width,kind,y,top,colour]]; ok(x,z) false where none may lie (another tile's ground, water).
+// B1277: in autumn half of them the browned colour of the tree's own crown (grove.js), the rest of the litter's.
 export function underTrees(trees,season,ok=()=>true,most=LITTER.most){
   const out=[],shedding=trees.filter(q=>sheds(q[3])).length
   // A tile of woods spreads its share thinner, so every tree has some.
   const n=Math.round(Math.min(LITTER.perTree,Math.max(1,Math.floor(most/Math.max(1,shedding))))*(litterShare[season]||0))
   if(!n)return out
-  for(const [x,z,width=1,kind] of trees){
+  for(const [x,z,width=1,kind,,,colour] of trees){
     if(!sheds(kind))continue
-    const r=2.6*width,shape=shapeOf(kind,x,z)
+    const r=2.6*width,shape=shapeOf(kind,x,z),own=season==='autumn'&&colour!=null?browned(colour):null
     for(let i=0;i<n&&out.length<most;i++){
       const u=hash(x,z,i*11+20),a=hash(x,z,i*11+21)*6.283,d=r*1.25*u**.7
       const px=x+Math.cos(a)*d+.94*u*1.1,pz=z+Math.sin(a)*d+.34*u*1.1
-      if(ok(px,pz))out.push(leafAt(px,pz,i*11+22,season,hash(x,z,i)<.8?shape:undefined))
+      if(!ok(px,pz))continue
+      const leaf=leafAt(px,pz,i*11+22,season,hash(x,z,i)<.8?shape:undefined)
+      if(own!=null&&hash(px,pz,i+9)<.5)leaf.colour=own
+      out.push(leaf)
     }
   }
   return out

@@ -1,5 +1,10 @@
 import {grove,species,quarter} from './grove.js'
-import {plantings,roadside} from './landcover-rules.js'
+import {plantings,roadside,classAt,FOREST,PARK} from './landcover-rules.js'
+import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,choose,settingOf,placeOf,streetSpot,rowSeed,isFill,parkShare,limit,bushColours} from './tree-rules.js'
+import {tagsOf} from './ads-rules.js'
+import {labelsAt} from './areas.js'
+import {walkWidth} from './kerb-rules.js'
+import {now} from './season.js'
 import {box,cyl,orb,spire,group,sign} from './art.js'
 import {waterbed} from './sea.js'
 import {post,slab,toWorld} from './props-rules.js'
@@ -170,44 +175,81 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   }
   t.furniture=used.length
   // B931: verges.bin and greenery.json.gz (parks, woods) can map the same tree; keep one a 3 m cell.
-  const cells=new Set(),plants={tree:[],shrub:[]}
-  const open=(x,z)=>!(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9)||
+  // B1277: each tree of a species chosen by its place (tree-rules.js): a mapped one by a carriageway is the street's,
+  // moved off the pavement into the street's even row, of the street's one species; a tree filled into a park
+  // (tools/greenery.mjs) stands in its groves, not in its clearings. Roads, pavements, paths and the ground in front of a
+  // house stay clear (CLEAR).
+  const cells=new Set(),plants={tree:[],shrub:[]},x0=t.x-150,z0=t.z-150,areas=t.areas||[]
+  const coverAt=(x,z)=>classAt(t.cover,x0,z0,x,z)
+  const places=new Map(),placeAt=(x,z)=>{
+    const k=Math.floor(x/60)+','+Math.floor(z/60)
+    if(!places.has(k))places.set(k,placeOf(tagsOf(labelsAt(areas,x,z))))
+    return places.get(k)
+  }
+  const watery=t.sea?.length||t.ponds?.length,shore=(x,z)=>!!watery&&!waterbed(t,x,z)&&SHORE.some(([u,v])=>waterbed(t,x+u,z+v))
+  // The carriageways and their pavements' width (kerb-rules.js walkWidth).
+  const roads=t.ways.filter(w=>w.width>=4&&w.line?.length>1).map(w=>{
+    const m=w.line[w.line.length>>1]
+    return {w,half:w.width/2,walk:walkWidth(w,areas.length?labelsAt(areas,m[0],m[1]):[])}
+  }),walkOf=new Map(roads.map(r=>[r.w,r.walk]))
+  const byRoad=(x,z)=>{
+    let best=null,gap=ROW+REACH
+    for(const r of roads){const d=distance(r.w.line,x,z,r.half+r.walk+gap)-r.half-r.walk;if(d<gap){gap=d;best=r}}
+    return best
+  }
+  // Off every carriageway's pavement (plus `pave`), every path by c.path, a house by c.house and the rails by c.rail.
+  const open=(x,z,c=CLEAR.mapped,pave=.5)=>!(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<1.9)||
     t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z)||
-    t.solids.some(o=>inside(o,x,z,.5))||t.ways.some(w=>distance(w.line,x,z,w.width/2+.25)<w.width/2+.25)||
-    t.rails.some(l=>distance(l,x,z,2.6)<2.6))
-  for(const [kind,X,Z,size] of t.details){
+    t.solids.some(o=>inside(o,x,z,c.house))||t.ways.some(w=>{const r=w.width/2+(w.width>=4?(walkOf.get(w)??0)+pave:c.path);return distance(w.line,x,z,r)<r})||
+    t.rails.some(l=>distance(l,x,z,c.rail)<c.rail))
+  for(const d of t.details){
+    const [kind,X,Z,size,tag]=d
     if(kind!=='tree'&&kind!=='shrub')continue
     const cell=Math.floor(X/3)+','+Math.floor(Z/3)
     if(cells.size%16===0)yield
     if(cells.has(cell))continue
-    // B1287: a mapped tree a little off its spot (a measured crown stays put), where that is open ground too.
-    let [x,z]=size?[X,Z]:nudge(X,Z)
-    if(!open(x,z)){if(x===X&&z===Z||!open(X,Z))continue;x=X;z=Z}
-    cells.add(cell);plants[kind].push(size?[x,z,undefined,size]:[x,z]) // B1549: a measured crown has its size
+    const ours=d.toompark,road=ours?null:byRoad(X,Z),spot=road?streetSpot(X,Z,road.w.line,road.half,road.walk):{x:X,z:Z,street:false}
+    if(!spot)continue // on the carriageway
+    const c=kind==='shrub'?CLEAR.bush:CLEAR.mapped
+    // B1287: a mapped tree a little off its spot (a measured crown and a street's row stay put), where that is open too.
+    let [x,z]=size||spot.street||ours?[spot.x,spot.z]:nudge(X,Z)
+    if(!open(x,z,c)){if(x===spot.x&&z===spot.z||!open(spot.x,spot.z,c))continue;x=spot.x;z=spot.z}
+    const cover=coverAt(x,z)
+    if(kind==='tree'&&cover===PARK&&!spot.street&&!ours&&isFill(X,Z)&&!parkShare(X,Z))continue // a park's clearing
+    cells.add(cell)
+    if(kind==='shrub'){plants.shrub.push([x,z]);continue}
+    const base=species(x,z),osm=KINDS.includes(tag)||tag==='needle'||tag==='broad'?tag:null
+    const setting=settingOf({cover,street:spot.street,shore:!spot.street&&shore(x,z)})
+    const k=ours?base:choose(base,{setting,place:placeAt(x,z),osm,x,z,row:spot.street?rowSeed(road.w.line):0})
+    plants.tree.push([x,z,k,size||undefined]) // B1549: a measured crown has its size
   }
   yield
   // B1401: woods, scrub and lone verge trees from the land cover, where no mapped tree stands within a cell
-  // and clear of the carriageway and its shoulder.
+  // and clear of the carriageway and its shoulder. B1277: and a forest's understory, among the mapped trees too; off a
+  // street's pavement, and away from a street outside the woods, so its row stays even.
   const mapped=new Set([...cells].map(k=>k.split(',').map(n=>Math.floor(n*3/10)).join(','))),grown=[]
-  for(const p of plantings(t.cover,t.x-150,t.z-150)){
-    const [x,z,kind]=p,a=Math.floor(x/10),b=Math.floor(z/10)
+  for(const p of plantings(t.cover,x0,z0)){
+    const [x,z,kind,size,layer]=p,a=Math.floor(x/10),b=Math.floor(z/10)
     if(grown.length%32===0)yield
-    if(mapped.has(a+','+b)||mapped.has(a+1+','+b)||mapped.has(a+','+(b+1))||mapped.has(a-1+','+b)||mapped.has(a+','+(b-1)))continue
+    if(layer?cells.has(Math.floor(x/3)+','+Math.floor(z/3)):
+      mapped.has(a+','+b)||mapped.has(a+1+','+b)||mapped.has(a+','+(b+1))||mapped.has(a-1+','+b)||mapped.has(a+','+(b-1)))continue
     if(Math.hypot(x,z)<29||used.some(([u,v])=>Math.hypot(x-u,z-v)<2.5))continue
     if(t.keep?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)||waterbed(t,x,z))continue
-    if(t.solids.some(o=>inside(o,x,z,1.5))||t.ways.some(w=>{const r=w.width/2+roadside(kind,w.width);return distance(w.line,x,z,r)<r}))continue
+    const bush=kind==='bush',c=bush?CLEAR.bush:CLEAR.grown,cover=coverAt(x,z)
+    const pave=w=>(walkOf.get(w)??0)+(bush?.5:cover===FOREST?1.5:CLEAR.grown.street)
+    if(t.solids.some(o=>inside(o,x,z,c.house))||t.ways.some(w=>{const r=w.width/2+Math.max(roadside(kind,w.width),w.width>=4?pave(w):0);return distance(w.line,x,z,r)<r}))continue
     if(t.rails.some(l=>distance(l,x,z,4)<4))continue
-    grown.push(p)
+    grown.push(bush?p:[x,z,choose(kind,{setting:settingOf({cover,shore:shore(x,z)}),place:placeAt(x,z),x,z}),size])
   }
-  const trees=[...thin(plants.tree,450),...thin(grown,1100)],bushes=thin(plants.shrub,60)
+  const trees=limit([...thin(plants.tree,450),...thin(grown,1300)],quarter),bushes=thin(plants.shrub,60)
   // B1538: and the few in the hedge strips of the car parks (car-parks.js), of a kind with a high crown that already
   // grows in that quarter of the tile, so they add no wood of their own to draw.
   const grows=new Set(trees.map(([x,z,k])=>species(x,z,k)+','+quarter(x,z)))
-  for(const [x,z] of t.lotTrees||[]){const k=['broadleaf','birch'].find(k=>grows.has(k+','+quarter(x,z)));if(k)trees.push([x,z,k])}
+  for(const [x,z] of t.lotTrees||[]){const k=LOT.find(k=>grows.has(k+','+quarter(x,z)));if(k)trees.push([x,z,k])}
   grove(t.g,trees,ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
-  const shades=apart(bushes,bushLooks.length,8,41) // B1287
+  const shades=apart(bushes,bushLooks.length,8,41),season=now.season // B1287
   bushes.forEach(([x,z],i)=>{
-    const y=ground(x,z),[low,high]=bushLooks[shades[i]]
+    const y=ground(x,z),[low,high]=bushColours(bushLooks[shades[i]],season,shades[i]) // B1277: by the season
     orb(t.g,low,x,y+.51,z,1.87,1.33,1.88)
     orb(t.g,high,x+.54,y+.64,z-.15,1.1,.96,1.2)
   })

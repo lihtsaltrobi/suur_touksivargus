@@ -131,5 +131,6 @@ test('wired in: one instanced draw for the air, one mesh a tile for the litter, 
   assert.ok(ground.includes('t.leafCells=cells')&&ground.includes('LITTER.fade'))
   assert.ok(read('road-art.js').includes('yield* litter(t)'))
   assert.ok(read('features.js').includes("import './leaves.js'"))
-  assert.ok(read('grove.js').includes('[x,z,width,kind,y,h+2]'),'the trees tell their kind, ground and height')
+  assert.ok(read('grove.js').includes('[x,z,width,kind,y,h+2,colour]'),'the trees tell their kind, ground, height and crown colour (B1277)')
+  assert.ok(air.includes('colour:q[6]'),'a leaf takes its tree\'s crown colour')
 })

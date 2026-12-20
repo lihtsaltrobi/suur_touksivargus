@@ -14,6 +14,7 @@ def near(x, y):
     return any(math.hypot((x-u)*57500, (y-v)*111000)<r for u,v,r in centres.get((int(x*10), int(y*10)), ()))
 
 from collections import Counter
+TAXA=['genus','species','taxon','species:la','species:et','genus:et','taxon:et','leaf_type']
 out=[]
 processor=osm.FileProcessor(sys.argv[1]).with_locations('flex_mem').with_filter(osm.filter.EntityFilter(osm.osm.NODE|osm.osm.WAY))
 for obj in processor.with_filter(osm.filter.KeyFilter('natural','trolley_wire','amenity','building','landuse')):
@@ -29,6 +30,8 @@ for obj in processor.with_filter(osm.filter.KeyFilter('natural','trolley_wire','
     else:
         if len(obj.nodes)<2 or not obj.nodes[0].location.valid() or not near(obj.nodes[0].lon,obj.nodes[0].lat):continue
         points=[[round(n.lon,6),round(n.lat,6)] for n in obj.nodes if n.location.valid()]
-    if points:out.append([kind,points])
+    # B1277: a mapped tree's or tree row's species (pack-verges.mjs turns them into a species, tree-rules.js fromTags).
+    taxa={k:tags.get(k) for k in TAXA if tags.get(k)} if kind in ['tree','tree_row'] else {}
+    if points:out.append([kind,points,taxa] if taxa else [kind,points])
 print(Counter(row[0] for row in out))
 Path(sys.argv[2]).write_text(json.dumps(out,separators=(',',':')),encoding='utf8')

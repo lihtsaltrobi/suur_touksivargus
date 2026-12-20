@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {deflateRawSync} from 'node:zlib'
 import {E,N,project} from '../public/projection.js'
+import {fromTags} from '../public/tree-rules.js'
 
 const read=f=>JSON.parse(readFileSync(f,'utf8').replace(/^\uFEFF/,''))
 const {index:covered}=read('server/cities.json')
@@ -41,16 +42,18 @@ for(const file of [trees,shrubs])for(const entry of Object.values(read(file).Obj
   const raw=entry['Asukoht (geoandmed)']||''
   const points=[...raw.matchAll(/([0-9.]+)\s+([0-9.]+)/g)].map(([,x,y])=>[Number(x)-E,N-Number(y)])
   if(!points.length)continue
-  if(file===trees)add('tree',...points[0])
+  // B1277: the register's species (a key with 'liik' in it, Latin or Estonian) as a fifth: ['tree',x,z,0,kind].
+  const name=file===trees&&Object.entries(entry).find(([k])=>/liik/i.test(k))?.[1],kind=name&&fromTags({species:name,'species:et':name})
+  if(file===trees)add('tree',...points[0],...kind?[0,kind]:[])
   else area('shrub',points,5)
 }
 const rows=read(source)
-for(const [kind,path] of rows){
-  const points=path.map(project)
+for(const [kind,path,taxa] of rows){
+  const points=path.map(project),species=taxa&&fromTags(taxa),also=species?[0,species]:[]
   if(kind==='school'){
     const [x,z]=points[0]
     add(kind,x,z)
-  }else if(kind==='tree'||kind==='shrub')add(kind,...points[0])
+  }else if(kind==='tree'||kind==='shrub')add(kind,...points[0],...kind==='tree'?also:[])
   else if(kind==='wire'||kind==='tree_row'){
     for(let i=1;i<points.length;i++){
       const [x,z]=points[i-1],[u,v]=points[i],len=Math.hypot(u-x,v-z)
@@ -58,7 +61,7 @@ for(const [kind,path] of rows){
       for(let j=0;j<n;j++){
         const a=x+(u-x)*j/n,b=z+(v-z)*j/n
         if(kind==='wire')add(kind,a,b,round(a+(u-x)/n),round(b+(v-z)/n))
-        else add('tree',a,b)
+        else add('tree',a,b,...also)
       }
     }
   }

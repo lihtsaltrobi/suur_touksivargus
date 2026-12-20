@@ -2,69 +2,197 @@
 import {T} from './art.js'
 import {gust} from './wind-rules.js'
 import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
+import {form,look as seasonLook,crownColour,SPRING,SNOW} from './tree-rules.js'
+import {now} from './season.js'
 
-function treeGeometry(kind,distant=false){
-  const points=[],colors=[]
-  function add(shape,x,y,z,tint,twist=0,tilt=0){
+// B1277: the parts of a tree are wood (trunk, branches, berries) or crown. Only a crown takes the tree's tint and its
+// autumn colour (treeCrown 1); the wood keeps its bark. Its shading: 'cone' a conifer's tiers, dark inside; 'round' a
+// broadleaf crown from dark green inside to lime at the sunlit tips (lo..hi its height); 'low' a trunk or bush, darker
+// at the foot.
+function treeGeometry(kind,distant=false,season='summer'){
+  const points=[],colors=[],crowns=[],snowy=[]
+  const {bare,turned,fresh,snow}=seasonLook(kind,season)
+  const neutral=new T.Color(),spring=new T.Color(SPRING.colour)
+  let lo=2.7,hi=6.1
+  function add(shape,x,y,z,tint,twist=0,tilt=0,part='crown',mode=part==='crown'?'round':'low'){
     const geo=shape.index?shape.toNonIndexed():shape
     geo.rotateZ(tilt).rotateY(twist).translate(x,y,z)
-    const pos=geo.attributes.position
+    const pos=geo.attributes.position,base=new T.Color(tint)
     for(let i=0;i<pos.count;i++){
       const height=pos.getY(i)
       points.push(pos.getX(i),height,pos.getZ(i))
-      const color=new T.Color(tint)
+      const color=base.clone()
       // Shade the inside of the crown and taper to lime at the sunlit tips.
-      if(kind==='spruce')color.multiplyScalar(.62+.52*T.MathUtils.smoothstep(height,y-1,y+1))
-      else if(y>3)color.lerp(new T.Color(0x126548),1-T.MathUtils.smoothstep(height,2.7,4.7))
-        .lerp(new T.Color(0xc9dc21),T.MathUtils.smoothstep(height,4.45,6.1))
+      if(mode==='cone')color.multiplyScalar(.62+.52*T.MathUtils.smoothstep(height,y-1,y+1))
+      else if(mode==='round')color.lerp(new T.Color(0x126548),1-T.MathUtils.smoothstep(height,lo,lo+2))
+        .lerp(new T.Color(0xc9dc21),T.MathUtils.smoothstep(height,hi-1.65,hi))
       else color.multiplyScalar(.52+.48*T.MathUtils.smoothstep(height,0,1.9))
+      if(part==='crown'&&turned){
+        // A grey of the same lightness: the tree's autumn colour (its instance colour) does the hue.
+        const light=(.3*color.r+.59*color.g+.11*color.b)/(.3*base.r+.59*base.g+.11*base.b||1)
+        color.copy(neutral.setScalar(Math.min(1.25,.92*light)))
+      }else if(part==='crown'&&fresh)color.lerp(spring,kind==='birch'?SPRING.birch:SPRING.share)
       color.toArray(colors,colors.length)
+      crowns.push(part==='crown'?1:0)
+      snowy.push(snow&&(part==='crown'?!bare:bare)?snow:0)
     }
   }
+  // A branch of length len from x,y,z, leaning tilt from upright towards twist; r0 at its foot, r1 at its tip.
+  function limb(x,y,z,len,r0,r1,tilt,twist,tint,sides=4){
+    const out=-Math.sin(tilt)*len/2
+    add(new T.CylinderGeometry(r1,r0,len,sides,1,true),x+out*Math.cos(twist),y+Math.cos(tilt)*len/2,z-out*Math.sin(twist),tint,twist,tilt,'wood')
+  }
+  const along=(x,y,z,len,tilt,twist)=>[x-Math.sin(tilt)*len*Math.cos(twist),y+Math.cos(tilt)*len,z+Math.sin(tilt)*len*Math.sin(twist)]
   const birch=kind==='birch'
-  // B1401: a low bush of two crowns for scrub and verges, drawn like a tree in the same instanced way.
-  if(distant){
+  if(bare){
+    // B1277: winter. A bare crown of branches and twigs; the snow lies on their upper sides.
+    const b=bareForm[kind]||bareForm.broadleaf,[r0,r1,trunk]=b.trunk
+    add(new T.CylinderGeometry(r1,r0,trunk,distant?4:6,1,true),0,trunk/2,0,b.bark,0,0,'wood')
+    const n=distant?3:b.limbs
+    for(let i=0;i<n;i++){
+      const twist=i*2.4+.3,y=b.from+(b.to-b.from)*i/Math.max(1,n-1),tilt=b.tilt*(.8+.4*((i*7)%5)/4),len=b.len*(.85+.3*((i*3)%4)/3)
+      limb(0,y,0,len,b.r,b.r*.45,tilt,twist,b.twig,distant?3:4)
+      if(distant)continue
+      for(const d of [-1,1]){
+        const [px,py,pz]=along(0,y,0,len*.62,tilt,twist)
+        limb(px,py,pz,len*.5,b.r*.5,b.r*.2,tilt+d*.38+b.droop,twist+d*.5,b.twig,3)
+      }
+    }
+    if(!distant){
+      limb(0,trunk-.1,0,b.len*.7,b.r*.8,b.r*.3,.12,1.1,b.twig)
+      if(birch)for(let i=0;i<6;i++){
+        const angle=i*2.4,r=.2-i*.012
+        add(new T.BoxGeometry(.17,.067,.04),Math.sin(angle)*r,.37+i*.4,Math.cos(angle)*r,0x46363b,angle,.12,'wood')
+      }
+      if(kind==='rowan')for(const [x,y,z] of [[.9,3.2,.4],[-.7,3.5,.5],[.2,3.1,-.9]])add(new T.OctahedronGeometry(.2),x,y,z,0xc8281a,0,0,'wood')
+    }
+  }else if(distant){
     // B1345: keep the species' silhouette, wind and colour gradient. Fine
     // branches and bark marks are smaller than a pixel this far away.
     if(kind==='bush'){
-      add(new T.IcosahedronGeometry(1).scale(2.05,.95,1.8),.2,.83,0,0x679c40)
+      add(new T.IcosahedronGeometry(1).scale(2.05,.95,1.8),.2,.83,0,0x679c40,0,0,'crown','low')
+    }else if(kind==='pine'){
+      add(new T.CylinderGeometry(.11,.19,4.8,4,1,true),0,2.4,0,0x8a4a2e,0,0,'wood')
+      add(new T.IcosahedronGeometry(1).scale(1.8,.62,1.6),0,5.25,0,0x2f6a3c,0,0,'crown','cone')
     }else{
-      add(new T.CylinderGeometry(.13,.21,3.3,4,1,true),0,1.5,0,birch?0xfff5e4:0x904933)
+      const f=farForm[kind]||farForm.broadleaf
+      add(new T.CylinderGeometry(f.trunk[0],f.trunk[1],f.trunk[2],4,1,true),f.lean,f.ty??f.trunk[2]/2,0,f.bark,0,0,'wood',kind==='spruce'?'cone':'low')
       if(kind==='spruce'){
-        add(new T.ConeGeometry(1.7,3.5,6,1,true),0,2.65,0,0x207447)
-        add(new T.ConeGeometry(1.22,3.15,6,1,true),0,4.42,0,0x318749,.62)
+        add(new T.ConeGeometry(1.7,3.5,6,1,true),0,2.65,0,0x207447,0,0,'crown','cone')
+        add(new T.ConeGeometry(1.22,3.15,6,1,true),0,4.42,0,0x318749,.62,0,'crown','cone')
       }else{
-        add(new T.IcosahedronGeometry(1).scale(2.45,1.92,1.94),0,4.1,.2,0x60ae34)
+        lo=f.lo??lo;hi=f.hi??hi
+        add(new T.IcosahedronGeometry(1).scale(...f.crown),0,f.y,.2,f.colour)
       }
     }
   }else if(kind==='bush'){
-    add(new T.IcosahedronGeometry(1.3,0).scale(1.4,.75,1.4),0,.75,0,0x4f8a3a)
-    add(new T.IcosahedronGeometry(.9,0).scale(1.2,.85,1.3),.7,.95,-.3,0x86b347,.7)
-  }else{
-    add(new T.CylinderGeometry(.13,.21,3,6,1,true),0,1.35,0,birch?0xfff5e4:0x904933)
-    if(kind==='spruce'){
-      for(let i=0;i<4;i++){
-        const radius=1.69-.29*i
-        add(new T.ConeGeometry(radius,2.4,8),0,2.1+i*.9,0,[0x105342,0x207447,0x418749,0x78a647][i],i*.31)
-      }
-    }else{
-      if(birch)for(let i=0;i<6;i++){
-        const angle=i*2.4,r=.2-i*.012
-        add(new T.BoxGeometry(.17,.067,.04),Math.sin(angle)*r,.37+i*.4,Math.cos(angle)*r,0x46363b,angle,.12)
-      }
-      for(const d of [-1,1]){
-        add(new T.CylinderGeometry(.07,.135,1.63,5,1,true),d*.46,2.49,0,birch?0xeedcd3:0x753a2c,0,-d*.76)
-        add(new T.IcosahedronGeometry(1.48).scale(1,.87,1),d*.87,3.83+d*.18,0,0x51a637,d*.8)
-      }
-      add(new T.IcosahedronGeometry(1.57).scale(1.03,.96,1.12),0,4.72,-.09,0x6ab22d,.32)
-      add(new T.IcosahedronGeometry(1.19),.08,4.02,1.01,0x389540,-.37)
+    const twig=season==='winter'
+    add(new T.IcosahedronGeometry(1.3,0).scale(1.4,.75,1.4),0,.75,0,twig?0x5e4c40:0x4f8a3a,0,0,'crown','low')
+    add(new T.IcosahedronGeometry(.9,0).scale(1.2,.85,1.3),.7,.95,-.3,twig?0x75604e:0x86b347,.7,0,'crown','low')
+  }else if(kind==='spruce'){
+    add(new T.CylinderGeometry(.13,.21,3,6,1,true),0,1.35,0,0x904933,0,0,'wood','cone')
+    for(let i=0;i<4;i++){
+      const radius=1.69-.29*i
+      add(new T.ConeGeometry(radius,2.4,8),0,2.1+i*.9,0,[0x105342,0x207447,0x418749,0x78a647][i],i*.31,0,'crown','cone')
     }
+  }else if(kind==='pine'){
+    // Mänd: a tall bare trunk, rust-orange high up, a few stubs and a flat, layered crown.
+    add(new T.CylinderGeometry(.12,.2,3,6,1,true),0,1.5,0,0x6e4a36,0,0,'wood')
+    add(new T.CylinderGeometry(.09,.12,2,6,1,true),0,3.95,0,0xc0703a,0,0,'wood','cone')
+    for(const [y,twist,len] of [[2.6,.4,.7],[3.4,2.6,.8],[4.5,1.3,1.2],[4.7,4.1,1.1]])limb(0,y,0,len,.06,.03,1.15,twist,0x8a5236)
+    for(const [x,y,z,sx,sy,sz,c,t] of [[0,5.35,0,1.75,.55,1.55,0x2f6a3c,.3],[.95,4.85,.45,1.2,.45,1.05,0x3a7a40,1.1],
+      [-.85,5.05,-.4,1.15,.42,1.1,0x356f3e,2],[.1,5.85,-.15,1.05,.4,.95,0x4a8a48,.7]])
+      add(new T.IcosahedronGeometry(1).scale(sx,sy,sz),x,y,z,c,t,0,'crown','cone')
+  }else if(kind==='broadleaf'||birch){
+    add(new T.CylinderGeometry(.13,.21,3,6,1,true),0,1.35,0,birch?0xfff5e4:0x904933,0,0,'wood')
+    if(birch)for(let i=0;i<6;i++){
+      const angle=i*2.4,r=.2-i*.012
+      add(new T.BoxGeometry(.17,.067,.04),Math.sin(angle)*r,.37+i*.4,Math.cos(angle)*r,0x46363b,angle,.12,'wood')
+    }
+    for(const d of [-1,1]){
+      add(new T.CylinderGeometry(.07,.135,1.63,5,1,true),d*.46,2.49,0,birch?0xeedcd3:0x753a2c,0,-d*.76,'wood')
+      add(new T.IcosahedronGeometry(1.48).scale(1,.87,1),d*.87,3.83+d*.18,0,0x51a637,d*.8)
+    }
+    add(new T.IcosahedronGeometry(1.57).scale(1.03,.96,1.12),0,4.72,-.09,0x6ab22d,.32)
+    add(new T.IcosahedronGeometry(1.19),.08,4.02,1.01,0x389540,-.37)
+  }else if(kind==='linden'){
+    // Pärn: a dark trunk and a tall egg of a crown.
+    add(new T.CylinderGeometry(.14,.22,2.8,6,1,true),0,1.4,0,0x5b4636,0,0,'wood')
+    for(const d of [-1,1])limb(d*.1,2.3,0,1.4,.1,.06,.55,d>0?0:Math.PI,0x5b4636,5)
+    lo=2.6;hi=6.5
+    add(new T.IcosahedronGeometry(1.55).scale(1.05,1.45,1.05),0,4.25,0,0x4f9a35,.2)
+    add(new T.IcosahedronGeometry(1.05),.15,5.55,.1,0x6ab22d,.9)
+    add(new T.IcosahedronGeometry(1),.75,3.55,.6,0x3f8a3a,-.4)
+    add(new T.IcosahedronGeometry(.95),-.7,3.7,-.55,0x46923a,1.3)
+  }else if(kind==='maple'){
+    // Vaher: a short trunk forking into a wide, round crown.
+    add(new T.CylinderGeometry(.14,.22,2.5,6,1,true),0,1.25,0,0x6a5040,0,0,'wood')
+    for(const d of [-1,1])limb(0,2.2,0,1.5,.11,.06,.72,d>0?.3:3.4,0x6a5040,5)
+    lo=2.5;hi=6
+    add(new T.IcosahedronGeometry(1.72).scale(1.25,1,1.2),0,4.05,0,0x5aa838,.4)
+    add(new T.IcosahedronGeometry(1.05),1.25,3.65,.45,0x4c9a34,-.3)
+    add(new T.IcosahedronGeometry(1.05),-1.2,3.75,-.4,0x52a036,1.1)
+    add(new T.IcosahedronGeometry(1.1),.1,5.1,.2,0x78b83a,.6)
+  }else if(kind==='oak'){
+    // Tamm: a thick, short trunk, heavy limbs and a broad, low crown of lumps.
+    add(new T.CylinderGeometry(.22,.36,2.3,7,1,true),0,1.15,0,0x5e4a3a,0,0,'wood')
+    for(const [twist,tilt] of [[.2,1],[2.3,.95],[4.3,1.05]])limb(0,2.1,0,1.9,.16,.09,tilt,twist,0x5e4a3a,5)
+    lo=2.4;hi=5.8
+    for(const [x,y,z,r,c,t] of [[1.35,3.8,.1,1.45,0x3f7f2e,.2],[-1.3,3.9,-.2,1.4,0x467f30,1.4],[.1,4.25,1.1,1.35,0x4a8a32,2.2],
+      [-.1,4.2,-1.15,1.3,0x427e2e,.9]])add(new T.IcosahedronGeometry(r).scale(1.15,.78,1.1),x,y,z,c,t)
+    add(new T.IcosahedronGeometry(1.3).scale(1.1,.8,1.1),0,4.85,0,0x5a9a38,.5)
+  }else if(kind==='rowan'){
+    // Pihlakas: a slim grey trunk, a small round crown and bunches of red berries.
+    add(new T.CylinderGeometry(.08,.13,2.8,5,1,true),0,1.4,0,0x7a6a5a,0,0,'wood')
+    lo=2.8;hi=5.6
+    add(new T.IcosahedronGeometry(1.3).scale(1,.9,1),0,4,0,0x5a9e3a,.3)
+    add(new T.IcosahedronGeometry(.95),.5,4.8,-.2,0x72b040,1)
+    add(new T.IcosahedronGeometry(.85),-.6,3.7,.5,0x4e9436,-.6)
+    if(season!=='spring')for(const [x,y,z] of [[1.15,3.6,.4],[-.85,3.85,.85],[.3,3.45,-1.15],[-.4,4.4,-.9]])
+      add(new T.OctahedronGeometry(.21),x,y,z,0xd8301c,0,0,'wood')
+  }else if(kind==='willow'){
+    // Paju: a short leaning trunk, a wide dome and a silvery curtain hanging round it.
+    add(new T.CylinderGeometry(.16,.27,2.4,6,1,true),0,1.15,0,0x6a5a48,0,-.12,'wood')
+    for(const d of [-1,1])limb(.15,2.2,0,1.5,.11,.06,.6,d>0?.2:3.3,0x6a5a48,5)
+    lo=1.8;hi=5.4
+    add(new T.IcosahedronGeometry(1.5).scale(1.4,.78,1.4),.25,4.3,0,0x8fb05a,.3)
+    add(new T.CylinderGeometry(1.75,2.55,2.7,9,1,true),.25,2.95,0,0x9bba62,.2)
+    add(new T.IcosahedronGeometry(1.05),.4,4.95,.2,0xa6c46e,.8)
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
-  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.computeVertexNormals()
+  // Snow on what faces up: a little on the conifers, more on the bare branches and a bush.
+  const normal=geo.attributes.normal,white=new T.Color(SNOW),c=new T.Color()
+  for(let i=0;i<snowy.length;i++)if(snowy[i]){
+    const up=T.MathUtils.smoothstep(normal.getY(i),.25,.8)*snowy[i]
+    if(up>0)c.fromArray(colors,i*3).lerp(white,up).toArray(colors,i*3)
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.setAttribute('treeCrown',new T.Float32BufferAttribute(crowns,1))
   return geo
+}
+// B1277: the bare winter crowns: trunk [foot, top radius, height], bark and twig colours, limbs between heights
+// from..to leaning tilt, of length len and radius r; droop bends the twigs down (a birch's hang).
+const bareForm={
+  broadleaf:{trunk:[.21,.13,3.1],bark:0x6e4a38,twig:0x5a4234,limbs:5,from:2.2,to:3.3,tilt:.62,len:2.3,r:.085,droop:0},
+  birch:{trunk:[.17,.1,3.8],bark:0xf2ebe0,twig:0x4a3438,limbs:6,from:2.2,to:3.8,tilt:.42,len:2.1,r:.06,droop:.5},
+  linden:{trunk:[.22,.14,3],bark:0x4e3e32,twig:0x4a3a30,limbs:6,from:2.3,to:3.6,tilt:.45,len:2.5,r:.08,droop:0},
+  maple:{trunk:[.22,.14,2.6],bark:0x5e4a3c,twig:0x56443a,limbs:5,from:2,to:3,tilt:.75,len:2.3,r:.09,droop:0},
+  oak:{trunk:[.36,.22,2.4],bark:0x4e4036,twig:0x4a3c32,limbs:5,from:1.9,to:2.5,tilt:1,len:2.6,r:.14,droop:-.2},
+  rowan:{trunk:[.13,.08,2.8],bark:0x6e6052,twig:0x5e4e44,limbs:4,from:2.2,to:2.9,tilt:.5,len:1.5,r:.05,droop:0},
+  willow:{trunk:[.27,.16,2.4],bark:0x5e5040,twig:0x9a8a3a,limbs:7,from:2,to:2.6,tilt:.4,len:2.4,r:.07,droop:.8}
+}
+// B1277: the distant shapes of the new species: trunk [top, foot, height], bark, crown scale, height and colour.
+const farForm={
+  broadleaf:{trunk:[.13,.21,3.3],ty:1.5,bark:0x904933,crown:[2.45,1.92,1.94],y:4.1,colour:0x60ae34,lean:0},
+  birch:{trunk:[.13,.21,3.3],ty:1.5,bark:0xfff5e4,crown:[2.45,1.92,1.94],y:4.1,colour:0x60ae34,lean:0},
+  spruce:{trunk:[.13,.21,3.3],ty:1.5,bark:0x904933,lean:0},
+  linden:{trunk:[.14,.22,3.2],bark:0x5b4636,crown:[1.75,2.3,1.75],y:4.4,colour:0x56a036,lean:0,lo:2.6,hi:6.5},
+  maple:{trunk:[.14,.22,2.8],bark:0x6a5040,crown:[2.35,1.8,2.25],y:4.15,colour:0x5aa838,lean:0,lo:2.5,hi:6},
+  oak:{trunk:[.22,.36,2.6],bark:0x5e4a3a,crown:[2.9,1.6,2.5],y:4.1,colour:0x4a8a32,lean:0,lo:2.4,hi:5.8},
+  rowan:{trunk:[.08,.13,3],bark:0x7a6a5a,crown:[1.45,1.3,1.45],y:4.1,colour:0x5a9e3a,lean:0,lo:2.8,hi:5.6},
+  willow:{trunk:[.16,.27,2.6],bark:0x6a5a48,crown:[2.45,1.95,2.45],y:3.75,colour:0x93b45e,lean:.1,lo:1.8,hi:5.4}
 }
 
 // B1259: the wind, set every frame by wind.js. The shadows move with the crowns.
@@ -72,7 +200,12 @@ export const wind={time:{value:0},power:{value:0}}
 function swaying(material,blend=false){
   material.onBeforeCompile=s=>{
     Object.assign(s.uniforms,{uWindTime:wind.time,uWind:wind.power})
-    s.vertexShader='uniform float uWindTime;uniform float uWind;\n'+gust+'\n'+s.vertexShader.replace('#include <project_vertex>',`
+    // B1277: the instance colour (the tree's tint, its autumn colour) on the crown only where treeCrown says so.
+    s.vertexShader='uniform float uWindTime;uniform float uWind;attribute float treeCrown;\n'+gust+'\n'+s.vertexShader.replace('#include <color_vertex>',`
+      #include <color_vertex>
+      #if defined(USE_COLOR)&&defined(USE_INSTANCING_COLOR)
+        vColor.xyz=color.xyz*mix(vec3(1.),instanceColor.xyz,treeCrown);
+      #endif`).replace('#include <project_vertex>',`
       #ifdef USE_INSTANCING
         // The wind blows one way for the whole city, so turn it into the tree's own axes.
         vec3 ax=instanceMatrix[0].xyz,az=instanceMatrix[2].xyz;
@@ -91,7 +224,7 @@ function swaying(material,blend=false){
         if((noise<abs(vFade))==(vFade>0.))discard;`)
     }
   }
-  material.customProgramCacheKey=()=>blend?'b1346':'b1259'
+  material.customProgramCacheKey=()=>blend?'b1346b1277':'b1259b1277'
   return material
 }
 // B1216: a 150 m group can touch the sun's 68 m shadow map with
@@ -108,16 +241,16 @@ function swap(attribute,i,j){
 // instanced call. Only one signed byte per vertex changes with distance.
 function paired(full,simple){
   const g=new T.BufferGeometry()
-  for(const name of ['position','normal','color']){
+  for(const name of ['position','normal','color','treeCrown']){
     const a=full.attributes[name].array,b=simple.attributes[name].array
     const both=new Float32Array(a.length+b.length)
     both.set(a);both.set(b,a.length)
-    g.setAttribute(name,new T.BufferAttribute(both,3))
+    g.setAttribute(name,new T.BufferAttribute(both,full.attributes[name].itemSize))
   }
   g.setAttribute('treeFade',new T.Int8BufferAttribute(g.attributes.position.count,1,true))
   return g
 }
-function treeRange(mesh){
+function treeRange(mesh,season){
   const total=mesh.count,full=mesh.geometry
   let simple,pair,lastZoom
   // art.dispose releases the current shape. Release any other shapes here.
@@ -150,8 +283,8 @@ function treeRange(mesh){
     if(zoom||closest<=95*95)mesh.geometry=full
     else{
       if(!simple){
-        const key=mesh.name+'-far'
-        if(!shapes.has(key))shapes.set(key,treeGeometry(mesh.name,true))
+        const key=mesh.name+'|'+season+'-far'
+        if(!shapes.has(key))shapes.set(key,treeGeometry(mesh.name,true,season))
         simple=shapes.get(key).clone()
       }
       if(closest>=115*115)mesh.geometry=simple
@@ -214,14 +347,16 @@ export function joinWoods(root,view,hidden,joined){
 
 const shapes=new Map(),tint=new T.Color()
 let paint,shade,fadePaint
-// The kind of a tree [x,z,chosen]: the land cover's choice, else one of three picked by where it stands.
+// The kind of a tree [x,z,chosen]: the land cover's or place's choice (verges.js, tree-rules.js), else one of three
+// picked by where it stands.
 export function species(x,z,chosen){
   const seed=Math.abs(Math.round(x)*31+Math.round(z)*17)%11
   return chosen||(seed===1||seed===2?'spruce':seed===3||seed===6?'birch':'broadleaf')
 }
 // The quarter of a 300 m tile a tree stands in (edges at ±150): each kind has one wood a quarter.
 export const quarter=(x,z)=>Math.floor((x+150)/150)+','+Math.floor((z+150)/150)
-export function grove(root,trees,ground,collide){
+// B1277: season, the look to build (season.js now.season; the tests pass their own).
+export function grove(root,trees,ground,collide,season=now.season){
   if(!trees.length)return
   paint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}))
   shade??=swaying(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))
@@ -238,25 +373,28 @@ export function grove(root,trees,ground,collide){
     groups.get(key).places.push([x,z,size])
   }
   for(const {kind,places} of groups.values()){
-    if(!shapes.has(kind))shapes.set(kind,treeGeometry(kind))
-    const mesh=new T.InstancedMesh(shapes.get(kind).clone(),paint,places.length) // B1385: see batch()
+    const shape=kind+'|'+season
+    if(!shapes.has(shape))shapes.set(shape,treeGeometry(kind,false,season))
+    const mesh=new T.InstancedMesh(shapes.get(shape).clone(),paint,places.length) // B1385: see batch()
     mesh.userData.tileGeometry=true
     mesh.name=kind
     // B1287: neighbours of a species never share a tint while one is left, and each has a turn and width of its own.
-    const variants=apart(places,tints[kind].length,treeReach,kind.length)
+    // B1277: and in autumn each its own of the species' colours, neighbours different ones (tree-rules.js crownColour).
+    const variants=apart(places,(tints[kind]||tints.broadleaf).length,treeReach,kind.length),{tall,wide}=form[kind]||form.broadleaf
     places.forEach(([x,z,size],i)=>{
-      const y=ground(x,z),h=(3+Math.abs(x*1.7+z)%2+2)*size-2,look=treeLook(x,z,kind,variants[i])
-      const width=(kind==='birch'?.78:1)*look.width*Math.sqrt(size)
+      const y=ground(x,z),h=(3+Math.abs(x*1.7+z)%2+2)*size*tall-2,look=treeLook(x,z,kind,variants[i])
+      const width=wide*look.width*Math.sqrt(size),colour=crownColour(kind,season,variants[i],look.tint)
       pose.position.set(x,y,z);pose.rotation.y=look.turn;pose.scale.set(width,(h+2)/6,width)
       pose.updateMatrix()
       mesh.setMatrixAt(i,pose.matrix)
-      mesh.setColorAt(i,tint.setHex(look.tint).multiplyScalar(look.bright))
+      mesh.setColorAt(i,tint.setHex(colour).multiplyScalar(look.bright))
       if(kind!=='bush')collide(x,z,y+h+2)
-      // B1284: a contact pad round the trunk (contact-pads.js); B1267: the kind, ground and height shed leaves (leaves.js)
-      if(kind!=='bush')(root.userData.trunks??=[]).push([x,z,width,kind,y,h+2])
+      // B1284: a contact pad round the trunk (contact-pads.js); B1267: the kind, ground and height shed leaves (leaves.js),
+      // B1277: and its crown's colour, which its leaves take.
+      if(kind!=='bush')(root.userData.trunks??=[]).push([x,z,width,kind,y,h+2,colour])
     })
     mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=shade
-    treeRange(mesh)
+    treeRange(mesh,season)
     if(!kinds.has(kind))kinds.set(kind,{parts:[],visible:[],previous:[]})
     kinds.get(kind).parts.push(mesh)
     root.add(mesh)

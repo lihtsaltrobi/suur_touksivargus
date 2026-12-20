@@ -69,6 +69,12 @@
     {"name":"decals-gum","town":"Tallinn","cam":[509.537,8.513,1585.793,-3.491,0.96],"shows":"B1240 chewing gum on the pavement by a bus stop on Pärnu mnt"},
     {"name":"decals-tag-kalamaja","town":"Tallinn","cam":[265.337,0.63,-503.398,0.223,0.047],"shows":"B1240 made-up tag on a blank end in Kalamaja"},
     {"name":"decals-underpass","town":"Tallinn","cam":[419.859,7.876,2199.683,-3.021,0.04],"shows":"B1240 tag on a pier under the Pärnu mnt viaduct"},
-    {"name":"decals-lamp","town":"Tallinn","cam":[325.618,0.083,-696.29,-0.267,0.107],"shows":"B1240 torn poster scraps and stickers on a Kalamaja lamp post"}
+    {"name":"decals-lamp","town":"Tallinn","cam":[325.618,0.083,-696.29,-0.267,0.107],"shows":"B1240 torn poster scraps and stickers on a Kalamaja lamp post"},
+    {"name":"b1277-nomme-pines","look":[-2765,6545,45,30,16],"shows":"B1277 Nõmme pine wood: pines with flat crowns, layered under-storey"},
+    {"name":"b1277-kadriorg","look":[3190,-40,60,0,22],"shows":"B1277 Kadriorg park: oaks and lindens, sparse with clearings"},
+    {"name":"b1277-street-row","look":[1628,-133,40,90,14],"shows":"B1277 Narva mnt: street trees in an even row off the pavement"},
+    {"name":"b1277-shore","look":[2950,-95,55,200,26],"shows":"B1277 Kadriorg swan pond: willows on the shore"},
+    {"name":"b1277-forest","look":[-3880,5218,45,30,16],"shows":"B1277 Mustamäe park forest: dense and layered"},
+    {"name":"b1277-far","look":[3000,0,350,0,16],"shows":"B1277 far view over Kadriorg: distant tree shapes"}
   ]
 }
