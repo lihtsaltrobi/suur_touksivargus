@@ -28,7 +28,7 @@ function nearest(list,room){
   if(Object.values(counts).some(n=>n>room))list.sort((a,b)=>a.seen-b.seen)
   return list
 }
-// Five times a second by the real clock (it also runs while debug.freeze() stops the game's), and at once when the
+// Five times a second by the real clock (it also runs while the DEBUG freeze stops the game's), and at once when the
 // camera jumps (a cut, the free camera).
 onFrame(199.7,()=>{
   if(!town||w.game||p.room!=='city')return
