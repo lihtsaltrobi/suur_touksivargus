@@ -11,10 +11,11 @@ import {decal} from './road-layers.js'
 import {lit} from './glass-rules.js'
 import {wet} from './wet.js'
 import {pool as wetPool} from './wet-rules.js'
+import {glint} from './wet-reflect.js'
 
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
 const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
-let halos=null,roads=null,beam=null,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0
+let halos=null,roads=null,beam=null,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0,road=0
 export function texture(width,height,value){
   const c=document.createElement('canvas');c.width=width;c.height=height
   const ctx=c.getContext('2d'),img=ctx.createImageData(width,height)
@@ -62,6 +63,7 @@ function halo(o,x,y,z,level,scale,color){
   size.copy(camera.position).sub(at);const d=size.length()
   const k=level*facing(out.dot(size)/(d||1),d)
   if(k<.02)return
+  glint(at.x,at.y,at.z,road,color,k) // B1262: its streak on a wet road, over the road the vehicle stands on
   // A far lamp keeps a visible size, as a point of light does.
   const s=scale*(1+d*.018)
   m4.compose(at.addScaledVector(out,.06),camera.quaternion,size.set(s,s,s))
@@ -93,7 +95,7 @@ onFrame(505,dt=>{
     list.sort((a,b)=>a[0]-b[0]);list.length=Math.min(list.length,shown);listed=list.length
     const seen=new Map()
     for(const [d,v] of list){
-      const s=states.get(v.id)||fresh();seen.set(v.id,s)
+      const s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
       if(spots[v.kind].dark)continue
       const on=brake(s,v.speed,dt),g=glow(night,on,v.wear),{front:f,rear:r}=spots[v.kind],h=v.half||0
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)

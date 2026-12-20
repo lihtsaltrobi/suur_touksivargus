@@ -11,6 +11,9 @@ const glow=new T.MeshBasicMaterial({color:0xffffff})
 // Top to bottom: red, amber, green, as [lit, unlit].
 const colours=[[0xff2a1a,0x3a0c08],[0xffb31a,0x3a2a08],[0x2aff6a,0x08361a]].map(p=>p.map(c=>new T.Color(c)))
 const lit={red:[1,0,0],amber:[0,1,0],green:[0,0,1],flash:[0,1,0],dark:[0,0,0]} // B1190: flash is the lit half of the night's amber
+// B1262: for their reflections on a wet road (wet-reflect.js): the lit colour of each lamp, top to bottom, and which
+// are lit in each state.
+export const signalLamps={colours:colours.map(c=>c[0]),lit}
 const m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),one=new T.Vector3(1,1,1),up=new T.Vector3(0,1,0)
 
 // Builds the tile's lights into g; ground(x, z) the height there. Each arm gets .lamps {mesh, at} for shows().

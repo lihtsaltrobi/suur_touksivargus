@@ -105,7 +105,9 @@ test('B1244 the shader patch chains the material\'s own and keeps its program ke
   assert.equal(s.uniforms.uWetSky,wet.sky)
   assert.match(s.fragmentShader,/roughnessFactor=mix/)
   assert.match(s.fragmentShader,/vSlush/)
-  assert.match(s.fragmentShader,/totalEmissiveRadiance\+=uWetSky/)
+  assert.match(s.fragmentShader,/totalEmissiveRadiance\+=wetMirror\*wetSheen/)
+  assert.match(s.fragmentShader,/mix\(uWetSky,uWetZenith/) // B1262: the sky by the mirrored ray's height
+  assert.equal(s.uniforms.uWetBuilt,wet.built)
   assert.match(s.vertexShader,/vWetFoot=vec2\(0\.\)/)
   // A wall with grime.js's attribute knows its foot.
   const b={onBeforeCompile(sh){sh.vertexShader='attribute vec2 grime;\n'+sh.vertexShader},customProgramCacheKey:()=>'w'}

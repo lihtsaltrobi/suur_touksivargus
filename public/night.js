@@ -15,6 +15,7 @@ import {own,lampLevel,windowsLit,townGlow,rise} from './night-rules.js'
 import {adClock} from './ads.js'
 import {wet} from './wet.js'
 import {pool} from './wet-rules.js'
+import {glint} from './wet-reflect.js'
 import {slotOf} from './ads-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,camera,floor} from './game.js'
 
@@ -63,6 +64,7 @@ function street(minutes){
     const fade=Math.min(1,(far-d)/60),s=1.5*(1+d*.012)
     m4.compose(at.set(x,y-.02,z),camera.quaternion,size.set(s,s,s))
     heads.setMatrixAt(count,m4);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*.9))
+    glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road
     if(lit>=most||d>150)continue
     // Laid on the slope of the ground under the lamp.
     // Asking for the ground is slow, so each lamp remembers it for a few seconds.

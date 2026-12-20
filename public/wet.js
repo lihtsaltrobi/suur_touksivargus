@@ -5,12 +5,17 @@
 import {T} from './art.js'
 import {glsl,gates,GROUPS} from './wet-rules.js'
 import {now} from './season.js'
+import {STREET} from './wet-reflect-rules.js'
 
 const g=gates(now.season)
 // state.x the city's wetness 0..1 (grip-rules.js), state.y the sun that dries what it falls on (daylight × clear sky).
 export const wet={
   state:{value:new T.Vector2(0,0)},
   sky:{value:new T.Color(0)},
+  // B1262: the top of the sky they mirror, and how much of the street round the camera is walled in by houses
+  // (wet-reflect.js), whose walls the low part of the mirrored sky shows.
+  zenith:{value:new T.Color(0)},
+  built:{value:0},
   dark:{value:new T.Vector4(...GROUPS.map(k=>g.dark[k]))},
   gloss:{value:new T.Vector4(...GROUPS.map(k=>g.gloss[k]))}
 }
@@ -35,12 +40,32 @@ const GROUP={
     wetGroup=vec4(0,0,wetRoof,1.-wetRoof);
     wetMask=wetRoof+(1.-wetRoof)*step(abs(vWetUp),.5)*vWetFoot.y*wetSplash(vWetAt.y-vWetFoot.x,wetValue(vWetAt.xz*1.3+7.));`
 }
+// B1262: how much of the mirrored ray meets a wall (wetWall), from its world direction wetR and rise wetE. On the
+// carriageway the street's own cross section (vSlush, -1..1, whose screen-space change gives the across direction and
+// the half width) tells how far the ray runs before it is under the wall on its side (wet-reflect-rules.js walled); off
+// it, and on the roofs, only the low part of the sky is walls.
+const n=v=>(+v).toFixed(4)
+const WALL=n(STREET.wall),BRIGHTER=n(STREET.brighter)
+const MIRROR={
+  road:{
+    // In the shader's uniform flow, where the screen-space changes are known.
+    before:`vec2 wetPx=dFdx(vWetAt.xz),wetPy=dFdy(vWetAt.xz);float wetSx=dFdx(vSlush),wetSy=dFdy(vSlush),wetDet=wetPx.x*wetPy.y-wetPx.y*wetPy.x;
+      vec2 wetAcross=abs(wetDet)>1e-8?vec2(wetSx*wetPy.y-wetPx.y*wetSy,wetPx.x*wetSy-wetPy.x*wetSx)/wetDet:vec2(0.);`,
+    wall:`float wetG=length(wetAcross),wetL=length(wetR.xz);
+        if(abs(vSlush)<1.2&&wetG>.02&&wetG<3.){
+          float wetCos=dot(wetR.xz,wetAcross)/(wetL*wetG+1e-5);
+          float wetRun=((wetCos>0.?1.-vSlush:1.+vSlush)/wetG+${n(STREET.pave)})/max(abs(wetCos),.03);
+          wetWall=1.-smoothstep(.8,1.2,wetE/max(wetL,.001)*wetRun/${n(STREET.eaves)});
+        }else wetWall=1.-smoothstep(.12,.35,wetE);`
+  },
+  building:{before:'',wall:'wetWall=1.-smoothstep(.1,.3,wetE);'}
+}
 // On top of what the material's shader already does (snow, grime, lit windows), like arrival-fade.js.
 export function wetted(material,kind){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey()
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,{uWet:wet.state,uWetSky:wet.sky,uWetDark:wet.dark,uWetGloss:wet.gloss})
+    Object.assign(s.uniforms,{uWet:wet.state,uWetSky:wet.sky,uWetZenith:wet.zenith,uWetBuilt:wet.built,uWetDark:wet.dark,uWetGloss:wet.gloss})
     const foot=s.vertexShader.includes('attribute vec2 grime')
     s.vertexShader='varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
       #ifdef USE_INSTANCING
@@ -50,7 +75,7 @@ export function wetted(material,kind){
       #endif
       vWetAt=wetAt.xyz;vWetUp=wetN.y/max(length(wetN),1e-4);
       vWetFoot=${foot?'vec2(grime.x,step(1e-6,abs(grime.x)+abs(grime.y)))':'vec2(0.)'};`)
-    s.fragmentShader='uniform vec2 uWet;uniform vec3 uWetSky;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+s.fragmentShader
+    s.fragmentShader='uniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
       float wetSheen=0.;
       if(uWet.x>.001){
@@ -73,9 +98,15 @@ export function wetted(material,kind){
         wetSheen=dot(wetGroup,wetSheenK)*wetGloss;
       }`)
       // The sky in the wet surface, the more the flatter one looks across it (the angle term of Schlick's Fresnel).
+      // B1262: the sky by the mirrored ray's height (the fog's colour low, the top of the sky high) and, low down, the
+      // street's walls, darker; how low the walls reach is kind's (MIRROR).
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      if(wetSheen>0.){float wetC=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),wetC2=wetC*wetC;
-        totalEmissiveRadiance+=uWetSky*wetSheen*wetC2*wetC2*wetC;}`)
+      ${MIRROR[kind].before}
+      if(wetSheen>0.){vec3 wetV=normalize(vViewPosition),wetR=(vec4(reflect(-wetV,normal),0.)*viewMatrix).xyz;
+        float wetC=1.-clamp(dot(normal,wetV),0.,1.),wetC2=wetC*wetC,wetE=clamp(wetR.y,0.,1.),wetWall=0.;
+        ${MIRROR[kind].wall}
+        vec3 wetMirror=mix(mix(uWetSky,uWetZenith,smoothstep(.05,.7,wetE)),uWetSky*${WALL},wetWall*uWetBuilt);
+        totalEmissiveRadiance+=wetMirror*wetSheen*wetC2*wetC2*wetC*${BRIGHTER};}`)
   }
   material.customProgramCacheKey=()=>'b1244'+kind+key
   return material
