@@ -10,6 +10,7 @@ import {roadPitch} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
 import {lenses,shine} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
+import {bareModel} from './vehicles-art.js'
 const glass=0x26384a,red=0xd2262c,tail=0xff2a34,under=0x16171a
 // Stands for the car's own paint; the mesh swaps it for the colour of each car.
 const paint=0x010203,code=new T.Color(paint).toArray()
@@ -100,6 +101,19 @@ function shape(type,far){
 }
 // B1027: the near shape of a style on its own, for stickers.js to find the back window and bumper on.
 export const bodyShape=type=>shape(type)
+// B1640: closest to the camera a standing car is the very body a driven one has (vehicles-art.js), its paint marked
+// as in shape() so each car takes its own colour. Made once a style; the meshes clone it.
+const wholes=new Map()
+export function wholeShape(type){
+  if(!wholes.has(type)){
+    const geo=bareModel(type,paint).children[0].geometry.clone(),c=geo.attributes.color
+    // Its paint carries the kind 4 (car-shine.js lenses), red + 8.
+    for(let i=0;i<c.count;i++){const r=c.getX(i),base=r-2*Math.floor(r*.5);if(Math.abs(base-code[0])<1e-4&&Math.abs(c.getY(i)-code[1])<1e-4&&Math.abs(c.getZ(i)-code[2])<1e-4)c.setX(i,-1)}
+    delete geo.userData.pieces
+    wholes.set(type,geo)
+  }
+  return wholes.get(type)
+}
 // The paint (red below 0) takes each car's own colour; the other parts carry their kind (car-shine.js).
 const shapes=new Map(),look=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8}),
   'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537')
@@ -109,10 +123,10 @@ const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(
 // Shows or hides one standing car.
 export function show(q,on=true){q.mesh.setMatrixAt(q.i,pose(q,on));q.mesh.instanceMatrix.needsUpdate=true}
 // The cars nearest to the player with their wheels and lamps: one mesh a style for the whole city. fill() returns the
-// cars it has no room for.
-export function closeUps(g,most=200){
+// cars it has no room for. B1640: build, the shape of a style (wholeShape for the closest ones).
+export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
   const meshes=new Map(styles.map(type=>{
-    const mesh=new T.InstancedMesh(shape(type),look,most);mesh.name='Pargitud autod lähedal'
+    const made=build(type),mesh=new T.InstancedMesh(build===shape?made:made.clone(),look,most);mesh.name=name
     mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh);return [type,mesh]
   }))
   return {meshes,fill(list){

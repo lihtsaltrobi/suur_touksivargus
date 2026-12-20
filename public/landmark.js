@@ -149,7 +149,8 @@ function building(t,e){
   for(const lot of e.parking.filter(l=>l.roof)){
     const deck=e.parts.find(p=>p.roof==='parking'&&within(p.line,...lot.line[0]))||e.parts.find(p=>p.roof==='parking'),y=deck?deck.h:H
     for(const b of bays({...lot,share:1},5))for(const side of [-1.35,1.35])box(g,0xe8e8e2,b.x+Math.cos(b.a)*side-mx,y+.02,b.z-Math.sin(b.a)*side-mz,.12,.03,4.8).rotation.y=b.a
-    standing(t.g,bays(lot,11).map(b=>inBay(b,yb+y+.02)))
+    // B1640: on the list of the shapes by the camera (parked-real.js), never to be driven off a roof.
+    ;(t.decked||=[]).push(...standing(t.g,bays(lot,11).map(b=>inBay(b,yb+y+.02))))
   }
   for(const [c,s] of Object.entries(walls))g.add(s.mesh(panels(c)))
   for(const [c,s] of Object.entries(roofs))g.add(s.mesh(flat(c)))

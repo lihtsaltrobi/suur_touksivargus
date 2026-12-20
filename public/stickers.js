@@ -7,7 +7,7 @@
 // wreck, on a stolen traffic car's empty place or on police, MUPO and taxis.
 import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi} from './game.js'
 import {T,models} from './art.js'
-import {bodyShape} from './parked-cars.js'
+import {bodyShape,wholeShape} from './parked-cars.js'
 import {stickers,sizes,cells,uvOf,stickersOf,rearView,spotOn,kindsOf,fadeAt,fade} from './stickers-rules.js'
 import {paintStickers} from './stickers-art.js'
 
@@ -159,9 +159,10 @@ onFrame(585,()=>{
     }else if(n.q){
       const {q}=n,d=away(q.x,q.y,q.z)
       if(d>=far||q.is==='real'||q.is==='taken'||!q.mesh||!shown(q.mesh))continue
-      q.b1027on??=resolve('p:'+q.type,()=>bodyShape(q.type),q.b1027)
+      // B1640: a car close to the camera has the driven body (parked-cars.js wholeShape).
+      const on=q.is==='whole'?(q.b1027whole??=resolve('w:'+q.type,()=>wholeShape(q.type),q.b1027)):(q.b1027on??=resolve('p:'+q.type,()=>bodyShape(q.type),q.b1027))
       at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),one)
-      put(q.b1027on,at,d)
+      put(on,at,d)
     }else{
       const d=away(n.o.position.x,n.o.position.y,n.o.position.z)
       if(d>=far||!shown(n.o))continue

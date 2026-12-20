@@ -36,6 +36,9 @@ export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type,crush
   if(wheelSpots[type]){o.userData.shell=type;shells.add(o)}
   return o
 }
+// B1640: the whole baked body of a style in exactly this paint, as no driven car has it (parked-cars.js wholeShape): no
+// paint limit, no dents, no shell for shots.
+export const bareModel=(type,color)=>model(new T.Group(),type,color)
 // B1149: the broken glass and lamps of a car (glass-rules.js) on its baked body: the same program with the state in two
 // uniforms, one material per state that is seen (and per wreck or not), made once and shared by every such car.
 const brokenLooks=new Map()

@@ -15,6 +15,8 @@ export const reach=(size,px,height,fov)=>size*height/(px*lens(fov))
 export const SPECS={
   // A traffic car's own model → the plain car of boxes (far-cars.js), by its length. Before: 60 m, 36 m on tier 4.
   car:{size:4.4,px:[40,44,48,54,60],floor:[80,72,64,56,50],cap:160,slack:.05},
+  // A standing car's whole body, as a driven one's (parked-cars.js wholeShape) → its close shape, by its length.
+  whole:{size:4.4,px:[100,110,120,140,160],floor:[30,28,25,22,20],cap:60,slack:.12},
   // A standing car's close shape (round corners, wheels with hub caps, lamps) → its far one (parked-cars.js). Was 70 m.
   parked:{size:4.4,px:[30,33,36,40,44],floor:[70,70,70,70,70],cap:140,slack:.12},
   // A street walker → the plain standing figure (throng-art.js), by its height. The old distances are the floor.

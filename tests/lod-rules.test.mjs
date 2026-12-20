@@ -39,7 +39,7 @@ test('a switch is never nearer than its floor nor further than its cap, and goes
 })
 
 test('no simple shape is nearer than before B1640, nor a plain car box near the player even on the slowest tier',()=>{
-  const before={car:[60,54,48,42,36],walker:[44,40,36,32,28],parked:[70,70,70,70,70],tree:[95,95,95,95,95]}
+  const before={car:[60,54,48,42,36],walker:[44,40,36,32,28],parked:[70,70,70,70,70],tree:[95,95,95,95,95],whole:[16,16,16,16,16]}
   for(const [kind,list] of Object.entries(before))for(let level=0;level<5;level++)for(const height of [200,600,1000])
     assert.ok(range(kind,level,height,59)>=list[level],kind+' '+level+' '+height)
   for(let level=0;level<5;level++)assert.ok(range('car',level,200,90)>=50)
@@ -99,4 +99,33 @@ test('trees stay whole up to the distance they are given, then cross-fade over t
   mesh.userData.treeRange({x:120+band+1,z:0},false,false,120)
   assert.ok(!mesh.geometry.attributes.treeFade&&mesh.geometry!==full,'past the band: the silhouette')
   dispose(g)
+})
+
+test('closest to the camera a standing car has the body of a driven one, in its own paint',async()=>{
+  const {wholeShape,closeUps,styles}=await import('../public/parked-cars.js')
+  const {vehicle}=await import('../public/art.js')
+  for(const type of styles){
+    const geo=wholeShape(type),c=geo.attributes.color,driven=vehicle(new T.Group(),type,0x3458ee).children[0].geometry
+    assert.equal(geo.attributes.position.count,driven.attributes.position.count,type+': the driven body')
+    let paint=0;for(let i=0;i<c.count;i++)if(c.getX(i)<0)paint++
+    assert.ok(paint>c.count*.1,type+' paint '+paint+'/'+c.count)
+  }
+  const g=new T.Group(),whole=closeUps(g,3,wholeShape,'Pargitud autod terved')
+  assert.equal(g.children.length,styles.length)
+  for(const [type,mesh] of whole.meshes){assert.equal(mesh.name,'Pargitud autod terved');assert.notEqual(mesh.geometry,wholeShape(type))}
+  dispose(g)
+})
+
+test('a standing car: whole body close by, close shape further, plain beyond, real by the player',()=>{
+  const upTo=range('parked',0,900,59),wholeTo=range('whole',0,900,59)
+  assert.ok(wholeTo>=30&&wholeTo<upTo)
+  assert.equal(swap('far',1e9,false,5,upTo,wholeTo),'whole')
+  assert.equal(swap('far',1e9,false,wholeTo+1,upTo,wholeTo),'near')
+  assert.equal(swap('whole',1e9,false,wholeTo+5,upTo,wholeTo),'whole')
+  assert.equal(swap('whole',1e9,false,leave(wholeTo)+1,upTo,wholeTo),'near')
+  assert.equal(swap('near',1e9,false,wholeTo-1,upTo,wholeTo),'whole')
+  assert.equal(swap('whole',real[0]-1,false,5,upTo,wholeTo),'real')
+  assert.equal(swap('real',real[1]+1,false,5,upTo,wholeTo),'whole')
+  // The slowest tier keeps the whole body at least 20 m round the camera.
+  for(let level=0;level<5;level++)assert.ok(range('whole',level,300,80)>=20)
 })
