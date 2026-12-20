@@ -64,6 +64,11 @@
     {"name":"variety-park-high","look":[250,450,160,200,35],"shows":"B1236-B1238 high view over Toompark and Kesklinn: grass, gravel paths, streets and roofs"},
     {"name":"variety-benches","look":[1678,580,16,90,32],"shows":"B1238 two bins, a bench and lamp posts on a Kesklinn pavement"},
     {"name":"variety-street-shade","time":"19:30","look":[1480,124,45,90,8],"shows":"B1236 Narva mnt at street level late in the day, the street in the houses' shade"},
-    {"name":"variety-toompark-wall","look":[270,31,28,156,18],"shows":"B1237 Toompark's limestone wall and gravel path: the courses' repeat broken"}
+    {"name":"variety-toompark-wall","look":[270,31,28,156,18],"shows":"B1237 Toompark's limestone wall and gravel path: the courses' repeat broken"},
+    {"name":"decals-oil","town":"Tallinn","cam":[452.573,8.104,1753.184,-0.524,0.785],"shows":"B1240 oil stain in an empty car park bay"},
+    {"name":"decals-gum","town":"Tallinn","cam":[509.537,8.513,1585.793,-3.491,0.96],"shows":"B1240 chewing gum on the pavement by a bus stop on Pärnu mnt"},
+    {"name":"decals-tag-kalamaja","town":"Tallinn","cam":[265.337,0.63,-503.398,0.223,0.047],"shows":"B1240 made-up tag on a blank end in Kalamaja"},
+    {"name":"decals-underpass","town":"Tallinn","cam":[419.859,7.876,2199.683,-3.021,0.04],"shows":"B1240 tag on a pier under the Pärnu mnt viaduct"},
+    {"name":"decals-lamp","town":"Tallinn","cam":[325.618,0.083,-696.29,-0.267,0.107],"shows":"B1240 torn poster scraps and stickers on a Kalamaja lamp post"}
   ]
 }

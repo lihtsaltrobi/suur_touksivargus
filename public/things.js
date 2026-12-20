@@ -22,6 +22,9 @@ const broken=[],bodies=[],shards=[],seen=new WeakMap()
 export const on={broke:null}
 let held=null
 
+// The ranges of shared meshes a thing takes with it: its own plate (a sign's face, an election poster) and B1240's
+// decals on it (q.plates, scraps and stickers on a lamp post).
+const platesOf=q=>q.plate?[q.plate,...q.plates||[]]:q.plates||[]
 // The drawn pieces of a thing with their places in the world, taken before it disappears.
 function pieces(q){
   const list=[],m=new T.Matrix4()
@@ -32,11 +35,12 @@ function pieces(q){
     list.push({m:{geometry:mesh.geometry,material:{color}},matrix:mesh.matrixWorld.clone().multiply(m)})
   })
   const plates=q.meshes.filter(o=>o.parent&&!q.parts.some(x=>x.mesh===o)).map(o=>({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()}))
-  if(q.plate?.mesh){
-    const {mesh,from,count}=q.plate,geometry=new T.BufferGeometry()
-    for(const name of ['position','uv','normal']){
-      const a=mesh.geometry.attributes[name],was=name==='position'&&q.plate.was
-      if(!a)continue // B1617: the advert mesh is lit, so its plates take their normals along
+  for(const plate of platesOf(q)){
+    if(!plate.mesh)continue
+    const {mesh,from,count}=plate,geometry=new T.BufferGeometry()
+    for(const name of ['position','uv','normal','color']){
+      const a=mesh.geometry.attributes[name],was=name==='position'&&plate.was
+      if(!a)continue // B1617: the advert mesh is lit, so its plates take their normals along; B1240: decals their tints
       geometry.setAttribute(name,new T.BufferAttribute(was?was.slice():a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize))
     }
     geometry.setIndex(Array.from({length:count/4},(_,k)=>[0,1,2,2,1,3].map(n=>n+k*4)).flat())
@@ -51,9 +55,10 @@ function hide(q){
     const m=new T.Matrix4();mesh.getMatrixAt(i,m);place(mesh,i,gone);return m
   })
   for(const o of q.meshes)o.visible=false
-  if(q.plate?.mesh){
-    const {mesh,from,count}=q.plate,a=mesh.geometry.attributes.position
-    q.plate.was=a.array.slice(from*3,(from+count)*3)
+  for(const plate of platesOf(q)){
+    if(!plate.mesh)continue
+    const {mesh,from,count}=plate,a=mesh.geometry.attributes.position
+    plate.was=a.array.slice(from*3,(from+count)*3)
     a.array.fill(0,from*3,(from+count)*3);a.needsUpdate=true
   }
   clear(q)
@@ -63,7 +68,7 @@ function mend(q){
   if(!q.was)return
   q.parts.forEach(({mesh,i},k)=>place(mesh,i,q.was[k]))
   for(const o of q.meshes)o.visible=true
-  if(q.plate?.was){const a=q.plate.mesh.geometry.attributes.position;a.array.set(q.plate.was,q.plate.from*3);a.needsUpdate=true}
+  for(const plate of platesOf(q))if(plate.was){const a=plate.mesh.geometry.attributes.position;a.array.set(plate.was,plate.from*3);a.needsUpdate=true}
   delete q.was;restore(q)
 }
 // One flying body out of some pieces: its own middle is the origin and the way it flies is -z.
