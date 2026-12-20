@@ -1,0 +1,131 @@
+// B1309: a moderate bloom (bloom-rules.js), a row in the Controls panel (H): Väljas, Mõõdukas, Tugev. Kept in this
+// browser; without a choice it is Mõõdukas, and off on the low graphics setting (quality.js level 2 and up).
+// Off, the city is drawn straight to the screen as before. On:
+//  1. the city goes into a picture of the canvas's size, 4× multisampled like the canvas, drawn exactly as it would
+//     be to the screen: it counts as an XR target for three.js, which then applies the tone mapping and the sRGB
+//     output there as well (RGBA8, so the bytes are the screen's). Every material keeps its program, so switching
+//     builds no shaders anew.
+//  2. its bright parts at half size (four taps each, threshold with a soft knee, as linear light),
+//  3. down to 1/32 in halves and back up (dual Kawase taps), each level adding the coarser one,
+//  4. one pass to the screen: the picture plus the glow in linear light, back to sRGB.
+// The HUD is HTML over the canvas and untouched; the exposure (B1307) reads the canvas after step 4, the sharpening
+// and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
+import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-rules.js'
+import {T} from './art.js'
+import {level} from './quality.js'
+import {lightNow} from './view.js'
+import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
+
+let choice=null
+try{choice=known(localStorage.getItem(storeKey))}catch{}
+export const bloomMode=()=>active(choice,level())
+export function choose(m){
+  choice=known(m)
+  try{choice?localStorage.setItem(storeKey,choice):localStorage.removeItem(storeKey)}catch{}
+  mark()
+}
+
+const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
+const lin='vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}\n'
+const enc='vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}\n'
+const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false})
+const bright=pass(`uniform sampler2D src;uniform vec2 texel;uniform float threshold,knee,colour;varying vec2 vUv;
+${lin}vec3 pick(vec2 uv){vec3 c=texture2D(src,uv).rgb;float y=dot(c,vec3(.2126,.7152,.0722));float hi=max(c.r,max(c.g,c.b));float v=max(y,colour*hi*smoothstep(${gate[0]},${gate[1]},hi));
+float s=clamp(v-threshold+knee,0.,2.*knee);s=s*s/(4.*knee+1e-5);return lin(c)*(max(s,v-threshold)/max(v,1e-5));}
+void main(){vec2 o=texel;gl_FragColor=vec4((pick(vUv-o)+pick(vUv+o)+pick(vUv+vec2(o.x,-o.y))+pick(vUv+vec2(-o.x,o.y)))*.25,1.);}`,
+{src:{value:null},texel:{value:new T.Vector2()},threshold:{value:1},knee:{value:.1},colour:{value:0}})
+const down=pass(`uniform sampler2D src;uniform vec2 texel;varying vec2 vUv;
+void main(){vec2 o=texel;vec3 c=texture2D(src,vUv).rgb*4.+texture2D(src,vUv-o).rgb+texture2D(src,vUv+o).rgb+texture2D(src,vUv+vec2(o.x,-o.y)).rgb+texture2D(src,vUv+vec2(-o.x,o.y)).rgb;
+gl_FragColor=vec4(c/8.,1.);}`,{src:{value:null},texel:{value:new T.Vector2()}})
+const up=pass(`uniform sampler2D src,fine;uniform vec2 texel;uniform float spread;varying vec2 vUv;
+vec3 t(vec2 d){return texture2D(src,vUv+d*texel).rgb;}
+void main(){vec3 c=t(vec2(-1.,0.))+t(vec2(1.,0.))+t(vec2(0.,-1.))+t(vec2(0.,1.))+2.*(t(vec2(-.5,-.5))+t(vec2(.5,-.5))+t(vec2(-.5,.5))+t(vec2(.5,.5)));
+gl_FragColor=vec4(texture2D(fine,vUv).rgb+spread*c/12.,1.);}`,{src:{value:null},fine:{value:null},texel:{value:new T.Vector2()},spread:{value:1}})
+const join=pass(`uniform sampler2D src,glow;uniform float strength;varying vec2 vUv;
+${lin}${enc}void main(){vec3 c=lin(texture2D(src,vUv).rgb)+strength*texture2D(glow,vUv).rgb;gl_FragColor=vec4(enc(min(c,vec3(1.))),1.);}`,
+{src:{value:null},glow:{value:null},strength:{value:0}})
+const tri=new T.BufferGeometry()
+tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
+const quad=new T.Mesh(tri,bright);quad.frustumCulled=false
+const flat=new T.Scene();flat.add(quad)
+const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
+
+// The targets: the city at full size, then the glow's levels (A going down, B coming back up).
+let city=null,downs=[],ups=[],size=new T.Vector2()
+const stats={frame:0,calls:0,triangles:0,points:0,lines:0}
+const target=(w,h,type,samples=0)=>new T.WebGLRenderTarget(w,h,{type,samples,depthBuffer:samples>0,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false})
+function release(){
+  for(const t of [city,...downs,...ups])t?.dispose()
+  city=null;downs=[];ups=[]
+}
+function fit(width,height){
+  if(city&&city.width===width&&city.height===height)return
+  release()
+  city=target(width,height,T.UnsignedByteType,4)
+  // Drawn as the screen is: three.js tone maps and encodes sRGB only for the screen and XR targets (r182
+  // WebGLPrograms/WebGLRenderer). RGBA8 storage, so the shader's sRGB bytes are stored as they are, not encoded twice.
+  city.isXRRenderTarget=true;city.texture.colorSpace=T.SRGBColorSpace;city.texture.internalFormat='RGBA8'
+  const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
+  for(const [w,h] of levels(width,height)){downs.push(target(w,h,type));ups.push(target(w,h,type))}
+  ups.pop() // the coarsest level goes up as it is
+}
+function run(material,to){
+  quad.material=material
+  renderer.setRenderTarget(to)
+  renderer.render(flat,lens)
+}
+const look={mode:'off',settings:null}
+// The city drawn to the screen, with the bloom when it is on (main.js via unseen.js show(), snaps.js).
+export function draw(){
+  const mode=bloomMode()
+  look.mode=mode
+  if(mode==='off'){if(city)release();renderer.render(scene,camera);return}
+  const s=settings(mode,lightNow.day,lightNow.room||!!w?.game)
+  look.settings=s
+  renderer.getDrawingBufferSize(size)
+  fit(size.x,size.y)
+  const before=renderer.getRenderTarget(),clear=renderer.autoClear
+  renderer.setRenderTarget(city)
+  renderer.render(scene,camera)
+  Object.assign(stats,renderer.info.render) // the counts for the city, not the passes (pace.js, main.js sample)
+  renderer.autoClear=false
+  try{
+    bright.uniforms.src.value=city.texture;bright.uniforms.texel.value.set(1/size.x,1/size.y)
+    bright.uniforms.threshold.value=s.threshold;bright.uniforms.knee.value=s.knee;bright.uniforms.colour.value=s.colour
+    run(bright,downs[0])
+    for(let i=1;i<downs.length;i++){
+      down.uniforms.src.value=downs[i-1].texture;down.uniforms.texel.value.set(1/downs[i-1].width,1/downs[i-1].height)
+      run(down,downs[i])
+    }
+    up.uniforms.spread.value=s.spread
+    for(let i=ups.length-1;i>=0;i--){
+      const src=i===ups.length-1?downs[i+1]:ups[i+1]
+      up.uniforms.src.value=src.texture;up.uniforms.fine.value=downs[i].texture;up.uniforms.texel.value.set(1/src.width,1/src.height)
+      run(up,ups[i])
+    }
+    join.uniforms.src.value=city.texture;join.uniforms.glow.value=(ups[0]||downs[0]).texture
+    join.uniforms.strength.value=s.strength/Math.max(1,downs.length)
+    run(join,before)
+  }finally{
+    renderer.autoClear=clear
+    renderer.setRenderTarget(before)
+    Object.assign(renderer.info.render,stats)
+  }
+}
+const row=()=>'<p class=bloom>Bloom: '+modes.map(m=>'<button data-bloom='+m+'>'+labels[m]+'</button>').join(' ')+'</p>'
+function mark(){const m=bloomMode();for(const b of document.querySelectorAll('[data-bloom]'))b.setAttribute('aria-pressed',String(b.dataset.bloom===m))}
+onSetup(()=>{
+  // B1582: the targets belonged to the graphics the browser took away.
+  canvas?.addEventListener('webglcontextrestored',()=>{city=null;downs=[];ups=[]})
+  document.addEventListener('click',e=>{
+    const b=e.target.closest?.('[data-bloom]')
+    if(b){choose(b.dataset.bloom);w?.toast?.('Bloom: '+labels[bloomMode()])}
+  })
+  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
+    const box=document.querySelector('#panel[open] #controlsSettings')
+    if(box&&!box.querySelector('.bloom'))box.insertAdjacentHTML('beforeend',row())
+    mark()
+  }))
+})
+testApi({bloom:{get mode(){return bloomMode()},get choice(){return choice},choose,look,
+  get targets(){return city?[[city.width,city.height],...downs.map(t=>[t.width,t.height])]:[]}}})

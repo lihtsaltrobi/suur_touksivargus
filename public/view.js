@@ -37,6 +37,8 @@ const skyUniforms={skyZenith:{value:new T.Color()},skyMid:{value:new T.Color()},
   skyGlow:{value:new T.Color()},skySun:{value:new T.Vector4(0,1,0,0)}}
 const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color()},cloudUnder:{value:new T.Color()},cloudRim:{value:new T.Color()}}
 export const skyNow={zenith:skyUniforms.skyZenith.value}
+// B1309: this frame's daylight (1 noon, 0 night, a room's own light mixed in) and whether it is a room, for bloom.js.
+export const lightNow={day:1,room:false}
 const cloudMaterial=new T.MeshBasicMaterial({fog:false,toneMapped:false})
 cloudMaterial.onBeforeCompile=s=>{
   Object.assign(s.uniforms,skyUniforms,cloudUniforms)
@@ -142,6 +144,7 @@ export function view(minutes,dt){
   // B1573: in the city a stronger, golden-afternoon sun as the key and a weaker sky as the fill (light-rules.js);
   // the rooms keep the light and exposure they were made for.
   const room=!!w.game
+  lightNow.day=day;lightNow.room=room
   renderer.toneMappingExposure=exposureFor(toneMode(),day,room) // B1303, B1304: for the chosen curve (tone.js)
   sky.intensity=(.46+light*1.18)*(room?1:fill(day));sun.intensity=sunPower(day)*(room?1:key(day))
   sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)

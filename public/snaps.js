@@ -7,6 +7,7 @@ import {inside} from './city.js'
 import {statue} from './dish.js'
 import {photo,parties,partyOf,caption} from './photo-rules.js'
 import {toast} from './hud.js'
+import {draw} from './bloom.js'
 import {G,onSetup,onFrame,onUi,testApi,p,w,net,scene,camera,renderer,outside,phoneApp,town,distance,floor} from './game.js'
 
 const $=id=>document.getElementById(id)
@@ -15,7 +16,7 @@ const filming=()=>phoneApp.open&&phoneApp.app==='camera'
 
 // Draw the rendered frame into a 480 px canvas and shrink the JPEG until it fits the limit.
 export function shoot(){
-  renderer.render(scene,camera) // the drawing buffer is fresh in this task, no preserveDrawingBuffer needed
+  draw() // B1309: with the bloom when it is on; the drawing buffer is fresh in this task, no preserveDrawingBuffer needed
   const src=renderer.domElement,c=document.createElement('canvas')
   c.width=photo.width;c.height=Math.round(photo.width*src.height/src.width)
   c.getContext('2d').drawImage(src,0,0,c.width,c.height)

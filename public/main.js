@@ -44,6 +44,7 @@ import {lights} from './view.js'
 import {tone,rolloff} from './light-rules.js'
 import {patch} from './tone-rules.js'
 import {toneMapping} from './tone.js'
+import {draw} from './bloom.js' // B1309: the city straight to the screen, or with the bloom
 import {armed,gun,shoot,makeArms} from './weapons-play.js'
 import {exit,eat} from './rooms.js'
 import {receiveContact} from './movement.js'
@@ -232,7 +233,7 @@ function loop(now){
   if(G.elapsed>=nextUI){runUi();nextUI=G.elapsed+.09}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now)){show(()=>renderer.render(scene,camera),level()>=2);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
+  if(!(G.stop>now)){show(draw,level()>=2);runDrawn()} // loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
   G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }
