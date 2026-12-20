@@ -13,6 +13,7 @@ import {standIns as carStandIns} from './far-cars.js'
 import {stands,simple as plainCar} from './far-cars-rules.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
+import {range} from './lod-rules.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -37,7 +38,7 @@ function distant(rec){
   const a=rec.actor,u=a.userData
   if(u.unseen||!a.visible||rec.mount||rec.officer||rec.talking){u.far=false;return}
   const {x,y,z}=a.position
-  u.far=simple(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality)&&figures.add(a)
+  u.far=simple(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality,tall,camera.fov)&&figures.add(a)
   if(u.far){hidden.push(a);kids.push(a.children);umbrellas.add(rec)}
 }
 // B1543: a traffic car seen far off is one plain car among all the others (far-cars.js); its own model is not drawn.
@@ -45,13 +46,13 @@ function distantCar(car){
   const a=car.actor,u=a.userData
   if(u.unseen||!a.visible||!stands(car)){u.far=false;return}
   const {x,y,z}=a.position
-  u.far=plainCar(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality)&&cars.add(car)
+  u.far=plainCar(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality,tall,camera.fov)&&cars.add(car)
   if(u.far){hidden.push(a);kids.push(a.children)}
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
 // B960: the walls' 3D parts (facade-kits.js) only within their range of the camera.
-let kitRange=Infinity
+let kitRange=Infinity,tall=0,woodsNear=95
 function fogged(t,far,low){
   if(!t.g?.visible)return
   for(const o of t.g.children){
@@ -60,7 +61,7 @@ function fogged(t,far,low){
     const {center:{x,y,z},radius}=o.boundingSphere
     if(o.userData.facadeKit&&Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)-radius>kitRange){o.visible=false;misty.push(o);continue}
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
-    else o.userData.treeRange?.(sun.target.position,low,camera.fov<55)
+    else o.userData.treeRange?.(sun.target.position,low,camera.fov<55,woodsNear)
   }
   joinWoods(t.g,view,quarters,joined)
 }
@@ -108,6 +109,9 @@ export function show(render,low=false){
     for(const side of light.planes)side.constant+=3
     camera.getWorldDirection(way)
     kitRange=kitView(camera.position,G.quality)
+    // B1640: the far stand-ins come where they are small in this picture (lod-rules.js).
+    // The trees' in 5 m steps, so a view widening with speed does not re-sort every wood each frame.
+    tall=renderer.domElement.height;woodsNear=Math.round(range('tree',G.quality,tall,camera.fov)/5)*5
     crowd.far=0
     walls.prepare(town.tiles,camera,way)
     const far=scene.fog.far

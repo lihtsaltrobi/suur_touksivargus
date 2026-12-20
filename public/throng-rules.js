@@ -9,6 +9,7 @@ import {inOldTown} from './oldtown-rules.js'
 import {places as named} from './hitch-rules.js'
 import {stops as stations} from './rail-stops.js'
 import {project} from './projection.js'
+import {SPECS,range,simpler} from './lod-rules.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // A curve over the day: [hour, value] points, linear between them, round the clock.
@@ -151,7 +152,8 @@ export function gate(ratios,most){
   return ratios.filter(r=>r<1).sort((a,b)=>a-b)[Math.max(0,most)]
 }
 // Far walkers are drawn simply (unseen.js): one shape for all of them in their own colours, no limbs to pose, from
-// `far` m from the camera, a little nearer on the slower tiers; `slack` m either way so nobody flickers at the edge.
-export const far=[44,40,36,32,28],slack=3
-export const farFor=level=>tier(far,level)
-export const simple=(d,was,level)=>d>farFor(level)+(was?-slack:slack)
+// `far` m from the camera, a little nearer on the slower tiers; B1640: further on a big picture, where a walker is
+// still over some 30 pixels tall (lod-rules.js). At least `slack` m either way so nobody flickers at the edge.
+export const far=SPECS.walker.floor,slack=3
+export const farFor=(level,height,fov)=>range('walker',level,height,fov)
+export const simple=(d,was,level,height,fov)=>simpler(d,was,farFor(level,height,fov),SPECS.walker.slack,slack)

@@ -120,6 +120,9 @@
     {"name":"b1286-tartu","town":"Tartu","cam":[116300,60,113600,-2.31,0.03],"shows":"B1286 Tartu's skyline from the south-west at 60 m"},
     {"name":"b1286-bay-night","town":"Tallinn","cam":[1300,12,-2300,2.928,0],"shows":"B1286 at night: skyline across Tallinn bay from the sea toward the Old Town spires and the Kesklinn towers","time":"22:30"},
     {"name":"b1286-roof-night","town":"Tallinn","cam":[1530,125,600,0.745,0.1],"shows":"B1286 at night: from a Kesklinn tower roof (Swissotel) over the Old Town, the harbour and Kalamaja","time":"22:30"},
-    {"name":"b1286-avenue-night","town":"Tallinn","look":[483,1756,12,0,1],"shows":"B1286 at night: Parnu mnt at a driver's eye north toward the Old Town and Kesklinn","lift":1.3,"time":"22:30"}
+    {"name":"b1286-avenue-night","town":"Tallinn","look":[483,1756,12,0,1],"shows":"B1286 at night: Parnu mnt at a driver's eye north toward the Old Town and Kesklinn","lift":1.3,"time":"22:30"},
+    {"name":"b1640-kerb-row","town":"Tallinn","look":[330,-492,30,270,3],"lift":1.6,"shows":"B1640 cars at the kerb of Kotzebue tn at eye height, from a few metres to over 100 m"},
+    {"name":"b1640-car-park","town":"Tallinn","look":[547,1793,6,130,4],"ground":4.12,"lift":1.6,"shows":"B1640 a car park at eye height: parked cars from 5 m to some 60 m"},
+    {"name":"b1640-traffic","town":"Tallinn","look":[1600,118,25,80,3],"lift":1.6,"shows":"B1640 Narva mnt traffic at eye height, cars from near to some 150 m"}
   ]
 }

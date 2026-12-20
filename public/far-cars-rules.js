@@ -1,18 +1,20 @@
-// B1543: the far traffic cars in one draw. Past some 60 m a car's own model (its wheels, mirrors, badges and dents) is a
+// B1543: the far traffic cars in one draw. Far enough off a car's own model (its wheels, mirrors, badges and dents) is a
 // few dozen pixels wide, so unseen.js leaves it out of the picture and puts a plain car in its place in far-cars.js: a
 // body and roof in its own paint, a band of glass, tyres, and lamps that glow from dusk on like its own (car-shine.js).
 // Pure, for far-cars.js, unseen.js and the tests.
 import {hulls} from './thing-rules.js'
+import {SPECS,range,simpler} from './lod-rules.js'
 
 // The ordinary cars and vans; patrol cars (their light bars), taxis (their roof sign), lorries and whatever is crashed,
 // chased or stolen keep their own model at any distance.
 export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Van'])
 export const stands=car=>types.has(car.type)&&!car.police&&!car.mupo&&!car.taxi&&!car.crash&&!car.pursuit&&!car.stolen
-// From how far, a little nearer on the slower tiers; `slack` m either way so no car flickers at the edge.
-const tier=(list,level)=>list[Math.max(0,Math.min(list.length-1,level|0))]
-export const far=[60,54,48,42,36],slack=4
-export const farFor=level=>tier(far,level)
-export const simple=(d,was,level)=>d>farFor(level)+(was?-slack:slack)
+// From how far: B1640, where the car is some 40 pixels long in the picture (lod-rules.js; height: the drawing buffer's,
+// fov: the camera's), but never nearer than `far` m, a little nearer on the slower tiers; at least `slack` m either way
+// so no car flickers at the edge. Without a picture, the floor.
+export const far=SPECS.car.floor,slack=4
+export const farFor=(level,height,fov)=>range('car',level,height,fov)
+export const simple=(d,was,level,height,fov)=>simpler(d,was,farFor(level,height,fov),SPECS.car.slack,slack)
 // The stand-in's size: width, height and length of its hull (thing-rules.js), the unit car below scaled to them.
 export const size=type=>{const h=hulls[type]||hulls.Car;return [h.size[0],h.high,h.size[1]]}
 // The unit car facing -z, standing on y 0, as boxes [kind, colour, x, y, z, width, height, depth]. kind as car-shine:

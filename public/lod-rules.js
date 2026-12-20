@@ -1,0 +1,36 @@
+// B1640: where a simpler stand-in may take a model's place. The swap may not show, so it comes where the thing is
+// small in the picture: fewer than `px` pixels across `size` metres, from the drawing buffer's height and the camera's
+// vertical field of view (a zoom brings the model further out, a small or soft picture nearer). Never nearer than the
+// tier's `floor`, so a small window or a slow card (quality.js: 0 the full picture … 4 a slow graphics card) does not
+// bring the boxes up to the player, and never further than `cap`, past which the cost would grow for nothing.
+// Pure, for unseen.js (traffic cars, walkers, trees), parked-real.js and the tests.
+const tierOf=(list,level)=>list[Math.max(0,Math.min(list.length-1,Math.round(level)||0))]
+const lens=fov=>2*Math.tan(fov*Math.PI/360)
+// How many pixels `size` metres span at d metres, on a picture `height` pixels high seen through `fov` degrees.
+export const span=(size,d,height,fov)=>size*height/(Math.max(d,1e-6)*lens(fov))
+// The distance at which `size` metres span `px` pixels.
+export const reach=(size,px,height,fov)=>size*height/(px*lens(fov))
+// size: what is measured (m); px: the most pixels it may span drawn simply, by tier; floor: the nearest switch by
+// tier (m); cap: the furthest (m); slack: the share of the distance either way, so nothing flickers at the edge.
+export const SPECS={
+  // A traffic car's own model → the plain car of boxes (far-cars.js), by its length. Before: 60 m, 36 m on tier 4.
+  car:{size:4.4,px:[40,44,48,54,60],floor:[80,72,64,56,50],cap:160,slack:.05},
+  // A standing car's close shape (round corners, wheels with hub caps, lamps) → its far one (parked-cars.js). Was 70 m.
+  parked:{size:4.4,px:[30,33,36,40,44],floor:[70,70,70,70,70],cap:140,slack:.12},
+  // A street walker → the plain standing figure (throng-art.js), by its height. The old distances are the floor.
+  walker:{size:1.75,px:[30,32,34,36,38],floor:[44,40,36,32,28],cap:70,slack:.06},
+  // A quarter's trees → their silhouettes (grove.js), by a tree's height; they cross-fade over `band` m beyond.
+  tree:{size:7,px:[60,66,72,80,88],floor:[95,95,95,95,95],cap:140,slack:0,band:20}
+}
+// The switch distance of a kind (a SPECS key or a spec) on this tier and picture. Without a picture, the floor.
+export function range(kind,level=0,height=0,fov=59){
+  const s=typeof kind==='string'?SPECS[kind]:kind,floor=tierOf(s.floor,level)
+  if(!(height>0)||!(fov>0))return floor
+  return Math.max(floor,Math.min(s.cap,reach(s.size,tierOf(s.px,level),height,fov)))
+}
+// Whether a thing d metres off is drawn simply: was, whether it is now; the switch moves by the slack (at least `least`
+// metres) away from its present state.
+export function simpler(d,was,far,share=.05,least=0){
+  const slack=Math.max(least,far*share)
+  return d>far+(was?-slack:slack)
+}

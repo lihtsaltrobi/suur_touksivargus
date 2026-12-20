@@ -4,6 +4,7 @@ import {gust} from './wind-rules.js'
 import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
 import {form,look as seasonLook,crownColour,SPRING,SNOW} from './tree-rules.js'
 import {now} from './season.js'
+import {SPECS} from './lod-rules.js'
 
 // B1277: the parts of a tree are wood (trunk, branches, berries) or crown. Only a crown takes the tree's tint and its
 // autumn colour (treeCrown 1); the wood keeps its bark. Its shading: 'cone' a conifer's tiers, dark inside; 'round' a
@@ -269,14 +270,16 @@ function treeRange(mesh,season){
   mesh.addEventListener('dispose',()=>{
     for(const shape of [full,simple,pair])if(shape&&shape!==mesh.geometry)shape.dispose()
   })
-  let near=total,lastX=Infinity,lastZ=Infinity,lastRadius
+  let near=total,lastX=Infinity,lastZ=Infinity,lastRadius,lastFull
   mesh.onBeforeShadow=()=>{mesh.count=near}
   mesh.onAfterShadow=()=>{mesh.count=total}
-  mesh.userData.treeRange=({x,z},low,zoom=false)=>{
-    const radius=mesh.name==='bush'?(low?10:22):(low?30:48)
+  // B1640: whole up to `upTo` m (lod-rules.js: where a tree is still big in the picture, 95 m at least), then the
+  // silhouettes cross-fade in over `band` m.
+  mesh.userData.treeRange=({x,z},low,zoom=false,upTo=SPECS.tree.floor[0])=>{
+    const radius=mesh.name==='bush'?(low?10:22):(low?30:48),band=SPECS.tree.band
     const spacing=mesh.geometry===pair ? .25 : 2
-    if(zoom===lastZoom&&radius===lastRadius&&(x-lastX)**2+(z-lastZ)**2<spacing*spacing)return
-    lastX=x;lastZ=z;lastRadius=radius;lastZoom=zoom
+    if(zoom===lastZoom&&radius===lastRadius&&upTo===lastFull&&(x-lastX)**2+(z-lastZ)**2<spacing*spacing)return
+    lastX=x;lastZ=z;lastRadius=radius;lastZoom=zoom;lastFull=upTo
     const a=mesh.instanceMatrix.array
     near=0
     let changed=false,closest=Infinity
@@ -292,19 +295,19 @@ function treeRange(mesh,season){
       near++
     }
     mesh.material=paint
-    if(zoom||closest<=95*95)mesh.geometry=full
+    if(zoom||closest<=upTo*upTo)mesh.geometry=full
     else{
       if(!simple){
         const key=mesh.name+'|'+season+'-far'
         if(!shapes.has(key))shapes.set(key,treeGeometry(mesh.name,true,season))
         simple=shapes.get(key).clone()
       }
-      if(closest>=115*115)mesh.geometry=simple
+      if(closest>=(upTo+band)**2)mesh.geometry=simple
       else{
         pair??=paired(full,simple)
         fadePaint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}),true)
         const fade=pair.attributes.treeFade
-        const share=Math.max(1,Math.min(126,Math.round((Math.sqrt(closest)-95)*127/20)))
+        const share=Math.max(1,Math.min(126,Math.round((Math.sqrt(closest)-upTo)*127/band)))
         if(fade.array[0]!==share){
           const n=full.attributes.position.count
           fade.array.fill(share,0,n);fade.array.fill(-share,n)
