@@ -36,14 +36,18 @@ import {canJump,buffered,lift} from './jump-rules.js'
 import {press} from './pedal-rules.js'
 import {pivot} from './turn-about-rules.js'
 import {ahead as aheadOf,motion,decide,landingAt,keptRun,vaultAt,keep} from './vault-rules.js'
+import {stepUp,stepTime,stepAt} from './step-rules.js'
 const {keys,actors,chases,reactions}=G
 // B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
 // on with after leaving a moving one; a climb under way; the vehicle under him after the last step.
 let aboard=null,drift=null,climbing=null,under=null,left=''
+// B1102: the last step taken by itself and how many.
+let stepped=null,steps=0
+testApi({stepUp:{get last(){return stepped},get count(){return steps}}})
 // B1103: the last half second of the walk ({t,x,z,a}, t in game time G.elapsed), for vault-rules.js motion(); the last press's outcome.
 const track=[]
 let vaulted=null,vaults=0
-testApi({vault:{get last(){return vaulted},get count(){return vaults},get on(){return climbing?.arc||(climbing?'climb':null)},get pose(){return p.vault??null},get track(){return track.map(s=>({t:+s.t.toFixed(3),x:+s.x.toFixed(2),z:+s.z.toFixed(2)}))}}})
+testApi({vault:{get last(){return vaulted},get count(){return vaults},get on(){return climbing?.arc||(climbing?.step&&'step')||(climbing?'climb':null)},get pose(){return p.vault??null},get track(){return track.map(s=>({t:+s.t.toFixed(3),x:+s.x.toFixed(2),z:+s.z.toFixed(2)}))}}})
 testApi({roofRide:{get aboard(){return aboard&&{ref:aboard.ref,slot:aboard.slot,vx:aboard.vx,vz:aboard.vz}},get drift(){return drift},get climbing(){return !!climbing},get left(){return left}}})
 
 // B1622: the school's sprint, per identity on the server (progress.js; this browser's copy was 'schoolSprint:'+name).
@@ -277,6 +281,11 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
     if(ledged)return climb(ledged,ledged.y,ledged.b)
     const x=p.x-.75*sin,z=p.z-.75*cos
     G.wall=walls.find(b=>!b.key&&b.h>p.y-.05&&inside(b,x,z,.05)&&!inside(b,p.x,p.z,0))
+    // B1102 (M017): a high kerb, a low step or a planter's edge is stepped onto by walking at it (step-rules.js).
+    if(G.wall&&!jump&&ahead>0&&G.grounded!==false&&!G.wall.line&&stepUp(roof(G.wall,x,z)-p.y)){
+      const spot=stepOnto(walls,roof(G.wall,x,z),sin,cos)
+      if(spot)return stepping(spot,speed*ahead)
+    }
     if(G.wall&&jump){
       const top=roof(G.wall,x,z)
       // A low wall or a fence (B1527) is climbed onto or over in one pull, a higher one hand over hand.
@@ -328,6 +337,25 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   // Inside Toompuiestee 35 the slab above each open floor is a ceiling (B910: street level and the 3rd floor).
   const top=!w.game&&inside(solid(0,0,14,36,-1,-Math.PI/4),p.x,p.z,0)&&ceiling(p.y)
   if(top&&p.y>top.body){p.y=top.body;G.vy=Math.min(0,G.vy)}
+}
+// B1102: the spot just past a step's face where the feet land, with nothing higher than a step there.
+function stepOnto(walls,top,sin,cos){
+  for(const depth of [.6,.8,1]){
+    const u=p.x-depth*sin,v=p.z-depth*cos
+    const landing=walls.find(b=>!b.line&&inside(b,u,v,0)&&Math.abs(roof(b,u,v)-top)<.12)
+    if(!landing)continue
+    const h=roof(landing,u,v)
+    if(walls.some(b=>b!==landing&&inside(b,u,v,.2)&&roof(b,u,v)>h+.32&&!(b.base>h+1.8)))continue
+    if(stops(G.props||[],inside,p.x,p.z,u,v,h))continue
+    return {x:u,z:v,y:h}
+  }
+  return null
+}
+function stepping(to,speed){
+  const d=Math.hypot(to.x-p.x,to.z-p.z)
+  climbing={at:wall(),from:{x:p.x,y:p.y,z:p.z},to,a:p.a,time:stepTime(d,speed),step:true,run:Math.max(0,kept(G.footVel,G.elapsed)[0])}
+  steps++;stepped={from:climbing.from,to,rise:+(to.y-p.y).toFixed(2),time:+climbing.time.toFixed(2)}
+  p.climb=false;G.vy=G.air=G.kick=0;G.wall=null;aboard=drift=null
 }
 // B1527: where a wall's top `top` high goes on ahead of the player: a roof or the top of a wall to stand on.
 // Narrow facade colliders may share an edge with a separate roof.
@@ -401,10 +429,11 @@ function climb(to,crest,b){
 function letGo(){climbing=null;delete p.mantle;delete p.vault}
 function pull(cars){
   const c=climbing,f=Math.min(1,(wall()-c.at)/c.time),b=c.pose&&cars.find(b=>same(b,c))
-  if(wall()-c.at>c.time+.5||c.pose&&!b)return letGo()
+  // B1102: a step is short and on firm ground, so a long frame (a hitch, a slow machine) finishes it instead of dropping it.
+  if(!c.step&&wall()-c.at>c.time+.5||c.pose&&!b)return letGo()
   const from=b?carried(c.pose,b,c.from.x,c.from.y,c.from.z):c.from,to=b?carried(c.pose,b,c.to.x,c.to.y,c.to.z):c.to
-  Object.assign(p,c.arc?vaultAt(from,c.crest+to.y-c.to.y,to,f,c.arc):climbAt(from,c.crest+to.y-c.to.y,to,f))
-  p.a=c.a+(b?from.turn:0);p.moving=false;p.climb=false
+  Object.assign(p,c.step?stepAt(from,to,f):c.arc?vaultAt(from,c.crest+to.y-c.to.y,to,f,c.arc):climbAt(from,c.crest+to.y-c.to.y,to,f))
+  p.a=c.a+(b?from.turn:0);p.moving=!!c.step;p.climb=false
   G.vy=0;G.air=0;G.grounded=false;G.wall=null
   if(f<1)return
   letGo();G.grounded=true
