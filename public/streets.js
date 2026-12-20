@@ -18,6 +18,7 @@ import {labelsAt} from './areas.js'
 import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
 import {field as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
 import {prewar,tallinnWood} from './housing-rules.js'
+import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
 import {slab} from './props-rules.js'
 
 const step=300/16,coarse=step
@@ -373,11 +374,60 @@ export function pavement(t){
   // B1241, B1278: the code of the asphalt carriageway laid now (asphalt-rules.js): its wear and which kerbs it has.
   // B981: and which of its edges meet a fork partner's asphalt (no kerb, bank or dark edge there).
   let street=0
+  // B1646: and the old town it lies in (ground-detail-rules.js oldTownAt), by its middle.
   const worn=new Map()
+  const known=way=>{
+    if(!worn.has(way)){
+      const m=way?.line?.[way.line.length>>1],labels=m&&t.areas?.length?labelsAt(t.areas,m[0],m[1]):[]
+      worn.set(way,{wear:wearOf(way,labels),old:m?oldTownAt(labels,m[0],m[1]):null})
+    }
+    return worn.get(way)
+  }
+  // B1646: an old town's setts and paving stones, and its narrow streets the map says nothing of, are cobbles.
+  const cobblesOf=way=>!!way&&cobbled(way,known(way).old)
+  const patternOf=way=>cobblesOf(way)?COBBLES:pattern(way)
+  const lookOf=way=>cobblesOf(way)&&look(way).lined?{...look(way),lined:false}:look(way)
   const codeOf=(way,kerbs=0,meets=0)=>{
-    if(pattern(way))return 0
-    if(!worn.has(way)){const m=way?.line?.[way.line.length>>1];worn.set(way,wearOf(way,m&&t.areas?.length?labelsAt(t.areas,m[0],m[1]):[]))}
-    return streetCode(worn.get(way),kerbs&~meets,meets)
+    if(patternOf(way))return 0
+    return streetCode(known(way).wear,kerbs&~meets,meets)
+  }
+  // B1646: a street's pavement W metres wide (side: -1 right, 1 left, 0 either): asphalt, split for bikes where it is
+  // wide and the street has no cycle lanes and no cycle path beside it, cobbles by an old town's cobbled street.
+  const walkCode=(way,W,beside=false)=>{
+    if(!way)return pavementCode('asphalt')
+    const kind=pavementKind(way,{old:known(way).old,W,cycle:!!way.cycle?.some(c=>c>0),beside})
+    return pavementCode(kind,known(way).wear,kind==='split'?bikeWidth(W):0)
+  }
+  // B1646: a footway's pattern and code: cobbles in an old town, pavers on a pedestrian street, else asphalt or the
+  // map's own surface. A cycle path keeps its own (B1447).
+  const footway=(way,film)=>{
+    if(film===swept)return [0,0]
+    const kind=way?.bike?(way.surface?null:'asphalt'):footwayKind(way,way?known(way).old:null)
+    return kind==='cobbles'?[COBBLES,0]:kind==='pavers'?[0,pavementCode('pavers')]:kind==='asphalt'?[0,0]:[pattern(way),0]
+  }
+  // B1646: the cycle paths round the tile by 20 m cell, and whether one runs along a pavement's middle (from a to b)
+  // within reach metres: then the pavement is not split, so the bike way is not laid twice.
+  let bikes=null
+  const bikeAlong=(a,b,reach)=>{
+    if(!bikes){
+      bikes=new Map()
+      for(const w of [...t.ways||[],...t.reach||[]])if(w.bike&&w.width<=3.5&&w.line?.length>1)for(let k=1;k<w.line.length;k++){
+        const p=w.line[k-1],q=w.line[k]
+        for(let i=Math.floor((Math.min(p[0],q[0])-8)/20);i<=Math.floor((Math.max(p[0],q[0])+8)/20);i++)
+          for(let j=Math.floor((Math.min(p[1],q[1])-8)/20);j<=Math.floor((Math.max(p[1],q[1])+8)/20);j++){const c=i*65536+j;if(!bikes.has(c))bikes.set(c,[]);bikes.get(c).push([p,q])}
+      }
+    }
+    const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len
+    for(const f of [.2,.5,.8]){
+      const x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f
+      for(const [p,q] of bikes.get(Math.floor(x/20)*65536+Math.floor(z/20))||[]){
+        const ux=q[0]-p[0],uz=q[1]-p[1],l=Math.hypot(ux,uz)
+        if(l<.5||Math.abs((ux*dx+uz*dz)/l)<.85)continue
+        const g=Math.max(0,Math.min(1,((x-p[0])*ux+(z-p[1])*uz)/(l*l)))
+        if(Math.hypot(x-p[0]-ux*g,z-p[1]-uz*g)<reach)return true
+      }
+    }
+    return false
   }
   // B981: the carriageway laid now and its priority (overlap-rules.js), for lay(); null for everything else.
   let roadway=null,prio=0
@@ -461,9 +511,11 @@ export function pavement(t){
     const W=way?shared.width(way):2,lifted=raised(way),half=width/2,from=d-len/2-.02,to=d+len/2+.02,reachOut=W+12
     const probes=[0,1/3,2/3,1].map(f=>{const s=from+(to-from)*f,[x,z]=point(s,side*half),[u,v]=point(s,side*(half+1));return {s,hit:wallAhead(housesNear,x,z,u-x,v-z,reachOut)}})
     const room=Math.min(...probes.map(p=>p.hit?p.hit.d:Infinity)),Wp=Math.max(KERB.stone,Math.min(W,room-.03))
+    // B1646: what the pavement is made of; the kerb keeps the street's wear alone.
+    const kerbCode=street,walkCoded=walkCode(way,Wp,bikeWidth(Wp)>0&&bikeAlong(point(from,side*(half+Wp/2)),point(to,side*(half+Wp/2)),Wp/2+3))
     for(const [s0,s1] of lifted?steps(point,from,to,side*(half+.25)):[[from,to]]){
       const m=(s0+s1)/2,l=s1-s0
-      strip(point,m,l,side*(half+Wp/2),Wp,.061,pave,ground,sidewalk,away,lifted)
+      street=walkCoded;strip(point,m,l,side*(half+Wp/2),Wp,.061,pave,ground,sidewalk,away,lifted);street=kerbCode
       strip(point,m,l,side*(half+.25),.5,.067,granite,ground,kerbstone,away,lifted)
       if(lifted)wall(point(s0,side*half),point(s1,side*half),s0,s1,ground)
     }
@@ -476,7 +528,7 @@ export function pavement(t){
       if(!rule.fill)continue
       const mid=point((p.s+q.s)/2,side*(half+Wp+gap/2))
       if(lotAt(...mid)||trackNear(...mid,gap/2+2))continue
-      if(rule.fill==='paving'){walkFrom=Wp;strip(point,(p.s+q.s)/2,q.s-p.s,side*(half+Wp+gap/2),gap,.061,pave,ground,sidewalk,away,lifted);walkFrom=0;continue}
+      if(rule.fill==='paving'){street=walkCoded;walkFrom=Wp;strip(point,(p.s+q.s)/2,q.s-p.s,side*(half+Wp+gap/2),gap,.061,pave,ground,sidewalk,away,lifted);walkFrom=0;street=kerbCode;continue}
       garden(point,p.s,q.s,side,half+Wp,rule.edge,near.house)
     }
   }
@@ -664,9 +716,9 @@ export function pavement(t){
     // fill: asphalt to add on the right and left, out to a carriageway that touches this one.
     add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0],edges=31,fill=[0,0]){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
-      const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=look(way),top=lift(way)
-      const [path,film]=pathOf(way)
-      paving=film===swept?0:pattern(way)
+      const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=lookOf(way),top=lift(way)
+      const [path,film]=pathOf(way),foot=width>3?null:footway(way,film)
+      paving=foot?foot[0]:film===swept?0:patternOf(way)
       const kerbs=width>=6&&made.paved?kerbsOf(edges):0,partners=width>3&&partnersOf(way)
       if(width>3){roadway=way;prio=priority(way)}
       // B981: in a fork the piece goes in runs of about 2 m, each knowing which of its edges meet the partner's asphalt;
@@ -676,7 +728,7 @@ export function pavement(t){
         street=codeOf(way,kerbs,run.meets)
         strip(point,(s0+s1)/2,s1-s0,0,width,top,made.color,ground,lane,touch)
       }else{
-        street=width>3?codeOf(way,kerbs):0
+        street=width>3?codeOf(way,kerbs):foot[1] // B1646: a pedestrian street's code
         strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:path,ground,width>3?lane:film,touch)
       }
       // B981: a fill reaches a carriageway beside this one, so neither of its edges is the road's.
@@ -767,7 +819,7 @@ export function pavement(t){
     fork({patch,kerbs,centre,solid,a,b}){
       const ground=on(a?.way?.bridge?a.way:b?.way??null)
       const touch=patches(around(near(),null,...centre[0],8)),stem=a?.way??b?.way
-      paving=pattern(stem);street=codeOf(stem);area(patch,lift(stem),look(stem).color,ground,0,touch);paving=street=0
+      paving=patternOf(stem);street=codeOf(stem);area(patch,lift(stem),look(stem).color,ground,0,touch);paving=street=0
       const mid=[patch.reduce((s,p)=>s+p[0],0)/4,patch.reduce((s,p)=>s+p[1],0)/4],W=stem?shared.width(stem):2,up=raised(stem)
       const along=(line,fn)=>{for(let i=1;i<line.length;i++){
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
@@ -782,7 +834,9 @@ export function pavement(t){
         kerb(point,0,len,out*-EDGE_LINE,null,ground,touch) // B1418: not where a third branch's asphalt covers it
         // B1618: as wide as the stem's pavement, on the kerb's lift, with the kerb's face.
         for(const [s0,s1] of up?steps(point,-.02,len+.02,out*.25):[[-.02,len+.02]]){
+          street=walkCode(stem,W) // B1646
           strip(point,(s0+s1)/2,s1-s0,out*W/2,W,.061,pave,ground,sidewalk,away,up)
+          street=codeOf(stem)
           strip(point,(s0+s1)/2,s1-s0,out*.25,.5,.067,granite,ground,kerbstone,away,up)
           if(up)wall(point(s0),point(s1),s0,s1,ground)
         }
@@ -803,14 +857,14 @@ export function pavement(t){
       // The wedge of a bend fans out from the centre line, so its slush is measured radially;
       // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
       const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
-      const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way),made=look(way)
-      const [path,film]=pathOf(way)
-      paving=film===swept?0:pattern(way)
+      const touch=width>3?patches(around(near(),null,...at,width)):away,ground=on(way),made=lookOf(way)
+      const [path,film]=pathOf(way),foot=width>3?null:footway(way,film)
+      paving=foot?foot[0]:film===swept?0:patternOf(way)
       // B1278: the wedge's slush runs out to its kerb, side +1. B981: unless a fork partner's asphalt lies past its rim.
       const fan=mitre(at,from,to,0,width/2),partners=width>3&&partnersOf(way),rim=fan[0]?.[2]
       const out=rim&&Math.hypot(rim[0]-at[0],rim[1]-at[1]),past=out&&[at[0]+(rim[0]-at[0])*(out+.3)/out,at[1]+(rim[1]-at[1])*(out+.3)/out]
       const meets=partners&&past&&[...partners].some(w=>inside(w,...past))?2:0
-      street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):0
+      street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):foot[1]
       if(width>3){roadway=way;prio=priority(way)}
       for(const p of fan)area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0;roadway=null;prio=0
@@ -824,8 +878,9 @@ export function pavement(t){
         kerbside.along=(u,v)=>turned(u,v)*(width/2+.25)
         // B1645: the pavement's rows fan round the bend, its stones metres along the middle of the pavement.
         const walkside=Object.assign((u,v)=>walkAt(Math.hypot(u-at[0],v-at[1])-width/2),{along:(u,v)=>turned(u,v)*(width/2+W/2)})
-        street=codeOf(way)
+        street=walkCode(way,W) // B1646: as the street's pavement, its kerb with the street's wear
         for(const p of mitre(at,from,to,width/2,width/2+W))area(p,.061,pave,ground,walkside,away,up)
+        street=codeOf(way)
         for(const p of wedge)area(p,.067,granite,ground,kerbside,away,up)
         street=0
         if(up)for(const p of wedge)wall(p[0],p[3],kerbside.along(...p[0]),kerbside.along(...p[3]),ground)

@@ -133,6 +133,12 @@
     {"name":"b1643-close","town":"Tallinn","cam":[18.659,1.727,33.112,2.592,0.3],"player":[20.75,29.7],"shows":"B1643 close-up of the Toompuiestee sign's foot: its shadow and the pavement round it"},
     {"name":"b1643-wedge","town":"Tallinn","cam":[16,2.5,40,2.4,0.35],"player":[18.7,37.05],"shows":"B1643 Toompuiestee at night: a lamp pool over the plaza, the pavement on its kerb lift and a pole by the cycle lane (the unlit wedge)"},
     {"name":"b1645-kerb","cam":[18.659,1.727,33.112,2.3,0.85],"shows":"B1645 Toompuiestee: looking down at the pavement, its granite kerb and the red cycle lane"},
-    {"name":"b1645-low","cam":[-577.356,-6.75,804.013,-2.914,0.02],"shows":"B1644/B1645 Tehnika tn: a low look (eye at 0.6 m) along the long pavement and the snowy verge, for anisotropic filtering"}
+    {"name":"b1645-low","cam":[-577.356,-6.75,804.013,-2.914,0.02],"shows":"B1644/B1645 Tehnika tn: a low look (eye at 0.6 m) along the long pavement and the snowy verge, for anisotropic filtering"},
+    {"name":"b1646-split","town":"Tallinn","look":[1470,133,9,60,30],"shows":"B1646 Narva mnt: a wide pavement split, the red bike half at the kerb behind a white line, asphalt for walkers","ground":-11.03},
+    {"name":"b1646-tallinn","town":"Tallinn","look":[661,-220,9,150,30],"shows":"B1646 Lai tänav in Tallinn's Old Town: cobbles (the map's setts) and a plain asphalt footway","ground":1.7},
+    {"name":"b1646-tartu","town":"Tartu","look":[117510,114709,14,78,45],"shows":"B1646 Tartu old town: Gildi (no surface on the map, a narrow street) in cobbles","ground":22.34},
+    {"name":"b1646-parnu","town":"Pärnu","look":[-12400,117506,14,275,45],"shows":"B1646 Pärnu old town: the Rüütli pedestrian street in cobbles","ground":-9.6},
+    {"name":"b1646-viljandi","town":"Viljandi","look":[51794,118945,14,180,50],"shows":"B1646 Viljandi old town: Pikk in cobbles","ground":69.84},
+    {"name":"b1646-kalamaja","town":"Tallinn","look":[648,-1087,12,307,45],"shows":"B1646 Kalaranna promenaad on Kalamaja's edge: a pedestrian street in pavers","ground":-11.43}
   ]
 }

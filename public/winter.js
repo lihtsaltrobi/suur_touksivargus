@@ -8,7 +8,7 @@ import * as A from './asphalt-rules.js'
 import {creaseOn} from './grime.js'
 import {CREASE} from './contact-rules.js'
 import {detail} from './ground-detail.js'
-import {DETAIL,PAVING,KERB_LOOK,SNOW,pulseGLSL} from './ground-detail-rules.js'
+import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL} from './ground-detail-rules.js'
 // A number as a GLSL float.
 const F=v=>Number.isInteger(v)?v+'.':String(v)
 
@@ -87,7 +87,38 @@ const patches={
       // B1645: the share of a pixel on joints of half width w (cells) along one axis (ground-detail-rules.js pulse).
       ${pulseGLSL}
       // A stone's rounded edges, e cells wide, as a tilt towards its joints (-1..1 each axis), gone once under a pixel.
-      vec2 bevel(vec2 p,vec2 e,vec2 a){vec2 q=p-.5;return sign(q)*smoothstep(.5-e,vec2(.5),abs(q))*(1.-smoothstep(e,3.*e,a));}`)
+      vec2 bevel(vec2 p,vec2 e,vec2 a){vec2 q=p-.5;return sign(q)*smoothstep(.5-e,vec2(.5),abs(q))*(1.-smoothstep(e,3.*e,a));}
+      // B1646: cobbles, p in stones: rounded stones on a jittered grid (seed of the stone, its distance to the joint in
+      // stones, the offset from its middle).
+      vec4 cobble(vec2 p){vec2 ip=floor(p),fp=fract(p),r1=vec2(0.),c1=vec2(0.);float d1=9.,d2=9.;
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec2 o=vec2(float(i),float(j)),c=ip+o;
+          vec2 r=o+.5+.4*(vec2(grain(c+.5),grain(c+vec2(51.5,29.5)))-.5)-fp;float d=dot(r,r);
+          if(d<d1){d2=d1;d1=d;r1=r;c1=c;}else if(d<d2)d2=d;}
+        return vec4(grain(c1+vec2(7.5,3.5)),.5*(sqrt(d2)-sqrt(d1)),-r1);}
+      // A cobbled surface at p (stones), a the stones a pixel spans: its colour, how its domed stones tilt the light
+      // (along p's axes) and the share of joint; far off the stones' mean with their joints.
+      vec3 cobbles(vec2 p,float a,out vec2 tilt,out float gap){
+        vec3 grey=vec3(${PAVING.cobbles.grey.map(F).join(',')}),brown=vec3(${PAVING.cobbles.brown.map(F).join(',')}),gaps=vec3(${PAVING.cobbles.gaps.map(F).join(',')});
+        float near=1.-smoothstep(.12,.4,a),share=${F(Math.min(.5,PAVING.cobbles.gap*1.9))};
+        vec3 far=mix(mix(grey,brown,.4),gaps,share);tilt=vec2(0.);gap=share;
+        if(near<.001)return far;
+        vec4 c=cobble(p);float h=c.x,h2=fract(h*7.13+.21),g=${F(PAVING.cobbles.gap/2)},aa=max(a,.002);
+        gap=1.-smoothstep(g-aa,g+aa,c.y);
+        float rim=.72+.28*smoothstep(0.,.16,c.y-g);
+        vec3 stone=mix(grey,brown,h2*h2)*(1.+${F(PAVING.cobbles.tone)}*(h-.5))*rim*(1.-.25*dot(c.zw,c.zw));
+        tilt=c.zw*2.*${F(PAVING.cobbles.dome)}*near*(1.-gap);
+        return mix(far,mix(stone,gaps,gap),near);}
+      // B1646: a pavement's asphalt: its tone at xz (world) and st (metres along the kerb, from the carriageway), by
+      // its wear: grey with pale and dark stones close up, cracks, lots dug up and relaid darker with sealed edges (lots:
+      // 1 in the street's frame, 0 on a footway).
+      float walkTone(vec2 xz,vec2 st,float wear,float pix,float lots,out float crack){
+        float pale=grain(xz*95.),dark=grain(mat2(.8,.6,-.6,.8)*xz*120.),fine=1.-smoothstep(.0035,.01,pix);
+        float tone=.95+.12*(slushNoise(xz*.3)-.5)+.07*(slushNoise(xz*2.3)-.5)+${F(PAVING.asphalt.grain)}*(step(.86,pale)-.7*step(dark,.18))*fine;
+        float cn=slushNoise(xz*.45+vec2(7.1,3.3))+.035*slushNoise(xz*5.1),cw=max(fwidth(cn),1e-5);
+        crack=(1.-smoothstep(.006,.006+cw,abs(cn-.5)))*min(1.,.012/cw)*smoothstep(.62-.3*wear,.75-.3*wear,slushNoise(xz*.11+3.));
+        vec2 size=vec2(3.1,1.7),lot=floor(st/size),lp=(fract(st/size)-.5)*size,hs=vec2(1.1+.35*hash(lot+2.1),.55+.25*hash(lot+3.3));
+        float dug=lots*step(hash(lot+.71),mix(${F(PAVING.asphalt.patch[0])},${F(PAVING.asphalt.patch[1])},wear)),patched=box(lp,hs,pix)*dug,seal=box(lp,hs+.03,pix)*dug-patched;
+        return tone*(1.-${F(PAVING.asphalt.crack)}*(.4+.6*wear)*crack)*(1.-.16*patched)*(1.-.3*seal);}`)
     s.uniforms.uCrease=creaseOn // B1284
     s.uniforms.uDetail=detail // B1644
     s.fragmentShader='uniform float uCrease;uniform sampler2D uDetail;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -108,7 +139,12 @@ const patches={
         // 5 gravel, 6 dirt, 7 grass. The base colour comes with the vertex; here only its pattern, world-placed.
         vec2 q=vSnowAt.xz;float k=floor(vPaving+.5),fine=slushNoise(q*7.3),grain=slushNoise(q*29.),tone=1.;
         float a=vSlush<1.5?abs(vSlush):.5,rut=vSlush<1.5?1.-smoothstep(.07,.2,abs(a-.45)):0.;
-        if(k<1.5){vec2 st=q/vec2(4.,3.5);tone=.93+.07*n+.04*fine+.06*hash(floor(st))-.3*joints(st,.004);}
+        if(k>${F(COBBLES-.5)}){
+          // B1646: an old town's cobbles (ground-detail-rules.js cobbled), on the world's axes.
+          vec2 tilt;float gap;
+          diffuseColor.rgb=cobbles(q/${F(PAVING.cobbles.size)},pix/${F(PAVING.cobbles.size)},tilt,gap)*(.92+.16*n);
+          roadBump+=tilt*(1.-.6*uSnow); // the slush fills the joints
+        }else if(k<1.5){vec2 st=q/vec2(4.,3.5);tone=.93+.07*n+.04*fine+.06*hash(floor(st))-.3*joints(st,.004);}
         else if(k<2.5){
           // Running bond of 20 x 10 cm pavers.
           vec2 st=q*vec2(5.,10.);st.x+=.5*mod(floor(st.y),2.);
@@ -139,7 +175,8 @@ const patches={
         }
         diffuseColor.rgb*=tone;
         // Winter: the paved ones go to slush, loose ground stays under packed snow with darker ruts.
-        diffuseColor.rgb=mix(diffuseColor.rgb,k<3.5?slushy:snowWhite*(.82+.12*n)-.12*rut,uSnow*(k<3.5?.8:.9));
+        float hard=step(k,3.5)+step(${F(COBBLES-.5)},k);
+        diffuseColor.rgb=mix(diffuseColor.rgb,hard>.5?slushy:snowWhite*(.82+.12*n)-.12*rut,uSnow*(hard>.5?.8:.9));
       }else if(vSlush<1.5){
         float a=abs(vSlush),wheel=1.-smoothstep(.05,.12,min(abs(a-.24),abs(a-.72)));
         float bank=max(inPatch(vMeet.xy,vReach.x,1.9),inPatch(vMeet.zw,vReach.y,1.9));
@@ -268,58 +305,58 @@ const patches={
           float fade=1.-smoothstep(.008,.03,pix);
           tone=.52+.1*(hash(c+row)-.5)*fade-.25*joint(min(min(p.x,1.-p.x)*.2,min(p.y,1.-p.y)*.1),pix,.003,.1);
         }else if(vSlush>5.25&&rate>1e-3&&runRate>.3){
-          float code=-vPaving-1.,wear=mix(${F(PAVING.base)},fract(max(code,0.)),step(-.5,code)),walk=(vSlush-5.3)*10.;
+          // B1646: what the pavement is made of (ground-detail-rules.js pavementCode): asphalt, its half at the kerb red
+          // for bikes behind a white line where it is split, or an old town's cobbles; laid in the street's frame.
+          float code=-vPaving-1.,known=step(-.5,code),bits=floor(max(code,0.)),kind=mod(bits,4.)*known,bike=floor(bits/4.+.01)*.1*known;
+          float wear=mix(${F(PAVING.base)},fract(max(code,0.)),known),walk=(vSlush-5.3)*10.;
           vec2 st=vec2(run,walk),fs=fwidth(st);
-          float grey=dot(diffuseColor.rgb,vec3(.3,.59,.11));
-          if(wear<${F(PAVING.slabs.from)}){
-            // Grey concrete pavers, 20 x 10 cm in a running bond along the kerb, sand in the joints.
-            vec2 size=vec2(${PAVING.pavers.size.map(F).join(',')}),c=st/size,a=fs/size;c.x+=.5*mod(floor(c.y),2.);
-            vec2 id=floor(c),w=vec2(${F(PAVING.pavers.joint/2)})/size;
-            float jx=pulse(c.x,a.x,w.x),jy=pulse(c.y,a.y,w.y);seams=jx+jy-jx*jy;
-            float own=1.-smoothstep(.3,.8,max(a.x,a.y));
-            tone=(1.+${F(PAVING.pavers.tone)}*(hash(id+.37)-.5)*own)*(1.-${F(PAVING.pavers.dark)}*seams);
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grey),${F(PAVING.pavers.grey)})*${F(PAVING.pavers.shade)};
-            vec2 tilt=bevel(fract(c),vec2(${F(PAVING.pavers.edge)})/size,a)*${F(PAVING.pavers.bevel)};
-            roadBump+=tilt.x*alongW+tilt.y*acrossW;
-          }else if(wear<${F(PAVING.asphalt.from)}){
-            // Concrete slabs of 50 cm, each its own shade; an old one heaves a little or is cracked; moss in the joints.
-            vec2 size=vec2(${PAVING.slabs.size.map(F).join(',')}),c=st/size,a=fs/size,id=floor(c),p=fract(c),w=vec2(${F(PAVING.slabs.joint/2)})/size;
-            float jx=pulse(c.x,a.x,w.x),jy=pulse(c.y,a.y,w.y);seams=jx+jy-jx*jy;
-            float own=1.-smoothstep(.3,.8,max(a.x,a.y)),h=hash(id+.37);
-            vec2 q=p-.5,dir=normalize(vec2(1.,2.*hash(id+7.1)-1.));
-            float cracked=step(hash(id+5.3),${F(PAVING.slabs.crack)}*wear)*own;
-            float crack=crackLine(abs(dot(q*size,vec2(-dir.y,dir.x))-.12*(hash(id+9.2)-.5)),.003,pix)*cracked;
-            tone=(1.+${F(PAVING.slabs.tone)}*(h-.5)*own)*(1.-${F(PAVING.slabs.dark)}*seams)*(1.-.45*crack);
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grey),${F(PAVING.slabs.grey)})*${F(PAVING.slabs.shade)};
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.34,.2),seams*smoothstep(.45,.65,wear)*.6*(1.-uSnow));
-            vec2 tilt=bevel(p,vec2(${F(PAVING.slabs.edge)})/size,a)*${F(PAVING.slabs.bevel)}+(vec2(hash(id+1.3),hash(id+2.9))-.5)*${F(2*PAVING.slabs.tilt)}*own*wear;
+          tone=1.;
+          if(abs(kind-${F(PAVEMENT.cobbles)})<.5){
+            vec2 tilt;
+            diffuseColor.rgb=cobbles(st/${F(PAVING.cobbles.size)},max(fs.x,fs.y)/${F(PAVING.cobbles.size)},tilt,seams)*(.92+.16*n);
             roadBump+=tilt.x*alongW+tilt.y*acrossW;
           }else{
-            // The oldest: grey asphalt gone pale, its stones close up, cracked and patched.
-            diffuseColor.rgb=vec3(${PAVING.asphalt.color.map(F).join(',')});
-            float pale=grain(xz*95.),fine=1.-smoothstep(.0035,.01,pix);
-            float cn=slushNoise(xz*.45+vec2(7.1,3.3))+.035*slushNoise(xz*5.1),cw=max(fwidth(cn),1e-5);
-            float crack=(1.-smoothstep(.006,.006+cw,abs(cn-.5)))*min(1.,.012/cw)*smoothstep(.4,.6,slushNoise(xz*.11+3.));
-            vec2 lot=floor(st/vec2(3.1,1.7));float patched=step(.8,hash(lot+.71));
-            tone=(.95+.12*(slushNoise(xz*.3)-.5)+(.18*step(.86,pale)-.1*step(pale,.18))*fine)*(1.-${F(PAVING.asphalt.crack)}*crack)*(1.-.12*patched);
+            float crack;tone=walkTone(xz,st,wear,pix,1.,crack);seams=.5*crack;
+            vec3 tar=mix(vec3(${PAVING.asphalt.color[0].map(F).join(',')}),vec3(${PAVING.asphalt.color[1].map(F).join(',')}),wear);
+            // The worn edge at the kerb: a dark sealed joint, the asphalt crumbled along it in places.
+            float edge=walk-${F(SPLIT.stone)},crumb=smoothstep(.55,.75,slushNoise(vec2(run*1.7,3.)));
+            tone*=1.-.35*(1.-smoothstep(${F(PAVING.asphalt.seam)}*(1.+2.*crumb*wear),${F(PAVING.asphalt.seam)}*(1.+2.*crumb*wear)+fs.y,edge));
+            if(bike>.05){
+              float aa=max(fs.y,1e-4),cut=edge-bike,onBike=1.-smoothstep(-aa,aa,cut);
+              // The white line: the share of the pixel's footprint across it, so it stays a thin line far off.
+              float lineW=${F(SPLIT.line/2)},line=clamp((min(cut+aa*.5,lineW)-max(cut-aa*.5,-lineW))/aa,0.,1.);
+              tar=mix(tar,vec3(${SPLIT.color.map(F).join(',')})*(.85+.25*wear),onBike);
+              tar=mix(tar,vec3(.82,.82,.78),line);
+            }
+            diffuseColor.rgb=tar;
           }
-          // The road's spray greys the first metre; stains of oil and gum, more on an old street; patches of a few
-          // square metres relaid in another year, so it reads as paving from afar too.
+          // The road's spray greys the first metre; stains of oil and gum, more on an old street.
           tone*=1.-${F(PAVING.spray)}*(1.-smoothstep(.05,.8,walk));
           tone*=1.-${F(PAVING.stain)}*(.5+wear)*smoothstep(.62,.8,slushNoise(xz*.9+vec2(5.,1.)));
-          vec2 lot=floor(st/vec2(2.2,1.8));
-          tone*=1.+.08*(step(.8,hash(lot+.37))-step(hash(lot.yx+5.1),.12));
         }else{
-          // B1645: each axis of the joints fades on its own footprint, the ones seen along stay; far off their mean.
-          vec2 hp=vec2(xz.x+xz.y,xz.x-xz.y)*7.071,ha=max(fwidth(hp),vec2(1e-4));vec3 hb=herring(hp);
-          float fade=1.-smoothstep(.3,.8,max(ha.x,ha.y));
-          vec2 hj=mix((1.-smoothstep(vec2(.02),.02+ha,hb.yz)),vec2(.06),smoothstep(vec2(.3),vec2(1.),ha));
-          seams=hj.x+hj.y-hj.x*hj.y;
-          tone=.84+.14*(hb.x-.5)*fade+.06*n-.28*seams;
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.4);
+          // B1646: a footway or a pavement piece without the street's frame, on the world's axes: pavers in 45 degree
+          // herringbone on a pedestrian street, an old town's cobbles, else asphalt (a footway with no code).
+          float code=-vPaving-1.,known=step(-.5,code),kind=mod(floor(max(code,0.)),4.)*known;
+          float wear=mix(${F(PAVING.base)},fract(max(code,0.)),known);
+          if(abs(kind-${F(PAVEMENT.pavers)})<.5){
+            // B1645: each axis of the joints fades on its own footprint, the ones seen along stay; far off their mean.
+            vec2 hp=vec2(xz.x+xz.y,xz.x-xz.y)*7.071,ha=max(fwidth(hp),vec2(1e-4));vec3 hb=herring(hp);
+            float fade=1.-smoothstep(.3,.8,max(ha.x,ha.y));
+            vec2 hj=mix((1.-smoothstep(vec2(.02),.02+ha,hb.yz)),vec2(.06),smoothstep(vec2(.3),vec2(1.),ha));
+            seams=hj.x+hj.y-hj.x*hj.y;
+            tone=.84+.14*(hb.x-.5)*fade+.06*n-.28*seams;
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.4);
+          }else if(abs(kind-${F(PAVEMENT.cobbles)})<.5){
+            vec2 tilt;
+            diffuseColor.rgb=cobbles(xz/${F(PAVING.cobbles.size)},pix/${F(PAVING.cobbles.size)},tilt,seams)*(.92+.16*n);
+            roadBump+=tilt;tone=1.;
+          }else{
+            float crack;tone=walkTone(xz,xz,wear,pix,0.,crack); // no lots off the street's frame: they would lie on the world's axesseams=.5*crack;
+            diffuseColor.rgb=mix(vec3(${PAVING.asphalt.color[0].map(F).join(',')}),vec3(${PAVING.asphalt.color[1].map(F).join(',')}),wear);
+          }
           if(vSlush>5.25){
-            float walk=clamp((vSlush-5.3)*10.,0.,2.4);vec2 lot=floor(xz/vec2(2.2,1.8));
-            tone*=(.84+.16*smoothstep(.05,.8,walk))*(1.+.09*(step(.78,hash(lot+.37))-step(hash(lot.yx+5.1),.12)));
+            float walk=clamp((vSlush-5.3)*10.,0.,2.4);
+            tone*=1.-${F(PAVING.spray)}*(1.-smoothstep(.05,.8,walk));
           }
         }
         diffuseColor.rgb*=tone;

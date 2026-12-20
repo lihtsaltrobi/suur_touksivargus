@@ -6,10 +6,13 @@
 // second at right angles; mipmapped and filtered anisotropically (ANISO by the quality tier), so it stays sharp at a
 // low angle and calms to its mean far off instead of shimmering.
 // B1645: a street's pavement is laid in the street's own frame (metres along the kerb, metres from it), so the joints
-// along it run on to the distance as lines and only the ones across fade, to their share of tone: pavers on a main or
-// new street, concrete slabs on an older one, worn asphalt on the oldest (PAVING, by the street's wear, asphalt-rules.js).
+// along it run on to the distance as lines and only the ones across fade, to their share of tone. B1646: asphalt, a
+// wide one split for bikes, cobbles in the old towns (PAVEMENT, pavementKind); pavers on pedestrian streets.
 // The granite kerb catches the light on its arris and shows its upright face; in winter the snow lies in patches, in
 // the joints, on the kerb's top in places and never on its face (SNOW).
+
+import {roadClass} from './jams-rules.js'
+import {inOldTown,onToompea} from './oldtown-rules.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const fract=v=>v-Math.floor(v)
@@ -27,19 +30,102 @@ export const anisotropy=(level=0)=>ANISO[clamp(Math.floor(Number(level)||0),0,AN
 // grain shows on a gravel, dirt or grass road or path (winter.js road patch, laid at half of near and at near).
 export const DETAIL={size:256,near:2,far:5,period:10,grass:.42,grit:.2,snow:.12,bump:.7,trodden:.28,gravel:.9}
 
-// The pavement by the street's wear (asphalt-rules.js wear, .02..96): pavers below slabs.from, slabs below
-// asphalt.from, then asphalt. size: metres along and across the kerb; joint: its width in metres; tone: the spread of
-// one stone's shade; bevel: how far a stone's rounded edge tilts the light, over edge metres; tilt: how far an old
-// slab heaves; crack: the share of slabs cracked at full wear; grey: how much of the pavement's warm colour goes to
-// grey and shade how much darker it is; dark: how much a joint darkens; base: the wear of a pavement without a street code (a bend, a fork's piece of
-// another way). stain: oil and gum, more with wear; spray: the road's spray over the first metre.
+// B1646 (rob): "our pavements are asphalted; wider ones are split in two, for bikes and for people; paved are the old
+// town and the pedestrian streets", and the old towns (Tallinn, Tartu, Pärnu, Viljandi) have cobblestones. So a
+// street's pavement is asphalt (PAVEMENT asphalt), a wide one with its half at the kerb red for bikes (split) unless
+// the street has cycle lanes or a cycle path of its own runs beside it, an old town's cobbled street and its
+// pavements cobbles; pavers only on pedestrian streets (a named footway: the archives keep no highway tag, and a plain
+// footway is rarely named). Everything else (setts, pavers, gravel the map says a way is made of) stays as it was.
+// The pavement's look by the street's wear (asphalt-rules.js wear, .02..96). asphalt: color its linear shade new and
+// worn; grain: how much its pale and dark stones show close up; crack: its cracks' darkness at full wear; patch: the
+// share of its 3 x 1.7 m lots dug up and relaid darker at full wear (patches more), seam: the dark sealed joint along
+// the kerb, metres. cobbles: size of a stone in metres, gap: the share of a stone's radius in its dark joint, grey and
+// brown: their linear colours, gaps: the joints', tone: one stone's spread of shade, dome: how far its rounded top
+// tilts the light. base: the wear of a pavement without a street code (a bend or a fork's piece of another way);
+// stain: oil and gum, more with wear; spray: the road's spray over the first metre.
 export const PAVING={
-  pavers:{size:[.2,.1],joint:.004,tone:.16,bevel:.5,edge:.012,grey:.85,dark:.38,shade:.86},
-  slabs:{from:.4,size:[.5,.5],joint:.008,tone:.2,bevel:.6,edge:.02,tilt:.06,crack:.35,grey:.7,dark:.42,shade:.94},
-  asphalt:{from:.7,color:[.36,.36,.37],crack:.5},
-  base:.46,stain:.1,spray:.16
+  asphalt:{color:[[.12,.12,.125],[.2,.198,.195]],grain:.16,crack:.45,patch:[.12,.3],seam:.05},
+  cobbles:{size:.15,gap:.14,grey:[.2,.19,.18],brown:[.22,.16,.11],gaps:[.03,.027,.024],tone:.45,dome:.9},
+  base:.46,stain:.1,spray:.12
 }
-export const kindOf=wear=>wear<PAVING.slabs.from?'pavers':wear<PAVING.asphalt.from?'slabs':'asphalt'
+// The kinds of a street's pavement and of a footway, as the shader numbers them.
+export const PAVEMENT={asphalt:0,split:1,cobbles:2,pavers:3}
+const KINDS=Object.keys(PAVEMENT)
+// The road shader's pattern number of a cobbled carriageway or footway (road-surface.js classes run 0..7).
+export const COBBLES=8
+// The divided pavement. from: the pavement's width (metres from the carriageway, kerb-rules.js walkWidth, narrowed by the
+// houses) from which it is split; the bike half at the kerb: share of the pavement past the kerb's stone, between min
+// and max metres; line: the white line between the halves; color: its red, the cycle paths' (cycle-ways-rules.js red)
+// as the shader sees it (linear).
+const linear=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4
+const rgb=hex=>[(hex>>16)&255,(hex>>8)&255,hex&255].map(v=>+linear(v/255).toFixed(4))
+export const SPLIT={from:3.5,stone:.5,share:.5,min:1.5,max:2.5,line:.1,color:rgb(0xa9473a)}
+// Metres of the bike half of a pavement W metres wide, down to a tenth (the walkers keep the rest); 0 where it is not
+// split.
+export function bikeWidth(W){
+  if(!(W>=SPLIT.from))return 0
+  return Math.floor(clamp((W-SPLIT.stone)*SPLIT.share,SPLIT.min,SPLIT.max)*10+1e-6)/10
+}
+
+// The old towns, in game metres or by their labels (areas.js labelsAt: county, town, district, quarter). lanes: a
+// narrow street there with no surface on the map (a street of the 'street' class under 7 m) is cobbled too; where the
+// map is detailed (Tallinn) or the district reaches into newer streets (Rakvere) only the ones it says are setts or
+// paving stones. Tallinn: the walled town and Toompea (oldtown-rules.js); Pärnu: the old town inside Ringi and
+// Vallikäär, from its streets in the archive; Narva's old town was rebuilt in Soviet times with asphalt.
+export const PARNU=[[-12760,117110],[-12120,117110],[-12120,117700],[-12760,117700]]
+const inRing=(ring,x,z)=>{
+  let hit=false
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [a,c]=ring[i],[e,d]=ring[j]
+    if((c>z)!==(d>z)&&x<(e-a)*(z-c)/(d-c)+a)hit=!hit
+  }
+  return hit
+}
+export const OLD_TOWNS=[
+  {name:'Tallinn',at:(x,z)=>inOldTown(x,z)||onToompea(x,z),lanes:false},
+  {name:'Tartu',town:'Tartu',quarter:'Vanalinna asum',lanes:true},
+  {name:'Viljandi',town:'Viljandi',district:'Vanalinna linnaosa',lanes:true},
+  {name:'Pärnu',at:(x,z)=>inRing(PARNU,x,z),lanes:true},
+  {name:'Rakvere',town:'Rakvere',district:'Vanalinna linnaosa',lanes:false},
+]
+// The old town at x,z with these labels, or null.
+export function oldTownAt(labels=[],x=NaN,z=NaN){
+  const [,town='',district='',quarter='']=labels||[]
+  for(const o of OLD_TOWNS){
+    if(o.at?o.at(x,z):o.town===town&&(!o.district||o.district===district)&&(!o.quarter||o.quarter===quarter))return o
+  }
+  return null
+}
+const stones=new Set(['sett','paving_stones'])
+// Whether a carriageway (or a footway) in this old town is cobbled.
+export function cobbled(way,old){
+  if(!old||!way)return false
+  if(stones.has(way.surface))return true
+  return !!old.lanes&&!way.surface&&way.width<7&&roadClass(way)==='street'
+}
+// What a street's pavement is: cobbles beside a cobbled street, split where it is wide (W metres) and the street has
+// no cycle lanes (cycle) and no cycle path beside it (beside), else asphalt.
+export function pavementKind(way,{old=null,W=2,cycle=false,beside=false}={}){
+  if(cobbled(way,old))return 'cobbles'
+  if(bikeWidth(W)>0&&!cycle&&!beside)return 'split'
+  return 'asphalt'
+}
+// What a footway is (way.width under 4, not a swept cycle path): cobbles in an old town where the map says stones,
+// pavers on a pedestrian street (a named one with no surface on the map), plain asphalt on the rest that has none;
+// null: the map's own surface (road-surface.js pattern).
+export function footwayKind(way,old=null){
+  if(cobbled(way,old)&&stones.has(way?.surface))return 'cobbles'
+  if(way?.surface)return null
+  return way?.name?'pavers':'asphalt'
+}
+// The number the road shader reads on a pavement or footway: minus one, minus its kind, minus four times its bike
+// half in tenths of a metre, minus its street's wear (as asphalt-rules.js code, its kerbs bits free on a pavement).
+export const pavementCode=(kind,wear=PAVING.base,bike=0)=>-(1+PAVEMENT[kind]+4*Math.round(clamp(bike,0,9.9)*10)+clamp(wear,.02,.96))
+export function pavementOf(v){
+  if(!(v<-.5))return null
+  const c=-v-1,bits=Math.floor(c)
+  return {kind:KINDS[bits&3],bike:(bits>>2)/10,wear:c-bits}
+}
 
 // The granite kerb: arris: how far its rounded road edge tilts the light, over round metres; face: the upright face's
 // shade (road grime); top: the granite top a little lighter than the pavement's grey, so the edge reads.

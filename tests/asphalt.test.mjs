@@ -4,6 +4,7 @@ import {T} from '../public/art.js'
 import {pavement,terrain} from '../public/streets.js'
 import {rank,rankOf,lift} from '../public/road-layers.js'
 import {wear,code,decode,kerbsOf,kerbed,chances,grates,GRATE,lidFits,LID,GUTTER,EDGE_LINE,DROP,dropFits} from '../public/asphalt-rules.js'
+import {pavementOf,COBBLES,bikeWidth} from '../public/ground-detail-rules.js'
 
 const at=(district,quarter)=>['Harju maakond','Tallinn',district,quarter]
 test('B1241: new quarters and main roads wear least, Soviet-era districts most, the same for everyone',()=>{
@@ -85,6 +86,37 @@ test('B1278: the dropped kerb is a surface piece of the road mesh on the ladder,
     assert.ok(p.getY(i)<0||Math.abs(p.getY(i)-DROP.h)<1e-6)
   }
 })
+// B1646: one street laid in a tile with nothing else round it: the slush and paving of every corner.
+function laid(way,tile=[0,0]){
+  const t={x:tile[0],z:tile[1],g:new T.Group(),grid:Array(289).fill(0)};t.height=(u,v)=>terrain(t,u,v)
+  const road=pavement(t),[x,z]=way.line[0]
+  road.add((d,s)=>[x+d,z-s],20,10,way.width,-Infinity,Infinity,way,[0],31)
+  road.finish()
+  const {slush,paving}=t.g.children[0].geometry.attributes,out=[]
+  for(let i=0;i<slush.count;i++)out.push([slush.getX(i),paving.getX(i)])
+  return out
+}
+test('B1646: a main road\'s wide pavement is split for bikes, a side street\'s plain asphalt; the kerb keeps the wear alone',()=>{
+  for(const [way,kind,bike] of [[{name:'Narva mnt',width:8,line:[[0,0],[40,0]]},'split',bikeWidth(4)],[{name:'Paadi',width:8,line:[[0,0],[40,0]]},'asphalt',0],
+    [{name:'Narva mnt',width:8,line:[[0,0],[40,0]],cycle:[2,2]},'asphalt',0]]){
+    let walks=0
+    for(const [s,v] of laid(way)){
+      if(s>5.25&&s<6){walks++;const c=pavementOf(v);assert.equal(c.kind,kind,way.name);assert.ok(Math.abs(c.bike-bike)<1e-9)}
+      if(s>4&&s<4.6)assert.equal(decode(v).kerbs,0)
+    }
+    assert.ok(walks>0)
+  }
+})
+test('B1646: a cobbled street in Tallinn\'s Old Town takes the cobbles\' pattern, and its pavements cobbles; setts elsewhere stay setts',()=>{
+  const lai={name:'Lai',width:7,surface:'sett',line:[[640,-200],[680,-200]]}
+  let road=0,walks=0
+  for(const [s,v] of laid(lai,[600,-300])){
+    if(Math.abs(s)<=1){road++;assert.equal(v,COBBLES)}
+    if(s>5.25&&s<6){walks++;assert.equal(pavementOf(v).kind,'cobbles')}
+  }
+  assert.ok(road>0&&walks>0)
+  for(const [s,v] of laid({...lai,line:[[1440,124],[1480,124]]},[1500,0]))if(Math.abs(s)<=1)assert.equal(v,3,'sett')
+})
 test('B1241: a carriageway carries its street code with its kerbs; B1645: its pavements and kerbs its wear alone',()=>{
   for(const [edges,kerbs] of [[31,3],[31&~8,1],[31&~4,2],[31&~12,0]]){
     const t={x:0,z:0,g:new T.Group(),grid:Array(289).fill(0)};t.height=(u,v)=>terrain(t,u,v)
@@ -99,7 +131,8 @@ test('B1241: a carriageway carries its street code with its kerbs; B1645: its pa
       const s=slush.getX(i)
       if(Math.abs(s)<=1){lanes++;assert.equal(decode(paving.getX(i))?.kerbs,kerbs)}
       else if(s>4&&s<6&&paving.getX(i)!==0){
-        // B1645: the pavement is laid by the street's wear (ground-detail-rules.js kindOf), without kerbs or meets.
+        // B1645: the pavement is laid by the street's wear, without kerbs or meets. B1646: plain asphalt here (a 1.8 m
+        // pavement, ground-detail-rules.js pavementCode), so its kind and bike half add nothing to the code.
         const c=decode(paving.getX(i));if(s>=5)walks++
         assert.equal(c.kerbs,0);assert.equal(c.meets,0);assert.ok(Math.abs(c.wear-wear)<1e-5)
       }else assert.equal(paving.getX(i),0)

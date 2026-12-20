@@ -1,10 +1,15 @@
 // B1644, B1645: the ground's detail map, the pavement's stones and joints, the kerb and winter on them
-// (public/ground-detail-rules.js).
+// (public/ground-detail-rules.js). B1646: asphalt pavements, split for bikes where wide, cobbles in the old towns and
+// pavers on pedestrian streets.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {ANISO,anisotropy,DETAIL,PAVING,kindOf,KERB_LOOK,SNOW,pulse,pulseGLSL,bake,GRASS_SPREAD} from '../public/ground-detail-rules.js'
-import {BASE,OLD_DISTRICTS,wear} from '../public/asphalt-rules.js'
+import {ANISO,anisotropy,DETAIL,PAVING,PAVEMENT,COBBLES,SPLIT,bikeWidth,OLD_TOWNS,oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,pavementOf,
+  KERB_LOOK,SNOW,pulse,pulseGLSL,bake,GRASS_SPREAD} from '../public/ground-detail-rules.js'
+import {decode} from '../public/asphalt-rules.js'
+import {walkWidth} from '../public/kerb-rules.js'
+import {classes} from '../public/road-surface.js'
+import {red} from '../public/cycle-ways-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 
@@ -68,19 +73,99 @@ test('B1645 a joint filtered along its own axis: crisp near, its mean share far 
   assert.match(read('winter.js'),/\$\{pulseGLSL\}/)
 })
 
-test('B1645 the pavement by the street\'s wear: pavers on main roads, slabs on streets, asphalt in old districts', () => {
-  assert.equal(kindOf(BASE.main),'pavers');assert.equal(kindOf(BASE.arterial),'pavers')
-  assert.equal(kindOf(BASE.street),'slabs')
-  const old=wear({name:'Sõpruse pst',width:7},['','','Mustamäe linnaosa',''])
-  assert.ok(OLD_DISTRICTS.has('Mustamäe linnaosa'));assert.equal(kindOf(old),'asphalt')
-  assert.ok(PAVING.slabs.from<PAVING.asphalt.from)
-  // A pavement without its street's code (a bend or a fork of another way) is laid as a common street's.
-  assert.equal(kindOf(PAVING.base),kindOf(BASE.street))
-  for(const k of ['pavers','slabs']){
-    const p=PAVING[k]
-    assert.ok(p.joint>0&&p.joint<.02&&p.size.every(s=>s>=.1&&s<=.6),k)
-    assert.ok(p.edge<Math.min(...p.size)/2&&p.dark>0&&p.dark<1&&p.grey>=0&&p.grey<=1&&p.shade>.7&&p.shade<=1,k)
+const TALLINN=['Harju maakond','Tallinn','Kesklinna linnaosa','Vanalinna asum']
+const TARTU=['Tartu maakond','Tartu','Kesklinna linnaosa','Vanalinna asum']
+const VILJANDI=['Viljandi maakond','Viljandi','Vanalinna linnaosa','']
+const NARVA=['Ida-Viru maakond','Narva','Vanalinna linnaosa','']
+const RAKVERE=['Lääne-Viru maakond','Rakvere','Vanalinna linnaosa','']
+
+test('B1646 a street\'s pavement is asphalt; a wide one is split for bikes unless the street has its own cycle way', () => {
+  const street={name:'Kotzebue',width:7},main={name:'Narva mnt',width:7}
+  assert.equal(pavementKind(street,{W:walkWidth(street)}),'asphalt')
+  assert.equal(walkWidth(main),4);assert.equal(pavementKind(main,{W:walkWidth(main)}),'split')
+  assert.equal(pavementKind(main,{W:walkWidth(main),cycle:true}),'asphalt','cycle lanes on the carriageway')
+  assert.equal(pavementKind(main,{W:walkWidth(main),beside:true}),'asphalt','a cycle path of its own beside it')
+  assert.equal(pavementKind(main,{W:3}),'asphalt','narrowed by the houses')
+  assert.equal(pavementKind(null),'asphalt')
+  // The bike half lies at the kerb and leaves the walkers at least as much again.
+  assert.equal(bikeWidth(SPLIT.from-.01),0);assert.equal(bikeWidth(undefined),0)
+  for(const W of [3.5,4,5,6]){
+    const b=bikeWidth(W)
+    assert.ok(b>=SPLIT.min&&b<=SPLIT.max&&Math.abs(b*10-Math.round(b*10))<1e-9,W+': '+b)
+    assert.ok(W-SPLIT.stone-b>=b-.05,'walkers keep '+(W-SPLIT.stone-b)+' of '+W)
   }
+  // Its red is the cycle paths' red, as the shader sees it (linear).
+  const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4
+  SPLIT.color.forEach((c,i)=>assert.ok(Math.abs(c-lin(((red>>(16-8*i))&255)/255))<1e-3))
+})
+
+test('B1646 the old towns: Tallinn, Tartu, Viljandi, Pärnu (and Rakvere\'s setts); not Narva\'s rebuilt one', () => {
+  assert.equal(oldTownAt(TALLINN,720,-126)?.name,'Tallinn') // Pikk
+  assert.equal(oldTownAt([],720,-126)?.name,'Tallinn','by its walls, labels or none')
+  assert.equal(oldTownAt(TALLINN,1480,124),null,'Narva mnt in Kesklinn')
+  assert.equal(oldTownAt(TARTU,117490,114705)?.name,'Tartu')
+  assert.equal(oldTownAt(['Tartu maakond','Tartu','Kesklinna linnaosa','Uueturu asum'],117000,114000),null)
+  assert.equal(oldTownAt(VILJANDI,51790,118900)?.name,'Viljandi')
+  assert.equal(oldTownAt(['Pärnu maakond','Pärnu','Kesklinna linnaosa','Kesklinna asum'],-12400,117506)?.name,'Pärnu') // Rüütli
+  assert.equal(oldTownAt(['Pärnu maakond','Pärnu','Kesklinna linnaosa','Eeslinna asum'],-12000,118100),null)
+  assert.equal(oldTownAt(NARVA,0,0),null)
+  assert.equal(oldTownAt(RAKVERE,0,0)?.name,'Rakvere')
+  for(const o of OLD_TOWNS)assert.ok(o.at||o.town&&(o.district||o.quarter),o.name)
+})
+
+test('B1646 cobbles: an old town\'s setts and paving stones, and where the map is thin its narrow plain streets', () => {
+  const tallinn=oldTownAt(TALLINN,720,-126),tartu=oldTownAt(TARTU,0,0),rakvere=oldTownAt(RAKVERE,0,0)
+  assert.ok(cobbled({name:'Lai',width:4,surface:'sett'},tallinn))
+  assert.ok(cobbled({name:'Raekoja plats',width:2,surface:'paving_stones'},tallinn))
+  assert.ok(!cobbled({name:'Kanuti',width:4},tallinn),'Tallinn\'s map says which are setts')
+  assert.ok(!cobbled({name:'Rotermanni',width:5.5,surface:'sett'},null),'setts outside an old town stay setts')
+  assert.ok(cobbled({name:'Gildi',width:5.5},tartu),'a narrow Tartu street the map says nothing of')
+  assert.ok(!cobbled({name:'Vabaduse pst',width:7},tartu),'the riverside road stays asphalt')
+  assert.ok(!cobbled({name:'Gildi',width:5.5,surface:'concrete'},tartu))
+  assert.ok(!cobbled({name:'Tõusu',width:5.5},rakvere)&&cobbled({name:'Pikk',width:5.5,surface:'sett'},rakvere))
+  // Its pavements are cobbles too, never split; the shader's pattern for it lies past the map's classes.
+  assert.equal(pavementKind({name:'Lai',width:7,surface:'sett'},{old:tallinn,W:5}),'cobbles')
+  assert.equal(pavementKind({name:'Lai',width:7,surface:'sett'},{W:5}),'split','not in an old town: as any street')
+  assert.ok(COBBLES>=classes.length)
+})
+
+test('B1646 footways: pavers on pedestrian streets, cobbles in an old town, asphalt otherwise, the map\'s own surface kept', () => {
+  const tallinn=oldTownAt(TALLINN,720,-126)
+  assert.equal(footwayKind({width:2}),'asphalt')
+  assert.equal(footwayKind({width:2,name:'Kalaranna promenaad'}),'pavers')
+  assert.equal(footwayKind({width:2,name:'Pikk',surface:'sett'},tallinn),'cobbles')
+  assert.equal(footwayKind({width:2,name:'Staapli',surface:'sett'}),null,'Kalamaja\'s setts stay setts')
+  assert.equal(footwayKind({width:2,name:'Kalma plats',surface:'paving_stones'}),null,'and its pavers pavers')
+  assert.equal(footwayKind({width:2,surface:'gravel'},tallinn),null)
+  assert.equal(footwayKind({width:2},tallinn),'asphalt','an old town\'s plain footway is not a street')
+})
+
+test('B1646 the pavement\'s code: kind, bike half and wear survive a float32 vertex attribute', () => {
+  for(const kind of Object.keys(PAVEMENT))for(const bike of [0,1.5,1.8,2.5])for(const w of [.02,.3,.46,.9,.96]){
+    const v=Math.fround(pavementCode(kind,w,bike)),c=pavementOf(v)
+    assert.equal(c.kind,kind);assert.ok(Math.abs(c.bike-bike)<1e-9,kind+' '+bike);assert.ok(Math.abs(c.wear-w)<1e-4)
+    // The street's own reader sees a pavement without kerbs or meets where it is plain asphalt.
+    if(kind==='asphalt'&&!bike){const d=decode(v);assert.equal(d.kerbs,0);assert.equal(d.meets,0)}
+  }
+  assert.equal(pavementOf(0),null);assert.equal(pavementOf(3),null)
+  assert.equal(pavementOf(pavementCode('asphalt')).wear.toFixed(2),PAVING.base.toFixed(2))
+  // The shader reads it the same way, and draws cobbles for the pattern and the pavement kind.
+  const w=read('winter.js')
+  assert.match(w,/kind=mod\(bits,4\.\)\*known,bike=floor\(bits\/4\.\+\.01\)\*\.1\*known/)
+  assert.match(w,/if\(k>\$\{F\(COBBLES-\.5\)\}\)/)
+  assert.match(w,/abs\(kind-\$\{F\(PAVEMENT\.cobbles\)\}\)<\.5/)
+  const s=read('streets.js')
+  assert.match(s,/street=walkCoded;strip\(point,m,l,side\*\(half\+Wp\/2\),Wp/)
+  assert.match(s,/const patternOf=way=>cobblesOf\(way\)\?COBBLES:pattern\(way\)/)
+})
+
+test('B1646 the looks: asphalt darker new and paler worn, cobbles grey to brown with darker joints', () => {
+  const [fresh,worn]=PAVING.asphalt.color
+  fresh.forEach((c,i)=>assert.ok(c<worn[i]&&c>.05&&worn[i]<.35))
+  const {grey,brown,gaps,gap,size}=PAVING.cobbles
+  assert.ok(size>=.1&&size<=.2&&gap>0&&gap<.3)
+  for(const i of [0,1,2])assert.ok(gaps[i]<Math.min(grey[i],brown[i])/3)
+  assert.ok(brown[0]-brown[2]>grey[0]-grey[2],'brown is warmer')
 })
 
 test('B1645 the kerb reads: its top lighter, its face darker, its arris catching the light; snow never on its face', () => {
