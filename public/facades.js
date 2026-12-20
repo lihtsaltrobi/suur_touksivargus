@@ -9,6 +9,8 @@ import {within} from './roadway.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
 import {varied} from './material-variety.js'
+import {worn} from './wear.js'
+import {wallKind,code as wearCode} from './wear-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {strength} from './grime-rules.js'
 import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
@@ -278,7 +280,7 @@ function housingStrip(strip,rect,light,g){
 let material
 // B960: kits collects the 3D parts of the walls (facade-kits.js); without it (the tests) the walls stay flat.
 export function facades(kits=null){
-  const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[],dirt=[],seeds=[]
+  const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[],dirt=[],seeds=[],wears=[]
   // B1617: the blank ends of the house added last (gable-rules.js): [{a, b, low, high}], for its wall adverts.
   let blank=[]
   const white=[1,1,1],dim=[.48,.57,.72]
@@ -287,6 +289,9 @@ export function facades(kits=null){
   let foot=0,grime=0,near=()=>Infinity
   // B1238: the house's own seed (material-variety-rules.js): its tone, wear and gloss, its roof's and its parts'.
   let seed=0
+  // B1234: the house's kind of wear (wear-rules.js), the top of its walls (the eaves, or a parapet's top) and whether
+  // the storey being drawn has another over it, whose rain streaks run on down into it.
+  let wearKind=0,wearTop=0,wearAbove=false
   // B960: the outward normal [nx, nz] of the walls being drawn, null where the details are not wanted; skip(k, low)
   // the bays a stairwell or gate takes; free(x, z, n) whether a door of ours may stand there (facade-details.js).
   let facing=null,skip=null,free=null
@@ -300,13 +305,14 @@ export function facades(kits=null){
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
     const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0;rooms.push(room,room,room,room)
     dirt.push(foot,grime,foot,grime,foot,grime,foot,grime);seeds.push(seed,seed,seed,seed)
+    const wc=wearCode(wearKind,bays,v0===0&&v1===1,wearAbove);wears.push(wearTop,wc,wearTop,wc,wearTop,wc,wearTop,wc)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
     if(kits&&facing&&lit&&v0===0&&v1===1){kits.house(foot,grime,seed);wallDetails(kits,{a,b,low,high,strip,bays,n:facing,tint,foot,skip,free})}
   }
   // A flat face of the roof strip (plain colour) through four corners [x,y,z].
   function face(strip,tint,...corners){
     const n=xyz.length/3
-    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0);dirt.push(0,0);seeds.push(seed)}
+    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0)}
     indices.push(n,n+1,n+2);if(corners.length===4)indices.push(n,n+2,n+3)
   }
   // A projecting canopy and front valance. Reuse the striped border of
@@ -318,7 +324,7 @@ export function facades(kits=null){
       for(const p of [a,b]){
         xyz.push(p[0]+dx*offset,top-drop,p[1]+dz*offset)
         uv.push(p===a?0:bays/4,1-(6+v)/STRIPS)
-        tones.push(light,light,light);rooms.push(0);dirt.push(0,0);seeds.push(seed)
+        tones.push(light,light,light);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0)
       }
     }
     for(const i of [n,n+2])indices.push(i,i+2,i+1,i+1,i+2,i+3)
@@ -469,6 +475,7 @@ export function facades(kits=null){
       const ends=plan.edges
       // B1243: dirtier on the walls along a street; the extras take the house's nearest wall's.
       const kind=house?{type:house.type}:{style:church?16:style}
+      wearKind=wallKind(kind);wearTop=roof+(slope||hip?0:house?house.parapet:.21)
       let edge=0,closest=Infinity;foot=y
       // B960: the house's kit of 3D parts (facade-kits-rules.js): its entrances and stairwells first, so its walls'
       // frames leave their bays to them.
@@ -499,8 +506,10 @@ export function facades(kits=null){
         if(points===outer&&next===undefined&&ends.includes(i))wall(a,b,y,roof,style,.5,false,tint,...GABLE.band,false)
         else for(let j=0;j<floors;j++){
           const bottom=y+j*rise
+          wearAbove=j<floors-1
           if(bottom+rise>y+(next??-1)+.01)wall(a,b,bottom,bottom+rise,j===0?(shop?6:house?house.ground:style):style,bays,j===0,j===0?groundTint:tint)
         }
+        wearAbove=false
         if(points===outer&&next===undefined&&shop&&width>3&&rise>=3)canopy(a,b,y+rise-.08,width,bays,side)
         // The eaves band, or a flat roof's parapet in the wall's own plain top.
         if(house&&!slope&&!hip)wall(a,b,roof,roof+house.parapet,style,bays,false,tint,0,.06,false)
@@ -515,6 +524,7 @@ export function facades(kits=null){
       if(back){
         // The top storey on the inset ring, its own roof and parapet.
         const inner=ring(back),turn=T.ShapeUtils.isClockWise(inner)?-1:1
+        wearTop=top+.3
         flatRoof(inner,[],top,color,house.roofTint)
         for(let i=0;i<inner.length;i++){
           const a=[inner[i].x,inner[i].y],b=[inner[(i+1)%inner.length].x,inner[(i+1)%inner.length].y],width=inner[i].distanceTo(inner[(i+1)%inner.length])
@@ -537,8 +547,10 @@ export function facades(kits=null){
       geo.setAttribute('color',new T.Float32BufferAttribute(tones,3))
       geo.setAttribute('room',new T.Float32BufferAttribute(rooms,1))
       geo.setAttribute('grime',new T.Float32BufferAttribute(dirt,2));geo.setAttribute('variety',new T.Float32BufferAttribute(seeds,1))
+      geo.setAttribute('wearAt',new T.Float32BufferAttribute(wears,2)) // B1234
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
-      const m=new T.Mesh(geo,material??=varied(wetted(grimy(streetAtlas()),'building'),'building')) // B1238: each house its own
+      // B1238: each house its own; B1234, B1235: streaks, moss, chalky paint and worn corners by its kind.
+      const m=new T.Mesh(geo,material??=worn(varied(wetted(grimy(streetAtlas()),'building'),'building'),'wall',STRIPS))
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       registerWalls(root,m,edges)
     }

@@ -10,6 +10,7 @@ import {snowy} from './winter.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
 import {varied} from './material-variety.js'
+import {worn} from './wear.js'
 import {cuts,CUTS} from './lit-windows.js'
 import {gain,roomLight} from './lit-rules.js'
 import {cellOf,MOST,NEAR,detailRange,KITS} from './facade-kits-rules.js'
@@ -87,7 +88,10 @@ function chamfered(){
   q.push([[e(L,Tp),e(R,Tp),f(R,Tp),f(L,Tp)],[0,1,1]],[[e(L,B),e(R,B),f(R,B),f(L,B)],[0,-1,1]])
   q.push([[v(R,B,0),v(R,Tp,0),e(R,Tp),e(R,B)],[1,0,0]],[[v(L,B,0),v(L,Tp,0),e(L,Tp),e(L,B)],[-1,0,0]])
   q.push([[v(L,Tp,0),v(R,Tp,0),e(R,Tp),e(L,Tp)],[0,1,0]],[[v(L,B,0),v(R,B,0),e(R,B),e(L,B)],[0,-1,0]])
-  return shape(q,[1,1,1])
+  // B1235: a box, for its worn edges (wear-rules.js); the surround has none.
+  const g=shape(q,[1,1,1])
+  g.setAttribute('wearShape',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(1),1))
+  return g
 }
 const BEGIN=`vec3 transformed=vec3(position);
 #ifdef USE_INSTANCING
@@ -133,7 +137,7 @@ function build(){
       }`)
   }
   m.customProgramCacheKey=()=>'b960'+key
-  material=varied(wetted(grimy(m),'building'),'building') // B1244: wet at the foot after rain; B1238: each house's parts their own
+  material=worn(varied(wetted(grimy(m),'building'),'building'),'kit') // B1244: wet at the foot after rain; B1238: each house's parts their own; B1235: worn edges
   depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
   depth.onBeforeCompile=stretch
   depth.customProgramCacheKey=()=>'b960depth'
@@ -202,7 +206,7 @@ export function kits(){
         }
         if(!rows.length)return
         const n=rows.length,base=shapes[kind],geo=new T.BufferGeometry()
-        for(const name of ['position','normal','kitOfs'])geo.setAttribute(name,base.getAttribute(name).clone())
+        for(const name of ['position','normal','kitOfs','wearShape'])if(base.getAttribute(name))geo.setAttribute(name,base.getAttribute(name).clone())
         geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
         const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2),seeds=new Float32Array(n)
         rows.forEach((i,j)=>{

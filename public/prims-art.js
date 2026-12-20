@@ -9,6 +9,7 @@ import {grimy} from './grime.js'
 import {varied} from './material-variety.js'
 import {seedOf} from './material-variety-rules.js'
 import {THINGS} from './grime-rules.js'
+import {worn} from './wear.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -53,6 +54,9 @@ export function group(g,x=0,y=0,z=0,a=0){
 // B1243: with ground(x,z) (the tile's terrain) each part carries the ground under it, so the foot of a post, a shelter
 // or a kiosk gets the grime band (grime.js); a part up in the air is too high for it.
 const grimed=varied(grimy(new T.MeshStandardMaterial({flatShading:true})),'thing') // B1238: each thing its own tone, wear and gloss
+worn(grimed,'thing') // B1235: edges of boxes worn lighter, of posts and rails darker steel
+// B1235: which shape a batched part is, for its worn edges (wear-rules.js edgeDistance): 1 a box, 2 a post.
+const wearShapes=new Map([[boxGeo,1],[tube,2]])
 export function batch(g,cell=0,ground=null){
   g.updateWorldMatrix(true,true)
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
@@ -84,6 +88,7 @@ export function batch(g,cell=0,ground=null){
     })
     if(foot)mesh.geometry.setAttribute('grime',new T.InstancedBufferAttribute(foot,2))
     if(seeds)mesh.geometry.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
+    if(dirty&&wearShapes.has(geo))mesh.geometry.setAttribute('wearShape',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(wearShapes.get(geo)),1))
     g.add(mesh)
   }
 }
