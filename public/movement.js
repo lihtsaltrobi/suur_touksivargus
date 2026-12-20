@@ -175,7 +175,7 @@ export function move(dt){
   if(!p.ride&&G.inCover?.(dt,{forward,side,sprint:!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint),jump:!!key('Space')}))return
   // The vehicle waits until the player has got in.
   // B1137: the keys press the pedals progressively; the gamepad's triggers pass straight through (pedal-rules.js).
-  const pedal=G.pedal=p.ride?press(G.pedal||0,forward,dt,stick):0
+  const pedal=G.pedal=p.ride?press(G.pedal||0,forward,dt,stick&&!!pad.forward):0 // B1639: the touch Gaas and Pidur buttons press progressively, as keys do
   if(p.ride&&!water)acts.boarding(actors.get('me'),G.elapsed)?ride(dt,0,0,1):ride(dt,pedal,arrow-side,key('Space')||ui.modal)
   if(student!==p.name||saved.stale('schoolSprint')){
     student=p.name;G.trained=false

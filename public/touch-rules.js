@@ -9,6 +9,12 @@ export const keyCode=k=>/^\d$/.test(k)?'Digit'+k:k==='Shift'?'ShiftLeft':k.lengt
 // Extra keys a room needs on a phone. Poker brings its own buttons.
 export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F'],home:['E'],boutique:['E'],poker:[],jaakeegel:['F','Q'],touksiliit:['E','G']}
 
+// B1639: the driving stick only steers: how far the thumb is to the side, past a small dead zone, from -1 to 1.
+// Gas and brake (reverse) come only from the Gaas and Pidur buttons, so the two thumbs never fight.
+export function steerVector(dx,radius,dead=.12){
+  const reach=Math.max(-1,Math.min(1,dx/radius)),a=Math.abs(reach)
+  return a>dead?Math.sign(reach)*(a-dead)/(1-dead):0
+}
 // s: {mode:'foot'|'drive'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
 //   weapon (its short label), grenades, drone (owned), empty (the gun has no rounds), snack, passenger (bus or tram),
 //   skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}

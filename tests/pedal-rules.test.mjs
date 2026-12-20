@@ -24,7 +24,7 @@ test('B1137 from throttle to brake: off the gas first, then onto the brake', () 
 test('B1137 the gamepad triggers pass straight through, and the same frame time gives the same pedal at any rate', () => {
   assert.equal(press(0,.7,1/60,true),.7)
   assert.ok(Math.abs(hold(0,1,.2,1/60)-hold(0,1,.2,1/20))<.02)
-  assert.ok(read('movement.js').includes('const pedal=G.pedal=p.ride?press(G.pedal||0,forward,dt,stick):0'))
+  assert.ok(read('movement.js').includes('const pedal=G.pedal=p.ride?press(G.pedal||0,forward,dt,stick&&!!pad.forward):0')) // B1639: the stick's own push; the touch buttons press progressively
 })
 
 test('B1175 the dead zone setting: 5 to 40 per cent, 15 unless chosen, passed to all three stick rules', () => {

@@ -4,7 +4,7 @@
 // B1574: which buttons show comes from touch-rules.js: a stick on the left, two or three
 // big buttons on the right, small chips above them, the yellow action button only when
 // something is near, and the rest in the ☰ menu (menu.js).
-import {layout,keyCode} from './touch-rules.js'
+import {layout,keyCode,steerVector} from './touch-rules.js'
 export {keyCode}
 
 // The stick's travel as a move vector. Up on the screen is forward. A small
@@ -82,13 +82,20 @@ export function touchControls({pad,fire,aim,next}){
   function steer(e){
     if(stick?.id!==e.pointerId)return
     const r=parseFloat(getComputedStyle(zone()).getPropertyValue('--r'))||56
+    // B1639: in a vehicle the stick is a steering wheel: the knob moves only sideways, and up or down does nothing.
+    if(root.dataset.mode==='drive'){
+      const x=Math.max(-r,Math.min(r,e.clientX-stick.x)),steer=steerVector(x,r)
+      dot().style.transform='translate('+x+'px,0)'
+      Object.assign(pad,{on:true,forward:0,side:steer,amount:Math.abs(steer),sprint:false,steer:true})
+      return
+    }
     const [x,y]=knob(e.clientX-stick.x,e.clientY-stick.y,r)
     dot().style.transform='translate('+x+'px,'+y+'px)'
-    Object.assign(pad,stickVector(x,y,r),{on:true})
+    Object.assign(pad,stickVector(x,y,r),{on:true,steer:false})
   }
   function drop(e){
     if(e&&stick?.id!==e.pointerId)return
-    stick=null;Object.assign(pad,{on:false,forward:0,side:0,amount:0,sprint:false})
+    stick=null;Object.assign(pad,{on:false,forward:0,side:0,amount:0,sprint:false,steer:false})
     if(root){zone().classList.remove('on');zone().style.removeProperty('--x');zone().style.removeProperty('--y');dot().style.transform=''}
   }
   function reset(){
@@ -137,6 +144,8 @@ export function touchControls({pad,fire,aim,next}){
       }
       const state=JSON.stringify([s.mode,s.room,s.fists,main,chips,exit])
       if(state!==last){
+        // B1639: getting in with a thumb on the stick: it stops driving forward and only steers from its next move.
+        if(stick&&s.mode==='drive'&&!pad.steer)Object.assign(pad,{forward:0,sprint:false})
         last=state
         root.dataset.mode=s.mode;root.dataset.game=s.room||''
         root.classList.toggle('fists',!!s.fists)

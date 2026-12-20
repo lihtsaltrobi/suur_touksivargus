@@ -101,3 +101,20 @@ test('the move table names every old button',()=>{
   const names=moved.map(m=>m[0]).join(' | ')
   for(const old of ['Fire','Jump','Aim','⟳','✊','Z','J','Exit','Map','Style','Help','Phone','Stats','Sound','Viga','Yellow'])assert.ok(names.includes(old),old)
 })
+
+// B1639: driving on a phone has its own scheme: the stick steers only, the buttons drive.
+test('the driving stick steers from -1 to 1 past a small dead zone and ignores up and down',async()=>{
+  const {steerVector}=await import('../public/touch-rules.js')
+  assert.equal(steerVector(0,56),0)
+  assert.equal(steerVector(5,56),0)
+  assert.equal(steerVector(56,56),1)
+  assert.equal(steerVector(-200,56),-1)
+  assert.ok(steerVector(28,56)>.4&&steerVector(28,56)<.5)
+  assert.equal(steerVector(-28,56),-steerVector(28,56))
+})
+test('in a vehicle the touch stick sends no gas or brake, and the buttons press the pedals progressively',async()=>{
+  const {readFileSync}=await import('node:fs')
+  const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+  assert.match(src('touch.js'),/dataset\.mode==='drive'[\s\S]{0,200}forward:0,side:steer/)
+  assert.match(src('movement.js'),/press\(G\.pedal\|\|0,forward,dt,stick&&!!pad\.forward\)/)
+})
