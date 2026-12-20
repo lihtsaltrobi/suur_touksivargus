@@ -61,8 +61,10 @@ export function look(group,wet,{season='spring',r=1,d=0,loose=false}={}){
   }
 }
 // The street lamps' and headlights' pools of light on a wet road: brighter, and a lamp's drawn out towards the viewer
-// as its reflection is (stretch along the line to the camera, shift metres towards it).
-export const POOL={boost:.9,stretch:1.4,shift:3}
+// as its reflection is (stretch along the line to the camera, shift metres towards it). B1641: milder (was boost .9,
+// stretch 1.4, shift 3): since B1262 the wet road has the lamps' own streaks (wet-reflect.js), and the pool drawn out
+// on top of them, 2.4 times as long and twice as bright, washed the whole street in a warm smear in the rain.
+export const POOL={boost:.35,stretch:.5,shift:1.5}
 export const pool=w=>({boost:1+POOL.boost*clamp(w),stretch:1+POOL.stretch*clamp(w),shift:POOL.shift*clamp(w)})
 
 const f=v=>(+v).toFixed(4)

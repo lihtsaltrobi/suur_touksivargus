@@ -28,6 +28,10 @@ test('spot checks catch duplicates, bad poses and unknown fields',()=>{
   assert.match(checkSpots({spots:[{...ok,colour:1}]}).join(),/unknown field colour/)
   assert.match(checkSpots({spots:[{...ok,time:'25:00'}]}).join(),/HH:MM/)
   assert.match(checkSpots({spots:[{...ok,run:0}]}).join(),/run/)
+  // B1641: where the player stands, for the lamps and buses that come round the player.
+  assert.deepEqual(checkSpots({spots:[{...ok,player:[1,2]}]}),[])
+  assert.match(checkSpots({spots:[{...ok,player:[1]}]}).join(),/player/)
+  assert.match(checkSpots({spots:[{...ok,player:'1,2'}]}).join(),/player/)
   assert.match(checkSpots({spots:[{name:'c',cam:[0,0,0,0,0],ground:3,shows:'x'}]}).join(),/ground/)
   assert.deepEqual(checkSpots({}),['no "spots" list'])
 })

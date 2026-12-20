@@ -4,6 +4,11 @@
 // between it and the camera, where its mirror image is seen, drawn out towards the viewer. One instanced mesh, one draw
 // call; its shader fades a streak with the same wet and dry spots as the road (wet-rules.js, B1244), breaks it up
 // while it rains, and fogs it. Dry roads, snow and the minigames have none.
+// B1642: each surface mirrors in its own way (wet-reflect-rules.js SURFACE): the streak takes its length, width and
+// strength from what its mirror point lies on, and each pixel of it is dimmed to what lies under that pixel (the
+// street's carriageway, red cycle lane, pavement or snow, from the street nearest the mirror point), so an asphalt
+// streak does not run on over the pavement's snow. B1641: it lies on the ground row by row (ROWS), not as one flat
+// quad floating over a sagging road in front of the buses and cars.
 // By day the wet road's own shader mirrors the sky and the street's walls faintly (wet.js); built here is how much of
 // the street round the camera is walled in by houses.
 import {T,litLevel} from './art.js'
@@ -11,7 +16,7 @@ import {registerEffects} from './effect-view.js'
 import {decal,lift} from './road-layers.js'
 import {wet} from './wet.js'
 import {glsl as wetGlsl} from './wet-rules.js'
-import {glsl,mirror,streak,worth,pick,facing,lobe,daylit,REACH,CAP} from './wet-reflect-rules.js'
+import {glsl,mirror,streak,worth,pick,facing,strength,street,part,rises,SURFACE,ROWS,REACH,CAP} from './wet-reflect-rules.js'
 import {daylightAt} from './clock.js'
 import {today} from './weather.js'
 import {soaked} from './grip-rules.js'
@@ -19,8 +24,7 @@ import {windows} from './lit-windows.js'
 import {signalLamps} from './jams-art.js'
 import {kinds} from './ad-sites-rules.js'
 import {fronts} from './shop-art.js'
-import {paving} from './surface.js'
-import {loose} from './road-surface.js'
+import {cover} from './winter.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera} from './game.js'
 
 // The lights handed in this frame: x, y, z, the ground under it (NaN: unknown), r, g, b.
@@ -44,52 +48,64 @@ function ground(x,z,near){
   if(h===undefined){h=town.height(x,z,near);heights.set(key,h)}
   return h
 }
-// Whether the ground is paved there (surface.js), asked once per 4 m square: grass, gravel and dirt mirror nothing.
-const paved=new Map()
-function hard(x,z){
+// B1642: the street there (wet-reflect-rules.js street: its line, half width and code), asked once per 4 m square;
+// null off the streets and on gravel, dirt and grass, which mirror nothing. The office plaza is asphalt (surface.js).
+const paved=new Map(),PLAZA={nx:1,nz:0,c:0,hw:1e5,code:0}
+const tileAt=(x,z)=>{for(const t of town.tiles.values())if(Math.abs(t.x-x)<=150&&Math.abs(t.z-z)<=150)return t}
+function streetAt(x,z){
   const key=Math.round(x/4)*1e6+Math.round(z/4)
   let v=paved.get(key)
-  if(v===undefined){const kind=paving(x,z);v=!!kind&&!loose(kind);paved.set(key,v)}
+  if(v===undefined){v=Math.hypot(x,z)<36?PLAZA:street(tileAt(x,z)?.ways,x,z);paved.set(key,v)}
   return v
 }
 
 const uniforms={
   ...T.UniformsUtils.clone(T.UniformsLib.fog),
-  uWet:wet.state,uLobe:{value:lobe(0)},uRain:{value:0},uTime:{value:0}
+  uWet:wet.state,uSnow:cover.snow,uRain:{value:0},uTime:{value:0}
 }
 const material=new T.ShaderMaterial({
   uniforms,fog:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
-  polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:decal,
-  vertexShader:`attribute vec4 shape;
-    varying vec2 vUv;varying vec4 vShape;varying vec3 vColor,vWorld;varying float vWidth;
+  // B1641: a factor of -4 pulled it 4 pixels' depth slope nearer, through the foot of whatever stands on the road;
+  // laid on the ground row by row it needs only one.
+  polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:decal,
+  vertexShader:`attribute vec4 shape,form,street,rise0,rise1;
+    varying vec2 vUv;varying vec4 vShape,vForm,vStreet;varying vec3 vColor,vWorld;varying float vWidth;
     #include <fog_pars_vertex>
     void main(){
-      vUv=uv;vShape=shape;vWidth=length(instanceMatrix[0].xyz);
+      vUv=uv;vShape=shape;vForm=form;vStreet=street;vWidth=length(instanceMatrix[0].xyz);
       #ifdef USE_INSTANCING_COLOR
       vColor=instanceColor;
       #else
       vColor=vec3(1.);
       #endif
-      vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);vWorld=world.xyz;
+      vec4 world=modelMatrix*instanceMatrix*vec4(position,1.);
+      // Row edge 1..${ROWS-1} rises (or sinks) onto the ground there; the ends lie on it already.
+      float row=floor(uv.y*${ROWS}.+.5);
+      world.y+=dot(rise0,vec4(equal(vec4(row),vec4(1,2,3,4))))+dot(rise1,vec4(equal(vec4(row),vec4(5,6,7,8))));
+      vWorld=world.xyz;
       vec4 mvPosition=viewMatrix*world;
       gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`,
-  fragmentShader:`uniform vec2 uWet;uniform float uLobe,uRain,uTime;
-    varying vec2 vUv;varying vec4 vShape;varying vec3 vColor,vWorld;varying float vWidth;
+  fragmentShader:`uniform vec2 uWet;uniform float uSnow,uRain,uTime;
+    varying vec2 vUv;varying vec4 vShape,vForm,vStreet;varying vec3 vColor,vWorld;varying float vWidth;
     #include <fog_pars_fragment>
     ${wetGlsl}
     ${glsl}
     void main(){
       // vShape: the streak's near and far end, the camera's height, the mirror point (metres along the ground).
-      float dist=mix(vShape.x,vShape.y,vUv.y),x=(vUv.x-.5)*vWidth,spread=reflectHalf(dist,uLobe),ripple=1.;
+      // vForm: its along and spread (its mirror point's surface), that surface's gain, the street's code; vStreet: the
+      // street's line (across = vStreet.xy·xz - vStreet.z) and half width.
+      float dist=mix(vShape.x,vShape.y,vUv.y),x=(vUv.x-.5)*vWidth,spread=reflectHalf(dist,vForm.y),ripple=1.;
       // The rain's rings break the film: the streak shimmers in bands across it and wavers sideways.
       if(uRain>.01){
         float n=wetValue(vec2(dist*1.9-uTime*2.3,x*.5+vWorld.x*.05)),m=wetValue(vec2(dist*.35+uTime*.7,vWorld.z*.05));
         ripple=mix(1.,.2+1.6*n*n,.85*uRain);x+=(m-.5)*spread*1.2*uRain;
       }
-      float along=reflectLobe(dist,vShape.z,vShape.w,uLobe),across=x/spread;
+      float along=reflectLobe(dist,vShape.z,vShape.w,vForm.x),across=x/spread;
       float k=exp(-2.*along*along-2.*across*across)*ripple*reflectFresnel(atan(vShape.z,dist));
+      // No brighter than its mirror point's surface gives, dimmer where this pixel lies on a rougher one or snow.
+      k*=min(1.,reflectGain(dot(vWorld.xz,vStreet.xy)-vStreet.z,vStreet.w,vForm.w,uSnow)/vForm.z);
       // Where the road has dried (B1244's spots, the sun drying the high ones first) there is no mirror.
       k*=wetLocal(uWet.x,wetSpot(wetNoise(vWorld.xz,length(fwidth(vWorld.xz))),uWet.y,0.));
       k*=smoothstep(0.,.12,vUv.y)*smoothstep(1.,.88,vUv.y)*smoothstep(.5,.35,abs(vUv.x-.5));
@@ -104,16 +120,17 @@ const material=new T.ShaderMaterial({
       #include <colorspace_fragment>
     }`
 })
-let mesh=null,shape=null
+let mesh=null,shape=null,forms=null,streets=null,rise0=null,rise1=null,extra=[]
 onSetup(()=>{
-  const most=CAP
-  mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),material,most)
-  shape=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage)
-  mesh.geometry.setAttribute('shape',shape)
+  const most=CAP,vec4=()=>new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage)
+  mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1,1,ROWS),material,most)
+  shape=vec4();forms=vec4();streets=vec4();rise0=vec4();rise1=vec4();extra=[shape,forms,streets,rise0,rise1]
+  mesh.geometry.setAttribute('shape',shape);mesh.geometry.setAttribute('form',forms);mesh.geometry.setAttribute('street',streets)
+  mesh.geometry.setAttribute('rise0',rise0);mesh.geometry.setAttribute('rise1',rise1)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.setColorAt(0,new T.Color(0));mesh.instanceColor.setUsage(T.DynamicDrawUsage)
   mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.name='Peegeldused';mesh.visible=false
-  registerEffects(mesh,shape) // drops the streaks outside the view (effect-view.js)
+  registerEffects(mesh,...extra) // drops the streaks outside the view (effect-view.js)
   scene.add(mesh)
 })
 
@@ -183,24 +200,28 @@ function walled(cam){
 // Each frame's streaks, best first; the objects are kept and reused.
 const pool=[],live=[]
 let shown=0,handed=0,wanted=0
+const heightsOf=[]
 function lay(cam,wetNow,rain){
   live.length=0
+  const snow=cover.snow.value
   for(let i=0;i<n;i++){
     const j=i*7,x=given[j],y=given[j+1],z=given[j+2]
     let g=given[j+3]
     if(!(g===g))g=ground(x,z,y-2)
-    const m=mirror(cam.x,cam.y,cam.z,x,y,z,g),s=streak(m,wetNow,rain)
-    if(!s||!hard(m.x,m.z))continue
+    const m=mirror(cam.x,cam.y,cam.z,x,y,z,g),st=m&&streetAt(m.x,m.z)
+    if(!st)continue
+    const s=streak(m,wetNow,rain,part(st.nx*m.x+st.nz*m.z-st.c,st.hw,st.code,snow))
+    if(!s)continue
     const r=given[j+4],gg=given[j+5],b=given[j+6],v=worth(s.gain,Math.max(r,gg,b),s.a)
     if(v<.004)continue
     const o=pool[live.length]||(pool[live.length]={})
-    Object.assign(o,{x,z,g,r,gg,b,s,m,worth:v});live.push(o)
+    Object.assign(o,{x,z,g,r,gg,b,s,m,st,worth:v});live.push(o)
   }
   wanted=live.length
   pick(live,CAP)
-  const e=mesh.instanceMatrix.array,a=shape.array
+  const e=mesh.instanceMatrix.array,a=shape.array,fa=forms.array,sa=streets.array,r0=rise0.array,r1=rise1.array
   for(let i=0;i<live.length;i++){
-    const {x,z,g,r,gg,b,s,m}=live[i],dx=x-cam.x,dz=z-cam.z,l=Math.hypot(dx,dz)||1,u=dx/l,v=dz/l
+    const {x,z,g,r,gg,b,s,m,st}=live[i],dx=x-cam.x,dz=z-cam.z,l=Math.hypot(dx,dz)||1,u=dx/l,v=dz/l
     // From the near end to the far one along the line from the camera to the light's foot, on the road there.
     const nx=cam.x+u*s.near,nz=cam.z+v*s.near,fx=cam.x+u*s.far,fz=cam.z+v*s.far
     const ny=ground(nx,nz,g+1)+lift.symbol+.04,fy=ground(fx,fz,g+1)+lift.symbol+.04
@@ -211,6 +232,12 @@ function lay(cam,wetNow,rain){
     e[k+8]=0;e[k+9]=1;e[k+10]=0;e[k+11]=0
     e[k+12]=(nx+fx)/2;e[k+13]=(ny+fy)/2;e[k+14]=(nz+fz)/2;e[k+15]=1
     a[i*4]=s.near;a[i*4+1]=s.far;a[i*4+2]=m.hc;a[i*4+3]=s.at
+    fa[i*4]=s.along;fa[i*4+1]=s.spread;fa[i*4+2]=SURFACE[s.surface].gain;fa[i*4+3]=st.code
+    sa[i*4]=st.nx;sa[i*4+1]=st.nz;sa[i*4+2]=st.c;sa[i*4+3]=st.hw
+    // The ground under each inner row edge, on the line from the near end to the far one.
+    for(let q=1;q<ROWS;q++){const t=q/ROWS,hx=nx+(fx-nx)*t,hz=nz+(fz-nz)*t;heightsOf[q-1]=ground(hx,hz,g+1)+lift.symbol+.04}
+    const up=rises(ny,fy,heightsOf)
+    r0[i*4]=up[0];r0[i*4+1]=up[1];r0[i*4+2]=up[2];r0[i*4+3]=up[3];r1[i*4]=up[4];r1[i*4+1]=up[5];r1[i*4+2]=up[6];r1[i*4+3]=0
     mesh.setColorAt(i,paint.setRGB(r*s.gain,gg*s.gain,b*s.gain))
   }
   return live.length
@@ -228,13 +255,14 @@ onFrame(507,()=>{
     standing(cam)
     handed=n
     const rain=Math.min(1,today.rain/soaked)
-    uniforms.uLobe.value=lobe(rain);uniforms.uRain.value=rain;uniforms.uTime.value=G.elapsed
+    uniforms.uRain.value=rain;uniforms.uTime.value=G.elapsed
     if(now-heightsAt>5||heights.size>30000){heightsAt=now;heights.clear();paved.clear()}
-    shown=lay(cam,Math.min(1,wetNow*3)*daylit(daylightAt(G.minutes)),rain)
+    shown=lay(cam,strength(wetNow,daylightAt(G.minutes)),rain) // B1641: a gentler curve (wet-reflect-rules.js)
   }
   mesh.count=shown;mesh.visible=shown>0
-  mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;shape.needsUpdate=true
-  for(const attr of [mesh.instanceMatrix,mesh.instanceColor,shape]){attr.clearUpdateRanges();if(shown)attr.addUpdateRange(0,shown*attr.itemSize)}
+  mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true
+  for(const attr of extra)attr.needsUpdate=true
+  for(const attr of [mesh.instanceMatrix,mesh.instanceColor,...extra]){attr.clearUpdateRanges();if(shown)attr.addUpdateRange(0,shown*attr.itemSize)}
   // The next frame's lights are handed in only while there is a wet road to mirror them.
   n=0;on=city&&wetNow>.01
 })

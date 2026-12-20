@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {LOBE,RIPPLE,EDGE,REACH,FADE,CAP,F0,STREET,DAY,daylit,mirror,fresnel,lobe,streak,worth,pick,facing,walled,glsl} from '../public/wet-reflect-rules.js'
+import {LOBE,RIPPLE,EDGE,REACH,FADE,CAP,F0,STREET,DAY,GAIN,FULL,PAVE,ROWS,SURFACE,SURFACES,WAYS,daylit,strength,mirror,fresnel,lobe,streak,worth,pick,facing,walled,form,code,part,street,rises,glsl} from '../public/wet-reflect-rules.js'
 
 const near=(a,b,e=1e-9)=>Math.abs(a-b)<=e
 test('B1262 the mirror point is where the line to the light\'s image under the road meets the road',()=>{
@@ -104,4 +104,119 @@ test('B1262 the shaders carry the same numbers',()=>{
   assert.match(src('night.js'),/glint\(x,y,z,undefined,warm,level\)/)
   assert.match(src('lamps.js'),/glint\(at\.x,at\.y,at\.z,road,color,k\)/)
   assert.match(src('features.js'),/import '\.\/wet-reflect\.js'/)
+})
+
+// B1641/B1642: the glare toned down, each surface mirroring in its own way, the streak laid on the ground.
+test('B1641 the streaks come in slowly with the wet: a hint on a damp winter street, all of it in the rain',()=>{
+  // The damp salted winter street (grip-rules.js damp .3 × the winter carriageway's gloss .6, wet-rules.js gates).
+  const damp=strength(.3*.6)
+  assert.ok(damp>.1&&damp<.3,'a hint: '+damp)
+  assert.ok(damp<Math.min(1,.18*3)/2,'well under half of the old 3g curve')
+  assert.equal(strength(FULL),1)
+  assert.equal(strength(1),1)
+  assert.equal(strength(0),0)
+  for(let g=0;g<1;g+=.05)assert.ok(strength(g+.05)>=strength(g))
+  // By day the sky drowns them as before.
+  assert.ok(near(strength(1,1),daylit(1)))
+  // A streak is restrained: GAIN and EDGE below what B1262 had.
+  assert.ok(GAIN<.8&&EDGE<1.5)
+})
+test('B1642 asphalt mirrors most; the red lane, tiles and the pavement are short, blurry and faint; snow and grass none',()=>{
+  assert.deepEqual(SURFACES,['road','lane','tiles','walk','snow','off'])
+  assert.equal(SURFACE.road.gain,1)
+  for(const k of ['lane','tiles','walk']){
+    assert.ok(SURFACE[k].gain>0&&SURFACE[k].gain<=.4,k+' much less than asphalt')
+    assert.ok(SURFACE[k].wide>1&&SURFACE[k].reach<1,k+' wider and shorter')
+  }
+  assert.equal(SURFACE.snow.gain,0)
+  assert.equal(SURFACE.off.gain,0)
+  // The same lamp seen from a car (1.3 m) 40 m down the street.
+  const m=mirror(0,1.3,0,40,7,0,0),road=streak(m,1,0,'road')
+  assert.equal(road.surface,'road')
+  for(const k of ['lane','tiles','walk']){
+    const s=streak(m,1,0,k)
+    assert.ok(s.far-s.near<road.far-road.near,k+' shorter')
+    assert.ok(s.spread>road.spread&&s.width/(s.far||1)>road.width/(road.far||1),k+' blurrier across')
+    assert.ok(s.gain<road.gain/2,k+' fainter')
+  }
+  assert.equal(streak(m,1,0,'snow'),null)
+  assert.equal(streak(m,1,0,'off'),null)
+  assert.equal(streak(m,1,0,'nonsense'),null)
+  // Its light falls off within its own length: the ends are EDGE of its along from the mirror ray.
+  const w=streak(m,1,0,'walk')
+  assert.ok(near(Math.atan2(1.3,w.near)-w.a,EDGE*w.along,1e-9))
+  assert.ok(near(w.along,form('walk').along)&&near(form('road').along,LOBE))
+})
+test('B1642 a way\'s code: red cycle lanes by side, sett and pavers, cycle and foot paths; loose ground none',()=>{
+  const line=[[0,0],[0,-100]]
+  assert.equal(code({line,width:12}),0)
+  assert.equal(code({line,width:12,cycle:[2,0]}),1)
+  assert.equal(code({line,width:12,cycle:[0,2]}),2)
+  assert.equal(code({line,width:12,cycle:[2,2]}),3)
+  assert.equal(code({line,width:12,cycle:[1,1]}),0,'a plain lane is the asphalt itself')
+  assert.equal(code({line,width:5,cycle:[2,2]}),0,'too narrow for lanes (streets.js draws none)')
+  assert.equal(code({line,width:9,surface:'sett'}),WAYS.paved*4)
+  assert.equal(code({line,width:9,surface:'paving_stones',cycle:[2,0]}),WAYS.paved*4+1)
+  assert.equal(code({line,width:2.5,bike:[1,1]}),WAYS.cycle*4)
+  assert.equal(code({line,width:2}),WAYS.foot*4)
+  assert.equal(code({line,width:9,surface:'gravel'}),null)
+  assert.equal(code(null),null)
+})
+test('B1642 what lies across a street: carriageway, red lane by the kerb, pavement, then nothing',()=>{
+  const c=code({line:[[0,0],[0,-1]],width:9,cycle:[2,0]}),hw=4.5
+  assert.equal(part(0,hw,c),'road')
+  assert.equal(part(3.4,hw,c),'lane','the red lane on the right')
+  assert.equal(part(4.3,hw,c),'road','the gutter between the lane and the kerb')
+  assert.equal(part(-3.4,hw,c),'road','no lane on the left')
+  assert.equal(part(6,hw,c),'walk')
+  assert.equal(part(-6,hw,c,1),'snow','the pavement under snow')
+  assert.equal(part(3.4,hw,c,1),'lane','the lane is cleared')
+  assert.equal(part(9,hw,c),'off')
+  assert.equal(part(1,hw,WAYS.paved*4),'tiles')
+  assert.equal(part(.5,1.25,WAYS.cycle*4),'lane')
+  assert.equal(part(2,1.25,WAYS.cycle*4),'off')
+  assert.equal(part(.5,1,WAYS.foot*4),'walk')
+  assert.equal(part(.5,1,WAYS.foot*4,1),'snow')
+})
+test('B1642 the street nearest a point, its across measured right of its line as streets.js lays the lanes',()=>{
+  // Northbound (towards -z): its right is east (+x), where cycle[0] lies.
+  const north={line:[[0,0],[0,-100]],width:9,cycle:[2,0]}
+  const s=street([north],3,-50)
+  assert.ok(near(s.nx*3+s.nz*-50-s.c,3)&&s.hw===4.5&&s.code===1)
+  assert.equal(part(s.nx*3.4+s.nz*-50-s.c,s.hw,s.code),'lane')
+  assert.equal(part(s.nx*-3.4+s.nz*-50-s.c,s.hw,s.code),'road')
+  // The nearer of two ways; none past a pavement's reach; gravel none.
+  const east={line:[[-50,-20],[50,-20]],width:7}
+  assert.equal(street([north,east],10,-21).way,east)
+  assert.equal(street([north],4.5+PAVE+1,-50),null)
+  assert.equal(street([{line:[[0,0],[0,-100]],width:9,surface:'gravel'}],0,-50),null)
+  assert.equal(street([],0,0),null)
+})
+test('B1642 the shader\'s reflectGain is part() with each surface\'s gain',()=>{
+  // The GLSL function run as JavaScript.
+  const body=glsl.match(/float reflectGain\(float across,float hw,float c,float snow\)\{([\s\S]*?)\n\}/)[1]
+    .replace(/\bfloat /g,'let ').replace(/\babs\(/g,'Math.abs(').replace(/\bfloor\(/g,'Math.floor(').replace(/\bmod\(/g,'mod(')
+  const gain=new Function('across','hw','c','snow','const mod=(a,b)=>a-b*Math.floor(a/b);'+body)
+  const codes=[0,1,2,3,4,5,6,7,8,12]
+  for(const c of codes)for(const hw of [1,1.25,4.5,7])for(let a=-12;a<=12;a+=.13)for(const snow of [0,1])
+    assert.ok(near(gain(a,hw,c,snow),SURFACE[part(a,hw,c,snow)].gain,1e-4),`c ${c} hw ${hw} a ${a} snow ${snow}`)
+})
+test('B1641 a streak lies on the ground row by row, not as one quad floating over a sagging road',()=>{
+  assert.ok(ROWS>=6)
+  assert.deepEqual(rises(0,0,Array(ROWS-1).fill(0)),Array(ROWS-1).fill(0))
+  // A road sagging 0.9 m in the middle between ends 1 m apart in height.
+  const h=Array.from({length:ROWS-1},(_,i)=>{const t=(i+1)/ROWS;return t-3.6*t*(1-t)})
+  const up=rises(0,1,h)
+  assert.equal(up.length,ROWS-1)
+  assert.ok(up.every(v=>v<0),'every inner row edge comes down onto the road')
+  assert.ok(near(Math.min(...up),-.9,1e-9))
+  const r=readFileSync(new URL('../public/wet-reflect.js',import.meta.url),'utf8')
+  assert.match(r,/new T\.PlaneGeometry\(1,1,1,ROWS\)/)
+  assert.match(r,/world\.y\+=dot\(rise0,/)
+  // The depth offset pulls it no more than a pixel's slope nearer, not through the foot of a bus.
+  assert.match(r,/polygonOffsetFactor:-1,/)
+  // Every pixel dimmed to its own surface; every per-streak attribute kept when the culling packs them.
+  assert.match(r,/reflectGain\(dot\(vWorld\.xz,vStreet\.xy\)-vStreet\.z,vStreet\.w,vForm\.w,uSnow\)/)
+  assert.match(r,/registerEffects\(mesh,\.\.\.extra\)/)
+  assert.match(r,/extra=\[shape,forms,streets,rise0,rise1\]/)
 })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {own,lampLevel,windowsLit,townGlow,rise,dusk,dawn,facadeRows,windowSeed,windowLit,SHOP,DARK} from '../public/night-rules.js'
+import {own,lampLevel,windowsLit,townGlow,rise,dusk,dawn,facadeRows,windowSeed,windowLit,SHOP,DARK,HALO,POOL,poolLevel} from '../public/night-rules.js'
 import {STRIP} from '../public/housing-rules.js'
 const STRIPS=27 // facades.js STRIPS
 import {daylightAt} from '../public/clock.js'
@@ -67,4 +67,13 @@ test('the sky glows all round inside a town and towards it from the country',()=
   assert.ok(townGlow(0,-1,0,60000,list)<to);assert.equal(townGlow(0,-1,0,200000,list),0)
   assert.ok(townGlow(0,-1,0,30000,list,1)>to,'clouds reflect it')
   assert.ok(rise(0)>rise(.3)&&rise(.8)<.01&&rise(-.2)===0&&rise(.3,1)>rise(.3,0))
+})
+test('B1641 a lamp\'s halo and its pool on snow stay short of the screen\'s full',()=>{
+  // Was 1.5 m and .9: the bloom (bloom-rules.js) spread a wide halo round every lamp at dusk.
+  assert.ok(HALO.size<1.5&&HALO.level<.9&&HALO.level>.5&&HALO.grow>0)
+  assert.equal(poolLevel(0),POOL.level)
+  assert.ok(Math.abs(poolLevel(1)-POOL.level*POOL.snow)<1e-12)
+  assert.ok(poolLevel(.5)<poolLevel(0)&&poolLevel(.5)>poolLevel(1))
+  // White snow (winter.js snowWhite, about .84) under a full lamp's pool: less over the top than before.
+  assert.ok(.84+poolLevel(1)<.84+.4)
 })

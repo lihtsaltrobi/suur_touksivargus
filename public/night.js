@@ -12,7 +12,8 @@ import {layer,texture,simple} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
-import {own,lampLevel,windowsLit,townGlow,rise} from './night-rules.js'
+import {own,lampLevel,windowsLit,townGlow,rise,HALO,poolLevel} from './night-rules.js'
+import {cover} from './winter.js'
 import {adClock} from './ads.js'
 import {wet} from './wet.js'
 import {pool} from './wet-rules.js'
@@ -60,13 +61,14 @@ function street(minutes){
   const most=simple()?pools/2:pools,g=wet.gloss.value
   // B1244: on a wet street a lamp's pool shines brighter and is drawn out towards the viewer, as its reflection is.
   sheen=pool(wet.state.value.x*Math.min(g.x,g.y))
+  const glowing=poolLevel(cover.snow.value) // B1641: milder on snow (night-rules.js)
   forecourts(litAt(minutes),cam,most)
   for(const [d,l] of list){
     const [x,y,z]=l,level=lampLevel(minutes,own(x,z))
     if(level<=0||count>=bulbs)continue
-    const fade=Math.min(1,(far-d)/60),s=1.5*(1+d*.012)
+    const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
     m4.compose(at.set(x,y-.02,z),camera.quaternion,size.set(s,s,s))
-    heads.setMatrixAt(count,m4);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*.9))
+    heads.setMatrixAt(count,m4);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*HALO.level))
     glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road
     if(lit>=most||d>150)continue
     // Laid on the slope of the ground under the lamp.
@@ -78,7 +80,7 @@ function street(minutes){
       lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(15,15,1)),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
     }
     const mine=x===under.at.x&&z===under.at.z&&!simple()?1-.45*under.level:1
-    grounds.setMatrixAt(lit,sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(level*Math.min(1,(150-d)/40)*.4*mine*sheen.boost))
+    grounds.setMatrixAt(lit,sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(level*Math.min(1,(150-d)/40)*glowing*mine*sheen.boost))
   }
 }
 // The pool laid by m, stretched along the line from it to the camera and moved towards it (wet-rules.js pool).

@@ -75,10 +75,11 @@ export function checkSpots(file){
     if(s?.lift!==undefined&&!finite(s.lift))out.push(at+': lift is metres above the ground')
     if(s?.ground!==undefined&&(!finite(s.ground)||!look))out.push(at+': ground (the target\'s ground height, so the pose is final before the tiles load) goes with look')
     if(s?.run!==undefined&&!(finite(s.run)&&s.run>0&&s.run<=300))out.push(at+': run is 1…300 game seconds of traffic before the freeze')
+    if(s?.player!==undefined&&!(Array.isArray(s.player)&&s.player.length===2&&s.player.every(finite)))out.push(at+': player is [x,z], where the player stands (out of the picture)')
     if(s?.time!==undefined&&!/^([01]?\d|2[0-3]):[0-5]\d$/.test(s.time))out.push(at+': time is HH:MM')
     if(typeof s?.shows!=='string'||!s.shows.trim())out.push(at+': shows says what is in the picture')
     if(s?.crop!==undefined)try{cropOf(s.crop.join(','))}catch(e){out.push(at+': '+e.message)}
-    for(const k of Object.keys(s||{}))if(!['name','town','look','cam','lift','ground','time','run','shows','notes','crop'].includes(k))out.push(at+': unknown field '+k)
+    for(const k of Object.keys(s||{}))if(!['name','town','look','cam','lift','ground','time','run','player','shows','notes','crop'].includes(k))out.push(at+': unknown field '+k)
   })
   return out
 }

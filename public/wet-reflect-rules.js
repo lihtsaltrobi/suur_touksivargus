@@ -3,6 +3,9 @@
 // own colour on wet asphalt, drawn out towards the viewer as on a real rainy night. Pure: wet-reflect.js lays the
 // streaks and its shader shades them with the same numbers; how wet the road is comes from B1244 (wet-rules.js).
 
+import {lane,lanes,fits} from './cycle-ways-rules.js'
+import {loose} from './road-surface.js'
+
 // A streak is the reflection's spread: the wet road is not a mirror but a rough one, so the light comes back over a
 // small cone of angles round the mirror ray, LOBE radians each way. Seen at a grazing angle that cone covers a long
 // stretch of road towards the viewer and little across it: the streak is about 1/sin(grazing) times longer than wide.
@@ -10,23 +13,110 @@
 export const LOBE=.08,RIPPLE=.5
 // Across, the cone is narrower than along (WIDE of it), plus the lamp's own size in metres.
 export const WIDE=.14,SIZE=.35
-// The streak runs EDGE cones each way from the mirror ray, where it has faded to nothing.
-export const EDGE=1.5
+// The streak runs EDGE cones each way from the mirror ray, where it has faded to nothing. B1641: 1.25 (was 1.5), so
+// a lamp leaves an elongated but restrained streak, not a smear down the whole street.
+export const EDGE=1.25
 // Lights further than REACH metres from the camera leave no streak; it fades out between FADE metres (the light's
 // distance), so none pops. At most CAP streaks, the brightest, in one draw.
 export const REACH=120,FADE=[80,REACH],CAP=256
 // Reflectance of water head on (Schlick's Fresnel); a grazing look reflects far more.
 export const F0=.02
 // How strong the streak is against the light it mirrors, before the Fresnel term (so ~GAIN×.6 at a grazing look).
-export const GAIN=.8
+// B1641: .6 (was .8): over a white snow bank or a lit pavement .8 came out at the screen's full, and the bloom spread it.
+export const GAIN=.6
 // By day the bright sky in the wet road drowns the lamps' streaks: they keep 1-DAY of their strength in full daylight.
 export const DAY=.8
 export const daylit=day=>1-DAY*clamp(day)
+// B1641: how much of the streaks shows for the road's wet gloss g (the city's wetness × the carriageway's gloss,
+// wet.js) at daylight day. It comes in slowly: a damp salted winter street (g about .18) gives a hint of a streak
+// (about a fifth), a street wet from rain (g FULL and over) the whole of it. Before, 3g capped at 1 made the damp
+// winter street half as bright as a soaked one.
+export const FULL=.6,CURVE=1.3
+export const strength=(g,day=0)=>clamp(g/FULL)**CURVE*daylit(day)
 // A light must be this much over the road (metres) to be mirrored, and the camera too.
 export const OVER=.12
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+
+// B1642: what the light falls on decides how it comes back. Smooth wet asphalt is the best mirror: the longest
+// streak, still restrained (EDGE). A painted red cycle lane or a cycle path, paving tiles or sett and the pavement's
+// flags are rougher: they scatter the light over a wider cone, so their streak is blurrier and wider (wide, × the
+// asphalt's across), shorter (reach, × its length) and fainter (gain, × its strength). Snow is no mirror at all: it
+// scatters the light every way, so only the lamp's soft pool of light (night.js) lies on it; grass and anything off
+// the street, none.
+export const SURFACE={
+  road:{gain:1,wide:1,reach:1},
+  lane:{gain:.35,wide:2,reach:.6},
+  tiles:{gain:.3,wide:2.4,reach:.5},
+  walk:{gain:.22,wide:2.6,reach:.45},
+  snow:{gain:0,wide:3,reach:.4},
+  off:{gain:0,wide:3,reach:.4}
+}
+export const SURFACES=Object.keys(SURFACE)
+// The pavement beside a carriageway 4 m wide or more reaches PAVE metres past its kerb, as road-surface.js surfaceAt
+// has it; a way 3 m wide or less is a path of its own (streets.js), used to its edge.
+export const PAVE=3.5,PATH=3
+// The ground under a streak is told from the one street nearest its mirror point, in a code of bits: 1 a red cycle
+// lane along the right kerb (cycle-ways-rules.js: the way's +x side is right of its line), 2 one along the left, and
+// 4 × the way's kind (WAYS).
+export const WAYS={street:0,paved:1,cycle:2,foot:3}
+// A way's code, or null when it is no mirror at all (gravel, dirt, grass: road-surface.js loose).
+export function code(way){
+  if(!way)return null
+  const kind=way.surface||'asphalt'
+  if(loose(kind))return null
+  if(way.bike)return WAYS.cycle*4
+  if(way.width<=PATH)return WAYS.foot*4
+  const c=way.cycle,on=c&&way.width>=6&&fits(way.width,c)
+  return (kind==='paving_stones'||kind==='sett'?WAYS.paved:WAYS.street)*4+(on&&c[0]===lanes.red?1:0)+(on&&c[1]===lanes.red?2:0)
+}
+// The surface at across metres right of a way's line (half width hw, code as above; snow: the season's cover 0..1).
+export function part(across,hw,c,snow=0){
+  const a=Math.abs(across),kind=c>>2&3,red=across>=0?c&1:c>>1&1
+  if(kind>=WAYS.cycle)return a>hw+.1?'off':kind===WAYS.cycle?'lane':snow>.5?'snow':'walk'
+  if(a<=hw){
+    if(red&&a>hw-lane.kerb-lane.width&&a<hw-lane.kerb)return 'lane'
+    return kind===WAYS.paved?'tiles':'road'
+  }
+  return a<=hw+PAVE?snow>.5?'snow':'walk':'off'
+}
+// The way nearest (x,z) of ways (as road-surface.js surfaceAt: within its pavement's reach) and its line there as
+// across = nx·x + nz·z - c, metres right of it. null off every way.
+export function street(ways,x,z){
+  let best=Infinity,out=null
+  for(const w of ways||[]){
+    const reach=w.width/2+(w.width>=4?PAVE:.1),line=w.line
+    for(let k=1;k<line.length;k++){
+      const [a,b]=line[k-1],[c,d]=line[k],dx=c-a,dz=d-b,l=dx*dx+dz*dz||1
+      if(Math.min(a,c)>x+reach+20||Math.max(a,c)<x-reach-20||Math.min(b,d)>z+reach+20||Math.max(b,d)<z-reach-20)continue
+      const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l)),gap=Math.hypot(x-a-dx*f,z-b-dz*f)-w.width/2
+      if(gap<best&&gap<reach-w.width/2){
+        const s=Math.sqrt(l),nx=-dz/s,nz=dx/s
+        best=gap;out={way:w,nx,nz,c:nx*a+nz*b,hw:w.width/2}
+      }
+    }
+  }
+  if(!out)return null
+  out.code=code(out.way)
+  return out.code==null?null:out
+}
+// The streak's look on a surface (with the rain's ripple, lobe()): along, the angle (radians) its light falls off
+// over, so it ends EDGE of them each way from the mirror ray; spread, its half width per metre from the camera.
+export const form=(surface,rain=0)=>{const S=SURFACE[surface]||SURFACE.off,l=lobe(rain);return {along:l*S.reach,spread:l*WIDE*S.wide}}
+
+// B1641: one flat quad from the streak's near end to its far one floats over the road wherever the road sags or
+// bends between them (measured up to 0.9 m over a 90 m streak by Tehnika and Luise), and that floating part, nearer
+// than a bus or a car standing on the road behind it, was drawn over their lower body: the depth test was right, the
+// streak was not on the road. It is drawn in ROWS rows instead, each row's edge laid on the ground there.
+export const ROWS=8
+// How far (metres) each of the ROWS-1 inner row edges of a streak from near (height ny) to far (fy) must rise to lie
+// on the ground (heights h, near to far) instead of on the straight line between its ends.
+export function rises(ny,fy,h){
+  const out=[]
+  for(let r=1;r<ROWS;r++)out.push(h[r-1]-(ny+(fy-ny)*r/ROWS))
+  return out
+}
 
 // The point on the road (ground height g) where the camera at (cx,cy,cz) sees the light at (sx,sy,sz) mirrored: the
 // line from the camera to the light's mirror image under the road meets the road there. k is its share of the way
@@ -46,15 +136,18 @@ export const lobe=(rain=0)=>LOBE*(1+RIPPLE*clamp(rain))
 // rain 0..1: from near to far metres from the camera along the ground, the mirror point at, its width at the far end
 // (metres) and its gain, the share of the light's colour it gets at the mirror point (no Fresnel: the shader has it
 // per pixel). null when there is nothing to see.
-export function streak(m,w,rain=0){
-  if(!m||w<=0||m.D>REACH)return null
-  const dl=lobe(rain),a=Math.atan2(m.hc,m.d)
+// B1642: surface is what the mirror point lies on (SURFACE): it sets the streak's length (along: the angle its light
+// falls off over), width (spread: its half width per metre) and strength.
+export function streak(m,w,rain=0,surface='road'){
+  const S=SURFACE[surface]
+  if(!m||w<=0||m.D>REACH||!S?.gain)return null
+  const {along,spread}=form(surface,rain),a=Math.atan2(m.hc,m.d)
   // The near end, where the cone's steepest ray meets the road; the far end the shallowest, never past the light's foot.
-  const e=EDGE*dl,near=m.hc/Math.tan(Math.min(a+e,1.5)),far=a-e>.002?Math.min(m.D,m.hc/Math.tan(a-e)):m.D
+  const e=EDGE*along,near=m.hc/Math.tan(Math.min(a+e,1.5)),far=a-e>.002?Math.min(m.D,m.hc/Math.tan(a-e)):m.D
   const fade=1-smooth(FADE[0],FADE[1],m.D)
-  const gain=GAIN*clamp(w)*fade
+  const gain=GAIN*S.gain*clamp(w)*fade
   if(gain<=.002||far-near<.1)return null
-  return {near,far,at:m.d,a,width:2*(dl*WIDE*far+SIZE/2)*1.8,gain}
+  return {near,far,at:m.d,a,along,spread,width:2*(spread*far+SIZE/2)*1.8,gain,surface}
 }
 // How much a streak of gain g mirroring a light of brightness level (its colour's largest channel) is worth showing;
 // the Fresnel term of its mirror angle a counts.
@@ -73,10 +166,23 @@ const f=v=>(+v).toFixed(4)
 // The shader's own copy: along the streak the light falls off as the angle leaves the mirror ray (in lobes); across,
 // the cone's width grows with the distance. near, far: the streak's ends; hc: the camera's height; at: the mirror
 // point; dist: this pixel's distance from the camera along the ground; x: metres across the streak's middle line.
+// B1642: lobe is the streak's own along and spread its spread (form above). reflectGain is part() above as each
+// surface's gain, at across metres right of the street's line (code c, snow the season's cover).
+const G=k=>f(SURFACE[k].gain)
 export const glsl=`
 float reflectLobe(float dist,float hc,float at,float lobe){return (atan(hc,dist)-atan(hc,at))/lobe;}
-float reflectHalf(float dist,float lobe){return lobe*${f(WIDE)}*dist+${f(SIZE/2)};}
-float reflectFresnel(float a){return ${f(F0)}+${f(1-F0)}*pow(1.-sin(clamp(a,0.,1.5708)),5.);}`
+float reflectHalf(float dist,float spread){return spread*dist+${f(SIZE/2)};}
+float reflectFresnel(float a){return ${f(F0)}+${f(1-F0)}*pow(1.-sin(clamp(a,0.,1.5708)),5.);}
+float reflectGain(float across,float hw,float c,float snow){
+  float a=abs(across),kind=mod(floor((c+.5)/4.),4.),red=floor(mod((across>=0.?c:c/2.)+.25,2.));
+  float walk=snow>.5?${G('snow')}:${G('walk')};
+  if(kind>${f(WAYS.cycle-.5)})return a>hw+.1?${G('off')}:kind<${f(WAYS.cycle+.5)}?${G('lane')}:walk;
+  if(a<=hw){
+    if(red>.5&&a>hw-${f(lane.kerb+lane.width)}&&a<hw-${f(lane.kerb)})return ${G('lane')};
+    return kind>${f(WAYS.paved-.5)}?${G('tiles')}:${G('road')};
+  }
+  return a<=hw+${f(PAVE)}?walk:${G('off')};
+}`
 
 // By day the wet road mirrors the sky and, low down, the street's walls (wet.js): a mirrored ray that leaves a
 // carriageway across it runs over the rest of the road and a pavement (pave metres) and meets the wall on that side

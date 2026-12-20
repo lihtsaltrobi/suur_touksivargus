@@ -4,6 +4,15 @@
 import {daylightAt} from './clock.js'
 import {STRIP} from './housing-rules.js'
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
+// The glow round a lit lamp's head (night.js): size metres across close by, growing by grow per metre away so a far
+// lamp keeps a visible point, and level its brightness against the lamp's warm colour. B1641: was 1.5 m and .9; at
+// .9 its middle reached the screen's full and the bloom (bloom-rules.js) spread a wide halo round every lamp at dusk.
+export const HALO={size:1.25,grow:.012,level:.72}
+// The pool of light a lamp lays on the ground (night.js), against its warm colour: level, and on snow (winter.js
+// cover 0..1) only snow of it. B1641/B1642: snow scatters the light it gets every way, a soft lit pool and no
+// mirror (wet-reflect-rules.js SURFACE); added at .4 to white snow it reached the screen's full round every lamp.
+export const POOL={level:.4,snow:.7}
+export const poolLevel=(snow=0)=>POOL.level*(1-(1-POOL.snow)*clamp(snow))
 // A number 0..1 that belongs to a place and is the same for every player.
 export const own=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v)}
 

@@ -85,7 +85,9 @@ test('B1244 winter keeps its snow and slush: nothing darkens, only the carriagew
 test('B1244 the lamp pools shine brighter and longer on a wet road',()=>{
   assert.deepEqual(pool(0),{boost:1,stretch:1,shift:0})
   const p=pool(1)
-  assert.ok(p.boost>1.5&&p.stretch>2&&p.shift>0)
+  assert.ok(p.boost>1.2&&p.stretch>1.3&&p.shift>0)
+  // B1641: a light pool, not a smear: at most half as bright again and half as long again in full rain.
+  assert.ok(p.boost<=1.5&&p.stretch<=1.5)
   assert.ok(pool(.5).boost<p.boost)
 })
 test('B1244 the shader carries the same numbers and functions',()=>{

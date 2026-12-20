@@ -124,6 +124,9 @@
     {"name":"b1640-kerb-row","town":"Tallinn","look":[330,-492,30,270,3],"lift":1.6,"shows":"B1640 cars at the kerb of Kotzebue tn at eye height, from a few metres to over 100 m"},
     {"name":"b1640-car-park","town":"Tallinn","look":[547,1793,6,130,4],"ground":4.12,"lift":1.6,"shows":"B1640 a car park at eye height: parked cars from 5 m to some 60 m"},
     {"name":"b1640-roof-deck","town":"Tallinn","look":[-480,1370,55,200,24],"lift":15.4,"shows":"B1640 the parking deck on the roof of Kristiine keskus: cars from a few metres to the far end"},
-    {"name":"b1640-traffic","town":"Tallinn","look":[1600,118,25,80,3],"lift":1.6,"shows":"B1640 Narva mnt traffic at eye height, cars from near to some 150 m"}
+    {"name":"b1640-traffic","town":"Tallinn","look":[1600,118,25,80,3],"lift":1.6,"shows":"B1640 Narva mnt traffic at eye height, cars from near to some 150 m"},
+    {"name":"glare-walk","town":"Tallinn","cam":[-577.356,-5.838,804.013,-2.914,0.03],"player":[-580.07,792.32],"shows":"B1641 Tehnika tn from the snowy pavement beside its red cycle lane, street lamps ahead (lamp streaks and halos)"},
+    {"name":"glare-drive","town":"Tallinn","cam":[-585.88,-6.3,805.98,-2.914,0.02],"player":[-588.59,794.29],"shows":"B1642 Tehnika tn from a car's seat: asphalt, red cycle lane, pavement and lamps ahead"},
+    {"name":"glare-bus","town":"Tallinn","cam":[-441.12,-3.971,1173.6,-0.047,0.04],"player":[-441.68,1185.6],"time":"21:50","run":1,"shows":"B1641 a bus on Tehnika tn between the camera and the lamps behind it (no lamp light over the bus)","notes":"run: the buses are chosen round the player only when the clock moves"}
   ]
 }

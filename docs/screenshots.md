@@ -17,7 +17,7 @@ Options: `--time 13:00`, `--season summer|winter|spring|autumn`, `--weather clea
 
 ## Spots
 
-`dev/spots.json` lists the named views: panel blocks, the Old Town wall, zebras, lights, a give-way junction, a car park, a bus stop, a petrol station, a tram line, a bridge, an evening street, the farm, Pärnu and Tartu. `node dev/shots.mjs --list` prints them. A spot is a ground point with its height and a camera distance, compass heading and pitch (`look`), or an exact pose (`cam`). A spot can also set its own `time`, or a `run` of game seconds for a queue to build up.
+`dev/spots.json` lists the named views: panel blocks, the Old Town wall, zebras, lights, a give-way junction, a car park, a bus stop, a petrol station, a tram line, a bridge, an evening street, the farm, Pärnu and Tartu. `node dev/shots.mjs --list` prints them. A spot is a ground point with its height and a camera distance, compass heading and pitch (`look`), or an exact pose (`cam`). A spot can also set its own `time`, or a `run` of game seconds for a queue to build up. The street lamps and the buses and trams come only round the player, not round the free camera, so a spot that needs them sets `player` [x,z], a point out of the picture where the player is put; the buses are chosen again only when the clock moves, so such a spot also wants a short `run` (see `glare-bus`).
 
 * To find a view, run `--at x,z[,dist,heading,pitch] --after URL`. You can also fly there with F9 in a `DEBUG=1` browser and copy the link.
 * To save it, run `node dev/shots.mjs --add my-spot --link 'http://…/?at=…' --shows "what it shows"`. `--at` and `--cam` also work. Add `--check --after URL` to take a picture and save the measured ground height with the spot. Commit the spot so the next agent can reuse it.

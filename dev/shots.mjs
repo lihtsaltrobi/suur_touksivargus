@@ -129,6 +129,13 @@ async function shoot(side,spots,o,tag,dir){
     }
     // A spot without its ground height: near the target first so its tiles load, then the exact pose.
     await page.evaluate(pose=>debug.flyMode(true,pose),poseOf(spot,0))
+    // The street lamps (night.js) and the buses and trams (buses.js) come round the player, not the free camera: a
+    // spot with a player puts the player there (out of the picture) once its tile is built. The buses are chosen
+    // anew only when the clock moves, so such a spot also wants a short run.
+    if(spot.player){
+      await page.evaluate(([x,z])=>debug.teleport(x,z),spot.player)
+      await page.waitForFunction(()=>!debug.landing,null,{timeout:90000}).catch(()=>log(side.name,spot.name,'the player did not land in time'))
+    }
     let wait=await steady(page,o.hud),ground=spot.ground??null
     if(spot.look&&ground==null){
       ground=await page.evaluate(([x,z])=>test.town.current(x,z)?.height(x,z)??null,[x,z])
