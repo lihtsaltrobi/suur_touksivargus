@@ -9,6 +9,7 @@ import {T,litLevel} from './art.js'
 import {snowy} from './winter.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
+import {varied} from './material-variety.js'
 import {cuts,CUTS} from './lit-windows.js'
 import {gain,roomLight} from './lit-rules.js'
 import {cellOf,MOST,NEAR,detailRange,KITS} from './facade-kits-rules.js'
@@ -132,7 +133,7 @@ function build(){
       }`)
   }
   m.customProgramCacheKey=()=>'b960'+key
-  material=wetted(grimy(m),'building') // B1244: wet at the foot after rain
+  material=varied(wetted(grimy(m),'building'),'building') // B1244: wet at the foot after rain; B1238: each house's parts their own
   depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
   depth.onBeforeCompile=stretch
   depth.customProgramCacheKey=()=>'b960depth'
@@ -147,7 +148,7 @@ function linear(c){
 // The parts of one tile.
 export function kits(){
   const cells=new Map()
-  let count=0,foot=0,grime=0
+  let count=0,foot=0,grime=0,seed=0
   const counts=[0,0]
   function put(kind,o,X,Y,Z,sx,sy,sz,colour,k,{lit=-1,low=false,first=false}={}){
     if(count>=MOST&&!first)return false
@@ -157,7 +158,7 @@ export function kits(){
     let [r,g,b]=linear(colour)
     if(lit>=0)r+=2*(lit+1)
     list.push(X[0]*sx,X[1]*sx,X[2]*sx,0,Y[0]*sy,Y[1]*sy,Y[2]*sy,0,Z[0]*sz,Z[1]*sz,Z[2]*sz,0,o[0],o[1],o[2],1,
-      r,g,b,k[0],k[1],k[2],foot,grime,low?1:0,0)
+      r,g,b,k[0],k[1],k[2],foot,grime,low?1:0,seed)
     count++;counts[kind]++
     return true
   }
@@ -167,8 +168,9 @@ export function kits(){
     counts,
     // The tile's places (city.js): their doors are the game's own (places.js entrances), ours keep clear of them.
     places:[],
-    // The house the next parts belong to: the world height of its ground and its walls' grime (grime-rules.js).
-    house(y,g){foot=y;grime=g},
+    // The house the next parts belong to: the world height of its ground and its walls' grime (grime-rules.js);
+    // B1238: and its seed (material-variety-rules.js), so its frames and doors share its tone, not their own.
+    house(y,g,s=seed){foot=y;grime=g;seed=s},
     // A window surround on the wall at x, z (its middle) facing n=[nx,nz]: outside w × h metres round an opening,
     // centred at height y, in kit (facade-kits-rules.js KITS) and colour.
     frame(x,y,z,n,w,h,kit,colour,opts){
@@ -202,14 +204,14 @@ export function kits(){
         const n=rows.length,base=shapes[kind],geo=new T.BufferGeometry()
         for(const name of ['position','normal','kitOfs'])geo.setAttribute(name,base.getAttribute(name).clone())
         geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
-        const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2)
+        const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2),seeds=new Float32Array(n)
         rows.forEach((i,j)=>{
           for(let k=0;k<16;k++)matrix[j*16+k]=list[i+k]
           for(let k=0;k<3;k++){colour[j*3+k]=list[i+16+k];scale[j*3+k]=list[i+19+k]}
-          dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23]
+          dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23];seeds[j]=list[i+25]
         })
         geo.setAttribute('kitScale',new T.InstancedBufferAttribute(scale,3))
-        geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2))
+        geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2));geo.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
         const mesh=new T.InstancedMesh(geo,material,n)
         mesh.instanceMatrix.array.set(matrix);mesh.instanceColor=new T.InstancedBufferAttribute(colour,3)
         mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=depth

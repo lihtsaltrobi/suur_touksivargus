@@ -13,6 +13,7 @@ import {frontage} from './addresses.js'
 import {within} from './roadway.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
+import {varied} from './material-variety.js'
 import {TOWNHOUSE} from './grime-rules.js'
 
 const px=32,mats=new Map()
@@ -95,10 +96,10 @@ function wallMaterial(look,kind,height){
       pane(g,light,x0+(bay-ww*px)/2,y,ww*px,wh*px,look,false)
     }
     const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-    return wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),light.texture(),[glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME])),'building') // B1244
+    return varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:look.material==='glass'?.25:.9,metalness:look.material==='glass'?.25:0}),light.texture(),[glassy?[.4,0,.6,Math.max(1,Math.round(look.bay/1.5))]:kind==='shop'?SHOP:HOME])),'building'),'building') // B1244, B1238: each townhouse its own (its group's place)
   })
 }
-const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return wetted(grimy(kind?snowy(m,kind):m),'building')})
+const flat=(c,kind)=>once('flat'+c+kind,()=>{const m=new T.MeshStandardMaterial({color:c,roughness:.85,side:T.DoubleSide});return varied(wetted(grimy(kind?snowy(m,kind):m),'building'),'building')})
 
 // Quads with uv and the room each storey's windows belong to (lit-windows.js).
 // B1243: and the grime of the block being drawn (grime.js): the house's ground height and the strength.

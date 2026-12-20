@@ -13,6 +13,7 @@ import {post,slab} from './props-rules.js'
 import {seat} from './bench-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
 import {snowy} from './winter.js'
+import {varied} from './material-variety.js'
 import {now} from './season.js'
 import {wall,thick,coping,lip,course,paths,pathWidth,pathLift,furniture,head,trees,owns,square,touches,normals,lengths,
   lerp,clip,section,strip,cut,keeps} from './toompark-rules.js'
@@ -54,8 +55,8 @@ function grit(){
 // Built once and shared by every tile; a tile disposes only its own geometry. (A node test has no canvas.)
 function materials(){
   const paint=typeof document!=='undefined'
-  stone??=snowy(new T.MeshStandardMaterial({map:paint?limestone():null,vertexColors:true,roughness:.95}),'roof')
-  gravel??=new T.MeshStandardMaterial({map:paint?grit():null,vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+  stone??=varied(snowy(new T.MeshStandardMaterial({map:paint?limestone():null,vertexColors:true,roughness:.95}),'roof'),'stone') // B1237: no repeat of its courses
+  gravel??=varied(new T.MeshStandardMaterial({map:paint?grit():null,vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),'gravel')
 }
 // Sand and gravel in summer; in winter trodden snow, greyer than the fresh snow on the grass.
 const winter=now.season==='winter'

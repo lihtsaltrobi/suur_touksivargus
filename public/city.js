@@ -15,6 +15,7 @@ import {waterBridges} from './water-bridges.js'
 import {roadDecks} from './road-deck.js'
 import {pistes} from './slopes.js'
 import {snowy} from './winter.js'
+import {varied} from './material-variety.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {now as today} from './season.js'
 import {frontage} from './addresses.js'
@@ -399,7 +400,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // The ground follows the elevation model and measured crossings; bridge decks only lift what stands on them.
     for(let i=0;i<pos.count;i++)pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))
     plane.computeVertexNormals()
-    const ground=new T.Mesh(plane,snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'))
+    const ground=new T.Mesh(plane,varied(snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'),'ground')) // B1236: dry and lush patches
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
     ground.renderOrder=1 // B1385: after the houses in front of it, so hidden ground costs nothing
     t.ground=ground.material;t.groundMesh=ground

@@ -5,6 +5,7 @@
 // columns, orange benches, hanging screens and the orange numbered bay posts. Built while its tiles
 // are loaded; the generic block on the lot gives way to it (city.js, replaced()).
 import {T,box,group,sign,batch,dispose} from './art.js'
+import {varied} from './material-variety.js'
 import {house,canopy,ground,bays,coachBay,top,eaves,walls,within,front,yard,platform,along} from './busstation-rules.js'
 import {gates} from './busstation-hall-rules.js'
 import {post,slab,setExtras,toWorld} from './props-rules.js'
@@ -51,7 +52,7 @@ function materials(){
     }
   })
   const mat=(map,o={})=>Object.assign(new T.MeshStandardMaterial({map,roughness:.9,side:T.DoubleSide,...o}),{})
-  return textures={metal:mat(metal),slats:mat(slats),paving:mat(paving,{side:T.FrontSide}),
+  return textures={metal:mat(metal),slats:mat(slats),paving:varied(mat(paving,{side:T.FrontSide}),'paving'),
     walls:new T.MeshStandardMaterial({color:render,roughness:.95}),roof:new T.MeshStandardMaterial({color:roofGrey,roughness:.95}),
     canopyTop:new T.MeshStandardMaterial({color:0x44484d,roughness:.95}),
     // Under the drawn yard roads, so the bays and lanes stay on top.

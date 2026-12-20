@@ -60,6 +60,10 @@
     {"name":"sport-front","town":"Tallinn","look":[22.07,1.56,6.5,245,12],"shows":"B1619 the red sports car (Sport) by the office, front three-quarter"},
     {"name":"sport-rear","town":"Tallinn","look":[22.07,1.56,6.5,20,14],"shows":"B1619 the red sports car by the office, rear three-quarter"},
     {"name":"sport-side","town":"Tallinn","look":[22.07,1.56,6.5,135,8],"shows":"B1619 the red sports car by the office, from the side"},
-    {"name":"sport-night","town":"Tallinn","look":[22.07,1.56,6.5,245,12],"time":"23:00","shows":"B1619 the red sports car by the office at night, lamps lit"}
+    {"name":"sport-night","town":"Tallinn","look":[22.07,1.56,6.5,245,12],"time":"23:00","shows":"B1619 the red sports car by the office at night, lamps lit"},
+    {"name":"variety-park-high","look":[250,450,160,200,35],"shows":"B1236-B1238 high view over Toompark and Kesklinn: grass, gravel paths, streets and roofs"},
+    {"name":"variety-benches","look":[1678,580,16,90,32],"shows":"B1238 two bins, a bench and lamp posts on a Kesklinn pavement"},
+    {"name":"variety-street-shade","time":"19:30","look":[1480,124,45,90,8],"shows":"B1236 Narva mnt at street level late in the day, the street in the houses' shade"},
+    {"name":"variety-toompark-wall","look":[270,31,28,156,18],"shows":"B1237 Toompark's limestone wall and gravel path: the courses' repeat broken"}
   ]
 }

@@ -1,5 +1,6 @@
 import {T} from './art.js'
 import {snowy} from './winter.js'
+import {varied} from './material-variety.js'
 import {wetted} from './wet.js'
 import {junctions,around} from './junctions.js'
 import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deckAlong} from './grades.js'
@@ -264,6 +265,7 @@ export function mitre([x,z],from,to,r1,r2){
   return [[at(n1,r1),at(n1,r2),at(nb,r2*m),at(nb,r1*m)],[at(nb,r1*m),at(nb,r2*m),at(n2,r2),at(n2,r1)]]
 }
 const roadPaint=wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}),'road'),'road') // B1244: wet after rain
+varied(roadPaint,'road') // B1236, B1237: asphalt and paving laid in other years
 // B891: what winter does to each vertex: -1..1 across a carriageway (wheel tracks, kerb banks),
 // 3 a marking under slush, 5 a pavement under light snow, 9 untouched (rails, pistes).
 // 3.5 is paint that covers the surface under it and 7 a swept cycle path (B1447).

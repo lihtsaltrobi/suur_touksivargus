@@ -8,6 +8,8 @@ import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
+import {varied} from './material-variety.js'
+import {seedOf} from './material-variety-rules.js'
 import {strength} from './grime-rules.js'
 import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
 import {kitFor,clearOfPlaces} from './facade-kits-rules.js'
@@ -276,13 +278,15 @@ function housingStrip(strip,rect,light,g){
 let material
 // B960: kits collects the 3D parts of the walls (facade-kits.js); without it (the tests) the walls stay flat.
 export function facades(kits=null){
-  const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[],dirt=[]
+  const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[],dirt=[],seeds=[]
   // B1617: the blank ends of the house added last (gable-rules.js): [{a, b, low, high}], for its wall adverts.
   let blank=[]
   const white=[1,1,1],dim=[.48,.57,.72]
   // B1243: the grime at a wall's foot (grime.js): the house's ground height and the wall's strength; near(x,z) gives
   // metres to the nearest street (city.js), Infinity until it is known.
   let foot=0,grime=0,near=()=>Infinity
+  // B1238: the house's own seed (material-variety-rules.js): its tone, wear and gloss, its roof's and its parts'.
+  let seed=0
   // B960: the outward normal [nx, nz] of the walls being drawn, null where the details are not wanted; skip(k, low)
   // the bays a stairwell or gate takes; free(x, z, n) whether a door of ours may stand there (facade-details.js).
   let facing=null,skip=null,free=null
@@ -295,14 +299,14 @@ export function facades(kits=null){
     for(let i=0;i<4;i++)if(base&&i<2)tones.push(dim[0]*tint[0],dim[1]*tint[1],dim[2]*tint[2]);else tones.push(...tint)
     uv.push(0,bottom,bays/4,bottom,0,top,bays/4,top)
     const room=lit?1+Math.floor(own(a[0]+b[0]+low*.37,a[1]+b[1])*900):0;rooms.push(room,room,room,room)
-    dirt.push(foot,grime,foot,grime,foot,grime,foot,grime)
+    dirt.push(foot,grime,foot,grime,foot,grime,foot,grime);seeds.push(seed,seed,seed,seed)
     indices.push(n,n+2,n+1,n+1,n+2,n+3)
-    if(kits&&facing&&lit&&v0===0&&v1===1){kits.house(foot,grime);wallDetails(kits,{a,b,low,high,strip,bays,n:facing,tint,foot,skip,free})}
+    if(kits&&facing&&lit&&v0===0&&v1===1){kits.house(foot,grime,seed);wallDetails(kits,{a,b,low,high,strip,bays,n:facing,tint,foot,skip,free})}
   }
   // A flat face of the roof strip (plain colour) through four corners [x,y,z].
   function face(strip,tint,...corners){
     const n=xyz.length/3
-    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0);dirt.push(0,0)}
+    for(const p of corners){xyz.push(...p);uv.push(.5,1-(strip+.5)/STRIPS);tones.push(...tint);rooms.push(0);dirt.push(0,0);seeds.push(seed)}
     indices.push(n,n+1,n+2);if(corners.length===4)indices.push(n,n+2,n+3)
   }
   // A projecting canopy and front valance. Reuse the striped border of
@@ -314,7 +318,7 @@ export function facades(kits=null){
       for(const p of [a,b]){
         xyz.push(p[0]+dx*offset,top-drop,p[1]+dz*offset)
         uv.push(p===a?0:bays/4,1-(6+v)/STRIPS)
-        tones.push(light,light,light);rooms.push(0);dirt.push(0,0)
+        tones.push(light,light,light);rooms.push(0);dirt.push(0,0);seeds.push(seed)
       }
     }
     for(const i of [n,n+2])indices.push(i,i+2,i+1,i+1,i+2,i+3)
@@ -424,6 +428,7 @@ export function facades(kits=null){
     // B1444: house is its housing type (housing.js), or null for the general look.
     add(line,y,h,address,holes=[],cover,look,house){
       const general=!house&&architecture(look?.line||line,look?.h||h,look?look.address:address)
+      seed=seedOf(...(look?.line||line)[0])
       const {style,shop,roof:color,pitched,church}=general||{style:house.wall,shop:false,roof:house.roofStrip,church:false,pitched:house.roof!=='flat'||!!house.eaves}
       const tint=house?new T.Color(house.tint).toArray():white,groundTint=house?.groundTint?new T.Color(house.groundTint).toArray():tint
       if(house)house.roofTint=house.roofStrip===7?white:[.9,.9,.9]
@@ -472,7 +477,7 @@ export function facades(kits=null){
       if(kit){
         const closed=[...plain,plain[0]]
         free=(x,z,n)=>clearOfPlaces(x,z,closed,kits.places,within)&&!kits.blocked?.(x+n[0]*1.6,z+n[1]*1.6)
-        kits.house(y,strength(kind,Math.min(...sides.map(s=>near((s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2)))))
+        kits.house(y,strength(kind,Math.min(...sides.map(s=>near((s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2)))),seed)
         if(single&&h>=2.6)skipOf=houseDetails(kits,{house,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet:house?.parapet??.21,
           tint,free,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
       }
@@ -531,9 +536,9 @@ export function facades(kits=null){
       geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
       geo.setAttribute('color',new T.Float32BufferAttribute(tones,3))
       geo.setAttribute('room',new T.Float32BufferAttribute(rooms,1))
-      geo.setAttribute('grime',new T.Float32BufferAttribute(dirt,2))
+      geo.setAttribute('grime',new T.Float32BufferAttribute(dirt,2));geo.setAttribute('variety',new T.Float32BufferAttribute(seeds,1))
       geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
-      const m=new T.Mesh(geo,material??=wetted(grimy(streetAtlas()),'building'))
+      const m=new T.Mesh(geo,material??=varied(wetted(grimy(streetAtlas()),'building'),'building')) // B1238: each house its own
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       registerWalls(root,m,edges)
     }

@@ -6,6 +6,8 @@ import {speak} from './voice-rules.js'
 import {shine} from './car-shine.js'
 import {gain,roomLight,ROOM} from './lit-rules.js'
 import {grimy} from './grime.js'
+import {varied} from './material-variety.js'
+import {seedOf} from './material-variety-rules.js'
 import {THINGS} from './grime-rules.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
@@ -50,7 +52,7 @@ export function group(g,x=0,y=0,z=0,a=0){
 // or beyond the fog are not sent to the graphics card at all (unseen.js).
 // B1243: with ground(x,z) (the tile's terrain) each part carries the ground under it, so the foot of a post, a shelter
 // or a kiosk gets the grime band (grime.js); a part up in the air is too high for it.
-const grimed=grimy(new T.MeshStandardMaterial({flatShading:true}))
+const grimed=varied(grimy(new T.MeshStandardMaterial({flatShading:true})),'thing') // B1238: each thing its own tone, wear and gloss
 export function batch(g,cell=0,ground=null){
   g.updateWorldMatrix(true,true)
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
@@ -70,15 +72,18 @@ export function batch(g,cell=0,ground=null){
     // for each other, every frame.
     const dirty=ground&&geo!==litGeo,mesh=new T.InstancedMesh(geo.clone(),geo===litGeo?litMat:dirty?grimed:mats.get(0xffffff),list.length);mesh.userData.tileGeometry=true
     mesh.castShadow=mesh.receiveShadow=true
-    const foot=dirty&&new Float32Array(list.length*2)
+    const foot=dirty&&new Float32Array(list.length*2),seeds=dirty&&new Float32Array(list.length)
     list.forEach((o,i)=>{
       // The world height of the ground under the part's middle: the shader compares world heights.
       if(foot){const {12:x,14:z}=o.matrixWorld.elements;foot[2*i]=ground(x,z);foot[2*i+1]=THINGS}
+      // B1238: the seed of the whole thing the part belongs to (the group under g), so a bench's slats share a tone.
+      if(seeds){let r=o;while(r.parent&&r.parent!==g)r=r.parent;const {12:x,14:z}=r.matrixWorld.elements;seeds[i]=seedOf(x,z)}
       mesh.setMatrixAt(i,o.matrixWorld.premultiply(inv));mesh.setColorAt(i,geo===litGeo?tint.copy(o.material.color).setRGB(tint.r+2*(o.userData.lit||0),tint.g,tint.b):o.material.color)
       o.userData.thing?.parts.push({mesh,i}) // B1384: to find a lamp post again when a car hits it
       o.removeFromParent()
     })
     if(foot)mesh.geometry.setAttribute('grime',new T.InstancedBufferAttribute(foot,2))
+    if(seeds)mesh.geometry.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
     g.add(mesh)
   }
 }

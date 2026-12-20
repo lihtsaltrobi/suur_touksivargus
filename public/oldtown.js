@@ -9,6 +9,8 @@ import {roofHeight,kinds,covers,fronts,row,roofTone,frontTone,spires,toomas,toom
 import {wind} from './grove.js'
 import {grimy} from './grime.js'
 import {wetted} from './wet.js'
+import {varied} from './material-variety.js'
+import {seedOf} from './material-variety-rules.js'
 import {OLD_TOWN} from './grime-rules.js'
 import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
@@ -108,20 +110,21 @@ function toomasVane(root,x,y,z){
   g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(g)
   figure.onBeforeRender=()=>{g.rotation.y=toomasTurn(wind.time.value,wind.power.value)}
 }
-const walled=([map,panes])=>wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))),'building') // B1244
+const walled=([map,panes])=>varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))),'building'),'building') // B1244, B1238
 const build=()=>materials??=[
   walled(wallAtlas()),
-  wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),'building'),
-  wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(false),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.7}),'roof'),'building')
+  varied(wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),'building'),'building'),
+  varied(wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(false),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.7}),'roof'),'building'),'building')
 ]
 
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.
 // B960: kits collects the 3D window reveals and doors (facade-kits.js), when given.
 export function oldTown(kits=null){
-  const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[],dirt:[]})),colour=new T.Color()
+  const parts=[0,1,2].map(()=>({xyz:[],uv:[],tone:[],index:[],room:[],dirt:[],seed:[]})),colour=new T.Color()
   // B1243: the walls' grime (grime.js): the house's ground height and its strength, the town wall's the strongest.
-  let foot=0,grime=0
-  const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.dirt.push(foot,grime);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
+  // B1238: and the house's own seed (material-variety-rules.js), its tone, wear and gloss.
+  let foot=0,grime=0,seed=0
+  const put=(part,x,y,z,u,v,[r,g,b],shade=1,room=0)=>{part.xyz.push(x,y,z);part.room.push(room);part.dirt.push(foot,grime);part.seed.push(seed);part.uv.push(u,v);part.tone.push(r*shade,g*shade,b*shade);return part.xyz.length/3-1}
   const tone=hex=>colour.set(hex).toArray()
   const walls=parts[0],vanes=[]
   function quad(a,b,low,high,strip,bays,paint,base){
@@ -154,7 +157,7 @@ export function oldTown(kits=null){
     // Returns the roof's height under a pair of feet, as facades.js does.
     draw(house){
       const {x:ox,z:oz,kind}=house,y0=house.ground,paint=tone(frontTone(house))
-      foot=y0;grime=kind===kinds.fort?OLD_TOWN.fort:OLD_TOWN.house
+      foot=y0;grime=kind===kinds.fort?OLD_TOWN.fort:OLD_TOWN.house;seed=seedOf(ox,oz)
       for(let i=0;i<house.walls.length;i+=7){
         const [ax,az,bx,bz,low,high,blind]=house.walls.slice(i,i+7).map((v,k)=>k<6?v/10:v)
         const a=[ox+ax,oz+az],b=[ox+bx,oz+bz],width=Math.hypot(ax-bx,az-bz)
@@ -162,7 +165,7 @@ export function oldTown(kits=null){
         const n=kits&&kind!==kinds.fort&&kind!==kinds.church?outward(house,a,b,width):null
         for(const f of fronts(house,width,low,high,blind)){
           quad(a,b,y0+f.low,y0+f.high,f.row,f.bays,paint,f.low<.5)
-          if(n){kits.house(y0,grime);wallDetails(kits,{a,b,low:y0+f.low,high:y0+f.high,strip:f.row,bays:f.bays,n,foot:y0,old:true,free:(x,z,m)=>clearOfPlaces(x,z,house.blocks[0]?.line||[],kits.places,within)&&!kits.blocked?.(x+m[0]*1.6,z+m[1]*1.6)})}
+          if(n){kits.house(y0,grime,seed);wallDetails(kits,{a,b,low:y0+f.low,high:y0+f.high,strip:f.row,bays:f.bays,n,foot:y0,old:true,free:(x,z,m)=>clearOfPlaces(x,z,house.blocks[0]?.line||[],kits.places,within)&&!kits.blocked?.(x+m[0]*1.6,z+m[1]*1.6)})}
         }
       }
       const plain=kind===kinds.fort?row.stone:row.plain,mid=1-(plain+.5)/rows
@@ -196,6 +199,7 @@ export function oldTown(kits=null){
         geo.setAttribute('color',new T.Float32BufferAttribute(part.tone,3))
         if(!k)geo.setAttribute('room',new T.Float32BufferAttribute(part.room,1))
         if(!k)geo.setAttribute('grime',new T.Float32BufferAttribute(part.dirt,2))
+        geo.setAttribute('variety',new T.Float32BufferAttribute(part.seed,1))
         geo.setAttribute('uv',new T.Float32BufferAttribute(part.uv,2));geo.computeVertexNormals()
         const m=new T.Mesh(geo,build()[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       })
