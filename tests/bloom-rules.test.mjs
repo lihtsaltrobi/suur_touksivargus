@@ -96,7 +96,7 @@ test('wired: main.js and snaps.js draw through bloom.js, the row sits in the Con
   assert.match(readFileSync(new URL('../public/snaps.js',import.meta.url),'utf8'),/\bdraw\(\)/)
   const bloom=readFileSync(new URL('../public/bloom.js',import.meta.url),'utf8')
   assert.match(bloom,/#controlsSettings/)
-  // Off is the plain draw, nothing else.
-  assert.match(bloom,/if\(mode==='off'\)\{if\(city\)release\(\);renderer\.render\(scene,camera\);return\}/)
+  // Off (and the ambient occlusion off, B1213) is the plain draw, nothing else.
+  assert.match(bloom,/if\(mode==='off'&&ao==='off'\)\{if\(city\)release\(\);occlude\(null\);renderer\.render\(scene,camera\);return\}/)
   assert.match(readFileSync(new URL('../public/style.css',import.meta.url),'utf8'),/#controlsSettings \.bloom button/)
 })
