@@ -118,6 +118,38 @@ export const shopWords={
     alko:['Pudelipood','Veinikelder','Joogikamber','Korgikamber'],kalts:['Kaltsukas','Vanakraam','Taaskasutus','Kirbukamber'],
     loom:['Loomapood','Kutsu-Kiisu','Konutuba','Krõbinakamber'],sport:['Spordipood','Higipood','Tossukamber','Trenn']}
 }
+// B1280: the signs over the generic ground-floor shops of the houses (shop-sign-rules.js): by kind, the plain word of
+// the kind (for a mapped shop whose own sign hangs at its door, and the big roof letters of a service building) and a
+// few homely made-up names. Harmless, no real shop or chain; tests/shop-sign-rules.test.mjs checks them against chains.
+export const signWords={toit:'TOIDUKAUBAD',kiosk:'KIOSK',apteek:'APTEEK',lilled:'LILLED',juuksur:'JUUKSUR',kohvik:'KOHVIK',
+  restoran:'RESTORAN',baar:'BAAR',kingsepp:'KINGAPARANDUS',riided:'RÕIVAD',kingad:'JALATSID',raamat:'RAAMATUD',
+  pagar:'PAGARIÄRI',kalts:'TAASKASUTUS',optika:'OPTIKA',remont:'REMONT',ilu:'ILUSALONG',alko:'VEINID',
+  elektroonika:'ELEKTROONIKA',raud:'EHITUSKAUP',sisustus:'SISUSTUS',loom:'LEMMIKLOOM',sport:'SPORT'}
+export const signNames={
+  toit:['Kodune Pood','Nurga Poeke','Hommikupood','Kapsa Kauplus','Päikese Toidupood','Leivakõrre Pood'],
+  kiosk:['Nurgakiosk','Kioskike Nupsu','Lehe-Leida','Ajalehe Putka'],
+  apteek:['Apteek','Siili Apteek','Kummeli Apteek','Pärna Apteek','Rohukapp Ravi'],
+  lilled:['Lillepood Moon','Õiekamber','Kimbutuba Roos','Nurmenuku Lilled'],
+  juuksur:['Juuksur Säde','Salong Siidi','Kääride Tuba','Lokituba','Juuksur Tukk'],
+  kohvik:['Kohvik Kannike','Tassike','Kohvik Vahtra','Kringlituba','Kohvik Muki'],
+  restoran:['Söögituba Paja','Kõrts Kaevu Ääres','Supiköök Kulp'],
+  baar:['Baar Korgike','Pubi Tõrs','Õllekelder Vaat'],
+  kingsepp:['Kingaparandus','Kingsepp Konts','Tallatöökoda','Võtmed & Kingad'],
+  riided:['Butiik Salli','Moepood Mütsike','Rõivakamber','Garderoob Kase'],
+  kingad:['Kingakamber','Saapapood Sussike','Tallapood'],
+  raamat:['Raamatukamber','Lehekülg','Kirjatuba Pliiats'],
+  pagar:['Pagarikoda Sepik','Saiakamber','Leivakoda Kõrre','Koogituba Vurr'],
+  kalts:['Kaltsukas','Vanakraam Kirbu','Teine Ring'],
+  optika:['Optika Selge Silm','Prillikamber','Prillitoos'],
+  remont:['Telefoniremont','Vidinaarst','Ekraaniparandus','Akutohter'],
+  ilu:['Ilutuba Säravik','Küünetuba','Peeglikamber'],
+  alko:['Pudelipood','Veinikelder Kork','Korgikamber'],
+  elektroonika:['Vidinapood','Pistikupood','Juhtmekamber'],
+  raud:['Naelakamber','Kruvikamber','Haamri Kaup'],
+  sisustus:['Padjapood','Lambipood','Mööblikamber'],
+  loom:['Kutsu-Kiisu','Krõbinakamber'],
+  sport:['Higipood','Tossukamber']
+}
 // B903: pension sellers on the street; made-up funds, no real fund or bank.
 export const pensions={porsas:'Pensionipõrsas',kiik:'Kindla Kiiktooli Fond',kuld:'Kuldsete Aastate Kassa'}
 // B1525: the made-up crisis agency behind the city's emergency alert (alarm-rules.js). No real agency.

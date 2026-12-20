@@ -198,7 +198,7 @@ test('B1283 the street: racks need a wide pavement, are never empty, have stripp
 })
 
 test('B1283 wired in: houses after their utilities, the street after its utilities and before the pads; no brands',()=>{
-  assert.match(read('facades.js'),/houseStories\(kits,hu,houseUtilities\(kits,hu\)\)/)
+  assert.match(read('facades.js'),/houseStories\(kits,hu,(walled=)?houseUtilities\(kits,hu\)\)/)
   const road=read('road-art.js')
   assert.ok(road.indexOf('streetUtilities(t,inside,distance)')<road.indexOf('streetStories(t,inside,distance)')&&road.indexOf('streetStories(t,inside,distance)')<road.indexOf('contactPads(t,'))
   assert.match(read('street-stories.js'),/t\.props\.push\(propSlab/);assert.match(read('street-stories.js'),/utilityPads/)

@@ -19,6 +19,7 @@ import {kitFor,clearOfPlaces,MOST} from './facade-kits-rules.js'
 import {wallDetails,houseDetails,balconyColumn,coping,roofVents,chimney,sidesOf} from './facade-details.js'
 import {houseUtilities,roofUtilities} from './utilities.js'
 import {houseStories} from './story-props.js'
+import {shopSigns} from './shop-signs.js'
 import {skirtBottom,PLINTH} from './contact-rules.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
@@ -287,7 +288,7 @@ let material
 export function facades(kits=null){
   const xyz=[],uv=[],indices=[],tones=[],rooms=[],edges=[],dirt=[],seeds=[],wears=[]
   // B1617: the blank ends of the house added last (gable-rules.js): [{a, b, low, high}], for its wall adverts.
-  let blank=[]
+  let blank=[],last=null
   const white=[1,1,1],dim=[.48,.57,.72]
   // B1243: the grime at a wall's foot (grime.js): the house's ground height and the wall's strength; near(x,z) gives
   // metres to the nearest street (city.js), Infinity until it is known.
@@ -435,6 +436,8 @@ export function facades(kits=null){
     streets(fn){near=fn},
     grounds(fn){ground=fn},
     get blank(){return blank},
+    // B1280: the house added last: whether it is a shop and its storeys (city.js puts its corner plate by them).
+    get last(){return last},
     // B951: holes are courtyards, left open in the roof and walled like the outline.
     // B1413: cover holds runs [first edge, count, neighbour's height] of edges against another step of the
     // same house (edges count on from the outline through the holes); look is the house's line, height and
@@ -485,6 +488,8 @@ export function facades(kits=null){
       const kind=house?{type:house.type}:{style:church?16:style}
       wearKind=wallKind(kind);wearTop=roof+(slope||hip?0:house?house.parapet:.21)
       let edge=0,closest=Infinity;foot=y
+      const canopied=new Set() // B1280: the outer walls with the shop's awning, for its signs
+      let walled=null
       // B960: the house's kit of 3D parts (facade-kits-rules.js): its entrances and stairwells first, so its walls'
       // frames leave their bays to them.
       const kit=kits&&!church?kitFor(kind):null,plain=outer.map(p=>[p.x,p.y]),sides=kit?sidesOf(plain,side):[]
@@ -519,7 +524,7 @@ export function facades(kits=null){
           if(bottom+rise>y+(next??-1)+.01)wall(a,b,bottom,bottom+rise,j===0?(shop?6:house?house.ground:style):style,bays,j===0,j===0?groundTint:tint)
         }
         wearAbove=false
-        if(points===outer&&next===undefined&&shop&&width>3&&rise>=3)canopy(a,b,y+rise-.08,width,bays,side)
+        if(points===outer&&next===undefined&&shop&&width>3&&rise>=3){canopy(a,b,y+rise-.08,width,bays,side);canopied.add(i)}
         // The eaves band, or a flat roof's parapet in the wall's own plain top.
         if(house&&!slope&&!hip)wall(a,b,roof,roof+house.parapet,style,bays,false,tint,0,.06,false)
         else wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
@@ -540,7 +545,7 @@ export function facades(kits=null){
             ridge:ridge&&ridge.map(v=>v/(Math.hypot(...ridge)||1)),floors,rise,ground:shop?6:house?house.ground:style,upper:style,style,
             doors:skipOf.doors||[],ends,balconies:house?.balconies,free,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))}
           // B1283: its doormat, mailboxes and notice board, the things on its balconies and in its windows (story-props.js).
-          houseStories(kits,hu,houseUtilities(kits,hu))
+          houseStories(kits,hu,walled=houseUtilities(kits,hu)) // B1280: the walls kept, for the shop signs
         }
         // A roof round courtyards too (its things kept off them), and each flat step of a LoD2 house its own.
         if(!slope&&!hip&&h>=6){
@@ -549,6 +554,13 @@ export function facades(kits=null){
             lifts:!back&&single&&house?.machine?Math.max(1,Math.floor((Math.max(...sides.map(s=>s.len))-6)/26)):0})
         }
       }
+      // B1280: a shop's signs over its awnings, clear of what the utilities and stories put on its walls (shop-signs.js).
+      if(kit&&shop&&canopied.size&&!(kits.count>=MOST*.95)){
+        kits.house(y,grime,seed)
+        shopSigns(kits,{plain,side,y,floors,rise,top:roof+(slope||hip?0:.21),flat:!slope&&!hip,upper:style,style,doors:skipOf.doors||[],ends,free,
+          score:s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4),edges:canopied,address,line},walled)
+      }
+      last={shop:!!shop,floors,rise}
       blank=plan.walls.map(([a,b])=>({a,b,low:y,high:roof}))
       if(back){
         // The top storey on the inset ring, its own roof and parapet.

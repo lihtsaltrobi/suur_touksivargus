@@ -22,6 +22,8 @@ import {frontage} from './addresses.js'
 import {facades,churchKinds,architecture} from './facades.js'
 import {oldTown} from './oldtown.js'
 import {kits as facadeKits} from './facade-kits.js'
+import {signQuads,cornerAt} from './shop-signs.js'
+import {addressPlate,cornerPlate,PLATE} from './shop-sign-rules.js'
 import {inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
@@ -162,7 +164,14 @@ function footprint(tile,b,streets,step){
   for(const l of house?.solids||[])tile.solids.push({...bounds(l),h:y+h}) // a Tallinna maja's stair tower
   if(address?.[3]&&h>2.6){
     const plate=frontage(line,address,tile.names,y)
-    if(plate)tile.plates.push(plate)
+    // B1280: the number plate shows the street over the number, and a house by a junction gets the street's plate on
+    // its corner (on a shop in the band over its awnings, where its signs leave it room; shop-signs.js).
+    if(plate)tile.plates.push(addressPlate(plate,address[2]))
+    const last=old?null:tile.faces.last,shop=last?.shop
+    if(plate&&(!shop||last.floors>=2)&&tile.plates.filter(p=>p.corner).length<PLATE.corner.most){
+      const corner=cornerPlate(line,plate,address[2],tile.names,y,shop?cornerAt(last.rise):undefined)
+      if(corner)tile.plates.push(corner)
+    }
   }
 }
 
@@ -393,6 +402,7 @@ export function city(root,plugins,warm=()=>()=>true){
       delete t.unjoined;yield
     }
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
+    parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
     t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:group(root),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[]})
     // B1402: Rita pood's lot straddles a tile seam; no tree or bench of either tile grows on it.
     if(Math.abs(t.x-ritaClear[0])<170&&Math.abs(t.z-ritaClear[1])<170)t.keep.push(ritaClear)
@@ -418,6 +428,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.addresses=t.labels.filter(r=>r.length===6)
     t.kits.places=(t.places||[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))
     t.kits.blocked=standsIn(t) // B960: no door of ours against the next house
+    t.kits.names=t.names // B1280: the street samples, for a shop's corner plate
     const tagged=new Map()
     t.kits.tags=(x,z)=>{const k=Math.floor(x/30)+','+Math.floor(z/30);if(!tagged.has(k))tagged.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return tagged.get(k)} // B1283
     t.plates=[]
@@ -462,7 +473,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield
     t.old.finish(t.g);delete t.faces;delete t.old;yield
-    t.kits.finish(t.g,t.keep);delete t.kits;yield
+    t.kits.signs.finish(t.g,t.keep);t.kits.finish(t.g,t.keep);delete t.kits;yield
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.

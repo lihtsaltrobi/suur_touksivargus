@@ -85,12 +85,21 @@ export function streetSigns(t,inside,distance){
   const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
   canvas.width=1024;canvas.height=48*Math.ceil(signs.length/4)
   const xyz=[],uv=[],indices=[]
-  signs.forEach(({x,y,z,nx,nz,w,h,text,post,thing:q},i)=>{
+  signs.forEach(({x,y,z,nx,nz,w,h,text,post,thing:q,street,corner},i)=>{
     if(q)q.plate={from:xyz.length/3,count:8}
     const a=i%4*256,b=Math.floor(i/4)*48
-    c.fillStyle=post?'#185190':'#142944';c.fillRect(a,b,256,48)
+    c.fillStyle=post||corner?'#185190':'#142944';c.fillRect(a,b,256,48)
     c.lineWidth=2;c.strokeStyle='#fef8e4';c.strokeRect(a+4,b+3,248,42)
-    c.fillStyle='#fff';c.font='bold 34px sans-serif';c.textAlign='center';c.fillText(text,a+128,b+36,232)
+    c.fillStyle='#fff';c.textAlign='center'
+    if(street||corner){
+      // B1280: the address plate (its street over the number) and the corner plate (shop-sign-rules.js): the letters
+      // drawn as much wider in the cell as the plate is narrower than it, so they keep their shape on the wall.
+      const k=256/48/(w/h)
+      c.save();c.translate(a+128,b);c.scale(k,1)
+      if(street){c.font='bold 14px sans-serif';c.fillText(street,0,17,228/k);c.font='bold 25px sans-serif';c.fillText(text,0,41,228/k)}
+      else{c.font='bold 27px sans-serif';c.fillText(text,0,34,228/k)}
+      c.restore()
+    }else{c.font='bold 34px sans-serif';c.fillText(text,a+128,b+36,232)}
     for(const side of post?[1,-1]:[1]){
       const n=xyz.length/3
       for(const v of [-1,1])for(const u of [-1,1]){

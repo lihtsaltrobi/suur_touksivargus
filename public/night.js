@@ -18,6 +18,8 @@ import {wet} from './wet.js'
 import {pool} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
 import {slotOf} from './ads-rules.js'
+import {signClock} from './shop-signs.js'
+import {weekday} from './piro-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,camera,floor} from './game.js'
 
 const towns=[['Tallinn',24.75,59.43,9000,1],['Maardu',25.02,59.47,3000,.3],['Tartu',26.72,58.378,5200,.8],['Narva',28.18,59.376,4200,.6],
@@ -126,6 +128,7 @@ onFrame(504,()=>{
   rooms.on.value=+(roomForce??roomsOn(G.quality)) // B1282: the rooms behind the glass, off on the low graphics setting
   litLevel.value=city?litAt(G.minutes):0
   adClock.value=slotOf(citySeconds(net.now(),net.epoch)) // B1617: the screens' advert of the moment
+  if(city)signClock(G.minutes,weekday(net.now(),net.epoch)) // B1280: the shops' AVATUD and SULETUD stickers
   if(city)street(G.minutes);else{count=lit=0;under.level=0}
   heads.count=count;grounds.count=lit
   for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
