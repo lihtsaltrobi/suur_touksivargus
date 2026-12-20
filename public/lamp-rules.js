@@ -54,12 +54,27 @@ export function glow(night,braked,wear=0){
 }
 // A lamp is seen from its own side only and fades with distance.
 export const facing=(dot,d)=>clamp(dot*2.2+.25)*clamp((far-d)/50)
-// The pool of the two front lamps on the road: across -1..1, along 0..1.
+// The pool of the two front lamps on the road: across -1..1, along 0..1. B1641: it falls off sooner towards its far
+// end (end^2.4, was 1.7), a patch of beam in front of the car rather than a sheet of light down the road.
+export const FALL=2.4
 export function pool(across,along){
   const w=.17+.36*along,lobe=x=>Math.exp(-(((across-x*w)/w)**2)*2.4)
   const start=clamp(along/.14),end=clamp((1-along)/.85)
-  return clamp((lobe(-.42)+lobe(.42))*.62*start*start*(3-2*start)*end**1.7*clamp((1-Math.abs(across))*3))
+  return clamp((lobe(-.42)+lobe(.42))*.62*start*start*(3-2*start)*end**FALL*clamp((1-Math.abs(across))*3))
 }
+// B1641: the pools of light on the ground (the headlights' here, the street lamps' in night.js) light what they fall
+// on instead of being added to it: the picture there is multiplied by 1 + the pool (lamps.js layer), so dark asphalt
+// gains little, a red lane stays red and snow, which sends back most of the light, gains most, and a pool can at most
+// double what is there; added, a car facing the camera washed the road white. Their size in metres (long down the
+// road, wide across; a single front lamp's smaller) and level against the lamp's colour, less on snow (winter.js
+// cover). B1225 had 30 × 17 m (16 × 8) at .55, the rear lamps' 3.4 × 3.2 at .5.
+export const BEAM={long:20,wide:10,smallLong:11,smallWide:5.5,level:.32,rearLong:3.4,rearWide:3.2,rear:.3,snow:.6}
+export const beamLevel=(level,snow=0)=>level*(1-(1-BEAM.snow)*clamp(snow))
+// A pool is laid on the ground as a GRID × GRID grid, each corner of it lifted or lowered onto the ground there:
+// one flat quad floated over a dip in front of whatever stood in it and was drawn over its foot (B1641, as the wet
+// streaks, wet-reflect-rules.js ROWS). Corner (i, j) of the grid lies at local (i/GRID - .5, j/GRID - .5).
+export const GRID=3
+export const corner=(i,j)=>[i/GRID-.5,j/GRID-.5]
 // A device that draws slower than this many seconds a frame on average gets the simple lamps.
 export const sluggish=.045
 export const pace=(mean,dt)=>mean+(Math.min(dt,.2)-mean)*.01

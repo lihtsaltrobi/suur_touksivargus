@@ -5,7 +5,8 @@ import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
 import {setLight} from './car-shine.js'
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,GRID,corner} from './lamp-rules.js'
+import {cover} from './winter.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
 import {decal} from './road-layers.js'
 import {lit} from './glass-rules.js'
@@ -26,13 +27,55 @@ export function texture(width,height,value){
   ctx.putImageData(img,0,0)
   return new T.CanvasTexture(c)
 }
+// A glow (offset false): added to what is behind it, so it lightens the sky, the road and fog alike and never darkens.
+// A pool of light on the ground (offset true, B1641): what is under it is multiplied by 1 + the pool, so it is lit as
+// a surface is, by what it sends back (lamp-rules.js BEAM), and the pool is laid on the ground corner by corner
+// (GRID, lie()); a polygon offset past the road's top layer (B1610, road-layers.js) of one pixel's slope, no more.
 export function layer(map,max,name,offset){
-  // Added to what is behind it, so it lightens the road, snow and fog alike and never darkens.
-  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false,
-    ...offset&&{polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:decal}}),max) // B1610: decals over every layer of the road (road-layers.js)
+  const geo=offset?new T.PlaneGeometry(1,1,GRID,GRID):new T.PlaneGeometry(1,1)
+  const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false,toneMapped:false,
+    ...offset?{blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.DstColorFactor,blendDst:T.OneFactor,
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:decal}:{blending:T.AdditiveBlending}})
+  const mesh=new T.InstancedMesh(geo,material,max),lies=[]
+  if(offset){
+    for(let j=0;j<=GRID;j++){const a=new T.InstancedBufferAttribute(new Float32Array(max*4),4).setUsage(T.DynamicDrawUsage);geo.setAttribute('lie'+j,a);lies.push(a)}
+    // Corner (i, j) rises lie_j[i] along the pool's own up (its local z, the ground's normal).
+    material.onBeforeCompile=sh=>{
+      sh.vertexShader='attribute vec4 lie0,lie1,lie2,lie3;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        {float i=floor((position.x+.5)*${GRID}.+.5),j=floor((position.y+.5)*${GRID}.+.5);
+        transformed.z+=dot(j<.5?lie0:j<1.5?lie1:j<2.5?lie2:lie3,vec4(equal(vec4(i),vec4(0,1,2,3))));}`)
+    }
+    material.customProgramCacheKey=()=>'b1641-pool'
+  }
+  mesh.userData.lies=lies
   mesh.setColorAt(0,paint.set(0));mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.name=name
-  registerEffects(mesh)
+  registerEffects(mesh,...lies)
   scene.add(mesh);return mesh
+}
+// The ground's height, asked once per metre square and kept a few seconds (floor is slow).
+const heights=new Map()
+let heightsAt=0
+function groundAt(x,z){
+  const key=Math.round(x)*1e6+Math.round(z)
+  let h=heights.get(key)
+  if(h===undefined){h=floor(x,z);heights.set(key,h)}
+  return h
+}
+const corner3=new T.Vector3()
+// B1641: lays pool i of mesh (a layer() with offset), placed by matrix m, on the ground: each grid corner rises or
+// sinks to lift metres over the ground under it (height(x,z), the ground by default).
+export function lie(mesh,i,m,lift,height=groundAt){
+  const now=performance.now()
+  if(now-heightsAt>5000||heights.size>20000){heightsAt=now;heights.clear()}
+  const lies=mesh.userData.lies,e=m.elements
+  const ny=e[9] // a unit along local z moves a corner this much up
+  for(let j=0;j<=GRID;j++){
+    const a=lies[j].array
+    for(let k=0;k<=GRID;k++){
+      const [x,y]=corner(k,j);corner3.set(x,y,0).applyMatrix4(m)
+      a[i*4+k]=Math.abs(ny)>.2?(height(corner3.x,corner3.z)+lift-corner3.y)/ny:0
+    }
+  }
 }
 onSetup(()=>{
   halos=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:Math.min(1,(1-r)**2.6*1.1+(r<.2?.6:0))}),shown*4,'Autotuled')
@@ -70,6 +113,7 @@ function halo(o,x,y,z,level,scale,color){
   halos.setMatrixAt(count,m4);halos.setColorAt(count++,paint.copy(color).multiplyScalar(k))
 }
 function puddle(o,z,long,wide,level,color){
+  level=beamLevel(level,cover.snow.value) // B1641: less on snow (lamp-rules.js BEAM)
   if(level<.02||puddles>=pools*2)return
   // Laid on the slope of the ground between its two ends.
   const way=Math.sign(z),e=o.matrixWorld.elements,X=e[12],Z=e[14],a=Math.atan2(e[8],e[10])+(way>0?Math.PI:0),s=-Math.sin(a),c=-Math.cos(a)
@@ -78,6 +122,7 @@ function puddle(o,z,long,wide,level,color){
   m4.compose(at.set((x0+x1)/2,(h0+h1)/2+.13,(z0+z1)/2),turn.setFromEuler(flat),size.set(wide,long,1))
   // B1244: brighter on a wet road (wet-rules.js pool).
   const g=wet.gloss.value
+  lie(roads,puddles,m4,.13)
   roads.setMatrixAt(puddles,m4);roads.setColorAt(puddles++,paint.copy(color).multiplyScalar(level*wetPool(wet.state.value.x*Math.min(g.x,g.y)).boost))
 }
 // After the traffic, the actors and the camera of this frame.
@@ -105,8 +150,8 @@ onFrame(505,dt=>{
       for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead),(.5+.75*night)*small,white)
       for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),(on?.75:.42)*(1+.35*night)*small,red)
       if(night>.05&&puddles<pools*2-1&&d<110){
-        if(ahead)puddle(v.o,f[2]-h,f[0]?30:16,f[0]?17:8,g.road*(v.me&&beam?.45:.55)*small*ahead,white)
-        if(behind)puddle(v.back||v.o,r[2]+h,3.4,3.2,g.red*.5*behind,red)
+        if(ahead)puddle(v.o,f[2]-h,f[0]?BEAM.long:BEAM.smallLong,f[0]?BEAM.wide:BEAM.smallWide,g.road*BEAM.level*(v.me&&beam?.82:1)*small*ahead,white)
+        if(behind)puddle(v.back||v.o,r[2]+h,BEAM.rearLong,BEAM.rearWide,g.red*BEAM.rear*behind,red)
       }
       if(v.me&&beam){
         const e=v.o.matrixWorld
@@ -124,7 +169,7 @@ onFrame(505,dt=>{
     }
   }
   halos.count=count;roads.count=puddles
-  for(const mesh of [halos,roads]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+  for(const mesh of [halos,roads]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
 })
 // A device that has lost the real light gets fewer street lamps too.
 export const simple=()=>!beam

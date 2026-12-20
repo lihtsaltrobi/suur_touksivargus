@@ -8,7 +8,7 @@ import {litAt,underRoof} from './lit-rules.js'
 import {project} from './projection.js'
 import {windows,rooms} from './lit-windows.js'
 import {roomsOn} from './room-rules.js'
-import {layer,texture,simple} from './lamps.js'
+import {layer,texture,simple,lie} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
@@ -80,7 +80,9 @@ function street(minutes){
       lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(15,15,1)),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
     }
     const mine=x===under.at.x&&z===under.at.z&&!simple()?1-.45*under.level:1
-    grounds.setMatrixAt(lit,sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(level*Math.min(1,(150-d)/40)*glowing*mine*sheen.boost))
+    const m=sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m
+    lie(grounds,lit,m,.14) // B1641: on the ground corner by corner (lamps.js)
+    grounds.setMatrixAt(lit,m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(level*Math.min(1,(150-d)/40)*glowing*mine*sheen.boost))
   }
 }
 // The pool laid by m, stretched along the line from it to the camera and moved towards it (wet-rules.js pool).
@@ -106,6 +108,7 @@ function forecourts(level,cam,most){
     }
     flat.set(-Math.PI/2,f.a,0)
     m4.compose(at.set(f.x,f.y+.16,f.z),turn.setFromEuler(flat),size.set(f.l,f.w,1))
+    lie(grounds,lit,m4,.16,()=>f.y)
     grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.17:.14))) // milder: the pool adds on top of snow in winter
   }
 }
@@ -133,7 +136,7 @@ onFrame(504,()=>{
   if(city)signClock(G.minutes,weekday(net.now(),net.epoch)) // B1280: the shops' AVATUD and SULETUD stickers
   if(city)street(G.minutes);else{count=lit=0;under.level=0}
   heads.count=count;grounds.count=lit
-  for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+  for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
   sky.visible=night>.02
   if(!sky.visible)return
   sky.position.copy(camera.position)

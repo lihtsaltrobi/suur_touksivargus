@@ -10,8 +10,9 @@ const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v
 export const HALO={size:1.25,grow:.012,level:.72}
 // The pool of light a lamp lays on the ground (night.js), against its warm colour: level, and on snow (winter.js
 // cover 0..1) only snow of it. B1641/B1642: snow scatters the light it gets every way, a soft lit pool and no
-// mirror (wet-reflect-rules.js SURFACE); added at .4 to white snow it reached the screen's full round every lamp.
-export const POOL={level:.4,snow:.7}
+// mirror (wet-reflect-rules.js SURFACE). Since B1641 the pool lights what it falls on (lamps.js layer: × 1 + pool)
+// instead of being added to it at .4, which washed asphalt and the red lane beige round every lamp.
+export const POOL={level:.4,snow:.6}
 export const poolLevel=(snow=0)=>POOL.level*(1-(1-POOL.snow)*clamp(snow))
 // A number 0..1 that belongs to a place and is the same for every player.
 export const own=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v)}

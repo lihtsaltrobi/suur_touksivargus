@@ -127,6 +127,7 @@
     {"name":"b1640-traffic","town":"Tallinn","look":[1600,118,25,80,3],"lift":1.6,"shows":"B1640 Narva mnt traffic at eye height, cars from near to some 150 m"},
     {"name":"glare-walk","town":"Tallinn","cam":[-577.356,-5.838,804.013,-2.914,0.03],"player":[-580.07,792.32],"shows":"B1641 Tehnika tn from the snowy pavement beside its red cycle lane, street lamps ahead (lamp streaks and halos)"},
     {"name":"glare-drive","town":"Tallinn","cam":[-585.88,-6.3,805.98,-2.914,0.02],"player":[-588.59,794.29],"shows":"B1642 Tehnika tn from a car's seat: asphalt, red cycle lane, pavement and lamps ahead"},
-    {"name":"glare-bus","town":"Tallinn","cam":[-441.12,-3.971,1173.6,-0.047,0.04],"player":[-441.68,1185.6],"time":"21:50","run":1,"shows":"B1641 a bus on Tehnika tn between the camera and the lamps behind it (no lamp light over the bus)","notes":"run: the buses are chosen round the player only when the clock moves"}
+    {"name":"glare-bus","town":"Tallinn","cam":[-441.12,-3.971,1173.6,-0.047,0.04],"player":[-441.68,1185.6],"time":"21:50","run":1,"shows":"B1641 a bus on Tehnika tn between the camera and the lamps behind it (no lamp light over the bus)","notes":"run: the buses are chosen round the player only when the clock moves"},
+    {"name":"glare-oncoming","town":"Tallinn","cam":[-585.88,-6.3,805.98,-2.914,0.02],"player":[-588.59,794.29],"time":"23:30","shows":"B1641 Tehnika tn at night from a car's seat, a car coming with its headlights towards the camera"}
   ]
 }
