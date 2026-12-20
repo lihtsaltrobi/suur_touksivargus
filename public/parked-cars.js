@@ -11,9 +11,11 @@ import {roadRoll} from './ground-contact-rules.js'
 import {lenses,shine} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
 import {bareModel} from './vehicles-art.js'
+import {paint,markPaint} from './car-lite.js'
+import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
 const glass=0x26384a,red=0xd2262c,tail=0xff2a34,under=0x16171a
-// Stands for the car's own paint; the mesh swaps it for the colour of each car.
-const paint=0x010203,code=new T.Color(paint).toArray()
+// Stands for the car's own paint (car-lite.js), the mesh swaps it for the colour of each car.
+const code=new T.Color(paint).toArray()
 const bodies={
   Car(o,n){
     form(o,paint,[[.22,1.82,4.28],[.4,1.95,4.49],[.74,1.96,4.42],[.9,1.82,4.17]],n)
@@ -106,36 +108,45 @@ export const bodyShape=type=>shape(type)
 const wholes=new Map()
 export function wholeShape(type){
   if(!wholes.has(type)){
-    const geo=bareModel(type,paint).children[0].geometry.clone(),c=geo.attributes.color
     // Its paint carries the kind 4 (car-shine.js lenses), red + 8.
-    for(let i=0;i<c.count;i++){const r=c.getX(i),base=r-2*Math.floor(r*.5);if(Math.abs(base-code[0])<1e-4&&Math.abs(c.getY(i)-code[1])<1e-4&&Math.abs(c.getZ(i)-code[2])<1e-4)c.setX(i,-1)}
+    const geo=markPaint(bareModel(type,paint).children[0].geometry.clone())
     delete geo.userData.pieces
     wholes.set(type,geo)
   }
   return wholes.get(type)
 }
-// The paint (red below 0) takes each car's own colour; the other parts carry their kind (car-shine.js).
-const shapes=new Map(),look=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8}),
-  'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537')
+// The paint (red below 0) takes each car's own colour; the other parts carry their kind (car-shine.js). B1647: each
+// instance its share of the pixels over a cross-fade (fade-art.js), so every mesh drawn with it has standFade.
+const shapes=new Map()
+export const look=fadeByInstance(shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8}),
+  'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537'))
 export const styles=Object.keys(bodies)
 const at=new T.Matrix4(),place=new T.Vector3(),turn=new T.Quaternion(),lean=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(),c=new T.Color()
 const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),size.setScalar(on?1:0))
-// Shows or hides one standing car.
-export function show(q,on=true){q.mesh.setMatrixAt(q.i,pose(q,on));q.mesh.instanceMatrix.needsUpdate=true}
+// Shows or hides one standing car; B1647: v, its share of the pixels (fade-art.js).
+export function show(q,on=true,v=0){
+  q.mesh.setMatrixAt(q.i,pose(q,on));q.mesh.instanceMatrix.needsUpdate=true
+  const fade=q.mesh.geometry.attributes.standFade
+  if(fade&&fade.getX(q.i)!==v){fade.setX(q.i,v);fade.needsUpdate=true}
+}
 // The cars nearest to the player with their wheels and lamps: one mesh a style for the whole city. fill() returns the
-// cars it has no room for. B1640: build, the shape of a style (wholeShape for the closest ones).
+// cars it has no room for. B1640: build, the shape of a style (wholeShape for the closest ones). B1647: share(q), each
+// car's share of the pixels (fade-art.js), its shadow fading with it.
 export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
   const meshes=new Map(styles.map(type=>{
     const made=build(type),mesh=new T.InstancedMesh(build===shape?made:made.clone(),look,most);mesh.name=name
-    mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh);return [type,mesh]
+    mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh)
+    fadeAttribute(mesh,most);mesh.customDepthMaterial=fadeDepth()
+    return [type,mesh]
   }))
-  return {meshes,fill(list){
+  return {meshes,fill(list,share=()=>0){
     const over=[];for(const mesh of meshes.values())mesh.count=0
     for(const q of list){
       const mesh=meshes.get(q.type);if(mesh.count===most){over.push(q);continue}
+      mesh.geometry.attributes.standFade.setX(mesh.count,share(q))
       mesh.setMatrixAt(mesh.count,pose(q,true));mesh.setColorAt(mesh.count++,c.set(q.color))
     }
-    for(const mesh of meshes.values()){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true}
+    for(const mesh of meshes.values()){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=mesh.geometry.attributes.standFade.needsUpdate=true}
     return over
   }}
 }
@@ -148,7 +159,7 @@ export function standing(g,list,height=null){
     if(!shapes.has(type))shapes.set(type,shape(type,true))
     // B1385: a shape of its own for every mesh.
     const mesh=new T.InstancedMesh(shapes.get(type).clone(),look,cars.length);mesh.userData.tileGeometry=true
-    mesh.name='Pargitud autod';mesh.receiveShadow=true;g.add(mesh)
+    mesh.name='Pargitud autod';mesh.receiveShadow=true;g.add(mesh);fadeAttribute(mesh,cars.length)
     cars.forEach((q,i)=>{q.mesh=mesh;q.i=i;show(q);mesh.setColorAt(i,c.set(q.color))})
   }
   return list

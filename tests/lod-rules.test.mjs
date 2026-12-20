@@ -1,10 +1,10 @@
 // B1640: the simple shapes come where they are small in the picture, never right by the player.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {span,reach,range,simpler,SPECS} from '../public/lod-rules.js'
+import {span,reach,range,simpler,SPECS,blend,stepped,fade,STEPS} from '../public/lod-rules.js'
 import * as cars from '../public/far-cars-rules.js'
 import * as walkers from '../public/throng-rules.js'
-import {swap,real,near,leave} from '../public/parked-rules.js'
+import {swap,real,near,leave,layers} from '../public/parked-rules.js'
 import {T,dispose} from '../public/art.js'
 import {grove} from '../public/grove.js'
 
@@ -128,4 +128,46 @@ test('a standing car: whole body close by, close shape further, plain beyond, re
   assert.equal(swap('real',real[1]+1,false,5,upTo,wholeTo),'whole')
   // The slowest tier keeps the whole body at least 20 m round the camera.
   for(let level=0;level<5;level++)assert.ok(range('whole',level,300,80)>=20)
+})
+
+test('B1647: a model and its stand-in cross-fade over a band round the switch, a step of distance a step of share',()=>{
+  assert.equal(blend(50,100,20),0);assert.equal(blend(89.9,100,20),0);assert.equal(blend(100,100,20),.5);assert.equal(blend(110,100,20),1)
+  assert.equal(blend(99,100,0),0);assert.equal(blend(101,100,0),1)
+  assert.equal(stepped(0),0);assert.equal(stepped(1),1)
+  // Inside the band neither alone, whatever the rounding; one material a step.
+  assert.equal(stepped(1e-4),1/STEPS);assert.equal(stepped(1-1e-4),(STEPS-1)/STEPS)
+  for(const kind of ['car','walker','whole','parked']){
+    const band=SPECS[kind].band
+    assert.ok(band>0,kind+' has a band')
+    for(const [level,height] of [[0,0],[0,1080],[2,720],[4,600]]){
+      const at=range(kind,level,height,59)
+      assert.equal(fade(kind,at-band/2-.01,level,height,59),0);assert.equal(fade(kind,at+band/2+.01,level,height,59),1)
+      // Never back and never a jump: moving out 10 cm at a time the share grows by one step at most.
+      let was=0
+      for(let d=at-band;d<=at+band;d+=.1){const f=fade(kind,d,level,height,59);assert.ok(f>=was&&f-was<=1/STEPS+1e-9,kind+' '+d);was=f}
+    }
+  }
+  // The far shapes still come no nearer than B1640's: the band's far end lies beyond the old switch.
+  for(let level=0;level<5;level++)assert.ok(range('car',level)+SPECS.car.band/2>=SPECS.car.floor[level])
+})
+
+test('B1647: a standing car is drawn whole in exactly one shape, or shared between two over a band, never in none',()=>{
+  // Of the pixels: a share v > 0 keeps 1 - v (going), v < 0 takes -v (coming), 0 all of them.
+  const cover=v=>v===undefined?0:v>0?1-v:v<0?-v:1
+  for(const [height,level] of [[1080,0],[600,0],[600,4]]){
+    const upTo=range('parked',level,height,59),wholeTo=range('whole',level,height,59)
+    let was=null
+    for(let d=0;d<upTo+40;d+=.25){
+      const L=layers(d,upTo,wholeTo),drawn=Object.keys(L)
+      assert.ok(drawn.length>=1&&drawn.length<=2,JSON.stringify([d,L]))
+      assert.ok(Math.abs(drawn.reduce((s,k)=>s+cover(L[k]),0)-1)<1e-9,'all of the car, once: '+JSON.stringify([d,L]))
+      if(drawn.length===2)assert.ok(L[drawn[0]]===-L[drawn[1]]&&L[drawn[0]]>0,'the going one first, the coming one the same share')
+      was=L
+    }
+    assert.deepEqual(layers(1,upTo,wholeTo),{whole:0});assert.deepEqual(layers((wholeTo+upTo)/2,upTo,wholeTo),{near:0})
+    assert.deepEqual(layers(upTo+SPECS.parked.band,upTo,wholeTo),{far:0})
+    assert.ok(layers(wholeTo,upTo,wholeTo).whole>0&&layers(upTo,upTo,wholeTo).near>0)
+  }
+  // Without the whole body (no picture): the close shape, then the far one.
+  assert.deepEqual(layers(10),{near:0});assert.deepEqual(layers(200),{far:0})
 })

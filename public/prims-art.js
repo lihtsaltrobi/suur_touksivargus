@@ -139,7 +139,11 @@ export const colors=[yellow,0xff5469,0x13d09e,0x4988ff]
 // A negative n is a car's section: eight points make a box with cut corners; B1537: more make it round at the corners.
 const shapes=new Map()
 export function form(parent,color,rings,n=8,side=0){
-  const car=n<0,round=n<-8,key=JSON.stringify([rings,n,side]);n=Math.abs(n)
+  return part(parent,formShape(rings,n,side),color,0,0,0,1,1,1)
+}
+// The shape of a form(), made once; it keeps what it was made from (B1647: car-lite.js makes it again with fewer points).
+export function formShape(rings,n=8,side=0){
+  const car=n<0,round=n<-8,key=JSON.stringify([rings,n,side]),given=n;n=Math.abs(n)
   if(!shapes.has(key)){
     const vertices=[],faces=[]
     for(const [y,w,d,z=0] of rings){
@@ -156,9 +160,9 @@ export function form(parent,color,rings,n=8,side=0){
     for(let i=1;i<n-1;i++)faces.push(0,i+1,i,last,last+i,last+i+1)
     const geo=new T.BufferGeometry()
     geo.setIndex(faces);geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
-    geo.computeVertexNormals();geo.computeBoundingBox();shapes.set(key,geo)
+    geo.computeVertexNormals();geo.computeBoundingBox();geo.userData.form=[rings,given,side];shapes.set(key,geo)
   }
-  return part(parent,shapes.get(key),color,0,0,0,1,1,1)
+  return shapes.get(key)
 }
 // Merge rigid parts and reuse their geometry across the city.
 // B1537: a part marked by car-shine.js lenses() keeps its kind in the red of its colour, which painted reads back.

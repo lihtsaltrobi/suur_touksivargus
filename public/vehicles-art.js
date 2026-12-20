@@ -39,6 +39,10 @@ export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type,crush
 // B1640: the whole baked body of a style in exactly this paint, as no driven car has it (parked-cars.js wholeShape): no
 // paint limit, no dents, no shell for shots.
 export const bareModel=(type,color)=>model(new T.Group(),type,color)
+// B1647: the parts of a car's model as built, unbaked, their glass, lamps and paint sorted (car-shine.js lenses), for
+// car-lite.js to thin out into its far stand-in.
+let raw=false
+export function rawModel(type,color){raw=true;try{return model(new T.Group(),type,color)}finally{raw=false}}
 // B1149: the broken glass and lamps of a car (glass-rules.js) on its baked body: the same program with the state in two
 // uniforms, one material per state that is seen (and per wreck or not), made once and shared by every such car.
 const brokenLooks=new Map()
@@ -250,8 +254,8 @@ function blenderSport(o,color){
 }
 // B1537: before a model is baked its glass, lamps and paint are sorted out, if the vehicle has lamps (lamp-rules.js).
 function baked(o,key,kind,paint){
-  if(!models.has(key)){const lit=spots[kind];if(lit&&!lit.dark)lenses(o,paint,!lit.front[0])}
-  return bake(o,key)
+  if(raw||!models.has(key)){const lit=spots[kind];if(lit&&!lit.dark)lenses(o,paint,!lit.front[0])}
+  return raw?o:bake(o,key)
 }
 function model(g,type,color,kind=type){
   const o=group(g)
@@ -330,7 +334,7 @@ function model(g,type,color,kind=type){
     box(o,0xff283a,0,.831,.84,.285,.085,.062)
     return baked(o,'Moto',kind)
   }else if(type==='Van'){
-    if(models.has('Van'))return bake(o,'Van')
+    if(!raw&&models.has('Van'))return bake(o,'Van')
     const gold=0xffac20
     form(o,gold,[[.247,1.96,4.73],[.86,2.01,4.79],[1.064,1.98,4.48]],-8)
     form(o,0x264f71,[[1.05,1.97,1.77,-1.32],[1.903,1.853,1.155,-1.043]],-8)
@@ -362,11 +366,11 @@ function model(g,type,color,kind=type){
     return baked(o,'Van',kind)
   }else if(bodies[type]){
     const key=type+color
-    if(!models.has(key))bodies[type](o,color)
+    if(raw||!models.has(key))bodies[type](o,color)
     return baked(o,key,kind,color)
   }else{
     const key='car'+color
-    if(models.has(key))return bake(o,key)
+    if(!raw&&models.has(key))return bake(o,key)
     const glass=0x23476c,silver=0xdce9f6
     // Chamfered bodywork, sloping windscreen and rear quarter lights.
     form(o,color,[[.207,1.81,4.27],[.381,1.951,4.49],[.739,1.958,4.42],[.899,1.817,4.17]],-12)

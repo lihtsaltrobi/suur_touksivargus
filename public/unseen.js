@@ -6,11 +6,12 @@ import {T} from './art.js'
 import {joinWoods} from './grove.js'
 import {cullEffects} from './effect-view.js'
 import {standIns} from './throng-art.js'
-import {simple} from './throng-rules.js'
+import {share as walkerShare} from './throng-rules.js'
 import {crowd} from './throng.js'
 import {farUmbrellas} from './weather-npc.js' // B1198
 import {standIns as carStandIns} from './far-cars.js'
-import {stands,simple as plainCar} from './far-cars-rules.js'
+import {stands,share as carShare} from './far-cars-rules.js'
+import {fadeActor,restore} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range} from './lod-rules.js'
@@ -18,7 +19,7 @@ import {range} from './lod-rules.js'
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
-const hidden=[],kids=[],misty=[],quarters=[],joined=[]
+const hidden=[],kids=[],misty=[],quarters=[],joined=[],fading=[],undo=[]
 const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
 let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
 function look(actor,[r,h],far){
@@ -32,22 +33,30 @@ function look(actor,[r,h],far){
   actor.userData.unseen=out;counted++
   if(out&&actor.children!==none){hidden.push(actor);kids.push(actor.children)}
 }
+// B1647: the stand-in's share f of an actor's pixels (0 none, 1 all: its own model is left out of the picture and, for
+// a walker, its limbs are not posed). In between both are drawn, each in its part of the screen-door (fade-art.js).
+function swapIn(a,f,add){
+  const u=a.userData
+  u.far=false;u.fade=0
+  if(!(f>0)||!add(f<1?-f:0))return false
+  u.fade=f
+  if(f<1){fading.push(a,f);return false}
+  u.far=true;hidden.push(a);kids.push(a.children)
+  return true
+}
+const off=({x,y,z})=>Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)
 // B1475: a street walker seen far off is drawn as a plain figure among all the others (throng-art.js) and its own
 // limbs are neither posed nor drawn. Not one on wheels, in uniform or in a conversation (talk.js).
 function distant(rec){
   const a=rec.actor,u=a.userData
   if(u.unseen||!a.visible||rec.mount||rec.officer||rec.talking){u.far=false;return}
-  const {x,y,z}=a.position
-  u.far=simple(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality,tall,camera.fov)&&figures.add(a)
-  if(u.far){hidden.push(a);kids.push(a.children);umbrellas.add(rec)}
+  if(swapIn(a,walkerShare(off(a.position),G.quality,tall,camera.fov),v=>figures.add(a,v)))umbrellas.add(rec)
 }
-// B1543: a traffic car seen far off is one plain car among all the others (far-cars.js); its own model is not drawn.
+// B1543: a traffic car seen far off is one stand-in among all the others (far-cars.js); its own model is not drawn.
 function distantCar(car){
   const a=car.actor,u=a.userData
   if(u.unseen||!a.visible||!stands(car)){u.far=false;return}
-  const {x,y,z}=a.position
-  u.far=plainCar(Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z),u.far,G.quality,tall,camera.fov)&&cars.add(car)
-  if(u.far){hidden.push(a);kids.push(a.children)}
+  swapIn(a,carShare(off(a.position),G.quality,tall,camera.fov),v=>cars.add(car,v))
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
@@ -96,7 +105,7 @@ function prepare(){
 }
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
-  hidden.length=kids.length=misty.length=quarters.length=joined.length=counted=occluded=0
+  hidden.length=kids.length=misty.length=quarters.length=joined.length=fading.length=counted=occluded=0
   if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
   figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
@@ -124,8 +133,10 @@ export function show(render,low=false){
   }
   const unready=prepare()
   for(const actor of hidden)actor.children=none
+  for(let i=0;i<fading.length;i+=2)fadeActor(fading[i],fading[i+1],undo)
   for(const {o} of unready)o.visible=false
   try{render()}finally{
+    restore(undo)
     for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
     for(const {o} of unready)o.visible=true
     crowd.far=figures.mesh.count

@@ -3,6 +3,7 @@
 // legs in its trousers' colour, body and arms in its top's, face and hands in its skin's and a cap of its hair's
 // (person-art.js palette). One instanced mesh for all of them, its shadow one more draw.
 import {T} from './art.js'
+import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
 
 // The figure in the walker's own frame (person-art.js: hips at .91, shoulders at 1.455, facing -z), as boxes:
 // [part, x, y, z, width, height, depth]; part 0 hair, 1 skin, 2 top, 3 bottom.
@@ -38,20 +39,24 @@ export function standIns(max=640){
       .replace('#include <color_vertex>','vColor=color.r<.5?hairColor:color.r<1.5?skinColor:color.r<2.5?topColor:lowColor;')
   }
   look.customProgramCacheKey=()=>'b1475'
-  const mesh=new T.InstancedMesh(geo,look,max)
+  // B1647: over the cross-fade band a figure has its share of the walker's pixels (fade-art.js), its shadow too.
+  fadeByInstance(look)
+  const mesh=new T.InstancedMesh(geo,look,max),fade=fadeAttribute(mesh,max)
+  mesh.customDepthMaterial=fadeDepth()
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.name='far walkers'
   const c=new T.Color()
   return {mesh,max,
     clear(){mesh.count=0;mesh.visible=false},
-    // Places the walker's figure (an actor whose world matrix is its own: its parent stands at the origin). False
-    // when full, so the caller draws the walker itself.
-    add(actor){
+    // Places the walker's figure (an actor whose world matrix is its own: its parent stands at the origin) with the
+    // share v of its pixels (fade-art.js). False when full, so the caller draws the walker itself.
+    add(actor,v=0){
       const palette=actor.userData.palette,i=mesh.count
       if(!palette||i>=max)return false
       actor.updateMatrix()
       mesh.setMatrixAt(i,actor.matrix)
       for(let k=0;k<4;k++){c.setHex(palette[k]);colors[k].setXYZ(i,c.r,c.g,c.b)}
+      fade.setX(i,v);fade.needsUpdate=true
       mesh.count=i+1;mesh.visible=true
       mesh.instanceMatrix.needsUpdate=true
       for(const a of colors)a.needsUpdate=true

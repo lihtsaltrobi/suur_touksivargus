@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {density,day,rush,extra,daytime,steady,need,rushCars,STRETCH,allot,extras,caps,room,extraFor,capFor,roomFor,gate} from '../public/jams-rules.js'
-import {types,stands,simple,farFor,far,slack,size,parts} from '../public/far-cars-rules.js'
+import {types,stands,simple,farFor,far,slack,share} from '../public/far-cars-rules.js'
 import {lines,trip,start,running,timetable,doorsOpen,DOORS,fleet,fleetFor,wait} from '../public/transit.js'
 
 const h=(hh,mm=0)=>hh*60+mm
@@ -73,7 +73,7 @@ test('a tile shares its rush hour cars out along all its main and arterial roads
   assert.match(src('road-art.js'),/Math\.min\(allot\(owed,rushFor\(G\.quality\),piece,cls,weighed\)/)
 })
 
-test('far cars: plain stand-ins past the tier distance, with slack, only for ordinary cars',()=>{
+test('far cars: stand-ins past the tier distance, cross-fading over a band, only for ordinary cars',()=>{
   for(let i=1;i<far.length;i++)assert.ok(far[i]<far[i-1])
   const d=farFor(0)
   assert.equal(simple(d+slack+1,false,0),true);assert.equal(simple(d+slack-1,false,0),false)
@@ -81,15 +81,8 @@ test('far cars: plain stand-ins past the tier distance, with slack, only for ord
   assert.ok(stands({type:'Car'})&&stands({type:'SUV'})&&stands({type:'Van'}))
   for(const c of [{type:'Car',police:true},{type:'Car',mupo:true},{type:'Car',taxi:true},{type:'Truck'},{type:'Rig'},{type:'Car',crash:{}},{type:'Car',pursuit:true},{type:'Car',stolen:true}])
     assert.equal(stands(c),false,JSON.stringify(c))
-  assert.deepEqual(size('Car'),[1.95,1.45,4.5]);assert.deepEqual(size('Nope'),size('Car'))
-  for(const t of types)assert.equal(size(t).length,3)
-  // The unit car stays within its hull, has paint, glass and both pairs of lamps, the headlamps at the front (-z).
-  const kinds=new Set(parts.map(p=>p[0]))
-  for(const k of [0,1,2,3,4])assert.ok(kinds.has(k))
-  for(const [k,,x,y,z,w,hh,dd] of parts){
-    assert.ok(Math.abs(x)+w/2<=.51&&y-hh/2>=-1e-9&&y+hh/2<=1.001&&Math.abs(z)+dd/2<=.52)
-    if(k===2)assert.ok(z<-.45);if(k===3)assert.ok(z>.45)
-  }
+  // B1647: the car alone well inside the switch, the stand-in alone well past it, both in between.
+  assert.equal(share(d-15,0),0);assert.equal(share(d+15,0),1);assert.ok(share(d,0)>0&&share(d,0)<1)
   // Wired into the picture: unseen.js puts each such car in the stand-ins and leaves out its own model.
   assert.match(src('unseen.js'),/for\(const c of t\.cars\)\{.*distantCar\(c\)\}/)
 })

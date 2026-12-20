@@ -12,15 +12,16 @@ export const span=(size,d,height,fov)=>size*height/(Math.max(d,1e-6)*lens(fov))
 export const reach=(size,px,height,fov)=>size*height/(px*lens(fov))
 // size: what is measured (m); px: the most pixels it may span drawn simply, by tier; floor: the nearest switch by
 // tier (m); cap: the furthest (m); slack: the share of the distance either way, so nothing flickers at the edge.
+// B1647: band, the metres over which the two cross-fade (screen-door, fade-art.js), the switch distance in its middle.
 export const SPECS={
   // A traffic car's own model → the plain car of boxes (far-cars.js), by its length. Before: 60 m, 36 m on tier 4.
-  car:{size:4.4,px:[40,44,48,54,60],floor:[80,72,64,56,50],cap:160,slack:.05},
+  car:{size:4.4,px:[40,44,48,54,60],floor:[80,72,64,56,50],cap:160,slack:.05,band:20},
   // A standing car's whole body, as a driven one's (parked-cars.js wholeShape) → its close shape, by its length.
-  whole:{size:4.4,px:[100,110,120,140,160],floor:[30,28,25,22,20],cap:60,slack:.12},
+  whole:{size:4.4,px:[100,110,120,140,160],floor:[30,28,25,22,20],cap:60,slack:.12,band:10},
   // A standing car's close shape (round corners, wheels with hub caps, lamps) → its far one (parked-cars.js). Was 70 m.
-  parked:{size:4.4,px:[30,33,36,40,44],floor:[70,70,70,70,70],cap:140,slack:.12},
+  parked:{size:4.4,px:[30,33,36,40,44],floor:[70,70,70,70,70],cap:140,slack:.12,band:24},
   // A street walker → the plain standing figure (throng-art.js), by its height. The old distances are the floor.
-  walker:{size:1.75,px:[30,32,34,36,38],floor:[44,40,36,32,28],cap:70,slack:.06},
+  walker:{size:1.75,px:[30,32,34,36,38],floor:[44,40,36,32,28],cap:70,slack:.06,band:10},
   // A quarter's trees → their silhouettes (grove.js), by a tree's height; they cross-fade over `band` m beyond.
   tree:{size:7,px:[60,66,72,80,88],floor:[95,95,95,95,95],cap:140,slack:0,band:20}
 }
@@ -36,3 +37,15 @@ export function simpler(d,was,far,share=.05,least=0){
   const slack=Math.max(least,far*share)
   return d>far+(was?-slack:slack)
 }
+// B1647: how far a thing d metres off is through the cross-fade round `at` (its switch, in the middle of the band): 0
+// its own model alone, 1 the stand-in alone, in between both, each in its share of the pixels. A step of distance is a
+// step of share, so nothing flickers at an edge; no slack is needed.
+export function blend(d,at,band){
+  if(!(band>0))return d>at?1:0
+  return Math.max(0,Math.min(1,(d-at)/band+.5))
+}
+// The share in `steps` even steps (one material per step, fade-art.js), 0 and 1 only at the ends of the band.
+export const STEPS=16
+export const stepped=(f,steps=STEPS)=>f<=0?0:f>=1?1:Math.max(1,Math.min(steps-1,Math.round(f*steps)))/steps
+// blend() of a kind on this tier and picture, stepped.
+export const fade=(kind,d,level=0,height=0,fov=59)=>stepped(blend(d,range(kind,level,height,fov),SPECS[kind].band))

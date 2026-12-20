@@ -159,8 +159,10 @@ onFrame(585,()=>{
     }else if(n.q){
       const {q}=n,d=away(q.x,q.y,q.z)
       if(d>=far||q.is==='real'||q.is==='taken'||!q.mesh||!shown(q.mesh))continue
-      // B1640: a car close to the camera has the driven body (parked-cars.js wholeShape).
-      const on=q.is==='whole'?(q.b1027whole??=resolve('w:'+q.type,()=>wholeShape(q.type),q.b1027)):(q.b1027on??=resolve('p:'+q.type,()=>bodyShape(q.type),q.b1027))
+      // B1640: a car close to the camera has the driven body (parked-cars.js wholeShape); B1647: over the cross-fade
+      // (parked-rules.js layers) the stickers go on whichever shape has most of its pixels.
+      const whole=q.layers?q.layers.whole!==undefined&&!(q.layers.whole>.5):q.is==='whole'
+      const on=whole?(q.b1027whole??=resolve('w:'+q.type,()=>wholeShape(q.type),q.b1027)):(q.b1027on??=resolve('p:'+q.type,()=>bodyShape(q.type),q.b1027))
       at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),one)
       put(on,at,d)
     }else{
