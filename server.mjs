@@ -162,14 +162,18 @@ const server=http.createServer(async(req,res)=>{
     let path
     try{path=new URL(req.url,'http://localhost').pathname}catch{throw status(400)}
     if(testClock&&path==='/test/fail')throw Error('forced by test') // a test server's real failure
-    // B1534: Tallinn's city model (tools/pack-i3s.mjs): which tiles have it, and a tile's pieces as stored, gzip.
+    // B1534: Tallinn's city model (tools/pack-bridges.mjs), one gzip member per fitted tile.
     if(path==='/citymodel/index'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=3600');return res.end(JSON.stringify(model.keys))}
     const piece=/^\/citymodel\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(piece){
       const buf=model.tile(+piece[1],+piece[2])
       if(!buf)throw status(404)
-      if(!/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'public,max-age=86400'}).end(gunzipSync(buf))
-      return res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Encoding':'gzip','Cache-Control':'public,max-age=86400'}).end(buf)
+      res.setHeader('Vary','Accept-Encoding')
+      res.setHeader('Content-Type','application/octet-stream')
+      res.setHeader('Cache-Control','public,max-age=86400')
+      if(!/\bgzip\b/.test(req.headers['accept-encoding']||''))return res.end(gunzipSync(buf))
+      res.setHeader('Content-Encoding','gzip')
+      return res.end(buf)
     }
     const match=/^\/(tile|photo|atlas|live|terrain|cover|water|streets|houses|roads|walks|oldtown)\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(match){

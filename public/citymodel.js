@@ -1,45 +1,63 @@
-// B1534: Tallinn's bridges and viaducts from the city model (gis.tallinn.ee/linnamudel, packed by
-// tools/pack-i3s.mjs from tools/i3s-bridges.txt). A tile in /citymodel/index fetches its pieces once and draws
-// them at their measured height less the game's datum, the same LiDAR heights the game's decks are built on
-// (grades.js). They are looks only: the decks, ramps and walls that cars drive on stay the game's own.
+// B1534: Tallinn city model bridge fittings, packed by tools/pack-bridges.mjs.
+// Fetch only for surveyed spans. The visit owns the data and the tile owns the mesh.
 import {T} from './art.js'
-import {decodeTile} from './i3s-rules.js'
+import {deck} from './streets.js'
+import {carrier} from './grades.js'
+import {decodeTile,fitSpan,matchSpan,spans,wanted} from './i3s-rules.js'
 
-let keys=null,asked=null
-const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,side:T.DoubleSide})
-function index(){
-  asked??=fetch('/citymodel/index').then(r=>r.ok?r.json():[]).then(list=>{keys=new Set(list)}).catch(()=>{keys=new Set()})
-  return asked
+const material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.84,side:T.DoubleSide})
+const linear=Uint8Array.from({length:256},(_,c)=>Math.round(255*new T.Color(c/255,0,0).convertSRGBToLinear().r))
+const preview=typeof location!=='undefined'&&new URLSearchParams(location.search).has('i3sPreview')
+
+export async function request(t,i,j,quality){
+  const key=i+','+j,{signal}=t.controller
+  if(!wanted(key,quality,preview))return
+  try{
+    const r=await fetch('/citymodel/'+i+'/'+j,{signal})
+    if(!r.ok)return
+    const pieces=decodeTile(await r.arrayBuffer())
+    if(signal.aborted||pieces.length!==spans[key].length)return
+    t.fittings={pieces,key}
+    if(t.ready)t.dirty=true
+  }catch(e){
+    if(!signal.aborted)console.warn('citymodel',e.message)
+  }
 }
-index()
-export const has=t=>keys?.has(Math.round(t.x/300)+','+Math.round(t.z/300))
-// After the tile's own meshes (city.js): the model's pieces of this tile, added to its group.
-export function attach(t,datum){
-  if(!keys){index().then(()=>attach(t,datum));return}
-  if(!has(t))return
-  const g=t.g
-  fetch('/citymodel/'+Math.round(t.x/300)+'/'+Math.round(t.z/300)).then(r=>r.ok?r.arrayBuffer():null).then(buf=>{
-    if(!buf||!g.parent&&g.userData.disposed)return
-    const pieces=decodeTile(buf)
-    let vc=0,ic=0
-    for(const q of pieces){vc+=q.positions.length/3;ic+=q.index.length}
-    const pos=new Float32Array(vc*3),col=new Float32Array(vc*3),idx=new Uint32Array(ic)
-    let v=0,i=0
-    for(const q of pieces){
-      const n=q.positions.length/3,y=q.base-datum
-      for(let k=0;k<n;k++){
-        pos[(v+k)*3]=q.cx+q.positions[k*3];pos[(v+k)*3+1]=y+q.positions[k*3+1];pos[(v+k)*3+2]=q.cz+q.positions[k*3+2]
-        col[(v+k)*3]=q.colors[k*3]/255;col[(v+k)*3+1]=q.colors[k*3+1]/255;col[(v+k)*3+2]=q.colors[k*3+2]/255
-      }
-      for(let k=0;k<q.index.length;k++)idx[i+k]=v+q.index[k]
-      v+=n;i+=q.index.length
+
+// B1534: build in the same pass as the fallback shapes, never attach a late mesh
+// to an abandoned group. Only replace details when the whole fit succeeds.
+export function attach(t,quality){
+  if(!t.fittings||!t.grid||!wanted(t.fittings.key,quality,preview))return
+  const {pieces,key}=t.fittings,replace=new Set(),fits=[]
+  let vc=0,ic=0
+  for(const [k,q] of pieces.entries()){
+    const span=spans[key][k],w=matchSpan(t.ways,span)
+    if(!w)return
+    const g=carrier(t.grades||[],w)
+    if(key==='22,-1'?g?.id!=='laagna-varraku-bridge':g)return
+    const fit=fitSpan(span,(x,z)=>deck(t,x,z,w))
+    if(!fit)return
+    replace.add(g||w);fits.push(fit)
+    vc+=q.positions.length/3;ic+=q.index.length
+  }
+  const pos=new Float32Array(vc*3),col=new Uint8Array(vc*3),idx=vc>65535?new Uint32Array(ic):new Uint16Array(ic)
+  let v=0,i=0
+  for(const [k,q] of pieces.entries()){
+    const p=q.positions
+    for(let j=0;j<p.length;j+=3){
+      fits[k](q.cx+p[j],q.base+p[j+1],q.cz+p[j+2],pos,v*3+j)
+      for(let c=0;c<3;c++)col[v*3+j+c]=linear[q.colors[j+c]]
     }
-    const geo=new T.BufferGeometry()
-    geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3))
-    geo.setIndex(new T.BufferAttribute(idx,1));geo.computeVertexNormals()
-    // Model colours come from photos (sRGB); the game's lights are linear.
-    for(let k=0;k<col.length;k++)col[k]=Math.pow(col[k],2.2)
-    const mesh=new T.Mesh(geo,material);mesh.castShadow=mesh.receiveShadow=true;mesh.name='Linnamudel'
-    g.add(mesh)
-  }).catch(()=>{})
+    for(const n of q.index)idx[i++]=v+n
+    v+=p.length/3
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.BufferAttribute(col,3,true))
+  geo.setIndex(new T.BufferAttribute(idx,1))
+  const mesh=new T.Mesh(geo,material)
+  mesh.castShadow=mesh.receiveShadow=mesh.userData.tileGeometry=true
+  mesh.name='Linnamudel'
+  t.g.add(mesh)
+  return replace
 }

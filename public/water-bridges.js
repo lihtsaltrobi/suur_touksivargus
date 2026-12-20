@@ -15,11 +15,11 @@ import {distance} from './shapes.js'
 const concrete=0x9c9a92,steel=0x6f7378,wood=0x8a6a48,plank=0x9b7b55,slab=.3,piece=1,parapet=0x8f8d86
 // Where the railing stands, metres from the middle: past the pavements of a wide paved street, else at the edge.
 export const railAt=w=>w.width>=6&&look(w).paved?w.width/2+2.1:w.width/2+.15
-export function waterBridges(t){
+export function waterBridges(t,fitted){
   const here=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   for(const w of t.ways||[]){
     if(!w.bridge)continue
-    if(!overWater(t,w).over){overland(t,w,here);continue}
+    if(!overWater(t,w).over){overland(t,w,here,fitted?.has(w));continue}
     const foot=w.width<4,rail=railAt(w),wide=2*rail+.2
     for(let i=1;i<w.line.length;i++){
       const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],l=Math.hypot(bx-ax,bz-az)
@@ -33,6 +33,7 @@ export function waterBridges(t){
         const o=group(t.g,x,y,z,a)
         o.rotation.set(-Math.atan((at(long/2)-at(-long/2))/long),a,0,'YXZ')
         box(o,foot?plank:concrete,0,-slab/2-.04,0,wide,slab,long+.04) // its top just under the road
+        if(fitted?.has(w))continue // B1534: the city model supplies the railing
         for(const side of [-1,1]){
           const u=side*rail
           box(o,foot?wood:steel,u,1,0,.07,.07,long+.04) // the handrail
@@ -44,7 +45,7 @@ export function waterBridges(t){
   }
 }
 // B1539: a bridge over land. Not one that rides a measured deck: road-deck.js draws those.
-function overland(t,w,here){
+function overland(t,w,here,fitted){
   if(t.grid&&t.grades?.length&&carrier(t.grades,w))return
   const foot=w.width<4,rail=railAt(w),wide=2*rail+.2,under=(t.ways||[]).filter(o=>o!==w&&!o.bridge&&o.width>=2)
   const blocked=(x,z)=>under.some(o=>distance(o.line,x,z,o.width/2+1.2)<o.width/2+1.2)||(t.rails||[]).some(l=>distance(l,x,z,2.6)<2.6)
@@ -56,6 +57,7 @@ function overland(t,w,here){
     o.rotation.set(-Math.atan((y1-y0)/p.long),p.a,0,'YXZ')
     // The slab where the deck stands clear of the ground, its top just under the road.
     if(p.gap>.35)box(o,foot?plank:concrete,0,-Math.min(p.gap,.7)/2-.04,0,wide,Math.min(p.gap,.7),p.long+.04)
+    if(fitted)continue // B1534: the model supplies the parapets and supports
     for(const side of [-1,1]){
       const u=side*rail
       if(foot){box(o,wood,u,1,0,.07,.07,p.long+.04);box(o,wood,u,.5,0,.08,1,.08);continue}

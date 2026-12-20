@@ -6,7 +6,7 @@ import {deckPieces} from './piers.js'
 import {terrain} from './streets.js'
 
 const concrete=0x9c9a92,edge=0x7f7d77,steel=0x6f7378
-export function roadDecks(t){
+export function roadDecks(t,fitted){
   // Drawn by the tile that holds the piece, so the tiles a line reaches draw it once.
   const here=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   for(const g of (t.grades||[]).filter(g=>g.kind==='deck'))for(const p of deckPieces(t,g,(x,z)=>terrain(t,x,z),here)){
@@ -19,7 +19,7 @@ export function roadDecks(t){
     if(p.wall){box(o,concrete,0,fill(ground-.5,gap+.5),0,g.width-1,gap+.5,long);continue}
     box(o,concrete,0,-slab/2,0,g.width-1,slab,long)
     // B1539: the parapet with a steel rail on posts along its top, as on Tallinn's viaducts.
-    for(const side of [-1,1]){
+    if(!fitted?.has(g))for(const side of [-1,1]){
       const u=side*(g.width/2-.6)
       box(o,edge,u,.55,0,.3,1.1,long)
       box(o,steel,u,1.38,0,.07,.07,long+.02)

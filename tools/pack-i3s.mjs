@@ -8,6 +8,8 @@
 import {writeFileSync,readFileSync,existsSync,mkdirSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
+import {tmpdir} from 'node:os'
+import {pathToFileURL} from 'node:url'
 import {project} from '../public/projection.js'
 import {encodeTile} from '../public/i3s-rules.js'
 import {inOldTown} from '../public/oldtown-rules.js'
@@ -79,9 +81,9 @@ export function pieces(verts,tris){
   })
 }
 
-// One scene layer: its nodes at the chosen level (or the leaves, level 'leaf'), each simplified and split into pieces.
-async function layer(url,{level,grid,box,keep},tiles,count){
-  const cache='.cache/i3s/'+createHash('sha1').update(url).digest('hex').slice(0,12)
+// B1534: cache outside the checkout. Follow child indices, including pages beyond the first 64 nodes.
+export async function scene(url){
+  const cache=tmpdir()+'/stv-b1534-i3s/'+createHash('sha1').update(url).digest('hex').slice(0,12)
   mkdirSync(cache,{recursive:true})
   async function get(path,binary){
     const file=cache+'/'+path.replace(/[^\w.-]/g,'_')
@@ -97,7 +99,22 @@ async function layer(url,{level,grid,box,keep},tiles,count){
     }
   }
   const info=await get('?f=json'),nodes=[]
-  for(let p=0;;p++){const d=await get('nodepages/'+p+'?f=json').catch(()=>null);if(!d?.nodes?.length)break;nodes.push(...d.nodes);if(d.nodes.length<(info.nodePages?.nodesPerPage||64))break}
+  let last=0
+  for(let p=0;nodes.length<=last;p++){
+    const d=await get('nodepages/'+p+'?f=json')
+    if(!d.nodes?.length)throw Error('missing node page')
+    for(const n of d.nodes){
+      if(n.index!==nodes.length)throw Error('unexpected node index')
+      nodes.push(n)
+      for(const i of n.children||[])last=Math.max(last,i)
+    }
+  }
+  return {info,nodes,get}
+}
+
+// B1534: the original building experiment, separate from the fitted bridge pack.
+async function layer(url,{level,grid,box,keep},tiles,count){
+  const {nodes,get}=await scene(url)
   const depth=new Map([[0,0]]);for(const n of nodes)for(const c of n.children||[])depth.set(c,(depth.get(n.index)||0)+1)
   const inBox=n=>!box||n.obb.center[0]>=box[0]&&n.obb.center[1]>=box[1]&&n.obb.center[0]<=box[2]&&n.obb.center[1]<=box[3]
   // The chosen level, or a leaf above it where the tree ends sooner; 'leaf' takes the finest everywhere.
@@ -117,7 +134,7 @@ async function layer(url,{level,grid,box,keep},tiles,count){
   }
 }
 
-if(import.meta.url===`file://${process.argv[1]}`){
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv.splice(i,2)[1]}
   const level=opt('level','5'),grid=+opt('grid',.4),bbox=opt('bbox','')||null,box=bbox?.split(',').map(Number),area=opt('area','')
   // --area oldtown: only the pieces standing in the old town (oldtown-rules.js).

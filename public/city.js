@@ -1,4 +1,4 @@
-import {camera,scene} from './game.js'
+import {camera,scene,G} from './game.js'
 import {previewTiles} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {bay,ponds,tide,inWater} from './sea.js'
@@ -433,7 +433,8 @@ export function city(root,plugins,warm=()=>()=>true){
     const tagged=new Map()
     t.kits.tags=(x,z)=>{const k=Math.floor(x/30)+','+Math.floor(z/30);if(!tagged.has(k))tagged.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return tagged.get(k)} // B1283
     t.plates=[]
-    bay(t);ponds(t);waterBridges(t) // B1500: a deck and railings for a bridge over water
+    const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
+    bay(t);ponds(t);waterBridges(t,fitted) // B1500: a deck and railings for a bridge over water
     platform(t,solid)
     yield
     if(!t.x&&!t.z)office(t,plugins)
@@ -455,7 +456,7 @@ export function city(root,plugins,warm=()=>()=>true){
     pistes(t,solid)
     for(const f of floors)f(t)
     railBridges(t,solid)
-    roadDecks(t)
+    roadDecks(t,fitted)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     const stepped=steps(t,t.blocks||[],surfaceStreets)
     t.house=housingTypes(t,(x,z)=>Math.min(60,...surfaceStreets.map(w=>distance(w.line,x,z,60)-w.width/2)))
@@ -473,9 +474,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield
-    t.old.finish(t.g);delete t.faces;delete t.old
-    model.attach(t,datum) // B1534: the city model's bridges and viaducts
-    yield
+    t.old.finish(t.g);delete t.faces;delete t.old;yield
     t.kits.signs.finish(t.g,t.keep);t.kits.finish(t.g,t.keep);delete t.kits;yield
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
@@ -532,6 +531,7 @@ export function city(root,plugins,warm=()=>()=>true){
     }}
     tiles.set(key,t)
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))
+    model.request(t,i,j,G.quality)
   }
   function current(x,z){return tiles.get([Math.round(x/300),Math.round(z/300)].join(','))}
   const passing=passingCars(root,watched)
