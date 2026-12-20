@@ -94,7 +94,8 @@ export function dish(kits,c){
 // kind), plain (its plan [[x, z]] without the closing point), side, y (its foot), roof (the eaves or the flat roof),
 // top (the parapet's top or the eaves), flat, ridge ([dx, dz] a gable roof's, null), floors, rise, ground and upper
 // (the strips), style (the facades.js style posters read), doors (facade-details.js houseDetails skip.doors), ends
-// (blank walls' edges), balconies (the type's), score (the street side as houseDetails), free(x, z, n)}.
+// (blank walls' edges), balconies (the type's), score (the street side as houseDetails), free(x, z, n)}. B1283: returns
+// {sides, front, back, along, walls (Map side → {columns, rects, dishes})} for the stories, or nothing.
 export function houseUtilities(kits,h){
   const kind=utilityKind({...h.look,tag:h.tag}),A=amountsOf({...h.look,tag:h.tag})
   if(!A||kind==='none')return
@@ -112,7 +113,7 @@ export function houseUtilities(kits,h){
   for(const s of sides){
     if(ends.includes(s.i)||s.len<2.4)continue
     const columns=columnsOf(s)
-    walls.set(s,{columns,rects:keepClear(s.len,{storeys:storeys(s),doors:doors.filter(d=>d.i===s.i),columns,style:h.style})})
+    walls.set(s,{columns,dishes:[],rects:keepClear(s.len,{storeys:storeys(s),doors:doors.filter(d=>d.i===s.i),columns,style:h.style})})
   }
   if(kind==='substation')return substationParts(kits,{front,walls,y})
   const colour=pipePaint(kind,plain[0][0],plain[0][1])
@@ -165,6 +166,7 @@ export function houseUtilities(kits,h){
       if(sx>=A.dish)continue
       const u=c.u+(sx<A.dish/2?-1:1)*(c.w-.45),[x,z]=at(s,u,c.depth+.24)
       dish(kits,[x,y+j*rise+c.rail+.1,z])
+      w.dishes.push({c:w.columns.indexOf(c),j}) // B1283: a balcony with a dish keeps its other stories off
     }
     // A painted balcony of the general blocks' strips, made real from the first floor (facade-details.js).
     if(!w.columns.length)for(const r of w.rects)if(r[4]==='balcony'&&hash(r[0]+seed,r[2],77)<A.dish){
@@ -172,6 +174,8 @@ export function houseUtilities(kits,h){
       dish(kits,[x,y+r[3]-.02,z])
     }
   }
+  // B1283: the walls with what keeps clear on them, for the stories (story-props.js).
+  return {sides,front,back,along,walls}
 }
 // A mapped transformer house (building=service or power): the high voltage sign on its door (the works' gate of
 // facade-details.js) or its street wall, and a louvre high in its side walls.

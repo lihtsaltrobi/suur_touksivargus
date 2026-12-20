@@ -174,6 +174,10 @@ export function kits(){
     counts,
     // B1279: the utilities on the walls [{x, z, w, y0, y1}], so the tags (decals.js) keep clear of them.
     wall:[],
+    // B1283: the houses' entrances [{x, z}], so the yards' and the street's stories (street-stories.js) keep clear of them,
+    // and the tags of a place (ads-rules.js tagsOf, city.js sets it) for the stories' district.
+    entrances:[],
+    tags:null,
     // The tile's places (city.js): their doors are the game's own (places.js entrances), ours keep clear of them.
     places:[],
     // The house the next parts belong to: the world height of its ground and its walls' grime (grime-rules.js);

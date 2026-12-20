@@ -70,6 +70,8 @@ import './cycle-art.js'
 import {solid,inside,distance} from './shapes.js'
 import {floors} from './clearings.js'
 import {nearArch,roads} from './road-art.js'
+import {labelsAt} from './areas.js'
+import {tagsOf} from './ads-rules.js'
 import {office} from './office-lot.js'
 import {carParks} from './car-parks.js'
 export {solid,inside,distance} from './shapes.js'
@@ -416,6 +418,8 @@ export function city(root,plugins,warm=()=>()=>true){
     t.addresses=t.labels.filter(r=>r.length===6)
     t.kits.places=(t.places||[]).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))
     t.kits.blocked=standsIn(t) // B960: no door of ours against the next house
+    const tagged=new Map()
+    t.kits.tags=(x,z)=>{const k=Math.floor(x/30)+','+Math.floor(z/30);if(!tagged.has(k))tagged.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return tagged.get(k)} // B1283
     t.plates=[]
     bay(t);ponds(t);waterBridges(t) // B1500: a deck and railings for a bridge over water
     platform(t,solid)

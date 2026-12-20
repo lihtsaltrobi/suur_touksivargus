@@ -102,7 +102,9 @@ function entrance(kits,[x,z],n,y,{out=0,dw=1.2,dh=2.15,leaf=PAINT.door,glass=tru
 // parapet, tint, score (a wall's distance to the street, lower is nearer), free(x,z,n), flat}. Returns
 // skip(i) → (k, low) => whether the frames of bay k leave room, for edge i of outer. B1279: skip.doors lists the
 // entrances drawn, [{i (edge), u (metres along it), w (what stands out of the wall there), top (its height over y)}],
-// for the utilities (utilities.js) to keep clear of.
+// for the utilities (utilities.js) to keep clear of. B1283: and for the stories at the doors (story-props.js), kind
+// (stair, tower, porch, lobby; stack, gate and none have no door to stand at), out (the door's face off the wall), dw
+// (its leaf), sw (the stairwell's or tower's face) and step (the top of its landing or deck over y).
 export function houseDetails(kits,h){
   const {house,kit,outer,side,y,rise,floors,roof,tint=[1,1,1],free=()=>true}=h
   const reserved=new Map(),doors=[]
@@ -122,7 +124,7 @@ export function houseDetails(kits,h){
     for(const k of stairBays(bays,step,kit.section,every)){
       const u=(k+.5)*step,[x,z]=point(wall,u)
       if(!free(x,z,n))continue
-      reserve(wall.i,k,false);doors.push({i:wall.i,u,w:Math.max(sw,Math.min(sw+.3,2.8)),top:roof+(h.parapet||0)+.4-y})
+      reserve(wall.i,k,false);doors.push({i:wall.i,u,w:Math.max(sw,Math.min(sw+.3,2.8)),top:roof+(h.parapet||0)+.4-y,kind:'stair',out:P,dw:1.2,sw,step:.1})
       kits.slab(x,(y-.3+top)/2,z,n,sw,top-y+.3,P,shaft,{first:true})
       kits.slab(x,top+.04,z,n,sw+.08,.08,P+.06,PAINT.coping,{first:true})
       const fk=KITS.stair,X=x+n[0]*P,Z=z+n[1]*P
@@ -146,14 +148,14 @@ export function houseDetails(kits,h){
   if(kit.towerDoor&&tw&&front.len>=tw.w+3){
     const [x,z]=point(front,front.len/2)
     if(free(x,z,[front.nx,front.nz]))entrance(kits,[x,z],[front.nx,front.nz],y,{out:tw.out,dw:.95,dh:2.05,leaf:PAINT.oak,canopy:{w:1.5,d:.6,h:.1},landing:{w:1.6,d:.5}})
-    doors.push({i:front.i,u:front.len/2,w:tw.w,top:Infinity})
+    doors.push({i:front.i,u:front.len/2,w:tw.w,top:Infinity,kind:free(x,z,[front.nx,front.nz])?'tower':'none',out:tw.out,dw:.95,sw:tw.w,step:.1})
   }
   // Wooden balcony stacks on a Tallinna maja's yard side: posts from the ground, a deck, boarded rail and cap a floor.
   if(kit.woodStack&&back&&back.len>=9&&floors>=2){
     const n=[back.nx,back.nz],t=[n[1],-n[0]],bw=2.6,bd=1.25
     for(const u of back.len>=17?[back.len*.27,back.len*.73]:[back.len/2]){
       const [x,z]=point(back,u),railTop=y+(floors-1)*rise+1
-      doors.push({i:back.i,u,w:bw,top:Infinity})
+      doors.push({i:back.i,u,w:bw,top:Infinity,kind:'stack'})
       for(const s of [-1,1])kits.slab(x+t[0]*s*(bw/2-.07),(y+railTop)/2,z+t[1]*s*(bw/2-.07),n,.12,railTop-y,.12,PAINT.wood,{out:bd-.13})
       for(let j=1;j<floors;j++){
         const f=y+j*rise
@@ -171,7 +173,7 @@ export function houseDetails(kits,h){
     if(bays>=2&&step>=2.4){
       const u=Math.round(bays/2)*step,[x,z]=point(front,u),n=[front.nx,front.nz],t=[n[1],0,-n[0]],N=[n[0],0,n[1]]
       if(free(x,z,n)){
-        doors.push({i:front.i,u,w:2.1,top:3.4})
+        doors.push({i:front.i,u,w:2.1,top:3.4,kind:'porch',out:0,dw:.9,step:.22})
         const deck=.22,dw=.9,dh=2,f=KITS.boards.f
         kits.slab(x,y+deck/2-.05,z,n,1.9,deck+.1,1.4,PAINT.deck,{low:true,first:true})
         kits.slab(x,y+deck/4,z,n,1.1,deck/2,.35,PAINT.deck,{out:1.4,low:true,first:true})
@@ -196,7 +198,7 @@ export function houseDetails(kits,h){
     // As wide as its bay allows and as high as the painted window it stands over, so no window is cut by it.
     const gw=Math.min(4.2,step-.3),gh=Math.min(rise*.9,4.2),f=KITS.gate.f
     if(front.len>=6&&gw>=2.4&&free(x,z,n)){
-      reserve(front.i,k,true);doors.push({i:front.i,u,w:gw+2*f,top:gh+.5})
+      reserve(front.i,k,true);doors.push({i:front.i,u,w:gw+2*f,top:gh+.5,kind:'gate'})
       kits.frame(x,y+gh/2,z,n,gw+2*f,gh+2*f,'gate',KITS.gate.colour,{low:true,first:true})
       kits.slab(x,y+gh/2,z,n,gw,gh,.05,PAINT.gate,{low:true,first:true})
       for(let r=1;r<6;r++)kits.slab(x,y+gh*r/6,z,n,gw-.1,.06,.08,'#6c777f',{low:true,first:true})
@@ -207,7 +209,7 @@ export function houseDetails(kits,h){
   if(kit.lobby&&rise>=3){
     const bays=baysOf(front),step=front.len/bays,u=(Math.floor(bays/2)+.5)*step,[x,z]=point(front,u),n=[front.nx,front.nz],t=[n[1],-n[0]]
     if(front.len>=8&&free(x,z,n)){
-      doors.push({i:front.i,u,w:Math.min(step+1.2,4.6),top:3.4})
+      doors.push({i:front.i,u,w:Math.min(step+1.2,4.6),top:3.4,kind:'lobby',out:0,dw:2.1,step:.08})
       const dw=2.1,dh=2.5,K={f:.1,d:.12,colour:'#3a3f45'},o={low:true,first:true}
       kits.frame(x,y+.07+(dh+.2)/2,z,n,dw+.2,dh+.2,K,K.colour,o)
       for(const s of [-1,1])kits.slab(x+t[0]*s*dw/4,y+.07+.1+dh/2,z+t[1]*s*dw/4,n,dw/2-.04,dh,.03,PAINT.glass,{...o,lit:ROOM})

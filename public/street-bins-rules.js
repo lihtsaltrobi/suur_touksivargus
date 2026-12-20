@@ -58,3 +58,13 @@ export function spaced(list,apart,taken=[]){
   for(const q of list)if(![...taken,...out].some(o=>Math.hypot(o.x-q.x,o.z-q.z)<apart))out.push(q)
   return out
 }
+// Metres along a way's line to the foot of a frame (frameOf). B1283: shared with the bike racks (street-stories.js).
+export function alongOf(way,f){
+  let s=0
+  for(let i=1;i<way.line.length;i++){
+    const [ax,az]=way.line[i-1],[bx,bz]=way.line[i],len=Math.hypot(bx-ax,bz-az),u=f.x-ax,v=f.z-az
+    if(Math.abs(u*(bz-az)-v*(bx-ax))<1e-3*len&&u*(bx-ax)+v*(bz-az)>=-1e-6&&u*(bx-ax)+v*(bz-az)<=len*len+1e-6)return s+Math.hypot(u,v)
+    s+=len
+  }
+  return s/2
+}

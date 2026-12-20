@@ -2,6 +2,7 @@
 // their animals, signs and verges.
 import {streetBins} from './street-bins.js'
 import {streetUtilities} from './street-utilities.js'
+import {streetStories} from './street-stories.js'
 import {contactPads} from './contact-pads.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
@@ -521,6 +522,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   // the traffic lights' poles and the crossings' sign posts too.
   streetBins(t,inside)
   streetUtilities(t,inside,distance) // B1279: distribution cabinets and yard transformer houses, padded below too
+  streetStories(t,inside,distance) // B1283: yards, bike racks, a cart, gloves on posts, bottle bags, leaf piles
   contactPads(t,[...t.signals.flatMap(s=>s.arms.filter(a=>a.pole).map(a=>[a.pole.x,a.pole.z,.12])),...crossings.signs.map(q=>[q.x,q.z,.06])].filter(([x,z])=>ownTile(x,z)))
   yield
   yield* decals(t,distance,inside) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts

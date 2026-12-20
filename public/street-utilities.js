@@ -17,17 +17,22 @@ import {CABINET,SUBSTATION,SERVED,PAINTS,alongLine,cabinetAt,roomFor,yardSpots,h
 const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
 const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
 
-export function streetUtilities(t,inside,distance){
-  const kits=t.kits
-  if(!kits)return {cabinets:0,substations:0}
-  const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
-  const shared=kerbs(t),things=t.things||[],trunks=t.g?.userData?.trunks||[],lots=(t.lots||[]).filter(l=>l.ring).map(l=>l.ring)
+// Whether anything stands within r of x, z on tile t: the street's things and solids, kept spots, parked cars and
+// scooters, the houses, water, a school's door, trees, car parks and their bays. B1283: the stories ask it too.
+export function busyOf(t,inside){
+  const things=t.things||[],trunks=t.g?.userData?.trunks||[],lots=(t.lots||[]).filter(l=>l.ring).map(l=>l.ring)
   const bays=(t.lots||[]).filter(l=>l.row).flatMap(l=>placesOf(l.row))
-  const busy=(x,z,r)=>things.some(q=>Math.hypot(q.x-x,q.z-z)<r+.8)||(t.props||[]).some(b=>Math.abs(b.x-x)<8&&Math.abs(b.z-z)<8&&inBox(b,x,z,r))||
+  return (x,z,r)=>things.some(q=>Math.hypot(q.x-x,q.z-z)<r+.8)||(t.props||[]).some(b=>Math.abs(b.x-x)<8&&Math.abs(b.z-z)<8&&inBox(b,x,z,r))||
     (t.keep||[]).some(([u,v,k])=>Math.hypot(u-x,v-z)<k+r)||(t.rides||[]).some(v=>Math.hypot(v.x-x,v.z-z)<r+1.5)||
     t.solids.some(b=>b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))||waterbed(t,x,z)||(t.schools||[]).some(d=>Math.hypot(d.x-x,d.z-z)<r+3)||
     trunks.some(q=>Math.hypot(q[0]-x,q[1]-z)<r+.9)||[[0,0],[r,r],[r,-r],[-r,r],[-r,-r]].some(([u,v])=>lots.some(l=>inRing(l,x+u,z+v)))||(t.standing||[]).some(c=>Math.hypot(c.x-x,c.z-z)<r+2.5)||
     bays.some(q=>Math.abs(q.x-x)<r+4&&Math.abs(q.z-z)<r+4&&Math.hypot(q.x-x,q.z-z)<r+3)
+}
+export function streetUtilities(t,inside,distance){
+  const kits=t.kits
+  if(!kits)return {cabinets:0,substations:0}
+  const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+  const shared=kerbs(t),busy=busyOf(t,inside)
   const pads=t.utilityPads=[] // fresh each build: a rebuilt tile starts from its old one as prototype
   // --- the distribution cabinets, along the streets with pavements
   const ways=(t.ways||[]).filter(w=>w.width>=6&&!w.bridge&&!w.tunnel&&w.passage!==true),crossings=shared.zebras||[]

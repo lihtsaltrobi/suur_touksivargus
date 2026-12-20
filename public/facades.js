@@ -17,6 +17,7 @@ import {blankPlan,oldTown as inOldTown,GABLE} from './gable-rules.js'
 import {kitFor,clearOfPlaces,MOST} from './facade-kits-rules.js'
 import {wallDetails,houseDetails,balconyColumn,coping,roofVents,chimney,sidesOf} from './facade-details.js'
 import {houseUtilities,roofUtilities} from './utilities.js'
+import {houseStories} from './story-props.js'
 import {skirtBottom,PLINTH} from './contact-rules.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
@@ -534,9 +535,11 @@ export function facades(kits=null){
         kits.house(y,grime,seed)
         if(single){
           const ridge=slope?[slope.triangles[1][2].x-slope.triangles[0][2].x,slope.triangles[1][2].y-slope.triangles[0][2].y]:null
-          houseUtilities(kits,{...util,plain,side,y,roof,top:roof+(slope||hip?0:house?house.parapet:.21),flat:!slope&&!hip,
+          const hu={...util,plain,side,y,roof,top:roof+(slope||hip?0:house?house.parapet:.21),flat:!slope&&!hip,
             ridge:ridge&&ridge.map(v=>v/(Math.hypot(...ridge)||1)),floors,rise,ground:shop?6:house?house.ground:style,upper:style,style,
-            doors:skipOf.doors||[],ends,balconies:house?.balconies,free,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
+            doors:skipOf.doors||[],ends,balconies:house?.balconies,free,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))}
+          // B1283: its doormat, mailboxes and notice board, the things on its balconies and in its windows (story-props.js).
+          houseStories(kits,hu,houseUtilities(kits,hu))
         }
         // A roof round courtyards too (its things kept off them), and each flat step of a LoD2 house its own.
         if(!slope&&!hip&&h>=6){

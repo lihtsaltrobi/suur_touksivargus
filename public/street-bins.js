@@ -11,7 +11,7 @@ import {kerbs} from './streets.js'
 import {edges} from './road-joins.js'
 import {labelsAt} from './areas.js'
 import {waterbed} from './sea.js'
-import {BINS,BOLLARD,frameOf,binAt,bollardStreet,crossingBollards,spaced,hash} from './street-bins-rules.js'
+import {BINS,BOLLARD,frameOf,binAt,bollardStreet,crossingBollards,spaced,alongOf,hash} from './street-bins-rules.js'
 
 const steel=0x2b2f33,band=0xe8e6df
 export function streetBins(t,inside){
@@ -90,13 +90,3 @@ export function streetBins(t,inside){
 }
 const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
 const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
-// Metres along a way's line to the foot of a frame.
-function alongOf(way,f){
-  let s=0
-  for(let i=1;i<way.line.length;i++){
-    const [ax,az]=way.line[i-1],[bx,bz]=way.line[i],len=Math.hypot(bx-ax,bz-az),u=f.x-ax,v=f.z-az
-    if(Math.abs(u*(bz-az)-v*(bx-ax))<1e-3*len&&u*(bx-ax)+v*(bz-az)>=-1e-6&&u*(bx-ax)+v*(bz-az)<=len*len+1e-6)return s+Math.hypot(u,v)
-    s+=len
-  }
-  return s/2
-}

@@ -84,6 +84,15 @@
     {"name":"b1279-cabinet","look":[-3695,3708,12,180,20],"shows":"B1279 grey distribution cabinet at the pavement edge"},
     {"name":"b1279-cabinet-far","look":[-3695,3708,70,180,8],"shows":"B1279 the cabinet street from 70 m"},
     {"name":"b1279-cabinet-far-moved","look":[-3695,3708,70.3,180,8],"shows":"B1279 the same, camera 0.3 m back (one frame at ~65 km/h)"},
-    {"name":"b1279-panel-far","look":[-3606,3600,110,250,8],"shows":"B1279 panel blocks from 110 m"}
+    {"name":"b1279-panel-far","look":[-3606,3600,110,250,8],"shows":"B1279 panel blocks from 110 m"},
+    {"name":"b1283-yard","town":"Tallinn","look":[-3588,3386,10,225,35],"shows":"B1283 Mustamäe yard: the bins with an old sofa, a sandpit with toys, a washing line (raked leaves in autumn)"},
+    {"name":"b1283-yard-far","town":"Tallinn","look":[-3588,3386,80,225,22],"shows":"B1283 the same Mustamäe yard from about 80 m: the small stories gone, the big ones flattening"},
+    {"name":"b1283-balconies","town":"Tallinn","look":[-3646,3523,42,75,-6],"lift":12,"shows":"B1283 Mustamäe panel block balconies: flowers, washing, bikes; skis and a sled in winter"},
+    {"name":"b1283-entrance","town":"Tallinn","look":[-3538.2,3475.5,6.5,160,14],"shows":"B1283 khrushchovka stairwell door: doormat, mailboxes, notice board"},
+    {"name":"b1283-rack","town":"Tallinn","look":[1537,104,5,20,25],"shows":"B1283 bike rack on Narva mnt: locked bikes, one stripped to its back wheel, a cut lock"},
+    {"name":"b1283-cart","town":"Tallinn","look":[828,708,4,0,35],"shows":"B1283 a shopping cart left on a Kesklinn pavement"},
+    {"name":"b1283-bag","town":"Tallinn","look":[344,-498,3,0,35],"shows":"B1283 a bag of empty bottles by a bin in Kalamaja"},
+    {"name":"b1283-glove","town":"Tallinn","look":[1523,108,2.5,0,35],"shows":"B1283 a lost glove put on a bollard on Narva mnt (winter)"},
+    {"name":"b1283-night","town":"Tallinn","look":[-3517,3425,9,270,2],"lift":1.5,"time":"22:30","shows":"B1283 winter night in a Mustamäe yard: a snowman, advent candles and strings of lights in the windows"}
   ]
 }
