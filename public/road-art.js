@@ -59,6 +59,7 @@ import {carsOn} from './busy-rules.js'
 import {adBoards} from './ads.js'
 import {posters} from './posters.js'
 import {decals} from './decals.js'
+import {litter} from './litter.js'
 import {live as outside,keen} from './weather-npc-rules.js'
 import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
@@ -521,4 +522,5 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   contactPads(t,[...t.signals.flatMap(s=>s.arms.filter(a=>a.pole).map(a=>[a.pole.x,a.pole.z,.12])),...crossings.signs.map(q=>[q.x,q.z,.06])].filter(([x,z])=>ownTile(x,z)))
   yield
   yield* decals(t,distance,inside) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts
+  yield* litter(t) // B1267: fallen leaves under the trees, in the gutters and along the pavement's edge
 }

@@ -1,0 +1,139 @@
+// B1267: fallen leaves on the ground (leaves-rules.js underTrees, alongKerbs): under the trees, in the gutters and along
+// the pavement's edge, from the tile's own data, so every player sees the same. One mesh and one draw call a tile, flat
+// leaves on the leaf atlas painted here (leaves.js draws the falling ones on it too). Lit (Lambert) like the ground they
+// lie on, darker while the streets are wet (wet.js), faded out from LITTER.fade.near to .far metres from the camera;
+// further away a tile's litter is not drawn at all. Each tile also keeps how many lie in each 4 m cell, so a car or a
+// runner going through kicks some of them up (leaves.js).
+import {T} from './art.js'
+import {onFrame,camera} from './game.js'
+import {kerbs} from './streets.js'
+import {distance} from './shapes.js'
+import {decal} from './road-layers.js'
+import {wet} from './wet.js'
+import {now} from './season.js'
+import {underTrees,alongKerbs,litterShare,wetDark,cellOf,LITTER} from './leaves-rules.js'
+
+// --- the atlas: four leaf shapes in a 2 × 2 grid, white with grey veins, the tip up. Tinted by vertex or instance colour.
+const SHAPES=[
+  // 0 a birch's: an oval with a point, finely toothed
+  c=>{c.moveTo(0,-26);c.bezierCurveTo(17,-18,15,8,0,27);c.bezierCurveTo(-15,8,-17,-18,0,-26)},
+  // 1 a maple's: five pointed lobes
+  c=>{const p=[[0,28],[5,14],[16,20],[13,7],[27,6],[19,-3],[22,-12],[9,-9],[4,-20],[0,-17],[-4,-20],[-9,-9],[-22,-12],[-19,-3],[-27,6],[-13,7],[-16,20],[-5,14]]
+    c.moveTo(...p[0]);for(const q of p.slice(1))c.lineTo(...q);c.closePath()},
+  // 2 an oak's: long, with rounded lobes down both sides
+  c=>{c.moveTo(0,28);for(const s of [1,-1]){c.moveTo(0,28);for(let i=0;i<4;i++){const y0=22-i*12,y1=y0-12;c.quadraticCurveTo(s*(17-i*1.5),y0-2,s*(9-i),y0-6);c.quadraticCurveTo(s*(18-i*2),y1+3,0+s*(i===3?0:5-i),y1)}}},
+  // 3 a linden's: a heart with a drawn-out tip
+  c=>{c.moveTo(0,28);c.bezierCurveTo(8,14,25,6,22,-10);c.bezierCurveTo(19,-24,4,-24,0,-15);c.bezierCurveTo(-4,-24,-19,-24,-22,-10);c.bezierCurveTo(-25,6,-8,14,0,28)}
+]
+let atlas=null
+export function leafAtlas(){
+  if(atlas)return atlas
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128
+  const c=canvas.getContext('2d')
+  SHAPES.forEach((draw,i)=>{
+    c.save();c.translate(32+64*(i%2),32+64*Math.floor(i/2));c.scale(1,-1) // the tip up, as the texture shows it
+    c.beginPath();draw(c);c.fillStyle='#f4f4f4';c.fill();c.lineWidth=1.2;c.strokeStyle='#c8c8c8';c.stroke()
+    // The midrib and stalk, and the side veins.
+    c.strokeStyle='#a9a9a9';c.lineWidth=1.4;c.beginPath();c.moveTo(0,-30);c.lineTo(0,24);c.stroke()
+    c.lineWidth=.9;c.beginPath()
+    for(let y=-12;y<20;y+=7)for(const s of [1,-1]){c.moveTo(0,y);c.lineTo(s*(i===1?14:10),y+(i===1?4:7))}
+    c.stroke();c.restore()
+  })
+  atlas=new T.CanvasTexture(canvas);atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=4
+  return atlas
+}
+// The atlas cell of a shape: [u0, v0] of its quarter.
+export const cellUv=k=>[(k%2)*.5,(1-Math.floor(k/2))*.5]
+// The darkening of a wet leaf in GLSL, as wetDark() has it.
+export const wetGlsl=`diffuseColor.rgb*=1.-${(1-wetDark(1)).toFixed(3)}*clamp(uWet.x,0.,1.);`
+
+let material=null
+function paint(){
+  if(material)return material
+  material=new T.MeshLambertMaterial({map:leafAtlas(),vertexColors:true,alphaTest:.35,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:decal})
+  const {near,far}=LITTER.fade
+  material.onBeforeCompile=s=>{
+    s.uniforms.uWet=wet.state
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vLitterFade;')
+      .replace('#include <project_vertex>',`#include <project_vertex>
+      vLitterFade=clamp((${far.toFixed(1)}-distance((modelMatrix*vec4(transformed,1.)).xyz,cameraPosition))/${(far-near).toFixed(1)},0.,1.);`)
+    // Faded by leaving out a growing share of the leaves' pixels, so they need no sorting.
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec2 uWet;varying float vLitterFade;')
+      .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+      if(vLitterFade<fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+      ${wetGlsl}`)
+  }
+  material.customProgramCacheKey=()=>'b1267litter'
+  return material
+}
+
+// The loaded tiles' litter, hidden while the camera is further than LITTER.fade.far from all of it.
+const shown=new Set(),box=new T.Box3(),here=new T.Vector3()
+let enabled=true
+export function showLitter(on=true){enabled=!!on;for(const m of shown)m.visible=enabled}
+export const litterMeshes=()=>[...shown]
+onFrame(510,()=>{
+  if(!camera||!shown.size)return
+  camera.getWorldPosition(here)
+  for(const m of shown){
+    if(!m.parent?.parent){shown.delete(m);continue}
+    box.copy(m.geometry.boundingBox).translate(m.position)
+    m.visible=enabled&&box.distanceToPoint(here)<LITTER.fade.far
+  }
+})
+
+// A tile's litter, built with the rest of its street furniture (road-art.js); t.leafCells counts it by cell.
+export function* litter(t){
+  const season=now.season
+  if(!litterShare[season]||!t.g)return
+  const own=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<150
+  const trees=(t.g.userData.trunks||[]).filter(q=>own(q[0],q[1]))
+  // The trees within 14 m of a point of the kerb, from a grid of 14 m squares.
+  const grid=new Map(),key=(i,j)=>i+','+j
+  for(const q of trees){if(q[3]==='spruce')continue;const k=key(Math.floor(q[0]/14),Math.floor(q[1]/14));(grid.get(k)||grid.set(k,[]).get(k)).push(q)}
+  const near=(x,z)=>{
+    let n=0;const i=Math.floor(x/14),j=Math.floor(z/14)
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const q of grid.get(key(a,b))||[])if(Math.hypot(q[0]-x,q[1]-z)<14)n++
+    return n
+  }
+  const carriageways=(t.ways||[]).filter(w=>w.width>=3&&!w.bridge&&w.line?.length>1),k=kerbs(t)
+  // Not in the middle of a crossing street, where traffic sweeps it away.
+  const clear=(x,z,own)=>!carriageways.some(v=>v!==own&&distance(v.line,x,z,v.width/2)<v.width/2-.6)
+  const spots=[]
+  for(const w of carriageways){
+    for(const s of alongKerbs([w],season,{walk:v=>k.width(v)||0,near,ok:(x,z)=>own(x,z)&&clear(x,z,w),most:LITTER.most-spots.length}))spots.push(s)
+    yield
+  }
+  yield
+  for(const s of underTrees(trees,season,own,LITTER.most-spots.length))spots.push(s)
+  yield
+  if(!spots.length)return
+  const n=spots.length,pos=new Float32Array(n*12),nor=new Int8Array(n*12),uv=new Float32Array(n*8),col=new Uint8Array(n*12),index=new (n*4>65535?Uint32Array:Uint16Array)(n*6)
+  const cells=new Map(),c=new T.Color()
+  for(let i=0;i<n;i++){
+    const s=spots[i],y=t.height(s.x,s.z)+LITTER.lift,ca=Math.cos(s.a)*s.size/2,sa=Math.sin(s.a)*s.size/2
+    const corners=[[-1,-1],[1,-1],[-1,1],[1,1]]
+    corners.forEach(([u,v],j)=>{
+      pos.set([s.x-t.x+u*ca-v*sa,y,s.z-t.z+u*sa+v*ca],i*12+j*3);nor[i*12+j*3+1]=127
+    })
+    c.setHex(s.colour).multiplyScalar(s.bright)
+    for(let j=0;j<4;j++)col.set([c.r*255,c.g*255,c.b*255].map(v=>Math.min(255,Math.round(v))),i*12+j*3)
+    const [u0,v0]=cellUv(s.cell)
+    uv.set([u0,v0,u0+.5,v0,u0,v0+.5,u0+.5,v0+.5],i*8)
+    index.set([0,2,1,1,2,3].map(q=>q+i*4),i*6)
+    const ck=cellOf(s.x,s.z);cells.set(ck,(cells.get(ck)||0)+1)
+    if(i%800===799)yield
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(pos,3))
+  geo.setAttribute('normal',new T.BufferAttribute(nor,3,true))
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+  geo.setAttribute('color',new T.BufferAttribute(col,3,true))
+  geo.setIndex(new T.BufferAttribute(index,1))
+  geo.computeBoundingSphere();geo.computeBoundingBox()
+  const m=new T.Mesh(geo,paint())
+  m.name='Langenud lehed';m.position.set(t.x,0,t.z);m.userData.tileGeometry=true
+  m.receiveShadow=true;m.castShadow=false;m.renderOrder=1
+  t.g.add(m);shown.add(m);m.visible=enabled
+  t.leafCells=cells;t.litter=n
+}

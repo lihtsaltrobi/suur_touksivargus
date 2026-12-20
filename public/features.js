@@ -175,6 +175,7 @@ import './night.js' // B1223, B1224, B1269
 import './wet-reflect.js' // B1262
 import './ads-jingle.js' // B1617: the casino's song by a big screen
 import './puffs.js' // B1263, B1295, B1296
+import './leaves.js' // B1267
 import './lean.js' // B1117, B1138, B1139
 import './parts.js' // B1302, B1381
 import './surface.js' // B1294, B1325
