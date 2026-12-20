@@ -1,0 +1,273 @@
+// B1286: the city's skyline far off, beyond the 3×3 tiles that are built (city.js keeps 300 m tiles round the
+// camera and the street fog hides them by 365 m). Every building of 8 m or more, and every big low one, stands far
+// off as one plain box on its real outline and height (Maa- ja Ruumiamet LoD2 in Tallinn and Tartu, OpenStreetMap
+// elsewhere), with the church spires, the old town's towers and the TV tower as pointed tops. Pure rules here: what
+// tools/pack-skyline.mjs keeps and how it packs it (public/skyline.bin), which boxes stand now, the haze they stand
+// in, how their depth is squeezed behind the fog and how many windows are lit at night. skyline.js draws it.
+import {spires as oldSpires} from './oldtown-rules.js'
+
+export const CELL=300
+// The tile (city.js) a point belongs to.
+export const tileOf=(x,z)=>[Math.round(x/CELL),Math.round(z/CELL)]
+export const tileKey=(i,j)=>(i+2048)*4096+j+2048
+
+// ---- What goes in (tools/pack-skyline.mjs) ----
+// The far ground under the boxes: a grid of GROUND_STEP metres over each region, sea, green or built-up (a cell with
+// TOWN boxes or more), so the skyline stands on land and not in the fog's void.
+export const GROUND_STEP=200,TOWN=2
+export const coverOf=(asl,boxes)=>asl<=.3?0:boxes>=TOWN?2:1
+
+// A house of three storeys or more, or a hall, a mall or a factory with a big roof. Lower ones are lost in the haze.
+export const keep=({h,area})=>h>=8||area>=1200&&h>=4
+// The towns packed: their tiles of the bundled map (server/cities.bin) in game metres; lod2: the municipality's LoD2
+// heights come from the server's /houses (tools/pack-skyline.mjs --houses) inside lod2, the municipality's own
+// archive (server/land.mjs); OpenStreetMap's round it. Tallinn with Maardu and Viimsi, and Tartu.
+export const regions=[
+  {name:'Tallinn',box:[-15000,19500,-9000,12000],lod2:[-18000,18000,-12000,12000]},
+  {name:'Tartu',box:[112500,123500,109500,120500],lod2:[114000,122000,111000,119000]},
+]
+// The game's height 0 in metres above sea level (streets.js datum, Toompuiestee at the office).
+export const DATUM=14.8
+export const inRegion=(x,z)=>regions.find(({box:[x0,x1,z0,z1]})=>x>=x0&&x<=x1&&z>=z0&&z<=z1)||null
+
+const polyArea=l=>{let a=0;for(let i=0,j=l.length-1;i<l.length;j=i++)a+=l[j][0]*l[i][1]-l[i][0]*l[j][1];return Math.abs(a/2)}
+function hull(points){
+  const pts=[...new Map(points.map(p=>[p[0]+','+p[1],p])).values()].sort((p,q)=>p[0]-q[0]||p[1]-q[1])
+  if(pts.length<3)return pts
+  const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
+  const half=list=>{const out=[];for(const p of list){while(out.length>=2&&cross(out.at(-2),out.at(-1),p)<=0)out.pop();out.push(p)}return out.slice(0,-1)}
+  return [...half(pts),...half([...pts].reverse())]
+}
+// The smallest turned rectangle round an outline: centre, width along the angle a (radians), depth across it. A
+// courtyard block or an L is thinned so its box keeps the outline's floor area (down to 60 % of the rectangle's),
+// so a far quarter does not swell into one solid slab.
+export function boxOf(line){
+  const pts=line.length>1&&line[0][0]===line.at(-1)[0]&&line[0][1]===line.at(-1)[1]?line.slice(0,-1):line
+  const h=hull(pts),area=polyArea(pts)
+  let best=null
+  for(let k=0;k<h.length;k++){
+    const [ax,az]=h[k],[bx,bz]=h[(k+1)%h.length],a=Math.atan2(bz-az,bx-ax),c=Math.cos(a),s=Math.sin(a)
+    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity
+    for(const [x,z] of h){const u=x*c+z*s,v=-x*s+z*c;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}
+    const r=(u1-u0)*(v1-v0)
+    if(!best||r<best.r)best={r,a,c,s,u:(u0+u1)/2,v:(v0+v1)/2,w:u1-u0,d:v1-v0}
+  }
+  if(!best)return null
+  const fill=Math.sqrt(Math.min(1,Math.max(.6,best.r>0?area/best.r:1)))
+  // The angle within [0, π): a box turned half round is the same box.
+  let a=best.a;while(a<0)a+=Math.PI;while(a>=Math.PI)a-=Math.PI
+  return {x:best.u*best.c-best.v*best.s,z:best.u*best.s+best.v*best.c,w:Math.max(1,best.w*fill),d:Math.max(1,best.d*fill),a,area}
+}
+// A box longer than the packed size allows (127.5 m) is cut into pieces along its length.
+export const LONGEST=127.5
+export function pieces(b){
+  const n=Math.ceil(b.w/LONGEST)
+  if(n<=1)return [b]
+  const c=Math.cos(b.a),s=Math.sin(b.a),w=b.w/n
+  return Array.from({length:n},(_,k)=>{const u=(k+.5)*w-b.w/2;return {...b,x:b.x+u*c,z:b.z+u*s,w}})
+}
+// A part from lo to hi metres above the ground, in boxes no taller than the packed size allows, each standing on
+// the one below (ground: where it starts).
+export function stack(b,ground,lo,hi){
+  const n=Math.max(1,Math.ceil((hi-lo)/TALLEST-1e-9)),h=(hi-lo)/n
+  return Array.from({length:n},(_,k)=>({...b,ground:ground+lo+k*h,h}))
+}
+// Whether a point stands in a box (for the towers that stand on a church: its box goes down to the shaft).
+export function within(b,x,z,pad=0){
+  const c=Math.cos(b.a),s=Math.sin(b.a),dx=x-b.x,dz=z-b.z,u=dx*c+dz*s,v=-dx*s+dz*c
+  return Math.abs(u)<=b.w/2+pad&&Math.abs(v)<=b.d/2+pad
+}
+
+// The colours far off, toy-like: plaster, panel, brick, glass, stone, copper. tone() picks one per house from its
+// height and place, the same each time.
+export const palette=[0xe9dcc0,0xd9b98a,0xc9c6bd,0xaaa79f,0xa65a45,0x7f9bb0,0x5d7385,0xf0ede6,0xd8d0bd,0x5f9a83,0x4a4f55,0xb8b5ad,0xdedad2,0xc4573a]
+export const TONE={plaster:0,ochre:1,panel:2,panelDark:3,brick:4,glass:5,glassDark:6,white:7,stone:8,copper:9,metal:10,concrete:11,tower:12,tiles:13}
+// Bit 7 of a packed tone: the house has a red tiled roof (the old town, low old houses), not a grey flat one.
+export const RED_ROOF=128
+const hash=(x,z)=>{let h=Math.imul(Math.round(x)|0,73856093)^Math.imul(Math.round(z)|0,19349663);h=Math.imul(h^h>>>13,1274126177);return (h^h>>>16)>>>0}
+export function tone({x,z,h},old=false){
+  const r=hash(x,z)
+  if(old)return [TONE.plaster,TONE.ochre,TONE.white,TONE.plaster,TONE.stone][r%5]|RED_ROOF
+  if(h>=40)return [TONE.glass,TONE.glassDark,TONE.concrete,TONE.glass][r%4]
+  if(h>=15)return [TONE.panel,TONE.panelDark,TONE.concrete,TONE.panel,TONE.white,TONE.ochre][r%6]
+  const low=[TONE.plaster,TONE.ochre,TONE.brick,TONE.panel,TONE.white,TONE.plaster][r%6]
+  return (r>>>8)%3===0&&h<13?low|RED_ROOF:low
+}
+
+// Pointed tops: {x, z, base (m above the ground), top, r (the base's half width), tone}. The old town's spires from
+// their real outlines (oldtown-rules.js), drawn as one eight-sided point from the first ring to the tip.
+export function townSpires(){
+  return oldSpires.filter(s=>s.outline).map(s=>({name:s.name||'',x:s.x,z:s.z,base:s.outline[0][0],top:s.outline.at(-1)[0],
+    r:Math.max(...s.outline.map(o=>o[1])),cut:s.cut??s.outline[0][0],tone:s.cover===1?TONE.copper:TONE.metal,
+    shaft:s.stone?{r:s.stone[0][1],top:s.outline[0][0]}:null}))
+}
+// Landmarks by hand where the data has only a block: the TV tower (Teletorn, 314 m) at its LoD2 outline. The laser
+// survey makes its shaft a 20 m block to 278 m; here a slim shaft, the pod at 170 m, the upper shaft and the mast.
+export const landmarks=[
+  {name:'Teletorn',x:8642,z:-3753,clear:26,boxes:[[9,0,158],[24,158,176],[11,176,190],[2.6,190,282]],spire:{base:282,top:314,r:1.6},tone:TONE.tower},
+]
+// Which church spires go in: the mapped churches (server/churches.json.gz, church-plan.js) away from the old town's
+// own and the landmarks.
+export const churchSpire=(plan,x,z)=>plan&&plan.towers&&!oldSpires.some(s=>Math.hypot(s.x-x,s.z-z)<45)&&!landmarks.some(l=>Math.hypot(l.x-x,l.z-z)<l.clear+20)
+
+// ---- The packed file (public/skyline.bin, gzip) ----
+// 'SKY1', u32 tiles, then per tile: i16 i, i16 j, u16 boxes, u16 spires, and the records:
+//   box   i16 x, i16 z (dm from the tile's middle), u8 w, u8 d (½ m), u8 angle (π/256), u8 h (½ m), i16 ground (dm), u8 tone
+//   spire i16 x, i16 z (dm), i16 ground (dm), u16 base, u16 top (dm above the ground), u8 r (dm), u8 tone
+// A box's ground is where it starts: a raised part (the TV tower's pod) starts in the air.
+export const BOX=11,SPIRE=12,TALLEST=127.5
+const q=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(v)))
+// Then the far ground, per region: 'GRD1', i32 x0, i32 z0 (m), u16 step (m), u16 columns, u16 rows, and per point
+// (rows from the north) u8 height (½ m from HEIGHT0) and u8 cover (COVER).
+export const COVER={sea:0,green:1,town:2},HEIGHT0=-20
+export const groundByte=y=>q((y-HEIGHT0)*2,0,255)
+export function encode(tiles,grounds=[]){
+  let size=8
+  for(const t of tiles)size+=8+t.boxes.length*BOX+t.spires.length*SPIRE
+  for(const g of grounds)size+=18+g.w*g.h*2
+  const buf=new ArrayBuffer(size),v=new DataView(buf)
+  ;[83,75,89,49].forEach((c,k)=>v.setUint8(k,c));v.setUint32(4,tiles.length,true)
+  let o=8
+  for(const t of tiles){
+    const cx=t.i*CELL,cz=t.j*CELL
+    v.setInt16(o,t.i,true);v.setInt16(o+2,t.j,true);v.setUint16(o+4,t.boxes.length,true);v.setUint16(o+6,t.spires.length,true);o+=8
+    for(const b of t.boxes){
+      v.setInt16(o,q((b.x-cx)*10,-32768,32767),true);v.setInt16(o+2,q((b.z-cz)*10,-32768,32767),true)
+      v.setUint8(o+4,q(b.w*2,1,255));v.setUint8(o+5,q(b.d*2,1,255));v.setUint8(o+6,q(b.a/Math.PI*256,0,256)&255)
+      v.setUint8(o+7,q(b.h*2,1,255));v.setInt16(o+8,q(b.ground*10,-32768,32767),true);v.setUint8(o+10,b.tone&255);o+=BOX
+    }
+    for(const s of t.spires){
+      v.setInt16(o,q((s.x-cx)*10,-32768,32767),true);v.setInt16(o+2,q((s.z-cz)*10,-32768,32767),true);v.setInt16(o+4,q(s.ground*10,-32768,32767),true)
+      v.setUint16(o+6,q(s.base*10,0,65535),true);v.setUint16(o+8,q(s.top*10,0,65535),true);v.setUint8(o+10,q(s.r*10,1,255));v.setUint8(o+11,s.tone&255);o+=SPIRE
+    }
+  }
+  for(const g of grounds){
+    ;[71,82,68,49].forEach((c,k)=>v.setUint8(o+k,c))
+    v.setInt32(o+4,g.x0,true);v.setInt32(o+8,g.z0,true);v.setUint16(o+12,g.step,true);v.setUint16(o+14,g.w,true);v.setUint16(o+16,g.h,true);o+=18
+    for(let k=0;k<g.w*g.h;k++){v.setUint8(o++,groundByte(g.y[k]));v.setUint8(o++,g.cover[k])}
+  }
+  return new Uint8Array(buf)
+}
+// Into flat typed arrays, ready to pick from every half second: boxes [x, z, w, d, a, h, ground, tone, tile] and
+// spires [x, z, ground, base, top, r, tone, tile].
+export function decode(bytes){
+  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  if(bytes.byteLength<8||v.getUint32(0,false)!==0x534b5931)throw Error('not a skyline file')
+  const n=v.getUint32(4,true)
+  let o=8,nb=0,ns=0
+  for(let k=0;k<n;k++){const b=v.getUint16(o+4,true),s=v.getUint16(o+6,true);nb+=b;ns+=s;o+=8+b*BOX+s*SPIRE}
+  const boxes={n:nb,x:new Float32Array(nb),z:new Float32Array(nb),w:new Float32Array(nb),d:new Float32Array(nb),a:new Float32Array(nb),
+    h:new Float32Array(nb),ground:new Float32Array(nb),tone:new Uint8Array(nb),tile:new Int32Array(nb)}
+  const spires={n:ns,x:new Float32Array(ns),z:new Float32Array(ns),ground:new Float32Array(ns),base:new Float32Array(ns),top:new Float32Array(ns),
+    r:new Float32Array(ns),tone:new Uint8Array(ns),tile:new Int32Array(ns)}
+  o=8;let b=0,s=0
+  for(let k=0;k<n;k++){
+    const i=v.getInt16(o,true),j=v.getInt16(o+2,true),nbox=v.getUint16(o+4,true),nsp=v.getUint16(o+6,true),cx=i*CELL,cz=j*CELL,key=tileKey(i,j);o+=8
+    for(let m=0;m<nbox;m++,b++,o+=BOX){
+      boxes.x[b]=cx+v.getInt16(o,true)/10;boxes.z[b]=cz+v.getInt16(o+2,true)/10;boxes.w[b]=v.getUint8(o+4)/2;boxes.d[b]=v.getUint8(o+5)/2
+      boxes.a[b]=v.getUint8(o+6)/256*Math.PI;boxes.h[b]=v.getUint8(o+7)/2;boxes.ground[b]=v.getInt16(o+8,true)/10;boxes.tone[b]=v.getUint8(o+10);boxes.tile[b]=key
+    }
+    for(let m=0;m<nsp;m++,s++,o+=SPIRE){
+      spires.x[s]=cx+v.getInt16(o,true)/10;spires.z[s]=cz+v.getInt16(o+2,true)/10;spires.ground[s]=v.getInt16(o+4,true)/10
+      spires.base[s]=v.getUint16(o+6,true)/10;spires.top[s]=v.getUint16(o+8,true)/10;spires.r[s]=v.getUint8(o+10)/10;spires.tone[s]=v.getUint8(o+11);spires.tile[s]=key
+    }
+  }
+  const grounds=[]
+  while(o+18<=bytes.byteLength&&v.getUint32(o,false)===0x47524431){
+    const g={x0:v.getInt32(o+4,true),z0:v.getInt32(o+8,true),step:v.getUint16(o+12,true),w:v.getUint16(o+14,true),h:v.getUint16(o+16,true)};o+=18
+    g.y=new Float32Array(g.w*g.h);g.cover=new Uint8Array(g.w*g.h)
+    for(let k=0;k<g.w*g.h;k++){g.y[k]=v.getUint8(o++)/2+HEIGHT0;g.cover[k]=v.getUint8(o++)}
+    grounds.push(g)
+  }
+  return {boxes,spires,grounds}
+}
+
+// ---- What stands now (skyline.js, twice a second or when the camera moved) ----
+
+// By the graphics tier (quality.js, 0 the sharpest): how many boxes at most, the smallest angle (height or width over
+// distance) a box must fill to stand, how far out, and whether windows light up at night. Tier 2 and lower keep only
+// the big shapes and no windows.
+export function budget(level=0){
+  if(level>=3)return {max:1200,angle:.014,far:7000,windows:false}
+  if(level>=2)return {max:2500,angle:.009,far:9000,windows:false}
+  if(level>=1)return {max:6000,angle:.0055,far:12000,windows:true}
+  return {max:8000,angle:.0045,far:14000,windows:true}
+}
+// The boxes and spires to draw from camera x, z: not in a tile that is built (city.js draws those), not nearer than
+// NEAREST (a tile still loading round the camera shows its streets, not a block in the player's face), at most far
+// off, filling at least the angle; the biggest first when there are more than max. loaded(key) says whether a tile
+// (tileKey) is built. Returns the indexes into boxes and spires.
+export const NEAREST=240
+export function pick({boxes,spires},x,z,loaded,level=0){
+  const {max,angle,far}=budget(level),chosen=[],score=[]
+  for(let k=0;k<boxes.n;k++){
+    const dx=boxes.x[k]-x,dz=boxes.z[k]-z
+    if(Math.abs(dx)>far||Math.abs(dz)>far)continue
+    const d=Math.hypot(dx,dz)
+    if(d>far||d<NEAREST)continue
+    const size=Math.max(boxes.h[k],.6*Math.max(boxes.w[k],boxes.d[k]))/Math.max(d,1)
+    if(size<angle||loaded(boxes.tile[k]))continue
+    chosen.push(k);score.push(size)
+  }
+  let list=chosen
+  if(chosen.length>max){
+    const order=chosen.map((_,n)=>n).sort((a,b)=>score[b]-score[a]).slice(0,max)
+    list=order.map(n=>chosen[n])
+  }
+  const tops=[]
+  for(let k=0;k<spires.n;k++){
+    const d=Math.hypot(spires.x[k]-x,spires.z[k]-z)
+    if(d<=far*1.5&&d>=NEAREST&&!loaded(spires.tile[k])&&spires.top[k]/Math.max(d,1)>=angle*.5)tops.push(k)
+  }
+  return {boxes:list,spires:tops}
+}
+// The square of the 3×3 tiles city.js builds round the camera ([x0, z0, x1, z1]): the far ground leaves it open.
+// The far ground and the boxes come out of the fog over EDGE metres from that square's edge.
+export const EDGE=220
+export const hole=(x,z)=>{const i=Math.round(x/CELL),j=Math.round(z/CELL);return [(i-1.5)*CELL,(j-1.5)*CELL,(i+1.5)*CELL,(j+1.5)*CELL]}
+// Pick again after the camera moved this far, or when the built tiles changed.
+export const REPICK=120
+
+// ---- The haze (skyline.js shader; the same numbers in GLSL below) ----
+// Nearer than the fog's end a box takes the street fog (three.js: smoothstep from near to far, on view depth), as
+// the house it stands in for would. Beyond it the box comes out of the fog over `fade` metres and then sinks back
+// into it with distance: at least `base` of the fog colour on a clear day, all of it at `reach` and beyond. Rain and
+// snow thicken it (the fog's end comes in from 365 m to 160 m, weather.js), so in a storm the skyline is gone.
+export const HAZE={fade:170,base:.22,wet:.97,reach:9000,clearFar:365,stormFar:160}
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
+const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
+// (GLSL's smoothstep wants its edges in order, so both write it as one minus the rising one.)
+export const thick=fogFar=>HAZE.base+(HAZE.wet-HAZE.base)*(1-smooth(HAZE.stormFar,HAZE.clearFar,fogFar))
+export function haze(d,fogNear,fogFar){
+  if(d<fogFar)return smooth(fogNear,fogFar,d)
+  const emerge=1-smooth(fogFar,fogFar+HAZE.fade,d),b=thick(fogFar)
+  return Math.max(emerge,b+(1-b)*(1-Math.exp(-3*(d-fogFar)/HAZE.reach)))
+}
+// The depth a far box is drawn at: its own up to the fog's end, beyond it squeezed into `band` metres. Only the depth
+// changes, not where it is on the screen, so houses lost in the fog (all fog colour) no further than fogFar+band can
+// hide it, and the far boxes still cover each other in the right order. The camera sees 1100 m (main.js); this keeps
+// every box well inside that, the TV tower 9 km off too.
+export const SQUEEZE={band:50,scale:2000}
+export const squeeze=(d,fogFar)=>d<=fogFar?d:fogFar+SQUEEZE.band*(1-Math.exp(-(d-fogFar)/SQUEEZE.scale))
+// Far off the boxes turn a little bluer and darker than their paint (the air between), before the haze.
+export const BLUE=[.46,.52,.66]
+
+// ---- Windows at night ----
+// Storeys 3.1 m, windows 3.4 m apart along a wall. The share lit follows the city's homes and offices (night-rules.js
+// windowsLit via lit-windows.js), thinned out: far off a tower is a sparse scatter of lights, not a lit lantern.
+export const WINDOW={storey:3.1,bay:3.4,lit:.55}
+export const windowDensity=({home=0,office=0}={})=>clamp(home*.6+office*.35,0,.5)
+
+const f=v=>(+v).toFixed(4)
+export const glsl=`
+float skyHaze(float d,float fogNear,float fogFar){
+  if(d<fogFar)return smoothstep(fogNear,fogFar,d);
+  float b=${f(HAZE.base)}+${f(HAZE.wet-HAZE.base)}*(1.-smoothstep(${f(HAZE.stormFar)},${f(HAZE.clearFar)},fogFar));
+  float emerge=1.-smoothstep(fogFar,fogFar+${f(HAZE.fade)},d);
+  return max(emerge,b+(1.-b)*(1.-exp(-3.*(d-fogFar)/${f(HAZE.reach)})));
+}
+float skySqueeze(float d,float fogFar){
+  return d<=fogFar?d:fogFar+${f(SQUEEZE.band)}*(1.-exp(-(d-fogFar)/${f(SQUEEZE.scale)}));
+}
+float skyHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+`
