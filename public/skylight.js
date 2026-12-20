@@ -7,7 +7,7 @@
 // LightProbe.intensity and scene.environmentIntensity, which are uniforms. The low tier keeps only the hemisphere light.
 // The rooms of the minigames, and a lit room in a house as far as its light reaches, keep the old fill.
 import {T} from './art.js'
-import {skylight,strength,mirrorStrength,keyOf,needsRegen,tierOf,SWITCH,SIZE,envShader,patchChunks,fakeMirror,lum} from './skylight-rules.js'
+import {skylight,strength,mirrorStrength,keyOf,needsRegen,tierOf,SWITCH,SIZE,envShader,patchChunks,fakeMirror,wetEnv,lum} from './skylight-rules.js'
 import {skyShader} from './sky-rules.js'
 import {level} from './quality.js'
 import {mirrored} from './car-shine.js'
@@ -68,7 +68,7 @@ export function skylit(hemi,at){
   const ibl=tier==='ibl'
   const k=strength(at)
   hemi.intensity=k;probe.intensity=k;scene.environmentIntensity=mirrorStrength(at)
-  mirrored.k=wet.mirror.value=fakeMirror(ibl)
+  mirrored.k=wet.mirror.value=fakeMirror(ibl);wet.env.value=wetEnv(at.day)
   // The pause between maps is in real seconds: it bounds the cost, and a frozen or slowed clock still catches up.
   const key=keyOf(at)
   if(needsRegen(last,key,(now-drawnAt)/1000)){

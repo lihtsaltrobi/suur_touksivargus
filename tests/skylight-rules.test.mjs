@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
 import {skylight,strength,mirrorStrength,bounce,facing,envAt,harmonics,irradianceAt,keyOf,needsRegen,REGEN,tierOf,SIZE,SWITCH,
-  specular,ENV_CLASS,fakeMirror,patchChunks,envShader,linear,lum,hex,ROOM,FILL,SHAPE} from '../public/skylight-rules.js'
+  specular,ENV_CLASS,fakeMirror,wetEnv,patchChunks,envShader,linear,lum,hex,ROOM,FILL,SHAPE} from '../public/skylight-rules.js'
 import {skyAt} from '../public/sky-rules.js'
 import {daylightAt,sunWay} from '../public/clock.js'
 import {fill} from '../public/light-rules.js'
@@ -39,12 +39,13 @@ test('by day the fill is a pale sky blue as bright as the old one, roofs and wal
   // It is the ground's warm grey, not the old lilac.
   const g=s.hemi.ground;assert.ok(g[0]>=g[2],'warm ground '+hex(g).toString(16))
 })
-test('at dusk the walls facing the sunset are warmer than those away from it, under a purple-blue top',()=>{
+test('at dusk the walls facing the sunset are a little warmer than those away from it, the ground barely tinted',()=>{
   const s=skylight(at(20*60+50)),u=s.fill,flat=Math.hypot(u.sun[0],u.sun[2])
   const toward=facing(u,{x:u.sun[0]/flat,y:0,z:u.sun[2]/flat}),away=facing(u,{x:-u.sun[0]/flat,y:0,z:-u.sun[2]/flat})
-  assert.ok(toward[0]/toward[2]>away[0]/away[2]*1.03,'warmer toward the sun')
+  assert.ok(toward[0]/toward[2]>away[0]/away[2]*1.005,'warmer toward the sun, faintly')
   assert.ok(lum(toward)>lum(away))
-  const sky=s.hemi.sky;assert.ok(sky[2]>sky[1],'purple-blue top '+hex(sky).toString(16))
+  // Only a faint cool hint on what faces up: the pavement stays light grey, not lilac.
+  const sky=s.hemi.sky;assert.ok(sky[2]>=sky[1]&&chroma(sky)<.3,'faint cool top '+hex(sky).toString(16))
   // The horizon is bright at dusk: the walls get more of the fill than the roofs.
   assert.ok(lum(s.wall)>lum(sky))
 })
@@ -151,4 +152,16 @@ test('wired in: view.js lights by it, weather.js no longer dims the sky, the han
   assert.match(wet,/\*uWetMirror;\}/);assert.match(car,/multiplyScalar\(mirrored\.k\)/)
   // ao.js still finds the hemisphere light, which keeps the fill's colours on every tier.
   assert.match(ao,/isHemisphereLight/)
+})
+test('a soaked road mirrors little of the sky from above by day, the paint a little less than before',()=>{
+  assert.ok(wetEnv(1)<=.25&&wetEnv(1)>0);assert.equal(wetEnv(0),1)
+  for(let d=0;d<1;d+=.1)assert.ok(wetEnv(d+.1)<=wetEnv(d))
+  assert.ok(ENV_CLASS.paint<1&&ENV_CLASS.paint>=.4)
+  const c=patchChunks(T.ShaderChunk).lights_fragment_maps
+  assert.match(c,/#ifdef SKY_ENV_WET\s*radiance \*= mix\( skyEnvWet, 1\.0, pow\( 1\.0 - saturate\( dot\( geometryNormal, geometryViewDir \) \), 5\.0 \) \);/)
+  assert.match(c,/#ifdef SKY_ENV_PAINT\s*radiance \*= skyEnvPaint;/)
+  const wet=read('wet.js'),car=read('car-shine.js'),sky=read('skylight.js')
+  assert.match(wet,/#define SKY_ENV_WET/);assert.match(wet,/skyEnvWet=mix\(1\.,uWetEnv,clamp\(wetGloss,0\.,1\.\)\)/)
+  assert.match(car,/#define SKY_ENV_PAINT/);assert.match(car,/float skyEnvPaint=1\.-\$\{\(1-ENV_CLASS\.paint\)/)
+  assert.match(sky,/wet\.env\.value=wetEnv\(at\.day\)/)
 })

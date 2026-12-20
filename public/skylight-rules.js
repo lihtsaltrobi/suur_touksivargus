@@ -33,7 +33,7 @@ export const FILL=lum(linear(ROOM.sky))
 export const SHAPE={
   // How much of the sky's own colour the light keeps. The rest is its grey. Less by day, so the shade does not turn
   // deep blue, more at dusk (the warm horizon) and at night (the moonlit blue).
-  sat:{day:.2,dusk:.42,night:.3,overcast:.12},
+  sat:{day:.2,dusk:.12,night:.3,overcast:.12},
   // Houses stand over the horizon in a street. The sky just above it is darker, up to height (the direction's y)
   // and by dark at the horizon itself. Cars and wet roads mirror this band.
   skyline:{height:.1,dark:.4},
@@ -207,7 +207,7 @@ export const SIZE=64
 // .9: asphalt, plaster, grass) keeps only a little of its grazing sheen, which would otherwise grey the streets far
 // off. A see-through material (glass, opacity under .99) mirrors a little less. Glossy surfaces (car paint, glass,
 // wet asphalt, whose roughness wet.js lowers) mirror what their roughness gives.
-export const ENV_CLASS={metal:{from:.35,to:.6,spec:.55},matte:{from:.55,to:.9,spec:.3},glass:.85}
+export const ENV_CLASS={metal:{from:.35,to:.6,spec:.55},matte:{from:.55,to:.9,spec:.3},glass:.85,paint:.6}
 export const specular=(metalness=0,roughness=.5,opacity=1)=>{
   const {metal,matte}=ENV_CLASS
   return +((1+(metal.spec-1)*step(metal.from,metal.to,metalness))*(1+(matte.spec-1)*step(matte.from,matte.to,roughness))*(opacity<.99?ENV_CLASS.glass:1)).toFixed(4)
@@ -215,6 +215,10 @@ export const specular=(metalness=0,roughness=.5,opacity=1)=>{
 // The hand-made sky mirrors of the car glass (car-shine.js) and the wet surfaces (wet.js) are weaker when the real
 // reflection is there, so they do not mirror twice.
 export const fakeMirror=ibl=>ibl?.5:1
+// A wet surface (wet.js) mirrors this share of the sky where it is seen from above, and more of it towards the
+// grazing view near the horizon (Schlick's fifth power, in the shader): by day a wet road stays dark with a sheen far
+// off, at night the sky it mirrors is dark anyway. Car paint (car-shine.js) mirrors ENV_CLASS.paint of it.
+export const wetEnv=day=>+(1-.8*clamp(day)).toFixed(4)
 // three.js's shader chunks with the skylight. With the probe in the scene (the better tiers) it is the fill and the
 // hemisphere light is not added again (it stays for ao.js and the low tier). A standard material with the environment
 // map takes no diffuse light from the map: its fill (the probe's) goes in as the irradiance of the physical model
@@ -229,6 +233,9 @@ export function patchChunks(chunks){
     lights_fragment_maps:chunks.lights_fragment_maps.replace(diffuse,'iblIrradiance += irradiance;\n\t\tirradiance = vec3( 0.0 );').replace(ibl,ibl.slice(0,-1)+
       ` * mix( 1.0, ${n(metal.spec)}, smoothstep( ${n(metal.from)}, ${n(metal.to)}, metalnessFactor ) )`+
       ` * mix( 1.0, ${n(matte.spec)}, smoothstep( ${n(matte.from)}, ${n(matte.to)}, material.roughness ) )`+
-      ` * mix( ${n(ENV_CLASS.glass)}, 1.0, step( 0.99, diffuseColor.a ) );`)
+      ` * mix( ${n(ENV_CLASS.glass)}, 1.0, step( 0.99, diffuseColor.a ) );`+
+      // A material's own patch may scale it further: wet.js (skyEnvWet, by the view's angle), car-shine.js (skyEnvPaint).
+      `\n\t#ifdef SKY_ENV_WET\n\t\tradiance *= mix( skyEnvWet, 1.0, pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 5.0 ) );\n\t#endif`+
+      `\n\t#ifdef SKY_ENV_PAINT\n\t\tradiance *= skyEnvPaint;\n\t#endif`)
   }
 }
