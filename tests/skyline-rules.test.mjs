@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {keep,boxOf,pieces,stack,within,tone,RED_ROOF,palette,townSpires,landmarks,churchSpire,encode,decode,pick,budget,tileKey,tileOf,
-  haze,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,hole,EDGE,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
+  haze,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,hole,groundIndex,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e
 const rect=(x,z,w,d,a=0)=>{const c=Math.cos(a),s=Math.sin(a),p=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[x+u*c-v*s,z+u*s+v*c]);return [...p,p[0]]}
@@ -108,7 +108,18 @@ test('the far ground comes back to half a metre, with its cover',()=>{
 test('the ground\'s hole is the 3×3 tiles city.js builds round the camera',()=>{
   assert.deepEqual(hole(10,-20),[-450,-450,450,450])
   assert.deepEqual(hole(160,0),[-150,-450,750,450])
-  assert.ok(EDGE>0&&EDGE<500)
+})
+test('the far ground is drawn only round the camera',()=>{
+  const g={x0:0,z0:0,step:200,w:51,h:51},g2={x0:50000,z0:0,step:200,w:3,h:3},out=new Uint32Array(50*50*6+4*6)
+  const n=groundIndex([g,g2],5000,5000,1000,out)
+  // About π·5² cells of 200 m within a kilometre.
+  assert.ok(n%6===0&&n/6>60&&n/6<100,n/6)
+  for(let k=0;k<n;k++){const v=out[k],x=(v%51)*200,z=Math.floor(v/51)*200;assert.ok(Math.hypot(x-5000,z-5000)<1000+300)}
+  // The second region's points come after the first's.
+  const far=groundIndex([g,g2],50200,200,500,out)
+  assert.ok(far>0);for(let k=0;k<far;k++)assert.ok(out[k]>=51*51)
+  // Never more than out holds.
+  assert.equal(groundIndex([g],5000,5000,1e6,new Uint32Array(13)),12)
 })
 test('the packed public/skyline.bin: Tallinn\'s towers and the TV tower are in it, small enough',()=>{
   const raw=readFileSync(new URL('../public/skyline.bin',import.meta.url))
@@ -141,26 +152,23 @@ test('the packed public/skyline.bin: Tallinn\'s towers and the TV tower are in i
 const sample=()=>({boxes:{n:4,x:Float32Array.of(0,1000,3000,600),z:Float32Array.of(500,0,0,0),w:Float32Array.of(10,20,30,20),d:Float32Array.of(10,20,30,20),
   a:new Float32Array(4),h:Float32Array.of(20,12,50,30),ground:new Float32Array(4),tone:new Uint8Array(4),tile:Int32Array.of(tileKey(0,2),tileKey(3,0),tileKey(10,0),tileKey(2,0))},
   spires:{n:1,x:Float32Array.of(8642),z:Float32Array.of(-3753),ground:new Float32Array(1),base:Float32Array.of(282),top:Float32Array.of(314),r:Float32Array.of(1.6),tone:new Uint8Array(1),tile:Int32Array.of(tileKey(29,-13))}})
-test('pick: not in a built tile, big enough for its distance, the spires far out',()=>{
-  const data=sample(),none=()=>false
-  const all=pick(data,0,0,none,0)
+test('pick: big enough for its distance, not in the player\'s face, the spires far out',()=>{
+  const data=sample()
+  const all=pick(data,0,0,0)
   // 12 m at 1 km fills .012 rad; 50 m at 3 km .017; all stand on the sharpest tier.
   assert.deepEqual(all.boxes.sort(),[0,1,2,3]);assert.deepEqual(all.spires,[0])
-  // The tile the camera's 3×3 has built draws the house itself.
-  const built=new Set([tileKey(0,2),tileKey(2,0)])
-  assert.deepEqual(pick(data,0,0,k=>built.has(k),0).boxes.sort(),[1,2])
   // The lowest tier wants a bigger angle: the 12 m house 1 km off goes, the 50 m tower 3 km off stays.
-  assert.deepEqual(pick(data,0,0,k=>built.has(k),3).boxes,[2])
+  assert.deepEqual(pick(data,0,0,3).boxes.sort(),[0,2,3])
   assert.equal(tileKey(...tileOf(612,-287)),tileKey(2,-1))
   // Nothing in the player's face while the tiles round them still load.
-  assert.deepEqual(pick(data,0,400,none,0).boxes.includes(0),false)
+  assert.deepEqual(pick(data,0,400,0).boxes.includes(0),false)
   assert.ok(NEAREST>=200)
 })
 test('pick keeps the biggest when there are too many',()=>{
   const n=12000,data={boxes:{n,x:new Float32Array(n),z:new Float32Array(n),w:new Float32Array(n).fill(10),d:new Float32Array(n).fill(10),a:new Float32Array(n),
     h:new Float32Array(n),ground:new Float32Array(n),tone:new Uint8Array(n),tile:new Int32Array(n)},spires:{n:0}}
   for(let k=0;k<n;k++){data.boxes.x[k]=1000+k%100*10;data.boxes.z[k]=Math.floor(k/100)*10;data.boxes.h[k]=10+k%50}
-  const {boxes}=pick(data,0,0,()=>false,1)
+  const {boxes}=pick(data,0,0,1)
   assert.equal(boxes.length,budget(1).max)
   const lowest=Math.min(...boxes.map(k=>data.boxes.h[k]/Math.hypot(data.boxes.x[k],data.boxes.z[k])))
   // Nothing left out is bigger than the smallest kept.
@@ -170,7 +178,9 @@ test('budget: fewer, bigger boxes and no windows on the low tiers',()=>{
   const b=[0,1,2,3,4].map(budget)
   for(let k=1;k<b.length;k++){assert.ok(b[k].max<=b[k-1].max);assert.ok(b[k].angle>=b[k-1].angle)}
   assert.ok(b[0].windows&&b[1].windows&&!b[2].windows&&!b[4].windows)
-  assert.ok(b[0].max*10<=100000,'at most ~100k triangles of boxes')
+  for(let k=1;k<b.length;k++)assert.ok(b[k].ground<=b[k-1].ground)
+  // The sharpest tier: boxes (10 triangles each) and the far ground round the camera (2 a 200 m cell) about 50 000.
+  assert.ok(b[0].max*10+2*Math.PI*(b[0].ground/GROUND_STEP)**2<=50000)
   assert.ok(REPICK>0&&REPICK<300)
 })
 test('haze: the street fog up to its end, out of it over the fade, then back into it with distance',()=>{

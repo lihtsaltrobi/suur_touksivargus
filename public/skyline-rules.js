@@ -184,21 +184,22 @@ export function decode(bytes){
 
 // ---- What stands now (skyline.js, twice a second or when the camera moved) ----
 
-// By the graphics tier (quality.js, 0 the sharpest): how many boxes at most, the smallest angle (height or width over
-// distance) a box must fill to stand, how far out, and whether windows light up at night. Tier 2 and lower keep only
-// the big shapes and no windows.
+// By the graphics tier (quality.js, 0 the sharpest): how many boxes at most (10 triangles each), the smallest angle
+// (height or width over distance) a box must fill to stand, how far out, how far round the camera the far ground is
+// drawn, and whether windows light up at night. Tier 2 and lower keep only the big shapes and no windows. The sharpest
+// tier adds some 50 000 triangles.
 export function budget(level=0){
-  if(level>=3)return {max:1200,angle:.014,far:7000,windows:false}
-  if(level>=2)return {max:2500,angle:.009,far:9000,windows:false}
-  if(level>=1)return {max:6000,angle:.0055,far:12000,windows:true}
-  return {max:8000,angle:.0045,far:14000,windows:true}
+  if(level>=3)return {max:1000,angle:.015,far:7000,ground:3500,windows:false}
+  if(level>=2)return {max:1800,angle:.01,far:9000,ground:4500,windows:false}
+  if(level>=1)return {max:3000,angle:.007,far:12000,ground:5500,windows:true}
+  return {max:4000,angle:.006,far:14000,ground:6000,windows:true}
 }
-// The boxes and spires to draw from camera x, z: not in a tile that is built (city.js draws those), not nearer than
-// NEAREST (a tile still loading round the camera shows its streets, not a block in the player's face), at most far
-// off, filling at least the angle; the biggest first when there are more than max. loaded(key) says whether a tile
-// (tileKey) is built. Returns the indexes into boxes and spires.
+// The boxes and spires to draw from camera x, z: not nearer than NEAREST (a tile still loading round the camera shows
+// its streets, not a block in the player's face), at most far off, filling at least the angle; the biggest first when
+// there are more than max. Those in the built tiles round the camera (hole) stand too, but skyline.js draws them only
+// beyond the fog's end, where their real houses are all fog colour. Returns the indexes into boxes and spires.
 export const NEAREST=240
-export function pick({boxes,spires},x,z,loaded,level=0){
+export function pick({boxes,spires},x,z,level=0){
   const {max,angle,far}=budget(level),chosen=[],score=[]
   for(let k=0;k<boxes.n;k++){
     const dx=boxes.x[k]-x,dz=boxes.z[k]-z
@@ -206,7 +207,7 @@ export function pick({boxes,spires},x,z,loaded,level=0){
     const d=Math.hypot(dx,dz)
     if(d>far||d<NEAREST)continue
     const size=Math.max(boxes.h[k],.6*Math.max(boxes.w[k],boxes.d[k]))/Math.max(d,1)
-    if(size<angle||loaded(boxes.tile[k]))continue
+    if(size<angle)continue
     chosen.push(k);score.push(size)
   }
   let list=chosen
@@ -217,15 +218,32 @@ export function pick({boxes,spires},x,z,loaded,level=0){
   const tops=[]
   for(let k=0;k<spires.n;k++){
     const d=Math.hypot(spires.x[k]-x,spires.z[k]-z)
-    if(d<=far*1.5&&d>=NEAREST&&!loaded(spires.tile[k])&&spires.top[k]/Math.max(d,1)>=angle*.5)tops.push(k)
+    if(d<=far*1.5&&d>=NEAREST&&spires.top[k]/Math.max(d,1)>=angle*.5)tops.push(k)
   }
   return {boxes:list,spires:tops}
 }
-// The square of the 3×3 tiles city.js builds round the camera ([x0, z0, x1, z1]): the far ground leaves it open.
-// The far ground and the boxes come out of the fog over EDGE metres from that square's edge.
-export const EDGE=220
+// The square of the 3×3 tiles city.js builds round the camera ([x0, z0, x1, z1]): there the boxes and the far ground
+// stand only beyond the fog's end.
 export const hole=(x,z)=>{const i=Math.round(x/CELL),j=Math.round(z/CELL);return [(i-1.5)*CELL,(j-1.5)*CELL,(i+1.5)*CELL,(j+1.5)*CELL]}
-// Pick again after the camera moved this far, or when the built tiles changed.
+// The far ground's triangles round x, z: the cells of each region grid whose middle is within r, as indexes into the
+// mesh skyline.js builds (the regions' points one after the other, rows from the north). Writes into out, returns
+// how many.
+export function groundIndex(grounds,x,z,r,out){
+  let n=0,first=0
+  for(const g of grounds){
+    const c0=Math.max(1,Math.ceil((x-r-g.x0)/g.step)),c1=Math.min(g.w-1,Math.floor((x+r-g.x0)/g.step)+1)
+    const k0=Math.max(1,Math.ceil((z-r-g.z0)/g.step)),k1=Math.min(g.h-1,Math.floor((z+r-g.z0)/g.step)+1)
+    for(let k=k0;k<=k1;k++)for(let c=c0;c<=c1;c++){
+      const mx=g.x0+(c-.5)*g.step,mz=g.z0+(k-.5)*g.step
+      if((mx-x)**2+(mz-z)**2>r*r||n+6>out.length)continue
+      const a=first+k*g.w+c,b=a-1,u=a-g.w,v=u-1
+      out[n++]=v;out[n++]=b;out[n++]=u;out[n++]=u;out[n++]=b;out[n++]=a
+    }
+    first+=g.w*g.h
+  }
+  return n
+}
+// Pick again after the camera moved this far.
 export const REPICK=120
 
 // ---- The haze (skyline.js shader; the same numbers in GLSL below) ----
@@ -233,7 +251,7 @@ export const REPICK=120
 // the house it stands in for would. Beyond it the box comes out of the fog over `fade` metres and then sinks back
 // into it with distance: at least `base` of the fog colour on a clear day, all of it at `reach` and beyond. Rain and
 // snow thicken it (the fog's end comes in from 365 m to 160 m, weather.js), so in a storm the skyline is gone.
-export const HAZE={fade:170,base:.22,wet:.97,reach:9000,clearFar:365,stormFar:160}
+export const HAZE={fade:90,base:.22,wet:.97,reach:9000,clearFar:365,stormFar:160}
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 // (GLSL's smoothstep wants its edges in order, so both write it as one minus the rising one.)
