@@ -69,7 +69,7 @@ const water=calm=>new T.ShaderMaterial({
 export const seaMaterial=water(false)
 // B1500: a pond's surface does not heave, its ripples are in the shading only. Its pieces meet along grid lines where
 // a wave bends between their corners, so waves opened thin cracks to the ground across the water.
-const pondMaterial=water(true)
+export const pondMaterial=water(true)
 
 // The spans used by the map and swimming are subdivided only for wave motion.
 export function bay(t){

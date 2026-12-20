@@ -69,7 +69,16 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 #endif`).replace('#include <fog_fragment>',`
 	float skyH=skyHaze(vSkyDepth,fogNear,fogFar);
 	vec3 skyAir=mix(vec3(1.),vec3(${BLUE.map(F).join(',')}),smoothstep(fogFar,fogFar+1500.,vSkyDepth));
-	gl_FragColor.rgb=mix(gl_FragColor.rgb*skyAir,fogColor,skyH);
+	// B1253: the houses' aerial haze up to the fog's end (aerial.js, in the fog chunks), and the sky's colour in
+	// this direction for the fog, so the skyline goes on where the real houses went into the haze. Beyond the fog's
+	// end its own haze already counts the air up to there: together no more than the larger of the two.
+	vec3 skyFog=fogColor;gl_FragColor.rgb*=skyAir;
+	if(aerialTone.x>0.){
+		float skyA=aerialTone.x*(1.-exp(-aerialDepth(vAerialWay,fogFar)));
+		if(vSkyDepth>fogFar)skyH=max(0.,(skyH-skyA)/max(1.-skyA,1e-3));
+		gl_FragColor.rgb=aerialHaze(gl_FragColor.rgb,vAerialWay,fogFar);skyFog=aerialSky(vAerialWay);
+	}
+	gl_FragColor.rgb=mix(gl_FragColor.rgb,skyFog,skyH);
 #ifdef SKY_WINDOWS
 	if(skyNight>0.&&vSkyFace.z>.5){
 		vec2 cell=vSkyFace.xy/vec2(${F(WINDOW.bay)},${F(WINDOW.storey)}),id=floor(cell),f=fract(cell);
