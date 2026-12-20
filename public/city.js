@@ -16,6 +16,7 @@ import {roadDecks} from './road-deck.js'
 import {pistes} from './slopes.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
+import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {now as today} from './season.js'
 import {frontage} from './addresses.js'
@@ -325,7 +326,8 @@ export function city(root,plugins,warm=()=>()=>true){
     if(!map){
       map=new T.Texture(t.img)
       // B1573: anisotropic, so the grass of a slope seen at a low angle (Toompea from Toompuiestee) stays sharp.
-      map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.needsUpdate=true
+      // B1644: as far as the quality tier allows (ground-detail-rules.js ANISO), the ground's detail map with it.
+      map.colorSpace=T.SRGBColorSpace;map.anisotropy=filtering(G.quality);map.needsUpdate=true
       photos.set(signal,map)
       signal.addEventListener('abort',()=>{photos.delete(signal);map.dispose()},{once:true})
     }

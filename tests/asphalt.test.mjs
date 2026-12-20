@@ -85,7 +85,7 @@ test('B1278: the dropped kerb is a surface piece of the road mesh on the ladder,
     assert.ok(p.getY(i)<0||Math.abs(p.getY(i)-DROP.h)<1e-6)
   }
 })
-test('B1241: a carriageway carries its street code with its kerbs; pavements and the rest keep theirs',()=>{
+test('B1241: a carriageway carries its street code with its kerbs; B1645: its pavements and kerbs its wear alone',()=>{
   for(const [edges,kerbs] of [[31,3],[31&~8,1],[31&~4,2],[31&~12,0]]){
     const t={x:0,z:0,g:new T.Group(),grid:Array(289).fill(0)};t.height=(u,v)=>terrain(t,u,v)
     const road=pavement(t)
@@ -93,14 +93,19 @@ test('B1241: a carriageway carries its street code with its kerbs; pavements and
     road.finish()
     assert.equal(t.g.children.length,1) // still one mesh, one draw
     const g=t.g.children[0].geometry,{slush,paving,position:p}=g.attributes
-    let lanes=0
+    let lanes=0,walks=0,wear=null
+    for(let i=0;i<slush.count;i++)if(Math.abs(slush.getX(i))<=1)wear=decode(paving.getX(i)).wear
     for(let i=0;i<slush.count;i++){
       const s=slush.getX(i)
       if(Math.abs(s)<=1){lanes++;assert.equal(decode(paving.getX(i))?.kerbs,kerbs)}
-      else assert.equal(paving.getX(i),0)
+      else if(s>4&&s<6&&paving.getX(i)!==0){
+        // B1645: the pavement is laid by the street's wear (ground-detail-rules.js kindOf), without kerbs or meets.
+        const c=decode(paving.getX(i));if(s>=5)walks++
+        assert.equal(c.kerbs,0);assert.equal(c.meets,0);assert.ok(Math.abs(c.wear-wear)<1e-5)
+      }else assert.equal(paving.getX(i),0)
       // B1278: the white edge line moved in, clear of the gutter.
       if(s===3&&Math.abs(Math.abs(p.getZ(i))-(4-EDGE_LINE))>.07)assert.ok(Math.abs(p.getZ(i))<.2,'paint at '+p.getZ(i))
     }
-    assert.ok(lanes>0)
+    assert.ok(lanes>0);assert.equal(walks>0,kerbs>0)
   }
 })

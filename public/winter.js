@@ -7,6 +7,8 @@ import {bias} from './road-layers.js'
 import * as A from './asphalt-rules.js'
 import {creaseOn} from './grime.js'
 import {CREASE} from './contact-rules.js'
+import {detail} from './ground-detail.js'
+import {DETAIL,PAVING,KERB_LOOK,SNOW,pulseGLSL} from './ground-detail-rules.js'
 // A number as a GLSL float.
 const F=v=>Number.isInteger(v)?v+'.':String(v)
 
@@ -22,8 +24,14 @@ const vec3 snowWhite=vec3(.80,.84,.90);`
 const patches={
   // The aerial photo under a snow cover that keeps a hint of its detail; autumn browns the green.
   ground(s){
-    head(s,'varying vec3 vSnowAt;','vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;')
+    // B1644: the detail map's place, from the tile's own corner (DETAIL.period divides a tile), so it stays precise
+    // far from the world's origin.
+    head(s,'varying vec3 vSnowAt;varying vec2 vDetailAt;',`vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;vDetailAt=transformed.xz+mod(modelMatrix[3].xz,${F(DETAIL.period)});`,
+      'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;')
+    s.uniforms.uDetail=detail
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      // B1644: grey (low saturation) in the photo: paving, a path or a yard, where people tread the snow down.
+      float gSat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
       // B1573: the photo's olive grass turns a fresh green in two tones, light and dark patches a few metres across;
       // sand (too much blue), bare soil and roofs (too much red) and grey paving keep their colour.
       float veg=smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2));
@@ -32,8 +40,19 @@ const patches={
       diffuseColor.rgb=mix(diffuseColor.rgb,fresh,veg*.6*(1.-uAutumn));
       float green=diffuseColor.g-max(diffuseColor.r,diffuseColor.b);
       diffuseColor.rgb+=uAutumn*max(green,0.)*vec3(1.6,.25,-.2);
+      // B1644: what the 60 cm texels of the photo cannot show (ground-detail-rules.js): blades and clumps on the grass,
+      // grit on bare ground and paving; under snow its ripples and lumps, and the paving's snow trodden greyer.
+      vec4 gdN=texture2D(uDetail,vDetailAt/${F(DETAIL.near)}),gdF=texture2D(uDetail,vDetailAt.yx/${F(DETAIL.far)});
+      float blades=gdN.r*.6+gdF.r*.4-.5,trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
+      diffuseColor.rgb*=1.+2.*(${F(DETAIL.grass)}*veg+${F(DETAIL.grit)}*(1.-veg))*blades*(1.-uSnow)*mix(vec3(1.),vec3(1.12,1.,.7),veg);
       float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
-      diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35)),uSnow*.86);`)
+      vec3 snowLies=snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35))*(1.+2.*${F(DETAIL.snow)}*(gdF.g*.65+gdN.g*.35-.5));
+      snowLies*=1.-${F(DETAIL.trodden)}*trod*(.7+.6*slushNoise(vSnowAt.xz*.6+3.));
+      diffuseColor.rgb=mix(diffuseColor.rgb,snowLies,uSnow*.86);`)
+    // B1644: the slopes of the snow's ripples and lumps turn the light, so the snow has relief.
+    s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      vec2 gSlope=(gdF.ab*.7+gdN.ba*.3-.5)*${F(DETAIL.bump)}*uSnow;
+      normal=normalize(normal-(viewMatrix*vec4(gSlope.x,0.,gSlope.y,0.)).xyz);`)
   },
   // Carriageways go grey-brown slush with darker wheel tracks and snow banks at the kerb,
   // markings fade under it, pavements stay lightly snowy. Pistes and rails keep their colour.
@@ -59,14 +78,21 @@ const patches={
       float joint(float d,float aa,float w,float size){return (1.-smoothstep(0.,aa+w,d))*(1.-smoothstep(.08*size,.3*size,aa));}
       // B1241: a crack of half width w at distance d (metres), its share of a pixel aa wide far off, so it fades, not flickers.
       float crackLine(float d,float w,float aa){return (1.-smoothstep(w,w+aa,d))*min(1.,2.*w/aa);}
-      // 20 x 10 cm pavers in herringbone, p in tenths of a metre: (seed of the paver, distance to its edge).
-      // H pavers lie at [r+4n,r+4n+2] x [r,r+1], the rest stand upright at [c,c+1] x [c+1+4n,c+3+4n].
-      vec2 herring(vec2 p){float r=floor(p.y),e=mod(p.x-r,4.);
-        if(e<2.)return vec2(hash(vec2(r,floor((p.x-r)/4.))+.31),min(min(e,2.-e),min(fract(p.y),1.-fract(p.y))));
+      // 20 x 10 cm pavers in herringbone, p in tenths of a metre: (seed of the paver, distance to its nearest edge
+      // across x, across y). H pavers lie at [r+4n,r+4n+2] x [r,r+1], the rest stand upright at [c,c+1] x [c+1+4n,c+3+4n].
+      vec3 herring(vec2 p){float r=floor(p.y),e=mod(p.x-r,4.);
+        if(e<2.)return vec3(hash(vec2(r,floor((p.x-r)/4.))+.31),min(e,2.-e),min(fract(p.y),1.-fract(p.y)));
         float c=floor(p.x),f=mod(p.y-c-1.,4.);
-        return vec2(hash(vec2(c+.5,floor((p.y-c-1.)/4.)*1.7)),min(min(f,2.-f),min(fract(p.x),1.-fract(p.x))));}`)
+        return vec3(hash(vec2(c+.5,floor((p.y-c-1.)/4.)*1.7)),min(fract(p.x),1.-fract(p.x)),min(f,2.-f));}
+      // B1645: the share of a pixel on joints of half width w (cells) along one axis (ground-detail-rules.js pulse).
+      ${pulseGLSL}
+      // A stone's rounded edges, e cells wide, as a tilt towards its joints (-1..1 each axis), gone once under a pixel.
+      vec2 bevel(vec2 p,vec2 e,vec2 a){vec2 q=p-.5;return sign(q)*smoothstep(.5-e,vec2(.5),abs(q))*(1.-smoothstep(e,3.*e,a));}`)
     s.uniforms.uCrease=creaseOn // B1284
-    s.fragmentShader='uniform float uCrease;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    s.uniforms.uDetail=detail // B1644
+    s.fragmentShader='uniform float uCrease;uniform sampler2D uDetail;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      // B1645: the world's slope (x, z) the stones' edges, a heaved slab and the kerb's arris tilt the light by.
+      vec2 roadBump=vec2(0.);
       float n=slushNoise(vSnowAt.xz*.8);
       vec3 slushy=vec3(.135,.15,.19)+.05*n*n;
       // B1446: the strip's frame: rate (slush per metre across), metres along it (from the strip's corners, streets.js)
@@ -101,6 +127,9 @@ const patches={
           float blot=slushNoise(q*.7),grit=slushNoise(q*13.),speck=step(.74,grit)-.8*step(grit,.2);
           vec2 g2=fwidth(q*13.);
           tone=.84+.26*blot+.1*fine+(k<5.5?.2:.08)*speck*(1.-smoothstep(.1,.4,max(g2.x,g2.y)));
+          // B1644: stones and grit from the ground's detail map (ground-detail-rules.js), mipmapped and anisotropic, so
+          // the path keeps its grain at walking distance and calms far off instead of going flat at once.
+          tone*=1.+${F(DETAIL.gravel)}*(texture2D(uDetail,q/${F(DETAIL.near/2)}).r*.6+texture2D(uDetail,q.yx/${F(DETAIL.near)}).r*.4-.5);
           tone*=1.-(k<4.5?.16:.3)*rut;
           float crown=k>5.5&&vSlush<1.5?(1.-smoothstep(.12,.3,a))*(.45+.4*blot):0.;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.1),crown);
@@ -217,41 +246,102 @@ const patches={
       }else if(vSlush<4.)diffuseColor.rgb=mix(diffuseColor.rgb,slushy,uSnow*mix(.55,1.,junction));
       else if(vSlush<6.){
         // B1446: Tallinn kerbs and pavements. A kerb strip (4.05 at the road to 4.55) is 30 cm of speckled granite in
-        // 1 m stones, darker at its face, then a course of charcoal 20 x 10 cm pavers. A pavement (5) is grey concrete
-        // pavers of the same size in 45 degree herringbone, on the world's axes, so overlapping pieces at corners,
-        // bends and tile boundaries agree.
-        float tone,from=vSlush-4.05;
+        // 1 m stones, darker at its face, then a course of charcoal 20 x 10 cm pavers. A path (5) is grey concrete
+        // pavers of the same size in 45 degree herringbone, on the world's axes, so overlapping pieces agree.
+        // B1645: a street's pavement (5.3 at the road, a tenth more a metre, streets.js walkAt) is laid in the street's
+        // frame, metres along its kerb and from it, by the street's wear (ground-detail-rules.js PAVING): pavers,
+        // concrete slabs or worn asphalt. Each joint is filtered along its own axis (pulse), so the joints along the
+        // street run on to the distance and the ones across fade to their mean, as an anisotropic texture would; the
+        // stones' rounded edges tilt the light (roadBump). The kerb's face stands upright (lying 0) and is darker.
+        float tone,from=vSlush-4.05,seams=0.;
+        vec3 fN=normalize(cross(dFdx(vSnowAt),dFdy(vSnowAt)));float lying=smoothstep(${F(SNOW.upright[0])},${F(SNOW.upright[1])},abs(fN.y));
+        vec2 acrossW=rate>1e-4?grad/rate:vec2(0.),runG=acrossOf(xz,run);float runRate=length(runG);vec2 alongW=runRate>1e-4?runG/runRate:vec2(0.);
         if(vSlush<4.6&&from<.3){
           float speck=grain(xz*140.),stone=1.-smoothstep(.08,.3,pix);
           tone=.92+.1*(hash(vec2(floor(run),7.))-.5)*stone+(.2*step(.82,speck)-.22*step(speck,.16))*(1.-smoothstep(.0025,.007,pix));
-          tone*=(1.-.55*joint(.5-abs(fract(run)-.5),pix,.003,1.))*(1.-.4*(1.-smoothstep(.0,.04,from)))*(1.+.08*smoothstep(.04,.07,from)*(1.-smoothstep(.22,.3,from)));
+          tone*=(1.-.55*joint(.5-abs(fract(run)-.5),pix,.003,1.))*(1.-.4*(1.-smoothstep(.0,.04,from))*lying)*(1.+.08*smoothstep(.04,.07,from)*(1.-smoothstep(.22,.3,from)));
+          tone*=mix(${F(KERB_LOOK.face)},${F(KERB_LOOK.top)},lying);
+          // The arris rounds down to the road and catches the light.
+          roadBump-=acrossW*${F(KERB_LOOK.arris)}*(1.-smoothstep(0.,${F(KERB_LOOK.round)},from))*lying*(1.-smoothstep(.01,.04,pix));
         }else if(vSlush<4.6){
           float row=floor((from-.3)/.1);vec2 st=vec2(run/.2+.5*row,(from-.3)/.1),c=floor(st),p=fract(st);
           float fade=1.-smoothstep(.008,.03,pix);
           tone=.52+.1*(hash(c+row)-.5)*fade-.25*joint(min(min(p.x,1.-p.x)*.2,min(p.y,1.-p.y)*.1),pix,.003,.1);
+        }else if(vSlush>5.25&&rate>1e-3&&runRate>.3){
+          float code=-vPaving-1.,wear=mix(${F(PAVING.base)},fract(max(code,0.)),step(-.5,code)),walk=(vSlush-5.3)*10.;
+          vec2 st=vec2(run,walk),fs=fwidth(st);
+          float grey=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+          if(wear<${F(PAVING.slabs.from)}){
+            // Grey concrete pavers, 20 x 10 cm in a running bond along the kerb, sand in the joints.
+            vec2 size=vec2(${PAVING.pavers.size.map(F).join(',')}),c=st/size,a=fs/size;c.x+=.5*mod(floor(c.y),2.);
+            vec2 id=floor(c),w=vec2(${F(PAVING.pavers.joint/2)})/size;
+            float jx=pulse(c.x,a.x,w.x),jy=pulse(c.y,a.y,w.y);seams=jx+jy-jx*jy;
+            float own=1.-smoothstep(.3,.8,max(a.x,a.y));
+            tone=(1.+${F(PAVING.pavers.tone)}*(hash(id+.37)-.5)*own)*(1.-${F(PAVING.pavers.dark)}*seams);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grey),${F(PAVING.pavers.grey)})*${F(PAVING.pavers.shade)};
+            vec2 tilt=bevel(fract(c),vec2(${F(PAVING.pavers.edge)})/size,a)*${F(PAVING.pavers.bevel)};
+            roadBump+=tilt.x*alongW+tilt.y*acrossW;
+          }else if(wear<${F(PAVING.asphalt.from)}){
+            // Concrete slabs of 50 cm, each its own shade; an old one heaves a little or is cracked; moss in the joints.
+            vec2 size=vec2(${PAVING.slabs.size.map(F).join(',')}),c=st/size,a=fs/size,id=floor(c),p=fract(c),w=vec2(${F(PAVING.slabs.joint/2)})/size;
+            float jx=pulse(c.x,a.x,w.x),jy=pulse(c.y,a.y,w.y);seams=jx+jy-jx*jy;
+            float own=1.-smoothstep(.3,.8,max(a.x,a.y)),h=hash(id+.37);
+            vec2 q=p-.5,dir=normalize(vec2(1.,2.*hash(id+7.1)-1.));
+            float cracked=step(hash(id+5.3),${F(PAVING.slabs.crack)}*wear)*own;
+            float crack=crackLine(abs(dot(q*size,vec2(-dir.y,dir.x))-.12*(hash(id+9.2)-.5)),.003,pix)*cracked;
+            tone=(1.+${F(PAVING.slabs.tone)}*(h-.5)*own)*(1.-${F(PAVING.slabs.dark)}*seams)*(1.-.45*crack);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(grey),${F(PAVING.slabs.grey)})*${F(PAVING.slabs.shade)};
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.34,.2),seams*smoothstep(.45,.65,wear)*.6*(1.-uSnow));
+            vec2 tilt=bevel(p,vec2(${F(PAVING.slabs.edge)})/size,a)*${F(PAVING.slabs.bevel)}+(vec2(hash(id+1.3),hash(id+2.9))-.5)*${F(2*PAVING.slabs.tilt)}*own*wear;
+            roadBump+=tilt.x*alongW+tilt.y*acrossW;
+          }else{
+            // The oldest: grey asphalt gone pale, its stones close up, cracked and patched.
+            diffuseColor.rgb=vec3(${PAVING.asphalt.color.map(F).join(',')});
+            float pale=grain(xz*95.),fine=1.-smoothstep(.0035,.01,pix);
+            float cn=slushNoise(xz*.45+vec2(7.1,3.3))+.035*slushNoise(xz*5.1),cw=max(fwidth(cn),1e-5);
+            float crack=(1.-smoothstep(.006,.006+cw,abs(cn-.5)))*min(1.,.012/cw)*smoothstep(.4,.6,slushNoise(xz*.11+3.));
+            vec2 lot=floor(st/vec2(3.1,1.7));float patched=step(.8,hash(lot+.71));
+            tone=(.95+.12*(slushNoise(xz*.3)-.5)+(.18*step(.86,pale)-.1*step(pale,.18))*fine)*(1.-${F(PAVING.asphalt.crack)}*crack)*(1.-.12*patched);
+          }
+          // The road's spray greys the first metre; stains of oil and gum, more on an old street; patches of a few
+          // square metres relaid in another year, so it reads as paving from afar too.
+          tone*=1.-${F(PAVING.spray)}*(1.-smoothstep(.05,.8,walk));
+          tone*=1.-${F(PAVING.stain)}*(.5+wear)*smoothstep(.62,.8,slushNoise(xz*.9+vec2(5.,1.)));
+          vec2 lot=floor(st/vec2(2.2,1.8));
+          tone*=1.+.08*(step(.8,hash(lot+.37))-step(hash(lot.yx+5.1),.12));
         }else{
-          vec2 hb=herring(vec2(xz.x+xz.y,xz.x-xz.y)*7.071);float fade=1.-smoothstep(.008,.03,pix);
-          tone=.84+.14*(hb.x-.5)*fade+.06*n-.28*joint(hb.y*.1,pix,.003,.1);
+          // B1645: each axis of the joints fades on its own footprint, the ones seen along stay; far off their mean.
+          vec2 hp=vec2(xz.x+xz.y,xz.x-xz.y)*7.071,ha=max(fwidth(hp),vec2(1e-4));vec3 hb=herring(hp);
+          float fade=1.-smoothstep(.3,.8,max(ha.x,ha.y));
+          vec2 hj=mix((1.-smoothstep(vec2(.02),.02+ha,hb.yz)),vec2(.06),smoothstep(vec2(.3),vec2(1.),ha));
+          seams=hj.x+hj.y-hj.x*hj.y;
+          tone=.84+.14*(hb.x-.5)*fade+.06*n-.28*seams;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),.4);
-          // B964: a street's pavement (5.3 at the road, a tenth more a metre, streets.js walkAt): the road's spray
-          // greys its first half metre, and patches of a few square metres were relaid in another year, so it reads
-          // as paving from afar too, not one pale band.
           if(vSlush>5.25){
             float walk=clamp((vSlush-5.3)*10.,0.,2.4);vec2 lot=floor(xz/vec2(2.2,1.8));
             tone*=(.84+.16*smoothstep(.05,.8,walk))*(1.+.09*(step(.78,hash(lot+.37))-step(hash(lot.yx+5.1),.12)));
           }
         }
         diffuseColor.rgb*=tone;
-        if(vSlush<4.6)diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite*(.88+.1*n),uSnow*.88); // B964: the plough's bank on the kerb
-        else{
+        if(vSlush<4.6){
+          // B964: the plough's bank on the kerb. B1645: in places, more on the charcoal course than on the granite, never
+          // on the upright face, which is wet and darker; so the kerb's edge reads in winter.
+          float onKerb=lying*smoothstep(.47,.53,slushNoise(vec2(run*.9,from*4.)+3.)+.08*(slushNoise(xz*9.)-.5)+${F(SNOW.kerb-.5)}+.25*step(.3,from));
+          diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite*(.88+.1*n),uSnow*onKerb*.92);
+          diffuseColor.rgb*=1.-uSnow*(1.-lying)*${F(1-SNOW.wet)};
+        }else{
           // B964: winter pavements are cleared and gritted: packed grey snow with sand in it, trodden darker in places;
-          // on a street's pavement the plough's white bank lies along the kerb, up to a metre into it, and the snow
-          // stays whiter at its outer edge. A path is trodden snow, lighter.
-          float walk=vSlush>5.25?clamp((vSlush-5.3)*10.,0.,2.4):-1.,trod=slushNoise(xz*.9+3.),wide=slushNoise(xz*.35+7.);
+          // on a street's pavement the plough's white bank lies along the kerb. A path is trodden snow, lighter.
+          // B1645: a street's pavement is cleared to its stones in patches (SNOW.pavement under snow, a path SNOW.path),
+          // wet and darker, with snow left in their joints.
+          float walk=vSlush>5.25?clamp((vSlush-5.3)*10.,0.,6.5):-1.,trod=slushNoise(xz*.9+3.),wide=slushNoise(xz*.35+7.);
           vec3 packed=vec3(.53,.51,.48)*(.84+.14*n+.1*trod)*(1.-.18*step(.8,grain(xz*55.))*(1.-smoothstep(.004,.012,pix)));
-          float bank=walk>=0.?1.-smoothstep(.3+.5*wide,.55+.6*wide,walk):0.,rim=walk>=0.?.55*smoothstep(1.5,2.2,walk):0.;
+          float reach=${F(SNOW.bank)}*(.6+.8*wide),bank=walk>=0.?1.-smoothstep(reach-.08,reach+.08,walk):0.;
+          float lies=smoothstep(.45,.55,slushNoise(xz*.42+vec2(1.3,8.1))*.65+slushNoise(xz*1.9+4.)*.35+(walk>=0.?${F(SNOW.pavement-.5)}:${F(SNOW.path-.5)}));
           vec3 winterWalk=walk>=0.?packed:mix(packed*1.06,snowWhite*.95,.4+.2*n);
-          diffuseColor.rgb=mix(diffuseColor.rgb,mix(winterWalk,snowWhite*(.9+.08*n),max(bank,rim)),uSnow);
+          vec3 cleared=mix(diffuseColor.rgb*${F(SNOW.wet)},snowWhite*.86,min(1.,seams*1.6)*${F(SNOW.joints)});
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(cleared,winterWalk,lies),snowWhite*(.9+.08*n),bank),uSnow);
+          roadBump*=1.-uSnow*max(lies,bank);
         }
       // B1278: a dropped kerb at a zebra crossing (asphalt-rules.js DROP; slush 6.2 at the road, a tenth more a metre):
       // flush speckled granite, then warning tiles of 30 cm, ochre with rows of studs, gone to their tone far off.
@@ -270,6 +360,9 @@ const patches={
         diffuseColor.rgb=mix(diffuseColor.rgb,snowWhite,uSnow*(.39+.34*n));
       // B1447: a cycle path is smooth asphalt and gets swept, so its colour shows under a dusting of snow.
       }else if(vSlush<8.)diffuseColor.rgb=mix(diffuseColor.rgb*(.93+.1*n),snowWhite,uSnow*(.1+.22*n));`)
+    // B1645: the stones' edges, a heaved slab and the kerb's arris tilt the light (world x, z slope).
+    s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      normal=normalize(normal-(viewMatrix*vec4(roadBump.x,0.,roadBump.y,0.)).xyz);`)
   },
   // Faces turned to the sky: flat and pitched roofs.
   roof(s){

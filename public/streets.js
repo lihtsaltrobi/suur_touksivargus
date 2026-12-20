@@ -275,7 +275,8 @@ const [lane,marking,walkway,bare,coat,swept]=[0,3,5,9,3.5,7]
 const kerbstone=4.3,granite=0x9d9c99
 // B964: a street's pavement knows how far from the carriageway each corner lies: 5.3 at the road, a tenth more a metre
 // (5.3..5.5 over its 2 m), so winter can bank the plough's snow along the kerb and grit the rest; a path stays 5.
-const sidewalk=5.4,pave=0xcabeb8,walkAt=m=>5.3+.1*Math.min(2.4,Math.max(0,m))
+// B1645: out to 6.5 m (5.95), so the slabs and pavers of a wide pavement and its paving to the houses keep their rows.
+const sidewalk=5.4,pave=0xcabeb8,walkAt=m=>5.3+.1*Math.min(6.5,Math.max(0,m))
 // B1539: crisp white paint, as fresh as the car parks' bays (B1538): edge and lane lines, arrows and crossings.
 const paint=0xf6f3ea
 // The surface of a path: a cycle path is asphalt, grey or red; one with a footway beside it starts as the footway.
@@ -693,7 +694,8 @@ export function pavement(t){
       if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3)&&clear(m)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
-        if(edges&bit<<2)walk(point,d,len,width,side,way,ground) // B1618: raised kerb, width by class, to the houses
+        // B1618: raised kerb, width by class, to the houses. B1645: laid by the street's wear (ground-detail-rules.js).
+        if(edges&bit<<2){street=codeOf(way);walk(point,d,len,width,side,way,ground);street=0}
         if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
       }
     },
@@ -773,6 +775,7 @@ export function pavement(t){
         const dx=(u-x)/len,dz=(v-z)/len
         fn((d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side],len,dx,dz,x,z)
       }}
+      street=codeOf(stem) // B1645: the stem's pavement, laid as the stem's
       for(const k of kerbs)along(k,(point,len,dx,dz,x,z)=>{
         // Outwards: the side away from the middle of the patch.
         const out=(dz*(mid[0]-x)-dx*(mid[1]-z))>0?-1:1
@@ -784,6 +787,7 @@ export function pavement(t){
           if(up)wall(point(s0),point(s1),s0,s1,ground)
         }
       })
+      street=0
       along(centre,(point,len)=>{
         if(solid)strip(point,len/2,len+.02,0,.13,layer.line,paint,ground,marking,touch)
         else for(let d=1.5;d<len;d+=6)strip(point,d,Math.min(3,len-d+1.5),0,.15,layer.line,paint,ground,marking,touch)
@@ -813,12 +817,17 @@ export function pavement(t){
       if(width>=6&&made.paved){
         // B1618: as wide as the way's pavement, on the kerb's lift, with the kerb's face round the outer corner.
         const W=way?shared.width(way):2,up=raised(way)
-        for(const p of mitre(at,from,to,width/2,width/2+W))area(p,.061,pave,ground,(u,v)=>walkAt(Math.hypot(u-at[0],v-at[1])-width/2),away,up)
         const kerbside=(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-width/2)),wedge=mitre(at,from,to,width/2,width/2+.5)
         // Along the kerb: the angle from the wedge's first edge, as metres at the middle of the kerb.
         const [rx,rz]=wedge[0]?.[0]||[0,0],ref=Math.atan2(rz-at[1],rx-at[0])
-        kerbside.along=(u,v)=>{const d=Math.atan2(v-at[1],u-at[0])-ref;return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))*(width/2+.25)}
+        const turned=(u,v)=>{const d=Math.atan2(v-at[1],u-at[0])-ref;return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))}
+        kerbside.along=(u,v)=>turned(u,v)*(width/2+.25)
+        // B1645: the pavement's rows fan round the bend, its stones metres along the middle of the pavement.
+        const walkside=Object.assign((u,v)=>walkAt(Math.hypot(u-at[0],v-at[1])-width/2),{along:(u,v)=>turned(u,v)*(width/2+W/2)})
+        street=codeOf(way)
+        for(const p of mitre(at,from,to,width/2,width/2+W))area(p,.061,pave,ground,walkside,away,up)
         for(const p of wedge)area(p,.067,granite,ground,kerbside,away,up)
+        street=0
         if(up)for(const p of wedge)wall(p[0],p[3],kerbside.along(...p[0]),kerbside.along(...p[3]),ground)
       }
     },

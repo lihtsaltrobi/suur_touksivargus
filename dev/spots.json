@@ -131,6 +131,8 @@
     {"name":"glare-oncoming","town":"Tallinn","cam":[-585.88,-6.3,805.98,-2.914,0.02],"player":[-588.59,794.29],"time":"23:30","shows":"B1641 Tehnika tn at night from a car's seat, a car coming with its headlights towards the camera"},
     {"name":"b1643-sign","town":"Tallinn","cam":[26.08,1.6,28.278,2.372,0.08],"player":[28.86,25.41],"shows":"B1643 Toompuiestee: the round sign by the red cycle lane seen from behind, as in rob's report (the dark wedge on the pavement)"},
     {"name":"b1643-close","town":"Tallinn","cam":[18.659,1.727,33.112,2.592,0.3],"player":[20.75,29.7],"shows":"B1643 close-up of the Toompuiestee sign's foot: its shadow and the pavement round it"},
-    {"name":"b1643-wedge","town":"Tallinn","cam":[16,2.5,40,2.4,0.35],"player":[18.7,37.05],"shows":"B1643 Toompuiestee at night: a lamp pool over the plaza, the pavement on its kerb lift and a pole by the cycle lane (the unlit wedge)"}
+    {"name":"b1643-wedge","town":"Tallinn","cam":[16,2.5,40,2.4,0.35],"player":[18.7,37.05],"shows":"B1643 Toompuiestee at night: a lamp pool over the plaza, the pavement on its kerb lift and a pole by the cycle lane (the unlit wedge)"},
+    {"name":"b1645-kerb","cam":[18.659,1.727,33.112,2.3,0.85],"shows":"B1645 Toompuiestee: looking down at the pavement, its granite kerb and the red cycle lane"},
+    {"name":"b1645-low","cam":[-577.356,-6.75,804.013,-2.914,0.02],"shows":"B1644/B1645 Tehnika tn: a low look (eye at 0.6 m) along the long pavement and the snowy verge, for anisotropic filtering"}
   ]
 }
