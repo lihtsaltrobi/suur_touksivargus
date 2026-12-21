@@ -101,6 +101,15 @@ test('kerbs run round a car park but leave its entrances and the streets beside 
   // The side away from the streets is kerbed all along.
   assert.ok(kerbs.filter(k=>Math.abs(k.z-30)<.01).reduce((s,k)=>s+k.len,0)>39)
 })
+test('B1669: far-off ways change nothing about the kerbs, the box check skips them',()=>{
+  const ring=square(40,30),road={line:[[-20,-6],[60,-6]],width:8},drive={line:[[20,-6],[20,8]],width:5}
+  const far=Array.from({length:300},(_,i)=>({line:[[500+i,500],[520+i,560],[600,700+i]],width:6}))
+  // A long way whose box covers the car park but whose line stays clear of it, and one that crosses a corner.
+  const round={line:[[-50,-50],[-50,80],[90,80]],width:6},corner={line:[[35,40],[45,25]],width:4}
+  const plain=rims(ring,[road,drive,round,corner]),busy=rims(ring,[...far,road,round,...far,drive,corner])
+  assert.deepEqual(busy,plain)
+  assert.ok(plain.length>15)
+})
 test('a kerb or hedge block is laid with the surface: one mesh, five faces turned out, its top tapered',()=>{
   const g=new T.Group(),surface=pavement({x:0,z:0,g,ways:[],height:()=>0})
   surface.block(3,4,1,.6,.7,2,.5,0x3b7031,.5)

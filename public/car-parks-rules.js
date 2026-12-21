@@ -127,7 +127,12 @@ function away(line,x,z){
 // entrances, and the streets with kerbs of their own) and none between two car parks that meet.
 export function rims(ring,ways=[],others=[],step=4){
   const r=ring[0][0]===ring.at(-1)[0]&&ring[0][1]===ring.at(-1)[1]?ring:[...ring,ring[0]],out=[],lots=[r,...others]
-  const open=(x,z)=>!ways.some(w=>away(w.line,x,z)<=w.width/2+1)
+  // B1669: only the ways whose box comes within reach of the ring are measured, and each point only against the
+  // ways whose box it is in. A tile has hundreds of ways and a car park a few dozen kerb points.
+  const box=(line,m)=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const [x,z] of line){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}return [a-m,b+m,c-m,d+m]}
+  const [ra,rb,rc,rd]=box(r,0)
+  const near=ways.map(w=>({w,f:box(w.line,w.width/2+1)})).filter(({f})=>f[0]<=rb&&f[1]>=ra&&f[2]<=rd&&f[3]>=rc)
+  const open=(x,z)=>!near.some(({w,f})=>x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&away(w.line,x,z)<=w.width/2+1)
   for(let i=1;i<r.length;i++){
     const [x0,z0]=r[i-1],[x1,z1]=r[i],len=Math.hypot(x1-x0,z1-z0);if(len<.3)continue
     const ux=(x1-x0)/len,uz=(z1-z0)/len,n=Math.ceil(len/step),each=len/n
