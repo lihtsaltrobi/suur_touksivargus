@@ -25,6 +25,7 @@ import {fineOf,seize} from './arrest-rules.js' // B1629: the bail and what is se
 import {gearOf} from './gear-rules.js'
 import {arrests,bindNet as bindArrest} from './arrest.js'
 import * as cuffs from './cuffs.js' // B1666: the arrest as a struggle
+import {gentle,fair,pick,behind,drive,alight,mayPin} from './pursuit-rules.js' // B1696: a calm start
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -54,10 +55,16 @@ export function showStations(){
 }
 // Officers come out of the nearest station's door when it is close by,
 // otherwise from a street point out of the player's sight.
+// B1696: at one or two stars not from ahead of the player, nor too close at speed (pursuit-rules.js fair).
+const me=()=>({x:p.x,z:p.z,a:p.a,speed:p.ride?p.speed||0:0})
 export function fromStation(){
-  const home=nearestHome(p.x,p.z)
-  if(distance(home)<260&&distance(home)>30)return exitSpot(home,town.current(home.x,home.z)?.ways||[],G.walls)
-  return arrivalSpot(town.current(p.x,p.z)?.ways||[],p,G.walls)
+  const home=nearestHome(p.x,p.z),lv=w.wanted,ok=(x,z)=>fair(me(),x,z,lv)
+  if(distance(home)<260&&distance(home)>30){
+    const spot=exitSpot(home,town.current(home.x,home.z)?.ways||[],G.walls)
+    if(ok(...spot))return spot
+  }
+  const spot=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,G.walls,gentle(lv)?ok:null)
+  return ok(...spot)?spot:behind(me(),lv)
 }
 // B916: officers and the van from a chase report stamped with the sender's clock
 // go through a snapshot track like players do; unstamped ones chase the report.
@@ -163,7 +170,7 @@ export function hitOfficer(hit,mine,knock,power=1,part=null,from=null){
   if(mine){earn(stats,3,'police');deed('officer')}
   if(!G.officers.length)policeReturn=G.elapsed+6
 }
-let nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0,flinchSerial=0
+let lastDown=-Infinity,nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0,flinchSerial=0
 // B1046: the flinch on top of the walk cycle, and how much of their pace it leaves them.
 // Call it after the step cycle (stepNpc) has set the joints for this frame.
 function flinching(o){
@@ -288,6 +295,7 @@ export function stepOut(){
 export function police(dt){
   if(w.game)return
   stepOut()
+  if(down())lastDown=G.elapsed // B1696
   walkHome(dt)
   const chasing=w.wanted>0
   // B1195: slower while the police see the player, faster once it is out of the ring they search (police-sight.js).
@@ -322,14 +330,16 @@ export function police(dt){
     }else{
       if(patrol&&!patrol.car.actor.parent)releasePatrol()
       if(!patrol){
-        const car=nearestPatrol([...town.tiles.values()].flatMap(t=>t.cars),p)
+        const cars=[...town.tiles.values()].flatMap(t=>t.cars),car=gentle(w.wanted)?pick(cars.filter(c=>c.police&&c.actor.parent),c=>c.actor.position,me(),w.wanted):nearestPatrol(cars,p)
         if(car){car.pursuit=true;patrol={car,since:G.elapsed}}
       }
       if(patrol){
-        const c=patrol.car.actor.position,a=Math.atan2(c.x-p.x,c.z-p.z)
+        // B1696: gently at first: behind the player, speeding up, waiting rather than meeting them head-on.
+        const c=patrol.car.actor.position,age=G.elapsed-patrol.since,go=drive(c,me(),w.wanted,age,dt)
+        const a=go.step>0?Math.atan2(c.x-go.x,c.z-go.z):patrol.car.actor.rotation.y
         patrol.car.actor.rotation.y=a;flash(patrol.car.actor,patrol.car.type,G.elapsed)
-        approach(c,a,Math.min(distance(c),dt*13),G.walls);c.y=floor(c.x,c.z)+.08
-        if(distance(c)>9&&G.elapsed-patrol.since<10)return
+        if(go.step>0)approach(c,a,go.step,G.walls);c.y=floor(c.x,c.z)+.08
+        if(!alight(distance(c),age,me(),w.wanted))return
         spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7)
       }else{
         const [x,z]=fromStation()
@@ -365,7 +375,8 @@ export function police(dt){
   else if(reach&&p.seat&&!enclosed(p.seat.type))seats.out(true)
   // B1666: the catch is a struggle (cuffs.js): the officers in reach pin the player, the cuffs take time, and
   // Space thrown fast enough throws the officers off. The arrest comes only once the cuffs are on.
-  cuffs.takedown(dt,reach&&!p.ride&&!p.seat&&!down()?holding:0)
+  // B1696: a gentle chase pins nobody until they have been on their feet a while after a crash or a fall.
+  cuffs.takedown(dt,reach&&!p.ride&&!p.seat&&!down()&&mayPin(w.wanted,G.elapsed-lastDown)?holding:0)
 }
 // B1666: the player threw the officers off: those at hand are shoved back and lie a moment, and resisting counts.
 function shoved(){

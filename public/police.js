@@ -15,7 +15,8 @@ export function nearestStation(stations,x,z,fallback){
 // building, out of the player's sight. B851: hidden behind a building beats
 // off to the side or behind, which beats in plain view ahead; 40 m is ideal.
 // Without a street he comes from 45 m behind the player.
-export function arrivalSpot(ways,player,walls){
+// B1696: ok(x,z), when given, rules a spot out when false (pursuit-rules.js fair).
+export function arrivalSpot(ways,player,walls,ok=null){
   const fx=-Math.sin(player.a||0),fz=-Math.cos(player.a||0),eye={x:player.x,y:player.y||0,z:player.z}
   let best=null,score=Infinity
   for(const {line,width} of ways){
@@ -25,7 +26,7 @@ export function arrivalSpot(ways,player,walls){
       for(let d=0;d<=len;d+=6){
         const X=x+(u-x)*d/len,Z=z+(v-z)*d/len,away=Math.hypot(X-player.x,Z-player.z)
         if(away<25||away>80||Math.abs(away-40)>=score)continue
-        if(walls.some(b=>inside(b,X,Z,.6)))continue
+        if(ok&&!ok(X,Z)||walls.some(b=>inside(b,X,Z,.6)))continue
         const ahead=((X-player.x)*fx+(Z-player.z)*fz)/away
         const s=Math.abs(away-40)+(lineOfSight({x:X,y:eye.y,z:Z},eye,walls)?ahead>.3?1000:100:0)
         if(s<score){best=[X,Z];score=s}
