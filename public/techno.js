@@ -1,0 +1,112 @@
+// B1660: hard techno at Tulika 9/11 (techno-rules.js) and the people who dance to it before the door. The loop runs
+// on the clock everybody shares, so every client hears the same bar and sees the same step. It is made here with
+// the game's own oscillators (no file), goes through the master gain (the sound switch) and the music volume, and
+// comes from the door through an HRTF panner like the other placed sounds (sound.js, B1320), duller behind houses
+// (hush.js) and from inside a closed vehicle (cabin-rules.js). Built within reach.build of the door and let go
+// beyond reach.drop; the sound nodes go when out of earshot, muted or in a room.
+import {group,box,cyl,sign,pedestrian,dispose} from './art.js'
+import {wardrobe} from './crowd.js'
+import {dance} from './plugins/bar/party.js'
+import {venue,who,bpm,reach,loudness,dancers,due} from './techno-rules.js'
+import {musicVolume} from './music.js'
+import {shade,tone} from './cabin-rules.js'
+import {heard as through} from './hush.js'
+import * as sound from './sound.js'
+import {G,onFrame,testApi,p,w,net,outside,floor,distance} from './game.js'
+
+let c=null,bus=null
+const now=()=>net.now()/1000
+
+// A black door with a neon name over it and a speaker stack on either side; the dancers on their ring before it.
+function build(){
+  const g=group(outside),y=floor(venue.x,venue.z)
+  const door=group(g,venue.x,y,venue.z)
+  box(door,0x14161a,0,1.1,0,1.4,2.2,.2)
+  sign(door,who.toUpperCase(),0,2.6,.12,2.8,.5,'#120a1c','#ff2fb3')
+  for(const d of [-1,1]){
+    box(door,0x111317,d*1.3,.5,.3,.7,1,.7);box(door,0x111317,d*1.3,1.3,.3,.6,.6,.6)
+    cyl(door,0x2a2d33,d*1.3,.5,.66,.25,.02,.25).rotation.x=Math.PI/2
+  }
+  const people=dancers().map(d=>{
+    const o=group(g,d.x,y,d.z,d.a),actor=pedestrian(o,d.seed%4,wardrobe(d.seed),true)
+    return {o,actor,d}
+  })
+  c={g,door,people,y,beats:0}
+}
+function drop(){if(c){dispose(c.g);c=null}}
+
+// ---- The sound: the stack through the door (low-passed) → loudness → walls and windows → panner.
+function open(live){
+  const {ctx,master}=live,input=ctx.createGain(),wall=ctx.createBiquadFilter(),gain=ctx.createGain(),muffle=ctx.createBiquadFilter(),pan=ctx.createPanner()
+  wall.type='lowpass';wall.frequency.value=2600
+  gain.gain.value=0;muffle.type='lowpass';muffle.frequency.value=16000
+  pan.panningModel='HRTF';pan.distanceModel='linear';pan.rolloffFactor=0;pan.refDistance=1;pan.maxDistance=1e4
+  input.connect(wall);wall.connect(gain);gain.connect(muffle);muffle.connect(pan);pan.connect(master)
+  bus={ctx,input,wall,gain,muffle,pan,heard:now(),events:0}
+}
+function close(){
+  if(!bus)return
+  const old=bus;bus=null
+  old.gain.gain.setTargetAtTime(0,old.ctx.currentTime,.1)
+  setTimeout(()=>{for(const n of [old.input,old.wall,old.gain,old.muffle,old.pan])n.disconnect()},800)
+}
+// One event of the loop at the context time t: a kick that drops from 160 Hz, a short noise hat, a clap of two
+// noise bursts, a saw bass note through a closing filter, and a low rumble under the first beat of a bar.
+function play(ctx,out,e,t){
+  const g=ctx.createGain();g.connect(out)
+  if(e.v==='kick'){
+    const o=ctx.createOscillator();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.1)
+    g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g);o.start(t);o.stop(t+.3)
+  }else if(e.v==='hat'||e.v==='clap'){
+    const long=e.v==='clap'?.12:e.open?.11:.04,b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*long),ctx.sampleRate),d=b.getChannelData(0)
+    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=b;f.type=e.v==='clap'?'bandpass':'highpass';f.frequency.value=e.v==='clap'?1800:7500
+    const level=e.v==='clap'?.45:e.g
+    g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.001,t+long);s.connect(f).connect(g);s.start(t)
+    if(e.v==='clap'){const s2=ctx.createBufferSource();s2.buffer=b;s2.connect(f);s2.start(t+.018)}
+  }else if(e.v==='bass'){
+    const o=ctx.createOscillator(),f=ctx.createBiquadFilter();o.type='sawtooth';o.frequency.value=440*2**((e.n-69)/12)
+    f.type='lowpass';f.frequency.setValueAtTime(2200,t);f.frequency.exponentialRampToValueAtTime(260,t+.18)
+    g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(f).connect(g);o.start(t);o.stop(t+.2)
+  }else if(e.v==='rumble'){
+    const o=ctx.createOscillator();o.type='sine';o.frequency.value=38
+    g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+1.4);o.connect(g);o.start(t);o.stop(t+1.5)
+  }
+}
+function music(t,metres,x,y,z){
+  const live=sound.audio()
+  if(!live||p.room!=='city'||w.game||metres>reach.quiet){close();return}
+  if(metres>reach.hear&&!bus)return
+  if(bus?.ctx!==live.ctx){close();open(live)}
+  const clock=bus.ctx.currentTime,wall=through('techno',x,z),cab=sound.heardFrom().amount
+  const level=loudness(metres)*musicVolume()*wall.level*shade(cab,1,.4)
+  bus.gain.gain.setTargetAtTime(level,clock,.12)
+  bus.muffle.frequency.setTargetAtTime(Math.min(wall.hz,tone(cab,16000,700)),clock,.15)
+  const q=bus.pan
+  if(q.positionX){q.positionX.value=x;q.positionY.value=y;q.positionZ.value=z}else q.setPosition(x,y,z)
+  // Events are booked a quarter of a second ahead on the shared clock, as the accordion player's notes.
+  const from=Math.max(bus.heard,t),to=t+.25
+  if(to-from>2){bus.heard=to;return} // back from a long stall: skip, do not pile up events
+  if(level>0)for(const e of due(from,to)){play(bus.ctx,bus.input,e,clock+(e.when-t));bus.events++}
+  bus.heard=to
+}
+
+onFrame(346,dt=>{
+  const city=p.room==='city'&&!w.game,metres=distance(venue),t=now()
+  if(city&&metres<reach.build&&!c)build()
+  if(c&&(!city||metres>reach.drop))drop()
+  if(!c){music(t,Infinity,0,0,0);return}
+  // The door stands on the ground of the tile, which may load after it.
+  c.y=floor(venue.x,venue.z);c.door.position.y=c.y
+  if(metres<reach.watch){
+    const beats=t*bpm/60
+    c.beats=beats
+    for(const {o,actor,d} of c.people){o.position.y=c.y;dance(actor.userData.joints,d.move,beats+d.phase)}
+  }
+  music(t,metres,venue.x,c.y+1.2,venue.z)
+})
+
+testApi({techno:{venue,get built(){return !!c},get beats(){return c?.beats??0},
+  get people(){return c?c.people.map(({o,d})=>({x:o.position.x,z:o.position.z,move:d.move})):[]},
+  get audio(){return bus&&{level:bus.gain.gain.value,muffle:bus.muffle.frequency.value,at:[bus.pan.positionX?.value,bus.pan.positionZ?.value],
+    model:bus.pan.panningModel,events:bus.events,state:bus.ctx.state,toMaster:true}}}})
