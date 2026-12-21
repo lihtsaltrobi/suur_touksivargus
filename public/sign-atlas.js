@@ -1,0 +1,177 @@
+// B1706: the small text signs share atlas pages instead of a 768 px canvas, a texture and a material each (prims-art.js
+// sign(), brand-sign.js, the bus stops' name boards). As the shop signs' atlas (B1280, shop-signs.js) a page keeps no
+// colours, only two masks: red where the sign shows its ink (the letters, a badge), green where it is there at all
+// (its board with the rounded corners); the quad carries the two colours. Two bytes a pixel instead of four, and no
+// canvas kept. A sign is drawn once into a spot of a 2048 × 1024 page, sized by how big it is in the world
+// (sign-atlas-rules.js signPixels); the same sign twice (the same text, colours and size) shares one spot and one quad
+// shape. Each page has one see-through and one solid material, so the planes of a page can be merged into one mesh
+// (prims-art.js batch()). A spot is given back when its last sign is disposed, or, for a sign that is only dropped,
+// when it is collected; an empty page goes with its texture.
+// The sprites over people keep a canvas each (each has its own material to fade or turn), but sized the same way and
+// shared by equal sprites.
+import * as T from './vendor/three.module.min.js'
+import {PAGE,GAP,packer,place,unplace,fill} from './sign-atlas-rules.js'
+
+const pages=[],spots=new Map()
+function pageMaterial(tex,transparent){
+  const m=new T.MeshBasicMaterial({transparent})
+  m.onBeforeCompile=s=>{
+    s.uniforms.uSignPage={value:tex}
+    s.vertexShader='attribute vec3 signInk;attribute vec3 signBack;varying vec3 vSignInk;varying vec3 vSignBack;varying vec2 vSignUv;\n'+
+      s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSignInk=signInk;vSignBack=signBack;vSignUv=uv;')
+    s.fragmentShader='uniform sampler2D uSignPage;varying vec3 vSignInk;varying vec3 vSignBack;varying vec2 vSignUv;\n'+
+      s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+vec2 signMask=texture2D(uSignPage,vSignUv).rg;
+diffuseColor.rgb*=mix(vSignBack,vSignInk,signMask.r);diffuseColor.a*=signMask.g;`)
+  }
+  m.customProgramCacheKey=()=>'b1706'+transparent
+  return m
+}
+function newPage(){
+  const data=new Uint8Array(PAGE.w*PAGE.h*2),tex=new T.DataTexture(data,PAGE.w,PAGE.h,T.RGFormat,T.UnsignedByteType)
+  tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.anisotropy=4;tex.needsUpdate=true
+  tex.name='sign atlas'
+  const page={data,tex,pack:packer(),at:-1e9,timer:0,mats:{clear:pageMaterial(tex,true),solid:pageMaterial(tex,false)}}
+  pages.push(page);return page
+}
+// The page's pixels go to the graphics card at most five times a second: a tile adds its signs over many frames and
+// each upload sends the whole page.
+function touch(page){
+  if(page.timer)return
+  const wait=page.at+200-performance.now()
+  const go=()=>{page.timer=0;page.at=performance.now();page.tex.needsUpdate=true}
+  if(wait<=0)go();else page.timer=setTimeout(go,wait)
+}
+// One canvas to draw a sign on before its masks are read off it.
+let scratch=null
+function draft(w,h){
+  if(!scratch){const c=document.createElement('canvas');scratch=c.getContext('2d',{willReadFrequently:true})}
+  const c=scratch.canvas
+  if(c.width<w||c.height<h){c.width=Math.max(c.width,w);c.height=Math.max(c.height,h)}
+  scratch.setTransform(1,0,0,1,0,0);scratch.clearRect(0,0,w,h)
+  return scratch
+}
+// A colour as linear red, green and blue for the quad, or null when it is see-through (a canvas reads any CSS colour).
+const linear=new Map(),tone=new T.Color()
+function rgb(css){
+  if(!linear.has(css)){
+    const g=draft(1,1);g.fillStyle='#000';g.fillStyle=css
+    const m=g.fillStyle.match(/rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/)
+    linear.set(css,m&&+m[4]===0?null:tone.setStyle(m?`rgb(${m[1]},${m[2]},${m[3]})`:g.fillStyle).toArray())
+  }
+  return linear.get(css)
+}
+// The spot of a sign: key names what it shows, w × h its pixels; paint(ctx, w, h, mono) draws it with the origin at its
+// top left corner, all of it in its colours, or with mono only its ink in white (and what is cut out of the ink in
+// black). back and ink: its two colours (CSS); solid: no see-through border (a board's edge runs into it).
+// Returns {page, x, y, w, h, uv, refs}; give it back with drop().
+export function spot(key,w,h,paint,{back,ink,solid=false}){
+  let s=spots.get(key)
+  if(s){s.refs++;return s}
+  let page=null,r=null
+  for(const p of pages){r=place(p.pack,w,h);if(r){page=p;break}}
+  if(!r){page=newPage();r=place(page.pack,w,h)}
+  // Where the sign is at all: the alpha of the sign in its colours. Where it shows its ink: the white of the ink alone.
+  let g=draft(w,h);paint(g,w,h,false)
+  const there=g.getImageData(0,0,w,h).data
+  g=draft(w,h);g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.strokeStyle='#fff';paint(g,w,h,true)
+  const inked=g.getImageData(0,0,w,h).data
+  const {data}=page,W=PAGE.w,x0=r.x-GAP,y0=r.y-GAP
+  for(let j=0;j<h+2*GAP;j++)data.fill(0,((y0+j)*W+x0)*2,((y0+j)*W+x0+r.W)*2)
+  for(let j=0;j<h;j++)for(let i=0,o=((r.y+j)*W+r.x)*2,k=j*w*4;i<w;i++,o+=2,k+=4){data[o]=inked[k];data[o+1]=there[k+3]}
+  if(solid){
+    // The board's edge pixels run on into its border, so its far mipmaps keep its edge.
+    for(let j=-GAP;j<h+GAP;j++){
+      const jj=Math.min(h-1,Math.max(0,j))
+      for(let i=-GAP;i<w+GAP;i++){
+        if(j>=0&&j<h&&i>=0&&i<w)continue
+        const ii=Math.min(w-1,Math.max(0,i)),from=((r.y+jj)*W+r.x+ii)*2,to=((r.y+j)*W+r.x+i)*2
+        data[to]=data[from];data[to+1]=data[from+1]
+      }
+    }
+  }
+  touch(page)
+  // Half a pixel in from the edge, so the sign's own edge pixels are not mixed with the border. The data's first row is
+  // the bottom of the texture (v = 0), so the sign's top is its smaller v.
+  const U=PAGE.w,V=PAGE.h
+  const uv=[(r.x+.5)/U,(r.y+.5)/V,(r.x+w-.5)/U,(r.y+h-.5)/V]
+  // A see-through board is the ink's colour at the letters' soft edges too.
+  const inkRgb=rgb(ink)||[1,1,1]
+  s={key,page,r,w,h,uv,refs:1,geo:null,solid,back:rgb(back)||inkRgb,ink:inkRgb}
+  spots.set(key,s)
+  return s
+}
+export function drop(s){
+  if(--s.refs>0)return
+  spots.delete(s.key)
+  const page=s.page,W=PAGE.w,x0=s.r.x-GAP,y0=s.r.y-GAP
+  for(let j=0;j<s.h+2*GAP;j++)page.data.fill(0,((y0+j)*W+x0)*2,((y0+j)*W+x0+s.r.W)*2)
+  unplace(page.pack,s.r)
+  s.geo?.dispose()
+  if(page.pack.used)return
+  clearTimeout(page.timer)
+  pages.splice(pages.indexOf(page),1)
+  page.tex.dispose()
+  for(const m of Object.values(page.mats))m.dispose()
+}
+// A plane of 1 × 1 showing the spot (PlaneGeometry's corners) in the spot's colours, one for all the signs of a spot.
+export function quadOf(s){
+  if(s.geo)return s.geo
+  const [u0,v0,u1,v1]=s.uv,geo=new T.PlaneGeometry()
+  geo.setAttribute('uv',new T.Float32BufferAttribute([u0,v0,u1,v0,u0,v1,u1,v1],2))
+  geo.setAttribute('signInk',new T.Float32BufferAttribute([...s.ink,...s.ink,...s.ink,...s.ink],3))
+  geo.setAttribute('signBack',new T.Float32BufferAttribute([...s.back,...s.back,...s.back,...s.back],3))
+  return s.geo=geo
+}
+export const materialOf=s=>s.page.mats[s.solid?'solid':'clear']
+
+// A sign or a merged mesh of signs holds its spots; they are given back on dispose (prims-art.js), or when it is
+// collected without one. Kept out of userData, which three.js copies as JSON.
+const lost=new FinalizationRegistry(list=>list.forEach(drop)),held=new WeakMap()
+export function hold(o,list){
+  held.set(o,list)
+  lost.register(o,list,o)
+}
+export const spotsOf=o=>held.get(o)
+// The spots of a sign that is merged into another mesh, which holds them from then on.
+export function take(o){
+  const list=held.get(o)||[]
+  lost.unregister(o);held.delete(o)
+  return list
+}
+export function release(o){
+  const list=held.get(o)
+  if(!list)return
+  lost.unregister(o);held.delete(o)
+  list.forEach(drop)
+}
+
+// The sprites' canvases, shared by equal sprites: key → {tex, refs}.
+const sprites=new Map()
+export function spriteTexture(key,w,h,draw){
+  let s=sprites.get(key)
+  if(!s){
+    const c=document.createElement('canvas');c.width=w;c.height=h
+    draw(c.getContext('2d'),w,h)
+    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+    s={key,tex,refs:0};sprites.set(key,s)
+  }
+  s.refs++
+  return s
+}
+export function dropSprite(s){
+  if(--s.refs>0)return
+  sprites.delete(s.key);s.tex.dispose()
+}
+const spriteLost=new FinalizationRegistry(dropSprite),sprited=new WeakMap()
+export function holdSprite(o,s){sprited.set(o,s);spriteLost.register(o,s,o)}
+export function releaseSprite(o){
+  const s=sprited.get(o)
+  if(!s)return false
+  spriteLost.unregister(o);sprited.delete(o);dropSprite(s)
+  return true
+}
+
+// For the debug numbers and the tests: the pages, how full, how many spots and sprites.
+export const atlasInfo=()=>({pages:pages.length,fill:pages.map(p=>+fill(p.pack).toFixed(2)),spots:spots.size,sprites:sprites.size,
+  refs:[...spots.values()].reduce((a,s)=>a+s.refs,0)})

@@ -164,7 +164,7 @@ function bay(g,b,y,extras,screens){
     const h=group(g,x-b.dx*.4,y+eaves-.9,z-b.dz*.4,a+Math.PI)
     box(h,black,0,.38,0,.03,.5,.03)
     box(h,black,0,0,0,1.5,.36,.12)
-    screens.push({n:b.n,face:sign(h,'',0,0,.065,1.4,.3,'#101214','#ff7a2a')})
+    screens.push({n:b.n,face:sign(h,'',0,0,.065,1.4,.3,'#101214','#ff7a2a',false,{own:true})}) // redrawn (B1706)
   }
 }
 function bench(g,x,z,a,y,extras,seats){

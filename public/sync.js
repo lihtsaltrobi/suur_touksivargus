@@ -138,7 +138,7 @@ export function syncActors(dt){
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
       if(label){
         o.tag=sign(o,label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19)),.5,'#122c43','#75ffec',true)
-        o.bar=sign(o,'',0,2.17,0,1.35,.126,'#122c43','#fff',true)
+        o.bar=sign(o,'',0,2.17,0,1.35,.126,'#122c43','#fff',true,{own:true}) // redrawn by updateBar (B1706)
         if(fame)o.fame=sign(o,fame[1],0,1.99,0,Math.max(.7,.2+fame[1].length*.1),.17,'#122c43',fame[2],true)
       }
       o.position.set(q.x,q.y,q.z)

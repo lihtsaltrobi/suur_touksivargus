@@ -8,6 +8,8 @@ import {reach,claim,claimBoxes} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
 import {covers as onLandmark} from './landmark-rules.js'
+import {spot,quadOf,materialOf,hold} from './sign-atlas.js'
+import {signPixels} from './sign-atlas-rules.js'
 import {visit} from './flags-rules.js'
 import {dress,wave} from './flags-art.js'
 import {shelterFeet,FOOT} from './contact-rules.js'
@@ -253,18 +255,18 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
       }
     }}
 }
-// A small two-sided name board. Its own 256 px canvas keeps many stops cheap.
+// A small two-sided name board. B1706: a solid spot of the sign atlas (sign-atlas.js), its pixels as for a sign, at
+// most the 256 px wide it had: the many stops of a town share the pages, and two stops of one name share a spot.
 function board(g,text,x,y,z,w,h,bg,fg){
-  const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w)
-  const ctx=c.getContext('2d')
-  ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height)
-  ctx.fillStyle=fg;ctx.font='900 '+Math.round(c.height*.58)+'px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
-  ctx.fillText(text,c.width/2,c.height*.54,c.width*.92)
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  const material=new T.MeshBasicMaterial({map})
+  const k=Math.min(1,256/signPixels(w,h)[0]),[W,H]=signPixels(w,h).map(n=>Math.max(8,Math.round(n*k)))
+  const paint=(ctx,W,H,mono)=>{
+    if(!mono){ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.fillStyle=fg}
+    ctx.font='900 '+Math.round(H*.58)+'px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+    ctx.fillText(text,W/2,H*.54,W*.92)
+  }
   for(const a of [0,Math.PI]){
-    const m=new T.Mesh(new T.PlaneGeometry(),material)
-    m.userData.own=true;m.position.set(x,y,z);m.rotation.y=a;m.scale.set(w,h,1);g.add(m)
+    const s=spot(['board',text,bg,fg,W,H].join('|'),W,H,paint,{back:bg,ink:fg,solid:true}),m=new T.Mesh(quadOf(s),materialOf(s))
+    hold(m,[s]);m.position.set(x,y,z);m.rotation.y=a;m.scale.set(w,h,1);g.add(m)
   }
 }
 const badge={8:['KAUGLIIN','#3a2563'],1:['BUSS','#1f9e89'],2:['TROLL','#2d6fc8'],4:['TRAMM','#d8432b'],3:['BUSS · TROLL','#2a7fa8'],5:['BUSS · TRAMM','#a8582b']}

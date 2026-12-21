@@ -222,9 +222,12 @@ export function paintBanner(c,q,x,y){
   fit(c,q.line,bw/2,124,bw-340,36,800)
   c.restore()
 }
+// B1706: painted at three quarters of the layout's pixels (1536², 12 MB with mipmaps instead of 21), still about
+// 300 px a metre on a poster; the texture coordinates are fractions of the layout.
+export const scale=.75
 export function paintPosters(canvas){
-  canvas.width=canvas.height=side
-  const c=canvas.getContext('2d')
+  canvas.width=canvas.height=side*scale
+  const c=canvas.getContext('2d');c.scale(scale,scale)
   c.fillStyle='#2b3442';c.fillRect(0,0,side,side)
   for(const q of designs){
     paintPoster(c,q,q.id%cols*cw,Math.floor(q.id/cols)*ch)

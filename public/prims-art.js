@@ -10,6 +10,8 @@ import {varied} from './material-variety.js'
 import {seedOf} from './material-variety-rules.js'
 import {THINGS} from './grime-rules.js'
 import {worn} from './wear.js'
+import {spot,quadOf,materialOf,hold as holdSpots,release as releaseSpots,take as takeSpots,spotsOf,spriteTexture,holdSprite,releaseSprite} from './sign-atlas.js'
+import {signPixels} from './sign-atlas-rules.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -91,6 +93,45 @@ export function batch(g,cell=0,ground=null){
     if(dirty&&wearShapes.has(geo))mesh.geometry.setAttribute('wearShape',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(wearShapes.get(geo)),1))
     g.add(mesh)
   }
+  mergeSigns(g,cell,inv)
+}
+// B1706: the atlas signs of g become one mesh for each page, kind (see-through or solid) and square of cell metres,
+// as the boxes do. Left alone: a sign of a thing that can be knocked over (things.js moves its meshes), a hidden one,
+// one drawn in an order of its own or with children.
+const corner=new T.Vector3()
+function mergeSigns(g,cell,inv){
+  const half=cell/2,bins=new Map()
+  g.traverse(o=>{
+    const list=o.isMesh&&spotsOf(o),s=list?.length===1&&list[0]
+    if(!s||o.geometry!==s.geo||o.material!==materialOf(s)||o.renderOrder||o.children.length)return
+    for(let r=o;r&&r!==g;r=r.parent)if(r.userData.thing||!r.visible)return
+    const {12:x,14:z}=o.matrixWorld.elements,key=o.material.id+(cell?','+Math.floor((x+half)/cell)+','+Math.floor((z+half)/cell):'')
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(o)
+  })
+  for(const list of bins.values()){
+    if(list.length<2)continue
+    // The corners in g's space; the texture coordinates and the colours as they are.
+    const pos=new Float32Array(list.length*12),index=[],m=new T.Matrix4(),mid=new T.Vector3()
+    const kept=['uv','signInk','signBack'].map(name=>{const n=list[0].geometry.attributes[name].itemSize;return {name,n,array:new Float32Array(list.length*4*n)}})
+    list.forEach((o,i)=>{
+      m.multiplyMatrices(inv,o.matrixWorld)
+      const p=o.geometry.attributes.position
+      for(let k=0;k<4;k++){corner.fromBufferAttribute(p,k).applyMatrix4(m).toArray(pos,i*12+k*3);mid.add(corner)}
+      for(const a of kept)a.array.set(o.geometry.attributes[a.name].array,i*4*a.n)
+      const b=i*4;index.push(b,b+2,b+1,b+2,b+3,b+1)
+    })
+    // Placed at the middle of its signs, so a see-through mesh is sorted against the others from there.
+    mid.divideScalar(list.length*4)
+    for(let i=0;i<pos.length;i+=3){pos[i]-=mid.x;pos[i+1]-=mid.y;pos[i+2]-=mid.z}
+    const geo=new T.BufferGeometry();geo.setIndex(index)
+    geo.setAttribute('position',new T.BufferAttribute(pos,3))
+    for(const a of kept)geo.setAttribute(a.name,new T.BufferAttribute(a.array,a.n))
+    geo.computeBoundingSphere()
+    const mesh=new T.Mesh(geo,list[0].material);mesh.position.copy(mid);mesh.name='signs';mesh.userData.tileGeometry=true
+    holdSpots(mesh,list.flatMap(o=>{o.removeFromParent();return takeSpots(o)}))
+    g.add(mesh)
+  }
 }
 export function dispose(g){
   g.removeFromParent()
@@ -101,6 +142,9 @@ export function dispose(g){
     if(o.isInstancedMesh)o.dispose()
     if(o.isSkinnedMesh&&o.userData.walker)o.skeleton.dispose()
     if(o.userData.tileGeometry)o.geometry.dispose()
+    // B1706: a sign of the atlas gives its spots back (their quad goes with the last); a shared sprite canvas likewise.
+    releaseSpots(o)
+    if(releaseSprite(o))releaseMaterial(o.material)
     if(o.userData.own){
       if(!o.userData.sharedMap)o.material.map?.dispose()
       releaseMaterial(o.material)
@@ -108,15 +152,35 @@ export function dispose(g){
     }
   })
 }
-export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false){
-  const c=document.createElement('canvas');c.width=768;c.height=Math.round(768*h/w)
-  const ctx=c.getContext('2d')
-  ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(0,0,c.width,c.height,sprite?c.height/2:6);ctx.fill()
-  ctx.fillStyle=fg;ctx.font='1000 '+c.height*.65+'px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
-  ctx.fillText(label,c.width/2,c.height*.52,c.width*.88)
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  const mesh=sprite?new T.Sprite(new T.SpriteMaterial({map})):new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map,transparent:true}))
-  mesh.userData.own=true;mesh.position.set(x,y,z);mesh.scale.set(w,h,1);g.add(mesh)
+// A text sign of w × h metres: a plane, or with sprite a pill that always faces the camera. B1706: the plane is a spot
+// of the shared sign atlas (sign-atlas.js) and the sprite's canvas is shared by equal sprites, both sized by the
+// sign's size in the world (sign-atlas-rules.js). own: a canvas, texture and material of its own, as every sign had
+// before, for a sign whose canvas or material is changed afterwards (the bus station screens, the health bars).
+export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false,{own=false}={}){
+  // mono: only the letters, in white (sign-atlas.js reads its masks off it).
+  const paint=(ctx,W,H,mono=false)=>{
+    if(!mono){ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(0,0,W,H,sprite?H/2:Math.max(1,6*W/768));ctx.fill();ctx.fillStyle=fg}
+    ctx.font='1000 '+H*.65+'px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
+    ctx.fillText(label,W/2,H*.52,W*.88)
+  }
+  let mesh
+  if(own){
+    const c=document.createElement('canvas');c.width=768;c.height=Math.round(768*h/w)
+    paint(c.getContext('2d'),c.width,c.height)
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+    mesh=sprite?new T.Sprite(new T.SpriteMaterial({map})):new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map,transparent:true}))
+    mesh.userData.own=true
+  }else{
+    const [W,H]=signPixels(w,h,sprite),key=[label,W,H,bg,fg,sprite?1:0].join('|')
+    if(sprite){
+      const s=spriteTexture(key,W,H,paint)
+      mesh=new T.Sprite(new T.SpriteMaterial({map:s.tex}));holdSprite(mesh,s)
+    }else{
+      const s=spot(key,W,H,paint,{back:bg,ink:fg})
+      mesh=new T.Mesh(quadOf(s),materialOf(s));holdSpots(mesh,[s])
+    }
+  }
+  mesh.position.set(x,y,z);mesh.scale.set(w,h,1);g.add(mesh)
   if(sprite)speak(label,mesh) // B1517: a bubble over someone may be a voiced line
   return mesh
 }

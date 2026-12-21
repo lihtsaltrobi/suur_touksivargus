@@ -289,9 +289,13 @@ export function paintTall(c,q,x,y,w,h){
   }
   c.restore()
 }
+// B1706: painted at three quarters of the layout's pixels (1536 × 3072, 25 MB with mipmaps instead of 45): a board is
+// seen from the street, where that is still as sharp as the screen shows it. The texture coordinates are fractions of
+// the layout, so they stay as they are.
+export const scale=.75
 export function paintAtlas(canvas){
-  canvas.width=side;canvas.height=high
-  const c=canvas.getContext('2d')
+  canvas.width=side*scale;canvas.height=high*scale
+  const c=canvas.getContext('2d');c.scale(scale,scale)
   c.fillStyle='#2b3442';c.fillRect(0,0,side,high)
   for(const q of ads)paintAd(c,q,q.id%cols*cw,Math.floor(q.id/cols)*ch,cw,ch)
   for(const q of tall)paintTall(c,q,q.tallId%tallCols*tw,tallTop+Math.floor(q.tallId/tallCols)*th,tw,th)

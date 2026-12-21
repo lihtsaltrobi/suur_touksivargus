@@ -16,7 +16,7 @@ function glow(g,c,x,y,z,sx,sy,sz,opacity=1){
   m.userData.own=true;m.position.set(x,y,z);g.add(m);return m
 }
 function neonSign(g,label,x,y,z,width,height,fg){
-  const s=sign(g,label,x,y,z,width,height,'#14061f',fg)
+  const s=sign(g,label,x,y,z,width,height,'#14061f',fg,false,{own:true}) // its own material, out of the fog (B1706)
   s.material.fog=false
   // A halo behind the lettering pulses slowly, with the odd flicker of an old tube.
   const halo=new T.Mesh(new T.PlaneGeometry(width*1.25,height*1.7),new T.MeshBasicMaterial({color:fg,transparent:true,opacity:.25,blending:T.AdditiveBlending,depthWrite:false,fog:false}))

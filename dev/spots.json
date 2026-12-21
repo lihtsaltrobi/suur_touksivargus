@@ -157,6 +157,8 @@
     {"name":"chase-narva","town":"Tallinn","look":[1600,118,9,80,12],"player":[1578,114],"shows":"Narva mnt from about chase-camera height and distance behind a car's spot (art audit)"},
     {"name":"stroomi","town":"Tallinn","look":[-2908,-410,18,300,15],"shows":"Stroomi beach looking northwest over the sea"},
     {"name":"stroomi-sunset","town":"Tallinn","look":[-2908,-410,18,300,15],"time":"21:00","shows":"Stroomi 21:00"},
-    {"name":"stroomi-night","town":"Tallinn","look":[-2908,-410,18,300,15],"time":"00:00","shows":"Stroomi 00:00"}
+    {"name":"stroomi-night","town":"Tallinn","look":[-2908,-410,18,300,15],"time":"00:00","shows":"Stroomi 00:00"},
+    {"name":"b1706-banner-close","town":"Tallinn","cam":[-7.6,3.45,43.1,-0.22,-0.04],"shows":"B1706 a sign() board (LINNAJOOKS gate by Balti jaam) from 6 m"},
+    {"name":"b1706-banner-mid","town":"Tallinn","cam":[-9.1,3.45,49.4,-0.22,-0.04],"shows":"B1706 the same board from 12 m"}
   ]
 }
