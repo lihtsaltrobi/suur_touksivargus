@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {boats,craft,stepBoat,afloat,openSea,onIsland,aegna,landings,landingNear,validBoat,zoomFov,ride,surface,quay,quayFloors,underPier,mooredBeside} from '../public/boat-rules.js'
+import {boats,craft,stepBoat,afloat,openSea,onIsland,aegna,landings,landingNear,validBoat,zoomFov,ride,surface,quay,quayFloors,underPier,mooredBeside,aegnaPier,aegnaFloors,standAt} from '../public/boat-rules.js'
 
 const sea=()=>true
 const run=(b,input,seconds,water=sea)=>{const seen=[];for(let i=0;i<seconds*60;i++){const e=stepBoat(b,input,1/60,water);if(e)seen.push(e)}return seen}
@@ -97,5 +97,18 @@ test('B1658: on the pier beside a moored boat one finds it; the boats lie afloat
 test('B1658: boats.js seats the quay on the ground under it, never at a fixed height',()=>{
   const src=readFileSync(new URL('../public/boats.js',import.meta.url),'utf8'),marina=src.slice(src.indexOf('function buildMarina'),src.indexOf('\n}\n',src.indexOf('function buildMarina')))
   for(const part of ['pier.position.y=ground(','o.position.y=ground(m.x,m.z)+ride','way.position.y=shore'])assert.ok(marina.includes(part),part)
-  assert.ok(/y:floor\(b\.x,b\.z\)\+ride|seaBed\(b\.x,b\.z\)\+ride/.test(src),'a sailing boat rides the same height over the ground')
+  assert.ok(/y:floor\(b\.x,b\.z\)\+ride|groundOr\(b\.x,b\.z,bed\(\)\)\+ride/.test(src),'a sailing boat rides the same height over the ground')
+})
+test('B1658: Aegna pier: the deck lies just over the sea, the ramp starts on the shore, the step-off point stands on the deck',()=>{
+  for(const bed of [-datum,0]){
+    const shoreUp=1.5,ground=(x,z)=>z<aegnaPier.z0+2?bed+shoreUp:bed,[deck,ramp]=aegnaFloors(ground)
+    const top=deck.roofAt(aegnaPier.x,aegnaPier.z1-1)
+    assert.ok(top-(bed+surface)>.5&&top-(bed+surface)<1.2,'deck over the sea')
+    assert.ok(Math.abs(ramp.roofAt(aegnaPier.x,aegnaPier.z0)-(bed+shoreUp))<.1,'ramp foot on the shore')
+    assert.equal(ramp.roofAt(aegnaPier.x,aegnaPier.z0+aegnaPier.ramp),top)
+    const l=landings.find(l=>l.id==='aegna')
+    assert.equal(standAt(l.step.x,l.step.z,ground),top,'one steps off onto the deck, not under it')
+    assert.equal(standAt(l.step.x+20,l.step.z,ground),bed,'off the pier the ground')
+    assert.equal(standAt(landings[0].step.x,landings[0].step.z,()=>bed),bed+.05,'the Linnahall step-off point is the gangway foot')
+  }
 })

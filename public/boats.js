@@ -10,7 +10,8 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {seaMaterial,tide} from './sea.js'
 import {level} from './aim.js'
-import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov,ride,quay,quayFloors,underPier,mooredBeside} from './boat-rules.js'
+import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov,ride,quay,quayFloors,underPier,mooredBeside,aegnaPier,aegnaFloors,standAt} from './boat-rules.js'
+import {datum} from './streets.js'
 import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor} from './game.js'
 
 const {keys,actors}=G
@@ -173,6 +174,8 @@ function telescope(g,x,z,a=0){
   box(t,ink,0,.02,0,.7,.05,.7)
   return t
 }
+// B1658: the open sea, the sand and the pier lie at the sea's level (bed(), set on the group each frame); the prison,
+// the trees and the rocks stand on the island's ground where its heights have come (g.seat).
 function buildIsle(){
   const g=group(outside);g.name='Aegna'
   const {west:W,east:E,north:N,south:S}=openArea
@@ -181,31 +184,57 @@ function buildIsle(){
   flat(g,shape([[W,S],[E,S],[E,N],[W,N]],[island]),.14,m,'Avameri')
   const sand=new T.MeshStandardMaterial({color:0xe2d3a2,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
   flat(g,shape(island,[inset(island,.965)]),.03,sand,'Aegna rand')
-  const deco=group(g)
-  // The pier in the island's south notch.
-  const px=aegna.x-180
-  box(deco,wood,px,.05,aegna.z+971,4,.12,58)
-  for(let z=946;z<=998;z+=6)for(const s of [-1,1])cyl(deco,0x5b4636,px+s*1.8,-.3,aegna.z+z,.25,1.2,.25)
-  telescope(deco,landings[1].scope.x,landings[1].scope.z,Math.PI)
+  // The pier in the island's south notch: the deck over the water, the ramp from the shore (seated in g.seat).
+  const P=aegnaPier,px=P.x,deck=group(g,px,0,0);deck.name='Aegna kai'
+  const mid=P.z0+P.ramp
+  box(deck,wood,0,P.top-.07,(mid+P.z1)/2,P.w,.14,P.z1-mid)
+  for(let z=mid+2;z<=P.z1-2;z+=6)for(const s of [-1,1])cyl(deck,0x5b4636,s*(P.w/2-.2),(P.top-1.6)/2,z,.25,P.top+1.6,.25)
+  batch(deck)
+  const way=group(g,px,0,P.z0);way.name='Aegna kai trepp'
+  const plank=box(way,wood,0,0,P.ramp/2,P.w,.1,P.ramp)
+  const scope=telescope(g,landings[1].scope.x,landings[1].scope.z,Math.PI)
   // Pines and birches, kept off the prison, the pier path and the beach.
-  const trunks=[]
+  const trunks=[],trees=[],rocks=[]
   for(let i=0,n=0;i<900&&n<150;i++){
     const x=aegna.x+(rand()-.5)*1500,z=aegna.z+(rand()-.5)*2100
     if(!inShore(x,z))continue
     if(Math.abs(x-prison.x)<prison.w/2+18&&Math.abs(z-prison.z)<prison.d/2+60)continue
     if(Math.abs(x-px)<10&&z>aegna.z+700)continue
-    tree(deco,x,0,z,.9+rand()*.7);n++
+    trees.push([x,z,.9+rand()*.7]);n++
     trunks.push(post(x,z,.3,999))
   }
   setExtras('aegna',trunks) // B936
   for(let i=0;i<24;i++){
     const [x,z]=island[i%island.length],f=.97+rand()*.02
-    orb(deco,0x8d8f8a,aegna.x+(x-aegna.x)*f+rand()*8,.2,aegna.z+(z-aegna.z)*f+rand()*8,2+rand()*3,1.2+rand(),2+rand()*3)
+    rocks.push([aegna.x+(x-aegna.x)*f+rand()*8,aegna.z+(z-aegna.z)*f+rand()*8,2+rand()*3,1.2+rand(),2+rand()*3])
   }
-  batch(deco)
   buildPrison(g)
+  const jail=g.getObjectByName('Aegna saarevangla')
+  for(const s of solids)s.top??=s.h
+  let deco=null,stamp=null
+  g.seat=base=>{
+    g.position.y=base
+    const shore=groundOr(px,P.z0,base)+.05-base,rise=P.top-shore
+    way.position.y=shore;plank.position.y=rise/2-.05;plank.scale.z=Math.hypot(P.ramp,rise);plank.rotation.x=-Math.atan2(rise,P.ramp)
+    scope.position.y=groundOr(scope.position.x,scope.position.z,base)-base
+    const jailY=groundOr(prison.x,prison.z,base);jail.position.y=jailY-base
+    for(const s of solids)s.h=jailY+s.top
+    // The trees and rocks again when the island's ground heights change (a tile comes or goes).
+    const now=[...town.tiles.values()].filter(t=>t.grid&&Math.abs(t.x-aegna.x)<900&&Math.abs(t.z-aegna.z)<1200).map(t=>t.x+','+t.z).sort().join(' ')+'|'+base
+    if(now===stamp)return
+    stamp=now;if(deco)dispose(deco)
+    deco=group(g);deco.name='Aegna puud'
+    for(const [x,z,f] of trees)tree(deco,x,groundOr(x,z,base)-base,z,f)
+    for(const [x,z,w,h,d] of rocks)orb(deco,0x8d8f8a,x,groundOr(x,z,base)-base+.2,z,w,h,d)
+    batch(deco)
+  }
   return g
 }
+// The game's height of the sea bed out on the open sea: under the ground heights (streets.js datum) the sea lies at
+// -datum, on a flat tile at 0 (as ferry.js and ships.js read it at the player).
+const bed=()=>town.current(p.x,p.z)?.grid?-datum:0
+// The ground at x,z where its tile has come, else the sea bed.
+const groundOr=(x,z,base)=>town.current(x,z)?town.height(x,z):base
 const inShore=(x,z)=>{const [u,v]=[aegna.x+(x-aegna.x)/.93,aegna.z+(z-aegna.z)/.93];return onIsland(u,v)}
 // B1658: every part stands on the ground under it (quay in boat-rules.js); seat() puts them there again each frame,
 // so the pier follows the ground's heights once they have come in place of a flat tile.
@@ -239,7 +268,7 @@ const ground=(x,z)=>town.height(x,z)
 
 // ---- Sailing.
 function share(){
-  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:floor(b.x,b.z)+ride,boat:b.type,moving:false,swimming:false})
+  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:groundOr(b.x,b.z,bed())+ride,boat:b.type,moving:false,swimming:false})
 }
 function board(type,l){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli)return
@@ -259,7 +288,8 @@ const nearest=()=>landings.reduce((a,l)=>Math.hypot(l.boat.x-p.x,l.boat.z-p.z)<M
 function land(l=nearest()){
   if(!b)return
   b=null;G.boat=null;p.boat=undefined
-  Object.assign(p,{x:l.step.x,z:l.step.z,a:l.step.a,y:floor(l.step.x,l.step.z)})
+  // B1658: onto the pier's deck where the step-off point lies on one.
+  Object.assign(p,{x:l.step.x,z:l.step.z,a:l.step.a,y:standAt(l.step.x,l.step.z,floor)})
   G.vy=0;G.grounded=true;net.update();toast(l.name)
 }
 function steer(dt){
@@ -280,6 +310,7 @@ function draw(){
   if(isle)isle.visible=Math.hypot(camera.position.x-aegna.x,camera.position.z-aegna.z)<(G.bino?7000:3000)||camera.position.z<openArea.south+800
   marina.visible=distance(landings[0].step)<600
   if(marina.visible)marina.seat()
+  if(isle?.visible)isle.seat(bed())
   if(isle?.visible)for(const [i,l] of isle.getObjectByName('Aegna saarevangla').lights.entries())l.rotation.y=G.elapsed*.6+i*1.6
   for(const q of [p,...w.others]){
     const o=actors.get(q===p?'me':q.id)
@@ -373,7 +404,11 @@ onPrompt(176,()=>{
   }
 })
 // B1658: the pier and its gangway are floors while one walks near the quay (after rides.js gathers G.walls at 200).
-onFrame(205,()=>{if(!w.game&&p.room==='city'&&!b&&distance(quay.pier)<90)G.walls.push(...quayFloors(ground))})
+onFrame(205,()=>{
+  if(w.game||p.room!=='city'||b)return
+  if(distance(quay.pier)<90)G.walls.push(...quayFloors(ground))
+  if(Math.hypot(p.x-aegnaPier.x,p.z-(aegnaPier.z0+aegnaPier.z1)/2)<90)G.walls.push(...aegnaFloors(ground))
+})
 onFrame(95,()=>unlens())
 onFrame(226,dt=>steer(dt))
 onFrame(306,()=>{if(b&&!w.game)G.objective=boats[b.type].name+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · W/S gaas · A/D rool · B kiikar'+(landingNear(b)?' · E maale':'')})

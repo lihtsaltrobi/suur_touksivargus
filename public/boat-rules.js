@@ -56,6 +56,21 @@ export function quayFloors(ground){
   return [box(P.x,P.z,P.w,P.l,()=>deck),
     box((G.x0+G.x1)/2,G.z,G.x1-G.x0,G.w,x=>shore+(deck-shore)*clamp((x-G.x0)/(G.x1-G.x0),0,1))]
 }
+// Aegna's pier runs out south along the island's notch: a ramp from the shore, then the deck over the water. The
+// landing's step-off point lies on the deck's far end.
+export const aegnaPier={x:aegna.x-180,z0:aegna.z+942,z1:aegna.z+1000,w:4,top:1,ramp:8}
+export function aegnaFloors(ground){
+  const P=aegnaPier,deck=ground(P.x,P.z1)+P.top,shore=ground(P.x,P.z0)+.05,mid=P.z0+P.ramp
+  const box=(z0,z1,roofAt)=>({x:P.x,z:(z0+z1)/2,w:P.w,d:z1-z0,h:Math.max(deck,shore),a:0,c:1,s:0,roofAt})
+  return [box(mid,P.z1,()=>deck),box(P.z0,mid,(x,z)=>shore+(deck-shore)*clamp((z-P.z0)/P.ramp,0,1))]
+}
+// The height one stands at on x,z: the ground, or a pier's floor over it.
+export function standAt(x,z,ground){
+  let y=ground(x,z)
+  for(const f of [...quayFloors(ground),...aegnaFloors(ground)])
+    if(Math.abs(x-f.x)<f.w/2&&Math.abs(z-f.z)<f.d/2)y=Math.max(y,f.roofAt(x,z))
+  return y
+}
 // Whether x,z lies under the pier (a boat does not sail through it).
 export const underPier=(x,z,r=0)=>Math.abs(x-quay.pier.x)<quay.pier.w/2+r&&Math.abs(z-quay.pier.z)<quay.pier.l/2+r
 // The moored boat whose side one stands beside on the pier, if any.
