@@ -35,12 +35,17 @@ export const readPreset=text=>Object.hasOwn(presets,text)?text:'auto'
 // The tier the features use, and the one the pixels are drawn at (as low as this screen allows).
 export const tierOf=(choice,auto)=>presets[choice]??auto
 export const pixelTier=(choice,auto,device)=>presets[choice]==null?auto:Math.min(presets[choice],last(device))
-export const fresh=(level=0)=>({level,times:[],calm:0,wait:8000,after:0})
+// B1722: a change is followed by settle ms whose frames do not count (the new size and effects cost a frame or two);
+// the first try at more sharpness comes after wait ms of calm, and a try the game falls back from within relapse ms
+// doubles the wait, up to most of it. A sharper picture and back every ten seconds made the game jerk.
+export const settle=2500,relapse=60000,longest=600000
+export const fresh=(level=0)=>({level,times:[],calm:0,wait:15000,after:0,changed:-Infinity,slowRuns:0})
 // B1357: a suspended tab supplies no evidence that a sharper picture
 // would run well. Keep the chosen level and the backoff from earlier tries.
 export function interrupt(s){
   s.times.length=0
   s.calm=0
+  s.slowRuns=0
 }
 // Whether a frame's time tells how the city runs on this graphics card: not on a fixed setting, not in the first
 // seconds while the city is still being built round a newcomer, not in a hidden tab and (B1687) not in a separate room
@@ -57,18 +62,25 @@ export function fit(s,device){
 // makes the game slow again doubles the wait before the next one.
 export function judge(s,ms,now,device=1){
   if(!(ms>0)||ms>400){interrupt(s);return false}
+  if(now-(s.changed??-Infinity)<settle){s.times.length=0;return false}
   s.times.push(ms)
   if(s.times.length<frames)return false
   const middle=s.times.sort((a,b)=>a-b)[frames>>1];s.times.length=0
   if(middle>slow){
     s.calm=0
-    if(s.level>=last(device))return false
-    if(s.after&&now-s.after<6000)s.wait=Math.min(240000,s.wait*2)
+    if(s.level>=last(device)){s.slowRuns=0;return false}
+    // B1722: a little slow (up to 30 ms) has to last three runs in a row (about 2 s) before a step down: a busy street for a
+    // moment is no reason. Clearly slow steps down at once, as before.
+    s.slowRuns=(s.slowRuns||0)+1
+    if(middle<=30&&s.slowRuns<3)return false
+    s.slowRuns=0
+    if(s.after&&now-s.after<relapse)s.wait=Math.min(longest,(s.wait||15000)*2)
     // Far too slow: two steps at once.
-    s.level=Math.min(last(device),s.level+(middle>38?2:1));s.after=0;return true
+    s.level=Math.min(last(device),s.level+(middle>38?2:1));s.after=0;s.changed=now;return true
   }
+  s.slowRuns=0
   if(middle>quick||!s.level){s.calm=0;return false}
   s.calm||=now
   if(now-s.calm<s.wait)return false
-  s.level--;s.calm=0;s.after=now;return true
+  s.level--;s.calm=0;s.after=now;s.changed=now;return true
 }

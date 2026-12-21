@@ -12,7 +12,7 @@ test('a suspended tab must earn the full calm interval again before raising reso
     assert.equal(s.calm,0)
     assert.equal(s.times.length,0)
     s.now+=15000
-    assert.equal(play(s,()=>10,7),0)
+    assert.equal(play(s,()=>10,14),0)
     assert.equal(play(s,()=>10,3),1)
     assert.equal(s.level,0)
   }
@@ -22,7 +22,7 @@ test('changing to a low density display skips redundant levels at the resolution
   assert.ok(s.level>last(1))
   assert.equal(fit(s,1),.62)
   assert.equal(s.level,last(1))
-  play(s,()=>10,10,1)
+  play(s,()=>10,20,1)
   assert.ok(fit(s,1)>.62)
   for(const saved of [1.5,-1,NaN,Infinity])assert.ok(Number.isFinite(fit(fresh(saved),1)))
 })
@@ -116,4 +116,20 @@ test('the frames in a separate room neither judge the tier nor count as calm',()
   s.now+=30000
   assert.equal(play(s,()=>10,2),0)
   assert.equal(s.level,2)
+})
+
+// B1722: a machine whose frames sit right at the line (one level too slow, the next quick enough) went up and down every
+// ten seconds, each change a jerk. It settles now: few changes, and the waits grow after each fall back.
+test('B1722 frames at the line between two levels change the level only now and then',()=>{
+  const device=1.5,s=fresh(),cost=r=>r>ratio(2,device)+.01?26:16
+  // Was about 120 changes in ten minutes; the tries now come after 15, 30, 60, 120… s.
+  const first=play(s,cost,600,device),then=play(s,cost,600,device)
+  assert.ok(first<=12,'first ten minutes '+first)
+  assert.ok(then<=2,'next ten minutes '+then)
+  assert.ok(s.level>=1,'level '+s.level)
+  // One slow run alone (a short busy spell) is no step down.
+  const q=fresh(1);let now=0,changed=0
+  for(let i=0;i<frames;i++){now+=25;if(judge(q,25,now,device))changed++}
+  for(let i=0;i<frames*3;i++){now+=15;if(judge(q,15,now,device))changed++}
+  assert.equal(changed,0);assert.equal(q.level,1)
 })
