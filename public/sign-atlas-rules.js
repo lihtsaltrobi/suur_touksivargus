@@ -13,6 +13,10 @@ export function signPixels(w,h,sprite=false){
   return [Math.max(S.least,Math.round(w*k)),Math.max(S.least,Math.round(h*k))]
 }
 
+// Whether a label has a picture letter (an emoji) in it: the atlas keeps only an ink and a board colour for a sign, so
+// such a sign keeps a canvas of its own, in full colour (the election bus, the board of the day's photo).
+export const inColour=label=>/[\u{1F000}-\u{1FAFF}\u2764]/u.test(label)
+
 const up=(n,k)=>Math.ceil(n/k)*k
 // A page's free room: shelves of one height each, filled from the left; a freed spot is used again by a sign that fits
 // its shelf. Returns an empty packer for a page of w × h px.

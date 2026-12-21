@@ -11,7 +11,7 @@ import {seedOf} from './material-variety-rules.js'
 import {THINGS} from './grime-rules.js'
 import {worn} from './wear.js'
 import {spot,quadOf,materialOf,hold as holdSpots,release as releaseSpots,take as takeSpots,spotsOf,spriteTexture,holdSprite,releaseSprite} from './sign-atlas.js'
-import {signPixels} from './sign-atlas-rules.js'
+import {signPixels,inColour} from './sign-atlas-rules.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -155,7 +155,8 @@ export function dispose(g){
 // A text sign of w × h metres: a plane, or with sprite a pill that always faces the camera. B1706: the plane is a spot
 // of the shared sign atlas (sign-atlas.js) and the sprite's canvas is shared by equal sprites, both sized by the
 // sign's size in the world (sign-atlas-rules.js). own: a canvas, texture and material of its own, as every sign had
-// before, for a sign whose canvas or material is changed afterwards (the bus station screens, the health bars).
+// before, for a sign whose canvas or material is changed afterwards (the bus station screens, the health bars); a plane
+// with an emoji on it gets one too, as the atlas has only two colours for a sign.
 export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false,{own=false}={}){
   // mono: only the letters, in white (sign-atlas.js reads its masks off it).
   const paint=(ctx,W,H,mono=false)=>{
@@ -164,7 +165,7 @@ export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false,{o
     ctx.fillText(label,W/2,H*.52,W*.88)
   }
   let mesh
-  if(own){
+  if(own||!sprite&&inColour(label)){
     const c=document.createElement('canvas');c.width=768;c.height=Math.round(768*h/w)
     paint(c.getContext('2d'),c.width,c.height)
     const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4

@@ -1,7 +1,7 @@
 // B1706: the sign atlas's sizes and packing (sign-atlas-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {PAGE,GAP,SIZE,SPRITE,signPixels,packer,place,unplace,fill} from '../public/sign-atlas-rules.js'
+import {PAGE,GAP,SIZE,SPRITE,signPixels,inColour,packer,place,unplace,fill} from '../public/sign-atlas-rules.js'
 
 test('a sign gets pixels by its size: fewer than the fixed 768 px wide, far fewer when square or tall',()=>{
   // A shop board of 4 × .55 m had 768 × 106.
@@ -62,4 +62,9 @@ test('a full page says so',()=>{
   while(place(p,760,120))n++
   assert.ok(n>=10&&n<=2*Math.floor(PAGE.h/136)+2,n+' big spots')
   assert.equal(place(p,760,120),null)
+})
+
+test('a label with an emoji keeps its colours on a canvas of its own; plain text and symbols go to the atlas',()=>{
+  for(const label of ['🗳 Kapsaerakond','📢 Vali meid','★ Päeva foto · Mari · ❤ 3'])assert.ok(inColour(label),label)
+  for(const label of ['Kringlituba','8  Väike-Õismäe','★★★','♪ Tuljak ♪','🗳'.slice(2),''])assert.ok(!inColour(label),label)
 })
