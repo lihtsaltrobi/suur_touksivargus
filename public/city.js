@@ -1,5 +1,5 @@
 import {camera,scene,G} from './game.js'
-import {previewTiles} from './tile-ahead.js'
+import {previewTiles,leadPoint,velocity} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {bay,ponds,tide,inWater} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
@@ -533,7 +533,8 @@ export function city(root,plugins,warm=()=>()=>true){
       building.ms+=performance.now()-start
     }catch(e){console.warn('tile',e);drop()}
   }
-  const preview=previewTiles()
+  const preview=previewTiles(),moving=velocity()
+  let leadKept=null
   function load(i,j,initial){
     const key=[i,j].join(','),x=i*300,z=j*300
     const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
@@ -601,14 +602,21 @@ export function city(root,plugins,warm=()=>()=>true){
       }
       passing.release()
       for(const [id,until] of burned)if(time>=until){burned.delete(id);for(const q of pumps(id))show(q,false)}
+      // B1669: the tiles round a point ahead too (tile-ahead.js leadPoint), so they are built before one gets there.
+      const [vx,vz]=moving(x,z,performance.now()),ahead=leadPoint(x,z,vx,vz)
+      // A lead kept a few seconds after a stop or a slow corner, so the tiles just built ahead are not thrown away.
+      if(ahead)leadKept={i:Math.round(ahead[0]/300),j:Math.round(ahead[1]/300),until:performance.now()+5000}
+      else if(leadKept&&performance.now()>leadKept.until)leadKept=null
+      const li=leadKept?leadKept.i:i,lj=leadKept?leadKept.j:j
+      const near=(t,a,b)=>Math.abs(t.x-300*a)<=300&&Math.abs(t.z-300*b)<=300
       for(const [key,t] of tiles){
-        if(Math.abs(t.x-300*i)>300||Math.abs(t.z-300*j)>300){
+        if(!near(t,i,j)&&!near(t,li,lj)){
           passing.move(t,current(x,z))
           t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key)
         }
       }
-      for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-        if(!current((u+i)*300,(v+j)*300))load(u+i,v+j,initial)
+      for(const [a,b] of li===i&&lj===j?[[i,j]]:[[i,j],[li,lj]])for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
+        if(!current((u+a)*300,(v+b)*300))load(u+a,v+b,initial)
       }
       preview.follow(x,z,performance.now())
       // Coalesce responses and work on one tile at a time, nearest first.

@@ -581,7 +581,7 @@ body.cinema :is(#cross,#scope){visibility:hidden}
 /* B1213: the ambient occlusion row (ao.js), like the bloom */
 .ao button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .ao button{margin:0 2px;padding:3px 9px;font-size:13px}
 /* B1315: the edge smoothing row (taa.js), like the bloom */
-.aa button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .aa button{margin:0 2px;padding:3px 9px;font-size:13px}
+.aa button[aria-pressed=true],.gfx button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .aa button,#controlsSettings .gfx button{margin:0 2px;padding:3px 9px;font-size:13px}
 /* B1164: lock-on, the Controls row and the frame round the locked target (yellow soft, red hard) */
 .lockon button[aria-pressed=true]{outline:2px solid #ffd21f}#controlsSettings .lockon button{margin:0 2px;padding:3px 9px;font-size:13px}
 #lockMark,#pickMark{position:fixed;left:0;top:0;pointer-events:none;z-index:5;--c:#ffd21f;
