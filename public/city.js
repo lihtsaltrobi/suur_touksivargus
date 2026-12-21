@@ -533,8 +533,8 @@ export function city(root,plugins,warm=()=>()=>true){
     t.old.finish(t.g);delete t.faces;delete t.old;yield
     t.kits.signs.finish(t.g,t.keep);t.kits.finish(t.g,t.keep);delete t.kits;yield
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
+    while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
-    while(!painted(t))yield 'wait'
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)
