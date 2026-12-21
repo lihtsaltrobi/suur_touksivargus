@@ -114,3 +114,17 @@ test('Purjekas berths: at the Linnahall pier and the Noblessner jetty, found bes
   const j=craft('kala',{x:0,z:-12000,a:0});for(let i=0;i<600;i++)stepBoat(j,{throttle:1,turn:1},1/60,sea,null)
   assert.deepEqual(k,j)
 })
+
+test('the Noblessner berth lies afloat beside its jetty, clear of the moored yachts, with open water ahead of the bow',async()=>{
+  const {jetties,moorings}=await import('../public/harbour-data.js')
+  const r=berths.find(r=>r.id==='noblessner'),{length:L,beam:B}=boats.purje,fx=-Math.sin(r.boat.a),fz=-Math.cos(r.boat.a)
+  const seg=(px,pz,[x,z,u,v])=>{const dx=u-x,dz=v-z,t=Math.max(0,Math.min(1,((px-x)*dx+(pz-z)*dz)/(dx*dx+dz*dz)));return Math.hypot(px-x-dx*t,pz-z-dz*t)}
+  const jetty=(x,z)=>Math.min(...jetties.noblessner.map(q=>seg(x,z,q)-q[4]/2))
+  const yacht=(x,z)=>Math.min(...moorings.noblessner.map(([u,v])=>Math.hypot(x-u,z-v)))
+  // Points over the hull, and over a lane as wide as the boat from its bow 40 m on.
+  const at=(along,across)=>[r.boat.x+fx*along-fz*across,r.boat.z+fz*along+fx*across]
+  for(let s=-L/2;s<=L/2;s+=.5)for(const c of [-B/2,0,B/2]){const [x,z]=at(s,c);assert.ok(jetty(x,z)>.3,'hull clear of the jetties');assert.ok(yacht(x,z)>3,'hull clear of the yachts')}
+  for(let s=L/2;s<=L/2+40;s+=1)for(const c of [-B/2,B/2]){const [x,z]=at(s,c);assert.ok(jetty(x,z)>.2&&yacht(x,z)>2.5,'lane ahead clear at '+s)}
+  // The step lies on the jetty beside the boat's middle.
+  assert.ok(jetty(r.step.x,r.step.z)<0,'the step is on a jetty')
+})

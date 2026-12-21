@@ -75,6 +75,9 @@ export function boatModel(root,type){
     // after bake() so it moves: o.rig.boom swings, the sails go up and down (rigSail below).
     o.name='Purjekas'
     hull(o,8,2.6,0x2e6b57,0xf3ead2,0xc89b62)
+    // A raised green topside along the hull's edge (form()'s rounded box, prims-art.js), so the hull shows over the water.
+    const c=t=>Math.sign(t)*(Math.abs(t)>.7?1:.87),ring=[...Array(8)].map((_,i)=>[1.29*c(Math.sin((i+.5)*Math.PI/4)),3.99*c(Math.cos((i+.5)*Math.PI/4))])
+    for(const [i,[x0,z0]] of ring.entries()){const [x1,z1]=ring[(i+1)%8];box(o,0x2e6b57,(x0+x1)/2,.27,(z0+z1)/2,.08,.36,Math.hypot(x1-x0,z1-z0)+.06).rotation.y=Math.atan2(x1-x0,z1-z0)}
     box(o,0xf3ead2,0,.45,-1.6,1.5,.6,2)
     box(o,0x2e6b57,0,.78,-1.6,1.56,.08,2.06)
     for(const s of [-1,1])box(o,0x93d9ef,s*.76,.5,-1.6,.035,.2,1.3)

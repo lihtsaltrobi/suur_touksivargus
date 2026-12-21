@@ -52,10 +52,10 @@ export const quay={
 }
 // B1657: a Purjekas also lies at a yacht harbour's floating jetty (ships.js draws the jetties from harbour-data.js):
 // `boat` where it lies alongside, `step` the point on the jetty beside it where E boards it and where one steps off.
-// Noblessner: the south side of the jetty running west from the long one, clear of the moored yachts, its bow
-// towards the open end.
+// Noblessner: near the sea end of the long eastern jetty, on its west side clear of the moored yachts, the bow towards
+// the open water past the end.
 export const berths=[
-  {id:'noblessner',name:'Noblessneri jahisadam',type:'purje',boat:{x:-100.2,z:-1789.1,a:1.02},step:{x:-98.8,z:-1791.4,a:-2.12}},
+  {id:'noblessner',name:'Noblessneri jahisadam',type:'purje',boat:{x:38.5,z:-1782,a:-.56},step:{x:40.7,z:-1780.6,a:2.58}},
 ]
 // The berth whose jetty point one stands beside, if any.
 export const berthBeside=(x,z,r=3)=>berths.find(m=>Math.hypot(x-m.step.x,z-m.step.z)<r)||null

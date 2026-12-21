@@ -147,6 +147,8 @@
     {"name":"b1315-wires","town":"Tallinn","cam":[8.872,1.4,43.794,-0.765,-0.06],"shows":"B1315 Toompuiestee trolleybus wires and their poles at a driver's eye (thin lines against the sky, for anti-aliasing)"},
     {"name":"linnahall-pier","town":"Tallinn","look":[1454,-1180,48,80,9],"lift":1,"player":[1430,-1140],"shows":"B1658 Linnahall boat quay: the pier with the Kalapaat and the Jaht moored at it, on the sea (B889 left it 15 m in the air), and its gangway from the shore"},
     {"name":"aegna-pier","town":"Tallinn","look":[933,-14590,40,300,10],"lift":1,"player":[960,-14640],"shows":"B1658 Aegna: the pier in the island's south notch, the open sea and the made-up prison at the sea's level (B889 put them 15 m over it)"},
-    {"name":"b1660-tulika","town":"Tallinn","look":[-890.2,879.9,15,71,8],"lift":1.2,"player":[-911,887],"shows":"B1660 Tulika 9/11 techno door with its neon sign, speaker stacks and dancers at the house wall by the street"}
+    {"name":"b1660-tulika","town":"Tallinn","look":[-890.2,879.9,15,71,8],"lift":1.2,"player":[-911,887],"shows":"B1660 Tulika 9/11 techno door with its neon sign, speaker stacks and dancers at the house wall by the street"},
+,
+    {"name":"linnahall-purjekas","town":"Tallinn","look":[1458,-1152,30,295,12],"lift":1,"player":[1430,-1140],"shows":"B1657 Linnahall boat quay from the sea: the Purjekas (mast, boom, sails down) moored at the south end of the pier, the Kalapaat and the Jaht beyond"}
   ]
 }
