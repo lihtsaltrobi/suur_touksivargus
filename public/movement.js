@@ -33,7 +33,7 @@ import {now} from './season.js'
 import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
 import {mantle,vault,runOn,ledge,climbAt} from './climb-rules.js'
 import {canJump,buffered,lift} from './jump-rules.js'
-import {press} from './pedal-rules.js'
+import {press,pedals} from './pedal-rules.js'
 import {pivot} from './turn-about-rules.js'
 import {ahead as aheadOf,motion,decide,landingAt,keptRun,vaultAt,keep} from './vault-rules.js'
 import {stepUp,stepTime,stepAt} from './step-rules.js'
@@ -165,7 +165,9 @@ export function move(dt){
     return w.game||copter.flying?key(a)-key(b):keys.axis(a,b,p.ride)
   }
   // B1574: a stick held only sideways leaves forward to the keys, so the touch Gaas and Pidur buttons drive while it steers.
-  const forward=stick&&pad.forward||axis('KeyW','KeyS'),side=stick?pad.side:axis('KeyD','KeyA')
+  // B1700: in a vehicle W and S together brake (pedal-rules.js pedals), they do not cancel out into a coast.
+  const both=!!p.ride&&!w.game&&!copter.flying&&key('KeyW')&&key('KeyS')
+  const forward=stick&&pad.forward||(both?pedals(1,1):axis('KeyW','KeyS')),side=stick?pad.side:axis('KeyD','KeyA')
   G.walkSide=side // B1118: look-ahead.js leads the view a little towards a sidestep
   const arrow=axis('ArrowLeft','ArrowRight'),tilt=axis('ArrowDown','ArrowUp')
   if(copter.flying){

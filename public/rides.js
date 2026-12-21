@@ -30,8 +30,8 @@ import {fuelBlast} from './weapons-play.js'
 import {knock} from './things.js'
 import {WRECKED} from './hud-rules.js'
 import {hulls,firm} from './thing-rules.js'
-import {wetness,hold} from './grip-rules.js'
-import {paving} from './surface.js'
+import {wetness,hold,underfoot} from './grip-rules.js'
+import {paving,surfaceAt} from './surface.js'
 import {grip,rumble} from './road-surface.js'
 import {now as today} from './season.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol,vans} from './police-play.js'
@@ -323,7 +323,8 @@ export function ride(dt,forward,steer,brake){
   const made=road&&!w.game?paving(p.x,p.z):null
   const impact=drive(p,forward,dt,G.props.length?G.walls.concat(G.props):G.walls,(G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!(knocked.has(v.id)&&!knocked.get(v.id).kept)):G.rides).concat(traffic),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
-    steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game||!road?1:wetHold()*grip(made),walkers:G.elapsed>=nextReport?walkers:[],
+    // B1700: snow and ice under the tyres hold less (grip-rules.js underfoot).
+    steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game?1:(road?wetHold()*grip(made):1)*underfoot(surfaceAt(p.x,p.y,p.z)),walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     bump, // B1546
     shove, // B1147

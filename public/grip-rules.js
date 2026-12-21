@@ -17,3 +17,9 @@ export function wetness(seconds,season){
 }
 // The share of the dry grip that is left.
 export const hold=wet=>1-.3*Math.max(0,Math.min(1,wet))
+// B1700: what lies on the ground in winter (surface-rules.js under()): a share of the grip a tyre has on it. Snow
+// packed on an unpaved road or the verge holds well under half, ice a fifth; the salted streets' slush a little less
+// than the bare road, on top of their being damp (wetness above). Real friction: dry asphalt ~0.9, packed snow ~0.3–0.4,
+// ice ~0.1–0.2.
+export const ground={slush:.8,snow:.45,ice:.2}
+export const underfoot=kind=>ground[kind]??1

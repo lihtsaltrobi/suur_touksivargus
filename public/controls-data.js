@@ -29,7 +29,7 @@ export const bindings=[
   {keys:['Tab'],short:'menüü',group:K,where:'kõikjal',text:'Ava või sulge menüü: kaart, riietus, telefon, statistika, tegevused, heli, muusika, viga ja juhtimine. Nende klahvid töötavad ka menüüta.'},
   // Sõidukid
   {keys:['KeyE'],short:'kasuta',group:S,where:'kõikjal',text:'Kasuta kollase vihje tegevust. Mitme valiku korral liigu nooltega ja kinnita E või Enteriga. Ilma vihjeta avab E tänaval tegevuste menüü.'},
-  {keys:['KeyW','KeyS','KeyA','KeyD'],group:S,where:'sõidukis',text:'W gaas, S pidur ja tagurpidi, A ja D rool. Hiir vaatab ringi.'},
+  {keys:['KeyW','KeyS','KeyA','KeyD'],group:S,where:'sõidukis',text:'W gaas, S pidur ja tagurpidi (W ja S koos pidurdavad), A ja D rool. Hiir vaatab ringi. Märg tee, muru, lumi ja jää pikendavad pidurdusteed.'},
   {keys:['Space'],group:S,where:'sõidukis',text:'Käsipidur: tagarattad lukku, autoga triiv.'},
   {keys:['KeyC','BracketRight','BracketLeft','NumpadAdd','NumpadSubtract'],short:[null,'+5','−5','+5','−5'],group:S,where:'autos ja mootorsõidukis',text:'Püsikiirushoidja: C hoiab praegust kiirust (vähemalt 10 km/h) ja lülitab välja, ] või Num+ lisab 5 km/h, [ või Num− võtab 5 km/h maha. Spidomeetril ⟳ ja seatud kiirus. W kiirendab ajutiselt, lahti lastes tuleb auto seatud kiirusele tagasi. Pidur (S või Space), kokkupõrge, liiga järsk kurv või libisemine ja väljumine lülitavad välja. Puldil L1, seatud kiirust muudavad D-pad üles ja alla.'}, // B1694
   {keys:['KeyU'],short:'turbo',group:S,where:'Turbo 62 boksis',text:'Osta autole 35% kiirem kiirendus €75 eest.'},

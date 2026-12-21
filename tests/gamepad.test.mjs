@@ -27,7 +27,8 @@ test('the right stick turns finely near the middle and fast at the rim; triggers
   const [slow]=turn(.4,0,1/60),[fast]=turn(1,0,1/60)
   assert.ok(fast>slow*4&&Math.abs(fast-10)<1e-9)
   assert.deepEqual(drive(1,0,0),{forward:1,side:0})
-  assert.deepEqual(drive(.2,.9,-.6),{forward:-.7,side:-.6})
+  assert.deepEqual(drive(.2,.9,-.6),{forward:-.9,side:-.6}) // B1700: the brake wins
+  assert.deepEqual(drive(1,.5,0),{forward:-.5,side:0})
 })
 
 test('B1591: prompts show the pad marks only while a pad is connected',async()=>{

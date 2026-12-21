@@ -1,6 +1,7 @@
 // B1587: a game controller through the browser's Gamepad API (standard mapping: a PS5 DualSense or an Xbox pad).
 // Pure rules for gamepad.js and the tests: what each button presses, and the sticks with a dead zone.
 // Button indexes of the standard mapping, named after the PlayStation pad (Xbox: A, B, X, Y in their place).
+import {pedals} from './pedal-rules.js'
 export const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:8,options:9,l3:10,r3:11,up:12,down:13,left:14,right:15,ps:16,touchpad:17}
 // The keys a button holds down while pressed, the same codes the keyboard sends (touch.js does the same).
 // R3 locks on to a target (B1164), R1 takes cover (B1170). Circle is the way back: X (leave a game or a ride's job). B1614: in a menu (any open window) the D-pad, ✕, □, △ and ○
@@ -48,7 +49,8 @@ export function turn(x,y,dt,d=dead){
   return [f(x)*600*dt,f(y)*420*dt]
 }
 // Driving: R2 is the throttle, L2 the brake and reverse, the left stick steers.
-export const drive=(r2,l2,x,d=dead)=>({forward:Math.max(-1,Math.min(1,(r2||0)-(l2||0))),side:Math.abs(x)>d?x:0})
+// B1700: the brake wins over the throttle when both are pressed (pedal-rules.js pedals).
+export const drive=(r2,l2,x,d=dead)=>({forward:pedals(r2||0,l2||0),side:Math.abs(x)>d?x:0})
 
 // B1614: in a menu the D-pad and the left stick go to the nearest choice that way, ✕ and □ take it, ○ goes back.
 export const menuMove=i=>i===B.up?'up':i===B.down?'down':i===B.left?'left':i===B.right?'right':null
