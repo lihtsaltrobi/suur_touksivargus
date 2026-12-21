@@ -21,18 +21,15 @@ async function open(name='Test Õun',look=0){
   await page.goto(url+'/?test')
   await page.locator('#nickname').fill(name)
   assert.equal(await page.evaluate(()=>!!window.test),false)
-  // B1649: the look choices are on tabs (join-tabs.js).
+  // B1649, B1655: the look choices are on tabs as cards, switches and swatches (join-tabs.js); a click picks.
   const tab=id=>page.locator('#tab-'+id).click()
+  const card=(name,i)=>page.locator(`#appearance select[name=${name}]~.row button`).nth(i).click()
   await tab('wear');await page.locator('#join fieldset label').nth(look).click()
   if(look===2){
-    await tab('body')
-    await page.selectOption('#appearance select[name=model]',{index:1})
-    await page.selectOption('#appearance select[name=skin]',{index:3})
-    await tab('hair')
-    await page.selectOption('#appearance select[name=hair]',{index:4})
+    await tab('body');await card('model',1);await card('skin',3)
+    await tab('hair');await card('hair',4)
     await page.locator('#appearance input[aria-label="Blond"]').check()
-    await tab('extra')
-    await page.locator('#appearance select[name=gear]+button').click()
+    await tab('extra');await card('gear',1)
   }
   await page.locator('#join button[type=submit]').click()
   // B1493: and the loading screen is gone (at most 20 s).

@@ -70,20 +70,46 @@
 #join button{width:100%;background:var(--gold);color:var(--ink);font:1000 21px DM,Arial;padding:14px 0;border-radius:12px;box-shadow:0 4px #bf7911}
 #join button span{margin-left:8px}
 #join button:hover{background:#ffdf60}
-/* B1649: the look on tabs (join-tabs.js), one group at a time, and ‹ › on every list; Liitu stays in reach. */
-#join .tabs{grid-column:1/-1;display:flex;gap:3px;padding:3px;background:#0f1a2ee6;border:1px solid #ffffff30;border-radius:12px}
-#join .tabs button{flex:1;width:auto;margin:0;padding:8px 0;border-radius:9px;background:none;color:#c6d6e5;font:800 14px DM,Arial;box-shadow:none}
-#join .tabs button:hover{background:#ffffff14}
-#join .tabs [aria-selected=true],#join .tabs [aria-selected=true]:hover{background:var(--gold);color:var(--ink)}
-#join .tabs button:focus-visible{outline:2px solid white;outline-offset:1px}
-#join .panel{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-content:start}
+/* B1649: the look on tabs (join-tabs.js), one group at a time; Liitu stays in reach. B1655: swatches, switches,
+   sliders and picture cards in place of the drop-downs, few frames. */
+#join .tabs{grid-column:1/-1;display:flex;gap:6px;margin-bottom:2px}
+#join .tabs button{flex:1;width:auto;margin:0;padding:6px 0 5px;display:grid;justify-items:center;gap:1px;border-radius:14px;background:#14203ae6;color:#dae6ef;font:800 12px DM,Arial;box-shadow:none}
+#join .tabs button i{font-style:normal;font-size:21px;line-height:1.1}
+#join .tabs button:hover{background:#243456}
+#join .tabs [aria-selected=true],#join .tabs [aria-selected=true]:hover{background:var(--gold);color:var(--ink);box-shadow:0 3px #bf7911}
+#join .tabs button:focus-visible,#join .pick button:focus-visible{outline:2px solid white;outline-offset:2px}
+#join .panel{grid-column:1/-1;display:grid;gap:10px;align-content:start;max-height:min(46dvh,420px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding-right:2px}
 #join .panel[hidden]{display:none}
 #join .panel fieldset{margin:0}
-#join .step{display:flex;gap:4px;margin-top:3px}
-#join .step select{flex:1;min-width:0;margin:0;padding-inline:4px;background-image:none;text-align:center;text-align-last:center}
-#join .step button{flex:none;width:32px;margin:0;padding:0;border:1px solid #ffffff47;border-radius:10px;background:#1a2841;color:var(--gold);font:900 20px/1 DM,Arial;box-shadow:none}
-#join .step button:hover{background:#354054}
-#join .step button:focus-visible{outline:2px solid white;outline-offset:1px}
+#join .pick{display:grid;gap:5px;min-width:0}
+#join .pick select{display:none}
+#join .pick .head{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+#join .pick .head b{flex:1;min-width:0;font-weight:800;color:#dae6ef}
+#join .pick .head .val{flex:none;max-width:60%;font-style:normal;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#join .pick .head .val:empty{display:none}
+#join .pick .row{position:relative;display:flex;gap:7px;min-width:0}
+#join .pick button{width:auto;margin:0;padding:0;box-shadow:none;font:800 12px DM,Arial;color:white}
+#join .cards .row{overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 2px 4px;margin:0 -2px}
+#join .cards .row::-webkit-scrollbar{display:none}
+#join .cards button{flex:none;width:70px;height:62px;display:grid;place-items:center;align-content:center;gap:2px;border-radius:14px;background:#1a2841d9;scroll-snap-align:center}
+#join .cards button i{font-style:normal;font-size:24px;line-height:1}
+#join .cards button span{max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#c6d6e5}
+#join .cards [aria-checked=true],#join .switch [aria-checked=true]{background:#ffca2833;box-shadow:inset 0 0 0 2px var(--gold)}
+#join .cards [aria-checked=true] span{color:white}
+#join .switch .row{background:#1a2841d9;border-radius:14px;padding:3px}
+#join .switch button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;height:40px;border-radius:11px;background:none;font-size:13px}
+#join .switch button i{font-style:normal;font-size:19px}
+#join .switch [aria-checked=true]{background:var(--gold);color:var(--ink);box-shadow:none}
+#join .swatch .row{gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 4px 5px;margin:-4px -4px 0}
+#join .swatch .row::-webkit-scrollbar{display:none}
+#join .swatch button{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid #ffffff40;box-shadow:inset 0 -4px #17223333}
+#join .swatch button.own{background-image:linear-gradient(135deg,transparent 45%,#ffffffb0 45%,#ffffffb0 55%,transparent 55%)!important}
+#join .swatch [aria-checked=true]{outline:3px solid var(--gold);outline-offset:2px;border-color:var(--ink)}
+#join .slider input{width:100%;margin:6px 0;accent-color:var(--gold);height:26px}
+#join .panel .dyes{padding:0}
+#join .panel .dyes input{width:34px}
+#join .panel fieldset label span{background:#1a2841d9;border:0;border-radius:14px}
+#join .panel fieldset :checked+span{background:#ffca2833;box-shadow:inset 0 0 0 2px var(--gold)}
 #join button[type=submit]{position:sticky;bottom:0;z-index:1}
 /* B1482: the start chooser (start-map.js). In the form, its map shown for "Vali kaardilt"; beside the character on a big screen. */
 .start{margin:0 0 16px;font-size:13px;color:#dae6ef}
