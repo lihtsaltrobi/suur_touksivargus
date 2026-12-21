@@ -7,7 +7,8 @@ export {step,dodging,notice,lose} from './canvass-rules.js'
 // Ida-Virumaa: everything east of about 26.9° E (projection.js), from Kunda's side to Narva.
 export const eastOf=123000
 // Seconds between two of them on foot: hot spots often, other towns now and then, none in the country.
-export const every={hot:45,town:240}
+// B1711: counted from when the last one has gone (andres: Tõnu asking for a smoke came far too often); was 45 and 240.
+export const every={hot:150,town:480}
 export function rate([,city='',district='',quarter='']=[],x=0){
   if(x>eastOf||district==='Lasnamäe linnaosa'||quarter==='Kopli asum')return every.hot
   return city?every.town:0

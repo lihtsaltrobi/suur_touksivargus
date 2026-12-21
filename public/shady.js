@@ -4,7 +4,7 @@
 // others do not see yours. Never in peaceful mode (p.chill), in a room or while riding.
 import {stepNpc} from './npc-motion.js'
 import {box,group,sign,figure,dispose} from './art.js'
-import {rate,kindOf,names,calls,answers,outcome,step} from './shady-rules.js'
+import {rate,every,kindOf,names,calls,answers,outcome,step} from './shady-rules.js'
 import {nearest,along} from './canvass-rules.js'
 import {labelsAt} from './areas.js'
 import {damage} from './wounds.js'
@@ -84,7 +84,8 @@ onFrame(321,dt=>{
   speed=v>30?0:speed*.6+v*.4;lx=p.x;lz=p.z
   if(p.room!=='city'||w.game){if(guy)guy.g.visible=false;return}
   const now=net.now()
-  if(guy&&(Math.hypot(guy.x-p.x,guy.z-p.z)>90||guy.leaving&&now>guy.leaving))drop()
+  // B1711: the wait for the next one starts when this one has gone, not when he came: a long talk or chase used it up.
+  if(guy&&(Math.hypot(guy.x-p.x,guy.z-p.z)>90||guy.leaving&&now>guy.leaving)){drop();nextAt=now+(rate(here(),p.x)||every.town)*1000}
   if(!guy){
     const every=rate(here(),p.x)
     if(!every||!free())return
