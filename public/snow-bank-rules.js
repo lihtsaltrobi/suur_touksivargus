@@ -20,7 +20,7 @@ const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 // at pileAt metres from the cut; room: metres of pavement kept free for walkers (a narrow pavement gets a narrower
 // bank); least: a pavement under this (metres) gets no bank; clear: metres kept free round a crossing's stripes, round
 // another way's line (past its half width), round a bus or tram stop.
-export const BANK={step:1.1,height:[.3,.72],width:[.8,1.3],road:.24,end:1.3,pile:.32,pileAt:1.9,room:1.1,least:1.4,
+export const BANK={step:1.3,height:[.3,.72],width:[.8,1.3],road:.24,end:1.3,pile:.32,pileAt:1.9,room:1.1,least:1.4,
   clear:{zebra:1.1,way:1.4,stop:9}}
 
 // A hash in [0,1) of a point of the world, to a quarter metre, so neighbouring pieces of a street agree.
