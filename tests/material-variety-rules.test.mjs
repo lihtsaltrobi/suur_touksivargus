@@ -53,9 +53,10 @@ test('B1236 macro patches are soft and subtle; the ground and streets have no ow
   }
   // Every tile's ground and street is a mesh of its own: a seed per mesh would show the tile edges.
   for(const kind of ['ground','road','gravel','stone','paving'])assert.equal(features(kind).own,false,kind)
-  // Dry grass is warmer (more red, less blue) than lush grass.
+  // Dry grass is warmer (more red than green) and paler, lush grass darker and greener; B1712: towards the palette's
+  // dry grass and woodland floor (docs/art-direction.md), neither more saturated than the lawn.
   const {dry,lush}=KINDS.ground.macro
-  assert.ok(dry[0]>1&&dry[2]<1&&lush[0]<1&&lush[1]>1)
+  assert.ok(dry[0]>dry[1]&&dry[2]>dry[1]&&dry[0]>1&&lush[0]<lush[1]&&lush[2]>lush[1]&&lush[1]<1)
   // Markings stay crisp, pavements show their relaid patches most.
   assert.ok(ROAD.marking<ROAD.asphalt&&ROAD.pavement>ROAD.asphalt)
 })

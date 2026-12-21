@@ -9,8 +9,11 @@ import {creaseOn} from './grime.js'
 import {CREASE} from './contact-rules.js'
 import {detail} from './ground-detail.js'
 import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL} from './ground-detail-rules.js'
+import {LAWN} from './landcover-rules.js'
 // A number as a GLSL float.
 const F=v=>Number.isInteger(v)?v+'.':String(v)
+// B1712: the lawn's linear colour over its lightness, the hue fresh grass takes.
+const lawn=(c=>{const l=c.r*.3+c.g*.59+c.b*.11;return [c.r,c.g,c.b].map(v=>+(v/l).toFixed(3))})(new T.Color(LAWN))
 
 // 1 in winter: snow on grass and roofs, slush on the roads. Autumn turns the grass yellow-brown.
 export const cover={snow:{value:now.season==='winter'?1:0},autumn:{value:now.season==='autumn'?1:0}}
@@ -36,7 +39,8 @@ const patches={
       // sand (too much blue), bare soil and roofs (too much red) and grey paving keep their colour.
       float veg=smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2));
       float tuft=slushNoise(vSnowAt.xz*.15)*.65+slushNoise(vSnowAt.xz*.7)*.35;
-      vec3 fresh=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.62,1.22,.42)*(.84+.36*tuft);
+      // B1712: in the lawn's hue (landcover-rules.js LAWN, its linear colour over its lightness).
+      vec3 fresh=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(${lawn.map(F).join(',')})*(.84+.36*tuft);
       diffuseColor.rgb=mix(diffuseColor.rgb,fresh,veg*.6*(1.-uAutumn));
       float green=diffuseColor.g-max(diffuseColor.r,diffuseColor.b);
       diffuseColor.rgb+=uAutumn*max(green,0.)*vec3(1.6,.25,-.2);
@@ -207,7 +211,7 @@ const patches={
         // B1241: old asphalt goes pale; over tens of metres it is lighter or darker where it was laid in another year,
         // and mottled where it wears. All smooth noise, so it breaks the repeat without a texel to shimmer.
         float age=slushNoise(xz*.019+vec2(17.3,5.1)),mottle=slushNoise(xz*.13+vec2(2.7,9.4));
-        variation*=1.+calm*((.14+.16*wear)*(age-.5)+.12*wear*(mottle-.5)+.12*(wear-.35));
+        variation*=1.+calm*((.14+.16*wear)*(age-.5)+.12*wear*(mottle-.5));
         // The sealed crack network of B1446, more of it the older the street.
         float cn=slushNoise(xz*.31+vec2(3.1,7.7))+.035*slushNoise(xz*4.3),cw=max(fwidth(cn),1e-5);
         float crack=(1.-smoothstep(.006,.006+cw,abs(cn-.5)))*smoothstep(${A.NETWORK.at}-${A.NETWORK.wear}*wear,${A.NETWORK.at+.1}-${A.NETWORK.wear}*wear,slushNoise(xz*.09+11.))*min(1.,.012/cw);
@@ -256,6 +260,8 @@ const patches={
         float worn=road*(1.-fresh);
         variation*=(1.-worn*max(max(.4*crack,.6*trans),.5*longi))*(1.-.18*sealed)*(1.-.15*fresh*(.8+.4*slushNoise(xz*2.1)))*(1.-worn*zone*(.06+.2*craze));
         diffuseColor.rgb*=mix(variation,1.,junction);
+        // B1712: and its colour pales from new asphalt to worn (asphalt-rules.js PALE); its new patches stay dark.
+        diffuseColor.rgb*=mix(vec3(1.),vec3(${A.PALE.rgb.map(F).join(',')}),smoothstep(${F(A.PALE.from)},${F(A.PALE.to)},wear)*(1.-fresh)*(1.-junction));
         // B1278: the gutter: 1 m slabs of a concrete channel, darker down its wet middle and at the kerb's foot; on a
         // worn street weathered, with sand and grit in it.
         float slab=joint(.5-abs(fract(run)-.5),pix,.004,1.),wet=1.-smoothstep(.03,.12,abs(metres-.13));

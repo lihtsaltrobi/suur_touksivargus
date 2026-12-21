@@ -18,7 +18,9 @@ import {unit} from './repeat-rules.js'
 // between changes of offset.
 export const KINDS={
   // The tiles' ground: dry and lush grass a few tens of metres across; bare and paved ground only lighter or darker.
-  ground:{macro:{tone:.08,scale:[46,13],hue:.8,dry:[1.16,1.05,.8],lush:[.88,1.03,.86]}},
+  // B1712: dry towards the palette's dry grass and lush towards its woodland floor (landcover-rules.js), paler and
+  // darker, not more saturated.
+  ground:{macro:{tone:.08,scale:[46,13],hue:.8,dry:[1.2,1.02,1.14],lush:[.8,.84,.9]}},
   // Streets: asphalt and paving laid in other years, older (lighter, warmer) and newer (darker, cooler) patches.
   road:{macro:{tone:.06,scale:[26,8],hue:.7,dry:[1.05,1.03,.96],lush:[.97,.98,1.03]}},
   // Houses and their roofs (facades.js, oldtown.js, townhouse.js) and their 3D parts (facade-kits.js).

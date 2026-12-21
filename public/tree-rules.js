@@ -235,8 +235,11 @@ export function crownColour(kind,season,v,tint){
   if(turned){const list=autumn[kind]||autumn.broadleaf;return list[v%list.length]}
   return season==='winter'&&!evergreen(kind)?0xffffff:tint
 }
-// A spring crown: this share of the way to a fresh light green.
-export const SPRING={colour:0xa6d64a,share:.3,birch:.42}
+// B1712: the crowns' colours (docs/art-direction.md palette): a broadleaf crown from low at its foot to top at its
+// top, a conifer's spruce green; the species' colours only lighten or darken them, by least..most (grove.js).
+export const CROWN={low:0x5d8c3c,top:0x94bd57,spruce:0x2f5a3e,least:.7,most:1.35}
+// A spring crown: this share of the way to the crown's top tone, lighter and fresher, not lime.
+export const SPRING={colour:CROWN.top,share:.15,birch:.25}
 // A leaf off a tree of crown colour c: mostly c itself, now and then another of its species'.
 export const leafColour=(kind,c,r1,r2)=>c!=null&&r1<.7?c:(autumn[kind]||autumn.broadleaf)[Math.floor(r2*5)%5]
 // Fallen and lying a while it browns: the share of the way to a dead-leaf brown.
@@ -249,6 +252,6 @@ export const browned=(c,share=.28)=>{
 export function bushColours([low,high],season,v=0){
   if(season==='autumn'){const list=autumn.bush;return [browned(list[v%5],.2),list[(v+2)%5]]}
   if(season==='winter')return [0x5e4c40,SNOW]
-  if(season==='spring'){const mix=(c,d,f)=>Math.round(c+(d-c)*f),fresh=(c,f)=>mix(c>>16&255,0xa6,f)<<16|mix(c>>8&255,0xd6,f)<<8|mix(c&255,0x4a,f);return [fresh(low,.2),fresh(high,.3)]}
+  if(season==='spring'){const s=SPRING.colour,mix=(c,d,f)=>Math.round(c+(d-c)*f),fresh=(c,f)=>mix(c>>16&255,s>>16&255,f)<<16|mix(c>>8&255,s>>8&255,f)<<8|mix(c&255,s&255,f);return [fresh(low,.2),fresh(high,.3)]}
   return [low,high]
 }

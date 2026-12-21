@@ -14,8 +14,13 @@
 import {roadClass} from './jams-rules.js'
 import {newQuarters} from './housing-rules.js'
 import {lift,rank,rankOf} from './road-layers.js'
+import {surfaces} from './road-surface.js'
 
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
+// B1712: what a worn street's asphalt pales to, as the factor on new asphalt's linear colour (road-surface.js color
+// to worn, docs/art-direction.md): none up to PALE.from, all of it at PALE.to of the street's wear.
+const linear=(hex,k)=>{const c=(hex>>16-8*k&255)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4}
+export const PALE={rgb:[0,1,2].map(k=>+(linear(surfaces.asphalt.worn,k)/linear(surfaces.asphalt.color,k)).toFixed(3)),from:.35,to:.96}
 // Districts and quarters (areas.js labelsAt: county, town, district, quarter) whose streets were laid in Soviet
 // times and are patched more than they are renewed.
 export const OLD_DISTRICTS=new Set(['Lasnamäe linnaosa','Mustamäe linnaosa','Haabersti linnaosa','Põhja-Tallinna linnaosa'])

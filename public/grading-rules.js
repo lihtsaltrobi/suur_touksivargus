@@ -7,8 +7,9 @@ const r2=x=>Math.round(x*100)/100
 export function grade({day=1,health=100,inside=false}={}){
   if(inside)return {saturate:1,contrast:1,tint:null}
   const night=1-day,twilight=4*day*(1-day),hurt=Math.max(0,Math.min(1,(35-health)/35))
-  // By day a touch more colour and contrast; at night less colour; at dawn and dusk a little warmer.
-  const saturate=(1.06-.16*night+.04*twilight)*(1-.4*hurt),contrast=1.04-.02*night
+  // By day a touch more contrast, the palette's colour as it is (B1712); at night less colour; at dawn and dusk a little
+  // warmer and more colourful, as before.
+  const saturate=(1-.1*night+.06*twilight)*(1-.4*hurt),contrast=1.04-.02*night
   const w=.13*twilight,c=.16*night*night,alpha=Math.min(.18,w+c)
   const tint=alpha>=.005?{rgb:warm.map((x,i)=>Math.round(x+(cool[i]-x)*c/(w+c))),alpha:+alpha.toFixed(3)}:null
   return {saturate:r2(saturate),contrast:r2(contrast),tint}

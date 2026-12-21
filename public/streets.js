@@ -746,8 +746,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         const dx=(u-x)/len,dz=(v-z)/len
         const point=(d,side)=>[x+dx*d+dz*side,z+dz*d-dx*side]
         if(Math.max(Math.abs((x+u)/2-t.x),Math.abs((z+v)/2-t.z))>150+len/2)continue
-        strip(point,len/2,len+.05,0,1.9,.079,0x6b676c,bed)
-        for(const side of [-.56,.56])strip(point,len/2,len+.02,side,.08,.091,0xc9cfd3,bed)
+        // B1712: the bed worn asphalt, the rails the pavement's grey (docs/art-direction.md), not a white pair of lines.
+        strip(point,len/2,len+.05,0,1.9,.079,0x62605b,bed)
+        for(const side of [-.56,.56])strip(point,len/2,len+.02,side,.08,.091,0xaaa59b,bed)
       }
     },
     // A wide band on the bare terrain, such as a ski piste, with its bends closed.

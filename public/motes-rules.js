@@ -1,6 +1,8 @@
 // B1266: dust motes floating in the air around the camera. Pure, for motes.js and the tests. They are seen where light
-// catches them: by day most when the eye looks towards the sun (light scattered forwards), at night in the light of a
-// street lamp close by, indoors a little all the time. None while it rains or snows: the drops and flakes take over.
+// catches them: in the low sun of the evening and morning most when the eye looks towards it (light scattered
+// forwards), at night in the light of a street lamp close by, indoors a little all the time. None while it rains or
+// snows: the drops and flakes take over. B1712: none in the high sun of the day, where a still frame showed them as
+// white dead pixels across the sky.
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // How many float in the box around the camera: more indoors, fewer on a slower device (quality level 0..4).
 export const outdoors=110,inside=160,half=7,rise=2.5
@@ -20,8 +22,9 @@ export function drift(m,dt,t,wind=[0,0]){
 }
 // A flat speck turning in the air glints now and then.
 export const glint=(m,t)=>.3+.7*(.5+.5*Math.sin(t*m.spin+m.phase))**3
-// Sunlight on it: day 0..1, cloud 0..1, toSun the cosine between the line from the eye to the mote and the sun.
-export const sunlit=(day,cloud,toSun)=>day*(1-.85*clamp(cloud))*(.1+1.6*clamp(toSun)**3)
+// Sunlight on it: day 0..1, cloud 0..1, toSun the cosine between the line from the eye to the mote and the sun, low
+// 0..1 how low and golden the sun is (light-rules.js golden): 0 about noon.
+export const sunlit=(day,cloud,toSun,low=1)=>day*clamp(low)*(1-.85*clamp(cloud))*(.1+1.6*clamp(toSun)**3)
 // A street lamp's light on it: a cone widening down from the lamp head (across: metres from the lamp's axis, below:
 // metres under the head), dimmer further from the bulb.
 export const reach=below=>1.2+.8*Math.max(0,below)

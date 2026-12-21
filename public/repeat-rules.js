@@ -55,7 +55,7 @@ export function twins(points,variants,r){
 export const tints={
   broadleaf:[0xffffff,0xd9f5ff,0xfff0c4,0xe0ffd0,0xe8e8dc],
   spruce:[0xffffff,0xd9f5ff,0xeef6e2,0xd6ecd2,0xf2fff0],
-  birch:[0xfff597,0xfffbc8,0xeeffa8,0xffe98a,0xe8f0b4],
+  birch:[0xfffacb,0xfffde4,0xf6ffd4,0xfff4c4,0xf4f8da], // B1712: half as yellow, a birch's lighter green without lime
   bush:[0xffffff,0xd9f5ff,0xfff0c4,0xe0ffd0,0xe8e8dc],
   // B1277: the new species (tree-rules.js), five each like the rest.
   pine:[0xffffff,0xd9f0ff,0xeef6e2,0xe2f0d8,0xf6fff0],
@@ -88,7 +88,8 @@ export const benchLooks=[ // seat slats, back slats, top of the back
 export const binLooks=[ // body, ribs, lid
   [0x126258,0x238070,0x285951],[0x4a5258,0x5d666d,0x3c4349],[0x1f4f78,0x2c6492,0x24496b]
 ]
-export const bushLooks=[[0x53913e,0x89b949],[0x4a8540,0x9cc05a],[0x5e9a3a,0x7aa944]]
+// B1712: the crowns' two tones (tree-rules.js CROWN), as they are and a little darker or lighter, not lime.
+export const bushLooks=[[0x5d8c3c,0x94bd57],[0x568237,0x9ec95d],[0x639540,0x89b050]]
 export const furnitureReach=40
 // The look and a small turn for a bench (1) or bin (2) at (x,z), given the looks of the same kind within reach.
 export function furnitureLook(kind,x,z,taken=[]){

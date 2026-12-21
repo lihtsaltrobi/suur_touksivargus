@@ -23,8 +23,10 @@ export function surfaceClass(tags={}){
 // The look, grip and feel of each class. color: carriageway, path: a footway or cycleway of it, grip: share of
 // the dry asphalt grip, shake: camera rumble in metres at 15 m/s and over (view.js G.shake), sound: the tyre and
 // step kind (surface-rules.js, whoosh-rules.js), lined: lane and edge markings, paved: kerbs and pavements beside it.
+// B1712: asphalt a warm neutral grey (docs/art-direction.md palette), not the old blue-grey 0x454b60 of the same
+// lightness; worn: what the most worn street pales to (asphalt-rules.js PALE). Day and night alike; rain darkens it.
 export const surfaces={
-  asphalt:{color:0x454b60,path:0xd9cdb6,grip:1,shake:0,sound:'asphalt',lined:true,paved:true},
+  asphalt:{color:0x4d4c4a,worn:0x62605b,path:0xd9cdb6,grip:1,shake:0,sound:'asphalt',lined:true,paved:true},
   concrete:{color:0x8b8c88,path:0xc4c2ba,grip:1,shake:0,sound:'asphalt',lined:true,paved:true},
   paving_stones:{color:0x7a7775,path:0xb9aea4,grip:.95,shake:.012,sound:'asphalt',lined:false,paved:true},
   sett:{color:0x6f6862,path:0x8a827a,grip:.85,shake:.034,sound:'cobbles',lined:false,paved:true},

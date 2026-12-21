@@ -2,15 +2,21 @@
 import {T} from './art.js'
 import {gust} from './wind-rules.js'
 import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
-import {form,look as seasonLook,crownColour,SPRING,SNOW} from './tree-rules.js'
+import {form,look as seasonLook,crownColour,SPRING,SNOW,CROWN} from './tree-rules.js'
 import {now} from './season.js'
 import {SPECS} from './lod-rules.js'
 import {noise,turning} from './fade-art.js'
 
 // B1277: the parts of a tree are wood (trunk, branches, berries) or crown. Only a crown takes the tree's tint and its
 // autumn colour (treeCrown 1); the wood keeps its bark. Its shading: 'cone' a conifer's tiers, dark inside; 'round' a
-// broadleaf crown from dark green inside to lime at the sunlit tips (lo..hi its height); 'low' a trunk or bush, darker
-// at the foot.
+// broadleaf crown from its low tone at the foot (lo) to its top tone at the sunlit top (hi); 'low' a trunk or bush,
+// darker at the foot.
+// B1712: a crown takes its hue from the palette (tree-rules.js CROWN, docs/art-direction.md), two tones a broadleaf
+// crown and one a conifer; the species' own colour of a part only makes it lighter or darker than the species'
+// middle (LIGHT), so each kind keeps its clumps and silhouette without a lime of its own.
+const lum=c=>.3*c.r+.59*c.g+.11*c.b
+const LIGHT={round:lum(new T.Color(0x52a035)),cone:lum(new T.Color(0x207447))}
+const low=new T.Color(CROWN.low),top=new T.Color(CROWN.top),conifer=new T.Color(CROWN.spruce)
 function treeGeometry(kind,distant=false,season='summer'){
   const points=[],colors=[],crowns=[],snowy=[]
   const {bare,turned,fresh,snow}=seasonLook(kind,season)
@@ -19,21 +25,22 @@ function treeGeometry(kind,distant=false,season='summer'){
   function add(shape,x,y,z,tint,twist=0,tilt=0,part='crown',mode=part==='crown'?'round':'low'){
     const geo=shape.index?shape.toNonIndexed():shape
     geo.rotateZ(tilt).rotateY(twist).translate(x,y,z)
-    const pos=geo.attributes.position,base=new T.Color(tint)
+    const pos=geo.attributes.position,base=new T.Color(tint),leafy=part==='crown'&&base.g>Math.max(base.r,base.b) // not a winter bush's twigs
+    const shade=leafy?Math.min(CROWN.most,Math.max(CROWN.least,lum(base)/LIGHT[mode==='cone'?'cone':'round'])):1
     for(let i=0;i<pos.count;i++){
       const height=pos.getY(i)
       points.push(pos.getX(i),height,pos.getZ(i))
       const color=base.clone()
-      // Shade the inside of the crown and taper to lime at the sunlit tips.
+      // Shade the inside of a conifer's tier and a bush's foot; a broadleaf crown from its low to its top tone.
+      if(leafy&&mode!=='cone')color.copy(low).lerp(top,mode==='round'?T.MathUtils.smoothstep(height,lo,hi):.5).multiplyScalar(shade)
+      else if(leafy)color.copy(conifer).multiplyScalar(shade)
       if(mode==='cone')color.multiplyScalar(.62+.52*T.MathUtils.smoothstep(height,y-1,y+1))
-      else if(mode==='round')color.lerp(new T.Color(0x126548),1-T.MathUtils.smoothstep(height,lo,lo+2))
-        .lerp(new T.Color(0xc9dc21),T.MathUtils.smoothstep(height,hi-1.65,hi))
-      else color.multiplyScalar(.52+.48*T.MathUtils.smoothstep(height,0,1.9))
+      else if(mode!=='round')color.multiplyScalar(.52+.48*T.MathUtils.smoothstep(height,0,1.9))
       if(part==='crown'&&turned){
         // A grey of the same lightness: the tree's autumn colour (its instance colour) does the hue.
         const light=(.3*color.r+.59*color.g+.11*color.b)/(.3*base.r+.59*base.g+.11*base.b||1)
         color.copy(neutral.setScalar(Math.min(1.25,.92*light)))
-      }else if(part==='crown'&&fresh)color.lerp(spring,kind==='birch'?SPRING.birch:SPRING.share)
+      }else if(part==='crown'&&fresh)color.lerp(neutral.copy(spring).multiplyScalar(shade),kind==='birch'?SPRING.birch:SPRING.share)
       color.toArray(colors,colors.length)
       crowns.push(part==='crown'?1:0)
       snowy.push(drift??(snow&&(part==='crown'?!bare:bare)?snow:0))

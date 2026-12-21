@@ -4,8 +4,11 @@ import {parkShare,understory} from './tree-rules.js'
 // Row r runs along +x from the tile's west edge, rows from its north (−z) edge.
 export const CELL=10,SIDE=30
 export const NONE=0,FOREST=1,SCRUB=2,MEADOW=3,OPEN=4,FIELD=5,YARD=6,WETLAND=7,PARK=8
-// Bare ground (no photo) and, faded, a tint over the aerial photo. Forest floor dark, field brown, wetland olive.
-export const ground=[0x94bb66,0x3f6b2e,0x6f8f48,0x8fc35a,0x9db06a,0xa48a5e,0x94bb66,0x7f7f4a,0x86b85c]
+// Bare ground (no photo) and, faded, a tint over the aerial photo. B1712: the palette's grass (docs/art-direction.md,
+// at most 45 % saturated; the light gives the shade): lawn, the woodland floor under a forest and scrub, dry grass on a
+// field and a wetland.
+export const LAWN=0x7c9e58,WOODLAND=0x56794a,DRY=0xa5a46c
+export const ground=[LAWN,WOODLAND,WOODLAND,LAWN,LAWN,DRY,LAWN,DRY,LAWN]
 // Per cell: chance of a tree, chance of a bush, the share of spruce among the trees and how tall they grow.
 const growth=[
   [0,0,0,1],

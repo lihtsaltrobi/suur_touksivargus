@@ -23,6 +23,8 @@ test('they stay in the box around the camera, drift slowly and wrap round', () =
 
 test('by day they show looking towards the sun, hardly away from it; at night by a lamp', () => {
   assert.ok(sunlit(1,0,1)>10*sunlit(1,0,0));assert.equal(sunlit(0,0,1),0);assert.ok(sunlit(1,1,1)<.3*sunlit(1,0,1))
+  // B1712: only in a low sun; in the high sun of the day none, not even towards it.
+  assert.equal(sunlit(1,0,1,0),0);assert.ok(sunlit(1,0,1,.5)<sunlit(1,0,1,1)&&sunlit(1,0,1,.5)>0)
   assert.ok(lamplit(0,3,1)>.7,'right under the lamp');assert.ok(lamplit(2,3,1)>.1&&lamplit(2,3,1)<lamplit(0,3,1),'in the cone')
   assert.equal(lamplit(5,3,1),0,'outside the cone');assert.equal(lamplit(0,-1,1),0,'above the lamp');assert.equal(lamplit(0,3,0),0,'lamp off')
   const towards=shine(1,sunlit(1,0,.98),1),away=shine(1,sunlit(1,0,-.5),1)
