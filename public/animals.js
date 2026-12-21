@@ -1,4 +1,5 @@
 import {T,box,orb,cyl,group,spire,bake,batch} from './art.js'
+import {still} from './still.js'
 
 // Cats, dogs, hares and squirrels walk the pavements; pigeons peck on the plaza and
 // take off when a player comes close.
@@ -28,7 +29,8 @@ function companion(parent,kind,seed,breed,mood={}){
   const o=group(parent),torso=group(o),ears=[],legs=[]
   const length=k.body[0],height=k.legs,y=height+k.body[1]*.46,h=cat ? .137:.177
   const key='animal:'+kind+':'+coat
-  const finish=(g,part)=>breed?batch(g):bake(g,key+part)
+  // B1710: a street animal's baked piece sits still on its pivot (still.js); a pet's are batched.
+  const finish=(g,part)=>breed?batch(g):still(bake(g,key+part).children[0])
   orb(torso,fur,0,y,0,h*1.72,h*1.85,length*1.18)
   orb(torso,fur,0,y+.01,length*.29,h*1.88,h*1.94,length*.57)
   orb(torso,bib,0,y,-length*.37,h*1.55,h*1.99,h*1.44)
@@ -129,7 +131,7 @@ export function animal(g,kind,seed=0,breed,mood){
   const k=kinds[kind],hare=kind==='hare',fur=k.colours[Math.abs(seed)%k.colours.length]
   const o=group(g),body=group(o),tail=group(o,0,.142,.135),ears=[],legs=[]
   const cream=0xffe6c6,dark=0x291e29,shade=hare?0x685141:0x81321f
-  const finish=(part,label)=>bake(part,kind+'-'+fur+'-'+label)
+  const finish=(part,label)=>still(bake(part,kind+'-'+fur+'-'+label).children[0])
   // Work in squirrel units so the same pivots fit both coats and sizes.
   if(hare)o.scale.set(1.48,1.52,1.42)
   orb(body,fur,0,.184,.033,.183,.182,.304)

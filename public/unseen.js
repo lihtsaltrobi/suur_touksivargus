@@ -17,6 +17,7 @@ import {kitView} from './facade-kits.js'
 import {range} from './lod-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet} from './precompile.js'
+import {people} from './person-art.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -34,6 +35,33 @@ function look(actor,[r,h],far){
   }
   actor.userData.unseen=out;counted++
   if(out&&actor.children!==none){hidden.push(actor);kids.push(actor.children)}
+}
+// B1710: the other figures (sellers, officers, couriers, passengers, people at stalls and in the scenes: person-art.js
+// figure() and pedestrian()) used to have every joint's matrix made each frame wherever they were. One out of the
+// picture, as above, or not shown at all is drawn, and walked, without its limbs. Where it stands is its world matrix
+// of the last picture (it is always walked itself), so its room is a metre wider for what it moved since. Nothing is
+// marked on it: the modules that pose a figure go on as before. A street walker has been looked at above.
+const room=person[0]+1,placed=new WeakSet()
+let left=0
+function lookPeople(far){
+  for(const ref of people){
+    const o=ref.deref()
+    if(!o){people.delete(ref);continue}
+    if(o.userData.unseen!==undefined||o.children===none)continue
+    let top=o,shown=o.visible
+    while(top.parent){top=top.parent;if(!top.visible)shown=false}
+    // Not in the scene (yet): nothing to do. The first picture in it places the figure.
+    if(top!==scene)continue
+    if(!placed.has(o)){placed.add(o);continue}
+    if(shown){
+      const e=o.matrixWorld.elements,s=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]))
+      const h=person[1],x=e[12]+e[4]*h,y=e[13]+e[5]*h,z=e[14]+e[6]*h
+      ball.center.set(x,y,z);ball.radius=room*s
+      if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-ball.radius<=far&&
+        (light.intersectsSphere(ball)||view.intersectsSphere(ball)&&!walls.hides(camera.position,ball)))continue
+    }
+    hidden.push(o);kids.push(o.children);left++
+  }
 }
 // B1647: the stand-in's share f of an actor's pixels (0 none, 1 all: its own model is left out of the picture and, for
 // a walker, its limbs are not posed). In between both are drawn, each in its part of the screen-door (fade-art.js).
@@ -174,7 +202,7 @@ variant('fades',()=>{
 },{alone:true})
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
-  hidden.length=kids.length=misty.length=quarters.length=joined.length=fading.length=counted=occluded=0
+  hidden.length=kids.length=misty.length=quarters.length=joined.length=fading.length=counted=occluded=left=0
   if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
   figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
@@ -199,6 +227,7 @@ export function show(render,low=false){
       for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far);distantCar(c)}
       for(const {actor} of t.animals)look(actor,animal,far)
     }
+    lookPeople(far)
   }
   const unready=prepare()
   for(const actor of hidden)actor.children=none
@@ -215,4 +244,4 @@ export function show(render,low=false){
     for(const o of joined)o.visible=false
   }
 }
-export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length})
+export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length,people:left})

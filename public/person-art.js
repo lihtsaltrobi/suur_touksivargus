@@ -7,13 +7,20 @@ import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
 import {blue as finnBlue} from './parnu-rules.js'
 import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,models,painted} from './prims-art.js'
+import {join as merge,paint} from './weld.js'
+import {still} from './still.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
+// B1710: the figures and street walkers built here, for unseen.js: one out of the picture is drawn, and its matrices
+// made, without its limbs. Weak, so a figure thrown away is not kept for it. Players and acts (person() with an
+// outline) are not among them.
+export const people=new Set()
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
 // sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one for each limb.
-export function figure(g,look,profile){const o=person(g,look,profile);o.userData.join();return o}
+export function figure(g,look,profile){const o=person(g,look,profile);o.userData.join();people.add(new WeakRef(o));return o}
 export function pedestrian(g,look,profile={},single=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
   const actor=person(g,look,profile)
+  people.add(new WeakRef(actor))
   const {body,arms,forearms,legs,shins,flaps}=actor.userData.joints,{eyes}=actor.userData
   body.remove(...arms,...flaps,eyes.lids);eyes.look=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
@@ -24,13 +31,13 @@ export function pedestrian(g,look,profile={},single=false){
     // and blinking eyelids. Only the geometry is shared between walkers.
     if(!models.has(key))models.set(key,bakedGeometry(parts))
     for(const part of parts)part.clear()
-    const mesh=new T.SkinnedMesh(models.get(key),painted)
+    const mesh=still(new T.SkinnedMesh(models.get(key),painted))
     mesh.bind(new T.Skeleton(parts,parts.map(()=>new T.Matrix4())),new T.Matrix4())
     mesh.castShadow=mesh.receiveShadow=mesh.userData.walker=true
     // A conservative bound about the hips covers every stride and a fall.
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,hipHeight,0),2.4)
     actor.add(mesh)
-  }else parts.forEach((part,i)=>bake(part,key+'-'+i))
+  }else parts.forEach((part,i)=>still(bake(part,key+'-'+i).children[0]))
   body.add(...arms,...flaps,eyes.lids)
   legs.forEach((leg,i)=>leg.add(shins[i]))
   arms.forEach((arm,i)=>arm.add(forearms[i]))
@@ -47,6 +54,23 @@ export function hinge(body,h=hipHeight){
   body.position.y+=h*2*(x*x+z*z)
 }
 const dark=c=>new T.Color(c).multiplyScalar(.72).getHex()
+// B1292, B1710: the lids of skin with their lashes, shown during a blink: one mesh (four pieces in a group before), the
+// same paint as the welded limbs. Made once for each skin and hair.
+const lidShapes=new Map()
+function eyelids(body,skin,hair){
+  const key=skin+','+hair
+  if(!lidShapes.has(key)){
+    const g=new T.Group()
+    for(const d of [-1,1]){
+      orb(g,skin,d*.072,1.733,-.168,.066,.068,.032)
+      box(g,hair,d*.072,1.712,-.1835,.044,.007,.004)
+    }
+    lidShapes.set(key,merge(g.children.map(m=>{m.updateMatrix();return {m,matrix:m.matrix}})))
+  }
+  const lids=still(new T.Mesh(lidShapes.get(key),paint))
+  lids.castShadow=lids.receiveShadow=true;lids.visible=false
+  body.add(lids);return lids
+}
 // B1495: a shape laid along the foot instead of standing up. Each ring gives how far ahead of the ankle it is
 // (the toes point to -z), its width, its height and the height of its middle, so a sole can slope.
 function along(shin,color,rings,n=8){
@@ -83,8 +107,8 @@ function sandals(shin,shoe,skin){
 function dressSkirt(actor,[left,right],shins,color){
   const skirt=group(actor),delta=new T.Vector3(),inv=new T.Quaternion()
   skirt.name='dress-skirt'
-  form(skirt,color,[[-.405,.865,.689],[-.31,.766,.585],[-.15,.647,.447],[-.047,.58,.356]],12)
-  form(skirt,white,[[-.399,.871,.701],[-.372,.852,.682]],12)
+  still(form(skirt,color,[[-.405,.865,.689],[-.31,.766,.585],[-.15,.647,.447],[-.047,.58,.356]],12))
+  still(form(skirt,white,[[-.399,.871,.701],[-.372,.852,.682]],12))
   skirt.updateMatrix=function(){
     this.position.lerpVectors(left.position,right.position,.5)
     this.quaternion.slerpQuaternions(left.quaternion,right.quaternion,.5)
@@ -239,12 +263,11 @@ export function person(g,look=0,profile={}){
   cyl(body,skin,0,1.58,0,.2,.19,.19)
   form(body,skin,[[1.589,.173,.205,-.038],[1.664,.308,.304,-.022],[1.806,.354,.35],[1.908,.28,.28]],10)
   // B1292: whites, pupils that move and lids of skin that show during a blink.
-  const pupils=[],lids=group(body);lids.visible=false
+  // B1710: the pupils keep their matrices between looks (look() below makes them again); the lids are one mesh.
+  const pupils=[],lids=eyelids(body,skin,hair)
   for(const d of [-1,1]){
     orb(body,0xfdf6ee,d*.072,1.733,-.162,.053,.056,.022)
-    pupils.push(orb(body,ink,d*.072,1.733,-.168,.029,.044,.02))
-    orb(lids,skin,d*.072,1.733,-.168,.066,.068,.032)
-    box(lids,hair,d*.072,1.712,-.1835,.044,.007,.004)
+    pupils.push(still(orb(body,ink,d*.072,1.733,-.168,.029,.044,.02)))
     box(body,hair,d*.072,1.781,-.162,.063,.014,.017).rotation.z=d*.09
     if(hoodie)cyl(body,white,d*.087,1.357,-.188,.013,.23,.013)
   }
@@ -396,7 +419,7 @@ export function person(g,look=0,profile={}){
   o.userData.eyes={lids,seed,
     // asleep keeps them shut: a knockout, or a player who is away.
     blink(t,asleep=false){lids.visible=asleep||closed(t,seed)},
-    look(x,y){pupils.forEach((m,i)=>m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168))}}
+    look(x,y){pupils.forEach((m,i)=>{m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168);m.updateMatrix()})}}
   // B1291: breath is the figure's own breathing (breath-rules.js) when sync.js keeps one; otherwise a calm one.
   // B1100: reach scales the swing of the legs and arms with the length of the step (footfall-rules.js).
   o.userData.animate=(t,moving,ride,carry,breath,reach=1)=>{

@@ -8,6 +8,7 @@
 import {T} from './art.js'
 import {onUi,net,scene,testApi} from './game.js'
 import {EVERY,NAMED,moved,freezes,checking,path} from './freeze-rules.js'
+import {kept} from './still.js'
 
 const frozen=new WeakSet(),movers=new WeakSet()
 // Marks a mover inside a subtree that is frozen later: it and what hangs on it keep composing their matrices.
@@ -37,12 +38,13 @@ export function lift(o,y){
 }
 
 // The dev check: every frozen object in the scene whose kept matrix differs from its position, rotation and scale.
+// B1710: also the still parts of the figures (still.js).
 const made=new T.Matrix4(),named=[],seen=new WeakSet()
 let next=0,count=0,objects=0
 function check(){
   objects=0
   scene?.traverse(o=>{
-    if(!frozen.has(o)||o.matrixAutoUpdate)return
+    if(!frozen.has(o)&&!kept.has(o)||o.matrixAutoUpdate)return
     objects++
     made.compose(o.position,o.quaternion,o.scale)
     if(seen.has(o)||!moved(o.matrix.elements,made.elements))return

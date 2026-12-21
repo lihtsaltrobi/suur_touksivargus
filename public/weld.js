@@ -2,6 +2,7 @@
 // they cost the graphics card 160 orders a frame for every player in sight. weld() joins the pieces of each limb
 // that never move against each other into one mesh and their outlines into a second. The look stays the same.
 import * as T from './vendor/three.module.min.js'
+import {still} from './still.js'
 
 // Coloured by the corners, otherwise the same paint as the single pieces (art.js part()).
 export const paint=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92})
@@ -61,7 +62,8 @@ export function weld(name,limbs,loose,outline){
   limbs.forEach((limb,i)=>{
     limb.remove(...limb.children.filter(q=>!loose.has(q)))
     const {skin,rim}=made[i]
-    if(skin){const m=new T.Mesh(skin,paint);m.castShadow=m.receiveShadow=true;limb.add(m)}
-    if(rim){const m=new T.Mesh(rim,outline);m.name='outline';limb.add(m)}
+    // B1710: they sit still on their limb, so the frame's walk does not compose their matrices (still.js).
+    if(skin){const m=still(new T.Mesh(skin,paint));m.castShadow=m.receiveShadow=true;limb.add(m)}
+    if(rim){const m=still(new T.Mesh(rim,outline));m.name='outline';limb.add(m)}
   })
 }
