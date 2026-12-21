@@ -557,7 +557,8 @@ export function city(root,plugins,warm=()=>()=>true){
       const d=(t.x-x)**2+(t.z-z)**2
       if(d<best){best=d;next=t}
     }
-    if(next&&!next.built&&standing(next,x,z,40)&&building&&building.t!==next){const {t}=building;drop();t.dirty=true}
+    // Only for a nearer one: near a border two missing tiles would throw each other out for ever while the first waits.
+    if(next&&!next.built&&standing(next,x,z,40)&&building&&building.t!==next&&best<(building.t.x-x)**2+(building.t.z-z)**2){const {t}=building;drop();t.dirty=true}
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
     building.work??=assemble(building.t)
