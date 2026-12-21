@@ -87,13 +87,31 @@ export async function beforeReload(){
   updating=true
   try{await Promise.race([settle?.(),new Promise(r=>setTimeout(r,2000))])}catch{}
 }
-// Ground under a far resume can arrive after the player: hold them still until the tile's terrain is in (at most 5 s).
+// Ground under a far resume can arrive after the player: hold them still until the tile's terrain is in (at most 8 s).
+// B1725: a tile builds flat (height 0) when its terrain is late, and the city's datum is the office, so by the sea the
+// real ground is metres lower: a player let go before the terrain is in drops onto it and takes fall damage. A tile's
+// terrain is known once it is built in (grid) or has come back empty or failed (flat is then the truth).
+export const HOLD=8000
+export const terrainKnown=t=>!!t&&('grid' in t||!!t.arrived?.has('terrain')&&!t.pending?.terrain)
+// Whether to keep holding: `ground` marks a spot whose y is only a placeholder (a start, a wake-up), put on the ground
+// on release; a resumed y (a roof, an upper floor) waits for the houses too, up to 2 s, unless it is on the ground.
+export function held({age,known,gap,houses,ground}){
+  if(age>=HOLD)return false
+  if(!known)return true
+  return !ground&&gap>.6&&!(houses||age>2000)
+}
+let placed=-Infinity
+// Milliseconds since the player was last let go at a placed spot (fall-rules.js settling).
+export const sincePlaced=()=>performance.now()-placed
 export function holding(town,p){
   if(!hold)return false
-  const age=performance.now()-hold,t=town.current(p.x,p.z),gap=Math.abs(p.y-town.height(p.x,p.z))
-  if(age<5000&&gap>.6&&!(t&&'grid' in t&&(t.lod||age>2000)))return true
-  hold=null;return false
+  const t=town.current(p.x,p.z),known=terrainKnown(t)
+  if(held({age:performance.now()-hold.at,known,gap:Math.abs(p.y-town.height(p.x,p.z)),houses:!!t?.lod,ground:hold.ground}))return true
+  if(hold.ground)p.y=town.height(p.x,p.z,-Infinity)+.09 // the ground itself: a deck within a step is climbed onto by walking
+  hold=null;placed=performance.now();return false
 }
+// B1725: put the player on the ground at x,z once its terrain is known (a wake-up at the hospital).
+export function place(){hold={at:performance.now(),ground:true};placed=performance.now()}
 // B1452: reaching the ground doesn't mean that all the houses have
 // arrived. Recheck new sets of walls while still at the saved spot.
 export function checkLanding(town,p,find){
@@ -115,15 +133,15 @@ export function checkLanding(town,p,find){
 // B1482: a start chosen on the welcome screen (start-map.js) lands the same way, and off the water as well.
 export function arrive({x,z,a},p){
   Object.assign(p,{x,z,a,y:.1})
-  landing={x,z,dry:true,seen:new WeakSet()};hold=performance.now()
+  landing={x,z,dry:true,seen:new WeakSet()};place(p)
 }
 export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
   try{
     landing=hold=null
     net.spread=false
     if(!s.spawn)landing={x:s.x,z:s.z,seen:new WeakSet()}
-    if(s.spawn)Object.assign(p,spawn)
-    else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold=performance.now()}
+    if(s.spawn){Object.assign(p,spawn);place()}
+    else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold={at:performance.now(),ground:false};placed=performance.now()}
     if(s.money!=null)carry(s.money)
     const note=s.spawn?wakeNote(stats.money):''
     if(s.spawn)purse.respawn() // B1656, B1697: the fee, none below the starting cash

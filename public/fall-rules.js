@@ -13,3 +13,7 @@ export function fallDamage(speed,ground='hard'){
   const soft=SOFTEN[ground]??1
   return Math.min(100,Math.round((h-SAFE)/(DEADLY-SAFE)*100*soft))
 }
+// B1725: a landing this soon (ms) after the player was put down at a spawn, a wake-up or a resumed spot is the world
+// settling under them (ground or roofs arriving late), not a fall: it does no harm. A jump off a roof takes longer.
+export const GRACE=3000
+export const settling=since=>since>=0&&since<GRACE

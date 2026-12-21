@@ -84,3 +84,19 @@ test('a bus or coach passenger keeps the departure, the chosen stop and the boar
   assert.deepEqual(validBus({id:'1:2',dest:'x',boarded:0,off:1}),{id:'1:2',dest:null,boarded:0,off:false,ticket:false})
   for(const b of [{id:'x:2',boarded:0},{id:'1:2'},{id:'1:2',boarded:-1},{id:1,boarded:0},'1:2'])assert.equal(validBus(b),null)
 })
+test('a placed player is held until the terrain under them is known (B1725)',async()=>{
+  const {held,terrainKnown,HOLD}=await import('../public/resume.js')
+  assert.equal(terrainKnown(undefined),false)
+  assert.equal(terrainKnown({arrived:new Set(['tile']),pending:{}}),false) // built flat, terrain still on its way
+  assert.equal(terrainKnown({arrived:new Set(['terrain']),pending:{terrain:[1]}}),false) // in, not built in yet
+  assert.equal(terrainKnown({arrived:new Set(['terrain']),pending:{}}),true) // empty or failed: flat is the truth
+  assert.equal(terrainKnown(Object.create({grid:[0]})),true)
+  // A wake-up or a start: the y is a placeholder, held while the ground is unknown however close it looks.
+  assert.equal(held({age:100,known:false,gap:0,houses:false,ground:true}),true)
+  assert.equal(held({age:100,known:true,gap:12,houses:false,ground:true}),false)
+  // A resume on a roof waits for the houses, up to 2 s.
+  assert.equal(held({age:100,known:true,gap:12,houses:false,ground:false}),true)
+  assert.equal(held({age:2100,known:true,gap:12,houses:false,ground:false}),false)
+  assert.equal(held({age:100,known:true,gap:.2,houses:false,ground:false}),false)
+  assert.equal(held({age:HOLD,known:false,gap:0,houses:false,ground:true}),false)
+})

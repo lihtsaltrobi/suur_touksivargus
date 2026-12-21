@@ -23,3 +23,10 @@ test('snow softens the landing and water takes no health',()=>{
   assert.ok(fallDamage(speed(15),'snow')<100)
   assert.equal(fallDamage(speed(30),'water'),0)
 })
+test('settling just after a spawn, wake-up or resume does no harm, a later fall does (B1725)',async()=>{
+  const {settling,GRACE}=await import('../public/fall-rules.js')
+  assert.equal(settling(0),true)
+  assert.equal(settling(GRACE-1),true)
+  assert.equal(settling(GRACE),false)
+  assert.equal(settling(Infinity),false) // never placed: a fall from a roof hurts as always
+})

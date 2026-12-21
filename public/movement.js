@@ -21,14 +21,14 @@ import {standing} from './local-npcs.js'
 import {stops} from './props-rules.js'
 import * as sound from './sound.js'
 import {seatOf} from './seats.js'
-import {holding,checkLanding} from './resume.js'
+import {holding,checkLanding,sincePlaced} from './resume.js'
 import {freeLanding} from './resume-spot.js'
 import {loading} from './loading.js'
 import {G,onFrame,onKey,ask,onPrompt,testApi,p,w,net,town,ui,slope,acts,copter,pad,distance,floor,roof,down,cab,cover} from './game.js'
 import {aiming,tiltTo} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
 import {damage} from './wounds.js'
-import {fallDamage} from './fall-rules.js'
+import {fallDamage,settling} from './fall-rules.js'
 import {now} from './season.js'
 import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
 import {mantle,vault,runOn,ledge,climbAt} from './climb-rules.js'
@@ -343,7 +343,7 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
       // B1009: a hard landing costs health; snow on open ground (not a roof) softens it.
       const ground=now.season==='winter'&&y<=floor(p.x,p.z,p.y)+.1?'snow':'hard'
       const harm=fallDamage(G.vy,ground)
-      if(harm)damage(harm,null,'Kukkumine')
+      if(harm&&!settling(sincePlaced()))damage(harm,null,'Kukkumine')
     }
     G.vy=0;p.y=y;G.air=0
     // B1092: Space pressed just before landing jumps now.

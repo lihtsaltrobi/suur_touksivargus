@@ -32,7 +32,7 @@ import {taxis} from './taxi.js'
 import {fares as taxiJob} from './fares.js'
 import {passengers} from './seats.js'
 import {talker} from './talk.js'
-import {load,restore,watch,kept,arrive} from './resume.js'
+import {load,restore,watch,kept,arrive,place} from './resume.js'
 import {keepLook} from './season-wear.js'
 import {started} from './start-map.js'
 import {slopes} from './slopes.js'
@@ -170,6 +170,7 @@ share({slope})
 const tilt={get:()=>G.pitch,set:v=>{G.pitch=v}},weapon={get:()=>G.selected,set:v=>{G.selected=v}}
 if(skipped){restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast});if(saved.bus&&!saved.spawn)reseat(saved.bus)}
 else if(started)net.spread=false // B1482: a start chosen on the welcome screen (start-map.js) is not shifted
+else place() // B1725: the office spawn too stands still until its ground is in
 watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>p.seat?seats.out():dismount(),bus:seated})
 // B1620: the spot and look the server kept for this identity (resume.js kept), offered once per page with the who
 // reply. Taken only by a page that joined at the office spawn and is still there; a reconnect later changes nothing.

@@ -10,6 +10,7 @@ import {arrivalSpot,approach} from './police.js'
 import {G,onFrame,onEvent,onSetup,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
 import {dismount} from './dismount.js'
 import {purse} from './purse.js'
+import {place} from './resume.js'
 import {wakeNote} from './knockout-rules.js' // B1697: the fee from the starting sum up, nothing below it
 import {took} from './hitfx.js'
 import {nearestOfficer} from './officers.js'
@@ -95,6 +96,7 @@ function respawn(){
   const h=nearest(p.x,p.z),{x,z,a}=wake(h)
   Object.assign(p,{x,z,a,y:floor(x,z)+.1,dead:0,fall:0});G.vy=0
   town.update(p.x,p.z,net.now()/1000)
+  place() // B1725: held there until the hospital's ground is in, then put on it (resume.js)
   const note=wakeNote(stats.money)
   stats.health=100;purse.respawn()
   cover.start(true);toast('Hospital · '+h.name+' · '+note)
