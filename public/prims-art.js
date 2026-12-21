@@ -12,6 +12,7 @@ import {THINGS} from './grime-rules.js'
 import {worn} from './wear.js'
 import {spot,quadOf,materialOf,hold as holdSpots,release as releaseSpots,take as takeSpots,spotsOf,spriteTexture,holdSprite,releaseSprite} from './sign-atlas.js'
 import {signPixels,inColour} from './sign-atlas-rules.js'
+import {together} from './batch-rules.js'
 export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
@@ -51,15 +52,16 @@ export function lit(g,c,kind,...args){
 export function group(g,x=0,y=0,z=0,a=0){
   const o=new T.Group();o.position.set(x,y,z);o.rotation.y=a;g.add(o);return o
 }
-// B1385: with a cell (metres) every square of that size gets meshes of its own, so that the squares behind the camera
-// or beyond the fog are not sent to the graphics card at all (unseen.js).
+// B1385: with a cell (metres) the squares of that size get meshes of their own, so that those behind the camera or
+// beyond the fog are not sent to the graphics card at all (unseen.js). B1704: neighbouring squares with little in them
+// share one (batch-rules.js); most: the corners such a mesh may have, 0 keeps every square apart.
 // B1243: with ground(x,z) (the tile's terrain) each part carries the ground under it, so the foot of a post, a shelter
 // or a kiosk gets the grime band (grime.js); a part up in the air is too high for it.
 const grimed=varied(grimy(new T.MeshStandardMaterial({flatShading:true})),'thing') // B1238: each thing its own tone, wear and gloss
 worn(grimed,'thing') // B1235: edges of boxes worn lighter, of posts and rails darker steel
 // B1235: which shape a batched part is, for its worn edges (wear-rules.js edgeDistance): 1 a box, 2 a post.
 const wearShapes=new Map([[boxGeo,1],[tube,2]])
-export function batch(g,cell=0,ground=null){
+export function batch(g,cell=0,ground=null,most){
   g.updateWorldMatrix(true,true)
   // B1350: the 300 m city tiles are centred on multiples of 300. Centre
   // the 100 m cells too, so both tile edges are cuts instead of half cells.
@@ -67,11 +69,17 @@ export function batch(g,cell=0,ground=null){
   const inv=g.matrixWorld.clone().invert(),bins=new Map()
   g.traverse(o=>{
     if(!o.isMesh||o.isInstancedMesh||![boxGeo,ballGeo,tube,cone,litGeo].includes(o.geometry))return
-    const {12:x,14:z}=o.matrixWorld.elements,key=cell?o.geometry.id+','+Math.floor((x+half)/cell)+','+Math.floor((z+half)/cell):o.geometry.id
-    if(!bins.has(key))bins.set(key,[])
-    bins.get(key).push(o)
+    const {12:x,14:z}=o.matrixWorld.elements,i=cell?Math.floor((x+half)/cell):0,j=cell?Math.floor((z+half)/cell):0
+    if(!bins.has(o.geometry))bins.set(o.geometry,new Map())
+    const cells=bins.get(o.geometry),key=i+','+j
+    if(!cells.has(key))cells.set(key,{i,j,n:0,list:[]})
+    const c=cells.get(key);c.n++;c.list.push(o)
   })
-  for(const list of bins.values()){
+  const lists=[...bins].flatMap(([geo,cells])=>{
+    const all=[...cells.values()]
+    return together(all,geo.attributes.position.count,most).map(ks=>ks.flatMap(k=>all[k].list))
+  })
+  for(const list of lists){
     const geo=list[0].geometry
     if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
     // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
@@ -95,31 +103,40 @@ export function batch(g,cell=0,ground=null){
   }
   mergeSigns(g,cell,inv)
 }
-// B1706: the atlas signs of g become one mesh for each page, kind (see-through or solid) and square of cell metres,
-// as the boxes do. Left alone: a sign of a thing that can be knocked over (things.js moves its meshes), a hidden one,
-// one drawn in an order of its own or with children.
-const corner=new T.Vector3()
+// B1706: the atlas signs of g become one mesh for each page, kind (see-through or solid) and square of cell metres (the
+// solid ones, which need no sorting, for all of g: B1704). Left alone: a hidden sign, one drawn in an order of its own
+// or with children, and one of something that is not a street thing (a pump).
+// B1704: the boards of a street thing that can be knocked over (the bus stops', two sides each) go along too: the thing
+// keeps its range of the mesh as one of its plates, as with a road sign's face, and things.js takes it out from there.
+const corner=new T.Vector3(),corners=[0,2,1,3]
+function thingOf(o,g){
+  for(let r=o;r&&r!==g;r=r.parent)if(r.userData.thing)return r.userData.thing
+  return null
+}
 function mergeSigns(g,cell,inv){
   const half=cell/2,bins=new Map()
   g.traverse(o=>{
     const list=o.isMesh&&spotsOf(o),s=list?.length===1&&list[0]
     if(!s||o.geometry!==s.geo||o.material!==materialOf(s)||o.renderOrder||o.children.length)return
-    for(let r=o;r&&r!==g;r=r.parent)if(r.userData.thing||!r.visible)return
-    const {12:x,14:z}=o.matrixWorld.elements,key=o.material.id+(cell?','+Math.floor((x+half)/cell)+','+Math.floor((z+half)/cell):'')
+    for(let r=o;r&&r!==g;r=r.parent)if(!r.visible)return
+    const thing=thingOf(o,g)
+    if(thing&&!thing.meshes)return
+    const {12:x,14:z}=o.matrixWorld.elements,key=o.material.id+(cell&&!s.solid?','+Math.floor((x+half)/cell)+','+Math.floor((z+half)/cell):'')
     if(!bins.has(key))bins.set(key,[])
     bins.get(key).push(o)
   })
   for(const list of bins.values()){
     if(list.length<2)continue
-    // The corners in g's space; the texture coordinates and the colours as they are.
+    // The corners in g's space; the texture coordinates and the colours as they are. Top left, bottom left, top right,
+    // bottom right: the order of every shared mesh of plates (things.js pieces()).
     const pos=new Float32Array(list.length*12),index=[],m=new T.Matrix4(),mid=new T.Vector3()
     const kept=['uv','signInk','signBack'].map(name=>{const n=list[0].geometry.attributes[name].itemSize;return {name,n,array:new Float32Array(list.length*4*n)}})
     list.forEach((o,i)=>{
       m.multiplyMatrices(inv,o.matrixWorld)
       const p=o.geometry.attributes.position
-      for(let k=0;k<4;k++){corner.fromBufferAttribute(p,k).applyMatrix4(m).toArray(pos,i*12+k*3);mid.add(corner)}
-      for(const a of kept)a.array.set(o.geometry.attributes[a.name].array,i*4*a.n)
-      const b=i*4;index.push(b,b+2,b+1,b+2,b+3,b+1)
+      for(let k=0;k<4;k++){corner.fromBufferAttribute(p,corners[k]).applyMatrix4(m).toArray(pos,i*12+k*3);mid.add(corner)}
+      for(const {name,n,array} of kept)for(let k=0;k<4;k++)for(let c=0;c<n;c++)array[(i*4+k)*n+c]=o.geometry.attributes[name].array[corners[k]*n+c]
+      const b=i*4;index.push(b,b+1,b+2,b+2,b+1,b+3)
     })
     // Placed at the middle of its signs, so a see-through mesh is sorted against the others from there.
     mid.divideScalar(list.length*4)
@@ -129,7 +146,11 @@ function mergeSigns(g,cell,inv){
     for(const a of kept)geo.setAttribute(a.name,new T.BufferAttribute(a.array,a.n))
     geo.computeBoundingSphere()
     const mesh=new T.Mesh(geo,list[0].material);mesh.position.copy(mid);mesh.name='signs';mesh.userData.tileGeometry=true
-    holdSpots(mesh,list.flatMap(o=>{o.removeFromParent();return takeSpots(o)}))
+    holdSpots(mesh,list.flatMap((o,i)=>{
+      const thing=thingOf(o,g)
+      if(thing){(thing.plates??=[]).push({mesh,from:i*4,count:4});thing.meshes=thing.meshes.filter(q=>q!==o)}
+      o.removeFromParent();return takeSpots(o)
+    }))
     g.add(mesh)
   }
 }
@@ -184,6 +205,17 @@ export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false,{o
   mesh.position.set(x,y,z);mesh.scale.set(w,h,1);g.add(mesh)
   if(sprite)speak(label,mesh) // B1517: a bubble over someone may be a voiced line
   return mesh
+}
+// B1704: a plate of w × h metres d in front of its middle and the same d behind it, facing away: one mesh, not two.
+export function twoSided(w,h,d){
+  const front=new T.PlaneGeometry(w,h).translate(0,0,d),geo=new T.BufferGeometry()
+  const back=new T.PlaneGeometry(w,h).translate(0,0,d).rotateY(Math.PI)
+  for(const name of ['position','normal','uv']){
+    const a=front.attributes[name],b=back.attributes[name]
+    geo.setAttribute(name,new T.Float32BufferAttribute([...a.array,...b.array],a.itemSize))
+  }
+  const own=[...front.index.array];geo.setIndex([...own,...own.map(i=>i+4)])
+  return geo
 }
 export function tree(g,x,y,z,s=1){
   const root=group(g,x,y,z);root.scale.setScalar(s)

@@ -1,7 +1,7 @@
 // B1463: Tallinn's municipal police (MUPO). A white estate with a dark navy band of blue and white squares
 // along the sides and MUPO in white, and officers in dark navy with the word on chest and back. Unlike the
 // state police (patrol.js) they never chase: their cars drive with the traffic and their lamps stay off.
-import {T,vehicle,bodies,flats,box} from './art.js'
+import {T,vehicle,bodies,flats,box,twoSided} from './art.js'
 import {estate,letters,patrolPaint} from './patrol.js'
 
 export const navy=0x1c2850,sky=0x4ea4e0
@@ -40,9 +40,7 @@ function word(){
 }
 export function uniform(o){
   box(o,navy,0,1.31,0,.55,.5,.35)
-  badge??=word();plate??=new T.PlaneGeometry(.42,.16)
-  for(const side of [-1,1]){
-    const m=new T.Mesh(plate,badge);m.position.set(0,1.38,side*.181);m.rotation.y=side<0?Math.PI:0;o.add(m)
-  }
+  badge??=word();plate??=twoSided(.42,.16,.181)
+  const m=new T.Mesh(plate,badge);m.position.set(0,1.38,0);o.add(m)
   return o
 }

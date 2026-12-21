@@ -14,15 +14,16 @@ import {stands,share as carShare} from './far-cars-rules.js'
 import {fadeActor,restore} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
-import {range} from './lod-rules.js'
+import {range,simpler} from './lod-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet} from './precompile.js'
 import {people} from './person-art.js'
+import {wholeOf} from './animals.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
 const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
-const hidden=[],kids=[],misty=[],quarters=[],joined=[],fading=[],undo=[]
+const hidden=[],kids=[],simple=[],misty=[],quarters=[],joined=[],fading=[],undo=[]
 const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
 let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
 function look(actor,room,far){
@@ -88,6 +89,15 @@ function distantCar(car){
   const a=car.actor,u=a.userData
   if(u.unseen||!a.visible||!stands(car)){u.far=false;return}
   swapIn(a,carShare(off(a.position),G.quality,tall,camera.fov),car,cars)
+}
+// B1704: an animal seen from afar is drawn in one piece (animals.js wholeOf) instead of its six to ten. One that rests
+// sits or lies in a pose of its own and keeps its pieces.
+function distantPet(a,at){
+  const u=a.userData
+  if(u.unseen||!a.visible||Math.abs(a.rotation.x)>.02){u.far=false;return}
+  const whole=wholeOf(a)
+  u.far=!!whole&&simpler(off(a.position),u.far,at,.08)
+  if(u.far)simple.push(a,a.children,whole)
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
@@ -203,7 +213,7 @@ variant('fades',()=>{
 },{alone:true})
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
-  hidden.length=kids.length=misty.length=quarters.length=joined.length=fading.length=counted=occluded=left=0
+  hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=counted=occluded=left=0
   if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
   figures.clear();umbrellas.clear();cars.clear()
   if(!w.game){
@@ -221,23 +231,25 @@ export function show(render,low=false){
     tall=renderer.domElement.height;woodsNear=Math.round(range('tree',G.quality,tall,camera.fov)/5)*5
     crowd.far=0
     walls.prepare(town.tiles,camera,way)
-    const far=scene.fog.far
+    const far=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
     for(const t of town.tiles.values()){
       fogged(t,far,low)
       for(const rec of t.walkers){look(rec.actor,person,far);distant(rec)}
       for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far);distantCar(c)}
-      for(const {actor} of t.animals)look(actor,animal,far)
+      for(const {actor} of t.animals){look(actor,animal,far);distantPet(actor,petRange)}
     }
     lookPeople(far)
   }
   const unready=prepare()
   for(const actor of hidden)actor.children=none
+  for(let i=0;i<simple.length;i+=3)simple[i].children=simple[i+2]
   for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo)}
   if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false
   try{render()}finally{
     restore(undo)
     for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
+    for(let i=0;i<simple.length;i+=3)simple[i].children=simple[i+1]
     for(const {o} of unready)o.visible=true
     crowd.far=figures.mesh.count
     for(const o of misty)o.visible=true

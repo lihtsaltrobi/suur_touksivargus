@@ -130,7 +130,7 @@ test('B1350: a city tile fills three by three bins and every breakable keeps its
     box(g,0xffffff,x,3,z,1,1,1).userData.thing=thing
     things.push(thing)
   }
-  batch(g,100)
+  batch(g,100,null,0) // B1704: 0, no squares sharing a mesh (batch.test.mjs)
   assert.equal(g.children.length,9)
   assert.ok(g.children.every(m=>m.isInstancedMesh&&m.count===4&&m.castShadow&&m.receiveShadow))
   const pose=new T.Matrix4(),point=new T.Vector3()
@@ -168,7 +168,7 @@ test('street tree species depend on position, independent of tile order',()=>{
 test('B1385: things and trees far apart are drawn apart, so those out of sight can be left out',()=>{
   const g=new T.Group();g.position.x=300
   for(const x of [5,20,130])box(g,0xffffff,x,0,5,1,1,1)
-  batch(g,100)
+  batch(g,100,null,0)
   assert.deepEqual(g.children.map(m=>m.count).sort(),[1,2])
   const whole=new T.Group();for(const x of [5,20,130])box(whole,0xffffff,x,0,5,1,1,1)
   batch(whole);assert.deepEqual(whole.children.map(m=>m.count),[3])

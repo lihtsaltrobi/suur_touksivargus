@@ -31,10 +31,12 @@ export const blurred=(speed,radius,gap,was=false)=>Math.abs(speed)/radius/60>(wa
 // Wipers: one stroke up and back, then a pause that gets shorter the harder it rains. Phase 0..1 of a round;
 // when the rain ends the arm finishes its stroke and rests.
 export const stroke=.62
+// Whether it rains enough for them to start.
+export const wipes=wet=>wet>.04
 export function wipe(phase,wet,dt,own=1){
-  if(wet<=.04&&(phase===0||phase>=stroke))return 0
+  if(!wipes(wet)&&(phase===0||phase>=stroke))return 0
   const next=phase+dt*own/(wet>.55?1.15:wet>.2?1.7:2.6)
-  return next>=1||wet<=.04&&next>=stroke?(wet>.04?next%1:0):next
+  return next>=1||!wipes(wet)&&next>=stroke?(wipes(wet)?next%1:0):next
 }
 // How far the arm is from rest, in radians.
 export const sweep=phase=>phase>=stroke?0:1.5*Math.sin(Math.PI*phase/stroke)**2

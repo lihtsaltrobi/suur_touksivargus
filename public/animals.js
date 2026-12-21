@@ -1,4 +1,4 @@
-import {T,box,orb,cyl,group,spire,bake,batch} from './art.js'
+import {T,box,orb,cyl,group,spire,bake,batch,models,painted} from './art.js'
 import {still} from './still.js'
 
 // Cats, dogs, hares and squirrels walk the pavements; pigeons peck on the plaza and
@@ -121,7 +121,31 @@ function companion(parent,kind,seed,breed,mood={}){
     o.position.y=o.userData.ground+(cat?-.03:.015)
     tail.rotation.y=cat?.3*Math.sin(t*1.3):.5*Math.sin(t*12)
   }})
+  if(!breed)joined(o,key+'whole')
   return o
+}
+
+// B1704: a street animal is six to ten pieces, each a draw. Far off, where it is a few pixels (unseen.js), it is drawn
+// as one: its pieces as they stand joined into one mesh, one shape a coat. Made with the animal, before it moves.
+const wholes=new WeakMap()
+export const wholeOf=o=>wholes.get(o) // as a list of children, to stand in for the animal's own
+function joined(o,key){
+  if(!models.has(key)){
+    o.updateMatrixWorld(true)
+    const inv=o.matrixWorld.clone().invert(),m=new T.Matrix4(),v=new T.Vector3(),pos=[],tint=[]
+    o.traverse(q=>{
+      if(!q.isMesh)return
+      const {position,color}=q.geometry.attributes;m.multiplyMatrices(inv,q.matrixWorld)
+      for(let i=0;i<position.count;i++){v.fromBufferAttribute(position,i).applyMatrix4(m);pos.push(v.x,v.y,v.z);tint.push(color.getX(i),color.getY(i),color.getZ(i))}
+    })
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,3))
+    geo.computeVertexNormals();models.set(key,geo)
+  }
+  const mesh=still(new T.Mesh(models.get(key),painted))
+  mesh.castShadow=mesh.receiveShadow=true
+  // Its place in the scene follows the animal's although it is not among its children.
+  mesh.parent=o;wholes.set(o,[mesh])
 }
 
 // Builds one animal facing -z, like the people. userData.animate(phase) bobs
@@ -189,6 +213,7 @@ export function animal(g,kind,seed=0,breed,mood){
     tail.rotation.x=hare?0:-.5;tail.rotation.y=hare?0:.12*Math.sin(t*2)
   }})
   o.userData.animate(0)
+  joined(o,kind+'-'+fur+'-whole')
   return o
 }
 

@@ -22,8 +22,8 @@ const broken=[],bodies=[],shards=[],seen=new WeakMap()
 export const on={broke:null}
 let held=null
 
-// The ranges of shared meshes a thing takes with it: its own plate (a sign's face, an election poster) and B1240's
-// decals on it (q.plates, scraps and stickers on a lamp post).
+// The ranges of shared meshes a thing takes with it: its own plate (a sign's face, an election poster) and in q.plates
+// B1240's decals on it (scraps and stickers on a lamp post) and B1704's boards of a bus stop (prims-art.js mergeSigns).
 const platesOf=q=>q.plate?[q.plate,...q.plates||[]]:q.plates||[]
 // The drawn pieces of a thing with their places in the world, taken before it disappears.
 function pieces(q){
@@ -38,9 +38,9 @@ function pieces(q){
   for(const plate of platesOf(q)){
     if(!plate.mesh)continue
     const {mesh,from,count}=plate,geometry=new T.BufferGeometry()
-    for(const name of ['position','uv','normal','color']){
+    for(const name of ['position','uv','normal','color','signInk','signBack']){
       const a=mesh.geometry.attributes[name],was=name==='position'&&plate.was
-      if(!a)continue // B1617: the advert mesh is lit, so its plates take their normals along; B1240: decals their tints
+      if(!a)continue // B1617: the advert mesh is lit, so its plates take their normals along; B1240: decals their tints; B1704: atlas signs their two colours
       geometry.setAttribute(name,new T.BufferAttribute(was?was.slice():a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize))
     }
     geometry.setIndex(Array.from({length:count/4},(_,k)=>[0,1,2,2,1,3].map(n=>n+k*4)).flat())

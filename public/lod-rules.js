@@ -3,7 +3,7 @@
 // vertical field of view (a zoom brings the model further out, a small or soft picture nearer). Never nearer than the
 // tier's `floor`, so a small window or a slow card (quality.js: 0 the full picture … 4 a slow graphics card) does not
 // bring the boxes up to the player, and never further than `cap`, past which the cost would grow for nothing.
-// Pure, for unseen.js (traffic cars, walkers, trees), parked-real.js and the tests.
+// Pure, for unseen.js (traffic cars, walkers, animals, trees), parked-real.js and the tests.
 const tierOf=(list,level)=>list[Math.max(0,Math.min(list.length-1,Math.round(level)||0))]
 const lens=fov=>2*Math.tan(fov*Math.PI/360)
 // How many pixels `size` metres span at d metres, on a picture `height` pixels high seen through `fov` degrees.
@@ -22,6 +22,9 @@ export const SPECS={
   parked:{size:4.4,px:[30,33,36,40,44],floor:[70,70,70,70,70],cap:140,slack:.12,band:24},
   // A street walker → the plain standing figure (throng-art.js), by its height. The old distances are the floor.
   walker:{size:1.75,px:[30,32,34,36,38],floor:[44,40,36,32,28],cap:70,slack:.06,band:10},
+  // B1704: a street animal's six to ten pieces → the same animal in one, its legs still (animals.js wholeOf), by a
+  // dog's length.
+  animal:{size:.7,px:[12,13,14,16,18],floor:[34,32,30,28,26],cap:70,slack:.08},
   // A quarter's trees → their silhouettes (grove.js), by a tree's height; they cross-fade over `band` m beyond.
   tree:{size:7,px:[60,66,72,80,88],floor:[95,95,95,95,95],cap:140,slack:0,band:20}
 }

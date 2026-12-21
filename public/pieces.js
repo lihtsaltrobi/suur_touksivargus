@@ -1,5 +1,5 @@
 // B1381: cuts a baked model (art.js bake) into its body and the pieces that move on their own. Each cut is made
-// once a model and shared by every vehicle of that look.
+// once a model and shared by every vehicle of that look. dry (B1704): the wipers rest, so they stay in the body.
 import {T} from './art.js'
 
 const cuts=new WeakMap(),dim=new T.Color(0x444253).lerp(new T.Color(0xdce9f6),.34)
@@ -21,16 +21,19 @@ function blur(geo,radius){
   }
   return out
 }
-export function split(geo){
-  let cut=cuts.get(geo)
-  if(cut)return cut
+export function split(geo,dry=false){
+  if(!cuts.has(geo))cuts.set(geo,{})
+  const made=cuts.get(geo),name=dry&&geo.userData.pieces.some(q=>q.kind==='wiper')?'dry':'wet'
+  return made[name]??=cutUp(geo,geo.userData.pieces.filter(q=>name==='wet'||q.kind!=='wiper'))
+}
+function cutUp(geo,own){
   const total=geo.attributes.position.count,ranges=[];let at=0
-  const pieces=geo.userData.pieces.map(({from,count,matrix,...part})=>{
+  const pieces=own.map(({from,count,matrix,...part})=>{
     if(from>at)ranges.push([at,from-at])
     at=from+count
     const geometry=slice(geo,[[from,count]]).applyMatrix4(matrix.clone().invert())
     return {...part,matrix,geometry,...part.kind==='wheel'&&{blur:blur(geometry,part.radius)}}
   })
   if(total>at)ranges.push([at,total-at])
-  cut={rest:slice(geo,ranges),pieces};cuts.set(geo,cut);return cut
+  return {rest:pieces.length?slice(geo,ranges):geo,pieces}
 }
