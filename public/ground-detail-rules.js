@@ -150,11 +150,11 @@ export const KERB_LOOK={arris:.9,round:.03,face:.62,top:1.12}
 // heap: the plough's bank (snow-bank-rules.js): grime: its road-facing side's grey-brown, dirt: how far it goes to it;
 // relief: its lumps' tilt. paint: the share of the markings hidden under the snow; gloss: the roughness of what is wet.
 export const SNOW={kerb:.45,upright:[.55,.8],wet:.78,
-  walk:{packed:[.6,.585,.555],worn:[.25,.225,.195],wear:.8,lane:.55,from:1.3,middle:1.1,prints:3.2,relief:.05},
-  road:{snow:[.54,.55,.56],cleared:[.36,.355,.35],side:4,main:7,often:[.18,.38],lane:3.3,gauge:1.6,track:.3,wobble:.4,
+  walk:{packed:[.68,.665,.635],worn:[.25,.225,.195],wear:.8,lane:.55,from:1.3,middle:1.1,prints:3.2,relief:.09},
+  road:{snow:[.58,.59,.6],cleared:[.4,.395,.39],side:4,main:7,often:[.18,.38],lane:3.3,gauge:1.6,track:.3,wobble:.4,
     slush:[.3,.27,.23],wet:[.05,.047,.045],kerb:.8,foot:[.14,.13,.115]},
-  heap:{grime:[.34,.31,.27],dirt:.85,relief:.28},
-  paint:.8,gloss:.55}
+  heap:{grime:[.34,.31,.27],dirt:.9,relief:.28},
+  paint:.6,gloss:.55}
 
 // The share of a pixel footprint a wide (cells) round c that falls on joints of half width w at whole cells: the
 // box-filtered pulse train, exact for any footprint, so a joint is crisp near, a faint line a bit further and its mean

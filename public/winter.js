@@ -289,15 +289,15 @@ const patches={
         float wob=${F(SNOW.road.wobble)}*(slushNoise(xz*.045+vec2(li*7.,side*3.))-.5),gauge=${F(SNOW.road.gauge/2)};
         float dT=min(abs(lf-laneW*.5-wob+gauge),abs(lf-laneW*.5-wob-gauge))+.1*(slushNoise(xz*.8+side)-.5)+.05*(lumpR-.5);
         float trackW=${F(SNOW.road.track)}*(.88+.24*slushNoise(xz*.11+vec2(li,side*5.))),track=(1.-smoothstep(trackW-.1,trackW+.16,dT))*own*(.78+.22*slushNoise(xz*.06+vec2(li*3.,side)));
-        float thrown=(1.-smoothstep(trackW+.05,trackW+.75,dT))*(1.-track)*own;
+        float thrown=(1.-smoothstep(trackW+.05,trackW+.5+.25*mainR,dT))*(1.-track)*own;
         float outside=li>lanesN-1.5?smoothstep(.2,1.,lf-laneW*.5-wob-gauge-trackW+.5*(slushNoise(xz*.7+vec2(side,4.))-.5)):0.,foot=kerb*(1.-smoothstep(.18,.45,metres+.15*(lumpR-.5)));
         float db=lanesN>1.5?abs(am-laneW*clamp(floor(am/laneW+.5),1.,lanesN-1.)):9.;
         float ridge=own*max(1.-smoothstep(.15,.45,am+.1*(lumpR-.5)),1.-smoothstep(.12,.4,db+.1*(lumpR-.5)))*(1.-outside);
         vec3 packedR=mix(vec3(${SNOW.road.snow.map(F).join(',')}),vec3(${SNOW.road.cleared.map(F).join(',')}),mainR)*(.88+.2*lumpR+.05*n);
         vec3 brown=vec3(${SNOW.road.slush.map(F).join(',')})*(.8+.4*lumpR),wetR=mix(diffuseColor.rgb*.42,vec3(${SNOW.road.wet.map(F).join(',')}),.6)*(.9+.2*n);
-        vec3 winterR=mix(packedR,brown,max(thrown*(.45+.35*mainR),ridge*.7)*(.6+.4*lumpR));
+        vec3 winterR=mix(packedR,brown,max(thrown*(.3+.45*mainR),ridge*(.45+.3*mainR))*(.6+.4*lumpR));
         winterR=mix(winterR,snowWhite*${F(SNOW.road.kerb)}*(.92+.1*lumpR),outside*(1.-.45*mainR)*(1.-joined));
-        winterR=mix(winterR,mix(wetR,brown*.75,.4*(1.-mainR)),max(track*(.7+.25*mainR),mainR*.55*(1.-outside)*(1.-ridge)*(.45+.55*smoothstep(.2,.8,n))));
+        winterR=mix(winterR,mix(wetR,brown*.8,.55*(1.-mainR)),max(track*(.6+.35*mainR),mainR*.55*(1.-outside)*(1.-ridge)*(.45+.55*smoothstep(.2,.8,n))));
         winterR=mix(winterR,vec3(${SNOW.road.foot.map(F).join(',')})*(.8+.4*lumpR),foot*.9*(1.-joined));
         // No frame (a junction, a car park): crossing tracks.
         float cross=smoothstep(.25,.8,slushNoise(xz*.45+vec2(4.,1.))*.6+slushNoise(xz*1.6)*.25+.15*lumpR);

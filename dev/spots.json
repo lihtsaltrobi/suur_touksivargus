@@ -151,6 +151,7 @@
     {"name":"linnahall-purjekas","town":"Tallinn","look":[1458,-1152,30,295,12],"lift":1,"player":[1430,-1140],"shows":"B1657 Linnahall boat quay from the sea: the Purjekas (mast, boom, sails down) moored at the south end of the pier, the Kalapaat and the Jaht beyond"},
     {"name":"b1668-luise","town":"Tallinn","look":[60,822,18,63,12],"shows":"B1668 rob's spot on Luise tn: the pavement, the kerb's snow bank and the carriageway, at eye height"},
     {"name":"b1668-luise-top","town":"Tallinn","look":[70,815,45,63,62],"shows":"B1668 Luise tn from above: pavement, snow bank, wheel tracks, a zebra"},
-    {"name":"b1668-bank","town":"Tallinn","look":[64,818,7,40,18],"shows":"B1668 the kerb's snow bank on Luise tn close up"}
+    {"name":"b1668-bank","town":"Tallinn","look":[64,818,7,40,18],"shows":"B1668 the kerb's snow bank on Luise tn close up"},
+    {"name":"b1668-crossing","town":"Tallinn","look":[69,816,16,243,25],"shows":"B1668 Luise tn by a zebra: the bank cut at the crossing, the trodden dropped kerb"}
   ]
 }
