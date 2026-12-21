@@ -5,6 +5,7 @@ import {T} from '../public/art.js'
 import {mergeBlocks} from '../public/city.js'
 import {gap,solid} from '../public/roadway.js'
 import {inside} from '../public/shapes.js'
+import {datum} from '../public/streets.js'
 import {covered,walled} from '../public/shelter-rules.js'
 import {splitSkybridge} from '../public/skybridge-rules.js'
 import {skybridge} from '../public/skybridge.js'
@@ -25,7 +26,10 @@ test('Forelli stays open before and after the joined LoD2 outline arrives',async
     const t={x:-2400,z:2100,grid:Array(289).fill(7.53),skybridge:span,g:new T.Group(),solids:[]}
     skybridge(t)
     assert.equal(t.solids.length,1)
-    const ground=7.53-14.8
+    const ground=7.53-datum
+    assert.ok(inside(t.solids[0],-2548.23,2141.8,0))
+    assert.ok(inside(t.solids[0],-2537.91,2119.2,0))
+    if(!source.includes(ten))assert.ok(inside(t.solids[0],-2535.35,2115.35,0))
     for(const side of [-1,1]){
       const x=-2544.8+.77*side,z=2134.9-1.57*side
       assert.ok(covered(t.solids,x,ground,z,inside))
@@ -39,6 +43,15 @@ test('Forelli stays open before and after the joined LoD2 outline arrives',async
       assert.equal(ten.line.length,11)
     }
   }
+})
+
+test('cutting the Parkali link keeps the shared walls on the same edges',()=>{
+  const house={line:[[92393.3,7922.9],[92385.3,7923.4],[92382.8,7931.9],[92380.8,7931.4],
+    [92383.3,7923.9],[92359.8,7926.4],[92359.8,7900],[92393.3,7900],[92393.3,7922.9]],cover:[0,1,3.6,5,2,15.45]}
+  const {blocks:[part]}=splitSkybridge([house],92400,7800)
+  assert.deepEqual(part.cover,[0,1,3.6,3,2,15.45])
+  assert.deepEqual(part.line[3],house.line[5])
+  assert.ok(!solid(part,92383,7928.6))
 })
 
 test('only the separate links over the other streets leave the bundled footprints',async()=>{

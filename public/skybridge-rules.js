@@ -12,18 +12,14 @@ const links=[
   {from:[92381.8,7931.65],to:[92384.3,7923.65],width:2.1,roof:12.07} // B1662: Parkali
 ]
 
-// B1662: OSM gives the link its own outline. LoD2 sometimes joins it onto one house.
-// In that case remove just the two corners of the projecting tip, closing the wall at
-// the root. Keep the courtyard and shift the indices of shared walls in a stepped house.
-function detach(b,span){
-  const {x,z,w,d,a,from}=span
-  if(!solid(b,x,z))return b
-  const c=Math.cos(a),s=Math.sin(a)
-  if(b.line.every(([u,v])=>Math.abs((u-x)*c-(v-z)*s)<w/2+1.5&&Math.abs((u-x)*s+(v-z)*c)<d/2+5))return null
-  const tip=b.line.findIndex(([u,v])=>Math.hypot(u-from[0],v-from[1])<w/2+.5)
-  if(tip<1||tip+2>=b.line.length)return b
-  const [u,v]=b.line[tip+1]
-  if(Math.hypot(u-from[0],v-from[1])>=w/2+.5)return b
+// B1662: LoD2 sometimes joins the link onto one house. Remove just the two
+// corners of the projecting tip, closing the wall at the root. Keep the courtyard
+// and shift the indices of shared walls in a stepped house.
+function detach(b,from,to,w){
+  const near=([x,z],[u,v])=>Math.hypot(u-x,v-z)<w/2+.5
+  const tip=b.line.findIndex(p=>near(p,from))
+  if(tip<1||tip+2>=b.line.length||!near(b.line[tip+1],from)||
+    !near(b.line[tip-1],to)||!near(b.line[tip+2],to))return b
   const line=b.line.slice()
   line.splice(tip,2)
   const cover=b.cover?.map((v,i)=>i%3===0&&v>tip?v-2:v)
@@ -35,10 +31,26 @@ export function splitSkybridge(blocks,X,Z){
   for(const {from,to,width,roof} of links){
     const x=(from[0]+to[0])/2,z=(from[1]+to[1])/2
     if(Math.round(x/300)*300!==X||Math.round(z/300)*300!==Z)continue
-    const dx=to[0]-from[0],dz=to[1]-from[1]
-    const span={x,z,w:width,d:Math.hypot(dx,dz)+.8,a:Math.atan2(dx,dz),from,roof}
-    const parts=blocks.map(b=>detach(b,span))
-    if(parts.some((b,i)=>b!==blocks[i]))return {blocks:parts.filter(Boolean),span}
+    const dx=to[0]-from[0],dz=to[1]-from[1],length=Math.hypot(dx,dz),s=dx/length,c=dz/length
+    let start=-length/2-.4,end=length/2+.4
+    const parts=blocks.map(b=>{
+      if(!solid(b,x,z))return b
+      // B1662: a separate outline (always in the bundled map) can reach further
+      // into a recess in the end wall. Span that distance too, up to 5 m at Forelli.
+      if(b.line.every(([u,v])=>Math.abs((u-x)*c-(v-z)*s)<width/2+1.5&&Math.abs((u-x)*s+(v-z)*c)<length/2+5)){
+        for(const [u,v] of b.line){
+          const along=(u-x)*s+(v-z)*c
+          start=Math.min(start,along-.4)
+          end=Math.max(end,along+.4)
+        }
+        return null
+      }
+      return detach(b,from,to,width)
+    })
+    if(parts.some((b,i)=>b!==blocks[i])){
+      const shift=(start+end)/2
+      return {blocks:parts.filter(Boolean),span:{x:x+s*shift,z:z+c*shift,w:width,d:end-start,a:Math.atan2(dx,dz),roof}}
+    }
   }
   return {blocks}
 }
