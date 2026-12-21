@@ -8,7 +8,9 @@
 // allocation per walker.
 import {T,group,pedestrian,dispose,box,cyl,spire,orb,bakedGeometry,painted} from './art.js'
 import {wardrobe} from './crowd.js'
-import {stepNpc} from './npc-motion.js'
+import {stepNpc,poseNpc} from './npc-motion.js'
+import {locals} from './local-npcs.js' // B1699: the bench folk are hit like the passers-by
+import * as sound from './sound.js'
 import {holdArm,holdFore} from './npc-motion.js'
 import {stand} from './bystanders.js'
 import {place} from './bench-rules.js'
@@ -154,8 +156,22 @@ function seatFolk(b,kind,key){
     for(const i of [0,1]){j.legs[i].rotation.set(1.53,0,(i?1:-1)*.06);j.shins[i].rotation.set(-1.52,0,0);j.arms[i].rotation.set(.45,0,0);j.forearms[i].rotation.set(.5,0,0)}
     if(kind==='sit'&&frac(key,'ice')<.35){const hand=group(j.forearms[0],0,-.3,-.06);meshOf(iceGeo(),hand)}
   }
+  // B1699: somebody waiting in a shelter or sitting on a bench is struck, shot and run over like a passer-by.
+  q.local={actor,name:kind==='sledge'?'Kelguga laps':'Pingil istuja',hit:(how,from)=>struck(q,from)}
+  locals.add(q.local)
   benchFolk.set(key,q)
 }
+// Knocked off the bench (or the sledge): flat on the ground, away from the blow, until the spot is out of sight.
+function struck(q,from){
+  if(q.local.down)return
+  q.local.down=true
+  const {actor}=q,a=from?Math.atan2(actor.position.x-from.x,actor.position.z-from.z):actor.rotation.y
+  if(actor.userData.joints)poseNpc(actor.userData.joints,0,0,0)
+  const x=actor.position.x+Math.sin(a)*.6,z=actor.position.z+Math.cos(a)*.6
+  actor.rotation.set(0,a,0);actor.rotateX(Math.PI/2);actor.position.set(x,floor(x,z)+.15,z)
+  sound.thud(3)
+}
+function unseat(key,q){locals.delete(q.local);dispose(q.g);benchFolk.delete(key)}
 function benches(){
   const view=live.view,wanted=new Set()
   for(const b of benchesAround()){
@@ -165,18 +181,18 @@ function benches(){
     const had=benchFolk.get(key)
     if(had&&had.kind===kind)continue
     if(!offView(view,b.x,b.z))continue
-    if(had){dispose(had.g);benchFolk.delete(key)}
+    if(had){unseat(key,had)}
     if(benchFolk.size<mostOnBenches)seatFolk(b,kind,key)
   }
   // The sitters get up and go once nobody looks (or straight away once the player is well off).
   for(const [key,q] of benchFolk){
     const far=Math.hypot(q.b.x-p.x,q.b.z-p.z)>benchNear+25
-    if(far||!wanted.has(key)&&offView(view,q.b.x,q.b.z)){dispose(q.g);benchFolk.delete(key)}
+    if(far||(!wanted.has(key)||q.local.down)&&offView(view,q.b.x,q.b.z))unseat(key,q)
   }
 }
 function sledges(t){
   for(const q of benchFolk.values()){
-    if(q.kind!=='sledge')continue
+    if(q.kind!=='sledge'||q.local.down)continue
     const o=sledgeLoop(q.at.x,q.at.z,q.seed,t,loop)
     q.actor.position.set(o.x,floor(o.x,o.z),o.z);q.actor.rotation.y=o.a
     stepNpc(q.actor,t)

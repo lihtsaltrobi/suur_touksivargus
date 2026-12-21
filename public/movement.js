@@ -78,9 +78,12 @@ export function receiveContact(hit){
     sound.thud(hit.strength)
     if(hard){p.fall=hit.at;p.fallAngle=hit.angle;G.vy=0}
   }else if(typeof hit.id==='string'&&distance(hit)<150){
-    const actor=[...town.tiles.values()].flatMap(t=>t.walkers).find(o=>o.id===hit.id)?.actor
-    if(!actor||distance(actor.position,hit)>3)return
-    const origin={x:hit.x,z:hit.z,y:floor(hit.x,hit.z)}
+    const o=[...town.tiles.values()].flatMap(t=>t.walkers).find(o=>o.id===hit.id),actor=o?.actor
+    // B1699: one on a bicycle, scooter or board rides on several metres before the server's answer is back; it is
+    // knocked down where it is now, not pulled back to where the blow met it.
+    const ridden=!!o?.mount
+    if(!actor||distance(actor.position,hit)>(ridden?12:3))return
+    const origin=ridden?{x:actor.position.x,z:actor.position.z,y:floor(actor.position.x,actor.position.z)}:{x:hit.x,z:hit.z,y:floor(hit.x,hit.z)}
     const end=slide({...origin},hit.angle,reaction.distance,G.walls)
     reactions.set(hit.id,{...reaction,origin,end,pose:hard?tumble(hit.at,true):null})
   }
