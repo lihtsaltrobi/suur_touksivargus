@@ -47,3 +47,25 @@ export function previewTiles(){
   }
   return {follow,take}
 }
+// B1669: where the city is loaded round as well as round the player: a point ahead by the speed, lead seconds of
+// travel and at most most metres, nothing below slow m/s. The 3 × 3 tiles round it are loaded and built early, so a
+// fast drive meets built streets instead of houses popping up; the tiles round the player always stay.
+export const lead={seconds:4,most:240,slow:8}
+export function leadPoint(x,z,vx,vz){
+  const speed=Math.hypot(vx,vz)
+  if(!(speed>=lead.slow)||speed>120)return null
+  const d=Math.min(lead.most,speed*lead.seconds)/speed
+  return [x+vx*d,z+vz*d]
+}
+// The player's velocity from successive positions, eased so a slow frame or a stop does not swing the lead about.
+export function velocity(){
+  let last=null,vx=0,vz=0
+  return (x,z,now)=>{
+    if(last){
+      const dt=(now-last.now)/1000
+      if(dt>.05&&dt<1){const k=Math.min(1,dt*2);vx+=((x-last.x)/dt-vx)*k;vz+=((z-last.z)/dt-vz)*k;last={x,z,now}}
+      else if(dt>=1){vx=vz=0;last={x,z,now}}
+    }else last={x,z,now}
+    return [vx,vz]
+  }
+}

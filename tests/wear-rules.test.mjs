@@ -111,8 +111,9 @@ test('B1235 edges: a box\'s nearest edge, a post\'s rim, worn bands of a few cen
 
 test('B1234 wheel tracks: two per half carriageway as winter\'s slush tracks, slightly darker and smoother',()=>{
   const winter=readFileSync(new URL('../public/winter.js',import.meta.url),'utf8')
-  // The same places as B891's slush tracks.
-  assert.match(winter,/min\(abs\(a-\.24\),abs\(a-\.72\)\)/)
+  // B891's slush tracks lay at these places; B1668 lays winter's in each lane by a car's gauge (wavering), and summer
+  // keeps its own.
+  assert.match(winter,/float dT=min\(abs\(lf-laneW\*\.5-wob\+gauge\),abs\(lf-laneW\*\.5-wob-gauge\)\)/)
   assert.deepEqual(TRACK.at,[.24,.72])
   assert.equal(track(.24),1);assert.equal(track(.72),1)
   assert.equal(track(0),0);assert.equal(track(.48),0);assert.equal(track(1),0)

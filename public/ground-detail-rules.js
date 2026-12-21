@@ -131,12 +131,30 @@ export function pavementOf(v){
 // shade (road grime); top: the granite top a little lighter than the pavement's grey, so the edge reads.
 export const KERB_LOOK={arris:.9,round:.03,face:.62,top:1.12}
 
-// Winter on the pavement and the kerb: pavement: the share of a street's pavement under packed snow (the rest cleared
-// to the stones, wet (wet: their shade), with snow in the joints), path: the same for a footway; joints: how white the
-// joints of the cleared stones are; bank: metres of the plough's bank along the kerb; kerb: the share of the kerb's
-// top under snow; upright: the |normal.y| from which a face holds snow (below the first none, over the second all);
-// face: how far the bank's edge tilts the light (B1652).
-export const SNOW={pavement:.5,path:.6,joints:.75,bank:.35,kerb:.45,upright:[.55,.8],wet:.78,face:2.4}
+// Winter on the kerb: kerb: the share of the kerb's top under snow; upright: the |normal.y| from which a face holds
+// snow (below the first none, over the second all); wet: the shade of its wet upright face.
+// B1668 (rob: "Vaata mingeid lumise tänava pilte netist"): winter as the photos of Tallinn's and Helsinki's streets
+// show it (winter.js road patch; colours linear). The B1645 patches cleared to the stones and the B1652 painted bank
+// are gone: they read as camouflage and as a painted band.
+// walk, a street's pavement: packed: its packed, trampled snow, off-white to a light beige grey; worn: its walking
+// lane's wet, grey-brown slush with grit (over the stones' own colour), wear: how far the lane goes to it; lane: the
+// lane's half width (metres, wandering), from: metres from the kerb's face where the walkers' room begins (past the
+// bank), middle: at most how far past that the lane runs (on a wide pavement it keeps to the same line, so pieces of
+// a street meet); prints: footprints a metre (their noise's frequency); relief: how far they tilt the light.
+// road, the carriageway: snow: a side street's packed snow, cleared: a main road's, side and main: the half widths
+// (metres) between which a street counts as either, often: the wear (asphalt-rules.js) under which a road counts as a
+// main one, cleared often, and over which as a street; lane: metres a lane (for its two wheel tracks), gauge: metres
+// between a car's wheels, track: a track's half width, wobble: how far the tracks wander across; slush: the grey-brown
+// slush thrown up beside the tracks and heaped between them, wet: the wet asphalt in the tracks, kerb: the compacted
+// snow by the kerb (times the snow's white), foot: the dark slush at the bank's foot.
+// heap: the plough's bank (snow-bank-rules.js): grime: its road-facing side's grey-brown, dirt: how far it goes to it;
+// relief: its lumps' tilt. paint: the share of the markings hidden under the snow; gloss: the roughness of what is wet.
+export const SNOW={kerb:.45,upright:[.55,.8],wet:.78,
+  walk:{packed:[.68,.665,.635],worn:[.25,.225,.195],wear:.8,lane:.55,from:1.3,middle:1.1,prints:3.2,relief:.09},
+  road:{snow:[.58,.59,.6],cleared:[.4,.395,.39],side:4,main:7,often:[.18,.38],lane:3.3,gauge:1.6,track:.3,wobble:.4,
+    slush:[.3,.27,.23],wet:[.05,.047,.045],kerb:.8,foot:[.14,.13,.115]},
+  heap:{grime:[.34,.31,.27],dirt:.9,relief:.28},
+  paint:.6,gloss:.55}
 
 // The share of a pixel footprint a wide (cells) round c that falls on joints of half width w at whole cells: the
 // box-filtered pulse train, exact for any footprint, so a joint is crisp near, a faint line a bit further and its mean

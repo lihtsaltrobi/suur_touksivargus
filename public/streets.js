@@ -1,5 +1,6 @@
 import {T} from './art.js'
-import {snowy} from './winter.js'
+import {snowy,cover as seasonCover} from './winter.js'
+import {bankSections,bankMesh,BANK} from './snow-bank-rules.js'
 import {varied} from './material-variety.js'
 import {worn} from './wear.js'
 import {wetted} from './wet.js'
@@ -333,7 +334,8 @@ export function arrowShape(letters){
 }
 // B957: the centres and radii of up to two junction patches a piece of road lies in (radius 0: none).
 const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
-export function pavement(t){
+// B1668: snow: whether the plough's banks are laid along the kerbs (winter; the season is set once at load, season.js).
+export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[],runs=[],ranks=[]
   const layers=new Map()
   // B1241: a carriageway's corners carry its street's code (asphalt-rules.js) where other pieces have their pattern.
@@ -513,12 +515,16 @@ export function pavement(t){
     const room=Math.min(...probes.map(p=>p.hit?p.hit.d:Infinity)),Wp=Math.max(KERB.stone,Math.min(W,room-.03))
     // B1646: what the pavement is made of; the kerb keeps the street's wear alone.
     const kerbCode=street,walkCoded=walkCode(way,Wp,bikeWidth(Wp)>0&&bikeAlong(point(from,side*(half+Wp/2)),point(to,side*(half+Wp/2)),Wp/2+3))
+    // B1668: the walkers' outer edge, where winter's snow lies thicker: the house's wall a few metres off (the paving to
+    // it laid below), else the pavement's own edge; the same for the pavement and its paving, so they meet unseen.
+    const outer=room-.03<=Wp+8?room-.03:Wp
     for(const [s0,s1] of lifted?steps(point,from,to,side*(half+.25)):[[from,to]]){
       const m=(s0+s1)/2,l=s1-s0
-      street=walkCoded;strip(point,m,l,side*(half+Wp/2),Wp,.061,pave,ground,sidewalk,away,lifted);street=kerbCode
+      street=walkCoded;strip(point,m,l,side*(half+Wp/2),Wp,.061,pave,ground,sidewalk,edged(outer),lifted);street=kerbCode
       strip(point,m,l,side*(half+.25),.5,.067,granite,ground,kerbstone,away,lifted)
       if(lifted)wall(point(s0,side*half),point(s1,side*half),s0,s1,ground)
     }
+    if(snow)bank(point,from,to,side,half,Wp,way,ground,lifted)
     if(!ownTile(point(d)))return
     const m=point(d,0),labels=t.areas?.length?labelsAt(t.areas,m[0],m[1]):[],town=prewar.has(labels[3])||tallinnWood.has(labels[3])
     for(let i=0;i<3;i++){
@@ -528,8 +534,70 @@ export function pavement(t){
       if(!rule.fill)continue
       const mid=point((p.s+q.s)/2,side*(half+Wp+gap/2))
       if(lotAt(...mid)||trackNear(...mid,gap/2+2))continue
-      if(rule.fill==='paving'){street=walkCoded;walkFrom=Wp;strip(point,(p.s+q.s)/2,q.s-p.s,side*(half+Wp+gap/2),gap,.061,pave,ground,sidewalk,away,lifted);walkFrom=0;street=kerbCode;continue}
+      if(rule.fill==='paving'){street=walkCoded;walkFrom=Wp;strip(point,(p.s+q.s)/2,q.s-p.s,side*(half+Wp+gap/2),gap,.061,pave,ground,sidewalk,edged(outer),lifted);walkFrom=0;street=kerbCode;continue}
       garden(point,p.s,q.s,side,half+Wp,rule.edge,near.house)
+    }
+  }
+  // B1668: a pavement's outer edge, metres from the kerb's face, rides in its touch as a negative reach (no junction
+  // patch reads it: their radius must be over .1), for winter's thicker snow along a wall.
+  function edged(o){return [0,0,0,0,0,-o]}
+  // B1668: the other ways round the tile by 20 m cell, for where a bank is cut: a side street, a driveway or a path that
+  // comes across the kerb.
+  let across=null
+  const crosses=(way,x,z,dx,dz)=>{
+    if(!across){
+      across=new Map()
+      for(const w of [...t.ways||[],...t.reach||[]])if(w.line?.length>1)for(let k=1;k<w.line.length;k++){
+        const p=w.line[k-1],q=w.line[k],r=(w.width||2)/2+BANK.clear.way
+        for(let i=Math.floor((Math.min(p[0],q[0])-r)/20);i<=Math.floor((Math.max(p[0],q[0])+r)/20);i++)
+          for(let j=Math.floor((Math.min(p[1],q[1])-r)/20);j<=Math.floor((Math.max(p[1],q[1])+r)/20);j++){const c=i*65536+j;if(!across.has(c))across.set(c,[]);across.get(c).push([w,p,q])}
+      }
+    }
+    for(const [w,p,q] of across.get(Math.floor(x/20)*65536+Math.floor(z/20))||[]){
+      if(w===way)continue
+      const ux=q[0]-p[0],uz=q[1]-p[1],l=Math.hypot(ux,uz)
+      if(l<.3||Math.abs((ux*dx+uz*dz)/l)>.85)continue // one running along the street (its other half, a parallel path)
+      const g=Math.max(0,Math.min(1,((x-p[0])*ux+(z-p[1])*uz)/(l*l)))
+      if(Math.hypot(x-p[0]-ux*g,z-p[1]-uz*g)<(w.width||2)/2+BANK.clear.way)return true
+    }
+    return false
+  }
+  // B1668: the plough's snow bank along the kerb of a street's piece from a to b on one side (snow-bank-rules.js), its
+  // heap laid into this mesh like the blocks (no draw call of its own), each face by the tile its middle lies in. Cut
+  // at crossings (painted or not), where another way comes across, by bus and tram stops; narrower on a narrow pavement.
+  // Its vertices: slush 10 + the share across the heap (0 the road's foot), meet.x the share of the crest's height.
+  const snowPaint=new T.Color(0xeef1f4)
+  function bank(point,a,b,side,half,room,way,ground,lifted){
+    const [x0,z0]=point(a,0),[x1,z1]=point(a+1,0),dx=x1-x0,dz=z1-z0
+    const stops=t.stops||[],zebras=zebrasOf(way)
+    const cut=s=>{
+      const [x,z]=point(s,side*(half+.3))
+      return zebras.some(({p,dir,near,far})=>Math.abs((x-p[0])*dir[0]+(z-p[1])*dir[1])<Math.abs(far-near)/2+BANK.clear.zebra)||
+        stops.some(([u,v])=>Math.hypot(u-x,v-z)<BANK.clear.stop)||crosses(way,x,z,dx,dz)
+    }
+    const sections=bankSections(a,b,s=>point(s,side*half),cut,room)
+    if(!sections.length)return
+    const {points:ps,faces:fs}=bankMesh(sections),at=[]
+    for(const [s,o,y,c,k] of ps){
+      const [u,v]=point(s,side*(half+o)),g=typeof ground==='function'?ground(u,v):terrain(t,u,v)
+      at.push([u,g+(o<0?lift(way):.067+(lifted?raiseAt(u,v):0))+y,v,c,k,s])
+    }
+    // Counter-clockwise from above, whichever side of the street it lies on.
+    const up=([a,b,c])=>{const p=at[a],q=at[b],r=at[c];return (q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2])}
+    const flip=fs.reduce((sum,f)=>sum+up(f),0)<0
+    const base=points.length/3,used=new Map()
+    for(const f of fs){
+      const cx=(at[f[0]][0]+at[f[1]][0]+at[f[2]][0])/3,cz=(at[f[0]][2]+at[f[1]][2]+at[f[2]][2])/3
+      if(!ownTile([cx,cz]))continue
+      const ids=f.map(i=>{
+        if(!used.has(i)){
+          const [u,y,v,c,k,s]=at[i]
+          used.set(i,base+used.size)
+          points.push(u,y,v);snowPaint.toArray(colors,colors.length);slush.push(10+c);ranks.push(0);runs.push(s);kinds.push(0);meet.push(k,0,0,0);reach.push(0,0)
+        }
+        return used.get(i)
+      })
+      faces.push(...(flip?[ids[0],ids[2],ids[1]]:ids))
     }
   }
   // B1618: a front garden's edge along a pavement from s0 to s1 at offset o: a low concrete edging and a hedge or a low
@@ -837,7 +905,7 @@ export function pavement(t){
         // B1618: as wide as the stem's pavement, on the kerb's lift, with the kerb's face.
         for(const [s0,s1] of up?steps(point,-.02,len+.02,out*.25):[[-.02,len+.02]]){
           street=walkCode(stem,W) // B1646
-          strip(point,(s0+s1)/2,s1-s0,out*W/2,W,.061,pave,ground,sidewalk,away,up)
+          strip(point,(s0+s1)/2,s1-s0,out*W/2,W,.061,pave,ground,sidewalk,edged(W),up) // B1668
           street=codeOf(stem)
           strip(point,(s0+s1)/2,s1-s0,out*.25,.5,.067,granite,ground,kerbstone,away,up)
           if(up)wall(point(s0),point(s1),s0,s1,ground)
@@ -881,7 +949,7 @@ export function pavement(t){
         // B1645: the pavement's rows fan round the bend, its stones metres along the middle of the pavement.
         const walkside=Object.assign((u,v)=>walkAt(Math.hypot(u-at[0],v-at[1])-width/2),{along:(u,v)=>turned(u,v)*(width/2+W/2)})
         street=walkCode(way,W) // B1646: as the street's pavement, its kerb with the street's wear
-        for(const p of mitre(at,from,to,width/2,width/2+W))area(p,.061,pave,ground,walkside,away,up)
+        for(const p of mitre(at,from,to,width/2,width/2+W))area(p,.061,pave,ground,walkside,edged(W),up) // B1668
         street=codeOf(way)
         for(const p of wedge)area(p,.067,granite,ground,kerbside,away,up)
         street=0

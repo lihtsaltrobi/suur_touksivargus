@@ -2,8 +2,8 @@
 // sharp, only the 3D picture gets softer. The sharpness found is remembered, so the next visit starts smoothly.
 // B1582: and never more pixels than the budget, which drops each time the browser takes the graphics away.
 // Rules: quality-rules.js. main.js asks pixels() whenever it sizes the picture.
-import {fit,fresh,judge,interrupt,capped,shrink,remember,recall} from './quality-rules.js'
-import {G,onFrame,testApi} from './game.js'
+import {fit,fresh,judge,interrupt,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier} from './quality-rules.js'
+import {G,w,onFrame,onSetup,testApi} from './game.js'
 
 const key='sharpness',gpu='gpuBudget',test=location.search==='?test'
 const read=()=>{try{return test?0:+localStorage.getItem(key)||0}catch{return 0}}
@@ -11,8 +11,15 @@ const state=fresh(read())
 // Read in a test too: a test that takes the graphics away checks that the next load starts lower.
 let area=(()=>{try{return recall(localStorage.getItem(gpu),Date.now())}catch{return recall(null,0)}})()
 const device=()=>capped(devicePixelRatio,innerWidth,innerHeight,area)
-export const level=()=>state.level
-export const pixels=()=>fit(state,device())
+// B1669: the player's graphics setting (quality-rules.js presets), kept; 'auto' finds the tier as before.
+let choice=(()=>{try{return readPreset(localStorage.getItem('graphics'))}catch{return 'auto'}})()
+export const level=()=>tierOf(choice,state.level)
+export const pixels=()=>presets[choice]==null?fit(state,device()):ratio(pixelTier(choice,state.level,device()),device())
+export function choose(c){
+  choice=readPreset(c)
+  try{localStorage.setItem('graphics',choice)}catch{}
+  interrupt(state);G.quality=level();window.onresize?.();mark()
+}
 // The browser took the graphics away while drawn pixels were in the buffer: fewer from now on, and on the next visit.
 export function lost(drawn){
   area=shrink(area,drawn)
@@ -28,10 +35,24 @@ document.addEventListener('visibilitychange',()=>{
 onFrame(1,()=>{
   const now=performance.now(),ms=now-before;before=now
   begun||=now
-  G.quality=state.level // B1475: the street crowd's cap follows the tier (throng.js)
+  G.quality=level() // B1475: the street crowd's cap follows the tier (throng.js); B1669: or the player's setting
   // While the city is still being built around a newcomer the pace says nothing about the graphics card.
-  if(now-begun<5000||document.hidden||!judge(state,ms,now,device()))return
+  if(presets[choice]!=null||now-begun<5000||document.hidden||!judge(state,ms,now,device()))return
   window.onresize?.()
   try{if(!test)localStorage.setItem(key,state.level)}catch{}
 })
-testApi({quality:{state,pixels,lost,get area(){return area},get ratio(){return G.renderer?.getPixelRatio()}}})
+// B1669: its row in the Controls panel (H), beside Silumine (taa.js).
+const row=()=>'<p class=gfx>Graafika: '+Object.keys(presetNames).map(k=>'<button data-gfx='+k+'>'+presetNames[k]+'</button>').join(' ')+'</p>'
+function mark(){for(const b of document.querySelectorAll('[data-gfx]'))b.setAttribute('aria-pressed',String(b.dataset.gfx===choice))}
+onSetup(()=>{
+  document.addEventListener('click',e=>{
+    const b=e.target.closest?.('[data-gfx]')
+    if(b){choose(b.dataset.gfx);w?.toast?.('Graafika: '+presetNames[choice])}
+  })
+  document.getElementById('keys')?.addEventListener('click',()=>queueMicrotask(()=>{
+    const box=document.querySelector('#panel[open] #controlsSettings')
+    if(box&&!box.querySelector('.gfx'))box.insertAdjacentHTML('afterbegin',row())
+    mark()
+  }))
+})
+testApi({quality:{state,pixels,lost,choose,get choice(){return choice},get level(){return level()},get area(){return area},get ratio(){return G.renderer?.getPixelRatio()}}})

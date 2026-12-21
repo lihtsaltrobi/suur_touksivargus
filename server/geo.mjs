@@ -394,8 +394,15 @@ const farther=farStreets(async(i,j)=>{
 })
 // B1523: whether a tile comes from the bundled archives (tests).
 export const bundled=(i,j)=>!!archived(i,j)
+// B1665: the start map's other base maps, as 1.5 km images like the atlas: Maa- ja Ruumiamet's Eesti kaart and
+// põhikaart, and the hybrid layer (roads, streets and names, transparent) to lay over the photos.
+export const basemaps={alus:{wms:'alus',layer:'MA-ALUS',format:'jpeg'},pohi:{wms:'alus',layer:'pohi_vr2',format:'jpeg'},hybrid:{wms:'fotokaart',layer:'HYBRID',format:'png'}}
+// A level digit after the name (alus2): tiles four times as wide per level, 1.5 km to 384 km, so a map seen from far
+// out shows the base map's own scale (names readable) and not a 1.5 km tile shrunk to a few pixels.
+export const baseOf=type=>{const m=/^(alus|pohi|hybrid)([0-4]?)$/.exec(type);return m&&{...basemaps[m[1]],span:1500*4**(+m[2]||0)}}
+const isJpeg=b=>b[0]===255&&b[1]===216,isPng=b=>b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71
 export async function data(type,i,j){
-  const span=type==='atlas'?1500:300
+  const span=baseOf(type)?.span||(type==='atlas'?1500:300)
   const x=i*span,z=j*span
   if(x < -220000 || x>210000 || z< -40000 || z>220000)return null
   const bbox=[E+x-span/2,N-z-span/2,E+x+span/2,N-z+span/2]
@@ -403,6 +410,12 @@ export async function data(type,i,j){
     const r=await get('https://kaart.maaamet.ee/wms/fotokaart?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=EESTIFOTO&STYLES=&SRS=EPSG:3301&FORMAT=image/jpeg&WIDTH=512&HEIGHT=512&BBOX='+bbox)
     const buf=Buffer.from(await r.arrayBuffer())
     return buf[0]===255&&buf[1]===216?buf:null
+  })
+  if(baseOf(type))return once(type+[i,j],async()=>{
+    const m=baseOf(type),png=m.format==='png'
+    const r=await get('https://kaart.maaamet.ee/wms/'+m.wms+'?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS='+m.layer+'&STYLES=&SRS=EPSG:3301&FORMAT=image/'+m.format+(png?'&TRANSPARENT=TRUE':'')+'&WIDTH=512&HEIGHT=512&BBOX='+bbox)
+    const buf=Buffer.from(await r.arrayBuffer())
+    return (png?isPng(buf):isJpeg(buf))?buf:null
   })
   if(type==='houses')return houses(i,j,E,N,get)
   if(type==='oldtown')return once('oldtown'+[i,j],()=>gzipSync(JSON.stringify(oldTown[i+','+j]||[])))

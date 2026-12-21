@@ -36,7 +36,9 @@ const GROUP={
       // The gutter along the kerb holds the water longest.
       else{wetGroup=vec4(1,0,0,0);wetGutter=smoothstep(.86,.99,wetA);}
     }else if(vSlush<3.8||(vSlush>6.5&&vSlush<8.))wetGroup=vec4(1,0,0,0);
-    else wetGroup=vec4(0,1,0,0);`,
+    else wetGroup=vec4(0,1,0,0);
+    // B1668: under winter's snow only what winter.js calls wet (snowWet: the wheel tracks, the trodden lanes) shines.
+    wetMask*=mix(1.,snowWet,uSnow);`,
   // Walls and roofs (facades.js, oldtown.js, townhouse.js, facade-kits.js): what faces the sky is a roof; an upright
   // face is wet only in the splash zone over its foot, which grime.js's attribute gives (none known: dry).
   building:`

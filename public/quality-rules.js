@@ -26,6 +26,15 @@ export function recall(text,now){
   }catch{return budget}
 }
 export const slow=23,quick=17.6,frames=40
+// B1669: the graphics setting in the Controls panel (H). Automaatne finds the tier from the frame times as before;
+// the others fix it: Kõrge the sharpest tier with every effect, Keskmine the middle one, Madal the lowest (fewer
+// pixels, the costly effects off: every feature that asks the tier, quality.js level(), follows it).
+export const presets={auto:null,high:0,medium:2,low:4}
+export const presetNames={auto:'Automaatne',low:'Madal',medium:'Keskmine',high:'Kõrge'}
+export const readPreset=text=>Object.hasOwn(presets,text)?text:'auto'
+// The tier the features use, and the one the pixels are drawn at (as low as this screen allows).
+export const tierOf=(choice,auto)=>presets[choice]??auto
+export const pixelTier=(choice,auto,device)=>presets[choice]==null?auto:Math.min(presets[choice],last(device))
 export const fresh=(level=0)=>({level,times:[],calm:0,wait:8000,after:0})
 // B1357: a suspended tab supplies no evidence that a sharper picture
 // would run well. Keep the chosen level and the backoff from earlier tries.

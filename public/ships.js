@@ -125,6 +125,14 @@ function harbours(){
     if(distance(q)<q.r+30)for(const b of q.walls)if(distance(b)<Math.max(b.w,b.d)/2+25)G.walls.push(b)
   }
 }
+// B1657: the deck height of a built yacht-harbour jetty at x,z (boats.js steps a sailor off onto it), else null.
+export function jettyFloor(x,z){
+  for(const q of quays)for(const b of q.walls||[]){
+    const dx=x-b.x,dz=z-b.z
+    if(b.roofAt&&Math.abs(dx*b.c-dz*b.s)<b.w/2&&Math.abs(dz*b.c+dx*b.s)<b.d/2)return b.roofAt(x,z)
+  }
+  return null
+}
 onSetup(()=>{
   quays=Object.entries(jetties).map(([name,list])=>{
     const xs=list.flatMap(q=>[q[0],q[2]]),zs=list.flatMap(q=>[q[1],q[3]]),x=(Math.min(...xs)+Math.max(...xs))/2,z=(Math.min(...zs)+Math.max(...zs))/2
