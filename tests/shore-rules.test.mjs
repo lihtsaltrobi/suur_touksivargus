@@ -86,15 +86,32 @@ test('B1728 a beach is soft and a harbour quay hard, and the sand is painted onl
   // Row 65 lies 2.3 m inland of the line, row 72 some 19 m.
   const sand=[0xc9,0xb8,0x9b],dist=c=>Math.hypot(...c.map((v,k)=>v-sand[k]))
   assert.ok(dist(at(sandy,40,65))<dist(at(plain,40,65))-40,'sand by the water '+at(sandy,40,65))
-  assert.deepEqual(at(sandy,40,72),at(plain,40,72),'the cover beyond the strip')
+  assert.equal(differ(at(sandy,40,72),at(plain,40,72)),0,'the cover beyond the strip')
   // Row 22 of the harbour tile lies 1.5 m inland of its quay.
-  assert.deepEqual(at(groundPaint(grass,1350,-1050,[],quay),40,22),at(groundPaint(grass,1350,-1050,[]),40,22),'no sand on a quay')
+  assert.equal(differ(at(groundPaint(grass,1350,-1050,[],quay),40,22),at(groundPaint(grass,1350,-1050,[]),40,22)),0,'no sand on a quay')
 })
 
-test('B1728 the ground job carries the shore to the worker and paints the same sand',async()=>{
+// How many bytes two arrays differ in (assert.deepEqual on big arrays costs a lot of memory when they differ).
+const differ=(a,b)=>{if(a.length!==b.length)return Infinity;let n=0;for(let k=0;k<a.length;k++)if(a[k]!==b[k])n++;return n}
+
+test('B1728 the ground job works the shore out with the paint, the same in a worker as on the page',async()=>{
   const {groundJob}=await import('../public/ground-job-rules.js')
-  const t=tileAt(-10,-1),shore=fieldOf(t),job={cover:null,x0:t.x-150,z0:t.z-150,roads:[],heights:null,side:16,shore}
-  const got=groundJob(structuredClone(job)),own=groundPaint(null,t.x-150,t.z-150,[],shore)
-  assert.deepEqual(got.data,own.data)
-  assert.notDeepEqual(own.data,groundPaint(null,t.x-150,t.z-150,[]).data,'Stroomi has sand')
+  const t=tileAt(-10,-1),sea={rects:strips(t),near:true},x0=t.x-150,z0=t.z-150
+  const job={cover:null,x0,z0,roads:[],heights:null,side:16,sea}
+  const page=groundJob(job),worker=groundJob(structuredClone(job)),field=shoreField(sea.rects,x0,z0)
+  assert.equal(differ(page.shore.data,field.data),0,'the field as shoreField makes it')
+  assert.equal(differ(worker.shore.data,field.data),0,'and after the copy to the worker')
+  assert.equal(differ(worker.soft,softField(field)),0)
+  assert.equal(differ(worker.data,page.data),0)
+  assert.equal(differ(page.data,groundPaint(null,x0,z0,[],field).data),0,'the sand by that same field')
+  assert.ok(differ(page.data,groundPaint(null,x0,z0,[]).data)>100,'Stroomi has sand')
+  // A field already worked out is used, not made again; a tile with no sea round it gets none.
+  const again=groundJob({...job,sea:null,shore:field})
+  assert.equal(again.shore,null);assert.equal(differ(again.data,page.data),0)
+  assert.equal(groundJob({...job,sea:null}).shore,null)
+})
+
+test('B1728 only the coast is worked out: open sea and dry land are filled at once',()=>{
+  const water=shoreField([[-500,500,-500,500]],-150,-150),land=shoreField([],-150,-150)
+  assert.ok(water.data.every(v=>v===0));assert.ok(land.data.every(v=>v===255))
 })

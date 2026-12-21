@@ -4,13 +4,17 @@
 // page does it itself. The heights stay on the page: they take less than sending them would, and what is laid on the
 // ground asks for them all through the build.
 import {groundPaint} from './ground-paint-rules.js'
+import {shoreField,softField} from './shore-rules.js'
 
 // job: {cover, x0, z0, roads, heights?, side, shore?}: heights of the (side + 1)² points of a square grid `side` cells of
-// 300/side m, row by row from the north-west corner (T.PlaneGeometry's order once laid flat). B1728: shore, the tile's
-// sea shore (shore-rules.js shoreField, plain data), for the sand along it.
-export function groundJob({cover,x0,z0,roads,heights,side,shore=null}){
-  const {size,data}=groundPaint(cover,x0,z0,roads,shore)
-  return {size,data,normals:heights?gridNormals(heights,side,300/side):null}
+// 300/side m, row by row from the north-west corner (T.PlaneGeometry's order once laid flat). B1728: the tile's sea
+// shore for the sand along it: shore, the field already worked out (shore-rules.js shoreField), or sea, the strips
+// to work it out from ({rects,near}, sea.js seaOf), and then the field and its softness come back with the paint, so
+// the sand and the water go by one shore and neither is worked out on the page's thread.
+export function groundJob({cover,x0,z0,roads,heights,side,shore=null,sea=null}){
+  const made=!shore&&sea?shoreField(sea.rects,x0,z0,{near:sea.near}):null
+  const {size,data}=groundPaint(cover,x0,z0,roads,shore||made)
+  return {size,data,normals:heights?gridNormals(heights,side,300/side):null,shore:made,soft:made&&softField(made)}
 }
 // What BufferGeometry.computeVertexNormals() gives for that grid: each corner sums the cross products of the
 // triangles that meet in it, cut from the north-east to the south-west corner of every cell.

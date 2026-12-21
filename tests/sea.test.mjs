@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {data} from '../server/geo.mjs'
-import {inBay,bay,seaMaterial,pondMaterial,tide} from '../public/sea.js'
+import {inBay,bay,seaMaterial,pondMaterial,tide,knownShore,adoptShore,seaOf} from '../public/sea.js'
+import {shoreField,softField} from '../public/shore-rules.js'
 import {terrain} from '../public/streets.js'
 import {rise} from '../public/water-rules.js'
 import {T} from '../public/art.js'
@@ -23,6 +24,12 @@ test('Tallinn Bay follows the same spans on adjacent tiles and excludes dry land
 test('B1728 the bay reaches over every cell its smooth shore touches, on the ground, with a shore map of its own',()=>{
   const grid=Array.from({length:289},(_,i)=>(i*31%13)*.28)
   const tile={x:-300,z:-600,grid,ways:[],g:new T.Group(),sea:[[-150,-148,-750,-562],[-148,-104,-750,-558],[-104,150,-750,-560]]}
+  // Until its shore comes (from the ground job) the strips answer; the field, once taken in, then.
+  assert.equal(knownShore(tile),null)
+  assert.equal(inBay(tile,-300,-561.5),true,'in the strips')
+  const {rects,near}=seaOf(tile),field=shoreField(rects,-450,-750,{near})
+  adoptShore(tile,field,softField(field))
+  assert.equal(knownShore(tile).field,field)
   bay(tile)
   const {geometry,material}=tile.g.children[0],p=geometry.attributes.position,index=geometry.index.array
   // The shared material's program and live uniforms, its own shore.

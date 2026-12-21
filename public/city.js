@@ -1,7 +1,7 @@
 import {camera,scene,G} from './game.js'
 import {previewTiles,leadPoint,velocity} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
-import {bay,ponds,tide,inWater,shoreOf} from './sea.js'
+import {bay,ponds,tide,inWater,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
@@ -352,7 +352,9 @@ export function city(root,plugins,warm=()=>()=>true){
     const roads=[...t.ways||[],...t.reach||[]].filter(w=>w.width>=4&&w.line?.length>1&&!w.bridge&&!w.tunnel&&!w.passage).map(w=>({line:w.line,half:w.width/2}))
     const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1,size=PAINT.size,step=300/(size-1)
     const heights=side>16?Float32Array.from({length:pos.count},(_,i)=>pos.getY(i)):null
-    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore:shoreOf(t)}) // B1728: the shore, for the sand
+    // B1728: the sea's shore for the sand, worked out in the same job unless an earlier build has it.
+    const shore=knownShore(t)?.field||null,sea=shore?null:seaOf(t)
+    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea});t.painting.sea=!!sea
     const map=new T.DataTexture(null,size,size,T.RGBAFormat)
     map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true
     map.anisotropy=filtering(G.quality)
@@ -367,10 +369,13 @@ export function city(root,plugins,warm=()=>()=>true){
     const work=t.painting
     if(!work)return true
     if(!work.done&&performance.now()<work.late)return false
-    const {data,normals}=work.take(),{map}=t.ground,geo=t.groundMesh.geometry
+    const {data,normals,shore,soft}=work.take(),{map}=t.ground,geo=t.groundMesh.geometry
     map.image.data=data;map.needsUpdate=true
     if(normals)geo.setAttribute('normal',new T.BufferAttribute(normals,3))
     t.painting=null
+    // B1728: the shore came with the paint: the water goes in now, before the tile is shown (worked out here if a
+    // worker of an older page sent none).
+    if(work.sea){if(shore)adoptShore(t,shore,soft);bay(t)}
     return true
   }
   // B1401: the land cover colours the ground per vertex: fully on bare ground, a faint tint over the aerial photo.
@@ -483,7 +488,8 @@ export function city(root,plugins,warm=()=>()=>true){
     t.kits.tags=(x,z)=>{const k=Math.floor(x/30)+','+Math.floor(z/30);if(!tagged.has(k))tagged.set(k,tagsOf(labelsAt(t.areas||[],x,z)));return tagged.get(k)} // B1283
     t.plates=[]
     const fitted=model.attach(t,G.quality) // B1534: only the visible bridge details change
-    bay(t);ponds(t);waterBridges(t,fitted) // B1500: a deck and railings for a bridge over water
+    if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
+    ponds(t);waterBridges(t,fitted) // B1500: a deck and railings for a bridge over water
     platform(t,solid)
     yield
     if(!t.x&&!t.z)office(t,plugins)

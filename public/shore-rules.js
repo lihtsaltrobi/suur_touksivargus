@@ -36,18 +36,35 @@ export function shoreField(rects,x0,z0,{near=true}={}){
     const ci=Math.min(pad+N-1,Math.max(pad,i)),cj=Math.min(pad+N-1,Math.max(pad,j))
     if(ci!==i||cj!==j)cover[j*W+i]=cover[cj*W+ci]
   }
-  const f=blur(cover,W,SHORE.blur/s)
+  // B1728: only round the coast is there work. Past pad texels from every texel the strips cover in part or that
+  // differs from a neighbour, the distance is beyond the kept range either way: all water or all land. The blur and
+  // the distances run on a window round those texels alone, wide enough that their values there are those of the
+  // whole grid, bit for bit.
+  let i0=W,i1=-1,j0=W,j1=-1
+  for(let j=0;j<W;j++)for(let i=0;i<W;i++){
+    const n=j*W+i,c=cover[n]
+    if(c>1e-6&&c<1-1e-6||i+1<W&&(cover[n+1]>=.5)!==(c>=.5)||j+1<W&&(cover[n+W]>=.5)!==(c>=.5)){
+      if(i<i0)i0=i;if(i>i1)i1=i;if(j<j0)j0=j;if(j>j1)j1=j
+    }
+  }
+  const data=new Uint8Array(N*N),r=Math.ceil(3*SHORE.blur/s),core=pad+1,reach=pad+r+1
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++)data[j*N+i]=cover[(j+pad)*W+i+pad]>=.5?0:255
+  if(i1<0)return {size:N,x0,z0,step:s,data}
+  const wx0=Math.max(0,i0-core-reach),wx1=Math.min(W-1,i1+core+reach),wz0=Math.max(0,j0-core-reach),wz1=Math.min(W-1,j1+core+reach)
+  const w=wx1-wx0+1,h=wz1-wz0+1,part=new Float32Array(w*h)
+  for(let j=0;j<h;j++)part.set(cover.subarray((j+wz0)*W+wx0,(j+wz0)*W+wx0+w),j*w)
+  const f=blur(part,w,h,SHORE.blur/s)
   // Whole texels on either side of the half-way line, then the distance of every texel to the other side's.
-  const wet=new Uint8Array(W*W)
-  for(let n=0;n<W*W;n++)wet[n]=f[n]>=.5?1:0
-  const toWater=edt(wet,W,1),toLand=edt(wet,W,0)
-  const data=new Uint8Array(N*N)
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-    const n=(j+pad)*W+i+pad
+  const wet=new Uint8Array(w*h)
+  for(let n=0;n<w*h;n++)wet[n]=f[n]>=.5?1:0
+  const toWater=edt(wet,w,h,1),toLand=edt(wet,w,h,0)
+  const ci0=Math.max(0,i0-core-pad),ci1=Math.min(N-1,i1+core-pad),cj0=Math.max(0,j0-core-pad),cj1=Math.min(N-1,j1+core-pad)
+  for(let j=cj0;j<=cj1;j++)for(let i=ci0;i<=ci1;i++){
+    const n=(j+pad-wz0)*w+i+pad-wx0
     let dist=wet[n]?-(Math.sqrt(toLand[n])-.5)*s:(Math.sqrt(toWater[n])-.5)*s
     // Next to the line, where the texels' steps would show, the blurred share says where between two texels it runs.
     if(Math.abs(dist)<1.5*s){
-      const gx=(f[n+1]-f[n-1])/(2*s),gz=(f[n+W]-f[n-W])/(2*s),g=Math.hypot(gx,gz)
+      const gx=(f[n+1]-f[n-1])/(2*s),gz=(f[n+w]-f[n-w])/(2*s),g=Math.hypot(gx,gz)
       if(g>1e-3){
         const lin=Math.max(-2*s,Math.min(2*s,(.5-f[n])/g)),k=Math.min(1,Math.max(0,1.5-Math.abs(dist)/s))
         dist=dist+(lin-dist)*k
@@ -106,46 +123,46 @@ export function softField(field){
   if(!HARBOURS.boxes.some(([a,b,c,d])=>a<x1+reach&&c>field.x0-reach&&b<z1+reach&&d>field.z0-reach))return out.fill(255)
   const land=new Uint8Array(N*N)
   for(let n=0;n<N*N;n++)land[n]=decode(field.data[n])>0?1:0
-  const near=edt(land,N,1,true)
+  const near=edt(land,N,N,1,true)
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     let n=j*N+i
     if(!land[n]&&near.site[n]>=0)n=near.site[n]
     src[j*N+i]=Math.round(255*softAt(field.x0+(n%N)*field.step,field.z0+Math.floor(n/N)*field.step))
   }
-  const b=blur(Float32Array.from(src),N,3)
+  const b=blur(Float32Array.from(src),N,N,3)
   for(let n=0;n<N*N;n++)out[n]=Math.round(b[n])
   return out
 }
 
-// A separable Gaussian of sigma texels over a W×W grid, the edges held.
-function blur(src,W,sigma){
+// A separable Gaussian of sigma texels over a w×h grid, the edges held.
+function blur(src,w,h,sigma){
   const r=Math.ceil(3*sigma),k=[]
   let sum=0
-  for(let o=-r;o<=r;o++){const w=Math.exp(-o*o/(2*sigma*sigma));k.push(w);sum+=w}
+  for(let o=-r;o<=r;o++){const v=Math.exp(-o*o/(2*sigma*sigma));k.push(v);sum+=v}
   for(let o=0;o<k.length;o++)k[o]/=sum
-  const tmp=new Float32Array(W*W),out=new Float32Array(W*W),at=i=>i<0?0:i>=W?W-1:i
-  for(let j=0;j<W;j++){
-    const row=j*W
-    for(let i=0;i<W;i++){
+  const tmp=new Float32Array(w*h),out=new Float32Array(w*h),cx=i=>i<0?0:i>=w?w-1:i,cz=j=>j<0?0:j>=h?h-1:j
+  for(let j=0;j<h;j++){
+    const row=j*w
+    for(let i=0;i<w;i++){
       let v=0
-      if(i>=r&&i<W-r)for(let o=-r;o<=r;o++)v+=k[o+r]*src[row+i+o]
-      else for(let o=-r;o<=r;o++)v+=k[o+r]*src[row+at(i+o)]
+      if(i>=r&&i<w-r)for(let o=-r;o<=r;o++)v+=k[o+r]*src[row+i+o]
+      else for(let o=-r;o<=r;o++)v+=k[o+r]*src[row+cx(i+o)]
       tmp[row+i]=v
     }
   }
-  for(let j=0;j<W;j++)for(let i=0;i<W;i++){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     let v=0
-    if(j>=r&&j<W-r)for(let o=-r;o<=r;o++)v+=k[o+r]*tmp[(j+o)*W+i]
-    else for(let o=-r;o<=r;o++)v+=k[o+r]*tmp[at(j+o)*W+i]
-    out[j*W+i]=v
+    if(j>=r&&j<h-r)for(let o=-r;o<=r;o++)v+=k[o+r]*tmp[(j+o)*w+i]
+    else for(let o=-r;o<=r;o++)v+=k[o+r]*tmp[cz(j+o)*w+i]
+    out[j*w+i]=v
   }
   return out
 }
-// Squared distance (texels) of every texel of a W×W grid to the nearest whose mask is `value` (Felzenszwalb and
+// Squared distance (texels) of every texel of a w×h grid to the nearest whose mask is `value` (Felzenszwalb and
 // Huttenlocher: lower envelopes of parabolas, a column pass and a row pass); with `sites`, also which texel that is.
-function edt(mask,W,value,sites=false){
-  const INF=1e20,col=new Float64Array(W*W),row=sites?new Int32Array(W*W):null
-  const f=new Float64Array(W),d=new Float64Array(W),arg=new Int32Array(W),v=new Int32Array(W),z=new Float64Array(W+1)
+function edt(mask,w,h,value,sites=false){
+  const INF=1e20,M=Math.max(w,h),col=new Float64Array(w*h),row=sites?new Int32Array(w*h):null
+  const f=new Float64Array(M),d=new Float64Array(M),arg=new Int32Array(M),v=new Int32Array(M),z=new Float64Array(M+1)
   const pass=n=>{
     let k=0;v[0]=0;z[0]=-INF;z[1]=INF
     for(let q=1;q<n;q++){
@@ -159,22 +176,22 @@ function edt(mask,W,value,sites=false){
     for(let q=0;q<n;q++){while(z[k+1]<q)k++;const p=v[k];d[q]=(q-p)*(q-p)+f[p];arg[q]=p}
   }
   // A line with no site at all (most of a tile is all land or all sea) is all INF, with no pass.
-  for(let i=0;i<W;i++){
+  for(let i=0;i<w;i++){
     let any=false
-    for(let j=0;j<W;j++){const site=mask[j*W+i]===value;f[j]=site?0:INF;any||=site}
-    if(!any){for(let j=0;j<W;j++)col[j*W+i]=INF;continue}
-    pass(W)
-    for(let j=0;j<W;j++){col[j*W+i]=d[j];if(row)row[j*W+i]=arg[j]}
+    for(let j=0;j<h;j++){const site=mask[j*w+i]===value;f[j]=site?0:INF;any||=site}
+    if(!any){for(let j=0;j<h;j++)col[j*w+i]=INF;continue}
+    pass(h)
+    for(let j=0;j<h;j++){col[j*w+i]=d[j];if(row)row[j*w+i]=arg[j]}
   }
-  const out=new Float64Array(W*W),site=sites?new Int32Array(W*W):null
-  for(let j=0;j<W;j++){
+  const out=new Float64Array(w*h),site=sites?new Int32Array(w*h):null
+  for(let j=0;j<h;j++){
     let any=false
-    for(let i=0;i<W;i++){f[i]=col[j*W+i];any||=f[i]<INF}
-    if(!any){for(let i=0;i<W;i++){out[j*W+i]=INF;if(site)site[j*W+i]=-1}continue}
-    pass(W)
-    for(let i=0;i<W;i++){
-      out[j*W+i]=d[i]
-      if(site)site[j*W+i]=d[i]>=INF/2?-1:row[j*W+arg[i]]*W+arg[i]
+    for(let i=0;i<w;i++){f[i]=col[j*w+i];any||=f[i]<INF}
+    if(!any){for(let i=0;i<w;i++){out[j*w+i]=INF;if(site)site[j*w+i]=-1}continue}
+    pass(w)
+    for(let i=0;i<w;i++){
+      out[j*w+i]=d[i]
+      if(site)site[j*w+i]=d[i]>=INF/2?-1:row[j*w+arg[i]]*w+arg[i]
     }
   }
   if(sites)out.site=site

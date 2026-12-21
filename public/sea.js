@@ -8,21 +8,34 @@ import {waveMap} from './waves.js'
 import {SHORE,shoreField,shoreAt,softField,strips,encode} from './shore-rules.js'
 
 // B1728: the smooth shore (shore-rules.js), worked out once for a tile's sea and shared by every copy of the tile
-// that carries the same strips. Null on a tile with no sea round it.
+// that carries the same strips: the distance field and its softness. A tile worker works it out with the tile's ground
+// (ground-job-rules.js, city.js paintCover); adoptShore() takes it in. Null on a tile with no sea round it.
 const fields=new WeakMap()
+const keyOf=t=>t?.sea?.length?t.sea:t?.seaNear?.length?t.seaNear:null
+const fits=(f,t)=>f&&f.x===t.x&&f.z===t.z&&f.near===t.seaNear
+// The shore once it is there, else null (inBay() then goes by the strips; the tile is not shown before it is in).
+export function knownShore(t){
+  const key=keyOf(t),f=key&&fields.get(key)
+  return fits(f,t)?f:null
+}
+// What a ground job needs to work out a tile's shore: its strips in world metres; null when it has no sea round it.
+export const seaOf=t=>keyOf(t)?{rects:strips(t),near:!!t.seaNear}:null
+export function adoptShore(t,field,soft){
+  const key=keyOf(t)
+  if(key)fields.set(key,{x:t.x,z:t.z,near:t.seaNear,field,soft})
+}
+// The shore, worked out here and now if no worker brought it (no ground job: the photo's A/B, a test).
 export function shoreOf(t){
-  const key=t?.sea?.length?t.sea:t?.seaNear?.length?t.seaNear:null
+  const key=keyOf(t)
   if(!key)return null
-  let f=fields.get(key)
-  if(!f||f.x!==t.x||f.z!==t.z||f.near!==t.seaNear){
-    f={x:t.x,z:t.z,near:t.seaNear,field:shoreField(strips(t),t.x-150,t.z-150,{near:!!t.seaNear})}
-    fields.set(key,f)
-  }
+  let f=knownShore(t)
+  if(!f){f={x:t.x,z:t.z,near:t.seaNear,field:shoreField(strips(t),t.x-150,t.z-150,{near:!!t.seaNear}),soft:null};fields.set(key,f)}
   return f.field
 }
-// In the water the player sees: under the smooth shore line, off it (past the tile's square) the strips themselves.
+// In the water the player sees: under the smooth shore line; off it (past the tile's square), or before the tile's
+// shore has come, the strips themselves.
 export function inBay(tile,x,z){
-  const field=shoreOf(tile),d=field&&shoreAt(field,x,z)
+  const field=knownShore(tile)?.field,d=field&&shoreAt(field,x,z)
   const wet=d!=null?d<0:!!tile?.sea?.some(([a,b,c,d])=>x>=tile.x+a&&x<tile.x+b&&z>=c&&z<d)
   return wet&&deck(tile,x,z)==null
 }
@@ -205,7 +218,8 @@ export function bay(t){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
   geo.setIndex(indices)
-  const mesh=new T.Mesh(geo,seaFor(field,softField(field)))
+  const f=knownShore(t)
+  const mesh=new T.Mesh(geo,seaFor(field,f.soft||=softField(field)))
   mesh.name='Tallinna laht';mesh.userData.tileGeometry=true;mesh.userData.own=true;t.g.add(mesh)
 }
 const encodeDry=encode(0)
