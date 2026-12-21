@@ -1,6 +1,7 @@
 // B1627 (doc step 8): health and death on the server (server/health.mjs, public/health-rules.js, server/msg/hits.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {shotHurt,blastHurt,taken,enclosed,koHealth,modeOf,shield,strikeDamage} from '../public/health-rules.js'
 import {healthKeeper,tol,foodMax,atHospital} from '../server/health.mjs'
 import {weapons,hitDamage,blastDamage,grenade} from '../public/weapons.js'
@@ -331,4 +332,30 @@ test('health store: the page\'s own kill line goes out only right after a death 
   k.report(b,0,100,100)
   assert.equal(k.mayTell(b,150),true)
   assert.equal(k.mayTell(b,160),false)
+})
+
+test('B1664: health comes back slowly on its own out of a fight, and the server takes that rise without calling it a free heal', async () => {
+  const {regen,regained,regenAllowed}=await import('../public/health-rules.js')
+  assert.equal(regained(50,regen.after-1,10),50,'not right after a hurt')
+  assert.ok(Math.abs(regained(50,regen.after,3)-51)<1e-9,'a point in three seconds')
+  assert.equal(regained(99.9,1e9,10),100,'never past the top');assert.equal(regained(0,1e9,10),0,'not when down')
+  let hp=1,t=0;while(hp<100&&t<1000){hp=regained(hp,1e9,1);t++}
+  assert.ok(t>=240&&t<=330,'0 to full in about five minutes: '+t+' s')
+  assert.equal(regenAllowed(0,10000,0),0,'nothing within regen.after of the last hurt')
+  assert.ok(Math.abs(regenAllowed(30000,33000,0)-1)<1e-9)
+  const src=readFileSync(new URL('../server/health.mjs',import.meta.url),'utf8')
+  assert.ok(/regenAllowed\(from,now,r\.at\)/.test(src)&&/counts\.heals\.regen\+\+/.test(src))
+  const wounds=readFileSync(new URL('../public/wounds.js',import.meta.url),'utf8')
+  assert.ok(/regained\(stats\.health,performance\.now\(\)-hurtAt/.test(wounds)&&(wounds.match(/hurtAt=performance\.now\(\)/g)||[]).length===2,'both the page\'s and the server\'s hurts reset the wait')
+})
+test('B1664: the store takes a page\'s slow regen out of a fight, not more and not in one', () => {
+  const {k,at}=rig('on'),a=at(1),b=at(2,0,-10)
+  k.hello(b,true,0);k.shot(a,b,{hit:2,w:0,n:1},0) // 75 left
+  assert.equal(k.report(b,75,undefined,1000).hp,75)
+  const before=k.counts.heals.regen;k.report(b,76,undefined,10000)
+  assert.equal(k.counts.heals.regen,before,'in the fight nothing counts as coming back on its own (a rise there is food at most)')
+  k.report(b,75,undefined,30000)
+  const free=k.counts.heals.free
+  assert.equal(k.report(b,76,undefined,33000).hp,76,'a point in three seconds is taken')
+  assert.equal(k.counts.heals.free,free,'and not counted as a free heal');assert.ok(k.counts.heals.regen>=1)
 })

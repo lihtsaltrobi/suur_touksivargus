@@ -25,10 +25,12 @@
 //            a return from a minigame room (they fill health up): taken.
 //   food     a buffet, a courier, a bake, a sauna snack: no server purchase yet, so a rise up to the largest single
 //            food heal of the game's tables (foodMax) is taken from a bucket that refills foodMax per tol.food.refill.
+//   regen    B1664: the slow rise of health on its own out of a fight (health-rules.js regen), since the last report:
+//            taken, counted.
 //   free     any other rise (the sauna, the spa, a nap) is taken out of a fight (no server hurt for tol.calm) and
 //            counted and logged (hp-heal); in a fight the part over known and food is held (on) or counted as a
 //            difference (shadow).
-import {shotHurt,blastHurt,strikeDamage,taken,shield,koHealth,modeOf} from '../public/health-rules.js'
+import {shotHurt,blastHurt,strikeDamage,taken,shield,koHealth,modeOf,regenAllowed} from '../public/health-rules.js'
 import {guarded,reach,evading,dodgeSlack,parry,moves} from '../public/fists.js'
 import {covered} from '../public/cover-rules.js'
 import {hospitals,wake} from '../public/hospital-rules.js'
@@ -65,12 +67,12 @@ export const spared=(q,now)=>q.room!=='city'||!!q.chill||!!q.away||covered(q,now
 // returns the new record.
 export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>null,wear=()=>null,diffLog=throttle(60000)}={}){
   const recs=new WeakMap(),pending=[],memory=new Map()
-  const counts={mode,hurts:{shot:0,blow:0,blast:0,ko:0},dmg:0,deaths:0,agree:0,diffs:{},held:0,heals:{known:0,food:0,free:0,room:0,respawn:0},
+  const counts={mode,hurts:{shot:0,blow:0,blast:0,ko:0},dmg:0,deaths:0,agree:0,diffs:{},held:0,heals:{known:0,food:0,free:0,room:0,respawn:0,regen:0},
     answers:{took:0,dodged:0,parry:0,shelter:0,timeout:0},refused:{dodged:0,parry:0},ghosts:0,late:0,reports:0,skipped:0,errors:0}
   let reported=''
   const rec=p=>{
     let r=recs.get(p)
-    if(!r)recs.set(p,r={hp:100,at:-Infinity,dead:0,by:null,cap:false,ref:undefined,left:0,known:0,knownUntil:0,food:foodMax,foodAt:0,power:0,fixAt:-Infinity,roomAt:-Infinity,kind:'',ghosted:false})
+    if(!r)recs.set(p,r={hp:100,at:-Infinity,dead:0,by:null,cap:false,ref:undefined,left:0,known:0,knownUntil:0,food:foodMax,foodAt:0,power:0,fixAt:-Infinity,roomAt:-Infinity,kind:'',ghosted:false,regenAt:0})
     return r
   }
   const auth=p=>mode==='on'&&rec(p).cap
@@ -241,6 +243,7 @@ export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>n
       const r=rec(p),on=auth(p)
       if(p.room!=='city'){r.roomAt=now;return null}
       counts.reports++
+      const from=r.regenAt||now;r.regenAt=now // B1664: the regen allowance runs from the last report
       const hp=Number.isFinite(claim)?Math.max(0,Math.min(100,claim)):100
       const down=deadClaim>0||hp<=0
       const out=()=>on?{hp:Math.round(r.hp),dead:r.dead||undefined}:null
@@ -274,6 +277,9 @@ export function healthKeeper({mode='shadow',send=()=>{},feed=()=>{},gearOf=()=>n
       const known=r.knownUntil>now?Math.min(up,r.known):0
       if(known){r.known-=known;up-=known;counts.heals.known++}
       if(up>0&&now-r.roomAt<tol.room){counts.heals.room++;r.hp=hp;return out()}
+      // B1664: what the page regained on its own since the last report, out of a fight (health-rules.js regen).
+      const allowed=regenAllowed(from,now,r.at),back=allowed>0?Math.min(up,allowed+.05):0
+      if(back>0){up-=back;counts.heals.regen++}
       const food=Math.min(up,foodLeft(r,now))
       if(food>0){r.food=foodLeft(r,now)-food;r.foodAt=now;up-=food;counts.heals.food++}
       if(up>0&&now-r.at>=tol.calm){

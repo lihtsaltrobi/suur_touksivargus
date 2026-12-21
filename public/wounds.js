@@ -4,7 +4,7 @@ import {nearest,wake} from './hospital-rules.js'
 import {threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
 import {tumble} from './physics.js'
-import {taken} from './health-rules.js'
+import {taken,regained} from './health-rules.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
 import {G,onFrame,onEvent,onSetup,p,stats,w,net,town,outside,seats,distance,floor,cover,deed} from './game.js'
@@ -16,10 +16,12 @@ import {nearestOfficer} from './officers.js'
 // B1627: with HEALTH_SERVER=on the server works out the damage other players do and decides the death (net.hurts,
 // server/health.mjs); this page then shows its {hurt} instead of working the hit out itself. Minigames keep their own.
 export const serverSide=()=>!!net.hurts&&!w.game
+// B1664: when anything last hurt this player (performance.now ms), for the slow heal on its own.
+let hurtAt=-Infinity
 export function damage(amount,by,source='Environment',head=false){
   if(!(amount>0)||p.dead>0||p.away&&!w.game||by!=null&&!w.game&&(cover.on||G.rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
-  hurt(from?threatAngle(p,from):NaN,took(head).flash)
+  hurt(from?threatAngle(p,from):NaN,took(head).flash);hurtAt=performance.now()
   if(!w.game){const t=taken(amount,stats.armour,G.toughness);stats.armour=t.armour;amount=t.dmg} // B906: a vest takes most of a hit; B1042: Kilbinahk (powers.js) most of the rest
   stats.health=Math.max(0,stats.health-amount)
   if(stats.health)return
@@ -102,7 +104,7 @@ const sources={shot:'Environment',blow:'Fists',ko:'Fists',blast:'Granaat'}
 export function serverHurt(o){
   if(!serverSide()||!o||!Number.isFinite(o.hp)||p.dead>0)return
   const by=Number.isSafeInteger(o.by)?o.by:null,head=o.head===true
-  if(o.dmg>0){const from=by!=null&&w.others.find(q=>q.id===by);hurt(from?threatAngle(p,from):NaN,took(head).flash)}
+  if(o.dmg>0){const from=by!=null&&w.others.find(q=>q.id===by);hurt(from?threatAngle(p,from):NaN,took(head).flash);hurtAt=performance.now()}
   if(Number.isInteger(o.armour))stats.armour=Math.min(stats.armour||0,o.armour)
   if(o.dead!==true){stats.health=Math.max(1,Math.min(o.hp,stats.health-(o.dmg||0)));return}
   stats.health=0
@@ -124,4 +126,6 @@ onEvent(70,(e,by)=>{
 })
 onEvent(100,e=>{if(e.body)placeBody(e.body)})
 onFrame(440,dt=>ambulance(dt))
+// B1664: out of a fight health comes back on its own, slowly (health-rules.js regen); not down, not in a minigame.
+onFrame(441,dt=>{if(!w.game&&!(p.dead>0)&&!G.rescue)stats.health=regained(stats.health,performance.now()-hurtAt,Math.min(dt,.5))})
 onFrame(450,()=>tidyBodies())

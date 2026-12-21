@@ -394,7 +394,7 @@ export function hud(w,city,plugins){
       $('clock').title=w.game?'City time':w.weather
       if($('clock').textContent!==time)$('clock').textContent=time
       label('cash','€ '+(purse.ready||!w.net?.online?stats.money:'…')) // B1496: until the server's purse arrives
-      label('health',stats.health)
+      label('health',Math.floor(stats.health)) // B1664: the slow heal on its own is fractional
       if($('life').value!==stats.health){
         $('life').value=stats.health
         $('life').style.setProperty('--hp',stats.health>50?'#72f6ad':stats.health>25?'#ffca28':'#ff5268')
