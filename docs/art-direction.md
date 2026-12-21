@@ -8,10 +8,10 @@ The audit shots of 21.12.2026 are kept outside the repo, in `stv-wt/_briefs/art-
 
 | Family | Day | Golden hour (20:30–21:30) | Night | Rain |
 |---|---|---|---|---|
-| Asphalt | `#4d4c4a` new, `#62605b` worn. Use warm neutral asphalt, not blue | as day | `#2c2d33` | `#34353a`, glossy |
+| Asphalt | `#4d4c4a` new, `#62605b` worn. Use warm neutral asphalt, not blue (same luminance as the old `#454b60`) | as day | Use the same dry base at night | Same base; wetness darkens and glosses it once (`wet-rules.js`) |
 | Markings | `#ece7da` (off-white) and `#e8c04a` | | | |
 | Pavement / kerb | `#aaa59b` / `#bfbab0` | | | |
-| Grass | `#7c9e58` lit, `#56794a` shade, `#a5a46c` dry. Keep saturation ≤ 45 % | | | |
+| Grass | `#7c9e58` lawn, `#56794a` woodland floor, `#a5a46c` dry. Let lighting supply shade. Keep saturation ≤ 45 % | | | |
 | Tree crowns | Two tones per crown: `#5d8c3c` low, `#94bd57` top. Spruce `#2f5a3e` | | | |
 | Plaster walls | `#efe6d2` `#e8d0a2` `#dca684` `#b8c6ad` `#adc2cf` | | | |
 | Panel / concrete | `#d8d3c8` `#c4c0b6` | | | |
@@ -26,15 +26,17 @@ Every new colour must sit next to one of these. A new hue needs a reason and bel
 
 ## Value and lighting
 
-- Squint test: sky lightest, walls in the light mid-light, roads and shaded walls mid-dark, and only windows, lamps and lights at the extremes. Keep two adjacent large surfaces at least about 15 % apart in value.
-- By day the key:fill ratio is about 3:1. The shaded side of a building is visibly darker and a little cooler, not just greyer. Hue-shift shadows towards blue-violet and lit faces towards warm, but don't overdo it.
+- Hierarchy: the player, the next conflict and the next turn get first claim on contrast, in that order. Reserve the brightest small reds and yellows for traffic and feedback. Background planes may merge.
+- Squint test: at half size you can trace the lane through shadow and pick out the pedestrian and the brake lights. Sky lightest; only windows, lamps and lights at the extremes.
+- Don't deepen shadows globally: shade on asphalt is already about 8:1 to sun on screen (audit shot 8). Fix lost silhouettes (tyres, dark cars in shade) and keep the cool bounce. Note quality 0 uses a sky probe, not the hemisphere fill (`light-rules.js`, `skylight-rules.js`).
+- Give each district a dominant material and one recurring accent (Kalamaja timber with teal balcony bands, Narva mnt cooler glass, Old Town plaster and terracotta).
 - Night means pools of light in darkness. Unlit ground goes near-black blue, and lamps, windows and headlights carry the frame. Daytime fill must not stay on at night.
 - Depth: fog and aerial perspective fade the distance to the horizon colour. Far buildings are only silhouettes in the fog colour, never white boxes.
 - Golden hour and dusk are the best-looking states we have (audit shots 9–10). Use them as the reference mood when tuning day.
 
 ## Shapes
 
-- No knife-edge boxes at eye level. Chamfer or bevel the edges of everything under 5 m (cars, kerbs, bollards, benches, signs) by 3–8 cm, and the corners and eaves of buildings by 10–20 cm, so that each edge catches a highlight line. A shader edge highlight is an acceptable substitute where geometry is too costly.
+- Bevel selected near silhouettes where a highlight explains form (the player's car first, street furniture at eye level); keep distant edges quiet. Blanket bevels add tile build work and sparkling edges. Kerbs already fake a 3 cm roll (`ground-detail-rules.js`).
 - Exaggerate what matters for reading: slightly bigger wheels and lamps, chunkier roofs and cornices, crowns built from 3–5 clumped lobes instead of one faceted ball.
 - Stay consistent within each family of objects: flat-shaded facets for vegetation and rocks, smooth or bevelled for man-made objects. Never mix the two on one object.
 
@@ -50,16 +52,18 @@ Put detail where the eye is, at 0–4 m above the street: shop fronts, doors, ke
 
 ## Effects (juice)
 
-These exist and must stay readable: skid marks (`skids.js`), sparks (`sparks.js`), tyre smoke, dust and water (`puffs.js`), rain splashes and puddles, wet streets, speed FOV (`lean.js`), shake (`shake-rules.js`) and hit-stop (`hitfx.js`, strong setting). Still wanted: speed streaks at high speed, a dust puff when a car hops a kerb or lands, debris and glass on a crash, spray behind cars in rain, and light trails or bloom on wet asphalt at night. Effects should scale with speed and impact and be quick: under 0.3 s for a hit, and a shake of a few px, not the whole screen.
+These exist and must stay readable: skid marks (`skids.js`), sparks (`sparks.js`), tyre smoke, dust and water (`puffs.js`), rain splashes and puddles, wet streets, speed FOV (`lean.js`), shake (`shake-rules.js`) and hit-stop (`hitfx.js`, strong setting). Still wanted: speed streaks at high speed, a dust puff when a car hops a kerb or lands, debris and glass on a crash, spray checked against wet roads during acceleration and braking, and light trails or bloom on wet asphalt at night. Effects should scale with speed and impact and be quick: under 0.3 s for a hit, and a shake of a few px, not the whole screen.
 
 ## Post-processing and grade
 
-The order is fog/aerial → bloom (emissive only, not sunlit walls) → tone map → **one LUT for each time of day and weather** (day, golden, night, rain), blended by `daylightAt` and the weather → a subtle vignette. The LUT replaces the CSS `saturate()/contrast()` in `grading.js`. Keep grading-only changes in the LUT files, not in material colours. Never push saturation above the palette.
+Keep tone mapping before brightness-based bloom. Preserve wet glints, health feedback and the direct-render fallback (all post off). Fix colour in the palette and materials first; trial a per-time-of-day LUT only if the existing grade (`grading.js`) cannot hit the approved frames, and measure its GPU cost on the 780M. Never push saturation above the palette.
 
 ## Checklist before posting a graphics row's before/after
 
 1. Take shots with `node dev/shots.mjs` and `--before baseline` at noon and dusk, plus night or rain if the change touches light. Include at least `chase-narva`, `kalamaja-side` and one overhead spot (`old-town-wall` or `kadriorg-park`).
 2. Squint or blur the after shot: the light–mid–dark structure is still clear, and the change has not added a value or hue outside the palette.
-3. Look for new noise or shimmer, such as texture moiré, specks or flicker, at 100 % and at half size.
+3. Look for new noise or shimmer, such as texture moiré, specks or flicker, at 100 % and at half size. Frozen shots hide overlays and motion: also drive the same turn at 30 and 80 km/h with HUD and grade visible, crossing a shadow and braking in rain, and compare frame-time spikes and tile build times on the 780M.
 4. Check that the edges, contact shadows and the fog-to-sky blend still hold, with no hard line where built tiles meet the skyline.
 5. Name the tier (`quality` in `*-shots.json`, 0 = Kõrge) and state the cost: draw calls and triangles from `*-shots.json`, plus CPU build time if geometry changed. The game is CPU-bound on the 780M.
+
+Reviewed independently by gpt-6.3-astra on 21.12.2026 (review kept in `stv-wt/_briefs/art-audit/astra-review.md`); its corrections are folded in above. Judge composition from the traffic lane with the car present, not only from frozen spots.
