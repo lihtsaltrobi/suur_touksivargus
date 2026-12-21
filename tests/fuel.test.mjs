@@ -9,6 +9,8 @@ import {fuelChains} from '../public/parody-names.js'
 import {chainOf,flagsOf,bit,rect,inPolygon} from '../tools/pack-fuel.mjs'
 import {crimes,escalate} from '../public/chase.js'
 import {boomLevel} from '../public/sound.js'
+import {fakeCanvas} from './helpers/canvas.mjs'
+import {spotsOf} from '../public/sign-atlas.js'
 
 test('a station lines up two to four pump islands under its canopy',()=>{
   for(const [islands,n] of [[1,2],[3,3],[9,4]])assert.equal(layout(0,0,0,islands).pumps.length,n)
@@ -85,8 +87,8 @@ test('real brands map to made-up chains and never reach the client',async()=>{
   assert.doesNotMatch(JSON.stringify(fuelStations),real)
   // B1379: every text a station paints (fascia, pylon, shop, wash, badges, the unstaffed pillar) for every
   // chain and an unknown one, read from the canvas calls rather than from fuel.js's source.
-  const drawn=[],ctx=new Proxy({},{get:(o,k)=>k==='fillText'?t=>drawn.push(t):()=>{},set:()=>true})
-  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  const drawn=[]
+  globalThis.document=fakeCanvas(t=>drawn.push(t))
   try{
     const [x,z,a,n,f,look]=fuelStations.find(r=>r[5]?.shop&&r[5]?.canopy)
     for(const chain of [...Object.keys(fuelChains),'tundmatu'])for(const [shop,flags] of [[look.shop,127^fuelBits.noShop],[undefined,127]]){
@@ -154,8 +156,7 @@ test('a forecourt on a mapped shop moves out in front of it, away from a street,
   assert.equal(site(apart,[]),apart)
 })
 test('the islands are batched with the tile, a burnt one takes its instances out, and lit parts glow by kind',()=>{
-  const ctx=new Proxy({},{get:()=>()=>{},set:()=>true})
-  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  globalThis.document=fakeCanvas()
   try{
     const look={chain:'kolmnurk',flags:fuelBits.allDay,canopy:[20,12],shop:{x:0,z:-16,a:0,l:14,w:8}}
     const t={height:()=>0,g:new T.Group(),dynamic:new T.Group(),solids:[],pumps:[],covers:[],forecourts:[]}
@@ -166,7 +167,7 @@ test('the islands are batched with the tile, a burnt one takes its instances out
     const [fresh,burnt]=[t.pumps[0],t.pumps[1]]
     assert.ok(fresh.parts.length>10&&!burnt.parts.length)
     // The only meshes left to draw one by one are the signs and the burnt island.
-    const single=[];t.g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.own)single.push(o)})
+    const single=[];t.g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.userData.own&&!spotsOf(o))single.push(o)})
     assert.equal(single.length,0)
     const m=new T.Matrix4(),{mesh,i}=fresh.parts[0]
     show(fresh,true);mesh.getMatrixAt(i,m);assert.equal(m.elements[0],0)

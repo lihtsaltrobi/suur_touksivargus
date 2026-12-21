@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {fakeCanvas} from './helpers/canvas.mjs'
 import {T} from '../public/art.js'
 import {market} from '../public/market.js'
 import {square,stalls} from '../public/market-rules.js'
@@ -10,7 +11,7 @@ const solid=(x,z)=>[x,z]
 
 test('a tile can pause before each seller and still finish all stalls and lights',t=>{
   // Only the canvas for the signs needs a browser.
-  globalThis.document={createElement:()=>({getContext:()=>({beginPath(){},roundRect(){},fill(){},fillText(){}})})}
+  globalThis.document=fakeCanvas()
   t.after(()=>{delete globalThis.document})
   const area=tile(),steps=market(area,solid,winter)
   for(const s of stalls){

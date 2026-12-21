@@ -10,6 +10,7 @@ import {inside,solid} from '../public/shapes.js'
 import {stops} from '../public/rail.js'
 import {onRoad,around,carriageway,crossing} from '../public/roadway.js'
 import {data} from '../server/geo.mjs'
+import {fakeCanvas} from './helpers/canvas.mjs'
 
 const stations=JSON.parse(gunzipSync(readFileSync(new URL('../server/stations.json.gz',import.meta.url))))
 const stop=stops.find(s=>s.name==='Tartu')
@@ -133,8 +134,7 @@ test('B1612: walking in: the room, the door strips, the floor easing from the st
 })
 test('B1612: its tile builds the house; the way in from the square, through the room and out to the platform is open',async t=>{
   // Only the canvases of the textures and signs need a browser.
-  const ctx=new Proxy({},{get:(o,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}})
-  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  globalThis.document=fakeCanvas()
   const store=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
   Object.defineProperty(globalThis,'localStorage',{value:{getItem:()=>null,setItem(){},removeItem(){}},configurable:true,writable:true})
   t.after(()=>{delete globalThis.document;delete globalThis.localStorage;if(store)Object.defineProperty(globalThis,'localStorage',store)})

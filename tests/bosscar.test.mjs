@@ -7,10 +7,11 @@ import {bossCar,home,fresh,revive,employed,fire,left,rehire,wait,fires,astray,pa
 import {vehicles} from '../public/motion.js'
 import {cars} from '../public/parody-names.js'
 import {hulls} from '../public/thing-rules.js'
+import {fakeCanvas} from './helpers/canvas.mjs'
 
 function lot(){
-  const drawn=[],ctx=new Proxy({},{get:(o,k)=>k==='fillText'?t=>drawn.push(t):()=>{},set:()=>true})
-  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  const drawn=[]
+  globalThis.document=fakeCanvas(t=>drawn.push(t))
   try{
     const t={g:new T.Group(),dynamic:new T.Group(),addresses:[],blocks:[],solids:[],rides:[],lamps:[],traffic:[],props:[],things:[],height:()=>0}
     office(t,[]);return {t,drawn}

@@ -8,6 +8,7 @@ import {outline,courtyards,canopyLine,ring,yards,canopy,open,stores,east,world,l
 import {within} from '../public/busstation-rules.js'
 import {inside} from '../public/shapes.js'
 import {data} from '../server/geo.mjs'
+import {fakeCanvas} from './helpers/canvas.mjs'
 
 const box=(x,z,r)=>[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r],[x-r,z-r]]
 const overlap=(a,b,m=0)=>a.u0<b.u1+m&&b.u0<a.u1+m&&a.v0<b.v1+m&&b.v0<a.v1+m
@@ -234,8 +235,7 @@ function gapLine(l,u,v){
   return best
 }
 test('B1613: its tile builds the museum; the way in through the glass end to the last hall is open',async t=>{
-  const ctx=new Proxy({},{get:(o,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}})
-  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  globalThis.document=fakeCanvas()
   const store=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
   Object.defineProperty(globalThis,'localStorage',{value:{getItem:()=>null,setItem(){},removeItem(){}},configurable:true,writable:true})
   t.after(()=>{delete globalThis.document;delete globalThis.localStorage;if(store)Object.defineProperty(globalThis,'localStorage',store)})
