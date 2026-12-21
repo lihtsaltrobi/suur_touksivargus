@@ -17,6 +17,9 @@ import {holds as signHolds,GIVE as SIGN_REACH} from './signs-rules.js'
 // B977: side roads with a give way or stop sign (signs-rules.js), and of them those whose line holds now.
 export const signal={lights:0,flash:0,kerb:0,crossing:0,runners:0,left:0,right:0,sirens:0,zebras:0,yielding:0,signed:0,giving:0}
 const turning=new Map(),held=new Map(),ran=new Set(),look=[],seen=[]
+// B1720: the cars and walkers by tile, in maps and lists kept from frame to frame and pooled car records (no garbage).
+const carsBy=new Map(),walkersBy=new Map(),carPool=[],nearList=[],around=[],none=[]
+const key=(x,z)=>Math.round(x/300)*65536+Math.round(z/300)
 let before=null
 // The plan of a junction's cycle now: worked out afresh every time from the shared time and the junction alone (no
 // cache that a page could have filled before a clock change), so every page gets the same.
@@ -41,7 +44,12 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   let lights=0,flash=0,waiting=0,crossing=0,left=0,right=0,sirens=0
   // The cars and walkers by the tile they are in now (not the tile whose street started them: a route of 120 m and
   // more crosses into the next tiles), so each junction sees all of them near it.
-  const cars=new Map(),walkers=new Map(),key=(x,z)=>Math.round(x/300)+','+Math.round(z/300)
+  const cars=carsBy,walkers=walkersBy
+  for(const l of cars.values())l.length=0
+  for(const l of walkers.values())l.length=0
+  if(cars.size>64)cars.clear()
+  if(walkers.size>64)walkers.clear()
+  let pooled=0
   const into=(map,x,z,o)=>{const k=key(x,z);let l=map.get(k);if(!l)map.set(k,l=[]);l.push(o)}
   for(const t of tiles.values()){
     for(const car of t.cars){
@@ -49,18 +57,23 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
         // A chase car with its siren: the road ahead of it is claimed, it runs red itself.
         const q=car.actor.position,pieces=sirenClaims(q.x,q.y,q.z,car.actor.rotation.y)
         obstacles.push(...pieces);boxes?.push(...sirenBoxes(pieces));sirens++
-      }else if(live(car)){const q=car.actor.position;into(cars,q.x,q.z,{car,x:q.x,z:q.z,yaw:car.actor.rotation.y,speed:car.speed||0})}
+      }else if(live(car)){
+        const q=car.actor.position,r=carPool[pooled++]??={}
+        r.car=car;r.x=q.x;r.z=q.z;r.yaw=car.actor.rotation.y;r.speed=car.speed||0
+        into(cars,q.x,q.z,r)
+      }
     }
     for(const rec of t.walkers){const q=rec.actor.position;if(q.y>-50)into(walkers,q.x,q.z,rec)}
   }
   for(const t of tiles.values()){
     if(!t.signals?.length)continue
-    const tileCars=cars.get(key(t.x,t.z))||[],tileWalkers=walkers.get(key(t.x,t.z))||[]
+    const tileCars=cars.get(key(t.x,t.z))||none,tileWalkers=walkers.get(key(t.x,t.z))||none
     for(const s of t.signals){
       lights++
       const {pl,u}=planOf(s,time,minutesAt,weekend),night=pl.mode==='flash'
       if(night)flash++
-      const near=tileCars.filter(c=>Math.abs(c.x-s.x)<60&&Math.abs(c.z-s.z)<60)
+      const near=nearList;near.length=0
+      for(const c of tileCars)if(Math.abs(c.x-s.x)<60&&Math.abs(c.z-s.z)<60)near.push(c)
       // The cars' lights and stop lines.
       const yieldSide=night&&giveWay(s,near)
       for(const arm of s.arms){
@@ -129,7 +142,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   let zebras=0,yielding=0
   for(const t of tiles.values()){
     if(!t.yields?.length)continue
-    const tileWalkers=walkers.get(key(t.x,t.z))||[]
+    const tileWalkers=walkers.get(key(t.x,t.z))||none
     for(const y of t.yields){
       if(y.lit&&y.lit.plan?.mode!=='flash'){y.holding=false;continue}
       zebras++
@@ -150,8 +163,8 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   let signed=0,giving=0
   for(const t of tiles.values()){
     if(!t.signRules?.length)continue
-    const i=Math.round(t.x/300),j=Math.round(t.z/300),around=[]
-    for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const c of cars.get(u+','+v)||[])around.push(c)
+    const i=Math.round(t.x/300),j=Math.round(t.z/300);around.length=0
+    for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const c of cars.get(u*65536+v)||none)around.push(c)
     for(const r of t.signRules){
       signed++
       seen.length=0
