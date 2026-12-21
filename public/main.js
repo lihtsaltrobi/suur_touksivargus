@@ -54,8 +54,12 @@ import {level,pixels,lost} from './quality.js'
 import {show,counts,warm} from './unseen.js'
 import {feelOf} from './town-lore-rules.js' // B941
 import {viewNow} from './view-clock.js' // B1635
+import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
 
-const canvas=document.querySelector('#game')
+// B1673: WebGPU first when it is chosen (renderer-rules.js; auto only once it is ready), else or failing that WebGL as
+// before. A WebGPU attempt that failed after taking the canvas leaves a fresh canvas in its place.
+const gpuTry=await webgpu(document.querySelector('#game'),{antialias:true,powerPreference:'high-performance'})
+const canvas=gpuTry.canvas
 // B1383: when the browser takes the 3D graphics away (its GPU memory ran out or the GPU process crashed),
 // the view stayed white under the HUD for good. Say so, ask for the graphics back, and reload the game
 // if they do not come back. A browser that refuses 3D at all gets the same note instead of a blank page.
@@ -83,13 +87,15 @@ canvas.addEventListener('webglcontextrestored',()=>{
   // After three.js has set its state up again (its own listener comes later).
   setTimeout(()=>{size();toast('Graafika on tagasi, pilt on nüüd veidi pehmem.')})
 })
-let renderer
+let renderer=gpuTry.renderer
 // B1582: a computer with two graphics cards uses the stronger one, which has its own memory.
-try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
+if(!renderer)try{renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}
 catch(e){gpuNote('Brauser ei luba praegu 3D-graafikat. Sulge teised mänguga vahelehed või taaskäivita brauser ja proovi uuesti.');throw e}
+share({canvas,renderer}) // tone.js toneMapping() below asks which renderer it is
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 // B1573: tone mapped, so the bright end rolls off instead of burning out (light-rules.js).
 T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',rolloff)
+// B1673: the WebGL program chunks only; a WebGPURenderer takes the built-in nearest to it (renderer-rules.js toneFor).
 // B1303, B1304: or AgX or ACES with a little colour given back, or none, as chosen in the Controls panel (tone.js).
 T.ShaderChunk.tonemapping_pars_fragment=patch(T.ShaderChunk.tonemapping_pars_fragment).chunk
 renderer.toneMapping=toneMapping();renderer.toneMappingExposure=tone.exposure // view.js sets the exposure each frame
@@ -140,6 +146,7 @@ const cab=w.taxi=taxis({p,stats,town,floor,root:outside,toast,
 share({cab})
 const ui=hud(w,town,plugins)
 const help=airlift(w)
+if(gpuChoice.why&&gpuChoice.mode==='webgpu')toast('WebGPU ei ole selles brauseris saadaval, mäng joonistab WebGL-iga.')
 const jobs=courier(w)
 share({ui,help,jobs})
 // A stolen Takso can take fares (fares.js). p.cab draws it green for everyone.
@@ -237,5 +244,5 @@ function loop(now){
   G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }
-if(location.search==='?test')window.test={unseen:counts,w,copter,town,plugins,actors,renderer,camera,blocks,parked,skids,sound,cab,fares,slope,witness,cover,walls:()=>G.walls,...testObject()}
+if(location.search==='?test')window.test={unseen:counts,w,copter,town,plugins,actors,renderer,gpu:gpuChoice,camera,blocks,parked,skids,sound,cab,fares,slope,witness,cover,walls:()=>G.walls,...testObject()}
 requestAnimationFrame(loop)

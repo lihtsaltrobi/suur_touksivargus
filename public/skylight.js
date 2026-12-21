@@ -13,6 +13,7 @@ import {level} from './quality.js'
 import {mirrored} from './car-shine.js'
 import {wet} from './wet.js'
 import {G,testApi,scene,renderer} from './game.js'
+import {isWebGPU} from './renderer-rules.js'
 
 // A standard material with the map takes its fill from it instead of the hemisphere, and reflects by its class.
 Object.assign(T.ShaderChunk,patchChunks(T.ShaderChunk))
@@ -50,7 +51,8 @@ function draw(env){
 }
 // The tier in use: a new one only after it held SWITCH real seconds, as it recompiles the standard materials.
 function pick(dt){
-  const want=forced??tierOf(G.quality??level())
+  // B1673: the WebGL PMREMGenerator cannot draw for a WebGPURenderer; the hemisphere light only until row 4.
+  const want=isWebGPU(renderer)?'hemi':forced??tierOf(G.quality??level())
   if(tier===null){tier=want;return}
   if(want===tier){wanted=null;return}
   if(want!==wanted){wanted=want;held=0}
@@ -88,7 +90,7 @@ testApi({skylight:{stats,get tier(){return tier},set tier(v){forced=v;tier=v??ti
   get environment(){return !!scene.environment},get probe(){return probe.parent===scene?{intensity:probe.intensity,sh:probe.sh.coefficients.map(c=>c.toArray().map(v=>+v.toFixed(4)))}:null},regen(){last=null},
   // The time one regeneration takes on the graphics card: drawn once more and waited for with a pixel read.
   timed(){
-    if(!target)return null
+    if(!target||isWebGPU(renderer))return null
     const gl=renderer.getContext(),px=new Uint8Array(4)
     gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)
     const t0=performance.now();generator().fromScene(envScene,0,.1,100,{size:SIZE});gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)

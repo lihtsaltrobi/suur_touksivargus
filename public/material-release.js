@@ -1,10 +1,12 @@
 import {renderer} from './game.js'
+import {isWebGPU} from './renderer-rules.js'
 
 // B1430: destroying the last user of a program while the driver still
 // compiles it can make the driver's own status query fail. Remove the mesh
 // immediately, but let outstanding programs finish before freeing it.
 const waiting=new Map()
 function busy(material){
+  if(isWebGPU(renderer))return false // B1673: WebGPU keeps no WebGL programs to wait for
   const props=renderer?.properties
   if(!props?.has(material))return false
   const programs=props.get(material).programs

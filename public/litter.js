@@ -5,7 +5,8 @@
 // further away a tile's litter is not drawn at all. Each tile also keeps how many lie in each 4 m cell, so a car or a
 // runner going through kicks some of them up (leaves.js).
 import {T} from './art.js'
-import {onFrame,camera} from './game.js'
+import {onFrame,camera,renderer} from './game.js'
+import {isWebGPU,fitVertex} from './renderer-rules.js'
 import {kerbs} from './streets.js'
 import {distance} from './shapes.js'
 import {decal} from './road-layers.js'
@@ -126,9 +127,10 @@ export function* litter(t){
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(pos,3))
-  geo.setAttribute('normal',new T.BufferAttribute(nor,3,true))
+  // B1673: bytes in threes are no WebGPU vertex format; floats there (renderer-rules.js fitVertex), bytes on WebGL.
+  const fit=a=>isWebGPU(renderer)?fitVertex(a,3,true):{array:a,normalized:true}
+  for(const [k,a] of [['normal',nor],['color',col]]){const f=fit(a);geo.setAttribute(k,new T.BufferAttribute(f.array,3,f.normalized))}
   geo.setAttribute('uv',new T.BufferAttribute(uv,2))
-  geo.setAttribute('color',new T.BufferAttribute(col,3,true))
   geo.setIndex(new T.BufferAttribute(index,1))
   geo.computeBoundingSphere();geo.computeBoundingBox()
   const m=new T.Mesh(geo,paint())

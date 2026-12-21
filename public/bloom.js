@@ -25,6 +25,7 @@ import {lightNow} from './view.js'
 import {aoMode,occlude,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
 import {taaOn,aaSamples,begin,unjitter,resolve,composite,idle} from './taa.js'
 import {joinGlsl as volGlsl} from './volfog-rules.js'
+import {isWebGPU} from './renderer-rules.js'
 import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 // B1256: the light in the mist (volfog.js, which fills these in): wanted() whether it is drawn this frame, scatter()
@@ -101,6 +102,16 @@ function run(material,to){
 const look={mode:'off',ao:'off',taa:false,fog:false,settings:null}
 // The city drawn to the screen, with the bloom when it is on (main.js via unseen.js show(), snaps.js).
 export function draw(){
+  // B1673: these passes are WebGL render targets and GLSL; under WebGPU the city goes straight to the screen until
+  // row 4 of docs/webgpu-migration.md brings them over.
+  // A WebGPU frame that throws half-way (a pipeline it could not make) can leave the shadow pass's depth material as
+  // the scene's overrideMaterial, and then every later frame is empty; the scene gets its own back.
+  if(isWebGPU(renderer)){
+    look.mode=look.ao='off';look.taa=look.fog=false
+    const own=scene.overrideMaterial
+    try{renderer.render(scene,camera)}finally{scene.overrideMaterial=own}
+    return
+  }
   const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)
   look.mode=mode;look.ao=ao;look.taa=aa;look.fog=fog
   if(mode==='off'&&ao==='off'&&!aa&&!fog){if(city)release();occlude(null);fogLight.scatter(null);idle();renderer.render(scene,camera);return}

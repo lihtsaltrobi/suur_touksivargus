@@ -5,12 +5,14 @@
 // canvas and stay as they are.
 import {modes,labels,known,mappings,storeKey} from './tone-rules.js'
 import {T} from './art.js'
+import {isWebGPU,toneFor} from './renderer-rules.js'
 import {onSetup,testApi,renderer,w} from './game.js'
 
 let mode=known(null)
 try{mode=known(localStorage.getItem(storeKey))}catch{}
 export const toneMode=()=>mode
-export const toneMapping=()=>T[mappings[mode]]
+// B1673: WebGPU has no ShaderChunk for the roll-off, so it takes the nearest built-in curve (renderer-rules.js).
+export const toneMapping=()=>T[toneFor(mappings[mode],isWebGPU(renderer))]
 export function choose(m){
   mode=known(m)
   try{localStorage.setItem(storeKey,mode)}catch{}

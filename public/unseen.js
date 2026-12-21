@@ -15,6 +15,7 @@ import {fadeActor,restore} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range} from './lod-rules.js'
+import {isWebGPU} from './renderer-rules.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -78,6 +79,9 @@ function fogged(t,far,low){
 // game used to wait for that up to a third of a second. Now it does so in the background: whatever joins the scene
 // is left out of the picture until it is ready, usually a few frames.
 export function warm(...groups){
+  // B1673: under WebGPU nothing waits yet. r182's compileAsync() races the frame's own render of the same object (a
+  // pipeline still being made is drawn as undefined, the frame throws), so row 4 of docs/webgpu-migration.md decides.
+  if(isWebGPU(renderer))return ()=>true
   const materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene)]),late=performance.now()+2000
   return ()=>{
     while(materials.length){

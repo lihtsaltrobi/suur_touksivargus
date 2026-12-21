@@ -3,6 +3,8 @@
 import {every,summary,card} from './pace-rules.js'
 import {level} from './quality.js'
 import {G,w,p,net,renderer,onFrame,onSetup,testApi} from './game.js'
+import {isWebGPU} from './renderer-rules.js'
+import {choice} from './renderer.js'
 
 const times=new Float32Array(7200),work=new Float32Array(7200)
 let n=0,before=0,sent=0,maker='teadmata',last=null
@@ -17,6 +19,8 @@ function report(lost){
   net.send({pace:last})
 }
 onSetup(()=>{
+  // B1673: WebGPU tells the card through its adapter (renderer.js), not a WebGL extension.
+  if(isWebGPU(renderer)){const a=choice.adapter||{};maker=card([a.vendor,a.architecture,a.description].filter(Boolean).join(' '));return}
   const gl=renderer.getContext(),more=gl.getExtension('WEBGL_debug_renderer_info')
   maker=card(gl.getParameter(more?more.UNMASKED_RENDERER_WEBGL:gl.RENDERER))
   // The card gave up (B1383): what it held then is worth knowing.

@@ -25,7 +25,7 @@ import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
-const able=()=>!!renderer?.extensions.has('EXT_color_buffer_float')
+const able=()=>!!renderer?.extensions?.has('EXT_color_buffer_float') // B1673: a WebGPURenderer has none: off
 export const aoMode=()=>able()?active(choice,level()):'off'
 export function choose(m){
   choice=known(m)
