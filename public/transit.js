@@ -19,7 +19,8 @@ export function point(r,d,side=0){
   d=Math.max(0,Math.min(r.length,d))
   let lo=1,hi=line.length-1
   while(lo<hi){const m=lo+hi>>1;if(lengths[m]<d)lo=m+1;else hi=m}
-  const [a,b]=line[lo-1],[u,v]=line[lo],len=lengths[lo]-lengths[lo-1]||1,f=(d-lengths[lo-1])/len
+  // B1730: no destructuring here: asked some hundreds of times a frame.
+  const p=line[lo-1],q=line[lo],a=p[0],b=p[1],u=q[0],v=q[1],len=lengths[lo]-lengths[lo-1]||1,f=(d-lengths[lo-1])/len
   const dx=(u-a)/len,dz=(v-b)/len
   return {x:a+(u-a)*f-dz*side,z:b+(v-b)*f+dx*side,dx,dz}
 }
@@ -27,8 +28,8 @@ export function point(r,d,side=0){
 // (server/oneway.mjs busRuns(), r.lanes), easing over 25 m into it and out of it, else the base offset.
 export function laneSide(r,d,base){
   let side=base
-  for(const [a,b,s] of r.lanes||[]){
-    const f=Math.min(1,Math.max(0,(d-a+25)/25),Math.max(0,(b+25-d)/25))
+  if(r.lanes)for(let i=0;i<r.lanes.length;i++){
+    const lane=r.lanes[i],a=lane[0],b=lane[1],s=lane[2],f=Math.min(1,Math.max(0,(d-a+25)/25),Math.max(0,(b+25-d)/25))
     if(f>0)side=Math.max(side,base+(s-base)*f*f*(3-2*f))
   }
   return side
@@ -45,7 +46,7 @@ export function nearest(r,x,z){
   const {line,lengths}=r
   let best=Infinity,at=0
   for(let i=1;i<line.length;i++){
-    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,l2=dx*dx+dz*dz||1
+    const p=line[i-1],a=p[0],b=p[1],dx=line[i][0]-a,dz=line[i][1]-b,l2=dx*dx+dz*dz||1
     const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2))
     const d=(x-a-dx*f)**2+(z-b-dz*f)**2
     if(d<best){best=d;at=lengths[i-1]+f*Math.sqrt(l2)}

@@ -68,7 +68,8 @@ function groundAt(x,z){
 }
 // B1643: the corner rises of a pool already laid with the same matrix on the cached ground (a street lamp's pool
 // stays put for seconds), and the sample lattice they are worked out from.
-const covered=new Map(),rises=new Float64Array((GRID*COVER.most+1)**2)
+const covered=new Map(),rises=new Float64Array((GRID*COVER.most+1)**2),hundredths=new Float64Array(16)
+const same=(a,b)=>{for(let k=0;k<16;k++)if(a[k]!==b[k])return false;return true}
 // B1641: lays pool i of mesh (a layer() with offset), placed by matrix m, on the ground: each grid corner rises or
 // sinks to lift metres over the ground under it (height(x,z), the ground by default).
 // B1643: over the highest ground anywhere in its cells, not only at its corners (lamp-rules.js overGround).
@@ -79,8 +80,13 @@ export function lie(mesh,i,m,lift,height=groundAt){
   const ny=e[9] // a unit along local z moves a corner this much up
   if(Math.abs(ny)<=.2){for(let j=0;j<=GRID;j++)lies[j].array.fill(0,i*4,i*4+GRID+1);return}
   const su=samples(Math.hypot(e[0],e[1],e[2])),sv=samples(Math.hypot(e[4],e[5],e[6]))
-  const key=height===groundAt?Array.from(e,v=>Math.round(v*100)).join():null
-  let r=key&&covered.get(key)
+  let key=null,r=null
+  if(height===groundAt){
+    // B1730: a number made of the matrix's hundredths finds the pool, and they themselves tell whether it is that one.
+    key=0;for(let k=0;k<16;k++){const v=hundredths[k]=Math.round(e[k]*100);key=Math.imul(key,31)+v|0}
+    const kept=covered.get(key)
+    if(kept&&same(kept.at,hundredths))r=kept.r
+  }
   if(!r){
     const W=GRID*su+1,H=GRID*sv+1
     for(let row=0;row<H;row++)for(let col=0;col<W;col++){
@@ -88,7 +94,7 @@ export function lie(mesh,i,m,lift,height=groundAt){
       rises[row*W+col]=(height(wx,wz)-wy)/ny
     }
     r=overGround(rises,su,sv)
-    if(key)covered.set(key,r)
+    if(key!==null)covered.set(key,{at:hundredths.slice(),r})
   }
   for(let j=0;j<=GRID;j++){
     const a=lies[j].array
@@ -113,17 +119,28 @@ onSetup(()=>{
 })
 const kindOf=(type,police)=>police?type==='Van'?'PatrolVan':'Patrol':type
 // Everything with an engine running: {id, o the drawn group at pos, back its last section, kind, speed, wear}.
-export function* driven(){
+// B1730: one list and its records, filled anew by each call, so read it at once and keep neither.
+const running=[],engines=[]
+function engine(id,type,o,pos,kind,speed,wear,lamps,me,player,back,half){
+  const n=running.length,v=engines[n]??={}
+  v.id=id;v.type=type;v.o=o;v.pos=pos;v.kind=kind;v.speed=speed;v.wear=wear;v.lamps=lamps;v.me=me;v.player=player;v.back=back;v.half=half
+  running.push(v)
+}
+export function driven(){
+  running.length=0
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
-    yield {id:c.id,type:c.type,o:c.actor,pos:c.actor.position,kind:kindOf(c.type,c.police||c.mupo),speed:c.speed,wear:0,lamps:c.lamps||0}
+    engine(c.id,c.type,c.actor,c.actor.position,kindOf(c.type,c.police||c.mupo),c.speed,0,c.lamps||0)
   for(const t of town.tiles.values())for(const o of t.walkers)if(o.mount&&o.actor.visible&&!o.actor.userData.unseen) // B1393
-    yield {id:o.id,type:o.mount.type,o:o.actor,pos:o.actor.position,kind:o.mount.type,speed:o.mount.speed,wear:0}
+    engine(o.id,o.mount.type,o.actor,o.actor.position,o.mount.type,o.mount.speed,0)
   for(const [id,o] of G.actors){
     const q=id==='me'?p:w.others.find(q=>q.id===id)
-    if(q?.ride&&q.room==='city'&&spots[q.ride])yield {id,type:q.ride,o:o.bike||o,pos:o.position,kind:kindOf(q.ride,q.patrol||q.mupo),speed:q.speed||0,wear:q.wear||0,lamps:q.lamps||0,me:id==='me',player:true}
+    if(q?.ride&&q.room==='city'&&spots[q.ride])engine(id,q.ride,o.bike||o,o.position,kindOf(q.ride,q.patrol||q.mupo),q.speed||0,q.wear||0,q.lamps||0,id==='me',true)
   }
   for(const v of town.transit.live)
-    yield {id:v.id,type:v.kind===4?'':'Bus',o:v.parts[0],pos:v.parts[0].position,back:v.parts.at(-1),kind:v.kind===4?'tram':v.k.build?'coach':'bus',half:v.k.build?v.k.length/2:0,speed:v.speed,wear:0}
+    engine(v.id,v.kind===4?'':'Bus',v.parts[0],v.parts[0].position,v.kind===4?'tram':v.k.build?'coach':'bus',v.speed,0,undefined,undefined,undefined,v.parts.at(-1),v.k.build?v.k.length/2:0)
+  // What is gone may go: the records left over hold on to nothing.
+  for(let i=running.length;i<engines.length&&engines[i].o;i++)engines[i].o=engines[i].pos=engines[i].back=null
+  return running
 }
 function halo(o,x,y,z,level,scale,color){
   if(level<=0||count>=shown*4)return
@@ -162,11 +179,11 @@ onFrame(505,dt=>{
   if(beam)beam.intensity=0
   if(!w.game&&p.room==='city'){
     const list=[]
-    for(const v of driven()){const d=v.pos.distanceTo(camera.position);if(d<far)list.push([v.me?0:d,v])}
-    list.sort((a,b)=>a[0]-b[0]);list.length=Math.min(list.length,shown);listed=list.length
+    for(const v of driven()){v.d=v.pos.distanceTo(camera.position);if(v.d<far){if(v.me)v.d=0;list.push(v)}}
+    list.sort((a,b)=>a.d-b.d);list.length=Math.min(list.length,shown);listed=list.length
     const seen=new Map()
-    for(const [d,v] of list){
-      const s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
+    for(const v of list){
+      const d=v.d,s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
       if(spots[v.kind].dark)continue
       const on=brake(s,v.speed,dt),g=glow(night,on,v.wear),{front:f,rear:r}=spots[v.kind],h=v.half||0
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)

@@ -28,7 +28,7 @@ export const sunlit=(day,cloud,toSun,low=1)=>day*clamp(low)*(1-.85*clamp(cloud))
 // A street lamp's light on it: a cone widening down from the lamp head (across: metres from the lamp's axis, below:
 // metres under the head), dimmer further from the bulb.
 export const reach=below=>1.2+.8*Math.max(0,below)
-export const lamplit=(across,below,level)=>below<-.3?0:level*clamp(1-across/reach(below))**1.5/(1+(Math.hypot(across,below)/6)**2)
+export const lamplit=(across,below,level)=>below<-.3?0:level*clamp(1-across/reach(below))**1.5/(1+(Math.sqrt(across*across+below*below)/6)**2)
 // Under the nearest lit lamps (at most two within reach of the camera) a few more float in the cone of light, where
 // dust shows best at night: the box spreads them too thin to catch it. lamp: [x, y of the head, z].
 // glow: in the dark around them they stand out more than the same light in the box by day.
@@ -43,7 +43,8 @@ export const sight=(m,cx,cy,cz)=>{const d=Math.hypot(m.x-cx,m.y-cy,m.z-cz);retur
 // Faded near the edges of the box and right in front of the eye, so none pop in or fill the view.
 export const fade=(m,cx,cy,cz)=>{
   const edge=clamp((half-Math.max(Math.abs(m.x-cx),Math.abs(m.z-cz)))/1.5)*clamp((rise-Math.abs(m.y-cy))/.8)
-  return edge*clamp((Math.hypot(m.x-cx,m.y-cy,m.z-cz)-.35)/.8)
+  const x=m.x-cx,y=m.y-cy,z=m.z-cz
+  return edge*clamp((Math.sqrt(x*x+y*y+z*z)-.35)/.8)
 }
 // How bright it shows (added light): glint times the light on it, at most a soft speck.
 export const shine=(glints,light,faded)=>+(Math.min(.9,.55*glints*light)*faded).toFixed(4)

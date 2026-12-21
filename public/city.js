@@ -531,7 +531,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     t.faces.finish(t.g);yield
     t.old.finish(t.g);delete t.faces;delete t.old;yield
-    t.kits.signs.finish(t.g,t.keep);t.kits.finish(t.g,t.keep);delete t.kits;yield
+    t.kits.signs.finish(t.g,t.keep);yield;yield* t.kits.meshes(t.g,t.keep);delete t.kits;yield
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)

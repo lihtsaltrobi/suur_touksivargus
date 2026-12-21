@@ -100,9 +100,10 @@ export function overGround(rises,su,sv){
       most=Math.max(most,at(ci*su+a,cj*sv+b)-plane)
     }
     most=Math.min(most,COVER.cap)
-    for(const k of [cj*N+ci,cj*N+ci+1,(cj+1)*N+ci,(cj+1)*N+ci+1])up[k]=Math.max(up[k],most)
+    for(let b=0;b<2;b++)for(let a=0;a<2;a++){const k=(cj+b)*N+ci+a;up[k]=Math.max(up[k],most)}
   }
-  return Array.from(base,(v,k)=>v+up[k])
+  for(let k=0;k<base.length;k++)base[k]+=up[k]
+  return base
 }
 // A device that draws slower than this many seconds a frame on average gets the simple lamps.
 export const sluggish=.045

@@ -202,17 +202,20 @@ export function kits(){
       return put(BOX,o,X,Y,Z,w,h,d,colour,[ch,ch,ch],opts)
     },
     // One mesh of each shape for every square; a low part (a door, a ground floor frame) gives way to what keeps a
-    // spot free at street level (t.keep: shop fronts, markers, cleared lots).
-    finish(root,keep=[]){
+    // spot free at street level (t.keep: shop fronts, markers, cleared lots). As meshes() a step of the tile's build
+    // for each (B1730: all at once they held a frame for up to 20 ms).
+    finish(root,keep){for(const _ of this.meshes(root,keep)){}},
+    *meshes(root,keep=[]){
       if(!count)return
       build()
-      for(const [key,lists] of cells)lists.forEach((list,kind)=>{
+      for(const [key,lists] of cells)for(let kind=0;kind<lists.length;kind++){
+        const list=lists[kind]
         const rows=[]
         for(let i=0;i<list.length;i+=STRIDE){
           if(list[i+24]&&keep.some(([x,z,r=0])=>Math.hypot(list[i+12]-x,list[i+14]-z)<r+1.2))continue
           rows.push(i)
         }
-        if(!rows.length)return
+        if(!rows.length)continue
         const n=rows.length,base=shapes[kind],geo=new T.BufferGeometry()
         for(const name of ['position','normal','kitOfs','wearShape'])if(base.getAttribute(name))geo.setAttribute(name,base.getAttribute(name).clone())
         geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
@@ -231,7 +234,8 @@ export function kits(){
         mesh.userData.tileGeometry=true;mesh.userData.facadeKit=key;mesh.name='facade kits '+key
         mesh.computeBoundingSphere()
         root.add(mesh)
-      })
+        yield
+      }
     }
   }
 }

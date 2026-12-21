@@ -34,7 +34,14 @@ const still=(id,seed,way,[x,z],a)=>({id,seed,way,x,z,a,still:true})
 
 // The doors of departure k of line r standing at stop i: [{x, z} inside the doorway, out: unit vector to the kerb or
 // platform]. pole: the stop's pole {x, z} if one is drawn near, so people go to it and come from it.
+// B1730: worked out once for a stop of a line and shared, so nobody writes into it.
+const doorsOf=new WeakMap()
 export function doorsAt(r,i){
+  let kept=doorsOf.get(r)
+  if(!kept||kept.lanes!==r.lanes)doorsOf.set(r,kept={lanes:r.lanes,at:[]})
+  return kept.at[i]??=doorsMade(r,i)
+}
+function doorsMade(r,i){
   const d=r.stops[i]
   if(isTrain(r.mode)){
     const set=trainSets[r.mode],side=r.sides?.[i]??1,list=[]

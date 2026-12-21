@@ -291,12 +291,11 @@ export function sampler(points,speed){
     // to this edge's own direction over the blend distance or half the edge.
     const half=Math.min(blend,e.len/2)
     let hx=e.dx,hz=e.dz
-    const toward=(other,f)=>{
-      const mx=hx+(other.dx-hx)*f,mz=hz+(other.dz-hz)*f
+    const back=d<half,left=back?d:e.len-d
+    if(left<half){
+      const other=edges[(back?i-1+count:i+1)%count],f=.5*(1-left/half),mx=hx+(other.dx-hx)*f,mz=hz+(other.dz-hz)*f
       if(Math.hypot(mx,mz)>.3){hx=mx;hz=mz}
     }
-    if(d<half)toward(edges[(i-1+count)%count],.5*(1-d/half))
-    else if(e.len-d<half)toward(edges[(i+1)%count],.5*(1-(e.len-d)/half))
     return {x:e.a[0]+e.dx*d,z:e.a[1]+e.dz*d,heading:Math.atan2(hx,hz)}
   }}
 }

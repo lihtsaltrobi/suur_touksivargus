@@ -64,7 +64,7 @@ export function objects(){
   for(const [id,k] of knocked)if(G.elapsed-k.t>(k.time||0)+1.5)knocked.delete(id)
   const tiles=[...town.tiles.values()]
   // B1055: all of them stay in G.solids, so the weather sees the storeys overhead.
-  G.solids=w.game?[...w.solids]:tiles.flatMap(t=>t.solids)
+  G.solids=w.game?[...w.solids]:[].concat(...tiles.map(t=>t.solids)) // B1730: concat, not flatMap: made at its size at once
   // B1465: canopies, awnings and shelter roofs one walks under; only rain and snow look at them.
   G.covers=w.game?[]:tiles.flatMap(t=>t.covers||[])
   G.walls=G.solids.filter(b=>!b.base||p.y+1.9>b.base)
@@ -392,11 +392,12 @@ export function vehicleSolids(){
   // vehicles need a walking collider, reconsidered on every step.
   for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,v.type,v.a,undefined,'ride:'+v.id)
   for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,q.ride,q.a,undefined,'player:'+q.id)
-  for(const t of town.tiles.values())for(const {actor,type,stolen} of t.cars){
-    if(stolen)continue
+  for(const t of town.tiles.values())for(let i=0;i<t.cars.length;i++){
+    const {actor,type,stolen}=t.cars[i]
+    if(stolen||Math.abs(actor.position.x-p.x)>16)continue
     if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,type,actor.rotation.y,undefined,actor)
   }
-  for(const v of town.transit.live)for(const [i,piece] of v.pieces.entries())if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,3,v,i)
+  for(const v of town.transit.live)for(let i=0;i<v.pieces.length;i++){const piece=v.pieces[i];if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,3,v,i)}
   for(const {id,box:b,pieces:[q]} of G.trailers)if(distance(b)<20)boxes.push({...solid(b.x,b.z,b.w,b.d,(q?.y??floor(b.x,b.z))+3,b.a),base:q?.y??floor(b.x,b.z),stand:true,ref:'trailer:'+id,slot:0}) // B1396
   // B1484: the taxi coming for the player or waiting for him.
   const taxi=cab.car
@@ -420,14 +421,16 @@ onPrompt(40,()=>{
 onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotöö':''),()=>dismount()))
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
 onPrompt(180,()=>{
-  const v=G.rides.filter(v=>distance(v)<reach(v.type)).sort((a,b)=>distance(a)-distance(b))[0]
+  let v,passing,near=Infinity
+  for(const o of G.rides){const d=distance(o);if(d<near&&d<reach(o.type)){near=d;v=o}}
   // E on a free vehicle drives it; a passenger seat is offered when the occupied one is nearer.
   // Beside another player's vehicle, riding along wins over stealing a traffic car.
   const lift=seats.offer()
   if(lift&&!(v&&distance(v)<lift.d))return ask('E','Ride with '+w.name(lift.with),()=>seats.board(lift))
   // The nearest vehicle counts, so traffic driving past does not replace the parked one beside the player.
   const gap=c=>distance(c.actor.position)
-  const passing=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>!c.stolen&&gap(c)<reach(c.type)).sort((a,b)=>gap(a)-gap(b))[0]
+  near=Infinity
+  for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&Math.abs(c.actor.position.x-p.x)<reach(c.type)){const d=gap(c);if(d<near&&d<reach(c.type)){near=d;passing=c}}
   if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Steal car',()=>steal(passing))
   if(v?.wear===3)return ask('E','Repair · €15',()=>{
     if(stats.money<15)return toast('Need €15')

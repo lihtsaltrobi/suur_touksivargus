@@ -27,8 +27,8 @@ function stamp(g,b){
   const R=outline(b),j0=Math.max(0,Math.ceil((z0-g.z0)/cell-.5)),j1=Math.min(cells-1,Math.floor((z1-g.z0)/cell-.5))
   for(let j=j0;j<=j1;j++){
     const zc=g.z0+(j+.5)*cell;hits.length=0
-    for(const ring of R)for(let k=0,n=ring.length;k<n;k++){
-      const [ax,az]=ring[k],[bx,bz]=ring[(k+1)%n]
+    for(let q=0;q<R.length;q++)for(let k=0,ring=R[q],n=ring.length;k<n;k++){
+      const p=ring[k],o=ring[(k+1)%n],ax=p[0],az=p[1],bx=o[0],bz=o[1]
       if((az<=zc)!==(bz<=zc))hits.push(ax+(zc-az)*(bx-ax)/(bz-az))
     }
     hits.sort((a,b)=>a-b)

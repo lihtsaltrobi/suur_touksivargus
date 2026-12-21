@@ -44,20 +44,20 @@ onSetup(()=>{
   sky=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false}))
   sky.name='Linna kuma';sky.renderOrder=-1;sky.frustumCulled=false;sky.visible=false;scene.add(sky)
 })
-function* lamps(){
-  for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)yield* t.lamps
-}
+// The lamps within `far` of the camera, nearest first: {l, d}, records kept from frame to frame (B1730).
+const close=[],spare=[]
 function street(minutes){
   count=lit=0;under.level=0;nearLamps.length=0
-  const list=[],cam=camera.position
-  for(const l of lamps()){
-    const d=Math.hypot(l[0]-cam.x,l[2]-cam.z)
-    if(d<far)list.push([d,l])
+  const list=close,cam=camera.position
+  list.length=0
+  for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)for(let i=0;i<t.lamps.length;i++){
+    const l=t.lamps[i],x=l[0]-cam.x,z=l[2]-cam.z,d=Math.sqrt(x*x+z*z)
+    if(d<far){const o=spare[list.length]??={l:null,d:.5};o.l=l;o.d=d;list.push(o)}
   }
-  list.sort((a,b)=>a[0]-b[0])
+  list.sort((a,b)=>a.d-b.d)
   let nearest=9
-  for(const [,l] of list){
-    const d=Math.hypot(l[0]-p.x,l[2]-p.z)
+  for(let i=0;i<list.length;i++){
+    const l=list[i].l,x=l[0]-p.x,z=l[2]-p.z,d=Math.sqrt(x*x+z*z)
     if(d<nearest){nearest=d;under.at.set(...l);under.level=lampLevel(minutes,own(l[0],l[2]))*Math.min(1,(9-d)/3)}
   }
   G.streetLight=under
@@ -66,8 +66,8 @@ function street(minutes){
   sheen=pool(wet.state.value.x*Math.min(g.x,g.y))
   const glowing=poolLevel(cover.snow.value) // B1641: milder on snow (night-rules.js)
   forecourts(litAt(minutes),cam,most)
-  for(const [d,l] of list){
-    const [x,y,z]=l,level=lampLevel(minutes,own(x,z))
+  for(let i=0;i<list.length;i++){
+    const {l,d}=list[i],x=l[0],y=l[1],z=l[2],level=lampLevel(minutes,own(x,z))
     if(level<=0||count>=bulbs)continue
     const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
     m4.compose(at.set(x,y-.02,z),camera.quaternion,size.set(s,s,s))

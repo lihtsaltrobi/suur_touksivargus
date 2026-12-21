@@ -141,6 +141,7 @@ function poles(g){
     }
   }
 }
+const long3=[-3.6,0,3.6],short2=[-2.4,2.4] // where the van sized pieces stand along a body of over 10 m, and a shorter one
 // The fleet near the player. Routes come once from /transit. B979: which vehicles exist and where
 // they are comes from the shared timetable (transit.js trip()) and the server clock, so every
 // player sees the same bus at the same place; only the nearest few are built as models.
@@ -185,21 +186,22 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
   }
   function place(v){
     const {r,k}=v
-    v.pieces.length=0;v.boxes=[];const placed=v.placed;v.placed=true
+    v.pieces.length=0;v.boxes=[];const placed=v.placed,lane=k.rail?0:laneSide(r,v.d,k.side),along=k.length>10?long3:short2;v.placed=true
     for(let i=0;i<k.sections;i++){
       // A train car stands on its two bogies, a road vehicle on axles 7 m apart.
-      const front=v.d-i*(k.length+.4),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,laneSide(r,v.d,k.side)),o=v.parts[i]
+      const front=v.d-i*(k.length+.4),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,lane),o=v.parts[i]
       const y=k.rail?railAt(c.x,c.z)+.04:(r.mode===4?tramAt:heightAt)(c.x,c.z,placed?o.position.y-.02:undefined)
       o.position.set(c.x,y+.02,c.z);o.rotation.y=c.a
       if(!i){v.x=c.x;v.z=c.z;v.a=c.a;v.y=y}
       v.boxes.push({x:c.x,y,z:c.z,a:c.a,hl:k.length/2,hw:1.27})
       // Van sized pieces along the body for the existing car collision paths. Hard: an impatient
       // traffic car (spacing.js patience) still never pushes into one (B1001).
-      for(const s of k.length>10?[-3.6,0,3.6]:[-2.4,2.4])v.pieces.push({x:c.x+Math.sin(c.a)*s,y,z:c.z+Math.cos(c.a)*s,a:c.a,ride:true,flow:true,hard:true,type:'Van'})
+      const sin=Math.sin(c.a),cos=Math.cos(c.a)
+      for(let j=0;j<along.length;j++){const s=along[j];v.pieces.push({x:c.x+sin*s,y,z:c.z+cos*s,a:c.a,ride:true,flow:true,hard:true,type:'Van'})}
     }
     // B1001: the road it is about to drive over, which traffic keeps clear.
     // B1438: a train keeps to its rails, no road to claim.
-    v.claim=k.rail?[]:claim(r,v.d,reach(v),laneSide(r,v.d,k.side),v.y)
+    v.claim=k.rail?[]:claim(r,v.d,reach(v),lane,v.y)
     if(!k.rail)v.boxes.push(...claimBoxes(v.claim))
     k.update?.(v)
     // B1543: the doors stand open from a moment after it stops until a moment before it pulls away (transit.js).

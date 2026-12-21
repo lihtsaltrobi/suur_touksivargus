@@ -10,7 +10,7 @@ function cross(ax,az,bx,bz,cx,cz,dx,dz){
 }
 export function inside(line,x,z){
   let c=false
-  for(let i=0,j=line.length-1;i<line.length;j=i++){const [a,b]=line[i],[u,v]=line[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}
+  for(let i=0,j=line.length-1;i<line.length;j=i++){const p=line[i],q=line[j],a=p[0],b=p[1],u=q[0],v=q[1];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}
   return c
 }
 // Whether house h stands between (ax,az) and (bx,bz). A house with either end inside it does not count: a sound at a

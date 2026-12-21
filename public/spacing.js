@@ -8,17 +8,18 @@ export function trafficObstacles(out,pool,players,tiles){
   for(const p of players)out.push(p)
   let n=0
   for(const t of tiles){
-    for(const {actor} of t.walkers)out.push(actor.position)
-    for(const {actor,stolen,type,crash,speed,queued,mv} of t.cars)if(!stolen){
-      const car=pool[n++]??={ride:true,flow:true}
-      const {x,y,z}=actor.position
+    for(let i=0;i<t.walkers.length;i++)out.push(t.walkers[i].actor.position)
+    for(let i=0;i<t.cars.length;i++)if(!t.cars[i].stolen){
+      const {actor,type,crash,speed,queued,mv}=t.cars[i],{x,y,z}=actor.position
+      const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,tx:undefined,tz:undefined,hard:undefined,half:undefined}
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
       car.v=speed||0;car.queued=!!queued // B1192: its speed for the car behind (jams-rules.js follow), and whether it waits in a queue
       // B1191: where a car blinking to change lanes goes (overtake-rules.js scanLane), so no two go for one gap.
       if(mv?.sig){const d=mv.to-mv.shift,a=actor.rotation.y;car.tx=x+Math.cos(a)*d;car.tz=z-Math.sin(a)*d}else if(car.tx!==undefined)car.tx=car.tz=undefined
       // B1193: a wreck (accident.js) is no flow of traffic: nobody pushes past it or sidesteps it as oncoming.
-      car.flow=!crash;if(crash)car.hard=true;else if(car.hard)delete car.hard
-      if(heavy(type))car.half=hulls[type].size[1]/2;else if(car.half)delete car.half // B1396
+      // B1730: set, never deleted: a record that lost a field is slow to write to and leaves garbage each time.
+      car.flow=!crash;if(crash)car.hard=true;else if(car.hard)car.hard=undefined
+      if(heavy(type))car.half=hulls[type].size[1]/2;else if(car.half)car.half=undefined // B1396
       out.push(car)
     }
   }
@@ -29,30 +30,44 @@ export function trafficObstacles(out,pool,players,tiles){
 // B1701: every car of the tiles asks this every frame; going through all obstacles each time grew with the square of
 // the traffic. A grid of CELL m squares (indices into obstacles), made once a frame, gives the few near ones; walkers
 // move a few centimetres between the cars' calls, so the cells looked at reach SLACK m past the window.
-let frame=0,built=-1,of=null,size=-1
-const CELL=16,SLACK=2,cells=new Map(),found=[],cellKey=(i,j)=>i*65536+j
+// B1730: the grid is a chain of indices per bucket (heads, links, and the cell each stands in) in arrays kept from frame
+// to frame, so making it leaves no garbage. Cells far apart share a bucket; those next to each other never do.
+let frame=0,built=-1,of=null,size=-1,links=new Int32Array(1024),stands=new Float64Array(1024),found=new Int32Array(1024)
+const CELL=16,SLACK=2,heads=new Int32Array(4096),cellKey=(i,j)=>i*65536+j,bucket=(i,j)=>(i&63)*64+(j&63)
 function index(obstacles){
-  cells.clear();built=frame;of=obstacles;size=obstacles.length
-  for(let k=0;k<obstacles.length;k++){
-    const p=obstacles[k],key=cellKey(Math.floor(p.x/CELL),Math.floor(p.z/CELL))
-    const list=cells.get(key);if(list)list.push(k);else cells.set(key,[k])
+  built=frame;of=obstacles;size=obstacles.length;heads.fill(-1)
+  if(size>links.length){links=new Int32Array(size*2);stands=new Float64Array(size*2);found=new Int32Array(size*2)}
+  for(let k=0;k<size;k++){
+    const p=obstacles[k],i=Math.floor(p.x/CELL),j=Math.floor(p.z/CELL),b=bucket(i,j)
+    stands[k]=cellKey(i,j);links[k]=heads[b];heads[b]=k
   }
 }
-export function nearbyTraffic(obstacles,car,lane,out){
-  const left=Math.min(car.x,lane.x)-14,right=Math.max(car.x,lane.x)+14
-  const top=Math.min(car.z,lane.z)-14,bottom=Math.max(car.z,lane.z)+14
+export const nearbyTraffic=(obstacles,car,lane,out)=>
+  between(obstacles,Math.min(car.x,lane.x)-14,Math.max(car.x,lane.x)+14,Math.min(car.z,lane.z)-14,Math.max(car.z,lane.z)+14,out)
+// The obstacles within r of x,z on both axes, in their original order: for a walker (give-way-rules.js swerve, B1730).
+export const nearbyPeople=(obstacles,x,z,r,out)=>between(obstacles,x-r,x+r,z-r,z+r,out)
+function between(obstacles,left,right,top,bottom,out){
   out.length=0
   if(obstacles.length<64){
     for(const p of obstacles)if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom)out.push(p)
     return out
   }
   if(built!==frame||of!==obstacles||size!==obstacles.length)index(obstacles)
-  found.length=0
-  for(let i=Math.floor((left-SLACK)/CELL);i<=Math.floor((right+SLACK)/CELL);i++)
-    for(let j=Math.floor((top-SLACK)/CELL);j<=Math.floor((bottom+SLACK)/CELL);j++){const list=cells.get(cellKey(i,j));if(list)for(const k of list)found.push(k)}
-  // In the original order of obstacles, as the clearance and the sidestep expect.
-  found.sort((a,b)=>a-b)
-  for(const k of found){const p=obstacles[k];if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom)out.push(p)}
+  let n=0
+  const i1=Math.floor((right+SLACK)/CELL),j1=Math.floor((bottom+SLACK)/CELL)
+  for(let i=Math.floor((left-SLACK)/CELL);i<=i1;i++)for(let j=Math.floor((top-SLACK)/CELL);j<=j1;j++){
+    const key=cellKey(i,j)
+    for(let k=heads[bucket(i,j)];k>=0;k=links[k]){
+      if(stands[k]!==key)continue
+      const p=obstacles[k],x=p.x,z=p.z
+      if(!(x>=left&&x<=right&&z>=top&&z<=bottom))continue
+      // In the original order of obstacles, as the clearance and the sidestep expect.
+      let at=n++
+      while(at>0&&found[at-1]>k){found[at]=found[at-1];at--}
+      found[at]=k
+    }
+  }
+  for(let k=0;k<n;k++)out.push(obstacles[found[k]])
   return out
 }
 
@@ -131,6 +146,14 @@ export function separate(p,q,blocked,sign=1){
   else if(!blocked(p.x,z))p.z=z
 }
 
+// What stands within 32 m of a car's lane, on its level (by the grid: B1730).
+const wide=[]
+function around(obstacles,{x,y,z}){
+  between(obstacles,x-32,x+32,z-32,z+32,wide)
+  const out=wide.filter(p=>p.stop===undefined&&Math.abs(p.x-x)<32&&Math.abs(p.z-z)<32&&Math.abs(p.y-y)<1.65)
+  wide.length=0
+  return out
+}
 // B1016: a car held up for `wait` seconds by something that does not move drives round it and back into
 // its lane. Offsets are metres to the right of the lane, like sidestep's. free(side,ahead): no wall there.
 export function detour(wait){
@@ -140,12 +163,12 @@ export function detour(wait){
     // lane: where the car would be in its lane; aside: how far it is from there; gap: clearance().
     // Returns the offset to steer for, or null when the lane is fine.
     aim(dt,lane,yaw,aside,gap,obstacles,free){
-      const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
-      const seen=p=>{const x=p.x-lane.x,z=p.z-lane.z;return {p,along:x*dx+z*dz,right:z*dx-x*dz}}
       stood=gap<.15?stood+dt:0
       if(!past&&stood<wait)return null
+      const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+      const seen=p=>{const x=p.x-lane.x,z=p.z-lane.z;return {p,along:x*dx+z*dz,right:z*dx-x*dz}}
       // B1192: a red light's stop line is no hindrance to drive round.
-      const near=obstacles.filter(p=>p.stop===undefined&&Math.abs(p.x-lane.x)<32&&Math.abs(p.z-lane.z)<32&&Math.abs(p.y-lane.y)<1.65).map(seen)
+      const near=around(obstacles,lane).map(seen)
         .filter(q=>Math.hypot(q.along,q.right-aside)>.6) // not the car itself
       // Whoever waits right behind in the same lane is no hindrance.
       const clear=(to,from,ahead,but)=>near.every(q=>q.p===but||q.along<from||q.along>ahead||q.along<0&&Math.abs(q.right-aside)<1.5||Math.abs(q.right-to)>(q.p.ride?2:1.45))

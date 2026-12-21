@@ -36,6 +36,51 @@ function hold(car,dt){
   held.set(car,car.slow)
 }
 const live=car=>car.on!==false&&!car.stolen&&!car.crash&&!car.pursuit&&car.actor.parent&&car.actor.position.y>-50
+// B1730: the rounds over many cars and walkers are functions of their own. lights() is too long for the browser to
+// compile well as a whole, and in slow code every sum of fractions leaves an object behind.
+function within(cars,x,z,r,out){
+  for(let i=0;i<cars.length;i++){const c=cars[i];if(Math.abs(c.x-x)<r&&Math.abs(c.z-z)<r)out.push(c)}
+}
+// The walkers near a zebra w: where each is by its route now and LOOK s later. The records are kept for the next one.
+const lookPool=[]
+function crossers(walkers,w,time){
+  look.length=0
+  for(let i=0;i<walkers.length;i++){
+    const rec=walkers[i],q=rec.actor.position
+    if(Math.abs(q.x-w.x)>20||Math.abs(q.z-w.z)>20||rec.on===false||!rec.route)continue
+    const a=rec.route(time),b=rec.route(time+LOOK),o=lookPool[look.length]??={x:.5,z:.5,nx:.5,nz:.5}
+    o.x=a.x;o.z=a.z;o.nx=b.x;o.nz=b.z;look.push(o)
+  }
+  return look
+}
+function release(walkers){
+  for(let i=0;i<walkers.length;i++){
+    const rec=walkers[i]
+    if(!rec.kerb||!rec.kerbAt)continue
+    const q=rec.actor.position,s=rec.kerbAt
+    if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15){rec.kerb=false;rec.kerbSince=null;rec.kerbAt=null}
+  }
+}
+// Each of a tile's cars and walkers to the tile it is in now; a chase car's claim of the road goes to the obstacles.
+let pooled=0
+const into=(map,x,z,o)=>{const k=key(x,z);let l=map.get(k);if(!l)map.set(k,l=[]);l.push(o)}
+function sortOut(t,obstacles,boxes){
+  let sirens=0
+  for(let i=0;i<t.cars.length;i++){
+    const car=t.cars[i]
+    if(car.pursuit&&car.actor.parent){
+      // A chase car with its siren: the road ahead of it is claimed, it runs red itself.
+      const q=car.actor.position,pieces=sirenClaims(q.x,q.y,q.z,car.actor.rotation.y)
+      obstacles.push(...pieces);boxes?.push(...sirenBoxes(pieces));sirens++
+    }else if(live(car)){
+      const q=car.actor.position,r=carPool[pooled++]??={car:null,x:.5,z:.5,yaw:.5,speed:.5}
+      r.car=car;r.x=q.x;r.z=q.z;r.yaw=car.actor.rotation.y;r.speed=car.speed||0
+      into(carsBy,q.x,q.z,r)
+    }
+  }
+  for(let i=0;i<t.walkers.length;i++){const rec=t.walkers[i],q=rec.actor.position;if(q.y>-50)into(walkersBy,q.x,q.z,rec)}
+  return sirens
+}
 export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   const dt=before==null?0:Math.max(0,Math.min(.1,time-before));before=time
   for(const [car,v] of held)if(car.slow===v)car.slow=0
@@ -49,22 +94,8 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   for(const l of walkers.values())l.length=0
   if(cars.size>64)cars.clear()
   if(walkers.size>64)walkers.clear()
-  let pooled=0
-  const into=(map,x,z,o)=>{const k=key(x,z);let l=map.get(k);if(!l)map.set(k,l=[]);l.push(o)}
-  for(const t of tiles.values()){
-    for(const car of t.cars){
-      if(car.pursuit&&car.actor.parent){
-        // A chase car with its siren: the road ahead of it is claimed, it runs red itself.
-        const q=car.actor.position,pieces=sirenClaims(q.x,q.y,q.z,car.actor.rotation.y)
-        obstacles.push(...pieces);boxes?.push(...sirenBoxes(pieces));sirens++
-      }else if(live(car)){
-        const q=car.actor.position,r=carPool[pooled++]??={}
-        r.car=car;r.x=q.x;r.z=q.z;r.yaw=car.actor.rotation.y;r.speed=car.speed||0
-        into(cars,q.x,q.z,r)
-      }
-    }
-    for(const rec of t.walkers){const q=rec.actor.position;if(q.y>-50)into(walkers,q.x,q.z,rec)}
-  }
+  pooled=0
+  for(const t of tiles.values())sirens+=sortOut(t,obstacles,boxes)
   for(const t of tiles.values()){
     if(!t.signals?.length)continue
     const tileCars=cars.get(key(t.x,t.z))||none,tileWalkers=walkers.get(key(t.x,t.z))||none
@@ -73,7 +104,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
       const {pl,u}=planOf(s,time,minutesAt,weekend),night=pl.mode==='flash'
       if(night)flash++
       const near=nearList;near.length=0
-      for(const c of tileCars)if(Math.abs(c.x-s.x)<60&&Math.abs(c.z-s.z)<60)near.push(c)
+      within(tileCars,s.x,s.z,60,near)
       // The cars' lights and stop lines.
       const yieldSide=night&&giveWay(s,near)
       for(const arm of s.arms){
@@ -147,14 +178,7 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
       if(y.lit&&y.lit.plan?.mode!=='flash'){y.holding=false;continue}
       zebras++
       const {w}=y
-      look.length=0
-      for(const rec of tileWalkers){
-        const q=rec.actor.position
-        if(Math.abs(q.x-w.x)>20||Math.abs(q.z-w.z)>20||rec.on===false||!rec.route)continue
-        const a=rec.route(time),b=rec.route(time+LOOK)
-        look.push({x:a.x,z:a.z,nx:b.x,nz:b.z})
-      }
-      y.holding=holds(w,look)
+      y.holding=holds(w,crossers(tileWalkers,w,time))
       if(y.holding){yielding++;for(const q of y.points)obstacles.push(q)}
     }
   }
@@ -168,16 +192,13 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
     for(const r of t.signRules){
       signed++
       seen.length=0
-      for(const c of around)if(Math.abs(c.x-r.x)<SIGN_REACH&&Math.abs(c.z-r.z)<SIGN_REACH)seen.push(c)
+      within(around,r.x,r.z,SIGN_REACH,seen)
       r.holding=signHolds(r,seen,time)
       if(r.holding){giving++;for(const q of r.points)obstacles.push(q)}
     }
   }
   // Walkers that left a junction's reach stop waiting.
-  for(const t of tiles.values())for(const rec of t.walkers)if(rec.kerb&&rec.kerbAt){
-    const q=rec.actor.position,s=rec.kerbAt
-    if(Math.abs(q.x-s.x)>s.box+15||Math.abs(q.z-s.z)>s.box+15){rec.kerb=false;rec.kerbSince=null;rec.kerbAt=null}
-  }
+  for(const t of tiles.values())release(t.walkers)
   if(ran.size>500)ran.clear()
   Object.assign(signal,{lights,flash,kerb:waiting,crossing,runners:ran.size,left,right,sirens,zebras,yielding,signed,giving})
 }

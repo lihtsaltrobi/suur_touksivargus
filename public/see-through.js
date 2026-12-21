@@ -68,8 +68,9 @@ function sphereOf(o){
   if(!b||b.n!==o.children.length){
     // A first sight costs a walk through the whole thing: only so many per look.
     if(fresh--<=0)return false
-    box.setFromObject(o)
+    // B1730: a figure is left out before it is measured: every point of its skin took 24 ms.
     let skinned=false;o.traverse(q=>{if(q.isSkinnedMesh||q.userData.walker)skinned=true})
+    if(!skinned)box.setFromObject(o)
     b={n:o.children.length,skip:skinned||box.isEmpty(),x:0,y:0,z:0,r:0}
     if(!b.skip){
       box.getBoundingSphere(ball);inv.copy(o.matrixWorld).invert();ball.center.applyMatrix4(inv)

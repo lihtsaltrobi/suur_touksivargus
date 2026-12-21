@@ -12,7 +12,7 @@ export function wallSpot(p,walls){
     const points=b.line||[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[
       b.x+(i*b.w*b.c+j*b.d*b.s)/2,b.z+(j*b.d*b.c-i*b.w*b.s)/2])
     for(let i=0;i<points.length;i++){
-      const [x,z]=points[i],[X,Z]=points[(i+1)%points.length]
+      const a=points[i],c=points[(i+1)%points.length],x=a[0],z=a[1],X=c[0],Z=c[1]
       const dx=X-x,dz=Z-z,len=Math.hypot(dx,dz)
       const cross=fx*dz-fz*dx
       if(!len||Math.abs(cross)<.01)continue

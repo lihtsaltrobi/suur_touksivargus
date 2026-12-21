@@ -12,7 +12,7 @@ import {breeze} from './puffs.js'
 import {level} from './quality.js'
 import {onSetup,onFrame,testApi,G,w,net,town,scene,camera} from './game.js'
 
-const motes=[],near=[],cones=new Map(),v=new T.Vector3(),most=inside+perLamp*lampsNear
+const motes=[],near=[],cones=new Map(),most=inside+perLamp*lampsNear
 let points=null,pos=null,col=null,looked=-1
 export const dust={motes,near,cones,shown:0,light:0,on:true}
 onSetup(()=>{
@@ -24,6 +24,29 @@ onSetup(()=>{
   points=new T.Points(geo,new T.PointsMaterial({size:.045,sizeAttenuation:true,vertexColors:true,map:speck,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}))
   points.name='Tolm';points.frustumCulled=false;points.visible=false;scene.add(points)
 })
+// Moves the n motes of the box and lights them; day -1: indoors. A function of its own, so that the browser compiles the
+// loop well (B1730): how many show and the sum of their light.
+const tally={shown:0,sum:.5}
+function float(n,dt,t,c,day,cloud,sun,low,levels){
+  const P=pos.array,C=col.array
+  let shown=0,lit=0
+  for(let i=0;i<n;i++){
+    const m=motes[i]
+    drift(m,dt,t,breeze);m.x=wrap(m.x,c.x,half);m.y=wrap(m.y,c.y,rise);m.z=wrap(m.z,c.z,half)
+    const x=m.x-c.x,y=m.y-c.y,z=m.z-c.z
+    let light=day<0?.45:sunlit(day,cloud,(x*sun.x+y*sun.y+z*sun.z)/(Math.sqrt(x*x+y*y+z*z)||1),low)
+    for(let k=0;k<levels.length;k++)if(levels[k]>0){
+      const l=near[k],u=m.x-l[0],w=m.z-l[2]
+      light+=lamplit(Math.sqrt(u*u+w*w),l[1]-m.y,levels[k])
+    }
+    const b=shine(glint(m,t),light,fade(m,c.x,c.y,c.z)),j=i*3
+    P[j]=m.x;P[j+1]=m.y;P[j+2]=m.z;C[j]=b;C[j+1]=b*.95;C[j+2]=b*.85
+    if(b>.05)shown++
+    lit+=light
+  }
+  tally.shown=shown;tally.sum=lit
+  return tally
+}
 onFrame(508,dt=>{
   if(!points||!camera)return
   const indoors=!!w.game,t=G.elapsed??0,c=camera.position
@@ -40,18 +63,8 @@ onFrame(508,dt=>{
   const minutes=G.minutes,day=indoors?0:daylightAt(minutes),sun=sunWay(minutes),low=golden(minutes) // B1712: not by day
   const cloud=indoors?0:forecast(citySeconds(net.now(),net.epoch),now.season).cloud
   const levels=indoors?[]:near.map(l=>lampLevel(minutes,own(l[0],l[2])))
-  let shown=0,lit=0
-  for(let i=0;i<n;i++){
-    const m=motes[i]
-    drift(m,dt,t,breeze);m.x=wrap(m.x,c.x,half);m.y=wrap(m.y,c.y,rise);m.z=wrap(m.z,c.z,half)
-    v.set(m.x-c.x,m.y-c.y,m.z-c.z).normalize()
-    let light=indoors?.45:sunlit(day,cloud,v.x*sun.x+v.y*sun.y+v.z*sun.z,low)
-    for(let k=0;k<levels.length;k++)if(levels[k]>0)light+=lamplit(Math.hypot(m.x-near[k][0],m.z-near[k][2]),near[k][1]-m.y,levels[k])
-    const b=shine(glint(m,t),light,fade(m,c.x,c.y,c.z))
-    pos.setXYZ(i,m.x,m.y,m.z);col.setXYZ(i,b,b*.95,b*.85)
-    if(b>.05)shown++
-    lit+=light
-  }
+  const lit=float(n,dt,t,c,indoors?-1:day,cloud,sun,low,levels)
+  let shown=lit.shown
   // The cones under the nearest lit lamps.
   const under=indoors?[]:near.map((l,k)=>({l,level:levels[k],d:Math.hypot(l[0]-c.x,l[2]-c.z)})).filter(q=>q.level>0&&q.d<lampReach).sort((a,b)=>a.d-b.d).slice(0,lampsNear)
   for(const l of cones.keys())if(!under.some(q=>q.l===l))cones.delete(l)
@@ -68,7 +81,7 @@ onFrame(508,dt=>{
       if(b>.05)shown++
     }
   }
-  dust.shown=shown;dust.light=+(lit/n).toFixed(3)
+  dust.shown=shown;dust.light=+(lit.sum/n).toFixed(3)
   points.geometry.setDrawRange(0,j);pos.needsUpdate=col.needsUpdate=true;points.visible=true
 })
 testApi({dust})

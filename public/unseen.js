@@ -25,8 +25,8 @@ const person=[2.4,1],car=[5,1.2],animal=[1.6,.4]
 const hidden=[],kids=[],misty=[],quarters=[],joined=[],fading=[],undo=[]
 const walls=blockers(),lorry=[6,1.7],trailer=[16,2]
 let counted=0,occluded=0,sun=null,figures=null,umbrellas=null,cars=null
-function look(actor,[r,h],far){
-  const {x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
+function look(actor,room,far){
+  const r=room[0],h=room[1],{x,y,z}=actor.position;ball.center.set(x,y+h,z);ball.radius=r
   const deep=(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-r>far
   let out=deep
   if(!out&&!light.intersectsSphere(ball)){
@@ -63,30 +63,31 @@ function lookPeople(far){
     hidden.push(o);kids.push(o.children);left++
   }
 }
-// B1647: the stand-in's share f of an actor's pixels (0 none, 1 all: its own model is left out of the picture and, for
-// a walker, its limbs are not posed). In between both are drawn, each in its part of the screen-door (fade-art.js).
-function swapIn(a,f,add){
+// B1647: the share f of an actor's pixels that its stand-in has (o among `stand`; 0 none, 1 all: its own model is left
+// out of the picture and, for a walker, its limbs are not posed). In between both are drawn, each in its part of the
+// screen-door (fade-art.js).
+function swapIn(a,f,o,stand){
   const u=a.userData
   u.far=false;u.fade=0
-  if(!(f>0)||!add(f<1?-f:0))return false
+  if(!(f>0)||!stand.add(o,f<1?-f:0))return false
   u.fade=f
   if(f<1){fading.push(a,f);return false}
   u.far=true;hidden.push(a);kids.push(a.children)
   return true
 }
-const off=({x,y,z})=>Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)
+const off=q=>{const x=q.x-camera.position.x,y=q.y-camera.position.y,z=q.z-camera.position.z;return Math.sqrt(x*x+y*y+z*z)}
 // B1475: a street walker seen far off is drawn as a plain figure among all the others (throng-art.js) and its own
 // limbs are neither posed nor drawn. Not one on wheels, in uniform or in a conversation (talk.js).
 function distant(rec){
   const a=rec.actor,u=a.userData
   if(u.unseen||!a.visible||rec.mount||rec.officer||rec.talking){u.far=false;return}
-  if(swapIn(a,walkerShare(off(a.position),G.quality,tall,camera.fov),v=>figures.add(a,v)))umbrellas.add(rec)
+  if(swapIn(a,walkerShare(off(a.position),G.quality,tall,camera.fov),a,figures))umbrellas.add(rec)
 }
 // B1543: a traffic car seen far off is one stand-in among all the others (far-cars.js); its own model is not drawn.
 function distantCar(car){
   const a=car.actor,u=a.userData
   if(u.unseen||!a.visible||!stands(car)){u.far=false;return}
-  swapIn(a,carShare(off(a.position),G.quality,tall,camera.fov),v=>cars.add(car,v))
+  swapIn(a,carShare(off(a.position),G.quality,tall,camera.fov),car,cars)
 }
 // The standing things of a tile come in squares (art.js batch(), grove.js). What lies wholly in the thick of the fog
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
@@ -97,8 +98,8 @@ function fogged(t,far,low){
   for(const o of t.g.children){
     if(!o.isInstancedMesh||!o.visible)continue
     if(!o.boundingSphere)o.computeBoundingSphere()
-    const {center:{x,y,z},radius}=o.boundingSphere
-    if(o.userData.facadeKit&&Math.hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)-radius>kitRange){o.visible=false;misty.push(o);continue}
+    const {center,radius}=o.boundingSphere,{x,y,z}=center
+    if(o.userData.facadeKit&&off(center)-radius>kitRange){o.visible=false;misty.push(o);continue}
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
     else o.userData.treeRange?.(sun.target.position,low,camera.fov<55,woodsNear)
   }

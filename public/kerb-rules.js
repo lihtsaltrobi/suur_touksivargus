@@ -165,11 +165,12 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
   }
   // Signed: along the segment, to its left (+, side +1 in streets.js add()) and the distance from its carriageway's
   // rectangle (square ends), negative inside.
-  // B1720: into fF, fLat and fE, not a new array: rise() runs for every walker and car every frame.
-  let fF=0,fLat=0,fE=0
+  // B1720: into one array, not a new one: rise() runs for every walker and car every frame. B1730: of numbers, as a
+  // fraction kept in a variable shared between functions makes a new object each time it is set.
+  const at=new Float64Array(3)
   const frame=(seg,x,z)=>{
     const ux=x-seg.ax,uz=z-seg.az,f=ux*seg.dx+uz*seg.dz,lat=ux*seg.dz-uz*seg.dx
-    fF=f;fLat=lat;fE=Math.max(Math.abs(lat)-seg.rec.half,-f,f-seg.len)
+    at[0]=f;at[1]=lat;at[2]=Math.max(Math.abs(lat)-seg.rec.half,-f,f-seg.len)
   }
   // Each way's nearest frame, kept in one map and a pool of records reused from call to call (no garbage).
   // B1672: the record lies on the way itself (rec.near), good for the call that stamped it, and a way too far off to
@@ -194,13 +195,13 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     for(const item of list){
       if(item.seg){
         frame(item.seg,x,z)
-        if(!item.seg.rec.flat&&on(item.seg,fF,fLat))return 0
-        offer(item.seg.rec,fE,item.seg,fF,fLat,false)
+        if(!item.seg.rec.flat&&on(item.seg,at[0],at[1]))return 0
+        offer(item.seg.rec,at[2],item.seg,at[0],at[1],false)
       }
       else if(item.joint){
-        const [a,b]=item.joint
-        frame(a,x,z);const fa=fF,la=fLat
-        frame(b,x,z);const fb=fF,lb=fLat
+        const a=item.joint[0],b=item.joint[1]
+        frame(a,x,z);const fa=at[0],la=at[1]
+        frame(b,x,z);const fb=at[0],lb=at[1]
         // Past the end of the one and before the start of the next, on the outer side of the turn.
         const turn=a.dx*b.dz-a.dz*b.dx
         if(fa>a.len&&fb<0&&Math.abs(turn)>1e-3&&Math.sign(la)===Math.sign(turn)&&Math.sign(lb)===Math.sign(turn))

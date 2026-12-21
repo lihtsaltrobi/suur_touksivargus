@@ -23,11 +23,14 @@ const lines=tracks.map(t=>Object.fromEntries(Object.entries(t).map(([way,flat])=
 })))
 export const reach=Math.min(...lines.flatMap(l=>[l.in.length,l.out.length]))
 // The point d metres from the buffer.
-export function along({flat,at},d){
+export function along(line,d){place(line,d);return [spot[0],spot[1]]}
+// B1730: the same into spot, for closed(), which asks some hundreds of points a frame.
+const spot=new Float64Array(2)
+function place({flat,at},d){
   let a=1,b=at.length-1
   while(a<b){const m=a+b>>1;if(at[m]<d)a=m+1;else b=m}
   const f=(d-at[a-1])/(at[a]-at[a-1]),i=a*2
-  return [flat[i-2]+f*(flat[i]-flat[i-2]),flat[i-1]+f*(flat[i+1]-flat[i-1])]
+  spot[0]=flat[i-2]+f*(flat[i]-flat[i-2]);spot[1]=flat[i-1]+f*(flat[i+1]-flat[i-1])
 }
 // How far out the nose nearest the buffer is, t seconds after leaving: away from the platform with a calm push, slowly
 // over the points and faster on the open line. An arrival is the same run backwards.
@@ -76,7 +79,10 @@ export function closed(list,warn=7){
     if(!t.speed)return false
     const line=lines[t.track][t.way],ahead=t.speed*warn
     const from=t.d-(t.way==='in'?ahead:0),to=t.d+t.length+(t.way==='out'?ahead:0)
-    for(let d=Math.max(0,from);d<=Math.min(line.length,to);d+=6){const [u,v]=along(line,d);if(Math.hypot(u-x,v-z)<7)return true}
+    for(let d=Math.max(0,from);d<=Math.min(line.length,to);d+=6){
+      place(line,d);const u=spot[0]-x,v=spot[1]-z
+      if(Math.abs(u)<7&&Math.abs(v)<7&&Math.hypot(u,v)<7)return true
+    }
     return false
   }))
 }

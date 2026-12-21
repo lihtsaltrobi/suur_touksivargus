@@ -41,7 +41,7 @@ test('B1183 road-art.js gives a mate its leader\'s route, place, pace, habit and
   for(const s of ["const mate=walk&&!officer&&!coder&&!wheels&&company&&joinsGroup(id,company.members)?company:null",
     "...(mate?mate.need:need)!=null&&{need:mate?mate.need:need,spot:busy}","const offset=mate?(index++,mate.offset):index++*29,speed=mate?mate.speed:",
     "legs=walk&&(mate?mate.legs:route(","const hurry=mate?mate.hurry:walk?keen(id):0","const habit=mate?mate.habit:walk?walkerHabit(id):null",
-    "pass=swerve(X,Z,up,hx,hz,obstacles,actor.position,rec.crew)","if(rec.mate&&!fright&&!rec.talking&&held===heldWas&&prev!==null)held=companyPull(held,rec.mate.lag(),",
+    "pass=swerve(X,Z,up,hx,hz,nearbyPeople(obstacles,X,Z,giveLook+.1,neighbors),actor.position,rec.crew)","if(rec.mate&&!fright&&!rec.talking&&held===heldWas&&prev!==null)held=companyPull(held,rec.mate.lag(),",
     "mateOut=awayFromRoad(legs,X,Z,hx,hz)","mateYaw=mateYaw==null?heading:companySwing(mateYaw,heading,g)"])assert.ok(r.includes(s),s)
   assert.ok(!/(const|let|function)\s+(joinsGroup|awayFromRoad|companySwing|companySpot|companyPull|companyEase|companyEvery)\b|[,{]\s*(joinsGroup|awayFromRoad|companySwing|companySpot|companyPull|companyEase|companyEvery)\s*=/.test(r),'not shadowed')
 })

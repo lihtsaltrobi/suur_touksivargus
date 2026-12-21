@@ -196,7 +196,7 @@ function posePuller(c,q,t,key){
 function trolleys(t){
   const city=p.room==='city',want=new Map()
   if(city)routes.forEach((r,ri)=>{
-    const bx=r.line.some(([x,z])=>Math.abs(x-p.x)<near+40&&Math.abs(z-p.z)<near+40)
+    const bx=r.line.some(q=>Math.abs(q[0]-p.x)<near+40&&Math.abs(q[1]-p.z)<near+40)
     if(!bx)return
     for(const q of pullers(ri,t,net.epoch))if(Math.hypot(q.x-p.x,q.z-p.z)<(live.has(ri+':'+q.slot)?gone:near))want.set(ri+':'+q.slot,q)
   })

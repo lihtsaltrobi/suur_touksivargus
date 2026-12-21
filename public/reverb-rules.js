@@ -37,7 +37,7 @@ export function hit(houses,x,z,dx,dz,max=reach){
   for(const h of houses){
     if(Math.max(x,x+dx*best)<h.minX||Math.min(x,x+dx*best)>h.maxX||Math.max(z,z+dz*best)<h.minZ||Math.min(z,z+dz*best)>h.maxZ)continue
     const l=h.line
-    for(let i=0;i<l.length;i++){const [cx,cz]=l[i],[ex,ez]=l[(i+1)%l.length],t=cross(x,z,dx,dz,cx,cz,ex,ez);if(t<best){best=t;top=h.h}}
+    for(let i=0;i<l.length;i++){const p=l[i],q=l[(i+1)%l.length],t=cross(x,z,dx,dz,p[0],p[1],q[0],q[1]);if(t<best){best=t;top=h.h}}
   }
   return best<max?{d:best,top}:null
 }
@@ -81,7 +81,7 @@ export function impulse(ctx,seconds,hz){
       lp+=(seed/1073741823.5-1-lp)*k
       d[i]=lp*Math.exp(-6.9*f)*Math.min(1,i/(rate*.004))
     }
-    let e=0;for(const x of d)e+=x*x
+    let e=0;for(let i=0;i<n;i++)e+=d[i]*d[i]
     const k=1/Math.sqrt(e||1);for(let i=0;i<n;i++)d[i]*=k
   }
   return buf

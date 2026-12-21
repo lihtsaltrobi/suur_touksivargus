@@ -6,10 +6,11 @@ export const post=(x,z,r,h)=>({x,z,w:r*2,d:r*2,h,a:0,c:1,s:0,prop:true})
 export const slab=(x,z,w,d,h,a=0)=>({x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a),prop:true})
 // A point in a group's local frame (three.js rotation.y=a) in world coordinates.
 export const toWorld=(x,z,a,u,v)=>({x:x+u*Math.cos(a)+v*Math.sin(a),z:z-u*Math.sin(a)+v*Math.cos(a)})
+const keyOf=(i,j)=>i*1048576+j // B1730: a number, near() asks for some each frame
 export function grid(list){
   const map=new Map()
   for(const b of list){
-    const k=Math.floor(b.x/cell)+','+Math.floor(b.z/cell)
+    const k=keyOf(Math.floor(b.x/cell),Math.floor(b.z/cell))
     let l=map.get(k);if(!l)map.set(k,l=[]);l.push(b)
   }
   return {list,n:list.length,version:list.version,map}
@@ -17,7 +18,7 @@ export function grid(list){
 // Props whose centre lies within about R of x,z (whole cells), appended to out.
 export function near(g,x,z,R,out=[]){
   const i0=Math.floor((x-R)/cell),i1=Math.floor((x+R)/cell),j0=Math.floor((z-R)/cell),j1=Math.floor((z+R)/cell)
-  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=g.map.get(i+','+j);if(l)for(const b of l)out.push(b)}
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const l=g.map.get(keyOf(i,j));if(l)for(let n=0;n<l.length;n++)out.push(l[n])}
   return out
 }
 // The prop that stops a body of radius r stepping from (x0,z0) to (x1,z1) at height y.

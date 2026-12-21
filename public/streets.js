@@ -32,13 +32,13 @@ export function terrain(tile,x,z){
   if(tile.fineOf!==tile.grid||tile.fineFor!==tile.grades)Object.assign(tile,{fine:new Float32Array(97*97).fill(NaN),fineOf:tile.grid,fineFor:tile.grades})
   const u=T.MathUtils.clamp((x-tile.x+150)/fine,0,96),v=T.MathUtils.clamp((z-tile.z+150)/fine,0,96)
   const i=Math.min(95,Math.floor(u)),j=Math.min(95,Math.floor(v)),a=u-i,b=v-j
-  const h=(dx,dz)=>{
-    const k=(j+dz)*97+i+dx
-    if(Number.isNaN(tile.fine[k])){const X=tile.x-150+(i+dx)*fine,Z=tile.z-150+(j+dz)*fine;tile.fine[k]=shape(tile.grades,X,Z,model(tile,X,Z))}
-    return tile.fine[k]
-  }
-  return a+b<=1 ? h(0,0)*(1-a-b)+h(1,0)*a+h(0,1)*b
-    : h(1,1)*(a+b-1)+h(1,0)*(1-b)+h(0,1)*(1-a)
+  return a+b<=1 ? shaped(tile,i,j)*(1-a-b)+shaped(tile,i+1,j)*a+shaped(tile,i,j+1)*b
+    : shaped(tile,i+1,j+1)*(a+b-1)+shaped(tile,i+1,j)*(1-b)+shaped(tile,i,j+1)*(1-a)
+}
+function shaped(tile,i,j){
+  const k=j*97+i
+  if(Number.isNaN(tile.fine[k])){const X=tile.x-150+i*fine,Z=tile.z-150+j*fine;tile.fine[k]=shape(tile.grades,X,Z,model(tile,X,Z))}
+  return tile.fine[k]
 }
 // Measured road surface or rail bed at a crossing (grades.js), or null off them.
 export const road=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades,'road',x,z,model(tile,x,z),terrain(tile,x,z)):null
@@ -48,13 +48,14 @@ function model(tile,x,z){
   if(!tile.grid)return 0
   const u=T.MathUtils.clamp((x-tile.x+150)/step,0,16),v=T.MathUtils.clamp((z-tile.z+150)/step,0,16)
   const i=Math.min(15,Math.floor(u)),j=Math.min(15,Math.floor(v)),a=u-i,b=v-j
-  const h=(dx,dz)=>{
-    const r=Math.hypot(tile.x-150+(i+dx)*step,tile.z-150+(j+dz)*step)
-    return (tile.grid[(j+dz)*17+i+dx]-datum)*T.MathUtils.smoothstep(r,32,90)
-  }
   // Match PlaneGeometry's diagonal exactly, including slopes at the plaza.
-  return a+b<=1 ? h(0,0)*(1-a-b)+h(1,0)*a+h(0,1)*b
-    : h(1,1)*(a+b-1)+h(1,0)*(1-b)+h(0,1)*(1-a)
+  return a+b<=1 ? level(tile,i,j)*(1-a-b)+level(tile,i+1,j)*a+level(tile,i,j+1)*b
+    : level(tile,i+1,j+1)*(a+b-1)+level(tile,i+1,j)*(1-b)+level(tile,i,j+1)*(1-a)
+}
+// The model's height at a node of its grid, flat round the plaza.
+function level(tile,i,j){
+  const x=tile.x-150+i*step,z=tile.z-150+j*step,h=tile.grid[j*17+i]-datum
+  return x>=90||x<=-90||z>=90||z<=-90?h:h*T.MathUtils.smoothstep(Math.hypot(x,z),32,90)
 }
 
 // The height of a bridge deck at a point, or null off every bridge. A deck
@@ -128,10 +129,11 @@ export function footing(tile,x,z,y,heading){
   if((y==null||y===-Infinity)&&Number.isFinite(heading))return start(tile,x,z,heading,ground)
   if(y==null)return deck(tile,x,z)??ground
   let best=ground
-  const take=(h,up=climb)=>{if(h!=null&&h<=y+up&&h>best)best=h}
-  if(tile.grades?.length)for(const h of overhead(tile,x,z))take(h)
-  if(tile.grades?.length)for(const h of walks(tile.grades,x,z))take(h) // B1467
-  for(const w of bridges(tile.ways))take(own(w,tile,x,z),w.width<4?kerb:climb)
+  if(tile.grades?.length){
+    for(const h of overhead(tile,x,z))if(h!=null&&h<=y+climb&&h>best)best=h
+    for(const h of walks(tile.grades,x,z))if(h!=null&&h<=y+climb&&h>best)best=h // B1467
+  }
+  for(const w of bridges(tile.ways)){const h=own(w,tile,x,z);if(h!=null&&h<=y+(w.width<4?kerb:climb)&&h>best)best=h}
   return best
 }
 // B1618: whether x,z lies in a ring of points, and its distance from a line.
@@ -144,6 +146,9 @@ const tileStreets=new WeakMap(),none=[]
 export function kerbs(t){
   const ways=t.ways||none,known=tileStreets.get(ways)
   if(known&&known.reach===t.reach&&known.mapped===t.crossings&&known.grades===t.grades&&known.areas===t.areas)return known
+  return madeKerbs(t,ways)
+}
+function madeKerbs(t,ways){
   const all=[...ways,...t.reach||[]],under=asphalt(all)
   const list=junctions(ways,(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<170)
   const zebras=crossingsOf(zebraPlan(list,under),mapped(t.crossings||[],all,under),list).map(z=>({...z,...pointAt(z.way.line,(z.near+z.far)/2)}))

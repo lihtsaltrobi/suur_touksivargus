@@ -9,13 +9,13 @@ import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
-import {swerve,ease as giveEase,every as giveEvery,inWay} from './give-way-rules.js'
+import {swerve,look as giveLook,ease as giveEase,every as giveEvery,inWay} from './give-way-rules.js'
 import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restInto,turn as habitTurn} from './walker-habits-rules.js'
 import {joins as joinsGroup,outward as awayFromRoad,swing as companySwing,spot as companySpot,pull as companyPull,towards as companyEase,every as companyEvery} from './company-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
 import {edges,fills,onIsland,inMedian} from './road-joins.js'
-import {nearbyTraffic,clearance,sidestep,patience,detour,ahead} from './spacing.js'
+import {nearbyTraffic,nearbyPeople,clearance,sidestep,patience,detour,ahead} from './spacing.js'
 import {nearby} from './rail.js'
 import {terrain,pavement} from './streets.js'
 import {mud} from './winter.js'
@@ -99,6 +99,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   const surface=pavement(t),sites=[],streets=network([...t.ways,...t.reach||[],...t.beyond||[]],t.bans||[]),loops=rings(t.ways)
   let index=0
   const mupoNext=patrols(t.x,t.z) // B1463
+  yield // B1730: the network, the lights and the signs are each a step: together they took up to 17 ms
   // B1192: the lights of the tile's busy junctions, their stop lines on the ground (jams.js puts them up at red).
   // B978: those of the junctions just past the tile too, to tell which crossings their walk heads cover.
   const ownTile=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
@@ -114,6 +115,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   for(const y of t.yields)for(const q of y.points)q.y=terrain(t,q.x,q.z)+.08
   signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z))
   t.crossWalks=crossings.walks
+  yield
   // B977: the give way and stop signs of the junctions without lights (signs-rules.js), the map's or by the rules, and
   // where their side road waits for the main road's traffic (signals.js); the signs are put up below, after the posts.
   const junction=junctionSigns(streets,[...lit,...crossings.lights],ownTile,t.signs||[])
@@ -158,6 +160,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
     let along=0,nextBolt=20,run=0
     const [trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
     surface.arrows(way,trimStart,total-trimEnd) // B1418
+    let laid=0
     for(let k=1;k<line.length;k++){
       const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
@@ -169,6 +172,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
         const d=len/count*(j+.5),p=point(d)
         const [X,Z]=p
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
+        if(++laid%6===0)yield // B1730: a long street with its pavements took 10 ms in one go
         surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),fills(way,along+d))
         surface.cycle(point,d,len/count,way,along+d,trimStart-along,total-trimEnd-along,edges(way,along+d)) // B1447
         if(!own(p))continue
@@ -389,7 +393,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(walk&&!gone&&!rec.talking){
               if(time>=stepAt){
                 stepAt=time+giveEvery
-                const hx=Math.sin(heading),hz=Math.cos(heading),pass=swerve(X,Z,up,hx,hz,obstacles,actor.position,rec.crew)
+                const hx=Math.sin(heading),hz=Math.cos(heading),pass=swerve(X,Z,up,hx,hz,nearbyPeople(obstacles,X,Z,giveLook+.1,neighbors),actor.position,rec.crew)
+                neighbors.length=0
                 const fits=off=>off!=null&&!!blockedAt&&!blockedAt(X-hz*off,Z+hx*off)&&!blockedAt(X-hz*off/2,Z+hx*off/2)
                 stepTo=!pass?0:fits(pass[0])?pass[0]:fits(pass[1])?pass[1]:0
               }
