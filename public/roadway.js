@@ -1,10 +1,12 @@
 // B951: keep houses off the carriageway. Pure geometry on footprints ({line,holes?} with
 // [[x,z],…] rings, holes being courtyards) and ways ({line,width,passage?,bridge?}).
 // city.js drops what stands on a street, tests and the browser check count it.
+// B1686: indices, not destructuring: until it is optimised a destructuring walks each point with an iterator, and
+// this runs for every point tested against every house nearby.
 export function within(line,x,z){
   let hit=false
   for(let i=1;i<line.length;i++){
-    const [u,v]=line[i-1],[a,c]=line[i]
+    const p=line[i-1],q=line[i],u=p[0],v=p[1],a=q[0],c=q[1]
     if((v>z)!==(c>z)&&x<(a-u)*(z-v)/(c-v)+u)hit=!hit
   }
   return hit

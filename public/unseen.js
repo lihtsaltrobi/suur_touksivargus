@@ -16,6 +16,7 @@ import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range} from './lod-rules.js'
 import {isWebGPU} from './renderer-rules.js'
+import {variant,quiet} from './precompile.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -129,8 +130,48 @@ function prepare(){
   if(back&&!w.game){back=false;rewarm()}
   for(const o of fresh.splice(0))if(o.parent&&!o.userData.building){const ready=warm(o);if(!ready())waiting.push({o,ready})}
   for(let i=waiting.length;i--;)if(!waiting[i].o.parent||waiting[i].ready())waiting.splice(i,1)
-  return waiting.filter(q=>q.o.visible)
+  unready.length=0
+  for(const q of waiting)if(q.o.visible)unready.push(q)
+  return unready
 }
+const unready=[] // B1686: the same list each frame
+// B1686: the cross-fade copies (fade-art.js faded) whose program the driver has not built yet. The first fade of each
+// kind of material compiled its program in the frame (half a second seen); now the new copies of a frame are compiled
+// together in the background, and an actor with a copy not ready is drawn whole until it is, a few frames.
+const built=new WeakSet(),building=new WeakMap(),starts=[],newCopies=[]
+const batch={traverse:fn=>{for(const o of newCopies)fn(o)},traverseVisible(){}}
+function fadeReady(){
+  if(isWebGPU(renderer))return
+  for(let i=0;i<undo.length;i+=2){
+    const copy=undo[i].material
+    if(copy!==undo[i+1]&&!built.has(copy)&&!building.has(copy)){building.set(copy,null);newCopies.push(undo[i])}
+  }
+  if(newCopies.length){
+    renderer.compile(batch,camera,scene)
+    const from=performance.now()+quiet,late=from+2000
+    for(const o of newCopies){const q=renderer.properties.get(o.material).currentProgram;building.set(o.material,()=>{const now=performance.now();return now>=from&&(!q?.program||now>=late||q.isReady())})}
+    newCopies.length=0
+  }
+  for(let a=0;a<fading.length>>1;a++){
+    const from=starts[a],to=a+1<fading.length>>1?starts[a+1]:undo.length
+    let ok=true
+    for(let i=from;i<to;i+=2){
+      const copy=undo[i].material
+      if(copy===undo[i+1]||built.has(copy))continue
+      if(building.get(copy)()){built.add(copy);building.delete(copy)}else ok=false
+    }
+    if(!ok)for(let i=from;i<to;i+=2)undo[i].material=undo[i+1]
+  }
+}
+// The cross-fade copies of the actors about now, made at the loading screen (precompile.js): every copy of a material
+// shares one program whatever its share, so one copy of each is enough (alone: in the light in use only).
+variant('fades',()=>{
+  if(!town?.tiles)return null
+  const u=[]
+  for(const t of town.tiles.values()){for(const r of t.walkers)fadeActor(r.actor,.5,u);for(const c of t.cars)fadeActor(c.actor,.5,u)}
+  if(!u.length)return null
+  return ()=>restore(u)
+},{alone:true})
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
   hidden.length=kids.length=misty.length=quarters.length=joined.length=fading.length=counted=occluded=0
@@ -161,7 +202,8 @@ export function show(render,low=false){
   }
   const unready=prepare()
   for(const actor of hidden)actor.children=none
-  for(let i=0;i<fading.length;i+=2)fadeActor(fading[i],fading[i+1],undo)
+  for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo)}
+  if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false
   try{render()}finally{
     restore(undo)

@@ -5,7 +5,8 @@
 // awaited (B1523), so a hanging Overpass or Maa-amet request no longer keeps the player at the screen.
 // Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
-import {cityReady,progress,start,step,shown,caption,jumped,relaxed} from './loading-rules.js'
+import {cityReady,progress,start,step,shown,caption,jumped,relaxed,compileWait} from './loading-rules.js'
+import {ahead} from './precompile.js'
 
 let el=null,state=null,last=null
 const log=[]
@@ -48,13 +49,21 @@ onFrame(101,()=>{
   // B1523: past soft only the map tile and the ground are awaited; slow outside services fill in during play.
   const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now))
   // Ready on the first look: no screen at all.
-  if(!state.visible&&ok)return end()
-  if(!step(state,ok,now))return end()
+  if(!state.visible&&ok&&compiled(now))return end()
+  if(!step(state,ok,now)&&compiled(now))return end()
   if(!state.visible){state.visible=true;screen().hidden=false;draw()}
   // The screen covers the view: skip drawing it (main.js, like a hit-stop) until all is built, then draw the
   // last moments underneath so textures and shadows are up before it lifts.
   if(!state.ready)G.stop=Math.max(G.stop||0,performance.now())
 })
+// B1686: when the city round a newcomer is in, the programs of the states the game switches to while playing are made
+// (precompile.js), with the screen up until the driver has built them, at most compileWait ms more. Once a page.
+let made=null,madeAt=0
+function compiled(now){
+  if(state.reason!=='join')return true
+  if(!made){made=ahead();madeAt=now}
+  return made()||now-madeAt>=compileWait
+}
 onUi(5,()=>{if(state?.visible)draw()})
 // Keys wait too, so nothing starts behind the screen; F2 (bugs.js, 5) still reports a bug.
 onKey(6,()=>loading())

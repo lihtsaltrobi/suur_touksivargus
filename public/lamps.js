@@ -6,6 +6,7 @@ import {registerEffects} from './effect-view.js'
 import {setLight} from './car-shine.js'
 import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,GRID,COVER,samples,overGround} from './lamp-rules.js'
+import {variant} from './precompile.js'
 import {cover} from './winter.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
 import {decal} from './road-layers.js'
@@ -100,6 +101,14 @@ onSetup(()=>{
   if(!matchMedia('(pointer:coarse)').matches){
     // Always in the scene and dark by day: adding a light later would rebuild every material at once.
     beam=new T.SpotLight(0xfff1cf,0,70,.6,.9,.35);scene.add(beam,beam.target)
+    // B1686: a slow pace takes it away for good (below), and every lit material then needs a program without it: made
+    // at the loading screen (precompile.js), so that frame does not wait for the graphics driver.
+    variant('no beam',()=>{
+      const b=beam
+      if(!b?.parent)return null
+      b.removeFromParent();b.target.removeFromParent()
+      return ()=>{if(beam===b)scene.add(b,b.target)}
+    })
   }
 })
 const kindOf=(type,police)=>police?type==='Van'?'PatrolVan':'Patrol':type

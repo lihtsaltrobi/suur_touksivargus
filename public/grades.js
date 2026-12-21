@@ -28,15 +28,16 @@ export function prepare(grades,datum){
 }
 
 // The closest point of a line: distance, height and distance along it.
+// B1686: one object for the answer, not one for each nearer segment on the way (the most garbage of a tile's build).
 export function nearest(line,x,z){
-  let best=null
+  let bd=Infinity,bh=0,bs=0,found=false
   for(let i=1;i<line.length;i++){
-    const [ax,az,ah,as]=line[i-1],[bx,bz,bh,bs]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
+    const a=line[i-1],b=line[i],ax=a[0],az=a[1],dx=b[0]-ax,dz=b[1]-az,len2=dx*dx+dz*dz
     if(len2<1e-4)continue
     const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)),d=Math.hypot(x-ax-dx*f,z-az-dz*f)
-    if(!best||d<best.d)best={d,h:ah+(bh-ah)*f,s:as+(bs-as)*f}
+    if(!found||d<bd){found=true;bd=d;bh=a[2]+(b[2]-a[2])*f;bs=a[3]+(b[3]-a[3])*f}
   }
-  return best
+  return found?{d:bd,h:bh,s:bs}:null
 }
 
 // The line's height at the closest point, eased into the ground model over its ends.

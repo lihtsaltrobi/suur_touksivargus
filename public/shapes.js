@@ -5,16 +5,26 @@ import {within} from './roadway.js'
 export function solid(x,z,w,d,h,a=0){
   return {x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a)}
 }
+// B1686: loops, not some() with arrows: the arrows held x and z, so every call (hundreds of thousands a second, for
+// the walls, the traffic and the tiles) made a context and boxed numbers for them.
 export function inside(b,x,z,r=.32){
   if(b.line){
     if(x<b.minX-r||x>b.maxX+r||z<b.minZ-r||z>b.maxZ+r)return false
     // B1468: a passage through the house is open ground.
-    if(b.gaps?.some(g=>distance(g.line,x,z)<g.half))return false
+    const gaps=b.gaps,holes=b.holes
+    if(gaps)for(let i=0;i<gaps.length;i++)if(distance(gaps[i].line,x,z)<gaps[i].half)return false
     // A courtyard (B951) is open ground, its walls still count.
-    return within(b.line,x,z)&&!b.holes?.some(h=>within(h,x,z))||distance(b.line,x,z)<r||!!b.holes?.some(h=>distance(h,x,z)<r)
+    if(within(b.line,x,z)&&!inHole(holes,x,z))return true
+    if(distance(b.line,x,z)<r)return true
+    if(holes)for(let i=0;i<holes.length;i++)if(distance(holes[i],x,z)<r)return true
+    return false
   }
-  x-=b.x;z-=b.z
-  return Math.abs(x*b.c-z*b.s)<b.w/2+r && Math.abs(z*b.c+x*b.s)<b.d/2+r
+  const dx=x-b.x,dz=z-b.z
+  return Math.abs(dx*b.c-dz*b.s)<b.w/2+r && Math.abs(dz*b.c+dx*b.s)<b.d/2+r
+}
+function inHole(holes,x,z){
+  if(holes)for(let i=0;i<holes.length;i++)if(within(holes[i],x,z))return true
+  return false
 }
 // B1385: whoever only asks whether a line is nearer than some metres gives them as the limit: a line whose outer
 // box lies further away is then not measured (Infinity). Building a tile asks this a few hundred thousand times.
@@ -28,7 +38,7 @@ export function distance(line,x,z,limit=0){
   if(limit){const f=frames.get(line)||frame(line);if(x<f[0]-limit||x>f[1]+limit||z<f[2]-limit||z>f[3]+limit)return Infinity}
   let best=Infinity
   for(let i=1;i<line.length;i++){
-    const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b
+    const p=line[i-1],a=p[0],b=p[1],dx=line[i][0]-a,dz=line[i][1]-b
     const f=T.MathUtils.clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0,1)
     best=Math.min(best,(x-a-dx*f)**2+(z-b-dz*f)**2)
   }

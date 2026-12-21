@@ -14,6 +14,8 @@ import {mirrored} from './car-shine.js'
 import {wet} from './wet.js'
 import {G,testApi,scene,renderer} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
+import {variant,compileAs} from './precompile.js'
+import {others} from './precompile-rules.js'
 
 // A standard material with the map takes its fill from it instead of the hemisphere, and reflects by its class.
 Object.assign(T.ShaderChunk,patchChunks(T.ShaderChunk))
@@ -50,15 +52,34 @@ function draw(env){
   stats.bytes=target?target.width*target.height*8*2:0 // half-float RGBA, and the generator's ping-pong target of the same size
 }
 // The tier in use: a new one only after it held SWITCH real seconds, as it recompiles the standard materials.
+// B1686: and once the programs for it are built. They were made at the loading screen (precompile.js); what came into
+// the city since is compiled now, in the background, and the switch waits for it instead of stopping the frame.
+let ready=null
 function pick(dt){
   // B1673: the WebGL PMREMGenerator cannot draw for a WebGPURenderer; the hemisphere light only until row 4.
   const want=isWebGPU(renderer)?'hemi':forced??tierOf(G.quality??level())
   if(tier===null){tier=want;return}
-  if(want===tier){wanted=null;return}
-  if(want!==wanted){wanted=want;held=0}
+  if(want===tier){wanted=null;ready=null;return}
+  if(want!==wanted){wanted=want;held=0;ready=null}
   held+=dt
-  if(held>=SWITCH){tier=want;wanted=null;last=null}
+  if(held<SWITCH)return
+  ready??=forced?()=>true:compileAs(()=>lightAs(want))
+  if(ready()){tier=want;wanted=null;last=null;ready=null}
 }
+// B1686: the scene lit as tier t would light it, for a compile only: the probe in or out, the sky's map as the
+// environment or none (made now if this tier never had it: only its size matters to the programs). Returns the undo.
+function lightAs(t){
+  const ibl=t==='ibl',had=probe.parent===scene,env=scene.environment
+  if(ibl&&!target)generator().fromScene(envScene,0,.1,100,{size:SIZE})
+  if(ibl!==had){if(ibl)scene.add(probe);else probe.removeFromParent()}
+  scene.environment=ibl?target.texture:null
+  return ()=>{
+    if(had!==(probe.parent===scene)){if(had)scene.add(probe);else probe.removeFromParent()}
+    scene.environment=env
+  }
+}
+// The other tier's programs, made at the loading screen.
+variant('skylight',()=>tier===null||isWebGPU(renderer)?null:lightAs(others(tier)[0]))
 // at: {day, cloud, flash, snow, game, lit, way (clock.js sunWay), sun (hex, the sun's colour)}, hemi the city's
 // HemisphereLight.
 export function skylit(hemi,at){
