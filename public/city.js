@@ -37,6 +37,7 @@ import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batch,dispose} from './art.js'
 import {freeze,hold} from './freeze.js'
+import {choose,standing} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
@@ -547,29 +548,19 @@ export function city(root,plugins,warm=()=>()=>true){
   // The tile under construction. Work on it goes on for a few milliseconds a frame. Only a tile the player could
   // step into before it is there, and the first ones of a game, are not allowed to take long.
   let building=null
-  const standing=(t,x,z,r)=>Math.abs(t.x-x)<150+r&&Math.abs(t.z-z)<150+r
   function drop(){
     if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
     building=null
   }
   let idle,rushing=false
   function construct(x,z,slack){
-    // New data for the tile, or a tile left behind: what stands half done is of no use.
-    if(building&&(building.t.dirty||![...tiles.values()].includes(building.t))){const {t}=building;drop();t.dirty=true}
-    let next,best=Infinity,done=0
-    for(const t of tiles.values()){
-      if(t.built)done++
-      if(!t.dirty)continue
-      const d=(t.x-x)**2+(t.z-z)**2
-      if(d<best){best=d;next=t}
-    }
-    // Only for a nearer one: near a border two missing tiles would throw each other out for ever while the first waits.
-    if(next&&!next.built&&standing(next,x,z,40)&&building&&building.t!==next&&best<(building.t.x-x)**2+(building.t.z-z)**2){const {t}=building;drop();t.dirty=true}
+    const all=[...tiles.values()],{next,drop:giveUp}=choose(all,building?.t,x,z)
+    if(giveUp){const {t}=building;drop();t.dirty=true}
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
     building.work??=assemble(building.t)
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
-    const start=performance.now(),budget=slack??(!building.t.built&&standing(building.t,x,z,40)?Infinity:rushing?40:done<4?30:3)
+    const start=performance.now(),budget=slack??(!building.t.built&&standing(building.t,x,z,40)?Infinity:rushing?40:all.filter(t=>t.built).length<4?30:3)
     try{
       for(let step=0;;step++){
         const {done:over,value}=building.work.next()
