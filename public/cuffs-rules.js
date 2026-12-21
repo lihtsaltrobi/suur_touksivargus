@@ -10,16 +10,23 @@ export const pinnedMost=12 // a pin never lasts longer: by then the cuffs are on
 export const push=.26 // what one press of the key adds to the resistance, shared by the officers holding
 export const decay=.42 // what the resistance loses per second
 export const kinds=['pinned','tied']
-export const fresh=()=>({k:'free',grab:0,progress:0,resist:0,t:0,loose:0})
+// B1689: after struggling free the officers lie a moment (police-play.js shoved, 1.6 s) and cannot pin again for
+// grace seconds; for chase seconds after it their run is held to most m/s, under the sprint (boost.js SPRINT 8), so
+// a sprinting player gains on them and can get away.
+export const grace=2,chase=15,most=7
+export const fresh=()=>({k:'free',grab:0,progress:0,resist:0,t:0,loose:0,calm:0})
+// An officer's run on foot (m/s), since seconds after the player struggled free (Infinity: never).
+export const runPace=(speed,since=Infinity)=>since>=0&&since<chase?Math.min(speed,most):speed
 
 // One frame of the struggle. officers: how many hold the player in reach; presses: key presses this frame.
 // Returns the next state, with freed (the player threw them off) or done (the cuffs are on and the time is up)
-// set on the frame it happens.
+// set on the frame it happens only (B1689: they used to stay set, and the shove and resisting arrest went on every
+// frame). After a struggle calm counts the grace down; until it is over nobody's reach starts a pin.
 export function advance(s,dt,officers,presses=0){
   const n=Math.max(0,officers|0)
   if(s.k==='free'){
-    const grab=n?s.grab+dt:0
-    return grab>=pinTime?{...fresh(),k:'pinned'}:{...s,grab}
+    const calm=Math.max(0,(s.calm||0)-dt),grab=n&&!calm?s.grab+dt:0
+    return grab>=pinTime?{...fresh(),k:'pinned'}:{...fresh(),grab,calm}
   }
   if(s.k==='pinned'){
     const t=s.t+dt
@@ -28,7 +35,7 @@ export function advance(s,dt,officers,presses=0){
     if(loose>1)return {...fresh(),freed:false,loose:0}
     const progress=s.progress+(n?dt/cuffTime*(1+.5*(n-1)):0)
     const resist=Math.max(0,s.resist-decay*dt+(n?presses*push/n:0))
-    if(resist>=1)return {...fresh(),freed:true}
+    if(resist>=1)return {...fresh(),freed:true,calm:grace}
     if(progress>=1||t>=pinnedMost)return {...fresh(),k:'tied'}
     return {...s,t,loose,progress,resist}
   }

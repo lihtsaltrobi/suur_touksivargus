@@ -26,6 +26,7 @@ import {gearOf} from './gear-rules.js'
 import {arrests,bindNet as bindArrest} from './arrest.js'
 import * as cuffs from './cuffs.js' // B1666: the arrest as a struggle
 import {gentle,fair,pick,behind,drive,alight,mayPin} from './pursuit-rules.js' // B1696: a calm start
+import {runPace} from './cuffs-rules.js' // B1689: a head start after struggling free
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -170,7 +171,7 @@ export function hitOfficer(hit,mine,knock,power=1,part=null,from=null){
   if(mine){earn(stats,3,'police');deed('officer')}
   if(!G.officers.length)policeReturn=G.elapsed+6
 }
-let lastDown=-Infinity,nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0,flinchSerial=0
+let lastDown=-Infinity,nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0,flinchSerial=0,freedAt=-Infinity
 // B1046: the flinch on top of the walk cycle, and how much of their pace it leaves them.
 // Call it after the step cycle (stepNpc) has set the joints for this frame.
 function flinching(o){
@@ -186,7 +187,7 @@ const flinchPace=o=>o.userData.flinch?pace(o.userData.flinch.part,G.elapsed-o.us
 let leaving=[]
 export function retire(){
   for(const o of G.officers)leaving.push({o,speed:o.userData.speed*.6,walk:true,home:nearestHome(o.position.x,o.position.z)})
-  G.officers=[];grab=0;cuffs.release()
+  G.officers=[];grab=0;freedAt=-Infinity;cuffs.release()
   if(squadVan){leaving.push({o:squadVan.van,speed:9,walk:false,home:nearestHome(squadVan.van.position.x,squadVan.van.position.z)});squadVan=null}
 }
 export function walkHome(dt){
@@ -363,7 +364,7 @@ export function police(dt){
     o.rotation.y=a
     // B1048: armed, an officer who sees the player stops at the stand-off distance and fires.
     const d=distance(q),seen=to===p&&!down()&&Math.abs(p.y-q.y)<3&&lineOfSight(q,p,G.walls)
-    const step=closeIn(w.armed,d,seen,Math.min(to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z),dt*(o.userData.speed+w.wanted*.05)*flinchPace(o)))
+    const step=closeIn(w.armed,d,seen,Math.min(to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z),dt*runPace(o.userData.speed+w.wanted*.05,G.elapsed-freedAt)*flinchPace(o)))
     approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
     stepNpc(o,G.elapsed);flinching(o)
     if(w.armed)armed(o,d,seen)
@@ -379,7 +380,9 @@ export function police(dt){
   cuffs.takedown(dt,reach&&!p.ride&&!p.seat&&!down()&&mayPin(w.wanted,G.elapsed-lastDown)?holding:0)
 }
 // B1666: the player threw the officers off: those at hand are shoved back and lie a moment, and resisting counts.
+// B1689: once, on the frame of the struggle; for a while after it the officers run slower than a sprint (runPace).
 function shoved(){
+  freedAt=G.elapsed
   for(const o of G.officers){
     if(distance(o.position)>2.4||o.userData.knock)continue
     const angle=Math.atan2(o.position.x-p.x,o.position.z-p.z)

@@ -1,7 +1,11 @@
 // B1666: the arrest as a struggle (public/cuffs-rules.js, public/cuffs.js cuffPose).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,advance,pinTime,cuffTime,tiedTime,pinnedMost,push,decay,kinds,figures} from '../public/cuffs-rules.js'
+import {fresh,advance,pinTime,cuffTime,tiedTime,pinnedMost,push,decay,kinds,figures,grace,chase,runPace} from '../public/cuffs-rules.js'
+import {response,maxWanted} from '../public/chase.js'
+import {SPRINT} from '../public/boost.js'
+import {raise,cool,none} from '../public/wanted-rules.js'
+import {drain} from '../public/police-sight-rules.js'
 import {cuffPose} from '../public/cuffs-pose.js'
 import {person} from '../public/art.js'
 
@@ -71,4 +75,53 @@ test('B1666: the pinned and tied figures lie face down near the ground with ever
     assert.ok(figures[k].head[2]<0&&figures[k].foot[2]>0,'face down, feet behind')
   }
   assert.equal(cuffPose(model,'punch'),false)
+})
+
+// B1689: after struggling free the player can get away, is pinned again once the officers are back, and the
+// wanted seconds run down.
+test('B1689: freed and done are set on their frame only, so the shove and resisting arrest happen once',()=>{
+  let s=run({...fresh(),k:'pinned'},1,8,cuffTime).s
+  assert.ok(s.freed)
+  let freedFrames=1,raised={...none(),lv:30,crime:'Car theft'}
+  raised=raise(raised,'resist','seen')
+  for(let t=0;t<10;t+=dt){s=advance(s,dt,0);if(s.freed){freedFrames++;raised=raise(raised,'resist','seen')}}
+  assert.equal(freedFrames,1);assert.equal(raised.lv,37,"resisting arrest counted once")
+  let done={...fresh(),k:'tied'}
+  for(let t=0;t<tiedTime+.1&&!done.done;t+=dt)done=advance(done,dt,1)
+  assert.ok(done.done)
+  assert.ok(!advance(done,dt,1).done,'done is gone the next frame')
+  // B1195: out of the ring the level then runs down 2.5 a second (README drain lost).
+  const lv=raised.lv,after=cool(raised,10,'lost')
+  assert.ok(Math.abs(lv-after.lv-10*drain.lost)<1e-9,lv+' -> '+after.lv)
+})
+
+test('B1689: after the grace an officer in reach pins the player again',()=>{
+  const freed=run({...fresh(),k:'pinned'},1,8,cuffTime).s
+  assert.ok(freed.freed&&freed.calm===grace)
+  let s=freed,t=0
+  while(s.k==='free'&&t<10){s=advance(s,dt,1);t+=dt}
+  assert.equal(s.k,'pinned')
+  assert.ok(Math.abs(t-(grace+pinTime))<.05,'pinned again after '+t.toFixed(2)+' s')
+  // Out of reach the grace still runs down, so an officer who arrives later needs only the pin time.
+  s=freed
+  for(let t=0;t<grace+1;t+=dt)s=advance(s,dt,0)
+  t=0
+  while(s.k==='free'&&t<10){s=advance(s,dt,1);t+=dt}
+  assert.ok(Math.abs(t-pinTime)<.05,'late officer pins after '+t.toFixed(2))
+})
+
+test('B1689: after a struggle every unit runs slower than a sprint, so the sprinting player gains; later the old speeds',()=>{
+  for(let lv=1;lv<=maxWanted;lv++){
+    const {speed}=response(lv),full=speed+lv*.05 // police-play.js: an officer's run
+    for(const since of [0,1.6,5,chase-.01])assert.ok(runPace(full,since)<SPRINT,lv+' at '+since)
+    assert.equal(runPace(full,chase),full);assert.equal(runPace(full),full)
+    assert.ok(runPace(full,0)<=full)
+  }
+  // Five stars: the fastest officers. Shoved 2.4 m and down 1.6 s, then the run; the player sprints all along.
+  const v=runPace(response(maxWanted).speed+maxWanted*.05,0)
+  let gap=2.4,t=0
+  for(;t<10;t+=dt)gap+=SPRINT*dt-(t<1.6?0:v*dt)
+  assert.ok(gap>2.4+15,'gap after 10 s of sprinting: '+gap.toFixed(1))
+  // The ordinary chase is untouched: a patrol officer at one star is well under a sprint already.
+  assert.equal(runPace(response(10).speed+.5),4.5)
 })
