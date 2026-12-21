@@ -10,6 +10,7 @@ import {fresh,revive} from './bank-rules.js'
 import {bindEarn} from './earn.js'
 
 export const start=250
+export const knockoutFee=15 // B1656: the server takes this at a respawn, then fills the cash up to start
 const tabId=()=>{
   try{return [...crypto.getRandomValues(new Uint8Array(12))].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789-_'[b%38]).join('')}
   catch{return Math.random().toString(36).slice(2,14).padEnd(12,'x')}
@@ -23,7 +24,7 @@ export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={})
   const waiters=new Map()
   const raw=()=>confirmed+unsent+pending.reduce((n,e)=>n+(e.d||0),0)
   const cash=()=>Math.max(0,raw())
-  const wire=e=>e.bank?{seq:e.seq,bank:e.bank}:{seq:e.seq,d:e.d,why:e.why,clamp:e.clamp||undefined}
+  const wire=e=>e.bank?{seq:e.seq,bank:e.bank}:e.respawn?{seq:e.seq,respawn:true}:{seq:e.seq,d:e.d,why:e.why,clamp:e.clamp||undefined}
   function out(e){if(ready&&link?.online())link.send({money:wire(e)})}
   function push(e){e.seq=++seq;pending.push(e);out(e);return e}
   function flush(){
@@ -53,6 +54,13 @@ export function makePurse({tab=tabId(),later=queueMicrotask,wait=setTimeout}={})
       flush();push({d,why,clamp})
     },
     take:(n,why)=>me.change(-n,why,true),
+    // B1656: a respawn after a knockout. The server takes the fee and fills the cash up to the starting sum;
+    // without a server the purse does the same here.
+    respawn(){
+      flush()
+      if(ready&&link?.online()){push({respawn:true});return}
+      confirmed=Math.max(start,Math.max(0,confirmed-knockoutFee))
+    },
     // B1615: a payment that waits for the server's word, for what must not come before the money is gone (a courier's
     // delivery, foodapp.js). Resolves {ok, text}. Without a connection it is taken at once, as stats.money is; a server
     // that does not answer in time leaves it on its way, so it counts as paid.

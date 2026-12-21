@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {moneyStore,legacyOf,start,migrateMost} from '../server/money.mjs'
+import {moneyStore,legacyOf,start,migrateMost,knockoutFee} from '../server/money.mjs'
 import {makePurse,wallet,legacy} from '../public/purse.js'
 import {banks,cap} from '../public/bank-rules.js'
 import {memoryStorage} from './helpers/browser.mjs'
@@ -37,6 +37,22 @@ test('a debit the cash cannot cover is refused; a knockout takes what there is',
   const k=m.change('me',T,3,-15,4,{clamp:true})
   assert.deepEqual([k.result.ok,k.result.d,k.state.cash],[true,-10,0])
   for(const [i,bad] of [1.5,NaN,'5',null,2e15].entries())assert.equal(m.change('me',T,4+i,bad,5).result.ok,false)
+  m.close()
+})
+
+test('a respawn takes the knockout fee and fills the cash up to the starting sum, once per seq',()=>{
+  const m=moneyStore(':memory:',{})
+  m.open('me',T,1)
+  m.change('me',T,1,+100,2) // €350: well above the starting sum
+  const rich=m.respawn('me',T,2,3)
+  assert.deepEqual([rich.result.ok,rich.result.d,rich.state.cash],[true,-knockoutFee,start+100-knockoutFee])
+  m.change('me',T,3,-(start+100-knockoutFee-5),4) // down to €5
+  const poor=m.respawn('me',T,4,5)
+  assert.deepEqual([poor.result.d,poor.state.cash],[start-5,start])
+  assert.deepEqual([m.respawn('me',T,4,6).again,m.state('me',6).cash],[true,start])
+  m.change('me',T,5,-start,7) // broke
+  assert.equal(m.respawn('me',T,6,8).state.cash,start)
+  assert.equal(m.log('me').filter(r=>r.why==='respawn').length,2)
   m.close()
 })
 

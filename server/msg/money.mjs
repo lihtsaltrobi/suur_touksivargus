@@ -35,6 +35,9 @@ export const purse={
       c.credits-=1
       const at=b=>p.room==='city'&&Math.hypot(p.x-b.x,p.z-b.z)<=reach
       r=money.bank(p.uid,tab,o.seq,o.bank,now,at)
+    }else if(o.respawn===true){
+      // B1656: the knockout's fee and the fill-up to the starting cash, decided here.
+      r=money.respawn(p.uid,tab,o.seq,now)
     }else{
       // B1631: shadow, a page's poker cash-out against the stack of its seat on the room's table (server/poker.mjs).
       if(o.why==='poker'&&w.poker&&!(money.ack(p.uid,tab)>=o.seq))w.poker.guard(()=>w.poker.cashOut(p,o.d,w.room('poker').values.g))
