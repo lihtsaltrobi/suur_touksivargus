@@ -98,7 +98,8 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
   for(const w of ways){
     if(!(w?.width>3)||!(w.line?.length>1)||w.passage||w.tunnel)continue
     const flat=!!w.bridge||level(w),walk=!flat&&w.width>=6&&look(w).paved,W=walk||flat?width(w):0
-    const rec={w,flat,walk,W,half:w.width/2,segs:[]}
+    const rec={w,flat,walk,W,half:w.width/2,segs:[],far:Math.max(W+KERB.bridge+.5,2,KERB.ease[1]),near:null}
+    rec.near={rec,call:0,e:0,seg:null,f:0,lat:0,corner:false}
     records.set(w,rec)
     let s=0
     for(let k=1;k<w.line.length;k++){
@@ -171,12 +172,15 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     fF=f;fLat=lat;fE=Math.max(Math.abs(lat)-seg.rec.half,-f,f-seg.len)
   }
   // Each way's nearest frame, kept in one map and a pool of records reused from call to call (no garbage).
-  const near=new Map(),pool=[]
-  let used=0
+  // B1672: the record lies on the way itself (rec.near), good for the call that stamped it, and a way too far off to
+  // lend a pavement, end a bridge or lower a kerb (rec.far) is left out at once.
+  const near=[]
+  let call=0,used=0
   const offer=(rec,e,seg,f,lat,corner)=>{
-    let o=near.get(rec)
-    if(o&&e>=o.e)return
-    if(!o){o=pool[used++]??={};near.set(rec,o)}
+    if(e>rec.far)return
+    const o=rec.near
+    if(o.call!==call){o.call=call;near[used++]=o}
+    else if(e>=o.e)return
     o.e=e;o.seg=seg;o.f=f;o.lat=lat;o.corner=corner
   }
   // On the carriageway itself: its strips run a few centimetres past each end of a piece (streets.js add()).
@@ -185,7 +189,7 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     const list=grid.get(Math.floor(x/C)*65536+Math.floor(z/C))
     if(!list)return 0
     // Each way's nearest frame: on a straight piece or, at a bend, out in its outer corner's mitre.
-    near.clear();used=0
+    call++;used=0
     let crossing=1
     for(const item of list){
       if(item.seg){
@@ -209,7 +213,8 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     if(!crossing)return 0
     // On a carriageway: no kerb. The street whose pavement it is: the nearest with a pavement on that side there.
     let rec=null,o=null,side=0,j=0
-    for(const [r,q] of near){
+    for(let n=0;n<used;n++){
+      const q=near[n],r=q.rec
       if(!r.walk||q.e>Math.max(r.W,2))continue
       const s=q.lat>0?1:-1,i=q.corner?-1:Math.min(q.seg.count-1,Math.max(0,Math.floor(q.f/(q.seg.len/q.seg.count))))
       if(i>=0&&!has(q.seg,i,s))continue
@@ -225,7 +230,8 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
       if(!beyond(o.seg,j,1,side))k*=smooth(0,KERB.end,to)
     }
     // Beside another carriageway running into it, and off the end of a bridge or deck.
-    for(const [other,q] of near){
+    for(let n=0;n<used;n++){
+      const q=near[n],other=q.rec
       if(other===rec)continue
       const along=Math.abs(q.seg.dx*o.seg.dx+q.seg.dz*o.seg.dz)
       if(other.flat){

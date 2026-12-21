@@ -1,11 +1,19 @@
 // B1670: a module worker that fetches a tile's layers, parses them and does their street work (tile-prep-rules.js)
 // off the page's thread. Messages: {id,layer,i,j} fetches, {abort:id} cancels. Answers {id,status,data}: status 0 for
-// a network failure, data only for an ok answer. tile-pool.js is its other side.
+// a network failure, data only for an ok answer. B1672: {id,ground} does a ground job (ground-job-rules.js).
+// tile-pool.js is its other side.
 import {prepLayer} from './tile-prep-rules.js'
+import {groundJob} from './ground-job-rules.js'
 
 const running=new Map()
 self.onmessage=async({data:m})=>{
   if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}
+  if(m.ground){
+    let data,error
+    try{data=groundJob(m.ground)}catch(e){error=e.message}
+    self.postMessage({id:m.id,data,error},data?[data.data.buffer,...data.normals?[data.normals.buffer]:[]]:[])
+    return
+  }
   const {id,layer,i,j}=m,controller=new AbortController()
   running.set(id,controller)
   let status=0,data,error

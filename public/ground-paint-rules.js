@@ -2,7 +2,7 @@
 // "No photographic textures"). Broad masses in the palette's grass colours (landcover-rules.js ground), soft and wavy
 // where one kind of cover meets another, so the 10 m cells never read as squares or stairs; and a mown verge along
 // every carriageway with a hard, clean edge (a pavement covers its first metres), drawn by the ground shader (winter.js) from a distance
-// field in the map's alpha. Pure, a function of the tile's data alone (a tile worker could make it, B1672).
+// field in the map's alpha. Pure, a function of the tile's data alone (a tile worker makes it, B1672: ground-job-rules.js).
 // localStorage.groundPhoto = '1' brings the photo back, for an A/B.
 import {CELL,SIDE,ground as coverColor} from './landcover-rules.js'
 

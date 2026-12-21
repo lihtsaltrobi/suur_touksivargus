@@ -27,10 +27,9 @@ export function unpack([width,oneway,lanes,turns,cycle,...steps]){
 // only bends (it goes on as one piece) it may bend as it likes.
 // din: the way it comes, exits: [{near,far}] with the direction each leaves in at once and 20 m on.
 const BACK=30,dot=(a,b)=>a[0]*b[0]+a[1]*b[1]
-export function onward(din,exits,refs=[],bend=false){
-  if(bend)return exits.filter(e=>dot(din,e.near)>-.8)
-  return exits.filter(e=>dot(din,e.near)>-.58&&!refs.some(r=>r&&(dot(r,e.near)<=-.7||dot(r,e.far)<=-.7)))
-}
+export const onward=(din,exits,refs=[],bend=false)=>exits.filter(e=>follows(din,e,refs[0],refs[1],bend))
+const returns=(r,e)=>!!r&&(dot(r,e.near)<=-.7||dot(r,e.far)<=-.7)
+const follows=(din,e,ref,older,bend)=>bend?dot(din,e.near)>-.8:dot(din,e.near)>-.58&&!returns(ref,e)&&!returns(older,e)
 // B1418: of the exits those the turn restrictions at the node allow (traffic.js restrictions()). A rule binds a car whose
 // heading in is within about 40° of the rule's; it never strands a car with no exit at all.
 export function obey(rules,din,exits){
@@ -81,14 +80,16 @@ export function* surveying(nodes,fit){
     if(e.oneway&&back)continue
     const p=back?e.b:e.a,q=back?e.a:e.b
     if(!edges.has(e))edges.set(e,edges.size)
-    exits[n].push({e,id:edges.get(e)*2+(back?1:0),p,q,to:back?a:b,near:dirOf(p,q),far:dirOf(p,ahead(n,e))})
+    const near=dirOf(p,q)
+    exits[n].push({e,id:edges.get(e)*2+(back?1:0),p,q,to:back?a:b,near,turn:angle(near),far:dirOf(p,ahead(n,e))})
     if(++work%250===0)yield
   }
-  const add=(x,ref)=>{
-    const h=heading(ref,x.near,x.e.len),id=(x.id*10+angle(h[0]))*10+angle(h[2])
+  // B1672: a state keeps the angles of its two reference headings (a, b), so they are not worked out again.
+  const add=(x,ref,u=0,v=0)=>{
+    const h=heading(ref,x.near,x.e.len),fresh=h[0]===x.near&&h[1]===x.e.len,a=fresh?x.turn:u,b=fresh?u:v,id=(x.id*10+a)*10+b
     let i=ids.get(id)
     if(i===undefined){
-      i=list.length;ids.set(id,i);list.push({i,e:x.e,p:x.p,q:x.q,to:x.to,din:x.near,h,next:[],prev:[],comp:-1,home:false,far:x.e.len,behind:x.e.len})
+      i=list.length;ids.set(id,i);list.push({i,e:x.e,p:x.p,q:x.q,to:x.to,din:x.near,h,a,b,next:[],prev:[],comp:-1,home:false,far:x.e.len,behind:x.e.len})
       if(!byEdge.has(x.id))byEdge.set(x.id,[]);byEdge.get(x.id).push(i)
     }
     return i
@@ -96,25 +97,34 @@ export function* surveying(nodes,fit){
   for(const here of exits)for(const x of here){add(x,[null,0,null]);if(++work%600===0)yield}
   for(let i=0;i<list.length;i++){
     const s=list[i]
-    for(const x of onward(s.din,obey(rules[s.to],s.din,exits[s.to].filter(x=>x.e!==s.e)),[s.h[0],s.h[2]],all[s.to].length===2)){const j=add(x,s.h);s.next.push(j);list[j].prev.push(i)}
+    const bend=all[s.to].length===2,[ref,,older]=s.h
+    let open=exits[s.to]
+    if(rules[s.to])open=obey(rules[s.to],s.din,open.filter(x=>x.e!==s.e))
+    for(const x of open)if(x.e!==s.e&&follows(s.din,x,ref,older,bend)){const j=add(x,s.h,s.a,s.b);s.next.push(j);list[j].prev.push(i)}
     if(i%250===249)yield
   }
   // Tarjan's strongly connected components without recursion. They come out last ones first, so far is known for all
   // that follow.
-  const low=[],num=[],stack=[],on=[],comps=[];let count=0
+  // B1672: in typed arrays; open and at are the search's own stack, a state and which of its next comes now.
+  const N=list.length,low=new Int32Array(N),num=new Int32Array(N).fill(-1),on=new Uint8Array(N),open=new Int32Array(N),at=new Int32Array(N),stack=[],comps=[]
+  let count=0
   for(let root=0;root<list.length;root++){
-    if(num[root]!==undefined)continue
-    const open=[[root,0]]
-    while(open.length){
+    if(num[root]>=0)continue
+    let depth=0
+    open[0]=root;at[0]=0
+    while(depth>=0){
       if(++work%2000===0)yield
-      const top=open.at(-1),[v]=top
-      if(!top[1]){num[v]=low[v]=count++;stack.push(v);on[v]=true}
-      const w=list[v].next[top[1]++]
-      if(w!==undefined){if(num[w]===undefined)open.push([w,0]);else if(on[w])low[v]=Math.min(low[v],num[w]);continue}
-      open.pop();if(open.length){const u=open.at(-1)[0];low[u]=Math.min(low[u],low[v])}
+      const v=open[depth],next=list[v].next
+      if(!at[depth]){num[v]=low[v]=count++;stack.push(v);on[v]=1}
+      if(at[depth]<next.length){
+        const w=next[at[depth]++]
+        if(num[w]<0){open[++depth]=w;at[depth]=0}else if(on[w])low[v]=Math.min(low[v],num[w])
+        continue
+      }
+      if(--depth>=0){const u=open[depth];low[u]=Math.min(low[u],low[v])}
       if(low[v]!==num[v])continue
       const comp=[];let x
-      do{x=stack.pop();on[x]=false;list[x].comp=comps.length;comp.push(x)}while(x!==v)
+      do{x=stack.pop();on[x]=0;list[x].comp=comps.length;comp.push(x)}while(x!==v)
       comps.push(comp)
       // A round of its own: more road than a roundabout.
       if(comp.length>1){const road=new Set(comp.map(k=>list[k].e));let sum=0;for(const e of road)sum+=e.len;if(sum>200)for(const k of comp)list[k].home=true}
@@ -136,14 +146,45 @@ export function survey(nodes,fit){
 const leg=({e,p,q})=>({from:p,to:q,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,p),park:parkSeen(e,p)}) // B1618
 // The cheapest way from state `from` on to one for which done() holds. cost(state) in metres. The state it starts from
 // counts as reached only when the car has come round to it.
-function way(list,from,done,cost,limit=Infinity,inside=()=>true){
-  const best=new Float64Array(list.length).fill(Infinity),back=new Int32Array(list.length),heap=[]
-  const push=(c,i)=>{heap.push([c,i]);let k=heap.length-1;while(k){const u=k-1>>1;if(heap[u][0]<=heap[k][0])break;[heap[u],heap[k]]=[heap[k],heap[u]];k=u}}
-  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;for(let k=0;;){const l=2*k+1,r=l+1;let m=k;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return top}
-  const go=(c,i)=>{for(const j of list[i].next)if(inside(list[j])){const v=c+cost(list[j]);if(v<best[j]){best[j]=v;back[j]=i;push(v,j)}}}
+// B1672: one set of buffers for every search (each car of a tile makes a few): `seenBy` tells which search last wrote
+// a state's cost, so nothing is filled anew; the heap is a pair of arrays, the cost and the state.
+let best=new Float64Array(0),back=new Int32Array(0),seenBy=new Int32Array(0),search=0
+const costs=[],states=[]
+function way(list,from,done,cost,limit=Infinity,inside){
+  if(best.length<list.length){best=new Float64Array(list.length*2);back=new Int32Array(list.length*2);seenBy=new Int32Array(list.length*2);search=0}
+  search++
+  let size=0
+  const push=(c,i)=>{
+    let k=size++
+    while(k){const u=k-1>>1;if(costs[u]<=c)break;costs[k]=costs[u];states[k]=states[u];k=u}
+    costs[k]=c;states[k]=i
+  }
+  // Takes the top off: the last one sinks from there.
+  const drop=()=>{
+    const c=costs[--size],i=states[size]
+    let k=0
+    for(;;){
+      const l=2*k+1,r=l+1
+      let m=k,least=c
+      if(l<size&&costs[l]<least){m=l;least=costs[l]}
+      if(r<size&&costs[r]<least)m=r
+      if(m===k)break
+      costs[k]=costs[m];states[k]=states[m];k=m
+    }
+    costs[k]=c;states[k]=i
+  }
+  const go=(c,i)=>{
+    for(const j of list[i].next){
+      const to=list[j]
+      if(inside&&!inside(to))continue
+      const v=c+cost(to)
+      if(seenBy[j]!==search||v<best[j]){seenBy[j]=search;best[j]=v;back[j]=i;push(v,j)}
+    }
+  }
   go(0,from)
-  while(heap.length){
-    const [c,i]=pop()
+  while(size){
+    const c=costs[0],i=states[0]
+    drop()
     if(c>best[i])continue
     if(c>limit)return null
     if(done(list[i])){const trip=[list[i]];let k=i;do{k=back[k];trip.push(list[k])}while(k!==from);return trip.reverse()}
@@ -164,7 +205,7 @@ export function round(nodes,first,from,seed,fit,length){
   // Shorter trips out are tried too, the first round that is not long is taken, and streets far from home count as
   // longer: the cars of a tile stay near it.
   let best=null,low=Infinity
-  const far=q=>1+Math.max(0,gap(q.q,start.p)-220)/120
+  const [sx,sz]=start.p,far=({q:[x,z]})=>1+Math.max(0,Math.sqrt((x-sx)*(x-sx)+(z-sz)*(z-sz))-220)/120
   for(const out of [length,length*.5,length*.2,0]){
     const trip=[start],used=new Set([start.e]);let total=start.e.len,at=start
     while(total<out&&(at!==start||trip.length<2)){

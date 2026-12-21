@@ -69,10 +69,18 @@ export function network(ways,bans=[]){
 const KINDS=['no_left_turn','no_right_turn','no_straight_on','no_u_turn','no_entry','only_left_turn','only_right_turn','only_straight_on','only_u_turn']
 const unitOf=deg=>[Math.sin(deg*Math.PI/180),Math.cos(deg*Math.PI/180)]
 export function restrictions(nodes,bans){
-  const out=new Map(),at0=[...nodes.keys()].map(k=>[k,...k.split(',').map(Number)])
+  // B1672: the nodes in cells of 4 m, so a ban looks at those around it and not at every node of the tile.
+  const out=new Map(),cells=new Map(),wanted=new Set(),cell=(i,j)=>i*1e6+j
+  for(const [,x,z] of bans)for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)wanted.add(cell(Math.floor(x/4)+i,Math.floor(z/4)+j))
+  for(const [k,edges] of nodes){
+    const e=edges[0],[u,v]=e.ka===k?e.a:e.b,c=cell(Math.floor(u/4),Math.floor(v/4))
+    if(!wanted.has(c))continue
+    if(!cells.has(c))cells.set(c,[])
+    cells.get(c).push([k,u,v])
+  }
   for(const [kind,x,z,a,b] of bans){
     let best=2,at=null
-    for(const [k,u,v] of at0)if(Math.abs(u-x)<best&&Math.abs(v-z)<best){const d=Math.hypot(u-x,v-z);if(d<best){best=d;at=k}}
+    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const [k,u,v] of cells.get(cell(Math.floor(x/4)+i,Math.floor(z/4)+j))||[])if(Math.abs(u-x)<best&&Math.abs(v-z)<best){const d=Math.hypot(u-x,v-z);if(d<best){best=d;at=k}}
     if(!at)continue
     if(!out.has(at))out.set(at,[])
     out.get(at).push({only:KINDS[kind]?.startsWith('only_'),in:unitOf(a),out:unitOf(b)})

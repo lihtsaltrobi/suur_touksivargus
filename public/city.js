@@ -20,7 +20,8 @@ import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
-import {groundPaint,groundLook,uvAt} from './ground-paint-rules.js'
+import {groundLook,PAINT} from './ground-paint-rules.js'
+import {ground as groundWork} from './tile-pool.js'
 import {now as today} from './season.js'
 import {frontage} from './addresses.js'
 import {facades,churchKinds,architecture} from './facades.js'
@@ -341,19 +342,35 @@ export function city(root,plugins,warm=()=>()=>true){
   }
   // B1714: the ground painted from the land cover, with a mown verge along the carriageways (ground-paint-rules.js), a
   // small map of the tile's own; no photo is asked for (tile-stream.js).
+  // B1672: a worker paints it (and does a fine ground's normals) while the houses and streets are built; painted()
+  // takes the result before the tile is shown.
   function paintCover(t){
     const geo=t.groundMesh?.geometry
     if(!geo||t.ground.map)return
     const x0=t.x-150,z0=t.z-150
     const roads=[...t.ways||[],...t.reach||[]].filter(w=>w.width>=4&&w.line?.length>1&&!w.bridge&&!w.tunnel&&!w.passage).map(w=>({line:w.line,half:w.width/2}))
-    const {size,data}=groundPaint(t.cover,x0,z0,roads),map=new T.DataTexture(data,size,size,T.RGBAFormat)
+    const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1,size=PAINT.size,step=300/(size-1)
+    const heights=side>16?Float32Array.from({length:pos.count},(_,i)=>pos.getY(i)):null
+    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side})
+    const map=new T.DataTexture(null,size,size,T.RGBAFormat)
     map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true
-    map.anisotropy=filtering(G.quality);map.needsUpdate=true
-    const pos=geo.attributes.position,uv=geo.attributes.uv
-    for(let i=0;i<pos.count;i++)uv.setXY(i,...uvAt(x0,z0,t.x+pos.getX(i),t.z+pos.getZ(i)))
+    map.anisotropy=filtering(G.quality)
+    // Each texel's middle on its own point (ground-paint-rules.js uvAt).
+    for(let i=0;i<pos.count;i++)uv.setXY(i,((pos.getX(i)+150)/step+.5)/size,((pos.getZ(i)+150)/step+.5)/size)
     uv.needsUpdate=true
     t.groundMesh.userData.sharedMap=false
     t.ground.map=map;t.ground.color.set(0xffffff);t.ground.needsUpdate=true
+  }
+  // Whether the ground is painted; the first time it is, its map and normals are put in place.
+  function painted(t){
+    const work=t.painting
+    if(!work)return true
+    if(!work.done&&performance.now()<work.late)return false
+    const {data,normals}=work.take(),{map}=t.ground,geo=t.groundMesh.geometry
+    map.image.data=data;map.needsUpdate=true
+    if(normals)geo.setAttribute('normal',new T.BufferAttribute(normals,3))
+    t.painting=null
+    return true
   }
   // B1401: the land cover colours the ground per vertex: fully on bare ground, a faint tint over the aerial photo.
   // Not under snow: the snow is mixed in before the vertex colours and would turn green in a wood.
@@ -449,7 +466,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const pos=plane.attributes.position
     // The ground follows the elevation model and measured crossings; bridge decks only lift what stands on them.
     for(let i=0;i<pos.count;i++)pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))
-    plane.computeVertexNormals()
+    if(cells===16||groundLook.photo)plane.computeVertexNormals() // B1672: a fine ground's come with its paint
     const ground=new T.Mesh(plane,varied(snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'),'ground')) // B1236: dry and lush patches
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
     ground.renderOrder=1 // B1385: after the houses in front of it, so hidden ground costs nothing
@@ -509,6 +526,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.kits.signs.finish(t.g,t.keep);t.kits.finish(t.g,t.keep);delete t.kits;yield
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
+    while(!painted(t))yield 'wait'
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)
