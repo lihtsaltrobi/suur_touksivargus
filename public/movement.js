@@ -141,7 +141,7 @@ export function move(dt){
   if(!w.game)contacts()
   else{G.push=null;reactions.clear()}
   // B1085: a passenger put back in their seat after a reload rides on; the vehicle sits on the ground.
-  if(down()||G.rescue||p.seat||!G.passenger&&holding(town,p)){p.moving=false;if(hanging)release();return}
+  if(down()||G.rescue||G.pinned||p.seat||!G.passenger&&holding(town,p)){p.moving=false;if(hanging)release();return}
   if(G.passenger)return carry(G.passenger,dt)
   const spot=checkLanding(town,p,dry=>freeLanding(p,town,G.solids,G.props,vehicleSolids,dry))
   if(spot){
@@ -246,7 +246,7 @@ function remember(on){
 // planted on top and a hop to the far side, quicker at a sprint and keeping the run. Something taller is climbed over
 // only at a sprint. A stop, a sharp turn or a sidestep just before, or no room behind, leaves a plain jump.
 function tryVault(){
-  if(climbing||p.carry||p.hide||p.ride||p.seat||G.passenger||p.swimming||w.game||ui.modal||down()||G.heli||G.boat||copter.flying||G.rescue)return false
+  if(climbing||p.carry||p.hide||p.ride||p.seat||G.passenger||p.swimming||w.game||ui.modal||down()||G.heli||G.boat||copter.flying||G.rescue||G.pinned)return false
   if(!canJump(G.grounded,G.air,G.vy))return false
   const boxes=[]
   for(const b of nearby(G.walls,p.x,p.z,4))if(!b.line&&!b.key&&!b.roofAt)boxes.push(b)

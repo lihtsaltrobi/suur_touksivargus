@@ -16,6 +16,7 @@ import './rides.js'
 import './weapons-play.js'
 import './melee.js'
 import './police-play.js'
+import './cuffs.js' // B1666: the arrest as a struggle
 import './wounds.js'
 import './rooms.js'
 import './prompts.js'

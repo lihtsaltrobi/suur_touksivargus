@@ -1,6 +1,10 @@
 // The actors drawn for every player in the room, from their snapshots.
 import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose} from './art.js'
 import {enclosed,tumble} from './physics.js'
+import {kinds as cuffKinds} from './cuffs-rules.js' // B1666
+import {cuffPose} from './cuffs-pose.js'
+// B1666: the cuff pose a figure is in, or undefined: pinned or hogtied by the police, on foot in the city.
+const cuffed=q=>!q.ride&&q.room==='city'&&cuffKinds.includes(q.act?.k)?q.act.k:undefined
 import {holdGun,raiseArms} from './guns.js'
 import {serveHand} from './snack.js'
 import {swim} from './sea.js'
@@ -111,7 +115,7 @@ export function syncActors(dt){
     const label=q===p?'':(q.away&&!w.game?'💤 ':q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
     // B915: the reputation label under another player's name tag.
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
-    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,String(q.crush||''),q.glass||0,q.lamps||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1]].join(',')
+    const style=[q.look,JSON.stringify(q.profile),q.ride,q.color,q.cab,q.patrol,q.mupo,q.carry,q.wear||0,String(q.crush||''),q.glass||0,q.lamps||0,q.tyres||0,falling?since:0,q.weapon||0,!!q.vest,seatOf(q)?.with||0,label,fame?.[1],cuffed(q)||''].join(',')
     if(o?.style!==style){
       const before=o
       if(o)dispose(o)
@@ -123,6 +127,7 @@ export function syncActors(dt){
       o.glass=q.glass||0
       if(q!==p&&q.ride===before?.glassOf&&before?.glass!==undefined)for(const i of gone(before.glass,o.glass))shards({type:q.ride,x:q.x,y:q.y,z:q.z,a:q.a},i)
       if(falling)o.pose=tumble(since,Number.isFinite(q.fallAngle))
+      else if(cuffed(q))o.pose=model=>cuffPose(model,q.act.k) // B1666: pinned or hogtied by the police, instead of the walk below
       if(!enclosed(q.ride)){
         o.body=person(o.bike||o,q.look,q.profile);o.body.userData.outline()
         o.body.position.y=q.ride==='Moto'?-.016:skiing(q.ride)?.05:q.ride?.23:0
@@ -172,7 +177,7 @@ export function syncActors(dt){
       o.roll=tiltTo(o.roll,roadRoll(q.ride,o.position.x,o.position.z,a,floor),dt)
       o.rotation.set(pitch,a,o.roll,'YXZ')
     }
-    if(o.pose)o.pose(o.body,down.age)
+    if(o.pose)o.pose(o.body,down?.age??0)
     else if(o.body){
       // B1337: the legs go by the ground covered: the player's by the clock that also times their steps, another's
       // by how far their figure moved this frame.
