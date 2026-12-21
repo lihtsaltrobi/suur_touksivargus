@@ -15,7 +15,7 @@ import {cover} from './winter.js'
 import {decode,pick,budget,REPICK,palette,RED_ROOF,glsl,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,hole,groundIndex,COVER} from './skyline-rules.js'
 
 const F=v=>(+v).toFixed(4)
-const uniforms={skyNight:{value:0},skySnow:cover.snow,skyHole:{value:new T.Vector4()}}
+const uniforms={skyNight:{value:0},skySnow:cover.snow,skyHole:{value:new T.Vector4()},skyGround:{value:budget(0).ground}}
 // kind: 'boxes' (with windows), 'points' or 'ground' (vertex colours).
 function look(kind){
   const win=kind==='boxes',flat=kind==='ground'
@@ -47,7 +47,7 @@ ${glsl}`).replace('#include <project_vertex>',`#include <project_vertex>
 	vSkySeed=fract(instanceMatrix[3].x*.01371+instanceMatrix[3].z*.02913)*61.+normal.x*2.+normal.z;
 #endif`)
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform float skyNight;uniform float skySnow;uniform vec4 skyHole;
+uniform float skyNight;uniform float skySnow;uniform vec4 skyHole;uniform float skyGround;
 varying float vSkyDepth;varying float vSkyUp;varying float vSkyRoof;
 #ifdef SKY_WINDOWS
 varying vec3 vSkyFace;varying float vSkySeed;
@@ -70,13 +70,16 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 	// B1715: the land and the sea only pale into the fog (darkened they made a dark band at the horizon); the boxes
 	// turn darker and bluer, the spires keep more of their colour.
 #if defined(SKY_GROUND)
-	float skyH=skyHaze(vSkyDepth,fogNear,fogFar,${F(HAZE.land)},1.);
+	float skyH=skyHaze(vSkyDepth,fogNear,fogFar,${F(HAZE.land)},skyGround);
 	vec3 skyAir=vec3(1.);
 #else
 #ifdef SKY_POINTS
 	float skyH=skyHaze(vSkyDepth,fogNear,fogFar,${F(HAZE.spire)},0.);
 #else
 	float skyH=skyHaze(vSkyDepth,fogNear,fogFar,${F(HAZE.base)},0.);
+	// The shade sides take more of the haze (its own colour's darkness), so far boxes do not hover over the ground.
+	float skyLit=skyH;
+	if(vSkyDepth>fogFar)skyH=1.-(1.-skyH)*(1.-${F(HAZE.shade)}*(1.-smoothstep(.15,.6,dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))));
 #endif
 	vec3 skyAir=mix(vec3(1.),vec3(${BLUE.map(F).join(',')}),smoothstep(fogFar,fogFar+${F(BLUE_OVER)},vSkyDepth));
 #endif
@@ -96,7 +99,7 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 		float on=step(skyHash(vec3(id,vSkySeed)),skyNight)*step(.22,f.x)*step(f.x,.78)*step(.3,f.y)*step(f.y,.78)*step(.5,id.y);
 		// A window smaller than a pixel would flicker: far off the wall glows with the share lit instead.
 		on=mix(on,skyNight*.31,smoothstep(.3,.8,max(fwidth(cell.x),fwidth(cell.y))));
-		gl_FragColor.rgb+=vec3(1.,.74,.42)*on*${F(WINDOW.lit)}*(1.-.7*skyH*skyH); // B1715: lights carry through the thinner part of the haze
+		gl_FragColor.rgb+=vec3(1.,.74,.42)*on*${F(WINDOW.lit)}*(1.-.7*skyLit*skyLit); // B1715: lights carry through the thinner part of the haze
 	}
 #endif`)
   }
@@ -198,7 +201,7 @@ function place(){
     const index=land.geometry.index,n=groundIndex(data.grounds,c.x,c.z,reach,index.array)
     land.geometry.setDrawRange(0,n);index.clearUpdateRanges?.();index.addUpdateRange?.(0,n);index.needsUpdate=true
   }
-  windowsOn=win
+  windowsOn=win;uniforms.skyGround.value=reach
   Object.assign(at,{x:c.x,z:c.z,level})
 }
 // After the city's camera (view.js 500) and the debug flight (505), before the frame is drawn.
