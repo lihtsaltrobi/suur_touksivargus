@@ -58,10 +58,15 @@ export const PAINT={glass:'#2a3a4c',door:'#5b3a2a',steel:'#4e6576',oak:'#4a3023'
 // hood over the window [x, y, w, h].
 const all=0b1111,odd=0b1010,even=0b0101
 const general=[0,1,2,3,5,8,9,10,11,12,13],widths=[64,54,76,45,115,84,104,0,51,59,38,47,94,83]
+// B1713: the plain general strips pair their windows, so a wall reads as fewer, larger units than one window a bay:
+// the window of an even bay moves this many px right and that of an odd bay as far left (facades.js draws them so).
+// Not the balcony strips (5, 13: their balconies already go every other bay) nor the works' band of windows (12).
+export const PAIR=Object.fromEntries([0,1,2,3,8,9,10,11].map(s=>[s,Math.min(14,Math.floor((128-widths[s])/2-14))]))
+export const pairShift=(strip,k)=>(PAIR[strip]||0)*(k%2?-1:1)
 export const STRIP_WINDOWS={}
 for(const s of general){
   const w=widths[s],y=s===12?30:25,h=s===12?32:s>=10?81:69,left=64-w/2
-  STRIP_WINDOWS[s]={kit:s===12?'metal':s===10||s===11?'stone':s===8||s===9?'boards':s===0?'brick':'plain',
+  STRIP_WINDOWS[s]={kit:s===12?'metal':s===10||s===11?'stone':s===8||s===9?'boards':s===0?'brick':'plain',shift:PAIR[s]||0,
     open:[[left-6,y-7,w+12,h+13,all]],head:s===10||s===11?[left-13,y-8,w+26,7]:null,
     // Strips 5 and 13 paint a balcony on every other bay: a real one stands there from the first floor up.
     balcony:s===5||s===13?{mask:odd,x:4,w:120,top:74,bottom:115,colour:s===5?PAINT.railBrown:PAINT.railBlue}:null}
@@ -95,6 +100,7 @@ export const OLD_WINDOWS={
 
 // The openings of one storey of a wall from a to b (width metres, bays of the atlas), low to high: {k (bay), u
 // (middle, metres from a), y (bottom of the opening), w, h, kit, head?}. table: STRIP_WINDOWS or OLD_WINDOWS.
+// shift: px the window of an even bay stands right of where its [x] says, and of an odd bay left (PAIR).
 export function openings(table,strip,width,bays,low,high){
   const t=table[strip]
   if(!t||!(bays>=1)||!(high-low>=1.8))return []
@@ -103,9 +109,9 @@ export function openings(table,strip,width,bays,low,high){
   if(step<1.8)return out
   for(const part of [t,t.more].filter(Boolean))for(let k=0;k<bays;k++)for(const [x,y,w,h,mask] of part.open){
     if(!(mask>>(k%4)&1))continue
-    const top=heightAt(y,low,high),bottom=heightAt(y+h,low,high),hd=part===t&&t.head
-    out.push({k,u:(k*BAY+x+w/2)*px,y:bottom,w:w*px,h:top-bottom,kit:part.kit,
-      head:hd?{u:(k*BAY+hd[0]+hd[2]/2)*px,w:hd[2]*px,y:heightAt(hd[1]+hd[3],low,high),h:hd[3]*(high-low)/122.88}:null})
+    const top=heightAt(y,low,high),bottom=heightAt(y+h,low,high),hd=part===t&&t.head,dx=(part.shift||0)*(k%2?-1:1)
+    out.push({k,u:(k*BAY+x+dx+w/2)*px,y:bottom,w:w*px,h:top-bottom,kit:part.kit,
+      head:hd?{u:(k*BAY+hd[0]+dx+hd[2]/2)*px,w:hd[2]*px,y:heightAt(hd[1]+hd[3],low,high),h:hd[3]*(high-low)/122.88}:null})
   }
   return out
 }

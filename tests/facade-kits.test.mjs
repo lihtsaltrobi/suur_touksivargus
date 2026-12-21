@@ -3,12 +3,14 @@
 // ends left blank, the distance the parts fade over and how many instances a tile holds.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {kitFor,openings,STRIP_WINDOWS,OLD_WINDOWS,KITS,stairBays,clearOfPlaces,depthShown,detailRange,RANGES,NEAR,heightAt,landings,cellOf,MOST} from '../public/facade-kits-rules.js'
+import {kitFor,openings,PAIR,STRIP_WINDOWS,OLD_WINDOWS,KITS,stairBays,clearOfPlaces,depthShown,detailRange,RANGES,NEAR,heightAt,landings,cellOf,MOST} from '../public/facade-kits-rules.js'
 import {TYPES,STRIP,look,plan,seedOf} from '../public/housing-rules.js'
 import {blankPlan} from '../public/gable-rules.js'
 import {facades} from '../public/facades.js'
 import {kits as collector} from '../public/facade-kits.js'
 import {within} from '../public/roadway.js'
+import {FACADE_SILLS} from '../public/wear-rules.js'
+import {roomRow} from '../public/room-rules.js'
 
 const rect=(w,d,x=0,z=0)=>[[x,z],[x+w,z],[x+w,z+d],[x,z+d],[x,z]]
 // The street on the side of the low z (facing -z).
@@ -68,6 +70,22 @@ test('B960 frames sit round the painted windows: one a bay, centred where the at
   assert.equal(openings(STRIP_WINDOWS,7,33,10,0,2.8).length,0)
   // The Old Town's ground floor: windows in three bays of four, the vaulted door in the fourth.
   assert.deepEqual(openings(OLD_WINDOWS,5,11.6,4,0,3.3).map(w=>w.k),[0,2,3])
+})
+test('B1713 the plain strips pair their windows: an even bay\'s right of its middle, an odd one\'s as far left',()=>{
+  // Strip 1 (pale plaster): four bays on 13.2 m, the windows 14 px off the middle, so 0 and 1, 2 and 3 stand together.
+  assert.equal(PAIR[1],14)
+  const o=openings(STRIP_WINDOWS,1,13.2,4,0,3.35),px=3.3/128
+  o.forEach((w,k)=>assert.ok(Math.abs(w.u-((k+.5)*3.3+(k%2?-14:14)*px))<1e-9,'bay '+k))
+  assert.ok(o[1].u-o[0].u<o[2].u-o[1].u)
+  // The hood over an Old Town-like window (strip 10) moves with it; balcony strips and the works' band stay centred.
+  const h=openings(STRIP_WINDOWS,10,6.6,2,0,3.35)
+  for(const w of h)assert.ok(Math.abs(w.head.u-w.u)<1e-9)
+  for(const s of [5,12,13])assert.ok(!PAIR[s])
+  // The sills streak from under the moved windows (wear-rules.js): one entry for the even bays, one for the odd.
+  const row=FACADE_SILLS(28).slice(2,4)
+  assert.deepEqual(row.map(r=>[r[0],Math.floor(r[3])]),[[64+14,5],[64-14,10]])
+  // The rooms' curtains follow the glass (room-rules.js shift).
+  assert.equal(roomRow(1,[1,0,0,1]).shift,+(14/128).toFixed(4))
 })
 test('B960 the frames of a drawn house face out of it and stand on its walls',()=>{
   for(const line of [rect(60,12),rect(60,12).reverse()]){

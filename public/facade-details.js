@@ -51,7 +51,8 @@ export function wallDetails(kits,{a,b,low,high,strip,bays,n,tint=[1,1,1],foot=lo
   if(fin&&high-low>=2.4){
     const [mx,mz]=at(width/2),ly=heightAt(fin.ledge,low,high)
     kits.slab(mx,ly-.06,mz,n,width-.06,.12,fin.fin*.6,PAINT.coping)
-    for(let k=1;k<bays;k++){const [fx,fz]=at(k*step);kits.slab(fx,(low+high)/2,fz,n,.1,high-low-.02,fin.fin,'#dfe4ea')}
+    // B1713: a fin every other bay, so a tower reads as larger units (the office strip's piers follow them).
+    for(let k=2;k<bays;k+=2){const [fx,fz]=at(k*step);kits.slab(fx,(low+high)/2,fz,n,.1,high-low-.02,fin.fin,'#dfe4ea')}
   }
   // B1012: the Old Town's vaulted doors: stone jambs up to where the arch springs, a recessed oak leaf with iron
   // straps and a stone step.

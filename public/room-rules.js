@@ -6,6 +6,7 @@
 // the picks (mirrored here for the tests) and the GLSL that lit-windows.js puts into the walls' material patch.
 import {facadeRows,windowSeed} from './night-rules.js'
 import {STRIP} from './housing-rules.js'
+import {PAIR} from './facade-kits-rules.js'
 
 export const NONE=0,HOME=1,SHOP=2,OFFICE=3
 // What a row of the atlas holds behind its glass, from its night-light weights [home, shop, office, windows a bay]:
@@ -47,15 +48,16 @@ export function windowPixels(strip){
 export const MARGIN=.02
 // A row's room: [kind, rooms a bay, depth/room width, depth/storey] and the window's glass in its own slot of the bay,
 // as fractions [left, right, bottom, top] (bottom 0 the storey's floor, 1 its ceiling): curtains and blinds hang there.
-// Churches (strip 16) and the unlit rows (plinth, roofs, balcony fronts) have none.
+// B1713: shift, the share of its slot a paired strip's glass stands right in an even bay and left in an odd one
+// (facade-kits-rules.js PAIR). Churches (strip 16) and the unlit rows (plinth, roofs, balcony fronts) have none.
 export function roomRow(strip,row){
   const kind=strip===16?NONE:kindOf(row),px=windowPixels(strip)
-  if(!kind||!px)return {room:[0,1,1,1],glass:[0,1,0,1]}
+  if(!kind||!px)return {room:[0,1,1,1],glass:[0,1,0,1],shift:0}
   const perBay=row[3]||1,cells=OPEN.has(strip)?1:perBay,slot=128/perBay,depth=DEPTH[kind]
   const [x,w,y,h]=px,f=v=>+v.toFixed(4)
   const up=py=>(128*(1-MARGIN)-py)/(128*(1-2*MARGIN))
   return {room:[kind,cells,f(depth/(BAY/cells)),f(depth/storeyOf(strip))],
-    glass:[f((x%slot)/slot),f(((x%slot)+w)/slot),f(Math.max(0,up(y+h))),f(Math.min(1,up(y)))]}
+    glass:[f((x%slot)/slot),f(((x%slot)+w)/slot),f(Math.max(0,up(y+h))),f(Math.min(1,up(y)))],shift:perBay===1?f((PAIR[strip]||0)/slot):0}
 }
 export const roomRows=strips=>facadeRows(strips).map((row,k)=>roomRow(k,row))
 
@@ -127,6 +129,7 @@ export function roomGlsl(rows){
     'uniform float uRoomsOn;',
     arr('vec4','uRoomA',rows.map(r=>n4(r.room))),
     arr('vec4','uRoomB',rows.map(r=>n4(r.glass))),
+    arr('float','uRoomShift',rows.map(r=>f(r.shift||0))),
     arr('vec3','uRoomWall',kinds.flatMap(k=>LOOKS[k].walls.map(c=>n3(lin(c))))),
     arr('vec4','uRoomFloor',kinds.flatMap(k=>LOOKS[k].floors.map(([c,p])=>n4([...lin(c),p])))),
     arr('vec4','uRoomBoxA',kinds.flatMap(k=>LOOKS[k].furniture.map(b=>n4([b[0],b[1],b[2],b[6]])))),
@@ -182,7 +185,7 @@ export function roomGlsl(rows){
               }
             }
             // Curtains and blinds just behind the glass of this window (its own seed, like its light).
-            float sw=vMapUv.x*4.*rPer,su=fract(sw),qx=(su-rb.x)/max(rb.y-rb.x,1e-3),qy=(fy-rb.z)/max(rb.w-rb.z,1e-3);
+            float sw=vMapUv.x*4.*rPer,su=fract(sw)-uRoomShift[ri]*(mod(floor(sw),2.)<.5?1.:-1.),qx=(su-rb.x)/max(rb.y-rb.x,1e-3),qy=(fy-rb.z)/max(rb.w-rb.z,1e-3);
             float c=windowSeed(floor(sw)+9001.,rId),cs=roomNib(c,1.),cm=roomNib(c,16.),cloth=0.;
             if(rk==0){
               float side=cs<5.?0.:cs<12.?.1+.03*mod(cm,6.):cs<14.?.34+.01*mod(cm,6.):0.;

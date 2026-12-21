@@ -67,7 +67,10 @@ export function sills(table,rows,extra={}){
   const out=[]
   for(let s=0;s<rows;s++){
     const t=table[s],list=[]
-    for(const part of t?[t,t.more].filter(Boolean):[])for(const [x,y,w,h,mask] of part.open)list.push({x:x+w/2,half:w/2-6,bottom:y+h,top:y,mask})
+    // B1713: a paired strip's windows (facade-kits-rules.js PAIR) stand apart in even and odd bays: two sills.
+    for(const part of t?[t,t.more].filter(Boolean):[])for(const [x,y,w,h,mask] of part.open)
+      if(part.shift)for(const [dx,m] of [[part.shift,mask&5],[-part.shift,mask&10]])list.push({x:x+w/2+dx,half:w/2-6,bottom:y+h,top:y,mask:m})
+      else list.push({x:x+w/2,half:w/2-6,bottom:y+h,top:y,mask})
     const b=t?.balcony
     if(b)list.push({x:b.x+b.w/2,half:b.w/2-4,bottom:b.bottom,top:Math.min(...list.map(o=>o.top),b.top),mask:b.mask})
     if(extra[s])list.push(extra[s])
