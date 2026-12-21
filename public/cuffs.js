@@ -37,8 +37,8 @@ export function takedown(dt,officers){
 // The chase ended some other way (the player went down, a game, a teleport): nothing holds any more.
 export function release(){if(holding())setAct(null);s=fresh();G.pinned=false}
 
-// Space while pinned is a struggle, not a jump.
-onKey(60,e=>{if(s.k==='pinned'&&e.code==='Space'&&!w.game){presses++;return true}})
+// Space while pinned is a struggle, not a jump: before the held keys (keys.js 80); keys.js 60 is P only.
+onKey(60.5,e=>{if(s.k==='pinned'&&e.code==='Space'&&!w.game){presses++;return true}})
 
 testApi({cuffs:{get state(){return s},takedown,release,struggle:(n=1)=>{presses+=n},cuffTime,
   // A demo for pictures: the pose without any officer.
