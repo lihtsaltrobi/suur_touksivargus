@@ -89,6 +89,43 @@ export function due(c,frame,last,now){
 export const caster=({flag,instanced,radius},least)=>flag===true||flag!==false&&!instanced&&radius>=least
 // The list of such things is gathered again every so many frames (and checked as still shown each time it is used).
 export const gather=20
+// B1705: the near map is drawn each frame from a list of what can cast into it, not by walking the whole scene (csm.js).
+// What stands still (its matrix and its parents' frozen, freeze.js) is gathered into the list every `every` frames
+// from a box `margin` m larger on every side than the map's; it is gathered at once when the map has moved, turned or
+// changed so much since that the larger box may no longer hold it (moved()). What moves (a group whose own matrix is
+// composed each frame: the player, cars, walkers, animals, debris) is looked at every frame where it is now: a ball
+// round its origin, as large as the farthest part of it ever seen (`least` m at the least) and `slack` m more for
+// swinging limbs; one with nothing seen to draw yet (an actor whose limbs unseen.js has put away) is measured as soon
+// as it has something, and each is measured again every `again` gatherings (or when what it draws is swapped). A moving group reaching more than `big` m is not
+// one ball: each of its children is looked at so. The fallback, the whole scene as before: localStorage nearShadow
+// 'scene' (or ?nearshadow=scene).
+export const nearList={every:30,margin:16,least:3,slack:2,big:48,again:8}
+// How far any point of the map's box may have moved since it was gathered: its middle (the light's target) and its
+// depth along the light shift it, a turn of the light swings it round the middle, the farthest corner the most.
+// last, now: {at, way (unit, to the sun), distance (light to target), reach (half the square), near, far}.
+export function moved(last,now){
+  const a=last.at,b=now.at
+  const shift=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)+Math.abs(now.distance-last.distance)
+  const turn=Math.acos(Math.max(-1,Math.min(1,dot(last.way,now.way))))
+  const corner=Math.hypot(now.reach,now.reach,Math.max(now.distance-now.near,now.far-now.distance))
+  return shift+turn*corner
+}
+// Whether the list of what stands still is gathered anew in frame number `frame`: at first, on its turn, when the box
+// changed its size or depth, or when it may have moved out of the larger box it was gathered from.
+export function regather(rule,frame,last,now){
+  if(!last)return true
+  if(frame-last.frame>=rule.every||frame<last.frame)return true
+  if(last.reach!==now.reach||last.near!==now.near||last.far!==now.far)return true
+  return moved(last,now)>=rule.margin
+}
+// The ball a moving group is looked at with: the farthest part of it seen so far (metres from its origin; Infinity
+// when that cannot be known, such as a crowd drawn as instances, which three.js culls by itself). A group with nothing
+// seen to draw yet is always handed to three.js.
+export const ball=(rule,seen)=>seen<0||!(seen>=0)?Infinity:Math.max(rule.least,seen)+rule.slack
+// A moving group is split into its children when it reaches further than `big` and does not draw itself.
+export const split=(rule,seen,draws)=>!draws&&seen>rule.big
+// The fallback to the whole scene.
+export const fullScene=(stored,search)=>stored==='scene'||/[?&]nearshadow=scene\b/.test(search||'')
 // A map that is off: every point maps outside it, so the shader passes over it (row-major, for Matrix4.set).
 export const off=[0,0,0,-1,0,0,0,-1,0,0,0,-1,0,0,0,1]
 

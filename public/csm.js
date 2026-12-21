@@ -4,9 +4,11 @@
 // here), while the black lights add no light and are passed over in the shader. Their maps are drawn less often and
 // only with the big casters: single meshes of a few metres and more (houses, buses) and what is marked
 // userData.farShadow (the trees, grove.js). ao.js, wet.js, cloudshade.js and unseen.js keep using the sun's own map.
+// B1705: the sun's own map, drawn every frame, no longer walks the whole scene either: nearcast.js lists its casters.
 import {T} from './art.js'
-import {near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchLights} from './shadow-rules.js'
+import {near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchLights,fullScene} from './shadow-rules.js'
 import {level} from './quality.js'
+import {nearCasters,shown} from './nearcast.js'
 import {G,w,onFrame,testApi} from './game.js'
 
 const C=T.ShaderChunk
@@ -15,9 +17,11 @@ C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
 
 const outside=new T.Matrix4().set(...off),look=new T.Vector3(),way=new T.Vector3(),offset=new T.Vector3()
 const parts=[],stats={near:{calls:0,triangles:0},cascades:[]}
-let frame=0,built=[near]
+let frame=0,built=[near],nearOf=null
 onFrame(600,()=>{frame++})
 
+// B1705: the near map drawn from a list of its casters (nearcast.js); with this on, the whole scene as before.
+let whole=(()=>{try{return fullScene(localStorage.getItem('nearShadow'),location.search)}catch{return false}})()
 // Makes the cascades the tier the game starts on asks for, behind the sun, and takes over the drawing of the shadow
 // maps of the scene. Returns the cascades' lights.
 export function cascades(scene,sun,renderer){
@@ -34,20 +38,31 @@ export function cascades(scene,sun,renderer){
     parts.push({light,spec:s,last:null,on:false,list:[]})
     stats.cascades.push({calls:0,triangles:0,draws:0})
   }
-  if(!parts.length)return []
   const sm=renderer.shadowMap,draw=sm.render,info=renderer.info.render
   // The far maps are drawn from this stand-in for the scene, holding only their casters.
   const only={visible:true,layers:new T.Layers(),children:[],traverse:f=>scene.traverse(f)}
+  const casters=nearOf=nearCasters(scene)
+  stats.near.casters=casters.stats
   let found=[],foundAt=-gather,placed=-1
-  const nearList=[],dueList=[],lit=[]
+  const nearList=[],others=[],dueList=[],lit=[]
   sm.render=function(lights,root,camera){
     if(root!==scene||!lights.length)return draw.call(this,lights,root,camera)
     nearList.length=dueList.length=0
     for(const l of lights)if(!l.shadow.camera.userData.cascade)nearList.push(l)
-    snapSun(sun)
-    if(placed!==frame){placed=frame;place(sun,camera,dueList)}
+    if(parts.length){
+      snapSun(sun)
+      if(placed!==frame){placed=frame;place(sun,camera,dueList)}
+    }
     let a=info.calls,t=info.triangles
-    draw.call(this,nearList,root,camera)
+    // The sun's own map from its casters; any other light that casts (none now) by the whole scene.
+    const idle=!this.enabled||!this.autoUpdate&&!this.needsUpdate||!sun.shadow.autoUpdate&&!sun.shadow.needsUpdate
+    if(whole||idle||!nearList.includes(sun))draw.call(this,nearList,root,camera)
+    else{
+      others.length=0
+      for(const l of nearList)if(l!==sun)others.push(l)
+      draw.call(this,[sun],casters.list(sun,frame),camera)
+      if(others.length)draw.call(this,others,root,camera)
+    }
     stats.near.calls=info.calls-a;stats.near.triangles=info.triangles-t
     if(dueList.length){
       if(frame-foundAt>=gather){found=collect(scene,Math.min(...parts.map(p=>p.spec.least)));foundAt=frame}
@@ -122,9 +137,4 @@ function collect(scene,least){
   walk(scene)
   return out
 }
-// Still in the scene and shown.
-function shown(o,scene){
-  for(;o;o=o.parent){if(!o.visible)return false;if(o===scene)return true}
-  return false
-}
-testApi({csm:{stats,get parts(){return parts.map(p=>({name:p.light.name,on:p.on,spec:p.spec,at:p.last?.at,size:p.light.shadow.mapSize.x}))},axes}})
+testApi({csm:{stats,get whole(){return whole},set whole(v){whole=!!v;nearOf?.forget()},get near(){return nearOf},get parts(){return parts.map(p=>({name:p.light.name,on:p.on,spec:p.spec,at:p.last?.at,size:p.light.shadow.mapSize.x}))},axes}})

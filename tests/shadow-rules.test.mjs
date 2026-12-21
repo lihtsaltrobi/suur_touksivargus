@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
-import {band,near,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchLights} from '../public/shadow-rules.js'
+import {band,near,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchLights,nearList,moved,regather,ball,split,fullScene} from '../public/shadow-rules.js'
 import {shadow} from '../public/light-rules.js'
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -165,4 +165,69 @@ test('wired: the sun stays first and the near map, the others find it; trees and
   const m=new T.Matrix4().set(...off)
   for(const p of [new T.Vector4(0,0,0,1),new T.Vector4(1500,-20,900,1)]){const c=p.applyMatrix4(m);assert.ok(edge({x:c.x/c.w,y:c.y/c.w,z:c.z/c.w})<0)}
   assert.match(read('public/features.js')+read('public/main.js')+view,/csm\.js/)
+})
+
+// B1705: the near map drawn from a list of its casters (public/nearcast.js).
+const box=(o={})=>({at:{x:100,y:0,z:50},way:{x:0,y:1,z:0},distance:83,reach:near.reach,near:1,far:160,...o})
+test('the near list: its margin outlasts a car between gatherings, and a few frames of the fastest drive',()=>{
+  const r=nearList
+  assert.ok(r.every>=10&&r.every<=60,'every '+r.every)
+  // 30 m/s (108 km/h) for a whole turn of `every` frames at 60 fps stays inside the margin: no gathering on the way.
+  assert.ok(30*r.every/60<=r.margin+1e-9,'margin '+r.margin)
+  // A margin far smaller than the map: the larger box holds little more than the map does.
+  assert.ok(r.margin>0&&r.margin<=near.reach*.5)
+  assert.ok(r.least>0&&r.slack>=1&&r.big>2*r.least&&r.again>=2)
+})
+test('moved: the middle and the depth shift the box, a turn swings its farthest corner',()=>{
+  assert.equal(moved(box(),box()),0)
+  assert.ok(close(moved(box(),box({at:{x:103,y:0,z:54}})),5))
+  assert.ok(close(moved(box(),box({distance:86})),3))
+  // The light turned by a small angle: the corner furthest from the middle moves angle × its distance.
+  const a=.01,way={x:Math.sin(a),y:Math.cos(a),z:0},corner=Math.hypot(near.reach,near.reach,Math.max(83-1,160-83))
+  assert.ok(close(moved(box(),box({way})),a*corner,1e-6))
+  // Facing the other way (a teleport of the light): the most it can be.
+  assert.ok(moved(box(),box({way:{x:0,y:-1,z:0}}))>100)
+})
+test('regather: at first, on its turn, on a new box, or once the box may have left the larger one',()=>{
+  const r=nearList,last={...box(),frame:100}
+  assert.equal(regather(r,0,null,box()),true)
+  assert.equal(regather(r,101,last,box()),false)
+  assert.equal(regather(r,100+r.every-1,last,box()),false)
+  assert.equal(regather(r,100+r.every,last,box()),true)
+  assert.equal(regather(r,99,last,box()),true) // a counter that went back
+  assert.equal(regather(r,101,last,box({reach:near.reach*2})),true)
+  assert.equal(regather(r,101,last,box({far:200})),true)
+  assert.equal(regather(r,101,last,box({at:{x:100+r.margin*.5,y:0,z:50}})),false)
+  assert.equal(regather(r,101,last,box({at:{x:100+r.margin,y:0,z:50}})),true)
+  // A still thing that reaches into the box now lay within the margin of the box as gathered, as long as no rule fired.
+  for(const d of [1,5,r.margin-.01])assert.equal(regather(r,101,last,box({at:{x:100,y:0,z:50+d}})),d>=r.margin)
+})
+test('ball and split: what moves is looked at as large as it was seen, at the least; unknown or empty goes to three.js',()=>{
+  const r=nearList
+  assert.equal(ball(r,0),r.least+r.slack)
+  assert.equal(ball(r,10),10+r.slack)
+  assert.equal(ball(r,Infinity),Infinity)
+  assert.equal(ball(r,-1),Infinity)
+  assert.equal(ball(r,NaN),Infinity)
+  assert.equal(split(r,r.big+1,false),true)
+  assert.equal(split(r,r.big+1,true),false) // a thing that draws itself is never split: three.js would draw it with its parts
+  assert.equal(split(r,r.big,false),false)
+  assert.equal(split(r,Infinity,false),true)
+  assert.equal(split(r,-1,false),false)
+})
+test('fallback: the whole scene with localStorage nearShadow=scene or ?nearshadow=scene',()=>{
+  assert.equal(fullScene(null,''),false)
+  assert.equal(fullScene('scene',''),true)
+  assert.equal(fullScene('list','?test'),false)
+  assert.equal(fullScene(null,'?nearshadow=scene'),true)
+  assert.equal(fullScene(null,'?test&nearshadow=scene'),true)
+  assert.equal(fullScene(null,'?nearshadow=scenes'),false)
+})
+test('wired: csm.js draws the sun from the list unless the fallback is on, other lights by the whole scene',()=>{
+  const csm=read('public/csm.js'),cast=read('public/nearcast.js')
+  assert.match(csm,/draw\.call\(this,\[sun\],casters\.list\(sun,frame\),camera\)/)
+  assert.match(csm,/if\(whole\|\|idle\|\|!nearList\.includes\(sun\)\)draw\.call\(this,nearList,root,camera\)/)
+  assert.match(csm,/if\(others\.length\)draw\.call\(this,others,root,camera\)/)
+  // The stand-in walks like the scene for three.js: shown, its own layers, the scene's traverse for material updates.
+  assert.match(cast,/stand=\{visible:true,layers:new T\.Layers\(\),children:\[\],traverse:f=>scene\.traverse\(f\)\}/)
 })
