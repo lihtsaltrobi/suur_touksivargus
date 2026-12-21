@@ -3,6 +3,7 @@
 // the map. C switches between the seat and the view from outside.
 import {G,onFrame,onKey,onUi,onSetup,testApi,w,town,camera} from './game.js'
 import {seatView,until,span,duration,terminals,realTime,operator} from './coach-rules.js'
+import './busride.js' // first: its bar is what the setup below adds to
 import {upcoming} from './busride-rules.js'
 import {point} from './transit.js'
 
