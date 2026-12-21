@@ -24,6 +24,7 @@ import {validFood} from '../../public/bite-rules.js'
 import {validHide} from '../../public/takecover-rules.js'
 import {validHeli} from '../../public/heli-rules.js'
 import {validBoat} from '../../public/boat-rules.js'
+import {isSailboat,validSail} from '../../public/sail-rules.js'
 import {validGlide} from '../../public/glider-rules.js'
 import {towOf} from '../../public/farm-machines-rules.js'
 import {spotOf} from '../players.mjs'
@@ -93,6 +94,7 @@ export const presence={
       heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
       glide:r==='city'&&!ride&&!seatOf(m.pos)?validGlide(m.pos.glide):undefined, // B1510: the paraglider's bank
       boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
+      sail:r==='city'&&!ride&&!seatOf(m.pos)&&isSailboat(m.pos.boat)?validSail(m.pos.sail):undefined, // B1657: the Purjekas's sails (sail-rules.js packSail)
       bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
       safe:p.away?now+away.shield:r==='city'?validCover(m.pos.safe,now,c.attacked):undefined,
       rep:validRep(m.pos.rep), // B915: the reputation score; clients draw its label

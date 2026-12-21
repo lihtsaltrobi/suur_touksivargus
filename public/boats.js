@@ -4,18 +4,23 @@
 // hole for Aegna, where a made-up island prison stands (Aegna has no real prison).
 // Binoculars: B on a boat, 8 anywhere, or E at a quay telescope. Others see the
 // boat around the sailor through the snapshot field p.boat.
+// B1657: the Purjekas (sail-rules.js) lies at the quay and at Noblessner; R hoists its sails and the wind drives it.
 import {T,group,box,orb,cyl,spire,sign,tree,batch,dispose,ink,white,yellow,form,bake} from './art.js'
 import {post,setExtras} from './props-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {seaMaterial,tide} from './sea.js'
 import {level} from './aim.js'
-import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov,ride,quay,quayFloors,underPier,mooredBeside,aegnaPier,aegnaFloors,standAt} from './boat-rules.js'
+import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov,ride,quay,quayFloors,underPier,mooredBeside,aegnaPier,aegnaFloors,standAt,berths,berthBeside} from './boat-rules.js'
+import {windOf,stepSail,rigged,packSail,unpackSail,heelOf,offBow,windWords,rig} from './sail-rules.js'
+import {jettyFloor} from './ships.js'
+import {citySeconds} from './clock.js'
 import {datum} from './streets.js'
 import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor} from './game.js'
 
 const {keys,actors}=G
 let b=null,bumped=0,isle=null,marina=null,overlay=null
+const moored=new Map() // B1657: berth → its moored model
 const wood=0xb88a5c,concrete=0xb9b4a8,steel=0x3d434b
 const water=(x,z)=>town.water(x,z)&&!town.hulls?.(x,z)&&!underPier(x,z,.2) // B1394: ships and jetties stop a boat
 
@@ -65,6 +70,28 @@ export function boatModel(root,type){
     box(o,yellow,0,4.632,-1.6,.176,.18,.176)
     bake(o,'fishing-boat')
     sign(o,'KALA',0,1.35,2.11,1.2,.4,'#c0452f','#fff9e9')
+  }else if(type==='purje'){
+    // B1657: the Purjekas: a green hull, a small cabin, a mast with a boom, the mainsail and the jib. The rig is added
+    // after bake() so it moves: o.rig.boom swings, the sails go up and down (rigSail below).
+    o.name='Purjekas'
+    hull(o,8,2.6,0x2e6b57,0xf3ead2,0xc89b62)
+    box(o,0xf3ead2,0,.45,-1.6,1.5,.6,2)
+    box(o,0x2e6b57,0,.78,-1.6,1.56,.08,2.06)
+    for(const s of [-1,1])box(o,0x93d9ef,s*.76,.5,-1.6,.035,.2,1.3)
+    cyl(o,0xdedede,0,4.7,-.8,.13,9.2,.13)
+    box(o,0x8a5a3a,0,.35,3.6,.08,.08,1.2).rotation.x=-.35
+    cyl(o,steel,0,4.85,-2.3,.02,9.2,.02).rotation.x=.33
+    box(o,yellow,0,9.35,-.8,.2,.12,.2)
+    bake(o,'purjekas')
+    const boom=group(o,0,1.95,-.8)
+    cyl(boom,0x9aa0a8,0,0,1.9,.1,3.8,.1).rotation.x=Math.PI/2
+    const main=sail(boom,[[0,.05,0],[0,7.1,0],[0,.05,3.7]],0xfffaf0)
+    // The jib turns about the forestay (from the bow to high on the mast) and folds into the bow when lowered.
+    const tack=new T.Vector3(0,.5,-3.8),head=new T.Vector3(0,7.4,-.9),jib=group(o,tack.x,tack.y,tack.z)
+    const cloth=sail(jib,[[0,0,0],[0,head.y-tack.y,head.z-tack.z],[0,.15,2.6]],0xf2efe6)
+    o.rig={boom,main,jib,cloth,stay:head.sub(tack).normalize()}
+    sign(o,'TUULELIND',0,.011,4.06,1.5,.36,'#f3ead2','#2e6b57')
+    rigSail(o,0,0,0)
   }else{
     o.name='Jaht'
     hull(o,9,2.4,white,0x2a5fa8,0xc89b62)
@@ -85,6 +112,17 @@ export function boatModel(root,type){
     sign(o,'TUULEKE',0,.011,4.556,1.6,.4,'#ffffff','#2a5fa8')
   }
   return o
+}
+// B1657: the Purjekas's rig: hoist 0 (down: the mainsail flaked on the boom, the jib bundled at the bow) to 1 (up), the
+// boom swung out to boom radians (+ to the right, the jib follows); a luffing sail (no headway, on the centreline)
+// flutters.
+const stay=new T.Quaternion()
+export function rigSail(o,hoist,boom,t){
+  const r=o?.rig;if(!r)return
+  const h=Math.max(.03,hoist),luff=hoist>.5&&Math.abs(boom)<.05?Math.sin(t*13)*.12*hoist:0
+  r.main.scale.y=h;r.boom.rotation.y=boom+luff
+  r.jib.quaternion.copy(stay.setFromAxisAngle(r.stay,boom*.75+luff*1.5))
+  r.cloth.scale.setScalar(h)
 }
 
 // ---- The sea beyond the coast data, Aegna and its made-up prison.
@@ -259,7 +297,7 @@ function buildMarina(){
     const deck=ground(P.x,P.z)+P.top,shore=ground(W.x0,W.z)+.05,rise=deck-shore
     pier.position.y=ground(P.x,P.z);way.position.y=shore
     for(const [o,up] of [[plank,-.05],...rails.map(r=>[r,.95])]){o.position.y=rise/2+up;o.scale.x=Math.hypot(run,rise);o.rotation.z=Math.atan2(rise,run)}
-    for(const {m,o} of boats){o.position.y=ground(m.x,m.z)+ride+Math.sin(G.elapsed*1.3+m.z)*.04;o.visible=b?.type!==m.type||distance(m)>60}
+    for(const {m,o} of boats){o.position.y=ground(m.x,m.z)+ride+Math.sin(G.elapsed*1.3+m.z)*.04;o.visible=b?.from!==m||distance(m)>60}
     s.position.y=ground(1444,-1168);scope.position.y=ground(l.scope.x,l.scope.z)
   }
   return g
@@ -268,28 +306,36 @@ const ground=(x,z)=>town.height(x,z)
 
 // ---- Sailing.
 function share(){
-  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:groundOr(b.x,b.z,bed())+ride,boat:b.type,moving:false,swimming:false})
+  // B1657: a Purjekas also sends its sails (sail-rules.js packSail: how far up, the boom's side and angle).
+  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:groundOr(b.x,b.z,bed())+ride,boat:b.type,sail:b.hoist===undefined?undefined:packSail(b.hoist,b.boom),moving:false,swimming:false})
 }
-function board(type,l){
+// B1657: the wind over the sea now, the same on every screen (the shared clock and weather, wind.js G.wind).
+const windNow=()=>windOf(G.wind||0,citySeconds(net.now(),net.epoch))
+let sailing=null
+function board(type,l,at){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli)return
-  // B1658: at the Linnahall quay one gets into that boat where it lies moored.
-  b=craft(type,l.id==='linnahall'?quay.moored.find(m=>m.type===type):l.boat);G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+  // B1658: at the Linnahall quay one gets into that boat where it lies moored (B1657: or at a yacht harbour's berth).
+  at??=l.id==='linnahall'?quay.moored.find(m=>m.type===type):l.boat
+  b=craft(type,at);b.from=at;G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+  if(boats[type].sails)rigged(b)
   share();net.update()
-  toast(boats[type].name+' · W/S gaas · A/D rool · B kiikar · randu kai või ranna ääres (E)')
+  toast(boats[type].sails?'Purjekas · W/S mootor · R purjed üles · A/D rool · B kiikar · maale kai ääres (E)':boats[type].name+' · W/S gaas · A/D rool · B kiikar · randu kai või ranna ääres (E)')
 }
 function choose(l){
   ui.choose(l.name,'Vali paat. Sõida merele; maale saad kai või ranna ääres (E). Aegna on ~15 km põhjas.',[
     ['Kalapaat · aeglane, vastupidav',()=>board('kala',l)],
     ['Jaht · kiire, purjedega',()=>board('jaht',l)],
+    ['Purjekas · R tõstab purjed, sõidab tuulega',()=>board('purje',l)], // B1657
     ['Sulge',()=>{}],
   ])
 }
-const nearest=()=>landings.reduce((a,l)=>Math.hypot(l.boat.x-p.x,l.boat.z-p.z)<Math.hypot(a.boat.x-p.x,a.boat.z-p.z)?l:a)
+const nearest=()=>[...landings,...berths].reduce((a,l)=>Math.hypot(l.boat.x-p.x,l.boat.z-p.z)<Math.hypot(a.boat.x-p.x,a.boat.z-p.z)?l:a)
 function land(l=nearest()){
   if(!b)return
-  b=null;G.boat=null;p.boat=undefined
-  // B1658: onto the pier's deck where the step-off point lies on one.
-  Object.assign(p,{x:l.step.x,z:l.step.z,a:l.step.a,y:standAt(l.step.x,l.step.z,floor)})
+  b=null;G.boat=null;p.boat=undefined;p.sail=undefined;sailing=null
+  // B1658: onto the pier's deck where the step-off point lies on one (B1657: or onto a yacht harbour's jetty).
+  const y=berths.includes(l)?jettyFloor(l.step.x,l.step.z)??floor(l.step.x,l.step.z)+1.07:standAt(l.step.x,l.step.z,floor)
+  Object.assign(p,{x:l.step.x,z:l.step.z,a:l.step.a,y})
   G.vy=0;G.grounded=true;net.update();toast(l.name)
 }
 function steer(dt){
@@ -298,11 +344,37 @@ function steer(dt){
   if(p.room!=='city'||w.game||p.ride||p.seat)return land()
   const key=k=>!ui.modal&&keys.has(k)?1:0,stick=!ui.modal&&pad.on
   const input={throttle:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD')}
-  if(stepBoat(b,input,Math.min(dt,.1),water)==='bump'&&G.elapsed-bumped>1.5){
+  // B1657: the Purjekas under sail or motor (sail-rules.js stepSail), the others as before.
+  sailing=boats[b.type].sails?stepSail(b,input,Math.min(dt,.1),water,windNow()):null
+  if((sailing?sailing.out:stepBoat(b,input,Math.min(dt,.1),water))==='bump'&&G.elapsed-bumped>1.5){
     bumped=G.elapsed;G.shake=.4;sound.thud(2)
-    toast(boats[b.type].sturdy?'Kalapaat põrkas kaldalt tagasi':'Jaht jooksis madalikule · tagurda S-iga')
+    toast(boats[b.type].sturdy?'Kalapaat põrkas kaldalt tagasi':boats[b.type].sails?'Purjekas jooksis madalikule · purjed alla (R) ja tagurda S-iga':'Jaht jooksis madalikule · tagurda S-iga')
   }
   share()
+}
+// B1657: R hoists or lowers the sails; they go up and down over a few seconds (sail-rules.js rig.hoist).
+function hoist(){
+  if(b?.hoist===undefined)return
+  b.up=!b.up;toast(b.up?'Purjed üles · tuul viib paati, A/D rool':'Purjed alla · W/S mootor')
+}
+// B1657: the wind dial over the boat's own heading: the arrow blows the way the wind goes (up is the bow), the line under
+// it its strength and side, and "Vastu tuult" in red when the sails give no headway.
+let dial=null
+function windDial(){
+  const on=!!b&&boats[b.type].sails&&!G.bino&&!w.game
+  if(!dial){
+    if(!on)return
+    dial=document.createElement('div');dial.id='sailwind'
+    dial.style.cssText='position:fixed;right:18px;bottom:96px;width:132px;padding:8px 6px 6px;border-radius:14px;background:rgba(20,28,40,.78);color:#fff;font:600 12px DM,Arial,sans-serif;text-align:center;pointer-events:none;z-index:5'
+    dial.innerHTML='<div style="position:relative;width:64px;height:64px;margin:0 auto 4px;border-radius:50%;border:2px solid rgba(255,255,255,.35)"><div style="position:absolute;left:27px;top:8px;width:10px;height:44px;border-radius:5px 5px 2px 2px;background:#2e6b57;border:1px solid #f3ead2"></div><div data-arrow style="position:absolute;inset:0;font-size:30px;line-height:62px;color:#7fd3ff;text-shadow:0 0 3px #000">↑</div></div><div data-wind></div><div data-stall style="color:#ff6b5b;font-size:14px;font-weight:800">Vastu tuult</div>'
+    document.body.append(dial)
+  }
+  dial.hidden=!on
+  if(!on)return
+  const wv=windNow(),φ=offBow(b.a,wv)
+  dial.querySelector('[data-arrow]').style.transform='rotate('+(φ+Math.PI)+'rad)'
+  dial.querySelector('[data-wind]').textContent='Tuul '+wv.speed.toFixed(0)+' m/s · '+windWords(φ)
+  dial.querySelector('[data-stall]').hidden=!(sailing?.stalled)
 }
 function draw(){
   if(!isle&&(p.z<-7000||G.bino))isle=buildIsle()
@@ -311,6 +383,15 @@ function draw(){
   marina.visible=distance(landings[0].step)<600
   if(marina.visible)marina.seat()
   if(isle?.visible)isle.seat(bed())
+  // B1657: the Purjekas at its yacht-harbour berth, built when one first comes near, hidden while one sails it nearby.
+  for(const r of berths){
+    const near=distance(r.boat)<500
+    let o=moored.get(r)
+    if(near&&!o){o=group(outside,r.boat.x,0,r.boat.z,r.boat.a);boatModel(o,r.type);o.name='Jahisadamas seotud '+boats[r.type].name;moored.set(r,o)}
+    if(!o)continue
+    o.visible=near&&(b?.from!==r.boat||distance(r.boat)>60)
+    if(o.visible)o.position.y=ground(r.boat.x,r.boat.z)+ride+Math.sin(G.elapsed*1.3)*.04
+  }
   if(isle?.visible)for(const [i,l] of isle.getObjectByName('Aegna saarevangla').lights.entries())l.rotation.y=G.elapsed*.6+i*1.6
   for(const q of [p,...w.others]){
     const o=actors.get(q===p?'me':q.id)
@@ -320,13 +401,16 @@ function draw(){
     if(!type)continue
     o.boat??=boatModel(o,type)
     o.boat.position.y=Math.sin(G.elapsed*1.7)*.06
-    o.boat.rotation.z=Math.sin(G.elapsed*1.1)*.03
+    // B1657: a Purjekas heels to leeward and shows its sails: one's own from the boat, the others' from p.sail.
+    const own=q===p&&b?.hoist!==undefined,s=own?b:unpackSail(q.sail),heel=own?b.heel:heelOf(9,s.hoist,s.boom)
+    o.boat.rotation.z=Math.sin(G.elapsed*1.1)*.03-(o.boat.rig?heel:0)
+    rigSail(o.boat,s.hoist,s.boom,G.elapsed)
     if(o.gun)o.gun.visible=false
   }
 }
 function view(){
   if(!b||G.bino)return
-  const yaw=b.a+G.vehicleLook,d=b.type==='jaht'?15:11,dx=Math.sin(yaw),dz=Math.cos(yaw)
+  const yaw=b.a+G.vehicleLook,d=b.type==='kala'?11:15,dx=Math.sin(yaw),dz=Math.cos(yaw)
   camera.position.set(p.x+dx*d,p.y+3+d*Math.tan(G.pitch),p.z+dz*d)
   camera.rotation.set(-G.pitch,yaw,0,'YXZ')
 }
@@ -364,7 +448,8 @@ function unlens(){
 
 // ---- Map pins: the quay, Aegna's pier and the (fictional) prison.
 const marks=[
-  {x:landings[0].step.x,z:landings[0].step.z,color:0x2a5fa8,icon:'⚓',label:'Paadisadam · Kalapaat või Jaht'},
+  {x:landings[0].step.x,z:landings[0].step.z,color:0x2a5fa8,icon:'⚓',label:'Paadisadam · Kalapaat, Jaht või Purjekas'},
+  ...berths.map(r=>({x:r.step.x,z:r.step.z,color:0x2a5fa8,icon:'⛵',label:r.name+' · '+boats[r.type].name})), // B1657
   {x:landings[1].step.x,z:landings[1].step.z,color:0x2a5fa8,icon:'⚓',label:'Aegna sadam'},
   {x:prison.x,z:prison.z,color:0x5e6066,icon:'▣',label:'Aegna saarevangla (väljamõeldud)'},
 ]
@@ -383,6 +468,7 @@ onKey(26,e=>{
   keys.add(e.code)
   if(e.code==='KeyE'&&G.action){e.preventDefault();G.action.fn()}
   if(e.code==='KeyB'||e.code==='Digit8')binocular(!G.bino)
+  if(e.code==='KeyR'&&!e.repeat)hoist() // B1657
   return true
 })
 onKey(57,e=>{if(e.code==='Digit8'&&!w.game&&p.room==='city'){binocular(!G.bino);return true}})
@@ -397,7 +483,10 @@ onPrompt(176,()=>{
   if(p.ride||p.seat||p.carry||G.heli||w.game)return
   // B1658: on the pier beside a moored boat E steps into it.
   const m=p.room==='city'&&p.y>ground(quay.pier.x,quay.pier.z)+quay.pier.top-.4&&mooredBeside(p.x,p.z)
-  if(m)return ask('E','Astu paati · '+boats[m.type].name,()=>board(m.type,landings[0]))
+  if(m)return ask('E','Astu paati · '+boats[m.type].name,()=>board(m.type,landings[0],m))
+  // B1657: on a yacht harbour's jetty beside its Purjekas.
+  const r=p.room==='city'&&berthBeside(p.x,p.z)
+  if(r&&p.y>ground(p.x,p.z)+.5&&!p.swimming)return ask('E','Astu paati · '+boats[r.type].name,()=>board(r.type,r,r.boat))
   for(const l of landings){
     if(distance(l.step)<4)return ask('E',l.name+' · vali paat',()=>choose(l))
     if(l.scope&&distance(l.scope)<2.2)return ask('E','Kiikar · vaata merele',()=>binocular(true))
@@ -411,12 +500,22 @@ onFrame(205,()=>{
 })
 onFrame(95,()=>unlens())
 onFrame(226,dt=>steer(dt))
-onFrame(306,()=>{if(b&&!w.game)G.objective=boats[b.type].name+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · W/S gaas · A/D rool · B kiikar'+(landingNear(b)?' · E maale':'')})
+onFrame(306,()=>{
+  if(b&&!w.game)G.objective=boats[b.type].name+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · '+(b.hoist===undefined?'W/S gaas':sailHint())+' · A/D rool · B kiikar'+(landingNear(b)?' · E maale':'')
+  windDial()
+})
+// B1657: the Purjekas's line: the sails' state and what R does, the wind, and "Vastu tuult" when it cannot sail.
+function sailHint(){
+  const wv=windNow(),φ=offBow(b.a,wv)
+  if(!b.up)return (b.hoist>0?'purjed lähevad alla':'purjed all')+' · W/S mootor · R purjed üles · tuul '+wv.speed.toFixed(0)+' m/s '+windWords(φ)
+  if(sailing?.stalled)return 'Vastu tuult! Pööra A/D-ga tuulest eemale · R purjed alla'
+  return (b.hoist<1?'purjed lähevad üles':'purjed üleval')+' · R purjed alla · tuul '+wv.speed.toFixed(0)+' m/s '+windWords(φ)
+}
 onFrame(483,()=>{if(!w.game&&p.room==='city')draw()})
 onFrame(505,()=>view())
 onFrame(512,()=>lens())
 onUi(459,()=>{for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)})
-testApi({boats:{get at(){return b},quay,floors:()=>quayFloors(ground),board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),
+testApi({boats:{get at(){return b},hoist,berths,wind:()=>windNow(),get sailing(){return sailing},quay,floors:()=>quayFloors(ground),board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),
   binocular,get bino(){return !!G.bino},landings,prison,aegna,water:(x,z)=>town.water(x,z),solids:()=>solids.length,
   marks:()=>mapMarks.map(m=>({label:m.label,color:m.color,icon:m.icon})),
   named:re=>{const n=[];outside.traverse(o=>{if(o.name&&new RegExp(re).test(o.name))n.push(o.name)});return n}}})

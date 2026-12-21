@@ -7,6 +7,8 @@ import {project} from './projection.js'
 export const boats={
   kala:{name:'Kalapaat',speed:16,back:4,accel:2.6,brake:5,turn:.8,length:7,beam:2.6,bounce:.5,sturdy:true},
   jaht:{name:'Jaht',speed:30,back:3,accel:3.4,brake:4,turn:.55,length:9,beam:2.4,bounce:0,sturdy:false},
+  // B1657: the Purjekas: a slow motor with the sails down (speed), the wind drives it with them up (sail-rules.js).
+  purje:{name:'Purjekas',speed:5,back:2,accel:1.6,brake:1.4,turn:.7,length:8,beam:2.6,bounce:.2,sturdy:false,sails:true},
 }
 export const validBoat=v=>typeof v==='string'&&Object.hasOwn(boats,v)?v:undefined
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
@@ -46,8 +48,17 @@ export const ride=.35,surface=.23
 export const quay={
   pier:{x:1452,z:-1170,w:4,l:64,top:1},
   gangway:{x0:1442,x1:1450.2,z:-1160,w:2.4},
-  moored:[{type:'kala',x:1458,z:-1182,a:0},{type:'jaht',x:1458,z:-1198,a:0}],
+  moored:[{type:'kala',x:1458,z:-1182,a:0},{type:'jaht',x:1458,z:-1198,a:0},{type:'purje',x:1458,z:-1148,a:0}], // B1657: the Purjekas
 }
+// B1657: a Purjekas also lies at a yacht harbour's floating jetty (ships.js draws the jetties from harbour-data.js):
+// `boat` where it lies alongside, `step` the point on the jetty beside it where E boards it and where one steps off.
+// Noblessner: the south side of the jetty running west from the long one, clear of the moored yachts, its bow
+// towards the open end.
+export const berths=[
+  {id:'noblessner',name:'Noblessneri jahisadam',type:'purje',boat:{x:-100.2,z:-1789.1,a:1.02},step:{x:-98.8,z:-1791.4,a:-2.12}},
+]
+// The berth whose jetty point one stands beside, if any.
+export const berthBeside=(x,z,r=3)=>berths.find(m=>Math.hypot(x-m.step.x,z-m.step.z)<r)||null
 // The walkable floors as movement.js reads them (shapes.js boxes; roofAt: the floor's height at a point): the pier
 // deck and the gangway rising from the shore onto it. ground(x,z) is the ground's height there.
 export function quayFloors(ground){
@@ -77,10 +88,10 @@ export const underPier=(x,z,r=0)=>Math.abs(x-quay.pier.x)<quay.pier.w/2+r&&Math.
 export function mooredBeside(x,z,r=3){
   return quay.moored.find(m=>Math.hypot(x-(quay.pier.x+quay.pier.w/2-.6),z-m.z)<r)||null
 }
-// The landing whose berth the boat is near, if any.
+// The landing (or B1657 yacht-harbour berth) whose berth the boat is near, if any.
 export function landingNear(b,r=18){
   let best=null,d=r
-  for(const l of landings){const e=Math.hypot(b.x-l.boat.x,b.z-l.boat.z);if(e<d){d=e;best=l}}
+  for(const l of [...landings,...berths]){const e=Math.hypot(b.x-l.boat.x,b.z-l.boat.z);if(e<d){d=e;best=l}}
   return best
 }
 // The four hull points (bow, stern and both sides) of a boat at x,z facing a.
@@ -93,15 +104,17 @@ export const craft=(type,at)=>({type,x:at.x,z:at.z,a:at.a??0,speed:0})
 
 // One step. input {throttle,turn} in -1…1; water(x,z) says whether a point is water.
 // The bow never leaves the water: on land the boat bounces back ('bump').
-export function stepBoat(b,{throttle=0,turn=0},dt,water){
+// B1657: drive (sail-rules.js stepSail) replaces the throttle: want, the speed to reach; drift {x,z}, m/s the wind
+// pushes it sideways; grip, the least the rudder answers at a standstill.
+export function stepBoat(b,{throttle=0,turn=0},dt,water,drive=null){
   const s=boats[b.type]
-  const want=throttle>0?throttle*s.speed:throttle*s.back
+  const want=drive?drive.want:throttle>0?throttle*s.speed:throttle*s.back
   const rate=Math.abs(want)>Math.abs(b.speed)&&Math.sign(want||1)===Math.sign(b.speed||want)?s.accel:s.brake
   b.speed+=clamp(want-b.speed,-rate*dt,rate*dt)
   // A boat steers only while it moves; backing up swaps the rudder.
-  const grip=clamp(Math.abs(b.speed)/4,0,1)*Math.sign(b.speed)
+  const grip=drive?Math.max(drive.grip||0,clamp(Math.abs(b.speed)/4,0,1))*(b.speed<0?-1:1):clamp(Math.abs(b.speed)/4,0,1)*Math.sign(b.speed)
   const a=b.a+turn*s.turn*grip*dt
-  const x=b.x-Math.sin(a)*b.speed*dt,z=b.z-Math.cos(a)*b.speed*dt
+  const x=b.x-Math.sin(a)*b.speed*dt+(drive?.drift?.x||0)*dt,z=b.z-Math.cos(a)*b.speed*dt+(drive?.drift?.z||0)*dt
   if(afloat(b.type,x,z,a,water)){b.x=x;b.z=z;b.a=a;return ''}
   b.speed=-b.speed*s.bounce
   return 'bump'
