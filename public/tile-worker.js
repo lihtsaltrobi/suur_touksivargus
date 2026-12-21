@@ -1,0 +1,20 @@
+// B1670: a module worker that fetches a tile's layers, parses them and does their street work (tile-prep-rules.js)
+// off the page's thread. Messages: {id,layer,i,j} fetches, {abort:id} cancels. Answers {id,status,data}: status 0 for
+// a network failure, data only for an ok answer. tile-pool.js is its other side.
+import {prepLayer} from './tile-prep-rules.js'
+
+const running=new Map()
+self.onmessage=async({data:m})=>{
+  if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}
+  const {id,layer,i,j}=m,controller=new AbortController()
+  running.set(id,controller)
+  let status=0,data,error
+  try{
+    const r=await fetch('/'+layer+'/'+i+'/'+j,{signal:controller.signal})
+    status=r.status
+    if(r.ok)data=prepLayer(layer,await r.json())
+  }catch(e){error=e.message}
+  if(!running.has(id))return // cancelled
+  running.delete(id)
+  self.postMessage({id,status,data,error})
+}

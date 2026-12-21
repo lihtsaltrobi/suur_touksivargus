@@ -371,9 +371,10 @@ export function city(root,plugins,warm=()=>()=>true){
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
       // shared nodes put and the traffic network runs on across the seam.
-      if(!t.osm)t.unjoined={ways:smoothWays([...tile.ways,...tile.reach||[]]),n:tile.ways.length,beyond:(tile.beyond||[]).map(unpackStreet)}
+      // B1670: a tile worker has joined them already (tile-prep-rules.js); a preview tile has not.
+      if(!t.osm)t.unjoined=tile.joined?{joined:tile.joined}:{ways:smoothWays([...tile.ways,...tile.reach||[]]),n:tile.ways.length,beyond:(tile.beyond||[]).map(unpackStreet)}
     }
-    if(streets?.ways?.length){t.unjoined={ways:smoothWays(streets.ways),n:Infinity};t.osm=true}
+    if(streets?.ways?.length){t.unjoined=streets.joined?{joined:streets.joined}:{ways:smoothWays(streets.ways),n:Infinity};t.osm=true}
     if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
@@ -404,6 +405,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     // B1417: forks pushed apart and carriageways side by side found (road-joins.js), each in a frame of its own.
     // Kept as unjoined until done, so a dropped build still joins them when it starts again.
+    if(t.unjoined?.joined){Object.assign(t,t.unjoined.joined);delete t.unjoined}
     if(t.unjoined){
       const {ways,n,beyond}=t.unjoined,j=pushApart(ways)
       yield

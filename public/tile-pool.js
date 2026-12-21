@@ -1,0 +1,36 @@
+// B1670: the tile workers (tile-worker.js), up to two, fed in turn. layer(name,i,j,signal) answers like a fetch
+// followed by json(): {ok,status,data}. Without module workers (Node, an old browser) or once a worker fails to
+// start, the page fetches and parses as before, and city.js does the street work itself.
+const most=Math.max(1,Math.min(2,(globalThis.navigator?.hardwareConcurrency||2)-1))
+let workers=null,broken=typeof Worker==='undefined',next=0,ids=0
+const waiting=new Map()
+function start(){
+  workers=[]
+  for(let k=0;k<most;k++){
+    let w
+    try{w=new Worker(new URL('./tile-worker.js',import.meta.url),{type:'module'})}catch{broken=true;return}
+    w.onmessage=({data:m})=>{const p=waiting.get(m.id);if(p){waiting.delete(m.id);p.resolve(m)}}
+    // A worker that cannot run (no module workers): every request still waiting goes to the page.
+    w.onerror=e=>{e.preventDefault?.();broken=true;for(const p of waiting.values())p.resolve(null);waiting.clear()}
+    workers.push(w)
+  }
+}
+async function direct(name,i,j,signal){
+  const r=await fetch('/'+name+'/'+i+'/'+j,{signal})
+  return {ok:r.ok,status:r.status,data:r.ok?await r.json():undefined}
+}
+export async function layer(name,i,j,signal){
+  if(!broken&&!workers)start()
+  if(broken)return direct(name,i,j,signal)
+  if(signal?.aborted)throw new DOMException('aborted','AbortError')
+  const id=++ids,w=workers[next++%workers.length]
+  const m=await new Promise(resolve=>{
+    waiting.set(id,{resolve})
+    w.postMessage({id,layer:name,i,j})
+    signal?.addEventListener('abort',()=>{if(waiting.has(id)){waiting.delete(id);w.postMessage({abort:id});resolve({aborted:true})}},{once:true})
+  })
+  if(m===null)return direct(name,i,j,signal)
+  if(m.aborted||signal?.aborted)throw new DOMException('aborted','AbortError')
+  if(m.status===0)throw new Error(m.error||'network')
+  return {ok:m.status>=200&&m.status<300,status:m.status,data:m.data}
+}

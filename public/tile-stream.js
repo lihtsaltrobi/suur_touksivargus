@@ -1,3 +1,4 @@
+import {layer as fetched} from './tile-pool.js'
 // B1353: each visit owns its requests, timers and decoded image. Leaving
 // cancels the visit even if the same coordinates are loaded again immediately.
 // B1493: t.layers lists what the tile asks for and t.arrived what is in (came, failed or empty), for the loading
@@ -16,9 +17,16 @@ export function streamTile(t,i,j,oldTown,paint,preview){
       if(preview?.[layer])d=await preview[layer]
       if(d===null)return
       if(d===undefined&&!signal.aborted){
-        const r=await fetch('/'+layer+'/'+i+'/'+j,{signal})
-        if(!r.ok||signal.aborted)return
-        d=layer==='photo'?await createImageBitmap(await r.blob(),{imageOrientation:'flipY'}):await r.json()
+        // B1670: the data layers come parsed (and their streets joined) from a tile worker (tile-pool.js).
+        if(layer==='photo'){
+          const r=await fetch('/'+layer+'/'+i+'/'+j,{signal})
+          if(!r.ok||signal.aborted)return
+          d=await createImageBitmap(await r.blob(),{imageOrientation:'flipY'})
+        }else{
+          const r=await fetched(layer,i,j,signal)
+          if(!r.ok||signal.aborted)return
+          d=r.data
+        }
       }
       // Aborting a fetch cannot stop an image decode already in progress.
       if(signal.aborted){if(layer==='photo')d.close();return}
