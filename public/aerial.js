@@ -5,13 +5,13 @@
 // (skyline.js) calls the same functions from its own fog. Off indoors and in the minigames (w.game), as the mist.
 import {T} from './art.js'
 import {airAt,stretch,AIR,chunks,patchFog} from './aerial-rules.js'
-import {skyAt,sunInSky} from './sky-rules.js'
+import {skyAt,sunInSky,overcastAt} from './sky-rules.js'
 import {sunWay} from './clock.js'
 import {today,visibility} from './weather.js'
 import {lightNow} from './view.js'
 import {mist} from './mist.js'
 import {now} from './season.js'
-import {seaMaterial,pondMaterial} from './sea.js'
+import {seaMaterial,pondMaterial,waterLight,waterLamp,waterState} from './sea.js'
 import {onFrame,testApi,G,w,town,scene,camera} from './game.js'
 
 const C=T.ShaderChunk
@@ -31,11 +31,20 @@ const put=(u,hex)=>{c.setHex(hex);Object.assign(u.value,{x:c.r,y:c.g,z:c.b})}
 export const aerial={on:true,air:uniforms.aerialAir.value,tone:uniforms.aerialTone.value,now:null,base:0}
 onFrame(598,()=>{
   if(!scene?.fog||!camera)return
-  if(!aerial.on||w.game){aerial.tone.x=0;aerial.air.x=0;aerial.now=null;return}
+  if(w.game){aerial.tone.x=0;aerial.air.x=0;aerial.now=null;return}
   // The sky as the dome has it this frame (view.js: the daylight with a room's own light, the weather).
   const day=lightNow.day,s=skyAt({day,cloud:today.cloud,flash:today.flash}),u=uniforms
   put(u.aerialZenith,s.zenith);put(u.aerialMid,s.mid);put(u.aerialHorizon,s.horizon);put(u.aerialGlow,s.glow)
-  const sun=sunInSky(sunWay(G.minutes),day);Object.assign(u.aerialSun.value,{x:sun.x,y:sun.y,z:sun.z,w:s.glowStrength})
+  const way=sunWay(G.minutes),sun=sunInSky(way,day);Object.assign(u.aerialSun.value,{x:sun.x,y:sun.y,z:sun.z,w:s.glowStrength})
+  // The moon follows the key light after the disc sinks below the horizon. Clouds hide both.
+  const cloud=overcastAt(today.cloud),moon=day<.25,dir=moon?way:sun
+  const power=moon?.055*(1-4*day):4*T.MathUtils.smoothstep(sun.y,-.06,.08)
+  waterLight.value.set(dir.x,dir.y,dir.z,power*(1-cloud)**2)
+  waterState.value.set(day,Math.max(cloud,today.rain),G.quality??0,.45+.35*today.rain)
+  const lamp=G.streetLight
+  if(lamp?.level)waterLamp.value.copy(lamp.at).setW(lamp.level)
+  else waterLamp.value.w=0
+  if(!aerial.on){aerial.tone.x=0;aerial.air.x=0;aerial.now=null;return}
   const a=aerial.now=airAt({day,cloud:today.cloud,rain:today.rain,snow:today.snow,season:now.season,mist:mist.strength})
   visibility(weatherFog,false,today.rain)
   // The low ground the mist found round the camera, else the ground under it.

@@ -4,6 +4,7 @@ import {crosses,cover,cuts,rise,clearance,shoulder} from './water-rules.js'
 import {carrier} from './grades.js'
 import {now} from './season.js'
 import {onJetty} from './fish-rules.js'
+import {waveMap} from './waves.js'
 
 export function inBay(tile,x,z){
   return !!tile?.sea?.some(([a,b,c,d])=>x>=tile.x+a&&x<tile.x+b&&z>=c&&z<d)&&
@@ -34,16 +35,18 @@ export const icy=(tile,x,z)=>pond(tile,x,z,true)&&!pond(tile,x,z,false)
 export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)
 
 export const tide={value:0}
+// B1726: shared with ponds and the open sea off Aegna. The tier is uniform across a draw, so
+// switching detail costs no shader compile. The light follows the dome and the weather in aerial.js.
+const waves={value:waveMap()}
+export const waterLight={value:new T.Vector4()},waterState={value:new T.Vector4()},waterLamp={value:new T.Vector4()}
 const water=calm=>new T.ShaderMaterial({
-  uniforms:{time:tide,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide,
+  uniforms:{time:tide,waves,waterLight,waterState,waterLamp,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide,
   vertexShader:`
     #include <fog_pars_vertex>
-    uniform float time;
     varying vec3 world;
     void main(){
-      world=position;
-      ${calm?'':'world.y+=.055*sin(.61*position.x+time)+.043*sin(.83*position.z+1.6*time);'}
-      vec4 mvPosition=modelViewMatrix*vec4(world,1.);
+      world=(modelMatrix*vec4(position,1.)).xyz;
+      vec4 mvPosition=modelViewMatrix*vec4(position,1.);
       gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`,
@@ -51,15 +54,56 @@ const water=calm=>new T.ShaderMaterial({
     #include <fog_pars_fragment>
     varying vec3 world;
     uniform float time;
+    uniform sampler2D waves;
+    uniform vec4 waterLight,waterState,waterLamp;
+    // xy: slope, z: crest height. Rotate the slopes back from the patch's wind direction.
+    // Travel a whole number of repeats per tide cycle (4096 seconds), shorter waves moving slower.
+    vec3 wave(vec2 p,vec2 wind,float scale,vec2 travel){
+      mat2 turn=mat2(wind,vec2(-wind.y,wind.x));
+      vec3 w=texture2D(waves,(p*turn)*scale-travel*(time/4096.)).xyz-vec3(128./255.);
+      return vec3(turn*w.xy,w.z);
+    }
     void main(){
       vec3 eye=normalize(cameraPosition-world);
-      float ripples=sin(world.z*3.1+time+sin(world.x*1.6-time))*.08;
-      vec3 normal=normalize(vec3(-.06*cos(.61*world.x+time),1.,ripples-.08*cos(.83*world.z+1.6*time)));
+      float day=waterState.x,wet=waterState.y,tier=waterState.z;
+      vec2 p=world.xz;
+      vec3 w=wave(p,vec2(.8,.6),1./33.,vec2(281.,21.));
+      w+=wave(p,vec2(.96,-.28),1./12.7,vec2(407.,-39.))*.83;
+      if(tier<2.5){
+        w+=wave(p,vec2(.28,.96),1./5.1,vec2(677.,61.))*.6;
+        if(tier<1.5){
+          w+=wave(p,vec2(.6,-.8),1./2.17,vec2(1053.,-97.))*.43;
+          w+=wave(p,vec2(1.,0.),1./.81,vec2(1781.,138.))*.29;
+        }
+      }
+      vec2 slope=w.xy*(${calm?'.19':'.73'}+wet*.13);
+      vec3 normal=normalize(vec3(slope.x,1.,slope.y));
       vec3 reflected=reflect(-eye,normal);
-      float gloss=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
-      float spark=pow(max(0.,dot(reflected,normalize(vec3(.6,.58,.35)))),80.);
-      vec3 sky=mix(fogColor,vec3(.39,.73,.92),.28);
-      vec3 color=mix(vec3(.016,.195,.267),sky,.16+gloss*.72)+spark*.75;
+      // Schlick for air/water. Below-horizon rays see another wave face.
+      float edge=1.-clamp(dot(normal,eye),0.,1.);
+      float fresnel=.021+.979*edge*edge*edge*edge*edge;
+      vec3 sky=vec3(0.);
+      #ifdef USE_FOG
+        sky=tier<2.5?aerialSkyLinear(reflected):mix(aerialHorizon,aerialMid,clamp(reflected.y*4.,0.,1.));
+      #endif
+      float crest=clamp(.4+w.z,0.,1.);
+      vec3 body=mix(vec3(.005,.035,.057),vec3(.015,.117,.13),crest*crest);
+      body*=.025+day*(.98-.43*wet);
+      vec3 color=mix(body,sky,fresnel*(.32+.52*smoothstep(-.18,.08,reflected.y)));
+      // A broken path of light on facets facing the sun (moon after dusk).
+      float glint=max(0.,dot(reflected,waterLight.xyz));
+      vec3 light=mix(vec3(.48,.62,1.),mix(vec3(1.,.43,.16),vec3(1.,.93,.78),day*day),smoothstep(.1,.45,day));
+      float shine=tier<2.5?pow(glint,740.)+.05*pow(glint,48.):pow(glint,220.);
+      color+=light*waterLight.w*shine;
+      if(tier<1.5){
+        float cap=${calm?'0.':'smoothstep(.57,.84,w.z)*waterState.w'};
+        color=mix(color,vec3(.65,.78,.79)*day,cap);
+        if(waterLamp.w>0.){
+          vec3 toLamp=waterLamp.xyz-world;
+          float spot=max(0.,dot(reflected,normalize(toLamp)));
+          color+=vec3(.36,.16,.04)*waterLamp.w*pow(spot,62.)/(1.+.008*dot(toLamp,toLamp));
+        }
+      }
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment> // B1303, B1304: the same curve and exposure as the shore around it
       #include <colorspace_fragment>
@@ -67,20 +111,42 @@ const water=calm=>new T.ShaderMaterial({
     }`
 })
 export const seaMaterial=water(false)
-// B1500: a pond's surface does not heave, its ripples are in the shading only. Its pieces meet along grid lines where
-// a wave bends between their corners, so waves opened thin cracks to the ground across the water.
+// B1500: the pond stays level and has only quiet ripples.
 export const pondMaterial=water(true)
 
-// The spans used by the map and swimming are subdivided only for wave motion.
+// B1726: the spans are often only 2 m wide and their ends do not line up. Follow the actual
+// ground triangles (including their x+z diagonal) so a short edge meets a long one at the same
+// height. The waves are entirely in the normals, also on the ferry's much coarser sheet.
 export function bay(t){
   if(!t.sea.length)return
-  const points=[],indices=[]
+  const points=[],indices=[],cells=t.grades?.length?96:16,cell=300/cells
+  // Interior vertices belong to up to four cells. Sample their terrain only once.
+  const nodes=new Int32Array((cells+1)**2).fill(-1)
+  function vertex(x,z){
+    const i=(x-t.x+150)/cell,j=(z-t.z+150)/cell
+    const k=Number.isInteger(i)&&Number.isInteger(j)?j*(cells+1)+i:-1
+    if(k>=0){
+      if(nodes[k]>=0)return nodes[k]
+      nodes[k]=points.length/3
+    }
+    points.push(x,terrain(t,x,z)+rise,z)
+    return points.length/3-1
+  }
   for(const [a,b,c,d] of t.sea){
-    const nx=Math.ceil((b-a)/6),nz=Math.ceil((d-c)/6)
-    for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
-      const x=t.x+a+(b-a)*i/nx,z=c+(d-c)*j/nz,n=points.length/3
-      points.push(x,terrain(t,x,z)+.23,z)
-      if(i&&j)indices.push(n,n-1,n-nz-1,n-nz-1,n-1,n-nz-2)
+    for(let i=Math.floor((t.x+a)/cell);i*cell<t.x+b;i++)for(let j=Math.floor(c/cell);j*cell<d;j++){
+      const l=Math.max(t.x+a,i*cell),r=Math.min(t.x+b,(i+1)*cell)
+      const top=Math.max(c,j*cell),bottom=Math.min(d,(j+1)*cell)
+      const nw=vertex(l,top),ne=vertex(r,top),sw=vertex(l,bottom),se=vertex(r,bottom)
+      const diag=(i+j+1)*cell
+      if(l+top>=diag||r+bottom<=diag){indices.push(nw,ne,sw,sw,ne,se);continue}
+      // The diagonal cuts one edge on either side of the NW–SE line. A complete cell
+      // needs just the two middle triangles. A clipped corner can leave an extra one.
+      let p=ne,q=sw
+      if(r+top>diag){p=vertex(diag-top,top);indices.push(p,ne,se)}
+      if(r+top<diag){p=vertex(r,diag-r);indices.push(nw,ne,p)}
+      if(l+bottom>diag){q=vertex(l,diag-l);indices.push(q,se,sw)}
+      if(l+bottom<diag){q=vertex(diag-bottom,bottom);indices.push(nw,q,sw)}
+      indices.push(nw,p,q,q,p,se)
     }
   }
   const geo=new T.BufferGeometry()

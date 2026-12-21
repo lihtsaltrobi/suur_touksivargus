@@ -9,7 +9,7 @@ import {T,group,box,orb,cyl,spire,sign,tree,batch,dispose,ink,white,yellow,form,
 import {post,setExtras} from './props-rules.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
-import {seaMaterial,tide} from './sea.js'
+import {seaMaterial} from './sea.js'
 import {level} from './aim.js'
 import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov,ride,quay,quayFloors,underPier,mooredBeside,aegnaPier,aegnaFloors,standAt,berths,berthBeside} from './boat-rules.js'
 import {windOf,stepSail,rigged,packSail,unpackSail,heelOf,offBow,windWords,rig} from './sail-rules.js'
@@ -220,7 +220,8 @@ function telescope(g,x,z,a=0){
 function buildIsle(){
   const g=group(outside);g.name='Aegna'
   const {west:W,east:E,north:N,south:S}=openArea
-  const m=seaMaterial.clone();m.uniforms.time=tide
+  // Only the depth bias differs. Keep the live light, wave map, clock and fog uniforms together.
+  const m=seaMaterial.clone();m.uniforms=seaMaterial.uniforms
   Object.assign(m,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
   flat(g,shape([[W,S],[E,S],[E,N],[W,N]],[island]),.14,m,'Avameri')
   const sand=new T.MeshStandardMaterial({color:0xe2d3a2,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})

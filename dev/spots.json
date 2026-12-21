@@ -154,6 +154,9 @@
     {"name":"b1668-bank","town":"Tallinn","look":[64,818,7,40,18],"shows":"B1668 the kerb's snow bank on Luise tn close up"},
     {"name":"b1668-crossing","town":"Tallinn","look":[69,816,16,243,25],"shows":"B1668 Luise tn by a zebra: the bank cut at the crossing, the trodden dropped kerb"},
     {"name":"kadriorg-park","town":"Tallinn","look":[3120,-10,60,90,14],"shows":"Kadriorg park from above the canal: tree crowns, paths, lawn, water (art audit)"},
-    {"name":"chase-narva","town":"Tallinn","look":[1600,118,9,80,12],"player":[1578,114],"shows":"Narva mnt from about chase-camera height and distance behind a car's spot (art audit)"}
+    {"name":"chase-narva","town":"Tallinn","look":[1600,118,9,80,12],"player":[1578,114],"shows":"Narva mnt from about chase-camera height and distance behind a car's spot (art audit)"},
+    {"name":"stroomi","town":"Tallinn","look":[-2908,-410,18,300,15],"shows":"Stroomi beach looking northwest over the sea"},
+    {"name":"stroomi-sunset","town":"Tallinn","look":[-2908,-410,18,300,15],"time":"21:00","shows":"Stroomi 21:00"},
+    {"name":"stroomi-night","town":"Tallinn","look":[-2908,-410,18,300,15],"time":"00:00","shows":"Stroomi 00:00"}
   ]
 }
