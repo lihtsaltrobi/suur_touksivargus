@@ -5,6 +5,8 @@
 // B1509: places all over Estonia, grouped Tallinn / Mujal Eestis, and at the top what is happening right now
 // (start-live-rules.js, red pins, with the players the server counts round each place, /here). Zoomed out the map
 // is the country outline of /country (trip.js); a point may be picked anywhere on Estonia's land, not at sea or abroad.
+// B1661: a hybrid map: over the photos the country's roads and the names of towns and places (hybrid-rules.js), and
+// in the corner the nearest town and how far, so a start among fields still says where it is.
 // The rules, the outline and the trip module come with dynamic imports: the game has loaded them by the time the
 // welcome screen opens, and this module (imported early by join.js) leaves the order the game's modules run in alone.
 import {keys,places,area,inWorld,readChoice,readLast,startSpot,tilesAround,snap} from './start-rules.js'
@@ -33,7 +35,7 @@ export function startPicker(form){
   lastOption.disabled=!last
   if(choice.id==='last'&&!last)choice={id:''}
   // Filled once the rules and the country map are in: the live entries, the players per place and the outline.
-  let live=[],crowd={},rules=null,border=null,season=''
+  let live=[],crowd={},rules=null,border=null,season='',country=null,roads=[],hy=null
   // View: centre in world metres and CSS pixels per metre. Until the player moves it, the view fits the choice.
   let cx=1800,cz=900,zoom=.06,moved=false
   const size=()=>({w:canvas.clientWidth||300,h:canvas.clientHeight||180})
@@ -82,6 +84,18 @@ export function startPicker(form){
       const img=photos.get(key)
       if(img.naturalWidth){const p=toScreen(i*1500-750,j*1500-750);c.drawImage(img,p.u,p.v,1500*zoom,1500*zoom)}
     }
+    const view=hy&&hy.viewOf(cx,cz,zoom,w,h)
+    if(country){
+      c.save();c.translate(w/2-cx*zoom,h/2-cz*zoom);c.scale(zoom,zoom);c.lineJoin=c.lineCap='round'
+      const shown=hy.roadsIn(roads,view,zoom),ink=hy.ink
+      // A dark casing under each road first, so a pale road still reads on a pale field.
+      for(const pass of [0,1])for(const r of shown){
+        const k=ink[r.c]||ink[3];c.beginPath();r.line.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z))
+        c.setLineDash(pass&&k.dash?k.dash.map(d=>d/zoom):[])
+        c.lineWidth=(pass?k.width:k.width+2)/zoom;c.strokeStyle=pass?k.fill:'#172233b0';c.stroke()
+      }
+      c.setLineDash([]);c.restore()
+    }
     c.font='800 12px DM, Arial';c.textBaseline='middle'
     // Labels beside their pin, on the first side that overlaps no earlier label; the chosen one comes first, then
     // what is happening now.
@@ -100,6 +114,29 @@ export function startPicker(form){
       boxes.push([free[0],free[1],tw])
       c.lineWidth=3.5;c.strokeStyle='#172233e0';c.fillStyle=mine?'#ffca28':q.live?'#ffb3ad':'#ffffff'
       c.strokeText(q.name,free[0],free[1]);c.fillText(q.name,free[0],free[1])
+    }
+    if(!country)return
+    // B1661: the towns' and places' names round the pins, where they overlap no pin's label, at most a few dozen.
+    let named=0,towns=0
+    for(const q of hy.namesIn(country,view,zoom)){
+      if(named>=28)break
+      const {u,v}=toScreen(q.x,q.z)
+      c.font=(q.town?'900 ':'700 ')+q.size+'px DM, Arial'
+      const tw=c.measureText(q.name).width,x=u-tw/2
+      if(x<2||x+tw>w-2||v<8||v>h-8||boxes.some(b=>x<b[0]+b[2]&&x+tw>b[0]&&Math.abs(v-b[1])<q.size+2))continue
+      boxes.push([x,v,tw]);named++;if(q.town)towns++
+      c.lineWidth=3;c.strokeStyle='#172233d8';c.fillStyle=q.town?'#ffffff':'#e6eef6'
+      c.strokeText(q.name,x,v);c.fillText(q.name,x,v)
+    }
+    // No town in view: the nearest one and how far, in the corner.
+    if(!towns){
+      const near=hy.townAt(country.towns,cx,cz)
+      if(near){
+        const text=near.includes('(')?'Lähim linn: '+near:near;c.font='800 11px DM, Arial'
+        const tw=c.measureText(text).width
+        c.fillStyle='#172233d0';c.beginPath();c.roundRect(6,h-24,tw+12,18,9);c.fill()
+        c.fillStyle='#ffffff';c.fillText(text,12,h-15)
+      }
     }
   }
   function show(){
@@ -206,7 +243,9 @@ export function startPicker(form){
   const ticker=setInterval(refresh,30000)
   Promise.all([import('./start-live-rules.js'),import('./season.js')]).then(([r,s])=>{rules=r;season=s.now.season;refresh()}).catch(e=>console.warn('Start list:',e))
   fetch('/here').then(r=>r.ok?r.json():{}).then(n=>{crowd=n&&typeof n==='object'?n:{};refresh()}).catch(()=>{})
-  Promise.all([import('./flight-rules.js'),import('./trip.js')]).then(([f,t])=>t.countryData().then(d=>{border=f.shapes(d.land);draw()})).catch(()=>{})
+  Promise.all([import('./flight-rules.js'),import('./trip.js'),import('./hybrid-rules.js'),import('./players-rules.js')]).then(([f,t,h,pl])=>t.countryData().then(d=>{
+    border=f.shapes(d.land);hy={...h,townAt:pl.townAt};roads=h.roadsOf(d);country=d;draw()
+  })).catch(()=>{})
   fill();sync();show()
   return {
     // On join: the player at the chosen start, landing like a resume. Leaves the office spawn alone otherwise.
