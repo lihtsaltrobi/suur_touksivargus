@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {pavement,datum} from '../public/streets.js'
+import {kinds} from '../public/cycle-ways-rules.js'
 
 function areas(roads,tile={}){
   const g=new T.Group(),s=pavement({x:0,z:0,g,ways:[],...tile})
@@ -42,4 +43,38 @@ test('B1461: a bridge does not cut out the road below',()=>{
   const a=areas([[east,8,bridge],[south,6,{surface:'sett'}]],{grid})
   close(a[3],40.06*6)
   close(a[0],40.06*8)
+})
+// B1729: what lies in the road mesh per slush value, in square metres.
+function bySlush(tile,lay,keep=()=>true){
+  const g=new T.Group(),s=pavement({x:0,z:0,g,ways:[],...tile})
+  lay(s);s.finish()
+  const geo=g.children[0].geometry,{position:p,slush}=geo.attributes,area={}
+  for(let i=0;i<geo.index.count;i+=3){
+    const [a,b,c]=[0,1,2].map(j=>geo.index.getX(i+j))
+    const part=Math.abs((p.getX(b)-p.getX(a))*(p.getZ(c)-p.getZ(a))-(p.getZ(b)-p.getZ(a))*(p.getX(c)-p.getX(a)))/2
+    const k=slush.getX(a);if(keep((p.getX(a)+p.getX(b)+p.getX(c))/3))area[k]=(area[k]||0)+part
+  }
+  geo.dispose()
+  return area
+}
+test('B1729: a footway across a car park cuts its asphalt away though one is laid finer by a measured crossing',()=>{
+  const lot=[[-30,-30],[30,-30],[30,30],[-30,30]]
+  // A measured patch just inside the reach of the car park's halves, not of the footway: the asphalt is cut on the
+  // fine grid, the footway on the coarse one.
+  for(const grades of [[],[{kind:'patch',x:33,z:33,step:1,cols:2,rows:2}]]){
+    const a=bySlush({grades},s=>{s.lot(lot);s.add(east,0,40,2,-Infinity,Infinity,{name:'Kalasaba'},[0],0)})
+    close(a[5],40.06*2)
+    close(a[.5],60*60-40.06*2)
+  }
+})
+test('B1729: a split cycle path\'s white line stops where the path crosses a carriageway',()=>{
+  const path={line:[[0,-40],[0,40]],width:3,bike:[kinds.split,0]}
+  const paint=crossing=>bySlush({ways:crossing?[{line:[[-60,0],[60,0]],width:8}]:[]},s=>{
+    if(crossing)s.add(east,0,40,8,-Infinity,Infinity,crossing,[0],0)
+    s.cycle(south,0,80,path,0)
+  },x=>Math.abs(x)<.06)[3] // the line, not the bicycles beside it
+  close(paint(null),80.04*.1)
+  // 8 m of the road's asphalt over the line's 80 m, to the half metre it is laid in.
+  const left=paint({line:[[-60,0],[60,0]],width:8})/.1
+  assert.ok(left>71.5&&left<72.6,left)
 })

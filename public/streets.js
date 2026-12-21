@@ -337,7 +337,7 @@ const away=[0,0,0,0,0,0],patches=hits=>[...hits[0]||[0,0,0],...hits[1]||[0,0,0]]
 // B1668: snow: whether the plough's banks are laid along the kerbs (winter; the season is set once at load, season.js).
 export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   const points=[],colors=[],faces=[],slush=[],meet=[],reach=[],kinds=[],runs=[],ranks=[]
-  const layers=new Map()
+  const layers=new Map(),grids=new Map()
   // B1241: a carriageway's corners carry its street's code (asphalt-rules.js) where other pieces have their pattern.
   // B1618: a lifted piece (a pavement, its kerb, a dropped kerb) stands on the kerb's lift (kerb-rules.js) as well.
   function emit(tri,h,paint,ground,cover,touch,kind,code=0,lifted=false){
@@ -660,7 +660,18 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
           const key=step===humped?1e7+(col*289+row)*2+(side>0?1:0):(col*96+row)*4+(step===fine?2:0)+(side>0?1:0)
           let group=layers.get(key)
           if(!group)layers.set(key,group=[])
-          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,road:roadway,prio,sign,left:x0,right:x1,top:z0,bottom:z1,lifted})
+          // B1729: and which grids the pieces of each coarse cell are cut on (finer near a measured crossing, by the
+          // middle of the whole piece), so a cell with both is laid as one (build()).
+          if(step!==humped){
+            const cell=Math.floor((x+step/2-t.x+150)/coarse)*16+Math.floor((z+step/2-t.z+150)/coarse)
+            let m=grids.get(cell);if(!m)grids.set(cell,m={steps:0,keys:new Set()})
+            m.steps|=step===fine?2:1;m.keys.add(key)
+          }
+          // B1729: the bounds of the piece itself, not of the whole polygon, so lay() compares the two grounds where the
+          // pieces overlap, not between the middles of two whole polygons metres off (a bridge's test, .1 m apart).
+          const xs=tri.map(p=>p[0]),zs=tri.map(p=>p[1])
+          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,road:roadway,prio,sign,
+            left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...zs),bottom:Math.max(...zs),lifted})
         }
       }
     }
@@ -833,8 +844,20 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const signs=()=>marks(along-len/2,along+len/2).map(s=>d+s-along).filter(s=>s>a+1&&s<b-1)
       if(bike){
         const [kind,tint]=bike
-        if(kind===cyclePaths.split){strip(point,d,len+.06,-width/4,width/2,.06,tint?red:grey,ground,swept);strip(point,d,len+.04,0,.1,.072,white,ground,marking)}
-        for(const s of signs())sign(s,kind===cyclePaths.split?-width/4:0,false,.072)
+        // B1729: the path's line and signs are paint, ranked over every surface (road-layers.js), but lie lower than a
+        // carriageway's asphalt: where the path crosses one they showed through its asphalt far off. So they stop
+        // there, as the path's own asphalt is cut away under the carriageway's (lay()), in runs of half a metre.
+        const clear=s=>!under(...point(s,0),way,0)
+        if(kind===cyclePaths.split){
+          strip(point,d,len+.06,-width/4,width/2,.06,tint?red:grey,ground,swept)
+          const s0=d-len/2-.02,n=Math.max(1,Math.round((len+.04)/.5)),e=(len+.04)/n
+          for(let i=0,from=null;i<=n;i++){
+            const open=i<n&&clear(s0+e*(i+.5))
+            if(open&&from==null)from=s0+e*i
+            else if(!open&&from!=null){const to=s0+e*i;strip(point,(from+to)/2,to-from,0,.1,.072,white,ground,marking);from=null}
+          }
+        }
+        for(const s of signs())if(clear(s))sign(s,kind===cyclePaths.split?-width/4:0,false,.072)
         return
       }
       if(width<6||!fits(width,cycle)||b<=a)return
@@ -959,6 +982,16 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     },
     finish(){for(const _ of this.build()){}},
     *build(){
+      // B1729: a coarse cell with pieces cut on both grids is laid as one group, so they are cut against each other:
+      // a car park's asphalt, cut finer for a measured crossing near its middle, and a footway across it on the coarse
+      // grid were never compared, both stayed, and they fought in depth (one rank, millimetres apart). Elsewhere
+      // each triangle of terrain stays its own group, as small as before.
+      for(const [cell,{steps,keys}] of grids)if(steps===3){
+        const all=[]
+        for(const k of keys){all.push(...layers.get(k));layers.delete(k)}
+        layers.set('mixed'+cell,all)
+      }
+      grids.clear()
       let n=0
       for(const cell of layers.values()){
         lay(cell)

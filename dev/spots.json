@@ -165,6 +165,12 @@
     {"name":"pirita-quay","town":"Tallinn","look":[4880,-3060,20,345,10],"lift":1.5,"shows":"B1728 the Pirita sailing centre's straight quay looking north: a hard edge, no sand"},
     {"name":"stroomi-shore","town":"Tallinn","look":[-2880,-430,16,340,12],"lift":1.5,"shows":"B1728 Stroomi beach at chase height looking along the water's edge"},
     {"name":"linnahall-shore","town":"Tallinn","look":[1500,-1010,40,0,14],"lift":1,"shows":"B1728 the harbour basin between Linnahall and the Old Harbour: quays that stay hard"},
-    {"name":"bay-overview","town":"Tallinn","look":[4500,-3000,260,290,20],"shows":"B1728 Tallinn bay from high over Pirita: the sea must not show a repeated tile"}
+    {"name":"bay-overview","town":"Tallinn","look":[4500,-3000,260,290,20],"shows":"B1728 Tallinn bay from high over Pirita: the sea must not show a repeated tile"},
+    {"name":"b1729-lot-cycleway","town":"Tallinn","look":[3223.6,1876.3,14,0,55],"shows":"B1729 Ülemiste: a cycle path across a car park, close (they fought: not cut against each other, one rank, 7 mm apart)"},
+    {"name":"b1729-lot-cycleway-far","town":"Tallinn","look":[3223.6,1876.3,160,200,14],"shows":"B1729 the same car park and cycle path from 160 m"},
+    {"name":"b1729-lot-cycleway-far2","town":"Tallinn","look":[3223.6,1876.3,161,200.3,14],"shows":"B1729 the same from 161 m, a step of slow camera motion"},
+    {"name":"b1729-lot-cycleway-far3","town":"Tallinn","look":[3223.6,1876.3,162,200.6,14],"shows":"B1729 the same from 162 m, another step"},
+    {"name":"b1729-footway-under-road","town":"Tallinn","look":[3304.2,1612.2,220,180,12],"shows":"B1729 Ülemiste: a footway under a carriageway (2 cm under, one rank) from 220 m"},
+    {"name":"b1729-split-line","town":"Tallinn","look":[1632.2,99.6,200,0,12],"shows":"B1729 Kadriorg: a split cycle path line under a carriageway from 200 m"}
   ]
 }
