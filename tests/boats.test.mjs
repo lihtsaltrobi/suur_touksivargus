@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {boats,craft,stepBoat,afloat,openSea,onIsland,aegna,landings,landingNear,validBoat,zoomFov} from '../public/boat-rules.js'
+import {readFileSync} from 'node:fs'
+import {boats,craft,stepBoat,afloat,openSea,onIsland,aegna,landings,landingNear,validBoat,zoomFov,ride,surface,quay,quayFloors,underPier,mooredBeside} from '../public/boat-rules.js'
 
 const sea=()=>true
 const run=(b,input,seconds,water=sea)=>{const seen=[];for(let i=0;i<seconds*60;i++){const e=stepBoat(b,input,1/60,water);if(e)seen.push(e)}return seen}
@@ -61,4 +62,40 @@ test('boat snapshots and binocular zoom',()=>{
   assert.equal(validBoat('jaht'),'jaht');assert.equal(validBoat('kala'),'kala')
   assert.equal(validBoat('toString'),undefined);assert.equal(validBoat(1),undefined)
   assert.equal(zoomFov(60),10)
+})
+
+// B1658: the Linnahall pier and its two boats stood 15 m over the sea. B889 wrote their heights over the game's 0
+// while all ground lay at 0; B1012 put 0 at the office's street (streets.js datum) and the sea went down with it.
+const datum=+readFileSync(new URL('../public/streets.js',import.meta.url),'utf8').match(/export const datum=([\d.]+)/)[1]
+test('B1658: the Linnahall pier deck and its moored boats lie just over the sea, with or without the ground heights',()=>{
+  for(const bed of [-datum,0]){
+    const ground=()=>bed,sea=bed+surface,[deck,way]=quayFloors(ground)
+    const top=deck.roofAt(quay.pier.x,quay.pier.z)
+    assert.ok(top-sea>.5&&top-sea<1.2,`pier deck ${(top-sea).toFixed(2)} m over the sea (bed ${bed})`)
+    // The gangway starts on the shore at the step-off point and rises gently onto the deck.
+    const g=quay.gangway,foot=way.roofAt(g.x0,g.z)
+    assert.ok(Math.abs(foot-bed)<.1,'gangway foot on the shore')
+    assert.equal(way.roofAt(g.x1,g.z),top)
+    assert.ok((top-foot)/(g.x1-g.x0)<1/6,'a gentle slope')
+    assert.ok(Math.abs(landings[0].step.x-g.x0)<1.5&&Math.abs(landings[0].step.z-g.z)<1.5,'the gangway starts at the step-off point')
+    assert.ok(g.x1>=quay.pier.x-quay.pier.w/2,'the gangway reaches the pier')
+    // A boat's deck floats a little over the surface, moored or sailing.
+    assert.ok(ride-surface>0&&ride-surface<.3)
+  }
+})
+test('B1658: on the pier beside a moored boat one finds it; the boats lie afloat clear of the pier, which stops a boat',()=>{
+  const sea=(x,z)=>x>1447.5&&!underPier(x,z,.2)
+  for(const m of quay.moored){
+    assert.equal(mooredBeside(quay.pier.x+1,m.z)?.type,m.type)
+    assert.ok(afloat(m.type,m.x,m.z,m.a,sea),m.type+' afloat at its berth')
+  }
+  assert.equal(mooredBeside(1442,-1160),null,'not from the shore')
+  const b=craft('kala',{x:1460,z:-1170,a:Math.PI/2})
+  assert.ok(run(b,{throttle:1},6,sea).includes('bump'),'a boat bumps into the pier')
+  assert.ok(b.x>quay.pier.x+quay.pier.w/2)
+})
+test('B1658: boats.js seats the quay on the ground under it, never at a fixed height',()=>{
+  const src=readFileSync(new URL('../public/boats.js',import.meta.url),'utf8'),marina=src.slice(src.indexOf('function buildMarina'),src.indexOf('\n}\n',src.indexOf('function buildMarina')))
+  for(const part of ['pier.position.y=ground(','o.position.y=ground(m.x,m.z)+ride','way.position.y=shore'])assert.ok(marina.includes(part),part)
+  assert.ok(/y:floor\(b\.x,b\.z\)\+ride|seaBed\(b\.x,b\.z\)\+ride/.test(src),'a sailing boat rides the same height over the ground')
 })

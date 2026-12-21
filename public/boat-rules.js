@@ -36,6 +36,32 @@ export const landings=[
   {id:'aegna',name:'Aegna sadam',boat:{...at(-172,994),a:Math.PI},step:{...at(-180,996),a:0},scope:{...at(-188,936)}},
   {id:'rand',name:'Aegna rand',boat:{...at(430,780),a:-2.47},step:{...at(418,755),a:.67},scope:null},
 ]
+// B1658: heights are over the ground under a point: on the water that is the sea bed, which the sea's surface lies
+// .23 over (sea.js bay). B889 wrote the Linnahall quay's heights over the game's 0 while all ground lay at 0; B1012
+// moved 0 to the office's street (streets.js datum, 14.8 m above the sea) and the pier with its two boats stayed
+// standing 15 m over the water. A boat's deck rides this high over the ground, sailing (boats.js) or moored.
+export const ride=.35,surface=.23
+// The quay: the pier along the shore with the two hire boats moored on its sea side, a gangway from the shore at the
+// step-off point onto it. The pier runs along z (w across, l along).
+export const quay={
+  pier:{x:1452,z:-1170,w:4,l:64,top:1},
+  gangway:{x0:1442,x1:1450.2,z:-1160,w:2.4},
+  moored:[{type:'kala',x:1458,z:-1182,a:0},{type:'jaht',x:1458,z:-1198,a:0}],
+}
+// The walkable floors as movement.js reads them (shapes.js boxes; roofAt: the floor's height at a point): the pier
+// deck and the gangway rising from the shore onto it. ground(x,z) is the ground's height there.
+export function quayFloors(ground){
+  const {pier:P,gangway:G}=quay,deck=ground(P.x,P.z)+P.top,shore=ground(G.x0,G.z)+.05
+  const box=(x,z,w,d,roofAt)=>({x,z,w,d,h:deck,a:0,c:1,s:0,roofAt})
+  return [box(P.x,P.z,P.w,P.l,()=>deck),
+    box((G.x0+G.x1)/2,G.z,G.x1-G.x0,G.w,x=>shore+(deck-shore)*clamp((x-G.x0)/(G.x1-G.x0),0,1))]
+}
+// Whether x,z lies under the pier (a boat does not sail through it).
+export const underPier=(x,z,r=0)=>Math.abs(x-quay.pier.x)<quay.pier.w/2+r&&Math.abs(z-quay.pier.z)<quay.pier.l/2+r
+// The moored boat whose side one stands beside on the pier, if any.
+export function mooredBeside(x,z,r=3){
+  return quay.moored.find(m=>Math.hypot(x-(quay.pier.x+quay.pier.w/2-.6),z-m.z)<r)||null
+}
 // The landing whose berth the boat is near, if any.
 export function landingNear(b,r=18){
   let best=null,d=r

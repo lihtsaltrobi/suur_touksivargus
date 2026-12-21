@@ -10,13 +10,13 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {seaMaterial,tide} from './sea.js'
 import {level} from './aim.js'
-import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov} from './boat-rules.js'
+import {boats,craft,stepBoat,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov,ride,quay,quayFloors,underPier,mooredBeside} from './boat-rules.js'
 import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor} from './game.js'
 
 const {keys,actors}=G
 let b=null,bumped=0,isle=null,marina=null,overlay=null
 const wood=0xb88a5c,concrete=0xb9b4a8,steel=0x3d434b
-const water=(x,z)=>town.water(x,z)&&!town.hulls?.(x,z) // B1394: ships and jetties stop a boat
+const water=(x,z)=>town.water(x,z)&&!town.hulls?.(x,z)&&!underPier(x,z,.2) // B1394: ships and jetties stop a boat
 
 // ---- Boat models: deck at y=0, hull below, nose at local -Z like the vehicles.
 function sail(g,pts,color){
@@ -207,27 +207,44 @@ function buildIsle(){
   return g
 }
 const inShore=(x,z)=>{const [u,v]=[aegna.x+(x-aegna.x)/.93,aegna.z+(z-aegna.z)/.93];return onIsland(u,v)}
+// B1658: every part stands on the ground under it (quay in boat-rules.js); seat() puts them there again each frame,
+// so the pier follows the ground's heights once they have come in place of a flat tile.
 function buildMarina(){
   const g=group(outside);g.name='Linnahalli paadisadam'
-  const l=landings[0]
-  box(g,wood,1452,.3,-1170,4,.14,64)
-  for(let z=-1200;z<=-1140;z+=6)cyl(g,0x5b4636,1453.8,-.2,z,.25,1.2,.25)
-  for(const z of [-1190,-1175,-1160,-1145])cyl(g,ink,1446.5,.4,z,.35,.8,.35)
-  boatModel(group(g,1458,.35,-1182,0),'kala');boatModel(group(g,1458,.35,-1198,0),'jaht')
+  const l=landings[0],{pier:P,gangway:W}=quay
+  const pier=group(g,P.x,0,P.z);pier.name='Linnahalli kai'
+  box(pier,wood,0,P.top-.07,0,P.w,.14,P.l)
+  for(let v=-P.l/2+2;v<=P.l/2-2;v+=6)for(const s of [-1,1])cyl(pier,0x5b4636,s*(P.w/2-.2),(P.top-1.6)/2,v,.25,P.top+1.6,.25)
+  for(const m of quay.moored)for(const d of [-2.5,2.5])cyl(pier,ink,P.w/2-.3,P.top+.2,m.z-P.z+d,.3,.4,.3)
+  batch(pier)
+  const way=group(g,W.x0,0,W.z);way.name='Linnahalli kai trepp'
+  const run=W.x1-W.x0,plank=box(way,wood,run/2,0,0,run,.1,W.w)
+  const rails=[-1,1].map(s=>box(way,steel,run/2,0,s*(W.w/2-.05),run,.06,.06))
+  const boats=quay.moored.map(m=>{const o=boatModel(group(g,m.x,0,m.z,m.a),m.type);o.parent.name='Kai äärde seotud '+o.name;return {m,o:o.parent}})
   const s=group(g,1444,0,-1168,Math.PI/2)
   for(const u of [-1.6,1.6])cyl(s,steel,u,1.2,0,.1,2.4,.1)
   sign(s,'LINNAHALLI PAADISADAM · E vali paat',0,2.4,0,4.4,.8,'#2a5fa8','#fff9e9')
-  telescope(g,l.scope.x,l.scope.z,-Math.PI/2)
+  const scope=telescope(g,l.scope.x,l.scope.z,-Math.PI/2)
+  // The gangway's plank tilts from the shore up onto the deck; its rails follow.
+  g.seat=()=>{
+    const deck=ground(P.x,P.z)+P.top,shore=ground(W.x0,W.z)+.05,rise=deck-shore
+    pier.position.y=ground(P.x,P.z);way.position.y=shore
+    for(const [o,up] of [[plank,-.05],...rails.map(r=>[r,.95])]){o.position.y=rise/2+up;o.scale.x=Math.hypot(run,rise);o.rotation.z=Math.atan2(rise,run)}
+    for(const {m,o} of boats){o.position.y=ground(m.x,m.z)+ride+Math.sin(G.elapsed*1.3+m.z)*.04;o.visible=b?.type!==m.type||distance(m)>60}
+    s.position.y=ground(1444,-1168);scope.position.y=ground(l.scope.x,l.scope.z)
+  }
   return g
 }
+const ground=(x,z)=>town.height(x,z)
 
 // ---- Sailing.
 function share(){
-  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:floor(b.x,b.z)+.35,boat:b.type,moving:false,swimming:false})
+  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:floor(b.x,b.z)+ride,boat:b.type,moving:false,swimming:false})
 }
 function board(type,l){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli)return
-  b=craft(type,l.boat);G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+  // B1658: at the Linnahall quay one gets into that boat where it lies moored.
+  b=craft(type,l.id==='linnahall'?quay.moored.find(m=>m.type===type):l.boat);G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
   share();net.update()
   toast(boats[type].name+' · W/S gaas · A/D rool · B kiikar · randu kai või ranna ääres (E)')
 }
@@ -262,6 +279,7 @@ function draw(){
   marina??=buildMarina()
   if(isle)isle.visible=Math.hypot(camera.position.x-aegna.x,camera.position.z-aegna.z)<(G.bino?7000:3000)||camera.position.z<openArea.south+800
   marina.visible=distance(landings[0].step)<600
+  if(marina.visible)marina.seat()
   if(isle?.visible)for(const [i,l] of isle.getObjectByName('Aegna saarevangla').lights.entries())l.rotation.y=G.elapsed*.6+i*1.6
   for(const q of [p,...w.others]){
     const o=actors.get(q===p?'me':q.id)
@@ -346,11 +364,16 @@ onPrompt(6,()=>{
 })
 onPrompt(176,()=>{
   if(p.ride||p.seat||p.carry||G.heli||w.game)return
+  // B1658: on the pier beside a moored boat E steps into it.
+  const m=p.room==='city'&&p.y>ground(quay.pier.x,quay.pier.z)+quay.pier.top-.4&&mooredBeside(p.x,p.z)
+  if(m)return ask('E','Astu paati · '+boats[m.type].name,()=>board(m.type,landings[0]))
   for(const l of landings){
     if(distance(l.step)<4)return ask('E',l.name+' · vali paat',()=>choose(l))
     if(l.scope&&distance(l.scope)<2.2)return ask('E','Kiikar · vaata merele',()=>binocular(true))
   }
 })
+// B1658: the pier and its gangway are floors while one walks near the quay (after rides.js gathers G.walls at 200).
+onFrame(205,()=>{if(!w.game&&p.room==='city'&&!b&&distance(quay.pier)<90)G.walls.push(...quayFloors(ground))})
 onFrame(95,()=>unlens())
 onFrame(226,dt=>steer(dt))
 onFrame(306,()=>{if(b&&!w.game)G.objective=boats[b.type].name+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · W/S gaas · A/D rool · B kiikar'+(landingNear(b)?' · E maale':'')})
@@ -358,7 +381,7 @@ onFrame(483,()=>{if(!w.game&&p.room==='city')draw()})
 onFrame(505,()=>view())
 onFrame(512,()=>lens())
 onUi(459,()=>{for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)})
-testApi({boats:{get at(){return b},board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),
+testApi({boats:{get at(){return b},quay,floors:()=>quayFloors(ground),board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),
   binocular,get bino(){return !!G.bino},landings,prison,aegna,water:(x,z)=>town.water(x,z),solids:()=>solids.length,
   marks:()=>mapMarks.map(m=>({label:m.label,color:m.color,icon:m.icon})),
   named:re=>{const n=[];outside.traverse(o=>{if(o.name&&new RegExp(re).test(o.name))n.push(o.name)});return n}}})
