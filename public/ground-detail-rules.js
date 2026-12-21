@@ -134,8 +134,9 @@ export const KERB_LOOK={arris:.9,round:.03,face:.62,top:1.12}
 // Winter on the pavement and the kerb: pavement: the share of a street's pavement under packed snow (the rest cleared
 // to the stones, wet (wet: their shade), with snow in the joints), path: the same for a footway; joints: how white the
 // joints of the cleared stones are; bank: metres of the plough's bank along the kerb; kerb: the share of the kerb's
-// top under snow; upright: the |normal.y| from which a face holds snow (below the first none, over the second all).
-export const SNOW={pavement:.5,path:.6,joints:.75,bank:.35,kerb:.45,upright:[.55,.8],wet:.78}
+// top under snow; upright: the |normal.y| from which a face holds snow (below the first none, over the second all);
+// face: how far the bank's edge tilts the light (B1652).
+export const SNOW={pavement:.5,path:.6,joints:.75,bank:.35,kerb:.45,upright:[.55,.8],wet:.78,face:2.4}
 
 // The share of a pixel footprint a wide (cells) round c that falls on joints of half width w at whole cells: the
 // box-filtered pulse train, exact for any footprint, so a joint is crisp near, a faint line a bit further and its mean

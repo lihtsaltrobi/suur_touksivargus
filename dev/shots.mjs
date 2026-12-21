@@ -66,7 +66,8 @@ async function open(browser,url,o,label){
   for(let tries=2;;){
     await page.goto(url.replace(/\/$/,'')+'/?test')
     await page.locator('#nickname').fill('Shots')
-    await page.locator('#join fieldset label').nth(0).click()
+    // The jacket colours went into the appearance editor; an older join form still has them.
+    const jacket=page.locator('#join fieldset label').nth(0);if(await jacket.isVisible())await jacket.click()
     await page.locator('#join button[type=submit]').click()
     const ok=await page.waitForFunction(()=>window.test?.w?.net?.online&&window.debug?.ready,null,{timeout:45000}).then(()=>true,()=>false)
     if(ok)break

@@ -373,12 +373,18 @@ const patches={
           // wet and darker, with snow left in their joints.
           float walk=vSlush>5.25?clamp((vSlush-5.3)*10.,0.,6.5):-1.,trod=slushNoise(xz*.9+3.),wide=slushNoise(xz*.35+7.);
           vec3 packed=vec3(.53,.51,.48)*(.84+.14*n+.1*trod)*(1.-.18*step(.8,grain(xz*55.))*(1.-smoothstep(.004,.012,pix)));
-          float reach=${F(SNOW.bank)}*(.6+.8*wide),bank=walk>=0.?1.-smoothstep(reach-.08,reach+.08,walk):0.;
+          // B1652: the bank lies from the kerb's stone out (the pavement shows from SPLIT.stone), its edge ragged
+          // along the street where the plough's blade left lumps, white and a little raised (roadBump below).
+          float ragged=slushNoise(vec2(run*.8,1.7))*.55+slushNoise(vec2(run*3.1,5.3))*.3+slushNoise(xz*7.)*.15;
+          float reach=${F(SNOW.bank)}*(.4+.9*wide)*(.45+ragged),past=walk-${F(SPLIT.stone)};
+          float bank=walk>=0.?1.-smoothstep(reach-.05,reach+.05,past):0.;
           float lies=smoothstep(.45,.55,slushNoise(xz*.42+vec2(1.3,8.1))*.65+slushNoise(xz*1.9+4.)*.35+(walk>=0.?${F(SNOW.pavement-.5)}:${F(SNOW.path-.5)}));
           vec3 winterWalk=walk>=0.?packed:mix(packed*1.06,snowWhite*.95,.4+.2*n);
           vec3 cleared=mix(diffuseColor.rgb*${F(SNOW.wet)},snowWhite*.86,min(1.,seams*1.6)*${F(SNOW.joints)});
           diffuseColor.rgb=mix(diffuseColor.rgb,mix(mix(cleared,winterWalk,lies),snowWhite*(.9+.08*n),bank),uSnow);
           roadBump*=1.-uSnow*max(lies,bank);
+          // B1652: its rounded face falls away from the kerb, and its top is lumpy.
+          roadBump-=uSnow*(acrossW*bank*(1.-bank)*${F(SNOW.face)}+bank*.25*vec2(slushNoise(xz*5.)-.5,slushNoise(xz*5.+9.)-.5));
         }
       // B1278: a dropped kerb at a zebra crossing (asphalt-rules.js DROP; slush 6.2 at the road, a tenth more a metre):
       // flush speckled granite, then warning tiles of 30 cm, ochre with rows of studs, gone to their tone far off.

@@ -558,8 +558,10 @@ export function pavement(t){
     // A carriageway knows how far across it each corner lies.
     // B1446: a kerb knows how far from the road each corner lies: 4.05 at the road, 4.55 at the pavement.
     if(cover===lane||cover===kerbstone||cover===sidewalk){
-      const [x,z]=point(d,offset),[u,v]=point(d,offset+1),[f,g]=point(d+1,offset),s=Math.sign(offset),c=cover
-      cover=c===lane?(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2):c===kerbstone?(X,Z)=>4.3+s*((X-x)*(u-x)+(Z-z)*(v-z)):(X,Z)=>walkAt(walkFrom+width/2+s*((X-x)*(u-x)+(Z-z)*(v-z)))
+      // B1652: walkFrom as it is now: the pieces' corners are counted when the tile's layers are laid, after it is 0 again,
+      // so the paving to a house counted from 0 and drew the kerb's snow bank down the middle of a wide pavement.
+      const [x,z]=point(d,offset),[u,v]=point(d,offset+1),[f,g]=point(d+1,offset),s=Math.sign(offset),c=cover,inner=walkFrom
+      cover=c===lane?(X,Z)=>((X-x)*(u-x)+(Z-z)*(v-z))/(width/2):c===kerbstone?(X,Z)=>4.3+s*((X-x)*(u-x)+(Z-z)*(v-z)):(X,Z)=>walkAt(inner+width/2+s*((X-x)*(u-x)+(Z-z)*(v-z)))
       cover.along=(X,Z)=>d+(X-x)*(f-x)+(Z-z)*(g-z)
     }
     area([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*length/2,offset+j*width/2)),h,color,ground,cover,touch,lifted)

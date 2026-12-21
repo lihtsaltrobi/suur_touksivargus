@@ -64,3 +64,19 @@ test('a street with pavements has kerbs that know across and along',()=>{
     if(Math.abs(s)<=1)assert.ok(Math.abs(along.getX(i)-p.getX(i))<1e-6)
   }
 })
+// B1652: the paving between a street's pavement and a house goes on counting metres from the carriageway, so winter's
+// snow bank (walk under SNOW.bank) lies by the kerb, not where the paving meets the pavement.
+test('the paving to a house counts on from the pavement, not from 0',()=>{
+  const t={x:0,z:0,g:new T.Group(),grid:Array(289).fill(0),solids:[{line:[[-30,8],[30,8],[30,20],[-30,20]],minX:-30,maxX:30,minZ:8,maxZ:20,kind:'functionalist'}]}
+  t.height=(u,v)=>terrain(t,u,v)
+  const road=pavement(t)
+  road.add((d,s=0)=>[d,-s],0,20,8)
+  road.finish()
+  const g=t.g.children[0].geometry,p=g.attributes.position,slush=g.attributes.slush
+  const walks=[...Array(p.count).keys()].filter(i=>slush.getX(i)>5.25&&slush.getX(i)<6&&p.getZ(i)>0)
+  assert.ok(walks.some(i=>p.getZ(i)>6.5),'the paving to the house is laid')
+  for(const i of walks){
+    const from=p.getZ(i)-4,walk=(slush.getX(i)-5.3)*10
+    assert.ok(Math.abs(walk-Math.min(6.5,from))<1e-3,'walk '+walk.toFixed(3)+' at '+from.toFixed(3)+' m from the road')
+  }
+})
