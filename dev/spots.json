@@ -171,6 +171,10 @@
     {"name":"b1729-lot-cycleway-far2","town":"Tallinn","look":[3223.6,1876.3,161,200.3,14],"shows":"B1729 the same from 161 m, a step of slow camera motion"},
     {"name":"b1729-lot-cycleway-far3","town":"Tallinn","look":[3223.6,1876.3,162,200.6,14],"shows":"B1729 the same from 162 m, another step"},
     {"name":"b1729-footway-under-road","town":"Tallinn","look":[3304.2,1612.2,220,180,12],"shows":"B1729 Ülemiste: a footway under a carriageway (2 cm under, one rank) from 220 m"},
-    {"name":"b1729-split-line","town":"Tallinn","look":[1632.2,99.6,200,0,12],"shows":"B1729 Kadriorg: a split cycle path line under a carriageway from 200 m"}
+    {"name":"b1729-split-line","town":"Tallinn","look":[1632.2,99.6,200,0,12],"shows":"B1729 Kadriorg: a split cycle path line under a carriageway from 200 m"},
+    {"name":"b1729-kalaranna","town":"Tallinn","look":[787.1,-916.7,7,0,28],"shows":"B1729 Kalaranna promenaad (pavers) where an unnamed asphalt footway joins it, from chase height"},
+    {"name":"b1729-luugi","town":"Tallinn","look":[-10709.3,308,7,0,28],"shows":"B1729 Luugi tee (pavers) and an unnamed asphalt footway over it, from chase height"},
+    {"name":"b1729-kalaranna-2","town":"Tallinn","look":[820.2,-936.9,6,0,40],"shows":"B1729 Kalaranna promenaad, another unnamed asphalt footway over its pavers"},
+    {"name":"b1729-luugi-2","town":"Tallinn","look":[-10709.3,308,6.8,2,28],"shows":"B1729 Luugi tee as b1729-luugi, the camera a step further and turned 2°: slow motion"}
   ]
 }

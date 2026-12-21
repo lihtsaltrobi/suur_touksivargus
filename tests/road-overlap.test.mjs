@@ -78,3 +78,25 @@ test('B1729: a split cycle path\'s white line stops where the path crosses a car
   const left=paint({line:[[-60,0],[60,0]],width:8})/.1
   assert.ok(left>71.5&&left<72.6,left)
 })
+test('B1729: a named footway\'s pavers and an unnamed footway\'s asphalt, one colour and one lift, are laid once where they cross',()=>{
+  const a=bySlush({},s=>{s.add(east,0,40,2,-Infinity,Infinity,{name:'Kalasaba'},[0],0);s.add(south,0,40,2,-Infinity,Infinity,{},[0],0)})
+  close(a[5],2*40.06*2-2*2)
+  // Two footways that look alike stay one plane, as before: each keeps its whole strip.
+  const b=bySlush({},s=>{s.add(east,0,40,2,-Infinity,Infinity,{name:'Kalasaba'},[0],0);s.add(south,0,40,2,-Infinity,Infinity,{name:'Kalasaba'},[0],0)})
+  close(b[5],2*40.06*2)
+})
+test('B1729: where a named footway\'s pavers and an unnamed asphalt footway cross, the pavers stay whole, whichever is laid first',()=>{
+  for(const first of [0,1]){
+    const g=new T.Group(),s=pavement({x:0,z:0,g,ways:[]})
+    const lay=[()=>s.add(east,0,40,2,-Infinity,Infinity,{name:'Kalasaba'},[0],0),()=>s.add(south,0,40,2,-Infinity,Infinity,{},[0],0)]
+    lay[first]();lay[1-first]();s.finish()
+    const geo=g.children[0].geometry,{position:p,paving}=geo.attributes
+    let pavers=0
+    for(let i=0;i<geo.index.count;i+=3){
+      const [a,b,c]=[0,1,2].map(j=>geo.index.getX(i+j))
+      if(paving.getX(a)<-.5)pavers+=Math.abs((p.getX(b)-p.getX(a))*(p.getZ(c)-p.getZ(a))-(p.getZ(b)-p.getZ(a))*(p.getX(c)-p.getX(a)))/2
+    }
+    geo.dispose()
+    close(pavers,40.06*2)
+  }
+})

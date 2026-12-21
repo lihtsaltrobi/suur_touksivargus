@@ -282,6 +282,9 @@ const sidewalk=5.4,pave=0xcabeb8,walkAt=m=>5.3+.1*Math.min(6.5,Math.max(0,m))
 // B1539: crisp white paint, as fresh as the car parks' bays (B1538): edge and lane lines, arrows and crossings.
 const paint=0xf6f3ea
 // The surface of a path: a cycle path is asphalt, grey or red; one with a footway beside it starts as the footway.
+// B1729: a footway or path lies over the sleepers of a track it crosses (.053), as its rank says (road-layers.js):
+// at .052 they were a millimetre apart the other way round and flickered through each other some 12 m off.
+const pathLift=.056
 const pathOf=way=>way?.bike&&way.bike[0]!==cyclePaths.split&&look(way).paved?[way.bike[1]?red:grey,swept]:[look(way).path,walkway]
 // B1411: asphalt lies a few millimetres over other surfaces, so where a cobbled or gravel street meets it
 // the main road wins instead of the two flickering in one plane.
@@ -353,13 +356,21 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // asphalt where both lie, the other is cut away there, though their colour is the same.
   const merged=(p,q)=>!!p.road&&!!q.road&&p.road!==q.road&&!!partnersOf(p.road)?.has(q.road)
   function lay(cell){
-    cell.sort((a,b)=>b.h-a.h||a.kind-b.kind||b.prio-a.prio)
+    // B1729: of two footways or pavements in one layer, the one with the lower code is laid first and kept whole: a
+    // named pedestrian street's pavers (pavementCode, below 0) over an unnamed asphalt footway (0) that joins it.
+    cell.sort((a,b)=>b.h-a.h||a.kind-b.kind||b.prio-a.prio||(a.carriage||b.carriage?0:a.code-b.code))
     for(let i=0;i<cell.length;i++){
       const p=cell[i]
       let parts=[p.poly]
       for(let j=0;j<i&&parts.length;j++){
         const q=cell[j]
-        if(p.color===q.color&&!merged(p,q)||p.left>=q.right||p.right<=q.left||p.top>=q.bottom||p.bottom<=q.top)continue
+        // B1729: one colour at one height is one surface only where both are carriageway asphalt (crossing in a junction,
+        // B957) or both look alike. A named footway's herringbone pavers and an unnamed footway's asphalt share the path
+        // colour and the lift: they were never cut, lay in one plane and fought at any distance (the asphalt patch on a
+        // square's pavers, its overlap speckled); so were two streets' pavements laid in their own frames at a corner.
+        // Pieces of one colour at different heights stay uncut: the step between them would open on the ground.
+        const one=p.color===q.color&&(p.h!==q.h||p.carriage&&q.carriage||p.kind===q.kind&&p.code===q.code)
+        if(one&&!merged(p,q)||p.left>=q.right||p.right<=q.left||p.top>=q.bottom||p.bottom<=q.top)continue
         // A bridge and the street under it must both survive.
         const x=(Math.max(p.left,q.left)+Math.min(p.right,q.right))/2
         const z=(Math.max(p.top,q.top)+Math.min(p.bottom,q.bottom))/2
@@ -433,6 +444,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   }
   // B981: the carriageway laid now and its priority (overlap-rules.js), for lay(); null for everything else.
   let roadway=null,prio=0
+  // B1729: a fork's entry patch is carriageway asphalt too, though it belongs to no one way.
+  let entryPatch=false
   // The tile's forks: each carriageway with the others whose strip runs into its own at a sharp angle.
   let pairs
   const partnersOf=way=>way?(pairs??=forkPairs([...t.ways||[],...t.reach||[]],undefined,[t.x-200,t.z-200,t.x+200,t.z+200])).get(way):undefined
@@ -670,7 +683,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
           // B1729: the bounds of the piece itself, not of the whole polygon, so lay() compares the two grounds where the
           // pieces overlap, not between the middles of two whole polygons metres off (a bridge's test, .1 m apart).
           const xs=tri.map(p=>p[0]),zs=tri.map(p=>p[1])
-          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,road:roadway,prio,sign,
+          group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,road:roadway,carriage:!!roadway||entryPatch,prio,sign,
             left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...zs),bottom:Math.max(...zs),lifted})
         }
       }
@@ -811,7 +824,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         strip(point,(s0+s1)/2,s1-s0,0,width,top,made.color,ground,lane,touch)
       }else{
         street=width>3?codeOf(way,kerbs):foot[1] // B1646: a pedestrian street's code
-        strip(point,d,len+.06,0,width,width>3?top:.052,width>3?made.color:path,ground,width>3?lane:film,touch)
+        strip(point,d,len+.06,0,width,width>3?top:pathLift,width>3?made.color:path,ground,width>3?lane:film,touch)
       }
       // B981: a fill reaches a carriageway beside this one, so neither of its edges is the road's.
       street=width>3?codeOf(way,0,3):0
@@ -913,7 +926,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     fork({patch,kerbs,centre,solid,a,b}){
       const ground=on(a?.way?.bridge?a.way:b?.way??null)
       const touch=patches(around(near(),null,...centre[0],8)),stem=a?.way??b?.way
-      paving=patternOf(stem);street=codeOf(stem);area(patch,lift(stem),look(stem).color,ground,0,touch);paving=street=0
+      paving=patternOf(stem);street=codeOf(stem);entryPatch=true;area(patch,lift(stem),look(stem).color,ground,0,touch);entryPatch=false;paving=street=0
       const mid=[patch.reduce((s,p)=>s+p[0],0)/4,patch.reduce((s,p)=>s+p[1],0)/4],W=stem?shared.width(stem):2,up=raised(stem)
       const along=(line,fn)=>{for(let i=1;i<line.length;i++){
         const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z)
@@ -960,7 +973,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const meets=partners&&past&&[...partners].some(w=>inside(w,...past))?2:0
       street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):foot[1]
       if(width>3){roadway=way;prio=priority(way)}
-      for(const p of fan)area(p,width>3?lift(way):.052,width>3?made.color:path,ground,width>3?across:film,touch)
+      for(const p of fan)area(p,width>3?lift(way):pathLift,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0;roadway=null;prio=0
       if(width>=6&&made.paved){
         // B1618: as wide as the way's pavement, on the kerb's lift, with the kerb's face round the outer corner.
