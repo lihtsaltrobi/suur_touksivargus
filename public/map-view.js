@@ -9,7 +9,7 @@ import {draft as airfield} from './airfield.js'
 import {local} from './city.js'
 import {frozen} from './sea.js'
 import {colors} from './art.js'
-import {camera} from './game.js'
+import {camera,testApi} from './game.js'
 import {short,bearing,beside,fit,rim,viewHeading,projection} from './minimap.js'
 import {straight,distanceText as metres,farText} from './distance-rules.js'
 import {scaled,fromCentre,panStep,wheelShift,legendRow,northBadge} from './map-rules.js'
@@ -131,27 +131,9 @@ export function mapView(w,city,plugins,toast){
     if(!b){const xs=line.map(q=>q[0]),zs=line.map(q=>q[1]);boxes.set(line,b=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)])}
     return x>b[0]-r&&x<b[1]+r&&z>b[2]-r&&z<b[3]+r
   }
-  function draw(canvas,large){
-    const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:w.trip?.scale||2.55
-    const base=center(),x=base.x+(large?dx:0),z=base.z+(large?dz:0)
-    const angle=large?0:heading(base)
-    const {X,Y}=projection(x,z,scale,W,H,angle)
-    if(!large){
-      // Leave room for the street name below the map.
-      const n=northBadge(angle)
-      north.style.left=n.left+'%';north.style.top=n.top+'%'
-    }
-    if(large&&scale<.2&&w.trip){
-      w.trip.country(c,{X:a=>X(a,z),Z:b=>Y(x,b),x,z,scale,W,H})
-      w.coach?.map(c,X,Y,scale) // B1039
-      for(const q of net.players)if(q.id!==net.id&&!q.venue)dot(q.x,q.z,color(colors[q.look]??0x5cf5ff),w.name(q.id),7)
-      return marks()
-    }
-    c.fillStyle='#729a76';c.fillRect(0,0,W,H)
-    c.save();c.translate(W/2,H/2);c.rotate(angle);c.scale(scale,scale);c.translate(-x,-z)
-    if(large?scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200:scale<.7)background(c,x,z,W/scale,H/scale,large?photos:small)
-    // B1385: only what reaches into this map. The minimap shows about 90 m of the nine tiles of 300 m.
-    const showsTo=Math.hypot(W,H)/2/scale+10,shown=[...city.tiles.values()].filter(t=>Math.abs(t.x-x)<210+showsTo&&Math.abs(t.z-z)<210+showsTo)
+  const near9=(x,z,r)=>[...city.tiles.values()].filter(t=>Math.abs(t.x-x)<210+r&&Math.abs(t.z-z)<210+r)
+  // Streets, houses, water, rails and pistes around x,z in world coordinates (c is already in metres).
+  function world(c,x,z,showsTo,scale,shown){
     for(const t of shown){
       if(t.img){
         c.save();c.translate(t.x,t.z);c.scale(1,-1);c.drawImage(t.img,-150,-150,300,300);c.restore()
@@ -201,6 +183,50 @@ export function mapView(w,city,plugins,toast){
       for(const q of a.lifts){c.beginPath();for(const [u,v] of q.line)c.lineTo(u,v);c.strokeStyle='#172233';c.lineWidth=Math.max(1.5,2/scale);c.stroke()}
       c.lineCap='butt'
     }
+  }
+  // B1709: the static layer of the minimap, kept in a canvas MARGIN metres wider than the map on each side.
+  const MARGIN=45,cache={canvas:null,x:0,z:0,r:0,scale:0,key:'',at:0,draws:0}
+  const tileKey=shown=>shown.map(t=>t.x+','+t.z+','+(t.img?1:0)+','+t.ways.length+','+t.solids.length+','+t.ponds.length).join(';')
+  testApi({minimapCache:cache,minimapDraw:()=>draw($('mini'),false)})
+  function cachedWorld(c,x,z,showsTo,scale){
+    const r=showsTo+MARGIN,around=near9(x,z,r),key=tileKey(around),now=performance.now()
+    if(!cache.canvas||cache.scale!==scale||cache.key!==key||Math.abs(x-cache.x)>MARGIN-5||Math.abs(z-cache.z)>MARGIN-5||showsTo+MARGIN>cache.r+.01||now-cache.at>30000){
+      const S=Math.ceil(2*r*scale)
+      if(!cache.canvas||cache.canvas.width!==S){
+        cache.canvas=typeof OffscreenCanvas=='function'?new OffscreenCanvas(S,S):Object.assign(document.createElement('canvas'),{width:S,height:S})
+      }
+      const o=cache.canvas.getContext('2d')
+      o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,S,S)
+      o.setTransform(scale,0,0,scale,-(x-r)*scale,-(z-r)*scale)
+      world(o,x,z,r,scale,around)
+      Object.assign(cache,{x,z,r,scale,key,at:now});cache.draws++
+    }
+    c.drawImage(cache.canvas,cache.x-cache.r,cache.z-cache.r,2*cache.r,2*cache.r)
+  }
+  function draw(canvas,large){
+    const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height,scale=large?zoom:w.trip?.scale||2.55
+    const base=center(),x=base.x+(large?dx:0),z=base.z+(large?dz:0)
+    const angle=large?0:heading(base)
+    const {X,Y}=projection(x,z,scale,W,H,angle)
+    if(!large){
+      // Leave room for the street name below the map.
+      const n=northBadge(angle)
+      north.style.left=n.left+'%';north.style.top=n.top+'%'
+    }
+    if(large&&scale<.2&&w.trip){
+      w.trip.country(c,{X:a=>X(a,z),Z:b=>Y(x,b),x,z,scale,W,H})
+      w.coach?.map(c,X,Y,scale) // B1039
+      for(const q of net.players)if(q.id!==net.id&&!q.venue)dot(q.x,q.z,color(colors[q.look]??0x5cf5ff),w.name(q.id),7)
+      return marks()
+    }
+    c.fillStyle='#729a76';c.fillRect(0,0,W,H)
+    c.save();c.translate(W/2,H/2);c.rotate(angle);c.scale(scale,scale);c.translate(-x,-z)
+    if(large?scale<1.6||Math.abs(dx)>200||Math.abs(dz)>200:scale<.7)background(c,x,z,W/scale,H/scale,large?photos:small)
+    // B1385: only what reaches into this map. The minimap shows about 90 m of the nine tiles of 300 m.
+    const showsTo=Math.hypot(W,H)/2/scale+10,shown=near9(x,z,showsTo)
+    // B1709: the minimap draws the streets, houses and water from a cached north-up picture of a wider
+    // square, redrawn only when the player nears its edge, the zoom changes or a tile changes.
+    if(!large&&scale>=.7)cachedWorld(c,x,z,showsTo,scale);else world(c,x,z,showsTo,scale,shown)
     const route=w.taxi?.route
     if(route){
       c.beginPath();for(const [a,b] of route)c.lineTo(a,b)
