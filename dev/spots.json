@@ -1,6 +1,10 @@
 {
   "about": "Named views for dev/shots.mjs (docs/screenshots.md). look: [x, z, dist m, compass heading the camera looks along (0 north, 90 east), pitch down in degrees] round a ground point; ground: that point's height, so the pose is final before the tiles load; lift: metres above it to aim at; cam: [x, y, z, yaw, pitch], an exact free-camera pose; time: HH:MM for this spot only; run: game seconds the world plays on before the freeze (for what builds up, like a queue).",
   "spots": [
+    {"name":"forelli-bridge","town":"Tallinn","look":[-2544.8,2134.9,17,296,6],"lift":1.55,"shows":"B1662 Forelli towards Laki, the passage under the gallery at No. 10"},
+    {"name":"forelli-reverse","town":"Tallinn","look":[-2544.8,2134.9,10,115,-4],"lift":2.35,"shows":"B1662 Forelli towards Mustamäe tee from the opposite lane"},
+    {"name":"forelli-below","town":"Tallinn","look":[-2543,2131,12,322,-12],"lift":4,"shows":"B1662 Forelli from the pavement, looking up at the underside"},
+    {"name":"forelli-above","town":"Tallinn","look":[-2543,2131,43,238,55],"lift":2,"shows":"B1662 Forelli above the two buildings and their link"},
     {"name":"panel-block","town":"Tallinn","look":[2773,1089,200,180,22],"ground":18.79,"shows":"Lasnamäe panel blocks"},
     {"name":"old-town-wall","town":"Tallinn","look":[380,330,90,45,15],"ground":20.63,"shows":"Old Town wall and towers by Neitsitorn"},
     {"name":"kesklinn-street","town":"Tallinn","look":[1480,124,45,90,8],"ground":-11.09,"lift":2,"shows":"Narva mnt in Kesklinn at street level"},

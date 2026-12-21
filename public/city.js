@@ -11,6 +11,8 @@ import {nearby,stops,platform} from './rail.js'
 import {terrain,footing,datum,railHeight,tramHeight} from './streets.js'
 import {prepare,underDeck} from './grades.js'
 import {railBridges} from './rail-bridge.js'
+import {splitSkybridge} from './skybridge-rules.js'
+import {skybridge} from './skybridge.js'
 import {waterBridges} from './water-bridges.js'
 import {roadDecks} from './road-deck.js'
 import {pistes} from './slopes.js'
@@ -382,7 +384,12 @@ export function city(root,plugins,warm=()=>()=>true){
     if(tile||water)t.ponds=[...t.sources.ponds||[],...t.sources.water||[]]
     // Merge once per build, keeping the previous geometry and collisions together until now.
     if(oldtown)t.sources.old=oldtown.map(unpack)
-    if(tile||streets||houses||oldtown)t.blocks=shelterLots(mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses),t.x,t.z)
+    if(tile||streets||houses||oldtown){
+      const merged=mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses)
+      const {blocks,span}=splitSkybridge(merged,t.x,t.z)
+      t.blocks=shelterLots(blocks,t.x,t.z)
+      t.skybridge=span
+    }
     // B1012: inside the old town the packed houses with their real roofs replace every other source.
     if(t.sources.old){
       t.blocks=(t.blocks||[]).filter(b=>!inOldTown(...middle(b.line)))
@@ -458,6 +465,7 @@ export function city(root,plugins,warm=()=>()=>true){
     pistes(t,solid)
     for(const f of floors)f(t)
     railBridges(t,solid)
+    skybridge(t)
     roadDecks(t,fitted)
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     const stepped=steps(t,t.blocks||[],surfaceStreets)
