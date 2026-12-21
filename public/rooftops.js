@@ -48,7 +48,7 @@ onFrame(640,dt=>{
   if(afoot&&onRoof({x:p.x,y:p.y,z:p.z,grounded:G.grounded,street:town.height(p.x,p.z)}))since=0
   else since=afoot?since+dt:hold
   level=fade(level,since,dt)
-  if(level>.5&&!told&&!own){told=true;toast('Vanalinna katused · oma loo saad valida H-paneelist')}
+  if(level>.5&&!told&&!own){told=true;toast('Vanalinna katused · oma loo saad valida ☰ → Juhtimine')}
   if(own){if(bus.gain)bus.quiet();playOwn()}
   else if(level>0)bus.play(song,level,net.now()/1000)
   else if(bus.gain)bus.quiet()

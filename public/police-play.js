@@ -153,7 +153,7 @@ export function hitOfficer(hit,mine,knock,power=1,part=null,from=null){
       hit.position.x=end.x;hit.position.z=end.z
       hit.userData.knock={at:G.elapsed,angle:knock,pose:tumble()}
     }
-    if(mine)toast('Hit · '+hit.userData.label+' '+Math.ceil(hit.userData.hp)+'/'+hit.userData.lives)
+    if(mine)toast('Tabamus · '+hit.userData.label) // B1651: not the lives left
     return
   }
   const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:from?awayFrom(from,q):hit.rotation.y,look:3,since:net.now(),directed:!!from}

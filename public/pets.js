@@ -125,7 +125,7 @@ onSetup(()=>{
   line=document.createElement('div');line.id='pet';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>7</kbd>Lõpeta jalutuskäik</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();stop()}
-  document.body.append(line)
+  document.getElementById('tasks').append(line)
 })
 onKey(56,e=>{
   if(e.code!=='Digit7'||w.game||ui.modal)return

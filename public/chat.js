@@ -21,18 +21,12 @@ function close(){
   if(!opened())return
   form.hidden=true;box.classList.remove('open');input.blur();draw()
 }
-// B1603: on a touchscreen the closed chat keeps out of the way: fewer lines, gone sooner, and below the
-// objective line ("Riding with … · E get out") instead of over it.
+// B1603: on a touchscreen the closed chat keeps out of the way: fewer lines, gone sooner. B1650: they stand under the
+// message of the moment (style.css #notes), so no two lines ever lie over each other.
 const touch=()=>document.body.classList.contains('touch')
 function place(){
-  let low=0
-  if(touch())for(const id of ['objective','tip']){
-    const o=document.getElementById(id)
-    if(!o||o.hidden||!o.textContent||getComputedStyle(o).display==='none'||getComputedStyle(o).visibility==='hidden')continue
-    const r=o.getBoundingClientRect();if(r.height&&r.top<window.innerHeight/2)low=Math.max(low,r.bottom)
-  }
-  const top=low?Math.round(low+8)+'px':''
-  if(box.style.top!==top)box.style.top=top
+  const home=touch()?document.getElementById('notes'):document.body
+  if(box.parentElement!==home&&!opened())home.append(box)
 }
 function draw(){
   const now=Date.now(),open=opened(),small=touch()&&!open,last=small?3:shown,stay=small?8000:keep

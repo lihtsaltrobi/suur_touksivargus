@@ -16,7 +16,7 @@ export const entries=[
 export const entryFor=code=>entries.find(e=>e.key===code)||null
 
 // A short hint line for a new player's first minutes, one step at a time, then never again.
-export const TUTORIAL={seconds:120,step:15}
+export const TUTORIAL={seconds:120,step:15,shown:6}
 const desk=[
   'Klõpsa mängu, et hiir püüda · WASD liigu · Shift jookse · Space hüppa',
   'Klõps lööb või tulistab · parem klõps sihib · 1–4 relv · 0 rusikad',
@@ -29,9 +29,11 @@ const thumbs=[
   'Kollane nupp ilmub, kui lähedal saab midagi teha',
   '☰ avab menüü · kaardi puudutus avab suure kaardi'
 ]
-// seconds: how long this browser has played with the hint on; null once it is done.
+// seconds: how long this browser has played with the hint on; null once it is done. B1650: on a phone each line goes
+// after a moment, so it does not cover the road for two minutes.
 export function tutorialLine(touch,seconds){
   if(!(seconds>=0)||seconds>=TUTORIAL.seconds)return null
+  if(touch&&seconds%TUTORIAL.step>=TUTORIAL.shown)return null
   const lines=touch?thumbs:desk
   return lines[Math.floor(seconds/TUTORIAL.step)%lines.length]
 }

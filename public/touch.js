@@ -4,7 +4,8 @@
 // B1574: which buttons show comes from touch-rules.js: a stick on the left, two or three
 // big buttons on the right, small chips above them, the yellow action button only when
 // something is near, and the rest in the ☰ menu (menu.js).
-import {layout,keyCode,steerVector} from './touch-rules.js'
+import {layout,keyCode,steerVector,roomKeys} from './touch-rules.js'
+import {forTouch} from './hud-rules.js'
 export {keyCode}
 
 // The stick's travel as a move vector. Up on the screen is forward. A small
@@ -138,9 +139,9 @@ export function touchControls({pad,fire,aim,next}){
       if(act){
         const code=keyCode(act[0])
         if(button.dataset.key!==code)button.dataset.key=code
-        // Plugin labels may contain player names: text nodes only.
-        const kbd=document.createElement('kbd');kbd.textContent=act[0]
-        if(button.textContent!==act[0]+' '+act[1])button.replaceChildren(kbd,' '+act[1])
+        // B1650: what it does, without the key. Plugin labels may contain player names: text only.
+        const text=forTouch(act[1],roomKeys[s.room]||s.court||[])
+        if(button.textContent!==text)button.textContent=text
       }
       const state=JSON.stringify([s.mode,s.room,s.fists,main,chips,exit])
       if(state!==last){

@@ -1,3 +1,5 @@
+import {placeName} from './hud-rules.js'
+
 export function labelsAt(areas,x,z){
   const labels=['','','','']
   for(const [names,edges] of areas){
@@ -22,26 +24,22 @@ export function crossings(){
     last=names
     const title=names.filter(Boolean).at(-1)
     if(!title)return
-    const context=names.filter(Boolean).slice(0,-1)
-    return {title,context:context.join(' · '),city:names[1]}
+    return {title,names,city:names[1]}
   }
 }
 
 // B941: feel(town) is the line of character under a town's name (town-lore-rules.js), shown when one comes into it.
-export function areaBanner(el,feel=()=>''){
+// B1650: one name for one arrival (hud-rules.js placeName), said by show() when nothing else is (hud.js announce).
+export function areaBanner(feel,show){
   const crossing=crossings()
-  let animation,town=''
+  let town='',here=true
   return (tile,player,now)=>{
-    if(!tile)animation?.cancel()
+    if(here&&!tile)show({title:''})
+    here=!!tile
     const result=crossing(tile?.areas&&labelsAt(tile.areas,player.x,player.z),now)
     if(!result)return
-    el.querySelector('small').textContent=result.context
-    el.querySelector('strong').textContent=result.title
-    const em=el.querySelector('.feel'),line=result.city&&result.city!==town?feel(result.city):''
-    town=result.city||town
-    if(em){em.textContent=line;em.hidden=!line}
-    el.dataset.city=result.city
-    animation?.cancel()
-    animation=el.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.74},{opacity:0}],3800)
+    const {title,city,arrived}=placeName(result.names,town)
+    town=city||town
+    show({title,city,line:arrived?feel(city):''})
   }
 }

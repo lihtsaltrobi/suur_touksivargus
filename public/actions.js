@@ -96,16 +96,18 @@ function open(rows){
     button.onclick=()=>{
       menu.close()
       // The bus may have left or arrived, or the player may have moved.
-      if(valid()&&current().some(r=>r.code===code&&r.label===label))perform(code)
+      if(valid()&&[...current(),...gunRow()].some(r=>r.code===code&&r.label===label))perform(code)
     }
     box.append(button)
   }
   menu.showModal()
   box.firstChild.focus()
 }
+// B1650: a phone shows no weapon button in a car or a seat with bare hands; the gun is drawn from this list.
+const gunRow=()=>(p.ride||p.seat)&&w.fists&&!w.game&&!down()&&stats.owned.length?[{code:'KeyB',label:'Võta relv kätte'}]:[]
 // B1574: ☰ → Tegevused lists what can be done here, a single choice too, and never runs it unasked.
 export function showActions(){
-  const rows=current()
+  const rows=[...current(),...gunRow()]
   if(!rows.length)return w.toast('Siin pole praegu midagi teha')
   open(rows)
 }

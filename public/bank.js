@@ -61,7 +61,7 @@ function draw(){
     (said?'<p class="said'+(said.ok?'':' bad')+'">'+esc(said.text)+'</p>':'')+
     '<h3>Rikkuse edetabel · sularaha + konto</h3><ol id=pankboard>'+leaders()+'</ol>'+
     '<p class=hint>Kontoraha jääb alles, kui sind pikali lüüakse; sularahast kaob nagu varem. Tasud lähevad pangale, mitte kellelegi teisele. '+
-    'Intress kogub esimeselt '+euro(10000)+'-lt. "kood" tähendab, et mängija kasutas selles sessioonis rahakoodi või hoiab sellest raha kontol: ta on tabelis, aga märgiga.</p></div>'
+    'Intress kogub esimeselt '+euro(10000)+'-lt. "kood" tähendab, et mängija kasutas sel mängukorral rahakoodi või hoiab sellest raha kontol: ta on tabelis, aga märgiga.</p></div>'
   const f=panel().querySelector('.till')
   if(!f)return
   const n=()=>Math.floor(+f.elements.n.value)||0,fee=f.querySelector('.fee')

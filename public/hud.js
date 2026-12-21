@@ -21,6 +21,10 @@ import {mapView} from './map-view.js'
 import {purse} from './purse.js'
 import {speak} from './voice-rules.js'
 import {shapes,bodyOf} from './appearance.js'
+import {notices,pages,goals,urgent,chip,forTouch,human,secondsFor,OPEN} from './hud-rules.js'
+import {roomKeys} from './touch-rules.js'
+import {G,w as world} from './game.js'
+import {label as charge} from './battery-rules.js'
 const $=id=>document.getElementById(id)
 function label(id,value){
   const el=$(id),text=String(value)
@@ -53,9 +57,66 @@ export function busted(fine){
 }
 // Map pins other modules keep up to date: {x,z,color,icon,label}.
 export {mapMarks} from './map-view.js'
+// B1650: one message at a time (hud-rules.js). A phone has one place for them all, under the top row: toasts, a new
+// objective and the name of the place (style.css #notes). On a computer the objective keeps its own line at the top.
+const notes=notices(),fresh=goals(),secs=()=>performance.now()/1000
+const touch=()=>document.body.classList.contains('touch')
+// Letters that are buttons on a phone now: a room's own chips, or the ball game's in Varbola.
+const letters=()=>world?.game?roomKeys[world.p.room]??['E','F']:G.courtKeys||[]
+export const plain=text=>touch()?forTouch(text,letters()):text
+let area=null,goal='',open=false
+function draw(){
+  clearTimeout(timer)
+  const now=secs(),n=notes.tick(now)
+  const text=n?.kind==='toast'?n.text:''
+  if(text&&$('toast').textContent!==text)$('toast').textContent=text
+  $('toast').hidden=!text
+  if(n?.kind!=='place'){area?.cancel();area=null}
+  else if(!area)area=$('area').animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.78},{opacity:0}],n.seconds[0]*1000)
+  $('area').hidden=!area
+  drawGoal(n)
+  const due=notes.due(now)
+  if(due!=null)timer=setTimeout(draw,due*1000)
+}
 export function toast(msg){
-  $('toast').textContent=msg;$('toast').hidden=false;speak(msg) // B1517
-  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)
+  const text=human(String(msg)),shown=plain(text)
+  speak(text) // B1517
+  notes.push({text:shown,pages:touch()?pages(shown):[shown]},secs());draw()
+}
+// B1650: the name of the place one came into, once nothing else is said (areas.js).
+export function announce({title,line='',city=''}){
+  if(!title){notes.drop('place',secs());return draw()}
+  const el=$('area');area?.cancel();area=null
+  el.querySelector('strong').textContent=title
+  const feel=el.querySelector('.feel');feel.textContent=line;feel.hidden=!line
+  el.dataset.city=city
+  notes.push({kind:'place',text:title+line,seconds:line?4:3},secs());draw()
+}
+// The objective: open for a moment when it is new, then a chip beside the minimap on a phone (a tap opens it again)
+// and a smaller line on a computer. Something to do at once stays open.
+function drawGoal(n=notes.shown){
+  const el=$('objective'),small=$('goal'),phone=touch(),now=urgent(goal)
+  open=phone?n?.kind==='goal'||now&&!n:open
+  el.hidden=!goal||phone&&!open
+  el.classList.toggle('calm',!phone&&!open&&!now)
+  small.hidden=!goal||!phone||open
+  const short=chip(goal)
+  if(small.textContent!==short)small.textContent=short
+}
+let calm
+function reopen(seconds=OPEN){
+  if(!goal)return
+  if(touch())notes.push({kind:'goal',text:goal,seconds:Math.max(seconds,secondsFor(goal))},secs())
+  else{open=true;clearTimeout(calm);calm=setTimeout(()=>{open=false;drawGoal()},seconds*1000)}
+  draw()
+}
+export function objective(text){
+  const next=text?plain(String(text)):''
+  if($('objective').textContent!==next)$('objective').textContent=next
+  goal=next
+  if(fresh(next,secs()))return reopen()
+  if(!next&&notes.shown?.kind==='goal'){notes.drop('goal',secs());return draw()}
+  drawGoal()
 }
 let hurtTimer
 function replay(el,name){el.classList.remove(name);void el.offsetWidth;el.classList.add(name)}
@@ -89,11 +150,23 @@ export function updateSpeed(p){
     return
   }
   if(dial.hidden)dial.hidden=false
+  // B1650: the scooter's battery is read here, not on the button that gets off.
+  const battery=typeof p.charge==='number'?charge(p.charge):''
+  if($('charge').textContent!==battery){$('charge').textContent=battery;$('charge').hidden=!battery}
   const value=String(Math.round(Math.hypot(p.speed||0,p.side||0)*3.6))
   if(dial.firstChild.textContent!==value)dial.firstChild.textContent=value
 }
+const showGoal=objective
 export function hud(w,city,plugins){
   const {p,net,stats}=w
+  $('goal').onclick=e=>{e.currentTarget.blur();reopen()}
+  // The other lines of the city (care.js, pets.js, busride.js) are chips beside it on a phone; a tap opens one for a while.
+  $('tasks').addEventListener('click',e=>{
+    const line=touch()&&e.target.closest('#tasks>div')
+    if(!line)return
+    const on=line.classList.toggle('open');clearTimeout(line.shut)
+    if(on)line.shut=setTimeout(()=>line.classList.remove('open'),OPEN*1000)
+  })
   const content=panel.querySelector('section')
   let preview
   // B987: the minimap and the M map live in map-view.js.
@@ -266,7 +339,7 @@ export function hud(w,city,plugins){
     choose(title,text,answers){
       show(title,'<div id="choose" lang="et"><p></p></div>')
       const box=$('choose')
-      if(typeof text==='string'){box.firstChild.textContent=text;speak(text)} // B1517
+      if(typeof text==='string'){box.firstChild.textContent=plain(text);speak(text)} // B1517
       else box.firstChild.replaceWith(text)
       const buttons=answers.map(([label,run,off])=>{
         const b=document.createElement('button');b.textContent=label;b.disabled=!!off
@@ -333,7 +406,7 @@ export function hud(w,city,plugins){
       label('reason',pursuit(w.wanted,w.crime,w.sight))
       const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''
       if($('boost').textContent!==boostText){$('boost').textContent=boostText;$('boost').hidden=!boost}
-      label('mode',w.game?.manifest.name||(p.changing?'P · '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Free roam'))
+      label('mode',w.game?.manifest.name||(p.changing?'☮ '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Free roam'))
       $('light').style.background=net.online?'#59f7ac':'#ff7166'
       label('online',net.online?(net.players.length||1)+' online':'Reconnecting')
       const pos=center()
@@ -341,7 +414,7 @@ export function hud(w,city,plugins){
       // Plugin labels may contain player names, so build the prompt from text nodes.
       const kbd=document.createElement('kbd');const g=glyph(prompt?.[0]);kbd.textContent=g!==prompt?.[0]?g:shown(g) // B1591: the pad's mark while one is connected; B1174: else the player's own key
       $('prompt').replaceChildren(...prompt?[kbd,' '+prompt[1]]:[])
-      $('objective').textContent=objective||'';$('objective').hidden=!objective
+      showGoal(objective)
     },
     updateMap(){
       const pos=center()

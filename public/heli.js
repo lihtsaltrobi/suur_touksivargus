@@ -131,7 +131,7 @@ onKey(25,e=>{
   return true
 })
 onPrompt(5,()=>{
-  if(h)return canLeave(h)?ask('E','Välju kopterist',()=>leave()):ask('Shift','Maandu aeglaselt, siis E väljub',()=>{})
+  if(h)return canLeave(h)?ask('E','Välju kopterist',()=>leave()):ask('Shift','Maandu aeglaselt · siis E väljub',()=>{})
 })
 onPrompt(175,()=>{
   if(p.ride||p.seat||p.carry||h)return

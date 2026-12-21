@@ -15,6 +15,7 @@ import {together} from './seats.js'
 import {green} from './taxi.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {WRECKED,state} from './hud-rules.js'
 import {G,w,p,net,town,wreck,cab,distance,floor,onFrame,onEvent,testApi} from './game.js'
 
 // What a shooter has done to a parked vehicle and not told the others yet: a burst of fire is one message.
@@ -35,7 +36,7 @@ function* rides(far){
     if(hulls[car.type]&&!car.stolen&&distance(q)<far)yield entry(car.type,q.x,q.y,q.z,rotation.y,{car})
   }
 }
-const shown=(kind,left)=>toast(spec(kind).name+' · '+(left>0?left+'%':things[kind]?'katki':'romu'))
+const shown=(kind,left)=>toast(spec(kind).name+' · '+(left>0?state(left):things[kind]?'katki':'romu'))
 function bang({x,y,z}){const at={x,y,z};wreck.burst(at,p,G.elapsed);net.emit({wreck:at})}
 
 // The player's own vehicle takes it. Returns the new wear.
@@ -44,7 +45,7 @@ export function batter(more){
   const was=p.wear||0
   p.wear=wearAfter(was,more)
   if(p.wear===was)return
-  if(p.wear===3&&was<3){p.speed=0;bang(p);toast('Wrecked · E to get out')}
+  if(p.wear===3&&was<3){p.speed=0;bang(p);toast(WRECKED)}
   net.update()
 }
 // Others' vehicles. A wreck out of the traffic becomes a parked one that anybody can repair.

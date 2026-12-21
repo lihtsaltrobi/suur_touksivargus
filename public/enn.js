@@ -107,7 +107,7 @@ function talk(){
   ui.choose(enn.name+' · '+enn.title,(e.n?lines.ask:lines.askNone)+' (sul on '+words(e.n)+')',answers)
 }
 function give(n){
-  if(!net.online)return toast('Ühendus serveriga puudub')
+  if(!net.online)return toast('Ühendus puudub')
   if(pending&&now()<pending.until)return
   pending={n,until:now()+4000}
   net.send({taara:{give:n}})

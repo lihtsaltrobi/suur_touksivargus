@@ -28,6 +28,7 @@ import {wheelSpots} from './tyres.js'
 import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock} from './things.js'
+import {WRECKED} from './hud-rules.js'
 import {hulls,firm} from './thing-rules.js'
 import {wetness,hold} from './grip-rules.js'
 import {paving} from './surface.js'
@@ -198,7 +199,7 @@ export function dismount(crash=false,water=false){
     }
     if(crash)G.push=fling(p,p.fall=net.now(),G.walls.concat(G.props))||G.push
   }
-  net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Try dismounting again')})
+  net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Praegu ei saa väljuda · proovi uuesti')})
 }
 onDismount(dismount)
 // The train, or the ski bus from a slope, to any station or ski slope (ui.train lists both).
@@ -270,7 +271,7 @@ export function steal(car){
     if(car.police)robPatrol(x-Math.cos(a)*2.1,z+Math.sin(a)*2.1)
     else offend(crimes.theft)
     toast(car.taxi?'Driver thrown out · L for taxi fares':car.police?'Officer thrown out · the police are after you':car.mupo?'MUPO officer thrown out':'Driver thrown out')
-  },()=>toast('Could not take the car'))
+  },()=>toast('Autot ei saanud võtta'))
 }
 let nextReport=0,seenHit=0 // B1148: the physics hit last turned into a dent
 // B1028: the scooter's battery runs down with the distance ridden; empty, it only crawls.
@@ -368,7 +369,7 @@ export function ride(dt,forward,steer,brake){
         wreck.burst(p,p,G.elapsed);net.emit({wreck:{x,y,z}});deed('wreck')
       }
       if(!w.game)deed('crash')
-      toast(p.wear===3?'Wrecked · E to get out':'Crash · damage '+p.wear+'/3')
+      if(p.wear===3)toast(WRECKED) // B1651: the dents and the smoke tell the rest
     }
   }
 }
@@ -398,7 +399,7 @@ export function vehicleSolids(){
   return boxes
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.
-onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Wrecked · get out',()=>dismount()))
+onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Välju · auto on romu',()=>dismount()))
 onPrompt(40,()=>{
   // B1273: in any Turbo 62 bay (turbo-rules.js).
   if(enclosed(p.ride)&&!p.turbo&&turboBay(p.x,p.z)&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
@@ -410,7 +411,7 @@ onPrompt(40,()=>{
   }
 })
 // 50 and 60, riding and boarding buses, are in busride.js.
-onPrompt(80,()=>p.ride&&ask('E',p.wear?'Get out · damage '+p.wear+'/3':(p.turbo?'Dismount · Turbo':'Dismount')+(p.cab&&!w.fares?.phase?' · L taxi job':'')+(typeof p.charge==='number'?' · '+label(p.charge):''),()=>dismount()))
+onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotöö':''),()=>dismount()))
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
 onPrompt(180,()=>{
   const v=G.rides.filter(v=>distance(v)<reach(v.type)).sort((a,b)=>distance(a)-distance(b))[0]
@@ -432,7 +433,7 @@ onPrompt(180,()=>{
       trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
       if(v.type==='Bolt'){p.charge=charged(v,net.now());p.power=power(p.charge)}
-    },()=>toast('Ride unavailable'))
+    },()=>toast('Keegi jõudis ette'))
   })
 })
 onPrompt(200,()=>[...blocks.values()].some(o=>distance(o.position)<2.7)&&ask('F','Pick up crate',pickup))

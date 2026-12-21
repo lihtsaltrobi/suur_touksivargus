@@ -50,7 +50,7 @@ function receive(m){
     got=true;gotOn=net.id
     // The old browser copy has moved (or was refused once and for all): it is not sent again.
     if(legacySent){store.drop(ownedKey(legacySent.name));for(const id of legacySent.ids)store.drop(layoutKey(legacySent.name,id));legacySent=null}
-    if(m.adopted?.length)toast('Sinu kodud on nüüd serveris: '+m.adopted.map(id=>byId[id]?.title).join(', '))
+    if(m.adopted?.length)toast('Sinu kodud on nüüd kindlalt alles: '+m.adopted.map(id=>byId[id]?.title).join(', '))
     mark()
   }
   if(m.bought&&byId[m.bought]){
@@ -75,7 +75,7 @@ function show(l){
 function purchase(id){
   const r=buy(owned,id,stats.money,p.name)
   if(r.error){toast(r.error);return false}
-  if(!net?.online){toast('Ostuks on vaja ühendust serveriga');return false}
+  if(!net?.online){toast('Ostuks on vaja ühendust');return false}
   buying=id
   net.send({estate:{buy:id}})
   return true

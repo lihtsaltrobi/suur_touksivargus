@@ -19,7 +19,7 @@ import {salonReactions} from './reactions.js'
 import {scars} from './cracks.js'
 import {phone} from './phone.js'
 import {paintWalls} from './graffiti.js'
-import {hud,toast} from './hud.js'
+import {hud,toast,announce} from './hud.js'
 import {courier} from './jobs.js'
 import {wrecks} from './wreck.js'
 import {cityMinutes} from './clock.js'
@@ -218,7 +218,7 @@ onUi(100,()=>{
   G.leader=mayor(town,p,inside,lineDistance)
   if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=Math.atan2(G.leader.x-p.x,G.leader.z-p.z)
 })
-const showArea=areaBanner(document.querySelector('#area'),feelOf) // B941: the town's line of character
+const showArea=areaBanner(feelOf,announce) // B941: the town's line of character
 onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
 onUi(300,()=>{ui.update(actionHint(),G.objective,G.minutes)})

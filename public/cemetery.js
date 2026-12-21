@@ -76,7 +76,7 @@ function candles(){
 const when=at=>new Date(at).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'})
 function remember(spot){
   const book=(net.memorial?.book||[]).slice().reverse()
-  if(!book.length)return toast('Keegi pole sel sessioonil langenud')
+  if(!book.length)return toast('Keegi pole viimasel ajal langenud')
   ui.choose('Mälestusmärk · '+memorials[spot].place,'Süüta küünal hiljuti langenud tegelasele:',[
     ...book.slice(0,8).map(e=>[e.name+' · '+when(e.at),()=>light(e.id,spot)]),['Sulge',()=>{}],
   ])

@@ -68,7 +68,7 @@ G.grabThrow=toss // input.js trigger(): fire while carrying throws
 const mark=()=>{if(ui.modal)calmFrom=clock()}
 onKey(1,e=>{mark()})
 onSetup(()=>{for(const k of ['pointerdown','mousedown','keydown'])addEventListener(k,mark,true)})
-onUi(104,()=>{near=!w.game&&p.room==='city'&&!holding()&&free(state())?nearest(candidates(),p):null;G.grabNear=!!near||!!holding()})
+onUi(104,()=>{near=!w.game&&p.room==='city'&&!holding()&&free(state())?nearest(candidates(),p):null;G.holding=!!holding();G.grabNear=!!near||G.holding})
 onFrame(225,dt=>{
   // B1164's pattern: a window coming up marks the time, so its closing key or click does nothing.
   // and the first frame after it closed too, so a slow frame between the closing key and the next one is no gap.

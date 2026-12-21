@@ -111,7 +111,7 @@ function hud(){
   const hp=top?s.boss.hp:s.lads.reduce((a,h)=>a+Math.max(0,h),0),max=top?s.boss.max:mob.hp*lads.length
   denPin.label=top?mob.boss.name+' · '+s.boss.hp+'/'+s.boss.max:mob.name+' · püsti '+standing(s)+'/'+lads.length
   bar.querySelector('i').style.width=(100*hp/max)+'%'
-  bar.querySelector('b').textContent=top?'☠ '+mob.boss.name+' · '+s.boss.hp+'/'+s.boss.max:'🎭 '+mob.name+' · püsti '+standing(s)+'/'+lads.length
+  bar.querySelector('b').textContent=top?'☠ '+mob.boss.name:'🎭 '+mob.name+' · püsti '+standing(s)+'/'+lads.length
   bar.querySelector('small').textContent=s.result?results[s.result]:'Lahkub veel '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · kõik kokku: '+den.name
 }
 onSetup(()=>{
@@ -119,7 +119,7 @@ onSetup(()=>{
   bar.style.cssText='position:fixed;top:52px;left:50%;transform:translateX(-50%);width:min(420px,80vw);z-index:5;pointer-events:none;'+
     'background:#1c1416cc;color:#fff;border-radius:8px;padding:6px 10px;font:600 13px DM,Arial;text-align:center'
   bar.innerHTML='<b></b><div style="height:9px;background:#444;border-radius:4px;margin:4px 0;overflow:hidden"><i style="display:block;height:100%;background:linear-gradient(#f2c14e,#b8862b)"></i></div><small></small>'
-  document.body.append(bar)
+  document.getElementById('tasks').append(bar)
   net.onMob=got
   for(const m of net.mobEarly||[])got(m)
   net.mobEarly=null

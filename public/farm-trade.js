@@ -54,7 +54,7 @@ function receive(m){
   if(t.prices||t.error)pending=0
   if(t.error){last.error=t.error;toast(t.error)}
   const nm=k=>produce[k]?.name.toLowerCase()||k
-  if(t.gave){addHere(t.gave.k,t.gave.n);toast('+'+t.gave.n+' '+nm(t.gave.k)+' (test)')}
+  if(t.gave){addHere(t.gave.k,t.gave.n);toast('+'+t.gave.n+' '+nm(t.gave.k))}
   if(t.sold){
     last.sold=t.sold;takeHere(t.sold.k,t.sold.n);sound.ping()
     toast('Müüsid '+t.sold.n+' × '+nm(t.sold.k)+' · +€'+t.sold.paid+' · hind nüüd '+euro(t.sold.after))

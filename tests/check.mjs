@@ -131,7 +131,7 @@ for(const [type,u,v] of [['Moto',13.1,10.5],['Van',16.7,8.35]]){
   await a.waitForFunction(type=>document.querySelector('#prompt').textContent.includes(type==='Van'?'van':'motorbike'),type)
   await a.keyboard.press('e')
   await b.waitForFunction(type=>test.w.others[0]?.ride===type,type)
-  await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Dismount'))
+  await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Välju'))
   await a.keyboard.press('e')
   await a.waitForFunction(()=>!test.w.p.ride)
 }
@@ -168,7 +168,7 @@ await a.evaluate(()=>{
 await a.keyboard.down('w')
 await b.waitForFunction(()=>test.w.others[0]?.wear>0)
 await a.keyboard.up('w')
-await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('damage'))
+await a.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('Välju')&&test.w.p.wear>0)
 await a.keyboard.press('e')
 await a.waitForFunction(()=>!test.w.p.ride)
 await b.waitForFunction(()=>[...test.parked.values()].some(o=>o.wear>0))

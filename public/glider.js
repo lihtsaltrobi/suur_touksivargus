@@ -44,13 +44,13 @@ function take(){
   if(carried)return toast('Paraplaan on juba seljas')
   if(stats.money<fee)return toast('Paraplaan maksab €'+fee+' · raha ei jätku')
   stats.money-=fee;carried=true;sound.blip()
-  toast('Paraplaan seljas · hüppa alla ja vajuta õhus Space')
+  toast('Paraplaan seljas · hüppa alla · Space avab õhus')
 }
 onPrompt(153,()=>{
   if(!free()||!G.grounded)return false
   for(const s of spots){
     const at=where(s)
-    if(at&&distance(at)<2.2&&Math.abs(p.y-at.y)<2)return ask('E',carried?'Paraplaan on seljas · hüppa alla, õhus Space':'Laenuta paraplaan · €'+fee,take)
+    if(at&&distance(at)<2.2&&Math.abs(p.y-at.y)<2)return ask('E',carried?'Paraplaan on seljas · hüppa alla · Space avab õhus':'Laenuta paraplaan · €'+fee,take)
   }
 })
 // The ground under a point at height y: the terrain, or a roof no higher than a step above y.

@@ -27,7 +27,8 @@ test('B941 a town comes from the area names; the lines go round',()=>{
 test('B941 the banner shows the line under the name on coming into a town, and the game loads the module',()=>{
   const c=crossings();c(['Tartu maakond','Tartu','',''],0);const r=c(['Tartu maakond','Tartu','',''],1);assert.equal(r.city,'Tartu')
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  assert.ok(src('areas.js').includes("const em=el.querySelector('.feel'),line=result.city&&result.city!==town?feel(result.city):''"))
-  assert.ok(src('main.js').includes("areaBanner(document.querySelector('#area'),feelOf)"));assert.ok(src('index.html').includes('<span class="feel" hidden></span>'))
+  // B1650: the town's name and its line once, when one comes into it (hud-rules.js placeName, hud.js announce).
+  assert.ok(src('areas.js').includes("show({title,city,line:arrived?feel(city):''})"))
+  assert.ok(src('main.js').includes("areaBanner(feelOf,announce)"));assert.ok(src('index.html').includes('<span class="feel" hidden></span>'))
   assert.ok(src('features.js').includes("import './town-lore.js' // B941"))
 })

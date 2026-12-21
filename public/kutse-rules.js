@@ -82,7 +82,7 @@ export const count=5
 export function text(s,now,q){
   const n=k=>'Metsalaager '+k+'/'+count+' · '
   switch(stepOf(s)){
-    case 'letter':return '✉ Ootamatu kutse · loe kirja telefonis (O → Post)'
+    case 'letter':return '✉ Kiri ootab telefonis (O → Post)'
     case 'sticks':return n(1)+'korja lõkkeks oksi · '+s.sticks.length+'/'+sticks.length
     case 'fire':return n(2)+'tee lõkkeplatsil tuli üles'
     case 'tent':return n(3)+'pane telk püsti'

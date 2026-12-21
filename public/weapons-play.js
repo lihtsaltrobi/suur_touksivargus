@@ -30,6 +30,7 @@ import {recharge} from './pop-rules.js'
 import {covered} from './cover-rules.js'
 import {shielded} from './takecover-rules.js'
 import {hitPart,awayFrom} from './flinch-rules.js'
+import {WRECKED} from './hud-rules.js'
 const {keys,chases}=G
 
 // Holding the right button: zoom eases between 0 and 1, sight is the line under the crosshair.
@@ -105,7 +106,7 @@ export function shoot(){
   const g=gun(),index=armed()
   if(ui.modal||down()||G.rescue||p.carry||w.game?.manifest.peaceful||G.elapsed-G.lastShot<g.delay)return
   const own=!w.game&&!!G.rifle // B1511: the tower rifle brings its own rounds
-  if(!own&&!roundsOf(stats,index)){G.fireHeld=false;return toast('R · Buy ammo')}
+  if(!own&&!roundsOf(stats,index)){G.fireHeld=false;return toast('Padrunid otsas · R ostab juurde')}
   if(!own)addRounds(stats,index,-1)
   burst=burstStep(burst,G.elapsed-G.lastShot,g.delay) // B1166
   G.lastShot=G.elapsed
@@ -266,7 +267,7 @@ export function fuelBlast({x,y,z,id},by){
   G.shake=Math.max(G.shake,1.1*(1-d/70))
   if(mine){
     net.emit({fuel:{x,y,z,id}})
-    if(enclosed(p.ride)){p.wear=3;p.speed=0;toast('Wrecked · E to get out')}
+    if(enclosed(p.ride)){p.wear=3;p.speed=0;toast(WRECKED)}
     else if(p.ride)dismount(true)
   }
   blown({x,y,z},harm,mine) // B1398

@@ -116,7 +116,7 @@ onKey(27,e=>{
 onPrompt(7,()=>{
   if(!h)return
   if(canLeave(h))return ask('E','Välju lennukist',()=>leave())
-  return h.landed?ask('S','Pidurda, siis E väljub',()=>{}):ask('Shift','Lasku sirgele teele või väljale',()=>{})
+  return h.landed?ask('S','Pidurda · siis E väljub',()=>{}):ask('Shift','Lasku sirgele teele või väljale',()=>{})
 })
 onPrompt(177,()=>{
   if(p.ride||p.seat||p.carry||h)return

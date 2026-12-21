@@ -67,7 +67,7 @@ onSetup(()=>{
   line=document.createElement('div');line.id='care';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>U</kbd>Loobu</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();quit()}
-  document.body.append(line)
+  document.getElementById('tasks').append(line)
 })
 // Not while riding: U there buys turbo (rides.js).
 onKey(53,e=>e.code==='KeyU'&&!w.game&&!ui.modal&&!p.ride&&quit())

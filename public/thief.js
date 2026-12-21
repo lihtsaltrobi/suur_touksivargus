@@ -55,7 +55,7 @@ function say(text){
   me.quiet=net.now()+4000
 }
 function send(o){
-  if(!net.online)return toast('Ühendus serveriga puudub')
+  if(!net.online)return toast('Ühendus puudub')
   pending=net.now()+3000;net.send({thief:o})
 }
 // The grab: six in ten hold; otherwise he wriggles free for a moment (fists always work).

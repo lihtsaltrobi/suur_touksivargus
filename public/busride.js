@@ -130,7 +130,7 @@ onSetup(()=>{
     const n=+e.key
     if(n>=1&&n<=9){e.preventDefault();e.stopPropagation();list.querySelectorAll('div button')[n-1]?.click()}
   })
-  document.body.append(hud,list,fade)
+  document.getElementById('tasks').append(hud);document.body.append(list,fade)
 })
 onKey(45,e=>{
   if(e.code==='KeyT'&&G.passenger){choose(G.passenger);return true}

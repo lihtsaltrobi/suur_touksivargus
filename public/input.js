@@ -13,6 +13,7 @@ import {lookSpeed,invertY} from './camera-settings.js'
 import {scaled} from './camera-settings-rules.js'
 import {attack,blow} from './melee.js'
 import {locked,releaseMouse,onRelease} from './pointer.js'
+import {aimShown} from './hud-rules.js'
 export {locked,releaseMouse}
 const {keys}=G
 
@@ -163,4 +164,9 @@ export function touchState(){
     prompt}
 }
 onFrame(180,()=>stickToKeys())
-onUi(400,()=>{if(touch.on)touch.update(touchState())})
+onUi(400,()=>{
+  const s=touchState(),show=aimShown({...s,touch:touch.on,peaceful:!!w.game?.manifest.peaceful,holding:!!G.holding})
+  // B1650: the crosshair, its ring and the rounds show only while they mean something (hud-rules.js).
+  for(const [k,on] of Object.entries(show))document.body.classList.toggle('no-'+k,!on)
+  if(touch.on)touch.update(s)
+})

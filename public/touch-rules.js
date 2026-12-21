@@ -40,7 +40,8 @@ export function layout(s){
   if(city&&s.court)for(const k of s.court)if(!keys.includes(k))keys.push(k)
   if(s.voice&&s.mode!=='drone')chips.push({id:'talk',label:'🎙 Räägi',key:'Backquote',title:'Hoia all ja räägi'}) // B1518
   if(city&&s.skip)chips.push({id:'skip',label:'⏩',key:'KeyK',title:'Kiirkeri'})
-  if(city&&['foot','drive','seat'].includes(s.mode)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
+  // B1650: with bare hands in a car or a seat there is nothing to pick; ☰ → Tegevused draws the gun.
+  if(city&&(s.mode==='foot'||['drive','seat'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
   if(city&&s.mode==='foot'&&s.grenades)chips.push({id:'grenade',label:'💣 '+s.grenades,key:'KeyQ',title:'Granaat'})
   if(city&&s.mode==='foot'&&s.drone)chips.push({id:'drone',label:'Droon',key:'Digit6'})
   if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})

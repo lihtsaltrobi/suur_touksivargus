@@ -177,7 +177,7 @@ function hud(){
   bossPin.label=boss.short+' · '+s.hp+'/'+s.max
   const left=Math.max(0,Math.ceil((s.end-net.now())/1000))
   bar.querySelector('i').style.width=(100*s.hp/s.max)+'%'
-  bar.querySelector('b').textContent='☠ '+boss.name+' · '+s.hp+'/'+s.max
+  bar.querySelector('b').textContent='☠ '+boss.name
   bar.querySelector('small').textContent=s.result?results[s.result]:'Põgeneb veel '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · püüa paadiga: tulista või raami · kogunemine '+meet.name
 }
 onSetup(()=>{
@@ -185,7 +185,7 @@ onSetup(()=>{
   bar.style.cssText='position:fixed;top:52px;left:50%;transform:translateX(-50%);width:min(420px,80vw);z-index:5;pointer-events:none;'+
     'background:#16181ccc;color:#fff;border-radius:8px;padding:6px 10px;font:600 13px DM,Arial;text-align:center'
   bar.innerHTML='<b></b><div style="height:9px;background:#444;border-radius:4px;margin:4px 0;overflow:hidden"><i style="display:block;height:100%;background:linear-gradient(#ff5a4e,#c8202a)"></i></div><small></small>'
-  document.body.append(bar)
+  document.getElementById('tasks').append(bar)
   // My own shots never come back as room events: look at them as they leave.
   const emit=net.emit.bind(net);net.emit=e=>{emit(e);shotAt(e)}
   net.onSeaboss=got
