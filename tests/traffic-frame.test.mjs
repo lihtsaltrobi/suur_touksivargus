@@ -29,3 +29,18 @@ test('B1338 narrowing traffic preserves braking and steering when pushed away fr
   const edges=[{x:14,z:0},{x:-19,z:1},{x:0,z:15},{x:0,z:-14}]
   assert.deepEqual(nearbyTraffic(edges,car,lane,out),edges)
 })
+
+test('B1701 with many obstacles the grid finds the same ones in the same order as a plain look through all of them',async()=>{
+  const {trafficObstacles}=await import('../public/spacing.js')
+  let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647
+  for(let round=0;round<20;round++){
+    trafficObstacles([],[],[],[]) // a new frame
+    const obstacles=Array.from({length:300},()=>({x:rnd()*600-300,z:rnd()*600-300,y:0}))
+    for(let c=0;c<30;c++){
+      const car={x:rnd()*600-300,z:rnd()*600-300},lane={x:car.x+rnd()*6-3,z:car.z+rnd()*6-3}
+      const l=Math.min(car.x,lane.x)-14,rr=Math.max(car.x,lane.x)+14,t=Math.min(car.z,lane.z)-14,b=Math.max(car.z,lane.z)+14
+      const want=obstacles.filter(p=>p.x>=l&&p.x<=rr&&p.z>=t&&p.z<=b)
+      assert.deepEqual(nearbyTraffic(obstacles,car,lane,[]),want)
+    }
+  }
+})

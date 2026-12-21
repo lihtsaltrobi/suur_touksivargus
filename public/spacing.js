@@ -4,7 +4,7 @@ import {heavy} from './trucks-rules.js'
 // B1352: each car sees the same start-of-frame positions, even after its
 // neighbours move. Pool only numeric snapshots so an unloaded tile can go.
 export function trafficObstacles(out,pool,players,tiles){
-  out.length=0
+  out.length=0;frame++
   for(const p of players)out.push(p)
   let n=0
   for(const t of tiles){
@@ -26,11 +26,33 @@ export function trafficObstacles(out,pool,players,tiles){
 
 // Clearance and sidestep both ignore everything beyond 14 m on either axis.
 // The car can be displaced from its lane. Keep both windows, in the original order.
+// B1701: every car of the tiles asks this every frame; going through all obstacles each time grew with the square of
+// the traffic. A grid of CELL m squares (indices into obstacles), made once a frame, gives the few near ones; walkers
+// move a few centimetres between the cars' calls, so the cells looked at reach SLACK m past the window.
+let frame=0,built=-1,of=null,size=-1
+const CELL=16,SLACK=2,cells=new Map(),found=[],cellKey=(i,j)=>i*65536+j
+function index(obstacles){
+  cells.clear();built=frame;of=obstacles;size=obstacles.length
+  for(let k=0;k<obstacles.length;k++){
+    const p=obstacles[k],key=cellKey(Math.floor(p.x/CELL),Math.floor(p.z/CELL))
+    const list=cells.get(key);if(list)list.push(k);else cells.set(key,[k])
+  }
+}
 export function nearbyTraffic(obstacles,car,lane,out){
   const left=Math.min(car.x,lane.x)-14,right=Math.max(car.x,lane.x)+14
   const top=Math.min(car.z,lane.z)-14,bottom=Math.max(car.z,lane.z)+14
   out.length=0
-  for(const p of obstacles)if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom)out.push(p)
+  if(obstacles.length<64){
+    for(const p of obstacles)if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom)out.push(p)
+    return out
+  }
+  if(built!==frame||of!==obstacles||size!==obstacles.length)index(obstacles)
+  found.length=0
+  for(let i=Math.floor((left-SLACK)/CELL);i<=Math.floor((right+SLACK)/CELL);i++)
+    for(let j=Math.floor((top-SLACK)/CELL);j<=Math.floor((bottom+SLACK)/CELL);j++){const list=cells.get(cellKey(i,j));if(list)for(const k of list)found.push(k)}
+  // In the original order of obstacles, as the clearance and the sidestep expect.
+  found.sort((a,b)=>a-b)
+  for(const k of found){const p=obstacles[k];if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom)out.push(p)}
   return out
 }
 
