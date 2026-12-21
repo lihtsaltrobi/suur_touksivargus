@@ -164,9 +164,20 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
   }
   // Signed: along the segment, to its left (+, side +1 in streets.js add()) and the distance from its carriageway's
   // rectangle (square ends), negative inside.
+  // B1720: into fF, fLat and fE, not a new array: rise() runs for every walker and car every frame.
+  let fF=0,fLat=0,fE=0
   const frame=(seg,x,z)=>{
     const ux=x-seg.ax,uz=z-seg.az,f=ux*seg.dx+uz*seg.dz,lat=ux*seg.dz-uz*seg.dx
-    return [f,lat,Math.max(Math.abs(lat)-seg.rec.half,-f,f-seg.len)]
+    fF=f;fLat=lat;fE=Math.max(Math.abs(lat)-seg.rec.half,-f,f-seg.len)
+  }
+  // Each way's nearest frame, kept in one map and a pool of records reused from call to call (no garbage).
+  const near=new Map(),pool=[]
+  let used=0
+  const offer=(rec,e,seg,f,lat,corner)=>{
+    let o=near.get(rec)
+    if(o&&e>=o.e)return
+    if(!o){o=pool[used++]??={};near.set(rec,o)}
+    o.e=e;o.seg=seg;o.f=f;o.lat=lat;o.corner=corner
   }
   // On the carriageway itself: its strips run a few centimetres past each end of a piece (streets.js add()).
   const on=(seg,f,lat)=>Math.abs(lat)<seg.rec.half-KERB.inside&&f>-.035&&f<seg.len+.035
@@ -174,17 +185,18 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     const list=grid.get(Math.floor(x/C)*65536+Math.floor(z/C))
     if(!list)return 0
     // Each way's nearest frame: on a straight piece or, at a bend, out in its outer corner's mitre.
-    const near=new Map()
-    const offer=(rec,e,seg,f,lat,corner)=>{const o=near.get(rec);if(!o||e<o.e)near.set(rec,{e,seg,f,lat,corner})}
+    near.clear();used=0
     let crossing=1
     for(const item of list){
       if(item.seg){
-        const [f,lat,e]=frame(item.seg,x,z)
-        if(!item.seg.rec.flat&&on(item.seg,f,lat))return 0
-        offer(item.seg.rec,e,item.seg,f,lat,false)
+        frame(item.seg,x,z)
+        if(!item.seg.rec.flat&&on(item.seg,fF,fLat))return 0
+        offer(item.seg.rec,fE,item.seg,fF,fLat,false)
       }
       else if(item.joint){
-        const [a,b]=item.joint,[fa,la]=frame(a,x,z),[fb,lb]=frame(b,x,z)
+        const [a,b]=item.joint
+        frame(a,x,z);const fa=fF,la=fLat
+        frame(b,x,z);const fb=fF,lb=fLat
         // Past the end of the one and before the start of the next, on the outer side of the turn.
         const turn=a.dx*b.dz-a.dz*b.dx
         if(fa>a.len&&fb<0&&Math.abs(turn)>1e-3&&Math.sign(la)===Math.sign(turn)&&Math.sign(lb)===Math.sign(turn))
@@ -196,15 +208,14 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     }
     if(!crossing)return 0
     // On a carriageway: no kerb. The street whose pavement it is: the nearest with a pavement on that side there.
-    let best=null
-    for(const [rec,o] of near){
-      if(!rec.walk||o.e>Math.max(rec.W,2))continue
-      const side=o.lat>0?1:-1,j=o.corner?-1:Math.min(o.seg.count-1,Math.max(0,Math.floor(o.f/(o.seg.len/o.seg.count))))
-      if(j>=0&&!has(o.seg,j,side))continue
-      if(!best||o.e<best.o.e)best={rec,o,side,j}
+    let rec=null,o=null,side=0,j=0
+    for(const [r,q] of near){
+      if(!r.walk||q.e>Math.max(r.W,2))continue
+      const s=q.lat>0?1:-1,i=q.corner?-1:Math.min(q.seg.count-1,Math.max(0,Math.floor(q.f/(q.seg.len/q.seg.count))))
+      if(i>=0&&!has(q.seg,i,s))continue
+      if(!o||q.e<o.e){rec=r;o=q;side=s;j=i}
     }
-    if(!best)return 0
-    const {rec,o,side,j}=best
+    if(!o)return 0
     let k=profile(Math.max(0,o.e),rec.W)*crossing
     if(!k)return 0
     // Where its pavement ends, the kerb has come down.
