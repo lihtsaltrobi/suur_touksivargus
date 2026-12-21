@@ -7,6 +7,8 @@
 // is the country outline of /country (trip.js); a point may be picked anywhere on Estonia's land, not at sea or abroad.
 // B1661: a hybrid map: over the photos the country's roads and the names of towns and places (hybrid-rules.js), and
 // in the corner the nearest town and how far, so a start among fields still says where it is.
+// B1665: a choice of base map in the map's corner (Hübriid, Foto, Eesti kaart, Põhikaart, kept): close up the photos,
+// Maa- ja Ruumiamet's hybrid layer over them, or its Eesti kaart or põhikaart (server /alus, /pohi, /hybrid).
 // The rules, the outline and the trip module come with dynamic imports: the game has loaded them by the time the
 // welcome screen opens, and this module (imported early by join.js) leaves the order the game's modules run in alone.
 import {keys,places,area,inWorld,readChoice,readLast,startSpot,tilesAround,snap} from './start-rules.js'
@@ -38,6 +40,17 @@ export function startPicker(form){
   let live=[],crowd={},rules=null,border=null,season='',country=null,roads=[],hy=null
   // View: centre in world metres and CSS pixels per metre. Until the player moves it, the view fits the choice.
   let cx=1800,cz=900,zoom=.06,moved=false
+  // B1665: the base map, and its buttons in the map's corner.
+  const bases=[['hybrid','Hübriid'],['photo','Foto'],['alus','Eesti kaart'],['pohi','Põhikaart']]
+  let base=store.get('startBase');if(!bases.some(([k])=>k===base))base='hybrid'
+  const picker=document.createElement('div');picker.className='bases';picker.setAttribute('role','radiogroup');picker.setAttribute('aria-label','Aluskaart')
+  const baseButtons=bases.map(([k,name])=>{
+    const b=document.createElement('button');b.type='button';b.textContent=name;b.setAttribute('role','radio')
+    b.onclick=e=>{e.stopPropagation();base=k;store.set('startBase',k);mark();draw()}
+    picker.append(b);return [k,b]
+  })
+  const mark=()=>{for(const [k,b] of baseButtons)b.setAttribute('aria-checked',k===base)}
+  canvas.parentElement.append(picker);mark()
   const size=()=>({w:canvas.clientWidth||300,h:canvas.clientHeight||180})
   const toWorld=(u,v)=>{const {w,h}=size();return {x:cx+(u-w/2)/zoom,z:cz+(v-h/2)/zoom}}
   const toScreen=(x,z)=>{const {w,h}=size();return {u:w/2+(x-cx)*zoom,v:h/2+(z-cz)*zoom}}
@@ -76,16 +89,24 @@ export function startPicker(form){
       for(const {ring} of border)ring.forEach(([x,z],i)=>i?c.lineTo(x,z):c.moveTo(x,z))
       c.fillStyle='#86a77f';c.fill();c.lineWidth=1.2/zoom;c.strokeStyle='#6f9069';c.stroke();c.restore()
     }
-    // The 1.5 km aerial photos of the big map, only those in view and only close up.
-    const a=toWorld(0,0),b=toWorld(w,h)
-    if(zoom>=.02)for(let i=Math.round(a.x/1500);i<=Math.round(b.x/1500);i++)for(let j=Math.round(a.z/1500);j<=Math.round(b.z/1500);j++){
-      const key=i+','+j
-      if(!photos.has(key)){const img=new Image();img.onload=draw;img.src='/atlas/'+i+'/'+j;photos.set(key,img)}
+    // The 1.5 km aerial photos of the big map (or B1665 the chosen base map), only those in view and only close up;
+    // the hybrid's Maa-amet layer over the photos.
+    const a=toWorld(0,0),b=toWorld(w,h),close=zoom>=.02
+    // Maa-amet's maps at the level whose tile shows some 512 px wide (server /alus2 etc., 1.5 km × 4^level).
+    const level=Math.max(0,Math.min(4,Math.round(Math.log(512/zoom/1500)/Math.log(4)))),span=1500*4**level
+    // The põhikaart is drawn only close (1:20 000): its 1.5 km tiles up to one level out, the Eesti kaart farther.
+    const map=base!=='pohi'?[base+(level||''),span]:level<=1?['pohi',1500]:['alus'+level,span]
+    const layers=base==='hybrid'?(close?[['atlas',1500],['hybrid'+(level||''),span]]:[]):base==='photo'?(close?[['atlas',1500]]:[]):[map]
+    for(const [layer,size] of layers)for(let i=Math.round(a.x/size);i<=Math.round(b.x/size);i++)for(let j=Math.round(a.z/size);j<=Math.round(b.z/size);j++){
+      const key=layer+':'+i+','+j
+      if(!photos.has(key)){const img=new Image();img.onload=draw;img.src='/'+layer+'/'+i+'/'+j;photos.set(key,img)}
       const img=photos.get(key)
-      if(img.naturalWidth){const p=toScreen(i*1500-750,j*1500-750);c.drawImage(img,p.u,p.v,1500*zoom,1500*zoom)}
+      if(img.naturalWidth){const p=toScreen(i*size-size/2,j*size-size/2);c.drawImage(img,p.u,p.v,size*zoom,size*zoom)}
     }
+    // Our own roads and names only where no Maa-amet map is drawn (far out); close up the base map has its own.
+    const own=base==='photo'?!close:base==='hybrid'&&!close
     const view=hy&&hy.viewOf(cx,cz,zoom,w,h)
-    if(country){
+    if(country&&own){
       c.save();c.translate(w/2-cx*zoom,h/2-cz*zoom);c.scale(zoom,zoom);c.lineJoin=c.lineCap='round'
       const shown=hy.roadsIn(roads,view,zoom),ink=hy.ink
       // A dark casing under each road first, so a pale road still reads on a pale field.
@@ -118,7 +139,7 @@ export function startPicker(form){
     if(!country)return
     // B1661: the towns' and places' names round the pins, where they overlap no pin's label, at most a few dozen.
     let named=0,towns=0
-    for(const q of hy.namesIn(country,view,zoom)){
+    for(const q of own?hy.namesIn(country,view,zoom):[]){
       if(named>=28)break
       const {u,v}=toScreen(q.x,q.z)
       c.font=(q.town?'900 ':'700 ')+q.size+'px DM, Arial'
