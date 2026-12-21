@@ -14,6 +14,8 @@
 // of a pixel each frame and keeping its depth; with TAA alone it is not multisampled. Step 4 then ends in a picture of
 // its own (or step 1's picture is used as it is when bloom and occlusion are off), which taa.js resolves against the
 // history onto the screen. All three off: straight to the screen, as before.
+// B1256: with the light in the mist on (volfog.js, only in mist, rain or snow) the city goes into the same picture with its
+// depth too, and step 4 adds that light.
 // The HUD is HTML over the canvas and untouched; the exposure (B1307) reads the canvas after step 4, the sharpening
 // and the grade stay CSS on the canvas. Photos (snaps.js) are drawn with draw() too.
 import {modes,labels,known,active,storeKey,settings,levels,gate} from './bloom-rules.js'
@@ -22,7 +24,12 @@ import {level} from './quality.js'
 import {lightNow} from './view.js'
 import {aoMode,occlude,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
 import {taaOn,aaSamples,begin,unjitter,resolve,composite,idle} from './taa.js'
+import {joinGlsl as volGlsl} from './volfog-rules.js'
 import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
+
+// B1256: the light in the mist (volfog.js, which fills these in): wanted() whether it is drawn this frame, scatter()
+// draws it from the city's picture and depth after the occlusion, and the last pass adds it (volfog-rules.js joinGlsl).
+export const fogLight={wanted:()=>false,scatter:()=>false,uniforms:{volMap:{value:null},volOn:{value:0},volSize:{value:new T.Vector2(1,1)}}}
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
@@ -50,10 +57,11 @@ vec3 t(vec2 d){return texture2D(src,vUv+d*texel).rgb;}
 void main(){vec3 c=t(vec2(-1.,0.))+t(vec2(1.,0.))+t(vec2(0.,-1.))+t(vec2(0.,1.))+2.*(t(vec2(-.5,-.5))+t(vec2(.5,-.5))+t(vec2(-.5,.5))+t(vec2(.5,.5)));
 gl_FragColor=vec4(texture2D(fine,vUv).rgb+spread*c/12.,1.);}`,{src:{value:null},fine:{value:null},texel:{value:new T.Vector2()},spread:{value:1}})
 const join=pass(`uniform sampler2D src,glow;uniform float strength;varying vec2 vUv;
-${lin}${enc}${aoGlsl}void main(){vec3 s=texture2D(src,vUv).rgb;
+${lin}${enc}${aoGlsl}${volGlsl}void main(){vec3 s=texture2D(src,vUv).rgb;
 if(aoOn>.5&&aoView>.5){gl_FragColor=vec4(vec3(aoRaw(vUv)),1.);return;}
-vec3 c=lin(s)*(aoOn>.5?aoAt(vUv,s):1.)+strength*texture2D(glow,vUv).rgb;gl_FragColor=vec4(enc(min(c,vec3(1.))),1.);}`,
-{src:{value:null},glow:{value:null},strength:{value:0},...aoUniforms})
+if(volOn>1.5){gl_FragColor=vec4(enc(clamp(.5+4.*volAt(vUv),0.,1.)),1.);return;}
+vec3 c=lin(s)*(aoOn>.5?aoAt(vUv,s):1.)+strength*texture2D(glow,vUv).rgb+volAt(vUv);gl_FragColor=vec4(enc(min(c,vec3(1.))),1.);}`,
+{src:{value:null},glow:{value:null},strength:{value:0},...aoUniforms,...fogLight.uniforms})
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const quad=new T.Mesh(tri,bright);quad.frustumCulled=false
@@ -90,16 +98,16 @@ function run(material,to){
   renderer.setRenderTarget(to)
   renderer.render(flat,lens)
 }
-const look={mode:'off',ao:'off',taa:false,settings:null}
+const look={mode:'off',ao:'off',taa:false,fog:false,settings:null}
 // The city drawn to the screen, with the bloom when it is on (main.js via unseen.js show(), snaps.js).
 export function draw(){
-  const mode=bloomMode(),ao=aoMode(),aa=taaOn()
-  look.mode=mode;look.ao=ao;look.taa=aa
-  if(mode==='off'&&ao==='off'&&!aa){if(city)release();occlude(null);idle();renderer.render(scene,camera);return}
+  const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)
+  look.mode=mode;look.ao=ao;look.taa=aa;look.fog=fog
+  if(mode==='off'&&ao==='off'&&!aa&&!fog){if(city)release();occlude(null);fogLight.scatter(null);idle();renderer.render(scene,camera);return}
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)
   if(s)look.settings=s
   renderer.getDrawingBufferSize(size)
-  fit(size.x,size.y,!!s,ao!=='off'||aa,aa?aaSamples():4)
+  fit(size.x,size.y,!!s,ao!=='off'||aa||fog,aa?aaSamples():4)
   const before=renderer.getRenderTarget(),clear=renderer.autoClear
   if(!aa)idle()
   const jittered=aa&&begin(size.x,size.y)
@@ -109,9 +117,10 @@ export function draw(){
     Object.assign(stats,renderer.info.render) // the counts for the city, not the passes (pace.js, main.js sample)
     renderer.autoClear=false
     occlude(city,size.x,size.y)
+    const lit=fogLight.scatter(city,size.x,size.y)
     unjitter()
-    // B1315: with bloom and occlusion off the TAA takes the city's picture as it is.
-    if(jittered&&!s&&ao==='off'){resolve(city.texture,city.depthTexture,before);return}
+    // B1315: with bloom, occlusion and the light in the mist off the TAA takes the city's picture as it is.
+    if(jittered&&!s&&ao==='off'&&!lit){resolve(city.texture,city.depthTexture,before);return}
     if(s){
       bright.uniforms.src.value=city.texture;bright.uniforms.texel.value.set(1/size.x,1/size.y)
       bright.uniforms.threshold.value=s.threshold;bright.uniforms.knee.value=s.knee;bright.uniforms.colour.value=s.colour

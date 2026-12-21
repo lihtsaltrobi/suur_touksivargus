@@ -148,5 +148,5 @@ test('ao.js: row in the Controls panel, the rules wired into its shaders and blo
   assert.match(bloom,/DepthTexture/)
   assert.match(bloom,/occlude\(city/)
   // Both off: straight to the screen as before.
-  assert.match(bloom,/mode==='off'&&ao==='off'&&!aa\)\{[^}]*renderer\.render\(scene,camera\)/)
+  assert.match(bloom,/mode==='off'&&ao==='off'&&!aa&&!fog\)\{[^}]*renderer\.render\(scene,camera\)/)
 })

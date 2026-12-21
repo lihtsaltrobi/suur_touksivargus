@@ -32,6 +32,9 @@ const warm=new T.Color(0xffc37a),cool=new T.Color(0xfff0d6),flat=new T.Euler(0,0
 const glowColor=new T.Color(0xffb766),pools=56,bulbs=110,far=230
 const laid=new WeakMap()
 const under={at:new T.Vector3(),level:0}
+// B1256: the lit lamps nearest the camera this frame, {x, y, z of the head, level, d metres}, for volfog.js.
+export const nearLamps=[]
+const glows=Array.from({length:24},()=>({x:0,y:0,z:0,level:0,d:0}))
 let grounds=null,heads=null,sky=null,count=0,lit=0,next=0,strength=0
 onSetup(()=>{
   grounds=layer(texture(64,64,(x,y)=>{const r=Math.hypot(x,y);return r>=1?0:(1-r*r)**2.2}),pools,'Laternate valgus',true)
@@ -45,7 +48,7 @@ function* lamps(){
   for(const t of town.tiles.values())if(t.lamps&&Math.abs(t.x-p.x)<150+far&&Math.abs(t.z-p.z)<150+far)yield* t.lamps
 }
 function street(minutes){
-  count=lit=0;under.level=0
+  count=lit=0;under.level=0;nearLamps.length=0
   const list=[],cam=camera.position
   for(const l of lamps()){
     const d=Math.hypot(l[0]-cam.x,l[2]-cam.z)
@@ -69,6 +72,7 @@ function street(minutes){
     const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
     m4.compose(at.set(x,y-.02,z),camera.quaternion,size.set(s,s,s))
     heads.setMatrixAt(count,m4);heads.setColorAt(count++,paint.copy(warm).multiplyScalar(level*fade*HALO.level))
+    if(nearLamps.length<glows.length)nearLamps.push(Object.assign(glows[nearLamps.length],{x,y,z,level,d}))
     glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road
     if(lit>=most||d>150)continue
     // Laid on the slope of the ground under the lamp.
@@ -134,7 +138,7 @@ onFrame(504,()=>{
   litLevel.value=city?litAt(G.minutes):0
   adClock.value=slotOf(citySeconds(net.now(),net.epoch)) // B1617: the screens' advert of the moment
   if(city)signClock(G.minutes,weekday(net.now(),net.epoch)) // B1280: the shops' AVATUD and SULETUD stickers
-  if(city)street(G.minutes);else{count=lit=0;under.level=0}
+  if(city)street(G.minutes);else{count=lit=0;under.level=0;nearLamps.length=0}
   heads.count=count;grounds.count=lit
   for(const mesh of [heads,grounds]){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;for(const a of mesh.userData.lies)a.needsUpdate=true}
   sky.visible=night>.02

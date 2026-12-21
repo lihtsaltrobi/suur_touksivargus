@@ -16,6 +16,10 @@ import {glint} from './wet-reflect.js'
 
 const white=new T.Color(0xfff1cf),red=new T.Color(0xff2a1c),paint=new T.Color()
 const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion(),flat=new T.Euler(0,0,0,'YXZ')
+// B1256: the headlights of the nearest vehicles this frame, {x, y, z between the front lamps, dx, dy, dz ahead, level,
+// d metres}, for volfog.js (their light in mist and rain).
+export const beams=[]
+const ways=Array.from({length:12},()=>({x:0,y:0,z:0,dx:0,dy:0,dz:0,level:0,d:0}))
 let halos=null,roads=null,beam=null,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0,road=0
 export function texture(width,height,value){
   const c=document.createElement('canvas');c.width=width;c.height=height
@@ -143,7 +147,7 @@ onFrame(505,dt=>{
   if(!halos)return
   mean=pace(mean,dt)
   if(beam&&mean>sluggish&&!document.hidden){beam.removeFromParent();beam.target.removeFromParent();beam.dispose();beam=null}
-  count=puddles=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
+  count=puddles=0;beams.length=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
   // B1537: the lamps of every car, the standing ones too, glow on their own bodies from dusk on.
   setLight(night,1-night)
   if(beam)beam.intensity=0
@@ -160,6 +164,11 @@ onFrame(505,dt=>{
       // B1149: a broken lamp (glass-rules.js, bit 0 front left .. 3 rear right; +x is right) has no halo, and the
       // pool on the road and the real beam shrink with the headlights left.
       const sides=f[0]?[1,-1]:[1],small=f[0]?1:.75,out=v.lamps||0,ahead=lit(out,0),behind=lit(out,1)
+      if(night>.05&&ahead&&g.road>0&&beams.length<ways.length){
+        const e=v.o.matrixWorld.elements,y=f[1],z=f[2]-h,k=-1/(Math.hypot(e[8],e[9],e[10])||1)
+        beams.push(Object.assign(ways[beams.length],{x:e[4]*y+e[8]*z+e[12],y:e[5]*y+e[9]*z+e[13],z:e[6]*y+e[10]*z+e[14],
+          dx:e[8]*k,dy:e[9]*k,dz:e[10]*k,level:g.road*ahead*small,d}))
+      }
       for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead),(.5+.75*night)*small,white)
       for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),(on?.75:.42)*(1+.35*night)*small,red)
       if(night>.05&&puddles<pools*2-1&&d<110){
