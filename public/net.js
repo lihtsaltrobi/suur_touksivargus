@@ -14,7 +14,11 @@ export function connect(player,event,onContact,notice){
     setTimeout(fn,q.at-Date.now())
   }
   const net={id:0,tags:[],players:[],rooms:{},online:false,
-    now:()=>Date.now()+offset,
+    // B1723: the shared clock the town's traffic, lights and timers run on. It took the offset of every message that
+    // carried the server's time (each 66 ms beat), so it stepped back and forth by each one's delay on the way and in
+    // this tab's queue and every traffic car jerked with it; now it is the eased offset of the fastest pings
+    // (clock-sync.js), the welcome's until the first pong.
+    now:()=>net.clock(),
     // B916: server time from the fastest recent ping, steadier than now() for snapshot stamps. B1634: eased toward
     // a new fastest ping, never stepping (clock-sync.js).
     clock:()=>{const t=Date.now();return t+(synced.offset(t)??offset)},
@@ -86,7 +90,7 @@ export function connect(player,event,onContact,notice){
       hold=null;behind=0
     }
     if(m.bye)bye=m.bye // B1374: the server is about to close for an update
-    if(m.time)offset=m.time-Date.now()
+    if(m.time&&m.id)offset=m.time-Date.now() // B1723: the welcome's guess, until the first pong (a beat's would make the clock jerk)
     if(m.pong){
       const now=Date.now(),rtt=now-m.pong
       synced.pong(rtt,m.time+rtt/2-now,now)
