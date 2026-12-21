@@ -188,19 +188,38 @@ export function mapView(w,city,plugins,toast){
   const MARGIN=45,cache={canvas:null,x:0,z:0,r:0,scale:0,key:'',at:0,draws:0}
   const tileKey=shown=>shown.map(t=>t.x+','+t.z+','+(t.img?1:0)+','+t.ways.length+','+t.solids.length+','+t.ponds.length).join(';')
   testApi({minimapCache:cache,minimapDraw:()=>draw($('mini'),false)})
+  // B1731: where the browser paints a canvas on the processor, a whole picture takes 6 to 18 ms. So the next one is
+  // made in good time, a band a frame, and shown once it is complete; the old one serves until then. One begun is
+  // always finished, and what changed meanwhile starts another. Only a jump out of the picture (or a new zoom) draws
+  // it all at once.
+  const BANDS=6,START=22
+  let spare=null,next=null // the canvas not shown, the picture being made on it
+  const flush=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d')
+  function begin(x,z,r,scale){
+    const around=near9(x,z,r),S=Math.ceil(2*r*scale)
+    if(!spare||spare.width!==S)spare=typeof OffscreenCanvas=='function'?new OffscreenCanvas(S,S):Object.assign(document.createElement('canvas'),{width:S,height:S})
+    next={x,z,r,scale,key:tileKey(around),around,band:0}
+  }
+  // Paints the next `count` of the bands; the last one brings the picture in.
+  function paint(count){
+    const {x,z,r,scale,key,around}=next,S=spare.width,o=spare.getContext('2d')
+    const from=Math.round(S*next.band/BANDS);next.band+=count
+    const to=Math.round(S*next.band/BANDS)
+    o.save();o.setTransform(1,0,0,1,0,0);o.beginPath();o.rect(0,from,S,to-from);o.clip();o.clearRect(0,from,S,to-from)
+    o.setTransform(scale,0,0,scale,-(x-r)*scale,-(z-r)*scale)
+    world(o,x,z,r,scale,around);o.restore()
+    // The browser puts painting off until the canvas is used, so each band is used at once.
+    flush.drawImage(spare,0,0,1,1,0,0,1,1)
+    if(next.band<BANDS)return
+    const old=cache.canvas
+    Object.assign(cache,{canvas:spare,x,z,r,scale,key,at:performance.now()});cache.draws++;spare=old;next=null
+  }
   function cachedWorld(c,x,z,showsTo,scale){
-    const r=showsTo+MARGIN,around=near9(x,z,r),key=tileKey(around),now=performance.now()
-    if(!cache.canvas||cache.scale!==scale||cache.key!==key||Math.abs(x-cache.x)>MARGIN-5||Math.abs(z-cache.z)>MARGIN-5||showsTo+MARGIN>cache.r+.01||now-cache.at>30000){
-      const S=Math.ceil(2*r*scale)
-      if(!cache.canvas||cache.canvas.width!==S){
-        cache.canvas=typeof OffscreenCanvas=='function'?new OffscreenCanvas(S,S):Object.assign(document.createElement('canvas'),{width:S,height:S})
-      }
-      const o=cache.canvas.getContext('2d')
-      o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,S,S)
-      o.setTransform(scale,0,0,scale,-(x-r)*scale,-(z-r)*scale)
-      world(o,x,z,r,scale,around)
-      Object.assign(cache,{x,z,r,scale,key,at:now});cache.draws++
-    }
+    const r=showsTo+MARGIN,u=x-cache.x,v=z-cache.z,off=Math.max(Math.abs(u),Math.abs(v))
+    if(!cache.canvas||cache.scale!==scale||off>MARGIN-5||r>cache.r+.01){begin(x,z,r,scale);paint(BANDS)}
+    else if(next)paint(1)
+    else if(off>START)begin(x+u*.6,z+v*.6,r,scale) // a way ahead of the player, so it serves longer
+    else if(cache.key!==tileKey(near9(cache.x,cache.z,cache.r))||performance.now()-cache.at>30000)begin(x,z,r,scale)
     c.drawImage(cache.canvas,cache.x-cache.r,cache.z-cache.r,2*cache.r,2*cache.r)
   }
   function draw(canvas,large){
