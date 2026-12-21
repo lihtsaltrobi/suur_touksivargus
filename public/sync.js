@@ -36,6 +36,7 @@ import {brace,pose as braced,mix} from './brace-rules.js'
 import {breathe} from './breath-rules.js'
 import {sway} from './sway-rules.js'
 import {settle,rest} from './hit-react-rules.js'
+import {match,unmatch} from './motion-match.js'
 import {track,remote} from './interp.js'
 import {turn as turnAbout} from './turn-about-rules.js'
 import {rank} from './stats-rules.js'
@@ -88,11 +89,12 @@ export function updateBar(o,hp){
   map.needsUpdate=true
 }
 // B1089: a figure's pose as numbers (each joint's angles, the torso's and the whole figure's height), and back.
-const parts=j=>[...j.legs||[],...j.shins||[],...j.arms||[],...j.forearms||[],j.body]
+// B1090: into the figure's own list, made once.
+const parts=j=>j.all??=[...j.legs||[],...j.shins||[],...j.arms||[],...j.forearms||[],j.body]
 function pose(o){
-  const j=o.body.userData.joints,out=[]
-  for(const b of parts(j))out.push(b.rotation.x,b.rotation.y,b.rotation.z)
-  out.push(j.body.position.y,o.body.position.y)
+  const j=o.body.userData.joints,all=parts(j),out=o.angles??=[];let i=0
+  for(const b of all){out[i++]=b.rotation.x;out[i++]=b.rotation.y;out[i++]=b.rotation.z}
+  out[i++]=j.body.position.y;out[i++]=o.body.position.y
   return out
 }
 function put(o,v){
@@ -181,7 +183,7 @@ export function syncActors(dt){
     else if(o.body){
       // B1337: the legs go by the ground covered: the player's by the clock that also times their steps, another's
       // by how far their figure moved this frame.
-      if(q!==p){o.walk??={clock:G.elapsed,x:o.position.x,z:o.position.z};advance(o.walk,Math.hypot(o.position.x-o.walk.x,o.position.z-o.walk.z),dt,q.moving&&!q.ride);o.walk.x=o.position.x;o.walk.z=o.position.z}
+      if(q!==p){o.walk??={clock:G.elapsed,x:o.position.x,z:o.position.z};if(!o.match?.on)advance(o.walk,Math.hypot(o.position.x-o.walk.x,o.position.z-o.walk.z),dt,q.moving&&!q.ride);o.walk.x=o.position.x;o.walk.z=o.position.z}
       // B1291: each figure breathes harder after running hard on foot, by how fast it moved.
       const br=o.breath??={phase:Math.random()*6.28,effort:0,x:o.position.x,z:o.position.z}
       // B1100: the figure's own speed, smoothed, sets how far its legs swing.
@@ -190,16 +192,23 @@ export function syncActors(dt){
       // B1094: turning on the spot steps round on the feet; B1111: standing a while, a look round or a shift of weight.
       const still=!q.moving&&!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand&&!q.act&&!o.act&&!o.pose&&!q.jump&&!falling
       const s=idle(o.idle??=fresh(o.rotation.y),o.rotation.y,dt,still)
-      o.body.userData.animate(q===p?walk.clock:o.walk.clock,q.moving||s.on,q.ride,q.carry,br,s.on&&!q.moving?shuffle:reach(o.pace||0))
+      // B1090: on foot in the city, with nothing else to do with its legs, a figure's motion is matched to how its body
+      // moves (motion-match.js), over the standing pose. Anything else has the walk cycle under it, as before.
+      const steps=q===p?walk:o.walk,matched=!w.game&&q.room==='city'&&!q.ride&&!q.seat&&!q.bus&&!q.swimming&&!q.bench&&!q.stand&&!q.act&&!o.act&&!q.jump&&!q.mantle&&!q.hang&&!q.climb&&!q.hide&&!falling&&!(s.on&&!q.moving)&&!!o.body.userData.joints?.shins
+      o.body.userData.animate(steps.clock,!matched&&(q.moving||s.on),q.ride,q.carry,br,s.on&&!q.moving?shuffle:reach(o.pace||0))
+      if(matched){const m=match(o,q,steps,q===p?null:remote.on&&at?tracks.get(q.id):null,dt);if(q===p){walk.matched=true;walk.landed||=m.landed;walk.pace=o.pace||0}}
+      else{unmatch(o);if(q===p)walk.matched=false}
       if(still&&!s.on&&s.still>0){
         const f=fidget(s.still,o.body.userData.eyes?.seed||0),j=o.body.userData.joints
         if(j&&(f.twist||f.knee)){j.body.rotation.y+=f.twist;j.body.rotation.z+=f.roll;j.shins[f.side].rotation.x-=f.knee;j.legs[f.side].rotation.x+=f.knee*.45}
       }
       // B1108: a badly hurt figure limps on its right leg (injury-rules.js).
       const harm=hurt(q===p?w.stats?.health:q.health),j=o.body.userData.joints
+      if(matched)o.match.limp=harm
       if(harm&&j&&!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand&&!q.act&&!o.act&&!o.pose&&!q.jump&&!falling){
         const l=limp(harm,(q===p?walk.clock:o.walk.clock)*rate,q.moving||s.on)
-        j.legs[1].rotation.x=.1+(j.legs[1].rotation.x-.1)*l.swing;j.body.position.y-=l.dip;j.body.rotation.z+=l.roll;j.shins[1].rotation.x-=l.knee
+        if(!matched)j.legs[1].rotation.x=.1+(j.legs[1].rotation.x-.1)*l.swing // B1090: matched, the step itself is short
+        j.body.position.y-=l.dip;j.body.rotation.z+=l.roll;j.shins[1].rotation.x-=l.knee
       }
       // B1288: the upper body sways on top of the pose (sway-rules.js): a run lean, a moment's stumble forward when
       // stopping short, a lean into turns. A pose below (a jump, a blow) sets its own.
@@ -220,7 +229,7 @@ export function syncActors(dt){
       if(q.hang&&!q.mantle&&!o.act)hangPose(o.body.userData.joints,G.elapsed) // B1104
       if(q.act&&!q.ride)fightPose(o.body.userData.joints,q.act,(net.now()-q.act.t)/1000)
       // B1097: a runner shedding speed braces through the slide (brace-rules.js).
-      const bw=brace(o.brake??={},o.raw||0,dt,!q.ride&&!q.seat&&!q.swimming&&!q.act&&!o.act&&!q.jump&&!falling)
+      const bw=brace(o.brake??={},o.raw||0,dt,!matched&&!q.ride&&!q.seat&&!q.swimming&&!q.act&&!o.act&&!q.jump&&!falling)
       if(bw&&j){
         j.legs[0].rotation.x=mix(j.legs[0].rotation.x,braced.lead,bw);j.shins[0].rotation.x=mix(j.shins[0].rotation.x,braced.leadShin,bw)
         j.legs[1].rotation.x=mix(j.legs[1].rotation.x,braced.back,bw);j.shins[1].rotation.x=mix(j.shins[1].rotation.x,braced.backShin,bw)
@@ -229,7 +238,7 @@ export function syncActors(dt){
         for(const l of j.legs){l.userData.hip??=l.position.y;l.position.y-=braced.drop*bw;l.userData.sunk=true}
       }
       // B1089: a change of state blends from the last pose drawn instead of snapping (pose-blend-rules.js).
-      const key=[q.moving||o.idle?.on,q.ride,q.seat,q.bench,q.stand?.sit,!!q.jump,!!q.mantle,!!q.hang,q.act?.k,q.swimming,!!q.carry,!!w.game?.pose].join()
+      const key=matched?(q.carry?'matched, carrying':'matched'):[q.moving||o.idle?.on,q.ride,q.seat,q.bench,q.stand?.sit,!!q.jump,!!q.mantle,!!q.hang,q.act?.k,q.swimming,!!q.carry,!!w.game?.pose].join()
       put(o,blend(o.blend??={},key,pose(o),G.elapsed))
       // B1169: the torso gives with a blow or a bullet (hit-react.js) and swings back.
       if(o.hitReact){const t=o.body.userData.joints.body;o.hitReact=settle(o.hitReact,dt);const r=o.hitReact||rest();t.rotation.x+=r.x;t.rotation.z+=r.z;t.rotation.y+=r.y}

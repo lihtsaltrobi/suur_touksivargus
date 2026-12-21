@@ -17,6 +17,8 @@ onFrame(473,dt=>{
   const others=new Map(w.others.map(q=>[q.id,q]))
   for(const [id,o] of G.actors){
     const q=id==='me'?p:others.get(id),j=o.body?.userData.joints
+    // B1090: a figure whose motion is matched has its feet held there (motion-match-rules.js).
+    if(o.match?.on){memory.delete(o);continue}
     if(!j?.legs||o.pose||o.act||busy(q)||(q===p&&(G.air>0||G.grounded===false)))continue
     if(o.position.distanceTo(camera.position)>near){memory.delete(o);continue}
     const clock=q===p?walk.clock:o.walk?.clock
@@ -32,4 +34,6 @@ onFrame(473,dt=>{
     if(id==='me')last=legs.map(s=>({w:s.w||0,at:s.at?{...s.at}:null}))
   }
 })
-testApi({footLock:{get mine(){return last},set off(v){off=!!v}}})
+testApi({footLock:{get mine(){
+  const m=G.actors.get('me')?.match
+  return m?.on?[0,1].map(i=>({w:m.held[i]?m.w[i]:0,at:m.held[i]?{x:m.plant[i*2],z:m.plant[i*2+1]}:null})):last},set off(v){off=!!v}}})

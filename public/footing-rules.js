@@ -20,12 +20,13 @@ export const toward=(w,want,dt)=>w+(want-w)*share(rate,dt)
 export const paceOf=(way,w)=>way?1+(way.pace-1)*w:1
 // Lays the way on the joints of a figure already posed for this frame, at weight w (person-art.js: arms[0] is the
 // left, - z lifts it out; + x is forward for a limb, - for the torso).
-export function lay(j,way,w){
+// legs: false leaves them alone.
+export function lay(j,way,w,legs=true){
   if(!j?.legs||!way||!(w>0))return
   for(let i=0;i<2;i++){
     const l=j.legs[i],s=j.shins?.[i],x=l.rotation.x
-    l.rotation.x=x*(1+(way.stride-1)*w)
-    if(way.lift&&s)s.rotation.x-=way.lift*w*Math.max(0,x)*2
+    if(legs)l.rotation.x=x*(1+(way.stride-1)*w)
+    if(legs&&way.lift&&s)s.rotation.x-=way.lift*w*Math.max(0,x)*2
     if(way.arms&&j.arms?.[i])j.arms[i].rotation.z+=(i?1:-1)*way.arms*w
   }
   if(j.body)j.body.rotation.x-=way.hunch*w

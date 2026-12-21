@@ -28,7 +28,10 @@ onFrame(471,dt=>{
     const want=on&&s.way&&s.next===undefined?1:0
     s.w=toward(s.w,want,dt)
     if(s.w<.02&&s.next!==undefined){s.way=s.next;s.kind=s.nextKind;s.next=undefined}
-    if(s.w>.01&&o.body&&!o.pose)lay(o.body.userData.joints,s.way,s.w)
+    // B1090: matched legs take shorter and higher steps themselves, so the feet do not slide.
+    const m=o.match?.on?o.match:null
+    if(m){m.stride=s.way?1+(s.way.stride-1)*s.w:1;m.lift=s.way?s.way.lift*s.w*1.5:0}
+    if(s.w>.01&&o.body&&!o.pose)lay(o.body.userData.joints,s.way,s.w,!m)
     if(id==='me')G.footing=paceOf(s.way,s.w)
   }
 })

@@ -8,9 +8,10 @@ export const rate={start:18,build:6,stop:22,shed:7,air:.35}
 export const walk=4.7,still=.05,stale=.25
 // start: picking up to walking pace; build: from there to a sprint; stop: easing down at walking pace or below;
 // shed: losing speed above it, the momentum; air: the share of all of them left off the ground.
+// B1090: also how motion-match-rules.js knows where the player will be.
+export const easing=(now,aim,grounded=true)=>(aim>now?(now<walk*.95?rate.start:rate.build):(now>walk*1.15?rate.shed:rate.stop))*(grounded?1:rate.air)
 export function glide([f,l],[wf,wl],dt,grounded=true){
-  const now=len(f,l),aim=len(wf,wl)
-  const k=(aim>now?(now<walk*.95?rate.start:rate.build):(now>walk*1.15?rate.shed:rate.stop))*(grounded?1:rate.air)
+  const k=easing(len(f,l),len(wf,wl),grounded)
   const u=1-Math.exp(-k*dt)
   const nf=f+(wf-f)*u,nl=l+(wl-l)*u
   return len(nf-wf,nl-wl)<still?[wf,wl]:[nf,nl]

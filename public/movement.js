@@ -216,6 +216,10 @@ export function move(dt){
   // B1096: a sharp turn of the heading while running plants the feet: the speed dips and builds up again (turn-about-rules.js).
   if(walking&&G.footVel&&G.grounded!==false)G.footVel.v=pivot(G.footVel.v,G.footHeading,p.a)
   G.footHeading=walking?p.a:undefined
+  if(walking){ // B1090: what the keys ask of the legs, for motion-match.js
+    const to=G.footWant??={f:0,l:0,at:0},speed=G.push?.bonk?0:(p.swimming?2.7:pace)*amount
+    to.f=ahead*speed;to.l=across*speed;to.at=G.elapsed
+  }
   for(let i=0;i<count;i++){
     if(walking&&i===count-1)feet.before(p)
     if(walking)p.a+=arrow*step*2

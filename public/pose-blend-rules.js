@@ -16,6 +16,9 @@ export function blend(s,key,pose,time){
     if(age>gone||!fresh)s.off=null
     else{const k=Math.exp(-age/fade);for(let i=0;i<pose.length;i++)pose[i]+=s.off[i]*k}
   }
-  s.last=pose.slice();s.at=time
+  // B1090: into the same list each time, no garbage.
+  if(s.last?.length!==pose.length)s.last=pose.slice()
+  else for(let i=0;i<pose.length;i++)s.last[i]=pose[i]
+  s.at=time
   return pose
 }

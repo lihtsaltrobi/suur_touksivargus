@@ -4,9 +4,13 @@
 // extrapolates briefly with their velocity when packets are late, and folds
 // any correction in smoothly so a late or bunched packet never snaps the actor.
 // remote.on=false goes back to chasing the newest packet, for before/after comparisons.
+import {sharp} from './turn-about-rules.js'
 export const remote={on:true}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-const mix=(u,v,f)=>({x:u.x+(v.x-u.x)*f,y:u.y+(v.y-u.y)*f,z:u.z+(v.z-u.z)*f,a:u.a+wrap(v.a-u.a)*f})
+// B1090: a turn about between two snapshots is a flick of the view, not a spin through the angles between: it comes
+// halfway, and sync.js draws it as it draws the player's own (turn-about-rules.js, B1096).
+const heading=(u,v,f)=>{const d=wrap(v-u);return Math.abs(d)>sharp?f<.5?u:v:u+d*f}
+const mix=(u,v,f)=>({x:u.x+(v.x-u.x)*f,y:u.y+(v.y-u.y)*f,z:u.z+(v.z-u.z)*f,a:heading(u.a,v.a,f)})
 
 // B1634: how far behind the present another player is drawn. A position takes the sender's 60 ms timer, the
 // uplink, up to one 66 ms server beat and the downlink to arrive, so a fixed 100 ms mostly extrapolated. Each
@@ -60,8 +64,27 @@ export function track({behind,lead=250,tau=.1,fast=100,keep=1000,...opts}={}){
     const u=list[i-1],v=list[i]
     return mix(u,v,(T-u.t)/(v.t-u.t))
   }
+  // B1090: where sample(T) is, into out {x,z,a}, without garbage; false when nothing has come yet.
+  function peek(T,out){
+    const n=list.length
+    if(!n)return false
+    let i=n-1
+    while(i>1&&list[i-1].t>T)i--
+    const v=list[i],u=n>1?list[i-1]:v
+    const f=u===v?0:T>=v.t?1+Math.min(T-v.t,lead)/(v.t-u.t):Math.max(0,(T-u.t)/(v.t-u.t))
+    out.x=u.x+(v.x-u.x)*f;out.z=u.z+(v.z-u.z)*f;out.a=heading(u.a,v.a,f)
+    return true
+  }
+  // B1090: the newest snapshot and how it was going, into out {t,x,z,a,vx,vz (m/s),spin (rad/s)}: the speed settles
+  // towards where the last change was taking it, half as far again (foot-momentum-rules.js at 60 ms a snapshot).
+  function tail(out){
+    const n=list.length,v=list[n-1],u=n>1?list[n-2]:v,o=n>2?list[n-3]:u,e=(v.t-u.t)/1000,g=(u.t-o.t)/1000,d=wrap(v.a-u.a)
+    out.t=v.t;out.x=v.x;out.z=v.z;out.a=v.a
+    out.vx=e>0?(v.x-u.x)/e:0;out.vz=e>0?(v.z-u.z)/e:0;out.spin=e>0&&Math.abs(d)<=sharp?d/e:0
+    if(e>0&&g>0){out.vx+=.5*(out.vx-(u.x-o.x)/g);out.vz+=.5*(out.vz-(u.z-o.z)/g)}
+  }
   return {
-    list,sample,
+    list,sample,peek,tail,
     get behind(){return delay},
     get target(){return fixed?behind:delayFor(ages,set)},
     get shown(){return shown},
@@ -107,6 +130,7 @@ export function track({behind,lead=250,tau=.1,fast=100,keep=1000,...opts}={}){
       const before=sample(T-dt*1000),f=1-Math.exp(-dt/tau)
       const moved={x:shown.x+target.x-before.x,y:shown.y+target.y-before.y,z:shown.z+target.z-before.z,a:shown.a+wrap(target.a-before.a)}
       shown=mix(moved,target,f)
+      if(Math.abs(wrap(target.a-moved.a))>sharp)shown.a=target.a // a turn about that came late: there is no halfway to it
       if(Math.hypot(target.x-shown.x,target.z-shown.z)>8)shown=target
       shown.a=wrap(shown.a)
       return shown

@@ -30,6 +30,10 @@ export function turn(s,target,dt,speed=0,on=true){
   s.a=target+(s.dur?s.off*(1-ease(s.t/s.dur)):0)
   return s.a
 }
+// B1090: how far the drawn figure will still be off the target h seconds from now, for motion-match.js.
+export const lag=(s,h)=>s.dur?s.off*(1-ease((s.t+h)/s.dur)):0
+// And how far a turn about by d will have got t seconds after it begins.
+export const turned=(d,t,speed)=>d*ease(t/turnTime(speed))
 // The velocity kept over a sharp turn of the heading while moving on foot: the feet plant, so it drops to a share.
 // v: [ahead, across] in the player's own frame; the momentum rules (foot-momentum-rules.js) build it up again.
 export function pivot(v,from,to){

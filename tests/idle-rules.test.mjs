@@ -31,6 +31,6 @@ test('B1094 B1111 the still time builds only standing; sync.js steps and fidgets
   idle(s,0,dt,false);assert.equal(s.still,0)
   const m=read('sync.js')
   assert.ok(m.includes('const s=idle(o.idle??=fresh(o.rotation.y),o.rotation.y,dt,still)'))
-  assert.ok(m.includes('q.moving||s.on,q.ride,q.carry,br,s.on&&!q.moving?shuffle:reach(o.pace||0))'))
+  assert.ok(m.includes('(q.moving||s.on),q.ride,q.carry,br,s.on&&!q.moving?shuffle:reach(o.pace||0))'))
   assert.ok(m.includes('fidget(s.still,o.body.userData.eyes?.seed||0)'))
 })

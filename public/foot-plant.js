@@ -8,8 +8,9 @@ import {fallen} from './bodies.js'
 const near=40
 let mine=null,off=false
 // Bends the legs of a posed figure at x,z (yaw a) for its ground; returns the drop to let it down by, or 0.
-function stand(j,x,y,z,a){
-  if(!j?.legs||!upright(j.legs,j.shins))return null
+// matched (B1090): a run bends the knee further than any other standing pose.
+function stand(j,x,y,z,a,matched){
+  if(!j?.legs||!matched&&!upright(j.legs,j.shins))return null
   const c=Math.cos(a),s=Math.sin(a),g=floor(x,z,y+.6)
   // B1101: on a stair the foot stands on its tread, not on the walk line over the treads' edges.
   const under=(u,v)=>stepAt(town.current(u,v)?.grades,u,v,g)??floor(u,v,y+.6)
@@ -31,7 +32,7 @@ onFrame(474,()=>{
     const q=id==='me'?p:others.get(id)
     if(!o.body||busy(q)||airborne(q)||o.body.position.y!==0)continue
     if(o.position.distanceTo(camera.position)>near)continue
-    const r=stand(o.body.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y)
+    const r=stand(o.body.userData.joints,o.position.x,o.position.y,o.position.z,o.rotation.y+(o.match?.on?o.body.rotation.y:0),o.match?.on)
     if(r){o.body.position.y=-r.drop;if(id==='me')mine=r}
   }
   for(const t of town.tiles.values())for(const rec of t.walkers){
