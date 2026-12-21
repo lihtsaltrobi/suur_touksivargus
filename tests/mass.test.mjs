@@ -98,3 +98,10 @@ test('driving: a car passes a parked scooter that flies off, and stops against a
   const held=go('Bolt',false);assert.ok(held.worst>13&&held.p.speed===0)
   const van=go('Van',true);assert.deepEqual(van.seen,[]);assert.ok(van.worst>13&&van.p.speed===0)
 })
+
+test('B1648: a car that drives into a bollard bends it over and keeps going, hardly dented even fast', () => {
+  for(const kmh of [30,50,90]){
+    const o=impact(1300,kmh/3.6,'bollard')
+    assert.equal(o.gives,'breaks',kmh);if(kmh>30)assert.ok(o.after>kmh/3.6*.8,kmh);assert.ok(crashWear(0,o.blow)<.6,kmh)
+  }
+})

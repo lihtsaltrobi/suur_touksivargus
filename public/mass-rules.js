@@ -23,7 +23,8 @@ export const masses={
   sign:post(25,40),
   stop:post(35,50),
   trafficLight:post(150,260),
-  bollard:post(60,600),
+  // B1648: a bollard at a crossing gives way like a sign: it bends over and the car hardly feels it (artur #21741).
+  bollard:post(40,40,.5),
   shelter:post(420,150,.8),
   bench:post(60,10,.3),
   fence:post(40,25,.5),
