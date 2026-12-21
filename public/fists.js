@@ -91,6 +91,8 @@ export function strikeDamage(kind,blocked){
 }
 // The act field of a player snapshot: a recent punch or kick, or a guard.
 export function validAct(act,now){
+  // B1666: pinned and hogtied by the police (cuffs-rules.js), held for as long as a pin can last.
+  if(act&&typeof act==='object'&&(act.k==='pinned'||act.k==='tied'))return Number.isFinite(act.t)&&Math.abs(now-act.t)<20000?{k:act.k,t:Math.round(act.t)}:undefined
   if(!act||typeof act!=='object'||!kinds.includes(act.k))return undefined
   if(act.k==='block')return {k:'block'}
   if(!Number.isFinite(act.t)||Math.abs(now-act.t)>=2000)return undefined

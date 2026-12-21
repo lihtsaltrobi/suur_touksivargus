@@ -24,6 +24,7 @@ import {tell,arrested} from './wanted.js' // B1628: the server keeps the level t
 import {fineOf,seize} from './arrest-rules.js' // B1629: the bail and what is seized, the same rules as the server's
 import {gearOf} from './gear-rules.js'
 import {arrests,bindNet as bindArrest} from './arrest.js'
+import * as cuffs from './cuffs.js' // B1666: the arrest as a struggle
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -178,7 +179,7 @@ const flinchPace=o=>o.userData.flinch?pace(o.userData.flinch.part,G.elapsed-o.us
 let leaving=[]
 export function retire(){
   for(const o of G.officers)leaving.push({o,speed:o.userData.speed*.6,walk:true,home:nearestHome(o.position.x,o.position.z)})
-  G.officers=[];grab=0
+  G.officers=[];grab=0;cuffs.release()
   if(squadVan){leaving.push({o:squadVan.van,speed:9,walk:false,home:nearestHome(squadVan.van.position.x,squadVan.van.position.z)});squadVan=null}
 }
 export function walkHome(dt){
@@ -336,12 +337,16 @@ export function police(dt){
       }
     }
   }
-  let reach=false,n=0
+  let reach=false,n=0,holding=0
   for(const o of G.officers){
     const knock=o.userData.knock
     if(knock){
       if(G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);continue}
       o.userData.knock=null
+    }
+    // B1666: an officer holding the pinned player stays over them, facing them.
+    if(cuffs.holding()&&distance(o.position)<2.2){
+      o.rotation.y=Math.atan2(o.position.x-p.x,o.position.z-p.z);n++;holding++;reach=true;continue
     }
     // B1195: to the player while in sight, else to search round where they saw it last.
     const q=o.position,to=target(n++),a=Math.atan2(q.x-to.x,q.z-to.z)
@@ -352,16 +357,28 @@ export function police(dt){
     approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
     stepNpc(o,G.elapsed);flinching(o)
     if(w.armed)armed(o,d,seen)
-    if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,G.walls))reach=true
+    if(distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,G.walls)){reach=true;holding++}
   }
   // In a car the officers only get hits in; on a bike or scooter they pull the rider off.
   if(reach&&enclosed(p.ride||p.seat?.type)&&G.elapsed>nextHit){damage(12,null,'Police');nextHit=G.elapsed+.9}
   else if(reach&&p.ride)dismount(true)
   else if(reach&&p.seat&&!enclosed(p.seat.type))seats.out(true)
-  const held=grabbed(grab,dt,reach&&!p.ride&&!p.seat&&!down())
-  grab=held.grab
-  if(held.busted)arrest()
+  // B1666: the catch is a struggle (cuffs.js): the officers in reach pin the player, the cuffs take time, and
+  // Space thrown fast enough throws the officers off. The arrest comes only once the cuffs are on.
+  cuffs.takedown(dt,reach&&!p.ride&&!p.seat&&!down()?holding:0)
 }
+// B1666: the player threw the officers off: those at hand are shoved back and lie a moment, and resisting counts.
+function shoved(){
+  for(const o of G.officers){
+    if(distance(o.position)>2.4||o.userData.knock)continue
+    const angle=Math.atan2(o.position.x-p.x,o.position.z-p.z)
+    const end=slide({x:o.position.x,y:o.position.y,z:o.position.z},angle,2.4,G.walls)
+    o.position.x=end.x;o.position.z=end.z
+    o.userData.knock={at:G.elapsed,angle,pose:tumble()}
+  }
+  offend(crimes.resist,true)
+}
+onSetup(()=>cuffs.bind({arrest,resisted:shoved}))
 // B1048: an armed officer holds a pistol, raises it at the player in sight and fires every so often; a shot lands by
 // chance, and not on a calm or protected player.
 function armed(o,d,seen){
@@ -385,5 +402,7 @@ onFrame(400,dt=>police(dt))
 onFrame(410,dt=>tidyChases(dt))
 onFrame(430,()=>reportChase())
 onFrame(460,()=>showStations())
-testApi({arrest,offend,watchers,armedPolice:{get shots(){return shots},get armed(){return !!w.armed}}})
+testApi({arrest,offend,watchers,armedPolice:{get shots(){return shots},get armed(){return !!w.armed}},
+  // B1666: the officers on the ground, for a browser probe (a nested object keeps the getter live).
+  police:{get officers(){return G.officers.map(o=>({x:o.position.x,z:o.position.z,hp:o.userData.hp,knocked:!!o.userData.knock}))}}})
 onEvent(125,e=>{if(e.witness&&!w.game)witness.receive(e.witness)})
