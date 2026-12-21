@@ -6,6 +6,7 @@ import {banks,bankOf,accrue,moveFee,depositFee,withdrawFee,withdrawable,wealthOf
 import {purse} from './purse.js'
 import {group,box,sign} from './art.js'
 import {toast} from './hud.js'
+import {freeze,lift} from './freeze.js'
 import {onSetup,onFrame,onPrompt,onUi,ask,testApi,p,w,net,stats,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
 import {damage} from './wounds.js'
@@ -87,7 +88,7 @@ function build(){
     box(g,c,0,1.3,0,2.4,2.6,1.6);box(g,0xbfe3ff,0,1.2,-.81,1.6,1.6,.04);box(g,0x202838,0,2.72,0,2.6,.24,1.8)
     sign(g,b.name,0,3.25,0,Math.max(2.4,b.name.length*.17),.5,b.color,'#ffffff',true)
     sign(g,'€',0,4.15,0,.8,.8,'#f2c94c','#202838',true)
-    g.visible=false;return g
+    g.visible=false;return freeze(g) // B1703: a kiosk stays put
   })
 }
 onSetup(()=>{
@@ -99,7 +100,7 @@ onFrame(483,()=>{
   banks.forEach((b,i)=>{
     const g=kiosks[i]
     g.visible=!w.game&&distance(b)<400
-    if(g.visible)g.position.y=floor(b.x,b.z)
+    if(g.visible)lift(g,floor(b.x,b.z))
   })
 })
 const near=()=>banks.find(b=>distance(b)<3.2)

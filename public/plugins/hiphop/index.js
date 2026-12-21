@@ -1,5 +1,6 @@
 import {T,box,cyl,orb,group,sign,batch,pedestrian,ink} from '../../art.js'
 import {solid} from '../../city.js'
+import {moving} from '../../freeze.js'
 import {along} from '../../venues.js'
 import {wardrobe} from '../../crowd.js'
 import {dance} from '../bar/party.js'
@@ -83,7 +84,7 @@ function build(root){
 }
 export function scenery(t){
   ground=t.height(stage.x,stage.z)
-  live.parts=build(group(t.g,stage.x,ground,stage.z,stage.a))
+  live.parts=build(moving(group(t.g,stage.x,ground,stage.z,stage.a))) // B1703: the crew dances and the lights turn (freeze.js)
   t.keep.push([stage.x,stage.z,9],[marker.x,marker.z,9])
   t.solids.push(solid(stage.x,stage.z,deck.wide,deck.deep,ground+deck.high,stage.a))
   for(const d of [-1,1]){const q=stage.world(d*6.7,1.1);t.solids.push(solid(q.x,q.z,1.6,1.4,ground+2.6,stage.a))}
@@ -144,7 +145,7 @@ export function enter(world){
   const x=clamp(at.x,-9,9),z=clamp(at.z,deck.deep/2+1,crowdZone.z+8)
   w.warp(x,z,Math.atan2(x,z))
   if(ground==null||!live.parts?.g.parent){saved=live.parts;built=true;live.parts=build(w.root)}
-  else{const o=stage.local(0,0);w.outside.visible=true;w.outside.rotation.y=-stage.a;w.outside.position.set(o.x,-ground,o.z)}
+  else{const o=stage.local(0,0);w.outside.visible=true;w.outside.rotation.y=-stage.a;w.outside.position.set(o.x,-ground,o.z);w.outside.updateMatrix()} // B1703: the city root is frozen
   w.solids.push(solid(0,0,deck.wide,deck.deep,deck.high+2),solid(-6.7,1.1,1.6,1.4,2.6),solid(6.7,1.1,1.6,1.4,2.6))
 }
 const crowd=()=>w.members.length
@@ -193,7 +194,7 @@ export function tick(){
 export function exit(){
   const q=stage.world(w.p.x,w.p.z)
   w.back={x:q.x,y:(ground??w.back.y)+.1,z:q.z,a:w.p.a+stage.a}
-  w.outside.rotation.y=0;w.outside.position.set(0,0,0)
+  w.outside.rotation.y=0;w.outside.position.set(0,0,0);w.outside.updateMatrix()
   if(built)live.parts=saved
   live.hype=null;w=null
 }

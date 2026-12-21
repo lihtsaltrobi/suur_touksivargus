@@ -57,7 +57,7 @@ function place(){
 export function enter(world){
   w=world;leave=w.leave;seen=shown=null;leaving=false;full=w.now()
   if(ground==null)draw(group(w.root,0,-MAT,0))
-  else{w.outside.visible=true;w.outside.position.set(-ring.x,-ground-MAT,-ring.z)}
+  else{w.outside.visible=true;w.outside.position.set(-ring.x,-ground-MAT,-ring.z);w.outside.updateMatrix()} // B1703: the city root is frozen
   // The ropes hold the fighters in.
   for(const d of [-1,1])w.solids.push(solid(0,d*HALF,HALF*2,.2,1.5),solid(d*HALF,0,.2,HALF*2,1.5))
   w.warp(out(-1).x,out(-1).z,0)
@@ -96,5 +96,5 @@ export function exit(){
   // Everyone leaves by the gate; the two fighters take its two sides.
   const i=mine(),o=ring.world(out(i).x,out(i).z)
   w.back={x:o.x,y:w.back?.y||0,z:o.z,a:out(i).a}
-  w.outside.position.set(0,0,0);w=null
+  w.outside.position.set(0,0,0);w.outside.updateMatrix();w=null
 }

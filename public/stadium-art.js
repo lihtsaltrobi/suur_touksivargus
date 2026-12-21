@@ -6,6 +6,7 @@
 import {T,group,box,cyl,orb,sign,batch,pedestrian,ink} from './art.js'
 import {floors,grounds,solid} from './city.js'
 import {wardrobe} from './crowd.js'
+import {moving} from './freeze.js'
 import {stadium,middle,inside,stands,gate,fences,fenceHigh,deck,screen,truss,crowd,rakeAt,standPoint,songs,band,name} from './stadium-rules.js'
 
 // What stadium.js animates, while the tile that holds it is built.
@@ -160,11 +161,11 @@ floors.push(t=>{
   const strip=glow(g,0xff4fa0,du,high-.15,v0-.03,u1-u0,.12,.06)
   // ---- Lights: moving heads under the front truss, four sky beams from the towers.
   const heads=Array.from({length:10},(_,i)=>{
-    const pivot=group(g,u0+1+(u1-u0-2)*i/9,truss.y,v0);box(pivot,black,0,.25,0,.5,.5,.5)
+    const pivot=moving(group(g,u0+1+(u1-u0-2)*i/9,truss.y,v0));box(pivot,black,0,.25,0,.5,.5,.5)
     const cone=own(beamCone(2.2,34),pivot);pivot.cone=cone;return pivot
   })
   const sky=[[u0-1,v0],[u1+1,v0],[u0-1,v1],[u1+1,v1]].map(([u,v],i)=>{
-    const pivot=group(g,u,truss.top+.8,v),cone=own(beamCone(1.6,140),pivot)
+    const pivot=moving(group(g,u,truss.top+.8,v)),cone=own(beamCone(1.6,140),pivot)
     cone.rotation.x=Math.PI;pivot.cone=cone;return pivot
   })
   // ---- Flame jets along the front of the deck and smoke from its corners (instanced, scaled by stadium.js).
@@ -175,7 +176,8 @@ floors.push(t=>{
   smoke.userData.spots=[[u0+2,high,v0+2],[u1-2,high,v0+2],[u0+5,high,v0+5],[u1-5,high,v0+5],[-3,high,v0+3],[3,high,v0+3]]
   for(const m of [flames,smoke]){m.count=0;m.frustumCulled=false}
   // ---- The band: voice at the front, guitar and bass either side, drums on the riser. Nobody in particular.
-  const player=(u,v,y,seed,look)=>{const f=group(g,u,y,v,0);return {f,j:pedestrian(f,look,wardrobe(seed)).userData.joints}}
+  // B1703: the band dances and the lights turn inside the frozen tile (freeze.js), so they keep their own matrices.
+  const player=(u,v,y,seed,look)=>{const f=moving(group(g,u,y,v,0));return {f,j:pedestrian(f,look,wardrobe(seed)).userData.joints}}
   const singer=player(0,v0+3,high,2208,0),guitarist=player(-6,v0+4.5,high,3311,2),bassist=player(6,v0+4.5,high,4417,1),drummer=player(0,dv+3,high+1,5519,3)
   cyl(g,ink,0,high+.75,v0+2.5,.04,1.5,.04);orb(g,0x333344,0,high+1.52,v0+2.5,.1,.13,.1)
   guitar(guitarist.j,0xc8202a);guitar(bassist.j,0x1b1b1f,true)

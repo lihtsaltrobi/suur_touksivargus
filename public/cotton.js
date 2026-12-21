@@ -6,6 +6,7 @@ import {goods,weaves,plants,regrow,field,plantAt,loom,fresh,revive,ripe,pick,can
 import {shelves} from './pantry.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {freeze,lift} from './freeze.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,ui,outside,distance,floor} from './game.js'
 import * as named from './name-store.js'
 
@@ -86,9 +87,9 @@ shelves.push(()=>{load();return '<h3>Varud</h3><div class=r id=varud><b>'+Object
 onUi(458,()=>{load();if(root?.visible)show()})
 onFrame(488,()=>{
   if(p.room!=='city'){if(root)root.visible=false;return}
-  root??=build()
+  root??=freeze(build()) // B1703: the field and the shed stay put
   root.visible=distance(field)<300
-  root.position.y=floor(field.x,field.z)
+  lift(root,floor(field.x,field.z))
 })
 onPrompt(258.5,()=>{
   if(!free()||distance(field)>16)return false

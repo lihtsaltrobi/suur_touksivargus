@@ -6,6 +6,7 @@ import {box,orb,group,sign,figure,ink} from './art.js'
 import {villem,cellar,questions,hint,wrong,dealers,item,teaser,route,price,fresh,revive,talk,line,check,solve,known,canKnock,open,buy,tape} from './secret-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {freeze,lift,moving} from './freeze.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
@@ -40,7 +41,7 @@ function buildCellar(){
   box(g,0x2f7a3a,0,.55,1.01,1.1,.95,.06)
   box(g,ink,.35,.55,1.06,.08,.08,.06)
   for(const x of [-.65,.65])box(g,0x6b6860,x,.55,1.02,.12,1.05,.1)
-  marker=group(g,0,2.4,1)
+  marker=moving(group(g,0,2.4,1)) // B1703: it turns, the cellar mouth round it is frozen
   orb(marker,0x4cff7a,0,0,0,.28,.4,.28)
   marker.visible=false
   return g
@@ -93,9 +94,9 @@ function hideout(){
 onUi(459,()=>{load();if(marker)marker.visible=known(state)})
 onFrame(489,dt=>{
   if(p.room!=='city'){if(stall)stall.visible=false;if(hatch)hatch.visible=false;return}
-  stall??=buildStall();hatch??=buildCellar()
+  stall??=buildStall();hatch??=freeze(buildCellar())
   stall.visible=distance(villem)<250;hatch.visible=distance(cellar)<250
-  stall.position.y=floor(villem.x,villem.z);hatch.position.y=floor(cellar.x,cellar.z)
+  stall.position.y=floor(villem.x,villem.z);lift(hatch,floor(cellar.x,cellar.z))
   if(marker?.visible)marker.rotation.y+=dt*2
 })
 onPrompt(226,()=>{

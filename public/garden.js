@@ -7,6 +7,7 @@ import {stock} from './pantry.js'
 import {ingredients} from './bake-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {freeze,lift} from './freeze.js'
 import {onPrompt,onUi,onFrame,testApi,ask,p,w,stats,ui,outside,distance,floor} from './game.js'
 import * as named from './name-store.js'
 
@@ -159,9 +160,9 @@ onUi(457,()=>{
 let saved=0
 onFrame(487,()=>{
   if(p.room!=='city'){if(root)root.visible=false;return}
-  root??=build()
+  root??=freeze(build()) // B1703: the beds and the stand stay put; a plant is a new object
   root.visible=distance(garden)<300
-  root.position.y=floor(garden.x,garden.z)
+  lift(root,floor(garden.x,garden.z))
   // Growth is saved now and then; actions save at once.
   if(performance.now()-saved>5000){saved=performance.now();if(owner!==undefined){load();save()}} // B1622: load first, the server's copy may be newer
 })

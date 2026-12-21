@@ -96,7 +96,7 @@ export function enter(world){
   // The real place shows around the festival, turned so that the stage frame is the room's.
   const y=level()
   if(y==null){drawArch(group(w.root));box(w.root,0x7fae5a,0,-.2,20,160,.3,120)}
-  else{const c=Math.cos(place.a),n=Math.sin(place.a),o=w.outside;o.visible=true;o.rotation.y=-place.a;o.position.set(-(place.x*c-place.z*n),-y,-(place.x*n+place.z*c))}
+  else{const c=Math.cos(place.a),n=Math.sin(place.a),o=w.outside;o.visible=true;o.rotation.y=-place.a;o.position.set(-(place.x*c-place.z*n),-y,-(place.x*n+place.z*c));o.updateMatrix()} // B1703: the city root is frozen
   choir=singers();dancers=couples();fire=flame(w.root);fire.visible=false
   leader=pedestrian(group(w.root,podium.x,.5,podium.z,0),2,{model:0,skin:0,hair:1,hairColor:3,outfit:3})
   cyl(w.root,0x8e2f3f,podium.x,.25,podium.z,1.5,.5,1.5);w.solids.push(solid(podium.x,podium.z,1.2,1.2,.5))
@@ -183,6 +183,6 @@ export function tick(dt){
 export function exit(){
   if(mine)w.change({['laul:'+w.net.id]:''},()=>{},()=>{})
   hud?.remove();output.close()
-  w.outside.rotation.y=0;w.outside.position.set(0,0,0)
+  w.outside.rotation.y=0;w.outside.position.set(0,0,0);w.outside.updateMatrix()
   w=hud=mine=run=choir=dancers=leader=fire=null
 }

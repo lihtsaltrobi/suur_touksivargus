@@ -2,6 +2,7 @@ import {actionHint} from './actions.js'
 import {T,box,group} from './art.js'
 import {loadPlugins} from './plugins.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
+import {hold} from './freeze.js'
 import {enclosed} from './physics.js'
 import {arm,roundsOf} from './weapons.js'
 import {wallet,bindNet,purse} from './purse.js'
@@ -117,7 +118,9 @@ const spawn={...local(10.65,6.1),a:-Math.PI/4-.18,y:.1}
 const stats=wallet(arm({health:100,ammo:90})) // B1496: stats.money is a view of the server-held purse (purse.js)
 const p={...spawn,room:'city',look:0,name:'',ride:'',carry:false,moving:false,get health(){return stats.health}}
 share({plugins,spawn,stats,p})
-const outside=group(scene),town=city(outside,plugins,warm)
+// B1703: the scene and the city root stay put, so the walk recomposes only what moves inside them (freeze.js). A
+// minigame that shifts the city round its own floor calls outside.updateMatrix().
+const outside=hold(group(hold(scene))),town=city(outside,plugins,warm)
 const wreck=wrecks(outside,sound.thud,sound.boom)
 share({outside,town,wreck})
 const saved=load()

@@ -1,5 +1,6 @@
 // B1012: the old town's houses with their real roofs, plastered fronts and small windows, the wall towers
 // in limestone and the church spires. city.js calls draw() instead of facades.js for every packed house.
+import {moving} from './freeze.js'
 import {T} from './art.js'
 import {snowy} from './winter.js'
 import {within} from './roadway.js'
@@ -110,7 +111,7 @@ function toomasVane(root,x,y,z){
     copper:new T.MeshStandardMaterial({color:0x35584a,metalness:.45,roughness:.55,side:T.DoubleSide})}
   const g=new T.Group(),figure=new T.Mesh(vane.geo,vane.copper)
   g.position.set(x,y,z);g.name='Vana Toomas';figure.castShadow=true
-  g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(g)
+  g.add(figure,new T.Mesh(vane.pin,vane.copper));root.add(moving(g)) // B1703: it turns inside the frozen tile (freeze.js)
   figure.onBeforeRender=()=>{g.rotation.y=toomasTurn(wind.time.value,wind.power.value)}
 }
 const walled=([map,panes])=>worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME))),'building'),'building'),'oldwall',rows) // B1244, B1238; B1234: streaks, moss

@@ -5,6 +5,7 @@ import {T,box,cyl,group,sign,dispose} from './art.js'
 import {inside,hospital} from './city.js'
 import {cemeteries,memorials,stones,fence,gates,within,nearMemorial,burning} from './cemetery-rules.js'
 import {toast} from './hud.js'
+import {freeze,lift} from './freeze.js'
 import {G,onSetup,onFrame,onUi,onPrompt,ask,testApi,p,w,net,town,outside,ui,distance,floor} from './game.js'
 
 const plans=cemeteries.map(c=>({c,box:bounds(c)})),built=new Map()
@@ -48,7 +49,7 @@ function build(t){
       sign(o,'Kalmistu',0,2.75,0,2.6,.5,'#2f3a33','#f2efe6',true)
     }
   }
-  return g
+  return freeze(g) // B1703: stones, fence and gates stay put (the gates that open are doors.js's own)
 }
 function stoneAt(m){
   const g=group(outside,m.x,0,m.z)
@@ -89,10 +90,10 @@ onSetup(()=>{
 })
 onFrame(486,dt=>{
   if(p.room!=='city')return
-  marks??=memorials.map(stoneAt)
+  marks??=memorials.map(m=>freeze(stoneAt(m))) // B1703: the candles are new objects, their flames move
   for(const [key,b] of built)if(town.tiles.get(key)?.built!==b.built){dispose(b.g);built.delete(key)}
   for(const [key,t] of town.tiles)if(t.built&&!built.has(key))built.set(key,{built:t.built,g:build(t)})
-  marks.forEach((g,i)=>{const m=memorials[i];g.visible=distance(m)<350;if(g.visible)g.position.y=floor(m.x,m.z)})
+  marks.forEach((g,i)=>{const m=memorials[i];g.visible=distance(m)<350;if(g.visible)lift(g,floor(m.x,m.z))})
   for(const f of flames)f.scale.y=1+Math.sin(performance.now()*.02+f.position.x*9)*.25
 })
 onUi(486,()=>{if(marks)candles()})

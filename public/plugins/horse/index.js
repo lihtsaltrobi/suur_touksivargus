@@ -100,7 +100,7 @@ export function enter(world){
   if(ground==null)draw(group(w.root,0,-.05,0))
   else{
     const o=court.local(0,0)
-    w.outside.visible=true;w.outside.rotation.y=-court.a;w.outside.position.set(o.x,-ground-.05,o.z)
+    w.outside.visible=true;w.outside.rotation.y=-court.a;w.outside.position.set(o.x,-ground-.05,o.z);w.outside.updateMatrix() // B1703: the city root is frozen
   }
   spot=cyl(w.root,0xffd24b,0,.075,0,2.4,.035,2.4);spot.visible=false
   // The fence posts stand in the city; the room keeps the matching colliders.
@@ -149,4 +149,4 @@ export function tick(){
   const goal=charging?'Power '+power(w.now()-charging).toFixed(1)+' / '+d.toFixed(1)+' m':held?'Aim at hoop · Hold F for distance':'Collect the ball'
   return (mine?goal:w.name(t)+' shooting')+' · '+(s.challenge?'Match from gold spot · ':'')+w.members.map(id=>w.name(id)+' −'+(s.scores?.[id]||0)).join('  ')+' · X leave'
 }
-export function exit(){w.outside.position.set(0,0,0);w.outside.rotation.y=0;w=ball=spot=null;charging=null}
+export function exit(){w.outside.position.set(0,0,0);w.outside.rotation.y=0;w.outside.updateMatrix();w=ball=spot=null;charging=null}
