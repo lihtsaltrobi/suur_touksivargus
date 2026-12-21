@@ -172,8 +172,7 @@ test('B1645 the kerb reads: its top lighter, its face darker, its arris catching
   assert.ok(KERB_LOOK.top>1&&KERB_LOOK.face<1&&KERB_LOOK.arris>0&&KERB_LOOK.round<.1)
   const [a,b]=SNOW.upright
   assert.ok(a<b&&b<1&&a>0)
-  for(const k of ['pavement','path','joints','kerb','wet'])assert.ok(SNOW[k]>0&&SNOW[k]<1,k)
-  assert.ok(SNOW.pavement<1&&SNOW.bank<1,'some of the pavement and its stones show in winter')
+  for(const k of ['kerb','wet'])assert.ok(SNOW[k]>0&&SNOW[k]<1,k)
   const w=read('winter.js')
   assert.match(w,/float onKerb=lying\*/)
   assert.match(w,/normal=normalize\(normal-\(viewMatrix\*vec4\(roadBump\.x,0\.,roadBump\.y,0\.\)\)\.xyz\)/)
@@ -183,4 +182,35 @@ test('B1645 a pavement keeps its rows out to its full width and its paving to th
   const s=read('streets.js')
   assert.match(s,/walkAt=m=>5\.3\+\.1\*Math\.min\(6\.5,/)
   assert.ok(5.3+.1*6.5<6,'below the dropped kerb\'s code')
+})
+
+// B1668: winter as the photos of snowy streets show it (rob: "Vaata mingeid lumise tänava pilte netist").
+const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2]
+test('B1668 the winter pavement is packed light snow with a darker, browner walking lane, no hard-edged patches', () => {
+  const {packed,worn,wear,lane,from,middle}=SNOW.walk
+  assert.ok(lum(packed)>.5&&lum(packed)<.75,'off-white to light grey, darker than fresh snow')
+  assert.ok(packed[0]>=packed[2],'a little beige, not blue')
+  assert.ok(lum(worn)<lum(packed)/2&&worn[0]>worn[2],'the lane is darker and brown-grey')
+  assert.ok(wear>.5&&wear<1&&lane>.3&&lane<1&&from>1&&middle>0)
+  const w=read('winter.js')
+  assert.doesNotMatch(w,/float lies=/,'no patches cleared to the stones (B1645)')
+  assert.doesNotMatch(w,/float ragged=/,'no painted bank on the pavement (B1652)')
+  assert.match(w,/edgeAt=-vReach\.y/,'the snow lies thicker along the wall')
+})
+test('B1668 the carriageway: packed snow, dark wet wheel tracks, brown slush between them; main roads cleared more', () => {
+  const {snow,cleared,wet,slush,foot,gauge,track,lane,side,main,often}=SNOW.road
+  assert.ok(lum(snow)>lum(cleared)&&lum(cleared)>lum(slush)&&lum(slush)>lum(foot)&&lum(foot)>lum(wet),'snow, cleared, slush, foot slush, wet tracks')
+  assert.ok(slush[0]>slush[2],'slush is grey-brown')
+  assert.ok(gauge>1.3&&gauge<1.9&&track>.1&&track<.5&&lane>2.5&&lane<4&&side<main&&often[0]<often[1])
+  assert.ok(SNOW.paint>.5&&SNOW.paint<1&&SNOW.gloss>0&&SNOW.gloss<1)
+  const g=read('winter.js')
+  assert.match(g,/vSlush>3\.25\|\|slushNoise/,'a red cycle lane is under the snow')
+  assert.match(read('wet.js'),/wetMask\*=mix\(1\.,snowWet,uSnow\)/,'only the wet tracks shine')
+})
+test('B1668 the bank: white on top, its road side grey-brown, lumpy, lit by its own smooth normals', () => {
+  assert.ok(lum(SNOW.heap.grime)<.5&&SNOW.heap.grime[0]>SNOW.heap.grime[2]&&SNOW.heap.dirt>0&&SNOW.heap.relief>0)
+  const w=read('winter.js')
+  assert.match(w,/else if\(vSlush>9\.5&&vSlush<11\.5\)\{/)
+  assert.match(w,/if\(vSlush>9\.5&&vSlush<11\.5\)normal=normalize\(vBankN\);/)
+  assert.match(w,/vBankN=normalMatrix\*objectNormal;/)
 })

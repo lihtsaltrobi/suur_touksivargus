@@ -80,3 +80,41 @@ test('the paving to a house counts on from the pavement, not from 0',()=>{
     assert.ok(Math.abs(walk-Math.min(6.5,from))<1e-3,'walk '+walk.toFixed(3)+' at '+from.toFixed(3)+' m from the road')
   }
 })
+
+// B1668: in winter the plough's bank is laid along the kerb into the surface mesh (no draw call of its own), cut where
+// another way comes across; none at all in summer.
+test('B1668 a snow bank along the kerb in winter, cut where a path crosses, none in summer',()=>{
+  const make=()=>{const t={x:0,z:0,g:new T.Group(),grid:Array(289).fill(0),ways:[{line:[[10,-30],[10,30]],width:2}]};t.height=(u,v)=>terrain(t,u,v);return t}
+  const laid=snow=>{
+    const t=make(),road=pavement(t,{snow})
+    road.add((d,s=0)=>[d,-s],0,60,8)
+    road.finish()
+    assert.equal(t.g.children.length,1,'one mesh, one draw call')
+    const g=t.g.children[0].geometry,p=g.attributes.position,slush=g.attributes.slush,meet=g.attributes.meet
+    return {g,p,banks:[...Array(p.count).keys()].filter(i=>slush.getX(i)>9.5&&slush.getX(i)<11.5),meet}
+  }
+  assert.equal(laid(false).banks.length,0)
+  const {g,p,banks,meet}=laid(true)
+  assert.ok(banks.length>100)
+  for(const i of banks){
+    const from=Math.abs(p.getZ(i))-4
+    assert.ok(from>-.3&&from<1.4,'on the kerb, a foot on the road: '+from.toFixed(2))
+    assert.ok(p.getY(i)<1.2)
+    assert.ok(meet.getX(i)>=0&&meet.getX(i)<=1)
+  }
+  // Both sides of the street, high in places.
+  assert.ok(banks.some(i=>p.getZ(i)>0)&&banks.some(i=>p.getZ(i)<0))
+  assert.ok(banks.some(i=>p.getY(i)>.4))
+  // The path at x 10 keeps its way across: no part of the heap stands over it.
+  const tall=banks.filter(i=>p.getY(i)>.15)
+  assert.ok(!tall.some(i=>Math.abs(p.getX(i)-10)<1+1.4),'cut at the path')
+  // Lit from above: its faces turn up.
+  const idx=g.index.array,set=new Set(banks)
+  let up=0,down=0
+  for(let k=0;k<idx.length;k+=3)if(set.has(idx[k])){
+    const [a,b,c]=[idx[k],idx[k+1],idx[k+2]].map(i=>new T.Vector3().fromBufferAttribute(p,i))
+    const n=new T.Vector3().subVectors(b,a).cross(new T.Vector3().subVectors(c,a))
+    if(n.y>1e-6)up++;else if(n.y<-1e-6)down++
+  }
+  assert.ok(up>0&&down===0,'up '+up+' down '+down)
+})
