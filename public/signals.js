@@ -62,12 +62,12 @@ function release(walkers){
   }
 }
 // Each of a tile's cars and walkers to the tile it is in now; a chase car's claim of the road goes to the obstacles.
-let pooled=0
+let pooled=0,round=0
 const into=(map,x,z,o)=>{const k=key(x,z);let l=map.get(k);if(!l)map.set(k,l=[]);l.push(o)}
 function sortOut(t,obstacles,boxes){
   let sirens=0
   for(let i=0;i<t.cars.length;i++){
-    const car=t.cars[i]
+    const car=t.cars[i];car.round=round
     if(car.pursuit&&car.actor.parent){
       // A chase car with its siren: the road ahead of it is claimed, it runs red itself.
       const q=car.actor.position,pieces=sirenClaims(q.x,q.y,q.z,car.actor.rotation.y)
@@ -85,7 +85,6 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   const dt=before==null?0:Math.max(0,Math.min(.1,time-before));before=time
   for(const [car,v] of held)if(car.slow===v)car.slow=0
   held.clear()
-  for(const [car,st] of turning)if(!car.actor.parent||Math.hypot(car.actor.position.x-st.s.x,car.actor.position.z-st.s.z)>st.s.box+5)turning.delete(car)
   let lights=0,flash=0,waiting=0,crossing=0,left=0,right=0,sirens=0
   // The cars and walkers by the tile they are in now (not the tile whose street started them: a route of 120 m and
   // more crosses into the next tiles), so each junction sees all of them near it.
@@ -94,8 +93,12 @@ export function lights(tiles,time,obstacles,boxes,minutesAt,weekend){
   for(const l of walkers.values())l.length=0
   if(cars.size>64)cars.clear()
   if(walkers.size>64)walkers.clear()
-  pooled=0
+  pooled=0;round++
   for(const t of tiles.values())sirens+=sortOut(t,obstacles,boxes)
+  // A car keeps its whole tile in memory (its tick), so nothing here may outlive the tile: the records left over from
+  // a busier frame let go of their cars, and a car that no tile has any more is not turning.
+  for(let i=pooled;i<carPool.length&&carPool[i].car;i++)carPool[i].car=null
+  for(const [car,st] of turning)if(car.round!==round||!car.actor.parent||Math.hypot(car.actor.position.x-st.s.x,car.actor.position.z-st.s.z)>st.s.box+5)turning.delete(car)
   for(const t of tiles.values()){
     if(!t.signals?.length)continue
     const tileCars=cars.get(key(t.x,t.z))||none,tileWalkers=walkers.get(key(t.x,t.z))||none

@@ -18,7 +18,7 @@ import {G,onFrame,onPrompt,testApi,ask,p,w,net,town,outside,stats,ui,floor,down}
 import {earn} from './earn.js'
 
 let root=null,skew=0,pinned=null,lastLook=-1e9,last=''
-const drawn=[],found=[],forced=[],done=new Set(),seen=new Set(),spotCache=new Map()
+const drawn=[],found=[],forced=[],done=new Set(),seen=new Set(),spotCache=new WeakMap()
 const now=()=>pinned??net.now()+skew
 const pose={x:0,z:0,a:0,moving:false,shown:false,size:0,lift:0},st={stage:'',f:0}
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!p.chill
@@ -29,7 +29,6 @@ function spotsOf(i,j){
   if(!t?.built)return null
   const had=spotCache.get(t)
   if(had)return had
-  if(spotCache.size>40)spotCache.clear()
   const s=R.spotsIn(i,j,t.ways,t.rails);spotCache.set(t,s);return s
 }
 
