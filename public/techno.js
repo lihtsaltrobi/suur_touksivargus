@@ -94,10 +94,15 @@ function music(t,metres,x,y,z){
   const q=bus.pan
   if(q.positionX){q.positionX.value=x;q.positionY.value=y;q.positionZ.value=z}else q.setPosition(x,y,z)
   // Events are booked a quarter of a second ahead on the shared clock, as the accordion player's notes.
-  const from=Math.max(bus.heard,t),to=t+.25
-  if(to-from>2){bus.heard=to;return} // back from a long stall: skip, do not pile up events
+  // B1721: further ahead when the frames come slowly (up to 2 s), so a slow machine does not leave gaps between
+  // the bookings and hear only scraps of the loop as a crackle; the loudness and the walls still follow at once
+  // (they are on the bus, not on the booked notes).
+  const real=performance.now()/1000,gap=bus.at?real-bus.at:0;bus.at=real
+  const ahead=Math.min(2,Math.max(.25,gap*1.5))
+  const from=Math.max(bus.heard,t),to=t+ahead
+  if(to-from>4){bus.heard=to;return} // back from a long stall: skip, do not pile up events
   if(level>0)for(const e of due(from,to)){play(bus.ctx,bus.input,e,clock+(e.when-t));bus.events++}
-  bus.heard=to
+  bus.heard=Math.max(bus.heard,to) // B1721: a shorter look ahead after a long one never books the same notes twice
 }
 
 onFrame(346,dt=>{
