@@ -12,6 +12,7 @@ import {now} from './season.js'
 import {deck,terrain} from './streets.js'
 import {carriageway} from './roadway.js'
 import {grip} from './road-surface.js'
+import {plain} from './plain.js'
 import {dismount} from './dismount.js'
 import {toast} from './hud.js'
 import {cityReady} from './loading-rules.js'
@@ -375,7 +376,7 @@ $('dbgSave').onclick=save
 async function save(){
   const text=$('dbgText').value.trim()
   if(!text)return
-  renderer.render(scene,camera) // the drawing buffer is only readable in the task that drew it
+  plain(renderer,scene,camera) // the drawing buffer is only readable in the task that drew it (B1707: smoothed, plain.js)
   const shot=renderer.domElement.toDataURL('image/png')
   const body={text,category:shown?.kind?short[shown.kind]:short[cat],at:withAt(location.href,here()),source:picked?.id||null,spot:shown?.label||null,shot}
   try{

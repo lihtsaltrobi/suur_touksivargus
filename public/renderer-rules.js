@@ -43,6 +43,13 @@ export const isWebGPU=renderer=>!!renderer?.isWebGPURenderer
 // 'shaderChecks' 'on' or 'off' wins, for measuring.
 export const shaderChecks=(search,stored,debug=false)=>stored==='on'||stored!=='off'&&(search==='?test'||!!debug)
 
+// B1707: the WebGL canvas's own context. The 3D picture reaches it multisampled from elsewhere (bloom.js's picture with
+// the effects on, plain.js's 4× framebuffer without them), so the canvas needs neither multisampling nor depth, and
+// its 4× colour and depth (about 66 MB at 1920×1080) and their resolve each frame are saved. localStorage 'canvasAA'
+// 'on' gives the canvas its multisampling and depth back, for comparing: then plain.js draws straight to it as before.
+export const canvasAAKey='canvasAA'
+export const canvasOptions=stored=>{const aa=stored==='on';return {antialias:aa,depth:aa,stencil:false}}
+
 // WebGPURenderer has no ShaderChunk, so the roll-off that replaces three.js's CustomToneMapping place-holder (B1573,
 // light-rules.js) does not reach it. Khronos PBR Neutral is the nearest built-in: it too keeps the colours below about
 // 0.76 as they are and compresses only the bright end. The other curves are built in on both.

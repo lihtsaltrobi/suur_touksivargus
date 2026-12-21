@@ -131,8 +131,8 @@ test('wired: taa.js nudges the camera, resolves against the history, the row in 
   assert.match(bloom,/begin\(size\.x,size\.y\)/)
   assert.match(bloom,/unjitter\(\)/)
   assert.match(bloom,/resolve\(/)
-  // The canvas keeps its own multisampling (B1316): the plain draw is unchanged.
-  assert.match(src('main.js'),/new T\.WebGLRenderer\(\{canvas,antialias:true[,}]/)
+  // The plain draw stays 4× multisampled (B1316), since B1707 through plain.js rather than the canvas's own.
+  assert.match(bloom,/idle\(\);plain\(renderer,scene,camera\);return\}/)
 })
 
 test('wired: the fades turn their pattern with the shared uniform; the shadows keep theirs still', () => {

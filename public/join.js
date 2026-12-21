@@ -5,6 +5,7 @@ import {local} from './city.js'
 import {startPicker} from './start-map.js'
 import {wearing,keepLook} from './season-wear.js'
 import {joinTabs} from './join-tabs.js'
+import {plain} from './plain.js' // B1707: the preview keeps its smoothed edges
 
 // B1620: true when this browser had no look of its own and the player joined with the screen's defaults untouched:
 // then the look the server kept for this identity (main.js, resume.js kept) is taken instead.
@@ -81,7 +82,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
     town.update(p.x,p.z,now/1000)
     const labels=town.tiles.get('0,0')?.g?.getObjectsByProperty('isSprite',true).filter(o=>o.userData.marker)||[]
     for(const label of labels)label.visible=false
-    renderer.render(scene,camera)
+    plain(renderer,scene,camera)
     for(const label of labels)label.visible=true
     frame=requestAnimationFrame(preview)
   }

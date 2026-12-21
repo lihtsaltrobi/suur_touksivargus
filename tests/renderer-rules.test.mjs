@@ -70,7 +70,7 @@ test('wired: WebGPU is loaded only on demand, and WebGL stays as it was', () => 
   assert.match(r,/if\(!wantsWebGPU\(mode\)\)return done\(\)/)
   assert.ok(r.indexOf('wantsWebGPU(mode)')<r.indexOf("import('./vendor/three.webgpu"),'decided before the module is asked for')
   assert.match(r,/await renderer\.init\(\)/)
-  assert.match(main,/if\(!renderer\)try\{renderer=new T\.WebGLRenderer\(\{canvas,antialias:true/)
+  assert.match(main,/if\(!renderer\)try\{renderer=new T\.WebGLRenderer\(\{canvas,\.\.\.canvasOptions\(/) // B1707
   assert.match(src('vendor/three.webgpu.min.js'),/from"\.\/three\.core\.min\.js"/)
   // The guards: one helper, in every module that touches WebGL directly.
   for(const f of ['bloom.js','unseen.js','material-release.js','pace.js','skylight.js','tone.js'])assert.match(src(f),/isWebGPU\(renderer\)/,f)

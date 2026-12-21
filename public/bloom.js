@@ -1,7 +1,7 @@
 // B1309: a moderate bloom (bloom-rules.js), a row in the Controls panel (H): Väljas, Mõõdukas, Tugev. Kept in this
 // browser; without a choice it is Mõõdukas, and off on the low graphics setting (quality.js level 2 and up).
-// Off, the city is drawn straight to the screen as before. On:
-//  1. the city goes into a picture of the canvas's size, 4× multisampled like the canvas, drawn exactly as it would
+// Off, the city is drawn straight to the screen as before (B1707: through plain.js's 4× framebuffer). On:
+//  1. the city goes into a picture of the canvas's size, 4× multisampled, drawn exactly as it would
 //     be to the screen: it counts as an XR target for three.js, which then applies the tone mapping and the sRGB
 //     output there as well (RGBA8, so the bytes are the screen's). Every material keeps its program, so switching
 //     builds no shaders anew.
@@ -26,6 +26,7 @@ import {aoMode,occlude,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
 import {taaOn,aaSamples,begin,unjitter,resolve,composite,idle} from './taa.js'
 import {joinGlsl as volGlsl} from './volfog-rules.js'
 import {isWebGPU} from './renderer-rules.js'
+import {plain,letGo} from './plain.js' // B1707: the plain draw, still 4× multisampled (the canvas has none)
 import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 // B1256: the light in the mist (volfog.js, which fills these in): wanted() whether it is drawn this frame, scatter()
@@ -79,7 +80,7 @@ function release(){
   city=null;downs=[];ups=[]
 }
 // glow: the bloom's levels too; depth: the city's depth as a texture, for the ambient occlusion and the TAA;
-// samples: 4 as the canvas, 0 with TAA alone (B1315).
+// samples: 4 (the canvas itself has none since B1707), 0 with TAA alone (B1315).
 function fit(width,height,glow,depth,samples=4){
   if(city&&city.width===width&&city.height===height&&!!downs.length===glow&&!!city.depthTexture===depth&&city.samples===samples)return
   release()
@@ -114,7 +115,8 @@ export function draw(){
   }
   const mode=bloomMode(),ao=aoMode(),aa=taaOn(),fog=fogLight.wanted() // B1256: the light in the mist (volfog.js)
   look.mode=mode;look.ao=ao;look.taa=aa;look.fog=fog
-  if(mode==='off'&&ao==='off'&&!aa&&!fog){if(city)release();occlude(null);fogLight.scatter(null);idle();renderer.render(scene,camera);return}
+  if(mode==='off'&&ao==='off'&&!aa&&!fog){if(city)release();occlude(null);fogLight.scatter(null);idle();plain(renderer,scene,camera);return}
+  letGo(renderer) // B1707: plain.js's 4× framebuffer is not needed while the city goes into its own picture
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)
   if(s)look.settings=s
   renderer.getDrawingBufferSize(size)

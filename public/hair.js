@@ -1,6 +1,7 @@
 import {T,person,dispose} from './art.js'
 import {cuts,dyes,gymFields,wear,slots,presetOf,presets} from './appearance.js'
 import * as named from './name-store.js'
+import {plain} from './plain.js'
 
 export function hairFields(form,profile){
   const {hair}=form.elements
@@ -64,10 +65,8 @@ export function mirror(canvas,look,profile,renderer,full=false){
   }
   const src=renderer.domElement,scale=Math.min(src.width/canvas.width,src.height/canvas.height,1)
   const w=Math.floor(canvas.width*scale),h=Math.floor(canvas.height*scale)
-  const ratio=renderer.getPixelRatio()
-  renderer.setViewport(0,0,w/ratio,h/ratio)
-  renderer.render(scene,camera)
+  // B1707: in the bottom left corner of the game's canvas, 4× multisampled as the canvas itself no longer is (plain.js).
+  plain(renderer,scene,camera,[0,0,w,h])
   canvas.getContext('2d').drawImage(src,0,src.height-h,w,h,0,0,canvas.width,canvas.height)
-  renderer.setViewport(0,0,src.width/ratio,src.height/ratio)
   dispose(scene)
 }
