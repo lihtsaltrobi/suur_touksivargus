@@ -7,9 +7,10 @@
 import {dayFog} from './light-rules.js'
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 export const mix=(a,b,t)=>{const c=[16,8,0].map(s=>Math.round(((a>>s)&255)+(((b>>s)&255)-((a>>s)&255))*clamp(t)));return (c[0]<<16)|(c[1]<<8)|c[2]}
-// The sky from the horizon (fog) through the middle (about 9° up) to the top.
+// The sky from the horizon (fog) through the middle (about 9° up) to the top. B1715: the day's top is the guide's
+// zenith (docs/art-direction.md) and its middle a calm blue between it and the horizon, not a loud cyan.
 export const sky={
-  day:{zenith:0x0974e7,mid:0x7dc7ff,horizon:dayFog},
+  day:{zenith:0x4a8fd8,mid:0x9cc3e6,horizon:dayFog},
   dusk:{zenith:0x28347e,mid:0x8064ae,horizon:0xec9f8a},
   night:{zenith:0x0a1741,mid:0x15225a,horizon:0x1c233d},
 }

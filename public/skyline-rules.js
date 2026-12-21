@@ -251,15 +251,23 @@ export const REPICK=120
 // the house it stands in for would. Beyond it the box comes out of the fog over `fade` metres and then sinks back
 // into it with distance: at least `base` of the fog colour on a clear day, all of it at `reach` and beyond. Rain and
 // snow thicken it (the fog's end comes in from 365 m to 160 m, weather.js), so in a storm the skyline is gone.
-export const HAZE={fade:90,base:.22,wet:.97,reach:9000,clearFar:365,stormFar:160}
+// B1715: it comes out slowly and only half way (fade 90 → 300 m, base .22 → .5), so the edge of the built tiles is no
+// pale belt with bright boxes popping back behind it; the spires and towers (the points) keep more (`spire`), so the
+// landmarks still read. The far ground (fields, built-up land, sea) stays hazier (`land`), is all fog colour by `ground`
+// metres past the fog's end and no longer turns darker and bluer with distance (skyline.js), so no green or dark band
+// lies along the horizon.
+export const HAZE={fade:300,base:.5,spire:.32,land:.72,wet:.97,reach:9000,ground:2200,clearFar:365,stormFar:160}
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 // (GLSL's smoothstep wants its edges in order, so both write it as one minus the rising one.)
-export const thick=fogFar=>HAZE.base+(HAZE.wet-HAZE.base)*(1-smooth(HAZE.stormFar,HAZE.clearFar,fogFar))
-export function haze(d,fogNear,fogFar){
+export const thick=(fogFar,base=HAZE.base)=>base+(HAZE.wet-base)*(1-smooth(HAZE.stormFar,HAZE.clearFar,fogFar))
+// kind: 'boxes', 'points' (the spires, a clearer base) or 'ground' (the far land and sea).
+export function haze(d,fogNear,fogFar,kind='boxes'){
   if(d<fogFar)return smooth(fogNear,fogFar,d)
-  const emerge=1-smooth(fogFar,fogFar+HAZE.fade,d),b=thick(fogFar)
-  return Math.max(emerge,b+(1-b)*(1-Math.exp(-3*(d-fogFar)/HAZE.reach)))
+  const emerge=1-smooth(fogFar,fogFar+HAZE.fade,d),b=thick(fogFar,kind==='points'?HAZE.spire:kind==='ground'?HAZE.land:HAZE.base)
+  const h=Math.max(emerge,b+(1-b)*(1-Math.exp(-3*(d-fogFar)/HAZE.reach)))
+  if(kind!=='ground')return h
+  return Math.max(h,smooth(fogFar,fogFar+HAZE.ground,d))
 }
 // The depth a far box is drawn at: its own up to the fog's end, beyond it squeezed into `band` metres. Only the depth
 // changes, not where it is on the screen, so houses lost in the fog (all fog colour) no further than fogFar+band can
@@ -267,8 +275,9 @@ export function haze(d,fogNear,fogFar){
 // every box well inside that, the TV tower 9 km off too.
 export const SQUEEZE={band:50,scale:2000}
 export const squeeze=(d,fogFar)=>d<=fogFar?d:fogFar+SQUEEZE.band*(1-Math.exp(-(d-fogFar)/SQUEEZE.scale))
-// Far off the boxes turn a little bluer and darker than their paint (the air between), before the haze.
-export const BLUE=[.46,.52,.66]
+// Far off the boxes turn a little bluer and darker than their paint (the air between), before the haze, over
+// BLUE_OVER metres past the fog's end.
+export const BLUE=[.46,.52,.66],BLUE_OVER=600
 
 // ---- Windows at night ----
 // Storeys 3.1 m, windows 3.4 m apart along a wall. The share lit follows the city's homes and offices (night-rules.js
@@ -278,11 +287,12 @@ export const windowDensity=({home=0,office=0}={})=>clamp(home*.6+office*.35,0,.5
 
 const f=v=>(+v).toFixed(4)
 export const glsl=`
-float skyHaze(float d,float fogNear,float fogFar){
+float skyHaze(float d,float fogNear,float fogFar,float base,float ground){
   if(d<fogFar)return smoothstep(fogNear,fogFar,d);
-  float b=${f(HAZE.base)}+${f(HAZE.wet-HAZE.base)}*(1.-smoothstep(${f(HAZE.stormFar)},${f(HAZE.clearFar)},fogFar));
+  float b=base+(${f(HAZE.wet)}-base)*(1.-smoothstep(${f(HAZE.stormFar)},${f(HAZE.clearFar)},fogFar));
   float emerge=1.-smoothstep(fogFar,fogFar+${f(HAZE.fade)},d);
-  return max(emerge,b+(1.-b)*(1.-exp(-3.*(d-fogFar)/${f(HAZE.reach)})));
+  float h=max(emerge,b+(1.-b)*(1.-exp(-3.*(d-fogFar)/${f(HAZE.reach)})));
+  return max(h,ground*smoothstep(fogFar,fogFar+${f(HAZE.ground)},d));
 }
 float skySqueeze(float d,float fogFar){
   return d<=fogFar?d:fogFar+${f(SQUEEZE.band)}*(1.-exp(-(d-fogFar)/${f(SQUEEZE.scale)}));

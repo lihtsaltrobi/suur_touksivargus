@@ -15,6 +15,10 @@ test('by day the sky is a clear blue over the hazy horizon, with no sunset glow'
   const [r,g,b]=rgb(s.zenith);assert.ok(b>200&&b>g&&g>r,'zenith '+s.zenith.toString(16))
   assert.equal(s.horizon,dayFog);assert.equal(s.glowStrength,0)
   assert.equal(duskAt(1),0);assert.equal(duskAt(0),0)
+  // B1715: a calm sky, the guide's zenith (docs/art-direction.md) and a middle between it and the horizon.
+  const sat=c=>{const v=rgb(c);return (Math.max(...v)-Math.min(...v))/Math.max(...v)}
+  assert.equal(s.zenith,0x4a8fd8)
+  assert.ok(sat(s.mid)<.4&&sat(s.mid)>sat(s.horizon)&&sat(s.mid)<sat(s.zenith),'mid '+s.mid.toString(16))
 })
 test('at dusk the horizon is warm orange-pink under a purple middle and a deep blue-purple top',()=>{
   for(const minutes of [20*60+45,21*60,5*60]){

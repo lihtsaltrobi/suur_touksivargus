@@ -189,11 +189,20 @@ test('haze: the street fog up to its end, out of it over the fade, then back int
   assert.ok(near(haze(f-.01,n,f),1,1e-3))
   // Continuous at the fog's end, then clearest just past the fade.
   assert.ok(near(haze(f,n,f),1,1e-9))
+  // B1715: out of the fog slowly and only about half way, so no pale belt with bright boxes behind it.
   const clear=haze(f+HAZE.fade,n,f)
-  assert.ok(clear<.4&&clear>=HAZE.base,clear)
+  assert.ok(clear<.6&&clear>=HAZE.base&&HAZE.base>=.45,clear)
+  assert.ok(HAZE.fade>=200,'no pop over a few dozen metres')
+  assert.ok(haze(f+90,n,f)>.75,'still mostly fog 90 m past the end')
   let last=clear
   for(let d=f+HAZE.fade;d<20000;d+=250){const h=haze(d,n,f);assert.ok(h>=last-1e-12);last=h}
   assert.ok(haze(9000,n,f)>.9&&haze(9000,n,f)<1,'the TV tower from the old town is faint but there')
+  // The spires keep more of their colour, so the landmarks still read; the far ground is hazier and all fog colour
+  // within a few kilometres (no green or dark band along the horizon).
+  for(const d of [f+HAZE.fade,1500,4000])assert.ok(haze(d,n,f,'points')<haze(d,n,f)&&haze(d,n,f,'ground')>haze(d,n,f))
+  assert.equal(haze(f+HAZE.ground,n,f,'ground'),1)
+  assert.equal(haze(f-1,n,f,'points'),haze(f-1,n,f),'the same street fog inside it')
+  assert.ok(near(haze(f,n,f,'points'),1,1e-9)&&near(haze(f,n,f,'ground'),1,1e-9),'continuous at the fog\'s end')
   // In a storm the fog comes to 160 m and the skyline is nearly gone.
   assert.ok(thick(160)>.95&&near(thick(365),HAZE.base))
   assert.ok(haze(800,20,160)>.95)
@@ -214,8 +223,9 @@ test('windows: none by day, a sparse share at night',()=>{
   assert.ok(windowDensity({home:1,office:1})<=.5)
 })
 test('the shader has the same numbers',()=>{
-  assert.match(glsl,/float skyHaze\(float d,float fogNear,float fogFar\)/)
+  assert.match(glsl,/float skyHaze\(float d,float fogNear,float fogFar,float base,float ground\)/)
   assert.match(glsl,new RegExp(HAZE.fade.toFixed(4)))
+  assert.match(glsl,new RegExp(HAZE.ground.toFixed(4)))
   assert.match(glsl,new RegExp(SQUEEZE.scale.toFixed(4)))
 })
 test('skyline.js is a feature and adds three meshes, none casting shadows',()=>{
