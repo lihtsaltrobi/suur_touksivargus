@@ -2,7 +2,8 @@
 // convolver with the tail of the space and a delay for the first wall's answer; both come back to the speakers
 // beside the dry sound. A tail is noise made once per kind of space and audio context. In the city the houses
 // round the player set the levels every half second; the convolver changes, with a crossfade, only when the
-// player goes into another kind of space (a narrower street, a passage, a room).
+// player goes into another kind of space (a narrower street, a passage, a room). Giving a convolver its tail takes 5 to
+// 9 ms, so the city's few are made once, one at a time, and kept (B1731).
 import {spaces,roomSpace,rays,reach,hit,street,under,glassed,impulse} from './reverb-rules.js'
 import {inside} from './hush-rules.js'
 import {enclosure} from './propagation-rules.js'
@@ -16,30 +17,44 @@ function tail(ctx,key,seconds,hz){
   if(!kept.has(key))kept.set(key,impulse(ctx,seconds,hz))
   return kept.get(key)
 }
+// The city's kinds of space: the lengths of the streets' tails and the passage.
+const streets={s:.6,m:1.1,l:1.7},city=[...Object.entries(streets).map(([size,s])=>['street-'+size,s,5000]),['passage',spaces.passage.tail,spaces.passage.hz]]
 function build(live){
   const {ctx,master}=live,send=ctx.createGain(),air=ctx.createBiquadFilter(),out=ctx.createGain()
   const slap=ctx.createDelay(.25),back=ctx.createGain(),answer=ctx.createGain()
   air.type='lowpass';air.frequency.value=5000;out.gain.value=0;back.gain.value=0;answer.gain.value=0
   master.connect(send);send.connect(air);air.connect(slap);slap.connect(back);back.connect(slap);slap.connect(answer);answer.connect(out);out.connect(ctx.destination)
-  return {ctx,master,send,air,out,slap,back,answer,conv:null,key:''}
+  return {ctx,master,send,air,out,slap,back,answer,conv:null,key:'',kept:new Map()}
 }
 function drop(){
   if(!bus)return
   const b=bus;bus=null
   b.out.gain.setTargetAtTime(0,b.ctx.currentTime,.05)
-  setTimeout(()=>{try{b.master.disconnect(b.send)}catch{};b.out.disconnect();b.conv?.node.disconnect()},400)
+  setTimeout(()=>{try{b.master.disconnect(b.send)}catch{};b.out.disconnect();b.conv?.node.disconnect();for(const c of b.kept.values())c.node.disconnect()},400)
 }
+// A silent convolver with the tail of a kind of space.
+function convolver(key,seconds,hz){
+  const {ctx}=bus,node=ctx.createConvolver(),gain=ctx.createGain()
+  node.normalize=false;node.buffer=tail(ctx,key,seconds,hz);gain.gain.value=0
+  node.connect(gain);gain.connect(bus.out)
+  return {node,gain,off:0}
+}
+const keep=(key,seconds,hz)=>bus.kept.set(key,convolver(key,seconds,hz))
 // The convolver for the kind of space `key`, crossfaded from the one before.
 function use(key,seconds,hz){
   if(bus.key===key)return
-  const {ctx}=bus,t=ctx.currentTime,old=bus.conv
-  if(old){old.gain.gain.setTargetAtTime(0,t,.15);setTimeout(()=>{old.node.disconnect();old.gain.disconnect()},1200)}
+  const {ctx,air,kept}=bus,t=ctx.currentTime,old=bus.conv
+  if(old){
+    old.gain.gain.setTargetAtTime(0,t,.15)
+    // A kept one only stops being fed: it rings out unheard and costs nothing once it is silent.
+    old.off=setTimeout(()=>{air.disconnect(old.node);if(![...kept.values()].includes(old)){old.node.disconnect();old.gain.disconnect()}},1200)
+  }
   bus.key=key;bus.conv=null
   if(!seconds)return
-  const node=ctx.createConvolver(),gain=ctx.createGain()
-  node.normalize=false;node.buffer=tail(ctx,key,seconds,hz);gain.gain.value=0;gain.gain.setTargetAtTime(1,t,.15)
-  bus.air.connect(node);node.connect(gain);gain.connect(bus.out)
-  bus.conv={node,gain}
+  if(!kept.has(key)&&city.some(c=>c[0]===key))keep(key,seconds,hz)
+  const conv=kept.get(key)||convolver(key,seconds,hz)
+  clearTimeout(conv.off);air.connect(conv.node);conv.gain.gain.setTargetAtTime(1,t,.15)
+  bus.conv=conv
 }
 function nearby(){
   const houses=[],ways=[]
@@ -60,7 +75,7 @@ export function sense(){
   const ear=(p.y||0)+1.6,hits=[]
   for(let i=0;i<rays;i++){const a=i*2*Math.PI/rays,h=hit(houses,p.x,p.z,Math.sin(a),Math.cos(a));hits.push(h&&{d:h.d,high:h.top-ear})}
   const s=street(hits),size=s.tail<.8?'s':s.tail<1.3?'m':'l'
-  return {kind:'street',key:'street-'+size,...s,tail:{s:.6,m:1.1,l:1.7}[size],hits,closed:enclosure(hits)} // B1201: closed, for the check
+  return {kind:'street',key:'street-'+size,...s,tail:streets[size],hits,closed:enclosure(hits)} // B1201: closed, for the check
 }
 onFrame(479,dt=>{
   const live=sound.audio()
@@ -74,6 +89,8 @@ onFrame(479,dt=>{
   state=s
   // In the open there is too little echo to be worth a convolver.
   use(s.wet>=.03?s.key:'',s.tail,s.hz)
+  // The others ahead of time, one each half second: the first ones come under the loading screen.
+  const ahead=city.find(c=>!bus.kept.has(c[0]));if(ahead)keep(...ahead)
   const t=bus.ctx.currentTime
   bus.out.gain.setTargetAtTime(s.wet,t,.25);bus.air.frequency.setTargetAtTime(s.hz,t,.25)
   if(s.slap)bus.slap.delayTime.setTargetAtTime(s.slap,t,.1)
