@@ -1,7 +1,13 @@
 // B1557: shoppers in a Christmas panic. In December (Tallinn time) a few people run round outside the shops and
 // the Christmas market muttering about presents. Pure rules for xmas-panic.js and the tests.
 export const month=(date=new Date())=>+new Intl.DateTimeFormat('en',{timeZone:'Europe/Tallinn',month:'numeric'}).format(date)
-export const season=(date=new Date())=>month(date)===12
+// B1701: asked every frame; the calendar is slow to ask (a new Intl formatter each time), so once a minute is enough.
+let askedAt=NaN,answer=false
+export const season=(date=new Date())=>{
+  const minute=Math.floor(+date/60000)
+  if(minute!==askedAt){askedAt=minute;answer=month(date)===12}
+  return answer
+}
 export const near=150,perPlace=2,most=6,speed=3.4
 export const lines=['Kus see kink on?!','Kõik on läbi müüdud!','Mul on veel kuus kinki!','Ämmale veel midagi!','Kas sokid on liiga igav kink?!',
   'Eelmisel aastal kinkisin ka küünla…','Kas e-pood jõuab veel õigeks ajaks?!','Kingikaart! Kingikaart on alati hea!','Lapsed tahavad mingit tõuksi!',
