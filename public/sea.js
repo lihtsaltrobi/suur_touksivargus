@@ -5,10 +5,26 @@ import {carrier} from './grades.js'
 import {now} from './season.js'
 import {onJetty} from './fish-rules.js'
 import {waveMap} from './waves.js'
+import {SHORE,shoreField,shoreAt,softField,strips,encode} from './shore-rules.js'
 
+// B1728: the smooth shore (shore-rules.js), worked out once for a tile's sea and shared by every copy of the tile
+// that carries the same strips. Null on a tile with no sea round it.
+const fields=new WeakMap()
+export function shoreOf(t){
+  const key=t?.sea?.length?t.sea:t?.seaNear?.length?t.seaNear:null
+  if(!key)return null
+  let f=fields.get(key)
+  if(!f||f.x!==t.x||f.z!==t.z||f.near!==t.seaNear){
+    f={x:t.x,z:t.z,near:t.seaNear,field:shoreField(strips(t),t.x-150,t.z-150,{near:!!t.seaNear})}
+    fields.set(key,f)
+  }
+  return f.field
+}
+// In the water the player sees: under the smooth shore line, off it (past the tile's square) the strips themselves.
 export function inBay(tile,x,z){
-  return !!tile?.sea?.some(([a,b,c,d])=>x>=tile.x+a&&x<tile.x+b&&z>=c&&z<d)&&
-    deck(tile,x,z)==null
+  const field=shoreOf(tile),d=field&&shoreAt(field,x,z)
+  const wet=d!=null?d<0:!!tile?.sea?.some(([a,b,c,d])=>x>=tile.x+a&&x<tile.x+b&&z>=c&&z<d)
+  return wet&&deck(tile,x,z)==null
 }
 
 // Paths and bridges over or along a pond stay walkable within their mapped width.
@@ -39,8 +55,14 @@ export const tide={value:0}
 // switching detail costs no shader compile. The light follows the dome and the weather in aerial.js.
 const waves={value:waveMap()}
 export const waterLight={value:new T.Vector4()},waterState={value:new T.Vector4()},waterLamp={value:new T.Vector4()}
+// B1728: a tile's shore (shore-rules.js) as a two-channel map: the signed distance and how natural the shore is
+// (a beach 1, a harbour's quay 0).
+// Off the bay (ponds, the open sea by the ferry and Aegna) shoreBox.w is 0 and the water is deep everywhere.
+const deep=new T.DataTexture(new Uint8Array([0,255]),1,1,T.RGFormat);deep.needsUpdate=true
+// A whole number of turns per tide cycle (4096 s), so nothing jumps when the clock wraps.
+const turn=k=>(2*Math.PI*k/4096).toFixed(6),F=v=>Number.isInteger(v)?v+'.':String(v)
 const water=calm=>new T.ShaderMaterial({
-  uniforms:{time:tide,waves,waterLight,waterState,waterLamp,...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide,
+  uniforms:{time:tide,waves,waterLight,waterState,waterLamp,shore:{value:deep},shoreBox:{value:new T.Vector4(0,0,0,0)},...T.UniformsUtils.clone(T.UniformsLib.fog)},fog:true,side:T.DoubleSide,
   vertexShader:`
     #include <fog_pars_vertex>
     varying vec3 world;
@@ -54,8 +76,8 @@ const water=calm=>new T.ShaderMaterial({
     #include <fog_pars_fragment>
     varying vec3 world;
     uniform float time;
-    uniform sampler2D waves;
-    uniform vec4 waterLight,waterState,waterLamp;
+    uniform sampler2D waves,shore;
+    uniform vec4 waterLight,waterState,waterLamp,shoreBox;
     // xy: slope, z: crest height. Rotate the slopes back from the patch's wind direction.
     // Travel a whole number of repeats per tide cycle (4096 seconds), shorter waves moving slower.
     vec3 wave(vec2 p,vec2 wind,float scale,vec2 travel){
@@ -64,9 +86,20 @@ const water=calm=>new T.ShaderMaterial({
       return vec3(turn*w.xy,w.z);
     }
     void main(){
+      // B1728: the shore: past its line the ground shows (the mesh reaches a little over it), towards it the water
+      // shallows. A harbour's quays (shore-rules.js HARBOURS) keep deep water to the wall.
+      float sd=-${F(SHORE.water)},soft=1.;
+      if(shoreBox.w>.5){vec2 sh=texture2D(shore,(world.xz-shoreBox.xy)*shoreBox.z).rg;sd=sh.r*${F(SHORE.water+SHORE.land)}-${F(SHORE.water)};soft=sh.g;}
+      if(sd>0.)discard;
+      float depth=-sd,shallow=(1.-smoothstep(0.,13.,depth))*(.25+.75*soft);
       vec3 eye=normalize(cameraPosition-world);
       float day=waterState.x,wet=waterState.y,tier=waterState.z;
-      vec2 p=world.xz;
+      // B1728: seen from far the 33 m patch must not repeat: a slow field kilometres across warps the waves and
+      // varies the wind over the bay, rougher and darker in a gust, smooth and sky-bright in a calm.
+      float g1=texture2D(waves,mat2(.8,-.6,.6,.8)*world.xz/1733.-vec2(1.,0.)*(time/4096.)).z-.5;
+      float g2=tier<2.5?texture2D(waves,mat2(-.28,.96,-.96,-.28)*world.xz/619.-vec2(-1.,2.)*(time/4096.)).z-.5:0.;
+      float gust=clamp(.5+2.4*(g1+.6*g2),0.,1.);
+      vec2 p=world.xz+vec2(g1,g2)*9.;
       vec3 w=wave(p,vec2(.8,.6),1./33.,vec2(281.,21.));
       w+=wave(p,vec2(.96,-.28),1./12.7,vec2(407.,-39.))*.83;
       if(tier<2.5){
@@ -76,7 +109,8 @@ const water=calm=>new T.ShaderMaterial({
           w+=wave(p,vec2(1.,0.),1./.81,vec2(1781.,138.))*.29;
         }
       }
-      vec2 slope=w.xy*(${calm?'.19':'.73'}+wet*.13);
+      float far=smoothstep(250.,1600.,length(cameraPosition-world));
+      vec2 slope=w.xy*(${calm?'.19':'.73'}+wet*.13)*mix(.45,1.4,gust)*(1.-.5*shallow)*(1.-.4*far);
       vec3 normal=normalize(vec3(slope.x,1.,slope.y));
       vec3 reflected=reflect(-eye,normal);
       // Schlick for air/water. Below-horizon rays see another wave face.
@@ -87,7 +121,9 @@ const water=calm=>new T.ShaderMaterial({
         sky=tier<2.5?aerialSkyLinear(reflected):mix(aerialHorizon,aerialMid,clamp(reflected.y*4.,0.,1.));
       #endif
       float crest=clamp(.4+w.z,0.,1.);
-      vec3 body=mix(vec3(.005,.035,.057),vec3(.015,.117,.13),crest*crest);
+      vec3 body=mix(vec3(.005,.035,.057),vec3(.015,.117,.13),crest*crest)*mix(1.3,.8,gust);
+      // B1728: over sand the shallows turn a light green.
+      body=mix(body,vec3(.07,.16,.13),shallow*.8);
       body*=.025+day*(.98-.43*wet);
       vec3 color=mix(body,sky,fresnel*(.32+.52*smoothstep(-.18,.08,reflected.y)));
       // A broken path of light on facets facing the sun (moon after dusk).
@@ -104,6 +140,16 @@ const water=calm=>new T.ShaderMaterial({
           color+=vec3(.36,.16,.04)*waterLamp.w*pow(spot,62.)/(1.+.008*dot(toLamp,toLamp));
         }
       }
+      // B1728: the surf, from the same distance and the clock: a wash line at the water's edge that runs up and back,
+      // and on a beach (full detail) lines of foam rolling in, broken up by the wave crests.
+      float swell=tier<2.5?sin(time*${turn(600)}+dot(world.xz,vec2(.11,.07))+w.z*3.):0.;
+      float reach=.22+(.5+.38*swell)*soft;
+      float foam=1.-smoothstep(reach*.55,reach,depth);
+      if(tier<1.5){
+        float roll=1.-fract(depth/5.5+time*${F(900/4096)}+w.z*.9);
+        foam=max(foam,.75*pow(roll,4.)*(1.-smoothstep(1.,8.,depth))*smoothstep(-.12,.22,w.z+.1*g1)*soft);
+      }
+      color=mix(color,vec3(.86,.92,.92)*(.03+.97*day)*(1.-.25*wet),foam);
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment> // B1303, B1304: the same curve and exposure as the shore around it
       #include <colorspace_fragment>
@@ -113,48 +159,56 @@ const water=calm=>new T.ShaderMaterial({
 export const seaMaterial=water(false)
 // B1500: the pond stays level and has only quiet ripples.
 export const pondMaterial=water(true)
+// B1728: a tile's own copy of the sea's material: its shore map, every other uniform the shared one (so the light,
+// fog and clock set on seaMaterial reach it), and the same program.
+function seaFor(field,soft){
+  const N=field.size,data=new Uint8Array(N*N*2)
+  for(let n=0;n<N*N;n++){data[2*n]=field.data[n];data[2*n+1]=soft[n]}
+  const map=new T.DataTexture(data,N,N,T.RGFormat)
+  map.unpackAlignment=1;map.magFilter=map.minFilter=T.LinearFilter;map.generateMipmaps=false;map.needsUpdate=true
+  const m=new T.ShaderMaterial({vertexShader:seaMaterial.vertexShader,fragmentShader:seaMaterial.fragmentShader,fog:true,side:T.DoubleSide})
+  m.uniforms=Object.create(seaMaterial.uniforms)
+  // Texel middles on the tile's points: u = (x − x0 + step/2) / (size · step).
+  m.uniforms.shore={value:map}
+  m.uniforms.shoreBox={value:new T.Vector4(field.x0-field.step/2,field.z0-field.step/2,1/(N*field.step),1)}
+  m.addEventListener('dispose',()=>map.dispose())
+  return m
+}
 
-// B1726: the spans are often only 2 m wide and their ends do not line up. Follow the actual
-// ground triangles (including their x+z diagonal) so a short edge meets a long one at the same
-// height. The waves are entirely in the normals, also on the ferry's much coarser sheet.
+// B1728: the water reaches over every cell of the ground's grid the shore line passes through, and its shader cuts it
+// on the line (shore-rules.js): no staircase of the 2 m strips. Its points lie on the ground's triangles (the same
+// x+z diagonal) a rise over them, as the strips' did (B1726). The waves are all in the normals.
 export function bay(t){
-  if(!t.sea.length)return
-  const points=[],indices=[],cells=t.grades?.length?96:16,cell=300/cells
-  // Interior vertices belong to up to four cells. Sample their terrain only once.
-  const nodes=new Int32Array((cells+1)**2).fill(-1)
-  function vertex(x,z){
-    const i=(x-t.x+150)/cell,j=(z-t.z+150)/cell
-    const k=Number.isInteger(i)&&Number.isInteger(j)?j*(cells+1)+i:-1
-    if(k>=0){
-      if(nodes[k]>=0)return nodes[k]
-      nodes[k]=points.length/3
+  const field=shoreOf(t)
+  if(!field)return
+  const cells=t.grades?.length?96:16,cell=300/cells,N=field.size,per=(N-1)/cells,dry=encodeDry
+  const points=[],indices=[],nodes=new Int32Array((cells+1)**2).fill(-1)
+  const vertex=(i,j)=>{
+    const k=j*(cells+1)+i
+    if(nodes[k]<0){
+      const x=t.x-150+i*cell,z=t.z-150+j*cell
+      nodes[k]=points.length/3;points.push(x,terrain(t,x,z)+rise,z)
     }
-    points.push(x,terrain(t,x,z)+rise,z)
-    return points.length/3-1
+    return nodes[k]
   }
-  for(const [a,b,c,d] of t.sea){
-    for(let i=Math.floor((t.x+a)/cell);i*cell<t.x+b;i++)for(let j=Math.floor(c/cell);j*cell<d;j++){
-      const l=Math.max(t.x+a,i*cell),r=Math.min(t.x+b,(i+1)*cell)
-      const top=Math.max(c,j*cell),bottom=Math.min(d,(j+1)*cell)
-      const nw=vertex(l,top),ne=vertex(r,top),sw=vertex(l,bottom),se=vertex(r,bottom)
-      const diag=(i+j+1)*cell
-      if(l+top>=diag||r+bottom<=diag){indices.push(nw,ne,sw,sw,ne,se);continue}
-      // The diagonal cuts one edge on either side of the NW–SE line. A complete cell
-      // needs just the two middle triangles. A clipped corner can leave an extra one.
-      let p=ne,q=sw
-      if(r+top>diag){p=vertex(diag-top,top);indices.push(p,ne,se)}
-      if(r+top<diag){p=vertex(r,diag-r);indices.push(nw,ne,p)}
-      if(l+bottom>diag){q=vertex(l,diag-l);indices.push(q,se,sw)}
-      if(l+bottom<diag){q=vertex(diag-bottom,bottom);indices.push(nw,q,sw)}
-      indices.push(nw,p,q,q,p,se)
-    }
+  for(let j=0;j<cells;j++)for(let i=0;i<cells;i++){
+    // Any texel in or just round the cell under water.
+    const a0=Math.max(0,Math.floor(i*per)-1),a1=Math.min(N-1,Math.ceil((i+1)*per)+1)
+    const b0=Math.max(0,Math.floor(j*per)-1),b1=Math.min(N-1,Math.ceil((j+1)*per)+1)
+    let wet=false
+    for(let b=b0;b<=b1&&!wet;b++)for(let a=a0;a<=a1;a++)if(field.data[b*N+a]<dry){wet=true;break}
+    if(!wet)continue
+    const nw=vertex(i,j),ne=vertex(i+1,j),sw=vertex(i,j+1),se=vertex(i+1,j+1)
+    indices.push(nw,ne,sw,sw,ne,se)
   }
+  if(!indices.length)return
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
   geo.setIndex(indices)
-  const mesh=new T.Mesh(geo,seaMaterial)
-  mesh.name='Tallinna laht';mesh.userData.tileGeometry=true;t.g.add(mesh)
+  const mesh=new T.Mesh(geo,seaFor(field,softField(field)))
+  mesh.name='Tallinna laht';mesh.userData.tileGeometry=true;mesh.userData.own=true;t.g.add(mesh)
 }
+const encodeDry=encode(0)
 
 let ice
 const iceMaterial=()=>ice||=new T.MeshStandardMaterial({color:0xd3ebf5,roughness:.28,flatShading:true,side:T.DoubleSide})

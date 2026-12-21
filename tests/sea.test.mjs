@@ -20,23 +20,33 @@ test('Tallinn Bay follows the same spans on adjacent tiles and excludes dry land
   assert.equal(inBay(sea,0,-2405),true)
 })
 
-test('unequal coastal strips cover exactly their area and stay on the terrain across diagonals',()=>{
+test('B1728 the bay reaches over every cell its smooth shore touches, on the ground, with a shore map of its own',()=>{
   const grid=Array.from({length:289},(_,i)=>(i*31%13)*.28)
-  const tile={x:-300,z:-600,grid,g:new T.Group(),sea:[[-150,-148,-750,-562],[-148,-104,-750,-558],[-104,150,-750,-560]]}
+  const tile={x:-300,z:-600,grid,ways:[],g:new T.Group(),sea:[[-150,-148,-750,-562],[-148,-104,-750,-558],[-104,150,-750,-560]]}
   bay(tile)
   const {geometry,material}=tile.g.children[0],p=geometry.attributes.position,index=geometry.index.array
-  assert.equal(material,seaMaterial)
-  let area=0
+  // The shared material's program and live uniforms, its own shore.
+  assert.equal(material.fragmentShader,seaMaterial.fragmentShader)
+  assert.equal(Object.getPrototypeOf(material.uniforms),seaMaterial.uniforms)
+  assert.equal(material.uniforms.time,tide)
+  assert.equal(material.uniforms.shoreBox.value.w,1)
+  assert.equal(seaMaterial.uniforms.shoreBox.value.w,0)
+  const cells=new Set(),cell=300/16
   for(let i=0;i<index.length;i+=3){
     const [a,b,c]=Array.from(index.slice(i,i+3),j=>new T.Vector3().fromBufferAttribute(p,j))
-    const twice=(b.x-a.x)*(c.z-a.z)-(c.x-a.x)*(b.z-a.z)
-    assert.ok(twice>0)
-    area+=twice/2
-    for(const q of [a,b,c,a.clone().add(b).add(c).divideScalar(3)]){
-      assert.ok(Math.abs(q.y-terrain(tile,q.x,q.z)-rise)<1e-5)
-    }
+    assert.ok((b.x-a.x)*(c.z-a.z)-(c.x-a.x)*(b.z-a.z)>0)
+    for(const q of [a,b,c,a.clone().add(b).add(c).divideScalar(3)])assert.ok(Math.abs(q.y-terrain(tile,q.x,q.z)-rise)<1e-5)
+    const m=a.clone().add(b).add(c).divideScalar(3)
+    cells.add(Math.floor((m.x+450)/cell)+','+Math.floor((m.z+750)/cell))
   }
-  assert.equal(area,tile.sea.reduce((s,[a,b,c,d])=>s+(b-a)*(d-c),0))
+  // Every point of the strips lies on the mesh, and the water stops a cell or so past their end.
+  for(const [a,b,c,d] of tile.sea)for(let x=tile.x+a+.5;x<tile.x+b;x+=3)for(let z=c+.5;z<d;z+=3)
+    assert.ok(cells.has(Math.floor((x+450)/cell)+','+Math.floor((z+750)/cell)),x+','+z)
+  assert.ok([...cells].every(k=>+k.split(',')[1]*cell-750<-558+cell))
+  assert.equal(inBay(tile,-300,-600),true)
+  assert.equal(inBay(tile,-300,-540),false)
+  assert.equal(inBay(tile,-300,-563),true)
+  assert.equal(inBay(tile,-300,-557),false)
 })
 
 test('sea and pond share one mipmapped wave field, tier and clock',()=>{

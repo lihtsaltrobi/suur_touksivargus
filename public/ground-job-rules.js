@@ -5,10 +5,11 @@
 // ground asks for them all through the build.
 import {groundPaint} from './ground-paint-rules.js'
 
-// job: {cover, x0, z0, roads, heights?, side}: heights of the (side + 1)² points of a square grid `side` cells of
-// 300/side m, row by row from the north-west corner (T.PlaneGeometry's order once laid flat).
-export function groundJob({cover,x0,z0,roads,heights,side}){
-  const {size,data}=groundPaint(cover,x0,z0,roads)
+// job: {cover, x0, z0, roads, heights?, side, shore?}: heights of the (side + 1)² points of a square grid `side` cells of
+// 300/side m, row by row from the north-west corner (T.PlaneGeometry's order once laid flat). B1728: shore, the tile's
+// sea shore (shore-rules.js shoreField, plain data), for the sand along it.
+export function groundJob({cover,x0,z0,roads,heights,side,shore=null}){
+  const {size,data}=groundPaint(cover,x0,z0,roads,shore)
   return {size,data,normals:heights?gridNormals(heights,side,300/side):null}
 }
 // What BufferGeometry.computeVertexNormals() gives for that grid: each corner sums the cross products of the

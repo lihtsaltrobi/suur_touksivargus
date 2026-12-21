@@ -5,6 +5,7 @@
 // field in the map's alpha. Pure, a function of the tile's data alone (a tile worker makes it, B1672: ground-job-rules.js).
 // localStorage.groundPhoto = '1' brings the photo back, for an A/B.
 import {CELL,SIDE,ground as coverColor} from './landcover-rules.js'
+import {shoreAt,softAt} from './shore-rules.js'
 
 // size: texels a side, the first and last on the tile's edges, so two tiles agree on their seam (2.34 m apart);
 // soft: half the share of a cell over which two covers blend (.32: some 6 m); warp: how far (metres) and over what
@@ -12,8 +13,10 @@ import {CELL,SIDE,ground as coverColor} from './landcover-rules.js'
 // grow over some scale metres, a calm variation well under the guide's 8 %; reach: metres of the road distance kept in the alpha,
 // from -inside (under the road) to reach, in 5 cm steps; verge: the mown strip's width out from the
 // carriageway's edge and its colour (lawn, a little lighter and yellower: mown and sunlit, 41 % saturated).
+// B1728: shore: a strip of sand (the palette's Old Town stone, docs/art-direction.md) along a natural sea shore, its
+// width waving between width[0] and width[1] metres over some scale metres, darker (wet) at the water; none on a quay.
 export const PAINT={size:129,soft:.32,warp:{amp:3.2,scale:17},tone:{amount:.05,scale:45},reach:12.75,inside:1,
-  verge:{width:3,color:0x8aa964}}
+  verge:{width:3,color:0x8aa964},shore:{color:0xc9b89b,wet:0xa8987e,width:[2.6,5],scale:11}}
 // The photo, for an A/B (city.js, tile-stream.js, winter.js read it as the page loads; tests set it).
 export const groundLook={photo:typeof localStorage!=='undefined'&&localStorage.getItem('groundPhoto')==='1'}
 
@@ -49,8 +52,8 @@ export function coverAt(grid,x0,z0,x,z,out=[0,0,0],cells=classes(grid)){
 
 // The map: RGBA, row j at z0 + j·step, texel i at x0 + i·step. RGB the cover's colour, A the distance (metres) out from
 // the nearest road's edge, (d + inside) / (reach + inside). roads: [{line:[[x,z],...], half}] with half the metres from
-// the middle line to the carriageway's edge.
-export function groundPaint(grid,x0,z0,roads=[]){
+// the middle line to the carriageway's edge. shore: the tile's sea shore (shore-rules.js shoreField), for the sand.
+export function groundPaint(grid,x0,z0,roads=[],shore=null){
   const N=PAINT.size,data=new Uint8Array(N*N*4),far=PAINT.reach,span=PAINT.reach+PAINT.inside
   const gap=new Float32Array(N*N).fill(far),c=[0,0,0],cells=classes(grid)
   for(const {line,half} of roads)for(let k=1;k<line.length;k++){
@@ -69,10 +72,22 @@ export function groundPaint(grid,x0,z0,roads=[]){
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     const n=j*N+i
     coverAt(grid,x0,z0,x0+i*step,z0+j*step,c,cells)
+    if(shore)sand(shore,x0+i*step,z0+j*step,c)
     data[n*4]=Math.round(c[0]);data[n*4+1]=Math.round(c[1]);data[n*4+2]=Math.round(c[2])
     data[n*4+3]=Math.round(255*Math.max(0,Math.min(1,(gap[n]+PAINT.inside)/span)))
   }
   return {size:N,data}
+}
+// B1728: the sand along the sea's shore laid over the colour c at x,z, as far as the shore is natural (shore-rules.js).
+const sandDry=rgb(PAINT.shore.color),sandWet=rgb(PAINT.shore.wet)
+function sand(shore,x,z,c){
+  const d=shoreAt(shore,x,z),[w0,w1]=PAINT.shore.width
+  if(d==null||d>w1+1.5)return
+  const width=w0+(w1-w0)*noise(x/PAINT.shore.scale+5.3,z/PAINT.shore.scale+1.7)
+  const k=(1-smooth(width-1.2,width+1.2,d))*softAt(x,z)
+  if(k<=0)return
+  const dry=smooth(-.5,1.8,d)
+  for(let n=0;n<3;n++)c[n]+=(sandWet[n]+(sandDry[n]-sandWet[n])*dry-c[n])*k
 }
 // The map's u,v at world x,z, so each texel's middle falls on its own point (the tile's edges on the first and last).
 export const uvAt=(x0,z0,x,z)=>[((x-x0)/step+.5)/PAINT.size,((z-z0)/step+.5)/PAINT.size]

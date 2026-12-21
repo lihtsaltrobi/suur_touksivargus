@@ -159,6 +159,12 @@
     {"name":"stroomi-sunset","town":"Tallinn","look":[-2908,-410,18,300,15],"time":"21:00","shows":"Stroomi 21:00"},
     {"name":"stroomi-night","town":"Tallinn","look":[-2908,-410,18,300,15],"time":"00:00","shows":"Stroomi 00:00"},
     {"name":"b1706-banner-close","town":"Tallinn","cam":[-7.6,3.45,43.1,-0.22,-0.04],"shows":"B1706 a sign() board (LINNAJOOKS gate by Balti jaam) from 6 m"},
-    {"name":"b1706-banner-mid","town":"Tallinn","cam":[-9.1,3.45,49.4,-0.22,-0.04],"shows":"B1706 the same board from 12 m"}
+    {"name":"b1706-banner-mid","town":"Tallinn","cam":[-9.1,3.45,49.4,-0.22,-0.04],"shows":"B1706 the same board from 12 m"},
+    {"name":"pirita-shore","town":"Tallinn","look":[4752,-2812,14,320,14],"lift":1.5,"shows":"B1728 Pirita, the slanting shore south of the beach at chase height: the coast's line, the surf and the sand"},
+    {"name":"pirita-shore-dusk","town":"Tallinn","look":[4752,-2812,14,320,14],"lift":1.5,"time":"21:00","shows":"B1728 the same slanting Pirita shore at 21:00"},
+    {"name":"pirita-quay","town":"Tallinn","look":[4880,-3060,20,345,10],"lift":1.5,"shows":"B1728 the Pirita sailing centre's straight quay looking north: a hard edge, no sand"},
+    {"name":"stroomi-shore","town":"Tallinn","look":[-2880,-430,16,340,12],"lift":1.5,"shows":"B1728 Stroomi beach at chase height looking along the water's edge"},
+    {"name":"linnahall-shore","town":"Tallinn","look":[1500,-1010,40,0,14],"lift":1,"shows":"B1728 the harbour basin between Linnahall and the Old Harbour: quays that stay hard"},
+    {"name":"bay-overview","town":"Tallinn","look":[4500,-3000,260,290,20],"shows":"B1728 Tallinn bay from high over Pirita: the sea must not show a repeated tile"}
   ]
 }

@@ -1,7 +1,7 @@
 import {camera,scene,G} from './game.js'
 import {previewTiles,leadPoint,velocity} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
-import {bay,ponds,tide,inWater} from './sea.js'
+import {bay,ponds,tide,inWater,shoreOf} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
@@ -351,7 +351,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const roads=[...t.ways||[],...t.reach||[]].filter(w=>w.width>=4&&w.line?.length>1&&!w.bridge&&!w.tunnel&&!w.passage).map(w=>({line:w.line,half:w.width/2}))
     const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1,size=PAINT.size,step=300/(size-1)
     const heights=side>16?Float32Array.from({length:pos.count},(_,i)=>pos.getY(i)):null
-    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side})
+    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore:shoreOf(t)}) // B1728: the shore, for the sand
     const map=new T.DataTexture(null,size,size,T.RGBAFormat)
     map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true
     map.anisotropy=filtering(G.quality)
@@ -398,6 +398,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','crossings','signs'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
+      t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))

@@ -29,6 +29,7 @@ import {signsAt,lay as layLimits} from './signs.mjs'
 
 import {E,N,project,inverse} from '../public/projection.js'
 import {route,nearest} from '../public/transit.js'
+import {nearStrips} from '../public/shore-rules.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
 const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
@@ -446,6 +447,8 @@ export async function data(type,i,j){
     const churches=churchesNear(i,j,c=>!!landmarkSource[c.id]||landmarkReplaces(landmarks,c.line))
     if(marks||Object.keys(churches).length)tile.landmarks={...churches,...marks}
     tile.sea=coast[i+','+j]||[]
+    // B1728: the neighbours' strips near the seam, so both tiles draw one smooth shore across it (shore-rules.js).
+    tile.seaNear=nearStrips(coast,i,j)
     tile.ponds=ownWater(i,j,index,water)?water[i+','+j]||[]:[] // B1606: elsewhere /water brings them
     const details=vergeIndex[i+','+j]
     tile.details=details?await cityTile(details,verges):[]
