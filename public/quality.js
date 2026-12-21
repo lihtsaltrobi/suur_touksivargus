@@ -2,7 +2,7 @@
 // sharp, only the 3D picture gets softer. The sharpness found is remembered, so the next visit starts smoothly.
 // B1582: and never more pixels than the budget, which drops each time the browser takes the graphics away.
 // Rules: quality-rules.js. main.js asks pixels() whenever it sizes the picture.
-import {fit,fresh,judge,interrupt,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier} from './quality-rules.js'
+import {fit,fresh,judge,interrupt,telling,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier} from './quality-rules.js'
 import {G,w,onFrame,onSetup,testApi} from './game.js'
 
 const key='sharpness',gpu='gpuBudget',test=location.search==='?test'
@@ -36,8 +36,11 @@ onFrame(1,()=>{
   const now=performance.now(),ms=now-before;before=now
   begun||=now
   G.quality=level() // B1475: the street crowd's cap follows the tier (throng.js); B1669: or the player's setting
-  // While the city is still being built around a newcomer the pace says nothing about the graphics card.
-  if(presets[choice]!=null||now-begun<5000||document.hidden||!judge(state,ms,now,device()))return
+  // While the city is still being built around a newcomer the pace says nothing about the graphics card, nor in a
+  // separate room (B1687): the tier stays the city's, and the time in there does not count as calm.
+  const room=!!w?.game
+  if(room)interrupt(state)
+  if(!telling({fixed:presets[choice]!=null,since:now-begun,hidden:document.hidden,room})||!judge(state,ms,now,device()))return
   window.onresize?.()
   try{if(!test)localStorage.setItem(key,state.level)}catch{}
 })

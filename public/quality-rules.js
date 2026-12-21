@@ -42,6 +42,12 @@ export function interrupt(s){
   s.times.length=0
   s.calm=0
 }
+// Whether a frame's time tells how the city runs on this graphics card: not on a fixed setting, not in the first
+// seconds while the city is still being built round a newcomer, not in a hidden tab and (B1687) not in a separate room
+// (rooms.js, w.game). A room is cheap to draw: its frames sharpened the tier step by step, and coming out the whole
+// city was drawn at it, with its effects and recompiled materials, until the judge had stepped back down (seconds of
+// half-second frames). A room's time does not count as calm either (interrupt).
+export const telling=({fixed=false,since=Infinity,hidden=false,room=false}={})=>!fixed&&since>=5000&&!hidden&&!room
 export function fit(s,device){
   s.level=Math.max(0,Math.min(last(device),Math.trunc(s.level)||0))
   return ratio(s.level,device)

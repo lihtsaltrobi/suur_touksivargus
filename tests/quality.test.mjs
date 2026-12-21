@@ -98,3 +98,22 @@ test('the lowered budget is remembered for a week, and anything odd means the fu
     assert.equal(recall(text,now),budget,String(text))
   assert.equal(recall(remember(floor,now),now),floor)
 })
+// B1687: a separate room's cheap frames sharpened the tier, and leaving it the city was drawn at that tier (its
+// effects on, its materials recompiled) for seconds of half-second frames until the judge stepped back down.
+test('the frames in a separate room neither judge the tier nor count as calm',()=>{
+  assert.equal(rules.telling({since:6000}),true)
+  assert.equal(rules.telling({since:6000,room:true}),false)
+  assert.equal(rules.telling({since:6000,fixed:true}),false)
+  assert.equal(rules.telling({since:4000}),false)
+  assert.equal(rules.telling({since:6000,hidden:true}),false)
+  // The city at level 2 and just calm; 30 s in a room (quality.js interrupts each of its frames, judges none).
+  const s=fresh(2)
+  play(s,()=>10,2)
+  assert.ok(s.calm)
+  for(let t=0;t<30000;t+=8){if(!rules.telling({since:1e9,room:true}))interrupt(s);else judge(s,8,(s.now||0)+t)}
+  assert.equal(s.level,2)
+  // Back in the city: the room's time was no calm, so the first judged frames keep the city's level.
+  s.now+=30000
+  assert.equal(play(s,()=>10,2),0)
+  assert.equal(s.level,2)
+})

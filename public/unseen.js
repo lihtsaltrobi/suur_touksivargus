@@ -94,15 +94,39 @@ export function warm(...groups){
     return true
   }
 }
+// B1687: back from a separate room (rooms.js exit) the city is drawn again at once. Whatever of it now wants a program
+// it has never had (a surface last drawn under another light tier, a room in a house behind the door one comes out of,
+// the trees' cross-fade made in this frame) used to stop the frame while the driver translated it, a third of a second
+// each. So on the first frame out what is shown of the scene is compiled in one go (renderer.compile() walks the
+// object it is given with traverse() and takes the lights from the scene; this one walks only the visible parts, so
+// the levels of detail and parts not in use get no programs), and each part whose program is not ready yet is left
+// out of the picture until it is, as with anything new above.
+const shown={traverse:fn=>scene.traverseVisible(fn),traverseVisible(){}}
+function rewarm(){
+  if(isWebGPU(renderer))return
+  renderer.compile(shown,camera,scene)
+  const late=performance.now()+2000
+  scene.traverseVisible(o=>{
+    if(!o.isMesh&&!o.isPoints&&!o.isLine&&!o.isSprite)return
+    const programs=[]
+    for(const m of Array.isArray(o.material)?o.material:[o.material]){
+      const q=m&&renderer.properties.get(m).currentProgram
+      if(q?.program&&!q.isReady())programs.push(q)
+    }
+    if(programs.length)waiting.push({o,ready:()=>performance.now()>=late||programs.every(q=>!q.program||q.isReady())})
+  })
+}
 const fresh=[],waiting=[]
-let outside=null,started=false
+let outside=null,started=false,back=false
 onSetup(()=>{
   const add=e=>fresh.push(e.child)
   scene.addEventListener('childadded',add);outside=town.root;outside.addEventListener('childadded',add)
+  w.events.addEventListener('exit',()=>{back=true})
 })
 function prepare(){
   // Also what exists from the start but is seen much later, such as the flag on Pikk Hermann.
   if(!started){started=true;warm(scene)}
+  if(back&&!w.game){back=false;rewarm()}
   for(const o of fresh.splice(0))if(o.parent&&!o.userData.building){const ready=warm(o);if(!ready())waiting.push({o,ready})}
   for(let i=waiting.length;i--;)if(!waiting[i].o.parent||waiting[i].ready())waiting.splice(i,1)
   return waiting.filter(q=>q.o.visible)
