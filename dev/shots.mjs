@@ -67,7 +67,7 @@ async function open(browser,url,o,label){
     await page.goto(url.replace(/\/$/,'')+'/?test')
     await page.locator('#nickname').fill('Shots')
     await page.locator('#join fieldset label').nth(0).click()
-    await page.locator('#join button').click()
+    await page.locator('#join button[type=submit]').click()
     const ok=await page.waitForFunction(()=>window.test?.w?.net?.online&&window.debug?.ready,null,{timeout:45000}).then(()=>true,()=>false)
     if(ok)break
     if(--tries<=0)throw Error(label+': no window.debug after joining '+url+' — is it a DEBUG=1 server?')

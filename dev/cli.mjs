@@ -33,7 +33,7 @@ try{
   await page.goto(server+'/?test'+(at?'&at='+at:''))
   await page.locator('#nickname').fill('Agent')
   await page.locator('#join fieldset label').nth(0).click()
-  await page.locator('#join button').click()
+  await page.locator('#join button[type=submit]').click()
   await page.waitForFunction(()=>window.debug?.spots?.bridges?.length,null,{timeout:45000})
   // Built means every tile around the view finished and none waits for a rebuild for 1.5 s on end (late data rebuilds).
   const settle=async()=>{

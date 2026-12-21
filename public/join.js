@@ -4,6 +4,7 @@ import {hairFields,gymLook,fitFields} from './hair.js'
 import {local} from './city.js'
 import {startPicker} from './start-map.js'
 import {wearing,keepLook} from './season-wear.js'
+import {joinTabs} from './join-tabs.js'
 
 // B1620: true when this browser had no look of its own and the player joined with the screen's defaults untouched:
 // then the look the server kept for this identity (main.js, resume.js kept) is taken instead.
@@ -34,6 +35,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
     p.name=saved;p.profile={...hair(),...Object.fromEntries(fields.map(f=>[f.name,f.selectedIndex])),fit:fit(),...gymLook(saved)}
     form.remove();document.body.classList.remove('joining');return true
   }
+  joinTabs(form) // B1649: the look on tabs, one group at a time
   const start=startPicker(form) // B1482: where to start
   const stage=group(scene)
   const bolt=vehicle(stage,'Bolt')

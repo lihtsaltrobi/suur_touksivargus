@@ -45,7 +45,7 @@ try{
   const page=await ctx.newPage(),errors=[]
   page.on('pageerror',e=>errors.push(String(e.message).slice(0,200)))
   await page.goto(url+'/?test')
-  await page.locator('#nickname').fill('Mõõdik');await page.locator('#join button').click()
+  await page.locator('#nickname').fill('Mõõdik');await page.locator('#join button[type=submit]').click()
   await page.waitForFunction(()=>window.test?.w.net.online,null,{timeout:90000})
   await page.evaluate(async src=>{window.M=await import('/game.js');window.along=new Function('return '+src)()},along.toString())
   for(const stop of route){
