@@ -38,12 +38,13 @@ test('B1353 re-entering the same tile rejects old layers and releases a late pho
       photo:{close:()=>photos++}}[layer])
   })
   globalThis.createImageBitmap=blob=>blob.close?blob:new Promise(resolve=>replies.push(()=>resolve({close:()=>closed++})))
-  streamTile(a,1,1,true,()=>paints.push(a))
+  // B1714: only a ground that shows the photo (localStorage.groundPhoto) asks for it.
+  streamTile(a,1,1,true,()=>paints.push(a),undefined,true)
   t.mock.timers.tick(350)
   await flush()
   assert.equal(replies.length,8) // tile, terrain, cover, water, photo, streets, oldtown, houses
   a.controller.abort()
-  streamTile(b,1,1,true,()=>paints.push(b))
+  streamTile(b,1,1,true,()=>paints.push(b),undefined,true)
   t.mock.timers.tick(350)
   await flush()
   for(const send of replies)send()
@@ -80,5 +81,17 @@ test('B1353 elevation timeout allows a first build and a late elevation refresh'
   assert.ok(a.dirty)
   assert.deepEqual(a.pending.terrain,[4,5])
   assert.ok(a.arrived.has('terrain')&&a.arrived.has('houses'),'a failed layer counts as in')
+  a.controller.abort()
+})
+
+test('B1714 the painted ground asks for no aerial photo',async t=>{
+  const fetch=t.mock.fn(async()=>response({}))
+  start(t,fetch)
+  const a=tile()
+  streamTile(a,2,3,false,assert.fail)
+  t.mock.timers.tick(400)
+  await flush()
+  assert.ok(!a.layers.includes('photo'))
+  assert.ok(!fetch.mock.calls.some(c=>String(c.arguments[0]).startsWith('/photo/')))
   a.controller.abort()
 })

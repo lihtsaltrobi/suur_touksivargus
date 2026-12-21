@@ -1,11 +1,14 @@
 import {layer as fetched} from './tile-pool.js'
+import {groundLook} from './ground-paint-rules.js'
 // B1353: each visit owns its requests, timers and decoded image. Leaving
 // cancels the visit even if the same coordinates are loaded again immediately.
 // B1493: t.layers lists what the tile asks for and t.arrived what is in (came, failed or empty), for the loading
 // screen (loading-rules.js).
-export function streamTile(t,i,j,oldTown,paint,preview){
+// B1714: the aerial photo only when the ground shows it (photo: localStorage.groundPhoto, ground-paint-rules.js); the
+// ground is painted from the land cover instead.
+export function streamTile(t,i,j,oldTown,paint,preview,photo=groundLook.photo){
   const {signal}=t.controller
-  t.layers=['tile','terrain','cover','water','photo','streets','houses',...oldTown?['oldtown']:[]];t.arrived=new Set()
+  t.layers=['tile','terrain','cover','water',...photo?['photo']:[],'streets','houses',...oldTown?['oldtown']:[]];t.arrived=new Set()
   const settle=()=>{
     clearTimeout(timeout)
     if(!signal.aborted)t.ready=t.dirty=true
@@ -49,7 +52,7 @@ export function streamTile(t,i,j,oldTown,paint,preview){
   queueMicrotask(()=>{request('tile');if(preview)request('terrain')})
   const details=setTimeout(()=>{
     if(!preview)request('terrain')
-    request('cover');request('water');request('photo');request('streets') // cover: B1401 land cover, water: B1491
+    request('cover');request('water');if(photo)request('photo');request('streets') // cover: B1401 land cover, water: B1491
     if(oldTown)request('oldtown')
   },60)
   const houses=setTimeout(()=>request('houses'),350)

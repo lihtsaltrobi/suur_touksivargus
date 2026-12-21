@@ -10,10 +10,20 @@ import {CREASE} from './contact-rules.js'
 import {detail} from './ground-detail.js'
 import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL} from './ground-detail-rules.js'
 import {LAWN} from './landcover-rules.js'
+import {PAINT,groundLook} from './ground-paint-rules.js'
 // A number as a GLSL float.
 const F=v=>Number.isInteger(v)?v+'.':String(v)
 // B1712: the lawn's linear colour over its lightness, the hue fresh grass takes.
 const lawn=(c=>{const l=c.r*.3+c.g*.59+c.b*.11;return [c.r,c.g,c.b].map(v=>+(v/l).toFixed(3))})(new T.Color(LAWN))
+// B1714: the mown verge's linear colour (ground-paint-rules.js PAINT.verge).
+const verge=(c=>[c.r,c.g,c.b].map(v=>+v.toFixed(4)))(new T.Color(PAINT.verge.color))
+// B1714: the painted ground (ground-paint-rules.js): the verge's hard edge from the road distance in the map's alpha, a
+// pixel wide however near or far; all of it grass, so no paving to tread the snow on (that lies on the road's meshes).
+const painted=`#ifdef USE_MAP
+      float gGap=diffuseColor.a*${F(PAINT.reach+PAINT.inside)}-${F(PAINT.inside)},gAa=max(fwidth(gGap)*.7,.02);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${verge.map(F).join(',')}),1.-smoothstep(${F(PAINT.verge.width)}-gAa,${F(PAINT.verge.width)}+gAa,gGap));
+      diffuseColor.a=1.;
+      #endif`
 
 // 1 in winter: snow on grass and roofs, slush on the roads. Autumn turns the grass yellow-brown.
 export const cover={snow:{value:now.season==='winter'?1:0},autumn:{value:now.season==='autumn'?1:0}}
@@ -25,23 +35,27 @@ const noise=`float slushNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f)
 const vec3 snowWhite=vec3(.80,.84,.90);`
 // Each kind keeps one function, so every tile's ground shares one compiled program.
 const patches={
-  // The aerial photo under a snow cover that keeps a hint of its detail; autumn browns the green.
+  // The ground (painted from the land cover, B1714, or the aerial photo) under a snow cover that keeps a hint of its
+  // detail; autumn browns the green.
   ground(s){
     // B1644: the detail map's place, from the tile's own corner (DETAIL.period divides a tile), so it stays precise
     // far from the world's origin.
     head(s,'varying vec3 vSnowAt;varying vec2 vDetailAt;',`vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;vDetailAt=transformed.xz+mod(modelMatrix[3].xz,${F(DETAIL.period)});`,
       'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;')
     s.uniforms.uDetail=detail
+    const photo=groundLook.photo
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      ${photo?'':painted}
       // B1644: grey (low saturation) in the photo: paving, a path or a yard, where people tread the snow down.
       float gSat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
       // B1573: the photo's olive grass turns a fresh green in two tones, light and dark patches a few metres across;
       // sand (too much blue), bare soil and roofs (too much red) and grey paving keep their colour.
-      float veg=smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2));
+      float veg=${photo?'smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2))':'1.'};
       float tuft=slushNoise(vSnowAt.xz*.15)*.65+slushNoise(vSnowAt.xz*.7)*.35;
-      // B1712: in the lawn's hue (landcover-rules.js LAWN, its linear colour over its lightness).
-      vec3 fresh=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(${lawn.map(F).join(',')})*(.84+.36*tuft);
-      diffuseColor.rgb=mix(diffuseColor.rgb,fresh,veg*.6*(1.-uAutumn));
+      // B1712: in the lawn's hue (landcover-rules.js LAWN, its linear colour over its lightness). B1714: the painted
+      // ground keeps its cover's colour and only its tufts, a few percent lighter and darker.
+      ${photo?`vec3 fresh=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(${lawn.map(F).join(',')})*(.84+.36*tuft);
+      diffuseColor.rgb=mix(diffuseColor.rgb,fresh,veg*.6*(1.-uAutumn));`:'diffuseColor.rgb*=.94+.12*tuft;'}
       float green=diffuseColor.g-max(diffuseColor.r,diffuseColor.b);
       diffuseColor.rgb+=uAutumn*max(green,0.)*vec3(1.6,.25,-.2);
       // B1644: what the 60 cm texels of the photo cannot show (ground-detail-rules.js): blades and clumps on the grass,

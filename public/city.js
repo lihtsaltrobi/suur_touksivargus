@@ -20,6 +20,7 @@ import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
+import {groundPaint,groundLook,uvAt} from './ground-paint-rules.js'
 import {now as today} from './season.js'
 import {frontage} from './addresses.js'
 import {facades,churchKinds,architecture} from './facades.js'
@@ -321,6 +322,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // replacement being built as streets and houses arrive.
   const photos=new WeakMap()
   function paintGround(t){
+    if(!groundLook.photo)return paintCover(t)
     tintGround(t)
     if(!t.img||!t.ground)return
     const {signal}=t.controller
@@ -336,6 +338,22 @@ export function city(root,plugins,warm=()=>()=>true){
     }
     t.groundMesh.userData.sharedMap=true
     t.ground.map=map;t.ground.color.set(0xfff8d8);t.ground.needsUpdate=true
+  }
+  // B1714: the ground painted from the land cover, with a mown verge along the carriageways (ground-paint-rules.js), a
+  // small map of the tile's own; no photo is asked for (tile-stream.js).
+  function paintCover(t){
+    const geo=t.groundMesh?.geometry
+    if(!geo||t.ground.map)return
+    const x0=t.x-150,z0=t.z-150
+    const roads=[...t.ways||[],...t.reach||[]].filter(w=>w.width>=4&&w.line?.length>1&&!w.bridge&&!w.tunnel&&!w.passage).map(w=>({line:w.line,half:w.width/2}))
+    const {size,data}=groundPaint(t.cover,x0,z0,roads),map=new T.DataTexture(data,size,size,T.RGBAFormat)
+    map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true
+    map.anisotropy=filtering(G.quality);map.needsUpdate=true
+    const pos=geo.attributes.position,uv=geo.attributes.uv
+    for(let i=0;i<pos.count;i++)uv.setXY(i,...uvAt(x0,z0,t.x+pos.getX(i),t.z+pos.getZ(i)))
+    uv.needsUpdate=true
+    t.groundMesh.userData.sharedMap=false
+    t.ground.map=map;t.ground.color.set(0xffffff);t.ground.needsUpdate=true
   }
   // B1401: the land cover colours the ground per vertex: fully on bare ground, a faint tint over the aerial photo.
   // Not under snow: the snow is mixed in before the vertex colours and would turn green in a wood.

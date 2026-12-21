@@ -4,7 +4,7 @@ import {parkShare,understory} from './tree-rules.js'
 // Row r runs along +x from the tile's west edge, rows from its north (−z) edge.
 export const CELL=10,SIDE=30
 export const NONE=0,FOREST=1,SCRUB=2,MEADOW=3,OPEN=4,FIELD=5,YARD=6,WETLAND=7,PARK=8
-// Bare ground (no photo) and, faded, a tint over the aerial photo. B1712: the palette's grass (docs/art-direction.md,
+// The painted ground's colours (B1714, ground-paint-rules.js) and, faded, a tint over the aerial photo. B1712: the palette's grass (docs/art-direction.md,
 // at most 45 % saturated; the light gives the shade): lawn, the woodland floor under a forest and scrub, dry grass on a
 // field and a wetland.
 export const LAWN=0x7c9e58,WOODLAND=0x56794a,DRY=0xa5a46c

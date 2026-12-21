@@ -1,0 +1,80 @@
+// B1714: the tile's ground painted from its land cover and its roads, in place of the aerial photo (docs/art-direction.md:
+// "No photographic textures"). Broad masses in the palette's grass colours (landcover-rules.js ground), soft and wavy
+// where one kind of cover meets another, so the 10 m cells never read as squares or stairs; and a mown verge along
+// every carriageway with a hard, clean edge (a pavement covers its first metres), drawn by the ground shader (winter.js) from a distance
+// field in the map's alpha. Pure, a function of the tile's data alone (a tile worker could make it, B1672).
+// localStorage.groundPhoto = '1' brings the photo back, for an A/B.
+import {CELL,SIDE,ground as coverColor} from './landcover-rules.js'
+
+// size: texels a side, the first and last on the tile's edges, so two tiles agree on their seam (2.34 m apart);
+// soft: half the share of a cell over which two covers blend (.32: some 6 m); warp: how far (metres) and over what
+// length a slow noise moves the covers' borders, so they wave; tone: how much lighter or darker (share) the masses
+// grow over some scale metres, a calm variation well under the guide's 8 %; reach: metres of the road distance kept in the alpha,
+// from -inside (under the road) to reach, in 5 cm steps; verge: the mown strip's width out from the
+// carriageway's edge and its colour (lawn, a little lighter and yellower: mown and sunlit, 41 % saturated).
+export const PAINT={size:129,soft:.32,warp:{amp:3.2,scale:17},tone:{amount:.05,scale:45},reach:12.75,inside:1,
+  verge:{width:3,color:0x8aa964}}
+// The photo, for an A/B (city.js, tile-stream.js, winter.js read it as the page loads; tests set it).
+export const groundLook={photo:typeof localStorage!=='undefined'&&localStorage.getItem('groundPhoto')==='1'}
+
+const step=300/(PAINT.size-1)
+const hash=(i,j)=>{
+  let h=Math.imul(i|0,0x27d4eb2d)^Math.imul(j|0,0x165667b1)
+  h=Math.imul(h^h>>>15,0x85ebca6b);h^=h>>>13
+  return (h>>>0)/4294967296
+}
+// Smooth value noise in [0,1), on a 1 m lattice of p.
+export function noise(x,z){
+  const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz)
+  const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1)
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v
+}
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+const rgb=hex=>[hex>>16&255,hex>>8&255,hex&255]
+const colours=coverColor.map(rgb)
+
+// The cover's colour (sRGB 0..255) at world x,z of a tile whose west/north edge is x0,z0: its cells blended over
+// PAINT.soft, the borders moved by the warp. Cells past the tile's edge take the edge's.
+const classes=grid=>{const out=new Uint8Array(SIDE*SIDE);if(typeof grid==='string')for(let n=0;n<out.length;n++)out[n]=+grid[n]||0;return out}
+export function coverAt(grid,x0,z0,x,z,out=[0,0,0],cells=classes(grid)){
+  const {amp,scale}=PAINT.warp,wx=x+amp*(2*noise(x/scale,z/scale)-1),wz=z+amp*(2*noise(x/scale+31.7,z/scale+17.3)-1)
+  const fx=Math.max(0,Math.min(SIDE-1,(wx-x0)/CELL-.5)),fz=Math.max(0,Math.min(SIDE-1,(wz-z0)/CELL-.5))
+  const c=Math.min(SIDE-2,Math.floor(fx)),r=Math.min(SIDE-2,Math.floor(fz))
+  const u=smooth(.5-PAINT.soft,.5+PAINT.soft,fx-c),v=smooth(.5-PAINT.soft,.5+PAINT.soft,fz-r)
+  const n=r*SIDE+c,a=colours[cells[n]]||colours[0],b=colours[cells[n+1]]||colours[0],d=colours[cells[n+SIDE]]||colours[0],e=colours[cells[n+SIDE+1]]||colours[0]
+  const tone=1+PAINT.tone.amount*(2*noise(x/PAINT.tone.scale+7.1,z/PAINT.tone.scale+3.9)-1)
+  for(let k=0;k<3;k++)out[k]=Math.min(255,tone*((a[k]*(1-u)+b[k]*u)*(1-v)+(d[k]*(1-u)+e[k]*u)*v))
+  return out
+}
+
+// The map: RGBA, row j at z0 + j·step, texel i at x0 + i·step. RGB the cover's colour, A the distance (metres) out from
+// the nearest road's edge, (d + inside) / (reach + inside). roads: [{line:[[x,z],...], half}] with half the metres from
+// the middle line to the carriageway's edge.
+export function groundPaint(grid,x0,z0,roads=[]){
+  const N=PAINT.size,data=new Uint8Array(N*N*4),far=PAINT.reach,span=PAINT.reach+PAINT.inside
+  const gap=new Float32Array(N*N).fill(far),c=[0,0,0],cells=classes(grid)
+  for(const {line,half} of roads)for(let k=1;k<line.length;k++){
+    const [ax,az]=line[k-1],[bx,bz]=line[k],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1e-9,r=half+far
+    const i0=Math.max(0,Math.ceil((Math.min(ax,bx)-r-x0)/step)),i1=Math.min(N-1,Math.floor((Math.max(ax,bx)+r-x0)/step))
+    const j0=Math.max(0,Math.ceil((Math.min(az,bz)-r-z0)/step)),j1=Math.min(N-1,Math.floor((Math.max(az,bz)+r-z0)/step))
+    for(let j=j0;j<=j1;j++){
+      const z=z0+j*step
+      for(let i=i0;i<=i1;i++){
+        const x=x0+i*step,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2))
+        const ex=x-ax-dx*f,ez=z-az-dz*f,n=j*N+i,lim=gap[n]+half
+        if(lim>0&&ex*ex+ez*ez<lim*lim)gap[n]=Math.sqrt(ex*ex+ez*ez)-half
+      }
+    }
+  }
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const n=j*N+i
+    coverAt(grid,x0,z0,x0+i*step,z0+j*step,c,cells)
+    data[n*4]=Math.round(c[0]);data[n*4+1]=Math.round(c[1]);data[n*4+2]=Math.round(c[2])
+    data[n*4+3]=Math.round(255*Math.max(0,Math.min(1,(gap[n]+PAINT.inside)/span)))
+  }
+  return {size:N,data}
+}
+// The map's u,v at world x,z, so each texel's middle falls on its own point (the tile's edges on the first and last).
+export const uvAt=(x0,z0,x,z)=>[((x-x0)/step+.5)/PAINT.size,((z-z0)/step+.5)/PAINT.size]
+// The road distance (metres) from the map's alpha (0..1), as the shader decodes it.
+export const gapOf=a=>a*(PAINT.reach+PAINT.inside)-PAINT.inside

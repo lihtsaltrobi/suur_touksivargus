@@ -2,8 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {city} from '../public/city.js'
 import {T} from '../public/art.js'
+import {groundLook} from '../public/ground-paint-rules.js'
 
+// B1714: the photo is on the ground only for an A/B (localStorage.groundPhoto).
 test('B1355 one photo survives a discarded build and rebuild, and expires with the visit',t=>{
+  groundLook.photo=true;t.after(()=>{groundLook.photo=false})
   t.mock.method(globalThis,'fetch',async()=>({ok:false}))
   let ready=true,starts=0
   const town=city(new T.Group(),[],()=>{starts++;return ()=>ready})

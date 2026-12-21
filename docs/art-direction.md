@@ -43,7 +43,7 @@ Every new colour must sit next to one of these. A new hue needs a reason and bel
 ## Materials
 
 - Flat colour, plus a large soft gradient (darker at the foot, with contact shadow at the base), plus at most one subtle texture with a value amplitude of 8 % or less. Fine detail must not shimmer at chase distance: nothing finer than about 1 cycle per 10 px, and mipmap everything.
-- No photographic textures. The aerial orthophoto on the ground (`city.js` `paintGround`) breaks the style. Use land cover, paths and a soft noise instead.
+- No photographic textures. The ground is painted from the land cover with soft, wavy borders and a mown verge along carriageways (`ground-paint-rules.js`, B1714); the aerial photo stays only as an A/B (`localStorage.groundPhoto='1'`).
 - Glass and car paint get a cheap sky reflection (environment or matcap) and a Fresnel rim. Use emissive only for real light sources.
 
 ## Detail density
