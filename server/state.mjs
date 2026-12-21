@@ -85,7 +85,7 @@ export function validState(room,v){
   if(room==='city')return Object.keys(v).filter(k=>k.startsWith('crash:')).length<=crashes&&Object.keys(v).filter(k=>k.startsWith('broke:')).length<=brokenMost&&Object.keys(v).filter(k=>k.startsWith('door:')).length<=doorsMost&&Object.keys(v).filter(k=>k.startsWith('moved:')).length<=movedMost&&Object.entries(v).every(([key,o])=>point(o)&&(
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key==='jar:ootesaal'?Number.isSafeInteger(o.sum)&&o.sum>0&&o.sum<1e7: // B1080: the accordion player's hat
-    key==='heli'||key==='heli2'||key==='plane'||key==='plane2'?validCraft(o):
+    key==='heli'||key==='heli2'||key==='plane'||key==='plane2'||key==='jetpack'?validCraft(o):
     key.startsWith('crash:')?validCrash(key,o): // B1193: an accident in the traffic
     key.startsWith('broke:')?validBroke(key,o): // B1200: a thing of the street that is broken or carried off
     key.startsWith('door:')?validDoor(key,o): // B1160: a door or a gate last opened or shut

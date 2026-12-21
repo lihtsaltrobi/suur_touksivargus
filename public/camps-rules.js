@@ -207,6 +207,7 @@ export const lines={
   alarm:['Häire! Võõras linnakus!','Häire! Värav kinni!','Häire! Kõik postidele!'],
   tank:['Tank! Keegi võttis tanki!','Kilpkonn põgeneb! Häire!'],
   plane:['Lennuk! Keegi varastas lennuki!'],
+  jetpack:['Jetpack! Keegi lendab jetpackiga minema!','Tõusik on läinud! Häire!'],
   lost:['Kadus ära…','Vist oli rebane.','Tundus ainult.'],
   over:['Häire lõpp. Tagasi postidele.','Korras, kõik vaikne.'],
   truck:['Tuttav veok, sõida edasi!','Muona tuli, tere-tere!']

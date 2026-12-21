@@ -187,7 +187,7 @@ test('B1572 the server takes the tank and the second plane; the jet flies faster
   assert.ok(validState('city',{plane2:{x:1,y:2,z:3,a:0,owner:4}}))
   assert.equal(validState('city',{plane3:{x:1,y:2,z:3,a:0}}),false)
   assert.deepEqual(validHeli({s:.5,p:.1,r:.9,k:2}),{s:.5,p:.1,r:.9,k:2})
-  assert.equal(validHeli({s:.5,p:.1,r:.9,k:3}).k,undefined)
+  assert.equal(validHeli({s:.5,p:.1,r:.9,k:4}).k,undefined) // B1653: 3 is the jetpack
   assert.ok(jet.most>plane.most&&jet.lift>plane.lift)
   assert.ok(run(jet)<120)
   assert.deepEqual(hangars.map(q=>q.key),['plane','plane2'])

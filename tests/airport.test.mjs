@@ -120,7 +120,7 @@ test('the server knows the second helicopter and the plane, and a pilot of it ba
   for(const key of ['heli','heli2','plane','plane2']){ // B1572: plane2 is the jet at Ämari
     assert.ok(validState('city',{[key]:{...hangar,y:0,owner:3}}),key);assert.ok(!validState('city',{[key]:{...hangar,y:NaN}}),key)
   }
-  assert.deepEqual(validHeli({s:.5,p:.1,r:.8,k:1}),{s:.5,p:.1,r:.8,k:1});assert.deepEqual(validHeli({s:.5,p:.1,r:.8,k:2}),{s:.5,p:.1,r:.8,k:2});assert.deepEqual(validHeli({s:.5,p:.1,r:.8,k:3}),{s:.5,p:.1,r:.5})
+  assert.deepEqual(validHeli({s:.5,p:.1,r:.8,k:1}),{s:.5,p:.1,r:.8,k:1});assert.deepEqual(validHeli({s:.5,p:.1,r:.8,k:2}),{s:.5,p:.1,r:.8,k:2});assert.deepEqual(validHeli({s:.5,p:.1,r:.8,k:3}),{s:.5,p:.1,r:.5,k:3}) // B1653: k 3 is the jetpack, which leans as the copter
   assert.equal(new Set(pads.map(q=>q.key)).size,pads.length)
   // The plane and the helicopter at the airport stand clear of the airliners that come and go.
   for(let t=week;t<week+daySeconds;t+=5)for(const q of traffic(t))if(q.alt<20)for(const at of [hangar,pads[1]])assert.ok(tips(q).every(([x,z])=>Math.hypot(x-at.x,z-at.z)>11),q.name+' '+t)

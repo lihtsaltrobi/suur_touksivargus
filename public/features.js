@@ -111,6 +111,7 @@ import './ships.js' // B1394
 import './ferry.js' // B1512
 import './airport.js' // B1395
 import './plane.js' // B1395
+import './jetpack.js' // B1653
 import './trucks.js' // B1396
 import './parked-real.js' // B1459
 import './stickers.js' // B1027: stickers on the back of some cars

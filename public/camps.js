@@ -90,7 +90,7 @@ function raiseAlarm(list){
   if(!was){
     speak(list,0)
     // The army calls the police when its tank is gone.
-    if(p.ride==='Tank')offend(crimes.theft,true)
+    if(p.ride==='Tank'||p.heli?.k===3)offend(crimes.theft,true) // B1653: the jetpack too
   }
 }
 function fall(q,kind,from){
@@ -257,6 +257,7 @@ onFrame(209,dt=>{
   wasRide=ride
   const heli=p.heli?.k||0
   if(heli===2&&wasHeli!==2&&camp.plane&&(alarmed||guards.some(q=>q.seen>0)))raiseAlarm(lines.plane)
+  if(heli===3&&wasHeli!==3&&camp.plane&&(alarmed||guards.some(q=>q.seen>0)))raiseAlarm(lines.jetpack) // B1653
   wasHeli=heli
   // The alarm dies down once nobody has seen the player for its hold time, or they are far away.
   if(alarmed&&guards.some(q=>q.seen>0)&&distance(middle(camp))<rule.far+150)state=raise(state,t)

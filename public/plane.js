@@ -89,7 +89,7 @@ onFrame(483,dt=>{
   for(const q of [p,...w.others]){
     const o=actors.get(q===p?'me':q.id)
     if(!o)continue
-    const k=q.heli?.k
+    const k=q.heli?.k===1||q.heli?.k===2?q.heli.k:0 // B1653: k 3 is the jetpack (jetpack.js)
     if(!k||o.plane&&o.plane.k!==k){if(o.plane){o.plane.removeFromParent();o.plane=null;if(o.body&&!q.heli){o.body.position.set(0,0,0);o.body.rotation.set(0,0,0)}}if(!k)continue}
     o.plane??=model(o,stands.find(s=>s.k===k)||stands[0])
     const {frame,prop}=o.plane,[x,y,z]=cabin;frame.rotation.set(q.heli.p,0,q.heli.r);prop.rotation.z+=dt*q.heli.s*38

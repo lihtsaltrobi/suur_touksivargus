@@ -10,7 +10,7 @@ export function doing(q,marker,name=id=>'P'+id){
   if(q.room!=='city')return 'Mujal'
   if(q.bus)return 'Ühistranspordis'
   if(q.seat?.with)return 'Sõidab kaasa · '+name(q.seat.with)
-  if(q.heli)return q.heli.k?'Lendab lennukiga':'Helikopteris'
+  if(q.heli)return q.heli.k===3?'Lendab jetpackiga':q.heli.k?'Lendab lennukiga':'Helikopteris'
   if(q.boat)return 'Paadiga'
   if(q.swimming)return 'Ujub'
   if(q.ride)return q.cab?'Taksojuht':q.patrol?'Politseiautos':q.mupo?'MUPO autos':cars[q.ride]||'Autoga'
