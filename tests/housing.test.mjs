@@ -133,3 +133,14 @@ test('B1444 the types are drawn in their own shapes: balconies, lift rooms, a st
   const n=draw(rect(40,20),19,typed('newbuild',rect(40,20),19))
   assert.ok(n.roofAt(20,10)>n.roofAt(.5,10)+2.5)
 })
+test('B1659: a gable or steep type drawn flat (no pitched roof fits its plan) gets the general parapet, never NaN heights',()=>{
+  const ell=[[0,0],[12,0],[12,6],[6,6],[6,12],[0,12],[0,0]]
+  for(const type of typeNames.filter(k=>TYPES[k].parapet===undefined)){
+    const pen=new Proxy({},{get:(o,k)=>k==='canvas'?{}:()=>({addColorStop(){}})})
+    globalThis.document??={createElement:()=>({getContext:()=>pen,width:0,height:0})}
+    const f=facades();f.add(ell,0,3,undefined,[],undefined,undefined,typed(type,ell,3))
+    let geo;f.finish({add:m=>{geo=m.geometry}})
+    const bad=geo.attributes.position.array.filter(v=>!Number.isFinite(v)).length
+    assert.equal(bad,0,type)
+  }
+})

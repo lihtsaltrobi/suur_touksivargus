@@ -468,6 +468,9 @@ export function facades(kits=null){
       }
       // B1609: a low type stays one storey up to its eaves even where no roof could be laid over its plan.
       if(house?.low&&!slope&&!hip&&house.eaves)roof=Math.min(roof,y+house.eaves)
+      // B1659: a gable or steep type whose plan takes no pitched roof is drawn flat, and has no parapet of its own: the
+      // general one, or its walls and roof edge got NaN heights.
+      const parapet=house?.parapet??.21
       // A newer block's top floor stands back behind a terrace.
       const storey=house?.storey??(church?8:3.35)
       let floors=T.MathUtils.clamp(Math.round((roof-y)/storey),1,60),rise=(roof-y)/floors
@@ -486,7 +489,7 @@ export function facades(kits=null){
       const ends=plan.edges
       // B1243: dirtier on the walls along a street; the extras take the house's nearest wall's.
       const kind=house?{type:house.type}:{style:church?16:style}
-      wearKind=wallKind(kind);wearTop=roof+(slope||hip?0:house?house.parapet:.21)
+      wearKind=wallKind(kind);wearTop=roof+(slope||hip?0:parapet)
       let edge=0,closest=Infinity;foot=y
       const canopied=new Set() // B1280: the outer walls with the shop's awning, for its signs
       let walled=null
@@ -498,7 +501,7 @@ export function facades(kits=null){
         const closed=[...plain,plain[0]]
         free=(x,z,n)=>clearOfPlaces(x,z,closed,kits.places,within)&&!kits.blocked?.(x+n[0]*1.6,z+n[1]*1.6)
         kits.house(y,strength(kind,Math.min(...sides.map(s=>near((s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2)))),seed)
-        if(single&&h>=2.6)skipOf=houseDetails(kits,{house,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet:house?.parapet??.21,
+        if(single&&h>=2.6)skipOf=houseDetails(kits,{house,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet,
           tint,free,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
       }
       for(const points of [outer,...yards]){
@@ -526,9 +529,9 @@ export function facades(kits=null){
         wearAbove=false
         if(points===outer&&next===undefined&&shop&&width>3&&rise>=3){canopy(a,b,y+rise-.08,width,bays,side);canopied.add(i)}
         // The eaves band, or a flat roof's parapet in the wall's own plain top.
-        if(house&&!slope&&!hip)wall(a,b,roof,roof+house.parapet,style,bays,false,tint,0,.06,false)
+        if(house&&!slope&&!hip)wall(a,b,roof,roof+parapet,style,bays,false,tint,0,.06,false)
         else wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
-        if(kit?.coping&&!slope&&!hip)coping(kits,a,b,facing,roof+(house?house.parapet:.21))
+        if(kit?.coping&&!slope&&!hip)coping(kits,a,b,facing,roof+parapet)
        }
       }
       facing=skip=null
@@ -541,7 +544,7 @@ export function facades(kits=null){
         kits.house(y,grime,seed)
         if(single){
           const ridge=slope?[slope.triangles[1][2].x-slope.triangles[0][2].x,slope.triangles[1][2].y-slope.triangles[0][2].y]:null
-          const hu={...util,plain,side,y,roof,top:roof+(slope||hip?0:house?house.parapet:.21),flat:!slope&&!hip,
+          const hu={...util,plain,side,y,roof,top:roof+(slope||hip?0:parapet),flat:!slope&&!hip,
             ridge:ridge&&ridge.map(v=>v/(Math.hypot(...ridge)||1)),floors,rise,ground:shop?6:house?house.ground:style,upper:style,style,
             doors:skipOf.doors||[],ends,balconies:house?.balconies,free,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))}
           // B1283: its doormat, mailboxes and notice board, the things on its balconies and in its windows (story-props.js).
