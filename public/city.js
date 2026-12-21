@@ -581,7 +581,8 @@ export function city(root,plugins,warm=()=>()=>true){
     // True on a street or within a metre of its edge; the office plaza counts too.
     onRoad(x,z){
       if(Math.hypot(x,z)<36)return true
-      return (current(x,z)?.ways||[]).some(w=>distance(w.line,x,z)<w.width/2+3.5)
+      // B1701: asked hundreds of times at once (escape.js, rides.js); a way whose box is further off is not measured.
+      return (current(x,z)?.ways||[]).some(w=>{const r=w.width/2+3.5;return distance(w.line,x,z,r)<r})
     },
     street(x,z){
       const stop=nearby(x,z,24)
