@@ -74,23 +74,28 @@ function fixed(d,f,street,size){
 }
 // The shut door's parts drawn with the tile (places.js entrances) go while the open one stands (B1160: door-parts.js).
 const shut=(d,away)=>hideParts(d,'room',away)
-function build(d){
+// B1731: built over several frames, hidden and not among the live rooms until it is complete. One begun is always
+// finished: if its door went or was rebuilt meanwhile, the next check lets the room go or moves it over (adopt).
+let making=null
+function* build(d){
   const {f,y0,h,size}=d.seam,place=d.places[0],menu=menuFor(place)
   const g=group(outside,f.x,y0,f.z,f.a)
-  g.name='interior:'+place.id
+  g.name='interior:'+place.id;g.visible=false
   let rec
   // The room's world for furnish() and the extras: its own root, walls that block in the city, the player in the
   // room's frame, prompts only while inside.
   const me={get x(){return f.local(p.x,p.z).x},get z(){return f.local(p.x,p.z).z},get y(){return p.y-y0},
     get a(){return p.a-f.a},get room(){return p.room},get name(){return p.name},get profile(){return p.profile}}
-  const v=Object.assign(Object.create(w),{root:g,solids:[],p:me,dims:size,
+  const v=Object.assign(Object.create(w),{root:g,solids:[],p:me,dims:size,later:[],
     wall(x,z,width,d,top,c){box(g,c,x,top/2,z,width,top,d);const q=f.world(x,z);this.solids.push(solid(q.x,q.z,width,d,y0+top,f.a))},
     prompt(key,text,fn){if(G.indoor===rec&&rec.where==='room')w.prompt(key,text,fn)}})
   furnish(v,place,menu,{open:true,h,size})
+  yield
   // The open door: a frame standing a hand out of the facade, the step in and the leaf on its hinge, opening inwards.
   // It stays drawn while the room behind is built; the room itself is drawn only while its door is open or the player
   // is in it (a shut door shows nothing of it, so it costs nothing to draw from the street).
-  const entry=group(outside,f.x,y0,f.z,f.a),frame=group(entry),teal=0x125967
+  const entry=group(outside,f.x,y0,f.z,f.a);entry.visible=false
+  const frame=group(entry),teal=0x125967
   for(const s of [-1,1])box(frame,teal,s*.88,1.27,facade-.15,.16,2.54,.5)
   box(frame,teal,0,2.58,facade-.15,1.92,.16,.5)
   box(frame,0x9a9184,0,-.1,facade+.25,1.9,.2,.5)
@@ -99,11 +104,14 @@ function build(d){
   box(hinge,0x56cabb,-.8,1.25,0,1.6,2.5,.06);box(hinge,0x173b4d,-.8,1.75,0,1.06,.98,.075);orb(hinge,0xffd57a,-1.37,.95,-.06,.15,.15,.15)
   // The front wall beside the opening and the jambs that hold the player to it until clear of the facade.
   v.solids.push(...front(f,y0,h))
-  const more=extras.map(x=>x(v,place)).filter(Boolean)
+  const more=[]
+  for(const x of extras){const m=x(v,place);if(m){more.push(m);yield}}
+  // The people the extras left for later, one a frame.
+  for(const make of v.later){make();yield}
   // Under its house's roof the room casts no shadow worth drawing. receiveShadow stays as it is: the meshes share their
   // materials with the city, and a different value there would switch those materials' programs every frame.
   for(const o of [g,entry])o.traverse(o=>{if(o.isMesh)o.castShadow=false})
-  g.visible=false
+  entry.visible=true
   const at=f.world(0,facade+.6)
   rec={door:d,place,f,y0,h,size,g,entry,v,hinge,open:0,more,menu,where:'',lit:0,text:'',at,
     houses:d.seam.houses,solids:v.solids,cut:cutOf(f,Math.min(y0,d.seam.street)-1,Math.max(y0,d.seam.street)+gap.top),
@@ -152,8 +160,9 @@ onUi(101,()=>{
   for(const q of doors)q.ok=!!q.door.seam?.ok
   const r=plan(doors,p,new Set(live.keys()),G.indoor?.door) // never the room the player is in
   for(const d of r.drop)release(d)
-  for(const d of r.build)build(d)
+  if(!making)for(const d of r.build)making=build(d)
 })
+onFrame(298,()=>{if(making&&!w.game&&making.next().done)making=null})
 // Where the player is: in a room, at its door or outside. Before objects() (rides.js, 200) picks the walls.
 onFrame(195,()=>{
   let now=null

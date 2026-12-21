@@ -91,8 +91,10 @@ function guests(w,id,layout,food){
   if(!food.length)return null
   const t=net.now()/1000,g=group(w.root)
   const tables=parties(id,layout,t,G.minutes??720).map(q=>{
-    const table=layout[q.table]
-    return {x:table.x,z:table.z,seed:q.seed,lang:q.lang,people:q.people.map(o=>seat(g,o,table.seats[o.seat],food,table.top))}
+    const table=layout[q.table],people=[]
+    // B1731: a room in its house takes them one at a time (interiors.js), any other at once.
+    for(const o of q.people){const sit=()=>people.push(seat(g,o,table.seats[o.seat],food,table.top));if(w.later)w.later.push(sit);else sit()}
+    return {x:table.x,z:table.z,seed:q.seed,lang:q.lang,people}
   })
   const room={id:p.room,w,tables,bus:null}
   shown=room

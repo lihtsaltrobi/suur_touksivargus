@@ -33,18 +33,18 @@ function fall(c,from){
   c.bags.forEach((b,i)=>{b.position.set((i?1:-1)*.9,.1,-.8-i*.5);b.rotation.set(.4,i,1.2)})
   if(c.bubble){dispose(c.bubble);c.bubble=null}
 }
-const drop=()=>{for(const c of crowd){locals.delete(c.local);dispose(c.g)}crowd=[]}
+const drop=c=>{locals.delete(c.local);dispose(c.g)}
 onFrame(327,()=>{
-  if(!season()||p.room!=='city'||w.game){if(crowd.length)drop();return}
+  if(!season()||p.room!=='city'||w.game){crowd.forEach(drop);crowd=[];return}
   places=placeList()
   const want=places.map((q,i)=>({q,i,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(o=>o.d<near).sort((a,b)=>a.d-b.d)
   const now=net.now()
   for(const [k,at] of downAt)if(now-at>downFor)downAt.delete(k)
   const keys=want.flatMap(o=>[...Array(perPlace)].map((_,k)=>o.q.id+':'+k)).slice(0,most)
-  if(crowd.map(c=>c.key).join()!==keys.join()){
-    drop()
-    crowd=keys.map(key=>{const [id,k]=key.split(':'),i=places.findIndex(q=>q.id===id),c=build(places[i],+k,i*13+k*5+1);c.key=key;if(downAt.has(key))c.local.down=true,c.g.visible=false;return c})
-  }
+  // B1731: those who still belong here stay, one new one is made a frame.
+  crowd=crowd.filter(c=>keys.includes(c.key)||drop(c))
+  const key=keys.find(k=>!crowd.some(c=>c.key===k))
+  if(key){const [id,k]=key.split(':'),i=places.findIndex(q=>q.id===id),c=build(places[i],+k,i*13+k*5+1);c.key=key;if(downAt.has(key))c.local.down=true,c.g.visible=false;crowd.push(c)}
   const t=net.now()/1000,say=Math.floor(t/3.5)
   for(const c of crowd){
     if(c.local.down){if(now-downAt.get(c.key)>downFor){c.local.down=false;c.g.rotation.set(0,0,0);c.bags.forEach((b,i)=>{b.position.set(i?.3:-.3,.75,.05);b.rotation.set(0,0,0)})}else continue}

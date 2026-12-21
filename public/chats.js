@@ -52,13 +52,17 @@ function around(){
   }
   return out.sort((a,b)=>a.d-b.d).slice(0,most).map(o=>o.s)
 }
-function build(s){
-  const g=group(outside),people=members(s).map((m,k)=>{
+// B1731: a person a frame; the pair shows and is counted once both stand there.
+let making=null
+function* build(s){
+  const g=group(outside),people=[];g.visible=false
+  for(const [k,m] of members(s).entries()){
     // B1594: a Finnish pair in a cap or bobble hat.
     const seed=s.seed%9973*2+k,profile=s.lang==='fi'?dress(wardrobe(seed),'pair:'+seed,today.season):wardrobe(seed),actor=stand(pedestrian(g,seed%4,profile,true))
     actor.position.set(m.x,floor(m.x,m.z),m.z);actor.rotation.y=m.a
-    return {actor,woman:profile.model===1,at:m}
-  })
+    people.push({actor,woman:profile.model===1,at:m});yield
+  }
+  g.visible=true
   const pair={s,g,people}
   // B1583: shots, blows, cars and blasts hit them like the passers-by (local-npcs.js).
   people.forEach((q,k)=>{q.local={actor:q.actor,name:'Jutustaja',hit:(kind,from)=>struck(pair,k,from)};locals.add(q.local)})
@@ -248,7 +252,10 @@ onFrame(343,()=>{
   const t=now(),city=p.room==='city'
   if(city){
     const want=around(),keep=new Set(want.map(key))
-    for(const s of want)if(!built.has(key(s)))build(s)
+    // One begun is always finished, even if it is no longer wanted: then it goes below like any other.
+    const s=!making&&want.find(s=>!built.has(key(s)))
+    if(s)making=build(s)
+    if(making?.next().done)making=null
     // Past the eighth nearest a pair goes too, but only once it is far enough not to be seen vanishing.
     for(const [id,pair] of [...built])if(!keep.has(id)&&built.size>most&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>60)drop(id,pair)
     // B1198: a pair the weather ends goes once nobody looks.

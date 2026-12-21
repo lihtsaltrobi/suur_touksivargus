@@ -86,7 +86,7 @@ function say(c,text){
 }
 
 // Canvassers for slot n: three by the parked bus, two at each busy corner; each group once its road is known.
-const built=new Set()
+const built=new Set(),waiting=[]
 function staff(b){
   const out=[]
   if(!built.has('bus')&&road(b.square)){built.add('bus');[-5,0,5].forEach((o,i)=>{const q=pose(b.square,o,2.5+i%2);out.push(canvasser(q.x,q.z,'party',{party:b.party,name:names.party[(b.n+i)%6],look:b.n+i}))})}
@@ -96,9 +96,9 @@ function staff(b){
     const fund=fundAt(j,b.n)
     for(const o of [-3,3]){const q=pose(sp,o,2.5);out.push(canvasser(q.x,q.z,'pension',{fund,name:names.pension[(b.n+j*2+(o>0))%4],look:7+j*2+(o>0)}))}
   })
-  return out.map(buildPerson)
+  return out
 }
-const clear=()=>{for(const c of crew)dispose(c.g);crew=[];crewN=-1;built.clear()}
+const clear=()=>{for(const c of crew)dispose(c.g);crew=[];waiting.length=0;crewN=-1;built.clear()}
 
 function handle(ev,c){
   load()
@@ -160,7 +160,8 @@ onFrame(320,dt=>{
   const busy=close||spots.some(s=>distance(s)<near)
   if(!busy){if(crew.length)clear();return}
   if(crewN!==b.n){clear();crewN=b.n}
-  if(built.size<1+spots.length)crew.push(...staff(b))
+  if(built.size<1+spots.length)waiting.push(...staff(b))
+  if(waiting.length)crew.push(buildPerson(waiting.shift())) // B1731: one a frame
   const now=net.now(),pl={x:p.x,z:p.z,speed,free:free()}
   for(const c of crew){
     const ev=step(c,pl,dt,now)

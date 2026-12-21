@@ -135,7 +135,8 @@ function hire(w,who){
   }
   const list=fi?Array.from({length:tourists(t0)},(_,k)=>({spot:k,seed:hash(idOf('snelli-finn'),Math.floor(t0/600)*7+k)%99991})):
     customers(who.id,t0,G.minutes??720,spots)
-  const people=list.map(q=>{
+  const people=[]
+  const add=q=>{
     const spot=(fi?lobby:spots)[q.spot],profile=wardrobe(q.seed),look=q.seed%4
     if(who.towel)Object.assign(profile,{kit:TOWEL,bag:0})
     const at=fi?{...spot,a:facing(spot,who.staff)}:spot
@@ -143,8 +144,10 @@ function hire(w,who){
     if(c.seat&&who.seated)hold(c.o,q.seed%3!==0)
     if(c.basket)basket(c.o)
     if(fi)suitcase(g,at)
-    return c
-  })
+    people.push(c)
+  }
+  // B1731: a room in its house takes them one at a time (interiors.js), any other at once.
+  for(const q of list)if(w.later)w.later.push(()=>add(q));else add(q)
   const room={id:w.p.room,role:who.role,name,people,staff,said:''},now={who:-1,line:-1,phase:''}
   const label='Räägi · '+(fi?snelli.name+' (administraator)':role.title.toLowerCase())
   const speak=()=>fi?talk(snelli.title,pick(snelli.hello,net.now()/1000),snelli.topics,snelli.bye):talk(role.title,role.hello,role.topics)

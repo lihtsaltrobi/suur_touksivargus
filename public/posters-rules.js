@@ -193,7 +193,12 @@ export function piers(width,style){
 }
 // Points of walls that face a street a little way off: {x,z (on the wall), nx,nz (out of it), w,h}.
 // inside(b,x,z,r) and distance(line,x,z) are city.js's and shapes.js's; shops: points to keep clear (doors, fronts).
-export function wallSpots(t,inside,distance,shops=[],most=8){
+// B1731: wallSteps is the same with a pause after each house.
+export function wallSpots(...a){
+  const steps=wallSteps(...a)
+  for(;;){const {done,value}=steps.next();if(done)return value}
+}
+export function* wallSteps(t,inside,distance,shops=[],most=8){
   const found=[],streets=t.ways.filter(w=>w.width>=4&&!w.bridge&&!w.passage),plates=t.plates||[],f=formats.wall
   for(const b of t.solids){
     const look=b.face
@@ -224,6 +229,7 @@ export function wallSpots(t,inside,distance,shops=[],most=8){
         found.push({type:'wall',x:px+nx*.04,y:look.y,z:pz+nz*.04,nx,nz,w,h:w*1.414,b})
       }
     }
+    yield
   }
   // The same walls whatever the order of the houses: by a number of the point, then kept 12 m apart.
   found.sort((p,q)=>spotHash(p.x,p.z,4)-spotHash(q.x,q.z,4))

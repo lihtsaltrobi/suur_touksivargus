@@ -12,11 +12,13 @@ const [cx,cz]=world(frames.jaam,0,-45),centre={x:cx,z:cz}
 let crowd=null,list=[]
 function draw(t){
   list=passengers(t)
-  const seen=new Set()
+  const seen=new Set();let made=false
   for(const q of list){
     seen.add(q.id)
     let o=crowd.people.get(q.id)
     if(!o){
+      if(made)continue // B1731: one new figure a frame
+      made=true
       const look=q.seed%40,profile=wardrobe(look)
       o={actor:stand(pedestrian(crowd.g,look%4,q.way==='off'?{...profile,bag:1+look%3}:profile,true)),posed:null}
       crowd.people.set(q.id,o)
