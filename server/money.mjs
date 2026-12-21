@@ -17,6 +17,7 @@ import {bucket} from './upload-limit.mjs'
 import {capOf} from '../public/earn-rules.js'
 
 export const start=250 // a new identity's cash, as a first visit always had
+export const knockoutFee=15 // what a knockout costs before the respawn fills the cash up to start (B1656)
 // A bank balance and cash carried over from this browser's storage once, into a new identity's
 // first record only, and never more than this: an hour of the best interest on the capped sum is €200,
 // and earning €10 000 takes hours of jobs, so honest savings fit while a forged storage gains little.
@@ -159,6 +160,19 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         return {ok:true,d}
       })
       if(out?.result)note(who,out.result.d??d,reason,out.result.ok,out.result.why,now)
+      return out
+    },
+    // B1656: a respawn after a knockout. The knockout's fee comes off what there is, and cash below the
+    // starting sum is then filled up to it, so a player never wakes up broke while dying earns nothing:
+    // whoever has more than the starting sum only pays the fee. Sequenced like a change, so a resend counts once.
+    respawn(who,tab,seq,now,fee=knockoutFee){
+      const out=step(who,tab,seq,now,r=>{
+        const before=r.cash
+        r.cash=Math.max(0,r.cash-fee)
+        if(r.cash<start)r.cash=start
+        return {ok:true,d:r.cash-before}
+      })
+      if(out?.result)note(who,out.result.d,'respawn',true,null,now)
       return out
     },
     // B1624: the identity's latest log rows, newest first.
