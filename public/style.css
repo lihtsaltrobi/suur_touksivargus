@@ -233,6 +233,7 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 /* What cannot be used now is not shown (input.js, hud-rules.js aimShown): the crosshair, its ring, the rounds. */
 .no-cross #cross,.no-ring #cross::after,.no-ammo .stats :is(em,em~*){display:none}
 #charge{margin-left:8px;font-size:13px}
+#cruise{margin-left:8px;font-size:13px;color:#7fe0a8} /* B1694 */
 #area{position:absolute;z-index:1;right:var(--pad);bottom:24%;max-width:min(40vw,480px);pointer-events:none;opacity:0;text-align:right;--accent:var(--gold);filter:drop-shadow(0 3px 4px #071a3270)}
 #area[data-city="Tallinn"]{--accent:#70d8ff}
 #area[data-city="Tartu"]{--accent:#ff8c83}

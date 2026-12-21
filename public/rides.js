@@ -50,6 +50,7 @@ import {isTrain} from './trainride-rules.js'
 import {deckOf,onBoard} from './ferry-rules.js'
 import {damage} from './wounds.js'
 import {standing} from './local-npcs.js'
+import {cruisePedal,cruiseAfter,cruiseOff} from './cruise.js' // B1694
 // B1396: from how far one can get into a vehicle, from its middle, and how far beside it one steps out.
 const reach=type=>enclosed(type)?Math.max(3,hulls[type].size[1]/2+.9):2.55,beside=type=>Math.max(1.5,(hulls[type]?.size[0]||0)/2+.6)
 const {parked,blocks,chases,reactions}=G
@@ -292,6 +293,8 @@ export function wetHold(){
   return hold(wet)
 }
 export function ride(dt,forward,steer,brake){
+  forward=cruisePedal(dt,forward,brake) // B1694: cruise control presses the throttle (cruise.js)
+  const heading=p.a
   sound.pedal(forward) // B1327: the engine's load
   const traffic=[],walkers=[]
   for(const t of town.tiles.values()){
@@ -326,6 +329,7 @@ export function ride(dt,forward,steer,brake){
     shove, // B1147
     onContact({id,x,y,z,officer,mirror,local},hit){
       trip?.contact()
+      cruiseOff('crash') // B1694
       nextReport=G.elapsed+.42
       sound.thud(hit.strength)
       if(local){if(hit.strength>=3){offend(crimes.pedestrian);local.hit('car',p)}return}
@@ -343,6 +347,7 @@ export function ride(dt,forward,steer,brake){
     }
   })
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
+  cruiseAfter(dt,impact,p.a-heading)
   G.rough=w.game?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
   if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)

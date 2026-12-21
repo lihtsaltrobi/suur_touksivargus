@@ -6,10 +6,14 @@ export const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:
 // R3 locks on to a target (B1164), R1 takes cover (B1170). Circle is the way back: X (leave a game or a ride's job). B1614: in a menu (any open window) the D-pad, ✕, □, △ and ○
 // hold no key: gamepad.js moves the focus and presses with them (menuMove, menuPress). Options opens the ☰ menu (Tab).
 // B1159: grab (a thing within reach or in the hands): □ is F, grabbing and letting go (grab.js); △ stays E.
-export function keyOf(i,{modal=false,grab=false}={}){
+// B1694: driving, L1 switches the cruise control (C); while it is on the D-pad up and down change its speed (] and [).
+export function keyOf(i,{modal=false,grab=false,driving=false,cruise=false}={}){
   // B1614 (after 72c0775, which sent the arrows and Enter here): the menu buttons are gamepad.js's own in a window,
   // and △ (E) holds nothing there either, so it never presses an answer twice (B1155 takes E as well).
   if(modal&&(menuMove(i)||menuPress(i)||i===B.triangle))return null
+  if(driving&&i===B.l1)return 'KeyC'
+  if(driving&&cruise&&i===B.up)return 'BracketRight'
+  if(driving&&cruise&&i===B.down)return 'BracketLeft'
   switch(i){
     case B.cross:return 'Space'
     case B.square:return grab?'KeyF':'KeyE'
