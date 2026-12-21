@@ -7,31 +7,40 @@
 import {group,box,cyl,sign,pedestrian,dispose} from './art.js'
 import {wardrobe} from './crowd.js'
 import {dance} from './plugins/bar/party.js'
-import {venue,who,bpm,reach,loudness,dancers,due} from './techno-rules.js'
+import {venue,who,bpm,reach,loudness,dancers,due,doorAt,inside} from './techno-rules.js'
 import {musicVolume} from './music.js'
 import {shade,tone} from './cabin-rules.js'
 import {heard as through} from './hush.js'
 import * as sound from './sound.js'
-import {G,onFrame,testApi,p,w,net,outside,floor,distance} from './game.js'
+import {G,onFrame,testApi,p,w,net,outside,floor,distance,town} from './game.js'
 
-let c=null,bus=null
+let c=null,bus=null,seen=0
 const now=()=>net.now()/1000
+// The houses and streets of the loaded tiles, for the door's place.
+function around(){
+  const blocks=[],ways=[]
+  for(const t of town.tiles.values()){if(t.blocks)blocks.push(...t.blocks);if(t.ways)ways.push(...t.ways)}
+  return {blocks,ways}
+}
+const houseOf=blocks=>blocks.find(b=>Array.isArray(b.line)&&b.line.length>=3&&inside(b.line,venue.x,venue.z))
 
-// A black door with a neon name over it and a speaker stack on either side; the dancers on their ring before it.
+// A black door with a neon name over it and a speaker stack on either side, at the house's wall by the street
+// (techno-rules.js doorAt); the dancers in a row beside it on the pavement, facing the street.
 function build(){
-  const g=group(outside),y=floor(venue.x,venue.z)
-  const door=group(g,venue.x,y,venue.z)
+  const {blocks,ways}=around(),spot=doorAt(venue,blocks,ways)
+  const g=group(outside),y=floor(spot.x,spot.z)
+  const door=group(g,spot.x,y,spot.z,spot.a)
   box(door,0x14161a,0,1.1,0,1.4,2.2,.2)
   sign(door,who.toUpperCase(),0,2.6,.12,2.8,.5,'#120a1c','#ff2fb3')
   for(const d of [-1,1]){
     box(door,0x111317,d*1.3,.5,.3,.7,1,.7);box(door,0x111317,d*1.3,1.3,.3,.6,.6,.6)
     cyl(door,0x2a2d33,d*1.3,.5,.66,.25,.02,.25).rotation.x=Math.PI/2
   }
-  const people=dancers().map(d=>{
+  const people=dancers(7,spot).map(d=>{
     const o=group(g,d.x,y,d.z,d.a),actor=pedestrian(o,d.seed%4,wardrobe(d.seed),true)
     return {o,actor,d}
   })
-  c={g,door,people,y,beats:0}
+  c={g,door,people,spot,y,beats:0}
 }
 function drop(){if(c){dispose(c.g);c=null}}
 
@@ -93,20 +102,28 @@ function music(t,metres,x,y,z){
 
 onFrame(346,dt=>{
   const city=p.room==='city'&&!w.game,metres=distance(venue),t=now()
-  if(city&&metres<reach.build&&!c)build()
+  // The house comes with the tile's data, which may arrive after the player: wait for it a few seconds, and
+  // when it comes after a door already stands on the open point, move the door to its wall.
+  if(city&&metres<reach.build&&!c){
+    if(!seen)seen=t
+    if(houseOf(around().blocks)||t-seen>6)build()
+  }
+  if(c&&!c.spot.found&&houseOf(around().blocks)){drop();build()}
   if(c&&(!city||metres>reach.drop))drop()
+  if(!city||metres>=reach.build)seen=0
   if(!c){music(t,Infinity,0,0,0);return}
   // The door stands on the ground of the tile, which may load after it.
-  c.y=floor(venue.x,venue.z);c.door.position.y=c.y
+  const {spot}=c
+  c.y=floor(spot.x,spot.z);c.door.position.y=c.y
   if(metres<reach.watch){
     const beats=t*bpm/60
     c.beats=beats
     for(const {o,actor,d} of c.people){o.position.y=c.y;dance(actor.userData.joints,d.move,beats+d.phase)}
   }
-  music(t,metres,venue.x,c.y+1.2,venue.z)
+  music(t,Math.hypot(spot.x-p.x,spot.z-p.z),spot.x,c.y+1.2,spot.z)
 })
 
-testApi({techno:{venue,get built(){return !!c},get beats(){return c?.beats??0},
+testApi({techno:{venue,get built(){return !!c},get beats(){return c?.beats??0},get door(){return c&&{...c.spot,y:c.y}},
   get people(){return c?c.people.map(({o,d})=>({x:o.position.x,z:o.position.z,move:d.move})):[]},
   get audio(){return bus&&{level:bus.gain.gain.value,muffle:bus.muffle.frequency.value,at:[bus.pan.positionX?.value,bus.pan.positionZ?.value],
     model:bus.pan.panningModel,events:bus.events,state:bus.ctx.state,toMaster:true}}}})
