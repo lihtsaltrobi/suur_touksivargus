@@ -40,7 +40,7 @@ test('a debit the cash cannot cover is refused; a knockout takes what there is',
   m.close()
 })
 
-test('a respawn takes the knockout fee and fills the cash up to the starting sum, once per seq',()=>{
+test('B1697 a respawn takes the knockout fee from the starting sum up, below it nothing, and never gives money, once per seq',()=>{
   const m=moneyStore(':memory:',{})
   m.open('me',T,1)
   m.change('me',T,1,+100,2) // €350: well above the starting sum
@@ -48,11 +48,13 @@ test('a respawn takes the knockout fee and fills the cash up to the starting sum
   assert.deepEqual([rich.result.ok,rich.result.d,rich.state.cash],[true,-knockoutFee,start+100-knockoutFee])
   m.change('me',T,3,-(start+100-knockoutFee-5),4) // down to €5
   const poor=m.respawn('me',T,4,5)
-  assert.deepEqual([poor.result.d,poor.state.cash],[start-5,start])
-  assert.deepEqual([m.respawn('me',T,4,6).again,m.state('me',6).cash],[true,start])
-  m.change('me',T,5,-start,7) // broke
-  assert.equal(m.respawn('me',T,6,8).state.cash,start)
-  assert.equal(m.log('me').filter(r=>r.why==='respawn').length,2)
+  assert.deepEqual([poor.result.d,poor.state.cash],[0,5],'no fee and no fill-up below the starting sum')
+  assert.deepEqual([m.respawn('me',T,4,6).again,m.state('me',6).cash],[true,5])
+  m.change('me',T,5,-5,7) // broke
+  assert.equal(m.respawn('me',T,6,8).state.cash,0)
+  m.change('me',T,7,start,9) // exactly the starting sum pays the fee
+  assert.equal(m.respawn('me',T,8,10).state.cash,start-knockoutFee)
+  assert.equal(m.log('me').filter(r=>r.why==='respawn').length,0,'the log keeps money that came in, and none does')
   m.close()
 })
 

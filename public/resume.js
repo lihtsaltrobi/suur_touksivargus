@@ -3,6 +3,7 @@ import {crimes,maxWanted} from './chase.js'
 import {mostDebt} from './market-rules.js'
 import {validFood} from './bite-rules.js'
 import {purse,carry} from './purse.js'
+import {wakeNote} from './knockout-rules.js'
 import {appearance} from './appearance.js'
 import {inWorld} from './start-rules.js'
 // Session resume: a reload of the same tab, above all through the update button, puts the player back where they were.
@@ -124,10 +125,11 @@ export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
     if(s.spawn)Object.assign(p,spawn)
     else{Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a});pitch.set(s.pitch);hold=performance.now()}
     if(s.money!=null)carry(s.money)
-    if(s.spawn)purse.respawn() // B1656: the fee, then the fill-up to the starting cash
+    const note=s.spawn?wakeNote(stats.money):''
+    if(s.spawn)purse.respawn() // B1656, B1697: the fee, none below the starting cash
     Object.assign(stats,{health:s.health,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,debt:s.debt,snack:s.snack})
     w.wanted=s.wanted;w.crime=s.crime;w.fists=true;weapon.set(s.selected)
-    toast(s.spawn?'Back at Industry62 · −€15':'Continuing where you left off')
+    toast(s.spawn?'Back at Industry62 · '+note:'Continuing where you left off')
   }catch{landing=hold=null;Object.assign(p,spawn)}
 }
 // Save every 1.5 s, when the tab is hidden and when the page goes away. Riders resume on foot where they were: the
