@@ -83,6 +83,7 @@ import {labelsAt} from './areas.js'
 import {tagsOf} from './ads-rules.js'
 import {office} from './office-lot.js'
 import {carParks} from './car-parks.js'
+import {stood} from './parked-hours.js'
 export {solid,inside,distance} from './shapes.js'
 export {clearings,grounds,floors,kept,clearVerge} from './clearings.js'
 export {local,barber,station} from './office-lot.js'
@@ -452,7 +453,7 @@ export function city(root,plugins,warm=()=>()=>true){
     }
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
     parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
-    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[]})
+    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],stood:stood(tile0)}) // B1693: no standing car of the tile before twice
     // B1402: Rita pood's lot straddles a tile seam; no tree or bench of either tile grows on it.
     if(Math.abs(t.x-ritaClear[0])<170&&Math.abs(t.z-ritaClear[1])<170)t.keep.push(ritaClear)
     // B1403: so does the Puhvet's yard and car park by the E67.

@@ -150,6 +150,13 @@ export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
     return over
   }}
 }
+// B1693: the cars of a tile's mesh that are there (not off, parked-hours.js) take its first instances, and only those
+// are drawn.
+export function seat(mesh){
+  let i=0
+  for(const q of mesh.userData.cars)if(!q.off){q.i=i++;show(q,q.farOn,q.farV);mesh.setColorAt(q.i,c.set(q.color))}
+  mesh.count=i;mesh.instanceColor.needsUpdate=true
+}
 // list: [{x,y,z,a,type,color}] in the frame of g. Adds one mesh a style and notes in each car where it is drawn.
 // height: of the ground, when the cars should lean with it.
 export function standing(g,list,height=null){
@@ -161,6 +168,9 @@ export function standing(g,list,height=null){
     const mesh=new T.InstancedMesh(shapes.get(type).clone(),look,cars.length);mesh.userData.tileGeometry=true
     mesh.name='Pargitud autod';mesh.receiveShadow=true;g.add(mesh);fadeAttribute(mesh,cars.length)
     cars.forEach((q,i)=>{q.mesh=mesh;q.i=i;show(q);mesh.setColorAt(i,c.set(q.color))})
+    mesh.userData.cars=cars
+    // B1693: the sphere holds them all, also those away for now.
+    if(cars.some(q=>q.off)){mesh.computeBoundingSphere();seat(mesh)}
   }
   return list
 }
@@ -168,6 +178,14 @@ export function standing(g,list,height=null){
 export function park(t,list){
   for(const q of list){
     const {size:[w,l],high}=hulls[q.type]
-    q.id='p'+q.x.toFixed(1)+':'+q.z.toFixed(1);q.slab=slab(q.x,q.z,w-.1,l-.2,q.y+high,q.a);t.props.push(q.slab);(t.standing||=[]).push(q)
+    q.id='p'+q.x.toFixed(1)+':'+q.z.toFixed(1);q.slab=slab(q.x,q.z,w-.1,l-.2,q.y+high,q.a);t.standing||=[]
+    if(!q.off){t.props.push(q.slab);t.standing.push(q)}
   }
+}
+// B1693: a car comes into its bay or leaves it; seat() its mesh after. Those on a deck have no slab.
+export function shift(t,q){
+  const lists=q.slab?[[t.standing,q],[t.props,q.slab]]:[[t.decked,q]]
+  q.off=!q.off;q.is=q.farOn=q.farV=undefined
+  for(const [list,v] of lists){const i=list.indexOf(v);if(q.off){if(i>=0)list.splice(i,1)}else if(i<0)list.push(v)}
+  if(q.slab)t.props.version=(t.props.version||0)+1
 }

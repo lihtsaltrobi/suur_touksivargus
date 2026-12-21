@@ -1,8 +1,10 @@
 // B959, B1443: the car parks of a tile. The asphalt and the lines are laid with the streets (streets.js lot());
 // the cars are light shapes that become real beside the player (parked-cars.js, parked-real.js).
 // B1538: kerbstones round them, and a kerbed strip with a low hedge between rows that stand nose to nose.
-import {outlines,rowsOf,places,parkedBeside,islands,hedges,rims,strip} from './car-parks-rules.js'
+import {outlines,rowsOf,places,parkedBeside,islands,hedges,rims,strip,rankOf} from './car-parks-rules.js'
 import {standing,park} from './parked-cars.js'
+import {useAt} from './parked-hours-rules.js'
+import {settle} from './parked-hours.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {kept} from './clearings.js'
 import {covered} from './balta.js'
@@ -29,7 +31,7 @@ export function* carParks(t){
   const {rows,strips}=islands(rowsOf(t.parking,t.x,t.z)),list=[],clear=[]
   for(const r of rows){
     yield
-    const ps=places(r);let any=false,prev=null
+    const ps=places(r),mid=ps[r.n>>1],use=useAt(t.addresses,mid.x,mid.z);let any=false,prev=null
     for(const q of ps){
       const before=prev;prev=null
       if(kept(t,q.x,q.z)||built(q.x,q.z)||covered(q.x,q.z,2)||waterbed(t,q.x,q.z))continue
@@ -39,6 +41,7 @@ export function* carParks(t){
       const home=r.back?{...q,x:q.x+r.nose[0]*r.back,z:q.z+r.nose[1]*r.back}:q
       const car=parkedBeside(home,before);if(!car||t.solids.some(b=>inside(b,q.x,q.z,1.7))||t.rides.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<4))continue
       if(r.back){car.x-=r.nose[0]*r.back;car.z-=r.nose[1]*r.back}
+      car.use=use;car.rank=rankOf(home.x,home.z) // B1693
       car.y=t.height(car.x,car.z)+.09;list.push(prev=car)
     }
     if(any)t.lots.push({row:r})
@@ -58,7 +61,7 @@ export function* carParks(t){
   list.push(...kerbside(t,built,new Set(list.map(q=>q.type)),clear))
   t.keep.push(...clear)
   yield
-  park(t,standing(t.g,list,(x,z)=>t.height(x,z)))
+  park(t,standing(t.g,settle(t,list),(x,z)=>t.height(x,z)))
 }
 // A tile without a car park draws its kerb's cars in two styles, two meshes.
 const plain=['Car','Estate']

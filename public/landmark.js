@@ -8,8 +8,10 @@ import {paint,sheet} from './rita-art.js'
 import {within} from './roadway.js'
 import {parse,owner,bays,distance} from './landmark-rules.js'
 import {slab} from './props-rules.js'
-import {carAt} from './car-parks-rules.js'
+import {carAt,rankOf} from './car-parks-rules.js'
 import {standing,park} from './parked-cars.js'
+import {fullest} from './parked-hours-rules.js'
+import {settle} from './parked-hours.js'
 import {church} from './church.js'
 import {townhouse} from './townhouse.js'
 import {kissFountain} from './kiss-fountain.js'
@@ -34,7 +36,8 @@ const glazing=c=>once('glass'+c,()=>new T.MeshStandardMaterial({side:T.DoubleSid
   for(let j=0;j<2;j++)x.fillRect(0,j*h/2,w,3)
 })}))
 const flat=(c,rough=.9)=>once('flat'+c,()=>new T.MeshStandardMaterial({color:c,roughness:rough,side:T.DoubleSide}))
-const inBay=(b,y)=>({...carAt(b.x,b.z,b.a,b.paint),y})
+// B1693: a shop's car park, at its fullest the share its entry gives.
+const inBay=(b,y)=>({...carAt(b.x,b.z,b.a,b.paint),y,use:'shop',rank:rankOf(b.x,b.z)*fullest})
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 // Wall quads along a ring from y0 to y1, out metres in front of it (uv in metres / size).
 function band(s,line,mx,mz,y0,y1,out,u=6,v=3.6,from=null){
@@ -150,7 +153,7 @@ function building(t,e){
     const deck=e.parts.find(p=>p.roof==='parking'&&within(p.line,...lot.line[0]))||e.parts.find(p=>p.roof==='parking'),y=deck?deck.h:H
     for(const b of bays({...lot,share:1},5))for(const side of [-1.35,1.35])box(g,0xe8e8e2,b.x+Math.cos(b.a)*side-mx,y+.02,b.z-Math.sin(b.a)*side-mz,.12,.03,4.8).rotation.y=b.a
     // B1640: on the list of the shapes by the camera (parked-real.js), never to be driven off a roof.
-    ;(t.decked||=[]).push(...standing(t.g,bays(lot,11).map(b=>inBay(b,yb+y+.02))))
+    ;(t.decked||=[]).push(...standing(t.g,settle(t,bays(lot,11).map(b=>inBay(b,yb+y+.02)))).filter(q=>!q.off))
   }
   for(const [c,s] of Object.entries(walls))g.add(s.mesh(panels(c)))
   for(const [c,s] of Object.entries(roofs))g.add(s.mesh(flat(c)))
@@ -164,7 +167,7 @@ function parked(t,e){
     if(ox!==t.x||oz!==t.z||t.ways.some(w=>distance(w.line,b.x,b.z)<w.width/2+1.2))continue
     list.push(inBay(b,t.height(b.x,b.z)+.09))
   }
-  park(t,standing(t.g,list))
+  park(t,standing(t.g,settle(t,list)))
 }
 // The landmarks a tile's data carries (server/geo.mjs); each building is built by the tile holding its middle.
 export function marks(tile){return tile?.landmarks?parse(tile.landmarks):[]}
