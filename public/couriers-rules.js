@@ -30,16 +30,23 @@ export function wanted(minutes,eateries,level=0){
 export const rideable=way=>!!way&&(way.width>=4||!!way.bike)
 // The network of the given ways, its edges once each and a grid of them for finding the nearest.
 const CELL=40
-export function graphOf(ways){
-  const nodes=network(ways.filter(rideable)),edges=[],seenEdge=new Set(),grid=new Map()
+// B1731: graphSteps does it piece by piece (about a tenth of a millisecond each) and returns the same.
+export function* graphSteps(ways){
+  const streets=ways.filter(rideable),nodes=new Map(),edges=[],seenEdge=new Set(),grid=new Map()
+  for(let i=0;i<streets.length;i+=20){network(streets.slice(i,i+20),[],nodes);yield}
   for(const list of nodes.values())for(const e of list){
     if(seenEdge.has(e))continue
+    if(edges.length%100===99)yield
     seenEdge.add(e);edges.push(e)
     const x0=Math.floor(Math.min(e.a[0],e.b[0])/CELL),x1=Math.floor(Math.max(e.a[0],e.b[0])/CELL)
     const z0=Math.floor(Math.min(e.a[1],e.b[1])/CELL),z1=Math.floor(Math.max(e.a[1],e.b[1])/CELL)
     for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=i+','+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(e)}
   }
   return {nodes,edges,grid}
+}
+export function graphOf(ways){
+  const steps=graphSteps(ways)
+  for(;;){const {done,value}=steps.next();if(done)return value}
 }
 // The nearest point on a rideable street within `most` m of x, z: {e, f (0 at e.a, 1 at e.b), x, z, d}, or null.
 export function nearest(g,x,z,most=40){

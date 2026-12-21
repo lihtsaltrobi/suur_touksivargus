@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {demand,wanted,mostFor,graphOf,nearest,route,ride,riderOffset,track,where,lengthOf,blocked,rideable} from '../public/couriers-rules.js'
-import {laneOffset} from '../public/traffic.js'
+import {demand,wanted,mostFor,graphOf,graphSteps,nearest,route,ride,riderOffset,track,where,lengthOf,blocked,rideable} from '../public/couriers-rules.js'
+import {laneOffset,network} from '../public/traffic.js'
 import {laneAt} from '../public/cycle-ways-rules.js'
 import {HALF} from '../public/half-parking-rules.js'
 
@@ -35,6 +35,15 @@ test('B1615: couriers ride the streets and cycle paths, not footways, and find t
   const n=nearest(g,40,6)
   assert.deepEqual([n.x,n.z,n.d],[40,0,6])
   assert.equal(nearest(g,-30,50,20),null) // only the footway is near
+})
+
+test('B1731: the network made piece by piece is the same as one of all the ways at once',()=>{
+  const many=[];for(let i=0;i<30;i++)many.push({line:[[0,i*50],[70,i*50],[140,i*50]],width:6},{line:[[70,i*50],[70,i*50+50]],width:6})
+  let pauses=0;for(const _ of graphSteps(many))pauses++
+  const g=graphOf(many),whole=network(many)
+  assert.ok(pauses>=3)
+  assert.deepEqual([...g.nodes],[...whole])
+  assert.equal(g.edges.length,90)
 })
 
 test('B1615: the shortest way goes round a one-way street rather than against it, and keeps right',()=>{

@@ -46,8 +46,8 @@ const unit=(a,b)=>{
 // Street segments joined wherever two polylines share a vertex. ka, kb: the node keys of its ends.
 // B1418: an edge also knows its way's turn lanes ([along, against] the line, server/oneway.mjs), whether it
 // is the way's first or last piece, and bans holds the turn restrictions by node (see obey()).
-export function network(ways,bans=[]){
-  const nodes=new Map()
+// nodes: a network to go on with (couriers-rules.js builds its own piece by piece).
+export function network(ways,bans=[],nodes=new Map()){
   const join=(k,edge)=>{if(!nodes.has(k))nodes.set(k,[]);nodes.get(k).push(edge)}
   for(const way of ways){
     const {line,width,oneway,lanes}=way

@@ -8,7 +8,7 @@ import {group,box,cyl,bake,vehicle,pedestrian,T} from './art.js'
 import {wardrobe} from './crowd.js'
 import {roll,settle} from './cycle-pose.js'
 import {brands,brandIds,hex} from './delivery-brands.js'
-import {graphOf,nearest,ride,where,lengthOf,wanted,around,blocked} from './couriers-rules.js'
+import {graphSteps,nearest,ride,where,lengthOf,wanted,around,blocked} from './couriers-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,outside,camera} from './game.js'
 
 const SIZE=10 // figures in the pool: five of each brand
@@ -71,17 +71,26 @@ function make(i){
 }
 
 // ---- Round the camera: the streets, the eateries and the houses, gathered again when the tiles change.
-const area={key:'',g:null,eateries:[],homes:[],x:0,z:0,at:-1e9} // at: the page's clock, seconds
+const area={key:'',g:null,steps:null,eateries:[],homes:[],x:0,z:0,at:-1e9} // at: the page's clock, seconds
 function refresh(x,z,real){
   const tiles=[...town.tiles.values()].filter(t=>t.built&&Math.abs(t.x-x)<480&&Math.abs(t.z-z)<480)
   const key=tiles.map(t=>t.x+','+t.z+':'+t.built+':'+t.ways.length).join('|')
-  if(key!==area.key){area.key=key;area.g=tiles.length?graphOf(tiles.flatMap(t=>t.ways)):null}
+  // B1731: the new network is made over several frames (knit) and the old one serves until then. A change meanwhile
+  // waits for it and is seen by the next refresh, so one always gets done.
+  if(key!==area.key&&!area.steps){area.key=key;if(tiles.length)area.steps=graphSteps(tiles.flatMap(t=>t.ways));else area.g=null}
   area.eateries=[];area.homes=[]
   for(const t of tiles){
     for(const q of t.places||[])if(q.kind==='toitlustus'&&Number.isFinite(q.x)&&Math.hypot(q.x-x,q.z-z)<420)area.eateries.push(q)
     for(const a of t.addresses||[])if(Math.hypot(a[0]-x,a[1]-z)<460&&(area.homes.length<900||random()<.2))area.homes.push(a)
   }
   area.x=x;area.z=z;area.at=real
+}
+// A millisecond of work on the new network.
+function knit(){
+  for(const until=performance.now()+1;area.steps&&performance.now()<until;){
+    const {done,value}=area.steps.next()
+    if(done){area.g=value;area.steps=null}
+  }
 }
 const near=(list,x,z,r)=>list.filter(q=>Math.hypot((q.x??q[0])-x,(q.z??q[1])-z)<r)
 const pick=list=>list[Math.floor(random()*list.length)]
@@ -168,7 +177,8 @@ function frame(){
   const now=net.now()/1000,dt=lastNow===null?0:Math.max(0,Math.min(1,now-lastNow)),real=performance.now()/1000;lastNow=now
   const cx=camera.position.x,cz=camera.position.z
   const jump=Math.hypot(cx-area.x,cz-area.z)
-  if(real-area.at>2||jump>60||!area.g)refresh(cx,cz,real)
+  if(real-area.at>2||jump>60||!area.g&&!area.steps)refresh(cx,cz,real)
+  if(area.steps)knit()
   // The camera jumped (a teleport, the free camera): those left behind go, the first new ones come near.
   if(jump>200){near0=3;for(const s of slots)if(s.job&&!s.order&&Math.hypot(s.g.position.x-cx,s.g.position.z-cz)>FAR)free(s)}
   gatherCars(cx,cz)
