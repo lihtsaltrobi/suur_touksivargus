@@ -18,7 +18,8 @@ import {shoreAt,softAt} from './shore-rules.js'
 export const PAINT={size:129,soft:.32,warp:{amp:3.2,scale:17},tone:{amount:.05,scale:45},reach:12.75,inside:1,
   verge:{width:3,color:0x8aa964},shore:{color:0xc9b89b,wet:0xa8987e,width:[2.6,5],scale:11}}
 // The photo, for an A/B (city.js, tile-stream.js, winter.js read it as the page loads; tests set it).
-export const groundLook={photo:typeof localStorage!=='undefined'&&localStorage.getItem('groundPhoto')==='1'}
+// Only in a page: node 26 has a localStorage of its own that warns on every server start (tests/shutdown.test.mjs).
+export const groundLook={photo:typeof window!=='undefined'&&window.localStorage?.getItem('groundPhoto')==='1'}
 
 const step=300/(PAINT.size-1)
 const hash=(i,j)=>{
