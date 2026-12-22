@@ -10,6 +10,7 @@ const joint=()=>({rotation:{x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z})}}
 const shoulder=[.268,1.455+.23,0] // a scooter rider's right shoulder in the scooter's frame (sync.js lifts the body .23)
 
 test('B1158 the grips are where the art draws them, the left mirroring the right', () => {
+  // B1822: those of the hand-built stand-ins; the ones made in Blender: cycles-model.test.mjs
   assert.ok(read('vehicles-art.js').includes('box(o,ink,0,1.4,-.45,.7,.08,.09)'),'the scooter bar is .7 m wide at 1.4 m')
   assert.ok(read('vehicles-art.js').includes('box(o,ink,d*.393,1.34,-.56,.184,.111,.061)'),'the motorbike grips')
   assert.ok(read('cycle-art.js').includes('tube(o,ink,[d*.2,1.095,-.285],[d*.31,1.1,-.22],.042)'),'the bicycle grips')

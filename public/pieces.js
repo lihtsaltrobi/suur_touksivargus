@@ -28,9 +28,10 @@ export function split(geo,dry=false){
 }
 function cutUp(geo,own){
   const total=geo.attributes.position.count,ranges=[];let at=0
-  const pieces=own.map(({from,count,matrix,...part})=>{
+  const pieces=own.flatMap(({from,count,matrix,...part})=>{
     if(from>at)ranges.push([at,from-at])
     at=from+count
+    if(part.kind==='stand')return [] // B1822: folded away while one rides
     const geometry=slice(geo,[[from,count]]).applyMatrix4(matrix.clone().invert())
     return {...part,matrix,geometry,...part.kind==='wheel'&&{blur:blur(geometry,part.radius)}}
   })

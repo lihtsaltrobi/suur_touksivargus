@@ -9,12 +9,13 @@
 // one (courier_*, ambulance_*, police_*), the police estate (patrol.py, models/patrol.glb) likewise (police_*, lod1mupo_*).
 // The lorries (lorry.py, models/lorry.glb) are put together from packs by trucks-art.js; the tractor, its
 // implements and the bulldozer (machines.py, models/machines.glb) by farm-machines-art.js and trucks-art.js.
+// B1822: the kick scooters and the bicycles (cycles.py, models/cycles.glb) by blenderCycle in vehicles-art.js.
 // When a file cannot be had, the hand-built model stands in (blender.<body> is null).
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {PLAIN,GLASS,HEAD,TAIL} from './car-shine-rules.js'
 
-const files={'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine']}
+const files={'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
 async function bytes(file){
   const url=new URL('./models/'+file,import.meta.url)
   // The node tests read the file itself.

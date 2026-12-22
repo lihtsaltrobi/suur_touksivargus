@@ -5,7 +5,19 @@ import {reach} from './stroke-rules.js'
 import {rear} from './cycle-rules.js'
 // The middle of the right grip in the frame the vehicle is drawn in (vehicles-art.js, cycle-art.js); the left one
 // mirrors it.
-export const grips={Bolt:[.29,1.4,-.45],Moto:[.4,1.34,-.56],Bike:[.255,1.098,-.253],Cargo:[.255,1.098,-.253+rear]}
+export const grips={Bolt:[.29,1.4,-.45],Moto:[.4,1.34,-.56],Bike:[.255,1.098,-.253],Cargo:[.255,1.098,-.253+rear],Kick:[.21,1.156,-.372]}
+// B1822: the axis a handlebar of cycles.glb turns about: a point of it and its way up. The grips go round with it.
+const lean=(x,y,z)=>{const d=Math.hypot(y,z);return [x,y/d,z/d]}
+export const steering={
+  Bolt:{at:[0,.17,-.612],up:lean(0,1.205,.16)},Kick:{at:[0,.13,-.478],up:lean(0,1.02,.106)},
+  Bike:{at:[0,.71,-.43],up:lean(0,.35,.113)},Cargo:{at:[0,.71,-.43+rear],up:lean(0,.35,.113)}
+}
+// A place q on the handlebar when it is turned by a (to the left above zero).
+export function onBar(type,q,a){
+  const s=steering[type];if(!s||!a)return q
+  const [,uy,uz]=s.up,C=Math.cos(a),S=Math.sin(a),x=q[0],y=q[1]-s.at[1],z=q[2]-s.at[2],k=(uy*y+uz*z)*(1-C)
+  return [x*C+(uy*z-uz*y)*S,s.at[1]+y*C+uz*x*S+uy*k,s.at[2]+z*C-uy*x*S+uz*k]
+}
 // The carried crate (vehicles-art.js crate(), put .76 m up and .88 m ahead by sync.js): a 1.08 m cube, its near face
 // .34 m ahead of the carrier. The palms lie flat on its sides, a hand's width from that face.
 export const crate={half:.54,near:-.34}

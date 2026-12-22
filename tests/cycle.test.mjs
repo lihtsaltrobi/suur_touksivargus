@@ -55,6 +55,6 @@ test('each has a model of its size whose wheels can turn, the cranks of a bicycl
     const o=vehicle(new T.Group(),type,paints[type][0]),size=new T.Box3().setFromObject(o).getSize(new T.Vector3()),[w,l]=hulls[type].size
     assert.ok(Math.abs(size.z-l)<.15&&size.x<w+.12&&Math.abs(size.y-hulls[type].high)<.15,type+' '+size.toArray())
     let parts=[];o.traverse(m=>{if(m.isMesh)parts=m.geometry.userData.pieces||[]})
-    assert.equal(parts.length,{Bike:3,Cargo:3,Skate:0,Solo:1}[type]);assert.equal(parts.filter(q=>q.tell).length,['Bike','Cargo'].includes(type)?1:0)
+    parts=parts.filter(q=>q.kind==='wheel');assert.equal(parts.length,{Bike:3,Cargo:3,Skate:0,Solo:1}[type]);assert.equal(parts.filter(q=>q.tell).length,['Bike','Cargo'].includes(type)?1:0)
   }
 })

@@ -28,6 +28,7 @@ export const spots={
   Solo:{front:[0,.19,-.47],rear:[0,.19,.47]},
   Skate:{front:[0,.13,-.42],rear:[0,.13,.42],dark:true},
   Bolt:{front:[0,1.373,-.58],rear:[0,.3,.76]},
+  Kick:{front:[0,1.075,-.49],rear:[0,.2,.58]}, // B1822: a courier's own
   // Buses, trams and the coach, whose ends are separate sections.
   bus:{front:[.855,.887,-6.09],rear:[.952,.97,6.07]},
   tram:{front:[.855,.887,-4.89],rear:[.952,.97,4.87]},

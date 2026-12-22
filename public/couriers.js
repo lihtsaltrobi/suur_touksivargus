@@ -7,6 +7,9 @@
 import {group,box,cyl,bake,vehicle,pedestrian,T} from './art.js'
 import {wardrobe} from './crowd.js'
 import {roll,settle} from './cycle-pose.js'
+import {hold} from './hand-place.js'
+import {riders} from './parts.js'
+import {blender} from './sport-model.js'
 import {brands,brandIds,hex} from './delivery-brands.js'
 import {graphSteps,nearest,ride,where,lengthOf,wanted,around,blocked} from './couriers-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,outside,camera} from './game.js'
@@ -45,7 +48,9 @@ function bag(body,b){
   return name
 }
 // A plain electric kick scooter of the courier's own: deck, two small wheels, the stem and the bar. Faces -z.
+// B1822: made in Blender (vehicles-art.js cycleParts); the hand-built one stands in.
 function kick(g){
+  if(blender.Cycle)return vehicle(g,'Kick',0x30343c)
   const o=group(g)
   const dark=0x24282f,grey=0x6c737d
   box(o,dark,0,.13,0,.17,.05,.9)
@@ -63,11 +68,11 @@ function make(i){
   const brand=brandIds[i%brandIds.length],b=brands[brand],type=(i>>1)%2===1?'Kick':'Bike',seed=7919*(i+3)+Math.floor(random()*5000)
   const g=group(outside);g.visible=false
   const actor=pedestrian(g,seed%4,{...wardrobe(seed),bag:3},true) // bag 3: no bag of their own, the cube is enough
-  const j=actor.userData.joints
+  const j=actor.userData.joints;let ride=actor
   if(type==='Bike'){vehicle(actor,'Bike',[0x30343c,0x2b62c4,0xe9e4d8,0x1f7a5c][i%4]);roll(actor,actor,'Bike',0,0)}
-  else{kick(g);actor.position.y=.155;settle(j,onKick)}
+  else{ride=kick(g);actor.position.y=.155;settle(j,onKick)}
   const name=bag(j.body,b)
-  return {i,brand,type,g,actor,name,job:null,order:false,held:0,y:null,last:null,speed:0,obstacle:{x:0,y:0,z:0,a:0,half:.95,flow:true}}
+  return {i,brand,type,g,actor,ride,name,job:null,order:false,held:0,y:null,last:null,speed:0,obstacle:{x:0,y:0,z:0,a:0,half:.95,flow:true}}
 }
 
 // ---- Round the camera: the streets, the eateries and the houses, gathered again when the tiles change.
@@ -164,6 +169,8 @@ export function show(s,x,z,heading,speed,time,cx=camera.position.x,cz=camera.pos
   const d=Math.hypot(x-cx,z-cz)
   s.name.visible=d<LABEL
   if(s.type==='Bike'&&d<POSE)roll(s.actor,s.actor,'Bike',speed,time)
+  // B1822: the hands on the grips; the wheels and the bar turn in parts.js.
+  if(d<40&&(s.type==='Bike'||blender.Cycle))hold(s.g,s.ride,s.actor.userData.joints,s.type)
   const o=s.obstacle;o.x=x;o.y=s.y;o.z=z;o.a=heading+Math.PI
   movers.push(o)
 }
@@ -237,6 +244,7 @@ export const streets=()=>area.g
 
 onSetup(()=>{
   for(let i=0;i<SIZE;i++)slots.push(make(i))
+  riders.push(()=>slots.filter(s=>s.g.visible).map(s=>({id:'courier'+s.i,type:s.type,o:s.ride,pos:s.g.position,a:s.g.rotation.y,base:s.type==='Kick'?.94:1.06}))) // B1822
   town.movers.push(()=>movers) // B1615: the cars wait behind a courier or go round it
 })
 // After the riders of cycle.js (471).

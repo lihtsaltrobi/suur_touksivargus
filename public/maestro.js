@@ -7,6 +7,8 @@
 // a blow or a shot knocks him off (local-npcs.js, B1504); after a while he gets up and calls you a barbarian.
 import {group,box,cyl,spire,sign,pedestrian,vehicle,dispose} from './art.js'
 import {roll} from './cycle-pose.js'
+import {hold} from './hand-place.js'
+import {riders} from './parts.js'
 import {ruupor,who,speed,out,reach,at,catchUp,conducting,pieces,playing,current,due,loudness,verdicts,complaint,fallen} from './maestro-rules.js'
 import {play} from './tunes.js'
 import {musicVolume} from './music.js'
@@ -19,6 +21,7 @@ import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,outside,floor,down,distance} f
 import {releaseMouse} from './input.js'
 
 let c=null,bus=null,last=''
+riders.push(()=>c&&!c.down&&c.rider.visible?[{id:'maestro',type:'Bike',o:c.actor,pos:c.rider.position,a:c.rider.rotation.y,base:1.06}]:[]) // B1822: his wheels, cranks and bar
 const now=()=>net.now()/1000
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()
 
@@ -122,7 +125,7 @@ onFrame(345,dt=>{
   c.over.position.set(q.x,y-1.4*over,q.z)
   if(c.bubble&&ms>c.quiet){dispose(c.bubble);c.bubble=null}
   if(metres<120){
-    roll(c.actor,c.actor,'Bike',v,G.elapsed)
+    roll(c.actor,c.actor,'Bike',v,G.elapsed);hold(c.actor,c.actor,c.actor.userData.joints,'Bike') // B1822
     // The right hand off the handlebar, beating time to the piece that plays.
     const k=c.down?0:conducting(t),part=playing(t).part,j=c.actor.userData.joints
     if(k>0&&part.tune){

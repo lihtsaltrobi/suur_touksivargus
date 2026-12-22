@@ -32,7 +32,7 @@ test('the bodies have their size, four wheels that roll and two that steer',()=>
     const o=vehicle(new T.Group(),type,paints[0]),size=new T.Box3().setFromObject(o).getSize(new T.Vector3()),[w,l]=hulls[type].size;let parts=[]
     o.traverse(m=>{if(m.isMesh)parts=m.geometry.userData.pieces||[]})
     assert.ok(Math.abs(size.x-w)<.1&&Math.abs(size.z-l)<.1&&Math.abs(size.y-hulls[type].high)<.1,type+' '+size.toArray())
-    assert.equal(parts.filter(q=>!q.tell).length,wheels);assert.equal(parts.filter(q=>q.front).length,wheels/2)
+    assert.equal(parts.filter(q=>q.kind==='wheel'&&!q.tell).length,wheels);assert.equal(parts.filter(q=>q.front).length,wheels/2)
   }
   assert.ok(axle[1]<0&&axle[2]>0);assert.ok(validState('city',{'ride:a':{id:'a',type:'Quad',x:0,z:0,a:0,color:paints[1]}}))
 })

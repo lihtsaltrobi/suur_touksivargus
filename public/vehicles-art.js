@@ -4,13 +4,15 @@ import {wheelSpots} from './tyres.js'
 import {hulls} from './thing-rules.js'
 import {crushShown} from './crush-rules.js'
 import {looks,brokenKey} from './glass-rules.js'
-import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,models,shells,painted} from './prims-art.js'
+import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,bakedGeometry,models,shells,painted} from './prims-art.js'
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
 import {sizes} from './bolt-rules.js'
 import {vanGold,vanPaint} from './van-rules.js'
+import {crank,rear} from './cycle-rules.js'
 import {officialSizes} from './patrol-rules.js'
+import {steering} from './hand-place-rules.js'
 // Every paint keeps its own baked model for good, and other players choose the
 // paint. Past the limit new paints get the default one, so memory stays bounded.
 const paintLimit=96,usedPaints=new Set()
@@ -72,6 +74,12 @@ export function breakage(o,glass=0,lamps=0){
 }
 // B1148: n whole dents (1..3) on one side: 0 the front, as it always was (B1820: further out on the longer noses of the van and the lorries), 1 the rear, 2 the left and 3 the right doors.
 function dentSide(o,type,side,n){
+  // B1822: a scooter or a bicycle crumples at its front wheel, by its own size, not a car's length ahead of it.
+  if(cycleParts[type]){
+    const [,z,r]=cycleParts[type].wheels[0],bent=group(o,0,0,z)
+    for(let i=0;i<n;i++){const t=.5+i*.8,m=box(bent,i%2?0x534b55:0x39303e,(i-1)*.025,r+(r+.03)*Math.sin(t),-(r+.03)*Math.cos(t),.1,.02,r*.6);m.rotation.set(t-1.2,0,.35-.3*i)}
+    return
+  }
   const [w,l]=hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
   const [u,v,turn]=[[0,type==='Van'&&blender.Van||l>6?-z:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
   const crushed=group(o,u,0,v);crushed.rotation.y=turn
@@ -263,6 +271,49 @@ export function blenderVan(o,color,dress){
   blenderBody(o,'Van',color,[[1.31,1.5,0,-1.93],[2.13,0,0,-1.17]])
   if(dress)addParts(o,blender.Van,dress+'_',color)
 }
+// B1822: the kick scooters and the bicycles of cycles.glb (tools/blender/cycles.py): the pack of the body, each wheel
+// [pack, z, radius] front first, its scale and how often its face repeats in a turn, and the middle of the cranks. What
+// turns with the handlebar and the stand (put away while one rides) are pieces of their own (parts.js).
+export const cycleParts={
+  Bolt:{pack:'',wheels:[['wheel',-.61,.155,1,5],['wheel',.61,.155,1,5]]},
+  Kick:{pack:'kick',wheels:[['wheel',-.47,.108,.108/.155,5],['wheel',.47,.108,.108/.155,5]]}, // a courier's own
+  Bike:{pack:'bike',wheels:[['spoked',-.56,.34,1,7],['spoked',.5,.34,1,7]],crank:crank.z},
+  Cargo:{pack:'cargo',wheels:[['small',-1.02,.25,1,6],['spoked',.5+rear,.34,1,7]],crank:crank.z+rear}
+}
+export function blenderCycle(o,type,color){
+  const parts=blender.Cycle,{pack,wheels,crank:middle}=cycleParts[type],{at,up}=steering[type]
+  addParts(o,parts,pack&&pack+'_',color)
+  const bar=group(o,...at);bar.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(...up));bar.updateMatrix()
+  addParts(bar,parts,pack+'steer_',color);const back=bar.matrix.clone().invert()
+  for(const m of bar.children)m.applyMatrix4(back)
+  bar.userData.part={kind:'steer'}
+  const stand=group(o);addParts(stand,parts,pack+'stand_',color);stand.userData.part={kind:'stand'}
+  wheels.forEach(([name,z,r,s,n],i)=>{const hub=wheel(o,0,r,z,r,2*Math.PI/n,!i);addParts(hub,parts,name+'_',color);for(const m of hub.children)m.scale.setScalar(s)})
+  if(middle!=null){const gear=wheel(o,0,crank.y,middle,crank.radius,2*Math.PI);gear.userData.part.tell=true;addParts(gear,parts,'crank_',color)}
+  return o
+}
+// One baked model a paint, the plain one for afar with it (thin()).
+function cycleModel(o,type,color,key){
+  if(!models.has(key)){
+    blenderCycle(o,type,color);lenses(o,color,true)
+    const far=addParts(new T.Group(),blender.Cycle,'lod1'+cycleParts[type].pack+'_',color);lenses(far,color,true)
+    bake(o,key);models.get(key).userData.lite=bakedGeometry([far]);return o
+  }
+  return bake(o,key)
+}
+// B1822: shows the plain model of a scooter or a bicycle from d metres (a little later than back to the full one), so
+// hundreds of rental ones cost a tenth of the triangles; nothing for a vehicle without one, or taken apart by parts.js.
+export const plainFrom=32
+const skins=new WeakMap()
+export function thin(o,d){
+  let s=skins.get(o)
+  if(s===undefined){
+    s=null;o.traverse(m=>{const lite=m.isMesh&&m.geometry.userData.lite;if(lite&&!s)s={m,full:m.geometry,lite}});skins.set(o,s)
+  }
+  if(!s||s.m.userData.whole)return
+  const far=d>(s.m.geometry===s.lite?plainFrom-3:plainFrom)
+  s.m.geometry=far?s.lite:s.full
+}
 // B1537: before a model is baked its glass, lamps and paint are sorted out, if the vehicle has lamps (lamp-rules.js).
 function baked(o,key,kind,paint){
   if(raw||!models.has(key)){const lit=spots[kind];if(lit&&!lit.dark)lenses(o,paint,!lit.front[0])}
@@ -270,6 +321,8 @@ function baked(o,key,kind,paint){
 }
 function model(g,type,color,kind=type){
   const o=group(g)
+  // B1822: made in Blender, always in its green; the hand-built one below stands in.
+  if(cycleParts[type]&&blender.Cycle&&!raw){const paint=type==='Bolt'?mint:color;return cycleModel(o,type,paint,type+paint)}
   if(type==='Bolt'){
     box(o,ink,0,.15,0,.23,.09,1.27);box(o,mint,0,.205,0,.24,.055,.96)
     cyl(o,mint,0,.8,-.52,.087,1.25,.087).rotation.x=.12
@@ -292,7 +345,7 @@ function model(g,type,color,kind=type){
     stem.rotation.x=.12
     box(stem,mint,0,0,0,.094,.92,.128)
     for(const side of [-1,1]){
-      const logo=sign(stem,'Bolt',side*.048,.105,0,.36,.124,'#00aa71')
+      const logo=sign(stem,'TÕUKS',side*.048,.105,0,.36,.124,'#00aa71')
       logo.rotation.set(0,side*Math.PI/2,-Math.PI/2)
       box(stem,ink,side*.048,.47,0,.012,.056,.127)
       box(o,mint,side*.113,.161,0,.024,.071,.95)

@@ -8,9 +8,12 @@ import {driven} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
 import {today} from './weather.js'
 import {G,onFrame,testApi,p,w,camera,renderer,floor} from './game.js'
+import {thin,cycleParts} from './vehicles-art.js'
 import {travels,follow as spring} from './wheel-travel-rules.js'
 import {wheelSpots} from './tyres.js'
 
+// B1822: riders that are not in driven() (the couriers, Maestro): functions giving [{id, type, o, pos, a, base}, …].
+export const riders=[]
 const states=new Map(),base=new T.Quaternion(),own=new T.Quaternion(),e=new T.Euler(),spot=new T.Vector3()
 const body=o=>{let mesh=null;o.traverse(m=>{if(!mesh&&m.isMesh&&(m.userData.whole||m.geometry.userData.pieces))mesh=m});return mesh}
 function open(s,wet){
@@ -24,11 +27,12 @@ function open(s,wet){
     if(piece.kind==='wiper')m.castShadow=false
     return {...piece,m,rest:m.quaternion.clone(),home:m.position.clone(),angle:0,travel:0}
   })
+  s.bar=s.pieces.some(q=>q.kind==='steer')
   // Beside the body, so a leaning or dented car keeps them in place.
   mesh.parent.add(s.hold)
 }
 function close(s){
-  delete s.o.userData.turned
+  delete s.o.userData.turned;delete s.o.userData.steered
   if(!s.mesh)return
   s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold.removeFromParent();s.mesh=null
 }
@@ -36,26 +40,33 @@ const raining=()=>today.rain||0
 function move(id,v,o,dt,range,steer=true){
   const pos=o===v.o?v.pos:o.position,d=pos.distanceTo(camera.position);let s=states.get(id)
   // Keep the eight metre gap, so small changes of view cannot toggle a wheel every frame.
+  if(!s&&v.type in cycleParts)thin(o,v.me?0:d)
   if(d>(v.me?Math.max(48,range):range)+(s?8:0))return
   // B1704: two draws a car less while the wipers rest: they come off the body when it starts to rain.
-  const a=o.rotation.y,wet=v.wear>=3?0:raining()
+  // B1822: what banks (sync.js o.bike) hangs in the figure that turns: read there, or its wheels stood still on the way
+  // east and rolled backwards on the way south.
+  const a=v.a??(pos===o.position?o:o.parent).rotation.y,wet=v.wear>=3?0:raining()
   if(s&&s.o===o&&s.mesh&&!s.wet&&wipes(wet)){close(s);open(s,true)}
-  if(!s||s.o!==o){const old=s;if(old)close(old);s=Object.assign(start(pos.x,pos.z,a),old&&{turn:old.turn,v:old.v,pace:old.pace,wipe:old.wipe},{o,own:.9+Math.abs(Math.sin(String(id).length*7+pos.x))*.2});states.set(id,s);open(s,wipes(wet)||s.wipe>0)}
+  if(!s||s.o!==o){const old=s;if(old)close(old);s=Object.assign(start(pos.x,pos.z,a),old&&{turn:old.turn,v:old.v,pace:old.pace,wipe:old.wipe},{o,own:.9+Math.abs(Math.sin(String(id).length*7+pos.x))*.2});states.set(id,s);thin(o,0);open(s,wipes(wet)||s.wipe>0)}
   s.frame=G.elapsed
   if(!s.mesh)return
   const spec=vehicles[v.type]
-  follow(s,pos.x,pos.z,a,dt,spec?.wheelbase||6.6)
-  if(v.me&&spec)s.turn=steered(p.steer||0,Math.abs(p.speed||0),lockAngle(spec))
+  follow(s,pos.x,pos.z,a,dt,spec?.wheelbase||v.base||6.6)
+  // B1822: a scooter or a bicycle under way turns its bar as little as the bend asks for, the rest is its lean.
+  if(v.me&&spec&&!(v.type in cycleParts&&Math.abs(p.speed||0)>1))s.turn=steered(p.steer||0,Math.abs(p.speed||0),lockAngle(spec))
   s.wipe=wipe(s.wipe,wet,dt,s.own)
   const arm=sweep(s.wipe)
+  const bar=s.bar?Math.max(-.4,Math.min(.4,s.turn)):s.turn
+  if(s.bar)o.userData.steered=bar // the rider's hands go with it (hand-place.js)
   for(const q of s.pieces){
     if(q.kind==='wiper')own.setFromEuler(e.set(0,0,arm*q.way))
+    else if(q.kind==='steer')own.setFromEuler(e.set(0,bar,0))
     else{
       // Forwards (-z) the top of the wheel goes forwards: a negative turn about x.
       q.angle=(q.angle-roll(s.moved,q.radius,q.gap))%(2*Math.PI)
       if(q.tell)o.userData.turned=q.angle // B1393: the rider's feet go with the cranks
       q.fast=blurred(s.pace,q.radius,q.gap,q.fast);q.m.geometry=q.fast?q.blur:q.geometry
-      own.setFromEuler(e.set(q.angle,steer&&q.front?s.turn:0,0,'YXZ'));e.order='XYZ'
+      own.setFromEuler(e.set(q.angle,steer&&q.front?bar:0,0,'YXZ'));e.order='XYZ'
     }
     q.m.quaternion.multiplyQuaternions(base.copy(q.rest),own)
   }
@@ -85,6 +96,7 @@ onFrame(473,dt=>{
     move(v.id,v,v.o,dt,range)
     if(v.back&&v.back!==v.o)move(v.id+':back',v,v.back,dt,range,false)
   }
+  if(!w.game&&p.room==='city'&&dt>0)for(const list of riders)for(const v of list())move(v.id,v,v.o,dt,range)
   for(const [id,s] of states)if(s.frame!==G.elapsed){close(s);states.delete(id)}
 })
 testApi({parts:{of:id=>{const s=states.get(id);return s?.mesh&&{v:s.v,turn:s.turn,wipe:s.wipe,arm:sweep(s.wipe),gaps:s.gaps,wheels:s.pieces.filter(q=>q.kind==='wheel').map(q=>({travel:q.travel,angle:q.angle,fast:!!q.fast,front:!!q.front})),wipers:s.pieces.filter(q=>q.kind==='wiper').length}},get count(){return states.size},ids:()=>[...states.keys()]}})

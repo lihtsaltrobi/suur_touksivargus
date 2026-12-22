@@ -1,7 +1,7 @@
 // Vehicles and crates: parked rides, getting in and out, driving, stealing, the train.
 import {remember} from './grudge.js'
 import {arrivalFade} from './arrival-fade.js'
-import {vehicle,breakage,crate,dispose} from './art.js'
+import {vehicle,breakage,crate,dispose,thin,cycleParts} from './art.js'
 import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
 import {arrival,stops as stations} from './rail.js'
@@ -26,7 +26,7 @@ import {seatOf} from './seats.js'
 import {skiing} from './ski.js'
 import {mud} from './winter.js'
 import {wheelSpots} from './tyres.js'
-import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
+import {G,onFrame,onEvent,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock} from './things.js'
 import {WRECKED} from './hud-rules.js'
@@ -95,6 +95,7 @@ export function objects(){
         ride.broken=(v.glass||0)*16+(v.lamps||0);ride.glass=v.glass||0;ride.wear=v.wear||0;ride.crush=String(v.crush||'');ride.tyres=v.tyres||0;ride.color=v.color;ride.taxi=!!v.taxi;ride.police=!!v.police;ride.mupo=!!v.mupo;parked.set(v.id,parking.apply(ride))
       }
       const o=parked.get(v.id);o.position.set(v.x,floor(v.x,v.z)+.09-depth+(flying?.lift||0),v.z)
+      if(cycleParts[v.type])thin(o,o.position.distanceTo(camera.position)) // B1822: the plain one from afar
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
       o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor)+(v.wear===3?.103:0),'YXZ') // B1142, a wreck keeps its slump
     }

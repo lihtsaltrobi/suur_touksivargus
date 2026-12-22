@@ -3,17 +3,18 @@
 // within 40 m of the camera. Nothing is sent: every screen works it out from the pose.
 import {T} from './art.js'
 import {G,onFrame,w,p,camera,town,testApi} from './game.js'
-import {spot,lay} from './hand-place-rules.js'
+import {spot,lay,onBar} from './hand-place-rules.js'
 
 const near=40,v=new T.Vector3()
 let off=false
 // frame: the group the spot's coordinates are in; root: the figure's top group, brought up to date first.
-function hold(root,frame,joints,type){
+export function hold(root,frame,joints,type){
   const {arms,forearms}=joints||{}
   if(!arms||!forearms)return false
   root.updateMatrixWorld(true)
   for(const i of [0,1]){
-    const s=spot(type,i?1:-1);if(!s)return false
+    const q=spot(type,i?1:-1);if(!q)return false
+    const s=onBar(type,q,frame.userData.steered) // B1822: round with the handlebar (parts.js)
     v.set(...s);frame.localToWorld(v);arms[i].parent.worldToLocal(v).sub(arms[i].position)
     lay(arms[i],forearms[i],v)
   }

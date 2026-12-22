@@ -28,10 +28,11 @@ export function reach(f,d){
   return [Math.atan2(f,d)+cos((thigh*thigh+far*far-shin*shin)/(2*thigh*far)),cos((thigh*thigh+shin*shin-far*far)/(2*thigh*shin))-Math.PI]
 }
 // Where the pedal of leg i (0 left, 1 right) is when the cranks have turned by `turn` (forwards is below zero, as the
-// wheels turn in parts.js): metres ahead of the hip and below it.
+// wheels turn in parts.js): metres ahead of the hip and below it. B1822: the top one goes forwards with the crank; the
+// feet went round the other way.
 export function pedal(i,turn){
   const a=turn+(i?Math.PI:0),{up,back}=seat
-  return [back-crank.z+Math.sin(a)*crank.arm,hip+up-crank.y-Math.cos(a)*crank.arm-.015]
+  return [back-crank.z-Math.sin(a)*crank.arm,hip+up-crank.y-Math.cos(a)*crank.arm-.015]
 }
 // The joints of one rider. turn: of the cranks; push: seconds since the last kick of the skateboarder, or null.
 export function pose(type,{turn=0,push=null,time=0,speed=0,bend:into=0}={}){

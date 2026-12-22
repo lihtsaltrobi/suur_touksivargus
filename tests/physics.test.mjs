@@ -12,10 +12,8 @@ test('all vehicle models can be parked and approach a thin wall without crossing
     const state={id:'a',type:ride,x:0,z:0,a:0,wear:0}
     assert.ok(validState('city',{'ride:a':state}))
     assert.equal(validState('city',{'ride:a':{...state,wear:4}}),false)
-    if(ride!=='Bolt'){ // Bolt's canvas sign is tested in the browser.
-      const model=vehicle(new T.Group(),ride)
-      assert.ok(new T.Box3().setFromObject(model).getSize(new T.Vector3()).z>(boards(ride)?.8:1))
-    }
+    const model=vehicle(new T.Group(),ride)
+    assert.ok(new T.Box3().setFromObject(model).getSize(new T.Vector3()).z>(boards(ride)?.8:1))
     const p={ride,x:0,y:0,z:0,a:0}
     let hit=0
     const wall=solid(0,-14,10,.03,2)
