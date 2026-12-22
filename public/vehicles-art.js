@@ -197,8 +197,11 @@ export const bodies={
     }
     wheels(o,.91,1.34,.69,5);wipers(o,[.72,1.76,2.77,.27],[1.22,1.31,1.25,.36])
   },
-  // Tall and upright on big wheels, with roof rails and a spare wheel.
+  // B1819: the seven-seater made in Blender (tools/blender/estate.py); without its file a tall upright one on the same
+  // wheels with roof rails and a spare wheel.
   SUV(o,color){
+    if(blender.SUV)return blenderBody(o,'SUV',color,[[1.15,1.4,0,-1.02],[1.68,0,0,-.33]])
+    wheels(o,.835,1.43,.74,4);o=group(o);o.scale.x=.97
     form(o,color,[[.4,1.88,4.4],[.56,2,4.55],[1.02,2,4.5],[1.16,1.9,4.3]],-12)
     form(o,glass,[[1.12,1.86,3.3,.42],[1.74,1.64,2.75,.5]],-12)
     form(o,color,[[1.7,1.68,2.85,.5],[1.82,1.56,2.65,.5]],-12)
@@ -224,10 +227,12 @@ export const bodies={
     }
     cyl(o,ink,0,1.02,2.34,.72,.2,.72).rotation.x=1.57
     cyl(o,0xdce9f6,0,1.02,2.36,.38,.2,.38).rotation.x=1.57
-    wheels(o,.93,1.42,.84,4);wipers(o,[1.12,1.86,3.3,.42],[1.74,1.64,2.75,.5])
+    wipers(o,[1.12,1.86,3.3,.42],[1.74,1.64,2.75,.5])
   },
-  // A long, plain estate with the roof carried to the tailgate.
+  // B1819: the estate made in Blender (tools/blender/estate.py); without its file a long, plain one on the same wheels.
   Estate(o,color){
+    if(blender.Estate)return blenderBody(o,'Estate',color,[[.98,1.3,0,-.93],[1.39,0,0,-.22]])
+    wheels(o,.79,1.39,.65,4);o=group(o);o.scale.x=.97
     form(o,color,[[.22,1.78,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],-12)
     form(o,glass,[[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6]],-12)
     form(o,color,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],-12)
@@ -251,7 +256,7 @@ export const bodies={
       box(o,0xd2262c,d*.82,.78,2.32,.2,.34,.06)
     }
     box(o,white,0,.6,2.34,.5,.12,.03)
-    wheels(o,.88,1.42,.68,4);wipers(o,[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6])
+    wipers(o,[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6])
   }
 }
 // B1619: a Blender body (sport-model.js), its one wheel at each corner (turned round on the left, so its face looks out) rolling and

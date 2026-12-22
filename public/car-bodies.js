@@ -9,9 +9,9 @@ import {hulls} from './thing-rules.js'
 const shapes={
   Car:[.96,-1,-.18,1.7,1.94], // B1819: the compact hatchback, its roof carried to the tailgate
   Saloon:[.98,-.92,-.05,1.08,1.72], // B1819: and the Wagon, saloon.glb
-  Estate:[.92,-1.29,-.73,1.93,2.17],
+  Estate:[.96,-.94,-.2,2.25,2.36], // B1819: estate.glb, upright at the back
   Wagon:[.95,-.92,-.05,2.08,2.34],
-  SUV:[1.16,-1.23,-.83,1.83,2.07],
+  SUV:[1.12,-1.02,-.32,2.25,2.38], // B1819: suv.glb
   Crossover:[1.02,-1.28,-.63,1.07,2.12],
   Sport:[.76,-.6,.2,.75,2.1], // B1619: the 911-like roof arching over to the tail
   Coupe:[.82,-.85,-.22,.52,1.51],

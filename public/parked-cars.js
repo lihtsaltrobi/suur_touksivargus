@@ -23,10 +23,12 @@ const bodies={
     form(o,glass,[[.89,1.66,2.98,.13],[1.4,1.38,1.74,.2]],n);form(o,paint,[[1.38,1.41,1.81,.21],[1.46,1.33,1.69,.2]],n)
   },
   Estate(o,n){
+    o=group(o);o.scale.x=.97 // B1819: this and the SUV only without their Blender files, on the wheels of those
     form(o,paint,[[.24,1.79,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],n)
     form(o,glass,[[.9,1.77,3.45,.44],[1.4,1.5,2.75,.6]],n);form(o,paint,[[1.37,1.53,2.82,.6],[1.46,1.42,2.65,.6]],n)
   },
   SUV(o,n){
+    o=group(o);o.scale.x=.97
     form(o,paint,[[.4,1.88,4.4],[.56,2,4.55],[1.02,2,4.5],[1.16,1.9,4.3]],n)
     form(o,glass,[[1.14,1.86,3.3,.42],[1.74,1.64,2.75,.5]],n);form(o,paint,[[1.7,1.68,2.85,.5],[1.82,1.56,2.65,.5]],n)
     cyl(o,ink,0,1.02,2.34,.72,.2,.72).rotation.x=1.57

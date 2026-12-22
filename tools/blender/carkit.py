@@ -384,13 +384,13 @@ def face_grid(num, s, g, u, ring, segs, k, pts, end):
             g.face((a[j][0], a[j + 1][0], b[j + 1][0], b[j][0]), mat, out=out)
 
 # ------------------------------------------------------------------------------------------------------ pieces of a car
-def lips(surf, g, axle, tyre_r, arch_r, seg=14):
-    """A thin flared edge round each wheel arch."""
+def lips(surf, g, axle, tyre_r, arch_r, seg=14, mat='paint', foot=.285, wide=.045):
+    """A thin flared edge round each wheel arch: down to the height foot, wide metres broad."""
     for y, r in ((axle, arch_r['front']), (-axle, arch_r['rear'])):
-        a0 = math.asin((.285 - tyre_r) / r); rows = []
+        a0 = math.asin((foot - tyre_r) / r); rows = []
         for i in range(seg + 1):
             t = a0 + (math.pi - 2 * a0) * i / seg; e = min(1, i / 2, (seg - i) / 2); row = []
-            for dr, lift in ((.045, .001), (.012, .012), (-.007, .010), (-.007, -.03)):
+            for dr, lift in ((wide, .001), (.012, .012), (-.007, .010), (-.007, -.03)):
                 p = (3, y + math.cos(t) * (r + dr), tyre_r + math.sin(t) * (r + dr)); q = (3, y + math.cos(t) * (r + .012), tyre_r + math.sin(t) * (r + .012))
                 hit = surf.hit(p if dr > .02 else q, (-1, 0, 0))[0]
                 row.append((hit.x + (lift * (.3 + .7 * e) if lift > 0 else lift), p[1], p[2]))
@@ -400,7 +400,7 @@ def lips(surf, g, axle, tyre_r, arch_r, seg=14):
             for i in range(seg):
                 t = a0 + (math.pi - 2 * a0) * (i + .5) / seg
                 for k, way in enumerate(((m, 0, 0), (m, 0, 0), (0, -math.cos(t), -math.sin(t)))):
-                    g.face((idx[i][k], idx[i + 1][k], idx[i + 1][k + 1], idx[i][k + 1]), 'paint', out=way)
+                    g.face((idx[i][k], idx[i + 1][k], idx[i + 1][k + 1], idx[i][k + 1]), mat, out=way)
 
 def slab(g, rows, mat):
     """A closed bar through quads given as four corners each, in order."""

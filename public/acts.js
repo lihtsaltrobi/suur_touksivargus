@@ -57,8 +57,8 @@ const doors={
   Sport:{half:.93,hinge:-.56,length:1.29,sill:.26,waist:.82,top:1.17,inset:.29}, // B1619: the Blender coupe
   Coupe:{half:.95,hinge:-.6,length:1.12,sill:.24,waist:.82,top:1.16,inset:.24},
   Crossover:{half:1,hinge:-.74,length:1.1,sill:.5,waist:1,top:1.56,inset:.16},
-  SUV:{half:1,hinge:-.72,length:1.1,sill:.58,waist:1.13,top:1.7,inset:.1},
-  Estate:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.9,top:1.36,inset:.14},
+  SUV:{half:.955,hinge:-.79,length:1.15,sill:.4,waist:1.09,top:1.65,inset:.21}, // B1819: suv.glb
+  Estate:{half:.91,hinge:-.7,length:1.12,sill:.27,waist:.93,top:1.34,inset:.22}, // B1819: estate.glb
   Saloon:{half:.91,hinge:-.66,length:1.1,sill:.27,waist:.925,top:1.32,inset:.19}, // B1819: saloon.glb, the same doors on its estate
   Van:{half:.99,hinge:-1.33,length:1.18,sill:.38,waist:1.2,top:2.02,inset:.1},
   Truck:{half:1.25,hinge:-3.83,length:1.1,sill:1.09,waist:1.69,top:2.45,inset:.05},

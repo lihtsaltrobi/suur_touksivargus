@@ -1,6 +1,6 @@
 // B1619: the car bodies made in Blender: the sports car (tools/blender/sportcar.py writes models/sportcar.glb) and
 // B1616: the ride-hailing hatch and estate (tools/blender/hatch.py, both in models/hatch.glb), B1819: the ordinary car (car.py) and the family saloon
-// with its estate (saloon.py, both in models/saloon.glb). Loaded once when the
+// with its estate (saloon.py, both in models/saloon.glb), the traffic's estate and tall SUV (estate.py, models/estate.glb, models/suv.glb). Loaded once when the
 // game starts, before the first car is built (the modules that build cars wait for it). A body holds named pieces facing
 // -z like every car model here: the body in parts by what they are (paint, glass, head and tail lamps, trim), one wheel,
 // and two plainer bodies for afar and the parked cars (lod1_*, lod2_*). In a file of several bodies each part's name
@@ -16,7 +16,7 @@ import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {PLAIN,GLASS,HEAD,TAIL} from './car-shine-rules.js'
 
-const files={'car.glb':['Car'],'saloon.glb':['Saloon','Wagon'],'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
+const files={'car.glb':['Car'],'saloon.glb':['Saloon','Wagon'],'estate.glb':['Estate'],'suv.glb':['SUV'],'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
 async function bytes(file){
   const url=new URL('./models/'+file,import.meta.url)
   // The node tests read the file itself.

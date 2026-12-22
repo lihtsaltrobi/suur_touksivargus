@@ -4,9 +4,9 @@
 // buses.js draw them: half track, front and rear axle z, tyre diameter, and the
 // body's roof height, which shields the tyres on the far side.
 export const wheelSpots={
-  Car:[.775,-1.32,1.32,.65,1.45],Sport:[.91,-1.34,1.34,.69,1.2],SUV:[.93,-1.42,1.42,.84,1.85],
+  Car:[.775,-1.32,1.32,.65,1.45],Sport:[.91,-1.34,1.34,.69,1.2],SUV:[.835,-1.43,1.43,.74,1.8],
   Coupe:[.89,-1.23,1.23,.68,1.28],Crossover:[.93,-1.44,1.44,.8,1.75],
-  Estate:[.88,-1.42,1.42,.68,1.5],Wagon:[.8,-1.4,1.4,.66,1.43],Saloon:[.8,-1.4,1.4,.66,1.42],Van:[.88,-1.52,1.52,.76,2],
+  Estate:[.79,-1.39,1.39,.65,1.48],Wagon:[.8,-1.4,1.4,.66,1.43],Saloon:[.8,-1.4,1.4,.66,1.42],Van:[.88,-1.52,1.52,.76,2],
   Hatch:[.765,-1.3,1.3,.636,1.48],Touring:[.765,-1.3,1.3,.636,1.48], // B1616: how the ride-hailing cars look; they ride as a Car
   Patrol:[.79,-1.35,1.35,.65,1.46],Mupo:[.79,-1.35,1.35,.65,1.46], // B1820: the police estate, which rides as a Car
   Bus:[1.06,-4.6,4.8,.96,3],

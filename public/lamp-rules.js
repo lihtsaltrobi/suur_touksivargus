@@ -6,8 +6,8 @@ export const spots={
   Sport:{front:[.62,.69,-2.23],rear:[.69,.72,2.28]}, // B1619: the round lamps on the wings, the ends of the light bar
   Coupe:{front:[.68,.635,-2.27],rear:[.68,.7,2.27]},
   Crossover:{front:[.72,.9,-2.46],rear:[.78,1,2.38]},
-  SUV:{front:[.74,.88,-2.33],rear:[.84,.98,2.32]},
-  Estate:{front:[.64,.64,-2.38],rear:[.82,.78,2.38]},
+  SUV:{front:[.64,.93,-2.33],rear:[.77,.89,2.4]}, // B1819: suv.glb
+  Estate:{front:[.62,.72,-2.28],rear:[.74,.71,2.4]}, // B1819: estate.glb
   Wagon:{front:[.62,.72,-2.27],rear:[.72,.86,2.38]}, // B1819: saloon.glb, and the Saloon
   Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
