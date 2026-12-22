@@ -13,7 +13,7 @@
 // LightProbe.intensity and scene.environmentIntensity, which are uniforms and cost no draw. The low tier keeps the
 // hemisphere light, coloured by the same rules.
 import {skyAt,sunInSky,duskAt,overcastAt} from './sky-rules.js'
-import {fill} from './light-rules.js'
+import {fill,nightFill,deep} from './light-rules.js'
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 const step=(a,b,v)=>smooth((v-a)/(b-a))
 export const toLinear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4
@@ -33,7 +33,7 @@ export const FILL=lum(linear(ROOM.sky))
 export const SHAPE={
   // How much of the sky's own colour the light keeps. The rest is its grey. Less by day, so the shade does not turn
   // deep blue, more at dusk (the warm horizon) and at night (the moonlit blue).
-  sat:{day:.2,dusk:.12,night:.3,overcast:.12},
+  sat:{day:.2,dusk:.12,night:.45,overcast:.12},
   // Houses stand over the horizon in a street. The sky just above it is darker, up to height (the direction's y)
   // and by dark at the horizon itself. Cars and wet roads mirror this band.
   skyline:{height:.1,dark:.4},
@@ -57,8 +57,9 @@ export const SHAPE={
 // (game) keeps its own.
 export function strength({day=1,cloud=0,flash=0,game=false}={}){
   const d=clamp(day),light=.05+.95*d
-  const base=(.46+light*1.18)*(game?1:fill(d)*(1-(1-SHAPE.moon)*(1-d)))
-  return +(base*(1-.23*clamp(cloud))+clamp(flash)*1.6).toFixed(4)
+  const base=(.46+light*1.18)*(game?1:fill(d)*(1-(1-SHAPE.moon)*(1-d))*nightFill(d)) // B1716
+  // B1716: in the deep night the clouds take none of it, they throw the town's light back down.
+  return +(base*(1-.23*clamp(cloud)*(game?1:1-deep(d)))+clamp(flash)*1.6).toFixed(4)
 }
 // The sky's colours in the shader's uniforms (linear) from skyAt, with the sun's place (clock.js sunWay -> sunInSky).
 // flash is left out because it only flashes the strength.

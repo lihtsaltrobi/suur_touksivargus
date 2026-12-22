@@ -12,7 +12,7 @@ export const mix=(a,b,t)=>{const c=[16,8,0].map(s=>Math.round(((a>>s)&255)+(((b>
 export const sky={
   day:{zenith:0x4a8fd8,mid:0x9cc3e6,horizon:dayFog},
   dusk:{zenith:0x28347e,mid:0x8064ae,horizon:0xec9f8a},
-  night:{zenith:0x0a1741,mid:0x15225a,horizon:0x1c233d},
+  night:{zenith:0x0c1430,mid:0x141c3a,horizon:0x1e2848}, // B1716: the guide's
 }
 // Where the sun went down (or comes up) the horizon glows orange.
 export const glow=0xffa26c

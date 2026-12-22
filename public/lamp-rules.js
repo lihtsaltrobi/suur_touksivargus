@@ -54,6 +54,15 @@ export function glow(night,braked,wear=0){
 }
 // A lamp is seen from its own side only and fades with distance.
 export const facing=(dot,d)=>clamp(dot*2.2+.25)*clamp((far-d)/50)
+// B1716: the glow round a headlight: metres across, its growth per metre away (a far lamp keeps a visible point) and its
+// share of the lamp's level. By the deep night it had grown to 1.25 m, wider than the 1.2 m between a car's two lamps,
+// and the pair melted into one white blot (these glows, not the bloom); now it stays smaller than the gap up to 45 m.
+export const HEAD={size:.5,dusk:.75,deep:.62,grow:.018,deepGrow:.011,deepLevel:.75}
+export function headGlow(night,deep=0,out={}){
+  const k=clamp(deep),dusk=HEAD.size+HEAD.dusk*clamp(night)
+  out.size=dusk+(HEAD.deep-dusk)*k;out.grow=HEAD.grow+(HEAD.deepGrow-HEAD.grow)*k;out.level=1+(HEAD.deepLevel-1)*k
+  return out
+}
 // The pool of the two front lamps on the road: across -1..1, along 0..1. B1641: it falls off sooner towards its far
 // end (end^2.4, was 1.7), a patch of beam in front of the car rather than a sheet of light down the road.
 export const FALL=2.4
@@ -68,7 +77,9 @@ export function pool(across,along){
 // double what is there; added, a car facing the camera washed the road white. Their size in metres (long down the
 // road, wide across; a single front lamp's smaller) and level against the lamp's colour, less on snow (winter.js
 // cover). B1225 had 30 × 17 m (16 × 8) at .55, the rear lamps' 3.4 × 3.2 at .5.
-export const BEAM={long:20,wide:10,smallLong:11,smallWide:5.5,level:.32,rearLong:3.4,rearWide:3.2,rear:.3,snow:.6}
+export const BEAM={long:20,wide:10,smallLong:11,smallWide:5.5,level:.32,rearLong:3.4,rearWide:3.2,rear:.3,snow:.6,night:2.6}
+// B1716: in the deep night (0-1, light-rules.js deep) the road is nearly black, so the pools are this much stronger.
+export const beamGain=(deep=0,snow=0)=>1+(BEAM.night-1)*clamp(deep)*(1-.6*clamp(snow))
 export const beamLevel=(level,snow=0)=>level*(1-(1-BEAM.snow)*clamp(snow))
 // A pool is laid on the ground as a GRID × GRID grid, each corner of it lifted or lowered onto the ground there:
 // one flat quad floated over a dip in front of whatever stood in it and was drawn over its foot (B1641, as the wet

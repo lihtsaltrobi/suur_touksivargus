@@ -12,8 +12,26 @@ export const HALO={size:1.25,grow:.012,level:.72}
 // cover 0..1) only snow of it. B1641/B1642: snow scatters the light it gets every way, a soft lit pool and no
 // mirror (wet-reflect-rules.js SURFACE). Since B1641 the pool lights what it falls on (lamps.js layer: × 1 + pool)
 // instead of being added to it at .4, which washed asphalt and the red lane beige round every lamp.
-export const POOL={level:.4,snow:.6}
-export const poolLevel=(snow=0)=>POOL.level*(1-(1-POOL.snow)*clamp(snow))
+// B1716: in the deep night (deep 0-1, light-rules.js) the ground under a lamp is nearly black, and one layer can at most
+// double it, so the pool is laid twice (night.js; the second by deep), stronger (night) and in the sodium lamp's colour.
+export const POOL={level:.4,snow:.6,night:.75,snowNight:.45,size:15,wide:20}
+// Metres across.
+export const poolSize=(deep=0)=>POOL.size+(POOL.wide-POOL.size)*clamp(deep)
+export const poolLevel=(snow=0,deep=0)=>(POOL.level+(POOL.night-POOL.level)*clamp(deep))*(1-(1-(POOL.snow+(POOL.snowNight-POOL.snow)*clamp(deep)))*clamp(snow))
+// The pools multiply, so lamps standing close would burn an orange spot between them: how alone a lamp is (1 alone, 1/2
+// with another at the same place), by the distances to the others; twinOf what is left of its second layer, and of its
+// first where more than two stand together.
+export const CROWD=24
+export const alone=distances=>{let n=1;for(const d of distances)n+=smooth(1-d/CROWD);return 1/n}
+export const twinOf=share=>clamp(share*2-1),firstOf=share=>clamp(share*2)
+// B1716: the light a lit shop sign and its window throw on the pavement before them, a small pool of the same layer,
+// laid once: metres along the wall and out from it, its middle this far out, the level at night, seen up to far metres
+// away and at most this many at a time, the nearest first.
+export const FRONT={long:7,out:7,at:1.2,level:1.5,far:90,most:24}
+// B1716: the towns' glow in the sky: as before through the dusk, a faint warm rim over the houses in the deep night, so
+// the sky keeps its own dark blue (docs/art-direction.md). It was .32 all night, an orange evening sky at 23:00.
+export const GLOW={dusk:.32,night:.035}
+export const glowLevel=(night,deep=0)=>night*(GLOW.dusk+(GLOW.night-GLOW.dusk)*clamp(deep))
 // A number 0..1 that belongs to a place and is the same for every player.
 export const own=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v)}
 

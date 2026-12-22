@@ -33,7 +33,7 @@ test('the roll-off keeps every colour below the bright end as it is and brings t
   assert.ok(roll([2,2,2])[0]>.9&&roll([2,2,2])[0]<1)
   const [r,g,b]=roll([3,1,.3]);assert.ok(r>g&&g>b&&r<1)
 })
-test('by day the sun is a stronger key and the sky a weaker fill; the night keeps its light',()=>{
+test('by day the sun is a stronger key and the sky a weaker fill; the night\'s own share is moonlight()\'s (B1716)',()=>{
   assert.equal(key(0),1);assert.equal(fill(0),1)
   assert.ok(key(1)>1.2&&fill(1)<.7)
   // The sun is still the stronger light by day, and more so than before.

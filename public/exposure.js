@@ -4,7 +4,9 @@
 // exposure is a CSS brightness filter on the game canvas, so the HUD is untouched, and none at all at 1; grading.js
 // puts it there together with the colour grade (B1305).
 import {luma,adapt,exposure,patches} from './exposure-rules.js'
-import {onFrame,onDrawn,onSetup,testApi,renderer,canvas} from './game.js'
+import {deep} from './light-rules.js'
+import {lightNow} from './view.js'
+import {onFrame,onDrawn,onSetup,testApi,renderer,canvas,p} from './game.js'
 
 const v={luma:NaN,eye:NaN,shown:1,reads:0,off:''}
 export const exposed=v
@@ -44,7 +46,7 @@ onDrawn(500,()=>{
 onFrame(521,dt=>{
   if(!canvas)return
   v.eye=adapt(v.eye,v.luma,dt)
-  const e=v.eye>0?exposure(v.eye):1
+  const e=v.eye>0?exposure(v.eye,lightNow.room||(p.room&&p.room!=='city')?0:deep(lightNow.day)):1
   if(Math.abs(e-v.shown)>=.005||(e===1)!==(v.shown===1))v.shown=e
 })
 testApi({exposure:v})

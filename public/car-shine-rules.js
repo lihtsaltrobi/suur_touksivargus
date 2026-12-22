@@ -10,6 +10,10 @@ export function lensGlow(night){
   const k=smooth((clamp(night)-.15)/.75)
   return {head:+(1.7*k).toFixed(3),tail:+(1.25*k).toFixed(3)}
 }
+// B1716: the light people, cars and animals keep of their own in the deep night (light-rules.js deep, 0-1), when the sky's
+// fill hardly lights them: flat, this share of their own colour, and rim, a cool edge of the night sky where a
+// surface turns away from the eye. So a walker or a patrol car off the lamps' pools still stands out from the road.
+export const FIGURE={flat:.045,rim:[.018,.024,.045]}
 // The sky the glass mirrors: pale blue by day, the dark blue of the evening at night.
 export const skyIn=day=>{const d=clamp(day);return [.04+.14*d,.05+.18*d,.09+.24*d].map(v=>+v.toFixed(3))}
 

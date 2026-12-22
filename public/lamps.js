@@ -5,8 +5,9 @@ import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
 import {setLight} from './car-shine.js'
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,GRID,COVER,samples,overGround} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround} from './lamp-rules.js'
 import {variant} from './precompile.js'
+import {deep} from './light-rules.js'
 import {cover} from './winter.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
 import {decal} from './road-layers.js'
@@ -21,6 +22,7 @@ const m4=new T.Matrix4(),at=new T.Vector3(),out=new T.Vector3(),size=new T.Vecto
 // d metres}, for volfog.js (their light in mist and rain).
 export const beams=[]
 const ways=Array.from({length:12},()=>({x:0,y:0,z:0,dx:0,dy:0,dz:0,level:0,d:0}))
+const nose={size:0,grow:0,level:1} // B1716: this frame's glow round a headlight
 let halos=null,roads=null,beam=null,mean=.016,states=new Map(),count=0,puddles=0,night=0,listed=0,road=0
 export function texture(width,height,value){
   const c=document.createElement('canvas');c.width=width;c.height=height
@@ -142,7 +144,7 @@ export function driven(){
   for(let i=running.length;i<engines.length&&engines[i].o;i++)engines[i].o=engines[i].pos=engines[i].back=null
   return running
 }
-function halo(o,x,y,z,level,scale,color){
+function halo(o,x,y,z,level,scale,color,grow=HEAD.grow){
   if(level<=0||count>=shown*4)return
   at.set(x,y,z).applyMatrix4(o.matrixWorld)
   out.set(0,0,Math.sign(z)).transformDirection(o.matrixWorld)
@@ -151,12 +153,12 @@ function halo(o,x,y,z,level,scale,color){
   if(k<.02)return
   glint(at.x,at.y,at.z,road,color,k) // B1262: its streak on a wet road, over the road the vehicle stands on
   // A far lamp keeps a visible size, as a point of light does.
-  const s=scale*(1+d*.018)
+  const s=scale*(1+d*grow)
   m4.compose(at.addScaledVector(out,.06),camera.quaternion,size.set(s,s,s))
   halos.setMatrixAt(count,m4);halos.setColorAt(count++,paint.copy(color).multiplyScalar(k))
 }
 function puddle(o,z,long,wide,level,color){
-  level=beamLevel(level,cover.snow.value) // B1641: less on snow (lamp-rules.js BEAM)
+  level=beamLevel(level,cover.snow.value)*beamGain(deep(1-night),cover.snow.value) // B1641: less on snow (lamp-rules.js BEAM)
   if(level<.02||puddles>=pools*2)return
   // Laid on the slope of the ground between its two ends.
   const way=Math.sign(z),e=o.matrixWorld.elements,X=e[12],Z=e[14],a=Math.atan2(e[8],e[10])+(way>0?Math.PI:0),s=-Math.sin(a),c=-Math.cos(a)
@@ -181,7 +183,7 @@ onFrame(505,dt=>{
     const list=[]
     for(const v of driven()){v.d=v.pos.distanceTo(camera.position);if(v.d<far){if(v.me)v.d=0;list.push(v)}}
     list.sort((a,b)=>a.d-b.d);list.length=Math.min(list.length,shown);listed=list.length
-    const seen=new Map()
+    const seen=new Map(),head=headGlow(night,deep(1-night),nose) // B1716
     for(const v of list){
       const d=v.d,s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
       if(spots[v.kind].dark)continue
@@ -195,7 +197,7 @@ onFrame(505,dt=>{
         beams.push(Object.assign(ways[beams.length],{x:e[4]*y+e[8]*z+e[12],y:e[5]*y+e[9]*z+e[13],z:e[6]*y+e[10]*z+e[14],
           dx:e[8]*k,dy:e[9]*k,dz:e[10]*k,level:g.road*ahead*small,d}))
       }
-      for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead),(.5+.75*night)*small,white)
+      for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0])halo(v.o,q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead)*head.level,head.size*small,white,head.grow)
       for(const q of r[0]?[1,-1]:[1])if(!(out>>(q>0?3:2)&1)||!r[0])halo(v.back||v.o,q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),(on?.75:.42)*(1+.35*night)*small,red)
       if(night>.05&&puddles<pools*2-1&&d<110){
         if(ahead)puddle(v.o,f[2]-h,f[0]?BEAM.long:BEAM.smallLong,f[0]?BEAM.wide:BEAM.smallWide,g.road*BEAM.level*(v.me&&beam?.82:1)*small*ahead,white)

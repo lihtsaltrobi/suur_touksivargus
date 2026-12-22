@@ -7,7 +7,7 @@ import {skylight,strength,mirrorStrength,bounce,facing,envAt,harmonics,irradianc
   specular,ENV_CLASS,fakeMirror,wetEnv,patchChunks,envShader,linear,lum,hex,ROOM,FILL,SHAPE} from '../public/skylight-rules.js'
 import {skyAt} from '../public/sky-rules.js'
 import {daylightAt,sunWay} from '../public/clock.js'
-import {fill} from '../public/light-rules.js'
+import {fill,NIGHT} from '../public/light-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 const at=(minutes,o={})=>({day:daylightAt(minutes),way:sunWay(minutes),...o})
@@ -20,7 +20,7 @@ test('the fill keeps the old strength by the hour, the clouds and the lightning;
   assert.ok(Math.abs(strength({day:1})-old(1))<1e-3)
   assert.ok(Math.abs(strength({day:1,cloud:.8,flash:.5})-old(1,.8,.5))<1e-3)
   assert.ok(Math.abs(strength({day:1,game:true})-old(1,0,0,true))<1e-3) // the rooms keep theirs
-  assert.ok(Math.abs(strength({day:0})-old(0)*SHAPE.moon)<1e-3)
+  assert.ok(Math.abs(strength({day:0})-old(0)*SHAPE.moon*NIGHT.fill)<1e-3)
   assert.ok(SHAPE.moon<1&&SHAPE.moon>.8)
   for(let m=0;m<1440;m++)assert.ok(Math.abs(strength(at(m+1))-strength(at(m)))<.02,'no jump at minute '+m)
   assert.equal(mirrorStrength({}),1);assert.ok(mirrorStrength({flash:1})>2)

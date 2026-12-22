@@ -3,15 +3,17 @@
 // bakedGeometry) and shine() teaches a material to read it: dark glossy glass with a streak of the sky, lamps that
 // glow by their own colour from dusk on (lamps.js sets the level every frame) and paint with a little gloss.
 import * as T from './vendor/three.module.min.js'
-import {kindOf,lensGlow,skyIn} from './car-shine-rules.js'
+import {kindOf,lensGlow,skyIn,FIGURE} from './car-shine-rules.js'
+import {deep} from './light-rules.js'
 import {ENV_CLASS} from './skylight-rules.js'
 
 // One set of numbers for every car material, so all the programs see the same level.
-export const carLight={carHead:{value:0},carTail:{value:0},carSky:{value:new T.Color().fromArray(skyIn(1))}}
+export const carLight={carHead:{value:0},carTail:{value:0},carSky:{value:new T.Color().fromArray(skyIn(1))},carFigure:{value:new T.Vector4()}}
 // B1208: k, how much of the hand-made sky the glass keeps when the environment map mirrors the real one (skylight.js).
 export const mirrored={k:1}
 export function setLight(night,day){
   const {head,tail}=lensGlow(night)
+  carLight.carFigure.value.set(...FIGURE.rim,FIGURE.flat).multiplyScalar(deep(day))
   carLight.carHead.value=head;carLight.carTail.value=tail;carLight.carSky.value.fromArray(skyIn(day)).multiplyScalar(mirrored.k)
 }
 // The kind from the colour of a baked vertex: its own colour back in vColor, the kind in vShine.
@@ -44,10 +46,11 @@ export function shine(material,decode=plain,key='b1537',light=carLight,broken=nu
     const head=broken?'varying vec3 vSpotN;uniform vec4 carPanes,carLamps;':'',lampsOff=broken?'*(1.-lampOut)':'',glassOn=broken?'carGlass>.5&&paneGone<.5':'carGlass>.5'
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot;'+(broken?'varying vec3 vSpotN;':''))
       .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}vSpot=position;${broken?brokenVertex:''}`)
-    s.fragmentShader='#define SKY_ENV_PAINT\n'+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot;uniform float carHead,carTail;uniform vec3 carSky;'+head)
+    s.fragmentShader='#define SKY_ENV_PAINT\n'+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot;uniform float carHead,carTail;uniform vec3 carSky;uniform vec4 carFigure;'+head)
       .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22,carGlass),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+totalEmissiveRadiance+=vColor.rgb*carFigure.w+carFigure.rgb*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.);
 totalEmissiveRadiance+=vColor.rgb*((1.-step(.5,abs(vShine-2.)))*carHead+(1.-step(.5,abs(vShine-3.)))*carTail)${lampsOff};
 if(${glassOn}){
   float fres=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.),s=fract(vSpot.x*.21+vSpot.y*.85+vSpot.z*.55);

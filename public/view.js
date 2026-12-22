@@ -11,7 +11,7 @@ import {weather,today} from './weather.js'
 import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt} from './roof-rules.js'
 import {daylightAt,sunWay,sunPower,citySeconds} from './clock.js'
-import {key,sunColor,shadow} from './light-rules.js'
+import {key,moonlight,sunColor,shadow} from './light-rules.js'
 import {cascades} from './csm.js'
 import {exposureFor} from './tone-rules.js'
 import {toneMode} from './tone.js'
@@ -149,7 +149,7 @@ export function view(minutes,dt){
   const room=!!w.game
   lightNow.day=day;lightNow.room=room
   renderer.toneMappingExposure=exposureFor(toneMode(),day,room) // B1303, B1304: for the chosen curve (tone.js)
-  sun.intensity=sunPower(day)*(room?1:key(day))
+  sun.intensity=sunPower(day)*(room?1:key(day)*moonlight(day))
   sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)
   const eye=copter.at||p
   dome.position.set(eye.x,eye.y,eye.z)

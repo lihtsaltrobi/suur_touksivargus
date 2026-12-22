@@ -12,7 +12,8 @@ import {layer,texture,simple,lie} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
-import {own,lampLevel,windowsLit,townGlow,rise,HALO,poolLevel} from './night-rules.js'
+import {own,lampLevel,windowsLit,townGlow,rise,HALO,poolLevel,poolSize,alone,CROWD,twinOf,firstOf,FRONT,glowLevel} from './night-rules.js'
+import {deep} from './light-rules.js'
 import {cover} from './winter.js'
 import {adClock} from './ads.js'
 import {wet} from './wet.js'
@@ -28,8 +29,8 @@ const towns=[['Tallinn',24.75,59.43,9000,1],['Maardu',25.02,59.47,3000,.3],['Tar
   ['Haapsalu',23.54,58.943,2000,.3],['Kuressaare',22.485,58.253,2200,.32],['Võru',27.0,57.834,2000,.32],['Valga',26.05,57.777,2000,.32],
   ['Paide',25.557,58.886,1700,.28],['Rapla',24.79,59.007,1500,.25],['Jõgeva',26.39,58.747,1500,.25],['Otepää',26.5,58.058,1100,.2]
 ].map(([name,lon,lat,r,power])=>[name,...project([lon,lat]),r,power])
-const warm=new T.Color(0xffc37a),cool=new T.Color(0xfff0d6),flat=new T.Euler(0,0,0,'YXZ'),paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion()
-const glowColor=new T.Color(0xffb766),pools=56,bulbs=110,far=230
+const warm=new T.Color(0xffc37a),sodium=new T.Color(0xffb45e),cool=new T.Color(0xfff0d6),flat=new T.Euler(0,0,0,'YXZ'),paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion()
+const glowColor=new T.Color(0xffb766),pools=160,bulbs=110,far=230
 const laid=new WeakMap()
 const under={at:new T.Vector3(),level:0}
 // B1256: the lit lamps nearest the camera this frame, {x, y, z of the head, level, d metres}, for volfog.js.
@@ -46,7 +47,49 @@ onSetup(()=>{
 })
 // The lamps within `far` of the camera, nearest first: {l, d}, records kept from frame to frame (B1730).
 const close=[],spare=[]
+// B1716: pool i once more, right after it: the two together light the dark ground up to four times (night-rules.js POOL).
+const twin=(m,c,share=1)=>{
+  if(dark<=.02||lit>=pools||twinOf(share)<.02)return
+  for(const a of grounds.userData.lies)a.array.copyWithin(lit*4,(lit-1)*4,lit*4)
+  grounds.setMatrixAt(lit,m);grounds.setColorAt(lit++,c.multiplyScalar(dark*twinOf(share)))
+}
+let dark=0
+// B1716: the lit signs of the shop fronts near the camera (shop-signs.js), each with its pool's place; looked for twice a
+// second, the pools laid from what was found.
+const signsOf=new WeakMap(),shining=[]
+function takeRise(a,j){for(let k=0;k<4;k++)this[j*4+k]=a.array[lit*4+k]}
+function putRise(a,j){for(let k=0;k<4;k++)a.array[lit*4+k]=this[j*4+k]}
+let shineAt=0
+function shopFronts(cam){
+  const now=performance.now()
+  if(now>=shineAt){
+    shineAt=now+500;shining.length=0
+    for(const t of town.tiles.values()){
+      if(!t.built||Math.abs(t.x-cam.x)>150+FRONT.far||Math.abs(t.z-cam.z)>150+FRONT.far)continue
+      let own=signsOf.get(t.g)
+      if(!own){
+        const list=t.g.getObjectByName('shop signs')?.userData.signs||[]
+        own=list.filter(s=>s.glow!=='none'&&!s.roof).map(s=>{
+          const x=s.x+s.nx*FRONT.at,z=s.z+s.nz*FRONT.at,y=floor(x,z)
+          return {x,z,d:0,rise:null,m:new T.Matrix4().compose(new T.Vector3(x,y+.15,z),new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,Math.atan2(s.nx,s.nz),0,'YXZ')),new T.Vector3(FRONT.long,FRONT.out*2,1))}
+        })
+        signsOf.set(t.g,own)
+      }
+      for(const s of own){s.d=Math.hypot(s.x-cam.x,s.z-cam.z);if(s.d<FRONT.far)shining.push(s)}
+    }
+    shining.sort((a,b)=>a.d-b.d);shining.length=Math.min(shining.length,FRONT.most)
+  }
+  for(const s of shining){
+    if(lit>=pools)return
+    // Laid on the ground once: neither the sign nor its pavement moves.
+    if(s.rise)grounds.userData.lies.forEach(putRise,s.rise)
+    else{lie(grounds,lit,s.m,.15);s.rise=new Float32Array(16);grounds.userData.lies.forEach(takeRise,s.rise)}
+    grounds.setMatrixAt(lit,s.m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(FRONT.level*dark*litLevel.value*clear(s,cam)))
+  }
+}
+const clear=(s,cam)=>Math.max(0,Math.min(1,(FRONT.far-Math.hypot(s.x-cam.x,s.z-cam.z))/30))*(1-.6*cover.snow.value)
 function street(minutes){
+  dark=deep(daylightAt(minutes))
   count=lit=0;under.level=0;nearLamps.length=0
   const list=close,cam=camera.position
   list.length=0
@@ -61,10 +104,10 @@ function street(minutes){
     if(d<nearest){nearest=d;under.at.set(...l);under.level=lampLevel(minutes,own(l[0],l[2]))*Math.min(1,(9-d)/3)}
   }
   G.streetLight=under
-  const most=simple()?pools/2:pools,g=wet.gloss.value
+  const most=(simple()?28:56)*(dark>.02?2:1),g=wet.gloss.value
   // B1244: on a wet street a lamp's pool shines brighter and is drawn out towards the viewer, as its reflection is.
   sheen=pool(wet.state.value.x*Math.min(g.x,g.y))
-  const glowing=poolLevel(cover.snow.value) // B1641: milder on snow (night-rules.js)
+  const glowing=poolLevel(cover.snow.value,dark) // B1641: milder on snow (night-rules.js)
   forecourts(litAt(minutes),cam,most)
   for(let i=0;i<list.length;i++){
     const {l,d}=list[i],x=l[0],y=l[1],z=l[2],level=lampLevel(minutes,own(x,z))
@@ -81,13 +124,15 @@ function street(minutes){
     if(!lay||G.elapsed>lay.until){
       const r=5,ex=(floor(x+r,z)-floor(x-r,z))/(2*r),ez=(floor(x,z+r)-floor(x,z-r))/(2*r)
       size.set(-ex,1,-ez).normalize();turn.setFromUnitVectors(at.set(0,0,1),size)
-      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(15,15,1)),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
+      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark),poolSize(dark),1)),share:alone(list.filter(o=>o.l!==l&&Math.abs(o.l[1]-y)<4).map(o=>Math.hypot(o.l[0]-x,o.l[2]-z)).filter(d=>d<CROWD)),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
     }
     const mine=x===under.at.x&&z===under.at.z&&!simple()?1-.45*under.level:1
     const m=sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m
     lie(grounds,lit,m,.14) // B1641: on the ground corner by corner (lamps.js)
-    grounds.setMatrixAt(lit,m);grounds.setColorAt(lit++,paint.copy(warm).multiplyScalar(level*Math.min(1,(150-d)/40)*glowing*mine*sheen.boost))
+    grounds.setMatrixAt(lit,m);grounds.setColorAt(lit++,paint.copy(warm).lerp(sodium,dark).multiplyScalar(level*Math.min(1,(150-d)/40)*glowing*mine*sheen.boost*(1-(1-firstOf(lay.share))*dark)))
+    twin(m,paint,lay.share)
   }
+  if(dark>.02&&!simple())shopFronts(cam)
 }
 // The pool laid by m, stretched along the line from it to the camera and moved towards it (wet-rules.js pool).
 const stretched=new T.Matrix4(),moved=new T.Matrix4()
@@ -113,18 +158,19 @@ function forecourts(level,cam,most){
     flat.set(-Math.PI/2,f.a,0)
     m4.compose(at.set(f.x,f.y+.16,f.z),turn.setFromEuler(flat),size.set(f.l,f.w,1))
     lie(grounds,lit,m4,.16,()=>f.y)
-    grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.17:.14))) // milder: the pool adds on top of snow in winter
+    grounds.setMatrixAt(lit,m4);grounds.setColorAt(lit++,paint.copy(cool).multiplyScalar(level*Math.min(1,(200-d)/50)*(f.roof?.17:.14)*(1+2.5*dark*(1-cover.snow.value)))) // milder: the pool adds on top of snow in winter
+    twin(m4,paint)
   }
 }
 let roomForce=null // B1282: a test's or a debug page's on/off for the rooms, null to follow the setting
 function glow(night){
   const seconds=citySeconds(net.now(),net.epoch),cloud=forecast(seconds,now.season).cloud
-  const {position,color}=sky.geometry.attributes,known=new Map()
+  const {position,color}=sky.geometry.attributes,known=new Map(),level=glowLevel(night,deep(1-night))
   strength=0
   for(let i=0;i<position.count;i++){
     const x=position.getX(i),y=position.getY(i),z=position.getZ(i),flatLength=Math.hypot(x,z)||1,key=Math.round(Math.atan2(x,z)*100)
     if(!known.has(key))known.set(key,townGlow(x/flatLength,z/flatLength,camera.position.x,camera.position.z,towns,cloud))
-    const v=known.get(key)*rise(y/660,cloud)*night*.32;strength=Math.max(strength,v)
+    const v=known.get(key)*rise(y/660,cloud)*level;strength=Math.max(strength,v)
     color.setXYZ(i,glowColor.r*v,glowColor.g*v,glowColor.b*v)
   }
   color.needsUpdate=true

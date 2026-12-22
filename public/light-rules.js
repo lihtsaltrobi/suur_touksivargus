@@ -31,6 +31,14 @@ export function roll(rgb,exposure=1){
 // By night both stay as they were: the moon and the town's glow are the night's light.
 export const key=day=>1+.35*clamp(day)
 export const fill=day=>1-.4*clamp(day)
+// B1716: how far into the real night it is (0-1): none until the sun is on the horizon (daylight 1/2: 21:00, 05:00),
+// so the dusk and the dawn keep their light, all of it once the daylight is gone (22:00-04:00).
+export const deep=day=>smooth((.5-clamp(day))*2)
+// B1716: what is left of the moon and of the sky's fill in the deep night, so the unlit ground goes near-black blue
+// and the lamps carry the picture (docs/art-direction.md).
+export const NIGHT={moon:.5,fill:.46}
+export const moonlight=day=>1-(1-NIGHT.moon)*deep(day)
+export const nightFill=day=>1-(1-NIGHT.fill)*deep(day)
 // How golden the sun is (0–1) by the city clock: white about noon (11:30–14:30), golden from mid-afternoon to the
 // evening (full at 19:30) and the same in the morning; never at night, where it is the moon.
 export function golden(minutes,day=1){
