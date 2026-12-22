@@ -1,6 +1,7 @@
 import {weapons,grenade,drone} from './weapons.js'
 import {crimes,maxWanted} from './chase.js'
 import {mostDebt} from './market-rules.js'
+import {maxArmour} from './pickup-rules.js'
 import {validFood} from './bite-rules.js'
 import {purse,carry} from './purse.js'
 import {wakeNote} from './knockout-rules.js'
@@ -17,7 +18,7 @@ const count=v=>real(v,0,1e9)?Math.floor(v):null
 export function snapshot({p,stats,w,pitch=.126,selected=0,bus=null},now=Date.now(),update=false){
   const at=w.game&&w.back||p
   return {v:1,bus:w.game?null:bus,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
-    owned:stats.owned,rounds:stats.rounds,grenades:stats.grenades,drone:stats.drone===true,bombs:stats.bombs||0,debt:stats.debt||0,snack:stats.snack||null,selected}
+    owned:stats.owned,rounds:stats.rounds,grenades:stats.grenades,drone:stats.drone===true,bombs:stats.bombs||0,armour:stats.armour||0,armed:!w.game&&w.fists===false,debt:stats.debt||0,snack:stats.snack||null,selected}
 }
 // A plain reload resumes within 30 minutes. The update button's reload is honoured for six hours, as long as a tab can
 // plausibly wait on a slow reload. Anything else, or any value out of range, is null: the normal join flow.
@@ -31,18 +32,20 @@ export function validate(s,now=Date.now()){
   const out={x:s.x,y:s.y,z:s.z,a:Math.atan2(Math.sin(s.a),Math.cos(s.a)),pitch:real(s.pitch,-.48,.84)?s.pitch:.126,
     health:Math.round(s.health),ammo,wanted:real(s.wanted,0,maxWanted)?s.wanted:0,update:s.update===true,spawn:false}
   // The arsenal (weapons.js): owned guns with the pistol always kept, their rounds, grenades and the selected gun.
-  // Saves from before the arsenal keep only the pistol. Fists, swimming, falls and animations are not saved.
+  // Saves from before the arsenal keep only the pistol. Swimming, falls and animations are not saved.
+  // B1886: the vest and whether the gun was in the hand; without them a reload took both off, on the server too (gear.js).
   const owned=Array.isArray(s.owned)?[...new Set([0,...s.owned.filter(i=>Number.isInteger(i)&&i>=0&&i<GUNS)])].sort():[0]
   const rounds=Array.from({length:GUNS},(_,i)=>i&&owned.includes(i)&&count(s.rounds?.[i])||0)
   const grenades=Number.isInteger(s.grenades)&&s.grenades>=0&&s.grenades<=grenade.max?s.grenades:0
   out.crime=out.wanted&&Object.values(crimes).includes(s.crime)?s.crime:''
   const bombs=Number.isInteger(s.bombs)&&s.bombs>=0&&s.bombs<=drone.max?s.bombs:0
   const debt=Number.isInteger(s.debt)&&s.debt>0&&s.debt<=mostDebt?s.debt:0
-  Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,debt,snack:validFood(s.snack)||null,selected:owned.includes(s.selected)?s.selected:0,bus:validBus(s.bus)})
+  const armour=Number.isInteger(s.armour)&&s.armour>=0&&s.armour<=maxArmour?s.armour:0
+  Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,armour,armed:s.armed===true,debt,snack:validFood(s.snack)||null,selected:owned.includes(s.selected)?s.selected:0,bus:validBus(s.bus)})
   // A save from before B1496 still carries the tab's cash: the purse carries it over once (purse.js legacy).
   if(s.money!==undefined)out.money=count(s.money)
   // A knockout already respawns at once in main.js, so 0 health is a save that raced it: apply the same respawn rules.
-  if(out.health<1)Object.assign(out,{health:100,wanted:0,crime:'',spawn:true})
+  if(out.health<1)Object.assign(out,{health:100,armour:0,armed:false,wanted:0,crime:'',spawn:true})
   return out
 }
 // B1085: the bus or coach departure a passenger sat in (transit.js vehicleId), their chosen stop,
@@ -145,8 +148,8 @@ export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
     if(s.money!=null)carry(s.money)
     const note=s.spawn?wakeNote(stats.money):''
     if(s.spawn)purse.respawn() // B1656, B1697: the fee, none below the starting cash
-    Object.assign(stats,{health:s.health,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,debt:s.debt,snack:s.snack})
-    w.wanted=s.wanted;w.crime=s.crime;w.fists=true;weapon.set(s.selected)
+    Object.assign(stats,{health:s.health,ammo:s.ammo,owned:s.owned,rounds:s.rounds,grenades:s.grenades,drone:s.drone,bombs:s.bombs,armour:s.armour,debt:s.debt,snack:s.snack})
+    w.wanted=s.wanted;w.crime=s.crime;w.fists=!s.armed;weapon.set(s.selected)
     toast(s.spawn?'Back at Industry62 · '+note:'Continuing where you left off')
   }catch{landing=hold=null;Object.assign(p,spawn)}
 }

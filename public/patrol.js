@@ -6,7 +6,7 @@ import {plates as vanPlates,bar as vanBar} from './van-rules.js'
 import {blenderBody,blenderVan} from './vehicles-art.js'
 import {blender,addParts} from './sport-model.js'
 import {dentTrim} from './dents.js'
-import {T,vehicle,bodies,wheels,wipers,form,box,group,sign,flats,ink} from './art.js'
+import {T,vehicle,bodies,wheels,wipers,form,box,group,bake,sign,flats,ink} from './art.js'
 
 export const patrolPaint=0xf2f4f8,patrolBlue=0x1a5fb4
 const blue=patrolBlue,neon=0xdcf01e,glass=0x23303f,silver=0xc9d3dc,lamp=0x3d8bff
@@ -130,7 +130,8 @@ export function flash(o,type,t){
   const beat=Math.floor(t*6)%4;lamps.children[0].visible=beat===0||beat===1&&t*12%2<1;lamps.children[1].visible=beat===2||beat===3&&t*12%2<1
 }
 // B1014: the vest a player wears, bought or found. Dark body armour like the squads', without a unit's name.
-export function vest(o){
+export function vest(figure){
+  const o=group(figure.userData.joints?.body??figure) // B1885: on the body, so it leans, turns and falls with it
   // Plates on chest and back over a thick jacket, a belt round the sides and straps over the shoulders.
   for(const d of [-1,1]){
     box(o,0x232a36,0,1.27,d*.26,.5,.5,.1);box(o,0x151a22,d*.17,1.52,0,.1,.07,.56)
@@ -138,6 +139,7 @@ export function vest(o){
   }
   box(o,0x151a22,0,1.12,0,.62,.16,.52)
   for(const d of [-1,1])box(o,0xd9f24a,0,1.41,d*.315,.36,.05,.01)
+  bake(o,'b1885-vest')
 }
 // Officers are known by their gear, not by a floating label: a hi-vis vest for
 // the patrol, dark body armour for the squads, the unit's name on chest and back.

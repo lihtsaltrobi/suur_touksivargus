@@ -4,7 +4,7 @@ import {snapshot,validate,encode,decode,restore,validBus} from '../public/resume
 
 const now=1760000000000
 const p={x:-905.5,y:3.2,z:24,a:7,room:'city',fall:now-100,swimming:true,act:{k:'kick'}}
-const stats={health:80,money:321,ammo:7,owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8}
+const stats={health:80,money:321,ammo:7,owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,armour:35,debt:8}
 const save=(o={},w={wanted:12,crime:'Shooting',fists:true})=>({...snapshot({p,stats,w,pitch:.3,selected:2},now-5000),...o})
 
 test('a fresh snapshot round-trips with position, heading, pitch, stats and wanted level',()=>{
@@ -12,7 +12,7 @@ test('a fresh snapshot round-trips with position, heading, pitch, stats and want
   // B1496: money is not in the snapshot; the server keeps it (purse.js).
   assert.equal('money' in JSON.parse(encode(save())),false)
   assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
-    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,debt:8,snack:null,selected:2,bus:null})
+    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,armour:35,armed:false,debt:8,snack:null,selected:2,bus:null})
   // B1069: food that was paid for is still in the hand after a reload.
   const snack={k:'purks:purks',left:2,b:0},kept=o=>validate({...save(),snack:o},now).snack
   assert.deepEqual(kept(snack),snack);assert.equal(kept({k:'purks:purks',left:99}),null)
@@ -99,4 +99,12 @@ test('a placed player is held until the terrain under them is known (B1725)',asy
   assert.equal(held({age:2100,known:true,gap:12,houses:false,ground:false}),false)
   assert.equal(held({age:100,known:true,gap:.2,houses:false,ground:false}),false)
   assert.equal(held({age:HOLD,known:false,gap:0,houses:false,ground:true}),false)
+})
+
+// B1886: a reload took the vest off and put the gun away.
+test('the vest and the gun in the hand come back after a reload, not after a knockout',()=>{
+  const s=validate(save({},{wanted:0,crime:'',fists:false}),now);assert.deepEqual([s.armour,s.armed],[35,true])
+  for(const armour of [undefined,-1,101,2.5,'50'])assert.equal(validate(save({armour}),now).armour,0)
+  const down=validate(save({health:0},{wanted:0,crime:'',fists:false}),now);assert.deepEqual([down.spawn,down.armour,down.armed],[true,0,false])
+  assert.equal(snapshot({p,stats,w:{game:{},back:p,fists:false}},now).armed,false)
 })

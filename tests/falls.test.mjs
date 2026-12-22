@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {T,person} from '../public/art.js'
+import {vest} from '../public/patrol.js'
 import {tumble,stance} from '../public/physics.js'
 import {poseNpc} from '../public/npc-motion.js'
 
@@ -45,4 +46,13 @@ test('nobody is put flat by hand: a file that knows local-npcs.js or draws a fig
     s.split('\n').forEach((l,i)=>{if(/\b(actor|g|o|man|body)\.(rotateX\(-?Math\.PI\/2\)|rotation\.x=-?Math\.PI\/2)/.test(l.replace(/\/\/.*/,''))&&!/new T\.|Geometry/.test(l))bad.push(f+':'+(i+1)+' '+l.trim().slice(0,90))})
   }
   assert.deepEqual(bad,[])
+})
+
+// B1885: it hung on the figure's feet, so in a sprint and its turns the body leaned out of it.
+test('a player\'s vest leans and turns with the body it is on',()=>{
+  const o=person(new T.Group(),1),body=o.userData.joints.body,before=new Set();o.traverse(m=>before.add(m));vest(o)
+  const worn=[];o.traverse(m=>{if(m.isMesh&&!before.has(m))worn.push(m)})
+  assert.equal(worn.length,1) // one draw
+  const middle=()=>{o.updateMatrixWorld(true);worn[0].geometry.computeBoundingSphere();return body.worldToLocal(worn[0].localToWorld(worn[0].geometry.boundingSphere.center.clone())).toArray().map(v=>+v.toFixed(4)+0)}
+  const at=middle();body.rotation.set(-.4,.3,.25);assert.deepEqual(middle(),at)
 })
