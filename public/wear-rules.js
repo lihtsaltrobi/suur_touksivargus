@@ -30,7 +30,7 @@ export const KINDS=[
 export const kindIndex=name=>KINDS.findIndex(k=>k?.name===name)
 // The housing types (housing-rules.js) and the general styles of the shared atlas (facades.js architecture), as
 // grime-rules.js TYPE_GRIME and STYLE_GRIME sort them.
-export const TYPE_KIND={panel9:'panel',khrushchovka:'silicate',farmbuilding:'industrial',tallinnamaja:'wood',woodhouse:'wood',functionalist:'plaster',newbuild:'newbuild'}
+export const TYPE_KIND={panel9:'panel',khrushchovka:'silicate',farmbuilding:'industrial',tallinnamaja:'wood',woodhouse:'wood',functionalist:'plaster',newbuild:'newbuild',teach:'plaster',bigshop:'newbuild'}
 export const STYLE_KIND={0:'brick',1:'plaster',2:'plaster',3:'plaster',4:'glass',5:'panel',8:'wood',9:'wood',10:'oldtown',11:'oldtown',12:'industrial',13:'panel',16:'church'}
 export const OLD_TOWN_KIND={house:'oldtown',fort:'fort'}
 export function wallKind({type,style}={}){

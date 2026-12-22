@@ -142,6 +142,8 @@ export function kitFor(look){
   if(type==='woodhouse')return {porch:true,chimney:true}
   if(type==='newbuild')return {lobby:true,coping:true}
   if(type==='farmbuilding')return {gate:true}
+  if(type==='teach')return {lobby:true,coping:true,vents:true} // B1793
+  if(type==='bigshop')return {lobby:true,coping:true} // B1786
   if(type)return {}
   const style=look?.style
   if(style===12)return {gate:true,coping:true,vents:true}

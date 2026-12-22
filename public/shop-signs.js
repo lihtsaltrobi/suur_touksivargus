@@ -12,7 +12,7 @@ import {sidesOf,fronts} from './facade-details.js'
 import {nearestWallPoint,hash} from './facade-kits-rules.js'
 import {within} from './roadway.js'
 import {frontage} from './addresses.js'
-import {SIGN,KINDS,FADES,GLOW,CROSS,planWall,atlasLayout,kindOfPlace,kindIndex,adPierOf,openTable,cornerPlate,PLATE,AWNING} from './shop-sign-rules.js'
+import {SIGN,KINDS,FADES,GLOW,CROSS,planWall,atlasLayout,kindOfPlace,kindIndex,adPierOf,openTable,cornerPlate,PLATE,AWNING,colours,nameOf} from './shop-sign-rules.js'
 
 // ---- The atlas, drawn once on first use.
 let atlas=null
@@ -253,6 +253,18 @@ export function shopSigns(kits,h,u){
     }
   }
   return count
+}
+// B1786: the wide board over a big shop's glass front (facades.js boxFront) from a to b, its made-up name in big letters.
+// y the front's top, room the cladding over it, trade its kind (building-kind-rules.js TRADES), n the wall's normal.
+export function boxSign(kits,{a,b,n,y,room,trade='toit',free}){
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),h=Math.min(2.4,room-.3),x=(a[0]+b[0])/2,z=(a[1]+b[1])/2
+  if(!n||h<.6||len<3||free&&!free(x,z,n))return null
+  const r=hash(x,z,137),{paint,ink}=colours(trade,'box',r),text=nameOf(trade,hash(x,z,138)),S=kits.signs,D=.22
+  if(!kits.slab(x,y+.1+h/2,z,n,len,h,D,paint,{lit:LIT,first:true}))return null
+  const ratio=S?S.ratio(text):.62*[...text].length+.25,th=Math.min(h*.7,(len-.6)/ratio)
+  S?.quad([x+n[0]*(D+.015),y+.1+h/2,z+n[1]*(D+.015)],[n[0],0,n[1]],th*ratio,th,text,ink,{glow:GLOW.box.gain,fade:'roof',kind:kindIndex(trade)})
+  S?.list.push({x:+x.toFixed(2),y:+(y+.1+h/2).toFixed(2),z:+z.toFixed(2),nx:n[0],nz:n[1],kind:trade,text,glow:'box',roof:false,awning:false,blade:false,cross:false})
+  return text
 }
 // The height of a shop house's corner plate over its foot: in the fascia band over the awning.
 export const cornerAt=rise=>rise+SIGN.board.lift+PLATE.corner.h/2+.04

@@ -21,10 +21,10 @@ export function kindOf(row){
 export const BAY=3.3
 export const DEPTH={[HOME]:4.2,[SHOP]:5,[OFFICE]:6}
 const STOREY={[STRIP.brick5]:2.75,[STRIP.panel9]:2.8,[STRIP.boards]:3.1,[STRIP.stoneGround]:3.1,[STRIP.stair]:3.1,
-  [STRIP.battens]:2.9,[STRIP.plaster30]:3.2,[STRIP.cladding]:3.15,[STRIP.curtain]:3.15,[STRIP.barn]:3.6}
+  [STRIP.battens]:2.9,[STRIP.plaster30]:3.2,[STRIP.cladding]:3.15,[STRIP.curtain]:3.15,[STRIP.barn]:3.6,[STRIP.ribbon]:3.5}
 export const storeyOf=strip=>STOREY[strip]??3.35
 // Rooms a bay: an office floor and a glass curtain wall are one open room a bay behind two or four panes.
-const OPEN=new Set([4,STRIP.curtain])
+const OPEN=new Set([4,STRIP.curtain,STRIP.ribbon])
 // The glass of one window, in pixels of the strip's 128 px bay: [left, width, top, height] (facades.js draws them).
 const GENERAL_W=[64,54,76,45,115,84,104,0,51,59,38,47,94,83]
 export function windowPixels(strip){
@@ -37,6 +37,7 @@ export function windowPixels(strip){
   if(strip===STRIP.stair)return [52,24,52,46]
   if(strip===STRIP.plaster30)return [18,92,40,50]
   if(strip===STRIP.cladding)return [16,96,12,104]
+  if(strip===STRIP.ribbon)return [0,64,34,58] // two a bay, one band
   if(strip===STRIP.barn)return [40,48,22,26]
   if(strip<14&&strip!==7&&GENERAL_W[strip]){
     const w=GENERAL_W[strip],shop=strip===6

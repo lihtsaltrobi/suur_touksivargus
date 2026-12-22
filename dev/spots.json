@@ -186,6 +186,11 @@
     {"name":"b1729-kalaranna","town":"Tallinn","look":[787.1,-916.7,7,0,28],"shows":"B1729 Kalaranna promenaad (pavers) where an unnamed asphalt footway joins it, from chase height"},
     {"name":"b1729-luugi","town":"Tallinn","look":[-10709.3,308,7,0,28],"shows":"B1729 Luugi tee (pavers) and an unnamed asphalt footway over it, from chase height"},
     {"name":"b1729-kalaranna-2","town":"Tallinn","look":[820.2,-936.9,6,0,40],"shows":"B1729 Kalaranna promenaad, another unnamed asphalt footway over its pavers"},
-    {"name":"b1729-luugi-2","town":"Tallinn","look":[-10709.3,308,6.8,2,28],"shows":"B1729 Luugi tee as b1729-luugi, the camera a step further and turned 2°: slow motion"}
+    {"name":"b1729-luugi-2","town":"Tallinn","look":[-10709.3,308,6.8,2,28],"shows":"B1729 Luugi tee as b1729-luugi, the camera a step further and turned 2°: slow motion"},
+    {"name":"b1786-tondi-store","town":"Tallinn","look":[-1078,4150,48,0,9],"lift":4,"shows":"B1786 the DIY store at Tondi from its car park"},
+    {"name":"b1786-tondi-store-door","town":"Tallinn","look":[-1078,4150,20,0,4],"lift":3,"shows":"B1786 its entrance close by"},
+    {"name":"b1793-taltech-campus","town":"Tallinn","look":[-3530,4830,95,270,18],"shows":"B1793 TalTech campus from Ehitajate tee"},
+    {"name":"b1793-taltech-library","town":"Tallinn","look":[-3568,4658,80,135,16],"shows":"B1793 TalTech library and the economics building"},
+    {"name":"b1793-taltech-evening","town":"Tallinn","look":[-3568,4658,80,135,16],"time":"22:30","shows":"B1793 TalTech library and the economics building in the evening, lights by room"}
   ]
 }

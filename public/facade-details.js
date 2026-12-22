@@ -110,7 +110,7 @@ export function houseDetails(kits,h){
   const {house,kit,outer,side,y,rise,floors,roof,tint=[1,1,1],free=()=>true}=h
   const reserved=new Map(),doors=[]
   const reserve=(i,k,ground)=>{if(!reserved.has(i))reserved.set(i,{all:new Set(),ground:new Set()});reserved.get(i)[ground?'ground':'all'].add(k)}
-  const sides=sidesOf(outer,side),{front,back}=fronts(sides,h.score)
+  const sides=sidesOf(outer,side),{front,back}=h.front?{front:sides.find(s=>s.i===h.front.i)}:fronts(sides,h.score)
   if(!front)return Object.assign(()=>null,{doors})
   const baysOf=s=>Math.max(1,Math.round(s.len/3.3))
   // Stairwells: a shaft a little out of the wall up to over the parapet, its landing windows (or one tall band) and

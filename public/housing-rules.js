@@ -6,12 +6,16 @@
 // size and proportions, the height, the building tag and material from the address archive, and the district and
 // quarter the house stands in. Pure: public/housing.js looks the facts up, public/facades.js draws the type.
 
+import {isHome,BOX} from './building-kind-rules.js'
+
 // Codes of tools/pack-housing.mjs.
 export const ROOFS=['','flat','gabled','hipped','skillion','pitched','round']
 export const MATERIALS=['','wood','brick','concrete','glass','stone','plaster','metal']
 
 // Wall strips of the shared facade atlas (facades.js draws them): each one storey high and four bays wide.
-export const STRIP={brick5:17,panel9:18,balcony:19,boards:20,stoneGround:21,stair:22,battens:23,plaster30:24,cladding:25,curtain:26,barn:27}
+export const STRIP={brick5:17,panel9:18,balcony:19,boards:20,stoneGround:21,stair:22,battens:23,plaster30:24,cladding:25,curtain:26,barn:27,ribbon:28}
+// B1786: the works' cladding of the general looks (facades.js strip 12); a shop box shows only the ribs over its windows.
+export const METAL=12
 // Roof strips of the atlas: dark felt or tin, red tin or tiles, green tin.
 export const ROOF={dark:7,red:14,green:15}
 
@@ -38,6 +42,13 @@ export const TYPES={
   // low: one storey up to the eaves even where the roof gives none; corners: a hipped roof over plans this complex.
   farmbuilding:{name:'laut',storey:3.6,wall:STRIP.barn,ground:STRIP.barn,tints:['#e9e7e1','#dedbd2','#d5d2ca'],
     roof:'gable',roofs:[ROOF.dark],low:true,corners:48},
+  // B1793: a school, a university or a hospital: long window bands between plain spandrels, a glass main entrance.
+  // B1786: a big low shop: blank metal cladding in one storey, a glass front under a wide sign.
+  // hall: its entrance is drawn on the biggest piece of a house measured in several; box: the shop box's walls.
+  teach:{name:'õppehoone',storey:3.5,wall:STRIP.ribbon,ground:STRIP.ribbon,tints:['#efeae0','#e4ddcf','#dcdad3','#eadfc9','#e6d3c1'],
+    roof:'flat',roofs:[ROOF.dark],parapet:.6,hall:true},
+  bigshop:{name:'suur kauplus',storey:4,wall:METAL,ground:METAL,tints:['#ffffff','#efeae2','#dfe6ea'],
+    roof:'flat',roofs:[ROOF.dark],parapet:.7,hall:true,box:true},
 }
 export const typeNames=Object.keys(TYPES)
 
@@ -54,6 +65,12 @@ export const woodDistricts=new Set(['Nõmme linnaosa'])
 export const woodQuarters=q('Supilinna,Ees-Karlova,Taga-Karlova,All-Karlova,Vana-Tammelinna,Uus-Tammelinna,Tähtvere,Ropkamõisa,Variku,Merivälja,Kose,Mähe,Pirita')
 // Building tags that are not homes: these keep the general look (facades.js architecture).
 const notHomes=/^(church|cathedral|chapel|industrial|warehouse|garage|garages|shed|retail|commercial|office|school|university|college|hospital|kindergarten|public|civic|government|train_station|transportation|hotel|service|roof|kiosk|supermarket|sports_hall|stadium|hangar|barn|farm_auxiliary|greenhouse|carport|parking|toilets|hut|bunker|power|religious|ruins|construction)$/
+// B1786, B1793: of those the ones big enough to be seen as blocks of flats, which the general look must not give
+// balconies or flower boxes (facades.js architecture). A hotel may have balconies; sheds and the like stay as they are.
+const publicKinds=/^(industrial|warehouse|garages|retail|commercial|office|school|university|college|hospital|kindergarten|public|civic|government|train_station|transportation|supermarket|sports_hall|stadium|hangar|parking)$/
+export const publicKind=(tag,use)=>!isHome(tag||'')&&(!!use||publicKinds.test(tag||''))
+// The types with flats' balconies.
+const flats=new Set(['khrushchovka','panel9','functionalist'])
 
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2
 // The plan's area, and the length and width of its tightest box turned to one of its walls.
@@ -88,8 +105,19 @@ export function factsIn(rows,tx,tz,line,inside){
 // The type of a house, or '' for the general look. h: height to the top (the roof's ridge for a LoD2 house with a
 // pitched roof), measured: the house is a LoD2 model (so no eaves means a flat roof), eaves: the wall height its
 // pitched roof starts at, levels/roof/year/material: the OSM facts (0 or '' unknown), kind/material from the address
-// archive, labels: [county, city, district, quarter], area/length/width: plan().
-export function classify({h,eaves,measured=false,levels=0,roof='',year=0,material='',kind='',labels=['','','',''],area:size,length,width}){
+// archive, use: what the building is when it is no home (building-kind-rules.js), labels: [county, city, district, quarter], area/length/width: plan().
+export function classify(facts){
+  const {use,kind='',h,eaves,roof='',year=0,material=''}=facts,known=isHome(kind)?'':use?.kind||''
+  if(known==='store'&&h>=3&&h<=BOX.h)return 'bigshop'
+  // An old school, a wooden one or one under a pitched roof keeps the general look, a wooden villa on a campus its own.
+  const wooden=known==='teach'&&!publicKinds.test(kind)&&homeType(facts)
+  if(wooden==='woodhouse'||wooden==='tallinnamaja')return wooden
+  if(known==='teach'&&h>=3.5&&!eaves&&!['gabled','hipped','pitched'].includes(roof)&&material!=='wood'&&!(year>0&&year<1940))return 'teach'
+  if(known==='store'||known==='teach')return ''
+  const type=homeType(facts)
+  return known&&flats.has(type)?'':type
+}
+function homeType({h,eaves,measured=false,levels=0,roof='',year=0,material='',kind='',labels=['','','',''],area:size,length,width}){
   const [,city,district,quarter]=labels
   if(kind&&notHomes.test(kind))return ''
   if(!(size>=25)||!(h>=2.5))return ''
@@ -138,7 +166,7 @@ export const seedOf=([x,z])=>Math.abs(Math.imul(Math.round(x*10),73856093)^Math.
 
 // Why a type's parameters are wrong, or '' (the tests check every type).
 export function invalid(t){
-  const colour=/^#[0-9a-f]{6}$/i,strips=Object.values(STRIP),roofs=Object.values(ROOF)
+  const colour=/^#[0-9a-f]{6}$/i,strips=[...Object.values(STRIP),METAL],roofs=Object.values(ROOF)
   if(!(t.storey>=2.4&&t.storey<=4))return 'storey must be 2.4-4 m'
   if(!strips.includes(t.wall)||!strips.includes(t.ground))return 'wall and ground must be wall strips'
   if(!t.tints?.length||!t.tints.every(c=>colour.test(c)))return 'tints must be #rrggbb colours'

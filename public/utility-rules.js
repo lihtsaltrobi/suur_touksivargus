@@ -42,6 +42,8 @@ export const AMOUNTS={
   wood:{pipes:.6,gas:.4,meter:.4},
   newbuild:{ac:.12,meter:1,roof:{hvac:1,ducts:.6,trays:1,masts:.3}},
   farm:{pipes:.5},
+  school:{pipes:1,every:24,meter:1,roof:{hvac:.4,ducts:.4,masts:.3}},
+  bigshop:{meter:1,roof:{hvac:.4,ducts:.5}},
   office:{meter:1,roof:{hvac:2,ducts:.8,trays:1,masts:1}},
   works:{pipes:1,every:14,ac:.03,meter:1,roof:{hvac:.6,ducts:.5,trays:1}},
   shop:{pipes:1,gas:.3,ac:.18,meter:1,roof:{hvac:1,ducts:.6,masts:.3}},
@@ -51,7 +53,7 @@ export const AMOUNTS={
   substation:{substation:true},
   none:{},
 }
-const TYPED={panel9:'panel',khrushchovka:'block',functionalist:'thirties',tallinnamaja:'tallinn',woodhouse:'wood',newbuild:'newbuild',farmbuilding:'farm'}
+const TYPED={panel9:'panel',khrushchovka:'block',functionalist:'thirties',tallinnamaja:'tallinn',woodhouse:'wood',newbuild:'newbuild',farmbuilding:'farm',teach:'school',bigshop:'bigshop'}
 // The kind of a house: look {type} (its housing type) or {style, shop} (facades.js architecture()), tag the OSM
 // building kind of its address (a building=service or power one is a transformer house).
 export function utilityKind({type,style,shop,tag}={}){
@@ -86,7 +88,7 @@ export const farOf=size=>Math.max(1,RANGES[0]/goneAt(size))
 // --- the walls ------------------------------------------------------------------------------------------------
 // Strips whose glass or shop windows fill the storey (office, shop, church, balcony, curtain wall): only the corners
 // are clear.
-export const OPAQUE=new Set([4,6,16,19,26])
+export const OPAQUE=new Set([4,6,16,19,26,28])
 // The places on a wall len metres long a utility keeps clear of, as [u0, u1, y0, y1, kind]: u along the wall from its
 // start, y over the house's foot. storeys: [{low, high, strip, bays}]; table: the strips' windows (STRIP_WINDOWS or
 // OLD_WINDOWS); doors: [{u, w, top}] the entrances, stairwells and towers on it (a run may stop at one and go on past

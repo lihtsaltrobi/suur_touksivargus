@@ -5,7 +5,7 @@
 
 // How dirty each kind of wall gets, 0..1 (before the road): the housing types (housing-rules.js) and the general looks
 // (facades.js architecture styles).
-export const TYPE_GRIME={panel9:.85,khrushchovka:.85,farmbuilding:.95,tallinnamaja:.7,woodhouse:.55,functionalist:.65,newbuild:.22}
+export const TYPE_GRIME={panel9:.85,khrushchovka:.85,farmbuilding:.95,tallinnamaja:.7,woodhouse:.55,functionalist:.65,newbuild:.22,teach:.5,bigshop:.45}
 // Styles of the shared atlas: 0 brick, 1-3 plaster, 4 office and glass, 5/13 concrete blocks, 8/9 wood, 10/11 old
 // town plaster, 12 industrial, 16 church stone.
 export const STYLE_GRIME={0:.65,1:.6,2:.6,3:.6,4:.22,5:.8,8:.55,9:.55,10:.75,11:.75,12:.95,13:.8,16:.6}

@@ -42,7 +42,7 @@ test('B960 every building type gets its own kit',()=>{
   assert.ok(kitFor({style:12}).gate&&kitFor({type:'farmbuilding'}).gate,'halls and cowsheds get a gate')
   assert.deepEqual(kitFor({style:16}),{},'a church keeps its own look')
   // Every housing type's wall strip has frames or fins, and every frame kit is a real one.
-  for(const t of Object.values(TYPES))assert.ok(STRIP_WINDOWS[t.wall]||t.wall===STRIP.curtain,t.name)
+  for(const t of Object.values(TYPES))assert.ok(STRIP_WINDOWS[t.wall]||[STRIP.curtain,STRIP.ribbon].includes(t.wall),t.name)
   for(const table of [STRIP_WINDOWS,OLD_WINDOWS])for(const s of Object.values(table)){
     assert.ok(KITS[s.kit],s.kit)
     for(const [x,y,w,h] of s.open)assert.ok(x>=0&&x+w<=128&&y>=0&&y+h<=128,'opening inside its bay')

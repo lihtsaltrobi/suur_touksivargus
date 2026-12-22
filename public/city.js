@@ -72,7 +72,7 @@ import {erm} from './erm.js'
 import {landmarks,marks} from './landmark.js'
 import {replaces} from './landmark-rules.js'
 import {onRoad} from './roadway.js'
-import {houses as housingTypes} from './housing.js'
+import {houses as housingTypes,withUse} from './housing.js'
 import {cached as cachedNear} from './grime-rules.js'
 import './trucks-art.js'
 import './cycle-art.js'
@@ -122,6 +122,7 @@ export function dropped(tile,{line,h,holes},streets){
 const stands=(tile,b,streets)=>!dropped(tile,b,streets)
 // B1413: the steps of one LoD2 house stand on the ground under its first step, and hide the walls inside
 // each other only while all of them stand (a street may take a low wing).
+const sizeOf=l=>Math.abs(l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0))
 function steps(tile,blocks,streets){
   const houses=new Map(),out=new Map()
   for(const b of blocks)if(b.step)(houses.get(b.step)||houses.set(b.step,[]).get(b.step)).push(b)
@@ -129,7 +130,9 @@ function steps(tile,blocks,streets){
     // B1284: on its highest point, with a plinth down to the lowest (contact-rules.js plinthOf).
     const {base:ground,need}=plinthOf(parts.flatMap(b=>footprintSamples(b.line)).map(q=>terrain(tile,...q))),whole=parts.every(b=>stands(tile,b,streets))
     const address=tile.addresses.find(([u,v])=>parts.some(b=>inside({line:b.line,holes:b.holes},u,v,0)))??churchOf(tile,parts[0].line)
-    const look={line:parts[0].line,h:Math.max(...parts.map(b=>b.h)),address}
+    // B1786, B1793: main: its biggest piece, which gets a public building's entrance.
+    const main=parts.length>1?parts.reduce((m,b)=>sizeOf(b.line)>sizeOf(m.line)?b:m):parts[0]
+    const look={line:parts[0].line,h:Math.max(...parts.map(b=>b.h)),address:withUse(tile,address,parts.map(b=>b.line)),main:main.line}
     for(const b of parts)out.set(b,{ground,need,whole,look})
   }
   return out
@@ -162,7 +165,7 @@ function* footprint(tile,b,streets,step){
   // B1468: a mapped passage under the house stays open on foot.
   const gaps=(tile.gates||[]).flatMap(gate=>{const long=reach(gate.line);return crossings(long,line).length>1?[{line:long,half:gate.half,gate}]:[]})
   if(gaps.length)building.gaps=gaps
-  const address=tile.addresses.find(([u,v])=>inside(building,u,v,0)),own=address??churchOf(tile,line)
+  const address=tile.addresses.find(([u,v])=>inside(building,u,v,0)),own=step?address??churchOf(tile,line):withUse(tile,address??churchOf(tile,line),[line])
   // B1444: its housing type (housing.js): a Soviet block, a Tallinna maja, a wooden house, a functionalist or a new one.
   const house=old?null:tile.house(b,own,step?.look)
   building.kind=house?.type||'' // B1618: what fills the strip between its wall and the pavement (kerb-rules.js)
@@ -420,7 +423,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const {tile,streets,houses,oldtown,terrain:grid,cover,water}=t.pending
     t.pending={};t.dirty=false
     if(tile){
-      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','crossings','signs'])t[field]=tile[field]||[] // B978: crossings, B977: signs
+      for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','crossings','signs'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
       t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)

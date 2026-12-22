@@ -64,7 +64,7 @@ export const windowsLit=(minutes,day=daylightAt(((minutes%1440)+1440)%1440))=>{
 export const HOME=[1,0,0,1],SHOP=[0,1,0,1],DARK=[0,0,0,1]
 const facadeRow={4:[0,0,1,2],5:[1.1,0,0,1],13:[1.1,0,0,1],6:SHOP,7:DARK,8:[.9,0,0,1],9:[.9,0,0,1],12:[0,0,.6,1],14:DARK,15:DARK,16:[0,0,.35,1],
   [STRIP.brick5]:[1.1,0,0,1],[STRIP.panel9]:[1.15,0,0,1],[STRIP.balcony]:DARK,[STRIP.stoneGround]:[.9,0,0,1],[STRIP.stair]:[.6,.3,0,1],
-  [STRIP.battens]:[.85,0,0,1],[STRIP.curtain]:[.4,0,.6,4]}
+  [STRIP.battens]:[.85,0,0,1],[STRIP.curtain]:[.4,0,.6,4],[STRIP.ribbon]:[0,0,.8,2]}
 export const facadeRows=strips=>Array.from({length:strips},(_,k)=>facadeRow[k]||HOME)
 // A number 0..1 for a window: col its place along the wall, room the number its storey of that wall carries. The
 // same integer hash runs in the shader (lit-windows.js), so a window is lit or dark the same way in every game and

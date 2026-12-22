@@ -6,7 +6,7 @@ import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {own,facadeRows} from './night-rules.js'
 import {roomRows} from './room-rules.js'
-import {STRIP} from './housing-rules.js'
+import {STRIP,publicKind} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
 import {within} from './roadway.js'
 import {grimy} from './grime.js'
@@ -21,16 +21,18 @@ import {kitFor,clearOfPlaces,MOST,pairShift} from './facade-kits-rules.js'
 import {wallDetails,houseDetails,balconyColumn,coping,roofVents,chimney,sidesOf} from './facade-details.js'
 import {houseUtilities,roofUtilities} from './utilities.js'
 import {houseStories} from './story-props.js'
-import {shopSigns} from './shop-signs.js'
+import {shopSigns,boxSign} from './shop-signs.js'
 import {skirtBottom,PLINTH} from './contact-rules.js'
 
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
 const homeKinds=new Set(['apartments','residential','dormitory','house','detached'])
-export const STRIPS=28 // B1444: 17-27 are the housing types' walls (housing-rules.js STRIP); B1609: 27 the farm building's
+export const STRIPS=29 // B1444: 17-28 are the housing types' walls (housing-rules.js STRIP); B1609: 27 the farm building's; B1793: 28 a school's
+// The general styles that look like homes: balconies (5, 13) or flower boxes (1, 8, 9).
+export const homeStyles=new Set([1,5,8,9,13])
 export function architecture(line,h,address){
   const [x,z]=line[0],seed=Math.abs(Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663))
-  const kind=address?.[4],material=address?.[5]
+  const kind=address?.[4],material=address?.[5],use=address?.[6]
   const oldTown=inOldTown(x,z)
   let style=[0,1,2,3,5,8,9,10,11][seed%9]
   if(churchKinds.has(kind))return {style:16,shop:false,roof:7,pitched:true,church:true}
@@ -43,8 +45,15 @@ export function architecture(line,h,address){
   else if(oldTown)style=10+seed%2
   else if(kind==='apartments'||material==='concrete'||h>=15)style=seed%2?5:13
   else if(kind==='house'||kind==='detached')style=[0,1,3,8,9][seed%5]
-  const shop=kind==='retail'||kind==='commercial'||(!kind&&h>8&&seed%5===0)
-  return {style,shop,roof:oldTown?14:[14,15,7][seed%3],pitched:h>=4&&h<15&&![4,5,12,13].includes(style)&&seed%5!==0}
+  const shop=kind==='retail'||kind==='commercial'||(!kind&&h>8&&seed%5===0&&!['teach','works'].includes(use?.kind))
+  const was=style
+  // B1786, B1793: no balconies and flower boxes on a works, an office, a shop or a school.
+  if(homeStyles.has(style)&&material!=='wood'&&publicKind(kind,use)){
+    if(use?.kind==='works'||/^(garages|hangar|parking)$/.test(kind))style=12
+    else if(use?.kind==='office'||h>=15&&use?.kind!=='teach'&&!/^(school|university|college|hospital|kindergarten)$/.test(kind))style=4
+    else style=[0,2,3][seed%3]
+  }
+  return {style,shop,roof:oldTown?14:[14,15,7][seed%3],pitched:h>=4&&h<15&&![4,5,12,13].includes(was)&&![4,12].includes(style)&&seed%5!==0}
 }
 
 // Use a ridge only on a near-rectangular plan. Sample the same two
@@ -114,7 +123,7 @@ function streetAtlas(){
     // B1713: the red and green roofs (14, 15) in the palette's terracotta and copper (docs/art-direction.md).
     const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e',
       '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b8523a','#5f9a83','#ddd5c3',
-      '#f3f1ec','#eeeeea','#ebe9e4','#f6f3ec','#efede8','#eeebe4','#f6f3ec','#f5f3ee','#3d4044','#59636b','#f1efe9'][strip]
+      '#f3f1ec','#eeeeea','#ebe9e4','#f6f3ec','#efede8','#eeebe4','#f6f3ec','#f5f3ee','#3d4044','#59636b','#f1efe9','#f2f0ea'][strip]
     rect(color,0,0,512,128)
     // B1713: courses, ribs and seams at most a few per cent apart in value, so they do not shimmer far off.
     if(strip===8||strip===9||strip===0)for(let y=0;y<128;y+=8){
@@ -310,6 +319,15 @@ function housingStrip(strip,rect,light,g){
       // B1609: a cowshed's silicate brick, a small high window in every other bay and a dark plinth.
       if(!i){courses(5,'#0000000d');rect('#00000024',0,112,512,16)}
       if(i%2===0){pane(x+40,22,48,26,'#f2f0ea',[[x+62,22,4,26]]);sill(x+40,50,48,'#c9c6bf')}
+    }
+    if(strip===STRIP.ribbon){
+      // B1793: a school's window band: glass from bay to bay between slim mullions, plain spandrels over and under it.
+      rect('#00000010',x,110,128,2);if(i%2===0)rect('#0000000d',x,96,2,32)
+      rect('#e9e7e1',x,29,128,68)
+      const grad=g.createLinearGradient(x,34,x+40,92);grad.addColorStop(0,'#9db6c9');grad.addColorStop(.5,'#56708a');grad.addColorStop(1,'#647d93')
+      rect(grad,x,34,128,58);light.pane(x,34,128,58,[[x,34,4,58],[x+32,34,3,58],[x+64,34,4,58],[x+96,34,3,58],[x,52,128,3]])
+      for(const [k,w] of [[0,4],[32,3],[64,4],[96,3]])rect('#e9e7e1',x+k,34,w,58)
+      rect('#e9e7e1',x,52,128,3);rect('#bdbab2',x,97,128,4)
     }
     if(strip===STRIP.curtain){
       // A glass curtain wall: mullions every 32 px, a dark spandrel at the floor slab.
@@ -537,7 +555,7 @@ export function facades(kits=null){
       const parapet=house?.parapet??.21
       // A newer block's top floor stands back behind a terrace.
       const storey=house?.storey??(church?8:3.35)
-      let floors=T.MathUtils.clamp(Math.round((roof-y)/storey),1,60),rise=(roof-y)/floors
+      let floors=house?.box?1:T.MathUtils.clamp(Math.round((roof-y)/storey),1,60),rise=(roof-y)/floors
       let back=null
       if(house?.setback&&single&&!slope&&!hip&&floors>=4){
         const closed=[...line];if(String(closed[0])!==String(closed.at(-1)))closed.push(closed[0])
@@ -565,11 +583,17 @@ export function facades(kits=null){
       // frames leave their bays to them.
       const kit=kits&&!church?kitFor(kind):null,plain=outer.map(p=>[p.x,p.y]),sides=kit?sidesOf(plain,side):[]
       let skipOf=()=>null
+      // B1786, B1793: the entrance of a shop box or a school: on its biggest piece, on a long free wall near a street.
+      let portal=null
+      if(house?.hall&&(single||(look?look.main===line:!cover))){
+        const open=(kit?sides:sidesOf(plain,side)).filter(s=>s.len>=8&&!hidden.has(s.i)),score=house.front||(()=>0)
+        if(open.length)portal=open.reduce((m,s)=>score(s)-Math.min(s.len,40)*.5<score(m)-Math.min(m.len,40)*.5?s:m)
+      }
       if(kit){
         const closed=[...plain,plain[0]]
         free=(x,z,n)=>clearOfPlaces(x,z,closed,kits.places,within)&&!kits.blocked?.(x+n[0]*1.6,z+n[1]*1.6)
         kits.house(y,strength(kind,Math.min(...sides.map(s=>near((s.a.x+s.b.x)/2,(s.a.y+s.b.y)/2)))),seed)
-        if(single&&h>=2.6)skipOf=houseDetails(kits,{house,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet,
+        if((single||portal)&&h>=2.6)skipOf=houseDetails(kits,{house,front:portal,kit,outer:plain,side,line:closed,y,rise,floors,roof,parapet,
           tint,free,flat:!slope&&!hip,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))})
       }
       if(late())yield
@@ -589,8 +613,23 @@ export function facades(kits=null){
         // The plinth: from the base down to below the ground (B1284: a house on a slope shows it on its downhill side).
         if(next===undefined)wall(a,b,ground?skirtBottom(y,Math.min(ground(a[0],a[1]),ground(b[0],b[1]))):y-PLINTH.deep,y,7,1)
         if(width<1.6||h<2.6){wall(a,b,y,roof,house?style:7,1,false,tint,0,house?.3:1);continue}
+        // B1786: a shop box: the ribbed cladding in one piece up to the roof, the glass front in the portal's wall.
+        if(house?.box){
+          const gate=points===outer&&portal?.i===i&&bays>=3?boxFront(bays,width,rise):null
+          const at=k=>[a[0]+(b[0]-a[0])*k/bays,a[1]+(b[1]-a[1])*k/bays]
+          const clad=(p,q,low,n)=>wall(p,q,low,roof,style,n,false,tint,...CLAD,false)
+          if(!gate||next!==undefined)clad(a,b,y+Math.max(0,next??0),bays) // over a lower step only what shows
+          else{
+            const p=at(gate.from),q=at(gate.to)
+            if(gate.from>0)clad(a,p,y,gate.from)
+            if(gate.to<bays)clad(q,b,y,bays-gate.to)
+            clad(p,q,y+gate.high,gate.to-gate.from)
+            wall(p,q,y,y+gate.high,STRIP.curtain,gate.to-gate.from)
+            if(kits)boxSign(kits,{a:p,b:q,n:facing,y:y+gate.high,room:roof-y-gate.high,trade:house.trade,free})
+          }
+        }
         // B1617: a blank end in the wall's own plaster, the plain band over the windows stretched over it, unlit.
-        if(points===outer&&next===undefined&&ends.includes(i))wall(a,b,y,roof,style,.5,false,tint,...GABLE.band,false)
+        else if(points===outer&&next===undefined&&ends.includes(i))wall(a,b,y,roof,style,.5,false,tint,...GABLE.band,false)
         else for(let j=0;j<floors;j++){
           const bottom=y+j*rise
           wearAbove=j<floors-1
@@ -675,6 +714,13 @@ export function facades(kits=null){
       registerWalls(root,m,edges)
     }
   }
+}
+// B1786: a shop box's cladding: the ribs of the works' strip over its windows, stretched from the ground to the roof.
+const CLAD=[.03,.16]
+// Its glass front: up to seven bays (one on a short wall) round the entrance in the wall's middle bay (houseDetails lobby).
+export function boxFront(bays,width,rise){
+  const mid=Math.floor(bays/2),side=bays>=18?3:bays>=9?2:bays>=5?1:0
+  return {from:mid-side,to:mid+side+1,high:Math.min(4.2,rise*.62)}
 }
 // B960: the vents of a flat roof and the chimney of a pitched one (facade-details.js), by the house's kit.
 function roofThings(kits,kit,{plain,sides,y,h,roof,slope,hip,flat,house}){

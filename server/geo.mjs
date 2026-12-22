@@ -46,6 +46,8 @@ const canopy=JSON.parse(gunzipSync(readFileSync(new URL('./canopy.json.gz',impor
 const oldTown=JSON.parse(gunzipSync(readFileSync(new URL('./oldtown.json.gz',import.meta.url)))).tiles
 // B1444: storeys, roof shape, year built and wall material of the mapped houses per tile (tools/pack-housing.mjs).
 const housing=JSON.parse(gunzipSync(readFileSync(new URL('./housing.json.gz',import.meta.url)))).tiles
+// B1786, B1793: what the buildings that are no homes are, per tile (tools/pack-building-kinds.mjs).
+const buildingKinds=JSON.parse(gunzipSync(readFileSync(new URL('./building-kinds.json.gz',import.meta.url)))).tiles
 // Elevation grids around the ski slopes (tools/fetch-slopes.mjs), used when the WCS is out of reach.
 const slopeGrids=JSON.parse(gunzipSync(readFileSync(new URL('./slopes.json.gz',import.meta.url)))).grids
 export const venues=new Map()
@@ -435,6 +437,7 @@ export async function data(type,i,j){
     const signs=signsAt(i,j);if(signs.length)tile.signs=signs // B977: the mapped traffic signs
     tile.places=placeTiles.get(i+','+j)||[]
     if(housing[i+','+j])tile.housing=housing[i+','+j]
+    if(buildingKinds[i+','+j])tile.kinds=buildingKinds[i+','+j]
     tile.areas=areasAt(i,j)
     const station=stationTiles.get(i+','+j)
     if(station)tile.station=station
