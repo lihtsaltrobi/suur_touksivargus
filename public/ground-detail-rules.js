@@ -2,8 +2,8 @@
 // city.js and the tests.
 // B1644: the aerial photo is 512 texels over a 300 m tile, some 60 cm each: magnified at the feet it is a smear, and
 // under snow nothing was left of it at all. A small baked detail map (bake: grass blades and clumps, grit, the snow's
-// wind ripples and lumps with their slopes for the light) lies over it twice, at DETAIL.near and DETAIL.far metres, the
-// second at right angles; mipmapped and filtered anisotropically (ANISO by the quality tier), so it stays sharp at a
+// wind ripples and lumps with their slopes for the light) lies over it twice, at DETAIL.near and DETAIL.far metres,
+// in patches each turned its own way (B1775, laidGLSL below); mipmapped and filtered anisotropically (ANISO by the quality tier), so it stays sharp at a
 // low angle and calms to its mean far off instead of shimmering.
 // B1645: a street's pavement is laid in the street's own frame (metres along the kerb, metres from it), so the joints
 // along it run on to the distance as lines and only the ones across fade, to their share of tone. B1646: asphalt, a
@@ -27,8 +27,11 @@ export const anisotropy=(level=0)=>ANISO[clamp(Math.floor(Number(level)||0),0,AN
 // the world's origin); grass: how much the blades and clumps lighten and darken green ground (share either way),
 // grit: the same for bare ground and paving in the photo, snow: for the snow's tone; bump: how far the slopes of the
 // snow tilt the light; trodden: how grey the snow goes over the photo's paving and paths; gravel: how much the map's
-// grain shows on a gravel, dirt or grass road or path (winter.js road patch, laid at half of near and at near).
-export const DETAIL={size:256,near:2,far:5,period:10,grass:.42,grit:.2,snow:.12,bump:.7,trodden:.28,gravel:.9}
+// grain shows on a gravel, dirt or grass road or path (winter.js road patch, laid at stones metres).
+// B1775: snowSize: how many times larger the map lies under snow, so its ripples keep their size; calm: the metres a
+// pixel spans across the view from which the map fades and where it is gone to its mean; patch: see laidGLSL.
+export const DETAIL={size:256,near:2,far:3,period:60,snowSize:1.9,stones:[1.1,1.7],calm:[.025,.12],
+  patch:{trend:[.19,.115],wave:4.6,even:.72},grass:.42,grit:.2,snow:.12,bump:.7,trodden:.28,gravel:.9}
 
 // B1646 (rob): "our pavements are asphalted; wider ones are split in two, for bikes and for people; paved are the old
 // town and the pedestrian streets", and the old towns (Tallinn, Tartu, Pärnu, Viljandi) have cobblestones. So a
@@ -168,6 +171,23 @@ export const pulseGLSL=`float pulseI(float x,float w){float f=fract(x);return fl
       float pulse(float c,float a,float w){a=max(a,1e-4);return clamp((pulseI(c+a*.5,w)-pulseI(c-a*.5,w))/a,0.,1.);}`
 
 // ---- the detail map
+// B1775: the map laid so that its repeat is never read. The ground is cut into winding patches some metres wide (the
+// bands of patches(): a slope of the ground plan, DETAIL.patch.trend, bent by a slow noise, wave), and in each the map
+// lies turned and shifted its own way. Two readings take turns: each has faded out where its patch ends, so there is no
+// seam and no third reading. patches: the two patches' numbers at w and the first one's share.
+// laid: patch k's reading at p, about zero, its slopes turned back to the world's axes. The turn is a whole number of
+// maps both ways over DETAIL.period metres, so a tile's edge (300 m) falls on the same place in every patch.
+// evened: two readings mixed half and half have less contrast than one; this keeps it the same everywhere (even: the
+// contrast of the two readings of B1644).
+export const laidGLSL=`
+      vec3 patches(vec2 w,float slow){float k=.5*(dot(w,vec2(${DETAIL.patch.trend}))+${DETAIL.patch.wave}*slow);
+        return vec3(floor(k),floor(k+.5)+.5,smoothstep(.1,.9,1.-abs(2.*fract(k)-1.)));}
+      vec4 laid(vec2 p,float k,float metres){float n=${DETAIL.period}./metres,t=6.2831853*fract(k*.7639320+.13);
+        vec2 m=floor(n*vec2(cos(t),sin(t))+.5);
+        vec4 d=texture2D(uDetail,vec2(m.x*p.x-m.y*p.y,m.y*p.x+m.x*p.y)/${DETAIL.period}.+fract(k*vec2(.7548777,.5698403)))-.5;
+        return vec4(d.rg,vec2(m.x*d.b+m.y*d.a,m.x*d.a-m.y*d.b)/n);}
+      float evened(float a){return ${DETAIL.patch.even}/sqrt(a*a+(1.-a)*(1.-a));}`
+
 // A hash in [0,1) of integer lattice points, wrapped to a period so the map tiles.
 function hash(i,j,p,seed){
   i=((i%p)+p)%p;j=((j%p)+p)%p

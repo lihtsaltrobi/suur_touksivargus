@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {ANISO,anisotropy,DETAIL,PAVING,PAVEMENT,COBBLES,SPLIT,bikeWidth,OLD_TOWNS,oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,pavementOf,
-  KERB_LOOK,SNOW,pulse,pulseGLSL,bake,GRASS_SPREAD} from '../public/ground-detail-rules.js'
+  KERB_LOOK,SNOW,pulse,pulseGLSL,laidGLSL,bake,GRASS_SPREAD} from '../public/ground-detail-rules.js'
 import {decode} from '../public/asphalt-rules.js'
 import {walkWidth} from '../public/kerb-rules.js'
 import {classes} from '../public/road-surface.js'
@@ -55,6 +55,65 @@ test('B1644 the baked detail map: tiling, centred, its slopes the height\'s, the
     if(Math.abs(gy)>3){total++;if(Math.sign(gy)===Math.sign(at(x,y,3)-127.5))agree++}
   }
   assert.ok(total>100&&agree/total>.95,agree+'/'+total)
+})
+
+// B1775 (rob #22175): "the ground should not simply be a repeated tile". laidGLSL again in numbers, over the baked map.
+const fr=v=>v-Math.floor(v),ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+function turn(k,metres){
+  const n=DETAIL.period/metres,t=6.2831853*fr(k*.763932+.13)
+  return [Math.floor(n*Math.cos(t)+.5),Math.floor(n*Math.sin(t)+.5),n]
+}
+function patches(x,z,slow){
+  const {trend,wave}=DETAIL.patch,k=.5*(x*trend[0]+z*trend[1]+wave*slow)
+  return [Math.floor(k),Math.floor(k+.5)+.5,ss(.1,.9,1-Math.abs(2*fr(k)-1))]
+}
+test('B1775 each patch lies turned its own way, yet a tile\'s edge falls on the same place of the map in all of them', () => {
+  const angles=new Set()
+  for(let k=-40;k<40;k+=.5)for(const metres of [DETAIL.near,DETAIL.far,DETAIL.near*DETAIL.snowSize,DETAIL.far*DETAIL.snowSize]){
+    const [a,b,n]=turn(k,metres)
+    // 300 m further along either axis: whole maps on, along both of its sides.
+    for(const v of [a,b])assert.ok(Number.isInteger(300*v/DETAIL.period))
+    assert.ok(Math.abs(Math.hypot(a,b)/n-1)<.08,'the size stays about '+metres+' m')
+    if(metres===DETAIL.near)angles.add(Math.round(Math.atan2(b,a)*18/Math.PI))
+  }
+  assert.ok(angles.size>25,'turned every way: '+angles.size)
+  for(const part of ['fract(k*.7639320+.13)','floor(n*vec2(cos(t),sin(t))+.5)','smoothstep(.1,.9,1.-abs(2.*fract(k)-1.))'])assert.ok(laidGLSL.includes(part),part)
+})
+test('B1775 a reading has faded out wherever its patch ends, so no seam shows', () => {
+  let last=null,ends=0
+  for(let x=0;x<400;x+=.01){
+    const p=patches(x,.6*x,.5+.5*Math.sin(x/7))
+    if(last){
+      if(p[0]!==last[0]){ends++;assert.ok(p[2]<.001&&last[2]<.001,'first at '+x)}
+      if(p[1]!==last[1]){ends++;assert.ok(p[2]>.999&&last[2]>.999,'second at '+x)}
+    }
+    last=p
+  }
+  assert.ok(ends>40)
+})
+test('B1775 the grass does not come round again at the map\'s own step', () => {
+  const N=DETAIL.size,d=bake(N),texel=(u,v)=>d[((Math.floor(fr(v)*N)%N)*N+Math.floor(fr(u)*N)%N)*4]/255-.5
+  const at=(x,z)=>{
+    const [a,b,w]=patches(x,z,.5+.5*Math.sin(x*.31+1)*Math.sin(z*.27)),read=(k,metres)=>{
+      const [m,n]=turn(k,metres)
+      return texel((m*x-n*z)/DETAIL.period+fr(k*.7548777),(n*x+m*z)/DETAIL.period+fr(k*.5698403))
+    }
+    return (read(a,DETAIL.near)*w+read(b,DETAIL.far)*(1-w))/Math.sqrt(w*w+(1-w)*(1-w))
+  }
+  const plain=(x,z)=>texel(x/2,z/2)*.6+texel(z/5,x/5)*.4 // B1644
+  const same=(f,step,along)=>{
+    let xy=0,xx=0
+    for(let i=0;i<60;i++)for(let j=0;j<60;j++){const x=i*2.137,z=j*1.913,v=f(x,z);xx+=v*v;xy+=v*(along?f(x+step,z):f(x,z+step))}
+    return xy/xx
+  }
+  assert.ok(same(plain,2,true)>.5&&same(plain,10,true)>.95,'the old lay repeats: '+same(plain,2,true))
+  for(const step of [2,3,4,5,6,10,60])for(const along of [true,false])assert.ok(Math.abs(same(at,step,along))<.2,step+' m: '+same(at,step,along))
+})
+test('B1775 the ground reads the detail map twice, as before, and lets it go to its mean from high up', () => {
+  const w=read('winter.js'),ground=w.slice(w.indexOf('  ground(s){'),w.indexOf('  road(s){'))
+  assert.equal(ground.match(/laid\(vDetailAt/g).length,2);assert.doesNotMatch(ground,/texture2D\(uDetail/)
+  assert.equal(laidGLSL.match(/texture2D/g).length,1)
+  assert.ok(DETAIL.calm[0]<DETAIL.calm[1]&&DETAIL.calm[1]<DETAIL.near/10)
 })
 
 test('B1645 a joint filtered along its own axis: crisp near, its mean share far off, never more or less on average', () => {

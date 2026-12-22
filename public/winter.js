@@ -8,7 +8,7 @@ import * as A from './asphalt-rules.js'
 import {creaseOn} from './grime.js'
 import {CREASE} from './contact-rules.js'
 import {detail} from './ground-detail.js'
-import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL} from './ground-detail-rules.js'
+import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL,laidGLSL} from './ground-detail-rules.js'
 import {LAWN} from './landcover-rules.js'
 import {PAINT,groundLook} from './ground-paint-rules.js'
 // A number as a GLSL float.
@@ -39,9 +39,9 @@ const patches={
   // detail; autumn browns the green.
   ground(s){
     // B1644: the detail map's place, from the tile's own corner (DETAIL.period divides a tile), so it stays precise
-    // far from the world's origin.
+    // far from the world's origin. B1775: laid in patches, each turned its own way (ground-detail-rules.js laidGLSL).
     head(s,'varying vec3 vSnowAt;varying vec2 vDetailAt;',`vSnowAt=(modelMatrix*vec4(transformed,1.)).xyz;vDetailAt=transformed.xz+mod(modelMatrix[3].xz,${F(DETAIL.period)});`,
-      'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;')
+      'varying vec3 vSnowAt;varying vec2 vDetailAt;uniform sampler2D uDetail;'+laidGLSL)
     s.uniforms.uDetail=detail
     const photo=groundLook.photo
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -51,7 +51,7 @@ const patches={
       // B1573: the photo's olive grass turns a fresh green in two tones, light and dark patches a few metres across;
       // sand (too much blue), bare soil and roofs (too much red) and grey paving keep their colour.
       float veg=${photo?'smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2))':'1.'};
-      float tuft=slushNoise(vSnowAt.xz*.15)*.65+slushNoise(vSnowAt.xz*.7)*.35;
+      float slow=slushNoise(vSnowAt.xz*.15),tuft=slow*.65+slushNoise(vSnowAt.xz*.7)*.35;
       // B1712: in the lawn's hue (landcover-rules.js LAWN, its linear colour over its lightness). B1714: the painted
       // ground keeps its cover's colour and only its tufts, a few percent lighter and darker.
       ${photo?`vec3 fresh=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(${lawn.map(F).join(',')})*(.84+.36*tuft);
@@ -60,16 +60,20 @@ const patches={
       diffuseColor.rgb+=uAutumn*max(green,0.)*vec3(1.6,.25,-.2);
       // B1644: what the 60 cm texels of the photo cannot show (ground-detail-rules.js): blades and clumps on the grass,
       // grit on bare ground and paving; under snow its ripples and lumps, and the paving's snow trodden greyer.
-      vec4 gdN=texture2D(uDetail,vDetailAt/${F(DETAIL.near)}),gdF=texture2D(uDetail,vDetailAt.yx/${F(DETAIL.far)});
-      float blades=gdN.r*.6+gdF.r*.4-.5,trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
+      // B1775: two readings, each fading out where its patch ends and the next, turned and shifted, begins.
+      vec3 gPatch=patches(vSnowAt.xz,slow);float gSize=mix(1.,${F(DETAIL.snowSize)},uSnow);
+      vec4 gd=laid(vDetailAt,gPatch.x,${F(DETAIL.near)}*gSize)*gPatch.z+laid(vDetailAt,gPatch.y,${F(DETAIL.far)}*gSize)*(1.-gPatch.z);
+      // From a roof or a plane the clumps go to their mean before any of them could be counted.
+      gd*=evened(gPatch.z)*(1.-smoothstep(${DETAIL.calm.map(F).join(',')},min(length(dFdx(vSnowAt.xz)),length(dFdy(vSnowAt.xz)))));
+      float blades=gd.r,trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
       diffuseColor.rgb*=1.+2.*(${F(DETAIL.grass)}*veg+${F(DETAIL.grit)}*(1.-veg))*blades*(1.-uSnow)*mix(vec3(1.),vec3(1.12,1.,.7),veg);
       float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
-      vec3 snowLies=snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35))*(1.+2.*${F(DETAIL.snow)}*(gdF.g*.65+gdN.g*.35-.5));
+      vec3 snowLies=snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35))*(1.+2.*${F(DETAIL.snow)}*gd.g);
       snowLies*=1.-${F(DETAIL.trodden)}*trod*(.7+.6*slushNoise(vSnowAt.xz*.6+3.));
       diffuseColor.rgb=mix(diffuseColor.rgb,snowLies,uSnow*.86);`)
     // B1644: the slopes of the snow's ripples and lumps turn the light, so the snow has relief.
     s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      vec2 gSlope=(gdF.ab*.7+gdN.ba*.3-.5)*${F(DETAIL.bump)}*uSnow;
+      vec2 gSlope=gd.ba*${F(DETAIL.bump)}*uSnow;
       normal=normalize(normal-(viewMatrix*vec4(gSlope.x,0.,gSlope.y,0.)).xyz);`)
   },
   // Carriageways go grey-brown slush with darker wheel tracks and snow banks at the kerb,
@@ -142,7 +146,7 @@ const patches={
         return tone*(1.-${F(PAVING.asphalt.crack)}*(.4+.6*wear)*crack)*(1.-.16*patched)*(1.-.3*seal);}`)
     s.uniforms.uCrease=creaseOn // B1284
     s.uniforms.uDetail=detail // B1644
-    s.fragmentShader='uniform float uCrease;uniform sampler2D uDetail;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    s.fragmentShader='uniform float uCrease;uniform sampler2D uDetail;'+laidGLSL+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       // B1645: the world's slope (x, z) the stones' edges, a heaved slab and the kerb's arris tilt the light by.
       vec2 roadBump=vec2(0.);
       float snowWet=0.; // B1668: how wet the winter surface is here (wheel tracks, trodden lanes)
@@ -187,7 +191,8 @@ const patches={
           tone=.84+.26*blot+.1*fine+(k<5.5?.2:.08)*speck*(1.-smoothstep(.1,.4,max(g2.x,g2.y)));
           // B1644: stones and grit from the ground's detail map (ground-detail-rules.js), mipmapped and anisotropic, so
           // the path keeps its grain at walking distance and calms far off instead of going flat at once.
-          tone*=1.+${F(DETAIL.gravel)}*(texture2D(uDetail,q/${F(DETAIL.near/2)}).r*.6+texture2D(uDetail,q.yx/${F(DETAIL.near)}).r*.4-.5);
+          vec3 kPatch=patches(q,slushNoise(q*.15)); // B1775: in turned patches, like the grass
+          tone*=1.+${F(DETAIL.gravel)}*dot(vec2(laid(q,kPatch.x,${F(DETAIL.stones[0])}).r,laid(q,kPatch.y,${F(DETAIL.stones[1])}).r),vec2(kPatch.z,1.-kPatch.z))*evened(kPatch.z);
           tone*=1.-(k<4.5?.16:.3)*rut;
           float crown=k>5.5&&vSlush<1.5?(1.-smoothstep(.12,.3,a))*(.45+.4*blot):0.;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.1),crown);

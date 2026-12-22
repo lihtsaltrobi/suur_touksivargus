@@ -4,18 +4,21 @@
 // every carriageway with a hard, clean edge (a pavement covers its first metres), drawn by the ground shader (winter.js) from a distance
 // field in the map's alpha. Pure, a function of the tile's data alone (a tile worker makes it, B1672: ground-job-rules.js).
 // localStorage.groundPhoto = '1' brings the photo back, for an A/B.
-import {CELL,SIDE,ground as coverColor} from './landcover-rules.js'
+import {CELL,SIDE,LAWN,WOODLAND,DRY,ground as coverColor} from './landcover-rules.js'
 import {shoreAt,softAt} from './shore-rules.js'
 
 // size: texels a side, the first and last on the tile's edges, so two tiles agree on their seam (2.34 m apart);
 // soft: half the share of a cell over which two covers blend (.32: some 6 m); warp: how far (metres) and over what
 // length a slow noise moves the covers' borders, so they wave; tone: how much lighter or darker (share) the masses
-// grow over some scale metres, a calm variation well under the guide's 8 %; reach: metres of the road distance kept in the alpha,
+// grow over some scale metres, a calm variation well under the guide's 8 %; B1775: lush: how far the grass goes towards
+// the woodland's deeper green and dry: towards dry grass, each at its fullest, in soft masses some scale metres across
+// (broken by ones a third as big), so an open field is neither flat nor one tone to the horizon; reach: metres of the road distance kept in the alpha,
 // from -inside (under the road) to reach, in 5 cm steps; verge: the mown strip's width out from the
 // carriageway's edge and its colour (lawn, a little lighter and yellower: mown and sunlit, 41 % saturated).
 // B1728: shore: a strip of sand (the palette's Old Town stone, docs/art-direction.md) along a natural sea shore, its
 // width waving between width[0] and width[1] metres over some scale metres, darker (wet) at the water; none on a quay.
-export const PAINT={size:129,soft:.32,warp:{amp:3.2,scale:17},tone:{amount:.05,scale:45},reach:12.75,inside:1,
+export const PAINT={size:129,soft:.32,warp:{amp:3.2,scale:17},tone:{amount:.05,scale:45},
+  lush:{amount:.27,scale:85},dry:{amount:.33,scale:130},reach:12.75,inside:1,
   verge:{width:3,color:0x8aa964},shore:{color:0xc9b89b,wet:0xa8987e,width:[2.6,5],scale:11}}
 // The photo, for an A/B (city.js, tile-stream.js, winter.js read it as the page loads; tests set it).
 // Only in a page: node 26 has a localStorage of its own that warns on every server start (tests/shutdown.test.mjs).
@@ -36,6 +39,12 @@ export function noise(x,z){
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 const rgb=hex=>[hex>>16&255,hex>>8&255,hex&255]
 const colours=coverColor.map(rgb)
+const toLush=rgb(WOODLAND).map((v,k)=>v-rgb(LAWN)[k]),toDry=rgb(DRY).map((v,k)=>v-rgb(LAWN)[k]),GREEN=rgb(LAWN)[1]-rgb(LAWN)[0]
+// B1775: how much of a slow mass lies at x,z (0..1, none over about half the ground), its noise off the world's axes.
+function mass(x,z,scale,seed){
+  const u=(x*.8+z*.6)/scale+seed,v=(z*.8-x*.6)/scale-seed
+  return smooth(.42,.82,noise(u,v)*.78+noise(u*2.9+5.1,v*2.9+8.3)*.22)
+}
 
 // The cover's colour (sRGB 0..255) at world x,z of a tile whose west/north edge is x0,z0: its cells blended over
 // PAINT.soft, the borders moved by the warp. Cells past the tile's edge take the edge's.
@@ -47,7 +56,11 @@ export function coverAt(grid,x0,z0,x,z,out=[0,0,0],cells=classes(grid)){
   const u=smooth(.5-PAINT.soft,.5+PAINT.soft,fx-c),v=smooth(.5-PAINT.soft,.5+PAINT.soft,fz-r)
   const n=r*SIDE+c,a=colours[cells[n]]||colours[0],b=colours[cells[n+1]]||colours[0],d=colours[cells[n+SIDE]]||colours[0],e=colours[cells[n+SIDE+1]]||colours[0]
   const tone=1+PAINT.tone.amount*(2*noise(x/PAINT.tone.scale+7.1,z/PAINT.tone.scale+3.9)-1)
-  for(let k=0;k<3;k++)out[k]=Math.min(255,tone*((a[k]*(1-u)+b[k]*u)*(1-v)+(d[k]*(1-u)+e[k]*u)*v))
+  const lush=PAINT.lush.amount*mass(x,z,PAINT.lush.scale,13.7),dry=PAINT.dry.amount*mass(x,z,PAINT.dry.scale,41.3)
+  for(let k=0;k<3;k++)out[k]=(a[k]*(1-u)+b[k]*u)*(1-v)+(d[k]*(1-u)+e[k]*u)*v
+  // Only green ground dries: a field and a wetland are the dry colour already.
+  const thirst=dry*Math.max(0,Math.min(1,(out[1]-out[0])/GREEN))
+  for(let k=0;k<3;k++)out[k]=Math.min(255,tone*(out[k]+toLush[k]*lush+toDry[k]*thirst))
   return out
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {groundPaint,coverAt,uvAt,gapOf,PAINT} from '../public/ground-paint-rules.js'
-import {SIDE,LAWN,WOODLAND} from '../public/landcover-rules.js'
+import {SIDE,LAWN,WOODLAND,DRY} from '../public/landcover-rules.js'
 import {city} from '../public/city.js'
 import {T} from '../public/art.js'
 
@@ -15,9 +15,10 @@ test('B1714 the land cover paints broad masses that blend softly, not in 10 m sq
   const grid=Array.from({length:SIDE*SIDE},(_,n)=>n%SIDE<15?'1':'0').join('')
   const paint=groundPaint(grid,-150,-150,[])
   assert.equal(paint.data.length,N*N*4)
-  const tone=1+PAINT.tone.amount
-  assert.ok(near(at(paint,5,64).slice(0,3),rgb(WOODLAND),255*(tone-1)+2),'woodland deep in its mass')
-  assert.ok(near(at(paint,124,64).slice(0,3),rgb(LAWN),255*(tone-1)+2),'lawn deep in its mass')
+  // B1775: and its slow masses of lusher and drier grass.
+  const slack=255*PAINT.tone.amount+2+PAINT.lush.amount*38+PAINT.dry.amount*41
+  assert.ok(near(at(paint,5,64).slice(0,3),rgb(WOODLAND),slack),'woodland deep in its mass')
+  assert.ok(near(at(paint,124,64).slice(0,3),rgb(LAWN),slack),'lawn deep in its mass')
   // Along a row across the border the green climbs over several texels (2.34 m each), never in one step.
   const jump=Math.abs(rgb(LAWN)[1]-rgb(WOODLAND)[1])
   let worst=0
@@ -27,6 +28,23 @@ test('B1714 the land cover paints broad masses that blend softly, not in 10 m sq
   const middle=j=>{for(let i=0;i<N;i++)if(at(paint,i,j)[1]>(rgb(WOODLAND)[1]+rgb(LAWN)[1])/2)return i}
   const cols=new Set(Array.from({length:N},(_,j)=>middle(j)))
   assert.ok(cols.size>=3,'a wavy border '+[...cols])
+})
+
+test('B1775 an open lawn is calm but not flat: lusher and drier masses inside the palette, about its own mean',()=>{
+  const sum=[0,0,0],light=[],lum=c=>.3*c[0]+.59*c[1]+.11*c[2],c=[0,0,0]
+  let step=0,least=9,most=-9
+  for(let x=0;x<3000;x+=25)for(let z=0;z<3000;z+=25){
+    coverAt(null,x-150,z-150,x,z,c)
+    c.forEach((v,k)=>sum[k]+=v);light.push(lum(c))
+    least=Math.min(least,c[0]/c[1]);most=Math.max(most,c[0]/c[1])
+    const l=lum(c);step=Math.max(step,Math.abs(lum(coverAt(null,x-150,z-150,x+2.34,z))-l))
+  }
+  const n=light.length,mean=light.reduce((a,b)=>a+b)/n,sd=Math.sqrt(light.reduce((a,b)=>a+(b-mean)**2,0)/n)
+  // The far ground (skyline.js) keeps the plain colour, so the mean must stay near it.
+  assert.ok(near(sum.map(v=>v/n),rgb(LAWN),4),'mean '+sum.map(v=>v/n))
+  assert.ok(sd/mean>.015&&sd/mean<.05,'spread '+sd/mean)
+  assert.ok(step/mean<.02,'no edge from texel to texel '+step/mean)
+  assert.ok(most-least>.05&&most<rgb(DRY)[0]/rgb(DRY)[1],'greener to drier '+least+'..'+most)
 })
 
 test('B1714 the road distance in the alpha marks a verge a fixed width out from the carriageway',()=>{
