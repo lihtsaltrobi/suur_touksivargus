@@ -114,7 +114,7 @@ export function* hangDoors(g,plan){
 // time, and what stands stays until the new is complete. Worked out again and found the same, nothing is made; if some
 // changed, the others go on being the same doors, so that whoever holds one (a room, a shutter, a leaf) need not start
 // over. Only a door's seam (interiors.js) is measured again whenever the walls round it are new.
-let job=null,last=0
+let job=null,last=0,hurry=false // hurry: a tile without its doors is by the player
 export const doorStats={planned:0,made:0,kept:0,steps:0,longest:0}
 function* work(town,t,inside){
   const plan=yield* planDoors(town,t.places,nearWalls([...town.tiles.values()]),inside)
@@ -130,12 +130,12 @@ function* work(town,t,inside){
 }
 const drop=()=>{if(job.g)dispose(job.g);job=null}
 // A few steps of the work, every frame after the tiles' builder has had its time.
-export function makeDoors(town,p){
+export function makeDoors(town){
   const building=town.sharing?.(!!job&&!job.done)
   const start=performance.now(),gap=start-last
   last=start
   if(!job||job.done)return
-  const time=doorTime({near:bare(job.t,p.x,p.z),building,gap})
+  const time=doorTime({near:hurry,building,gap})
   let at=start
   try{
     do{
@@ -167,6 +167,7 @@ export function entrances(town,p,inside){
   for(const t of tiles.values())if(t===job?.t)alive=true
   if(job&&(!alive||job.t.places!==job.places))drop()
   if(job?.done){swap(job);job=null}
+  hurry=false
   for(const t of tiles.values()){
     if(!t.built||!t.places?.length){
       if(t.entryGroup){dispose(t.entryGroup);t.entryGroup=null;t.doors=[];t.doorSources=null}
@@ -180,6 +181,7 @@ export function entrances(town,p,inside){
         t.seamSources=sourcesOf(t,tiles.values())
         if(t.doors)for(const d of t.doors)d.seam=undefined
       }
+      hurry||=bare(t,p.x,p.z)
       const soon=turn(t,p.x,p.z)
       if(!job&&soon<best){best=soon;next=t}
     }

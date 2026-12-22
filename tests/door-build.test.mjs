@@ -72,7 +72,7 @@ const town0=()=>{
   const tiles=new Map([['0,0',home],['1,0',far]])
   return {town:{tiles,height},home,far,tile,p:{x:100,y:0,z:100}}
 }
-const settle=(town,p,n=60)=>{for(let i=0;i<n;i++){entrances(town,p,inside);makeDoors(town,p)}}
+const settle=(town,p,n=60)=>{for(let i=0;i<n;i++){entrances(town,p,inside);makeDoors(town)}}
 
 test('the old doors stand until the new are complete, a door that is the same stays itself and hidden parts stay hidden',()=>{
   const {town,home,far,p}=town0()
@@ -88,7 +88,7 @@ test('the old doors stand until the new are complete, a door that is the same st
   // Its own houses change: the second door moves.
   home.solids=[box4(0,0,8,8),box4(60,-3,8,8)]
   let whole=0
-  for(let i=0;i<60;i++){entrances(town,p,inside);makeDoors(town,p);assert.equal(home.doors.length,3);assert.equal(home.dynamic.children.length,1);if(home.entryGroup===group0)whole++}
+  for(let i=0;i<60;i++){entrances(town,p,inside);makeDoors(town);assert.equal(home.doors.length,3);assert.equal(home.dynamic.children.length,1);if(home.entryGroup===group0)whole++}
   assert.ok(whole>0&&whole<60);assert.notEqual(home.entryGroup,group0);assert.equal(group0.parent,null)
   assert.equal(home.doors[0],a,'the same door');assert.notEqual(home.doors[1],b)
   const {mesh,i}=a.shut.parts[0];assert.equal(mesh.parent,home.entryGroup)

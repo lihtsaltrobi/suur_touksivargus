@@ -25,7 +25,8 @@ export const AHEAD=8 // seconds, for choose()
 // of a game) and then the player's own was missing (all of it in one frame, 400 ms). Now the one ahead comes first
 // (choose()), and what is behind on a drive never takes as much as a game's first tiles.
 // under: the tile is missing and the player on it or at its edge; soon: it will be within seconds; rushing: behind the
-// loading screen; doors: a tile's doors are being made too (door-build-rules.js), and take their share; first: a game's or a warp's first tiles; built: how many of the live tiles stand.
+// loading screen; first: a game's or a warp's first tiles; built: how many of the live tiles stand.
+// B1737: doors: a tile's doors are being made too and take their share (door-build-rules.js).
 export function allowance({under,soon,rushing,first,built,doors}){
   if(under)return Infinity
   if(rushing)return 40
