@@ -12,8 +12,8 @@ import {vanGold,vanPaint} from './van-rules.js'
 import {crank,rear} from './cycle-rules.js'
 import {steering} from './hand-place-rules.js'
 // Every paint keeps its own baked model for good, and other players choose the
-// paint. Past the limit new paints get the default one, so memory stays bounded. B1884: 16 more for the paints of three more cars.
-const paintLimit=112,usedPaints=new Set()
+// paint. Past the limit new paints get the default one, so memory stays bounded. B1884: 32 more for the paints of six more cars.
+const paintLimit=128,usedPaints=new Set()
 // B1537: a wreck's lamps stay dark at night (car-shine.js).
 const wrecked=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1537-wreck',darkLamps)
 export const defaultPaint=0x3458ee

@@ -41,7 +41,7 @@ test('wipers start with the rain, pause, and finish the stroke when it ends',()=
 })
 test('a model comes apart into its body and moving pieces and nothing is lost',()=>{
   const root=new T.Group()
-  for(const [type,body,wheels,wipers] of [['Car','Car',4,2],['Sport','Sport',4,2],['Coupe','Coupe',4,2],['Crossover','Crossover',4,2],['Pemm','Pemm',4,2],['Laada','Laada',4,2],['Aiksamm','Aiksamm',4,2],['SUV','SUV',4,2],['Estate','Estate',4,2],['Van','Van',4,2],['Moto','Moto',2,0],['Car','Patrol',4,2],['Van','PatrolVan',4,2]]){
+  for(const [type,body,wheels,wipers] of [['Car','Car',4,2],['Sport','Sport',4,2],['Coupe','Coupe',4,2],['Crossover','Crossover',4,2],['Pemm','Pemm',4,2],['Laada','Laada',4,2],['Aiksamm','Aiksamm',4,2],['Aukude','Aukude',4,2],['Toidujota','Toidujota',4,2],['Tosla','Tosla',4,2],['SUV','SUV',4,2],['Estate','Estate',4,2],['Van','Van',4,2],['Moto','Moto',2,0],['Car','Patrol',4,2],['Van','PatrolVan',4,2]]){
     const o=vehicle(root,type,undefined,0,0,body),geo=o.children[0].geometry,cut=split(geo),count=k=>cut.pieces.filter(q=>q.kind===k).length
     assert.deepEqual([count('wheel'),count('wiper')],[wheels,wipers],body)
     const away=geo.userData.pieces.filter(q=>q.kind==='stand').reduce((n,q)=>n+q.count,0) // B1822: the motorbike's side stand, folded while it is ridden

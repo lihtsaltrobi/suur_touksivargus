@@ -53,10 +53,11 @@ const bodies={
     form(o,glass,[[1,1.84,3.4,.42],[1.36,1.66,2.75,.38],[1.6,1.46,2,.24]],n);form(o,paint,[[1.57,1.5,2.1,.26],[1.69,1.34,1.7,.22]],n)
     box(o,tail,0,.985,2.32,1.68,.07,.05)
   },
-  // B1884: these three stand in as they do in the traffic (estonian-cars-art.js).
-  Pemm:(o,n)=>plainBody(o,'Pemm',paint,glass,n),Laada:(o,n)=>plainBody(o,'Laada',paint,glass,n),Aiksamm:(o,n)=>plainBody(o,'Aiksamm',paint,glass,n)
+  // B1884: these stand in as they do in the traffic (estonian-cars-art.js).
+  Pemm:(o,n)=>plainBody(o,'Pemm',paint,glass,n),Laada:(o,n)=>plainBody(o,'Laada',paint,glass,n),Aiksamm:(o,n)=>plainBody(o,'Aiksamm',paint,glass,n),
+  Aukude:(o,n)=>plainBody(o,'Aukude',paint,glass,n),Toidujota:(o,n)=>plainBody(o,'Toidujota',paint,glass,n),Tosla:(o,n)=>plainBody(o,'Tosla',paint,glass,n)
 }
-const round={Coupe:[.68,.635,-2.17,.31],Crossover:[.72,.9,-2.38,.33]},square={Car:[.562,.69,2.21,.49,.14],Estate:[.64,.64,2.33,.42,.18],SUV:[.74,.88,2.26,.36,.24],Sport:[.667,.54,2.19,.39,.1],Pemm:[.6,.7,2.25,.42,.14],Laada:[.5,.667,1.95,.3,.17],Aiksamm:[.52,.7,1.36,.24,.2]}
+const round={Coupe:[.68,.635,-2.17,.31],Crossover:[.72,.9,-2.38,.33]},square={Car:[.562,.69,2.21,.49,.14],Estate:[.64,.64,2.33,.42,.18],SUV:[.74,.88,2.26,.36,.24],Sport:[.667,.54,2.19,.39,.1],Pemm:[.6,.7,2.25,.42,.14],Laada:[.5,.667,1.95,.3,.17],Aiksamm:[.52,.7,1.36,.24,.2],Aukude:[.62,.715,2.27,.44,.13],Toidujota:[.62,.87,2.19,.42,.11],Tosla:[.64,.66,2.13,.36,.12]}
 // B1537: flat pieces for the baked shape (only their colour is read): a pane and a hexagon in four triangles, facing +z.
 const sheet=new T.PlaneGeometry(),rim=0xc3ced8,colours=new Map()
 const disc=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:6},(_,i)=>[.5*Math.cos(i*Math.PI/3),.5*Math.sin(i*Math.PI/3),0]).flat(),3)).setIndex([0,1,2,0,2,3,0,3,4,0,4,5])

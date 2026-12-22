@@ -3,7 +3,7 @@
 import {G,w,p,town,cab,onSetup,floor} from './game.js'
 import {inside} from './city.js'
 
-const cars=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Pemm','Laada','Aiksamm','Van'])
+const cars=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Pemm','Laada','Aiksamm','Aukude','Toidujota','Tosla','Van'])
 // A scooter or a bike is passed like a person, a car by its box.
 const shape=(q,type,a)=>cars.has(type)?{x:q.x,y:q.y,z:q.z,a,type,ride:true}:{x:q.x,y:q.y,z:q.z}
 onSetup(()=>{

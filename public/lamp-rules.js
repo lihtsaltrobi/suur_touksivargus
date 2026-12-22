@@ -13,6 +13,9 @@ export const spots={
   Pemm:{front:[.64,.706,-2.22],rear:[.74,.83,2.44]}, // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:{front:[.43,.667,-1.98],rear:[.55,.74,2.07]},
   Aiksamm:{front:[.58,.72,-1.3],rear:[.65,.84,1.45]},
+  Aukude:{front:[.66,.71,-2.24],rear:[.74,.82,2.34]}, // aukude.glb, toidujota.glb, tosla.glb
+  Toidujota:{front:[.68,.87,-2.16],rear:[.76,.99,2.24]},
+  Tosla:{front:[.68,.66,-2.08],rear:[.74,.82,2.31]},
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
   Patrol:{front:[.66,.71,-2.17],rear:[.76,.87,2.2]},
   PatrolVan:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},

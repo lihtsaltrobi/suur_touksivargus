@@ -23,28 +23,39 @@ export function placeOf(x,z){
 
 // ---- The others, by the strip. Strip 0 has the whole of downtown Tallinn. A strip has its own and the next one's.
 export const STRIP=3000
-const near={'-3':'Aiksamm','-2':'SUV','-1':'Sport',0:'Coupe',1:'Crossover',2:'Sport',3:'SUV',4:'Aiksamm'}
-const rare=['Sport','Coupe','Crossover']
-export const stripOf=x=>Math.floor((x-600)/STRIP+.5)
+const near={'-4':'Tosla','-3':'Aiksamm','-2':'Toidujota','-1':'Aukude',0:'Coupe',1:'Tosla',2:'Aukude',3:'SUV',4:'Toidujota',5:'Tosla',6:'Crossover',
+  [stripOf(centres[1][0])]:'Tosla'} // Tartu
+const rare=['Sport','Coupe','Crossover'],tall=['SUV','Toidujota']
+export function stripOf(x){return Math.floor((x-600)/STRIP+.5)}
 export function own(i){
   if(i in near)return near[i]
-  const k=((i%6)+6)%6
-  return k===0||k===3?'Laada':k===1||k===4?'Aiksamm':k===2?'SUV':rare[((Math.floor(i/6)%3)+3)%3]
+  const k=((i%8)+8)%8,odd=((Math.floor(i/8)%2)+2)%2
+  return k===0||k===4?'Laada':k===1||k===5?'Aukude':k===2?tall[odd]:k===6?tall[1-odd]:k===3?'Aiksamm':rare[((Math.floor(i/8)%3)+3)%3]
 }
+// The electric one keeps to Tallinn, Tartu and their suburbs, the moped car to the small towns and the suburbs of all.
+export const plugged=18e3
+const fits=(kind,x,z)=>kind!=='Tosla'||centres.slice(0,2).some(([u,v])=>Math.hypot(x-u,z-v)<plugged)
 // The shares in 32 cars, the rest are the ordinary car. The big saloon is everywhere; the old square one keeps to the
-// country and the small towns, the moped car to the small towns and the suburbs.
-const few={city:{Laada:1,Aiksamm:1},town:{Laada:2,Aiksamm:2}}
+// country and the small towns. The long estate takes its places from the ordinary estate, and in the middle of Tallinn (the
+// strips -1 to 1) it stands instead of it: so there is room there for one more kind.
+const few={city:{Laada:1,Aiksamm:1,Sport:2,SUV:4,Aukude:4,Tosla:4},town:{Laada:2,Aiksamm:1,Aukude:4}}
 export function mixAt(x,z){
-  const place=placeOf(x,z),i=stripOf(x),pair=[own(i),own(i+1)]
-  // Downtown has them all: the three sporty ones and the saloon, and few estates.
-  if(place==='downtown')return {Sport:3,Coupe:5,Crossover:4,Pemm:6,Estate:3}
-  if(place==='city')return {Pemm:5,...Object.fromEntries(pair.map(k=>[k,few.city[k]||(k==='Sport'?2:k==='SUV'?4:3)])),Estate:8}
-  if(place==='town'){
-    const [a,b]=[...pair].sort((p,q)=>(few.town[q]||0)-(few.town[p]||0))
-    return {Pemm:3,[a]:2,[b]:1,Estate:18}
+  const place=placeOf(x,z),i=stripOf(x),pair=[own(i),own(i+1)].filter(k=>fits(k,x,z))
+  if(place==='downtown')return {Sport:2,Coupe:4,Tosla:4,Pemm:6,Aukude:5}
+  if(place==='city'){
+    const others=Object.fromEntries(pair.map(k=>[k,few.city[k]||3]))
+    return Math.abs(i)<2&&x<centres[1][0]/2?{Pemm:5,...others,Aukude:6}:{Pemm:5,...others,Estate:others.Aukude?5:8}
   }
-  const one=pair.includes('Laada')&&pair[0]!=='SUV'?'Laada':pair.find(k=>k!=='Aiksamm')
-  return one==='Laada'?{Pemm:2,Laada:3,Estate:19}:{Pemm:3,[one]:2,Estate:19}
+  if(place==='town'){
+    const [a,b]=[...pair].sort((p,q)=>(few.town[q]||0)-(few.town[p]||0)),mix={Pemm:a==='Aukude'?2:3}
+    if(a)mix[a]=few.town[a]||2
+    if(b)mix[b]=1
+    if(b==='Laada'){mix[a]--;mix[b]++}
+    return {...mix,Estate:a==='Aukude'?16:18}
+  }
+  // The country has one of the pair, its own where that fits: no moped car on the highways.
+  const one=pair.find(k=>k!=='Aiksamm')
+  return one==='Laada'?{Pemm:2,Laada:4,Estate:18}:one==='Aukude'?{Pemm:2,Aukude:5,Estate:16}:one?{Pemm:3,[one]:tall.includes(one)?3:2,Estate:18}:{Pemm:3,Estate:19}
 }
 // n: 0..31.
 export function kindAt(x,z,n){

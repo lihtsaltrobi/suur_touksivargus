@@ -9,7 +9,7 @@ Shapes, proportions and lines may be a real car's. A maker's name, badge, logo o
 | Step | Where | Example |
 | --- | --- | --- |
 | The shared tools (B1818) | `tools/blender/carkit.py` | its header lists the numbers a car has |
-| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py`, `saloon.py` (two bodies in a file), `estate.py` (`--body Estate` or `SUV`, a file each, as their wheels differ), `coupe.py` and `crossover.py` (one family: round lamps standing in the wings, `kit.eye`, one red band behind, a dark edge laid along the side glass, `kit.window_edge`), `patrol.py` (one body with packs it may wear), `pemm.py`, `laada.py`, `aiksamm.py` (a long, a square and a very short one) |
+| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py`, `saloon.py` (two bodies in a file), `estate.py` (`--body Estate` or `SUV`, a file each, as their wheels differ), `coupe.py` and `crossover.py` (one family: round lamps standing in the wings, `kit.eye`, one red band behind, a dark edge laid along the side glass, `kit.window_edge`), `patrol.py` (one body with packs it may wear), `pemm.py`, `laada.py`, `aiksamm.py` (a long, a square and a very short one), `aukude.py` (a long estate), `toidujota.py` (square arches, a dark corner of the roof), `tosla.py` (glass from the bonnet to the boot) |
 | The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | `'car.glb':['Car']`, `'hatch.glb':['Hatch','Touring']`; `lateFiles` for one the start shall not wait for |
 | The driven car | `public/vehicles-art.js` `blenderBody` (parts, four wheels, wipers) | `Car` in `model`, `Sport` in `bodies` |
 | Far traffic | `public/car-lite.js` takes `lod1_*` by itself when `blender[type]` is there | |
@@ -56,7 +56,7 @@ A saloon's rear window lies on its back, not in the face of its tail: give `REAR
 
 | | Triangles | Example |
 | --- | --- | --- |
-| Whole car with its wheels and wipers | under 7000 | Pemm 6682, Laada 3712, Aiksamm 3318, SUV 6888, Hatch 6799, Estate 6768, Saloon 6612, Sport 6318, Car 6186, Coupe 6957, Crossover 6499 |
+| Whole car with its wheels and wipers | under 7000 | Pemm 6682, Laada 3712, Aiksamm 3318, Aukude 6557, Toidujota 6391, Tosla 6184, SUV 6888, Hatch 6799, Estate 6768, Saloon 6612, Sport 6318, Car 6186, Coupe 6957, Crossover 6499 |
 | `lod1` (without wheels) | under 520 | Hatch 506, Coupe 420, Sport 395, Estate 345, Car 333 |
 | `lod2` (without wheels) | 170 at most | SUV 170, Car 162, Hatch 140 |
 | File | under 125 kB a body | car.glb 99 kB, hatch.glb 206 kB, saloon.glb 200 kB for two, suv.glb 113 kB |
@@ -69,6 +69,7 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 * **Where it is met**: `public/car-mix-rules.js`. Each kind in sight costs draws of its own (near, far, parked, shadows), so a new one replaces another in its area: the test allows six at once, and no more different ones in a street of 10-40 cars than before B1884.
 * **The first load**: put it in `lateFiles` of `sport-model.js`. `blender[type]` is null until the file is there; whoever makes a shared mesh of it once (`far-cars.js`, `parked-cars.js`) asks `whenIn(type, fn)`.
 * **Paints**: `paintLimit` in `vehicles-art.js` holds every pair of a kind and a paint; raise it by the new paints, or late comers turn the default blue.
+* **An electric motor**: give the car `motor` in `motion.js` (the speed in m/s up to which it pulls evenly) and `gears:1`; without it one long gear is slow from rest.
 * **A weak engine**: work out `controls()` on a slope of 12 % and off the road (`offRoad`), or the car stands still there. A short car needs its own `flat()` (`aiksamm.py`): that of `carkit.py` starts too far ahead.
 
 ## Checklist

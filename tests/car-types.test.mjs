@@ -34,7 +34,7 @@ const kindsAt=(x,z)=>['Car',...Object.keys(mixAt(x,z))]
 const traffic=new Set(everywhere.flatMap(([x,z])=>kindsAt(x,z)))
 
 test('every car of the traffic is in every table that knows the cars by name',()=>{
-  assert.deepEqual([...traffic].sort(),['Aiksamm','Car','Coupe','Crossover','Estate','Laada','Pemm','SUV','Sport'])
+  assert.deepEqual([...traffic].sort(),['Aiksamm','Aukude','Car','Coupe','Crossover','Estate','Laada','Pemm','SUV','Sport','Toidujota','Tosla'])
   const tables={'motion.js vehicles':vehicles,'thing-rules.js hulls':hulls,'mass-rules.js masses':masses,'tyres.js wheelSpots':wheelSpots,'lamp-rules.js spots':spots,'seats.js layouts':layouts,
     'sound.js profiles':profiles,'engine-voices-rules.js types':voices,'whoosh-rules.js rides':rides,'lean-rules.js soft':soft,'parody-names.js cars':cars,'acts.js doors':doors,
     'kapajev-rules.js worth':worth,'stickers-rules.js share':share,'traffic.js paints':paints,'the drawn bodies (vehicles-art.js …)':{Car:1,...bodies},'sport-model.js files':blender}
@@ -70,8 +70,12 @@ test('the saloon is everywhere, the square one in the country and the small town
   const part=(p,k)=>(sum[p+k]||0)/n[p]
   for(const p of Object.keys(n))assert.ok(part(p,'Pemm')>.06,p)
   assert.ok(part('city','Pemm')>.12&&part('downtown','Pemm')>.15)
-  assert.ok(part('country','Laada')>.03&&part('town','Laada')>.02&&part('city','Laada')<.02&&!part('downtown','Laada'))
-  assert.ok(part('town','Aiksamm')>.01&&part('town','Aiksamm')<.06&&part('city','Aiksamm')<.03&&!part('country','Aiksamm')&&!part('downtown','Aiksamm'))
+  assert.ok(part('country','Laada')>.03&&part('town','Laada')>.015&&part('city','Laada')<.02&&!part('downtown','Laada'))
+  assert.ok(part('town','Aiksamm')>.004&&part('town','Aiksamm')<.035&&part('city','Aiksamm')<.03&&!part('country','Aiksamm')&&!part('downtown','Aiksamm'))
+  // Round 2: the long estate among the estates, the angular one here and there, the electric one by the two big towns.
+  assert.ok(part('country','Aukude')>.02&&part('town','Aukude')>.02&&part('city','Aukude')>.06&&part('country','Toidujota')>.004)
+  assert.ok(part('downtown','Aukude')+part('downtown','Tosla')>.2&&part('city','Tosla')>.02&&part('country','Tosla')<.005)
+  for(const [x,z] of everywhere)if(centres.slice(0,2).every(([u,v])=>Math.hypot(x-u,z-v)>18e3))assert.ok(!mixAt(x,z).Tosla,[x,z]+'')
   // The id decides, for everybody alike.
   const seen=new Set();for(let s=0;s<400;s++){const id='-12900,117300,'+s,q=bodywork(id);assert.deepEqual(q,bodywork(id));seen.add(q.type);if(paints[q.type])assert.ok(paints[q.type].includes(q.color))}
   assert.ok(seen.has('Aiksamm')&&seen.has('Pemm'))

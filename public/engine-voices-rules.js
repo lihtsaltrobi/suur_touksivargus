@@ -59,6 +59,10 @@ export const types={
   Pemm:['i6',{idleRpm:700,body:[115,330],bodyDb:7,cutoff:1300}],
   Laada:['i4',{pattern:'rough',jitter:.012,amps:[1,.86,.97,.9],idleRpm:900,redline:5800,body:[130,350],bodyDb:6,cutoff:1000,mech:.07,lope:.7}],
   Aiksamm:['diesel',{cylinders:2,amps:[1,.9],idleRpm:1100,redline:3600,body:[130,300],cutoff:1000,clatter:.7,knockHz:2600}],
+  // Round 2: an even six, less deep than the Pemm's; a hybrid's soft four that hardly wobbles at idle; no engine at all.
+  Aukude:['i6',{idleRpm:750,redline:6600,body:[125,350],bodyDb:5,cutoff:1200}],
+  Toidujota:['i4',{pulse:.72,redline:5200,body:[130,310],bodyDb:3,cutoff:780,intake:[1200,.05],mech:.02,lope:.12}],
+  Tosla:['electric'],
   Crossover:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],redline:4800,body:[80,190],turbo:.05}],
   SUV:['diesel'],Van:['diesel',{body:[80,180]}],
   Truck:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:600,redline:2600,body:[55,120],turbo:.07,clatter:.6}],
@@ -68,7 +72,7 @@ export const types={
   Dozer:['diesel',{cylinders:6,idleRpm:650,redline:2100,body:[45,95],clatter:.7,turbo:.04}],
   Tank:['diesel',{cylinders:12,pattern:'even',amps:[1,.94,1.04,.92,1,.96,1.03,.9,1,.95,1.02,.93],idleRpm:600,redline:2600,body:[40,100],bodyDb:9,clatter:.4,turbo:.06}],
   // B1563: the farm tractor: a slow three-cylinder diesel, the clattery one artur means.
-  // Not in the game yet: an electric car, for the samples and the first one that comes.
+  // An electric car without a name, for the samples.
   Electric:['electric'],
   Tractor:['diesel',{cylinders:3,amps:[1,.92,1.05],idleRpm:750,redline:2300,body:[60,130],clatter:.8,pulse:.26}]
 }

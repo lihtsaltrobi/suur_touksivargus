@@ -71,11 +71,14 @@ export const doors={
   Tank:{half:.9,hinge:-.4,length:.9,sill:1.3,waist:1.8,top:2.4,inset:.05}, // B1572
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
-// B1884: pemm.glb, laada.glb, aiksamm.glb (one long door a side)
+// B1884: pemm.glb, laada.glb, aiksamm.glb (one long door a side), aukude.glb, toidujota.glb, tosla.glb
 Object.assign(doors,{
   Pemm:{half:.895,hinge:-.58,length:1.08,sill:.265,waist:.905,top:1.325,inset:.2},
   Laada:{half:.81,hinge:-.52,length:.92,sill:.27,waist:.87,top:1.36,inset:.17},
-  Aiksamm:{half:.722,hinge:-.6,length:1.16,sill:.3,waist:.915,top:1.4,inset:.12}
+  Aiksamm:{half:.722,hinge:-.6,length:1.16,sill:.3,waist:.915,top:1.4,inset:.12},
+  Aukude:{half:.907,hinge:-.64,length:1.1,sill:.265,waist:.915,top:1.29,inset:.23},
+  Toidujota:{half:.912,hinge:-.76,length:1.12,sill:.4,waist:1.03,top:1.55,inset:.2},
+  Tosla:{half:.905,hinge:-.8,length:1.12,sill:.265,waist:.905,top:1.31,inset:.23}
 })
 doors.Touring=doors.Hatch
 doors.Wagon=doors.Saloon

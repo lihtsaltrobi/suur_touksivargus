@@ -185,9 +185,10 @@ test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies ea
 })
 Object.assign(heights,{Crossover:1.6,Coupe:1.32})
 // B1884: the big saloon, the square one of the eighties and the moped car (tools/blender/pemm.py, laada.py, aiksamm.py).
-const seen={Pemm:{long:4.69,file:125e3,most:7000},Laada:{long:4.18,file:80e3,most:4000},Aiksamm:{long:2.89,file:75e3,most:3600}}
-Object.assign(heights,{Pemm:1.424,Laada:1.45,Aiksamm:1.508})
-test('pemm.glb, laada.glb and aiksamm.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
+const seen={Pemm:{long:4.69,file:125e3,most:7000},Laada:{long:4.18,file:80e3,most:4000},Aiksamm:{long:2.89,file:75e3,most:3600},
+  Aukude:{long:4.75,file:125e3,most:7000},Toidujota:{long:4.55,file:125e3,most:7000},Tosla:{long:4.66,file:125e3,most:7000}} // round 2
+Object.assign(heights,{Pemm:1.424,Laada:1.45,Aiksamm:1.508,Aukude:1.418,Toidujota:1.678,Tosla:1.44})
+test('pemm.glb, laada.glb, aiksamm.glb, aukude.glb, toidujota.glb and tosla.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,{long,file,most}] of Object.entries(seen)){
     assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<file,type)
     const parts=blender[type];assert.ok(parts,type)
@@ -208,6 +209,7 @@ test('pemm.glb, laada.glb and aiksamm.glb hold a body, a wheel and two plainer b
   }
   // Told apart by their size: the moped car is the shortest and yet as tall as the ordinary one.
   assert.ok(hulls.Aiksamm.size[1]<3&&hulls.Aiksamm.high>hulls.Car.high&&hulls.Laada.size[0]<hulls.Car.size[0]-.2&&hulls.Pemm.size[1]>hulls.Saloon.size[1])
+  assert.ok(hulls.Aukude.size[1]>hulls.Tosla.size[1]-.01&&hulls.Aukude.high<hulls.Estate.high&&hulls.Toidujota.high>hulls.Crossover.high&&hulls.Toidujota.high<hulls.SUV.high)
 })
 const every=[...Object.keys(family),...Object.keys(tall),...Object.keys(small),...Object.keys(seen)]
 test('each is one baked mesh with four wheels and two wipers; the plainer bodies are light and keep the outline',()=>{
@@ -227,7 +229,7 @@ test('each is one baked mesh with four wheels and two wipers; the plainer bodies
 test('one stands on the roof, the bonnet, the glass and the boot of each where the model has them',()=>{
   for(const type of every){
     const b=solid(0,0,0,type,0),shown=new T.Mesh(meshesOf(vehicle(new T.Group(),type,0x2f9e5b))[0].geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
-    const [from,to]={Coupe:[-1.95,2.1],Laada:[-1.85,1.95],Aiksamm:[-1.15,1.3]}[type]||[-2.05,2.2]
+    const [from,to]={Coupe:[-1.95,2.1],Laada:[-1.85,1.95],Aiksamm:[-1.15,1.3],Tosla:[-1.9,2.2]}[type]||[-2.05,2.2]
     for(let z=from;z<=to;z+=.15){
       const hit=new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y,by=top(b,.2,z)-hit
       assert.ok(Math.abs(by)<.17,type+' '+z.toFixed(2)+' '+by.toFixed(3))

@@ -18,8 +18,8 @@ import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {PLAIN,GLASS,HEAD,TAIL} from './car-shine-rules.js'
 
 const files={'car.glb':['Car'],'saloon.glb':['Saloon','Wagon'],'estate.glb':['Estate'],'suv.glb':['SUV'],'crossover.glb':['Crossover'],'coupe.glb':['Coupe'],'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
-// B1884: more cars of the traffic (tools/blender/pemm.py, laada.py, aiksamm.py). The start does not wait for these: see whenIn below.
-const lateFiles={'pemm.glb':['Pemm'],'laada.glb':['Laada'],'aiksamm.glb':['Aiksamm']}
+// B1884: more cars of the traffic (tools/blender/pemm.py, laada.py, aiksamm.py, aukude.py, toidujota.py, tosla.py). The start does not wait for these: see whenIn below.
+const lateFiles={'pemm.glb':['Pemm'],'laada.glb':['Laada'],'aiksamm.glb':['Aiksamm'],'aukude.glb':['Aukude'],'toidujota.glb':['Toidujota'],'tosla.glb':['Tosla']}
 async function bytes(file){
   const url=new URL('./models/'+file,import.meta.url)
   // The node tests read the file itself.

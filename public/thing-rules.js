@@ -48,6 +48,9 @@ export const hulls={
   Pemm:{name:'Pemm',holds:36,made:'body',size:[1.86,4.9],high:1.425}, // B1884
   Laada:{name:'Laada',holds:25,made:'body',size:[1.65,4.32],high:1.45},
   Aiksamm:{name:'Aiksamm',holds:12,made:'body',size:[1.5,2.92],high:1.51},
+  Aukude:{name:'Aukude',holds:38,made:'body',size:[1.86,4.76],high:1.42},
+  Toidujota:{name:'Toidujota',holds:44,made:'body',size:[1.88,4.56],high:1.68},
+  Tosla:{name:'Tõsla',holds:37,made:'body',size:[1.86,4.72],high:1.425},
   SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.82],high:1.765},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
   // B1396

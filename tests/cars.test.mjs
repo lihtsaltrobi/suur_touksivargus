@@ -50,11 +50,11 @@ test('traffic mixes body styles the same way for everyone, the wedge rarely and 
     assert.deepEqual(car,bodywork(id))
     count[car.type]=(count[car.type]||0)+1
   }
-  const share=type=>count[type]/7200
-  assert.ok(share('Sport')>.02&&share('Sport')<.1)
+  const share=type=>(count[type]||0)/7200
+  assert.ok(share('Sport')>.01&&share('Sport')<.1)
   assert.ok(share('Coupe')+share('Crossover')>.08&&share('Coupe')+share('Crossover')<.25)
-  assert.ok(share('Car')+share('Estate')+share('Pemm')>.65) // B1884: the big saloon took places of the SUV, the estate and the plain car
-  for(const type of ['Pemm','Estate','Car'])assert.ok(share(type)>.12,type)
+  assert.ok(share('Car')+share('Estate')+share('Aukude')+share('Pemm')>.65) // B1884: the big saloon took places of the SUV, the estate and the plain car; the long estate stands for the ordinary one here
+  for(const type of ['Pemm','Aukude','Car'])assert.ok(share(type)>.12,type)
 })
 test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
   function sample(x,z){
@@ -72,7 +72,7 @@ test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
 })
 test('the server accepts the new types and nothing else',()=>{
   const ride=type=>({'ride:a':{id:'a',type,x:0,z:0,a:0}})
-  for(const type of ['Sport','Coupe','Crossover','SUV','Estate','Pemm','Laada','Aiksamm'])assert.ok(validState('city',ride(type)))
+  for(const type of ['Sport','Coupe','Crossover','SUV','Estate','Pemm','Laada','Aiksamm','Aukude','Toidujota','Tosla'])assert.ok(validState('city',ride(type)))
   assert.ok(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:0xe01f26}}))
   assert.equal(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:'red'}}),false)
   // A stolen taxi or patrol car stays one for everybody (B1005, B1020).
@@ -84,7 +84,7 @@ test('endless paints from other players do not pile up models in memory',()=>{
   const scene=new T.Group(),shapes=new Set()
   for(let color=0;color<400;color++)vehicle(scene,['Car','Sport'][color%2],color)
   scene.traverse(o=>{if(o.isMesh)shapes.add(o.geometry)})
-  assert.ok(shapes.size>50&&shapes.size<=114,String(shapes.size))
+  assert.ok(shapes.size>50&&shapes.size<=130,String(shapes.size))
 })
 
 test('B1038: patrol cars are the police estate, one in three a van, and both ride like their plain kin',async()=>{

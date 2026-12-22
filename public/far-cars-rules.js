@@ -11,7 +11,7 @@ import {firm} from './trucks-rules.js'
 // The ordinary cars and vans; taxis (their roof sign) and whatever is crashed,
 // chased or stolen keep their own model at any distance. B1616: a ride-hailing taxi has no roof sign, only door
 // lettering too small to see from there, so far off it is a plain car in its paint like the others, in the shape of its own body.
-export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Pemm','Laada','Aiksamm','Van','Truck','Rig','Timber']) // B1820: the lorries too; a trailer is always drawn itself
+export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Pemm','Laada','Aiksamm','Aukude','Toidujota','Tosla','Van','Truck','Rig','Timber']) // B1820: the lorries too; a trailer is always drawn itself
 // B1820: the patrol car, the police van and the MUPO car have stand-ins of their own with the bar and the livery's
 // colours: made in Blender they are too heavy to be drawn whole far off. In a chase (the lamps flash) they are.
 const official=car=>officialBody(car)||(car.police?'PatrolVan':null)

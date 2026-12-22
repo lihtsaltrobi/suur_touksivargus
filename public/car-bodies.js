@@ -18,6 +18,9 @@ const shapes={
   Pemm:[1.0,-.86,-.02,1.0,1.72], // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:[.9,-.66,-.14,.96,1.3],
   Aiksamm:[.86,-1.02,-.14,1.38,1.42],
+  Aukude:[.97,-.84,.02,1.75,2.4], // aukude.glb, toidujota.glb, tosla.glb
+  Toidujota:[1.08,-.96,-.2,2,2.24],
+  Tosla:[.97,-1.02,-.1,.68,1.72],
   Van:[1.06,-2.2,-1.6,2.45,2.45]
 }
 // The footprint of the vehicle from the ground it stands on (y) up to its roof. null for a type without a hull.

@@ -36,6 +36,11 @@ export const vehicles={
   Pemm:{speed:64,r:.95,length:1.44,wheelbase:2.84,lock:36,mass:1620,power:225,cg:.5,front:.5,grip:1,drive:'rear',gears:6,brake:11.5,spin:true,label:'Sõida Pemmiga'},
   Laada:{speed:39,r:.85,length:1.26,wheelbase:2.46,lock:34,mass:1060,power:55,cg:.58,front:.54,grip:.84,drive:'rear',gears:5,brake:8.6,label:'Sõida Laadaga'},
   Aiksamm:{speed:12.5,r:.74,length:.7,wheelbase:1.86,lock:38,mass:480,power:7.5,cg:.55,front:.6,grip:.82,drive:'front',gears:4,brake:7.6,label:'Sõida Aiksammiga'},
+  // B1884, round 2: the long all-wheel-driven estate (220 km/h, holds its line), the hybrid crossover (173 km/h, calm) and the
+  // electric saloon (223 km/h): one gear, and full pull from rest. motor: the speed (m/s) up to which its motor pulls evenly.
+  Aukude:{speed:61,r:.95,length:1.44,wheelbase:2.84,lock:35,mass:1780,power:206,cg:.5,front:.55,grip:1.1,drive:'all',gears:6,brake:12,offRoad:.6,label:'Sõida Aukudega'},
+  Toidujota:{speed:48,r:.98,length:1.34,wheelbase:2.72,lock:35,mass:1700,power:135,cg:.68,front:.57,grip:.97,drive:'all',gears:6,brake:10.2,offRoad:.75,label:'Sõida Toidujotaga'},
+  Tosla:{speed:62,r:.95,length:1.4,wheelbase:2.84,lock:35,mass:1830,power:235,motor:19.5,cg:.4,front:.48,grip:1.1,drive:'all',gears:1,brake:12,label:'Sõida Tõslaga'},
   // B1396: lorries, held to 90 km/h, and a bulldozer. A trailer (trucks-rules.js) only follows.
   Truck:{speed:25,r:1.25,length:2.85,wheelbase:5,lock:42,mass:9000,power:210,cg:1.1,front:.42,grip:.82,drive:'rear',gears:6,brake:7,offRoad:.5,label:'Sõida kaubaautoga'},
   Rig:{speed:25,r:1.25,length:1.8,wheelbase:3.8,lock:42,mass:15000,power:330,cg:1.1,front:.4,grip:.8,drive:'rear',gears:6,brake:6.5,offRoad:.45,label:'Sõida rekkaga'},
@@ -157,7 +162,9 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     const want=gear<0?Math.max(0,-throttle):Math.max(0,throttle)
     const cap=gear<0?Math.min(6,limit*.42):limit
     const governor=clamp((cap-u)/(cap*.015),0,1)
-    let drive=shift>0?0:want*power/peakPower*torque(Math.min(1,rev))/top*governor*(gear<0?-1:1)
+    // An electric motor (motor, B1884) has no revs to climb: an even pull up to that speed, its full power above it.
+    const pull=spec.motor?power/Math.max(u,spec.motor):power/peakPower*torque(Math.min(1,rev))/top
+    let drive=shift>0?0:want*pull*governor*(gear<0?-1:1)
     // B742: with the wheel hard over the engine only pulls up to a turning
     // pace, then just holds the speed, so W+A turns round in a street.
     drive=held(drive,p.steer,u,gear>0,(.015+(1-surface)*.12+flat.drag)*m*G+.45*u*u)
@@ -245,7 +252,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     const c=Math.cos(turn),sn=Math.sin(turn)
     X+=(vx*c-vy*sn)*h;Y+=(vx*sn+vy*c)*h
     skid=Math.max(skid,u>4?Math.max(sf,sr):0)
-    p.rpm=Math.min(1.02,gear<0?rev:shift>0?(p.rpm||idle)*.97:u<gears[0]*.25?Math.max(rev,idle+.3*want):rev)
+    p.rpm=spec.motor?Math.min(1,u/gears[0]):Math.min(1.02,gear<0?rev:shift>0?(p.rpm||idle)*.97:u<gears[0]*.25?Math.max(rev,idle+.3*want):rev)
   }
   vx=clamp(vx,-Math.min(6,limit*.42)-1,Math.max(limit,Math.abs(vx)))
   Object.assign(p,{speed:vx,side:vy,yaw:r,ax,gear,shift,skid,move:[X,Y],

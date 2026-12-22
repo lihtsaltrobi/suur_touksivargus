@@ -30,7 +30,7 @@ export const owns=(t,{x,z}=middle)=>Math.round(x/300)*300===t.x&&Math.round(z/30
 export const clear=[middle.x,middle.z,9] // trees, benches and parked scooters keep off the box and its apron
 
 // ---- The cars he takes: anything with four wheels that goes into the box. Not lorries, buses, bikes or patrol cars.
-export const worth={Car:1,Estate:1,Wagon:.9,Saloon:1.1,Van:1.2,SUV:1.35,Crossover:1.9,Sport:1.9,Coupe:2.1,Pemm:1.5,Laada:.6,Aiksamm:.7}
+export const worth={Car:1,Estate:1,Wagon:.9,Saloon:1.1,Van:1.2,SUV:1.35,Crossover:1.9,Sport:1.9,Coupe:2.1,Pemm:1.5,Laada:.6,Aiksamm:.7,Aukude:1.6,Toidujota:1.5,Tosla:1.8}
 export const takes=v=>!!v&&Object.hasOwn(worth,v.type)&&!v.police&&!v.mupo&&!v.sank
 // A car stands in the box: its middle inside, nose either way along the box.
 export function inside(v){

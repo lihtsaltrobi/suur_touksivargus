@@ -95,7 +95,7 @@ test('two cars alike share one body; the copies are bounded and let go with the 
   dispose(held)
 })
 test('every body bends at every side; a wreck is flat, dark and bent',()=>{
-  for(const type of ['Car','Saloon','Wagon','Estate','SUV','Crossover','Coupe','Sport','Pemm','Laada','Aiksamm','Van'])for(const c of [[2,0,0,0],[0,2,0,0],[0,0,2,0],[0,0,0,2]]){
+  for(const type of ['Car','Saloon','Wagon','Estate','SUV','Crossover','Coupe','Sport','Pemm','Laada','Aiksamm','Aukude','Toidujota','Tosla','Van'])for(const c of [[2,0,0,0],[0,2,0,0],[0,0,2,0],[0,0,0,2]]){
     const o=car(c,2,type),q=meshOf(o).userData.dent;assert.ok(q&&q.geometry!==q.base,type+c);dispose(o)
   }
   const o=car([3,0,0,0],3),m=meshOf(o);assert.equal(o.scale.y,.68);assert.ok(m.material!==painted&&m.userData.dent.geometry!==m.userData.dent.base)
