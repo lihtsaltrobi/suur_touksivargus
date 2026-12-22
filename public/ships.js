@@ -14,7 +14,7 @@ import * as sound from './sound.js'
 import {G,p,w,net,town,outside,camera,distance,onFrame,onSetup,onUi,testApi} from './game.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffdf9e}),drawn=new Map(),deck=.95
-let list=[],still=null,near=[],lit=false,quays=[],sea=0
+let list=[],still=null,stillFor=null,near=[],lit=false,quays=[],sea=0
 // The sea lies far below the street of the office. Without height data (tests, a slow start) everything is level.
 function tideline(){const t=town.current(p.x,p.z);if(t)sea=(t.grid?-datum:0)+.12}
 const hex=c=>'#'+c.toString(16).padStart(6,'0')
@@ -82,7 +82,7 @@ onFrame(204,()=>{
   near=[]
   if(w.game||!town||p.room!=='city'){if(drawn.size)clear();for(const q of quays)if(q.g)q.g.visible=false;return}
   lit=daylightAt(G.minutes)<.6;tideline()
-  before=list;list=sailing(net.now()/1000);still??=moored(now.season)
+  before=list;list=sailing(net.now()/1000);if(stillFor!==now.season){stillFor=now.season;still=moored(now.season)} // B1727: the season changes in play
   for(const s of [...list,...still]){
     if(!s.standing){carry(s,before[s.id]);blow(s)}
     const d=Math.hypot(camera.position.x-s.x,camera.position.z-s.z),own=distance(s)

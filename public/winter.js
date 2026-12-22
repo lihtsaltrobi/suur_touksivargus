@@ -520,10 +520,18 @@ function head(s,vertexHead,vertexBody,fragmentHead=vertexHead.replace(/attribute
 }
 // Pavers and asphalt are visible year round, and so is the grass of the ground (B1573). Other surfaces only need
 // seasonal shaders.
+// B1727: the season can change in play (weather stations); the materials left plain wait in `plain` and get their
+// patch (one compile each) when winter or autumn comes (wintry()).
+const plain=[]
 export function snowy(material,kind){
-  if(!active()&&kind!=='road'&&kind!=='ground')return material
+  if(!active()&&kind!=='road'&&kind!=='ground'){plain.push([material,kind]);return material}
   material.onBeforeCompile=patches[kind];material.customProgramCacheKey=()=>'b891'+kind
   return material
+}
+export function wintry(){
+  cover.snow.value=now.season==='winter'?1:0;cover.autumn.value=now.season==='autumn'?1:0
+  if(!active())return
+  for(const [material,kind] of plain.splice(0)){material.onBeforeCompile=patches[kind];material.customProgramCacheKey=()=>'b891'+kind;material.needsUpdate=true}
 }
 
 // Dirty cars: a shared haze box per level, sized to each car type once.

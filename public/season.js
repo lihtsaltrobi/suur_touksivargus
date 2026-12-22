@@ -12,3 +12,14 @@ export function season(date=new Date()){
 export const chosen='spring'
 const forced=typeof document==='undefined'?'summer':localStorage.getItem('season')
 export const now={season:seasons[forced]?forced:seasons[chosen]?chosen:season()}
+// B1727: the server's shared climate (weather stations, server/climate.mjs) changes it while the game runs. Each of
+// onSeason's functions hears the new season after now.season holds it (snow, ice, trees: winter.js, climate.js).
+// A test override (localStorage.season) stays put.
+const heard=[]
+export const onSeason=fn=>{heard.push(fn)}
+export function setSeason(s){
+  if(!seasons[s]||s===now.season||seasons[forced])return false
+  const was=now.season;now.season=s
+  for(const fn of heard)try{fn(s,was)}catch(e){console.warn('season',e)}
+  return true
+}

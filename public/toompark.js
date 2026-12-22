@@ -59,8 +59,8 @@ function materials(){
   gravel??=varied(new T.MeshStandardMaterial({map:paint?grit():null,vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),'gravel')
 }
 // Sand and gravel in summer; in winter trodden snow, greyer than the fresh snow on the grass.
-const winter=now.season==='winter'
-const sand=winter?[[.76,.78,.82],[.64,.66,.71]]:[[.86,.75,.56],[.7,.6,.44]]
+// B1727: as the season is when a tile is built (weather stations change it in play).
+const sandOf=()=>now.season==='winter'?[[.76,.78,.82],[.64,.66,.71]]:[[.86,.75,.56],[.7,.6,.44]]
 
 function mesh(pos,uv,col,material){
   const geo=new T.BufferGeometry()
@@ -132,7 +132,7 @@ function buildPaths(t,ground){
   for(const line of paths)for(const q of strip(line,pathWidth)){
     const poly=cut(q,box)
     if(poly.length<3)continue
-    const v=poly.map(([x,z,a])=>{const k=Math.abs(a);return {x,z,y:ground(x,z)+pathLift,c:sand[0].map((c,j)=>c+(sand[1][j]-c)*k*k)}})
+    const sand=sandOf(),v=poly.map(([x,z,a])=>{const k=Math.abs(a);return {x,z,y:ground(x,z)+pathLift,c:sand[0].map((c,j)=>c+(sand[1][j]-c)*k*k)}})
     for(let i=2;i<v.length;i++){
       let tri=[v[0],v[i-1],v[i]]
       const cross=(tri[1].z-tri[0].z)*(tri[2].x-tri[0].x)-(tri[1].x-tri[0].x)*(tri[2].z-tri[0].z)

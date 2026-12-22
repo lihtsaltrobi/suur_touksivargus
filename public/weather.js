@@ -1,6 +1,7 @@
 import {T} from './art.js'
 import {now} from './season.js'
 import {exposure} from './shelter-rules.js'
+import {steer} from './weather-station-rules.js'
 
 // Shared fourteen minute cycle. B927: the sky changes over half a minute. Rain stops
 // well before the clouds have thinned out and starts only under a dark sky.
@@ -19,7 +20,14 @@ export const weatherPeriod=cycle.at(-1)[0]
 // B891: the same shared cycle, shaded by Tallinn's season. Winter snows instead of raining and
 // has no thunder, summer is drier and brighter, autumn wetter and greyer. Spring is the plain cycle.
 const renamed={Selge:'Selge pakane',Vihm:'Lumesadu',Äike:'Tuisk'}
+// B1727: a weather chosen at a weather station (climate.js sets it from the server): its kind and how far it has blended
+// in, 0..1. Everything that asks forecast() sees it.
+export const chosenWeather={kind:null,mix:0}
 export function forecast(seconds,season){
+  const f=seasonal(seconds,season)
+  return chosenWeather.mix>0?steer(f,chosenWeather.kind,chosenWeather.mix,season,seconds):f
+}
+function seasonal(seconds,season){
   const f=cycleAt(seconds)
   if(season==='winter')return {...f,name:renamed[f.name]||f.name,cloud:Math.min(1,f.cloud*1.1),flash:0,thunder:null,snow:true}
   if(season==='summer')return {...f,cloud:f.cloud*.7,rain:f.rain*.55}
@@ -54,12 +62,14 @@ export function weather(scene,sky,sun,clouds,rumble){
   const rain=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xc2e4ff,transparent:true,depthWrite:false}))
   rain.name='rain';rain.frustumCulled=false;scene.add(rain)
   const cold=new T.Color(0xc8dcff)
-  // Snowflakes are short white dashes drifting down slowly instead of streaks.
-  const winter=now.season==='winter',fall=winter?2.2:19,len=winter?.16:.68
-  if(winter)rain.material.color.set(0xffffff)
-  let last,open=1
+  // Snowflakes are short white dashes drifting down slowly instead of streaks. B1727: the season can change in play.
+  let winter,fall,len
+  const dress=()=>{winter=now.season==='winter';fall=winter?2.2:19;len=winter?.16:.68;rain.material.color.set(winter?0xffffff:0xc2e4ff)}
+  dress()
+  let last,open=1,dressed=now.season
   // B1465: drops fall around the camera (eye) and those under a roof (roofAt) are left out.
   return (time,p,indoors,sheltered,dt=0,eye=p,roofAt=null)=>{
+    if(dressed!==now.season){dressed=now.season;dress()}
     const f=forecast(indoors?0:time,now.season)
     today.rain=indoors?0:f.rain;today.snow=!!f.snow;today.cloud=f.cloud;today.flash=f.flash
     // Low winter sun: colder and weaker light.

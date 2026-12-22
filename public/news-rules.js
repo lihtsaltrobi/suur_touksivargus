@@ -22,7 +22,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',bill:'Poliitika',
   sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',world:'Linn',
-  sead:'Maa',rebane:'Maa',vargus:'Krimi',peletus:'Maa',talgud:'Maa',poria:'Maa'}
+  sead:'Maa',rebane:'Maa',vargus:'Krimi',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -112,6 +112,17 @@ export const stories={
       o=>['Laenu tähtaeg möödas, Ilmar kohal: '+o.by,'Pealtnägijate sõnul oli vestlus lühike ja väga viisakas. Rahakott jäi '+euros(o.n)+' võrra kergemaks.']
     ],
     again:[(o,n)=>['Võlakotkas OÜ jälle väljas: '+o.by,'Inkasso-Ilmar tervitas vana tuttavat juba '+n+'. korda. Ta kaalub sõbrakaardi väljastamist.']]
+  },
+  // B1727: a player set the season or the weather of all Estonia at a weather station (server/msg/climate.mjs): title is
+  // what was set (talv, vihm …), place the station.
+  climate:{who:['by'],
+    fresh:[
+      o=>o.season?['Keset aastat käes '+o.title+'! Süüdi on '+o.by,o.by+' keeras '+(o.place?o.place+' ':'')+'ilmajaamas aastaaja ümber. Keskkonnaagentuur palub kõigil riided vastavalt vahetada.']:
+        ['Ilmajaam teatab: '+o.title+' terves Eestis. Tellis '+o.by,(o.place?o.place+' ilmajaama':'Ilmajaama')+' andur näitas raha ja ilm tuli. Sünoptikud vaatavad seda kulm kortsus.'],
+      o=>o.season?['Aastaaeg vahetus kassaaparaadi kõlinal: '+o.title,'Selle eest maksis '+o.by+'. Puud ja lumi said teate hiljem, nagu ikka.']:
+        [o.by+' tellis Eestile ilma: '+o.title,'Ilmateenistus kinnitab, et sellist teenust neil ametlikult ei ole. Ilm tuli ikkagi.']
+    ],
+    again:[(o,n)=>[o.by+' mängib jälle ilmaga: '+o.title,'Juba '+n+'. tellimus. Sünoptikud kaaluvad talle oma ilmakaardi andmist.']]
   },
   // B1565: Lapitalu's countryside (farm-events-rules.js): the boars, the fox, a potato thief, the boars chased off, talgud
   // and PÕRIA's money, all judged by the server.
@@ -234,6 +245,8 @@ export function write(kind,o={},n=1,rand=Math.random){
   clean.title=typeof o.title==='string'?cut(o.title,60):''
   clean.friend=typeof o.friend==='string'?cut(o.friend,30):''
   clean.yes=o.yes===true
+  clean.place=typeof o.place==='string'?cut(o.place,40):'' // B1727
+  clean.season=o.season===true
   const list=n>1?s.again:s.fresh,[headline,body]=list[Math.floor(rand()*list.length)%list.length](clean,n)
   return {kind,section:sections[kind],headline:cut(headline,news.headline),body:cut(body,news.body),who:clean.by||undefined}
 }
