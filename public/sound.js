@@ -72,7 +72,7 @@ export const thudLevel=strength=>strength>=1?Math.min(1,.2+strength/14):0
 // doubling, fading smoothly to nothing where the kind of sound stops carrying.
 export const shotLevel=metres=>loudness('shot',metres)
 
-const state={voice:null,muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0,engines:0,cabin:mix(0),view:'chase',door:0,lagged:0,muffled:0,capped:0,heard:null}
+const state={voice:null,muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,beeps:0,rustles:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0,engines:0,cabin:mix(0),view:'chase',door:0,lagged:0,muffled:0,capped:0,heard:null}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
 let ctx=null,master,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
@@ -441,6 +441,29 @@ export function munch(sip){
       envelope(gain.gain,t,.5,.12,.003)
       src.buffer=noise;src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,Math.random()*.7,.14)
     }
+  }catch{}
+}
+// B1753: a cash machine's key: a short clean beep, or a low one for a key that does nothing now.
+export function beep(ok=true){
+  state.beeps++
+  if(!live())return
+  try{
+    const t=ctx.currentTime,gain=ctx.createGain(),osc=ctx.createOscillator()
+    osc.type='triangle';osc.frequency.value=ok?1480:440
+    envelope(gain.gain,t,ok?.13:.1,ok?.09:.14,.002)
+    osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.16)
+  }catch{}
+}
+// B1753: the note counter: one paper-like hiss chopped into some twenty flicks a second.
+export function rustle(seconds=.6){
+  state.rustles++
+  if(!live())return
+  try{
+    const t=ctx.currentTime+.02,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),src=ctx.createBufferSource()
+    filter.type='bandpass';filter.frequency.value=2600;filter.Q.value=.8;gain.gain.setValueAtTime(0,t)
+    for(let at=t,i=0;at<t+seconds;at+=.048,i++){gain.gain.setValueAtTime(i%3?.3:.42,at);gain.gain.exponentialRampToValueAtTime(.02,at+.042)}
+    gain.gain.setValueAtTime(0,t+seconds+.05)
+    src.buffer=noise;src.loop=true;src.connect(filter);filter.connect(gain);gain.connect(master);src.start(t,Math.random()*.7);src.stop(t+seconds+.06)
   }catch{}
 }
 // B1408: a coffee machine: the pump hums, the coffee runs into the cup.
