@@ -21,8 +21,9 @@ export function turning(s){
 const pattern=turn=>`float fadeNoise=${noise(turn)};`
 const cut=v=>`if(${v}!=0.&&((fadeNoise<abs(${v}))==(${v}>0.)))discard;`
 const clip='#include <clipping_planes_fragment>'
+// B1772: standFade also carries the state of a car's lamps (car-shine-rules.js withLamps), taken off here.
 function instanced(s,turn=true){
-  s.vertexShader='attribute float standFade;\nvarying float vStandFade;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvStandFade=standFade;')
+  s.vertexShader='attribute float standFade;\nvarying float vStandFade;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvStandFade=standFade-4.*floor((standFade+2.)*.25);')
   s.fragmentShader='varying float vStandFade;\n'+s.fragmentShader.replace(clip,`${clip}\n${pattern(turn)}${cut('vStandFade')}`)
   if(turn)turning(s)
 }

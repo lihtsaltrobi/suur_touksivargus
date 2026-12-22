@@ -4,11 +4,43 @@
 export const PLAIN=0,GLASS=1,HEAD=2,TAIL=3,PAINT=4
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 
-// How bright the lamps glow (emissive, times their own colour) by the share of night (1 - clock.js daylightAt): off by
-// day, coming on through the dusk (20:30-21:40) and full at night. The tail lamps a little weaker, they are red.
+// B1772: how bright the lamps of a car with somebody at the wheel glow by the share of night (1 - clock.js daylightAt).
+// core: the lamp in the middle of a headlight, on by day too (a small bright point); head: the lens round it, coming on
+// through the dusk (20:30-21:40); tail: the tail lamps, off by day; brake: the same lamps when braking, day and night.
 export function lensGlow(night){
-  const k=smooth((clamp(night)-.15)/.75)
-  return {head:+(1.7*k).toFixed(3),tail:+(1.25*k).toFixed(3)}
+  const k=smooth((clamp(night)-.15)/.75),v=x=>+x.toFixed(3)
+  return {core:v(.7+1.3*k),head:v(.95*k),tail:v(.6*k),brake:v(1.4+.8*k)}
+}
+// B1772: what the lamps of one car do. OFF: nobody in it (a parked car); the shared levels above are for the others.
+export const OFF=0,RUNNING=1,BRAKING=2
+export const lampState=(engine,braked)=>!engine?OFF:braked?BRAKING:RUNNING
+// An instanced car carries the state in the same number as its share of a cross-fade (fade-art.js standFade, -1..1), so
+// it takes no attribute more: share + 4 × state.
+export const withLamps=(share,state)=>share+4*state
+export const lampsOf=v=>Math.floor((v+2)/4),shareOf=v=>v-4*lampsOf(v)
+// B1772: where in its lens each corner of a lamp is, across and up from its middle, -1..1 (the shader draws the lamp, the
+// reflector's ribs and the dark edge by it). It goes into the green and blue of the baked colour in even steps: colour +
+// 2 × step, as the kind is in the red. coords and colors: the baked numbers, three a corner; from, to: the lamp's
+// corners. One part may hold several lamps (a pair, the high brake light, a van's upper and lower ones): what hangs
+// together, corner on corner, is one lens.
+export const LENS=16
+export function lensCorners(coords,colors,from,to){
+  const first=new Map(),up=[],top=k=>{while(up[k]!==k)k=up[k]=up[up[k]];return k},of=[],boxes=[]
+  for(let i=from;i<to;i++){
+    const key=[0,1,2].map(k=>Math.round(coords[i*3+k]*500)).join()
+    if(!first.has(key)){first.set(key,up.length);up.push(up.length)}
+    of.push(first.get(key))
+  }
+  for(let t=0;t<of.length;t+=3){up[top(of[t+1])]=top(of[t]);up[top(of[t+2])]=top(of[t])}
+  for(let i=from;i<to;i++){
+    const b=boxes[top(of[i-from])]??=[Infinity,-Infinity,Infinity,-Infinity],x=coords[i*3],y=coords[i*3+1]
+    b[0]=Math.min(b[0],x);b[1]=Math.max(b[1],x);b[2]=Math.min(b[2],y);b[3]=Math.max(b[3],y)
+  }
+  const step=(v,a,b)=>b-a<1e-6?LENS:Math.round((v-a)/(b-a)*2*LENS)
+  for(let i=from;i<to;i++){
+    const b=boxes[top(of[i-from])]
+    colors[i*3+1]+=2*step(coords[i*3],b[0],b[1]);colors[i*3+2]+=2*step(coords[i*3+1],b[2],b[3])
+  }
 }
 // B1716: the light people, cars and animals keep of their own in the deep night (light-rules.js deep, 0-1), when the sky's
 // fill hardly lights them: flat, this share of their own colour, and rim, a cool edge of the night sky where a

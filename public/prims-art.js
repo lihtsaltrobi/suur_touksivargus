@@ -3,7 +3,8 @@
 import * as T from './vendor/three.module.min.js'
 import {releaseMaterial} from './material-release.js'
 import {speak} from './voice-rules.js'
-import {shine} from './car-shine.js'
+import {shine,lampRow} from './car-shine.js'
+import {HEAD,TAIL,lensCorners} from './car-shine-rules.js'
 import {gain,roomLight,ROOM} from './lit-rules.js'
 import {grimy} from './grime.js'
 import {varied} from './material-variety.js'
@@ -283,6 +284,7 @@ export function formShape(rings,n=8,side=0){
 export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
 export function bakedGeometry(parts){
   const coords=[],colors=[],v=new T.Vector3(),pieces=[],ends=[]
+  let lamps=false
   for(const o of parts){
     o.updateMatrixWorld()
     const inv=o.matrixWorld.clone().invert()
@@ -298,12 +300,14 @@ export function bakedGeometry(parts){
         coords.push(v.x,v.y,v.z);m.material.color.toArray(colors,colors.length)
         if(kind)colors[colors.length-3]+=2*kind
       }
+      if(kind===HEAD||kind===TAIL){lensCorners(coords,colors,coords.length/3-count,coords.length/3);lamps=true}
     })
     ends.push(coords.length/3)
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(coords,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+  if(lamps)geo.userData.lamps=true
   if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)
   if(parts.length>1){
     // Each vertex belongs to just one rigid limb, in that limb's local space.
@@ -319,6 +323,7 @@ export function bake(o,key){
   if(!models.has(key))models.set(key,bakedGeometry([o]))
   o.clear()
   const mesh=new T.Mesh(models.get(key),painted)
+  if(mesh.geometry.userData.lamps)mesh.onBeforeRender=lampRow // B1772
   mesh.castShadow=mesh.receiveShadow=true;o.add(mesh);return o
 }
 // Live targets for shot rays. A model can be nested under the group being disposed.

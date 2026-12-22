@@ -4,8 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,vehicle} from '../public/art.js'
 import {styles,standing,closeUps} from '../public/parked-cars.js'
-import {lensGlow,skyIn,kindOf,hsl,glassy,PLAIN,GLASS,HEAD,TAIL,PAINT} from '../public/car-shine-rules.js'
-import {carLight,setLight} from '../public/car-shine.js'
+import {lensGlow,skyIn,kindOf,hsl,glassy,PLAIN,GLASS,HEAD,TAIL,PAINT,OFF,RUNNING,BRAKING,lampState,withLamps,lampsOf,shareOf,lensCorners,LENS} from '../public/car-shine-rules.js'
+import {carLight,setLight,noteLamps,lampsNow,lampClock} from '../public/car-shine.js'
 import {paints,bodywork} from '../public/traffic.js'
 import {parkedIn} from '../public/car-parks-rules.js'
 import {daylightAt} from '../public/clock.js'
@@ -13,16 +13,47 @@ import {painted} from '../public/prims-art.js'
 import '../public/patrol.js'
 
 const at=hhmm=>lensGlow(1-daylightAt(+hhmm.slice(0,2)*60+ +hhmm.slice(3)))
-test('the lamps are dark by day, come on through the dusk and glow all night',()=>{
-  for(const t of ['07:00','13:00','19:30'])assert.deepEqual(at(t),{head:0,tail:0},t)
-  for(const t of ['22:00','23:30','02:00','03:50'])assert.ok(at(t).head>1.5&&at(t).tail>1,t)
+test('by day only the middle of the headlamps is lit and the brake lamps, the rest comes on through the dusk and glows all night',()=>{
+  for(const t of ['07:00','13:00','19:30']){const q=at(t);assert.ok(q.head===0&&q.tail===0&&q.core>.3&&q.core<1&&q.brake>=1,t)}
+  for(const t of ['22:00','23:30','02:00','03:50'])assert.ok(at(t).head>.8&&at(t).core>1.5&&at(t).tail>.5,t)
+  // A brake lamp is clearly brighter than a tail lamp at any hour.
+  for(let n=0;n<=1;n+=.05){const q=lensGlow(n);assert.ok(q.brake>q.tail*2,String(n))}
   // Rising evenly in the dusk, without a jump.
   let last=0
   for(let m=1200;m<=1320;m+=5){const {head}=lensGlow(1-daylightAt(m));assert.ok(head>=last&&head-last<.25,String(m));last=head}
   assert.ok(at('20:30').head<at('21:15').head&&at('21:15').head<at('22:00').head)
   // The glass mirrors a light sky by day and a dark one at night.
   assert.ok(skyIn(1).every((v,i)=>v>skyIn(0)[i]*3))
-  setLight(1,0);assert.equal(carLight.carHead.value,lensGlow(1).head);setLight(0,1);assert.equal(carLight.carHead.value,0)
+  const four=n=>{const q=lensGlow(n);return [q.core,q.head,q.tail,q.brake]}
+  for(const n of [1,0]){setLight(n,1-n);assert.deepEqual(carLight.carLamps.value.toArray(),four(n))}
+})
+test('B1772: a car nobody drives is dark; the state goes with each car, on its own or in a shared mesh',()=>{
+  assert.deepEqual([lampState(false,false),lampState(false,true),lampState(true,false),lampState(true,true)],[OFF,OFF,RUNNING,BRAKING])
+  // In one number with the share of a cross-fade, whole for a parked one.
+  for(const share of [-1,-.5,-1/16,0,1/16,.5,1])for(const s of [OFF,RUNNING,BRAKING]){
+    const n=Math.fround(withLamps(share,s));assert.equal(lampsOf(n),s);assert.ok(Math.abs(shareOf(n)-share)<1e-6)
+  }
+  assert.equal(withLamps(.25,OFF),.25)
+  // On its own: noted on the actor each frame, handed over in the last row of the matrix, dark once no longer noted.
+  const actor=new T.Group(),o=vehicle(actor,'Car',0x1f5fd6),mesh=o.children[0],told=()=>{mesh.onBeforeRender();return mesh.matrixWorld.elements[3]*2**30}
+  actor.updateMatrixWorld(true);assert.equal(told(),OFF)
+  lampClock.tick++;noteLamps(actor,BRAKING);assert.equal(told(),BRAKING);assert.equal(lampsNow(actor),BRAKING)
+  assert.equal(Math.fround(1+mesh.matrixWorld.elements[3]*3),1,'no position moves by it')
+  lampClock.tick++;noteLamps(actor,RUNNING);assert.equal(told(),RUNNING)
+  lampClock.tick++;assert.equal(told(),OFF)
+})
+test('B1772: each corner of a lamp knows where in its lens it is, a pair as two lenses, a strip across as one',()=>{
+  const pane=(x0,x1)=>[x0,0,0, x1,0,0, x1,1,0, x0,0,0, x1,1,0, x0,1,0]
+  const read=(coords)=>{
+    const colors=coords.map(()=>1);lensCorners(coords,colors,0,coords.length/3)
+    return Array.from({length:coords.length/3},(_,i)=>[Math.floor(colors[i*3+1]/2)/LENS-1,Math.floor(colors[i*3+2]/2)/LENS-1,colors[i*3+1]%2,colors[i*3+2]%2])
+  }
+  const pair=read([...pane(-.8,-.4),...pane(.4,.8)])
+  assert.deepEqual(pair[0],[-1,-1,1,1]);assert.deepEqual(pair[2],[1,1,1,1]);assert.deepEqual(pair[6],[-1,-1,1,1]);assert.deepEqual(pair[7],[1,-1,1,1])
+  const strip=read([...pane(-.8,0.1),...pane(.1,.8)])
+  assert.equal(strip[0][0],-1);assert.ok(Math.abs(strip[1][0]-.125)<.04);assert.equal(strip[7][0],1)
+  // Nothing outside the asked corners changes.
+  const c=[...pane(0,1),...pane(0,1)],k=c.map(()=>.5);lensCorners(c,k,6,12);assert.ok(k.slice(0,18).every(v=>v===.5))
 })
 const v=(x,y,z)=>({x,y,z}),low=v(-1,0,-2.3),high=v(1,1.5,2.3)
 test('a part is a lamp at the end of the body beside the plate, glass by its colour, paint by the body colour',()=>{

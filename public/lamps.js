@@ -3,7 +3,8 @@
 // calls; only the player's own vehicle has a real light, and not on phones or slow devices. Rules: lamp-rules.js.
 import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
-import {setLight} from './car-shine.js'
+import {setLight,noteLamps,lampClock} from './car-shine.js'
+import {lampState} from './car-shine-rules.js'
 import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround} from './lamp-rules.js'
 import {bodyOf} from './bolt-rules.js'
@@ -181,18 +182,20 @@ onFrame(505,dt=>{
   mean=pace(mean,dt)
   if(beam&&mean>sluggish&&!document.hidden){beam.removeFromParent();beam.target.removeFromParent();beam.dispose();beam=null}
   count=puddles=0;beams.length=0;night=w.game||p.room!=='city'?0:1-daylightAt(G.minutes)
-  // B1537: the lamps of every car, the standing ones too, glow on their own bodies from dusk on.
+  // B1537: the lamps glow on the cars' own bodies. B1772: of those with somebody at the wheel only (noteLamps).
   setLight(night,1-night)
+  lampClock.tick++
   if(beam)beam.intensity=0
   if(!w.game&&p.room==='city'){
     const list=[]
-    for(const v of driven()){v.d=v.pos.distanceTo(camera.position);if(v.d<far){if(v.me)v.d=0;list.push(v)}}
+    for(const v of driven()){noteLamps(v.o,lampState(true,false));v.d=v.pos.distanceTo(camera.position);if(v.d<far){if(v.me)v.d=0;list.push(v)}}
     list.sort((a,b)=>a.d-b.d);list.length=Math.min(list.length,shown);listed=list.length
     const seen=new Map(),head=headGlow(night,deep(1-night),nose) // B1716
     for(const v of list){
       const d=v.d,s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
       if(spots[v.kind].dark)continue
-      const on=brake(s,v.speed,dt),g=glow(night,on,v.wear),{front:f,rear:r}=spots[v.kind],h=v.half||0
+      const on=brake(s,v.speed,dt),g=glow(night,on,v.wear);if(on)noteLamps(v.o,lampState(true,true))
+      const {front:f,rear:r}=spots[v.kind],h=v.half||0
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)
       // B1149: a broken lamp (glass-rules.js, bit 0 front left .. 3 rear right; +x is right) has no halo, and the
       // pool on the road and the real beam shrink with the headlights left.

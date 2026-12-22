@@ -49,11 +49,11 @@ export function brake(s,speed,dt){
   else s.left=Math.max(0,s.left-dt)
   return s.left>0
 }
-// How bright each lamp is. Cars keep their lamps on by day too, as the law asks, but only the night shows
-// the pool on the road. One front lamp of a badly dented car is out, a wreck is dark.
+// How bright the glow round each lamp is. Cars keep their headlamps on by day too, as the law asks, but only the night
+// shows the pool on the road, and by day the tail lamps are off until they brake (B1772). One front lamp of a badly dented car is out, a wreck is dark.
 export function glow(night,braked,wear=0){
   const on=wear>=3?0:1,n=clamp(night)
-  return {front:on*(.3+.7*n),other:wear>=2?0:on*(.3+.7*n),road:on*n*(wear>=2?.6:1),rear:on*(braked?.75+.25*n:.12+.4*n),red:on*(braked?n:.18*n)}
+  return {front:on*(.12+.88*n),other:wear>=2?0:on*(.12+.88*n),road:on*n*(wear>=2?.6:1),rear:on*(braked?.75+.25*n:.52*n),red:on*(braked?n:.18*n)}
 }
 // A lamp is seen from its own side only and fades with distance.
 export const facing=(dot,d)=>clamp(dot*2.2+.25)*clamp((far-d)/50)

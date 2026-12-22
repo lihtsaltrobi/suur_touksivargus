@@ -119,7 +119,7 @@ export function wholeShape(type){
 // instance its share of the pixels over a cross-fade (fade-art.js), so every mesh drawn with it has standFade.
 const shapes=new Map()
 export const look=fadeByInstance(shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.8}),
-  'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537'))
+  'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537',undefined,null,'floor((standFade+2.)*.25)')) // B1772: the lamps' state, 0 (dark) for every standing car
 export const styles=Object.keys(bodies)
 const at=new T.Matrix4(),place=new T.Vector3(),turn=new T.Quaternion(),lean=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(),c=new T.Color()
 const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),size.setScalar(on?1:0))

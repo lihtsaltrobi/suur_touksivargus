@@ -14,6 +14,8 @@ import './mupo.js'
 import './hatch-art.js' // its hand-built bodies, for when the Blender file cannot be had
 import {limitPaint,defaultPaint} from './vehicles-art.js'
 import {fadeAttribute,fadeDepth} from './fade-art.js'
+import {lampsNow} from './car-shine.js'
+import {withLamps} from './car-shine-rules.js'
 
 export const farCars={count:0}
 export function standIns(max=128){
@@ -39,7 +41,7 @@ export function standIns(max=128){
       m.multiplyMatrices(a.parent?a.parent.matrixWorld:m.identity(),a.matrix)
       mesh.setMatrixAt(i,m)
       mesh.setColorAt(i,c.setHex(car.type==='Van'?vanPaint(limitPaint('Van',car.color??defaultPaint)):limitPaint(car.type,car.color??defaultPaint)))
-      mesh.userData.fade.setX(i,v)
+      mesh.userData.fade.setX(i,withLamps(v,lampsNow(a))) // B1772
       mesh.count=i+1;mesh.visible=true;farCars.count++
       mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=mesh.userData.fade.needsUpdate=true
       return true
