@@ -232,14 +232,48 @@ export function tramHeight(tile,x,z,y){
 // floating above steep streets or disappearing inside a hill.
 function clip(poly,distance){
   const out=[]
-  let prev=poly.at(-1),d=distance(prev)
-  for(const p of poly){
-    const e=distance(p)
-    if(d*e<0)out.push(prev.map((x,i)=>x+(p[i]-x)*d/(d-e)))
+  let prev=poly[poly.length-1],d=distance(prev)
+  for(let k=0;k<poly.length;k++){
+    const p=poly[k],e=distance(p)
+    if(d*e<0)out.push(cut(prev,p,d,e))
     if(e>=0)out.push(p)
     prev=p;d=e
   }
   return out
+}
+// B1671: the point where an edge from a to b crosses a cut, d and e their distances from it (the sum as clip had it).
+function cut(a,b,d,e){const q=new Array(a.length);for(let i=0;i<a.length;i++)q[i]=a[i]+(b[i]-a[i])*d/(d-e);return q}
+// B1671: clip at a grid line of axis 0 (x) or 1 (z): keep what lies at or beyond c (up) or at or before it (!up). The
+// distances as the plane functions of area() measured them: p[axis]-c, or c-p[axis].
+function clipAxis(poly,axis,c,up){
+  const out=[]
+  let prev=poly[poly.length-1],d=up?prev[axis]-c:c-prev[axis]
+  for(let k=0;k<poly.length;k++){
+    const p=poly[k],e=up?p[axis]-c:c-p[axis]
+    if(d*e<0)out.push(cut(prev,p,d,e))
+    if(e>=0)out.push(p)
+    prev=p;d=e
+  }
+  return out
+}
+// B1671: clip at the line through a along (dx,dz), keeping the side where s*(cross product) is not negative: subtract()'s
+// cut, the same distances as its side function had (negating them is exact).
+function clipSide(poly,a,dx,dz,s){
+  const out=[],ax=a[0],az=a[1]
+  let prev=poly[poly.length-1],d=s*(dx*(prev[1]-az)-dz*(prev[0]-ax))
+  for(let k=0;k<poly.length;k++){
+    const p=poly[k],e=s*(dx*(p[1]-az)-dz*(p[0]-ax))
+    if(d*e<0)out.push(cut(prev,p,d,e))
+    if(e>=0)out.push(p)
+    prev=p;d=e
+  }
+  return out
+}
+// B1671: the bounds of a polygon, without spreading its points into Math.min and Math.max.
+function bounds(poly){
+  let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+  for(let k=0;k<poly.length;k++){const p=poly[k],x=p[0],z=p[1];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+  return [x0,x1,z0,z1]
 }
 // B1461: keep the convex pieces of a road outside a higher-priority
 // road. Separate draw order or millimetres of height alone cannot keep
@@ -255,9 +289,9 @@ function subtract(poly,mask,outside){
     for(let i=0;i<rest.length;i++){const p=rest[i],d=mask.sign*(dx*(p[1]-a[1])-dz*(p[0]-a[0]));if(d<least)least=d;if(d>most)most=d}
     if(most<=1e-8){outside.length=first;outside.push(poly);return}
     if(least<-1e-8){
-      const from=a,side=p=>mask.sign*(dx*(p[1]-from[1])-dz*(p[0]-from[0])),piece=clip(rest,p=>-side(p))
+      const piece=clipSide(rest,a,dx,dz,-mask.sign)
       if(piece.length>2)outside.push(piece)
-      rest=clip(rest,side)
+      rest=clipSide(rest,a,dx,dz,mask.sign)
       if(rest.length<3){outside.length=first;outside.push(poly);return}
     }
     a=b
@@ -364,10 +398,13 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // B1618: a lifted piece (a pavement, its kerb, a dropped kerb) stands on the kerb's lift (kerb-rules.js) as well.
   function emit(tri,h,paint,ground,cover,touch,kind,code=0,lifted=false){
     const base=points.length/3,order=rank(h,cover===marking?'paint':cover===bare?'bare':'surface') // B1610
-    for(const [u,v] of tri){
-      points.push(u,(typeof ground==='function'?ground(u,v):ground?terrain(t,u,v):t.height(u,v))+h+(lifted?raiseAt(u,v):0),v);paint.toArray(colors,colors.length)
+    const r=paint.r,g=paint.g,b=paint.b,foot=typeof ground==='function'?ground:ground?(u,v)=>terrain(t,u,v):(u,v)=>t.height(u,v),shade=typeof cover==='function'
+    const along=cover?.along,kd=code||kind,m0=touch[0],m1=touch[1],m3=touch[3],m4=touch[4],r2=touch[2],r5=touch[5]
+    for(let k=0;k<tri.length;k++){
+      const u=tri[k][0],v=tri[k][1]
+      points.push(u,foot(u,v)+h+(lifted?raiseAt(u,v):0),v);colors.push(r,g,b)
       // B1446: a cover may also say how far along its strip each corner lies, for stones and drains along it.
-      slush.push(typeof cover==='function'?cover(u,v):cover);ranks.push(order);runs.push(cover?.along?cover.along(u,v):0);kinds.push(code||kind);meet.push(touch[0],touch[1],touch[3],touch[4]);reach.push(touch[2],touch[5])
+      slush.push(shade?cover(u,v):cover);ranks.push(order);runs.push(along?cover.along(u,v):0);kinds.push(kd);meet.push(m0,m1,m3,m4);reach.push(r2,r5)
     }
     for(let i=2;i<tri.length;i++)faces.push(base,base+i-1,base+i)
   }
@@ -706,18 +743,16 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   }
   // Any convex polygon, cut along the terrain grid like the strips.
   function area(poly,h,color,ground=false,cover=bare,touch=away,lifted=false){
-    const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),paint=new T.Color(color)
-    const [x0,x1,z0,z1]=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]
+    const paint=new T.Color(color),[x0,x1,z0,z1]=bounds(poly)
     // Near a measured crossing the ground mesh is finer (city.js), and so is everything on it.
     const step=ground?.fine?humped:t.grades?.length&&graded(t.grades,(x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2)?fine:coarse
     const start=v=>Math.floor((v+150)/step)*step-150
     for(let x=Math.max(t.x-150,start(x0));x<Math.min(t.x+150,x1);x+=step){
       for(let z=Math.max(t.z-150,start(z0));z<Math.min(t.z+150,z1);z+=step){
-        let cell=poly
-        for(const plane of [p=>p[0]-x,p=>p[1]-z,p=>x+step-p[0],p=>z+step-p[1]]){
-          cell=clip(cell,plane)
-          if(cell.length<3)break
-        }
+        let cell=clipAxis(poly,0,x,true)
+        if(cell.length>=3)cell=clipAxis(cell,1,z,true)
+        if(cell.length>=3)cell=clipAxis(cell,0,x+step,false)
+        if(cell.length>=3)cell=clipAxis(cell,1,z+step,false)
         if(cell.length<3)continue
         for(const side of [-1,1]){
           const tri=clip(cell,p=>side*(p[0]+p[1]-x-z-step))
@@ -739,9 +774,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
           }
           // B1729: the bounds of the piece itself, not of the whole polygon, so lay() compares the two grounds where the
           // pieces overlap, not between the middles of two whole polygons metres off (a bridge's test, .1 m apart).
-          const xs=tri.map(p=>p[0]),zs=tri.map(p=>p[1])
+          const [left,right,top,bottom]=bounds(tri)
           group.push({poly:tri,h,color,paint,ground,cover,touch,kind:paving,code:street,road:roadway,carriage:!!roadway||entryPatch,prio,sign,
-            left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...zs),bottom:Math.max(...zs),lifted})
+            left,right,top,bottom,lifted})
         }
       }
     }
