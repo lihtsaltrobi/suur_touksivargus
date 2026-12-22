@@ -31,10 +31,10 @@ export const vehicles={
   // B1487: Andrus's black mid-90s boxy estate and the silver low sedan of 1998–2005 by the Varbola school court.
   Wagon:{speed:43,r:.95,length:1.42,wheelbase:2.85,lock:34,mass:1560,power:110,cg:.56,front:.58,grip:.95,drive:'front',gears:5,brake:10,label:'Sõida kombiga'},
   Saloon:{speed:55,r:.95,length:1.3,wheelbase:2.72,lock:35,mass:1420,power:170,cg:.5,front:.5,grip:1.06,drive:'rear',gears:5,brake:11.5,spin:true,label:'Sõida sedaaniga'},
-  // B1884: the big rear-driven saloon that slides (235 km/h), the square one of the eighties (146 km/h, soft and slow) and the
+  // B1884: the big rear-driven saloon that slides (228 km/h), the square one of the eighties (139 km/h, soft and slow) and the
   // moped car: 45 km/h and no more, eight kilowatts for 480 kg, so geared that it still climbs a steep street.
-  Pemm:{speed:66,r:.95,length:1.44,wheelbase:2.84,lock:36,mass:1620,power:200,cg:.5,front:.5,grip:1,drive:'rear',gears:6,brake:11.5,spin:true,label:'Sõida Pemmiga'},
-  Laada:{speed:41,r:.85,length:1.26,wheelbase:2.46,lock:34,mass:1060,power:47,cg:.58,front:.54,grip:.84,drive:'rear',gears:5,brake:8.6,label:'Sõida Laadaga'},
+  Pemm:{speed:64,r:.95,length:1.44,wheelbase:2.84,lock:36,mass:1620,power:225,cg:.5,front:.5,grip:1,drive:'rear',gears:6,brake:11.5,spin:true,label:'Sõida Pemmiga'},
+  Laada:{speed:39,r:.85,length:1.26,wheelbase:2.46,lock:34,mass:1060,power:55,cg:.58,front:.54,grip:.84,drive:'rear',gears:5,brake:8.6,label:'Sõida Laadaga'},
   Aiksamm:{speed:12.5,r:.74,length:.7,wheelbase:1.86,lock:38,mass:480,power:7.5,cg:.55,front:.6,grip:.82,drive:'front',gears:4,brake:7.6,label:'Sõida Aiksammiga'},
   // B1396: lorries, held to 90 km/h, and a bulldozer. A trailer (trucks-rules.js) only follows.
   Truck:{speed:25,r:1.25,length:2.85,wheelbase:5,lock:42,mass:9000,power:210,cg:1.1,front:.42,grip:.82,drive:'rear',gears:6,brake:7,offRoad:.5,label:'Sõida kaubaautoga'},

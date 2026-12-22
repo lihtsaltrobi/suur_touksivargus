@@ -56,7 +56,7 @@ test('the faster, the worse: a post dents a car more with the speed, and breaks 
 })
 test('light free things are knocked out of the way, what is as heavy stops one like a wall',()=>{
   for(const type of cars)for(const kind of light){
-    const o=copy(impact(weight(type),kmh(70),kind,weight(kind,false)))
+    const o=copy(impact(weight(type),Math.min(kmh(70),vehicles[type].speed),kind,weight(kind,false))) // B1884: the moped car never does 70
     assert.equal(o.gives,'knocked',type+' '+kind);assert.ok(o.blow<1)
   }
   // Car against car stays as it was: all of the speed into it.
