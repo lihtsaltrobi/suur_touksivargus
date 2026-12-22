@@ -190,7 +190,7 @@ export const casts={
     P('kuulaja',-2.2,5.2,-Math.PI/2,[-walkIn,5],[-walkIn,6]),P('kuulaja',-.6,5.9,-Math.PI/2,[walkIn,5.5]),P('kuulaja',1.2,5.6,-Math.PI/2,[walkIn,6],[walkIn,4]),
     P('kuulaja',2.6,4.9,-Math.PI/2,[-walkIn,4.5],[walkIn,5]),P('laps',.4,4.4,-Math.PI/2,[walkIn,4.5],[-walkIn,5],{small:true}),
     P('kast',.9,2.9,0,null,null,{kind:'prop',with:'muusik'})],
-  jaatis:[P('auto',0,-1.3,0,[-driveIn,-1.3],[driveIn,-1.3],{kind:'van'}),P('müüja',0,-.2,Math.PI/2,null,null,{kind:'inside',with:'auto'}),
+  jaatis:[P('auto',0,-1.3,0,[-driveIn,-1.3],[driveIn,-1.3],{kind:'van'}),P('müüja',-.45,-.34,Math.PI/2,null,null,{kind:'inside',with:'auto'}),
     P('ootaja',-.4,1.6,-Math.PI/2,[-walkIn,2],[walkIn,2]),P('ootaja',-1.4,2.1,-Math.PI/2.3,[walkIn,2.5],[-walkIn,2]),
     P('ootaja',-2.5,2.4,-Math.PI/2.6,[-walkIn,3]),P('laps',.8,1.8,-Math.PI/2,[walkIn,2],[walkIn,3],{small:true})],
   kolimine:[P('auto',0,-1.3,0,[-driveIn,-1.3],[driveIn,-1.3],{kind:'van'}),

@@ -1,10 +1,11 @@
 import {T,person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint,figure} from './art.js'
 import {enclosed,tumble} from './physics.js'
 import {vanPaint} from './van-rules.js'
+import {officialBody} from './patrol-rules.js'
 import {dress,patrolBlue} from './patrol.js'
 import {uniform} from './mupo.js'
 import * as stroke from './stroke-rules.js'
-import {cabPaint,bodyOf,doorDecal} from './bolt-rules.js'
+import {cabPaint,bodyOf,doorDecal,hailed} from './bolt-rules.js'
 import {leafDecal} from './hatch-art.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
@@ -69,13 +70,16 @@ const doors={
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
 doors.Touring=doors.Hatch
+doors.Patrol=doors.Mupo={half:.905,hinge:-.72,length:1.12,sill:.27,waist:.9,top:1.34,inset:.2} // B1820: the police estate
+// The body of a car that rides as a Car: a ride-hailing taxi's, a patrol or MUPO car's.
+const coachOf=q=>q.cab?bodyOf(q.color):officialBody(q)
 const doorOf=type=>doors[type]||doors.Car
 // A taxi (B744) is a green Car whatever its paint; B1616: a ride-hailing one keeps its own (bolt-rules.js).
 const paintOf=q=>q.cab?cabPaint(q.color):q.patrol?patrolBlue:q.color
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
-// B1616: bolt, the body of a ride-hailing taxi: its wordmark swings with the leaf and the opening covers the body's.
+// B1616: bolt, the body of a ride-hailing taxi (B1820: or a police one, without a wordmark): its wordmark swings with the leaf and the opening covers the body's.
 function door(parent,type,color,side,bolt=null){
-  const d=doorOf(bolt||type),g=group(parent),decal=bolt&&doorDecal(d,side)
+  const d=doorOf(bolt||type),g=group(parent),decal=hailed.includes(bolt)&&doorDecal(d,side)
   const paint=type==='Van'?vanPaint(limitPaint(type,color??defaultPaint)):limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
   if(decal)box(g,0x17151f,...decal.opening)
   else box(g,0x17151f,side*(d.half+.004),(d.sill+d.waist)/2,z,.02,d.waist-d.sill,d.length)
@@ -114,7 +118,7 @@ export function acting(world){
   }
   // The shut door of a car that someone has just left.
   function closeDoor(car,side,now){
-    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side,car.cab&&bodyOf(car.color))
+    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side,coachOf(car))
     extra(g,now,now+lengths.exit,age=>leaf.swing(1-smooth(age,.3,.62)))
   }
   function finish(o){
@@ -131,7 +135,7 @@ export function acting(world){
     if(kind==='enter'||kind==='steal'){
       const from=toLocal(q,before),side=from.x>0?1:-1
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
-      act.door=door(act.props,q.ride,paintOf(q),side,q.cab&&bodyOf(q.color))
+      act.door=door(act.props,q.ride,paintOf(q),side,coachOf(q))
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
       if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now,q.patrol,q.mupo)
     }else if(kind==='mount')act.from=toLocal(q,before)

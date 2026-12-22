@@ -1,9 +1,10 @@
 // The patrol car's look, one for the traffic, the driver's seat and a parked one (B1005).
 // B1038: dressed like the cars of the Estonian police: an estate or a van, white with a blue bonnet,
 // blue doors and tailgate, neon yellow slanting stripes along the sills and POLITSEI in white.
+import {plates as carPlates,bar as carBar} from './patrol-rules.js' // B1820
 import {plates as vanPlates,bar as vanBar} from './van-rules.js'
-import {blenderVan} from './vehicles-art.js'
-import {blender} from './sport-model.js'
+import {blenderBody,blenderVan} from './vehicles-art.js'
+import {blender,addParts} from './sport-model.js'
 import {T,vehicle,bodies,wheels,wipers,form,box,group,sign,flats,ink} from './art.js'
 
 export const patrolPaint=0xf2f4f8,patrolBlue=0x1a5fb4
@@ -23,7 +24,15 @@ function bar(o,y,z,w){
   for(const d of [-1,1])box(o,lamp,d*w*.325,y,z,w*.35,.11,.26)
 }
 // B1463: the estate body, with the trim of the bonnet, doors and tailgate in its own colour.
+// B1820: made in Blender (tools/blender/patrol.py); the hand-built one below stands in, as narrow as that, its wheels under it.
+const narrow=.86
 export function estate(o,color,trim){
+  if(blender.Patrol){
+    blenderBody(o,'Patrol',color,[[.985,1.35,0,-1.02],[1.41,0,0,-.09]])
+    if(trim===blue)addParts(o,blender.Patrol,'police_',color)
+    return
+  }
+  o=group(o);o.scale.x=narrow
   form(o,color,[[.207,1.81,4.36],[.381,1.951,4.6],[.739,1.958,4.54],[.899,1.817,4.3]],-12)
   form(o,trim,[[.3,1.962,2.16,.17],[.739,1.972,2.16,.17],[.905,1.835,2.16,.17]],-12)
   form(o,glass,[[.884,1.796,3.3,.46],[1.4,1.5,2.62,.52]],-12)
@@ -83,6 +92,7 @@ const plates={
   PatrolVan:[[[1.037,.72,-.2],[0,0,-1.6],[0,.3,0],1],[[-1.037,.72,-.2],[0,0,1.6],[0,.3,0],1],[[0,1.117,-1.92],[-.66,0,0],[0,0,.2],0],[[0,1.38,2.372],[.72,0,0],[0,.2,0],0],[[0,.74,2.436],[.72,0,0],[0,.14,0],2]]
 }
 if(blender.Van)Object.assign(plates,vanPlates) // B1820
+plates.Patrol=blender.Patrol?carPlates:plates.Patrol.map(([c,...q])=>[[c[0]*narrow,c[1],c[2]],...q])
 // B1463: another picture on the same plates (the MUPO car).
 export function letters(body,look=null){
   if(!decals.has(body)){
@@ -97,7 +107,8 @@ export function letters(body,look=null){
     for(const [k,list,size] of [['position',at,3],['normal',normal,3],['uv',uv,2]])geo.setAttribute(k,new T.Float32BufferAttribute(list,size))
     decals.set(body,geo)
   }
-  return new T.Mesh(decals.get(body),look??(paint??=picture()))
+  const mesh=new T.Mesh(decals.get(body),look??(paint??=picture()))
+  mesh.receiveShadow=true;return mesh // B1820: in the shade like the doors under it
 }
 export function patrolCar(g,wear=0,tyres=0,type='Car',crush){
   const o=vehicle(g,type,patrolPaint,wear,0,looks[type],crush)
@@ -110,7 +121,7 @@ export function flash(o,type,t){
   let lamps=o.userData.lamps
   if(t==null){if(lamps){lamps.removeFromParent();o.userData.lamps=null}return}
   if(!lamps){
-    const [x,y,z]=type!=='Van'?[.36,1.6,.02]:blender.Van?vanBar:[.42,2.06,-.5]
+    const [x,y,z]=type!=='Van'?blender.Patrol?carBar:[.36*narrow,1.6,.02]:blender.Van?vanBar:[.42,2.06,-.5]
     lamps=o.userData.lamps=group(o.userData.tilt||o,0,y,z)
     for(const d of [-1,1]){const m=new T.Mesh(bulb,glow);m.position.x=d*x;lamps.add(m)}
   }

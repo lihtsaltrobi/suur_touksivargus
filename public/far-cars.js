@@ -9,7 +9,8 @@ import {liteShape} from './car-lite.js'
 import {types,standIn} from './far-cars-rules.js'
 import {hailed} from './bolt-rules.js'
 import {vanPaint} from './van-rules.js'
-import './patrol.js' // B1820: its van, likewise
+import './patrol.js' // B1820: its car and van, and the MUPO's, likewise
+import './mupo.js'
 import './hatch-art.js' // its hand-built bodies, for when the Blender file cannot be had
 import {limitPaint,defaultPaint} from './vehicles-art.js'
 import {fadeAttribute,fadeDepth} from './fade-art.js'
@@ -17,7 +18,7 @@ import {fadeAttribute,fadeDepth} from './fade-art.js'
 export const farCars={count:0}
 export function standIns(max=128){
   const group=new T.Group();group.name='far cars'
-  const meshes=new Map([...types,...hailed,'PatrolVan'].map(type=>{
+  const meshes=new Map([...types,...hailed,'PatrolVan','Patrol','Mupo'].map(type=>{
     const mesh=new T.InstancedMesh(liteShape(type).clone(),look,max)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)

@@ -10,6 +10,7 @@ import {lenses,shine,darkLamps} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
 import {sizes} from './bolt-rules.js'
 import {vanGold,vanPaint} from './van-rules.js'
+import {officialSizes} from './patrol-rules.js'
 // Every paint keeps its own baked model for good, and other players choose the
 // paint. Past the limit new paints get the default one, so memory stays bounded.
 const paintLimit=96,usedPaints=new Set()
@@ -71,7 +72,7 @@ export function breakage(o,glass=0,lamps=0){
 }
 // B1148: n whole dents (1..3) on one side: 0 the front, as it always was (B1820: further out on the van's longer nose), 1 the rear, 2 the left and 3 the right doors.
 function dentSide(o,type,side,n){
-  const [w,l]=hulls[type]?.size||sizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
+  const [w,l]=hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
   const [u,v,turn]=[[0,type==='Van'&&blender.Van?-1.88:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
   const crushed=group(o,u,0,v);crushed.rotation.y=turn
   for(let i=0;i<n;i++){

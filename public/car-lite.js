@@ -68,7 +68,7 @@ function plainer(type,dress){
 const made=new Map()
 export function liteShape(type){
   if(!made.has(type)){
-    const o=blender[type]?plainer(type):type==='PatrolVan'&&blender.Van?plainer('Van','police'):thin(rawModel(type,paint)) // B1820
+    const o=blender[type]?plainer(type,type==='Patrol'?'police':''):type==='PatrolVan'&&blender.Van?plainer('Van','police'):type==='Mupo'&&blender.Patrol?plainer('Patrol','mupo'):thin(rawModel(type,paint)) // B1820
     const geo=markPaint(bakedGeometry([o]))
     delete geo.userData.pieces
     geo.computeBoundingBox();geo.computeBoundingSphere()

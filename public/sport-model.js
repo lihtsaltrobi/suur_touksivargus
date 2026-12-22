@@ -6,13 +6,13 @@
 // starts with its body's (Hatch_paint, Hatch_lod1_paint) and the wheel is shared. vehicles-art.js, car-lite.js and
 // parked-cars.js colour them and bake them like the hand-built models, so such a car is still one mesh and one draw.
 // B1820: the panel van (tools/blender/van.py, models/van.glb) is one body with a pack of pieces for each that wears
-// one (courier_*, ambulance_*, police_*).
+// one (courier_*, ambulance_*, police_*), the police estate (patrol.py, models/patrol.glb) likewise (police_*, lod1mupo_*).
 // When a file cannot be had, the hand-built model stands in (blender.<body> is null).
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {PLAIN,GLASS,HEAD,TAIL} from './car-shine-rules.js'
 
-const files={'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van']}
+const files={'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol']}
 async function bytes(file){
   const url=new URL('./models/'+file,import.meta.url)
   // The node tests read the file itself.
@@ -40,7 +40,7 @@ export async function load(file,names=files[file]){
 export const looks={
   paint:[null,null],glass:[0x214065,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],black:[0x202838,PLAIN],
   chrome:[0xdce9f6,PLAIN],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],well:[0x16171a,PLAIN],
-  red:[0xd5262b,PLAIN],blue:[0x1a5fb4,PLAIN],neon:[0xdcf01e,PLAIN],beacon:[0x3d8bff,PLAIN],seam:[0x8b939d,PLAIN], // B1820: the van's
+  red:[0xd5262b,PLAIN],blue:[0x1a5fb4,PLAIN],neon:[0xdcf01e,PLAIN],beacon:[0x3d8bff,PLAIN],seam:[0x8b939d,PLAIN],navy:[0x1c2850,PLAIN],sky:[0x4ea4e0,PLAIN], // B1820: the van's, the police's
   tyre:[0x202838,PLAIN],rim:[0xdce9f6,PLAIN],hub:[0x444253,PLAIN]
 }
 const materials=new Map()

@@ -75,10 +75,17 @@ function build(ev){
     if(role.kind==='van'){
       o=group(g);vehicle(o,'Van',ev.kind==='jaatis'?0xf6b6d0:0xe9e9ee)
       const label=ev.kind==='jaatis'?'JÄÄTIS':'KOLIMINE · 24/7'
-      for(const s of [-1,1])sign(o,label,s*(blender.Van?.965:1.02),1.65,blender.Van?1.1:0,2.6,.42,ev.kind==='jaatis'?'#ffffff':'#1c3d6e',ev.kind==='jaatis'?'#d6336c':'#ffffff').rotation.y=s*Math.PI/2
+      // B1820: clear of the front door and the tail; the ice cream is sold through a hatch in the side towards the
+      // queue, the sign behind it.
+      const hatch=ev.kind==='jaatis'?-ev.side:0,wall=blender.Van?.965:1.02
+      if(hatch){
+        box(o,0x2a2230,hatch*(wall-.03),1.56,.45,.1,.8,1.02);box(o,0xffffff,hatch*(wall+.13),.92,.45,.38,.5,1.08)
+        box(o,0xd6336c,hatch*(wall+.17),2.02,.45,.5,.04,1.1).rotation.z=hatch*.35
+      }
+      for(const s of [-1,1])sign(o,label,s*wall,1.65,s===hatch?1.58:1.02,s===hatch?1.06:2.2,.42,ev.kind==='jaatis'?'#ffffff':'#1c3d6e',ev.kind==='jaatis'?'#d6336c':'#ffffff').rotation.y=s*Math.PI/2
     }else if(role.kind==='dog')o=animal(g,'dog',seed)
     else if(role.kind==='prop')o=prop(g,role,ev)
-    else if(role.kind==='inside')o=figure(g,seed%4,wardrobe(seed))
+    else if(role.kind==='inside'){o=figure(g,seed%4,wardrobe(seed));for(const leg of o.userData.joints?.legs||[])leg.scale.setScalar(.001)} // B1820: hidden by the van's side
     else o=person(g,seed,role)
     o.visible=false
     return o
@@ -144,7 +151,7 @@ function step(v,t,secs,dt){
     if(!pose.shown)continue
     let x=pose.x,z=pose.z
     if(v.caught>=0&&on&&role.kind==='dog'){const q=v.objs[1].position;x=q.x+.9;z=q.z+.4}
-    const y=floor(x,z)+(role.with==='kolija'?.95:role.kind==='inside'?.55:0)
+    const y=floor(x,z)+(role.with==='kolija'?.95:role.kind==='inside'?.3:0)
     o.position.set(x,y,z)
     o.rotation.y=upset&&!role.kind&&!pose.moving?headingOf(p.x-x,p.z-z):pose.a+Math.PI
     if(role.kind==='prop'){

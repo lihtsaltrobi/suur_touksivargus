@@ -11,7 +11,7 @@ export const spots={
   Wagon:{front:[.6,.66,-2.38],rear:[.74,.82,2.36]},
   Saloon:{front:[.6,.6,-2.25],rear:[.66,.7,2.24]},
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
-  Patrol:{front:[.7,.7,-2.33],rear:[.8,.76,2.31]},
+  Patrol:{front:[.66,.71,-2.17],rear:[.76,.87,2.2]},
   PatrolVan:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
   Truck:{front:[.93,.86,-4.14],rear:[1.03,.86,4.12]},
   Rig:{front:[.93,.9,-3.08],rear:[.95,.86,3.04]},

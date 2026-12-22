@@ -47,7 +47,7 @@ test('every van is one mesh, the lettered ones two, no heavier than the ride-hai
   }
   assert.ok(tris(liteShape('Van'))<900);assert.ok(tris(liteShape('PatrolVan'))<1000)
   const van={type:'Van',police:true};assert.ok(stands(van));assert.equal(standIn(van),'PatrolVan');assert.equal(standIn({type:'Van'}),'Van')
-  assert.ok(!stands({...van,pursuit:true})&&!stands({type:'Car',police:true}))
+  assert.ok(!stands({...van,pursuit:true}))
 })
 test('the paint names the van: gold is the courier\'s, one nobody painted too',()=>{
   assert.equal(unpainted,defaultPaint);assert.equal(vanPaint(undefined),vanGold);assert.equal(vanPaint(defaultPaint),vanGold);assert.equal(vanPaint(0x15171c),0x15171c)
