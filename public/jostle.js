@@ -11,7 +11,7 @@ import {slide} from './physics.js'
 import {standing} from './local-npcs.js'
 import {bystanders} from './bystanders.js'
 import {met} from './valka.js' // B1519
-import {gather,near,shoulder,closing,reaction,line,away,SCAN,EVERY,QUIET} from './jostle-rules.js'
+import {gather,near,shoulder,closing,reaction,line,away,SCAN,EVERY,QUIET,WALL} from './jostle-rules.js'
 import {loading} from './loading.js'
 import {G,onFrame,testApi,p,w,net,town,copter,floor,roof,down} from './game.js'
 import {toward,linearRate} from './frame-rules.js'
@@ -83,8 +83,8 @@ function jostle(dt){
   }
   if(people.length){
     let walls
-    const blocked=(x,z)=>(walls||=nearby(G.walls,p.x,p.z,4)).some(b=>b.h>p.y+.32&&inside(b,x,z,.3)&&roof(b,x,z)>p.y+.32)||
-      G.props.some(b=>b.h>p.y+.32&&inside(b,x,z,.3))
+    const blocked=(x,z)=>(walls||=nearby(G.walls,p.x,p.z,4)).some(b=>b.h>p.y+.32&&inside(b,x,z,WALL)&&roof(b,x,z)>p.y+.32)||
+      G.props.some(b=>b.h>p.y+.32&&inside(b,x,z,WALL))
     for(const {q,nx,nz} of shoulder(p,people,blocked,p.a,stepped?last:null)){
       const o=q.walker,free=!!o&&!o.talking,r=reaction(closing(vx,vz,nx,nz),free,heard.get(q.key),now)
       if(r.step&&!reactions.has(o.id))aside(o,nx,nz,r.step,r.duration)

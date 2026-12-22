@@ -16,6 +16,7 @@
 //   would overlap a player-organised event (B897) nearby is left out.
 // Each event: a start (people walk in from 45 m, vans drive in), a middle and an end in which all walk or drive
 // off; once over, nothing of it is left within its radius.
+import {open as marketOpen,square} from './market-rules.js'
 import {cityMinutes,cityEpoch} from './clock.js'
 import {places as meetPlaces,endOf} from './events-rules.js'
 import {centres} from './throng-rules.js'
@@ -118,6 +119,8 @@ const hourOf=(t,epoch)=>cityMinutes(t,epoch)/60
 const open=(k,h)=>{const [a,b]=kinds[k].hours;return h>=a&&h<b}
 // A player-organised event (B897: {x, z, at, len minutes}) within 60 m whose time overlaps [start, end).
 const clash=(q,start,end,busy)=>!!busy?.some(e=>!e.cancelled&&e.at<end&&endOf(e)>start&&Math.hypot(e.x-q.x,e.z-q.z)<60)
+// B1688: the Christmas market fills Raekoja plats: no film crew or band stands in its huts while it is open.
+const inMarket=(q,at)=>Math.hypot(q.x-square.x,q.z-square.z)<40&&marketOpen(at)
 const startOf=(kind,n,u)=>(n*period+Math.floor(u*(period-total(kind)-tail)))*1000
 
 // The event of cell i,j in period n, or null. spots: spotsIn(i,j,ways) (null: not known yet, so no event either);
@@ -130,7 +133,7 @@ export function eventIn(i,j,n,spots,{epoch=cityEpoch,busy=null}={}){
   let r=unit(i,j,n,13)*fit.reduce((s,k)=>s+kinds[k].weight,0),kind=fit.at(-1)
   for(const k of fit)if((r-=kinds[k].weight)<0){kind=k;break}
   const at=pick(kind,spots,unit(i,j,n,17)),start=startOf(kind,n,u)
-  if(!at||clash(at,start,start+total(kind)*1000,busy))return null
+  if(!at||inMarket(at,start)||clash(at,start,start+total(kind)*1000,busy))return null
   return make(kind,at,start,`${kind}:${i},${j}:${n}`,unit(i,j,n,23))
 }
 // One of the spots that suit kind, by u (0..1).

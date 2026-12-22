@@ -6,6 +6,7 @@
     {"name":"forelli-below","town":"Tallinn","look":[-2543,2131,12,322,-12],"lift":4,"shows":"B1662 Forelli from the pavement, looking up at the underside"},
     {"name":"forelli-above","town":"Tallinn","look":[-2543,2131,43,238,55],"lift":2,"shows":"B1662 Forelli above the two buildings and their link"},
     {"name":"panel-block","town":"Tallinn","look":[2773,1089,200,180,22],"player":[2773,1000],"ground":18.79,"shows":"Lasnamäe panel blocks"},
+    {"name":"christmas-market","town":"Tallinn","look":[623,120,44,140,30],"ground":0,"time":"23:00","shows":"B1688 the Christmas market on Raekoja plats from above (--season winter)"},
     {"name":"old-town-wall","town":"Tallinn","look":[380,330,90,45,15],"player":[316,394],"ground":20.63,"shows":"Old Town wall and towers by Neitsitorn"},
     {"name":"kesklinn-street","town":"Tallinn","look":[1480,124,45,90,8],"ground":-11.09,"lift":2,"shows":"Narva mnt in Kesklinn at street level"},
     {"name":"parnu-zebra","town":"Tallinn","look":[483,1756,40,0,25],"ground":3.36,"shows":"Pärnu mnt zebra crossing without lights"},

@@ -5,10 +5,11 @@ import {inside} from './city.js'
 
 export const climb=2.2,rays=12,reach=40
 // Stuck: inside a house below its roof, or every straight way out meets a wall higher than one can climb before a
-// street or 40 m of open ground (a closed courtyard, a gap between houses).
+// street or 40 m of open ground (a closed courtyard, a gap between houses). What stands free with a way round it
+// (the huts of the Christmas market, B1688) shuts nobody in.
 export function trapped(walls,x,y,z,onRoad){
   if(blocked(walls,x,y,z,.05))return true
-  const high=(u,v)=>walls.some(b=>(!b.base||y+1.9>b.base)&&inside(b,u,v,.32)&&(b.roofAt?.(u,v)??b.h)>y+climb)
+  const high=(u,v)=>walls.some(b=>!b.free&&(!b.base||y+1.9>b.base)&&inside(b,u,v,.32)&&(b.roofAt?.(u,v)??b.h)>y+climb)
   for(let i=0;i<rays;i++){
     const a=i*Math.PI*2/rays,s=Math.sin(a),c=Math.cos(a)
     let open=true

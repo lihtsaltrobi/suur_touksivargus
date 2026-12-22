@@ -146,6 +146,7 @@ translates, but nobody has compared it.
 | `stickers.js` | stickers on the backs of cars | drawn, not checked |
 | `shop-signs.js` | shop front boards and blades | ported |
 | `sign-atlas.js` | small text signs from one two-channel atlas | ported |
+| `market-art.js` | the Christmas market's lamplight, lamps and trodden snow (B1688) | ported |
 | `ads.js` | advert boards | drawn, not checked |
 | `skyline.js` | the far skyline beyond the 3×3 tiles | ported |
 | `puddle.js` | puddles in paved 5 m cells after rain | drawn, not checked |

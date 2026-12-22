@@ -26,6 +26,7 @@ import './tartu-jaam-hall.js' // B1612
 import './erm-hall.js' // B1613
 import './sync.js'
 import './city-events.js'
+import './market-live.js' // B1688
 import './city-run.js'
 import './hitch.js'
 import './treeman.js'

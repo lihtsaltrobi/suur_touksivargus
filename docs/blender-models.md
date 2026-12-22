@@ -86,3 +86,13 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 4. In the game: by day, at night with the lamps on, braking, a door open, broken glass, a wreck, a flat tyre, someone on the roof, someone inside; then drive past at 14 m/s and watch the shapes change.
 5. Tests: the parts are there, the size, the wheels against `wheelSpots`, the lamps against `spots`, the heights against `car-bodies.js`, the triangles and the file size, and the game without the file.
 6. The README's list of features.
+
+## Not a car: the Christmas market (B1688)
+
+`tools/blender/market.py` makes the huts, the goods, the tree, the carousel, the stage and the train into one file, `public/models/market.glb` (0.7 MB, `fetchModels` in `public/market-art.js`):
+
+```sh
+"$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/market.py -- --out public/models/market.glb [--renders .debug/r] [--only Long,Tree]
+```
+
+A part is named `<Model>_<look>`; the looks (a colour, whether it takes the hut's paint or lamplight) are in `looks` in `market-art.js`. Lamps are not modelled: the script writes only their points (`bulbs`), which the game draws as one mesh of small squares. The game's front is -z here too.

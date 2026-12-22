@@ -112,3 +112,9 @@ test('only the near neighbours are looked at: far tiles are not opened, far walk
   const me={x:0,y:0,z:0},list=[{x:.3,y:0,z:0}]
   shoulder(me,list);close(me.x,-.3)
 })
+test('B1688: a push leaves the player no closer to a wall than walking allows, or no step would be free again',async()=>{
+  const {readFile}=await import('node:fs/promises'),read=f=>readFile(new URL('../public/'+f,import.meta.url),'utf8')
+  const {WALL}=await import('../public/jostle-rules.js'),walk=await read('movement.js'),push=await read('jostle.js')
+  assert.ok(walk.includes(`inside(b,p.x,p.z,${String(WALL).replace('0.','.')})`),'the margin walking keeps')
+  assert.ok(walk.includes('free(p,WALL)'));assert.ok(!/inside\(b,x,z,\.3\)/.test(push))
+})

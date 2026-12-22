@@ -3,6 +3,9 @@
 // Each person is a circle of RADIUS on the ground. Pure, for jostle.js and the tests.
 import {say} from './valka-rules.js'
 export const RADIUS=.3,REACH=2*RADIUS
+// How far from a wall a push may leave the player: no closer than walking itself allows (movement.js). At .3 a player
+// pushed between someone and a counter stood inside the walking margin and no step in any direction was free (B1688).
+export const WALL=.32
 // Only people within SCAN metres on both axes are looked at, gathered again every EVERY seconds: even a boosted
 // sprint and a jogger head-on close under 3 m in that time.
 export const SCAN=6,EVERY=.2

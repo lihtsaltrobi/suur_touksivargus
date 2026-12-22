@@ -6,8 +6,8 @@
 // houses, of the town hall and of the Christmas market's ring of stalls (market-rules.js, r 10 about 623.5, 126.6).
 // A named point is a stop where the guide talks.
 export const loop=[
-  {x:600,z:104,stop:'Kaupmeeste majad'},{x:624,z:99},{x:650,z:100,stop:'Raeapteek'},{x:654,z:122},
-  {x:642,z:138,stop:'Raekoda'},{x:624,z:142.5},{x:606,z:140,stop:'Vana Toomas'},{x:592,z:124}
+  {x:594,z:101,stop:'Kaupmeeste majad'},{x:624,z:98},{x:650,z:100,stop:'Raeapteek'},{x:654,z:122},
+  {x:642,z:138,stop:'Raekoda'},{x:624,z:142.5},{x:603,z:140.5,stop:'Vana Toomas'},{x:587,z:122}
 ]
 export const speed=.6,stay=40,around=160
 // The corners are rounded off (three rounds of cutting each corner a quarter of the way in), so that people

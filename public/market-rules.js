@@ -1,3 +1,4 @@
+import {square,huts,front} from './market-layout.js'
 // B887: the Christmas market on Raekoja plats. Pure rules: when it is open, where
 // the stalls stand, what they sell and what happens to someone who does not pay.
 
@@ -20,9 +21,8 @@ function season(now){
   return month===12||month===11&&day>=20||month===1&&day<=7
 }
 
-// The tree stands between the three footpaths of the square (59.4373 N, 24.7453 E).
-// The stalls form a ring around it and open towards it.
-export const square={x:623.5,z:126.6,r:10}
+// B1688: the tree, the huts and all else on the square stand where market-layout.js puts them.
+export {square}
 // B1008: prices as at the real market in Tallinn, where a mug of glögi costs about €6 to €8.
 export const goods=[
   {name:'Glögi',sign:'GLÖGI',price:7,heal:20,line:'Ettevaatust, kuum!'},
@@ -32,13 +32,15 @@ export const goods=[
   {name:'Mandariinid',sign:'MANDARIINID',price:4,heal:8,line:'Magusad ja ilma kivideta.'},
   {name:'Ahjuõun',sign:'AHJUÕUNAD',price:5,heal:10,line:'Kohe ahjust, mee ja pähklitega.'},
 ]
-// A stall faces the tree: a is its rotation, front the spot where a customer stands.
-export const stalls=goods.map((good,i)=>{
-  const a=(i+.5)*Math.PI*2/goods.length,u=Math.sin(a),v=Math.cos(a)
-  return {i,x:square.x+u*square.r,z:square.z+v*square.r,a,front:{x:square.x+u*(square.r-2),z:square.z+v*(square.r-2)}}
-})
+// B1688: the first six stalls form a ring round the tree and open towards it: a is a stall's rotation, front the spot
+// where a customer stands, i which of the goods it sells. More of the huts sell the same food; the others only show
+// their wares and have a line to say.
 export const reach=1.7
-export const nearest=p=>stalls.find(s=>Math.hypot(p.x-s.front.x,p.z-s.front.z)<reach)
+export const spots=huts.map(h=>({...h,i:h.good,front:front(h,2)}))
+export const stalls=spots.slice(0,goods.length),shops=spots.filter(h=>h.i!==undefined),show=spots.filter(h=>h.show)
+const closest=(list,p)=>{let best,d=reach;for(const s of list){const q=Math.hypot(p.x-s.front.x,p.z-s.front.z);if(q<d){d=q;best=s}}return best}
+export const nearest=p=>closest(shops,p)
+export const looking=p=>closest(show,p)
 
 // Goods that were not paid for cost twice the price, and nobody on the market
 // serves the player before that is settled.

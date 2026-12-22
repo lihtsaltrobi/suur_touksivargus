@@ -14,11 +14,12 @@ export const lines=['Kus see kink on?!','Kõik on läbi müüdud!','Mul on veel 
   'Eelmisel aastal kinkisin ka küünla…','Kas e-pood jõuab veel õigeks ajaks?!','Kingikaart! Kingikaart on alati hea!','Lapsed tahavad mingit tõuksi!',
   'Ma lubasin, et see aasta alustan varem…','Kas see on ikka õige suurus?!','Pakkepaber on otsas!']
 export const lineOf=(seed,t)=>lines[Math.abs((seed|0)*7+t)%lines.length]
+export const rounds={from:5.7,apart:1.15} // m from the tree: between the cash machine and the counters (B1688)
 // Where runner k of a place is at time t (s). Round the open market square: a loop at its own radius, clear of the
-// tree. In front of a shop (a is its facing): back and forth along the shopfront, never into the building.
+// tree, the cash machine and the counters of the first ring (B1688). In front of a shop (a is its facing): back and forth along the shopfront, never into the building.
 export function loop(place,k,t){
   if(place.a==null){
-    const r=6.5+k*1.6,w=speed/r*(k%2?1:-1),a=t*w+k*2.1
+    const r=rounds.from+k*rounds.apart,w=speed/r*(k%2?1:-1),a=t*w+k*2.1
     return {x:place.x+Math.sin(a)*r,z:place.z+Math.cos(a)*r,a:headingOf(w*Math.cos(a),-w*Math.sin(a))}
   }
   const span=6,u=(t*speed/span*(1+k*.13)+k*.37)%2,f=u<1?u:2-u,s=(f-.5)*span,dir=u<1?1:-1

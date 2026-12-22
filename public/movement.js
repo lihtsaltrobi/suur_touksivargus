@@ -17,6 +17,7 @@ import {toast} from './hud.js'
 import {progress as saved} from './progress.js'
 import {guard} from './fists.js'
 import {separate} from './spacing.js'
+import {WALL} from './jostle-rules.js'
 import {standing} from './local-npcs.js'
 import {stops} from './props-rules.js'
 import * as sound from './sound.js'
@@ -511,9 +512,9 @@ export function spacePeople(){
     const {actor,id}=t.walkers[i]
     if(Math.abs(actor.position.x-p.x)<65&&!reactions.has(id)&&distance(actor.position)<65)people.push(actor.position)
   }
-  const free=q=>(x,z)=>G.walls.some(b=>b.h>q.y+.32&&inside(b,x,z,.3)&&roof(b,x,z)>q.y+.32)||G.props.some(b=>b.h>q.y+.32&&inside(b,x,z,.3))
+  const free=(q,r=.3)=>(x,z)=>G.walls.some(b=>b.h>q.y+.32&&inside(b,x,z,r)&&roof(b,x,z)>q.y+.32)||G.props.some(b=>b.h>q.y+.32&&inside(b,x,z,r))
   if(!p.ride&&!p.seat&&!down()){
-    const blocked=free(p)
+    const blocked=free(p,WALL)
     for(const q of others)separate(p,q,blocked,net.id<q.id?-1:1)
     // B1554: a passer-by reeling from a blow and the local characters (local-npcs.js) do not step aside,
     // so the player stops against them instead of walking through.
