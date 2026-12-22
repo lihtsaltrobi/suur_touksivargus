@@ -13,6 +13,8 @@ const log=[]
 const optIn=()=>{try{return location.search!=='?test'||sessionStorage.getItem('loading-test')==='1'}catch{return false}}
 // Whether the screen holds the player (movement.js).
 export const loading=()=>!!state?.visible
+// B1837: whether the first picture is still held back for its programs (nothing is drawn yet), for the picture tools.
+export const undrawn=()=>state?.reason==='join'&&!drawable
 
 function screen(){
   if(el)return el

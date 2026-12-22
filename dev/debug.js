@@ -17,6 +17,7 @@ import {plain} from './plain.js'
 import {dismount} from './dismount.js'
 import {toast} from './hud.js'
 import {cityReady} from './loading-rules.js'
+import {undrawn} from './loading.js'
 import {rank,parseAt,formatAt,withAt,nudge,viewpoint,pick,lineDistance,orbit,weathers,clockMinutes,verdicts,within,frozenAt} from './debug-rules.js'
 
 const cats={bridges:'Viaduktid',footbridges:'Kergliiklussillad',buildings:'Hooned',landmarks:'Suured hooned',grades:'Mõõdetud ristumised',places:'Paigad',fuel:'Tanklad',roads:'Maanteede ääred'}
@@ -340,7 +341,7 @@ function lookAt(x,z,dist=60,heading=0,pitch=30){
 }
 // Every tile around the player or the free camera built from all its data and not waiting for a rebuild: the
 // loading screen's rule (loading-rules.js, B1493), and the debug landing done.
-const ready=()=>!landing&&cityReady(town.tiles.values())
+const ready=()=>!landing&&!undrawn()&&cityReady(town.tiles.values())
 
 // --- links: ?at= follows the view, so a reload lands in the same place and camera ------------------------
 const here=()=>formatAt(fly.held||p,fly.on?fly:null)
