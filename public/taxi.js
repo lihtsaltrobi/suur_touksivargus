@@ -3,6 +3,7 @@
 import {T,box,vehicle,flats,dispose,group,bake,twoSided,ink,white} from './art.js'
 import {takso,isBolt,taxiPaint,cabName,brand} from './bolt-rules.js'
 import {hailCar} from './hatch-art.js'
+import {classicBody} from './cab-body.js'
 
 export const green=takso,lane=1.52,cruise=15
 // €3 to get in and €1 for every full 100 m driven. B1460: past 5 km the long-distance rate, €0.70 a km
@@ -210,21 +211,24 @@ function roofSign(){
   return roof={geo:twoSided(.78,.22,.16),mat:new T.MeshBasicMaterial({map})}
 }
 // A green car with a TAKSO roof light, facing -z like every vehicle. B1616: in a ride-hailing paint (bolt-rules.js)
-// the hatch or estate with the brand on its doors instead.
+// the hatch or estate with the brand on its doors instead. B1819: on the family saloon's body (cab-body.js), its roof
+// light lower and further back, its checks further out: by body [how far the light is moved up and back, middle and width of the checks' ground].
+const trims={Car:[0,0,.894,.025],Saloon:[-.047,.25,.9,.04]}
 export function cab(g,wear=0,tyres=0,crush,color=green){
   if(isBolt(true,color))return hailCar(g,color,wear,tyres,crush)
-  const o=vehicle(g,'Car',green,wear,0,undefined,crush)
+  const body=classicBody()||'Car',[up,back,side,deep]=trims[body],skin=side+deep/2
+  const o=vehicle(g,'Car',green,wear,0,body,crush)
   const trim=group(o)
-  box(trim,ink,0,1.465,.1,.94,.07,.371)
-  box(trim,0xfafff6,0,1.58,.1,.82,.2,.3)
+  box(trim,ink,0,1.465+up,.1+back,.94,.07,.371)
+  box(trim,0xfafff6,0,1.58+up,.1+back,.82,.2,.3)
   for(const d of [-1,1]){
-    box(trim,ink,d*.894,.622,0,.025,.174,1.91)
-    for(let i=0;i<16;i++)box(trim,white,d*.91,.58+(i%2)*.084,(i-7.5)*.117,.012,.084,.117)
-    box(trim,0xffd24d,d*.416,1.587,.1,.032,.17,.273)
+    box(trim,ink,d*side,.622,0,deep,.174,1.91)
+    for(let i=0;i<16;i++)box(trim,white,d*(skin+.0035),.58+(i%2)*.084,(i-7.5)*.117,.012,.084,.117)
+    box(trim,0xffd24d,d*.416,1.587+up,.1+back,.032,.17,.273)
   }
-  bake(trim,'taxi-trim')
+  bake(trim,'taxi-trim-'+body)
   const {geo,mat}=roofSign()
-  const m=new T.Mesh(geo,mat);m.position.set(0,1.6,.1);o.add(m)
+  const m=new T.Mesh(geo,mat);m.position.set(0,1.6+up,.1+back);o.add(m)
   return tyres?flats(o,'Car',tyres):o
 }
 

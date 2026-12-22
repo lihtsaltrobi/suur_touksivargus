@@ -3,7 +3,8 @@
 // B1647: the stand-in is the car's own model thinned out (car-lite.js), and the two cross-fade over a band round the
 // switch instead of swapping in one frame. B1773: over a quarter of a second, so none stays half drawn. Pure, for far-cars.js, unseen.js and the tests.
 import {SPECS,range,simpler,standInShare} from './lod-rules.js'
-import {isBolt,bodyOf} from './bolt-rules.js'
+import {isBolt} from './bolt-rules.js'
+import {cabBody} from './cab-body.js'
 import {officialBody} from './patrol-rules.js'
 import {firm} from './trucks-rules.js'
 
@@ -15,8 +16,8 @@ export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wa
 // colours: made in Blender they are too heavy to be drawn whole far off. In a chase (the lamps flash) they are.
 const official=car=>officialBody(car)||(car.police?'PatrolVan':null)
 export const stands=car=>types.has(car.type)&&(!car.taxi||isBolt(car.taxi,car.color))&&!car.crash&&!car.pursuit&&!car.stolen
-// The shape that stands in for a car: its type's, or a ride-hailing taxi's own body.
-export const standIn=car=>car.taxi&&bodyOf(car.color)||official(car)||(car.type==='Truck'&&car.color===firm?'TruckTeal':car.type)
+// The shape that stands in for a car: its type's, or a taxi's own body.
+export const standIn=car=>car.taxi&&cabBody(car.color)||official(car)||(car.type==='Truck'&&car.color===firm?'TruckTeal':car.type)
 // From how far: B1640, where the car is some 40 pixels long in the picture (lod-rules.js; height: the drawing buffer's,
 // fov: the camera's), but never nearer than `far` m, a little nearer on the slower tiers; at least `slack` m either way
 // so no car flickers at the edge. Without a picture, the floor.

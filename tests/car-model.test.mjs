@@ -13,6 +13,8 @@ import {wheelSpots} from '../public/tyres.js'
 import {spots} from '../public/lamp-rules.js'
 import {GLASS,HEAD,TAIL,PAINT} from '../public/car-shine-rules.js'
 import {cab} from '../public/taxi.js'
+import {cabBody,shapeType} from '../public/cab-body.js'
+import {takso} from '../public/bolt-rules.js'
 import {fakeCanvas} from './helpers/canvas.mjs'
 
 const boxOf=geo=>{geo.computeBoundingBox();return geo.boundingBox},tris=geo=>(geo.index?geo.index.count:geo.attributes.position.count)/3
@@ -63,11 +65,35 @@ test('one stands on the roof, the bonnet and the glass where the model has them'
 })
 test('the TAKSO wears its checks and its roof light on the body, not in the air or in it',()=>{
   globalThis.document=fakeCanvas()
-  const o=cab(new T.Group()),list=meshesOf(o),paint=new T.Mesh(blender.Car.get('paint'),new T.MeshBasicMaterial({side:T.DoubleSide})),trim=boxOf(list[1].geometry)
-  for(const z of [-.7,0,.7]){
-    const gap=trim.max.x-new T.Raycaster(new T.Vector3(3,.62,z),new T.Vector3(-1,0,0)).intersectObject(paint)[0].point.x
-    assert.ok(gap>.005&&gap<.05,z+' '+gap)
-  }
+  // On the family saloon's body, and on the ordinary car's when saloon.glb is missing.
+  const kept=blender.Saloon
+  try{
+    for(const [body,middle] of [['Saloon',.35],['Car',.1]]){
+      if(body==='Car')blender.Saloon=null
+      const o=cab(new T.Group()),list=meshesOf(o),paint=new T.Mesh(blender[body].get('paint'),new T.MeshBasicMaterial({side:T.DoubleSide})),trim=boxOf(list[1].geometry)
+      assert.equal(list.length,3,'the body, the trim and the roof light\'s word');assert.equal(o.userData.shell,'Car');assert.equal(o.userData.body,body==='Car'?undefined:body)
+      const wheels=list[0].geometry.userData.pieces.filter(p=>p.kind==='wheel').map(p=>new T.Vector3().setFromMatrixPosition(p.matrix))
+      assert.ok(wheels.length===4&&wheels.every(q=>Math.abs(Math.abs(q.z)-wheelSpots[body][2])<1e-6),body)
+      for(const z of [-.9,-.7,0,.7,.9])for(const y of [.55,.62,.7]){
+        const flank=new T.Raycaster(new T.Vector3(3,y,z),new T.Vector3(-1,0,0)).intersectObject(paint)[0].point.x,gap=trim.max.x-flank
+        assert.ok(gap>.005&&gap<.05,body+' '+[y,z,gap])
+      }
+      // The light's foot: from its lowest point up it stands in the roof under its middle, and its white part over it.
+      const at=list[1].geometry.attributes.position,foot=Math.min(...Array.from({length:at.count},(_,i)=>at.getY(i)).filter(y=>y>1.2))
+      const roof=(x,z)=>new T.Raycaster(new T.Vector3(x,3,z),new T.Vector3(0,-1,0)).intersectObject(paint)[0].point.y
+      assert.ok(foot<roof(0,middle)+.001&&foot>roof(0,middle)-.05,body+' '+foot+' '+roof(0,middle))
+      if(body==='Saloon')for(const x of [-.45,.45])for(const z of [.2,.5])assert.ok(foot<roof(x,z)+.002,'no gap at the corners '+[x,z,foot,roof(x,z)])
+      assert.ok(Math.abs(list[2].position.z-middle)<1e-6&&list[2].position.y-.11>roof(0,middle))
+    }
+  }finally{blender.Saloon=kept}
+})
+test('a classic taxi has the measures of the saloon it is drawn as and rides as a Car',()=>{
+  assert.equal(cabBody(takso),'Saloon');assert.equal(cabBody(0xf1f1ec),'Touring')
+  assert.equal(shapeType('Car',true,takso),'Saloon');assert.equal(shapeType('Car',true,undefined),'Saloon')
+  assert.equal(shapeType('Car',true,0xf1f1ec),'Car');assert.equal(shapeType('Car',false,takso),'Car');assert.equal(shapeType('Van',true,takso),'Van')
+  assert.ok(solid(0,0,0,shapeType('Car',true,takso),0).stand)
+  const kept=blender.Saloon
+  try{blender.Saloon=null;assert.equal(cabBody(takso),null);assert.equal(shapeType('Car',true,takso),'Car')}finally{blender.Saloon=kept}
 })
 test('without the file the hand-built car stands in, as narrow',async()=>{
   const warn=console.warn;console.warn=()=>{}

@@ -7,7 +7,7 @@ import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
 import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround} from './lamp-rules.js'
-import {bodyOf} from './bolt-rules.js'
+import {cabBody} from './cab-body.js'
 import {variant} from './precompile.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
@@ -124,8 +124,8 @@ onSetup(()=>{
     })
   }
 })
-// B1616: a ride-hailing taxi's lamps are where its own body has them.
-const kindOf=(type,police,taxi,color)=>police?type==='Van'?'PatrolVan':'Patrol':taxi&&bodyOf(color)||type
+// B1616: a taxi's lamps are where its own body has them.
+const kindOf=(type,police,taxi,color)=>police?type==='Van'?'PatrolVan':'Patrol':taxi&&type==='Car'&&cabBody(color)||type
 // Everything with an engine running: {id, o the drawn group at pos, back its last section, kind, speed, wear}.
 // B1730: one list and its records, filled anew by each call, so read it at once and keep neither.
 const running=[],engines=[]

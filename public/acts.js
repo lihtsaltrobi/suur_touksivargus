@@ -5,7 +5,8 @@ import {officialBody} from './patrol-rules.js'
 import {dress,patrolBlue} from './patrol.js'
 import {uniform} from './mupo.js'
 import * as stroke from './stroke-rules.js'
-import {cabPaint,bodyOf,doorDecal,hailed} from './bolt-rules.js'
+import {cabPaint,doorDecal,hailed} from './bolt-rules.js'
+import {cabBody} from './cab-body.js'
 import {leafDecal} from './hatch-art.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
@@ -71,18 +72,19 @@ const doors={
 doors.Touring=doors.Hatch
 doors.Wagon=doors.Saloon
 doors.Patrol=doors.Mupo={half:.905,hinge:-.72,length:1.12,sill:.27,waist:.9,top:1.34,inset:.2} // B1820: the police estate
-// The body of a car that rides as a Car: a ride-hailing taxi's, a patrol or MUPO car's.
-const coachOf=q=>q.cab?bodyOf(q.color):officialBody(q)
+// The body of a car that rides as a Car: a taxi's (cab-body.js), a patrol or MUPO car's.
+const coachOf=q=>q.cab?cabBody(q.color):officialBody(q)
 const doorOf=type=>doors[type]||doors.Car
 // A taxi (B744) is a green Car whatever its paint; B1616: a ride-hailing one keeps its own (bolt-rules.js).
 const paintOf=q=>q.cab?cabPaint(q.color):q.patrol?patrolBlue:q.color
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 // B1616: bolt, the body of a ride-hailing taxi (B1820: or a police one, without a wordmark): its wordmark swings with the leaf and the opening covers the body's.
+// B1819: the opening of a classic taxi's covers its checks too.
 function door(parent,type,color,side,bolt=null){
   const d=doorOf(bolt||type),g=group(parent),decal=hailed.includes(bolt)&&doorDecal(d,side)
   const paint=type==='Van'?vanPaint(limitPaint(type,color??defaultPaint)):limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
   if(decal)box(g,0x17151f,...decal.opening)
-  else box(g,0x17151f,side*(d.half+.004),(d.sill+d.waist)/2,z,.02,d.waist-d.sill,d.length)
+  else box(g,0x17151f,side*(d.half+(bolt==='Saloon'?.014:.004)),(d.sill+d.waist)/2,z,bolt==='Saloon'?.04:.02,d.waist-d.sill,d.length)
   const leaf=group(g,side*(d.half+.02),0,d.hinge)
   if(decal)leafDecal(leaf,d,side,color)
   box(leaf,paint,0,(d.sill+d.waist)/2,d.length/2,.06,d.waist-d.sill,d.length)

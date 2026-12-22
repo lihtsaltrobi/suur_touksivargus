@@ -150,7 +150,7 @@ test('such a car is two draws (body, marks), at most as heavy as the sports car 
     const geo=meshes.find(m=>m.material===painted).geometry;assert.ok(tris(geo)<8000,String(tris(geo)))
     const wheels=geo.userData.pieces.filter(p=>p.kind==='wheel');assert.equal(wheels.length,4)
     for(const p of wheels)assert.ok(Math.abs(Math.abs(new T.Vector3().setFromMatrixPosition(p.matrix).x)-wheelSpots[body][0])<1e-6)
-    assert.equal(standIn({type:'Car',taxi:true,color:paint}),body);assert.equal(standIn({type:'Car',color:paint}),'Car');assert.equal(standIn({type:'Car',taxi:true,color:takso}),'Car')
+    assert.equal(standIn({type:'Car',taxi:true,color:paint}),body);assert.equal(standIn({type:'Car',color:paint}),'Car');assert.equal(standIn({type:'Car',taxi:true,color:takso}),'Saloon')
     assert.ok(tris(liteShape(body))<900,String(tris(liteShape(body))))
     // The wordmark lies just outside the door's surface all over, not in it and not far off it.
     const mesh=new T.Mesh(blender[body].get('paint'),new T.MeshBasicMaterial({side:T.DoubleSide}))

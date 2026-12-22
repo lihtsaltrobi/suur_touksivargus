@@ -56,7 +56,7 @@ function ride(v,d,dt,slow){
   const e=v.o.matrixWorld.elements,s=motion(v.id,{x:e[12],z:e[14],e8:e[8],e10:e[10]},dt)
   const skid=v.me?Math.max(p.skid||0,0):wheelSpots[v.type]&&v.player?sliding(s.side,s.along,s.slowing):0
   // The tram runs on rails and throws nothing up.
-  const spot=wheelSpots[v.type],pair=spot?[spot[0],spot[2]]:single[v.type]
+  const spot=wheelSpots[v.kind]||wheelSpots[v.type],pair=spot?[spot[0],spot[2]]:single[v.type]
   if(!pair)return
   const list=wheels({skid,speed:Math.hypot(s.along,s.side),road:s.road,loose:s.loose,snow:now.season==='winter',rain:today.snow?0:today.rain})
   for(const [kind,rate] of list){

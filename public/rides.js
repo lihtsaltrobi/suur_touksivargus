@@ -20,6 +20,7 @@ import {rammed} from './fuel.js'
 import * as sound from './sound.js'
 import {cab as taxiCar} from './taxi.js'
 import {cabPaint,cabName,isBolt,brand} from './bolt-rules.js'
+import {shapeType} from './cab-body.js'
 import {patrolCar} from './patrol.js'
 import {mupoCar} from './mupo.js'
 import {seatOf} from './seats.js'
@@ -398,18 +399,18 @@ export function vehicleSolids(){
   const add=(x,y,z,type,a,high,ref,slot=0)=>{const b=body(x,y,z,type,a,high);if(b){b.ref=ref;b.slot=slot;boxes.push(b)}}
   // Keep the 120 m visual and weapon list intact. Only nearby parked
   // vehicles need a walking collider, reconsidered on every step.
-  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,v.type,v.a,undefined,'ride:'+v.id)
-  for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,q.ride,q.a,undefined,'player:'+q.id)
+  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,shapeType(v.type,v.taxi,v.color),v.a,undefined,'ride:'+v.id)
+  for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,shapeType(q.ride,q.cab,q.color),q.a,undefined,'player:'+q.id)
   for(const t of town.tiles.values())for(let i=0;i<t.cars.length;i++){
-    const {actor,type,stolen}=t.cars[i]
+    const {actor,type,stolen,taxi,color}=t.cars[i]
     if(stolen||Math.abs(actor.position.x-p.x)>16)continue
-    if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,type,actor.rotation.y,undefined,actor)
+    if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,shapeType(type,taxi,color),actor.rotation.y,undefined,actor)
   }
   for(const v of town.transit.live)for(let i=0;i<v.pieces.length;i++){const piece=v.pieces[i];if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,3,v,i)}
   for(const {id,box:b,pieces:[q]} of G.trailers)if(distance(b)<20)boxes.push({...solid(b.x,b.z,b.w,b.d,(q?.y??floor(b.x,b.z))+3,b.a),base:q?.y??floor(b.x,b.z),stand:true,ref:'trailer:'+id,slot:0}) // B1396
   // B1484: the taxi coming for the player or waiting for him.
   const taxi=cab.car
-  if(taxi&&distance(taxi.position)<16)add(taxi.position.x,taxi.position.y,taxi.position.z,'Car',taxi.rotation.y,undefined,taxi)
+  if(taxi&&distance(taxi.position)<16)add(taxi.position.x,taxi.position.y,taxi.position.z,taxi.userData.body==='Saloon'?'Saloon':'Car',taxi.rotation.y,undefined,taxi)
   for(const {position:q,rotation:r} of vans())if(distance(q)<16)add(q.x,q.y,q.z,'Van',r.y,undefined,q)
   return boxes
 }

@@ -15,6 +15,7 @@ import {contactLight,contactShader} from './contact-pads.js'
 import {creaseOn} from './grime.js'
 import {lightOf,tierOf,vehicleShape,KINDS,BODY,lampNear,LAMP} from './contact-rules.js'
 import {wheelSpots} from './tyres.js'
+import {shapeType} from './cab-body.js'
 import {hulls} from './thing-rules.js'
 import {daylightAt} from './clock.js'
 import {litAt} from './lit-rules.js'
@@ -133,13 +134,13 @@ function update(){
     for(const q of [p,...(w.others||[])]){
       const o=G.actors.get(q===p?'me':q.id)
       if(!o?.visible||q.room&&q.room!=='city')continue
-      if(q.ride)car(q.ride,o);else person(o.position.x,o.position.y,o.position.z)
+      if(q.ride)car(shapeType(q.ride,q.cab,q.color),o);else person(o.position.x,o.position.y,o.position.z)
     }
     const cx=camera.position.x,cz=camera.position.z,r2=range*range,near=(x,z)=>(x-cx)**2+(z-cz)**2<=r2
     for(const t of town.tiles.values()){
       if(Math.abs(t.x-cx)>150+range||Math.abs(t.z-cz)>150+range)continue // a tile wholly out of reach
       for(const rec of t.walkers){const a=rec.actor;if(a.visible&&!a.userData.unseen&&a.parent)person(a.position.x,a.position.y,a.position.z)}
-      for(const c of t.cars){const a=c.actor;if(a?.visible&&!a.userData.unseen&&a.parent)car(c.type,a)}
+      for(const c of t.cars){const a=c.actor;if(a?.visible&&!a.userData.unseen&&a.parent)car(shapeType(c.type,c.taxi,c.color),a)}
       // Not yet sorted (undefined) draws as far (parked-real.js).
       if(tier.parked)for(const q of t.standing||[])if(q.is!=='real'&&q.is!=='taken'&&near(q.x,q.z)){
         turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0))
@@ -147,7 +148,7 @@ function update(){
       }
     }
     for(const v of town.transit?.live||[])for(const o of v.parts)if(o.visible!==false&&o.parent)car(v.k.rail?'Tram':'Bus',o,KINDS.body.dark,v.k.length)
-    if(tier.parked)for(const [id,o] of G.parked){const type=net.state['ride:'+id]?.type;if(type&&o.visible&&o.parent)car(type,o)}
+    if(tier.parked)for(const [id,o] of G.parked){const v=net.state['ride:'+id];if(v?.type&&o.visible&&o.parent)car(shapeType(v.type,v.taxi,v.color),o)}
   }
   mesh.count=n;state.count=n
   if(n)sendUsed(n,mesh.instanceMatrix,shape,wheel)

@@ -5,6 +5,7 @@ import {tracer} from './guns.js'
 import {standing} from './local-npcs.js' // B1504
 import {T,flats,dispose} from './art.js'
 import {wheelSpots,wheelHit} from './tyres.js'
+import {shapeType} from './cab-body.js'
 import {inside} from './city.js'
 import {crimes} from './chase.js'
 import {enclosed} from './physics.js'
@@ -145,10 +146,10 @@ export function shoot(){
 // parked ride in the shared room state, a traffic car or a bus (both local).
 export function tyreTargets(){
   const list=[]
-  for(const q of w.others)if(wheelSpots[q.ride]&&!q.chill&&!together(q,p,net.id))list.push({v:{type:q.ride,x:q.x,y:q.y,z:q.z,a:q.a},player:q})
-  for(const v of G.rides)if(wheelSpots[v.type]&&distance(v)<90)list.push({v:{...v,y:floor(v.x,v.z)+.09},ride:v})
+  for(const q of w.others)if(wheelSpots[q.ride]&&!q.chill&&!together(q,p,net.id))list.push({v:{type:shapeType(q.ride,q.cab,q.color),x:q.x,y:q.y,z:q.z,a:q.a},player:q})
+  for(const v of G.rides)if(wheelSpots[v.type]&&distance(v)<90)list.push({v:{...v,type:shapeType(v.type,v.taxi,v.color),y:floor(v.x,v.z)+.09},ride:v})
   for(const t of town.tiles.values())for(const car of t.cars)if(!car.stolen&&distance(car.actor.position)<90)
-    list.push({v:{type:car.type,...car.actor.position,a:car.actor.rotation.y},car})
+    list.push({v:{type:shapeType(car.type,car.taxi,car.color),...car.actor.position,a:car.actor.rotation.y},car})
   for(const bus of town.transit.live)if(bus.kind!==4&&!bus.k.rail&&distance(bus)<90)
     list.push({v:{type:'Bus',...bus.parts[0].position,a:bus.parts[0].rotation.y},bus})
   return list
