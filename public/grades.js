@@ -6,6 +6,7 @@
 // (B1421) is a road carried over others on a viaduct and its ramps: the OSM ways running along it take its
 // height, and the ground and every road crossing under it keep their own. A ground line (B1424) raises the
 // ground to it, like a rail bed without the rails: the plateau at a bridge abutment the elevation model rounds off.
+// A yard line (B1813) lays the ground and the tracks beside a railway platform on its slope.
 
 // Side slopes of a cut or an embankment are 1:1 and reach at most 8 m out. Under a road the ground lies just
 // below it and stays level one ground cell (city.js, 3.1 m) past the corridor, so no slope pokes through.
@@ -85,6 +86,7 @@ export function shape(grades,x,z,base){
     y=Math.max(y,h)
     if(g.kind==='ground')bank=Math.max(bank,h)
   }
+  y=yards(grades,x,z,y)
   const raised=y
   for(const g of grades)if(g.kind==='road'){
     if(far(g,x,z,g.half+edge(g)+fall))continue
@@ -96,6 +98,17 @@ export function shape(grades,x,z,base){
     y=Math.min(y,bank>cut?cut+(bank-cut)*t:cut)
   }
   return y
+}
+
+// B1813: the ground and the tracks beside a railway platform made even with it (platform-rules.js yard()): the line's own
+// height, up or down, over its width, eased out over 6 m to the sides and `blend` metres at its ends.
+const verge=6,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+export function yards(grades,x,z,base){
+  for(const g of grades)if(g.kind==='yard'){
+    const p=nearest(g.line,x,z);if(!p||p.d>g.half+verge||p.s<.01||p.s>g.length-.01)continue
+    base+=(p.h-base)*soft((g.half+verge-p.d)/verge)*soft(p.s/g.blend)*soft((g.length-p.s)/g.blend)
+  }
+  return base
 }
 
 // B1467: a patch of measured ground in cells of step metres ({x,z,step,cols,rows,h} game heights row by row from

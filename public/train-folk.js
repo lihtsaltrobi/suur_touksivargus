@@ -6,7 +6,8 @@ import {wardrobe} from './crowd.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {passengers} from './train-folk-rules.js'
 import {frames,world} from './balta.js'
-import {onFrame,testApi,p,w,net,outside,distance,floor} from './game.js'
+import {onFrame,testApi,p,w,net,town,outside,distance,floor} from './game.js'
+import {walkOn} from './platform-rules.js'
 
 const [cx,cz]=world(frames.jaam,0,-45),centre={x:cx,z:cz}
 let crowd=null,list=[]
@@ -23,7 +24,7 @@ function draw(t){
       o={actor:stand(pedestrian(crowd.g,look%4,q.way==='off'?{...profile,bag:1+look%3}:profile,true)),posed:null}
       crowd.people.set(q.id,o)
     }
-    o.actor.position.set(q.x,floor(q.x,q.z,o.actor.position.y||undefined),q.z);o.actor.rotation.y=q.a
+    o.actor.position.set(q.x,walkOn(town.current(q.x,q.z)?.decks,q.x,q.z)?.y??floor(q.x,q.z,o.actor.position.y||undefined),q.z);o.actor.rotation.y=q.a
     if(poseDue(t,o.posed,q.seed,q.x,q.z,p.x,p.z)){o.posed=t;stepNpc(o.actor,t,q.seed%100*.07)}
   }
   for(const [id,o] of crowd.people)if(!seen.has(id)){o.actor.removeFromParent();crowd.people.delete(id)}

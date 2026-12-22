@@ -7,6 +7,7 @@ import {wardrobe} from './crowd.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {atStop,stopsOf,doorsAt,atBerth} from './transit-folk-rules.js'
 import {seaLevel,ships} from './ferry.js'
+import {walkOn} from './platform-rules.js'
 import {onFrame,testApi,p,w,net,town,outside,distance,floor} from './game.js'
 
 const sight=160,poles=new Map()
@@ -25,7 +26,7 @@ function gather(){
   const now=town.transit.clock?.()??net.now()/1000,out=[]
   for(const v of town.transit.live){
     if(Math.hypot(v.x-p.x,v.z-p.z)>sight+60)continue
-    for(const i of stopsOf(v))for(const q of atStop(v.r,v.dep,i,now,pole(v.r,i)))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push(q)
+    for(const i of stopsOf(v))for(const q of atStop(v.r,v.dep,i,now,pole(v.r,i)))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push(v.k.rail?{...q,rail:true}:q)
   }
   const t=net.now()/1000
   for(const s of ships()){
@@ -46,7 +47,10 @@ function draw(t){
       o={actor:stand(pedestrian(crowd.g,look%4,profile,true)),posed:null}
       crowd.people.set(q.id,o)
     }
-    const ground=floor(q.x,q.z,o.actor.position.y||undefined)
+    // B1813: off and on a train: on the platform's plane, across the gap too, and not off its back.
+    const deck=!q.ship&&q.rail&&walkOn(town.current(q.x,q.z)?.decks,q.x,q.z,true)
+    if(deck){q.x=deck.x;q.z=deck.z}
+    const ground=deck?deck.y:floor(q.x,q.z,o.actor.position.y||undefined)
     const y=q.deck!=null&&q.ship?Math.max(ground,ground+(seaLevel()+q.ship.deck-ground)*q.deck):ground
     o.actor.position.set(q.x,y,q.z);o.actor.rotation.y=q.a
     if(poseDue(t,o.posed,q.seed,q.x,q.z,p.x,p.z)){o.posed=t;stepNpc(o.actor,t,q.seed%100*.07)}

@@ -24,6 +24,9 @@ export const stops=[
   const [x,z]=project([lon,lat])
   return {x,z,a,name,label:name==='Tallinn'?'Balti jaam':name}
 })
+// B1813: here the platform is an island between two tracks, narrower than half the usual one: people stand v metres from
+// the stop's point, in its middle (platform-rules.js plan()).
+for(const name of ['Narva','Viljandi','Jõgeva','Rapla','Valga','Paldiski','Aegviidu'])stops.find(s=>s.name===name).v=-1.2
 export function nearby(x,z,r){
   return stops.find(s=>Math.abs(s.x-x)<r&&Math.abs(s.z-z)<r&&Math.hypot(s.x-x,s.z-z)<r)
 }

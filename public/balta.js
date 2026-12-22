@@ -1,15 +1,16 @@
-import {group,box,cyl,orb,sign,ink,white,yellow,pedestrian} from './art.js'
+import {group,box,cyl,orb,sign,ink,white,pedestrian} from './art.js'
 import {terrain} from './streets.js'
 import {hall,front,gunStall,farmStall} from './market-front.js'
 import {gunStall as stallName,shops as brands} from './parody-names.js'
 import {crown} from './shop-looks.js'
-import {tracks as lines} from './trains-data.js'
+import {jaam,platforms,between,topAt} from './platform-rules.js'
+import {platforms as decksOfBalti} from './platform-art.js'
 
 // Balti jaam, its market and the Kopli tram stop, built by hand after the real
 // place. Each frame is a site origin and heading fitted to the OpenStreetMap
 // footprints: local x runs along the building, local z across it.
 export const frames={
-  jaam:{x:157,z:-166,a:.5795}, // Station building, x along the tracks to the buffers, z to Toompuiestee
+  jaam, // Station building, x along the tracks to the buffers, z to Toompuiestee
   turg:hall, // Market hall, x towards the station, z away from Kopli
   aida:{x:-17,z:-346,a:.093}, // Old limestone storehouse wing along Kopli
   tram:{x:217,z:-292.5,a:.087}, // Kopli tram stop
@@ -44,7 +45,7 @@ export function excluded(line){
 export const owns=(t,x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
 
 const stone=0xc4bca9,trim=0xe9e2d1,dolo=0x8a8375,slate=0x585c63,glass=0x33465d,steel=0x3d434b
-const limestone=0xd2cdc1,roof=0x4b4f56,wood=0xb88a5c,concrete=0xaeaaa2
+const limestone=0xd2cdc1,roof=0x4b4f56,wood=0xb88a5c
 function rect(t,f,u,v,w,d,h){
   const o=frames[f],[x,z]=world(o,u,v)
   t.solids.push({x,z,w,d,h,a:o.a,c:Math.cos(o.a),s:Math.sin(o.a)})
@@ -196,27 +197,11 @@ function burgerFront(g){
   box(c,red,0,0,.6,2.4,.1,1.2);box(c,orange,0,-.08,1.2,2.4,.2,.06)
 }
 
-// Platforms of tracks 3 to 9 between the rails, as in OpenStreetMap. Their top
-// sits 1 cm above the boarding platform in rail.js and hides it in one slab.
-export const platforms=[[-110,40,-27.5,-21.1],[-110,40,-37.6,-31],[-110,40,-47.1,-40.4],[-110,40,-57,-48.6],[-110,46,-66.2,-58.2],[-74,1,-76,-70]]
+// The platforms of tracks 3 to 9 and the room the trains leave them are in platform-rules.js (B1813).
+export {platforms,between}
 const rails=[-19.1,-29.2,-39,-48.7,-58.5,-67.8]
-// B1391: how much of a platform is left between u0 and u1 when the trains on both sides have their room, or null.
-const ways=lines.map(({in:l})=>Array.from({length:l.length/2},(_,i)=>local(frames.jaam,l[i*2],l[i*2+1])))
-const trackAt=(l,u)=>{
-  for(let i=1;i<l.length;i++){const [[a,b],[c,d]]=[l[i-1],l[i]];if((a-u)*(c-u)<=0&&a!==c)return b+(d-b)*(u-a)/(c-a)}
-}
-export function between(u0,u1,v0,v1,room=1.6){
-  const mid=(v0+v1)/2
-  for(const l of ways)for(let k=0;k<=4;k++){
-    const v=trackAt(l,u0+(u1-u0)*k/4)
-    if(v===undefined)continue
-    if(v<mid)v0=Math.max(v0,v+room);else v1=Math.min(v1,v-room)
-  }
-  return v1-v0>2?[v0,v1]:null
-}
 // Both speakers stand on the same level slab. Its centre may be in a
 // different terrain tile from the boarding marker, even a few metres away.
-const deckTop=.14
 export function speakerSpots(left,right,near,far){
   const v=-34.6
   if(v<near||v>=far)return []
@@ -224,7 +209,7 @@ export function speakerSpots(left,right,near,far){
   return [16.3,17.85].flatMap((u,i)=>u>=left&&u<right?[{i,x:u-mid,z:v-(near+far)/2,at:world(frames.jaam,u,v)}]:[])
 }
 function locals(t,g,spots){
-  const people=group(t.dynamic,g.position.x,g.position.y+deckTop,g.position.z,g.rotation.y)
+  const people=group(t.dynamic,g.position.x,g.position.y,g.position.z,g.rotation.y)
   const lines=['Который час?','Уже пора!','Kas suitsu on?','Не курю.']
   for(const {i,x,z,at:[X,Z]} of spots){
     const actor=pedestrian(people,i+1,i?{gear:1,hair:1}:{gear:0,hair:2})
@@ -259,19 +244,16 @@ export function buffers(t,g){
   }
 }
 function tracks(t){
-  for(const [u0,u1,v0,v1] of platforms){
+  // B1813: the platforms themselves, drawn by the tile their middle is in.
+  decksOfBalti(t,(t.decks||[]).filter(d=>d.id.startsWith('Balti ')&&owns(t,...world(frames.jaam,(d.u0+d.u1)/2,(d.near[d.near.length>>1]+d.far[d.far.length>>1])/2))))
+  for(const [k,[u0,u1,v0,v1]] of platforms.entries()){
     const n=Math.ceil((u1-u0)/12.5),len=(u1-u0)/n
     for(let i=0;i<n;i++){
       const u=u0+len*(i+.5),edges=between(u-len/2,u+len/2,v0,v1);if(!edges)continue
-      const [near,far]=edges,w=far-near,v=(near+far)/2,g=anchor(t,'jaam',u,v);if(!g)continue
+      const [near,far]=edges,v=(near+far)/2,g=anchor(t,'jaam',u,v),deck=t.decks?.find(d=>d.id==='Balti '+(k+1));if(!g)continue
+      if(deck)g.position.y=topAt(deck,u) // B1813: what stands on the platform, on its plane
       const spots=speakerSpots(u-len/2,u+len/2,near,far)
       if(spots.length)locals(t,g,spots)
-      box(g,concrete,0,deckTop-.52,0,len,1.04,w)
-      for(const s of [-1,1]){
-        box(g,0xd7d3c9,0,.145,s*(w/2-.2),len,.02,.4)
-        box(g,yellow,0,.15,s*(w/2-.6),len,.02,.12)
-      }
-      rect(t,'jaam',u,v,len,w,g.position.y+deckTop)
       // Modern platform canopies on a central row of columns.
       for(let c=-34;c<=38;c+=12){
         if(c<u-len/2||c>=u+len/2||c<u0+2||u1<30)continue

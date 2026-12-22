@@ -17,6 +17,7 @@ import {landcover,validCover} from './landcover.mjs'
 import {waterOf,validWater,ownWater} from './water.mjs'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
+import {platformTiles} from './platforms.mjs'
 import {smoothTiles} from './road-smooth.mjs'
 import {farStreets} from './far-streets.mjs'
 import {fuelYards} from './fuel-yards.mjs'
@@ -165,6 +166,9 @@ const pondsAt=async(i,j)=>ownWater(i,j,index,water)?water[i+','+j]||[]:(await da
 const bridgesAt=roadDefaults({ways:archiveWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
 export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j)]
+// B1813: the railway platforms and the even ground and tracks beside them (server/platforms.mjs).
+const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null),rails:tracksAt,ways:archiveWays,graded:gradedAt,
+  blocks:async(i,j)=>{const entry=archived(i,j);return [...entry?(await cityTile(...entry)).blocks||[]:[],...stationBlocks[i+','+j]||[]]},mapped:name=>stationData.stations[name]})
 // B1505: smooth profiles along the out-of-town car roads the elevation model lays in steps, worked out once
 // (tools/smooth-roads.mjs), so a tile only looks them up.
 const smoothed=smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('./road-smooth.json.gz',import.meta.url)))))
@@ -478,7 +482,9 @@ export async function data(type,i,j){
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
-    const graded=[...await gradedAt(i,j),...smoothed.get(i+','+j)||[]]
+    const {decks,yards:level}=await platformsAt(i,j)
+    if(decks.length)tile.decks=decks
+    const graded=[...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...level]
     if(graded.length)tile.grades=graded
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
     const plaza=vabadusePlaza(i,j);if(plaza)tile.plaza=plaza // B1481

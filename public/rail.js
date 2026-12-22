@@ -4,48 +4,35 @@ import {replaced as tartuJaam} from './tartu-jaam-rules.js'
 
 export {stops,nearby} from './rail-stops.js'
 import {stops} from './rail-stops.js'
+import {topAt,nearAt,farAt,shelterAt,DEEP} from './platform-rules.js'
+import {platforms} from './platform-art.js'
 
-export function arrival({x,z,a},id){
+// B1813: v, how far towards the track one stands where the platform is a narrow island (rail-stops.js).
+export function arrival({x,z,a,v=0},id){
   const shift=(id%5-2)*.82
-  return {x:x+shift*Math.cos(a),z:z-shift*Math.sin(a),a}
+  return {x:x+shift*Math.cos(a)+v*Math.sin(a),z:z-shift*Math.sin(a)+v*Math.cos(a),a}
 }
 
+export {reach} from './platform-rules.js'
 export function platform(t,solid){
   const stop=stops.find(s=>Math.round(s.x/300)*300===t.x&&Math.round(s.z/300)*300===t.z)
   if(!stop)return
-  const {x,z,label,a}=stop,y=t.height(x,z),g=group(t.g,x,y,z,a)
   // B1438: the Vikerrong trains call here now, so no carriage waits on the track. At Balti jaam the full platforms come from balta.js.
-  const L=stop===stops[0]?16:reach(t.rails,stop,t.station?.platform||16)
-  if(stop!==stops[0]){
-    box(g,0xb7b2aa,0,-.21,0,L,.68,4.2)
-    box(g,0xffbd22,0,.14,-1.7,L,.03,.19)
-    station(t,g,stop,L,solid)
-  }
-  t.solids.push(solid(x,z,L,4.2,y+.13,a))
+  // B1813: the platform is one plane over the rails with ramps and stairs (platform-rules.js), what stands on it on that plane.
+  const {x,z,label,a}=stop,deck=stop!==stops[0]&&t.decks?.find(d=>d.id===stop.name),y=deck?topAt(deck,0):t.height(x,z),g=group(t.g,x,y,z,a)
+  if(deck){platforms(t,[deck]);station(t,g,stop,deck,solid)}
   sign(g,label,0,3.97,-2.14,4.1,.78,'#172233','#fff',true)
   sign(g,'RONG',0,4.65,-2.14,2.27,.64,'#ff681e','#172233',true)
 }
 
-// B908: how far the platform can run along the stop's heading before the mapped track bends
-// more than 0.7 m away from it. want is the mapped platform length; 16 m is the least.
-export function reach(rails,{x,z,a},want){
-  const tx=x-3.6*Math.sin(a),tz=z-3.6*Math.cos(a),c=Math.cos(a),s=Math.sin(a)
-  const off=(u,v)=>Math.min(Infinity,...rails.flatMap(line=>line.slice(1).map(([p,q],k)=>{
-    const [m,n]=line[k],dx=p-m,dz=q-n,f=Math.max(0,Math.min(1,((u-m)*dx+(v-n)*dz)/(dx*dx+dz*dz||1)))
-    return Math.hypot(m+f*dx-u,n+f*dz-v)
-  })))
-  for(let L=Math.min(Math.round(want),120);L>16;L-=4){
-    let ok=true
-    for(let d=-L/2;d<=L/2&&ok;d+=2)ok=off(tx+d*c,tz-d*s)<.7
-    if(ok)return L
-  }
-  return 16
-}
 // A shelter with the station name, name boards at both platform ends and, where OSM maps a
 // station house, the name on its wall facing the platform.
-function station(t,g,{x,z,a,label},L,solid){
-  const sx=Math.max(4.6,L/4),glass=0x9fc6d8,frame=0x3c4a57,y=t.height(x,z)
-  const shelter=group(g,sx,0,0)
+function station(t,g,{x,z,a,label},deck,solid){
+  const L=deck.u1-deck.u0,sx=shelterAt(deck),glass=0x9fc6d8,frame=0x3c4a57,up=u=>deck.k*u,y=topAt(deck,sx)
+  // B1813: on an island between two tracks all of it stands further in.
+  const back=u=>Math.min(...[-3,0,3].map(d=>farAt(deck,u+d)))-DEEP,by=back(sx)
+  const wide=Math.min(...[-3,0,3].map(d=>farAt(deck,sx+d)-nearAt(deck,sx+d)))>=2.6 // else no room for it
+  const shelter=group(wide?g:group(t.g).removeFromParent(),sx,up(sx),by)
   shelter.name='station-shelter'
   box(shelter,frame,0,1.25,1.85,6.2,2.5,.12)
   box(shelter,glass,0,1.35,1.78,5.9,2,.05)
@@ -70,10 +57,11 @@ function station(t,g,{x,z,a,label},L,solid){
   sign(shelter,label,0,2.92,-.2,4.6,.62,'#172233','#fff').rotation.y=Math.PI
   sign(shelter,label,0,2.92,2.1,4.6,.62,'#172233','#fff')
   const c=Math.cos(a),s=Math.sin(a)
-  t.solids.push(solid(x+sx*c+1.85*s,z-sx*s+1.85*c,6.2,.3,y+2.6,a))
-  for(const d of [-1,1]){
-    box(g,frame,d*(L/2-1),1.3,1.6,.12,2.6,.12)
-    sign(g,label,d*(L/2-1),2.9,1.6,2.8,.6,'#172233','#fff',true).name='station-board'
+  if(wide)t.solids.push(solid(x+sx*c+(1.85+by)*s,z-sx*s+(1.85+by)*c,6.2,.3,y+2.6,a))
+  for(const u of [deck.u0+1,deck.u1-1]){
+    const v=1.6+farAt(deck,u)-DEEP
+    box(g,frame,u,1.3+up(u),v,.12,2.6,.12)
+    sign(g,label,u,2.9+up(u),v,2.8,.6,'#172233','#fff',true).name='station-board'
   }
   const house=t.station?.house
   // B1431: a house built by hand carries its own name board (B1612: Tartu's too).

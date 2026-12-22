@@ -8,6 +8,7 @@ import {trafficObstacles} from './spacing.js'
 import {throngs} from './throng.js'
 import {jams} from './jams.js'
 import {nearby,stops,platform} from './rail.js'
+import {decksOf} from './platform-rules.js'
 import {terrain,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin} from './build-steps.js'
 import {prepare,underDeck} from './grades.js'
@@ -429,6 +430,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.plaza=tile.plaza||null // B1481
       t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
       t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
+      t.platformPlans=tile.decks
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
@@ -445,6 +447,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
+    t.decks=decksOf(t.platformPlans,t.grid?datum:null) // B1813: the railway platforms on or by the tile
     if(cover)t.cover=cover.grid
     // B1491: the bundled ponds and the lakes and rivers fetched for a tile past the cities, whichever came first.
     if(tile)t.sources.ponds=tile.ponds||[]

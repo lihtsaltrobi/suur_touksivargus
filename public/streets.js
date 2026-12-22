@@ -5,7 +5,8 @@ import {varied} from './material-variety.js'
 import {worn} from './wear.js'
 import {wetted} from './wet.js'
 import {junctionSteps,around} from './junctions.js'
-import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deckAlong} from './grades.js'
+import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deckAlong,yards} from './grades.js'
+import {deckHeight} from './platform-rules.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
 import {lanesOf} from './traffic.js'
@@ -44,7 +45,11 @@ function shaped(tile,i,j){
 }
 // Measured road surface or rail bed at a crossing (grades.js), or null off them.
 export const road=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades,'road',x,z,model(tile,x,z),terrain(tile,x,z)):null
-export const railHeight=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades,'rail',x,z,model(tile,x,z)):null
+export const railHeight=(tile,x,z)=>{
+  if(!tile.grid||!tile.grades?.length)return null
+  const h=surface(tile.grades,'rail',x,z,model(tile,x,z))
+  return h===null?null:yards(tile.grades,x,z,h) // B1813: even beside a platform
+}
 // The elevation model alone.
 function model(tile,x,z){
   if(!tile.grid)return 0
@@ -129,8 +134,11 @@ export const climb=1.2,kerb=.5
 export function footing(tile,x,z,y,heading){
   const ground=(road(tile,x,z)??terrain(tile,x,z))+kerbs(tile).raise(x,z) // B1618: up on the kerb and pavement
   if((y==null||y===-Infinity)&&Number.isFinite(heading))return start(tile,x,z,heading,ground)
-  if(y==null)return deck(tile,x,z)??ground
-  let best=ground
+  // B1813: on a railway platform, its ramps and stairs. Whoever comes beside it a step lower gets up on it too; the player
+  // has to use the ramp or the stairs or jump, its edge being a solid (rail.js).
+  const deckTop=tile.decks?.length?deckHeight(tile.decks,x,z):null
+  if(y==null)return deckTop??deck(tile,x,z)??ground
+  let best=deckTop!=null&&deckTop<=y+climb&&deckTop>ground?deckTop:ground
   if(tile.grades?.length){
     for(const h of overhead(tile,x,z))if(h!=null&&h<=y+climb&&h>best)best=h
     for(const h of walks(tile.grades,x,z))if(h!=null&&h<=y+climb&&h>best)best=h // B1467

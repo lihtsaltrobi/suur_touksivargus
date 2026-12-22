@@ -102,7 +102,7 @@ test('the Endla rail bridge reaches the tiles around it and nothing else',async(
   assert.deepEqual([...tiles.keys()].sort(),['-1,4','-2,3','-2,4'])
   const t=await data('tile',-2,4)
   assert.equal(t.grades.length,3)
-  assert.equal((await data('tile',0,0)).grades,undefined)
+  assert.ok((await data('tile',0,0)).grades.every(g=>g.kind==='yard'),'only the even ground of Balti jaam (B1813)')
 })
 
 // B1421: a viaduct along x from 450 to 750 over a flat tile at 8 m, ramps up from the ground at 8 m to a
