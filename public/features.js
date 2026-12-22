@@ -238,6 +238,7 @@ import './parnu.js' // B1594
 import './daam.js' // B1598
 import './climate.js' // B1727: weather stations set the season and the weather
 import './ski-music.js' // B1065: a quiet song on the ski slopes (media/ski.mp3)
+import './trail-folk.js' // B1812: skiers and joggers on the fitness trails
 import './vosu.js' // B1595
 import './camps.js' // B1572
 import './tank.js' // B1572

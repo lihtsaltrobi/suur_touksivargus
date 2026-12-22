@@ -196,6 +196,14 @@ export function trails(t){
   for(const q of list){
     surface.band(q.line,trailWidth,.06,winter?0xd9e2ee:0x9c8a6a) // groomed snow, a shade greyer than the snow round it
     walk(q.line,6,(x,z)=>{if(owns(t,x,z))t.keep.push([x,z,trailWidth/2+.6])})
+    // A lit trail has a lamp post every 40 m beside it.
+    if(q.lit)walk(q.line,40,(x,z,yaw)=>{
+      const X=x+Math.cos(yaw)*(trailWidth/2+.7),Z=z-Math.sin(yaw)*(trailWidth/2+.7)
+      if(!owns(t,X,Z))return
+      const g=group(t.g,X,t.height(X,Z),Z,yaw)
+      cyl(g,0x4a4f57,0,2.2,0,.08,4.4,.08);box(g,0x4a4f57,-.3,4.35,0,.7,.06,.06);box(g,0xfff1c4,-.6,4.28,0,.26,.08,.16)
+      t.keep.push([X,Z,.8])
+    })
   }
   surface.finish()
   for(const h of here){
