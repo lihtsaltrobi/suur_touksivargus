@@ -37,8 +37,7 @@ function build(){
   vehicle(actor,'Bike',0x1f7a5c)
   const body=actor.userData.joints.body
   box(body,0xc0262d,0,1.47,-.13,.16,.06,.04) // the bow tie
-  box(rider,0x30343c,0,.74,.5,.16,.03,.4) // the rack
-  const boom=group(rider,0,.88,.52)
+  const boom=group(rider,0,.82,.5) // B1822: on the bicycle's own carrier
   box(boom,0x23252b,0,0,0,.44,.25,.2);box(boom,0xb8bec8,0,.16,0,.3,.03,.03)
   for(const d of [-1,1]){cyl(boom,0x55585f,d*.224,0,0,.17,.02,.17).rotation.z=Math.PI/2;cyl(boom,0x111111,d*.23,0,0,.09,.02,.09).rotation.z=Math.PI/2}
   // Bubbles and the name stay upright over him even when he lies on the ground.

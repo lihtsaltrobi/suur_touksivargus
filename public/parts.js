@@ -23,6 +23,7 @@ function open(s,wet){
   s.hold=new T.Group();s.pieces=cut.pieces.map(piece=>{
     const m=new T.Mesh(piece.geometry,mesh.material)
     piece.matrix.decompose(m.position,m.quaternion,m.scale);m.castShadow=m.receiveShadow=true;s.hold.add(m)
+    m.onBeforeRender=mesh.onBeforeRender // B1822: the headlamp on a handlebar is lit as those of the body are (B1772)
     // B1704: a wiper is 3 cm wide and lies on the glass, less than a texel of the sun's map (4.4 cm): no draw there.
     if(piece.kind==='wiper')m.castShadow=false
     return {...piece,m,rest:m.quaternion.clone(),home:m.position.clone(),angle:0,travel:0}
@@ -52,11 +53,11 @@ function move(id,v,o,dt,range,steer=true){
   if(!s.mesh)return
   const spec=vehicles[v.type]
   follow(s,pos.x,pos.z,a,dt,spec?.wheelbase||v.base||6.6)
-  // B1822: a scooter or a bicycle under way turns its bar as little as the bend asks for, the rest is its lean.
-  if(v.me&&spec&&!(v.type in cycleParts&&Math.abs(p.speed||0)>1))s.turn=steered(p.steer||0,Math.abs(p.speed||0),lockAngle(spec))
+  // B1822: a scooter, a bicycle or a motorbike under way turns its bar as little as the bend asks for, the rest is its lean.
+  if(v.me&&spec&&!(v.type in cycleParts&&v.type!=='Quad'&&Math.abs(p.speed||0)>1))s.turn=steered(p.steer||0,Math.abs(p.speed||0),lockAngle(spec))
   s.wipe=wipe(s.wipe,wet,dt,s.own)
   const arm=sweep(s.wipe)
-  const bar=s.bar?Math.max(-.4,Math.min(.4,s.turn)):s.turn
+  const most=v.type==='Moto'?.3:.4,bar=s.bar?Math.max(-most,Math.min(most,s.turn)):s.turn // as far as the arms reach
   if(s.bar)o.userData.steered=bar // the rider's hands go with it (hand-place.js)
   for(const q of s.pieces){
     if(q.kind==='wiper')own.setFromEuler(e.set(0,0,arm*q.way))

@@ -1,4 +1,4 @@
-// B1448: the body of the quad bike. It faces -z; y=0 is the ground.
+// B1448: the body of the quad bike. It faces -z; y=0 is the ground. B1822: it stands in when cycles.glb is missing.
 import {box,cyl,wheel,bodies,ink} from './art.js'
 import {axle} from './quad-rules.js'
 

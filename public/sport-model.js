@@ -45,10 +45,11 @@ export const looks={
   chrome:[0xdce9f6,PLAIN],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],well:[0x16171a,PLAIN],
   red:[0xd5262b,PLAIN],blue:[0x1a5fb4,PLAIN],neon:[0xdcf01e,PLAIN],beacon:[0x3d8bff,PLAIN],seam:[0x8b939d,PLAIN],navy:[0x1c2850,PLAIN],sky:[0x4ea4e0,PLAIN], // B1820: the van's, the police's
   bark:[0x6d4a30,PLAIN],bark2:[0x8a6444,PLAIN],wood:[0xe0b27a,PLAIN],maize:[0xe8c33a,PLAIN], // the logs, the rims of the tractor
+  sign:[0xfff9e9,PLAIN,1.8], // B1822: a word that stays white in the shade (its red below 2: car-shine.js keeps the kind above that)
   tyre:[0x202838,PLAIN],rim:[0xdce9f6,PLAIN],hub:[0x444253,PLAIN]
 }
 const materials=new Map()
-const material=hex=>{if(!materials.has(hex))materials.set(hex,new T.MeshStandardMaterial({color:hex}));return materials.get(hex)}
+const material=(hex,gain=1)=>{const k=hex+'x'+gain;if(!materials.has(k)){const m=new T.MeshStandardMaterial({color:hex});m.color.multiplyScalar(gain);materials.set(k,m)}return materials.get(k)}
 // Adds the parts named prefix + what (lod1_paint …) to o as meshes ready for lenses() and bakedGeometry(); paint is the
 // car's colour (or the stand-in colour of the parked cars), glass the window colour when it differs.
 export function addParts(o,parts,prefix,paint,glass){
@@ -57,7 +58,7 @@ export function addParts(o,parts,prefix,paint,glass){
     const what=name.slice(prefix.length)
     if(prefix===''&&/_/.test(what))continue
     const look=looks[what];if(!look)continue
-    const m=new T.Mesh(geo,material(what==='paint'?paint:what==='glass'&&glass!=null?glass:look[0]))
+    const m=new T.Mesh(geo,material(what==='paint'?paint:what==='glass'&&glass!=null?glass:look[0],look[2]))
     if(look[1]!==null)m.userData.kind=look[1]
     o.add(m)
   }

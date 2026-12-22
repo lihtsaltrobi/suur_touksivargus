@@ -12,7 +12,7 @@ const shoulder=[.268,1.455+.23,0] // a scooter rider's right shoulder in the sco
 test('B1158 the grips are where the art draws them, the left mirroring the right', () => {
   // B1822: those of the hand-built stand-ins; the ones made in Blender: cycles-model.test.mjs
   assert.ok(read('vehicles-art.js').includes('box(o,ink,0,1.4,-.45,.7,.08,.09)'),'the scooter bar is .7 m wide at 1.4 m')
-  assert.ok(read('vehicles-art.js').includes('box(o,ink,d*.393,1.34,-.56,.184,.111,.061)'),'the motorbike grips')
+  assert.ok(read('vehicles-art.js').includes('box(o,ink,d*.393,1.34,-.46,.184,.111,.061)'),'the motorbike grips')
   assert.ok(read('cycle-art.js').includes('tube(o,ink,[d*.2,1.095,-.285],[d*.31,1.1,-.22],.042)'),'the bicycle grips')
   for(const k of Object.keys(grips)){const [l,r]=[spot(k,-1),spot(k,1)];assert.equal(l[0],-r[0]);assert.equal(l[1],r[1]);assert.equal(l[2],r[2])}
   assert.equal(spot('Car',1),null);assert.equal(spot('Skate',1),null)

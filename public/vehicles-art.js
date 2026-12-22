@@ -74,10 +74,10 @@ export function breakage(o,glass=0,lamps=0){
 }
 // B1148: n whole dents (1..3) on one side: 0 the front, as it always was (B1820: further out on the longer noses of the van and the lorries), 1 the rear, 2 the left and 3 the right doors.
 function dentSide(o,type,side,n){
-  // B1822: a scooter or a bicycle crumples at its front wheel, by its own size, not a car's length ahead of it.
+  // B1822: what one rides in the open crumples at its front wheel, by its own size, not a car's length ahead of it.
   if(cycleParts[type]){
-    const [,z,r]=cycleParts[type].wheels[0],bent=group(o,0,0,z)
-    for(let i=0;i<n;i++){const t=.5+i*.8,m=box(bent,i%2?0x534b55:0x39303e,(i-1)*.025,r+(r+.03)*Math.sin(t),-(r+.03)*Math.cos(t),.1,.02,r*.6);m.rotation.set(t-1.2,0,.35-.3*i)}
+    const [,z,r,,,x=0]=cycleParts[type].wheels[0],wide={Moto:.16,Quad:.34}[type]||.1,by=type==='Quad'?.12:.03,bent=group(o,0,0,z)
+    for(let i=0;i<n;i++){const t=.5+i*.8,m=box(bent,i%2?0x534b55:0x39303e,(i%2?-x:x)+(i-1)*.025,r+(r+by)*Math.sin(t),-(r+by)*Math.cos(t),wide,.02,r*.6);m.rotation.set(t-1.2,0,.35-.3*i)}
     return
   }
   const [w,l]=hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
@@ -271,14 +271,16 @@ export function blenderVan(o,color,dress){
   blenderBody(o,'Van',color,[[1.31,1.5,0,-1.93],[2.13,0,0,-1.17]])
   if(dress)addParts(o,blender.Van,dress+'_',color)
 }
-// B1822: the kick scooters and the bicycles of cycles.glb (tools/blender/cycles.py): the pack of the body, each wheel
-// [pack, z, radius] front first, its scale and how often its face repeats in a turn, and the middle of the cranks. What
+// B1822: the kick scooters, the bicycles, the motorbike and the quad bike of cycles.glb (tools/blender/cycles.py): the pack of the body, each wheel
+// [pack, z, radius] front first, its scale, how often its face repeats in a turn and its x, and the middle of the cranks. What
 // turns with the handlebar and the stand (put away while one rides) are pieces of their own (parts.js).
 export const cycleParts={
   Bolt:{pack:'',wheels:[['wheel',-.61,.155,1,5],['wheel',.61,.155,1,5]]},
   Kick:{pack:'kick',wheels:[['wheel',-.47,.108,.108/.155,5],['wheel',.47,.108,.108/.155,5]]}, // a courier's own
   Bike:{pack:'bike',wheels:[['spoked',-.56,.34,1,7],['spoked',.5,.34,1,7]],crank:crank.z},
-  Cargo:{pack:'cargo',wheels:[['small',-1.02,.25,1,6],['spoked',.5+rear,.34,1,7]],crank:crank.z+rear}
+  Cargo:{pack:'cargo',wheels:[['small',-1.02,.25,1,6],['spoked',.5+rear,.34,1,7]],crank:crank.z+rear},
+  Moto:{pack:'moto',wheels:[['mfront',-.77,.33,1,5],['mrear',.77,.33,1,5]]},
+  Quad:{pack:'quad',wheels:[-.64,.64].flatMap(z=>[.46,-.46].map(x=>['atv',z,.3,1,5,x]))}
 }
 export function blenderCycle(o,type,color){
   const parts=blender.Cycle,{pack,wheels,crank:middle}=cycleParts[type],{at,up}=steering[type]
@@ -287,8 +289,8 @@ export function blenderCycle(o,type,color){
   addParts(bar,parts,pack+'steer_',color);const back=bar.matrix.clone().invert()
   for(const m of bar.children)m.applyMatrix4(back)
   bar.userData.part={kind:'steer'}
-  const stand=group(o);addParts(stand,parts,pack+'stand_',color);stand.userData.part={kind:'stand'}
-  wheels.forEach(([name,z,r,s,n],i)=>{const hub=wheel(o,0,r,z,r,2*Math.PI/n,!i);addParts(hub,parts,name+'_',color);for(const m of hub.children)m.scale.setScalar(s)})
+  const stand=addParts(new T.Group(),parts,pack+'stand_',color);if(stand.children.length){stand.userData.part={kind:'stand'};o.add(stand)}
+  wheels.forEach(([name,z,r,s,n,x=0])=>{const hub=wheel(o,x,r,z,r,2*Math.PI/n,z<0);addParts(hub,parts,name+'_',color);for(const m of hub.children)m.scale.setScalar(s)})
   if(middle!=null){const gear=wheel(o,0,crank.y,middle,crank.radius,2*Math.PI);gear.userData.part.tell=true;addParts(gear,parts,'crank_',color)}
   return o
 }
@@ -321,8 +323,8 @@ function baked(o,key,kind,paint){
 }
 function model(g,type,color,kind=type){
   const o=group(g)
-  // B1822: made in Blender, always in its green; the hand-built one below stands in.
-  if(cycleParts[type]&&blender.Cycle&&!raw){const paint=type==='Bolt'?mint:color;return cycleModel(o,type,paint,type+paint)}
+  // B1822: made in Blender, the scooter always in its green, the motorbike in its red; the hand-built one below stands in.
+  if(cycleParts[type]&&blender.Cycle&&!raw){const paint=type==='Bolt'?mint:type==='Moto'?0xf44422:color;return cycleModel(o,type,paint,type+paint)}
   if(type==='Bolt'){
     box(o,ink,0,.15,0,.23,.09,1.27);box(o,mint,0,.205,0,.24,.055,.96)
     cyl(o,mint,0,.8,-.52,.087,1.25,.087).rotation.x=.12
@@ -374,10 +376,10 @@ function model(g,type,color,kind=type){
       for(let i=0;i<3;i++)box(o,0x697b90,d*.243,.579+i*.045,-.166,.053,.019,.283)
       box(o,red,d*.242,.611,.338,.046,.082,.603).rotation.x=.36
       cyl(o,ink,d*.313,1.228,-.56,.025,.261,.025).rotation.z=-d*.59
-      box(o,ink,d*.393,1.34,-.56,.184,.111,.061)
-      box(o,alloy,d*.393,1.34,-.525,.148,.08,.017)
+      box(o,ink,d*.393,1.34,-.46,.184,.111,.061)
+      box(o,alloy,d*.393,1.34,-.425,.148,.08,.017)
       cyl(o,ink,d*.375,1.119,-.56,.09,.18,.09).rotation.z=1.57
-      box(o,yellow,d*.21,.976,-.674,.08,.08,.083)
+      box(o,ink,d*.31,1.34,-.51,.03,.04,.13);box(o,yellow,d*.21,.976,-.674,.08,.08,.083)
     }
     for(let i=-2;i<=2;i++){
       const a=i*.34

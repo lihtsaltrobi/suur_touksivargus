@@ -1,15 +1,16 @@
-# B1822: what is ridden standing or pedalling, made in Blender from code: the electric kick scooter the game is named after (the
-# rental one, and a courier's own slim one), the bicycle and the cargo bike. No maker's or rental company's name, badge or
+# B1822: what is ridden in the open, made in Blender from code: the electric kick scooter the game is named after (the rental
+# one, and a courier's own slim one), the bicycle, the cargo bike, the motorbike and the quad bike. No maker's or rental company's name, badge or
 # logo anywhere: the stem of the rental one says TÕUKS.
 #
 #   ~/bin/blender -b --factory-startup --python-exit-code 1 --python tools/blender/cycles.py -- \
 #       --out public/models/cycles.glb [--renders DIR] [--only Bolt] [--views side,front34]
 #
 # In the file, by the first part of the name (public/cycle-models.js puts them together), each in the frame of its vehicle:
-#   (none) kick_ bike_ cargo_           what never moves on its own
+#   (none) kick_ bike_ cargo_ moto_ quad_   what never moves on its own
 #   …steer_ …stand_                     what turns with the handlebar; the stand, put away while one rides
 #   lod1… of each                       a plainer one for afar, its wheels, handlebar and stand in it
 #   wheel_ spoked_ small_               the wheels, .155, .34 and .25 m in radius round their own middle
+#   mfront_ mrear_ atv_                 those of the motorbike, .33, and of the quad bike, .3
 #   crank_                              the cranks with the pedals and the chainring, round their own middle
 #
 # The places of the hands, the feet, the saddle and the lamps are those the rider's pose is made for (hand-place-rules.js,
@@ -25,9 +26,10 @@ from sportcar import Geo, tri_count
 from lorry import block, pair, rod, slab
 from machines import hull, rings, LOOKS
 
-LOOKS = dict(LOOKS, wood=0xe0b27a, grip=0x202838)
+LOOKS = dict(LOOKS, wood=0xe0b27a, grip=0x202838, sign=0xfff9e9)
 # ------------------------------------------------------------------------------------------------------ small pieces
 def oval(n): return [(math.cos(2 * math.pi * (i + .5) / n), math.sin(2 * math.pi * (i + .5) / n)) for i in range(n)]
+SIDES = [(1, .84), (.70, 1), (-.70, 1), (-1, .84), (-1, -.84), (-.70, -1), (.70, -1), (1, -.84)]  # and one broad enough for a word
 FLAT = [(1, .55), (.62, 1), (-.62, 1), (-1, .55), (-1, -.55), (-.62, -1), (.62, -1), (1, -.55)]   # a bar with flat sides
 def sweep(g, mat, pts, radii, shape=6, caps=(None, None)):
     """A tube along pts. radii: one for all or one a point, each a number or (across, along the bend's plane)."""
@@ -57,11 +59,11 @@ bar = lambda a, b, c, d: [(a, b), (c, b), (c, d), (a, d)]
 def ring8(w, h, t, c):
     o = [(c, 0), (w - c, 0), (w, c), (w, h - c), (w - c, h), (c, h), (0, h - c), (0, c)]; k = c * .55; i = [(c + (t - k) * .3 + .02, t), (w - c - (t - k) * .3 - .02, t), (w - t, c + .04), (w - t, h - c - .04), (w - c - (t - k) * .3 - .02, h - t), (c + (t - k) * .3 + .02, h - t), (t, h - c - .04), (t, c + .04)]
     return [[o[k], o[(k + 1) % 8], i[(k + 1) % 8], i[k]] for k in range(8)]
-WORD = [(.70, [bar(0, .79, .70, 1), bar(.24, 0, .46, .79)]),
-        (.78, ring8(.78, 1, .21, .20) + [[(.12, 1.09), (.39, 1.15), (.39, 1.26), (.12, 1.20)], [(.39, 1.15), (.66, 1.12), (.66, 1.23), (.39, 1.26)]]),
-        (.72, [bar(0, .16, .21, 1), bar(.51, .16, .72, 1), [(0, .16), (.14, 0), (.58, 0), (.72, .16), (.51, .21), (.21, .21)]]),
-        (.74, [bar(0, 0, .21, 1), [(.21, .36), (.50, 1), (.74, 1), (.38, .36)], [(.28, .50), (.50, 0), (.74, 0), (.42, .62)]]),
-        (.68, [bar(.08, .80, .66, 1), bar(0, .52, .21, .92), bar(.06, .40, .62, .60), bar(.47, .08, .68, .48), bar(.02, 0, .60, .20)])]
+WORD = [(.74, [bar(0, .74, .74, 1), bar(.23, 0, .51, .74)]),
+        (.82, ring8(.82, 1, .27, .20) + [[(.12, 1.08), (.41, 1.14), (.41, 1.28), (.12, 1.22)], [(.41, 1.14), (.70, 1.11), (.70, 1.25), (.41, 1.28)]]),
+        (.78, [bar(0, .18, .27, 1), bar(.51, .18, .78, 1), [(0, .18), (.16, 0), (.62, 0), (.78, .18), (.51, .27), (.27, .27)]]),
+        (.80, [bar(0, 0, .27, 1), [(.27, .32), (.50, 1), (.80, 1), (.44, .32)], [(.32, .54), (.50, 0), (.80, 0), (.50, .62)]]),
+        (.74, [bar(.06, .76, .72, 1), bar(0, .50, .27, .94), bar(.05, .38, .69, .62), bar(.47, .06, .74, .50), bar(.02, 0, .68, .24)])]
 def word(g, mat, start, size, along, up, out, gap=.16):
     """TÕUKS from the point start along one way, its letters standing the other way."""
     s = 0; start, along, up = Vector(start), Vector(along), Vector(up)
@@ -112,14 +114,14 @@ def scooter():
     # the stem: flat-sided, broader at its foot, a folding joint with its lever low on it
     z0, z1 = .505, 1.335; wide = lambda z: .036 - .007 * (z - z0) / (z1 - z0)
     sweep(t, 'black', [on(s, .455), on(s, .475), on(s, .515), on(s, .530)], [(.036, .046), (.043, .055), (.043, .055), (.038, .050)], FLAT)
-    sweep(t, 'paint', [on(s, .52), on(s, .60), on(s, 1.20), on(s, z1)], [(wide(.52), .049), (wide(.60), .047), (wide(1.2), .040), (wide(z1), .037)], FLAT)
+    sweep(t, 'paint', [on(s, .52), on(s, .60), on(s, 1.20), on(s, z1)], [(wide(.52), .054), (wide(.60), .056), (wide(1.2), .054), (wide(z1), .046)], SIDES)
     hull(t, [[(-.016, y, z), (.016, y, z), (.016, y - .012, z + .004), (-.016, y - .012, z + .004)] for y, z in ((on(s, .47).y - .052, .470), (on(s, .56).y - .056, .560), (on(s, .59).y - .062, .595))], 'seam')
     d = way(s['low'], s['top']); ahead = Vector((0, d.z, -d.y))
     for m in (1, -1):
         # down the side, the letters' tops to the reader's right
-        p = on(s, 1.10) - ahead * m * .026 + Vector((m * (wide(1.10) + .0038), 0, 0)); word(t, 'white', p, .052, (-d - Vector((m * -.0085, 0, 0))), ahead * m, (m, 0, 0))
-    pane(t, 'white', [(x, on(s, z).y - .0455, z) for x, z in ((-.018, .74), (.018, .74), (.018, .80), (-.018, .80))], (0, -1, 0))   # the code one scans, and its squares
-    for x, z in ((-.009, .784), (.009, .784), (-.009, .757), (.004, .752), (.012, .764)): pane(t, 'black', [(x + a * .005, on(s, z).y - .0463, z + b * .006) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], (0, -1, 0))
+        p = on(s, 1.225) - ahead * m * .046 + Vector((m * (wide(1.225) + .0038), 0, 0)); word(t, 'sign', p, .092, (-d - Vector((m * -.0085, 0, 0))), ahead * m, (m, 0, 0))
+    pane(t, 'white', [(x, on(s, z).y - .0572, z) for x, z in ((-.018, .74), (.018, .74), (.018, .80), (-.018, .80))], (0, -1, 0))   # the code one scans, and its squares
+    for x, z in ((-.009, .784), (.009, .784), (-.009, .757), (.004, .752), (.012, .764)): pane(t, 'black', [(x + a * .005, on(s, z).y - .0580, z + b * .006) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], (0, -1, 0))
     # the head: a rounded pod with the lamp in its face, the screen on its sloping back
     pod = [(.392, .036, 1.352, 1.388), (.402, .046, 1.338, 1.402), (.470, .052, 1.330, 1.432), (.506, .048, 1.334, 1.426), (.520, .040, 1.344, 1.414)]
     hull(t, [[(-w + .010, y, a), (w - .010, y, a), (w, y, a + .012), (w, y, b - .014), (w - .012, y, b), (-w + .012, y, b), (-w, y, b - .014), (-w, y, a + .012)] for y, w, a, b in pod], 'black')
@@ -354,18 +356,222 @@ def far_bike(dy=0, box=False):
     g.face(lo, 'black', out=(0, 0, -1)); g.face(fl, 'bark2', out=(0, 0, 1)); block(g, 'wood', 0, .245, .545, .54, .20, .024)
     pane(g, 'head', [(u, .915, .620 + v) for u, v in ((-.038, -.026), (.038, -.026), (.038, .026), (-.038, .026))], (0, 1, 0)); return g
 
+# --------------------------------------------------------------------------------------------- the motorbike, the quad bike
+def shell(g, mat, rows, caps=(None, None), low=.35, high=.72, crown=.5, belly=.7):
+    """A smooth body through rows (y, half width, foot, top), widest between low and high of its height."""
+    def at(y, w, a, b): r = [(w * belly, a), (w, a + (b - a) * low), (w * .95, a + (b - a) * high), (w * crown, b)]; return [(x, y, z) for x, z in r] + [(-x, y, z) for x, z in reversed(r)]
+    hull(g, [at(*r) for r in rows], mat, caps)
+def annulus(g, mat, x, a, b, seg, both=True):
+    for m in (1, -1) if both else (1,):
+        for i in range(seg): f = lambda r, k: g.add((x + m * .0025, r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg))); g.face([f(a, i), f(b, i), f(b, i + 1), f(a, i + 1)], mat, out=(m, 0, 0))
+def coil(g, mat, p, q, r, n):
+    """A spring over its damper: n turns drawn as beads."""
+    p, q = Vector(p), Vector(q); rod(g, 'hub', p, q, r * .55, seg=5)
+    for i in range(n): a, b = p + (q - p) * ((i + .15) / n), p + (q - p) * ((i + .70) / n); rod(g, mat, a, b, r, seg=6)
+def arch(g, mat, x0, x1, y, z, r, a0, a1, n=7, lip=.035, thick=.014):
+    """A broad mudguard over one wheel, its outer edge turned down, seen from above and below."""
+    s = 1 if x1 > x0 else -1; sect = [(x0, 0), (x0, thick), (x1 - s * .05, thick), (x1, -.012), (x1, -lip), (x1 - s * .012, -lip), (x1 - s * .055, 0)]
+    hull(g, [[(x, y + (r + d) * math.cos(t), z + (r + d) * math.sin(t)) for x, d in sect] for t in (math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1))], mat)
+MR, MY = .33, .77                                                          # its wheels: the radius, how far from the middle
+MOTO = dict(low=(0, .740, .33), top=(0, .491, 1.20))                        # the steering axis
+def moto_wheel(w, sides):
+    """A cast wheel with five double spokes; sides: where a brake disc sits, and -1: a chainwheel instead on the left."""
+    g = Geo(); r = MR; seg = 26
+    rings(g, [(-w * .80, .232), (-w, .252), (-w * .94, .288), (-w * .52, .322), (0, r), (w * .52, .322), (w * .94, .288), (w, .252), (w * .80, .232)], seg, ['tyre'] * 8)
+    rings(g, [(w * .82, .234), (w * .72, .212), (w * .2, .200), (-w * .2, .200), (-w * .72, .212), (-w * .82, .234)], seg, ['chrome', 'hub', 'hub', 'hub', 'chrome'])
+    for i in range(5):
+        for e in (-.13, .13):
+            t = 2 * math.pi * i / 5; c = lambda q, a: (q * math.cos(t + a), q * math.sin(t + a)); rows = []
+            for q, a, h, b in ((.040, e * 1.8, .012, .026), (.206, e, .010, .018)): (y, z), u = c(q, a), (-math.sin(t + a), math.cos(t + a)); rows.append([(sx * b, y + u[0] * h * s, z + u[1] * h * s) for sx, s in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+            hull(g, rows, 'hub')
+    rod(g, 'hub', (-.075, 0, 0), (.075, 0, 0), .044, seg=10); rod(g, 'chrome', (-.082, 0, 0), (.082, 0, 0), .018, seg=6)
+    for x in sides: annulus(g, 'chrome', x, .098, .150, 16); annulus(g, 'black', x, .044, .098, 10)
+    if len(sides) == 1: annulus(g, 'seam', -sides[0], .070, .118, 16); annulus(g, 'black', -sides[0], .030, .070, 10)
+    return g
+def moto():
+    """A naked roadster with a round lamp: a red tank, a flat seat, a black engine with bright covers, one silencer."""
+    g, t, st = Geo(), Geo(), Geo(); s = MOTO; ax = way(s['low'], s['top'])
+    # the frame: head, backbone, cradle, the rails under the seat
+    rod(g, 'black', on(s, .86), on(s, 1.055), .040, seg=8)
+    sweep(g, 'black', [on(s, .95), (0, .30, .80), (0, -.02, .70)], .034, 6)
+    def side(m):
+        sweep(g, 'black', [on(s, .90) + Vector((m * .025, 0, 0)), (m * .070, .36, .52), (m * .085, .29, .285), (m * .100, .02, .250), (m * .105, -.17, .300), (m * .100, -.20, .52), (m * .085, -.10, .70)], .0165, 5)
+        sweep(g, 'black', [(m * .085, -.05, .705), (m * .092, -.36, .735), (m * .080, -.66, .775)], .014, 5); rod(g, 'black', (m * .100, -.19, .46), (m * .092, -.47, .745), .012, seg=5)
+        # the swing arm and its spring, the pegs of the rider and of the one behind
+        hull(g, [[(m * x0, y, z - h), (m * x1, y, z - h), (m * x1, y, z + h), (m * x0, y, z + h)] for y, z, h, x0, x1 in ((-.14, .375, .034, .070, .100), (-.40, .360, .030, .092, .118), (-.74, MR, .026, .104, .128), (-.835, MR, .018, .106, .126))], 'hub')
+        rod(g, 'chrome', (m * .126, -MY, MR), (m * .142, -MY, MR), .020, .016, 6); coil(g, 'maize', (m * .142, -.62, .400), (m * .118, -.47, .735), .028, 5)
+        rod(g, 'hub', (m * .100, .165, .228), (m * .165, .165, .226), .013, seg=5); rod(g, 'black', (m * .165, .165, .226), (m * .325, .165, .230), .018, seg=6)
+        rod(g, 'hub', (m * .105, -.17, .300), (m * .150, -.285, .258), .012, seg=5); rod(g, 'black', (m * .150, -.285, .256), (m * .315, -.285, .256), .017, seg=6)
+        # the panel under the seat, the blinker behind, the tank's knee pad
+        shell_side = [(m * .060, -.02, .560), (m * .118, -.03, .575), (m * .128, -.05, .690), (m * .070, -.05, .705)]; tail_side = [(m * .060, -.33, .655), (m * .104, -.31, .660), (m * .108, -.32, .730), (m * .070, -.33, .735)]
+        hull(g, [shell_side, tail_side], 'paint'); pane(g, 'white', [(m * .1285, -.075, .655), (m * .1275, -.085, .672), (m * .1105, -.285, .706), (m * .1100, -.285, .694)], (m, 0, 0))
+        rod(g, 'black', (m * .060, -.770, .768), (m * .128, -.785, .768), .007, seg=4); block(g, 'amber', m * .150, -.785, .768, .050, .030, .030)
+        # the engine's covers
+        x = .128; rod(g, 'seam', (m * x, -.055, .400), (m * (x + .030), -.055, .400), .112, .096, 12); rod(g, 'chrome', (m * (x + .030), -.055, .400), (m * (x + .036), -.055, .400), .060, .052, 10)
+    pair(side)
+    # the engine: crankcase, two cylinders leaning ahead with their fins, the head
+    hull(g, [[(-w, y, a), (w, y, a), (w, y, b), (-w, y, b)] for y, w, a, b in ((.250, .080, .330, .440), (.215, .115, .275, .500), (-.130, .128, .270, .520), (-.200, .100, .310, .490))], 'black')
+    hull(g, [[(-.105, y - .085, z), (.105, y - .085, z), (.105, y + .085, z + .02), (-.105, y + .085, z + .02)] for y, z in ((.120, .490), (.175, .700))], 'black')
+    for i in range(5): z = .515 + i * .030; y = .120 + (z - .490) * .26; block(g, 'seam', 0, y, z + .010, .236, .200, .010)
+    block(g, 'seam', 0, .182, .695, .226, .190, .046); pair(lambda m: rod(g, 'black', (m * .108, .150, .640), (m * .108, -.03, .650), .030, seg=6))
+    block(g, 'black', 0, .345, .600, .200, .030, .170); block(g, 'seam', 0, .3625, .600, .176, .006, .146)                       # the radiator
+    # the exhaust: two pipes round the front of the engine into one silencer on the right
+    for x in (-.052, .052): sweep(g, 'chrome', [(x, .270, .655), (x, .318, .470), (x, .290, .275), (x * .8 + .02, .200, .222), (.060, -.05, .212)], .0195, 6)
+    sweep(g, 'chrome', [(.060, -.04, .212), (.100, -.22, .218), (.158, -.36, .285)], [.026, .024, .024], 6)
+    sweep(g, 'hub', [(.158, -.345, .278), (.166, -.385, .298), (.182, -.76, .428), (.184, -.795, .440)], [.030, .049, .053, .040], 10, (None, 'well'))
+    sweep(g, 'chrome', [(.166, -.383, .297), (.1675, -.405, .305)], .0525, 10); sweep(g, 'chrome', [(.181, -.735, .419), (.182, -.762, .429)], .0565, 10)
+    # the tank, narrow at the knees; its cap; the seat with a step; the tail
+    shell(g, 'paint', [(-.045, .062, .742, .826), (.02, .082, .738, .880), (.13, .108, .735, .936), (.25, .148, .745, .962), (.35, .152, .770, .955), (.43, .118, .810, .925), (.470, .064, .845, .895)], low=.30, high=.66)
+    rod(g, 'chrome', (0, .19, .948), (0, .19, .964), .034, .030, 10)
+    shell(g, 'black', [(.055, .070, .715, .800), (-.02, .105, .712, .806), (-.24, .138, .712, .800), (-.31, .140, .715, .822), (-.56, .122, .735, .842), (-.655, .085, .765, .838)], low=.30, high=.80, crown=.74)
+    for y in (-.12, -.40, -.48): block(g, 'seam', 0, y, .8035 if y > -.3 else .8315, .180, .006, .004)
+    shell(g, 'paint', [(-.545, .100, .735, .775), (-.66, .108, .745, .872), (-.76, .092, .765, .884), (-.835, .066, .795, .868)], low=.30, high=.66)
+    block(g, 'black', 0, -.838, .831, .118, .020, .050); pane(g, 'tail', [(x, -.8495, z) for x, z in ((-.054, .811), (.054, .811), (.054, .851), (-.054, .851))], (0, -1, 0))
+    # over the rear wheel: the guard, and the arm with the plate
+    fender(g, 'black', -MY, MR, MR + .035, .165, 72, 112, 4); sweep(g, 'black', [(0, -.70, .765), (0, -.86, .715), (0, -.965, .590)], [(.045, .010), (.030, .009), (.030, .008)], 4)
+    hull(g, [[(-.090, -.945 - e, .640), (.090, -.945 - e, .640), (.090, -1.000 - e, .535), (-.090, -1.000 - e, .535)] for e in (0, .008)], 'white')
+    # the chain on the left, with its guard
+    for z in (.442, .272) : rod(g, 'hub', (-.103, -.16, z - .02 * (z > .4)), (-.103, -MY, MR + (.112 if z > .4 else -.112)), .009, seg=4)
+    hull(g, [[(-.128, y, z), (-.098, y, z), (-.098, y, z + .014), (-.128, y, z + .014)] for y, z in ((-.22, .452), (-.62, .478))], 'black')
+    # --- what turns with the bar: the fork, its clamps, the mudguard, the lamp, the clock and the bar
+    fy = lambda z: MY + (on(s, z).y - on(s, MR).y)                         # the legs run beside the axis, a little ahead
+    def leg(m):
+        x = m * .094; rod(t, 'chrome', (x, fy(.33), .33), (x, fy(.66), .66), .0215, seg=8); rod(t, 'maize', (x, fy(.64), .64), (x, fy(1.10), 1.10), .0295, seg=8); rod(t, 'black', (x, fy(.335) + .004, .300), (x, fy(.41), .410), .029, .026, 7)
+        rod(t, 'chrome', (m * .110, MY, MR), (m * .126, MY, MR), .018, seg=6); block(t, 'black', m * .078, MY - .125, .405, .036, .060, .094)   # the caliper
+        sweep(t, 'black', [(m * .094, fy(.50), .50), (m * .080, MY - .06, .705)], .008, 4)
+        rod(t, 'black', (m * .10, fy(.94) + .02, .940), (m * .178, fy(.94) + .02, .940), .007, seg=4); block(t, 'amber', m * .200, fy(.94) + .02, .940, .050, .032, .032)
+        sweep(t, 'black', [(m * .090, fy(1.01), 1.01), (m * .100, .690, 1.012)], .010, 4)
+    pair(leg)
+    for z in (.840, 1.080): block(t, 'black', 0, (on(s, z).y + fy(z)) / 2, z, .250, .092, .034)
+    fender(t, 'paint', MY, MR, MR + .028, .130, 34, 138, 8, .022, .008)
+    sweep(t, 'black', [(0, .655, 1.012), (0, .680, 1.012), (0, .745, 1.012), (0, .792, 1.012)], [.050, .082, .098, .102], 12); sweep(t, 'chrome', [(0, .788, 1.012), (0, .806, 1.012)], [.106, .101], 12); disc_y(t, 'head', .8065, 1.012, .092, 12)
+    pane(t, 'seam', [(-.090, .8072, 1.009), (.090, .8072, 1.009), (.090, .8072, 1.015), (-.090, .8072, 1.015)], (0, 1, 0))
+    c = Vector((0, .640, 1.165)); n = Vector((0, -.62, .78)).normalized(); rod(t, 'black', c - n * .050, c, .046, .056, 12); sweep(t, 'black', [c - n * .03, (0, .560, 1.085)], .014, 4); rod(t, 'chrome', c, c + n * .004, .058, .055, 12); rod(t, 'glass', c + n * .003, c + n * .006, .049, seg=12)
+    sweep(t, 'white', [c + n * .0075 + Vector((-.006, 0, 0)), c + n * .0075 + Vector((.028, .012, .010))], .0028, 3)
+    pair(lambda m: sweep(t, 'black', [(m * .040, fy(1.08) - .01, 1.090), (m * .040, .568, 1.235)], .015, 6))
+    curve = [(0, .570, 1.240), (.090, .570, 1.240), (.200, .550, 1.322), (.310, .484, 1.340)]; sweep(t, 'black', [(-x, y, z) for x, y, z in reversed(curve[1:])] + curve, .0135, 6)
+    def grip(m):
+        sweep(t, 'black', [(m * x, .484 - (x - .310) * .27, 1.340) for x in (.318, .324, .338, .346, .458, .468)], [.024, .031, .031, .0215, .022, .026], 8); rod(t, 'chrome', (m * .467, .442, 1.340), (m * .482, .438, 1.340), .018, .015, 8)
+        block(t, 'black', m * .290, .498, 1.340, .048, .046, .046); block(t, 'red' if m > 0 else 'amber', m * .290, .472, 1.350, .014, .010, .012)
+        sweep(t, 'chrome', [(m * .286, .522, 1.338), (m * .312, .554, 1.334), (m * .400, .536, 1.330), (m * .462, .512, 1.330)], [(.009, .006), (.009, .006), (.008, .005), (.007, .007)], 5)
+        sweep(t, 'black', [(m * .270, .520, 1.336), (m * .180, .620, 1.260), (m * .070, .620, 1.110), (m * .060, fy(.86) - .02, .860)], .006, 3)
+        # a round mirror on its stalk
+        sweep(t, 'black', [(m * .296, .500, 1.360), (m * .318, .520, 1.430), (m * .372, .530, 1.468)], .0065, 4); a = Vector((m * .405, .528, 1.478)); rod(t, 'black', a + Vector((0, .020, 0)), a, .040, .054, 10); rod(t, 'chrome', a, a + Vector((0, -.003, 0)), .048, seg=10)
+    pair(grip); rod(t, 'black', (.225, .545, 1.325), (.225, .545, 1.374), .022, .025, 8)                       # the brake's reservoir
+    sweep(st, 'hub', [(-.105, -.02, .262), (-.165, -.045, .140), (-.222, -.070, .012), (-.262, -.080, .004)], .0115, 5)
+    return g, t, st
+
+QX, QY, QR = .46, .64, .30                                                 # quad-rules.js axle
+QUAD = dict(low=(0, .380, .72), top=(0, .190, 1.14))
+def quad_wheel():
+    """A soft low tyre with chevron knobs on a pressed rim, alike from both sides."""
+    g = Geo(); W, seg = .125, 18; prof = [(-W * .72, .168), (-W, .195), (-W, .232), (-W * .72, .276), (0, .284), (W * .72, .276), (W, .232), (W, .195), (W * .72, .168)]; rings(g, prof, seg, ['tyre'] * 8)
+    for m in (1, -1):
+        rings(g, [(m * W * .74, .170), (m * W * .55, .140), (m * W * .42, .070), (m * W * .62, .050), (m * W * .62, .0001)][::m], seg, (['chrome', 'hub', 'hub', 'chrome'])[::m])
+        for i in range(5): t = 2 * math.pi * i / 5; g.face([g.add((m * (W * .485 + .004), .104 * math.cos(t) + .020 * math.cos(a), .104 * math.sin(t) + .020 * math.sin(a))) for a in (math.pi * k / 3 for k in range(6))], 'well', out=(m, 0, 0))
+        for i in range(8):
+            t0 = 2 * math.pi * (i + (.5 if m < 0 else 0)) / 8; at = lambda x, t, r: (m * x, r * math.cos(t), r * math.sin(t)); w = .080
+            slab(g, [[at(x, t - w, r0), at(x, t + w, r0), at(x, t + w * .7, r1), at(x, t - w * .7, r1)] for x, t, r0, r1 in ((-.006, t0 + .14, .276, .300), (.104, t0, .252, .284))], 'tyre')
+    return g
+def quad():
+    """A farm quad: broad mudguards in its paint, two racks, a long seat, knobbly tyres."""
+    g, t = Geo(), Geo(); s = QUAD
+    # frame and engine, the boards for the feet between the wheels
+    hull(g, [[(-w, y, a), (w, y, a), (w, y, b), (-w, y, b)] for y, w, a, b in ((.86, .090, .360, .600), (.70, .130, .290, .620), (.30, .130, .270, .640), (-.36, .135, .270, .640), (-.50, .115, .300, .640), (-.88, .100, .360, .640))], 'black')
+    pair(lambda m: (hull(g, [[(m * .135, y, z), (m * x, y, z), (m * x, y, z + .022), (m * .135, y, z + .022)] for y, x, z in ((.335, .400, .315), (.215, .430, .262), (-.250, .430, .262), (-.340, .410, .300))], 'black'),
+                    [block(g, 'hub', m * .300, y, .2875, .190, .022, .007) for y in (-.18, -.09, 0, .09, .18)], hull(g, [[(m * .428, y, .262), (m * .446, y, .262), (m * .446, y, .322), (m * .428, y, .322)] for y in (-.250, .215)], 'black')))
+    pair(lambda m: (rod(g, 'seam', (m * .130, -.10, .420), (m * .162, -.10, .420), .100, .088, 12), rod(g, 'chrome', (m * .162, -.10, .420), (m * .167, -.10, .420), .048, seg=8), [block(g, 'seam', m * .136, .070, .480 + i * .032, .020, .150, .012) for i in range(4)]))
+    # the arms and springs of each wheel
+    def corner(m, y):
+        for dy in (.085, -.085): rod(g, 'hub', (m * .110, y + dy, .360), (m * .375, y, .285), .015, seg=5)
+        rod(g, 'hub', (m * .110, y, .470), (m * .370, y, .350), .012, seg=5); rod(g, 'hub', (m * .100, y, .300), (m * (QX - .07), y, QR), .017, seg=6); block(g, 'black', m * .368, y, .315, .040, .080, .120); coil(g, 'maize', (m * .300, y, .345), (m * .175, y, .640), .032, 3)
+    for m in (1, -1): corner(m, QY); corner(m, -QY)
+    # in its paint: the mudguards, the nose, the tank between the knees, the flanks under the seat
+    def guards(m):
+        arch(g, 'paint', m * .200, m * .580, QY, QR, .400, 32, 152, 6); arch(g, 'paint', m * .175, m * .580, -QY, QR, .400, 28, 148, 6)
+        arch(g, 'black', m * .400, m * .588, QY, QR, .394, 152, 184, 2); arch(g, 'black', m * .400, m * .588, -QY, QR, .394, -2, 28, 2)
+        # the lamps: under a brow in the nose, and in the ends of the mudguards behind
+        hull(g, [[(m * a, y, z0), (m * b, y, z0 + .012), (m * b, y, z1 - .010), (m * a, y, z1)] for y, a, b, z0, z1 in ((.860, .070, .250, .640, .770), (.945, .078, .242, .652, .752))], 'black'); pane(g, 'head', [(m * .088, .9462, .664), (m * .228, .9462, .676), (m * .228, .9462, .728), (m * .088, .9462, .740)], (0, 1, 0))
+        block(g, 'black', m * .200, -.948, .700, .150, .030, .074); pane(g, 'tail', [(m * x, -.9642, z) for x, z in ((.135, .673), (.265, .673), (.265, .727), (.135, .727))], (0, -1, 0))
+    pair(guards)
+    shell(g, 'paint', [(.330, .190, .690, .905), (.480, .215, .690, .885), (.700, .225, .690, .840), (.860, .215, .745, .800), (.950, .175, .752, .776)], low=.30, high=.66, crown=.62)
+    hull(g, [[(-w, y, a), (w, y, a), (w, y, b), (-w, y, b)] for y, w, a, b in ((.800, .068, .560, .750), (.930, .062, .600, .735))], 'black')
+    for z in (.630, .660, .690): block(g, 'seam', 0, .933, z, .110, .006, .010)
+    shell(g, 'paint', [(.360, .165, .640, .900), (.200, .118, .640, .885), (.040, .105, .640, .848), (-.040, .110, .640, .812)], low=.35, high=.75)
+    rod(g, 'black', (0, .140, .862), (0, .137, .892), .036, .032, 10)
+    shell(g, 'paint', [(-.030, .120, .630, .780), (-.350, .155, .640, .770), (-.700, .190, .660, .780), (-.930, .175, .672, .752)], low=.40, high=.80, crown=.7)
+    shell(g, 'black', [(.045, .080, .770, .846), (-.050, .118, .765, .862), (-.300, .150, .760, .852), (-.420, .158, .760, .866), (-.690, .150, .765, .884), (-.760, .118, .775, .868)], low=.30, high=.78, crown=.72)
+    for y in (-.16, -.50, -.60): block(g, 'seam', 0, y, .8595 if y > -.3 else .8765, .200, .006, .004)
+    # the bars in front, the racks, the silencer, the hitch
+    def tubes(m):
+        sweep(g, 'black', [(m * .110, .840, .400), (m * .150, .985, .440), (m * .165, 1.015, .560), (m * .150, .990, .640)], .015, 5)
+        for y0, y1 in ((.440, .900), (-.580, -.960)): sweep(g, 'black', [(m * .300, y0, .900), (m * .340, (y0 * 3 + y1) / 4, .905), (m * .340, (y0 + 3 * y1) / 4, .905), (m * .300, y1, .900)], .0125, 5)
+        for y in (.520, .800, -.660, -.880): rod(g, 'black', (m * .335, y, .900), (m * .300, y, .690), .010, seg=4)
+        for x in (.095, .190):
+            for y0, y1 in ((.440, .900), (-.780, -.960)): rod(g, 'black', (m * x, y0, .902), (m * x, y1, .902), .009, seg=4)
+    pair(tubes)
+    for y in (.440, .900, -.780, -.960): rod(g, 'black', (-.305, y, .900), (.305, y, .900), .0125, seg=5)
+    for z, w in ((.440, .152), (.560, .168)): rod(g, 'black', (-w, 1.0 if z < .5 else 1.015, z), (w, 1.0 if z < .5 else 1.015, z), .015, seg=5)
+    sweep(g, 'hub', [(.205, -.380, .545), (.225, -.430, .545), (.235, -.890, .560), (.235, -.925, .560)], [.030, .054, .054, .036], 10, (None, 'well')); sweep(g, 'chrome', [(.140, .10, .520), (.190, -.15, .540), (.208, -.40, .545)], .021, 6)
+    block(g, 'black', 0, -.930, .400, .060, .120, .040); rod(g, 'chrome', (0, -.985, .418), (0, -.985, .470), .022, seg=8)
+    # --- the bar with its column
+    sweep(t, 'black', [on(s, .74), on(s, 1.09)], .021, 6); block(t, 'black', 0, on(s, 1.09).y, 1.095, .100, .060, .050)
+    curve = [(0, .200, 1.110), (.080, .200, 1.110), (.180, .185, 1.140), (.275, .172, 1.140)]; sweep(t, 'black', [(-x, y, z) for x, y, z in reversed(curve[1:])] + curve, .0135, 6)
+    shell(t, 'black', [(.150, .048, 1.100, 1.150), (.170, .064, 1.090, 1.180), (.255, .070, 1.080, 1.205), (.285, .052, 1.095, 1.185)]); pane(t, 'glass', [(x, y, z) for x, y, z in ((-.036, .1665, 1.110), (.036, .1665, 1.110), (.036, .1665, 1.160), (-.036, .1665, 1.160))], (0, -1, .2))
+    def grip(m):
+        sweep(t, 'black', [(m * x, .170, 1.140) for x in (.284, .290, .302, .310, .420, .430)], [.024, .030, .030, .0215, .022, .026], 8); block(t, 'black', m * .258, .172, 1.140, .046, .044, .044)
+        sweep(t, 'chrome', [(m * .252, .196, 1.138), (m * .280, .234, 1.134), (m * .365, .240, 1.130), (m * .420, .232, 1.130)], [(.009, .006), (.009, .006), (.008, .005), (.007, .007)], 5)
+        sweep(t, 'black', [(m * .245, .190, 1.136), (m * .140, .260, 1.060), (m * .050, .310, .930)], .006, 3)
+    pair(grip); block(t, 'red', .240, .146, 1.150, .014, .010, .012); hull(t, [[(x, .130, 1.128), (x, .150, 1.128), (x, .150, 1.142), (x, .130, 1.142)] for x in (.255, .292)], 'red')
+    return g, t, Geo()
+
+def far_moto():
+    g = Geo(); s = MOTO; sq = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+    drum(g, MY, MR, .058, 'seam', 10, .68); drum(g, -MY, MR, .080, 'seam', 10, .68)
+    pair(lambda m: (sweep(g, 'maize', [(m * .094, MY, MR), (m * .094, .520, 1.10)], .030, sq), sweep(g, 'hub', [(m * .112, -.14, .375), (m * .116, -MY, MR)], .030, sq), sweep(g, 'black', [(m * .14, .165, .230), (m * .320, .165, .230)], .02, sq),
+                    sweep(g, 'black', [(m * .10, .570, 1.245), (m * .200, .550, 1.322), (m * .310, .484, 1.340), (m * .475, .440, 1.340)], .022, sq), pane(g, 'chrome', [(m * .355, .526, 1.43), (m * .455, .526, 1.43), (m * .455, .526, 1.53), (m * .355, .526, 1.53)], (0, -1, 0)), pane(g, 'black', [(m * .355, .530, 1.43), (m * .455, .530, 1.43), (m * .455, .530, 1.53), (m * .355, .530, 1.53)], (0, 1, 0))))
+    rod(g, 'black', on(s, .80), on(s, 1.12), .055, seg=4); sweep(g, 'black', [(-.10, .570, 1.245), (.10, .570, 1.245)], .016, sq); block(g, 'black', 0, .60, 1.15, .10, .08, .10)
+    hull(g, [[(-w, y, a), (w, y, a), (w, y, b), (-w, y, b)] for y, w, a, b in ((.36, .085, .280, .690), (.10, .125, .240, .730), (-.20, .120, .260, .720))], 'black'); pair(lambda m: (disc(g, 'seam', m * .160, -.055, .400, .105, 8, m), block(g, 'paint', m * .110, -.17, .655, .030, .28, .11)))
+    block(g, 'seam', 0, .16, .600, .236, .20, .14)
+    shell(g, 'paint', [(-.045, .070, .742, .830), (.13, .108, .735, .936), (.32, .154, .750, .960), (.470, .064, .845, .895)]); shell(g, 'black', [(.05, .075, .715, .802), (-.30, .140, .714, .812), (-.655, .090, .765, .838)], crown=.74)
+    shell(g, 'paint', [(-.545, .100, .735, .800), (-.70, .104, .750, .880), (-.835, .066, .795, .868)]); pane(g, 'tail', [(x, -.8495, z) for x, z in ((-.054, .811), (.054, .811), (.054, .851), (-.054, .851))], (0, -1, 0))
+    sweep(g, 'hub', [(.158, -.345, .278), (.180, -.60, .370), (.184, -.795, .440)], [.036, .053, .045], 5); sweep(g, 'chrome', [(.03, .30, .28), (.06, -.05, .212), (.158, -.36, .285)], .03, sq)
+    sweep(g, 'black', [(0, .66, 1.012), (0, .80, 1.012)], [.08, .105], 8); disc_y(g, 'head', .8065, 1.012, .094, 8)
+    hull(g, [[(-.09, y, z), (.09, y, z), (.09, y - .01, z), (-.09, y - .01, z)] for y, z in ((-.945, .640), (-1.0, .535))], 'white'); sweep(g, 'black', [(0, -.72, .76), (0, -.95, .63)], .02, sq)
+    for a, b in ((36, 85), (85, 134)): u, v = math.radians(a), math.radians(b); f = lambda x, q: (x, MY + .360 * math.cos(q), MR + .360 * math.sin(q)); pane(g, 'paint', [f(-.065, u), f(.065, u), f(.065, v), f(-.065, v)], (0, math.cos((u + v) / 2), math.sin((u + v) / 2)))
+    return g
+def far_quad():
+    g = Geo(); sq = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+    for m in (1, -1):
+        for y in (QY, -QY):
+            n = len(g.verts); drum(g, y, QR, .125, 'seam', 8, .54)
+            for v in g.verts[n:]: v.x += m * QX
+            u = [math.radians(a) for a in (24, 66, 114, 158)]
+            hull(g, [[(m * .18, y + .405 * math.cos(a), QR + .405 * math.sin(a)), (m * .58, y + .405 * math.cos(a), QR + .405 * math.sin(a)), (m * .58, y + .375 * math.cos(a), QR + .375 * math.sin(a)), (m * .18, y + .375 * math.cos(a), QR + .375 * math.sin(a))] for a in u], 'paint')
+        block(g, 'black', m * .29, 0, .275, .31, .56, .03); pane(g, 'head', [(m * .088, .9462, .664), (m * .228, .9462, .676), (m * .228, .9462, .728), (m * .088, .9462, .740)], (0, 1, 0)); pane(g, 'tail', [(m * x, -.9642, z) for x, z in ((.135, .673), (.265, .673), (.265, .727), (.135, .727))], (0, -1, 0))
+        pane(g, 'black', [(m * .070, .944, .645), (m * .245, .944, .645), (m * .245, .944, .757), (m * .070, .944, .757)], (0, 1, 0)); block(g, 'black', m * .200, -.945, .70, .15, .034, .074); sweep(g, 'black', [(m * .14, .19, 1.14), (m * .430, .17, 1.14)], .024, sq)
+        for y0, y1 in ((.440, .900), (-.580, -.960)): sweep(g, 'black', [(m * .325, y0, .90), (m * .325, y1, .90)], .016, 3)
+    for y in (.44, .90, -.78, -.96): sweep(g, 'black', [(-.325, y, .90), (.325, y, .90)], .016, 3)
+    hull(g, [[(-w, y, a), (w, y, a), (w, y, b), (-w, y, b)] for y, w, a, b in ((.86, .09, .36, .62), (.30, .135, .27, .65), (-.36, .135, .27, .65), (-.88, .10, .36, .65))], 'black'); block(g, 'black', 0, 1.0, .50, .33, .030, .15)
+    shell(g, 'paint', [(.360, .190, .690, .905), (.700, .225, .690, .840), (.950, .175, .752, .776)], crown=.62); shell(g, 'paint', [(.360, .165, .640, .900), (-.040, .110, .640, .812), (-.930, .175, .672, .752)]); shell(g, 'black', [(.045, .080, .770, .846), (-.300, .150, .760, .852), (-.760, .130, .775, .880)], crown=.72)
+    sweep(g, 'black', [(0, .38, .74), (0, .20, 1.12)], .03, sq); sweep(g, 'black', [(-.14, .19, 1.14), (.14, .19, 1.14)], .024, sq); block(g, 'black', 0, .215, 1.145, .13, .13, .11); sweep(g, 'hub', [(.225, -.40, .545), (.235, -.925, .560)], .05, 5)
+    return g
+
 def build():
     out = {}
-    for name, made in (('', scooter()), ('kick_', slim()), ('bike_', bicycle()), ('cargo_', cargo())):
+    for name, made in (('', scooter()), ('kick_', slim()), ('bike_', bicycle()), ('cargo_', cargo()), ('moto_', moto()), ('quad_', quad())):
         for part, g in zip(('', 'steer_', 'stand_'), made): out[name.replace('_', '') + part if part and name else part or name] = g
     out['wheel_'] = small_wheel(); out['spoked_'] = spoked(R, 14); out['small_'] = spoked(.25, 12); out['crank_'] = crank()
+    out['mfront_'] = moto_wheel(.058, (.070, -.070)); out['mrear_'] = moto_wheel(.082, (.095,)); out['atv_'] = quad_wheel()
     out['lod1_'] = far_scooter(SCOOT, 'paint', 'paint', .246, .106, 1.40, .365, .450); out['lod1kick_'] = far_scooter(KICK, 'black', 'hub', .150, .080, 1.156, .27, .372)
-    out['lod1bike_'] = far_bike(); out['lod1cargo_'] = far_bike(-.42, True)
+    out['lod1bike_'] = far_bike(); out['lod1cargo_'] = far_bike(-.42, True); out['lod1moto_'] = far_moto(); out['lod1quad_'] = far_quad()
     return out
 
 # (pack, paint, wheels: (pack, y, z, scale), the cranks' y)
 MADE = {'Bolt': ('', '0ae08b', [('wheel', .61, .155, 1), ('wheel', -.61, .155, 1)], None), 'Kick': ('kick', '30343c', [('wheel', .47, .108, .108 / .155), ('wheel', -.47, .108, .108 / .155)], None),
         'Bike': ('bike', 'd8352a', [('spoked', .56, .34, 1), ('spoked', -.50, .34, 1)], 0), 'Cargo': ('cargo', '2f6f8f', [('small', 1.02, .25, 1), ('spoked', -.92, .34, 1)], -.42),
+        'Moto': ('moto', 'f44422', [('mfront', .77, .33, 1), ('mrear', -.77, .33, 1)], None), 'Quad': ('quad', 'c23b2a', [('atv', y, .30, 1, x) for y in (.64, -.64) for x in (.46, -.46)], None),
+        'far-Moto': ('lod1moto', 'f44422', [], None), 'far-Quad': ('lod1quad', 'c23b2a', [], None),
         'far-Bolt': ('lod1', '0ae08b', [], None), 'far-Bike': ('lod1bike', 'd8352a', [], None), 'far-Cargo': ('lod1cargo', '2f6f8f', [], None)}
 VIEWS = {'front34': ((2.3, 3.1, 1.7), (0, 0, .62), 50), 'side': ((4.6, 0, .85), (0, 0, .66), 55), 'front': ((0, 4.6, 1.0), (0, 0, .72), 60), 'rear34': ((-2.0, -2.9, 1.9), (0, -.05, .62), 50), 'bar': ((.75, -.45, 1.95), (0, .42, 1.30), 50), 'foot': ((1.2, 1.35, .75), (0, .42, .28), 50), 'tail': ((-1.1, -1.7, .85), (0, -.45, .26), 50)}
 def main():
@@ -385,8 +591,8 @@ def main():
         for ob in made:
             p = ob.name.rsplit('_', 1)[0] if '_' in ob.name else ''
             if p in (pack, pack + 'steer', pack + 'stand'): put(ob, (0, 0, 0))
-            for w, y, z, k in wheels:
-                if p == w: put(ob, (0, y, z), k)
+            for w, y, z, k, *x in wheels:
+                if p == w: put(ob, (*(x or [0]), y, z), k)
             if p == 'crank' and crank_y is not None: put(ob, (0, crank_y, .30))
         lib.render_views(cam, 'new-' + name, folder)
         for q in col: bpy.data.objects.remove(q, do_unlink=True)

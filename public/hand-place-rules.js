@@ -5,12 +5,13 @@ import {reach} from './stroke-rules.js'
 import {rear} from './cycle-rules.js'
 // The middle of the right grip in the frame the vehicle is drawn in (vehicles-art.js, cycle-art.js); the left one
 // mirrors it.
-export const grips={Bolt:[.29,1.4,-.45],Moto:[.4,1.34,-.56],Bike:[.255,1.098,-.253],Cargo:[.255,1.098,-.253+rear],Kick:[.21,1.156,-.372]}
+export const grips={Bolt:[.29,1.4,-.45],Moto:[.4,1.34,-.46],Bike:[.255,1.098,-.253],Cargo:[.255,1.098,-.253+rear],Kick:[.21,1.156,-.372],Quad:[.365,1.14,-.17]}
 // B1822: the axis a handlebar of cycles.glb turns about: a point of it and its way up. The grips go round with it.
 const lean=(x,y,z)=>{const d=Math.hypot(y,z);return [x,y/d,z/d]}
 export const steering={
   Bolt:{at:[0,.17,-.612],up:lean(0,1.205,.16)},Kick:{at:[0,.13,-.478],up:lean(0,1.02,.106)},
-  Bike:{at:[0,.71,-.43],up:lean(0,.35,.113)},Cargo:{at:[0,.71,-.43+rear],up:lean(0,.35,.113)}
+  Bike:{at:[0,.71,-.43],up:lean(0,.35,.113)},Cargo:{at:[0,.71,-.43+rear],up:lean(0,.35,.113)},
+  Moto:{at:[0,.33,-.74],up:lean(0,.87,.249)},Quad:{at:[0,.72,-.38],up:lean(0,.42,.19)}
 }
 // A place q on the handlebar when it is turned by a (to the left above zero).
 export function onBar(type,q,a){
