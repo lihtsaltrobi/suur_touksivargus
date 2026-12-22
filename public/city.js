@@ -38,7 +38,7 @@ import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batch,dispose} from './art.js'
 import {freeze,hold} from './freeze.js'
-import {choose,standing} from './tile-build-rules.js'
+import {choose,standing,allowance,AHEAD} from './tile-build-rules.js'
 import {plinthOf,footprintSamples} from './contact-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
@@ -86,6 +86,7 @@ import {tagsOf} from './ads-rules.js'
 import {office} from './office-lot.js'
 import {carParks} from './car-parks.js'
 import {stood} from './parked-hours.js'
+import {cells} from './near-cells.js'
 export {solid,inside,distance} from './shapes.js'
 export {clearings,grounds,floors,kept,clearVerge} from './clearings.js'
 export {local,barber,station} from './office-lot.js'
@@ -296,7 +297,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
   // B1385: after a change only those near it plan again, and far fewer a frame once the game has got going.
   const calm=performance.now()+12000
-  const walls={version:0,left:0,turn:()=>walls.left-->0,changes:[],
+  const walls={version:0,ground:0,left:0,turn:()=>walls.left-->0,changes:[],
   changed(t){walls.version++;walls.changes.push([walls.version,t.x,t.z]);if(walls.changes.length>40)walls.changes.shift()},
   // Whether houses may have changed along these legs since that version.
   stale(legs,since){
@@ -320,10 +321,22 @@ export function city(root,plugins,warm=()=>()=>true){
       if(b.line?b.minX>maxX||b.maxX<minX||b.minZ>maxZ||b.maxZ<minZ:Math.max(b.w,b.d)<1.5||b.x-b.w-b.d>maxX||b.x+b.w+b.d<minX||b.z-b.w-b.d>maxZ||b.z+b.w+b.d<minZ)continue
       near.push(b)
     }
-    return (x,z)=>near.some(b=>{
-      if(!inside(b,x,z,.35))return false
-      const y=heightAt(x,z);return b.h>y+.9&&!(b.base>y+2)
+    // B1735: a walker's way asks this for every half metre, among all the houses of its street.
+    const find=cells(near,b=>{
+      if(b.line)return [b.minX-.35,b.maxX+.35,b.minZ-.35,b.maxZ+.35]
+      const r=(b.w+b.d)/2+.7
+      return [b.x-r,b.x+r,b.z-r,b.z+r]
     })
+    return (x,z)=>{
+      const list=find(x,z)
+      for(let i=0;i<list.length;i++){
+        const b=list[i]
+        if(!inside(b,x,z,.35))continue
+        const y=heightAt(x,z)
+        if(b.h>y+.9&&!(b.base>y+2))return true
+      }
+      return false
+    }
   }}
   // B1355: one photo per visit, shared by the visible ground and any
   // replacement being built as streets and houses arrive.
@@ -450,6 +463,7 @@ export function city(root,plugins,warm=()=>()=>true){
         for(const b of house.blocks)t.blocks.push({...b,h:house.top,old:house})
       }
     }
+    walls.ground++ // B1735: its height, decks and water may be new
     yield
     // B1417: forks pushed apart and carriageways side by side found (road-joins.js), each in a frame of its own.
     // Kept as unjoined until done, so a dropped build still joins them when it starts again.
@@ -457,7 +471,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // height every frame, and would have them made at once.
     if(t.unjoined?.joined){
       const {joined}=t.unjoined;yield* prepareKerbs(Object.assign(Object.create(t),joined))
-      Object.assign(t,joined);delete t.unjoined;yield
+      Object.assign(t,joined);delete t.unjoined;walls.ground++;yield
     }
     if(t.unjoined){
       const {ways,n,beyond}=t.unjoined,j=pushApart(ways)
@@ -466,7 +480,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const joined={ways:j.ways.slice(0,n),reach:j.ways.slice(n),beyond,forks:j.forks,medians}
       yield* prepareKerbs(Object.assign(Object.create(t),joined))
       Object.assign(t,joined)
-      delete t.unjoined;yield
+      delete t.unjoined;walls.ground++;yield
     }
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
     parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
@@ -560,7 +574,7 @@ export function city(root,plugins,warm=()=>()=>true){
     for(const key of Object.keys(t)){tile0[key]=t[key];delete t[key]}
     tile0.g.visible=tile0.dynamic.visible=true
     if(tile0.img&&!tile0.ground.map)paintGround(tile0) // its photo came while it was being built
-    tile0.built=performance.now();walls.changed(tile0)
+    tile0.built=performance.now();walls.changed(tile0);walls.ground++
   }
   // The tile under construction. Work on it goes on for a few milliseconds a frame. Only a tile the player could
   // step into before it is there, and the first ones of a game, are not allowed to take long.
@@ -569,15 +583,17 @@ export function city(root,plugins,warm=()=>()=>true){
     if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
     building=null
   }
-  let idle,rushing=false
+  let idle,rushing=false,settled=false,vx=0,vz=0
   function construct(x,z,slack){
-    const all=[...tiles.values()],{next,drop:giveUp}=choose(all,building?.t,x,z)
+    const all=[...tiles.values()],{next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*AHEAD,z+vz*AHEAD)
     if(giveUp){const {t}=building;drop();t.dirty=true}
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
     building.work??=assemble(building.t)
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
-    const start=performance.now(),budget=slack??(!building.t.built&&standing(building.t,x,z,40)?Infinity:rushing?40:all.filter(t=>t.built).length<4?30:3)
+    const start=performance.now(),{t}=building,built=all.filter(t=>t.built).length
+    settled=built>=4||settled&&built>0 // B1735: else a game or a warp has just begun
+    const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),soon:!t.built&&standing(t,x+vx*4,z+vz*4,40),rushing,first:!settled,built})
     try{
       for(let step=0;;step++){
         begin()
@@ -598,7 +614,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
       return footing(t,X,Z,y,heading)
     }}
-    tiles.set(key,t)
+    tiles.set(key,t);walls.ground++
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))
     model.request(t,i,j,G.quality)
   }
@@ -662,7 +678,8 @@ export function city(root,plugins,warm=()=>()=>true){
       passing.release()
       for(const [id,until] of burned)if(time>=until){burned.delete(id);for(const q of pumps(id))show(q,false)}
       // B1669: the tiles round a point ahead too (tile-ahead.js leadPoint), so they are built before one gets there.
-      const [vx,vz]=moving(x,z,performance.now()),ahead=leadPoint(x,z,vx,vz)
+      ;[vx,vz]=moving(x,z,performance.now())
+      const ahead=leadPoint(x,z,vx,vz)
       // A lead kept a few seconds after a stop or a slow corner, so the tiles just built ahead are not thrown away.
       if(ahead)leadKept={i:Math.round(ahead[0]/300),j:Math.round(ahead[1]/300),until:performance.now()+5000}
       else if(leadKept&&performance.now()>leadKept.until)leadKept=null
@@ -671,7 +688,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [key,t] of tiles){
         if(!near(t,i,j)&&!near(t,li,lj)){
           passing.move(t,current(x,z))
-          t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key)
+          t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key);walls.ground++
         }
       }
       for(const [a,b] of li===i&&lj===j?[[i,j]]:[[i,j],[li,lj]])for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){

@@ -3,11 +3,16 @@
 
 // Open from 20 November to 7 January, by the date in Estonia.
 // The calendar is slow to ask and this is asked in every frame, so once a minute is enough.
-let asked=NaN,answer=false
+// B1735: for the last two minutes asked: one caller goes by the server's clock and another by the device's own, and
+// where those differ each threw out the other's answer every frame.
+let last={minute:NaN,answer:false},other={minute:NaN,answer:false}
 export function open(now){
   const minute=Math.floor(now/60000)
-  if(minute!==asked){asked=minute;answer=season(now)}
-  return answer
+  if(minute!==last.minute){
+    [last,other]=[other,last]
+    if(minute!==last.minute){last.minute=minute;last.answer=season(now)}
+  }
+  return last.answer
 }
 function season(now){
   const [month,day]=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Tallinn',month:'numeric',day:'numeric'})

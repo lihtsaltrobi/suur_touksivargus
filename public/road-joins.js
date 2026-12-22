@@ -11,6 +11,7 @@
 //   slip   a one-way slip road leaves or joins a two-way road
 //   y      two two-way roads fork at a narrow angle
 import {shared} from './smooth-rules.js'
+import {cells} from './near-cells.js'
 
 const key=([x,z])=>x.toFixed(1)+','+z.toFixed(1)
 const COS=Math.cos(35*Math.PI/180)
@@ -215,7 +216,19 @@ export function besides(ways,step=2){
   }
   return {index,count:medians.length}
 }
-export const inMedian=(m,x,z)=>!!m&&(m.index.get(Math.floor(x/25)+','+Math.floor(z/25))||[]).some(q=>inPolygon(q,x,z))
+// B1735: a walker's way asks this thousands of times: the quads by small cells, found once for a tile's medians (which
+// a rebuilt tile makes anew).
+const medianCells=new WeakMap()
+export function inMedian(m,x,z){
+  if(!m?.count)return false
+  let near=medianCells.get(m)
+  if(!near)medianCells.set(m,near=cells([...new Set([...m.index.values()].flat())],q=>{
+    const xs=q.map(p=>p[0]),zs=q.map(p=>p[1]);return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]
+  },8))
+  const list=near(x,z)
+  for(let i=0;i<list.length;i++)if(inPolygon(list[i],x,z))return true
+  return false
+}
 // How much asphalt to add on the right and left of a piece to meet a carriageway touching it.
 export function fills(way,s){
   const b=way.beside

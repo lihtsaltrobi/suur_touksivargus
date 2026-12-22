@@ -20,7 +20,9 @@ import {stadium,name,band,inside,evening,songAt,stepOf,beat,beats,lineOf,section
 const live={forced:null,ticket:null,told:'',sneaked:'',welcomed:''}
 const ms=()=>net.now()
 const now=()=>live.forced===-1?null:evening(ms(),net.epoch,live.forced) // a test forces a start, or -1: no evening
-const clock=s=>new Date(s*1000).toLocaleTimeString('et-EE',{timeZone:'Europe/Tallinn',hour:'2-digit',minute:'2-digit'})
+// B1735: the map's label asks for the same time every frame, and the calendar is slow to ask.
+let told=NaN,telling=''
+const clock=s=>{if(s!==told){told=s;telling=new Date(s*1000).toLocaleTimeString('et-EE',{timeZone:'Europe/Tallinn',hour:'2-digit',minute:'2-digit'})}return telling}
 const inCity=()=>p.room==='city'&&!w.game
 
 // ---- The music: the song on stage, louder inside.

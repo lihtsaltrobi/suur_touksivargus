@@ -6,12 +6,29 @@ const away=(t,x,z)=>(t.x-x)**2+(t.z-z)**2
 // whether the one in hand is given up}. It goes when it has new data or was left behind (what stands half done is of
 // no use), and when a tile not there yet within 40 m is nearer. Only for a nearer one: near a border two missing tiles
 // would throw each other out for ever, as a tile takes several frames.
-export function choose(tiles,hand,x,z){
+// B1735: X,Z: a point some seconds ahead of a player on the way somewhere, and nearest means nearest to it, so the tile
+// one is driving into comes before those beside the road. One the player stands on or at the edge of comes before all.
+export function choose(tiles,hand,x,z,X=x,Z=z){
+  const far=t=>!t.built&&standing(t,x,z,40)?away(t,x,z)-1e9:away(t,X,Z)
   let next,best=Infinity
   for(const t of tiles){
-    const d=away(t,x,z)
+    const d=far(t)
     if(t.dirty&&d<best){best=d;next=t}
   }
-  const drop=!!hand&&(hand.dirty||!tiles.includes(hand)||!!next&&!next.built&&standing(next,x,z,40)&&best<away(hand,x,z))
+  const drop=!!hand&&(hand.dirty||!tiles.includes(hand)||!!next&&!next.built&&standing(next,x,z,40)&&best<far(hand))
   return {next,drop}
+}
+export const AHEAD=8 // seconds, for choose()
+// B1735: the ms of a frame the build may take. A slow machine has no time between its frames, so on a drive the build
+// falls behind. The tiles beside the road were built first, until fewer than four stood (30 ms a frame, as at the start
+// of a game) and then the player's own was missing (all of it in one frame, 400 ms). Now the one ahead comes first
+// (choose()), and what is behind on a drive never takes as much as a game's first tiles.
+// under: the tile is missing and the player on it or at its edge; soon: it will be within seconds; rushing: behind the
+// loading screen; first: a game's or a warp's first tiles; built: how many of the live tiles stand.
+export function allowance({under,soon,rushing,first,built}){
+  if(under)return Infinity
+  if(rushing)return 40
+  if(first)return 30
+  if(soon)return 20
+  return built<4?8:3
 }

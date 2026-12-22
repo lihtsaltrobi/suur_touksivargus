@@ -186,9 +186,35 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
   }
   // On the carriageway itself: its strips run a few centimetres past each end of a piece (streets.js add()).
   const on=(seg,f,lat)=>Math.abs(lat)<seg.rec.half-KERB.inside&&f>-.035&&f<seg.len+.035
-  function rise(x,z){
-    const list=grid.get(Math.floor(x/C)*65536+Math.floor(z/C))
-    if(!list)return 0
+  // B1735: rise() runs for every walker, car and wheel every frame and went through all of its cell's items, about 18
+  // downtown. A small cell of FINE metres keeps, the first time it is asked, only those that can reach a point of it,
+  // in the same order, so the answer is the same to the bit: a distance to an item changes by at most the way moved, so
+  // one further from the middle than its reach and the cell's half diagonal cannot matter anywhere in the cell.
+  const FINE=3,half=FINE*Math.SQRT1_2+1e-6,small=new Map(),nobody=[]
+  function reaches(item,x,z){
+    if(item.seg){frame(item.seg,x,z);return at[2]-half<=item.seg.rec.far}
+    if(item.joint){
+      const [a,b]=item.joint
+      frame(a,x,z);const fa=at[0],la=Math.abs(at[1])
+      frame(b,x,z)
+      return fa+half>a.len&&at[0]-half<0&&Math.max(la,Math.abs(at[1]))-a.rec.half-half<=a.rec.far
+    }
+    const c=item.crossing,ux=x-c.x,uz=z-c.z
+    return Math.abs(ux*c.dx+uz*c.dz)-half<c.half+KERB.cross&&Math.abs(ux*c.dz-uz*c.dx)-half<=c.reach
+  }
+  const all=(x,z)=>grid.get(Math.floor(x/C)*65536+Math.floor(z/C))||nobody
+  function around(x,z){
+    const i=Math.floor(x/FINE),j=Math.floor(z/FINE),k=i*262144+j
+    let list=small.get(k)
+    if(!list){
+      // C is a whole number of small cells, so all of one lies in the same big cell.
+      list=all(x,z).filter(item=>reaches(item,(i+.5)*FINE,(j+.5)*FINE))
+      small.set(k,list=list.length?list:nobody)
+    }
+    return list
+  }
+  function rise(x,z,list=around(x,z)){
+    if(!list.length)return 0
     // Each way's nearest frame: on a straight piece or, at a bend, out in its outer corner's mitre.
     call++;used=0
     let crossing=1
@@ -250,7 +276,8 @@ export function field({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>fals
     return k
   }
   const raise=(x,z)=>KERB.rise*rise(x,z)
-  raise.rise=rise
+  raise.rise=(x,z)=>rise(x,z)
+  raise.slow=(x,z)=>rise(x,z,all(x,z)) // for the tests: with every item of the cell
   raise.width=w=>records.get(w)?.W??width(w)
   return raise
 }

@@ -6,6 +6,7 @@ import {streetStories} from './street-stories.js'
 import {contactPads} from './contact-pads.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
+import {standing,lying} from './standing.js'
 import {rate as fleeRate,over as calmed,onward,facing} from './startle-rules.js'
 import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
@@ -265,7 +266,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
           let stepOff=0,stepTo=0,stepAt=0,blockedAt=null
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false
-          const bump=car.bump={x:0,z:0}
+          const bump=car.bump={x:0,z:0},footing=standing(heightAt),lies=walk?null:lying(groundLie) // B1735
           const neighbors=[]
           const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
           const follower={wait:0},delay=react(seed) // B1192: how it follows the one ahead (jams-rules.js)
@@ -434,10 +435,12 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             if(gone){up=-Infinity;if(!walk)settle(car);actor.position.set(X+5e5,-60,Z);return}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below. B958: starting out (or
             // back from a trip) on the deck it heads along, else on the ground, so none pops onto a viaduct it passes under.
-            up=heightAt(X,Z,up,heading);actor.position.set(X,up+.08,Z);actor.rotation.y=heading+Math.PI-(walk?0:turn+car.mv.yaw)
-            if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:actor.rotation.y // B1180
+            up=footing(walls.ground,X,Z,up,heading);actor.position.set(X,up+.08,Z)
+            const yaw=heading+Math.PI-(walk?0:turn+car.mv.yaw)
+            if(rec.fright&&fright)actor.rotation.y=fright.look?facing(X,Z,fright.x,fright.z):fright.back?heading:yaw // B1180
+            else if(walk||px!==undefined&&Math.hypot(px-X,pz-Z)>=160)actor.rotation.y=yaw
             // B1142: a car near the player stands on its four wheels, pitched and rolled with the ground (ground-contact-rules.js).
-            if(!walk&&(px===undefined||Math.hypot(px-X,pz-Z)<160)){const g=groundLie(type,X,Z,actor.rotation.y,(x,z)=>heightAt(x,z,up+1.5));actor.rotation.order='YXZ';actor.rotation.x=car.pitch=easeTilt(car.pitch,g.pitch,dt);actor.rotation.z=car.roll=easeTilt(car.roll,g.roll,dt)}
+            if(!walk&&(px===undefined||Math.hypot(px-X,pz-Z)<160)){const g=lies(walls.ground,type,X,Z,yaw,up,(x,z)=>heightAt(x,z,up+1.5));car.pitch=easeTilt(car.pitch,g.pitch,dt);car.roll=easeTilt(car.roll,g.roll,dt);actor.rotation.set(car.pitch,yaw,car.roll,'YXZ')}
             // B1176: stopped by its habit, as its role lets it (B1197 rec.role): a window on the houses' side, found once a stop.
             const pausing=walk&&!fright&&!rec.talking&&!rec.kerb?restInto(time,habit):-1,doing=pausing>=0?habitShown(habit.kind,rec.role):null
             if(doing==='window'){

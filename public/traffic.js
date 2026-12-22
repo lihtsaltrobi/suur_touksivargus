@@ -270,12 +270,15 @@ export function sampler(points,speed){
     const a=points[i-1],b=points[i],{len,dx,dz}=unit(a,b)
     if(len<1e-6)continue
     const secs=len/speed/Math.min(a[2]||1,b[2]||1)
-    edges.push({a,len,dx,dz,secs,at:total});total+=secs
+    edges.push({a,len,dx,dz,secs,at:total,heading:Math.atan2(dx,dz)});total+=secs
   }
   const count=edges.length,blend=2.2
   let i=0
   return {seconds:total,at(time){
-    const t=((time%total)+total)%total
+    // B1735: one remainder, not two: with the clock's large numbers each takes longer than the rest of this.
+    let t=time%total
+    if(t<0)t+=total
+    if(!(t<total))t=0
     // Most frames stay on the same edge. Seek by time after a wrap or a jump.
     if(t<edges[i].at||i+1<count&&t>=edges[i+1].at){
       let lo=0,hi=count
@@ -290,12 +293,12 @@ export function sampler(points,speed){
     // Near a vertex the heading is halfway between the two edges and eases
     // to this edge's own direction over the blend distance or half the edge.
     const half=Math.min(blend,e.len/2)
-    let hx=e.dx,hz=e.dz
+    let heading=e.heading
     const back=d<half,left=back?d:e.len-d
     if(left<half){
-      const other=edges[(back?i-1+count:i+1)%count],f=.5*(1-left/half),mx=hx+(other.dx-hx)*f,mz=hz+(other.dz-hz)*f
-      if(Math.hypot(mx,mz)>.3){hx=mx;hz=mz}
+      const other=edges[(back?i-1+count:i+1)%count],f=.5*(1-left/half),mx=e.dx+(other.dx-e.dx)*f,mz=e.dz+(other.dz-e.dz)*f
+      if(mx*mx+mz*mz>.09)heading=Math.atan2(mx,mz)
     }
-    return {x:e.a[0]+e.dx*d,z:e.a[1]+e.dz*d,heading:Math.atan2(hx,hz)}
+    return {x:e.a[0]+e.dx*d,z:e.a[1]+e.dz*d,heading}
   }}
 }

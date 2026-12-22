@@ -50,3 +50,18 @@ test('B1731: a half-built tile with new data or left behind is given up',()=>{
   assert.deepEqual(choose([t,o],t,0,0),{next:undefined,drop:false})
   assert.deepEqual(choose([o],undefined,0,0),{next:undefined,drop:false})
 })
+
+test('B1735: driving on, the tile ahead is built before those beside the road, and one stood on before all',()=>{
+  const row=[tile(1,-1),tile(1,0),tile(1,1)],side=tile(0,1)
+  // At 14 m/s to the east, 8 s ahead: past the border of tile 0 the next column's middle comes first, then its sides.
+  assert.equal(choose([...row,side],null,20,100).next,side,'on foot the nearest')
+  assert.equal(choose([...row,side],null,20,100,20+112,100).next,row[1],'at speed the one ahead')
+  // The player's own missing tile, though another lies nearer to the point ahead.
+  const own=tile(0,0)
+  assert.equal(choose([own,...row],null,100,0,250,0).next,own)
+  assert.equal(choose([own,...row],row[1],100,0,250,0).drop,true)
+  own.dirty=false
+  assert.equal(choose([own,...row],own,100,0,250,0).drop,false,'and it is not given up')
+  // Two missing ones by a border at speed: both are built.
+  assert.equal(run([tile(0,0),tile(1,0)],9,()=>[149,20]),18)
+})

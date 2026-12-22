@@ -133,17 +133,23 @@ export function mapView(w,city,plugins,toast){
   }
   const near9=(x,z,r)=>[...city.tiles.values()].filter(t=>Math.abs(t.x-x)<210+r&&Math.abs(t.z-z)<210+r)
   // Streets, houses, water, rails and pistes around x,z in world coordinates (c is already in metres).
-  function world(c,x,z,showsTo,scale,shown){
+  // B1735: top, bottom: the z of a band when only that is painted. Houses and streets outside it, or outside the
+  // picture, are left out: a small map's picture went through all the houses of up to nine tiles for each band.
+  function world(c,x,z,showsTo,scale,shown,top=z-showsTo,bottom=z+showsTo){
+    const r=showsTo+2,out=(x0,x1,z0,z1)=>x1<x-r||x0>x+r||z1<top-2||z0>bottom+2
     for(const t of shown){
       if(t.img){
         c.save();c.translate(t.x,t.z);c.scale(1,-1);c.drawImage(t.img,-150,-150,300,300);c.restore()
       }else{
         for(const b of t.solids){
           if(b.line){
+            if(out(b.minX,b.maxX,b.minZ,b.maxZ))continue
             c.fillStyle='#e2d3b9';c.beginPath()
             for(const [x,z] of b.line)c.lineTo(x,z)
             c.fill();continue
           }
+          const h=(b.w+b.d)/2
+          if(out(b.x-h,b.x+h,b.z-h,b.z+h))continue
           c.save();c.translate(b.x,b.z);c.rotate(-b.a);c.fillStyle='#e2d3b9'
           c.fillRect(-b.w/2,-b.d/2,b.w,b.d);c.restore()
         }
@@ -159,6 +165,8 @@ export function mapView(w,city,plugins,toast){
     }
     for(const t of shown)for(const way of t.ways){
       if(!within(way.line,x,z,showsTo+way.width))continue
+      const b=boxes.get(way.line)
+      if(b[3]<top-way.width-2||b[2]>bottom+way.width+2)continue
       c.beginPath();for(const [a,b] of way.line)c.lineTo(a,b)
       c.strokeStyle=t.img?'#fff7':'#435766';c.lineWidth=way.width+2;c.stroke()
       if(!t.img){c.strokeStyle='#c8c8bc';c.lineWidth=way.width;c.stroke()}
@@ -207,7 +215,7 @@ export function mapView(w,city,plugins,toast){
     const to=Math.round(S*next.band/BANDS)
     o.save();o.setTransform(1,0,0,1,0,0);o.beginPath();o.rect(0,from,S,to-from);o.clip();o.clearRect(0,from,S,to-from)
     o.setTransform(scale,0,0,scale,-(x-r)*scale,-(z-r)*scale)
-    world(o,x,z,r,scale,around);o.restore()
+    world(o,x,z,r,scale,around,z-r+from/scale,z-r+to/scale);o.restore()
     // The browser puts painting off until the canvas is used, so each band is used at once.
     flush.drawImage(spare,0,0,1,1,0,0,1,1)
     if(next.band<BANDS)return

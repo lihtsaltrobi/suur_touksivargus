@@ -1,5 +1,6 @@
 // B1411: what a road is made of, from its OSM surface, tracktype and smoothness, as one of a few classes.
 // The archives and live ways carry it as way.surface (left out for asphalt). Pure, for the server, tools and tests.
+import {cells} from './near-cells.js'
 export const classes=['asphalt','concrete','paving_stones','sett','compacted','gravel','dirt','grass']
 const tagged={asphalt:'asphalt',chipseal:'asphalt',paved:'asphalt',metal:'asphalt',tartan:'asphalt',
   concrete:'concrete',paving_stones:'paving_stones',bricks:'paving_stones',brick:'paving_stones',stone:'paving_stones',
@@ -44,16 +45,26 @@ export const loose=kind=>!!surfaces[kind]&&!surfaces[kind].paved
 export const grip=kind=>(surfaces[kind]||surfaces.asphalt).grip
 export const rumble=(kind,v)=>(surfaces[kind]||surfaces.asphalt).shake*Math.min(1,Math.abs(v||0)/15)
 // The class under (x,z): the way whose edge (plus its pavement on a carriageway) is closest, or null off them all.
+// B1735: only the pieces of line near the point are measured (near-cells.js), found once for a tile's list of ways: a
+// rebuilt tile brings a new list.
+const pieces=new WeakMap()
+function near(ways,x,z){
+  let find=pieces.get(ways)
+  if(!find){
+    const list=[]
+    for(const w of ways)for(let k=1;k<w.line.length;k++)list.push({w,p:w.line[k-1],q:w.line[k],reach:w.width/2+(w.width>=4?3.5:.1)})
+    pieces.set(ways,find=cells(list,({p,q,reach:r})=>[Math.min(p[0],q[0])-r,Math.max(p[0],q[0])+r,Math.min(p[1],q[1])-r,Math.max(p[1],q[1])+r]))
+  }
+  return find(x,z)
+}
 export function surfaceAt(ways,x,z){
   let best=Infinity,kind=null
-  for(const w of ways||[]){
-    const reach=w.width/2+(w.width>=4?3.5:.1),line=w.line
-    for(let k=1;k<line.length;k++){
-      const [a,b]=line[k-1],[c,d]=line[k],dx=c-a,dz=d-b,l=dx*dx+dz*dz||1
-      if(Math.min(a,c)>x+reach+20||Math.max(a,c)<x-reach-20||Math.min(b,d)>z+reach+20||Math.max(b,d)<z-reach-20)continue
-      const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l)),gap=Math.hypot(x-a-dx*f,z-b-dz*f)-w.width/2
-      if(gap<best&&gap<reach-w.width/2){best=gap;kind=w.surface||'asphalt'}
-    }
+  if(!ways)return kind
+  const list=near(ways,x,z)
+  for(let i=0;i<list.length;i++){
+    const {w,p,q,reach}=list[i],a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b,l=dx*dx+dz*dz||1
+    const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l)),gap=Math.hypot(x-a-dx*f,z-b-dz*f)-w.width/2
+    if(gap<best&&gap<reach-w.width/2){best=gap;kind=w.surface||'asphalt'}
   }
   return kind
 }
