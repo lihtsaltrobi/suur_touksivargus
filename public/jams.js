@@ -15,7 +15,9 @@ import {G,net,town,onFrame,testApi} from './game.js'
 // out: cars out; loaded: all the tiles' cars that have a need; lights: loaded junctions with lights; stops: stop line
 // points standing at red or amber in the last frame; scale: the cap's share (1 while under it).
 export const jam={out:0,loaded:0,lights:0,stops:0,cap:0,scale:1}
-let next=0,force=false,pin=null
+let next=0,force=false,pin=null,litAt=-1
+// B1837: the stop lines the lights put up, kept for the frames between two looks at the junctions (LIT seconds).
+const LIT=.1,lines=[],claims=[]
 // B1190: the city minutes at a shared time t (s): the shared clock's, or the pinned ones while the test pins them.
 export const minutesAt=t=>pin??cityMinutes(t*1000,net?.epoch)
 const ratios=[]
@@ -25,10 +27,18 @@ export function jams(tiles,time,px,pz,obstacles,watched,boxes){
   // walk heads, runners, turning cars that wait and the siren's claim. The stop lines at amber and red go among the
   // obstacles there.
   const weekend=weekendDay(net?.now?weekday(net.now(),net.epoch):3),from=obstacles.length
-  lights(tiles,time,obstacles,boxes,minutesAt,weekend)
-  let stops=0
-  for(let i=from;i<obstacles.length;i++)if(obstacles[i].stop!==undefined)stops++
-  jam.lights=signal.lights;jam.stops=stops
+  if(time<litAt&&time>litAt-LIT-.01){
+    for(const q of lines)obstacles.push(q)
+    if(boxes)for(const b of claims)boxes.push(b)
+  }else{
+    const taken=boxes?.length||0
+    lights(tiles,time,obstacles,boxes,minutesAt,weekend);litAt=time+LIT
+    let stops=0
+    lines.length=claims.length=0
+    if(boxes)for(let i=taken;i<boxes.length;i++)claims.push(boxes[i])
+    for(let i=from;i<obstacles.length;i++){lines.push(obstacles[i]);if(obstacles[i].stop!==undefined)stops++}
+    jam.lights=signal.lights;jam.stops=stops
+  }
   if(time<next&&time>next-2)return
   next=time+.5
   const minutes=G.minutes??720

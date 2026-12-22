@@ -41,6 +41,6 @@ test('B1142 the players\', the parked and the traffic\'s vehicles are rolled, an
   assert.ok(read('sync.js').includes("o.roll=tiltTo(o.roll,roadRoll(q.ride,o.position.x,o.position.z,a,floor),dt)\n      o.rotation.set(pitch,a,o.roll,'YXZ')".replace(/\n/g,read('sync.js').includes('\r\n')?'\r\n':'\n')))
   assert.ok(read('rides.js').includes("v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor)+(v.wear===3?.103:0),'YXZ')"))
   const pc=read('parked-cars.js');assert.ok(pc.includes('q.roll=roadRoll(q.type,q.x,q.z,q.a,height)')&&pc.includes('lean.set(q.tilt||0,q.a,q.roll||0)'))
-  assert.ok(read('road-art.js').includes("const g=lies(walls.ground,type,X,Z,yaw,up,(x,z)=>heightAt(x,z,up+1.5))"))
+  assert.ok(read('road-art.js').includes("const g=lies(walls.ground,type,X,Z,yaw,up,(x,z)=>heightAt(x,z,up+1.5),slack)"))
   assert.ok(read('body-lean.js').includes('if(o.rotation.z&&!q?.ride)o.rotation.z=0'))
 })

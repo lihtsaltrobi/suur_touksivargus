@@ -7,7 +7,7 @@ import {surfaceAt} from '../public/road-surface.js'
 import {besides,inMedian,inPolygon} from '../public/road-joins.js'
 import {sampler} from '../public/traffic.js'
 import {inside,solid} from '../public/shapes.js'
-import {standing,lying} from '../public/standing.js'
+import {standing,lying,slackAt} from '../public/standing.js'
 import {allowance} from '../public/tile-build-rules.js'
 import {open} from '../public/market-rules.js'
 
@@ -161,4 +161,22 @@ test('two clocks a few minutes apart do not ask the calendar for each other ever
     assert.equal(made,2)
     assert.equal(open(Date.UTC(2026,10,19,12)),false);assert.equal(open(Date.UTC(2026,10,20,12)),true);assert.equal(open(summer),false)
   }finally{Intl.DateTimeFormat=Real}
+})
+
+test('B1837 near the player the ground is asked at every move, far off only after a step, and never kept past a change of it',()=>{
+  assert.equal(slackAt(0),0);assert.equal(slackAt(40),0)
+  assert.ok(slackAt(41)>0&&slackAt(41)<.25);assert.ok(slackAt(80)<slackAt(100));assert.equal(slackAt(1000),1.2)
+  let asked=0
+  const h=standing((x,z)=>{asked++;return x*.05})
+  let y=h(1,0,0,0,0,1)
+  assert.equal(asked,1)
+  y=h(1,.5,0,y,0,1);assert.equal(y,0);assert.equal(asked,1,'half a metre on: the same answer')
+  y=h(1,1.1,0,y,0,1);assert.equal(asked,2);assert.ok(Math.abs(y-.055)<1e-9)
+  h(1,1.2,0,y,0,0);assert.equal(asked,3,'near again: asked')
+  h(2,1.2,0,y,0,1);assert.equal(asked,4,'the ground has changed')
+  h(2,1.2,0,9,0,1);assert.equal(asked,5,'it comes from another height')
+  let lay=0
+  const l=lying(()=>({pitch:lay++,roll:0})),at=()=>0
+  l(1,'Car',0,0,0,0,at,1);assert.equal(l(1,'Car',.5,0,.05,0,at,1).pitch,0)
+  assert.equal(l(1,'Car',.5,0,.5,0,at,1).pitch,1,'it has turned');assert.equal(l(1,'Car',.6,0,.5,0,at,0).pitch,2)
 })
