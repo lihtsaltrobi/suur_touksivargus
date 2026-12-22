@@ -13,6 +13,7 @@ import {varied} from '../public/material-variety.js'
 import {grimy} from '../public/grime.js'
 import {worn} from '../public/wear.js'
 import {wetted} from '../public/wet.js'
+import {skinPaint} from '../public/weld.js'
 
 const public_=new URL('../public/',import.meta.url),read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
 const run=(src,o)=>translate(preprocess(src,o?.defines),o)
@@ -106,7 +107,8 @@ test('the ported materials translate whole, with every uniform and few varyings'
   const thing=g.children.find(o=>o.isInstancedMesh),walkers=standIns(4).mesh,car=vehicle(new T.Group(),'Car').children[0]
   const wall=wetted(worn(varied(grimy(new T.MeshStandardMaterial({vertexColors:true})),'building'),'wall'),'building')
   const painted=new T.BoxGeometry();painted.setAttribute('color',new T.BufferAttribute(new Float32Array(72),3))
-  const list={thing,walkers,car,copy:mesh(faded(car.material,.5),car.geometry),arriving:arrivalFade(50,5).apply(vehicle(new T.Group(),'Car').children[0]),wall:mesh(wall,painted),shade:many(fadeDepth()),single:many(fadeByInstance(new T.MeshLambertMaterial()))}
+  const list={thing,walkers,car,person:mesh(skinPaint,painted),copy:mesh(faded(car.material,.5),car.geometry),arriving:arrivalFade(50,5).apply(vehicle(new T.Group(),'Car').children[0]),wall:mesh(wall,painted),shade:many(fadeDepth()),single:many(fadeByInstance(new T.MeshLambertMaterial()))}
+  assert.ok(translated(skinPaint,list.person).w.fragment.uniforms.carFigure,'B1716: the walkers\' own light at night')
   for(const [n,o] of Object.entries(list)){
     const {t,w}=translated(o.material,o)
     for(const a of w.vertex.used)if(!(a in w.vertex.varyings)&&a in o.geometry.attributes)assert.ok(a in w.vertex.attributes||['position','normal','uv','color'].includes(a),n+' '+a)
