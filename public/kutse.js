@@ -14,6 +14,7 @@ import {aegna} from './boat-rules.js'
 import {binocular} from './boats.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
+import {mount,button,actions,card,text,row,empty} from './phone-ui.js'
 import {G,onFrame,onPrompt,onSetup,onUi,testApi,ask,p,w,ui,net,town,outside,distance,floor,down,phoneApp,deed} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
@@ -159,26 +160,19 @@ function finish(){
 }
 
 // ---- The Post app on the phone.
-const tag=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e}
 function draw(force){
   if(!el)return
   load()
   const k=K.stepOf(state),key=k+state.badge+state.done+(state.on?K.text(state,now()):'')
   if(!force&&key===shown)return
   shown=key
-  const li=tag('li','job')
-  if(k==='letter'){
-    li.append(tag('b','','✉ Kutse vabatahtlikule metsalaagrile'),tag('small','','Saatja: '+sender),tag('p','',body))
-    const row=tag('div','row'),yes=tag('button','buy','Nõustun'),no=tag('button','','Loobun')
-    yes.onclick=()=>{phoneApp.toggle();accept()};no.onclick=()=>{decline();draw(true)}
-    row.append(yes,no);li.append(row)
-  }else if(state.on){
-    li.append(tag('b','','Metsalaager käib'),tag('small','',K.text(state,now())))
-    if(!atCamp()){const go=tag('button','buy','Sõida laagrisse'),r=tag('div','row');go.onclick=()=>{phoneApp.toggle();toCamp()};r.append(go);li.append(r)}
-  }else li.append(tag('small','','Postkast on tühi. Patarei merevaate postkastis võib kiri oodata.'))
-  const rows=[li]
-  if(state.badge)rows.push(tag('li','job','🎖 '+K.badgeName+' · laagreid '+state.done))
-  el.replaceChildren(...rows)
+  const out=[],go=(text,fn)=>button(text,()=>{phoneApp.toggle();fn()},'go')
+  if(k==='letter')out.push(card(row({lead:'post',title:'Kutse vabatahtlikule metsalaagrile',sub:'Saatja: '+sender}),text(body),
+    actions(button('Loobun',()=>{decline();draw(true)}),go('Nõustun',accept))))
+  else if(state.on)out.push(card(row({lead:'route',title:'Metsalaager käib',sub:K.text(state,now())}),!atCamp()&&go('Sõida laagrisse',toCamp)))
+  else out.push(empty('post','Postkast on tühi','Patarei merevaate postkastis võib kiri oodata.'))
+  if(state.badge)out.push(card(row({lead:'star',title:K.badgeName,sub:'Laagreid '+state.done})))
+  el.replaceChildren(...out)
 }
 
 // ---- Map pins: the terrace always, the camp while the call-up is on.
@@ -257,11 +251,7 @@ onSetup(()=>{
   load()
   // The pier and the terrace are never water to swim in.
   const base=town.water;town.water=(x,z)=>!K.onPier(x,z)&&base(x,z)
-  const nav=document.getElementById('phoneApps'),b=tag('button','','✉ Post')
-  b.dataset.app='post';b.setAttribute('aria-pressed','false');b.title='Post';nav.append(b)
-  const box=tag('div','app');box.id='postApp';box.lang='et';box.hidden=true
-  el=tag('ol');el.id='postList';box.append(el)
-  document.getElementById('contacts').before(box)
+  const {box}=mount('post','Post');el=box
   phoneApp.addApp('post',{title:'Post',el:box,show:on=>{if(on)draw(true)}})
 })
 testApi({kutse:{load,get state(){load();return state},step,K,accept,decline,read,toCamp,toCity,pick,finish,save,

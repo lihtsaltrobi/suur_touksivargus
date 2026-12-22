@@ -9,6 +9,7 @@ import {partyOf} from './election-rules.js'
 import {friendCar} from './friends-art.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {el,mount,button,actions,segmented,card,heading,note as small,chip,row,avatar,empty} from './phone-ui.js'
 import {onSetup,onUi,testApi,p,w,net,cab,stats,phoneApp} from './game.js'
 
 const errors={'Not in office':'Sõbrad on ainult riigikogulastel ja ministritel','Unknown friend':'Sellist sõpra pole','Offended':'Ta on solvunud ega võta toru',
@@ -16,7 +17,6 @@ const errors={'Not in office':'Sõbrad on ainult riigikogulastel ja ministritel'
   'No perk':'Temalt pole midagi küsida','Used today':'Täna juba küsisid','Purse full':'Rahakott ei võta praegu vastu','Already voted':'Täna juba hääletasid',
   'Bad vote':'Vali poolt või vastu','Bad request':'Vale päring','Too fast':'Liiga kiiresti · proovi uuesti'}
 const say=e=>errors[e]||e
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let box,tile,drawn='',note=null,to='polva',pending=null,talk=null,asked=0
 const v=()=>net.friends
 const seat=()=>v()?.office||null
@@ -35,39 +35,26 @@ function draw(force){
   const key=JSON.stringify(o)+to+note+Math.floor(net.now()/60000)+cab.phase
   if(!force&&key===drawn)return
   drawn=key
-  if(!me){box.replaceChildren(tag('small','note','Sõbrad on ainult riigikogulastel ja ministritel. Võida valimised (🗳 Valimised).'));return}
-  const head=tag('div','head')
-  head.append(tag('b','','🏛 '+officeTitle(me)+(partyOf(me.party)?' · '+partyOf(me.party).name:'')),tag('small','','Mõjukad sõbrad helistavad ise. Sina ainult hääleta õigesti.'))
+  if(!me){box.replaceChildren(empty('friends','Sõbrad on ainult riigikogulastel ja ministritel','Võida valimised (Valimised).'));return}
+  const head=card(row({lead:'work',title:officeTitle(me),sub:partyOf(me.party)?.name}),small('Mõjukad sõbrad helistavad ise. Sina ainult hääleta õigesti.'))
   // The day's bill and what the friends wish.
-  const bill=bills.find(b=>b.id===o.bill)||billOf(net.now()),law=tag('div','bill')
-  law.append(tag('small','','Tänane eelnõu'),tag('b','','„'+bill.title+'“'))
-  for(const [id,yes] of Object.entries(bill.wish))law.append(tag('small','wish','🤝 '+friendOf(id).name+' soovib: '+(yes?'POOLT':'VASTU')))
-  const row=tag('div','row')
-  if(o.voted===null||o.voted===undefined){
-    for(const yes of [true,false]){const b=tag('button',yes?'go':'',yes?'👍 Poolt':'👎 Vastu');b.onclick=()=>vote(yes);row.append(b)}
-  }else row.append(tag('span','tag','Sa hääletasid: '+(o.voted?'poolt':'vastu')))
-  law.append(row)
+  const bill=bills.find(b=>b.id===o.bill)||billOf(net.now()),voted=o.voted!==null&&o.voted!==undefined
+  const law=card(heading('„'+bill.title+'“'),el('div','ph-chips',...Object.entries(bill.wish).map(([id,yes])=>chip(friendOf(id).name+': '+(yes?'poolt':'vastu'),yes?'good':'bad'))),
+    voted?small('Sa hääletasid: '+(o.voted?'poolt':'vastu')):actions(button('Poolt',()=>vote(true),'go'),button('Vastu',()=>vote(false))))
   // Where a friend drives you.
-  const where=tag('div','where')
-  where.append(tag('small','','Kuhu sõidame?'))
-  const chips=tag('div','row')
-  for(const q of places){const b=tag('button',q.id===to?'on':'',q.name);b.onclick=()=>{to=q.id;draw(true)};chips.append(b)}
-  where.append(chips)
-  const list=tag('ol','friends')
-  for(const f of friends){
-    const li=tag('li'),sore=o.moods?.[f.id],busy=!!cab.phase
-    li.append(tag('b','',f.name),tag('small','',f.role+' · '+f.about),tag('small','car','🚘 '+f.car.label+' · '+f.car.plate))
-    if(sore)li.append(tag('p','sore','„'+f.offended+'“ · solvunud veel '+left(sore)))
-    const buttons=tag('div','row'),call=tag('button','go','📞 Helista · '+placeOf(to).name)
-    call.disabled=!!sore||busy||o.rides>=rules.rides;call.onclick=()=>ring(f);buttons.append(call)
+  const where=segmented(places.map(q=>({id:q.id,text:q.name})),to,id=>{to=id;draw(true)},{wrap:true,label:'Kuhu sõidame?'})
+  const people=friends.map(f=>{
+    const sore=o.moods?.[f.id],call=button('Helista · '+placeOf(to).name,()=>ring(f),'go','phone'),acts=[call]
+    call.disabled=!!sore||!!cab.phase||o.rides>=rules.rides
     if(f.perk){
-      const k=perks[f.perk],b=tag('button','',k.label);b.title=k.text
-      b.disabled=!!sore||!!o.used?.[f.perk];b.onclick=()=>favour(f);buttons.append(b)
+      const k=perks[f.perk],b=button(k.label.replace(/^\P{L}+/u,''),()=>favour(f));b.title=k.text
+      b.disabled=!!sore||!!o.used?.[f.perk];acts.push(b)
     }
-    li.append(buttons);list.append(li)
-  }
-  const foot=tag('small','note','Sõite täna '+(o.rides||0)+'/'+rules.rides+' · tasuta · pikal sõidul K kiirkerib kohale'+(cab.phase?' · '+(cab.friend?cab.friend.name+' on teel':'takso on tellitud'):''))
-  box.replaceChildren(...[head,note&&tag('p','said',note),law,where,list,foot].filter(Boolean))
+    return card(row({lead:avatar(f.name),title:f.name,sub:f.role+' · '+f.about}),small(f.car.label+' · '+f.car.plate),
+      sore&&small('„'+f.offended+'“ · solvunud veel '+left(sore),'bad'),actions(...acts))
+  })
+  const foot=small('Sõite täna '+(o.rides||0)+'/'+rules.rides+' · tasuta · pikal sõidul K kiirkerib kohale'+(cab.phase?' · '+(cab.friend?cab.friend.name+' on teel':'takso on tellitud'):''))
+  box.replaceChildren(...[head,note&&card(small(note,'warn')),heading('Tänane eelnõu'),law,heading('Kuhu sõidame?'),where,heading('Sõbrad'),...people,foot].filter(Boolean))
 }
 function ring(f){
   if(cab.phase)return toast('Üks auto on juba tellitud')
@@ -132,10 +119,7 @@ function got(o){
   draw(true)
 }
 onSetup(()=>{
-  tile=tag('button','','🤝 Sõbrad');tile.dataset.app='friends';tile.setAttribute('aria-pressed','false');tile.title='Sõbrad';tile.hidden=true
-  document.getElementById('phoneApps').append(tile)
-  box=tag('div','app');box.id='friendsApp';box.lang='et';box.hidden=true
-  document.getElementById('contacts').before(box)
+  ({tile,box}=mount('friends','Sõbrad'));tile.hidden=true
   phoneApp.addApp('friends',{title:'Sõbrad',el:box,show:on=>{if(on){refresh();draw(true)}}})
   net.onFriends=got
   if(net.friends)got(net.friends)

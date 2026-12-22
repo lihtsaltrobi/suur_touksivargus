@@ -7,6 +7,7 @@ import {busAt} from './canvass-rules.js'
 import {policy} from './policy.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {el,mount,button,actions,card,heading,text,note as small,chip,row,bar,lead} from './phone-ui.js'
 import {logoCanvas} from './plugins/touksiliit/logo.js'
 import {onSetup,onUi,onPrompt,ask,testApi,p,w,net,phoneApp,distance} from './game.js'
 
@@ -16,7 +17,6 @@ const errors={'Pick a name first':'Vali enne nimi','Not signed in':'Ühendus all
   'Too fast':'Liiga kiiresti · proovi uuesti','Enough for today':'Täna on voldikud jagatud ('+rules.perDay+'/'+rules.perDay+')'}
 const phases={campaign:'Kampaania · hääletada saab kuni pühapäeva 20:00',voting:'Valimispäev · hääletus kuni 20:00',result:'Valimised on läbi · tulemus all'}
 const say=e=>errors[e]||e
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let box,drawn='',note=null
 const v=()=>net.election
 const send=o=>{if(!net.online)return toast('Levi pole');net.send({election:o})}
@@ -31,41 +31,29 @@ function draw(force){
   if(!force&&key===drawn)return
   drawn=key
   const me=e.me,open=e.phase!=='result'&&!e.closed
-  const head=tag('div','head')
-  head.append(tag('b','',e.week+' · '+phases[e.phase]),tag('small','',e.closed&&e.phase!=='result'?'Selle nädala hääled on loetud':'Lõpeb '+left(e.ends-net.now())+' pärast'))
-  const now=tag('div','policy');now.append(tag('small','','Kehtib praegu'),tag('b','',policyText(e.policy)))
-  if(e.policy)now.style.borderColor=partyOf(e.policy).color
-  const list=tag('ol','parties')
-  for(const q of parties){
-    const li=tag('li'),mine=me.party===q.id,live=e.live.find(r=>r.id===q.id)?.acts||0
-    li.style.borderColor=q.color
-    const top=tag('div','row'),name=tag('b','',q.name)
-    if(q.id==='tousk'){const c=logoCanvas(64);c.style.cssText='width:26px;height:26px;margin-right:8px;vertical-align:middle';name.prepend(c)}
-    top.append(name,tag('small','',live+' voldikut'))
-    const buttons=tag('div','row')
-    if(mine)buttons.append(tag('span','tag','★ Sinu partei'))
-    else{const b=tag('button','',me.party?'Vaheta siia':'Liitu');b.disabled=!me.canSwitch;b.onclick=()=>join(q.id);buttons.append(b)}
-    if(me.voted===q.id)buttons.append(tag('span','tag','✓ Sinu hääl'))
-    else if(!me.voted&&open){const b=tag('button','go','🗳 Hääleta');b.onclick=()=>vote(q.id);buttons.append(b)}
-    li.append(top,tag('p','',platforms[q.id].text),buttons)
-    list.append(li)
-  }
-  const work=tag('small','note',!me.party?'Liitu parteiga, siis saad valimisbussi juures voldikuid jagada.':
-    e.phase==='campaign'&&!e.closed?'Voldikuid täna '+me.today+'/'+rules.perDay+' · valimisbussi juures E (kaardil V)':'Kampaania on läbi.')
-  const parts=[head,now]
+  const live=id=>e.live.find(r=>r.id===id)?.acts||0
+  const party=(q,...kids)=>{const c=card(...kids);c.classList.add('party');c.style.setProperty('--party',q.color);return c}
+  const mark=q=>q.id==='tousk'?logoCanvas(96):el('span','ph-swatch')
+  const head=card(row({lead:'clock',title:phases[e.phase].split(' · ')[0],sub:{campaign:'Hääletada saab kuni pühapäeva 20:00',voting:'Hääletus kuni 20:00',result:'Tulemus all'}[e.phase]}),
+    small(e.closed&&e.phase!=='result'?'Selle nädala hääled on loetud':'Lõpeb '+left(e.ends-net.now())+' pärast'))
+  const rule=partyOf(e.policy),out=[head,heading('Kehtib praegu'),rule?party(rule,row({lead:mark(rule),title:rule.name,sub:platforms[rule.id].text})):card(text(policyText(e.policy)))]
   if(e.last){
-    const res=tag('div','result'),win=partyOf(e.last.winner)
-    res.append(tag('b','','Tulemus '+e.last.week+(win?' · võitis '+win.name:' · hääli polnud')))
-    for(const r of [...e.last.rows].sort((a,b)=>b.share-a.share)){
-      const q=partyOf(r.id),bar=tag('div','bar'),fill=tag('i')
-      fill.style.width=r.share+'%';fill.style.background=q.color;bar.append(fill)
-      res.append(tag('small','',q.name+' · '+r.share+'% · '+r.votes+' häält · '+r.acts+' voldikut'),bar)
-    }
-    parts.push(res)
+    const win=partyOf(e.last.winner)
+    out.push(heading('Tulemus',e.last.week),card(row({lead:'scores',title:win?'Võitis '+win.name:'Hääli polnud'}),
+      ...[...e.last.rows].sort((a,b)=>b.share-a.share).map(r=>{const q=partyOf(r.id);return el('div','ph-share',row({title:q.name,sub:r.votes+' häält · '+r.acts+' voldikut',value:r.share+'%'}),bar(r.share/100,q.color))})))
   }
-  parts.push(list,work)
-  if(note)parts.push(tag('small','note',note))
-  box.replaceChildren(...parts)
+  out.push(heading('Parteid',e.week))
+  for(const q of parties){
+    const mine=me.party===q.id,acts=[]
+    if(!mine){const b=button(me.party?'Vaheta siia':'Liitu',()=>join(q.id));b.disabled=!me.canSwitch;acts.push(b)}
+    if(!me.voted&&open)acts.push(button('Hääleta',()=>vote(q.id),'go'))
+    out.push(party(q,row({lead:mark(q),title:q.name,sub:platforms[q.id].text,value:live(q.id),under:'voldikut'}),
+      (mine||me.voted===q.id)&&el('div','ph-chips',mine&&chip('Sinu partei','on'),me.voted===q.id&&chip('Sinu hääl','good')),acts.length>0&&actions(...acts)))
+  }
+  out.push(small(!me.party?'Liitu parteiga, siis saad valimisbussi juures voldikuid jagada.':
+    e.phase==='campaign'&&!e.closed?'Voldikuid täna '+me.today+'/'+rules.perDay+' · valimisbussi juures E (kaardil V)':'Kampaania on läbi.'))
+  if(note)out.push(small(note,'warn'))
+  box.replaceChildren(...out)
 }
 function got(e){
   if(e.error){note=say(e.error);toast('🗳 '+note);sound.blip()}else note=null
@@ -76,10 +64,7 @@ function got(e){
   draw(true)
 }
 onSetup(()=>{
-  const b=tag('button','','🗳 Valimised');b.dataset.app='election';b.setAttribute('aria-pressed','false');b.title='Valimised'
-  document.getElementById('phoneApps').append(b)
-  box=tag('div','app');box.id='electionApp';box.lang='et';box.hidden=true
-  document.getElementById('contacts').before(box)
+  ({box}=mount('election','Valimised'))
   phoneApp.addApp('election',{title:'Valimised',el:box,show:on=>{if(on){refresh();draw(true)}}})
   net.onElection=got
   if(net.election)got(net.election)

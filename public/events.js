@@ -6,11 +6,10 @@ import {plan,types,typeOf,places,ideaPage,clean,key,countdown,endOf,nextAt,talli
 import {cityMinutes,dayMs} from './clock.js'
 import {regulars,when} from './concert-calendar.js'
 import {toast,mapMarks} from './hud.js'
+import {el,mount,button,actions,input,select,textarea,field as fieldOf,card,heading,text,facts,note as small,chip,row,list as rows,empty} from './phone-ui.js'
 import {onSetup,onFrame,onUi,testApi,p,w,net,phoneApp} from './game.js'
 
 const errors={'Pick a name first':'Vali enne nimi','Not signed in':'Ühendus alles loob · proovi uuesti','Unknown type':'Vali sündmuse liik','Title missing':'Pealkiri puudub','Title too long':'Pealkiri on liiga pikk (kuni 40)','Description too long':'Kirjeldus on liiga pikk (kuni 140)','Not in the city':'„Siin“ töötab ainult linnas','Unknown place':'Vali koht','Start within the next 24 h':'Algus peab olema järgmise 24 h sees','Bad length':'Vali kestus','Bad city time':'Vigane linna aeg','Too many events':'Sul on juba 3 sündmust','Calendar full':'Kalender on täis','Wait a moment':'Oota minut enne järgmist','Event gone':'Sündmus on läbi','Cancelled':'Tühistatud','You host it':'Sa oled korraldaja','Only the organiser can cancel':'Tühistada saab ainult korraldaja','Bad request':'Vigane päring'}
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-const opt=(value,text)=>Object.assign(tag('option','',text),{value})
 let f={},list,note,preview,drawn='',ideaN=-1,pending=null,before=new Map(),marks=[]
 const view=()=>net.events?.list||[]
 const mine=e=>e.by?e.by===net.uid:!!p.name&&key(e.host)===key(p.name) // B1368: by identity
@@ -30,10 +29,7 @@ function defaults(){
 }
 function showIdeas(){
   ideaN++
-  f.ideas.replaceChildren(...ideaPage(ideaN).map(i=>{
-    const b=tag('button','idea',typeOf(i.type).icon+' '+i.title);b.type='button'
-    b.onclick=()=>use(i);return b
-  }))
+  f.ideas.replaceChildren(rows(...ideaPage(ideaN).map(i=>row({lead:'bulb',title:i.title,sub:typeOf(i.type).name,fn:()=>use(i)}))))
   f.ideas.hidden=false
 }
 function use(i){
@@ -49,7 +45,7 @@ function review(){
   if(r.at==null)return say('Vali algusaeg'),false
   pending=r
   const where=r.place==='here'?'Siin (sinu asukoht)':places.find(q=>q.id===r.place).name
-  preview.querySelector('p').textContent=typeOf(r.type).icon+' '+title+' · '+where+' · '+timeText(r)+' · '+r.len+' min'+(clean(r.text)?' · '+clean(r.text):'')
+  f.sum.replaceChildren(row({lead:'events',title,sub:typeOf(r.type).name}),facts(['Koht',where],['Algus',timeText(r)],['Kestus',r.len+' min']),clean(r.text)?text(clean(r.text)):'')
   preview.hidden=false;f.form.hidden=true;say('Kontrolli üle. Kõik mängijad saavad kutse.')
   return true
 }
@@ -65,25 +61,21 @@ function draw(force){
   if(!force&&k===drawn)return
   drawn=k
   // B1508: the concerts that come round by themselves, first.
+  const way=(x,z,where,kind='')=>button('Tee',()=>{w.destination={x,z};toast('Tee: '+where)},kind,'route')
   const fixed=regulars.map(r=>{
-    const li=tag('li','event regular'+(r.on(now)?' on':''))
-    li.append(tag('b','',r.icon+' '+r.who),tag('small','',r.where+' · '+r.when),tag('em','',when(r,now)))
-    const row=tag('div','row'),b=tag('button','','🧭 Tee');b.onclick=()=>{w.destination={x:r.x,z:r.z};toast('Tee: '+r.where)};row.append(b)
-    li.append(row);return li
+    const c=card(row({lead:'star',title:r.who,sub:r.where+' · '+r.when,value:way(r.x,r.z,r.where,'sm')}),el('div','ph-chips',chip(when(r,now),r.on(now)?'good':'on')))
+    c.classList.add('regular');return c
   })
   list.replaceChildren(...fixed,...v.map(e=>{
-    const li=tag('li','event'+(e.cancelled?' off':'')),t=typeOf(e.type)
-    li.append(tag('b','',t.icon+' '+e.title),tag('small','',e.where+' · '+timeText(e)+' · '+e.len+' min'))
-    if(e.text)li.append(tag('span','',e.text))
-    li.append(tag('em',e.cancelled?'gone':'',countdown(e,now)+' · korraldab '+e.host))
-    li.append(tag('small','who','Osalejad ('+(e.going.length+1)+'): '+[e.host+' ★',...e.going].join(', ')))
-    const row=tag('div','row')
-    if(!e.cancelled&&!mine(e)){const b=tag('button',going(e)?'on':'',going(e)?'✓ Osalen':'Osalen');b.dataset.rsvp=e.id;b.onclick=()=>rsvp(e.id);row.append(b)}
-    if(!e.cancelled){const b=tag('button','','🧭 Tee');b.onclick=()=>{w.destination={x:e.x,z:e.z};toast('Tee: '+e.where)};row.append(b)}
-    if(!e.cancelled&&mine(e)){const b=tag('button','cancel','Tühista');b.dataset.cancel=e.id;b.onclick=()=>cancel(e.id);row.append(b)}
-    li.append(row);return li
+    const acts=[]
+    if(!e.cancelled&&!mine(e)){const b=button(going(e)?'Osalen':'Osale',()=>rsvp(e.id),going(e)?'':'go',going(e)&&'check');b.dataset.rsvp=e.id;b.setAttribute('aria-pressed',going(e));acts.push(b)}
+    if(!e.cancelled)acts.push(way(e.x,e.z,e.where))
+    if(!e.cancelled&&mine(e)){const b=button('Tühista',()=>cancel(e.id),'bad');b.dataset.cancel=e.id;acts.push(b)}
+    return card(row({lead:'events',title:e.title,sub:typeOf(e.type).name+' · '+e.where+' · '+timeText(e)+' · '+e.len+' min',cls:e.cancelled?'off':''}),
+      el('div','ph-chips',chip(countdown(e,now),e.cancelled?'bad':'on'),chip('Korraldab '+e.host)),e.text&&text(e.text),
+      small('Osalejad ('+(e.going.length+1)+'): '+[e.host,...e.going].join(', ')),acts.length>0&&actions(...acts))
   }))
-  if(!v.length)list.append(tag('li','sys','Mängijate sündmusi pole. Korralda esimene või vaata Ideid!'))
+  if(!v.length)list.append(empty('events','Mängijate sündmusi pole','Korralda esimene või vaata ideid!'))
 }
 const rsvp=id=>net.send({gather:{rsvp:id}})
 const cancel=id=>net.send({gather:{cancel:id}})
@@ -99,32 +91,27 @@ function got(m){
   draw(true)
 }
 onSetup(()=>{
-  const b=tag('button','','📅 Sündmused');b.dataset.app='events';b.setAttribute('aria-pressed','false');b.title='Sündmused'
-  document.getElementById('phoneApps').append(b)
-  const box=tag('div','app');box.id='eventsApp';box.lang='et';box.hidden=true
-  const form=tag('form');form.id='eventForm'
-  const field=(label,input)=>{const l=tag('label','',label);l.append(input);form.append(l);return input}
+  const {box}=mount('events','Sündmused')
+  const form=el('form','ph-card');form.id='eventForm'
+  const field=(name,i)=>{form.append(fieldOf(name,i));return i}
   f.form=form
-  const top=tag('div','row'),ideaB=tag('button','','💡 Ideed');ideaB.type='button';ideaB.onclick=showIdeas
-  top.append(tag('b','','Korralda sündmus'),ideaB);form.append(top)
-  f.ideas=tag('div','ideas');f.ideas.hidden=true;form.append(f.ideas)
-  f.type=field('Liik',tag('select'));f.type.append(...types.map(t=>opt(t.id,t.icon+' '+t.name)))
-  f.place=field('Koht',tag('select'));f.place.append(...places.map(q=>opt(q.id,q.name)),opt('here','📍 Siin (minu asukoht)'))
-  const when=tag('div','when');f.clock=tag('select');f.clock.append(opt('real','Päris kell'),opt('city','Linna kell'))
-  f.time=Object.assign(tag('input'),{type:'time',required:true});f.len=tag('select');f.len.append(...plan.lens.map(n=>opt(n,n<60?n+' min':n/60+' h')))
-  f.len.value='60';when.append(f.clock,f.time,f.len);field('Algus · Tallinna või mängulinna kell · kestus',when)
+  form.append(heading('Korralda sündmus',button('Ideed',showIdeas,'sm','bulb')))
+  f.ideas=el('div');f.ideas.hidden=true;form.append(f.ideas)
+  f.type=field('Liik',select(types.map(t=>[t.id,t.name])))
+  f.place=field('Koht',select([...places.map(q=>[q.id,q.name]),['here','Siin (minu asukoht)']]))
+  f.clock=select([['real','Päris kell'],['city','Linna kell']]);f.time=input({type:'time',required:true})
+  f.len=select(plan.lens.map(n=>[n,n<60?n+' min':n/60+' h']));f.len.value='60'
+  form.append(el('div','ph-inline',fieldOf('Tallinna või linna aeg',f.clock)),el('div','ph-inline',fieldOf('Algus',f.time),fieldOf('Kestus',f.len)))
   f.clock.onchange=defaults
-  f.title=field('Pealkiri',Object.assign(tag('input'),{maxLength:plan.title,placeholder:'nt Piknik Toompargis',autocomplete:'off'}))
-  f.text=field('Kirjeldus',Object.assign(tag('textarea'),{maxLength:plan.text,rows:2,placeholder:'Lühidalt, kuni 140 märki'}))
-  const go=tag('button','go','Vaata üle');form.append(go)
+  f.title=field('Pealkiri',input({maxLength:plan.title,placeholder:'nt Piknik Toompargis'}))
+  f.text=field('Kirjeldus',textarea({maxLength:plan.text,rows:2,placeholder:'Lühidalt, kuni 140 märki'}))
+  const go=button('Vaata üle',null,'go');go.type='submit';form.append(go)
   form.onsubmit=e=>{e.preventDefault();review()}
-  preview=tag('div','preview');preview.hidden=true
-  const ok=tag('button','go','✓ Kinnita ja avalda'),back=tag('button','','Muuda');ok.onclick=publish;back.onclick=edit
-  preview.append(tag('p'),ok,back)
-  note=tag('small','note');note.setAttribute('aria-live','polite')
-  list=tag('ol');list.id='eventList'
-  box.append(form,preview,note,tag('h4','','Tulevased sündmused'),list)
-  document.getElementById('contacts').before(box)
+  f.sum=el('div','app-part')
+  preview=card(heading('Eelvaade'),f.sum,actions(button('Muuda',edit),button('Kinnita ja avalda',publish,'go')));preview.classList.add('preview');preview.hidden=true
+  note=small('');note.setAttribute('aria-live','polite')
+  list=el('div','app-part');list.id='eventList'
+  box.append(form,preview,note,heading('Tulevased sündmused'),list)
   phoneApp.addApp('events',{title:'Sündmused',el:box,show:on=>{if(on){if(!f.time.value)defaults();draw(true)}}})
   net.onEvents=got
   if(net.events)got({list:net.events.list})
@@ -146,8 +133,8 @@ onFrame(249,()=>{
 })
 testApi({events:{
   open:()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('events')},
-  ideas:()=>{showIdeas();return [...f.ideas.children].map(b=>b.textContent)},
-  pickIdea:i=>f.ideas.children[i].click(),
+  ideas:()=>{showIdeas();return [...f.ideas.querySelectorAll('button')].map(b=>b.textContent)},
+  pickIdea:i=>f.ideas.querySelectorAll('button')[i].click(),
   form:()=>({type:f.type.value,place:f.place.value,title:f.title.value,text:f.text.value,time:f.time.value}),
   fill:o=>{for(const k in o)f[k].value=o[k]},
   review,publish,rsvp,cancel,request,
@@ -156,5 +143,5 @@ testApi({events:{
   view,
   pins:()=>mapMarks.filter(m=>m.icon==='📅').map(m=>m.label),
   list:()=>[...list.children].map(li=>li.textContent),
-  regulars:()=>[...list.querySelectorAll('li.regular')].map(li=>li.textContent)
+  regulars:()=>[...list.querySelectorAll('.regular')].map(li=>li.textContent)
 }})

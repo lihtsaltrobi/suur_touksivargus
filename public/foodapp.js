@@ -15,10 +15,9 @@ import {today} from './daypart.js'
 import {purse} from './purse.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
+import {el,mount,button as make,label,card,facts,note,row,list as rows,empty} from './phone-ui.js'
 import {G,p,w,net,town,stats,phoneApp,onSetup,onFrame,onUi,testApi} from './game.js'
 
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-const button=(cls,fn,...kids)=>{const b=tag('button',cls);b.type='button';b.append(...kids);b.onclick=fn;return b}
 const kitchens={pizza:'pitsa',burger:'burgerid',sushi:'sushi',kebab:'kebab',asian:'Aasia köök',home:'kodune toit',cafe:'kohvik',pub:'pubitoit'}
 const metres=d=>d<20?Math.round(d)+' m':d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km'
 
@@ -172,47 +171,42 @@ function places(brand){
   for(const t of town.tiles.values())if(t.places?.length)all.push(...t.places)
   return eateries(all,p.x,p.z,brand,{minutes:G.minutes??720,day:today()})
 }
+// The band in the brand's colour: its name as text (no logo) and what the view is.
+const band=(brand,text)=>el('div','band',el('b','',brands[brand].food),el('small','',text))
 function list(brand){
-  const b=brands[brand],out=[tag('h4','',b.food+' · söögikohad lähedal')]
-  const found=places(brand)
-  if(!found.length)out.push(tag('p','sys','Lähedal pole ühtegi söögikohta, kust '+b.food+' toitu tooks. Proovi kesklinnas.'))
-  for(const q of found){
-    const row=button('place'+(q.open?'':' shut'),()=>{if(!q.open)return say(brand,q.name+' on praegu suletud');chosen[brand]={shop:q,dish:null};notes[brand]='';view[brand]='menu';redraw()},
-      tag('b','',q.name),tag('small','',q.open?[kitchens[q.cuisine],metres(q.d),'tarne €'+q.fee,'~'+q.eta+' min'].join(' · '):'suletud · '+q.hours))
-    out.push(row)
-  }
-  return out
+  const b=brands[brand],found=places(brand)
+  if(!found.length)return [band(brand,'Söögikohad'),empty('shop','Lähedal pole ühtegi söögikohta','Siia '+b.food+' toitu ei too. Proovi kesklinnas.')]
+  return [band(brand,'Söögikohad lähedal'),rows(...found.map(q=>row({title:q.name,cls:'place'+(q.open?'':' shut off'),
+    sub:q.open?[kitchens[q.cuisine],metres(q.d),'tarne €'+q.fee].join(' · '):'Suletud · '+q.hours,value:q.open?'~'+q.eta+' min':null,
+    fn:()=>{if(!q.open)return say(brand,q.name+' on praegu suletud');chosen[brand]={shop:q,dish:null};notes[brand]='';view[brand]='menu';redraw()}})))]
 }
 function menu(brand){
   const {shop,dish}=chosen[brand]||{}
   if(!shop){view[brand]='list';return list(brand)}
-  const out=[button('back',()=>{view[brand]='list';notes[brand]='';redraw()},'‹ Söögikohad'),tag('h4','',shop.name),
-    tag('small','',kitchens[shop.cuisine]+' · '+metres(shop.d)+' · tarne €'+shop.fee+' · ~'+shop.eta+' min')]
-  for(const m of menuOf(shop)){
-    const on=dish?.i===m.i
-    const row=button('dish'+(on?' on':''),()=>{chosen[brand].dish=m;notes[brand]='';redraw()},tag('b','',m.name),tag('small','',effect(m)),tag('span','price','€'+m.price))
-    row.setAttribute('aria-pressed',on)
-    out.push(row)
-  }
+  const out=[make('Söögikohad',()=>{view[brand]='list';notes[brand]='';redraw()},'plain','back'),
+    row({title:shop.name,sub:kitchens[shop.cuisine]+' · '+metres(shop.d)+' · tarne €'+shop.fee,value:'~'+shop.eta+' min'}),
+    rows(...menuOf(shop).map(m=>{
+      const r=row({title:m.name,sub:effect(m),value:'€'+m.price,cls:'dish',fn:()=>{chosen[brand].dish=m;notes[brand]='';redraw()}})
+      r.setAttribute('aria-pressed',dish?.i===m.i);return r
+    }))]
   if(dish){
     const total=dish.price+shop.fee
-    out.push(tag('p','sum','Toit €'+dish.price+' + tarne €'+shop.fee+' = €'+total),
-      button('go',()=>place(brand,shop,dish),'Telli ja maksa €'+total))
-  }else out.push(tag('p','sys','Vali toit'))
+    out.push(card(facts([dish.name,'€'+dish.price],['Tarne','€'+shop.fee],['Kokku','€'+total]),make('Telli ja maksa €'+total,()=>place(brand,shop,dish),'go')))
+  }else out.push(note('Vali toit'))
   return out
 }
 let line=null,cancelButton=null
+const cancelText=o=>{const back=refundOf(o);return 'Tühista tellimus'+(back?' · €'+back+' tagasi':'')}
 function track(brand){
   const o=current,b=brands[brand]
   if(!o){view[brand]='list';return list(brand)}
-  if(o.brand!==brand)return [tag('p','sys','Sul on tellimus teel '+brands[o.brand].food+' kaudu.'),button('go',()=>phoneApp.use('food-'+o.brand),'Ava '+brands[o.brand].food)]
-  line=tag('p','eta',status(o,net.now()))
+  if(o.brand!==brand)return [band(brand,'Tellimus'),empty('clock','Sul on tellimus teel '+brands[o.brand].food+' kaudu'),make('Ava '+brands[o.brand].food,()=>phoneApp.use('food-'+o.brand),'go')]
+  line=el('p','ph-text',status(o,net.now()))
   line.setAttribute('aria-live','polite')
-  const back=refundOf(o)
-  cancelButton=button('cancel',()=>cancel(),'Tühista tellimus'+(back?' · €'+back+' tagasi':''))
-  return [tag('h4','','Sinu tellimus'),tag('p','',o.name+' · '+o.place.name),tag('small','','Makstud €'+o.total+' (toit €'+o.price+', tarne €'+o.fee+')'),
-    line,tag('small','note','Kulleri asukoht on kaardil · ta toob toidu sinna, kus sa oled'),cancelButton,
-    tag('small','note',b.name+' kuller sõidab jalgrattal või tõukerattaga, '+b.name+'i värvi kastiga seljas.')]
+  cancelButton=make(cancelText(o),()=>cancel(),'bad')
+  return [band(brand,'Sinu tellimus'),card(line,note('Kulleri asukoht on kaardil. Ta toob toidu sinna, kus sa oled.')),
+    card(row({title:o.name,sub:o.place.name}),facts(['Toit','€'+o.price],['Tarne','€'+o.fee],['Makstud','€'+o.total]),cancelButton),
+    note(b.name+' kuller sõidab jalgrattal või tõukerattaga, '+b.name+'i värvi kastiga seljas.')]
 }
 function redraw(){
   for(const brand of brandIds){
@@ -221,19 +215,14 @@ function redraw(){
     if(current?.brand===brand)view[brand]='track'
     else if(view[brand]==='track')view[brand]='list'
     const body=view[brand]==='menu'?menu(brand):view[brand]==='track'?track(brand):list(brand)
-    if(notes[brand])body.push(tag('p','note warn',notes[brand]))
+    if(notes[brand])body.push(note(notes[brand],'warn'))
     box.replaceChildren(...body)
   }
 }
 onSetup(()=>{
-  const nav=document.getElementById('phoneApps')
   for(const brand of brandIds){
-    const b=brands[brand],tile=tag('button','',b.icon+' '+b.food)
-    tile.dataset.app='food-'+brand;tile.setAttribute('aria-pressed','false');tile.title=b.food
-    tile.style.setProperty('--tile','linear-gradient(160deg,'+b.color+','+b.dark+')')
-    nav.append(tile)
-    const box=tag('div','app food');box.id='food-'+brand;box.lang='et';box.hidden=true;box.style.setProperty('--brand',b.color)
-    document.getElementById('contacts').before(box)
+    const b=brands[brand],{tile,box}=mount('food-'+brand,b.food,'food-'+brand)
+    box.classList.add('food');for(const e of [tile,box])e.style.setProperty('--brand',b.color)
     boxes[brand]=box;view[brand]='list'
     phoneApp.addApp('food-'+brand,{title:b.food,el:box,show:on=>{if(on){notes[brand]='';redraw()}}})
   }
@@ -244,7 +233,7 @@ onFrame(474,()=>{if(current&&!w.game&&!G.objective)G.objective=brands[current.br
 onUi(313,()=>{
   if(!phoneApp.open||!current||phoneApp.app!=='food-'+current.brand)return
   if(line?.isConnected)line.textContent=status(current,net.now())
-  if(cancelButton?.isConnected){const back=refundOf(current);cancelButton.textContent='Tühista tellimus'+(back?' · €'+back+' tagasi':'');cancelButton.disabled=!!current.handed}
+  if(cancelButton?.isConnected){label(cancelButton,cancelText(current));cancelButton.disabled=!!current.handed}
 })
 testApi({foodApp:{
   places:brand=>places(brand).map(q=>({name:q.name,d:Math.round(q.d),open:q.open,fee:q.fee})),

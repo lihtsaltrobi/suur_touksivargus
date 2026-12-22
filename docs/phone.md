@@ -1,0 +1,44 @@
+# The phone's parts (B1839)
+
+Every view of the phone is made of the parts in `public/phone-ui.js` and styled by `public/phone.css`. An app brings its data and its words, and no buttons, fields, greys, radii or text sizes of its own. `tests/phone-ui.test.mjs` checks it.
+
+## A new app
+
+```js
+import {mount,card,figure,facts,inline,number,button,heading,list,row,empty} from './phone-ui.js'
+
+let box
+function draw(){
+  box.replaceChildren(
+    card(figure('Saldo','€120'),facts(['Tasu','€5'],['Kord','iga tund']),inline(n=number('Summa',10),button('Maksa',pay,'go'))),
+    heading('Ajalugu'),list(...rows.map(r=>row({lead:'in',title:r.name,sub:r.when,value:'€'+r.sum}))))
+}
+onSetup(()=>{
+  ({box}=mount('minu','Minu äpp'))        // the tile and the hidden screen (#minuApp)
+  phoneApp.addApp('minu',{title:'Minu äpp',el:box,show:on=>{if(on)draw()}})
+})
+```
+
+Then add an icon named `minu` to `icons` (24 px grid, one path, drawn as a line) and a light accent to phone.css: `:is(#phone,#phoneApps *)[data-app=minu]{--app:#…}`. It colours the tile and, inside the app, the primary button and small marks. Dark text (`--on`) must read on it at 4.5:1. The header with the title, Back and Close comes from the phone; an app does not draw its own.
+
+## Parts
+
+| Part | For |
+| --- | --- |
+| `card` | what belongs together; a view is a column of cards with a `heading` over a group |
+| `figure`, `facts` | the one big number of a view; name and value pairs, values lined up at the right |
+| `row`, `list` | `{lead, title, sub, value, under, fn}`; with `fn` the whole row is a button. `lead` is an icon's name, an `avatar` or an element |
+| `button(text,fn,kind,icon)` | `'go'` primary (one in a card), `''` secondary, `'bad'` takes something away, `'plain'` text only, `'sm'` 40 px high. `label(button,text)` changes the text |
+| `actions`, `inline` | buttons side by side; a field with its buttons on one line |
+| `input`, `number`, `euros`, `select`, `textarea`, `field` | fields; each has a name, seen (`field`) or read out |
+| `segmented` | one of a few choices; `wrap` for many |
+| `chip`, `bar`, `note`, `text`, `empty` | a state, a share, small print, body text, nothing here yet |
+
+## Rules
+
+* Colours are tokens: `--bg`, `--s1` card, `--s2` control, `--tx`, `--dim`, `--app` accent, `--bad`, `--good`, `--warn`. Text is at least 4.5:1 on its surface.
+* Text sizes are `--xs` 12, `--sm` 13, `--md` 15, `--lg` 19 and `--xl` 30 px. Fields are 16 px, because iOS zooms into smaller ones. Space comes in steps of 4 px.
+* A control is at least 40 px high (`--tap` is 44).
+* No emoji in headings, buttons or lists: use an icon. Toasts over the city keep theirs.
+* A brand or a paper may keep its own look inside the same layout: Tõuksi Tõde is printed on cream paper, the food apps have a band and an accent in their colour (`delivery-brands.js`).
+* Nothing blurs or animates over the city, and a closed phone does no work: an app draws only while `phoneApp.open&&phoneApp.app===` its name.

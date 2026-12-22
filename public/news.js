@@ -3,6 +3,7 @@
 // the time since; what this browser has not seen yet shows as a count on the tile and a dot on the phone button.
 import {paper,ago,unseen,news} from './news-rules.js'
 import {toast} from './hud.js'
+import {mount} from './phone-ui.js'
 import {onSetup,onUi,p,net,phoneApp} from './game.js'
 
 const seenKey='news.seen'
@@ -30,7 +31,7 @@ function draw(force){
   const now=net.now(),key=items.map(i=>i.id).join()+':'+Math.floor(now/30000)
   if(!force&&key===drawn)return
   drawn=key
-  const head=tag('header','masthead')
+  const head=tag('div','masthead')
   head.append(tag('b','',paper.name),tag('small','',paper.motto+' · '+new Date(now).toLocaleDateString('et-EE',{weekday:'long',day:'numeric',month:'long'})))
   list.replaceChildren(...items.map(i=>{
     const li=tag('li',i.who&&i.who===p.name?'mine':'')
@@ -50,11 +51,8 @@ function got(m){
   if(item.who&&item.who===p.name&&!reading())toast('📰 '+paper.name+' kirjutab sinust: '+item.headline)
 }
 onSetup(()=>{
-  const b=tag('button','','📰 Uudised');b.dataset.app='news';b.setAttribute('aria-pressed','false');b.title=paper.name
-  document.getElementById('phoneApps').append(b)
-  box=tag('div','app');box.id='newsApp';box.lang='et';box.hidden=true
+  ({box}=mount('news','Uudised','newsApp',paper.name))
   list=tag('ol','news');list.setAttribute('aria-live','polite')
-  document.getElementById('contacts').before(box)
   phoneApp.addApp('news',{title:'Uudised',el:box,show:on=>{if(on){drawn='';load();mark();draw(true)}}})
   net.onNews=got
 })

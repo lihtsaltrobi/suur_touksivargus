@@ -4,11 +4,11 @@
 import {lore,towns,townOf,say,lineFor} from './town-lore-rules.js'
 import {labelsAt} from './areas.js'
 import {bubble} from './valka.js'
+import {el,mount,icon,lead,note} from './phone-ui.js'
 import {onFrame,onSetup,testApi,p,net,town,phoneApp} from './game.js'
 
 const said=[]
 let next=0,n=0,box=null
-const tag=(t,c='',text='')=>{const e=document.createElement(t);if(c)e.className=c;if(text)e.textContent=text;return e}
 // The town the player stands in, by the tile's areas.
 export function here(){const t=town.current?.(p.x,p.z);return t?.areas?townOf(labelsAt(t.areas,p.x,p.z)):null}
 onFrame(346,()=>{
@@ -28,21 +28,14 @@ onFrame(346,()=>{
   if(bubble(best.actor,text)){n++;next=now+say.every;said.push({town:name,text});if(said.length>20)said.shift()}
 })
 function draw(){
-  box.textContent=''
-  box.append(tag('h3','','📍 Linnad'),tag('p','','Eesti kümme suuremat linna: mis neist teada on ja mida seal teha.'))
-  for(const name of towns){
-    const l=lore[name],d=tag('details');if(name===here())d.open=true
-    d.append(tag('summary','',name+' · '+l.feel))
-    const ul=tag('ul');for(const s of l.places)ul.append(tag('li','',s));d.append(ul)
-    d.append(tag('small','','Mida teha: '+l.doing.join(', ')+'.'))
-    box.append(d)
-  }
+  box.replaceChildren(note('Eesti kümme suuremat linna: mis neist teada on ja mida seal teha.'),...towns.map(name=>{
+    const l=lore[name],d=el('details','ph-more',el('summary','',lead('towns'),el('span','ph-main',el('b','',name),el('small','',l.feel)),icon('next')),
+      el('ul','',...l.places.map(s=>el('li','',s))),note('Mida teha: '+l.doing.join(', ')+'.'))
+    d.open=name===here();return d
+  }))
 }
 onSetup(()=>{
-  const b=tag('button','','📍 Linnad');b.dataset.app='towns';b.setAttribute('aria-pressed','false');b.title='Linnad'
-  document.getElementById('phoneApps').append(b)
-  box=tag('div','app');box.id='townsApp';box.lang='et';box.hidden=true
-  document.getElementById('contacts').before(box)
+  ({box}=mount('towns','Linnad'))
   phoneApp.addApp('towns',{title:'Linnad',el:box,show:on=>{if(on)draw()}})
 })
 testApi({townLore:{here,said:()=>[...said],open:()=>phoneApp.open&&phoneApp.app==='towns'}})

@@ -8,6 +8,7 @@ import {statue} from './dish.js'
 import {photo,parties,partyOf,caption} from './photo-rules.js'
 import {toast} from './hud.js'
 import {draw} from './bloom.js'
+import {el,button,row,empty} from './phone-ui.js'
 import {G,onSetup,onFrame,onUi,testApi,p,w,net,scene,camera,renderer,outside,phoneApp,town,distance,floor} from './game.js'
 
 const $=id=>document.getElementById(id)
@@ -42,32 +43,29 @@ function take(){
   shot=shoot()
   const img=$('shot');img.src=shot||'';img.hidden=!shot
   $('snapShare').disabled=!shot
-  $('snapNote').textContent=shot?'📸 Klõps! Lisa pealkiri ja jaga.':'Foto jäi liiga suureks'
+  $('snapNote').textContent=shot?'Klõps! Lisa pealkiri ja jaga.':'Foto jäi liiga suureks'
   return shot
 }
 function mode(on){
   selfie=on
   for(const b of document.querySelectorAll('#cameraApp .modes button'))b.setAttribute('aria-pressed',(b.dataset.mode==='selfie')===on)
 }
-const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function drawWall(force){
   const key=JSON.stringify(view)
   if(!force&&key===drawn)return
   drawn=key
   const list=[...view.list].sort((a,b)=>(b.id===view.day)-(a.id===view.day)||b.id-a.id)
   $('photoWall').replaceChildren(...list.map(q=>{
-    const li=el('li'),party=partyOf(q.party),img=el('img')
+    const li=el('li','ph-card'),party=partyOf(q.party),img=el('img')
     img.src='/snaps/'+q.id+'.jpg';img.alt=q.caption||'Foto';img.loading='lazy'
-    if(q.id===view.day){li.classList.add('day');li.append(el('span','tag','★ Päeva foto'))}
-    if(party){li.classList.add('campaign');li.style.setProperty('--party',party.color);li.append(el('span','tag','🗳 Valimisreklaam · '+party.name))}
-    const meta=el('div','meta'),text=el('span'),like=el('button','like','❤ '+q.likes),mine=view.mine.includes(q.id)
-    text.append(el('b','',q.author),q.caption?' · '+q.caption:'')
-    like.setAttribute('aria-pressed',mine);like.dataset.id=q.id
+    if(q.id===view.day){li.classList.add('day');li.append(el('span','tag','Päeva foto'))}
+    if(party){li.classList.add('campaign');li.style.setProperty('--party',party.color);li.append(el('span','tag','Valimisreklaam · '+party.name))}
+    const mine=view.mine.includes(q.id),like=button(q.likes,()=>{like.disabled=true;net.send({like:q.id})},'sm like','heart')
+    like.setAttribute('aria-pressed',mine);like.dataset.id=q.id;like.setAttribute('aria-label','Meeldib · '+q.likes)
     like.disabled=mine||q.author===p.name;like.title=mine?'Meeldib':'Meeldib?'
-    like.onclick=()=>{like.disabled=true;net.send({like:q.id})}
-    meta.append(text,like);li.append(img,meta);return li
+    li.append(img,row({title:q.author,sub:q.caption,value:like}));return li
   }))
-  if(!list.length)$('photoWall').append(el('li','sys','Sein on tühi. Tee Kaameraga esimene foto!'))
+  if(!list.length)$('photoWall').append(el('li','',empty('wall','Sein on tühi','Tee Kaameraga esimene foto!')))
 }
 onSetup(()=>{
   $('snapParty').append(el('option','','Tavaline foto'),...parties.map(q=>Object.assign(el('option','','Valimisreklaam · '+q.name),{value:q.id})))

@@ -4,9 +4,9 @@
 // prompts.js) and the phone's Edetabelid shows the top ten of a game and your own best.
 import {games,shown,ofPlugin} from './scores-rules.js'
 import {toast} from './hud.js'
+import {el,mount,select,card,row,list,empty} from './phone-ui.js'
 import {onSetup,testApi,w,net,phoneApp} from './game.js'
 
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let box=null,pick=null,firsts=null,asked=0
 const boards=new Map(),said=[]
 const open=()=>phoneApp.open&&phoneApp.app==='scores'
@@ -38,26 +38,18 @@ function got(m){
 }
 function draw(){
   if(!box)return
-  box.textContent=''
-  const choose=tag('select')
-  for(const [k,g] of Object.entries(games)){const o=tag('option','',g.name);o.value=k;choose.append(o)}
+  const choose=select(Object.entries(games).map(([k,g])=>[k,g.name]),'Mäng')
   choose.value=pick;choose.onchange=()=>{pick=choose.value;draw();net.send({scores:{get:pick}})}
-  box.append(choose)
   const b=boards.get(pick)
-  if(!b){box.append(tag('p','','Laen…'));return}
-  if(!b.top.length)box.append(tag('p','','Siin pole veel ühtegi tulemust. Ole esimene!'))
-  const list=tag('ol')
-  for(const r of b.top){const li=tag('li',r.you?'you':'',r.name+' · '+shown(pick,r.value)+(r.you?' (sina)':''));if(r.you)li.style.fontWeight='800';list.append(li)}
-  box.append(list)
-  box.append(tag('small','',b.mine?'Sinu parim: '+shown(pick,b.mine.value)+' · '+b.mine.rank+'. koht':'Sul pole selles mängus veel tulemust.'))
+  if(!b){box.replaceChildren(choose,empty('scores','Laen…'));return}
+  box.replaceChildren(choose,b.top.length?list(...b.top.map((r,i)=>row({lead:el('span','ph-rank',i+1),title:r.name,sub:r.you&&'sina',value:shown(pick,r.value),cls:r.you?'on':''}))):
+    empty('scores','Siin pole veel ühtegi tulemust','Ole esimene!'),
+    card(row({lead:'star',title:b.mine?'Sinu parim':'Sul pole selles mängus veel tulemust',value:b.mine?shown(pick,b.mine.value):null,under:b.mine&&b.mine.rank+'. koht'})))
 }
 onSetup(()=>{
   w.score=score
   pick=Object.keys(games)[0]
-  const b=tag('button','','🏆 Edetabelid');b.dataset.app='scores';b.setAttribute('aria-pressed','false');b.title='Edetabelid'
-  document.getElementById('phoneApps').append(b)
-  box=tag('div','app');box.id='scoresApp';box.lang='et';box.hidden=true
-  document.getElementById('contacts').before(box)
+  ;({box}=mount('scores','Edetabelid'))
   phoneApp.addApp('scores',{title:'Edetabelid',el:box,show:on=>{if(on){draw();net.send({scores:{get:pick}})}}})
   net.onScores=got
 })

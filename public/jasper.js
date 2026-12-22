@@ -14,6 +14,7 @@ import {hot} from './kapajev-rules.js'
 import {cityMinutes} from './clock.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
+import {mount,card,figure as number,bar,note,heading,row,list as rows,empty} from './phone-ui.js'
 import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor,down,deed,phoneApp} from './game.js'
 import {releaseMouse} from './input.js'
 
@@ -179,26 +180,22 @@ onPrompt(174.4,()=>{
   if(d<reach)return ask('E','Räägi Jasperiga',talk)
   return false
 })
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 const open=()=>phoneApp?.open&&phoneApp.app==='jasper'
 function phoneDraw(){
   if(!box||!open())return
-  const done=tidy(mine.done),out=[tag('h4','','🔧 Jasperi nimekiri · '+done.length+'/'+list.length)]
-  out.push(tag('p','','Too auto Jasperi töökotta Laki tänaval (Tallinn), sõida boksi, astu välja ja räägi temaga. Iga auto nimekirjast maksab, kõik koos annavad boonuse €'+bonus+'.'))
-  for(const q of list){
-    const ok=done.includes(q.id),r=q.rare&&rare[q.rare]
-    out.push(tag('p',ok?'sys':'',(ok?'✓ ':q.rare?'★ ':'· ')+q.name+' · €'+q.pay+(r&&!ok?' · '+r.where+', '+r.when:'')))
-  }
-  out.push(tag('p','sys',mine.bonus?'Missioon tehtud, boonus makstud.':got?'Kokku €'+total()+' + boonus €'+bonus:'Laen nimekirja…'))
-  box.replaceChildren(...out)
+  const done=tidy(mine.done)
+  if(!got){box.replaceChildren(empty('jasper','Laen nimekirja…'));return}
+  box.replaceChildren(card(number('Autosid toodud',done.length+'/'+list.length,mine.bonus?'Missioon tehtud, boonus makstud.':'Kokku €'+total()+' + boonus €'+bonus),bar(done.length/list.length),
+    note('Too auto Jasperi töökotta Laki tänaval (Tallinn), sõida boksi, astu välja ja räägi temaga. Iga auto nimekirjast maksab, kõik koos annavad boonuse €'+bonus+'.')),
+    heading('Nimekiri'),rows(...list.map(q=>{
+      const ok=done.includes(q.id),r=q.rare&&rare[q.rare]
+      return row({lead:ok?'check':q.rare?'star':'taxi',title:q.name,sub:ok?'toodud':r&&r.where+', '+r.when,value:'€'+q.pay,cls:ok?'off':''})
+    })))
 }
 onSetup(()=>{
   net.onJasper=receive
   if(!phoneApp)return
-  const b=tag('button','','🔧 Jasper');b.dataset.app='jasper';b.setAttribute('aria-pressed','false');b.title='Jasperi nimekiri'
-  document.getElementById('phoneApps').append(b)
-  box=tag('div','app');box.id='jasperApp';box.lang='et';box.hidden=true
-  document.getElementById('contacts').before(box)
+  ;({box}=mount('jasper','Jasper','jasperApp','Jasperi nimekiri'))
   phoneApp.addApp('jasper',{title:'Jasper',el:box,show:on=>{if(on){asked=0;ask_();phoneDraw()}}})
 })
 testApi({jasper:{spot,door,apron,middle,frame,world,shop,bay:world(bay.u,(bay.v0+bay.v1)/2),list,

@@ -2,10 +2,11 @@
 // player did something wild it saw itself; here it shows as a cell-broadcast style banner over the city (OK closes
 // it, and it goes by itself after alarm.show), the phone button shakes (and a real phone vibrates), and a distant
 // city siren rises and falls for alarm.siren seconds through the game's sound (silent while the sound is off; the
-// banner's own button hushes it). The phone keeps the latest alerts in its 🚨 Hoiatused app.
+// banner's own button hushes it). The phone keeps the latest alerts in its Hoiatused app.
 import {agency,title,alarm,sweep,remember} from './alarm-rules.js'
 import {ago} from './news-rules.js'
 import {outside as audio} from './sound.js'
+import {el,mount,card,row,empty,text as words} from './phone-ui.js'
 import {onSetup,onUi,net,phoneApp} from './game.js'
 
 const storeKey='alerts',seenKey='alerts.seen'
@@ -70,12 +71,8 @@ function draw(force){
   const now=net.now(),key=alerts.map(a=>a.id).join()+':'+Math.floor(now/30000)
   if(!force&&key===drawn)return
   drawn=key
-  list.replaceChildren(...alerts.map(a=>{
-    const li=tag('li')
-    li.append(tag('small','meta',title+' · '+ago(a.at,now)),tag('p','',a.text))
-    return li
-  }))
-  if(!alerts.length)list.append(tag('li','sys','Hoiatusi pole. Linn on rahulik (praegu).'))
+  list.replaceChildren(...alerts.map(a=>card(row({lead:'alerts',title,sub:ago(a.at,now)}),words(a.text))))
+  if(!alerts.length)list.append(empty('check','Hoiatusi pole','Linn on rahulik (praegu).'))
 }
 function got(a){
   if(!a||!Number.isSafeInteger(a.id)||typeof a.text!=='string'||alerts.some(b=>b.id===a.id))return
@@ -90,20 +87,16 @@ onSetup(()=>{
   const head=tag('header'),b=tag('b','','⚠ '+title);b.id='alertTitle'
   meta=tag('small','meta');head.append(b,meta)
   text=tag('p');text.id='alertText'
-  const row=tag('div','row'),ok=tag('button','ok','OK')
+  const buttons=tag('div','row'),ok=tag('button','ok','OK')
   mute=tag('button','mute');ok.type=mute.type='button'
   mute.onclick=()=>{hush();mute.disabled=true;mute.textContent='🔕 Sireen vaigistatud';mute.blur()}
   ok.onclick=()=>{close();ok.blur()}
-  row.append(mute,ok);banner.append(head,text,row)
+  buttons.append(mute,ok);banner.append(head,text,buttons)
   document.body.append(banner)
   // The phone's list of alerts.
-  const tile=tag('button','','🚨 Hoiatused');tile.dataset.app='alerts';tile.setAttribute('aria-pressed','false');tile.title=agency.name
-  document.getElementById('phoneApps').append(tile)
-  box=tag('div','app');box.id='alertsApp';box.lang='et';box.hidden=true
-  const top=tag('header','masthead');top.append(tag('b','',agency.name),tag('small','',agency.motto))
-  list=tag('ol','alerts')
-  box.append(top,list)
-  document.getElementById('contacts').before(box)
+  ;({box}=mount('alerts','Hoiatused','alertsApp',agency.name))
+  list=el('div','app-part');list.setAttribute('role','log')
+  box.append(card(row({lead:'phone',title:agency.name,sub:agency.motto})),list)
   phoneApp.addApp('alerts',{title:'Hoiatused',el:box,show:on=>{if(on){drawn='';mark();draw(true)}}})
   net.onAlert=got
   mark()

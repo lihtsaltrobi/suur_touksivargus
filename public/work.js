@@ -11,6 +11,7 @@ import {hall,shopWindows} from './market-front.js'
 import {terrain} from './streets.js'
 import {toast,mapMarks} from './hud.js'
 import {ping,blip} from './sound.js'
+import {el as make,mount,button,actions,card,facts,note,chip,row} from './phone-ui.js'
 import {G,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,stats,town,outside,phoneApp,distance,floor} from './game.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
@@ -45,7 +46,6 @@ function guide(id){
 }
 
 // The phone screen: one card per job.
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function draw(force){
   if(!el)return
   load()
@@ -53,22 +53,15 @@ function draw(force){
   if(!force&&s===sig)return
   sig=s
   el.replaceChildren(...jobs.map(j=>{
-    const li=tag('li','job'),t=state.tiers[j.id]|0,u=next(state,j.id),left=wait(state,j.id,now)
-    li.dataset.job=j.id
-    li.append(tag('b','',j.title+(t?' ★'.repeat(t):'')),tag('small','where','📍 '+j.where+' · '+j.how))
-    const row=tag('div','row')
-    row.append(tag('span','pay','Tasu '+payText(j.id)),tag('span','cool',j.cool?(left?'⏳ '+waitText(left):'Ootus '+waitText(j.cool)):'Kohe uuesti'))
-    li.append(row)
-    if(t)li.append(tag('small','have','Uuendus: '+effect(j.id,t).name+' ('+perkText(j.id,t)+')'))
-    const act=tag('div','row'),go=tag('button','go','Juhata')
-    go.type='button';go.onclick=()=>guide(j.id);act.append(go)
+    const t=state.tiers[j.id]|0,u=next(state,j.id),left=wait(state,j.id,now),go=button('Juhata',()=>guide(j.id),'','route'),acts=[go]
     if(u){
-      const b=tag('button','buy','Osta '+u.name+' · '+eur(u.cost))
-      b.type='button';b.title=perkText(j.id,t+1);b.disabled=stats.money<u.cost
-      b.onclick=()=>purchase(j.id);act.append(b,tag('small','perk',perkText(j.id,t+1)))
-    }else act.append(tag('small','perk','Kõik uuendused olemas'))
-    li.append(act)
-    return li
+      const b=button('Osta · '+eur(u.cost),()=>purchase(j.id),'go');b.title=perkText(j.id,t+1);b.disabled=stats.money<u.cost
+      b.setAttribute('aria-label','Osta '+u.name+' · '+eur(u.cost));acts.push(b)
+    }
+    const c=card(row({title:j.title,sub:j.where+' · '+j.how,value:j.cool&&left?chip(waitText(left),'warn'):null}),
+      facts(['Tasu',payText(j.id)],['Järgmine kord',j.cool?waitText(j.cool)+' pärast':'kohe uuesti'],t&&['Uuendus '+t,effect(j.id,t).name+' ('+perkText(j.id,t)+')'],
+        u?['Saab osta',u.name+' ('+perkText(j.id,t+1)+')']:['Uuendused','kõik olemas']),actions(...acts))
+    c.dataset.job=j.id;return c
   }))
 }
 
@@ -137,11 +130,8 @@ function finish(){
 
 onSetup(()=>{
   load()
-  const nav=document.getElementById('phoneApps'),b=tag('button','','💼 Tööd')
-  b.dataset.app='work';b.setAttribute('aria-pressed','false');b.title='Tööd';nav.append(b)
-  const box=tag('div','app');box.id='workApp';box.lang='et';box.hidden=true
-  el=tag('ol');el.id='workList';box.append(tag('small','note','Korduvad tööd · uuendus kehtib järgmisel tööl · välimus ja kodu ostetakse mujal'),el)
-  document.getElementById('contacts').before(box)
+  const {box}=mount('work','Tööd')
+  el=make('div','app-part');el.id='workList';box.append(el,note('Korduvad tööd · uuendus kehtib järgmisel tööl · välimus ja kodu ostetakse mujal'))
   phoneApp.addApp('work',{title:'Tööd',el:box,show:on=>{if(on)draw(true)}})
 })
 onUi(310,()=>{if(phoneApp.open&&phoneApp.app==='work')draw()})

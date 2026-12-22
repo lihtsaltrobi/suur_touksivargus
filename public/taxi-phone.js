@@ -3,11 +3,11 @@
 // destination (trip.js) and the taxi's pin, and the button orders it. K in the taxi fast-forwards like the coach.
 import {toast} from './hud.js'
 import {straight,distanceText,farText} from './distance-rules.js'
+import {el,icon,mount,button as make,label,input as entry,card,text,note,row,empty} from './phone-ui.js'
 import {G,w,p,town,net,cab,floor,phoneApp,onSetup,onUi,onKey,testApi} from './game.js'
 
 const $=id=>document.getElementById(id)
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-const icons={town:'🏙',house:'🏠',street:'🛣',place:'📍'}
+const icons={town:'city',house:'house',street:'street',place:'towns'}
 let input,list,info,button,chosen=null,asked=0,timer=0,found=[],lastSet=0
 
 // The typed text to the server; an answer to older text is dropped.
@@ -23,12 +23,9 @@ async function search(text){
 }
 function show(o){
   found=o
-  list.replaceChildren(...o.map(s=>{
-    const b=tag('button');b.type='button'
-    b.append(tag('i','',icons[s.kind]),tag('b','',s.name),tag('small','',[s.town,farText(p,s),s.note].filter(Boolean).join(' · ')))
-    b.onclick=()=>pick(s);return b
-  }))
-  if(!o.length&&input.value.trim().length>=2)list.append(tag('li','sys','Ei leidnud · proovi tänavat, linna või kohta'))
+  list.replaceChildren(...o.map(s=>row({lead:icons[s.kind],title:s.name,sub:[s.town,s.note].filter(Boolean).join(' · '),value:farText(p,s),fn:()=>pick(s)})))
+  if(!o.length&&input.value.trim().length>=2)list.append(empty('search','Ei leidnud','Proovi tänavat, linna või kohta.'))
+  list.hidden=!list.firstChild
 }
 // The pick is the way's destination on both maps and the taxi's pin.
 function pick(s){
@@ -47,7 +44,7 @@ function draw(){
   const d=pin&&straight(pin,p)
   say(cab.riding?'Sõidad: '+(chosen?.label||'sihtkohta')+' · K kiirkerib kohale':cab.phase==='wait'?'Takso ootab sind · E istu sisse':cab.phase?'Takso on teel':
     !mine?'Kirjuta aadress, linn või koht':cab.why?chosen.label+' · '+cab.why:chosen.label+' · '+distanceText(d)+' · €'+cab.quote+(chosen.note?' · '+chosen.note:'')+(d>5000?' · K kiirkerib kohale':''))
-  button.textContent=cab.phase?'Tühista takso':'Telli takso'
+  label(button,cab.phase?'Tühista takso':'Telli takso')
   button.disabled=cab.riding||!cab.phase&&(!mine||!!cab.why)
 }
 function order(){
@@ -74,17 +71,13 @@ function hurry(){
   },320)
 }
 onSetup(()=>{
-  const nav=$('phoneApps'),b=tag('button','','🚕 Takso')
-  b.dataset.app='taxi';b.setAttribute('aria-pressed','false');b.title='Takso';nav.append(b)
-  const box=tag('div','app');box.id='taxiApp';box.lang='et';box.hidden=true
-  input=tag('input');input.type='search';input.placeholder='Tänav ja maja, linn või koht';input.maxLength=60;input.autocomplete='off'
-  input.setAttribute('aria-label','Takso sihtkoht')
-  list=tag('ol');info=tag('p','info');info.setAttribute('aria-live','polite')
-  button=tag('button','go','Telli takso');button.type='button';button.onclick=order
+  const {box}=mount('taxi','Takso')
+  input=entry({type:'search',placeholder:'Tänav ja maja, linn või koht',maxLength:60},'Takso sihtkoht')
+  list=el('div','ph-list');list.hidden=true;info=text('');info.setAttribute('aria-live','polite')
+  button=make('Telli takso',order,'go','taxi')
   input.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>search(input.value),180)}
   input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);search(input.value).then(o=>o[0]&&pick(o[0]))}}
-  box.append(input,list,info,button,tag('small','note','Hind sõidu pikkuse järgi · pikal sõidul K kiirkerib kohale · ka kaardilt (M) saab nööpnõela panna'))
-  $('contacts').before(box)
+  box.append(el('div','ph-search',icon('search'),input),list,card(info,button),note('Hind sõidu pikkuse järgi · pikal sõidul K kiirkerib kohale · ka kaardilt (M) saab nööpnõela panna'))
   phoneApp.addApp('taxi',{title:'Takso',el:box,show:on=>{if(on){w.trip?.load();draw();input.focus()}}})
 })
 onUi(312,()=>{if(phoneApp.open&&phoneApp.app==='taxi')draw()})

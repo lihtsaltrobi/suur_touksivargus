@@ -320,6 +320,8 @@ Rahumäe and Filtri tee cemeteries, outlined from OpenStreetMap (`node tools/fet
 
 The phone slides up in the corner and frees the mouse while you type. Contacts are the players online in any room, plus anyone you have already texted. A message goes only to the chosen player through the server, which strips control characters, keeps 200 characters and passes on at most two a second. An incoming message chimes, shows a 📱 toast and adds a red count to the Phone button. Conversations are kept in memory until you reload, and a player who reconnects appears as a new contact.
 
+Every view of the phone is built from the shared parts in `public/phone-ui.js` (B1839): cards, rows, fields, buttons and icons under one header. [docs/phone.md](docs/phone.md) says how to add an app.
+
 This browser keeps a random flat key in local storage and sends it only to the game server. The server stores a hash of the key with the validated layout, up to 60 items, known item types, grid positions inside the walls and hex colours. Another browser or cleared site data starts with a new flat and needs a new key. Locally, flats live in memory by default. To keep them across restarts, set APARTMENT_DB to a writable SQLite file outside the public directory.
 
 Graffiti is public. Each inscription stays up for seven game days (56 minutes, even when nobody is online). Up to 256 marks can coexist. Each is limited to 32 characters and the spray recharges in ten seconds. Locally, the server stores marks in memory by default. To keep them across restarts, set GRAFFITI_DB to a writable SQLite file outside the public directory.

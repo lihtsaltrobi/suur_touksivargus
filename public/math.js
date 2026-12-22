@@ -4,10 +4,10 @@ import {box,cyl,group,sign,batch,dispose,white} from './art.js'
 import {math,questions,bonus,house,quays} from './math-rules.js'
 import {exit} from './rooms.js'
 import {toast} from './hud.js'
+import {el,row,empty} from './phone-ui.js'
 import {G,onSetup,onUi,onPrompt,ask,testApi,p,w,net,outside,phoneApp,town,distance,floor,down,plugins} from './game.js'
 
 const $=id=>document.getElementById(id)
-const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let round=null,waiting=false,drawn='',pending=null
 export const mine=()=>{const h=net.math?.holder;return !!h&&(h.by?h.by===net.uid:!!p.name&&h.name.toLowerCase()===p.name.trim().toLowerCase())} // B1368
 // The house door: open for the holder, otherwise it names the holder.
@@ -59,12 +59,10 @@ function draw(force){
   $('mathPlay').hidden=!round;$('mathStart').hidden=!!round
   $('mathStart').disabled=waiting
   const h=v.holder
-  $('mathHolder').textContent=h?(mine()?'🏝 Prangli maja on sinu kuni '+h.until+'! Paat Pirita sadamast.':'🏝 Prangli maja · Omanik: '+h.name+' kuni '+h.until):'🏝 Prangli maja on vaba. Nädala võitja saab selle järgmiseks nädalaks.'
-  $('mathWeek').textContent=v.week?'· '+v.week.replace('-W',' nädal ')+' · kuni '+v.until:''
-  $('mathBoard').replaceChildren(...v.board.map((r,i)=>{
-    const li=el('li',r.name===p.name?'me':'');li.append(el('span','',(i+1)+'. '+r.name),el('b','',r.score));return li
-  }))
-  if(!v.board.length)$('mathBoard').append(el('li','sys','Sel nädalal pole veel keegi mänginud.'))
+  $('mathHolder').replaceChildren(row({lead:'house',title:'Prangli maja',sub:h?(mine()?'Sinu kuni '+h.until+'! Paat Pirita sadamast.':'Omanik: '+h.name+' kuni '+h.until):'Vaba. Nädala võitja saab selle järgmiseks nädalaks.'}))
+  $('mathWeek').textContent=v.week?v.week.replace(/^.*-W/,'nädal ')+' · kuni '+v.until:''
+  $('mathBoard').replaceChildren(...v.board.map((r,i)=>row({lead:el('span','ph-rank',i+1),title:r.name,value:r.score,cls:r.name===p.name?'on':''})))
+  if(!v.board.length)$('mathBoard').append(empty('scores','Sel nädalal pole veel keegi mänginud'))
 }
 onSetup(()=>{
   phoneApp.addApp('math',{title:'Peastarvutus',el:$('mathApp'),show:on=>{if(on){draw(true);if(round)$('mathInput').focus()}}})

@@ -3,6 +3,7 @@
 // (the intro at the first join, a chapter's start near its contact, its end right after the job) and tells the
 // server each scene played or skipped, so none plays twice. Kapajev's work is in this browser only, so its chapter is
 // claimed from here (kapajev.js fires a 'story' event on w.events). The phone's 📖 Lugu shows the chapters.
+import {el,icon,mount,card,figure,bar,note,heading,row,list as rows,empty} from './phone-ui.js'
 import {cutscenes,characters,chapters,anchors,title,tidy,see,due,current,finished,started,summary,anchorOf,chapter} from './story-rules.js'
 import {play,active,situation} from './cutscene.js'
 import {canPlay} from './cutscene-rules.js'
@@ -64,29 +65,21 @@ onUi(395,()=>{
 })
 
 // ---- The phone.
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 const open=()=>phoneApp?.open&&phoneApp.app==='story'
 function phoneDraw(){
   if(!box||!open())return
-  const out=[tag('h4','','📖 '+title)]
-  if(!got)out.push(tag('p','sys','Laen lugu…'))
-  else if(!started(mine))out.push(tag('p','','Lugu algab varsti. Keegi tahab sinuga rääkida.'))
-  else{
-    out.push(tag('p','','Rämpsu-Raivo otsib Kuldset Tõuksi, mille ta kunagi kaardimängus ära kaotas. Ajalugu viib neljani, kellel see on käinud.'))
-    for(const [i,c] of summary(mine).entries())out.push(tag('p',c.state==='done'?'sys':'',(c.state==='done'?'✓ ':c.state==='now'?'▶ ':'· ')+(i+1)+'. '+c.title+(c.state==='now'?' · '+c.goal:'')))
-    if(finished(mine))out.push(tag('p','sys','Lugu on läbi. Kuldne Tõuks leitud (umbes).'))
-  }
-  box.replaceChildren(...out)
+  if(!got||!started(mine)){box.replaceChildren(empty('story',title,got?'Lugu algab varsti. Keegi tahab sinuga rääkida.':'Laen lugu…'));return}
+  const steps=summary(mine),done=steps.filter(c=>c.state==='done').length
+  box.replaceChildren(card(figure(title,done+'/'+steps.length,'peatükki läbi'),bar(done/steps.length),note('Rämpsu-Raivo otsib Kuldset Tõuksi, mille ta kunagi kaardimängus ära kaotas. Ajalugu viib neljani, kellel see on käinud.')),
+    heading('Peatükid'),rows(...steps.map((c,i)=>row({lead:el('span','ph-step '+c.state,c.state==='done'?icon('check'):i+1),title:c.title,sub:c.state==='now'&&c.goal,cls:c.state==='now'?'on':'off'}))),
+    finished(mine)&&note('Lugu on läbi. Kuldne Tõuks leitud (umbes).')||'')
 }
 onSetup(()=>{
   net.onStory=receive
   if(net.story)receive({...net.story,done:undefined})
   w.events.addEventListener('story',e=>{const id=e.detail?.did;if(id&&net.online)net.send({story:{did:id}})})
   if(!phoneApp)return
-  const b=tag('button','','📖 Lugu');b.dataset.app='story';b.setAttribute('aria-pressed','false');b.title=title
-  document.getElementById('phoneApps').append(b)
-  box=tag('div','app');box.id='storyApp';box.lang='et';box.hidden=true
-  document.getElementById('contacts').before(box)
+  ;({box}=mount('story','Lugu','storyApp',title))
   phoneApp.addApp('story',{title:'Lugu',el:box,show:on=>{if(on){asked=0;ask_();phoneDraw()}}})
 })
 testApi({story:{

@@ -5,9 +5,9 @@
 import {extras} from './places.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {el,mount,card,heading,figure,note,chip,row,list,bar,empty} from './phone-ui.js'
 import {G,onSetup,onKey,testApi,p,net,phoneApp} from './game.js'
 
-const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 let box=null,here=null,view=null,said=[],looked=null,lookedAt=0
 const known=new Map() // id -> the shop place whose room is built (its own room or one behind its door in the city)
 const open=()=>phoneApp.open&&phoneApp.app==='insure'
@@ -50,22 +50,17 @@ function got(m){
 const clock=at=>new Date(at).toLocaleTimeString('et',{hour:'2-digit',minute:'2-digit'})
 function draw(){
   if(!box)return
-  box.textContent=''
-  if(!view){box.append(tag('p','','Laen…'));return}
-  box.append(tag('h3','','Kindlustus · €'+view.perDay+' linnapäevas'))
-  if(!view.mine.length)box.append(tag('p','','Sul pole veel ühtegi kindlustatud poodi. Mine kaardil mõnda poodi ja paku K-ga omanikule kindlustust. Kui kindlustad tänava kõik poed (vähemalt 3), on tänav sinu ja maksed kasvavad poole võrra.'))
-  for(const s of view.streets)box.append(tag('p','',(s.owned?'🏠 Sinu tänav: ':'')+s.street+' · '+s.have+'/'+s.total+' poodi'))
-  const list=tag('ul')
-  for(const o of view.mine)list.append(tag('li','',o.name+' · '+o.street+' · €'+o.premium+' · veel '+o.days+' päeva'))
-  box.append(list)
-  box.append(tag('small','',view.mine.length+'/'+view.most+' poodi · leping kehtib 16 linnapäeva, poes K pikendab'))
-  if(view.log.length){box.append(tag('h3','','Laekumised'));const l=tag('ul');for(const o of view.log)l.append(tag('li','',clock(o.at)+' · +€'+o.sum+' ('+o.n+' poepäeva)'));box.append(l)}
+  if(!view){box.replaceChildren(empty('insure','Laen…'));return}
+  const out=[card(figure('Kindlustusmaksed','€'+view.perDay,'linnapäevas',chip(view.mine.length+'/'+view.most+' poodi')))]
+  if(!view.mine.length)out.push(empty('shop','Sul pole veel ühtegi kindlustatud poodi','Mine kaardil mõnda poodi ja paku K-ga omanikule kindlustust. Kui kindlustad tänava kõik poed (vähemalt 3), on tänav sinu ja maksed kasvavad poole võrra.'))
+  if(view.streets.length)out.push(heading('Tänavad'),...view.streets.map(s=>card(row({title:s.street,sub:s.have+'/'+s.total+' poodi',value:s.owned&&chip('Sinu tänav','good')||null}),bar(s.have/s.total))))
+  if(view.mine.length)out.push(heading('Poed'),list(...view.mine.map(o=>row({lead:'shop',title:o.name,sub:o.street,value:'€'+o.premium,under:'veel '+o.days+' p'}))))
+  if(view.log.length)out.push(heading('Laekumised'),list(...view.log.map(o=>row({lead:'in',title:o.n+' poepäeva',sub:clock(o.at),value:el('b','ph-good','+€'+o.sum)}))))
+  out.push(note('Leping kehtib 16 linnapäeva, poes K pikendab.'))
+  box.replaceChildren(...out)
 }
 onSetup(()=>{
-  const b=tag('button','','🛡️ Kindlustus');b.dataset.app='insure';b.setAttribute('aria-pressed','false');b.title='Kindlustus'
-  document.getElementById('phoneApps').append(b)
-  box=tag('div','app');box.id='insureApp';box.lang='et';box.hidden=true
-  document.getElementById('contacts').before(box)
+  ({box}=mount('insure','Kindlustus'))
   phoneApp.addApp('insure',{title:'Kindlustus',el:box,show:on=>{if(on){phoneApp.mark('insure',0);draw();net.send({insure:{view:true}})}}})
   net.onInsure=got
 })

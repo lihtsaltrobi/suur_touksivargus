@@ -1,6 +1,7 @@
 // In-game phone: direct text messages to other players, free of charge.
 // Pure rules come first so the server and tests can use them without a browser.
 import {ping} from './sound.js'
+import {el,icon,icons,row,avatar,empty} from './phone-ui.js'
 
 export const messageLength=200,threadLength=50
 // Other clients draw the text: drop control and format characters (bidi, zero-width), collapse spaces, keep 200 code points.
@@ -72,25 +73,24 @@ export function phone(w){
   let current=null,shown='',app='home'
   // B923: other phone apps (camera, photo wall) register a screen; Messages is built in.
   const apps=new Map(),nav=$('phoneApps')
-  const item=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=text;return el}
   const count=n=>n>9?'9+':String(n)
   function badges(){
     const n=unreadTotal(unread),other=[...marks.values()].reduce((a,b)=>a+b,0)
     // Messages show their count; news and the like only a small dot when nothing else is waiting.
     badge.textContent=n?count(n):other?'':'0';badge.hidden=!n&&!other;badge.classList.toggle('soft',!n&&!!other)
-    badge.setAttribute('aria-label',n?'Unread messages':'Uued uudised')
+    badge.setAttribute('aria-label',n?'Lugemata sõnumid':'Uued teated')
     for(const dot of nav.querySelectorAll('.tile .dot')){
       const k=dot.parentElement.dataset.app==='messages'?n:marks.get(dot.parentElement.dataset.app)||0
       dot.textContent=count(k);dot.hidden=!k
     }
   }
-  // Other modules append plain "emoji Name" buttons; the home screen draws them as icon tiles.
+  // Other modules append plain buttons with the app's name (phone-ui.js mount); the home screen draws them as icon tiles.
+  // B1839: the icon of that app from phone-ui.js, else the emoji or first letter of the text.
   function tiles(){
     for(const b of nav.querySelectorAll('button:not(.tile)')){
-      const {icon,label}=iconLabel(b.textContent)
-      b.className='tile';b.title||=label
-      b.replaceChildren(item('i','ico',icon),item('span','',label))
-      const d=item('b','dot','');d.hidden=true;b.append(d)
+      const t=iconLabel(b.textContent),d=el('b','dot');d.hidden=true
+      b.className='tile';b.title||=t.label
+      b.replaceChildren(el('i','ico',icons[b.dataset.app]?icon(b.dataset.app):t.icon),el('span','',t.label),d)
     }
     badges()
   }
@@ -105,17 +105,17 @@ export function phone(w){
       return
     }
     const person=current!=null&&contacts(net.players,net.pid,threads,unread,names).find(c=>c.id===current)
-    $('phoneTitle').textContent=person?person.name:'Messages'
+    $('phoneTitle').textContent=person?person.name:'Sõnumid'
     $('phoneBack').hidden=false;list.hidden=!!person;thread.hidden=!person;form.hidden=!person
     if(person){
       const t=threads.get(current)||[],key='t'+current+':'+t.length+':'+t.at(-1)?.id+':'+person.online
       if(!force&&key===shown)return
       shown=key
       thread.replaceChildren(...t.map(m=>{
-        const li=item('li',m.sys?'sys':m.me?'me':'',m.text)
-        const remove=item('button','remove','×')
+        const li=el('li',m.sys?'sys':m.me?'me':'',m.text)
+        const remove=el('button','remove',icon('close'))
         remove.type='button'
-        remove.title='Delete for me'
+        remove.title='Kustuta minu telefonist'
         remove.setAttribute('aria-label',remove.title)
         remove.onclick=()=>{
           const offset=thread.scrollTop
@@ -127,8 +127,8 @@ export function phone(w){
         li.prepend(remove)
         return li
       }))
-      if(!t.length)thread.append(item('li','sys','No messages yet. Say hi!'))
-      if(!person.online)thread.append(item('li','sys','Offline · they get your messages when they join'))
+      if(!t.length)thread.append(el('li','sys','Sõnumeid veel pole. Ütle tere!'))
+      if(!person.online)thread.append(el('li','sys','Pole mängus · saab sõnumid kätte, kui liitub'))
       thread.scrollTop=thread.scrollHeight
       return
     }
@@ -136,14 +136,10 @@ export function phone(w){
     if(!force&&key===shown)return
     shown=key
     list.replaceChildren(...people.map(c=>{
-      const li=document.createElement('li'),b=document.createElement('button')
-      b.append(item('b','',c.name),item('small','',c.last?preview(c.last,34):c.online?(c.room==='city'?'In the city':'Playing '+c.room):'Offline'))
-      if(c.unread)b.append(item('i','',c.unread))
-      if(!c.online)b.className='off'
-      b.onclick=()=>select(c.id)
-      li.append(b);return li
+      return el('li','',row({lead:avatar(c.name),title:c.name,sub:c.last?preview(c.last,60):c.online?(c.room==='city'?'Linnas':'Mängib · '+c.room):'Pole mängus',
+        value:c.unread?el('span','ph-count',c.unread):null,cls:c.online?'':'off',fn:()=>select(c.id)}))
     }))
-    if(!people.length)list.append(item('li','sys','Nobody else is online. Messages are free once friends join.'))
+    if(!people.length)list.append(el('li','',empty('messages','Keegi teine pole praegu mängus','Sõnumid on tasuta, kui sõbrad liituvad.')))
   }
   function select(id){
     current=id;if(unread.delete(id))net.send({phone:{read:id}})
@@ -211,7 +207,7 @@ export function phone(w){
     e.preventDefault()
     const text=messageText(input.value)
     if(!text||current==null)return
-    if(!net.online||!net.pid)return w.toast('No signal · reconnecting')
+    if(!net.online||!net.pid)return w.toast('Levi pole · ühendan uuesti')
     net.direct(current,text) // the server's echo adds it to the thread
     input.value=''
   }
@@ -233,7 +229,7 @@ export function phone(w){
     }
     if(m.phone?.error)return w.toast(m.phone.error) // B1377: over the cap on new numbers
     if(m.dmFail!=null){
-      if(threads.has(m.dmFail))record(threads,m.dmFail,{sys:true,text:'Not delivered · player offline',at:Date.now()})
+      if(threads.has(m.dmFail))record(threads,m.dmFail,{sys:true,text:'Ei jõudnud kohale · mängija pole mängus',at:Date.now()})
       return box.open&&render(true)
     }
     if(!m.dm)return
