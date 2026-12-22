@@ -16,7 +16,7 @@ import {splitSkybridge} from './skybridge-rules.js'
 import {skybridge} from './skybridge.js'
 import {waterBridges} from './water-bridges.js'
 import {roadDecks} from './road-deck.js'
-import {pistes} from './slopes.js'
+import {pistes,trails} from './slopes.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {filtering} from './ground-detail.js'
@@ -543,6 +543,7 @@ export function city(root,plugins,warm=()=>()=>true){
     serviceBuildings(t,solid)
     yield
     pistes(t,solid)
+    trails(t) // B1812
     for(const f of floors)f(t)
     yield
     railBridges(t,solid)

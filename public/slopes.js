@@ -3,6 +3,7 @@
 import {box,cyl,group,sign,ink} from './art.js'
 import {pavement} from './streets.js'
 import {areas,along,liftAt,liftSpeed,seat,station,onSnow,nearestArea,glide,skiing} from './ski.js'
+import {near as trailsNear,heads,onTrail,nearestHead,snowy as trailSnow,width as trailWidth,km} from './trails.js'
 
 const owns=(t,x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
 const kinds={chair_lift:'chair lift','t-bar':'T-bar',platter:'platter lift',drag_lift:'drag lift',rope_tow:'rope tow','j-bar':'J-bar',magic_carpet:'carpet lift'}
@@ -186,6 +187,27 @@ export function pistes(t,solid){
   }
 }
 
+// B1812: the cross-country and fitness trails through this tile (trails.js): a track of snow in winter, gravel otherwise,
+// and the board at a network's trailhead.
+export function trails(t){
+  const list=trailsNear(t.x,t.z),here=heads.filter(h=>owns(t,h.x,h.z))
+  if(!list.length&&!here.length)return
+  const surface=pavement(t),winter=trailSnow()
+  for(const q of list){
+    surface.band(q.line,trailWidth,.06,winter?0xd9e2ee:0x9c8a6a) // groomed snow, a shade greyer than the snow round it
+    walk(q.line,6,(x,z)=>{if(owns(t,x,z))t.keep.push([x,z,trailWidth/2+.6])})
+  }
+  surface.finish()
+  for(const h of here){
+    const g=group(t.g,h.x+2.2,t.height(h.x+2.2,h.z),h.z,0)
+    for(const side of [-1,1])cyl(g,pine,side*.9,.95,0,.09,1.9,.09)
+    sign(g,h.name,0,1.75,.05,Math.max(1.9,h.name.length*.12),.42,'#2f5d34','#ffffff')
+    sign(g,(winter?'SUUSARADA · ':'TERVISERADA · ')+km(h)+(h.lit?' · VALGUSTATUD':''),0,1.3,.05,3.1,.32,'#ffffff','#2f5d34')
+    if(winter)sign(g,'SUUSALAENUTUS · E',0,.9,.05,1.9,.26,'#16355c')
+    t.keep.push([h.x+2.2,h.z,2])
+  }
+}
+
 // The player's side: prompts at the hut, lifts and bus stop, lift rides and gliding.
 export function slopes({p,w,net,toast,floor,solids,inside,travel}){
   let lifting=null,rented=null,last='Ski',jumpHeld=false
@@ -210,6 +232,13 @@ export function slopes({p,w,net,toast,floor,solids,inside,travel}){
     prompt(){
       if(lifting){w.prompt('E',kinds[lifting.lift.kind]+' · '+Math.ceil((lifting.lift.length-lifting.d)/lifting.speed)+' s to the top',()=>{});return true}
       const a=area(),ski=skiing(p.ride)
+      // B1812: a trailhead lends skis in winter; on a trail they go on and off as on a piste.
+      if(!a&&!p.seat&&!p.carry&&(!p.ride||ski)){
+        const h=trailSnow()&&nearestHead(p.x,p.z)
+        if(h&&!ski){w.prompt('E','Laenuta suusad · '+h.name,()=>{rented='trail';wear('Ski')});return true}
+        if(ski){w.prompt('X',p.ride==='Ski'?'Skis off':'Snowboard off',()=>off());return true}
+        if(rented==='trail'&&trailSnow()&&onTrail(p.x,p.z)){w.prompt('E',last==='Ski'?'Skis on':'Snowboard on',()=>wear(last));return true}
+      }
       if(!a||p.ride&&!ski||p.seat)return false
       if(Math.hypot(a.hut.x-p.x,a.hut.z-p.z)<4.2&&!p.carry){
         if(!ski)w.prompt('E','Rent skis · free',()=>{rented=a;wear('Ski')})
@@ -243,7 +272,7 @@ export function slopes({p,w,net,toast,floor,solids,inside,travel}){
       const a=area(),walls=solids()
       const blocked=(x,z,y)=>walls.some(b=>b.h>y+.5&&inside(b,x,z,.3)&&!inside(b,p.x,p.z,.3))
       const s={x:p.x,y:p.y,z:p.z,a:p.a,speed:p.speed,vy:st.vy,air:st.air}
-      const r=glide(s,{steer,push,brake,jump:tap},dt,ground,blocked,onSnow(a,p.x,p.z))
+      const r=glide(s,{steer,push,brake,jump:tap},dt,ground,blocked,onSnow(a,p.x,p.z)||trailSnow()&&onTrail(p.x,p.z)) // B1812
       Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a,speed:s.speed});st.vy=s.vy;st.air=s.air
       p.moving=s.speed>.3
       if(r.crash)off(true)
