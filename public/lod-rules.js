@@ -84,10 +84,12 @@ export const LAYERS={
 }
 export const layerOf=name=>LAYERS[name]||(/^street.*signs$/.test(name)?LAYERS['street#signs']:null)
 export const layerRange=(list,level)=>tierOf(list,level)
-// Whether a car or walker out of the picture waits a few frames before it is moved on along its way (road-art.js): from
-// tier 3, never one near the player (d2: metres squared), and at most `REST` seconds, under the 0.1 s a step may take,
-// and RESTS frames (skipped: how many it has waited), so none waits for ever where the clock hardly moves.
-export const REST=.07,RESTFAR=45,RESTS=4
-export const rests=(level,unseen,d2,since,skipped=0)=>level>=3&&unseen===true&&skipped<RESTS&&since>=0&&since<REST&&d2>RESTFAR*RESTFAR
-// How often (ms) the prompts are looked for (main.js): every frame, from tier 2 a little oftener than the HUD shows them.
-export const promptEvery=level=>level>=2?80:0
+// Whether a car or walker out of the picture waits a few frames before it is moved on along its way (road-art.js): on every
+// tier, since nobody sees it, never one near the player (d2: metres squared), and at most `REST` seconds by tier (every
+// second frame of 60 on the sharp ones, so that one coming into the picture is no more than a step late; under the 0.1 s
+// a step may take on all) and RESTS frames (skipped: how many it has waited), so none waits for ever where the clock
+// hardly moves.
+export const REST=[.03,.03,.07,.07,.07],RESTFAR=45,RESTS=4
+export const rests=(level,unseen,d2,since,skipped=0)=>unseen===true&&skipped<RESTS&&since>=0&&since<tierOf(REST,level)&&d2>RESTFAR*RESTFAR
+// How often (ms) the prompts are looked for (main.js): a little oftener than the HUD shows them.
+export const promptEvery=level=>level>=2?80:50

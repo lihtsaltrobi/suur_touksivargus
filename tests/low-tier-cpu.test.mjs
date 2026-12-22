@@ -11,8 +11,8 @@ import {begin,end,casting} from '../public/tiny.js'
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 test('the two best tiers leave nothing out',()=>{
   for(const level of [0,1]){
-    assert.equal(tinyPx(level),0);assert.equal(castLeast(level),0);assert.equal(keptFor(level),null);assert.equal(promptEvery(level),0)
-    assert.ok(kitsCast(level)&&farCarsCast(level));assert.equal(rests(level,true,1e6,0),false)
+    assert.equal(tinyPx(level),0);assert.equal(castLeast(level),0);assert.equal(keptFor(level),null)
+    assert.ok(kitsCast(level)&&farCarsCast(level))
     for(const list of Object.values(LAYERS))assert.equal(layerRange(list,level),Infinity)
   }
 })
@@ -31,11 +31,12 @@ test('a thing goes at a few pixels and comes back a little nearer, so it never f
 test('names of the tile layers: the street name plates of any tile, not the shop signs',()=>{
   assert.equal(layerOf('Plakatid'),LAYERS.Plakatid);assert.ok(layerOf('street12,5signs'));assert.equal(layerOf('shop signs'),null);assert.equal(layerOf('Valgusfoorid'),null)
 })
-test('traffic rests only out of the picture, away from the player and shorter than a step may be',()=>{
+test('traffic rests on every tier, only out of the picture, away from the player and shorter than a step may be',()=>{
   const far=(RESTFAR+1)**2
-  assert.ok(rests(4,true,far,.02)&&rests(3,true,far,.02));assert.ok(REST<.1)
+  for(let l=0;l<5;l++){assert.ok(rests(l,true,far,1/60),'tier '+l);assert.ok(REST[l]<.1&&promptEvery(l)<90)}
+  assert.equal(rests(0,true,far,2/60),false,'on the sharp tiers every second frame of 60')
   assert.equal(rests(4,true,far,0,RESTS),false,'never for ever on a clock that stands')
-  for(const [unseen,d2,since] of [[false,far,.02],[undefined,far,.02],[true,100,.02],[true,far,REST],[true,far,-1]])assert.equal(rests(4,unseen,d2,since),false)
+  for(const [unseen,d2,since] of [[false,far,.02],[undefined,far,.02],[true,100,.02],[true,far,REST[4]],[true,far,-1]])assert.equal(rests(4,unseen,d2,since),false)
 })
 test('the still part of the near shadow map is drawn anew after its frames, its metres or a turn of the sun',()=>{
   const k=keptFor(4),way={x:0,y:1,z:0},at={x:0,y:0,z:0},last={at,way,frame:10}
