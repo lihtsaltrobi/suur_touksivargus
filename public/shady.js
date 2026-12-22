@@ -12,6 +12,7 @@ import {walkerWays} from './walker-ways-rules.js' // B1778
 import {damage} from './wounds.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down} from './game.js'
 import {releaseMouse} from './input.js'
 import {locals} from './local-npcs.js'
@@ -47,20 +48,19 @@ function build(seed){
   const kind=kindOf(seed>>>3),name=names[(seed>>>5)%names.length]
   const g=group(outside,q.x,floor(q.x,q.z),q.z);g.name='Kahtlane tüüp'
   const actor=figure(g,seed%4,{model:0,hair:seed%8,hairColor:(seed>>>2)%10,skin:seed%4,gear:1,fit:[0,2,1,5,0,2],bag:0,jewel:0})
-  box(actor,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood, on the body so it falls with him
+  box(actor.userData.joints.body,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood, on the body so it falls with him
   const tag=sign(g,name,0,2.15,0,1.2,.28,'#3a3d44','#f2f2f2',true)
   const c={x:q.x,z:q.z,hx:q.x,hz:q.z,mode:'idle',until:0,kind,name,seed,g,actor,tag,phase:0,bubble:null,quiet:0}
   // B1504: shots, blows and cars hit him like a passer-by (local-npcs.js); he goes down and stays down.
-  c.local={actor:g,name,hit:(kind,from)=>fell(c,from)}
+  c.local={actor:g,name,hit:(kind,from)=>fell(c,kind,from)}
   locals.add(c.local)
   return c
 }
-function fell(c,from){
+function fell(c,kind,from){
   if(c.down)return
   c.down=c.local.down=true;c.talked=true;c.leaving=net.now()+20000
   if(c.bubble){dispose(c.bubble);c.bubble=null}
-  if(from)c.g.rotation.y=headingTo(c,from)
-  c.actor.rotation.x=-Math.PI/2;c.actor.position.y=.2;c.tag.visible=false
+  goDown(c.g,c.actor,{how:kind,way:awayFrom(from,c.g.position)});c.tag.visible=false
   sound.thud(3)
 }
 function drop(){if(guy){locals.delete(guy.local);dispose(guy.g);guy=null}}

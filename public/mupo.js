@@ -39,8 +39,9 @@ function word(){
   return new T.MeshBasicMaterial({map})
 }
 export function uniform(o){
-  box(o,navy,0,1.31,0,.55,.5,.35)
+  const body=o.userData.joints?.body??o // B1810: on the body, so the vest goes down with it
+  box(body,navy,0,1.31,0,.55,.5,.35)
   badge??=word();plate??=twoSided(.42,.16,.181)
-  const m=new T.Mesh(plate,badge);m.position.set(0,1.38,0);o.add(m)
+  const m=new T.Mesh(plate,badge);m.position.set(0,1.38,0);body.add(m)
   return o
 }

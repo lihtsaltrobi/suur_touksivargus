@@ -6,10 +6,9 @@
 // few open benches. All of it from the shared clock and the ids, so two players see the same street.
 // Cheap: one umbrella geometry per colour and state, shared by all; props only within `near` metres; no per-frame
 // allocation per walker.
-import {headingTo} from './facing.js'
 import {T,group,pedestrian,dispose,box,cyl,spire,orb,bakedGeometry,painted} from './art.js'
 import {wardrobe} from './crowd.js'
-import {stepNpc,poseNpc} from './npc-motion.js'
+import {stepNpc} from './npc-motion.js'
 import {locals} from './local-npcs.js' // B1699: the bench folk are hit like the passers-by
 import * as sound from './sound.js'
 import {holdArm,holdFore} from './npc-motion.js'
@@ -19,6 +18,7 @@ import {now} from './season.js'
 import {citySeconds,pinned} from './clock.js'
 import {forecast,weatherPeriod} from './weather.js'
 import {live,moodAt,density,shift,react,flip,benchUse,offView,sledgeLoop,frac} from './weather-npc-rules.js'
+import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {onFrame,testApi,w,p,net,town,outside,camera,floor} from './game.js'
 
 const near=70,benchNear=55,mostOnBenches=8,way=new T.Vector3()
@@ -167,18 +167,17 @@ function seatFolk(b,kind,key){
     if(kind==='sit'&&frac(key,'ice')<.35){const hand=group(j.forearms[0],0,-.3,-.06);meshOf(iceGeo(),hand)}
   }
   // B1699: somebody waiting in a shelter or sitting on a bench is struck, shot and run over like a passer-by.
-  q.local={actor,name:kind==='sledge'?'Kelguga laps':'Pingil istuja',hit:(how,from)=>struck(q,from)}
+  q.local={actor,name:kind==='sledge'?'Kelguga laps':'Pingil istuja',hit:(how,from)=>struck(q,how,from)}
   locals.add(q.local)
   benchFolk.set(key,q)
 }
-// Knocked off the bench (or the sledge): flat on the ground, away from the blow, until the spot is out of sight.
-function struck(q,from){
+// Knocked off the bench (or the sledge): down on the ground (falls.js, B1810) until the spot is out of sight. Whoever sits
+// slides off forward, for the bench is behind them; one on their feet goes the way of the blow.
+function struck(q,how,from){
   if(q.local.down)return
   q.local.down=true
-  const {actor}=q,a=from?headingTo(actor.position,from):actor.rotation.y
-  if(actor.userData.joints)poseNpc(actor.userData.joints,0,0,0)
-  const x=actor.position.x+Math.sin(a)*.6,z=actor.position.z+Math.cos(a)*.6
-  actor.rotation.set(0,a,0);actor.rotateX(Math.PI/2);actor.position.set(x,floor(x,z)+.15,z)
+  const {actor}=q,a=actor.rotation.y,x=actor.position.x-Math.sin(a)*.75,z=actor.position.z-Math.cos(a)*.75
+  goDown(actor,actor,q.sits?{how,way:a,to:{x,y:floor(x,z)+.08,z}}:{how,way:awayFrom(from,actor.position)})
   sound.thud(3)
 }
 function unseat(key,q){locals.delete(q.local);dispose(q.g);benchFolk.delete(key)}

@@ -81,8 +81,8 @@ export function land(kind){
   if(fighter){offend(crimes.assault);splat(fighter,p.a);return net.send({pos:p,strike:{id:fighter.id,k:kind}})}
   const officer=G.officers.filter(o=>reach(p,o.position,kind)).sort((a,b)=>distance(a.position)-distance(b.position))[0]
   if(officer){
-    offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(officer.position);splat(officer.position,p.a);hitOfficer(officer,true)
-    if(kind!=='punch'&&G.officers.includes(officer))hitOfficer(officer,true)
+    offend(crimes.assault);sound.thud(moves[kind].strength*1.5);landed(officer.position);splat(officer.position,p.a);hitOfficer(officer,true,null,1,null,p)
+    if(kind!=='punch'&&G.officers.includes(officer))hitOfficer(officer,true,null,1,null,p)
   }else{
     // B1504: a shady type of shady.js takes the blow like a passer-by.
     const local=standing().filter(o=>reach(p,o.actor.position,kind)).sort((a,b)=>distance(a.actor.position)-distance(b.actor.position))[0]

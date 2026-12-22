@@ -5,9 +5,11 @@
 import {T,group,cyl,orb,sign,figure,dispose} from './art.js'
 import {clearings} from './clearings.js'
 import {locals} from './local-npcs.js'
+import {poseNpc} from './npc-motion.js'
 import {root,world,trunk,crown,perch,seat,face,talkSpot,fallSpot,reach,built,name,look,mumbles,fallen,turn,reply,right,thanks,
   every,greet,back,sea,lying} from './laulasmaa-rules.js'
 import * as sound from './sound.js'
+import {fall as goDown,stopFall} from './falls.js' // B1810
 import {G,onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down} from './game.js'
 import {releaseMouse} from './input.js'
 
@@ -30,7 +32,7 @@ function build(){
   for(const [u,y,v,a,h,b] of crown){const c=world(u,v);orb(pine,0x2f5a3c,c.x-root.x,y,c.z-root.z,a,h,b)}
   man=group(outside);man.name=name
   body=figure(man,look.look,look.profile)
-  local={actor:man,name,hit:(kind,from)=>knock(from)}
+  local={actor:man,name,hit:()=>knock()}
   locals.add(local)
 }
 function sit(t){
@@ -42,32 +44,25 @@ function sit(t){
   legs.forEach((l,i)=>{l.rotation.x=1.5;l.rotation.z=(i?1:-1)*.12;shins[i].rotation.x=-1.25+.12*Math.sin(t*1.1+i)})
   arms.forEach((a,i)=>{a.rotation.x=i?.9+.25*Math.max(0,Math.sin(t*2.2)):.55;a.rotation.z=(i?1:-1)*.12;forearms[i].rotation.x=i?1.1:.9})
 }
-function lie(){
-  const {body:b,arms,forearms,legs,shins}=body.userData.joints
-  body.position.y=0;b.rotation.set(0,0,0)
-  legs.forEach((l,i)=>{l.rotation.set(.15,0,(i?1:-1)*.15);shins[i].rotation.x=-.2})
-  arms.forEach((a,i)=>{a.rotation.set(.4,0,(i?1:-1)*1.1);forearms[i].rotation.x=.5})
-}
 function say(text){
   if(!man)return
   if(bubble)dispose(bubble)
-  // On the pine the bubble is over his head; down on the sand (on his back: his -z is up), just above him.
-  const [y,z]=local.down?[0,-1]:[2.15,0]
-  bubble=sign(man,text,0,y,z,Math.min(5.4,.13*text.length+.6),.34,'#fff8e8','#2a2118',true)
+  // On the pine the bubble is over his head; down on the sand, just above him.
+  bubble=sign(man,text,0,local.down?1:2.15,0,Math.min(5.4,.13*text.length+.6),.34,'#fff8e8','#2a2118',true)
   said=text
 }
-function knock(from){
+function knock(){
   if(!man||local.down)return
   local.down=true;fell=net.now();falls++
   if(bubble){dispose(bubble);bubble=null}
   sound.thud(3)
-  // Off the limb and flat on his back on the sand, along the beach (rotateX(+π/2) puts the head on +z).
-  const y=floor(fallSpot.x,fallSpot.z)
-  man.position.set(fallSpot.x,y+.12,fallSpot.z)
-  man.rotation.set(0,lying,0);man.rotateX(Math.PI/2)
-  lie();next=net.now()+2500
+  // Off the limb and down on the sand along the beach (B1810: he falls there, head towards lying+π).
+  man.position.y+=body.position.y;body.position.y=0
+  goDown(man,body,{how:'blow',way:lying+Math.PI,to:{x:fallSpot.x,y:floor(fallSpot.x,fallSpot.z)+.02,z:fallSpot.z}})
+  next=net.now()+2500
 }
 function rise(){
+  stopFall(man);poseNpc(body.userData.joints,0,0,0)
   local.down=false
   if(bubble){dispose(bubble);bubble=null}
 }
@@ -90,7 +85,7 @@ onFrame(209,()=>{
   man.visible=pine.visible=true
   const g=floor(root.x,root.z),now=net.now()
   pine.position.set(root.x,g,root.z)
-  if(local.down){if(back((now-fell)/1000,d))rise();else lie()}
+  if(local.down){if(back((now-fell)/1000,d))rise()}
   if(!local.down){
     man.position.set(seat.x,g+perch.h,seat.z);man.rotation.set(0,face,0)
     sit(G.elapsed)

@@ -1,6 +1,5 @@
 // B1557: shoppers in a Christmas panic round the shops and the Christmas market in December (xmas-panic-rules.js).
 // Each runs a loop at its own radius with a bag or two, muttering about presents in turn. Local to each browser.
-import {headingTo} from './facing.js'
 import {group,box,sign,figure,dispose} from './art.js'
 import {season,near,perPlace,most,lineOf,loop,downFor} from './xmas-panic-rules.js'
 import {locals} from './local-npcs.js'
@@ -8,6 +7,7 @@ import {shops} from './shop-rules.js'
 import {fronts} from './shop-art.js'
 import {square} from './market-rules.js'
 import {stepNpc} from './npc-motion.js'
+import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {onFrame,testApi,p,w,net,outside,floor} from './game.js'
 
 // The door spots of the shops built so far (shop-art.js) and the Christmas market.
@@ -21,17 +21,17 @@ function build(place,k,seed){
   const bags=[-.3,.3].map(x=>box(g,[0xc8102e,0x1f6f3a,0xf2c14e][(seed+(x>0))%3],x,.75,.05,.22,.28,.1))
   const c={g,body,bags,place,k,seed,bubble:null}
   // B1577: shots, blows and cars hit them like the passers-by (local-npcs.js): down they go and the bags fly.
-  c.local={actor:g,name:'Jõulupaanik',hit:(kind,from)=>fall(c,from)}
+  c.local={actor:g,name:'Jõulupaanik',hit:(kind,from)=>fall(c,kind,from)}
   locals.add(c.local)
   return c
 }
 const downAt=new Map() // key -> when that runner fell
-function fall(c,from){
+function fall(c,kind,from){
   if(c.local.down)return
   c.local.down=true;downAt.set(c.key,net.now())
-  const a=from?headingTo(c.g.position,from):c.g.rotation.y
-  c.g.rotation.set(0,a,0);c.g.rotateX(Math.PI/2) // flat on the back, feet towards the hit
-  c.bags.forEach((b,i)=>{b.position.set((i?1:-1)*.9,.1,-.8-i*.5);b.rotation.set(.4,i,1.2)})
+  // B1810: the bags land on the ground beside while the shopper goes down.
+  goDown(c.g,c.body,{how:kind,way:awayFrom(from,c.g.position),also:k=>c.bags.forEach((b,i)=>{
+    b.position.set((i?1:-1)*(.3+.6*k),.75-.64*k*k+.8*k*(1-k),.05-(.5+i*.5)*k);b.rotation.set(1.57*k,i*k,1.2*k)})})
   if(c.bubble){dispose(c.bubble);c.bubble=null}
 }
 const drop=c=>{locals.delete(c.local);dispose(c.g)}

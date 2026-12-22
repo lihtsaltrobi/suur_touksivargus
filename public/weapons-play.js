@@ -26,6 +26,8 @@ import {allOfficers,hitOfficer,offend} from './police-play.js'
 import {landed} from './hitfx.js'
 import {shot as hitThings,blown} from './blows.js'
 import {damage,placeBody,serverSide} from './wounds.js'
+import {throwTo} from './falls.js' // B1810
+import {stance} from './physics.js'
 import {recharge} from './pop-rules.js'
 import {covered} from './cover-rules.js'
 import {shielded} from './takecover-rules.js'
@@ -232,9 +234,9 @@ export function blast([x,y,z],by){
   w.slowmo?.('blast',Math.hypot(p.x-x,p.y-y,p.z-z)) // B1171
   if(own){
     offend(crimes.explosion)
-    for(const o of allOfficers()){const hurt=reach(o.position);if(hurt)hitOfficer(o,true,null,hurt/25)}
-    for(const [owner,mirror] of chases)for(const o of mirror.officers){const hurt=reach(o.position);if(hurt)net.emit({officerHit:{owner,id:o.userData.target.id,power:hurt/25}})}
-    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker,false,at)
+    for(const o of allOfficers()){const hurt=reach(o.position);if(hurt)hitOfficer(o,true,null,hurt/25,null,at)}
+    for(const [owner,mirror] of chases)for(const o of mirror.officers){const hurt=reach(o.position);if(hurt)net.emit({officerHit:{owner,id:o.userData.target.id,power:hurt/25,from:[x,z]}})}
+    for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&reach(walker.actor.position))shootWalker(walker,false,at,'blast')
     for(const o of standing())if(reach(o.actor.position))o.hit('blast',at) // B1583: the people local-npcs.js keeps
   }
   // B1627: someone else's blast: the server works its damage out (server/health.mjs) and only asks whether a wall
@@ -249,11 +251,13 @@ export function blast([x,y,z],by){
 }
 // A shot walker goes down where they stand: everyone gets the body and the
 // walker stays off the street for a while. B1046: with a shooter (or a blast) the
-// body falls away from it, and the fall's seed travels so everyone sees the same fall.
-export function shootWalker({actor,look,profile,id},quiet,from){
-  const q=actor.position,until=net.now()/1000+25
-  const body={x:q.x,y:q.y,z:q.z,a:from?awayFrom(from,q):actor.rotation.y,look,profile,since:net.now(),directed:!!from}
-  placeBody(body);town.fell(id,until)
+// body falls away from it, and the fall's seed travels so everyone sees the same fall. B1810: from the way they faced
+// and the step they were in; a blast throws them, a shot makes them sink.
+export function shootWalker({actor,look,profile,id},quiet,from,how='shot'){
+  const q=actor.position,until=net.now()/1000+25,way=from?awayFrom(from,q):undefined
+  const body={x:q.x,y:q.y,z:q.z,a:actor.rotation.y,look,profile,since:net.now(),way,how}
+  if(how==='blast'&&from){const to=throwTo(q,way,1.6);body.to=[to.x,to.y,to.z]}
+  placeBody(body,stance(actor));town.fell(id,until)
   net.emit({npc:{id,body,until}})
   if(!quiet)toast('Hit · Pedestrian')
 }
@@ -279,7 +283,7 @@ export function fuelBlast({x,y,z,id},by){
   if(!mine)return
   offend(crimes.arson);offend(crimes.arson)
   const near=q=>Math.hypot(q.x-x,q.z-z)<blastReach
-  for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&near(walker.actor.position))shootWalker(walker,true)
+  for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.visible&&near(walker.actor.position))shootWalker(walker,true,{x,y,z},'blast')
   for(const o of allOfficers())if(near(o.position)){
     const away=Math.atan2(x-o.position.x,z-o.position.z)
     for(let k=0;k<2&&o.userData.hp>0;k++)hitOfficer(o,false,k?null:away)
@@ -301,7 +305,11 @@ onEvent(90,(e,by)=>{
   }
 })
 onEvent(120,(e,by)=>{if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)})
-onEvent(180,e=>{if(e.npc&&!w.game){placeBody(e.npc.body);town.fell(e.npc.id,e.npc.until)}})
+// B1810: the pose this page has the walker in, so the fall goes on from it.
+function poseOf(id){
+  for(const t of town.tiles.values())for(const o of t.walkers)if(o.id===id&&o.actor.visible)return stance(o.actor)
+}
+onEvent(180,e=>{if(e.npc&&!w.game){placeBody(e.npc.body,poseOf(e.npc.id));town.fell(e.npc.id,e.npc.until)}})
 onEvent(190,e=>{if(Array.isArray(e.trace))trace([e.trace,...e.traces||[]],weapons[e.w]?.tone)})
 // Keys while the drone flies: 6 or X lands it, Q drops a bomb, the rest steer it.
 onKey(40,function droneKeys(e){

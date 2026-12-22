@@ -5,7 +5,6 @@
 // server clock, so every browser sees the same). E: a word with the nearest and a beer bummed off them (a bottle in
 // the hand, F sips it for a short sprint boost). Shots, blows, cars and blasts knock them down (local-npcs.js).
 // The bubbles are voiced when the clip exists, silent otherwise. Local to each browser.
-import {headingTo} from './facing.js'
 import {group,box,cyl,orb,sign,figure,dispose,hinge} from './art.js'
 import {clearings} from './clearings.js'
 import {locals} from './local-npcs.js'
@@ -13,8 +12,9 @@ import {give as hand} from './snack.js'
 import {bust,front,steps,pedestal,head,fountain,bushes,spots,students,bottles,lookOf,clock,crowd,night,lines,lineFor,
   speaker,song,patrol,where,reach,beer,back,built} from './piro-rules.js'
 import * as sound from './sound.js'
+import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down} from './game.js'
-import {stepNpc} from './npc-motion.js'
+import {stepNpc,poseNpc} from './npc-motion.js'
 import {releaseMouse} from './input.js'
 
 clearings.push([bust.x,bust.z,8],[fountain.x,fountain.z,5]) // no street trees or scooters on the steps and the fountain
@@ -44,8 +44,8 @@ function build(){
     const body=figure(g,s.seed%4,lookOf(s))
     const b=bottles[s.bottle],bottle=group(body.userData.joints.forearms[0],0,-.4,-.07)
     cyl(bottle,b.glass,0,.02,0,.075,.2,.075);cyl(bottle,b.glass,0,.16,0,.035,.1,.035);cyl(bottle,b.label,0,.0,0,.08,.08,.08)
-    const c={i,s,g,body,bottle,bubble:null,until:0,local:null,fell:0,from:0}
-    c.local={actor:g,name:s.name,hit:(kind,from)=>knock(c,from)}
+    const c={i,s,g,body,bottle,bubble:null,until:0,local:null,fell:0}
+    c.local={actor:g,name:s.name,hit:(kind,from)=>knock(c,kind,from)}
     locals.add(c.local)
     return c
   })
@@ -53,10 +53,9 @@ function build(){
 }
 function talkOver(c,text,y){
   if(c.bubble)dispose(c.bubble)
-  // Flat on the back (rotateX(π/2)) the figure's -z is up: the bubble just above the face.
   const flat=c.pose==='down'||c.local.down
   // The size of the street people's bubbles (valka.js, chats.js): at most 3.4 m wide, .38 high.
-  c.bubble=sign(c.g,text,0,flat?0:y,flat?-1:0,Math.min(3.4,.17*text.length+.6),.38,c.s.woman?'#fff4f8':'#f4f8ff','#1d2233',true)
+  c.bubble=sign(c.g,text,0,flat?1:y,0,Math.min(3.4,.17*text.length+.6),.38,c.s.woman?'#fff4f8':'#f4f8ff','#1d2233',true)
   c.until=net.now()+4200
   if(text.length>8)said=text
 }
@@ -84,18 +83,20 @@ function pose(c,st,t){
     legs.forEach(l=>{l.rotation.x=.25});shins.forEach(s=>{s.rotation.x=-.35})
     arms.forEach((a,k)=>{a.rotation.set(.9,0,(k?1:-1)*.2);forearms[k].rotation.x=.4})
     return
-  }else if(st.pose==='down'||c.local.down){
-    legs.forEach((l,k)=>{l.rotation.set(.15,0,(k?1:-1)*.18);shins[k].rotation.x=-.2})
-    arms.forEach((a,k)=>{a.rotation.set(.3,0,(k?1:-1)*1.2);forearms[k].rotation.x=.4})
-    return
   }
   arms[0].rotation.set(.5+1.9*sip,0,-.15-.2*sip);forearms[0].rotation.x=.9+.9*sip
 }
-// Down on the back, feet towards the hit; whoever is nearest cries out.
-function knock(c,from){
+// Down, away from the hit (falls.js, B1810); whoever is nearest cries out.
+function knock(c,kind,from){
   if(c.local.down)return
   c.local.down=true;c.fell=net.now()
-  c.from=from?headingTo(c.g.position,from):c.g.rotation.y
+  if(c.pose!=='down'){ // not one who lies there already
+    // Whoever sits goes forward off the steps or the rim, all the way down to the ground.
+    const q=c.g.position,a=c.g.rotation.y,sx=-Math.sin(a),sz=-Math.cos(a)
+    const d=c.pose!=='sit'?0:distance(q,bust)<6?Math.max(.75,steps[0][0]+.9-(q.x-bust.x)*sx-(q.z-bust.z)*sz):.75,x=q.x+sx*d,z=q.z+sz*d
+    q.y+=c.body.position.y;c.body.position.y=0
+    goDown(c.g,c.body,{how:kind,...d?{way:a,to:{x,y:floor(x,z),z}}:{way:awayFrom(from,q)}})
+  }
   hush(c);sound.thud(2)
   const near=crew.filter(o=>o!==c&&o.g.visible&&!o.local.down).sort((a,b)=>distance(a.g.position,c.g.position)-distance(b.g.position,c.g.position))[0]
   if(near)talkOver(near,lineFor(lines.hurt,c.i,near.s.voice),2.15)
@@ -128,22 +129,23 @@ onFrame(211,()=>{
     const on=c.i<count
     if(!on&&!c.local.down){c.g.visible=false;hush(c);continue}
     if(c.local.down){
-      if(back((now-c.fell)/1000,distance(c.g.position))){c.local.down=false;c.g.rotation.set(0,0,0)}
-      else{
-        c.g.visible=true
-        const x=c.g.position.x,z=c.g.position.z
-        c.g.position.y=floor(x,z)+.12;c.g.rotation.set(0,c.from,0);c.g.rotateX(Math.PI/2)
-        pose(c,{pose:'down'},t);continue
-      }
+      if(back((now-c.fell)/1000,distance(c.g.position))){c.local.down=false;c.pose='';c.g.rotation.set(0,0,0);poseNpc(c.body.userData.joints,0,0,0)}
+      else{c.g.visible=true;continue}
     }
     const st=forced?.calm?{...spots[c.i],pose:spots[c.i].pose}:where(c.i,t,count,minutes)
     c.g.visible=st.pose!=='gone'
     if(!c.g.visible){hush(c);continue}
     // On the steps from the monument's ground, on the rim from the fountain's, elsewhere from the ground there.
     const ground=st.pose!=='sit'?floor(st.x,st.z):st.h===fountain.rim?floor(fountain.x,fountain.z):place.position.y
-    c.g.position.set(st.x,ground+(st.h||0)+(st.pose==='down'?.12:0),st.z)
+    // B1810: the one who had too much sinks down by everybody's clock, lies there, and is on their feet again after it.
+    if(st.pose==='down'){
+      if(c.pose!=='down'){c.g.position.set(st.x,ground,st.z);c.g.rotation.set(0,st.a,0);goDown(c.g,c.body,{since:Math.floor(now-st.since*1000)})}
+      c.pose='down';if(c.bubble&&now>c.until)hush(c)
+      continue
+    }
+    if(c.pose==='down')poseNpc(c.body.userData.joints,0,0,0)
+    c.g.position.set(st.x,ground+(st.h||0),st.z)
     c.g.rotation.set(0,st.a,0)
-    if(st.pose==='down')c.g.rotateX(Math.PI/2)
     pose(c,st,t)
     c.bottle.visible=st.pose!=='sick'
     c.pose=st.pose

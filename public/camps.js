@@ -10,6 +10,7 @@ import {headingTo} from './facing.js'
 import {T,group,box,cyl,sign,figure,vehicle,dispose} from './art.js'
 import './camps-art.js'
 import {holdGun,raiseArms} from './guns.js'
+import {poseNpc} from './npc-motion.js'
 import {shotLine} from './shot-line.js'
 import {damage} from './wounds.js'
 import {shielded} from './takecover-rules.js' // B1170
@@ -22,6 +23,7 @@ import * as sound from './sound.js'
 import {toward,linearRate} from './frame-rules.js'
 import {camps,nearest,inside,middle,roster,beat,look,gateOf,booth,onFence,sees,reach,daylight,eye,watch,mark,interest,atGate,
   alarm as rule,raise,sounding,shut,hitChance,shotDamage,known,knownNear,truckAt,bed,olive,tankId,lines,say,gateWide,fenceHigh} from './camps-rules.js'
+import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,outside,distance,floor,down} from './game.js'
 
 // A soldier: olive jacket and trousers, black boots and a beret; skins and hair vary.
@@ -97,7 +99,7 @@ function raiseAlarm(list){
 function fall(q,kind,from){
   if(q.local.down)return
   q.local.down=true;q.fell=clock;q.m=0
-  q.o.rotation.set(0,q.at.a,0);q.o.rotateX(Math.PI/2);q.o.position.y=floor(q.at.x,q.at.z)+.15
+  q.o.rotation.y=q.at.a;goDown(q.o,q.o,{how:kind,way:awayFrom(from,q.o.position)})
   if(camp)raiseAlarm(lines.alarm)
 }
 
@@ -132,7 +134,7 @@ function step(q,dt,alarmed){
   const o=q.o
   if(q.local.down){
     q.cone.visible=q.ask.visible=q.bang.visible=false
-    if(clock-q.fell>40){q.local.down=false;o.rotation.set(0,q.at.a,0)}
+    if(clock-q.fell>40){q.local.down=false;o.rotation.set(0,q.at.a,0);poseNpc(o.userData.joints,0,0,0)}
     return
   }
   place(q,dt,alarmed)

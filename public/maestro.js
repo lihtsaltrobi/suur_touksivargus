@@ -14,6 +14,7 @@ import {shade,tone} from './cabin-rules.js'
 import {locals} from './local-npcs.js'
 import {heard as through} from './hush.js'
 import * as sound from './sound.js'
+import {awayFrom} from './falls.js' // B1810
 import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,outside,floor,down,distance} from './game.js'
 import {releaseMouse} from './input.js'
 
@@ -39,7 +40,7 @@ function build(){
   for(const d of [-1,1]){cyl(boom,0x55585f,d*.224,0,0,.17,.02,.17).rotation.z=Math.PI/2;cyl(boom,0x111111,d*.23,0,0,.09,.02,.09).rotation.z=Math.PI/2}
   // Bubbles and the name stay upright over him even when he lies on the ground.
   const over=group(g),tag=sign(over,who,0,2.25,0,1.3,.3,'#1f3a5f','#ffe9a8',true)
-  c={g,pole,rider,actor,over,tag,bubble:null,quiet:0,lag:0,lag0:0,since:null,hold:0,down:false,upAt:0,falls:0}
+  c={g,pole,rider,actor,over,tag,bubble:null,quiet:0,lag:0,lag0:0,since:null,hold:0,down:false,side:1,fell:0,upAt:0,falls:0}
   c.local={actor:rider,name:who,hit:(kind,from)=>knock(kind,from)}
   locals.add(c.local)
 }
@@ -52,6 +53,8 @@ function say(text){
 }
 function knock(kind,from){
   if(!c||c.down)return
+  // B1810: he keels over in six tenths of a second, bicycle and all, to the side away from the blow.
+  const way=awayFrom(from,c.rider.position);c.side=way!=null&&Math.sin(way-c.rider.rotation.y)<0?-1:1;c.fell=net.now()
   c.down=c.local.down=true;c.upAt=net.now()+fallen*1000;c.falls++
   sound.thud(3)
   if(c.bubble){dispose(c.bubble);c.bubble=null}
@@ -115,8 +118,8 @@ onFrame(345,dt=>{
   if(held){if(c.since==null){c.since=t;c.lag0=c.lag}c.lag=c.lag0+speed*(t-c.since)}
   else{c.since=null;c.lag=catchUp(c.lag,Math.min(1,dt))} // B1636: a linear step with a capped dt, already alike at any frame rate
   const q=at(t,c.lag),y=floor(q.x,q.z),v=held?0:speed*(1+.6*Math.sign(c.lag))
-  c.rider.position.set(q.x,y,q.z);c.rider.rotation.set(0,q.a,c.down?1.42:.15)
-  c.over.position.set(q.x,y+(c.down?-1.4:0),q.z)
+  c.rider.position.set(q.x,y,q.z);const over=c.down?Math.min(1,(ms-c.fell)/600)**2:0;c.rider.rotation.set(0,q.a,.15+(c.side*1.42-.15)*over)
+  c.over.position.set(q.x,y-1.4*over,q.z)
   if(c.bubble&&ms>c.quiet){dispose(c.bubble);c.bubble=null}
   if(metres<120){
     roll(c.actor,c.actor,'Bike',v,G.elapsed)

@@ -6,7 +6,7 @@ import {moveSpeed} from './boost.js'
 import {contact,step} from './motion.js'
 import {feet} from './foot-clock.js'
 import {nearby} from './shoulder.js'
-import {tumble,slide,stride,enclosed,vehicles,crashWear} from './physics.js'
+import {tumble,stance,slide,stride,enclosed,vehicles,crashWear} from './physics.js'
 import {glide,stopped,kept,local} from './foot-momentum-rules.js'
 import {hurt,slower} from './injury-rules.js'
 import {share} from './stroll-rules.js'
@@ -28,6 +28,7 @@ import {G,onFrame,onKey,ask,onPrompt,testApi,p,w,net,town,ui,slope,acts,copter,p
 import {aiming,tiltTo} from './weapons-play.js'
 import {carry,dismount,ride,vehicleSolids} from './rides.js'
 import {damage} from './wounds.js'
+import {groundBy} from './falls.js' // B1810
 import {fallDamage,settling} from './fall-rules.js'
 import {now} from './season.js'
 import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
@@ -85,7 +86,9 @@ export function receiveContact(hit){
     if(!actor||distance(actor.position,hit)>(ridden?12:3))return
     const origin=ridden?{x:actor.position.x,z:actor.position.z,y:floor(actor.position.x,actor.position.z)}:{x:hit.x,z:hit.z,y:floor(hit.x,hit.z)}
     const end=slide({...origin},hit.angle,reaction.distance,G.walls)
-    reactions.set(hit.id,{...reaction,origin,end,pose:hard?tumble(hit.at,true):null})
+    // B1810: they fall the way the blow sends them from the way they faced and the step they were in, over a kerb too.
+    const heading=actor.rotation.y
+    reactions.set(hit.id,{...reaction,origin,end,heading,pose:hard?tumble(hit.at,true,{turn:heading-hit.angle,was:stance(actor),ground:groundBy(end,heading,actor.scale.x)}):null})
   }
 }
 export function progress(age,duration){
@@ -112,7 +115,7 @@ export function contacts(){
     for(const axis of ['x','z'])v[axis]=T.MathUtils.lerp(T.MathUtils.lerp(hit.origin[axis],hit.end[axis],f),v[axis],back)
     v.y=floor(v.x,v.z,v.y-.08)+.08
     if(age<recover&&hit.pose){
-      actor.rotation.y=hit.angle
+      actor.rotation.y=hit.heading
       hit.pose(actor,age)
     }
     // B1554: a light blow makes a passer-by reel: lean back away from it and sway, then stand straight.

@@ -14,6 +14,7 @@ import {offend} from './police-play.js'
 import {damage} from './wounds.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,floor,down} from './game.js'
 import {releaseMouse} from './input.js'
 
@@ -53,11 +54,11 @@ function guards(c){
   for(const side of [-1,1]){
     const x=q.x+Math.cos(a)*side*1.7,z=q.z-Math.sin(a)*side*1.7
     const o=group(c.g,x,floor(x,z),z)
-    figure(o,1,{model:0,hair:1,hairColor:0,skin:side>0?0:2,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
-    box(o,0x050505,0,1.62,-.17,.3,.06,.04) // dark glasses
+    o.userData.figure=figure(o,1,{model:0,hair:1,hairColor:0,skin:side>0?0:2,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
+    box(o.userData.figure.userData.joints.body,0x050505,0,1.62,-.17,.3,.06,.04) // dark glasses, on the head
     faceToward(o,p.x,p.z);out.push(o)
   }
-  sign(out[0],'Tagasi! Turvatsoon.',0,2.5,0,2.6,.34,'#ffffff','#172537',true)
+  out[0].userData.words=sign(out[0],'Tagasi! Turvatsoon.',0,2.5,0,2.6,.34,'#ffffff','#172537',true)
   return out
 }
 function brawl(){
@@ -73,7 +74,7 @@ function settle(){
   const r=fight(Math.random(),p.weapon>0)
   last=r.text;toast(r.text);damage(r.health,null,'Fists')
   offend(crimes.assault)
-  if(r.won){line.beaten=true;for(const o of line.guards||[])o.rotation.x=-Math.PI/2,o.position.y+=.2;sound.thud(4)}
+  if(r.won){line.beaten=true;for(const [i,o] of (line.guards||[]).entries()){if(o.userData.words)o.userData.words.visible=false;goDown(o,o.userData.figure,{how:'blow',seed:net.now()+i,way:awayFrom(p,o.position)})}sound.thud(4)}
   else line.go=net.now()+2500
 }
 // The won SUV becomes a shared ride the player sits in, like a car taken from the traffic (rides.js steal).

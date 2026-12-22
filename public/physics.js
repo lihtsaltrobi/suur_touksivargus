@@ -164,7 +164,14 @@ export function slide(position,angle,distance,walls){
 // Simulate a short fall in the actor's local frame at fixed 60 Hz. The rigid
 // torso and each independent limb follow particles joined by length constraints.
 const V=T.Vector3,up=new V(0,1,0),down=new V(0,-1,0)
-export function tumble(since=0,directed=false){
+const limb=j=>[j.body,...j.legs,...j.shins,...j.arms,...j.forearms]
+// B1810: the pose a figure has when it is hit, for tumble()'s `was`: the fall begins from it, not from standing straight.
+export const stance=({userData:{joints:j}})=>({turns:limb(j).map(o=>o.quaternion.clone()),body:j.body.position.clone(),legs:j.legs.map(l=>l.position.clone())})
+const rest=new V(0,.91,0),upright=new T.Quaternion(),center=new V(),way=new V(),sole=new V(),shoulderAt=new V(),turned=new T.Quaternion(),delta=new V()
+// B1810: turn: which way the push goes, in radians right of the figure's own front (0 forward, π backward), with
+// directed. shot: the knees give way and the body sinks where it stands, instead of being thrown. ground(x,z): the
+// height there in the figure's own frame (0 where it stands), so a body lies over a kerb. was: stance().
+export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was=null}={}){
   // The fall timestamp travels in snapshots. Sample only at creation so a
   // spectator joining halfway through reconstructs exactly the same motion.
   let seed=Math.floor(since)>>>0
@@ -172,80 +179,92 @@ export function tumble(since=0,directed=false){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
     return seed/4294967296
   }
-  const angle=(draw()-.5)*(directed?.6:2*Math.PI)
-  const dx=Math.sin(angle),dz=-Math.cos(angle),force=3.7+draw()*1.25
-  const launch=.4+draw()*.9
+  const angle=(draw()-.5)*(directed?.6:2*Math.PI)+turn
+  const dx=Math.sin(angle),dz=-Math.cos(angle),force=(3.7+draw()*1.25)*(shot?.42:1)
+  const launch=shot?0:.4+draw()*.9
   const impulse=(x,y,z,along,across,vy,r)=>
     joint(x,y,z,dx*along-dz*across,vy,dz*along+dx*across,r)
-  const nodes=[],links=[]
+  const nodes=[],links=[],back=ground&&Math.cos(angle)<.3?.06:0 // on the back or side it is thicker (a hood, a bag)
   function joint(x,y,z,vx,vy,vz,r){
     const p=new V(x,y,z)
-    nodes.push({p,last:p.clone().sub(new V(vx,vy,vz).multiplyScalar(1/60)),r})
+    nodes.push({p,last:p.clone().sub(delta.set(vx,vy,vz).multiplyScalar(1/60)),r,g:0,gx:x,gz:z})
     return p
   }
   const link=(a,b)=>links.push([a,b,a.distanceTo(b)])
-  const hip=impulse(0,.91,0,.38,0,launch,.2),head=impulse(0,1.81,0,force,0,launch,.24)
+  const hip=impulse(0,.91,0,shot?.15:.38,0,launch,.2+back),head=impulse(0,1.81,0,force,0,launch,.24+back)
   link(hip,head)
+  // Shot, both knees buckle, or by the seed one first, so the body goes down over that side.
+  const first=shot?Math.floor(draw()*3)-1:0
   const limbs=[-1,1].map(side=>{
-    const knee=impulse(side*.116,.495,0,.4+draw(),side*.55,launch*.6,.12)
-    const foot=impulse(side*.116,.1,0,-1-draw(),side*.45,launch+draw(),.1)
+    const knee=shot?joint(side*.116,.495,0,side*.35,-.3,-(first===-side?1.1:2.6)-draw()*.5,.12):impulse(side*.116,.495,0,.4+draw(),side*.55,launch*.6,.12)
+    const foot=shot?joint(side*.116,.1,0,side*.1,0,.5+draw()*.4,.1):impulse(side*.116,.1,0,-1-draw()-(back?1.6:0),side*.45,launch+draw(),.1)
     const shoulder=impulse(side*.268,1.455,0,force*.67,0,launch,.13)
-    const elbow=impulse(side*.268,1.145,0,1+draw(),side*1.6,launch,.105)
-    const hand=impulse(side*.268,.8,-.065,draw()*3,side*(2+draw()*2),1+draw()*2,.11)
+    const elbow=impulse(side*.268,1.145,0,shot?draw()*.6:1+draw(),side*(shot?.7:1.6),launch,.105)
+    const hand=impulse(side*.268,.8,-.065,draw()*(shot?1:3),side*(shot?.5+draw():2+draw()*2),shot?0:1+draw()*2,.11)
     link(hip,knee);link(knee,foot)
     link(hip,shoulder);link(head,shoulder);link(shoulder,elbow);link(elbow,hand)
     return {knee,foot,shoulder,elbow,hand}
   })
   link(limbs[0].shoulder,limbs[1].shoulder)
-  const delta=new V()
+  const heel=nodes.filter(n=>limbs.some(l=>l.foot===n.p)),palm=nodes.filter(n=>limbs.some(l=>l.hand===n.p))
   let frame=0
   function step(){
-    for(const {p,last,r} of nodes){
-      const velocity=delta.copy(p).sub(last).multiplyScalar(.99)
-      if(p.y<=r+.001)velocity.multiplyScalar(.62)
-      last.copy(p);p.add(velocity);p.y-=14/3600
+    // B1810: a shoe on its side or toes takes more room than on its sole: given to the foot as the body comes down, or the
+    // drawn body would hop up off its toes at the end.
+    if(ground)for(const n of heel)n.r=.1+.13*Math.max(0,Math.min(1,(.75-hip.y+nodes[0].g)/.4))
+    for(const n of nodes){
+      const {p,last,r}=n
+      delta.copy(p).sub(last).multiplyScalar(.99)
+      if(p.y<=r+n.g+.001)delta.multiplyScalar(.62)
+      last.copy(p);p.add(delta);p.y-=(shot?10:14)/3600
+      // The ground is asked again only once a joint has moved on 8 cm.
+      if(ground&&Math.abs(p.x-n.gx)+Math.abs(p.z-n.gz)>.08){n.g=ground(p.x,p.z);n.gx=p.x;n.gz=p.z}
     }
     for(let i=0;i<6;i++){
       for(const [a,b,length] of links){
-        const d=delta.copy(b).sub(a)
-        d.multiplyScalar(.5*(1-length/Math.max(.0001,d.length())))
-        a.add(d);b.sub(d)
+        delta.copy(b).sub(a)
+        delta.multiplyScalar(.5*(1-length/Math.max(.0001,delta.length())))
+        a.add(delta);b.sub(delta)
       }
-      for(const {p,r} of nodes)p.y=Math.max(r,p.y)
+      for(const {p,r,g} of nodes)p.y=Math.max(r+g,p.y)
     }
   }
+  function orient(o,axis,from,to,recover,parent){
+    way.copy(to).sub(from).normalize()
+    if(parent)way.applyQuaternion(turned.copy(parent).invert())
+    o.quaternion.setFromUnitVectors(axis,way).slerp(upright,recover)
+  }
+  const world=new T.Quaternion()
   return (model,age)=>{
     while(frame<Math.min(78,Math.floor(age*60))){step();frame++}
     const {body,legs,shins,arms,forearms}=model.userData.joints
-    const recover=T.MathUtils.smoothstep(age,1.1,1.65)
-    const rest=new V(0,.91,0),center=hip.clone().lerp(rest,recover)
-    function orient(o,axis,from,to,parentRotation){
-      const direction=to.clone().sub(from).normalize()
-      if(parentRotation)direction.applyQuaternion(parentRotation.clone().invert())
-      o.quaternion.setFromUnitVectors(axis,direction).slerp(new T.Quaternion(),recover)
-    }
-    orient(body,up,hip,head)
-    body.position.copy(center).sub(rest.applyQuaternion(body.quaternion))
+    const recover=T.MathUtils.smoothstep(age,1.1,1.65),before=was?1-T.MathUtils.smoothstep(age,0,.16):0
+    center.copy(hip).lerp(rest,recover)
+    orient(body,up,hip,head,recover)
+    if(before)body.quaternion.slerp(was.turns[0],before)
+    body.position.copy(center).sub(way.copy(rest).applyQuaternion(body.quaternion))
+    if(before)body.position.lerp(was.body,before)
     // The shoe and fist extend past the simulated ankle and wrist. Test the
     // rendered endpoints too, including during the blend back to standing.
     let lift=0
-    limbs.forEach(({knee,foot,elbow,hand},i)=>{
-      const leg=legs[i]
+    for(let i=0;i<2;i++){
+      const {knee,foot,elbow,hand}=limbs[i],leg=legs[i],shin=shins[i],arm=arms[i],fore=forearms[i],stay=1-recover
       leg.position.copy(center);leg.position.x+=(i?1:-1)*.116
-      orient(leg,down,hip,knee);orient(shins[i],down,knee,foot,leg.quaternion)
-      const shin=shins[i]
-      for(const z of [-.24,.13]){
-        const sole=delta.set(0,-.49,z).applyQuaternion(shin.quaternion).add(shin.position)
-        lift=Math.max(lift,-sole.applyQuaternion(leg.quaternion).add(leg.position).y)
+      orient(leg,down,hip,knee,recover);orient(shin,down,knee,foot,recover,leg.quaternion)
+      if(before){leg.position.lerp(was.legs[i],before);leg.quaternion.slerp(was.turns[1+i],before);shin.quaternion.slerp(was.turns[3+i],before)}
+      for(let z=-.24;z<.2;z+=.37){
+        sole.set(0,-.49,z).applyQuaternion(shin.quaternion).add(shin.position).applyQuaternion(leg.quaternion).add(leg.position)
+        lift=Math.max(lift,heel[i].g*stay-sole.y)
       }
-      const arm=arms[i],shoulder=arm.position.clone().applyQuaternion(body.quaternion).add(body.position)
-      orient(arm,down,shoulder,elbow,body.quaternion)
-      const world=body.quaternion.clone().multiply(arm.quaternion)
-      const fore=forearms[i]
-      orient(fore,down,elbow,hand,world)
-      const fist=delta.set(0,-.342,-.065).applyQuaternion(fore.quaternion).add(fore.position)
-      lift=Math.max(lift,.08-fist.applyQuaternion(world).add(shoulder).y)
-    })
+      shoulderAt.copy(arm.position).applyQuaternion(body.quaternion).add(body.position)
+      orient(arm,down,shoulderAt,elbow,recover,body.quaternion)
+      if(before)arm.quaternion.slerp(was.turns[5+i],before)
+      world.copy(body.quaternion).multiply(arm.quaternion)
+      orient(fore,down,elbow,hand,recover,world)
+      if(before)fore.quaternion.slerp(was.turns[7+i],before)
+      sole.set(0,-.342,-.065).applyQuaternion(fore.quaternion).add(fore.position).applyQuaternion(world).add(shoulderAt)
+      lift=Math.max(lift,palm[i].g*stay+.08-sole.y)
+    }
     body.position.y+=lift
     for(const leg of legs)leg.position.y+=lift
   }

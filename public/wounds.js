@@ -1,11 +1,11 @@
 // Damage to the player, knockouts, fallen bodies and the ambulance.
 import {group,person,dispose} from './art.js'
 import {ambulanceCar} from './van-art.js'
-import {flash} from './patrol.js'
+import {dress,flash} from './patrol.js'
 import {nearest,wake} from './hospital-rules.js'
 import {threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
-import {tumble} from './physics.js'
+import {fall} from './falls.js'
 import {taken,regained} from './health-rules.js'
 import {toast,knockout,feed,hurt,ko} from './hud.js'
 import {arrivalSpot,approach} from './police.js'
@@ -51,11 +51,15 @@ function die(by,source,head,tell){
   callAmbulance()
 }
 // A fallen copy of a character stays where they went down, newest few only.
-export function placeBody({x,y,z,a,look,profile,since,directed}){
+// B1810: it goes down there within a second (falls.js) by the clock everybody shares; before, it lay flat in the first
+// picture. a: the way it faced, way: the heading of the shot or blow, how: 'shot' or what threw it, to: where that ended.
+// was: the pose it had (physics.js stance). A player's own body (directed: a is the way of the blow) has fallen long ago.
+export function placeBody({x,y,z,a,look,profile,since,directed,way,how='blow',to=null,vest},was){
   const o=group(w.root),body=person(o,look,profile)
   body.userData.outline?.()
+  if(typeof vest?.[0]==='string')dress(body,vest[0].slice(0,20),vest[1]===true) // an officer keeps the vest on
   o.position.set(x,y,z);o.rotation.y=a
-  tumble(since,directed)(body,1.1)
+  fall(o,body,{how,since,was,way:Number.isFinite(way)?way:directed?a:null,to:to&&{x:to[0],y:to[1],z:to[2]}})
   const {kept,dropped}=keepRecent(G.bodies,{o,at:G.elapsed,room:p.room})
   G.bodies=kept
   for(const b of dropped)dispose(b.o)

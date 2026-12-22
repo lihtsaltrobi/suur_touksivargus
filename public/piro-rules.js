@@ -206,7 +206,7 @@ export function song(t,count,minutes){
   if(count<4||!night(minutes)||at>=songFor||hash(n+77)%3===0)return null
   return {n,lead:hash(n)%count,singers:Math.min(5,count),line:songs[n%songs.length]}
 }
-// A standing one falls over now and then: 2 s staggering, 9 s on the ground, then up.
+// A standing one falls over now and then: 2 s staggering, 9 s on the ground, then up (where(): since, s on the ground).
 export const fallEvery=55
 export function falling(t,count){
   const n=Math.floor(t/fallEvery),at=t-n*fallEvery-10
@@ -254,7 +254,7 @@ export function where(i,t,count,minutes){
     if(k<1)return {...lerp(k,r,s),a:yaw(s.x-r.x,s.z-r.z),pose:k>0?'walk':'gone',h:0}
   }
   const f=falling(t,count)
-  if(f&&f.who===i)return {...home,pose:f.phase,h:0}
+  if(f&&f.who===i)return {...home,pose:f.phase,h:0,since:f.at-2}
   const ill=sickness(t,count)
   if(ill&&ill.who===i){
     const b=bushes[ill.bush],dx=b.x-s.x,dz=b.z-s.z,d=Math.hypot(dx,dz)||1,stop={x:b.x-dx/d*1.1,z:b.z-dz/d*1.1}

@@ -5,7 +5,8 @@ import {shielded} from './takecover-rules.js' // B1170: cover stops a shot from 
 import {T,cyl,orb,group,figure,vehicle,sign,dispose} from './art.js'
 import {inside,station} from './city.js'
 import {grabbed,response,escalate,crimes,violent,fire,shoots,closeIn} from './chase.js'
-import {enclosed,tumble,slide} from './physics.js'
+import {enclosed,stance,slide} from './physics.js'
+import {knock as knockDown,knockPose,throwTo} from './falls.js' // B1810
 import {confiscate} from './weapons.js'
 import {toast,busted} from './hud.js'
 import {arrivalSpot,lineOfSight,approach,nearestPatrol,nearestStation,exitSpot,witnessed} from './police.js'
@@ -116,7 +117,11 @@ export function tidyChases(dt){
     for(const o of mirror.officers){
       const u=o.userData.target
       place(o,u,f,dt)
-      if(u.down!=null)(o.userData.fall??=tumble())(o,u.down);else{stepNpc(o,G.elapsed);flinching(o)}
+      if(u.down!=null){
+        // B1810: the same fall as on the page whose chase it is, each knock its own.
+        const how=Array.isArray(u.fall)&&u.fall.every(Number.isFinite)?u.fall:[0,0],f=o.userData.fall
+        if(f?.seed===how[0])f.pose(o,f.age=Math.max(u.down,f.age+dt));else o.userData.fall={seed:how[0],age:u.down,pose:knockPose(o,how,stance(o))}
+      }else{o.userData.fall=null;stepNpc(o,G.elapsed);flinching(o)}
     }
     if(mirror.van)place(mirror.van,mirror.van.userData.target,f,dt)
   }
@@ -127,7 +132,7 @@ let chaseReport=0,chaseSent=false
 export function reportChase(){
   if(G.elapsed<chaseReport||!net.online)return
   chaseReport=G.elapsed+.2
-  const units=[...G.officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?G.elapsed-o.userData.knock.at:undefined,
+  const units=[...G.officers,...leaving.filter(l=>l.walk).map(l=>l.o)].map(o=>({x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y,label:o.userData.label,armour:o.userData.lives>3,id:o.userData.id,down:o.userData.knock?G.elapsed-o.userData.knock.at:undefined,fall:o.userData.knock?.fall,
     hit:o.userData.flinch?[o.userData.flinch.part,G.elapsed-o.userData.flinch.at,o.userData.flinch.side,o.userData.flinch.key]:undefined}))
   const van=squadVan?{x:squadVan.van.position.x,y:squadVan.van.position.y,z:squadVan.van.position.z,a:squadVan.van.rotation.y,label:response(w.wanted).label}:null
   const active=units.length>0||!!van
@@ -160,18 +165,31 @@ export function hitOfficer(hit,mine,knock,power=1,part=null,from=null){
     }
     // Run over, the officer is thrown a little and lies down before getting up.
     if(knock!=null){
-      const end=slide({x:hit.position.x,y:hit.position.y,z:hit.position.z},knock,2.2,G.walls)
-      hit.position.x=end.x;hit.position.z=end.z
-      hit.userData.knock={at:G.elapsed,angle:knock,pose:tumble()}
+      throwOfficer(hit,knock,2.2)
     }
     if(mine)toast('Tabamus · '+hit.userData.label) // B1651: not the lives left
     return
   }
-  const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:from?awayFrom(from,q):hit.rotation.y,look:3,since:net.now(),directed:!!from}
-  placeBody(body);net.emit({body});officerDown(hit)
+  const q=hit.position,body={x:q.x,y:q.y,z:q.z,a:hit.rotation.y,look:3,since:net.now(),way:knock??(from?awayFrom(from,q):undefined),how:knock!=null?'car':part?'shot':'blow',vest:[hit.userData.label,hit.userData.lives>3]}
+  // B1810: a car or a blow throws the officer, a shot makes the knees give way.
+  if(!part&&body.way!=null){const to=throwTo(q,body.way,knock!=null?2.2:.5);body.to=[to.x,to.y,to.z]}
+  placeBody(body,stance(hit));net.emit({body});officerDown(hit)
   dispose(hit);G.officers=G.officers.filter(o=>o!==hit);leaving=leaving.filter(l=>l.o!==hit)
   if(mine){earn(stats,3,'police');deed('officer')}
   if(!G.officers.length)policeReturn=G.elapsed+6
+}
+// B1810: off their feet and along the heading `way` while they fall, not there in one step.
+function throwOfficer(o,way,metres){
+  const {x,y,z}=o.position,to=throwTo(o.position,way,metres)
+  Object.assign(o.position,to)
+  o.userData.knock=knockDown(o,way);o.userData.knock.by={x:to.x-x,y:to.y-y,z:to.z-z,left:0}
+  tossed(o,o.userData.knock)
+}
+// One picture of an officer who is down.
+function tossed(o,k){
+  const age=G.elapsed-k.at,left=(1-Math.min(1,age/.62))**2,d=left-k.by.left
+  k.by.left=left;o.position.x-=k.by.x*d;o.position.y-=k.by.y*d;o.position.z-=k.by.z*d
+  k.pose(o,age)
 }
 let lastDown=-Infinity,nextHit=0,policeReturn=0,grab=0,patrol=null,squadVan=null,officerSerial=0,flinchSerial=0,freedAt=-Infinity
 // B1046: the flinch on top of the walk cycle, and how much of their pace it leaves them.
@@ -196,7 +214,7 @@ export function walkHome(dt){
   leaving=leaving.filter(({o,speed,walk,home})=>{
     const q=o.position,left=Math.hypot(home.x-q.x,home.z-q.z),a=headingTo(q,home)
     const knock=o.userData.knock
-    if(knock&&G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);return true}
+    if(knock&&G.elapsed-knock.at<1.6){tossed(o,knock);return true}
     o.userData.knock=null
     o.rotation.y=a
     approach(q,a,Math.min(left,dt*speed),G.walls);q.y=floor(q.x,q.z,q.y-(walk?.1:.08))+(walk?.1:.08)
@@ -373,7 +391,7 @@ export function police(dt){
   for(const o of G.officers){
     const knock=o.userData.knock
     if(knock){
-      if(G.elapsed-knock.at<1.6){o.rotation.y=knock.angle;knock.pose(o,G.elapsed-knock.at);continue}
+      if(G.elapsed-knock.at<1.6){tossed(o,knock);continue}
       o.userData.knock=null
     }
     // B1666: an officer holding the pinned player stays over them, facing them.
@@ -407,9 +425,7 @@ function shoved(){
   for(const o of G.officers){
     if(distance(o.position)>2.4||o.userData.knock)continue
     const angle=awayFrom(p,o.position) // B1830: slide() goes where a figure turned so looks; it was towards the player
-    const end=slide({x:o.position.x,y:o.position.y,z:o.position.z},angle,2.4,G.walls)
-    o.position.x=end.x;o.position.z=end.z
-    o.userData.knock={at:G.elapsed,angle,pose:tumble()}
+    throwOfficer(o,angle,2.4)
   }
   offend(crimes.resist,true)
 }

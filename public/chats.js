@@ -2,7 +2,6 @@
 // and pitch are in chats-rules.js, the voice is the tourists' (babble.js). Pairs are built near the player and heard
 // close by, at most three at once; the talk follows the sound switch (sound.audio() is null while muted), stops in
 // the rooms and sounds dull from inside a closed vehicle.
-import {headingTo} from './facing.js'
 import {T,group,pedestrian,dispose} from './art.js'
 import {stand} from './bystanders.js' // B1528
 import {wardrobe} from './crowd.js'
@@ -27,6 +26,7 @@ import {voiceId} from './voice-rules.js'
 import {chatLines,dress} from './parnu-rules.js' // B1594
 import {now as today} from './season.js'
 import {live as weather,chatStays,offView} from './weather-npc-rules.js' // B1198
+import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
 import {walkerWays} from './walker-ways-rules.js'
 import {pose as habitPose} from './walker-habits-rules.js' // B1178: the one left behind looks at the phone
@@ -67,19 +67,17 @@ function* build(s){
   g.visible=true
   const pair={s,g,people}
   // B1583: shots, blows, cars and blasts hit them like the passers-by (local-npcs.js).
-  people.forEach((q,k)=>{q.local={actor:q.actor,name:'Jutustaja',hit:(kind,from)=>struck(pair,k,from)};locals.add(q.local)})
+  people.forEach((q,k)=>{q.local={actor:q.actor,name:'Jutustaja',hit:(kind,from)=>struck(pair,k,from,kind)};locals.add(q.local)})
   built.set(key(s),pair)
 }
 function drop(id,pair){for(const q of pair.people)locals.delete(q.local);dispose(pair.g);built.delete(id)}
-// B1583: the one hit falls on the back, feet towards the hit, like the Christmas shoppers (xmas-panic.js); the talk
+// B1583: the one hit goes down (falls.js, B1810), away from the hit, like the Christmas shoppers (xmas-panic.js); the talk
 // stops at once and the other runs off along the pavement crying out (chats-rules.js flee).
-function struck(pair,k,from){
+function struck(pair,k,from,how){
   const q=pair.people[k]
   if(q.local.down)return
   q.local.down=true
-  const {actor}=q,a=from?headingTo(actor.position,from):actor.rotation.y
-  if(actor.userData.joints)poseNpc(actor.userData.joints,0,0,0)
-  actor.rotation.set(0,a,0);actor.rotateX(Math.PI/2);actor.position.y=floor(actor.position.x,actor.position.z)+.15
+  goDown(q.actor,q.actor,{how,way:awayFrom(from,q.actor.position)})
   sound.thud(3)
   if(pair.hit){if(pair.hit.run?.k===k)pair.hit.run=null;return}
   const other=pair.people[1-k]

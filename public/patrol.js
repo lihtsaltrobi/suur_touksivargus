@@ -140,7 +140,8 @@ export function vest(o){
 }
 // Officers are known by their gear, not by a floating label: a hi-vis vest for
 // the patrol, dark body armour for the squads, the unit's name on chest and back.
-export function dress(o,label,armour){
+export function dress(figure,label,armour){
+  const o=figure.userData.joints?.body??figure // B1810: on the body, so the vest goes down with it
   box(o,armour?0x1a1c22:0xd9f24a,0,1.32,0,.56,.5,.36)
   for(const side of [-1,1]){
     const patch=sign(o,label,0,1.36,side*.19,.44,.12,armour?'#15171c':'#1851a9','#fff')

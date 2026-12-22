@@ -14,6 +14,7 @@ import * as sound from './sound.js'
 import {damage} from './wounds.js'
 import {shielded} from './takecover-rules.js' // B1170
 import {mob,lads,den,at,standing,results} from './mob-rules.js'
+import {fall as goDown} from './falls.js' // B1810
 import {G,onFrame,onSetup,onUi,testApi,p,w,net,outside,cover,distance,floor} from './game.js'
 
 let s=null,next=0,bar=null,said=[],cast=[]
@@ -27,19 +28,19 @@ const pin=on=>{const i=mapMarks.indexOf(denPin);if(on&&i<0)mapMarks.push(denPin)
 function lad(i){
   const g=group(outside,den.x,0,den.z);g.name='Sukkmask '+lads[i]
   // Short hair under the stocking, so nothing pokes through it; the eyes squashed to dark slits, the toe on top.
-  const actor=figure(g,i%4,{model:0,hair:0,hairColor:1,skin:i%4,gear:0,fit:[6,2,1,2,2,2],bag:3,jewel:0})
-  box(actor,nylon,0,1.79,-.005,.41,.47,.41)
-  for(const d of [-1,1])box(actor,0x3b2a20,d*.075,1.75,-.206,.09,.035,.012)
-  box(actor,0x9a7357,0,1.69,-.206,.12,.03,.012)
-  cyl(actor,nylon,.05,2.07,.07,.08,.18,.08).rotation.z=-.5
+  const actor=figure(g,i%4,{model:0,hair:0,hairColor:1,skin:i%4,gear:0,fit:[6,2,1,2,2,2],bag:3,jewel:0}),head=actor.userData.joints.body // on the head, so it goes down with it (B1810)
+  box(head,nylon,0,1.79,-.005,.41,.47,.41)
+  for(const d of [-1,1])box(head,0x3b2a20,d*.075,1.75,-.206,.09,.035,.012)
+  box(head,0x9a7357,0,1.69,-.206,.12,.03,.012)
+  cyl(head,nylon,.05,2.07,.07,.08,.18,.08).rotation.z=-.5
   holdGun(actor,0)
   return cast[i]={i,g,actor,tag:sign(g,lads[i],0,2.2,0,1,.26,'#5c1a22','#f6e7d8',true),down:false}
 }
 function chief(){
   const g=group(outside,den.x,0,den.z);g.name=mob.boss.name;g.scale.setScalar(1.12)
-  const actor=figure(g,0,{model:0,hair:0,hairColor:1,skin:1,gear:0,fit:[5,4,1,4,1,2],bag:3,jewel:2})
-  cyl(actor,ink,0,1.92,0,.5,.03,.5);cyl(actor,ink,0,2,0,.31,.16,.31);cyl(actor,0x9b1b1b,0,1.95,0,.32,.04,.32)
-  box(actor,0x6b4630,.05,1.69,-.22,.026,.026,.13);orb(actor,0xff6a2a,.05,1.69,-.29,.03,.03,.03)
+  const actor=figure(g,0,{model:0,hair:0,hairColor:1,skin:1,gear:0,fit:[5,4,1,4,1,2],bag:3,jewel:2}),head=actor.userData.joints.body
+  cyl(head,ink,0,1.92,0,.5,.03,.5);cyl(head,ink,0,2,0,.31,.16,.31);cyl(head,0x9b1b1b,0,1.95,0,.32,.04,.32)
+  box(head,0x6b4630,.05,1.69,-.22,.026,.026,.13);orb(head,0xff6a2a,.05,1.69,-.29,.03,.03,.03)
   holdGun(actor,0)
   return cast[boss]={i:boss,g,actor,tag:sign(g,mob.boss.name,0,2.4,0,1.3,.3,'#1b1b1b','#f2c14e',true),down:false}
 }
@@ -48,10 +49,12 @@ function enlist(c){
   c.local={actor:c.g,name:c.g.name,lawful:true,hit:kind=>{if(running())net.send({mob:{hit:{i:c.i,k:kind}}})}}
   locals.add(c.local)
 }
-function fall(c){
+// B1810: the server's word (hp at 0) reaches everyone alike, so the seed is the fight's own and the fall looks the same to
+// all; one who was down before this page came lies there already.
+function fall(c,fresh){
   if(c.down)return
   c.down=c.local.down=true;c.tag.visible=false
-  c.actor.rotation.x=-Math.PI/2;c.actor.position.y=.2;sound.thud(3)
+  goDown(c.g,c.actor,{how:'shot',since:fresh?net.now():0,seed:s.start+c.i*7919});if(fresh)sound.thud(3)
 }
 function clear(){for(const c of cast)if(c){locals.delete(c.local);dispose(c.g)}cast=[]}
 
@@ -95,7 +98,8 @@ function draw(){
     if(!c)continue
     c.g.visible=show
     const hp=c.i===boss?s.boss?.hp:s.lads[c.i]
-    if(!(hp>0)){fall(c);continue}
+    if(!(hp>0)){if(!c.seen){const o=at(s.start,c.i,now);c.g.position.set(o.x,floor(o.x,o.z),o.z);c.g.rotation.y=o.a}fall(c,c.seen);continue}
+    c.seen=true
     const o=at(s.start,c.i,now)
     c.g.position.set(o.x,floor(o.x,o.z),o.z);c.g.rotation.y=o.a
     if(show)stepNpc({position:c.g.position,userData:c.actor.userData},time,c.i)
