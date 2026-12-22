@@ -80,3 +80,31 @@ test('B1752: the asphalt between two carriageways narrows to nothing past where 
   assert.ok(f[10]>.1&&Math.max(...f)<=1.41&&f.at(-1)===0)
   const top=f.indexOf(Math.max(...f));for(let i=top+3;i<f.length;i++)assert.ok(f[i-2]-f[i]<.4,i+': '+f[i-2]+' '+f[i])
 })
+test('B1752: the island starts in a point with a kerb round it, and has no pavement',()=>{
+  const ways=parting(),m=laid(ways),mid=z=>{const [a,b]=ways.map(w=>pointAt(w.line,60-z).p[0]);return (a+b)/2}
+  const grass=[];for(let z=0;z>-55;z-=1){let n=0;for(let x=mid(z)-6;x<mid(z)+6;x+=.1)if(!has(m,t=>t.y>0,x,z))n++;grass.push(n/10)}
+  assert.equal(grass[2],0)
+  const first=grass.findIndex(g=>g>.05)
+  assert.ok(grass[first]<1,'starts '+grass[first]+' m wide')
+  for(let i=first+1;i<grass.length;i++)assert.ok(grass[i]-grass[i-1]<.9,'widens '+(grass[i]-grass[i-1]))
+  assert.ok(has(m,kerb,pointAt(ways[0].line,110).p[0]+3.75,-50))
+  for(let z=-45;z>-55;z--)for(let x=mid(z)-4;x<mid(z)+4;x+=.5)assert.ok(!has(m,walk,x,z))
+})
+test('B1746: a bend along a median lays no lone wedge of pavement, and an ordinary one still does',()=>{
+  const line=[[0,60],[0,0],[-20,-50]],alone={line,width:7},m=laid([alone]),out=[4.6*Math.cos(.19),-4.6*Math.sin(.19)]
+  assert.ok(has(m,walk,...out))
+  const ways=[{line,width:7},{line:line.map(([x,z])=>[x+14,z]),width:7}];besides(ways)
+  const n=laid(ways)
+  assert.ok(!has(n,walk,...out)&&has(n,kerb,3.72*Math.cos(.19),-3.72*Math.sin(.19)))
+})
+test('B1746: the kerb out round a fork\'s entry has no holes where a branch bends out past the entry patch',()=>{
+  const stem={line:[[0,40],[0,0]],width:7,oneway:true},left={line:[[0,0],[-1,-12],[-2,-60]],width:7,oneway:true},right={line:[[0,0],[1,-12],[2,-60]],width:7,oneway:true}
+  const j=joinWays([stem,left,right]),[f]=j.forks,m=laid(j.ways,j.forks)
+  assert.ok(f.kerbs.every(k=>k.length>3))
+  for(const k of f.kerbs)for(let i=1;i<k.length;i++)for(const s of [.1,.5,.9]){
+    const [x,z]=k[i-1],[u,v]=k[i],l=Math.hypot(u-x,v-z),out=x+u>0?1:-1,nx=-(v-z)/l,nz=(u-x)/l,e=.25*Math.sign(nx*out)
+    assert.ok(has(m,t=>kerb(t)||asphalt(t),x+(u-x)*s+nx*e,z+(v-z)*s+nz*e),k[i]+' '+s)
+    // Just past the kerb there is pavement, not grass.
+    assert.ok(has(m,t=>walk(t)||kerb(t),x+(u-x)*s+nx*e*4,z+(v-z)*s+nz*e*4),k[i]+' walk '+s)
+  }
+})

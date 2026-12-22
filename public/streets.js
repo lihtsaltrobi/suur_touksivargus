@@ -902,6 +902,16 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
           kerb(point,Math.max(a,at(i)),Math.min(b,at(j)),side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
           i=j
         }
+        // B1746: along a median, which has no pavement, the kerb alone, out to the island's point.
+        if(run!=null&&!(edges&bit<<2)){
+          street=codeOf(way)
+          along(side,i=>(edgesAt(way,run+at(i+.5))&(bit|bit<<2))===bit,(a,b,f,g)=>{
+            const e=side*width/2,[x,z]=point(a,e+side*f),[u,v]=point(b,e+side*g),l=Math.hypot(u-x,v-z)||1,nx=side*(v-z)/l,nz=-side*(u-x)/l
+            const cover=(X,Z)=>4.05+Math.min(.5,Math.max(0,(X-x)*nx+(Z-z)*nz));cover.along=(X,Z)=>a+((X-x)*(u-x)+(Z-z)*(v-z))/l
+            area([[x,z],[x+nx*.5,z+nz*.5],[u+nx*.5,v+nz*.5],[u,v]],.067,granite,ground,cover)
+          })
+          street=0
+        }
       }
     },
     // B1447: what makes a piece of a path or a street one for cyclists: the red or grey half of a divided path, the
@@ -1007,6 +1017,16 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
           strip(point,(s0+s1)/2,s1-s0,out*.25,.5,.067,granite,ground,kerbstone,away,up)
           if(up)wall(point(s0),point(s1),s0,s1,ground)
         }
+        // B1746: and round its corners, where the pavement lies on their outer side.
+        const i=k.findIndex(p=>p[0]===x&&p[1]===z)
+        if(i<1)return
+        const l=Math.hypot(x-k[i-1][0],z-k[i-1][1]),before=[(x-k[i-1][0])/l,(z-k[i-1][1])/l]
+        if(l<.1||(before[0]*dz-before[1]*dx)*out<=0)return
+        for(const [o0,o1,h,color,cover,code] of [[0,W,.061,pave,sidewalk,walkCode(stem,W)],[0,.5,.067,granite,kerbstone,codeOf(stem)]]){
+          street=code
+          for(const p of mitre([x,z],before,[dx,dz],o0,o1))area(p,h,color,ground,cover===sidewalk?(u,v)=>walkAt(Math.hypot(u-x,v-z)):(u,v)=>4.05+Math.min(.5,Math.hypot(u-x,v-z)),cover===sidewalk?edged(W):away,up)
+        }
+        street=codeOf(stem)
       })
       street=0
       along(centre,(point,len)=>{
@@ -1020,8 +1040,11 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     block,
     // Fill the wedge a bend leaves open on its outer side between the
     // rectangles of two straight pieces, for the carriageway and pavement.
+    // edges (road-joins.js), of the way as it runs from `from` into `to`: B1746: a pavement, a kerb and an edge line only
+    // where the pieces on both sides have them. Every bend had them, so along a median or between two carriageways side
+    // by side, where the pieces have no pavement, lone wedges of pavement and kerb lay in the grass and on the asphalt.
     // run: how far along the way it lies (null: at its end), for the asphalt added beside it there (add()).
-    bend(at,from,to,width,way=null,run=null){
+    bend(at,from,to,width,way=null,edges=31,run=null){
       // The wedge of a bend fans out from the centre line, so its slush is measured radially;
       // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
       const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
@@ -1030,6 +1053,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       paving=foot?foot[0]:film===swept?0:patternOf(way)
       // B1278: the wedge's slush runs out to its kerb, side +1. B981: unless a fork partner's asphalt lies past its rim.
       const fan=mitre(at,from,to,0,width/2),rim=fan[0]?.[2],outer=rim&&(rim[0]-at[0])*from[1]-(rim[1]-at[1])*from[0]>0?1:-1
+      const line=(edges&(outer<0?1:2))!==0,walked=(edges&(outer<0?4:8))!==0
       const out=rim&&Math.hypot(rim[0]-at[0],rim[1]-at[1]),past=out&&[at[0]+(rim[0]-at[0])*(out+.3)/out,at[1]+(rim[1]-at[1])*(out+.3)/out]
       const meets=width>3&&way&&past&&beside([past],way).some(w=>inside(w,...past))?2:0
       street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):foot[1]
@@ -1039,7 +1063,13 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       if(added>.02)for(const p of mitre(at,from,to,width/2,edge))area(p,lift(way),made.color,ground,1,touch)
       for(const p of fan)area(p,width>3?lift(way):pathLift,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0;roadway=null;prio=0
-      if(width>=6&&made.paved){
+      if(width<6||!made.paved||!rim)return
+      if(!walked&&line&&way){
+        street=codeOf(way)
+        for(const p of mitre(at,from,to,edge,edge+.5))area(p,.067,granite,ground,(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-edge)))
+        street=0
+      }
+      if(walked){
         // B1618: as wide as the way's pavement, on the kerb's lift, with the kerb's face round the outer corner.
         const W=way?shared.width(way):2,up=raised(way)
         const kerbside=(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-width/2)),wedge=mitre(at,from,to,width/2,width/2+.5)

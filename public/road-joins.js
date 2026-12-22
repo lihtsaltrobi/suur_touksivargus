@@ -334,12 +334,20 @@ export function pushApart(ways){
     const ea=edge(a,b,entry),eb=edge(b,a,entry)
     const left=(n[0]*(ea.outer[0]-N[0])+n[1]*(ea.outer[1]-N[1]))>0
     const sa=[N[0]+n[0]*ws/2*(left?1:-1),N[1]+n[1]*ws/2*(left?1:-1)],sb=[2*N[0]-sa[0],2*N[1]-sa[1]]
+    // B1746: the kerb out round the branch where its strip bends out past the patch's straight side: its asphalt covered
+    // the kerb and the pavement there.
+    const patch=[sa,ea.outer,eb.outer,sb]
+    const rim=(x,y,from,to)=>{
+      const out=[from]
+      for(let d=2;d<entry-1;d+=2){const p=edge(x,y,d).outer;if(!inPolygon(patch,...p)&&nearest([from,to],p).g>.05&&Math.hypot(p[0]-to[0],p[1]-to[1])<Math.hypot(out.at(-1)[0]-to[0],out.at(-1)[1]-to[1]))out.push(p)}
+      return [...out,to,edge(x,y,entry+1.2).outer] // and on over the branch's first piece, which starts near there
+    }
     // The line between the branches: from the stem's centre to where an island opens.
     const centre=[N]
     for(let d=entry;d<=Math.max(entry,a.touch);d+=2){const e=edge(a,b,d);centre.push(e.inner)}
     const island=a.island>entry+4?[...cut(pa,a.island),...cut(pb,b.island).reverse()]:null
     done.push({...f,a:{way:a.way,flow:a.flow},b:{way:b.way,flow:b.flow},stem:{way:stem.way,flow:stem.flow},
-      patch:[sa,ea.outer,eb.outer,sb],kerbs:[[sa,ea.outer],[sb,eb.outer]],centre,solid:a.flow!==b.flow||a.flow==='both',island,entry})
+      patch,kerbs:[rim(a,b,sa,ea.outer),rim(b,a,sb,eb.outer)],centre,solid:a.flow!==b.flow||a.flow==='both',island,entry})
   }
   // Where three or more branches fan out, a branch in two pairs is the middle one: the kerb a pair draws
   // on its side would cut across the neighbouring pair's asphalt.

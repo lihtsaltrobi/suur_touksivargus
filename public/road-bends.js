@@ -1,10 +1,14 @@
 // B986: the joints where roads change direction, from city.js; road-art.js draws them.
 import {distance} from './shapes.js'
+import {edges} from './road-joins.js'
 
 // Close the joints where a road changes direction: at the corners of its
 // own line, and where it carries on as the next way, as the pieces of a
 // roundabout do. Otherwise the gaps show the pavement or grass underneath
 // as spikes across the carriageway.
+// B1746: which edges the pieces on both sides of a joint have (road-joins.js edges, at each piece's middle as
+// road-art.js roads() asks them), as its bend runs from the one into the other.
+const swapped=b=>b&16|(b&1)<<1|(b&2)>>1|(b&4)<<1|(b&8)>>1
 export function* bends(t,surface){
   const away=([x,z],[u,v])=>{const len=Math.hypot(u-x,v-z);return len<.1?null:[(u-x)/len,(v-z)/len]}
   const here=([x,z])=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<165
@@ -13,9 +17,11 @@ export function* bends(t,surface){
     yield
     const {line,width}=way,run=[0]
     for(let k=1;k<line.length;k++)run.push(run[k-1]+Math.hypot(line[k][0]-line[k-1][0],line[k][1]-line[k-1][1]))
+    // The edges of the piece next to node k, on the line before it (-1) or after it (+1).
+    const beside=(k,dir)=>{const len=run[dir<0?k:k+1]-run[dir<0?k-1:k];return edges(way,run[k]+dir*len/Math.max(1,Math.ceil(len/10))/2)}
     for(let k=1;k<line.length-1;k++){
       const from=away(line[k-1],line[k]),to=away(line[k],line[k+1])
-      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width,way,run[k])
+      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width,way,beside(k,-1)&beside(k,1),run[k])
     }
     for(const [a,b] of [[0,1],[line.length-1,line.length-2]]){
       const out=line.length>1&&away(line[a],line[b])
@@ -23,7 +29,7 @@ export function* bends(t,surface){
       if(!out||!here(line[a])||forked.has(line[a].map(v=>v.toFixed(1)).join(',')))continue
       const key=line[a].map(v=>v.toFixed(1)).join(',')
       if(!ends.has(key))ends.set(key,[])
-      ends.get(key).push({out,way,width,start:a===0})
+      ends.get(key).push({out,way,width,start:a===0,edges:beside(a,a?-1:1)})
     }
   }
   // Pair the ends at a node that run on most nearly straight. A way that
@@ -45,7 +51,7 @@ export function* bends(t,surface){
       if(!best)break
       const [a,b]=[open[best[0]],open[best[1]]]
       const width=Math.min(a.width,b.width),slim=a.width<b.width?a.way:b.way
-      surface.bend([x,z],a.out.map(v=>-v),b.out,width,a.way.bridge?a.way:slim)
+      surface.bend([x,z],a.out.map(v=>-v),b.out,width,a.way.bridge?a.way:slim,(a.start?swapped(a.edges):a.edges)&(b.start?b.edges:swapped(b.edges)))
       open.splice(best[1],1);open.splice(best[0],1)
     }
     for(const {way,start} of open){
