@@ -1,0 +1,69 @@
+# Car models made in Blender
+
+A car is a Python script, not a `.blend` file: tables of numbers and a few details, run by Blender in the background, so anyone can make it again or change a line. The script writes a `.glb` that the game loads once, paints and bakes into one mesh, like the hand-built cars.
+
+Shapes, proportions and lines may be a real car's. A maker's name, badge, logo or lettering never is.
+
+## From the script to the game
+
+| Step | Where | Example |
+| --- | --- | --- |
+| The shared tools (B1818) | `tools/blender/carkit.py` | its header lists the numbers a car has |
+| The numbers and the car's own details | `tools/blender/<car>.py` | `hatch.py` (two bodies in a file), `patrol.py` (one body with packs it may wear) |
+| The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | `'hatch.glb':['Hatch','Touring']` |
+| The driven car | `public/vehicles-art.js` `blenderBody` (parts, four wheels, wipers) | `Sport` in `bodies` |
+| Far traffic | `public/car-lite.js` takes `lod1_*` by itself when `blender[type]` is there | |
+| Parked cars | `public/parked-cars.js`: `wholeShape` (the driven body), `lod1_*` near, `lod2_*` far | `Sport` |
+| Wheels, lamps, doors, the top to stand on | `tyres.js` `wheelSpots`, `lamp-rules.js` `spots`, `acts.js` `doors`, `car-bodies.js` `shapes` | `Sport`, `Hatch` |
+
+```sh
+BLENDER="C:/Program Files/Blender Foundation/Blender 4.3/blender.exe"
+node tools/blender/dump-model.mjs Hatch .debug/old/old-Hatch.ply      # the car the game has now, for the comparison
+"$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/hatch.py -- --out public/models/hatch.glb --renders .debug/r --old .debug/old
+node tools/blender/sheet.mjs .debug/r .debug/hatch.jpg --cols old-Hatch,new-Hatch --title "Hatch"
+```
+
+Always `-b`: never a window. `--views side,front` renders fewer pictures, `--lod 1` the plainer body. Look at the sheet, change a number, run again; a run takes some 15 seconds. The last bits of the exact booleans can differ from run to run, so do not commit a `.glb` whose script did not change.
+
+## Frame, units and size
+
+Metres. In Blender x is right, **+y forwards**, z up, the origin on the ground between the axles; the export turns that into the game's x right, y up, **front towards -z**. So a door edge at y .70 is `hinge:-.7` in `acts.js`.
+
+Keep the wheelbase near `motion.js` and the outside within `hulls` (`thing-rules.js`), which collisions use; only mirrors may stand out. A narrower body in the same hull is fine.
+
+## Part names
+
+`paint glass head tail black chrome white amber well`, and what else `looks` in `sport-model.js` knows; a part with another name is not drawn. Before them a prefix:
+
+* none: the full body. `wheel_`: one right-hand wheel round the origin, its face towards +x; the game puts it at the four corners.
+* `lod1_`, `lod2_`: the plainer bodies, without wheels (the game adds simple ones).
+* `<Body>_` first when a file holds several bodies (`Hatch_lod1_paint`); `<pack>_` for what only some of them wear (`police_blue`).
+
+## What hooks in by itself, and what does not
+
+* **Paint** takes the car's colour (in the instanced shapes each car's own); a paint colour in any other part stays as it is.
+* **Glass**: name it `glass`. Which of the four panes cracks is found from where a point lies on the body (`glass-rules.js`), so no part names are needed.
+* **Lamps** (B1772): only `head` and `tail` glow. They are dark in a parked car, lit from dusk with a driver, and `tail` brightens in braking. Each lens that hangs together corner on corner is one lamp, drawn with a bright middle, ribs and an edge by `lensCorners`, so do not join two lamps, and keep a strip of day light apart from the lens. The pool on the road and the halo come from `lamp-rules.js` `spots`: put the point on the lens, a few centimetres outside it.
+* **Doors**: the body is one piece. A door that opens is a panel laid over it from `acts.js` `doors` (half width, hinge, length, sill, waist, top, inset): give it the lines the script draws. **Dents** sit on the ends and sides of the size in `vehicles-art.js` `dentSide`; **flat tyres** use `wheelSpots`.
+* **Stickers** find the rear window and a flat bumper in the baked model by themselves; run `tests/stickers.test.mjs`.
+* **The fallback**: when the file cannot be had, `blender.<Body>` is null and the hand-built body is drawn. Keep it and test it (`hatch-art.js`, `tests/bolt-taxis.test.mjs`).
+
+## Budget
+
+| | Triangles | Example |
+| --- | --- | --- |
+| Whole car with its wheels and wipers | under 7000 | Hatch 6799, Sport 6318 |
+| `lod1` (without wheels) | under 520 | Hatch 506, Sport 395 |
+| `lod2` (without wheels) | under 170 | Hatch 140 |
+| File | under 125 kB a body | hatch.glb 206 kB for two |
+
+One mesh and one draw a car, no texture and no material of its own: a new material is a new shader program. Lettering is the only second mesh (`hatch-art.js`).
+
+## Checklist
+
+1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.
+2. `--lod 1` and `--lod 2`: the same outline, lamps and glass; a flat `floor` underneath, so the shadow has no hole.
+3. `sport-model.js`, `tyres.js`, `lamp-rules.js`, `acts.js`, `car-bodies.js`; anything put on top of this body elsewhere (`taxi.js` roof light, stickers, `seats.js`).
+4. In the game: by day, at night with the lamps on, braking, a door open, broken glass, a wreck, a flat tyre, someone on the roof, someone inside; then drive past at 14 m/s and watch the shapes change.
+5. Tests: the parts are there, the size, the wheels against `wheelSpots`, the lamps against `spots`, the heights against `car-bodies.js`, the triangles and the file size, and the game without the file.
+6. The README's list of features.
