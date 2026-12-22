@@ -63,6 +63,7 @@ test('B1495: walkers and players draw the new heels and sandals',()=>{
     const a=pedestrian(new T.Group(),0,{model,fit:[1,4,0,1,shoes,10]},true)
     assert.ok(a.children.find(o=>o.isSkinnedMesh).geometry.attributes.position.count>0)
     const b=person(new T.Group(),0,{model,fit:[1,4,0,1,shoes,10]});b.userData.outline()
-    assert.ok(b.userData.joints.shins.every(s=>s.children.some(o=>o.name==='outline')))
+    const {geometry,skeleton}=b.children.find(o=>o.name==='outline')
+    assert.ok(b.userData.joints.shins.every(s=>geometry.userData.limbs.some(l=>skeleton.bones[l.bone]===s)))
   }
 })

@@ -33,7 +33,7 @@ function giveBack(c){
   if(!spare.has(mat))spare.set(mat,[])
   spare.get(mat).push(c)
 }
-const fadeable=o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.visible&&!Array.isArray(o.material)&&o.material&&!o.material.isShaderMaterial&&!(o.material.transparent&&o.material.opacity<.6)
+const fadeable=o=>o.isMesh&&!o.isInstancedMesh&&(!o.isSkinnedMesh||o.userData.figure)&&o.visible&&!Array.isArray(o.material)&&o.material&&!o.material.isShaderMaterial&&!(o.material.transparent&&o.material.opacity<.6)
 const attached=o=>{for(let q=o;q;q=q.parent)if(q===scene)return true;return false}
 // The rays of this look: from the camera to points over the player (or the ride).
 function aim(){
@@ -68,8 +68,9 @@ function sphereOf(o){
   if(!b||b.n!==o.children.length){
     // A first sight costs a walk through the whole thing: only so many per look.
     if(fresh--<=0)return false
-    // B1730: a figure is left out before it is measured: every point of its skin took 24 ms.
-    let skinned=false;o.traverse(q=>{if(q.isSkinnedMesh||q.userData.walker)skinned=true})
+    // B1730: a figure is left out before it is measured: every point of its skin took 24 ms. B1739: not a welded one
+    // (a player, an officer), which knows its limbs' boxes.
+    let skinned=false;o.traverse(q=>{if(q.isSkinnedMesh&&!q.userData.figure||q.userData.walker)skinned=true})
     if(!skinned)box.setFromObject(o)
     b={n:o.children.length,skip:skinned||box.isEmpty(),x:0,y:0,z:0,r:0}
     if(!b.skip){
@@ -118,6 +119,16 @@ function instances(mesh){
     if(meets(mesh.geometry,mesh.material,world))fadeInstance(mesh,i,m)
   }
 }
+// B1739: a welded figure is tested limb by limb, each where its joint has it.
+function limbsMeet(o){
+  ball.copy(o.boundingSphere).applyMatrix4(o.matrixWorld)
+  if(!near(ball))return false
+  const g=o.geometry
+  try{
+    for(const {bone,from,count} of g.userData.limbs){g.setDrawRange(from,count);if(meets(g,o.material,o.skeleton.bones[bone].matrixWorld))return true}
+  }finally{g.setDrawRange(0,Infinity)}
+  return false
+}
 // Does any ray meet a mesh of this thing?
 function unitMeets(o){
   checked.set(o,pass)
@@ -127,6 +138,7 @@ function unitMeets(o){
     if(!q.visible)continue
     for(const k of q.children)stack.push(k)
     if(!q.isMesh||q.isInstancedMesh||!q.geometry)continue
+    if(q.userData.figure){if(limbsMeet(q)){stack.length=0;return true}continue}
     if(!q.geometry.boundingSphere)q.geometry.computeBoundingSphere()
     ball.copy(q.geometry.boundingSphere).applyMatrix4(q.matrixWorld)
     if(near(ball)&&meets(q.geometry,q.material,q.matrixWorld)){stack.length=0;return true}

@@ -2,20 +2,21 @@
 import {dyes,hats,jewelFor,kits,brawn,fitOf,shades,frameOf,baseScale,shapeAt,limbsOf} from './appearance.js'
 import {closed} from './eyes-rules.js'
 import {pose as breathing,calm} from './breath-rules.js'
-import {weld} from './weld.js'
+import {weld,samples} from './weld.js'
 import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
 import {blue as finnBlue} from './parnu-rules.js'
 import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,models,painted} from './prims-art.js'
-import {join as merge,skinPaint} from './weld.js'
+import {join as merge,lidPaint} from './weld.js'
 import {still} from './still.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 // B1710: the figures and street walkers built here, for unseen.js: one out of the picture is drawn, and its matrices
 // made, without its limbs. Weak, so a figure thrown away is not kept for it. Players and acts (person() with an
 // outline) are not among them.
 export const people=new Set()
+export const figureSamples=()=>samples(outline) // B1739
 // B1385: anybody who is neither a player nor a walker: officers, sellers, passengers. person() alone stays in some
-// sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one for each limb.
+// sixty pieces, each an order of its own to the graphics card, twice with its shadow. Here it is one (B1739).
 export function figure(g,look,profile){const o=person(g,look,profile);o.userData.join();people.add(new WeakRef(o));return o}
 export function pedestrian(g,look,profile={},single=false){
   // Merge each rigid body part separately. Keep the joints for walking and falls.
@@ -67,7 +68,7 @@ function eyelids(body,skin,hair){
     }
     lidShapes.set(key,merge(g.children.map(m=>{m.updateMatrix();return {m,matrix:m.matrix}})))
   }
-  const lids=still(new T.Mesh(lidShapes.get(key),skinPaint))
+  const lids=still(new T.Mesh(lidShapes.get(key),lidPaint))
   lids.castShadow=lids.receiveShadow=true;lids.visible=false
   body.add(lids);return lids
 }
@@ -407,9 +408,9 @@ export function person(g,look=0,profile={}){
   for(const a of arms)a.position.x*=frame.girth*shapeAt(frame.shape,1.45)[0]
   for(const l of legs)l.position.x*=frame.girth**.5*(frame.shape===1?1.05:1)
   const join=outline=>{
-    // B1385: one mesh and one outline for each limb; the eyes, the lids and the next limb move on their own.
+    // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
     const skirt=o.getObjectByName('dress-skirt'),loose=new Set([...arms,...forearms,...shins,...pupils,lids,...flaps])
-    weld((outline?'':'plain ')+JSON.stringify([look,profile]),[body,...arms,...forearms,...legs,...shins,...flaps,...skirt?[skirt]:[]],loose,outline)
+    weld((outline?'':'plain ')+JSON.stringify([look,profile]),o,[body,...arms,...forearms,...legs,...shins,...flaps,...skirt?[skirt]:[]],loose,outline,hipHeight,pupils)
   }
   o.userData.outline=()=>join(outline);o.userData.join=()=>join()
   o.userData.joints={body,legs,shins,arms,forearms,flaps}

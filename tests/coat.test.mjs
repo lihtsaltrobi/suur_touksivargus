@@ -63,8 +63,8 @@ test('B1507: the coat halves move on their own in every build of a figure',()=>{
   const walker=pedestrian(new T.Group(),0,coats[0],true),{body,flaps}=walker.userData.joints
   const bones=walker.children.find(m=>m.isSkinnedMesh).skeleton.bones
   for(const flap of flaps){assert.equal(flap.parent,body);assert.ok(bones.includes(flap))}
-  const welded=figure(new T.Group(),0,coats[1]).userData.joints
-  for(const flap of welded.flaps){assert.equal(flap.parent,welded.body);assert.ok(flap.children.some(m=>m.isMesh))}
+  const other=figure(new T.Group(),0,coats[1]),welded=other.userData.joints,joints=other.children.find(m=>m.isSkinnedMesh).skeleton.bones
+  for(const flap of welded.flaps){assert.equal(flap.parent,welded.body);assert.ok(joints.includes(flap))}
   // Nobody else gets them.
   assert.equal(person(new T.Group(),0,{fit:[0,0,0,1,0,6]}).userData.joints.flaps.length,0)
   // A thigh forward swings its half forward, the other half stays back.

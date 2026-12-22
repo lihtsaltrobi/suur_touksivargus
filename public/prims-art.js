@@ -159,6 +159,7 @@ export function dispose(g){
   g.traverse(o=>{
     // B1360: release shot targets with their tile or actor, even if nobody fires.
     if(o.userData.shell)shells.delete(o)
+    if(o.userData.figure)o.skeleton.dispose() // B1739
     if(o.userData.held)heldGuns.delete(o)
     if(o.isInstancedMesh)o.dispose()
     if(o.isSkinnedMesh&&o.userData.walker)o.skeleton.dispose()

@@ -12,23 +12,27 @@ function figure(){
   chest.position.y=1;chest.scale.set(.6,.5,.3);bag.position.set(.2,1,.2);bag.rotation.z=.6;strap.scale.set(.1,.05,.1);bag.add(strap);hand.position.y=-.3;hand.scale.setScalar(.2);arm.add(hand);body.add(chest,bag,arm,eye)
   return {body,arm,eye}
 }
-test('a limb becomes one mesh and one outline, and what moves on its own stays',()=>{
+test('the limbs become one mesh and one outline, and what moves on its own stays',()=>{
   const {body,arm,eye}=figure(),rim=new T.MeshBasicMaterial()
   const before=new T.Box3().setFromObject(body.children[0])
-  weld('one',[body,arm],new Set([arm,eye]),rim)
-  assert.equal(body.children.length,4) // the arm, the eye, the skin and the outline
-  assert.ok(body.children.includes(arm)&&body.children.includes(eye));assert.equal(arm.children.length,2)
-  const [skin,outline]=body.children.filter(q=>q!==arm&&q!==eye)
-  assert.equal(skin.geometry.attributes.position.count,48);assert.equal(outline.geometry.attributes.position.count,24,'a small strap has no outline')
+  const root=new T.Group();root.add(body)
+  weld('one',root,[body,arm],new Set([arm,eye]),rim,.9)
+  assert.deepEqual(body.children,[arm,eye]);assert.equal(arm.children.length,0)
+  const [,skin,outline]=root.children
+  assert.equal(root.children.length,3) // the body, the skin and the outline
+  assert.equal(skin.geometry.attributes.position.count,72);assert.equal(outline.geometry.attributes.position.count,48,'a small strap has no outline')
   assert.deepEqual([...skin.geometry.attributes.color.array.slice(0,3)],[1,0,0])
+  assert.equal(skin.skeleton,outline.skeleton);assert.deepEqual(skin.skeleton.bones,[body,arm])
+  assert.deepEqual(skin.geometry.userData.limbs.map(({bone,from,count})=>[bone,from,count]),[[0,0,72],[1,72,36]])
   // The outline stands 6 mm out on every side of the chest.
-  outline.geometry.computeBoundingBox();const b=outline.geometry.boundingBox
+  const b=outline.geometry.userData.limbs[0].box
   assert.ok(Math.abs(b.max.x-before.max.x-.006)<1e-5&&Math.abs(b.min.y-before.min.y+.006)<1e-5)
 })
 test('figures that look the same share their meshes',()=>{
   const a=figure(),b=figure(),rim=new T.MeshBasicMaterial()
-  weld('two',[a.body],new Set([a.arm,a.eye]),rim);weld('two',[b.body],new Set([b.arm,b.eye]),rim)
-  assert.equal(a.body.children.at(-1).geometry,b.body.children.at(-1).geometry)
+  const one=weld('two',new T.Group(),[a.body],new Set([a.arm,a.eye]),rim),two=weld('two',new T.Group(),[b.body],new Set([b.arm,b.eye]),rim)
+  assert.equal(one.geometry,two.geometry);assert.notEqual(one.skeleton,two.skeleton)
+  assert.equal(one.parent.children[1].geometry,two.parent.children[1].geometry)
 })
 test('the walls kept for the camera are all it can meet',()=>{
   let s=7;const r=()=>(s=s*16807%2147483647)/2147483647

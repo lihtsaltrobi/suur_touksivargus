@@ -1,5 +1,5 @@
 // The actors drawn for every player in the room, from their snapshots.
-import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose} from './art.js'
+import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose,figureSamples} from './art.js'
 import {enclosed,tumble} from './physics.js'
 import {kinds as cuffKinds} from './cuffs-rules.js' // B1666
 import {cuffPose} from './cuffs-pose.js'
@@ -68,6 +68,7 @@ onFrame(290,dt=>{
 })
 export const drawn=id=>poses.get(id)||null
 onSetup(()=>{w.drawn=drawn})
+onSetup(()=>{scene.add(figureSamples())}) // B1739
 // B1634: the others' buffers for tests and tuning: each delay (ms) and the share of frames drawn past the newest snapshot.
 const interp={
   get delay(){const d=[...tracks.values()].map(k=>k.behind);return d.length?Math.round(d.reduce((u,v)=>u+v)/d.length):null},
