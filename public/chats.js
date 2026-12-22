@@ -27,6 +27,7 @@ import {chatLines,dress} from './parnu-rules.js' // B1594
 import {now as today} from './season.js'
 import {live as weather,chatStays,offView} from './weather-npc-rules.js' // B1198
 import {onFrame,testApi,p,net,town,outside,floor,camera} from './game.js'
+import {walkerWays} from './walker-ways-rules.js'
 import {pose as habitPose} from './walker-habits-rules.js' // B1178: the one left behind looks at the phone
 
 const found=new WeakMap(),built=new Map(),now=()=>net.now()/1000,facing=new T.Vector3(),lettered=22
@@ -40,7 +41,7 @@ function around(){
   for(const t of town.tiles?.values?.()||[]){
     if(!t.ways?.length||Math.abs(t.x-p.x)>300||Math.abs(t.z-p.z)>300)continue
     let f=found.get(t)
-    if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges,today.season)})
+    if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges,today.season,walkerWays(t))})
     for(const s of f.list){
       const d=Math.hypot(s.x-p.x,s.z-p.z)
       if(d>=near||!outNow(s,hour))continue

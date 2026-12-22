@@ -7,6 +7,7 @@ import {box,group,sign,figure,dispose} from './art.js'
 import {rate,every,kindOf,names,calls,answers,outcome,step} from './shady-rules.js'
 import {nearest,along} from './canvass-rules.js'
 import {labelsAt} from './areas.js'
+import {walkerWays} from './walker-ways-rules.js' // B1778
 import {damage} from './wounds.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -30,8 +31,13 @@ function spot(seed){
     if(n.d<30&&(!best||n.d<best.n.d))best={way,n}
   }
   if(!best)return null
-  const o=along(best.way.line,best.n.s),k=(best.way.width/2+1.4)*(seed%2?1:-1)
-  return {x:o.x+Math.cos(o.a)*k,z:o.z-Math.sin(o.a)*k,a:o.a}
+  // B1778: on a side with room for him, never on another carriageway or a median.
+  const o=along(best.way.line,best.n.s),tile=town.current(x,z)
+  for(const side of seed%2?[1,-1]:[-1,1]){
+    const k=(best.way.width/2+1.4)*side,at={x:o.x+Math.cos(o.a)*k,z:o.z-Math.sin(o.a)*k,a:o.a}
+    if(walkerWays(tile).free(best.way,at.x,at.z))return at
+  }
+  return null
 }
 // A hooded figure in dark clothes with the name above the head.
 function build(seed){

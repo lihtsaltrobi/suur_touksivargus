@@ -1,0 +1,156 @@
+// B1778: where the street walkers (and the animals beside them) may walk. Their way ran beside a street's middle line and,
+// where the pavement was not free (a median, an island, a house), fell back to the carriageway itself, down to its middle:
+// so people walked between the lanes of Järvevana tee. Now a walker keeps to the pavement or verge beside a street, a
+// footway or path, and steps on asphalt only to cross it: a plain street straight over, a main road at a crossing.
+// Nobody walks along a slip road or a fast road, nor between the two carriageways of a divided one; where a way would
+// lead there it ends and turns back. Only from the tile's own map data, so every player gets the same walkers.
+// Pure, for road-art.js, chats.js, dev/walker-ways.mjs and the tests.
+import {roadClass} from './jams-rules.js'
+import {onIsland,inMedian} from './road-joins.js'
+import {walkerPath} from './traffic.js'
+import {switchAt,viaCrossings,REROUTE} from './crossings-rules.js'
+
+// fast: a one-way carriageway signed this fast (km/h) all along; apart: how far the other carriageway of a divided road
+// lies at most (middle to middle, past the 14 m of road-joins.js MEDIAN); straight: the cosine to a road's direction
+// under which one goes across it; least: the shortest way worth walking; cell: the grid's.
+export const RULE={fast:70,apart:45,straight:.7,least:2.5,cell:10}
+const carriage=w=>w.width>=5&&!w.passage&&w.line?.length>1
+export const fast=w=>!!w.oneway&&!!w.limits?.length&&w.limits.every(l=>l[2]>=RULE.fast)
+// Whether anybody walks beside a way at all. The streets past the tile's reach (`beyond`) come without their kind.
+export const walkable=(w,known=true)=>!w.link&&!fast(w)&&(known||!carriage(w)||!w.oneway)
+// A road crossed only at a crossing.
+const major=w=>roadClass(w)!=='street'||w.lanes>=3||!!w.link||fast(w)
+
+// The rules round one tile: {ways, reach, beyond, forks, medians} as city.js joins them, made once for its streets.
+const known=new WeakMap()
+export function walkerWays(t){
+  const had=known.get(t.ways)
+  if(had?.reach===t.reach&&had?.medians===t.medians&&had)return had.rules
+  const rules=make(t);known.set(t.ways,{reach:t.reach,medians:t.medians,rules});return rules
+}
+function make({ways=[],reach=[],beyond=[],forks,medians}){
+  const C=RULE.cell,grid=new Map(),names=new Map(),far=new Set(beyond||[]),none=[]
+  for(const list of [ways,reach||none,beyond||none])for(const w of list){
+    if(!carriage(w))continue
+    const r=w.width/2,big=major(w),twin=w.oneway&&w.name&&!w.link
+    for(let k=1;k<w.line.length;k++){
+      const [x,z]=w.line[k-1],[u,v]=w.line[k],len=Math.hypot(u-x,v-z)
+      if(len<.1)continue
+      const seg={w,x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,big}
+      if(twin){let l=names.get(w.name);if(!l)names.set(w.name,l=[]);l.push(seg)}
+      // In pieces of 30 m at most, so a long slanting street does not fill the cells of its whole box.
+      for(let n=Math.ceil(len/30),m=0;m<n;m++){
+        const p=x+(u-x)*m/n,q=z+(v-z)*m/n,P=x+(u-x)*(m+1)/n,Q=z+(v-z)*(m+1)/n
+        for(let i=Math.floor((Math.min(p,P)-r)/C);i<=Math.floor((Math.max(p,P)+r)/C);i++)
+          for(let j=Math.floor((Math.min(q,Q)-r)/C);j<=Math.floor((Math.max(q,Q)+r)/C);j++){const c=i*65536+j,l=grid.get(c);if(!l)grid.set(c,[seg]);else if(l.at(-1)!==seg)l.push(seg)}
+      }
+    }
+  }
+  // What one at x,z going (ux,uz) does on the asphalt of the roads on that level: 0 none there, 1 goes over a plain
+  // street, 2 over a main road, 3 along one (or stands, without a heading).
+  const asphalt=(x,z,bridge,ux=0,uz=0)=>{
+    const l=grid.get(Math.floor(x/C)*65536+Math.floor(z/C))
+    let worst=0
+    if(l)for(let i=0;i<l.length;i++){
+      const g=l[i],a=(x-g.x)*g.dx+(z-g.z)*g.dz
+      if(a<0||a>g.len||!!g.w.bridge!==bridge)continue
+      const off=Math.abs((x-g.x)*g.dz-(z-g.z)*g.dx)
+      if(off>=g.r)continue
+      if(!(ux||uz)||Math.abs(ux*g.dx+uz*g.dz)>=RULE.straight)return 3
+      worst=Math.max(worst,g.big?2:1)
+    }
+    return worst
+  }
+  // Whether the side s (+ the right) of a leg is the inner one of a divided road: its other carriageway, of the same
+  // name and the other way, lies on that side.
+  const inner=(leg,s)=>{
+    const w=leg.way
+    if(!w?.oneway||!w.name)return false
+    const x=(leg.from[0]+leg.to[0])/2,z=(leg.from[1]+leg.to[1])/2,L=Math.hypot(leg.to[0]-leg.from[0],leg.to[1]-leg.from[1])||1
+    const hx=(leg.to[0]-leg.from[0])/L,hz=(leg.to[1]-leg.from[1])/L,back=leg.along===false?1:-1
+    return (names.get(w.name)||none).some(g=>{
+      if(g.w===w||(g.dx*hx+g.dz*hz)*back<RULE.straight)return false
+      const a=(x-g.x)*g.dx+(z-g.z)*g.dz
+      if(a<0||a>g.len)return false
+      const right=(g.x+g.dx*a-x)*-hz+(g.z+g.dz*a-z)*hx
+      return right*s>0&&Math.abs(right)<RULE.apart
+    })
+  }
+  const crossingAt=(list,x,z)=>{for(let i=0;i<list.length;i++){const w=list[i],a=(x-w.x)*w.dx+(z-w.z)*w.dz,c=(x-w.x)*-w.dz+(z-w.z)*w.dx;if(Math.abs(a)<w.half+.6&&Math.abs(c)<w.hw+1.2)return true}return false}
+  // A crossing over the road one would cross at x,z, near enough for viaCrossings to take the way to it.
+  const crossingNear=(list,x,z,ux,uz)=>{for(let i=0;i<list.length;i++){const w=list[i],a=(x-w.x)*w.dx+(z-w.z)*w.dz,c=(x-w.x)*-w.dz+(z-w.z)*w.dx;if(Math.abs(a)<REROUTE&&Math.abs(c)<w.hw+2&&Math.abs(ux*w.dx+uz*w.dz)<RULE.straight)return true}return false}
+  const amid=(x,z)=>onIsland(forks,x,z)||inMedian(medians,x,z)
+  const levelOf=legs=>{
+    const up=legs.some(l=>l.way?.bridge),down=legs.some(l=>!l.way?.bridge)
+    if(!up||!down)return ()=>up
+    return (x,z)=>{
+      let best=Infinity,bridge=false
+      for(const l of legs){const dx=l.to[0]-l.from[0],dz=l.to[1]-l.from[1],f=Math.max(0,Math.min(1,((x-l.from[0])*dx+(z-l.from[1])*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(x-l.from[0]-dx*f,z-l.from[1]-dz*f);if(d<best){best=d;bridge=!!l.way?.bridge}}
+      return bridge
+    }
+  }
+  // Whether one may be at x,z (going ux,uz): off the asphalt, over a plain street, or on a crossing.
+  const guard=(legs,wall,crossings)=>{
+    const level=levelOf(legs)
+    return (x,z,ux,uz)=>{
+      if(wall(x,z)||amid(x,z))return true
+      const on=asphalt(x,z,level(x,z),ux,uz)
+      return on>1&&!crossingAt(crossings,x,z)
+    }
+  }
+  const fit=e=>walkable(e.way,!far.has(e.way)),side=(leg,s)=>!leg.way||leg.width<5||fit(leg)&&!inner(leg,s)
+  return {
+    asphalt,guard,fit,side,
+    // Whether somebody may stand s metres to the right of a way's piece from a to b, d metres along it, with `room` m free
+    // either way along the pavement (side streets' mouths do not count).
+    stand(way,a,b,d,s,room=0){
+      const len=Math.hypot(b[0]-a[0],b[1]-a[1])||1,dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,x=a[0]+dx*d-dz*s,z=a[1]+dz*d+dx*s
+      if(!side({way,width:way.width,from:a,to:b,along:true},s)||asphalt(x,z,!!way.bridge)||amid(x,z))return false
+      return !room||[-room,room].every(r=>asphalt(x+dx*r,z+dz*r,!!way.bridge,dx,dz)<2&&!amid(x+dx*r,z+dz*r))
+    },
+    // Whether x,z beside a way is free of every carriageway, median and island.
+    free:(way,x,z)=>(way.width<5||fit({way}))&&!asphalt(x,z,!!way.bridge)&&!amid(x,z),
+    // A walker's way there and back along its legs, or null: wall(x, z) the houses, crossings the tile's (walkOf), seed
+    // for its crossings out on a street (null: none, an animal), extra further from the road.
+    plan(legs,{wall=()=>false,crossings=none,seed=null,extra=0,onRoad=(x,z)=>asphalt(x,z,false)>0}={}){
+      const level=levelOf(legs),hit=(x,z,ux,uz)=>{
+        if(wall(x,z)||amid(x,z))return true
+        const on=asphalt(x,z,level(x,z),ux,uz)
+        return on>1&&!crossingAt(crossings,x,z)&&!(on===2&&crossingNear(crossings,x,z,ux,uz))
+      }
+      const way=walkerPath(legs,extra,hit,seed===null?null:leg=>switchAt(leg,crossings,seed),side)
+      if(!way)return null
+      const out=trim(viaCrossings(way.slice(0,(way.length+1)/2),crossings,onRoad,wall),guard(legs,wall,crossings),(x,z)=>asphalt(x,z,level(x,z))>0)
+      return out&&[...out,...out.slice(0,-1).reverse()]
+    }
+  }
+}
+// The longest piece of a way where `bad(x, z, ux, uz)` is nowhere true, its ends off the road; null when none is long
+// enough. A way without a bad spot stays as it is.
+export function trim(points,bad,road,step=.5){
+  const samples=[]
+  for(let k=1;k<points.length;k++){
+    const [x,z]=points[k-1],[u,v]=points[k],len=Math.hypot(u-x,v-z)
+    if(len<1e-6)continue
+    const n=Math.max(1,Math.ceil(len/step)),ux=(u-x)/len,uz=(v-z)/len
+    for(let i=0;i<=n;i++){const X=x+(u-x)*i/n,Z=z+(v-z)*i/n;samples.push({x:X,z:Z,k,end:i===n,bad:bad(X,Z,ux,uz)})}
+  }
+  let best=null
+  for(let i=0;i<samples.length;i++){
+    if(samples[i].bad)continue
+    let j=i;while(j+1<samples.length&&!samples[j+1].bad)j++
+    let a=i,b=j
+    while(a<b&&road(samples[a].x,samples[a].z))a++
+    while(b>a&&road(samples[b].x,samples[b].z))b--
+    let len=0
+    for(let q=a+1;q<=b;q++)len+=Math.hypot(samples[q].x-samples[q-1].x,samples[q].z-samples[q-1].z)
+    if(len>=RULE.least&&(!best||len>best.len+1e-6))best={a,b,len}
+    i=j
+  }
+  if(!best)return null
+  if(!best.a&&best.b===samples.length-1)return points
+  const from=samples[best.a],to=samples[best.b],out=[[from.x,from.z]]
+  for(let k=from.k;k<to.k;k++)out.push(points[k])
+  out.push([to.x,to.z])
+  return out.filter((p,i)=>!i||Math.hypot(p[0]-out[i-1][0],p[1]-out[i-1][1])>1e-6)
+}

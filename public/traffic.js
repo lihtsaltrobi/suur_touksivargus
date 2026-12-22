@@ -96,7 +96,7 @@ export function edgeBetween(nodes,a,b){
 // The route ends at a dead end or once it is long enough.
 export function walk(nodes,first,from,seed,fit,maxLength){
   const to=key(first.a)===key(from)?first.b:first.a
-  const leg=(e,from,to)=>({from,to,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,from),park:parkSeen(e,from)}) // B1618
+  const leg=(e,from,to)=>({from,to,width:e.width,len:e.len,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,from),park:parkSeen(e,from),way:e.way,along:key(e.a)===key(from)}) // B1618; B1778: and its way
   const legs=[leg(first,from,to)]
   let edge=first,total=first.len
   while(total<maxLength){
@@ -208,38 +208,56 @@ export function laneMarks(way){
 // Where a walker can keep beside a leg, best first: its own pavement, closer to the kerb, then the other
 // pavement. On a path it may also use the middle.
 // B1618: on a pavement with cars half up on it (a leg's park, half-parking-rules.js), further out, past their sides.
+// B1778: beside a carriageway (5 m and wider) never in the road itself, however little room its sides have.
 function lanesFor({width,park},extra,last){
-  const far=width/2+.65+extra,list=width<4?[far,far*.6,0]:[far,far+.9,width/2+.15,width/2-.5]
+  const far=width/2+.65+extra,list=width<4?[far,far*.6,0]:width<5?[far,far+.9,width/2+.15,width/2-.5]:[far,far+.9,width/2+.15]
   const out=(s,k)=>k>0&&width>=4&&s>=far?s+HALF.walk:s
   const own=list.map(s=>-out(s,park?.[1])),other=list.map(s=>out(s,park?.[0]))
   return last>0?[...other,...own]:[...own,...other]
 }
-// How far from p towards q the way is free, in metres.
+const reachOf=o=>Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1])||1
+// How far from p towards q the way is free, in metres. hit(x, z, ux, uz) also gets the heading (B1778).
 function freeFor(p,q,hit){
-  const len=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(len/.5))
-  for(let i=0;i<=n;i++)if(hit(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n))return i?len*(i-1)/n:-1
+  const len=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(len/.5)),ux=(q[0]-p[0])/len,uz=(q[1]-p[1])/len
+  if(len<1e-6)return 0 // the same spot: it was asked with a heading already
+  for(let i=0;i<=n;i++)if(hit(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n,ux,uz))return i?len*(i-1)/n:-1
   return len
 }
 const open=(points,hit)=>points.every((p,i)=>!i||freeFor(points[i-1],p,hit)>=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])-1e-9)
+// B1778: the corner where the pavement from p to q meets the one from a to b: their lines' meeting point, when it lies on
+// from p, before b and near the junction (q and a are abeam of its middle, out on each other's street).
+function cornerOf(p,q,a,b,reach){
+  const one=unit(p,q),two=unit(a,b),den=one.dx*two.dz-one.dz*two.dx
+  if(!(one.len>.1&&two.len>.1)||Math.abs(den)<.17)return null
+  const s=((a[0]-p[0])*two.dz-(a[1]-p[1])*two.dx)/den,t=((a[0]-p[0])*one.dz-(a[1]-p[1])*one.dx)/den
+  if(s<.3||t>two.len-.3||s>one.len+reach||t<-reach)return null
+  return [p[0]+one.dx*s,p[1]+one.dz*s]
+}
 // A walker keeps to the pavements and simply turns around at both ends. hit(x,z) tells where a wall
 // stands (B1010): the walker changes side or goes round by the junction, and turns back where nothing
 // is free. null when there is no room to walk at all.
 // extra moves the path further from the road, for animals near the walls.
 // B978: cross(leg) may tell how far along a leg the walker goes over to the other pavement (a crossing out on the
 // street, crossings-rules.js switchAt); it keeps to that side then.
-export function walkerPath(legs,extra=0,hit=()=>false,cross=null){
-  const out=[];let last=-1,length=0
+// B1778: side(leg, s) tells whether anybody walks on that side of a leg's street.
+export function walkerPath(legs,extra=0,hit=()=>false,cross=null,side=()=>true){
+  const out=[];let last=-1,length=0,lane=false,wide=0 // lane: the last piece runs beside a leg
   for(const leg of legs){
-    const at=out.at(-1),lanes=lanesFor(leg,extra,last)
+    const at=out.at(-1),before=lane?out.at(-2):null,lanes=lanesFor(leg,extra,last).filter(s=>!s||side(leg,s)),reach=wide+leg.width+4
+    wide=leg.width
     const ways=lanes.flatMap(s=>{
       const a=beside(leg,0,s),b=beside(leg,leg.len,s)
       if(!at)return [{s,a,b,via:[]}]
+      const turn=before&&cornerOf(before,at,a,b,reach)
+      if(turn&&open([before,turn,b],hit))return [{s,a:turn,b,via:[],turn}]
       const via=[[],[leg.from]].find(v=>open([at,...v,a],hit))
       return via?[{s,a,b,via}]:[]
     })
     const whole=ways.find(o=>open([o.a,o.b],hit))
-    const d=whole&&cross?.(leg)
-    if(d>0&&d<leg.len){
+    lane=true
+    if(whole?.turn)out.pop()
+    const d=whole&&side(leg,-whole.s)&&cross?.(leg)
+    if(d>0&&d<leg.len&&(!whole.turn||d>leg.len-reachOf(whole))){
       const over=[beside(leg,d,whole.s),beside(leg,d,-whole.s),beside(leg,leg.len,-whole.s)]
       if(open(over,hit)){out.push(...whole.via,whole.a,...over);last=-whole.s;length+=leg.len;continue}
     }
@@ -248,13 +266,13 @@ export function walkerPath(legs,extra=0,hit=()=>false,cross=null){
     let best=null
     for(const o of ways){
       const go=freeFor(o.a,o.b,hit)-.6
-      if(go>(best?.go??2.5))best={go,points:[...o.via,o.a,beside(leg,go,o.s)]}
+      if(go>(best?.go??2.5))best={go,turn:o.turn,points:[...o.via,o.a,[o.a[0]+(o.b[0]-o.a[0])*go/reachOf(o),o.a[1]+(o.b[1]-o.a[1])*go/reachOf(o)]]}
     }
     if(!at)for(const o of ways){
       const go=freeFor(o.b,o.a,hit)-.6
       if(go>(best?.go??2.5)+(best?.on?0:1))best={go,on:true,s:o.s,points:[beside(leg,leg.len-go,o.s),o.b]}
     }
-    if(best){out.push(...best.points);length+=best.go}
+    if(best){if(best.turn)out.pop();out.push(...best.points);length+=best.go}
     if(!best?.on)break
     last=best.s
   }

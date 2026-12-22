@@ -15,14 +15,14 @@ import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restI
 import {joins as joinsGroup,outward as awayFromRoad,swing as companySwing,spot as companySpot,pull as companyPull,towards as companyEase,every as companyEvery} from './company-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
-import {edges,onIsland,inMedian} from './road-joins.js'
+import {edges} from './road-joins.js'
 import {nearbyTraffic,nearbyPeople,clearance,sidestep,patience,detour,ahead} from './spacing.js'
 import {nearby} from './rail.js'
 import {terrain,pavement} from './streets.js'
 import {late} from './build-steps.js'
 import {mud} from './winter.js'
 import {now as today} from './season.js'
-import {network,edgeBetween,walk as route,drive,laneMarks,walkerPath,sampler,bodywork,country} from './traffic.js'
+import {network,edgeBetween,walk as route,drive,laneMarks,sampler,bodywork,country} from './traffic.js'
 import {surveying} from './rounds.js'
 import {tyreEffect} from './tyres.js'
 import {animal,animalKind,kinds} from './animals.js'
@@ -68,7 +68,8 @@ import {live as outside,keen} from './weather-npc-rules.js'
 import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
 import {settle as settleLights} from './signal-places-rules.js'
-import {plan as crossingPlan,switchAt,viaCrossings} from './crossings-rules.js'
+import {plan as crossingPlan} from './crossings-rules.js'
+import {walkerWays} from './walker-ways-rules.js'
 import {signArt} from './crossing-signs.js'
 import {junctionSigns} from './signs-rules.js'
 import {signPoles,signArt as roadSignArt} from './road-signs.js'
@@ -119,6 +120,8 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   for(const y of t.yields)for(const q of y.points)q.y=terrain(t,q.x,q.z)+.08
   signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z))
   t.crossWalks=crossings.walks
+  yield
+  const walking=walkerWays(t) // B1778: where people may walk here
   yield
   // B977: the give way and stop signs of the junctions without lights (signs-rules.js), the map's or by the rules, and
   // where their side road waits for the main road's traffic (signals.js); the signs are put up below, after the posts.
@@ -262,11 +265,11 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           else t.cars.push(car)
           const offset=mate?(index++,mate.offset):index++*29,speed=mate?mate.speed:wheels?wheels.speed:walk?step.speed:7
           // Each actor follows its own route through the junctions, out and back.
-          const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,()=>true,120))
+          const home=edgeBetween(streets,[x,z],[u,v]),legs=walk&&(mate?mate.legs:route(streets,home,[x,z],seed,walking.fit,120))
           if(!walk){yield* surveying(streets,least(type));yield}
           let path=walk?null:drive(streets,home,[x,z],seed,least(type),320,speed),planned=-1
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
-          let stepOff=0,stepTo=0,stepAt=0,blockedAt=null
+          let stepOff=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false
           const bump=car.bump={x:0,z:0},footing=standing(heightAt),lies=walk?null:lying(groundLie) // B1735
           const neighbors=[]
@@ -293,7 +296,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           // B1010: the way round the houses, planned again when the houses around have changed.
           // B978: over the street at a crossing out on it now and then, and over the side streets at their zebras.
           const crossSeed=mate?mate.seed:seed
-          const plan=()=>{planned=walls.version;const wall=walls.along(legs);blockedAt=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z);const way=walkerPath(legs,0,blockedAt,leg=>switchAt(leg,t.crossWalks,crossSeed));path=way&&sampler(viaCrossings(way,t.crossWalks,surface.under,wall),speed)}
+          const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
@@ -447,7 +450,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
             const pausing=walk&&!fright&&!rec.talking&&!rec.kerb?restInto(time,habit):-1,doing=pausing>=0?habitShown(habit.kind,rec.role):null
             if(doing==='window'){
               const slot=Math.floor(time/habit.every)
-              if(slot!==restSlot){restSlot=slot;const rx=-Math.cos(heading)*2.5,rz=Math.sin(heading)*2.5;restSide=blockedAt?.(X+rx,Z+rz)?1:blockedAt?.(X-rx,Z-rz)?-1:1}
+              if(slot!==restSlot){restSlot=slot;const rx=-Math.cos(heading)*2.5,rz=Math.sin(heading)*2.5;restSide=wallAt?.(X+rx,Z+rz)?1:wallAt?.(X-rx,Z-rz)?-1:1}
               actor.rotation.y+=habitTurn(doing,restSide,pausing,habit)
             }
             if(walk&&!rec.talking){
@@ -480,7 +483,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               if(gone){gone=false;pet.visible=!!trail}
               if(known!==walls.version&&!walls.stale(legs,known))known=walls.version
               if(known!==walls.version&&walls.turn()){
-                known=walls.version;const wall=walls.along(legs),hit=(x,z)=>wall(x,z)||onIsland(t.forks,x,z)||inMedian(t.medians,x,z),way=walkerPath(legs,1.1,hit)||walkerPath(legs,.2,hit)
+                known=walls.version;const o={wall:walls.along(legs),crossings:t.crossWalks,onRoad:surface.under},way=walking.plan(legs,{...o,extra:1.1})||walking.plan(legs,{...o,extra:.2})
                 trail=way&&sampler(way,pace);pet.visible=!!trail
               }
               if(!trail){pet.position.set(5e5,-60,0);return}

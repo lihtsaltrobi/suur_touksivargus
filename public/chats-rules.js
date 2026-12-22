@@ -20,7 +20,8 @@ export const hash=(x,z)=>{let h=Math.imul(x|0,0x27d4eb2d)^Math.imul(z|0,0x165667
 // Each spot belongs to the tile it lies in. x,z: the middle of the pair; dx,dz: along the street.
 // B1594: season (season.js now.season): in Pärnu more pairs in summer and fewer in winter, many of them Finnish, and
 // pairs beside the footways along the beach too (parnu-rules.js).
-export function spots(t,edges,season){
+// walking: walker-ways-rules.js walkerWays(t); no pair on a carriageway, a median or beside a fast road (B1778).
+export function spots(t,edges,season,walking=null){
   const out=[]
   for(const w of t.ways||[]){
     if(!w.line||w.line.length<2||w.bridge||w.tunnel)continue
@@ -37,9 +38,13 @@ export function spots(t,edges,season){
         const own=street?pairShare(cx,cz,season):null,busy=street&&own==null&&busyAt(cx,cz,t),need=busy?frac(seed)/share:null
         if(busy?need>=Math.min(more,peak(busy)):frac(seed)>=(street?own:onBeach(cx,cz)?pairShare(cx,cz,season):0))continue
         // Side -1 is the right of the line (pavement bit 4), +1 the left (bit 8), as in streets.js add().
-        const side=seed&1?1:-1
-        if(street&&!(edges(w,next)&(side<0?4:8)))continue
-        const o=side*(w.width/2+(street?1.15:1.5))
+        // B1778: the other pavement where theirs lies on another carriageway or a median.
+        const off=w.width/2+(street?1.15:1.5),lean=seed&1?1:-1
+        const paved=s=>edges(w,next)&(s<0?4:8),room=s=>!walking||walking.stand(w,w.line[i-1],w.line[i],k,-s*off,life.speed*life.walk)
+        if(street&&!paved(lean))continue
+        const side=!street||room(lean)?lean:paved(-lean)&&room(-lean)?-lean:0
+        if(!side)continue
+        const o=side*off
         // road: the way from the pair to the kerb.
         // B1519: in Valga some pairs are over from Valka and talk Latvian, more of them nearer the border.
         // B1594: in Pärnu many are Finnish tourists.
