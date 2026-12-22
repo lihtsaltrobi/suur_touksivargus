@@ -3,8 +3,8 @@
 // drawn each frame with the camera nudged by a fraction of a pixel (a Halton 2,3 sequence, `jitter`), and blended with
 // the picture of the frames before (the history), moved to where the camera now looks (reprojected by the depth). Thin
 // wires, poles, fences and window grids stop crawling, and the screen-door cross-fades (fade-art.js, grove.js), whose
-// pattern then turns each frame (`ditherFrame`), are averaged into a smooth blend. Moving cars and walkers carry no
-// motion of their own: the history is pulled into the colours the pixel's neighbours show now (YCoCg variance
+// pattern then turns each frame (`ditherFrame`), are averaged into a smooth blend. Near vehicles
+// and players are carried with their own motion (B1792, taa-movers-rules.js), what moves further off is not: the history is pulled into the colours the pixel's neighbours show now (YCoCg variance
 // clipping, `clip`), so they leave no trail. Only the 3D picture: the HUD is HTML above the canvas and stays sharp.
 export const modes=['msaa','taa','both']
 export const labels={msaa:'MSAA',taa:'TAA',both:'TAA + MSAA'}

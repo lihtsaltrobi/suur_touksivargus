@@ -6,7 +6,7 @@
 //     the city and its occlusion (ao.js, which reads the same depth) are drawn, so nothing else sees the nudge.
 //  2. resolve(): for each pixel its point (from the depth, the nearest of five taps so an edge keeps its own) is
 //     carried to where the camera saw it last frame (one matrix: last view-projection × this one's inverse, made in
-//     double precision on the processor), the history read there (Catmull-Rom, so it stays sharp), clipped into the
+//     double precision on the processor; B1792: a near vehicle's or player's with it, taa-movers.js), the history read there (Catmull-Rom, so it stays sharp), clipped into the
 //     colours of the pixel's 3×3 neighbours now (YCoCg mean ± gamma σ), so a moving car leaves no ghost, and blended
 //     with this frame (luminance-weighted, more of this frame the further the history moved). Into a half-float
 //     picture, the next frame's history.
@@ -15,6 +15,8 @@
 // (taa-rules.js reset). The HUD is HTML over the canvas and untouched.
 import {modes,labels,known,active,storeKey,temporal,samplesFor,jitter,ndc,ditherFrame,blend,clamp,sharpen,reset} from './taa-rules.js'
 import {T} from './art.js'
+import {MOVERS} from './taa-movers-rules.js'
+import {uniforms as movers,track} from './taa-movers.js'
 import {level} from './quality.js'
 import {dither} from './fade-art.js'
 import {onSetup,testApi,renderer,camera,canvas,w,p} from './game.js'
@@ -33,7 +35,7 @@ export function choose(m){
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
 const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false})
-const resolver=pass(`uniform sampler2D cur,hist,depthMap;uniform mat4 reproj;uniform vec2 size;uniform float fresh,base,perPixel,most,gamma;
+const resolver=pass(`uniform sampler2D cur,hist,depthMap;uniform mat4 reproj,toLocal[${MOVERS.most}],toPrev[${MOVERS.most}];uniform vec4 hull[${MOVERS.most}];uniform int movers;uniform float farthest;uniform vec2 size,signs;uniform float fresh,base,perPixel,most,gamma;
 vec3 ycc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
 vec3 rgb(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
 // Catmull-Rom from five bilinear taps (the corners' weights are small and left out), so the history is not blurred
@@ -63,7 +65,12 @@ void main(){
     if(x*y==0)near=min(near,texelFetch(depthMap,q,0).x);
   }
   vec2 uv=(vec2(p)+.5)/size;
-  vec4 q=reproj*vec4(uv*2.-1.,near*2.-1.,1.);
+  vec4 at=vec4(uv*2.-1.,near*2.-1.,1.),q=reproj*at;
+  // B1792: a point of a near vehicle or player, or of the signs over it, comes from where that was (taa-movers.js).
+  if(near<farthest)for(int i=0;i<movers;i++){
+    vec4 l=toLocal[i]*at;l/=l.w;vec4 b=hull[i];vec2 off=abs(l.xz);
+    if(l.y>=b.y&&(l.y<=b.w?off.x<=b.x&&off.y<=b.z:l.y<=signs.y&&max(off.x,off.y)<=signs.x)){q=toPrev[i]*l;break;}
+  }
   vec2 prev=q.xy/q.w*.5+.5;
   if(q.w<=0.||any(lessThan(prev,vec2(0.)))||any(greaterThan(prev,vec2(1.)))){gl_FragColor=vec4(c,1.);return;}
   vec3 mean=m1/9.,sd=sqrt(max(m2/9.-mean*mean,vec3(0.)));
@@ -72,7 +79,7 @@ void main(){
   float wc=a/(1.+now.x),wh=(1.-a)/(1.+h.x);
   gl_FragColor=vec4(max(rgb((now*wc+h*wh)/(wc+wh)),vec3(0.)),1.);
 }`,{cur:{value:null},hist:{value:null},depthMap:{value:null},reproj:{value:new T.Matrix4()},size:{value:new T.Vector2()},
-  fresh:{value:1},base:{value:blend.base},perPixel:{value:blend.perPixel},most:{value:blend.most},gamma:{value:clamp.gamma}})
+  fresh:{value:1},base:{value:blend.base},perPixel:{value:blend.perPixel},most:{value:blend.most},gamma:{value:clamp.gamma},...movers})
 const output=pass(`uniform sampler2D src;uniform float amount;
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(src,0)-1;
@@ -108,7 +115,7 @@ export function composite(width,height){
 }
 
 const state={frame:0,reason:'',resets:0,valid:false,mode:'msaa',last:null,jitter:[0,0]}
-const curVP=new T.Matrix4(),prevVP=new T.Matrix4(),saved=new T.Matrix4(),savedInverse=new T.Matrix4(),dir=new T.Vector3()
+const curVP=new T.Matrix4(),prevVP=new T.Matrix4(),lastVP=new T.Matrix4(),inverse=new T.Matrix4(),saved=new T.Matrix4(),savedInverse=new T.Matrix4(),dir=new T.Vector3()
 let jittered=false
 // Before the city is drawn into a width×height picture: false (and the fades' pattern standing still) when TAA is
 // off, else the projection nudged and the history judged.
@@ -132,7 +139,8 @@ export function begin(width,height){
   if(why){state.reason=why;state.resets++}
   resolver.uniforms.fresh.value=why?1:0
   // Last frame's view-projection × the inverse of this one's: a point of this picture to where it was in the last.
-  resolver.uniforms.reproj.value.copy(curVP).invert().premultiply(prevVP)
+  inverse.copy(curVP).invert();lastVP.copy(prevVP)
+  resolver.uniforms.reproj.value.multiplyMatrices(prevVP,inverse)
   prevVP.copy(curVP)
   const [jx,jy]=state.jitter=jitter(state.frame),[nx,ny]=ndc([jx,jy],width,height),e=camera.projectionMatrix.elements
   saved.copy(camera.projectionMatrix);savedInverse.copy(camera.projectionMatrixInverse)
@@ -153,6 +161,7 @@ export function unjitter(){
 // `to` (null: the screen).
 export function resolve(colour,depth,to){
   const [a,b]=history,u=resolver.uniforms
+  track(curVP,inverse,lastVP,u.fresh.value>.5)
   u.cur.value=colour;u.depthMap.value=depth;u.hist.value=a.texture;u.size.value.set(a.width,a.height)
   run(resolver,b)
   output.uniforms.src.value=b.texture

@@ -4,7 +4,8 @@
 // A thing of its own (a group, a car) gets a see-through copy of each of its materials. One copy of a part batched with
 // many others (an instance) is put away while a see-through stand-in of that one copy is drawn in its place.
 import {T} from './art.js'
-import {G,onFrame,p,camera,copter,scene,town,testApi} from './game.js'
+import {G,onFrame,p,w,net,camera,copter,scene,town,testApi} from './game.js'
+import {together} from './seats.js'
 import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
 import {aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,cap,partReach} from './see-through-rules.js'
@@ -12,7 +13,7 @@ import {aims,looks,blocks,touches,sizeOf,step,opacity,wanted,due,margin,cap,part
 const rc=new T.Raycaster(),hits=[],probe=new T.Mesh(),m=new T.Matrix4(),world=new T.Matrix4(),box=new T.Box3(),ball=new T.Sphere(),inv=new T.Matrix4()
 const heights=[],rays=Array.from({length:3},()=>({x:0,y:0,z:0,ex:0,ey:0,ez:0,way:new T.Vector3(),far:0}))
 const eye=new T.Vector3()
-let off=false,fresh=0,rayCount=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,looked=0,tested=0
+let off=false,fresh=0,rayCount=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,crewed=new Set(),looked=0,tested=0
 // Faded things: a mesh of its own with its see-through material, or one instance with its stand-in.
 const entries=Array.from({length:160},()=>({on:false,inst:false,src:null,i:0,unit:null,orig:null,mat:null,ghost:null,local:new T.Matrix4(),k:0,seenAt:0,missed:0,ver:-1}))
 const ghosts=new T.Group();ghosts.name='see-through'
@@ -147,7 +148,7 @@ function unitMeets(o){
   return false
 }
 function unit(o,depth){
-  if(!o.visible||o===me||o===ghosts||o.userData.building||o.isLight||o.isPoints||o.isLine||o.isSprite||containers.has(o))return
+  if(!o.visible||o===me||crewed.has(o)||o===ghosts||o.userData.building||o.isLight||o.isPoints||o.isLine||o.isSprite||containers.has(o))return
   if(o.isInstancedMesh){instances(o);return}
   if(checked.get(o)===pass||!sphereOf(o)||!near(ball))return
   if(sizeOf(ball.radius)==='open'){
@@ -232,6 +233,10 @@ function look(){
   for(const e of entries)if(e.on)e.missed++
   me=G.actors?.get('me')
   kind=p.ride||p.seat?.type||''
+  // B1792: the car one rides along in is its driver's, and the others in it are no obstacle either: its roof, always
+  // between the camera and a passenger, blinked see-through.
+  crewed.clear()
+  if(kind)for(const q of w?.others||[])if(together(q,p,net.id)){const o=G.actors.get(q.id);if(o)crewed.add(o)}
   if(off||!me||!looks({near:!me.visible,passenger:!!G.passenger,drone:copter.flying,bino:!!G.bino}))return
   aim()
   if(!rayCount)return

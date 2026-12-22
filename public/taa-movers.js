@@ -1,0 +1,59 @@
+// B1792: the near vehicles and players of this frame with where they were in the last (taa-movers-rules.js), as the
+// matrices taa.js's resolve reads: from this picture into the thing's own frame, and from there into the last picture.
+import {T} from './art.js'
+import {driven} from './lamps.js'
+import {MOVERS,SIGNS,boxOf,nearest,leapt} from './taa-movers-rules.js'
+import {G,p,w,town,camera} from './game.js'
+
+const most=MOVERS.most
+export const uniforms={
+  movers:{value:0},
+  toLocal:{value:Array.from({length:most},()=>new T.Matrix4())},
+  toPrev:{value:Array.from({length:most},()=>new T.Matrix4())},
+  hull:{value:Array.from({length:most},()=>new T.Vector4())}, // half width, floor, half length, top
+  signs:{value:new T.Vector2(SIGNS.half,SIGNS.top)},
+  farthest:{value:1} // the depth past which no box reaches
+}
+const was=new WeakMap(),records=[],list=[],box={},v=new T.Vector3()
+let frame=0
+function add(o,kind,me){
+  if(!o?.visible||!boxOf(kind,box))return
+  const q=records[list.length]??={o:null,kind:'',d:0},e=o.matrixWorld.elements
+  q.o=o;q.kind=kind;q.d=me?0:Math.hypot(e[12]-camera.position.x,e[13]-camera.position.y,e[14]-camera.position.z)
+  list.push(q)
+}
+// After the city is drawn (its matrices are this frame's). vp, last: the view-projections of this and the last picture.
+// fresh: no history to read, only remember where everything is.
+export function track(vp,inverse,last,fresh){
+  frame++;list.length=0
+  uniforms.movers.value=0
+  if(p.room!=='city'||w.game)return
+  const own=G.actors.get('me')
+  for(const q of driven())add(q.o,q.kind in ALIAS?ALIAS[q.kind]:q.kind,q.me||q.id===p.seat?.with)
+  for(const q of town.transit.live)for(let i=1;i<q.parts.length;i++)add(q.parts[i],q.kind===4?'tram':q.k.build?'coach':'bus')
+  for(const [id,o] of G.actors){
+    const q=id==='me'?p:w.others.find(q=>q.id===id)
+    if(q&&!q.ride&&!q.seat&&q.room==='city')add(o,'',o===own)
+  }
+  let n=0,reach=0
+  for(const q of nearest(list)){
+    const now=q.o.matrixWorld,old=was.get(q.o)
+    if(old&&old.frame===frame-1&&!fresh){
+      const a=now.elements,b=old.m.elements
+      if(!leapt(a[12]-b[12],a[13]-b[13],a[14]-b[14])){
+        boxOf(q.kind,box)
+        uniforms.toLocal.value[n].copy(now).invert().multiply(inverse)
+        uniforms.toPrev.value[n].multiplyMatrices(last,old.m)
+        uniforms.hull.value[n].set(box.x,box.floor,box.z,box.high)
+        reach=Math.max(reach,q.d||Math.hypot(a[12]-camera.position.x,a[13]-camera.position.y,a[14]-camera.position.z));n++
+      }
+    }
+    if(old){old.m.copy(now);old.frame=frame}else was.set(q.o,{m:now.clone(),frame})
+  }
+  uniforms.movers.value=n
+  // The furthest box's end as a depth of the picture.
+  if(n){camera.getWorldDirection(v).multiplyScalar(reach+8).add(camera.position).applyMatrix4(vp);uniforms.farthest.value=v.z*.5+.5}
+  for(const q of records)q.o=null
+}
+// The police's own bodies are the plain ones (lamps.js kindOf()).
+const ALIAS={Patrol:'Car',PatrolVan:'Van'}
