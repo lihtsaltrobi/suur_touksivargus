@@ -23,7 +23,7 @@ export function placeOf(x,z){
 
 // ---- The others, by the strip. Strip 0 has the whole of downtown Tallinn. A strip has its own and the next one's.
 export const STRIP=3000
-const near={'-4':'Tosla','-3':'Aiksamm','-2':'Toidujota','-1':'Aukude',0:'Coupe',1:'Tosla',2:'Aukude',3:'SUV',4:'Toidujota',5:'Tosla',6:'Crossover',
+const near={'-4':'Tosla','-3':'Aiksamm','-2':'Toidujota','-1':'Aukude',0:'Coupe',1:'Tosla',2:'Aukude',3:'Sport',4:'Toidujota',5:'Tosla',6:'Crossover',
   [stripOf(centres[1][0])]:'Tosla'} // Tartu
 const rare=['Sport','Coupe','Crossover'],tall=['SUV','Toidujota']
 export function stripOf(x){return Math.floor((x-600)/STRIP+.5)}
@@ -41,7 +41,7 @@ const fits=(kind,x,z)=>kind!=='Tosla'||centres.slice(0,2).some(([u,v])=>Math.hyp
 const few={city:{Laada:1,Aiksamm:1,Sport:2,SUV:4,Aukude:4,Tosla:4},town:{Laada:2,Aiksamm:1,Aukude:4}}
 export function mixAt(x,z){
   const place=placeOf(x,z),i=stripOf(x),pair=[own(i),own(i+1)].filter(k=>fits(k,x,z))
-  if(place==='downtown')return {Sport:2,Coupe:4,Tosla:4,Pemm:6,Aukude:5}
+  if(place==='downtown')return {Crossover:2,Coupe:4,Tosla:4,Pemm:6,Aukude:5}
   if(place==='city'){
     const others=Object.fromEntries(pair.map(k=>[k,few.city[k]||3]))
     return Math.abs(i)<2&&x<centres[1][0]/2?{Pemm:5,...others,Aukude:6}:{Pemm:5,...others,Estate:others.Aukude?5:8}

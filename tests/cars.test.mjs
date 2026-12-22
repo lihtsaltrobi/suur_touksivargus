@@ -51,7 +51,7 @@ test('traffic mixes body styles the same way for everyone, the wedge rarely and 
     count[car.type]=(count[car.type]||0)+1
   }
   const share=type=>(count[type]||0)/7200
-  assert.ok(share('Sport')>.01&&share('Sport')<.1)
+  assert.ok(share('Sport')<.1&&share('Crossover')>.01) // B1884: the wedge gave its places round the start to the tall Põrsas
   assert.ok(share('Coupe')+share('Crossover')>.08&&share('Coupe')+share('Crossover')<.25)
   assert.ok(share('Car')+share('Estate')+share('Aukude')+share('Pemm')>.65) // B1884: the big saloon took places of the SUV, the estate and the plain car; the long estate stands for the ordinary one here
   for(const type of ['Pemm','Aukude','Car'])assert.ok(share(type)>.12,type)
