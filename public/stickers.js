@@ -82,10 +82,13 @@ function bodyOf(o){
   if(had)return had
   if(models.size!==size){size=models.size;known=new WeakSet(models.values())}
   let found=null
-  o.traverse(m=>{if(!found&&m.isMesh&&(known.has(m.geometry)||known.has(m.userData.whole)))found=m})
+  o.traverse(m=>{if(!found&&m.isMesh&&(known.has(m.geometry)||known.has(m.userData.whole)||known.has(m.userData.dent?.base)))found=m})
   if(found)o.userData.b1027body=found
   return found
 }
+// B1783: the places are those on the whole body; a crumpled tail (dents.js) has lost its stickers.
+const shapeOf=body=>body.userData.dent?.base||(body.userData.whole?.isBufferGeometry?body.userData.whole:body.geometry)
+const bentTail=body=>body.userData.dent?.crush[1]>0
 // Drawn now: visible all the way up to the scene.
 function shown(o){
   for(;o;o=o.parent){if(!o.visible)return false;if(o===scene)return true}
@@ -128,10 +131,10 @@ function gather(cx,cz){
 // The sticker list of an object drawn by rides.js or sync.js, for its id: a new car there is a new object.
 function onObject(e){
   const body=bodyOf(e.o)
-  if(!body)return null
+  if(!body||bentTail(body))return null
   const had=e.o.userData.b1027
   if(had?.id===e.id&&had.body===body)return had
-  return e.o.userData.b1027={id:e.id,body,list:resolve('d:'+e.type,()=>body.userData.whole||body.geometry,e.list)}
+  return e.o.userData.b1027={id:e.id,body,list:resolve('d:'+e.type,()=>shapeOf(body),e.list)}
 }
 function put(list,world,d){
   const a=fadeAt(d)
@@ -153,9 +156,9 @@ onFrame(585,()=>{
     if(n.car){
       const {car}=n,a=car.actor,d=away(a.position.x,a.position.y,a.position.z)
       if(d>=far||car.stolen||car.off||car.on===false||!shown(a))continue
-      const body=bodyOf(a);if(!body)continue
+      const body=bodyOf(a);if(!body||bentTail(body))continue
       // A traffic car is never wrecked; its body is the same for every paint of its style.
-      car.b1027on??=resolve('d:'+car.type,()=>body.userData.whole||body.geometry,car.b1027)
+      car.b1027on??=resolve('d:'+car.type,()=>shapeOf(body),car.b1027)
       body.updateWorldMatrix(true,false);put(car.b1027on,body.matrixWorld,d)
     }else if(n.q){
       const {q}=n,d=away(q.x,q.y,q.z)

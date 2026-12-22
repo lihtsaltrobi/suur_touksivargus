@@ -8,6 +8,8 @@ import * as stroke from './stroke-rules.js'
 import {cabPaint,doorDecal,hailed} from './bolt-rules.js'
 import {cabBody} from './cab-body.js'
 import {leafDecal} from './hatch-art.js'
+import {dentLeaf} from './dents.js'
+import {crushShown} from './crush-rules.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
@@ -80,7 +82,8 @@ const paintOf=q=>q.cab?cabPaint(q.color):q.patrol?patrolBlue:q.color
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 // B1616: bolt, the body of a ride-hailing taxi (B1820: or a police one, without a wordmark): its wordmark swings with the leaf and the opening covers the body's.
 // B1819: the opening of a classic taxi's covers its checks too.
-function door(parent,type,color,side,bolt=null){
+// B1783: crush, the car's dents (crush-rules.js crushShown): over a caved side the leaf is bent like it.
+function door(parent,type,color,side,bolt=null,crush=null){
   const d=doorOf(bolt||type),g=group(parent),decal=hailed.includes(bolt)&&doorDecal(d,side)
   const paint=type==='Van'?vanPaint(limitPaint(type,color??defaultPaint)):limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
   if(decal)box(g,0x17151f,...decal.opening)
@@ -93,6 +96,7 @@ function door(parent,type,color,side,bolt=null){
   frame.rotation.z=side*Math.atan(d.inset/height)
   for(const end of [-1,1])box(frame,paint,0,height/2,end*(d.length/2-.04),.05,height,.07)
   box(frame,paint,0,height,0,.05,.06,d.length)
+  if(crush)dentLeaf(g,bolt||type,crush)
   return {g,swing(u){leaf.rotation.y=side*1.15*u}}
 }
 // Tilt the torso around the hips, forward when negative. The torso's origin is on the ground.
@@ -120,7 +124,7 @@ export function acting(world){
   }
   // The shut door of a car that someone has just left.
   function closeDoor(car,side,now){
-    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side,coachOf(car))
+    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side,coachOf(car),crushShown(car.crush,car.wear))
     extra(g,now,now+lengths.exit,age=>leaf.swing(1-smooth(age,.3,.62)))
   }
   function finish(o){
@@ -137,7 +141,7 @@ export function acting(world){
     if(kind==='enter'||kind==='steal'){
       const from=toLocal(q,before),side=from.x>0?1:-1
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
-      act.door=door(act.props,q.ride,paintOf(q),side,coachOf(q))
+      act.door=door(act.props,q.ride,paintOf(q),side,coachOf(q),crushShown(q.crush,q.wear))
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
       if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now,q.patrol,q.mupo)
     }else if(kind==='mount')act.from=toLocal(q,before)

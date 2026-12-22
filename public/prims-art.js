@@ -178,6 +178,7 @@ export function dispose(g){
     if(o.userData.shell)shells.delete(o)
     if(o.userData.figure)o.skeleton.dispose() // B1739
     if(o.userData.held)heldGuns.delete(o)
+    if(o.userData.dent){o.userData.dent.users--;delete o.userData.dent} // B1783: a bent body, shared (dents.js)
     if(o.isInstancedMesh)o.dispose()
     if(o.isSkinnedMesh&&o.userData.walker)o.skeleton.dispose()
     if(o.userData.tileGeometry)o.geometry.dispose()

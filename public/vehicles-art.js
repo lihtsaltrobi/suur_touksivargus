@@ -1,17 +1,15 @@
 // B988: vehicles and rides (cars, the van, the motorbike, the scooter, skis and board), their wheels, wear and flat
 // tyres, the crate and the office Octavia.
 import {wheelSpots} from './tyres.js'
-import {hulls} from './thing-rules.js'
 import {crushShown} from './crush-rules.js'
 import {looks,brokenKey} from './glass-rules.js'
 import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,bakedGeometry,models,shells,painted} from './prims-art.js'
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
-import {sizes} from './bolt-rules.js'
+import {dent} from './dents.js'
 import {vanGold,vanPaint} from './van-rules.js'
 import {crank,rear} from './cycle-rules.js'
-import {officialSizes} from './patrol-rules.js'
 import {steering} from './hand-place-rules.js'
 // Every paint keeps its own baked model for good, and other players choose the
 // paint. Past the limit new paints get the default one, so memory stays bounded.
@@ -36,7 +34,8 @@ export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type,crush
   // shows them on the side that was hit (crush-rules.js); what no side carries, and any other vehicle's, at the front.
   const shown=crushShown(wheelSpots[type]?crush:undefined,wear)
   if(shown){
-    shown.forEach((n,i)=>{if(n)dentSide(o,o.userData.body||type,i,n)})
+    // B1783: its own body bent there (dents.js); a cycle has plates at its front wheel.
+    if(cycleParts[type])dentCycle(o,type,shown[0]);else dent(o,body,shown,wear===3)
     if(wear===3){o.scale.y=.68;o.rotation.z=.103;o.traverse(m=>{if(m.material===painted)m.material=wrecked})}
   }
   // B929: shot rays look these up to spark on the bodywork.
@@ -72,24 +71,10 @@ export function breakage(o,glass=0,lamps=0){
   o.userData.broken=key
   return o
 }
-// B1148: n whole dents (1..3) on one side: 0 the front, as it always was (B1820: further out on the longer noses of the van and the lorries), 1 the rear, 2 the left and 3 the right doors.
-function dentSide(o,type,side,n){
-  // B1822: what one rides in the open crumples at its front wheel, by its own size, not a car's length ahead of it.
-  if(cycleParts[type]){
-    const [,z,r,,,x=0]=cycleParts[type].wheels[0],wide={Moto:.16,Quad:.34}[type]||.1,by=type==='Quad'?.12:.03,bent=group(o,0,0,z)
-    for(let i=0;i<n;i++){const t=.5+i*.8,m=box(bent,i%2?0x534b55:0x39303e,(i%2?-x:x)+(i-1)*.025,r+(r+by)*Math.sin(t),-(r+by)*Math.cos(t),wide,.02,r*.6);m.rotation.set(t-1.2,0,.35-.3*i)}
-    return
-  }
-  // B1819: the ordinary car is a little smaller than its hull; the coupe's bonnet lies lower than the others'.
-  const small=type==='Car'&&blender.Car||type==='Coupe'&&blender.Coupe,[w,l]=small?(type==='Car'?[1.8,4.26]:[1.78,4.31]):hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
-  const [u,v,turn]=[[0,small||type==='Van'&&blender.Van||l>6?-z:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
-  const crushed=group(o,u,type==='Coupe'&&small&&!side?-.13:0,v);crushed.rotation.y=turn
-  for(let i=0;i<n;i++){
-    const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)
-    dent.rotation.z=.31*i
-    if(side<2)orb(crushed,0x534b55,i*.11-.26,1.1+i*.36,-.09,.45+i*.14,.55,.55)
-  }
-  if(n>=2&&side<2)box(crushed,ink,0,1,-.177,1.64,.125,1.13).rotation.x=-.42
+// B1822: what one rides in the open crumples at its front wheel, by its own size: n bent plates.
+function dentCycle(o,type,n){
+  const [,z,r,,,x=0]=cycleParts[type].wheels[0],wide={Moto:.16,Quad:.34}[type]||.1,by=type==='Quad'?.12:.03,bent=group(o,0,0,z)
+  for(let i=0;i<n;i++){const t=.5+i*.8,m=box(bent,i%2?0x534b55:0x39303e,(i%2?-x:x)+(i-1)*.025,r+(r+by)*Math.sin(t),-(r+by)*Math.cos(t),wide,.02,r*.6);m.rotation.set(t-1.2,0,.35-.3*i)}
 }
 // B872: flat tyres. The baked body leans into the flat corners and each flat
 // gets a squashed tyre bulging on the road with its rim sunk low. Calling it

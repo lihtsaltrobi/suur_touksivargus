@@ -7,9 +7,10 @@ import {kindled} from './wreck.js'
 import {far,share} from './puffs-rules.js'
 import {fumes,fireLife,motor,engine,breeze as windAt,near} from './blaze-rules.js'
 import {simple} from './lamps.js'
+import {smoke as hazeOf} from './accident-rules.js'
 import {today} from './weather.js'
 import {wind} from './grove.js'
-import {G,onFrame,testApi,p,w,town,camera,floor} from './game.js'
+import {G,onFrame,testApi,p,w,net,town,camera,floor} from './game.js'
 
 const fires=[],due=new Map(),v={fires,sources:0,made:{}}
 // B1194: the fires, for the fire engines (rescue.js); water on one makes its flames die down within left seconds.
@@ -22,16 +23,18 @@ function* sources(){
     const q=id==='me'?p:w.others.find(q=>q.id===id)
     if(!q?.ride||!(q.wear>0)||q.room!=='city'||!motor(q.ride))continue
     const b=o.bike||o,e=b.matrixWorld.elements
-    if(close(e[12],e[14]))yield {id:'p'+id,type:q.ride,wear:q.wear,x:e[12],y:e[13],z:e[14],fx:-e[8],fz:-e[10]}
+    if(close(e[12],e[14]))yield {id:'p'+id,type:q.ride,wear:q.wear,front:q.crush?.[0],x:e[12],y:e[13],z:e[14],fx:-e[8],fz:-e[10]}
   }
   for(const t of town.tiles.values())for(const c of t.cars){
-    if(!(c.wear>0)||c.stolen||!c.actor.visible||!motor(c.type))continue
+    // B1783: one in an accident (accident.js) smokes from a hard hit, as the rest do.
+    const haze=c.crash?.hard?hazeOf(true,(net.now()-c.crash.at)/1000):0
+    if(!(c.wear>0||haze>0)||c.stolen||!c.actor.visible||!motor(c.type))continue
     const e=c.actor.matrixWorld.elements
-    if(close(e[12],e[14]))yield {id:'t'+c.id,type:c.type,wear:c.wear,x:e[12],y:e[13],z:e[14],fx:-e[8],fz:-e[10]}
+    if(close(e[12],e[14]))yield {id:'t'+c.id,type:c.type,wear:c.wear||0,haze,x:e[12],y:e[13],z:e[14],fx:-e[8],fz:-e[10]}
   }
   for(const r of G.rides||[]){
     if(!(r.wear>0)||!motor(r.type)||!close(r.x,r.z))continue
-    yield {id:'r'+r.id,type:r.type,wear:r.wear,x:r.x,y:floor(r.x,r.z),z:r.z,fx:-Math.sin(r.a||0),fz:-Math.cos(r.a||0)}
+    yield {id:'r'+r.id,type:r.type,wear:r.wear,front:r.crush?.[0],x:r.x,y:floor(r.x,r.z),z:r.z,fx:-Math.sin(r.a||0),fz:-Math.cos(r.a||0)}
   }
 }
 onFrame(505,dt=>{
@@ -46,8 +49,8 @@ onFrame(505,dt=>{
     n++
     const fire=s.wear>=3?fires.find(f=>near(f,s)):null
     if(fire)fire.seen=G.elapsed
-    const d=Math.hypot(s.x-cam.x,s.z-cam.z),spot=engine(s.type),x=s.x+s.fx*spot.ahead,z=s.z+s.fz*spot.ahead,y=s.y+spot.up
-    for(const [kind,rate] of fumes(s.wear,fire?G.elapsed-fire.time:null,fire?.life)){
+    const d=Math.hypot(s.x-cam.x,s.z-cam.z),spot=engine(s.type),x=s.x+s.fx*spot.ahead,z=s.z+s.fz*spot.ahead,y=s.y+spot.up+(s.front>=1||s.wear>=1&&s.wear<3?.28:0) // B1783: out over the folded bonnet, not under it
+    for(const [kind,rate] of fumes(s.wear,fire?G.elapsed-fire.time:null,fire?.life,s.front,s.haze)){
       const key=s.id+kind,got=(due.get(key)||0)+rate*share(d,slow)*dt,k=Math.min(4,Math.floor(got))
       due.set(key,got-k)
       for(let i=0;i<k;i++)puff(kind,x,y,z,0,0,kind==='flame'?1:s.wear>=3?1.2:.8)

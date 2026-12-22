@@ -6,7 +6,9 @@
 // round it) and stops the passers-by around it to look. Cleared, the driver gets back in, the car drives off slowly
 // along the street and returns to the traffic once nobody sees it.
 import {headingOf,faceToward} from './facing.js'
-import {T,figure,sign,dispose,orb,box,hinge} from './art.js'
+import {T,figure,sign,dispose,box,hinge} from './art.js'
+import {dent,dentTrim,undent} from './dents.js'
+import {wheelSpots} from './tyres.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import {hulls} from './thing-rules.js'
@@ -19,7 +21,7 @@ import {toast} from './hud.js'
 import {react,officer} from './police-ram.js' // B1807
 import {official,verdict,say as copSays,STUN} from './police-ram-rules.js'
 import {takeUp} from './police-play.js'
-import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,calls,report,passSpeed,relative,queued,past,hornGap,
+import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,dents,calls,report,passSpeed,relative,queued,past,hornGap,
   onlooker,line,follow,offset,leaveSpeed,OUT,CALL,MOST} from './accident-rules.js'
 import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi} from './game.js'
 
@@ -48,7 +50,7 @@ function add(o,mine){
   wrecks.set(o.id,rec)
   return rec
 }
-// Hold this client's car of the traffic in the accident's place, with lamps and, after a hard hit, smoke.
+// Hold this client's car of the traffic in the accident's place, with lamps and its dents (its smoke: blaze.js).
 function bind(rec){
   if(rec.car&&rec.car.actor.parent&&!rec.car.stolen&&rec.car.crash===rec)return rec.car
   const car=find(rec.id)
@@ -62,18 +64,17 @@ function bind(rec){
     for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const m=new T.Mesh(lampGeo,lampMat);m.position.set(u*(wide/2-.14),.78,v*(long/2-.02));g.add(m)}
     a.add(g);a.userData.lamps=g
   }
-  if(rec.hard&&!a.userData.smoke){
-    const g=new T.Group(),{long}=frame(rec)
-    g.position.set(0,.95,-long/2+.6)
-    for(let i=0;i<6;i++)orb(g,i%2?0x55515a:0x8a8490,0,0,0,.5,.5,.5).castShadow=false
-    a.add(g);a.userData.smoke=g
-  }
+  // B1783: dented where it was hit until it is back in the traffic.
+  const bent=wheelSpots[rec.type]&&dents(rec),key=bent?String(bent):''
+  if((a.userData.accident||'')!==key){a.userData.accident=key;dent(a,'',bent);dentTrim(a)}
   return car
 }
 function unbind(rec){
   const car=rec.car
   if(car){
-    for(const k of ['lamps','smoke'])if(car.actor.userData[k]){dispose(car.actor.userData[k]);delete car.actor.userData[k]}
+    const a=car.actor
+    if(a.userData.lamps){dispose(a.userData.lamps);delete a.userData.lamps}
+    if(a.userData.accident){delete a.userData.accident;undent(a)}
     if(car.crash===rec)car.crash=null
   }
   if(rec.driver){dispose(rec.driver);rec.driver=null}
@@ -282,13 +283,8 @@ onFrame(105,()=>{
     }
     // B1147: shoved, it slides from where it was hit to where it stands, slowing evenly, on every client alike.
     if(rec.from&&rec.phase==='stand')slid(rec,car)
-    const {lamps,smoke}=car.actor.userData
+    const {lamps}=car.actor.userData
     if(lamps)lamps.visible=blink(s)
-    if(smoke){
-      const k=smokeOf(rec.hard,s)
-      smoke.visible=k>0
-      smoke.children.forEach((o,i)=>{const f=(t*.45+i/6)%1;o.position.set(Math.sin(i*2.4)*.3*f,f*2.4,Math.cos(i*2.4)*.3*f);o.scale.setScalar((.35+f*.9)*k)})
-    }
     if(rec.phase!=='drive')driver(rec,t,dt,s)
     if(rec.phase==='drive')drive(rec,dt)
     // The driver calls the police on the player who caused it, when that player is still close.
@@ -371,7 +367,7 @@ testApi({accident:{
     return [...wrecks.values()].map(rec=>{
       const s=t-rec.at/1000,a=rec.car?.actor
       return {id:rec.id,t:+s.toFixed(1),phase:rec.phase,stage:stage(s,Number.isFinite(rec.called)),hard:rec.hard,shared:rec.shared,mine:rec.mine,
-        bound:!!rec.car,hazard:!!a?.userData.lamps,lampsOn:!!a?.userData.lamps?.visible,smoke:!!a?.userData.smoke?.visible,
+        bound:!!rec.car,hazard:!!a?.userData.lamps,lampsOn:!!a?.userData.lamps?.visible,smoke:smokeOf(rec.hard,now()/1000-rec.at/1000)>0,
         driverOut:!!rec.driver?.parent,said:rec.bubble?true:false,called:Number.isFinite(rec.called),queue:rec.queue,around:rec.around.size,
         lookers:[...lookers.values()].filter(l=>l.wreck===rec.id&&t<l.until).length,photos:[...lookers.values()].filter(l=>l.wreck===rec.id&&l.phone).length,
         at:{x:+rec.x.toFixed(1),z:+rec.z.toFixed(1)},car:a?{x:+a.position.x.toFixed(1),z:+a.position.z.toFixed(1)}:null,driven:+rec.driven.toFixed(1),block:rec.block||'',driver:rec.driver?{x:+rec.driver.position.x.toFixed(1),z:+rec.driver.position.z.toFixed(1)}:null,left:+((rec.until-now())/1000).toFixed(0)}

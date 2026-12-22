@@ -5,6 +5,7 @@
 import {T,bodies,wheels,wipers,form,box,group,vehicle,flats,ink,white} from './art.js'
 import {blenderBody} from './vehicles-art.js'
 import {blender} from './sport-model.js'
+import {dentTrim} from './dents.js'
 import {brand,bodyOf,isDark,platesOf,doorDecal} from './bolt-rules.js'
 
 const glass=0x23476c,silver=0xc9d3dc,red=0xff3638,lamp=0xfff9e9
@@ -134,6 +135,6 @@ export function hiddenMark(){
 // The ride-hailing taxi in its paint (bolt-rules.js fleet), facing -z like every vehicle.
 export function hailCar(g,color,wear=0,tyres=0,crush){
   const o=vehicle(g,'Car',color,wear,0,bodyOf(color)||'Touring',crush)
-  const m=new T.Mesh(decalGeometry(isDark(color)),look??=picture());m.receiveShadow=true;o.add(m)
+  const m=new T.Mesh(decalGeometry(isDark(color)),look??=picture());m.receiveShadow=true;o.add(m);dentTrim(o)
   return tyres?flats(o,'Car',tyres):o
 }

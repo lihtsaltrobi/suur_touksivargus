@@ -22,7 +22,14 @@ function blur(geo,radius){
   return out
 }
 export function split(geo,dry=false){
-  if(!cuts.has(geo))cuts.set(geo,{})
+  if(!cuts.has(geo)){
+    cuts.set(geo,{})
+    // B1783: the bent body of a car (dents.js) goes one day, and what was cut from it with it.
+    geo.addEventListener('dispose',()=>{
+      for(const {rest,pieces} of Object.values(cuts.get(geo)||{})){if(rest!==geo)rest.dispose();for(const q of pieces){q.geometry.dispose();q.blur?.dispose()}}
+      cuts.delete(geo)
+    })
+  }
   const made=cuts.get(geo),name=dry&&geo.userData.pieces.some(q=>q.kind==='wiper')?'dry':'wet'
   return made[name]??=cutUp(geo,geo.userData.pieces.filter(q=>name==='wet'||q.kind!=='wiper'))
 }

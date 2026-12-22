@@ -5,6 +5,7 @@
 // nobody is near, the driver gets back in and drives off slowly, and the car returns to the traffic out of view.
 // Pure, for accident.js, the server's check and the tests.
 import {maxWanted} from './chase.js'
+import {crushSide} from './crush-rules.js'
 
 // Speed into the car (m/s, physics.js lastHit.normal) from which a hit is an accident, and from which it is hard.
 export const HIT=4,HARD=11
@@ -36,6 +37,14 @@ export function stage(t,called=false){
 // Hazard lights: on from 0.8 s, blinking at 1.5 Hz. Smoke after a hard hit, thinning out over a minute.
 export const blink=t=>t>=.8&&(t*1.5)%1<.5
 export const smoke=(hard,t)=>hard&&t>=0?Math.max(0,1-t/70):0
+
+// B1783: the dents of the car: on the side the shove came from (the slide's way in its own frame), a hard hit two deep.
+export function dents({from,x,z,hard}){
+  if(!from)return null
+  const dx=x-from[0],dz=z-from[1]
+  if(Math.hypot(dx,dz)<.05)return null
+  const out=[0,0,0,0];out[crushSide(dx,dz,from[2])]=hard?2:1;return out
+}
 
 // The driver calls the police on whoever caused it when that player is still within NEAR metres at CALL; two in three do.
 export const NEAR=30

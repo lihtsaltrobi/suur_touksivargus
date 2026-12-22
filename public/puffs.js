@@ -98,7 +98,7 @@ onFrame(506,dt=>{
     live[kept++]=q
     const [s,alpha]=look(q)
     m4.compose(at.set(q.x,q.y+s*.28,q.z),camera.quaternion,size.set(s,s,s))
-    mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.copy(colours[q.kind]).multiplyScalar(kinds[q.kind].glow?1:day));fade.setX(n++,alpha)
+    mesh.setMatrixAt(n,m4);mesh.setColorAt(n,paint.copy(colours[q.kind]).multiplyScalar(kinds[q.kind].glow?1:Math.max(day,kinds[q.kind].night||0)));fade.setX(n++,alpha)
   }
   live.length=kept;mesh.count=n;mesh.visible=n>0
   if(n)mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=fade.needsUpdate=true

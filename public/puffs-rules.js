@@ -2,7 +2,8 @@
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // life in seconds, size in metres at birth and at the end, alpha at its strongest, up and back as the speed of
 // a new puff (back as a share of the vehicle's), fall in m/s² and drag per second. Colours are daylight ones.
-// wind: the puff drifts with the wind (B1300); glow: it gives its own light and is as bright at night.
+// wind: the puff drifts with the wind (B1300); glow: it gives its own light and is as bright at night;
+// night (B1783): how much of its colour it keeps in the dark at least, the street's and its own lamps in it.
 export const kinds={
   smoke:{life:1.7,size:[.55,3],alpha:.5,up:.9,back:.06,fall:-.25,drag:1.6,color:0xe9ebee,wind:true},
   dust:{life:1.3,size:[.45,2.4],alpha:.42,up:.8,back:.12,fall:.1,drag:1.7,color:0xb49a74,wind:true},
@@ -11,8 +12,8 @@ export const kinds={
   slush:{life:.6,size:[.22,1],alpha:.55,up:2,back:.2,fall:7,drag:1,color:0x9aa0a8},
   mud:{life:.65,size:[.2,.9],alpha:.6,up:1.7,back:.18,fall:6.5,drag:1.1,color:0x5e4a36},
   // B1300: a damaged engine steams, then smokes; a wreck burns and its smoke climbs dark and thick.
-  steam:{life:2.2,size:[.25,1.5],alpha:.3,up:.6,back:0,fall:-.3,drag:1.3,color:0xe2e4e6,wind:true},
-  fume:{life:2.8,size:[.35,2.6],alpha:.42,up:.8,back:0,fall:-.45,drag:1.1,color:0x8d8c8e,wind:true},
+  steam:{life:2.2,size:[.25,1.5],alpha:.3,up:.6,back:0,fall:-.3,drag:1.3,color:0xe2e4e6,wind:true,night:.32},
+  fume:{life:2.8,size:[.5,2.3],alpha:.8,up:.7,back:0,fall:-.45,drag:1.1,color:0x8f8d92,wind:true,night:.55},
   soot:{life:3.1,size:[.6,4.4],alpha:.62,up:1.3,back:0,fall:-.7,drag:.9,color:0x2c2a2d,wind:true},
   flame:{life:.5,size:[.6,.95],alpha:.95,up:1.7,back:0,fall:-2.2,drag:2,color:0xff9a35,wind:true,glow:true},
 }

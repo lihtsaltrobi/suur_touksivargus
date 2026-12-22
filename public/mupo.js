@@ -3,6 +3,7 @@
 // state police (patrol.js) they never chase: their cars drive with the traffic and their lamps stay off.
 import {T,vehicle,bodies,flats,box,twoSided} from './art.js'
 import {estate,letters,patrolPaint} from './patrol.js'
+import {dentTrim} from './dents.js'
 
 export const navy=0x1c2850,sky=0x4ea4e0
 export const mupoPaint=patrolPaint
@@ -23,7 +24,7 @@ function picture(){
 }
 export function mupoCar(g,wear=0,tyres=0,crush){
   const o=vehicle(g,'Car',mupoPaint,wear,0,'Mupo',crush)
-  o.add(letters('Patrol',paint??=picture()))
+  o.add(letters('Patrol',paint??=picture()));dentTrim(o)
   return tyres?flats(o,'Car',tyres):o
 }
 // The officer's jacket over the uniform (mupo-rules.js uniform): navy with a band of the squares, the word on

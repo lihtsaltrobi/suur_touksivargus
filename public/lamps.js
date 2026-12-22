@@ -14,6 +14,8 @@ import {cover} from './winter.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor} from './game.js'
 import {decal} from './road-layers.js'
 import {lit} from './glass-rules.js'
+import {dentsOf} from './dents.js'
+import {bend} from './dent-rules.js'
 import {wet} from './wet.js'
 import {pool as wetPool} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
@@ -150,8 +152,10 @@ export function driven(){
   for(let i=running.length;i<engines.length&&engines[i].o;i++)engines[i].o=engines[i].pos=engines[i].back=null
   return running
 }
+let bent=null;const moved=[0,0,0] // B1783: the dents of the car in turn: its lamps went in with its nose
 function halo(o,x,y,z,level,scale,color,grow=HEAD.grow){
   if(level<=0||count>=shown*4)return
+  if(bent)[x,y,z]=bend(x,y,z,bent.size,bent.crush,moved)
   at.set(x,y,z).applyMatrix4(o.matrixWorld)
   out.set(0,0,Math.sign(z)).transformDirection(o.matrixWorld)
   size.copy(camera.position).sub(at);const d=size.length()
@@ -194,6 +198,7 @@ onFrame(505,dt=>{
     for(const v of list){
       const d=v.d,s=states.get(v.id)||fresh();seen.set(v.id,s);road=v.pos.y
       if(spots[v.kind].dark)continue
+      bent=dentsOf(v.o)
       const on=brake(s,v.speed,dt),g=glow(night,on,v.wear);if(on)noteLamps(v.o,lampState(true,true))
       const {front:f,rear:r}=spots[v.kind],h=v.half||0
       v.o.updateWorldMatrix(true,false);if(v.back&&v.back!==v.o)v.back.updateWorldMatrix(true,false)

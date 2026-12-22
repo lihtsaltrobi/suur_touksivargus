@@ -3,6 +3,7 @@
 import {T,box,vehicle,flats,dispose,group,bake,twoSided,ink,white} from './art.js'
 import {takso,isBolt,taxiPaint,cabName,brand} from './bolt-rules.js'
 import {hailCar} from './hatch-art.js'
+import {dentTrim} from './dents.js'
 import {classicBody} from './cab-body.js'
 
 export const green=takso,lane=1.52,cruise=15
@@ -228,7 +229,7 @@ export function cab(g,wear=0,tyres=0,crush,color=green){
   }
   bake(trim,'taxi-trim-'+body)
   const {geo,mat}=roofSign()
-  const m=new T.Mesh(geo,mat);m.position.set(0,1.6+up,.1+back);o.add(m)
+  const m=new T.Mesh(geo,mat);m.position.set(0,1.6+up,.1+back);o.add(m);dentTrim(o)
   return tyres?flats(o,'Car',tyres):o
 }
 

@@ -6,8 +6,10 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 export const burn=45
 export const fireLife=(rain=0)=>burn*(1-.5*clamp(rain))
 // What comes out from under the bonnet, as [kind, puffs a second]. wear 0…3 (3 a wreck); since: seconds since the
-// wreck went up here, or null when that was before the player came by; life: how long its fire burns.
-export function fumes(wear,since,life=burn){
+// wreck went up here, or null when that was before the player came by; life: how long its fire burns. B1783: front, the
+// dents of its nose (crush-rules.js): a folded bonnet smokes however small the rest; haze 0..1, a traffic car's after an
+// accident (accident-rules.js smoke), thinning out.
+export function fumes(wear,since,life=burn,front=0,haze=0){
   if(wear>=3){
     if(since!=null&&since>=0&&since<life){
       // The fire takes hold over two seconds and dies down over the last eight.
@@ -16,7 +18,8 @@ export function fumes(wear,since,life=burn){
     }
     return [['soot',since==null?.8:.8+5*Math.exp(-(since-life)/90)]]
   }
-  if(wear>=2)return [['fume',3.5]]
+  if(wear>=2||front>=1.5)return [['fume',7]]
+  if(haze>0)return [['fume',7*haze]]
   if(wear>=1)return [['steam',1.2]]
   return []
 }

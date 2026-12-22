@@ -5,6 +5,7 @@ import {plates as carPlates,bar as carBar} from './patrol-rules.js' // B1820
 import {plates as vanPlates,bar as vanBar} from './van-rules.js'
 import {blenderBody,blenderVan} from './vehicles-art.js'
 import {blender,addParts} from './sport-model.js'
+import {dentTrim} from './dents.js'
 import {T,vehicle,bodies,wheels,wipers,form,box,group,sign,flats,ink} from './art.js'
 
 export const patrolPaint=0xf2f4f8,patrolBlue=0x1a5fb4
@@ -112,7 +113,7 @@ export function letters(body,look=null){
 }
 export function patrolCar(g,wear=0,tyres=0,type='Car',crush){
   const o=vehicle(g,type,patrolPaint,wear,0,looks[type],crush)
-  o.add(letters(looks[type]))
+  o.add(letters(looks[type]));dentTrim(o)
   return tyres?flats(o,type,tyres):o
 }
 // The lamps on the roof flash left and right in a chase; t null turns them off.

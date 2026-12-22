@@ -17,7 +17,7 @@ export const riders=[]
 const states=new Map(),base=new T.Quaternion(),own=new T.Quaternion(),e=new T.Euler(),spot=new T.Vector3()
 const body=o=>{let mesh=null;o.traverse(m=>{if(!mesh&&m.isMesh&&(m.userData.whole||m.geometry.userData.pieces))mesh=m});return mesh}
 function open(s,wet){
-  const mesh=body(s.o);s.mesh=mesh;s.wet=wet
+  const mesh=body(s.o);s.mesh=mesh;s.wet=wet;s.bent=s.o.userData.bent
   if(!mesh)return
   const cut=split(mesh.geometry,!wet);mesh.userData.whole=mesh.geometry;mesh.geometry=cut.rest
   s.hold=new T.Group();s.pieces=cut.pieces.map(piece=>{
@@ -47,7 +47,7 @@ function move(id,v,o,dt,range,steer=true){
   // B1822: what banks (sync.js o.bike) hangs in the figure that turns: read there, or its wheels stood still on the way
   // east and rolled backwards on the way south.
   const a=v.a??(pos===o.position?o:o.parent).rotation.y,wet=v.wear>=3?0:raining()
-  if(s&&s.o===o&&s.mesh&&!s.wet&&wipes(wet)){close(s);open(s,true)}
+  if(s&&s.o===o&&s.mesh&&(!s.wet&&wipes(wet)||s.bent!==o.userData.bent)){const was=s.wet;close(s);open(s,was||wipes(wet))} // B1783: or it was dented meanwhile (dents.js)
   if(!s||s.o!==o){const old=s;if(old)close(old);s=Object.assign(start(pos.x,pos.z,a),old&&{turn:old.turn,v:old.v,pace:old.pace,wipe:old.wipe},{o,own:.9+Math.abs(Math.sin(String(id).length*7+pos.x))*.2});states.set(id,s);thin(o,0);open(s,wipes(wet)||s.wipe>0)}
   s.frame=G.elapsed
   if(!s.mesh)return

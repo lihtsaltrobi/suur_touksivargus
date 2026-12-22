@@ -32,9 +32,10 @@ test('B1148 shown dents: per side, what no side carries at the front, none when 
 })
 
 test('B1148 the body shows the dents on the sides that carry them', () => {
-  const turned=o=>{const r=[];o.traverse(m=>{if(m.isGroup&&m.parent!==null&&m!==o&&m.children.length&&Math.abs(m.rotation.y)>.5)r.push(+m.rotation.y.toFixed(2))});return r.sort()}
-  assert.deepEqual(turned(vehicle(new T.Group(),'Car',0,2,0,undefined,[0,1,2,0])),[+(Math.PI/2).toFixed(2),+Math.PI.toFixed(2)])
-  assert.deepEqual(turned(vehicle(new T.Group(),'Car',0,2)),[],'without crush only the front, as before')
+  const crushOf=o=>{let c=null;o.traverse(m=>{c??=m.userData.dent?.crush});return c} // B1783: the body itself is bent (dents.js)
+  assert.deepEqual(crushOf(vehicle(new T.Group(),'Car',0,2,0,undefined,[0,1,2,0])),[0,1,2,0])
+  assert.deepEqual(crushOf(vehicle(new T.Group(),'Car',0,2)),[2,0,0,0],'without crush only the front, as before')
+  assert.ok(!crushOf(vehicle(new T.Group(),'Car',0,.3)))
 })
 
 test('B1148 the dents travel with the car: snapshot, server, parked car', () => {
