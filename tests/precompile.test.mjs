@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {built,settled,pending,tiers,others,combos,kindOf,relit} from '../public/precompile-rules.js'
+import {built,settled,pending,tiers,others,combos,kindOf,relit,castSide,meet} from '../public/precompile-rules.js'
 import {shaderChecks} from '../public/renderer-rules.js'
 import {pictureWait,soft,limit} from '../public/loading-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
@@ -125,4 +125,19 @@ test('B1837 meshes drawn with the same program are of one kind, and what changes
   assert.equal(kindOf(plain),kindOf({...plain,name:'another'}))
   const kinds=[plain,{...plain,receiveShadow:false},{...plain,isInstancedMesh:true},{...plain,isInstancedMesh:true,instanceColor:{}},{...plain,isSkinnedMesh:true}].map(kindOf)
   assert.equal(new Set(kinds).size,kinds.length)
+})
+
+test('B1837 behind the loading screen every program gets its first questions, a share at a time and once each', ()=>{
+  let time=0
+  const asked=[],known=new WeakSet(),list=['a','b','c','d'].map(name=>({name,program:{}})),ask=q=>{asked.push(q.name);time+=10}
+  list[1].program=null
+  const go=()=>meet(list,known,ask,15,()=>time)
+  assert.equal(go(),false);assert.deepEqual(asked,['a','c'],'the released one is left out')
+  assert.equal(go(),true);assert.deepEqual(asked,['a','c','d'])
+  assert.equal(go(),true);assert.equal(asked.length,3)
+})
+
+test('B1837 a shadow is made ahead with the side the shadow pass draws', ()=>{
+  assert.equal(castSide({side:0}),1);assert.equal(castSide({side:1}),0);assert.equal(castSide({side:2}),2)
+  assert.equal(castSide({side:0,shadowSide:null}),1);assert.equal(castSide({side:0,shadowSide:2}),2);assert.equal(castSide({side:2,shadowSide:0}),0)
 })

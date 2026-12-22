@@ -273,7 +273,8 @@ function paired(full,simple){
   return g
 }
 // B1837: whether a wood may be drawn in the swap's material now, or its program is still being made (unseen.js sets it).
-export const swaps={ready:null}
+// paint(): that material.
+export const swaps={ready:null,paint:()=>fadePaint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}),true)}
 function treeRange(mesh,season){
   const total=mesh.count,full=mesh.geometry
   let simple,pair,lastZoom
@@ -329,7 +330,7 @@ function treeRange(mesh,season){
       if(f===1)mesh.geometry=simple
       else{
         pair??=paired(full,simple)
-        fadePaint??=swaying(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}),true)
+        swaps.paint()
         // Not ready yet: this once the wood swaps at once.
         if(swaps.ready&&!swaps.ready(mesh,fadePaint)){mesh.geometry=far?simple:full;mesh.userData.distant=far;return}
         const fade=pair.attributes.treeFade

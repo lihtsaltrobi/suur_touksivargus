@@ -17,7 +17,7 @@ import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range,simpler} from './lod-rules.js'
 import {isWebGPU} from './renderer-rules.js'
-import {variant,quiet,drawable} from './precompile.js'
+import {variant,quiet,drawable,casts} from './precompile.js'
 import {swaps} from './grove.js'
 import {people} from './person-art.js'
 import {wholeOf} from './animals.js'
@@ -137,7 +137,7 @@ export function warm(...groups){
   // B1673: under WebGPU nothing waits yet. r182's compileAsync() races the frame's own render of the same object (a
   // pipeline still being made is drawn as undefined, the frame throws), so row 4 of docs/webgpu-migration.md decides.
   if(isWebGPU(renderer))return ()=>true
-  const materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene)]),late=performance.now()+2000
+  const materials=groups.flatMap(g=>[...renderer.compile(g,camera,scene),...casts(g)]),late=performance.now()+2000
   return ()=>{
     while(materials.length){
       const program=renderer.properties.get(materials.at(-1)).currentProgram
@@ -171,8 +171,17 @@ function rewarm(){
     if(programs.length)waiting.push({o,ready:()=>performance.now()>=late||programs.every(q=>!q.program||q.isReady())})
   })
 }
-// B1837: the woods' swap is one material for all of them, made when the first wood swaps.
+// B1837: the woods' swap is one material for all of them, made at the loading screen where there are trees, else when
+// the first wood swaps.
 let woods=null
+variant('woods',()=>{
+  if(!town?.tiles)return null
+  for(const t of town.tiles.values())for(const o of t.g?.children||[])if(o.userData.treeRange){
+    const own=o.material
+    o.material=swaps.paint();return ()=>{o.material=own}
+  }
+  return null
+},{alone:true})
 swaps.ready=(mesh,paint)=>{
   if(woods!==true){woods??=drawable([[mesh,paint]])||true;if(woods!==true&&woods())woods=true}
   return woods===true

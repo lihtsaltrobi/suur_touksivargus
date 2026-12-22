@@ -7,12 +7,13 @@
 // scene back; the driver then builds the programs in the background (KHR_parallel_shader_compile), and three.js keeps
 // them by key, so the switch later finds them made. ahead() does all the variants once the loading screen has
 // lifted (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
+import {WebGLRenderTarget} from './vendor/three.module.min.js'
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
-import {pending,settled,built,combos,kindOf,relit} from './precompile-rules.js'
+import {pending,settled,built,combos,kindOf,relit,meet,castSide} from './precompile-rules.js'
 
 const variants=[]
-export const stats={variants:0,programs:0,ms:0,readyMs:0,runs:[]}
+export const stats={variants:0,programs:0,met:0,ms:0,readyMs:0,runs:[]}
 // name: for the log; apply(): sets the state and returns the undo, or null when it does not apply now. alone: compiled
 // only in the state in use, not combined with the others (precompile-rules.js combos).
 export const variant=(name,apply,{alone=false}={})=>{variants.push({name,apply,alone})}
@@ -83,14 +84,50 @@ export function drawable(pairs,late=20000){
 // B1837: the programs of what the scene holds now, made behind the loading screen while the tiles are still being built.
 // The first drawn frame used to ask for all of them at once, after the variants had filled the driver's queue: with an
 // empty shader cache it stood still for up to 10 s. add() makes those of what has come since; ready() is true once the
-// driver has built every program made so far.
+// driver has built every program made so far and each has had its first questions (precompile-rules.js meet).
+const met=new WeakSet()
 export function current(){
   if(isWebGPU(renderer))return {add(){},ready:()=>true}
-  let from=0
+  let from=0,soon=false
+  const make=f=>{const n=renderer.info.programs.length;f();if(renderer.info.programs.length>n)from=performance.now()+quiet}
+  // The states met within seconds of play in the light in use (the cross-fade of the figures and the cars), once the
+  // rest is built.
+  const near=()=>{for(const v of variants)if(v.alone)compileAs(v.apply)}
   return {
-    add(){const n=renderer.info.programs.length;renderer.compile(scene,camera);if(renderer.info.programs.length>n)from=performance.now()+quiet},
-    ready:()=>performance.now()>=from&&renderer.info.programs.every(built),
+    add(){make(()=>renderer.compile(scene,camera))},
+    ready:()=>performance.now()>=from&&renderer.info.programs.every(built)&&(soon||(soon=true,make(near),performance.now()>=from))&&meet(renderer.info.programs,met,q=>{q.getUniforms();q.getAttributes();stats.met++}),
   }
+}
+// B1837: the program a thing's shadow is drawn with, when it has a depth material of its own (customDepthMaterial: the
+// walls' 3D parts, the trees, the standing cars). renderer.compile() makes only the picture's, so the first one to reach
+// the shadow map had its made in the frame, 0.05 to 0.5 s. Made here for what is under root, one of each kind; returns
+// the materials to wait for (unseen.js warm). The shadow pass draws without a scene (no fog, no environment) and into a map:
+// another colour space and no tone mapping, so a target is set here too.
+const cast=new WeakMap()
+let bare=null,map=null
+export function casts(root){
+  if(isWebGPU(renderer))return []
+  const fresh=[]
+  root.traverse(o=>{
+    const m=o.customDepthMaterial
+    if(!m||!o.castShadow||!o.material||Array.isArray(o.material))return
+    const side=castSide(o.material),kind=kindOf(o)+side
+    if(!cast.has(m))cast.set(m,new Set())
+    if(cast.get(m).has(kind))return
+    cast.get(m).add(kind);fresh.push([o,m,side])
+  })
+  if(!fresh.length)return []
+  bare??=Object.create(scene,{fog:{value:null},environment:{value:null}})
+  const target=renderer.getRenderTarget()
+  renderer.setRenderTarget(map??=new WebGLRenderTarget(1,1))
+  try{
+    for(const [o,m,side] of fresh){
+      const material=o.material,own=m.side
+      o.material=m;m.side=side
+      try{renderer.compile({traverse:fn=>fn(o),traverseVisible(){}},camera,bare)}finally{o.material=material;m.side=own}
+    }
+  }finally{renderer.setRenderTarget(target)}
+  return [...new Set(fresh.map(([,m])=>m))]
 }
 // Every variant and every combination of them (precompile-rules.js combos), once, after the loading screen has lifted.
 // Returns ready(); the count and the time go to the console.
