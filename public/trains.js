@@ -1,9 +1,10 @@
 // B1391: trains at Balti jaam. Up to six stand at the platforms, half of them the new Škoda ones, and every half a
 // minute one runs in or out. The timetable is in trains-rules.js, the coaches are in trains-art.js.
-import {T,group} from './art.js'
+import {T,group,painted} from './art.js'
 import {coach} from './trains-art.js'
 import {trains,cars,closed} from './trains-rules.js'
-import {paint} from './weld.js'
+import {opened,doors} from './train-folk-rules.js'
+import {frames} from './balta.js'
 import {railHeight,terrain} from './streets.js'
 import {daylightAt} from './clock.js'
 import {damage} from './wounds.js'
@@ -21,14 +22,17 @@ function bed([x,z]){const t=town.current(x,z);return t?.g?railHeight(t,x,z)??ter
 function draw(key,train,c,lit){
   let o=drawn.get(key)
   if(!o){
-    const {skin,lit:panes,lamps}=coach(train.kind,c.length,c.cab),g=group(outside);g.name='balti-train';g.rotation.order='YZX'
+    const {skin,open,lit:panes,lamps}=coach(train.kind,c.length,c.cab),g=group(outside);g.name='balti-train';g.rotation.order='YZX'
     const add=(geo,m)=>{const q=new T.Mesh(geo,m);q.userData.tileGeometry=false;g.add(q);return q}
-    const body=add(skin,paint);body.castShadow=body.receiveShadow=true
-    o={g,panes:add(panes,glow),lamps:lamps&&add(lamps,red)};drawn.set(key,o)
+    const body=add(skin,painted);body.castShadow=body.receiveShadow=true
+    o={g,body,skin,open,wide:false,panes:add(panes,glow),lamps:lamps&&add(lamps,red)};drawn.set(key,o)
   }
   const back=c.cab<0,[y0,y1]=c.y,pitch=Math.atan2(y1-y0,c.length*.68)
   o.g.position.set(c.x,(y0+y1)/2+.06,c.z);o.g.rotation.set(0,c.a+(back?Math.PI:0),back?-pitch:pitch)
   o.panes.visible=lit
+  // B1815: its doors open on the platform's side, told across the station; the car's own z may point the other way.
+  const wide=opened(train)
+  if(wide!==o.wide){o.wide=wide;const side=wide&&(doors(train)[0]?.side||0)*(Math.cos(o.g.rotation.y-frames.jaam.a)<0?-1:1);o.body.geometry=side?o.open(side):o.skin}
   // White lamps lead, red ones follow. A train about to leave has already changed ends.
   if(o.lamps)o.lamps.material=(train.way==='in'?c.cab<0:c.cab>0)?white:red
   o.seen=G.elapsed

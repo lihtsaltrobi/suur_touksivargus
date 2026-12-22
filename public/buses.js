@@ -14,6 +14,8 @@ import {visit} from './flags-rules.js'
 import {dress,wave} from './flags-art.js'
 import {shelterFeet,FOOT} from './contact-rules.js'
 import {late} from './build-steps.js'
+import {doorsOn} from './doorway.js'
+import {busDoors} from './doorway-rules.js'
 
 // Bus, trolleybus and tram models face -z with the body centred on the origin.
 // Each kind: body colour, section length, sections, lane offset (top speeds are in transit.js).
@@ -106,21 +108,9 @@ export function coach(root,kind,ref,to,first,last){
     box(body,0x39424b,0,4,-.1,1.5,.06,.12)
   }
   bake(body,'coach-'+kind+'-'+first+'-'+last)
-  // B1543: the doors open at a stop: each doorway dark inside, its two glass leaves swung out and aside along the body.
-  // Baked as one mesh of its own, shown only while the vehicle stands there (fleet place(), transit.js doorsOpen).
-  const doors=group(g),n=tram?7:9,pitch=L*.865/n
-  for(const i of [0,(n-1)/2,n-1]){
-    const z=(i+.5-n/2)*pitch
-    box(doors,0x1d2329,1.284,1.43,z,.05,2.2,pitch*.86)
-    box(doors,0x8f9a8a,1.286,.44,z,.05,.1,pitch*.86)
-    for(const leaf of [-1,1]){
-      box(doors,ink,1.44,1.5,z+leaf*pitch*.66,.07,2.05,pitch*.42)
-      box(doors,glass,1.48,1.56,z+leaf*pitch*.66,.025,1.75,pitch*.34)
-      box(doors,0xffcb32,1.495,1.2,z+leaf*pitch*.66-leaf*pitch*.14,.012,.43,.036)
-    }
-  }
-  bake(doors,'coach-doors-'+kind)
-  doors.visible=false;g.userData.doors=doors
+  // B1543: the doors open at a stop (fleet place(), transit.js doorsOpen). B1815: the body itself is open there then and
+  // the saloon is seen through it (doorway.js), in the same one mesh.
+  g.userData.doors=doorsOn(body.children[0],'coach-doors-'+kind+'-'+first+'-'+last,()=>busDoors(kind,first?0:last?k.sections-1:1))
   if(first){
     const front=sign(g,ref+'  '+to,0,2.6,-L/2-.06,2.1,.34,'#151b22','#ffb21e');front.rotation.y=Math.PI
     sign(g,ref,1.292,2.596,-L/2+2.6,.7,.34,'#151b22','#ffb21e').rotation.y=Math.PI/2
@@ -207,7 +197,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
     k.update?.(v)
     // B1543: the doors stand open from a moment after it stops until a moment before it pulls away (transit.js).
     const open=!k.rail&&doorsOpen(v.r,v)
-    if(open!==!!v.open){v.open=open;for(const o of v.parts)if(o.userData.doors)o.userData.doors.visible=open}
+    if(open!==!!v.open){v.open=open;for(const o of v.parts)o.userData.doors?.(open)}
     if(v.poles&&v.checked!==Math.round(v.d/6)){
       v.checked=Math.round(v.d/6)
       const wire=wires(v.x,v.z,k.side+1.2)

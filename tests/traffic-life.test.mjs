@@ -109,9 +109,9 @@ test('bus doors open a moment after it stops and close a moment before it leaves
   assert.equal(doorsOpen(r,null),false);assert.equal(doorsOpen(r,{state:'end',next:3,wait:0}),false)
   // A departure numbered from the shared clock is the same vehicle on every client.
   assert.deepEqual(running(r,t0+arrive[1]+3),running(r,t0+arrive[1]+3))
-  // The fleet builds the doors once a kind and shows them only while open.
+  // The fleet opens the body itself while it stands (B1815, tests/doorway.test.mjs).
   const b=src('buses.js')
-  assert.match(b,/bake\(doors,'coach-doors-'\+kind\)/)
+  assert.match(b,/userData\.doors=doorsOn\(/)
   assert.match(b,/doorsOpen\(v\.r,v\)/)
   assert.match(b,/slice\(0,fleetFor\(G\.quality\)\)/)
 })

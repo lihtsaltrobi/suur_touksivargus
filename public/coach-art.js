@@ -3,7 +3,9 @@
 // with dark glass. B1408: what the passenger sees inside is coach-cabin.js, drawn in place of this shell.
 // B1404: the same coach in Rannakajakas colours (Tallinn–Pärnu, also made up): sea-blue body, sand stripe
 // and a gull over a wave. B1406: four more, each with a picture of its own. The line's ref picks the operator (coach-rules.js).
-import {T,box,cyl,group,batch,ink} from './art.js'
+import {T,box,cyl,group,bake,ink} from './art.js'
+import {doorsOn} from './doorway.js'
+import {coachDoors} from './doorway-rules.js'
 import {floor,operators} from './coach-rules.js'
 
 const L=13.6,glass=0x1b2735
@@ -128,7 +130,8 @@ export function build(root,ref,to){
     cyl(body,ink,d*1.08,.5,z,1,.32,1).rotation.z=Math.PI/2
     cyl(body,0x9aa0a8,d*1.25,.5,z,.5,.04,.5).rotation.z=Math.PI/2
   }
-  batch(body)
+  // B1815: one mesh a livery, whose door opens at a stop as the city buses' do.
+  bake(body,'intercity-'+purple+'-'+lime);g.userData.doors=doorsOn(body.children[0],'intercity-doors-'+purple+'-'+lime,coachDoors)
   for(const d of [-1,1])livery(shell,d,o)
   display(shell,ref+'  '+to,-L/2-.06,Math.PI)
   display(shell,ref+'  '+to,L/2+.06,0)

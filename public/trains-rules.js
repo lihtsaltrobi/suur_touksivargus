@@ -9,9 +9,10 @@ export const cycle=420,headway=cycle/6,dwell=295,order=[0,3,1,4,2,5]
 export const halt=4.5 // metres from the rail end to the nose of a standing train
 export const kinds={
   // Car lengths in metres over the gangways, cab cars at both ends. middle: the cars between them.
-  skoda:{name:'Škoda',cars:[26.4,26.4,26.4],high:4.25},
-  flirt:{name:'Punane',cars:[19.6,17.6,17.6,19.6],high:4.2},
-  short:{name:'Diisel',cars:[19.6,17.6,19.6],high:4.2}
+  // doors: how far from the car's middle, towards the cab +.
+  skoda:{name:'Škoda',cars:[26.4,26.4,26.4],doors:[-6.2,5.4],high:4.25},
+  flirt:{name:'Punane',cars:[19.6,17.6,17.6,19.6],doors:[-4.3,4.3],high:4.2},
+  short:{name:'Diisel',cars:[19.6,17.6,19.6],doors:[-4.3,4.3],high:4.2}
 }
 for(const k of Object.values(kinds))k.length=k.cars.reduce((n,l)=>n+l,0)
 // Half of the trains are the new Škoda ones, and a platform does not see the same kind twice in a row.

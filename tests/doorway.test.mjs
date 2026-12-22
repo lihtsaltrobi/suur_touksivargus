@@ -1,0 +1,50 @@
+// B1815: a bus, tram, coach or train with its doors open has a hole there, and the saloon behind it.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+const ctx=new Proxy({},{get:(o,k)=>k==='measureText'?()=>({width:1}):k==='getImageData'?(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}):k in o?o[k]:()=>({addColorStop(){}}),set:(o,k,v)=>{o[k]=v;return true}})
+const {T}=await import('../public/art.js')
+const {coach}=await import('../public/buses.js'),{build}=await import('../public/coach-art.js'),{coach:car}=await import('../public/trains-art.js')
+const {cut,busDoors,coachDoor}=await import('../public/doorway-rules.js'),{kinds}=await import('../public/trains-rules.js')
+globalThis.document??={createElement:()=>({getContext:()=>ctx,style:{}}),createElementNS:()=>({style:{}}),addEventListener(){}} // the signs want a canvas
+
+const ray=new T.Raycaster(),mat=new T.MeshBasicMaterial()
+// How far in from the side a look goes at (y, along) before it meets something: from 4 m out, straight across.
+function look(geo,y,along,side=1,axis='x'){
+  const from=axis==='x'?new T.Vector3(4*side,y,along):new T.Vector3(along,y,4*side),to=axis==='x'?new T.Vector3(-side,0,0):new T.Vector3(0,0,-side)
+  ray.set(from,to);const hit=ray.intersectObject(new T.Mesh(geo,mat))[0];return hit?4-hit.distance:-9
+}
+test('through the open doors of a bus, trolleybus and tram one sees in, and shut they are shut',()=>{
+  for(const [kind,first,last,i] of [[1,1,1,0],[2,1,1,0],[4,1,0,0],[4,0,0,1],[4,0,1,2]]){
+    const g=coach(new T.Group(),kind,'1','Kopli',!!first,!!last),mesh=g.children[0].children[0],shut=mesh.geometry,n=()=>{let k=0;g.traverse(o=>{if(o.isMesh)k++});return k},draws=n()
+    const doors=busDoors(kind,i).holes.slice(0,3).map(h=>(h.low[2]+h.high[2])/2);assert.equal(doors.length,3)
+    for(const z of doors)assert.ok(look(shut,1.6,z+.2)>1.2,'shut')
+    g.userData.doors(true);assert.notEqual(mesh.geometry,shut);assert.equal(n(),draws,'no draw more')
+    for(const z of doors){
+      // Free from hip to head across the doorway's width, but for a pole; the floor is there to step on.
+      const free=[-.35,-.2,.2,.35].flatMap(u=>[1.1,1.6,2.2].map(y=>look(mesh.geometry,y,z+u)))
+      assert.ok(free.filter(x=>x<1.05).length>=9,kind+' '+z+': '+free.map(v=>v.toFixed(2)))
+      ray.set(new T.Vector3(.8,1.2,z+.2),new T.Vector3(0,-1,0));assert.ok(Math.abs(1.2-ray.intersectObject(new T.Mesh(mesh.geometry,mat))[0].distance-.35)<.04)
+    }
+    assert.ok(look(mesh.geometry,1.1,doors[1]+1.3)>1.2,'the side between the doors is whole')
+    for(let y=.29;y<2.4;y+=.04)assert.ok(Math.abs(look(mesh.geometry,y,doors[1]+1.65)-look(shut,y,doors[1]+1.65))<.01,'the skin beside the doors stays: '+y)
+    const size=mesh.geometry.attributes.position.count/3;assert.ok(size<14000,size+' triangles')
+    g.userData.doors(false);assert.equal(mesh.geometry,shut)
+  }
+})
+test('the coach door opens on its steps, a train car on its vestibules, on the platform side only',()=>{
+  const g=build(new T.Group(),'KT','Tartu'),mesh=g.userData.shell.children[0].children[0]
+  assert.ok(look(mesh.geometry,1.8,coachDoor.z)>1.2);g.userData.doors(true);assert.ok(look(mesh.geometry,2,coachDoor.z)<.9)
+  for(const [kind,length] of [['skoda',26.4],['flirt',18.6],['flirt',17.6]])for(const cab of [true,false])for(const side of [-1,1]){
+    const {skin,open}=car(kind,length,cab),geo=open(side)
+    for(const x of kinds[kind].doors){
+      assert.ok(look(skin,1.7,x+.3,side,'z')>1.4);assert.ok(look(geo,1.7,x+.3,side,'z')<1.1);assert.ok(look(geo,1.7,x+.3,-side,'z')>1.4)
+    }
+    assert.ok(geo.attributes.position.count/3<9000)
+  }
+})
+test('cutting a box out of a wall keeps the area outside it',()=>{
+  const wall=[1,0,0,1,2,0,1,2,4,1,0,0,1,2,4,1,0,4],area=t=>{let s=0;for(let i=0;i<t.length;i+=9)s+=new T.Triangle(...[0,3,6].map(k=>new T.Vector3(...t.slice(i+k,i+k+3)))).getArea();return s}
+  const {at,tint}=cut(wall,Array(18).fill(.5),[{low:[.5,.5,1],high:[1.5,1.5,3]}])
+  assert.ok(Math.abs(area(at)-6)<1e-9);assert.equal(at.length,tint.length)
+  assert.equal(cut(wall,Array(18).fill(.5),[{low:[2,0,0],high:[3,1,1]}]).at.length,18)
+})

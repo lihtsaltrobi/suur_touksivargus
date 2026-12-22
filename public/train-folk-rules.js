@@ -2,7 +2,7 @@
 // walk off to the head concourse; before it leaves, others come from the concourse and get in. Pure rules: who walks
 // where follows from the server clock and the timetable alone (trains-rules.js), so every player sees the same people.
 import {headingOf} from './facing.js'
-import {trains,cars,dwell} from './trains-rules.js'
+import {trains,cars,dwell,kinds} from './trains-rules.js'
 import {frames,world,local,platforms,between} from './balta.js'
 
 const f=frames.jaam
@@ -26,11 +26,11 @@ export function platformAt(u,v,only=0){
   }
   return best
 }
-// The doors of a standing train: two to a car, near its ends, all on one side: the one most of them face a platform
+// The doors of a standing train: two to a car (B1815: where the car's own doors are), all on one side: the one most of them face a platform
 // on (between two platforms that is the side that runs on to the concourse).
 export function doors(train){
-  const spots=cars(train).flatMap((c,i)=>[-1,1].map((s,j)=>{
-    const off=s*c.length*.3,[u,v]=local(f,c.x+Math.cos(c.a)*off,c.z-Math.sin(c.a)*off)
+  const spots=cars(train).flatMap((c,i)=>kinds[train.kind].doors.map(x=>c.cab<0?-x:x).sort((a,b)=>a-b).map((off,j)=>{
+    const [u,v]=local(f,c.x+Math.cos(c.a)*off,c.z-Math.sin(c.a)*off)
     return {car:i,door:j,u,v}
   }))
   const votes={'-1':0,'1':0}
@@ -38,6 +38,8 @@ export function doors(train){
   const side=votes[1]>votes[-1]?1:-1
   return spots.flatMap(d=>{const deck=platformAt(d.u,d.v,side);return deck?[{...d,...deck}]:[]})
 }
+// B1815: whether a train's doors stand open: from a moment before the first gets off until the last one is in.
+export const opened=train=>train.standing&&dwell-train.leaves>opens-1&&train.leaves>closes-3
 // The way from inside a door to the concourse, as station points.
 // spread: metres off the lane, so a file of people does not walk in one another's footsteps.
 export function path(d,spread=0){

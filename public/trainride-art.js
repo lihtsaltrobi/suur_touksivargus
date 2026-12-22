@@ -2,14 +2,13 @@
 // built only for the car the rider is in. Outside: the Balti jaam shapes from trains-art.js. Inside, after the
 // Elron Škoda and FLIRT units: 2+2 seats facing in bays with window tables, an aisle, vestibules with wide sliding
 // doors, luggage racks, poles, light strips, screens with the next stop, a WC and a bike and wheelchair corner.
-import {T,box,cyl,group,batch,sign} from './art.js'
+import {T,box,cyl,group,batch,sign,painted} from './art.js'
 import {coach} from './trains-art.js'
-import {paint} from './weld.js'
 import {trainSets,car,flip,floor as F,ceil,half,aisle} from './trainride-rules.js'
 import {lookOf} from './train-inside-rules.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffd996}),white=new T.MeshBasicMaterial({color:0xfff6dc}),red=new T.MeshBasicMaterial({color:0xe8202a})
-const lamp=new T.MeshBasicMaterial({color:0xfffbf0}),ceilingPaint=new T.MeshBasicMaterial({color:0xcfd0cc,side:T.DoubleSide}),dark=new T.MeshBasicMaterial({color:0x14181d}),plane=new T.PlaneGeometry()
+const lamp=new T.MeshBasicMaterial({color:0xfffbf0}),ceilingPaint=new T.MeshBasicMaterial({color:0xcfd0cc,side:T.DoubleSide}),plane=new T.PlaneGeometry()
 const trim=0x9aa3ab,pole=0xf2b705,orange=0xf07c1e
 // B1556: the 1st class glass partitions and the round ceiling lights.
 const glass=new T.MeshLambertMaterial({color:0xd6e6ea,transparent:true,opacity:.32,depthWrite:false}),disc=new T.CircleGeometry(.075,16).rotateX(Math.PI/2),boxGeo=new T.BoxGeometry()
@@ -17,20 +16,18 @@ const glass=new T.MeshLambertMaterial({color:0xd6e6ea,transparent:true,opacity:.
 function outside(mode){
   const set=trainSets[mode]
   return function build(root,ref,to,i){
-    const g=group(root),cab=i===0||i===set.n-1,{skin,lit,lamps}=coach(set.look,set.L,cab),body=group(g)
+    const g=group(root),cab=i===0||i===set.n-1,{skin,open,lit,lamps}=coach(set.look,set.L,cab),body=group(g)
     body.rotation.y=flip(set,i)<0?Math.PI/2:-Math.PI/2
     const add=(geo,m)=>{const q=new T.Mesh(geo,m);q.userData.tileGeometry=false;body.add(q);return q}
-    const s=add(skin,paint);s.castShadow=s.receiveShadow=true
+    const s=add(skin,painted);s.castShadow=s.receiveShadow=true
     const panes=add(lit,glow);panes.visible=false
     if(lamps)add(lamps,i===0?white:red)
-    // Open doorways, shown on the platform side while the train stands at a station.
-    const open={}
-    for(const side of [-1,1]){
-      open[side]=group(g);open[side].visible=false
-      for(const z of car(set,i).doors){const m=new T.Mesh(plane,dark);m.position.set(side*1.43,1.75,z);m.rotation.y=side*Math.PI/2;m.scale.set(1.45,2.2,1);open[side].add(m)}
-    }
+    // B1815: the doors open on the platform side while the train stands at a station (doorway.js): the car's own mesh takes
+    // that shape. side: +1 right of travel, which is the shape's larger z once turned to the front, and its smaller at the back.
+    let was=0
+    const doors=side=>{if(side!==was){was=side;s.geometry=side?open(side*(flip(set,i)<0?1:-1)):skin}}
     if(i===0)sign(g,ref+'  '+to,0,3.25,-set.L/2+.4,1.6,.26,'#101418','#ffb21e',true)
-    g.userData.train={skin:s,panes,open}
+    g.userData.train={skin:s,panes,doors}
     return g
   }
 }
@@ -42,7 +39,7 @@ for(const mode of [16,32]){
   trainKinds[mode]={name:'Vikerrong',title:'train',length:set.L,sections:set.n,side:0,floor:F,tag:1.9,rail:true,build:outside(mode),
     update(v){
       const at=v.wait>0?v.next-1:-1,side=at>=0?v.r.sides?.[at]??1:0
-      for(const part of v.parts){const t=part.userData.train;if(!t)continue;t.panes.visible=lights.on;for(const s of [-1,1])t.open[s].visible=s===side}
+      for(const part of v.parts){const t=part.userData.train;if(!t)continue;t.panes.visible=lights.on;t.doors(side)}
     }}
 }
 // The screens every car shows: line, next stop and when. B1556: as in Elron's cars, a strip of orange LED letters on

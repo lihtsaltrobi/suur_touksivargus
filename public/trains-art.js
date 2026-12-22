@@ -3,6 +3,9 @@
 // logos of the real trains are left out on purpose.
 import {T,box,cyl,group} from './art.js'
 import {join} from './weld.js'
+import {kinds} from './trains-rules.js'
+import {opened} from './doorway.js'
+import {trainDoors} from './doorway-rules.js'
 
 const dark=0x1c2026,pane=0x3d4c59,under=0x2a2e35,steel=0x8d949c,W=1.41
 const flat=(c,at)=>{
@@ -25,10 +28,10 @@ function panel(g,c,[x,y],[u,v],half,thick=.04){
 const looks={
   // The Škoda units of 2025: orange roof edge and sill, a black band of windows, pale doors, white and teal slashes
   // behind the cab and a long sloping windscreen with a red panel under it.
-  skoda:{body:0xf2661c,band:[1.2,3.15],nose:3,door:0xd8dad6,windows:[1.55,2.75],roof:0x9aa0a6,doors:[-6.2,5.4],
+  skoda:{body:0xf2661c,band:[1.2,3.15],nose:3,door:0xd8dad6,windows:[1.55,2.75],roof:0x9aa0a6,doors:kinds.skoda.doors,
     front:(e,b)=>[[b,.55],[e-.12,.55],[e,1],[e-.15,1.72],[e-2.25,3.86],[b,4.02]],screen:[.15,1.78,2.12,3.74],tip:1.1},
   // The older orange trains: orange sides round the windows, white lines and a shorter, steeper nose.
-  flirt:{body:0xff5f14,band:[1.5,2.85],nose:2,door:0x343a42,windows:[1.62,2.72],roof:0xd8dbdd,doors:[-4.3,4.3],
+  flirt:{body:0xff5f14,band:[1.5,2.85],nose:2,door:0x343a42,windows:[1.62,2.72],roof:0xd8dbdd,doors:kinds.flirt.doors,
     front:(e,b)=>[[b,.5],[e-.1,.5],[e,1],[e-.08,1.8],[e-1.15,3.7],[b,4]],screen:[.07,1.86,1.1,3.62],tip:1.18}
 }
 function build(kind,length,cab){
@@ -96,7 +99,9 @@ function build(kind,length,cab){
     box(g,steel,e+.05,.62,0,.5,.22,.3)
     for(const s of [-1,1])box(lamps,0xffffff,e-.1,kind==='skoda'?1.24:1.1,s*(k.tip-.12),.2,.16,.26)
   }
-  return {skin:meshes(g),lit:meshes(lit),lamps:cab?meshes(lamps):null}
+  // B1815: the same car with its doors open on side s (+1: larger z) and the inside behind them (doorway.js).
+  const skin=meshes(g),open=s=>opened(['train',kind,length,cab,s].join(),skin,()=>trainDoors(doors,length,b,s))
+  return {skin,open,lit:meshes(lit),lamps:cab?meshes(lamps):null}
 }
 function meshes(g){
   const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
