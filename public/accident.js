@@ -16,6 +16,9 @@ import {crimes} from './chase.js'
 import {tell} from './wanted.js' // B1628: the server keeps the level too
 import {stand} from './bystanders.js'
 import {toast} from './hud.js'
+import {react,officer} from './police-ram.js' // B1807
+import {official,verdict,say as copSays,STUN} from './police-ram-rules.js'
+import {takeUp} from './police-play.js'
 import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,calls,report,passSpeed,relative,queued,past,hornGap,
   onlooker,line,follow,offset,leaveSpeed,OUT,CALL,MOST} from './accident-rules.js'
 import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi} from './game.js'
@@ -84,8 +87,9 @@ function finish(rec){
 
 // B1193: a hit on a car of the traffic, by the player's vehicle.
 // B1147: move, when the hit shoved it (shove below): where it slid from, and in how many seconds, to x, z, a.
-export function crash(car,hard,by=net.id,move=null){
-  if(!car||car.crash||car.stolen||car.pursuit||car.police||car.mupo||wrecks.size>=MOST)return null
+// B1807: cop, when it is a police car that minds the hit (police-ram.js); else one is left alone.
+export function crash(car,hard,by=net.id,move=null,cop=false){
+  if(!car||car.crash||car.stolen||car.pursuit||official(car)&&!cop||wrecks.size>=MOST)return null
   const {x,z}=car.actor.position,start=now()
   const o={id:car.id,type:car.type,x,z,a:car.actor.rotation.y,at:start,until:start+clearTime(car.id)*1000,hard:!!hard,by,...Number.isInteger(car.color)&&{color:car.color},...move}
   const rec=add(o,true)
@@ -99,15 +103,18 @@ export function crash(car,hard,by=net.id,move=null){
 // stands. That is in the accident's record (from, slide, shoved: when), so every client slides it the same way and
 // nothing more is sent while it slides. Hit again while it stands there, by the one who hit it, it is shoved on.
 // Answers whether it was shoved; when not, the player's vehicle meets it like a wall, as before.
-export function shove(car,hit,B){
+export function shove(car,hit,B,c){
   if(!city()||!car?.actor||car.stolen)return false
+  // B1807: a police car is shoved like any other by a player who drove into it; one that drove into the player is not.
+  const cop=official(car),theirs=cop?B.vx*c.nx+B.vz*c.nz:0
+  if(cop&&(verdict(hit.closing-theirs,theirs)||'shout')==='shout')return false
   const h=accident(hit.b.blow)
   let rec=car.crash
   if(rec?(!rec.mine||rec.phase!=='stand'||!rec.o):!h)return false
   const q=car.actor.position,a=car.actor.rotation.y,r=rest(hit.b,B.size),end=slide({x:q.x,y:q.y,z:q.z},r.angle,r.far,G.walls)
   const got=r.far?Math.hypot(end.x-q.x,end.z-q.z)/r.far:1
   const move={from:[+q.x.toFixed(2),+q.z.toFixed(2),+a.toFixed(3)],x:end.x,z:end.z,a:a+r.turn*got,slide:+Math.max(.15,r.time*Math.sqrt(got)).toFixed(2),shoved:now()}
-  if(!rec)return !!crash(car,h.hard,net.id,move)
+  if(!rec)return !!crash(car,h.hard,net.id,move,cop)
   const o={...rec.o,...move,hard:rec.o.hard||!!h?.hard}
   Object.assign(rec,move,{hard:o.hard});rec.o=o
   share(rec,o,3)
@@ -126,6 +133,7 @@ function clear(rec){
 onFrame(104,()=>{
   if(lastHit.n===seen)return
   seen=lastHit.n
+  if(city()&&lastHit.met&&official(lastHit.met))return police(lastHit) // a scooter's rider is off it by now
   if(lastHit.other)return // B1147: shoved, it is one already (shove)
   if(!city()||!p.ride||!hulls[p.ride])return
   const hit=accident(lastHit.normal)
@@ -138,6 +146,15 @@ onFrame(104,()=>{
   }
   if(best)crash(best,hit.hard)
 })
+
+// B1807: the player drove into a police car: it stops where it is, its officer gets out, and after a ram the car comes
+// after the player once the stun is over (the frame below).
+function police({met,mine,theirs}){
+  const kind=react(met,mine,theirs),car=met.car
+  if(!car||!kind||kind==='shout')return
+  crash(car,false,net.id,null,true) // unless shoved already
+  if(kind==='ram'&&car.crash?.mine)takeUp(car)
+}
 
 // The room state: accidents others caused, and those cleared.
 onUi(140,()=>{
@@ -166,6 +183,8 @@ function say(rec,text,t){
   rec.bubble=sign(rec.driver,text,0,2.35,0,Math.min(3.4,.17*text.length+.6),.38,'#ffffff','#172537',true)
   rec.saidAt=t
 }
+// B1807: an officer has words of their own.
+const words=(rec,kind,n=0)=>official(rec.car)?copSays(kind,seedOf(rec.id)+n):line(rec.id,kind,n)
 // The driver, from the car's seed: out of the door, round to the front, then by the kerb.
 function driver(rec,t,dt,s){
   const {rx,rz,wide,long}=frame(rec),door=at(rec,.3,-(wide/2+.7)),front=at(rec,long/2+.9,-wide/2+.1),kerb=at(rec,long/2+1.4,wide/2+.6)
@@ -174,7 +193,8 @@ function driver(rec,t,dt,s){
   if(rec.phase==='stand'&&(s<OUT||away)){if(rec.driver){dispose(rec.driver);rec.driver=null}return}
   if(!rec.driver){
     const seed=seedOf(rec.id)
-    rec.driver=stand(figure(town.root,seed%4,wardrobe(seed+3)))
+    const cop=official(rec.car) // B1807
+    rec.driver=stand(cop?officer(town.root,rec.car.mupo):figure(town.root,seed%4,wardrobe(seed+3)))
     rec.driver.position.set(door.x,town.height(door.x,door.z)+.08,door.z);rec.driver.rotation.y=rec.a+Math.PI/2
   }
   const d=rec.driver,step=stage(s,Number.isFinite(rec.called))
@@ -201,10 +221,10 @@ function driver(rec,t,dt,s){
   else if(step==='call'){arms[1].rotation.set(.3,0,.2);forearms[1].rotation.set(2.35,0,0)}
   if(step!==rec.said){
     rec.said=step
-    if(step==='look')say(rec,line(rec.id,'look'),t)
-    else if(step==='shout')say(rec,line(rec.id,near?'blame':'shout'),t)
-    else if(step==='call')say(rec,line(rec.id,'call'),t)
-  }else if(step==='shout'&&t-rec.saidAt>4.5)say(rec,line(rec.id,near?'blame':'shout',Math.floor(t)),t)
+    if(step==='look')say(rec,words(rec,'look'),t)
+    else if(step==='shout')say(rec,words(rec,near?'blame':'shout'),t)
+    else if(step==='call')say(rec,words(rec,'call'),t)
+  }else if(step==='shout'&&t-rec.saidAt>4.5)say(rec,words(rec,near?'blame':'shout',Math.floor(t)),t)
   if(rec.bubble&&t-rec.saidAt>2.4){dispose(rec.bubble);rec.bubble=null}
 }
 // The driver is in: off it goes, keeping to its side of the street.
@@ -255,6 +275,11 @@ onFrame(105,()=>{
     if(s>(rec.until-rec.at)/1000+90&&rec.phase!=='drive'||s<-5){finish(rec);continue}
     const car=bind(rec)
     if(!car){if(rec.phase!=='stand'){unbind(rec);wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at)}continue}
+    // B1807: rammed, the police car takes up the chase here, and drives off for the others.
+    if(rec.mine&&car.pursuit&&s>=STUN){
+      unbind(rec);sliding.delete(car);wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at)
+      net.change({['crash:'+rec.id]:null},null,()=>{});continue
+    }
     // B1147: shoved, it slides from where it was hit to where it stands, slowing evenly, on every client alike.
     if(rec.from&&rec.phase==='stand')slid(rec,car)
     const {lamps,smoke}=car.actor.userData
@@ -267,7 +292,7 @@ onFrame(105,()=>{
     if(rec.phase!=='drive')driver(rec,t,dt,s)
     if(rec.phase==='drive')drive(rec,dt)
     // The driver calls the police on the player who caused it, when that player is still close.
-    if(rec.mine&&!rec.checked&&s>=CALL&&rec.phase==='stand'){
+    if(rec.mine&&!rec.checked&&!official(car)&&s>=CALL&&rec.phase==='stand'){
       rec.checked=true
       if(calls(rec.id,Math.hypot(rec.x-p.x,rec.z-p.z))){
         rec.called=s;const was=w.wanted

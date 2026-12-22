@@ -27,6 +27,7 @@ import {gearOf} from './gear-rules.js'
 import {arrests,bindNet as bindArrest} from './arrest.js'
 import * as cuffs from './cuffs.js' // B1666: the arrest as a struggle
 import {gentle,fair,pick,behind,drive,alight,mayPin} from './pursuit-rules.js' // B1696: a calm start
+import {STUN} from './police-ram-rules.js' // B1807
 import {runPace} from './cuffs-rules.js' // B1689: a head start after struggling free
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
@@ -207,13 +208,14 @@ export function walkHome(dt){
 // Fills the squad up to the size the wanted level calls for, beside (x,z).
 // K-komando and KAPO wear body armour and a dark label.
 // more: only so many officers on top of those already here.
-export function spawnSquad(x,z,more=0){
+// label: whose officer it is when not the unit's (B1807: a rammed MUPO car's own).
+export function spawnSquad(x,z,more=0,label=''){
   const unit=response(w.wanted),size=more?G.officers.length+more:unit.officers
   for(let i=G.officers.length;i<size;i++){
     const o=figure(outside,3),a=i*2.1,spread=i?1.4:0
     o.position.set(x+Math.sin(a)*spread,floor(x,z),z+Math.cos(a)*spread)
-    Object.assign(o.userData,{id:++officerSerial,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label})
-    dress(o,unit.label,unit.van)
+    Object.assign(o.userData,{id:++officerSerial,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:label||unit.label})
+    dress(o,label||unit.label,unit.van)
     G.officers.push(o)
   }
 }
@@ -229,7 +231,7 @@ export function watchers(){
   const list=[...G.officers,...leaving.map(l=>l.o)].map(o=>o.position)
   if(squadVan)list.push(squadVan.van.position)
   for(const mirror of chases.values())list.push(...mirror.officers.map(o=>o.position),...mirror.van?[mirror.van.position]:[])
-  for(const t of town.tiles.values())for(const car of t.cars)if(car.police&&car.actor.parent)list.push(car.actor.position)
+  for(const t of town.tiles.values())for(const car of t.cars)if((car.police||car===patrol?.car)&&car.actor.parent)list.push(car.actor.position)
   return list
 }
 // Shooting in the city or running someone over draws the police for a while,
@@ -243,6 +245,18 @@ export function offend(crime,seen=false){
 }
 // B1002: the officer thrown out of a patrol car has seen it all. They get up after the fall and give chase.
 let robbed=null
+// B1807: an officer gets out at (x,z) in so many seconds and gives chase, as from a robbed car.
+export const officerAt=(x,z,seconds,label)=>{robbed={x,z,at:G.elapsed+seconds,label}}
+// B1807: the car the player rammed comes after them itself, once accident.js lets go of it. Not when the officers of
+// this chase are out already, or a squad van is on its way: then its own officer just gets out.
+export function takeUp(car){
+  const unit=response(w.wanted)
+  if(!(w.wanted>0)||unit.van||G.officers.length>=unit.officers||car.stolen||!car.actor.parent)return false
+  if(patrol?.car===car)return true
+  releasePatrol();car.pursuit=true;patrol={car,since:G.elapsed};return true
+}
+// B1807: a chasing car that the player drove into stands a moment.
+export const stall=car=>{if(patrol?.car===car)patrol.stall=G.elapsed+STUN}
 export function robPatrol(x,z){
   offend(crimes.theft,true);offend(crimes.theft,true)
   robbed={x,z,at:G.elapsed+5}
@@ -299,6 +313,7 @@ export function police(dt){
   stepOut()
   if(down())lastDown=G.elapsed // B1696
   walkHome(dt)
+  if(patrol)patrol.car.speed=0 // B1807: how fast it goes now, not in the traffic before: who hit whom goes by it
   const chasing=w.wanted>0
   // B1195: slower while the police see the player, faster once it is out of the ring they search (police-sight.js).
   w.wanted=Math.max(0,w.wanted-dt*look(watchers))
@@ -308,7 +323,7 @@ export function police(dt){
   }
   const unit=response(w.wanted)
   if(robbed&&G.elapsed>=robbed.at){
-    if(!unit.van&&G.elapsed<robbed.at+3)spawnSquad(robbed.x,robbed.z,1)
+    if(!unit.van&&G.elapsed<robbed.at+3)spawnSquad(robbed.x,robbed.z,1,robbed.label)
     robbed=null
   }
   if(G.officers.length<unit.officers){
@@ -332,17 +347,22 @@ export function police(dt){
     }else{
       if(patrol&&!patrol.car.actor.parent)releasePatrol()
       if(!patrol){
-        const cars=[...town.tiles.values()].flatMap(t=>t.cars),car=gentle(w.wanted)?pick(cars.filter(c=>c.police&&c.actor.parent),c=>c.actor.position,me(),w.wanted):nearestPatrol(cars,p)
+        const cars=[...town.tiles.values()].flatMap(t=>t.cars),car=gentle(w.wanted)?pick(cars.filter(c=>c.police&&c.actor.parent&&!c.crash),c=>c.actor.position,me(),w.wanted):nearestPatrol(cars,p)
         if(car){car.pursuit=true;patrol={car,since:G.elapsed}}
       }
+      if(patrol?.car.crash){patrol.since=G.elapsed;return} // B1807: rammed, still stunned (accident.js)
+      if(patrol?.stall>G.elapsed)return
       if(patrol){
         // B1696: gently at first: behind the player, speeding up, waiting rather than meeting them head-on.
         const c=patrol.car.actor.position,age=G.elapsed-patrol.since,go=drive(c,me(),w.wanted,age,dt)
+        // B1807: one that is there already (rammed) lets its officer out where it stands, it does not turn round first.
+        const there=alight(distance(c),age,me(),w.wanted)
+        if(there)go.step=0
         const a=go.step>0?Math.atan2(c.x-go.x,c.z-go.z):patrol.car.actor.rotation.y
         patrol.car.actor.rotation.y=a;flash(patrol.car.actor,patrol.car.type,G.elapsed)
-        if(go.step>0)approach(c,a,go.step,G.walls);c.y=floor(c.x,c.z)+.08
-        if(!alight(distance(c),age,me(),w.wanted))return
-        spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7)
+        if(go.step>0){approach(c,a,go.step,G.walls);patrol.car.speed=go.step/Math.max(dt,.001)}c.y=floor(c.x,c.z)+.08
+        if(!there)return
+        spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7,0,patrol.car.mupo?'MUPO':'')
       }else{
         const [x,z]=fromStation()
         spawnSquad(x,z)

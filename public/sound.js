@@ -242,6 +242,19 @@ export function horn(distance,at){
     osc.connect(gain);gain.connect(dest);osc.start(t);osc.stop(t+.42)
   }
 }
+// B1807: a policeman's whistle: two shrill tones close together, trilled, twice.
+export function whistle(metres){
+  if(!live())return
+  try{
+    const now=ctx.currentTime,loud=Math.max(0,1-metres/60)*.1
+    for(const [at,len] of [[0,.16],[.22,.5]])for(const hz of [2350,2480]){
+      const t=now+at,gain=ctx.createGain(),osc=ctx.createOscillator(),pea=ctx.createOscillator(),depth=ctx.createGain()
+      osc.frequency.value=hz;pea.frequency.value=32;depth.gain.value=90;pea.connect(depth);depth.connect(osc.frequency)
+      envelope(gain.gain,t,loud,len,.02);osc.connect(gain);gain.connect(street)
+      osc.start(t);pea.start(t);osc.stop(t+len+.05);pea.stop(t+len+.05)
+    }
+  }catch{}
+}
 // B1394: a ferry blows one long low note as it leaves.
 export function foghorn(metres){
   if(!live())return

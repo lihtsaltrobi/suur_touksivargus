@@ -77,7 +77,7 @@ export function witnessed(at,watchers,walls,range=witnessRange){
 export function nearestPatrol(cars,player){
   let best=null,near=Infinity
   for(const car of cars){
-    if(!car.police||!car.actor.parent)continue
+    if(!car.police||!car.actor.parent||car.crash)continue // B1807: one that was hit stands there
     const d=Math.hypot(car.actor.position.x-player.x,car.actor.position.z-player.z)
     if(d<near){best=car;near=d}
   }

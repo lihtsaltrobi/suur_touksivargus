@@ -134,7 +134,7 @@ function bump(v,o,angle){
 // blow. It stays in the way while it slides: the car that shoved it can meet it again. A car of the traffic is shoved
 // by accident.js; another player's car stands like a wall as before.
 function shove(v,hit,B,c){
-  if(v.car)return !w.game&&shoveTraffic(v.car,hit,B)
+  if(v.car)return !w.game&&shoveTraffic(v.car,hit,B,c)
   if(typeof v.ride==='string'||v.flow||w.game||!G.rides.includes(v)||!hulls[v.type])return false
   const r=rest(hit.b,B.size),end=slide({x:v.x,y:p.y,z:v.z},r.angle,r.far,G.walls)
   // Stopped short by a wall: it turns only as far as it got.
