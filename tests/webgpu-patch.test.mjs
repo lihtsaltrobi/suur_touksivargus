@@ -151,3 +151,10 @@ test("a texture of the material's own is set for each object: three.js's setup()
   const own=/class OwnTexture extends TextureNode\{([\s\S]*?)\n  \}/.exec(read('../public/webgpu-patch.js'))[1]
   assert.match(own,/getUpdateType\(\)\{return NodeUpdateType\.OBJECT\}/)
 })
+test('B1879: the far skyline\'s own lines are WGSL too',async()=>{
+  const {glsl}=await import('../public/skyline-rules.js')
+  for(const stage of ['vertex','fragment']){
+    const t=run(`${glsl}\nvarying vec2 vAt;void main(){float a=skyStands(vAt)*skyHaze(1.,2.,3.,0.,0.);}`,{stage})
+    assert.match(t.code,/fn g_skyStands/);assert.equal(t.uniforms.skyRowsA,'vec4')
+  }
+})

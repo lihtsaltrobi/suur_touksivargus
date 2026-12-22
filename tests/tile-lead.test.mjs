@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {leadPoint,velocity,lead} from '../public/tile-ahead.js'
+import {leadPoint,velocity,lead,sky,airborne,passed} from '../public/tile-ahead.js'
 
 test('B1669: the lead point lies some seconds of travel ahead, at most lead.most, none when slow', () => {
   assert.equal(leadPoint(0,0,3,0),null,'walking: no lead')
@@ -19,8 +19,30 @@ test('B1669: the velocity eases in from positions and forgets a long pause', () 
 })
 test('B1669: city.js keeps the tiles round the player and round the lead, and loads both', () => {
   const src=readFileSync(new URL('../public/city.js',import.meta.url),'utf8')
-  assert.ok(src.includes('if(!near(t,i,j)&&!near(t,li,lj))'),'a tile goes only when it is near neither')
+  assert.ok(src.includes('if(!near(t,i,j)&&!near(t,li,lj)||air&&passed('),'a tile goes only when it is near neither')
   assert.ok(src.includes('[[i,j],[li,lj]]'))
+})
+test('B1879: high up and fast the lead is longer, and it holds a little lower and slower than it begins', () => {
+  assert.ok(airborne(44,136)&&!airborne(44,5)&&!airborne(2,136)&&!airborne(500,136),'the plane; a fast car; on a tower; a warp')
+  assert.ok(!airborne(44,30)&&airborne(44,30,true)&&!airborne(44,20,true))
+  assert.deepEqual(leadPoint(0,0,44,0,true),[44*sky.seconds,0]);assert.deepEqual(leadPoint(0,0,68,0,true),[sky.most,0],'the jet: capped')
+})
+test('B1879: flying, no more tiles live than on a drive, the one below always, and those ahead asked for long before', () => {
+  for(let a=0;a<Math.PI/2;a+=.05)for(const speed of [30,44,68]){
+    const vx=Math.cos(a)*speed,vz=Math.sin(a)*speed,live=new Map();let most=0
+    for(let s=0;s<60;s+=.05){
+      const x=vx*s,z=vz*s,i=Math.round(x/300),j=Math.round(z/300),[X,Z]=leadPoint(x,z,vx,vz,true),li=Math.round(X/300),lj=Math.round(Z/300)
+      const near=(t,a,b)=>Math.abs(t.x-300*a)<=300&&Math.abs(t.z-300*b)<=300
+      for(const [k,t] of live)if(!near(t,i,j)&&!near(t,li,lj)||passed(t,x,z,vx,vz,sky.gone))live.delete(k)
+      for(const [a,b] of [[i,j],[li,lj]])for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){
+        const t={x:(a+u)*300,z:(b+v)*300,at:s},k=t.x+','+t.z
+        if(!live.has(k)&&!passed(t,x,z,vx,vz,sky.behind))live.set(k,t)
+      }
+      most=Math.max(most,live.size)
+      const here=live.get(i*300+','+j*300);assert.ok(here,'the tile below');if(s>15)assert.ok(s-here.at>7,'asked for '+(s-here.at)+' s before')
+    }
+    assert.ok(most<=16,most+' tiles at '+a)
+  }
 })
 test('B1669: the graphics setting fixes the tier the features use; Automaatne keeps the measured one', async () => {
   const {presets,presetNames,readPreset,tierOf,pixelTier,last}=await import('../public/quality-rules.js')

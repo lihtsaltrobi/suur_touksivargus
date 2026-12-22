@@ -1,5 +1,5 @@
 import {camera,scene,G} from './game.js'
-import {previewTiles,leadPoint,velocity} from './tile-ahead.js'
+import {previewTiles,leadPoint,velocity,airborne,passed,sky} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {bay,pondSteps,tide,inWater,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
@@ -610,9 +610,9 @@ export function city(root,plugins,warm=()=>()=>true){
     if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
     building=null
   }
-  let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0
+  let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0,air=false
   function construct(x,z,slack){
-    const all=[...tiles.values()],{next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*AHEAD,z+vz*AHEAD)
+    const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,{next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*s,z+vz*s,air)
     if(giveUp){const {t}=building;drop();t.dirty=true}
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
@@ -620,7 +620,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
     const start=performance.now(),{t}=building,built=all.filter(t=>t.built).length
     settled=built>=4||settled&&built>0 // B1735: else a game or a warp has just begun
-    const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),soon:!t.built&&standing(t,x+vx*4,z+vz*4,40),rushing,first:!settled,built,doors:sharing})
+    const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
     try{
       for(let step=0;;step++){
         begin()
@@ -708,20 +708,23 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [id,until] of burned)if(time>=until){burned.delete(id);for(const q of pumps(id))show(q,false)}
       // B1669: the tiles round a point ahead too (tile-ahead.js leadPoint), so they are built before one gets there.
       ;[vx,vz]=moving(x,z,performance.now())
-      const ahead=leadPoint(x,z,vx,vz)
+      // B1879: high up and fast a longer way ahead, and nothing behind. The camera's height: it is over the plane, the drone
+      // and the debug flight alike.
+      air=airborne(Math.hypot(vx,vz),(camera?.position.y??0)-heightAt(x,z),air)
+      const ahead=leadPoint(x,z,vx,vz,air)
       // A lead kept a few seconds after a stop or a slow corner, so the tiles just built ahead are not thrown away.
       if(ahead)leadKept={i:Math.round(ahead[0]/300),j:Math.round(ahead[1]/300),until:performance.now()+5000}
       else if(leadKept&&performance.now()>leadKept.until)leadKept=null
       const li=leadKept?leadKept.i:i,lj=leadKept?leadKept.j:j
       const near=(t,a,b)=>Math.abs(t.x-300*a)<=300&&Math.abs(t.z-300*b)<=300
       for(const [key,t] of tiles){
-        if(!near(t,i,j)&&!near(t,li,lj)){
+        if(!near(t,i,j)&&!near(t,li,lj)||air&&passed(t,x,z,vx,vz,sky.gone)){
           passing.move(t,current(x,z))
           t.controller.abort();t.g&&dispose(t.g);t.dynamic&&dispose(t.dynamic);tiles.delete(key);walls.ground++
         }
       }
       for(const [a,b] of li===i&&lj===j?[[i,j]]:[[i,j],[li,lj]])for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-        if(!current((u+a)*300,(v+b)*300))load(u+a,v+b,initial)
+        if(!current((u+a)*300,(v+b)*300)&&!(air&&passed({x:(u+a)*300,z:(v+b)*300},x,z,vx,vz,sky.behind)))load(u+a,v+b,initial)
       }
       preview.follow(x,z,performance.now())
       // Coalesce responses and work on one tile at a time, nearest first.
@@ -742,6 +745,7 @@ export function city(root,plugins,warm=()=>()=>true){
       trafficObstacles(obstacles,carPool,players,tiles.values())
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
       transit.update(x,z,time)
+      for(const v of transit.live)v.g.visible=!!v.rider||!!current(v.x,v.z)?.built // B1879: no bus before its street
       obstacles.push(...transit.pieces(),...transit.claims())
       for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
       const boxes=transit.boxes()

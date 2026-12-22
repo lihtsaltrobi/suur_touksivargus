@@ -236,13 +236,13 @@ export function budget(level=0){
 // there are more than max. Those in the built tiles round the camera (hole) stand too, but skyline.js draws them only
 // where the fog has taken their real houses. Returns the indexes into boxes and spires.
 export const NEAREST=240
-export function pick({boxes,spires},x,z,level=0){
+export function pick({boxes,spires},x,z,level=0,nearest=NEAREST){
   const {max,angle,far}=budget(level),chosen=[],score=[]
   for(let k=0;k<boxes.n;k++){
     const dx=boxes.x[k]-x,dz=boxes.z[k]-z
     if(Math.abs(dx)>far||Math.abs(dz)>far)continue
     const d=Math.hypot(dx,dz)
-    if(d>far||d<NEAREST)continue
+    if(d>far||d<nearest)continue
     const size=Math.max(boxes.h[k],.6*Math.max(boxes.w[k],boxes.d[k]))/Math.max(d,1)
     if(size<angle)continue
     chosen.push(k);score.push(size)
@@ -255,26 +255,73 @@ export function pick({boxes,spires},x,z,level=0){
   const tops=[]
   for(let k=0;k<spires.n;k++){
     const d=Math.hypot(spires.x[k]-x,spires.z[k]-z)
-    if(d<=far*1.5&&d>=NEAREST&&spires.top[k]/Math.max(d,1)>=angle*.5)tops.push(k)
+    if(d<=far*1.5&&d>=nearest&&spires.top[k]/Math.max(d,1)>=angle*.5)tops.push(k)
   }
   return {boxes:list,spires:tops}
 }
-// The square of the 3×3 tiles city.js builds round the camera ([x0, z0, x1, z1]): there the boxes and the far ground
-// stand only where the fog takes the real ones.
-export const hole=(x,z)=>{const i=Math.round(x/CELL),j=Math.round(z/CELL);return [(i-1.5)*CELL,(j-1.5)*CELL,(i+1.5)*CELL,(j+1.5)*CELL]}
+// From this high above the ground the plane's rules hold: a box may stand right under the camera, where no tile is yet.
+export const ALOFT=40
+// B1879: which tiles of city.js stand, so the boxes and the far ground give way there and nowhere else. It was the square
+// round all tiles asked for, built or not: from the plane a missing one was a hole of sky colour. MASK × MASK tiles round
+// x, z (the camera) into out: [the west and north edge in metres, then a number for each row, bit i for column i]. Without
+// garbage: it is made every frame.
+export const MASK=8
+export function standingTiles(tiles,x,z,out){
+  const i0=Math.round(x/CELL)-MASK/2,j0=Math.round(z/CELL)-MASK/2
+  out.fill(0);out[0]=(i0-.5)*CELL;out[1]=(j0-.5)*CELL
+  for(const t of tiles){
+    const i=Math.round(t.x/CELL)-i0,j=Math.round(t.z/CELL)-j0
+    if(t.built&&i>=0&&j>=0&&i<MASK&&j<MASK)out[2+j]+=2**i
+  }
+  return out
+}
+export const stands=(mask,x,z)=>{
+  const i=Math.floor((x-mask[0])/CELL),j=Math.floor((z-mask[1])/CELL)
+  return i>=0&&j>=0&&i<MASK&&j<MASK&&Math.floor(mask[2+j]/2**i)%2===1
+}
+// Seen from above, the coarse far ground does not meet a built tile's edge: it lies up to some metres higher or lower.
+// So high up it dips under that edge by `sink` metres and goes on `under` it for some metres, and no sky shows between
+// the two. None of it down on the street. up: the camera's height above the ground.
+export const SEAM={sink:3,under:20,from:30,to:60,near:300,far:370}
+export const seam=up=>{const k=smooth(SEAM.from,SEAM.to,up);return [SEAM.sink*k,SEAM.under*k]}
 // The far ground's triangles round x, z: the cells of each region grid whose middle is within r, as indexes into the
 // mesh skyline.js builds (the regions' points one after the other, rows from the north). Writes into out, returns
-// how many.
-export function groundIndex(grounds,x,z,r,out){
+// how many. The cells in the square `near` metres round x, z are left out (fineGround()).
+export function groundIndex(grounds,x,z,r,out,near=0){
   let n=0,first=0
   for(const g of grounds){
     const c0=Math.max(1,Math.ceil((x-r-g.x0)/g.step)),c1=Math.min(g.w-1,Math.floor((x+r-g.x0)/g.step)+1)
     const k0=Math.max(1,Math.ceil((z-r-g.z0)/g.step)),k1=Math.min(g.h-1,Math.floor((z+r-g.z0)/g.step)+1)
     for(let k=k0;k<=k1;k++)for(let c=c0;c<=c1;c++){
       const mx=g.x0+(c-.5)*g.step,mz=g.z0+(k-.5)*g.step
-      if((mx-x)**2+(mz-z)**2>r*r||n+6>out.length)continue
+      if((mx-x)**2+(mz-z)**2>r*r||n+6>out.length||Math.abs(mx-x)<near&&Math.abs(mz-z)<near)continue
       const a=first+k*g.w+c,b=a-1,u=a-g.w,v=u-1
       out[n++]=v;out[n++]=b;out[n++]=u;out[n++]=u;out[n++]=b;out[n++]=a
+    }
+    first+=g.w*g.h
+  }
+  return n
+}
+// B1879: near the camera the same surface in cells of a quarter the size. The depth is squeezed at the corners (squeeze()),
+// and in a triangle 200 m wide that drew the ground up to 40 m nearer than it is, over the houses before it. Calls
+// put(slot, a, wa, b, wb, c, wc) for each finer point: its corners in the mesh and their shares; writes the triangles into
+// out from n on, the finer points counted from base. Returns the new n.
+export const FINE={near:600,split:4,cells:49}
+export function fineGround(grounds,x,z,base,put,out,n){
+  const {near,split:s,cells}=FINE
+  let first=0,cell=0
+  for(const g of grounds){
+    const c0=Math.max(1,Math.ceil((x-near-g.x0)/g.step)),c1=Math.min(g.w-1,Math.floor((x+near-g.x0)/g.step)+1)
+    const k0=Math.max(1,Math.ceil((z-near-g.z0)/g.step)),k1=Math.min(g.h-1,Math.floor((z+near-g.z0)/g.step)+1)
+    for(let k=k0;k<=k1;k++)for(let c=c0;c<=c1;c++){
+      const mx=g.x0+(c-.5)*g.step,mz=g.z0+(k-.5)*g.step
+      if(!(Math.abs(mx-x)<near&&Math.abs(mz-z)<near)||cell>=cells||n+6*s*s>out.length)continue
+      const a=first+k*g.w+c,b=a-1,u=a-g.w,v=u-1,at=cell++*(s+1)**2
+      for(let q=0;q<=s;q++)for(let p=0;p<=s;p++){
+        const e=p/s,f=q/s
+        if(p+q<=s)put(at+q*(s+1)+p,v,1-e-f,u,e,b,f);else put(at+q*(s+1)+p,a,e+f-1,u,1-f,b,1-e)
+        if(p&&q){const A=base+at+q*(s+1)+p,B=A-1,U=A-s-1,V=U-1;out[n++]=V;out[n++]=B;out[n++]=U;out[n++]=U;out[n++]=B;out[n++]=A}
+      }
     }
     first+=g.w*g.h
   }
@@ -392,6 +439,14 @@ float skyHaze(float d,float fogNear,float fogFar,float more,float ground){ // mo
 float skySqueeze(float d,float fogFar){
   float from=skyZone.x-(skyZone.y-skyZone.x)*${f(SQUEEZE.lead)},run=d-from,own=skyZone.y-from;
   return run<=0.?d:from+own*(1.-exp(-run/(${f(SQUEEZE.soon)}*own)))+${f(SQUEEZE.past)}*max(0.,fogFar-skyZone.y)*(1.-exp(-run/${f(SQUEEZE.scale)}));
+}
+uniform vec2 skyOrigin;uniform vec4 skyRowsA,skyRowsB; // standingTiles()
+float skyStands(vec2 at){ // 1. where a built tile is
+  vec2 c=floor((at-skyOrigin)/${f(CELL)});
+  if(any(lessThan(c,vec2(0.)))||any(greaterThan(c,vec2(${f(MASK-1)}))))return 0.;
+  vec4 four=c.y<3.5?skyRowsA:skyRowsB;float k=c.y<3.5?c.y:c.y-4.;
+  float row=k<.5?four.x:k<1.5?four.y:k<2.5?four.z:four.w;
+  return mod(floor(row/exp2(c.x)+.001),2.);
 }
 float skyHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 `

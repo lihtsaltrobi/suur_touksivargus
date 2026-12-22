@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {keep,boxOf,pieces,stack,within,tone,RED_ROOF,palette,townSpires,landmarks,churchSpire,encode,decode,pick,budget,tileKey,tileOf,
-  COLOUR,PITCHED,OLD,BLIND,ROOF,roofOf,townBlock,standing,haze,zone,share,turn,viewOf,over,TURN,JUMP,TAKES,unsmooth,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,hole,groundIndex,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
+  COLOUR,PITCHED,OLD,BLIND,ROOF,roofOf,townBlock,standing,haze,zone,share,turn,viewOf,over,TURN,JUMP,TAKES,unsmooth,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,standingTiles,stands,MASK,CELL,SEAM,seam,FINE,fineGround,groundIndex,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
 import {inOldTown} from '../public/oldtown-rules.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e
@@ -106,9 +106,46 @@ test('the far ground comes back to half a metre, with its cover',()=>{
   assert.equal(r.y[5],-20,'held at the lowest the byte holds')
   assert.equal(coverOf(0,9),COVER.sea);assert.equal(coverOf(20,0),COVER.green);assert.equal(coverOf(20,5),COVER.town)
 })
-test('the ground\'s hole is the 3×3 tiles city.js builds round the camera',()=>{
-  assert.deepEqual(hole(10,-20),[-450,-450,450,450])
-  assert.deepEqual(hole(160,0),[-150,-450,750,450])
+test('B1879: boxes and far ground give way only where a tile stands, each tile for itself',()=>{
+  const tile=(i,j,built=1)=>({x:i*CELL,z:j*CELL,built}),mask=new Float64Array(2+MASK)
+  // Two 3×3 squares, round the player and round a point ahead, two of them not built.
+  const tiles=[];for(const [a,b] of [[-2,5],[0,6]])for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if(!tiles.some(t=>t.x===(a+i)*CELL&&t.z===(b+j)*CELL))tiles.push(tile(a+i,b+j))
+  tiles[0].built=0;tiles.at(-1).built=undefined
+  standingTiles(tiles,-600,1500,mask)
+  for(let i=-6;i<=5;i++)for(let j=1;j<=10;j++)for(const [u,v] of [[0,0],[-149,149],[149,-149]]){
+    const t=tiles.find(t=>t.x===i*CELL&&t.z===j*CELL)
+    assert.equal(stands(mask,i*CELL+u,j*CELL+v),!!t?.built,`${i},${j}`)
+  }
+  // Every tile within the fog's reach fits, wherever in its own tile the camera is; one left far behind by a warp does not count.
+  for(const [x,z] of [[0,0],[149,-149],[-149,149],[4000,-7777]]){
+    standingTiles([tile(99,99),...Array.from({length:49},(_,k)=>tile(Math.round(x/CELL)+k%7-3,Math.round(z/CELL)+Math.floor(k/7)-3))],x,z,mask)
+    for(let a=0;a<6.3;a+=.1)assert.ok(stands(mask,x+700*Math.cos(a),z+700*Math.sin(a)))
+    assert.ok(!stands(mask,99*CELL,99*CELL))
+  }
+  standingTiles([],0,0,mask);assert.ok(!stands(mask,0,0),'after a warp nothing stands: the far ground everywhere')
+  assert.match(glsl,/float skyStands\(vec2 at\)/)
+})
+test('B1879: the seam under a tile\'s edge is for a view from above only',()=>{
+  assert.deepEqual(seam(2),[0,0]);assert.deepEqual(seam(SEAM.from),[0,0]);assert.deepEqual(seam(136),[SEAM.sink,SEAM.under])
+})
+test('B1879: near the camera the far ground is the same surface in finer cells, and each place is covered once',()=>{
+  const w=21,g={x0:0,z0:0,step:200,w,h:w},P=[]
+  for(let k=0;k<w;k++)for(let i=0;i<w;i++)P.push([i*200,Math.sin(i*1.7+k)*9,k*200])
+  const out=new Uint32Array(w*w*6+FINE.cells*FINE.split**2*6),base=P.length
+  for(const [x,z] of [[2000,2000],[2090,1931],[100,60]]){
+    P.length=base
+    const n0=groundIndex([g],x,z,1500,out,FINE.near),n=fineGround([g],x,z,base,(slot,a,wa,b,wb,c,wc)=>{P[base+slot]=[0,1,2].map(m=>P[a][m]*wa+P[b][m]*wb+P[c][m]*wc)},out,n0)
+    assert.ok(n>n0&&P.length-base<=FINE.cells*(FINE.split+1)**2)
+    const area=(from,to)=>{let s=0;for(let k=from;k<to;k+=3){const [a,b,c]=[0,1,2].map(m=>P[out[k+m]]),d=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);assert.ok(d>0,'faces up');s+=d/2}return s}
+    const whole=new Uint32Array(out.length),all=groundIndex([g],x,z,1500,whole)
+    assert.equal(Math.round(area(0,n)),all/6*200*200,'the cells left out and nothing else')
+    // Each finer triangle lies in the plane of the coarse one round it.
+    for(let k=n0;k<n;k++){
+      const [X,Y,Z]=P[out[k]],i=Math.min(w-2,Math.floor(X/200)),j=Math.min(w-2,Math.floor(Z/200)),e=X/200-i,f=Z/200-j,y=(i,j)=>P[j*w+i][1]
+      const want=e+f<=1?y(i,j)*(1-e-f)+y(i+1,j)*e+y(i,j+1)*f:y(i+1,j+1)*(e+f-1)+y(i+1,j)*(1-f)+y(i,j+1)*(1-e)
+      assert.ok(near(Y,want,1e-6))
+    }
+  }
 })
 test('the far ground is drawn only round the camera',()=>{
   const g={x0:0,z0:0,step:200,w:51,h:51},g2={x0:50000,z0:0,step:200,w:3,h:3},out=new Uint32Array(50*50*6+4*6)

@@ -13,10 +13,10 @@ import {G,onFrame,testApi,p,w,town,scene,camera} from './game.js'
 import {windows} from './lit-windows.js'
 import {cover} from './winter.js'
 import {noise,dither} from './fade-art.js'
-import {decode,pick,standing,budget,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,turn,viewOf,SQUEEZE,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,hole,groundIndex,COVER} from './skyline-rules.js'
+import {decode,pick,standing,budget,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,turn,viewOf,SQUEEZE,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,standingTiles,MASK,ALOFT,SEAM,seam,FINE,fineGround,NEAREST,groundIndex,COVER} from './skyline-rules.js'
 
 const F=v=>(+v).toFixed(4)
-const uniforms={skyNight:{value:0},skySnow:cover.snow,skyHole:{value:new T.Vector4()},skyZone:{value:new T.Vector2(1e4,2e4)},skyFrom:{value:new T.Vector4()},skyTo:{value:new T.Vector4()},skyTurn:{value:1},fadeFrame:dither,skyGround:{value:budget(0).ground}}
+const uniforms={skyNight:{value:0},skySnow:cover.snow,skyOrigin:{value:new T.Vector2()},skyRowsA:{value:new T.Vector4()},skyRowsB:{value:new T.Vector4()},skySeam:{value:new T.Vector2()},skyZone:{value:new T.Vector2(1e4,2e4)},skyFrom:{value:new T.Vector4()},skyTo:{value:new T.Vector4()},skyTurn:{value:1},fadeFrame:dither,skyGround:{value:budget(0).ground}}
 // kind: 'boxes' (with windows), 'points' or 'ground' (vertex colours).
 function look(kind){
   const win=kind==='boxes',flat=kind==='ground'
@@ -25,7 +25,7 @@ function look(kind){
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,uniforms)
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-uniform float fogFar;
+uniform float fogFar;uniform vec2 skySeam;
 attribute float skyRoof;
 varying float vSkyDepth;varying float vSkyUp;varying float vSkyRoof;
 #ifdef SKY_WINDOWS
@@ -43,6 +43,13 @@ ${glsl}`).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 #endif`).replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef SKY_WINDOWS
 	if(skyKind>2.5&&position.y>.5){transformed.z=0.;if(skyKind>3.5)transformed.x=0.;}
+#endif
+#ifdef SKY_GROUND
+	// B1879: seen from above it dips under the edge of a built tile (skyline-rules.js SEAM).
+	if(skySeam.x>0.){
+		float skyBy=max(max(skyStands(position.xz+vec2(1.,1.)),skyStands(position.xz+vec2(-1.,1.))),max(skyStands(position.xz+vec2(1.,-1.)),skyStands(position.xz+vec2(-1.,-1.))));
+		transformed.y-=skySeam.x*skyBy*(1.-smoothstep(${F(SEAM.near)},${F(SEAM.far)},distance(position.xz,cameraPosition.xz)));
+	}
 #endif`).replace('#include <project_vertex>',`#include <project_vertex>
 	vSkyDepth=-mvPosition.z;vSkyUp=step(.9,normal.y);vSkyRoof=mod(skyRoof,2.);
 	// Where the boxes take over the depth is squeezed: the same place on the screen, nearer in the depth.
@@ -55,7 +62,7 @@ ${glsl}`).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 	}
 #ifdef USE_INSTANCING
 	vec3 skyMiddle=(modelMatrix*instanceMatrix[3]).xyz; // a box or a spire is in the built tiles as a whole, by its middle
-	vSkyAt=skyMiddle.xz;vSkyTaken=skyTaken(skyMiddle);
+	vSkyAt=skyMiddle.xz;vSkyTaken=skyStands(skyMiddle.xz)>.5?skyTaken(skyMiddle):2.; // 2: no tile there yet
 #else
 	vSkyAt=(modelMatrix*vec4(transformed,1.)).xz;vSkyTaken=0.;
 #endif
@@ -67,7 +74,7 @@ ${glsl}`).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
 	vSkySeed=fract(instanceMatrix[3].x*.01371+instanceMatrix[3].z*.02913)*61.+normal.x*2.+normal.z;
 #endif`)
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform float skyNight;uniform float skySnow;uniform vec4 skyHole;uniform float skyGround;uniform float fadeFrame;
+uniform float skyNight;uniform float skySnow;uniform vec2 skySeam;uniform float skyGround;uniform float fadeFrame;
 varying float vSkyDepth;varying float vSkyUp;varying float vSkyRoof;
 #ifdef SKY_WINDOWS
 varying vec3 vSkyFace;varying float vSkySeed;
@@ -75,11 +82,13 @@ varying vec3 vSkyFace;varying float vSkySeed;
 varying vec2 vSkyAt;varying float vSkyTaken;
 ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 	// In the built tiles the real houses and ground stand till the fog takes them; there these take over: the ground pixel
-	// by pixel, a box as a whole, but not where it is too near to be drawn before its house (skySqueeze).
-	if(vSkyDepth<skyZone.y&&all(greaterThan(vSkyAt,skyHole.xy))&&all(lessThan(vSkyAt,skyHole.zw))){
+	// by pixel, a box as a whole, but not where it is too near to be drawn before its house (skySqueeze). B1879: where no
+	// tile stands yet they are all there is, and stay.
 #ifdef SKY_GROUND
+	if(vSkyDepth<skyZone.y&&skyStands(vSkyAt)>.5&&(skySeam.y<=0.||skyStands(vSkyAt+skySeam.yy)*skyStands(vSkyAt-skySeam.yy)*skyStands(vSkyAt+vec2(skySeam.y,-skySeam.y))*skyStands(vSkyAt+vec2(-skySeam.y,skySeam.y))>.5)){
 		float skyShare=smoothstep(skyZone.x,skyZone.y,vSkyDepth);
 #else
+	if(vSkyDepth<skyZone.y&&vSkyTaken<1.5){
 		float skyShare=vSkyTaken*step(skyZone.x-(skyZone.y-skyZone.x)*${F(SQUEEZE.lead)},vSkyDepth);
 #endif
 		if(skyShare<=${noise()})discard;
@@ -135,7 +144,7 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 	}
 #endif`)
   }
-  m.customProgramCacheKey=()=>'b1838-skyline-'+kind
+  m.customProgramCacheKey=()=>'b1879-skyline-'+kind
   return m
 }
 // A unit box standing on its base, without the bottom; an eight-sided point on its base, open below.
@@ -169,13 +178,16 @@ function groundMesh(grounds){
       if(i&&k){const a=first+n,b=a-1,u=a-g.w,v=u-1;index.push(v,b,u,u,b,a)}
     }
   }
-  const geo=new T.BufferGeometry()
+  const geo=new T.BufferGeometry(),coarse=pos.length/3,fine=FINE.cells*(FINE.split+1)**2 // B1879: room for the finer cells
+  for(let k=0;k<fine;k++){pos.push(0,0,0);col.push(0,0,0);flag.push(0)}
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(col,3))
   geo.setAttribute('skyRoof',new T.Float32BufferAttribute(flag,1))
   geo.setIndex(index);geo.computeVertexNormals()
   // Only the cells round the camera are drawn (place(), skyline-rules.js groundIndex): the index is rewritten then.
-  geo.setIndex(new T.BufferAttribute(new Uint32Array(index.length),1).setUsage(T.DynamicDrawUsage));geo.setDrawRange(0,0)
+  geo.userData={coarse,fine}
+  for(const a of Object.values(geo.attributes))a.setUsage(T.DynamicDrawUsage)
+  geo.setIndex(new T.BufferAttribute(new Uint32Array(index.length+FINE.cells*FINE.split**2*6),1).setUsage(T.DynamicDrawUsage));geo.setDrawRange(0,0)
   const mesh=new T.Mesh(geo,look('ground'))
   mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=false;mesh.name='Kauge maapind';mesh.visible=false
   scene.add(mesh)
@@ -184,7 +196,8 @@ function groundMesh(grounds){
 
 const colours=palette.map(h=>new T.Color().setHex(h))
 let data=null,asked=false,boxes=null,points=null,land=null,windowsOn=false
-const at={x:Infinity,z:Infinity,level:-1},fogAt={near:-1,far:-1},turning={},way=new T.Vector3()
+const at={x:Infinity,z:Infinity,level:-1,aloft:false},mask=new Float64Array(2+MASK),fogAt={near:-1,far:-1},turning={},way=new T.Vector3()
+let up=0 // the camera's height above the ground
 async function load(){
   asked=true
   try{
@@ -195,14 +208,14 @@ async function load(){
     data=decode(bytes)
   }catch(e){console.warn('skyline',e.message)}
 }
-function place(){
+function place(aloft){
   const level=G.quality||0,{windows:win,ground:reach}=budget(level)
   if(!boxes){
     boxes=instanced(boxGeometry(),look('boxes'),budget(0).max+budget(0).roofs,'Kauge siluett')
     points=instanced(pointGeometry(),look('points'),Math.max(64,data.spires.n),'Kauged tornid')
     if(data.grounds.length)land=groundMesh(data.grounds)
   }
-  const c=camera.position,chosen=pick(data,c.x,c.z,level)
+  const c=camera.position,chosen=pick(data,c.x,c.z,level,aloft?0:NEAREST)
   const e=boxes.instanceMatrix.array,roof=boxes.geometry.attributes.skyRoof.array,{x,z,w:W,d:D,a,h,ground,tone}=data.boxes
   let n=0
   standing(data,chosen.boxes,c.x,c.z,level,(k,lo,hi,kind)=>{
@@ -236,11 +249,15 @@ function place(){
     mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=mesh.geometry.attributes.skyRoof.needsUpdate=true
   }
   if(land){
-    const index=land.geometry.index,n=groundIndex(data.grounds,c.x,c.z,reach,index.array)
+    const geo=land.geometry,{index,attributes}=geo,{coarse,fine}=geo.userData,all=Object.values(attributes)
+    const n=fineGround(data.grounds,c.x,c.z,coarse,(slot,a,wa,b,wb,c,wc)=>{
+      for(const {array:e,itemSize:m} of all)for(let k=0;k<m;k++)e[(coarse+slot)*m+k]=e[a*m+k]*wa+e[b*m+k]*wb+e[c*m+k]*wc
+    },index.array,groundIndex(data.grounds,c.x,c.z,reach,index.array,FINE.near))
+    for(const a of all){a.clearUpdateRanges?.();a.addUpdateRange?.(coarse*a.itemSize,fine*a.itemSize);a.needsUpdate=true}
     land.geometry.setDrawRange(0,n);index.clearUpdateRanges?.();index.addUpdateRange?.(0,n);index.needsUpdate=true
   }
   windowsOn=win;uniforms.skyGround.value=reach
-  Object.assign(at,{x:c.x,z:c.z,level})
+  Object.assign(at,{x:c.x,z:c.z,level,aloft})
 }
 // After the city's camera (view.js 500) and the debug flight (505), before the frame is drawn.
 onFrame(506,()=>{
@@ -251,12 +268,14 @@ onFrame(506,()=>{
   if(land)land.visible=show
   if(!show)return
   const c=camera.position
-  if((G.quality||0)!==at.level||Math.hypot(c.x-at.x,c.z-at.z)>REPICK)place()
+  if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z) // over a missing tile it is as high as it was
+  const aloft=up>(at.aloft?ALOFT*.75:ALOFT)
+  if((G.quality||0)!==at.level||aloft!==at.aloft||Math.hypot(c.x-at.x,c.z-at.z)>REPICK)place(aloft)
   boxes.visible=points.visible=boxes.count+points.count>0
-  // The tiles city.js keeps (round the player, or the debug flight): their square, where the real city stands.
-  let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity
-  for(const t of town.tiles.values()){x0=Math.min(x0,t.x-150);z0=Math.min(z0,t.z-150);x1=Math.max(x1,t.x+150);z1=Math.max(z1,t.z+150)}
-  if(x0<x1)uniforms.skyHole.value.set(x0,z0,x1,z1);else uniforms.skyHole.value.set(...hole(c.x,c.z))
+  // The tiles of city.js that stand (round the player, or the debug flight): only there do these give way (B1879).
+  standingTiles(town.tiles.values(),c.x,c.z,mask)
+  uniforms.skyOrigin.value.fromArray(mask);uniforms.skyRowsA.value.fromArray(mask,2);uniforms.skyRowsB.value.fromArray(mask,6)
+  uniforms.skySeam.value.fromArray(seam(up))
   const {near,far}=scene.fog
   if(near!==fogAt.near||far!==fogAt.far){fogAt.near=near;fogAt.far=far;uniforms.skyZone.value.fromArray(zone(near,far))}
   camera.getWorldDirection(way)

@@ -150,6 +150,8 @@ test('the build takes 3 ms of a frame, more only where the player would see or f
   assert.equal(allowance({...usual,first:true,built:0}),30);assert.equal(allowance({...usual,rushing:true}),250)
   assert.equal(allowance({...usual,soon:true}),20);assert.equal(allowance({...usual,under:true,soon:true,rushing:true}),Infinity)
   assert.deepEqual([9,3].map(built=>allowance({...usual,built,doors:true})),[2,7]);assert.equal(allowance({...usual,under:true,doors:true}),Infinity) // B1737
+  // B1879: high up and fast none is built in one frame, not even the one below.
+  assert.equal(allowance({...usual,under:true,soon:true,built:1,air:true}),8);assert.equal(allowance({...usual,under:true,air:true}),4);assert.equal(allowance({...usual,rushing:true,air:true}),250)
 })
 
 test('two clocks a few minutes apart do not ask the calendar for each other every frame',()=>{

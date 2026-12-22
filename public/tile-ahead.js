@@ -51,12 +51,21 @@ export function previewTiles(){
 // travel and at most most metres, nothing below slow m/s. The 3 × 3 tiles round it are loaded and built early, so a
 // fast drive meets built streets instead of houses popping up; the tiles round the player always stay.
 export const lead={seconds:4,most:240,slow:8}
-export function leadPoint(x,z,vx,vz){
-  const speed=Math.hypot(vx,vz)
+export function leadPoint(x,z,vx,vz,air=false){
+  const speed=Math.hypot(vx,vz),{seconds,most}=air?sky:lead
   if(!(speed>=lead.slow)||speed>120)return null
-  const d=Math.min(lead.most,speed*lead.seconds)/speed
+  const d=Math.min(most,speed*seconds)/speed
   return [x+vx*d,z+vz*d]
 }
+// B1879: high up and fast (a plane, a helicopter) one sees the tiles 150 to 350 m ahead, not those below or behind. So the
+// lead is longer (`seconds`, `most`), tiles whose middle lies more than `behind` metres behind are not asked for any more
+// and one more than `gone` behind goes, which keeps about as many of them as a drive has. aim: the metres ahead round which
+// the builder works (tile-build-rules.js choose()): a tile one will have flown over before it stands can wait. view:
+// a tile whose middle is nearer is in sight. up: metres above the ground, was: whether it held before (it lets go a
+// little lower and slower, so it does not flicker).
+export const sky={up:40,fast:18,seconds:11,most:520,behind:150,gone:260,aim:260,view:450}
+export const airborne=(speed,up,was=false)=>{const k=was?.7:1;return up>=sky.up*k&&speed>=sky.fast*k&&speed<=120}
+export const passed=(t,x,z,vx,vz,r)=>(t.x-x)*vx+(t.z-z)*vz< -r*Math.hypot(vx,vz)
 // The player's velocity from successive positions, eased so a slow frame or a stop does not swing the lead about.
 export function velocity(){
   let last=null,vx=0,vz=0

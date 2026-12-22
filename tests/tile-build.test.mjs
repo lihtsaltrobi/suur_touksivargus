@@ -62,6 +62,10 @@ test('B1735: driving on, the tile ahead is built before those beside the road, a
   assert.equal(choose([own,...row],row[1],100,0,250,0).drop,true)
   own.dirty=false
   assert.equal(choose([own,...row],own,100,0,250,0).drop,false,'and it is not given up')
+  // B1879: high up and fast the missing one below comes after those ahead, and throws none of them out.
+  own.dirty=true
+  assert.deepEqual(choose([own,...row],row[1],100,0,480,0,true),{next:row[1],drop:true});row[1].dirty=false
+  assert.equal(choose([own,...row],row[1],100,0,480,0,true).drop,false);row[1].dirty=true
   // Two missing ones by a border at speed: both are built.
   assert.equal(run([tile(0,0),tile(1,0)],9,()=>[149,20]),18)
 })
