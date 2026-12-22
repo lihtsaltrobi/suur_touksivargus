@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {needs,needFor,begin,accept,cancel,follow,step,abandoned,reward,status,place,keep,lead,lost} from '../public/care-rules.js'
+import {needs,needFor,begin,accept,cancel,follow,step,abandoned,reward,status,place,enter,keep,lead,lost} from '../public/care-rules.js'
 
 const need=k=>needs.find(q=>q.kind===k)
 // One straight road along x at z=0, 10 m wide, and a short street across it.
 const ways=[{line:[[-200,0],[200,0]],width:10},{line:[[0,-200],[0,200]],width:4}]
+// Front doors along the road, their wall 12 m off it: a stairwell or a porch, and an office's lobby.
+const doors=[-60,-20,100,140].map((x,i)=>({x,z:11.2,nx:0,nz:-1,kind:['stair','porch','stair','lobby'][i]}))
 // The player walks a few metres ahead of the resident towards the goal.
 function lead3(t){
   for(let i=0;i<4000&&t.phase==='help';i++){
@@ -37,7 +39,7 @@ test('walking someone across the road: only after accepting, done at the far ver
   assert.equal(t.phase,'done');assert.equal(reward(t),6)
 })
 test('walking someone home pays more for a longer walk and gives up when left far behind',()=>{
-  const spot=place(need('home'),ways,30,0,()=>.5,()=>true)
+  const spot=place(need('home'),ways,30,0,()=>.5,()=>true,12,45,doors)
   const d=Math.hypot(spot.goal.x-spot.at.x,spot.goal.z-spot.at.z)
   assert.ok(d>=50&&d<=160,String(d))
   let t=accept(begin(need('home'),spot.at,spot))
@@ -69,4 +71,15 @@ test('giving up clears the task, and no spot is found inside buildings',()=>{
   assert.equal(place(need('cross'),ways,30,0,()=>0,()=>false),null)
   // The narrow street alone is no road to walk someone across.
   assert.equal(place(need('cross'),[ways[1]],0,30,()=>0,()=>true),null)
+})
+
+test('B1796: home is the front door of a dwelling, and he goes in there; no such house near, no task',()=>{
+  const spot=place(need('home'),ways,30,0,()=>.5,()=>true,12,45,doors)
+  assert.ok(doors.some(d=>Math.hypot(d.x-spot.goal.x,d.z-spot.goal.z)<1&&d.kind!=='lobby'))
+  assert.equal(place(need('home'),ways,30,0,()=>.5,()=>true,12,45,[]),null)
+  assert.equal(place(need('home'),ways,30,0,()=>.5,()=>true,12,45,doors.map(d=>({...d,kind:'lobby'}))),null)
+  const home=spot.goal,from={x:home.x+home.nx*2,z:home.z+home.nz*2}
+  assert.deepEqual(enter(from,home,0),from)
+  const step=enter(from,home,1.2+2/1.1);assert.ok(Math.hypot(step.x-home.x,step.z-home.z)<.05)
+  assert.equal(enter(from,home,8),null)
 })

@@ -82,6 +82,19 @@ function verges(ways,x,z,near,far,minWidth=0){
   }
   return fits
 }
+// B1796: the doors of homes (a stairwell, a Tallinna maja's tower, a wooden house's porch; not a lobby or a gate) from
+// near to far metres off, as the spot on the step a little out from the door and the way in: [{x, z, nx, nz}].
+export const walk=[40,170],doorstep=.7
+const dwelling=new Set(['stair','tower','porch'])
+export const homes=(doors,at,near,far)=>doors.filter(d=>dwelling.has(d.kind)).map(d=>({x:d.x+d.nx*doorstep,z:d.z+d.nz*doorstep,nx:d.nx,nz:d.nz}))
+  .filter(d=>{const g=gap(d,at);return g>=near&&g<=far})
+// He goes in: where he is s seconds after the thanks from at, first onto the step, then through the door; null inside.
+export function enter(at,home,s,speed=1.1){
+  const one=gap(at,home),d=Math.max(0,s-1.2)*speed,inside=doorstep+.7
+  if(d>=one+inside)return null
+  if(d<one)return {x:at.x+(home.x-at.x)*d/one,z:at.z+(home.z-at.z)*d/one}
+  return {x:home.x-home.nx*(d-one),z:home.z-home.nz*(d-one)}
+}
 // The first fitting point from a place picked by r, so ok() runs only as often as needed.
 function choose(list,r,ok){
   const s=Math.floor(r()*list.length)
@@ -90,15 +103,17 @@ function choose(list,r,ok){
 }
 // Where a resident in need of this kind stands and what the task needs, or null.
 // ok(x,z) rejects points inside buildings or water.
-export function place(need,ways,x,z,r=Math.random,ok=()=>true,near=12,farOut=45){
+// doors: the houses' front doors [{x, z, nx, nz, kind}] (story-props.js houseStories), 0.8 m off the wall.
+export function place(need,ways,x,z,r=Math.random,ok=()=>true,near=12,farOut=45,doors=[]){
   const wide=need.kind==='cross'?7:0
   const at=choose(verges(ways,x,z,near,farOut,wide),r,q=>ok(q.x,q.z)&&(!wide||ok(q.across.x,q.across.z)))
   if(!at)return null
   const spot={x:at.x,z:at.z}
   if(need.kind==='cross')return {at:spot,goal:at.across}
   if(need.kind==='home'){
-    const goal=choose(verges(ways,at.x,at.z,60,140),r,q=>ok(q.x,q.z))
-    return goal&&{at:spot,goal:{x:goal.x,z:goal.z}}
+    // B1796: home is a dwelling's own front door, never a spot on the verge (which could be under a tree).
+    const goal=choose(homes(doors,at,...walk),r,q=>ok(q.x,q.z))
+    return goal&&{at:spot,goal}
   }
   if(need.kind==='bags'){
     const spots=[0,1,2].map(i=>{const a=i*2.1+r()*.8,d=4+i*2.5;return {x:at.x+Math.sin(a)*d,z:at.z+Math.cos(a)*d}}).filter(q=>ok(q.x,q.z))

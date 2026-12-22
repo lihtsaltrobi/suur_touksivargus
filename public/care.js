@@ -5,7 +5,7 @@ import {group,sign,orb,dispose} from './art.js'
 import {resident,poseResident} from './care-art.js'
 import {animal} from './animals.js'
 import {inside} from './city.js'
-import {needs,needFor,begin,accept,cancel,step,abandoned,reward,status,place,reach} from './care-rules.js'
+import {needs,needFor,begin,accept,cancel,step,abandoned,reward,status,place,reach,enter} from './care-rules.js'
 import {ping,blip} from './sound.js'
 import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
@@ -15,6 +15,8 @@ import {earn} from './earn.js'
 const every=30,wait=240
 let n=0,t=null,fig=null,props=[],next=every,line=null,later=0,leaving=null
 const ways=()=>[...town.tiles.values()].flatMap(q=>q.ways)
+// B1796: the front doors of the houses about, without those a tree stands before.
+const doors=()=>[...town.tiles.values()].flatMap(q=>(q.stories?.doors||[]).filter(d=>!q.g?.userData.trunks?.some(k=>Math.hypot(k[0]-d.x-d.nx,k[1]-d.z-d.nz)<2.2)))
 const ok=(x,z)=>!town.water?.(x,z)&&![...town.tiles.values()].some(q=>q.solids.some(b=>inside(b,x,z,.8)))
 const say=text=>t.need.who+': „'+text+'“'
 
@@ -35,9 +37,11 @@ function build(){
     else orb(g,[0xe23b3b,0xf4f4f0,0xb07a3c][props.length%3],0,.12,0,.22,.22,.22)
     return g
   })
+  // B1796: his own door is marked, so one sees which house it is.
+  if(t.need.kind==='home'){const g=group(outside,t.goal.x,town.height(t.goal.x,t.goal.z),t.goal.z,0);g.visible=false;sign(g,'Härra Arvo kodu',0,2.75,0,1.9,.36,'#122c43','#ffffff',true);props.push(g)}
 }
 function spawn(i=n,r=Math.random,near,far){
-  const need=needFor(i),spot=place(need,ways(),p.x,p.z,r,ok,near,far)
+  const need=needFor(i),spot=place(need,ways(),p.x,p.z,r,ok,near,far,need.kind==='home'?doors():[])
   if(!spot)return null
   if(fig)clear()
   t=begin(need,spot.at,spot);t.since=G.elapsed;build();return t
@@ -46,7 +50,7 @@ function talk(){
   if(!t||t.phase!=='ask')return
   releaseMouse();blip()
   ui.choose(t.need.who,t.need.lines.join('\n'),[
-    ['Aitan',()=>{if(t?.phase!=='ask')return;t=accept(t);fig.mark.visible=false;toast(say('Aitäh, et peatusid!'))}],
+    ['Aitan',()=>{if(t?.phase!=='ask')return;t=accept(t);fig.mark.visible=false;if(t.need.kind==='home')props[0].visible=true;toast(say('Aitäh, et peatusid!'))}],
     ['Mitte praegu',()=>{if(t){later=G.elapsed+20;toast(say(t.need.later))}}],
   ])
 }
@@ -60,7 +64,8 @@ function thank(){
   earn(stats,sum,'care');ping();n++
   toast(say(t.need.thanks)+' · +€'+sum)
   fig.mark.visible=false;sign(fig,'♥',0,2.45,0,.5,.5,'#ff5469','#ffffff',true)
-  leaving={o:fig,until:G.elapsed+4};fig=null;t=null;clear()
+  if(leaving)dispose(leaving.o)
+  leaving={o:fig,until:G.elapsed+(t.need.kind==='home'?12:4),from:t.at,since:G.elapsed,home:t.need.kind==='home'?t.goal:null};fig=null;t=null;clear()
 }
 
 onSetup(()=>{
@@ -74,6 +79,10 @@ onKey(53,e=>e.code==='KeyU'&&!w.game&&!ui.modal&&!p.ride&&quit())
 // After the pickups, before rides, the office and street talk.
 onPrompt(77,()=>t?.phase==='ask'&&!w.game&&!p.ride&&G.elapsed>=later&&distance(t.at)<reach&&ask('E','Räägi · '+t.need.who+' vajab abi',talk))
 onFrame(246,dt=>{
+  if(leaving?.home){ // B1796: in at his door
+    const o=leaving.o,at=enter(leaving.from,leaving.home,G.elapsed-leaving.since)
+    if(at){const dx=at.x-o.position.x,dz=at.z-o.position.z;o.position.set(at.x,town.height(at.x,at.z),at.z);poseResident(o,G.elapsed,dx,dz)}else leaving.until=0
+  }
   if(leaving&&G.elapsed>leaving.until){dispose(leaving.o);leaving=null}
   if(w.game||p.room!=='city'){if(t)clear();return}
   if(!t){

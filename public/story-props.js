@@ -230,7 +230,7 @@ export function houseStories(kits,h,u,season=now.season){
     const s=u.sides.find(s=>s.i===d.i),w=s&&u.walls.get(s)
     if(!w||!DOORS.mat.has(d.kind))continue
     const n=[s.nx,s.nz],[ex,ez]=pt(s,d.u,(d.out||0)+.8)
-    const door={x:ex,z:ez,nx:n[0],nz:n[1]}
+    const door={x:ex,z:ez,nx:n[0],nz:n[1],kind:d.kind}
     kits.entrances?.push(door)
     if(!A.door)continue
     const ds=Math.floor(hash(d.u+seed,d.i,110)*1e4),plan=doorPlan(d.kind,A.door,leanOf(tags,'door'),ds)
