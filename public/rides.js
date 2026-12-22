@@ -4,7 +4,7 @@ import {arrivalFade} from './arrival-fade.js'
 import {vehicle,breakage,crate,dispose,thin,cycleParts} from './art.js'
 import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
-import {arrival,stops as stations} from './rail.js'
+import {arrival} from './rail.js'
 import {fare,between,classes} from './train-fare-rules.js'
 import {offRoad,roadPitch,pressed} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
@@ -207,13 +207,12 @@ export function dismount(crash=false,water=false){
   net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;toast('Praegu ei saa väljuda · proovi uuesti')})
 }
 onDismount(dismount)
-// The train, or the ski bus from a slope, to any station or ski slope (ui.train lists both).
+// The train to any station (ui.train lists them). B1889: the slopes are reached by road or their local bus (ski-access.js).
 export function travel(stop){
   releaseMouse()
   ui.train(stop,dest=>{
     if(!ready(stop))return
-    // B1502: a station is a ticket by the distance, 2nd or 1st class; the ski bus to a slope stays free.
-    if(!stations.includes(dest))return go(stop,dest)
+    // B1502: a ticket by the distance, 2nd or 1st class.
     const metres=between(stop,dest)
     ui.choose('Pilet · '+stop.label+' → '+dest.label,'Elroni pilet sõltub kaugusest (umbes '+Math.round(metres/1000)+' km). Sul on €'+stats.money+'.',
       classes.map(([cls,name])=>{const price=fare(metres,cls);return [name+' · €'+price,()=>{

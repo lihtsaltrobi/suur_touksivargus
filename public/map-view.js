@@ -292,9 +292,9 @@ export function mapView(w,city,plugins,toast){
       c.beginPath();c.moveTo(25,0);c.lineTo(14,-8);c.lineTo(14,8);c.closePath();c.fill();c.stroke();c.restore()
       pin(c,U,V,m,'',12)
     }
-    // Ski slopes: a pin at each, named on the big map.
+    // Ski slopes: a pin at each, named on the big map. B1889: where the road and the ski bus come to the hut.
     for(const a of skiAreas){
-      const u=X(a.x,a.z),v=Y(a.x,a.z)
+      const u=X(a.stop.x,a.stop.z),v=Y(a.stop.x,a.stop.z)
       if(u>-20&&u<W+20&&v>-20&&v<H+20)pin(c,u,v,{color:0x2f7fd0,icon:'⛷'},large?a.name:'',large?13:12)
     }
     // Keep an orange station sign on the minimap rim on approach.

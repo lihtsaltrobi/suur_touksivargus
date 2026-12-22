@@ -1,4 +1,4 @@
-// The ski slopes in the world (B845): snow on the real pistes, lifts, a rental hut and a ski bus stop,
+// The ski slopes in the world (B845): snow on the real pistes, lifts, a rental hut,
 // and the player's skis, snowboard and lift rides. The rules live in ski.js.
 import {box,cyl,group,sign,ink} from './art.js'
 import {pavement} from './streets.js'
@@ -151,14 +151,7 @@ function hut(t,a,solid){
   sign(g,'SUUSALAENUTUS',0,2.464,1.591,3.719,.527,'#16355c')
   sign(g,a.name,0,2.85,-1.546,2.67,.464,'#16355c').rotation.y=Math.PI
   t.solids.push(solid(x,z,4.4,3,y+3.96,a.hut.a))
-  const s=a.stop,b=group(t.g,s.x,t.height(s.x,s.z),s.z,s.a)
-  for(const side of [-1,1]){
-    cyl(b,ink,side*1.41,1.25,0,.104,2.61,.104)
-    sign(b,'SUUSABUSS',0,2.43,.107*side,2.88,.586,'#ff912e','#172233').rotation.y=side<0?Math.PI:0
-  }
-  box(b,pine,0,2.43,0,3.074,.68,.193)
-  box(b,snowCap,0,2.81,0,3.284,.135,.59)
-  t.keep.push([x,z,6],[s.x,s.z,2.5])
+  t.keep.push([x,z,6])
 }
 // B1887: a snow kicker (ski-kickers.js): a skin of snow over the tile's height, which carries the skier, a blue line
 // along its lip as on real ones, and a pole at each end of the lip.
@@ -180,7 +173,7 @@ function kicker(t,k){
     cyl(t.g,0x2f7fe0,x,t.height(x,z)+.6,z,.07,1.3,.07)
   }
 }
-// Tile scenery: snow on each piste, the lifts with their pylons and cable, the hut and the bus stop.
+// Tile scenery: snow on each piste, the lifts with their pylons and cable, and the hut.
 export function pistes(t,solid){
   for(const k of kickers)if(owns(t,k.x,k.z))kicker(t,k)
   for(const a of areas){
@@ -240,11 +233,11 @@ export function trails(t){
   }
 }
 
-// The player's side: prompts at the hut, lifts and bus stop, lift rides and gliding.
+// The player's side: prompts at the hut and lifts, lift rides and gliding.
 // B1887: on(kind,detail) hears what happens on the snow: 'wear', 'lift', 'land', 'fall' (ski-play.js shows and scores it).
 const worn={Ski:'Võta suusad ära',Board:'Võta lumelaud ära'},take={Ski:'Pane suusad alla',Board:'Pane lumelaud alla'}
 const lifts={chair_lift:'Sõida toolitõstukiga üles',magic_carpet:'Sõida lintõstukiga üles'}
-export function slopes({p,w,net,toast,floor,solids,inside,travel,on=()=>{}}){
+export function slopes({p,w,net,toast,floor,solids,inside,on=()=>{}}){
   let lifting=null,rented=null,last='Ski'
   const st=fresh(),clear=()=>{Object.assign(st,fresh());p.ski=undefined}
   const area=()=>nearestArea(p.x,p.z)
@@ -284,7 +277,6 @@ export function slopes({p,w,net,toast,floor,solids,inside,travel,on=()=>{}}){
       }
       const q=!p.carry&&station(a,p.x,p.z,4.5)
       if(q){w.prompt('E',lifts[q.kind]||'Sõida tõstukiga üles',()=>ride(q));return true}
-      if(!ski&&Math.hypot(a.stop.x-p.x,a.stop.z-p.z)<2.5){w.prompt('E','Suusabuss · '+a.name,()=>travel(a.stop));return true}
       if(!ski&&rented===a&&!p.carry&&onSnow(a,p.x,p.z)){w.prompt('E',take[last],()=>wear(last));return true}
       if(ski)return undo()
       return false

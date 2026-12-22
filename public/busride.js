@@ -10,6 +10,7 @@ import {isTrain} from './trainride-rules.js'
 import {trip,start,running,point,departuresAt,headway} from './transit.js'
 import * as transit from './transit.js'
 import {toast} from './hud.js'
+import {viewNow} from './view-clock.js'
 import {releaseMouse} from './pointer.js'
 
 let hud=null,list=null,fade=null
@@ -38,8 +39,9 @@ export function board(v){
   }
   G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null;v.checked=v.next
   // B868: a city line asks for a ticket at the door; riding without one is a gamble with the inspectors.
-  G.ticket=!!v.r.fare;G.trainClass=0
-  if(v.r.fare)return choose(v)
+  // B1889: the ski bus is free: no ticket to buy or to check.
+  G.ticket=v.r.free?null:!!v.r.fare;G.trainClass=0
+  if(v.r.fare||v.r.free)return choose(v)
   releaseMouse()
   // B1502: a train ticket by the distance to the end of the line, 2nd or 1st class (train-fare-rules.js).
   if(isTrain(v.kind)){
@@ -146,7 +148,7 @@ onPrompt(50,()=>{
 })
 onPrompt(60,()=>{
   const bus=!p.carry&&town.transit.live.find(v=>v.wait>1&&distance(v)<7.5&&Math.abs(v.y-p.y)<1.5)
-  if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to+(bus.r.fare?' · €'+bus.r.fare:''),()=>board(bus))
+  if(bus)return ask('E','Board '+bus.k.title+' '+bus.r.ref+' → '+bus.r.to+(bus.r.fare?' · €'+bus.r.fare:bus.r.free?' · tasuta':''),()=>board(bus))
 })
 // B1085: a reload (above all the update button after a deploy) keeps the passenger on the same
 // departure: resume.js saves seated() and main.js hands it back to reseat(). The vehicle is placed
@@ -160,7 +162,7 @@ onFrame(108,()=>{
   if(!town.transit.network.routes.length&&performance.now()<back.until)return
   const b=back,v=town.transit.network.routes.length&&town.transit.ride(b.id);back=null
   if(!v||v.state==='end')return toast('Sõit lõppes vahepeal · jätkad jalgsi')
-  G.passenger=v;v.rider=true;v.boarded=b.boarded;v.dest=b.dest!=null&&b.dest<v.r.stops.length?b.dest:null;v.off=b.off;v.checked=v.next;G.ticket=!!v.r.fare||b.ticket===true
+  G.passenger=v;v.rider=true;v.boarded=b.boarded;v.dest=b.dest!=null&&b.dest<v.r.stops.length?b.dest:null;v.off=b.off;v.checked=v.next;G.ticket=v.r.free?null:!!v.r.fare||b.ticket===true
   toast('Sõit jätkub · '+v.k.name+' '+v.r.ref+' → '+v.r.to)
 })
 // The snapshot names the vehicle (line:departure) so others draw the rider inside it (sync.js).

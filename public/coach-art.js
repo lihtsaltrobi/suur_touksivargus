@@ -79,7 +79,16 @@ function tunes(ctx,x,y,s,flip){
   }
   ctx.restore()
 }
-const emblems={Kiirtigu:snail,Rannakajakas:gull,Idatuul:wind,'Valge Daam':lady,Sarvekiir:horns,Viisuratas:tunes}
+// B1889: the ski bus: a snowflake over a slope with a ski track down it.
+function flake(ctx,x,y,s,flip){
+  ctx.save();ctx.translate(x,y);ctx.scale(flip?-s:s,s);ctx.lineCap='round';ctx.lineJoin='round'
+  ctx.fillStyle='#f5fbff';ctx.beginPath();ctx.moveTo(-84,62);ctx.quadraticCurveTo(-30,-6,-6,-4);ctx.quadraticCurveTo(30,34,84,62);ctx.closePath();ctx.fill()
+  ctx.strokeStyle='#e8762c';ctx.lineWidth=5;for(const d of [0,12]){ctx.beginPath();ctx.moveTo(-2+d,8);ctx.bezierCurveTo(24+d,24,-14+d,36,18+d,58);ctx.stroke()}
+  ctx.strokeStyle='#f5fbff';ctx.lineWidth=7
+  for(let i=0;i<6;i++){ctx.save();ctx.translate(48,-26);ctx.rotate(i*Math.PI/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-34);ctx.moveTo(-9,-30);ctx.lineTo(0,-20);ctx.lineTo(9,-30);ctx.stroke();ctx.restore()}
+  ctx.restore()
+}
+const emblems={Kiirtigu:snail,Rannakajakas:gull,Idatuul:wind,'Valge Daam':lady,Sarvekiir:horns,Viisuratas:tunes,Suusabuss:flake}
 export const emblem=(ctx,o,x,y,s,flip=false)=>emblems[o.company](ctx,x,y,s,flip)
 function livery(g,side,o){
   const c=document.createElement('canvas');c.width=1024;c.height=160

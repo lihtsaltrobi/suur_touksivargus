@@ -64,7 +64,7 @@ test('the coach leaves every half hour (B1392), takes about two and a half hours
 })
 test('the server sends the coach after the city lines, and its stops go out with their tiles',async()=>{
   const {routes,stops}=JSON.parse(gunzipSync(transit))
-  assert.deepEqual(routes.filter(r=>r[0]<16).slice(-12).map(r=>r[0]+r[2]),['Tartu','Pärnu','Narva','Haapsalu','Rakvere','Viljandi'].flatMap(t=>['8'+t,'8Tallinn']))
+  assert.deepEqual(routes.filter(r=>r[0]<16&&r[1]!=='SB').slice(-12).map(r=>r[0]+r[2]),['Tartu','Pärnu','Narva','Haapsalu','Rakvere','Viljandi'].flatMap(t=>['8'+t,'8Tallinn']))
   assert.ok(stops.some(s=>s[3]===8&&s[2]==='Mäo'))
   const q=stops.find(s=>s[3]===8&&s[2]==='Kose'),tile=await data('tile',Math.round(q[0]/300),Math.round(q[1]/300))
   assert.ok(tile.stops.some(s=>s[2]==='Kose'))
@@ -146,8 +146,10 @@ test('the road the coach drives is in the tiles at Vaimõisa and Varbola tee',as
 // B1406: Narva, Haapsalu, Rakvere and Viljandi.
 test('each line has an operator of its own with a bay, a colour and a station at the far end',()=>{
   const all=coach.routes.map(route),refs=[...new Set(all.map(r=>r.ref))]
-  assert.deepEqual(refs,Object.keys(operators))
-  for(const key of ['bay','company','body','map'])assert.equal(new Set(Object.values(operators).map(o=>o[key])).size,refs.length,key)
+  // B1889: the local ski bus (server/ski-bus.json, tests/ski-access.test.mjs) has no bay and no line here.
+  const own=Object.values(operators).filter(o=>!o.local)
+  assert.deepEqual(refs,Object.keys(operators).filter(k=>!operators[k].local))
+  for(const key of ['bay','company','body','map'])assert.equal(new Set(own.map(o=>o[key])).size,refs.length,key)
   for(const [i,r] of all.entries()){
     const far=terminals.find(t=>t.name===r.names[i%2?0:r.names.length-1]),end=r.line.at(i%2?0:-1)
     assert.equal(r.company,operator(r).company)

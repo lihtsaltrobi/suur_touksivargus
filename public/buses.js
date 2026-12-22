@@ -299,7 +299,7 @@ export function* platforms(t,distance){
     }
     if(t.platforms.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue
     if(t.marks?.length&&onLandmark(t.marks,x,z))continue // B1454: never a pole inside a mall's walls
-    const g=group(t.g,x,t.height(x,z),z,a),[label,colour]=badge[mode]||badge[1]
+    const g=group(t.g,x,t.height(x,z),z,a),[label,colour]=/^Suusabuss/.test(name)?['SUUSABUSS','#c2570f']:badge[mode]||badge[1]
     // The local +z points to the road.
     cyl(g,0x59636b,0,1.5,.2,.09,3,.09)
     // B936: the pole and the shelter's back and side glass are solid; the front stays open.

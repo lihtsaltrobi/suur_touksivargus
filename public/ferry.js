@@ -15,6 +15,7 @@ import {binoculars} from './boat-rules.js'
 import {mapMarks,toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,p,w,net,town,outside,camera,distance,floor,stats,down,ask,onFrame,onPrompt,onKey,onUi,testApi} from './game.js'
+import {viewNow} from './view-clock.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffdf9e}),drawn=new Map(),seas=new Map(),boards=new Map(),last=new Map()
 // B1638: for transit-folk.js, the sea level here and the ferries worked out this frame.

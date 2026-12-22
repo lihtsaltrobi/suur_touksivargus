@@ -24,7 +24,9 @@ export const operators={
   IT:{company:'Idatuul',body:0x8f2733,stripe:0xffd166,rest:0xe0a93f,map:'#c8404f',icon:'🌬️',bay:7,via:'Tallinn  ·  Narva  ·  iga tund'},
   VD:{company:'Valge Daam',body:0x35406f,stripe:0xeef1fb,rest:0xc9d0ec,map:'#5a6cc0',icon:'👻',bay:6,via:'Tallinn  ·  Haapsalu  ·  iga tund'},
   SK:{company:'Sarvekiir',body:0x1f4d36,stripe:0xf08a3c,rest:0xd97a32,map:'#2f8a5c',icon:'🐂',bay:5,via:'Tallinn  ·  Rakvere  ·  iga kahe tunni tagant'},
-  VR:{company:'Viisuratas',body:0xb8521c,stripe:0xfff0c9,rest:0xefd9a0,map:'#d9732f',icon:'🎻',bay:4,via:'Tallinn  ·  Viljandi  ·  iga kolme tunni tagant'}
+  VR:{company:'Viisuratas',body:0xb8521c,stripe:0xfff0c9,rest:0xefd9a0,map:'#d9732f',icon:'🎻',bay:4,via:'Tallinn  ·  Viljandi  ·  iga kolme tunni tagant'},
+  // B1889: the ski bus between a slope and its town (server/ski-bus.json): local, free, from no bay of the bus stations.
+  SB:{company:'Suusabuss',body:0xe8762c,stripe:0xf5fbff,rest:0x172233,map:'#ff912e',icon:'⛷',via:'linnast suusamäele ja tagasi  ·  tasuta',local:true}
 }
 export const operator=r=>operators[r?.ref]||operators.KT
 export const isCoach=r=>r?.mode===8

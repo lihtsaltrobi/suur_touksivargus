@@ -50,7 +50,7 @@ import {draw} from './bloom.js' // B1309: the city straight to the screen, or wi
 import {armed,gun,shoot,makeArms} from './weapons-play.js'
 import {exit,eat} from './rooms.js'
 import {receiveContact} from './movement.js'
-import {dismount,travel} from './rides.js'
+import {dismount} from './rides.js'
 import {damage} from './wounds.js'
 import {level,pixels,lost} from './quality.js'
 import {show,counts,warm} from './unseen.js'
@@ -166,8 +166,8 @@ const phoneApp=phone(w)
 const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,players:()=>net.players,
   blocked:(x,z,y)=>G.walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{G.vehicleLook=G.vy=G.kick=0}})
 share({phoneApp,seats})
-// Ski slopes (slopes.js): the hut, lifts and bus stop, and gliding on skis or a snowboard.
-const slope=slopes({p,w,net,toast,floor,solids:()=>G.walls,inside,travel,on:(kind,detail)=>G.onSki?.(kind,detail)})
+// Ski slopes (slopes.js): the hut and lifts, and gliding on skis or a snowboard.
+const slope=slopes({p,w,net,toast,floor,solids:()=>G.walls,inside,on:(kind,detail)=>G.onSki?.(kind,detail)})
 share({slope})
 // Session resume (resume.js): a reload of this tab continues from the saved spot and stats.
 const tilt={get:()=>G.pitch,set:v=>{G.pitch=v}},weapon={get:()=>G.selected,set:v=>{G.selected=v}}

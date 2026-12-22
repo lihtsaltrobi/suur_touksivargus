@@ -22,6 +22,7 @@ import {smoothTiles} from './road-smooth.mjs'
 import {bridgeLevels} from './bridge-levels.mjs'
 import {farStreets} from './far-streets.mjs'
 import {fuelYards} from './fuel-yards.mjs'
+import {withAccess,accessLots,linked} from './ski-access.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
@@ -39,7 +40,7 @@ const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.
 // Ponds, lakes and river areas clipped to tiles (tools/fetch-water.mjs).
 const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.meta.url)))).tiles
 // B959, B1443: car parks and the places in them per tile (tools/pack-parking.mjs).
-const carParks=JSON.parse(gunzipSync(readFileSync(new URL('./parking.json.gz',import.meta.url))))
+const carParks={...JSON.parse(gunzipSync(readFileSync(new URL('./parking.json.gz',import.meta.url)))),...accessLots} // B1889: and the ski slopes'
 // Mapped trees and filled parks and woods per tile as flat [dx,dz,...] from its centre (tools/fetch-greenery.mjs).
 const greenery=JSON.parse(gunzipSync(readFileSync(new URL('./greenery.json.gz',import.meta.url)))).tiles
 // B1549: the trees of small towns as the Land Board's nDSM sees them, [dx,dz,size,...] per tile, instead of the park
@@ -194,6 +195,9 @@ const coach=JSON.parse(readFileSync(new URL('./coach.json',import.meta.url)))
 network.routes.push(...coach.routes);network.stops.push(...coach.stops)
 // B1438: the Vikerrong trains between the stations (tools/build-trains.mjs), after the coaches so their ids stay.
 network.routes.push(...JSON.parse(readFileSync(new URL('./trains.json',import.meta.url))).routes)
+// B1889: the local ski bus (tools/build-ski-bus.mjs), last for the same reason.
+const skiBus=JSON.parse(readFileSync(new URL('./ski-bus.json',import.meta.url)))
+network.routes.push(...skiBus.routes);network.stops.push(...skiBus.stops)
 const trams=new Map(),platforms=new Map()
 for(const flat of network.tracks)bucket(trams,unpack(flat))
 for(const stop of network.stops){
@@ -217,7 +221,7 @@ network.routes.forEach((x,i)=>{if(x[0]===1||x[0]===2){const runs=busRuns(unpack(
 export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes,busLanes}))
 // Main roads, towns and outline of the whole country for the map (tools/pack-country.mjs), with the named places.
 const {query,...nation}=JSON.parse(gunzipSync(readFileSync(new URL('./country.json.gz',import.meta.url))))
-export const country=gzipSync(JSON.stringify({...nation,places:[...venues.values()].map(listed)}))
+export const country=gzipSync(JSON.stringify({...nation,roads:linked(nation.roads,skiBus.routes.filter((r,k)=>k%2===0).map(r=>unpack(r[3]))),places:[...venues.values()].map(listed)}))
 // Rural fallback when there is no detailed tile. Index short stretches of
 // the national map in 3 km cells. Keep ferries out of the street network.
 const highways=new Map()
@@ -291,11 +295,13 @@ function archived(i,j){
   const r=ruralAt(i,j)
   if(r)return [r,rural,i,j]
   const key=i+','+j,extra=beltIndex[key]&&(!index[key]||Math.hypot(i,j)*300>=10500)
-  return extra?[beltIndex[key],belt]:index[key]&&[index[key],cities]
+  return extra?[beltIndex[key],belt,i,j]:index[key]&&[index[key],cities,i,j]
 }
 async function cityTile([offset,size],file=cities,i,j){
   const tile=JSON.parse(inflateRawSync(await readAt(file,offset,size)))
-  return file===rural?decode(i,j,tile,ruralNames):tile
+  const out=file===rural?decode(i,j,tile,ruralNames):tile
+  if(i!==undefined)out.ways=withAccess(i,j,out.ways) // B1889: the access roads of the ski slopes
+  return out
 }
 // Debug tools (dev/debug-server.mjs): every archived street tile once, for the bridge and road lists.
 export async function* archiveTiles(){

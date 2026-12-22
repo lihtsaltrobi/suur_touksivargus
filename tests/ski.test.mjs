@@ -7,7 +7,6 @@ import {limits} from '../public/ski-tricks-rules.js'
 import {vehicles} from '../public/motion.js'
 import {enclosed} from '../public/physics.js'
 import {terrain} from '../public/streets.js'
-import {arrival} from '../public/rail.js'
 
 const dem=JSON.parse(gunzipSync(readFileSync(new URL('../server/slopes.json.gz',import.meta.url)))).grids
 // Ground height as the client draws it from the bundled grids.
@@ -32,9 +31,9 @@ test('the bundled slopes are the real ones, with pistes running down and lifts u
       assert.ok(drop>8,a.name+' '+q.name+' drops '+drop)
     }
     for(const q of a.lifts)assert.ok(ground(...q.line.at(-1))-ground(...q.line[0])>3,a.name+' lift climbs')
-    // The hut, the bus stop and every arrival slot are on snow beside the main lift.
+    // The hut is on snow beside the main lift, the bus stop by the road there (B1889).
     assert.ok(onSnow(a,a.hut.x,a.hut.z))
-    for(let id=0;id<5;id++){const p=arrival(a.stop,id);assert.equal(nearestArea(p.x,p.z),a);assert.ok(Math.hypot(p.x-a.stop.x,p.z-a.stop.z)<2.5)}
+    assert.equal(nearestArea(a.stop.x,a.stop.z),a);assert.ok(Math.hypot(a.hut.x-a.stop.x,a.hut.z-a.stop.z)<65)
     for(const q of a.lifts)assert.equal(station(a,...q.line[0],1)?.id!=null,true)
   }
   const json=JSON.parse(readFileSync(new URL('../public/slopes.json',import.meta.url)))

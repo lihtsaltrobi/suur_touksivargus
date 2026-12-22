@@ -64,6 +64,6 @@ export function spots(plugins,now=Date.now()){
     {kind:'sight',name:seaView.name,x:seaView.x,z:seaView.z}, // B888
     ...hospitals.map(h=>({kind:'hospital',name:h.name,x:h.x,z:h.z})), // B1079
     {kind:'health',name:healthPoint.name,x:healthPoint.x,z:healthPoint.z,always:true}, // B1070
-    ...areas.map(a=>({kind:'sight',name:a.name+' suusanõlv',x:a.x,z:a.z,badge:false})),
+    ...areas.map(a=>({kind:'sight',name:a.name+' suusanõlv',...a.stop,badge:false})),
   ]
 }

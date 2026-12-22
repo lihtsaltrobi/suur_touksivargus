@@ -3,6 +3,7 @@
 import data from './slopes.json' with {type:'json'}
 import {project} from './projection.js'
 import {feelOf,loaded,lift,launch,pop,rotate,judge,after,near,wrap,ease} from './ski-tricks-rules.js'
+import {stops} from './ski-access.js'
 
 // Ride types that glide instead of drive. They are not vehicles: nothing parks, seats or revs.
 export const gear={Ski:{label:'skis'},Board:{label:'snowboard'}}
@@ -49,10 +50,10 @@ export const areas=data.areas.map(a=>{
   const pistes=a.pistes.map(q=>({...q,line:q.line.map(project),width:widths[q.level]||28})).map(q=>({...q,length:metres(q.line)}))
   const lifts=a.lifts.map(q=>({...q,line:q.line.map(project)})).map(q=>({...q,length:metres(q.line)}))
   const main=lifts.reduce((b,l)=>l.length>b.length?l:b)
-  // The rental hut stands beside the longest lift's bottom station, the ski bus stop next to it.
+  // The rental hut stands beside the longest lift's bottom station, the ski bus stop by the road there (B1889).
   const [x,z]=main.line[0],[u,v]=main.line[1],len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len
   const hut={x:x-dx*5+dz*9,z:z-dz*5-dx*9,a:Math.atan2(-dx,-dz)}
-  const stop={x:hut.x-dx*6,z:hut.z-dz*6,a:Math.atan2(-dx,-dz),name:a.name,label:a.name}
+  const stop={x:stops[a.name][0],z:stops[a.name][1]}
   const all=[...pistes,...lifts].flatMap(q=>q.line)
   return {name:a.name,pistes,lifts,hut,stop,
     x:all.reduce((s,p)=>s+p[0],0)/all.length,z:all.reduce((s,p)=>s+p[1],0)/all.length}
