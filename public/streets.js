@@ -14,7 +14,7 @@ import {pointAt,edges as edgesAt,fills} from './road-joins.js'
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
-import {bridgeLift,liftAt,wet} from './water-rules.js'
+import {bridgeLift,liftAt,rampOf,wet} from './water-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
 import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
@@ -69,29 +69,47 @@ function level(tile,i,j){
 // The height of a bridge deck at a point, or null off every bridge. A deck
 // runs level from one end of its OpenStreetMap way to the other, so a road
 // over a railway cutting or a river stays up where the ground model dips.
-const spans=new WeakMap()
+const spans=new WeakMap(),runs=new WeakMap()
 const bridges=ways=>{let list=spans.get(ways);if(!list)spans.set(ways,list=ways.filter(w=>w.bridge));return list}
+// The metres along a bridge at each of its points.
+const cumOf=line=>{let c=runs.get(line);if(!c){c=[0];for(let i=1;i<line.length;i++)c.push(c[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));runs.set(line,c)}return c}
+// Its height part f of the way along, without the hump over water: even from end to end. B1890: a bridge over a tile's
+// seam or in several pieces brings its heights (way.level, server/bridge-levels.mjs): this tile does not know the ground
+// at an end past its edge, and its two halves stood at two heights.
+function levelAt(tile,way,f){
+  const at=tile.grid&&way.level?.at
+  if(at){
+    let i=2;while(i<at.length-2&&at[i]<f)i+=2
+    const p=at[i-2],q=at[i]
+    return at[i-1]+(at[i+1]-at[i-1])*(q>p?Math.min(1,Math.max(0,(f-p)/(q-p))):0)-datum
+  }
+  const start=terrain(tile,...way.line[0])
+  return start+(terrain(tile,...way.line.at(-1))-start)*f
+}
 function span(way,tile,x,z,reach=way.width/2+.8){
-  const {line}=way
+  const {line}=way,cum=cumOf(line)
+  // The closest piece: the first within reach held its end's height some metres into the next one, and then a step.
+  let best=reach,s=-1
   for(let i=1;i<line.length;i++){
     const [ax,az]=line[i-1],[bx,bz]=line[i],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz
     if(len2<.01)continue
-    const f=T.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1)
-    if(Math.hypot(x-ax-dx*f,z-az-dz*f)>reach)continue
-    const start=terrain(tile,...line[0]),end=terrain(tile,...line.at(-1))
-    const lift=overWater(tile,way)
-    return start+(end-start)*(i-1+f)/(line.length-1)+(lift.lift?liftAt(lift,lift.cum[i-1]+(lift.cum[i]-lift.cum[i-1])*f):0)
+    const f=T.MathUtils.clamp(((x-ax)*dx+(z-az)*dz)/len2,0,1),d=Math.hypot(x-ax-dx*f,z-az-dz*f)
+    if(d<best||d===best&&s<0){best=d;s=cum[i-1]+(cum[i]-cum[i-1])*f}
   }
-  return null
+  if(s<0)return null
+  const lift=overWater(tile,way)
+  return levelAt(tile,way,s/cum.at(-1))+(lift.lift?liftAt(lift,s):0)
 }
 // B1500: how far an OSM bridge rises over the tile's water (water-rules.js), once per way, water and ground.
 const lifts=new WeakMap(),dry={over:false,lift:0}
 export function overWater(tile,way){
-  if(!tile.ponds?.length||!way.bridge||tile.grades?.length&&carrier(tile.grades,way))return dry
+  const own=tile.grid&&way.level?.over!==undefined?way.level:null // B1890: over the water of the next tile too
+  if(!way.bridge||!(own?.over||tile.ponds?.length)||tile.grades?.length&&carrier(tile.grades,way))return dry
   const known=lifts.get(way)
   if(known?.ponds===tile.ponds&&known.grid===tile.grid&&known.grades===tile.grades)return known.value
-  const {line}=way,start=terrain(tile,...line[0]),end=terrain(tile,...line.at(-1))
-  const value=bridgeLift(line,(s,i,f)=>start+(end-start)*(i-1+f)/(line.length-1),(x,z)=>terrain(tile,x,z),(x,z)=>wet(tile.ponds,x,z))
+  const {line}=way,cum=cumOf(line),length=cum.at(-1)
+  const value=own?{over:own.over,lift:own.lift,length,cum,ramp:rampOf(length,own.lift)}
+    :bridgeLift(line,s=>levelAt(tile,way,length?s/length:0),(x,z)=>terrain(tile,x,z),(x,z)=>wet(tile.ponds,x,z))
   lifts.set(way,{ponds:tile.ponds,grid:tile.grid,grades:tile.grades,value})
   return value
 }

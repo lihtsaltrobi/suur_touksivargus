@@ -8,7 +8,7 @@ import {THINGS} from './grime-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {railed} from './deck-ribbon.js'
 
-export const TONES={concrete:0x9c9a92,edge:0x8b8982,soffit:0x86847d,pier:0x918f87,slope:0x8f8c80,steel:0x6f7378,wood:0x8a6a48,plank:0x9b7b55}
+export const TONES={concrete:0x9c9a92,edge:0x8b8982,soffit:0x86847d,pier:0x918f87,slope:0x8f8c80,steel:0x6f7378,wood:0x8a6a48,plank:0x9b7b55,yellow:0xf2b01e,dark:0x24302c}
 const tone=Object.fromEntries(Object.entries(TONES).map(([k,c])=>[k,new T.Color(c).toArray()]))
 let paint
 const material=()=>paint??=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,roughness:.95})),'thing')
@@ -46,30 +46,42 @@ export function strips(t,ground){
   return {
     box,
     // The beam from a to b: d0, d1 its depth at each end; a wall down to the ground instead (wall), a face across it at
-    // each end that stands free (caps).
-    beam(a,b,{d0,d1,wall=false,caps=[false,false],tint='concrete',lip=.45,low:foot0=null}){
+    // each end that stands free (caps). square: a box girder, its sides straight down (B1890).
+    beam(a,b,{d0,d1,wall=false,caps=[false,false],tint='concrete',lip=.45,low:foot0=null,square=false}){
       low=foot0??ground((a.x+b.x)/2,(a.z+b.z)/2)
       const top=(p,k)=>p.sides[k].y-TOP,flat=[a,b].every(p=>p.sides.every(q=>Math.abs(q.y-p.y)+Math.abs(q.ky-p.y)<.02))
       if(flat)face(a,b,[edge(a,0),a.y-TOP],[-edge(a,1),a.y-TOP],[edge(b,0),b.y-TOP],[-edge(b,1),b.y-TOP],up,up,tint)
-      const inset=(p,k)=>{const e=edge(p,k);return wall?e-RIM:e-Math.min(1.1,e*.3)}
+      const inset=(p,k)=>{const e=edge(p,k);return wall?e-RIM:square?e:e-Math.min(1.1,e*.3)}
       const deep=(p,k,d)=>wall?Math.min(top(p,k)-lip,ground(...((q)=>[q[0],q[2]])(at(p,(k?-1:1)*edge(p,k),0)))-.5):top(p,k)-d
       for(const k of [0,1]){
-        const s=k?-1:1,l0=Math.min(lip,d0*.8),l1=Math.min(lip,d1*.8),A=top(a,k),B=top(b,k)
+        const s=k?-1:1,l0=square?d0:Math.min(lip,d0*.8),l1=square?d1:Math.min(lip,d1*.8),A=top(a,k),B=top(b,k)
         if(!flat){
           const [m,n]=[a.sides[k],b.sides[k]],knee=m.knee<m.e||n.knee<n.e
           face(a,b,[0,a.y-TOP],[s*m.knee,m.ky-TOP],[0,b.y-TOP],[s*n.knee,n.ky-TOP],up,up,tint)
           if(knee)face(a,b,[s*m.knee,m.ky-TOP],[s*m.e,A],[s*n.knee,n.ky-TOP],[s*n.e,B],up,up,tint)
         }
-        face(a,b,[s*edge(a,k),A],[s*edge(a,k),A-l0],[s*edge(b,k),B],[s*edge(b,k),B-l1],side(a,s),side(b,s),'edge')
+        face(a,b,[s*edge(a,k),A],[s*edge(a,k),A-l0],[s*edge(b,k),B],[s*edge(b,k),B-l1],side(a,s),side(b,s),square?tint:'edge')
+        if(square)continue
         if(wall){
           face(a,b,[s*edge(a,k),A-l0],[s*inset(a,k),A-l0],[s*edge(b,k),B-l1],[s*inset(b,k),B-l1],down,down,'soffit')
           face(a,b,[s*inset(a,k),A-l0],[s*inset(a,k),deep(a,k)],[s*inset(b,k),B-l1],[s*inset(b,k),deep(b,k)],side(a,s),side(b,s),tint,(a.s/4|0)%2?1:.95)
         }else face(a,b,[s*edge(a,k),A-l0],[s*inset(a,k),A-d0],[s*edge(b,k),B-l1],[s*inset(b,k),B-d1],side(a,s*.6,-.8),side(b,s*.6,-.8),'soffit')
       }
-      if(!wall)face(a,b,[inset(a,0),deep(a,0,d0)],[-inset(a,1),deep(a,1,d0)],[inset(b,0),deep(b,0,d1)],[-inset(b,1),deep(b,1,d1)],down,down,'soffit')
+      if(!wall)face(a,b,[inset(a,0),deep(a,0,d0)],[-inset(a,1),deep(a,1,d0)],[inset(b,0),deep(b,0,d1)],[-inset(b,1),deep(b,1,d1)],down,down,square?tint:'soffit',square?.8:1)
       for(const [p,on,dir,d] of [[a,caps[0],-1,d0],[b,caps[1],1,d1]])if(on){
         const n=[p.ux*dir,0,p.uz*dir]
         quad(at(p,edge(p,0),top(p,0)),at(p,-edge(p,1),top(p,1)),at(p,-inset(p,1),deep(p,1,d)),at(p,inset(p,0),deep(p,0,d)),n,n,tint)
+      }
+    },
+    // A square bar w thick from p to q ([x,y,z]), (nx,nz) level across it.
+    strut(p,q,w,nx,nz,tint){
+      low=Math.min(p[1],q[1])
+      const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=Math.hypot(...d)||1,n=[nx,0,nz],m=[-d[1]*nz/l,(d[0]*nz-d[2]*nx)/l,d[1]*nx/l]
+      const at=(e,i,j)=>e.map((v,k)=>v+(n[k]*i+m[k]*j)*w/2)
+      for(const s of [-1,1]){
+        const a=n.map(v=>v*s),b=m.map(v=>v*s)
+        quad(at(p,s,-1),at(q,s,-1),at(q,s,1),at(p,s,1),a,a,tint)
+        quad(at(p,-1,s),at(q,-1,s),at(q,1,s),at(p,1,s),b,b,tint)
       }
     },
     // The abutment's slope: from under the beam at station p down to the ground `long` metres on, dir 1 forwards.
@@ -80,7 +92,8 @@ export function strips(t,ground){
       quad(a,b,c,d,m,m,'slope')
       for(const [top,end,s] of [[a,d,1],[b,c,-1]]){const g=[top[0],Math.min(top[1],ground(top[0],top[2])-.3),top[2]],v=[p.nx*s/n,0,p.nz*s/n];quad(top,end,[end[0],end[1]-.3,end[2]],g,v,v,'slope',.92)}
     },
-    // The railings from a to b. kind: parapet (concrete with a steel rail on posts), steel, or wood (a footbridge).
+    // The railings from a to b. kind: parapet (concrete with a steel rail on posts), steel, dark (steel painted dark),
+    // or wood (a footbridge).
     rails(a,b,kind){
       const long=Math.hypot(b.x-a.x,b.z-a.z)
       for(const k of [0,1]){
@@ -103,7 +116,7 @@ export function strips(t,ground){
           // Its two ends, closed where the railing does not go on.
           for(const [p,dir] of [[a,-1],[b,1]])if(p.sides[k].open){const n=[p.ux*dir,0,p.uz*dir];quad(at(p,e(p),Y(p,-TOP)),at(p,i(p,.28),Y(p,-TOP)),at(p,i(p,.28),Y(p,.9)),at(p,e(p),Y(p,.9)),n,n,'edge')}
         }else{
-          const tint=kind==='wood'?'wood':'steel'
+          const tint=kind
           bar(.08,.15,.96,1.03,tint);if(kind!=='wood')bar(.1,.14,.53,.57,tint);posts(.115,-TOP,1.08,.08,tint)
         }
       }

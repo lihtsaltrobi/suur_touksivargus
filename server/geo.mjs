@@ -19,6 +19,7 @@ import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
 import {platformTiles} from './platforms.mjs'
 import {smoothTiles} from './road-smooth.mjs'
+import {bridgeLevels} from './bridge-levels.mjs'
 import {farStreets} from './far-streets.mjs'
 import {fuelYards} from './fuel-yards.mjs'
 import {storeys,corners} from '../public/storeys.js'
@@ -141,11 +142,17 @@ for(const row of fuelStations){
 // [x,z,H] lines in every tile within reach of their corridor and the ground they cut or raise.
 export function gradeTiles(fixes,size=300,margin=30){
   const tiles=new Map(),xz=([e,n])=>[+(e-E).toFixed(1),+(N-n).toFixed(1)]
+  const put=(keys,value)=>{for(const key of keys){if(!tiles.has(key))tiles.set(key,[]);tiles.get(key).push(value)}}
+  for(const {id,patch:p} of fixes)if(p){ // B1890: a patch of measured ground, by its north-west corner
+    const [x,z]=xz(p.nw),keys=[]
+    for(let i=Math.round(x/size);i<=Math.round((x+p.step*(p.cols-1))/size);i++)for(let j=Math.round(z/size);j<=Math.round((z+p.step*(p.rows-1))/size);j++)keys.push(i+','+j)
+    put(keys,{kind:'patch',id,x,z,step:p.step,cols:p.cols,rows:p.rows,edge:p.edge,h:p.h})
+  }
   for(const fix of fixes)for(const g of fix.lines){
     const line=g.line.map(p=>[...xz(p),p[2]]),value={...g,id:fix.id,line,bridge:g.bridge?.map(xz)||null},keys=new Set(),r=g.width/2+margin
     for(const [x,z] of line)for(let i=Math.round((x-r)/size);i<=Math.round((x+r)/size);i++)
       for(let j=Math.round((z-r)/size);j<=Math.round((z+r)/size);j++)keys.add(i+','+j)
-    for(const key of keys){if(!tiles.has(key))tiles.set(key,[]);tiles.get(key).push(value)}
+    put(keys,value)
   }
   return tiles
 }
@@ -160,7 +167,7 @@ const measured=[...new Set([...grades.values()].flat())].filter(g=>g.kind==='rai
 export const railDefaults=candidates(rails,measured,project)
 const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>null))
 // B1425: default decks, ramps and cuts at OSM road bridges over roads and rails that grades.json does not measure.
-export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())]
+export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())].filter(g=>g.line)
 // B958: with the tiles' water, so a 4 m way under a bridge counts only where the bridge crosses no river.
 const pondsAt=async(i,j)=>ownWater(i,j,index,water)?water[i+','+j]||[]:(await data('water',i,j).catch(()=>null))?.ponds??null
 const bridgesAt=roadDefaults({ways:archiveWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
@@ -172,6 +179,10 @@ const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null)
 // B1505: smooth profiles along the out-of-town car roads the elevation model lays in steps, worked out once
 // (tools/smooth-roads.mjs), so a tile only looks them up.
 const smoothed=smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('./road-smooth.json.gz',import.meta.url)))))
+// All the measured lines of a tile, as it goes out.
+const linesAt=async(i,j)=>[...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
+// B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
+const levelOf=bridgeLevels({ways:archiveWays,grid:(i,j)=>data('terrain',i,j).catch(()=>null),grades:linesAt,water:pondsAt})
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
@@ -482,12 +493,13 @@ export async function data(type,i,j){
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
     tile.rails=tracks.get(i+','+j)||[]
-    const {decks,yards:level}=await platformsAt(i,j)
+    const {decks}=await platformsAt(i,j)
     if(decks.length)tile.decks=decks
-    const graded=[...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...level]
+    const graded=await linesAt(i,j)
     if(graded.length)tile.grades=graded
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
     const plaza=vabadusePlaza(i,j);if(plaza)tile.plaza=plaza // B1481
+    await Promise.all(tile.ways.map(async w=>{const level=w.bridge&&await levelOf(w);if(level)w.level=level})) // B1890
     tile.fuel=pumps.get(i+','+j)||[]
     if(yards.length)tile.yards=yards // B1774
     tile.ways.push(...drives)

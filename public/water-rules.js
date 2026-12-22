@@ -169,8 +169,9 @@ export function bridgeLift(line,base,ground,isWet){
     }
   }
   const lift=Math.min(maxLift,Math.max(0,need))
-  return {over,lift,length,cum,ramp:Math.min(length/3,Math.max(2,lift*3))}
+  return {over,lift,length,cum,ramp:rampOf(length,lift)}
 }
+export const rampOf=(length,lift)=>Math.min(length/3,Math.max(2,lift*3))
 // The lift at s metres along: eased in and out (smoothstep) over the ramp at each end.
 export function liftAt({lift,length,ramp},s){
   if(!lift||!ramp)return 0

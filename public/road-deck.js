@@ -8,6 +8,7 @@ import {deckPlan} from './deck-ribbon.js'
 import {strips} from './bridge-strip.js'
 import {terrain} from './streets.js'
 import {late} from './build-steps.js'
+import {struts,lettering} from './bridge-style.js'
 
 export function* roadDecks(t,fitted){
   const decks=(t.grades||[]).filter(g=>g.kind==='deck')
@@ -19,12 +20,18 @@ export function* roadDecks(t,fitted){
     return p.gap>.4?p:{a0:cut(p.a0),b0:cut(p.b0)}
   }
   for(const g of decks){
-    const {pieces,roads}=yield* deckPlan(t,g),foot=g.width<5
+    const {pieces,roads}=yield* deckPlan(t,g),foot=g.width<5,style=g.style
     // How deep the beam is at a station: the shallower of the two pieces that meet there.
     const depth=(p,q)=>q&&!q.wall?Math.min(p.slab,q.slab):p.slab
     for(let i=0;i<pieces.length;i++){
       if(late())yield
       const p=pieces[i],{a0:a,b0:b}=low(p),before=pieces[i-1]?.i===p.i-1?pieces[i-1]:null,after=pieces[i+1]?.i===p.i+1?pieces[i+1]:null
+      // B1890: a bridge with a look of its own: one box girder from bank to bank, on its own legs (below).
+      if(style){
+        mesh.beam(a,b,{d0:style.deep,d1:style.deep,square:true,tint:style.girder,caps:[!before,!after]})
+        mesh.rails(a,b,style.rail)
+        continue
+      }
       const thin=foot?.4:1
       mesh.beam(a,b,{d0:depth(p,before)*thin,d1:depth(p,after)*thin,wall:p.wall,low:p.top-p.gap,caps:[!before||before.wall!==p.wall,!after||after.wall!==p.wall]})
       // B1539: the parapet with a steel rail on posts along its top, as on Tallinn's viaducts; not on a ramp's foot.
@@ -46,6 +53,12 @@ export function* roadDecks(t,fitted){
         }
       }
     }
+    if(!style)continue
+    for(const {at,legs,brace} of struts(g,ground))if(Math.round(at.x/300)*300===t.x&&Math.round(at.z/300)*300===t.z){
+      for(const [p,q] of legs)mesh.strut(p,q,.42,at.uz,-at.ux,style.rail)
+      mesh.strut(...brace,.24,at.ux,at.uz,style.rail)
+    }
+    lettering(t,g,[0,1].map(k=>pieces.flatMap(p=>[p.a0,p.b0]).map(q=>[q.sides[k].x,q.sides[k].z])))
   }
   yield
   mesh.finish()

@@ -93,7 +93,7 @@ export function stations(rows,street=()=>''){
 export function crossings(fixes){
   const lines=[...new Set([...gradeTiles(fixes).values()].flat())]
   return fixes.map(fix=>{
-    const own=lines.filter(g=>g.id===fix.id)
+    const own=lines.filter(g=>g.id===fix.id&&g.line)
     if(!own.length)return null
     const main=own.reduce((a,b)=>length(b.line)>length(a.line)?b:a),m=along(main.line,length(main.line)/2)
     const kinds=[...new Set(own.map(g=>g.kind))].join('+')

@@ -4,6 +4,9 @@
 // carriageways that part on a deck. It builds the tile's bridges with the game's own code (road-deck.js,
 // water-bridges.js) and looks at the triangles from above, so it measures any version of that code. Plain node.
 // node dev/bridge-gaps.mjs [--box i0,j0,i1,j1 | --all] [--top 12] [--json out.json]   (default: Tallinn and its ring road)
+// B1890: --foot walks the footbridges (under 5 m wide) instead, by the deck heights the page draws and walks on, each
+// metre as the tile it lies in has it: steps at a tile's seam, along the way, where it meets another bridge and at the ends on the ground, and how high over a
+// car road; once with the heights the server sends (way.level) and once without, as before B1890.
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {archiveTiles,data,useElevationCache,closeCaches} from '../server/geo.mjs'
 import {T} from '../public/art.js'
@@ -68,6 +71,7 @@ function closest(line,x,z){
   }
   return best
 }
+if(argv.includes('--foot'))await footbridges()
 const found={open:[],steps:[],breaks:[],across:[],holes:[]},sum={bridges:0,metres:0,open:0,gaps:0,steps:0,breaks:0,across:0,places:0,holes:0,forks:0,triangles:0,ms:0}
 const tiles=[]
 if(all){for await(const [i,j,t] of archiveTiles())if(t.ways?.some(w=>w.bridge&&w.width>=4))for(const d of [[0,0]])tiles.push([i+d[0],j+d[1]])}
@@ -147,6 +151,63 @@ for(const [i,j] of tiles){
     }
     if(area>.2){sum.holes+=area;found.holes.push({x:p[0],z:p[1],name:(A.name||'-')+' | '+(B.name||'-'),area:+area.toFixed(1)})}
   }
+}
+// B1890: see --foot above.
+async function footbridges(){
+  const ways=new Map(),name=w=>w.line.map(p=>p.join()).join(' '),tileOf=(x,z)=>[Math.round(x/300),Math.round(z/300)]
+  for await(const [i,j,t] of archiveTiles())if(all||i>=i0&&i<=i1&&j>=j0&&j<=j1)for(const w of t.ways||[])if(w.bridge&&w.width<5&&!w.passage&&w.line.length>1)ways.set(name(w),w)
+  const built=new Map(),tile=(i,j)=>{
+    const k=i+','+j
+    if(!built.has(k))built.set(k,(async()=>{
+      const [raw,grid,water]=await Promise.all([data('tile',i,j),data('terrain',i,j).catch(()=>null),data('water',i,j).catch(()=>null)])
+      if(!raw||!grid)return null
+      const side=ways=>{const t={...raw,ways,x:i*300,z:j*300,grid,ponds:[...raw.ponds||[],...water?.ponds||[]]};t.grades=prepare(raw.grades,datum);t.by=new Map(ways.map(w=>[name(w),w]));return t}
+      return {after:side(raw.ways),before:side(raw.ways.map(({level,...w})=>w))}
+    })())
+    return built.get(k)
+  }
+  const list=[...ways.values()],need=[...new Map(list.flatMap(w=>[...along(w.line,5)].concat(w.line).map(p=>tileOf(p[0],p[1]))).map(q=>[q.join(),q])).values()]
+  for(let k=0;k<need.length;k+=6)await Promise.all(need.slice(k,k+6).map(q=>tile(...q)))
+  const at=async(side,w,x,z)=>{const t=(await tile(...tileOf(x,z)))?.[side],own=t?.by.get(name(w));return own?{t,own,y:deck(t,x,z,own)}:null}
+  const out={footbridges:list.length,overSeam:0,unknown:0}
+  for(const side of ['before','after']){
+    const o=out[side]={seam:0,way:0,joint:0,end:0,bridgesWithAStep:0,worst:0,overCarRoad:0,under45:0,spots:[],low:[]}
+    for(const w of list){
+      const steps=[];let last=null,low=Infinity,seam=false,known=true
+      for(const [x,z] of along(w.line,.25)){
+        const q=tileOf(x,z),h=await at(side,w,x,z)
+        if(h?.y==null){known=false;break}
+        if(last&&last.q.join()!==q.join()){
+          seam=true
+          const t=(await tile(...last.q))[side],other=deck(t,x,z,t.by.get(name(w)))
+          if(Math.abs(other-h.y)>.05)steps.push(['seam',Math.abs(other-h.y),x,z])
+        }
+        else if(last&&Math.abs(last.y-h.y)>.2)steps.push(['way',Math.abs(last.y-h.y),x,z]) // no slope: .8 m a metre
+        last={q,y:h.y}
+        const road_=h.t.ways.find(o=>!o.bridge&&!o.passage&&o.width>=4&&closest(o.line,x,z)[1]<o.width/2)
+        if(road_)low=Math.min(low,h.y-(road(h.t,x,z)??terrain(h.t,x,z)))
+      }
+      if(!known){if(side==='after')out.unknown++;continue}
+      if(seam&&side==='after')out.overSeam++
+      for(const p of [w.line[0],w.line.at(-1)]){
+        const h=await at(side,w,...p),mates=h.t.ways.filter(q=>q.bridge&&q!==h.own&&q.line.some(v=>v[0]===p[0]&&v[1]===p[1]))
+        for(const q of mates){const y=deck(h.t,...p,q);if(y!=null&&Math.abs(y-h.y)>.05)steps.push(['joint',Math.abs(y-h.y),...p])}
+        if(mates.length)continue
+        const on=h.t.ways.filter(q=>!q.bridge&&q.line.some(v=>v[0]===p[0]&&v[1]===p[1])).map(q=>deck(h.t,...p,q)).find(v=>v!=null),g=on??terrain(h.t,...p)
+        if(Math.abs(g-h.y)>.2)steps.push(['end',Math.abs(g-h.y),...p])
+      }
+      if(low<Infinity&&low>1.5){o.overCarRoad++;if(low<4.5){o.under45++;o.low.push([low.toFixed(1),Math.round(w.line[0][0]),Math.round(w.line[0][1])])}}
+      if(steps.length)o.bridgesWithAStep++
+      for(const s of steps){o[s[0]]++;o.worst=Math.max(o.worst,s[1])}
+      if(steps.length)o.spots.push(steps.sort((a,b)=>b[1]-a[1])[0])
+    }
+    o.spots.sort((a,b)=>b[1]-a[1]);o.worst=+o.worst.toFixed(2)
+    const {spots,low,...n}=o
+    console.log(side,JSON.stringify(n));console.log('  steps:',spots.slice(0,top).map(s=>s[0]+' '+s[1].toFixed(2)+' m '+s[2].toFixed(0)+','+s[3].toFixed(0)).join(' · '))
+  }
+  console.log(`${out.footbridges} footbridges, ${out.overSeam} over a seam, ${out.unknown} without ground data`)
+  if(opt('json',null))writeFileSync(opt('json'),JSON.stringify(out))
+  closeCaches?.();process.exit(0)
 }
 const f=v=>v.toFixed(0)
 console.log(`${sum.bridges} bridges and viaducts, ${f(sum.metres)} m over 1 m above the ground, ${sum.triangles} triangles, built in ${f(sum.ms)} ms
