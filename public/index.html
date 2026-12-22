@@ -33,9 +33,11 @@
   </div>
   <div id="start" class="start">
     <label>Alguskoht<select name="start"><option value="">Kontor (Industry62)</option><option value="last">Viimane asukoht</option><option value="map">Vali kaardilt…</option></select></label>
+    <div class="find"><input type="search" placeholder="Otsi kohta, tänavat või aadressi…" aria-label="Otsi alguskohta" autocomplete="off" spellcheck="false"><ul role="listbox" hidden></ul></div>
     <p class="about"></p>
     <div class="map"><canvas aria-label="Alguskoha kaart: klõpsa või puuduta kohta Eestis, kust alustada; ratas või kaks sõrme suumivad"></canvas></div>
     <output aria-live="polite"></output>
+    <div class="famous" aria-label="Tuntud kohad"></div>
   </div>
   <button type="submit">Liitu mänguga <span aria-hidden="true">→</span></button>
 </form>

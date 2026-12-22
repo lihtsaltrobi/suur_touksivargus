@@ -98,3 +98,12 @@ test('B1482: a chosen start lands like a resume and also leaves the water',()=>{
   const spot=checkLanding(town,p,dry=>freeLanding(p,town,[],[],()=>[],dry))
   assert.ok(spot&&spot.z>=5&&spot.y===2.09&&Math.hypot(spot.x,spot.z)<6,JSON.stringify(spot))
 })
+test('B1817: the start search finds a place by the start of each word, its name before its line',async()=>{
+  const {findPlaces}=await import('../public/start-rules.js')
+  assert.deepEqual(findPlaces('tartu raekoda').map(q=>q.id),['tartu'])
+  assert.equal(findPlaces('KADRIORU')[0].id,'kadriorg')
+  assert.equal(findPlaces('Pärnu rand')[0].id,'parnu-rand')
+  assert.equal(findPlaces('lossi plats')[0]?.id,'toompea') // only its line says so
+  assert.deepEqual(findPlaces(''),[]);assert.deepEqual(findPlaces('qqqq'),[])
+  assert.ok(findPlaces('a',undefined,3).length<=3)
+})

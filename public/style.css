@@ -120,6 +120,18 @@
 .start .bases{position:absolute;top:6px;right:6px;display:flex;gap:2px;padding:2px;border-radius:9px;background:#172233d9}
 #join .start .bases button{width:auto;margin:0;padding:3px 6px;border-radius:7px;background:none;box-shadow:none;color:#dae6ef;font:800 10px DM,Arial}
 #join .start .bases [aria-checked=true]{background:var(--gold);color:var(--ink)}
+/* B1817: the start search and its results over the map, and the known places always in view under it. */
+.start .find{position:relative;margin-top:6px}
+#join .start .find input{width:100%;margin:0;padding:6px 10px;border-radius:9px;border:1px solid #ffffff47;background:#172233;color:#fff;font:600 12px DM,Arial}
+.start .find ul{position:absolute;z-index:3;left:0;right:0;top:100%;margin:2px 0 0;padding:3px;list-style:none;background:#172233f5;border-radius:9px;box-shadow:0 6px 16px #0006;max-height:220px;overflow:auto}
+#join .start .find li button,#join .start .famous button{width:auto;margin:0;padding:4px 8px;border-radius:7px;background:none;box-shadow:none;color:#dae6ef;font:700 11px DM,Arial;text-align:left}
+#join .start .find li button{width:100%}
+#join .start .find li button:hover,#join .start .find li [aria-selected=true]{background:#ffca2833}
+.start .find small{opacity:.7;font-weight:500}
+.start .famous{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;max-height:96px;overflow:auto}
+.start .famous b{width:100%;font-size:10px;letter-spacing:.06em;opacity:.7;margin-top:2px}
+#join .start .famous button{background:#ffffff14}
+#join .start .famous [aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .start output{display:block;min-height:1.2em;margin-top:5px;font-size:12px;color:var(--gold)}
 /* B1509: the line under the list says what the start is; PRAEGU marks what is happening there now. */
 .start .about{margin:5px 0 0;font-size:12px;line-height:1.35;color:#dae6ef}

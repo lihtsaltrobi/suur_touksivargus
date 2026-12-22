@@ -11,7 +11,7 @@
 // Maa- ja Ruumiamet's hybrid layer over them, or its Eesti kaart or põhikaart (server /alus, /pohi, /hybrid).
 // The rules, the outline and the trip module come with dynamic imports: the game has loaded them by the time the
 // welcome screen opens, and this module (imported early by join.js) leaves the order the game's modules run in alone.
-import {keys,places,area,inWorld,readChoice,readLast,startSpot,tilesAround,snap} from './start-rules.js'
+import {keys,places,area,inWorld,readChoice,readLast,startSpot,tilesAround,snap,findPlaces} from './start-rules.js'
 import {fromCentre,wheelShift} from './map-rules.js'
 import {arrive} from './resume.js'
 import {spawn} from './game.js'
@@ -185,6 +185,7 @@ export function startPicker(form){
     // Waiting for a point on the map: the office until one is picked, the list on "Vali kaardilt".
     list.value=picking&&choice.id===''?'map':value(choice)
     box.classList.toggle('pick',list.value==='map')
+    chipsMark() // B1817
     describe()
   }
   function choose(c,text=''){
@@ -208,7 +209,12 @@ export function startPicker(form){
         return choose(e?liveChoice(e):{id:q.id})
       }
     }
-    const {x,z}=toWorld(u,v),ask=++asked
+    const {x,z}=toWorld(u,v)
+    return pickAt(x,z)
+  }
+  // A point picked on the map or found by the search (B1817: label, the address it was found as), moved onto free ground.
+  async function pickAt(x,z,label=''){
+    const ask=++asked
     // Until the rules are in, any point the server has tiles for (the landing still keeps the player off the water).
     const rule=rules?rules.pick(border,x,z):{ok:inWorld(x,z),text:'See on väljaspool Eestit'}
     if(!rule.ok){note.value=rule.text;return}
@@ -229,8 +235,57 @@ export function startPicker(form){
     if(!spot){note.value='Seal pole vaba maad · vali koht kaldale lähemal';return}
     // Picked from far out: come down close enough to see where.
     if(zoom<.02){cx=spot.x;cz=spot.z;zoom=.04;moved=true}
-    choose(readChoice({id:'map',x:spot.x,z:spot.z,a:0}),spot.moved>2?'Nihutasin lähimale vabale maale ('+Math.round(spot.moved)+' m)':'')
+    choose(readChoice({id:'map',x:spot.x,z:spot.z,a:0}),(label?label+' · ':'')+(spot.moved>2?'Nihutasin lähimale vabale maale ('+Math.round(spot.moved)+' m)':''))
   }
+  // B1817: the known places always in view as buttons, by town, and a search over them, the live entries and the
+  // streets and house numbers of the address index (/address, the taxi's search).
+  const famous=box.querySelector('.famous'),find=box.querySelector('.find input'),found=box.querySelector('.find ul')
+  const chips=new Map()
+  function chipsFill(){
+    famous.replaceChildren()
+    for(const [head,list] of [['TALLINN',places.filter(q=>q.town==='Tallinn')],['MUJAL EESTIS',places.filter(q=>q.town!=='Tallinn')]]){
+      const b=document.createElement('b');b.textContent=head;famous.append(b)
+      for(const q of list){
+        const c=document.createElement('button');c.type='button';c.textContent=q.name;c.title=q.text
+        c.onclick=e=>{e.stopPropagation();choose({id:q.id})};famous.append(c);chips.set(q.id,c)
+      }
+    }
+  }
+  const chipsMark=()=>{for(const [id,c] of chips)c.setAttribute('aria-pressed',choice.id===id)}
+  let typed=0,results=[]
+  function offer(list){
+    results=list;found.replaceChildren(...list.map((r,i)=>{
+      const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.setAttribute('aria-selected',i===0)
+      b.append(r.name);if(r.note){const n=document.createElement('small');n.textContent=' · '+r.note;b.append(n)}
+      b.onclick=e=>{e.stopPropagation();take(r)};li.append(b);return li
+    }))
+    found.hidden=!list.length
+  }
+  function take(r){
+    offer([]);find.value=''
+    if(r.place)return choose({id:r.place})
+    if(r.live){const e=live.find(e=>e.key===r.live);if(e)return choose(liveChoice(e))}
+    moved=true;cx=r.x;cz=r.z;zoom=Math.max(zoom,.04);pickAt(r.x,r.z,r.name)
+  }
+  const localHits=text=>[...findPlaces(text,live.map(e=>({id:'live:'+e.key,live:e.key,name:'● '+e.name,town:'',text:e.what})),3).map(e=>({name:e.name,live:e.live,note:'praegu'})),
+    ...findPlaces(text).map(q=>({name:q.name,place:q.id,note:q.town!=='Tallinn'&&!q.name.startsWith(q.town)?q.town:''}))]
+  find.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();if(results[0])take(results[0])}else if(e.key==='Escape')offer([])})
+  find.addEventListener('change',e=>e.stopPropagation())
+  find.addEventListener('input',async e=>{
+    e.stopPropagation()
+    const text=find.value.trim(),me=++typed
+    offer(localHits(text))
+    if(text.length<3)return
+    await new Promise(r=>setTimeout(r,250))
+    if(me!==typed)return
+    try{
+      const {x,z}=startSpot(choice,last)||spawn||{x:0,z:0} // nearer the chosen start first
+      const list=await fetch('/address?q='+encodeURIComponent(text)+'&x='+Math.round(x)+'&z='+Math.round(z)).then(r=>r.ok?r.json():[])
+      if(me!==typed)return
+      const streets=list.filter(a=>(a.kind==='house'||a.kind==='street')&&inWorld(a.x,a.z)).slice(0,6).map(a=>({name:a.name,note:a.town||'',x:a.x,z:a.z}))
+      offer([...localHits(text),...streets].slice(0,10))
+    }catch{}
+  })
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0)return
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY,moved:0});canvas.setPointerCapture(e.pointerId)
@@ -267,7 +322,7 @@ export function startPicker(form){
   Promise.all([import('./flight-rules.js'),import('./trip.js'),import('./hybrid-rules.js'),import('./players-rules.js')]).then(([f,t,h,pl])=>t.countryData().then(d=>{
     border=f.shapes(d.land);hy={...h,townAt:pl.townAt};roads=h.roadsOf(d);country=d;draw()
   })).catch(()=>{})
-  fill();sync();show()
+  chipsFill();fill();sync();show()
   return {
     // On join: the player at the chosen start, landing like a resume. Leaves the office spawn alone otherwise.
     apply(p){

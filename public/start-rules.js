@@ -16,7 +16,17 @@ export const places=[
   {id:'vanalinn',town:'Tallinn',name:'Vanalinn',x:637.7,z:117.8,a:3.14,text:'Raekoja plats, nägu raekoja poole'},
   {id:'balti',town:'Tallinn',name:'Balti jaam',x:198.3,z:-105.8,a:.48,text:'Jaama ees platsil, rongid ootavad'},
   {id:'ylemiste',town:'Tallinn',name:'Ülemiste',x:3667.1,z:1763.6,a:.82,text:'Keevise tänaval Ülemiste keskuse kõrval'},
+  // B1817: more of Tallinn's best-known spots (andres #22340), snapped to free ground in the bundled tiles.
+  {id:'kadriorg',town:'Tallinn',name:'Kadriorg',x:3156.5,z:38.8,a:0,text:'Kadrioru lossi ees, park ja luiged'},
+  {id:'pirita',town:'Tallinn',name:'Pirita',x:5077.9,z:-3382.5,a:0,text:'Pirita tee rannapromenaadi ääres, laht ja rand'},
+  {id:'telliskivi',town:'Tallinn',name:'Telliskivi',x:-267.5,z:-145.3,a:0,text:'Loomelinnak, kohvikud ja tänavakunst'},
+  {id:'lennusadam',town:'Tallinn',name:'Lennusadam',x:246.4,z:-1398.7,a:0,text:'Vesilennukite angaar ja jäämurdja'},
+  {id:'teletorn',town:'Tallinn',name:'Teletorn',x:8617.2,z:-3717.3,a:0,text:'Teletorni jalamil Pirita metsas'},
+  {id:'toompea',town:'Tallinn',name:'Toompea',x:100,z:251.8,a:0,text:'Lossi plats, Toompea loss ja katedraal'},
+  {id:'kalamaja',town:'Tallinn',name:'Kalamaja',x:289.1,z:-618.5,a:0,text:'Puumajad ja Kalamaja park'},
   {id:'tartu',town:'Tartu',name:'Tartu · Raekoja plats',x:117590,z:114855,a:2.73,text:'Suudlevad tudengid ja raekoda'},
+  {id:'tartu-toome',town:'Tartu',name:'Tartu · Toomemägi',x:117240.6,z:114910.8,a:0,text:'Toomemäe park ja toomkiriku varemed'},
+  {id:'tartu-ylikool',town:'Tartu',name:'Tartu · ülikool',x:117387.1,z:114771.1,a:0,text:'Ülikooli peahoone sammaste ees'},
   {id:'parnu',town:'Pärnu',name:'Pärnu · Rüütli',x:-12320,z:117499.5,a:1.65,text:'Vanalinna jalakäijate tänav'},
   {id:'parnu-rand',town:'Pärnu',name:'Pärnu · rand',x:-12362.4,z:118743.6,a:3.13,text:'Rannapromenaad, meri on nina ees'},
   {id:'narva',town:'Narva',name:'Narva · linnus',x:196849.4,z:-291.4,a:-1.6,text:'Hermanni linnuse lähedal, üle jõe on Ivangorod'},
@@ -134,4 +144,22 @@ export function crowds(players,list=places,r=1500){
     if(best)out[best.id]=(out[best.id]||0)+1
   }
   return out
+}
+
+// B1817: the places whose name or line matches typed text: every typed word (without case and accents) begins a word of
+// the place, by its first five letters at most, so "tartu raekoda" finds "Tartu · Raekoja plats". The best first: a
+// match in the name before one only in the line under it.
+const fold=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+const wordsOf=t=>fold(t).split(/[^a-z0-9]+/).filter(Boolean)
+export function findPlaces(text,list=places,max=6){
+  const asked=wordsOf(text)
+  if(!asked.length)return []
+  const has=(words,w)=>words.some(v=>v.startsWith(w.slice(0,5))&&(w.length<=5||v.startsWith(w)||w.startsWith(v.slice(0,5))))
+  const scored=[]
+  for(const q of list){
+    const name=wordsOf(q.name+' '+(q.town||'')),all=[...name,...wordsOf(q.text)]
+    if(!asked.every(w=>has(all,w)))continue
+    scored.push([asked.every(w=>has(name,w))?0:1,q])
+  }
+  return scored.sort((a,b)=>a[0]-b[0]).slice(0,max).map(([,q])=>q)
 }
