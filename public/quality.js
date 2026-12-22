@@ -5,9 +5,10 @@
 import {fit,fresh,judge,interrupt,telling,capped,shrink,remember,recall,ratio,presets,presetNames,readPreset,tierOf,pixelTier} from './quality-rules.js'
 import {G,w,onFrame,onSetup,testApi} from './game.js'
 
-const key='sharpness',gpu='gpuBudget',test=location.search==='?test'
-const read=()=>{try{return test?0:+localStorage.getItem(key)||0}catch{return 0}}
-const state=fresh(read())
+const key='sharpness',drawn='sharpnessDrawn',gpu='gpuBudget',test=location.search==='?test'
+const read=k=>{try{return test?null:localStorage.getItem(k)}catch{return null}}
+// B1837: the pixels' own step; a visit from before has none and starts at the tier's.
+const state=fresh(+read(key)||0,+(read(drawn)??read(key))||0)
 // Read in a test too: a test that takes the graphics away checks that the next load starts lower.
 let area=(()=>{try{return recall(localStorage.getItem(gpu),Date.now())}catch{return recall(null,0)}})()
 const device=()=>capped(devicePixelRatio,innerWidth,innerHeight,area)
@@ -42,7 +43,7 @@ onFrame(1,()=>{
   if(room)interrupt(state)
   if(!telling({fixed:presets[choice]!=null,since:now-begun,hidden:document.hidden,room})||!judge(state,ms,now,device()))return
   window.onresize?.()
-  try{if(!test)localStorage.setItem(key,state.level)}catch{}
+  try{if(!test){localStorage.setItem(key,state.level);localStorage.setItem(drawn,state.soft)}}catch{}
 })
 // B1669: its row in the Controls panel (H), beside Silumine (taa.js).
 const row=()=>'<p class=gfx>Graafika: '+Object.keys(presetNames).map(k=>'<button data-gfx='+k+'>'+presetNames[k]+'</button>').join(' ')+'</p>'

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ratio,steps,last,fresh,judge,frames,fit,interrupt} from '../public/quality-rules.js'
+import {ratio,steps,last,fresh,judge,frames,fit,interrupt,slow} from '../public/quality-rules.js'
 import * as rules from '../public/quality-rules.js'
 
 test('a suspended tab must earn the full calm interval again before raising resolution',()=>{
@@ -30,7 +30,7 @@ test('changing to a low density display skips redundant levels at the resolution
 // A card that needs a fixed time and some more for each pixel, as measured: cost(ratio) in ms.
 function play(s,cost,seconds,device=1.5){
   let now=s.now||0,changes=0
-  for(const end=now+seconds*1000;now<end;){const ms=Math.max(16.7,cost(ratio(s.level,device)));now+=ms;if(judge(s,ms,now,device))changes++}
+  for(const end=now+seconds*1000;now<end;){const ms=Math.max(16.7,cost(ratio(s.soft,device),s.level));now+=ms;if(judge(s,ms,now,device))changes++}
   s.now=now;return changes
 }
 test('a slow laptop gets fewer pixels within seconds and then stays there',()=>{
@@ -132,4 +132,27 @@ test('B1722 frames at the line between two levels change the level only now and 
   for(let i=0;i<frames;i++){now+=25;if(judge(q,25,now,device))changed++}
   for(let i=0;i<frames*3;i++){now+=15;if(judge(q,15,now,device))changed++}
   assert.equal(changed,0);assert.equal(q.level,1)
+})
+
+// B1837: most laptops are held up by the processor: a softer picture brings them nothing.
+test('B1837 where fewer pixels bring no speed the picture gets its sharpness back and keeps the lighter tier', ()=>{
+  const s=fresh(),cost=(r,level)=>30-2.5*level // the tier's lighter effects help, the pixels do not
+  const changes=play(s,cost,120)
+  assert.ok(s.level>=3,'tier '+s.level);assert.equal(s.soft,0);assert.equal(fit(s,1.5),1.5)
+  assert.ok(changes<=8,'changes '+changes)
+})
+test('B1837 where the pixels are the cost they stay few, and the tries grow rare', ()=>{
+  const s=fresh(),cost=r=>15+9*r*r // never quick, but better soft: 35 ms sharp, 19 ms at the last step
+  play(s,cost,60)
+  const first=play(s,cost,600),then=play(s,cost,600)
+  assert.ok(first<=14&&then<=4,'changes '+first+', '+then);assert.ok(cost(ratio(s.soft,1.5))<=slow+1,'soft '+s.soft)
+})
+test('B1837 too slow whatever is done: sharp and soft are not swapped again and again', ()=>{
+  const s=fresh(),changes=play(s,()=>45,120),later=play(s,()=>45,1200)
+  assert.equal(s.level,last(1.5));assert.ok(changes<=8,'changes '+changes);assert.equal(later,0);assert.equal(s.soft,0,'sharp, as it costs nothing')
+  play(s,r=>45+20*r*r,60);assert.ok(s.soft>0,'a place where the card is the limit')
+})
+test('B1837 the pixels are never softer than the tier asks, and a saved visit keeps both', ()=>{
+  assert.equal(fresh(1,3).soft,1);assert.equal(fresh(3,1).soft,1);assert.equal(fresh(2).soft,2)
+  const s=fresh(3,0);assert.equal(fit(s,1.5),1.5);assert.equal(s.level,3)
 })

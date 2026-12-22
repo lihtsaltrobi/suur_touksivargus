@@ -39,13 +39,22 @@ export const pixelTier=(choice,auto,device)=>presets[choice]==null?auto:Math.min
 // the first try at more sharpness comes after wait ms of calm, and a try the game falls back from within relapse ms
 // doubles the wait, up to most of it. A sharper picture and back every ten seconds made the game jerk.
 export const settle=2500,relapse=60000,longest=600000
-export const fresh=(level=0)=>({level,times:[],calm:0,wait:15000,after:0,changed:-Infinity,slowRuns:0})
+// B1837: soft is the step the pixels are drawn at, never softer than the tier (level). Fewer pixels help only where the
+// graphics card is what holds the frames up; on many laptops it is the processor, and the players had a blurred picture
+// for nothing. So where the frames are still not quick `pause` ms after the last change, the pixels alone are tried at the
+// sharpest step: when the middle of the next `proof` runs is no more than `worse` slower they stay, else they go back,
+// the next try is one step more modest and comes after twice the pause.
+export const proof=3,worse=.06,pause=15000
+export const fresh=(level=0,soft=level)=>({level,soft:Math.min(level,soft),times:[],calm:0,wait:15000,after:0,changed:-Infinity,slowRuns:0,recent:[],trial:null,pause,aim:0,proven:0})
+const middleOf=l=>l.slice().sort((a,b)=>a-b)[l.length>>1]
 // B1357: a suspended tab supplies no evidence that a sharper picture
 // would run well. Keep the chosen level and the backoff from earlier tries.
 export function interrupt(s){
   s.times.length=0
   s.calm=0
   s.slowRuns=0
+  if(s.trial)s.trial.seen.length=0
+  if(s.recent)s.recent.length=0
 }
 // Whether a frame's time tells how the city runs on this graphics card: not on a fixed setting, not in the first
 // seconds while the city is still being built round a newcomer, not in a hidden tab and (B1687) not in a separate room
@@ -55,7 +64,8 @@ export function interrupt(s){
 export const telling=({fixed=false,since=Infinity,hidden=false,room=false}={})=>!fixed&&since>=5000&&!hidden&&!room
 export function fit(s,device){
   s.level=Math.max(0,Math.min(last(device),Math.trunc(s.level)||0))
-  return ratio(s.level,device)
+  s.soft=Math.max(0,Math.min(s.level,Math.trunc(s.soft)||0))
+  return ratio(s.soft,device)
 }
 // One frame took ms. Returns true when the sharpness should change now. The middle frame of a short run counts,
 // so a hitch while the city loads does not. Going sharper is tried only after a calm while, and a try that
@@ -66,9 +76,27 @@ export function judge(s,ms,now,device=1){
   s.times.push(ms)
   if(s.times.length<frames)return false
   const middle=s.times.sort((a,b)=>a-b)[frames>>1];s.times.length=0
+  const change=soft=>{s.soft=soft;s.recent.length=0;s.changed=now;return true}
+  if(s.trial){
+    const {was,from,seen}=s.trial;seen.push(middle)
+    if(seen.length<proof)return false
+    s.trial=null
+    if(middleOf(seen)<=was*(1+worse)){s.changed=now;s.proven=was} // they stay
+    else{s.pause=Math.min(longest,s.pause*2);s.aim=s.aim+1<from?s.aim+1:0;return change(from)}
+  }
+  s.recent.push(middle);if(s.recent.length>proof)s.recent.shift()
+  if(middle>quick&&s.soft>s.aim&&s.recent.length===proof&&now-s.changed>=s.pause&&(middle<=slow||s.level>=last(device))){
+    s.trial={was:middleOf(s.recent),from:s.soft,seen:[]};s.calm=0;s.slowRuns=0
+    return change(s.aim)
+  }
   if(middle>slow){
     s.calm=0
-    if(s.level>=last(device)){s.slowRuns=0;return false}
+    if(s.level>=last(device)){
+      s.slowRuns=0
+      // Much slower on the lowest tier than when the sharp pixels were found free: perhaps the card is the limit here.
+      if(s.soft>=s.level||now-s.changed<s.pause||middle<=(s.proven||0)*1.3)return false
+      s.pause=Math.min(longest,s.pause*2);return change(s.level)
+    }
     // B1722: a little slow (up to 30 ms) has to last three runs in a row (about 2 s) before a step down: a busy street for a
     // moment is no reason. Clearly slow steps down at once, as before.
     s.slowRuns=(s.slowRuns||0)+1
@@ -76,11 +104,11 @@ export function judge(s,ms,now,device=1){
     s.slowRuns=0
     if(s.after&&now-s.after<relapse)s.wait=Math.min(longest,(s.wait||15000)*2)
     // Far too slow: two steps at once.
-    s.level=Math.min(last(device),s.level+(middle>38?2:1));s.after=0;s.changed=now;return true
+    s.level=Math.min(last(device),s.level+(middle>38?2:1));s.after=0;return change(s.level)
   }
   s.slowRuns=0
   if(middle>quick||!s.level){s.calm=0;return false}
   s.calm||=now
   if(now-s.calm<s.wait)return false
-  s.level--;s.calm=0;s.after=now;s.changed=now;return true
+  s.level--;s.calm=0;s.after=now;return change(Math.min(s.soft,s.level))
 }
