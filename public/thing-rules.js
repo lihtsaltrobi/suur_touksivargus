@@ -45,6 +45,9 @@ export const hulls={
   Estate:{name:'Universaal',holds:35,made:'body',size:[1.86,4.78],high:1.44},
   Wagon:{name:'Kombi',holds:36,made:'body',size:[1.86,4.85],high:1.43}, // B1819: this and the Saloon as saloon.glb is
   Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.72],high:1.42},
+  Pemm:{name:'Pemm',holds:36,made:'body',size:[1.86,4.9],high:1.425}, // B1884
+  Laada:{name:'Laada',holds:25,made:'body',size:[1.65,4.32],high:1.45},
+  Aiksamm:{name:'Aiksamm',holds:12,made:'body',size:[1.5,2.92],high:1.51},
   SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.82],high:1.765},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
   // B1396

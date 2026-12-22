@@ -1,4 +1,5 @@
 import {vanPaints} from './van-rules.js'
+import {slow,slowEdge} from './car-mix-rules.js'
 // B1396: lorries, articulated lorries, timber lorries and bulldozers. Pure rules: which lorry drives where, how a
 // trailer follows and what a bulldozer pushes. The weights are in motion.js and the sizes in thing-rules.js.
 export const lorries=['Truck','Rig','Timber'],heavy=type=>type==='Dozer'||lorries.includes(type)
@@ -16,8 +17,8 @@ export function load(id,width,country){
   const type=n<(country?5:9)?'Van':n<(country?8:13)?'Truck':long?country||n===15?'Timber':'Rig':n%2?'Truck':'Van'
   return {type,color:paints[type][(h>>>8)%paints[type].length]}
 }
-// The narrowest street each may turn into.
-export const least=type=>type==='Rig'||type==='Timber'?7:5
+// The narrowest street each may turn into; B1884: the moped car, its own test of a street: no fast road.
+export const least=type=>slow(type)?slowEdge:type==='Rig'||type==='Timber'?7:5
 
 // What is towed: hitch metres behind the middle of the lorry, reach from there to the middle of the trailer's axles,
 // and the body from and to behind the hitch, with its width and height.

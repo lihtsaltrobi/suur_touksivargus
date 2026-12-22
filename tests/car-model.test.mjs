@@ -8,6 +8,7 @@ import {blender,looks,load} from '../public/sport-model.js'
 import {liteShape} from '../public/car-lite.js'
 import {bodyShape,wholeShape,standing} from '../public/parked-cars.js'
 import {hulls} from '../public/thing-rules.js'
+import {vehicles} from '../public/motion.js'
 import {body as solid,top} from '../public/car-bodies.js'
 import {wheelSpots} from '../public/tyres.js'
 import {spots} from '../public/lamp-rules.js'
@@ -183,7 +184,32 @@ test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies ea
   }
 })
 Object.assign(heights,{Crossover:1.6,Coupe:1.32})
-const every=[...Object.keys(family),...Object.keys(tall),...Object.keys(small)]
+// B1884: the big saloon, the square one of the eighties and the moped car (tools/blender/pemm.py, laada.py, aiksamm.py).
+const seen={Pemm:{long:4.69,file:125e3,most:7000},Laada:{long:4.18,file:80e3,most:4000},Aiksamm:{long:2.89,file:75e3,most:3600}}
+Object.assign(heights,{Pemm:1.424,Laada:1.45,Aiksamm:1.508})
+test('pemm.glb, laada.glb and aiksamm.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
+  for(const [type,{long,file,most}] of Object.entries(seen)){
+    assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<file,type)
+    const parts=blender[type];assert.ok(parts,type)
+    for(const name of ['paint','glass','head','tail','black','chrome','white','amber','wheel_tyre','wheel_rim','lod1_paint','lod1_glass','lod1_head','lod1_tail','lod2_paint','lod2_glass','lod2_head','lod2_tail'])assert.ok(parts.has(name),type+' '+name)
+    for(const name of parts.keys())assert.ok(name.replace(/^(wheel|lod1|lod2)_/,'') in looks,name)
+    // The bumpers of the square one are bright and black, not paint.
+    const ends=['paint','chrome','black'].map(k=>boxOf(parts.get(k))),front=Math.min(...ends.map(b=>b.min.z)),back=Math.max(...ends.map(b=>b.max.z))
+    const {max}=boxOf(parts.get('paint')),flank=boxOf(parts.get('well')).max.x*2,[w,l]=hulls[type].size
+    assert.ok(Math.abs(back-front-long)<.06,type+' '+(back-front));assert.ok(flank<=w&&flank>w-.12,type+' '+flank)
+    assert.ok(back<=l/2+.02&&front>=-l/2-.02,type+' '+[front,back])
+    assert.ok(Math.abs(max.y-hulls[type].high)<.03,type+' '+max.y)
+    const [track,ahead,rear,size,roof]=wheelSpots[type],tyre=boxOf(parts.get('wheel_tyre'))
+    assert.ok(Math.abs(tyre.max.y-size/2)<.007);assert.ok(track+tyre.max.x<flank/2+.01,type);assert.ok(-ahead===rear&&Math.abs(rear*2-vehicles[type].wheelbase)<.01);assert.ok(roof>=max.y)
+    const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots[type]
+    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
+    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
+    assert.ok(tris(meshesOf(vehicle(new T.Group(),type,0x1f5fd6))[0].geometry)<most,type)
+  }
+  // Told apart by their size: the moped car is the shortest and yet as tall as the ordinary one.
+  assert.ok(hulls.Aiksamm.size[1]<3&&hulls.Aiksamm.high>hulls.Car.high&&hulls.Laada.size[0]<hulls.Car.size[0]-.2&&hulls.Pemm.size[1]>hulls.Saloon.size[1])
+})
+const every=[...Object.keys(family),...Object.keys(tall),...Object.keys(small),...Object.keys(seen)]
 test('each is one baked mesh with four wheels and two wipers; the plainer bodies are light and keep the outline',()=>{
   for(const type of every){
     const list=meshesOf(vehicle(new T.Group(),type,0x1f5fd6));assert.equal(list.length,1);assert.equal(list[0].material,painted)
@@ -201,7 +227,8 @@ test('each is one baked mesh with four wheels and two wipers; the plainer bodies
 test('one stands on the roof, the bonnet, the glass and the boot of each where the model has them',()=>{
   for(const type of every){
     const b=solid(0,0,0,type,0),shown=new T.Mesh(meshesOf(vehicle(new T.Group(),type,0x2f9e5b))[0].geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
-    for(let z=type==='Coupe'?-1.95:-2.05;z<=(type==='Coupe'?2.1:2.2);z+=.15){ // the coupe is the shortest
+    const [from,to]={Coupe:[-1.95,2.1],Laada:[-1.85,1.95],Aiksamm:[-1.15,1.3]}[type]||[-2.05,2.2]
+    for(let z=from;z<=to;z+=.15){
       const hit=new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y,by=top(b,.2,z)-hit
       assert.ok(Math.abs(by)<.17,type+' '+z.toFixed(2)+' '+by.toFixed(3))
     }

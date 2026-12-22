@@ -73,7 +73,7 @@ export function textArea(q,cell=cells[stickers.indexOf(q)]){
 export const uvOf=({x,y,w,h})=>[(x+1)/(columns*unit),1-(y+h-1)/(rows*unit),(x+w-1)/(columns*unit),1-(y+1)/(rows*unit)]
 
 // How many private cars carry a sticker, by body style; police, MUPO, taxis, buses, vans and the rest none.
-export const share={Car:.3,Estate:.34,SUV:.3,Crossover:.32,Coupe:.28,Sport:.08}
+export const share={Car:.3,Estate:.34,SUV:.3,Crossover:.32,Coupe:.28,Sport:.08,Pemm:.2,Laada:.36,Aiksamm:.3}
 // A stable number from a string (FNV-1a and a mix), and a small generator from it.
 function hash(s){
   let h=0x811c9dc5

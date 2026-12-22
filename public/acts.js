@@ -54,7 +54,7 @@ export function boarding(kind,age,start,side,seat,heading){
 }
 
 // Door panels over the bodywork: half width of the car, hinge, length, sill, waist and roof heights.
-const doors={
+export const doors={
   Car:{half:.89,hinge:-.74,length:1.1,sill:.27,waist:.935,top:1.355,inset:.19}, // B1819: car.glb
   Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
   Sport:{half:.93,hinge:-.56,length:1.29,sill:.26,waist:.82,top:1.17,inset:.29}, // B1619: the Blender coupe
@@ -71,6 +71,12 @@ const doors={
   Tank:{half:.9,hinge:-.4,length:.9,sill:1.3,waist:1.8,top:2.4,inset:.05}, // B1572
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
+// B1884: pemm.glb, laada.glb, aiksamm.glb (one long door a side)
+Object.assign(doors,{
+  Pemm:{half:.895,hinge:-.58,length:1.08,sill:.265,waist:.905,top:1.325,inset:.2},
+  Laada:{half:.81,hinge:-.52,length:.92,sill:.27,waist:.87,top:1.36,inset:.17},
+  Aiksamm:{half:.722,hinge:-.6,length:1.16,sill:.3,waist:.915,top:1.4,inset:.12}
+})
 doors.Touring=doors.Hatch
 doors.Wagon=doors.Saloon
 doors.Patrol=doors.Mupo={half:.905,hinge:-.72,length:1.12,sill:.27,waist:.9,top:1.34,inset:.2} // B1820: the police estate

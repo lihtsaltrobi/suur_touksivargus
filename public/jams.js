@@ -10,6 +10,8 @@ import {walkOf,cycleOf,onRoad} from './signals-rules.js'
 import {cityMinutes} from './clock.js'
 import {weekday} from './piro-rules.js'
 import {weekendDay} from './throng-rules.js'
+import {housed,slow} from './car-mix-rules.js'
+import {mappedNear} from './speeding-rules.js'
 import {G,net,town,onFrame,testApi} from './game.js'
 
 // out: cars out; loaded: all the tiles' cars that have a need; lights: loaded junctions with lights; stops: stop line
@@ -21,6 +23,8 @@ const LIT=.1,lines=[],claims=[]
 // B1190: the city minutes at a shared time t (s): the shared clock's, or the pinned ones while the test pins them.
 export const minutesAt=t=>pin??cityMinutes(t*1000,net?.epoch)
 const ratios=[]
+// B1884: a moped car on a fast road, asked once a car.
+const atHome=(t,car)=>slow(car.type)&&(car.housed??=housed(car.type,car.cls,mappedNear(t.ways,car.home.x,car.home.z)))
 // tiles: the Map of loaded tiles (its values are walked more than once).
 export function jams(tiles,time,px,pz,obstacles,watched,boxes){
   // B1190: the lights react (signals.js): each junction's cycle takes its split from the hour, flashes at night, has
@@ -48,7 +52,7 @@ export function jams(tiles,time,px,pz,obstacles,watched,boxes){
     const d=density(minutes,car.cls,weekend)
     // A rush hour car (need 1 and more) only near the player (jams-rules.js close).
     const near=car.need<1||!car.home||close(Math.hypot(car.home.x-px,car.home.z-pz),car.on)
-    car.ratio=d>0&&near?car.need/d:Infinity
+    car.ratio=d>0&&near&&!atHome(t,car)?car.need/d:Infinity
     ratios.push(car.ratio)
   }
   const most=capFor(G.quality),scale=gate(ratios,most)

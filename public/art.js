@@ -5,3 +5,4 @@ export * from './person-art.js'
 export * from './vehicles-art.js'
 export * from './porsas-art.js'
 export * from './varbola-cars-art.js' // B1487
+export * from './estonian-cars-art.js' // B1884

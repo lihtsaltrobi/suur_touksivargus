@@ -9,7 +9,8 @@ import {hulls} from './thing-rules.js'
 import {roadPitch} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
 import {lenses,shine} from './car-shine.js'
-import {blender,addParts} from './sport-model.js'
+import {blender,addParts,isIn,whenIn} from './sport-model.js'
+import {plainBody} from './estonian-cars-art.js'
 import {bareModel} from './vehicles-art.js'
 import {paint,markPaint} from './car-lite.js'
 import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
@@ -51,9 +52,11 @@ const bodies={
     form(o,paint,[[.36,1.84,4.5],[.52,1.98,4.76],[.86,2,4.72],[1.02,1.9,4.5]],n)
     form(o,glass,[[1,1.84,3.4,.42],[1.36,1.66,2.75,.38],[1.6,1.46,2,.24]],n);form(o,paint,[[1.57,1.5,2.1,.26],[1.69,1.34,1.7,.22]],n)
     box(o,tail,0,.985,2.32,1.68,.07,.05)
-  }
+  },
+  // B1884: these three stand in as they do in the traffic (estonian-cars-art.js).
+  Pemm:(o,n)=>plainBody(o,'Pemm',paint,glass,n),Laada:(o,n)=>plainBody(o,'Laada',paint,glass,n),Aiksamm:(o,n)=>plainBody(o,'Aiksamm',paint,glass,n)
 }
-const round={Coupe:[.68,.635,-2.17,.31],Crossover:[.72,.9,-2.38,.33]},square={Car:[.562,.69,2.21,.49,.14],Estate:[.64,.64,2.33,.42,.18],SUV:[.74,.88,2.26,.36,.24],Sport:[.667,.54,2.19,.39,.1]}
+const round={Coupe:[.68,.635,-2.17,.31],Crossover:[.72,.9,-2.38,.33]},square={Car:[.562,.69,2.21,.49,.14],Estate:[.64,.64,2.33,.42,.18],SUV:[.74,.88,2.26,.36,.24],Sport:[.667,.54,2.19,.39,.1],Pemm:[.6,.7,2.25,.42,.14],Laada:[.5,.667,1.95,.3,.17],Aiksamm:[.52,.7,1.36,.24,.2]}
 // B1537: flat pieces for the baked shape (only their colour is read): a pane and a hexagon in four triangles, facing +z.
 const sheet=new T.PlaneGeometry(),rim=0xc3ced8,colours=new Map()
 const disc=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:6},(_,i)=>[.5*Math.cos(i*Math.PI/3),.5*Math.sin(i*Math.PI/3),0]).flat(),3)).setIndex([0,1,2,0,2,3,0,3,4,0,4,5])
@@ -142,12 +145,14 @@ export function share(q,v){
 // cars it has no room for. B1640: build, the shape of a style (wholeShape for the closest ones). B1647: share(q), each
 // car's share of the pixels (fade-art.js), its shadow fading with it.
 export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
-  const meshes=new Map(styles.map(type=>{
+  const meshes=new Map(),places=new Map()
+  // B1884: the mesh of a body whose file is still on its way comes with it; its cars keep the plain shape till then.
+  for(const type of styles)whenIn(type,()=>{
     const made=build(type),mesh=new T.InstancedMesh(build===shape?made:made.clone(),look,most);mesh.name=name
     mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.setColorAt(0,c.set(0));g.add(mesh)
     fadeAttribute(mesh,most);mesh.customDepthMaterial=fadeDepth()
-    return [type,mesh]
-  })),places=new Map()
+    meshes.set(type,mesh)
+  })
   // B1773: share(q,v) sets one car's share between two fills.
   return {meshes,share(q,v){
     const i=places.get(q);if(i===undefined)return
@@ -155,7 +160,7 @@ export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
   },fill(list,share=()=>0){
     places.clear();const over=[];for(const mesh of meshes.values())mesh.count=0
     for(const q of list){
-      const mesh=meshes.get(q.type);if(mesh.count===most){over.push(q);continue}
+      const mesh=meshes.get(q.type);if(!mesh||mesh.count===most){over.push(q);continue}
       places.set(q,mesh.count);mesh.geometry.attributes.standFade.setX(mesh.count,share(q))
       mesh.setMatrixAt(mesh.count,pose(q,true));mesh.setColorAt(mesh.count++,c.set(q.color))
     }
@@ -176,9 +181,9 @@ export function standing(g,list,height=null){
   if(height)for(const q of list){q.tilt=roadPitch(q.type,q.x,q.z,q.a,height);q.roll=roadRoll(q.type,q.x,q.z,q.a,height)} // B1142
   for(const type of styles){
     const cars=list.filter(q=>q.type===type);if(!cars.length)continue
-    if(!shapes.has(type))shapes.set(type,shape(type,true))
+    const geo=shapes.get(type)||shape(type,true);if(isIn(type))shapes.set(type,geo)
     // B1385: a shape of its own for every mesh.
-    const mesh=new T.InstancedMesh(shapes.get(type).clone(),look,cars.length);mesh.userData.tileGeometry=true;mesh.userData.join='car '+type // B1708: tile-join.js
+    const mesh=new T.InstancedMesh(geo.clone(),look,cars.length);mesh.userData.tileGeometry=true;mesh.userData.join='car '+type // B1708: tile-join.js
     mesh.name='Pargitud autod';mesh.receiveShadow=true;g.add(mesh);fadeAttribute(mesh,cars.length)
     cars.forEach((q,i)=>{q.mesh=mesh;q.i=i;show(q);mesh.setColorAt(i,c.set(q.color))})
     mesh.userData.cars=cars

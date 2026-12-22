@@ -10,6 +10,9 @@ export const spots={
   Estate:{front:[.62,.72,-2.28],rear:[.74,.71,2.4]}, // B1819: estate.glb
   Wagon:{front:[.62,.72,-2.27],rear:[.72,.86,2.38]}, // B1819: saloon.glb, and the Saloon
   Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
+  Pemm:{front:[.64,.706,-2.22],rear:[.74,.83,2.44]}, // B1884: pemm.glb, laada.glb, aiksamm.glb
+  Laada:{front:[.43,.667,-1.98],rear:[.55,.74,2.07]},
+  Aiksamm:{front:[.58,.72,-1.3],rear:[.65,.84,1.45]},
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
   Patrol:{front:[.66,.71,-2.17],rear:[.76,.87,2.2]},
   PatrolVan:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},

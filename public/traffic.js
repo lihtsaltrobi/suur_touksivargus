@@ -1,24 +1,14 @@
-import {project} from './projection.js'
+import {kindAt,centres} from './car-mix-rules.js'
 import {round,passage} from './rounds.js'
 import {lanePath} from './lane-path.js'
 import {taken,seen} from './cycle-ways-rules.js'
 import {parkSeen,narrowed,HALF} from './half-parking-rules.js'
 
-// Choose the mix from the route's home tile, not the viewer's location.
-// A car keeps the same body and paint when passing between districts.
-const centres=[[24.734286,59.43847],[26.7066249,58.3736865],[28.1990496,59.3684526]].map(project)
 // Whether a tile lies outside the towns, by the id of one of its cars.
 export const country=id=>{const [x,z]=id.split(',',2).map(Number);return centres.every(([u,v])=>Math.hypot(x-u,z-v)>=6500)}
-function mix(id){
-  const [x,z]=id.split(',',2).map(Number)
-  if(Math.hypot(x-600,z)<1500)return [3,9,13,19,21]
-  if(centres.some(([u,v])=>Math.hypot(x-u,z-v)<6500))return [1,4,6,11,19]
-  return [1,2,3,5,24]
-}
 
-// Body style and paint of a traffic car, picked from its id. B1459: of 32 cars downtown 6 are the Põrsas coupé, 4 its
-// tall sister and 3 the wedge; in the towns 3, 2 and 1; in the country one each. The rest is the ordinary mix.
-const styles=['Sport','Coupe','Crossover','SUV','Estate']
+// Body style and paint of a traffic car, picked from its id. The mix is that of the route's home tile, not of the
+// viewer's place (B1884: car-mix-rules.js), so a car keeps its body and paint when passing between districts.
 // B1537: the plain car and the family ones in the colours of a real street: white, silver, dark grey and black most,
 // then saturated blue, red, green and now and then yellow, no longer pastel.
 export const paints={ // B1287: car-parks-rules.js picks among these too
@@ -27,13 +17,16 @@ export const paints={ // B1287: car-parks-rules.js picks among these too
   Coupe:[0xd3d8dc,0xd61f26,0x16181c,0xf4c20d,0x1f4fa8,0xf1f1ec,0x7fb2d4,0x2d6a4c],
   Crossover:[0x16181c,0xf1f1ec,0x5a6168,0x3c2a24,0x23406b,0xb3262b,0xc3c9cf],
   SUV:[0x2f4a3c,0x3a3f47,0xd9dde0,0x6b2230,0x16181c,0xf1f1ec,0x2a5db0,0x8c9399],
-  Estate:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468,0xc3c9cf,0x1f5fd6,0xb3262b,0xf1f1ec,0x3a3f47]
+  Estate:[0x7d8a94,0x4b5f52,0x8a6f4e,0x2f4468,0xc3c9cf,0x1f5fd6,0xb3262b,0xf1f1ec,0x3a3f47],
+  Pemm:[0x1b2a4a,0x14161a,0xb9c0c7,0xf1f1ec,0x3b4149,0x23406b], // B1884
+  Laada:[0xd8c9a3,0x7a1f22,0x8fb4cf,0xefece2,0x6b6f45,0xb5532f],
+  Aiksamm:[0xf4f4ef,0xd42a2a,0x9ccc3c,0x2f6fd0]
 }
 export function bodywork(id){
   let h=7
   for(const c of id)h=(Math.imul(h,31)+c.charCodeAt(0))>>>0
   h=Math.imul(h^h>>>15,0x2c1b3c6d)>>>0;h^=h>>>13
-  const n=(h>>>0)%32,type=styles[mix(id).findIndex(k=>n<k)]||'Car'
+  const [x,z]=id.split(',',2),type=kindAt(+x,+z,(h>>>0)%32)
   return {type,color:paints[type]?.[(h>>>8)%paints[type].length]}
 }
 

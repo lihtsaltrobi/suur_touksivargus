@@ -35,6 +35,9 @@ export const profiles={
   // B1487: the old estate's five-cylinder hum and the sedan's smooth straight six.
   Wagon:{wave:'square',twin:.5,idle:38,top:128,gears:5,cutoff:400,quiet:.08,loud:.19},
   Saloon:{wave:'sawtooth',twin:1.01,idle:46,top:200,gears:5,cutoff:1100,quiet:.08,loud:.21},
+  Pemm:{wave:'sawtooth',twin:1.01,idle:42,top:210,gears:6,cutoff:1050,quiet:.08,loud:.22}, // B1884
+  Laada:{wave:'square',twin:.5,idle:46,top:158,gears:4,cutoff:620,quiet:.09,loud:.21},
+  Aiksamm:{wave:'square',twin:.5,idle:36,top:112,gears:2,cutoff:520,quiet:.08,loud:.17},
   Truck:{wave:'sawtooth',twin:.5,idle:29,top:88,gears:6,cutoff:380,quiet:.11,loud:.23},
   Rig:{wave:'sawtooth',twin:.5,idle:25,top:76,gears:6,cutoff:360,quiet:.12,loud:.25},
   Timber:{wave:'sawtooth',twin:.5,idle:25,top:80,gears:6,cutoff:370,quiet:.12,loud:.25},

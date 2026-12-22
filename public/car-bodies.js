@@ -15,6 +15,9 @@ const shapes={
   Crossover:[1.02,-.93,-.1,1.7,2.22], // B1883: crossover.glb
   Sport:[.76,-.6,.2,.75,2.1], // B1619: the 911-like roof arching over to the tail
   Coupe:[.785,-.6,-.1,.6,1.8], // B1883: coupe.glb, one line from the roof to the tail
+  Pemm:[1.0,-.86,-.02,1.0,1.72], // B1884: pemm.glb, laada.glb, aiksamm.glb
+  Laada:[.9,-.66,-.14,.96,1.3],
+  Aiksamm:[.86,-1.02,-.14,1.38,1.42],
   Van:[1.06,-2.2,-1.6,2.45,2.45]
 }
 // The footprint of the vehicle from the ground it stands on (y) up to its roof. null for a type without a hull.

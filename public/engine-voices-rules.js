@@ -55,6 +55,10 @@ export const types={
   // The coupé's flat six behind the axle: a rougher, higher six with pops.
   Coupe:['i6',{pattern:'rough',amps:[1,.85,.97,1,.84,.95],idleRpm:900,redline:7800,body:[170,460],bodyDb:8,cutoff:1800}],
   Sport:['v8'],
+  // B1884: a deeper smooth six; an old four that is never quite even; two cylinders of diesel in a plastic box.
+  Pemm:['i6',{idleRpm:700,body:[115,330],bodyDb:7,cutoff:1300}],
+  Laada:['i4',{pattern:'rough',jitter:.012,amps:[1,.86,.97,.9],idleRpm:900,redline:5800,body:[130,350],bodyDb:6,cutoff:1000,mech:.07,lope:.7}],
+  Aiksamm:['diesel',{cylinders:2,amps:[1,.9],idleRpm:1100,redline:3600,body:[130,300],cutoff:1000,clatter:.7,knockHz:2600}],
   Crossover:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],redline:4800,body:[80,190],turbo:.05}],
   SUV:['diesel'],Van:['diesel',{body:[80,180]}],
   Truck:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:600,redline:2600,body:[55,120],turbo:.07,clatter:.6}],

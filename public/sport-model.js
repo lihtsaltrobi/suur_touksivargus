@@ -18,6 +18,8 @@ import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {PLAIN,GLASS,HEAD,TAIL} from './car-shine-rules.js'
 
 const files={'car.glb':['Car'],'saloon.glb':['Saloon','Wagon'],'estate.glb':['Estate'],'suv.glb':['SUV'],'crossover.glb':['Crossover'],'coupe.glb':['Coupe'],'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
+// B1884: more cars of the traffic (tools/blender/pemm.py, laada.py, aiksamm.py). The start does not wait for these: see whenIn below.
+const lateFiles={'pemm.glb':['Pemm'],'laada.glb':['Laada'],'aiksamm.glb':['Aiksamm']}
 async function bytes(file){
   const url=new URL('./models/'+file,import.meta.url)
   // The node tests read the file itself.
@@ -25,7 +27,7 @@ async function bytes(file){
   const r=await fetch(url);if(!r.ok)throw Error('http '+r.status);return r.arrayBuffer()
 }
 // The bodies of a file, {body: Map(part → geometry in the frame of the car)}, null for one that is not there.
-export async function load(file,names=files[file]){
+export async function load(file,names=files[file]||lateFiles[file]){
   const bodies=Object.fromEntries(names.map(n=>[n,null]))
   try{
     const {scene}=await new GLTFLoader().parseAsync(await bytes(file),'')
@@ -67,3 +69,15 @@ export function addParts(o,parts,prefix,paint,glass){
   return o
 }
 export const blender=Object.assign({},...await Promise.all(Object.keys(files).map(f=>load(f))))
+// B1884: a late body is null until its file is in. whenIn(type, fn) calls fn at once for a body that is there (or whose file
+// failed), else when it comes: the shared meshes of the far and the parked cars are made then (far-cars.js, parked-cars.js).
+export const late=Object.values(lateFiles).flat()
+const due=new Map(late.map(type=>[type,[]]))
+for(const type of late)blender[type]=null
+export const isIn=type=>!due.has(type)
+export const whenIn=(type,fn)=>{if(isIn(type))fn();else due.get(type).push(fn)}
+const arrive=Promise.all(Object.keys(lateFiles).map(async file=>{
+  Object.assign(blender,await load(file))
+  for(const type of lateFiles[file]){const list=due.get(type);due.delete(type);for(const fn of list)fn()}
+}))
+if(new URL(import.meta.url).protocol==='file:')await arrive // the node tests want them all

@@ -53,8 +53,8 @@ test('traffic mixes body styles the same way for everyone, the wedge rarely and 
   const share=type=>count[type]/7200
   assert.ok(share('Sport')>.02&&share('Sport')<.1)
   assert.ok(share('Coupe')+share('Crossover')>.08&&share('Coupe')+share('Crossover')<.25)
-  assert.ok(share('Car')+share('Estate')+share('SUV')>.65)
-  for(const type of ['SUV','Estate','Car'])assert.ok(share(type)>.12,type)
+  assert.ok(share('Car')+share('Estate')+share('Pemm')>.65) // B1884: the big saloon took places of the SUV, the estate and the plain car
+  for(const type of ['Pemm','Estate','Car'])assert.ok(share(type)>.12,type)
 })
 test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
   function sample(x,z){
@@ -72,7 +72,7 @@ test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
 })
 test('the server accepts the new types and nothing else',()=>{
   const ride=type=>({'ride:a':{id:'a',type,x:0,z:0,a:0}})
-  for(const type of ['Sport','Coupe','Crossover','SUV','Estate'])assert.ok(validState('city',ride(type)))
+  for(const type of ['Sport','Coupe','Crossover','SUV','Estate','Pemm','Laada','Aiksamm'])assert.ok(validState('city',ride(type)))
   assert.ok(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:0xe01f26}}))
   assert.equal(validState('city',{'ride:a':{...ride('Sport')['ride:a'],color:'red'}}),false)
   // A stolen taxi or patrol car stays one for everybody (B1005, B1020).

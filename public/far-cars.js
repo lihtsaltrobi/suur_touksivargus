@@ -6,6 +6,7 @@
 import {T} from './art.js'
 import {sendUsed} from './effect-view.js'
 import {look} from './parked-cars.js'
+import {whenIn} from './sport-model.js'
 import {liteShape} from './car-lite.js'
 import {types,standIn} from './far-cars-rules.js'
 import {hailed} from './bolt-rules.js'
@@ -21,15 +22,17 @@ import {withLamps} from './car-shine-rules.js'
 export const farCars={count:0}
 export function standIns(max=128){
   const group=new T.Group();group.name='far cars'
-  const meshes=new Map([...types,...hailed,'PatrolVan','Patrol','Mupo','TruckTeal'].map(type=>{
+  const meshes=new Map()
+  // B1884: the mesh of a body whose file is still on its way comes with it; till then the car draws itself (add: false).
+  for(const type of [...types,...hailed,'PatrolVan','Patrol','Mupo','TruckTeal'])whenIn(type,()=>{
     const mesh=new T.InstancedMesh(liteShape(type).clone(),look,max)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)
     mesh.userData.fade=fadeAttribute(mesh,max)
     mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.name='far cars'
     mesh.customDepthMaterial=fadeDepth()
-    group.add(mesh);return [type,mesh]
-  }))
+    group.add(mesh);meshes.set(type,mesh)
+  })
   const m=new T.Matrix4(),c=new T.Color()
   return {mesh:group,meshes,max,
     clear(){for(const mesh of meshes.values()){mesh.count=0;mesh.visible=false}farCars.count=0},
