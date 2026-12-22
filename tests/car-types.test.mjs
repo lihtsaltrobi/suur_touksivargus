@@ -104,6 +104,9 @@ test('the supercar and the great limousine: very rare, only where money is, neve
   assert.equal(exoticPlace(k*TILE,l*TILE,[]),null);assert.equal(exoticPlace(i*TILE,j*TILE,cars),null)
   assert.ok(cars.every(c=>!exotics.includes(bodywork(c.x.toFixed(1)+','+c.z.toFixed(1)).type)))
   // The cars of the drawn tiles round the start with 15 ordinary cars a tile: at most one in 150.
+  // The claim is made by a car only, never by a walker, and a tile built anew starts without one.
+  const road=readFileSync(new URL('../public/road-art.js',import.meta.url),'utf8'),town=readFileSync(new URL('../public/city.js',import.meta.url),'utf8')
+  assert.match(road,/bodywork\(id,walk\|\|!!t\.exotic\)/);assert.match(road,/if\(!walk&&style\.type&&exotics/);assert.match(town,/Object\.create\(tile0\)[^\n]*exotic:null/)
   let all=0,rare=0;for(let a=-2;a<=6;a++)for(let b=-4;b<=4;b++){let had=false;for(let n=0;n<15;n++){all++;const c=bodywork([a*TILE,b*TILE,n].join(),had);if(exotics.includes(c.type)){rare++;had=true}}}
   assert.ok(rare>0&&rare/all<=1/150,rare+' of '+all)
 })

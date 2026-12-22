@@ -69,9 +69,9 @@ def opening(g, y, seg=True):
         g.face((a[i], a[j], b[j], b[i]), 'chrome', away=mid); g.face((b[i], b[j], c[j], c[i]), 'chrome', out=(0, 1, 0))
         q = [Vector(g.verts[k]) for k in (c[i], c[j])]; m = (q[0] + q[1]) / 2; g.face((c[i], c[j], d[j], d[i]), 'chrome', out=tuple(mid - m))
     g.face(d, 'black', out=(0, 1, 0))
-    for i in range(-5, 6):
-        x = i * .0545; h = .245 if abs(i) < 5 else .215
-        v = lambda x, y, z: g.add((x, y, z)); q = [(x - .011, y - .034), (x, y - .006), (x + .011, y - .034)]
+    for i in range(-4, 5):
+        x = i * .066; h = .245 if abs(i) < 4 else .222
+        v = lambda x, y, z: g.add((x, y, z)); q = [(x - .010, y - .034), (x, y - .018), (x + .010, y - .034)]
         for (x0, y0), (x1, y1), way in ((q[0], q[1], -1), (q[1], q[2], 1)): g.face((v(x0, y0, .715 - h), v(x1, y1, .715 - h), v(x1, y1, .715 + h), v(x0, y0, .715 + h)), 'rim', out=(way, 1, 0))
 
 def details(s, surf):

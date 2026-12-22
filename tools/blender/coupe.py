@@ -3,7 +3,7 @@
 # the wings, an upright windscreen, one line falling from the roof to the tail, broad haunches, bumpers of their own with
 # bellows at the corners, a slatted engine lid with a ducktail, a red band across the back, wheels of five petals.
 # No maker's name, badge, crest or lettering anywhere. (B1819 had made a car of three boxes of it.) The modern car of that
-# kind is the Sport (sportcar.py): longer, lower, wider, without bumpers.
+# kind was the Sport (sportcar.py) until B1884: longer, lower, wider, without bumpers.
 #
 #   "C:/Program Files/Blender Foundation/Blender 4.3/blender.exe" -b --factory-startup --python-exit-code 1 --python tools/blender/coupe.py -- \
 #       --out public/models/coupe.glb [--renders .debug/r] [--old .debug/old] [--lod 1] [--views side,front]

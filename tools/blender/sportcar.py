@@ -1,8 +1,10 @@
+# B1884: the game's sports car is orkaan.py now; this one stays for the tools that lorry.py, van.py, patrol.py, cycles.py and
+# machines.py import, and must not be written to models/sportcar.glb any more.
 # B1619: the sports car ('Sport', "Tuulispask GT") as a 911-like rear-engined coupe, made in Blender from code so it can
 # be made again and tweaked. No brand, badge or lettering anywhere: only the shape is 911-like.
 #
 #   "C:/Program Files/Blender Foundation/Blender 4.3/blender.exe" -b --factory-startup --python tools/blender/sportcar.py -- \
-#       --out public/models/sportcar.glb [--renders .debug/blender] [--old .debug/blender/old-sport.ply] [--blend x.blend]
+#       --out .debug/tuulispask.glb [--renders .debug/blender] [--old .debug/blender/old-sport.ply] [--blend x.blend]
 #
 # Always in the background (-b): no window. --old renders the game's current model (tools/blender/dump-model.mjs) in
 # the same views for a comparison sheet (tools/blender/sheet.mjs).

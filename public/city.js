@@ -1,4 +1,5 @@
 import {camera,scene,G} from './game.js'
+import {exotics} from './car-mix-rules.js' // B1884
 import {previewTiles,leadPoint,velocity,airborne,passed,sky} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {bay,pondSteps,tide,inWater,knownShore,seaOf,adoptShore} from './sea.js'
@@ -280,6 +281,9 @@ export function passingCars(root,watched){
         }else if(car.actor.parent===root)dispose(car.actor)
       }
       if(!rebuilding)return
+      // B1884: while one of the exotics is still passing, the new tile's own stays away: never two of them from the traffic.
+      const rare=[...visiting.values()].find(v=>exotics.includes(v.car.type))?.car
+      for(const copy of rare?to.cars.filter(q=>q!==rare&&q.id!==rare.id&&exotics.includes(q.type)):[]){visiting.delete(copy.id);detach(to,copy);dispose(copy.actor)}
       // Returning to the same streets must not create a second car with
       // the same id, even if the original now belongs to another tile.
       for(const [id,{car,tile}] of visiting){
@@ -507,7 +511,7 @@ export function city(root,plugins,warm=()=>()=>true){
     }
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
     parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
-    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],stood:stood(tile0)}) // B1693: no standing car of the tile before twice
+    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],exotic:null,stood:stood(tile0)}) // B1693: no standing car of the tile before twice
     // B1402: Rita pood's lot straddles a tile seam; no tree or bench of either tile grows on it.
     if(Math.abs(t.x-ritaClear[0])<170&&Math.abs(t.z-ritaClear[1])<170)t.keep.push(ritaClear)
     // B1403: so does the Puhvet's yard and car park by the E67.

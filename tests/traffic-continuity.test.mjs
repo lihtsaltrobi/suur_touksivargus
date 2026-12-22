@@ -61,3 +61,13 @@ test('B1440: a passing car leaves no obstacle or callback once out of view',()=>
   assert.equal(other.cars.length,0)
   assert.equal(other.traffic.length,1)
 })
+test('B1884: a new tile keeps its own exotic away while another one is still passing, and has it otherwise',()=>{
+  const pass=passingCars(new T.Group(),p=>p.x<20),home=tile(),other=tile(),back=tile()
+  const car=add(home,3),plain=add(back,1),own=add(back,2)
+  car.type=own.type='Sport';plain.type='Car';plain.id='0,0,3';own.id='0,0,46'
+  pass.move(home,other);pass.move(tile(),back,true)
+  assert.deepEqual(back.cars,[plain]);assert.equal(back.traffic.length,2);assert.equal(own.actor.parent,null);assert.deepEqual(other.cars,[car])
+  car.actor.position.x=50;pass.release()
+  const again=tile(),next=add(again,2);next.type='Sport';next.id='0,0,46'
+  pass.move(tile(),again,true);assert.deepEqual(again.cars,[next])
+})
