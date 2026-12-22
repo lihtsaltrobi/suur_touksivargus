@@ -355,7 +355,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               if(car.halt||car.hold>time)car.speed=0 // B1191: or stopped by the test hook (overtake.js)
               if(car.slow)car.speed=Math.min(car.speed,car.slow) // B1193: past an accident slowly (accident.js)
               // Pulling out round something it nearly touches: a crawl while it turns out.
-              if(round!==null&&Math.abs(to-aside)>.3)car.speed=Math.max(car.speed,around.on.ride?.5:.2)
+              if(round!==null&&around.on&&Math.abs(to-aside)>.3)car.speed=Math.max(car.speed,around.on.ride?.5:.2)
               turn+=((dt&&Math.abs(to-aside)>.05?Math.max(-.4,Math.min(.4,drift/dt/Math.max(car.speed,3)*(car.speed>.1?1:0))):0)-turn)*toward(steering,dt) // B1636
               // Shot tyres (B872) hold the car to a limp.
               if(car.tyres)car.speed=Math.min(car.speed,speed*tyreEffect(car.tyres).speed)
