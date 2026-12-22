@@ -75,7 +75,7 @@ function buildPerson(c){
   const g=group(outside,c.x,floor(c.x,c.z),c.z)
   g.name=c.name
   const actor=stand(figure(g,c.look,{model:c.look%2,hair:c.look%8,hairColor:(c.look*3)%10,skin:c.look%4,gear:c.kind==='party'?3:6}),true)
-  box(g,c.kind==='party'?0xffffff:0x8b6a43,.28,1.05,.3,.24,.32,.04).rotation.x=-.6
+  box(g,c.kind==='party'?0xffffff:0x8b6a43,.28,1.05,-.3,.24,.32,.04).rotation.x=.6 // before the hand, on the face's side
   sign(g,c.kind==='party'?c.party.name:c.fund.name,0,2.15,0,1.7,.28,c.kind==='party'?c.party.color:'#f2e6c8','#172537',true)
   return Object.assign(c,{g,actor,phase:0})
 }
@@ -168,8 +168,8 @@ onFrame(320,dt=>{
     if(ev==='notice')say(c,calls[c.kind][(c.look+Math.floor(now/9000))%4])
     else if(ev)handle(ev,c)
     const moving=c.mode!=='idle'&&Math.hypot(c.x-c.g.position.x,c.z-c.g.position.z)>.001
-    if(c.mode==='chase')c.g.rotation.y=Math.atan2(p.x-c.x,p.z-c.z)
-    else if(moving)c.g.rotation.y=Math.atan2(c.x-c.g.position.x,c.z-c.g.position.z)
+    if(c.mode==='chase')c.g.rotation.y=Math.atan2(c.x-p.x,c.z-p.z) // a figure's face is at its −z
+    else if(moving)c.g.rotation.y=Math.atan2(c.g.position.x-c.x,c.g.position.z-c.z)
     c.g.position.set(c.x,floor(c.x,c.z),c.z);c.g.visible=true
     c.phase=moving?c.phase+dt*9:0
     const legs=c.actor.userData.joints?.legs

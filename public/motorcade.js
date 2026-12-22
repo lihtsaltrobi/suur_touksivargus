@@ -54,7 +54,7 @@ function guards(c){
     const o=group(c.g,x,floor(x,z),z)
     figure(o,1,{model:0,hair:1,hairColor:0,skin:side>0?0:2,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
     box(o,0x050505,0,1.62,-.17,.3,.06,.04) // dark glasses
-    o.rotation.y=Math.atan2(p.x-x,p.z-z);out.push(o)
+    o.rotation.y=Math.atan2(x-p.x,z-p.z);out.push(o)
   }
   sign(out[0],'Tagasi! Turvatsoon.',0,2.5,0,2.6,.34,'#ffffff','#172537',true)
   return out

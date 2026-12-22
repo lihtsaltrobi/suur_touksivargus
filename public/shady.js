@@ -104,8 +104,8 @@ onFrame(321,dt=>{
   // Walking off after the talk: away from you along the pavement.
   if(c.leaving){const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz)||1;c.x+=dx/d*1.4*dt;c.z+=dz/d*1.4*dt}
   const moved=Math.hypot(c.x-c.g.position.x,c.z-c.g.position.z)
-  if(c.mode==='chase'||!moved&&!c.leaving)c.g.rotation.y=Math.atan2(p.x-c.x,p.z-c.z)
-  else if(moved>.001)c.g.rotation.y=Math.atan2(c.x-c.g.position.x,c.z-c.g.position.z)
+  if(c.mode==='chase'||!moved&&!c.leaving)c.g.rotation.y=Math.atan2(c.x-p.x,c.z-p.z) // a figure's face is at its −z
+  else if(moved>.001)c.g.rotation.y=Math.atan2(c.g.position.x-c.x,c.g.position.z-c.z)
   c.g.position.set(c.x,floor(c.x,c.z),c.z);c.g.visible=true
   // B1551: the walkers' own gait (npc-motion.js) from where the figure stands, so the feet keep pace.
   stepNpc({position:c.g.position,userData:c.actor.userData},performance.now()/1000)
@@ -116,7 +116,7 @@ onPrompt(226.6,()=>{
   if(Math.hypot(guy.x-p.x,guy.z-p.z)<2.5)return ask('E',guy.name+' · kahtlane tüüp · räägi',talk)
   return false
 })
-testApi({shady:{get guy(){return guy&&{x:guy.x,z:guy.z,kind:guy.kind,mode:guy.mode,name:guy.name,talked:!!guy.talked,down:!!guy.down,leg:guy.actor.userData.joints?.legs?.[0]?.rotation.x??null}},
+testApi({shady:{get guy(){return guy&&{x:guy.x,z:guy.z,a:guy.g.rotation.y,kind:guy.kind,mode:guy.mode,name:guy.name,talked:!!guy.talked,down:!!guy.down,leg:guy.actor.userData.joints?.legs?.[0]?.rotation.x??null}},
   rate:()=>rate(here(),p.x),line:()=>last,
   spawn(seed=7,kind){drop();guy=build(seed);if(guy&&kind)guy.kind=kind;return !!guy},
   answer(id){if(guy){const c=guy;if(!c.talked){c.talked=true;c.mode='back'}settle(c,id)}},talk,drop}})
