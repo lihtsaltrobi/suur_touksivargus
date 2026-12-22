@@ -52,7 +52,7 @@ export function boarding(kind,age,start,side,seat,heading){
 
 // Door panels over the bodywork: half width of the car, hinge, length, sill, waist and roof heights.
 const doors={
-  Car:{half:.97,hinge:-.72,length:1.12,sill:.32,waist:.9,top:1.36,inset:.15},
+  Car:{half:.89,hinge:-.74,length:1.1,sill:.27,waist:.935,top:1.355,inset:.19}, // B1819: car.glb
   Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
   Sport:{half:.93,hinge:-.56,length:1.29,sill:.26,waist:.82,top:1.17,inset:.29}, // B1619: the Blender coupe
   Coupe:{half:.95,hinge:-.6,length:1.12,sill:.24,waist:.82,top:1.16,inset:.24},

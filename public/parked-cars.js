@@ -18,8 +18,9 @@ const glass=0x26384a,red=0xd2262c,tail=0xff2a34,under=0x16171a
 const code=new T.Color(paint).toArray()
 const bodies={
   Car(o,n){
-    form(o,paint,[[.22,1.82,4.28],[.4,1.95,4.49],[.74,1.96,4.42],[.9,1.82,4.17]],n)
-    form(o,glass,[[.89,1.8,2.98,.13],[1.4,1.5,1.74,.2]],n);form(o,paint,[[1.38,1.53,1.81,.21],[1.46,1.44,1.69,.2]],n)
+    // B1819: only when car.glb cannot be had, as wide as that and as vehicles-art.js makes it then.
+    form(o,paint,[[.22,1.68,4.28],[.4,1.79,4.49],[.74,1.8,4.42],[.9,1.68,4.17]],n)
+    form(o,glass,[[.89,1.66,2.98,.13],[1.4,1.38,1.74,.2]],n);form(o,paint,[[1.38,1.41,1.81,.21],[1.46,1.33,1.69,.2]],n)
   },
   Estate(o,n){
     form(o,paint,[[.24,1.79,4.5],[.4,1.9,4.7],[.76,1.9,4.62],[.92,1.8,4.4]],n)
@@ -48,7 +49,7 @@ const bodies={
     box(o,tail,0,.985,2.32,1.68,.07,.05)
   }
 }
-const round={Coupe:[.68,.635,-2.17,.31],Crossover:[.72,.9,-2.38,.33]},square={Car:[.611,.69,2.21,.49,.14],Estate:[.64,.64,2.33,.42,.18],SUV:[.74,.88,2.26,.36,.24],Sport:[.667,.54,2.19,.39,.1]}
+const round={Coupe:[.68,.635,-2.17,.31],Crossover:[.72,.9,-2.38,.33]},square={Car:[.562,.69,2.21,.49,.14],Estate:[.64,.64,2.33,.42,.18],SUV:[.74,.88,2.26,.36,.24],Sport:[.667,.54,2.19,.39,.1]}
 // B1537: flat pieces for the baked shape (only their colour is read): a pane and a hexagon in four triangles, facing +z.
 const sheet=new T.PlaneGeometry(),rim=0xc3ced8,colours=new Map()
 const disc=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:6},(_,i)=>[.5*Math.cos(i*Math.PI/3),.5*Math.sin(i*Math.PI/3),0]).flat(),3)).setIndex([0,1,2,0,2,3,0,3,4,0,4,5])

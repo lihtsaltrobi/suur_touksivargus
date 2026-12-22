@@ -16,7 +16,7 @@ test('a shot clanks on the first car it enters, not the shooter’s own ride',()
   const near={type:'Car',x:0,y:0,z:-10,a:0},far={type:'Van',x:0,y:0,z:-20,a:Math.PI/2},own={type:'SUV',x:0,y:0,z:0,a:0}
   const ray=[0,1.25,0,0,1.25,-40]
   assert.equal(firstShell([far,own,near],ray).z,-10)
-  assert.ok(Math.abs(firstShell([far,own,near],ray).t*40-(10-1.35-.733/2))<.01)
+  assert.ok(Math.abs(firstShell([far,own,near],ray).t*40-(10-1.32-.65/2))<.01)
   assert.equal(firstShell([own],ray),null)
   assert.equal(firstShell([near],[3,1.25,0,3,1.25,-40]),null)
 })

@@ -1,0 +1,81 @@
+// B1819: the ordinary car made in Blender (tools/blender/car.py, public/models/car.glb, sport-model.js).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {statSync} from 'node:fs'
+import {T,vehicle} from '../public/art.js'
+import {painted} from '../public/prims-art.js'
+import {blender,looks,load} from '../public/sport-model.js'
+import {liteShape} from '../public/car-lite.js'
+import {bodyShape,wholeShape,standing} from '../public/parked-cars.js'
+import {hulls} from '../public/thing-rules.js'
+import {body as solid,top} from '../public/car-bodies.js'
+import {wheelSpots} from '../public/tyres.js'
+import {spots} from '../public/lamp-rules.js'
+import {GLASS,HEAD,TAIL,PAINT} from '../public/car-shine-rules.js'
+import {cab} from '../public/taxi.js'
+import {fakeCanvas} from './helpers/canvas.mjs'
+
+const boxOf=geo=>{geo.computeBoundingBox();return geo.boundingBox},tris=geo=>(geo.index?geo.index.count:geo.attributes.position.count)/3
+const meshesOf=o=>{const list=[];o.traverse(m=>{if(m.isMesh)list.push(m)});return list}
+const kinds=geo=>{const c=geo.attributes.color,s=new Set();for(let i=0;i<c.count;i++)s.add(c.getX(i)<0?PAINT:Math.floor(c.getX(i)/2));return s}
+test('car.glb holds the body, a wheel and two plainer bodies in the proportions of a compact hatchback',()=>{
+  const parts=blender.Car;assert.ok(parts,'models/car.glb loads')
+  assert.ok(statSync(new URL('../public/models/car.glb',import.meta.url)).size<125e3)
+  for(const name of ['paint','glass','head','tail','black','wheel_tyre','wheel_rim','lod1_paint','lod1_glass','lod1_head','lod1_tail','lod2_paint','lod2_glass','lod2_head','lod2_tail'])assert.ok(parts.has(name),name)
+  for(const name of parts.keys())assert.ok(name.replace(/^(wheel|lod1|lod2)_/,'') in looks,name)
+  const {min,max}=boxOf(parts.get('paint')),flank=boxOf(parts.get('well')).max.x*2,[w,l]=hulls.Car.size
+  assert.ok(Math.abs(max.z-min.z-4.26)<.05,String(max.z-min.z));assert.ok(Math.abs(flank-1.8)<.03,String(flank))
+  assert.ok(max.y>1.43&&max.y<1.48&&min.y>.14,min.y+' '+max.y);assert.ok(max.x<w/2+.08&&max.z<l/2&&min.z>-l/2)
+  const [track,front,rear,size]=wheelSpots.Car,tyre=boxOf(parts.get('wheel_tyre'))
+  assert.ok(Math.abs(tyre.max.y-size/2)<.006);assert.ok(track+tyre.max.x<flank/2+.01,'the wheels stand in the arches')
+  assert.ok(-front===rear&&rear-front>2.55&&rear-front<2.75)
+  // The front faces -z, and each lamp's glow (lamps.js) sits on its lens.
+  const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots.Car
+  assert.ok(head.max.z<-1.5&&tail.min.z>1.3)
+  assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,f+' '+head.min.z)
+  assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,r+' '+tail.max.z)
+})
+test('a driven car is one baked mesh with its glass, lamps, paint, four wheels and two wipers, no heavier than the taxi hatch',()=>{
+  const o=vehicle(new T.Group(),'Car',0x1f5fd6),list=meshesOf(o);assert.equal(list.length,1);assert.equal(list[0].material,painted)
+  const geo=list[0].geometry,k=kinds(geo);for(const want of [GLASS,HEAD,TAIL,PAINT])assert.ok(k.has(want),String(want))
+  assert.ok(tris(geo)<=tris(meshesOf(vehicle(new T.Group(),'Car',0x1f5fd6,0,0,'Hatch'))[0].geometry),String(tris(geo)))
+  const wheels=geo.userData.pieces.filter(p=>p.kind==='wheel'),[track,front,rear,size]=wheelSpots.Car
+  assert.equal(wheels.length,4);assert.equal(wheels.filter(p=>p.front).length,2);assert.equal(geo.userData.pieces.filter(p=>p.kind==='wiper').length,2)
+  for(const p of wheels){const at=new T.Vector3().setFromMatrixPosition(p.matrix);assert.ok(Math.abs(Math.abs(at.x)-track)<1e-6&&[front,rear].includes(+at.z.toFixed(2))&&p.radius===size/2)}
+})
+test('the far and the parked shapes are its own plainer bodies, light, in the same outline',()=>{
+  const all=boxOf(blender.Car.get('paint')),g=new T.Group();standing(g,[{x:0,y:0,z:0,a:0,type:'Car',color:0xffffff}])
+  const far=g.children[0].geometry
+  // The hand-built ones had 828, 468 and 182 triangles.
+  assert.ok(tris(liteShape('Car'))<650,String(tris(liteShape('Car'))));assert.ok(tris(bodyShape('Car'))<600,String(tris(bodyShape('Car'))));assert.ok(tris(far)<230,String(tris(far)))
+  for(const [name,geo] of Object.entries({lite:liteShape('Car'),near:bodyShape('Car'),far})){
+    const {min,max}=boxOf(geo),k=kinds(geo);for(const want of [GLASS,HEAD,TAIL,PAINT])assert.ok(k.has(want),name+' '+want)
+    assert.ok(Math.abs(max.y-1.455)<.03&&Math.abs(max.z-all.max.z)<.08&&Math.abs(min.z-all.min.z)<.08,name+' '+[max.y,min.z,max.z])
+  }
+  assert.equal(tris(wholeShape('Car')),tris(meshesOf(vehicle(new T.Group(),'Car',0x2f9e5b))[0].geometry))
+})
+test('one stands on the roof, the bonnet and the glass where the model has them',()=>{
+  const b=solid(0,0,0,'Car',0),mesh=meshesOf(vehicle(new T.Group(),'Car',0x2f9e5b))[0],shown=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
+  for(let z=-1.95;z<=1.95;z+=.15){
+    const hit=new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y,by=top(b,.2,z)-hit
+    assert.ok(Math.abs(by)<.17,z.toFixed(2)+' '+by.toFixed(3))
+  }
+})
+test('the TAKSO wears its checks and its roof light on the body, not in the air or in it',()=>{
+  globalThis.document=fakeCanvas()
+  const o=cab(new T.Group()),list=meshesOf(o),paint=new T.Mesh(blender.Car.get('paint'),new T.MeshBasicMaterial({side:T.DoubleSide})),trim=boxOf(list[1].geometry)
+  for(const z of [-.7,0,.7]){
+    const gap=trim.max.x-new T.Raycaster(new T.Vector3(3,.62,z),new T.Vector3(-1,0,0)).intersectObject(paint)[0].point.x
+    assert.ok(gap>.005&&gap<.05,z+' '+gap)
+  }
+})
+test('without the file the hand-built car stands in, as narrow',async()=>{
+  const warn=console.warn;console.warn=()=>{}
+  try{assert.deepEqual(await load('gone.glb',['Car']),{Car:null})}finally{console.warn=warn}
+  const kept=blender.Car
+  try{
+    blender.Car=null
+    const [m]=meshesOf(vehicle(new T.Group(),'Car',0x123457)),{min,max}=boxOf(m.geometry) // a paint no test above has baked
+    assert.ok(tris(m.geometry)<2500);assert.equal(m.geometry.userData.pieces.filter(p=>p.kind==='wheel').length,4);assert.ok(max.x-min.x<2.05)
+  }finally{blender.Car=kept}
+})

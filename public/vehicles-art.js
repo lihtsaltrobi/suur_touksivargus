@@ -80,8 +80,9 @@ function dentSide(o,type,side,n){
     for(let i=0;i<n;i++){const t=.5+i*.8,m=box(bent,i%2?0x534b55:0x39303e,(i%2?-x:x)+(i-1)*.025,r+(r+by)*Math.sin(t),-(r+by)*Math.cos(t),wide,.02,r*.6);m.rotation.set(t-1.2,0,.35-.3*i)}
     return
   }
-  const [w,l]=hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
-  const [u,v,turn]=[[0,type==='Van'&&blender.Van||l>6?-z:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
+  // B1819: the ordinary car is a little smaller than its hull.
+  const small=type==='Car'&&blender.Car,[w,l]=small?[1.8,4.26]:hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
+  const [u,v,turn]=[[0,small||type==='Van'&&blender.Van||l>6?-z:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
   const crushed=group(o,u,0,v);crushed.rotation.y=turn
   for(let i=0;i<n;i++){
     const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)
@@ -321,6 +322,45 @@ function baked(o,key,kind,paint){
   if(raw||!models.has(key)){const lit=spots[kind];if(lit&&!lit.dark)lenses(o,paint,!lit.front[0])}
   return raw?o:bake(o,key)
 }
+// B1819: the ordinary car is a compact five-door hatchback made in Blender (sport-model.js, tools/blender/car.py); this
+// hand-built saloon stands in when the file cannot be had.
+function plainCar(o,color){
+  const glass=0x23476c,silver=0xdce9f6
+  // Chamfered bodywork, sloping windscreen and rear quarter lights.
+  form(o,color,[[.207,1.81,4.27],[.381,1.951,4.49],[.739,1.958,4.42],[.899,1.817,4.17]],-12)
+  form(o,glass,[[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201]],-12)
+  form(o,color,[[1.383,1.533,1.811,.214],[1.464,1.436,1.686,.206]],-12)
+  wheels(o,.921,1.35,.733,3);wipers(o,[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201])
+  for(const d of [-1,1]){
+    box(o,ink,d*.964,.31,0,.065,.114,2.34)
+    box(o,color,d*.931,.961,-.686,.243,.133,.178)
+    const pillar=box(o,ink,d*.819,1.147,.06,.062,.543,.097);pillar.rotation.z=d*.27
+    box(o,ink,0,.354,d*2.224,1.76,.094,.069)
+    box(o,color,d*.761,1.15,1.289,.123,.783,.088).rotation.set(-.84,0,d*.241)
+    box(o,color,d*.768,1.15,-.921,.091,.874,.064).rotation.set(.947,0,d*.209)
+    for(const q of [-1,1]){
+      box(o,ink,d*.977,.77,.486+q*.53,.021,.044,.204)
+    }
+    box(o,ink,d*.611,.676,-2.2,.554,.191,.062)
+    box(o,white,d*.611,.687,-2.208,.49,.132,.066)
+    box(o,0xffad29,d*.81,.656,-2.246,.077,.064,.022)
+    box(o,silver,d*.974,.901,-.589,.168,.04,.019)
+    box(o,silver,d*.908,.914,.16,.027,.029,2.21)
+    box(o,ink,d*.715,.434,-2.215,.31,.093,.074)
+    box(o,white,d*.761,.44,-2.254,.147,.037,.021)
+    box(o,0x311e31,d*.633,.687,2.209,.54,.236,.065)
+    for(const x of [.507,.734])cyl(o,0xff3638,d*x,.692,2.247,.182,.04,.182).rotation.x=1.57
+    box(o,color,d*.583,.949,1.96,.104,.191,.187)
+  }
+  box(o,color,0,1.046,1.966,1.831,.084,.218)
+  box(o,ink,0,.59,-2.215,.682,.194,.035)
+  for(const y of [.527,.584,.641])box(o,silver,0,y,-2.234,.644,.014,.013)
+  box(o,white,0,.412,-2.264,.47,.104,.019)
+  box(o,0x166ce6,-.202,.412,-2.276,.053,.104,.014)
+  box(o,white,0,.579,2.236,.483,.121,.023)
+  box(o,0x166ce6,-.21,.579,2.252,.057,.12,.021)
+  for(let i=-3;i<=3;i++)box(o,ink,i*.047+.025,.574,2.251,.027,.059,.009)
+}
 function model(g,type,color,kind=type){
   const o=group(g)
   // B1822: made in Blender, the scooter always in its green, the motorbike in its red; the hand-built one below stands in.
@@ -443,41 +483,8 @@ function model(g,type,color,kind=type){
   }else{
     const key='car'+color
     if(!raw&&models.has(key))return bake(o,key)
-    const glass=0x23476c,silver=0xdce9f6
-    // Chamfered bodywork, sloping windscreen and rear quarter lights.
-    form(o,color,[[.207,1.81,4.27],[.381,1.951,4.49],[.739,1.958,4.42],[.899,1.817,4.17]],-12)
-    form(o,glass,[[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201]],-12)
-    form(o,color,[[1.383,1.533,1.811,.214],[1.464,1.436,1.686,.206]],-12)
-    wheels(o,.921,1.35,.733,3);wipers(o,[.884,1.796,2.978,.127],[1.405,1.499,1.734,.201])
-    for(const d of [-1,1]){
-      box(o,ink,d*.964,.31,0,.065,.114,2.34)
-      box(o,color,d*.931,.961,-.686,.243,.133,.178)
-      const pillar=box(o,ink,d*.819,1.147,.06,.062,.543,.097);pillar.rotation.z=d*.27
-      box(o,ink,0,.354,d*2.224,1.76,.094,.069)
-      box(o,color,d*.761,1.15,1.289,.123,.783,.088).rotation.set(-.84,0,d*.241)
-      box(o,color,d*.768,1.15,-.921,.091,.874,.064).rotation.set(.947,0,d*.209)
-      for(const q of [-1,1]){
-        box(o,ink,d*.977,.77,.486+q*.53,.021,.044,.204)
-      }
-      box(o,ink,d*.611,.676,-2.2,.554,.191,.062)
-      box(o,white,d*.611,.687,-2.208,.49,.132,.066)
-      box(o,0xffad29,d*.81,.656,-2.246,.077,.064,.022)
-      box(o,silver,d*.974,.901,-.589,.168,.04,.019)
-      box(o,silver,d*.908,.914,.16,.027,.029,2.21)
-      box(o,ink,d*.715,.434,-2.215,.31,.093,.074)
-      box(o,white,d*.761,.44,-2.254,.147,.037,.021)
-      box(o,0x311e31,d*.633,.687,2.209,.54,.236,.065)
-      for(const x of [.507,.734])cyl(o,0xff3638,d*x,.692,2.247,.182,.04,.182).rotation.x=1.57
-      box(o,color,d*.583,.949,1.96,.104,.191,.187)
-    }
-    box(o,color,0,1.046,1.966,1.831,.084,.218)
-    box(o,ink,0,.59,-2.215,.682,.194,.035)
-    for(const y of [.527,.584,.641])box(o,silver,0,y,-2.234,.644,.014,.013)
-    box(o,white,0,.412,-2.264,.47,.104,.019)
-    box(o,0x166ce6,-.202,.412,-2.276,.053,.104,.014)
-    box(o,white,0,.579,2.236,.483,.121,.023)
-    box(o,0x166ce6,-.21,.579,2.252,.057,.12,.021)
-    for(let i=-3;i<=3;i++)box(o,ink,i*.047+.025,.574,2.251,.027,.059,.009)
+    if(blender.Car)blenderBody(o,'Car',color,[[1.0,1.1,0,-1.03],[1.41,0,0,-.2]])
+    else{const g=group(o);g.scale.x=.92;plainCar(g,color)} // as narrow as the one from Blender
     return baked(o,key,kind,color)
   }
   batch(o);return o

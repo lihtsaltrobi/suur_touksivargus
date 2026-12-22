@@ -33,7 +33,7 @@ test('a car ahead gives a landing on its roof, bonnet or boot within reach',()=>
   assert.ok(side&&side.b===car&&Math.abs(side.y-car.h)<1e-9,'onto the roof from the side')
   assert.ok(Math.abs(side.x)<.75)
   const front=ledge([car],0,-2.6,.09,Math.PI)
-  assert.ok(front&&Math.abs(front.y-.9)<1e-9,'onto the bonnet from the front')
+  assert.ok(front&&Math.abs(front.y-.96)<1e-9,'onto the bonnet from the front')
   assert.equal(ledge([car],1.3,.2,.09,-Math.PI/2),null,'facing away')
   assert.equal(ledge([car],3,.2,.09,Math.PI/2),null,'too far')
   assert.equal(ledge([body(0,0,0,'Van',0,3)],1.3,0,.09,Math.PI/2),null,'a bus is too high')

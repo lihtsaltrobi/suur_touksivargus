@@ -9,19 +9,21 @@ Shapes, proportions and lines may be a real car's. A maker's name, badge, logo o
 | Step | Where | Example |
 | --- | --- | --- |
 | The shared tools (B1818) | `tools/blender/carkit.py` | its header lists the numbers a car has |
-| The numbers and the car's own details | `tools/blender/<car>.py` | `hatch.py` (two bodies in a file), `patrol.py` (one body with packs it may wear) |
-| The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | `'hatch.glb':['Hatch','Touring']` |
-| The driven car | `public/vehicles-art.js` `blenderBody` (parts, four wheels, wipers) | `Sport` in `bodies` |
+| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py` (two bodies in a file), `patrol.py` (one body with packs it may wear) |
+| The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | `'car.glb':['Car']`, `'hatch.glb':['Hatch','Touring']` |
+| The driven car | `public/vehicles-art.js` `blenderBody` (parts, four wheels, wipers) | `Car` in `model`, `Sport` in `bodies` |
 | Far traffic | `public/car-lite.js` takes `lod1_*` by itself when `blender[type]` is there | |
-| Parked cars | `public/parked-cars.js`: `wholeShape` (the driven body), `lod1_*` near, `lod2_*` far | `Sport` |
-| Wheels, lamps, doors, the top to stand on | `tyres.js` `wheelSpots`, `lamp-rules.js` `spots`, `acts.js` `doors`, `car-bodies.js` `shapes` | `Sport`, `Hatch` |
+| Parked cars | `public/parked-cars.js`: `wholeShape` (the driven body), `lod1_*` near, `lod2_*` far | `Car`, `Sport` |
+| Wheels, lamps, doors, the top to stand on | `tyres.js` `wheelSpots`, `lamp-rules.js` `spots`, `acts.js` `doors`, `car-bodies.js` `shapes` | `Car`, `Sport`, `Hatch` |
 
 ```sh
 BLENDER="C:/Program Files/Blender Foundation/Blender 4.3/blender.exe"
-node tools/blender/dump-model.mjs Hatch .debug/old/old-Hatch.ply      # the car the game has now, for the comparison
-"$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/hatch.py -- --out public/models/hatch.glb --renders .debug/r --old .debug/old
-node tools/blender/sheet.mjs .debug/r .debug/hatch.jpg --cols old-Hatch,new-Hatch --title "Hatch"
+node tools/blender/dump-model.mjs Car .debug/old/old.ply      # the car the game has now, for the comparison
+"$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/car.py -- --out public/models/car.glb --renders .debug/r --old .debug/old
+node tools/blender/sheet.mjs .debug/r .debug/car.jpg --cols old,new --title "Car"
 ```
+
+In a file of several bodies each has its own name on the pictures: `old-Hatch.ply`, `--cols old-Hatch,new-Hatch`. `dump-model.mjs --code` takes the hand-built body once the file from Blender is in.
 
 Always `-b`: never a window. `--views side,front` renders fewer pictures, `--lod 1` the plainer body. Look at the sheet, change a number, run again; a run takes some 15 seconds. The last bits of the exact booleans can differ from run to run, so do not commit a `.glb` whose script did not change.
 
@@ -46,16 +48,16 @@ Keep the wheelbase near `motion.js` and the outside within `hulls` (`thing-rules
 * **Lamps** (B1772): only `head` and `tail` glow. They are dark in a parked car, lit from dusk with a driver, and `tail` brightens in braking. Each lens that hangs together corner on corner is one lamp, drawn with a bright middle, ribs and an edge by `lensCorners`, so do not join two lamps, and keep a strip of day light apart from the lens. The pool on the road and the halo come from `lamp-rules.js` `spots`: put the point on the lens, a few centimetres outside it.
 * **Doors**: the body is one piece. A door that opens is a panel laid over it from `acts.js` `doors` (half width, hinge, length, sill, waist, top, inset): give it the lines the script draws. **Dents** sit on the ends and sides of the size in `vehicles-art.js` `dentSide`; **flat tyres** use `wheelSpots`.
 * **Stickers** find the rear window and a flat bumper in the baked model by themselves; run `tests/stickers.test.mjs`.
-* **The fallback**: when the file cannot be had, `blender.<Body>` is null and the hand-built body is drawn. Keep it and test it (`hatch-art.js`, `tests/bolt-taxis.test.mjs`).
+* **The fallback**: when the file cannot be had, `blender.<Body>` is null and the hand-built body is drawn. Keep it and test it (`vehicles-art.js` `plainCar`, `tests/car-model.test.mjs`).
 
 ## Budget
 
 | | Triangles | Example |
 | --- | --- | --- |
-| Whole car with its wheels and wipers | under 7000 | Hatch 6799, Sport 6318 |
-| `lod1` (without wheels) | under 520 | Hatch 506, Sport 395 |
-| `lod2` (without wheels) | under 170 | Hatch 140 |
-| File | under 125 kB a body | hatch.glb 206 kB for two |
+| Whole car with its wheels and wipers | under 7000 | Hatch 6799, Sport 6318, Car 6186 |
+| `lod1` (without wheels) | under 520 | Hatch 506, Sport 395, Car 333 |
+| `lod2` (without wheels) | under 170 | Car 162, Hatch 140 |
+| File | under 125 kB a body | car.glb 99 kB, hatch.glb 206 kB for two |
 
 One mesh and one draw a car, no texture and no material of its own: a new material is a new shader program. Lettering is the only second mesh (`hatch-art.js`).
 

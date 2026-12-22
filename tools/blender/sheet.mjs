@@ -9,8 +9,8 @@ import {playwright} from '../../dev/shots.mjs'
 const args=process.argv.slice(2),flag=(k,d)=>{const i=args.indexOf('--'+k);return i>=0?args[i+1]:d}
 const [dir,out]=args.filter((a,i)=>!a.startsWith('--')&&!args[i-1]?.startsWith('--'))
 const cols=flag('cols','old,new').split(','),views=flag('views','front34,side,front,rear,rear34,top').split(',')
-const names={old:'now in the game (code-built)',new:'new (Blender, tools/blender/sportcar.py)'}
-const title=flag('title','B1619 sports car: '+cols.map(c=>names[c]||c).join(' | '))
+const names={old:'now in the game (code-built)',new:'new (Blender)'}
+const title=flag('title',cols.map(c=>names[c]||c).join(' | '))
 const max=1800,gap=8,head=30,label=22,cellW=Math.floor((max-gap*(cols.length+1))/cols.length)
 const cells=views.flatMap((v,r)=>cols.map((c,k)=>({v,c,r,k,file:join(dir,`${c}-${v}.png`)})))
 const {chromium}=await playwright()

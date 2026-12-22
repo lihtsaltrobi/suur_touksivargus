@@ -215,16 +215,16 @@ export function cab(g,wear=0,tyres=0,crush,color=green){
   if(isBolt(true,color))return hailCar(g,color,wear,tyres,crush)
   const o=vehicle(g,'Car',green,wear,0,undefined,crush)
   const trim=group(o)
-  box(trim,ink,0,1.49,.1,.94,.062,.371)
-  box(trim,0xfafff6,0,1.6,.1,.82,.2,.3)
+  box(trim,ink,0,1.465,.1,.94,.07,.371)
+  box(trim,0xfafff6,0,1.58,.1,.82,.2,.3)
   for(const d of [-1,1]){
-    box(trim,ink,d*.982,.622,0,.025,.174,1.91)
-    for(let i=0;i<16;i++)box(trim,white,d*.998,.58+(i%2)*.084,(i-7.5)*.117,.012,.084,.117)
-    box(trim,0xffd24d,d*.416,1.607,.1,.032,.17,.273)
+    box(trim,ink,d*.894,.622,0,.025,.174,1.91)
+    for(let i=0;i<16;i++)box(trim,white,d*.91,.58+(i%2)*.084,(i-7.5)*.117,.012,.084,.117)
+    box(trim,0xffd24d,d*.416,1.587,.1,.032,.17,.273)
   }
   bake(trim,'taxi-trim')
   const {geo,mat}=roofSign()
-  const m=new T.Mesh(geo,mat);m.position.set(0,1.62,.1);o.add(m)
+  const m=new T.Mesh(geo,mat);m.position.set(0,1.6,.1);o.add(m)
   return tyres?flats(o,'Car',tyres):o
 }
 

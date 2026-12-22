@@ -7,7 +7,7 @@ import {hulls} from './thing-rules.js'
 // vehicles-art.js, varbola-cars-art.js): [bonnet and boot, foot of the windscreen, roof from, roof to, foot of the rear
 // window]. Front at negative v (see toLocal); between the feet of the glass and the roof the top rises evenly.
 const shapes={
-  Car:[.9,-1.36,-.65,1.05,1.62],
+  Car:[.96,-1,-.18,1.7,1.94], // B1819: the compact hatchback, its roof carried to the tailgate
   Saloon:[.84,-1.23,-.44,.92,1.47],
   Estate:[.92,-1.29,-.73,1.93,2.17],
   Wagon:[.93,-1.39,-.91,2.15,2.23],

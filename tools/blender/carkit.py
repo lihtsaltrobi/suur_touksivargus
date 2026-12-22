@@ -1,5 +1,5 @@
 # B1818: what the car scripts of this folder share: body from sections, wheel arches, glass, bands and lines on the
-# surface, mirrors, wheels, export, renders. A car is a table of numbers (n below) and its own details; hatch.py
+# surface, mirrors, wheels, export, renders. A car is a table of numbers (n below) and its own details; car.py
 # is the example to copy, docs/blender-models.md the way from here into the game.
 #
 # Taken as it was from sportcar.py (B1619) and hatch.py (B1616), which keep their names for the scripts that import them.
@@ -8,6 +8,7 @@
 #   TRACK, AXLE, TYRE_R, ARCH_R {'front', 'rear'}   the wheels, as in public/tyres.js wheelSpots
 #   COWL, WS_TOP      foot and top of the windscreen; DLO_FRONT, DLO_REAR: the ends of the side glass
 #   T                 the section tables {name: [(u, value) front first]}, see Shape.profile
+#   FLANK             the flank between the sill and the belt line, where a crease goes (left out: the hatch's)
 #   PLAN_NOSE, PLAN_TAIL   how much narrower a section is by its distance from the end; BULGE {'nose', 'tail'}
 #   NOSE_AT, TAIL_AT  the profile of the ends: how far behind the foremost (ahead of the rearmost) point at a height
 #   LEAN_FROM {'nose', 'tail'}   from where on a section leans with that profile
@@ -260,7 +261,9 @@ def around(surf, axis, cols):
         a = math.radians(deg); v = Vector((math.sin(a), way * math.cos(a), 0)); p = []
         for z in (lo, hi):
             q, r = surf.hit(Vector((ax, ay, z)) + v * 3, -v)[0], z
-            while q is None: r -= .004; q = surf.hit(Vector((ax, ay, r)) + v * 3, -v)[0]
+            while q is None:
+                r -= .004; q = surf.hit(Vector((ax, ay, r)) + v * 3, -v)[0]
+                if r < 0: raise ValueError('around: no body %s degrees round %s' % (deg, axis))
             p.append((q.x, q.y, z))
         res.append((p[0], p[1], d))
     return res
@@ -269,6 +272,8 @@ def mirrored(cols): return [(-x, lo, hi) for x, lo, hi in reversed(cols) if x > 
 def shrink(cols, e, a=1.5): return [(d + (a if i == 0 else -a if i == len(cols) - 1 else 0), lo + e, hi - e) for i, (d, lo, hi) in enumerate(cols)]
 
 # ------------------------------------------------------------------------------------------------- the body from sections
+# From the sill up: how far inside the widest point, at which share of the height from the sill to the belt line.
+FLANK = ((.024, 0), (.013, .27), (.004, .50), (.011, .72), (.001, .845))
 class Shape:
     """The sections of a car of the hatch's kind, from its tables n.T."""
     def __init__(self, n):
@@ -280,7 +285,7 @@ class Shape:
         zb, w, ws, zs = c['ZB'], c['W'], c['WS'], c['ZS']
         lo = zb + .075; h = zs - lo
         k = min(self.n.PLAN_NOSE(self.n.NOSE - u), self.n.PLAN_TAIL(u - self.tail))
-        pts = [(0, zb), (w - .13, zb), (w - .024, lo), (w - .013, lo + h * .27), (w - .004, lo + h * .50), (w - .011, lo + h * .72), (w - .001, lo + h * .845),
+        pts = [(0, zb), (w - .13, zb), *((w - e, lo + h * f) for e, f in getattr(self.n, 'FLANK', FLANK)),
                (ws, zs), (c['XE'], c['ZE']), (c['XC'], c['ZC']), (c['XC'] * .5, c['ZT'] - (c['ZT'] - c['ZC']) * .24), (0, c['ZT'])]
         return [(x * k, z) for x, z in pts]
     def bow(self, u):
@@ -436,8 +441,10 @@ def floor(g, x, front, back, z=.20):
     """One flat floor for the underside of a plainer body, so that the car's shadow has no hole and it does not seem to float."""
     g.face([g.add(Vector(p)) for p in ((-x, front, z), (x, front, z), (x, back, z), (-x, back, z))], 'black', out=(0, 0, -1))
 
-def wheel(tyre_r, rim=.216):
-    """One right-hand wheel round the origin, its axle along x, its face towards +x: ten thin spokes in five pairs."""
+def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013)):
+    """One right-hand wheel round the origin, its axle along x, its face towards +x: ten thin spokes in five pairs
+    (pair: how far each is turned from the middle of the two at the hub and at the rim; None: five single ones), wide:
+    half the width of a spoke at the hub and at the rim."""
     g, seg, R = Geo(), 18, tyre_r
     circle = lambda x, r, n=seg: [g.add((x, r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n))) for i in range(n)]
     rings = [circle(x, r) for r, x in ((rim + .004, -.09), (.29, -.102), (R, -.076), (R, .076), (.29, .102), (rim + .004, .09))]
@@ -452,10 +459,10 @@ def wheel(tyre_r, rim=.216):
         g.face((inner[i], inner[j], well[j], well[i]), 'hub', out=(0, -math.cos(t), -math.sin(t)))
     g.face(well, 'hub', out=(1, 0, 0))
     for k in range(5):
-        for e in (-1, 1):
-            b = 2 * math.pi * k / 5 + math.pi / 2; d0 = b + e * .30; d1 = b + e * .20; q = []
+        for e in (-1, 1) if pair else (0,):
+            b = 2 * math.pi * k / 5 + math.pi / 2; d0, d1 = (b + e * v for v in pair or (0, 0)); q = []
             for r, t in ((.04, d0), (rim - .012, d1)):
-                d = Vector((0, math.cos(t), math.sin(t))); n = Vector((0, -math.sin(t), math.cos(t))); w = .017 if r < .1 else .013
+                d = Vector((0, math.cos(t), math.sin(t))); n = Vector((0, -math.sin(t), math.cos(t))); w = wide[0] if r < .1 else wide[1]
                 for o in (-1, 1): q.append(d * r + n * o * w)
             f = [g.add(v + Vector((.088 if i < 2 else .080, 0, 0))) for i, v in enumerate(q)]; b0 = [g.add(v + Vector((.05, 0, 0))) for v in q]
             g.face((f[0], f[1], f[3], f[2]), 'rim', out=(1, 0, 0)); c = sum(q, Vector()) / 4 + Vector((.07, 0, 0))
