@@ -70,10 +70,10 @@ export function breakage(o,glass=0,lamps=0){
   o.userData.broken=key
   return o
 }
-// B1148: n whole dents (1..3) on one side: 0 the front, as it always was (B1820: further out on the van's longer nose), 1 the rear, 2 the left and 3 the right doors.
+// B1148: n whole dents (1..3) on one side: 0 the front, as it always was (B1820: further out on the longer noses of the van and the lorries), 1 the rear, 2 the left and 3 the right doors.
 function dentSide(o,type,side,n){
   const [w,l]=hulls[type]?.size||sizes[type]||officialSizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
-  const [u,v,turn]=[[0,type==='Van'&&blender.Van?-1.88:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
+  const [u,v,turn]=[[0,type==='Van'&&blender.Van||l>6?-z:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
   const crushed=group(o,u,0,v);crushed.rotation.y=turn
   for(let i=0;i<n;i++){
     const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)

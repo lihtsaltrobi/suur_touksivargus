@@ -81,7 +81,7 @@ test('far cars: stand-ins past the tier distance, cross-fading over a band, only
   assert.ok(stands({type:'Car'})&&stands({type:'SUV'})&&stands({type:'Van'}))
   // B1820: a patrol or MUPO car on its round has a stand-in too, in a chase it is drawn itself.
   assert.ok(stands({type:'Car',police:true})&&stands({type:'Car',mupo:true}))
-  for(const c of [{type:'Car',police:true,pursuit:true},{type:'Car',mupo:true,crash:{}},{type:'Car',taxi:true},{type:'Truck'},{type:'Rig'},{type:'Car',crash:{}},{type:'Car',pursuit:true},{type:'Car',stolen:true}])
+  for(const c of [{type:'Car',police:true,pursuit:true},{type:'Car',mupo:true,crash:{}},{type:'Car',taxi:true},{type:'Dozer'},{type:'Car',crash:{}},{type:'Car',pursuit:true},{type:'Car',stolen:true}])
     assert.equal(stands(c),false,JSON.stringify(c))
   // B1647: the car alone well inside the switch, the stand-in alone well past it, both in between.
   assert.equal(share(d-15,0),0);assert.equal(share(d+15,0),1);assert.ok(share(d,0)>0&&share(d,0)<1)

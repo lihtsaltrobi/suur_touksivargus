@@ -1,6 +1,9 @@
 // B1396: the bodies of the lorries, their trailers and the bulldozer, as patrol.js adds its own to `bodies`. They face
 // -z like every vehicle. All makes and firms are made up.
-import {T,box,cyl,form,group,wheel,bodies,ink,white} from './art.js'
+import {T,box,cyl,form,group,wheel,wipers,bodies,ink,white} from './art.js'
+import {blender,addParts} from './sport-model.js'
+import {wheelSpots} from './tyres.js'
+import {firm} from './trucks-rules.js'
 
 const glass=0x1d3a52,steel=0x8e979f,dark=0x2b3038,rim=0xc9d0d6,bark=0x6d4a30,wood=0xe0b27a,signal=0xff9a1f
 // axles: [z, steers] of each pair. twin: double tyres.
@@ -13,6 +16,32 @@ function axles(o,track,list,size,twin=0){
   }
 }
 const frame=(o,from,to,y=.82)=>{for(const d of [-1,1])box(o,dark,d*.42,y,(from+to)/2,.14,.26,to-from);for(let z=from+.5;z<to;z+=1.4)box(o,dark,0,y,z,.8,.16,.12)}
+// B1820: made in Blender (tools/blender/lorry.py): one cab, low, high or long, what stands on the frame behind it, and two
+// wheels. The hand-built ones below stand in when the file cannot be had. packs: [name, its paint]; cab: [the front of the
+// cab, the packs in its frame, its windscreen for the wipers]; lod: 'lod1' for the plainer ones; far: the wheels as drums.
+const low=[[1.66,2.5,0,-.02],[2.46,0,0,.16]],high=[[1.82,2.5,0,-.02],[2.74,0,0,.16]]
+function made(o,color,cab,packs,list,size,lod=''){
+  const parts=blender.Lorry,pack=(to,[name,paint])=>addParts(to,parts,lod+name+(lod||name?'_':''),paint??color)
+  if(cab){
+    const [z,own,screen]=cab,front=group(o,0,0,z)
+    for(const name of ['',...own])pack(front,[name])
+    if(!lod)wipers(front,...screen)
+  }
+  for(const q of packs)pack(o,q)
+  for(const [z,front,dual] of list)for(const d of [-1,1]){
+    const hub=wheel(o,d*1.06,size/2,z,size/2,Math.PI/5,front)
+    if(lod){const w=dual?.5:.33,x=dual?-d*.1:0;cyl(hub,ink,x,0,0,size,w,size).rotation.z=1.57;cyl(hub,rim,x,0,0,size*.6,w+.03,size*.6).rotation.z=1.57;continue}
+    addParts(hub,parts,dual?'dual_':'wheel_');for(const m of hub.children){m.scale.setScalar(size);if(d<0)m.rotation.y=Math.PI}
+  }
+}
+const cargoOf=color=>color===firm?0x2f9d8f:0xf1f2ee,edgeOf=color=>color===firm?0xf1f2ee:color
+const lorries={
+  Truck:(o,color,lod)=>made(o,color,[-4.1,['low','dam'],low],[['box',cargoOf(color)],['boxedge',edgeOf(color)]],[[-2.95,true],[2.35,false,true]],wheelSpots.Truck[3],lod),
+  Rig:(o,color,lod)=>made(o,color,[-3.04,['high'],high],[['tractor']],[[-2,true],[1.75,false,true]],1,lod),
+  Timber:(o,color,lod)=>made(o,color,[-4.64,['high'],high],[['timber'],['load']],[[-3.5,true],[1.75,false,true],[3.05,false,true]],1,lod)
+}
+// The plainer one for afar (car-lite.js): TruckTeal is the box lorry with the teal box (trucks-rules.js firm).
+export const liteLorry=(o,type,color)=>(type==='TruckTeal'?made(o,color,[-4.1,['low','dam'],low],[['box',0x2f9d8f],['boxedge',0xf1f2ee]],[[-2.95,true],[2.35,false,true]],wheelSpots.Truck[3],'lod1'):lorries[type](o,color,'lod1'),o)
 // A cab over the engine with its front at z; tall: with a sleeping cabin and an air dam.
 function cab(o,color,z,tall){
   const l=tall?2.25:1.95,m=z+l/2,top=tall?3.55:2.72
@@ -31,7 +60,8 @@ function cab(o,color,z,tall){
 }
 const tail=(o,z,y=.86)=>{box(o,dark,0,y,z,2.3,.16,.1);for(const d of [-1,1]){box(o,0xd2262c,d*1.03,y,z+.04,.3,.18,.08);box(o,signal,d*.8,y,z+.04,.14,.18,.08)}box(o,white,0,y-.02,z+.06,.5,.12,.02)}
 bodies.Truck=(o,color)=>{
-  const cargo=color===0xe9ecef?0x2f9d8f:0xf1f2ee,edge=color===0xe9ecef?0xf1f2ee:color
+  if(blender.Lorry)return lorries.Truck(o,color)
+  const cargo=cargoOf(color),edge=edgeOf(color)
   cab(o,color,-4.1,false);frame(o,-3.8,4);
   box(o,cargo,0,2.22,1.02,2.5,2.36,6.1);box(o,0xd3d8db,0,3.42,1.02,2.44,.06,6.04);box(o,dark,0,1,1.02,2.4,.1,6.1)
   for(const d of [-1,1]){
@@ -47,6 +77,7 @@ bodies.Truck=(o,color)=>{
 // B1194: the rescue service's fire engine (rescue.js): a red cab and locker body with a white band and roller
 // shutters, a ladder on the roof and a hose reel at the back. Its blue lights flash on their own (rescue.js).
 bodies.FireEngine=(o,color)=>{
+  if(blender.Lorry)return made(o,color,[-4.1,['crew','crewbar'],low],[['fire']],[[-2.95,true],[2.35,false,true]],.96)
   cab(o,color,-4.1,false);frame(o,-3.8,3.6)
   box(o,color,0,1.86,.8,2.5,1.9,5.7);box(o,0xd3d8db,0,2.83,.8,2.44,.06,5.64);box(o,dark,0,1,.8,2.4,.1,5.7)
   for(const d of [-1,1]){
@@ -60,6 +91,7 @@ bodies.FireEngine=(o,color)=>{
   axles(o,1.05,[[-2.95,true],[2.35,false]],.96,.2);tail(o,3.66)
 }
 bodies.Rig=(o,color)=>{
+  if(blender.Lorry)return lorries.Rig(o,color)
   cab(o,color,-3.04,true);frame(o,-2.7,3)
   box(o,dark,0,1.12,1.55,1.1,.1,1.3);cyl(o,steel,0,1.2,1.55,.95,.08,.95)
   for(const d of [-1,1]){
@@ -71,6 +103,7 @@ bodies.Rig=(o,color)=>{
 const trailerPaint={0xd23b2e:0xf2f3f4,0x1f4e8c:0xf2c230,0xf2f3f4:0x2f7d5b,0x2f7d5b:0xf2f3f4,0x3a3f47:0xd98a2b}
 bodies.Trailer=(o,color)=>{
   const tarp=trailerPaint[color]??0xf2f3f4
+  if(blender.Lorry)return made(o,color,null,[['semi',tarp],['semiedge']],[[7.6],[8.9],[10.2]],1)
   box(o,tarp,0,2.6,5.52,2.5,2.66,13.5);box(o,0xc9ced2,0,3.95,5.52,2.42,.06,13.4);box(o,dark,0,1.2,5.52,2.46,.16,13.5);frame(o,1.5,12.2,.98)
   for(const d of [-1,1]){
     for(let z=-1.1;z<=12.3;z+=1.9)box(o,0x000000+((tarp>>1)&0x7f7f7f),d*1.256,2.6,z,.015,2.5,.03)
@@ -90,6 +123,7 @@ function logs(o,from,to,seed){
 }
 const stakes=(o,list)=>{for(const z of list){box(o,dark,0,1.24,z,2.44,.16,.16);for(const d of [-1,1])box(o,steel,d*1.17,2.15,z,.1,1.9,.1)}}
 bodies.Timber=(o,color)=>{
+  if(blender.Lorry)return lorries.Timber(o,color)
   cab(o,color,-4.64,true);frame(o,-4.2,4.5,.98);box(o,steel,0,2.1,-2.1,2.4,1.9,.1);for(let i=0;i<5;i++)box(o,dark,-1+i*.5,2.1,-2.03,.06,1.8,.06)
   // The crane folded behind the cab.
   cyl(o,color,0,1.5,-1.55,.5,1.1,.5);const arm=box(o,color,0,3,-.6,.26,.3,2.7);arm.rotation.x=-.5;box(o,color,0,3.55,-.9,.2,.24,2.5).rotation.x=.12;box(o,steel,0,2.45,-1.75,.16,1.7,.16)
@@ -99,6 +133,10 @@ bodies.Timber=(o,color)=>{
   box(o,dark,0,.75,4.55,.2,.16,.4);axles(o,1.05,[[-3.5,true],[1.75,false],[3.05,false]],1,.2);tail(o,4.56,.95)
 }
 bodies.LogTrailer=(o,color)=>{
+  if(blender.Lorry){
+    made(o,color,null,[['pole']],[[3.1,false,true],[4.75,false,true],[6.05,false,true]],1)
+    const load=group(o,0,0,3.06);load.scale.z=6.8/5.4;addParts(load,blender.Lorry,'load_');return // the lorry's logs, longer: from 1.8 to 8.6
+  }
   box(o,dark,0,.8,.95,.16,.16,2.1);for(const d of [-1,1])box(o,dark,d*.2,.85,1.5,.12,.14,1.2).rotation.y=-d*.28
   frame(o,1.7,8.7,.98);stakes(o,[2.4,4.4,6.4,8.3]);logs(o,1.8,8.6,4);box(o,color,0,1.12,5.4,2.3,.05,2.6)
   axles(o,1.05,[[3.1,false],[4.75,false],[6.05,false]],1,.2);tail(o,8.74,.95)
@@ -138,4 +176,17 @@ export function lettering(i){
   const at=[],uv=[];for(const d of [-1,1]){const p=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];for(const [u,v] of p){at.push(d*1.275,2.95+v*.62,5.5-d*u*4);uv.push((u+1)/2,(v+1)/2)}}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
   const s={geo,paint:new T.MeshStandardMaterial({map,transparent:true})};signs.set(i,s);return s
+}
+// B1820: PÄÄSTE across the middle shutter of the fire engine on both sides, one mesh.
+let rescueSign=null
+export function rescueLetters(){
+  if(!rescueSign){
+    const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d')
+    x.font='900 112px DM, Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#c81d25';x.fillText('PÄÄSTE',256,68,500)
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
+    const at=[],uv=[];for(const d of [-1,1])for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){at.push(d*1.272,2.22+v*.17,1.35-d*u*.68);uv.push((u+1)/2,(v+1)/2)}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
+    rescueSign={geo,paint:new T.MeshStandardMaterial({map,transparent:true,depthWrite:false})}
+  }
+  const m=new T.Mesh(rescueSign.geo,rescueSign.paint);m.receiveShadow=true;return m
 }

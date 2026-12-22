@@ -7,6 +7,7 @@ import {rawModel} from './vehicles-art.js'
 import {wheelSpots} from './tyres.js'
 import {lenses} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
+import {liteLorry} from './trucks-art.js'
 import {keeps,section,tube,wheel} from './car-lite-rules.js'
 
 // Stands for the car's own paint, as in parked-cars.js; markPaint turns it into the instance's colour.
@@ -65,10 +66,10 @@ function plainer(type,dress){
   for(const d of [-1,1])for(const z of [front,rear]){const hub=new T.Group();hub.position.set(d*track,size/2,z);o.add(hub);plainWheel(hub,size)}
   return lenses(o)
 }
-const made=new Map()
+const lorryOf={Truck:'Truck',TruckTeal:'Truck',Rig:'Rig',Timber:'Timber'},made=new Map()
 export function liteShape(type){
   if(!made.has(type)){
-    const o=blender[type]?plainer(type,type==='Patrol'?'police':''):type==='PatrolVan'&&blender.Van?plainer('Van','police'):type==='Mupo'&&blender.Patrol?plainer('Patrol','mupo'):thin(rawModel(type,paint)) // B1820
+    const o=type in lorryOf&&blender.Lorry?lenses(liteLorry(new T.Group(),type,paint)):blender[type]?plainer(type,type==='Patrol'?'police':''):type==='PatrolVan'&&blender.Van?plainer('Van','police'):type==='Mupo'&&blender.Patrol?plainer('Patrol','mupo'):thin(rawModel(lorryOf[type]||type,paint)) // B1820
     const geo=markPaint(bakedGeometry([o]))
     delete geo.userData.pieces
     geo.computeBoundingBox();geo.computeBoundingSphere()

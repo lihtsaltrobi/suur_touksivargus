@@ -117,13 +117,14 @@ export function patrolCar(g,wear=0,tyres=0,type='Car',crush){
 }
 // The lamps on the roof flash left and right in a chase; t null turns them off.
 const glow=new T.MeshBasicMaterial({color:0x9fd0ff}),bulb=new T.BoxGeometry(.4,.13,.28)
+export const bulbs=(g,x,y=0,z=0)=>[-1,1].map(d=>{const m=new T.Mesh(bulb,glow);m.position.set(d*x,y,z);g.add(m);return m}) // B1820: the fire engine's too
 export function flash(o,type,t){
   let lamps=o.userData.lamps
   if(t==null){if(lamps){lamps.removeFromParent();o.userData.lamps=null}return}
   if(!lamps){
     const [x,y,z]=type!=='Van'?blender.Patrol?carBar:[.36*narrow,1.6,.02]:blender.Van?vanBar:[.42,2.06,-.5]
     lamps=o.userData.lamps=group(o.userData.tilt||o,0,y,z)
-    for(const d of [-1,1]){const m=new T.Mesh(bulb,glow);m.position.x=d*x;lamps.add(m)}
+    bulbs(lamps,x)
   }
   const beat=Math.floor(t*6)%4;lamps.children[0].visible=beat===0||beat===1&&t*12%2<1;lamps.children[1].visible=beat===2||beat===3&&t*12%2<1
 }

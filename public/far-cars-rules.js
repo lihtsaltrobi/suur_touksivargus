@@ -5,17 +5,18 @@
 import {SPECS,range,simpler,fade} from './lod-rules.js'
 import {isBolt,bodyOf} from './bolt-rules.js'
 import {officialBody} from './patrol-rules.js'
+import {firm} from './trucks-rules.js'
 
-// The ordinary cars and vans; taxis (their roof sign), lorries and whatever is crashed,
+// The ordinary cars and vans; taxis (their roof sign) and whatever is crashed,
 // chased or stolen keep their own model at any distance. B1616: a ride-hailing taxi has no roof sign, only door
 // lettering too small to see from there, so far off it is a plain car in its paint like the others, in the shape of its own body.
-export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Van'])
+export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Van','Truck','Rig','Timber']) // B1820: the lorries too; a trailer is always drawn itself
 // B1820: the patrol car, the police van and the MUPO car have stand-ins of their own with the bar and the livery's
 // colours: made in Blender they are too heavy to be drawn whole far off. In a chase (the lamps flash) they are.
 const official=car=>officialBody(car)||(car.police?'PatrolVan':null)
 export const stands=car=>types.has(car.type)&&(!car.taxi||isBolt(car.taxi,car.color))&&!car.crash&&!car.pursuit&&!car.stolen
 // The shape that stands in for a car: its type's, or a ride-hailing taxi's own body.
-export const standIn=car=>car.taxi&&bodyOf(car.color)||official(car)||car.type
+export const standIn=car=>car.taxi&&bodyOf(car.color)||official(car)||(car.type==='Truck'&&car.color===firm?'TruckTeal':car.type)
 // From how far: B1640, where the car is some 40 pixels long in the picture (lod-rules.js; height: the drawing buffer's,
 // fov: the camera's), but never nearer than `far` m, a little nearer on the slower tiers; at least `slack` m either way
 // so no car flickers at the edge. Without a picture, the floor.

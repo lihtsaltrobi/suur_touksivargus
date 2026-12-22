@@ -18,7 +18,7 @@ import {fadeAttribute,fadeDepth} from './fade-art.js'
 export const farCars={count:0}
 export function standIns(max=128){
   const group=new T.Group();group.name='far cars'
-  const meshes=new Map([...types,...hailed,'PatrolVan','Patrol','Mupo'].map(type=>{
+  const meshes=new Map([...types,...hailed,'PatrolVan','Patrol','Mupo','TruckTeal'].map(type=>{
     const mesh=new T.InstancedMesh(liteShape(type).clone(),look,max)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)

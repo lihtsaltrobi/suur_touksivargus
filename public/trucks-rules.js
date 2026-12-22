@@ -7,6 +7,7 @@ export const lorries=['Truck','Rig','Timber'],heavy=type=>type==='Dozer'||lorrie
 export const paints={Van:vanPaints, // B1820
   Truck:[0xe9ecef,0x2f6db3,0xc8392f,0x3d7d4c,0xf0b429],Rig:[0xd23b2e,0x1f4e8c,0xf2f3f4,0x2f7d5b,0x3a3f47],Timber:[0x2f7d3c,0xc8392f,0xf2f3f4,0x1f4e8c]
 }
+export const firm=0xe9ecef // B1820: this box lorry's box is teal, the others' white
 export function load(id,width,country){
   let h=11
   for(const c of id)h=(Math.imul(h,33)^c.charCodeAt(0))>>>0

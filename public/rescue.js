@@ -1,6 +1,9 @@
 // B1194 (M127): fire engines to the burning wrecks (rescue-rules.js; the fires are blaze.js's). Local to this
 // player's session, like the police and the ambulance (wounds.js): each player sees its own engine put the fire out.
 import {box,orb,group,vehicle,sign,dispose} from './art.js'
+import {blender} from './sport-model.js'
+import {rescueLetters} from './trucks-art.js'
+import {bulbs} from './patrol.js'
 import {puff} from './puffs.js'
 import {burning,douse} from './blaze.js'
 import {arrivalSpot,approach,lineOfSight} from './police.js'
@@ -12,6 +15,7 @@ const engines=[],v={sent:0,doused:0,drops:0,engines}
 function build(){
   const g=group(outside)
   vehicle(g,'FireEngine',0xc81d25) // trucks-art.js
+  if(blender.Lorry){g.add(rescueLetters());return {g,lights:bulbs(g,.6,2.885,-3.15)}} // B1820: on the bar of the model
   box(g,0x1d2733,0,2.8,-3.15,1.5,.1,.32)
   const lights=[orb(g,0x3d8bff,-.5,2.92,-3.15,.32,.2,.3),orb(g,0x3d8bff,.5,2.92,-3.15,.32,.2,.3)]
   sign(g,'PÄÄSTE',0,3.7,.6,2.2,.48,'#ffffff','#c81d25',true)
