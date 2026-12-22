@@ -213,6 +213,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
         if(walking&&!h.lag){o.talking=false;held.delete(id);continue}
         const t=now-h.lag,q=o.route(t),a=o.actor
         a.position.set(q.x,town.height(q.x,q.z)+.08,q.z)
+        h.at={x:q.x,y:a.position.y,z:q.z}
         h.angle=turn(h.angle,walking?q.heading+Math.PI:Math.atan2(q.x-(h.face||p).x,q.z-(h.face||p).z),dt*7)
         a.rotation.y=h.angle
         stepNpc(a,now,o.offset)
@@ -232,6 +233,9 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       bubble.hidden=v.z>1||gap(o.actor.position)>30
       bubble.style.transform='translate('+((v.x+1)/2*innerWidth).toFixed(1)+'px,'+((1-v.y)/2*innerHeight).toFixed(1)+'px) translate(-50%,-100%)'
     },
+    // B1811: where walker o stands as everyone sees it. Until update() has run in a frame, the actor of one stopped here
+    // is back on its shared route (city.js), metres away, so a car drove straight through it.
+    where(o){return held.get(o.id)?.at||o.actor.position},
     get chat(){return chat},get ended(){return ended},choose,held
   }
   if(globalThis.location?.search==='?test')globalThis.talk=api

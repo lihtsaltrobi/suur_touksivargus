@@ -21,7 +21,7 @@
 //                snapshot's dead stamp, or the server's own with HEALTH_SERVER=on), a Kadrioru friend's favour (the
 //                server grants it: msg/friends.mjs), and the level running down to 0 (escape).
 // Cool-down: the level runs down at the rate for what the police see, as the page says it in each snapshot
-// (pos.sight: seen 0.4 a second, search 1, lost 2.5, game 0; a page from before says nothing: 1, or 0 outside the city).
+// (pos.sight: seen 0.4 a second, search 1, lost 2.5, coming .25, game 0; a page from before says nothing: 1, or 0 outside the city).
 // 'lost' is the fast one, so it is taken only when the player really is outside the ring round where the police last
 // saw it (wanted-rules.js away), else counted (wanted-sight) and run as 'search'. A slower claim only hurts its sender.
 // Reload: a closed connection's level is kept for the same identity for tol.memory (the page's own resume keeps it as

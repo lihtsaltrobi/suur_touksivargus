@@ -6,7 +6,7 @@ import {inside,distance as lineDistance,solid,local} from './city.js'
 import {crimes} from './chase.js'
 import {arrival,stops as stations} from './rail.js'
 import {fare,between,classes} from './train-fare-rules.js'
-import {offRoad,roadPitch} from './motion.js'
+import {offRoad,roadPitch,pressed} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
 import {drive,enclosed,vehicles,crashWear,fling,slide,lastHit,sliding} from './physics.js'
 import {rest} from './collide-rules.js'
@@ -293,6 +293,7 @@ export function wetHold(){
   }
   return hold(wet)
 }
+let bumped=null // whom the vehicle bumped last, and when (motion.js pressed)
 export function ride(dt,forward,steer,brake){
   forward=cruisePedal(dt,forward,brake) // B1694: cruise control presses the throttle (cruise.js)
   const heading=p.a
@@ -304,8 +305,9 @@ export function ride(dt,forward,steer,brake){
       if(stolen)continue
       if(distance(actor.position)<10)traffic.push({type,...actor.position,a:actor.rotation.y,speed:car.crash?0:car.speed||0,car}) // B1147: car, to shove it
     }
-    for(const {actor,id} of t.walkers){
-      if(distance(actor.position)<9&&!reactions.has(id)&&actor.visible)walkers.push({id,...actor.position})
+    for(const o of t.walkers){
+      const {actor,id}=o,at=talk.where(o) // B1811: one who stopped (talk.js) is hit where they stand
+      if(distance(at)<9&&!reactions.get(id)?.hard&&actor.visible)walkers.push({id,x:at.x,y:at.y,z:at.z})
     }
   }
   for(const piece of town.transit.pieces())if(distance(piece)<10)traffic.push(piece)
@@ -333,6 +335,8 @@ export function ride(dt,forward,steer,brake){
       trip?.contact()
       cruiseOff('crash') // B1694
       nextReport=G.elapsed+.42
+      const who=id??officer??mirror?.id??local
+      hit.strength=pressed(bumped,who,p.ride,hit.strength,G.elapsed*1000);bumped={id:who,at:G.elapsed*1000} // B1811
       sound.thud(hit.strength)
       if(local){if(hit.strength>=3){offend(crimes.pedestrian);local.hit('car',p)}return}
       if(officer||mirror){

@@ -11,6 +11,9 @@ test('B1195 in sight, searched for within the ring round the last sighting, or l
   assert.equal(radius(0),25);assert.equal(radius(10),35);assert.equal(radius(45),75)
   assert.equal(state(true,{x:0,z:0},500,0,40),'seen');assert.equal(state(false,null,500,0,40),'seen','before any sighting the report counts')
   assert.equal(state(false,{x:0,z:0},30,40,40),'search');assert.equal(state(false,{x:0,z:0},80,0,40),'lost')
+  // B1811: a star (10 s) outlasts the way of a patrol car until the police have first seen the player.
+  assert.equal(state(false,{x:0,z:0},80,0,40,false),'coming');assert.equal(state(true,{x:0,z:0},80,0,40,false),'seen')
+  assert.ok(10/drain.coming>=30)
   assert.ok(drain.seen<drain.search&&drain.search<drain.lost);assert.equal(drain.search,1);assert.ok(range>=40)
 })
 

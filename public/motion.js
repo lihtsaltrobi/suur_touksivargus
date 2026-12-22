@@ -315,3 +315,11 @@ export function contact(car,person,tolerance=0){
   const angle=Math.atan2(-dx,-dz)+.65*side/r
   return {angle,strength}
 }
+// B1811: a nudge slows the car to 2.5 m/s, and it takes 3 to knock somebody down, so a car that started beside a
+// person could push on for ever. Whoever a car or van bumps again within `within` ms, and is driven at, goes down.
+// last: {id,at} of the bump before, or null. Used by the page (rides.js) and the server (hits.mjs).
+export const pressing={within:1500,least:1,down:3}
+export function pressed(last,id,ride,strength,now){
+  const on=last&&last.id===id&&now-last.at<=pressing.within&&vehicles[ride]?.mass
+  return on&&strength>=pressing.least?Math.max(pressing.down,strength):strength
+}

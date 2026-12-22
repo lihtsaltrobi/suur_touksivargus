@@ -43,10 +43,13 @@ export function witnesses({w,town,net,toast,held,reactions,walls,away,tell=()=>{
   let clock=0,nextScan=0,nextLook=0
   const all=()=>[...town.tiles.values()].flatMap(t=>t.walkers)
   const find=id=>{for(const t of town.tiles.values())for(const o of t.walkers)if(o.id===id)return o}
-  const up=o=>!!o?.route&&o.actor.visible&&!reactions.has(o.id)
+  // B1811: a push does not end a call, only a blow that knocks the caller down.
+  const up=o=>!!o?.route&&o.actor.visible&&!reactions.get(o.id)?.hard
   const chest=q=>({x:q.x,y:q.y,z:q.z})
   function begin(id,left,mine,face){
-    calls.set(id,{left,mine,blind:0,seen:true})
+    calls.set(id,{left,mine,blind:0,seen:true,face});stay(id,left,face)
+  }
+  function stay(id,left,face){
     const now=net.now()/1000
     // The walker stops, faces the crime and catches up with its route afterwards.
     if(!held.has(id))held.set(id,{since:now,back:0,lag:0,rate:1.3,until:now+left+.4,last:now,angle:find(id)?.actor.rotation.y||0,face})
@@ -101,6 +104,7 @@ export function witnesses({w,town,net,toast,held,reactions,walls,away,tell=()=>{
       if(w.game||w.wanted>0||away())stop()
       for(const [id,c] of calls){
         const o=find(id),q=o?.actor.position
+        if(o&&!held.has(id)&&!reactions.has(id)&&c.left>.5)stay(id,c.left,c.face) // pushed aside: stops again
         if(!c.mine){
           c.left-=dt
           if(c.left<=0||!up(o))finish(id,c);else draw(id,c,o)

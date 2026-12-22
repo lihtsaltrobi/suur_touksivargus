@@ -1,6 +1,6 @@
 // B989: player against player: robberies, ramming, fists and the shot/grenade events.
 import {moves,judge,reach,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from '../../public/fists.js'
-import {contact,vehicles} from '../../public/motion.js'
+import {contact,vehicles,pressed} from '../../public/motion.js'
 import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
 import {weapons} from '../../public/weapons.js'
 import {tell} from './money.mjs'
@@ -51,6 +51,7 @@ export const hits={
         const hit=contact({...p,speed:m.pos.speed},target,.4)
         if(hit){
           c.nextContact=now+350
+          hit.strength=pressed(c.bumped,id,p.ride,hit.strength,now);c.bumped={id,at:now} // B1811
           w.all({contact:{id,...hit,at:now,x:target.x,z:target.z}})
         }
       }

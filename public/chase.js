@@ -4,7 +4,7 @@ export const crimes={shooting:'Shooting',pedestrian:'Hit a pedestrian',theft:'Ca
 
 // The line under the stars: what the police are after and for how long.
 // B1195: and whether the police see the player (police-sight.js w.sight).
-export const sightText={seen:'in sight',search:'searching',lost:'lost you'}
+export const sightText={seen:'in sight',search:'searching',lost:'lost you',coming:'on the way'}
 export function pursuit(wanted,crime,sight=null){
   return wanted>0?crime+' · '+Math.ceil(wanted)+' s'+(sightText[sight]?' · '+sightText[sight]:''):''
 }

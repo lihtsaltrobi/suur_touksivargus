@@ -8,7 +8,7 @@
 //   crash   a driver called about an accident (accident-rules.js report): a star, or a little more on top of a chase.
 //   vandal  police saw public property broken (breakables-rules.js vandalism): the same with a smaller step.
 //   ticket  police saw speeding or a red light (speeding-rules.js ticket, signals-rules.js redTicket): at least a star.
-// It runs down by the second at police-sight-rules.js drain for what the police see (seen, search, lost); not at all
+// It runs down by the second at police-sight-rules.js drain for what the police see (seen, search, lost, coming); not at all
 // while the player is in a minigame ('game'); once at 0 the chase is over (escape) and its crime and arms are gone.
 // A Kadrioru friend's favour (friends.js) takes a star off; an arrest or a death ends the chase.
 import {crimes,escalate,maxWanted,violent} from './chase.js'
@@ -22,7 +22,7 @@ export const kinds=Object.keys(crimes)
 export const keyOf=name=>kinds.find(k=>crimes[k]===name)||null
 export const hows=['seen','call','crash','vandal','ticket']
 // What the police see, as the page says it (police-sight.js w.sight), plus 'game' for a minigame.
-export const sights=['seen','search','lost','game']
+export const sights=['seen','search','lost','coming','game']
 export const none=()=>({lv:0,crime:'',armed:false})
 const stepUp={crash:called,vandal:vandalism,ticket:lv=>Math.min(maxWanted,Math.max(lv,10))}
 
