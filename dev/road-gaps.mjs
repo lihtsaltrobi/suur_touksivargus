@@ -9,7 +9,7 @@ import {T} from '../public/art.js'
 import {pavement} from '../public/streets.js'
 import {bends} from '../public/road-bends.js'
 import {joinStreets} from '../public/tile-prep-rules.js'
-import {fills,nearest,pointAt,inPolygon,lengthOf} from '../public/road-joins.js'
+import {nearest,pointAt,inPolygon,lengthOf} from '../public/road-joins.js'
 import {finish} from '../public/build-steps.js'
 
 const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv[i+1]}
@@ -29,7 +29,7 @@ function asphalt(t){
       const dx=(u-x)/len,dz=(v-z)/len,point=(d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side],count=Math.ceil(len/10)
       for(let j=0;j<count;j++){
         const d=len/count*(j+.5),p=point(d)
-        if(Math.max(Math.abs(p[0]-t.x),Math.abs(p[1]-t.z))<=165)s.add(point,d,len/count,way.width,-Infinity,Infinity,way,[],0,fills(way,along+d))
+        if(Math.max(Math.abs(p[0]-t.x),Math.abs(p[1]-t.z))<=165)s.add(point,d,len/count,way.width,-Infinity,Infinity,way,[],0,along)
       }
       along+=len
     }

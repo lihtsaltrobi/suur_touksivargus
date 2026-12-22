@@ -9,7 +9,7 @@ import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deck
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
 import {lanesOf} from './traffic.js'
-import {pointAt,edges as edgesAt} from './road-joins.js'
+import {pointAt,edges as edgesAt,fills} from './road-joins.js'
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
@@ -839,8 +839,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     // marks: where the dashed lines between lanes go, metres from the centre.
     // edges (road-joins.js): which kerb lines (bits 1 right, 2 left), pavements (4, 8) and lane dashes (16) to draw,
     // so where carriageways fork the island and the entry patch take over.
-    // fill: asphalt to add on the right and left, out to a carriageway that touches this one.
-    add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0],edges=31,fill=[0,0]){
+    // run: how far along its way the piece's line starts (null: none), for what changes within a piece: the asphalt added
+    // on the right and left, out to a carriageway that touches this one, and the edges' lines and kerbs.
+    add(point,d,len,width,from=-Infinity,to=Infinity,way=null,marks=[0],edges=31,run=null){
       // Carriageways crossing share one plane, so in a junction both fade to the same plain slush.
       const touch=width>3?patches(around(near(),way,...point(d),len/2+width/2)):away,ground=on(way),made=lookOf(way),top=lift(way)
       const [path,film]=pathOf(way),foot=width>3?null:footway(way,film)
@@ -861,7 +862,24 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       }
       // B981: a fill reaches a carriageway beside this one, so neither of its edges is the road's.
       street=width>3?codeOf(way,0,3):0
-      for(const side of [-1,1]){const f=fill[side<0?0:1];if(f>0)strip(point,d,len+.06,side*(width/2+f/2),f,top,made.color,ground,1,touch)}
+      // B1752: in steps of about 2 m, as wide as the gap is there, and where the two part it narrows to a point.
+      const n=run!=null&&(way.beside||way.joins)?Math.max(1,Math.round(len/2)):1,step=len/n,at=i=>d-len/2+step*i
+      const reachOut=n>1||run!=null&&way.beside?Array.from({length:n+1},(_,i)=>fills(way,run+at(i))):null
+      // The piece's steps on one side that keep() wants, those that run on straight as one: lay() gets where such a run
+      // starts and ends along the piece, and how wide the added asphalt is at both.
+      const along=(side,keep,lay)=>{
+        const k=side<0?0:1,out=i=>reachOut?reachOut[i][k]:0
+        for(let i=0;i<n;){
+          if(!keep(i,out)){i++;continue}
+          let j=i+1
+          const slope=out(j)-out(i)
+          while(j<n&&keep(j,out)&&Math.abs(out(j+1)-out(j)-slope)<.02)j++
+          lay(at(i)-(i?0:.03),at(j)+(j<n?0:.03),out(i),out(j));i=j
+        }
+      }
+      if(reachOut)for(const side of [-1,1])along(side,(i,out)=>out(i)>.02||out(i+1)>.02,(a,b,f,g)=>{
+        const e=side*width/2;area([point(a,e),point(a,e+side*f),point(b,e+side*g),point(b,e)],top,made.color,ground,1,touch)
+      })
       paving=street=0;roadway=null;prio=0
       // B1411: cobbles, pavers and gravel carry no paint; a gravel road has no kerbs or pavements either.
       if(width<6||!made.paved)return
@@ -876,7 +894,14 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
         const bit=side<0?1:2
         // B1618: raised kerb, width by class, to the houses. B1645: laid by the street's wear (ground-detail-rules.js).
         if(edges&bit<<2){street=codeOf(way);walk(point,d,len,width,side,way,ground);street=0}
-        if(edges&bit&&b>a)kerb(point,a,b,side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
+        // B1752: the edge's line starts and ends where the edge does, not at the end of a piece of 10 m.
+        const bits=i=>n>1&&made.lined?edgesAt(way,run+at(i+.5)):edges
+        for(let i=0;i<n;){
+          if(!(bits(i)&bit)){i++;continue}
+          let j=i+1;while(j<n&&bits(j)&bit)j++
+          kerb(point,Math.max(a,at(i)),Math.min(b,at(j)),side*(width/2-EDGE_LINE),way,ground,touch) // B1278: clear of the gutter
+          i=j
+        }
       }
     },
     // B1447: what makes a piece of a path or a street one for cyclists: the red or grey half of a divided path, the
@@ -995,7 +1020,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
     block,
     // Fill the wedge a bend leaves open on its outer side between the
     // rectangles of two straight pieces, for the carriageway and pavement.
-    bend(at,from,to,width,way=null){
+    // run: how far along the way it lies (null: at its end), for the asphalt added beside it there (add()).
+    bend(at,from,to,width,way=null,run=null){
       // The wedge of a bend fans out from the centre line, so its slush is measured radially;
       // capped at the kerb, or the mitre tip drew a snow-bank spike into the road.
       const across=(u,v)=>Math.min(1,Math.hypot(u-at[0],v-at[1])/(width/2))
@@ -1003,11 +1029,14 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const [path,film]=pathOf(way),foot=width>3?null:footway(way,film)
       paving=foot?foot[0]:film===swept?0:patternOf(way)
       // B1278: the wedge's slush runs out to its kerb, side +1. B981: unless a fork partner's asphalt lies past its rim.
-      const fan=mitre(at,from,to,0,width/2),rim=fan[0]?.[2]
+      const fan=mitre(at,from,to,0,width/2),rim=fan[0]?.[2],outer=rim&&(rim[0]-at[0])*from[1]-(rim[1]-at[1])*from[0]>0?1:-1
       const out=rim&&Math.hypot(rim[0]-at[0],rim[1]-at[1]),past=out&&[at[0]+(rim[0]-at[0])*(out+.3)/out,at[1]+(rim[1]-at[1])*(out+.3)/out]
       const meets=width>3&&way&&past&&beside([past],way).some(w=>inside(w,...past))?2:0
       street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):foot[1]
       if(width>3){roadway=way;prio=priority(way)}
+      // B1752: the asphalt added out to a carriageway beside this one closes round the bend as well.
+      const added=run!=null&&outer&&way?.beside?fills(way,run)[outer<0?0:1]:0,edge=width/2+added
+      if(added>.02)for(const p of mitre(at,from,to,width/2,edge))area(p,lift(way),made.color,ground,1,touch)
       for(const p of fan)area(p,width>3?lift(way):pathLift,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0;roadway=null;prio=0
       if(width>=6&&made.paved){

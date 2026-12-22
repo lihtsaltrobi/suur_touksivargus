@@ -11,10 +11,11 @@ export function* bends(t,surface){
   const ends=new Map(),forked=new Set((t.forks||[]).map(f=>f.key))
   for(const way of t.ways){
     yield
-    const {line,width}=way
+    const {line,width}=way,run=[0]
+    for(let k=1;k<line.length;k++)run.push(run[k-1]+Math.hypot(line[k][0]-line[k-1][0],line[k][1]-line[k-1][1]))
     for(let k=1;k<line.length-1;k++){
       const from=away(line[k-1],line[k]),to=away(line[k],line[k+1])
-      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width,way)
+      if(from&&to&&here(line[k]))surface.bend(line[k],from,to,width,way,run[k])
     }
     for(const [a,b] of [[0,1],[line.length-1,line.length-2]]){
       const out=line.length>1&&away(line[a],line[b])

@@ -203,7 +203,7 @@ export function besides(ways,step=2){
         if(lat>0)l[i]=Math.min(l[i],gap);else r[i]=Math.min(r[i],gap)
       }
     }
-    w.beside={step,r,l}
+    w.beside={step,r,l,fr:filled(r,step),fl:filled(l,step)}
     // The median beside this way, as quads from its kerb to the other's, for walkers to keep off.
     for(const [g,sign] of [[l,1],[r,-1]])for(let i=1;i<n;i++){
       if(!(g[i-1]<=MEDIAN&&g[i]<=MEDIAN&&g[i-1]>.3&&g[i]>.3))continue
@@ -232,12 +232,27 @@ export function inMedian(m,x,z){
   for(let i=0;i<list.length;i++)if(inPolygon(list[i],x,z))return true
   return false
 }
-// How much asphalt to add on the right and left of a piece to meet a carriageway touching it.
+// How much asphalt to add on the right and left of a way at s to meet a carriageway touching it. B1752: where the two part
+// further than TOUCH, it narrows to nothing over NOSE metres, so the island between them starts in a point.
+const NOSE=8
+function filled(gaps,step){
+  const out=new Float64Array(gaps.length)
+  gaps.forEach((g,i)=>{if(g<=TOUCH&&g>0)out[i]=g/2+.15}) // past the middle, as the two measure the gap at other places
+  for(const dir of [1,-1]){
+    let left=0
+    for(let i=dir>0?0:gaps.length-1;i>=0&&i<gaps.length;i+=dir){
+      if(gaps[i]<=TOUCH)left=NOSE
+      else if(gaps[i]<=MEDIAN){left=Math.max(0,left-step);out[i]=Math.max(out[i],TOUCH/2*left/NOSE)}
+      else left=0
+    }
+  }
+  return out
+}
 export function fills(way,s){
   const b=way.beside
   if(!b)return [0,0]
-  const i=Math.min(b.r.length-1,Math.max(0,Math.round(s/b.step)))
-  return [b.r[i],b.l[i]].map(g=>g<=TOUCH&&g>0?g/2+.05:0)
+  const u=Math.min(b.r.length-1,Math.max(0,s/b.step)),i=Math.floor(u),j=Math.min(b.r.length-1,i+1)
+  return [b.fr,b.fl].map(f=>f[i]+(f[j]-f[i])*(u-i))
 }
 export function inPolygon(poly,x,z){
   let hit=false

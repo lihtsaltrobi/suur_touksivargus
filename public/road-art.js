@@ -15,7 +15,7 @@ import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restI
 import {joins as joinsGroup,outward as awayFromRoad,swing as companySwing,spot as companySpot,pull as companyPull,towards as companyEase,every as companyEvery} from './company-rules.js'
 import {waterbed} from './sea.js'
 import {growVerge} from './verges.js'
-import {edges,fills,onIsland,inMedian} from './road-joins.js'
+import {edges,onIsland,inMedian} from './road-joins.js'
 import {nearbyTraffic,nearbyPeople,clearance,sidestep,patience,detour,ahead} from './spacing.js'
 import {nearby} from './rail.js'
 import {terrain,pavement} from './streets.js'
@@ -177,7 +177,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
         const [X,Z]=p
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
         if(++laid%6===0)yield // B1730: a long street with its pavements took 10 ms in one go
-        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),fills(way,along+d))
+        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),along)
         surface.cycle(point,d,len/count,way,along+d,trimStart-along,total-trimEnd-along,edges(way,along+d)) // B1447
         if(!own(p))continue
         if(width>=3&&sites.length<240){

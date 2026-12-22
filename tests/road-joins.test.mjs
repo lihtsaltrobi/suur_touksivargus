@@ -79,7 +79,7 @@ test('parallel carriageways a metre apart make one surface: no kerbs or pavement
   const [a,b]=pair(8),m=besides([a,b])
   // a runs towards -z, so b (+x) is on its right (side -1 in streets.js); b has a on its right too.
   assert.equal(edges(a,50)&(1|4),0);assert.equal(edges(a,50)&(2|8),2|8)
-  assert.deepEqual(fills(a,50),[.55,0]);assert.ok(fills(b,50)[0]>0)
+  assert.deepEqual(fills(a,50),[.65,0]);assert.ok(fills(b,50)[0]>0)
   // Nobody walks in the filled gap either.
   assert.ok(inMedian(m,4,-50))
 })

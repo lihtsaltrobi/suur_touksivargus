@@ -19,7 +19,7 @@ function laid(ways,forks=[]){
       const point=(d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side]
       for(let j=0;j<count;j++){
         const d=len/count*(j+.5),bits=edges(way,along+d)
-        s.add(point,d,len/count,width,a-along,total-b-along,way,[0],bits,fills(way,along+d))
+        s.add(point,d,len/count,width,a-along,total-b-along,way,[0],bits,along)
         s.cycle(point,d,len/count,way,along+d,a-along,total-b-along,bits)
       }
       along+=len
@@ -69,4 +69,14 @@ test('B1764: a street that changes its width at a bend is closed on the outer si
 test('B1764: nobody stands on a raised kerb on the asphalt of such a bend',()=>{
   const raise=field({ways:[{line:[[0,40],[0,0]],width:9},{line:bent,width:7}],width:()=>2})
   assert.equal(raise(-3*Math.cos(.3),-3*Math.sin(.3)),0)
+})
+// Two one-way carriageways that run side by side and part: the gap grows from nothing to 10 m.
+const parting=()=>{
+  const ways=[{line:[[0,60],[0,0],[-1,-60]],width:7,oneway:true},{line:[[7.2,60],[7.2,0],[17,-60]],width:7,oneway:true}]
+  besides(ways);return ways
+}
+test('B1752: the asphalt between two carriageways narrows to nothing past where they part, no step over .4 m in 2 m',()=>{
+  const [a]=parting(),f=[];for(let s=0;s<=lengthOf(a.line);s+=1)f.push(Math.max(...fills(a,s)))
+  assert.ok(f[10]>.1&&Math.max(...f)<=1.41&&f.at(-1)===0)
+  const top=f.indexOf(Math.max(...f));for(let i=top+3;i<f.length;i++)assert.ok(f[i-2]-f[i]<.4,i+': '+f[i-2]+' '+f[i])
 })
