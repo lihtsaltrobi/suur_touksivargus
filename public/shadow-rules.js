@@ -237,3 +237,21 @@ export function patchLights(chunk){
   const open='\n\t\t#if ( UNROLLED_LOOP_INDEX == 0 ) || ! defined( USE_SHADOWMAP ) || ( UNROLLED_LOOP_INDEX >= NUM_DIR_LIGHT_SHADOWS )'
   return chunk.slice(0,a+loop.length)+open+chunk.slice(a+loop.length,b)+'csmShadow( geometryPosition, geometryNormal, dot( geometryNormal, directLight.direction ) )'+chunk.slice(b+call.length,d)+'\n\t\t#endif'+chunk.slice(d)
 }
+
+// B1837: from tier 2 what stands still in the near map is kept: drawn into it every `every` frames, or once the player
+// has gone `stride` metres (or the sun has turned), and copied under what moves in each frame (csm.js), so a car's or a
+// walker's shadow is of this very frame. The map stays where it was drawn meanwhile (it reaches 34 m).
+const kept={every:8,stride:2.5}
+export const keptBy=[null,null,kept,kept,kept]
+const byTier=(list,tier)=>list[Math.max(0,Math.min(list.length-1,Math.trunc(tier)||0))]
+export const keptFor=tier=>byTier(keptBy,tier)
+// last, now: {at, way}, last with its frame. Whether the still things are drawn again.
+export function renew(k,frame,last,now){
+  if(!last||frame<last.frame||frame-last.frame>=k.every)return true
+  const a=last.at,b=now.at
+  return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>k.stride||dot(last.way,now.way)<Math.cos(turned*2)
+}
+// Whether the walls' parts (facade-kits.js: sills, balconies, cornices), and the far cars' stand-ins (none nearer than
+// 50 m, their shadow under them a contact shadow), cast into the near map.
+export const kitsCast=tier=>tier<3
+export const farCarsCast=tier=>tier<2

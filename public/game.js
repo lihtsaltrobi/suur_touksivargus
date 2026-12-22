@@ -22,6 +22,7 @@ export const G={
   // Weapon: chosen slot, trigger and aim buttons, zoom 0…1, heat, recoil still to settle, sight line.
   selected:0,fireHeld:false,aimHeld:false,zoom:0,heat:0,kicked:0,lastShot:-1,sight:{y:0,drop:0},
   elapsed:0,action:undefined,indoor:null,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,minutes:0,
+  promptAt:0, // B1837: when the prompts are looked for again (main.js, ms); 0 on the next frame
   quality:0, // B1475: the sharpness tier (quality.js, 0 the full picture), for the street crowd's cap (throng.js)
   keys:new DirectionKeys(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),
 }
@@ -67,7 +68,7 @@ const chain=(list,a,b)=>{for(let i=0;i<list.length;i++){const h=list[i];if(!h.of
 const each=(list,a)=>{for(let i=0;i<list.length;i++){const h=list[i];if(!h.off)call(h,a)}}
 testApi({hooks:{get failed(){return health.failed},get disabled(){return health.disabled},
   chain:kind=>hooks[kind].map(({order,at,fn})=>({order,at,fn}))}})
-export const runKey=e=>chain(hooks.key,e)
+export const runKey=e=>{G.promptAt=0;return chain(hooks.key,e)}
 export const runEvent=(e,by)=>chain(hooks.event,e,by)
 export const runPrompt=()=>chain(hooks.prompt)
 // Shows a prompt from an onPrompt hook and stops the chain. brief (B1759): it would stand there for the whole ride, so the

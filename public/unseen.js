@@ -15,7 +15,10 @@ import {stands,share as carShare} from './far-cars-rules.js'
 import {fadeActor,restore} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
-import {range,simpler} from './lod-rules.js'
+import {range,simpler,layerOf,layerRange} from './lod-rules.js'
+import {farCarsCast} from './shadow-rules.js'
+import {begin as beginTiny,end as endTiny} from './tiny.js'
+import {away} from './put-away.js'
 import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet,drawable,casts} from './precompile.js'
 import {swaps} from './grove.js'
@@ -117,9 +120,57 @@ function distantPet(a,at){
 let kitRange=Infinity,tall=0,woodsNear=105
 // B1708: the standing cars and the far trees of all the tiles, a draw a shape.
 const join=tileJoin()
+// B1837: from tier 2 a tile neither in the picture nor in the near shadow map is not looked through at all (three.js
+// asked about each of its hundred meshes), and its small things that are one mesh for the tile only come within their
+// range (lod-rules.js LAYERS). What a tile holds is kept a while: its instances, those layers with their balls, those the
+// joined meshes take (tile-join.js), and the box round it all; open: something in it has no bounds, so it always stays.
+const sheets=new WeakMap(),room5=5,SHEET=60,put=[]
+let gone=0
+function sheetOf(g){
+  const kids=g.children,end=kids[kids.length-1]
+  let s=sheets.get(g)
+  if(s&&s.n===kids.length&&s.end===end&&s.left-->0)return s
+  if(!s)sheets.set(g,s={n:0,end:null,left:0,open:false,all:[],joins:[],layers:[],box:new T.Box3()})
+  const was=s.layers
+  s.n=kids.length;s.end=end;s.left=SHEET+(kids.length&15);s.open=false;s.all=[];s.joins=[];s.layers=[];s.box.makeEmpty()
+  const measure=o=>{
+    if(o.isLight||o.isSprite||(o.isMesh||o.isLine||o.isPoints)&&!o.frustumCulled)s.open=true
+    else if(o.isMesh||o.isLine||o.isPoints){
+      const own=o.boundingSphere!==undefined,holder=own?o:o.geometry,boxed=o.isInstancedMesh?o:o.geometry
+      if(!holder.boundingSphere)holder.computeBoundingSphere()
+      ball.copy(holder.boundingSphere).applyMatrix4(o.matrixWorld)
+      if(ball.radius>=0){
+        // The box fits closer than the ball; one is measured a picture, a wait for the rest.
+        if(!boxed.boundingBox&&measured!==pictures){measured=pictures;boxed.computeBoundingBox()}
+        if(!boxed.boundingBox)s.left=0
+        s.box.union((boxed.boundingBox?box.copy(boxed.boundingBox).applyMatrix4(o.matrixWorld):ball.getBoundingBox(box)).expandByScalar(room5))
+        const list=o.parent===g?layerOf(o.name):null
+        if(list)s.layers.push({o,list,center:ball.center.clone(),radius:ball.radius,out:!!was.find(q=>q.o===o)?.out})
+      }
+    }
+    for(const c of o.children)measure(c)
+  }
+  for(const o of kids){measure(o);if(o.isInstancedMesh){s.all.push(o);if(o.userData.join)s.joins.push(o)}}
+  return s
+}
+const box=new T.Box3()
+let measured=-1
 function fogged(t,far,low){
   if(!t.g?.visible)return
-  for(const o of t.g.children){
+  let list=t.g.children
+  if(G.quality>=2){
+    const s=sheetOf(t.g)
+    if(!s.open&&!view.intersectsBox(s.box)&&!light.intersectsBox(s.box)){put.push(t.g);gone++;list=s.joins}
+    else{
+      list=s.all
+      for(const q of s.layers){
+        const d=off(q.center)-q.radius,to=layerRange(q.list,G.quality)
+        q.out=d>to+(q.out?-3:3)
+        if(q.out&&q.o.visible){q.o.visible=false;misty.push(q.o)}
+      }
+    }
+  }
+  for(const o of list){
     if(!o.isInstancedMesh||!o.visible)continue
     if(!o.boundingSphere)o.computeBoundingSphere()
     const {center,radius}=o.boundingSphere,{x,y,z}=center
@@ -246,9 +297,9 @@ variant('fades',()=>{
 },{alone:true})
 // Draws the picture without the hidden actors' limbs, which are back in place right after it.
 export function show(render,low=false){
-  hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=counted=occluded=left=0
+  hidden.length=kids.length=simple.length=misty.length=quarters.length=joined.length=fading.length=put.length=counted=occluded=left=gone=0
   if(!figures){figures=standIns();scene.add(figures.mesh);umbrellas=farUmbrellas();scene.add(umbrellas.mesh);cars=carStandIns();scene.add(cars.mesh)}
-  figures.clear();umbrellas.clear();cars.clear()
+  figures.clear();umbrellas.clear();cars.clear();cars.casts(farCarsCast(G.quality))
   if(!w.game){
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -280,7 +331,12 @@ export function show(render,low=false){
   for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo)}
   if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false
+  for(const g of put){away.set(g,g.children);g.children=none}
+  if(!w.game)beginTiny(G.quality,camera,tall)
   try{render()}finally{
+    endTiny()
+    for(const [g,list] of away)g.children=list
+    away.clear()
     restore(undo)
     for(let i=0;i<hidden.length;i++)hidden[i].children=kids[i]
     for(let i=0;i<simple.length;i+=3)simple[i].children=simple[i+1]
@@ -291,4 +347,4 @@ export function show(render,low=false){
     for(const o of joined)o.visible=false
   }
 }
-export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length,people:left,joined:join.stats})
+export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length,people:left,tiles:gone,joined:join.stats})

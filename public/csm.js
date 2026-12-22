@@ -8,10 +8,12 @@
 // (shadow-rules.js cheap), so a house's shadow stands on the road 150 m ahead there too.
 // B1705: the sun's own map, drawn every frame, no longer walks the whole scene either: nearcast.js lists its casters.
 import {T} from './art.js'
-import {near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
+import {keptFor,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
 import {level} from './quality.js'
 import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
+import {casting} from './tiny.js'
+import {keptDepth} from './kept-depth.js'
 import {G,w,town,onFrame,testApi} from './game.js'
 
 const C=T.ShaderChunk
@@ -49,13 +51,16 @@ export function cascades(scene,sun,renderer){
   const casters=nearOf=nearCasters(scene)
   stats.near.casters=casters.stats
   let found=[],foundAt=-gather,placed=-1
-  const nearList=[],others=[],dueList=[],lit=[]
+  const nearList=[],others=[],dueList=[],lit=[],moving=[],layer=keptDepth(renderer)
   sm.render=function(lights,root,camera){
     if(root!==scene||!lights.length)return draw.call(this,lights,root,camera)
     nearList.length=dueList.length=0
     for(const l of lights)if(!l.shadow.camera.userData.cascade)nearList.push(l)
+    const keep=!whole&&!w?.game&&!isWebGPU(renderer)?keptFor(G.quality):null
     if(parts.length){
       snapSun(sun)
+      if(keep)anchor(sun,keep,layer.ready(sun.shadow.map))
+      else held.last=null
       if(placed!==frame){placed=frame;place(sun,camera,dueList)}
     }
     let a=info.calls,t=info.triangles
@@ -65,7 +70,18 @@ export function cascades(scene,sun,renderer){
     else{
       others.length=0
       for(const l of nearList)if(l!==sun)others.push(l)
-      draw.call(this,[sun],casters.list(sun,frame),camera)
+      if(keep&&parts.length)casting(G.quality,()=>{
+        // B1837: what stands still is drawn now and then and kept (shadow-rules.js keptBy), what moves every frame over it.
+        moving.length=0
+        const stand=casters.list(sun,frame,moving,held.renew),list=stand.children
+        if(held.renew){
+          if(!kitsCast(G.quality)){let n=0;for(const o of list)if(!o.userData.facadeKit)list[n++]=o;list.length=n}
+          draw.call(this,[sun],stand,camera)
+        }
+        list.length=0;for(const o of moving)list.push(o)
+        layer.under(sun.shadow.map,held.renew,()=>draw.call(this,[sun],stand,camera))
+      })
+      else draw.call(this,[sun],casters.list(sun,frame),camera)
       if(others.length)draw.call(this,others,root,camera)
     }
     stats.near.calls=info.calls-a;stats.near.triangles=info.triangles-t
@@ -97,6 +113,23 @@ function snapSun(sun){
   const s=snap(t,way,step)
   if(s.x===t.x&&s.y===t.y&&s.z===t.z)return
   t.set(s.x,s.y,s.z);sun.position.copy(t).add(offset)
+  sun.updateMatrixWorld();sun.target.updateMatrixWorld()
+}
+// B1837: on the tiers that keep the still things' map the sun stays where that was drawn until it is drawn again.
+// held.renew: whether it is now. have: whether the kept map is there.
+const held={last:null,renew:false,tier:-1,mark:0,at:new T.Vector3(),from:new T.Vector3()}
+function anchor(sun,keep,have){
+  const at=sun.target.position
+  way.subVectors(sun.position,at).normalize()
+  if(!have||held.tier!==G.quality||held.mark!==marked)held.last=null
+  const now={at,way}
+  held.renew=renew(keep,frame,held.last,now)
+  if(held.renew){
+    held.at.copy(at);held.from.copy(sun.position);held.tier=G.quality;held.mark=marked
+    held.last={at:{x:at.x,y:at.y,z:at.z},way:{x:way.x,y:way.y,z:way.z},frame}
+    return
+  }
+  at.copy(held.at);sun.position.copy(held.from)
   sun.updateMatrixWorld();sun.target.updateMatrixWorld()
 }
 // Each cascade in use set ahead of this camera along the sun's way; those whose turn it is go on the list to draw.

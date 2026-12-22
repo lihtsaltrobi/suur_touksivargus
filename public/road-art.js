@@ -43,6 +43,7 @@ import {walkers as crowdOn,busy as tileBusy,finn as finnish,dress as finnLook,in
 import {spot as busyAt,peak,walkersFor,extraFor} from './throng-rules.js'
 import {crowd} from './throng.js'
 import {G} from './game.js'
+import {rests} from './lod-rules.js'
 import {archLot,place as archSite} from './song-arch.js'
 import {covered} from './balta.js'
 import {stub} from './loco.js'
@@ -302,6 +303,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
           const crossSeed=mate?mate.seed:seed
           const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
+          let skipped=0
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             if(car.pursuit||car.stolen)return
             // B1193: a car in an accident stands where accident.js puts it, and comes back into the traffic out of view.
@@ -324,6 +326,9 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
               else if(walls.turn()){plan();actor.visible=!!path}
             }
             if(!path){actor.position.set(5e5,-60,0);return} // no room to walk here
+            // B1837: out of the picture and away from the player, on a slow tier: moved on every few frames.
+            if(last!==null&&px!==undefined&&!rec.talking&&rests(G.quality,actor.userData.unseen,(actor.position.x-px)**2+(actor.position.z-pz)**2,time-last,skipped)){skipped++;return}
+            skipped=0
             // B1176: a stop of its habit in this frame's time; whatever else holds it still uses it up first.
             let restLeft=habit&&last!==null?restedFor(time,habit)-restedFor(last,habit):0,heldWas=held // B1183: held grows below when it waits itself
             // A walker waits while a player stands in its way, then carries on.

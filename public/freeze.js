@@ -6,7 +6,7 @@
 // moving() before its subtree is frozen. On a DEBUG server and with ?test a check every few seconds names a frozen
 // object whose matrix no longer matches its position, rotation and scale, and window.test.frozen() counts them.
 import {T} from './art.js'
-import {onUi,net,scene,testApi} from './game.js'
+import {onUi,onSetup,net,scene,testApi} from './game.js'
 import {EVERY,NAMED,moved,freezes,checking,path} from './freeze-rules.js'
 import {kept} from './still.js'
 
@@ -60,3 +60,39 @@ onUi(996,()=>{
   next=t+EVERY*1000;check()
 })
 testApi({frozen:check})
+
+// B1837: three.js still walked all of the scene for each picture (some 2700 objects, 2000 of them frozen) only to find
+// those few that move. They are listed now: each object that composes its matrix and hangs on nothing but kept ones is
+// walked as before, the rest left alone. A kept object whose matrix is made again (updateMatrix) and anything added to
+// a kept one have the whole scene walked once, as before, and the list made anew; so does every WHOLE-th picture, for
+// what sets a kept matrix by itself without touched().
+const live=[],walks={full:0,listed:0,live:0},WHOLE=16
+let stale=true,left=0
+export function touched(){stale=true}
+const {updateMatrix,add}=T.Object3D.prototype
+// Whether o hangs on kept ones alone up to the walked root: else its mover's own walk reaches it, or it is not shown yet.
+let top=null
+const apart=o=>{for(;o&&o!==top;o=o.parent)if(o.matrixAutoUpdate)return false;return !!o}
+T.Object3D.prototype.updateMatrix=function(){updateMatrix.call(this);if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true}
+T.Object3D.prototype.add=function(...list){if(!this.matrixAutoUpdate&&!stale&&apart(this))stale=true;return add.apply(this,list)}
+function find(o){
+  if(o.matrixAutoUpdate){live.push(o);return}
+  const list=o.children
+  for(let i=0;i<list.length;i++)find(list[i])
+}
+export function listed(root){
+  const walk=root.updateMatrixWorld
+  top=root
+  root.updateMatrixWorld=function(force){
+    if(force||stale||--left<=0||this.matrixAutoUpdate||this.matrixWorldNeedsUpdate){
+      stale=false;left=WHOLE;walks.full++
+      live.length=0;find(this);walks.live=live.length
+      return walk.call(this,force)
+    }
+    walks.listed++
+    for(let i=0;i<live.length;i++)live[i].updateMatrixWorld(false)
+  }
+  return root
+}
+onSetup(()=>listed(scene))
+testApi({walks})

@@ -34,7 +34,10 @@ export function standIns(max=128){
     group.add(mesh);meshes.set(type,mesh)
   })
   const m=new T.Matrix4(),c=new T.Color()
+  let cast=true
   return {mesh:group,meshes,max,
+    // B1837: whether they cast into the near shadow map (shadow-rules.js farCarsCast).
+    casts(on){if(on!==cast){cast=on;for(const mesh of meshes.values())mesh.castShadow=on}},
     clear(){for(const mesh of meshes.values()){mesh.count=0;mesh.visible=false}farCars.count=0},
     // Places a car's stand-in at its actor with the share v of its pixels (fade-art.js: 0 all of them, < 0 coming in);
     // false when full, so the caller draws the car itself.

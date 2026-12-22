@@ -63,3 +63,31 @@ export function standInShare(s,on,now,fresh=false,time=SWAP){
   const f=swapShare(now-s.at,time)
   return on?f:1-f
 }
+
+// B1837: on the lower tiers what is only a few pixels across is not drawn at all (tiny.js): each thing drawn by itself
+// costs the processor the same whatever its size. px: a single mesh's ball spans fewer pixels than this, by tier (0:
+// everything is drawn). cast: the least radius (m) of a moving thing's part that casts into the near shadow map (a
+// wheel's shadow lies in the car's).
+export const TINY={px:[0,0,3,4,5],cast:[0,0,0,.3,.4]}
+export const tinyPx=level=>tierOf(TINY.px,level)
+export const castLeast=level=>tierOf(TINY.cast,level)
+// Whether a ball of radius r at d metres is left out; per: pixels a metre spans at one metre (span(1,1,…)); was: whether
+// it is out now (it comes back a little nearer than it went, so nothing flickers at the edge).
+export const tiny=(r,d,per,px,was=false)=>2*r*per<px*d*(was?1.08:.92)
+// The small things of a tile that are one mesh for the tile (by its name): how near the tile's mesh must come (m) to be
+// drawn, by tier. Stickers, leaves and pads under things are a pixel or two there; posters, plates and signs a few more.
+const always=Infinity
+export const LAYERS={
+  'Kleebised maas':[always,always,140,100,75],'Kleebised seintel':[always,always,140,100,75],'Langenud lehed':[always,always,140,110,90],
+  Kontaktvarjud:[always,always,160,120,90],Plakatid:[always,always,180,130,95],Reklaamid:[always,always,300,220,170],
+  'Liiklusmärgid':[always,always,260,200,160],'Ülekäigurajamärgid':[always,always,260,200,160],signs:[always,always,260,200,160],'street#signs':[always,always,240,170,130]
+}
+export const layerOf=name=>LAYERS[name]||(/^street.*signs$/.test(name)?LAYERS['street#signs']:null)
+export const layerRange=(list,level)=>tierOf(list,level)
+// Whether a car or walker out of the picture waits a few frames before it is moved on along its way (road-art.js): from
+// tier 3, never one near the player (d2: metres squared), and at most `REST` seconds, under the 0.1 s a step may take,
+// and RESTS frames (skipped: how many it has waited), so none waits for ever where the clock hardly moves.
+export const REST=.07,RESTFAR=45,RESTS=4
+export const rests=(level,unseen,d2,since,skipped=0)=>level>=3&&unseen===true&&skipped<RESTS&&since>=0&&since<REST&&d2>RESTFAR*RESTFAR
+// How often (ms) the prompts are looked for (main.js): every frame, from tier 2 a little oftener than the HUD shows them.
+export const promptEvery=level=>level>=2?80:0

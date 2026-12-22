@@ -5,6 +5,7 @@
 // many others (an instance) is put away while a see-through stand-in of that one copy is drawn in its place.
 import {T} from './art.js'
 import {G,onFrame,p,w,net,camera,copter,scene,town,testApi} from './game.js'
+import {touched} from './freeze.js'
 import {drawable} from './precompile.js'
 import {together} from './seats.js'
 import {enclosed} from './physics.js'
@@ -199,7 +200,7 @@ function fadeInstance(mesh,i,local){
   const e=free(),g=e&&ghostFor(),c=g&&copyOf(mesh.material)
   if(!c)return
   g.userData.busy=true;g.geometry=mesh.geometry;g.material=c
-  g.matrix.copy(mesh.matrixWorld);g.matrixWorldNeedsUpdate=true;g.setMatrixAt(0,local);g.instanceMatrix.needsUpdate=true
+  g.matrix.copy(mesh.matrixWorld);g.matrixWorldNeedsUpdate=true;touched();g.setMatrixAt(0,local);g.instanceMatrix.needsUpdate=true
   if(mesh.instanceColor){mesh.getColorAt(i,color);g.instanceColor=g.userData.color;g.setColorAt(0,color);g.instanceColor.needsUpdate=true}
   else g.instanceColor=null
   g.castShadow=mesh.castShadow;g.receiveShadow=mesh.receiveShadow;g.customDepthMaterial=mesh.customDepthMaterial
@@ -297,7 +298,7 @@ onFrame(600,dt=>{
     e.k=step(e.k,want,dt)
     if(!want&&e.k===0){drop(e,true);continue}
     e.mat.opacity=e.mat.userData.base*opacity(e.k)
-    if(e.inst){e.ghost.matrix.copy(e.src.matrixWorld);e.ghost.matrixWorldNeedsUpdate=true}
+    if(e.inst){e.ghost.matrix.copy(e.src.matrixWorld);e.ghost.matrixWorldNeedsUpdate=true;touched()}
   }
 })
 testApi({seeThrough:{

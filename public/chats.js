@@ -248,14 +248,16 @@ function talk(t){
   }
 }
 
+let lookAt=0 // B1837: who should stand where is asked five times a second; one being made goes on every frame
 onFrame(343,()=>{
-  const t=now(),city=p.room==='city'
-  if(city){
+  const t=now(),city=p.room==='city',ms=performance.now()
+  if(city&&making?.next().done)making=null
+  if(city&&ms>=lookAt){
+    lookAt=ms+200
     const want=around(),keep=new Set(want.map(key))
     // One begun is always finished, even if it is no longer wanted: then it goes below like any other.
     const s=!making&&want.find(s=>!built.has(key(s)))
     if(s)making=build(s)
-    if(making?.next().done)making=null
     // Past the eighth nearest a pair goes too, but only once it is far enough not to be seen vanishing.
     for(const [id,pair] of [...built])if(!keep.has(id)&&built.size>most&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>60)drop(id,pair)
     // B1198: a pair the weather ends goes once nobody looks.
