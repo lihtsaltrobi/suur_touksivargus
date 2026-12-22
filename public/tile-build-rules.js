@@ -29,7 +29,7 @@ export const AHEAD=8 // seconds, for choose()
 // B1737: doors: a tile's doors are being made too and take their share (door-build-rules.js).
 export function allowance({under,soon,rushing,first,built,doors}){
   if(under)return Infinity
-  if(rushing)return 40
+  if(rushing)return 250 // B1836: behind the loading screen a frame may take long; 40 ms left the builder idle most of the time
   if(first)return 30
   if(soon)return 20
   return (built<4?8:3)-(doors?SHARE:0)

@@ -575,7 +575,10 @@ export function city(root,plugins,warm=()=>()=>true){
     batch(t.g,100,(x,z)=>terrain(t,x,z));yield // B1243: the things' grime is measured from the ground
     while(!painted(t))yield 'wait' // B1728: the sea comes in here, before the tile is frozen
     freeze(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
-    const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
+    // B1836: behind the loading screen a tile no longer waits for its programs: they are started all the same, the
+    // screen hides the frame that finishes them, and it draws a few frames underneath before it lifts (loading.js). The
+    // tiles were built one after another, each waiting up to 2 s, so the screen stayed up twice as long as on 18.12.
+    const ready=warm(t.g,t.dynamic);while(!rushing&&!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)
     if(tile0.entryGroup)t.dynamic.add(tile0.entryGroup) // B1737: its doors stand until new ones are made (places.js)
