@@ -26,7 +26,7 @@ function gather(){
   const now=town.transit.clock?.()??net.now()/1000,out=[]
   for(const v of town.transit.live){
     if(Math.hypot(v.x-p.x,v.z-p.z)>sight+60)continue
-    for(const i of stopsOf(v))for(const q of atStop(v.r,v.dep,i,now,pole(v.r,i)))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push(v.k.rail?{...q,rail:true}:q)
+    for(const i of stopsOf(v))for(const q of atStop(v.r,v.dep,i,now,pole(v.r,i)))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push(v.k.rail?{...q,rail:doorsAt(v.r,i)[0]}:q)
   }
   const t=net.now()/1000
   for(const s of ships()){
@@ -48,7 +48,7 @@ function draw(t){
       crowd.people.set(q.id,o)
     }
     // B1813: off and on a train: on the platform's plane, across the gap too, and not off its back.
-    const deck=!q.ship&&q.rail&&walkOn(town.current(q.x,q.z)?.decks,q.x,q.z,true)
+    const deck=!q.ship&&q.rail&&walkOn(town.current(q.x,q.z)?.decks,q.x,q.z,q.rail)
     if(deck){q.x=deck.x;q.z=deck.z}
     const ground=deck?deck.y:floor(q.x,q.z,o.actor.position.y||undefined)
     const y=q.deck!=null&&q.ship?Math.max(ground,ground+(seaLevel()+q.ship.deck-ground)*q.deck):ground

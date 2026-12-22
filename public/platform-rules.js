@@ -155,12 +155,13 @@ export function standAt(d,x,z){
   return null
 }
 // Where someone walking by the clock (train-folk.js, transit-folk.js) really is: {x,z,y} on the platform's plane, also in
-// the gap to the train's door, and kept on it behind (hold); null off its length.
+// the gap to the train's door, and kept on it behind (hold: true, or B1840 a door {x,z} of the train they
+// use, which may stand at the far edge); null off its length.
 export function walkOn(decks,x,z,hold=false){
   for(const d of decks||[]){
     const [u,v]=toLocal(d,x,z);if(u<d.u0||u>d.u1)continue
-    const a=nearAt(d,u),b=farAt(d,u);if(v<a-2.2||v>b+(hold?7:2.2))continue
-    const w=hold?Math.min(v,b-.35):v,q=w===v?[x,z]:toWorld(d,u,w);return {x:q[0],z:q[1],y:topAt(d,u)}
+    const a=nearAt(d,u),b=farAt(d,u),back=hold&&hold!==true&&toLocal(d,hold.x,hold.z)[1]>(a+b)/2;if(v<a-(back?7:2.2)||v>b+(hold&&!back?7:2.2))continue
+    const w=!hold?v:back?Math.max(v,a+.35):Math.min(v,b-.35),q=w===v?[x,z]:toWorld(d,u,w);return {x:q[0],z:q[1],y:topAt(d,u)}
   }
   return null
 }

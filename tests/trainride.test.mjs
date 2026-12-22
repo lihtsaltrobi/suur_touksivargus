@@ -2,7 +2,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {trainSets,trainCabin,car,carAt,boardSeat,seatEye,atDoor,doorStep,half} from '../public/trainride-rules.js'
+import {measure,meetings,continuity} from '../server/train-stops.mjs'
+import {doorsAt} from '../public/transit-folk-rules.js'
+import {trainSets,trainCabin,openAt,car,carAt,boardSeat,seatEye,atDoor,doorStep,half} from '../public/trainride-rules.js'
 import {cabin,clamp,step,toWorld,validStand,freeSeat,doorway} from '../public/buswalk-rules.js'
 import {leave,stopExit} from '../public/busride-rules.js'
 import {lines,timetable,point,trip} from '../public/transit.js'
@@ -99,4 +101,23 @@ test('the Vikerrong lines call at the stations in order, stand on rails at both 
   // Tallinn to Tartu takes about as long as the real train.
   const tartu=routes.find(r=>r.ref==='T1'&&r.to==='Tartu')
   assert.ok(Math.abs(timetable(tartu).arrive.at(-1)/60-100)<25)
+})
+test('B1840: every train stops at the platform with its doors to it, over the rails all the way, one train a track',()=>{
+  let short=0
+  for(const r of routes){
+    const way=continuity(r)
+    r.names.forEach((name,i)=>{
+      const what=r.ref+' → '+r.to+' '+name,q=measure(r,i,stations.find(s=>s.label===name)),n=q.doors.length
+      assert.ok(way[i].kink<12&&way[i].gap===0,what+' '+JSON.stringify(way[i]));assert.ok(q.right,what)
+      // No mapped rails lead from the Narva line to the platform of Tapa: the Narva trains stop at the nearest track.
+      if(r.ref==='T2'&&name==='Tapa')return assert.ok(q.away<22&&!r.doors,what)
+      assert.ok(q.at>=2&&q.least>.05&&q.least<.25,what+' '+JSON.stringify(q))
+      // At a short platform only the doors at it open, for the people there and for you.
+      const open=r.doors?.[i]
+      assert.deepEqual(open??null,q.at<n?q.doors.flatMap((g,k)=>g===null?[]:[k]):null,what)
+      assert.equal(doorsAt(r,i).length,q.at);assert.equal(openAt(cabin(r.mode),r,i).doorsAt.length,q.at);if(open)short++
+      const e=stopExit(r,i,trainSets[r.mode].length,0);assert.ok(doorsAt(r,i).some(d=>Math.hypot(d.x-e.x,d.z-e.z)<1.4),what+' out by an open door')
+    })
+  }
+  assert.equal(short,6);assert.deepEqual(meetings(routes),[])
 })

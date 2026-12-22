@@ -4,7 +4,7 @@
 // move follows from the shared clock, so all players see the same people. Pure rules; transit-folk.js draws them.
 import {headingOf} from './facing.js'
 import {point,timetable,start,wait,DOORS,laneSide} from './transit.js'
-import {trainSets,car,isTrain} from './trainride-rules.js'
+import {trainSets,car,isTrain,opens} from './trainride-rules.js'
 import {toWorld,lower,raise,berth,lines as ferryLines} from './ferry-rules.js'
 
 export const pace=1.3,early=45 // m/s on foot; seconds before the vehicle comes that the first ones wait at the stop
@@ -48,7 +48,7 @@ function doorsMade(r,i){
     const set=trainSets[r.mode],side=r.sides?.[i]??1,list=[]
     for(let c=0;c<set.n;c++){
       const mid=d-set.L/2-c*(set.L+.4)
-      for(const z of car(set,c).doors){const q=point(r,mid-z,side*1.3),o=point(r,mid-z,side*2.6);list.push({x:q.x,z:q.z,ox:o.x,oz:o.z,dx:q.dx,dz:q.dz,side})}
+      for(const [n,z] of car(set,c).doors.entries()){if(!opens(r,i,c*2+n))continue;const q=point(r,mid-z,side*1.3),o=point(r,mid-z,side*2.6);list.push({x:q.x,z:q.z,ox:o.x,oz:o.z,dx:q.dx,dz:q.dz,side})}
     }
     return list
   }
@@ -78,7 +78,8 @@ export function atStop(r,k,i,now,pole=null){
     // Out of the door, onto the pavement or platform, to the pole or a few metres along, and on away.
     const sx=door.ox-door.x,sz=door.oz-door.z,sl=Math.hypot(sx,sz)||1,ux=sx/sl,uz=sz/sl,along=(hash(seed+4)<.5?-1:1)
     const kerb=[door.ox+ux*(train?2.5:1.2)+door.dx*along*.8,door.oz+uz*(train?2.5:1.2)+door.dz*along*.8]
-    const away=[kerb[0]+door.dx*along*(9+r1*8)+ux*(train?3:.5),kerb[1]+door.dz*along*(9+r1*8)+uz*(train?3:.5)]
+    const far=r.doors?.[i]?1+r1*.8:9+r1*8 // B1840: not past the end of a short platform
+    const away=[kerb[0]+door.dx*along*far+ux*(train?3:.5),kerb[1]+door.dz*along*far+uz*(train?3:.5)]
     const pts=[[door.x,door.z],[door.ox,door.oz],kerb,away],s=t0*(pace+r1*.3)
     if(s>lineOf(pts))continue
     out.push(walker(`${r.index}:${k}:${i}:off:${n}`,seed,'off',pts,s,false))

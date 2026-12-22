@@ -64,6 +64,9 @@ test('B1813: who arrives stands on the platform, and people of the trains keep t
     assert.ok(Math.abs(walkOn([d],...door,true).y-topAt(d,mid))<1e-6,'in the door')
     const q=walkOn([d],...off,true);assert.ok(standAt(d,q.x,q.z)!==null,'not off the back')
     assert.equal(walkOn([d],...toWorld(d,d.u1+30,0),true),null)
+    // B1840: off a train at the far edge of an island: kept from the near edge, and in its door let be.
+    const [x,z]=toWorld(d,mid,farAt(d,mid)+.8),e=walkOn([d],...toWorld(d,mid,nearAt(d,mid)-3),{x,z}),f=walkOn([d],x,z,{x,z})
+    assert.ok(standAt(d,e.x,e.z)!==null&&Math.hypot(f.x-x,f.z-z)<1e-6,s.name)
   }
 })
 test('B1813: the edge blocks whoever walks beside it, its top is stood on; the mesh faces the sky and is one draw',async()=>{

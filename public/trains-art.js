@@ -99,8 +99,8 @@ function build(kind,length,cab){
     box(g,steel,e+.05,.62,0,.5,.22,.3)
     for(const s of [-1,1])box(lamps,0xffffff,e-.1,kind==='skoda'?1.24:1.1,s*(k.tip-.12),.2,.16,.26)
   }
-  // B1815: the same car with its doors open on side s (+1: larger z) and the inside behind them (doorway.js).
-  const skin=meshes(g),open=s=>opened(['train',kind,length,cab,s].join(),skin,()=>trainDoors(doors,length,b,s))
+  // B1815: the same car with its doors open on side s (+1: larger z), all or those at places, and the inside behind them (doorway.js).
+  const skin=meshes(g),open=(s,places=doors)=>opened(['train',kind,length,cab,s,...places.toSorted((a,b)=>a-b)].join(),skin,()=>trainDoors(doors.filter(x=>places.includes(x)),length,b,s))
   return {skin,open,lit:meshes(lit),lamps:cab?meshes(lamps):null}
 }
 function meshes(g){

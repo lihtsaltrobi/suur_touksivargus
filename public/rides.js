@@ -48,6 +48,7 @@ import {charged,drain,power,label,LOW} from './battery-rules.js'
 import {body} from './car-bodies.js'
 import {riderHurt} from './crash-rules.js'
 import {isTrain} from './trainride-rules.js'
+import {stopExit} from './busride-rules.js'
 import {deckOf,onBoard} from './ferry-rules.js'
 import {damage} from './wounds.js'
 import {standing} from './local-npcs.js'
@@ -227,8 +228,9 @@ function platform(stop){
   const v=town.transit.live.filter(v=>isTrain(v.kind)&&v.wait>2&&Math.hypot(v.boxes[0].x-stop.x,v.boxes[0].z-stop.z)<500)
     .sort((a,b)=>Math.hypot(a.boxes[0].x-stop.x,a.boxes[0].z-stop.z)-Math.hypot(b.boxes[0].x-stop.x,b.boxes[0].z-stop.z))[0]
   if(!v)return toast('Praegu ei seisa perroonil ühtegi rongi · proovi hetke pärast uuesti')
-  const b=v.boxes[0],side=v.r.sides?.[v.next-1]??1,k=side*2.6,x=b.x+k*Math.cos(b.a),z=b.z-k*Math.sin(b.a)
-  w.warp(x,z,Math.atan2(x-b.x,z-b.z))
+  // B1840: by a door that is at the platform.
+  const {x,z}=stopExit(v.r,v.next-1,v.k.sections*(v.k.length+.4),0),b=v.boxes.slice(0,v.k.sections).reduce((m,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(m.x-x,m.z-z)?b:m),side=v.r.sides?.[v.next-1]??1
+  w.warp(x,z,Math.atan2(side*Math.cos(b.a),-side*Math.sin(b.a)))
   p.y=floor(p.x,p.z)+.13;G.grounded=true;G.vy=0;net.update()
   toast('Perroonil · '+v.r.ref+' → '+v.r.to+' · E läheb rongile')
 }

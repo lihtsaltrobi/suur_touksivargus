@@ -3,7 +3,7 @@
 // C (or G) to stand up beside it and to sit down again at a free seat, the inside of the car you are in, doors that
 // open on the platform side, the screens with the next stop and the arrival time, and stepping out through an
 // open door. Rules in trainride-rules.js, the cars in trainride-art.js.
-import {isTrain,trainSets,boardSeat,seatEye,carAt,atDoor,floor as F,gap} from './trainride-rules.js'
+import {isTrain,trainSets,boardSeat,seatEye,carAt,atDoor,opens,openAt,floor as F,gap} from './trainride-rules.js'
 import {cabin,toWorld,freeSeat} from './buswalk-rules.js'
 import {seatIn,standing,up,sit} from './buswalk.js'
 import {board,names} from './busride.js'
@@ -130,7 +130,7 @@ onPrompt(48,()=>{
   const v=riding(),s=standing()
   if(!v||!s||at(v)<0)return
   const side=v.r.sides?.[at(v)]??1
-  if(atDoor(cabin(v.kind),s,side))return ask('E','Välju · '+names(v)[at(v)],()=>{v.off=true})
+  if(atDoor(openAt(cabin(v.kind),v.r,at(v)),s,side))return ask('E','Välju · '+names(v)[at(v)],()=>{v.off=true})
 })
 function unfurnish(){
   if(!room)return
@@ -196,7 +196,7 @@ onFrame(230,dt=>{
   // The doors slide open on the platform side while it stands at a station.
   const stop=at(v),side=stop>=0?v.r.sides?.[stop]??1:1
   doors=Math.max(0,Math.min(1,doors+(stop>=0&&v.wait>1.2?dt:-dt)*1.6))
-  if(room)slide(room.g,doors,side)
+  if(room)slide(room.g,doors,side,n=>stop<0||opens(v.r,stop,room.i*2+n))
   if(display){
     const all=names(v),i=upcoming(v),dest=v.dest??v.r.stops.length-1,now=town.transit.clock()
     display.draw('Vikerrong '+v.r.ref+' → '+v.r.to+' · '+all[dest]+' '+realTime(now+until(v.r,v.dep,dest,now)),

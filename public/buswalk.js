@@ -8,6 +8,7 @@ import {dispose} from './art.js'
 import {furnish as inside} from './bus-cabin.js'
 import {seatEye} from './bus-cabin-rules.js'
 import {at,upcoming} from './busride-rules.js'
+import {openAt} from './trainride-rules.js'
 import {names} from './busride.js'
 import {daylightAt} from './clock.js'
 import {toast} from './hud.js'
@@ -107,7 +108,7 @@ export function doorOut(v){
   // B1438: out of a train by the door nearest your seat, onto the platform side.
   const from=stand?.v===v?stand:chair?.v===v?chair:c?.train&&seated
   if(!from||!c)return null
-  const d=doorway(c,from.z),side=c.train?v.r.sides?.[Math.max(0,v.next-1)]??1:1
+  const i=Math.max(0,v.next-1),d=doorway(c.train?openAt(c,v.r,i):c,from.z),side=c.train?v.r.sides?.[i]??1:1
   return toWorld(c,v.boxes,d.x*side,d.z)
 }
 // Before view.js reads it: a ride that ended or a reload (busride.js reseat) leaves you seated.

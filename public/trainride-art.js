@@ -4,7 +4,7 @@
 // doors, luggage racks, poles, light strips, screens with the next stop, a WC and a bike and wheelchair corner.
 import {T,box,cyl,group,batch,sign,painted} from './art.js'
 import {coach} from './trains-art.js'
-import {trainSets,car,flip,floor as F,ceil,half,aisle} from './trainride-rules.js'
+import {trainSets,car,flip,opens,floor as F,ceil,half,aisle} from './trainride-rules.js'
 import {lookOf} from './train-inside-rules.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffd996}),white=new T.MeshBasicMaterial({color:0xfff6dc}),red=new T.MeshBasicMaterial({color:0xe8202a})
@@ -24,8 +24,13 @@ function outside(mode){
     if(lamps)add(lamps,i===0?white:red)
     // B1815: the doors open on the platform side while the train stands at a station (doorway.js): the car's own mesh takes
     // that shape. side: +1 right of travel, which is the shape's larger z once turned to the front, and its smaller at the back.
-    let was=0
-    const doors=side=>{if(side!==was){was=side;s.geometry=side?open(side*(flip(set,i)<0?1:-1)):skin}}
+    // B1840: which(n): whether the car's door n opens; the others stay shut.
+    let was=''
+    const f=flip(set,i),places=car(set,i).doors
+    const doors=(side,which)=>{
+      const on=side?places.filter((z,n)=>which(n)):[],key=on.length?side+':'+on:''
+      if(key!==was){was=key;s.geometry=key?open(side*(f<0?1:-1),on.map(z=>z*f)):skin}
+    }
     if(i===0)sign(g,ref+'  '+to,0,3.25,-set.L/2+.4,1.6,.26,'#101418','#ffb21e',true)
     g.userData.train={skin:s,panes,doors}
     return g
@@ -39,7 +44,7 @@ for(const mode of [16,32]){
   trainKinds[mode]={name:'Vikerrong',title:'train',length:set.L,sections:set.n,side:0,floor:F,tag:1.9,rail:true,build:outside(mode),
     update(v){
       const at=v.wait>0?v.next-1:-1,side=at>=0?v.r.sides?.[at]??1:0
-      for(const part of v.parts){const t=part.userData.train;if(!t)continue;t.panes.visible=lights.on;t.doors(side)}
+      for(const [i,part] of v.parts.entries()){const t=part.userData.train;if(!t)continue;t.panes.visible=lights.on;t.doors(side,n=>opens(v.r,at,i*2+n))}
     }}
 }
 // The screens every car shows: line, next stop and when. B1556: as in Elron's cars, a strip of orange LED letters on
@@ -123,7 +128,7 @@ export function inside(mode,i,display,first=false){
         box(leaf,0xc4c9cd,0,(F+2.62)/2,0,.05,2.62-F,.72)
         box(leaf,0x3d5566,0,1.95,-s*.04,.06,1.1,.4)
         box(leaf,0x2a2e35,0,F+.9,-s*.34,.07,1.2,.04)
-        leaves.push({leaf,z,s,d})
+        leaves.push({leaf,z,s,d,n:c.doors.indexOf(z)})
       }
       // The open-door button by each door.
       box(g,0x2f9e4c,d*(wx-.06),1.55,z+.95,.03,.12,.12)
@@ -206,6 +211,6 @@ export function inside(mode,i,display,first=false){
   return g
 }
 // Door leaves at open (0 shut, 1 open) on side (+1 right); the far side stays shut.
-export function slide(g,open,side){
-  for(const {leaf,z,s,d} of g.userData.leaves)leaf.position.z=z+s*(.37+(d===side?open*.72:0))
+export function slide(g,open,side,which=()=>true){
+  for(const {leaf,z,s,d,n} of g.userData.leaves)leaf.position.z=z+s*(.37+(d===side&&which(n)?open*.72:0))
 }

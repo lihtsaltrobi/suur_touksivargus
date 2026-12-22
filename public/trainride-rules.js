@@ -77,6 +77,10 @@ export function seatEye(s,look=0,pitch=.126){
 export function atDoor(c,s,side){
   return c.doorsAt.some(d=>Math.abs(d-s.z)<.65)&&s.x*side>c.half-c.r-.05
 }
+// B1840: the train standing at stop i of line r with the doors that open there: at a platform shorter than the train
+// only those at it (r.doors, counted from the front).
+export const opens=(r,i,n)=>!r.doors?.[i]||r.doors[i].includes(n)
+export const openAt=(c,r,i)=>r.doors?.[i]?{...c,doorsAt:r.doors[i].map(n=>c.doorsAt[n])}:c
 // The point on the platform outside the door nearest z, in the cabin frame.
 export function doorStep(c,z,side=1){
   const d=c.doorsAt.reduce((m,u)=>Math.abs(u-z)<Math.abs(m-z)?u:m,c.doorsAt[0])

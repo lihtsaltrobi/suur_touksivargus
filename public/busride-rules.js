@@ -1,6 +1,8 @@
 // B975: riding a bus, trolleybus or tram past stops. Pure rules, so node tests can import them.
 // v is a fleet vehicle (buses.js): v.next is the stop it drives to, or the one past where it waits.
 import {point,pose} from './transit.js'
+import {cabin} from './buswalk-rules.js'
+import {openAt} from './trainride-rules.js'
 
 // Stop names along the route: the named platform within 60 m of each stop (transit.json stops are
 // [x,z,name,mode]), else the street there, else a number. Kept on the route once known.
@@ -46,8 +48,8 @@ export const canHurry=v=>!!v&&v.next<v.r.stops.length
 // Where a passenger stands after leaving at stop i, as carry() in rides.js steps them out of a vehicle
 // of the given length standing there: beside the front section's doors, facing along the line.
 export function stopExit(r,i,length,side){
-  // B1438: a train (length: the whole set) lets you out on the platform side by its middle, near enough for the narrowest island platform (B1813).
-  if(r.sides){const q=point(r,r.stops[i]-length/2,r.sides[i]*2.55);return {x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)}}
+  // B1438: a train (length: the whole set) lets you out on the platform side by the open door nearest its middle (B1840), near enough for the narrowest island platform (B1813).
+  if(r.sides){const c=cabin(r.mode),back=openAt(c,r,i).doorsAt.map(z=>z+c.L/2).reduce((m,b)=>Math.abs(b-length/2)<Math.abs(m-length/2)?b:m),q=point(r,r.stops[i]-back,r.sides[i]*2.55);return {x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz)}}
   const c=pose(r,r.stops[i]-length/2+3.5,7,side)
   return {x:c.x+Math.cos(c.a)*2.3,z:c.z-Math.sin(c.a)*2.3,a:c.a}
 }
