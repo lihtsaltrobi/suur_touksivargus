@@ -49,7 +49,7 @@ export function inBay(v){
 export const rare={
   kuldnokk:{name:'Kuldnokk 1500',type:'Wagon',color:0xc9a64a,x:96702.39,z:74792.95,a:1.9086,from:360,to:540,
     town:'Jõgeva',where:'Jõgeval Põllu tänaval vanahärra hoovis',when:'hommikul 6–9'},
-  oolind:{name:'Tuulispask Öölind',type:'Sport',color:0x14182a,x:-12887.89,z:118377.53,a:4.1033,from:1320,to:180,
+  oolind:{name:'Lambaorgini Öölind',type:'Sport',color:0x14182a,x:-12887.89,z:118377.53,a:4.1033,from:1320,to:180,
     town:'Pärnu',where:'Pärnus Mere puiestee parklas',when:'öösel 22–3'},
   kajakas:{name:'Põrsas Kajakas',type:'Coupe',color:0xeae2c6,x:-68198.9,z:55126.88,a:1.8431,from:720,to:960,
     town:'Haapsalu',where:'Haapsalus veetorni juures parklas',when:'keskpäeval 12–16'},

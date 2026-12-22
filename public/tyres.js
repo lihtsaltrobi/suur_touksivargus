@@ -4,11 +4,12 @@
 // buses.js draw them: half track, front and rear axle z, tyre diameter, and the
 // body's roof height, which shields the tyres on the far side.
 export const wheelSpots={
-  Car:[.775,-1.32,1.32,.65,1.45],Sport:[.91,-1.34,1.34,.69,1.2],SUV:[.835,-1.43,1.43,.74,1.8],
+  Car:[.775,-1.32,1.32,.65,1.45],Sport:[.845,-1.34,1.34,.69,1.17],SUV:[.835,-1.43,1.43,.74,1.8],
   Coupe:[.765,-1.18,1.18,.63,1.35],Crossover:[.825,-1.38,1.38,.74,1.63],
   Estate:[.79,-1.39,1.39,.65,1.48],Wagon:[.8,-1.4,1.4,.66,1.43],Saloon:[.8,-1.4,1.4,.66,1.42],Van:[.88,-1.52,1.52,.76,2],
   Pemm:[.795,-1.42,1.42,.67,1.43],Laada:[.685,-1.23,1.23,.59,1.46],Aiksamm:[.64,-.93,.93,.52,1.52], // B1884
   Aukude:[.795,-1.42,1.42,.67,1.43],Toidujota:[.815,-1.36,1.36,.72,1.69],Tosla:[.795,-1.42,1.42,.67,1.45],
+  Hiiluks:[.815,-1.48,1.48,.79,1.8],Fantoom:[.86,-1.65,1.65,.78,1.65],
   Hatch:[.765,-1.3,1.3,.636,1.48],Touring:[.765,-1.3,1.3,.636,1.48], // B1616: how the ride-hailing cars look; they ride as a Car
   Patrol:[.79,-1.35,1.35,.65,1.46],Mupo:[.79,-1.35,1.35,.65,1.46], // B1820: the police estate, which rides as a Car
   Bus:[1.06,-4.6,4.8,.96,3],

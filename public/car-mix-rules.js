@@ -4,7 +4,7 @@
 // Every kind of body in sight costs some draw calls (its near mesh, its far one, the parked ones, their shadows), so more
 // kinds may not mean more kinds at once: beside the few that are everywhere, a stretch of the country STRIP metres wide has
 // two of the others at most, and the stretch beside it shares one of them. Whoever stands on the border of two sees six
-// kinds, as many as there were in all before; nobody sees the third stretch from there.
+// kinds, as many as there were in all before; nobody sees the third stretch from there. The two exotics (exoticOf) are extra.
 import {project} from './projection.js'
 
 export const centres=[[24.734286,59.43847],[26.7066249,58.3736865],[28.1990496,59.3684526]].map(project)
@@ -23,22 +23,22 @@ export function placeOf(x,z){
 
 // ---- The others, by the strip. Strip 0 has the whole of downtown Tallinn. A strip has its own and the next one's.
 export const STRIP=3000
-const near={'-4':'Tosla','-3':'Aiksamm','-2':'Toidujota','-1':'Aukude',0:'Coupe',1:'Tosla',2:'Aukude',3:'Sport',4:'Toidujota',5:'Tosla',6:'Crossover',
+const near={'-4':'Tosla','-3':'Aiksamm','-2':'Toidujota','-1':'Aukude',0:'Coupe',1:'Tosla',2:'Aukude',3:'SUV',4:'Toidujota',5:'Tosla',6:'Crossover',
   [stripOf(centres[1][0])]:'Tosla'} // Tartu
-const rare=['Sport','Coupe','Crossover'],tall=['SUV','Toidujota']
+const rare=['Coupe','Crossover'],tall=['SUV','Toidujota']
 export function stripOf(x){return Math.floor((x-600)/STRIP+.5)}
 export function own(i){
   if(i in near)return near[i]
   const k=((i%8)+8)%8,odd=((Math.floor(i/8)%2)+2)%2
-  return k===0||k===4?'Laada':k===1||k===5?'Aukude':k===2?tall[odd]:k===6?tall[1-odd]:k===3?'Aiksamm':rare[((Math.floor(i/8)%3)+3)%3]
+  return k===0||k===4?'Laada':k===1||k===5?'Aukude':k===2?'Hiiluks':k===6?tall[odd]:k===3?'Aiksamm':rare[odd]
 }
 // The electric one keeps to Tallinn, Tartu and their suburbs, the moped car to the small towns and the suburbs of all.
 export const plugged=18e3
 const fits=(kind,x,z)=>kind!=='Tosla'||centres.slice(0,2).some(([u,v])=>Math.hypot(x-u,z-v)<plugged)
 // The shares in 32 cars, the rest are the ordinary car. The big saloon is everywhere; the old square one keeps to the
-// country and the small towns. The long estate takes its places from the ordinary estate, and in the middle of Tallinn (the
+// country and the small towns, the pickup too (one in the city now and then). The long estate takes its places from the ordinary estate, and in the middle of Tallinn (the
 // strips -1 to 1) it stands instead of it: so there is room there for one more kind.
-const few={city:{Laada:1,Aiksamm:1,Sport:2,SUV:4,Aukude:4,Tosla:4},town:{Laada:2,Aiksamm:1,Aukude:4}}
+const few={city:{Laada:1,Aiksamm:1,Hiiluks:1,SUV:4,Aukude:4,Tosla:4},town:{Laada:2,Aiksamm:1,Aukude:4,Hiiluks:3}}
 export function mixAt(x,z){
   const place=placeOf(x,z),i=stripOf(x),pair=[own(i),own(i+1)].filter(k=>fits(k,x,z))
   if(place==='downtown')return {Crossover:2,Coupe:4,Tosla:4,Pemm:6,Aukude:5}
@@ -55,13 +55,38 @@ export function mixAt(x,z){
   }
   // The country has one of the pair, its own where that fits: no moped car on the highways.
   const one=pair.find(k=>k!=='Aiksamm')
-  return one==='Laada'?{Pemm:2,Laada:4,Estate:18}:one==='Aukude'?{Pemm:2,Aukude:5,Estate:16}:one?{Pemm:3,[one]:tall.includes(one)?3:2,Estate:18}:{Pemm:3,Estate:19}
+  return one==='Laada'?{Pemm:2,Laada:4,Estate:18}:one==='Aukude'?{Pemm:2,Aukude:5,Estate:16}:one==='Hiiluks'?{Pemm:2,Hiiluks:4,Estate:17}:one?{Pemm:3,[one]:tall.includes(one)?3:2,Estate:18}:{Pemm:3,Estate:19}
 }
 // n: 0..31.
 export function kindAt(x,z,n){
   let sum=0
   for(const [kind,share] of Object.entries(mixAt(x,z)))if(n<(sum+=share))return kind
   return 'Car'
+}
+
+// ---- The two exotics (round 3), the supercar and the great limousine, come on top of the six kinds, so no more than one of them may be
+// in sight. They live only where money does: the middle of Tallinn and Tartu, Pärnu's beach side, Viimsi. The game draws the
+// traffic and the car parks of 3 by 3 tiles (city.js), so every third tile each way may have one, and of any nine tiles there is
+// never more than one that may. There it is either one car of the traffic or one that stands in a car park, never both.
+export const exotics=['Sport','Fantoom'],TILE=300
+const rich=[[600,0,downtown],[...centres[1],downtown],[-12300,118200,1500],[...project([24.83,59.505]),2500]]
+export const luxury=(x,z)=>rich.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)
+// What the tile with its middle at (x,z) may have: null or {type, where: 'road' or 'park'}.
+export function exoticOf(x,z){
+  const i=Math.round(x/TILE),j=Math.round(z/TILE)
+  if(i%3||j%3||!luxury(x,z))return null
+  let h=Math.imul(i,0x27d4eb2d)^Math.imul(j,0x165667b1);h=Math.imul(h^h>>>15,0x85ebca6b);h=(h^h>>>13)>>>0
+  return {type:exotics[h&1],where:(h>>>1)%5<3?'road':'park'}
+}
+// The exotic for a car of the traffic with the hash h of its id, or null. One id in six draws it; the first of a tile keeps it
+// (road-art.js) and the others are what they would be without it.
+export const exoticAt=(x,z,where,h)=>{const q=exoticOf(x,z);return q&&q.where===where&&h%6===0?q.type:null}
+// Of a tile's car parks the one place that has it: the least hash of its place. cars: [{x,z}], home as they are laid out.
+export function exoticPlace(x,z,cars){
+  const q=exoticOf(x,z);if(!q||q.where!=='park'||!cars.length)return null
+  let best=0,least=Infinity
+  cars.forEach((c,k)=>{let h=Math.imul(Math.round(c.x*10),73856093)^Math.imul(Math.round(c.z*10),83492791);h=(h^h>>>14)>>>0;if(h<least){least=h;best=k}})
+  return {type:q.type,k:best,h:least}
 }
 
 // ---- The moped car goes 45 km/h: it keeps to the streets where that holds nobody up much, none above SLOW km/h.

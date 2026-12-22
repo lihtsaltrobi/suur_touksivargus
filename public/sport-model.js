@@ -1,4 +1,4 @@
-// B1619: the car bodies made in Blender: the sports car (tools/blender/sportcar.py writes models/sportcar.glb) and
+// B1619: the car bodies made in Blender: the sports car (tools/blender/orkaan.py writes models/sportcar.glb) and
 // B1616: the ride-hailing hatch and estate (tools/blender/hatch.py, both in models/hatch.glb), B1819: the ordinary car (car.py) and the family saloon
 // with its estate (saloon.py, both in models/saloon.glb), the traffic's estate and tall SUV (estate.py, models/estate.glb, models/suv.glb), its crossover and its coupe
 // (crossover.py, coupe.py). Loaded once when the
@@ -15,11 +15,11 @@
 // When a file cannot be had, the hand-built model stands in (blender.<body> is null).
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
-import {PLAIN,GLASS,HEAD,TAIL} from './car-shine-rules.js'
+import {PLAIN,GLASS,HEAD,TAIL,PAINT} from './car-shine-rules.js'
 
 const files={'car.glb':['Car'],'saloon.glb':['Saloon','Wagon'],'estate.glb':['Estate'],'suv.glb':['SUV'],'crossover.glb':['Crossover'],'coupe.glb':['Coupe'],'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring'],'van.glb':['Van'],'patrol.glb':['Patrol'],'lorry.glb':['Lorry'],'machines.glb':['Machine'],'cycles.glb':['Cycle']}
-// B1884: more cars of the traffic (tools/blender/pemm.py, laada.py, aiksamm.py, aukude.py, toidujota.py, tosla.py). The start does not wait for these: see whenIn below.
-const lateFiles={'pemm.glb':['Pemm'],'laada.glb':['Laada'],'aiksamm.glb':['Aiksamm'],'aukude.glb':['Aukude'],'toidujota.glb':['Toidujota'],'tosla.glb':['Tosla']}
+// B1884: more cars of the traffic (tools/blender/pemm.py, laada.py, aiksamm.py, aukude.py, toidujota.py, tosla.py, hiiluks.py, fantoom.py). The start does not wait for these: see whenIn below.
+const lateFiles={'pemm.glb':['Pemm'],'laada.glb':['Laada'],'aiksamm.glb':['Aiksamm'],'aukude.glb':['Aukude'],'toidujota.glb':['Toidujota'],'tosla.glb':['Tosla'],'hiiluks.glb':['Hiiluks'],'fantoom.glb':['Fantoom']}
 async function bytes(file){
   const url=new URL('./models/'+file,import.meta.url)
   // The node tests read the file itself.
@@ -44,12 +44,15 @@ export async function load(file,names=files[file]||lateFiles[file]){
   return bodies
 }
 // What each part is: its colour (paint: the car's own) and its kind for the shared car material (car-shine.js).
+// B1884: the great limousine's bonnet and roof are of a second colour: silver, or what `seconds` has for its paint.
+export const seconds={0x5a1626:0xf0e4c8}
 export const looks={
   paint:[null,null],glass:[0x214065,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],black:[0x202838,PLAIN],
   chrome:[0xdce9f6,PLAIN],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],well:[0x16171a,PLAIN],
   red:[0xd5262b,PLAIN],blue:[0x1a5fb4,PLAIN],neon:[0xdcf01e,PLAIN],beacon:[0x3d8bff,PLAIN],seam:[0x8b939d,PLAIN],navy:[0x1c2850,PLAIN],sky:[0x4ea4e0,PLAIN], // B1820: the van's, the police's
   bark:[0x6d4a30,PLAIN],bark2:[0x8a6444,PLAIN],wood:[0xe0b27a,PLAIN],maize:[0xe8c33a,PLAIN], // the logs, the rims of the tractor
   sign:[0xfff9e9,PLAIN,1.8], // B1822: a word that stays white in the shade (its red below 2: car-shine.js keeps the kind above that)
+  second:[0xd3d8dc,PAINT],
   tyre:[0x202838,PLAIN],rim:[0xdce9f6,PLAIN],hub:[0x444253,PLAIN]
 }
 const materials=new Map()
@@ -62,7 +65,7 @@ export function addParts(o,parts,prefix,paint,glass){
     const what=name.slice(prefix.length)
     if(prefix===''&&/_/.test(what))continue
     const look=looks[what];if(!look)continue
-    const m=new T.Mesh(geo,material(what==='paint'?paint:what==='glass'&&glass!=null?glass:look[0],look[2]))
+    const m=new T.Mesh(geo,material(what==='paint'?paint:what==='glass'&&glass!=null?glass:what==='second'?seconds[paint]??look[0]:look[0],look[2]))
     if(look[1]!==null)m.userData.kind=look[1]
     o.add(m)
   }

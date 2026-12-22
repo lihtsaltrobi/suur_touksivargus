@@ -1,6 +1,6 @@
 // B1884: cars after those one sees in Estonia, with made-up names (parody-names.js): the big rear-driven saloon (Pemm), the
-// square one of the eighties (Laada) and the moped car (Aiksamm); the long all-wheel-driven estate (Aukude), the angular hybrid (Toidujota) and the electric saloon (Tosla). All are made in Blender (tools/blender/pemm.py,
-// laada.py, aiksamm.py, aukude.py, toidujota.py, tosla.py); the plain bodies here stand in, on the same wheels, when a file could not be loaded (sport-model.js).
+// square one of the eighties (Laada) and the moped car (Aiksamm); the long all-wheel-driven estate (Aukude), the angular hybrid (Toidujota) and the electric saloon (Tosla); the pickup (Hiiluks) and the great limousine (Fantoom). All are made in Blender (tools/blender/pemm.py,
+// laada.py, aiksamm.py, aukude.py, toidujota.py, tosla.py, hiiluks.py, fantoom.py); the plain bodies here stand in, on the same wheels, when a file could not be loaded (sport-model.js).
 import {ink,white,box,form} from './prims-art.js'
 import {bodies,wheels,wipers,blenderBody} from './vehicles-art.js'
 import {blender} from './sport-model.js'
@@ -21,7 +21,12 @@ const plain={
   Toidujota:{body:[[.28,1.72,4.3,.03],[.55,1.86,4.52,.03],[.92,1.84,4.42,.05],[1.08,1.7,4.16,.08]],glass:[[1.06,1.7,3.1,.62],[1.56,1.38,2.1,.8]],roof:[[1.54,1.4,2.2,.8],[1.67,1.28,1.96,.8]],
     front:[.64,.87,-2.16,.42,.1],rear:[.72,.99,2.22,.38,.12],bar:[.4,1.7,ink],spokes:5,screen:[[1.13,1.35,0,-.92],[1.6,0,0,-.24]]},
   Tosla:{body:[[.2,1.7,4.36,.05],[.42,1.83,4.6,.05],[.8,1.82,4.4,.14],[.97,1.66,3.9,.3]],glass:[[.95,1.66,2.7,.4],[1.42,1.2,.8,.28]],roof:[[1.4,1.22,.84,.28],[1.43,1.16,.7,.28]],
-    front:[.64,.66,-2.1,.34,.11],rear:[.7,.83,2.31,.4,.15],bar:[.3,1.6,ink],spokes:5,screen:[[1.0,1.33,0,-.98],[1.4,0,0,-.12]]}
+    front:[.64,.66,-2.1,.34,.11],rear:[.7,.83,2.31,.4,.15],bar:[.3,1.6,ink],spokes:5,screen:[[1.0,1.33,0,-.98],[1.4,0,0,-.12]]},
+  // Round 3.
+  Hiiluks:{body:[[.42,1.72,4.7,.02],[.6,1.87,4.94,.02],[1.0,1.86,4.86,.02],[1.16,1.7,4.7,.04]],glass:[[1.14,1.66,1.95,-.13],[1.7,1.36,1.15,.17]],roof:[[1.68,1.38,1.2,.17],[1.79,1.26,1.04,.17]],
+    front:[.66,.95,-2.38,.42,.12],rear:[.78,.94,2.46,.14,.34],bar:[.55,1.72,ink],spokes:5,screen:[[1.2,1.4,0,-1.12],[1.72,0,0,-.38]]},
+  Fantoom:{body:[[.24,1.76,4.8,.02],[.46,1.92,5.06,.02],[.95,1.9,4.98,.02],[1.1,1.74,4.6,-.02]],glass:[[1.08,1.72,2.6,.32],[1.55,1.34,1.36,.44]],roof:[[1.53,1.36,1.42,.44],[1.64,1.24,1.24,.44]],
+    front:[.66,.83,-2.5,.42,.12],rear:[.74,.76,2.54,.24,.2],bar:[.38,1.7,chrome],spokes:5,screen:[[1.16,1.4,0,-1.0],[1.6,0,0,-.26]]}
 }
 export function plainBody(o,type,color,glass=pane,n=-12){
   const q=plain[type]

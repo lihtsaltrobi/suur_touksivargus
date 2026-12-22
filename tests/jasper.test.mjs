@@ -119,7 +119,7 @@ test('B1571 which car is which item: rare ones first as themselves, patrol cars 
   assert.equal(match(inBayCar('Wagon')),null);assert.equal(match(inBayCar('Wagon',rareId('kuldnokk'))).id,'kuldnokk')
   assert.equal(refuse(inBayCar('Wagon',rareId('kuldnokk')),['kuldnokk']),lines.had)
   assert.equal(rareOf('rare:kajakas'),'kajakas');assert.equal(rareOf('rare:x'),'');assert.equal(rareOf(5),'')
-  assert.equal(rareName('rare:oolind'),'Tuulispask Öölind');assert.equal(rareName('traffic:1'),'')
+  assert.equal(rareName('rare:oolind'),'Lambaorgini Öölind');assert.equal(rareName('traffic:1'),'')
 })
 
 test('B1571 the rare cars: one place each in its own town, only in its hours, a valid shared ride',()=>{

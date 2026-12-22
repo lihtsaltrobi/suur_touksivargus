@@ -63,6 +63,9 @@ export const types={
   Aukude:['i6',{idleRpm:750,redline:6600,body:[125,350],bodyDb:5,cutoff:1200}],
   Toidujota:['i4',{pulse:.72,redline:5200,body:[130,310],bodyDb:3,cutoff:780,intake:[1200,.05],mech:.02,lope:.12}],
   Tosla:['electric'],
+  // Round 3: a rough working diesel; twelve soft cylinders that one hardly hears.
+  Hiiluks:['diesel',{amps:[1,.92,1.05,.93],redline:4000,body:[75,175],clatter:.62,turbo:.03}],
+  Fantoom:['i6',{cylinders:12,amps:[1,.98,.99,1,.98,1,.99,1,.98,1,.99,.98],pulse:.8,idleRpm:560,redline:5200,body:[60,170],bodyDb:3,cutoff:620,intake:[900,.04],mech:.01,lope:.05}],
   Crossover:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],redline:4800,body:[80,190],turbo:.05}],
   SUV:['diesel'],Van:['diesel',{body:[80,180]}],
   Truck:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:600,redline:2600,body:[55,120],turbo:.07,clatter:.6}],

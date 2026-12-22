@@ -5,7 +5,7 @@ import {solid,inside} from './shapes.js'
 import {hulls} from './thing-rules.js'
 // The top of a body style along its length, metres over the ground it stands on, read off the models (parked-cars.js,
 // vehicles-art.js, varbola-cars-art.js): [bonnet and boot, foot of the windscreen, roof from, roof to, foot of the rear
-// window]. Front at negative v (see toLocal); between the feet of the glass and the roof the top rises evenly.
+// window, a pickup's bed: half its width, from where to where, its floor]. Front at negative v (see toLocal); between the feet of the glass and the roof the top rises evenly.
 const shapes={
   Car:[.96,-1,-.18,1.7,1.94], // B1819: the compact hatchback, its roof carried to the tailgate
   Saloon:[.98,-.92,-.05,1.08,1.72], // B1819: and the Wagon, saloon.glb
@@ -13,7 +13,7 @@ const shapes={
   Wagon:[.95,-.92,-.05,2.08,2.34],
   SUV:[1.12,-1.02,-.32,2.25,2.38], // B1819: suv.glb
   Crossover:[1.02,-.93,-.1,1.7,2.22], // B1883: crossover.glb
-  Sport:[.76,-.6,.2,.75,2.1], // B1619: the 911-like roof arching over to the tail
+  Sport:[.83,-1.15,-.12,.42,1.9], // B1884: sportcar.glb, the wedge
   Coupe:[.785,-.6,-.1,.6,1.8], // B1883: coupe.glb, one line from the roof to the tail
   Pemm:[1.0,-.86,-.02,1.0,1.72], // B1884: pemm.glb, laada.glb, aiksamm.glb
   Laada:[.9,-.66,-.14,.96,1.3],
@@ -21,6 +21,8 @@ const shapes={
   Aukude:[.97,-.84,.02,1.75,2.4], // aukude.glb, toidujota.glb, tosla.glb
   Toidujota:[1.08,-.96,-.2,2,2.24],
   Tosla:[.97,-1.02,-.1,.68,1.72],
+  Hiiluks:[1.17,-1.12,-.36,.74,.83,{x:.73,from:.885,to:2.4,floor:.88}], // hiiluks.glb: one stands in its open bed
+  Fantoom:[1.1,-1,-.24,1.1,1.62], // fantoom.glb
   Van:[1.06,-2.2,-1.6,2.45,2.45]
 }
 // The footprint of the vehicle from the ground it stands on (y) up to its roof. null for a type without a hull.
@@ -38,7 +40,8 @@ export function body(x,y,z,type,a,high=hulls[type]?.high){
 export function top(b,x,z){
   const f=b.shape
   if(!f)return b.h
-  const [belt,g0,r0,r1,g1]=f,low=b.base+belt,v=Math.max(-b.d/2,Math.min(b.d/2,(z-b.z)*b.c+(x-b.x)*b.s))
+  const [belt,g0,r0,r1,g1,bed]=f,low=b.base+belt,v=Math.max(-b.d/2,Math.min(b.d/2,(z-b.z)*b.c+(x-b.x)*b.s))
+  if(bed&&v>bed.from&&v<bed.to&&Math.abs((x-b.x)*b.c-(z-b.z)*b.s)<bed.x)return b.base+bed.floor
   if(v>=r0&&v<=r1)return b.h
   if(v<=g0||v>=g1)return low
   return v<r0?low+(b.h-low)*(v-g0)/(r0-g0):b.h-(b.h-low)*(v-r1)/(g1-r1)

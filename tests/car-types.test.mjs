@@ -16,7 +16,7 @@ import {rides} from '../public/whoosh-rules.js'
 import {soft} from '../public/lean-rules.js'
 import {cars} from '../public/parody-names.js'
 import {doors} from '../public/acts.js'
-import {body} from '../public/car-bodies.js'
+import {body,top} from '../public/car-bodies.js'
 import {types as farTypes} from '../public/far-cars-rules.js'
 import {worth} from '../public/kapajev-rules.js'
 import {share} from '../public/stickers-rules.js'
@@ -25,22 +25,22 @@ import {blender,late,isIn} from '../public/sport-model.js'
 import {paints,bodywork} from '../public/traffic.js'
 import {least} from '../public/trucks-rules.js'
 import {validState} from '../server/state.mjs'
-import {centres,towns,mixAt,placeOf,stripOf,own,STRIP,SLOW,slowEdge,housed} from '../public/car-mix-rules.js'
+import {centres,towns,mixAt,placeOf,stripOf,own,STRIP,SLOW,slowEdge,housed,exotics,exoticOf,exoticPlace,luxury,TILE} from '../public/car-mix-rules.js'
 
 const everywhere=[]
 for(let x=-150e3;x<210e3;x+=1000)for(let z=0;z<235e3;z+=5000)everywhere.push([x,z])
 for(const [u,v] of [[600,0],...centres,...towns.map(([,u,v])=>[u,v])])for(let x=-7500;x<=7500;x+=750)for(let z=-7500;z<=7500;z+=750)everywhere.push([u+x,v+z])
 const kindsAt=(x,z)=>['Car',...Object.keys(mixAt(x,z))]
-const traffic=new Set(everywhere.flatMap(([x,z])=>kindsAt(x,z)))
+const traffic=new Set([...everywhere.flatMap(([x,z])=>kindsAt(x,z)),...exotics])
 
 test('every car of the traffic is in every table that knows the cars by name',()=>{
-  assert.deepEqual([...traffic].sort(),['Aiksamm','Aukude','Car','Coupe','Crossover','Estate','Laada','Pemm','SUV','Sport','Toidujota','Tosla'])
+  assert.deepEqual([...traffic].sort(),['Aiksamm','Aukude','Car','Coupe','Crossover','Estate','Fantoom','Hiiluks','Laada','Pemm','SUV','Sport','Toidujota','Tosla'])
   const tables={'motion.js vehicles':vehicles,'thing-rules.js hulls':hulls,'mass-rules.js masses':masses,'tyres.js wheelSpots':wheelSpots,'lamp-rules.js spots':spots,'seats.js layouts':layouts,
     'sound.js profiles':profiles,'engine-voices-rules.js types':voices,'whoosh-rules.js rides':rides,'lean-rules.js soft':soft,'parody-names.js cars':cars,'acts.js doors':doors,
     'kapajev-rules.js worth':worth,'stickers-rules.js share':share,'traffic.js paints':paints,'the drawn bodies (vehicles-art.js …)':{Car:1,...bodies},'sport-model.js files':blender}
   const road=readFileSync(new URL('../public/taxi-road.js',import.meta.url),'utf8')
   for(const type of traffic){
-    for(const [name,table] of Object.entries(tables))assert.ok(table[type],type+' is missing in '+name)
+    for(const [name,table] of Object.entries(tables))if(type!=='Sport'||table!==share)assert.ok(table[type],type+' is missing in '+name)
     assert.ok(body(0,0,0,type,0).shape,type+' is missing in car-bodies.js shapes');assert.ok(farTypes.has(type),type+' is missing in far-cars-rules.js types')
     assert.ok(styles.includes(type),type+' is missing in parked-cars.js bodies');assert.ok(road.includes("'"+type+"'"),type+' is missing in taxi-road.js cars')
     assert.ok(validState('city',{'ride:a':{id:'a',type,x:0,z:0,a:0}}),type+' is refused by the server')
@@ -76,9 +76,42 @@ test('the saloon is everywhere, the square one in the country and the small town
   assert.ok(part('country','Aukude')>.02&&part('town','Aukude')>.02&&part('city','Aukude')>.06&&part('country','Toidujota')>.004)
   assert.ok(part('downtown','Aukude')+part('downtown','Tosla')>.2&&part('city','Tosla')>.02&&part('country','Tosla')<.005)
   for(const [x,z] of everywhere)if(centres.slice(0,2).every(([u,v])=>Math.hypot(x-u,z-v)>18e3))assert.ok(!mixAt(x,z).Tosla,[x,z]+'')
+  // Round 3: the pickup in the country and the small towns, seldom in the cities.
+  assert.ok(part('country','Hiiluks')>.01&&part('town','Hiiluks')>.004&&part('city','Hiiluks')<.01&&!part('downtown','Hiiluks'))
+  for(const [x,z] of everywhere)assert.ok(!exotics.some(k=>mixAt(x,z)[k]))
+  assert.ok(mixAt(600,0).Crossover&&mixAt(600,0).Coupe,'both of the Põrsas make stay in the middle of Tallinn')
   // The id decides, for everybody alike.
   const seen=new Set();for(let s=0;s<400;s++){const id='-12900,117300,'+s,q=bodywork(id);assert.deepEqual(q,bodywork(id));seen.add(q.type);if(paints[q.type])assert.ok(paints[q.type].includes(q.color))}
   assert.ok(seen.has('Aiksamm')&&seen.has('Pemm'))
+})
+test('the supercar and the great limousine: very rare, only where money is, never two in sight',()=>{
+  const may=[],kinds={},where={}
+  for(let i=-500;i<700;i++)for(let j=-60;j<790;j++){const q=exoticOf(i*TILE,j*TILE);if(q){may.push([i,j,q]);kinds[q.type]=(kinds[q.type]||0)+1;where[q.where]=(where[q.where]||0)+1}}
+  assert.ok(may.length>30&&may.length<120,String(may.length));for(const k of exotics)assert.ok(kinds[k]>may.length*.25,k);assert.ok(where.road>10&&where.park>10)
+  // Of the 3 by 3 tiles that are drawn (city.js) no more than one may have any, so two are never in one picture.
+  for(const [i,j] of may)for(const [k,l] of may)assert.ok(i===k&&j===l||Math.abs(i-k)>2||Math.abs(j-l)>2)
+  for(const [x,z] of [[600,0],[centres[1][0],centres[1][1]],[-12300,118400],[5339,-7475]])assert.ok(may.some(([i,j])=>Math.hypot(i*TILE-x,j*TILE-z)<900),[x,z]+'')
+  for(const [i,j] of may)assert.ok(luxury(i*TILE,j*TILE)&&['downtown','city','town'].includes(placeOf(i*TILE,j*TILE)))
+  // Traffic: an id draws it one time in six, a tile keeps the first (road-art.js), and plain gives the car it would be else.
+  const [i,j,q]=may.find(([,,q])=>q.where==='road'),ids=Array.from({length:600},(_,n)=>[i*TILE,j*TILE,n].join()),hit=ids.filter(id=>bodywork(id).type===q.type)
+  assert.ok(hit.length>60&&hit.length<145,String(hit.length))
+  for(const id of hit){assert.deepEqual(bodywork(id),bodywork(id));assert.ok(paints[q.type].includes(bodywork(id).color));assert.ok(!exotics.includes(bodywork(id,true).type))}
+  for(const n of ids)assert.ok(bodywork(n).type===q.type||bodywork(n).type===bodywork(n,true).type)
+  assert.ok(!Array.from({length:600},(_,n)=>bodywork([(i+1)*TILE,j*TILE,n].join())).some(c=>exotics.includes(c.type)))
+  // Car parks: one place of the whole tile, whatever the order of the list; a car that stands never draws it by its id.
+  const [k,l,p]=may.find(([,,q])=>q.where==='park'),cars=Array.from({length:90},(_,n)=>({x:k*TILE+n%30*2.6-40,z:l*TILE+(n/30|0)*5.3})),one=exoticPlace(k*TILE,l*TILE,cars)
+  assert.equal(one.type,p.type);assert.equal(cars[one.k],[...cars].reverse()[exoticPlace(k*TILE,l*TILE,[...cars].reverse()).k])
+  assert.equal(exoticPlace(k*TILE,l*TILE,[]),null);assert.equal(exoticPlace(i*TILE,j*TILE,cars),null)
+  assert.ok(cars.every(c=>!exotics.includes(bodywork(c.x.toFixed(1)+','+c.z.toFixed(1)).type)))
+  // The cars of the drawn tiles round the start with 15 ordinary cars a tile: at most one in 150.
+  let all=0,rare=0;for(let a=-2;a<=6;a++)for(let b=-4;b<=4;b++){let had=false;for(let n=0;n<15;n++){all++;const c=bodywork([a*TILE,b*TILE,n].join(),had);if(exotics.includes(c.type)){rare++;had=true}}}
+  assert.ok(rare>0&&rare/all<=1/150,rare+' of '+all)
+})
+test('one can stand in the open bed of the pickup, on its rails and on its roof',()=>{
+  const b=body(0,0,0,'Hiiluks',0),t=(x,z)=>+top(b,x,z).toFixed(2)
+  assert.equal(t(0,1.6),.88);assert.equal(t(.8,1.6),1.17);assert.equal(t(0,2.45),1.17);assert.equal(t(0,0),1.8);assert.equal(t(0,-1.8),1.17)
+  // Turned a quarter: the bed lies along x.
+  const q=body(10,0,5,'Hiiluks',Math.PI/2);assert.equal(+top(q,10+1.6,5).toFixed(2)===.88||+top(q,10-1.6,5).toFixed(2)===.88,true)
 })
 test('the moped car does 45 km/h and keeps off every road above 60',()=>{
   assert.ok(Math.abs(vehicles.Aiksamm.speed*3.6-45)<.01);assert.equal(least('Aiksamm'),slowEdge);assert.equal(least('Pemm'),5)

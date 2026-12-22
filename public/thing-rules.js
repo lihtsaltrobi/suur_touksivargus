@@ -39,7 +39,7 @@ export const hulls={
   Solo:{name:'Ühe rattaga laud',holds:5,made:'body',size:[.28,.9],high:.35},
   Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
   Car:{name:'Auto',holds:30,made:'body',size:[1.95,4.5],high:1.45},
-  Sport:{name:'Sportauto',holds:27,made:'body',size:[1.98,4.5],high:1.2},
+  Sport:{name:'Orkaan',holds:27,made:'body',size:[1.98,4.5],high:1.17},
   Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.78,4.38],high:1.32},
   Crossover:{name:'Põrsa maastur',holds:60,made:'body',size:[1.9,4.66],high:1.6},
   Estate:{name:'Universaal',holds:35,made:'body',size:[1.86,4.78],high:1.44},
@@ -51,6 +51,8 @@ export const hulls={
   Aukude:{name:'Aukude',holds:38,made:'body',size:[1.86,4.76],high:1.42},
   Toidujota:{name:'Toidujota',holds:44,made:'body',size:[1.88,4.56],high:1.68},
   Tosla:{name:'Tõsla',holds:37,made:'body',size:[1.86,4.72],high:1.425},
+  Hiiluks:{name:'Hiiluks',holds:70,made:'body',size:[1.9,4.98],high:1.8},
+  Fantoom:{name:'Fantoom',holds:46,made:'body',size:[1.95,5.2],high:1.65},
   SUV:{name:'Maastur',holds:56,made:'body',size:[1.94,4.82],high:1.765},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
   // B1396

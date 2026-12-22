@@ -41,6 +41,8 @@ export const profiles={
   Aukude:{wave:'sawtooth',twin:1.01,idle:43,top:195,gears:6,cutoff:980,quiet:.07,loud:.2},
   Toidujota:{wave:'triangle',twin:.5,idle:42,top:135,gears:6,cutoff:460,quiet:.045,loud:.14}, // a hybrid: a calm hum
   Tosla:{wave:'triangle',twin:1.005,idle:90,top:320,gears:1,cutoff:900,q:.7,quiet:.014,loud:.075,electric:1},
+  Hiiluks:{wave:'sawtooth',twin:.5,idle:35,top:122,gears:6,cutoff:500,quiet:.09,loud:.21},
+  Fantoom:{wave:'triangle',twin:1.005,idle:34,top:128,gears:6,cutoff:420,quiet:.022,loud:.1}, // twelve cylinders far away
   Truck:{wave:'sawtooth',twin:.5,idle:29,top:88,gears:6,cutoff:380,quiet:.11,loud:.23},
   Rig:{wave:'sawtooth',twin:.5,idle:25,top:76,gears:6,cutoff:360,quiet:.12,loud:.25},
   Timber:{wave:'sawtooth',twin:.5,idle:25,top:80,gears:6,cutoff:370,quiet:.12,loud:.25},

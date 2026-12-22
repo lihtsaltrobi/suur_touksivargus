@@ -3,7 +3,7 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const shade=(g,open,shut)=>open+(shut-open)*g
 // Wheels: how much rubber meets the road, and whether the rider sits behind glass.
-export const rides={Bolt:[.3,false],Moto:[.6,false],Bike:[.35,false],Cargo:[.5,false],Quad:[1.1,false],Skate:[.95,false],Solo:[.4,false],Car:[1,true],Sport:[1.15,true],Coupe:[1.15,true],Crossover:[1.2,true],SUV:[1.2,true],Estate:[1,true],Wagon:[1.05,true],Saloon:[1.05,true],Pemm:[1.08,true],Laada:[.95,true],Aiksamm:[.7,true],Aukude:[1.05,true],Toidujota:[1.12,true],Tosla:[1,true],Van:[1.25,true],Truck:[1.4,true],Rig:[1.5,true],Timber:[1.5,true],Dozer:[1.55,true],Tank:[1.6,true],Tractor:[1.45,true]}
+export const rides={Bolt:[.3,false],Moto:[.6,false],Bike:[.35,false],Cargo:[.5,false],Quad:[1.1,false],Skate:[.95,false],Solo:[.4,false],Car:[1,true],Sport:[1.15,true],Coupe:[1.15,true],Crossover:[1.2,true],SUV:[1.2,true],Estate:[1,true],Wagon:[1.05,true],Saloon:[1.05,true],Pemm:[1.08,true],Laada:[.95,true],Aiksamm:[.7,true],Aukude:[1.05,true],Toidujota:[1.12,true],Tosla:[1,true],Hiiluks:[1.25,true],Fantoom:[1.1,true],Van:[1.25,true],Truck:[1.4,true],Rig:[1.5,true],Timber:[1.5,true],Dozer:[1.55,true],Tank:[1.6,true],Tractor:[1.45,true]}
 // B1887: skis and a snowboard hiss over the snow the same way.
 const glides={Ski:[.42,false],Board:[.55,false]}
 // What the tyres do on each surface (surface-rules.js): pitch of the rumble in Hz, its loudness, and the hiss over it.

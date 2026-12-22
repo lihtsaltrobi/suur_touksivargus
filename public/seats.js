@@ -39,7 +39,9 @@ export const layouts={
   Aukude:{seats:[[.42,-.02],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
   Toidujota:{seats:[[.43,-.12],[-.43,.75],[.43,.75]],y:.02,scale:.83,side:1.52,back:2.8},
   Tosla:{seats:[[.42,-.12],[-.42,.72],[.42,.72]],y:-.19,scale:.79,side:1.5,back:2.8},
-  Sport:{seats:[[.42,.25]],y:-.32,scale:.75,side:1.5,back:2.75}, // B1619: the cabin sits further back
+  Sport:{seats:[[.4,-.02]],y:-.4,scale:.72,side:1.5,back:2.75}, // B1884: the cabin of the wedge sits low and ahead of the engine
+  Hiiluks:{seats:[[.43,-.2],[-.43,.52],[.43,.52]],y:.12,scale:.84,side:1.55,back:3},
+  Fantoom:{seats:[[.44,-.1],[-.44,.8],[.44,.8]],y:-.02,scale:.83,side:1.58,back:3.1},
   Coupe:{seats:[[.36,.14]],y:-.27,scale:.75,side:1.5,back:2.75},
   Crossover:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:-.04,scale:.83,side:1.55,back:2.95}
 }

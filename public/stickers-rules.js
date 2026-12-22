@@ -72,8 +72,9 @@ export function textArea(q,cell=cells[stickers.indexOf(q)]){
 // A cell as texture coordinates [u0,v0,u1,v1] (v up: the canvas is flipped), a pixel in from each edge.
 export const uvOf=({x,y,w,h})=>[(x+1)/(columns*unit),1-(y+h-1)/(rows*unit),(x+w-1)/(columns*unit),1-(y+1)/(rows*unit)]
 
-// How many private cars carry a sticker, by body style; police, MUPO, taxis, buses, vans and the rest none.
-export const share={Car:.3,Estate:.34,SUV:.3,Crossover:.32,Coupe:.28,Sport:.08,Pemm:.2,Laada:.36,Aiksamm:.3,Aukude:.22,Toidujota:.34,Tosla:.22}
+// How many private cars carry a sticker, by body style; police, MUPO, taxis, buses, vans and the rest none. B1884: the supercar neither,
+// its rear window is a slot.
+export const share={Car:.3,Estate:.34,SUV:.3,Crossover:.32,Coupe:.28,Pemm:.2,Laada:.36,Aiksamm:.3,Aukude:.22,Toidujota:.34,Tosla:.22,Hiiluks:.32,Fantoom:.04}
 // A stable number from a string (FNV-1a and a mix), and a small generator from it.
 function hash(s){
   let h=0x811c9dc5

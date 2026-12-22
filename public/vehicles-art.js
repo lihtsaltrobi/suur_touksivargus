@@ -12,8 +12,8 @@ import {vanGold,vanPaint} from './van-rules.js'
 import {crank,rear} from './cycle-rules.js'
 import {steering} from './hand-place-rules.js'
 // Every paint keeps its own baked model for good, and other players choose the
-// paint. Past the limit new paints get the default one, so memory stays bounded. B1884: 32 more for the paints of six more cars.
-const paintLimit=128,usedPaints=new Set()
+// paint. Past the limit new paints get the default one, so memory stays bounded. B1884: 42 more for the paints of eight more cars.
+const paintLimit=138,usedPaints=new Set()
 // B1537: a wreck's lamps stay dark at night (car-shine.js).
 const wrecked=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1537-wreck',darkLamps)
 export const defaultPaint=0x3458ee
@@ -144,10 +144,10 @@ export const bodies={
       box(binding,yellow,-.04,.034,0,.045,.045,.147)
     }
   },
-  // B1619: a 911-like rear-engined coupe made in Blender (sport-model.js); the hand-built wedge below stands in when
-  // that file could not be loaded.
+  // B1884: the supercar made in Blender (sport-model.js, tools/blender/orkaan.py; B1619 had a 911-like coupe here); the hand-built
+  // wedge below stands in when that file could not be loaded.
   Sport(o,color){
-    if(blender.Sport)return blenderBody(o,'Sport',color,[[.8,1.2,0,-.6],[1.19,0,0,.18]])
+    if(blender.Sport)return blenderBody(o,'Sport',color,[[.84,1.15,0,-1.06],[1.16,0,0,-.1]])
     // A low mid-engined wedge with a rear wing.
     const stripe=color===white?ink:white
     form(o,color,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],-12)

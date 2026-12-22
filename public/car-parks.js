@@ -1,7 +1,8 @@
 // B959, B1443: the car parks of a tile. The asphalt and the lines are laid with the streets (streets.js lot());
 // the cars are light shapes that become real beside the player (parked-cars.js, parked-real.js).
 // B1538: kerbstones round them, and a kerbed strip with a low hedge between rows that stand nose to nose.
-import {outlines,rowsOf,places,parkedBeside,islands,hedges,rims,strip,rankOf} from './car-parks-rules.js'
+import {outlines,rowsOf,places,parkedBeside,islands,hedges,rims,strip,rankOf,colorsOf} from './car-parks-rules.js'
+import {exoticPlace} from './car-mix-rules.js' // B1884
 import {standing,park} from './parked-cars.js'
 import {useAt} from './parked-hours-rules.js'
 import {settle} from './parked-hours.js'
@@ -65,7 +66,10 @@ export function* carParks(t){
   }
   yield
   // B964: and cars along the kerbs of the town's side streets, in the body styles the tile draws already.
-  list.push(...yield* kerbside(t,built,new Set(list.map(q=>q.type)),clear))
+  const kinds=new Set(list.map(q=>q.type)),rare=exoticPlace(t.x,t.z,list)
+  // B1884: now and then one of the exotics on one of the places, at most one to nine tiles.
+  if(rare){const own=colorsOf(rare.type);Object.assign(list[rare.k],{type:rare.type,color:own[rare.h%own.length]})}
+  list.push(...yield* kerbside(t,built,kinds,clear))
   t.keep.push(...clear)
   yield
   park(t,standing(t.g,settle(t,list),(x,z)=>t.height(x,z)))

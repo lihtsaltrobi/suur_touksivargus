@@ -57,7 +57,7 @@ export function boarding(kind,age,start,side,seat,heading){
 export const doors={
   Car:{half:.89,hinge:-.74,length:1.1,sill:.27,waist:.935,top:1.355,inset:.19}, // B1819: car.glb
   Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
-  Sport:{half:.93,hinge:-.56,length:1.29,sill:.26,waist:.82,top:1.17,inset:.29}, // B1619: the Blender coupe
+  Sport:{half:.918,hinge:-.86,length:1.38,sill:.25,waist:.765,top:1.05,inset:.3}, // B1884: sportcar.glb, the wedge
   Coupe:{half:.822,hinge:-.5,length:1.14,sill:.275,waist:.868,top:1.21,inset:.17}, // B1883: coupe.glb, one long door a side
   Crossover:{half:.915,hinge:-.72,length:1.12,sill:.39,waist:1.02,top:1.49,inset:.24}, // B1883: crossover.glb
   SUV:{half:.955,hinge:-.79,length:1.15,sill:.4,waist:1.09,top:1.65,inset:.21}, // B1819: suv.glb
@@ -78,7 +78,9 @@ Object.assign(doors,{
   Aiksamm:{half:.722,hinge:-.6,length:1.16,sill:.3,waist:.915,top:1.4,inset:.12},
   Aukude:{half:.907,hinge:-.64,length:1.1,sill:.265,waist:.915,top:1.29,inset:.23},
   Toidujota:{half:.912,hinge:-.76,length:1.12,sill:.4,waist:1.03,top:1.55,inset:.2},
-  Tosla:{half:.905,hinge:-.8,length:1.12,sill:.265,waist:.905,top:1.31,inset:.23}
+  Tosla:{half:.905,hinge:-.8,length:1.12,sill:.265,waist:.905,top:1.31,inset:.23},
+  Hiiluks:{half:.912,hinge:-1,length:1.02,sill:.47,waist:1.09,top:1.655,inset:.18}, // hiiluks.glb, fantoom.glb
+  Fantoom:{half:.95,hinge:-.8,length:1.04,sill:.335,waist:1.045,top:1.52,inset:.22}
 })
 doors.Touring=doors.Hatch
 doors.Wagon=doors.Saloon

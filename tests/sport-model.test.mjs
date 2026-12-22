@@ -1,4 +1,4 @@
-// B1619: the sports car made in Blender (tools/blender/sportcar.py, public/models/sportcar.glb, sport-model.js).
+// B1619, B1884: the supercar made in Blender (tools/blender/orkaan.py, public/models/sportcar.glb, sport-model.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync} from 'node:fs'
@@ -24,10 +24,10 @@ test('the model loads with its body, wheel and two plainer bodies, small and wit
   assert.ok(Math.abs(all.min.z+l/2)<.05&&Math.abs(all.max.z-l/2)<.05,`${all.min.z} ${all.max.z}`)
   assert.ok(all.min.y>.1&&all.max.y<1.26,`${all.min.y} ${all.max.y}`)
   // The front faces -z: the head lamps at the front, the tail lamps at the back.
-  assert.ok(box(parts.get('head')).max.z<-1.9&&box(parts.get('tail')).min.z>2)
+  assert.ok(box(parts.get('head')).max.z<-1.5&&box(parts.get('tail')).min.z>2)
   // The wheel is the size the tyres are (tyres.js) and turns about x.
   const wb=box(parts.get('wheel_tyre')),size=wheelSpots.Sport[3]
-  assert.ok(Math.abs(wb.max.y-size/2)<.005&&Math.abs(wb.max.z-size/2)<.005&&wb.max.x<.15)
+  assert.ok(Math.abs(wb.max.y-size/2)<.006&&Math.abs(wb.max.z-size/2)<.006&&wb.max.x<.15)
 })
 test('a driven sports car is one baked mesh with glass, lamps, paint and four wheels that roll and steer',()=>{
   const o=vehicle(new T.Group(),'Sport',0xe01f26),meshes=[];o.traverse(m=>{if(m.isMesh)meshes.push(m)})

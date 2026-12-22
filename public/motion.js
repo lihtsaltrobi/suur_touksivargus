@@ -41,6 +41,10 @@ export const vehicles={
   Aukude:{speed:61,r:.95,length:1.44,wheelbase:2.84,lock:35,mass:1780,power:206,cg:.5,front:.55,grip:1.1,drive:'all',gears:6,brake:12,offRoad:.6,label:'Sõida Aukudega'},
   Toidujota:{speed:48,r:.98,length:1.34,wheelbase:2.72,lock:35,mass:1700,power:135,cg:.68,front:.57,grip:.97,drive:'all',gears:6,brake:10.2,offRoad:.75,label:'Sõida Toidujotaga'},
   Tosla:{speed:62,r:.95,length:1.4,wheelbase:2.84,lock:35,mass:1830,power:235,motor:19.5,cg:.4,front:.48,grip:1.1,drive:'all',gears:1,brake:12,label:'Sõida Tõslaga'},
+  // B1884, round 3: the pickup (158 km/h, slow off the line, hardly minds grass or a slope) and the great limousine (250 km/h:
+  // heavy, strong and soft). The sports car (Sport) is the made-up supercar now and drives as before.
+  Hiiluks:{speed:44,r:1,length:1.49,wheelbase:2.96,lock:35,mass:2080,power:118,cg:.8,front:.55,grip:.92,drive:'all',gears:6,brake:9.3,offRoad:.95,label:'Sõida Hiiluksiga'},
+  Fantoom:{speed:69.5,r:1,length:1.6,wheelbase:3.3,lock:42,mass:2680,power:415,cg:.62,front:.5,grip:.98,drive:'rear',gears:6,brake:10.8,label:'Sõida Fantoomiga'},
   // B1396: lorries, held to 90 km/h, and a bulldozer. A trailer (trucks-rules.js) only follows.
   Truck:{speed:25,r:1.25,length:2.85,wheelbase:5,lock:42,mass:9000,power:210,cg:1.1,front:.42,grip:.82,drive:'rear',gears:6,brake:7,offRoad:.5,label:'Sõida kaubaautoga'},
   Rig:{speed:25,r:1.25,length:1.8,wheelbase:3.8,lock:42,mass:15000,power:330,cg:1.1,front:.4,grip:.8,drive:'rear',gears:6,brake:6.5,offRoad:.45,label:'Sõida rekkaga'},

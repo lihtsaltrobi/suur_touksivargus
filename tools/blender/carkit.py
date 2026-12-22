@@ -39,7 +39,7 @@ def options():
 # Colours (sRGB) of the parts in the renders and in the file; the game gives each part its own (sport-model.js).
 PALETTE = {'paint': 0xe01f26, 'glass': 0x214065, 'head': 0xfff9e9, 'tail': 0xff3638, 'black': 0x202838,
            'chrome': 0xdce9f6, 'white': 0xfff9e9, 'amber': 0xffad29, 'well': 0x16171a,
-           'tyre': 0x202838, 'rim': 0xdce9f6, 'hub': 0x444253}
+           'tyre': 0x202838, 'rim': 0xdce9f6, 'hub': 0x444253, 'second': 0xd5dade}
 
 def pchip(points):
     pts = sorted(points); xs = [p[0] for p in pts]; ys = [p[1] for p in pts]; n = len(xs)

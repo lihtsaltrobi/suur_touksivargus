@@ -75,7 +75,7 @@ const kinds=geo=>{const c=geo.attributes.color,n=new Set();for(let i=0;i<c.count
 const one=o=>{let g=null;o.traverse(m=>{if(m.isMesh&&!g)g=m.geometry});return g}
 const count=geo=>(geo.index?geo.index.count:geo.attributes.position.count)/3
 test('every car, van and patrol car has glass, head and tail lamps in its one baked mesh',()=>{
-  for(const [type,body] of [['Car','Car'],['Sport','Sport'],['SUV','SUV'],['Estate','Estate'],['Coupe','Coupe'],['Crossover','Crossover'],['Wagon','Wagon'],['Saloon','Saloon'],['Pemm','Pemm'],['Laada','Laada'],['Aiksamm','Aiksamm'],['Aukude','Aukude'],['Toidujota','Toidujota'],['Tosla','Tosla'],['Van','Van'],['Car','Patrol'],['Van','PatrolVan']]){
+  for(const [type,body] of [['Car','Car'],['Sport','Sport'],['SUV','SUV'],['Estate','Estate'],['Coupe','Coupe'],['Crossover','Crossover'],['Wagon','Wagon'],['Saloon','Saloon'],['Pemm','Pemm'],['Laada','Laada'],['Aiksamm','Aiksamm'],['Aukude','Aukude'],['Toidujota','Toidujota'],['Tosla','Tosla'],['Hiiluks','Hiiluks'],['Fantoom','Fantoom'],['Van','Van'],['Car','Patrol'],['Van','PatrolVan']]){
     const o=vehicle(new T.Group(),type,0x1f5fd6,0,0,body),meshes=[];o.traverse(m=>{if(m.isMesh)meshes.push(m)})
     assert.equal(meshes.length,1,body);assert.equal(meshes[0].material,painted)
     const k=kinds(meshes[0].geometry)

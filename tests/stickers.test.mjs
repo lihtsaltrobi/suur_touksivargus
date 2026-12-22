@@ -19,11 +19,11 @@ test('a car has the same stickers for everybody and keeps them when it is taken'
   const seen=new Set(ids(400).map(id=>JSON.stringify(stickersOf(id,'Estate'))))
   assert.ok(seen.size>30,String(seen.size))
 })
-test('about a third of private cars carry stickers, few sports cars, no police, MUPO, taxi or bus',()=>{
+test('about a third of private cars carry stickers, no supercars, no police, MUPO, taxi or bus',()=>{
   const all=ids(20000),rate=(type,flags)=>all.filter(id=>stickersOf(id,type,flags).length).length/all.length
   for(const [type,s] of Object.entries(share))assert.ok(Math.abs(rate(type)-s)<.02,type+' '+rate(type))
   for(const type of ['Car','Estate','SUV'])assert.ok(rate(type)>=.25&&rate(type)<=.35,type)
-  assert.ok(rate('Sport')<.12)
+  assert.equal(rate('Sport'),0) // B1884: the supercar has no window for one
   for(const flags of [{police:true},{mupo:true},{taxi:true}])assert.equal(rate('Car',flags),0)
   for(const type of ['Bus','Van','Truck','Moto','Bolt','Bike','FireEngine'])assert.equal(rate(type),0,type)
   assert.deepEqual(stickersOf('','Car'),[]);assert.deepEqual(stickersOf(null,'Car'),[])
@@ -116,7 +116,7 @@ test('every private body has room on its rear window, and the standing ones on t
       for(const side of ['left','right'])assert.ok(spotOn(view,w,h,'bumper',side),[name,type,'bumper',side].join(' '))
     }
   }
-  assert.deepEqual([...styles].sort(),Object.keys(share).sort())
+  assert.deepEqual([...styles].sort(),['Sport',...Object.keys(share)].sort())
 })
 test('nothing fits where the back is not flat or not the right surface',()=>{
   // One flat plate of glass 0.6 × 0.3 m facing back: a strip fits, a band only barely, a bigger one not at all.
