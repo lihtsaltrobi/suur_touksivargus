@@ -58,7 +58,8 @@ test('B1890: over water on the far side of a seam the hump is the same in both t
   assert.equal(await later.level(span),null);known=true
   assert.ok(await later.level(span),'asked again')
   // Water that does not come in time costs the hump only.
-  const slow=world([span],{water:()=>new Promise(()=>{}),wait:20})
+  // An answer long after the wait. Its timer keeps Node 22 going, where the wait's own timer does not (B1890).
+  const slow=world([span],{water:()=>new Promise(r=>setTimeout(r,500)),wait:20})
   const l=await slow.level(span);assert.ok(l.at&&l.over===undefined)
 })
 test('B1890: the server finds the ground as the page draws it',()=>{
