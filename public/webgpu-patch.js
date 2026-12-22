@@ -1,0 +1,511 @@
+// B1674: our GLSL material patches (onBeforeCompile) under WebGPU. renderer.js loads this file only when the game is
+// drawn by WebGPURenderer, so WebGL neither downloads nor runs it. docs/webgpu-migration.md has the whole picture.
+//
+// WebGPURenderer turns a classic material into a node material and leaves onBeforeCompile out. Here a patched material
+// gets a node material of its own (Patched below): the patches run once, in their usual order (each calls the one
+// before it), on three.js's own shader text; the text between the hooks is taken out of the result, translated to
+// WGSL (glsl-wgsl.js) and set in as two or three nodes: before and after the instancing in the vertex shader, and
+// before the lighting (and, where a patch works on gl_FragColor, after it) in the fragment shader. The lighting and
+// shadows stay three.js's. A uniform keeps its {value}: both renderers read the same object.
+// The end of every material is as in WebGL too: tone curve, sRGB, then the fog, then the blending, straight onto the
+// canvas. three.js's own way (all in linear light, then a pass over the whole picture) gives paler haze and glass.
+import * as T from './vendor/three.module.min.js'
+import {preprocess,translate,packVaryings,SPLIT} from './glsl-wgsl.js'
+import {top} from './cloudshade-rules.js'
+
+const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
+export const canPatch=type=>type in library
+const plainPatch=T.Material.prototype.onBeforeCompile
+// patchType: the shadow pass's stand-in for a MeshDepthMaterial (shadeOf below).
+const typeOf=m=>m.patchType??m.type
+export const isPatched=m=>m.onBeforeCompile!==plainPatch&&canPatch(typeOf(m))
+
+// ---- the text ----
+// What stands in for three.js's chunks between the hooks; a chunk not named here is three.js's own business (or, like
+// the maps, already in the numbers the nodes hand over) and leaves nothing.
+const vertexChunks={
+  uv_pars_vertex:'#ifdef USE_MAP\nvarying vec2 vMapUv;uniform mat3 mapTransform;\n#endif\n#ifdef USE_UV\nvarying vec2 vUv;\n#endif',
+  uv_vertex:'#ifdef USE_MAP\nvMapUv=(mapTransform*vec3(uv,1.)).xy;\n#endif\n#ifdef USE_UV\nvUv=uv;\n#endif',
+  color_pars_vertex:'#if defined(USE_COLOR_ALPHA)\nvarying vec4 vColor;\n#elif defined(USE_COLOR)||defined(USE_INSTANCING_COLOR)\nvarying vec3 vColor;\n#endif',
+  color_vertex:'#if defined(USE_COLOR_ALPHA)\nvColor=vec4(1.);\n#elif defined(USE_COLOR)||defined(USE_INSTANCING_COLOR)\nvColor=vec3(1.);\n#endif\n#ifdef USE_COLOR\nvColor*=color;\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.xyz*=instanceColor;\n#endif',
+  beginnormal_vertex:'vec3 objectNormal=normal;',
+  defaultnormal_vertex:'vec3 transformedNormal=objectNormal;\n#ifdef USE_INSTANCING\nmat3 instanceTurn=mat3(instanceMatrix);transformedNormal/=vec3(dot(instanceTurn[0],instanceTurn[0]),dot(instanceTurn[1],instanceTurn[1]),dot(instanceTurn[2],instanceTurn[2]));transformedNormal=instanceTurn*transformedNormal;\n#endif\ntransformedNormal=normalMatrix*transformedNormal;',
+  begin_vertex:'vec3 transformed=position;',
+  project_vertex:SPLIT+';',
+  worldpos_vertex:'vec4 worldPosition=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nworldPosition=instanceMatrix*worldPosition;\n#endif\nworldPosition=modelMatrix*worldPosition;'
+}
+const fragmentChunks={
+  uv_pars_fragment:'#ifdef USE_MAP\nvarying vec2 vMapUv;\n#endif\n#ifdef USE_UV\nvarying vec2 vUv;\n#endif',
+  map_pars_fragment:'#ifdef USE_MAP\nuniform sampler2D map;\n#endif',
+  color_pars_fragment:'#if defined(USE_COLOR_ALPHA)\nvarying vec4 vColor;\n#elif defined(USE_COLOR)\nvarying vec3 vColor;\n#endif',
+  map_fragment:'#ifdef USE_MAP\nvec4 sampledDiffuseColor=texture2D(map,vMapUv);diffuseColor*=sampledDiffuseColor;\n#endif',
+  color_fragment:'#if defined(USE_COLOR_ALPHA)\ndiffuseColor*=vColor;\n#elif defined(USE_COLOR)\ndiffuseColor.rgb*=vColor;\n#endif',
+  alphatest_fragment:'#ifdef USE_ALPHATEST\nif(diffuseColor.a<alphaTest)discard;\n#endif',
+  roughnessmap_fragment:'float roughnessFactor=roughness;',
+  metalnessmap_fragment:'float metalnessFactor=metalness;',
+  normal_fragment_begin:'float faceDirection=gl_FrontFacing?1.:-1.;vec3 normal=normalInput;',
+  opaque_fragment:'#ifdef OPAQUE\ndiffuseColor.a=1.;\n#endif\ngl_FragColor=vec4(outgoingLight,diffuseColor.a);',
+  tonemapping_fragment:'#ifdef TONE_MAPPING\ngl_FragColor.rgb=toneMapping(gl_FragColor.rgb);\n#endif',
+  colorspace_fragment:'#ifdef SCREEN\ngl_FragColor=linearToOutputTexel(gl_FragColor);\n#endif'
+}
+// The fog is three.js's own text with what aerial.js, mist.js and volfog.js put in it. Its varyings are straight-line
+// numbers of the place seen from the camera, so the fragment shader works them out itself.
+const fogHead=()=>T.ShaderChunk.fog_pars_vertex+'\n'+T.ShaderChunk.fog_pars_fragment
+const include=/^[ \t]*#include <(\w+)>/gm
+const fill=(s,chunks)=>s.replace(include,(_,n)=>chunks[n]??'')
+// A chunk only for what a patch may read; dropped when nothing does.
+const mention=(s,name)=>new RegExp('\\b'+name+'\\b').test(s)
+// Where three.js begins with the light (the basic material: with its light map; the depth material: with the depth).
+// Up to there the patches work on the surface, from the opaque chunk on they work on the lit colour.
+const lighting={standard:'#include <lights_physical_fragment>',physical:'#include <lights_physical_fragment>',lambert:'#include <lights_lambert_fragment>',phong:'#include <lights_phong_fragment>',basic:'ReflectedLight reflectedLight',depth:'#include <logdepthbuf_fragment>'}
+const lead=/ReflectedLight reflectedLight = ReflectedLight\([^;]*;/g
+const own=/uniform (vec3|float) (diffuse|emissive|specular|shininess|roughness|metalness|opacity);/g
+// The text from the opaque chunk on; with n: the last characters before it.
+const late=(s,n)=>{const at=s.indexOf('#include <opaque_fragment>');return n?s.slice(0,at).trimEnd().slice(n):s.slice(at)}
+const between=(s,kind,tail)=>s.slice(s.indexOf(lighting[kind]),s.lastIndexOf(tail,s.indexOf('#include <opaque_fragment>')))
+
+// Runs the material's patches on three.js's text: {vertex, fragment, uniforms, late}. late: a patch works on the lit colour.
+export function patchText(material,renderer=null){
+  const kind=library[typeOf(material)],lib=T.ShaderLib[kind],s={vertexShader:lib.vertexShader,fragmentShader:lib.fragmentShader,uniforms:{},defines:material.defines??{},name:material.type}
+  material.onBeforeCompile(s,renderer)
+  let fragment=s.fragmentShader.replace(own,'').replace(/varying vec3 vViewPosition;|varying vec2 vHighPrecisionZW;|#ifndef FLAT_SHADED\s*varying vec3 vNormal;\s*#endif/g,'')
+  const cut=fragment.indexOf(lighting[kind]),end=fragment.indexOf('#include <opaque_fragment>')
+  if(cut<0||(kind!=='depth'&&end<cut))throw new Error('the lighting is not where it was in '+material.type)
+  // Lines right before the opaque chunk (the clouds' colour, view.js) belong to the lit colour as well; a patch within
+  // the lighting itself would be lost, so it is refused.
+  const tail=kind==='depth'?'':late(lib.fragmentShader,-60),after=kind==='depth'?end:fragment.lastIndexOf(tail,end)+tail.length
+  if(kind!=='depth'&&between(s.fragmentShader,kind,tail)!==between(lib.fragmentShader,kind,tail))throw new Error('a patch within the lighting of '+material.type)
+  const lit=kind!=='depth'&&(late(s.fragmentShader)!==late(lib.fragmentShader)||!!fragment.slice(after,end).trim())
+  fragment=fragment.slice(0,cut)+(lit?`${SPLIT};vec3 outgoingLight=outgoingInput;\n${T.ShaderChunk.fog_vertex}\n${fragment.slice(after)}`:'}')
+  if(kind==='depth')fragment=fragment.replace(/#if DEPTH_PACKING == 3200[^]*?#endif/g,'')
+  if(kind!=='basic')fragment=fragment.replace(lead,'')
+  let vertex=s.vertexShader.replace(/varying vec3 vViewPosition;|vViewPosition = - mvPosition\.xyz;|varying vec2 vHighPrecisionZW;|vHighPrecisionZW = gl_Position\.zw;/g,'')
+  const chunks={...vertexChunks}
+  if(!mention(s.vertexShader.replace(include,''),'transformedNormal'))chunks.defaultnormal_vertex=''
+  if(!mention(s.vertexShader.replace(include,''),'worldPosition')||/vec4 worldPosition/.test(s.vertexShader.replace(/#ifdef USE_TRANSMISSION[^]*?#endif/g,'')))chunks.worldpos_vertex=''
+  vertex=fill(vertex.replace(/#ifdef USE_TRANSMISSION[^]*?#endif/g,''),chunks)
+  const surface=fragment
+  if(lit)for(const [n,u] of Object.entries(T.UniformsLib.fog))s.uniforms[n]??=u
+  const fc={...fragmentChunks,...(lit?{fog_pars_fragment:fogHead(),fog_fragment:T.ShaderChunk.fog_fragment}:{})}
+  if(!mention(surface.replace(include,''),'normal'))fc.normal_fragment_begin=''
+  return {vertex,fragment:fill(fragment,fc),uniforms:s.uniforms,late:lit}
+}
+
+// The defines three.js would set for this material on this mesh.
+export function definesOf(material,object,scene){
+  const d={...material.defines},color=object.geometry.attributes.color,vertexColors=!!material.vertexColors&&!!color
+  if(material.type==='MeshStandardMaterial'||material.type==='MeshPhysicalMaterial')d.STANDARD=''
+  if(material.map)d.USE_MAP=''
+  if(vertexColors){d.USE_COLOR='';if(color.itemSize===4)d.USE_COLOR_ALPHA=''}
+  if(object.isInstancedMesh){d.USE_INSTANCING='';if(object.instanceColor)d.USE_INSTANCING_COLOR=''}
+  if(material.flatShading)d.FLAT_SHADED=''
+  if(material.side===T.DoubleSide)d.DOUBLE_SIDED=''
+  if(material.alphaTest>0)d.USE_ALPHATEST=''
+  if(!material.transparent&&material.blending===T.NormalBlending)d.OPAQUE=''
+  if(material.fog&&scene?.fog){d.USE_FOG='';if(scene.fog.isFogExp2)d.FOG_EXP2=''}
+  return d
+}
+const vertexGlobals={position:'vec3',normal:'vec3',uv:'vec2',instanceMatrix:'mat4',instanceColor:'vec3',modelMatrix:'mat4',modelViewMatrix:'mat4',viewMatrix:'mat4',projectionMatrix:'mat4',normalMatrix:'mat3',cameraPosition:'vec3',mvPosition:'vec4',gl_Position:'vec4'}
+const fragmentGlobals={diffuse:'vec3',opacity:'float',emissive:'vec3',roughness:'float',metalness:'float',alphaTest:'float',normalInput:'vec3',vNormal:'vec3',vViewPosition:'vec3',mvPosition:'vec4',viewMatrix:'mat4',cameraPosition:'vec3',gl_FragCoord:'vec4',gl_FrontFacing:'bool',gl_FragColor:'vec4',outgoingInput:'vec3'}
+// The picture's end on the screen. look: '' into a render target (linear, no curve), 'linear' for a material that is not
+// tone mapped, or the name of the curve, taken from three.js's chunk as main.js left it (light-rules.js, tone-rules.js).
+const encode='vec4 linearToOutputTexel(vec4 c){return vec4(mix(pow(max(c.rgb,vec3(0.)),vec3(.41666))*1.055-vec3(.055),c.rgb*12.92,step(c.rgb,vec3(.0031308))),c.a);}\n'
+export function curveText(name){
+  const all=[...T.ShaderChunk.tonemapping_pars_fragment.matchAll(/^(?:const )?\w+ (\w+)\s*(?:=[^;]*;|\([^)]*\)\s*\{(?:.*\}$|[^]*?^\}))/gm)],out=new Set()
+  const add=n=>{const m=all.find(m=>m[1]===n);if(!m)throw new Error('no tone curve '+n);for(const o of all)if(o!==m&&!out.has(o[0])&&mention(m[0],o[1]))add(o[1]);out.add(m[0])}
+  add(name);return [...out].join('\n')+'\n'
+}
+const lookHead=look=>!look?'':encode+(look==='linear'?'':`uniform float toneMappingExposure;\n${curveText(look)}vec3 toneMapping(vec3 c){return ${look}(c);}\n`)
+const lookDefines=look=>!look?{}:look==='linear'?{SCREEN:''}:{SCREEN:'',TONE_MAPPING:''}
+// The patches of a material as WGSL. text: patchText(); near: which of its textures have no smooth sampling.
+export function wgslOf(text,defines,near=[],look=''){
+  if(!text.late)look=''
+  const f=translate(preprocess(lookHead(look)+text.fragment,{...defines,...lookDefines(look),...(('USE_INSTANCING_COLOR' in defines)?{USE_COLOR:''}:{})}),{stage:'fragment',globals:fragmentGlobals,near})
+  const v=translate(preprocess(text.vertex,defines),{stage:'vertex',globals:{...vertexGlobals,color:'USE_COLOR_ALPHA' in defines?'vec4':'vec3'},near})
+  // Only what the fragment shader reads crosses over.
+  const cross=Object.entries(f.varyings).filter(([n])=>f.used.has(n)&&!f.written.has(n)&&!(n in fragmentGlobals))
+  for(const [n] of cross)if(!(n in v.varyings))throw new Error('the vertex shader has no varying '+n)
+  return {vertex:v,fragment:f,pack:packVaryings(cross)}
+}
+
+// The end of a material without a patch of the lit colour: lit in, on the screen (and fogged) out.
+export function endWgsl(fog,look){
+  const src=`${lookHead(look)}${fog?fogHead():''}\nvoid main(){\n${fog?T.ShaderChunk.fog_vertex:''}\ngl_FragColor=litInput;\n${fragmentChunks.tonemapping_fragment}\n${fragmentChunks.colorspace_fragment}\n${fog?T.ShaderChunk.fog_fragment:''}\n}`
+  return translate(preprocess(src,{...(fog?{USE_FOG:''}:{}),...lookDefines(look)}),{globals:{...fragmentGlobals,litInput:'vec4'},prefix:'f'})
+}
+
+// ---- the vertex buffers ----
+// A WebGPU device takes 8 vertex buffers, one per attribute; the roads have more. Theirs with one or two numbers go
+// together, four numbers to a buffer (geometry.packed says where); the arrays the game keeps stay as they are. So does
+// one whose step is not a multiple of 4 bytes (grove.js treeFade), which WebGPU cannot read at all.
+const count=g=>{let n=0;for(const _ in g.attributes)n++;return n}
+const odd=a=>!a.isInterleavedBufferAttribute&&a.itemSize<3&&a.array.BYTES_PER_ELEMENT*a.itemSize%4!==0
+export function fit(g,room){
+  for(const n in g.attributes)if(n.startsWith('pack'))delete g.attributes[n]
+  g.packed=null;g.packedAt=count(g);g.packedFor=room
+  const tight=g.packedAt>room
+  // Per corner and per instance apart: a buffer steps by the one or the other.
+  const p={};let first=0
+  for(const each of [false,true]){
+    const small=Object.keys(g.attributes).filter(n=>{const a=g.attributes[n];return (tight||odd(a))&&!!a.isInstancedBufferAttribute===each&&!a.isInterleavedBufferAttribute&&a.itemSize<3&&n!=='uv'&&!n.startsWith('pack')}).sort((a,b)=>g.attributes[b].itemSize-g.attributes[a].itemSize||(a<b?-1:1))
+    if(small.length<2&&!small.some(n=>odd(g.attributes[n])))continue
+    const {slots,list}=packVaryings(small.map(n=>[n,g.attributes[n].itemSize===2?'vec2':'float'])),points=g.attributes[small[0]].count
+    const arrays=Array.from({length:slots},()=>new Float32Array(points*4))
+    for(const {name,slot,at,size} of list){
+      const a=g.attributes[name],to=arrays[slot];for(let i=0;i<a.count;i++)for(let k=0;k<size;k++)to[4*i+at+k]=a.getComponent(i,k)
+      p[name]={slot:first+slot,at,size,fields:'xyzw'.slice(at,at+size),of:a,version:a.version}
+    }
+    arrays.forEach((a,i)=>g.setAttribute('pack'+(first+i),each?new T.InstancedBufferAttribute(a,4):new T.BufferAttribute(a,4)))
+    first+=slots
+  }
+  if(first){g.packed=p;g.packedAt=count(g)}
+}
+export function refit(g){
+  for(const n in g.packed){
+    const p=g.packed[n],a=g.attributes[n];if(!a||a===p.of&&a.version===p.version)continue
+    const to=g.attributes['pack'+p.slot];p.of=a;p.version=a.version
+    for(let i=0;i<a.count;i++)for(let k=0;k<p.size;k++)to.array[4*i+p.at+k]=a.getComponent(i,k)
+    to.needsUpdate=true
+  }
+}
+
+// ---- the bridge ----
+const identity=new WeakMap();let identities=0
+const idOf=o=>{let i=identity.get(o);if(!i)identity.set(o,i=++identities);return i}
+
+export function install(W,renderer){
+  const {Node,UniformNode,TextureNode,UniformArrayNode,InstanceNode,NodeUpdateType,TSL}=W
+  const {attribute,expression,varyingProperty,subBuild,positionLocal,normalLocal,positionView,positionGeometry,normalGeometry,normalViewGeometry,cameraViewMatrix,cameraProjectionMatrix,cameraPosition,modelWorldMatrix,modelViewMatrix,modelNormalMatrix,modelViewProjection,materialReference,materialOpacity,materialEmissive,materialRoughness,materialMetalness,materialAlphaTest,materialNormal,diffuseColor,output,mat3,vec2,vec3,vec4,renderGroup,buffer,instanceIndex,instancedBufferAttribute,instancedDynamicBufferAttribute,transformNormal,screenCoordinate,frontFacing}=TSL
+
+  // ---- uniforms: the patches' own {value} objects ----
+  // Read when the group is written, once a render, for all the materials that share them.
+  class Shared extends UniformNode{
+    constructor(w,type){super(w.value,type);this.wrapper=w;this.setGroup(renderGroup)}
+    get value(){return this.wrapper?.value}
+    set value(v){}
+  }
+  class SharedTexture extends TextureNode{
+    constructor(w){super(w.value??undefined,vec2(0));this.wrapper=w;this.setGroup(renderGroup)}
+    get value(){return this.wrapper?.value??blank}
+    set value(v){}
+    // Not by the texture: two uniforms may hold the same one (or none yet).
+    getUniformHash(b){return this.getHash(b)}
+  }
+  class SharedArray extends UniformArrayNode{
+    constructor(w,type){super(w.value,type);this.wrapper=w;this.setGroup(renderGroup)}
+    get array(){return this.wrapper?.value??[]}
+    set array(v){}
+    update(){
+      const a=this.array
+      if(!ArrayBuffer.isView(a)&&typeof a[0]!=='number'||this.elementType==='float')return super.update()
+      const n={vec2:2,vec3:3,vec4:4}[this.elementType];for(let i=0;i*n<a.length;i++)for(let k=0;k<n;k++)this.value[4*i+k]=a[n*i+k]
+    }
+  }
+  // A uniform with a value of the material's own, though the program is shared (fade-art.js faded): set for each object.
+  class Own extends UniformNode{
+    constructor(name,value,type){super(value,type);this.of=name;this.updateType=NodeUpdateType.OBJECT}
+    update({material}){this.value=(material._patch??patchOf(material)).uniforms[this.of].value}
+  }
+  class OwnTexture extends TextureNode{
+    constructor(name,value){super(value,vec2(0));this.of=name;this.updateType=NodeUpdateType.OBJECT}
+    update({material}){this.value=(material._patch??patchOf(material)).uniforms[this.of].value??blank}
+    getUniformHash(b){return this.getHash(b)}
+  }
+  const blank=new T.Texture(),sharedNodes=new WeakMap()
+  function uniformNode(patch,name,type){
+    const w=patch.uniforms[name],array=/^(\w+)\[/.exec(type)
+    if(!w)throw new Error('no uniform '+name)
+    const kind=w.value?.isColor?'color':type,key=patch.shared[name]
+    if(!key)return type==='sampler2D'?new OwnTexture(name,w.value??blank):new Own(name,w.value,kind)
+    let node=sharedNodes.get(key)
+    if(!node)sharedNodes.set(key,node=type==='sampler2D'?new SharedTexture(w):array?new SharedArray(w,array[1]):new Shared(w,kind))
+    return node
+  }
+
+  // ---- a material's patches, run once per version ----
+  function patchOf(m){
+    const run=patchText(m,renderer),again=patchText(m,renderer),uniforms=run.uniforms,shared={},ids=[]
+    if(m.map!==undefined){uniforms.map={get value(){return m.map}};uniforms.mapTransform={get value(){const t=m.map;if(t?.matrixAutoUpdate)t.updateMatrix();return t?.matrix}}}
+    if(run.late)Object.assign(uniforms,sceneLook)
+    for(const [n,w] of Object.entries(uniforms)){
+      // The same object on both runs is shared; so is one that a wrapper made anew holds. A plain number in a new
+      // wrapper is the material's own.
+      const k=again.uniforms[n]===w||w===sceneLook[n]?w:w.value&&typeof w.value==='object'&&w.value===again.uniforms[n]?.value?w.value:null
+      if(k){shared[n]=k;ids.push(idOf(k))}
+    }
+    const p={version:m.version,text:run,uniforms,shared,programs:new Map(),refresh:Object.keys(uniforms).some(n=>!shared[n]&&n!=='map'&&n!=='mapTransform')}
+    // Read by RenderObject.getMaterialCacheKey(): two materials share a program only if they share these uniforms.
+    m.patchedWith=ids.join()
+    return m._patch=p
+  }
+  const programs=new Map() // by the text itself: materials with one key have one text
+  function program(material,object,scene){
+    const p=material._patch??patchOf(material),defines=definesOf(material,object,scene)
+    const near=Object.keys(p.uniforms).filter(n=>{const t=p.uniforms[n].value;return t?.isTexture&&(t.magFilter===T.NearestFilter&&t.minFilter===T.NearestFilter||t.isDataTexture&&t.type===T.FloatType&&!renderer.hasFeature('float32-filterable'))})
+    const look=p.text.late?lookOf(material):'',key=JSON.stringify([defines,near,look])+p.text.vertex+p.text.fragment
+    let q=programs.get(key)
+    if(!q)programs.set(key,q=wgslOf(p.text,defines,near,look))
+    return q
+  }
+
+  // ---- the nodes ----
+  // (Never a field called q, r, x … on a node: those are its swizzles.)
+  // three.js's names for the uniforms and textures.
+  const named=(b,text,types,nodes)=>text.replace(/@([uts])\{(\w+)\}/g,(_,k,n)=>nodes[n].build(b,k==='s'?'sampler':k==='t'||types[n].includes('[')?'property':types[n]))
+  // Sets the inputs, calls part of the translated main() and leaves the results in module variables.
+  class Part extends Node{
+    constructor(q,stage,calls,inputs,patch,nodes,before='',after=''){
+      super('void');this.program=q;this.stage=stage;this.calls=calls;this.patch=patch;this.names=inputs.map(i=>i[0]);this.kinds=inputs.map(i=>i[1]);this.inputs=inputs.map(i=>i[2]);this.nodes=nodes;this.before2=before;this.after2=after
+    }
+    static get type(){return 'PatchPart'}
+    generate(b){
+      const t=this.program[this.stage],lines=this.inputs.map((n,i)=>`g_${this.names[i]} = ${n.build(b,this.kinds[i])}`)
+      if(this.calls.includes(0)){
+        const parts=t.parts.map((p,i)=>`fn patch_${i}(){${p}}`).join('\n')
+        b.getCodeFromNode(this,'void').code=named(b,t.code+'\n'+parts,t.uniforms,this.nodes)
+      }
+      for(const l of lines)b.addLineFlowCode(l,this)
+      if(this.before2)b.addLineFlowCode(this.before2,this)
+      for(const i of this.calls)if(t.parts[i])b.addLineFlowCode(`patch_${i}()`,this)
+      if(this.after2)b.addLineFlowCode(this.after2,this)
+    }
+  }
+  // The end of the vertex shader: the second part, the varyings packed, and the place on the screen. GLSL's depth runs
+  // -w..w and WebGPU's 0..w: what a patch adds to gl_Position.z counts half.
+  class Place extends Part{
+    constructor(q,inputs,patch,nodes,slots){super(q,'vertex',[1],inputs,patch,nodes);this.slots=slots;this.nodeType='vec4';this.mvp=subBuild(modelViewProjection,'VERTEX','vec4')}
+    generate(b){
+      const t=this.program.vertex,at=this.mvp.build(b,'vec4')
+      for(const [i,n] of this.inputs.entries())b.addLineFlowCode(`g_${this.names[i]} = ${n.build(b,this.kinds[i])}`,this)
+      const moves=t.written.has('gl_Position')
+      if(moves)b.addLineFlowCode(`g_gl_Position = ${at}; g_gl_Position.z = g_gl_Position.z * 2. - g_gl_Position.w`,this)
+      if(t.parts[1])b.addLineFlowCode('patch_1()',this)
+      if(moves)b.addLineFlowCode('g_gl_Position.z = ( g_gl_Position.z + g_gl_Position.w ) * .5',this)
+      for(const {name,slot,at,size} of this.program.pack.list){
+        const v=this.slots[slot].build(b,'vec4')
+        for(let k=0;k<size;k++)b.addLineFlowCode(`${v}.${'xyzw'[at+k]} = g_${name}${size>1?'.'+'xyzw'[k]:''}`,this)
+      }
+      return moves?'g_gl_Position':at
+    }
+  }
+  // The end of every material that has no patch there: the curve, sRGB, and the fog with the haze, the mist and its patches.
+  const curves={[T.CustomToneMapping]:'CustomToneMapping',[T.AgXToneMapping]:'AgXToneMapping',[T.ACESFilmicToneMapping]:'ACESFilmicToneMapping'}
+  const onScreen=()=>renderer.getRenderTarget()===null
+  const lookOf=m=>onScreen()?m?.toneMapped!==false&&curves[renderer.toneMapping]||'linear':''
+  class End extends Node{
+    constructor(fog,look){
+      super('vec4');const q=this.program=endWgsl(fog,look),uniforms={...T.UniformsLib.fog,...sceneLook},shared={...uniforms};this.nodes={}
+      for(const n in q.uniforms)this.nodes[n]=uniformNode({uniforms,shared},n,q.uniforms[n])
+      this.inputs=pick(q,{litInput:['vec4',output],mvPosition:['vec4',vec4(positionView,1)],viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition]});this.children=this.inputs.map(i=>i[2])
+    }
+    static get type(){return 'PatchEnd'}
+    generate(b){
+      b.getCodeFromNode(this,'void').code=named(b,this.program.code+`\nfn patch_end(){${this.program.parts[0]}}`,this.program.uniforms,this.nodes)
+      for(const [n,type,node] of this.inputs)b.addLineFlowCode(`f_${n} = ${node.build(b,type)}`,this)
+      b.addLineFlowCode('patch_end()',this)
+      return 'f_gl_FragColor'
+    }
+  }
+  const ends=new Map()
+  const endOf=(fog,look)=>{const k=fog+look;let n=ends.get(k);if(!n)ends.set(k,n=new End(fog,look));return n}
+  // The clouds' shadows on the sun's light (cloudshade.js, whose own lines sit in WebGL's light chunk): its map and
+  // numbers, read from the same objects. Only the sun and its (black) cascades cast shadows.
+  class Sun extends W.DirectionalLightNode{
+    setupDirect(b){
+      const d=super.setupDirect(b),{cloudMap,cloudShade}=T.UniformsLib.lights
+      if(!cloudMap||!this.light.castShadow)return d
+      const s=TSL.nodeObject(uniformNode({uniforms:{cloudShade},shared:{cloudShade}},'cloudShade','vec4')),{positionWorld}=TSL
+      const dark=TSL.texture(cloudMap.value,positionWorld.xz.add(s.xy).mul(s.w)).r.mul(s.z)
+      return {...d,lightColor:d.lightColor.mul(TSL.select(positionWorld.y.lessThan(top),dark,0).oneMinus())}
+    }
+  }
+  renderer.library.lightNodes.set(T.DirectionalLight,Sun)
+  // three.js's instancing with the matrix within reach and without its colour (the patches' vColor has that).
+  class Instances extends InstanceNode{
+    constructor(o){
+      super(o.instanceMatrix.count,o.instanceMatrix,o.instanceColor)
+      const a=o.instanceMatrix,fast=u=>u.usage===T.DynamicDrawUsage?instancedDynamicBufferAttribute:instancedBufferAttribute
+      if(a.count<=1000)this.instanceMatrixNode=buffer(a.array,'mat4',Math.max(a.count,1)).element(instanceIndex)
+      else{
+        const all=this.buffer=new T.InstancedInterleavedBuffer(a.array,16,1),f=fast(a)
+        this.instanceMatrixNode=TSL.mat4(f(all,'vec4',16,0),f(all,'vec4',16,4),f(all,'vec4',16,8),f(all,'vec4',16,12))
+      }
+      if(o.instanceColor){this.bufferColor=new T.InstancedBufferAttribute(o.instanceColor.array,3);this.tint=fast(o.instanceColor)(this.bufferColor,'vec3',3,0)}
+    }
+    static get type(){return 'PatchInstances'}
+    setup(b){
+      positionLocal.assign(this.instanceMatrixNode.mul(vec4(positionLocal,1)).xyz)
+      if(b.hasGeometryAttribute('normal'))normalLocal.assign(transformNormal(normalLocal,this.instanceMatrixNode))
+    }
+  }
+  const pick=(t,all)=>Object.entries(all).filter(([n])=>t.used.has(n)).map(([n,[type,node]])=>[n,type,typeof node==='function'?node():node]).filter(i=>i[2])
+
+  // The patches count in GLSL's depth (Place turns it back), so their projection has to as well: z' = 2z - w.
+  const glDepth=TSL.mat4(vec4(1,0,0,0),vec4(0,1,0,0),vec4(0,0,2,0),vec4(0,0,-1,1))
+  const patchedClass=new Map()
+  function classFor(type,Base){
+    let C=patchedClass.get(type)
+    if(!C)patchedClass.set(type,C=class extends Base{
+      static get type(){return Base.type}
+      begin(b){
+        const {object,geometry,scene}=b,m=b.material,patch=this.patch=m._patch??patchOf(m),q=this.q=program(m,object,scene)
+        const nodes=this.uniformNodes={}
+        for(const [n,type] of Object.entries({...q.vertex.uniforms,...q.fragment.uniforms}))nodes[n]=uniformNode(patch,n,type)
+        this.slots=Array.from({length:q.pack.slots},(_,i)=>varyingProperty('vec4','vPatch'+i))
+        this.instances=object.isInstancedMesh?new Instances(object):null
+        const attributes={}
+        // What a mesh does not have reads as 0, as in WebGL.
+        for(const [n,type] of Object.entries({...q.vertex.attributes,uv:'vec2',...(m.vertexColors?{color:'USE_COLOR_ALPHA' in definesOf(m,object,scene)?'vec4':'vec3'}:{})})){
+          const at=geometry.packed?.[n]
+          if(at)attributes[n]=[type,()=>attribute('pack'+at.slot,'vec4')[at.fields]]
+          else if(geometry.hasAttribute(n))attributes[n]=[type,()=>attribute(n,type)]
+        }
+        this.vertexInputs={...attributes,position:['vec3',positionGeometry],normal:['vec3',()=>geometry.hasAttribute('normal')&&normalGeometry],
+          instanceMatrix:['mat4',()=>this.instances?.instanceMatrixNode],instanceColor:['vec3',()=>this.instances?.tint],
+          modelMatrix:['mat4',modelWorldMatrix],modelViewMatrix:['mat4',modelViewMatrix],viewMatrix:['mat4',cameraViewMatrix],projectionMatrix:['mat4',()=>glDepth.mul(cameraProjectionMatrix)],
+          normalMatrix:['mat3',()=>mat3(cameraViewMatrix).mul(modelNormalMatrix)],cameraPosition:['vec3',cameraPosition]}
+      }
+      setup(b){this.begin(b);super.setup(b)}
+      setupPosition(b){
+        const q=this.q,t=q.vertex
+        b.stack.addToStack(new Part(q,'vertex',[0],pick(t,this.vertexInputs),this.patch,this.uniformNodes))
+        positionLocal.assign(expression('g_transformed','vec3'))
+        if(t.written.has('objectNormal')&&b.geometry.hasAttribute('normal'))normalLocal.assign(expression('g_objectNormal','vec3'))
+        if(this.instances)b.stack.addToStack(this.instances)
+        else super.setupPosition(b)
+        return positionLocal
+      }
+      setupVertex(b){
+        const mvp=super.setupVertex(b)
+        this.vertexNode=TSL.nodeObject(new Place(this.q,this.q.vertex.used.has('mvPosition')?[['mvPosition','vec4',vec4(positionView,1)]]:[],this.patch,this.uniformNodes,this.slots))
+        return mvp
+      }
+      setupDiffuseColor(b){
+        const q=this.q,t=q.fragment,m=b.material,depth=typeOf(m)==='MeshDepthMaterial'
+        // The plain colour: materialColor has the map in it already, and the patches' text multiplies by the map itself.
+        const inputs=pick(t,{diffuse:['vec3',()=>m.color?materialReference('color','color'):vec3(1)],opacity:['float',()=>materialOpacity],emissive:['vec3',()=>materialEmissive],roughness:['float',()=>materialRoughness],metalness:['float',()=>materialMetalness],
+          alphaTest:['float',()=>materialAlphaTest],normalInput:['vec3',()=>subBuild(materialNormal,'NORMAL','vec3')],vNormal:['vec3',()=>normalViewGeometry],vViewPosition:['vec3',()=>positionView.negate()],mvPosition:['vec4',()=>vec4(positionView,1)],
+          viewMatrix:['mat4',cameraViewMatrix],cameraPosition:['vec3',cameraPosition],gl_FragCoord:['vec4',()=>vec4(screenCoordinate,0,1)],gl_FrontFacing:['bool',()=>frontFacing]})
+        const names=q.pack.list.map(({name,slot,at,size})=>[name,['','float','vec2','vec3','vec4'][size],this.slots[slot]['xyzw'.slice(at,at+size)]])
+        b.stack.addToStack(new Part(q,'fragment',[0],[...inputs,...names],this.patch,this.uniformNodes))
+        const code=t.parts.join('')
+        if(depth){super.setupDiffuseColor(b);return}
+        diffuseColor.assign(expression('g_diffuseColor','vec4'))
+        if(b.isOpaque())diffuseColor.a.assign(1)
+        if(code.includes('g_roughnessFactor'))this.roughnessNode=expression('g_roughnessFactor','float')
+        if(code.includes('g_metalnessFactor'))this.metalnessNode=expression('g_metalnessFactor','float')
+        if(code.includes('g_totalEmissiveRadiance')&&m.emissive)this.emissiveNode=expression('g_totalEmissiveRadiance','vec3')
+        if(t.written.has('normal'))this.normalNode=expression('g_normal','vec3')
+      }
+      // In place of End, where a patch works on the lit colour.
+      finish(b,out){
+        const lit=vec4(out).toVar(),q=this.q
+        b.stack.addToStack(new Part(q,'fragment',[1],[['outgoingInput','vec3',lit.rgb]],this.patch,this.uniformNodes))
+        return expression('g_gl_FragColor','vec4')
+      }
+      // Our nodes alone are no reason to send an object's numbers anew each frame; uniforms of its own are.
+      setupObserver(b){const o=super.setupObserver(b);o.hasNode=this.patch.refresh;return o}
+    })
+    return C
+  }
+
+  // ---- the renderer's side ----
+  let fogOf=null
+  // The fog's colour is in the picture's own colours, as WebGLRenderer hands it over.
+  const encoded=new T.Color(),sceneLook={toneMappingExposure:{get value(){return renderer.toneMappingExposure}},fogColor:{get value(){const c=fogOf?.color??black;return onScreen()?encoded.copy(c).convertLinearToSRGB():c}},fogNear:{get value(){return fogOf?.near??0}},fogFar:{get value(){return fogOf?.far??1}},fogDensity:{get value(){return fogOf?.density??0}}}
+  const black=new T.Color(0),told=new Set()
+  // three.js sends an object's buffers only when it sees a change, and does not look at the matrices and colours of an
+  // instanced mesh (far figures and cars, trees): so they are looked at here.
+  function watched(n){
+    const observe=n.setupObserver
+    n.setupObserver=function(b){
+      const o=observe.call(this,b)
+      if(b.object.isInstancedMesh){
+        const needs=o.needsRefresh,seen=new WeakMap()
+        o.needsRefresh=function(r,frame){
+          const {instanceMatrix:m,instanceColor:c}=r.object,version=m.version+(c?.version??0)
+          if(seen.get(r)===version)return needs.call(this,r,frame)
+          seen.set(r,version);needs.call(this,r,frame);return true
+        }
+      }
+      return o
+    }
+    n.setupOutput=function(b,out){
+      if(this.patch?.text.late)out=this.finish(b,out)
+      else{
+        const fog=this.fog===true&&!!b.scene?.fog,look=lookOf(b.material)
+        if(fog||look){output.assign(out);out=vec4(endOf(fog,look).toVar())}
+      }
+      return this.premultipliedAlpha===true?this.setupPremultipliedAlpha(b,out):out
+    }
+    return n
+  }
+  // So nothing is left for three.js's pass over the whole picture, nor for the half-float picture it reads.
+  renderer._getFrameBufferTarget=()=>null
+  Object.defineProperty(renderer,'needsFrameBufferTarget',{get:()=>false})
+  // Another curve, or a render target in the canvas's place, is another program.
+  const nodes=renderer._nodes,cacheKey=nodes.getCacheKey
+  nodes.getCacheKey=function(scene,lights){return cacheKey.call(this,scene,lights)+(onScreen()?1+renderer.toneMapping:0)}
+  // The background colour is cleared, not drawn.
+  const back=renderer._background,update=back.update,painted=new T.Color()
+  back.update=function(scene,list,context){
+    const colour=scene.background
+    if(!colour?.isColor||!onScreen())return update.call(this,scene,list,context)
+    scene.background=painted.copy(colour).convertLinearToSRGB()
+    try{return update.call(this,scene,list,context)}finally{scene.background=colour}
+  }
+  const plain=renderer.library.fromMaterial.bind(renderer.library),fromMaterial=m=>{const n=plain(m);return n&&!m.isNodeMaterial?watched(n):n}
+  renderer.library.fromMaterial=material=>{
+    if(material.isNodeMaterial||!isPatched(material))return fromMaterial(material)
+    const Base=renderer.library.getMaterialNodeClass(material.type);if(!Base)return fromMaterial(material)
+    const n=new (classFor(material.type,Base))
+    for(const key in material)if(key!=='_patch')n[key]=material[key]
+    const setup=n.setup
+    n.setup=b=>{
+      try{return setup.call(n,b)}catch(e){
+        const key=material.customProgramCacheKey();if(!told.has(key)){told.add(key);console.error('[webgpu-patch] '+(material.name||material.type)+' '+key.slice(0,60)+': '+e.message)}
+        throw e
+      }
+    }
+    return watched(n)
+  }
+  const most=renderer.backend.device?.limits?.maxVertexBuffers??8
+  // An instanced mesh needs up to two of them for itself; a mesh may be given its normals later, so it is counted again.
+  const room=o=>o.isInstancedMesh?most-(o.instanceColor?1:0)-(o.instanceMatrix.count>1000?1:0):most
+  // Shadows of a mesh with a depth material of its own (customDepthMaterial, which WebGPURenderer does not know).
+  const shades=new WeakMap()
+  function shadeOf(depth,like){
+    let s=shades.get(depth)
+    if(!s){
+      s=new (classFor('shadow',W.NodeMaterial));s.patchType='MeshDepthMaterial';s.colorNode=vec4(0,0,0,1);s.isShadowPassMaterial=true;s.name='ShadowMaterial';s.blending=T.NoBlending;s.fog=false
+      s.onBeforeCompile=depth.onBeforeCompile.bind(depth);s.customProgramCacheKey=()=>'shade'+depth.customProgramCacheKey()+W.NodeMaterial.prototype.customProgramCacheKey.call(s);s.map=depth.map
+      shades.set(depth,s);patchOf(s)
+    }
+    return s
+  }
+  // WebGLRenderer draws the far sides of a one-sided mesh into the shadow map, so its lit sides do not shade themselves;
+  // WebGPURenderer draws the near ones unless the material says otherwise. Said once per material, before its program.
+  const cast={[T.FrontSide]:T.BackSide,[T.BackSide]:T.FrontSide,[T.DoubleSide]:T.DoubleSide}
+  const renderObject=renderer.renderObject
+  renderer.renderObject=function(object,scene,camera,geometry,material,group,lights,clipping,pass){
+    if(scene.fog)fogOf=scene.fog
+    // For what WebGPU cannot draw yet (B1675): three.js's empty material in its place goes into the haze, too.
+    const end=scene.fog?endOf(true,lookOf(null)):null;if(scene.fogNode!==end)scene.fogNode=end
+    if(material.shadowSide===null)material.shadowSide=cast[material.side]
+    const free=room(object)
+    if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||free<geometry.packedFor)fit(geometry,free);else if(geometry.packed)refit(geometry)
+    const over=scene.overrideMaterial
+    if(over!==null&&over!==undefined){
+      const depth=object.customDepthMaterial
+      if(depth&&over.isShadowPassMaterial&&isPatched(depth)){
+        scene.overrideMaterial=shadeOf(depth,over)
+        try{return renderObject.call(this,object,scene,camera,geometry,material,group,lights,clipping,pass)}finally{scene.overrideMaterial=over}
+      }
+    }else{
+      const p=material._patch
+      if(p===undefined?isPatched(material):p!==null&&p.version!==material.version)try{patchOf(material)}catch(e){material._patch=null;console.error('[webgpu-patch] '+(material.name||material.type)+': '+e.message)}
+    }
+    return renderObject.call(this,object,scene,camera,geometry,material,group,lights,clipping,pass)
+  }
+  return {programs}
+}

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,toneFor,fitVertex} from '../public/renderer-rules.js'
+import {WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex} from '../public/renderer-rules.js'
 
 const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8')
 const all={gpu:true,adapter:true,loaded:true,init:true,backend:true}
@@ -47,10 +47,8 @@ test('any missing step falls back to WebGL, and says which', () => {
   }
 })
 
-test('isWebGPU and the tone curve WebGPU takes for the roll-off', () => {
+test('isWebGPU', () => {
   assert.equal(isWebGPU({isWebGPURenderer:true}),true);assert.equal(isWebGPU({isWebGLRenderer:true}),false);assert.equal(isWebGPU(null),false)
-  assert.equal(toneFor('CustomToneMapping',true),'NeutralToneMapping');assert.equal(toneFor('CustomToneMapping',false),'CustomToneMapping')
-  for(const k of ['AgXToneMapping','ACESFilmicToneMapping','LinearToneMapping'])assert.equal(toneFor(k,true),k)
 })
 
 test('vertex arrays WebGPU cannot read are widened to floats, read as the GPU would', () => {
@@ -73,5 +71,5 @@ test('wired: WebGPU is loaded only on demand, and WebGL stays as it was', () => 
   assert.match(main,/if\(!renderer\)try\{renderer=new T\.WebGLRenderer\(\{canvas,\.\.\.canvasOptions\(/) // B1707
   assert.match(src('vendor/three.webgpu.min.js'),/from"\.\/three\.core\.min\.js"/)
   // The guards: one helper, in every module that touches WebGL directly.
-  for(const f of ['bloom.js','unseen.js','material-release.js','pace.js','skylight.js','tone.js'])assert.match(src(f),/isWebGPU\(renderer\)/,f)
+  for(const f of ['bloom.js','unseen.js','material-release.js','pace.js','skylight.js'])assert.match(src(f),/isWebGPU\(renderer\)/,f)
 })

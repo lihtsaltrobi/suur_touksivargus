@@ -1,0 +1,143 @@
+// B1674: the material patches under WebGPU: their GLSL as WGSL (glsl-wgsl.js) and how they come together (webgpu-patch.js).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import {preprocess,translate,packVaryings,tokens,wgslType,SPLIT} from '../public/glsl-wgsl.js'
+import {patchText,wgslOf,definesOf,isPatched,endWgsl,fit,refit} from '../public/webgpu-patch.js'
+import {T,batch,box,vehicle} from '../public/art.js'
+import {fadeByInstance,fadeDepth,faded} from '../public/fade-art.js'
+import {standIns} from '../public/throng-art.js'
+import {arrivalFade} from '../public/arrival-fade.js'
+import {rolloff} from '../public/light-rules.js'
+import {varied} from '../public/material-variety.js'
+import {grimy} from '../public/grime.js'
+import {worn} from '../public/wear.js'
+import {wetted} from '../public/wet.js'
+
+const public_=new URL('../public/',import.meta.url),read=f=>readFileSync(new URL(f,import.meta.url),'utf8')
+const run=(src,o)=>translate(preprocess(src,o?.defines),o)
+const main=(body,o)=>run(`uniform float k;uniform vec3 tint;uniform sampler2D pic;uniform float open[4];varying vec2 vAt;\nvoid main(){${body}}`,o)
+const flat=s=>s.replace(/\s+/g,'')
+const translated=(m,o)=>{const t=patchText(m);return {t,w:wgslOf(t,definesOf(m,o,{fog:{}}))}}
+const mesh=(m,g=new T.BoxGeometry())=>new T.Mesh(g,m),many=(m,g=new T.BoxGeometry())=>{const i=new T.InstancedMesh(g,m,2);i.setColorAt(0,new T.Color());return i}
+
+test('GLSL text: comments and marks, and the defines',()=>{
+  assert.deepEqual(tokens('a+=.5; // x\n').map(t=>t.v),['a','+=','.5',';'])
+  assert.throws(()=>tokens('a # b'),/GLSL text/)
+  const s='#define A 2\n#ifdef USE_MAP\nmap;\n#elif defined(B)&&A>1\nb A;\n#else\nnone;\n#endif'
+  assert.equal(preprocess(s,{USE_MAP:''}).trim(),'map;');assert.equal(preprocess(s,{B:''}).trim(),'b 2;');assert.equal(preprocess(s).trim(),'none;')
+  assert.throws(()=>preprocess('#include <common>'),/unresolved/)
+})
+test('types, uniforms and the outermost variables of main',()=>{
+  assert.equal(wgslType('vec3'),'vec3<f32>');assert.equal(wgslType('uvec2'),'vec2<u32>');assert.equal(wgslType('mat3'),'mat3x3<f32>');assert.equal(wgslType('float[3]'),'array<f32,3>')
+  const t=main('vec3 c=tint*k+open[2]+texture2D(pic,vAt).rgb;{float deep=c.x;c.r=deep;}')
+  assert.match(t.code,/var<private> g_c:vec3<f32>;/,'the parts of main share it')
+  assert.match(flat(t.parts[0]),/g_c=\(\(\(@u\{tint\}\*@u\{k\}\)\+@u\{open\}\[2\]\.x\)\+textureSample\(@t\{pic\},@s\{pic\},g_vAt\)\.xyz\);/)
+  assert.match(t.parts[0],/var g_deep:f32=g_c\.x;/)
+  assert.deepEqual(t.uniforms,{k:'float',tint:'vec3',pic:'sampler2D',open:'float[4]'});assert.ok(t.used.has('vAt'));assert.ok(!t.written.has('vAt'))
+  // Without smooth sampling the texture has no sampler in the shader; in the vertex shader no screen-space changes.
+  assert.match(main('vec4 a=texture2D(pic,vAt);',{near:['pic']}).parts[0],/gl_near\(@t\{pic\},g_vAt\)/)
+  assert.match(main('vec4 a=texture2D(pic,vAt);',{stage:'vertex'}).parts[0],/textureSampleLevel/)
+  assert.throws(()=>main('float a=fwidth(k);',{stage:'vertex'}),/fwidth/)
+  // What the mesh brings (attributes) and what crosses to the fragment shader (varyings) are told apart.
+  const v=run('attribute float slush;attribute vec4 meet;varying float vSlush;void main(){vSlush=slush+meet.x;}',{stage:'vertex'})
+  assert.deepEqual(v.attributes,{slush:'float',meet:'vec4'});assert.deepEqual(v.varyings,{vSlush:'float'})
+})
+test('what GLSL allows and WGSL does not',()=>{
+  const p=s=>flat(main(s).parts[0])
+  assert.match(p('vec4 c=vec4(1.);c.rgb*=k;'),/\{lets_1=\(g_c\.xyz\*@u\{k\}\);g_c\.x=s_1\.x;g_c\.y=s_1\.y;g_c\.z=s_1\.z;\}/)
+  assert.match(p('float a=k>.5?1.:2.;'),/g_a=select\(2\.,1\.,\(@u\{k\}>\.?0?\.5\)\);/)
+  assert.match(p('vec3 a=max(tint,0.);'),/max\(@u\{tint\},vec3<f32>\(0\.\)\)/)
+  assert.match(p('bool same=tint==vec3(0.);'),/all\(@u\{tint\}==/)
+  const t=run('void both(float a,out float b){a+=1.;b=a;}\nvoid main(){float x;both(2.,x);for(int i=0;i<3;i++){if(i==1)continue;x+=float(i);}}')
+  assert.match(t.code,/fn g_both\(i_a:f32,g_b:ptr<function,f32>\)\{var g_a=i_a;/);assert.match(t.code,/\(\*g_b\)=g_a;/)
+  assert.match(t.parts[0],/var o_1:f32=g_x;g_both\(2\.,&o_1\);g_x=o_1;/);assert.match(t.parts[0],/for\(;\(g_i<3\);g_i\+\+\)/)
+  // Falling edges are fine in every GLSL driver, but not in WGSL's own smoothstep.
+  assert.match(main('float a=smoothstep(1.,0.,k);').parts[0],/gl_smoothstep_float\(1\.,0\.,/)
+  assert.throws(()=>main('float a=tint;'),/float a = vec3/);assert.throws(()=>main('float a=nothing;'),/unknown name nothing/)
+  assert.deepEqual(run(`void main(){float a=1.;${SPLIT};a=2.;}`).parts.map(flat),['g_a=1.;','g_a=2.;'])
+})
+test('varyings share vec4 slots',()=>{
+  const {slots,list}=packVaryings([['a','float'],['b','vec3'],['c','vec2'],['d','vec2'],['e','vec4']])
+  assert.equal(slots,3);for(const v of list)assert.ok(v.at+v.size<=4)
+  const seen=new Set();for(const v of list)for(let k=0;k<v.size;k++){const at=v.slot+','+(v.at+k);assert.ok(!seen.has(at));seen.add(at)}
+})
+test('a mesh with more attributes than the device has buffers gets its small ones packed',()=>{
+  const g=new T.PlaneGeometry(),set=(n,size,each)=>g.setAttribute(n,new (each?T.InstancedBufferAttribute:T.BufferAttribute)(Float32Array.from({length:4*size},(_,i)=>i+n.length/10),size))
+  set('meet',4);set('reach',2);set('rank',1);set('along',1);set('grime',2,true);set('far',1,true);set('seed',1,true)
+  fit(g,10);assert.equal(g.packed,null,'all of them fit');assert.equal(g.attributes.pack0,undefined)
+  fit(g,8);const p=g.packed;assert.deepEqual(Object.keys(p).sort(),['along','far','grime','rank','reach','seed'])
+  assert.equal(g.attributes.pack0.isInstancedBufferAttribute,undefined);assert.equal(g.attributes.pack1.isInstancedBufferAttribute,true)
+  const same=()=>{for(const [n,{slot,at,size}] of Object.entries(p))for(let i=0;i<4;i++)for(let k=0;k<size;k++)assert.equal(g.attributes['pack'+slot].getComponent(i,at+k),g.attributes[n].getComponent(i,k),n)}
+  same();const v=g.attributes.pack1.version
+  refit(g);assert.equal(g.attributes.pack1.version,v,'nothing new, nothing sent')
+  g.attributes.far.setX(2,99);g.attributes.far.needsUpdate=true;refit(g);same();assert.equal(g.attributes.pack1.version,v+1);assert.equal(g.attributes.pack0.version,0)
+  // A step of 1 byte cannot be read: always packed, as the number it stands for.
+  const tree=new T.PlaneGeometry();tree.setAttribute('treeFade',new T.Int8BufferAttribute([127,-127,0,127],1,true));fit(tree,8)
+  assert.deepEqual([0,1,2].map(i=>tree.attributes.pack0.getX(i)),[1,-1,0]);assert.deepEqual(Object.keys(tree.packed),['treeFade'])
+})
+test('patches on one material keep their order and their uniforms',()=>{
+  const level={value:1},m=new T.MeshStandardMaterial()
+  const add=(name,line)=>{const before=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{before.call(m,s,r);s.uniforms[name]=level;s.fragmentShader=`uniform float ${name};\n`+s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+line)}}
+  assert.equal(isPatched(m),false)
+  // As in WebGL: a later patch at the same hook goes right after the hook, before the earlier one's lines.
+  add('one','roughnessFactor*=one;');add('two','roughnessFactor+=two;')
+  assert.equal(isPatched(m),true)
+  const {t,w}=translated(m,mesh(m)),s=w.fragment.parts[0]
+  assert.ok(s.indexOf('@u{two}')<s.indexOf('@u{one}'));assert.ok(s.indexOf('g_roughnessFactor=g_roughness')<s.indexOf('@u{two}'))
+  assert.equal(t.uniforms.one,level,'the same object as in WebGL');assert.equal(t.late,false);assert.equal(w.fragment.parts.length,1)
+})
+test('a patch of the lit colour runs after the light, with the fog',()=>{
+  const m=new T.MeshBasicMaterial();m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>','gl_FragColor.rgb*=.5;\n#include <fog_fragment>')}
+  const {t,w}=translated(m,mesh(m));assert.equal(t.late,true);assert.equal(w.fragment.parts.length,2)
+  assert.ok(w.fragment.parts[1].indexOf('g_outgoingLight')<w.fragment.parts[1].indexOf('*0.5'));assert.match(w.fragment.parts[1],/g_fogFactor/)
+})
+test('no line of a patch gets lost',()=>{
+  // The clouds (view.js) set the colour right before the opaque chunk.
+  const patch=(M,at,line)=>{const m=new M();m.onBeforeCompile=s=>{assert.ok(s.fragmentShader.includes(at));s.fragmentShader=s.fragmentShader.replace(at,line+'\n'+at)};return m}
+  for(const M of [T.MeshBasicMaterial,T.MeshLambertMaterial,T.MeshStandardMaterial]){
+    const m=patch(M,'#include <opaque_fragment>','outgoingLight=vec3(.25);'),{t,w}=translated(m,mesh(m))
+    assert.equal(t.late,true);const s=flat(w.fragment.parts[1]);assert.ok(s.indexOf('g_outgoingLight=vec3<f32>(0.25)')<s.indexOf('g_gl_FragColor='),M.name+s)
+    assert.throws(()=>patchText(patch(M,'#include <aomap_fragment>','outgoing=1.;')),/within the lighting/)
+  }
+})
+test('the ported materials translate whole, with every uniform and few varyings',()=>{
+  const g=new T.Group();box(g,0xff0000,0,0,0,1,1,1);batch(g,0,()=>0)
+  const thing=g.children.find(o=>o.isInstancedMesh),walkers=standIns(4).mesh,car=vehicle(new T.Group(),'Car').children[0]
+  const wall=wetted(worn(varied(grimy(new T.MeshStandardMaterial({vertexColors:true})),'building'),'wall'),'building')
+  const painted=new T.BoxGeometry();painted.setAttribute('color',new T.BufferAttribute(new Float32Array(72),3))
+  const list={thing,walkers,car,copy:mesh(faded(car.material,.5),car.geometry),arriving:arrivalFade(50,5).apply(vehicle(new T.Group(),'Car').children[0]),wall:mesh(wall,painted),shade:many(fadeDepth()),single:many(fadeByInstance(new T.MeshLambertMaterial()))}
+  for(const [n,o] of Object.entries(list)){
+    const {t,w}=translated(o.material,o)
+    for(const a of w.vertex.used)if(!(a in w.vertex.varyings)&&a in o.geometry.attributes)assert.ok(a in w.vertex.attributes||['position','normal','uv','color'].includes(a),n+' '+a)
+    for(const u of Object.keys({...w.vertex.uniforms,...w.fragment.uniforms}))assert.ok(u in t.uniforms||u==='map'||u==='mapTransform',n+' '+u)
+    assert.ok(w.pack.slots<=8,n+' '+w.pack.slots);assert.ok(!/undefined|NaN/.test(w.vertex.code+w.fragment.code+w.vertex.parts+w.fragment.parts),n)
+  }
+})
+test('the end of a material is WebGL\'s: the curve, sRGB, then the fog',()=>{
+  const before=T.ShaderChunk.tonemapping_pars_fragment
+  T.ShaderChunk.tonemapping_pars_fragment=before.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',rolloff)
+  const order=(s,...all)=>{const at=all.map(a=>s.indexOf(a));assert.ok(at.every((v,i)=>v>=0&&(!i||v>at[i-1])),all+' '+at)}
+  try{
+    const t=endWgsl(true,'CustomToneMapping');assert.match(t.code,/f_peak<0\.76/);assert.equal(t.uniforms.toneMappingExposure,'float')
+    assert.ok(!/AgX|ACES/.test(t.code),'only the curve in use')
+    order(t.parts[0],'f_toneMapping(','f_linearToOutputTexel(','f_fogFactor')
+    const plain=endWgsl(false,'linear');assert.ok(!/toneMapping|fog/i.test(plain.code+plain.parts[0]));assert.match(plain.parts[0],/f_linearToOutputTexel\(/)
+    // Into a render target: linear, as in WebGL.
+    assert.ok(!/linearToOutputTexel|toneMapping/.test(endWgsl(true,'').parts[0]))
+    for(const c of ['AgXToneMapping','ACESFilmicToneMapping'])endWgsl(true,c)
+    // The same where a patch works on the lit colour, before or after the curve.
+    const m=new T.MeshBasicMaterial();m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>','gl_FragColor.rgb*=.5;\n#include <fog_fragment>')}
+    const o=mesh(m),w=wgslOf(patchText(m),definesOf(m,o,{fog:{}}),[],'CustomToneMapping')
+    order(w.fragment.parts[1],'g_toneMapping(','g_linearToOutputTexel(','*0.5','g_fogFactor')
+  }finally{T.ShaderChunk.tonemapping_pars_fragment=before}
+})
+test('every file with a patch is in the table of docs/webgpu-migration.md',()=>{
+  const doc=read('../docs/webgpu-migration.md'),files=readdirSync(public_).filter(f=>f.endsWith('.js')&&!/^(webgpu-patch|glsl-wgsl|renderer-rules)\.js$/.test(f)&&/onBeforeCompile/.test(readFileSync(new URL(f,public_),'utf8')))
+  for(const f of files)assert.match(doc,new RegExp('^\\| `'+f.replace('.','\\.')+'` \\|.*\\| (ported|drawn, not checked|left)[^|]*\\|$','m'),f)
+})
+test('WebGL never loads the bridge',()=>{
+  const all=readdirSync(public_).filter(f=>f.endsWith('.js'))
+  for(const f of all){const s=readFileSync(new URL(f,public_),'utf8');if(f!=='webgpu-patch.js')assert.ok(!/from\s*['"]\.\/(webgpu-patch|glsl-wgsl)\.js/.test(s),f)}
+  const r=read('../public/renderer.js');assert.match(r,/if\(out\.renderer\)\(await import\('\.\/webgpu-patch\.js'\)\)\.install\(W,renderer\)/)
+})

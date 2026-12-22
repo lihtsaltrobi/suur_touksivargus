@@ -50,12 +50,6 @@ export const shaderChecks=(search,stored,debug=false)=>stored==='on'||stored!=='
 export const canvasAAKey='canvasAA'
 export const canvasOptions=stored=>{const aa=stored==='on';return {antialias:aa,depth:aa,stencil:false}}
 
-// WebGPURenderer has no ShaderChunk, so the roll-off that replaces three.js's CustomToneMapping place-holder (B1573,
-// light-rules.js) does not reach it. Khronos PBR Neutral is the nearest built-in: it too keeps the colours below about
-// 0.76 as they are and compresses only the bright end. The other curves are built in on both.
-export const webgpuTone={CustomToneMapping:'NeutralToneMapping'}
-export const toneFor=(name,webgpu)=>webgpu&&webgpuTone[name]||name
-
 // A WebGPU vertex buffer's stride must be a multiple of 4 bytes, so 1 or 3 bytes (Int8/Uint8 × 1 or 3) or 2 or 6 bytes
 // (Int16/Uint16 × 1 or 3) cannot be drawn as they are. Such an array is given back as floats (normalized ones as the
 // GPU would read them: unsigned /max, signed /max clamped at -1); an array that fits comes back as it is.
