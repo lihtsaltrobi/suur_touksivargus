@@ -6,7 +6,7 @@ import {weld} from './weld.js'
 import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
 import {blue as finnBlue} from './parnu-rules.js'
-import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,models,painted} from './prims-art.js'
+import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,wearModel,dress,painted} from './prims-art.js'
 import {join as merge,skinPaint} from './weld.js'
 import {still} from './still.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
@@ -29,9 +29,9 @@ export function pedestrian(g,look,profile={},single=false){
   if(single){
     // B1351: one draw for a street walker. Keep the existing joint hierarchy
     // and blinking eyelids. Only the geometry is shared between walkers.
-    if(!models.has(key))models.set(key,bakedGeometry(parts))
+    const geo=wearModel(key,()=>bakedGeometry(parts))
     for(const part of parts)part.clear()
-    const mesh=still(new T.SkinnedMesh(models.get(key),painted))
+    const mesh=dress(still(new T.SkinnedMesh(geo,painted)))
     mesh.bind(new T.Skeleton(parts,parts.map(()=>new T.Matrix4())),new T.Matrix4())
     mesh.castShadow=mesh.receiveShadow=mesh.userData.walker=true
     // A conservative bound about the hips covers every stride and a fall.

@@ -95,7 +95,7 @@ export function church(t,e){
   const f=c.single?-c.porch-.25:0,door=P(f-.12,W/2,0),turn=Math.atan2(c.axis[0],c.axis[1])
   box(g,0xb3a78d,door[0],2.9,door[2],3.6,5.8,.3).rotation.y=turn
   box(g,0x3c2a1f,...P(f-.3,W/2,2.5),2.6,5,.12).rotation.y=turn
-  const rose=new T.Mesh(new T.CircleGeometry(c.single?Math.min(2.4,side/2-1):2.4,20),flat('#2b3542'));rose.position.set(...P(f-.05,W/2,c.single?Math.max(8.6,Math.min(E-2.6,shaft-12)):E-2.6));rose.rotation.y=turn+Math.PI;g.add(rose)
+  const rose=new T.Mesh(new T.CircleGeometry(c.single?Math.min(2.4,side/2-1):2.4,20),flat('#2b3542'));rose.position.set(...P(f-.05,W/2,c.single?Math.max(8.6,Math.min(E-2.6,shaft-12)):E-2.6));rose.rotation.y=turn+Math.PI;rose.userData.tileGeometry=true;g.add(rose)
   t.solids.push(solidOf(e.outline,yb+E))
   g.add(walls.mesh(bays(e.wall,c.gothic)),plain.mesh(stone(e.wall)),bell.mesh(belfry(e.wall,c.gothic)),roofs.mesh(flat(e.roofColour)))
   if(c.ruin)g.add(open.mesh(bays(e.wall,c.gothic,true)))

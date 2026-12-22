@@ -154,6 +154,26 @@ function mergeSigns(g,cell,inv){
     g.add(mesh)
   }
 }
+// B1732: a street walker's baked shape (350 kB) is shared by all who look the same, and used to be kept for every look
+// ever met, on the graphics card too. One nobody wears is kept for a while in case its tile comes back, `spare` of them.
+export const spare=64
+const wearers=new Map(),idle=new Map(),dressed=new WeakSet()
+export function wearModel(key,make){
+  let geo=models.get(key)
+  if(!geo){models.set(key,geo=make());geo.userData.model=key}
+  idle.delete(key);wearers.set(geo,(wearers.get(geo)||0)+1)
+  return geo
+}
+export const dress=mesh=>{dressed.add(mesh);return mesh}
+function undress(mesh){
+  if(!dressed.delete(mesh))return
+  const geo=mesh.geometry,n=wearers.get(geo)-1
+  if(n>0){wearers.set(geo,n);return}
+  wearers.delete(geo);idle.set(geo.userData.model,geo)
+  if(idle.size<=spare)return
+  const [key,old]=idle.entries().next().value
+  idle.delete(key);models.delete(key);old.dispose()
+}
 export function dispose(g){
   g.removeFromParent()
   g.traverse(o=>{
@@ -161,7 +181,7 @@ export function dispose(g){
     if(o.userData.shell)shells.delete(o)
     if(o.userData.held)heldGuns.delete(o)
     if(o.isInstancedMesh)o.dispose()
-    if(o.isSkinnedMesh&&o.userData.walker)o.skeleton.dispose()
+    if(o.isSkinnedMesh&&o.userData.walker){o.skeleton.dispose();undress(o)}
     if(o.userData.tileGeometry)o.geometry.dispose()
     // B1706: a sign of the atlas gives its spots back (their quad goes with the last); a shared sprite canvas likewise.
     releaseSpots(o)
