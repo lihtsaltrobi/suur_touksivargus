@@ -318,9 +318,10 @@ export function asphalt(ways){
   }
   const other=(w,self)=>!(w===self||w.passage||self&&(self.passage||!!w.bridge!==!!self.bridge))
   // A way other than self (and not across a bridge or tunnel from it) whose asphalt covers x,z by margin.
-  const covers=(x,z,self,margin=.35)=>{
+  // skip: ways that do not count (B1747).
+  const covers=(x,z,self,margin=.35,skip)=>{
     for(const [w,a,b,u,v] of grid.get(Math.floor(x/C)*8192+Math.floor(z/C))||[]){
-      if(!other(w,self))continue
+      if(!other(w,self)||skip?.has(w))continue
       const dx=u-a,dz=v-b,l2=dx*dx+dz*dz,f=l2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2)):0
       if(Math.hypot(x-a-dx*f,z-b-dz*f)<w.width/2-margin)return w
     }
@@ -476,7 +477,32 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // B1618: the junctions, asphalt and crossings round the tile and the kerb's lift, shared with footing() (kerbs()).
   const shared=kerbs(t),raiseAt=shared.raise
   const near=()=>shared.junctions
-  const under=(x,z,self,margin)=>shared.under(x,z,self,margin)
+  const under=(x,z,self,margin,skip)=>shared.under(x,z,self,margin,skip)
+  // B1747: the ways that carry this one on, past its ends and nearly straight. Their strips are measured with round ends
+  // (asphalt()), so half a street's width of the next way lay over this one's end, and its cycle lane broke off there as at
+  // the mouth of a side street, its lane lines too.
+  const nodeOf=([x,z])=>x.toFixed(1)+','+z.toFixed(1)
+  let endings=null
+  const nexts=new Map()
+  const onward=way=>{
+    if(!way?.line)return undefined
+    let list=nexts.get(way)
+    if(list)return list
+    if(!endings){
+      endings=new Map()
+      for(const w of [...t.ways||[],...t.reach||[]])if(w.width>=5&&w.line?.length>1)for(const [p,q] of [[w.line[0],w.line[1]],[w.line.at(-1),w.line.at(-2)]]){
+        const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,k=nodeOf(p)
+        if(!endings.has(k))endings.set(k,[])
+        endings.get(k).push({w,dx:(q[0]-p[0])/l,dz:(q[1]-p[1])/l})
+      }
+    }
+    nexts.set(way,list=new Set())
+    for(const p of [way.line[0],way.line.at(-1)]){
+      const ends=endings.get(nodeOf(p))||[]
+      for(const a of ends)if(a.w===way)for(const b of ends)if(b.w!==way&&a.dx*b.dx+a.dz*b.dz<-KERB.parallel)list.add(b.w)
+    }
+    return list
+  }
   const capsNear=(x0,z0,x1,z1,self)=>shared.under.near(x0,z0,x1,z1,self)
   // B1768: the pieces of other carriageways that reach the box round these points (and a hand past it), as short ways for
   // overlap-rules.js sides() and inside().
@@ -727,8 +753,8 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // so the lines of a fork end at the outline of its two carriageways together.
   function kerb(point,a,b,side,way,ground,touch,width=.13,h=layer.paint,clear=false){
     if(b<=a)return
-    const p=point(a,side),q=point(b,side),partners=partnersOf(way)
-    const caps=capsNear(Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),way)
+    const p=point(a,side),q=point(b,side),partners=partnersOf(way),next=onward(way)
+    const caps=capsNear(Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),way).filter(c=>!next?.has(c.way))
       .map(c=>({...c,r:c.r-(partners?.has(c.way)?MARGIN.partner:MARGIN.other)}))
     for(const [t0,t1] of clipLine(p,q,caps,.3/(b-a))){
       const s0=a+(b-a)*t0,s1=a+(b-a)*t1
@@ -885,11 +911,11 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       if(width<6||!made.paved)return
       if(!made.lined)edges&=~19
       // B1539: longer and wider dashes; between two lanes each way a solid double line instead, and none on a crossing.
-      const dash=Math.min(4,len*.6),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to),double=!!way&&!way.oneway&&lanesOf(way)>1
+      const next=onward(way),dash=Math.min(4,len*.6),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to),double=!!way&&!way.oneway&&lanesOf(way)>1
       if(edges&16&&b>a&&double)for(const m of [-.11,.11])kerb(point,a,b,m,way,ground,touch,.1,layer.line,true)
       // B981: a dash that would reach into a fork partner's asphalt is left out, so the lanes end before the overlap.
       const clear=m=>!partners||[-.5,-.25,0,.25,.5].every(f=>{const [x,z]=point(d+f*dash,m);return ![...partners].some(w=>inside(w,x,z))})
-      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3)&&clear(m)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
+      if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3,next)&&clear(m)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
       for(const side of [-1,1]){
         const bit=side<0?1:2
         // B1618: raised kerb, width by class, to the houses. B1645: laid by the street's wear (ground-detail-rules.js).
@@ -944,17 +970,17 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       if(width<6||!fits(width,cycle)||b<=a)return
       for(const [code,side] of [[cycle[0],1],[cycle[1],-1]]){
         if(!code||!(edges&(side>0?1:2)))continue
-        const back=side<0&&!way.oneway
+        const next=onward(way),back=side<0&&!way.oneway
         if(code===lanes.symbols){for(const s of signs())sign(s,-side*width/4,back);continue}
         const mid=-laneAt(width,side),edge=-lineAt(width,side),n=Math.max(1,Math.round((b-a)/2)),step=(b-a)/n
         for(let i=0;i<n;i++){
           // Across the mouth of a side street the lane goes on in blocks; a wider street breaks it off.
-          const c=a+step*(i+.5),over=under(...point(c,mid),way)
+          const c=a+step*(i+.5),over=under(...point(c,mid),way,undefined,next)
           if(over&&(over.width>width||code===lanes.plain))continue
           if(code===lanes.red)strip(point,c,over?step*.5:step+.02,mid,cycleLane.width,.081,red,ground,coat)
           if(!over)strip(point,c,step+.02,edge,cycleLane.line,.092,white,ground,marking)
         }
-        for(const s of signs())if(!under(...point(s,mid),way))sign(s,mid,back)
+        for(const s of signs())if(!under(...point(s,mid),way,undefined,next))sign(s,mid,back)
       }
     },
     // B1418: the turn arrows of a way with turn:lanes, a few metres before the stop line at each end it is driven
@@ -1064,6 +1090,16 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       for(const p of fan)area(p,width>3?lift(way):pathLift,width>3?made.color:path,ground,width>3?across:film,touch)
       paving=street=0;roadway=null;prio=0
       if(width<6||!made.paved||!rim)return
+      // B1747: the cycle lane, its line and the edge line close on the outer side of a bend like the asphalt under them.
+      if(line&&way&&!under(...rim,way,.35,onward(way))){
+        const arc=(o,w,h,color,cover)=>{for(const p of mitre(at,from,to,o-w/2,o+w/2))area(p,h,color,ground,cover,touch)}
+        if(made.lined)arc(width/2-EDGE_LINE,.13,layer.paint,paint,marking)
+        const code=way.cycle&&fits(width,way.cycle)?way.cycle[outer<0?0:1]:0
+        if(code&&code!==lanes.symbols){
+          if(code===lanes.red)arc(Math.abs(laneAt(width,1)),cycleLane.width,.081,red,coat)
+          arc(Math.abs(lineAt(width,1)),cycleLane.line,.092,white,marking)
+        }
+      }
       if(!walked&&line&&way){
         street=codeOf(way)
         for(const p of mitre(at,from,to,edge,edge+.5))area(p,.067,granite,ground,(u,v)=>4.05+Math.min(.5,Math.max(0,Math.hypot(u-at[0],v-at[1])-edge)))

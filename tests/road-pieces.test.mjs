@@ -70,6 +70,26 @@ test('B1764: nobody stands on a raised kerb on the asphalt of such a bend',()=>{
   const raise=field({ways:[{line:[[0,40],[0,0]],width:9},{line:bent,width:7}],width:()=>2})
   assert.equal(raise(-3*Math.cos(.3),-3*Math.sin(.3)),0)
 })
+test('B1747: a cycle lane, its line and the lane lines run on where the street carries on as the next way',()=>{
+  for(const widths of [[9,9],[9,10],[10,9]]){
+    const ways=[{line:[[0,40],[0,0]],width:widths[0],cycle:[2,2]},{line:[[0,0],[0,-40]],width:widths[1],cycle:[2,2]}],m=laid(ways)
+    for(let z=-20;z<=20;z+=.25)for(const s of [-1,1]){
+      const w=widths[z>0?0:1];if(Math.abs(z)<.1&&widths[0]!==widths[1])continue
+      assert.ok(has(m,red,s*(w/2-1.04),z),widths+' lane '+s+' at '+z)
+      assert.ok(has(m,white,s*(w/2-1.8),z),widths+' line '+s+' at '+z)
+    }
+  }
+})
+test('B1747: but at a real side street the lane still goes on in blocks',()=>{
+  const m=laid([{line:[[0,40],[0,-40]],width:9,cycle:[2,2]},{line:[[0,0],[40,0]],width:7}])
+  const gaps=[];for(let z=-3;z<=3;z+=.25)if(!has(m,red,3.46,z))gaps.push(z)
+  assert.ok(gaps.length>5)
+  for(let z=-10;z<=10;z+=.5)assert.ok(has(m,red,-3.46,z))
+})
+test('B1747: a cycle lane closes on the outer side of a bend',()=>{
+  const m=laid([{line:[[0,40],...bent],width:9,cycle:[2,2]}])
+  assert.ok(has(m,red,-3.46*Math.cos(.3),-3.46*Math.sin(.3)))
+})
 // Two one-way carriageways that run side by side and part: the gap grows from nothing to 10 m.
 const parting=()=>{
   const ways=[{line:[[0,60],[0,0],[-1,-60]],width:7,oneway:true},{line:[[7.2,60],[7.2,0],[17,-60]],width:7,oneway:true}]

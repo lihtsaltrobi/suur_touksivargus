@@ -29,6 +29,8 @@
     {"name":"rannavarav-gap-top","town":"Tallinn","look":[871,-585.6,55,0,75],"shows":"B1764 the same from above"},
     {"name":"kopli-split","town":"Tallinn","look":[-3629,-2390,40,315,25],"shows":"B1752 Kopli, one wide road splitting into two carriageways"},
     {"name":"kopli-split-top","town":"Tallinn","look":[-3629,-2390,90,0,75],"shows":"B1752 the same from above"},
+    {"name":"toompuiestee-lane","town":"Tallinn","look":[9,43,28,0,55],"shows":"B1747 Toompuiestee, the red cycle lane where one way carries on as the next"},
+    {"name":"tehnika-lane","town":"Tallinn","look":[-599,584,28,0,55],"shows":"B1747 Tehnika, the red cycle lane where one way carries on as the next"},
     {"name":"ahtri-medians","town":"Tallinn","look":[1530,-150,60,0,60],"shows":"B1746 Ahtri, medians and kerbs between carriageways side by side"},
     {"name":"jarvevana-medians","town":"Tallinn","look":[-450,1680,60,0,60],"shows":"B1746 -450,1680, medians and kerbs between curved carriageways"},
     {"name":"kopli-island","town":"Tallinn","look":[-3651,-2404,22,300,30],"shows":"B1752 Kopli, where the island between the two carriageways starts"},
