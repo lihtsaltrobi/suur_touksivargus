@@ -22,7 +22,7 @@ The deploy user has a touks directory with a bare repo named repo (origin points
 
 ## Media files
 
-Songs that may not be in the public repository are served from `/var/lib/touks/media` on the `touks_graffiti` volume (B1522, `server/media.mjs`; `MEDIA_DIR` overrides it). They survive releases. Only the names listed in `server/media.mjs` are served, as `/media/<name>`, up to 12 MB each; without the file the game stays quiet there. Anyone who can open the game can also download them, so check the right to use a song first. The nightly backup does not copy them: keep the originals.
+Songs that may not be in the public repository are served from `/var/lib/touks/media` on the `touks_graffiti` volume (B1522, `server/media.mjs`; `MEDIA_DIR` overrides it). They survive releases. Only the names listed in `server/media.mjs` are served, as `/media/<name>`, up to 12 MB each; without the file the game stays quiet there. `court.mp3` plays by Varbola's court and the outdoor basketball courts outside Tallinn (OpenStreetMap, `node tools/fetch-courts.mjs`). Anyone who can open the game can also download them, so check the right to use a song first. The nightly backup does not copy them: keep the originals.
 
 Put one there as the deploy user (no restart needed; browsers ask again on the next page load):
 
