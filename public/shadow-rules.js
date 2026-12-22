@@ -157,9 +157,15 @@ export function weights(edges){
   })
   return {weights:out,lit:left}
 }
-// The GLSL: csmShadow() for the sun, appended to three.js's shadowmap_pars_fragment (four maps at most).
+// The GLSL: csmShadow() for the sun, appended to three.js's shadowmap_pars_fragment (four maps at most). three.js works
+// out a point's place in every map for each vertex and carries it to the pixels; with one more map that alone cost the
+// 780M 0.2 ms a frame (B1805, its samples 0.02). Only the near map's is carried now (patchVertexPars, patchVertex): the
+// others' are worked out here, for the pixels the near map does not hold.
 export const pars=`
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+	#if NUM_DIR_LIGHT_SHADOWS > 1
+	uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];
+	#endif
 	// B1215: the cascades of the sun's shadow (shadow-rules.js): each map takes what the nearer ones left, as much as it
 	// holds the point; over the last ${band} of its width it gives way to the next one; what no map holds is lit.
 	float csmEdge( vec4 c ) {
@@ -167,23 +173,37 @@ export const pars=`
 		if ( p.z > 1.0 || p.z < 0.0 ) return - 1.0;
 		return min( min( p.x, 1.0 - p.x ), min( p.y, 1.0 - p.y ) );
 	}
-	// far: the point's distance from the camera, by which the cheap map of the lower tiers (radius 0, one sample) fades.
-	float csmShadow( float far ) {
-		float lit = 0.0, left = 1.0, csmE, csmK;
-		DirectionalLightShadow csmS;
-${[0,1,2,3].map(i=>`		#if NUM_DIR_LIGHT_SHADOWS > ${i}
-		csmE = csmEdge( vDirectionalShadowCoord[ ${i} ] );
+	// at, face: the point and its normal as the camera sees them. facing: the sun's height over the surface as three.js
+	// reckons it; one turned from the sun gets no sunlight whatever the maps say, so none is read for it.
+	float csmShadow( vec3 at, vec3 face, float facing ) {
+		if ( facing <= 0.0 ) return 1.0;
+		DirectionalLightShadow csmS = directionalLightShadows[ 0 ];
+		vec4 csmC = vDirectionalShadowCoord[ 0 ];
+		float lit = 0.0, left = 1.0, csmE = csmEdge( csmC ), csmK;
+		if ( csmE > 0.0 ) {
+			csmK = smoothstep( 0.0, ${band.toFixed(3)}, csmE );
+			lit = csmK * getShadow( directionalShadowMap[ 0 ], csmS.shadowMapSize, csmS.shadowIntensity, csmS.shadowBias, csmS.shadowRadius, csmC );
+			left = 1.0 - csmK;
+		}
+		#if NUM_DIR_LIGHT_SHADOWS > 1
+		if ( left <= 0.0 ) return lit;
+		vec3 csmP = cameraPosition + at * mat3( viewMatrix ), csmN = face * mat3( viewMatrix );
+		#endif
+${[1,2,3].map(i=>`		#if NUM_DIR_LIGHT_SHADOWS > ${i}
+		csmS = directionalLightShadows[ ${i} ];
+		csmC = directionalShadowMatrix[ ${i} ] * vec4( csmP + csmN * csmS.shadowNormalBias, 1.0 );
+		csmE = csmEdge( csmC );
 		if ( left > 0.0 && csmE > 0.0 ) {
-			csmS = directionalLightShadows[ ${i} ];${i?`
 			#if defined( SHADOWMAP_TYPE_PCF )
+			// The cheap map of the lower tiers (radius 0): one sample, faded by the distance from the camera.
 			if ( csmS.shadowRadius == 0.0 ) {
-				csmK = 1.0 - smoothstep( ${cheapFade.map(v=>v.toFixed(1)).join(', ')}, far );
-				if ( csmK > 0.0 ) lit += left * csmK * mix( 1.0, texture( directionalShadowMap[ ${i} ], vDirectionalShadowCoord[ ${i} ].xyz / vDirectionalShadowCoord[ ${i} ].w + vec3( 0.0, 0.0, csmS.shadowBias ) ), csmS.shadowIntensity );
+				csmK = 1.0 - smoothstep( ${cheapFade.map(v=>v.toFixed(1)).join(', ')}, length( at ) );
+				if ( csmK > 0.0 ) lit += left * csmK * mix( 1.0, texture( directionalShadowMap[ ${i} ], csmC.xyz / csmC.w + vec3( 0.0, 0.0, csmS.shadowBias ) ), csmS.shadowIntensity );
 			} else
-			#endif`:''}
+			#endif
 			{
 				csmK = smoothstep( 0.0, ${band.toFixed(3)}, csmE );
-				lit += left * csmK * getShadow( directionalShadowMap[ ${i} ], csmS.shadowMapSize, csmS.shadowIntensity, csmS.shadowBias, csmS.shadowRadius, vDirectionalShadowCoord[ ${i} ] );
+				lit += left * csmK * getShadow( directionalShadowMap[ ${i} ], csmS.shadowMapSize, csmS.shadowIntensity, csmS.shadowBias, csmS.shadowRadius, csmC );
 			}
 			left *= 1.0 - csmK;
 		}
@@ -192,7 +212,20 @@ ${[0,1,2,3].map(i=>`		#if NUM_DIR_LIGHT_SHADOWS > ${i}
 	}
 #endif
 `
-export const patchPars=chunk=>chunk.includes('csmShadow')?chunk:chunk+pars
+// Only the near map's place is carried from the vertices. (three.js's ShadowMaterial would want them all; it is not used.)
+const carried='vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ]',one='vDirectionalShadowCoord[ 1 ]'
+const swap=(chunk,a,b)=>{
+  if(chunk.includes(b))return chunk
+  if(!chunk.includes(a))throw Error('B1805: three.js shadow chunk changed: '+a)
+  return chunk.replace(a,()=>b)
+}
+export const patchPars=chunk=>chunk.includes('csmShadow')?chunk:swap(chunk,carried,one)+pars
+export const patchVertexPars=chunk=>swap(chunk,carried,one)
+const each=`			shadowWorldPosition = worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 );
+			vDirectionalShadowCoord[ i ] = directionalShadowMatrix[ i ] * shadowWorldPosition;`
+export const patchVertex=chunk=>swap(chunk,each,`			#if UNROLLED_LOOP_INDEX == 0
+${each}
+			#endif`)
 // three.js's directional light loop: the first light (the sun) takes its shadow from csmShadow(); the cascades after
 // it, black lights that only carry the maps, are passed over (no light, no samples). Throws if three.js changed.
 const loop='for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {'
@@ -202,5 +235,5 @@ export function patchLights(chunk){
   const a=chunk.indexOf(loop),b=chunk.indexOf(call,a),c=chunk.indexOf('RE_Direct(',b),d=chunk.indexOf('\n',c)
   if(a<0||b<0||c<0||d<0)throw Error('B1215: three.js directional light loop not found')
   const open='\n\t\t#if ( UNROLLED_LOOP_INDEX == 0 ) || ! defined( USE_SHADOWMAP ) || ( UNROLLED_LOOP_INDEX >= NUM_DIR_LIGHT_SHADOWS )'
-  return chunk.slice(0,a+loop.length)+open+chunk.slice(a+loop.length,b)+'csmShadow( length( geometryPosition ) )'+chunk.slice(b+call.length,d)+'\n\t\t#endif'+chunk.slice(d)
+  return chunk.slice(0,a+loop.length)+open+chunk.slice(a+loop.length,b)+'csmShadow( geometryPosition, geometryNormal, dot( geometryNormal, directLight.direction ) )'+chunk.slice(b+call.length,d)+'\n\t\t#endif'+chunk.slice(d)
 }

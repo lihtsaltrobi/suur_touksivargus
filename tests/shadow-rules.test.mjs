@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
-import {band,near,cheap,cheapFade,cheapLeast,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchLights,nearList,moved,regather,ball,split,fullScene} from '../public/shadow-rules.js'
+import {band,near,cheap,cheapFade,cheapLeast,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchVertexPars,patchVertex,patchLights,nearList,moved,regather,ball,split,fullScene} from '../public/shadow-rules.js'
 import {shadow} from '../public/light-rules.js'
 
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -130,7 +130,7 @@ test('the cheap far map: drawn after a stride, a new tile or a turn of the sun, 
   }
   // One sample and the fade by distance, only for a map with radius 0; the near map never asks.
   assert.equal(pars.split('csmS.shadowRadius == 0.0').length,4)
-  assert.ok(pars.includes(`1.0 - smoothstep( ${cheapFade.map(v=>v.toFixed(1)).join(', ')}, far )`))
+  assert.ok(pars.includes(`1.0 - smoothstep( ${cheapFade.map(v=>v.toFixed(1)).join(', ')}, length( at ) )`))
 })
 
 test('far maps take houses, buses and trees, not the instanced props, facade details or people',()=>{
@@ -164,7 +164,8 @@ test('the maps blend over their last band and the last fades out: no step anywhe
 test('the shader: three.js\'s loop takes csmShadow for the sun and passes over the black cascades',()=>{
   const lights=T.ShaderChunk.lights_fragment_begin,patched=patchLights(lights)
   assert.equal(patchLights(patched),patched,'once')
-  assert.equal(patched.split('csmShadow( length( geometryPosition ) )').length,2)
+  assert.equal(patched.split('csmShadow( geometryPosition, geometryNormal, dot( geometryNormal, directLight.direction ) )').length,2)
+  assert.match(pars,/float csmShadow\([^)]*\) \{\s*if \( facing <= 0\.0 \) return 1\.0;/) // turned from the sun: no samples
   assert.ok(!patched.includes('getShadow( directionalShadowMap[ i ]'))
   // three.js unrolls the loop up to the first } followed by its end pragma: the guard stays inside it.
   const unroll=/#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*(\d+)\s*;\s*i\s*<\s*NUM_DIR_LIGHTS\s*;\s*i\s*\+\+\s*\)\s*{([\s\S]+?)}\s+#pragma unroll_loop_end/
@@ -176,7 +177,13 @@ test('the shader: three.js\'s loop takes csmShadow for the sun and passes over t
   assert.throws(()=>patchLights('void main(){}'))
   const p=patchPars(T.ShaderChunk.shadowmap_pars_fragment)
   assert.ok(p.endsWith(pars)&&patchPars(p)===p)
-  for(const i of [0,1,2,3])assert.ok(pars.includes(`#if NUM_DIR_LIGHT_SHADOWS > ${i}`)&&pars.includes(`directionalShadowMap[ ${i} ]`))
+  // B1805: only the near map's place is carried from the vertices; the others' are worked out for the pixels past it.
+  assert.ok(p.includes('varying vec4 vDirectionalShadowCoord[ 1 ];')&&p.split('vDirectionalShadowCoord[ 1 ]').length===2&&!p.includes('vDirectionalShadowCoord[ NUM'))
+  const vp=patchVertexPars(T.ShaderChunk.shadowmap_pars_vertex),v=patchVertex(T.ShaderChunk.shadowmap_vertex)
+  assert.ok(vp.includes('varying vec4 vDirectionalShadowCoord[ 1 ];')&&patchVertexPars(vp)===vp&&patchVertex(v)===v)
+  assert.match(v,/#if UNROLLED_LOOP_INDEX == 0\s+shadowWorldPosition = [^\n]+\n\s+vDirectionalShadowCoord\[ i \] = [^\n]+\n\s+#endif/)
+  assert.throws(()=>patchVertex('void main(){}'))
+  for(const i of [1,2,3])assert.ok(pars.includes(`#if NUM_DIR_LIGHT_SHADOWS > ${i}`)&&pars.includes(`directionalShadowMatrix[ ${i} ]`)&&pars.includes(`directionalShadowMap[ ${i} ]`))
   assert.ok(pars.includes(`smoothstep( 0.0, ${band.toFixed(3)}, csmE )`))
   // Balanced preprocessor blocks.
   const ifs=s=>(s.match(/#if/g)||[]).length-(s.match(/#endif/g)||[]).length

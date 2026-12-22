@@ -8,13 +8,15 @@
 // (shadow-rules.js cheap), so a house's shadow stands on the road 150 m ahead there too.
 // B1705: the sun's own map, drawn every frame, no longer walks the whole scene either: nearcast.js lists its casters.
 import {T} from './art.js'
-import {near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchLights,fullScene} from './shadow-rules.js'
+import {near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
 import {level} from './quality.js'
+import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
 import {G,w,town,onFrame,testApi} from './game.js'
 
 const C=T.ShaderChunk
 C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
+C.shadowmap_pars_vertex=patchVertexPars(C.shadowmap_pars_vertex);C.shadowmap_vertex=patchVertex(C.shadowmap_vertex)
 C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
 
 const outside=new T.Matrix4().set(...off),look=new T.Vector3(),way=new T.Vector3(),offset=new T.Vector3()
@@ -27,7 +29,8 @@ let whole=(()=>{try{return fullScene(localStorage.getItem('nearShadow'),location
 // Makes the cascades the tier the game starts on asks for, behind the sun, and takes over the drawing of the shadow
 // maps of the scene. Returns the cascades' lights.
 export function cascades(scene,sun,renderer){
-  built=cascadesFor(level())
+  // WebGPURenderer never calls the drawing below (docs/webgpu-migration.md): a further light would only cost it samples.
+  built=isWebGPU(renderer)?[near]:cascadesFor(level())
   sun.shadow.camera.userData.cascade=0
   for(let i=1;i<built.length;i++){
     const s=built[i],light=new T.DirectionalLight(0x000000,0)
