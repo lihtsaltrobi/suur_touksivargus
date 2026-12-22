@@ -140,3 +140,16 @@ test('wipers at rest stay in the body until it rains',()=>{
   // At rest the arm lies where the body has it.
   assert.ok(!wipes(0)&&!wipes(.04)&&wipes(.05));assert.equal(sweep(wipe(0,0,.1)),0)
 })
+test('what is marked as casting no shadow casts none once merged, and every part is still drawn (B1816)',()=>{
+  const g=new T.Group(),q={parts:[]}
+  const wire=box(g,0x232e39,0,6,0,.05,.05,30);wire.castShadow=false;wire.userData.thing=q
+  for(const x of [-9,9])box(g,0x47535d,x,3,0,.2,6,.2)
+  for(const x of [-3,3])cyl(g,0x47535d,x,6,0,.05,8,.05).castShadow=false
+  batch(g,100)
+  const boxes=g.children.find(m=>m.count===3),cables=g.children.find(m=>m.count===2),m=new T.Matrix4()
+  boxes.onBeforeShadow();assert.equal(boxes.count,2);boxes.onAfterShadow();assert.equal(boxes.count,3)
+  for(let i=0;i<2;i++){boxes.getMatrixAt(i,m);assert.equal(Math.abs(m.elements[12]),9,'the posts come first')}
+  assert.equal(q.parts[0].i,2);assert.ok(boxes.castShadow&&!cables.castShadow)
+  // Hidden down to fewer than cast (nothing does so now), the count is not raised.
+  boxes.count=1;boxes.onBeforeShadow();assert.equal(boxes.count,1);boxes.onAfterShadow();assert.equal(boxes.count,1)
+})

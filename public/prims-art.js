@@ -79,13 +79,21 @@ export function batch(g,cell=0,ground=null,most){
     const all=[...cells.values()]
     return together(all,geo.attributes.position.count,most).map(ks=>ks.flatMap(k=>all[k].list))
   })
-  for(const list of lists){
+  for(const all of lists){
+    // B1816: what is marked castShadow=false (the trolley wires, shelter glass) cast here all the same, once merged: the
+    // wires laid two dotted grey stripes on every bus roof. They go last, and the shadow maps draw only what is before them.
+    const list=[...all.filter(o=>o.castShadow),...all.filter(o=>!o.castShadow)],casting=all.filter(o=>o.castShadow).length
     const geo=list[0].geometry
     if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
     // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
     // for each other, every frame.
     const dirty=ground&&geo!==litGeo,mesh=new T.InstancedMesh(geo.clone(),geo===litGeo?litMat:dirty?grimed:mats.get(0xffffff),list.length);mesh.userData.tileGeometry=true
-    mesh.castShadow=mesh.receiveShadow=true
+    mesh.receiveShadow=true;mesh.castShadow=casting>0
+    if(casting&&casting<list.length){
+      let whole=0
+      mesh.onBeforeShadow=()=>{whole=mesh.count;mesh.count=Math.min(whole,casting)}
+      mesh.onAfterShadow=()=>{mesh.count=whole}
+    }
     const foot=dirty&&new Float32Array(list.length*2),seeds=dirty&&new Float32Array(list.length)
     list.forEach((o,i)=>{
       // The world height of the ground under the part's middle: the shader compares world heights.
