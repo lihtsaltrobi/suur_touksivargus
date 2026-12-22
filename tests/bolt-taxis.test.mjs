@@ -1,7 +1,7 @@
 // B1616: most taxis are ride-hailing hatches and estates with the brand's wordmark on the front doors.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {brand,takso,share,fleet,taxiLook,taxiPaint,bodyOf,isBolt,cabPaint,cabName,plates,screen,doorDecal} from '../public/bolt-rules.js'
+import {brand,takso,share,fleet,taxiLook,taxiPaint,bodyOf,isBolt,cabPaint,cabName,isDark,plates,platesOf,screen,doorDecal} from '../public/bolt-rules.js'
 import {hsl,GLASS,HEAD,TAIL,PAINT} from '../public/car-shine-rules.js'
 import {T,vehicle,painted} from '../public/art.js'
 import {decalGeometry,hailCar} from '../public/hatch-art.js'
@@ -175,4 +175,18 @@ test('without the file the hand-built bodies stand in',async()=>{
       assert.ok(tris(geo)<2500,String(tris(geo)));assert.equal(geo.userData.pieces.filter(p=>p.kind==='wheel').length,4)
     }
   }finally{Object.assign(blender,kept)}
+})
+
+test('B1616 the wordmark is white on the dark cars, green on the light ones, also on a door that swings open',()=>{
+  assert.deepEqual(fleet.filter(([paint])=>!isDark(paint)).map(([paint])=>paint),[0xf1f1ec,0xc3c9cf,0xe8e6df])
+  assert.equal(platesOf(false),plates)
+  assert.deepEqual(platesOf(true).map(p=>p[3]),[2,2,1])
+  assert.deepEqual(platesOf(true).map(p=>p.slice(0,3)),plates.map(p=>p.slice(0,3)))
+  const d={half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945}
+  for(const side of [-1,1]){assert.equal(doorDecal(d,side).plate[3],0);assert.equal(doorDecal(d,side,true).plate[3],2)}
+  const [light,dark]=[decalGeometry(false),decalGeometry(true)]
+  assert.equal(decalGeometry(true),dark);assert.deepEqual([...dark.attributes.position.array],[...light.attributes.position.array])
+  // Each word has its own strip of the picture: the white one below, the green one on top, none in the sticker's.
+  const strip=(geo,i)=>[...geo.attributes.uv.array].filter((_,k)=>k%2&&Math.floor(k/12)===i),top=strip(light,0),low=strip(dark,0),tag=strip(light,2)
+  assert.ok(Math.min(...top)>=Math.max(...tag)&&Math.min(...tag)>=Math.max(...low));assert.equal(Math.min(...low),0);assert.equal(Math.max(...top),1)
 })

@@ -79,7 +79,7 @@ function door(parent,type,color,side,bolt=null){
   if(decal)box(g,0x17151f,...decal.opening)
   else box(g,0x17151f,side*(d.half+.004),(d.sill+d.waist)/2,z,.02,d.waist-d.sill,d.length)
   const leaf=group(g,side*(d.half+.02),0,d.hinge)
-  if(decal)leafDecal(leaf,d,side)
+  if(decal)leafDecal(leaf,d,side,color)
   box(leaf,paint,0,(d.sill+d.waist)/2,d.length/2,.06,d.waist-d.sill,d.length)
   box(leaf,ink,side*.035,d.waist-.12,d.length*.82,.03,.04,.17)
   const height=d.top-d.waist,frame=group(leaf,-side*.02,d.waist,d.length/2)

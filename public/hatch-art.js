@@ -5,7 +5,7 @@
 import {T,bodies,wheels,wipers,form,box,group,vehicle,flats,ink,white} from './art.js'
 import {blenderBody} from './vehicles-art.js'
 import {blender} from './sport-model.js'
-import {brand,bodyOf,plates,doorDecal} from './bolt-rules.js'
+import {brand,bodyOf,isDark,platesOf,doorDecal} from './bolt-rules.js'
 
 const glass=0x23476c,silver=0xc9d3dc,red=0xff3638,lamp=0xfff9e9
 // A ring of form() by where its section starts and ends along z (a round section reaches .984 of its depth).
@@ -84,14 +84,15 @@ for(const [name,code] of [['Hatch',hatch],['Touring',touring]])bodies[name]=(o,c
 
 // The wordmark and the sticker: one picture and one mesh shared by every such car in the city (one draw more a car,
 // where the TAKSO's roof light and trim cost three).
-const word=Math.round(512*.24/.8),tag=Math.round(512*.11/.22),split=tag/(word+tag)
-let look=null,shape=null
-const leaves=new Map()
+const word=Math.round(512*.24/.8),tag=Math.round(512*.11/.22),high=word+tag+word
+let look=null
+const leaves=new Map(),shapes=new Map()
 function picture(){
-  const c=document.createElement('canvas'),w=512;c.width=w;c.height=word+tag
+  const c=document.createElement('canvas'),w=512;c.width=w;c.height=high
   const x=c.getContext('2d'),draw=()=>{
-    x.clearRect(0,0,w,word+tag);x.textAlign='center';x.textBaseline='middle'
+    x.clearRect(0,0,w,high);x.textAlign='center';x.textBaseline='middle'
     x.fillStyle=brand.green;x.font='800 '+Math.round(word*.8)+'px DM, Arial';x.fillText(brand.name,w/2,word*.54,w*.9)
+    x.fillStyle=brand.ink;x.fillText(brand.name,w/2,word+tag+word*.54,w*.9);x.fillStyle=brand.green
     x.beginPath();x.roundRect(4,word+4,w-8,tag-8,tag*.22);x.fill()
     x.fillStyle=brand.ink;x.font='800 '+Math.round(tag*.6)+'px DM, Arial';x.fillText(brand.name,w/2,word+tag*.54,w*.8)
   }
@@ -101,9 +102,10 @@ function picture(){
   document.fonts?.load('800 80px DM').then(()=>{draw();map.needsUpdate=true},()=>{})
   return new T.MeshStandardMaterial({map,alphaTest:.5,roughness:.55,polygonOffset:true,polygonOffsetUnits:-4})
 }
-// Plates (bolt-rules.js) in one geometry; v of each part: the wordmark on top of the picture, the sticker below.
+// Plates (bolt-rules.js) in one geometry; v of each part: the wordmark on top of the picture, the sticker below, then the
+// wordmark in white for the dark cars.
 function plateGeometry(list){
-  const parts=[[split,1],[0,split]],at=[],uv=[],normal=[]
+  const parts=[[1-word/high,1],[word/high,1-word/high],[0,word/high]],at=[],uv=[],normal=[]
   for(const [m,u,v,part] of list){
     const n=new T.Vector3(...u).cross(new T.Vector3(...v)).normalize()
     for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
@@ -114,11 +116,15 @@ function plateGeometry(list){
   for(const [k,list,size] of [['position',at,3],['normal',normal,3],['uv',uv,2]])geo.setAttribute(k,new T.Float32BufferAttribute(list,size))
   return geo
 }
-export const decalGeometry=()=>shape??=plateGeometry(plates)
+export function decalGeometry(dark=false){
+  if(!shapes.has(dark))shapes.set(dark,plateGeometry(platesOf(dark)))
+  return shapes.get(dark)
+}
 // B1616: the wordmark on a front door leaf that swings open (acts.js door()), shared like the rest.
-export function leafDecal(leaf,d,side){
-  if(!leaves.has(side))leaves.set(side,plateGeometry([doorDecal(d,side).plate]))
-  const m=new T.Mesh(leaves.get(side),look??=picture());m.receiveShadow=true;leaf.add(m);return m
+export function leafDecal(leaf,d,side,color){
+  const dark=isDark(color),key=side*(dark?2:1)
+  if(!leaves.has(key))leaves.set(key,plateGeometry([doorDecal(d,side,dark).plate]))
+  const m=new T.Mesh(leaves.get(key),look??=picture());m.receiveShadow=true;leaf.add(m);return m
 }
 // One mark, never seen, for the scene: with it the marks' program is made at the loading screen (unseen.js,
 // precompile.js), not when the first such car drives up.
@@ -128,6 +134,6 @@ export function hiddenMark(){
 // The ride-hailing taxi in its paint (bolt-rules.js fleet), facing -z like every vehicle.
 export function hailCar(g,color,wear=0,tyres=0,crush){
   const o=vehicle(g,'Car',color,wear,0,bodyOf(color)||'Touring',crush)
-  const m=new T.Mesh(decalGeometry(),look??=picture());m.receiveShadow=true;o.add(m)
+  const m=new T.Mesh(decalGeometry(isDark(color)),look??=picture());m.receiveShadow=true;o.add(m)
   return tyres?flats(o,'Car',tyres):o
 }
