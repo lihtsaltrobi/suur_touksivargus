@@ -10,7 +10,7 @@
 
 // Side slopes of a cut or an embankment are 1:1 and reach at most 8 m out. Under a road the ground lies just
 // below it and stays level one ground cell (city.js, 3.1 m) past the corridor, so no slope pokes through.
-const fall=8,slope=1,sink=.15,shoulder=4.5
+const fall=8,slope=1,sink=.15,shoulder=4.5,ledge=2.5
 // B1425: a default cut under a short bridge has a narrower shoulder, so the abutment road keeps its height.
 const edge=g=>g.shoulder??shoulder
 
@@ -31,14 +31,14 @@ export function prepare(grades,datum){
 // The closest point of a line: distance, height and distance along it.
 // B1686: one object for the answer, not one for each nearer segment on the way (the most garbage of a tile's build).
 export function nearest(line,x,z){
-  let bd=Infinity,bh=0,bs=0,found=false
+  let bd=Infinity,bu=0,bv=0,bh=0,bs=0,found=false // bd: squared, Math.hypot only for the answer (B1771)
   for(let i=1;i<line.length;i++){
     const a=line[i-1],b=line[i],ax=a[0],az=a[1],dx=b[0]-ax,dz=b[1]-az,len2=dx*dx+dz*dz
     if(len2<1e-4)continue
-    const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)),d=Math.hypot(x-ax-dx*f,z-az-dz*f)
-    if(!found||d<bd){found=true;bd=d;bh=a[2]+(b[2]-a[2])*f;bs=a[3]+(b[3]-a[3])*f}
+    const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)),u=x-ax-dx*f,v=z-az-dz*f,d=u*u+v*v
+    if(!found||d<bd){found=true;bd=d;bu=u;bv=v;bh=a[2]+(b[2]-a[2])*f;bs=a[3]+(b[3]-a[3])*f}
   }
-  return found?{d:bd,h:bh,s:bs}:null
+  return found?{d:Math.hypot(bu,bv),h:bh,s:bs}:null
 }
 
 // The line's height at the closest point, eased into the ground model over its ends.
@@ -97,6 +97,14 @@ export function shape(grades,x,z,base){
     const cut=p.h-sink*p.w+Math.max(0,p.d-g.half-edge(g))*slope,t=g.smooth?Math.min(1,Math.max(0,(p.d-g.half)/edge(g))):p.d>g.half+edge(g)?1:0
     y=Math.min(y,bank>cut?cut+(bank-cut)*t:cut)
   }
+  // B1777: and along a deck a car wide where the model or an embankment beside it stands over it: the grass lay on the
+  // branch of a fork that comes down to the ground. A deck in the air is far over the ground and cuts nothing;
+  // a default deck's ramps are made to its height.
+  for(const g of grades)if(g.kind==='deck'&&g.width>=5&&!g.default){
+    if(far(g,x,z,g.half+ledge+fall))continue
+    const p=level(g,x,z,base,g.half+ledge+fall)
+    if(p&&p.h<y+sink)y=Math.min(y,p.h-sink*p.w+Math.max(0,p.d-g.half-ledge)*slope)
+  }
   return y
 }
 
@@ -147,10 +155,43 @@ export function walks(grades,x,z){
 }
 // B1421: the measured deck height at a point within reach (half its width) of a deck line, or null.
 export function deckLevel(g,x,z,base,reach=g.half){return level(g,x,z,base,reach)?.h??null}
-// The heights of every deck over a point.
-export function decks(grades,x,z,base){
+// B1777: where measured decks a car wide part or join they lie over each other, each with its own measured height a hand
+// or two from the other's. There they are one surface: the mean of all of them, each weighed by how far inside its
+// corridor the point is, so it eases from one deck to the next; a deck more than `apart` metres over or under is another
+// level and left out.
+const apart=1.6,mates=new WeakMap()
+function near(grades,g){
+  let m=mates.get(g)
+  if(m?.grades===grades)return m.list
+  const list=g.kind!=='deck'||g.width<5||!g.box?[]:grades.filter(q=>q!==g&&q.kind==='deck'&&q.width>=5&&q.box&&
+    q.box[0]<g.box[2]+q.half+g.half&&q.box[2]>g.box[0]-q.half-g.half&&q.box[1]<g.box[3]+q.half+g.half&&q.box[3]>g.box[1]-q.half-g.half)
+  mates.set(g,{grades,list})
+  return list
+}
+export function common(grades,g,x,z,base,reach=g.half){
+  const own=level(g,x,z,base,reach),others=own?near(grades,g):[]
+  if(!others.length)return own?.h??null
+  let sum=0,weight=0
+  for(const q of others){
+    const r=q.half+1
+    if(x<q.box[0]-r||x>q.box[2]+r||z<q.box[1]-r||z>q.box[3]+r)continue
+    const p=level(q,x,z,base,r)
+    if(!p)continue
+    const w=(r-p.d)*Math.min(1,Math.max(0,(apart-Math.abs(p.h-own.h))*2))
+    sum+=w*(p.h-own.h);weight+=w
+  }
+  return weight?own.h+sum/(weight+Math.max(.05,g.half+1-own.d)):own.h
+}
+// The heights of every deck over a point. wide(g,x,z,d): whether g reaches out to x,z, d metres off its line, though that
+// is past its corridor (B1777: the pavements it carries and the filled wedge between two decks, deck-ribbon.js).
+export function decks(grades,x,z,base,wide){
   const out=[]
-  for(const g of grades)if(g.kind==='deck'){const h=deckLevel(g,x,z,base);if(h!=null)out.push(h)}
+  for(const g of grades)if(g.kind==='deck'){
+    if(g.box){const r=g.half+(wide?6:0);if(x<g.box[0]-r||x>g.box[2]+r||z<g.box[1]-r||z>g.box[3]+r)continue}
+    let h=common(grades,g,x,z,base)
+    if(h==null&&wide){const p=nearest(g.line,x,z);if(p&&p.d<g.half+6&&wide(g,x,z))h=common(grades,g,x,z,base,Infinity)}
+    if(h!=null)out.push(h)
+  }
   return out
 }
 // Whether a point lies under (or on) a deck line's footprint, plus r: no tree or prop stands there,
@@ -200,17 +241,20 @@ export function deckAlong(grades,line,x,z){
 }
 // The deck line a way rides on: every point of the way within its corridor and every piece of it
 // along the line, so a road crossing under it or running beside it at the ground stays down.
+// B1777: by its line as mapped: a branch pushed off its fork's stem (road-joins.js) left its deck's corridor, lost the
+// deck and lay on the ground under it, a bare slab above.
 const rides=new WeakMap()
 export function carrier(grades,way){
   if(!way?.line||way.line.length<2)return null
   const known=rides.get(way)
   if(known&&known.grades===grades)return known.g
+  const line=way.mapped||way.line
   let found=null
   for(const g of grades){
     if(g.kind!=='deck')continue
-    if(!way.line.every(([x,z])=>nearest(g.line,x,z)?.d<=g.half))continue
-    const along=way.line.slice(1).every(([u,v],i)=>{
-      const [x,z]=way.line[i],len=Math.hypot(u-x,v-z)
+    if(!line.every(([x,z])=>nearest(g.line,x,z)?.d<=g.half))continue
+    const along=line.slice(1).every(([u,v],i)=>{
+      const [x,z]=line[i],len=Math.hypot(u-x,v-z)
       if(len<1)return true
       const a=nearest(g.line,x+(u-x)*.45,z+(v-z)*.45),b=nearest(g.line,x+(u-x)*.55,z+(v-z)*.55)
       return Math.abs(b.s-a.s)>=.1*len*.7 // within about 45 degrees of the line

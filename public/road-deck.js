@@ -1,33 +1,52 @@
-// B1421: the body of a measured road deck (server/grades.json kind deck): a concrete slab under the road
+// B1421: the body of a measured road deck (server/grades.json kind deck): a concrete beam under the road
 // with piers where traffic fits under it, and a solid wall down to the ground on the low ramps (never over a
 // road passing under, B1532).
-import {group,box} from './art.js'
-import {deckSteps} from './piers.js'
+// B1771: one body along the deck (deck-ribbon.js, bridge-strip.js) in place of a box for every piece, and a paved slope
+// where a ramp wall ends and the open span begins, as long as the lanes below leave room for it.
+import {blocks} from './piers.js'
+import {deckPlan} from './deck-ribbon.js'
+import {strips} from './bridge-strip.js'
 import {terrain} from './streets.js'
 import {late} from './build-steps.js'
 
-const concrete=0x9c9a92,edge=0x7f7d77,steel=0x6f7378
 export function* roadDecks(t,fitted){
-  // Drawn by the tile that holds the piece, so the tiles a line reaches draw it once.
-  const here=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
-  for(const g of (t.grades||[]).filter(g=>g.kind==='deck'))for(const p of yield* deckSteps(t,g,(x,z)=>terrain(t,x,z),here)){
-    if(late())yield
-    const {x,z,a,top,gap,long,slab}=p,ground=top-gap
-    // Tilted with the deck, so the pieces of a ramp meet without steps.
-    const o=group(t.g,x,0,z,a)
-    o.position.y=top;o.rotation.set(-Math.atan(p.tilt),a,0,'YXZ')
-    const fill=(y,h)=>y-top+h/2 // a box's middle, from its bottom y and height h, in the tilted piece
-    // Too low to pass under and no road below: a ramp on a retaining wall, filled to the ground.
-    if(p.wall){box(o,concrete,0,fill(ground-.5,gap+.5),0,g.width-1,gap+.5,long);continue}
-    box(o,concrete,0,-slab/2,0,g.width-1,slab,long)
-    // B1539: the parapet with a steel rail on posts along its top, as on Tallinn's viaducts.
-    if(!fitted?.has(g))for(const side of [-1,1]){
-      const u=side*(g.width/2-.6)
-      box(o,edge,u,.55,0,.3,1.1,long)
-      box(o,steel,u,1.38,0,.07,.07,long+.02)
-      for(const e of [-long/4,long/4])box(o,steel,u,1.24,e,.05,.28,.05)
-    }
-    // A pier every so often under the middle, off the roads below (piers.js).
-    if(p.pier)box(o,edge,0,fill(ground-.3,gap-slab+.3),0,2.2,gap-slab+.3,1.4)
+  const decks=(t.grades||[]).filter(g=>g.kind==='deck')
+  if(!decks.length)return
+  const ground=(x,z)=>terrain(t,x,z),mesh=strips(t,ground)
+  // On the ground (no railing) a piece is as narrow as its narrower end: a pavement that begins there lies on the grass.
+  const low=p=>{
+    const e=[0,1].map(k=>Math.min(p.a0.sides[k].e,p.b0.sides[k].e)),cut=q=>({...q,sides:q.sides.map((s,k)=>s.e-e[k]>1?{...s,e:e[k],knee:Math.min(s.knee,e[k])}:s)})
+    return p.gap>.4?p:{a0:cut(p.a0),b0:cut(p.b0)}
   }
+  for(const g of decks){
+    const {pieces,roads}=yield* deckPlan(t,g),foot=g.width<5
+    // How deep the beam is at a station: the shallower of the two pieces that meet there.
+    const depth=(p,q)=>q&&!q.wall?Math.min(p.slab,q.slab):p.slab
+    for(let i=0;i<pieces.length;i++){
+      if(late())yield
+      const p=pieces[i],{a0:a,b0:b}=low(p),before=pieces[i-1]?.i===p.i-1?pieces[i-1]:null,after=pieces[i+1]?.i===p.i+1?pieces[i+1]:null
+      const thin=foot?.4:1
+      mesh.beam(a,b,{d0:depth(p,before)*thin,d1:depth(p,after)*thin,wall:p.wall,low:p.top-p.gap,caps:[!before||before.wall!==p.wall,!after||after.wall!==p.wall]})
+      // B1539: the parapet with a steel rail on posts along its top, as on Tallinn's viaducts; not on a ramp's foot.
+      if(!fitted?.has(g)&&p.gap>.4)mesh.rails(a,b,foot?'steel':'parapet')
+      if(p.wall)for(const [q,at,dir] of [[before,a,-1],[after,b,1]])if(q&&!q.wall){
+        const high=at.y-.1-q.slab-ground(at.x,at.z),wide=at.sides[0].e+at.sides[1].e
+        let long=0
+        if(high>1)while(long<high*1.4&&!blocks(roads,at.x+at.ux*dir*(long+.5),at.z+at.uz*dir*(long+.5),at.ux,at.uz,wide,.5,at.y))long+=.5
+        if(long>=1)mesh.slope(at,dir,long,q.slab)
+      }
+      // A pier every so often under the middle, off the roads below (piers.js), its head as wide as the beam wants.
+      if(p.pier){
+        const ux=Math.sin(p.a),uz=Math.cos(p.a),top=p.top+.1-p.slab,wide=a.sides[0].e+a.sides[1].e
+        for(const o of wide>18?[-wide*.28,0,wide*.28]:[0]){
+          const x=p.x+uz*o,z=p.z-ux*o,low=ground(x,z)-.3
+          if(o&&blocks(roads,x,z,ux,uz,2.2,.7,p.top)||top-low<1.5)continue
+          mesh.box(x,low,z,ux,uz,2.2,top-low-.9,1.4,'pier',{top:false,standing:true})
+          mesh.box(x,top-.9,z,ux,uz,2.2,.95,1.4,'pier',{top:false,flare:wide>18||foot?1:Math.min(2.4,(wide-2.4)/2.2)})
+        }
+      }
+    }
+  }
+  yield
+  mesh.finish()
 }

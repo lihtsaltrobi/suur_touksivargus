@@ -300,8 +300,9 @@ export function pushApart(ways){
     }
     if(stops.some(s=>s<entry+4)||[a,b].some(x=>lengthOf(x.path)<entry+4))continue
     const share=movable.length===2?.5:1
+    // mapped: B1777: where the map has it, for the measured deck it rides (grades.js carrier()).
     const moved=movable.map((x,i)=>push(x.path,(x===a?b:a).path,S,entry,stops[i],share))
-    movable.forEach((x,i)=>{x.path=moved[i];x.moved=true;x.way.line=x.reversed?[...moved[i]].reverse():moved[i]})
+    movable.forEach((x,i)=>{x.way.mapped??=x.way.line;x.path=moved[i];x.moved=true;x.way.line=x.reversed?[...moved[i]].reverse():moved[i]})
     // What the renderer needs along each branch, in metres from the fork.
     const pa=a.path,pb=b.path,arc=(p,q)=>{
       let touch=entry,island=entry

@@ -5,7 +5,7 @@ import {varied} from './material-variety.js'
 import {worn} from './wear.js'
 import {wetted} from './wet.js'
 import {junctionSteps,around} from './junctions.js'
-import {surface,shape,graded,carrier,abutment,deckLevel,decks,nearest,walks,deckAlong,yards} from './grades.js'
+import {surface,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards} from './grades.js'
 import {deckHeight} from './platform-rules.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
@@ -18,6 +18,7 @@ import {bridgeLift,liftAt,wet} from './water-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
 import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
+import {onDeck} from './deck-ribbon.js'
 import {field as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
 import {prewar,tallinnWood} from './housing-rules.js'
 import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
@@ -99,8 +100,10 @@ const sides=w=>w.width/2+2.6
 // B1421: a way along a measured deck (grades.js) takes its height, bridge or ramp alike.
 const measured=(tile,way,x,z)=>{
   const g=tile.grid&&tile.grades?.length?carrier(tile.grades,way)??abutment(tile.grades,way,x,z):null
-  return g?deckLevel(g,x,z,model(tile,x,z),Infinity):undefined // its kerbs and pavements too
+  return g?deckAt(tile,g,x,z):undefined // its kerbs and pavements too
 }
+// B1777: a measured deck's height at a point on it or beside it, shared with the decks it parts from (grades.js common()).
+export const deckAt=(tile,g,x,z)=>common(tile.grades,g,x,z,model(tile,x,z),Infinity)
 // An OSM bridge's own level deck, unless it rides a measured deck: overhead() has that one, within its corridor.
 // B958: a bridge heading along a deck's end (abutment(), a pavement bridge beside a viaduct) stands on that deck, as
 // its strip is drawn (deck() with the way), not on the line between its own ends down in the cut.
@@ -108,9 +111,9 @@ const own=(w,tile,x,z)=>{
   if(!tile.grades?.length)return span(w,tile,x,z)
   if(carrier(tile.grades,w))return null
   const h=span(w,tile,x,z),g=h!=null&&tile.grid?abutment(tile.grades,w,x,z):null
-  return g?deckLevel(g,x,z,model(tile,x,z),Infinity):h
+  return g?deckAt(tile,g,x,z):h
 }
-const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,model(tile,x,z)):[]
+const overhead=(tile,x,z)=>tile.grid&&tile.grades?.length?decks(tile.grades,x,z,model(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):[]
 // A spot on the road or pavement of a way that rides a measured deck: only there does a fixed spot
 // stand on it, everything else under the deck keeps to the ground.
 const onDeckRoad=(tile,x,z)=>(tile.ways||[]).some(w=>carrier(tile.grades,w)&&nearest(w.line.map(([u,v])=>[u,v,0,0]),x,z)?.d<=w.width/2+3)
@@ -204,7 +207,7 @@ export function start(tile,x,z,heading,ground=road(tile,x,z)??terrain(tile,x,z))
     if(g.kind!=='deck')continue
     const p=across(g.line,x,z,hx,hz)
     if(!p||p.d>g.half||p.c<.7)continue
-    const h=deckLevel(g,x,z,model(tile,x,z))
+    const h=common(tile.grades,g,x,z,model(tile,x,z))
     if(h!=null&&h>best)best=h
   }
   for(const w of bridges(tile.ways)){
@@ -221,7 +224,7 @@ export function start(tile,x,z,heading,ground=road(tile,x,z)??terrain(tile,x,z))
 const tracks=new WeakMap(),track=line=>{let w=tracks.get(line);if(!w)tracks.set(line,w={line,points:line.map(([x,z])=>[x,z,0,0])});return w}
 function tramDeck(tile,line,x,z){
   const g=carrier(tile.grades,track(line))??deckAlong(tile.grades,line,x,z)
-  return g?deckLevel(g,x,z,model(tile,x,z),Infinity):null
+  return g?deckAt(tile,g,x,z):null
 }
 // B1545: where a tram stands: on the deck its nearest track (within 4 m) rides, wherever it came from, so it
 // climbs onto a viaduct even when it was placed or its tile built on the ramp; elsewhere footing() at y, so one

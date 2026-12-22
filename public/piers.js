@@ -1,6 +1,6 @@
 // B1532: where a bridge may stand on the ground. A pier, an abutment or a ramp wall never stands on a lane
 // of a road, a track or a measured carriageway passing under the bridge, only beside it or on the median.
-import {carrier,deckLevel,nearest} from './grades.js'
+import {carrier,common,deckLevel,nearest} from './grades.js'
 import {late,finish} from './build-steps.js'
 
 // Distance from x,z to a polyline.
@@ -48,7 +48,9 @@ export function onLane(roads,x,z,r,y=Infinity){
 // Whether a footprint w wide across heading (ux,uz) and r long along it, at x,z, touches a lane: sampled
 // every metre across.
 export function blocks(roads,x,z,ux,uz,w,r,y){
-  const n=Math.max(1,Math.ceil(w))
+  const n=Math.max(1,Math.ceil(w)),m=w/2+r
+  roads=roads.filter(o=>x>o.x0-m&&x<o.x1+m&&z>o.z0-m&&z<o.z1+m) // B1771: those near it, once for all the samples
+  if(!roads.length)return false
   for(let k=0;k<=n;k++){const o=-w/2+w*k/n;if(onLane(roads,x-uz*o,z+ux*o,r,y))return true}
   return false
 }
@@ -60,25 +62,35 @@ export function blocks(roads,x,z,ux,uz,w,r,y){
 // `clear`, never a wall.
 // B1734: deckSteps() is the same with pauses, for the tile build.
 export const deckPieces=(...a)=>finish(deckSteps(...a))
-export function* deckSteps(t,g,ground,keep=()=>true,{piece=4,slab=1.2,clear=4.5,every=32}={}){
-  const roads=roadsUnder(t,g),out=[]
-  for(let i=1;i<g.line.length;i++){
-    const [ax,az,ah,as]=g.line[i-1],[bx,bz,bh,bs]=g.line[i],len=bs-as
+// B1771: the pieces fill the line from end to end. They used to start anew at every point of the line and be 4 m long
+// each, so along a measured line (a point every 5.7 m) 1.4 m of every 5.7 had no beam. i: the piece's number along the
+// line, the same in every tile and in deck-ribbon.js cuts(). wide(i): how wide the deck is drawn there. out.roads: what
+// passes under.
+export const PIECE=4
+export function* deckSteps(t,g,ground,keep=()=>true,{piece=PIECE,slab=1.2,clear=4.5,every=32,wide=()=>0}={}){
+  const roads=roadsUnder(t,g),out=Object.assign([],{roads})
+  let number=0
+  let due=false // B1771: over the whole line: one due at the end of a short stretch was forgotten
+  for(let j=1;j<g.line.length;j++){
+    const [ax,az,ah,as]=g.line[j-1],[bx,bz,bh,bs]=g.line[j],len=bs-as
     if(len<.1)continue
-    const ux=(bx-ax)/len,uz=(bz-az)/len
-    let due=false
-    for(let d=piece/2;d<len;d+=piece){
+    const ux=(bx-ax)/len,uz=(bz-az)/len,n=Math.max(1,Math.round(len/piece)),long=len/n
+    for(let k=0;k<n;k++){
       if(late())yield
+      const d=(k+.5)*long,i=number++
       const x=ax+ux*d,z=az+uz*d,s=as+d,y=ah+(bh-ah)*d/len,mine=keep(x,z)
-      if(Math.floor(s/every)!==Math.floor((s-piece)/every))due=true
+      if(Math.floor(s/every)!==Math.floor((s-long)/every))due=true
       if(!mine&&!due)continue // another tile's, and no pier to find a place for
-      const long=Math.min(piece,len-d+piece/2)+.3,over=blocks(roads,x,z,ux,uz,g.width-1.6,long/2,y)
+      const over=blocks(roads,x,z,ux,uz,Math.max(g.width-1.6,wide(i)),long/2+.15,y)
       const pier=due&&!over&&!blocks(roads,x,z,ux,uz,2.2,.7,y)
       if(pier)due=false
       if(!mine)continue
-      const base=ground(x,z),at=e=>deckLevel(g,x+ux*e,z+uz*e,base,Infinity),top=at(0)-.2,gap=top-base
+      const base=ground(x,z),at=e=>common(t.grades,g,x+ux*e,z+uz*e,base,Infinity),top=at(0)-.2
+      let gap=top-base
+      // B1771: a piece whose middle lies on the abutment while one end is already in the air is a piece all the same.
+      if(gap<.2)for(const e of [-long/2,long/2])gap=Math.max(gap,y+(bh-ah)*e/len-.2-ground(x+ux*e,z+uz*e))
       if(gap<.2)continue
-      const p={x,z,a:Math.atan2(ux,uz),top,gap,long,tilt:(at(1)-at(-1))/2,slab,wall:false,pier:false}
+      const p={i,x,z,a:Math.atan2(ux,uz),top,gap,long,tilt:pier?(at(1)-at(-1))/2:(bh-ah)/len,slab,wall:false,pier:false}
       if(over)p.slab=Math.max(.3,Math.min(slab,gap-clear))
       // B1606: a deck over water (bridge-decks.json) never stands on a wall: the river flows under it, between piers.
       else if(g.water&&gap<clear+slab){p.slab=Math.max(.3,Math.min(slab,gap-.6));p.pier=pier&&gap>slab+1}

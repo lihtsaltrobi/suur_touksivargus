@@ -17,7 +17,9 @@ import {now as today} from './season.js'
 import {waterbed} from './sea.js'
 import {kerbs,terrain} from './streets.js'
 import {underDeck,bridges} from './grades.js'
-import {deckSteps,abutmentShift} from './piers.js'
+import {abutmentShift} from './piers.js'
+import {deckPlan} from './deck-ribbon.js'
+import {RIM} from './bridge-strip.js'
 import {piers as piersOf} from './posters-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
 import {tagsOf,groundSpots,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,planOf,uvOf,groundQuad,wallQuad,postQuads,FADE,MOST} from './decal-rules.js'
@@ -110,14 +112,14 @@ function* walls(t,inside,own){
     }
   }
   const ground=(x,z)=>terrain(t,x,z),piers=[]
-  for(const g of (t.grades||[]).filter(g=>g.kind==='deck'))for(const p of yield* deckSteps(t,g,ground,own)){
+  for(const g of (t.grades||[]).filter(g=>g.kind==='deck'))for(const p of (yield* deckPlan(t,g)).pieces){
     const ax=Math.sin(p.a),az=Math.cos(p.a),cx=Math.cos(p.a),cz=-Math.sin(p.a),base=p.top-p.gap
     if(p.wall){
       // The ramp's retaining wall: both its long sides.
-      const W=(g.width-1)/2
-      for(const s of [1,-1]){
-        const mx=p.x+cx*W*s,mz=p.z+cz*W*s
-        out.push({x0:mx-ax*p.long/2,z0:mz-az*p.long/2,x1:mx+ax*p.long/2,z1:mz+az*p.long/2,nx:cx*s,nz:cz*s,base,top:p.top,kind:'underpass',piers:null})
+      for(const [k,s] of [[0,1],[1,-1]]){
+        // B1771: between its corners at the two stations, under the slab's rim.
+        const [[x0,z0],[x1,z1]]=[p.a0,p.b0].map(q=>[q.x+q.nx*s*(q.sides[k].e-RIM),q.z+q.nz*s*(q.sides[k].e-RIM)]),l=Math.hypot(x1-x0,z1-z0)||1
+        out.push({x0,z0,x1,z1,nx:(z1-z0)/l*s,nz:-(x1-x0)/l*s,base,top:p.top-.35,kind:'underpass',piers:null})
       }
     }else if(p.pier)piers.push({p,ax,az,cx,cz,base})
   }

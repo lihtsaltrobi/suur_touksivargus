@@ -2,6 +2,8 @@ import {T,cyl} from './art.js'
 import {post} from './props-rules.js'
 import {thing,stand} from './thing-rules.js'
 import {late} from './build-steps.js'
+import {underDeck} from './grades.js'
+import {walkWidth} from './kerb-rules.js'
 
 export function mapNames(c,tiles,X,Y,large){
   const {width:w,height:h}=c.canvas,used=new Set(),boxes=[],choices=[]
@@ -53,15 +55,18 @@ export function frontage(line,[cx,cz,street,number],names,y){
 
 // One atlas and one draw call per tile. Front and back of a street sign
 // use opposite tangents so text reads correctly from both pavements.
-export function safePost(t,x,z,inside,distance){
+// walk(way): how far past a carriageway's edge its pavement runs: with it the post stands behind the pavement (B1771).
+export function safePost(t,x,z,inside,distance,walk=null){
   if(Math.abs(x-t.x)>145||Math.abs(z-t.z)>145||Math.hypot(x,z)<35)return false
   if(t.solids.some(o=>inside(o,x,z,1.3))||t.rails.some(line=>distance(line,x,z)<3))return false
   let curb=false
-  for(const {line,width} of t.ways){
+  for(const way of t.ways){
+    const {line,width}=way
     if(width<3)continue
     const clearance=distance(line,x,z)-width/2
-    if(clearance<1.05)return false
-    if(clearance<=2.25)curb=true
+    const past=walk?walk(way):0
+    if(clearance<1.05+past)return false
+    if(clearance<=2.25+past)curb=true
   }
   return curb
 }
@@ -69,13 +74,17 @@ export function safePost(t,x,z,inside,distance){
 export function* streetSigns(t,inside,distance){
   const signs=[],posts=[]
   t.posts=posts
+  // B1771: by a viaduct (within 40 m) no name stands under the deck or against its ramp's wall, nor on the asphalt of the
+  // pavement at the road's edge: behind the pavement, or, where that is taken, nowhere.
+  const grades=t.grid&&t.grades?.length?t.grades:null,behind=w=>w.width>=6?walkWidth(w)-.8:0
   next:for(const [a,b,text,angle] of t.names){
     if(late())yield
     if(signs.length>=24||posts.some(([x,z])=>Math.hypot(a-x,b-z)<39))continue
     const nx=Math.sin(angle),nz=Math.cos(angle)
-    for(const offset of [5,4,6,7,8,9])for(const side of [1,-1]){
+    const viaduct=!!grades&&underDeck(grades,a,b,40)
+    for(const offset of viaduct?[7,8,6,9,10,11,12]:[5,4,6,7,8,9])for(const side of [1,-1]){
       const x=a+side*nx*offset,z=b+side*nz*offset
-      if(!safePost(t,x,z,inside,distance))continue
+      if(viaduct&&underDeck(grades,x,z,2.5)||!safePost(t,x,z,inside,distance,viaduct?behind:null))continue
       const y=t.height(x,z)
       const q=stand(t,thing('sign',x,y,z),[cyl(t.g,0x38435a,x,y+1.36,z,.088,2.85,.088)],post(x,z,.1,y+3)) // B936, B1384
       signs.push({x,z,y:y+2.64,text,nx,nz,w:Math.min(4,1+text.length*.16),h:.57,post:true,thing:q})
