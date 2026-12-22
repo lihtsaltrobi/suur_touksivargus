@@ -90,8 +90,8 @@ WebGPU drew nothing at all); a mesh's `customDepthMaterial`, which
 in WebGL (three.js's WebGPU default is the near side, which speckles every sunlit surface with its own shadow).
 
 three.js refreshes an object's buffers only when it sees a change, and it does not look at an instanced mesh's matrices and
-colours: they stayed as they were when the mesh was first drawn (the skyline missed most of its houses). The bridge looks
-at their versions (`watched`).
+colours: after a move the skyline kept the houses of the place before. The bridge looks at their versions (`watched`) and
+passes them on to the buffers (`InstanceNode.prototype.update`).
 
 Two traps that cost time: `materialColor` already has the map in it, so a patch that multiplies by the map needs the
 plain colour; and what a shader reads but nobody sets is silently 0 in WGSL, so a wrong picture without a word in the
@@ -113,7 +113,7 @@ They reach only WebGL programs by themselves. For each the way into node materia
 
 - **The first picture**: from the join until the tiles stand, 72 s with the patches and 10 s without them (one run each, a
   busy machine, headless). The page's own processor is idle nearly all that time (75 s of 90 s) and the bridge does not
-  show among the costly functions; the wait is for the pipelines. Headless Chromium compiles them with FXC here (see
+  show among the costly functions, so the wait is most likely for the pipelines (not measured inside the driver). Headless Chromium compiles them with FXC here (see
   "Headless checking"); a real browser's DXC was not measured. Nothing waits for a program yet: `unseen.js`, row 4.
 - **Programs**: three.js builds one per instanced mesh, as its matrices are part of the program. The text is translated
   once per text (about 3 ms in Node for a house wall with four patches), the building of the nodes is not shared.

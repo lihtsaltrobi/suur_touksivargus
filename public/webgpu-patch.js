@@ -320,6 +320,17 @@ export function install(W,renderer){
     }
   }
   renderer.library.lightNodes.set(T.DirectionalLight,Sun)
+  // three.js does not pass on the version of matrices marked as dynamic, and above 1000 instances (a buffer of their own)
+  // a mesh filled anew after a move kept old ones: the skyline at kadriorg-park lacked most of its houses. Whole buffers
+  // go out, not ranges: the shadow map's copy and the picture's do not see the same frames, and nobody else empties the
+  // ranges here.
+  InstanceNode.prototype.update=function(){
+    const {instanceMatrix:m,instanceColor:c}=this
+    if(this.buffer)this.buffer.version=m.version
+    if(c&&this.bufferColor)this.bufferColor.version=c.version
+    if(m.updateRanges.length)m.clearUpdateRanges()
+    if(c?.updateRanges.length)c.clearUpdateRanges()
+  }
   // three.js's instancing with the matrix within reach and without its colour (the patches' vColor has that).
   class Instances extends InstanceNode{
     constructor(o){
@@ -421,11 +432,15 @@ export function install(W,renderer){
     n.setupObserver=function(b){
       const o=observe.call(this,b)
       if(b.object.isInstancedMesh){
+        // Above 1000 instances the matrices are a vertex buffer, and three.js marks it as changed only after this frame's
+        // buffers went out: ours is marked here, at once; three.js's own gets a second frame.
         const needs=o.needsRefresh,seen=new WeakMap()
         o.needsRefresh=function(r,frame){
-          const {instanceMatrix:m,instanceColor:c}=r.object,version=m.version+(c?.version??0)
-          if(seen.get(r)===version)return needs.call(this,r,frame)
-          seen.set(r,version);needs.call(this,r,frame);return true
+          const {instanceMatrix:m,instanceColor:c}=r.object,version=m.version+(c?.version??0),refresh=needs.call(this,r,frame)
+          let s=seen.get(r);if(!s)seen.set(r,s={version:-1,again:false})
+          if(s.version!==version){s.version=version;n.instances?.update(frame);s.again=!n.instances;return true}
+          if(s.again){s.again=false;return true}
+          return refresh
         }
       }
       return o
@@ -487,10 +502,12 @@ export function install(W,renderer){
   // WebGPURenderer draws the near ones unless the material says otherwise. Said once per material, before its program.
   const cast={[T.FrontSide]:T.BackSide,[T.BackSide]:T.FrontSide,[T.DoubleSide]:T.DoubleSide}
   const renderObject=renderer.renderObject
+  let lookNow=null,endNow=null // no key to build for every object
   renderer.renderObject=function(object,scene,camera,geometry,material,group,lights,clipping,pass){
     if(scene.fog)fogOf=scene.fog
     // For what WebGPU cannot draw yet (B1675): three.js's empty material in its place goes into the haze, too.
-    const end=scene.fog?endOf(true,lookOf(null)):null;if(scene.fogNode!==end)scene.fogNode=end
+    const look=lookOf(null);if(look!==lookNow){lookNow=look;endNow=endOf(true,look)}
+    const end=scene.fog?endNow:null;if(scene.fogNode!==end)scene.fogNode=end
     if(material.shadowSide===null)material.shadowSide=cast[material.side]
     const free=room(object)
     if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||free<geometry.packedFor)fit(geometry,free);else if(geometry.packed)refit(geometry)
