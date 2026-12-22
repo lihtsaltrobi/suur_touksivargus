@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {T,pedestrian,dispose} from '../public/art.js'
+import {T,pedestrian,dispose,models,idleShapes} from '../public/art.js'
 import {wardrobe} from '../public/crowd.js'
 import {poseNpc} from '../public/npc-motion.js'
 
@@ -52,4 +52,19 @@ test('B1351 identical outfits share geometry but unloading a tile only releases 
   assert.ok(y.skeleton.boneTexture)
   dispose(b)
   assert.equal(y.skeleton.boneTexture,null)
+})
+
+test('B1837 the shapes of walkers nobody wears any more do not pile up, one in use stays',()=>{
+  const root=new T.Group(),shape=o=>o.children.find(m=>m.isSkinnedMesh).geometry
+  const kept=pedestrian(root,0,{fit:[900]},true),twin=pedestrian(root,0,{fit:[900]},true);dispose(twin);dispose(twin)
+  let gone=0;shape(kept).addEventListener('dispose',()=>gone++)
+  const before=models.size,seen=[]
+  for(let i=0;i<idleShapes+25;i++){
+    const o=pedestrian(root,i%4,{fit:[1000+i]},true),g=shape(o);g.addEventListener('dispose',()=>seen.push(i));dispose(o)
+  }
+  assert.ok(models.size<=before+idleShapes,'at most the idle ones stay')
+  assert.ok(seen.length>=25&&seen[0]===0&&!seen.includes(idleShapes+24),'the oldest go first')
+  assert.equal(gone,0);assert.equal(shape(pedestrian(root,0,{fit:[900]},true)),shape(kept),'a shape in use is still shared')
+  const back=pedestrian(root,(idleShapes+24)%4,{fit:[1000+idleShapes+24]},true)
+  assert.ok(models.has(shape(back).userData.key));dispose(back)
 })

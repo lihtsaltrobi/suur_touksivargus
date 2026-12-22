@@ -180,7 +180,10 @@ export function dispose(g){
     if(o.userData.held)heldGuns.delete(o)
     if(o.userData.dent){o.userData.dent.users--;delete o.userData.dent} // B1783: a bent body, shared (dents.js)
     if(o.isInstancedMesh)o.dispose()
-    if(o.isSkinnedMesh&&o.userData.walker)o.skeleton.dispose()
+    if(o.isSkinnedMesh&&o.userData.walker){
+      o.skeleton.dispose()
+      if(!o.userData.off){o.userData.off=true;takeOff(o.geometry)} // B1837: once, however often it is thrown away
+    }
     if(o.userData.tileGeometry)o.geometry.dispose()
     // B1706: a sign of the atlas gives its spots back (their quad goes with the last); a shared sprite canvas likewise.
     releaseSpots(o)
@@ -326,6 +329,22 @@ export function bake(o,key){
   const mesh=new T.Mesh(models.get(key),painted)
   if(mesh.geometry.userData.lamps)mesh.onBeforeRender=lampRow // B1772
   mesh.castShadow=mesh.receiveShadow=true;o.add(mesh);return o
+}
+// B1837: a street walker's shape is a third of a megabyte and there are thousands of looks, so a long drive kept hundreds
+// of megabytes of people nobody wears any more. Each shape counts its wearers; of those without one the last `idleShapes` stay,
+// for a walker who comes back, and the older ones go. dispose() gives a wearer back.
+export const idleShapes=60,unworn=new Map()
+export function wear(key,make){
+  let geo=models.get(key)
+  if(!geo){geo=make();geo.userData.wearers=0;geo.userData.key=key;models.set(key,geo)}
+  geo.userData.wearers++;unworn.delete(key)
+  return geo
+}
+export function takeOff(geo){
+  const {key}=geo.userData
+  if(key===undefined||models.get(key)!==geo||--geo.userData.wearers>0)return
+  geo.userData.wearers=0;unworn.set(key,geo)
+  while(unworn.size>idleShapes){const [old,g]=unworn.entries().next().value;unworn.delete(old);models.delete(old);g.dispose()}
 }
 // Live targets for shot rays. A model can be nested under the group being disposed.
 export const shells=new Set(),heldGuns=new Set()
