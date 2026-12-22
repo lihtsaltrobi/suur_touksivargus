@@ -40,7 +40,8 @@ export function playerStore(path=':memory:',{days=keepDays}={}){
   db.exec('PRAGMA busy_timeout=2000')
   migrate(db,'players',[`
     CREATE TABLE IF NOT EXISTS players(who TEXT PRIMARY KEY, x REAL, y REAL, z REAL, a REAL, at INTEGER,
-      look INTEGER, profile TEXT, name TEXT, updated INTEGER NOT NULL)`]) // B1621: step 1 is the schema from before the ledger
+      look INTEGER, profile TEXT, name TEXT, updated INTEGER NOT NULL)`, // B1621: step 1 is the schema from before the ledger
+    'ALTER TABLE players ADD COLUMN chill INTEGER']) // B1794: 1 in peaceful mode
   const getRow=db.prepare('SELECT x,y,z,a,at,look,profile,name,updated FROM players WHERE who=?')
   // The newer spot wins (two tabs of one identity may save in either order); the look and name are the last saved.
   const put=db.prepare(`INSERT INTO players(who,x,y,z,a,at,look,profile,name,updated) VALUES (?,?,?,?,?,?,?,?,?,?)
@@ -52,6 +53,8 @@ export function playerStore(path=':memory:',{days=keepDays}={}){
       at=CASE WHEN excluded.at>=coalesce(at,0) THEN excluded.at ELSE at END,
       look=coalesce(excluded.look,look),profile=coalesce(excluded.profile,profile),name=coalesce(excluded.name,name),
       updated=excluded.updated`)
+  const getChill=db.prepare('SELECT chill,updated FROM players WHERE who=?')
+  const putChill=db.prepare('INSERT INTO players(who,chill,updated) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET chill=excluded.chill,updated=excluded.updated')
   const prune=db.prepare('DELETE FROM players WHERE updated<?')
   let closed=false
   return {
@@ -85,6 +88,14 @@ export function playerStore(path=':memory:',{days=keepDays}={}){
       }catch(e){db.exec('ROLLBACK');throw e}
       return n
     },
+    // B1794: peaceful mode is the identity's too, so an update of the server, a lost connection or a reload keeps it.
+    // Written when the change takes effect (after its wait), so nobody gets round the wait by coming back.
+    chill(uid,now){
+      if(closed||!validUid(uid))return false
+      const r=getChill.get(uid)
+      return !!r&&r.chill===1&&r.updated>=now-keep
+    },
+    setChill(uid,on,now){if(!closed&&validUid(uid))putChill.run(uid,on?1:0,now)},
     prune(now){if(!closed)prune.run(now-keep)}
   }
 }
@@ -107,6 +118,8 @@ export function playerKeeper(store){
   }
   return {
     save,
+    chill:(uid,now)=>store.chill(uid,now),
+    setChill:(uid,on,now)=>store.setChill(uid,on,now),
     // A connection closes: its state is written now (unless unchanged) and forgotten.
     leave(p,now){const n=save([p],now);if(p?.uid)last.delete(p.uid);return n},
     // The reply to who: the kept record, or an online tab of the same identity where it stands now and its look,

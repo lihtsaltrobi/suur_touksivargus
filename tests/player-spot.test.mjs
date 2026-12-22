@@ -68,6 +68,17 @@ test('the keeper writes only what changed, and an online tab of the identity giv
   store.close()
 })
 
+test('B1794: peaceful mode is kept by identity, apart from the spot, and forgotten with it after 30 days',()=>{
+  const s=playerStore(),k=playerKeeper(s),uid='a'.repeat(32),now=1e12
+  const id=[uid,'a'.repeat(16),'a'.repeat(12)].find(u=>{s.setChill(u,true,now);return s.chill(u,now)})
+  assert.ok(id,'a valid identity');assert.equal(s.load(id,now),null) // no spot to come back to by itself
+  assert.equal(k.chill(id,now+1000),true)
+  assert.equal(s.chill(id,now+(keepDays+1)*864e5),false)
+  s.save([{uid:id,spot:{x:1,y:0,z:2,a:0,t:now},name:'Mari'}],now);assert.equal(s.chill(id,now),true)
+  k.setChill(id,false,now);assert.equal(s.chill(id,now),false);assert.equal(s.load(id,now).x,1)
+  s.setChill('nobody!',true,now);assert.equal(s.chill('nobody!',now),false)
+  s.close()
+})
 test('the leap guard lets the given-back spot in once, within a minute',()=>{
   const guard=leapGuard(),g={},prev={room:'city',x:0,z:0}
   assert.equal(guard.step(g,prev,{room:'city',x:0,z:0},0),'ok')
@@ -121,6 +132,12 @@ test('over the socket: two Maris keep their own spots and looks across a disconn
   a.pos({x:130,z:340,a:1,look:2,profile:looks[0],ride:'Car'}) // driving off: the spot on foot stays
   b.pos({x:-50,z:80,a:2,look:1,profile:looks[1]})
   await a.sync();await b.sync()
+  // B1794: b goes peaceful (after the 5 s wait); a asks too, but the server is gone before a's wait is over.
+  const calm=async q=>{q.box.queue.length=0;return !!(await q.box.next(m=>m.players)).players.find(r=>r.id===q.id).chill}
+  b.s.send(JSON.stringify({toggleChill:true}));await b.sync()
+  assert.equal(await calm(b),false)
+  await pause(5200);assert.equal(await calm(b),true)
+  a.s.send(JSON.stringify({toggleChill:true}));await a.sync()
   // A new tab of a, while a is online, gets a's live spot.
   const a2=await open(url,a.who.token)
   assert.deepEqual([a2.resume.x,a2.resume.z,a2.resume.look],[120.5,340.25,2])
@@ -135,6 +152,7 @@ test('over the socket: two Maris keep their own spots and looks across a disconn
   assert.deepEqual([b3.resume.x,b3.resume.z,b3.resume.look],[-50,80,1])
   assert.deepEqual(b3.resume.profile,appearance(looks[1]))
   assert.equal(c.resume,undefined)
+  assert.deepEqual([await calm(a3),await calm(b3),await calm(c)],[false,true,false])
   assert.equal(a3.resume.name,undefined)
   // The given-back spot is the one far place this connection may jump to at once (B1369 guard, real with a file
   // database); another identity's same jump is held at its old spot.

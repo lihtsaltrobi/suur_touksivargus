@@ -592,6 +592,7 @@ setInterval(()=>{
   const time=Date.now()
   for(const p of peers.values())if(p.changing&&time>=p.changing){
     p.chill=!p.chill;p.changing=0
+    if(p.uid)keepPlayer(()=>keeper.setChill(p.uid,p.chill,time)) // B1794
   }
   // A frozen tab sends little or nothing, so being away does not wait for its next message.
   for(const p of peers.values())if(p.room==='city'&&isAway(p.active,time,awayAfter)){p.away=true;p.safe=time+away.shield}

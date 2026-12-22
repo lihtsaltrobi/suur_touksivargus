@@ -21,6 +21,8 @@ export const social={
     // B1620: where this identity last stood on foot and how it looked (server/players.mjs); a client from before ignores it.
     // The leap guard lets this connection go there once, within a minute, without the held jump's wait. A failed read
     // only leaves it out: the identity reply itself must always go.
+    // B1794: back in peaceful mode if that is how this identity left; the others see it in the next snapshot.
+    try{if(w.keeper?.chill(me.id,now))p.chill=true}catch{}
     let back=null
     try{back=w.keeper?.load(me.id,now,[...w.peers.values()].filter(q=>q!==p))}catch{}
     if(back?.t!=null)(c.leap??={}).home={x:back.x,z:back.z,until:now+60000}
