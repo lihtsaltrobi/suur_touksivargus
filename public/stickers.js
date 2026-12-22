@@ -5,6 +5,7 @@
 // (stickers-art.js), placed again every frame on the cars as they move: one draw call more, none when nobody is near.
 // They lie a centimetre off the surface with a polygon offset, fade out from 30 m and go with the car: none on a
 // wreck, on a stolen traffic car's empty place or on police, MUPO and taxis.
+import {sendUsed} from './effect-view.js'
 import {G,p,w,net,town,scene,camera,onFrame,onSetup,testApi} from './game.js'
 import {T,models} from './art.js'
 import {bodyShape,wholeShape} from './parked-cars.js'
@@ -173,7 +174,7 @@ onFrame(585,()=>{
     }
   }
   mesh.visible=mesh.count>0
-  if(mesh.count){mesh.instanceMatrix.needsUpdate=cell.needsUpdate=shade.needsUpdate=true}
+  if(mesh.count)sendUsed(mesh.count,mesh.instanceMatrix,cell,shade)
 })
 // For the checks: the stickers drawn now and the atlas.
 testApi({stickers:()=>({count:mesh?.count||0,cars:near.length,at:Array.from({length:mesh?.count||0},(_,i)=>{mesh.getMatrixAt(i,m);return [m.elements[12],m.elements[13],m.elements[14]].map(v=>+v.toFixed(2))}),

@@ -3,6 +3,7 @@
 // legs in its trousers' colour, body and arms in its top's, face and hands in its skin's and a cap of its hair's
 // (person-art.js palette). One instanced mesh for all of them, its shadow one more draw.
 import {T} from './art.js'
+import {sendUsed} from './effect-view.js'
 import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
 
 // The figure in the walker's own frame (person-art.js: hips at .91, shoulders at 1.455, facing -z), as boxes:
@@ -56,10 +57,9 @@ export function standIns(max=640){
       actor.updateMatrix()
       mesh.setMatrixAt(i,actor.matrix)
       for(let k=0;k<4;k++){c.setHex(palette[k]);colors[k].setXYZ(i,c.r,c.g,c.b)}
-      fade.setX(i,v);fade.needsUpdate=true
+      fade.setX(i,v)
       mesh.count=i+1;mesh.visible=true
-      mesh.instanceMatrix.needsUpdate=true
-      for(const a of colors)a.needsUpdate=true
+      sendUsed(i+1,mesh.instanceMatrix,fade,...colors)
       return true
     }}
 }

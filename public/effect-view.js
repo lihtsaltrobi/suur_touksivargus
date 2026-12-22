@@ -29,6 +29,16 @@ export function visiblePlanes(view,mesh,attributes){
     if(n)attr.addUpdateRange(0,n*attr.itemSize)
   }
 }
+// B1837: a layer filled anew every picture sends only the n instances in use to the graphics card, not its whole buffer
+// (three.js sends all of it without a range: 44 kB a frame for ten blob shadows with room for 700).
+export function sendUsed(n,...attributes){
+  for(const attr of attributes){
+    const r=attr.updateRanges,count=n*attr.itemSize
+    if(r.length===1&&!r[0].start)r[0].count=count
+    else{attr.clearUpdateRanges();attr.addUpdateRange(0,count)}
+    attr.needsUpdate=true
+  }
+}
 export function cullEffects(view){
   for(const {mesh,attributes} of layers)if(mesh.visible)visiblePlanes(view,mesh,attributes)
 }

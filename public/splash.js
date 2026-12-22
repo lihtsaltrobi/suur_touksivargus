@@ -2,6 +2,7 @@
 // ring and a few droplets for each hit, as many as the rain is heavy. None in snow, indoors, under a roof (they follow
 // the rain's own fade, weather.js) or in the minigames.
 import {T} from './art.js'
+import {sendUsed} from './effect-view.js'
 import {life,most,droplets,rate,spot,surface,ring,droplet,fly,shine} from './splash-rules.js'
 import {daylightAt} from './clock.js'
 import {today} from './weather.js'
@@ -49,7 +50,7 @@ onFrame(509,dt=>{
       pos.setXYZ(k,s.x+q.x,s.y+.02+q.y,s.z+q.z);col.setXYZ(k++,tint.r*bright,tint.g*bright,tint.b*bright)
     }
   }
-  rings.count=n;rings.instanceMatrix.needsUpdate=true;if(rings.instanceColor)rings.instanceColor.needsUpdate=true
+  rings.count=n;if(n)sendUsed(n,rings.instanceMatrix,rings.instanceColor)
   geo.setDrawRange(0,k);pos.needsUpdate=col.needsUpdate=true
   rings.visible=n>0;drops.visible=k>0
 })

@@ -8,6 +8,7 @@
 // B964's dark pane under a far parked car stays: it is the body's underside, and it hides the middle of the car's quad
 // here, so nothing is darkened twice; the B1618 pads are this light's too.
 import {T} from './art.js'
+import {sendUsed} from './effect-view.js'
 import {G,onFrame,onSetup,testApi,scene,camera,town,net,p,w} from './game.js'
 import {decal} from './road-layers.js'
 import {contactLight,contactShader} from './contact-pads.js'
@@ -149,7 +150,7 @@ function update(){
     if(tier.parked)for(const [id,o] of G.parked){const type=net.state['ride:'+id]?.type;if(type&&o.visible&&o.parent)car(type,o)}
   }
   mesh.count=n;state.count=n
-  if(n){mesh.instanceMatrix.needsUpdate=true;shape.needsUpdate=true;wheel.needsUpdate=true}
+  if(n)sendUsed(n,mesh.instanceMatrix,shape,wheel)
 }
 onFrame(700,update)
 testApi({contact:{state,set(o={}){Object.assign(state,o);update();return {on:state.on,level:state.level}}}})

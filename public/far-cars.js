@@ -4,6 +4,7 @@
 // light up at dusk with the near ones. Over the cross-fade band each instance carries its share of the pixels
 // (fade-art.js), and so does its shadow.
 import {T} from './art.js'
+import {sendUsed} from './effect-view.js'
 import {look} from './parked-cars.js'
 import {liteShape} from './car-lite.js'
 import {types,standIn} from './far-cars-rules.js'
@@ -43,7 +44,7 @@ export function standIns(max=128){
       mesh.setColorAt(i,c.setHex(car.type==='Van'?vanPaint(limitPaint('Van',car.color??defaultPaint)):limitPaint(car.type,car.color??defaultPaint)))
       mesh.userData.fade.setX(i,withLamps(v,lampsNow(a))) // B1772
       mesh.count=i+1;mesh.visible=true;farCars.count++
-      mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=mesh.userData.fade.needsUpdate=true
+      sendUsed(i+1,mesh.instanceMatrix,mesh.instanceColor,mesh.userData.fade)
       return true
     }}
 }

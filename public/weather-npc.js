@@ -7,6 +7,7 @@
 // Cheap: one umbrella geometry per colour and state, shared by all; props only within `near` metres; no per-frame
 // allocation per walker.
 import {T,group,pedestrian,dispose,box,cyl,spire,orb,bakedGeometry,painted} from './art.js'
+import {sendUsed} from './effect-view.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import {locals} from './local-npcs.js' // B1699: the bench folk are hit like the passers-by
@@ -70,7 +71,7 @@ export function farUmbrellas(max=400){
       mesh.setMatrixAt(i,m.multiplyMatrices(rec.actor.matrix,farLift))
       mesh.setColorAt(i,farTint.setHex(s.color))
       mesh.count=i+1;mesh.visible=true
-      mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true
+      sendUsed(i+1,mesh.instanceMatrix,mesh.instanceColor)
       return true
     }}
 }
