@@ -20,7 +20,9 @@ function parts(){
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   // The pole and the plate in one geometry: the pole's faces take the grey, the plate's front and back the sign
   // (the back shows it mirrored, as 612 stands back to back with 611).
-  const pole=new T.BoxGeometry(.06,2.6,.06).translate(0,1.3,0).toNonIndexed(),plate=new T.BoxGeometry(.6,.6,.03).translate(0,2.35,.05).toNonIndexed()
+  // The plate is thicker than the pole (road-signs.js draws a .07 one here under more signs) and stands round it, so the
+  // pole runs over neither face (B1760).
+  const pole=new T.BoxGeometry(.06,2.6,.06).translate(0,1.3,0).toNonIndexed(),plate=new T.BoxGeometry(.6,.6,.09).translate(0,2.35,0).toNonIndexed()
   const puv=pole.attributes.uv;for(let i=0;i<puv.count;i++)puv.setXY(i,.5,.1)
   const quv=plate.attributes.uv;for(let i=0;i<quv.count;i++)quv.setY(i,.2+quv.getY(i)*.8)
   const geo=new T.BufferGeometry()
