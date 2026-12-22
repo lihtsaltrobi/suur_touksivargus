@@ -374,7 +374,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   // asphalt where both lie, the other is cut away there, though their colour is the same.
   // B1768: and so are any two carriageways that cross or lie side by side: each has its own wheel tracks, patches and
   // edges, so outside the round junction patch (B957) the two still flickered through each other.
-  const merged=(p,q)=>!!p.road&&!!q.road&&p.road!==q.road
+  // So are a road's own pieces, which overlap on the inside of every bend, and the plain patches of a junction or an entry,
+  // and an asphalt footway that runs on under a carriageway a hand's breadth lower.
+  const merged=(p,q)=>p.carriage||q.carriage
   function* lay(cell){
     // B1729: of two footways or pavements in one layer, the one with the lower code is laid first and kept whole: a
     // named pedestrian street's pavers (pavementCode, below 0) over an unnamed asphalt footway (0) that joins it.
