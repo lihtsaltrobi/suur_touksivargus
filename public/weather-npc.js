@@ -13,12 +13,12 @@ import {locals} from './local-npcs.js' // B1699: the bench folk are hit like the
 import * as sound from './sound.js'
 import {holdArm,holdFore} from './npc-motion.js'
 import {stand} from './bystanders.js'
-import {place} from './bench-rules.js'
+import {place,freeEnd,occupied,sitters} from './bench-rules.js'
 import {now} from './season.js'
 import {citySeconds,pinned} from './clock.js'
 import {forecast,weatherPeriod} from './weather.js'
 import {live,moodAt,density,shift,react,flip,benchUse,offView,sledgeLoop,frac} from './weather-npc-rules.js'
-import {onFrame,testApi,p,net,town,outside,camera,floor} from './game.js'
+import {onFrame,testApi,w,p,net,town,outside,camera,floor} from './game.js'
 
 const near=70,benchNear=55,mostOnBenches=8,way=new T.Vector3()
 let sampled=-Infinity,run=null
@@ -140,7 +140,16 @@ function benchesAround(){
   return out
 }
 const benchKey=b=>Math.round(b.x*2)+','+Math.round(b.z*2)
+// B1806: the players who sit, and the places of the sitters here, so that nobody sits down in somebody's lap.
+const players=()=>[p,...w.others].filter(o=>o.bench)
+sitters.add(()=>[...benchFolk.values()].filter(q=>q.sits&&!q.local.down).map(q=>q.sits))
+function settle(q,side){
+  const at=place(q.b,q.b,side)
+  q.sits=at;q.actor.position.set(at.x,q.b.y-.73,at.z);q.actor.rotation.y=at.a
+}
 function seatFolk(b,kind,key){
+  const side=kind==='sledge'?1:freeEnd(b,frac(key,'end')<.5?-1:1,players())
+  if(!side)return
   const seed=Math.floor(frac(key,'who')*9973),g=group(outside),actor=pedestrian(g,seed%4,wardrobe(seed),true)
   const q={g,actor,kind,b,seed,key}
   if(kind==='sledge'){
@@ -151,8 +160,8 @@ function seatFolk(b,kind,key){
     q.at={x:c.x-Math.sin(b.a)*off,z:c.z-Math.cos(b.a)*off}
   }else{
     // Seated as the players sit (sync.js): the whole figure .73 m down, thighs forward, shins down.
-    const at=place(b,b,frac(key,'end')<.5?-1:1),j=actor.userData.joints
-    actor.position.set(at.x,b.y-.73,at.z);actor.rotation.y=at.a
+    const j=actor.userData.joints
+    settle(q,side)
     for(const i of [0,1]){j.legs[i].rotation.set(1.53,0,(i?1:-1)*.06);j.shins[i].rotation.set(-1.52,0,0);j.arms[i].rotation.set(.45,0,0);j.forearms[i].rotation.set(.5,0,0)}
     if(kind==='sit'&&frac(key,'ice')<.35){const hand=group(j.forearms[0],0,-.3,-.06);meshOf(iceGeo(),hand)}
   }
@@ -183,6 +192,12 @@ function benches(){
     if(!offView(view,b.x,b.z))continue
     if(had){unseat(key,had)}
     if(benchFolk.size<mostOnBenches)seatFolk(b,kind,key)
+  }
+  // Another player may sit down where only this browser has a sitter: that one moves over, or goes from a full bench.
+  const seated=players()
+  if(seated.length)for(const [key,q] of benchFolk)if(q.sits&&!q.local.down&&occupied(q.sits,seated)){
+    const side=freeEnd(q.b,1,seated)
+    if(side)settle(q,side);else unseat(key,q)
   }
   // The sitters get up and go once nobody looks (or straight away once the player is well off).
   for(const [key,q] of benchFolk){
@@ -254,4 +269,4 @@ testApi({weatherNpc:{live,seek,at:s=>forecast(s,now.season),
   street,
   tiles:()=>[...town.tiles.values()].reduce((n,t)=>n+t.walkers.length,0),
   get away(){return [...town.tiles.values()].reduce((n,t)=>n+t.walkers.filter(o=>o.on===false).length,0)},
-  get benches(){return [...benchFolk.values()].map(q=>({kind:q.kind,x:q.b.x,z:q.b.z}))}}})
+  get benches(){return [...benchFolk.values()].map(q=>({kind:q.kind,x:q.b.x,z:q.b.z,sits:q.sits&&{x:q.sits.x,y:q.sits.y,z:q.sits.z}}))}}})

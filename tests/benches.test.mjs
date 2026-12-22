@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {rectangle} from '../public/roadway.js'
 import {benches,place as arch,square,archLot} from '../public/song-arch.js'
-import {seat,place,nearest,ahead,heading,validBench} from '../public/bench-rules.js'
+import {seat,place,nearest,ahead,heading,validBench,occupied,freeEnd,apart} from '../public/bench-rules.js'
 
 test('the festival audience faces the stage and leaves the dance floor and central aisle clear',()=>{
   assert.equal(new Set(benches.map(b=>b.row)).size,11)
@@ -64,4 +64,18 @@ test('the seat yaw sent to the others is always above zero and means the same di
     assert.ok(Math.abs(Math.sin(h)-Math.sin(a))<1e-9&&Math.abs(Math.cos(h)-Math.cos(a))<1e-9)
   }
   for(const v of [true,0,-1,7,'1',NaN,undefined])assert.equal(validBench(v),false)
+})
+
+test('nobody sits down in somebody: the free end is taken, also from before the sitter, and a full bench offers nothing (B1806)',()=>{
+  const b=seat(0,0,0,0,0,.5,1.82,0),left=place(b,b,-1),right=place(b,b,1)
+  // Standing right in front of the one at the left end.
+  const q={x:left.x,z:left.z-.8,y:.1},got=nearest([b],q,[left])
+  assert.ok(got&&Math.hypot(got.x-left.x,got.z-left.z)>=apart&&near(got.x,right.x))
+  assert.equal(nearest([b],q,[left,right]),undefined)
+  assert.ok(!occupied(right,[left])&&occupied(left,[left]))
+  // A passer-by keeps the end it wants, takes the other from a player, and stays away from a full bench.
+  assert.equal(freeEnd(b,-1,[]),-1)
+  assert.equal(freeEnd(b,-1,[left]),1)
+  assert.equal(freeEnd(b,1,[right]),-1)
+  assert.equal(freeEnd(b,1,[left,right]),0)
 })

@@ -12,17 +12,26 @@ export function place(b,q,side=0){
   const o=side?side*half:Math.max(-half,Math.min(half,(q.x-b.x)*c-(q.z-b.z)*s))
   return {x:b.x+o*c,z:b.z-o*s,y:b.y,a:b.a}
 }
-// The nearest free place within reach of q; taken lists the others who sit already.
+// B1806: whether somebody of taken ({x,y,z} on their seats) already sits where at is.
+export const occupied=(at,taken)=>taken.some(o=>Math.hypot(o.x-at.x,o.z-at.z)<apart&&Math.abs(o.y-at.y)<1)
+// The nearest free place on a bench within reach of q; taken lists the others who sit already.
 export function nearest(list,q,taken=[]){
   let best,far=Infinity
-  // Somebody in the nearest place leaves the ends of the bench.
-  for(const b of list)for(const side of [0,-1,1]){
-    const at=place(b,q,side),d=Math.hypot(at.x-q.x,at.z-q.z)
-    if(d>=far||d>=(b.r||reach)||Math.abs(q.y-at.y)>1||taken.some(o=>Math.hypot(o.x-at.x,o.z-at.z)<apart&&Math.abs(o.y-at.y)<1))continue
-    far=d;best={...at,view:b.view}
+  for(const b of list){
+    const by=place(b,q)
+    if(Math.hypot(by.x-q.x,by.z-q.z)>=(b.r||reach)||Math.abs(q.y-by.y)>1)continue
+    // Somebody in the nearest place leaves the ends of the bench, also the far one (B1806).
+    for(const side of [0,-1,1]){
+      const at=side?place(b,q,side):by,d=Math.hypot(at.x-q.x,at.z-q.z)
+      if(d>=far||occupied(at,taken))continue
+      far=d;best={...at,view:b.view}
+    }
   }
   return best
 }
+// B1806: the end of bench b for a passer-by who would like to sit at the end `side`: that one, the other when
+// somebody sits there, 0 when the bench is full.
+export const freeEnd=(b,side,taken)=>[side,-side].find(s=>!occupied(place(b,b,s),taken))||0
 // Where the feet land on standing up: a step ahead of the seat, or beside it when that is blocked.
 export function ahead(s,blocked,step=.62){
   for(const turn of [0,.8,-.8,1.5,-1.5]){
@@ -38,3 +47,5 @@ export const validBench=v=>Number.isFinite(v)&&v>0&&v<=2*Math.PI+1e-6
 // Benches of features outside the tiles (the bus station, the sea view…) by feature key.
 export const extras=new Map()
 export function setBenches(key,list){extras.set(key,list)}
+// B1806: the game's own people who sit on benches: functions that give the places taken now, as {x,y,z}.
+export const sitters=new Set()

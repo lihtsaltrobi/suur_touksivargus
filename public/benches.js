@@ -1,7 +1,7 @@
 // Sitting down on a bench: the festival audience (B1020), and since B1077 the city's street benches, bus
 // shelters, the bus station, the sea view, the camp's logs and the works-bus stops. Rules: bench-rules.js.
 import {benches as audience,place as arch} from './song-arch.js'
-import {nearest,ahead,heading,extras} from './bench-rules.js'
+import {nearest,ahead,heading,extras,sitters} from './bench-rules.js'
 import {inside} from './city.js'
 import {toast} from './hud.js'
 import {G,w,p,town,net,ask,onPrompt,onFrame,testApi,down,distance,floor} from './game.js'
@@ -40,7 +40,7 @@ onPrompt(131,()=>!!seat&&ask('E','Tõuse pingilt',()=>stand(true)))
 // graffiti on the wall behind (220) and the timetable of the stop (232).
 onPrompt(195,()=>{
   if(!free()||!G.grounded)return false
-  const spot=nearest(around(),p,w.others.filter(o=>o.bench))
+  const spot=nearest(around(),p,[...w.others.filter(o=>o.bench),...[...sitters].flatMap(f=>f())])
   if(!spot)return false
   return ask('E','Istu'+(spot.view?' · '+spot.view:' pingile'),()=>{
     const {view,...at}=spot
