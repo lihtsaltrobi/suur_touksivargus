@@ -441,21 +441,69 @@ def mirrors(g, x0=.835, y=.61, z=.985, a=.062, b=.066, foot=((.79, .67, .925), (
         g.face(rings[0][0], 'paint', out=(-m, 0, 0)); g.face(rings[-1][0], 'paint', out=(m, 0, 0))
         slab(g, [[(m * fx, fy, fz), (m * fx, fy - .10 + e, fz), (m * fx, fy - .09 + e, fz + .03), (m * fx, fy - .01, fz + .03)] for (fx, fy, fz), e in zip(foot, (0, .02))], 'black')
 
+def eye(surf, g, x, z, w, h, tilt, turn=5, ring='chrome', out=.012, seg=14, far=False):
+    """A round lamp standing in the front end of a wing, on both sides: x, z of its middle, w by h, leaning back tilt and
+    turned outwards turn degrees. Near: a short tube in the paint that the wing's end holds, a ring round the lens,
+    the lens a little domed. far: six corners on the surface."""
+    a, b = math.radians(tilt), math.radians(turn)
+    axis = Vector((math.sin(b) * math.cos(a), math.cos(b) * math.cos(a), math.sin(a))); u = Vector((math.cos(b), -math.sin(b), 0)); v = u.cross(axis)
+    if v.z < 0: v = -v
+    hit = surf.hit(Vector((x, 3, z)), (0, -1, 0))[0]; n = 6 if far else seg
+    at = lambda i, k: u * (math.cos(2 * math.pi * (i + .5) / n) * w / 2 * k) + v * (math.sin(2 * math.pi * (i + .5) / n) * h / 2 * k)
+    lift = 0
+    for i in range(n):                                       # how far the wing comes forwards round the rim: the lens clears it
+        q = surf.hit(hit + at(i, 1) + axis, -axis, 2.0)[0]
+        if q is not None: lift = max(lift, (q - hit - at(i, 1)).dot(axis))
+    c = hit + axis * (min(lift, .07) + out)
+    for m in (1, -1):
+        put = lambda p: g.add((p.x * m, p.y, p.z)); circle = lambda e, k: [put(c + axis * e + at(i, k)) for i in range(n)]
+        o = Vector((axis.x * m, axis.y, axis.z)); mid = c - axis * .1; mid = Vector((mid.x * m, mid.y, mid.z))
+        lens = circle(.004, 1 if far else .86); top = put(c + axis * (.006 if far else .022))
+        for i in range(n): g.face((top, lens[i], lens[(i + 1) % n]), 'head', out=o)
+        if far: continue
+        back, rim = circle(-.16, 1.04), circle(0, 1.04)
+        for i in range(n):
+            j = (i + 1) % n
+            g.face((back[i], back[j], rim[j], rim[i]), 'paint', away=mid); g.face((rim[i], rim[j], lens[j], lens[i]), ring, out=o)
+
+def window_edge(s, g, stops, wide=.014, lift=.005, mat='black', top=True):
+    """A narrow edge all round the side glass, laid along the corners of the body itself (stops: its stations, top: its upper edge too), so it stays
+    clean where the glass turns into the pillar."""
+    us = [u for u in stops if s.dlo_rear - 1e-6 <= u <= s.n.DLO_FRONT + 1e-6]
+    for k, other in ((8, 7), (7, 8)) if top else ((7, 8),):
+        for m in (1, -1):
+            rows = []
+            for u in us:
+                P = s.profile(u); a, b = (Vector(s.place(P[i][0] * m, u, P[i][1])) for i in (k, other)); d = b - a
+                e = d * min(.5, wide / max(d.length, 1e-6)); o = Vector((m * lift, 0, lift * .6)); rows.append((g.add(a + o), g.add(a + e + o)))
+            for a, b in zip(rows, rows[1:]): g.face((a[0], b[0], b[1], a[1]), mat, out=(m, 0, .4))
+
+def tail_band(g, pts, lo, hi):
+    """The red band across a plainer body: flat panes from the middle of the back round its corners; pts: (x, y) outwards."""
+    P = [(-x, y) for x, y in reversed(pts)] + list(pts)
+    for (a, b), (c, d) in zip(P, P[1:]): g.face([g.add(v) for v in ((a, b, lo), (c, d, lo), (c, d, hi), (a, b, hi))], 'tail', out=(a + c, -1, 0))
+
 def floor(g, x, front, back, z=.20):
     """One flat floor for the underside of a plainer body, so that the car's shadow has no hole and it does not seem to float."""
     g.face([g.add(Vector(p)) for p in ((-x, front, z), (x, front, z), (x, back, z), (-x, back, z))], 'black', out=(0, 0, -1))
 
-def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013)):
-    """One right-hand wheel round the origin, its axle along x, its face towards +x: ten thin spokes in five pairs
-    (pair: how far each is turned from the middle of the two at the hub and at the rim; None: five single ones), wide:
-    half the width of a spoke at the hub and at the rim."""
-    g, seg, R = Geo(), 18, tyre_r
+def tyre(g, R, rim, wall=.29, seg=18):
+    """The tyre of a wheel round the origin: rim, the radius of its hole, wall, where its side bulges most. Returns the maker
+    of circles (x, radius)."""
     circle = lambda x, r, n=seg: [g.add((x, r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n))) for i in range(n)]
-    rings = [circle(x, r) for r, x in ((rim + .004, -.09), (.29, -.102), (R, -.076), (R, .076), (.29, .102), (rim + .004, .09))]
+    rings = [circle(x, r) for r, x in ((rim + .004, -.09), (wall, -.102), (R, -.076), (R, .076), (wall, .102), (rim + .004, .09))]
     for k, (a, b) in enumerate(zip(rings, rings[1:])):
         for i in range(seg):
             t = 2 * math.pi * (i + .5) / seg
             g.face((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]), 'tyre', away=(0, .26 * math.cos(t), .26 * math.sin(t)))
+    return circle
+
+def wheel(tyre_r, rim=.216, pair=(.30, .20), wide=(.017, .013), wall=.29):
+    """One right-hand wheel round the origin, its axle along x, its face towards +x: ten thin spokes in five pairs
+    (pair: how far each is turned from the middle of the two at the hub and at the rim; None: five single ones), wide:
+    half the width of a spoke at the hub and at the rim."""
+    g, seg = Geo(), 18
+    circle = tyre(g, tyre_r, rim, wall, seg)
     lip, inner, well = circle(.090, rim + .004), circle(.086, rim - .020), circle(.03, rim - .020)
     for i in range(seg):
         j, t = (i + 1) % seg, 2 * math.pi * (i + .5) / seg

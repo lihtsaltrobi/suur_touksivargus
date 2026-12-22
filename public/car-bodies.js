@@ -12,9 +12,9 @@ const shapes={
   Estate:[.96,-.94,-.2,2.25,2.36], // B1819: estate.glb, upright at the back
   Wagon:[.95,-.92,-.05,2.08,2.34],
   SUV:[1.12,-1.02,-.32,2.25,2.38], // B1819: suv.glb
-  Crossover:[1.06,-.98,-.22,1.85,2.32], // B1819: crossover.glb
+  Crossover:[1.02,-.93,-.1,1.7,2.22], // B1883: crossover.glb
   Sport:[.76,-.6,.2,.75,2.1], // B1619: the 911-like roof arching over to the tail
-  Coupe:[.91,-.82,-.1,1.02,1.52], // B1819: coupe.glb, with a boot
+  Coupe:[.785,-.6,-.1,.6,1.8], // B1883: coupe.glb, one line from the roof to the tail
   Van:[1.06,-2.2,-1.6,2.45,2.45]
 }
 // The footprint of the vehicle from the ground it stands on (y) up to its roof. null for a type without a hull.

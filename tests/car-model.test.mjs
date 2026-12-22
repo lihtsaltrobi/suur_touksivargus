@@ -150,8 +150,8 @@ test('estate.glb and suv.glb hold a body, a wheel and two plainer bodies each, i
   }
   assert.ok(hulls.SUV.high-hulls.Estate.high>.3&&boxOf(blender.SUV.get('paint')).min.y-boxOf(blender.Estate.get('paint')).min.y>.1,'the SUV stands taller and higher off the road')
 })
-// B1819: the compact crossover and the two-door coupe (tools/blender/crossover.py, coupe.py).
-const small={Crossover:4.59,Coupe:4.305}
+// B1883: the crossover and the rear-engined coupe of the make Põrsas (tools/blender/crossover.py, coupe.py).
+const small={Crossover:4.6,Coupe:4.31}
 test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies each, inside their collision size',()=>{
   for(const [type,long] of Object.entries(small)){
     assert.ok(statSync(new URL('../public/models/'+type.toLowerCase()+'.glb',import.meta.url)).size<125e3,type)
@@ -168,11 +168,21 @@ test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies ea
     assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
     assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
   }
-  // Told apart from the others: the crossover is lower and shorter than the SUV, the coupe low with a boot of its own.
+  // Told apart from the others: the crossover is lower and shorter than the SUV, the coupe the lowest but the Sport.
   assert.ok(hulls.SUV.high-hulls.Crossover.high>.08&&hulls.SUV.size[1]-hulls.Crossover.size[1]>.12)
-  assert.ok(boxOf(blender.Coupe.get('glass')).max.z<1.6&&hulls.Coupe.high<hulls.Saloon.high)
+  assert.ok(hulls.Coupe.high<hulls.Saloon.high&&hulls.Coupe.high>hulls.Sport.high)
+  // The family's marks (B1883): a round lamp up in the end of each wing, the bonnet between them lower, one red band
+  // across the back; the coupe's roof falls in one line to the tail, without a step for a boot.
+  for(const type of Object.keys(small)){
+    const shown=new T.Group();for(const k of ['paint','glass','head','tail','black'])shown.add(new T.Mesh(blender[type].get(k),new T.MeshBasicMaterial({side:T.DoubleSide})))
+    const over=(x,z)=>new T.Raycaster(new T.Vector3(x,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y
+    const {front:f}=spots[type];assert.ok(over(f[0],f[2]+.25)>over(0,f[2]+.25)+(type==='Coupe'?.08:.01),type+' wings over the bonnet')
+    const band=blender[type].get('tail'),seen=new T.Mesh(band,new T.MeshBasicMaterial({side:T.DoubleSide})),y=type==='Coupe'?.66:.97
+    for(let x=-.7;x<=.7;x+=.1)assert.ok(new T.Raycaster(new T.Vector3(x,y,4),new T.Vector3(0,0,-1)).intersectObject(seen).length,type+' red at '+x.toFixed(1))
+    if(type==='Coupe')for(let z=.4;z<1.75;z+=.1)assert.ok(over(.1,z+.1)<over(.1,z),'falls at '+z.toFixed(1))
+  }
 })
-Object.assign(heights,{Crossover:1.655,Coupe:1.345})
+Object.assign(heights,{Crossover:1.6,Coupe:1.32})
 const every=[...Object.keys(family),...Object.keys(tall),...Object.keys(small)]
 test('each is one baked mesh with four wheels and two wipers; the plainer bodies are light and keep the outline',()=>{
   for(const type of every){
