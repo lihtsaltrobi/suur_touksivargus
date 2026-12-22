@@ -65,7 +65,9 @@ export function look(group,wet,{season='spring',r=1,d=0,loose=false}={}){
 // stretch 1.4, shift 3): since B1262 the wet road has the lamps' own streaks (wet-reflect.js), and the pool drawn out
 // on top of them, 2.4 times as long and twice as bright, washed the whole street in a warm smear in the rain.
 export const POOL={boost:.35,stretch:.5,shift:1.5}
-export const pool=w=>({boost:1+POOL.boost*clamp(w),stretch:1+POOL.stretch*clamp(w),shift:POOL.shift*clamp(w)})
+// B1716: in the deep night (deep 0-1, light-rules.js) the pools are strong and wide already and the wet road has its
+// streaks, so they stay nearly as on a dry one; brighter still, the lawns by the kerb went mustard yellow.
+export const pool=(wet,deep=0,w=wet*(1-.9*deep))=>({boost:1+POOL.boost*clamp(w),stretch:1+POOL.stretch*clamp(w),shift:POOL.shift*clamp(w)})
 
 const f=v=>(+v).toFixed(4)
 // The shader's own copy of spot, local, glossFade and splash; wetNoise is the world-placed high/low noise. pix is the

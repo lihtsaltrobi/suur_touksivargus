@@ -50,7 +50,7 @@ export function shine(material,decode=plain,key='b1537',light=carLight,broken=nu
       .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22,carGlass),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-totalEmissiveRadiance+=vColor.rgb*carFigure.w+carFigure.rgb*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.);
+totalEmissiveRadiance+=vColor.rgb*carFigure.w+carFigure.rgb*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),${FIGURE.soft.toFixed(1)}+${(FIGURE.paint-FIGURE.soft).toFixed(1)}*carPaint);
 totalEmissiveRadiance+=vColor.rgb*((1.-step(.5,abs(vShine-2.)))*carHead+(1.-step(.5,abs(vShine-3.)))*carTail)${lampsOff};
 if(${glassOn}){
   float fres=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.),s=fract(vSpot.x*.21+vSpot.y*.85+vSpot.z*.55);

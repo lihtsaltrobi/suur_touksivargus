@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {crossings,stripes,stopLine,arms,turnsFrom,laneTurns,defaultTurns,arrowSpots,lampPosts,bridgePieces,painted,zebra} from '../public/markings-rules.js'
+import {crossings,stripes,stopLine,arms,turnsFrom,laneTurns,defaultTurns,arrowSpots,lampPosts,lampAt,lampTries,lampLit,bridgePieces,painted,zebra} from '../public/markings-rules.js'
 import {junctions} from '../public/junctions.js'
 import {asphalt} from '../public/streets.js'
 import {lampLevel,own} from '../public/night-rules.js'
@@ -103,6 +103,17 @@ test('B1539: street lamps line the main roads by the kerb, alternating sides, an
   // A one-way carriageway has them on its right, the outer side of a divided road: heading +x the right is +z.
   const one=lampPosts({line:[[0,0],[300,0]],width:8,oneway:true})
   assert.ok(one.length&&one.every(l=>l.side===-1&&l.z>0))
+})
+test('B1716: inside a town a named street of 5 m has lamps too; a taken spot has others near by, off the road',()=>{
+  const line=[[0,0],[200,0]],lane={line,width:5.5,name:'Kase'}
+  assert.ok(lampPosts(lane,34,true).length>=5);assert.equal(lampPosts(lane).length,0)
+  for(const w of [{...lane,name:''},{...lane,width:4},{...lane,bridge:true},{...lane,surface:'gravel'}])assert.equal(lampLit(w,true),false,JSON.stringify(w))
+  // The first spot is the old one, all are behind the kerb and none leaves a gap of more than two and a half spacings.
+  assert.deepEqual(lampTries[0],[0,.95,false])
+  for(const [on,back] of lampTries){
+    assert.ok(back>.3&&back<5&&Math.abs(on)<=10)
+    const l=lampAt({line,width:8},100+on,-1,back);assert.ok(Math.abs(l.z-(4+back))<1e-9&&Math.abs(l.x-100-on)<1e-9)
+  }
 })
 test('B1539: every lamp lays its pool of light at night only',()=>{
   for(const l of lampPosts({line:[[0,0],[600,40]],width:12,oneway:false})){

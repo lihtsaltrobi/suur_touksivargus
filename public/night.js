@@ -12,7 +12,7 @@ import {layer,texture,simple,lie} from './lamps.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
 import {citySeconds,daylightAt} from './clock.js'
-import {own,lampLevel,windowsLit,townGlow,rise,HALO,poolLevel,poolSize,alone,CROWD,twinOf,firstOf,FRONT,glowLevel} from './night-rules.js'
+import {own,lampLevel,windowsLit,townGlow,rise,HALO,poolLevel,poolSize,alone,crowd,twinOf,firstOf,FRONT,glowLevel} from './night-rules.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
 import {adClock} from './ads.js'
@@ -30,7 +30,7 @@ const towns=[['Tallinn',24.75,59.43,9000,1],['Maardu',25.02,59.47,3000,.3],['Tar
   ['Paide',25.557,58.886,1700,.28],['Rapla',24.79,59.007,1500,.25],['Jõgeva',26.39,58.747,1500,.25],['Otepää',26.5,58.058,1100,.2]
 ].map(([name,lon,lat,r,power])=>[name,...project([lon,lat]),r,power])
 const warm=new T.Color(0xffc37a),sodium=new T.Color(0xffb45e),cool=new T.Color(0xfff0d6),flat=new T.Euler(0,0,0,'YXZ'),paint=new T.Color(),m4=new T.Matrix4(),at=new T.Vector3(),size=new T.Vector3(),turn=new T.Quaternion()
-const glowColor=new T.Color(0xffb766),pools=160,bulbs=110,far=230
+const glowColor=new T.Color(0xffb766),pools=160,bulbs=160,far=230
 const laid=new WeakMap()
 const under={at:new T.Vector3(),level:0}
 // B1256: the lit lamps nearest the camera this frame, {x, y, z of the head, level, d metres}, for volfog.js.
@@ -101,12 +101,12 @@ function street(minutes){
   let nearest=9
   for(let i=0;i<list.length;i++){
     const l=list[i].l,x=l[0]-p.x,z=l[2]-p.z,d=Math.sqrt(x*x+z*z)
-    if(d<nearest){nearest=d;under.at.set(...l);under.level=lampLevel(minutes,own(l[0],l[2]))*Math.min(1,(9-d)/3)}
+    if(d<nearest){nearest=d;under.at.set(l[0],l[1],l[2]);under.level=lampLevel(minutes,own(l[0],l[2]))*Math.min(1,(9-d)/3)}
   }
   G.streetLight=under
   const most=(simple()?28:56)*(dark>.02?2:1),g=wet.gloss.value
   // B1244: on a wet street a lamp's pool shines brighter and is drawn out towards the viewer, as its reflection is.
-  sheen=pool(wet.state.value.x*Math.min(g.x,g.y))
+  sheen=pool(wet.state.value.x*Math.min(g.x,g.y),dark)
   const glowing=poolLevel(cover.snow.value,dark) // B1641: milder on snow (night-rules.js)
   forecourts(litAt(minutes),cam,most)
   for(let i=0;i<list.length;i++){
@@ -124,7 +124,7 @@ function street(minutes){
     if(!lay||G.elapsed>lay.until){
       const r=5,ex=(floor(x+r,z)-floor(x-r,z))/(2*r),ez=(floor(x,z+r)-floor(x,z-r))/(2*r)
       size.set(-ex,1,-ez).normalize();turn.setFromUnitVectors(at.set(0,0,1),size)
-      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark),poolSize(dark),1)),share:alone(list.filter(o=>o.l!==l&&Math.abs(o.l[1]-y)<4).map(o=>Math.hypot(o.l[0]-x,o.l[2]-z)).filter(d=>d<CROWD)),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
+      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(list.filter(o=>o.l!==l&&Math.abs(o.l[1]-y)<4).map(o=>Math.hypot(o.l[0]-x,o.l[2]-z)).filter(d=>d<crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3};laid.set(l,lay)
     }
     const mine=x===under.at.x&&z===under.at.z&&!simple()?1-.45*under.level:1
     const m=sheen.stretch>1.01?drawn(lay.m,cam,sheen):lay.m
@@ -193,4 +193,4 @@ onFrame(504,()=>{
   // The glow changes slowly: twice a second is enough.
   if(G.elapsed>=next){next=G.elapsed+.5;glow(night)}
 })
-testApi({night:{rooms:v=>{roomForce=v??null;return rooms.on.value},get lamps(){return count},get pools(){return lit},get under(){return under.level},get sky(){return sky.visible?strength:0},windows,far:()=>[...lamps()].length}})
+testApi({night:{rooms:v=>{roomForce=v??null;return rooms.on.value},get lamps(){return count},get pools(){return lit},get under(){return under.level},get sky(){return sky.visible?strength:0},windows,far:()=>close.length}})

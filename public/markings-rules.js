@@ -137,15 +137,26 @@ export function arrowSpots(way,from,to,plan=[]){
 // line (so the tiles it crosses agree), on the pavement by the kerb, alternating sides on a two-way street and on the
 // right, the outer side, of a one-way carriageway. None in the first and last 9 m, the mouths of junctions.
 // Each: {along, side (1 left, -1 right, as point() in road-art.js), x, z, a (the heading of the arm, towards the road)}.
+// B1716: inside a town (town) a named paved street of 5 m and more has them too.
 export const lampEvery=34,lampBack=.95
-export function lampPosts(way,every=lampEvery){
+export const lampLit=(way,town=false)=>!way.bridge&&!way.passage&&(way.width>=7?painted(way):town&&way.width>=5&&!!way.name&&look(way).paved)
+// A post at d metres along the way, back metres behind the kerb.
+export function lampAt(way,d,side,back=lampBack){
+  const {p,dir}=pointAt(way.line,d),o=way.width/2+back
+  return {along:d,side,x:p[0]+dir[1]*side*o,z:p[1]-dir[0]*side*o,a:Math.atan2(-dir[1]*side,dir[0]*side)}
+}
+// B1716: where a post goes when its own spot is taken: [metres along, metres behind the kerb, tight], the first free one.
+// A pavement or cycle track is mapped along most of the main streets just where the posts are due, and every such post
+// was left out (half of Narva mnt's, four in five round Kotzebue). So: the kerb a few metres on or back, behind the
+// track, then (tight) the kerb's edge of the pavement itself, as in the real street, and last a good way along.
+export const lampTries=[...[lampBack,.6].flatMap(b=>[0,3,-3,6,-6].map(s=>[s,b,false])),...[2.2,3.4,4.6].flatMap(b=>[0,4,-4].map(s=>[s,b,false])),
+  ...[.6,lampBack,.4].flatMap(b=>[0,3,-3,6,-6].map(s=>[s,b,true])),...[lampBack,.6].flatMap(b=>[10,-10].map(s=>[s,b,false]))]
+export function lampPosts(way,every=lampEvery,town=false){
   const out=[]
-  if(way.width<7||!painted(way)||way.bridge||way.passage)return out
+  if(!lampLit(way,town))return out
   const total=lengthOf(way.line),[x0,z0]=way.line[0],phase=((Math.abs(x0*7.3+z0*3.1)%every)+every)%every
   for(let d=9+phase%(every/2),i=0;d<total-9;d+=every,i++){
-    const side=way.oneway?-1:i%2?1:-1,{p,dir}=pointAt(way.line,d),o=way.width/2+lampBack
-    const x=p[0]+dir[1]*side*o,z=p[1]-dir[0]*side*o
-    out.push({along:d,side,x,z,a:Math.atan2(-dir[1]*side,dir[0]*side)})
+    out.push(lampAt(way,d,way.oneway?-1:i%2?1:-1))
   }
   return out
 }

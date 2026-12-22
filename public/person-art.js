@@ -7,7 +7,7 @@ import {ears as earColors,earInside,socks as sockColors} from './devs-rules.js'
 import {carmine} from './valka-rules.js'
 import {blue as finnBlue} from './parnu-rules.js'
 import {T,ink,yellow,white,colors,group,box,orb,cyl,spire,form,bake,bakedGeometry,models,painted} from './prims-art.js'
-import {join as merge,paint} from './weld.js'
+import {join as merge,skinPaint} from './weld.js'
 import {still} from './still.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 // B1710: the figures and street walkers built here, for unseen.js: one out of the picture is drawn, and its matrices
@@ -67,7 +67,7 @@ function eyelids(body,skin,hair){
     }
     lidShapes.set(key,merge(g.children.map(m=>{m.updateMatrix();return {m,matrix:m.matrix}})))
   }
-  const lids=still(new T.Mesh(lidShapes.get(key),paint))
+  const lids=still(new T.Mesh(lidShapes.get(key),skinPaint))
   lids.castShadow=lids.receiveShadow=true;lids.visible=false
   body.add(lids);return lids
 }

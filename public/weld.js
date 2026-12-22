@@ -3,9 +3,12 @@
 // that never move against each other into one mesh and their outlines into a second. The look stays the same.
 import * as T from './vendor/three.module.min.js'
 import {still} from './still.js'
+import {shine} from './car-shine.js'
 
 // Coloured by the corners, otherwise the same paint as the single pieces (art.js part()).
 export const paint=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92})
+// B1716: the people's: the same with the walkers' own light at night (car-shine-rules.js FIGURE), in the walkers' program.
+export const skinPaint=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.92}))
 const edge=.012,kept=new Map(),most=400
 // The outline is the piece grown by 12 mm to every side, about its own middle.
 function grown(m){
@@ -63,7 +66,7 @@ export function weld(name,limbs,loose,outline){
     limb.remove(...limb.children.filter(q=>!loose.has(q)))
     const {skin,rim}=made[i]
     // B1710: they sit still on their limb, so the frame's walk does not compose their matrices (still.js).
-    if(skin){const m=still(new T.Mesh(skin,paint));m.castShadow=m.receiveShadow=true;limb.add(m)}
+    if(skin){const m=still(new T.Mesh(skin,skinPaint));m.castShadow=m.receiveShadow=true;limb.add(m)}
     if(rim){const m=still(new T.Mesh(rim,outline));m.name='outline';limb.add(m)}
   })
 }

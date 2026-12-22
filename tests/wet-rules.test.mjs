@@ -88,7 +88,7 @@ test('B1244 the lamp pools shine brighter and longer on a wet road',()=>{
   assert.ok(p.boost>1.2&&p.stretch>1.3&&p.shift>0)
   // B1641: a light pool, not a smear: at most half as bright again and half as long again in full rain.
   assert.ok(p.boost<=1.5&&p.stretch<=1.5)
-  assert.ok(pool(.5).boost<p.boost)
+  assert.ok(pool(.5).boost<p.boost);assert.ok(pool(1,1).boost<1.05&&pool(1,1).stretch<1.1&&pool(1,1).boost>1,'B1716: nearly a dry pool in the deep night')
 })
 test('B1244 the shader carries the same numbers and functions',()=>{
   for(const fn of ['wetNoise','wetSpot','wetLocal','wetGlossFade','wetSplash'])assert.match(glsl,new RegExp('float '+fn+'\\('))
