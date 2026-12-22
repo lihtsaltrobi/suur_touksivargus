@@ -372,7 +372,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   }
   // B981: two carriageways in a fork (overlap-rules.js) are one surface: the one with the higher priority keeps its
   // asphalt where both lie, the other is cut away there, though their colour is the same.
-  const merged=(p,q)=>!!p.road&&!!q.road&&p.road!==q.road&&!!partnersOf(p.road)?.has(q.road)
+  // B1768: and so are any two carriageways that cross or lie side by side: each has its own wheel tracks, patches and
+  // edges, so outside the round junction patch (B957) the two still flickered through each other.
+  const merged=(p,q)=>!!p.road&&!!q.road&&p.road!==q.road
   function* lay(cell){
     // B1729: of two footways or pavements in one layer, the one with the lower code is laid first and kept whole: a
     // named pedestrian street's pavers (pavementCode, below 0) over an unnamed asphalt footway (0) that joins it.
@@ -474,6 +476,13 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   const near=()=>shared.junctions
   const under=(x,z,self,margin)=>shared.under(x,z,self,margin)
   const capsNear=(x0,z0,x1,z1,self)=>shared.under.near(x0,z0,x1,z1,self)
+  // B1768: the pieces of other carriageways that reach the box round these points (and a hand past it), as short ways for
+  // overlap-rules.js sides() and inside().
+  const beside=(points,self)=>{
+    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),x0=Math.min(...xs)-.4,x1=Math.max(...xs)+.4,z0=Math.min(...zs)-.4,z1=Math.max(...zs)+.4
+    return capsNear(x0,z0,x1,z1,self).filter(({a,b,r})=>Math.min(a[0],b[0])-r<x1&&Math.max(a[0],b[0])+r>x0&&Math.min(a[1],b[1])-r<z1&&Math.max(a[1],b[1])+r>z0)
+      .map(({a,b,r})=>({line:[a,b],width:2*r}))
+  }
   // B1539: the zebra crossings of the junctions round the tile (markings-rules.js), by way, each with its middle and
   // heading, so the lane lines leave them and their stop lines clear.
   // B978: and the crossings OpenStreetMap maps (tile.crossings), which replace the derived ones where they meet
@@ -835,10 +844,12 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const [path,film]=pathOf(way),foot=width>3?null:footway(way,film)
       paving=foot?foot[0]:film===swept?0:patternOf(way)
       const kerbs=width>=6&&made.paved?kerbsOf(edges):0,partners=width>3&&partnersOf(way)
+      const others=width>3&&way?beside([[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>point(d+i*len/2,j*width/2)),way):[]
       if(width>3){roadway=way;prio=priority(way)}
       // B981: in a fork the piece goes in runs of about 2 m, each knowing which of its edges meet the partner's asphalt;
+      // B1768: and wherever another carriageway lies over or beside it, as in a crossing;
       // the ends keep their few centimetres over the next piece.
-      if(partners)for(const run of edgeRuns(point,d-len/2,d+len/2,width,[...partners])){
+      if(others.length)for(const run of edgeRuns(point,d-len/2,d+len/2,width,others)){
         const s0=run.from-(run.from<=d-len/2+1e-6?.03:0),s1=run.to+(run.to>=d+len/2-1e-6?.03:0)
         street=codeOf(way,kerbs,run.meets)
         strip(point,(s0+s1)/2,s1-s0,0,width,top,made.color,ground,lane,touch)
@@ -990,9 +1001,9 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
       const [path,film]=pathOf(way),foot=width>3?null:footway(way,film)
       paving=foot?foot[0]:film===swept?0:patternOf(way)
       // B1278: the wedge's slush runs out to its kerb, side +1. B981: unless a fork partner's asphalt lies past its rim.
-      const fan=mitre(at,from,to,0,width/2),partners=width>3&&partnersOf(way),rim=fan[0]?.[2]
+      const fan=mitre(at,from,to,0,width/2),rim=fan[0]?.[2]
       const out=rim&&Math.hypot(rim[0]-at[0],rim[1]-at[1]),past=out&&[at[0]+(rim[0]-at[0])*(out+.3)/out,at[1]+(rim[1]-at[1])*(out+.3)/out]
-      const meets=partners&&past&&[...partners].some(w=>inside(w,...past))?2:0
+      const meets=width>3&&way&&past&&beside([past],way).some(w=>inside(w,...past))?2:0
       street=width>3?codeOf(way,width>=6&&made.paved?3:0,meets):foot[1]
       if(width>3){roadway=way;prio=priority(way)}
       for(const p of fan)area(p,width>3?lift(way):pathLift,width>3?made.color:path,ground,width>3?across:film,touch)

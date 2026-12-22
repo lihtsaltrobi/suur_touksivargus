@@ -100,3 +100,21 @@ test('B1729: where a named footway\'s pavers and an unnamed asphalt footway cros
     close(pavers,40.06*2)
   }
 })
+// B1768: two carriageways that cross are one surface: each square metre is drawn once, by the bigger road.
+test('B1768: crossing carriageways never lie over each other, and the bigger one keeps its surface',()=>{
+  const main={line:[[-60,0],[60,0]],width:12,lanes:4,name:'Narva mnt'},side={line:[[0,-60],[0,60]],width:8,name:'Vilmsi'}
+  for(const order of [[main,side],[side,main]]){
+    const a=areas(order.map(w=>[w===main?east:south,w.width,w,0]),{ways:order})
+    close(Object.entries(a).filter(([k])=>k!=='paint').reduce((s,[,v])=>s+v,0),40.06*12+(40.06-12)*8)
+  }
+})
+test('B1768: a carriageway has no dark edge where another one joins it',()=>{
+  const main={line:[[-60,0],[60,0]],width:12,lanes:4,name:'Narva mnt'},side={line:[[0,0],[0,60]],width:8,name:'Vilmsi'}
+  const g=new T.Group(),s=pavement({x:0,z:0,g,ways:[main,side]})
+  s.add(east,0,40,12,-Infinity,Infinity,main,[0],31);s.finish()
+  const {position:p,paving,slush}=g.children[0].geometry.attributes,codes={mouth:new Set(),clear:new Set()}
+  for(let i=0;i<p.count;i++)if(Math.abs(slush.getX(i))<=1.001&&p.getZ(i)>1)(Math.abs(p.getX(i))<2.5?codes.mouth:Math.abs(p.getX(i))>9?codes.clear:new Set()).add(paving.getX(i))
+  g.children[0].geometry.dispose()
+  assert.ok(codes.clear.size&&codes.mouth.size)
+  for(const c of codes.mouth)assert.ok(!codes.clear.has(c),'the mouth has its own code '+c)
+})

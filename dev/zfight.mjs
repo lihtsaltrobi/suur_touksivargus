@@ -3,8 +3,7 @@
 // over each other within `--gap` metres (default 3 cm) without a rule that orders them: the same depth pull (the road
 // mesh's rank, road-layers.js, or a material's polygon offset), or a pull against the heights (the lower one pulled
 // in front). Grouped by the two surfaces (mesh, rank, colour), with a count, the closest gap and an example place.
-// Left out: pairs of one colour and one look, or of two carriageways' lanes (crossing ones share a plane on purpose),
-// and of two blended overlays that write no depth (contact shadows, stickers). Instanced meshes are not read. One headless GPU browser, closed at the end.
+// Left out: pairs of one colour and one look (but not two carriageways' lanes, B1768), and of two blended overlays that write no depth (contact shadows, stickers). Instanced meshes are not read. One headless GPU browser, closed at the end.
 // node dev/zfight.mjs --server http://127.0.0.1:8340 [--spots name=x,z;name=x,z] [--gap .03] [--json out.json]
 import {writeFileSync} from 'node:fs'
 import {launch} from './shots.mjs'
@@ -72,10 +71,10 @@ function scan([x,z,gap]){
     for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++){
       const p=tris[c[i]],q=tris[c[j]]
       if(p.x0>=q.x1||q.x0>=p.x1||p.z0>=q.z1||q.z0>=p.z1)continue
-      // One colour and one look, or two carriageways' lanes (crossing in a junction, B957: one plane, one slush on
-      // purpose): a fight hardly anyone sees. One colour with another pattern (pavers and asphalt footways) counts.
+      // One colour and one look: a fight hardly anyone sees. One colour with another pattern (pavers and asphalt
+      // footways) counts, and so do two carriageways' lanes (B1768): each has its own wheel tracks and edges.
       const lane=o=>o.look[0]!=='/'&&Math.abs(parseFloat(o.look))<=1.5
-      if(p.color===q.color&&(p.look===q.look||lane(p)&&lane(q)))continue
+      if(p.color===q.color&&p.look===q.look&&!(lane(p)&&lane(q)))continue
       // Overlays that blend and write no depth (contact shadows, stickers) over each other: no fight to see.
       if(p.nodw&&q.nodw)continue
       const key=Math.min(c[i],c[j])+':'+Math.max(c[i],c[j]);if(seen.has(key))continue;seen.add(key)
