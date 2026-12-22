@@ -79,7 +79,9 @@ export function lights(){
   cascades(scene,sun,renderer)
   // B1541: the sky is a gradient worked out for each pixel from the direction it is seen in (sky-rules.js), with the
   // sunset's glow round the sun's side of the horizon. B1573: its own colour, not tone mapped with the lit world.
-  dome=new T.Mesh(new T.SphereGeometry(680,32,36),new T.ShaderMaterial({uniforms:skyUniforms,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false,
+  // B1674: just within the camera's far plane (main.js). Under WebGPU the shader's last line, which puts the sky at the
+  // very back, has no effect, and a nearer dome hid the clouds and the skyline beyond it.
+  dome=new T.Mesh(new T.SphereGeometry(1090,32,36),new T.ShaderMaterial({uniforms:skyUniforms,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false,
     // B1385: the sky is drawn last and at the very back, so only where nothing else stands.
     vertexShader:`varying vec3 vSkyWay;
 void main() {
