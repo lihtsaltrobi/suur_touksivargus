@@ -7,7 +7,8 @@ import {blow} from './wind-rules.js'
 import {wind} from './grove.js'
 import {today} from './weather.js'
 import {vehicles} from './motion.js'
-import {G,onFrame,testApi,p,w} from './game.js'
+import {skiing} from './ski.js'
+import {G,onFrame,testApi,p,w,slope} from './game.js'
 
 // Soft noise, with more low than high in it, joined to itself without a seam.
 function noise(ctx,seconds=4){
@@ -43,8 +44,9 @@ onFrame(476,dt=>{
   // A new place is no speed.
   if(dt>0&&moved<Math.max(1.5,dt*75))speed+=(moved/dt-speed)*(1-Math.exp(-dt*6))
   const outside=!w.game&&p.room==='city'
-  const levels=hear({ride:vehicles[p.ride]?p.ride:'',speed:outside||p.ride?speed:0,kind:ground.kind,rain:today.rain,snow:today.snow,
-    blow:(G.wind||0)*blow(p.x,p.z,wind.time.value),outside,ground:G.grounded!==false,wreck:p.wear>=3,cabin:heardFrom().amount})
+  const ski=skiing(p.ride)&&!slope.lifting,snow=ski&&slope.state.surface // B1887
+  const levels=hear({ride:vehicles[p.ride]||ski?p.ride:'',speed:outside||p.ride?speed:0,kind:snow?'snow':ground.kind,skid:ski?slope.state.skid:0,rain:today.rain,snow:today.snow,
+    blow:(G.wind||0)*blow(p.x,p.z,wind.time.value),outside,ground:ski?!slope.state.air:G.grounded!==false,wreck:p.wear>=3,cabin:heardFrom().amount})
   Object.assign(heard,levels)
   const a=audio()
   if(!a||a.ctx.currentTime<next)return

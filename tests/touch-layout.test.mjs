@@ -28,7 +28,7 @@ test('drone, helicopter and boat',()=>{
   assert.ok(layout({...base,mode:'boat'}).chips.some(c=>c.key==='Digit8'),'binoculars on the boat')
 })
 test('never more than three full-size buttons on the right',()=>{
-  for(const mode of ['foot','drive','seat','drone','craft','boat'])for(const fists of [true,false])for(const armed of [true,false])for(const room of ['','blocks']){
+  for(const mode of ['foot','drive','ski','seat','drone','craft','boat'])for(const fists of [true,false])for(const armed of [true,false])for(const room of ['','blocks']){
     const {main}=layout({...base,mode,fists,armed,room})
     assert.ok(main.filter(b=>!b.small).length<=3,mode+' '+fists+' '+armed+' '+room)
     assert.ok(main.length<=4)
@@ -83,6 +83,9 @@ function idle(s,k){
   if(k==='KeyZ'&&!s.armed)return true // no guard with a crate in hand
   return false
 }
+test('on skis: a big jump and two grabs, the stick does the rest (B1887)',()=>{
+  assert.deepEqual(layout({...base,mode:'ski',fists:true}).main.map(b=>b.key),['Space','KeyQ','KeyF'])
+})
 test('every action the old phone layout reached is still reachable (buttons, chips, held Löö or the ☰ menu)',()=>{
   const states=[]
   for(const mode of ['foot','drive','seat','drone','craft','boat'])for(const fists of [true,false])for(const armed of [true,false])

@@ -2,6 +2,7 @@
 // the player's own, other players' and the traffic's alike. B1117: the faster you drive, the wider you see.
 // Nothing is sent: every screen works it out from how the car moves. Rules: lean-rules.js.
 import {T} from './art.js'
+import {skiing} from './ski.js'
 import {soft,fresh,feel,swing,heave,shape,widen} from './lean-rules.js'
 import {driven} from './lamps.js'
 import {G,onFrame,testApi,p,w,camera} from './game.js'
@@ -17,7 +18,7 @@ function body(o){
 }
 // After the traffic and the players (470) have moved and before the camera (500).
 onFrame(472,dt=>{
-  const city=!w.game&&p.room==='city',wide=city&&p.ride&&!calm.matches?widen(p.speed||0):0
+  const city=!w.game&&p.room==='city',wide=city&&p.ride&&!calm.matches?widen((p.speed||0)*(skiing(p.ride)?1.7:1)):0 // B1887: a skier feels speed sooner
   G.rush=(G.rush||0)+(wide-(G.rush||0))*(1-Math.exp(-dt*2.2))
   if(G.rush<.01)G.rush=0
   if(!city){states.clear();return}

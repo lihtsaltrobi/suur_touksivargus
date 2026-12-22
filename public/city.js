@@ -18,6 +18,7 @@ import {skybridge} from './skybridge.js'
 import {waterBridges} from './water-bridges.js'
 import {roadDecks} from './road-deck.js'
 import {pistes,trails} from './slopes.js'
+import {kickersAt,raised} from './ski-kickers.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {filtering} from './ground-detail.js'
@@ -638,8 +639,10 @@ export function city(root,plugins,warm=()=>()=>true){
   let leadKept=null
   function load(i,j,initial){
     const key=[i,j].join(','),x=i*300,z=j*300
+    const kicks=kickersAt(x,z)
     const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
-      return footing(t,X,Z,y,heading)
+      const h=footing(t,X,Z,y,heading)
+      return kicks?h+raised(kicks,X,Z):h // B1887: a snow kicker is ground too
     }}
     tiles.set(key,t);walls.ground++
     streamTile(t,i,j,oldTile(i,j),paintGround,preview.take(i,j))

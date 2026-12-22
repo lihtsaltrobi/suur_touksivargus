@@ -17,6 +17,7 @@ import {validKey} from '../../public/seatkeep-rules.js'
 import {shops} from '../../public/shop-rules.js'
 import {hitchOf} from '../../public/hitch-rules.js'
 import {skiing} from '../../public/ski.js'
+import {validSki} from '../../public/ski-tricks-rules.js'
 import {validCover} from '../../public/cover-rules.js'
 import {validVault} from '../../public/vault-rules.js'
 import {away,isAway,activity} from '../../public/away-rules.js'
@@ -68,6 +69,7 @@ export const presence={
     Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:go,
       health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
       color:ride&&validColor(m.pos.color)?m.pos.color:undefined,
+      ski:r==='city'&&skiing(ride)?validSki(m.pos.ski):undefined, // B1887: how the skis are turned, for the tricks
       lean:sentLean(ride,m.pos.lean), // B1151: within the ride's steepest bank
       swimming:r==='city'&&!ride&&!!m.pos.swimming,
       bench:r==='city'&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,

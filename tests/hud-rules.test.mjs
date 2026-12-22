@@ -75,6 +75,7 @@ test('no keys on a phone: brackets, whole parts and words go, the rest stays',()
     ['Riding with Anu · E get out','Riding with Anu'],
     ['Rahulik režiim · P','Rahulik režiim'],
     ['Skis on · A/D carve · S brake · Space jump · X off','Skis on'],
+    ['Kukkusid! · E paneb lumel uuesti alla','Kukkusid!'],
     ['Paat · W/S gaas · A/D rool · B kiikar · randu kai ääres (E)','Paat · randu kai ääres'],
     ['Seisad · WASD kõnnib, C või E vabal istmel istub','Seisad'],
     ['Kuppel avaneb · A ja D pööravad, W kiiremini','Kuppel avaneb'],

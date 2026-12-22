@@ -2,7 +2,8 @@
 // stick looks round, R2 fires and L2 aims on foot (with fists: punch and kick), in a vehicle R2 is the throttle and
 // L2 the brake, and L1 changes the weapon, R1 takes cover (B1170). Every other button holds the key the keyboard would, sent the way the
 // touch buttons send theirs. A short rumble on a hit, where the pad can.
-import {B,keyOf,stick,turn,drive,menuMove,menuPress,stickDir,steps,nearest} from './gamepad-rules.js'
+import {skiing} from './ski.js'
+import {B,keyOf,stick,turn,drive,skis,menuMove,menuPress,stickDir,steps,nearest} from './gamepad-rules.js'
 import {inertia} from './camera-follow-rules.js'
 import {deadZone} from './camera-settings.js'
 import {look,trigger,aim,nextWeapon} from './input.js'
@@ -99,7 +100,7 @@ onFrame(165,dt=>{
   const zone=deadZone() // B1175
   // B1614: in a menu the left stick moves the focus (menu), so it neither walks nor drives.
   const modal=!!ui.modal,none={forward:0,side:0,amount:0,sprint:false}
-  const m=modal?none:riding?{...drive(value(B.r2),value(B.l2),lx||0,zone),amount:1,sprint:false}:stick(lx||0,ly||0,zone)
+  const m=modal?none:riding?{...skiing(p.ride)?skis(value(B.r2),value(B.l2),lx||0,ly||0,zone):drive(value(B.r2),value(B.l2),lx||0,zone),amount:1,sprint:false}:stick(lx||0,ly||0,zone)
   const moving=Math.abs(m.forward)+Math.abs(m.side)>0
   if(moving){pad.on=true;pad.forward=m.forward;pad.side=m.side;pad.amount=m.amount;pad.sprint=m.sprint;using=true}
   else if(using){pad.on=false;pad.forward=pad.side=pad.amount=0;pad.sprint=false;using=false}
@@ -125,7 +126,7 @@ onFrame(165,dt=>{
   }else{way.dir=null;shown=null}
   // Every other button holds its key.
   for(let i=0;i<down.length;i++){
-    if(edge(i)){const code=keyOf(i,{modal,grab:!!G.grabNear,driving:riding,cruise:!!G.cruise});if(code){held.set(i,code);send(code,'keydown')}}
+    if(edge(i)){const code=keyOf(i,{modal,grab:!!G.grabNear,driving:riding,cruise:!!G.cruise,ski:riding&&skiing(p.ride)});if(code){held.set(i,code);send(code,'keydown')}}
     else if(up(i)&&held.has(i)){send(held.get(i),'keyup');held.delete(i)}
   }
   was=down

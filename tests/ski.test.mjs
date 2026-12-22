@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {areas,glide,skiing,gear,snow,liftAt,liftSpeed,station,onSnow,nearestArea,along} from '../public/ski.js'
+import {limits} from '../public/ski-tricks-rules.js'
 import {vehicles} from '../public/motion.js'
 import {enclosed} from '../public/physics.js'
 import {terrain} from '../public/streets.js'
@@ -101,14 +102,14 @@ test('friction, the brake and carving slow a skier; facing uphill stops one',()=
 
 test('a jump flies and lands softly, a big drop or a wall at speed is a crash',()=>{
   const s={x:0,y:0,z:0,a:0,speed:8}
-  assert.equal(glide(s,{jump:true},1/60,plane(0)).crash,0)
-  assert.ok(s.air&&s.y>0)
+  for(let i=0;i<45;i++)assert.equal(glide(s,{jump:true},1/60,plane(0)).crash,0)
+  assert.ok(!s.air&&s.load===1,'held it only loads')
   let peak=0,crash=0
-  for(let i=0;i<120&&s.air;i++){crash=glide(s,{},1/60,plane(0)).crash;peak=Math.max(peak,s.y)}
-  assert.equal(crash,0);assert.equal(s.air,false);assert.ok(peak>.8&&peak<1.6)
+  for(let i=0;i<150&&(i<2||s.air);i++){crash=glide(s,{},1/60,plane(0)).crash;peak=Math.max(peak,s.y)}
+  assert.equal(crash,0);assert.equal(s.air,false);assert.ok(peak>1.5&&peak<2.2,'peak '+peak)
   // Off a 12 m cliff at speed: the ground falls away, the skier flies and lands hard.
   const cliff=(x,z)=>z< -5?-12:0,fall={x:0,y:0,z:0,a:0,speed:12}
-  assert.ok(run(fall,{},3,cliff)>snow.crash)
+  assert.ok(run(fall,{},3,cliff)>limits.into[1])
   assert.equal(fall.speed,0)
   // A small step is a hop, not a crash.
   const step=(x,z)=>z< -5?-.6:0,hop={x:0,y:0,z:0,a:0,speed:12}

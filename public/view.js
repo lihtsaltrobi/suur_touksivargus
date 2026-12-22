@@ -28,6 +28,7 @@ import {shoulderSide} from './shoulder-side.js'
 import {pick} from './shoulder-side-rules.js'
 import {firstPerson} from './first-person.js'
 import {eyes,bonnet,allowed} from './first-person-rules.js'
+import {skiing} from './ski.js'
 import {spring,follow,reach,aboveGround,clearance} from './camera-follow-rules.js'
 const {actors}=G
 // B1636: the phases of the shake under way (shake-rules.js), drawn anew when one starts.
@@ -229,7 +230,7 @@ export function view(minutes,dt){
   if(G.indoor&&G.indoor.lit>.5)y=Math.min(y,G.indoor.y0+G.indoor.h-.3) // under the room's ceiling
   camera.position.set(at.x+vx*d,y,at.z+vz*d)
   // B1114: the camera follows a soft anchor: up and down gently, sideways on foot only a touch behind.
-  const k=kind?follow.ride:follow.walk,steadyAim=1-G.zoom
+  const k=skiing(p.ride)?follow.ski:kind?follow.ride:follow.walk,steadyAim=1-G.zoom
   if(!anchor.set||riding||G.passenger||Math.hypot(at.x-anchor.x,at.y-anchor.y,at.z-anchor.z)>follow.snap){Object.assign(anchor,{x:at.x,y:at.y,z:at.z,vx:0,vy:0,vz:0,set:true})}
   else{
     ;[anchor.y,anchor.vy]=spring(anchor.y,anchor.vy,at.y,k.up,dt)

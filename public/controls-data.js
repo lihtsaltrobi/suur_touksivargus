@@ -48,7 +48,8 @@ export const bindings=[
   {keys:['KeyW','KeyS','KeyA','KeyD','Space','Shift','KeyE'],group:S,where:'kopteris',text:'W ja S kalle, A ja D pööre, Space üles, Shift alla. Maandu aeglaselt, siis E väljub.'},
   {keys:['KeyW','KeyS','KeyA','KeyD','Space','Shift','KeyE'],group:S,where:'lennukis',text:'W lisab ja S vähendab gaasi (maas pidurdab), A ja D pööre, Space tõstab nina, Shift laseb alla. Kui lennuk seisab, siis E väljub.'},
   {keys:['KeyE','KeyC','KeyK'],group:S,where:'lennujaama piletikassas ja reisilennukis',text:'E ostab lennupileti, C vahetab aknakoha ja vaate väljast, K kiirkerib stardini ja edasi piirini.'},
-  {keys:['KeyE','KeyA','KeyD','KeyS','KeyW','Space','KeyX'],group:S,where:'suusamäel',text:'E laenutab onnist suusad või lumelaua ja viib tõstukiga üles. A ja D kurv, S pidur, W uisutab tasasel, Space hüppab, X võtab suusad ära.'},
+  {keys:['KeyE','KeyA','KeyD','KeyS','KeyW','Space','KeyX'],group:S,where:'suusamäel',text:'E laenutab onnist suusad või lumelaua ja viib tõstukiga üles. A ja D kurv, S pidurdab külg ees, W uisutab tasasel. Hoia Space ja lase lahti, et hüpata: mida kauem, seda kõrgemale. X võtab suusad ära.'},
+  {keys:['KeyA','KeyD','KeyW','KeyS','KeyQ','KeyF'],group:S,where:'suuskadel õhus',text:'A ja D pööre, W salto, S tagurpidi salto, hoia Q ninahaardeks ja F sabahaardeks. Maandu suusad sõidusuunas, ka selg ees. Puhtad trikid järjest annavad rohkem punkte.'},
   // Võitlus
   {keys:['Vasak klõps'],group:V,where:'linnas',text:'Tulista. Rusikatega löö. Kohe pärast tõrjet: Nokauthaak.'},
   {keys:['Parem nupp'],group:V,where:'jalgsi',text:'Hoia, et sihtida: kaamera tuleb lähemale ja lask läheb täpselt risti. Rusikatega jalahoop.'},
@@ -142,6 +143,7 @@ export const touch=[
   ['Väikesed nupud','Granaat, droon, padrunid, amps, ⏩ ja minimängu klahvid, kui need sobivad.'],
   ['Välju, Lahku','☰ all: sõidukist välja või minimängust, taksost, kulleritööst lahku.'],
   ['⏩','Kiirkeri bussi, trolli, trammi, rongi või kaugbussi sõit sihtpeatusse (ilma sihtpeatuseta vali see enne) või tellitud takso sõit kohale, nagu K.'],
+  ['Suuskadel','Hoia Hüppa ja lase lahti, et hüpata. Juhtkang keerab, uisutab ja pidurdab, õhus pöörab ja teeb saltot. Haare 1 ja 2 haaravad suusast.'],
   ['Droon, kopter','Üles ja Alla; droonil Pomm.'],
   ['Raudkoridor','Kontori arvuti mängus liigub vasak pool, parem pool pöörab, Tuli tulistab, Relv vahetab ja ✕ väljub.'],
   ['☰','Kaart, Riietus, Telefon, Statistika, Tegevused (sh kullertöö), Heli, Muusika, Viga ja Juhtimine. Kaart avaneb ka minikaardi puudutusest.'],

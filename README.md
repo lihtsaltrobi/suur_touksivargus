@@ -338,7 +338,22 @@ The right thumb has **Fire** (hold for automatic fire, **Punch** with fists), **
 
 Five real downhill slopes stand where OpenStreetMap maps them: Nõmme and Viimsi near Tallinn, Väike Munamägi and Kuutsemägi by Otepää, and Kütioru by Haanja, near Suur Munamägi. Each piste is a band of snow over the real terrain, and each lift (chair lift, T-bar, drag lift or carpet lift) has its cable, pylons and empty chairs or bars. Press M for a blue ⛷ pin at each slope and the pistes in white. Nõmme and Viimsi can be reached by road. The train dialog at any station also lists the five slopes under **Suusamäed**. The ski bus takes you there for free and you arrive at the **SUUSABUSS** stop beside the rental hut. Press E at that stop to go back to any station or slope.
 
-Press E at the **SUUSALAENUTUS** hut for free skis, and press E there again to swap between skis and a snowboard. Press E at a lift's red **TÕSTUK** station to ride to the top in up to 20 seconds. You step off just past the **TIPP** sign. Gravity pulls you along the slope, so you speed up where it is steep and slow down on the flat or facing uphill. Snow friction and air drag cap the speed. A/D carve, which costs a little speed, S brakes, W skates on the flat and Space jumps. A landing that hits the slope at more than 8.5 m/s, or a wall at more than 6 m/s, is a wipeout. You fall and the skis come off. Press E anywhere on that slope's snow to clip back in. X takes skis off. Off the snow they drag. Skis and the board travel in the same ride field as scooters, so other players see you skiing, on the chair or on the bar.
+Press E at the **SUUSALAENUTUS** hut for free skis, and press E there again to swap between skis and a snowboard. Press E at a lift's red **TÕSTUK** station to ride to the top in up to 20 seconds. You step off just past the **TIPP** sign. Gravity pulls you along the slope, so you speed up where it is steep and slow down on the flat or facing uphill. Snow friction and air drag cap the speed. Press E anywhere on that slope's snow to clip back in. X takes skis off. Off the snow they drag. Skis and the board travel in the same ride field as scooters, so other players see you skiing, on the chair or on the bar.
+
+A/D carve on the edge: the turn is wider the faster you go, and a hard turn skids and costs speed. S turns the skis across and brakes in a spray of snow, W skates on the flat. Snow off the piste is deep and slow. Skis are faster and quicker on the edge; the snowboard turns wider and spins more easily.
+
+Hold Space to crouch and load a jump, let go to pop: the longer, the higher, up to a limit. A crest or a snow kicker throws you by your own speed. In the air:
+
+| Key | Gamepad | Touch | Trick |
+| --- | --- | --- | --- |
+| A / D | left stick | stick | spin, *Pööre 180, 360 …* |
+| W / S | left stick | stick | *Salto* / *Tagurpidi salto* |
+| hold Q | L1 | Haare 1 | *Ninahaare* |
+| hold F | R1 | Haare 2 | *Sabahaare* |
+
+Rotation, grab time and air time give points, and each further trick in the same run multiplies them, up to ×3. The trick and its points show on landing, the run's total and best trick at the foot of the slope. Points are only for show and never turn into money. The landing is judged by the angle between skis and slope and by the direction of travel, forwards or backwards: a clean one gives a little speed, a sloppy one costs speed and wobbles, a bad one is a wipeout, as is a very hard landing or a wall at more than 6 m/s. You fall and the skis come off.
+
+The rules are in `public/ski-tricks-rules.js` (jump, rotation, landing, scoring) and `public/ski.js` (gliding), the figure's pose in `public/ski-pose.js`, the text, spray and sounds in `public/ski-play.js`. The kickers are data in `public/ski-kickers.js`: a line gives the piste, the metres down it, the size (S, M or L) and the metres aside; the drawn snow and the height the skier rides both come from it. Others get a skier's pose as `ski` in the position message (pitch, yaw, lean, crouch, grab), which the server checks with `validSki` and which is left out when nothing is going on. `node dev/ski-check.mjs http://127.0.0.1:8252` skis a run with real keys in about a minute, `--board` on a snowboard, `--full` with the whole lift ride.
 
 ## Minigames and rooms
 

@@ -14,6 +14,7 @@ import {scaled} from './camera-settings-rules.js'
 import {attack,blow} from './melee.js'
 import {locked,releaseMouse,onRelease} from './pointer.js'
 import {aimShown} from './hud-rules.js'
+import {skiing} from './ski.js'
 export {locked,releaseMouse}
 const {keys}=G
 
@@ -149,7 +150,7 @@ export function stickToKeys(){
 // B1574: the situation the touch buttons follow (touch-rules.js decides which show).
 export function touchState(){
   const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger&&!cab.riding,fists=!!w.fists&&city
-  const mode=copter.flying?'drone':G.heli?'craft':G.boat?'boat':p.ride?'drive':foot?'foot':'seat'
+  const mode=copter.flying?'drone':G.heli?'craft':G.boat?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
   // Only something to do here shows the yellow button; the street's general list is ☰ → Tegevused.
   const prompt=actionHint()
   return {mode,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists,aiming:G.aimHeld,

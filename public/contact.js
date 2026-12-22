@@ -9,7 +9,8 @@
 // here, so nothing is darkened twice; the B1618 pads are this light's too.
 import {T} from './art.js'
 import {sendUsed} from './effect-view.js'
-import {G,onFrame,onSetup,testApi,scene,camera,town,net,p,w} from './game.js'
+import {G,onFrame,onSetup,testApi,scene,camera,town,net,p,w,floor} from './game.js'
+import {skiing} from './ski.js'
 import {decal} from './road-layers.js'
 import {contactLight,contactShader} from './contact-pads.js'
 import {creaseOn} from './grime.js'
@@ -116,6 +117,13 @@ function car(type,o,dark=KINDS.body.dark,length){
   }
   put(o.position.x,o.position.y+.03,o.position.z,o.quaternion,1,s.w,s.l,dark,s.axles)
 }
+// B1887: a skier's stays on the snow and lies along the slope, fainter the higher they fly.
+function skier(o){
+  const {x,z}=o.position,a=o.rotation.y,dx=Math.sin(a),dz=Math.cos(a),y=floor(x,z),up=o.position.y-y
+  if(up>4)return
+  turn.setFromEuler(lean.set(-Math.atan((floor(x+dx,z+dz)-floor(x-dx,z-dz))/2),a,Math.atan((floor(x+dz,z-dx)-floor(x-dz,z+dx))/2)))
+  put(x,y+.12,z,turn,0,.14,.6,KINDS.person.dark*(1-up/4),null)
+}
 function update(){
   n=0
   if(!mesh)return
@@ -134,7 +142,7 @@ function update(){
     for(const q of [p,...(w.others||[])]){
       const o=G.actors.get(q===p?'me':q.id)
       if(!o?.visible||q.room&&q.room!=='city')continue
-      if(q.ride)car(shapeType(q.ride,q.cab,q.color),o);else person(o.position.x,o.position.y,o.position.z)
+      if(skiing(q.ride))skier(o);else if(q.ride)car(shapeType(q.ride,q.cab,q.color),o);else person(o.position.x,o.position.y,o.position.z)
     }
     const cx=camera.position.x,cz=camera.position.z,r2=range*range,near=(x,z)=>(x-cx)**2+(z-cz)**2<=r2
     for(const t of town.tiles.values()){

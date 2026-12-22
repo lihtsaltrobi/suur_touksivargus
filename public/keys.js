@@ -44,6 +44,8 @@ onKey(80,e=>{
   if(w.game||G.passenger||G.heli||G.boat||copter.flying||p.seat||G.rescue)keys.add(e.code)
   else keys.press(e.code,p.ride)
 })
+// B1887: on skis Q and F are the grabs of a trick (movement.js), no grenade and no crate.
+onKey(85,e=>(e.code==='KeyQ'||e.code==='KeyF')&&!w.game&&skiing(p.ride))
 onKey(90,function leaveRide(e){if(e.code==='KeyX')cab.riding?cab.leave():exit()})
 // The prompt's key, else F for crates or (B1159) to grab a loose thing, else the room's own key handler.
 onKey(1000,e=>{

@@ -2,11 +2,14 @@
 // and the player's skis, snowboard and lift rides. The rules live in ski.js.
 import {box,cyl,group,sign,ink} from './art.js'
 import {pavement} from './streets.js'
-import {areas,along,liftAt,liftSpeed,seat,station,onSnow,nearestArea,glide,skiing} from './ski.js'
+import {T} from './art.js'
+import {areas,along,liftAt,liftSpeed,seat,station,onSnow,nearestArea,glide,skiing,fresh,surfaceAt} from './ski.js'
+import {pack,unpack,poseAt} from './ski-tricks-rules.js'
+import {kickers,point,back,side as skirt} from './ski-kickers.js'
+import {skier} from './ski-pose.js'
 import {near as trailsNear,heads,onTrail,nearestHead,snowy as trailSnow,width as trailWidth,km} from './trails.js'
 
 const owns=(t,x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
-const kinds={chair_lift:'chair lift','t-bar':'T-bar',platter:'platter lift',drag_lift:'drag lift',rope_tow:'rope tow','j-bar':'J-bar',magic_carpet:'carpet lift'}
 // Calls fn(x,z,a) every `step` metres along a line.
 function walk(line,step,fn){
   let left=0
@@ -157,8 +160,29 @@ function hut(t,a,solid){
   box(b,snowCap,0,2.81,0,3.284,.135,.59)
   t.keep.push([x,z,6],[s.x,s.z,2.5])
 }
+// B1887: a snow kicker (ski-kickers.js): a skin of snow over the tile's height, which carries the skier, a blue line
+// along its lip as on real ones, and a pole at each end of the lip.
+const snowPaint=new T.MeshLambertMaterial({color:0xdce9fa,side:T.DoubleSide}),bluePaint=new T.MeshLambertMaterial({color:0x2f7fe0,side:T.DoubleSide})
+function skin(t,k,us,vs,h,paint){
+  const at=[],index=[],n=vs.length
+  for(const u of us)for(const v of vs){const [x,z]=point(k,u,v);at.push(x-t.x,t.height(x,z)+h,z-t.z)}
+  for(let i=1;i<us.length;i++)for(let j=1;j<n;j++){const a=(i-1)*n+j-1,b=a+1,c=i*n+j-1;index.push(a,b,c,b,c+1,c)}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setIndex(index);geo.computeVertexNormals()
+  const m=new T.Mesh(geo,paint);m.position.set(t.x,0,t.z);m.receiveShadow=m.userData.tileGeometry=true;t.g.add(m)
+}
+function kicker(t,k){
+  const w=k.wide/2,vs=[-w-skirt,-w,-w/2,0,w/2,w,w+skirt],us=Array.from({length:8},(_,i)=>i*k.long/7)
+  skin(t,k,[...us,k.long+back],vs,.1,snowPaint)
+  skin(t,k,[k.long-.45,k.long-.02],[-w,-w/2,0,w/2,w],.13,bluePaint)
+  for(const v of [-w,w-.16])skin(t,k,us,[v,v+.16],.13,bluePaint) // and its sides, to see the ramp from above
+  for(const v of [-w-skirt/2,w+skirt/2]){
+    const [x,z]=point(k,k.long,v)
+    cyl(t.g,0x2f7fe0,x,t.height(x,z)+.6,z,.07,1.3,.07)
+  }
+}
 // Tile scenery: snow on each piste, the lifts with their pylons and cable, the hut and the bus stop.
 export function pistes(t,solid){
+  for(const k of kickers)if(owns(t,k.x,k.z))kicker(t,k)
   for(const a of areas){
     if(Math.abs(a.x-t.x)>1200||Math.abs(a.z-t.z)>1200)continue
     const surface=pavement(t)
@@ -217,51 +241,56 @@ export function trails(t){
 }
 
 // The player's side: prompts at the hut, lifts and bus stop, lift rides and gliding.
-export function slopes({p,w,net,toast,floor,solids,inside,travel}){
-  let lifting=null,rented=null,last='Ski',jumpHeld=false
-  const st={vy:0,air:false}
+// B1887: on(kind,detail) hears what happens on the snow: 'wear', 'lift', 'land', 'fall' (ski-play.js shows and scores it).
+const worn={Ski:'Võta suusad ära',Board:'Võta lumelaud ära'},take={Ski:'Pane suusad alla',Board:'Pane lumelaud alla'}
+const lifts={chair_lift:'Sõida toolitõstukiga üles',magic_carpet:'Sõida lintõstukiga üles'}
+export function slopes({p,w,net,toast,floor,solids,inside,travel,on=()=>{}}){
+  let lifting=null,rented=null,last='Ski'
+  const st=fresh(),clear=()=>{Object.assign(st,fresh());p.ski=undefined}
   const area=()=>nearestArea(p.x,p.z)
   const ground=(x,z)=>floor(x,z)+.08
   function wear(type){
     if(p.ride&&!skiing(p.ride)||p.carry||p.seat)return
-    p.ride=last=type;p.speed=0;st.vy=0;st.air=false
-    toast(type==='Ski'?'Skis on · A/D carve · S brake · Space jump · X off':'Snowboard on · A/D carve · S brake · Space jump · X off')
+    p.ride=last=type;p.speed=0;clear()
+    on('wear',type)
   }
   function off(crash=false){
     lifting=null
     if(!skiing(p.ride))return false
-    p.ride='';p.speed=0;st.air=false;st.vy=0
-    if(crash){p.fall=net.now();toast('Wipeout · E on the snow to clip back in')}
+    p.ride='';p.speed=0;clear()
+    if(crash){p.fall=net.now();on('fall');toast('Kukkusid! · E paneb lumel uuesti alla')}
     return true
   }
-  const ride=q=>{lifting={lift:q,d:0,speed:liftSpeed(q)};p.speed=0;st.air=false}
-  return {areas,off,
+  const ride=q=>{lifting={lift:q,d:0,speed:liftSpeed(q)};p.speed=0;clear();on('lift')}
+  // Taking them off is offered to a skier at a stop, never in the air; X works any time.
+  const undo=()=>{if(!st.air&&Math.abs(p.speed)<2)w.prompt('X',worn[p.ride],()=>off(),true);return true}
+  return {areas,off,state:st,
     get lifting(){return !!lifting},
     prompt(){
-      if(lifting){w.prompt('E',kinds[lifting.lift.kind]+' · '+Math.ceil((lifting.lift.length-lifting.d)/lifting.speed)+' s to the top',()=>{});return true}
+      if(lifting){w.prompt('E','Tõstuk · üleval '+Math.ceil((lifting.lift.length-lifting.d)/lifting.speed)+' s pärast',()=>{});return true}
       const a=area(),ski=skiing(p.ride)
       // B1812: a trailhead lends skis in winter; on a trail they go on and off as on a piste.
       if(!a&&!p.seat&&!p.carry&&(!p.ride||ski)){
         const h=trailSnow()&&nearestHead(p.x,p.z)
         if(h&&!ski){w.prompt('E','Laenuta suusad · '+h.name,()=>{rented='trail';wear('Ski')});return true}
-        if(ski){w.prompt('X',p.ride==='Ski'?'Skis off':'Snowboard off',()=>off(),true);return true}
-        if(rented==='trail'&&trailSnow()&&onTrail(p.x,p.z)){w.prompt('E',last==='Ski'?'Skis on':'Snowboard on',()=>wear(last));return true}
+        if(ski)return undo()
+        if(rented==='trail'&&trailSnow()&&onTrail(p.x,p.z)){w.prompt('E',take[last],()=>wear(last));return true}
       }
       if(!a||p.ride&&!ski||p.seat)return false
       if(Math.hypot(a.hut.x-p.x,a.hut.z-p.z)<4.2&&!p.carry){
-        if(!ski)w.prompt('E','Rent skis · free',()=>{rented=a;wear('Ski')})
-        else w.prompt('E',p.ride==='Ski'?'Swap to a snowboard':'Swap to skis',()=>wear(p.ride==='Ski'?'Board':'Ski'))
+        if(!ski)w.prompt('E','Laenuta suusad · tasuta',()=>{rented=a;wear('Ski')})
+        else w.prompt('E',p.ride==='Ski'?'Vaheta lumelaua vastu':'Vaheta suuskade vastu',()=>wear(p.ride==='Ski'?'Board':'Ski'))
         return true
       }
       const q=!p.carry&&station(a,p.x,p.z,4.5)
-      if(q){w.prompt('E','Ride the '+kinds[q.kind]+' up',()=>ride(q));return true}
+      if(q){w.prompt('E',lifts[q.kind]||'Sõida tõstukiga üles',()=>ride(q));return true}
       if(!ski&&Math.hypot(a.stop.x-p.x,a.stop.z-p.z)<2.5){w.prompt('E','Suusabuss · '+a.name,()=>travel(a.stop));return true}
-      if(!ski&&rented===a&&!p.carry&&onSnow(a,p.x,p.z)){w.prompt('E',last==='Ski'?'Skis on':'Snowboard on',()=>wear(last));return true}
-      if(ski){w.prompt('X',p.ride==='Ski'?'Skis off':'Snowboard off',()=>off(),true);return true}
+      if(!ski&&rented===a&&!p.carry&&onSnow(a,p.x,p.z)){w.prompt('E',take[last],()=>wear(last));return true}
+      if(ski)return undo()
       return false
     },
     // True while the lift or the skis move the player this frame.
-    move(dt,{steer,push,brake,jump},frozen){
+    move(dt,input,frozen){
       if(lifting){
         const {lift:q}=lifting,end=q.length
         lifting.d=Math.min(end,lifting.d+lifting.speed*dt)
@@ -269,27 +298,38 @@ export function slopes({p,w,net,toast,floor,solids,inside,travel}){
         Object.assign(p,{x:at.x,z:at.z,a:at.a,y:floor(at.x,at.z)+seat(q.kind).y,speed:lifting.speed,moving:false})
         if(lifting.d>=end){
           // Step off a few metres past the top station.
-          p.x-=Math.sin(at.a)*3;p.z-=Math.cos(at.a)*3;p.y=ground(p.x,p.z);p.speed=0;st.vy=0
-          lifting=null;toast('Top · '+(area()?.name||''))
+          p.x-=Math.sin(at.a)*3;p.z-=Math.cos(at.a)*3;p.y=ground(p.x,p.z);p.speed=0;clear()
+          lifting=null;toast('Mäe otsas · '+(area()?.name||''))
         }
         return true
       }
       if(!skiing(p.ride))return false
-      const tap=jump&&!jumpHeld;jumpHeld=jump
       if(frozen){p.y=ground(p.x,p.z);p.moving=false;return true}
-      const a=area(),walls=solids()
-      const blocked=(x,z,y)=>walls.some(b=>b.h>y+.5&&inside(b,x,z,.3)&&!inside(b,p.x,p.z,.3))
-      const s={x:p.x,y:p.y,z:p.z,a:p.a,speed:p.speed,vy:st.vy,air:st.air}
-      const r=glide(s,{steer,push,brake,jump:tap},dt,ground,blocked,onSnow(a,p.x,p.z)||trailSnow()&&onTrail(p.x,p.z)) // B1812
-      Object.assign(p,{x:s.x,y:s.y,z:s.z,a:s.a,speed:s.speed});st.vy=s.vy;st.air=s.air
-      p.moving=s.speed>.3
+      const a=area(),winter=trailSnow(),near=solids().filter(b=>inside(b,p.x,p.z,8)&&!inside(b,p.x,p.z,.3))
+      const blocked=(x,z,y)=>near.some(b=>b.h>y+.5&&!(b.base>y+1.8)&&inside(b,x,z,.3))
+      const surface=surfaceAt(a,p.x,p.z,winter)||winter&&onTrail(p.x,p.z) // B1812
+      Object.assign(st,{x:p.x,y:p.y,z:p.z,a:p.a,speed:p.speed,surface})
+      const r=glide(st,input,dt,ground,blocked,surface,p.ride)
+      Object.assign(p,{x:st.x,y:st.y,z:st.z,a:st.a,speed:st.speed})
+      p.moving=st.speed>.3
+      const crouch=Math.max(st.load,st.squash,st.air&&st.airT>.15?.35:0)
+      const sway=st.wobble>0?Math.sin(st.wobble*21)*.22*st.wobble:0
+      p.ski=pack({pitch:st.tilt+st.flip,yaw:st.yaw,lean:st.air?0:st.edge*.5*Math.min(1,st.speed/9)+sway,crouch,grab:st.grab})
+      if(r.land)on('land',r.land)
       if(r.crash)off(true)
       return true
     },
     // Riders on a chair sit on a seat of their own; on the snow a snowboarder stands sideways.
-    pose(o,q){
+    // time: when another player is drawn (sync.js), so their tricks go with their place; none for the player.
+    pose(o,q,time){
       if(!o.body||o.pose)return
-      if(skiing(q.ride))o.body.rotation.y=q.ride==='Board'?-1.2:0
+      if(!skiing(q.ride))return
+      if(time==null)o.ski=unpack(q.ski)
+      else{
+        const list=o.skis??=[]
+        if(q.t!==o.skiT){o.skiT=q.t;list.push([q.t,q.ski]);if(list.length>20)list.shift()}
+        o.ski=poseAt(list,time)
+      }
       const a=nearestArea(q.x,q.z,900)
       const up=a&&q.y-floor(q.x,q.z)>2.5&&a.lifts.find(l=>l.kind==='chair_lift'&&along(l.line,q.x,q.z).d<1.5)
       if(up&&!o.chair){
@@ -302,8 +342,9 @@ export function slopes({p,w,net,toast,floor,solids,inside,travel}){
       const towed=!up&&a&&Math.abs(q.speed||0)>1&&a.lifts.find(l=>seat(l.kind).cable>1&&l.kind!=='chair_lift'&&(({d,at})=>d<1.2&&Math.cos(liftAt(l.line,at).a-q.a)>.97)(along(l.line,q.x,q.z)))
       if(towed&&!o.towbar){o.towbar=group(o);cyl(o.towbar,ink,0,2.4,.25,.04,2.6,.04);box(o.towbar,ink,0,1.1,.25,.8,.06,.06)}
       if(o.towbar)o.towbar.visible=!!towed
+      if(!up)skier(o,q.ride,o.ski)
       if(up){
-        o.body.rotation.y=0
+        o.bike.position.set(0,0,0);o.bike.rotation.set(0,0,0);o.body.position.y=.05;o.body.rotation.y=0
         const {legs,shins}=o.body.userData.joints
         for(const [i,l] of legs.entries()){l.rotation.x=1.45;shins[i].rotation.x=-1.45}
       }

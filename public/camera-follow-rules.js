@@ -7,7 +7,8 @@ export function spring(x,v,target,omega,dt){
 }
 // B1114: how fast the camera's anchor follows the player: up and down softly (a jump, stairs, a kerb), sideways
 // nearly at once on foot and not at all in a vehicle, whose chase camera has its own spring (ride-camera.js).
-export const follow={walk:{side:30,up:9},ride:{side:0,up:12},cap:.2,snap:3}
+// B1887: a skier falls fast off a kicker: a stiffer spring keeps them in the picture.
+export const follow={walk:{side:30,up:9},ride:{side:0,up:12},ski:{side:0,up:26},cap:.2,snap:3}
 // B1115: the arm: a wall pulls the camera in at once; once clear it slides back out instead of jumping.
 export const arm={out:5,done:.02}
 export function reach(now,want,walled,dt){

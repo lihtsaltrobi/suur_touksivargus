@@ -243,6 +243,13 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 #notes,#tasks{display:contents}
 #goal{display:none}
 #objective{transition:font-size .25s,padding .25s}#objective.calm{font-size:14px;padding:5px 13px;background:#152032b8}
+/* B1887: a trick and its points on landing, the run's total, the hint when the skis go on (ski-play.js). */
+#ski{position:absolute;z-index:1;top:15%;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;max-width:min(92vw,620px)}
+#ski b{display:block;font:1000 italic clamp(20px,2.4vw,34px)/1.1 DM,Arial;color:var(--gold);paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink);text-wrap:balance}
+#ski span{display:inline-block;margin-top:5px;background:#152032d9;border-radius:14px;padding:4px 13px;font:800 15px/1.3 DM,Arial}
+#ski.clean span{color:#8ff0b4}#ski.sloppy b{color:#fff}
+#ski.hint b{font:800 15px/1.4 DM,Arial;color:#fff;-webkit-text-stroke:.24em var(--ink)}#ski.hint span{font-weight:700;font-size:14px}
+.touch #notes>#ski{position:static;transform:none}
 /* What cannot be used now is not shown (input.js, hud-rules.js aimShown): the crosshair, its ring, the rounds. */
 .no-cross #cross,.no-ring #cross::after,.no-ammo .stats :is(em,em~*){display:none}
 #charge{margin-left:8px;font-size:13px}

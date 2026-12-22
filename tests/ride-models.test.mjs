@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,vehicle,dispose} from '../public/art.js'
+import {poles} from '../public/ski-pose.js'
 
 test('B1059 rigid rides reuse a single mesh while keeping independent positions',()=>{
   const root=new T.Group()
@@ -19,17 +20,13 @@ test('B1059 rigid rides reuse a single mesh while keeping independent positions'
   }
 })
 
-test('B1059 each ski pole runs from the grip through its own snow basket',()=>{
-  const g=vehicle(new T.Group(),'Ski').children[0].geometry
-  const p=g.attributes.position
-  for(const side of [-1,1]){
-    let count=0
-    for(let i=0;i<p.count;i++){
-      if(side*p.getX(i)<.37)continue
-      const axisZ=-.12-(p.getY(i)-.62)*Math.tan(.28)
-      assert.ok(Math.abs(p.getZ(i)-axisZ)<.07)
-      if(p.getY(i)<.13&&Math.abs(p.getX(i)-side*.46)>.04)count++
-    }
-    assert.ok(count>0)
-  }
+test('B1059 each ski pole runs from the grip through its own snow basket, one in each hand (B1887)',()=>{
+  const forearms=[new T.Group(),new T.Group()],list=poles({body:{userData:{joints:{forearms}}}})
+  assert.equal(list.length,2)
+  list.forEach((g,i)=>{
+    assert.equal(g.parent,forearms[i])
+    const box=new T.Box3().setFromObject(g),middle=box.getCenter(new T.Vector3())
+    assert.ok(Math.abs(middle.x)<.01&&Math.abs(middle.z+.02)<.01,'grip, shaft and basket on one axis')
+    assert.ok(box.max.y>-.36&&box.min.y<-1.3,'from the hand down to the snow')
+  })
 })

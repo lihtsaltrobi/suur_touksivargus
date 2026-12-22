@@ -15,7 +15,7 @@ export function steerVector(dx,radius,dead=.12){
   const reach=Math.max(-1,Math.min(1,dx/radius)),a=Math.abs(reach)
   return a>dead?Math.sign(reach)*(a-dead)/(1-dead):0
 }
-// s: {mode:'foot'|'drive'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
+// s: {mode:'foot'|'drive'|'ski'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
 //   weapon (its short label), grenades, drone (owned), empty (the gun has no rounds), snack, passenger (bus or tram),
 //   skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}
 // A main button: {id,label,big?,hold:'fire'|'aim'} or {id,label,big?,key}; key buttons hold the key while pressed.
@@ -26,6 +26,8 @@ export function layout(s){
   const jump={id:'jump',label:'Hüppa',key:'Space'}
   if(s.mode==='drone')main.push({id:'fire',label:'Pomm',big:true,hold:'fire'},{id:'up',label:'Üles',key:'Space'},{id:'down',label:'Alla',key:'KeyZ'})
   else if(s.mode==='craft')main.push({id:'up',label:'Üles',big:true,key:'Space'},{id:'down',label:'Alla',key:'ShiftLeft'})
+  // B1887: on skis the stick steers, skates and brakes, and in the air it spins and flips.
+  else if(s.mode==='ski')main.push({...jump,big:true},{id:'nose',label:'Haare 1',key:'KeyQ'},{id:'tail',label:'Haare 2',key:'KeyF'},...(s.armed&&!s.fists?[{id:'fire',label:'Tulista',small:true,hold:'fire'}]:[]))
   else if(s.mode==='drive'){
     main.push({id:'gas',label:'Gaas',big:true,key:'KeyW'},{id:'brake',label:'Pidur',key:'KeyS'},{id:'handbrake',label:'Käsipidur',small:true,key:'Space'})
     if(s.armed&&!s.fists)main.push({id:'fire',label:'Tulista',small:true,hold:'fire'})
@@ -41,11 +43,11 @@ export function layout(s){
   if(s.voice&&s.mode!=='drone')chips.push({id:'talk',label:'🎙 Räägi',key:'Backquote',title:'Hoia all ja räägi'}) // B1518
   if(city&&s.skip)chips.push({id:'skip',label:'⏩',key:'KeyK',title:'Kiirkeri'})
   // B1650: with bare hands in a car or a seat there is nothing to pick; ☰ → Tegevused draws the gun.
-  if(city&&(s.mode==='foot'||['drive','seat'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
+  if(city&&(s.mode==='foot'||['drive','seat','ski'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
   if(city&&s.mode==='foot'&&s.grenades)chips.push({id:'grenade',label:'💣 '+s.grenades,key:'KeyQ',title:'Granaat'})
   if(city&&s.mode==='foot'&&s.drone)chips.push({id:'drone',label:'Droon',key:'Digit6'})
   if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})
-  if(s.snack&&!s.passenger&&!keys.includes('F'))chips.push({id:'snack',label:'Amps',key:'KeyF'})
+  if(s.snack&&!s.passenger&&s.mode!=='ski'&&!keys.includes('F'))chips.push({id:'snack',label:'Amps',key:'KeyF'})
   // A boat eats the other keys; 8 (and B) still raise the binoculars there.
   if(city&&s.mode==='boat')chips.push({id:'bino',label:'🔭 Kiikar',key:'Digit8'})
   for(const k of keys)chips.push({id:'room'+k,label:k,key:keyCode(k)})

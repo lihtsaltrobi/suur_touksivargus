@@ -120,19 +120,13 @@ export function wipers(o,[y0,w0,d0,z0=0],[y1,,d1,z1=0]){
 }
 const glass=0x323d61
 export const bodies={
-  // Skis with poles at the sides, and a snowboard, under a rider standing on them (B845).
+  // Skis and a snowboard under a rider standing on them (B845); the poles are in the skier's hands (ski-pose.js).
   Ski(o){
     for(const d of [-1,1]){
       box(o,0xd8342c,d*.12,.03,.05,.09,.03,1.7);box(o,0xd8342c,d*.12,.07,-.84,.09,.03,.14).rotation.x=.5
       box(o,white,d*.12,.049,.05,.028,.01,1.69)
       for(const z of [-.56,.63])box(o,ink,d*.12,.056,z,.082,.01,.14).rotation.y=.24
       for(const z of [-.12,.13])box(o,ink,d*.12,.071,z,.106,.056,.084)
-      // Grip and basket share the shaft's axis, even when the pole tilts.
-      const pole=group(o,d*.46,.62,-.12)
-      pole.rotation.x=-.28
-      cyl(pole,0xb6c9e0,0,0,0,.026,1.24,.026)
-      cyl(pole,ink,0,.53,0,.066,.21,.066)
-      cyl(pole,0xe3312d,0,-.55,0,.119,.021,.119)
     }
   },
   Board(o){

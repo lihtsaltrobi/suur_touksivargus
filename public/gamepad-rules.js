@@ -8,10 +8,11 @@ export const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:
 // hold no key: gamepad.js moves the focus and presses with them (menuMove, menuPress). Options opens the ☰ menu (Tab).
 // B1159: grab (a thing within reach or in the hands): □ is F, grabbing and letting go (grab.js); △ stays E.
 // B1694: driving, L1 switches the cruise control (C); while it is on the D-pad up and down change its speed (] and [).
-export function keyOf(i,{modal=false,grab=false,driving=false,cruise=false}={}){
+export function keyOf(i,{modal=false,grab=false,driving=false,cruise=false,ski=false}={}){
   // B1614 (after 72c0775, which sent the arrows and Enter here): the menu buttons are gamepad.js's own in a window,
   // and △ (E) holds nothing there either, so it never presses an answer twice (B1155 takes E as well).
   if(modal&&(menuMove(i)||menuPress(i)||i===B.triangle))return null
+  if(ski&&(i===B.l1||i===B.r1))return i===B.l1?'KeyQ':'KeyF' // B1887: the grabs of a trick in the air
   if(driving&&i===B.l1)return 'KeyC'
   if(driving&&cruise&&i===B.up)return 'BracketRight'
   if(driving&&cruise&&i===B.down)return 'BracketLeft'
@@ -51,6 +52,8 @@ export function turn(x,y,dt,d=dead){
 // Driving: R2 is the throttle, L2 the brake and reverse, the left stick steers.
 // B1700: the brake wins over the throttle when both are pressed (pedal-rules.js pedals).
 export const drive=(r2,l2,x,d=dead)=>({forward:pedals(r2||0,l2||0),side:Math.abs(x)>d?x:0})
+// B1887: on skis the left stick also leans: forwards skates and flips, back brakes; the triggers still work.
+export const skis=(r2,l2,x,y,d=dead)=>{const t=pedals(r2||0,l2||0),s=stick(x,y,d);return {forward:t||(Math.abs(s.forward)>.3?s.forward:0),side:Math.abs(x)>d?x:0}}
 
 // B1614: in a menu the D-pad and the left stick go to the nearest choice that way, ✕ and □ take it, ○ goes back.
 export const menuMove=i=>i===B.up?'up':i===B.down?'down':i===B.left?'left':i===B.right?'right':null

@@ -123,7 +123,7 @@ export function syncActors(dt){
       const before=o
       if(o)dispose(o)
       o=group(scene);o.style=style;o.glassOf=q.ride;actors.set(id,o)
-      if(banking(q.ride))o.bike=group(o) // B1151: everything that banks into a bend, the kick scooter too
+      if(banking(q.ride)||skiing(q.ride))o.bike=group(o) // B1151: everything that banks into a bend, the kick scooter too; B1887: skis turn over
       if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush,q.color):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
         q.glass,q.lamps) // B1148: crush, B1149: glass and lamps
       // B1149: another player's pane that went since flies in shards here too (the driver's own client throws its own).
@@ -150,7 +150,7 @@ export function syncActors(dt){
     if(o.bar)updateBar(o,q.health??100)
     // B1151: the bank another player sends is followed over time, so it rolls in alike at any frame rate; the rider
     // hangs a little further into the bend than the frame.
-    if(o.bike){o.bike.rotation.z=q===p?q.lean||0:follow(o.bike.rotation.z,q.lean||0,dt);if(o.body)o.body.rotation.z=riderLean(q.ride,o.bike.rotation.z)}
+    if(o.bike&&!skiing(q.ride)){o.bike.rotation.z=q===p?q.lean||0:follow(o.bike.rotation.z,q.lean||0,dt);if(o.body)o.body.rotation.z=riderLean(q.ride,o.bike.rotation.z)}
     const at=q===p?feet.pose(p):poses.has(q.id)?poses.get(q.id):smoothed(q),a=at?at.a:q.a
     // B1096: a sharp turn about on foot is drawn over 0.2-0.3 s through the shorter side, for this player and others.
     const faced=turnAbout(o.turn??={},a,dt,o.pace||0,!q.ride&&!q.aim&&!q.seat&&!q.bus&&!q.bench&&!q.swimming&&!falling&&!w.game)
@@ -256,7 +256,7 @@ export function syncActors(dt){
     copter.hold(o,q);cover.draw(o,q)
     serveHand(o,q)
     acts.play(o,q,G.elapsed)
-    slope.pose(o,q)
+    slope.pose(o,q,q===p?null:at&&tracks.get(q.id)?.time)
     drawWing(o,q) // B1510: the paraglider's canopy and the harness pose
   }
   for(const id of tracks.keys())if(!online.has(id))tracks.delete(id)
