@@ -8,6 +8,7 @@ import {T,ink,yellow,mint,white,group,box,orb,cyl,form,sign,batch,bake,models,sh
 import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
+import {sizes} from './bolt-rules.js'
 // Every paint keeps its own baked model for good, and other players choose the
 // paint. Past the limit new paints get the default one, so memory stays bounded.
 const paintLimit=96,usedPaints=new Set()
@@ -24,12 +25,14 @@ export function limitPaint(type,color){
 // body: another coachwork on the same wheels, by its name in bodies (the patrol cars, B1038).
 export function vehicle(g,type,color=defaultPaint,wear=0,tyres=0,body=type,crush){
   const o=model(g,body,limitPaint(type,color),type)
+  // B1616: a body with wheels and a size of its own (the ride-hailing hatch and estate) that rides as another type.
+  if(body!==type&&wheelSpots[body])o.userData.body=body
   if(tyres)flats(o,type,tyres)
   // B920: wear is smooth (0..3, 3 a wreck); the body shows the nearest whole dent count. B1148: a car on four wheels
   // shows them on the side that was hit (crush-rules.js); what no side carries, and any other vehicle's, at the front.
   const shown=crushShown(wheelSpots[type]?crush:undefined,wear)
   if(shown){
-    shown.forEach((n,i)=>{if(n)dentSide(o,type,i,n)})
+    shown.forEach((n,i)=>{if(n)dentSide(o,o.userData.body||type,i,n)})
     if(wear===3){o.scale.y=.68;o.rotation.z=.103;o.traverse(m=>{if(m.material===painted)m.material=wrecked})}
   }
   // B929: shot rays look these up to spark on the bodywork.
@@ -67,7 +70,7 @@ export function breakage(o,glass=0,lamps=0){
 }
 // B1148: n whole dents (1..3) on one side: 0 the front, as it always was, 1 the rear, 2 the left and 3 the right doors.
 function dentSide(o,type,side,n){
-  const [w,l]=hulls[type]?.size||[1.95,4.5],x=w/2-.556,z=l/2-.56
+  const [w,l]=hulls[type]?.size||sizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
   const [u,v,turn]=[[0,-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
   const crushed=group(o,u,0,v);crushed.rotation.y=turn
   for(let i=0;i<n;i++){
@@ -81,7 +84,7 @@ function dentSide(o,type,side,n){
 // gets a squashed tyre bulging on the road with its rim sunk low. Calling it
 // again (a traffic car shot twice) replaces the previous look.
 export function flats(o,type,mask){
-  const spot=wheelSpots[type]
+  const spot=wheelSpots[o.userData.body||type]
   if(!spot)return o
   let {tilt,flat}=o.userData
   flat?.removeFromParent()
@@ -154,7 +157,7 @@ export const bodies={
   // B1619: a 911-like rear-engined coupe made in Blender (sport-model.js); the hand-built wedge below stands in when
   // that file could not be loaded.
   Sport(o,color){
-    if(blender.sport)return blenderSport(o,color)
+    if(blender.Sport)return blenderBody(o,'Sport',color,[[.8,1.2,0,-.6],[1.19,0,0,.18]])
     // A low mid-engined wedge with a rear wing.
     const stripe=color===white?ink:white
     form(o,color,[[.14,1.8,4.35],[.31,1.99,4.54],[.55,1.99,4.4],[.76,1.85,3.54,.33]],-12)
@@ -240,17 +243,18 @@ export const bodies={
     wheels(o,.88,1.42,.68,4);wipers(o,[.89,1.77,3.45,.44],[1.4,1.5,2.75,.6])
   }
 }
-// B1619: the Blender body, its one wheel at each corner (turned round on the left, so its face looks out) rolling and
-// steering like the others (parts.js), and wipers at the foot of the windscreen.
-function blenderSport(o,color){
-  const parts=blender.sport,[track,front,rear,size]=wheelSpots.Sport
+// B1619: a Blender body (sport-model.js), its one wheel at each corner (turned round on the left, so its face looks out) rolling and
+// steering like the others (parts.js), and wipers at the foot of the windscreen (screen:
+// its lower and upper edge as wipers() takes them).
+export function blenderBody(o,type,color,screen){
+  const parts=blender[type],[track,front,rear,size]=wheelSpots[type]
   addParts(o,parts,'',color)
   for(const d of [-1,1])for(const z of [front,rear]){
     const hub=wheel(o,d*track,size/2,z,size/2,2*Math.PI/5,z<0)
     addParts(hub,parts,'wheel_')
     if(d<0)for(const m of hub.children)m.rotation.y=Math.PI
   }
-  wipers(o,[.8,1.2,0,-.6],[1.19,0,0,.18])
+  wipers(o,...screen)
 }
 // B1537: before a model is baked its glass, lamps and paint are sorted out, if the vehicle has lamps (lamp-rules.js).
 function baked(o,key,kind,paint){

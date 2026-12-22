@@ -156,7 +156,8 @@ const help=airlift(w)
 if(gpuChoice.why&&gpuChoice.mode==='webgpu')toast('WebGPU ei ole selles brauseris saadaval, mäng joonistab WebGL-iga.')
 const jobs=courier(w)
 share({ui,help,jobs})
-// A stolen Takso can take fares (fares.js). p.cab draws it green for everyone.
+// A stolen Takso can take fares (fares.js). p.cab draws it as a taxi for everyone: B1616 a ride-hailing car or the green
+// Takso by its paint (bolt-rules.js).
 const fares=w.fares=taxiJob({p,stats,town,root:outside,toast,street:town.street,
   driving:()=>!w.game&&p.ride==='Car'&&!!p.cab&&!cab.riding&&!p.seat})
 share({fares})

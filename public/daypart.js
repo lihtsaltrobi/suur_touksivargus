@@ -9,6 +9,7 @@
 // Everything from the shared city clock and fixed hashes, so all players see the same.
 import {group,box,cyl,bake,vehicle,pedestrian,dispose,T,ink} from './art.js'
 import {cab} from './taxi.js'
+import {taxiPaint} from './bolt-rules.js'
 import {wardrobe} from './crowd.js'
 import {poseNpc} from './npc-motion.js'
 import {stand} from './bystanders.js'
@@ -214,7 +215,8 @@ function park(door,t,kind,count){
   const g=group(outside),cars=[]
   for(let i=0;i<count;i++){
     const x=at.x-at.fx*i*5.6,z=at.z-at.fz*i*5.6,y=town.height(x,z)
-    const o=kind==='taxi'?cab(g):vehicle(g,'Van',0xf4f4f0)
+    // B1616: each waiting taxi its own look, the same for everybody at this door.
+    const o=kind==='taxi'?cab(g,0,0,undefined,taxiPaint(['rank',Math.round(door.x),Math.round(door.z),i].join(','))):vehicle(g,'Van',0xf4f4f0)
     o.position.set(x,y,z);o.rotation.y=at.a
     cars.push({x,z,y,a:at.a,ride:true,hard:true,half:kind==='taxi'?2.3:2.6})
   }

@@ -1,5 +1,6 @@
 // B1040: the players list beside the big map, as plain data: what each one does, where, how far.
 // Only fields every client already gets in the players broadcast; players.js draws the rows.
+import {isBolt,brand} from './bolt-rules.js'
 const cars={Bolt:'Tõukerattal',Moto:'Mootorrattal',Bike:'Jalgrattal',Cargo:'Kastirattal',Quad:'ATV-ga',Skate:'Rulal',Solo:'Ühe rattaga laual',Ski:'Suusatab',Board:'Lumelaual'}
 // marker: the game or room the player is in (a plugin), name(id) for a driver's name.
 export function doing(q,marker,name=id=>'P'+id){
@@ -13,7 +14,7 @@ export function doing(q,marker,name=id=>'P'+id){
   if(q.heli)return q.heli.k===3?'Lendab jetpackiga':q.heli.k?'Lendab lennukiga':'Helikopteris'
   if(q.boat)return 'Paadiga'
   if(q.swimming)return 'Ujub'
-  if(q.ride)return q.cab?'Taksojuht':q.patrol?'Politseiautos':q.mupo?'MUPO autos':cars[q.ride]||'Autoga'
+  if(q.ride)return q.cab?isBolt(q.cab,q.color)?brand.of+' juht':'Taksojuht':q.patrol?'Politseiautos':q.mupo?'MUPO autos':cars[q.ride]||'Autoga'
   if(q.bench)return 'Istub pingil'
   return q.moving?'Jalgsi':'Seisab'
 }

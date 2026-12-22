@@ -8,15 +8,16 @@ import {bodies,vehicle} from '../../public/vehicles-art.js'
 import {lenses} from '../../public/car-shine.js'
 import {bakedGeometry} from '../../public/prims-art.js'
 import {blender} from '../../public/sport-model.js'
+import '../../public/hatch-art.js'
 
 const [type='Sport',out='model.ply']=process.argv.slice(2).filter(a=>!a.startsWith('--')&&!/^0x/.test(a))
 const at=process.argv.indexOf('--color'),color=at>0?Number(process.argv[at+1]):0xe01f26
 let geo
 if(process.argv.includes('--code')){
-  blender.sport=null
+  for(const k in blender)blender[k]=null
   const o=group(new T.Group());bodies[type](o,color);lenses(o,color);geo=bakedGeometry([o])
 }else{
-  let mesh=null;vehicle(new T.Group(),type,color).traverse(m=>{if(m.isMesh&&!mesh)mesh=m});geo=mesh.geometry
+  let mesh=null;vehicle(new T.Group(),type==='Hatch'||type==='Touring'?'Car':type,color,0,0,type).traverse(m=>{if(m.isMesh&&!mesh)mesh=m});geo=mesh.geometry
 }
 const p=geo.attributes.position,c=geo.attributes.color,n=p.count,lines=[]
 // The kind rides in the red (red + 2 × kind); the colour itself is linear like three's.

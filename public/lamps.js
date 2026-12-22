@@ -6,6 +6,7 @@ import {registerEffects} from './effect-view.js'
 import {setLight} from './car-shine.js'
 import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,BEAM,beamLevel,beamGain,headGlow,HEAD,GRID,COVER,samples,overGround} from './lamp-rules.js'
+import {bodyOf} from './bolt-rules.js'
 import {variant} from './precompile.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
@@ -122,7 +123,8 @@ onSetup(()=>{
     })
   }
 })
-const kindOf=(type,police)=>police?type==='Van'?'PatrolVan':'Patrol':type
+// B1616: a ride-hailing taxi's lamps are where its own body has them.
+const kindOf=(type,police,taxi,color)=>police?type==='Van'?'PatrolVan':'Patrol':taxi&&bodyOf(color)||type
 // Everything with an engine running: {id, o the drawn group at pos, back its last section, kind, speed, wear}.
 // B1730: one list and its records, filled anew by each call, so read it at once and keep neither.
 const running=[],engines=[]
@@ -134,12 +136,12 @@ function engine(id,type,o,pos,kind,speed,wear,lamps,me,player,back,half){
 export function driven(){
   running.length=0
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
-    engine(c.id,c.type,c.actor,c.actor.position,kindOf(c.type,c.police||c.mupo),c.speed,0,c.lamps||0)
+    engine(c.id,c.type,c.actor,c.actor.position,kindOf(c.type,c.police||c.mupo,c.taxi,c.color),c.speed,0,c.lamps||0)
   for(const t of town.tiles.values())for(const o of t.walkers)if(o.mount&&o.actor.visible&&!o.actor.userData.unseen) // B1393
     engine(o.id,o.mount.type,o.actor,o.actor.position,o.mount.type,o.mount.speed,0)
   for(const [id,o] of G.actors){
     const q=id==='me'?p:w.others.find(q=>q.id===id)
-    if(q?.ride&&q.room==='city'&&spots[q.ride])engine(id,q.ride,o.bike||o,o.position,kindOf(q.ride,q.patrol||q.mupo),q.speed||0,q.wear||0,q.lamps||0,id==='me',true)
+    if(q?.ride&&q.room==='city'&&spots[q.ride])engine(id,q.ride,o.bike||o,o.position,kindOf(q.ride,q.patrol||q.mupo,q.cab,q.color),q.speed||0,q.wear||0,q.lamps||0,id==='me',true)
   }
   for(const v of town.transit.live)
     engine(v.id,v.kind===4?'':'Bus',v.parts[0],v.parts[0].position,v.kind===4?'tram':v.k.build?'coach':'bus',v.speed,0,undefined,undefined,undefined,v.parts.at(-1),v.k.build?v.k.length/2:0)

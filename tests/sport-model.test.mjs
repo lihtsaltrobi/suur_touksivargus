@@ -12,7 +12,7 @@ import {GLASS,HEAD,TAIL,PAINT} from '../public/car-shine-rules.js'
 const box=geo=>{geo.computeBoundingBox();return geo.boundingBox}
 const tris=geo=>(geo.index?geo.index.count:geo.attributes.position.count)/3
 test('the model loads with its body, wheel and two plainer bodies, small and within the hull',()=>{
-  const parts=blender.sport
+  const parts=blender.Sport
   assert.ok(parts,'models/sportcar.glb loads')
   for(const name of ['paint','glass','head','tail','black','wheel_tyre','wheel_rim','lod1_paint','lod1_glass','lod1_head','lod1_tail','lod2_paint','lod2_head'])assert.ok(parts.has(name),name)
   for(const name of parts.keys())assert.ok(name.replace(/^(wheel|lod1|lod2)_/,'') in looks,name)
@@ -45,10 +45,10 @@ test('a driven sports car is one baked mesh with glass, lamps, paint and four wh
   }
 })
 test('the lamps light up where the model has them',()=>{
-  const g=blender.sport.get('head').toNonIndexed().attributes.position,s=[0,0,0];let n=0
+  const g=blender.Sport.get('head').toNonIndexed().attributes.position,s=[0,0,0];let n=0
   for(let i=0;i<g.count;i++)if(g.getY(i)>.55&&g.getX(i)>0){s[0]+=g.getX(i);s[1]+=g.getY(i);s[2]+=g.getZ(i);n++}
   const lens=s.map(v=>v/n),{front,rear}=spots.Sport
   assert.ok(Math.abs(lens[0]-front[0])<.05&&Math.abs(lens[1]-front[1])<.05&&front[2]<lens[2]&&front[2]>lens[2]-.1,lens.join(' '))
-  const t=box(blender.sport.get('tail'))
+  const t=box(blender.Sport.get('tail'))
   assert.ok(rear[0]<t.max.x&&rear[1]>t.min.y&&rear[1]<t.max.y&&rear[2]>=t.max.z)
 })

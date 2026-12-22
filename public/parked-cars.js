@@ -58,10 +58,10 @@ function flat(o,color,geo,x,y,z,w,h,ax,ay){
 }
 function shape(type,far){
   const o=group(new T.Group()),[track,front,rear,size]=wheelSpots[type]
-  // B1619: the sports car's plainer Blender bodies (sport-model.js), each with its own lamps.
-  const own=type==='Sport'&&blender.sport
+  // B1619: the plainer Blender bodies (sport-model.js), each with its own lamps.
+  const own=blender[type]
   // B1537: near by the body is round at the corners (prims-art.js form), from afar a box with cut ones will do.
-  if(own)addParts(o,blender.sport,far?'lod2_':'lod1_',paint,glass);else bodies[type](o,far?-8:-12)
+  if(own)addParts(o,own,far?'lod2_':'lod1_',paint,glass);else bodies[type](o,far?-8:-12)
   if(far){
     // From afar one six-sided tyre through each axle with a flat rim on both ends (B1537: no longer a dark box), and
     // the lamps as flat panes, so they light up at night too.

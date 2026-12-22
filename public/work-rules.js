@@ -11,7 +11,7 @@ const at=(name,lon,lat)=>{const [x,z]=project([lon,lat]);return {name,x,z}}
 export const jobs=[
   {id:'courier',title:'Kuller',where:'Industry62 kontor',how:'J · võta pakk ja vii kohale enne aja lõppu',pay:[45,110],cool:0,
     ups:[{name:'Suurem kott',cost:80,secs:30,mult:.15},{name:'Termokott',cost:180,secs:60,mult:.3}]},
-  {id:'taxi',title:'Taksojuht',where:'Roheline Takso liikluses',how:'Võta roheline takso, L · korja tänavalt sõitjaid',pay:[6,27],cool:0,
+  {id:'taxi',title:'Taksojuht',where:'Takso liikluses',how:'Võta takso, L · korja tänavalt sõitjaid',pay:[6,27],cool:0,
     ups:[{name:'Navigaator',cost:90,mult:.2},{name:'Nahkistmed',cost:200,mult:.4}]},
   {id:'care',title:'Abistaja',where:'„?“ elanik tänaval',how:'E · aita hätta jäänud elanikku',pay:[5,14],cool:0,
     ups:[{name:'Esmaabikott',cost:50,tip:3},{name:'Termos teega',cost:120,tip:6}]},

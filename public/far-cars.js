@@ -6,14 +6,16 @@
 import {T} from './art.js'
 import {look} from './parked-cars.js'
 import {liteShape} from './car-lite.js'
-import {types} from './far-cars-rules.js'
+import {types,standIn} from './far-cars-rules.js'
+import {hailed} from './bolt-rules.js'
+import './hatch-art.js' // its hand-built bodies, for when the Blender file cannot be had
 import {limitPaint,defaultPaint} from './vehicles-art.js'
 import {fadeAttribute,fadeDepth} from './fade-art.js'
 
 export const farCars={count:0}
 export function standIns(max=128){
   const group=new T.Group();group.name='far cars'
-  const meshes=new Map([...types].map(type=>{
+  const meshes=new Map([...types,...hailed].map(type=>{
     const mesh=new T.InstancedMesh(liteShape(type).clone(),look,max)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)
@@ -28,7 +30,7 @@ export function standIns(max=128){
     // Places a car's stand-in at its actor with the share v of its pixels (fade-art.js: 0 all of them, < 0 coming in);
     // false when full, so the caller draws the car itself.
     add(car,v=0){
-      const a=car.actor,mesh=meshes.get(car.type),i=mesh?.count
+      const a=car.actor,mesh=meshes.get(standIn(car)),i=mesh?.count
       if(!mesh||i>=max)return false
       a.updateMatrix()
       m.multiplyMatrices(a.parent?a.parent.matrixWorld:m.identity(),a.matrix)

@@ -1,31 +1,38 @@
-// B1619: the sports car made in Blender (tools/blender/sportcar.py writes models/sportcar.glb). Loaded once when the
-// game starts, before the first car is built (the modules that build cars wait for it). It holds named pieces facing -z
-// like every car model here: the body in parts by what they are (paint, glass, head and tail lamps, trim), one wheel,
-// and two plainer bodies for the parked cars (lod1_*, lod2_*). vehicles-art.js and parked-cars.js colour them and bake
-// them like the hand-built models, so a sports car is still one mesh and one draw. When the file cannot be had, the
-// hand-built model stands in (blender.sport is null).
+// B1619: the car bodies made in Blender: the sports car (tools/blender/sportcar.py writes models/sportcar.glb) and
+// B1616: the ride-hailing hatch and estate (tools/blender/hatch.py, both in models/hatch.glb). Loaded once when the
+// game starts, before the first car is built (the modules that build cars wait for it). A body holds named pieces facing
+// -z like every car model here: the body in parts by what they are (paint, glass, head and tail lamps, trim), one wheel,
+// and two plainer bodies for afar and the parked cars (lod1_*, lod2_*). In a file of several bodies each part's name
+// starts with its body's (Hatch_paint, Hatch_lod1_paint) and the wheel is shared. vehicles-art.js, car-lite.js and
+// parked-cars.js colour them and bake them like the hand-built models, so such a car is still one mesh and one draw.
+// When a file cannot be had, the hand-built model stands in (blender.<body> is null).
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {PLAIN,GLASS,HEAD,TAIL} from './car-shine-rules.js'
 
-const url=new URL('./models/sportcar.glb',import.meta.url)
-async function bytes(){
+const files={'sportcar.glb':['Sport'],'hatch.glb':['Hatch','Touring']}
+async function bytes(file){
+  const url=new URL('./models/'+file,import.meta.url)
   // The node tests read the file itself.
   if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises');const b=await readFile(url);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   const r=await fetch(url);if(!r.ok)throw Error('http '+r.status);return r.arrayBuffer()
 }
-// Each part's geometry by its name, in the frame of the car.
-export async function load(){
+// The bodies of a file, {body: Map(part → geometry in the frame of the car)}, null for one that is not there.
+export async function load(file,names=files[file]){
+  const bodies=Object.fromEntries(names.map(n=>[n,null]))
   try{
-    const {scene}=await new GLTFLoader().parseAsync(await bytes(),'')
+    const {scene}=await new GLTFLoader().parseAsync(await bytes(file),'')
     scene.updateMatrixWorld(true)
     const parts=new Map()
     scene.traverse(m=>{if(m.isMesh){const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.deleteAttribute('normal');parts.set(m.name,g)}})
-    return parts.has('paint')&&parts.has('wheel_tyre')?parts:null
+    for(const body of names){
+      const own=names.length<2?parts:new Map([...parts].filter(([n])=>n.startsWith(body+'_')||n.startsWith('wheel_')).map(([n,g])=>[n.startsWith('wheel_')?n:n.slice(body.length+1),g]))
+      if(own.has('paint')&&own.has('wheel_tyre'))bodies[body]=own
+    }
   }catch(e){
-    console.warn('B1619: the Blender sports car did not load, the hand-built one stands in:',e?.message||e)
-    return null
+    console.warn('A Blender car ('+file+') did not load, the hand-built one stands in:',e?.message||e)
   }
+  return bodies
 }
 // What each part is: its colour (paint: the car's own) and its kind for the shared car material (car-shine.js).
 export const looks={
@@ -49,4 +56,4 @@ export function addParts(o,parts,prefix,paint,glass){
   }
   return o
 }
-export const blender={sport:await load()}
+export const blender=Object.assign({},...await Promise.all(Object.keys(files).map(f=>load(f))))

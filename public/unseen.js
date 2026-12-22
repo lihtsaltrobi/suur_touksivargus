@@ -20,6 +20,7 @@ import {isWebGPU} from './renderer-rules.js'
 import {variant,quiet} from './precompile.js'
 import {people} from './person-art.js'
 import {wholeOf} from './animals.js'
+import {hiddenMark} from './hatch-art.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3(),none=[]
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -161,11 +162,11 @@ function rewarm(){
   })
 }
 const fresh=[],waiting=[]
-let outside=null,started=false,back=false
+let outside=null,started=false,back=false,mark=null
 onSetup(()=>{
   const add=e=>fresh.push(e.child)
   // B1708: shown only while the picture is drawn: neither waited for (prepare()) nor seen through (see-through.js).
-  join.group.userData.building=true;hold(join.group);town.root.add(join.group)
+  join.group.userData.building=true;hold(join.group);town.root.add(join.group);scene.add(mark=hiddenMark()) // B1616
   scene.addEventListener('childadded',add);outside=town.root;outside.addEventListener('childadded',add)
   w.events.addEventListener('exit',()=>{back=true})
 })
@@ -214,6 +215,7 @@ variant('fades',()=>{
   if(!town?.tiles)return null
   const u=[]
   for(const t of town.tiles.values()){for(const r of t.walkers)fadeActor(r.actor,.5,u);for(const c of t.cars)fadeActor(c.actor,.5,u)}
+  mark.visible=true;fadeActor(mark,.5,u);mark.visible=false
   if(!u.length)return null
   return ()=>restore(u)
 },{alone:true})

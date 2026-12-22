@@ -3,6 +3,8 @@ import {enclosed,tumble} from './physics.js'
 import {dress,patrolBlue} from './patrol.js'
 import {uniform} from './mupo.js'
 import * as stroke from './stroke-rules.js'
+import {cabPaint,bodyOf,doorDecal} from './bolt-rules.js'
+import {leafDecal} from './hatch-art.js'
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
@@ -49,6 +51,7 @@ export function boarding(kind,age,start,side,seat,heading){
 // Door panels over the bodywork: half width of the car, hinge, length, sill, waist and roof heights.
 const doors={
   Car:{half:.97,hinge:-.72,length:1.12,sill:.32,waist:.9,top:1.36,inset:.15},
+  Hatch:{half:.875,hinge:-.7,length:1.1,sill:.27,waist:.945,top:1.36,inset:.2}, // B1616: the ride-hailing hatch and estate
   Sport:{half:.93,hinge:-.56,length:1.29,sill:.26,waist:.82,top:1.17,inset:.29}, // B1619: the Blender coupe
   Coupe:{half:.95,hinge:-.6,length:1.12,sill:.24,waist:.82,top:1.16,inset:.24},
   Crossover:{half:1,hinge:-.74,length:1.1,sill:.5,waist:1,top:1.56,inset:.16},
@@ -64,15 +67,19 @@ const doors={
   Tank:{half:.9,hinge:-.4,length:.9,sill:1.3,waist:1.8,top:2.4,inset:.05}, // B1572
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
+doors.Touring=doors.Hatch
 const doorOf=type=>doors[type]||doors.Car
-// A taxi (B744) is a green Car whatever its paint.
-const paintOf=q=>q.cab?0x27c46f:q.patrol?patrolBlue:q.color
+// A taxi (B744) is a green Car whatever its paint; B1616: a ride-hailing one keeps its own (bolt-rules.js).
+const paintOf=q=>q.cab?cabPaint(q.color):q.patrol?patrolBlue:q.color
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
-function door(parent,type,color,side){
-  const d=doorOf(type),g=group(parent)
+// B1616: bolt, the body of a ride-hailing taxi: its wordmark swings with the leaf and the opening covers the body's.
+function door(parent,type,color,side,bolt=null){
+  const d=doorOf(bolt||type),g=group(parent),decal=bolt&&doorDecal(d,side)
   const paint=type==='Van'&&color!==patrolBlue?0xf79927:limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
-  box(g,0x17151f,side*(d.half+.004),(d.sill+d.waist)/2,z,.02,d.waist-d.sill,d.length)
+  if(decal)box(g,0x17151f,...decal.opening)
+  else box(g,0x17151f,side*(d.half+.004),(d.sill+d.waist)/2,z,.02,d.waist-d.sill,d.length)
   const leaf=group(g,side*(d.half+.02),0,d.hinge)
+  if(decal)leafDecal(leaf,d,side)
   box(leaf,paint,0,(d.sill+d.waist)/2,d.length/2,.06,d.waist-d.sill,d.length)
   box(leaf,ink,side*.035,d.waist-.12,d.length*.82,.03,.04,.17)
   const height=d.top-d.waist,frame=group(leaf,-side*.02,d.waist,d.length/2)
@@ -106,7 +113,7 @@ export function acting(world){
   }
   // The shut door of a car that someone has just left.
   function closeDoor(car,side,now){
-    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side)
+    const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side,car.cab&&bodyOf(car.color))
     extra(g,now,now+lengths.exit,age=>leaf.swing(1-smooth(age,.3,.62)))
   }
   function finish(o){
@@ -123,7 +130,7 @@ export function acting(world){
     if(kind==='enter'||kind==='steal'){
       const from=toLocal(q,before),side=from.x>0?1:-1
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
-      act.door=door(act.props,q.ride,paintOf(q),side)
+      act.door=door(act.props,q.ride,paintOf(q),side,q.cab&&bodyOf(q.color))
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
       if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now,q.patrol,q.mupo)
     }else if(kind==='mount')act.from=toLocal(q,before)

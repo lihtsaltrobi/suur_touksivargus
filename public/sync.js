@@ -124,7 +124,7 @@ export function syncActors(dt){
       if(o)dispose(o)
       o=group(scene);o.style=style;o.glassOf=q.ride;actors.set(id,o)
       if(banking(q.ride))o.bike=group(o) // B1151: everything that banks into a bend, the kick scooter too
-      if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
+      if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush,q.color):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
         q.glass,q.lamps) // B1148: crush, B1149: glass and lamps
       // B1149: another player's pane that went since flies in shards here too (the driver's own client throws its own).
       o.glass=q.glass||0
