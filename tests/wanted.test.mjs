@@ -306,7 +306,7 @@ async function server(t,extra={}){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const shot=(a,b,o={})=>({trace:[a.x+.25,1.25,a.z,b.x,1.25,b.z],w:0,hit:b.id,n:1,...o})
 
-test('over the socket (WANTED_SERVER=on): a hit raises the shooter\'s level, the page is told, everyone sees the stars, a reload keeps it',{timeout:30000},async t=>{
+test('over the socket (WANTED_SERVER=on): a hit raises the shooter\'s level, the page is told, everyone sees the stars, a reload keeps it',{timeout:60000},async t=>{
   const r=await server(t,{WANTED_SERVER:'on'})
   const a=await r.open(100,100),b=await r.open(100,80)
   assert.deepEqual((await a.box.next(m=>m.wanted?.on)).wanted,{on:true,lv:0,k:'',armed:false})
@@ -336,7 +336,7 @@ test('over the socket (WANTED_SERVER=on): a hit raises the shooter\'s level, the
   assert.match(r.err,/"event":"wanted-diff".*"mode":"on"/)
 })
 
-test('over the socket: shadow (the default) logs only and shows the page\'s stars; a page from before shows none; off is as before',{timeout:30000},async t=>{
+test('over the socket: shadow (the default) logs only and shows the page\'s stars; a page from before shows none; off is as before',{timeout:60000},async t=>{
   const r=await server(t)
   const a=await r.open(300,300),b=await r.open(300,280),old=await r.open(320,300,{cap:0})
   a.send({event:shot(a,b)})

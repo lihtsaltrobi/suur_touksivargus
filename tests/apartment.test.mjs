@@ -80,7 +80,7 @@ test('keys are hashed, flats are bought once and saved layouts survive reopening
     store.close()
   }finally{rmSync(tmp,{recursive:true,force:true})}
 })
-test('server keeps a flat across a restart and only for the same key',{timeout:20000},async t=>{
+test('server keeps a flat across a restart and only for the same key',{timeout:50000},async t=>{
   const tmp=mkdtempSync(join(tmpdir(),'touks-flat-')),db=join(tmp,'flats.sqlite')
   t.after(()=>rmSync(tmp,{recursive:true,force:true}))
   const servers=new Set()

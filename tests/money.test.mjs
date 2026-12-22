@@ -194,7 +194,7 @@ test('what a browser kept before B1496: all names\' accounts and a resumed tab\'
   assert.ok(cap>=migrateMost) // the carried balance never exceeds what earns interest
 })
 
-test('over the socket: two tabs of one identity share the purse, one of two debits goes through, a new visit keeps it',{timeout:20000},async t=>{
+test('over the socket: two tabs of one identity share the purse, one of two debits goes through, a new visit keeps it',{timeout:50000},async t=>{
   const {spawn}=await import('node:child_process')
   const {default:WebSocket}=await import('../server/ws/wrapper.mjs')
   const {inbox,serverPort}=await import('./helpers/inbox.mjs')

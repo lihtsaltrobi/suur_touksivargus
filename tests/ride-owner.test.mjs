@@ -263,7 +263,7 @@ async function server(t,extra={}){
   return {open,counts,record,get err(){return err},get out(){return out},proc}
 }
 
-test('over the socket (RIDES_SERVER=on): owner by the server, a stranger refused and corrected, a take-over allowed',{timeout:30000},async t=>{
+test('over the socket (RIDES_SERVER=on): owner by the server, a stranger refused and corrected, a take-over allowed',{timeout:60000},async t=>{
   const r=await server(t,{RIDES_SERVER:'on'})
   const a=await r.open('Mari'),b=await r.open('Mari',12,10)
   let got=await a.change({'ride:t1':car('t1',{owner:4242})})
@@ -285,7 +285,7 @@ test('over the socket (RIDES_SERVER=on): owner by the server, a stranger refused
   assert.deepEqual([n.mode,n.refused.driven,n.dropped,n.passed,n.fixed,n.allowed.takeover,n.allowed.driver],['on',2,2,0,1,1,1])
 })
 
-test('over the socket: shadow (the default) logs and lets through; off is as before; the summary at shutdown',{timeout:30000},async t=>{
+test('over the socket: shadow (the default) logs and lets through; off is as before; the summary at shutdown',{timeout:60000},async t=>{
   const r=await server(t)
   const a=await r.open('Mari'),b=await r.open('Mari',12,10)
   await a.change({'ride:t1':car('t1',{owner:a.id})})

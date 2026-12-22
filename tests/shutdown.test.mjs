@@ -19,7 +19,7 @@ test('the reconnect wait is random in a window that doubles and stops at the cap
   assert.ok(restarting(1012)&&restarting(1006,'update')&&!restarting(1006,null))
 })
 
-test('SIGTERM: every client gets bye and 1012, the server exits 0 in time with nothing in the error log',{timeout:15000},async t=>{
+test('SIGTERM: every client gets bye and 1012, the server exits 0 in time with nothing in the error log',{timeout:45000},async t=>{
   const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
   t.after(()=>server.kill('SIGKILL'))
   let err='';server.stderr.on('data',d=>{err+=d})

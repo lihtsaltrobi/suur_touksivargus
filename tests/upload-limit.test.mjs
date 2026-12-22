@@ -42,7 +42,7 @@ test('sweep forgets addresses whose buckets are full again',()=>{
   l.sweep(6000);assert.equal(l.size(),0)
 })
 
-test('server: a fast burst of uploads gets 429 with Retry-After; a full store gets 507',{timeout:20000},async t=>{
+test('server: a fast burst of uploads gets 429 with Retry-After; a full store gets 507',{timeout:50000},async t=>{
   const start=env=>{
     const s=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1',...env}})
     t.after(()=>s.kill())

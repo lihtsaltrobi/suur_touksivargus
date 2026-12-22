@@ -23,8 +23,9 @@ export function inbox(socket){
   return {queue,next}
 }
 
-// The port from the server's stdout, read until the "localhost:<port>" line has arrived.
-export async function serverPort(server,ms=10000){
+// The port from the server's stdout, read until the "localhost:<port>" line has arrived. B1732: a server starts in 2 s,
+// but took 7 s and more on a loaded machine, so it gets 30 s; a test's own timeout has to leave room for that.
+export async function serverPort(server,ms=30000){
   let out=''
   const timer=setTimeout(()=>server.stdout.destroy(new Error('no port within '+ms+' ms')),ms)
   try{

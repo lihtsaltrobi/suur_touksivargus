@@ -54,7 +54,7 @@ test('an address is a short stable hash, never the address',()=>{
   assert.equal(ipTag({headers:{},socket:{}}),undefined)
 })
 
-test('HTTP: 404, 400, 405, 415 and a logged 500; a bad packet and a handler throw log one line each',{timeout:15000},async t=>{
+test('HTTP: 404, 400, 405, 415 and a logged 500; a bad packet and a handler throw log one line each',{timeout:45000},async t=>{
   const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
   t.after(()=>server.kill())
   let out='',err=''

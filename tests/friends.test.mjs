@@ -199,11 +199,11 @@ async function join(name){
   c.send({money:{hello:{tab:'tab-'+name.toLowerCase()}}});await c.wait(m=>m.money?.hello)
   return c
 }
-test('over the socket: the election seats the voter, forged sums and seats change nothing',{timeout:60000},async t=>{
+test('over the socket: the election seats the voter, forged sums and seats change nothing',{timeout:90000},async t=>{
   const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),windowsHide:true,
     env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
   t.after(()=>server.kill())
-  port=await serverPort(server,30000)
+  port=await serverPort(server)
   const a=await join('Mari'),b=await join('Jaan')
   assert.deepEqual(await a.ask({friends:{}}),{office:null})
   // A week's result counted early by the test server, at a Tuesday noon so the vote is open.

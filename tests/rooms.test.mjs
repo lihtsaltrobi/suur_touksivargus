@@ -5,7 +5,7 @@ import {inbox,serverPort} from './helpers/inbox.mjs'
 import WebSocket from '../server/ws/wrapper.mjs'
 
 // B1375: a room's state and events reach only those inside it (or at its door); a late comer gets the current state.
-test('B1375: room changes stay in the room and a player entering later gets the current state',{timeout:15000},async t=>{
+test('B1375: room changes stay in the room and a player entering later gets the current state',{timeout:45000},async t=>{
   const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
   t.after(()=>server.kill())
   const port=await serverPort(server)

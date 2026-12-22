@@ -11,7 +11,7 @@ import {readPlayerRow} from '../public/player-rows.js'
 import {listings} from '../public/plugins/maakler/rules.js'
 import {flats,game} from '../public/burglary-rules.js'
 
-test('home doors, a break-in and a disconnect over the socket',{timeout:40000},async t=>{
+test('home doors, a break-in and a disconnect over the socket',{timeout:70000},async t=>{
   const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),windowsHide:true,
     env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1',WANTED_SERVER:'shadow'}})
   t.after(async()=>{if(server.exitCode===null&&server.signalCode===null){const gone=once(server,'exit');server.kill('SIGKILL');await gone}})

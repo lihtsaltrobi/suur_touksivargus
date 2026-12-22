@@ -145,7 +145,7 @@ test('no packet raises an alert: no handler for it, and a robbery counts the eur
   assert.deepEqual(told,[])
 })
 
-test('over the socket: a client claiming an alert gets nothing; the sea boss caught alerts everyone',{timeout:20000},async t=>{
+test('over the socket: a client claiming an alert gets nothing; the sea boss caught alerts everyone',{timeout:50000},async t=>{
   const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),windowsHide:true,
     env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
   t.after(()=>server.kill())

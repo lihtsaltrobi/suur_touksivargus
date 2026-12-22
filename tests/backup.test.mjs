@@ -12,7 +12,7 @@ import {inbox,serverPort} from './helpers/inbox.mjs'
 
 const sh=(script,env,...args)=>execFileSync('bash',['deploy/'+script,...args],{env:{...process.env,TOUKS_LOCAL:'1',...env},encoding:'utf8'})
 
-test('a backup taken while the server runs brings graffiti and a flat back after the files are wiped',{timeout:60000},async t=>{
+test('a backup taken while the server runs brings graffiti and a flat back after the files are wiped',{timeout:90000},async t=>{
   const tmp=mkdtempSync(join(tmpdir(),'touks-backup-'))
   t.after(()=>rmSync(tmp,{recursive:true,force:true}))
   const graffitiDb=join(tmp,'graffiti.sqlite'),flatDb=join(tmp,'apartments.sqlite'),dir=join(tmp,'backups')

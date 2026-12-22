@@ -221,7 +221,7 @@ test('name-store keys go through the progress layer, other stores stay as they w
   delete globalThis.localStorage
 })
 
-test('over the socket: two Maris keep their own progress and board rows across a restart; a new tab gets the same',{timeout:30000},async t=>{
+test('over the socket: two Maris keep their own progress and board rows across a restart; a new tab gets the same',{timeout:60000},async t=>{
   const {spawn}=await import('node:child_process'),{once}=await import('node:events')
   const {default:WebSocket}=await import('../server/ws/wrapper.mjs')
   const {inbox,serverPort}=await import('./helpers/inbox.mjs')
@@ -283,7 +283,7 @@ test('over the socket: two Maris keep their own progress and board rows across a
   assert.deepEqual((await b3.box.next(m=>m.board)).board.map(r=>[r.name,r.cash,!!r.me]),[['Mari',20,true],['Mari',10,false]])
 })
 
-test('PROGRESS_SERVER=off: no progress is sent or taken, the pages keep their own copy',{timeout:20000},async t=>{
+test('PROGRESS_SERVER=off: no progress is sent or taken, the pages keep their own copy',{timeout:50000},async t=>{
   const {spawn}=await import('node:child_process'),{once}=await import('node:events')
   const {default:WebSocket}=await import('../server/ws/wrapper.mjs')
   const {inbox,serverPort}=await import('./helpers/inbox.mjs')

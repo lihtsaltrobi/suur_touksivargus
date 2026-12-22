@@ -85,7 +85,7 @@ test('the client reads the reply: a spot in the world and a whitelisted look, or
   for(const r of [null,1,'x',{},{x:1e9,z:0},{x:'1',z:2},{look:1},{look:'1',profile:{}}])assert.equal(kept(r),null,JSON.stringify(r))
 })
 
-test('over the socket: two Maris keep their own spots and looks across a disconnect and a restart',{timeout:30000},async t=>{
+test('over the socket: two Maris keep their own spots and looks across a disconnect and a restart',{timeout:60000},async t=>{
   const {spawn}=await import('node:child_process')
   const {default:WebSocket}=await import('../server/ws/wrapper.mjs')
   const {inbox,serverPort}=await import('./helpers/inbox.mjs')
@@ -146,7 +146,7 @@ test('over the socket: two Maris keep their own spots and looks across a disconn
   assert.deepEqual([(await row(a3)).x,(await row(c)).x],[120.5,10])
 })
 
-test('SIGTERM writes everyone online before the server exits',{timeout:20000,skip:process.platform==='win32'&&'SIGTERM ends a Windows process at once'},async t=>{
+test('SIGTERM writes everyone online before the server exits',{timeout:50000,skip:process.platform==='win32'&&'SIGTERM ends a Windows process at once'},async t=>{
   const {spawn}=await import('node:child_process'),{once}=await import('node:events')
   const {default:WebSocket}=await import('../server/ws/wrapper.mjs')
   const {inbox,serverPort}=await import('./helpers/inbox.mjs')

@@ -23,7 +23,7 @@ test('B1081: the bubble bazooka and robbers leave an away player alone',()=>{
   assert.ok(caught(q,{x:0,y:1,z:0}));assert.ok(!caught({...q,away:true},{x:0,y:1,z:0}))
   assert.equal(robbable(me,q,0),'ok');assert.equal(robbable(me,{...q,away:true},0),'away')
 })
-test('B1081: the server protects an away player and drops it before their own attack',{timeout:15000},async t=>{
+test('B1081: the server protects an away player and drops it before their own attack',{timeout:45000},async t=>{
   const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1',AWAY_MS:'900'}})
   t.after(()=>server.kill())
   const port=await serverPort(server)

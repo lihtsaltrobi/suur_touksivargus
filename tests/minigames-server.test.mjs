@@ -317,7 +317,7 @@ async function server(t,extra={}){
   return {open,probe,get err(){return err}}
 }
 
-test('over the socket (GAMES_SERVER=on): a duel to a winner, a forged winner refused, €30 paid once by the server',{timeout:30000},async t=>{
+test('over the socket (GAMES_SERVER=on): a duel to a winner, a forged winner refused, €30 paid once by the server',{timeout:60000},async t=>{
   const r=await server(t,{GAMES_SERVER:'on'})
   const a=await r.open(),b=await r.open()
   assert.deepEqual((await a.box.next(m=>m.games?.on)).games,{on:GAMES})
@@ -350,7 +350,7 @@ test('over the socket (GAMES_SERVER=on): a duel to a winner, a forged winner ref
   assert.equal(old.box.queue.filter(m=>m.games).length,0)
 })
 
-test('over the socket: shadow (the default) lets a forged winner through and logs it; off is as before',{timeout:30000},async t=>{
+test('over the socket: shadow (the default) lets a forged winner through and logs it; off is as before',{timeout:60000},async t=>{
   const r=await server(t)
   const a=await r.open(),b=await r.open()
   assert.equal(a.box.queue.filter(m=>m.games).length,0,'nothing is on: no hello')

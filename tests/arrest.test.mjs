@@ -216,7 +216,7 @@ async function server(t,extra={}){
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 
-test('over the socket (ARREST_SERVER=on): refused at 0; the server takes the bail and the rounds, ends the chase once; a page from before stays old',{timeout:30000},async t=>{
+test('over the socket (ARREST_SERVER=on): refused at 0; the server takes the bail and the rounds, ends the chase once; a page from before stays old',{timeout:60000},async t=>{
   const r=await server(t,{ARREST_SERVER:'on',WANTED_SERVER:'on'})
   const a=await r.open()
   assert.deepEqual((await a.box.next(m=>m.arrest?.on)).arrest,{on:true})
@@ -246,7 +246,7 @@ test('over the socket (ARREST_SERVER=on): refused at 0; the server takes the bai
   assert.deepEqual([n.mode,n.made,n.bail,n.refused.free,n.again,n.ignored,n.shadow.asks,n.shadow.agree],['on',1,30,2,1,1,1,1])
 })
 
-test('over the socket: shadow (the default) logs the difference only; off is as before',{timeout:30000},async t=>{
+test('over the socket: shadow (the default) logs the difference only; off is as before',{timeout:60000},async t=>{
   const r=await server(t)
   const a=await r.open()
   a.send({crime:{k:'theft',how:'seen'}})

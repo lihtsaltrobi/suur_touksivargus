@@ -242,7 +242,7 @@ async function server(t,extra={}){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const shot=(a,b,o={})=>({trace:[a.x+.25,1.25,a.z,b.x,1.25,b.z],w:0,hit:b.id,n:1,...o})
 
-test('over the socket (HEALTH_SERVER=on): a shot hurts by the right amount, the vest soaks, death is told once, a higher claim is held',{timeout:30000},async t=>{
+test('over the socket (HEALTH_SERVER=on): a shot hurts by the right amount, the vest soaks, death is told once, a higher claim is held',{timeout:60000},async t=>{
   const r=await server(t,{HEALTH_SERVER:'on'})
   const a=await r.open(100,100),b=await r.open(100,80)
   assert.deepEqual((await b.box.next(m=>m.health?.on)).health,{on:true,hp:100})
@@ -281,7 +281,7 @@ test('over the socket (HEALTH_SERVER=on): a shot hurts by the right amount, the 
   assert.match(r.err,/"event":"hp-diff"/)
 })
 
-test('over the socket (HEALTH_SERVER=on): a punch is held for the answer, then hurts; a page from before is left alone',{timeout:30000},async t=>{
+test('over the socket (HEALTH_SERVER=on): a punch is held for the answer, then hurts; a page from before is left alone',{timeout:60000},async t=>{
   const r=await server(t,{HEALTH_SERVER:'on'})
   const a=await r.open(200,200),b=await r.open(200,199,{a:Math.PI})
   a.send({pos:{room:'city',x:a.x,y:0,z:a.z,a:0,look:0,name:'A',t:Date.now()},strike:{id:b.id,k:'punch'}})
@@ -298,7 +298,7 @@ test('over the socket (HEALTH_SERVER=on): a punch is held for the answer, then h
   assert.equal(old.box.queue.filter(m=>m.hurt||m.health).length,0)
 })
 
-test('over the socket: shadow (the default) sends nothing and logs the difference; HEALTH_SERVER=off is as before',{timeout:30000},async t=>{
+test('over the socket: shadow (the default) sends nothing and logs the difference; HEALTH_SERVER=off is as before',{timeout:60000},async t=>{
   const r=await server(t)
   const a=await r.open(300,300),b=await r.open(300,280)
   a.send({event:shot(a,b,{w:3})})

@@ -40,7 +40,7 @@ test('defaults 16 open and 20 a minute per address; loopback is free unless the 
   set.sweep(Date.now()+60000)
 })
 
-test('server: a 5th socket from one address closes with 1008, another forwarded address and a freed slot get in; a burst hits the rate cap',{timeout:20000},async t=>{
+test('server: a 5th socket from one address closes with 1008, another forwarded address and a freed slot get in; a burst hits the rate cap',{timeout:50000},async t=>{
   const start=env=>{
     const s=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1',...env}})
     let err='';s.stderr.on('data',d=>{err+=d})

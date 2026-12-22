@@ -45,7 +45,7 @@ test('the page sends its number and hands an outdated tab to updates.js', ()=>{
   assert.ok(updates.includes("addEventListener('touks-outdated'")&&updates.includes('mayReload(')&&updates.includes('await beforeReload()'))
 })
 
-test('server: who carries proto, an older proto gets bye update, no proto still plays', {timeout:15000}, async t=>{
+test('server: who carries proto, an older proto gets bye update, no proto still plays', {timeout:45000}, async t=>{
   const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{
     ...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'
   }})

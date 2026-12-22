@@ -266,7 +266,7 @@ async function rig(t,extra={}){
   return {boot,stop,open,get err(){return err}}
 }
 
-test('over the socket: bought gear is charged once at the server price and is there after a tab close and a restart',{timeout:30000},async t=>{
+test('over the socket: bought gear is charged once at the server price and is there after a tab close and a restart',{timeout:60000},async t=>{
   const r=await rig(t)
   let {server,url}=await r.boot()
   const a=await r.open(url,null)
@@ -297,7 +297,7 @@ test('over the socket: bought gear is charged once at the server price and is th
   assert.deepEqual((await c.box.next(m=>m.gear)).gear,{on:true,have:null})
 })
 
-test('over the socket: a found pack is added by the server, claims over it are counted, never refused',{timeout:30000},async t=>{
+test('over the socket: a found pack is added by the server, claims over it are counted, never refused',{timeout:60000},async t=>{
   const r=await rig(t,{GRAFFITI_DB:':memory:'}) // a test server: its counters can be asked for
   const {url}=await r.boot()
   const a=await r.open(url,null)
@@ -321,7 +321,7 @@ test('over the socket: a found pack is added by the server, claims over it are c
   assert.match(r.err,/"event":"gear-diff".*"kinds":"gun,ammo,rounds1"/)
 })
 
-test('GEAR_SERVER=off: nothing is sent, taken or charged; pages buy their gear themselves as before',{timeout:20000},async t=>{
+test('GEAR_SERVER=off: nothing is sent, taken or charged; pages buy their gear themselves as before',{timeout:50000},async t=>{
   const r=await rig(t,{GRAFFITI_DB:':memory:',GEAR_SERVER:'off'})
   const {url}=await r.boot()
   const a=await r.open(url,null)

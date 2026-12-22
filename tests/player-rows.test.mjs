@@ -25,7 +25,7 @@ test('B1427 repeated fields travel once per row without names or private data',(
   assert.deepEqual(JSON.parse(sent[0]).players.map(readPlayerRow),JSON.parse(sent[2]).players)
 })
 
-test('B1427 mixed clients see the same full snapshot through room changes, departure and rejoin',{timeout:20000},async t=>{
+test('B1427 mixed clients see the same full snapshot through room changes, departure and rejoin',{timeout:50000},async t=>{
   const server=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{
     ...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'
   }})

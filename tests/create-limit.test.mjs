@@ -30,7 +30,7 @@ test('defaults: 4 a connection, 20 an address then 20 an hour; loopback free unl
   l.sweep(1e12);assert.equal(l.size(),0)
 })
 
-test('server: past the caps no phone ID or flat is stored, and a reload with its token is free',{timeout:20000},async t=>{
+test('server: past the caps no phone ID or flat is stored, and a reload with its token is free',{timeout:50000},async t=>{
   const tmp=mkdtempSync(join(tmpdir(),'touks-create-'))
   const flatsDb=join(tmp,'flats.sqlite'),idsDb=join(tmp,'ids.sqlite')
   const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),windowsHide:true,

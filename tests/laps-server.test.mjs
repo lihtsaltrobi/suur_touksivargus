@@ -102,7 +102,7 @@ async function lapOver(r){
   return Date.now()-t0
 }
 
-test('over the socket: LAPS_SERVER=on puts the server\'s lap on the board, not the page\'s',{timeout:30000},async t=>{
+test('over the socket: LAPS_SERVER=on puts the server\'s lap on the board, not the page\'s',{timeout:60000},async t=>{
   const r=await server(t,{LAPS_SERVER:'on'})
   const took=await lapOver(r)
   r.send({scores:{put:{game:'race-ovaal',value:3000}}})
@@ -111,7 +111,7 @@ test('over the socket: LAPS_SERVER=on puts the server\'s lap on the board, not t
   assert.notEqual(got.mine.value,3000)
 })
 
-test('over the socket: shadow (the default) keeps the page\'s lap and logs a far one',{timeout:30000},async t=>{
+test('over the socket: shadow (the default) keeps the page\'s lap and logs a far one',{timeout:60000},async t=>{
   const r=await server(t)
   await lapOver(r)
   r.send({scores:{put:{game:'race-ovaal',value:3000}}})

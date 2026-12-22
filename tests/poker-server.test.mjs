@@ -283,7 +283,7 @@ async function server(t,extra={}){
   return {open,probe,get err(){return err}}
 }
 
-test('over the socket (POKER_SERVER=on): seats, a hand to the showdown, a forged write refused, no card leaked, money conserved',{timeout:30000},async t=>{
+test('over the socket (POKER_SERVER=on): seats, a hand to the showdown, a forged write refused, no card leaked, money conserved',{timeout:60000},async t=>{
   const r=await server(t,{POKER_SERVER:'on'})
   const a=await r.open(),b=await r.open()
   assert.deepEqual((await a.box.next(m=>m.poker?.on)).poker,{on:true})
@@ -334,7 +334,7 @@ test('over the socket (POKER_SERVER=on): seats, a hand to the showdown, a forged
   assert.equal(old.box.queue.filter(m=>m.poker).length,0)
 })
 
-test('over the socket: shadow (the default) lets the pages write and logs a forged stack; off is as before',{timeout:30000},async t=>{
+test('over the socket: shadow (the default) lets the pages write and logs a forged stack; off is as before',{timeout:60000},async t=>{
   const r=await server(t)
   const a=await r.open()
   assert.equal(a.box.queue.filter(m=>m.poker).length,0)

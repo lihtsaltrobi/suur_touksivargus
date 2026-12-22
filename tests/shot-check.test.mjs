@@ -210,7 +210,7 @@ async function server(t,extra={}){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const at=(a,b,o={})=>({trace:[a.x+.25,1.25,a.z,b.x,1.25,b.z],w:0,hit:b.id,n:1,...o})
 
-test('over the socket: honest shooting is never flagged; rapid fire, a gun not held, backwards and past the rounds are flagged but still land',{timeout:30000},async t=>{
+test('over the socket: honest shooting is never flagged; rapid fire, a gun not held, backwards and past the rounds are flagged but still land',{timeout:60000},async t=>{
   const r=await server(t)
   const a=await r.open(100,100),b=await r.open(100,80)
   const got=()=>b.box.queue.filter(m=>m.event?.hit===b.id&&m.by===a.id).length
@@ -247,7 +247,7 @@ test('over the socket: honest shooting is never flagged; rapid fire, a gun not h
   assert.match(r.err,/"event":"shot-check".*"kind":"dir".*"deg":180/)
 })
 
-test('over the socket: an unexplained jump that settles is logged with its distance; SHOT_CHECK=off checks and logs nothing',{timeout:30000},async t=>{
+test('over the socket: an unexplained jump that settles is logged with its distance; SHOT_CHECK=off checks and logs nothing',{timeout:60000},async t=>{
   const r=await server(t)
   const a=await r.open(0,0)
   const end=Date.now()+leap.settle+300
