@@ -12,8 +12,8 @@ import {inflateRawSync,gzipSync,gunzipSync} from 'node:zlib'
 import {raster} from '../server/land.mjs'
 import {E,N} from '../public/projection.js'
 import {churchFromFootprint} from '../public/church-plan.js'
-import {inOldTown} from '../public/oldtown-rules.js'
-import {CELL,DATUM,regions,inRegion,keep,boxOf,pieces,stack,within,tone,townSpires,landmarks,churchSpire,encode,decode,TONE,GROUND_STEP,coverOf} from '../public/skyline-rules.js'
+import {inOldTown,onToompea} from '../public/oldtown-rules.js'
+import {CELL,DATUM,regions,inRegion,keep,boxOf,pieces,stack,townBlock,PITCHED,BLIND,townSpires,landmarks,churchSpire,encode,decode,TONE,GROUND_STEP,coverOf} from '../public/skyline-rules.js'
 
 const arg=(name,fallback)=>{const k=process.argv.indexOf('--'+name);return k>0?process.argv[k+1]:fallback}
 const houses=arg('houses',null),out=arg('out',new URL('../public/skyline.bin',import.meta.url))
@@ -81,14 +81,17 @@ const groundAt=(x,z)=>grounds.get(inRegion(x,z))?.(x,z)??0
 const spires=[],shafts=[]
 for(const s of townSpires()){
   spires.push({x:s.x,z:s.z,base:s.base,top:s.top,r:s.r,tone:s.tone,cut:s.cut})
-  if(s.shaft)shafts.push({x:s.x,z:s.z,w:s.shaft.r*2,d:s.shaft.r*2,a:0,lo:0,hi:s.shaft.top,tone:TONE.stone})
+  if(s.shaft)shafts.push({x:s.x,z:s.z,w:s.shaft.r*2,d:s.shaft.r*2,a:0,lo:0,hi:s.shaft.top,tone:TONE.stone|BLIND})
 }
 for(const l of landmarks){
-  for(const [size,lo,hi] of l.boxes)shafts.push({x:l.x,z:l.z,w:size,d:size,a:0,lo,hi,tone:l.tone})
+  for(const [size,lo,hi] of l.boxes)shafts.push({x:l.x,z:l.z,w:size,d:size,a:0,lo,hi,tone:l.tone|BLIND})
   spires.push({x:l.x,z:l.z,base:l.spire.base,top:l.spire.top,r:l.spire.r,tone:l.tone,cut:0,landmark:l})
 }
 const churches=JSON.parse(gunzipSync(readFileSync(new URL('../server/churches.json.gz',import.meta.url)))).churches
 let churchCount=0
+// B1744: whether a point is on a mapped church: its blocks get a pitched roof and no windows.
+const inLine=(l,x,z)=>{let hit=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][1]>z)!==(l[j][1]>z)&&x<(l[j][0]-l[i][0])*(z-l[i][1])/(l[j][1]-l[i][1])+l[i][0])hit=!hit;return hit}
+const holy=churches.filter(c=>inRegion(...c.line[0])),onChurch=(x,z)=>holy.some(c=>Math.abs(c.line[0][0]-x)<150&&Math.abs(c.line[0][1]-z)<150&&inLine(c.line,x,z))
 for(const c of churches){
   const [x,z]=c.line[0]
   if(!inRegion(x,z))continue
@@ -102,14 +105,14 @@ for(const c of churches){
   const back=plan.porch>0?-plan.porch/2:side/2,tx=mx+nx*back,tz=mz+nz*back
   if(!churchSpire(plan,tx,tz))continue
   churchCount++
-  shafts.push({x:tx,z:tz,w:side,d:side,a:(Math.atan2(nz,nx)+2*Math.PI)%Math.PI,lo:0,hi:shaft,tone:TONE.white})
+  shafts.push({x:tx,z:tz,w:side,d:side,a:(Math.atan2(nz,nx)+2*Math.PI)%Math.PI,lo:0,hi:shaft,tone:TONE.white|BLIND})
   spires.push({x:tx,z:tz,base:shaft,top:tip,r:side/2*.92,tone:TONE.metal,cut:shaft})
 }
 log(spires.length,'spires,',churchCount,'of them churches')
 
 // The boxes, tile by tile.
 const out_=new Map(),add=(x,z)=>{const i=Math.round(x/CELL),j=Math.round(z/CELL),k=i+','+j;if(!out_.has(k))out_.set(k,{i,j,boxes:[],spires:[]});return out_.get(k)}
-let kept=0,seen=0,lod2=0
+let kept=0,seen=0,lod2=0,pitched=0,towers=0
 for(const t of tiles.values()){
   const blocks=t.lod2||t.osm
   if(t.lod2)lod2++
@@ -120,11 +123,11 @@ for(const t of tiles.values()){
     if(!box||!keep({h:b.h,area:box.area}))continue
     // The TV tower's block goes: skyline-rules.js landmarks draw it.
     if(landmarks.some(l=>Math.hypot(box.x-l.x,box.z-l.z)<l.clear))continue
-    let h=b.h
-    // A spire the laser survey turned into a block: the block ends where the spire begins.
-    for(const s of spires)if(s.cut&&h>s.cut+1&&within(box,s.x,s.z,2))h=s.cut
-    const old=inOldTown(box.x,box.z)
-    for(const p of pieces({...box,h,ground:groundAt(box.x,box.z),tone:tone({x:box.x,z:box.z,h},old)})){
+    // B1744: the old town's houses and the churches with their roofs; a tower under a spire goes, its shaft stands.
+    const block=townBlock({...box,h:b.h},{old:inOldTown(box.x,box.z)||onToompea(box.x,box.z),church:onChurch(box.x,box.z),spires:spires.filter(s=>Math.hypot(s.x-box.x,s.z-box.z)<120)})
+    if(!block){towers++;continue}
+    if(block.tone&PITCHED)pitched++
+    for(const p of pieces({...block,ground:groundAt(box.x,box.z)})){
       // The tile that draws the house hides its box; a piece of a long one keeps its house's tile.
       const own=out_.get(t.i+','+t.j)||(out_.set(t.i+','+t.j,{i:t.i,j:t.j,boxes:[],spires:[]}),out_.get(t.i+','+t.j))
       own.boxes.push(p);kept++
@@ -149,4 +152,5 @@ const ground=regions.map(r=>{
 const bytes=encode(list,ground),packed=gzipSync(bytes,{level:9})
 const check=decode(bytes)
 writeFileSync(out,packed)
+log(`${pitched} houses and churches with pitched roofs, ${towers} tower blocks left to their shafts`)
 log(`${kept} boxes of ${seen} blocks (${lod2} tiles from LoD2), ${check.spires.n} spires in ${list.length} tiles, ground ${check.grounds.map(g=>g.w+'×'+g.h).join(' ')}: ${bytes.length} bytes, ${packed.length} gzipped -> ${out}`)

@@ -1,7 +1,7 @@
 // B1286: the city's skyline far off, beyond the 3×3 tiles that are built (city.js keeps 300 m tiles round the
 // camera and the street fog hides them by 365 m). Every building of 8 m or more, and every big low one, stands far
-// off as one plain box on its real outline and height (Maa- ja Ruumiamet LoD2 in Tallinn and Tartu, OpenStreetMap
-// elsewhere), with the church spires, the old town's towers and the TV tower as pointed tops. Pure rules here: what
+// off as one plain box (an old house with a pitched roof on it) on its real outline and height (Maa- ja Ruumiamet LoD2
+// in Tallinn and Tartu, OpenStreetMap elsewhere), with the church spires, the old town's towers and the TV tower as pointed tops. Pure rules here: what
 // tools/pack-skyline.mjs keeps and how it packs it (public/skyline.bin), which boxes stand now, the haze they stand
 // in, how their depth is squeezed behind the fog and how many windows are lit at night. skyline.js draws it.
 import {spires as oldSpires} from './oldtown-rules.js'
@@ -82,16 +82,51 @@ export function within(b,x,z,pad=0){
 // height and place, the same each time.
 export const palette=[0xe9dcc0,0xd9b98a,0xc9c6bd,0xaaa79f,0xa65a45,0x7f9bb0,0x5d7385,0xf0ede6,0xd8d0bd,0x5f9a83,0x4a4f55,0xb8b5ad,0xdedad2,0xc4573a]
 export const TONE={plaster:0,ochre:1,panel:2,panelDark:3,brick:4,glass:5,glassDark:6,white:7,stone:8,copper:9,metal:10,concrete:11,tower:12,tiles:13}
-// Bit 7 of a packed tone: the house has a red tiled roof (the old town, low old houses), not a grey flat one.
-export const RED_ROOF=128
+// A packed tone: the colour in the low four bits, then flags. Bit 7: a red tiled roof (the old town, low old houses),
+// not a grey flat one. B1744: bit 6: the roof is pitched and h is the height of its ridge (roofOf below); bit 5: an
+// old house, with a few small windows at night; bit 4: none at all (churches, towers).
+export const COLOUR=15,RED_ROOF=128,PITCHED=64,OLD=32,BLIND=16
 const hash=(x,z)=>{let h=Math.imul(Math.round(x)|0,73856093)^Math.imul(Math.round(z)|0,19349663);h=Math.imul(h^h>>>13,1274126177);return (h^h>>>16)>>>0}
 export function tone({x,z,h},old=false){
   const r=hash(x,z)
-  if(old)return [TONE.plaster,TONE.ochre,TONE.white,TONE.plaster,TONE.stone][r%5]|RED_ROOF
+  if(old)return [TONE.plaster,TONE.ochre,TONE.white,TONE.plaster,TONE.stone][r%5]|RED_ROOF|OLD
   if(h>=40)return [TONE.glass,TONE.glassDark,TONE.concrete,TONE.glass][r%4]
   if(h>=15)return [TONE.panel,TONE.panelDark,TONE.concrete,TONE.panel,TONE.white,TONE.ochre][r%6]
   const low=[TONE.plaster,TONE.ochre,TONE.brick,TONE.panel,TONE.white,TONE.plaster][r%6]
   return (r>>>8)%3===0&&h<13?low|RED_ROOF:low
+}
+
+// B1744: the old town's houses, wall towers and churches are not blocks up to their highest point. A pitched box
+// stands to its eaves; on it a gable roof along its longer side, or on a slim tall one (a wall tower) a point.
+// Returns {eaves, rise, point} in metres, or null for a flat roof: too wide for one roof, or not pitched.
+export const ROOF={wide:32,slope:.55,share:.42,point:.8,pointShare:.35,slim:1.5,slimMost:20}
+export function roofOf({w,d,h,tone}){
+  if(!(tone&PITCHED))return null
+  const short=Math.min(w,d),long=Math.max(w,d)
+  if(short>ROOF.wide)return null
+  const point=long<=ROOF.slimMost&&h>=ROOF.slim*long
+  const rise=point?Math.min(short*ROOF.point,h*ROOF.pointShare):Math.min(short*ROOF.slope,h*ROOF.share,10)
+  return {eaves:h-rise,rise,point}
+}
+// What a block becomes in the packed file, or null where something else stands for it. block: the box with its height
+// h; old: in the old town or on Toompea; church: on a mapped church; spires: the pointed tops with their cut (the
+// height the shaft under them ends at). The laser survey gives a church's tower as a block up to the spire's tip and
+// often once more as a part of the church; cut at the spire's foot both still stood as wide flat towers. So a block the
+// size of a tower under a spire goes (the packer stands one slim shaft there), and a whole church in one block as high
+// as its tower comes down to a nave.
+export const TOWER=1.7 // times the spire's foot
+export function townBlock(block,{old=false,church=false,spires=[]}={}){
+  let {h}=block,holy=church
+  for(const s of spires){
+    if(!s.cut||h<s.cut*.8||!within(block,s.x,s.z,2))continue
+    if(Math.max(block.w,block.d)<=Math.max(8,s.r*2*TOWER))return null
+    h=Math.min(h,Math.max(8,s.cut*.55));holy=true
+  }
+  if(!old&&!holy)return {...block,h,tone:tone({x:block.x,z:block.z,h})}
+  // A block round a courtyard, too wide for one roof, stands to about its eaves, not to its highest corner tower.
+  if(Math.min(block.w,block.d)>ROOF.wide)h*=.72
+  const t=tone({x:block.x,z:block.z,h},true)&~OLD
+  return {...block,h,tone:(holy&&!old?TONE.white|RED_ROOF:t)|PITCHED|(holy||roofOf({...block,h,tone:PITCHED})?.point?BLIND:OLD)}
 }
 
 // Pointed tops: {x, z, base (m above the ground), top, r (the base's half width), tone}. The old town's spires from
@@ -99,7 +134,8 @@ export function tone({x,z,h},old=false){
 export function townSpires(){
   return oldSpires.filter(s=>s.outline).map(s=>({name:s.name||'',x:s.x,z:s.z,base:s.outline[0][0],top:s.outline.at(-1)[0],
     r:Math.max(...s.outline.map(o=>o[1])),cut:s.cut??s.outline[0][0],tone:s.cover===1?TONE.copper:TONE.metal,
-    shaft:s.stone?{r:s.stone[0][1],top:s.outline[0][0]}:null}))
+    // Its own shaft: a stone one, or the church tower cut off at `cut` (the four turrets round a spire stand on its).
+    shaft:s.stone?{r:s.stone[0][1],top:s.outline[0][0]}:s.cut?{r:Math.max(...s.outline.map(o=>o[1]))*.95,top:s.cut}:null}))
 }
 // Landmarks by hand where the data has only a block: the TV tower (Teletorn, 314 m) at its LoD2 outline. The laser
 // survey makes its shaft a 20 m block to 278 m; here a slim shaft, the pod at 170 m, the upper shaft and the mast.
@@ -188,16 +224,17 @@ export function decode(bytes){
 // (height or width over distance) a box must fill to stand, how far out, how far round the camera the far ground is
 // drawn, and whether windows light up at night. Tier 2 and lower keep only the big shapes and no windows. The sharpest
 // tier adds some 50 000 triangles.
+// B1744: roofs: how many pitched roofs at most, a box more each (the packed old town has some 900 houses).
 export function budget(level=0){
-  if(level>=3)return {max:1000,angle:.015,far:7000,ground:3500,windows:false}
-  if(level>=2)return {max:1800,angle:.01,far:9000,ground:4500,windows:false}
-  if(level>=1)return {max:3000,angle:.007,far:12000,ground:5500,windows:true}
-  return {max:4000,angle:.006,far:14000,ground:6000,windows:true}
+  if(level>=3)return {max:1000,roofs:200,angle:.015,far:7000,ground:3500,windows:false}
+  if(level>=2)return {max:1800,roofs:400,angle:.01,far:9000,ground:4500,windows:false}
+  if(level>=1)return {max:3000,roofs:700,angle:.007,far:12000,ground:5500,windows:true}
+  return {max:4000,roofs:900,angle:.006,far:14000,ground:6000,windows:true}
 }
 // The boxes and spires to draw from camera x, z: not nearer than NEAREST (a tile still loading round the camera shows
 // its streets, not a block in the player's face), at most far off, filling at least the angle; the biggest first when
 // there are more than max. Those in the built tiles round the camera (hole) stand too, but skyline.js draws them only
-// beyond the fog's end, where their real houses are all fog colour. Returns the indexes into boxes and spires.
+// where the fog has taken their real houses. Returns the indexes into boxes and spires.
 export const NEAREST=240
 export function pick({boxes,spires},x,z,level=0){
   const {max,angle,far}=budget(level),chosen=[],score=[]
@@ -223,7 +260,7 @@ export function pick({boxes,spires},x,z,level=0){
   return {boxes:list,spires:tops}
 }
 // The square of the 3×3 tiles city.js builds round the camera ([x0, z0, x1, z1]): there the boxes and the far ground
-// stand only beyond the fog's end.
+// stand only where the fog takes the real ones.
 export const hole=(x,z)=>{const i=Math.round(x/CELL),j=Math.round(z/CELL);return [(i-1.5)*CELL,(j-1.5)*CELL,(i+1.5)*CELL,(j+1.5)*CELL]}
 // The far ground's triangles round x, z: the cells of each region grid whose middle is within r, as indexes into the
 // mesh skyline.js builds (the regions' points one after the other, rows from the north). Writes into out, returns
@@ -246,58 +283,96 @@ export function groundIndex(grounds,x,z,r,out){
 // Pick again after the camera moved this far.
 export const REPICK=120
 
+// The boxes chosen, far to near, with where their roofs go: calls put(k, base, top, kind) with the metres above its
+// ground, kind 0 a box, 1 a gable roof, 2 a point. The nearest get the roofs there are; one too low to see at its
+// distance is not drawn and its house stands half way up to the ridge. Returns how many were put.
+export const ROOF_ANGLE=.0012
+export function standing({boxes},list,x,z,level,put){
+  const {max,roofs}=budget(level),far=list.slice(0,max).map(k=>[k,Math.hypot(boxes.x[k]-x,boxes.z[k]-z)]).sort((a,b)=>b[1]-a[1])
+  let n=0,on=0
+  for(let i=far.length-1;i>=0;i--){
+    const [k,dist]=far[i],roof=roofOf({w:boxes.w[k],d:boxes.d[k],h:boxes.h[k],tone:boxes.tone[k]})
+    if(roof){roof.on=on<roofs&&roof.rise>=ROOF_ANGLE*dist;if(roof.on)on++}
+    far[i][1]=roof
+  }
+  for(const [k,roof] of far){
+    const h=boxes.h[k]
+    put(k,0,!roof?h:roof.on?roof.eaves:roof.eaves+roof.rise/2,0);n++
+    if(roof?.on){put(k,roof.eaves,h,roof.point?2:1);n++}
+  }
+  return n
+}
+
 // ---- The haze (skyline.js shader; the same numbers in GLSL below) ----
-// Nearer than the fog's end a box takes the street fog (three.js: smoothstep from near to far, on view depth), as
-// the house it stands in for would. Beyond it the box comes out of the fog over `fade` metres and then sinks back
-// into it with distance: at least `base` of the fog colour on a clear day, all of it at `reach` and beyond. Rain and
-// snow thicken it (the fog's end comes in from 365 m to 160 m, weather.js), so in a storm the skyline is gone.
-// B1715: it comes out slowly and only part way (fade 90 → 250 m, base .22 → .4), so the edge of the built tiles is no
-// pale belt with bright boxes popping back behind it; the spires and towers (the points) keep more (`spire`), so the
-// landmarks still read. The far ground (fields, built-up land, sea) is a quiet plane under the boxes: a little hazier
-// than they are (`land`), all fog colour only over the last `edge` share of the distance it is drawn to (budget
-// ground), and not darkened and blued (skyline.js), so no green or dark band lies along the horizon. A box's shade
-// side takes up to `shade` more of the haze, so the far boxes sit on that plane instead of hovering dark over it.
-export const HAZE={fade:250,base:.4,spire:.28,land:.46,edge:.4,shade:.55,wet:.97,reach:9000,clearFar:365,stormFar:160}
+// B1762: haze only ever grows with distance. The street fog (three.js: smoothstep from near to far, on view depth) goes
+// all the way to the sky's colour by its end, and the skyline used to come back out of it behind that end: whatever stood
+// just there, a real house or a box, was a hole of sky colour cut into the darker boxes further off, so in rain by day the
+// city was gateways and frames. Now a box takes the street fog only up to its own haze for the weather (`base` on a
+// clear day, `wet` in a storm, when the fog's end comes in from 365 m to 160 m, weather.js), keeps that and thickens slowly
+// from there. zone(): from where the two meet the boxes take over from the real houses, which go on into the
+// fog, and by its second distance they have: their share of the pixels grows between the two (share()), and nothing
+// past it is left to stand in front of them (squeeze()).
+// The spires and towers (the points) keep more colour (`spire` less haze), so the landmarks still read. The far ground
+// (fields, built-up land, sea) is a quiet plane under the boxes: a little hazier than they are (`land` more), all fog
+// colour only over the last `edge` share of the distance it is drawn to (budget ground), and not darkened and blued
+// (skyline.js; B1715), so no green or dark band lies along the horizon. A box's shade side takes up to `shade` more of
+// the haze, so the far boxes sit on that plane instead of hovering dark over it. The aerial haze (aerial.js) comes on top,
+// as on the houses.
+export const HAZE={base:.2,spire:.13,land:.07,edge:.4,shade:.55,wet:.97,reach:9000,clearFar:365,stormFar:160,taken:.7}
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
+// Where smoothstep reaches v, 0-1.
+export const unsmooth=v=>.5-Math.sin(Math.asin(1-2*clamp(v))/3)
 // (GLSL's smoothstep wants its edges in order, so both write it as one minus the rising one.)
 export const thick=(fogFar,base=HAZE.base)=>base+(HAZE.wet-base)*(1-smooth(HAZE.stormFar,HAZE.clearFar,fogFar))
+// [from, to]: the metres over which the boxes take over: from where the street fog is as thick as their own haze to
+// where it has eaten `taken` of what that left of a real house.
+export function zone(fogNear,fogFar){
+  const b=thick(fogFar),at=f=>fogNear+(fogFar-fogNear)*unsmooth(f)
+  return [at(b),Math.max(at(b)+1,at(1-(1-b)*(1-HAZE.taken)))]
+}
+// The share of the pixels a box in the built tiles has at depth d.
+export const share=(d,[from,to])=>smooth(from,to,d)
 // kind: 'boxes', 'points' (the spires, a clearer base) or 'ground' (the far land and sea, drawn out to `ground`
 // metres round the camera, budget()).
 export function haze(d,fogNear,fogFar,kind='boxes',ground=budget(0).ground){
-  if(d<fogFar)return smooth(fogNear,fogFar,d)
-  const emerge=1-smooth(fogFar,fogFar+HAZE.fade,d),b=thick(fogFar,kind==='points'?HAZE.spire:kind==='ground'?HAZE.land:HAZE.base)
-  const h=Math.max(emerge,b+(1-b)*(1-Math.exp(-3*(d-fogFar)/HAZE.reach)))
-  if(kind!=='ground')return h
-  return Math.max(h,smooth(ground*(1-HAZE.edge),ground,d))
+  const [from]=zone(fogNear,fogFar),all=thick(fogFar),b=clamp(all+(kind==='points'?-HAZE.spire*(1-all):kind==='ground'?HAZE.land*(1-all):0))
+  const h=Math.min(smooth(fogNear,fogFar,d),b+(1-b)*(1-Math.exp(-3*Math.max(0,d-from)/HAZE.reach)))
+  return kind==='ground'?Math.max(h,smooth(ground*(1-HAZE.edge),ground,d)):h
 }
-// The depth a far box is drawn at: its own up to the fog's end, beyond it squeezed into `band` metres. Only the depth
-// changes, not where it is on the screen, so houses lost in the fog (all fog colour) no further than fogFar+band can
-// hide it, and the far boxes still cover each other in the right order. The camera sees 1100 m (main.js); this keeps
-// every box well inside that, the TV tower 9 km off too.
-export const SQUEEZE={band:50,scale:2000}
-export const squeeze=(d,fogFar)=>d<=fogFar?d:fogFar+SQUEEZE.band*(1-Math.exp(-(d-fogFar)/SQUEEZE.scale))
+// The depth a far box is drawn at: its own up to the zone, beyond it squeezed into the metres up to a little past the
+// zone's end. Only the depth changes, not where it is on the screen. It begins `lead` of the zone's length before the
+// zone, so a box is already some metres before its own real house when its first pixels show, and before everything the fog has eaten, and the far boxes still cover each other in the right order (skyline.js
+// also fills them far to near, for those less than a step of the depth buffer apart). The camera sees 1100 m
+// (main.js); this keeps every box well inside that, the TV tower 9 km off too.
+export const SQUEEZE={lead:.5,soon:1.5,past:.5,scale:2000}
+export function squeeze(d,fogNear,fogFar){
+  const [a,to]=zone(fogNear,fogFar),from=a-(to-a)*SQUEEZE.lead,run=d-from,own=to-from
+  return run<=0?d:from+own*(1-Math.exp(-run/(SQUEEZE.soon*own)))+SQUEEZE.past*Math.max(0,fogFar-to)*(1-Math.exp(-run/SQUEEZE.scale))
+}
 // Far off the boxes turn a little bluer and darker than their paint (the air between), before the haze, over
-// BLUE_OVER metres past the fog's end.
+// BLUE_OVER metres past the zone's start.
 export const BLUE=[.62,.68,.8],BLUE_OVER=600
 
 // ---- Windows at night ----
 // Storeys 3.1 m, windows 3.4 m apart along a wall. The share lit follows the city's homes and offices (night-rules.js
 // windowsLit via lit-windows.js), thinned out: far off a tower is a sparse scatter of lights, not a lit lantern.
-export const WINDOW={storey:3.1,bay:3.4,lit:.55}
+// B1744: an old house has fewer (`old` of them), smaller and warmer ones.
+export const WINDOW={storey:3.1,bay:3.4,lit:.55,old:.6}
 export const windowDensity=({home=0,office=0}={})=>clamp(home*.6+office*.35,0,.5)
 
 const f=v=>(+v).toFixed(4)
 export const glsl=`
-float skyHaze(float d,float fogNear,float fogFar,float base,float ground){ // ground: the far ground's reach, or 0
-  if(d<fogFar)return smoothstep(fogNear,fogFar,d);
-  float b=base+(${f(HAZE.wet)}-base)*(1.-smoothstep(${f(HAZE.stormFar)},${f(HAZE.clearFar)},fogFar));
-  float emerge=1.-smoothstep(fogFar,fogFar+${f(HAZE.fade)},d);
-  float h=max(emerge,b+(1.-b)*(1.-exp(-3.*(d-fogFar)/${f(HAZE.reach)})));
+uniform vec2 skyZone; // zone()
+float skyHaze(float d,float fogNear,float fogFar,float more,float ground){ // more: of what the haze leaves; ground: the far ground's reach, or 0
+  float b=${f(HAZE.base)}+${f(HAZE.wet-HAZE.base)}*(1.-smoothstep(${f(HAZE.stormFar)},${f(HAZE.clearFar)},fogFar));
+  b=clamp(b+more*(1.-b),0.,1.);
+  float h=min(smoothstep(fogNear,fogFar,d),b+(1.-b)*(1.-exp(-3.*max(0.,d-skyZone.x)/${f(HAZE.reach)})));
   return ground>0.?max(h,smoothstep(ground*${f(1-HAZE.edge)},ground,d)):h;
 }
 float skySqueeze(float d,float fogFar){
-  return d<=fogFar?d:fogFar+${f(SQUEEZE.band)}*(1.-exp(-(d-fogFar)/${f(SQUEEZE.scale)}));
+  float from=skyZone.x-(skyZone.y-skyZone.x)*${f(SQUEEZE.lead)},run=d-from,own=skyZone.y-from;
+  return run<=0.?d:from+own*(1.-exp(-run/(${f(SQUEEZE.soon)}*own)))+${f(SQUEEZE.past)}*max(0.,fogFar-skyZone.y)*(1.-exp(-run/${f(SQUEEZE.scale)}));
 }
 float skyHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 `

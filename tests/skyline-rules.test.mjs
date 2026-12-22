@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {keep,boxOf,pieces,stack,within,tone,RED_ROOF,palette,townSpires,landmarks,churchSpire,encode,decode,pick,budget,tileKey,tileOf,
-  haze,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,hole,groundIndex,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
+  COLOUR,PITCHED,OLD,BLIND,ROOF,roofOf,townBlock,standing,haze,zone,share,unsmooth,squeeze,thick,HAZE,SQUEEZE,windowDensity,glsl,DATUM,regions,inRegion,LONGEST,TALLEST,REPICK,NEAREST,hole,groundIndex,COVER,coverOf,GROUND_STEP} from '../public/skyline-rules.js'
+import {inOldTown} from '../public/oldtown-rules.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<=e
 const rect=(x,z,w,d,a=0)=>{const c=Math.cos(a),s=Math.sin(a),p=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[x+u*c-v*s,z+u*s+v*c]);return [...p,p[0]]}
@@ -51,8 +52,8 @@ test('a tall part stands as boxes one on the other',()=>{
 test('tones: the same house the same colour, old town and low houses may have red roofs',()=>{
   assert.equal(tone({x:12,z:34,h:20}),tone({x:12,z:34,h:20}))
   for(let k=0;k<50;k++){
-    const t=tone({x:k*37,z:k*11,h:60});assert.ok((t&127)<palette.length&&!(t&RED_ROOF))
-    assert.ok(tone({x:k*37,z:k*11,h:10},true)&RED_ROOF)
+    const t=tone({x:k*37,z:k*11,h:60});assert.ok((t&COLOUR)<palette.length&&!(t&~COLOUR))
+    const old=tone({x:k*37,z:k*11,h:10},true);assert.ok(old&RED_ROOF&&old&OLD&&!(old&PITCHED))
   }
   const reds=Array.from({length:300},(_,k)=>tone({x:k*13,z:k*7,h:9})&RED_ROOF).filter(Boolean).length
   assert.ok(reds>30&&reds<200,reds)
@@ -126,6 +127,14 @@ test('the packed public/skyline.bin: Tallinn\'s towers and the TV tower are in i
   assert.ok(raw.length<1e6,raw.length)
   const {boxes,spires}=decode(gunzipSync(raw))
   assert.ok(boxes.n>20000&&boxes.n<60000,boxes.n)
+  // B1744: the old town stands to its eaves with pitched roofs, and no wide flat tower under the great spires: one slim
+  // shaft each, without windows.
+  let roofs=0,wide=0
+  for(let k=0;k<boxes.n;k++){
+    if(boxes.tone[k]&PITCHED)roofs++
+    if(boxes.h[k]>50&&!(boxes.tone[k]&PITCHED)&&inOldTown(boxes.x[k],boxes.z[k])){wide++;assert.ok(boxes.w[k]<=16&&boxes.d[k]<=16&&boxes.tone[k]&BLIND,k)}
+  }
+  assert.ok(roofs>800&&roofs<1500,roofs);assert.equal(wide,2,'Oleviste and Niguliste')
   // Swissôtel, 117 m in LoD2 (Tornimäe), stands in the middle.
   let tall=0
   for(let k=0;k<boxes.n;k++)if(boxes.h[k]>100&&Math.hypot(boxes.x[k]-1530,boxes.z[k]-600)<80)tall++
@@ -174,50 +183,101 @@ test('pick keeps the biggest when there are too many',()=>{
   // Nothing left out is bigger than the smallest kept.
   for(let k=0;k<n;k++)if(!boxes.includes(k))assert.ok(data.boxes.h[k]/Math.hypot(data.boxes.x[k],data.boxes.z[k])<=lowest+1e-9)
 })
+test('B1744: an old house is a box to its eaves with a gable, a slim tower gets a point, a wide block stays flat',()=>{
+  const house=roofOf({w:20,d:10,h:14,tone:PITCHED})
+  assert.ok(!house.point&&near(house.eaves+house.rise,14)&&near(house.rise,10*ROOF.slope))
+  const tower=roofOf({w:9,d:8,h:24,tone:PITCHED})
+  assert.ok(tower.point&&tower.rise<=24*ROOF.pointShare+1e-9&&tower.eaves>12)
+  assert.equal(roofOf({w:20,d:10,h:14,tone:0}),null)
+  assert.equal(roofOf({w:60,d:40,h:20,tone:PITCHED}),null)
+  for(const [w,d,h] of [[4,30,9],[30,31,8],[12,12,60],[6,6,8]]){const f=roofOf({w,d,h,tone:PITCHED});assert.ok(f.eaves>0&&f.rise>0&&near(f.eaves+f.rise,h),[w,d,h]+'')}
+})
+test('B1744: what a surveyed block becomes in the old town and on a church',()=>{
+  const spires=[{x:0,z:0,cut:59,r:7.6}],at=(x,z,w,d,h)=>({x,z,w,d,h,a:0,area:w*d})
+  assert.equal(townBlock(at(0,0,14.7,18,57.9),{old:true,church:true,spires}),null,'the tower under the spire: its shaft stands')
+  const nave=townBlock(at(22,0,28,14,41),{old:true,church:true,spires})
+  assert.ok(nave.h===41&&nave.tone&PITCHED&&nave.tone&BLIND&&!(nave.tone&OLD))
+  // A whole church in one block as high as its tower: a nave.
+  const whole=townBlock(at(10,0,50,20,120),{church:true,spires})
+  assert.ok(whole.h<59*.6&&whole.tone&PITCHED&&whole.tone&BLIND)
+  const house=townBlock(at(80,0,20,10,14),{old:true,spires})
+  assert.ok(house.h===14&&house.tone&PITCHED&&house.tone&OLD&&house.tone&RED_ROOF&&!(house.tone&BLIND))
+  assert.ok(townBlock(at(80,0,8,8,30),{old:true}).tone&BLIND,'a wall tower has no lit windows')
+  assert.ok(townBlock(at(80,0,80,60,30),{old:true}).h<25,'a courtyard block not to its highest corner')
+  // Elsewhere nothing changes.
+  assert.deepEqual(townBlock(at(80,0,20,10,30)),{...at(80,0,20,10,30),tone:tone({x:80,z:0,h:30})})
+})
+test('B1744: far to near, a roof on its house while it can be seen, never more than the budget',()=>{
+  const n=1500,one=v=>new Float32Array(n).fill(v),data={boxes:{n,x:Float32Array.from({length:n},(_,k)=>400+k*4),z:one(0),w:one(20),d:one(10),h:one(14),tone:new Uint8Array(n).fill(PITCHED|OLD)}}
+  const list=Array.from({length:n},(_,k)=>k)
+  for(const level of [0,2,3]){
+    const got=[];const count=standing(data,list,0,0,level,(k,lo,hi,kind)=>got.push([k,lo,hi,kind]))
+    assert.equal(count,got.length)
+    const walls=got.filter(g=>!g[3]),roofs=got.filter(g=>g[3])
+    assert.equal(walls.length,Math.min(n,budget(level).max));assert.ok(roofs.length>0&&roofs.length<=budget(level).roofs)
+    for(let k=1;k<walls.length;k++)assert.ok(walls[k][0]<walls[k-1][0],'far to near')
+    // Every roof right after its walls, from the eaves to the ridge.
+    got.forEach((g,k)=>{if(g[3]){assert.equal(got[k-1][0],g[0]);assert.equal(got[k-1][2],g[1]);assert.equal(g[2],14)}})
+    assert.equal(got.at(-1)[3],1,'the nearest house has its roof');assert.equal(roofs.at(-1)[0],0)
+    if(level===0)assert.equal(walls[0][2]<14&&walls[0][2]>8,true,'too far for a roof: up to its middle')
+  }
+})
 test('budget: fewer, bigger boxes and no windows on the low tiers',()=>{
   const b=[0,1,2,3,4].map(budget)
   for(let k=1;k<b.length;k++){assert.ok(b[k].max<=b[k-1].max);assert.ok(b[k].angle>=b[k-1].angle)}
   assert.ok(b[0].windows&&b[1].windows&&!b[2].windows&&!b[4].windows)
   for(let k=1;k<b.length;k++)assert.ok(b[k].ground<=b[k-1].ground)
-  // The sharpest tier: boxes (10 triangles each) and the far ground round the camera (2 a 200 m cell) about 50 000.
-  assert.ok(b[0].max*10+2*Math.PI*(b[0].ground/GROUND_STEP)**2<=50000)
+  for(let k=1;k<b.length;k++)assert.ok(b[k].roofs<=b[k-1].roofs)
+  // The sharpest tier: boxes and pitched roofs (10 triangles each) and the far ground round the camera (2 a 200 m cell).
+  assert.ok((b[0].max+b[0].roofs)*10+2*Math.PI*(b[0].ground/GROUND_STEP)**2<=55000)
   assert.ok(REPICK>0&&REPICK<300)
 })
-test('haze: the street fog up to its end, out of it over the fade, then back into it with distance',()=>{
-  const n=58,f=365
-  assert.equal(haze(0,n,f),0)
-  assert.ok(near(haze(f-.01,n,f),1,1e-3))
-  // Continuous at the fog's end, then clearest just past the fade.
-  assert.ok(near(haze(f,n,f),1,1e-9))
-  // B1715: out of the fog slowly and not all the way, so no pale belt with bright boxes behind it.
-  const clear=haze(f+HAZE.fade,n,f)
-  assert.ok(clear<.55&&clear>=HAZE.base&&HAZE.base>=.35,clear)
-  assert.ok(HAZE.fade>=200,'no pop over a few dozen metres')
-  assert.ok(haze(f+90,n,f)>.65,'still mostly fog 90 m past the end')
-  let last=clear
-  for(let d=f+HAZE.fade;d<20000;d+=250){const h=haze(d,n,f);assert.ok(h>=last-1e-12);last=h}
+// The street fog's near and far (weather.js visibility) from a clear day to a storm.
+const fogs=[0,.23,.31,.57,.74,1].map(rain=>[300-245*rain,365-205*rain])
+const street=(d,n,f)=>{const t=Math.max(0,Math.min(1,(d-n)/(f-n)));return t*t*(3-2*t)}
+test('B1762: the haze never falls with distance, in any weather, so nothing nearer is a hole in what stands behind it',()=>{
+  for(const [n,f] of fogs)for(const kind of ['boxes','points','ground']){
+    assert.equal(haze(0,n,f,kind),0)
+    let last=0
+    for(let d=1;d<14000;d+=d<600?1:50){const h=haze(d,n,f,kind);assert.ok(h>=last-1e-12&&h<=1,[n,f,kind,d]+'');assert.ok(h-last<.1);last=h}
+  }
+})
+test('haze: the street fog as far as the box\'s own, then slowly into the distance',()=>{
+  const [n,f]=fogs[0],[from,to]=zone(n,f)
+  assert.ok(near(haze(from-1,n,f),street(from-1,n,f),1e-9),'as its real house up to where it takes over')
+  assert.ok(near(haze(from,n,f),HAZE.base,1e-9)&&from>n&&to<f&&to-from>15,'a cross-fade over some metres, done before the fog ends: '+[from,to])
+  assert.ok(haze(f,n,f)<.3&&haze(1500,n,f)<.6)
   assert.ok(haze(9000,n,f)>.9&&haze(9000,n,f)<1,'the TV tower from the old town is faint but there')
   // The spires keep more of their colour, so the landmarks still read; the far ground is a plane a little hazier than
   // the boxes on it, all fog colour only at the edge it is drawn to (no green or dark band along the horizon).
-  for(const d of [f+HAZE.fade,1500,3000]){
+  for(const d of [f,1500,3000]){
     const box=haze(d,n,f),land=haze(d,n,f,'ground')
     assert.ok(haze(d,n,f,'points')<box&&land>box&&land-box<.1,d+': '+land+' over '+box)
   }
   for(const level of [0,3]){const g=budget(level).ground;assert.equal(haze(g,n,f,'ground',g),1);assert.ok(haze(g*.5,n,f,'ground',g)<.9)}
-  assert.equal(haze(f-1,n,f,'points'),haze(f-1,n,f),'the same street fog inside it')
-  assert.ok(near(haze(f,n,f,'points'),1,1e-9)&&near(haze(f,n,f,'ground'),1,1e-9),'continuous at the fog\'s end')
   // In a storm the fog comes to 160 m and the skyline is nearly gone.
   assert.ok(thick(160)>.95&&near(thick(365),HAZE.base))
-  assert.ok(haze(800,20,160)>.95)
+  assert.ok(haze(800,55,160)>.95)
 })
-test('squeeze: depth kept to the fog\'s end, then within the band, still in order, inside the camera\'s 1100 m',()=>{
-  const f=365
-  assert.equal(squeeze(200,f),200)
-  let last=f
-  for(let d=f+1;d<40000;d*=1.3){const s=squeeze(d,f);assert.ok(s>last&&s<=d&&s<f+SQUEEZE.band);last=s}
-  // Two houses 50 m apart a kilometre off are still a depth step apart the depth buffer tells (≈0.2 m at 400 m).
-  assert.ok(squeeze(1050,f)-squeeze(1000,f)>.5)
-  assert.ok(f+SQUEEZE.band<1100)
+test('zone: the boxes take over between their own haze and a real house nearly lost, in every weather',()=>{
+  for(const v of [0,.1,.5,.93,1])assert.ok(near(street(unsmooth(v),0,1),v,1e-9))
+  for(const [n,f] of fogs){
+    const [from,to]=zone(n,f)
+    assert.ok(from>n&&to>from&&to<f+1,[n,f,from,to]+'')
+    assert.ok(near(street(from,n,f),thick(f),1e-6))
+    assert.equal(share(from,[from,to]),0);assert.equal(share(to,[from,to]),1)
+  }
+})
+test('squeeze: before the real house and all the fog has eaten, still in order, inside the camera\'s 1100 m',()=>{
+  for(const [n,f] of fogs){
+    const [from,to]=zone(n,f)
+    const start=from-(to-from)*SQUEEZE.lead;assert.equal(squeeze(start-5,n,f),start-5)
+    let last=start
+    for(let d=start+1;d<40000;d*=1.1){const s=squeeze(d,n,f);assert.ok(s>last&&s<=d);last=s}
+    // The furthest box is still before a real house at the fog's end; one just taken over stands metres before its house.
+    assert.ok(last<f,[n,f,last]+'')
+    if(to-from>15)assert.ok(from-squeeze(from,n,f)>2&&to-squeeze(to,n,f)>8,[from,to,squeeze(to,n,f)]+'')
+  }
 })
 test('windows: none by day, a sparse share at night',()=>{
   assert.equal(windowDensity({home:0,office:0}),0)
@@ -226,8 +286,8 @@ test('windows: none by day, a sparse share at night',()=>{
   assert.ok(windowDensity({home:1,office:1})<=.5)
 })
 test('the shader has the same numbers',()=>{
-  assert.match(glsl,/float skyHaze\(float d,float fogNear,float fogFar,float base,float ground\)/)
-  assert.match(glsl,new RegExp(HAZE.fade.toFixed(4)))
+  assert.match(glsl,/float skyHaze\(float d,float fogNear,float fogFar,float more,float ground\)/)
+  assert.match(glsl,new RegExp('b='+HAZE.base.toFixed(4)))
   assert.match(glsl,new RegExp((1-HAZE.edge).toFixed(4)))
   assert.match(glsl,new RegExp(SQUEEZE.scale.toFixed(4)))
 })

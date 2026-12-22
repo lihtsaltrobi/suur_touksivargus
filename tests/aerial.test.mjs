@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/vendor/three.module.min.js'
-import {AIR,airAt,stretch,depthOf,hazeOf,greyOf,seen,glsl,chunks,patchFog,skylineHaze} from '../public/aerial-rules.js'
+import {AIR,airAt,stretch,depthOf,hazeOf,greyOf,seen,glsl,chunks,patchFog} from '../public/aerial-rules.js'
+import {haze} from '../public/skyline-rules.js'
 import {plane} from '../public/plane-rules.js'
 
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
@@ -82,12 +83,10 @@ test('the vertex shader finds the way from the eye in the world, as three.js pla
   assert.match(chunks.vertex,/dot\( viewMatrix\[ 0 \]\.xyz, mvPosition\.xyz \)/)
 })
 
-test('the skyline beyond the fog\'s end: its haze and the houses\' together no more than the larger',()=>{
-  const a=at(365)
-  for(const h of [0,.1,.22,.5,1]){
-    const total=1-(1-a)*(1-skylineHaze(h,a,true))
-    assert.ok(Math.abs(total-Math.max(a,h))<1e-9,h+' '+total)
-    assert.equal(skylineHaze(h,a,false),h,'inside the fog it stands in for a house: both')
-  }
-  assert.match(src('skyline.js'),/if\(vSkyDepth>fogFar\)skyH=max\(0\.,\(skyH-skyA\)\/max\(1\.-skyA,1e-3\)\);/)
+test('B1762: the skyline takes the houses\' haze and then its own, the two together about what it had before, never thinning',()=>{
+  const total=(d,kind)=>1-(1-at(d))*(1-haze(d,300,365,kind))
+  assert.ok(total(700)>.4&&total(700)<.55,'a far box on a clear day '+total(700))
+  let last=0
+  for(let d=0;d<9000;d+=5){const t=total(d);assert.ok(t>=last-1e-9,'at '+d);last=t}
+  assert.match(src('skyline.js'),/gl_FragColor\.rgb=aerialHaze\(gl_FragColor\.rgb,vAerialWay,fogFar\);skyFog=aerialSky\(vAerialWay\);/)
 })

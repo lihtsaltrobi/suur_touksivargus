@@ -1,25 +1,26 @@
 // B1286: the city's skyline far off (rules: skyline-rules.js). Beyond the 3×3 tiles city.js builds round the camera
 // the street fog used to leave an empty horizon. Now every packed building (public/skyline.bin, tools/pack-skyline.mjs)
-// stands far off as one plain box, and the spires and the TV tower as points: two instanced meshes, standing on a
-// coarse far ground (sea, fields, built-up land) drawn only round the camera: three draws. In the built tiles the boxes
-// and that ground stand only beyond the fog's end, where the real houses are all fog colour, so nothing stands twice
-// or fights its real house. Up to the fog's end a box takes the street fog like the house it stands in for; beyond it
-// the boxes come out of the fog as a hazy, darker and bluer silhouette and sink back into the fog colour with distance
-// (the sky's own horizon, view.js), and their depth is squeezed just behind the fog, so the houses lost in it do not
-// cut holes in the skyline. At night a sparse scatter of windows lights up with the city's own (night.js shares), in
-// winter the roofs are white.
+// stands far off as one plain box (B1744: the old town's houses, towers and churches with their roofs on), and the spires
+// and the TV tower as points: two instanced meshes, standing on a coarse far ground (sea, fields, built-up land) drawn
+// only round the camera: three draws. In the built tiles the boxes and that ground take over from the real ones where the
+// street fog begins to eat those (skyline-rules.js zone): by a screen-door cross-fade over some twenty metres, each
+// drawn before its own house, so nothing stands twice. B1762: from there on they keep the haze the house had there and
+// only pale with distance, a hazy, darker and bluer silhouette that sinks into the fog colour (the sky's own horizon,
+// view.js); their depth is squeezed just behind that place, so nothing the fog has eaten cuts holes in them. At
+// night a sparse scatter of windows lights up with the city's own (night.js shares), in winter the roofs are white.
 import {T} from './art.js'
 import {G,onFrame,testApi,p,w,town,scene,camera} from './game.js'
 import {windows} from './lit-windows.js'
 import {cover} from './winter.js'
-import {decode,pick,budget,REPICK,palette,RED_ROOF,glsl,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,hole,groundIndex,COVER} from './skyline-rules.js'
+import {noise,dither} from './fade-art.js'
+import {decode,pick,standing,budget,REPICK,palette,COLOUR,RED_ROOF,OLD,BLIND,glsl,zone,BLUE,BLUE_OVER,HAZE,WINDOW,windowDensity,hole,groundIndex,COVER} from './skyline-rules.js'
 
 const F=v=>(+v).toFixed(4)
-const uniforms={skyNight:{value:0},skySnow:cover.snow,skyHole:{value:new T.Vector4()},skyGround:{value:budget(0).ground}}
+const uniforms={skyNight:{value:0},skySnow:cover.snow,skyHole:{value:new T.Vector4()},skyZone:{value:new T.Vector2(1e4,2e4)},fadeFrame:dither,skyGround:{value:budget(0).ground}}
 // kind: 'boxes' (with windows), 'points' or 'ground' (vertex colours).
 function look(kind){
   const win=kind==='boxes',flat=kind==='ground'
-  const m=new T.MeshLambertMaterial({color:0xffffff,vertexColors:flat})
+  const m=new T.MeshLambertMaterial({color:0xffffff,vertexColors:flat,side:win?T.DoubleSide:T.FrontSide})
   m.defines={...(win?{SKY_WINDOWS:''}:{}),...(flat?{SKY_GROUND:''}:{}),...(kind==='points'?{SKY_POINTS:''}:{})}
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,uniforms)
@@ -31,11 +32,27 @@ varying float vSkyDepth;varying float vSkyUp;varying float vSkyRoof;
 varying vec3 vSkyFace;varying float vSkySeed;
 #endif
 varying vec2 vSkyAt;
-${glsl}`).replace('#include <project_vertex>',`#include <project_vertex>
-	vSkyDepth=-mvPosition.z;vSkyUp=step(.9,normal.y);vSkyRoof=skyRoof;
-	// Beyond the fog's end the depth is squeezed along the ray: the same place on the screen, nearer in the depth.
+${glsl}`).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+#ifdef SKY_WINDOWS
+	// B1744: a roof is a box whose top is drawn together over its middle: a ridge along x, or a point.
+	float skyKind=floor(skyRoof*.5);
+	if(skyKind>2.5){
+		if(abs(normal.z)>.5)objectNormal=vec3(0.,1.,2.*normal.z);
+		else if(skyKind>3.5&&abs(normal.x)>.5)objectNormal=vec3(2.*normal.x,1.,0.);
+	}
+#endif`).replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef SKY_WINDOWS
+	if(skyKind>2.5&&position.y>.5){transformed.z=0.;if(skyKind>3.5)transformed.x=0.;}
+#endif`).replace('#include <project_vertex>',`#include <project_vertex>
+	vSkyDepth=-mvPosition.z;vSkyUp=step(.9,normal.y);vSkyRoof=mod(skyRoof,2.);
+	// Where the boxes take over the depth is squeezed: the same place on the screen, nearer in the depth.
 	// (mvPosition itself stays, so the light and the cloud shadows, cloudshade.js, fall where the box really is.)
-	if(vSkyDepth>fogFar){vec4 skyMv=mvPosition;skyMv.xyz*=skySqueeze(vSkyDepth,fogFar)/vSkyDepth;gl_Position=projectionMatrix*skyMv;}
+	float skyNear=skySqueeze(vSkyDepth,fogFar);
+	if(skyNear<vSkyDepth){
+		vec4 skyMv=mvPosition;skyMv.xyz*=skyNear/vSkyDepth;
+		vec4 skyClip=projectionMatrix*skyMv;
+		gl_Position=vec4(gl_Position.xy,skyClip.z/skyClip.w*gl_Position.w,gl_Position.w);
+	}
 #ifdef USE_INSTANCING
 	vSkyAt=(modelMatrix*instanceMatrix[3]).xz; // a box or a spire is in the built tiles as a whole, by its middle
 #else
@@ -43,20 +60,27 @@ ${glsl}`).replace('#include <project_vertex>',`#include <project_vertex>
 #endif
 #ifdef SKY_WINDOWS
 	vec3 skyScale=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-	vSkyFace=vec3(abs(normal.x)>.5?position.z*skyScale.z:position.x*skyScale.x,position.y*skyScale.y,1.-vSkyUp);
+	vSkyFace=vec3(abs(normal.x)>.5?position.z*skyScale.z:position.x*skyScale.x,position.y*skyScale.y,floor(skyRoof*.5));
+	if(vSkyFace.z>2.5&&(vSkyFace.z>3.5||abs(normal.x)<.5))vSkyUp=1.; // a pitched roof is all tiles but for its gables
+	vSkyFace.z=vSkyUp>.5||vSkyFace.z>1.5?0.:1.+vSkyFace.z;
 	vSkySeed=fract(instanceMatrix[3].x*.01371+instanceMatrix[3].z*.02913)*61.+normal.x*2.+normal.z;
 #endif`)
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform float skyNight;uniform float skySnow;uniform vec4 skyHole;uniform float skyGround;
+uniform float skyNight;uniform float skySnow;uniform vec4 skyHole;uniform float skyGround;uniform float fadeFrame;
 varying float vSkyDepth;varying float vSkyUp;varying float vSkyRoof;
 #ifdef SKY_WINDOWS
 varying vec3 vSkyFace;varying float vSkySeed;
 #endif
 varying vec2 vSkyAt;
 ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-	// In the built tiles the real houses and ground stand up to the fog's end; beyond it they are all fog colour and
-	// these stand in for them, out of the fog as smoothly as anywhere else.
-	if(vSkyDepth<fogFar&&all(greaterThan(vSkyAt,skyHole.xy))&&all(lessThan(vSkyAt,skyHole.zw)))discard;`).replace('#include <color_fragment>',`#include <color_fragment>
+	// In the built tiles the real houses and ground stand till the fog takes them; there these take over, pixel by pixel.
+	if(vSkyDepth<skyZone.y&&all(greaterThan(vSkyAt,skyHole.xy))&&all(lessThan(vSkyAt,skyHole.zw))
+		&&smoothstep(skyZone.x,skyZone.y,vSkyDepth)<=${noise()})discard;
+#ifdef SKY_WINDOWS
+	// Where a box's front goes and its real house has a yard there, its own far walls stand behind it, not the fogged
+	// real ones. Further off they are never seen.
+	if(!gl_FrontFacing&&vSkyDepth>skyZone.y+100.)discard;
+#endif`).replace('#include <color_fragment>',`#include <color_fragment>
 #ifdef SKY_GROUND
 	// Land under snow in winter, not the sea.
 	diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),skySnow*.8*step(vSkyRoof,.5));
@@ -74,36 +98,35 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
 	vec3 skyAir=vec3(1.);
 #else
 #ifdef SKY_POINTS
-	float skyH=skyHaze(vSkyDepth,fogNear,fogFar,${F(HAZE.spire)},0.);
+	float skyH=skyHaze(vSkyDepth,fogNear,fogFar,${F(-HAZE.spire)},0.);
 #else
-	float skyH=skyHaze(vSkyDepth,fogNear,fogFar,${F(HAZE.base)},0.);
+	float skyH=skyHaze(vSkyDepth,fogNear,fogFar,0.,0.);
 	// The shade sides take more of the haze (its own colour's darkness), so far boxes do not hover over the ground.
 	float skyLit=skyH;
-	if(vSkyDepth>fogFar)skyH=1.-(1.-skyH)*(1.-${F(HAZE.shade)}*(1.-smoothstep(.15,.6,dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))));
+	skyH=1.-(1.-skyH)*(1.-${F(HAZE.shade)}*smoothstep(skyZone.x,skyZone.y,vSkyDepth)*(1.-smoothstep(.15,.6,dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))));
 #endif
-	vec3 skyAir=mix(vec3(1.),vec3(${BLUE.map(F).join(',')}),smoothstep(fogFar,fogFar+${F(BLUE_OVER)},vSkyDepth));
+	vec3 skyAir=mix(vec3(1.),vec3(${BLUE.map(F).join(',')}),smoothstep(skyZone.x,skyZone.x+${F(BLUE_OVER)},vSkyDepth));
 #endif
-	// B1253: the houses' aerial haze up to the fog's end (aerial.js, in the fog chunks), and the sky's colour in
-	// this direction for the fog, so the skyline goes on where the real houses went into the haze. Beyond the fog's
-	// end its own haze already counts the air up to there: together no more than the larger of the two.
+	// B1253: the houses' aerial haze up to the fog's end (aerial.js, in the fog chunks) under it, as on them, and the
+	// sky's colour in this direction for the fog, so the skyline goes on where the real houses went into the haze.
 	vec3 skyFog=fogColor;gl_FragColor.rgb*=skyAir;
 	if(aerialTone.x>0.){
-		float skyA=aerialTone.x*(1.-exp(-aerialDepth(vAerialWay,fogFar)));
-		if(vSkyDepth>fogFar)skyH=max(0.,(skyH-skyA)/max(1.-skyA,1e-3));
 		gl_FragColor.rgb=aerialHaze(gl_FragColor.rgb,vAerialWay,fogFar);skyFog=aerialSky(vAerialWay);
 	}
 	gl_FragColor.rgb=mix(gl_FragColor.rgb,skyFog,skyH);
 #ifdef SKY_WINDOWS
 	if(skyNight>0.&&vSkyFace.z>.5){
 		vec2 cell=vSkyFace.xy/vec2(${F(WINDOW.bay)},${F(WINDOW.storey)}),id=floor(cell),f=fract(cell);
-		float on=step(skyHash(vec3(id,vSkySeed)),skyNight)*step(.22,f.x)*step(f.x,.78)*step(.3,f.y)*step(f.y,.78)*step(.5,id.y);
+		// B1744: in the old town few, small and warm ones.
+		float old=step(1.5,vSkyFace.z),lit=skyNight*mix(1.,${F(WINDOW.old)},old);
+		float on=step(skyHash(vec3(id,vSkySeed)),lit)*step(mix(.22,.3,old),f.x)*step(f.x,mix(.78,.7,old))*step(mix(.3,.34,old),f.y)*step(f.y,mix(.78,.72,old))*step(.5,id.y);
 		// A window smaller than a pixel would flicker: far off the wall glows with the share lit instead.
-		on=mix(on,skyNight*.31,smoothstep(.3,.8,max(fwidth(cell.x),fwidth(cell.y))));
-		gl_FragColor.rgb+=vec3(1.,.74,.42)*on*${F(WINDOW.lit)}*(1.-.7*skyLit*skyLit); // B1715: lights carry through the thinner part of the haze
+		on=mix(on,lit*mix(.27,.15,old),smoothstep(.3,.8,max(fwidth(cell.x),fwidth(cell.y))));
+		gl_FragColor.rgb+=mix(vec3(1.,.74,.42),vec3(1.,.62,.28),old)*on*${F(WINDOW.lit)}*(1.-.7*skyLit*skyLit); // B1715: lights carry through the thinner part of the haze
 	}
 #endif`)
   }
-  m.customProgramCacheKey=()=>'b1286-skyline-'+kind
+  m.customProgramCacheKey=()=>'b1744-skyline-'+kind
   return m
 }
 // A unit box standing on its base, without the bottom; an eight-sided point on its base, open below.
@@ -152,7 +175,7 @@ function groundMesh(grounds){
 
 const colours=palette.map(h=>new T.Color().setHex(h))
 let data=null,asked=false,boxes=null,points=null,land=null,windowsOn=false
-const at={x:Infinity,z:Infinity,level:-1}
+const at={x:Infinity,z:Infinity,level:-1},fogAt={near:-1,far:-1}
 async function load(){
   asked=true
   try{
@@ -164,25 +187,31 @@ async function load(){
   }catch(e){console.warn('skyline',e.message)}
 }
 function place(){
-  const level=G.quality||0,{max,windows:win,ground:reach}=budget(level)
+  const level=G.quality||0,{windows:win,ground:reach}=budget(level)
   if(!boxes){
-    boxes=instanced(boxGeometry(),look('boxes'),budget(0).max,'Kauge siluett')
+    boxes=instanced(boxGeometry(),look('boxes'),budget(0).max+budget(0).roofs,'Kauge siluett')
     points=instanced(pointGeometry(),look('points'),Math.max(64,data.spires.n),'Kauged tornid')
     if(data.grounds.length)land=groundMesh(data.grounds)
   }
   const c=camera.position,chosen=pick(data,c.x,c.z,level)
   const e=boxes.instanceMatrix.array,roof=boxes.geometry.attributes.skyRoof.array,{x,z,w:W,d:D,a,h,ground,tone}=data.boxes
   let n=0
-  for(const k of chosen.boxes.slice(0,max)){
+  standing(data,chosen.boxes,c.x,c.z,level,(k,lo,hi,kind)=>{
     const cs=Math.cos(a[k]),sn=Math.sin(a[k]),o=n*16
-    e[o]=cs*W[k];e[o+1]=0;e[o+2]=sn*W[k];e[o+3]=0
-    e[o+4]=0;e[o+5]=h[k];e[o+6]=0;e[o+7]=0
-    e[o+8]=-sn*D[k];e[o+9]=0;e[o+10]=cs*D[k];e[o+11]=0
-    e[o+12]=x[k];e[o+13]=ground[k];e[o+14]=z[k];e[o+15]=1
-    colours[(tone[k]&127)%colours.length].toArray(boxes.instanceColor.array,n*3)
-    roof[n]=tone[k]&RED_ROOF?1:0
+    // The box's own x and z axes; a gable's ridge (x) runs along the longer side.
+    let wx=cs*W[k],wz=sn*W[k],dx=-sn*D[k],dz=cs*D[k]
+    if(kind===1&&D[k]>W[k])[wx,wz,dx,dz]=[dx,dz,-wx,-wz]
+    e[o]=wx;e[o+1]=0;e[o+2]=wz;e[o+3]=0
+    e[o+4]=0;e[o+5]=hi-lo;e[o+6]=0;e[o+7]=0
+    e[o+8]=dx;e[o+9]=0;e[o+10]=dz;e[o+11]=0
+    e[o+12]=x[k];e[o+13]=ground[k]+lo;e[o+14]=z[k];e[o+15]=1
+    const t=tone[k]
+    colours[(t&COLOUR)%colours.length].toArray(boxes.instanceColor.array,n*3)
+    // Read back in the shader: the roof's colour, then twice what it is: 0 a block with windows, 1 an old house, 2 no windows,
+    // 3 a gable roof, 4 a point.
+    roof[n]=(t&RED_ROOF?1:0)+2*(kind?2+kind:t&BLIND?2:t&OLD?1:0)
     n++
-  }
+  })
   boxes.count=n
   const s=data.spires,pe=points.instanceMatrix.array
   let m=0
@@ -190,7 +219,7 @@ function place(){
     const r=s.r[k],o=m*16
     pe.fill(0,o,o+16);pe[o]=r;pe[o+5]=s.top[k]-s.base[k];pe[o+10]=r
     pe[o+12]=s.x[k];pe[o+13]=s.ground[k]+s.base[k];pe[o+14]=s.z[k];pe[o+15]=1
-    colours[(s.tone[k]&127)%colours.length].toArray(points.instanceColor.array,m*3)
+    colours[(s.tone[k]&COLOUR)%colours.length].toArray(points.instanceColor.array,m*3)
     m++
   }
   points.count=m
@@ -219,6 +248,8 @@ onFrame(506,()=>{
   let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity
   for(const t of town.tiles.values()){x0=Math.min(x0,t.x-150);z0=Math.min(z0,t.z-150);x1=Math.max(x1,t.x+150);z1=Math.max(z1,t.z+150)}
   if(x0<x1)uniforms.skyHole.value.set(x0,z0,x1,z1);else uniforms.skyHole.value.set(...hole(c.x,c.z))
+  const {near,far}=scene.fog
+  if(near!==fogAt.near||far!==fogAt.far){fogAt.near=near;fogAt.far=far;uniforms.skyZone.value.fromArray(zone(near,far))}
   uniforms.skyNight.value=windowsOn?windowDensity({home:windows.home.value,office:windows.office.value}):0
 })
 testApi({skyline:{get loaded(){return !!data},get boxes(){return boxes?.count||0},get spires(){return points?.count||0},

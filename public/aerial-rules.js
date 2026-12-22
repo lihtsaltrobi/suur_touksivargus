@@ -6,8 +6,9 @@
 // stay clear (B1436: no blue veil), most from 200 m to the fog's end. The air is thickest low down: the haze is
 // summed along the ray through a density that falls with height above the low ground around the camera (mist.js
 // samples it), so from a roof or a plane looking down the city stays sharp. Past the fog's end nothing is added (the
-// skyline, B1286, takes over with its own haze from there). The fog itself then takes on the sky's colour in its
-// direction too (the dome's gradient, sky-rules.js), so a house going into the fog goes into the sky behind it.
+// skyline, B1286, takes the same haze up to there and thickens its own slowly beyond). The fog itself then takes on
+// the sky's colour in its direction too (the dome's gradient, sky-rules.js), so a house going into the fog goes into
+// the sky behind it.
 import {skyShader,duskAt} from './sky-rules.js'
 
 const clamp=v=>Math.max(0,Math.min(1,v))
@@ -103,6 +104,3 @@ export function patchFog(fragment){
   const mid=at+'\t#endif\n'.length
   return fragment.slice(0,mid)+chunks.haze+fragment.slice(mid,end)+chunks.sky+fragment.slice(end)
 }
-// The skyline's own haze beyond the fog's end (skyline-rules.js haze) already counts the air up to there: with the
-// aerial haze a (up to the fog's end) laid first, it keeps only what is left, so together they make the larger one.
-export const skylineHaze=(h,a,beyond)=>beyond?Math.max(0,(h-a)/Math.max(1-a,1e-3)):h
