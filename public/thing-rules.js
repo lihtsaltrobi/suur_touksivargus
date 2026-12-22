@@ -13,6 +13,10 @@ export const things={
   shelter:{name:'Ootekoda',holds:24,made:'glass',glass:true,apart:true},
   bench:{name:'Pink',holds:5,made:'wood',apart:true},
   bin:{name:'Prügikast',holds:3,made:'tin',litter:true},
+  // B1808: the traffic lights' posts (jams-art.js), the walkers' thinner ones, and the posts of the trolley wires (verges.js).
+  trafficLight:{name:'Valgusfoor',holds:8,made:'metal'},
+  walkLight:{name:'Jalakäijate foor',holds:4,made:'metal'},
+  wirePost:{name:'Kontaktliini post',holds:14,made:'metal'},
   bollard:{name:'Põllard',holds:30,made:'metal'}, // B1618: at the town's dropped kerbs (street-bins.js)
   // B1550: the advert boards (ads.js): a big one on two steel legs beside a main road, a pavement board.
   adBig:{name:'Reklaamtahvel',holds:16,made:'metal'},
@@ -117,7 +121,8 @@ export function nearest(b,x,z){
   const dx=x-b.x,dz=z-b.z,u=Math.max(-b.w/2,Math.min(b.w/2,dx*b.c-dz*b.s)),v=Math.max(-b.d/2,Math.min(b.d/2,dz*b.c+dx*b.s))
   return {x:b.x+u*b.c+v*b.s,z:b.z-u*b.s+v*b.c}
 }
-export const same=(q,k,x,z)=>q.kind===k&&Math.hypot(q.x-x,q.z-z)<1.5
+// B1808: .5 m, as two lights or signs may stand .8 m apart; everybody has the same places, to the centimetre.
+export const same=(q,k,x,z)=>q.kind===k&&Math.hypot(q.x-x,q.z-z)<.5
 
 // What is left of the thing after a blow. An engine leaning on it counts too: a lamp post gives in after about
 // a second, so a car that has stopped against one is never stuck there.

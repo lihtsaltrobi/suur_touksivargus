@@ -4,6 +4,7 @@ import {streetBins} from './street-bins.js'
 import {streetUtilities} from './street-utilities.js'
 import {streetStories} from './street-stories.js'
 import {contactPads} from './contact-pads.js'
+import {roadPosts} from './road-posts.js'
 import {stepNpc,poseDue} from './npc-motion.js'
 import {lie as groundLie,settle as easeTilt} from './ground-contact-rules.js'
 import {standing,lying} from './standing.js'
@@ -119,7 +120,7 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   lightArt(t.g,t.signals,(x,z)=>terrain(t,x,z)) // and the poles with their lamps
   t.yields=crossings.yields
   for(const y of t.yields)for(const q of y.points)q.y=terrain(t,q.x,q.z)+.08
-  signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z))
+  const zebraSigns=signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z))
   t.crossWalks=crossings.walks
   yield
   const walking=walkerWays(t) // B1778: where people may walk here
@@ -541,14 +542,17 @@ export function* roads(t,heightAt,stolen,fallen,walls,watched){
   yield* posters(t,distance,inside) // B1480: election posters on its lamp posts, shelters and walls
   yield
   // B1618: more bins and bollards, last, clear of all the rest; then a contact pad under everything that stands there,
-  // the traffic lights' poles and the crossings' sign posts too.
+  // the traffic lights' poles and the crossings' sign posts too: B1808: they are things like the rest, made solid here,
+  // after all that keeps clear of things has found its place, so that nothing in the street moves for it.
   yield* streetBins(t,inside)
   yield // B1734: each of these a step
   yield* streetUtilities(t,inside,distance) // B1279: distribution cabinets and yard transformer houses, padded below too
   yield
   yield* streetStories(t,inside,distance) // B1283: yards, bike racks, a cart, gloves on posts, bottle bags, leaf piles
   yield
-  yield* contactPads(t,[...t.signals.flatMap(s=>s.arms.filter(a=>a.pole).map(a=>[a.pole.x,a.pole.z,.12])),...crossings.signs.map(q=>[q.x,q.z,.06])].filter(([x,z])=>ownTile(x,z)))
+  roadPosts(t,crossings.signs,zebraSigns,(x,z)=>terrain(t,x,z))
+  yield
+  yield* contactPads(t)
   yield
   yield* decals(t,distance,inside) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts
   yield* litter(t) // B1267: fallen leaves under the trees, in the gutters and along the pavement's edge

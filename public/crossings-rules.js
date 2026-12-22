@@ -157,7 +157,8 @@ export function signSpots(c,covered=()=>null){
   for(const side of [1,-1]){
     const facing=way.oneway?1:side,along=-(half+SIGN.edge)*facing,[ox,oz]=across(dir,side*o)
     const x=p[0]+dir[0]*along+ox,z=p[1]+dir[1]*along+oz
-    if(covered(x,z,way,-.3))continue
+    // B1808: nor in the lane of its own street, where that turns back on itself (a bus loop): the post is solid.
+    if(covered(x,z,way,-.3)||covered(x,z,{bridge:way.bridge},.3))continue
     out.push({x,z,a:Math.atan2(-dir[0]*facing,-dir[1]*facing)})
   }
   return out

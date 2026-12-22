@@ -177,7 +177,7 @@ function standing(cam){
   for(const t of town.tiles.values()){
     if(Math.abs(t.x-cam.x)>REACH+170||Math.abs(t.z-cam.z)>REACH+170)continue
     for(const s of t.signals||[])for(const arm of s.arms){
-      if(!arm.lamps||!arm.pole||!arm.shown)continue
+      if(!arm.lamps||!arm.pole||!arm.shown||arm.thing?.was)continue // B1808: a knocked down light shines nowhere
       const on=signalLamps.lit[arm.shown]
       if(!on||!(on[0]||on[1]||on[2]))continue
       const q=lampsOf(arm)

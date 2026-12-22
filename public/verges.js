@@ -142,6 +142,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
         const pole=group(t.g,X,h,Z,g.rotation.y)
         cyl(pole,0x47535d,0,3.05,0,.16,6.1,.16)
         box(pole,0x47535d,-d/2,5.98,0,Math.abs(d)+1,.09,.085)
+        ;(t.wirePosts??=[]).push({x:X,y:h,z:Z,g:pole}) // B1808: solid (road-posts.js)
         break
       }
     }

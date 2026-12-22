@@ -17,9 +17,11 @@ const lit={red:[1,0,0],amber:[0,1,0],green:[0,0,1],flash:[0,1,0],dark:[0,0,0]} /
 export const signalLamps={colours:colours.map(c=>c[0]),lit}
 const m=new T.Matrix4(),q=new T.Quaternion(),v=new T.Vector3(),size=new T.Vector3(),up=new T.Vector3(0,1,0)
 // The poles with their heads at their places ([{matrix, shapes}]) as one shape.
+// B1808: each light o gets its own stretch of the shape as its plate, corners and faces, so things.js can take it out.
 function planted(list){
   const pos=[],way=[],index=[],turn=new T.Matrix3()
-  for(const {matrix,shapes} of list){
+  for(const {o,matrix,shapes} of list){
+    const from=pos.length/3,face=index.length
     turn.getNormalMatrix(matrix)
     for(const {index:own,attributes:{position,normal}} of shapes){
       const base=pos.length/3
@@ -29,6 +31,7 @@ function planted(list){
       }
       for(let i=0;i<own.count;i++)index.push(base+own.getX(i))
     }
+    o.plate={mesh:null,from,count:pos.length/3-from,faces:[face,index.length-face]}
   }
   const geo=new T.BufferGeometry();geo.setIndex(index)
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(way,3))
@@ -36,7 +39,7 @@ function planted(list){
 }
 
 // Builds the tile's lights into g; ground(x, z) the height there. Each arm and each walk head gets .lamps {mesh, at}
-// for shows() and showWalk().
+// for shows() and showWalk(), with unlit the colours of its lamps when they are off (B1808), and .plate (planted()).
 export function lightArt(g,signals,ground){
   const arms=signals.flatMap(s=>s.arms.filter(a=>a.pole&&!a.off)),walks=signals.flatMap(s=>s.walks||[]) // B1190: walks
   if(!arms.length&&!walks.length)return null
@@ -45,8 +48,8 @@ export function lightArt(g,signals,ground){
   function plant(o,{x,z,a},shapes,colours,{w,h,d,top,step,out}){
     const y=ground(x,z)
     q.setFromAxisAngle(up,a)
-    poles.push({shapes,matrix:new T.Matrix4().compose(v.set(x,y,z),q,size.set(1,1,1))})
-    o.lamps={mesh:lamps,at};o.shown=null
+    poles.push({o,shapes,matrix:new T.Matrix4().compose(v.set(x,y,z),q,size.set(1,1,1))})
+    o.lamps={mesh:lamps,at,unlit:colours.map(c=>c[1])};o.shown=null
     colours.forEach((c,k)=>{
       v.set(0,top-k*step,out).applyQuaternion(q).add({x,y,z})
       lamps.setMatrixAt(at,m.compose(v,q,size.set(w,h,d)));lamps.setColorAt(at++,c[1])
@@ -55,6 +58,7 @@ export function lightArt(g,signals,ground){
   for(const arm of arms)plant(arm,arm.pole,[poleGeo,headGeo],colours,{w:.22,h:.22,d:.05,top:3.37,step:.32,out:.14})
   for(const head of walks)plant(head,head,[postGeo,boxGeo],walkColours,{w:.2,h:.22,d:.04,top:2.6,step:.29,out:.11})
   const posts=new T.Mesh(planted(poles),dark);posts.userData.tileGeometry=true
+  for(const {o} of poles)o.plate.mesh=posts
   posts.name=lamps.name='Valgusfoorid'
   g.add(posts,lamps)
   return lamps

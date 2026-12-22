@@ -130,6 +130,9 @@ test('B978: the sign 611 stands on each kerb at the edge the traffic on that sid
     assert.ok(along*going<0,'at the edge they come to');assert.ok(f[0]*going<-.99,'facing them')
   }
   // On a one-way street both face its traffic.
+  // B1808: a bus loop that comes back over the spot: no solid post in its own lane.
+  const loop={line:[[0,0],[100,0],[100,5],[0,5]],width:6,oneway:false,lanes:0,name:'Balti jaam'},looped=all([loop],[[50,0,KIND.zebra]])
+  assert.equal(signSpots(looped.c[0],()=>null).length,2);assert.equal(signSpots(looped.c[0],looped.covered).length,1)
   const one=signSpots(all([{...ew,oneway:true}],[[50,0,KIND.zebra]]).c[0])
   assert.equal(one.length,2);assert.ok(one.every(s=>Math.sin(s.a)<-.99&&s.x<50))
 })

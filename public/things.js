@@ -28,13 +28,17 @@ const platesOf=q=>q.plate?[q.plate,...q.plates||[]]:q.plates||[]
 // The drawn pieces of a thing with their places in the world, taken before it disappears.
 function pieces(q){
   const list=[],m=new T.Matrix4()
-  q.parts.forEach(({mesh,i},k)=>{
+  const looks=[] // B1808: a part with its own picture (whole: a crossing sign) flies as it is, not as plain paint
+  q.parts.forEach(({mesh,i,colour,whole},k)=>{
     // Taken out of the tile already (lifted, B1200): where it stood.
     if(q.was)m.copy(q.was[k]);else mesh.getMatrixAt(i,m)
-    const color=new T.Color();mesh.getColorAt(i,color)
+    if(whole)return looks.push({geometry:mesh.geometry,material:mesh.material,matrix:mesh.matrixWorld.clone().multiply(m)})
+    // B1808: colour is a traffic light's lamp switched off: one that lies there is dark.
+    const color=new T.Color();if(colour)color.copy(colour);else mesh.getColorAt(i,color)
     list.push({m:{geometry:mesh.geometry,material:{color}},matrix:mesh.matrixWorld.clone().multiply(m)})
   })
   const plates=q.meshes.filter(o=>o.parent&&!q.parts.some(x=>x.mesh===o)).map(o=>({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()}))
+  plates.push(...looks)
   for(const plate of platesOf(q)){
     if(!plate.mesh)continue
     const {mesh,from,count}=plate,geometry=new T.BufferGeometry()
@@ -43,7 +47,9 @@ function pieces(q){
       if(!a)continue // B1617: the advert mesh is lit, so its plates take their normals along; B1240: decals their tints; B1704: atlas signs their two colours
       geometry.setAttribute(name,new T.BufferAttribute(was?was.slice():a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize))
     }
-    geometry.setIndex(Array.from({length:count/4},(_,k)=>[0,1,2,2,1,3].map(n=>n+k*4)).flat())
+    // Quads, or the faces it names (B1808: a traffic light's post and head, jams-art.js planted()).
+    geometry.setIndex(plate.faces?Array.from(mesh.geometry.index.array.subarray(plate.faces[0],plate.faces[0]+plate.faces[1]),n=>n-from)
+      :Array.from({length:count/4},(_,k)=>[0,1,2,2,1,3].map(n=>n+k*4)).flat())
     plates.push({geometry,material:mesh.material,matrix:mesh.matrixWorld.clone(),own:true})
   }
   return {list,plates}
@@ -132,12 +138,13 @@ function scatter(q,angle,speed){
   shards.push({g,list,since:G.elapsed,high})
 }
 const find=(kind,x,z)=>{
-  for(const t of town.tiles.values())if(Math.abs(t.x-x)<152&&Math.abs(t.z-z)<152){const q=t.things?.find(q=>same(q,kind,x,z));if(q)return q}
+  // B1808: a junction's lights belong to the tile of its middle, and some stand past that tile's edge.
+  for(const t of town.tiles.values())if(Math.abs(t.x-x)<200&&Math.abs(t.z-z)<200){const q=t.things?.find(q=>same(q,kind,x,z));if(q)return q}
 }
 // The thing at this place breaks, for everyone. Wherever it is not drawn yet it is at least remembered.
 // B1200: old, from the room state: it broke a while ago, so it is only gone (or lies there, if near); h: lifted.
 function smash({k,x,z,a,v,h,until},old=false){
-  if(broken.some(b=>b.kind===k&&Math.hypot(b.x-x,b.z-z)<1.5))return
+  if(broken.some(b=>same(b,k,x,z)))return
   const q=find(k,x,z)
   broken.push({kind:k,x,z,until:until??net.now()/1000+mended})
   if(!q||q.was)return
@@ -184,7 +191,7 @@ function share(e,tries=4){
   if(w.game||p.room!=='city'||state[key])return
   let n=0;for(const k in state)if(k.startsWith('broke:'))n++
   if(n>=MOST)return
-  const b=broken.find(b=>b.kind===e.k&&Math.hypot(b.x-e.x,b.z-e.z)<1.5)
+  const b=broken.find(b=>same(b,e.k,e.x,e.z))
   if(!b)return
   net.change({[key]:{...e,until:Math.round(b.until)}},null,()=>{if(tries>1&&net.online)setTimeout(()=>share(e,tries-1),300+Math.random()*400)})
 }
@@ -251,7 +258,7 @@ function rest(o){
 function landed(b){
   b.shared=true
   if(w.game||p.room!=='city'||!net.online)return
-  const q=b.q,until=broken.find(x=>x.kind===q.kind&&Math.hypot(x.x-q.x,x.z-q.z)<1.5)?.until??net.now()/1000+mended
+  const q=b.q,until=broken.find(b=>same(b,q.kind,q.x,q.z))?.until??net.now()/1000+mended
   const e=movedEntry(q.kind,q.x,q.z,b.g.position.x,b.g.position.z,b.g.rotation.y%(2*Math.PI),until)
   if(!validMoved(movedKey(e.k,e.x,e.z),e))return
   net.change(movedChange(net.state,e),null,()=>{})

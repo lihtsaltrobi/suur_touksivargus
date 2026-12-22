@@ -22,7 +22,9 @@ export const masses={
   lamp:post(90,200),
   sign:post(25,40),
   stop:post(35,50),
-  trafficLight:post(150,260),
+  // B1808: the crossing lights' posts, between a sign and a lamp post: a car breaks one from 49 km/h, the walkers' thin
+  // one from 35; a trolley wire's post is the strongest, from 77.
+  trafficLight:post(80,120),walkLight:post(45,60),wirePost:post(220,300),
   // B1648: a bollard at a crossing gives way like a sign: it bends over and the car hardly feels it (artur #21741).
   bollard:post(40,40,.5),
   shelter:post(420,150,.8),
