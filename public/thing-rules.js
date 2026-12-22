@@ -43,8 +43,8 @@ export const hulls={
   Coupe:{name:'Põrsas',holds:29,made:'body',size:[1.94,4.5],high:1.28},
   Crossover:{name:'Põrsa maastur',holds:60,made:'body',size:[2,4.8],high:1.75},
   Estate:{name:'Universaal',holds:35,made:'body',size:[1.9,4.7],high:1.5},
-  Wagon:{name:'Kombi',holds:36,made:'body',size:[1.9,4.8],high:1.52},
-  Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.5],high:1.38},
+  Wagon:{name:'Kombi',holds:36,made:'body',size:[1.86,4.85],high:1.43}, // B1819: this and the Saloon as saloon.glb is
+  Saloon:{name:'Sedaan',holds:30,made:'body',size:[1.86,4.72],high:1.42},
   SUV:{name:'Maastur',holds:56,made:'body',size:[2,4.7],high:1.85},
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},
   // B1396

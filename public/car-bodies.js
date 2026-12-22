@@ -8,9 +8,9 @@ import {hulls} from './thing-rules.js'
 // window]. Front at negative v (see toLocal); between the feet of the glass and the roof the top rises evenly.
 const shapes={
   Car:[.96,-1,-.18,1.7,1.94], // B1819: the compact hatchback, its roof carried to the tailgate
-  Saloon:[.84,-1.23,-.44,.92,1.47],
+  Saloon:[.98,-.92,-.05,1.08,1.72], // B1819: and the Wagon, saloon.glb
   Estate:[.92,-1.29,-.73,1.93,2.17],
-  Wagon:[.93,-1.39,-.91,2.15,2.23],
+  Wagon:[.95,-.92,-.05,2.08,2.34],
   SUV:[1.16,-1.23,-.83,1.83,2.07],
   Crossover:[1.02,-1.28,-.63,1.07,2.12],
   Sport:[.76,-.6,.2,.75,2.1], // B1619: the 911-like roof arching over to the tail

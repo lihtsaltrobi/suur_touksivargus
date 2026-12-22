@@ -8,8 +8,8 @@ export const spots={
   Crossover:{front:[.72,.9,-2.46],rear:[.78,1,2.38]},
   SUV:{front:[.74,.88,-2.33],rear:[.84,.98,2.32]},
   Estate:{front:[.64,.64,-2.38],rear:[.82,.78,2.38]},
-  Wagon:{front:[.6,.66,-2.38],rear:[.74,.82,2.36]},
-  Saloon:{front:[.6,.6,-2.25],rear:[.66,.7,2.24]},
+  Wagon:{front:[.62,.72,-2.27],rear:[.72,.86,2.38]}, // B1819: saloon.glb, and the Saloon
+  Saloon:{front:[.62,.72,-2.27],rear:[.72,.82,2.31]},
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
   Patrol:{front:[.66,.71,-2.17],rear:[.76,.87,2.2]},
   PatrolVan:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},

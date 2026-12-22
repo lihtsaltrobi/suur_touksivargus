@@ -59,8 +59,7 @@ const doors={
   Crossover:{half:1,hinge:-.74,length:1.1,sill:.5,waist:1,top:1.56,inset:.16},
   SUV:{half:1,hinge:-.72,length:1.1,sill:.58,waist:1.13,top:1.7,inset:.1},
   Estate:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.9,top:1.36,inset:.14},
-  Wagon:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.92,top:1.4,inset:.14},
-  Saloon:{half:.93,hinge:-.72,length:1.1,sill:.3,waist:.86,top:1.3,inset:.15},
+  Saloon:{half:.91,hinge:-.66,length:1.1,sill:.27,waist:.925,top:1.32,inset:.19}, // B1819: saloon.glb, the same doors on its estate
   Van:{half:.99,hinge:-1.33,length:1.18,sill:.38,waist:1.2,top:2.02,inset:.1},
   Truck:{half:1.25,hinge:-3.83,length:1.1,sill:1.09,waist:1.69,top:2.45,inset:.05},
   Rig:{half:1.25,hinge:-2.77,length:1.1,sill:1.09,waist:1.69,top:2.72,inset:.05},
@@ -70,6 +69,7 @@ const doors={
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563
 }
 doors.Touring=doors.Hatch
+doors.Wagon=doors.Saloon
 doors.Patrol=doors.Mupo={half:.905,hinge:-.72,length:1.12,sill:.27,waist:.9,top:1.34,inset:.2} // B1820: the police estate
 // The body of a car that rides as a Car: a ride-hailing taxi's, a patrol or MUPO car's.
 const coachOf=q=>q.cab?bodyOf(q.color):officialBody(q)

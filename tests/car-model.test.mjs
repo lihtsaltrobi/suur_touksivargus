@@ -79,3 +79,60 @@ test('without the file the hand-built car stands in, as narrow',async()=>{
     assert.ok(tris(m.geometry)<2500);assert.equal(m.geometry.userData.pieces.filter(p=>p.kind==='wheel').length,4);assert.ok(max.x-min.x<2.05)
   }finally{blender.Car=kept}
 })
+// B1819: the family saloon and its estate (tools/blender/saloon.py, public/models/saloon.glb).
+const family={Saloon:4.7,Wagon:4.77}
+test('saloon.glb holds the saloon and its estate, a wheel for both and two plainer bodies each, inside their collision size',()=>{
+  assert.ok(statSync(new URL('../public/models/saloon.glb',import.meta.url)).size<250e3)
+  for(const [type,long] of Object.entries(family)){
+    const parts=blender[type];assert.ok(parts,type)
+    for(const name of ['paint','glass','head','tail','black','chrome','wheel_tyre','wheel_rim','lod1_paint','lod1_glass','lod1_head','lod1_tail','lod2_paint','lod2_glass','lod2_head','lod2_tail'])assert.ok(parts.has(name),type+' '+name)
+    for(const name of parts.keys())assert.ok(name.replace(/^(wheel|lod1|lod2)_/,'') in looks,name)
+    const {min,max}=boxOf(parts.get('paint')),flank=boxOf(parts.get('well')).max.x*2,[w,l]=hulls[type].size
+    assert.ok(Math.abs(max.z-min.z-long)<.05,type+' '+(max.z-min.z));assert.ok(flank>1.8&&flank<=w,type+' '+flank)
+    assert.ok(max.z<=l/2&&min.z>=-l/2&&l<long+.1,type+' '+[min.z,max.z]);assert.ok(max.x<w/2+.14,'only the mirrors stand out')
+    assert.ok(Math.abs(max.y-hulls[type].high)<.03,type+' '+max.y)
+    const [track,front,rear,size]=wheelSpots[type],tyre=boxOf(parts.get('wheel_tyre'))
+    assert.ok(Math.abs(tyre.max.y-size/2)<.006);assert.ok(track+tyre.max.x<flank/2+.01);assert.ok(-front===rear&&Math.abs(rear-front-2.8)<1e-9)
+    const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots[type]
+    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
+    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
+  }
+  // Told apart by the back: behind the rear axle the saloon has a low boot, the estate its roof.
+  const over=(type,z)=>new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(new T.Mesh(blender[type].get('paint'),new T.MeshBasicMaterial({side:T.DoubleSide})))[0].point.y
+  assert.ok(over('Saloon',2)<1.06&&over('Wagon',2)>1.35)
+  assert.ok(boxOf(blender.Saloon.get('glass')).max.z<1.8,'the window of the saloon ends ahead of the boot');assert.ok(boxOf(blender.Wagon.get('glass')).max.z>2.2)
+})
+test('each is one baked mesh with four wheels and two wipers; the plainer bodies are light and keep the outline',()=>{
+  for(const type of Object.keys(family)){
+    const list=meshesOf(vehicle(new T.Group(),type,0x1f5fd6));assert.equal(list.length,1);assert.equal(list[0].material,painted)
+    const geo=list[0].geometry,k=kinds(geo);for(const want of [GLASS,HEAD,TAIL,PAINT])assert.ok(k.has(want),type+' '+want)
+    assert.ok(tris(geo)<6800,type+' '+tris(geo))
+    assert.equal(geo.userData.pieces.filter(p=>p.kind==='wheel').length,4);assert.equal(geo.userData.pieces.filter(p=>p.kind==='wiper').length,2)
+    const all=boxOf(blender[type].get('paint'))
+    for(const [name,q,most] of [['lite',liteShape(type),700],['near',bodyShape(type),700]]){
+      const {min,max}=boxOf(q),k=kinds(q);for(const want of [GLASS,HEAD,TAIL,PAINT])assert.ok(k.has(want),type+' '+name+' '+want)
+      assert.ok(tris(q)<most,type+' '+name+' '+tris(q))
+      assert.ok(Math.abs(max.y-1.418)<.03&&Math.abs(max.z-all.max.z)<.08&&Math.abs(min.z-all.min.z)<.08,type+' '+name+' '+[max.y,min.z,max.z])
+    }
+  }
+})
+test('one stands on the roof, the bonnet, the glass and the boot of both where the model has them',()=>{
+  for(const type of Object.keys(family)){
+    const b=solid(0,0,0,type,0),shown=new T.Mesh(meshesOf(vehicle(new T.Group(),type,0x2f9e5b))[0].geometry,new T.MeshBasicMaterial({side:T.DoubleSide}))
+    for(let z=-2.05;z<=2.2;z+=.15){
+      const hit=new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(shown)[0].point.y,by=top(b,.2,z)-hit
+      assert.ok(Math.abs(by)<.17,type+' '+z.toFixed(2)+' '+by.toFixed(3))
+    }
+  }
+})
+test('without the file the hand-built saloon and estate stand in, on the same wheels',()=>{
+  const kept={Saloon:blender.Saloon,Wagon:blender.Wagon}
+  try{
+    blender.Saloon=blender.Wagon=null
+    for(const type of Object.keys(family)){
+      const [m]=meshesOf(vehicle(new T.Group(),type,0x123458)),wheels=m.geometry.userData.pieces.filter(p=>p.kind==='wheel'),[track,front,rear]=wheelSpots[type]
+      assert.ok(tris(m.geometry)<2500);assert.equal(wheels.length,4)
+      for(const p of wheels){const at=new T.Vector3().setFromMatrixPosition(p.matrix);assert.ok(Math.abs(Math.abs(at.x)-track)<1e-6&&[front,rear].includes(+at.z.toFixed(2)),type)}
+    }
+  }finally{Object.assign(blender,kept)}
+})

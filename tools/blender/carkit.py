@@ -12,6 +12,8 @@
 #   PLAN_NOSE, PLAN_TAIL   how much narrower a section is by its distance from the end; BULGE {'nose', 'tail'}
 #   NOSE_AT, TAIL_AT  the profile of the ends: how far behind the foremost (ahead of the rearmost) point at a height
 #   LEAN_FROM {'nose', 'tail'}   from where on a section leans with that profile
+#   REAR_GLASS        (top, foot) of a rear window that lies on the back of a saloon, ahead of its boot; the face of the
+#                     tail is then all paint (left out: the window is in the face of the tail)
 #
 # Frame: Blender x to the right, +y forwards, z up, metres, origin on the ground between the axles. The glTF export
 # turns that into the game's frame (x right, y up, the front towards -z).
@@ -310,7 +312,9 @@ class Body(Surface):
 def material_of(n, s, seg, u):
     if seg == 0: return 'black'
     if seg == 7: return 'glass' if s.dlo_rear < u < n.DLO_FRONT else 'paint'
-    if seg >= 9: return 'glass' if n.WS_TOP < u < n.COWL else 'paint'
+    if seg >= 9:
+        top, foot = getattr(n, 'REAR_GLASS', None) or (0, 0)
+        return 'glass' if n.WS_TOP < u < n.COWL or foot < u < top else 'paint'
     return 'paint'
 
 def stitch(g, a, b, mat, out):
@@ -376,7 +380,7 @@ def face_grid(num, s, g, u, ring, segs, k, pts, end):
         if len(a) != len(b): stitch(g, a, b, 'paint', out); continue
         for j in range(len(a) - 1):
             mid = abs(1 - (a[j][1] + a[j + 1][1]))
-            mat = 'glass' if end == 'tail' and seg == 7 and mid < glassy else 'paint'
+            mat = 'glass' if end == 'tail' and seg == 7 and mid < glassy and not getattr(num, 'REAR_GLASS', None) else 'paint'
             g.face((a[j][0], a[j + 1][0], b[j + 1][0], b[j][0]), mat, out=out)
 
 # ------------------------------------------------------------------------------------------------------ pieces of a car

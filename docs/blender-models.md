@@ -9,7 +9,7 @@ Shapes, proportions and lines may be a real car's. A maker's name, badge, logo o
 | Step | Where | Example |
 | --- | --- | --- |
 | The shared tools (B1818) | `tools/blender/carkit.py` | its header lists the numbers a car has |
-| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py` (two bodies in a file), `patrol.py` (one body with packs it may wear) |
+| The numbers and the car's own details | `tools/blender/<car>.py` | `car.py` (one plain car, the one to copy), `hatch.py`, `saloon.py` (two bodies in a file), `patrol.py` (one body with packs it may wear) |
 | The loader: file → body names; the colour and kind of each part | `public/sport-model.js` `files`, `looks` | `'car.glb':['Car']`, `'hatch.glb':['Hatch','Touring']` |
 | The driven car | `public/vehicles-art.js` `blenderBody` (parts, four wheels, wipers) | `Car` in `model`, `Sport` in `bodies` |
 | Far traffic | `public/car-lite.js` takes `lod1_*` by itself when `blender[type]` is there | |
@@ -41,6 +41,8 @@ Keep the wheelbase near `motion.js` and the outside within `hulls` (`thing-rules
 * `lod1_`, `lod2_`: the plainer bodies, without wheels (the game adds simple ones).
 * `<Body>_` first when a file holds several bodies (`Hatch_lod1_paint`); `<pack>_` for what only some of them wear (`police_blue`).
 
+A saloon's rear window lies on its back, not in the face of its tail: give `REAR_GLASS` (its top and foot), as `saloon.py` does, and keep both ends in the `keys` of `loft`.
+
 ## What hooks in by itself, and what does not
 
 * **Paint** takes the car's colour (in the instanced shapes each car's own); a paint colour in any other part stays as it is.
@@ -54,10 +56,10 @@ Keep the wheelbase near `motion.js` and the outside within `hulls` (`thing-rules
 
 | | Triangles | Example |
 | --- | --- | --- |
-| Whole car with its wheels and wipers | under 7000 | Hatch 6799, Sport 6318, Car 6186 |
+| Whole car with its wheels and wipers | under 7000 | Hatch 6799, Saloon 6612, Sport 6318, Car 6186 |
 | `lod1` (without wheels) | under 520 | Hatch 506, Sport 395, Car 333 |
 | `lod2` (without wheels) | under 170 | Car 162, Hatch 140 |
-| File | under 125 kB a body | car.glb 99 kB, hatch.glb 206 kB for two |
+| File | under 125 kB a body | car.glb 99 kB, hatch.glb 206 kB, saloon.glb 200 kB for two |
 
 One mesh and one draw a car, no texture and no material of its own: a new material is a new shader program. Lettering is the only second mesh (`hatch-art.js`).
 

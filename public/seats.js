@@ -31,7 +31,7 @@ export const layouts={
   // sports car is a two-seater with one passenger beside the driver.
   SUV:{seats:[[.44,-.05],[-.44,.85],[.44,.85]],y:.08,scale:.85,side:1.55,back:2.9},
   Estate:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.14,scale:.8,side:1.5,back:2.85},
-  Wagon:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.14,scale:.8,side:1.5,back:2.85},
+  Wagon:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.5,back:2.85},
   Saloon:{seats:[[.42,-.05],[-.42,.85],[.42,.85]],y:-.18,scale:.8,side:1.48,back:2.75},
   Sport:{seats:[[.42,.25]],y:-.32,scale:.75,side:1.5,back:2.75}, // B1619: the cabin sits further back
   Coupe:{seats:[[.4,.02]],y:-.3,scale:.75,side:1.5,back:2.75},
