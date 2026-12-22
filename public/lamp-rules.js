@@ -17,9 +17,9 @@ export const spots={
   Rig:{front:[.93,.9,-3.08],rear:[.95,.86,3.04]},
   Timber:{front:[.93,.9,-4.68],rear:[1.02,.86,4.62]},
   FireEngine:{front:[.93,.86,-4.14],rear:[1.03,.86,3.7]}, // B1820: for its glass and lenses
-  Dozer:{front:[.55,2.78,-.6],rear:[.5,2.78,1.35]},
+  Dozer:{front:[.74,1.62,-1.22],rear:[.45,2.71,1.44]}, // B1820
   Tank:{front:[1.05,1.25,-3.45],rear:[1.2,1.3,3.45]}, // B1572
-  Tractor:{front:[.42,1.18,-2.02],rear:[.72,1.5,1.92]}, // B1563
+  Tractor:{front:[.17,1.13,-2.03],rear:[.9,1.34,1.76]}, // B1563, B1820
   Moto:{front:[0,1.012,-.85],rear:[0,.831,.9]},
   // A bicycle has lamps, a one-wheeled board light bars; dark: a skateboard has none.
   Bike:{front:[0,.9,-.5],rear:[0,.72,.8]},

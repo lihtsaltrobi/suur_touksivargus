@@ -3,6 +3,7 @@
 // its body lies behind it (+z).
 import {T,box,cyl,form,wheel,bodies,ink,bake,models} from './art.js'
 import {tools,baleSize} from './farm-machines-rules.js'
+import {blender,addParts} from './sport-model.js'
 
 const glass=0x2a4a5e,steel=0x8e979f,dark=0x2b3038,rubber=0x1b1c1f,rim=0xe8c33a,white=0xf2f0e8
 function tyre(o,x,y,z,r,wide,front,lugs){
@@ -14,7 +15,18 @@ function tyre(o,x,y,z,r,wide,front,lugs){
   for(let i=0;i<lugs;i++){const a=i*Math.PI*2/lugs,b=box(hub,rubber,0,Math.cos(a)*(r-.01),Math.sin(a)*(r-.01),wide,.07,.12);b.rotation.x=a}
   return hub
 }
+// B1820: made in Blender (tools/blender/machines.py): the tractor, its two implements and one farm tyre, 1 m across. The
+// hand-built ones stand in when the file cannot be had. wide: against the tyre's own width.
+function farmWheel(o,x,y,z,size,wide,front){
+  const hub=wheel(o,x,y,z,size/2,Math.PI/11,front)
+  addParts(hub,blender.Machine,'wheel_');for(const m of hub.children){m.scale.set(size*wide,size,size);if(x<0)m.rotation.y=Math.PI}
+}
 bodies.Tractor=(o,color)=>{
+  if(blender.Machine){
+    addParts(o,blender.Machine,'',color)
+    for(const d of [-1,1]){farmWheel(o,d*.83,.8,.95,1.6,1,false);farmWheel(o,d*.72,.46,-1.25,.92,1.186,true)}
+    return
+  }
   // Big rear wheels under the cab, small steered ones under the bonnet.
   for(const d of [-1,1]){tyre(o,d*.83,.8,.95,.8,.44,false,12);tyre(o,d*.72,.46,-1.25,.46,.3,true,8)}
   // The front axle beam, the frame and the bonnet over the engine with its grille.
@@ -45,6 +57,7 @@ bodies.Tractor=(o,color)=>{
 // ---- The implements, each a baked mesh in its own frame (the drawbar's eye at the origin).
 const red=0xc8392f,blue=0x2f6db3,wood=0x9c7a4f,straw=0xd9be5c
 function trailer(g){
+  if(blender.Machine){addParts(g,blender.Machine,'haagis_',red);for(const d of [-1,1])farmWheel(g,d*.92,.42,3.6,.84,1.2);return g}
   const {from,to,wide,high,reach}=tools.Haagis,m=(from+to)/2,l=to-from
   box(g,dark,0,.55,(0+from)/2+.1,.12,.1,from+.2) // the drawbar
   for(const d of [-1,1])box(g,dark,d*.35,.55,from-.2,.06,.08,.9).rotation.y=d*.35
@@ -57,6 +70,7 @@ function trailer(g){
   return g
 }
 function cultivator(g){
+  if(blender.Machine)return addParts(g,blender.Machine,'kult_',blue)
   const {from,to,wide,reach}=tools.Kultivaator
   box(g,dark,0,.5,from/2+.05,.12,.1,from+.1)
   for(const d of [-1,1])box(g,blue,d*.45,.55,from+.2,.08,.08,.8).rotation.y=d*.6

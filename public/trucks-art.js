@@ -34,7 +34,8 @@ function made(o,color,cab,packs,list,size,lod=''){
     addParts(hub,parts,dual?'dual_':'wheel_');for(const m of hub.children){m.scale.setScalar(size);if(d<0)m.rotation.y=Math.PI}
   }
 }
-const cargoOf=color=>color===firm?0x2f9d8f:0xf1f2ee,edgeOf=color=>color===firm?0xf1f2ee:color
+// B1820: the army's supply lorry (camps-rules.js olive) is olive all over.
+const olive=0x4f5b33,cargoOf=color=>color===firm?0x2f9d8f:color===olive?olive:0xf1f2ee,edgeOf=color=>color===firm?0xf1f2ee:color===olive?0x3d4628:color
 const lorries={
   Truck:(o,color,lod)=>made(o,color,[-4.1,['low','dam'],low],[['box',cargoOf(color)],['boxedge',edgeOf(color)]],[[-2.95,true],[2.35,false,true]],wheelSpots.Truck[3],lod),
   Rig:(o,color,lod)=>made(o,color,[-3.04,['high'],high],[['tractor']],[[-2,true],[1.75,false,true]],1,lod),
@@ -143,6 +144,14 @@ bodies.LogTrailer=(o,color)=>{
 }
 bodies.Dozer=(o,color)=>{
   const yellow=color===0xffb21c?color:0xffb21c
+  if(blender.Machine){ // B1820: tools/blender/machines.py
+    addParts(o,blender.Machine,'dozer_',yellow)
+    for(const d of [-1,1])for(const z of [-1.35,1.35]){
+      const hub=wheel(o,d*1.18,.485,z,.45,Math.PI/6)
+      addParts(hub,blender.Machine,'sprocket_',yellow);for(const m of hub.children){m.scale.set(1,.8,.8);if(d<0)m.rotation.y=Math.PI}
+    }
+    return
+  }
   for(const d of [-1,1]){
     const x=d*1.18
     // The track: two rounds with a band above and below, plates across it and rollers on the side.
