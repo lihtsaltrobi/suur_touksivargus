@@ -38,6 +38,9 @@ export function texture(width,height,value){
 // A pool of light on the ground (offset true, B1641): what is under it is multiplied by 1 + the pool, so it is lit as
 // a surface is, by what it sends back (lamp-rules.js BEAM), and the pool is laid on the ground corner by corner
 // (GRID, lie()); a polygon offset past the road's top layer (B1610, road-layers.js) of one pixel's slope, no more.
+// B1742: the pools multiply what is drawn already, so they come before everything that adds light of its own (the glows here,
+// the wet road's streaks, wet-reflect.js: 3). Drawn after the streaks, they made them up to four times as bright.
+export const POOLS=2.5
 export function layer(map,max,name,offset){
   const geo=offset?new T.PlaneGeometry(1,1,GRID,GRID):new T.PlaneGeometry(1,1)
   const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false,toneMapped:false,
@@ -55,7 +58,7 @@ export function layer(map,max,name,offset){
     material.customProgramCacheKey=()=>'b1641-pool'
   }
   mesh.userData.lies=lies
-  mesh.setColorAt(0,paint.set(0));mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=3;mesh.name=name
+  mesh.setColorAt(0,paint.set(0));mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=offset?POOLS:3;mesh.name=name
   registerEffects(mesh,...lies)
   scene.add(mesh);return mesh
 }

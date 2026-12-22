@@ -231,7 +231,8 @@ export function patchChunks(chunks){
   if(!chunks.lights_fragment_begin.includes(hemi)||!chunks.lights_fragment_maps.includes(ibl)||!chunks.lights_fragment_maps.includes(diffuse))throw new Error('skylight: three.js shader chunks changed')
   return {
     lights_fragment_begin:chunks.lights_fragment_begin.replace(hemi,hemi+' && ! defined( USE_LIGHT_PROBES )'),
-    lights_fragment_maps:chunks.lights_fragment_maps.replace(diffuse,'iblIrradiance += irradiance;\n\t\tirradiance = vec3( 0.0 );').replace(ibl,ibl.slice(0,-1)+
+    // B1742: by night a wet surface is rough to the moon (wet.js), but the sky it mirrors stays as sharp as it was.
+    lights_fragment_maps:'#if defined( SKY_ENV_WET ) && defined( STANDARD )\n\tmaterial.roughness = max( material.roughness - skyEnvCalm, 0.0525 );\n#endif\n'+chunks.lights_fragment_maps.replace(diffuse,'iblIrradiance += irradiance;\n\t\tirradiance = vec3( 0.0 );').replace(ibl,ibl.slice(0,-1)+
       ` * mix( 1.0, ${n(metal.spec)}, smoothstep( ${n(metal.from)}, ${n(metal.to)}, metalnessFactor ) )`+
       ` * mix( 1.0, ${n(matte.spec)}, smoothstep( ${n(matte.from)}, ${n(matte.to)}, material.roughness ) )`+
       ` * mix( ${n(ENV_CLASS.glass)}, 1.0, step( 0.99, diffuseColor.a ) );`+

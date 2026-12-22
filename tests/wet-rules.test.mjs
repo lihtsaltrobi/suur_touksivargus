@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {LOOK,GROUPS,SPREAD,SOFT,FADE,SPLASH,LOOSE,spot,local,glossFade,splash,gates,look,pool,glsl} from '../public/wet-rules.js'
+import {LOOK,GROUPS,SPREAD,SOFT,FADE,SPLASH,LOOSE,spot,local,glossFade,splash,gates,look,pool,glsl,MOON,calm} from '../public/wet-rules.js'
 import {wetness} from '../public/grip-rules.js'
 import {wetted,wet} from '../public/wet.js'
 
@@ -127,4 +127,14 @@ test('B1244 the shared street, wall and roof materials are wetted, no new ones',
   assert.match(src('facade-kits.js'),/wetted\(grimy\(m\),'building'\)/)
   assert.equal((src('oldtown.js').match(/wetted\(/g)||[]).length,3)
   assert.equal((src('townhouse.js').match(/wetted\(/g)||[]).length,2)
+})
+test('B1742 the moon burns no white patch into a wet road; by day the sun still glints',()=>{
+  assert.equal(calm(1),0)
+  assert.ok(Math.abs(calm(0)-MOON)<1e-9&&Math.abs(calm(.5)-MOON)<1e-9)
+  for(let d=0;d<1;d+=.1)assert.ok(calm(d)>=calm(d+.1))
+  // A highlight's peak falls with the fourth power of the roughness: under a fiftieth of the soaked road's.
+  assert.ok((LOOK.road.rough/MOON)**4<.02)
+  const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+  assert.match(src('wet.js'),/skyEnvCalm=\(min\(roughnessFactor,max\(wetRough,uWetCalm\)\)-wetRough\)\*wetFar/)
+  assert.match(src('puddle.js'),/wet\.calm\.value=calm\(daylightAt\(G\.minutes\)\)/)
 })

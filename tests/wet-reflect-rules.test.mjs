@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {LOBE,RIPPLE,EDGE,REACH,FADE,CAP,F0,STREET,DAY,GAIN,FULL,PAVE,ROWS,SURFACE,SURFACES,WAYS,daylit,strength,mirror,fresnel,lobe,streak,worth,pick,facing,walled,form,code,part,street,rises,glsl} from '../public/wet-reflect-rules.js'
+import {LOBE,RIPPLE,EDGE,REACH,FADE,CAP,F0,STREET,DAY,GAIN,FULL,PAVE,ROWS,SURFACE,SURFACES,WAYS,daylit,strength,mirror,fresnel,lobe,streak,worth,pick,facing,walled,form,code,part,street,rises,glsl,LEVEL,tame,RAISE,raise,nearHalf,farHalf,pack} from '../public/wet-reflect-rules.js'
 
 const near=(a,b,e=1e-9)=>Math.abs(a-b)<=e
 test('B1262 the mirror point is where the line to the light\'s image under the road meets the road',()=>{
@@ -216,7 +216,53 @@ test('B1641 a streak lies on the ground row by row, not as one quad floating ove
   // The depth offset pulls it no more than a pixel's slope nearer, not through the foot of a bus.
   assert.match(r,/polygonOffsetFactor:-1,/)
   // Every pixel dimmed to its own surface; every per-streak attribute kept when the culling packs them.
-  assert.match(r,/reflectGain\(dot\(vWorld\.xz,vStreet\.xy\)-vStreet\.z,vStreet\.w,vForm\.w,uSnow\)/)
+  assert.match(r,/reflectOn\(vWorld\.xz,vStreet,uSnow,soft\)/)
   assert.match(r,/registerEffects\(mesh,\.\.\.extra\)/)
-  assert.match(r,/extra=\[shape,forms,streets,rise0,rise1\]/)
+  assert.match(r,/extra=\[shape,forms,streets,nearer,farther,rise0,rise1\]/)
+})
+
+// B1742: overdone streaks cut off by straight edges.
+const source=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+test('B1742 a streak\'s strength is its own: a stronger lamp does not make it stronger, and it never burns out',()=>{
+  assert.equal(tame(.5),1,'a dim light as it is')
+  for(const most of [1,2,5])assert.ok(near(most*tame(most),LEVEL))
+  // The brightest pixel of one streak on a soaked road, in the screen's own values, stays under half.
+  const s=streak(mirror(0,2.6,0,40,7,0,0),strength(1)),peak=LEVEL*s.gain*fresnel(s.a),screen=1.055*peak**(1/2.4)-.055
+  assert.ok(screen>.2&&screen<.5,'peak '+screen)
+  const damp=streak(mirror(0,2.6,0,40,7,0,0),strength(.3))
+  assert.ok(damp.gain<s.gain/3,'a damp road only a hint')
+  const r=source('wet-reflect.js')
+  assert.match(r,/tame\(Math\.max\(/)
+  // a + b - ab instead of a + b.
+  assert.match(r,/blendSrc:T\.OneFactor,blendDst:T\.OneMinusSrcColorFactor/)
+})
+test('B1742 the lamps\' pools are drawn before the streaks, which they multiplied up to four times',()=>{
+  const pools=+source('lamps.js').match(/export const POOLS=([\d.]+)/)[1],streaks=+source('wet-reflect.js').match(/mesh\.renderOrder=([\d.]+)/)[1]
+  assert.ok(pools<streaks&&pools>2)
+  assert.match(source('lamps.js'),/mesh\.renderOrder=offset\?POOLS:3/)
+})
+test('B1742 where a street bends the asphalt under the streak\'s halves is still asphalt',()=>{
+  // North for 40 m, then a turn of 45° to the right; the camera 20 m before the bend, a lamp past it.
+  const bend={line:[[0,0],[0,-40],[40,-80]],width:8},at=(x,z)=>street([bend],x,z)
+  const m=mirror(-3,2.6,-20,14,5,-58,0),s=streak(m,1),h0=nearHalf(s),h1=farHalf(s),l=Math.hypot(17,38),point=d=>[17/l*d-3,-20-38/l*d]
+  assert.ok(s.near<h0&&h0<s.at&&s.at<h1&&h1<s.far)
+  const own=at(...point(s.at)),others=[own,at(...point(h0)),at(...point(h1))].filter(Boolean)
+  const gain=(st,[x,z])=>SURFACE[part(st.nx*x+st.nz*z-st.c,st.hw,st.code)].gain
+  let one=0,three=0,all=0
+  for(let d=s.near;d<=s.far;d+=.5){
+    const q=point(d),st=at(...q)
+    if(!st||gain(st,q)<1)continue
+    all++;if(gain(own,q)<1)one++;if(Math.max(...others.map(o=>gain(o,q)))<1)three++
+  }
+  assert.ok(all>10&&one>3&&three<one/2,`${one} and ${three} of ${all} cut`)
+})
+test('B1742 the shader fades a streak out at its ends and unpacks its streets',()=>{
+  assert.match(glsl,/float reflectEnd\(float along\)/)
+  assert.match(source('wet-reflect.js'),/\*reflectEnd\(along\)\*/)
+  for(const c of [0,3,7,12])for(const hw of [1,4.5,60]){const v=pack(hw,c);assert.equal(Math.floor(v/64),c);assert.ok(near(v-Math.floor(v/64)*64,hw))}
+  assert.equal(pack(1e5,0),60)
+})
+test('B1742 the streak\'s depth is raised a little, never over a car\'s body',()=>{
+  assert.ok(near(raise(0),RAISE.least)&&raise(20)>raise(5))
+  for(let d=0;d<200;d+=5)assert.ok(raise(d)<=.2)
 })

@@ -159,6 +159,7 @@ test('a soaked road mirrors little of the sky from above by day, the paint a lit
   assert.ok(ENV_CLASS.paint<1&&ENV_CLASS.paint>=.4)
   const c=patchChunks(T.ShaderChunk).lights_fragment_maps
   assert.match(c,/#ifdef SKY_ENV_WET\s*radiance \*= mix\( skyEnvWet, 1\.0, pow\( 1\.0 - saturate\( dot\( geometryNormal, geometryViewDir \) \), 5\.0 \) \);/)
+  assert.ok(c.startsWith('#if defined( SKY_ENV_WET ) && defined( STANDARD )\n\tmaterial.roughness = max( material.roughness - skyEnvCalm, 0.0525 );'),'B1742: the mirrored sky stays sharp by night')
   assert.match(c,/#ifdef SKY_ENV_PAINT\s*radiance \*= skyEnvPaint;/)
   const wet=read('wet.js'),car=read('car-shine.js'),sky=read('skylight.js')
   assert.match(wet,/#define SKY_ENV_WET/);assert.match(wet,/skyEnvWet=mix\(1\.,uWetEnv,clamp\(wetGloss,0\.,1\.\)\)/)

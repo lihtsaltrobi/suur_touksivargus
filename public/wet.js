@@ -20,6 +20,8 @@ export const wet={
   mirror:{value:1},
   // B1208: how much of the environment map's sky a soaked surface mirrors when seen from above (skylight-rules.js wetEnv).
   env:{value:1},
+  // B1742: how rough a wet surface stays at least, from dusk on (wet-rules.js calm; puddle.js).
+  calm:{value:0},
   dark:{value:new T.Vector4(...GROUPS.map(k=>g.dark[k]))},
   gloss:{value:new T.Vector4(...GROUPS.map(k=>g.gloss[k]))}
 }
@@ -71,7 +73,7 @@ export function wetted(material,kind){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey()
   material.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
-    Object.assign(s.uniforms,{uWet:wet.state,uWetSky:wet.sky,uWetZenith:wet.zenith,uWetBuilt:wet.built,uWetMirror:wet.mirror,uWetEnv:wet.env,uWetDark:wet.dark,uWetGloss:wet.gloss})
+    Object.assign(s.uniforms,{uWet:wet.state,uWetSky:wet.sky,uWetZenith:wet.zenith,uWetBuilt:wet.built,uWetMirror:wet.mirror,uWetEnv:wet.env,uWetCalm:wet.calm,uWetDark:wet.dark,uWetGloss:wet.gloss})
     const foot=s.vertexShader.includes('attribute vec2 grime')
     s.vertexShader='varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
       #ifdef USE_INSTANCING
@@ -81,9 +83,9 @@ export function wetted(material,kind){
       #endif
       vWetAt=wetAt.xyz;vWetUp=wetN.y/max(length(wetN),1e-4);
       vWetFoot=${foot?'vec2(grime.x,step(1e-6,abs(grime.x)+abs(grime.y)))':'vec2(0.)'};`)
-    s.fragmentShader='#define SKY_ENV_WET\nuniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt,uWetMirror,uWetEnv;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+s.fragmentShader
+    s.fragmentShader='#define SKY_ENV_WET\nuniform vec2 uWet;uniform vec3 uWetSky,uWetZenith;uniform float uWetBuilt,uWetMirror,uWetEnv,uWetCalm;uniform vec4 uWetDark;uniform vec4 uWetGloss;varying vec3 vWetAt;varying float vWetUp;varying vec2 vWetFoot;\n'+glsl+'\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      float wetSheen=0.,skyEnvWet=1.;
+      float wetSheen=0.,skyEnvWet=1.,skyEnvCalm=0.;
       if(uWet.x>.001){
         vec4 wetGroup=vec4(0.);float wetGutter=0.,wetMask=1.,wetShine=1.;
         ${GROUP[kind]}
@@ -100,7 +102,10 @@ export function wetted(material,kind){
         float wetAmount=wetMask*wetLocal(uWet.x,wetSpot(wetNoise(vWetAt.xz,length(fwidth(vWetAt.xz))),wetSun,wetGutter));
         float wetGloss=dot(wetGroup,uWetGloss)*wetShine*wetAmount;
         diffuseColor.rgb*=1.-dot(wetGroup,wetDarkK*uWetDark)*wetAmount;
-        roughnessFactor=mix(roughnessFactor,min(roughnessFactor,dot(wetGroup,wetRoughK)),wetGloss*wetGlossFade(length(vViewPosition)));
+        float wetRough=min(roughnessFactor,dot(wetGroup,wetRoughK)),wetFar=wetGloss*wetGlossFade(length(vViewPosition));
+        // B1742: rough to the lights by night, not to the sky it mirrors (skylight-rules.js skyEnvCalm).
+        skyEnvCalm=(min(roughnessFactor,max(wetRough,uWetCalm))-wetRough)*wetFar;
+        roughnessFactor=mix(roughnessFactor,wetRough,wetFar)+skyEnvCalm;
         wetSheen=dot(wetGroup,wetSheenK)*wetGloss;
         skyEnvWet=mix(1.,uWetEnv,clamp(wetGloss,0.,1.));
       }`)

@@ -8,7 +8,7 @@ The audit shots of 21.12.2026 are kept outside the repo, in `stv-wt/_briefs/art-
 
 | Family | Day | Golden hour (20:30–21:30) | Night | Rain |
 |---|---|---|---|---|
-| Asphalt | `#4d4c4a` new, `#62605b` worn. Use warm neutral asphalt, not blue (same luminance as the old `#454b60`) | as day | Use the same dry base at night | Same base; wetness darkens and glosses it once (`wet-rules.js`) |
+| Asphalt | `#4d4c4a` new, `#62605b` worn. Use warm neutral asphalt, not blue (same luminance as the old `#454b60`) | as day | Use the same dry base at night | Same base; wetness darkens and glosses it once (`wet-rules.js`). Lamps leave soft streaks weaker than the lamp, only a hint on a damp road, never burnt out (`wet-reflect-rules.js` GAIN) |
 | Markings | `#ece7da` (off-white) and `#e8c04a` | | | |
 | Pavement / kerb | `#aaa59b` / `#bfbab0` | | | |
 | Grass | `#7c9e58` lawn, `#56794a` woodland floor, `#a5a46c` dry. Let lighting supply shade. Keep saturation ≤ 45 % | | | |

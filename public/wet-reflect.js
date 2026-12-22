@@ -16,7 +16,7 @@ import {registerEffects} from './effect-view.js'
 import {decal,lift} from './road-layers.js'
 import {wet} from './wet.js'
 import {glsl as wetGlsl} from './wet-rules.js'
-import {glsl,mirror,streak,worth,pick,facing,strength,street,part,rises,SURFACE,ROWS,REACH,CAP} from './wet-reflect-rules.js'
+import {glsl,mirror,streak,worth,pick,facing,strength,street,part,rises,nearHalf,farHalf,pack,tame,SURFACE,ROWS,REACH,CAP} from './wet-reflect-rules.js'
 import {daylightAt} from './clock.js'
 import {today} from './weather.js'
 import {soaked} from './grip-rules.js'
@@ -64,15 +64,19 @@ const uniforms={
   uWet:wet.state,uSnow:cover.snow,uRain:{value:0},uTime:{value:0}
 }
 const material=new T.ShaderMaterial({
-  uniforms,fog:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+  uniforms,fog:true,transparent:true,depthWrite:false,side:T.DoubleSide,
+  // B1742: laid on as a second light is on a photograph (a + b - ab), not added: over white paint, a lit pavement or
+  // another streak it comes near full but never burns out.
+  blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcColorFactor,
   // B1641: a factor of -4 pulled it 4 pixels' depth slope nearer, through the foot of whatever stands on the road;
   // laid on the ground row by row it needs only one.
   polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:decal,
-  vertexShader:`attribute vec4 shape,form,street,rise0,rise1;
-    varying vec2 vUv;varying vec4 vShape,vForm,vStreet;varying vec3 vColor,vWorld;varying float vWidth;
+  vertexShader:`attribute vec4 shape,form,street,nearer,farther,rise0,rise1;
+    varying vec2 vUv;varying vec4 vShape,vForm,vStreet,vNearer,vFarther;varying vec3 vColor,vWorld;varying float vWidth;
     #include <fog_pars_vertex>
+    ${glsl}
     void main(){
-      vUv=uv;vShape=shape;vForm=form;vStreet=street;vWidth=length(instanceMatrix[0].xyz);
+      vUv=uv;vShape=shape;vForm=form;vStreet=street;vNearer=nearer;vFarther=farther;vWidth=length(instanceMatrix[0].xyz);
       #ifdef USE_INSTANCING_COLOR
       vColor=instanceColor;
       #else
@@ -85,27 +89,33 @@ const material=new T.ShaderMaterial({
       vWorld=world.xyz;
       vec4 mvPosition=viewMatrix*world;
       gl_Position=projectionMatrix*mvPosition;
+      // B1742: the depth of a point a little higher, so that the road's own bends do not cut it (reflectRaise).
+      vec4 over=projectionMatrix*viewMatrix*vec4(world.x,world.y+reflectRaise(mix(shape.x,shape.y,uv.y)),world.z,1.);
+      if(over.w>.1&&gl_Position.w>.1)gl_Position.z=over.z/over.w*gl_Position.w;
       #include <fog_vertex>
     }`,
   fragmentShader:`uniform vec2 uWet;uniform float uSnow,uRain,uTime;
-    varying vec2 vUv;varying vec4 vShape,vForm,vStreet;varying vec3 vColor,vWorld;varying float vWidth;
+    varying vec2 vUv;varying vec4 vShape,vForm,vStreet,vNearer,vFarther;varying vec3 vColor,vWorld;varying float vWidth;
     #include <fog_pars_fragment>
     ${wetGlsl}
     ${glsl}
     void main(){
       // vShape: the streak's near and far end, the camera's height, the mirror point (metres along the ground).
-      // vForm: its along and spread (its mirror point's surface), that surface's gain, the street's code; vStreet: the
-      // street's line (across = vStreet.xy·xz - vStreet.z) and half width.
+      // vForm: its along and spread (its mirror point's surface), that surface's gain; vStreet: the
+      // street's line (across = vStreet.xy·xz - vStreet.z), its half width and code (pack); vNearer, vFarther: the
+      // streets' under its two halves.
       float dist=mix(vShape.x,vShape.y,vUv.y),x=(vUv.x-.5)*vWidth,spread=reflectHalf(dist,vForm.y),ripple=1.;
       // The rain's rings break the film: the streak shimmers in bands across it and wavers sideways.
       if(uRain>.01){
         float n=wetValue(vec2(dist*1.9-uTime*2.3,x*.5+vWorld.x*.05)),m=wetValue(vec2(dist*.35+uTime*.7,vWorld.z*.05));
-        ripple=mix(1.,.2+1.6*n*n,.85*uRain);x+=(m-.5)*spread*1.2*uRain;
+        ripple=mix(1.,.3+.9*n*n,.85*uRain);x+=(m-.5)*spread*1.2*uRain;
       }
       float along=reflectLobe(dist,vShape.z,vShape.w,vForm.x),across=x/spread;
-      float k=exp(-2.*along*along-2.*across*across)*ripple*reflectFresnel(atan(vShape.z,dist));
+      float k=exp(-2.*along*along-2.*across*across)*reflectEnd(along)*ripple*reflectFresnel(atan(vShape.z,dist));
       // No brighter than its mirror point's surface gives, dimmer where this pixel lies on a rougher one or snow.
-      k*=min(1.,reflectGain(dot(vWorld.xz,vStreet.xy)-vStreet.z,vStreet.w,vForm.w,uSnow)/vForm.z);
+      float soft=.12+.6*length(fwidth(vWorld.xz));
+      float under=max(reflectOn(vWorld.xz,vStreet,uSnow,soft),max(reflectOn(vWorld.xz,vNearer,uSnow,soft),reflectOn(vWorld.xz,vFarther,uSnow,soft)));
+      k*=min(1.,under/vForm.z);
       // Where the road has dried (B1244's spots, the sun drying the high ones first) there is no mirror.
       k*=wetLocal(uWet.x,wetSpot(wetNoise(vWorld.xz,length(fwidth(vWorld.xz))),uWet.y,0.));
       k*=smoothstep(0.,.12,vUv.y)*smoothstep(1.,.88,vUv.y)*smoothstep(.5,.35,abs(vUv.x-.5));
@@ -120,12 +130,13 @@ const material=new T.ShaderMaterial({
       #include <colorspace_fragment>
     }`
 })
-let mesh=null,shape=null,forms=null,streets=null,rise0=null,rise1=null,extra=[]
+let mesh=null,shape=null,forms=null,streets=null,nearer=null,farther=null,rise0=null,rise1=null,extra=[]
 onSetup(()=>{
   const most=CAP,vec4=()=>new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage)
   mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1,1,ROWS),material,most)
-  shape=vec4();forms=vec4();streets=vec4();rise0=vec4();rise1=vec4();extra=[shape,forms,streets,rise0,rise1]
+  shape=vec4();forms=vec4();streets=vec4();nearer=vec4();farther=vec4();rise0=vec4();rise1=vec4();extra=[shape,forms,streets,nearer,farther,rise0,rise1]
   mesh.geometry.setAttribute('shape',shape);mesh.geometry.setAttribute('form',forms);mesh.geometry.setAttribute('street',streets)
+  mesh.geometry.setAttribute('nearer',nearer);mesh.geometry.setAttribute('farther',farther)
   mesh.geometry.setAttribute('rise0',rise0);mesh.geometry.setAttribute('rise1',rise1)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.setColorAt(0,new T.Color(0));mesh.instanceColor.setUsage(T.DynamicDrawUsage)
@@ -201,6 +212,8 @@ function walled(cam){
 const pool=[],live=[]
 let shown=0,handed=0,wanted=0
 const heightsOf=[]
+// A street's line into attribute a at i.
+function put(a,i,st){a[i*4]=st.nx;a[i*4+1]=st.nz;a[i*4+2]=st.c;a[i*4+3]=pack(st.hw,st.code)}
 function lay(cam,wetNow,rain){
   live.length=0
   const snow=cover.snow.value
@@ -212,7 +225,7 @@ function lay(cam,wetNow,rain){
     if(!st)continue
     const s=streak(m,wetNow,rain,part(st.nx*m.x+st.nz*m.z-st.c,st.hw,st.code,snow))
     if(!s)continue
-    const r=given[j+4],gg=given[j+5],b=given[j+6],v=worth(s.gain,Math.max(r,gg,b),s.a)
+    const own=tame(Math.max(given[j+4],given[j+5],given[j+6])),r=given[j+4]*own,gg=given[j+5]*own,b=given[j+6]*own,v=worth(s.gain,Math.max(r,gg,b),s.a)
     if(v<.004)continue
     const o=pool[live.length]||(pool[live.length]={})
     Object.assign(o,{x,z,g,r,gg,b,s,m,st,worth:v});live.push(o)
@@ -232,8 +245,9 @@ function lay(cam,wetNow,rain){
     e[k+8]=0;e[k+9]=1;e[k+10]=0;e[k+11]=0
     e[k+12]=(nx+fx)/2;e[k+13]=(ny+fy)/2;e[k+14]=(nz+fz)/2;e[k+15]=1
     a[i*4]=s.near;a[i*4+1]=s.far;a[i*4+2]=m.hc;a[i*4+3]=s.at
-    fa[i*4]=s.along;fa[i*4+1]=s.spread;fa[i*4+2]=SURFACE[s.surface].gain;fa[i*4+3]=st.code
-    sa[i*4]=st.nx;sa[i*4+1]=st.nz;sa[i*4+2]=st.c;sa[i*4+3]=st.hw
+    fa[i*4]=s.along;fa[i*4+1]=s.spread;fa[i*4+2]=SURFACE[s.surface].gain
+    const h0=nearHalf(s),h1=farHalf(s)
+    put(sa,i,st);put(nearer.array,i,streetAt(cam.x+u*h0,cam.z+v*h0)||st);put(farther.array,i,streetAt(cam.x+u*h1,cam.z+v*h1)||st)
     // The ground under each inner row edge, on the line from the near end to the far one.
     for(let q=1;q<ROWS;q++){const t=q/ROWS,hx=nx+(fx-nx)*t,hz=nz+(fz-nz)*t;heightsOf[q-1]=ground(hx,hz,g+1)+lift.symbol+.04}
     const up=rises(ny,fy,heightsOf)

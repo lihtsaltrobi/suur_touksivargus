@@ -28,6 +28,12 @@ export const SPLASH={low:.45,high:.95,wander:.25}
 export const FADE={near:45,far:160}
 // Loose ground (gravel, dirt, grass tracks) darkens but hardly shines.
 export const LOOSE=.2
+// B1742: the sun's own highlight on a soaked surface is as narrow and bright as on glass. By night the same light is the
+// moon (light-rules.js), faint, and nobody sees a moon: its highlight still burnt a white patch into the road by the
+// player's feet, cut off straight by shadows and by the road's flat triangles. So from dusk on a wet surface stays at
+// least this rough to the lights (the sky it mirrors stays sharp, wet.js), which spreads that highlight to nothing; all of it from half daylight down (day 1 noon, 0 night).
+export const MOON=.6
+export const calm=day=>MOON*smooth(0,.5,1-clamp(day))
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
