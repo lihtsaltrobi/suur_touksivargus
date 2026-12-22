@@ -262,8 +262,8 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt){
 // most the 256 px wide it had: the many stops of a town share the pages, and two stops of one name share a spot.
 function board(g,text,x,y,z,w,h,bg,fg){
   const k=Math.min(1,256/signPixels(w,h)[0]),[W,H]=signPixels(w,h).map(n=>Math.max(8,Math.round(n*k)))
-  const paint=(ctx,W,H,mono)=>{
-    if(!mono){ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.fillStyle=fg}
+  const paint=(ctx,W,H,back,ink)=>{
+    ctx.fillStyle=back;ctx.fillRect(0,0,W,H);ctx.fillStyle=ink
     ctx.font='900 '+Math.round(H*.58)+'px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
     ctx.fillText(text,W/2,H*.54,W*.92)
   }

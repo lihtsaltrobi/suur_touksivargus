@@ -1,3 +1,4 @@
+import {SHARE} from './door-build-rules.js'
 // B1731: which tile the builder of city.js works on. Pure, so node tests can import it.
 // Whether x,z is on tile t or within r metres of it.
 export const standing=(t,x,z,r)=>Math.abs(t.x-x)<150+r&&Math.abs(t.z-z)<150+r
@@ -24,11 +25,11 @@ export const AHEAD=8 // seconds, for choose()
 // of a game) and then the player's own was missing (all of it in one frame, 400 ms). Now the one ahead comes first
 // (choose()), and what is behind on a drive never takes as much as a game's first tiles.
 // under: the tile is missing and the player on it or at its edge; soon: it will be within seconds; rushing: behind the
-// loading screen; first: a game's or a warp's first tiles; built: how many of the live tiles stand.
-export function allowance({under,soon,rushing,first,built}){
+// loading screen; doors: a tile's doors are being made too (door-build-rules.js), and take their share; first: a game's or a warp's first tiles; built: how many of the live tiles stand.
+export function allowance({under,soon,rushing,first,built,doors}){
   if(under)return Infinity
   if(rushing)return 40
   if(first)return 30
   if(soon)return 20
-  return built<4?8:3
+  return (built<4?8:3)-(doors?SHARE:0)
 }

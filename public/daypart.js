@@ -129,8 +129,11 @@ const free=(t,door,u,v)=>{
   const c=Math.cos(door.a),s=Math.sin(door.a),x=door.x+u*c+v*s,z=door.z-u*s+v*c
   return !t.solids.some(b=>inside(b,x,z,.35))&&!t.ways.some(q=>q.width>=3&&distance(q.line,x,z,q.width/2+.8)<q.width/2+.5)
 }
+// B1737: a door stays the same one when its tile is built again: whether its chairs have room is asked anew.
+const sideOf=door=>door.x*7+door.z*3&1?1:-1,room=(door,t)=>{const u=sideOf(door)*3.1;return free(t,door,u,.2)&&free(t,door,u-.6,.2)&&free(t,door,u+.6,.2)}
+const terrace=door=>door.places.find(q=>chairs(q,720,3)!==null)
 function dress(door,t){
-  const y=town.height(door.x,door.z),g=group(outside,door.x,y,door.z,door.a),rec={g,open:null,chairs:null,t}
+  const y=town.height(door.x,door.z),g=group(outside,door.x,y,door.z,door.a),rec={g,open:null,chairs:null,t,solids:t.solids}
   // The roller shutter over the door and its box, with the sign; drawn only while shut.
   const shutter=group(g)
   box(shutter,0x8d949c,0,1.3,-.7,1.72,2.5,.05)
@@ -140,9 +143,8 @@ function dress(door,t){
   const {geo,mat}=shutSign(),label=new T.Mesh(geo,mat);label.position.set(0,1.6,-.64);label.scale.set(1.2,.3,1);shutter.add(label)
   shutter.visible=false;rec.shutter=shutter
   // Café chairs: a table with two chairs out on one side of the door, or the chairs stacked by the wall.
-  const place=door.places.find(q=>chairs(q,720,3)!==null)
-  const side=door.x*7+door.z*3&1?1:-1,u=side*3.1
-  if(place&&free(t,door,u,.2)&&free(t,door,u-.6,.2)&&free(t,door,u+.6,.2)){
+  const place=terrace(door),side=sideOf(door),u=side*3.1
+  if(place&&room(door,t)){
     const out=group(g),stacked=group(g)
     box(out,0xe9e4da,u,.74,.2,.7,.05,.7);cyl(out,ink,u,.37,.2,.06,.74,.06)
     for(const s of [-1,1]){
@@ -171,7 +173,9 @@ function doors(m,day){
       const d=Math.hypot(door.x-p.x,door.z-p.z)
       if(d>near.doors)continue
       seen.add(door)
-      const rec=dressed.get(door)||dress(door,t)
+      let rec=dressed.get(door)
+      if(rec&&rec.solids!==t.solids){rec.solids=t.solids;if(terrace(door)&&room(door,t)!==!!rec.out){undress(door);rec=null}}
+      rec??=dress(door,t)
       const open=!pin.enforce||door.places.some(q=>isOpen(q,m,day))
       if(open!==rec.open){rec.open=open;rec.shutter.visible=!open}
       if(rec.out){const c=chairs(rec.terrace,m,day);if(c!==rec.chairs){rec.chairs=c;rec.out.visible=c==='out';rec.stacked.visible=c==='stacked'}}

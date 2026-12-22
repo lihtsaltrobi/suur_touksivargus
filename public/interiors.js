@@ -78,7 +78,7 @@ const shut=(d,away)=>hideParts(d,'room',away)
 // finished: if its door went or was rebuilt meanwhile, the next check lets the room go or moves it over (adopt).
 let making=null
 function* build(d){
-  const {f,y0,h,size}=d.seam,place=d.places[0],menu=menuFor(place)
+  const seam=d.seam,{f,y0,h,size}=seam,place=d.places[0],menu=menuFor(place)
   const g=group(outside,f.x,y0,f.z,f.a)
   g.name='interior:'+place.id;g.visible=false
   let rec
@@ -114,7 +114,7 @@ function* build(d){
   entry.visible=true
   const at=f.world(0,facade+.6)
   rec={door:d,place,f,y0,h,size,g,entry,v,hinge,open:0,more,menu,where:'',lit:0,text:'',at,
-    houses:d.seam.houses,solids:v.solids,cut:cutOf(f,Math.min(y0,d.seam.street)-1,Math.max(y0,d.seam.street)+gap.top),
+    seam,houses:seam.houses,solids:v.solids,cut:cutOf(f,Math.min(y0,seam.street)-1,Math.max(y0,seam.street)+gap.top),
     floor:(x,z)=>floorOf(f,y0,x,z,(u,q)=>town.height(u,q))}
   shut(d,true);d.live=true;built++
   live.set(d,rec);changed()
@@ -131,7 +131,7 @@ function adopt(old,d){
   const rec=live.get(old),seam=d&&(d.seam??=measure(d))
   if(!seam?.ok||Math.abs(seam.y0-rec.y0)>.01||seam.h<rec.h||seam.size!==rec.size&&seam.size?.half+','+seam.size?.back!==rec.size?.half+','+rec.size?.back){release(old);return}
   live.delete(old);old.live=false
-  rec.door=d;rec.houses=seam.houses;d.live=true;shut(d,true)
+  rec.door=d;rec.seam=seam;rec.houses=seam.houses;d.live=true;shut(d,true)
   live.set(d,rec)
 }
 function changed(){
@@ -154,9 +154,11 @@ onUi(101,()=>{
   // One new door a check, the nearest: measuring is the dearest step.
   if(next)next.seam=measure(next)
   // A rebuilt tile makes new doors. The room moves over to its door's successor when that is the same door and the room
-  // still fits there (with the new houses); otherwise it goes.
+  // still fits there (with the new houses); otherwise it goes. B1737: so it does when the door stayed and the houses
+  // round it are new (places.js takes its seam away).
   for(const d of [...live.keys()])if(!seen.has(d))adopt(d,doors.find(q=>!q.door.live&&q.door.places[0].id===d.places[0].id&&
     Math.hypot(q.x-d.x,q.z-d.z)<.01&&Math.abs(q.door.a-d.a)<1e-6)?.door)
+  else if(d.seam!==live.get(d).seam)adopt(d,d)
   for(const q of doors)q.ok=!!q.door.seam?.ok
   const r=plan(doors,p,new Set(live.keys()),G.indoor?.door) // never the room the player is in
   for(const d of r.drop)release(d)

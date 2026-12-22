@@ -570,6 +570,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const ready=warm(t.g,t.dynamic);while(!ready())yield 'wait'
     // The change happens between two frames. What was built asks the tile itself from here on.
     passing.move(tile0,t,true)
+    if(tile0.entryGroup)t.dynamic.add(tile0.entryGroup) // B1737: its doors stand until new ones are made (places.js)
     if(tile0.g){dispose(tile0.g);dispose(tile0.dynamic)}
     for(const key of Object.keys(t)){tile0[key]=t[key];delete t[key]}
     tile0.g.visible=tile0.dynamic.visible=true
@@ -583,7 +584,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
     building=null
   }
-  let idle,rushing=false,settled=false,vx=0,vz=0
+  let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0
   function construct(x,z,slack){
     const all=[...tiles.values()],{next,drop:giveUp}=choose(all,building?.t,x,z,x+vx*AHEAD,z+vz*AHEAD)
     if(giveUp){const {t}=building;drop();t.dirty=true}
@@ -593,7 +594,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
     const start=performance.now(),{t}=building,built=all.filter(t=>t.built).length
     settled=built>=4||settled&&built>0 // B1735: else a game or a warp has just begun
-    const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),soon:!t.built&&standing(t,x+vx*4,z+vz*4,40),rushing,first:!settled,built})
+    const budget=slack??allowance({under:!t.built&&standing(t,x,z,40),soon:!t.built&&standing(t,x+vx*4,z+vz*4,40),rushing,first:!settled,built,doors:sharing})
     try{
       for(let step=0;;step++){
         begin()
@@ -636,7 +637,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt)
   const movers=[]
-  return {root,tiles,current,transit,movers,seen:watched,rush(on){rushing=!!on},water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
+  return {root,tiles,current,transit,movers,seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}

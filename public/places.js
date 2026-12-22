@@ -1,4 +1,4 @@
-import {T,box,cyl,orb,group,sign,batch,dispose,ink,white} from './art.js'
+import {T,box,cyl,orb,group,sign,batch,parts,dispose,ink,white} from './art.js'
 import {menuFor,meal,label,atCounter} from './eatery.js'
 import {looks} from './food-art.js'
 import {brandSign} from './brand-sign.js'
@@ -6,12 +6,16 @@ import {museum} from './raeapteek-rules.js'
 import {serves as ermServes} from './erm-rules.js'
 import {typeOf} from './shop-room-rules.js'
 import {shopRoom} from './shop-room-art.js'
+import {cells} from './near-cells.js'
+import {rehang} from './door-parts.js'
+import {REACH,boxOf,sourcesOf,current,bare,turn,doorTime,sameDoor,samePlan} from './door-build-rules.js'
 
 // Choose an exterior edge of the containing building, or the nearest
-// footprint when the registry point is on the pavement.
-export function frontageFor(place,walls,inside){
+// footprint when the registry point is on the pavement. B1737: near(x,z), when given, answers those of the walls that
+// may lie within 24 m of a point, in their own order.
+export function frontageFor(place,walls,inside,near=null){
   let score=Infinity,door
-  for(const b of walls){
+  for(const b of near?near(place.x,place.z):walls){
     if(!b.line||place.x<b.minX-24||place.x>b.maxX+24||place.z<b.minZ-24||place.z>b.maxZ+24)continue
     const contains=inside(b,place.x,place.z,0)
     for(let i=1;i<b.line.length;i++){
@@ -24,7 +28,7 @@ export function frontageFor(place,walls,inside){
       for(const side of [-1,1]){
         const nx=side*dz/len,nz=-side*dx/len
         const a=X+nx*1.1,c=Z+nz*1.1
-        if(inside(b,X+.1*nx,Z+.1*nz,0)||walls.some(o=>inside(o,a,c,.65)))continue
+        if(inside(b,X+.1*nx,Z+.1*nz,0)||(near?near(a,c):walls).some(o=>inside(o,a,c,.65)))continue
         door={x:a,z:c,a:Math.atan2(nx,nz)};score=rank;break
       }
     }
@@ -32,50 +36,160 @@ export function frontageFor(place,walls,inside){
   return door
 }
 
-export function entrances(town,p,inside){
-  let closest,range=2.4
-  const tiles=[...town.tiles.values()];let turn=1
-  for(const t of tiles){
-    if(!t.built||!t.places?.length||Math.abs(t.x-p.x)>280||Math.abs(t.z-p.z)>280)continue
-    // B1385: again only when the houses near its places have changed, and one tile at a time.
-    const close=tiles.filter(o=>o===t||t.places.some(q=>Math.abs(q.x-o.x)<270&&Math.abs(q.z-o.z)<270))
-    if((!t.doorSources||close.length!==t.doorSources.length||close.some(o=>!t.doorSources.includes(o.solids)))&&turn-->0){
-      if(t.entryGroup)dispose(t.entryGroup)
-      t.entryGroup=group(t.dynamic);t.doors=[]
-      t.doorSources=close.map(o=>o.solids)
-      const walls=tiles.flatMap(o=>o.solids)
-      for(const place of t.places){
-        if(place.id===museum)continue // B1473: Raeapteek's own door (shop-art.js) serves this house
-        if(ermServes(place))continue // B1613: Eesti Rahva Muuseum's own doors (erm.js) serve it and its theatre
-        // B1442: the mall's door stands where its landmark's walk-in porch is (tools/pack-shops.mjs).
-        const door=place.fixed?{x:place.door[0],z:place.door[1],a:place.door[2]}:frontageFor(place,walls,inside)
-        if(!door){
-          // A point without a mapped building still has a source card.
-          const {x,z}=place,y=town.height(x,z)
-          const g=group(t.entryGroup,x,y,z)
-          box(g,ink,0,1,0,.09,2,.09)
-          sign(g,'i',0,2,0,.6,.6,'#125967','#fff',true)
-          t.doors.push({x,y,z,places:[place],info:true})
-          continue
-        }
-        const same=t.doors.find(o=>!o.info&&Math.hypot(o.x-door.x,o.z-door.z)<2.2)
-        if(same){same.places.push(place);continue}
-        const {x,z,a}=door,y=town.height(x,z)
-        const g=group(t.entryGroup,x,y,z,a)
-        // B1529: the shut door's parts, so a room built behind it (interiors.js) can take them away for its open one.
-        const shut={parts:[]}
-        for(const o of [box(g,0x125967,0,1.22,-.97,1.56,2.44,.19),box(g,0x56cabb,0,1.25,-.86,1.26,2.23,.064),
-          box(g,0x173b4d,0,1.73,-.81,1.06,.98,.06),orb(g,0xffd57a,.41,.92,-.78,.17,.17,.17)])o.userData.thing=shut
-        brandSign(g,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
-        t.doors.push({...door,y,places:[place],shut})
-      }
-      batch(t.entryGroup)
+// B1737: the walls that may lie within 24 m of a point, of all the tiles. Each tile's are kept by squares as long as
+// its list of them is the same one, as long as it was.
+const kept=new WeakMap(),wide=24.5
+const boxAt=b=>{
+  if(b.line)return [b.minX-wide,b.maxX+wide,b.minZ-wide,b.maxZ+wide]
+  const r=(Math.abs(b.w)+Math.abs(b.d))/2+wide
+  return [b.x-r,b.x+r,b.z-r,b.z+r]
+}
+function wallsAt(solids,x,z){
+  let k=kept.get(solids)
+  if(!k||k.n!==solids.length)kept.set(solids,k={n:solids.length,near:cells(solids,boxAt)})
+  return k.near(x,z)
+}
+export const nearWalls=tiles=>(x,z)=>{
+  const out=[]
+  for(const t of tiles)if(t.solids.length)for(const b of wallsAt(t.solids,x,z))out.push(b)
+  return out
+}
+// Where the doors of a tile's places are: {x,z,a,y,places}, or {x,y,z,places,info} for a point without a mapped
+// building. One place a step.
+export function* planDoors(town,places,near,inside){
+  const plan=[]
+  for(const place of places){
+    if(place.id===museum)continue // B1473: Raeapteek's own door (shop-art.js) serves this house
+    if(ermServes(place))continue // B1613: Eesti Rahva Muuseum's own doors (erm.js) serve it and its theatre
+    // B1442: the mall's door stands where its landmark's walk-in porch is (tools/pack-shops.mjs).
+    const door=place.fixed?{x:place.door[0],z:place.door[1],a:place.door[2]}:frontageFor(place,null,inside,near)
+    const same=door&&plan.find(o=>!o.info&&Math.hypot(o.x-door.x,o.z-door.z)<2.2)
+    if(same)same.places.push(place)
+    else if(door)plan.push({...door,y:town.height(door.x,door.z),places:[place]})
+    // A point without a mapped building still has a source card.
+    else plan.push({x:place.x,y:town.height(place.x,place.z),z:place.z,places:[place],info:true})
+    yield
+  }
+  return plan
+}
+// The shut door's frame, leaf, window and knob, and an information post: [shape, colour, x,y,z, w,h,d] from the door's
+// point, its front to +z.
+const leaf=[['box',0x125967,0,1.22,-.97,1.56,2.44,.19],['box',0x56cabb,0,1.25,-.86,1.26,2.23,.064],
+  ['box',0x173b4d,0,1.73,-.81,1.06,.98,.06],['orb',0xffd57a,.41,.92,-.78,.17,.17,.17]]
+const post=[['box',ink,0,1,0,.09,2,.09]]
+const piece=new T.Object3D(),whole=new T.Matrix4(),tint=new T.Color()
+// The still doors of a plan in one group, not in the scene yet, and for each its shut parts: a door a step, then the
+// signs' merging. The parts go straight into the two meshes batch() would make of them.
+export function* hangDoors(g,plan){
+  const n={box:0,orb:0},shuts=[]
+  for(const d of plan)for(const [shape] of d.info?post:leaf)n[shape]++
+  const meshes={}
+  for(const shape of ['box','orb'])if(n[shape]){g.add(meshes[shape]=parts(shape,n[shape]));n[shape]=0}
+  for(const d of plan){
+    const at=group(g,d.x,d.y,d.z,d.a||0)
+    at.updateMatrix()
+    // B1529: the shut door's parts, so a room built behind it (interiors.js) can take them away for its open one.
+    const shut={parts:[]}
+    for(const [shape,colour,x,y,z,w,h,deep] of d.info?post:leaf){
+      piece.position.set(x,y,z);piece.scale.set(w,h,deep);piece.updateMatrix()
+      const mesh=meshes[shape],i=n[shape]++
+      mesh.setMatrixAt(i,whole.multiplyMatrices(at.matrix,piece.matrix));mesh.setColorAt(i,tint.set(colour))
+      shut.parts.push({mesh,i})
     }
-    for(const door of t.doors||[]){
+    shuts.push(d.info?null:shut)
+    const place=d.places[0]
+    if(d.info)sign(at,'i',0,2,0,.6,.6,'#125967','#fff',true)
+    else brandSign(at,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
+    yield
+  }
+  batch(g)
+  // What is left stands still: its matrices are made once. The holders of the merged signs go.
+  for(const o of [...g.children])if(o.isGroup&&!o.children.length)o.removeFromParent()
+  g.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false})
+  return shuts
+}
+
+// B1737: a tile's doors used to be made all in one frame, some 70 with their signs (100 ms and more in the Old Town),
+// and again each time a tile near by came, went or was rebuilt. Now they are made a few steps a frame, one tile at a
+// time, and what stands stays until the new is complete. Worked out again and found the same, nothing is made; if some
+// changed, the others go on being the same doors, so that whoever holds one (a room, a shutter, a leaf) need not start
+// over. Only a door's seam (interiors.js) is measured again whenever the walls round it are new.
+let job=null,last=0
+export const doorStats={planned:0,made:0,kept:0,steps:0,longest:0}
+function* work(town,t,inside){
+  const plan=yield* planDoors(town,t.places,nearWalls([...town.tiles.values()]),inside)
+  doorStats.planned++
+  if(samePlan(plan,t.doors)){
+    doorStats.kept++
+    t.doors.forEach((d,i)=>{d.places=plan[i].places})
+    return null
+  }
+  const g=job.g=new T.Group(),shuts=yield* hangDoors(g,plan)
+  doorStats.made++
+  return {g,plan,shuts}
+}
+const drop=()=>{if(job.g)dispose(job.g);job=null}
+// A few steps of the work, every frame after the tiles' builder has had its time.
+export function makeDoors(town,p){
+  const building=town.sharing?.(!!job&&!job.done)
+  const start=performance.now(),gap=start-last
+  last=start
+  if(!job||job.done)return
+  const time=doorTime({near:bare(job.t,p.x,p.z),building,gap})
+  let at=start
+  try{
+    do{
+      const {done,value}=job.work.next(),now=performance.now()
+      doorStats.steps++;doorStats.longest=Math.max(doorStats.longest,now-at);at=now
+      if(done){job.done=true;job.made=value}
+    }while(!job.done&&at-start<time)
+  }catch(e){console.warn('doors',e);job.t.doorSources=job.sources;drop()}
+}
+// The new doors take the place of the old in the step that rooms, leaves and shutters look at them in (main.js onUi).
+function swap({t,made,sources}){
+  t.doorSources=sources
+  if(!made)return
+  const old=new Map((t.doors||[]).map(d=>[d.x+','+d.z,d])),before=t.entryGroup
+  t.doors=made.plan.map((d,i)=>{
+    const was=old.get(d.x+','+d.z),shut=made.shuts[i]
+    if(!was||!sameDoor(d,was))return d.info?d:{...d,shut}
+    was.places=d.places
+    if(shut)rehang(was,shut)
+    return was
+  })
+  t.entryGroup=made.g;t.dynamic.add(made.g)
+  if(before)dispose(before)
+}
+
+export function entrances(town,p,inside){
+  let closest,range=2.4,next=null,best=Infinity,alive=false
+  const tiles=town.tiles
+  for(const t of tiles.values())if(t===job?.t)alive=true
+  if(job&&(!alive||job.t.places!==job.places))drop()
+  if(job?.done){swap(job);job=null}
+  for(const t of tiles.values()){
+    if(!t.built||!t.places?.length){
+      if(t.entryGroup){dispose(t.entryGroup);t.entryGroup=null;t.doors=[];t.doorSources=null}
+      continue
+    }
+    if(Math.abs(t.x-p.x)>REACH||Math.abs(t.z-p.z)>REACH)continue
+    // B1385: again only when the houses near its places have changed, and one tile at a time.
+    if(t.placeBox?.places!==t.places){t.placeBox=boxOf(t.places);t.doorSources=null}
+    if(!current(t,tiles.values(),t.doorSources)){
+      if(!current(t,tiles.values(),t.seamSources)){
+        t.seamSources=sourcesOf(t,tiles.values())
+        if(t.doors)for(const d of t.doors)d.seam=undefined
+      }
+      const soon=turn(t,p.x,p.z)
+      if(!job&&soon<best){best=soon;next=t}
+    }
+    if(!t.doors)continue
+    for(const door of t.doors){
       const d=Math.hypot(door.x-p.x,door.z-p.z)
       if(d<range&&Math.abs(door.y-p.y)<2){range=d;closest=door}
     }
   }
+  if(next){job={t:next,places:next.places,sources:sourcesOf(next,tiles.values()),work:null,g:null,done:false,made:null};job.work=work(town,next,inside)}
   return closest
 }
 // B1453: what E does at a door from entrances(). One place is entered at once, a door that

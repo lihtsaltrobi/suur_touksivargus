@@ -103,6 +103,14 @@ export function batch(g,cell=0,ground=null,most){
   }
   mergeSigns(g,cell,inv)
 }
+// B1737: the instanced mesh batch() makes for n boxes or orbs, to be filled by whoever knows their places (places.js),
+// without a mesh for each part first.
+export function parts(shape,n){
+  if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
+  const mesh=new T.InstancedMesh((shape==='orb'?ballGeo:boxGeo).clone(),mats.get(0xffffff),n)
+  mesh.userData.tileGeometry=true;mesh.castShadow=mesh.receiveShadow=true
+  return mesh
+}
 // B1706: the atlas signs of g become one mesh for each page, kind (see-through or solid) and square of cell metres (the
 // solid ones, which need no sorting, for all of g: B1704). Left alone: a hidden sign, one drawn in an order of its own
 // or with children, and one of something that is not a street thing (a pump).
@@ -179,9 +187,9 @@ export function dispose(g){
 // before, for a sign whose canvas or material is changed afterwards (the bus station screens, the health bars); a plane
 // with an emoji on it gets one too, as the atlas has only two colours for a sign.
 export function sign(g,label,x,y,z,w,h,bg='#172537',fg='#ffffff',sprite=false,{own=false}={}){
-  // mono: only the letters, in white (sign-atlas.js reads its masks off it).
-  const paint=(ctx,W,H,mono=false)=>{
-    if(!mono){ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(0,0,W,H,sprite?H/2:Math.max(1,6*W/768));ctx.fill();ctx.fillStyle=fg}
+  // sign-atlas.js asks for it in two colours of its own, to read its masks off them.
+  const paint=(ctx,W,H,back=bg,ink=fg)=>{
+    ctx.fillStyle=back;ctx.beginPath();ctx.roundRect(0,0,W,H,sprite?H/2:Math.max(1,6*W/768));ctx.fill();ctx.fillStyle=ink
     ctx.font='1000 '+H*.65+'px DM, Arial';ctx.textAlign='center';ctx.textBaseline='middle'
     ctx.fillText(label,W/2,H*.52,W*.88)
   }
