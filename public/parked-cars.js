@@ -165,7 +165,7 @@ export function standing(g,list,height=null){
     const cars=list.filter(q=>q.type===type);if(!cars.length)continue
     if(!shapes.has(type))shapes.set(type,shape(type,true))
     // B1385: a shape of its own for every mesh.
-    const mesh=new T.InstancedMesh(shapes.get(type).clone(),look,cars.length);mesh.userData.tileGeometry=true
+    const mesh=new T.InstancedMesh(shapes.get(type).clone(),look,cars.length);mesh.userData.tileGeometry=true;mesh.userData.join='car '+type // B1708: tile-join.js
     mesh.name='Pargitud autod';mesh.receiveShadow=true;g.add(mesh);fadeAttribute(mesh,cars.length)
     cars.forEach((q,i)=>{q.mesh=mesh;q.i=i;show(q);mesh.setColorAt(i,c.set(q.color))})
     mesh.userData.cars=cars

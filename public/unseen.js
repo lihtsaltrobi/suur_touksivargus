@@ -3,7 +3,8 @@
 // An actor stays in if it, or its shadow, could show up in the picture.
 import {blockers} from './occlusion.js'
 import {T} from './art.js'
-import {joinWoods} from './grove.js'
+import {tileJoin} from './tile-join.js'
+import {hold} from './freeze.js'
 import {cullEffects} from './effect-view.js'
 import {standIns} from './throng-art.js'
 import {share as walkerShare} from './throng-rules.js'
@@ -103,6 +104,8 @@ function distantPet(a,at){
 // has the colour of the fog anyway. Houses and roads stay: they can stand out against the sky.
 // B960: the walls' 3D parts (facade-kits.js) only within their range of the camera.
 let kitRange=Infinity,tall=0,woodsNear=95
+// B1708: the standing cars and the far trees of all the tiles, a draw a shape.
+const join=tileJoin()
 function fogged(t,far,low){
   if(!t.g?.visible)return
   for(const o of t.g.children){
@@ -112,8 +115,9 @@ function fogged(t,far,low){
     if(o.userData.facadeKit&&off(center)-radius>kitRange){o.visible=false;misty.push(o);continue}
     if((x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z-radius>far){o.visible=false;misty.push(o)}
     else o.userData.treeRange?.(sun.target.position,low,camera.fov<55,woodsNear)
+    const {join:shape,treeRange,distant}=o.userData
+    if(shape&&(!treeRange||distant))join.offer(treeRange?'trees':'cars',shape,o)
   }
-  joinWoods(t.g,view,quarters,joined)
 }
 // The first time a new kind of surface is drawn, the graphics driver has to translate its program, and the whole
 // game used to wait for that up to a third of a second. Now it does so in the background: whatever joins the scene
@@ -160,6 +164,8 @@ const fresh=[],waiting=[]
 let outside=null,started=false,back=false
 onSetup(()=>{
   const add=e=>fresh.push(e.child)
+  // B1708: shown only while the picture is drawn: neither waited for (prepare()) nor seen through (see-through.js).
+  join.group.userData.building=true;hold(join.group);town.root.add(join.group)
   scene.addEventListener('childadded',add);outside=town.root;outside.addEventListener('childadded',add)
   w.events.addEventListener('exit',()=>{back=true})
 })
@@ -238,6 +244,7 @@ export function show(render,low=false){
       for(const c of t.cars){const {actor,type}=c;look(actor,type==='Rig'||type==='Timber'?trailer:type==='Truck'?lorry:car,far);distantCar(c)}
       for(const {actor} of t.animals){look(actor,animal,far);distantPet(actor,petRange)}
     }
+    join.draw(view,quarters,joined)
     lookPeople(far)
   }
   const unready=prepare()
@@ -257,4 +264,4 @@ export function show(render,low=false){
     for(const o of joined)o.visible=false
   }
 }
-export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length,people:left})
+export const counts=()=>({all:counted,occluded,hidden:hidden.length,fogged:misty.length,waiting:waiting.length,people:left,joined:join.stats})

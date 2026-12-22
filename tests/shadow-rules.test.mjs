@@ -161,7 +161,8 @@ test('wired: the sun stays first and the near map, the others find it; trees and
   for(const f of ['public/ao.js','public/cloudshade.js','public/unseen.js'])assert.match(read(f),/children\.find\(o=>o\.isDirectionalLight&&o\.castShadow\)/,f)
   assert.match(read('dev/debug.js'),/if\(o\.isDirectionalLight&&o\.castShadow\)s\?\?=o/)
   const grove=read('public/grove.js')
-  assert.ok(grove.includes('mesh.count=light?.userData.cascade?total:near')&&grove.includes('mesh.userData.farShadow=true')&&grove.includes('parent.userData.farShadow=true'))
+  assert.ok(grove.includes('mesh.count=light?.userData.cascade?total:near')&&grove.includes('mesh.userData.farShadow=true'))
+  assert.ok(read('public/tile-join.js').includes('mesh.userData.farShadow=true')) // B1708
   const m=new T.Matrix4().set(...off)
   for(const p of [new T.Vector4(0,0,0,1),new T.Vector4(1500,-20,900,1)]){const c=p.applyMatrix4(m);assert.ok(edge({x:c.x/c.w,y:c.y/c.w,z:c.z/c.w})<0)}
   assert.match(read('public/features.js')+read('public/main.js')+view,/csm\.js/)
