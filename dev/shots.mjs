@@ -55,13 +55,14 @@ export async function launch({soft=false,webgpu=false}={}){
   log('renderer (software):',renderer);return {browser,renderer,gpu:false}
 }
 
-const readSpots=()=>JSON.parse(readFileSync(spotsFile,'utf8'))
-const frame=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
+export const readSpots=()=>JSON.parse(readFileSync(spotsFile,'utf8'))
+export const frame=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
 
 // Joins a DEBUG server and freezes it. Returns the page.
-async function open(browser,url,o,label){
+export async function open(browser,url,o,label){
   const page=await browser.newPage({viewport:{width:o.size[0],height:o.size[1]}})
   const errors=[],logs=new Map()
+  if(o.init)await page.addInitScript(o.init) // dev/live.mjs holds the frames of a page that waits
   page.setDefaultTimeout(120000) // a busy machine, or WebGPU's first pipelines, take their time
   // The console's warnings and errors, each line once with its count (what WebGPU refuses is only said there).
   page.on('console',m=>{if(m.type()==='error'||m.type()==='warning'){const t=m.text().slice(0,1500);logs.set(t,(logs.get(t)||0)+1)}})
@@ -100,7 +101,7 @@ async function open(browser,url,o,label){
     return out
   },{freeze:!o['no-freeze'],clock:o.time,weather:o.weather,hud:!!o.hud})
   log(label,'joined',url,info.freeze?'frozen at '+o.time:'NOT frozen'+(o['no-freeze']?'':' (this server\'s dev/debug.js has no freeze yet)'))
-  return {page,errors,logs,info,frozen:!!info.freeze}
+  return {page,errors,logs,info,frozen:!!info.freeze,at:o.time+' '+o.weather,flushed:false}
 }
 
 // Until the tiles round the camera are built from all their data with no rebuild waiting (debug.ready), no loading
@@ -125,14 +126,16 @@ async function flush(page,{x,z}){
   await page.evaluate(([x,z])=>debug.flyMode(true,{x,y:300,z:z-6000,yaw:0,pitch:0}),[x,z])
   await frame(page);await frame(page)
 }
-async function shoot(side,spots,o,tag,dir){
+// side.at is the moment the page is frozen at (null after a run), side.flushed whether its tiles were built at it: a
+// page that stays open (dev/live.mjs) is thawed and flushed only when the moment changes.
+export async function shoot(side,spots,o,tag,dir){
   const {page}=side,out=[]
-  let clock=o.time
-  for(const [k,spot] of spots.entries()){
+  for(const spot of spots){
     const s0=Date.now(),target=targetOf(spot),{x,z}=target,time=spot.time||o.time
-    if(side.frozen&&(k===0||time!==clock)){
-      if(k>0||time!==o.time)await page.evaluate(([clock,weather])=>debug.freeze({clock,weather}),[time,o.weather])
-      clock=time;await flush(page,target)
+    const moment=time+' '+o.weather
+    if(side.frozen&&(!side.flushed||side.at!==moment)){
+      if(side.at!==moment)await page.evaluate(([clock,weather])=>debug.freeze({clock,weather}),[time,o.weather])
+      side.at=moment;await flush(page,target);side.flushed=true
     }
     // A spot without its ground height: near the target first so its tiles load, then the exact pose.
     await page.evaluate(pose=>debug.flyMode(true,pose),poseOf(spot,0))
@@ -155,7 +158,7 @@ async function shoot(side,spots,o,tag,dir){
       await page.evaluate(run=>debug.freeze({run}),spot.run)
       await page.waitForFunction(()=>!debug.running,null,{timeout:spot.run*1000+60000,polling:100})
       const after=await steady(page,o.hud,8);wait={ok:wait.ok&&after.ok,ms:wait.ms+after.ms}
-      clock=null
+      side.at=null
     }
     await frame(page)
     const stats=await page.evaluate(()=>({...window.__shot.info,programs:test.renderer.info.programs?.length??null,quality:test.quality.state.level,frozen:debug.frozen,tiles:test.town.tiles.size}))
@@ -173,7 +176,7 @@ async function shoot(side,spots,o,tag,dir){
 }
 
 // The labelled before|after sheets as JPEG (≤ max px wide, < 5 MB), drawn in a page of the same browser.
-async function sheets(browser,rows,cols,o,tag,dir,head){
+export async function sheets(browser,rows,cols,o,tag,dir,head){
   const [w,h]=o.size,layout=gridLayout({rows:rows.length,cols:cols.length,w,h,max:o.max,perSheet:o.rows})
   const page=await browser.newPage(),files=[]
   try{

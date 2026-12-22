@@ -15,6 +15,26 @@ The command writes the following files to `.debug/shots/`:
 
 Options: `--time 13:00`, `--season summer|winter|spring|autumn`, `--weather clear|rain|snow`, `--size 960x600`, `--crop x,y,w,h` for a close-up (fractions or pixels), `--hud` to keep the HUD, `--no-freeze`, `--out dir`, `--renderer webgpu` (both sides drawn by `WebGPURenderer`, see `webgpu-migration.md`; the first join takes a minute or more). Five spots take about a minute for both servers.
 
+## A browser that stays open
+
+Every run of `dev/shots.mjs` or of your own Playwright script loads the city again. While you work on a row, keep one page open and ask it instead: a question takes well under a second and a picture of a place that is already built a few seconds (B1831).
+
+```sh
+node dev/live.mjs open --url http://127.0.0.1:8252            # once; add --before baseline for before|after sheets
+node dev/live.mjs shot kerb --spots parnu-zebra               # or --at x,z,dist,heading,pitch; without a place, the screen as it is
+node dev/live.mjs eval "test.renderer.info.memory"            # or --file code.js; `test`, `debug`, await and import('./module.js') work
+node dev/live.mjs drive pop --path "497,1840 497,1500" --speed 14 --every 1    # pictures in real time, one sheet
+node dev/live.mjs reload                                      # after a change to the page's code
+node dev/live.mjs close
+```
+
+* Each command ends when the thing is done (the tiles are built, the picture is on disk), so do not add sleeps. `--timeout` (180 seconds) bounds it and the error says what was not ready.
+* `go --player x,z[,heading]` puts the player there, for what comes round the player and not the camera: lamps, buses, near shadows.
+* There is one browser for each worktree. It draws only while a command runs, and closes itself after 20 idle minutes. Its log is `.debug/live.log`.
+* A change to the server's code needs your server restarted, then `reload`.
+* Commands run one after another. `eval` runs any code in the page, so the port listens only on this computer and needs the token in `.debug/live.json`.
+* `drive` runs with the world going, because a frozen one holds its picture while a tile is being built. It shows what appears late or flickers. It does not measure performance.
+
 ## Spots
 
 `dev/spots.json` lists the named views: panel blocks, the Old Town wall, zebras, lights, a give-way junction, a car park, a bus stop, a petrol station, a tram line, a bridge, an evening street, the farm, Pärnu and Tartu. `node dev/shots.mjs --list` prints them. A spot is a ground point with its height and a camera distance, compass heading and pitch (`look`), or an exact pose (`cam`). A spot can also set its own `time`, or a `run` of game seconds for a queue to build up. The street lamps and the buses and trams come only round the player, not round the free camera, so a spot that needs them sets `player` [x,z], a point out of the picture where the player is put; the buses are chosen again only when the clock moves, so such a spot also wants a short `run` (see `glare-bus`).
