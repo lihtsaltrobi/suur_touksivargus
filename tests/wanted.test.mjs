@@ -1,3 +1,4 @@
+import {logged} from './helpers/inbox.mjs' // B1832
 // B1628 (doc step 9): the wanted level on the server (server/wanted.mjs, public/wanted-rules.js, server/msg/hits.mjs,
 // server/msg/position.mjs) and the page's side (public/wanted.js and the crime sites that tell it).
 import test from 'node:test'
@@ -356,8 +357,7 @@ test('over the socket: shadow (the default) logs only and shows the page\'s star
   const n=(await r.ask(b,'counts')).counts
   assert.equal(n.mode,'shadow');assert.equal(n.server.shooting,2);assert.equal(n.told,0)
   assert.equal(a.box.queue.filter(m=>m.wanted).length+old.box.queue.filter(m=>m.wanted).length,0)
-  await sleep(100)
-  assert.match(r.err,/"event":"wanted-diff".*"mode":"shadow"/)
+  await logged(()=>r.err,/"event":"wanted-diff".*"mode":"shadow"/) // B1832: the line may come later than 100 ms
   const off=await server(t,{WANTED_SERVER:'off'})
   const x=await off.open(300,300),y=await off.open(300,280)
   x.send({event:shot(x,y)});await y.box.next(m=>m.event?.hit===y.id)

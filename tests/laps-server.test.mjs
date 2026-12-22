@@ -1,3 +1,4 @@
+import {logged} from './helpers/inbox.mjs' // B1832
 // B1631 (docs/architecture-review.md step 12, part 3): the race's lap time measured by the server (server/laps.mjs,
 // LAPS_SERVER) from the racers' positions with the race's own gates (plugins/race/laps.js), and the board's put
 // (server/msg/scores.mjs) that takes it.
@@ -117,6 +118,5 @@ test('over the socket: shadow (the default) keeps the page\'s lap and logs a far
   r.send({scores:{put:{game:'race-ovaal',value:3000}}})
   const got=(await r.box.next(m=>m.scores?.game==='race-ovaal')).scores
   assert.equal(got.mine.value,3000)
-  await new Promise(res=>setTimeout(res,100))
-  assert.match(r.err,/"event":"lap-diff".*"kind":"fast".*"mode":"shadow"/)
+  await logged(()=>r.err,/"event":"lap-diff".*"kind":"fast".*"mode":"shadow"/) // B1832: the line may come later than 100 ms
 })

@@ -1,3 +1,4 @@
+import {logged} from './helpers/inbox.mjs' // B1832
 // B1629 (doc step 10): the arrest on the server (server/arrest.mjs, public/arrest-rules.js, server/msg/arrest.mjs,
 // server/money.mjs fine, server/gear.mjs seize) and the page's side (public/arrest.js, police-play.js arrest).
 import test from 'node:test'
@@ -257,8 +258,7 @@ test('over the socket: shadow (the default) logs the difference only; off is as 
   assert.equal((await r.level(a,a.id)).lv,0) // the page's report ended it, as before
   const n=await r.counts(a)
   assert.deepEqual([n.mode,n.made,n.shadow.asks,JSON.stringify(n.shadow.diffs)],['shadow',0,1,'{"bail":1,"took":1}'])
-  await sleep(100)
-  assert.match(r.err,/"event":"arrest-diff".*"kinds":"bail,took".*"mode":"shadow"/)
+  await logged(()=>r.err,/"event":"arrest-diff".*"kinds":"bail,took".*"mode":"shadow"/) // B1832: the line may come later than 100 ms
   const off=await server(t,{ARREST_SERVER:'off'})
   const x=await off.open()
   x.send({crime:{k:'theft',how:'seen'}});x.send({arrest:{seq:1}});await x.sync()

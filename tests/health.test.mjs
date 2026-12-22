@@ -1,3 +1,4 @@
+import {logged} from './helpers/inbox.mjs' // B1832
 // B1627 (doc step 8): health and death on the server (server/health.mjs, public/health-rules.js, server/msg/hits.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -310,8 +311,7 @@ test('over the socket: shadow (the default) sends nothing and logs the differenc
   assert.equal(b.box.queue.filter(m=>m.hurt||m.health).length,0)
   const row=(await a.box.next(m=>m.players?.some(q=>q.id===b.id))).players.find(q=>q.id===b.id)
   assert.equal(row.health,100)
-  await sleep(100)
-  assert.match(r.err,/"event":"hp-diff".*"mode":"shadow"/)
+  await logged(()=>r.err,/"event":"hp-diff".*"mode":"shadow"/) // B1832: the line may come later than 100 ms
   const off=await server(t,{HEALTH_SERVER:'off'})
   const x=await off.open(300,300),y=await off.open(300,280)
   x.send({event:shot(x,y,{w:3})})

@@ -1,3 +1,4 @@
+import {logged} from './helpers/inbox.mjs' // B1832
 // B1631 (docs/architecture-review.md step 12): the poker table by the server's rules (server/poker.mjs, POKER_SERVER), the
 // chips held per player (server/money.mjs held, unheld), the masked views (plugins/poker/rules.js viewOf) and the page's
 // side (plugins/poker/index.js, net.js poker:1).
@@ -348,8 +349,7 @@ test('over the socket: shadow (the default) lets the pages write and logs a forg
   const n=(await r.probe(a)).counts
   assert.deepEqual([n.mode,n.shadow.writes,n.shadow.kinds.sit,JSON.stringify(n.shadow.diffs)],['shadow',2,1,'{"chips":1}'])
   assert.equal(n.shadow.cashouts,1,'5000 is the forged stack: the cash-out matches it')
-  await new Promise(res=>setTimeout(res,100))
-  assert.match(r.err,/"event":"poker-diff".*"why":"chips".*"mode":"shadow"/)
+  await logged(()=>r.err,/"event":"poker-diff".*"why":"chips".*"mode":"shadow"/) // B1832: the line may come later than 100 ms
   const off=await server(t,{POKER_SERVER:'off'})
   const x=await off.open()
   assert.equal(x.box.queue.filter(m=>m.poker).length,0)

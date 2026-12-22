@@ -1,3 +1,4 @@
+import {logged} from './helpers/inbox.mjs' // B1832
 // B1633 (docs/architecture-review.md step 12, part 2): the money minigames by the server's rules (server/minigames.mjs,
 // GAMES_SERVER and DUEL_SERVER, ARENA_SERVER, CTF_SERVER, BLOCKS_SERVER, RACE_SERVER): each room write checked against the
 // game's transitions, the prizes paid by the server once per round and winner, the pages' own prizes dropped (games:1).
@@ -359,8 +360,7 @@ test('over the socket: shadow (the default) lets a forged winner through and log
   await a.box.next(m=>m.key==='duel'&&m.seq===1)
   const n=(await r.probe(a)).counts
   assert.deepEqual([n.modes.duel,n.games.duel.diffs.winner],['shadow',1])
-  await new Promise(res=>setTimeout(res,100))
-  assert.match(r.err,/"event":"duel-diff".*"why":"winner".*"mode":"shadow"/)
+  await logged(()=>r.err,/"event":"duel-diff".*"why":"winner".*"mode":"shadow"/) // B1832: the line may come later than 100 ms
   const off=await server(t,{GAMES_SERVER:'off'})
   const x=await off.open()
   assert.equal(await off.probe(x),null)

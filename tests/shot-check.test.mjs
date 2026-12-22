@@ -1,3 +1,4 @@
+import {logged} from './helpers/inbox.mjs' // B1832
 // B1626 (doc step 7): shots and granted jumps looked at by the server in shadow mode (server/shot-check.mjs,
 // server/leap.mjs, server/msg/hits.mjs): counted and logged, never refused.
 import test from 'node:test'
@@ -242,9 +243,8 @@ test('over the socket: honest shooting is never flagged; rapid fire, a gun not h
   await a.sync()
   n=await r.counts(a)
   assert.equal(n.counts.kinds.ammo,1)
-  await sleep(100)
-  assert.match(r.err,/"event":"shot-check".*"kind":"rate"/)
-  assert.match(r.err,/"event":"shot-check".*"kind":"dir".*"deg":180/)
+  await logged(()=>r.err,/"event":"shot-check".*"kind":"rate"/) // B1832: the line may come later than 100 ms
+  await logged(()=>r.err,/"event":"shot-check".*"kind":"dir".*"deg":180/) // B1832: the line may come later than 100 ms
 })
 
 test('over the socket: an unexplained jump that settles is logged with its distance; SHOT_CHECK=off checks and logs nothing',{timeout:30000},async t=>{
@@ -255,8 +255,7 @@ test('over the socket: an unexplained jump that settles is logged with its dista
   await a.sync()
   let n=await r.counts(a)
   assert.equal(n.leaps.settle,1)
-  await sleep(100)
-  assert.match(r.err,/"event":"leap-settle".*"d":800/)
+  await logged(()=>r.err,/"event":"leap-settle".*"d":800/) // B1832: the line may come later than 100 ms
   // The kill switch: no counters, no lines; the shots still go through and jumps are still guarded.
   const off=await server(t,{SHOT_CHECK:'off'})
   const x=await off.open(100,100),y=await off.open(100,80)

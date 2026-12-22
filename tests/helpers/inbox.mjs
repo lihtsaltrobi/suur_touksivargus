@@ -12,7 +12,8 @@ export function inbox(socket){
   })
   // Resolves with the first queued or later message matching pred and takes it out of the queue;
   // the messages skipped before it stay queued for later calls.
-  const next=(pred=()=>true,ms=5000)=>{
+  // B1832: 15 s, as a full npm test with a dozen server tests at once can keep a reply waiting for seconds.
+  const next=(pred=()=>true,ms=15000)=>{
     const i=queue.findIndex(pred)
     if(i>=0)return Promise.resolve(queue.splice(i,1)[0])
     return new Promise((resolve,reject)=>{
@@ -23,8 +24,9 @@ export function inbox(socket){
   return {queue,next}
 }
 
-// The port from the server's stdout, read until the "localhost:<port>" line has arrived.
-export async function serverPort(server,ms=10000){
+// The port from the server's stdout, read until the "localhost:<port>" line has arrived. B1832: a server is up in
+// about 1.5 s alone, but npm test starts a dozen at once on a busy machine, and 10 s was sometimes too short.
+export async function serverPort(server,ms=30000){
   let out=''
   const timer=setTimeout(()=>server.stdout.destroy(new Error('no port within '+ms+' ms')),ms)
   try{
@@ -34,4 +36,12 @@ export async function serverPort(server,ms=10000){
       if(m)return m[1]
     }
   }finally{clearTimeout(timer)}
+}
+
+// B1832: waits until the server's log (read() gives it as it grows) has a line matching re, then asserts it. A fixed
+// 100 ms sleep before the check failed whenever a busy machine wrote the line later.
+export async function logged(read,re,ms=15000){
+  const end=Date.now()+ms
+  while(!re.test(read())&&Date.now()<end)await new Promise(r=>setTimeout(r,25))
+  if(!re.test(read()))throw new Error('no log line '+re+' within '+ms+' ms')
 }

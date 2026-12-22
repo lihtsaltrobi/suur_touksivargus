@@ -20,9 +20,12 @@ test('the normals are those of three.js to the bit, with an index and without',(
   both([0,0,0,1,0,0,0,0,1],[0,1,2,0,0,1,2,1,0]) // a corner twice
 })
 test('late() goes by the time since the step began, and a paused job done at once gives its result',()=>{
-  begin();assert.equal(late(),false)
+  // B1832: right after begin() it is not late, asked within SHORT ms (a busy machine may pause the test longer: it tries
+  // again until the question came in time).
+  const fresh=()=>{for(let i=0;i<50;i++){const t=performance.now();begin();const r=late();if(performance.now()-t<SHORT)return r}return false}
+  assert.equal(fresh(),false)
   const s=performance.now();while(performance.now()-s<SHORT+.2);
-  assert.equal(late(),true);begin();assert.equal(late(),false)
+  assert.equal(late(),true);assert.equal(fresh(),false)
   assert.equal(finish(function*(){yield;yield;return 5}()),5)
 })
 test('the builder tells when each step begins',()=>{

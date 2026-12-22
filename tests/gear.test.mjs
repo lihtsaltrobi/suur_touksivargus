@@ -1,3 +1,4 @@
+import {logged} from './helpers/inbox.mjs' // B1832
 // B1623 (B917c): gear per identity on the server (server/gear.mjs, server/msg/gear.mjs, public/gear.js, gear-rules.js):
 // purchases priced and charged by the server, found packs added by it, the rest reported and checked in shadow mode.
 import test from 'node:test'
@@ -317,8 +318,7 @@ test('over the socket: a found pack is added by the server, claims over it are c
   a.send({gear:{have:{...kit,armour:50,ammo:500,owned:[0,1],rounds:[0,99,0,0]}}}) // more than it ever got
   n=await counts()
   assert.deepEqual([n.diffs,n.kinds],[1,{gun:1,ammo:1,rounds1:1}])
-  await new Promise(res=>setTimeout(res,100))
-  assert.match(r.err,/"event":"gear-diff".*"kinds":"gun,ammo,rounds1"/)
+  await logged(()=>r.err,/"event":"gear-diff".*"kinds":"gun,ammo,rounds1"/) // B1832: the line may come later than 100 ms
 })
 
 test('GEAR_SERVER=off: nothing is sent, taken or charged; pages buy their gear themselves as before',{timeout:20000},async t=>{
