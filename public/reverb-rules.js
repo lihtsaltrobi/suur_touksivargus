@@ -21,6 +21,12 @@ export const rooms={
 }
 export const roomSpace=id=>spaces[rooms[id]??'room']
 
+// B1776: how much of the echo the spoken words get, next to all other sounds: a street's full tail made the talks boom.
+// The first wall's answer, a copy of the word a moment later, they never get.
+export const speechShare=kind=>kind==='street'?.15:kind==='passage'?.3:.5
+// The answer's delay moves only for a clearly nearer or farther wall: a delay that glides bends the pitch of what is in it.
+export const slapStep=(was,want)=>!was||!want||Math.abs(want-was)>Math.max(.012,was*.25)?want:was
+
 // The city. Rays go out from the player in `rays` directions to `reach` metres; each says how far the first
 // wall is and how high it stands above the player.
 export const rays=16,reach=60

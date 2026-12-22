@@ -1,7 +1,7 @@
 // B1323: the echo of the place (reverb-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {spaces,roomSpace,rays,hit,street,under,glassed} from '../public/reverb-rules.js'
+import {spaces,roomSpace,rays,hit,street,under,glassed,speechShare,slapStep} from '../public/reverb-rules.js'
 import {readdirSync} from 'node:fs'
 
 // The rooms are the folders of public/plugins.
@@ -51,4 +51,15 @@ test('a covered way and a closed vehicle', () => {
   assert.ok(!under(10,8,ways),'beside the tunnel')
   assert.ok(Math.abs(glassed(spaces.tunnel,true).wet-spaces.tunnel.wet*.3)<1e-9)
   assert.equal(glassed(spaces.tunnel,false),spaces.tunnel)
+})
+
+test('spoken words get much less of the echo than other sounds, the least in a street (B1776)', () => {
+  for(const kind of ['street','passage','tunnel','shop-kunn','city'])assert.ok(speechShare(kind)>0&&speechShare(kind)<=.5,kind)
+  assert.ok(speechShare('street')<speechShare('passage')&&speechShare('passage')<speechShare('tunnel'))
+})
+
+test("the wall's answer keeps its delay while one walks along a street and takes a new one for another wall (B1776)", () => {
+  let d=0;const set=[]
+  for(const want of [.05,.052,.047,.055,.06,.09,.092,0,.04]){const n=slapStep(d,want);if(n!==d)set.push(n);d=n}
+  assert.deepEqual(set,[.05,.09,0,.04])
 })

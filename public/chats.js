@@ -209,9 +209,9 @@ function silence(pair){
 }
 function close(){if(bus){for(const [id,slot] of [...bus.live])hush(id,slot);bus=null}}
 function slotFor(pair){
-  const {ctx,noise}=bus,master=sound.audio().master
+  const {ctx,noise}=bus,{speech}=sound.audio()
   const gain=ctx.createGain(),air=ctx.createBiquadFilter(),side=ctx.createStereoPanner()
-  gain.gain.value=0;air.type='lowpass';air.frequency.value=4000;gain.connect(air);air.connect(side);side.connect(master)
+  gain.gain.value=0;air.type='lowpass';air.frequency.value=4000;gain.connect(air);air.connect(side);side.connect(speech)
   const v=pair.people.map((q,k)=>{const x=voice(ctx,gain,noise);x.f0=pitch(pair.s.seed,k,q.woman);return x})
   return {gain,air,side,voices:v,said:-1,rnd:random(pair.s.seed^Math.floor(Math.random()*1e6))}
 }

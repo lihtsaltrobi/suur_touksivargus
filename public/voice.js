@@ -22,15 +22,15 @@ function setup(){
       const r=await fetch('voice/'+id+'.ogg')
       return r.ok?await a.ctx.decodeAudioData(await r.arrayBuffer()):null
     },
-    play(buffer,gain,at,{ctx,master}){
+    play(buffer,gain,at,{ctx,speech}){
       const src=ctx.createBufferSource(),g=ctx.createGain()
       src.buffer=buffer;g.gain.value=gain;src.connect(g)
       if(at){
         const pan=ctx.createPanner()
         pan.panningModel='HRTF';pan.distanceModel='linear';pan.rolloffFactor=0 // voiceGain says how loud
         if(pan.positionX){pan.positionX.value=at.x;pan.positionY.value=at.y??0;pan.positionZ.value=at.z}else pan.setPosition(at.x,at.y??0,at.z)
-        g.connect(pan);pan.connect(master)
-      }else g.connect(master)
+        g.connect(pan);pan.connect(speech)
+      }else g.connect(speech)
       let over=false;src.onended=()=>{over=true}
       src.start()
       return {stop(){try{src.stop()}catch{}over=true},done:()=>over}

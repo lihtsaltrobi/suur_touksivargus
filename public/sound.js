@@ -75,7 +75,7 @@ export const shotLevel=metres=>loudness('shot',metres)
 const state={voice:null,muted:false,steps:0,thuds:0,shots:0,pings:0,ticks:0,clangs:0,blips:0,munches:0,beeps:0,rustles:0,barks:0,buzz:0,pops:0,ride:'',engine:0,pitch:0,screech:0,load:0,rasp:0,lope:0,limit:false,backfires:0,dealt:{},placed:0,dulled:0,booms:0,engines:0,cabin:mix(0),view:'chase',door:0,lagged:0,muffled:0,capped:0,heard:null}
 const browser=typeof window!=='undefined'
 try{state.muted=browser&&localStorage.getItem('sound')==='off'}catch{}
-let ctx=null,master,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
+let ctx=null,master,speech,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
 const last={x:NaN,z:NaN,walked:.9}
 export const status=()=>({...state,context:ctx?.state||'none'})
 // B1330: the cabin nodes as they are now, for the browser check.
@@ -92,6 +92,8 @@ function build(){
     const shelf=ctx.createBiquadFilter(),glue=ctx.createDynamicsCompressor()
     shelf.type='highshelf';shelf.frequency.value=4000;shelf.gain.value=-5
     glue.threshold.value=-20;glue.knee.value=14;glue.ratio.value=3;glue.attack.value=.008;glue.release.value=.25
+    // B1776: spoken words go beside the master, as loud, so that the echo (reverb.js) can take less of them.
+    speech=ctx.createGain();speech.gain.value=master.gain.value;speech.connect(shelf)
     master.connect(shelf);shelf.connect(glue);glue.connect(ctx.destination)
     // B1330: the street bus: what is heard from outside the player's ride goes through one gain and one low-pass,
     // and the own engine and tyres through another low-pass and trim (cabin-rules.js). Made once per context.
@@ -151,7 +153,8 @@ function start(){
 }
 const live=()=>ctx&&!state.muted&&ctx.state==='running'
 // The running context and master gain for music.js, or null while muted, suspended or before the first gesture.
-export const audio=()=>live()?{ctx,master}:null
+// speech: where a voice goes instead of the master (B1776).
+export const audio=()=>live()?{ctx,master,speech}:null
 // B1330: the same for sounds of the street around the player (traffic, sirens, people, music out there): they are
 // dull and quieter from inside a shut ride (cabin-rules.js).
 export const outside=()=>live()?{ctx,master:street}:null

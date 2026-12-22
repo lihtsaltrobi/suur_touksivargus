@@ -125,10 +125,10 @@ function place(){
     line.gain=voiceGain(line.d)
     if(!a||!line.stream)continue
     if(line.nodes?.ctx!==a.ctx){
-      const {ctx,master}=a,src=ctx.createMediaStreamSource(line.stream),gain=ctx.createGain(),pan=ctx.createPanner()
+      const {ctx,speech}=a,src=ctx.createMediaStreamSource(line.stream),gain=ctx.createGain(),pan=ctx.createPanner()
       // The panner turns the voice to its direction; the gain above already holds its distance, as in sound.js.
       pan.panningModel='HRTF';pan.distanceModel='linear';pan.refDistance=talk.near;pan.maxDistance=talk.hear;pan.rolloffFactor=0
-      gain.gain.value=0;src.connect(gain);gain.connect(pan);pan.connect(master)
+      gain.gain.value=0;src.connect(gain);gain.connect(pan);pan.connect(speech)
       line.nodes={ctx,src,gain,pan}
     }
     const {ctx,gain,pan}=line.nodes,y=head.y+1.6
