@@ -10,6 +10,8 @@ export const pending=waits=>!waits.every(ready=>ready())
 // treats as the screen, csm.js keeps its cascades' lights and turns them off instead).
 export const tiers=['ibl','hemi']
 export const others=tier=>tiers.filter(t=>t!==tier)
+// B1837: what of a mesh, besides its material, decides the program it is drawn with (three.js getParameters).
+export const kindOf=o=>[o.isInstancedMesh,o.instanceColor,o.isSkinnedMesh,o.receiveShadow,o.geometry?.morphAttributes?.position].map(v=>v?1:0).join('')
 // B1686: the combinations of n variants to compile ahead, as lists of their indices: each alone first (the likelier
 // switch), then the pairs and so on, up to all of them together. The empty one is the state in use.
 export function combos(n){

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,batch,dispose,box} from '../public/art.js'
-import {grove} from '../public/grove.js'
+import {grove,swaps} from '../public/grove.js'
 
 test('trees share one mesh per species per tile and preserve terrain and collision positions',()=>{
   const a=new T.Group(),b=new T.Group(),hits=[]
@@ -177,4 +177,20 @@ test('B1385: things and trees far apart are drawn apart, so those out of sight c
   const wood=new T.Group();grove(wood,[[0,0],[0,200],[0,11]],()=>0,()=>{})
   assert.equal(wood.children.reduce((n,m)=>n+m.count,0),3);assert.ok(wood.children.length>=2)
   for(const m of wood.children){m.computeBoundingSphere();assert.ok(m.boundingSphere.radius<80)}
+})
+
+test('B1837 a wood swaps at once while the program of its cross-fade is still being made, and fades from then on', ()=>{
+  const g=new T.Group();grove(g,[[1,0,'broadleaf'],[125,0,'broadleaf']],()=>0,()=>{})
+  const [mesh]=g.children,full=mesh.geometry,own=mesh.material
+  let now=0,asked=0,ready=false
+  const move=(x,after=1)=>mesh.userData.treeRange({x,z:0},false,false,105,now+=after)
+  swaps.ready=(o,paint)=>{asked++;assert.equal(o,mesh);assert.notEqual(paint,own);return ready}
+  try{
+    move(1);move(215);move(233,.1);move(233,.3)
+    assert.ok(asked>0);assert.notEqual(mesh.geometry,full)
+    assert.equal(mesh.geometry.attributes.treeFade,undefined,'the plain far shape, not the pair');assert.equal(mesh.userData.distant,true)
+    ready=true;move(215);move(227,.1)
+    move(233,.1);move(233,.3)
+    assert.ok(mesh.geometry.attributes.treeFade,'the pair')
+  }finally{swaps.ready=null}
 })

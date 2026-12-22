@@ -9,7 +9,7 @@
 // (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
-import {pending,settled,combos} from './precompile-rules.js'
+import {pending,settled,combos,kindOf} from './precompile-rules.js'
 
 const variants=[]
 export const stats={variants:0,programs:0,ms:0,readyMs:0,runs:[]}
@@ -47,6 +47,38 @@ export function compileAs(apply,late=8000){
 // the browser's graphics process, which first translates the new shaders queued before it: asked at once, the frame
 // waited for all of them (getProgramParameter, 0.6 s in the profile of a tier switch).
 export const quiet=300
+// B1837: a thing that changes its material while it is looked at (see-through.js, the trees' swap in grove.js) used to
+// make the new program in the frame that first drew it, and the whole game stood still for the driver, 0.3 to 1.3 s on
+// an AMD 780M. drawable(pairs), of [mesh, the material it will have], has the programs made in the background and
+// returns ready(): until it says true the mesh keeps what it has. Null when nothing has to be waited for: a copy
+// (userData.seeThrough: its original) of a kind made before shares that one's program.
+const made=new WeakMap() // original material -> kind of mesh -> ready(), null once its program is there
+export function drawable(pairs,late=20000){
+  if(isWebGPU(renderer))return null
+  const fresh=[],waits=new Set()
+  for(const pair of pairs){
+    const [o,m]=pair,of=m.userData.seeThrough||m,kind=kindOf(o)
+    if(!made.has(of))made.set(of,new Map())
+    const kinds=made.get(of),ready=kinds.get(kind)
+    if(ready===undefined)fresh.push([o,m,kinds,kind]),kinds.set(kind,null)
+    else if(ready&&!ready())waits.add(ready)
+    else kinds.set(kind,null)
+  }
+  if(fresh.length){
+    const had=fresh.map(([o])=>o.material),before=renderer.info.programs.length
+    try{
+      for(const [o,m] of fresh)o.material=m
+      renderer.compile({traverse:fn=>{for(const [o] of fresh)fn(o)},traverseVisible(){}},camera,scene)
+    }finally{fresh.forEach(([o],i)=>{o.material=had[i]})}
+    if(renderer.info.programs.length>before){
+      const programs=fresh.map(([,m])=>renderer.properties.get(m).currentProgram),from=performance.now()+quiet,until=from+late
+      const ready=()=>{const now=performance.now();return now>=from&&settled(programs,now,until)}
+      for(const [,,kinds,kind] of fresh)kinds.set(kind,ready)
+      waits.add(ready)
+    }
+  }
+  return waits.size?()=>!pending([...waits]):null
+}
 // Every variant and every combination of them (precompile-rules.js combos), once, at the loading screen. Returns
 // ready(); the count and the time go to the console.
 export function ahead(){

@@ -17,7 +17,8 @@ import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range,simpler} from './lod-rules.js'
 import {isWebGPU} from './renderer-rules.js'
-import {variant,quiet} from './precompile.js'
+import {variant,quiet,drawable} from './precompile.js'
+import {swaps} from './grove.js'
 import {people} from './person-art.js'
 import {wholeOf} from './animals.js'
 import {hiddenMark} from './hatch-art.js'
@@ -169,6 +170,12 @@ function rewarm(){
     }
     if(programs.length)waiting.push({o,ready:()=>performance.now()>=late||programs.every(q=>!q.program||q.isReady())})
   })
+}
+// B1837: the woods' swap is one material for all of them, made when the first wood swaps.
+let woods=null
+swaps.ready=(mesh,paint)=>{
+  if(woods!==true){woods??=drawable([[mesh,paint]])||true;if(woods!==true&&woods())woods=true}
+  return woods===true
 }
 const fresh=[],waiting=[]
 let outside=null,started=false,back=false,mark=null

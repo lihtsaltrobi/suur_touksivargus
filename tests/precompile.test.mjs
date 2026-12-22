@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {built,settled,pending,tiers,others,combos} from '../public/precompile-rules.js'
+import {built,settled,pending,tiers,others,combos,kindOf} from '../public/precompile-rules.js'
 import {shaderChecks} from '../public/renderer-rules.js'
 import {compileWait,soft,limit} from '../public/loading-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
@@ -108,4 +108,11 @@ test('inside(), within() and nearest() give the same answers as before', ()=>{
   }
   assert.equal(nearest([[1,1,0,0]],0,0),null)
   assert.equal(nearest([[1,1,0,0],[1,1,0,0]],0,0),null,'only segments too short')
+})
+
+test('B1837 meshes drawn with the same program are of one kind, and what changes the program makes another', ()=>{
+  const plain={receiveShadow:true,geometry:{morphAttributes:{}}}
+  assert.equal(kindOf(plain),kindOf({...plain,name:'another'}))
+  const kinds=[plain,{...plain,receiveShadow:false},{...plain,isInstancedMesh:true},{...plain,isInstancedMesh:true,instanceColor:{}},{...plain,isSkinnedMesh:true}].map(kindOf)
+  assert.equal(new Set(kinds).size,kinds.length)
 })

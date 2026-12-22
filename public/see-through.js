@@ -5,6 +5,7 @@
 // many others (an instance) is put away while a see-through stand-in of that one copy is drawn in its place.
 import {T} from './art.js'
 import {G,onFrame,p,w,net,camera,copter,scene,town,testApi} from './game.js'
+import {drawable} from './precompile.js'
 import {together} from './seats.js'
 import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
@@ -14,11 +15,12 @@ const rc=new T.Raycaster(),hits=[],probe=new T.Mesh(),m=new T.Matrix4(),world=ne
 const heights=[],rays=Array.from({length:3},()=>({x:0,y:0,z:0,ex:0,ey:0,ez:0,way:new T.Vector3(),far:0}))
 const eye=new T.Vector3()
 let off=false,fresh=0,rayCount=0,kind='',budget=0,pass=0,clock=0,wait=0,me=null,crewed=new Set(),looked=0,tested=0
-// Faded things: a mesh of its own with its see-through material, or one instance with its stand-in.
-const entries=Array.from({length:160},()=>({on:false,inst:false,src:null,i:0,unit:null,orig:null,mat:null,ghost:null,local:new T.Matrix4(),k:0,seenAt:0,missed:0,ver:-1}))
+// Faded things: a mesh of its own with its see-through material, or one instance with its stand-in. ready (B1837): the
+// program of its see-through material is still being made; until then the thing is drawn as it was.
+const entries=Array.from({length:160},()=>({on:false,inst:false,src:null,i:0,unit:null,orig:null,mat:null,ghost:null,local:new T.Matrix4(),k:0,seenAt:0,missed:0,ver:-1,ready:null}))
 const ghosts=new T.Group();ghosts.name='see-through'
 const stand=[],spare=new WeakMap(),bounds=new WeakMap(),instBounds=new WeakMap(),checked=new WeakMap(),containers=new WeakSet()
-const stack=[]
+const stack=[],starting=[]
 // A see-through copy of a material, reused once its thing is clear again.
 function copyOf(mat){
   const free=spare.get(mat)
@@ -170,7 +172,7 @@ function fadeUnit(o){
     const e=free(),c=e&&copyOf(q.material)
     if(!c)break
     Object.assign(e,{on:true,inst:false,src:q,i:0,unit:o,orig:q.material,mat:c,ghost:null,k:0,seenAt:clock,missed:0})
-    c.opacity=c.userData.base;q.material=c;n++
+    c.opacity=c.userData.base;starting.push(e);n++
   }
   stack.length=0
 }
@@ -200,11 +202,25 @@ function fadeInstance(mesh,i,local){
   g.matrix.copy(mesh.matrixWorld);g.matrixWorldNeedsUpdate=true;g.setMatrixAt(0,local);g.instanceMatrix.needsUpdate=true
   if(mesh.instanceColor){mesh.getColorAt(i,color);g.instanceColor=g.userData.color;g.setColorAt(0,color);g.instanceColor.needsUpdate=true}
   else g.instanceColor=null
-  g.castShadow=mesh.castShadow;g.receiveShadow=mesh.receiveShadow;g.customDepthMaterial=mesh.customDepthMaterial;g.visible=true
+  g.castShadow=mesh.castShadow;g.receiveShadow=mesh.receiveShadow;g.customDepthMaterial=mesh.customDepthMaterial
   Object.assign(e,{on:true,inst:true,src:mesh,i,unit:null,orig:mesh.material,mat:c,ghost:g,k:0,seenAt:clock,missed:0})
   e.local.copy(local);c.opacity=c.userData.base
-  hide(mesh,i,local);e.ver=mesh.instanceMatrix.version
+  starting.push(e)
 }
+// B1837: the things this look added: their see-through programs are made in the background, and each turns when ready.
+function start(){
+  if(!starting.length)return
+  const ready=drawable(starting.map(e=>[e.ghost||e.src,e.mat]))
+  for(const e of starting)if(ready)e.ready=ready;else turn(e)
+  starting.length=0
+}
+function turn(e){
+  e.ready=null
+  if(!e.inst){e.src.material=e.mat;return}
+  e.ghost.visible=true;hide(e.src,e.i,e.local);e.ver=e.src.instanceMatrix.version
+}
+// Whether a thing that waits is still what it was: its material, or its instance in the same place of the list.
+const same=e=>e.inst?e.src.material===e.orig&&[0,12,13,14].every(j=>e.src.instanceMatrix.array[e.i*16+j]===e.local.elements[j]):e.src.material===e.orig
 // Another module may have moved the instances about (grove.js sorts trees by distance): find ours again.
 function still(e){
   const mesh=e.src,a=mesh.instanceMatrix.array
@@ -221,11 +237,11 @@ function still(e){
 }
 function drop(e,restore){
   if(e.inst){
-    if(restore&&attached(e.src)&&still(e)){e.src.setMatrixAt(e.i,e.local);e.src.instanceMatrix.needsUpdate=true}
+    if(restore&&!e.ready&&attached(e.src)&&still(e)){e.src.setMatrixAt(e.i,e.local);e.src.instanceMatrix.needsUpdate=true}
     e.ghost.userData.busy=false;e.ghost.visible=false;e.ghost.material=probe.material
   }else if(e.src.material===e.mat&&restore)e.src.material=e.orig
   giveBack(e.mat)
-  e.on=false;e.src=e.unit=e.orig=e.mat=e.ghost=null
+  e.on=false;e.src=e.unit=e.orig=e.mat=e.ghost=e.ready=null
 }
 // One look along the rays: what is in the way now.
 function look(){
@@ -245,7 +261,7 @@ function look(){
   for(const e of entries){
     if(!e.on)continue
     if(e.inst){
-      if(!still(e))continue
+      if(e.ready?!same(e):!still(e))continue
       world.multiplyMatrices(e.src.matrixWorld,e.local)
       if(meets(e.src.geometry,e.orig,world)){e.missed=0;e.seenAt=clock}
     }else if(checked.get(e.unit)!==pass&&unitMeets(e.unit))fadeUnit(e.unit)
@@ -268,9 +284,14 @@ function look(){
 onFrame(600,dt=>{
   if(!ghosts.parent)scene.add(ghosts)
   clock+=dt
-  if(due(wait,dt)){wait=0;look()}else wait+=dt
+  if(due(wait,dt)){wait=0;look();start()}else wait+=dt
   for(const e of entries){
     if(!e.on)continue
+    if(e.ready){
+      if(!attached(e.src)||!same(e)||!wanted(clock-e.seenAt,e.missed)){drop(e,false);continue}
+      if(!e.ready())continue
+      turn(e)
+    }
     if(!attached(e.src)||(e.inst?!still(e):e.src.material!==e.mat)){drop(e,false);continue}
     const want=wanted(clock-e.seenAt,e.missed)
     e.k=step(e.k,want,dt)
