@@ -236,6 +236,7 @@ import './piro.js' // B1580
 import './parnu.js' // B1594
 import './daam.js' // B1598
 import './climate.js' // B1727: weather stations set the season and the weather
+import './ski-music.js' // B1065: a quiet song on the ski slopes (media/ski.mp3)
 import './vosu.js' // B1595
 import './camps.js' // B1572
 import './tank.js' // B1572

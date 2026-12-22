@@ -6,6 +6,10 @@ import {project} from './projection.js'
 // Ride types that glide instead of drive. They are not vehicles: nothing parks, seats or revs.
 export const gear={Ski:{label:'skis'},Board:{label:'snowboard'}}
 export const skiing=type=>typeof type==='string'&&Object.hasOwn(gear,type)
+// B1065: the quiet song of a run (ski-music.js): its file on the server's media folder, its peak level and the seconds
+// it takes to fade in and out; songLevel is the level a frame later, towards the peak while skiing, to silence after.
+export const song={url:'/media/ski.mp3',peak:.22,rise:2,fall:3}
+export const songLevel=(level,on,dt)=>Math.max(0,Math.min(song.peak,level+(on?song.peak/song.rise:-song.peak/song.fall)*dt))
 const G=9.81
 // friction is snow on wax, drag air at speed; brake a snowplough or edge stop, push skating on the flat.
 export const snow={friction:.05,rough:.45,drag:.0034,brake:6,push:2.4,pushTop:4.5,turn:1.9,carve:.16,jump:4.6,crash:8.5,wall:6,top:30,lip:.15}
