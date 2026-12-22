@@ -59,16 +59,16 @@ function thin(o){
 }
 // B1619: a Blender body (the sports car, B1616 the hatch and the estate) has a plainer level of its own (sport-model.js
 // lod1_).
-function plainer(type){
+function plainer(type,dress){
   const o=new T.Group(),[track,front,rear,size]=wheelSpots[type]
-  addParts(o,blender[type],'lod1_',paint)
+  addParts(o,blender[type],'lod1_',paint);if(dress)addParts(o,blender[type],'lod1'+dress+'_',paint)
   for(const d of [-1,1])for(const z of [front,rear]){const hub=new T.Group();hub.position.set(d*track,size/2,z);o.add(hub);plainWheel(hub,size)}
   return lenses(o)
 }
 const made=new Map()
 export function liteShape(type){
   if(!made.has(type)){
-    const o=blender[type]?plainer(type):thin(rawModel(type,paint))
+    const o=blender[type]?plainer(type):type==='PatrolVan'&&blender.Van?plainer('Van','police'):thin(rawModel(type,paint)) // B1820
     const geo=markPaint(bakedGeometry([o]))
     delete geo.userData.pieces
     geo.computeBoundingBox();geo.computeBoundingSphere()

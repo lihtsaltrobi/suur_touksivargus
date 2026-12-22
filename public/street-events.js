@@ -7,6 +7,7 @@
 // The frame step allocates nothing: the schedule is looked at once a second, the figures are built when one begins.
 import {group,box,cyl,orb,spire,sign,vehicle,pedestrian,figure,dispose} from './art.js'
 import {animal} from './animals.js'
+import {blender} from './sport-model.js'
 import {stand} from './bystanders.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
@@ -73,7 +74,7 @@ function build(ev){
     if(role.kind==='van'){
       o=group(g);vehicle(o,'Van',ev.kind==='jaatis'?0xf6b6d0:0xe9e9ee)
       const label=ev.kind==='jaatis'?'JÄÄTIS':'KOLIMINE · 24/7'
-      for(const s of [-1,1])sign(o,label,s*1.02,1.7,0,2.6,.42,ev.kind==='jaatis'?'#ffffff':'#1c3d6e',ev.kind==='jaatis'?'#d6336c':'#ffffff').rotation.y=s*Math.PI/2
+      for(const s of [-1,1])sign(o,label,s*(blender.Van?.965:1.02),1.65,blender.Van?1.1:0,2.6,.42,ev.kind==='jaatis'?'#ffffff':'#1c3d6e',ev.kind==='jaatis'?'#d6336c':'#ffffff').rotation.y=s*Math.PI/2
     }else if(role.kind==='dog')o=animal(g,'dog',seed)
     else if(role.kind==='prop')o=prop(g,role,ev)
     else if(role.kind==='inside')o=figure(g,seed%4,wardrobe(seed))

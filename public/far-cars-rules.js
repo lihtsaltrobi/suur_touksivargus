@@ -9,9 +9,12 @@ import {isBolt,bodyOf} from './bolt-rules.js'
 // chased or stolen keep their own model at any distance. B1616: a ride-hailing taxi has no roof sign, only door
 // lettering too small to see from there, so far off it is a plain car in its paint like the others, in the shape of its own body.
 export const types=new Set(['Car','Sport','Coupe','Crossover','SUV','Estate','Wagon','Saloon','Van'])
-export const stands=car=>types.has(car.type)&&!car.police&&!car.mupo&&(!car.taxi||isBolt(car.taxi,car.color))&&!car.crash&&!car.pursuit&&!car.stolen
+// B1820: the police van has a stand-in of its own with the bar, the windows and the blue doors; it is as heavy as a car
+// from Blender, so far off it needs one. In a chase (its lamps flash) it is drawn itself.
+const copVan=car=>!!car.police&&car.type==='Van'
+export const stands=car=>types.has(car.type)&&(!car.police||copVan(car))&&!car.mupo&&(!car.taxi||isBolt(car.taxi,car.color))&&!car.crash&&!car.pursuit&&!car.stolen
 // The shape that stands in for a car: its type's, or a ride-hailing taxi's own body.
-export const standIn=car=>car.taxi&&bodyOf(car.color)||car.type
+export const standIn=car=>car.taxi&&bodyOf(car.color)||(copVan(car)?'PatrolVan':car.type)
 // From how far: B1640, where the car is some 40 pixels long in the picture (lod-rules.js; height: the drawing buffer's,
 // fov: the camera's), but never nearer than `far` m, a little nearer on the slower tiers; at least `slack` m either way
 // so no car flickers at the edge. Without a picture, the floor.

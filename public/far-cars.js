@@ -8,6 +8,8 @@ import {look} from './parked-cars.js'
 import {liteShape} from './car-lite.js'
 import {types,standIn} from './far-cars-rules.js'
 import {hailed} from './bolt-rules.js'
+import {vanPaint} from './van-rules.js'
+import './patrol.js' // B1820: its van, likewise
 import './hatch-art.js' // its hand-built bodies, for when the Blender file cannot be had
 import {limitPaint,defaultPaint} from './vehicles-art.js'
 import {fadeAttribute,fadeDepth} from './fade-art.js'
@@ -15,7 +17,7 @@ import {fadeAttribute,fadeDepth} from './fade-art.js'
 export const farCars={count:0}
 export function standIns(max=128){
   const group=new T.Group();group.name='far cars'
-  const meshes=new Map([...types,...hailed].map(type=>{
+  const meshes=new Map([...types,...hailed,'PatrolVan'].map(type=>{
     const mesh=new T.InstancedMesh(liteShape(type).clone(),look,max)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3).setUsage(T.DynamicDrawUsage)
@@ -35,7 +37,7 @@ export function standIns(max=128){
       a.updateMatrix()
       m.multiplyMatrices(a.parent?a.parent.matrixWorld:m.identity(),a.matrix)
       mesh.setMatrixAt(i,m)
-      mesh.setColorAt(i,c.setHex(limitPaint(car.type,car.color??defaultPaint)))
+      mesh.setColorAt(i,c.setHex(car.type==='Van'?vanPaint(limitPaint('Van',car.color??defaultPaint)):limitPaint(car.type,car.color??defaultPaint)))
       mesh.userData.fade.setX(i,v)
       mesh.count=i+1;mesh.visible=true;farCars.count++
       mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=mesh.userData.fade.needsUpdate=true

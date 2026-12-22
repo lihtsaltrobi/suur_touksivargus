@@ -1,9 +1,10 @@
+import {vanPaints} from './van-rules.js'
 // B1396: lorries, articulated lorries, timber lorries and bulldozers. Pure rules: which lorry drives where, how a
 // trailer follows and what a bulldozer pushes. The weights are in motion.js and the sizes in thing-rules.js.
 export const lorries=['Truck','Rig','Timber'],heavy=type=>type==='Dozer'||lorries.includes(type)
 // Every eighth traffic car was a van. Now some of those are lorries: long ones only on wide streets, timber mostly
 // in the country. country: the tile lies outside the towns.
-export const paints={
+export const paints={Van:vanPaints, // B1820
   Truck:[0xe9ecef,0x2f6db3,0xc8392f,0x3d7d4c,0xf0b429],Rig:[0xd23b2e,0x1f4e8c,0xf2f3f4,0x2f7d5b,0x3a3f47],Timber:[0x2f7d3c,0xc8392f,0xf2f3f4,0x1f4e8c]
 }
 export function load(id,width,country){
@@ -12,7 +13,7 @@ export function load(id,width,country){
   h=Math.imul(h^h>>>15,0x2c1b3c6d)>>>0;h^=h>>>13
   const n=(h>>>0)%16,long=width>=7
   const type=n<(country?5:9)?'Van':n<(country?8:13)?'Truck':long?country||n===15?'Timber':'Rig':n%2?'Truck':'Van'
-  return type==='Van'?{type}:{type,color:paints[type][(h>>>8)%paints[type].length]}
+  return {type,color:paints[type][(h>>>8)%paints[type].length]}
 }
 // The narrowest street each may turn into.
 export const least=type=>type==='Rig'||type==='Timber'?7:5

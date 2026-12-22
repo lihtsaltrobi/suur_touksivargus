@@ -1,6 +1,9 @@
 // The patrol car's look, one for the traffic, the driver's seat and a parked one (B1005).
 // B1038: dressed like the cars of the Estonian police: an estate or a van, white with a blue bonnet,
 // blue doors and tailgate, neon yellow slanting stripes along the sills and POLITSEI in white.
+import {plates as vanPlates,bar as vanBar} from './van-rules.js'
+import {blenderVan} from './vehicles-art.js'
+import {blender} from './sport-model.js'
 import {T,vehicle,bodies,wheels,wipers,form,box,group,sign,flats,ink} from './art.js'
 
 export const patrolPaint=0xf2f4f8,patrolBlue=0x1a5fb4
@@ -41,6 +44,7 @@ export function estate(o,color,trim){
 }
 bodies.Patrol=(o,color)=>estate(o,color,blue)
 bodies.PatrolVan=(o,color)=>{
+  if(blender.Van)return blenderVan(o,color,'police') // B1820
   form(o,color,[[.28,1.95,4.74],[.5,2.02,4.84],[.92,2.03,4.8],[1.1,1.99,4.56]],-8)
   form(o,blue,[[.6,2.036,3.5,-.2],[.92,2.046,3.5,-.2],[1.1,2.006,3.5,-.2]],-8)
   form(o,glass,[[1.08,1.95,4,.34],[1.76,1.82,3.3,.6]],-8)
@@ -78,6 +82,7 @@ const plates={
   Patrol:[[[.99,.54,.17],[0,0,-.97],[0,.235,0],1],[[-.99,.54,.17],[0,0,.97],[0,.235,0],1],[[0,.917,-1.7],[-.68,0,0],[0,0,.22],0],[[0,.74,2.279],[.5,0,0],[0,.14,0],0]],
   PatrolVan:[[[1.037,.72,-.2],[0,0,-1.6],[0,.3,0],1],[[-1.037,.72,-.2],[0,0,1.6],[0,.3,0],1],[[0,1.117,-1.92],[-.66,0,0],[0,0,.2],0],[[0,1.38,2.372],[.72,0,0],[0,.2,0],0],[[0,.74,2.436],[.72,0,0],[0,.14,0],2]]
 }
+if(blender.Van)Object.assign(plates,vanPlates) // B1820
 // B1463: another picture on the same plates (the MUPO car).
 export function letters(body,look=null){
   if(!decals.has(body)){
@@ -105,8 +110,9 @@ export function flash(o,type,t){
   let lamps=o.userData.lamps
   if(t==null){if(lamps){lamps.removeFromParent();o.userData.lamps=null}return}
   if(!lamps){
-    lamps=o.userData.lamps=group(o.userData.tilt||o,0,type==='Van'?2.06:1.6,type==='Van'?-.5:.02)
-    for(const d of [-1,1]){const m=new T.Mesh(bulb,glow);m.position.x=d*(type==='Van'?.42:.36);lamps.add(m)}
+    const [x,y,z]=type!=='Van'?[.36,1.6,.02]:blender.Van?vanBar:[.42,2.06,-.5]
+    lamps=o.userData.lamps=group(o.userData.tilt||o,0,y,z)
+    for(const d of [-1,1]){const m=new T.Mesh(bulb,glow);m.position.x=d*x;lamps.add(m)}
   }
   const beat=Math.floor(t*6)%4;lamps.children[0].visible=beat===0||beat===1&&t*12%2<1;lamps.children[1].visible=beat===2||beat===3&&t*12%2<1
 }

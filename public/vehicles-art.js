@@ -9,6 +9,7 @@ import {spots} from './lamp-rules.js'
 import {lenses,shine,darkLamps} from './car-shine.js'
 import {blender,addParts} from './sport-model.js'
 import {sizes} from './bolt-rules.js'
+import {vanGold,vanPaint} from './van-rules.js'
 // Every paint keeps its own baked model for good, and other players choose the
 // paint. Past the limit new paints get the default one, so memory stays bounded.
 const paintLimit=96,usedPaints=new Set()
@@ -68,10 +69,10 @@ export function breakage(o,glass=0,lamps=0){
   o.userData.broken=key
   return o
 }
-// B1148: n whole dents (1..3) on one side: 0 the front, as it always was, 1 the rear, 2 the left and 3 the right doors.
+// B1148: n whole dents (1..3) on one side: 0 the front, as it always was (B1820: further out on the van's longer nose), 1 the rear, 2 the left and 3 the right doors.
 function dentSide(o,type,side,n){
   const [w,l]=hulls[type]?.size||sizes[type]||[1.95,4.5],x=w/2-.556,z=l/2-.56
-  const [u,v,turn]=[[0,-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
+  const [u,v,turn]=[[0,type==='Van'&&blender.Van?-1.88:-1.69,0],[0,z,Math.PI],[-x,0,Math.PI/2],[x,0,-Math.PI/2]][side]
   const crushed=group(o,u,0,v);crushed.rotation.y=turn
   for(let i=0;i<n;i++){
     const dent=orb(crushed,0x39303e,(i-1)*.52,.864,-.386,.667,.266,.534)
@@ -256,6 +257,11 @@ export function blenderBody(o,type,color,screen){
   }
   wipers(o,...screen)
 }
+// B1820: the panel van with what it wears over its paint: 'courier', 'ambulance', 'police' or nothing.
+export function blenderVan(o,color,dress){
+  blenderBody(o,'Van',color,[[1.31,1.5,0,-1.93],[2.13,0,0,-1.17]])
+  if(dress)addParts(o,blender.Van,dress+'_',color)
+}
 // B1537: before a model is baked its glass, lamps and paint are sorted out, if the vehicle has lamps (lamp-rules.js).
 function baked(o,key,kind,paint){
   if(raw||!models.has(key)){const lit=spots[kind];if(lit&&!lit.dark)lenses(o,paint,!lit.front[0])}
@@ -338,8 +344,14 @@ function model(g,type,color,kind=type){
     box(o,0xff283a,0,.831,.84,.285,.085,.062)
     return baked(o,'Moto',kind)
   }else if(type==='Van'){
+    // B1820: made in Blender, in its paint; the gold one is the courier's. The hand-built one below stands in.
+    if(blender.Van){
+      const paint=raw?color:vanPaint(color),key='Van'+paint
+      if(raw||!models.has(key))blenderVan(o,paint,paint===vanGold?'courier':'')
+      return baked(o,key,kind,paint)
+    }
     if(!raw&&models.has('Van'))return bake(o,'Van')
-    const gold=0xffac20
+    const gold=vanGold
     form(o,gold,[[.247,1.96,4.73],[.86,2.01,4.79],[1.064,1.98,4.48]],-8)
     form(o,0x264f71,[[1.05,1.97,1.77,-1.32],[1.903,1.853,1.155,-1.043]],-8)
     form(o,white,[[1.882,1.92,1.264,-1.053],[2.12,1.83,1.055,-.93]],-8)

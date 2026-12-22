@@ -1,5 +1,7 @@
 // Damage to the player, knockouts, fallen bodies and the ambulance.
-import {box,orb,group,person,vehicle,sign,dispose} from './art.js'
+import {group,person,dispose} from './art.js'
+import {ambulanceCar} from './van-art.js'
+import {flash} from './patrol.js'
 import {nearest,wake} from './hospital-rules.js'
 import {threatAngle} from './chase.js'
 import {keepRecent,sweep} from './bodies.js'
@@ -72,18 +74,16 @@ export function tidyBodies(){
 export function callAmbulance(){
   const [x,z]=arrivalSpot(town.current(p.x,p.z)?.ways||[],p,G.walls)
   const van=group(outside)
-  vehicle(van,'Van',0xf4f4f4)
-  box(van,0xd5262b,0,1.55,-.3,.9,.22,.08);box(van,0xd5262b,0,1.55,-.3,.22,.9,.08)
-  orb(van,0x3d8bff,0,2.12,.3,.3,.22,.3)
-  sign(van,'KIIRABI',0,2.6,0,1.9,.45,'#ffffff','#d5262b',true)
+  const car=ambulanceCar(van)
   van.position.set(x,floor(x,z),z)
-  G.rescue={van,since:G.elapsed}
+  G.rescue={van,car,since:G.elapsed}
   toast('Ambulance on its way')
 }
 export function ambulance(dt){
   if(!G.rescue)return
   const q=G.rescue.van.position,a=Math.atan2(q.x-p.x,q.z-p.z)
   G.rescue.van.rotation.y=a
+  flash(G.rescue.car,'Van',G.elapsed)
   approach(q,a,Math.min(distance(q),dt*12),G.walls);q.y=floor(q.x,q.z)
   if(distance(q)>4&&G.elapsed-G.rescue.since<5)return
   dispose(G.rescue.van);G.rescue=null

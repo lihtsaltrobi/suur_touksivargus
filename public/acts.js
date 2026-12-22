@@ -1,5 +1,6 @@
 import {T,person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint,figure} from './art.js'
 import {enclosed,tumble} from './physics.js'
+import {vanPaint} from './van-rules.js'
 import {dress,patrolBlue} from './patrol.js'
 import {uniform} from './mupo.js'
 import * as stroke from './stroke-rules.js'
@@ -59,7 +60,7 @@ const doors={
   Estate:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.9,top:1.36,inset:.14},
   Wagon:{half:.95,hinge:-.75,length:1.15,sill:.32,waist:.92,top:1.4,inset:.14},
   Saloon:{half:.93,hinge:-.72,length:1.1,sill:.3,waist:.86,top:1.3,inset:.15},
-  Van:{half:1.01,hinge:-1.72,length:1,sill:.36,waist:1.1,top:1.78,inset:.07},
+  Van:{half:.99,hinge:-1.33,length:1.18,sill:.38,waist:1.2,top:2.02,inset:.1},
   Truck:{half:1.24,hinge:-3.85,length:1.15,sill:.75,waist:1.75,top:2.5,inset:.03},
   Rig:{half:1.25,hinge:-2.75,length:1.2,sill:.85,waist:1.95,top:2.75,inset:.03},
   Timber:{half:1.25,hinge:-4.35,length:1.2,sill:.85,waist:1.95,top:2.75,inset:.03},
@@ -75,7 +76,7 @@ export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 // B1616: bolt, the body of a ride-hailing taxi: its wordmark swings with the leaf and the opening covers the body's.
 function door(parent,type,color,side,bolt=null){
   const d=doorOf(bolt||type),g=group(parent),decal=bolt&&doorDecal(d,side)
-  const paint=type==='Van'&&color!==patrolBlue?0xf79927:limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
+  const paint=type==='Van'?vanPaint(limitPaint(type,color??defaultPaint)):limitPaint(type,color??defaultPaint),z=d.hinge+d.length/2
   if(decal)box(g,0x17151f,...decal.opening)
   else box(g,0x17151f,side*(d.half+.004),(d.sill+d.waist)/2,z,.02,d.waist-d.sill,d.length)
   const leaf=group(g,side*(d.half+.02),0,d.hinge)
