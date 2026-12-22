@@ -25,12 +25,11 @@ game goes through `isWebGPU(renderer)`.
 Seen at `parnu-crossing-lights`, `chase-narva`, `kalamaja-side` and `kadriorg-park` at noon, at 23:00, in rain and in
 winter, next to WebGL (`dev/shots.mjs --renderer webgpu`, B1674; the same headless Chromium and AMD card as below):
 
-- **The sea, ponds and canals are flat and nearly black**, the light streaks on wet roads
-  and the cover shield are gone (row 3).
+- **The sea, ponds and canals are flat and nearly black**, the light streaks on wet roads and the cover shield are gone
+  (row 3).
 - **No bloom, ambient occlusion, TAA or light in the mist**, **no environment map** (surfaces out of the sun are a little
-  flatter and warmer), **no auto exposure** (the whole picture is about a quarter darker at night), **no sun
-  flare** (row 4). Wet streets and roofs do not mirror the sky, which is the environment map's work. Without TAA the edges and the screen-door fades
-  show their dots.
+  flatter and warmer; wet streets and roofs do not mirror the sky), **no auto exposure**, **no sun flare** (row 4).
+  Without TAA the edges and the screen-door fades show their dots.
 - **No shadows beyond the near map** (`csm.js`): see row 2's table of the shader chunks.
 - **The first picture takes much longer**: see "The cost" in row 2.
 - The appearance editor's hair preview and the phone camera photos copy the canvas with `drawImage`; not yet checked
@@ -155,7 +154,7 @@ translates, but nobody has compared it.
 | `litter.js` | fallen leaves on the ground (also: byte normals/colours widened to floats under WebGPU, B1673) | drawn, not checked |
 | `surface.js` | footprints in the snow | drawn, not checked |
 | `prims-art.js` | `litMat`, the shared lit material of every model | ported |
-| `view.js` | the clouds' material | drawn, not checked |
+| `view.js` | the clouds' material | ported |
 
 Known gaps: `wet.js` does not ask the sun's shadow map while a street dries (it dries evenly, as in full sun); screen-space
 patterns count pixel rows from the top instead of the bottom.
