@@ -3,6 +3,7 @@
 // (Tartu linn 12 MB), indexes it in a worker thread so the game loop keeps running (about 10 s for Tartu), and keeps
 // every tile of it in the disk cache beside the elevation grids. Later tiles, and later server starts, read one row.
 // B1791: v3 of the tables, with the houses that reach in from the tiles around (land.mjs reaches()).
+import {withoutStations} from './ski-stations.mjs'
 import {readFileSync} from 'node:fs'
 import {Worker} from 'node:worker_threads'
 import {DatabaseSync} from 'node:sqlite'
@@ -94,6 +95,6 @@ export async function lod2Elsewhere(i,j,E,N,get){
   const ok=await Promise.all(zips.map(z=>ensure(z,E,N,get)))
   if(!ok.some(Boolean))return null
   const lists=zips.map((z,n)=>ok[n]?JSON.parse(read.get(z+'|'+i+','+j)?.blocks??'[]'):[])
-  const blocks=mergeAreas(lists)
+  const blocks=withoutStations(i,j,mergeAreas(lists)) // B1888: no lift house where the game's ski lift stands
   return blocks.length?blocks:null
 }

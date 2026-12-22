@@ -27,6 +27,7 @@ function show([big,small],seconds,kind=''){
 const hide=()=>{if(box)box.hidden=true;until=0}
 G.onSki=(kind,d)=>{
   if(kind==='wear'){now=run();over=false;show(hints[touch.on?'touch':pad.on?'pad':'keys'],9,'hint')}
+  else if(kind==='note')show(d.text,d.seconds,d.look) // B1888: the slalom (ski-crowd.js)
   else if(kind==='lift'){now=run();over=false;hide()}
   else if(kind==='fall'){last=null;now=run();hide();thud(.8)}
   else if(kind==='land'){

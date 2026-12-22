@@ -241,6 +241,7 @@ import './daam.js' // B1598
 import './climate.js' // B1727: weather stations set the season and the weather
 import './ski-music.js' // B1065: a quiet song on the ski slopes (media/ski.mp3)
 import './ski-play.js' // B1887: tricks on the slopes: points, hints, snow spray
+import './ski-crowd.js' // B1888: chairs, bars and skiers moving on the slopes, snow guns, the slalom's clock
 import './trail-folk.js' // B1812: skiers and joggers on the fitness trails
 import './vosu.js' // B1595
 import './camps.js' // B1572

@@ -23,6 +23,7 @@ import {bridgeLevels} from './bridge-levels.mjs'
 import {farStreets} from './far-streets.mjs'
 import {fuelYards} from './fuel-yards.mjs'
 import {withAccess,accessLots,linked} from './ski-access.mjs'
+import {withoutStations} from './ski-stations.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
@@ -301,6 +302,7 @@ async function cityTile([offset,size],file=cities,i,j){
   const tile=JSON.parse(inflateRawSync(await readAt(file,offset,size)))
   const out=file===rural?decode(i,j,tile,ruralNames):tile
   if(i!==undefined)out.ways=withAccess(i,j,out.ways) // B1889: the access roads of the ski slopes
+  if(i!==undefined)out.blocks=withoutStations(i,j,out.blocks) // B1888: the map's lift houses, where the game's stations stand
   return out
 }
 // Debug tools (dev/debug-server.mjs): every archived street tile once, for the bridge and road lists.

@@ -336,7 +336,7 @@ The right thumb has **Fire** (hold for automatic fire, **Punch** with fists), **
 
 ## Ski slopes
 
-Five real downhill slopes stand where OpenStreetMap maps them: Nõmme and Viimsi near Tallinn, Väike Munamägi and Kuutsemägi by Otepää, and Kütioru by Haanja, near Suur Munamägi. Each piste is a band of snow over the real terrain, and each lift (chair lift, T-bar, drag lift or carpet lift) has its cable, pylons and empty chairs or bars. Press M for a blue ⛷ pin at each slope and the pistes in white. No train goes to a slope (B1889). Drive there: the pin stands where the road comes to the hut, and choosing it on the map sets the destination and the way by road. Or take the local **Suusabuss** from the slope's own town, which is free and goes every five minutes, both ways, on the shared timetable (T, K and E work as on a coach, so K fast-forwards to the end):
+Five real downhill slopes stand where OpenStreetMap maps them: Nõmme and Viimsi near Tallinn, Väike Munamägi and Kuutsemägi by Otepää, and Kütioru by Haanja, near Suur Munamägi. Each piste is a band of snow over the real terrain, and each lift (chair lift, T-bar, button lift or carpet lift) runs, with skiers on some of its chairs and bars. Press M for a blue ⛷ pin at each slope and the pistes in white. No train goes to a slope (B1889). Drive there: the pin stands where the road comes to the hut, and choosing it on the map sets the destination and the way by road. Or take the local **Suusabuss** from the slope's own town, which is free and goes every five minutes, both ways, on the shared timetable (T, K and E work as on a coach, so K fast-forwards to the end):
 
 | Slope | By road from | Way | Ski bus stop in town |
 | --- | --- | --- | --- |
@@ -348,7 +348,7 @@ Five real downhill slopes stand where OpenStreetMap maps them: Nõmme and Viimsi
 
 Otepää and Võru themselves are reached by road (car or taxi) or as a start place; Otepää is 43 km from Tartu, Võru 72 km. At Nõmme and Kütioru the streets ended 130 and 190 m from the hut, so `public/ski-access.js` adds a gravel road and a small car park at each: at Nõmme the mapped forest track from Üliõpilaste tee made wide enough for a car, at Kütioru a new road from the farm road down into the valley. `server/ski-access.mjs` lays them into the tiles and joins the last stretch to each slope to the country's road map. `node tools/build-ski-bus.mjs` builds the bus lines into `server/ski-bus.json`; run it again after changing those roads.
 
-Press E at the **SUUSALAENUTUS** hut for free skis, and press E there again to swap between skis and a snowboard. Press E at a lift's red **TÕSTUK** station to ride to the top in up to 20 seconds. You step off just past the **TIPP** sign. Gravity pulls you along the slope, so you speed up where it is steep and slow down on the flat or facing uphill. Snow friction and air drag cap the speed. Press E anywhere on that slope's snow to clip back in. X takes skis off. Off the snow they drag. Skis and the board travel in the same ride field as scooters, so other players see you skiing, on the chair or on the bar.
+Press E at the **SUUSALAENUTUS** hut for free skis, and press E there again to swap between skis and a snowboard. Press E at a lift's bottom station, by the **TÕSTUK** cabin, to ride to the top in up to 28 seconds: on a chair of your own, or standing at a T-bar or button bar. You step off just past the **TIPP** cabin. Gravity pulls you along the slope, so you speed up where it is steep and slow down on the flat or facing uphill. Snow friction and air drag cap the speed. Press E anywhere on that slope's snow to clip back in. X takes skis off. Off the snow they drag. Skis and the board travel in the same ride field as scooters, so other players see you skiing, on the chair or on the bar.
 
 A/D carve on the edge: the turn is wider the faster you go, and a hard turn skids and costs speed. S turns the skis across and brakes in a spray of snow, W skates on the flat. Snow off the piste is deep and slow. Skis are faster and quicker on the edge; the snowboard turns wider and spins more easily.
 
@@ -363,7 +363,23 @@ Hold Space to crouch and load a jump, let go to pop: the longer, the higher, up 
 
 Rotation, grab time and air time give points, and each further trick in the same run multiplies them, up to ×3. The trick and its points show on landing, the run's total and best trick at the foot of the slope. Points are only for show and never turn into money. The landing is judged by the angle between skis and slope and by the direction of travel, forwards or backwards: a clean one gives a little speed, a sloppy one costs speed and wobbles, a bad one is a wipeout, as is a very hard landing or a wall at more than 6 m/s. You fall and the skis come off.
 
-The rules are in `public/ski-tricks-rules.js` (jump, rotation, landing, scoring) and `public/ski.js` (gliding), the figure's pose in `public/ski-pose.js`, the text, spray and sounds in `public/ski-play.js`. The kickers are data in `public/ski-kickers.js`: a line gives the piste, the metres down it, the size (S, M or L) and the metres aside; the drawn snow and the height the skier rides both come from it. Others get a skier's pose as `ski` in the position message (pitch, yaw, lean, crouch, grab), which the server checks with `validSki` and which is left out when nothing is going on. `node dev/ski-check.mjs http://127.0.0.1:8252` skis a run with real keys in about a minute, `--board` on a snowboard, `--full` with the whole lift ride.
+The rules are in `public/ski-tricks-rules.js` (jump, rotation, landing, scoring) and `public/ski.js` (gliding), the figure's pose in `public/ski-pose.js`, the text, spray and sounds in `public/ski-play.js`. The kickers are data in `public/ski-kickers.js`: a line gives the piste, the metres down it, the size (S to XL) and the metres aside; the drawn snow and the height the skier rides both come from it. Others get a skier's pose as `ski` in the position message (pitch, yaw, lean, crouch, grab), which the server checks with `validSki` and which is left out when nothing is going on. `node dev/ski-check.mjs http://127.0.0.1:8252` skis a run with real keys in about a minute, `--board` on a snowboard, `--full` with the whole lift ride.
+
+Each slope has a character of its own (B1888), as data in `public/ski-park.js` (`hills`: the piste, the metres down it, the metres aside):
+
+| Slope | What it has |
+| --- | --- |
+| Nõmme | A small town hill: rollers, one net, floodlights, the KAKAOPUTKA kiosk |
+| Viimsi | A family hill: snow arches on the children's slope, small rollers, snowmen, floodlights, the SOE KELK kiosk |
+| Väike Munamägi | A resort: a slalom on Sport 1, moguls on Sport 2, a snow park with boxes and an XL kicker on Pargi, snow guns, nets, KOHVIK LUMEPALL |
+| Kuutsemägi | The biggest: a slalom on Kuutse, moguls on Teppani, a tree run on Kasemetsa, a snow park on Porikraavi, arches on Lastenõlv, snow guns, SUUSATARE SOE NURK |
+| Kütioru | The wild valley: two runs through trees, big moguls and rollers, wooden fences, no lights, the ORU ONN hut with a campfire |
+
+Edge poles and signs have the colour of the piste's difficulty. Moguls, rollers and boxes are part of the same ground as the kickers, so skiers, other players and the drawn snow agree. Trees, pylons, nets and fences stop you. Nobody can bump into the other skiers.
+
+**Slaalom**: the clock starts at the START gate and stops at FINIŠ. Each missed gate adds 2 s. Your best time on each course is kept in your browser.
+
+`public/ski-hills.js` builds what stands still with the city tiles, `public/ski-crowd.js` moves chairs, bars, skiers and snow guns by the shared clock, only within a kilometre of a slope. `public/ski-lift-rules.js` holds the lifts' numbers and `public/ski-lift-pose.js` the figure on a lift; the pylons in `public/ski-lifts.json` come from `node tools/ski-lifts.mjs`. The models are one Blender file, `public/models/ski.glb` ([docs/blender-models.md](docs/blender-models.md)); without it the plain lifts are drawn. `server/ski-stations.mjs` leaves out the map's houses that stand under a cable. `node dev/lift-check.mjs http://127.0.0.1:8252` rides one lift of each kind and skis six runs with real keys in about five minutes.
 
 ## Minigames and rooms
 

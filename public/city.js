@@ -18,6 +18,7 @@ import {skybridge} from './skybridge.js'
 import {waterBridges} from './water-bridges.js'
 import {roadDecks} from './road-deck.js'
 import {pistes,trails} from './slopes.js'
+import {scenery as hills,wants as byHills,ready as hillsReady} from './ski-hills.js'
 import {kickersAt,raised} from './ski-kickers.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
@@ -558,7 +559,9 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     serviceBuildings(t,solid)
     yield
+    if(byHills(t))while(!hillsReady())yield 'wait' // B1888: the lifts' models, asked for by a slope only
     pistes(t,solid)
+    yield* hills(t,solid)
     trails(t) // B1812
     for(const f of floors)f(t)
     yield

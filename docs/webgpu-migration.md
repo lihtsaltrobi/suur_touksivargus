@@ -136,6 +136,7 @@ translates, but nobody has compared it.
 | `arrival-fade.js` | fade-in of things that arrive | drawn, not checked (translated in the tests) |
 | `see-through.js` | trees, poles, parked cars between camera and player go see-through (copies the patch) | drawn, not checked |
 | `throng-art.js` | far street walkers in one instanced draw, their look in the shader | ported |
+| `ski-model.js` | skiers of the slopes in one instanced draw, each with the colours of their own | ported |
 | `grove.js` | one instanced draw per tree species, its sway and fade (`treeFade` Int8 attribute) | ported |
 | `car-shine.js` | car windows, lamps and paint without extra draw calls | ported; its reflections need the environment map (row 4) |
 | `lamps.js` | head/tail/brake lamps and their pool of light | ported; without bloom the halos are smaller (row 4) |

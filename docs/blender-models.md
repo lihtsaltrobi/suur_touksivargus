@@ -72,6 +72,12 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 * **An electric motor**: give the car `motor` in `motion.js` (the speed in m/s up to which it pulls evenly) and `gears:1`; without it one long gear is slow from rest.
 * **A weak engine**: work out `controls()` on a slope of 12 % and off the road (`offRoad`), or the car stands still there. A short car needs its own `flat()` (`aiksamm.py`): that of `carkit.py` starts too far ahead.
 
+## Things other than cars
+
+`tools/blender/ski.py` makes the ski lifts, huts, park and people of the slopes (B1888) in one file, `public/models/ski.glb` (some 12 000 triangles, 223 kB, under 240 kB). It has no texture and no `carkit.py` numbers: each mesh is named `<piece>_<colour>`, the colours are the table `colours` in `public/ski-model.js`, and `accent` is the hill's own. `shape()` makes one coloured mesh of a piece, `instances()` draws many of it, `collector()` puts many different ones into one mesh. A chair or bar has its origin at the grip on the cable, a standing figure at the snow, a sitting one at the seat. A figure's `top` and `low` colours come from the instance. Keep a piece that repeats under 600 triangles (`tests/ski-model.test.mjs`).
+
+    ~/bin/blender -b --factory-startup --python-exit-code 1 --python tools/blender/ski.py -- --out public/models/ski.glb --renders /tmp/ski --views front34,side
+
 ## Checklist
 
 1. The old and the new side by side in all six views, and beside the other cars of its class: is it recognised by its outline alone? No maker's name or badge.
