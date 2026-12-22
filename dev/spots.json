@@ -194,6 +194,12 @@
     {"name":"b1793-taltech-evening","town":"Tallinn","look":[-3568,4658,80,135,16],"time":"22:30","shows":"B1793 TalTech library and the economics building in the evening, lights by room"},
     {"name":"b1778-jarvevana","town":"Tallinn","look":[228,3772,60,300,24],"player":[195,3830],"run":20,"shows":"B1778 Järvevana tee by Pärnu mnt: no walkers between the lanes"},
     {"name":"b1778-jarvevana-lake","town":"Tallinn","look":[688,3462,70,300,24],"player":[650,3420],"run":20,"shows":"B1778 Järvevana tee, two fast carriageways side by side"},
-    {"name":"b1778-narva","town":"Tallinn","look":[2386,-95,60,80,24],"player":[2386,-60],"run":20,"shows":"B1778 Narva mnt: walkers on the pavements, none in the lanes"}
+    {"name":"b1778-narva","town":"Tallinn","look":[2386,-95,60,80,24],"player":[2386,-60],"run":20,"shows":"B1778 Narva mnt: walkers on the pavements, none in the lanes"},
+    {"name":"fuel-nastik","town":"Tallinn","look":[-1468,50,34,150,9],"lift":1.5,"shows":"B1774 Nastik station with a shop and car wash from a driver's height"},
+    {"name":"fuel-nastik-above","town":"Tallinn","look":[-1468,50,75,150,55],"shows":"B1774 the same from above: yard, kerbs and lanes"},
+    {"name":"fuel-olirex","town":"Tallinn","look":[1437,-154,30,340,9],"lift":1.5,"shows":"B1774 Olirex with two drives laid to the street"},
+    {"name":"fuel-olirex-above","town":"Tallinn","look":[1437,-154,70,0,55],"shows":"B1774 the same from above"},
+    {"name":"fuel-lone","town":"Läänemaa","look":[-70324,25661,45,100,12],"lift":1.5,"shows":"B1774 a country station whose two long drives cross the grass to the road"},
+    {"name":"fuel-lone-above","town":"Läänemaa","look":[-70335,25661,85,90,55],"shows":"B1774 the same from above"}
   ]
 }

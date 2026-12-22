@@ -19,6 +19,7 @@ import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
 import {smoothTiles} from './road-smooth.mjs'
 import {farStreets} from './far-streets.mjs'
+import {fuelYards} from './fuel-yards.mjs'
 import {storeys,corners} from '../public/storeys.js'
 import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
@@ -395,6 +396,12 @@ const farther=farStreets(async(i,j)=>{
   const entry=archived(i,j)
   return waysOf(i,j,entry?(await cityTile(...entry)).ways:undefined)
 })
+// B1774: the petrol stations' paved yards and drives, from the bundled map alone.
+const stationYards=fuelYards(fuelStations,async(i,j)=>{
+  const entry=archived(i,j),tile=entry?await cityTile(...entry):{},key=i+','+j
+  return {ways:waysOf(i,j,tile.ways),blocks:tile.blocks,parking:carParks[key],crossings:crossingsAt(i,j),ponds:water[key],rails:tracks.get(key),trams:trams.get(key)}
+})
+export const fuelYard=n=>stationYards.plan(n)
 // B1523: whether a tile comes from the bundled archives (tests).
 export const bundled=(i,j)=>!!archived(i,j)
 // B1665: the start map's other base maps, as 1.5 km images like the atlas: Maa- ja Ruumiamet's Eesti kaart and
@@ -431,6 +438,7 @@ export async function data(type,i,j){
     // B1441: and those past them, so that a car can drive a round.
     tile.ways=waysOf(i,j,tile.ways)
     tile.reach=await farther.reach(i,j,tile.ways)
+    const {yards,ways:drives}=await stationYards.at(i,j)
     tile.beyond=await farther.beyond(i,j,[...tile.ways,...tile.reach])
     const bans=bansAt(i,j,undefined,600);if(bans.length)tile.bans=bans // B1418
     const crossings=crossingsAt(i,j);if(crossings.length)tile.crossings=crossings // B978: the mapped pedestrian crossings
@@ -475,6 +483,8 @@ export async function data(type,i,j){
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
     const plaza=vabadusePlaza(i,j);if(plaza)tile.plaza=plaza // B1481
     tile.fuel=pumps.get(i+','+j)||[]
+    if(yards.length)tile.yards=yards // B1774
+    tile.ways.push(...drives)
     tile.trams=trams.get(i+','+j)||[]
     tile.stops=platforms.get(i+','+j)||[]
     return tile

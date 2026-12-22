@@ -7,6 +7,7 @@ import {useAt} from './parked-hours-rules.js'
 import {settle} from './parked-hours.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {kept} from './clearings.js'
+import {onYard} from './fuel-yard-rules.js'
 import {covered} from './balta.js'
 import {waterbed} from './sea.js'
 import {inside,distance} from './shapes.js'
@@ -36,7 +37,7 @@ export function* carParks(t){
     const ps=places(r),mid=ps[r.n>>1],use=useAt(t.addresses,mid.x,mid.z);let any=false,prev=null
     for(const q of ps){
       const before=prev;prev=null
-      if(kept(t,q.x,q.z)||built(q.x,q.z)||covered(q.x,q.z,2)||waterbed(t,q.x,q.z))continue
+      if(onYard(t.yards,q.x,q.z)||kept(t,q.x,q.z)||built(q.x,q.z)||covered(q.x,q.z,2)||waterbed(t,q.x,q.z))continue
       any=true;clear.push([q.x,q.z,2.2])
       // B1287: not the same body and paint as the car in the bay before. B1538: the car of the place as it was
       // before its row stepped back for a hedge, so the same cars stand there.
@@ -77,7 +78,7 @@ function* kerbside(t,built,present,clear){
   const others=[...t.ways,...t.reach||[]],loops=rings(t.ways),box=[t.x-150,t.z-150,t.x+150,t.z+150]
   const houses=t.solids.filter(b=>b.line)
   const front=(x,z,nx,nz)=>houses.some(b=>inside(b,x+nx*9,z+nz*9,9))
-  const free=(x,z)=>!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,1.2))&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)
+  const free=(x,z)=>!onYard(t.yards,x,z)&&!built(x,z)&&!covered(x,z,2)&&!waterbed(t,x,z)&&!t.solids.some(b=>inside(b,x,z,1.2))&&!t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<5)
   // B1618: a car half on the pavement only where the street has one on that side (road-joins.js edges).
   const pavement=(way,s,side)=>(edges(way,s)&(side>0?4:8))!==0
   const spots=[],about={others,loops,crossings:t.crossings||[],stops:t.stops||[],trams:t.trams||[],front,free,pavement}

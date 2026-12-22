@@ -34,6 +34,8 @@ import {inOldTown,oldTile,unpack,lift} from './oldtown-rules.js'
 import * as model from './citymodel.js'
 import {unpack as unpackStreet} from './rounds.js'
 import {station as fuelStation,site,covers,show} from './fuel.js'
+import {yards} from './fuel-yard.js'
+import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batch,dispose} from './art.js'
@@ -430,6 +432,7 @@ export function city(root,plugins,warm=()=>()=>true){
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
+      t.yards=tile.yards||null // B1774
       t.marks=marks(tile) // B1414: big buildings drawn from landmarks.json
       t.parking=tile.parking // B959
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.ways=tile.ways
@@ -563,6 +566,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield
     yield* carParks(t) // B959, B1443
     yield
+    if(t.yards){yards(t);yield} // B1774
     yield* roads(t,heightAt,stolen,fallen,walls,watched)
     yield* t.faces.meshes(t.g);yield
     yield* t.old.meshes(t.g);delete t.faces;delete t.old;yield
@@ -658,7 +662,9 @@ export function city(root,plugins,warm=()=>()=>true){
     onRoad(x,z){
       if(Math.hypot(x,z)<36)return true
       // B1701: asked hundreds of times at once (escape.js, rides.js); a way whose box is further off is not measured.
-      return (current(x,z)?.ways||[]).some(w=>{const r=w.width/2+3.5;return distance(w.line,x,z,r)<r})
+      const t=current(x,z)
+      if(onYard(t?.yards,x,z))return true // B1774
+      return (t?.ways||[]).some(w=>{const r=w.width/2+3.5;return distance(w.line,x,z,r)<r})
     },
     street(x,z){
       const stop=nearby(x,z,24)
