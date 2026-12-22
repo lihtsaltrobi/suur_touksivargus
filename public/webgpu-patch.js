@@ -207,9 +207,12 @@ export function install(W,renderer){
     update({material}){this.value=(material._patch??patchOf(material)).uniforms[this.of].value}
   }
   class OwnTexture extends TextureNode{
-    constructor(name,value){super(value,vec2(0));this.of=name;this.updateType=NodeUpdateType.OBJECT}
+    constructor(name,value){super(value,vec2(0));this.of=name}
     update({material}){this.value=(material._patch??patchOf(material)).uniforms[this.of].value??blank}
     getUniformHash(b){return this.getHash(b)}
+    // TextureNode.setup() sets updateType back to none: update() never ran, and every tile's ground wore the first
+    // one's picture. Once that tile was unloaded its texture was gone and the whole frame came out black.
+    getUpdateType(){return NodeUpdateType.OBJECT}
   }
   const blank=new T.Texture(),sharedNodes=new WeakMap()
   function uniformNode(patch,name,type){

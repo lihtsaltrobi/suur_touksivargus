@@ -143,3 +143,11 @@ test('WebGL never loads the bridge',()=>{
   for(const f of all){const s=readFileSync(new URL(f,public_),'utf8');if(f!=='webgpu-patch.js')assert.ok(!/from\s*['"]\.\/(webgpu-patch|glsl-wgsl)\.js/.test(s),f)}
   const r=read('../public/renderer.js');assert.match(r,/if\(out\.renderer\)\(await import\('\.\/webgpu-patch\.js'\)\)\.install\(W,renderer\)/)
 })
+
+test("a texture of the material's own is set for each object: three.js's setup() resets updateType, getUpdateType() stands",async()=>{
+  const W=await import('../public/vendor/three.webgpu.min.js')
+  class Plain extends W.TextureNode{constructor(){super(new T.Texture(),W.TSL.vec2(0));this.updateType=W.NodeUpdateType.OBJECT}}
+  assert.equal(new Plain().getUpdateType(),W.NodeUpdateType.OBJECT)
+  const own=/class OwnTexture extends TextureNode\{([\s\S]*?)\n  \}/.exec(read('../public/webgpu-patch.js'))[1]
+  assert.match(own,/getUpdateType\(\)\{return NodeUpdateType\.OBJECT\}/)
+})
