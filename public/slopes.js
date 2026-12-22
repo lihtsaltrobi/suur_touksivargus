@@ -244,7 +244,7 @@ export function slopes({p,w,net,toast,floor,solids,inside,travel}){
       if(!a&&!p.seat&&!p.carry&&(!p.ride||ski)){
         const h=trailSnow()&&nearestHead(p.x,p.z)
         if(h&&!ski){w.prompt('E','Laenuta suusad · '+h.name,()=>{rented='trail';wear('Ski')});return true}
-        if(ski){w.prompt('X',p.ride==='Ski'?'Skis off':'Snowboard off',()=>off());return true}
+        if(ski){w.prompt('X',p.ride==='Ski'?'Skis off':'Snowboard off',()=>off(),true);return true}
         if(rented==='trail'&&trailSnow()&&onTrail(p.x,p.z)){w.prompt('E',last==='Ski'?'Skis on':'Snowboard on',()=>wear(last));return true}
       }
       if(!a||p.ride&&!ski||p.seat)return false
@@ -257,7 +257,7 @@ export function slopes({p,w,net,toast,floor,solids,inside,travel}){
       if(q){w.prompt('E','Ride the '+kinds[q.kind]+' up',()=>ride(q));return true}
       if(!ski&&Math.hypot(a.stop.x-p.x,a.stop.z-p.z)<2.5){w.prompt('E','Suusabuss · '+a.name,()=>travel(a.stop));return true}
       if(!ski&&rented===a&&!p.carry&&onSnow(a,p.x,p.z)){w.prompt('E',last==='Ski'?'Skis on':'Snowboard on',()=>wear(last));return true}
-      if(ski){w.prompt('X',p.ride==='Ski'?'Skis off':'Snowboard off',()=>off());return true}
+      if(ski){w.prompt('X',p.ride==='Ski'?'Skis off':'Snowboard off',()=>off(),true);return true}
       return false
     },
     // True while the lift or the skis move the player this frame.

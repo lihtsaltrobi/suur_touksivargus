@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {LEAST,PATIENCE,secondsFor,pages,notices,goals,goalKey,urgent,chip,forTouch,human,state,aimShown,placeName} from '../public/hud-rules.js'
+import {LEAST,PATIENCE,secondsFor,pages,notices,goals,hints,HINT,goalKey,urgent,chip,forTouch,human,state,aimShown,placeName} from '../public/hud-rules.js'
 import {layout} from '../public/touch-rules.js'
 import {text as letter,fresh} from '../public/kutse-rules.js'
 
@@ -145,4 +145,19 @@ test('the page has one place for messages, and a phone keeps no map buttons or c
   assert.match(css,/#miniZoom\{display:none/)
   for(const id of ['care','pet','busride','objective','toast'])assert.doesNotMatch(css,new RegExp('\\.touch #'+id+'\\{[^}]*top:'),id)
   for(const f of ['care.js','pets.js','busride.js'])assert.match(src(f),/getElementById\('tasks'\)\.append/)
+})
+test('B1759: the hint of a whole ride goes after a few seconds and comes back only when it says something else',()=>{
+  const on=hints(),out=['E','Välju'],turbo=['U','Turbo · €75 · E välju']
+  assert.equal(on(out,true,10),true);assert.equal(on(out,true,10+HINT-.1),true)
+  assert.equal(on(out,true,10+HINT),false);assert.equal(on(out,true,500),false,'and stays away')
+  assert.equal(on(turbo,false,501),true);assert.equal(on(turbo,false,560),true,'an offer at a place stays')
+  assert.equal(on(['E','Välju · auto on romu'],true,561),true,'another word on the same key')
+  assert.equal(on(null,true,570),false);assert.equal(on(out,true,571),true,'the next ride')
+  // The fare counts on every few metres: still the same hint.
+  assert.equal(on(['E','Get out · €4'],true,600),true);assert.equal(on(['E','Get out · €12.50'],true,600+HINT),false)
+})
+test('B1759: every way out of a vehicle is such a hint; a phone keeps its button, which does not ask',()=>{
+  for(const [f,call] of [['rides.js',"dismount(),true)"],['prompts.js','seats.out(),true)'],['boats.js','land(l),true)'],['heli.js','leave(),true)'],['plane.js','leave(),true)'],['jetpack.js','unstrap(),true)'],['taxi.js','api.leave,true)']])
+    assert.ok(src(f).includes(call),f)
+  assert.doesNotMatch(src('touch.js')+src('input.js'),/briefHint|\.brief\b/)
 })

@@ -70,8 +70,9 @@ testApi({hooks:{get failed(){return health.failed},get disabled(){return health.
 export const runKey=e=>chain(hooks.key,e)
 export const runEvent=(e,by)=>chain(hooks.event,e,by)
 export const runPrompt=()=>chain(hooks.prompt)
-// Shows a prompt from an onPrompt hook and stops the chain.
-export const ask=(key,label,fn)=>{w.prompt(key,label,fn);return true}
+// Shows a prompt from an onPrompt hook and stops the chain. brief (B1759): it would stand there for the whole ride, so the
+// HUD fades it after a few seconds (hud-rules.js hints); the key works on.
+export const ask=(key,label,fn,brief)=>{w.prompt(key,label,fn,brief);return true}
 let pendingUi=false
 export function runFrame(dt){
   each(hooks.frame,dt)

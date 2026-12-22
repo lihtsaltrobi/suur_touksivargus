@@ -86,6 +86,18 @@ export function goals(){
     return !!k&&!(now-seen.get(k)<AGAIN)
   }
 }
+// B1759: the prompt with its key (E Välju). hint(prompt, brief, now): whether it is on the screen now. A brief one, which
+// would stand there for the whole ride, goes after HINT seconds and comes back only when it says something else; a
+// number that counts on (the fare so far) is nothing else. Offers at a place stay as long as one is there.
+export const HINT=4
+export function hints(){
+  let key='',since=0
+  return (prompt,brief,now)=>{
+    const k=prompt?prompt[0]+' '+prompt[1].replace(/\d+([.,]\d+)?/g,'#'):''
+    if(k!==key){key=k;since=now}
+    return !!prompt&&!(brief&&now-since>=HINT)
+  }
+}
 // Something to do at once (a bite on the line, a stall) stays open while it lasts.
 export const urgent=text=>/⚠|(?<!\p{L})\p{Lu}{5,}(?!\p{L})/u.test(text||'')
 // The chip: what it is and the numbers that count.

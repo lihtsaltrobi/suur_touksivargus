@@ -72,7 +72,7 @@ test('B1604: a passenger stays in the seat through a restart and finds the drive
   for(let i=0;i<10;i++){net.t+=1000;seats.update()}
   assert.ok(p.seat);assert.ok(near([p.x,p.y,p.z,p.a],seated))
   assert.equal(seatOf(p),null)
-  assert.equal(seats.label(),'Waiting for Mari · E get out')
+  assert.equal(seats.label(),'Waiting for Mari')
   // Someone else now has the driver's old id and drives a car of the same type: not Mari.
   s.list=[{id:2,name:'Juku',ride:'Car',room:'city',x:80,y:0,z:0,a:0,rideKey:'juku0car0key'}]
   s.actors.set(2,actor(80,0));net.t+=1000;seats.update()
@@ -82,7 +82,7 @@ test('B1604: a passenger stays in the seat through a restart and finds the drive
   s.actors.set(5,actor(30,4));net.t+=1000;seats.update()
   assert.deepEqual(p.seat,{with:5,at:1,type:'Car',key:KEY})
   assert.ok(near([p.x,p.z],[30.42,3.95]))
-  assert.equal(seats.label(),'Riding with Mari · E get out')
+  assert.equal(seats.label(),'Riding with Mari')
   assert.deepEqual(s.toasts,[])
   assert.equal(p.fall,undefined)
 })

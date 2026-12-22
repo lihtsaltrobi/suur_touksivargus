@@ -21,11 +21,11 @@ import {mapView} from './map-view.js'
 import {purse} from './purse.js'
 import {speak} from './voice-rules.js'
 import {shapes,bodyOf} from './appearance.js'
-import {notices,pages,goals,urgent,chip,forTouch,human,secondsFor,OPEN} from './hud-rules.js'
+import {notices,pages,goals,hints,urgent,chip,forTouch,human,secondsFor,OPEN} from './hud-rules.js'
 import {roomKeys} from './touch-rules.js'
 import {G,w as world} from './game.js'
 import {label as charge} from './battery-rules.js'
-const $=id=>document.getElementById(id)
+const $=id=>document.getElementById(id),hinted=hints()
 function label(id,value){
   const el=$(id),text=String(value)
   if(el.textContent!==text)el.textContent=text
@@ -389,7 +389,7 @@ export function hud(w,city,plugins){
       }
       form.oninput();input.select()
     },
-    update(prompt,objective,minutes){
+    update(prompt,objective,minutes,brief){
       const time=clockText(minutes)
       $('clock').title=w.game?'City time':w.weather
       if($('clock').textContent!==time)$('clock').textContent=time
@@ -414,6 +414,7 @@ export function hud(w,city,plugins){
       // Plugin labels may contain player names, so build the prompt from text nodes.
       const kbd=document.createElement('kbd');const g=glyph(prompt?.[0]);kbd.textContent=g!==prompt?.[0]?g:shown(g) // B1591: the pad's mark while one is connected; B1174: else the player's own key
       $('prompt').replaceChildren(...prompt?[kbd,' '+prompt[1]]:[])
+      $('prompt').classList.toggle('gone',!!prompt&&!hinted(prompt,brief,performance.now()/1000)) // B1759
       showGoal(objective)
     },
     updateMap(){

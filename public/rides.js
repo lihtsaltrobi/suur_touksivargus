@@ -412,7 +412,7 @@ export function vehicleSolids(){
   return boxes
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.
-onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Välju · auto on romu',()=>dismount()))
+onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Välju · auto on romu',()=>dismount(),true))
 onPrompt(40,()=>{
   // B1273: in any Turbo 62 bay (turbo-rules.js).
   if(enclosed(p.ride)&&!p.turbo&&turboBay(p.x,p.z)&&Math.abs(p.y)<3&&Math.abs(p.speed)<1){
@@ -424,7 +424,7 @@ onPrompt(40,()=>{
   }
 })
 // 50 and 60, riding and boarding buses, are in busride.js.
-onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotöö':''),()=>dismount()))
+onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotöö':''),()=>dismount(),true))
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
 onPrompt(180,()=>{
   let v,passing,near=Infinity

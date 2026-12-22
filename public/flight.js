@@ -247,9 +247,9 @@ onKey(4,e=>{
 onPrompt(4,()=>{
   if(!f)return
   const time=now()
-  if(f.phase==='fail')return ask('K','Hoia kinni!',()=>{})
-  if(f.phase!=='cruise')return ask('K',time<f.dep.roll-2?'Kiirkeri stardini · C vaade':'Õhkutõus · C vaade',skip)
-  return ask('K',f.c.s<f.c.D-9000?'Kiirkeri piirini · C vaade':'Kohe piiril · C vaade',skip)
+  if(f.phase==='fail')return ask('K','Hoia kinni!',()=>{},true)
+  if(f.phase!=='cruise')return ask('K',time<f.dep.roll-2?'Kiirkeri stardini · C vaade':'Õhkutõus · C vaade',skip,true)
+  return ask('K',f.c.s<f.c.D-9000?'Kiirkeri piirini · C vaade':'Kohe piiril · C vaade',skip,true)
 })
 onFrame(308,()=>{
   if(!f||w.game)return

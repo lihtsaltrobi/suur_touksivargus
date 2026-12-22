@@ -56,6 +56,8 @@ export function actionHint(){
   if(rows.length===1)return ['E',rows[0].label]
   return G.action?[G.action.key,G.action.label]:null
 }
+// B1759: a hint that stands there for the whole ride: getting out, or a passenger's choices.
+export const briefHint=()=>!!G.action?.brief||!!G.passenger&&!G.action?.sole
 function perform(code){
   if(code==='local')return G.action?.fn()
   if(code==='cancel')return jobs.cancel()

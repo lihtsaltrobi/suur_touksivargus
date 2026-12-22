@@ -1,5 +1,5 @@
 import {headingTo} from './facing.js'
-import {actionHint} from './actions.js'
+import {actionHint,briefHint} from './actions.js'
 import {T,box,group} from './art.js'
 import {loadPlugins} from './plugins.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
@@ -141,7 +141,7 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:true,net,
   get members(){return [net.id,...this.others.map(q=>q.id)].sort((a,b)=>a-b)},
   get state(){return net.state},
   change:(...args)=>net.change(...args),emit:e=>net.emit(e),now:net.now,
-  prompt(key,label,fn){G.action={key,label,fn}},
+  prompt(key,label,fn,brief=false){G.action={key,label,fn,brief}},
   wall(x,z,width,depth,h,c){box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
   get rounds(){return copter.flying?stats.bombs:G.rifle&&!this.game?'∞':roundsOf(stats,armed())}, // B1511: the tower rifle's own rounds
   get weapon(){return copter.flying?'Droon · pommid':w.game?.manifest.peaceful?'':w.fists&&!w.game?'0 · Rusikad · 1–4 relv':(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)+(w.game||!stats.drone?'':' · 6 droon')},
@@ -239,7 +239,7 @@ onUi(100,()=>{
 const showArea=areaBanner(feelOf,announce) // B941: the town's line of character
 onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
-onUi(300,()=>{ui.update(actionHint(),G.objective,G.minutes)})
+onUi(300,()=>{ui.update(actionHint(),G.objective,G.minutes,briefHint())})
 afterUi(300,()=>ui.updateMap())
 let last=performance.now(),nextUI=0
 function loop(now){

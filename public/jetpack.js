@@ -114,7 +114,7 @@ onKey(25.7,e=>{
 })
 onPrompt(6.5,()=>{
   if(!j)return
-  return canLeave(j)?ask('E','Võta jetpack seljast',()=>unstrap()):ask('Shift','Lasku maha, siis E võtab jetpacki seljast',()=>{})
+  return canLeave(j)?ask('E','Võta jetpack seljast',()=>unstrap(),true):ask('Shift','Lasku maha, siis E võtab jetpacki seljast',()=>{},true)
 })
 onPrompt(176.5,()=>{
   if(p.ride||p.seat||p.carry||G.heli)return

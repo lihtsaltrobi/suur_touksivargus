@@ -386,7 +386,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     },
     // Interaction prompts, called by the game's interact step.
     prompt(w){
-      if(phase==='ride'){w.prompt('E',pal?'Välju · '+pal.name+' sõidutab tasuta · K kiirkerib':'Get out · €'+charge(quote,driven())+' · K fast-forward',api.leave);return true}
+      if(phase==='ride'){w.prompt('E',pal?'Välju · '+pal.name+' sõidutab tasuta · K kiirkerib':'Get out · €'+charge(quote,driven())+' · K fast-forward',api.leave,true);return true}
       if(phase==='wait'&&car&&away(car.position)<20){w.prompt('E',pal?'Istu '+pal.name+' autosse':'Get in '+cabName(true,paint),api.board);return true}
       return false
     },

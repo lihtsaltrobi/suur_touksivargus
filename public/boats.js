@@ -480,7 +480,7 @@ onPrompt(3,()=>G.bino?ask('E','Lõpeta kiikriga vaatamine',()=>binocular(false))
 onPrompt(6,()=>{
   if(!b)return
   const l=landingNear(b)
-  if(l&&Math.abs(b.speed)<6)return ask('E','Astu maale · '+l.name,()=>land(l))
+  if(l&&Math.abs(b.speed)<6)return ask('E','Astu maale · '+l.name,()=>land(l),true)
   return true
 })
 onPrompt(176,()=>{
