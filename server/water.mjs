@@ -60,28 +60,34 @@ export function band(line,width){
 const widths={20:3,30:5,40:7}
 export const etakUrl=(layer,bbox,props)=>'https://gsavalik.envir.ee/geoserver/etak/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=etak:'+layer+
   '&outputFormat=application/json&srsName=EPSG:3301&propertyName='+props+'&bbox='+bbox.join(',')+',EPSG:3301'
-async function etak(i,j,E,N,get){
-  const x0=i*300-150,z0=j*300-150
-  const bbox=[E+x0,N-z0-300,E+x0+300,N-z0]
+// B1743: every body round the tile whole, with its number, `past` metres over its edge: a shore or an axis just past the
+// seam counts for the level and the banks (server/water-level.mjs). {still:[{id,rings}], flow:[{rings}],
+// lines:[{id,line,width,area}]}; area: the axis of a river drawn as an area.
+export const past=120
+export async function etakAround(i,j,{E,N,get}){
+  const x0=i*300-150-past,z0=j*300-150-past,wide=300+2*past
+  const bbox=[E+x0,N-z0-wide,E+x0+wide,N-z0]
   const map=([X,Y])=>[X-E,N-Y]
   const ask=async(layer,props)=>{
     const json=await (await get(etakUrl(layer,bbox,props),15000)).json()
     if(!Array.isArray(json?.features))throw Error('etak '+layer)
     return json.features
   }
-  const [lakes,rivers,lines]=await Promise.all([ask('e_202_seisuveekogu_a','shape'),ask('e_203_vooluveekogu_a','shape'),ask('e_203_vooluveekogu_j','tyyp,telje_tyyp,laius,shape')])
-  const polys=[]
-  for(const {geometry:g} of [...lakes,...rivers])
-    for(const rings of g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'?g.coordinates:[])polys.push(rings.map(r=>r.map(map)))
-  // Only rivers above ground (telje_tyyp 10): ditches stay dry land and a culvert runs under the road.
-  for(const {properties:p,geometry:g} of lines){
-    if(p?.tyyp!==10||p.telje_tyyp!==10||!widths[p.laius])continue
-    for(const line of g?.type==='LineString'?[g.coordinates]:g?.type==='MultiLineString'?g.coordinates:[]){
-      const b=band(line.map(map),widths[p.laius])
-      if(b)polys.push(b)
-    }
+  const [lakes,rivers,axes]=await Promise.all([ask('e_202_seisuveekogu_a','etak_id,shape'),ask('e_203_vooluveekogu_a','etak_id,shape'),ask('e_203_vooluveekogu_j','etak_id,tyyp,telje_tyyp,laius,shape')])
+  const polys=list=>list.flatMap(({properties:p,geometry:g})=>(g?.type==='Polygon'?[g.coordinates]:g?.type==='MultiPolygon'?g.coordinates:[]).map((rings,k)=>({id:p?.etak_id&&p.etak_id+(k?'.'+k:''),rings:rings.map(r=>r.map(map))})))
+  const lines=[]
+  for(const {properties:p,geometry:g} of axes){
+    const area=p?.laius===50
+    // Only rivers above ground (telje_tyyp 10): ditches stay dry land and a culvert runs under the road.
+    if(!area&&(p?.tyyp!==10||p.telje_tyyp!==10||!widths[p.laius]))continue
+    for(const [k,line] of (g?.type==='LineString'?[g.coordinates]:g?.type==='MultiLineString'?g.coordinates:[]).entries())
+      if(line.length>1)lines.push({id:p.etak_id&&p.etak_id+(k?'.'+k:''),line:line.map(map),area,width:widths[p.laius]||0})
   }
-  return {ponds:cut(polys,i,j),src:'etak'}
+  return {still:polys(lakes),flow:polys(rivers),lines}
+}
+// Its water cut to the tile, as before the levels.
+export function pondsOf(around,i,j){
+  return cut([...around.still,...around.flow].map(b=>b.rings).concat(around.lines.filter(l=>!l.area).map(l=>band(l.line,l.width)).filter(Boolean)),i,j)
 }
 // Chain open member ways end to end into closed rings.
 export function rings(ways){
@@ -139,13 +145,20 @@ const ring=r=>Array.isArray(r)&&r.length>=6&&r.length%2===0&&r.every(Number.isFi
 // A dry tile is an answer too, so it is kept and the WFS is not asked again.
 export const validWater=v=>Array.isArray(v?.ponds)&&v.ponds.every(p=>Array.isArray(p)&&p.length>0&&p.every(ring))
 // At most a few tiles ask upstream at once: a fast flight must not fire hundreds of requests together.
-let active=0
-const waiting=[]
-export async function waterOf(i,j,{E,N,get,inverse,project,overpass}){
-  if(active>=4)await new Promise(go=>waiting.push(go))
-  active++
-  try{
-    try{return await etak(i,j,E,N,get)}
+// B1743: a gate of its own for the levels, so they never hold up the water itself.
+export const gate=(most=4)=>{
+  let active=0
+  const waiting=[]
+  return async fn=>{
+    if(active>=most)await new Promise(go=>waiting.push(go))
+    active++
+    try{return await fn()}finally{active--;waiting.shift()?.()}
+  }
+}
+const asking=gate()
+export async function waterOf(i,j,{E,N,get,inverse,project,overpass,near=etakAround}){
+  return asking(async()=>{
+    try{return {ponds:pondsOf(await near(i,j,{E,N,get}),i,j),src:'etak'}}
     catch(e){if(e?.message==='offline')throw e;return await osm(i,j,inverse,overpass,project)}
-  }finally{active--;waiting.shift()?.()}
+  })
 }

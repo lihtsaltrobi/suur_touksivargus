@@ -24,7 +24,7 @@ test('B1491: an ETAK lake comes in world metres, clipped to its tile, its island
   const culvert={geometry:{type:'LineString',coordinates:[[E+460,N+940],[E+700,N+940]]},properties:{tyyp:10,telje_tyyp:20,laius:30}}
   const w=await waterOf(2,-3,opts(wfs({e_202_seisuveekogu_a:[lake],e_203_vooluveekogu_j:[river,ditch,culvert]},asked)))
   assert.equal(w.src,'etak')
-  assert.ok(asked.every(u=>u.includes('bbox=500450,6500750,500750,6501050,EPSG:3301')),asked[0]) // the tile's own box
+  assert.ok(asked.every(u=>u.includes('bbox=500330,6500630,500870,6501170,EPSG:3301')),asked[0]) // the tile's box and 120 m round it (B1743)
   assert.equal(asked.length,3)
   assert.ok(validWater(w))
   const t={x:600,z:-900,ways:[],ponds:w.ponds}

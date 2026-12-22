@@ -3,6 +3,8 @@
 import {group,box,cyl,orb,batch,sign} from './art.js'
 import {owns} from './venues.js'
 import {now} from './season.js'
+import {surfaceOf} from './streets.js'
+import {rise} from './water-rules.js'
 import {jetty,size,float,carts} from './fish-rules.js'
 
 function cart(g){
@@ -13,7 +15,7 @@ function cart(g){
 }
 export function pier(t,solid){
   if(now.season==='spring')for(const [i,[x,z,a]] of carts.entries())if(owns(t.x,t.z,x,z)){
-    const g=group(t.g,x,t.height(x,z)-.12,z,a);g.rotation.set(i%2?.5:-.35,a,i%3?.4:-.5);cart(g);batch(g)
+    const g=group(t.g,x,surfaceOf(t,x,z)-rise-.12,z,a);g.rotation.set(i%2?.5:-.35,a,i%3?.4:-.5);cart(g);batch(g)
   }
   if(!owns(t.x,t.z,jetty.x,jetty.z))return
   const shore=jetty.world(0,-size.d/2),y=Math.max(t.height(shore.x,shore.z),t.height(jetty.x,jetty.z))+.28,g=group(t.g,jetty.x,y,jetty.z,jetty.a)

@@ -1,7 +1,7 @@
 // B892: casting, waiting for a bite and pulling at the jetty. Others see the rod and good catches.
 import {T,group,cyl,form,bake,ink,white,dispose} from './art.js'
 import {catchFish} from './animals.js'
-import {G,p,w,net,stats,outside,distance,onFrame,onPrompt,onEvent,ask,testApi} from './game.js'
+import {G,p,w,net,town,stats,outside,distance,onFrame,onPrompt,onEvent,ask,testApi} from './game.js'
 import {toast} from './hud.js'
 import {progress} from './progress.js'
 import {now as season} from './season.js'
@@ -37,7 +37,7 @@ function drop(id){const r=rods.get(id);if(!r)return;dispose(r.g);rods.delete(id)
 const up=new T.Vector3(0,1,0),hand=new T.Vector3(),tip=new T.Vector3(),end=new T.Vector3(),way=new T.Vector3()
 function show(id,at,dip){
   if(!rods.has(id))rods.set(id,{...rod(),until:0})
-  const r=rods.get(id),surface=w.ground(float)+(season.season==='winter'?.06:.2)
+  const r=rods.get(id),lie=town.waterAt?.(float.x,float.z)??null,surface=lie===null?w.ground(float)+(season.season==='winter'?.06:.2):lie+(season.season==='winter'?.06:0)
   hand.set(at.x,at.y+1.05,at.z);way.set(float.x-at.x,0,float.z-at.z).normalize();hand.addScaledVector(way,.3)
   tip.copy(hand).addScaledVector(way,1.9);tip.y+=1.1-(dip?.35:0)
   end.set(float.x,surface-(dip?.14+.05*Math.sin(time()*25):.02*Math.sin(time()*2)),float.z)

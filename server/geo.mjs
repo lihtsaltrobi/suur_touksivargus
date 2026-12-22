@@ -14,13 +14,15 @@ import {direct,traffic,bansAt,busRuns} from './oneway.mjs'
 import {cycle} from './cycle.mjs'
 import {throttle} from './log.mjs'
 import {landcover,validCover} from './landcover.mjs'
-import {waterOf,validWater,ownWater} from './water.mjs'
+import {waterOf,validWater,ownWater,etakAround,gate} from './water.mjs'
+import {bodiesOf,stillOf,flowOf,laid} from './water-level.mjs'
+import {unpack as unpackLie,bodyAt,levelAt,flattened} from '../public/water-level-rules.js'
 import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {roadDefaults} from './road-defaults.mjs'
 import {platformTiles} from './platforms.mjs'
 import {smoothTiles} from './road-smooth.mjs'
 import {bridgeLevels} from './bridge-levels.mjs'
-import {farStreets} from './far-streets.mjs'
+import {farStreets,latest} from './far-streets.mjs'
 import {fuelYards} from './fuel-yards.mjs'
 import {withAccess,accessLots,linked} from './ski-access.mjs'
 import {withoutStations} from './ski-stations.mjs'
@@ -184,7 +186,14 @@ const smoothed=smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('./road-sm
 // All the measured lines of a tile, as it goes out.
 const linesAt=async(i,j)=>[...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
 // B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
-const levelOf=bridgeLevels({ways:archiveWays,grid:(i,j)=>data('terrain',i,j).catch(()=>null),grades:linesAt,water:pondsAt})
+const levelOf=bridgeLevels({ways:archiveWays,grid:(i,j)=>data('terrain',i,j).catch(()=>null),grades:linesAt,water:pondsAt,surface:surfaceAt})
+// B1743: the water's surface in a tile as (x,z) → metres above sea or null; null when its levels take too long.
+async function surfaceAt(i,j){
+  const v=await soon(data('water',i,j),1500)
+  if(!v?.wet)return null
+  const {wet}=unpackLie(v)
+  return (x,z)=>{const b=bodyAt(wet,i*300,j*300,x,z);return b<0?null:levelAt(v.levels[b],i*300,j*300,x,z)}
+}
 // Bus, trolleybus and tram routes go to the client whole. Tram tracks and stops go out with their tiles.
 const unpack=flat=>{const line=[];let x=0,z=0;for(let i=0;i<flat.length;i+=2)line.push([x+=flat[i],z+=flat[i+1]]);return line}
 const network=JSON.parse(gunzipSync(readFileSync(new URL('./transit.json.gz',import.meta.url))))
@@ -323,10 +332,14 @@ export function tileOrigin(i,j){
   return e?(e[1]===rural?'rural.bin (OSM Geofabrik, kogu Eesti)':e[1]===belt?'belt.bin (OSM, 10–11 km vöönd)':'cities.bin (OSM Geofabrik)'):'country.json.gz (riigiteed, varuvariant)'
 }
 const cache=new Map()
-let elevation,cover,wet
+let elevation,cover,wet,bodies,levels
 const wetCache=path=>elevationCache(path,{table:'water_v1',valid:validWater,what:'water'})
-export function useElevationCache(path){elevation=elevationCache(path);useLod2Cache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'});wet=wetCache(path)}
-export function closeCaches(){elevation?.close();closeLod2Cache();cover?.close();wet?.close()} // B1374: on shutdown
+// B1743: the bodies of water round a tile with their levels, and each body's level by its number in ETAK. In tables of
+// their own, so the rows of water_v1 from before stay good.
+const bodyCache=path=>elevationCache(path,{table:'water_bodies_v1',valid:Array.isArray,what:'water bodies'})
+const levelCache=path=>elevationCache(path,{table:'water_level_v1',valid:v=>Array.isArray(v)&&(v.length<2||v.every(Array.isArray)),what:'water level'})
+export function useElevationCache(path){elevation=elevationCache(path);useLod2Cache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'});wet=wetCache(path);bodies=bodyCache(path);levels=levelCache(path)}
+export function closeCaches(){elevation?.close();closeLod2Cache();cover?.close();wet?.close();bodies?.close();levels?.close()} // B1374: on shutdown
 function once(key,fn){
   if(!cache.has(key)){
     if(cache.size>160)cache.delete(cache.keys().next().value)
@@ -434,6 +447,47 @@ export const basemaps={alus:{wms:'alus',layer:'MA-ALUS',format:'jpeg'},pohi:{wms
 // out shows the base map's own scale (names readable) and not a 1.5 km tile shrunk to a few pixels.
 export const baseOf=type=>{const m=/^(alus|pohi|hybrid)([0-4]?)$/.exec(type);return m&&{...basemaps[m[1]],span:1500*4**(+m[2]||0)}}
 const isJpeg=b=>b[0]===255&&b[1]===216,isPng=b=>b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71
+const aroundOf=latest(60,(i,j)=>etakAround(i,j,{E,N,get}))
+function wetAt(i,j){
+  const key=i+','+j
+  return (wet??=wetCache(':memory:')).get(key,()=>waterOf(i,j,{E,N,get,inverse,project,overpass,near:process.env.OFFLINE?undefined:aroundOf})).catch(()=>water[key]?{ponds:water[key],src:'fallback'}:null)
+}
+// B1743: the bodies of water in and round a tile with their levels (server/water-level.mjs). A tile with bundled water
+// keeps its outlines, with the pieces of the tiles round it: the cuts between them, 2 m past each seam, are no shore.
+function lying(i,j){
+  const near=[]
+  if(ownWater(i,j,index,water))for(const [u,v] of [[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]){
+    const [x,z]=[(i+u)*300,(j+v)*300],cutAt=(p,m)=>Math.abs(Math.abs(p-m)-152)<.06
+    for(const rings of water[(i+u)+','+(j+v)]||[])near.push({rings,skip:(ax,az,bx,bz)=>cutAt(ax,x)&&Math.abs(ax-bx)<.06||cutAt(az,z)&&Math.abs(az-bz)<.06})
+  }
+  const own=ownWater(i,j,index,water)
+  if(own&&!near.length)return Promise.resolve([])
+  const from={E,N,get},of=(id,make)=>(levels??=levelCache(':memory:')).get(String(id),make)
+  return (bodies??=bodyCache(':memory:')).get(i+','+j,()=>levelling(async()=>{
+    const list=await bodiesOf(i,j,await aroundOf(i,j),own?near:null,{
+      still:async(id,rings)=>(await of(id,async()=>{const h=await stillOf(rings,from);return h==null?[]:[h]}))[0]??null,
+      flow:async(id,line)=>{const s=await of('r'+id,async()=>await flowOf(line,from)||[]);return s.length?s:null}})
+    return list.map(({skip,near:_,...b})=>({...b,...b.rings&&skip&&{cuts:b.rings.map(r=>r.map((v,k)=>k%2?0:+skip(r[(k-2+r.length)%r.length],r[(k-1+r.length)%r.length],r[k],r[k+1])).filter((v,k)=>k%2===0))}}))
+  }))
+}
+const levelling=gate()
+// What comes within ms, else null; the work goes on for the next one who asks.
+async function soon(work,ms){
+  let timer
+  try{return await Promise.race([work,new Promise(r=>{timer=setTimeout(r,ms,null);timer.unref?.()})])}catch{return null}finally{clearTimeout(timer)}
+}
+// What keeps its ground by the water: the streets and paths, tracks and houses of the tile and those past its seams.
+const mappedAt=latest(300,async(i,j)=>{
+  const entry=archived(i,j),tile=entry?await cityTile(...entry):{},key=i+','+j
+  // A bridge crosses the water; only where it comes to the ground at its ends the ground stays.
+  const roads=waysOf(i,j,tile.ways).filter(w=>!w.passage&&w.line?.length>1).flatMap(w=>w.bridge?[w.line[0],w.line.at(-1)].map(p=>[[p,p],w.width/2]):[[w.line,w.width/2+(w.width>=6?3:0)]])
+  return {roads:[...roads,...tracksAt(i,j).filter(l=>!(l.bridge&&l.bridge!=='no')).map(l=>[l.line||l,2.2]),...(trams.get(key)||[]).map(l=>[l.line||l,1.6])],houses:(tile.blocks||[]).map(b=>b.line)}
+})
+async function keptGround(i,j){
+  const list=(await Promise.all([-1,0,1].flatMap(u=>[-1,0,1].map(v=>mappedAt(i+u,j+v))))).filter(Boolean),x=i*300,z=j*300
+  const by=(line,r)=>{let [a,b,c,d]=[Infinity,Infinity,-Infinity,-Infinity];for(const [u,v] of line){a=Math.min(a,u);b=Math.min(b,v);c=Math.max(c,u);d=Math.max(d,v)}return a<x+150+r&&c>x-150-r&&b<z+150+r&&d>z-150-r}
+  return {roads:list.flatMap(t=>t.roads.filter(([l,h])=>by(l,h+26))),houses:list.flatMap(t=>t.houses.filter(l=>by(l,26))),sea:coast[i+','+j]||[]}
+}
 export async function data(type,i,j){
   const span=baseOf(type)?.span||(type==='atlas'?1500:300)
   const x=i*span,z=j*span
@@ -534,8 +588,13 @@ export async function data(type,i,j){
     .get(key,()=>landcover(i,j,{E,N,get,inverse,project,overpass})).catch(()=>null)
   // B1491: lakes and rivers past Tallinn, whose tiles keep their own water from water.json.gz. B1606: the other
   // towns' too (the bundled file lacks Emajõgi and most rivers); their bundled ponds only when the WFS and Overpass fail.
-  if(type==='water')return ownWater(i,j,index,water)?{ponds:[],src:'bundled'}:(wet??=wetCache(':memory:'))
-    .get(key,()=>waterOf(i,j,{E,N,get,inverse,project,overpass})).catch(()=>water[key]?{ponds:water[key],src:'fallback'}:null)
+  if(type==='water'){
+    const own=ownWater(i,j,index,water),[found,lie]=await Promise.all([own?{ponds:[],src:'bundled'}:wetAt(i,j),soon(lying(i,j),4000)])
+    if(!lie&&found)return Object.defineProperty({...found},'late',{value:true}) // asked for again soon (server.mjs), not sent
+    if(!lie?.length||!found&&!own)return found
+    const grid=await gridAt(),ground=grid&&laid(i,j,lie,own?water[key]||[]:found.ponds,i||j?grid:flattened(grid,14.8),await keptGround(i,j)) // B1743
+    return ground?{...found,...ground}:found
+  }
   // B1523: a tile the bundled archives hold has its streets and houses in /tile already: no Overpass round (up to
   // 20 s per mirror) for a fresher copy that only held the loading screen and rebuilt the tile late.
   if(type==='streets'&&archived(i,j))return null

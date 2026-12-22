@@ -7,7 +7,7 @@ import {pack} from '../public/rounds.js'
 import {thin} from '../public/lane-path.js'
 
 const sig=w=>w.line.length+'|'+w.line[0]+'|'+w.line.at(-1)
-function latest(size,make){
+export function latest(size,make){
   const kept=new Map()
   return (i,j)=>{
     const key=i+','+j,found=kept.get(key)??make(i,j)

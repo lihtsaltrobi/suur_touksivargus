@@ -2,7 +2,7 @@ import {camera,scene,G} from './game.js'
 import {exotics} from './car-mix-rules.js' // B1884
 import {previewTiles,leadPoint,velocity,airborne,passed,sky} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
-import {bay,pondSteps,tide,inWater,knownShore,seaOf,adoptShore} from './sea.js'
+import {bay,pondSteps,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,besides} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
@@ -10,7 +10,7 @@ import {throngs} from './throng.js'
 import {jams} from './jams.js'
 import {nearby,stops,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
-import {terrain,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
+import {fineGround,terrain,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin} from './build-steps.js'
 import {prepare,underDeck} from './grades.js'
 import {railBridges} from './rail-bridge.js'
@@ -30,6 +30,7 @@ import {ground as groundWork} from './tile-pool.js'
 import {now as today} from './season.js'
 import {frontage} from './addresses.js'
 import {facades,churchKinds,architecture} from './facades.js'
+import {unpack as unpackWater} from './water-level-rules.js'
 import {oldTown} from './oldtown.js'
 import {kits as facadeKits} from './facade-kits.js'
 import {signQuads,cornerAt} from './shop-signs.js'
@@ -469,7 +470,11 @@ export function city(root,plugins,warm=()=>()=>true){
     if(cover)t.cover=cover.grid
     // B1491: the bundled ponds and the lakes and rivers fetched for a tile past the cities, whichever came first.
     if(tile)t.sources.ponds=tile.ponds||[]
-    if(water)t.sources.water=water.ponds
+    if(water){
+      t.sources.water=water.ponds
+      // B1743: the levels of the tile's water and the ground that gives way to it; none from an older server.
+      t.lie=water.bed?.length&&water.levels?{...unpackWater(water),levels:water.levels,known:water.known||[]}:null
+    }
     if(tile||water)t.ponds=[...t.sources.ponds||[],...t.sources.water||[]]
     // Merge once per build, keeping the previous geometry and collisions together until now.
     if(oldtown)t.sources.old=oldtown.map(unpack)
@@ -522,7 +527,7 @@ export function city(root,plugins,warm=()=>()=>true){
     for(const c of tartuJaamClears)if(Math.abs(t.x-c[0])<170&&Math.abs(t.z-c[1])<170)t.keep.push(c)
     t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
     // A tile with a measured crossing gets a finer ground, so its cut and embankment show.
-    const cells=t.grades?.length?96:16,plane=new T.PlaneGeometry(300,300,cells,cells).rotateX(-Math.PI/2)
+    const cells=fineGround(t)?96:16,plane=new T.PlaneGeometry(300,300,cells,cells).rotateX(-Math.PI/2)
     const pos=plane.attributes.position
     // The ground follows the elevation model and measured crossings; bridge decks only lift what stands on them.
     for(let i=0;i<pos.count;i++)pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))
@@ -673,7 +678,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt)
   const movers=[]
-  return {root,tiles,current,transit,movers,seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z)=>inWater(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
+  return {root,tiles,current,transit,movers,seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:(x,z,y)=>current(x,z)?.height(x,z,y)||0,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}

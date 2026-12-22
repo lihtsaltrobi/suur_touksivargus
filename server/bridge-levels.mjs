@@ -4,7 +4,7 @@
 // its heights along it, the same in each tile. So does a bridge in several OSM pieces, whose joints hung down to the
 // ground under them, and one that goes on from a measured deck.
 import {prepare,shape,carrier,deckLevel} from '../public/grades.js'
-import {bridgeLift,wet} from '../public/water-rules.js'
+import {bridgeLift,wet,rise} from '../public/water-rules.js'
 import {gridHeight} from './rail-defaults.mjs'
 
 const size=300,fine=size/96
@@ -47,7 +47,8 @@ export function relax(links,fixed){
 // ponds (or null), each may be a promise. Returns level(way): null when the page finds the deck by itself (or the ground
 // is not known), else {at:[part of its length, metres above sea, …], over, lift}: over and lift as bridgeLift() has them,
 // from the water of every tile it crosses. wait: how long a tile may wait for water that comes over the network.
-export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,wait=2500,most=40}){
+// surface(i,j): (x,z) → the water's own level there or null (B1743), or null while the levels are not known.
+export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,surface=()=>null,wait=2500,most=40}){
   const tiles=new Map(),done=new Map()
   const tile=(i,j)=>{
     const k=i+','+j
@@ -109,11 +110,11 @@ export function bridgeLevels({ways,grid,grades=()=>[],water=()=>null,wait=2500,m
       for(let e=0;e<=n;e++){const t=tileOf(p[0]+(q[0]-p[0])*e/n,p[1]+(q[1]-p[1])*e/n);keys.set(t.join(),t)}
     }
     let timer
-    const known=await Promise.race([Promise.all([...keys.values()].map(async t=>[t.join(),await water(...t),(await tile(...t).ground()).at])),
+    const known=await Promise.race([Promise.all([...keys.values()].map(async t=>[t.join(),await water(...t),(await tile(...t).ground()).at,await surface(...t)])),
       new Promise(r=>{timer=setTimeout(r,wait,null);timer.unref?.()})]).catch(()=>null)
     clearTimeout(timer)
     if(!known||known.some(k=>!k[1]))return null
-    const by=new Map(known.map(([k,ponds,ground])=>[k,{ponds,ground}])),of=(x,z)=>by.get(tileOf(x,z).join())
+    const by=new Map(known.map(([k,ponds,ground,lie])=>[k,{ponds,ground:(x,z)=>{const h=lie?.(x,z)??null;return h===null?ground(x,z):h-rise}}])),of=(x,z)=>by.get(tileOf(x,z).join())
     const {over,lift}=bridgeLift(way.line,(s,i,f)=>H[i-1]+(H[i]-H[i-1])*f,(x,z)=>of(x,z).ground(x,z),(x,z)=>wet(of(x,z)?.ponds,x,z))
     return {over,lift:+lift.toFixed(3)}
   }

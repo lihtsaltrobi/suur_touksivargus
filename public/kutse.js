@@ -250,7 +250,7 @@ onPrompt(229,()=>{
 onSetup(()=>{
   load()
   // The pier and the terrace are never water to swim in.
-  const base=town.water;town.water=(x,z)=>!K.onPier(x,z)&&base(x,z)
+  const base=town.water;town.water=(x,z,least)=>!K.onPier(x,z)&&base(x,z,least)
   const {box}=mount('post','Post');el=box
   phoneApp.addApp('post',{title:'Post',el:box,show:on=>{if(on)draw(true)}})
 })

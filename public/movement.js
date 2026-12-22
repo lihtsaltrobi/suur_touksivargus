@@ -183,7 +183,7 @@ export function move(dt){
   const walking=!p.ride&&!w.game
   if(w.game&&!p.ride)p.a+=arrow*dt*2
   G.pitch=tiltTo(G.pitch+tilt*dt*(G.bino?.35:1))
-  const water=!w.game&&town.water(p.x,p.z)&&p.y<floor(p.x,p.z,p.y)+.65
+  const water=!w.game&&town.water(p.x,p.z,p.ride?.5:undefined)&&p.y<floor(p.x,p.z,p.y)+.65
   p.swimming=water&&!p.ride
   if(water&&p.ride){p.speed=0;dismount(false,true)}
   if(G.glide?.(dt,{forward,side,arrow}))return // B1510 glider.js: the paraglider flies the player

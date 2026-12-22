@@ -14,7 +14,9 @@ import {pointAt,edges as edgesAt,fills} from './road-joins.js'
 import {rank,lift as layer} from './road-layers.js'
 import {crossings as zebraPlan,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
 import {place as mapped,merge as crossingsOf} from './crossings-rules.js'
-import {bridgeLift,liftAt,rampOf,wet} from './water-rules.js'
+import {now as season} from './season.js'
+import {bridgeLift,liftAt,rampOf,wet,rise} from './water-rules.js'
+import {bodyAt,levelAt as lieAt,wade} from './water-level-rules.js'
 import {wear as wearOf,code as streetCode,kerbsOf,EDGE_LINE,DROP} from './asphalt-rules.js'
 import {labelsAt} from './areas.js'
 import {forkPairs,priority,sides as edgeRuns,inside,clip as clipLine,MARGIN} from './overlap-rules.js'
@@ -30,10 +32,10 @@ const step=300/16,coarse=step
 export const datum=14.8 // Toompuiestee DTM at the office, in metres above sea level.
 const fine=300/96,humped=300/288 // B1500: a bridge humped over water is laid a metre at a time
 export function terrain(tile,x,z){
-  if(!tile.grid||!tile.grades?.length)return model(tile,x,z)
-  // A tile with a measured crossing: its finer ground mesh (city.js), shaped at each vertex, so what
+  if(!fineGround(tile))return model(tile,x,z)
+  // A tile with a measured crossing or water (B1743): its finer ground mesh (city.js), shaped at each vertex, so what
   // is laid on the ground meets the mesh between vertices too.
-  if(tile.fineOf!==tile.grid||tile.fineFor!==tile.grades)Object.assign(tile,{fine:new Float32Array(97*97).fill(NaN),fineOf:tile.grid,fineFor:tile.grades})
+  if(tile.fineOf!==tile.grid||tile.fineFor!==tile.grades||tile.fineBy!==tile.lie)Object.assign(tile,{fine:new Float32Array(97*97).fill(NaN),fineOf:tile.grid,fineFor:tile.grades,fineBy:tile.lie})
   const u=T.MathUtils.clamp((x-tile.x+150)/fine,0,96),v=T.MathUtils.clamp((z-tile.z+150)/fine,0,96)
   const i=Math.min(95,Math.floor(u)),j=Math.min(95,Math.floor(v)),a=u-i,b=v-j
   return a+b<=1 ? shaped(tile,i,j)*(1-a-b)+shaped(tile,i+1,j)*a+shaped(tile,i,j+1)*b
@@ -41,8 +43,35 @@ export function terrain(tile,x,z){
 }
 function shaped(tile,i,j){
   const k=j*97+i
-  if(Number.isNaN(tile.fine[k])){const X=tile.x-150+i*fine,Z=tile.z-150+j*fine;tile.fine[k]=shape(tile.grades,X,Z,model(tile,X,Z))}
+  if(Number.isNaN(tile.fine[k])){const X=tile.x-150+i*fine,Z=tile.z-150+j*fine;const bed=tile.lie?tile.lie.bed[k]:NaN,h=bed===bed?bed-datum:model(tile,X,Z);tile.fine[k]=tile.grades?.length?shape(tile.grades,X,Z,h):h}
   return tile.fine[k]
+}
+// Whether a tile's ground is the finer mesh.
+export const fineGround=tile=>!!(tile.grid&&(tile.grades?.length||tile.lie))
+// B1743: the height of the water's surface at a point of a lake, pond or river, or null: off the water, or where its
+// level is not known (tile.lie, from /water; server/water-level.mjs). It is above the ground only where there is water.
+export function waterLevel(tile,x,z){
+  const lie=tile?.grid&&tile.lie
+  if(!lie?.wet)return null
+  const b=bodyAt(lie.wet,tile.x,tile.z,x,z)
+  return b<0?null:lieAt(lie.levels[b],tile.x,tile.z,x,z)-datum
+}
+// The surface over a point known to be under water: its level, or as before B1743 the ground and a little.
+export const surfaceOf=(tile,x,z)=>waterLevel(tile,x,z)??terrain(tile,x,z)+rise
+// Šnelli tiik is ice in winter (sea.js frozen): it carries. Elsewhere one floats, the feet `wade` under the surface.
+export const snelli=[5,-80,310,240]
+export const iced=(x,z)=>season.season==='winter'&&x>snelli[0]&&x<snelli[2]&&z>snelli[1]&&z<snelli[3]
+function afloat(tile,x,z,ground){
+  const level=waterLevel(tile,x,z)
+  return level===null?ground:Math.max(ground,iced(x,z)?level:level-wade)
+}
+// Whether the ground was changed for water within a box: what is laid there follows the finer mesh.
+function gaveWay(tile,x0,x1,z0,z1){
+  const bed=tile.grid&&tile.lie?.bed
+  if(!bed)return false
+  const i1=Math.min(96,Math.ceil((x1-tile.x+150)/fine)),j1=Math.min(96,Math.ceil((z1-tile.z+150)/fine))
+  for(let j=Math.max(0,Math.floor((z0-tile.z+150)/fine));j<=j1;j++)for(let i=Math.max(0,Math.floor((x0-tile.x+150)/fine));i<=i1;i++)if(bed[j*97+i]===bed[j*97+i])return true
+  return false
 }
 // Measured road surface or rail bed at a crossing (grades.js), or null off them.
 export const road=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades,'road',x,z,model(tile,x,z),terrain(tile,x,z)):null
@@ -106,11 +135,11 @@ export function overWater(tile,way){
   const own=tile.grid&&way.level?.over!==undefined?way.level:null // B1890: over the water of the next tile too
   if(!way.bridge||!(own?.over||tile.ponds?.length)||tile.grades?.length&&carrier(tile.grades,way))return dry
   const known=lifts.get(way)
-  if(known?.ponds===tile.ponds&&known.grid===tile.grid&&known.grades===tile.grades)return known.value
+  if(known?.ponds===tile.ponds&&known.grid===tile.grid&&known.grades===tile.grades&&known.lie===tile.lie)return known.value
   const {line}=way,cum=cumOf(line),length=cum.at(-1)
   const value=own?{over:own.over,lift:own.lift,length,cum,ramp:rampOf(length,own.lift)}
-    :bridgeLift(line,s=>levelAt(tile,way,length?s/length:0),(x,z)=>terrain(tile,x,z),(x,z)=>wet(tile.ponds,x,z))
-  lifts.set(way,{ponds:tile.ponds,grid:tile.grid,grades:tile.grades,value})
+    :bridgeLift(line,s=>levelAt(tile,way,length?s/length:0),(x,z)=>surfaceOf(tile,x,z)-rise,(x,z)=>wet(tile.ponds,x,z))
+  lifts.set(way,{lie:tile.lie,ponds:tile.ponds,grid:tile.grid,grades:tile.grades,value})
   return value
 }
 // B1500: a bridge's own strips reach its pavements, 2 m past the carriageway, so they ride its deck too.
@@ -153,7 +182,8 @@ export function deck(tile,x,z,way){
 // beside it stays on its own road (B958).
 export const climb=1.2,kerb=.5
 export function footing(tile,x,z,y,heading){
-  const ground=(road(tile,x,z)??terrain(tile,x,z))+kerbs(tile).raise(x,z) // B1618: up on the kerb and pavement
+  const dry=(road(tile,x,z)??terrain(tile,x,z))+kerbs(tile).raise(x,z) // B1618: up on the kerb and pavement
+  const ground=afloat(tile,x,z,dry) // B1743
   if((y==null||y===-Infinity)&&Number.isFinite(heading))return start(tile,x,z,heading,ground)
   // B1813: on a railway platform, its ramps and stairs. Whoever comes beside it a step lower gets up on it too; the player
   // has to use the ramp or the stairs or jump, its edge being a solid (rail.js).
@@ -774,7 +804,7 @@ export function pavement(t,{snow=seasonCover.snow.value>0}={}){
   function area(poly,h,color,ground=false,cover=bare,touch=away,lifted=false){
     const paint=new T.Color(color),[x0,x1,z0,z1]=bounds(poly)
     // Near a measured crossing the ground mesh is finer (city.js), and so is everything on it.
-    const step=ground?.fine?humped:t.grades?.length&&graded(t.grades,(x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2)?fine:coarse
+    const step=ground?.fine?humped:t.grades?.length&&graded(t.grades,(x0+x1)/2,(z0+z1)/2,Math.hypot(x1-x0,z1-z0)/2)||gaveWay(t,x0,x1,z0,z1)?fine:coarse
     const start=v=>Math.floor((v+150)/step)*step-150
     for(let x=Math.max(t.x-150,start(x0));x<Math.min(t.x+150,x1);x+=step){
       for(let z=Math.max(t.z-150,start(z0));z<Math.min(t.z+150,z1);z+=step){

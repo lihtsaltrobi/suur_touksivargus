@@ -460,7 +460,7 @@ const marks=[
 
 onSetup(()=>{
   // Open sea north of the coast data counts as water for swimming and sailing.
-  const base=town.water;town.water=(x,z)=>base(x,z)||openSea(x,z)
+  const base=town.water;town.water=(x,z,least)=>base(x,z,least)||openSea(x,z)
   overlay=document.createElement('div');overlay.id='binoculars';overlay.hidden=true
   const mask='radial-gradient(circle at 38% 50%,transparent 29vmin,#000 30vmin),radial-gradient(circle at 62% 50%,transparent 29vmin,#000 30vmin)'
   overlay.style.cssText='position:fixed;inset:0;pointer-events:none;background:#03060a'

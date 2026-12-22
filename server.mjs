@@ -190,7 +190,7 @@ const server=http.createServer(async(req,res)=>{
       if(!value){if(type==='streets'&&bundled(+i,+j))res.setHeader('Cache-Control','public,max-age=3600');throw status(404)}
       // The bundled map tile changes only with a release (the page's asset path changes then too): an hour.
       if(type==='tile'||type==='houses')res.setHeader('Cache-Control','public,max-age=3600')
-      if(['terrain','cover','water'].includes(type))res.setHeader('Cache-Control','public,max-age=86400')
+      if(['terrain','cover','water'].includes(type))res.setHeader('Cache-Control',value.late?'no-store':'public,max-age=86400') // B1743: water whose levels are still being worked out
       if(['roads','walks','oldtown'].includes(type))return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600',...(/\bgzip\b/.test(req.headers['accept-encoding']||'')?{'Content-Encoding':'gzip'}:{})}).end(/\bgzip\b/.test(req.headers['accept-encoding']||'')?value:gunzipSync(value))
       const image=type==='photo'||type==='atlas'||/^(alus|pohi|hybrid)/.test(type) // B1665: the start map's base maps
       res.setHeader('Content-Type',type.startsWith('hybrid')?'image/png':image?'image/jpeg':'application/json')
